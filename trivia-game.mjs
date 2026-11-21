@@ -63,8 +63,12 @@ function drawEnd() {
 async function drawTaler() {
   const api = await votesApi();
   const box = $('quizTaler');
-  box.hidden = !api || !savedGroupCode() || !people.length;
+  box.hidden = !api || !people.length;
   if (box.hidden) return;
+  // no group code on this device yet: the same one field as on the Börse, then on as usual
+  const noCode = !savedGroupCode();
+  $('quizPerson').closest('label').hidden = $('quizClaim').hidden = noCode;
+  if (noCode) { Identity.askGroupCode($('quizIdentity'), drawTaler); return; }
   if (claimed) { $('quizPerson').hidden = $('quizClaim').hidden = true; if (!$('quizTalerMsg').textContent) $('quizTalerMsg').textContent = `Heute schon gutgeschrieben (${claimed}).`; return; }
   const sel = $('quizPerson');
   if (!sel.options.length) {
