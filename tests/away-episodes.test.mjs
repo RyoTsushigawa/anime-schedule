@@ -69,3 +69,12 @@ test('"Nur dabei bei" saves the person\'s other shows of that day as missed', as
     assert.match(p.$('awayMsg').textContent, /Belly: nur bei Beta EN dabei/);
   } finally { p.close(); }
 });
+
+test('an older helper ("nichts zu tun") is said plainly: Helfer-Update v22', async () => {
+  const p = await openPage({ storage: { mode: 'group', people: JSON.stringify(['MaRyo', 'Belly']) },
+    config: { delaysUrl: 'https://delays.test/' }, delaysReply: () => ({ __status: 400, error: 'nichts zu tun' }) });
+  try {
+    await pickEpisodes(p, ['Belly'], ['Alpha EN']);
+    assert.match(p.$('awayMsg').textContent, /Helfer-Update v22/);
+  } finally { p.close(); }
+});

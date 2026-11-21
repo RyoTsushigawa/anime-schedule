@@ -522,11 +522,13 @@ if (movesKey) return saveMoves(moves, d => d, null, next);
 if (!delaysUrl) throw new Error('Speichern für alle ist noch nicht eingerichtet');
 // single episodes: the helper keeps them from v22 on (older ones drop the list, which is said so here)
 if (next.shows) {
+  const old = () => new Error('der Speicherdienst kennt einzelne Folgen noch nicht (Helfer-Update v22 nötig). Bis dahin geht es mit dem GitHub-Schlüssel');
   for (const change of next.shows) {
-    const body = await postDelay({ absentShows: change });
+    // an older helper answers "nichts zu tun" (it doesn't know the field)
+    const body = await postDelay({ absentShows: change }).catch(e => { throw /nichts zu tun|unbekannt|unknown/i.test(e.message) ? old() : e; });
     const want = change.shows.map(s => s.show).sort().join('|');
     const got = goodShowAbsences(body.absentShows).filter(x => x.day === change.day && x.person === change.person).map(x => x.show).sort().join('|');
-    if (want !== got) throw new Error('der Speicherdienst kennt einzelne Folgen noch nicht (Helfer-Update v22 nötig). Bis dahin geht es mit dem GitHub-Schlüssel');
+    if (want !== got) throw old();
   }
   return;
 }
