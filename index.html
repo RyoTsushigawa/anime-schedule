@@ -228,6 +228,10 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <button type="button" id="moveSave" class="pill primary" title="Verschieben (Ctrl/⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">Verschieben</button>
 <button type="button" id="moveBoth" class="pill" hidden>Beide verschieben</button>
 </div>
+<div class="dlg-row move-swap" id="moveSwapRow" hidden>
+<label for="moveSwap">Tauschen mit</label><select id="moveSwap" class="pill"></select>
+<button type="button" id="moveSwapSave" class="pill" title="Beide Serien tauschen ihre Plätze (für die oben gewählte Dauer)">Tauschen</button>
+</div>
 <div class="dlg-row move-actions move-skip">
 <button type="button" id="moveSkip" class="pill" title="Diese Woche nicht schauen; sie bleibt durchgestrichen an ihrem Platz, die späteren Slots rücken 30 Min. vor">Skip</button>
 <button type="button" id="skipBoth" class="pill" hidden>Beide skippen</button>

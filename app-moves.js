@@ -670,7 +670,7 @@ openMoveDialog(b);
 });
 function openMoveDialog(b, destination = null) {
 if (!canMove() || !b) return;
-moving = { key: norm(b.dataset.moveTitle), name: b.dataset.moveName };
+moving = { key: norm(b.dataset.moveTitle), name: b.dataset.moveName, tag: b.dataset.tag, time: b.dataset.time, fromTag: b.dataset.fromTag, fromTime: b.dataset.fromTime };
 const week = isoDay(weekStart(weekOffset));
 const mv = moves.find(m => m.show === moving.key && m.week === week) || moves.find(m => m.show === moving.key && !m.week);
 $('moveName').textContent = moving.name;
@@ -693,6 +693,13 @@ const all = [moving.name, ...moving.mates.map(m => m.name)].join(', ');
 $('moveBoth').hidden = !moving.mates.length;
 $('moveBoth').title = `Zusammen verschieben: ${all}`;
 $('skipBoth').hidden = !moving.mates.length || !!thisWeek?.skip;
+// "Tauschen mit": the week's other shows that have a day and time (not skipped)
+moving.swaps = [...new Map([...document.querySelectorAll('#list .move:not([data-extra])')].filter(x => x !== b && x.dataset.tag && x.dataset.time && !x.dataset.skip)
+.map(x => [norm(x.dataset.moveTitle), { key: norm(x.dataset.moveTitle), name: x.dataset.moveName, shown: x.closest('.row')?.querySelector('.title')?.textContent.trim() || x.dataset.moveName, tag: x.dataset.tag, time: x.dataset.time, fromTag: x.dataset.fromTag, fromTime: x.dataset.fromTime }])).values()]
+.filter(x => x.key !== moving.key);
+$('moveSwapRow').hidden = !moving.swaps.length || !b.dataset.time || !!thisWeek?.skip;
+// the slot first (it stays visible when a long title is cut off), then the title as the plan shows it
+$('moveSwap').replaceChildren(...moving.swaps.map((x, i) => new Option(`${slotLabel(x)} · ${x.shown}`, i)));
 $('skipBoth').title = `Zusammen skippen: ${all}`;
 $('moveDouble').setAttribute('aria-pressed', String(!!thisWeek?.double));
 $('moveLong').setAttribute('aria-pressed', String(!!thisWeek?.long));
@@ -766,14 +773,16 @@ async function withRefreshFeedback(refresh, action) {
 async function load(refresh = false) { return withRefreshFeedback(refresh, () => loadContent(refresh)); }
 async function loadCatchup(refresh = false) { return withRefreshFeedback(refresh, () => loadCatchupContent(refresh)); }
 
-async function storeMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg') {
+async function storeMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoable = false) {
   if ($(dlg).saveToken) return;
+  const before = moves;
   const editor = beginEditorSave(dlg, msg);
 $(msg).textContent = 'Speichert…';
 try {
 await saveMoves(next);
 if (editor.active()) $(dlg).close();
-notice(`${done} Alle sehen es in etwa einer Minute.`);
+notice(`${done} Alle sehen es in etwa einer Minute.`, undoable);
+if (undoable) movesUndo = before;
 load(true);
 } catch (e) { editor.failed(e); } finally { editor.finish(); }
 }
@@ -818,6 +827,23 @@ const next = moves.filter(m => !(keys.includes(m.show) && m.week === week))
 storeMoves(next, `${namesOf(shows)}${double ? ' mit Doppelfolge' : long ? ' mit langer Folge' : ''} auf ${slotLabel({ tag: $('moveTag').value, time })}${week ? ' (diese Woche)' : ''}.`);
 };
 $('moveSave').onclick = () => moveShows([moving]);
+// Two shows trade places, for the chosen time span: this week or "Bis …" their current slots, "Immer" their usual ones.
+// One saved change, so "Rückgängig" in the notice undoes both.
+function swapMoves(list, a, b, scope, weeks) {
+const usual = s => list.find(m => m.show === s.key && !m.week) || { tag: s.fromTag, time: s.fromTime };
+const slot = s => scope === 'always' ? usual(s) : s;
+const keys = [a.key, b.key], spans = scope === 'always' ? [''] : weeks;
+return list.filter(m => !(keys.includes(m.show) && spans.includes(m.week)))
+.concat(spans.flatMap(week => [[a, b], [b, a]].map(([s, to]) => ({ show: s.key, title: s.name, tag: slot(to).tag, time: slot(to).time, week }))));
+}
+$('moveSwapSave').onclick = () => {
+const other = moving.swaps?.[$('moveSwap').value];
+if (!other) return;
+const n = moveScope === 'until' ? Number($('moveUntilWeek').value) || 1 : 0;
+const weeks = Array.from({ length: n + 1 }, (_, i) => isoDay(weekStart(weekOffset + i)));
+const span = moveScope === 'always' ? ' ab jetzt' : moveScope === 'until' ? ` für ${n + 1} Wochen` : ' (diese Woche)';
+storeMoves(swapMoves(moves, moving, other, moveScope, weeks), `${moving.name} und ${other.name} getauscht${span}.`, 'moveDlg', 'moveMsg', true);
+};
 $('moveBoth').onclick = () => moveShows([moving, ...moving.mates]);
 const skipShows = shows => {
 const week = isoDay(weekStart(weekOffset)), keys = shows.map(s => s.key);
