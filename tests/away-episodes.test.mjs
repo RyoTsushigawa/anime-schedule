@@ -123,3 +123,16 @@ test('"Nur Folgen" with several days: stays in place, greyed, says why', async (
     assert.match(b.title, /nur für einen Tag/);
   } finally { p.close(); }
 });
+
+test('an episode absence cannot be cleared by saving while its week is unavailable', async () => {
+  const p = await openPage({ storage: { movesKey: 'k', mode: 'group', people: JSON.stringify(['MaRyo', 'Belly']) } });
+  try {
+    await pickEpisodes(p, ['Belly'], ['Alpha EN']);
+    assert.equal(saved(p).absentShows.length, 1);
+    await p.click(p.$('awayList').querySelector('[data-away-shows-edit]'));
+    p.run('lastWeekRender = null; drawAwayShows(selectedDays()[0])');
+    await p.click(p.$('awaySave'), 300);
+    assert.equal(saved(p).absentShows.length, 1);
+    assert.match(p.$('awayMsg').textContent, /keine Folgen geladen/);
+  } finally { p.close(); }
+});

@@ -275,6 +275,7 @@ undoSteps.push(step);
 if (messages.length) text += ' · ' + messages.join(' · ');
 notice(text, true);
 offerSyncRetry(step, records.filter(r => r.retrySync));
+return step;
 }
 function offerSyncRetry(step, records) {
 if (!records.length) return;
@@ -416,20 +417,26 @@ let tickRetryTimer = null, flushingTicks = false;
 function startTickRetries() { if (!tickRetryTimer && queuedTicks().length) tickRetryTimer = setInterval(flushTickQueue, 60000); }
 async function flushTickQueue() {
 if (!auth || flushingTicks || bulkSaving || undoing || navigator.onLine === false) return;
-const mine = queuedTicks().filter(q => q.account === accountKey(auth));
+const account = auth;
+const mine = queuedTicks().filter(q => q.account === accountKey(account));
 if (!mine.length) { if (!queuedTicks().length) { clearInterval(tickRetryTimer); tickRetryTimer = null; } return; }
 flushingTicks = true;
 const sent = [], dropped = [];
 try {
 for (const q of mine) {
+  if (auth !== account || bulkSaving || undoing) break;
   try {
-    const now = await entryForAccount(auth, q.mediaId);
+    const now = await entryForAccount(account, q.mediaId);
+    // Account switches and a newer queue item can arrive during the remote read.
+    if (auth !== account || bulkSaving || undoing) break;
+    if (queuedTick(q.mediaId)?.at !== q.at || pendingChanges.has(q.mediaId)) continue;
     const at = now.onList ? now.progress || 0 : 0;
     if (at >= q.progress && q.progress >= q.base) { sent.push(q); continue; } // already there
     if (at !== q.base) { dropped.push(q); continue; } // changed elsewhere meanwhile: not overwritten
     await change(q.mediaId, { progress: q.progress, status: q.add ? 'CURRENT' : undefined });
     sent.push(q);
   } catch (err) {
+    if (auth !== account) break;
     if (temporary(err)) break; // still unreachable: next try later
     dropped.push(q);
   }
@@ -512,7 +519,7 @@ clearInterval(pauseTimer);
 const first = (record.before.progress || 0) + 1;
 const result = progress > first ? `Folgen ${first}–${progress} als gesehen markiert`
 : progress >= first ? `Folge ${progress} gesehen` : `Fortschritt auf ${progress} gesetzt`;
-remember([record], `${title}: ${result}${ticksLeft()}`);
+const undoStep = remember([record], `${title}: ${result}${ticksLeft()}`);
 if (record.after.status === 'COMPLETED' && record.before.status !== 'COMPLETED' && !record.after.score) {
 openScore(mediaId, title);
 loadToScore().then(() => load(true));
@@ -523,9 +530,15 @@ row.classList.add('just-saved');
 row.insertAdjacentHTML('beforeend', `<span class="saved-tag" role="status">✓ ${progress >= first ? 'Gespeichert' : 'Zurückgesetzt'}</span>`);
 await new Promise(r => setTimeout(r, TICK_HOLD_MS));
 }
-lastTick = { mediaId, step: undoSteps.at(-1), until: Date.now() + TICK_UNDO_MS, title, result, at: [...document.querySelectorAll('#list .row')].indexOf(row) };
+if (undoStep && undoSteps.at(-1) === undoStep) {
+lastTick = { mediaId, step: undoStep, until: Date.now() + TICK_UNDO_MS, title, result, at: [...document.querySelectorAll('#list .row')].indexOf(row) };
 const step = lastTick.step;
-setTimeout(() => { if (lastTick?.step === step) lastTick = null; document.querySelectorAll('#list .tick-undo, #list .tick-gone').forEach(x => x.remove()); }, TICK_UNDO_MS);
+setTimeout(() => {
+ if (lastTick?.step !== step) return;
+ lastTick = null;
+ document.querySelectorAll('#list .tick-undo, #list .tick-gone').forEach(x => x.remove());
+}, TICK_UNDO_MS);
+}
 } catch (err) {
 if (temporary(err)) {
 queueTick(mediaId, progress, current, b.dataset.add);

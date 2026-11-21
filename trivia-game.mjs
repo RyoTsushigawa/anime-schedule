@@ -67,9 +67,13 @@ async function drawTaler() {
   if (box.hidden) return;
   // no group code on this device yet: the same one field as on the Börse, then on as usual
   const noCode = !savedGroupCode();
-  $('quizPerson').closest('label').hidden = $('quizClaim').hidden = noCode;
+  $('quizPerson').closest('label').hidden = $('quizClaim').hidden = noCode || !!claimed;
+  if (claimed) {
+    $('quizIdentity').replaceChildren();
+    if (!$('quizTalerMsg').textContent) $('quizTalerMsg').textContent = `Heute schon gutgeschrieben (${claimed}).`;
+    return;
+  }
   if (noCode) { Identity.askGroupCode($('quizIdentity'), drawTaler); return; }
-  if (claimed) { $('quizPerson').hidden = $('quizClaim').hidden = true; if (!$('quizTalerMsg').textContent) $('quizTalerMsg').textContent = `Heute schon gutgeschrieben (${claimed}).`; return; }
   const sel = $('quizPerson');
   if (!sel.options.length) {
     sel.replaceChildren(...people.map(p => new Option(p, p)));
@@ -83,6 +87,7 @@ async function drawTaler() {
 }
 $('quizPerson').onchange = () => { $('quizTalerMsg').textContent = ''; drawTaler(); };
 $('quizClaim').onclick = async () => {
+  if (claimed || answers.length < questions.length || $('quizClaim').disabled) return;
   const person = $('quizPerson').value, msg = $('quizTalerMsg');
   $('quizClaim').disabled = true; msg.textContent = '';
   try {
@@ -93,6 +98,7 @@ $('quizClaim').onclick = async () => {
     if (!res.ok && !/schon gutgeschrieben/.test(data.error || '')) throw new Error(data.error || 'Fehler ' + res.status);
     claimed = person; save(); drawTaler();
     if (res.ok) msg.textContent = data.earned ? `+${data.earned} Taler auf ${person}s Börsenkonto.` : 'Gespeichert (0 richtig, also keine Taler).';
+    else msg.textContent = `Heute schon gutgeschrieben (${person}).`;
   } catch (e) { msg.textContent = notSaved(e, 'Nicht gutgeschrieben'); }
   finally { $('quizClaim').disabled = false; }
 };

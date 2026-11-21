@@ -10,6 +10,21 @@ const breakSaves = p => p.run(`{ const real = anilist; anilist = (q, ...rest) =>
 const tickOf = (p, id) => p.$('list').querySelector(`.watch[data-media="${id}"]`);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
+test('switching accounts during a queued tick lookup leaves the tick for its original account', async () => {
+  const p = await openPage({storage: auth, list});
+  try {
+    p.run(`queueTick(1, 3, 2, false); globalThis.sentTicks = 0;
+      change = async () => { sentTicks++; };
+      entryForAccount = () => new Promise(resolve => { globalThis.finishTickLookup = resolve; });`);
+    const pending = p.run('flushTickQueue()');
+    p.run(`auth = { name: 'Other', token: 'other-fixture' };
+      finishTickLookup({onList:true, progress:2, status:'CURRENT'});`);
+    await pending;
+    assert.equal(p.run('sentTicks'), 0);
+    assert.equal(JSON.parse(p.storage().tickQueueV1).length, 1);
+  } finally { p.close(); }
+});
+
 test('AniList unreachable: the tick is queued (⏳) and sent once it answers again', async () => {
   const p = await openPage({ storage: auth, list });
   try {

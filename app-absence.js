@@ -685,10 +685,15 @@ if (!days.length) { $('awayMsg').textContent = 'Bitte einen Tag wählen.'; retur
 if (awayCal.mode === 'shows') {
   const who = [...$('awayPeople').querySelectorAll('[data-away][aria-pressed="true"]')].map(b => b.dataset.away);
   if (!who.length) { $('awayMsg').textContent = 'Wer? Mindestens eine Person auswählen.'; return; }
+  const shows = dayShows(days[0]);
+  if (!shows.length) { $('awayMsg').textContent = 'Für diesen Tag sind keine Folgen geladen. Bitte zuerst seine Woche im Zeitplan öffnen.'; return; }
   const ticked = [...$('awayShows').querySelectorAll('[data-away-show][aria-pressed="true"]')].map(b => ({ show: b.dataset.awayShow, title: b.dataset.title }));
   // "Nur dabei bei": each person misses their other shows that day (as they are in the plan now)
-  const missed = person => !awayCal.showsOnly ? ticked
-    : dayShows(days[0]).filter(s => s.who.includes(person) && !ticked.some(t => t.show === s.show)).map(({ show, title }) => ({ show, title }));
+  const only = awayCal.showsOnly === true;
+  const missed = person => [
+    ...shows.filter(s => s.who.includes(person) && ticked.some(t => t.show === s.show) !== only),
+    ...showAbsencesFor(days[0]).filter(entry => entry.person === person && !shows.some(s => s.show === entry.show))
+  ].map(({ show, title }) => ({ show, title }));
   if (awayCal.showsOnly && !ticked.length) { $('awayMsg').textContent = 'Bei welchen Folgen sind sie dabei? Mindestens eine antippen.'; return; }
   const label = awayCal.showsOnly ? `${who.join(', ')}: nur bei ${ticked.map(s => s.title).join(', ')} dabei.`
     : ticked.length ? `${who.join(', ')}: nicht bei ${ticked.map(s => s.title).join(', ')}.` : `${who.join(', ')}: wieder bei allen Folgen dabei.`;
@@ -800,7 +805,7 @@ if (showsEdit) {
   $('awayShows').dataset.who = '';
   drawAwayShows(day);
   $('awayMsg').textContent = 'Eintrag ausgewählt. Ändern und speichern.';
-  $('awayEditor').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  $('awayEditor').scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   return;
 }
 const edit = e.target.closest('[data-away-edit]')?.dataset.awayEdit;
