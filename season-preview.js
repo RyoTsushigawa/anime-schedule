@@ -489,7 +489,7 @@ async function saveVote(show,choice){
    const existing=show.votes.find(v=>v.name===person);
    if(existing)existing.value=choice;else show.votes.push({name:person,value:choice});
   }
-  voteFeedback.set(feedbackKey,{success:true,message:choice==='Default'?'Stimme zurückgesetzt.':'Stimme gespeichert.'});
+  voteFeedback.set(feedbackKey,{success:true,message:choice==='Default'?'Stimme zurückgesetzt.':'Stimme gespeichert.'+(data.earned?` +${data.earned} Taler für die Börse.`:'')});
   setDraft(gid,show.key,person,'');
   nextOpen=show.key;
   state(''); // the highlighted button on the card shows it; no box that pushes the list down

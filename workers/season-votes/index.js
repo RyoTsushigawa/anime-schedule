@@ -122,7 +122,10 @@ async function saveVote(body,env){
  const confirmed=await google(endpoint,token);
  if(str(confirmed.values?.[0]?.[0])!==choice)
   fail(409,'Die gespeicherte Stimme stimmt nicht mit der Tabelle überein. Bitte aktualisieren.');
- return {ok:true,person,choice};
+ // the first vote in an empty cell earns Börse-Taler (a vote from before, a change or a reset doesn't);
+ // a vote is saved even when paying fails
+ const earned=current==='Default'&&choice!=='Default'?await earnVote(env,gid,title,person).catch(()=>0):0;
+ return {ok:true,person,choice,...(earned&&{earned})};
 }
 // Who is acting (Awards ballots, Börse orders, your own Börse account): a person with an AniList account in
 // "Wer ist wer" (wrapped-profiles.json on the site) proves it with their AniList login (X-AniList-Token; the helper
@@ -374,6 +377,50 @@ async function awardsReveal(body,env){
   bonus[b.person]=amount;
  }
  return {ok:true,season,revealed:true,bonus};
+}
+// Taler from the daily quiz and the Season Preview votes, paid into the Börse season that is trading now.
+// Guard rails: only what happens from now on counts (no back pay); the quiz pays once a day for today's quiz only
+// (1 Taler per right answer, at most 5); a vote pays 1 Taler the first time a cell is filled (each show once per
+// person, changing or resetting pays nothing); together at most 20 Taler a day per person.
+// "earned:<person>:<day>" = Taler paid that day, "earnvote:<gid>:<column>" = shows already paid.
+const EARN_QUIZ=1,EARN_VOTE=1,EARN_DAY_CAP=20;
+function earnSeason(now){
+ const year=Number(berlinDay(now).slice(0,4)),open=[];
+ for(const y of [year-1,year,year+1])for(const name of Object.keys(SEASON_MONTH)){const w=stockWindow(name+' '+y,now);if(w.open)open.push([Date.parse(w.from),name+' '+y]);}
+ return open.sort((a,b)=>b[0]-a[0])[0]?.[1]||null;
+}
+async function earn(env,person,kind,amount,now,extra={}){
+ const season=earnSeason(now),store=awardsStore(env);
+ if(!season||!AWARD_NAME.test(person)||amount<=0)return 0;
+ const day=berlinDay(now),dayKey='earned:'+person+':'+day,used=Number(await store.get(dayKey)||0),pay=Math.min(amount,EARN_DAY_CAP-used);
+ if(pay<=0)return 0;
+ await store.put(dayKey,String(used+pay),{expirationTtl:259200});
+ const key='stock:'+season+':'+person,a=JSON.parse(await store.get(key)||'null')||newAccount(person);
+ // a day's votes are one entry (so they don't push dividends out of the history)
+ const payouts=[...(a.payouts||[])],same=kind==='vote'&&payouts.findLast(p=>p.day===day&&p.kind==='vote');
+ if(same){same.amount=cents(same.amount+pay);same.count=(same.count||1)+1;}else payouts.push({day,kind,amount:pay,...extra});
+ await store.put(key,JSON.stringify({...a,cash:cents((a.cash??STOCK_CASH)+pay),payouts:payouts.slice(-60)}));
+ return pay;
+}
+async function earnVote(env,gid,title,column){
+ if(!env.AWARDS)return 0;
+ const store=env.AWARDS,key='earnvote:'+gid+':'+column,paid=JSON.parse(await store.get(key)||'[]');
+ if(paid.includes(title))return 0;
+ await store.put(key,JSON.stringify([...paid,title]));
+ // MaRyo's column: both of its people
+ const now=Number(env.TEST_NOW)||Date.now();let total=0;
+ for(const person of SHARED_COLUMN[column]||[column])total+=await earn(env,person,'vote',EARN_VOTE,now,{count:1});
+ return total;
+}
+async function earnQuiz(body,env,now,request){
+ const person=await verifiedPerson(request,env,body.person),day=berlinDay(now),score=body.score;
+ if(body.day!==day)fail(409,'Taler gibt es nur für das Quiz von heute.');
+ if(!Number.isInteger(score)||score<0||score>5)fail(400,'Ungültiges Ergebnis.');
+ const store=awardsStore(env),key='earnquiz:'+person+':'+day;
+ if(await store.get(key))fail(409,'Das heutige Quiz ist schon gutgeschrieben.');
+ if(!earnSeason(now))fail(409,'Gerade wird an der Börse keine Season gehandelt.');
+ await store.put(key,String(score),{expirationTtl:259200});
+ return {ok:true,person,earned:await earn(env,person,'quiz',score*EARN_QUIZ,now,{score})};
 }
 // Anime-Börse (boerse.html): play money for the season's real anime, traded the whole season at the day's close
 // (boerse-prices.json on the site, written daily by tools/boerse-prices.mjs; rules as in boerse-core.mjs).
@@ -771,6 +818,13 @@ export default {
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     const now=Number(env.TEST_NOW)||Date.now();
     return json(path==='/troddl/pen'?await troddlPen(body,env,request):path==='/troddl/react'?await troddlReact(body,env,request):await troddlSave(body,env,request,now,path==='/troddl/review/delete'),200,cors);
+   }
+   if(request.method==='POST'&&path==='/stocks/earn/quiz'){
+    if(Number(request.headers.get('Content-Length')||0)>1024)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    const body=await request.json();
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(await earnQuiz(body,env,Number(env.TEST_NOW)||Date.now(),request),200,cors);
    }
    if(request.method==='GET'&&path==='/stocks/flow'){
     await authorized(request,env);

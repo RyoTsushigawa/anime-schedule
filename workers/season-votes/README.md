@@ -70,6 +70,13 @@ and 5 wrong tries lock it for 15 minutes. A person with AniList can't be claimed
 Tests: `node --test tests/votes-identity.test.mjs`.
 
 
+## Börse-Taler from the quiz and Season Preview votes
+
+`POST /stocks/earn/quiz` `{ person, day, score }` (AniList login or PIN): today's quiz only, once a day, 1 Taler per right answer (0–5).
+A vote (`POST /vote`) that fills an empty cell pays 1 Taler once per show and person (MaRyo's column pays Marvin and Ryo); votes from before,
+changes and resets pay nothing. Together at most 20 Taler a day per person, paid into the newest Börse season that is trading
+(`earned:<person>:<day>`, `earnvote:<gid>:<column>`, `earnquiz:<person>:<day>`).
+
 ## Advent calendar answers
 
 GET /advent/answers?year=2026&door=0 and POST /advent/answers ({year, door, person, text}) require the existing group code. Door 0 is the sample; 1–24 unlock at midnight Europe/Berlin in December 2026. POST also verifies the author through the existing AniList/PIN identity. Text is limited to 1000 characters. Each author has a separate KV key per door (advent:2026:<door>:<person>); resubmitting replaces only that author's answer. Responses are visible to the group immediately and remain available later. KV propagation can take a short time across locations; clients render a successful save from the response and expose manual refresh. No Google Sheet or bot changes.
