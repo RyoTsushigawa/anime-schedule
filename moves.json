@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-20T18:47:51.679Z",
+ "updated": "2026-11-21T18:17:18.144Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -136,13 +136,6 @@
  ],
  "absent": [
   {
-   "day": "2026-11-19",
-   "from": "20:00",
-   "people": [
-    "Rei"
-   ]
-  },
-  {
    "day": "2026-11-20",
    "people": [
     "Blue"
@@ -196,10 +189,10 @@
   },
   {
    "day": "2026-11-26",
+   "until": "22:00",
    "people": [
     "Marius"
-   ],
-   "until": "22:00"
+   ]
   },
   {
    "day": "2026-11-27",
@@ -209,10 +202,10 @@
   },
   {
    "day": "2026-11-28",
+   "until": "22:00",
    "people": [
     "Marius"
-   ],
-   "until": "22:00"
+   ]
   },
   {
    "day": "2026-11-29",
@@ -443,6 +436,32 @@
    "start": "2026-11-20",
    "end": "2027-09-13",
    "until": "21:00"
+  }
+ ],
+ "absentShows": [
+  {
+   "day": "2026-11-21",
+   "person": "Belly",
+   "show": "zombiesagashitemasu",
+   "title": "#I'm Looking For a Zombie"
+  },
+  {
+   "day": "2026-11-21",
+   "person": "Belly",
+   "show": "ranma12season3",
+   "title": "Ranma ½ (2024) Season 3"
+  },
+  {
+   "day": "2026-11-21",
+   "person": "Belly",
+   "show": "magicalexplorer",
+   "title": "Magical Explorer: Reborn as a Side Character in a Fantasy Dating Sim, I'll Live Freely With My Eroge Knowledge."
+  },
+  {
+   "day": "2026-11-21",
+   "person": "Belly",
+   "show": "seitokainimoanawaaru",
+   "title": "Even the Student Council Has Its Holes!"
   }
  ],
  "reasons": [
