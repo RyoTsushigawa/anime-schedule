@@ -194,6 +194,7 @@ white-space: nowrap;
 .chip { padding: 4px 10px; border-radius: 99px; color: var(--muted); font-size: 13px; }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
 .segmented button { white-space: nowrap; }
+.segmented button:disabled { opacity: .4; cursor: not-allowed; }
 @media (max-width: 560px) {
 header { padding: 10px 12px; background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; transition: transform .2s ease; }
 .title-long { display: none; }
@@ -1046,7 +1047,7 @@ text-align: center;
 .away-editor { padding: 12px; border-radius: 12px; gap: 10px; }
 #awayRange, #repFormTitle { font-size: 13px; }
 .away-mode { width: 100%; }
-.away-mode button { flex: 1 1 0; min-width: 0; }
+.away-mode button { flex: 1 1 auto; min-width: 0; }
 .away-time input { min-width: 110px; max-width: 155px; }
 .away-editor .day-absent { gap: 7px; }
 .away-editor .day-absent .pill { min-height: 34px; }

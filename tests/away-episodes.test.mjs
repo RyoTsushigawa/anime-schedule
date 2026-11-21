@@ -111,3 +111,15 @@ test('the pencil on a single-episode entry opens it in "Nur Folgen", person and 
     assert.equal(p.$('awayShows').querySelector('[data-shows-kind="not"]').getAttribute('aria-pressed'), 'true');
   } finally { p.close(); }
 });
+
+test('"Nur Folgen" with several days: stays in place, greyed, says why', async () => {
+  const p = await openPage({ storage: { movesKey: 'k', mode: 'group', people: JSON.stringify(['MaRyo', 'Belly']) } });
+  try {
+    await p.click(p.$('list').querySelector(`.day[data-date="${wednesday}"] [data-day-absent]`));
+    await p.click(p.$('awayGrid').querySelector('[data-away-day="2026-10-30"]'));
+    const b = p.$('awayMode').querySelector('[data-mode="shows"]');
+    assert.equal(b.hidden, false);
+    assert.equal(b.disabled, true);
+    assert.match(b.title, /nur für einen Tag/);
+  } finally { p.close(); }
+});

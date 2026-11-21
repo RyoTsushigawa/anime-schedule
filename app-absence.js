@@ -409,7 +409,11 @@ $('awayEditor').hidden = !days.length;
 if (!days.length) return;
 $('awayRange').textContent = days.length > 1 ? `${shortDate(days[0])} – ${shortDate(days.at(-1))}` : shortDate(days[0]);
 if (awayCal.mode === 'shows' && days.length !== 1) awayCal.mode = 'day';
-$('awayMode').querySelector('[data-mode="shows"]').hidden = days.length !== 1;
+// "Nur Folgen" works for one day: with several it stays in place, greyed, and says why
+const showsMode = $('awayMode').querySelector('[data-mode="shows"]');
+showsMode.disabled = days.length > 1;
+showsMode.hidden = !days.length;
+showsMode.title = days.length > 1 ? 'Nur Folgen geht nur für einen Tag' : 'Nur bei bestimmten Folgen dieses Tages nicht dabei';
 modeButtons($('awayMode'), awayCal.mode);
 $('awayTime').hidden = awayCal.mode === 'day' || awayCal.mode === 'maybe' || awayCal.mode === 'shows';
 // whole day: pressed = away on every chosen day, "mixed" = on some (left alone unless clicked)
@@ -450,7 +454,7 @@ function drawAwayShows(iso) {
   const pressed = same ? ticked : new Set(shows.filter(s => only ? away.size && !away.has(s.show) : away.has(s.show)).map(s => s.show));
   Object.assign(box.dataset, { day: iso, who: chosen.join('|'), only: String(only) });
   box.innerHTML = `<div class="segmented soft away-shows-kind" role="group" aria-label="Art"><button type="button" data-shows-kind="not" aria-pressed="${!only}">Nicht dabei bei</button><button type="button" data-shows-kind="only" aria-pressed="${only}">Nur dabei bei</button></div>`
-    + (shows.length ? shows.map(s => `<button type="button" class="pill" data-away-show="${esc(s.show)}" data-title="${esc(s.title)}" aria-pressed="${pressed.has(s.show)}">${esc(s.title)}</button>`).join('')
+    + (shows.length ? shows.map(s => `<button type="button" class="pill" data-away-show="${esc(s.show)}" data-title="${esc(s.title)}" title="${esc(s.title)}" aria-pressed="${pressed.has(s.show)}">${esc(shortShow(s.title))}</button>`).join('')
     : `<span class="muted">${chosen.length ? 'An diesem Tag schauen sie keine Folge.' : 'Die Folgen eines Tages lassen sich wählen, wenn seine Woche im Zeitplan offen ist.'}</span>`);
 }
 const pencil = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
