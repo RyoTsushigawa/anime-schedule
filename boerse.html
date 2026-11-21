@@ -41,13 +41,14 @@
 <p id="stockStatus" role="status">Lädt …</p>
 <section id="stockWallet" class="boerse-wallet" hidden>
 <div><small>Verfügbar</small><b id="stockCash">0</b></div>
-<div><small>Ab morgen (T+1)</small><b id="stockPending">0</b></div>
+<div><small>Ab morgen<span class="boerse-long"> (T+1)</span></small><b id="stockPending">0</b></div>
 <div><small>Depotwert</small><b id="stockValue">0</b></div>
 <div><small>Gewinn</small><b id="stockGain">0</b></div>
 </section>
 <section id="stockChartBox" class="boerse-chart-box" hidden><h2>Dein Depot</h2><div id="stockChart" class="boerse-chart"></div></section>
-<div class="boerse-list-head"><h2>Kurse</h2><label class="boerse-qty">Stück <input id="stockQty" class="pill" type="number" min="1" max="50" value="1" inputmode="numeric"></label></div>
+<div class="boerse-list-head"><h2>Kurse</h2><input id="stockSearch" class="pill boerse-search" type="search" placeholder="Serie suchen" aria-label="Serie suchen" autocomplete="off"><label class="boerse-qty">Stück <input id="stockQty" class="pill" type="number" min="1" max="50" value="1" inputmode="numeric"></label></div>
 <div id="stockList" class="boerse-list"></div>
+<button type="button" id="stockMore" class="pill boerse-more" hidden></button>
 <p id="stockMsg" class="boerse-hint" role="status"></p>
 <section id="stockOrdersBox" class="boerse-orders" hidden><h2>Limit-Orders</h2><ol id="stockOrders"></ol></section>
 <details id="stockTradesBox" class="boerse-trades" hidden><summary>Verlauf</summary><ol id="stockTrades"></ol></details>

@@ -5,6 +5,8 @@ import { CASH, FEE, PRICE, OPEN_HOUR, CLOSE_HOUR, tradingWindow, berlinDay, mark
 
 const BALLOT_PEOPLE = { MaRyo: ['Marvin', 'Ryo'] };
 const voters = names => names.flatMap(name => BALLOT_PEOPLE[name] || [name]);
+const LIST_TOP = 10;
+let showAll = false;
 let voteApi = '', tabs = [], titles = [], people = [], state = null, priced = { days: [], shows: {} }, prices = new Map(), request = 0;
 const seasonName = () => $('stockSeason').selectedOptions[0]?.textContent || '';
 const day = v => new Date(typeof v === 'string' ? v + 'T12:00:00' : v).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
@@ -64,21 +66,32 @@ function draw() {
   $('stockValue').textContent = taler(value);
   $('stockGain').textContent = (value >= CASH ? '+' : '') + taler(value - CASH);
   $('stockGain').className = cls(value - CASH);
-  const history = valueHistory(a);
-  $('stockChartBox').hidden = !state?.account?.trades?.length || priced.days.length < 2;
-  if (!$('stockChartBox').hidden) $('stockChart').innerHTML = chart(history, { labels: priced.days.map(day) });
+  // the depot's value from the close before the first trade on; shown once there are two days to compare
+  const firstTrade = (a.trades || []).map(t => t.day).sort()[0];
+  const from = firstTrade ? priced.days.findIndex(d => d >= firstTrade) : -1, start = Math.max(0, from - 1);
+  const history = valueHistory(a).slice(start);
+  $('stockChartBox').hidden = from < 0 || history.length < 2;
+  if (!$('stockChartBox').hidden) $('stockChart').innerHTML = chart(history, { labels: priced.days.slice(start).map(day) });
   const holdings = a.holdings || {};
   const sorted = [...titles].sort((x, y) => Math.abs(holdings[y] || 0) - Math.abs(holdings[x] || 0) || (prices.get(y) ?? PRICE) - (prices.get(x) ?? PRICE) || x.localeCompare(y, 'de'));
-  $('stockList').innerHTML = sorted.map(title => {
+  // a shorter list: what you hold or have an order on, then the 10 most valuable; the rest behind "Alle … zeigen",
+  // and the search finds any show
+  const q = $('stockSearch').value.trim().toLocaleLowerCase('de');
+  const mine = t => holdings[t] || (a.orders || []).some(o => o.title === t);
+  const listed = q ? sorted.filter(t => t.toLocaleLowerCase('de').includes(q)) : showAll ? sorted : [...sorted.filter(mine), ...sorted.filter(t => !mine(t)).slice(0, LIST_TOP)];
+  $('stockMore').hidden = !!q || sorted.length <= LIST_TOP + sorted.filter(mine).length;
+  $('stockMore').textContent = showAll ? 'Weniger zeigen' : `Alle ${sorted.length} Kurse zeigen`;
+  $('stockSearch').hidden = sorted.length <= LIST_TOP;
+  $('stockList').innerHTML = listed.map(title => {
     const s = priced.shows[title] || {}, price = prices.get(title) ?? PRICE, have = holdings[title] || 0, ch = change(title), halt = haltedToday(title);
-    const meta = [s.ratings ? `${s.ratings} ${s.ratings === 1 ? 'Bewertung' : 'Bewertungen'}` : 'noch unbewertet', s.drops ? `<b class="down">${s.drops}× gedroppt</b>` : ''].filter(Boolean).join(' · ');
+    const meta = [s.ratings ? `${s.ratings} ${s.ratings === 1 ? 'Bewertung' : 'Bewertungen'}` : '', s.drops ? `<b class="down">${s.drops}× gedroppt</b>` : ''].filter(Boolean).join(' · ');
     return `<div class="boerse-row${have ? ' owned' : ''}${have < 0 ? ' short' : ''}" data-title="${esc(title)}">
-      <button type="button" class="boerse-title" data-chart>${esc(title)}<small>${meta}${halt ? ' · <b class="down">ausgesetzt</b>' : ''}</small></button>
+      <button type="button" class="boerse-title" data-chart>${esc(title)}${meta || halt ? `<small>${meta}${halt ? (meta ? ' · ' : '') + '<b class="down">ausgesetzt</b>' : ''}</small>` : ''}</button>
       <span class="boerse-spark" data-chart>${chart(s.closes || [PRICE], { width: 90, height: 28, spark: true })}</span>
       <span class="boerse-price">${taler(price)}<small class="${cls(ch)}">${pct(Math.round(ch * 10) / 10)}</small></span>
       <span class="boerse-have"><b title="${have < 0 ? 'Leerverkauf' : 'Deine Aktien'}">${have}</b>${open ? `<button type="button" class="pill" data-trade="buy"${halt ? ' disabled' : ''}>Kaufen</button><button type="button" class="pill" data-trade="sell"${halt ? ' disabled' : ''} title="${have > 0 ? 'Verkaufen' : 'Leerverkauf: auf fallenden Kurs setzen'}">Verkaufen</button>` : ''}${ordering ? `<button type="button" class="pill" data-trade="limit" title="Kaufen oder verkaufen, sobald ein Schlusskurs dein Limit erreicht">Limit</button>` : ''}</span>
     </div>`;
-  }).join('') || '<p class="boerse-hint">Für diese Season gibt es noch keine Kurse.</p>';
+  }).join('') || `<p class="boerse-hint">${q ? 'Keine Serie mit „' + esc(q) + '“.' : 'Für diese Season gibt es noch keine Kurse.'}</p>`;
   $('stockQty').closest('label').hidden = !open;
   const trades = state?.account?.trades || [], payouts = state?.account?.payouts || [];
   $('stockTradesBox').hidden = !trades.length && !payouts.length;
@@ -243,6 +256,8 @@ $('stockPerson').onchange = () => loadPerson();
 let wasOpen = marketOpen();
 setInterval(() => { if (marketOpen() !== wasOpen) { wasOpen = marketOpen(); draw(); } }, 30000);
 $('stockSeason').onchange = loadSeason;
+$('stockSearch').oninput = () => draw();
+$('stockMore').onclick = () => { showAll = !showAll; draw(); };
 
 (async () => {
   voteApi = await votesApi();
