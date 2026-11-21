@@ -224,7 +224,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <div class="muted" id="moveMsg"></div>
 <div class="dlg-row move-actions">
 <button type="button" id="moveSave" class="pill primary" title="Verschieben (Ctrl/⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">Verschieben</button>
-<button type="button" id="moveBoth" class="pill" hidden>Beide verschieben</button>
+<button type="button" id="moveBoth" class="pill" title="Alle Serien des Slots für diese Woche gemeinsam verschieben" hidden>Ganzen Slot verschieben</button>
 </div>
 <details class="move-more" id="moveMore"><summary>Mehr: Tauschen, Skip, Doppelt/Lang</summary>
 <div class="dlg-row"><span class="episode-kind"><button type="button" id="moveDouble" class="pill" aria-pressed="false" title="Diese Woche zwei Folgen (die vorige kommt dazu)">Doppelt</button>
@@ -232,6 +232,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <div class="dlg-row move-swap" id="moveSwapRow" hidden>
 <label for="moveSwap">Tauschen mit</label><select id="moveSwap" class="pill"></select>
 <button type="button" id="moveSwapSave" class="pill" title="Beide Serien tauschen ihre Plätze (für die oben gewählte Dauer)">Tauschen</button>
+<button type="button" id="moveSwapWhole" class="pill" aria-label="Ganze Slots tauschen, nur diese Woche" title="Ganze Slots tauschen (diese Woche)">Ganze Slots · 1×</button>
 </div>
 <div class="dlg-row move-actions move-skip">
 <button type="button" id="moveSkip" class="pill" title="Diese Woche nicht schauen; sie bleibt durchgestrichen an ihrem Platz, die späteren Slots rücken 30 Min. vor">Skip</button>

@@ -24,6 +24,7 @@ else { const rows = [...to.day.querySelectorAll('.row')].filter(r => !r.contains
 const allowed = () => canMove() && view === 'week' && !document.body.classList.contains('no-move');
 function prepareCards() {
 if (!globalThis.document?.documentElement) { observer.disconnect(); return; }
+if (source && !source.isConnected) clean(true);
 for (const row of document.querySelectorAll('#list .row')) {
 const on = allowed() && !!row.querySelector('button.move:not([data-extra])');
 row.draggable = on; row.classList.toggle('move-card',on);
@@ -82,7 +83,7 @@ placeGhost(target);
 }
 function drop() {
 const button = source, to = target;
-const valid = allowed() && weekOffset === dragWeek;
+const valid = allowed() && weekOffset === dragWeek && button?.isConnected && to?.day.isConnected;
 clean(true);
 if (valid && button && to) placeByDrag(button,{tag:to.tag,time:to.time,parallel:to.parallel});
 }

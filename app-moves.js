@@ -614,6 +614,7 @@ if (scope === 'until' && !$('moveUntilWeek').options.length) $('moveUntilWeek').
   const monday = weekStart(weekOffset + n), sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
   return new Option(`bis ${sunday.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })} (${n + 1} Wochen)`, String(n));
 }));
+if (moving?.schedule) refreshWholeSlotActions();
 };
 $('moveWeek').onclick = () => setMoveScope('week');
 $('moveAlways').onclick = () => setMoveScope('always');
@@ -710,13 +711,13 @@ const all = [moving.name, ...moving.mates.map(m => m.name)].join(', ');
 $('moveBoth').hidden = !moving.mates.length;
 $('moveBoth').title = `Zusammen verschieben: ${all}`;
 $('skipBoth').hidden = !moving.mates.length || !!thisWeek?.skip;
-// "Tauschen mit": the week's other shows that have a day and time (not skipped)
-moving.swaps = [...new Map([...document.querySelectorAll('#list .move:not([data-extra])')].filter(x => x !== b && x.dataset.tag && x.dataset.time && !x.dataset.skip)
-.map(x => [norm(x.dataset.moveTitle), { key: norm(x.dataset.moveTitle), name: x.dataset.moveName, shown: x.closest('.row')?.querySelector('.title')?.textContent.trim() || x.dataset.moveName, tag: x.dataset.tag, time: x.dataset.time, fromTag: x.dataset.fromTag, fromTime: x.dataset.fromTime }])).values()]
-.filter(x => x.key !== moving.key);
-$('moveSwapRow').hidden = !moving.swaps.length || !b.dataset.time || !!thisWeek?.skip;
-// the slot first (it stays visible when a long title is cut off), then the title as the plan shows it
-$('moveSwap').replaceChildren(...moving.swaps.map((x, i) => new Option(`${slotLabel(x)} · ${x.shown}`, i)));
+const schedule = moving.schedule = groupSlotEntries();
+moving.groupSlot = schedule.find(entry => entry.key === moving.key);
+moving.swaps = schedule.filter(entry => entry.key !== moving.key && !entry.extra && !entry.paused)
+ .sort((a, b) => Number(sameGroupSlot(moving.groupSlot, a)) - Number(sameGroupSlot(moving.groupSlot, b)));
+$('moveSwapRow').hidden = !moving.swaps.length || !moving.groupSlot || moving.groupSlot.paused;
+$('moveSwap').replaceChildren(...moving.swaps.map((entry, i) => new Option(`${slotLabel(entry)} · ${entry.name}`, i)));
+refreshWholeSlotActions(schedule);
 $('skipBoth').title = `Zusammen skippen: ${all}`;
 // the less used actions are folded away; open when this week already has a double or long episode
 $('moveMore').open = !!(thisWeek?.double || thisWeek?.long);
@@ -801,7 +802,11 @@ try {
 await saveMoves(next);
 if (editor.active()) $(dlg).close();
 notice(`${done} Alle sehen es in etwa einer Minute.`, undoable);
-if (undoable) movesUndo = before;
+if (undoable) movesUndo = latest => {
+ const reversed = mergeMoves(next, before, latest);
+ if (reversed.conflicts.length) throw new Error('Der Slot wurde inzwischen erneut geändert.');
+ return reversed.moves;
+};
 load(true);
 } catch (e) { editor.failed(e); } finally { editor.finish(); }
 }
@@ -846,24 +851,93 @@ const next = moves.filter(m => !(keys.includes(m.show) && m.week === week))
 storeMoves(next, `${namesOf(shows)}${double ? ' mit Doppelfolge' : long ? ' mit langer Folge' : ''} auf ${slotLabel({ tag: $('moveTag').value, time })}${week ? ' (diese Woche)' : ''}.`);
 };
 $('moveSave').onclick = () => moveShows([moving]);
-// Two shows trade places, for the chosen time span: this week or "Bis …" their current slots, "Immer" their usual ones.
-// One saved change, so "Rückgängig" in the notice undoes both.
-function swapMoves(list, a, b, scope, weeks) {
-const usual = s => list.find(m => m.show === s.key && !m.week) || { tag: s.fromTag, time: s.fromTime };
-const slot = s => scope === 'always' ? usual(s) : s;
-const keys = [a.key, b.key], spans = scope === 'always' ? [''] : weeks;
-return list.filter(m => !(keys.includes(m.show) && spans.includes(m.week)))
-.concat(spans.flatMap(week => [[a, b], [b, a]].map(([s, to]) => ({ show: s.key, title: s.name, tag: slot(to).tag, time: slot(to).time, week }))));
+// Use the unfiltered group timeline and the planned clock, before skips and delays.
+function groupSlotEntries() {
+if (!lastWeekRender || +lastWeekRender[1] !== +weekStart(weekOffset)) return [];
+return render(...lastWeekRender, true).flatMap(day => day.rows.flatMap(row => {
+ const key = row.extra?.show || norm(row.show?.romaji || row.show?.english);
+ const planned = row.plannedAt ?? row.watchAt;
+ if (!key || row.slot?.alone || !Number.isFinite(planned)) return [];
+ const date = new Date(planned);
+ const from = row.slot?.from || row.slot;
+ return [{ key, tag: DAY_TAGS[(day.date.getDay() + 6) % 7],
+   time: date.toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit', hourCycle:'h23'}),
+   name: row.show?.english || row.show?.romaji || row.extra?.title || row.m?.title?.english || key,
+   fromTag: from?.tag, fromTime: from?.time, extra: row.extra, paused: !!row.pause }];
+}));
 }
-$('moveSwapSave').onclick = () => {
-const other = moving.swaps?.[$('moveSwap').value];
-if (!other) return;
-const n = moveScope === 'until' ? Number($('moveUntilWeek').value) || 1 : 0;
-const weeks = Array.from({ length: n + 1 }, (_, i) => isoDay(weekStart(weekOffset + i)));
-const span = moveScope === 'always' ? ' ab jetzt' : moveScope === 'until' ? ` für ${n + 1} Wochen` : ' (diese Woche)';
-storeMoves(swapMoves(moves, moving, other, moveScope, weeks), `${moving.name} und ${other.name} getauscht${span}.`, 'moveDlg', 'moveMsg', true);
+function sameGroupSlot(a, b) {
+ return !!a && !!b && a.tag === b.tag && a.time === b.time;
+}
+function refreshWholeSlotActions(schedule = moving.schedule) {
+ const source = moving?.groupSlot;
+ const target = moving?.swaps?.[$('moveSwap').value];
+ moving.slotMembers = source ? schedule.filter(entry => sameGroupSlot(source, entry)) : [];
+ moving.targetMembers = schedule.filter(entry => sameGroupSlot(target, entry));
+ $('moveBoth').hidden = moving.slotMembers.length < 2;
+ $('moveBoth').textContent = 'Ganzen Slot verschieben';
+ $('moveBoth').title = moving.slotMembers.map(entry => entry.name).join(', ');
+ $('moveSwapWhole').disabled = !target || sameGroupSlot(source, target);
+ $('moveSwapWhole').title = [...moving.slotMembers, ...moving.targetMembers].map(entry => entry.name).join(', ');
+ $('moveSwapSave').disabled = !target || (moveScope !== 'always' && sameGroupSlot(source, target));
+}
+$('moveSwap').onchange = () => refreshWholeSlotActions();
+function replaceWeeklySlots(list, assignments, week) {
+ const keys = new Set(assignments.map(([entry]) => entry.key));
+ return list.filter(m => !(keys.has(m.show) && m.week === week)).concat(assignments.map(([entry, to]) => {
+   const prior = list.find(m => m.show === entry.key && m.week === week)
+     || list.find(m => m.show === entry.key && !m.week);
+   if (entry.extra) {
+     const date = new Date(week + 'T12:00:00');
+     date.setDate(date.getDate() + DAY_TAGS.indexOf(to.tag));
+     return { ...entry.extra, day: isoDay(date), time: to.time };
+   }
+   return { ...prior, show: entry.key, title: prior?.title || entry.name, tag: to.tag, time: to.time, week };
+ }));
+}
+function swapMoves(list, a, b, scope, weeks) {
+ const usual = entry => list.find(m => m.show === entry.key && !m.week) || {tag:entry.fromTag || entry.tag, time:entry.fromTime || entry.time};
+ const pairs = scope === 'always' ? [[a, usual(b)], [b, usual(a)]] : [[a,b], [b,a]];
+ return (scope === 'always' ? [''] : weeks).reduce((next, week) => replaceWeeklySlots(next, pairs, week), list);
+}
+function checkWholeSlots(source, target) {
+ const current = groupSlotEntries();
+ const signature = members => JSON.stringify(members.map(entry => [entry.key, entry.tag, entry.time, entry.paused, entry.extra]).sort());
+ if (!source.length || signature(source) !== signature(current.filter(entry => sameGroupSlot(source[0], entry)))
+   || (target && (!target.length || signature(target) !== signature(current.filter(entry => sameGroupSlot(target[0], entry)))))) {
+   $('moveMsg').textContent = 'Der Plan hat sich geändert. Bitte den Editor neu öffnen.';
+   return false;
+ }
+ return true;
+}
+$('moveSwapWhole').onclick = () => {
+ const {slotMembers, targetMembers, groupSlot} = moving;
+ const other = moving.swaps[$('moveSwap').value];
+ if (!other || sameGroupSlot(groupSlot, other) || !checkWholeSlots(slotMembers, targetMembers)) return;
+ const assignments = [...slotMembers.map(entry => [entry, other]), ...targetMembers.map(entry => [entry, groupSlot])];
+ const week = isoDay(weekStart(weekOffset));
+ storeMoves(replaceWeeklySlots(moves, assignments, week), 'Ganze Slots getauscht (diese Woche).', 'moveDlg', 'moveMsg', true);
 };
-$('moveBoth').onclick = () => moveShows([moving, ...moving.mates]);
+$('moveSwapSave').onclick = () => {
+ const source = moving.groupSlot, other = moving.swaps?.[$('moveSwap').value];
+ if (!source || !other || !checkWholeSlots(moving.slotMembers, moving.targetMembers)) return;
+ if (moveScope !== 'always' && sameGroupSlot(source, other)) return;
+ const n = moveScope === 'until' ? Number($('moveUntilWeek').value) || 1 : 0;
+ const weeks = Array.from({ length: n + 1 }, (_, i) => isoDay(weekStart(weekOffset + i)));
+ const span = moveScope === 'always' ? ' ab jetzt' : moveScope === 'until' ? ` für ${n + 1} Wochen` : ' (diese Woche)';
+ storeMoves(swapMoves(moves, source, other, moveScope, weeks), `${source.name} und ${other.name} getauscht${span}.`, 'moveDlg', 'moveMsg', true);
+};
+$('moveBoth').onclick = () => {
+ const members = moving.slotMembers, time = normalizeMoveTime($('moveTime').value);
+ if (!checkWholeSlots(members)) return;
+ if (!time) {
+   $('moveMsg').textContent = 'Bitte eine gemeinsame Uhrzeit für den ganzen Slot eingeben.';
+   $('moveTime').focus();
+   return;
+ }
+ const week = isoDay(weekStart(weekOffset)), to = {tag:$('moveTag').value, time};
+ storeMoves(replaceWeeklySlots(moves, members.map(entry => [entry,to]), week), 'Ganzer Slot verschoben (diese Woche).', 'moveDlg', 'moveMsg', true);
+};
 const skipShows = shows => {
 const week = isoDay(weekStart(weekOffset)), keys = shows.map(s => s.key);
 const next = moves.filter(m => !(keys.includes(m.show) && m.week === week))
