@@ -563,7 +563,7 @@ pv('previewList').addEventListener('click',event=>{
 });
 pv('previewPerson').addEventListener('change',()=>{
  try{localStorage.setItem('previewVotePerson',pv('previewPerson').value);}catch{}
- render();loadSequelSuggestions();
+ render();loadSequelSuggestions();collectVoteTaler();
 });
 pv('previewAccessForm').addEventListener('submit',async event=>{
  event.preventDefault();
@@ -663,6 +663,18 @@ function drawNextOpen(voter){
   if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('preview-flash');setTimeout(()=>el.classList.remove('preview-flash'),1600);}
  };
 }
+// Börse-Taler for votes cast before (each show pays once; the helper keeps track): once per season and person here
+async function collectVoteTaler(){
+ const person=currentVoter(),gid=current?.gid,key='voteTaler:'+gid+':'+person;
+ if(!member||!voteApi||!person||!gid||stash.get(key))return;
+ try{
+  const res=await fetch(voteApi+'/vote/earn',{method:'POST',headers:{'Content-Type':'application/json','X-Group-Code':groupCode},body:JSON.stringify({gid,person})});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)return;
+  stash.set(key,'1');
+  if(data.earned&&current?.gid===gid)state(`+${data.earned} Taler für die Börse: für deine bisherigen Stimmen.`);
+ }catch{}
+}
 async function selectSeason(gid){
  const next=seasonTabs.find(t=>t.gid===gid);if(!next)return;
  current=next;
@@ -680,6 +692,7 @@ async function selectSeason(gid){
   loadSequelSuggestions();
   loadTroddlHints();
   loadSlotCheck();
+  collectVoteTaler();
  }catch(e){
   if(request!==seasonRequest)return;
   shows=[];pv('previewList').replaceChildren();

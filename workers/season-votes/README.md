@@ -73,9 +73,11 @@ Tests: `node --test tests/votes-identity.test.mjs`.
 ## Börse-Taler from the quiz and Season Preview votes
 
 `POST /stocks/earn/quiz` `{ person, day, score }` (AniList login or PIN): today's quiz only, once a day, 1 Taler per right answer (0–5).
-A vote (`POST /vote`) that fills an empty cell pays 1 Taler once per show and person (MaRyo's column pays Marvin and Ryo); votes from before,
-changes and resets pay nothing. Together at most 20 Taler a day per person, paid into the newest Börse season that is trading
-(`earned:<person>:<day>`, `earnvote:<gid>:<column>`, `earnquiz:<person>:<day>`).
+Season Preview votes pay 1 Taler once per show and person (MaRyo's column pays Marvin and Ryo), only for the coming season's preview
+(until four weeks into that season): a vote (`POST /vote`) pays for every filled-in show not paid yet, earlier votes too, and opening
+the preview (`POST /vote/earn` `{ gid, person }`) collects it without voting. Changes and resets pay nothing; at most 100 per preview
+and person, so filling it in one sitting pays in full. Paid into the
+newest Börse season that is trading (`earnvote:<gid>:<column>`, `earnquiz:<person>:<day>`).
 
 ## Advent calendar answers
 

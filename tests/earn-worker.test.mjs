@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {generateKeyPairSync} from 'node:crypto';
 import worker from '../workers/season-votes/index.js';
 import './votes-identity-stub.mjs';
-// Börse-Taler from the daily quiz and Season Preview votes: only from now on, once each, at most 20 a day
+// Börse-Taler from the daily quiz and Season Preview votes: only from now on, once each
 const origin='https://ryotsushigawa.github.io';
 const privateKey=generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({format:'pem',type:'pkcs8'});
 function kv(){
@@ -20,12 +20,12 @@ const call=async (e,path,body,pin=true)=>{
 };
 const cash=(e,person,season='Herbst 2026')=>JSON.parse(e.AWARDS.data.get('stock:'+season+':'+person)||'null')?.cash;
 // a Sheet with many shows; cells start as given
-async function withSheet(cells,run){
+async function withSheet(cells,run,tab='Winter 2027'){
  const real=globalThis.fetch,rows=[['Anime Titel','Uhrzeit','Rei','MaRyo'],...Object.keys(cells).map(t=>[t,'',cells[t],'Default'])];
  globalThis.fetch=async (url,o={})=>{
   const u=decodeURIComponent(String(url));
   if(u.includes('oauth2.googleapis.com/token'))return new Response(JSON.stringify({access_token:'t'}));
-  if(u.includes('fields=sheets'))return new Response(JSON.stringify({sheets:[{properties:{sheetId:17,title:'Winter 2027'}}]}));
+  if(u.includes('fields=sheets'))return new Response(JSON.stringify({sheets:[{properties:{sheetId:17,title:tab}}]}));
   if(u.includes('A1:AZ2000'))return new Response(JSON.stringify({values:rows}));
   const m=u.match(/!([A-Z]+)(\d+)/);
   if(m&&u.includes('/values/')){const col=m[1].charCodeAt(0)-65,row=rows[Number(m[2])-1];
@@ -37,17 +37,32 @@ async function withSheet(cells,run){
 }
 const vote=(e,title,choice,person='Rei')=>call(e,'/vote',{gid:'17',title,person,choice},false);
 
-test('a first vote in an empty cell pays 1 Taler; an old vote, a change or a reset and vote again pay nothing',async()=>{
+test('a vote pays 1 Taler for each of your filled-in shows not paid yet (earlier votes too); a change or a reset pays nothing',async()=>{
  const e=env();
- await withSheet({A:'Default',B:'Ja'},async()=>{
-  assert.equal((await vote(e,'A','Ja')).body.earned,1);
-  assert.equal(cash(e,'Rei'),1001);
+ await withSheet({A:'Default',B:'Ja',amount:'5'},async()=>{
+  assert.equal((await vote(e,'A','Ja')).body.earned,2,'A now, B from before');
+  assert.equal(cash(e,'Rei'),1002);
   assert.equal((await vote(e,'A','Nein')).body.earned,undefined,'change');
   await vote(e,'A','Default');
   assert.equal((await vote(e,'A','Ja')).body.earned,undefined,'reset and again');
-  assert.equal((await vote(e,'B','Nein')).body.earned,undefined,'voted before');
-  assert.equal(cash(e,'Rei'),1001);
+  assert.equal(cash(e,'Rei'),1002);
  });
+});
+
+test('opening the preview pays for votes cast before, once',async()=>{
+ const e=env();
+ await withSheet({A:'Ja',B:'Nein',C:'Default'},async()=>{
+  assert.equal((await call(e,'/vote/earn',{gid:'17',person:'Rei'},false)).body.earned,2);
+  assert.equal((await call(e,'/vote/earn',{gid:'17',person:'Rei'},false)).body.earned,0);
+  assert.equal(cash(e,'Rei'),1002);
+ });
+});
+
+test('an old preview (season started more than four weeks ago) pays nothing',async()=>{
+ const e=env();
+ await withSheet({A:'Ja'},async()=>{
+  assert.equal((await call(e,'/vote/earn',{gid:'17',person:'Rei'},false)).body.earned,0);
+ },'Herbst 2026');
 });
 
 test('MaRyo\'s column pays both of its people',async()=>{
@@ -58,14 +73,14 @@ test('MaRyo\'s column pays both of its people',async()=>{
  });
 });
 
-test('at most 20 Taler a day; the next day it pays again',async()=>{
- const titles=Object.fromEntries(Array.from({length:30},(_,i)=>['S'+i,'Default']));
+test('a whole preview in one sitting pays in full (each show once), at most 100',async()=>{
+ const titles=Object.fromEntries(Array.from({length:105},(_,i)=>['S'+i,'Default']));
  const e=env();
  await withSheet(titles,async()=>{
-  for(let i=0;i<25;i++)await vote(e,'S'+i,'Ja');
-  assert.equal(cash(e,'Rei'),1020);
-  e.TEST_NOW=String(Date.parse('2026-11-26T15:00:00Z'));
-  assert.equal((await vote(e,'S25','Ja')).body.earned,1);
+  for(let i=0;i<60;i++)await vote(e,'S'+i,'Ja');
+  assert.equal(cash(e,'Rei'),1060);
+  for(let i=60;i<105;i++)await vote(e,'S'+i,'Ja');
+  assert.equal(cash(e,'Rei'),1100);
  });
 });
 
