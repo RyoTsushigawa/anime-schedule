@@ -208,10 +208,17 @@ const awayAt = (date, person, minute, show = '') => absencesForDay(date).some(x 
 const awayLabel = x => x.maybe ? 'spontan da' : x.from ? `ab ${x.from}` : x.until ? `bis ${x.until}` : 'ganztägig';
 // an absence's kind and its optional reason, e.g. "ganztägig · Urlaub": entries only group and match with the same
 const awayCond = x => [awayLabel(x), x.reason].filter(Boolean).join(' · ');
+// single episodes only: "Belly (teilweise)" (which ones: in the Abwesenheiten dialog)
 const awayText = date => [...absencesForDay(date).flatMap(x => (x.people || []).map(p => {
   const note = [x.from || x.until || x.maybe ? awayLabel(x) : '', x.reason].filter(Boolean).join(', ');
   return note ? `${p} (${note})` : p;
-})), ...[...new Set(showAbsencesFor(date).map(x => x.person))].map(p => `${p} (nur ${showAbsencesFor(date).filter(x => x.person === p).map(x => x.title || x.show).join(', ')})`)];
+})), ...[...new Set(showAbsencesFor(date).map(x => x.person))].filter(p => !absencesForDay(date).some(x => x.people?.includes(p))).map(p => `${p} (teilweise)`)];
+// a show's title for short lines: without a long subtitle or "Season 2", at most about 28 characters
+const shortShow = title => {
+  let t = String(title || '').replace(/^(.{8,}?)\s*:\s+.{12,}$/, '$1').replace(/\s+(?:Season\s*\d+|\d+(?:st|nd|rd|th)\s+Season|Part\s*\d+|II|III|IV)$/i, '').trim();
+  if (t.length > 28) t = t.slice(0, 27).replace(/\s+\S*$/, '') + '…';
+  return t;
+};
 let reasonList = [];
 let delaysUrl = '';
 config().then(c => { if (c.delaysUrl) { delaysUrl = c.delaysUrl; if (lastWeekRender && view === 'week') render(...lastWeekRender); refreshEditor(); } });

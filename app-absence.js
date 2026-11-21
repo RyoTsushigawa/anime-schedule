@@ -427,6 +427,15 @@ function dayShows(iso) {
   return (found?.rows || []).filter(r => r.show && !r.slot?.alone).map(r => ({ show: norm(r.show.romaji || r.show.english), title: r.show.english || r.show.romaji, who: r.who || [] }))
     .filter(s => !seen.has(s.show) && seen.add(s.show));
 }
+// "nicht bei …", or "nur bei …" when the shows they're there for are the shorter list (as "Nur dabei bei" was meant)
+function showAwayLine(day, person) {
+  const missed = showAbsencesFor(day).filter(x => x.person === person);
+  let theirs = [];
+  try { theirs = dayShows(day).filter(s => s.who.includes(person)); } catch {}
+  const present = theirs.filter(s => !missed.some(m => m.show === s.show));
+  const names = list => list.map(s => shortShow(s.title || s.show)).join(', ');
+  return theirs.length && present.length && present.length < missed.length ? `nur bei ${names(present)}` : `nicht bei ${names(missed)}`;
+}
 function drawAwayShows(iso) {
   const box = $('awayShows');
   box.hidden = awayCal.mode !== 'shows';
@@ -465,7 +474,7 @@ $('awayListCount').textContent = runs.length ? String(runs.length) : '';
 const shift = r => !r.weekly && r.days.every(d => (r.people || [r.p]).every(p => shiftMarks.has(p + '|' + d)));
 // single episodes: one line per person and day, ✕ takes them all back
 const episodeRows = [...new Map(absentShows.filter(x => x.day >= isoDay(new Date()) && shownFor([x.person])).map(x => [x.day + '|' + x.person, x])).values()]
-  .sort((a, b) => a.day.localeCompare(b.day)).map(x => `<li><span class="away-whos"><span class="away-who" style="${personStyle(x.person)}">${esc(x.person)}</span></span><span class="away-what">${esc(shortDate(x.day))} · nur ${esc(showAbsencesFor(x.day).filter(y => y.person === x.person).map(y => y.title || y.show).join(', '))}</span><span class="away-entry-actions"><button type="button" class="pill" data-away-shows-remove="${esc(JSON.stringify({ day: x.day, person: x.person }))}" aria-label="Entfernen: ${esc(x.person)}, einzelne Folgen am ${esc(shortDate(x.day))}" title="Entfernen">✕</button></span></li>`).join('');
+  .sort((a, b) => a.day.localeCompare(b.day)).map(x => `<li><span class="away-whos"><span class="away-who" style="${personStyle(x.person)}">${esc(x.person)}</span></span><span class="away-what">${esc(shortDate(x.day))} · ${esc(showAwayLine(x.day, x.person))}</span><span class="away-entry-actions"><button type="button" class="pill" data-away-shows-remove="${esc(JSON.stringify({ day: x.day, person: x.person }))}" aria-label="Entfernen: ${esc(x.person)}, einzelne Folgen am ${esc(shortDate(x.day))}" title="Entfernen">✕</button></span></li>`).join('');
 $('awayList').innerHTML = (shown.map(r => runRow(r, `${r.from === r.to ? shortDate(r.from) : `${shortDate(r.from)} – ${shortDate(r.to)}`} · ${r.cond}${shift(r) ? ' · aus dem Schichtplan' : ''}`)).join('') + episodeRows)
   || '<li class="muted">Nichts eingetragen.</li>';
 $('awayMore').hidden = runs.length <= AWAY_SHOWN;
