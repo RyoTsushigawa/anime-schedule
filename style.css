@@ -1864,3 +1864,13 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 .move-swap[hidden] { display: none; }
 .move-swap label { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .move-swap select { flex: 1; min-width: 0; }
+/* move dialog: Doppelt/Lang, Tauschen and Skip folded under "Mehr" */
+.move-more { margin: 0; border-top: 1px solid var(--line); padding-top: 8px; }
+.move-more > summary { display: flex; align-items: center; gap: 6px; width: max-content; padding: 4px 2px; color: var(--muted); font-size: 13px; cursor: pointer; list-style: none; }
+.move-more > summary::-webkit-details-marker { display: none; }
+.move-more > summary::after { content: ''; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .15s ease; }
+.move-more[open] > summary::after { transform: rotate(225deg) translateY(-1px); }
+.move-more > summary:hover { color: var(--text); }
+.move-more > .dlg-row { margin-top: 10px; }
+.move-more .move-swap, .move-more .move-skip { border-top: 0; padding-top: 0; }
+@media (prefers-reduced-motion: reduce) { .move-more > summary::after { transition: none; } }

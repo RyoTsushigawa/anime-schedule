@@ -701,6 +701,8 @@ $('moveSwapRow').hidden = !moving.swaps.length || !b.dataset.time || !!thisWeek?
 // the slot first (it stays visible when a long title is cut off), then the title as the plan shows it
 $('moveSwap').replaceChildren(...moving.swaps.map((x, i) => new Option(`${slotLabel(x)} · ${x.shown}`, i)));
 $('skipBoth').title = `Zusammen skippen: ${all}`;
+// the less used actions are folded away; open when this week already has a double or long episode
+$('moveMore').open = !!(thisWeek?.double || thisWeek?.long);
 $('moveDouble').setAttribute('aria-pressed', String(!!thisWeek?.double));
 $('moveLong').setAttribute('aria-pressed', String(!!thisWeek?.long));
 syncMoveDialog();

@@ -219,8 +219,6 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <button type="button" id="moveWeek" aria-pressed="true" title="Nur diese Woche">Diese Woche</button><button type="button" id="moveUntil" aria-pressed="false" title="Ein paar Wochen lang, danach wieder im Guckplan-Slot">Bis …</button><button type="button" id="moveAlways" aria-pressed="false" title="Ab jetzt jede Woche">Dauerhaft</button>
 </div>
 <select id="moveUntilWeek" class="pill" aria-label="Bis zu welcher Woche" hidden></select>
-<span class="episode-kind"><button type="button" id="moveDouble" class="pill" aria-pressed="false" title="Diese Woche zwei Folgen (die vorige kommt dazu)">Doppelt</button>
-<button type="button" id="moveLong" class="pill" aria-pressed="false" title="Diese Woche eine lange Folge: sie braucht zwei Slots, die späteren rücken 30 Min. nach">Lang</button></span>
 </div>
 <div class="move-warn" id="moveWarn" role="status"></div>
 <div class="muted" id="moveMsg"></div>
@@ -228,6 +226,9 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <button type="button" id="moveSave" class="pill primary" title="Verschieben (Ctrl/⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">Verschieben</button>
 <button type="button" id="moveBoth" class="pill" hidden>Beide verschieben</button>
 </div>
+<details class="move-more" id="moveMore"><summary>Mehr: Tauschen, Skip, Doppelt/Lang</summary>
+<div class="dlg-row"><span class="episode-kind"><button type="button" id="moveDouble" class="pill" aria-pressed="false" title="Diese Woche zwei Folgen (die vorige kommt dazu)">Doppelt</button>
+<button type="button" id="moveLong" class="pill" aria-pressed="false" title="Diese Woche eine lange Folge: sie braucht zwei Slots, die späteren rücken 30 Min. nach">Lang</button></span></div>
 <div class="dlg-row move-swap" id="moveSwapRow" hidden>
 <label for="moveSwap">Tauschen mit</label><select id="moveSwap" class="pill"></select>
 <button type="button" id="moveSwapSave" class="pill" title="Beide Serien tauschen ihre Plätze (für die oben gewählte Dauer)">Tauschen</button>
@@ -237,6 +238,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <button type="button" id="skipBoth" class="pill" hidden>Beide skippen</button>
 <label class="toggle" id="keepSkipOption" title="Beim Skip behalten die übrigen Serien ihre bisherigen Uhrzeiten."><input type="checkbox" id="keepSkipTime">Zeiten beibehalten</label>
 </div>
+</details>
 <div class="dlg-row dlg-foot">
 <button type="button" id="moveReset" class="pill" title="Zurück in den Guckplan-Slot">Zurücksetzen</button>
 <button value="cancel" class="pill">Abbrechen</button>
