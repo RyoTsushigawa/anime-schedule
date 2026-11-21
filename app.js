@@ -393,7 +393,7 @@ try {
 items = await downloadAirings(start, ids);
 } catch (e) {
 const fallback = await liveChartWeek(start);
-if (fallback) return fallback;
+if (fallback) { retryWeek(start, ids); return fallback; }
 throw new Error(navigator.onLine === false ? "Du bist offline, und diese Woche ist in diesem Browser noch nicht gespeichert."
 : "AniList antwortet gerade nicht (es begrenzt, wie oft man fragen darf). Versuch es in einer Minute nochmal.");
 }
@@ -401,6 +401,17 @@ storeWeek(storeKey, items, ids);
 fallbackWeeks.delete(start.getTime());
 setNote(storeKey, null);
 return items;
+}
+// on the LiveChart stand-in, AniList is asked again in the background (1, 2, 4 … up to 15 minutes apart);
+// once it answers, the week switches over and the note goes away
+function retryWeek(start, ids, wait = 60000) {
+setTimeout(() => downloadAirings(start, ids).then(items => {
+if (!fallbackWeeks.delete(start.getTime())) return;
+storeWeek('week:' + start.getTime(), items, ids);
+setNote('week:' + start.getTime(), null);
+cache.set(start.getTime() + (ids ? ':' + ids.join(',') : ''), Promise.resolve(items));
+load(true);
+}, () => { if (fallbackWeeks.has(start.getTime())) retryWeek(start, ids, Math.min(wait * 2, 900000)); }), wait);
 }
 function storeWeek(storeKey, items, ids) {
 try {
@@ -1374,7 +1385,7 @@ const minute = at == null ? null : Math.round((at - dayStart) / 60000);
 const newest = Math.max(...r.episodes);
 if (r.m?.id && at != null && at > Date.now() && seenByAll(r.who, r.m.id, newest))
   return { pause: true, skipped: true, seen: true, show: r.show, slot: r.slot, when: r.when, episode: newest, alId: r.m.id, links: r.links, who: r.who };
-const isAway = p => awayAt(isoDay(day.date), p, minute);
+const isAway = p => awayAt(isoDay(day.date), p, minute, norm(r.show?.romaji || r.show?.english || ''));
 const missing = (r.who || []).filter(isAway);
 const left = (r.who || []).filter(p => !isAway(p)).reduce((n, p) => n + heads(p), 0);
 if (!missing.length) return r;
@@ -1530,7 +1541,7 @@ const backLine = (when, note, news) => [when && Number.isFinite(new Date(when).g
 // U39: why a show is set out: who is away (and how), who is left, and that one person isn't enough
 const awayWhy = (day, missing, who, watchAt) => {
 const time = new Date(watchAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const why = missing.map(p => { const x = absencesForDay(day).find(e => e.people?.includes(p)); return `${p} (${x ? [awayLabel(x), x.reason, x.rule ? 'wiederkehrend' : ''].filter(Boolean).join(', ') : 'abwesend'})`; });
+const why = missing.map(p => { const x = absencesForDay(day).find(e => e.people?.includes(p)); return `${p} (${x ? [awayLabel(x), x.reason, x.rule ? 'wiederkehrend' : ''].filter(Boolean).join(', ') : showAbsencesFor(day).some(e => e.person === p) ? 'nur diese Folge' : 'abwesend'})`; });
 const left = (who || []).filter(p => !missing.includes(p));
 return `Um ${time} fehlen: ${why.join(', ')}. ${left.length ? `Übrig: ${left.join(', ')}` : 'Niemand bleibt übrig'}. Eine Serie läuft nur, wenn mindestens zwei Personen dabei sind, also setzt sie an diesem Tag aus.`;
 };

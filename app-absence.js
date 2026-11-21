@@ -136,6 +136,7 @@ delays = body.delays || [];
 if (Array.isArray(body.moves)) { // the whole saved file
   absentDays = Array.isArray(body.absent) ? body.absent : [];
   absentRules = goodRules(body.absentRules);
+  absentShows = goodShowAbsences(body.absentShows);
 }
 if (body.reasons) reasonList = goodReasons(body.reasons);
 movesSeen = movesStamp();
@@ -387,13 +388,15 @@ const chosen = selectedDays();
 const sel = new Set(chosen);
 $('awayHint').textContent = !awayCal.start ? 'Tag antippen · für einen Zeitraum danach den letzten Tag.'
   : awayCal.end ? `${chosen.length} Tage ausgewählt.` : 'Für einen Zeitraum noch den letzten Tag antippen.';
+const hasShows = iso => showAbsencesFor(iso).length > 0;
 const cells = AWAY_WEEKDAYS.map(d => `<span class="away-wd">${d}</span>`);
 for (let i = 0; i < lead; i++) cells.push('<span class="away-empty" aria-hidden="true"></span>');
 for (let n = startDay; n <= length; n++) {
 const iso = `${awayCal.month}-${String(n).padStart(2, '0')}`;
 const entries = absencesForDay(iso);
-const dots = entries.flatMap(x => (x.people || []).map(p => `<i style="${personStyle(p)}" title="${esc(p)} ${awayLabel(x)}${x.rule ? ' (wiederkehrend)' : ''}"${x.maybe ? ' class="maybe"' : x.from || x.until ? ' class="part"' : ''}></i>`)).join('');
-cells.push(`<button type="button" class="away-day${iso === today ? ' today' : ''}${sel.has(iso) ? ' sel' : ''}${entries.length ? ' has-entries' : ''}" data-away-day="${iso}"${iso < today ? ' disabled' : ''}${iso === today ? ' aria-current="date"' : ''} aria-pressed="${sel.has(iso)}" aria-label="${esc(shortDate(iso))}${entries.length ? ': ' + esc(awayText(iso).join(', ')) : ''}"><b>${n}</b><span class="away-dots">${dots}</span></button>`);
+const dots = entries.flatMap(x => (x.people || []).map(p => `<i style="${personStyle(p)}" title="${esc(p)} ${awayLabel(x)}${x.rule ? ' (wiederkehrend)' : ''}"${x.maybe ? ' class="maybe"' : x.from || x.until ? ' class="part"' : ''}></i>`)).join('')
+  + [...new Set(showAbsencesFor(iso).map(x => x.person))].map(p => `<i style="${personStyle(p)}" title="${esc(p)} nur bei einzelnen Folgen" class="part"></i>`).join('');
+cells.push(`<button type="button" class="away-day${iso === today ? ' today' : ''}${sel.has(iso) ? ' sel' : ''}${entries.length || hasShows(iso) ? ' has-entries' : ''}" data-away-day="${iso}"${iso < today ? ' disabled' : ''}${iso === today ? ' aria-current="date"' : ''} aria-pressed="${sel.has(iso)}" aria-label="${esc(shortDate(iso))}${entries.length ? ': ' + esc(awayText(iso).join(', ')) : ''}"><b>${n}</b><span class="away-dots">${dots}</span></button>`);
 }
 $('awayGrid').innerHTML = cells.join('');
 drawAwayEditor();
@@ -405,14 +408,41 @@ const days = selectedDays();
 $('awayEditor').hidden = !days.length;
 if (!days.length) return;
 $('awayRange').textContent = days.length > 1 ? `${shortDate(days[0])} – ${shortDate(days.at(-1))}` : shortDate(days[0]);
+if (awayCal.mode === 'shows' && days.length !== 1) awayCal.mode = 'day';
+$('awayMode').querySelector('[data-mode="shows"]').hidden = days.length !== 1;
 modeButtons($('awayMode'), awayCal.mode);
-$('awayTime').hidden = awayCal.mode === 'day' || awayCal.mode === 'maybe';
+$('awayTime').hidden = awayCal.mode === 'day' || awayCal.mode === 'maybe' || awayCal.mode === 'shows';
 // whole day: pressed = away on every chosen day, "mixed" = on some (left alone unless clicked)
 $('awayPeople').innerHTML = [...new Set([...allPeople(), ...awayCal.extra])].map(p => {
 const on = awayCal.mode === 'day' ? days.filter(d => absentOn(d).includes(p)).length : 0;
 const state = on === days.length && on ? 'true' : on ? 'mixed' : p === awayCal.me ? 'true' : 'false';
 return `<button type="button" class="pill" data-away="${esc(p)}" data-away-original="${on === days.length && on ? 'true' : 'false'}" aria-pressed="${state}" style="${personStyle(p)}">${esc(p)}</button>`;
 }).join('');
+drawAwayShows(days[0]);
+}
+// "Nur Folgen": the day's shows (from the shown week) to pick; pressed = already away for it (first chosen person)
+function dayShows(iso) {
+  const found = lastWeekRender && render(...lastWeekRender, true).find(d => isoDay(d.date) === iso);
+  const seen = new Set();
+  return (found?.rows || []).filter(r => r.show && !r.slot?.alone).map(r => ({ show: norm(r.show.romaji || r.show.english), title: r.show.english || r.show.romaji, who: r.who || [] }))
+    .filter(s => !seen.has(s.show) && seen.add(s.show));
+}
+function drawAwayShows(iso) {
+  const box = $('awayShows');
+  box.hidden = awayCal.mode !== 'shows';
+  if (box.hidden) return;
+  // only the shows the chosen people watch (all, while nobody is chosen); ticks survive a redraw
+  const chosen = [...$('awayPeople').querySelectorAll('[data-away][aria-pressed="true"]')].map(b => b.dataset.away);
+  const shows = dayShows(iso).filter(s => !chosen.length || s.who.some(p => chosen.includes(p)));
+  const ticked = new Set([...box.querySelectorAll('[data-away-show][aria-pressed="true"]')].map(b => b.dataset.awayShow));
+  // "Nicht dabei bei" ticks the missed shows, "Nur dabei bei" the ones they're there for (the rest is missed)
+  const only = awayCal.showsOnly === true, same = box.dataset.day === iso && box.dataset.who === chosen.join('|') && box.dataset.only === String(only);
+  const away = new Set(showAbsencesFor(iso).filter(x => x.person === chosen[0]).map(x => x.show));
+  const pressed = same ? ticked : new Set(shows.filter(s => only ? away.size && !away.has(s.show) : away.has(s.show)).map(s => s.show));
+  Object.assign(box.dataset, { day: iso, who: chosen.join('|'), only: String(only) });
+  box.innerHTML = `<div class="segmented soft away-shows-kind" role="group" aria-label="Art"><button type="button" data-shows-kind="not" aria-pressed="${!only}">Nicht dabei bei</button><button type="button" data-shows-kind="only" aria-pressed="${only}">Nur dabei bei</button></div>`
+    + (shows.length ? shows.map(s => `<button type="button" class="pill" data-away-show="${esc(s.show)}" data-title="${esc(s.title)}" aria-pressed="${pressed.has(s.show)}">${esc(s.title)}</button>`).join('')
+    : `<span class="muted">${chosen.length ? 'An diesem Tag schauen sie keine Folge.' : 'Die Folgen eines Tages lassen sich wählen, wenn seine Woche im Zeitplan offen ist.'}</span>`);
 }
 const pencil = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const awayRow = (who, label, edit, remove, action) => `<li><span class="away-whos">${who.map(p => `<span class="away-who" style="${personStyle(p)}">${esc(p)}</span>`).join('')}</span><span class="away-what">${esc(label)}</span><span class="away-entry-actions"><button type="button" class="pill" ${edit} aria-label="Bearbeiten: ${esc(who.join(', '))}, ${esc(label)}" title="Bearbeiten">${pencil}</button><button type="button" class="pill" ${remove} aria-label="${action}: ${esc(who.join(', '))}, ${esc(label)}" title="${action}">✕</button></span></li>`;
@@ -433,7 +463,10 @@ const runs = mergedRuns(false).filter(r => shownFor(r.people || [r.p]));
 const shown = awayCal.allOnce ? runs : runs.slice(0, AWAY_SHOWN);
 $('awayListCount').textContent = runs.length ? String(runs.length) : '';
 const shift = r => !r.weekly && r.days.every(d => (r.people || [r.p]).every(p => shiftMarks.has(p + '|' + d)));
-$('awayList').innerHTML = shown.map(r => runRow(r, `${r.from === r.to ? shortDate(r.from) : `${shortDate(r.from)} – ${shortDate(r.to)}`} · ${r.cond}${shift(r) ? ' · aus dem Schichtplan' : ''}`)).join('')
+// single episodes: one line per person and day, ✕ takes them all back
+const episodeRows = [...new Map(absentShows.filter(x => x.day >= isoDay(new Date()) && shownFor([x.person])).map(x => [x.day + '|' + x.person, x])).values()]
+  .sort((a, b) => a.day.localeCompare(b.day)).map(x => `<li><span class="away-whos"><span class="away-who" style="${personStyle(x.person)}">${esc(x.person)}</span></span><span class="away-what">${esc(shortDate(x.day))} · nur ${esc(showAbsencesFor(x.day).filter(y => y.person === x.person).map(y => y.title || y.show).join(', '))}</span><span class="away-entry-actions"><button type="button" class="pill" data-away-shows-remove="${esc(JSON.stringify({ day: x.day, person: x.person }))}" aria-label="Entfernen: ${esc(x.person)}, einzelne Folgen am ${esc(shortDate(x.day))}" title="Entfernen">✕</button></span></li>`).join('');
+$('awayList').innerHTML = (shown.map(r => runRow(r, `${r.from === r.to ? shortDate(r.from) : `${shortDate(r.from)} – ${shortDate(r.to)}`} · ${r.cond}${shift(r) ? ' · aus dem Schichtplan' : ''}`)).join('') + episodeRows)
   || '<li class="muted">Nichts eingetragen.</li>';
 $('awayMore').hidden = runs.length <= AWAY_SHOWN;
 $('awayMore').textContent = awayCal.allOnce ? 'Weniger anzeigen' : `Alle ${runs.length} anzeigen`;
@@ -487,6 +520,16 @@ async function saveAway(next, days) {
 next = { ...next, base: { days: absentDays, rules: absentRules.map(canonRule) } };
 if (movesKey) return saveMoves(moves, d => d, null, next);
 if (!delaysUrl) throw new Error('Speichern für alle ist noch nicht eingerichtet');
+// single episodes: the helper keeps them from v22 on (older ones drop the list, which is said so here)
+if (next.shows) {
+  for (const change of next.shows) {
+    const body = await postDelay({ absentShows: change });
+    const want = change.shows.map(s => s.show).sort().join('|');
+    const got = goodShowAbsences(body.absentShows).filter(x => x.day === change.day && x.person === change.person).map(x => x.show).sort().join('|');
+    if (want !== got) throw new Error('der Speicherdienst kennt einzelne Folgen noch nicht (Helfer-Update v22 nötig). Bis dahin geht es mit dem GitHub-Schlüssel');
+  }
+  return;
+}
 const rulesChanged = JSON.stringify(next.rules) !== JSON.stringify(absentRules.map(canonRule));
 try {
   const parts = [];
@@ -605,13 +648,38 @@ awayCal.mode = m;
 drawAwayEditor();
 if (m === 'from' || m === 'until') $('awayClock').focus();
 });
+$('awayList').addEventListener('click', e => {
+const b = e.target.closest('[data-away-shows-remove]');
+if (!b) return;
+const { day, person } = JSON.parse(b.dataset.awayShowsRemove);
+storeAway({ days: absentDays, rules: absentRules.map(canonRule), shows: [{ day, person, shows: [] }] }, [], `${person} ist am ${shortDate(day)} wieder bei allen Folgen dabei.`);
+});
+$('awayShows').addEventListener('click', e => {
+const kind = e.target.closest('[data-shows-kind]')?.dataset.showsKind;
+if (kind) { awayCal.showsOnly = kind === 'only'; drawAwayShows(selectedDays()[0]); return; }
+const b = e.target.closest('[data-away-show]');
+if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+});
 $('awayPeople').addEventListener('click', e => {
 const b = e.target.closest('[data-away]');
-if (b) { awayCal.me = null; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); }
+if (b) { awayCal.me = null; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); if (awayCal.mode === 'shows') drawAwayShows(selectedDays()[0]); }
 });
 $('awaySave').onclick = () => {
 const days = selectedDays();
 if (!days.length) { $('awayMsg').textContent = 'Bitte einen Tag wählen.'; return; }
+if (awayCal.mode === 'shows') {
+  const who = [...$('awayPeople').querySelectorAll('[data-away][aria-pressed="true"]')].map(b => b.dataset.away);
+  if (!who.length) { $('awayMsg').textContent = 'Wer? Mindestens eine Person auswählen.'; return; }
+  const ticked = [...$('awayShows').querySelectorAll('[data-away-show][aria-pressed="true"]')].map(b => ({ show: b.dataset.awayShow, title: b.dataset.title }));
+  // "Nur dabei bei": each person misses their other shows that day (as they are in the plan now)
+  const missed = person => !awayCal.showsOnly ? ticked
+    : dayShows(days[0]).filter(s => s.who.includes(person) && !ticked.some(t => t.show === s.show)).map(({ show, title }) => ({ show, title }));
+  if (awayCal.showsOnly && !ticked.length) { $('awayMsg').textContent = 'Bei welchen Folgen sind sie dabei? Mindestens eine antippen.'; return; }
+  const label = awayCal.showsOnly ? `${who.join(', ')}: nur bei ${ticked.map(s => s.title).join(', ')} dabei.`
+    : ticked.length ? `${who.join(', ')}: nicht bei ${ticked.map(s => s.title).join(', ')}.` : `${who.join(', ')}: wieder bei allen Folgen dabei.`;
+  storeAway({ days: absentDays, rules: absentRules.map(canonRule), shows: who.map(person => ({ day: days[0], person, shows: missed(person) })) }, [], label);
+  return;
+}
 const chips = [...$('awayPeople').querySelectorAll('[data-away]')];
 const on = chips.filter(b => b.getAttribute('aria-pressed') === 'true' && (b.dataset.awayOriginal !== 'true' || b.dataset.awayEditing === 'true')).map(b => b.dataset.away);
 const off = chips.filter(b => b.getAttribute('aria-pressed') === 'false' && b.dataset.awayOriginal === 'true').map(b => b.dataset.away);

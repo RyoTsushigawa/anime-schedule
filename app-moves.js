@@ -178,7 +178,14 @@ let delays = [];
 // absentRules: weekly absences without an end, [{ id, person, weekdays: [0 = Mo … 6 = So], start, end?,
 // from? | until? | maybe?, skip?: [days it doesn't apply] }]. moves.json keeps both ("absent", "absentRules");
 // absencesForDay combines dated entries and recurring rules for the requested day.
-let absentDays = [], absentRules = [], movesUpdated = '';
+// absentShows: away for single episodes only, [{ day, person, show: the show's key (norm of its title), title }]:
+// the person misses just that show on that day (moves.json "absentShows"; the bot and old entries don't see it)
+let absentDays = [], absentRules = [], absentShows = [], movesUpdated = '';
+const goodShowAbsences = list => (Array.isArray(list) ? list : []).filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.day) && typeof x.person === 'string' && typeof x.show === 'string' && x.show);
+const showAbsencesFor = day => absentShows.filter(x => x.day === day);
+// a change: { day, person, shows: [{ show, title }] } replaces that person's single-episode absences on that day
+const applyShowAbsences = (list, change) => change ? list.filter(x => !(x.day === change.day && x.person === change.person))
+  .concat(change.shows.map(s => ({ day: change.day, person: change.person, show: s.show, title: s.title }))) : list;
 const ruleWeekday = day => (new Date(day + 'T12:00:00').getDay() + 6) % 7;
 const ruleCovers = (r, day) => day >= r.start && (!r.end || day <= r.end) && r.weekdays.includes(ruleWeekday(day));
 const ruleKind = r => r.maybe ? { maybe: true } : r.from ? { from: r.from } : r.until ? { until: r.until } : {};
@@ -194,16 +201,17 @@ const absencesForDay = day => [
 const absentOn = date => absencesForDay(date).filter(x => !x.from && !x.until && !x.maybe).flatMap(x => x.people || []);
 const clockMinutes = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
 // minute: minutes after the day's midnight (after midnight counts on: 00:30 = 1470); null = unknown time
-const awayAt = (date, person, minute) => absencesForDay(date).some(x => x.people?.includes(person)
+const awayAt = (date, person, minute, show = '') => absencesForDay(date).some(x => x.people?.includes(person)
 && (!x.from || (minute != null && minute >= clockMinutes(x.from)))
-&& (!x.until || (minute != null && minute < clockMinutes(x.until))));
+&& (!x.until || (minute != null && minute < clockMinutes(x.until))))
+|| (!!show && absentShows.some(x => x.day === date && x.person === person && x.show === show));
 const awayLabel = x => x.maybe ? 'spontan da' : x.from ? `ab ${x.from}` : x.until ? `bis ${x.until}` : 'ganztägig';
 // an absence's kind and its optional reason, e.g. "ganztägig · Urlaub": entries only group and match with the same
 const awayCond = x => [awayLabel(x), x.reason].filter(Boolean).join(' · ');
-const awayText = date => absencesForDay(date).flatMap(x => (x.people || []).map(p => {
+const awayText = date => [...absencesForDay(date).flatMap(x => (x.people || []).map(p => {
   const note = [x.from || x.until || x.maybe ? awayLabel(x) : '', x.reason].filter(Boolean).join(', ');
   return note ? `${p} (${note})` : p;
-}));
+})), ...[...new Set(showAbsencesFor(date).map(x => x.person))].map(p => `${p} (nur ${showAbsencesFor(date).filter(x => x.person === p).map(x => x.title || x.show).join(', ')})`)];
 let reasonList = [];
 let delaysUrl = '';
 config().then(c => { if (c.delaysUrl) { delaysUrl = c.delaysUrl; if (lastWeekRender && view === 'week') render(...lastWeekRender); refreshEditor(); } });
@@ -251,6 +259,7 @@ delays = newest?.delays || [];
 movesUpdated = newest?.updated || '';
 absentDays = Array.isArray(newest?.absent) ? newest.absent : [];
 absentRules = goodRules(newest?.absentRules);
+absentShows = goodShowAbsences(newest?.absentShows);
 reasonList = goodReasons(newest?.reasons);
 editorList = Array.isArray((site || newest)?.editors) ? (site || newest).editors : [];
 refreshEditor();
@@ -411,7 +420,8 @@ const mergedAway = absentNext ? mergeAwayState(remote, absentNext) : null;
 const nextAbsent = (mergedAway?.days || (Array.isArray(remote.absent) ? remote.absent : [])).filter(x => Date.parse(x.day) > Date.now() - 2 * 86400000 && x.people?.length);
 // rules that ended more than two days ago go, like single days
 const nextRules = goodRules(mergedAway ? mergedAway.rules : remote.absentRules).filter(r => !r.end || Date.parse(r.end) > Date.now() - 2 * 86400000);
-const file = { updated: new Date().toISOString(), moves: changeDelays ? (remote.moves || next) : merged.moves, ...(nextDelays.length && { delays: nextDelays }), ...(nextAbsent.length && { absent: nextAbsent }), ...(nextRules.length && { absentRules: nextRules }), ...(Array.isArray(remote.editors) && remote.editors.length && { editors: remote.editors }), reasons: reasons || (remoteReasons.length ? remoteReasons : DELAY_REASONS) };
+const nextShows = (absentNext?.shows || []).reduce(applyShowAbsences, goodShowAbsences(remote.absentShows)).filter(x => Date.parse(x.day) > Date.now() - 2 * 86400000);
+const file = { updated: new Date().toISOString(), moves: changeDelays ? (remote.moves || next) : merged.moves, ...(nextDelays.length && { delays: nextDelays }), ...(nextAbsent.length && { absent: nextAbsent }), ...(nextRules.length && { absentRules: nextRules }), ...(nextShows.length && { absentShows: nextShows }), ...(Array.isArray(remote.editors) && remote.editors.length && { editors: remote.editors }), reasons: reasons || (remoteReasons.length ? remoteReasons : DELAY_REASONS) };
 const content = btoa(unescape(encodeURIComponent(JSON.stringify(file, null, 1) + '\n')));
 const res = await fetch(MOVES_API, { method: 'PUT', headers,
 body: JSON.stringify({ message: reasons ? 'Verspätungsgründe' : absentNext ? 'Abwesend' : changeDelays ? 'Verspätung' : 'Move shows', content, branch: 'main', ...(meta?.sha && { sha: meta.sha }) }) });
@@ -420,7 +430,7 @@ const sha = (await res.json().catch(() => null))?.content?.sha;
 movesWritten = sha && meta?.sha ? { replaced: meta.sha, sha, file } : null;
 noteWrite(changeDelays ? groupMoves(remote.moves || []) : base, file.moves);
 const later = movesPending > 1;
-if (!later) { moves = file.moves; absentDays = nextAbsent; absentRules = nextRules; }
+if (!later) { moves = file.moves; absentDays = nextAbsent; absentRules = nextRules; absentShows = nextShows; }
 delays = nextDelays;
 reasonList = file.reasons;
 movesSeen = movesStamp();
@@ -453,7 +463,7 @@ if (res.status === 403 && /Bearbeiter/.test(file.error || '')) { editorName = ''
 const old = Number(res.headers?.get?.('X-Helper-Version')) < 20;
 throw new Error(old ? 'der Speicher-Dienst kann noch keine Bearbeiter (Version 20 nötig)' : file.error || `Speicher-Dienst antwortet ${res.status}`);
 }
-if (movesPending <= 1) { moves = file.moves || []; absentDays = Array.isArray(file.absent) ? file.absent : []; absentRules = goodRules(file.absentRules); }
+if (movesPending <= 1) { moves = file.moves || []; absentDays = Array.isArray(file.absent) ? file.absent : []; absentRules = goodRules(file.absentRules); absentShows = goodShowAbsences(file.absentShows); }
 noteWrite(base, file.moves || []);
 delays = file.delays || [];
 movesSeen = movesStamp();
