@@ -1874,3 +1874,6 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 .move-more > .dlg-row { margin-top: 10px; }
 .move-more .move-swap, .move-more .move-skip { border-top: 0; padding-top: 0; }
 @media (prefers-reduced-motion: reduce) { .move-more > summary::after { transition: none; } }
+.away-shows { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.away-shows[hidden] { display: none; }
+.away-shows .pill[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }

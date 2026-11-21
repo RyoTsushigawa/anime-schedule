@@ -1374,7 +1374,7 @@ const minute = at == null ? null : Math.round((at - dayStart) / 60000);
 const newest = Math.max(...r.episodes);
 if (r.m?.id && at != null && at > Date.now() && seenByAll(r.who, r.m.id, newest))
   return { pause: true, skipped: true, seen: true, show: r.show, slot: r.slot, when: r.when, episode: newest, alId: r.m.id, links: r.links, who: r.who };
-const isAway = p => awayAt(isoDay(day.date), p, minute);
+const isAway = p => awayAt(isoDay(day.date), p, minute, norm(r.show?.romaji || r.show?.english || ''));
 const missing = (r.who || []).filter(isAway);
 const left = (r.who || []).filter(p => !isAway(p)).reduce((n, p) => n + heads(p), 0);
 if (!missing.length) return r;
@@ -1530,7 +1530,7 @@ const backLine = (when, note, news) => [when && Number.isFinite(new Date(when).g
 // U39: why a show is set out: who is away (and how), who is left, and that one person isn't enough
 const awayWhy = (day, missing, who, watchAt) => {
 const time = new Date(watchAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const why = missing.map(p => { const x = absencesForDay(day).find(e => e.people?.includes(p)); return `${p} (${x ? [awayLabel(x), x.reason, x.rule ? 'wiederkehrend' : ''].filter(Boolean).join(', ') : 'abwesend'})`; });
+const why = missing.map(p => { const x = absencesForDay(day).find(e => e.people?.includes(p)); return `${p} (${x ? [awayLabel(x), x.reason, x.rule ? 'wiederkehrend' : ''].filter(Boolean).join(', ') : showAbsencesFor(day).some(e => e.person === p) ? 'nur diese Folge' : 'abwesend'})`; });
 const left = (who || []).filter(p => !missing.includes(p));
 return `Um ${time} fehlen: ${why.join(', ')}. ${left.length ? `Übrig: ${left.join(', ')}` : 'Niemand bleibt übrig'}. Eine Serie läuft nur, wenn mindestens zwei Personen dabei sind, also setzt sie an diesem Tag aus.`;
 };
