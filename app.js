@@ -393,7 +393,7 @@ try {
 items = await downloadAirings(start, ids);
 } catch (e) {
 const fallback = await liveChartWeek(start);
-if (fallback) return fallback;
+if (fallback) { retryWeek(start, ids); return fallback; }
 throw new Error(navigator.onLine === false ? "Du bist offline, und diese Woche ist in diesem Browser noch nicht gespeichert."
 : "AniList antwortet gerade nicht (es begrenzt, wie oft man fragen darf). Versuch es in einer Minute nochmal.");
 }
@@ -401,6 +401,17 @@ storeWeek(storeKey, items, ids);
 fallbackWeeks.delete(start.getTime());
 setNote(storeKey, null);
 return items;
+}
+// on the LiveChart stand-in, AniList is asked again in the background (1, 2, 4 … up to 15 minutes apart);
+// once it answers, the week switches over and the note goes away
+function retryWeek(start, ids, wait = 60000) {
+setTimeout(() => downloadAirings(start, ids).then(items => {
+if (!fallbackWeeks.delete(start.getTime())) return;
+storeWeek('week:' + start.getTime(), items, ids);
+setNote('week:' + start.getTime(), null);
+cache.set(start.getTime() + (ids ? ':' + ids.join(',') : ''), Promise.resolve(items));
+load(true);
+}, () => { if (fallbackWeeks.has(start.getTime())) retryWeek(start, ids, Math.min(wait * 2, 900000)); }), wait);
 }
 function storeWeek(storeKey, items, ids) {
 try {
