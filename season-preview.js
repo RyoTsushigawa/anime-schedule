@@ -494,9 +494,9 @@ async function saveVote(show,choice){
   nextOpen=show.key;
   state(''); // the highlighted button on the card shows it; no box that pushes the list down
  }catch(error){
-  voteFeedback.set(feedbackKey,{error:true,message:'Nicht gespeichert: '+error.message});
+  voteFeedback.set(feedbackKey,{error:true,message:notSaved(error)});
   if(!conflict)setDraft(gid,show.key,person,choice);
-  state('Nicht gespeichert: '+error.message+' · Bitte erneut versuchen.');
+  state(notSaved(error));
  }
  finally{
   saving.delete(show.key);pendingVotes.delete(show.key);
