@@ -474,7 +474,7 @@ $('awayListCount').textContent = runs.length ? String(runs.length) : '';
 const shift = r => !r.weekly && r.days.every(d => (r.people || [r.p]).every(p => shiftMarks.has(p + '|' + d)));
 // single episodes: one line per person and day, ✕ takes them all back
 const episodeRows = [...new Map(absentShows.filter(x => x.day >= isoDay(new Date()) && shownFor([x.person])).map(x => [x.day + '|' + x.person, x])).values()]
-  .sort((a, b) => a.day.localeCompare(b.day)).map(x => `<li><span class="away-whos"><span class="away-who" style="${personStyle(x.person)}">${esc(x.person)}</span></span><span class="away-what">${esc(shortDate(x.day))} · ${esc(showAwayLine(x.day, x.person))}</span><span class="away-entry-actions"><button type="button" class="pill" data-away-shows-remove="${esc(JSON.stringify({ day: x.day, person: x.person }))}" aria-label="Entfernen: ${esc(x.person)}, einzelne Folgen am ${esc(shortDate(x.day))}" title="Entfernen">✕</button></span></li>`).join('');
+  .sort((a, b) => a.day.localeCompare(b.day)).map(x => awayRow([x.person], `${shortDate(x.day)} · ${showAwayLine(x.day, x.person)}`, `data-away-shows-edit="${esc(JSON.stringify({ day: x.day, person: x.person }))}"`, `data-away-shows-remove="${esc(JSON.stringify({ day: x.day, person: x.person }))}"`, 'Entfernen')).join('');
 $('awayList').innerHTML = (shown.map(r => runRow(r, `${r.from === r.to ? shortDate(r.from) : `${shortDate(r.from)} – ${shortDate(r.to)}`} · ${r.cond}${shift(r) ? ' · aus dem Schichtplan' : ''}`)).join('') + episodeRows)
   || '<li class="muted">Nichts eingetragen.</li>';
 $('awayMore').hidden = runs.length <= AWAY_SHOWN;
@@ -783,6 +783,20 @@ if (ruleEdit || ruleRemove) {
   $('awayMsg').textContent = '';
   drawRepeat();
   $('repForm').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  return;
+}
+// a single-episode entry: that day in "Nur Folgen", the person chosen, its shows ticked
+// ("Nur dabei bei" when that was the shorter way to say it, as in the list)
+const showsEdit = e.target.closest('[data-away-shows-edit]')?.dataset.awayShowsEdit;
+if (showsEdit) {
+  const { day, person } = JSON.parse(showsEdit);
+  Object.assign(awayCal, { month: day.slice(0, 7), start: day, end: null, mode: 'shows', extra: [person], showsOnly: showAwayLine(day, person).startsWith('nur ') });
+  drawAway();
+  for (const b of $('awayPeople').querySelectorAll('[data-away]')) b.setAttribute('aria-pressed', String(b.dataset.away === person));
+  $('awayShows').dataset.who = '';
+  drawAwayShows(day);
+  $('awayMsg').textContent = 'Eintrag ausgewählt. Ändern und speichern.';
+  $('awayEditor').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   return;
 }
 const edit = e.target.closest('[data-away-edit]')?.dataset.awayEdit;
