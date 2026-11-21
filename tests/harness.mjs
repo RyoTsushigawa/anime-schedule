@@ -192,7 +192,8 @@ export async function openPage(opts = {}) {
       const op = JSON.parse(init.body);
       (state.delayPosts ||= []).push(op);
       // opts.delaysReply(op): a different answer (e.g. the helper's file after saving absences)
-      if (opts.delaysReply) return json(opts.delaysReply(op));
+      // (an answer with __status: that HTTP status, e.g. an older helper's 400)
+      if (opts.delaysReply) { const r = opts.delaysReply(op); return r?.__status ? json({ error: r.error }, r.__status) : json(r); }
       return json({ updated: new Date(NOW).toISOString(), moves: [], delays: op.add ? [op.add] : [], ...(op.remember && { reasons: [op.add.reason] }) });
     }
     throw new Error('unexpected fetch: ' + url);

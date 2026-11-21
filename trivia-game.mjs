@@ -32,7 +32,8 @@ async function groupPlan() {
     return { people: sheet.people, watchers };
   } catch { return null; }
 }
-const save = () => { try { localStorage.setItem(storeKey, JSON.stringify({ day, answers, total: questions.length, score: scoreOf(questions, answers), done: answers.length >= questions.length })); } catch {} };
+let claimed = '', people = [];
+const save = () => { try { localStorage.setItem(storeKey, JSON.stringify({ day, answers, total: questions.length, score: scoreOf(questions, answers), done: answers.length >= questions.length, ...(claimed && { claimed }) })); } catch {} };
 function draw() {
   const q = questions[index], answered = answers.length > index;
   $('quizPlay').hidden = false; $('quizEnd').hidden = true;
@@ -56,7 +57,39 @@ function drawEnd() {
     const b = document.createElement('b'); b.textContent = q.answer;
     li.append(q.prompt + ' ', b); return li;
   }));
+  drawTaler();
 }
+// Börse-Taler for today's result: 1 per right answer, once a day, on your own account (AniList login or PIN)
+async function drawTaler() {
+  const api = await votesApi();
+  const box = $('quizTaler');
+  box.hidden = !api || !savedGroupCode() || !people.length;
+  if (box.hidden) return;
+  if (claimed) { $('quizPerson').hidden = $('quizClaim').hidden = true; if (!$('quizTalerMsg').textContent) $('quizTalerMsg').textContent = `Heute schon gutgeschrieben (${claimed}).`; return; }
+  const sel = $('quizPerson');
+  if (!sel.options.length) {
+    sel.replaceChildren(...people.map(p => new Option(p, p)));
+    await Identity.ready;
+    const me = Identity.myPeople().find(p => people.includes(p)); if (me) sel.value = me;
+  }
+  $('quizClaim').textContent = `+${scoreOf(questions, answers)} Taler gutschreiben`;
+  Identity.draw($('quizIdentity'), sel.value, drawTaler);
+}
+$('quizPerson').onchange = () => { $('quizTalerMsg').textContent = ''; drawTaler(); };
+$('quizClaim').onclick = async () => {
+  const person = $('quizPerson').value, msg = $('quizTalerMsg');
+  $('quizClaim').disabled = true; msg.textContent = '';
+  try {
+    const res = await fetch((await votesApi()) + '/stocks/earn/quiz', { method: 'POST', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'X-Group-Code': savedGroupCode(), ...Identity.headers(person) },
+      body: JSON.stringify({ person, day, score: scoreOf(questions, answers) }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok && !/schon gutgeschrieben/.test(data.error || '')) throw new Error(data.error || 'Fehler ' + res.status);
+    claimed = person; save(); drawTaler();
+    if (res.ok) msg.textContent = data.earned ? `+${data.earned} Taler auf ${person}s Börsenkonto.` : 'Gespeichert (0 richtig, also keine Taler).';
+  } catch (e) { msg.textContent = notSaved(e, 'Nicht gutgeschrieben'); }
+  finally { $('quizClaim').disabled = false; }
+};
 $('quizChoices').addEventListener('click', e => {
   const b = e.target.closest('[data-option]');
   if (!b || answers.length > index) return;
@@ -76,9 +109,10 @@ async function start() {
     const ids = Object.keys(streams.status || {}).map(Number).filter(n => Number.isInteger(n) && n > 0);
     if (ids.length < 4) throw new Error('zu wenige Serien im Guckplan');
     const [media, plan] = await Promise.all([anilistMedia(ids), groupPlan()]);
+    people = (plan?.people || []).flatMap(p => p === 'MaRyo' ? ['Marvin', 'Ryo'] : [p]);
     questions = questionsFor(media, day, plan);
     if (questions.length < QUESTIONS) throw new Error('heute lassen sich nicht genug Fragen bilden');
-    try { const saved = JSON.parse(localStorage.getItem(storeKey) || 'null'); if (saved?.day === day && Array.isArray(saved.answers)) answers = saved.answers.slice(0, questions.length); } catch {}
+    try { const saved = JSON.parse(localStorage.getItem(storeKey) || 'null'); if (saved?.day === day && Array.isArray(saved.answers)) { answers = saved.answers.slice(0, questions.length); claimed = saved.claimed || ''; } } catch {}
     message('');
     if (answers.length >= questions.length) drawEnd();
     else { index = answers.length && answers.length < questions.length ? answers.length : 0; draw(); }

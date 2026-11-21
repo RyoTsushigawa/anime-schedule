@@ -88,21 +88,7 @@ async function saveVote(body,env){
  if(title.toLowerCase()==='amount')fail(403,'Die Summenzeile ist keine Anime-Abstimmung.');
  if(choice==='Okinawa 3'&&!['quecks','rei','terra'].includes(person.toLowerCase()))
   fail(403,'Okinawa 3 ist nur für Quecks, Rei und Terra erlaubt.');
- if(!env.SHEET_ID)fail(503,'Google Sheet ist noch nicht konfiguriert.');
- const token=await googleToken(env);
- const metadata=await google(encodeURIComponent(env.SHEET_ID)+'?fields=sheets(properties(sheetId,title))',token);
- const tab=metadata.sheets?.find(s=>String(s.properties?.sheetId)===gid)?.properties;
- if(!tab||!SEASON_TAB.test(tab.title))fail(403,'Abstimmungen sind nur in eigenständigen Season-Listen erlaubt.');
- const quoted="'"+tab.title.replace(/'/g,"''")+"'";
- const range=quoted+'!A1:AZ2000';
- const content=await google(encodeURIComponent(env.SHEET_ID)+'/values/'+encodeURIComponent(range),token);
- const rows=content.values||[];
- const headerRow=rows.findIndex(row=>row.some(v=>str(v)==='Anime Titel'));
- if(headerRow<0)fail(409,'Spaltenüberschriften fehlen.');
- const header=rows[headerRow],animeCol=header.findIndex(v=>str(v)==='Anime Titel');
- const timeCol=header.findIndex(v=>str(v)==='Uhrzeit');
- const personCol=header.findIndex((v,i)=>i>timeCol&&str(v)===person);
- if(timeCol<0||personCol<0)fail(409,'Die Person ist nicht als Abstimmungsspalte eingetragen.');
+ const {token,tab,quoted,rows,headerRow,animeCol,personCol}=await voteSheet(env,gid,person);
  const matching=[];
  for(let i=headerRow+1;i<rows.length;i++){
   if(str(rows[i]?.[animeCol])===title)matching.push(i);
@@ -122,7 +108,37 @@ async function saveVote(body,env){
  const confirmed=await google(endpoint,token);
  if(str(confirmed.values?.[0]?.[0])!==choice)
   fail(409,'Die gespeicherte Stimme stimmt nicht mit der Tabelle überein. Bitte aktualisieren.');
- return {ok:true,person,choice};
+ // Börse-Taler for every filled-in show of this person not paid yet (earlier votes too); a vote is saved even when paying fails
+ rows[index][personCol]=choice;
+ const earned=await earnVotes(env,gid,tab.title,votedTitles(rows,headerRow,animeCol,personCol),person).catch(()=>0);
+ return {ok:true,person,choice,...(earned&&{earned})};
+}
+// the shows this person has a vote for (not "Default", not the sum row)
+const votedTitles=(rows,headerRow,animeCol,personCol)=>rows.slice(headerRow+1).filter(r=>{const t=str(r?.[animeCol]),v=str(r?.[personCol]).replace(/,$/,'');return t&&t.toLowerCase()!=='amount'&&v&&v!=='Default';}).map(r=>str(r[animeCol]));
+async function voteSheet(env,gid,person){
+ if(!env.SHEET_ID)fail(503,'Google Sheet ist noch nicht konfiguriert.');
+ const token=await googleToken(env);
+ const metadata=await google(encodeURIComponent(env.SHEET_ID)+'?fields=sheets(properties(sheetId,title))',token);
+ const tab=metadata.sheets?.find(s=>String(s.properties?.sheetId)===gid)?.properties;
+ if(!tab||!SEASON_TAB.test(tab.title))fail(403,'Abstimmungen sind nur in eigenständigen Season-Listen erlaubt.');
+ const quoted="'"+tab.title.replace(/'/g,"''")+"'";
+ const range=quoted+'!A1:AZ2000';
+ const content=await google(encodeURIComponent(env.SHEET_ID)+'/values/'+encodeURIComponent(range),token);
+ const rows=content.values||[];
+ const headerRow=rows.findIndex(row=>row.some(v=>str(v)==='Anime Titel'));
+ if(headerRow<0)fail(409,'Spaltenüberschriften fehlen.');
+ const header=rows[headerRow],animeCol=header.findIndex(v=>str(v)==='Anime Titel');
+ const timeCol=header.findIndex(v=>str(v)==='Uhrzeit');
+ const personCol=header.findIndex((v,i)=>i>timeCol&&str(v)===person);
+ if(timeCol<0||personCol<0)fail(409,'Die Person ist nicht als Abstimmungsspalte eingetragen.');
+ return {token,tab,quoted,rows,headerRow,animeCol,personCol};
+}
+// opening the Season Preview: pay for votes cast before (each show once)
+async function voteEarn(body,env){
+ const gid=str(body.gid),person=str(body.person);
+ if(!/^\d{1,12}$/.test(gid)||!AWARD_NAME.test(person))fail(400,'Ungültige Anfrage.');
+ const {tab,rows,headerRow,animeCol,personCol}=await voteSheet(env,gid,person);
+ return {ok:true,earned:await earnVotes(env,gid,tab.title,votedTitles(rows,headerRow,animeCol,personCol),person)};
 }
 // Who is acting (Awards ballots, Börse orders, your own Börse account): a person with an AniList account in
 // "Wer ist wer" (wrapped-profiles.json on the site) proves it with their AniList login (X-AniList-Token; the helper
@@ -374,6 +390,55 @@ async function awardsReveal(body,env){
   bonus[b.person]=amount;
  }
  return {ok:true,season,revealed:true,bonus};
+}
+// Taler from the daily quiz and the Season Preview votes, paid into the Börse season that is trading now.
+// Guard rails: only what happens from now on counts (no back pay); the quiz pays once a day for today's quiz only
+// (1 Taler per right answer, at most 5); a vote pays 1 Taler the first time a cell is filled (each show once per
+// person, changing or resetting pays nothing), so a whole preview filled in one sitting pays in full, up to 100.
+// "earnvote:<gid>:<column>" = shows already paid.
+const EARN_QUIZ=1,EARN_VOTE=1,EARN_VOTE_CAP=100;
+function earnSeason(now){
+ const year=Number(berlinDay(now).slice(0,4)),open=[];
+ for(const y of [year-1,year,year+1])for(const name of Object.keys(SEASON_MONTH)){const w=stockWindow(name+' '+y,now);if(w.open)open.push([Date.parse(w.from),name+' '+y]);}
+ return open.sort((a,b)=>b[0]-a[0])[0]?.[1]||null;
+}
+async function earn(env,person,kind,amount,now,extra={}){
+ const season=earnSeason(now),store=awardsStore(env);
+ if(!season||!AWARD_NAME.test(person)||amount<=0)return 0;
+ const day=berlinDay(now),pay=amount;
+ const key='stock:'+season+':'+person,a=JSON.parse(await store.get(key)||'null')||newAccount(person);
+ // a day's votes are one entry (so they don't push dividends out of the history)
+ const payouts=[...(a.payouts||[])],same=kind==='vote'&&payouts.findLast(p=>p.day===day&&p.kind==='vote');
+ if(same){same.amount=cents(same.amount+pay);same.count=(same.count||1)+(extra.count||1);}else payouts.push({day,kind,amount:pay,...extra});
+ await store.put(key,JSON.stringify({...a,cash:cents((a.cash??STOCK_CASH)+pay),payouts:payouts.slice(-60)}));
+ return pay;
+}
+// only the preview of the coming season (until four weeks into it): an old preview pays nothing
+function earnsVotes(tabTitle,now){
+ const m=String(tabTitle).match(/(Winter|Frühling|Sommer|Herbst) (20\d{2})/);
+ return !!m&&now<berlinMonthStart(Number(m[2]),SEASON_MONTH[m[1]])+28*86400000;
+}
+async function earnVotes(env,gid,tabTitle,titles,column){
+ const now=Number(env.TEST_NOW)||Date.now();
+ if(!env.AWARDS||!earnsVotes(tabTitle,now))return 0;
+ const store=env.AWARDS,key='earnvote:'+gid+':'+column,paid=JSON.parse(await store.get(key)||'[]');
+ const fresh=[...new Set(titles)].filter(t=>!paid.includes(t)).slice(0,Math.max(0,EARN_VOTE_CAP-paid.length));
+ if(!fresh.length)return 0;
+ await store.put(key,JSON.stringify([...paid,...fresh]));
+ // MaRyo's column: both of its people
+ let total=0;
+ for(const person of SHARED_COLUMN[column]||[column])total+=await earn(env,person,'vote',fresh.length*EARN_VOTE,now,{count:fresh.length});
+ return total;
+}
+async function earnQuiz(body,env,now,request){
+ const person=await verifiedPerson(request,env,body.person),day=berlinDay(now),score=body.score;
+ if(body.day!==day)fail(409,'Taler gibt es nur für das Quiz von heute.');
+ if(!Number.isInteger(score)||score<0||score>5)fail(400,'Ungültiges Ergebnis.');
+ const store=awardsStore(env),key='earnquiz:'+person+':'+day;
+ if(await store.get(key))fail(409,'Das heutige Quiz ist schon gutgeschrieben.');
+ if(!earnSeason(now))fail(409,'Gerade wird an der Börse keine Season gehandelt.');
+ await store.put(key,String(score),{expirationTtl:259200});
+ return {ok:true,person,earned:await earn(env,person,'quiz',score*EARN_QUIZ,now,{score})};
 }
 // Anime-Börse (boerse.html): play money for the season's real anime, traded the whole season at the day's close
 // (boerse-prices.json on the site, written daily by tools/boerse-prices.mjs; rules as in boerse-core.mjs).
@@ -771,6 +836,20 @@ export default {
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     const now=Number(env.TEST_NOW)||Date.now();
     return json(path==='/troddl/pen'?await troddlPen(body,env,request):path==='/troddl/react'?await troddlReact(body,env,request):await troddlSave(body,env,request,now,path==='/troddl/review/delete'),200,cors);
+   }
+   if(request.method==='POST'&&path==='/vote/earn'){
+    if(Number(request.headers.get('Content-Length')||0)>1024)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    const body=await request.json();
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(await voteEarn(body,env),200,cors);
+   }
+   if(request.method==='POST'&&path==='/stocks/earn/quiz'){
+    if(Number(request.headers.get('Content-Length')||0)>1024)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    const body=await request.json();
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(await earnQuiz(body,env,Number(env.TEST_NOW)||Date.now(),request),200,cors);
    }
    if(request.method==='GET'&&path==='/stocks/flow'){
     await authorized(request,env);

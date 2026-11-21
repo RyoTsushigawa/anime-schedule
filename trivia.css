@@ -6,3 +6,5 @@
 .quiz-review b { color: var(--text); font-weight: 600; }
 .quiz-review li.right::marker { content: '✓ '; color: var(--accent); }
 .quiz-review li.wrong::marker { content: '✗ '; }
+.quiz-taler { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; margin-top: 1rem; font-size: 14px; color: var(--muted); }
+.quiz-taler .identity-box { flex-basis: 100%; margin: 0; }

@@ -40,7 +40,7 @@ test('in the plan: away for that episode only; with one person left the show is 
     p.$('awayDlg').close();
     await p.settle();
     const day = p.$('list').querySelector(`.day[data-date="${wednesday}"]`);
-    assert.match(day.querySelector('h2').textContent, /MaRyo \(nur Alpha EN\)/);
+    assert.match(day.querySelector('h2').textContent, /MaRyo \(teilweise\)/);
     assert.ok(day.querySelector('.row.pause'), 'Alpha is set out: only Belly would be left');
     // ✕ in the list takes it back
     await p.click(p.$('list').querySelector(`.day[data-date="${wednesday}"] [data-day-absent]`));
@@ -67,5 +67,33 @@ test('"Nur dabei bei" saves the person\'s other shows of that day as missed', as
     await p.click(p.$('awaySave'), 300);
     assert.deepEqual(saved(p).absentShows.map(x => [x.person, x.title]), [['Belly', 'Alpha EN']]);
     assert.match(p.$('awayMsg').textContent, /Belly: nur bei Beta EN dabei/);
+  } finally { p.close(); }
+});
+
+test('an older helper ("nichts zu tun") is said plainly: Helfer-Update v22', async () => {
+  const p = await openPage({ storage: { mode: 'group', people: JSON.stringify(['MaRyo', 'Belly']) },
+    config: { delaysUrl: 'https://delays.test/' }, delaysReply: () => ({ __status: 400, error: 'nichts zu tun' }) });
+  try {
+    await pickEpisodes(p, ['Belly'], ['Alpha EN']);
+    assert.match(p.$('awayMsg').textContent, /Helfer-Update v22/);
+  } finally { p.close(); }
+});
+
+test('single episodes: "Belly (teilweise)" in the heading, which ones (short titles) in the dialog', async () => {
+  const csv = ['Anime Titel,Eng Anime Titel,Wo,Tag,Uhrzeit,MaRyo,Belly', 'Show Alpha,Alpha EN: A Very Long Subtitle Here,C,Mi.,20:00,Ja,Ja', 'Show Beta,Beta EN Season 2,C,Mi.,21:00,Ja,Ja', 'Show Gamma,Gamma EN,C,Mi.,22:00,Ja,Ja'].join('\n');
+  const p = await openPage({ storage: { movesKey: 'k', mode: 'group', people: JSON.stringify(['MaRyo', 'Belly']) }, sheets: { csv: { 111: csv, 222: csv } } });
+  try {
+    await p.click(p.$('list').querySelector(`.day[data-date="${wednesday}"] [data-day-absent]`));
+    await p.click(p.$('awayMode').querySelector('[data-mode="shows"]'));
+    for (const b of p.$('awayPeople').querySelectorAll('[data-away]'))
+      if ((b.getAttribute('aria-pressed') === 'true') !== (b.dataset.away === 'Belly')) await p.click(b);
+    await p.click(p.$('awayShows').querySelector('[data-shows-kind="only"]'));
+    await p.click(p.$('awayShows').querySelector('[data-away-show]'));
+    await p.click(p.$('awaySave'), 300);
+    assert.match(p.$('awayList').textContent, /Belly.*nicht bei Beta EN✕/);
+    p.$('awayDlg').close(); await p.settle();
+    assert.match(p.$('list').querySelector(`.day[data-date="${wednesday}"] h2`).textContent, /Abwesend: Belly \(teilweise\)/);
+    assert.equal(p.run("shortShow('Beta EN Season 2')"), 'Beta EN');
+    assert.equal(p.run("shortShow('Magical Explorer: Reborn as a Side Character in a Fantasy Dating Sim')"), 'Magical Explorer');
   } finally { p.close(); }
 });

@@ -67,7 +67,7 @@ try { sessionStorage.setItem('resumePlace', JSON.stringify({ weekOffset, range, 
 reloadPage();
 };
 // When the newest feature went live: set it with each new feature (the Patch-Notes show the time since)
-const LAST_FEATURE = { at: '2026-11-21T19:00:00Z', name: 'Abwesend nur bei einzelnen Folgen' };
+const LAST_FEATURE = { at: '2026-11-21T20:00:00Z', name: 'Börse-Taler fürs Quiz und neue Stimmen' };
 const PATCH_NOTES = [
 { id: '2026-11-18', title: 'Troddl: your own reviews, Metacritic style', items: [
 'New in Mehr › Spaß: Troddl. Everyone picks a pen name of their own (the others only ever see it) and writes real reviews: a score from 0 to 100 and at least 300 characters.',
