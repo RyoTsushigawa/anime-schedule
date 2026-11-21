@@ -50,3 +50,22 @@ test('in the plan: away for that episode only; with one person left the show is 
     assert.deepEqual(saved(p).absentShows || [], []);
   } finally { p.close(); }
 });
+
+test('"Nur dabei bei" saves the person\'s other shows of that day as missed', async () => {
+  const csv = ['Anime Titel,Eng Anime Titel,Wo,Tag,Uhrzeit,MaRyo,Belly', 'Show Alpha,Alpha EN,C,Mi.,20:00,Ja,Ja', 'Show Beta,Beta EN,C,Mi.,22:00,Ja,Ja'].join('\n');
+  const p = await openPage({ storage: { movesKey: 'k', mode: 'group', people: JSON.stringify(['MaRyo', 'Belly']) }, sheets: { csv: { 111: csv, 222: csv } } });
+  try {
+    await p.click(p.$('list').querySelector(`.day[data-date="${wednesday}"] [data-day-absent]`));
+    await p.click(p.$('awayMode').querySelector('[data-mode="shows"]'));
+    for (const b of p.$('awayPeople').querySelectorAll('[data-away]'))
+      if ((b.getAttribute('aria-pressed') === 'true') !== (b.dataset.away === 'Belly')) await p.click(b);
+    assert.deepEqual([...p.$('awayShows').querySelectorAll('[data-away-show]')].map(b => b.dataset.title), ['Alpha EN', 'Beta EN']);
+    await p.click(p.$('awayShows').querySelector('[data-shows-kind="only"]'));
+    await p.click(p.$('awaySave'), 300);
+    assert.match(p.$('awayMsg').textContent, /Mindestens eine/, 'nothing ticked: asks');
+    await p.click(p.$('awayShows').querySelector('[data-title="Beta EN"]'));
+    await p.click(p.$('awaySave'), 300);
+    assert.deepEqual(saved(p).absentShows.map(x => [x.person, x.title]), [['Belly', 'Alpha EN']]);
+    assert.match(p.$('awayMsg').textContent, /Belly: nur bei Beta EN dabei/);
+  } finally { p.close(); }
+});

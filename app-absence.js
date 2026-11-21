@@ -435,11 +435,14 @@ function drawAwayShows(iso) {
   const chosen = [...$('awayPeople').querySelectorAll('[data-away][aria-pressed="true"]')].map(b => b.dataset.away);
   const shows = dayShows(iso).filter(s => !chosen.length || s.who.some(p => chosen.includes(p)));
   const ticked = new Set([...box.querySelectorAll('[data-away-show][aria-pressed="true"]')].map(b => b.dataset.awayShow));
-  const already = box.dataset.day === iso && box.dataset.who === chosen.join('|') ? ticked
-    : new Set(showAbsencesFor(iso).filter(x => x.person === chosen[0]).map(x => x.show));
-  box.dataset.day = iso; box.dataset.who = chosen.join('|');
-  box.innerHTML = shows.length ? shows.map(s => `<button type="button" class="pill" data-away-show="${esc(s.show)}" data-title="${esc(s.title)}" aria-pressed="${already.has(s.show)}">${esc(s.title)}</button>`).join('')
-    : `<span class="muted">${chosen.length ? 'An diesem Tag schauen sie keine Folge.' : 'Die Folgen eines Tages lassen sich wählen, wenn seine Woche im Zeitplan offen ist.'}</span>`;
+  // "Nicht dabei bei" ticks the missed shows, "Nur dabei bei" the ones they're there for (the rest is missed)
+  const only = awayCal.showsOnly === true, same = box.dataset.day === iso && box.dataset.who === chosen.join('|') && box.dataset.only === String(only);
+  const away = new Set(showAbsencesFor(iso).filter(x => x.person === chosen[0]).map(x => x.show));
+  const pressed = same ? ticked : new Set(shows.filter(s => only ? away.size && !away.has(s.show) : away.has(s.show)).map(s => s.show));
+  Object.assign(box.dataset, { day: iso, who: chosen.join('|'), only: String(only) });
+  box.innerHTML = `<div class="segmented soft away-shows-kind" role="group" aria-label="Art"><button type="button" data-shows-kind="not" aria-pressed="${!only}">Nicht dabei bei</button><button type="button" data-shows-kind="only" aria-pressed="${only}">Nur dabei bei</button></div>`
+    + (shows.length ? shows.map(s => `<button type="button" class="pill" data-away-show="${esc(s.show)}" data-title="${esc(s.title)}" aria-pressed="${pressed.has(s.show)}">${esc(s.title)}</button>`).join('')
+    : `<span class="muted">${chosen.length ? 'An diesem Tag schauen sie keine Folge.' : 'Die Folgen eines Tages lassen sich wählen, wenn seine Woche im Zeitplan offen ist.'}</span>`);
 }
 const pencil = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const awayRow = (who, label, edit, remove, action) => `<li><span class="away-whos">${who.map(p => `<span class="away-who" style="${personStyle(p)}">${esc(p)}</span>`).join('')}</span><span class="away-what">${esc(label)}</span><span class="away-entry-actions"><button type="button" class="pill" ${edit} aria-label="Bearbeiten: ${esc(who.join(', '))}, ${esc(label)}" title="Bearbeiten">${pencil}</button><button type="button" class="pill" ${remove} aria-label="${action}: ${esc(who.join(', '))}, ${esc(label)}" title="${action}">✕</button></span></li>`;
@@ -652,6 +655,8 @@ const { day, person } = JSON.parse(b.dataset.awayShowsRemove);
 storeAway({ days: absentDays, rules: absentRules.map(canonRule), shows: [{ day, person, shows: [] }] }, [], `${person} ist am ${shortDate(day)} wieder bei allen Folgen dabei.`);
 });
 $('awayShows').addEventListener('click', e => {
+const kind = e.target.closest('[data-shows-kind]')?.dataset.showsKind;
+if (kind) { awayCal.showsOnly = kind === 'only'; drawAwayShows(selectedDays()[0]); return; }
 const b = e.target.closest('[data-away-show]');
 if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
 });
@@ -665,9 +670,14 @@ if (!days.length) { $('awayMsg').textContent = 'Bitte einen Tag wählen.'; retur
 if (awayCal.mode === 'shows') {
   const who = [...$('awayPeople').querySelectorAll('[data-away][aria-pressed="true"]')].map(b => b.dataset.away);
   if (!who.length) { $('awayMsg').textContent = 'Wer? Mindestens eine Person auswählen.'; return; }
-  const shows = [...$('awayShows').querySelectorAll('[data-away-show][aria-pressed="true"]')].map(b => ({ show: b.dataset.awayShow, title: b.dataset.title }));
-  const label = shows.length ? `${who.join(', ')}: nicht bei ${shows.map(s => s.title).join(', ')}.` : `${who.join(', ')}: wieder bei allen Folgen dabei.`;
-  storeAway({ days: absentDays, rules: absentRules.map(canonRule), shows: who.map(person => ({ day: days[0], person, shows })) }, [], label);
+  const ticked = [...$('awayShows').querySelectorAll('[data-away-show][aria-pressed="true"]')].map(b => ({ show: b.dataset.awayShow, title: b.dataset.title }));
+  // "Nur dabei bei": each person misses their other shows that day (as they are in the plan now)
+  const missed = person => !awayCal.showsOnly ? ticked
+    : dayShows(days[0]).filter(s => s.who.includes(person) && !ticked.some(t => t.show === s.show)).map(({ show, title }) => ({ show, title }));
+  if (awayCal.showsOnly && !ticked.length) { $('awayMsg').textContent = 'Bei welchen Folgen sind sie dabei? Mindestens eine antippen.'; return; }
+  const label = awayCal.showsOnly ? `${who.join(', ')}: nur bei ${ticked.map(s => s.title).join(', ')} dabei.`
+    : ticked.length ? `${who.join(', ')}: nicht bei ${ticked.map(s => s.title).join(', ')}.` : `${who.join(', ')}: wieder bei allen Folgen dabei.`;
+  storeAway({ days: absentDays, rules: absentRules.map(canonRule), shows: who.map(person => ({ day: days[0], person, shows: missed(person) })) }, [], label);
   return;
 }
 const chips = [...$('awayPeople').querySelectorAll('[data-away]')];

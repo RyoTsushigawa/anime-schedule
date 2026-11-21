@@ -1877,3 +1877,4 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 .away-shows { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
 .away-shows[hidden] { display: none; }
 .away-shows .pill[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.away-shows-kind { flex-basis: 100%; width: max-content; margin-bottom: 2px; }

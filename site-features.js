@@ -23,7 +23,7 @@ const SITE_FEATURES = [
     'Automatisch einplanen', 'Zeit pro Abend beim Nachholen', 'Pause überspringen, spätere Serien rücken auf', 'Link-Meldungen prüfen und korrigieren', 'Bearbeiter-Zugang für vertraute Leute (ohne den GitHub-Schlüssel)', 'Discord-Zustellung',
   ]],
   ['Abwesenheiten', [
-    'Abwesenheits-Kalender (Tage, Zeiträume, ab/bis Uhrzeit)', 'Abwesend nur bei einzelnen Folgen („Nur Folgen“)', 'Schichtplan aus Discord: späte Tage automatisch eingetragen und als „Schicht“ markiert', 'Optionaler Grund für eine Abwesenheit', 'Wiederkehrende Abwesenheiten', 'Wochenübersicht der Abwesenheiten',
+    'Abwesenheits-Kalender (Tage, Zeiträume, ab/bis Uhrzeit)', 'Abwesend oder anwesend nur bei einzelnen Folgen („Nur Folgen“)', 'Schichtplan aus Discord: späte Tage automatisch eingetragen und als „Schicht“ markiert', 'Optionaler Grund für eine Abwesenheit', 'Wiederkehrende Abwesenheiten', 'Wochenübersicht der Abwesenheiten',
     'Nach Person filtern', 'Wirkung auf den Plan (überspringen, aufrücken, Namen durchgestrichen)', 'Warum jemand fehlt', 'Vor dem Speichern: welche Serien dadurch ausfallen', 'Überlappende Wiederholungen markiert', 'Gelöschte Abwesenheit rückgängig machen',
   ]],
   ['Catch-up & Other', [
