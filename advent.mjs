@@ -68,5 +68,5 @@ window.addEventListener('storage',e=>{if(e.key==='advent-opened-'+CALENDAR_YEAR)
 let available=calendarState().available;
 setInterval(()=>{const next=calendarState().available;if(next!==available){available=next;render();}else updateSnow();},30000);
 render();
-if(preview)loadReview().then(render,e=>{$('adventReviewSummary').textContent='Freigaben konnten nicht geladen werden: '+e.message;});
+if(preview)loadReview().then(render,e=>{$('adventReviewSummary').textContent=failText(e,'Freigaben konnten nicht geladen werden');});
 

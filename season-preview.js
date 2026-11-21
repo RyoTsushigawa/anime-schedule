@@ -605,7 +605,7 @@ function render(){
  const sequels=shows.filter(s=>!trailerFor(s)&&(detailsFor(s)?.sequelStatus==='sequel')).length;
  // one line: counts, carry-overs, and a "?" with how the trailers are picked
  const missing=shows.length-trailers-sequels;
- pv('previewIntro').innerHTML=[shows.length+' Serien',trailers+' Trailer',sequels+' Sequels',...(missing?['<span title="Neue Serien, für die noch kein passender Trailer gefunden wurde">'+missing+' fehlend</span>']:[]),...(carryoverNotice?[safeText(carryoverNotice)]:[])].join(' · ')+
+ pv('previewIntro').innerHTML='<span>'+[shows.length+' Serien',trailers+' Trailer',sequels+' Sequels',...(missing?['<span title="Neue Serien, für die noch kein passender Trailer gefunden wurde">'+missing+' fehlend</span>']:[]),...(carryoverNotice?[safeText(carryoverNotice)]:[])].join('&nbsp;· ')+'</span>'+ // one piece: a line ends with "·", never starts with it
   ' <button type="button" class="preview-help" title="'+safeText(INFO)+'" aria-label="So werden die Trailer gewählt">?</button>';
  // voting progress for the chosen name
  const open=voter?shows.filter(x=>voteValue(x,voter)==='Default').length:0;
@@ -683,7 +683,7 @@ async function selectSeason(gid){
  }catch(e){
   if(request!==seasonRequest)return;
   shows=[];pv('previewList').replaceChildren();
-  state('Season konnte nicht geladen werden: '+e.message);
+  state(failText(e,'Season konnte nicht geladen werden'));
  }
 }
 async function start(){
@@ -710,7 +710,7 @@ async function start(){
   loadSequelSuggestions();
   loadTroddlHints();
   sel.addEventListener('change',()=>selectSeason(sel.value));
- }catch(e){state('Season-Listen sind gerade nicht verfügbar: '+e.message);}
+ }catch(e){state(failText(e,'Season-Listen sind gerade nicht verfügbar'));}
 }
 pv('previewSearch').addEventListener('input',()=>{if(current)render();});
 pv('previewStarts').addEventListener('click',e=>{

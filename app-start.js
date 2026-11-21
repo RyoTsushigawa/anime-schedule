@@ -440,7 +440,7 @@ try {
   $('healthList').innerHTML = groups.filter(g => g.items.length).map(g => `<section><h3>${esc(g.name)} <span>${g.items.length}</span></h3>${g.note ? `<p class="muted">${esc(g.note)}</p>` : ''}<ul class="data-list">${g.items.map(i => i.m
     ? `<li${i.entry ? ` data-stray="${i.entry}" data-media="${i.m.id}"` : ''}><a href="${safeUrl(i.m.siteUrl)}" target="_blank" rel="noopener"><b>${esc(i.m.title.english || i.m.title.romaji)}</b></a><span>${esc(i.text)}</span>${i.entry && canRemove ? '<span class="repair-actions"><button type="button" class="pill" data-stray-remove>Von meiner Liste nehmen</button></span>' : ''}</li>`
     : `<li><b>${esc(i.show.english || i.show.romaji)}</b><span>${esc(i.text)}</span></li>`).join('')}</ul></section>`).join('');
-} catch (e) { $('healthIntro').textContent = `Die Liste konnte nicht geladen werden: ${e.message}`; }
+} catch (e) { $('healthIntro').textContent = failText(e, 'Die Liste konnte nicht geladen werden'); }
 }
 $('healthList').addEventListener('click', async event => {
   const button = event.target.closest('[data-stray-remove]');
@@ -456,7 +456,7 @@ $('healthList').addEventListener('click', async event => {
     logSync({ mediaId, title, account: 'AniList ' + auth.name, ok: true, removed: true });
     row.querySelector('.repair-actions').textContent = '✓ Von der Liste genommen';
     if (view === 'catchup') load(true);
-  } catch (e) { button.disabled = false; button.closest('.repair-actions').append(Object.assign(document.createElement('small'), { textContent: ' Nicht gelöscht: ' + e.message })); }
+  } catch (e) { button.disabled = false; button.closest('.repair-actions').append(Object.assign(document.createElement('small'), { textContent: ' ' + failText(e, 'Nicht gelöscht') })); }
 });
 $('accountCheckButton').onclick = () => {
   showSettings(false);
@@ -501,7 +501,7 @@ $('list').addEventListener('click', event => {
       if (!res.ok) throw new Error(data.error || 'Fehler ' + res.status);
       status.textContent = data.duplicate ? 'Das wurde schon gemeldet. Danke!' : 'Gemeldet. Danke!';
       setTimeout(() => $('linkReportDlg').close(), 1200);
-    } catch (e) { status.textContent = 'Nicht gesendet: ' + e.message; $('linkReportSend').disabled = false; }
+    } catch (e) { status.textContent = failText(e, 'Nicht gesendet'); $('linkReportSend').disabled = false; }
   };
   $('linkReportDlg').showModal();
 });
@@ -591,7 +591,7 @@ $('repairList').addEventListener('click', async event => {
     drawRepairQueue();
     if (action === 'take' && lastWeekRender && view === 'week') redraw();
   } catch (e) {
-    status.textContent = 'Nicht gespeichert: ' + e.message;
+    status.textContent = notSaved(e);
     button.closest('li').querySelectorAll('button').forEach(b => { b.disabled = false; });
   }
 });

@@ -143,7 +143,8 @@
 .preview-toolbar > button.preview-icon { order: 0; min-height: 34px; width: 34px; padding: 0; }
 .preview-results[hidden] { display: none; }
 /* one summary line under the title */
-.preview-summary { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.preview-summary { display: block; line-height: 1.6; }
+.preview-summary .preview-help { vertical-align: 1px; margin-left: 2px; }
 .preview-help { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 11px; font-weight: 700; cursor: help; }
 .preview-help:hover { color: var(--text); border-color: var(--accent); }
 /* cards the chosen name hasn't voted on yet */
@@ -192,3 +193,8 @@
 .preview-slots { margin: 0 0 12px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 11px; background: var(--card); font-size: 13px; line-height: 1.5; }
 .preview-slots[hidden] { display: none; }
 .preview-slots small { color: var(--muted); }
+/* phones: the search takes the row, ↻ stays a small round button next to it (two older rules made it full width) */
+@media (max-width: 480px) {
+ .preview-toolbar .preview-search { flex: 1 1 0; max-width: none; margin-left: 0; }
+ .preview-toolbar > button.preview-icon { order: 5; flex: none; width: 34px; }
+}

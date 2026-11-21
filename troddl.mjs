@@ -3,7 +3,7 @@
 import { MIN_TEXT, MAX_TEXT, scoreClass, seasonLabel, seasonKey, summarize, reviewCount, critic, leanText } from './troddl-core.mjs';
 
 const SHARED = { MaRyo: ['Marvin', 'Ryo'] };
-let api = '', data = { reviews: [] }, people = [], editing = null, turn = 0;
+let api = '', data = { reviews: [] }, people = [], editing = null, turn = 0, unreachable = false;
 const person = () => $('troddlPerson').value;
 const date = v => new Date(v).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
 const badge = (n, big) => `<span class="troddl-score ${scoreClass(n)}${big ? ' big' : ''}" title="${n == null ? 'Troddlrating ab 2 Reviews' : 'Troddlrating ' + n}">${n == null ? 'tbd' : n}</span>`;
@@ -69,7 +69,7 @@ function drawList() {
         ${r.mine ? `<span class="troddl-own"><button type="button" class="pill" data-edit="${s.mediaId}">Bearbeiten</button><button type="button" class="pill" data-delete="${s.mediaId}">Löschen</button></span>` : ''}</div>
         <p>${esc(r.text)}</p>${reactBar(r)}</article>`).join('')}
       ${data.me?.pen && !s.reviews.some(r => r.mine) ? `<button type="button" class="pill troddl-add" data-add="${s.mediaId}">Eigene Review schreiben</button>` : ''}
-    </details>`).join('') || '<p class="troddl-hint">Noch keine Reviews. Die erste schreibst vielleicht du?</p>';
+    </details>`).join('') || (unreachable ? '' : '<p class="troddl-hint">Noch keine Reviews. Die erste schreibst vielleicht du?</p>'); // not loaded ≠ none
   if (wanted) { document.getElementById('m' + wanted)?.scrollIntoView({ block: 'start' }); history.replaceState(null, '', location.pathname); }
 }
 
@@ -79,9 +79,9 @@ async function load() {
   try {
     const r = await call('/troddl' + (can ? '?person=' + encodeURIComponent(who) : ''), null, can ? who : '');
     if (mine !== turn) return;
-    data = r;
+    data = r; unreachable = false;
     $('troddlStatus').textContent = can ? (r.me ? '' : 'Nicht bestätigt: lade die Seite neu oder prüf die PIN.') : who ? `Bestätige oben, dass du ${who} bist, um Reviews zu schreiben.` : '';
-  } catch (e) { if (mine === turn) $('troddlStatus').textContent = 'Troddl ist gerade nicht erreichbar: ' + e.message; }
+  } catch (e) { if (mine === turn) { unreachable = true; $('troddlStatus').textContent = failText(e, 'Troddl ist gerade nicht erreichbar'); } }
   drawPen(); drawList(); drawTodo();
 }
 

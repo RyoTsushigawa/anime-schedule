@@ -376,7 +376,7 @@ async function changeCeddl(path, body) {
     $('awardsCeddlMsg').textContent = '';
     drawCeddl(); drawLists();
     if (!ballotElement.hidden) { const open = document.activeElement; renderBallot(); open?.focus?.(); }
-  } catch (e) { $('awardsCeddlMsg').textContent = 'Nicht gespeichert: ' + e.message; }
+  } catch (e) { $('awardsCeddlMsg').textContent = notSaved(e); }
 }
 $('awardsCeddlAdd').onclick = () => {
   let name = $('awardsCeddlName').value.trim(), anime = $('awardsCeddlAnime').value.trim();
@@ -556,14 +556,14 @@ async function submitBallot() {
     awardsStatus.textContent = 'Stimme von ' + personSelect.value + ' abgegeben. Bis zum Auflösen sieht sie niemand.';
     shared = { ...shared, voters: [...new Set([...(shared?.voters || []), personSelect.value])] };
     drawShared();
-  } catch (e) { awardsStatus.textContent = 'Nicht abgegeben: ' + e.message; button.disabled = false; }
+  } catch (e) { awardsStatus.textContent = failText(e, 'Nicht abgegeben'); button.disabled = false; }
 }
 async function revealAwards() {
   const missing = people.filter(p => !(shared?.voters || []).includes(p));
   if (!confirm('Jetzt auflösen? Alle sehen dann die Gewinner, und niemand kann mehr abstimmen.' + (missing.length ? '\n\nNoch nicht abgestimmt: ' + missing.join(', ') : ''))) return;
   awardsStatus.textContent = 'Wird aufgelöst…';
   try { await awardsCall('/awards/reveal', { season: seasonName() }); awardsStatus.textContent = ''; await loadShared(); }
-  catch (e) { awardsStatus.textContent = 'Nicht aufgelöst: ' + e.message; }
+  catch (e) { awardsStatus.textContent = failText(e, 'Nicht aufgelöst'); }
 }
 
 async function loadAwardsSeason(tab) {

@@ -63,7 +63,7 @@ const Identity = (() => {
           const api = (await config()).previewVotesUrl.replace(/\/$/, '');
           const res = await fetch(api + '/identity/pin-reset', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Owner-Key': key }, body: JSON.stringify({ person }) });
           hint.textContent = res.ok ? `PIN von ${person} zurückgesetzt.` : 'Nicht zurückgesetzt: ' + ((await res.json().catch(() => ({}))).error || res.status);
-        } catch (e) { hint.textContent = 'Nicht zurückgesetzt: ' + e.message; }
+        } catch (e) { hint.textContent = failText(e, 'Nicht zurückgesetzt'); }
       };
       box.append(reset);
     }

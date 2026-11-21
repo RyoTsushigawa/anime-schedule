@@ -66,7 +66,7 @@ export async function mountAnswers(host,door,dependencies={}){
     try{storage.removeItem(`advent-draft:2026:${door}:${author}`);}catch{}
     if(!host.isConnected)return;answers=answers.filter(a=>a.person!==author).concat(data.answer).sort((a,b)=>a.person.localeCompare(b.person,'de'));drawList();
     status.textContent='Gespeichert. Eure Gruppe kann deine Antwort hier lesen – auch morgen.';
-   }catch(e){if(host.isConnected)status.textContent='Nicht gespeichert: '+e.message+' Dein Entwurf bleibt erhalten.';}
+   }catch(e){if(host.isConnected)status.textContent=notSaved(e)+' Dein Entwurf bleibt erhalten.';}
    finally{busy=false;select.disabled=input.disabled=save.disabled=refresh.disabled=false;}
   });
   await load();

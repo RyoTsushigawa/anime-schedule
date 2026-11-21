@@ -59,7 +59,7 @@ if (refresh && document.querySelector('#list .row')) {
 notice(`Der Zeitplan konnte nicht aktualisiert werden: ${e.message}. Es werden weiter die bisherigen Daten angezeigt.`);
 return;
 }
-$('list').innerHTML = failed(`Der Zeitplan konnte nicht geladen werden: ${e.message}`);
+$('list').innerHTML = failed(failText(e, 'Der Zeitplan konnte nicht geladen werden'));
 }
 }
 $('list').addEventListener('click', e => { if (e.target.closest('.retry')) load(); });
@@ -536,7 +536,7 @@ try { await navigator.clipboard.writeText(link); copied = true; } catch {}
 $('editorMsg').textContent = (copied ? 'Link kopiert, nur diese eine Person schicken (z. B. per Discord-DM): ' : 'Diesen Link nur dieser einen Person schicken (z. B. per Discord-DM): ') + link;
 $('editorNameInput').value = '';
 drawEditorBoxes();
-} catch (e) { $('editorMsg').textContent = 'Nicht gespeichert: ' + e.message; }
+} catch (e) { $('editorMsg').textContent = notSaved(e); }
 finally { $('editorAdd').disabled = false; }
 };
 $('editorList').addEventListener('click', async e => {

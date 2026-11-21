@@ -83,7 +83,7 @@ async function start() {
     if (answers.length >= questions.length) drawEnd();
     else { index = answers.length && answers.length < questions.length ? answers.length : 0; draw(); }
   } catch (e) {
-    message('Das Quiz konnte nicht geladen werden: ' + e.message);
+    message(failText(e, 'Das Quiz konnte nicht geladen werden'));
     $('quizRetry').hidden = false;
   }
 }
