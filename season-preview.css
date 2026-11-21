@@ -198,3 +198,18 @@
  .preview-toolbar .preview-search { flex: 1 1 0; max-width: none; margin-left: 0; }
  .preview-toolbar > button.preview-icon { order: 5; flex: none; width: 34px; }
 }
+/* phones: season picker and playlist share one row; the heading already names the season */
+@media (max-width: 480px) {
+ .preview-actions { flex-wrap: nowrap; align-items: stretch; }
+ .preview-actions label[for="previewSeason"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+ .preview-actions select { flex: 1 1 auto; width: auto; min-width: 0; }
+ .preview-actions a { flex: 0 0 auto; }
+ .preview-yt { display: none; }
+}
+/* phones: code field and "Freischalten" side by side (the field's placeholder says what goes in) */
+@media (max-width: 480px) {
+ .preview-access { flex-wrap: nowrap; }
+ .preview-access label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+ .preview-access input { flex: 1 1 auto; min-width: 0; }
+ .preview-access button { flex: 0 0 auto; }
+}
