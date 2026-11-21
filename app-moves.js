@@ -1,9 +1,11 @@
 // Main page, part 6: loading the views, moving shows (moves.json), Nachholen and the catch-up planner.
+let weekLoadGeneration = 0;
 async function loadContent(refresh = false) {
+const generation = ++weekLoadGeneration;
 if (listView()) return loadCatchup(refresh);
 const start = weekStart(weekOffset);
 const end = new Date(start); end.setDate(end.getDate() + 6);
-const currentWeek = () => view === 'week' && start.getTime() === weekStart(weekOffset).getTime();
+const currentWeek = () => generation === weekLoadGeneration && view === 'week' && start.getTime() === weekStart(weekOffset).getTime();
 const year = start.getFullYear() !== end.getFullYear() || start.getFullYear() !== new Date().getFullYear();
 const fmt = d => d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', ...(year && { year: 'numeric' }) });
 // "9. – 15. Nov." within a month, "26. Okt. – 1. Nov." across two

@@ -115,7 +115,10 @@ const CollectionSharing = (() => {
       if(!this.ready||this.saving||hasChanges(diff(this.base,snapshot(this.getState()))))return;
       try{
         const r=await this.fetcher('collection.json?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;
-        const file=await r.json();if((Date.parse(file.updated)||0)<=this.updated)return;
+        const file=await r.json();
+        // Edits can arrive while the shared copy is loading.
+        if(this.saving||hasChanges(this.outbox)||hasChanges(diff(this.base,snapshot(this.getState()))))return;
+        if((Date.parse(file.updated)||0)<=this.updated)return;
         this.base=snapshot(file);this.published=true;this.updated=Date.parse(file.updated);this.setCollection(clone(this.base));this.observed=snapshot(this.base);this.cache(file);
         this.status('Shared collection updated.');
       }catch{}

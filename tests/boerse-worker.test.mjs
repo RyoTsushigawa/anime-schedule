@@ -68,6 +68,16 @@ test('short sales up to 1000 Taler; circuit breaker halts a show for the day; ba
  assert.equal((await call(env(url,'2027-04-02T12:00:00Z'),'/stocks/trade',{season,person:'Mia',title:'Frieren',qty:1})).status,409,'season over');
 });
 
+test('a flow statistics failure does not report a committed trade as failed',async()=>{
+ const {url}=site({Frieren:{closes:[100]}});
+ const e=env(url), put=e.AWARDS.put;
+ e.AWARDS.put=async(key,value)=>{if(key.startsWith('flow:'))throw Error('flow unavailable');return put(key,value);};
+ const trade=await call(e,'/stocks/trade',{season,person:'Rei',title:'Frieren',qty:1});
+ assert.equal(trade.status,200);
+ assert.equal(trade.body.account.holdings.Frieren,1);
+ assert.equal(JSON.parse(e.AWARDS.data.get('stock:'+season+':Rei')).holdings.Frieren,1);
+});
+
 test('opening hours: orders from 8 to 24 German time only',async()=>{
  const {url}=site({Frieren:{closes:[100]}});
  const store=kv();

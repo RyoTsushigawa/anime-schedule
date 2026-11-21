@@ -434,11 +434,18 @@ async function earnQuiz(body,env,now,request){
  const person=await verifiedPerson(request,env,body.person),day=berlinDay(now),score=body.score;
  if(body.day!==day)fail(409,'Taler gibt es nur für das Quiz von heute.');
  if(!Number.isInteger(score)||score<0||score>5)fail(400,'Ungültiges Ergebnis.');
- const store=awardsStore(env),key='earnquiz:'+person+':'+day;
- if(await store.get(key))fail(409,'Das heutige Quiz ist schon gutgeschrieben.');
- if(!earnSeason(now))fail(409,'Gerade wird an der Börse keine Season gehandelt.');
- await store.put(key,String(score),{expirationTtl:259200});
- return {ok:true,person,earned:await earn(env,person,'quiz',score*EARN_QUIZ,now,{score})};
+ const season=earnSeason(now);
+ if(!season)fail(409,'Gerade wird an der Börse keine Season gehandelt.');
+ const store=awardsStore(env),walletKey='stock:'+season+':'+person;
+ const [stored,legacyClaim]=await Promise.all([store.get(walletKey),store.get('earnquiz:'+person+':'+day)]);
+ const account=JSON.parse(stored||'null')||newAccount(person);
+ if(legacyClaim!==null||account.lastQuizDay===day)fail(409,'Das heutige Quiz ist schon gutgeschrieben.');
+ const earned=score*EARN_QUIZ;
+ const payouts=[...(account.payouts||[])];
+ if(earned)payouts.push({day,kind:'quiz',amount:earned,score});
+ // Persist the claim and wallet credit together, including a completed zero-score quiz.
+ await store.put(walletKey,JSON.stringify({...account,lastQuizDay:day,cash:cents((account.cash??STOCK_CASH)+earned),payouts:payouts.slice(-60)}));
+ return {ok:true,person,earned};
 }
 // Anime-Börse (boerse.html): play money for the season's real anime, traded the whole season at the day's close
 // (boerse-prices.json on the site, written daily by tools/boerse-prices.mjs; rules as in boerse-core.mjs).
@@ -576,7 +583,8 @@ async function stocksTrade(body,env,now,request){
  const {account:a}=catchUp(JSON.parse(await store.get(key)||'null')||newAccount(person),priced);
  const next={...applyTrade(a,{title,qty,price,day:today,prices:latest(priced)}),person};
  await store.put(key,JSON.stringify(next));
- await noteFlow(store,season,today,title,qty);
+ // The trade is already committed. A price-statistics failure must not invite a second trade.
+ await noteFlow(store,season,today,title,qty).catch(() => console.warn('Börse: trade saved, flow update failed'));
  return {ok:true,account:settled(next,today),price};
 }
 // U: the day's net shares per show (orders at the current price), read by the daily close (tools/boerse-prices.mjs):

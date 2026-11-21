@@ -100,6 +100,18 @@ test('the newest trading season gets it (Winter 2027 from 18 Dec)',async()=>{
  assert.equal(cash(e,'Rei','Winter 2027'),1003);
 });
 
+test('a failed wallet write leaves the quiz retryable and credits it once',async()=>{
+ const e=env(), put=e.AWARDS.put;
+ const claim=()=>call(e,'/stocks/earn/quiz',{person:'Rei',day:'2026-11-25',score:3});
+ e.AWARDS.put=async(key,value)=>{if(key.startsWith('stock:'))throw Error('wallet unavailable');return put(key,value);};
+ assert.equal((await claim()).status,500);
+ assert.equal(cash(e,'Rei'),undefined);
+ e.AWARDS.put=put;
+ assert.equal((await claim()).body.earned,3);
+ assert.equal((await claim()).status,409);
+ assert.equal(cash(e,'Rei'),1003);
+});
+
 test('a day\'s votes are one history entry',async()=>{
  const e=env();
  await withSheet({A:'Default',B:'Default',C:'Default'},async()=>{
