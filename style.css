@@ -1859,3 +1859,8 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 .move-time-stepper .pill { flex:0 0 auto; padding:6px 9px; min-height:36px; font-size:13px; font-variant-numeric:tabular-nums; }
 #matchCount { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 #lookupMore { margin-left:auto; font-size:12px; }
+/* move dialog: "Tauschen mit" another show of the week */
+.move-swap { align-items: center; padding-top: 10px; border-top: 1px solid var(--line); }
+.move-swap[hidden] { display: none; }
+.move-swap label { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.move-swap select { flex: 1; min-width: 0; }
