@@ -494,9 +494,9 @@ async function saveVote(show,choice){
   nextOpen=show.key;
   state(''); // the highlighted button on the card shows it; no box that pushes the list down
  }catch(error){
-  voteFeedback.set(feedbackKey,{error:true,message:'Nicht gespeichert: '+error.message});
+  voteFeedback.set(feedbackKey,{error:true,message:notSaved(error)});
   if(!conflict)setDraft(gid,show.key,person,choice);
-  state('Nicht gespeichert: '+error.message+' · Bitte erneut versuchen.');
+  state(notSaved(error));
  }
  finally{
   saving.delete(show.key);pendingVotes.delete(show.key);
@@ -616,7 +616,7 @@ function render(){
  if(!playlist.hidden)playlist.href='https://www.youtube.com/playlist?list='+encodeURIComponent(playlistId);
  // U52: the playlist's length, from the trailers whose runtime is known
  const lengths=shows.map(s=>trailerFor(s)?.seconds||0).filter(Boolean),total=lengths.reduce((a,b)=>a+b,0);
- playlist.querySelector('span').textContent='YouTube Playlist'+(total?' · '+Math.max(1,Math.round(total/60))+' Min.':'');
+ playlist.querySelector('span').innerHTML='<span class="preview-yt">YouTube </span>Playlist'+(total?' · '+Math.max(1,Math.round(total/60))+' Min.':''); // phones: "Playlist · 56 Min."
  playlist.title=total?(lengths.length<trailers?'Länge von '+lengths.length+' der '+trailers+' Trailer: ':'Alle Trailer zusammen: ')+trailerLength(total):'';
  let ghKey='';try{ghKey=localStorage.getItem('movesKey')||'';}catch{}
  pv('previewTrailerRefresh').hidden=playlist.hidden||!ghKey;

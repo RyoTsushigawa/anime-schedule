@@ -24,5 +24,5 @@ test('U52: the trailer tool stores the length and fills it in for older picks',(
  assert.match(tool,/seconds: seconds\(v\.contentDetails\.duration\)/);
  assert.match(tool,/s\.seconds && \{ seconds: s\.seconds \}/);
  assert.ok(tool.indexOf('const noLength')<tool.indexOf('await writeFile(STATE'),'lengths are filled before the state is saved');
- assert.match(source,/'YouTube Playlist'\+\(total\?' · '/);
+ assert.match(source,/YouTube <\/span>Playlist'\+\(total\?' · '/);
 });
