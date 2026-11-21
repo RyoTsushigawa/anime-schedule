@@ -266,8 +266,11 @@ const germanDate = date => new Intl.DateTimeFormat('de-DE', { day: 'numeric', mo
 const shortDayDate = date => `${shortDayName(date)}, ${germanDate(date)}`;
 const savedAt = time => `${shortDayName(new Date(time))} ${new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`;
 function notesHtml(scoped = []) {
-const lines = new Set([...dataNotes].filter(([k]) => !k.includes(':') || scoped.includes(k)).map(([, t]) => t));
-return lines.size ? `<div class="datanote" role="status">${[...lines].map(t => `<div>${esc(t)}</div>`).join('')}</div>` : '';
+// notes starting with "~" are only information (e.g. the LiveChart stand-in): one quiet line, no warning box
+const all = [...new Set([...dataNotes].filter(([k]) => !k.includes(':') || scoped.includes(k)).map(([, t]) => t))];
+const loud = all.filter(t => !t.startsWith('~')), quiet = all.filter(t => t.startsWith('~')).map(t => t.slice(1));
+return (loud.length ? `<div class="datanote" role="status">${loud.map(t => `<div>${esc(t)}</div>`).join('')}</div>` : '')
+  + (quiet.length ? `<p class="datanote-quiet" role="status">${quiet.map(esc).join(' · ')}</p>` : '');
 }
 const failed = text => `<div class="status">${esc(text)}<br><button class="pill retry">Nochmal versuchen</button></div>`;
 const sheets = new Map();
@@ -311,7 +314,8 @@ coverImage: { medium: '' }, externalLinks: [],
 }
 }
 fallbackWeeks.add(start.getTime());
-setNote('week:' + start.getTime(), `${unreachable('AniList')}: nutze LiveChart (${savedAt(Date.parse(streamsDe.statusUpdated || streamsDe.generated))}) und den Guckplan. Unbestätigte Folgennummern werden ausgelassen.`);
+setNote('week:' + start.getTime(), navigator.onLine === false ? `Du bist offline: Sendezeiten von LiveChart (${savedAt(Date.parse(streamsDe.statusUpdated || streamsDe.generated))}).`
+  : `~Sendezeiten gerade von LiveChart (${savedAt(Date.parse(streamsDe.statusUpdated || streamsDe.generated))}), AniList antwortet nicht. Wechselt von selbst zurück.`);
 return items;
 }
 let readiedWeek = null;

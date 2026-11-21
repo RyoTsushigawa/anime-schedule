@@ -97,3 +97,17 @@ test('single episodes: "Belly (teilweise)" in the heading, which ones (short tit
     assert.equal(p.run("shortShow('Magical Explorer: Reborn as a Side Character in a Fantasy Dating Sim')"), 'Magical Explorer');
   } finally { p.close(); }
 });
+
+test('the pencil on a single-episode entry opens it in "Nur Folgen", person and shows ticked', async () => {
+  const p = await openPage({ storage: { movesKey: 'k', mode: 'group', people: JSON.stringify(['MaRyo', 'Belly']) } });
+  try {
+    await pickEpisodes(p, ['Belly'], ['Alpha EN']);
+    p.$('awayDlg').close(); await p.settle();
+    await p.click(p.$('list').querySelector(`.day[data-date="${wednesday}"] [data-day-absent]`));
+    await p.click(p.$('awayList').querySelector('[data-away-shows-edit]'));
+    assert.equal(p.$('awayShows').hidden, false);
+    assert.deepEqual([...p.$('awayPeople').querySelectorAll('[aria-pressed="true"]')].map(b => b.dataset.away), ['Belly']);
+    assert.deepEqual([...p.$('awayShows').querySelectorAll('[data-away-show][aria-pressed="true"]')].map(b => b.dataset.title), ['Alpha EN']);
+    assert.equal(p.$('awayShows').querySelector('[data-shows-kind="not"]').getAttribute('aria-pressed'), 'true');
+  } finally { p.close(); }
+});

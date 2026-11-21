@@ -71,6 +71,8 @@ async function drawTaler() {
     sel.replaceChildren(...people.map(p => new Option(p, p)));
     await Identity.ready;
     const me = Identity.myPeople().find(p => people.includes(p)); if (me) sel.value = me;
+    // confirmed in this browser (AniList login): credited right away, no button to press
+    if (me && Identity.canAct(me)) { $('quizClaim').click(); return; }
   }
   $('quizClaim').textContent = `+${scoreOf(questions, answers)} Taler gutschreiben`;
   Identity.draw($('quizIdentity'), sel.value, drawTaler);
