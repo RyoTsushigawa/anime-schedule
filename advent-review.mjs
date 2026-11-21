@@ -68,7 +68,7 @@ export function mountReview(box, n, onChange) {
   const store = async verdict => {
     for (const b of box.querySelectorAll('button, textarea')) b.disabled = true;
     try { await saveVerdict(n, verdict); draw(); onChange?.(); }
-    catch (e) { draw('Nicht gespeichert: ' + e.message); }
+    catch (e) { draw(notSaved(e)); }
   };
   draw();
 }

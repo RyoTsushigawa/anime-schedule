@@ -359,7 +359,7 @@ if (run ? !deliveries.rows.some(r => String(r.id) === run && r.retry) : !deliver
 await action();
 $('deliveryStatus').textContent = 'Gestartet. Der Post kommt in ein paar Minuten; hier steht es dann.';
 setTimeout(() => refreshDeliveries(false), 5000);
-} catch (e) { $('deliveryStatus').textContent = 'Nicht gestartet: ' + e.message; button.disabled = false; }
+} catch (e) { $('deliveryStatus').textContent = failText(e, 'Nicht gestartet'); button.disabled = false; }
 }
 $('deliveryList').addEventListener('click', e => { const b = e.target.closest('[data-delivery-retry]'); if (b) deliveryAction(() => retryDelivery(b.dataset.deliveryRetry), b); });
 $('deliverySend').onclick = () => deliveryAction(sendDeliveryNow, $('deliverySend'));
