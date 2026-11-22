@@ -55,5 +55,6 @@ jobs:
           printf '%s' "$SHEET_ID" | npx --yes wrangler@4 secret put SHEET_ID --config workers/season-votes/wrangler.toml
           # optional: without a group code voting is open
           if [ -n "$GROUP_ACCESS_CODE" ]; then printf '%s' "$GROUP_ACCESS_CODE" | npx --yes wrangler@4 secret put GROUP_ACCESS_CODE --config workers/season-votes/wrangler.toml; fi
+          node -e 'process.stdout.write(require("node:crypto").createHmac("sha256",process.env.CLOUDFLARE_API_TOKEN).update("anime-boerse-reset-v1").digest("hex"))' | npx --yes wrangler@4 secret put BOERSE_RESET_KEY --config workers/season-votes/wrangler.toml
       - name: Deployment instructions
         run: echo "After deployment, add the worker's URL to config.json as previewVotesUrl. Do not put secrets in config.json."

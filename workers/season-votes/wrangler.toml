@@ -6,3 +6,11 @@ workers_dev = true
 # Restrict CORS to the GitHub Pages origin.
 [vars]
 SITE_ORIGIN = "https://ryotsushigawa.github.io"
+
+[[durable_objects.bindings]]
+name = "WALLET_LEDGER"
+class_name = "WalletLedger"
+
+[[migrations]]
+tag = "wallet-v1"
+new_sqlite_classes = ["WalletLedger"]

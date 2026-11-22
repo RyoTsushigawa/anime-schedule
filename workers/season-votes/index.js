@@ -110,7 +110,8 @@ async function saveVote(body,env){
   fail(409,'Die gespeicherte Stimme stimmt nicht mit der Tabelle überein. Bitte aktualisieren.');
  // Börse-Taler for every filled-in show of this person not paid yet (earlier votes too); a vote is saved even when paying fails
  rows[index][personCol]=choice;
- const earned=await earnVotes(env,gid,tab.title,votedTitles(rows,headerRow,animeCol,personCol),person).catch(()=>0);
+ const reward=()=>earnVotes(env,gid,tab.title,votedTitles(rows,headerRow,animeCol,personCol),person);
+ const earned=await (env.walletBatch ? env.walletBatch(reward) : reward()).catch(()=>0);
  return {ok:true,person,choice,...(earned&&{earned})};
 }
 // the shows this person has a vote for (not "Default", not the sum row)
@@ -763,7 +764,7 @@ async function troddlSave(body,env,request,now,remove){
  return {ok:true,review:{...shown,...reactionsOut(review,person),pen:record.pen,mine:true}};
 }
 
-export default {
+const handler = {
  async fetch(request,env){
   const origin=request.headers.get('Origin')||'';
   const cors=originHeaders(origin,env);
@@ -779,6 +780,14 @@ export default {
     return json(await solveWordle(body,env),200,cors);
    }
    if(request.method==='GET'&&path==='/health')return json({ok:true},200,cors);
+   if(request.method==='POST'&&path==='/stocks/reset'){
+    const secret=env.BOERSE_RESET_KEY, supplied=request.headers.get('X-Borse-Reset-Key');
+    if(!secret||supplied!==secret)fail(403,'Kein Zugriff auf den Börsen-Reset.');
+    if(!env.resetWallets)fail(503,'Der Börsenspeicher ist nicht eingerichtet.');
+    const season=awardSeason((await request.json())?.season);
+    await env.resetWallets(season);
+    return json({ok:true,season},200,cors);
+   }
    if(request.method==='GET'&&path==='/access'){
     await authorized(request,env);
     return json({ok:true},200,cors);
@@ -890,6 +899,96 @@ export default {
    }
    return json({error:'Nicht gefunden.'},404,cors);
   }catch(error){return json({error:error?.status?error.message:'Die Abstimmung konnte nicht verarbeitet werden.'},error?.status||500,cors);}
+ }
+};
+
+// Keep wallet updates, payout receipts, and Awards reveal state in one ordered,
+// strongly consistent store. Existing records are read from KV until first changed.
+const ledgerPaths = new Set(['/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal',
+ '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/earn/quiz','/stocks/reset']);
+const ledgerRecord = key => /^(stock|flow|earnvote|meta|ballot):/.test(key);
+
+export class WalletLedger {
+ constructor(state, env) {
+  this.storage = state.storage;
+  this.env = env;
+  this.queue = Promise.resolve();
+ }
+ fetch(request) {
+  const job = this.queue.then(() => this.handle(request));
+  this.queue = job.catch(() => {});
+  return job;
+ }
+ async handle(request) {
+  const storage = this.storage, legacy = this.env.AWARDS, staged = new Map();
+  const resetKey = key => key.startsWith('stock:') ? 'reset:'+key.split(':')[1] : null;
+  const isReset = async key => { const reset = resetKey(key); return reset && (staged.get(reset) || await storage.get(reset)); };
+  const store = {
+   async get(key) {
+    if(!ledgerRecord(key))return legacy.get(key);
+    if(staged.has(key))return staged.get(key);
+    const value=await storage.get(key);
+    return value ?? (await isReset(key) ? null : await legacy.get(key));
+   },
+   async put(key,value,options) {
+    if(ledgerRecord(key))staged.set(key,value);
+    else await legacy.put(key,value,options);
+   },
+   delete: key => legacy.delete(key),
+   async list(options) {
+    const {prefix}=options;
+    if(!ledgerRecord(prefix))return legacy.list(options);
+    const keys=new Set();
+    if(!await isReset(prefix)){
+     let cursor;
+     do {
+      const page=await legacy.list({prefix,...(cursor&&{cursor})});
+      for(const {name} of page.keys)keys.add(name);
+      cursor=page.list_complete ? undefined : page.cursor;
+     }while(cursor);
+    }
+    for(const key of (await storage.list({prefix})).keys())keys.add(key);
+    for(const key of staged.keys())if(key.startsWith(prefix))keys.add(key);
+    return {keys:[...keys].map(name=>({name})),list_complete:true};
+   }
+  };
+  const resetWallets = async season => {
+   // A reset marker also hides wallets in the legacy KV fallback.
+   await storage.transaction(async txn=>{
+    const keys=[...(await txn.list({prefix:'stock:'+season+':'})).keys()];
+    if(keys.length)await txn.delete(keys);
+    await txn.put('reset:'+season,true);
+   });
+  };
+  const walletBatch=async action=>{
+   const before=new Map(staged);
+   try{return await action();}
+   catch(error){staged.clear();for(const [key,value] of before)staged.set(key,value);throw error;}
+  };
+  const response=await handler.fetch(request,{...this.env,AWARDS:legacy&&store,resetWallets,walletBatch});
+  if(response.ok&&staged.size){
+   try{await storage.transaction(async txn=>{
+    for(const [key,value] of staged)await txn.put(key,value);
+   });}catch{
+    const headers=originHeaders(request.headers.get('Origin')||'',this.env);
+    if(new URL(request.url).pathname.replace(/\/$/,'')==='/vote'){
+     // The sheet vote already saved. Leave its reward eligible for retry.
+     const {earned,...vote}=await response.json();
+     return json(vote,200,headers);
+    }
+    return json({error:'Die Börsenänderung konnte nicht gespeichert werden. Bitte erneut versuchen.'},503,headers);
+   }
+  }
+  return response;
+ }
+}
+
+export default {
+ fetch(request,env) {
+  const path=new URL(request.url).pathname.replace(/\/$/,'');
+  if(env.WALLET_LEDGER && request.method!=='OPTIONS' && ledgerPaths.has(path))
+   return env.WALLET_LEDGER.get(env.WALLET_LEDGER.idFromName('anime-boerse')).fetch(request);
+  return handler.fetch(request,env);
  }
 };
 

@@ -120,3 +120,20 @@ test('a day\'s votes are one history entry',async()=>{
   assert.deepEqual(payouts,[{day:'2026-11-25',kind:'vote',amount:3,count:3}]);
  });
 });
+
+import {bindLedger} from './wallet-ledger-stub.mjs';
+
+test('both halves of MaRyo get the vote reward once after a failed commit',async()=>{
+ const e=env(),ledger=bindLedger(e);
+ await withSheet({A:'Default'},async()=>{
+  ledger.failNext=true;
+  const saved=await vote(e,'A','Ja','MaRyo');
+  assert.equal(saved.status,200);
+  assert.equal(saved.body.earned,undefined);
+  assert.equal(ledger.records.size,0);
+  const claim=()=>call(e,'/vote/earn',{gid:'17',person:'MaRyo'},false);
+  assert.equal((await claim()).body.earned,2);
+  assert.equal((await claim()).body.earned,0);
+  for(const person of ['Marvin','Ryo'])assert.equal(JSON.parse(ledger.records.get('stock:Herbst 2026:'+person)).cash,1001);
+ });
+});

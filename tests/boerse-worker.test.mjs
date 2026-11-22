@@ -172,3 +172,34 @@ test('demand: every trade at the current price counts toward the day\'s net shar
  assert.deepEqual((await call(e,'/stocks/flow?season='+encodeURIComponent(season)+'&day=2027-01-05')).body.flow,{});
  assert.equal((await call(e,'/stocks/flow?season='+encodeURIComponent(season)+'&day=x')).status,400);
 });
+
+import {bindLedger} from './wallet-ledger-stub.mjs';
+
+test('simultaneous trades both persist and inherit the existing balance',async()=>{
+ const {url}=site({Frieren:{closes:[100]},Dandadan:{closes:[120]}});
+ const e=env(url),wallet='stock:'+season+':Rei';
+ const trade=title=>call(e,'/stocks/trade',{season,person:'Rei',title,qty:1});
+ assert.equal((await trade('Frieren')).status,200);
+ const ledger=bindLedger(e);
+ const replies=await Promise.all([trade('Frieren'),trade('Dandadan')]);
+ assert.deepEqual(replies.map(r=>r.status),[200,200]);
+ const result=JSON.parse(ledger.records.get(wallet));
+ assert.deepEqual(result.holdings,{Frieren:2,Dandadan:1});
+ assert.equal(result.cash,677);
+ assert.equal((await get(e,'Rei')).body.account.cash,677);
+});
+
+test('a season reset clears old and new wallets and requires the reset key',async()=>{
+ const {url}=site({Frieren:{closes:[100]}});
+ const e={...env(url),BOERSE_RESET_KEY:'reset-fixture'};
+ const trade=person=>call(e,'/stocks/trade',{season,person,title:'Frieren',qty:1});
+ assert.equal((await trade('Mia')).status,200);
+ bindLedger(e);
+ assert.equal((await trade('Rei')).status,200);
+ const reset=key=>worker.fetch(new Request('https://votes.test/stocks/reset',{method:'POST',
+  headers:{Origin:origin,'Content-Type':'application/json','X-Borse-Reset-Key':key},body:JSON.stringify({season})}),e);
+ assert.equal((await reset('bad')).status,403);
+ assert.equal((await reset('reset-fixture')).status,200);
+ for(const person of ['Mia','Rei'])assert.equal((await get(e,person)).body.account.cash,1000);
+ assert.equal((await trade('Mia')).body.account.cash,899);
+});

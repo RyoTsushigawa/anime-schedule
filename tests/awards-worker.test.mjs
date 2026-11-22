@@ -137,3 +137,16 @@ test('Auflösen pays 10 Taler per category won with your 12 points into that sea
   assert.deepEqual(rei.payouts, [{ day: rei.payouts[0].day, kind: 'awards', hits: 2, amount: 20 }]);
   assert.equal(env.AWARDS.data.has('stock:' + season + ':Mia'), false);
 });
+
+import {bindLedger} from './wallet-ledger-stub.mjs';
+
+test('a failed payout commit leaves reveal retryable and no bonus is duplicated',async()=>{
+ const e={SITE_ORIGIN:origin,AWARDS:kv()},ledger=bindLedger(e);
+ for(const person of ['Rei','Belly'])assert.equal((await call(e,'/awards/ballot',{season,person,picks:{best:'Frieren'}})).status,200);
+ ledger.failNext=true;
+ assert.equal((await call(e,'/awards/reveal',{season})).status,503);
+ assert.equal((await call(e,'/awards?season='+encodeURIComponent(season))).body.revealed,false);
+ assert.deepEqual((await call(e,'/awards/reveal',{season})).body.bonus,{Belly:10,Rei:10});
+ assert.equal((await call(e,'/awards/reveal',{season})).status,200);
+ for(const person of ['Belly','Rei'])assert.equal(JSON.parse(ledger.records.get('stock:'+season+':'+person)).cash,1010);
+});
