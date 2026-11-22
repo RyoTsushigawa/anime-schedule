@@ -314,7 +314,9 @@ const votesApi = async () => { const url = (await config().catch(() => ({}))).pr
 // anything else keeps its own explanation. notSaved is the same for saves.
 const passing = e => e?.name === 'TypeError' || e?.name === 'TimeoutError' || e?.name === 'AbortError' ||
   /failed to fetch|networkerror|load failed|antwortet (gerade nicht|5\d\d|429)|gleichzeitig gespeichert|nicht erreichbar/i.test(e?.message || '');
-const failText = (e, what) => passing(e) ? `${what}. Versuchs in einer Minute nochmal.` : `${what}: ${String(e?.message || e).replace(/\.$/, '')}.`;
+// a passing problem: "try again in a minute" (with the adblocker hint when the service couldn't be reached at all)
+const failText = (e, what) => passing(e) ? `${what}. Versuchs in einer Minute nochmal.${/Adblocker/.test(e?.message || '') ? ' Klappt es dann immer noch nicht, blockt vielleicht ein Adblocker den Speicherdienst.' : ''}`
+  : `${what}: ${String(e?.message || e).replace(/\.$/, '')}.`;
 const notSaved = (e, what = 'Nicht gespeichert') => failText(e, what);
 const stash = {
   get: key => { try { return localStorage.getItem(key); } catch { return null; } },
