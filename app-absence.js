@@ -129,7 +129,7 @@ await new Promise(r => setTimeout(r, 1500));
 try { res = await send(); } catch { throw new Error('der Speicherdienst (workers.dev) ist nicht erreichbar. Blockt ein Adblocker oder das Netzwerk ihn?'); }
 }
 const body = await res.json().catch(() => ({}));
-if (!res.ok) throw new Error(body.error || `der Speicherdienst antwortet ${res.status}`);
+if (!res.ok) throw new Error(body.error || `der Speicherdienst hat es abgelehnt (Fehler ${res.status})`);
 moves = body.moves || moves;
 if (Array.isArray(body.moves)) movesBase = body.moves;
 delays = body.delays || [];
@@ -535,7 +535,8 @@ if (movesKey) return saveMoves(moves, d => d, null, next);
 if (!delaysUrl) throw new Error('Speichern für alle ist noch nicht eingerichtet');
 // single episodes: the helper keeps them from v22 on (older ones drop the list, which is said so here)
 if (next.shows) {
-  const old = () => new Error('der Speicherdienst kennt einzelne Folgen noch nicht (Helfer-Update v22 nötig). Bis dahin geht es mit dem GitHub-Schlüssel');
+  // the owner's helper is older than this page: say who can fix it (the version is for the owner)
+  const old = () => new Error('der Speicherdienst ist veraltet, Ryo muss ihn aktualisieren (v22)');
   for (const change of next.shows) {
     // an older helper answers "nichts zu tun" (it doesn't know the field)
     const body = await postDelay({ absentShows: change }).catch(e => { throw /nichts zu tun|unbekannt|unknown/i.test(e.message) ? old() : e; });
@@ -554,10 +555,10 @@ try {
     const withRules = rulesChanged && i === 0;
     const body = await postDelay({ absent: next.days.filter(x => part.includes(x.day)), days: part, ...(withRules && { rules: next.rules }) });
     if (withRules && rulesFromToday(body.absentRules) !== rulesFromToday(next.rules))
-      throw new Error('der Speicherdienst kennt wöchentliche Abwesenheiten noch nicht (Helfer-Update v19 nötig)');
+      throw new Error('der Speicherdienst ist veraltet, Ryo muss ihn aktualisieren (v19)');
   }
 }
-catch (e) { throw /nichts zu tun|unbekannt|unknown|not allowed|ungültige Tage/i.test(e.message) ? new Error('der Speicherdienst kann das noch nicht speichern (Helfer-Update v19 nötig). Bis dahin geht es mit dem Bearbeitungszugang') : e; }
+catch (e) { throw /nichts zu tun|unbekannt|unknown|not allowed|ungültige Tage/i.test(e.message) ? new Error('der Speicherdienst ist veraltet, Ryo muss ihn aktualisieren (v19)') : e; }
 }
 // U62: which shows the chosen people watch on the chosen weekdays (this season's Guckplan), before saving
 // U62, narrowed (owner: only what is really cancelled): the shows this absence cancels, by the plan's own rule:
