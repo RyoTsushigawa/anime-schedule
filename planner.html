@@ -25,6 +25,15 @@ https://*.googleusercontent.com https://sheets.googleapis.com; object-src 'none'
 <aside id="planSetup" class="plan-setup" aria-label="Einstellungen"></aside>
 <div id="planOut" class="plan-out"><div class="status">Lade…</div></div>
 </main>
+<dialog id="planSlotSuggest" class="dlg" aria-labelledby="planSlotSuggestTitle">
+<form method="dialog">
+<h2 id="planSlotSuggestTitle">Passende Zeiten</h2>
+<label class="plan-slot-choice">Serie <select id="planSlotShow"></select></label>
+<div id="planSlotOptions" class="plan-slot-options" role="group" aria-label="Vorgeschlagene Zeiten"></div>
+<div id="planSlotReview" class="plan-slot-review" aria-live="polite"></div>
+<div class="dlg-row dlg-foot"><button class="pill" value="cancel">Schließen</button><button type="button" class="pill primary" id="planSlotApply" disabled>In Vorschlag übernehmen</button></div>
+</form>
+</dialog>
 <div id="notice" role="status" hidden><span id="noticeText"></span></div>
 <script src="common.js"></script>
 <script src="xlsx.js"></script>

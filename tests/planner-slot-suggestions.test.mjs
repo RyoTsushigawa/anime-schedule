@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {JSDOM} from 'jsdom';
+
+const source=readFileSync(new URL('../planner.js',import.meta.url),'utf8');
+function fixture(){
+ const html=readFileSync(new URL('../planner.html',import.meta.url),'utf8');
+ const window=new JSDOM(html,{runScripts:'outside-only'}).window;
+ const w=window;
+ w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+ w.HTMLDialogElement.prototype.close=function(){this.open=false;};
+ const evaluate=code=>w.eval(code);
+ evaluate(`const $=id=>document.getElementById(id);
+ const MAX_SLOTS=4,MAX_SIDE_BY_SIDE=3,SLOT_LENGTH=30,LATE_FROM=1380;
+ const PLAN_DAYS_SHORT=['Mo.','Di.','Mi.','Do.','Fr.','Sa.','So.'];
+ const PLAN_COST={slot:1,late:2,hard:10000,delay:5,keep:1,gap:2,gapSquared:2};
+ const clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+ const esc=String,planHistory=[],planOutcome={};let planView='now', planDrag;
+ function showPlan(data,plan){globalThis.applied=plan;}
+ ${source.slice(source.indexOf('function planCost('),source.indexOf('function startPlan('))}
+ ${source.slice(source.indexOf('const trimBreaks'),source.indexOf('let dragged = null'))}
+ const work=[[ [2] ],[[0],[1]],[],[],[],[],[]];
+ const ctx={active:[0,1,2],fixed:[null,null,{day:0,slot:0}],
+  people:['MaRyo','Belly'],breakWeight:[1,1],moveCost:2,
+  shows:[{title:'Alpha',mask:1,people:['MaRyo'],release:{day:0,min:1170}},{title:'Beta',mask:1,people:['MaRyo']},{title:'Gamma',mask:2,people:['Belly']}],
+  times:Array.from({length:7},()=>[1140,1170,1200,1230]),
+  busy:[[0,1,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]]};
+ planDrag={plan:work};
+ globalThis.run=test=>eval(test);`);
+ return w;
+}
+
+test('planner suggestions respect release, availability, and pinned slots',()=>{
+ const w=fixture();
+ try {
+  const received=JSON.parse(w.run('JSON.stringify(plannerSlotSuggestions(work,ctx,0))'));
+  assert.equal(received.length,3);
+  assert.deepEqual(received[0].slot,{d:0,k:2,at:1200});
+  assert.ok(received.every(x=>x.warnings.length===0));
+  assert.ok(received.every(x=>x.plan[0][0].includes(2)));
+  assert.equal(w.run('plannerSlotSuggestions(work,ctx,2).length'),0);
+ } finally{w.close();}
+});
+test('planner lets the user preview an option and applies it with Undo available',()=>{
+ const w=fixture();
+ try{
+  w.run('openPlanSlotSuggestions({},work,ctx,planCost(work,ctx,true))');
+  const doc=w.document;
+  assert.equal(doc.getElementById('planSlotApply').disabled,true);
+  doc.querySelector('#planSlotOptions button').click();
+  assert.match(doc.getElementById('planSlotReview').textContent,/Alpha.*Di\. 19:00 → Mo\. 20:00/);
+  assert.equal(w.applied,undefined);
+  doc.getElementById('planSlotApply').click();
+  assert.equal(w.run('planHistory[0]===work'),true);
+  assert.equal(w.run('planView'), 'suggestion');
+  assert.equal(w.run('planOutcome.plan===applied'),true);
+ } finally{w.close();}
+});

@@ -1893,11 +1893,6 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 .edit-preview-changes li span { color:var(--muted); font-size:13px; }
 #editPreviewWarnings { padding-inline-start:20px; }
 
-.move-suggestions { margin:4px 0; }
-.move-suggestions summary { color:var(--muted); cursor:pointer; font-size:13px; padding:6px 0; }
-#moveSuggestions { display:flex; flex-wrap:wrap; gap:6px; }
-.move-suggestion { display:grid; justify-items:start; text-align:left; gap:2px; flex:1 1 8em; }
-.move-suggestion small { color:var(--muted); font-size:11px; }
 .shift-time { color:inherit; background:transparent; border:0; padding:2px; font:inherit; line-height:inherit; text-decoration:underline dotted; text-underline-offset:3px; }
 .shift-time:hover, .shift-time:focus-visible { background:var(--today); }
 #shiftInfoTimes { font-weight:650; font-variant-numeric:tabular-nums; }

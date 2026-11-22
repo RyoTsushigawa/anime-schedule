@@ -894,6 +894,7 @@ const actions = `<div class="plan-actions plan-toolbar">
         ${variants.map(v => `<div class="plan-variant-row"><button data-variant-compare="${esc(v.id)}"${v.id === compareWith ? ' aria-pressed="true"' : ''}><b>${esc(v.name)}</b><small>${v.id === compareWith ? 'wird verglichen' : 'vergleichen'} · ${esc(new Date(v.saved).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</small></button><button class="plan-variant-act" data-variant-load="${esc(v.id)}" title="Als Vorschlag laden">Laden</button><button class="plan-variant-act" data-variant-delete="${esc(v.id)}" title="Löschen" aria-label="${esc(v.name)} löschen">×</button></div>`).join('')}
       </div></div>
     <button id="planDense" class="pill" aria-pressed="${planDense}" title="Eine Zeile pro Slot: alle Serien eines Tages auf einen Blick">Kompakt</button>
+    <button id="planSuggestSlots" class="pill" type="button" aria-haspopup="dialog" ${ctx.active.length?'':'disabled'}>Passende Zeiten</button>
     <button id="planAgain" class="pill" title="Noch einmal rechnen: oft gibt es mehrere gleich gute Pläne">Anderer Vorschlag</button>
     ${planTest ? '<button class="pill" disabled title="Im Testmodus gesperrt: die Stimmen sind ausgedacht">Übernehmen gesperrt</button>' : ''}<div class="plan-export"${planTest ? ' hidden' : ''}><button id="planExport" class="pill plan-go" aria-haspopup="true" aria-expanded="false" aria-controls="planExportMenu">Übernehmen <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div id="planExportMenu" class="popover plan-export-menu" hidden>
@@ -966,6 +967,7 @@ b.onclick = () => { const [d, k] = b.dataset.unpause.split(':').map(Number); edi
 if ($('planUndo')) $('planUndo').onclick = () => { const before = planHistory.pop(); if (!before) return; planOutcome.plan = before; showPlan(data, before); };
 planDrag = { data, plan };
 tapped = null; document.body.classList.remove('plan-dragging', 'plan-tapping');
+$('planSuggestSlots').onclick = () => openPlanSlotSuggestions(data, plan, ctx, result);
 const menu = $('planExportMenu'), toggle = open => { menu.hidden = !open; $('planExport').setAttribute('aria-expanded', open); };
 $('planExport').onclick = e => { e.stopPropagation(); toggle(menu.hidden); };
 menu.onclick = () => toggle(false);
@@ -981,7 +983,7 @@ showPlan(data, plan);
 }
 // Drag and drop in the suggestion: onto a gap = own slot there, onto a show = side by side with it
 const trimBreaks = plan => { for (const day of plan) while (day.length && !day.at(-1).length) day.pop(); return plan; };
-function movedPlan(plan, shows, i, d, at, pairWith) {
+function movedPlan(plan, shows, i, d, at, pairWith, allowGap = false) {
 const next = plan.map(day => day.map(slot => slot.slice()));
 for (let dd = 0; dd < 7; dd++)
 for (let k = 0; k < next[dd].length; k++) {
@@ -994,7 +996,11 @@ if (dd === d && at > k) at--;
 }
 dd = 7; break;
 }
-if (pairWith === undefined) { next[d].splice(Math.min(at, next[d].length), 0, [i]); return trimBreaks(next); }
+if (pairWith === undefined) {
+ if(allowGap)while(next[d].length<at)next[d].push([]);
+ next[d].splice(Math.min(at,next[d].length),0,[i]);
+ return trimBreaks(next);
+}
 const slot = next[d].find(slot => slot.includes(pairWith));
 if (!slot) return null;
 if (slot.length >= MAX_SIDE_BY_SIDE) return { error: `Mehr als ${MAX_SIDE_BY_SIDE} Serien parallel geht nicht` };
@@ -1002,6 +1008,108 @@ const both = shows[i].people.filter(p => slot.some(j => shows[j].people.includes
 if (both.length) return { error: `${both.join(', ')} ${both.length === 1 ? 'guckt' : 'gucken'} beide: nicht parallel möglich` };
 slot.push(i);
 return trimBreaks(next);
+}
+
+function plannerPositions(plan, times) {
+ const positions = new Map();
+ plan.forEach((day,d)=>day.forEach((slot,k)=>slot.forEach(i=>positions.set(i,{d,k,at:times[d][k]}))));
+ return positions;
+}
+function plannerSlotSuggestions(plan, ctx, index, baseline = planCost(plan,ctx,true)) {
+ if(!ctx.active.includes(index))return [];
+ const show=ctx.shows[index], before=plannerPositions(plan,ctx.times), current=before.get(index);
+ const candidates=[], seen=new Set([JSON.stringify(plan)]);
+ for(let day=0;day<7;day++){
+  const slots=plan[day];
+  const targets=slots.map(slot=>slot.find(other=>other!==index)).filter(other=>other!==undefined);
+  const available=Math.min(ctx.times[day].length+1,slots.length+5);
+  const attempts=[...Array.from({length:available},(_,k)=>[k,undefined]),...targets.map(other=>[0,other])];
+  for(const [k,partner] of attempts){
+   const next=movedPlan(plan,ctx.shows,index,day,k,partner,true);
+   if(!Array.isArray(next)||next[day].length>ctx.times[day].length)continue;
+   const stamp=JSON.stringify(next);
+   if(seen.has(stamp))continue;
+   seen.add(stamp);
+   const after=plannerPositions(next,ctx.times), slot=after.get(index);
+   if(!slot || !Number.isFinite(slot.at))continue;
+   if(slot.d===current?.d&&slot.at===current.at){
+    const oldGroup=plan[current.d][current.k],newGroup=next[slot.d][slot.k];
+    if(oldGroup.length===newGroup.length&&oldGroup.every(entry=>newGroup.includes(entry)))continue;
+   }
+   const breaksPin=ctx.fixed.some((pin,i)=>{
+    if(!pin||pin.dayOnly)return false;
+    const fits=position=>position&&(pin.day===null||position.d===pin.day)&&(pin.slot===null||position.k===pin.slot);
+    return (i===index||fits(before.get(i)))&&!fits(after.get(i));
+   });
+   if(breaksPin)continue;
+   const releaseDay=show.release?.day;
+   const wait=releaseDay==null ? day*1440+slot.at : (day-releaseDay+7)%7*1440+slot.at-show.release.min;
+   if(wait<0)continue;
+   const result=planCost(next,ctx,true);
+   const prior=baseline.problems.slice();
+   const warnings=result.problems.filter(problem=>{
+    const match=prior.indexOf(problem);
+    if(match<0)return true;
+    prior.splice(match,1);return false;
+   });
+   const span=ctx.times[day][next[day].length-1]+SLOT_LENGTH-ctx.times[day][0];
+   candidates.push({plan:next,slot,after,result,warnings,wait,span,parallel:next[day][slot.k].length>1});
+  }
+ }
+ const byConflict=(a,b)=>a.warnings.length-b.warnings.length;
+ const chosen=[];
+ for(const [label,compare] of [
+  ['Am nächsten zum Release',(a,b)=>a.wait-b.wait],
+  ['Wenigste Konflikte',(a,b)=>a.result.cost-b.result.cost],
+  ['Kürzester Abend',(a,b)=>a.span-b.span]
+ ]){
+  const available=candidates.filter(option=>!chosen.some(pick=>pick.slot.d===option.slot.d&&pick.slot.at===option.slot.at));
+  const best=available.sort((a,b)=>byConflict(a,b)||compare(a,b)||a.result.cost-b.result.cost)[0];
+  if(best)chosen.push({...best,label});
+ }
+ return chosen;
+}
+
+function openPlanSlotSuggestions(data, plan, ctx, baseline) {
+ const dialog=$('planSlotSuggest'), picker=$('planSlotShow'), options=$('planSlotOptions');
+ const review=$('planSlotReview'), apply=$('planSlotApply');
+ const before=plannerPositions(plan,ctx.times);
+ const label=slot=>slot ? PLAN_DAYS_SHORT[slot.d]+' '+clock(slot.at) : 'ohne Slot';
+ const draw=()=>{
+  options.replaceChildren();review.replaceChildren();apply.disabled=true;apply.onclick=null;
+  const index=Number(picker.value), suggestions=plannerSlotSuggestions(plan,ctx,index,baseline);
+  if(!suggestions.length){review.textContent='Keine andere passende Zeit für diese Serie gefunden.';return;}
+  for(const suggestion of suggestions){
+   const button=document.createElement('button');button.type='button';button.className='pill';
+   button.setAttribute('aria-pressed','false');
+   const time=document.createElement('b'), hint=document.createElement('small');
+   time.textContent=label(suggestion.slot)+(suggestion.parallel?' · parallel':'');
+   hint.textContent=suggestion.label+(suggestion.warnings.length?' · '+suggestion.warnings.length+' Konflikte':'');
+   button.append(time,hint);options.append(button);
+   button.onclick=()=>{
+    for(const choice of options.children)choice.setAttribute('aria-pressed',String(choice===button));
+    const changes=[index,...[...suggestion.after.keys()].filter(key=>key!==index&&label(before.get(key))!==label(suggestion.after.get(key)))];
+    review.innerHTML='<ul>'+changes.map(key=>'<li><b>'+esc(ctx.shows[key].title)+'</b> · '+esc(label(before.get(key))+' → '+label(suggestion.after.get(key)))+'</li>').join('')+'</ul>'+
+     (suggestion.warnings.length?'<ul class="warning">'+suggestion.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'');
+    apply.disabled=false;
+    apply.onclick=()=>{
+     if(planDrag?.plan!==plan||!dialog.open)return;
+     dialog.close();
+     if(planView==='now')planView='suggestion';
+     commitPlannerEdit(data,plan,suggestion.plan);
+     $('planSuggestSlots')?.focus({preventScroll:true});
+    };
+   };
+  }
+ };
+ picker.replaceChildren(...ctx.active.slice().sort((a,b)=>ctx.shows[a].title.localeCompare(ctx.shows[b].title,'de')).map(i=>new Option(ctx.shows[i].title,String(i))));
+ picker.onchange=draw;draw();
+ dialog.showModal();
+}
+function commitPlannerEdit(data,before,next) {
+ planHistory.push(before);
+ planOutcome.plan=next;
+ showPlan(data,next);
 }
 let dragged = null;
 const clearDrop = () => document.querySelectorAll('#planOut .over').forEach(el => el.classList.remove('over'));
@@ -1035,9 +1143,7 @@ const d = Number(pair ? target.closest('.plan-row').dataset.day : target.dataset
 const next = movedPlan(plan, data.shows, i, d, Number(target.dataset.at), pair ? Number(target.dataset.show) : undefined);
 if (!next) return;
 if (next.error) { notice(next.error); return; }
-planHistory.push(plan);
-planOutcome.plan = next;
-showPlan(data, next);
+commitPlannerEdit(data,plan,next);
 }
 addEventListener('drop', e => {
 if (dragged === null) return;

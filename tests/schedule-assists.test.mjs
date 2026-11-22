@@ -2,34 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {openPage} from './harness.mjs';
 
-test('suggested slots are future, after release, and account for shared viewers and absences',async()=>{
- const p=await openPage();
- try{
-  const picks=JSON.parse(p.run(`JSON.stringify((()=>{
-    const week=weekStart(0);
-    absentDays=[{day:'2026-10-28',people:['Belly'],from:'20:30'}];
-    const source={key:'alpha',tag:'Mi.',time:'18:00',row:{when:new Date('2026-10-28T20:00:00+01:00'),who:['Belly'],episodes:[1]}};
-    const other={key:'beta',tag:'Mi.',time:'20:00',row:{who:['Belly'],episodes:[1]}};
-    return suggestMoveSlots([source,other],source,week);
-  })())`));
-  assert.equal(picks.length,3);
-  assert.equal(picks[0].time,'20:00');
-  assert.deepEqual(picks[0].conflicts,['Belly']);
-  assert.notEqual(picks[1].tag,'Mi.');
-  assert.equal(picks[1].conflicts.length,0);
- }finally{p.close();}
-});
-test('choosing a suggested slot opens the preview without saving',async()=>{
- const p=await openPage({storage:{movesKey:'k'}});
- try{
-  await p.click(p.document.querySelector('.move[data-move-name="Alpha EN"]'));
-  const panel=p.$('moveSuggestions').closest('details');panel.open=true;
-  panel.dispatchEvent(new p.window.Event('toggle'));
-  await p.click(p.$('moveSuggestions').querySelector('button'));
-  assert.equal(p.$('editPreview').open,true);
-  assert.equal(p.state.movesSaved,undefined);
- }finally{p.close();}
-});
 test('shifted time explains the old and new slot, without another schedule edit',async()=>{
  const p=await openPage({movesFile:{moves:[],delays:[{day:'2026-10-28',show:'@20:00',minutes:30,reason:'Test'}]}});
  try{
