@@ -10,7 +10,7 @@ const year = start.getFullYear() !== end.getFullYear() || start.getFullYear() !=
 const fmt = d => d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', ...(year && { year: 'numeric' }) });
 // "9. – 15. Nov." within a month, "26. Okt. – 1. Nov." across two
 const dates = !year && start.getMonth() === end.getMonth() ? `${start.getDate()}. – ${fmt(end)}` : `${fmt(start)} – ${fmt(end)}`;
-const selectedDay = range === 'today' ? new Date() : range === 'day' && pickedDay ? new Date(pickedDay + 'T12:00:00') : null;
+const selectedDay = range === 'today' ? watchEvening() : range === 'day' && pickedDay ? new Date(pickedDay + 'T12:00:00') : null;
 $('week').textContent = selectedDay ? `${shortDayName(selectedDay)} ${fmt(selectedDay)}` : dates;
 $('weekSub').textContent = selectedDay ? `${$('week').textContent} · Einzelansicht` : dates;
 $('week').title = dates;
@@ -44,19 +44,39 @@ return;
 $('tabName').textContent = weekTabs.map(t => t.name).join(' / ');
 rememberColors(plans.values());
 fillPeople([...new Set(weekTabs.flatMap(t => plans.get(t.gid)?.people || []))]);
+const previewKey='weekPreview:' + start.getTime();
+const saved = savedWeek(start);
+let painted = false;
+const savedItems = saved && !document.querySelector('#list .row')
+ ? [...(savedWeek(lastWeek)?.items || []), ...saved.items] : null;
+if (savedItems) {
+ setNote(previewKey,'~Gespeicherter Zeitplan · wird aktualisiert…');
+ try {
+  render(savedItems,start,plans);
+  painted = true;
+  if (!refresh) scrollToStart();
+ } catch { setNote(previewKey,null); }
+}
 try {
 const items = (await airings).flat();
 if (!currentWeek()) return;
-render(items, start, plans);
+setNote(previewKey,null);
+render(items, start, plans, false, !!painted);
 // the group's AniList progress: an episode everyone has seen before its slot becomes a skip (seenByAll)
 refreshGroupSeen(items.map(it => it.media.id)).then(changed => { if (changed && currentWeek() && lastWeekRender) render(...lastWeekRender, false, true); }, () => {});
 chaseLookups();
-if (!refresh) scrollToStart();
+if (!refresh && !painted) scrollToStart();
 resumeScroll();
 updateCatchupCount();
 readyNeighbours(start);
 } catch (e) {
 if (!currentWeek()) return;
+if (painted) {
+ setNote(previewKey,`Sendetermine konnten nicht aktualisiert werden. Gespeicherter Stand: ${savedAt(saved.time)}.`);
+ render(savedItems,start,plans,false,true);
+ resumeScroll();
+ return;
+}
 if (refresh && document.querySelector('#list .row')) {
 notice(`Der Zeitplan konnte nicht aktualisiert werden: ${e.message}. Es werden weiter die bisherigen Daten angezeigt.`);
 return;
@@ -75,7 +95,7 @@ more.textContent = open ? '–' : more.dataset.more;
 let range = 'rest';
 let pickedDay = null;
 function pickDay(iso) {
-const isToday = weekOffset === 0 && iso === isoDay(new Date());
+const isToday = weekOffset === 0 && iso === isoDay(watchEvening());
 if (isToday ? range === 'today' : range === 'day' && pickedDay === iso) setRange(weekOffset === 0 ? 'rest' : 'week');
 else if (isToday) setRange('today');
 else { setRange('day'); pickedDay = iso; }
@@ -83,11 +103,11 @@ enter = { y: 4 };
 load();
 }
 function stepDay(by) {
-const [y, m, d] = (range === 'today' ? isoDay(new Date()) : pickedDay).split('-').map(Number);
+const [y, m, d] = (range === 'today' ? isoDay(watchEvening()) : pickedDay).split('-').map(Number);
 const next = new Date(y, m - 1, d + by);
 if (next < weekStart(weekOffset)) weekOffset--;
 else if (next >= weekStart(weekOffset + 1)) weekOffset++;
-if (weekOffset === 0 && isoDay(next) === isoDay(new Date())) setRange('today');
+if (weekOffset === 0 && isoDay(next) === isoDay(watchEvening())) setRange('today');
 else { setRange('day'); pickedDay = isoDay(next); }
 enter = { x: by * 14 };
 load();
@@ -251,16 +271,26 @@ if (before !== canMove() && lastWeekRender && view === 'week') render(...lastWee
 function isoDay(d) {
 return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+let movesSeeded = false;
 async function loadMoves() {
-let site = null, own = null;
+let site = stash.json('movesSiteSnapshot',null);
+if (!movesSeeded) {
+ movesSeeded=true;
+ applyMovesSnapshot(site);
+}
 try {
 const res = await fetch('moves.json', { cache: 'no-cache' });
+if (!res.ok && res.status!==404) throw Error('Kalender nicht erreichbar');
 site = res.status === 404 ? { moves: [] } : await res.json();
+stash.set('movesSiteSnapshot',JSON.stringify(site));
 setNote('moves', null);
 } catch {
-setNote('moves', `${unreachable('Die Seite')}: verschobene Serien konnten nicht geladen werden, daher stehen alle Serien in ihren Guckplan-Slots.`);
+setNote('moves', `${unreachable('Die Seite')}: Planänderungen konnten nicht geladen werden.${site || stash.get('movesOwn') ? ' Gespeicherte Änderungen werden angezeigt.' : ' Es gelten die Guckplan-Slots.'}`);
 }
-own = stash.json('movesOwn', null);
+applyMovesSnapshot(site);
+}
+function applyMovesSnapshot(site) {
+const own = stash.json('movesOwn', null);
 const newest = own && (!site || !site.updated || Date.parse(own.updated) > Date.parse(site.updated)) ? own : site;
 moves = newest?.moves || [];
 movesBase = moves;
@@ -496,7 +526,7 @@ followingMoves = false;
 if (!canFollowMoves()) return;
 const stamp = movesStamp();
 if (stamp === movesSeen) return;
-const fresh = movesSeen && delays.filter(d => !known.has(d.id) && d.day === isoDay(new Date()));
+const fresh = movesSeen && delays.filter(d => !known.has(d.id) && d.day === isoDay(watchEvening()));
 movesSeen = stamp;
 render(...lastWeekRender, false, true);
 if (fresh?.length) notice(fresh.map(d => `Verspätung: +${d.minutes} Min. ab ${d.title || d.show}`).join(' · '));
@@ -995,7 +1025,7 @@ planning = { m: x ? x.media : slimMedia(m), first, out, old: x };
 const name = m.title.english || m.title.romaji;
 $('planName').textContent = `Einplanen · ${name}`;
 $('planFrom').textContent = x ? 'Nachholen, diese Woche.' : `Offen ab Folge ${first}.`;
-const today = new Date(); today.setHours(0, 0, 0, 0);
+const today = watchEvening();
 const days = Array.from({ length: 7 }, (_, i) => { const d = weekStart(0); d.setDate(d.getDate() + i); return d; }).filter(d => d >= today);
 $('planDay').innerHTML = days.map(d => `<option value="${isoDay(d)}">${esc(nearDayName(d) || dayName(d))}, ${esc(germanDate(d))}</option>`).join('');
 if (x && days.some(d => isoDay(d) === x.day)) $('planDay').value = x.day;
@@ -1101,7 +1131,7 @@ drawAutoPlan();
 });
 $('list').addEventListener('click', e => {
 if (!e.target.closest('#autoPlanOpen')) return;
-const today = new Date(); today.setHours(0, 0, 0, 0);
+const today = watchEvening();
 const days = Array.from({ length: 7 }, (_, i) => { const d = weekStart(0); d.setDate(d.getDate() + i); return d; }).filter(d => d >= today);
 $('autoPlanDays').innerHTML = days.map(d => `<label class="auto-plan-check"><input type="checkbox" value="${isoDay(d)}" checked> ${esc(nearDayName(d) || shortDayName(d))}</label>`).join('');
 try { $('autoPlanMax').value = localStorage.getItem('autoPlanMax') || '2'; } catch {}

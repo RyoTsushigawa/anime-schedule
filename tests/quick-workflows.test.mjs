@@ -26,6 +26,34 @@ test('unknown titles still trigger automatic external search',async()=>{
   assert.equal(p.calls.filter(c=>c.query.includes('search: Page')).length,1);
  }finally{p.close();}
 });
+test('a matching watched episode explains which filter hid it and clears only that filter',async()=>{
+ const p=await openPage({storage:{mode:'solo',soloPerson:'MaRyo',hideWatched:'1'}});
+ try{
+  const row=[...p.document.querySelectorAll('#list .row[data-search]')].find(el=>el.textContent.includes('Alpha EN'));
+  assert.ok(row);
+  const watched=p.document.createElement('button');
+  watched.className='watch done';row.append(watched);
+  p.$('search').value='Alpha';
+  p.run('applySearch()');
+  assert.match(p.$('noMatch').textContent,/Gesehene ausblenden/);
+  await p.click(p.$('noMatch').querySelector('[data-show-watched]'));
+  assert.equal(p.$('hideWatched').checked,false);
+  assert.equal(p.$('search').value,'Alpha');
+  assert.match(p.$('matchCount').textContent,/1 Treffer/);
+ }finally{p.close();}
+});
+test('search can include the people who actually watch a match outside Solo',async()=>{
+ const p=await openPage({storage:{mode:'solo',soloPerson:'Belly'}});
+ try {
+  p.$('search').value='Beta';
+  p.run('applySearch()');
+  const reveal=p.$('noMatch').querySelector('[data-reveal-group]');
+  assert.equal(reveal.dataset.revealGroup,'MaRyo');
+  await p.click(reveal);
+  assert.equal(p.$('search').value,'Beta');
+  assert.match(p.$('matchCount').textContent,/1 Treffer/);
+ } finally {p.close();}
+});
 test('time entry accepts shorthand and rejects impossible times',async()=>{
  const p=await openPage();try{
   for(const [raw,want] of [['1930','19:30'],['19','19:00'],['930','09:30'],['9.30','09:30'],['24:00','00:00'],['',''],['99:00',null],['12:60',null],['19:30x',null]])

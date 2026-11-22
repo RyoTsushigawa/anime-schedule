@@ -143,12 +143,14 @@ test('planner starts with one schedule column and keeps rules, comparison, and s
    const fetch=async()=>({json:async()=>({})});
    const guckplanTabs=async()=>[], sheetIndex=async()=>'';
    ${source.replace(/\nloadPlanner\(\);\s*$/, '')}
-   const fixture={tab:{gid:'1',name:'Guckplan Winter 2027'},people:['Belly'],shows:[
-    {title:'Release',sheetTitle:'Release',people:['Belly'],mask:1,release:{day:1,min:1200},current:{day:2,min:1140,slot:1}}
+   const fixture={tab:{gid:'1',name:'Guckplan Winter 2027'},people:['Belly','Rei'],shows:[
+    {title:'Release',sheetTitle:'Release',people:['Belly'],mask:1,release:{day:1,min:1200},current:{day:2,min:1140,slot:1}},
+    {title:'Stable',sheetTitle:'Stable',people:['Rei'],mask:2,current:{day:0,min:1140,slot:1}},
+    {title:'Companion',sheetTitle:'Companion',people:['Rei'],mask:2,current:{day:1,min:1140,slot:1}}
    ]};
    tabs=[fixture.tab];planBusy=[];
    $('planSetup').innerHTML=plannerSetup(fixture);
-   showPlan(fixture,[[],[[0]],[],[],[],[],[]]);`);
+   showPlan(fixture,[[[1]],[[0,2]],[],[],[],[],[]]);`);
   const doc = window.document;
   const element = id => doc.getElementById(id);
   assert.equal(doc.querySelector('.plan-settings').open, false);
@@ -174,6 +176,10 @@ test('planner starts with one schedule column and keeps rules, comparison, and s
   assert.equal(element('planExportMenu').hidden, true);
   doc.querySelector('[data-plan-view="compare"]').click();
   assert.ok(doc.querySelector('.plan-compare'));
+  assert.ok(element('planDay0'));
+  element('planOnlyChanges').click();
+  assert.equal(element('planDay0'),null);
+  assert.match(element('planDay1').querySelector('.pair').textContent,/Release.*Companion/s);
  } finally {
   window.close();
  }

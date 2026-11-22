@@ -41,3 +41,12 @@ test('a skipped schedule row retains streaming links and the watched checkmark',
 test('absence skips retain watch links and media ID too', () => {
  assert.match(source, /missing, maybe, alId: r\.m\?\.id, links: r\.links, who: r\.who/);
 });
+
+test('before 06:00 in Berlin, the watch evening and week still belong to Sunday',()=>{
+ const helpers=source.slice(source.indexOf('const berlinWatchClock'),source.indexOf('const WEEK_CACHE_MS'));
+ const evening = new Function('NIGHT_UNTIL',helpers+'\nreturn watchEvening;')(6);
+ const at0030 = evening(new Date('2026-11-22T23:30:00Z'));
+ const at0600 = evening(new Date('2026-11-23T05:00:00Z'));
+ assert.deepEqual([at0030.getFullYear(),at0030.getMonth()+1,at0030.getDate()],[2026,11,22]);
+ assert.equal(at0600.getDate(),23);
+});

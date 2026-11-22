@@ -874,6 +874,8 @@ $('planRun').classList.add('stale');
 }
 // compact rows: one line per slot, like the main plan's compact setting (taken from there until changed here)
 let planDense = false;
+let planOnlyChanges = false;
+try { planOnlyChanges = localStorage.getItem('planOnlyChanges') === 'true'; } catch {}
 try { planDense = (localStorage.getItem('planDense') ?? (localStorage.getItem('density') === 'compact' ? 'true' : 'false')) === 'true'; } catch {}
 let testDirty = false;  // test votes changed since the plan was made
 let keepFresh = false;  // a start shift from the plan itself doesn't make the plan outdated
@@ -1062,6 +1064,19 @@ const when = w => w ? `${PLAN_DAYS_SHORT[w.d]} ${w.at === null ? '(ohne Zeit)' :
 const changes = [...will].filter(([i, w]) => { const o = was.get(i); return !o || o.d !== w.d || o.at !== w.at; })
 .sort((a, b) => a[1].d - b[1].d || (a[1].at ?? 9999) - (b[1].at ?? 9999));
 const changedSet = new Set(changes.map(([i]) => i));
+const onlyChanges = planView === 'compare' && planOnlyChanges;
+const slotSignature = ids => [...ids].sort((a,b)=>a-b).join(',');
+const changedSlots = PLAN_DAYS.map((_,d)=>{
+ const old = new Map(now.days[d].map(({at,shows})=>[at,slotSignature(shows)]));
+ const proposed = new Map(plan[d].map((ids,k)=>[planSlotTime(times[d],k),slotSignature(ids)]).filter(([,ids])=>ids));
+ return new Set([...old.keys(),...proposed.keys()].filter(at=>old.get(at)!==proposed.get(at)));
+});
+const changedDayOnly = (list, other, d) => onlyChanges ? list[d].filter(id=>!other[d].includes(id)) : list[d];
+const visibleDays = PLAN_DAYS.map((_,d)=>{
+ if (onlyChanges) return !!(changedSlots[d].size || changedDayOnly(now.dayOnly,ctx.dayOnly,d).length ||
+  changedDayOnly(ctx.dayOnly,now.dayOnly,d).length);
+ return planView !== 'now' || !!(now.days[d].length || now.dayOnly[d].length);
+});
 const tile = (value, label, before, better) => `<div class="plan-tile ${better}"><b>${value}</b><span>${label}</span><small>${baseShort} ${before}</small></div>`;
 const cmp = (a, b) => a < b ? 'better' : a > b ? 'worse' : '';
 const latest = endOf(ends), nowLatest = endOf(nowEnds);
@@ -1137,15 +1152,21 @@ const pauseRow = (d, k) => `
     </div>`;
 const addPause = (d, k) => k < plan[d].length - 1 ? `<button type="button" class="plan-add-pause" data-pause="${d}:${k}" title="Nach diesem Slot 30 Minuten Pause">+ Pause</button>` : '';
 const suggestionDay = d => {
+ const untimed=dayOnlyRows(changedDayOnly(ctx.dayOnly,now.dayOnly,d),d,true);
  if (!plan[d].length && !ctx.dayOnly[d].length)
-  return `<div class="plan-drop empty" data-day="${d}" data-at="0">Keine Serien geplant</div>`;
- const rows = plan[d].map((slot, k) => gap(d, k) + (slot.length
-  ? row(planSlotTime(times[d], k), `Slot ${k + 1}`, slot, d, true, k, addPause(d, k)) : pauseRow(d, k)) + slotWarnings(d,k));
- return rows.join('') + gap(d, plan[d].length) + dayOnlyRows(ctx.dayOnly[d], d, true);
+  return onlyChanges ? '' : `<div class="plan-drop empty" data-day="${d}" data-at="0">Keine Serien geplant</div>`;
+ const rows = plan[d].map((slot, k) => {
+  const at=planSlotTime(times[d],k);
+  if (onlyChanges && !changedSlots[d].has(at)) return '';
+  return gap(d,k)+(slot.length ? row(at,`Slot ${k + 1}`,slot,d,true,k,addPause(d,k)) : pauseRow(d,k))+slotWarnings(d,k);
+ });
+ return rows.join('') + (onlyChanges ? '' : gap(d,plan[d].length)) + untimed;
 };
-const nowDay = d => now.days[d].map(({ at, shows: slot }) => row(at, '', slot, d)).join('') + dayOnlyRows(now.dayOnly[d], d);
+const nowDay = d => now.days[d].filter(({at})=>!onlyChanges||changedSlots[d].has(at))
+ .map(({ at, shows: slot }) => row(at, '', slot, d)).join('') + dayOnlyRows(changedDayOnly(now.dayOnly,ctx.dayOnly,d),d);
 const span = (from, to) => from === null ? '' : `<span class="plan-span">${clock(from)}–${clock(to)}</span>`;
 const days = PLAN_DAYS.map((day, d) => {
+if (!visibleDays[d]) return '';
 const shift = `<span class="plan-shift" role="group" aria-label="Start am ${day}"><button type="button" class="round" data-shift-day="${d}" data-shift="-30" title="${day}: 30 Minuten früher anfangen" aria-label="Früher anfangen">−</button><button type="button" class="round" data-shift-day="${d}" data-shift="30" title="${day}: 30 Minuten später anfangen" aria-label="Später anfangen">+</button></span>`;
 const mine = (plan[d].length ? span(times[d][0], ends[d]) : '') + (plan[d].length ? shift : '');
 const theirs = now.days[d].length ? span(now.days[d][0].at, nowEnds[d]) : '';
@@ -1184,6 +1205,7 @@ const actions = `<div class="plan-actions plan-toolbar">
     <div class="segmented plan-views" role="group" aria-label="Ansicht">${views.map(([v, label]) =>
 `<button data-plan-view="${v}" aria-pressed="${planView === v}">${label}</button>`).join('')}</div>
     <div class="plan-tools">
+    ${planView === 'compare' ? `<button type="button" class="pill" id="planOnlyChanges" aria-pressed="${onlyChanges}">Nur Unterschiede</button>` : ''}
     ${planHistory.length ? '<button id="planUndo" class="pill">Rückgängig</button>' : ''}
     <button id="planSuggestSlots" class="pill" type="button" aria-haspopup="dialog" ${ctx.active.length?'':'disabled'}>Passende Zeiten</button>
     <div class="plan-export plan-variants"><button id="planVariants" class="pill" aria-expanded="false" aria-controls="planVariantMenu">Mehr</button>
@@ -1206,12 +1228,20 @@ const actions = `<div class="plan-actions plan-toolbar">
         <button id="planCopy"><b>Als Tabelle kopieren</b><small>Titel, Tag, Uhrzeit, Slot: zum Einfügen irgendwo</small></button>
       </div></div></div></div>`;
 $('planOut').classList.toggle('dense', planDense);
-const dayLinks = PLAN_DAYS.map((day,d) => planView === 'now' && !now.days[d].length && !now.dayOnly[d].length ? ''
+const dayLinks = PLAN_DAYS.map((day,d) => !visibleDays[d] ? ''
  : `<button type="button" class="pill" data-plan-jump="${d}" aria-label="${day}">${PLAN_DAYS_SHORT[d]}</button>`).join('');
 const dayNavigation = dayLinks ? `<nav class="plan-day-nav" aria-label="Zu einem Wochentag springen">${dayLinks}</nav>` : '';
 const count = planView === 'now' ? was.size + now.unplaced.length : will.size;
 const overview = `<div class="plan-overview"><h2 id="planResultTitle" tabindex="-1">Wochenplan</h2><span>${count} ${count === 1 ? 'Serie' : 'Serien'}</span></div>`;
 $('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + dayNavigation + '</div>' + problems + breaks + calendarInfo + changeList + '</div></details>' + days + unplaced;
+if (onlyChanges && !days && !unplaced)
+ $('planOut').insertAdjacentHTML('beforeend','<p class="status">Die beiden Pläne haben dieselben Slots.</p>');
+if ($('planOnlyChanges')) $('planOnlyChanges').onclick=()=>{
+ planOnlyChanges=!planOnlyChanges;
+ try { localStorage.setItem('planOnlyChanges',planOnlyChanges); } catch {}
+ showPlan(data,plan);
+ $('planOnlyChanges').focus({preventScroll:true});
+};
 for(const button of $('planOut').querySelectorAll('[data-plan-jump]')) button.onclick = () => {
  const day = $('planDay' + button.dataset.planJump);
  day.focus({preventScroll:true});

@@ -271,11 +271,12 @@ function sync() {
   bar.hidden = !allowed || !bar.contains(options);
   options.hidden = !active || (!selected.size && !error.textContent);
   const available = new Set();
+  const today = isoDay(watchEvening());
   for (const row of $('list').querySelectorAll('.row')) {
     const move = row.querySelector('.move[data-move-title]');
-    const eligible = active && move && !move.dataset.skip && !row.classList.contains('pause') && !row.closest('[hidden], .hidden-by-search') && row.closest('.day')?.dataset.date >= isoDay(new Date());
+    const eligible = active && move && !move.dataset.skip && !row.classList.contains('pause') && !row.closest('[hidden], .hidden-by-search') && row.closest('.day')?.dataset.date >= today;
     // U: a show skipped for this week gets ↺ to bring it back (only skips from the plan, not absences or "Schon gesehen")
-    const skippedHere = active && move?.dataset.skip && row.classList.contains('skipped') && !row.closest('[hidden], .hidden-by-search') && row.closest('.day')?.dataset.date >= isoDay(new Date());
+    const skippedHere = active && move?.dataset.skip && row.classList.contains('skipped') && !row.closest('[hidden], .hidden-by-search') && row.closest('.day')?.dataset.date >= today;
     let undoSkip = row.querySelector('.bulk-unskip');
     if (!skippedHere) undoSkip?.remove();
     else if (!undoSkip) {

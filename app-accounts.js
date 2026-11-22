@@ -466,7 +466,11 @@ $('moveButtons').dispatchEvent(new Event('change'));
 for (const [id, cls] of [['hideWatched', 'hide-watched'], ['hideEmptyDays', 'hide-empty-days'], ['dropAlways', 'drop-always']]) {
   $(id).checked = stash.get(id) === '1';
   document.body.classList.toggle(cls, $(id).checked);
-  $(id).onchange = () => { stash.set(id, $(id).checked ? '1' : '0'); document.body.classList.toggle(cls, $(id).checked); };
+  $(id).onchange = () => {
+   stash.set(id, $(id).checked ? '1' : '0');
+   document.body.classList.toggle(cls, $(id).checked);
+   if (id==='hideWatched' && searching()) applySearch();
+  };
 }
 // Drop-Button: one choice (off / on hover / always) over the two stored switches dropButtons and dropAlways
 {

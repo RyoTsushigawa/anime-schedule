@@ -1,6 +1,6 @@
 // Main page, part 5: Catch-up and Non-seasonal (open episodes, seasons, the − N + counter).
 function dueAt(released, slot, show) {
-const monday = new Date(released * 1000);
+const monday = watchDay(new Date(released * 1000),slot?.tag,slot?.time);
 monday.setHours(0, 0, 0, 0);
 monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
 const mv = show && moveFor(show, monday);
@@ -16,11 +16,24 @@ return Math.max(released, day.getTime() / 1000);
 }
 // Shows the group sets out this week because too few watchers are there (Abwesend): like a manual skip,
 // their episode belongs in Catch-up as soon as it airs. Read from the shown week's group schedule.
-function absenceSkips() {
-const out = new Set();
-if (!lastWeekRender) return out;
-try { for (const d of render(...lastWeekRender, true)) for (const r of d.rows) if (r.pause && r.skipped && r.missing?.length && r.alId) out.add(r.alId + ':' + r.episode); } catch {}
-return out;
+function catchupWeekTiming(plan) {
+const timing = {away:new Set(), watch:new Map()};
+const start = weekStart(0);
+let snapshot = lastWeekRender && +lastWeekRender[1]===+start ? lastWeekRender : null;
+if (!snapshot && plan) {
+ const saved = savedWeek(start), previous=new Date(start);
+ previous.setDate(previous.getDate()-7);
+ if (saved) snapshot=[[...(savedWeek(previous)?.items || []), ...saved.items], start, new Map([[tabFor(tabs,watchEvening()).gid,plan]])];
+}
+if (!snapshot) return timing;
+try {
+ for (const day of render(...snapshot,true)) for (const r of day.rows) {
+  if (r.pause && r.skipped && r.missing?.length && r.alId) timing.away.add(r.alId+':'+r.episode);
+  if (!r.pause && !r.slot?.alone && r.m?.id && Number.isFinite(r.watchAt))
+   for (const ep of r.episodes || []) timing.watch.set(r.m.id+':'+ep,r.watchAt/1000);
+ }
+} catch {}
+return timing;
 }
 // "Später": a sleeping show out of Catch-up for two weeks (this browser)
 const IDLE_WEEKS = 3, LATER_MS = 14 * 86400000;
@@ -62,7 +75,7 @@ $('list').addEventListener('click', event=>{
 
 function catchupRows(entries, planShows, plan, person = soloPerson, personal = false) {
 const now = Date.now() / 1000;
-const away = absenceSkips();
+const {away,watch} = catchupWeekTiming(plan);
 const week = 7 * 86400;
 const mySlots = plan && person ? [...picks(plan, person)] : [];
 const soloShows = plan?.shows.filter(show => watchesAlone(show, person)) || [];
@@ -92,7 +105,12 @@ const slot = mine?.[1] || show;
 const lag = lagOf(m.id);
 const released = ep => next.airingAt - (next.episode - lag - ep) * week + offset;
 let out = next ? next.episode - lag - 1 : m.status === 'FINISHED' ? m.episodes : 0;
-while (next && out > progress && (alone || away.has(m.id + ':' + out) ? released(out) : dueAt(released(out), slot, mine?.[0] || show)) > now) out--;
+while (next && out > progress) {
+ const key=m.id+':'+out, aired=released(out);
+ const due=alone || away.has(key) ? aired : watch.has(key) ? Math.max(aired,watch.get(key)) : dueAt(aired,slot,mine?.[0] || show);
+ if (due <= now) break;
+ out--;
+}
 const marked=(deferred.get(m.id)||[]).filter(item=>item.episode>progress).sort((a,b)=>a.episode-b.episode);
 let saved=null;
 for(const item of marked){
@@ -189,7 +207,7 @@ const job = {user, account:auth}; countingCatchup = job;
 try {
 const entries = await anilistList(user);
 if (countingCatchup !== job || auth !== job.account || $('anilistUser').value.trim() !== user) return;
-const plan = await sheetFor(tabFor(tabs, new Date()));
+const plan = await sheetFor(tabFor(tabs, watchEvening()));
 if (countingCatchup !== job || auth !== job.account || $('anilistUser').value.trim() !== user) return;
 const { rows } = catchupRows(entries, await missingPlanShows(plan, entries), plan, soloPerson, auth?.name?.toLowerCase()===user.toLowerCase());
 if (countingCatchup === job && auth === job.account && $('anilistUser').value.trim() === user) showCatchupCount(rows);
@@ -221,7 +239,7 @@ async function refreshPaceNav() {
       media:m, progress:localProgress(person, Number(m.id)), missing:false
     })) : await anilistList(user, false, !!friend);
     if (!current()) return;
-    const plan = await sheetFor(tabFor(tabs, new Date()));
+    const plan = await sheetFor(tabFor(tabs, watchEvening()));
     if (!current()) return;
     setPaceNav(catchupRows(entries, [], plan, person).ownPace.length);
   } catch { if (current()) $('viewPace').hidden = false; }
@@ -234,7 +252,7 @@ updateFallbackControls();
 // without AniList has no local list to pick, and the default AniList list was shown instead of theirs
 if (!localPlanPeople.length) {
   await ready;
-  try { const people = (await sheetFor(tabFor(tabs, new Date())))?.people; if (people?.length && !localPlanPeople.length) fillPeople(people); } catch {}
+  try { const people = (await sheetFor(tabFor(tabs, watchEvening())))?.people; if (people?.length && !localPlanPeople.length) fillPeople(people); } catch {}
   if (generation !== catchupGeneration) return;
 }
 const user = listUser(), friend = friendList.value;
@@ -267,7 +285,7 @@ return;
 if (!current()) return;
 let plan = null;
 try {
-plan = await sheetFor(tabFor(tabs, new Date()));
+plan = await sheetFor(tabFor(tabs, watchEvening()));
 if (!current()) return;
 setNote('catchup:plan', null);
 } catch (e) {

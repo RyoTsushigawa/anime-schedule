@@ -21,3 +21,22 @@ test('a late schedule response cannot redraw the same week after a newer load',a
   assert.deepEqual(JSON.parse(page.run('JSON.stringify(draws)')),['newer']);
  } finally {page.close();}
 });
+
+test('a saved week stays readable while airing data refreshes and if the refresh fails',async()=>{
+ const page=await openPage();
+ try {
+  page.run(`const stamp=weekStart(0).getTime();
+   localStorage.setItem('week:'+stamp,JSON.stringify({time:Date.now(),items:lastWeekRender[0]}));
+   $('list').replaceChildren();
+   globalThis.finishAirings=[];
+   fetchWeek=()=>new Promise((resolve,reject)=>finishAirings.push({resolve,reject}));`);
+  const update=page.run('loadContent(true)');
+  await new Promise(resolve=>setTimeout(resolve,50));
+  assert.ok(page.document.querySelector('#list .row'));
+  assert.match(page.$('list').textContent,/Gespeicherter Zeitplan/);
+  page.run("finishAirings[0].resolve([]);finishAirings[1].reject(new Error('offline'))");
+  await update;
+  assert.ok(page.document.querySelector('#list .row'));
+  assert.match(page.$('list').textContent,/Gespeicherter Stand/);
+ } finally { page.close(); }
+});

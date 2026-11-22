@@ -244,6 +244,7 @@ details.plan-test { margin: 0; color: var(--text); font-size: inherit; backgroun
 .plan-slot-warnings li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
 .plan-slot-warnings .pill { padding: 3px 8px; font-size: 11px; }
 .plan-slot [data-show] { scroll-margin-top: 90px; }
+#planOnlyChanges[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .plan-season-links { padding: 6px 10px; }
 .plan-season-links summary { cursor: pointer; font-size: 13px; }
 .plan-season-links a { display: block; padding: 4px 10px; }

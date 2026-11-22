@@ -973,7 +973,8 @@ $(id).setAttribute('aria-keyshortcuts', key);
 $(id).title = hint;
 }
 function keyRows() {
-return [...document.querySelectorAll('#list .row:not(.pause):not(.show-head)')].filter(r => !r.closest('.hidden-by-search, details:not([open])'));
+return [...document.querySelectorAll('#list .row:not(.pause):not(.show-head)')].filter(r =>
+ !r.closest('.hidden-by-search, details:not([open]), [hidden]') && getComputedStyle(r).display !== 'none');
 }
 function selectRow(row) {
 row.tabIndex = -1;
