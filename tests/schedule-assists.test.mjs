@@ -33,8 +33,16 @@ test('a marked show appears early in own Catch-up, after release, and an isolate
   assert.deepEqual(JSON.parse(checks),[0,4,0,0,100]);
  }finally{p.close();}
 });
-test('the group card can add and remove a personal episode without saving the group plan',async()=>{
+test('"Allein nachholen" on the cards is off by default (a switch in Weitere Optionen)',async()=>{
  const p=await openPage({storage:login,list:{1:{status:'CURRENT',progress:3}}});
+ try{
+  assert.equal(p.document.querySelector('[data-solo-later]'),null);
+  assert.equal(p.$('soloLaterButtons').checked,false);
+ }finally{p.close();}
+});
+const withButtons={...login,soloLaterButtons:'1'};
+test('the group card can add and remove a personal episode without saving the group plan',async()=>{
+ const p=await openPage({storage:withButtons,list:{1:{status:'CURRENT',progress:3}}});
  try{
   const button=()=>p.document.querySelector('.row:has(.watch[data-media="1"]) [data-solo-later]');
   await p.click(button());
@@ -46,7 +54,7 @@ test('the group card can add and remove a personal episode without saving the gr
 });
 
 test('a released personal episode is shown in Catch-up before the shared slot',async()=>{
- const p=await openPage({storage:login,list:{1:{status:'CURRENT',progress:3}},
+ const p=await openPage({storage:withButtons,list:{1:{status:'CURRENT',progress:3}},
   listNext:{1:{episode:5,airingAt:Date.UTC(2026,10,4,14)/1000}}});
  try{
   const source=p.document.querySelector('.row:has(.watch[data-media="1"]) [data-solo-later]');

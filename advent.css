@@ -6,7 +6,7 @@
 .advent-main {max-width:1080px;margin:0 auto;padding:0 24px 32px;}
 .advent-hero {position:relative;padding:54px 0 36px;}
 .advent-eyebrow {font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--advent-gold);text-transform:uppercase;}
-.advent-hero h1 {font-size:clamp(30px,4.8vw,54px);line-height:1.12;letter-spacing:-.04em;margin:16px 0;max-width:850px;}
+.advent-hero h1 {font-size:clamp(30px,4.8vw,54px);line-height:1.12;letter-spacing:-.04em;margin:16px 0;max-width:850px;white-space:normal;overflow:visible;}
 .advent-hero em {font-style:normal;color:var(--accent);}
 .advent-intro {max-width:610px;color:var(--muted);line-height:1.65;font-size:15px;}
 .advent-spark {position:absolute;right:5%;top:35px;font-size:86px;color:var(--advent-gold);opacity:.4;pointer-events:none;}

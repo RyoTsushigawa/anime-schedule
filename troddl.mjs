@@ -202,7 +202,7 @@ $('troddlSearch').oninput = () => {
       const found = (d?.Page?.media || []).map(showFrom);
       $('troddlResults').replaceChildren(...found.map(s => tile(s, 'troddl-result')));
       if (!found.length) $('troddlResults').textContent = 'Nichts gefunden.';
-    } catch (e) { $('troddlResults').textContent = 'AniList-Suche fehlgeschlagen: ' + e.message; }
+    } catch (e) { $('troddlResults').textContent = failText(e, 'Die AniList-Suche ging gerade nicht'); }
   }, 350);
 };
 $('troddlScore').oninput = () => { scoreTo($('troddlScore').value); check(); };
@@ -223,7 +223,7 @@ $('troddlForm').onsubmit = async e => {
     try { localStorage.removeItem(draftKey()); } catch {}
     location.hash = 'm=' + editing.mediaId;
     $('troddlDlg').close(); await load();
-  } catch (err) { $('troddlFormMsg').textContent = 'Nicht veröffentlicht: ' + err.message; check(false); }
+  } catch (err) { $('troddlFormMsg').textContent = notSaved(err, 'Nicht veröffentlicht'); check(false); }
 };
 $('troddlWrite').onclick = () => openWriter();
 // a critic's profile: average, how strict next to the others, all their reviews
@@ -283,11 +283,13 @@ function defaultPerson() {
   return mine.find(p => people.includes(p)) || '';
 }
 (async () => {
-  const [url, profiles] = await Promise.all([votesApi(),
-    fetch('wrapped-profiles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})), Identity.ready]);
+  // everyone in "Wer ist wer" and everyone in this season's Guckplan (people without AniList review with a PIN)
+  const planPeople = guckplanTabs().then(tabs => loadPlan(tabFor(tabs, Date.now()) || tabs[0])).then(plan => plan.people || []).catch(() => []);
+  const [url, profiles, inPlan] = await Promise.all([votesApi(),
+    fetch('wrapped-profiles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})), planPeople, Identity.ready]);
   api = url;
   if (!api) { $('troddlStatus').textContent = 'Troddl ist hier nicht eingerichtet.'; return; }
-  people = Object.keys(profiles).flatMap(p => SHARED[p] || [p]).sort((a, b) => a.localeCompare(b, 'de'));
+  people = [...new Set([...Object.keys(profiles), ...inPlan].flatMap(p => SHARED[p] || [p]))].sort((a, b) => a.localeCompare(b, 'de'));
   $('troddlPerson').replaceChildren(new Option('Nur lesen', ''), ...people.map(p => new Option(p, p)));
   $('troddlPerson').value = defaultPerson();
   $('troddlPerson').disabled = false;
