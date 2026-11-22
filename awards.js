@@ -406,7 +406,7 @@ async function loadShared() {
   if (!voteApi) { drawShared(); return; }
   const season = seasonName(), request = seasonRequest;
   try { const state = await awardsCall('/awards?season=' + encodeURIComponent(season)); if (request === seasonRequest) shared = state; }
-  catch (e) { if (request === seasonRequest) shared = { error: e.message }; }
+  catch (e) { if (request === seasonRequest) shared = { error: e }; }
   if (request === seasonRequest) drawShared();
 }
 // "Abstimmen bis Do., 31. Dez." (the last day before the next season), or that it is closed
@@ -427,7 +427,7 @@ function drawShared() {
   if (!voteApi) return;
   box.replaceChildren();
   if (!shared) { box.append(chip('Lade die gemeinsame Abstimmung…', 'muted')); return; }
-  if (shared.error) { box.append(chip('Gemeinsame Abstimmung gerade nicht erreichbar: ' + shared.error, 'muted')); return; }
+  if (shared.error) { box.append(chip(failText(shared.error, 'Gemeinsame Abstimmung gerade nicht erreichbar'), 'muted')); return; }
   const voted = new Set(shared.voters || []);
   const row = document.createElement('div'); row.className = 'awards-voters';
   row.append(chip(revealed() ? 'Abgestimmt haben' : voted.size ? 'Abgestimmt' : 'Noch hat niemand abgestimmt', 'label'));

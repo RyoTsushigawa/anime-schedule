@@ -39,6 +39,7 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     const guckplanTabs = async () => testTabs;
     const tabFor = tabs => tabs[0];
     const loadPlan = async tab => loadTestPlan(tab);
+    ${read('common.js').match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
     ${read('awards.js')}
   `);
   const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -296,6 +297,7 @@ test('group code missing on this device: a field right on the page, remembered, 
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
     const loadPlan = async () => ({ people: ['Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
+    ${common.match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
     ${read('identity.js')}
     ${read('awards.js')}
   `);

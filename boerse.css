@@ -92,3 +92,4 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
  .boerse-have { margin-top: -.1rem; }
  .boerse-have button { min-height: 30px; padding: .1rem .6rem; }
 }
+.boerse-have:empty { display: none; }
