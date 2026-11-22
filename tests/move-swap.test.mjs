@@ -74,6 +74,8 @@ test('whole slots include parallel shows omitted from Solo', async () => {
   assert.equal(p.$('moveBoth').hidden,false);
   await p.click(p.$('moveSwapWhole'),300);
   assert.match(p.$('editPreviewChanges').textContent,/Delta EN/);
+  assert.ok([...p.$('editPreviewChanges').querySelectorAll('li')].some(row=>row.textContent.includes('Alpha EN')&&row.textContent.includes('Delta EN')));
+  assert.match(p.$('editPreviewScope').textContent,/nur diese Woche/);
   assert.equal(saved(p),undefined);
   await p.click(p.$('editPreviewSave'), 300);
   assert.equal(saved(p).find(m=>m.show==='showdelta').tag,'Sa.');

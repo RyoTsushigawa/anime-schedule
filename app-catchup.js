@@ -292,6 +292,11 @@ const ownRemote = !friend && !local && auth?.name?.toLowerCase()===user.toLowerC
 const { rows, ownPace, soloQueue } = catchupRows(entries, planShows, plan, local ? person : friend ? friendList.selectedOptions[0]?.dataset.person : soloPerson, ownRemote);
 if (current()) setPaceNav(ownPace.length);
 const openEpisodes = showCatchupCount(rows);
+const snapshot = shown === 'catchup' ? {
+ scope: JSON.stringify([user, provider, friend, person]), provider,
+ rows: new Map(rows.map(({m,first,out}) => [m.id,{first,out}])),
+ progress: new Map(entries.map(({media,progress}) => [media.id,progress])),
+} : null;
 // shows put on "Später" stay counted but out of the list, own list only
 const later = !friend ? catchupLater() : {};
 const laterRows = rows.filter(r => later[r.m.id]&&!r.soloLater), laterCount = laterRows.length;
@@ -458,19 +463,21 @@ document.body.style.setProperty('--time-width', Math.max(0, ...times.map(t => t.
 applySearch();
 syncSavingButtons();
 restore();
-showListAge(local ? null : listLoadedAt.get(String(user || '').toLowerCase()));
+showListAge(local ? null : listLoadedAt.get(String(user || '').toLowerCase()), provider);
 resumeScroll();
 if (revealMarkBar) { revealMarkBar = false; window.scrollTo({ top: 0 }); }
 playEnter();
+catchupSnapshot = snapshot;
+return snapshot;
 }
 // "Stand 10:42" next to the refresh button: whether AniList changes made since then can be here yet
-function showListAge(time) {
+function showListAge(time, provider = listService()) {
 const age = $('listAge');
 age.hidden = !time;
 if (!time) return;
 const d = new Date(time), today = d.toDateString() === new Date().toDateString();
 age.textContent = 'Stand ' + (today ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : savedAt(time));
-age.title = `Liste zuletzt von ${listService()} geladen: ${d.toLocaleString('de-DE')}. Änderungen danach kommen mit ↻.`;
+age.title = `Liste zuletzt von ${provider} geladen: ${d.toLocaleString('de-DE')}. Änderungen danach kommen mit ↻.`;
 }
 let planShowsCache = { key: '', time: 0, media: [] };
 async function missingPlanShows(plan, entries, localMode = false) {

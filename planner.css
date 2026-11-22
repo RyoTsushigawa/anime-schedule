@@ -240,6 +240,10 @@ details.plan-test { margin: 0; color: var(--text); font-size: inherit; backgroun
 .plan-calendar-items { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .plan-calendar-date { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted); font-size: 12px; }
 .plan-calendar-date input { font: inherit; }
+.plan-slot-warnings { display: grid; gap: 4px; margin: 0 0 6px; padding: 4px 8px; list-style: none; font-size: 12px; background: color-mix(in srgb, var(--late, #db9018) 10%, transparent); border-inline-start: 2px solid var(--late, #db9018); border-radius: 6px; }
+.plan-slot-warnings li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+.plan-slot-warnings .pill { padding: 3px 8px; font-size: 11px; }
+.plan-slot [data-show] { scroll-margin-top: 90px; }
 .plan-season-links { padding: 6px 10px; }
 .plan-season-links summary { cursor: pointer; font-size: 13px; }
 .plan-season-links a { display: block; padding: 4px 10px; }

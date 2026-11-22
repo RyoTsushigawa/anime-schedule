@@ -13,6 +13,17 @@ test('Catch-up refresh is scoped to the account, person and view that started it
   assert.match(handler, /listUser\(\) === user && friendList\.value === friend/);
   assert.match(handler, /await anilistList\(user, true, !!friend\);\s*if \(!stillSelected\(\)\) return;/);
   assert.match(handler, /await loadMe\(\);\s*if \(!stillSelected\(\)\) return;/);
-  assert.match(handler, /if \(stillSelected\(\)\) notice\('Liste aktualisiert\.'\)/);
-  assert.match(handler, /if \(stillSelected\(\)\) notice\('Liste konnte nicht aktualisiert werden:/);
+  assert.match(handler, /notice\(catchupRefreshMessage\(before, refreshed\)\)/);
+  assert.match(handler, /Weiterhin sichtbar: Stand/);
+});
+
+test('refresh distinguishes new episodes, confirmed progress and other removals', () => {
+  const source = APP_SOURCE.slice(APP_SOURCE.indexOf('function catchupRefreshMessage('), APP_SOURCE.indexOf('async function anilistList('));
+  const message = new Function(source+'\nreturn catchupRefreshMessage;')();
+  const scope = 'current-list';
+  const before = {scope, rows:new Map([[1,{first:3,out:4}],[2,{first:1,out:1}]])};
+  const after = {scope, provider:'AniList', rows:new Map([[1,{first:4,out:6}]]), progress:new Map([[1,3]])};
+  assert.equal(message(before,after),'2 neue Folgen · 1 Folge laut AniList gesehen · 1 weitere Folge entfallen.');
+  assert.equal(message(after,after),'Liste aktualisiert · keine Änderung.');
+  assert.equal(message(before,{...after,scope:'another-list'}),'Liste aktualisiert.');
 });

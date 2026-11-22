@@ -57,3 +57,11 @@ test('planner lets the user preview an option and applies it with Undo available
   assert.equal(w.run('planOutcome.plan===applied'),true);
  } finally{w.close();}
 });
+
+test('a slot conflict opens suggestions with the affected show selected',()=>{
+ const w=fixture();
+ try{
+  w.run('openPlanSlotSuggestions({},work,ctx,planCost(work,ctx,true),1)');
+  assert.equal(w.document.getElementById('planSlotShow').value,'1');
+ }finally{w.close();}
+});

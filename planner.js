@@ -314,13 +314,19 @@ const weeklyWait = Array(people.length).fill(0);
 const lastStart = Array(people.length);
 const personBreaks = details ? people.map(() => []) : null;
 const problems = details ? [] : null;
+const conflicts = details ? [] : null;
+const conflict = (day, slot, show, reason, text = reason) => {
+ problems.push(text);
+ conflicts.push({day,slot,show,reason});
+};
 for (let d = 0; d < 7; d++) {
 const slots = plan[d];
 lastStart.fill(-Infinity);
 cost += PLAN_COST.slot * slots.length;
 if (slots.length > times[d].length) {
  cost += PLAN_COST.hard;
- if (details) problems.push(`${PLAN_DAYS_SHORT[d]}: mehr Slots als im verfügbaren Planungszeitraum`);
+ if (details) conflict(d, times[d].length, null, 'Mehr Slots als im verfügbaren Planungszeitraum',
+  `${PLAN_DAYS_SHORT[d]}: mehr Slots als im verfügbaren Planungszeitraum`);
 }
 for (let k = 0; k < slots.length; k++) {
 const start = planSlotTime(times[d], k);
@@ -328,41 +334,50 @@ if (start >= LATE_FROM) cost += PLAN_COST.late;
 let inSlot=0;
 if(slots[k].length>MAX_SIDE_BY_SIDE){
  cost+=PLAN_COST.hard;
- if(details)problems.push(`${PLAN_DAYS_SHORT[d]} ${clock(start)}: zu viele Serien parallel`);
+ if(details)conflict(d,k,null,'Zu viele Serien parallel',`${PLAN_DAYS_SHORT[d]} ${clock(start)}: zu viele Serien parallel`);
 }
 for (const i of slots[k]) {
 const s = shows[i];
 const overlap=inSlot&s.mask;
 if(overlap){
  cost+=PLAN_COST.hard;
- if(details)problems.push(`${s.title}: ${people.filter((p,b)=>overlap&(1<<b)).join(', ')} schaut in diesem Slot schon eine Serie`);
+ if(details){
+  const names=people.filter((p,b)=>overlap&(1<<b));
+  const reason=`${names.join(', ')} ${names.length===1?'schaut':'schauen'} in diesem Slot schon eine Serie`;
+  conflict(d,k,i,reason,`${s.title}: ${reason}`);
+ }
 }
 inSlot|=s.mask;
 const clash = s.mask & busy[d][Math.min(k, MAX_SLOTS - 1)];
 if (clash) {
 cost += PLAN_COST.hard;
-if (details) problems.push(`${s.title}: ${people.filter((p, b) => clash & (1 << b)).join(', ')} kann ${PLAN_DAYS_SHORT[d]} ${clock(start)} nicht`);
+if (details) {
+ const names=people.filter((p,b)=>clash&(1<<b));
+ const reason=`${names.join(', ')} ${names.length===1?'kann':'können'} ${clock(start)} nicht`;
+ conflict(d,k,i,reason,`${s.title}: ${reason} (${PLAN_DAYS_SHORT[d]})`);
+}
 }
 if (s.release) {
 const delay = (d - s.release.day + 7) % 7;
 if (delay === 0 && start < s.release.min) {
 cost += PLAN_COST.hard;
-if (details) problems.push(`${s.title}: erst ab ${clock(s.release.min)} draußen`);
+if (details) conflict(d,k,i,`Release erst um ${clock(s.release.min)}`,`${s.title}: erst ab ${clock(s.release.min)} draußen`);
 }
 if (delay) {
  cost += PLAN_COST.delay * delay + moveCost; moved++;
- if(details&&keepReleaseDay)problems.push(`${s.title}: ${PLAN_DAYS_SHORT[d]} vorgeschlagen, obwohl „Nie verschieben“ gewählt ist`);
+ if(details&&keepReleaseDay)conflict(d,k,i,`Release am ${PLAN_DAYS_SHORT[s.release.day]} · „Nie verschieben“`,
+  `${s.title}: ${PLAN_DAYS_SHORT[d]} vorgeschlagen, obwohl „Nie verschieben“ gewählt ist`);
 }
 }
 if (s.current && s.current.day !== d) cost += PLAN_COST.keep;
 const f = fixed[i];
 if (f && f.day !== null && f.day !== d) {
 cost += PLAN_COST.hard;
-if (details) problems.push(`${s.title}: auf ${PLAN_DAYS_SHORT[f.day]} festgelegt`);
+if (details) conflict(d,k,i,`Auf ${PLAN_DAYS_SHORT[f.day]} festgelegt`,`${s.title}: auf ${PLAN_DAYS_SHORT[f.day]} festgelegt`);
 }
 if (f && f.slot !== null && f.slot !== k) {
 cost += PLAN_COST.hard;
-if (details) problems.push(`${s.title}: auf Slot ${f.slot + 1} festgelegt`);
+if (details) conflict(d,k,i,`Auf Slot ${f.slot + 1} festgelegt`,`${s.title}: auf Slot ${f.slot + 1} festgelegt`);
 }
 }
 for (let viewers = inSlot; viewers; viewers &= viewers - 1) {
@@ -381,7 +396,7 @@ for (let viewers = inSlot; viewers; viewers &= viewers - 1) {
 }
 // Concentrating the same amount of waiting on one person costs more.
 for (let p = 0; p < people.length; p++) cost += PLAN_COST.weekGap * weeklyWait[p] ** 2 * breakWeight[p];
-return details ? { cost, breakMinutes, moved, personBreaks, problems } : cost;
+return details ? { cost, breakMinutes, moved, personBreaks, problems, conflicts } : cost;
 }
 function planSlotTime(dayTimes, slot) {
  const last = dayTimes.length - 1;
@@ -1058,6 +1073,26 @@ const stats = `<div class="plan-stats">
   </div>`;
 const problems = result.problems.length ? `<details class="warning"><summary>${result.problems.length} ${result.problems.length === 1 ? 'Planungskonflikt' : 'Planungskonflikte'} prüfen</summary>
     <ul>${result.problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></details>` : '';
+const slotConflicts = new Map();
+for (const issue of result.conflicts) {
+ const key = `${issue.day}:${issue.slot}`;
+ if (!slotConflicts.has(key)) slotConflicts.set(key, []);
+ slotConflicts.get(key).push(issue);
+}
+const slotWarnings = (d,k) => {
+ const issues = slotConflicts.get(`${d}:${k}`);
+ if (!issues) return '';
+ const byShow = new Map();
+ for (const {show,reason} of issues) {
+  if (!byShow.has(show)) byShow.set(show, []);
+  byShow.get(show).push(reason);
+ }
+ return `<ul class="plan-slot-warnings">${[...byShow].map(([show,reasons]) => {
+  const title = shows[show]?.title;
+  return `<li><span>${title ? `<b>${esc(title)}</b> · ` : ''}${esc(reasons.join(' · '))}</span>
+   ${title && ctx.active.includes(show) ? `<button type="button" class="pill" data-plan-fix="${show}" aria-label="Passende Zeiten für ${esc(title)}">Passende Zeiten</button>` : ''}</li>`;
+ }).join('')}</ul>`;
+};
 const calendarInfo = data.calendarError ? '<p class="warning">Abwesenheiten konnten nicht aktualisiert werden. Mit „Neu erstellen“ erneut versuchen.</p>'
  : data.calendarBusy?.length ? `<details class="plan-changes"><summary><span>Abwesenheiten <span class="plan-count">${data.calendarBusy.length}</span></span></summary>
  <p class="ep">Woche ab ${esc(data.calendarWeek.split('-').reverse().join('.'))}</p>
@@ -1081,7 +1116,7 @@ if (s.start && s.start > Date.now()) notes.push(`startet ${new Date(s.start).toL
 if (ctx.fixed[i]?.dayOnly) notes.push('nur Tag');
 else if (ctx.fixed[i]) notes.push('📌 festgelegt');
 if (mark && changedSet.has(i)) notes.push(`<span class="plan-was">vorher ${when(was.get(i))}</span>`);
-const drag = mark && !ctx.fixed[i]?.dayOnly ? ` draggable="true" data-show="${i}" title="Ziehen: auf eine Lücke = eigener Slot, auf eine Serie = parallel"` : '';
+const drag = mark && !ctx.fixed[i]?.dayOnly ? ` draggable="true" data-show="${i}" tabindex="-1" title="Ziehen: auf eine Lücke = eigener Slot, auf eine Serie = parallel"` : '';
 return `<div class="info"${drag}><div class="title">${esc(s.title)}</div><div class="ep">${notes.join(' · ')}${chips(s.people)}</div></div>`;
 };
 const row = (at, label, slot, d, mark, k, extra = '') => `
@@ -1105,7 +1140,7 @@ const suggestionDay = d => {
  if (!plan[d].length && !ctx.dayOnly[d].length)
   return `<div class="plan-drop empty" data-day="${d}" data-at="0">Keine Serien geplant</div>`;
  const rows = plan[d].map((slot, k) => gap(d, k) + (slot.length
-  ? row(planSlotTime(times[d], k), `Slot ${k + 1}`, slot, d, true, k, addPause(d, k)) : pauseRow(d, k)));
+  ? row(planSlotTime(times[d], k), `Slot ${k + 1}`, slot, d, true, k, addPause(d, k)) : pauseRow(d, k)) + slotWarnings(d,k));
  return rows.join('') + gap(d, plan[d].length) + dayOnlyRows(ctx.dayOnly[d], d, true);
 };
 const nowDay = d => now.days[d].map(({ at, shows: slot }) => row(at, '', slot, d)).join('') + dayOnlyRows(now.dayOnly[d], d);
@@ -1237,6 +1272,7 @@ const input = document.querySelector(`.avail-start[data-day="${d}"]`);
 if (input) input.value = planStarts.days[d];
 keepFresh = true; saveSettings(); keepFresh = false;
 showPlan(data, plan, d);
+document.querySelector(`[data-shift-day="${d}"][data-shift="${b.dataset.shift}"]`)?.focus({preventScroll:true});
 };
 const edit = (d, change) => {
  const next = plan.map(day => day.map(slot => slot.slice()));
@@ -1244,13 +1280,35 @@ const edit = (d, change) => {
  commitPlannerEdit(data, plan, trimBreaks(next), d);
 };
 for (const b of document.querySelectorAll('[data-pause]'))
-b.onclick = () => { const [d, k] = b.dataset.pause.split(':').map(Number); edit(d, day => day.splice(k + 1, 0, [])); };
+b.onclick = () => {
+ const [d,k] = b.dataset.pause.split(':').map(Number);
+ edit(d, day => day.splice(k + 1, 0, []));
+ document.querySelector(`[data-unpause="${d}:${k + 1}"]`)?.focus({preventScroll:true});
+};
 for (const b of document.querySelectorAll('[data-unpause]'))
-b.onclick = () => { const [d, k] = b.dataset.unpause.split(':').map(Number); edit(d, day => day.splice(k, 1)); };
-if ($('planUndo')) $('planUndo').onclick = () => { const before = planHistory.pop(); if (!before) return; planOutcome.plan = before; showPlan(data, before); };
+b.onclick = () => {
+ const [d,k] = b.dataset.unpause.split(':').map(Number);
+ edit(d, day => day.splice(k, 1));
+ (document.querySelector(`[data-pause="${d}:${k - 1}"]`) || $('planDay'+d))?.focus({preventScroll:true});
+};
+if ($('planUndo')) $('planUndo').onclick = () => {
+ const before = planHistory.pop();
+ if (!before) return;
+ const current = plannerPositions(plan,times);
+ const changed = [...plannerPositions(before,times)].find(([id,slot])=>{
+  const from = current.get(id);
+  return from?.d !== slot.d || from?.k !== slot.k;
+ });
+ planOutcome.plan = before;
+ showPlan(data, before);
+ const row = changed && document.querySelector(`#planOut [data-show="${changed[0]}"]`);
+ (row || $('planUndo') || $('planResultTitle'))?.focus();
+};
 planDrag = { data, plan };
 tapped = null; document.body.classList.remove('plan-dragging', 'plan-tapping');
 $('planSuggestSlots').onclick = () => openPlanSlotSuggestions(data, plan, ctx, result);
+for (const button of $('planOut').querySelectorAll('[data-plan-fix]'))
+ button.onclick = () => openPlanSlotSuggestions(data, plan, ctx, result, Number(button.dataset.planFix), button);
 const menu = $('planExportMenu'), toggle = open => { menu.hidden = !open; $('planExport').setAttribute('aria-expanded', open); };
 $('planExport').onclick = () => toggle(menu.hidden);
 menu.onclick = () => toggle(false);
@@ -1358,10 +1416,12 @@ function plannerSlotSuggestions(plan, ctx, index, baseline = planCost(plan,ctx,t
  return chosen;
 }
 
-function openPlanSlotSuggestions(data, plan, ctx, baseline) {
+function openPlanSlotSuggestions(data, plan, ctx, baseline, selected = null, opener = $('planSuggestSlots')) {
  const dialog=$('planSlotSuggest'), picker=$('planSlotShow'), options=$('planSlotOptions');
  const review=$('planSlotReview'), apply=$('planSlotApply');
  const before=plannerPositions(plan,ctx.times);
+ let applied = false;
+ dialog.onclose = () => { if (!applied) opener?.focus({preventScroll:true}); };
  const label=slot=>slot ? PLAN_DAYS_SHORT[slot.d]+' '+clock(slot.at) : 'ohne Slot';
  const draw=()=>{
   options.replaceChildren();review.replaceChildren();apply.disabled=true;apply.onclick=null;
@@ -1382,15 +1442,17 @@ function openPlanSlotSuggestions(data, plan, ctx, baseline) {
     apply.disabled=false;
     apply.onclick=()=>{
      if(planDrag?.plan!==plan||!dialog.open)return;
+     applied = true;
      dialog.close();
      if(planView==='now')planView='suggestion';
      commitPlannerEdit(data,plan,suggestion.plan);
-     $('planSuggestSlots')?.focus({preventScroll:true});
+     (document.querySelector(`#planOut [data-show="${index}"]`) || $('planSuggestSlots'))?.focus();
     };
    };
   }
  };
  picker.replaceChildren(...ctx.active.slice().sort((a,b)=>ctx.shows[a].title.localeCompare(ctx.shows[b].title,'de')).map(i=>new Option(ctx.shows[i].title,String(i))));
+ if (selected !== null && ctx.active.includes(selected)) picker.value = String(selected);
  picker.onchange=draw;draw();
  dialog.showModal();
 }

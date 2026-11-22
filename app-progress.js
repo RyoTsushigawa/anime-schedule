@@ -307,6 +307,7 @@ async function undo() {
 if (!auth || undoing || bulkSaving || pendingChanges.size) return;
 const last = undoSteps.at(-1);
 if (!last) return;
+const origin = document.activeElement, originalView = view, originalAccount = auth;
 if (Date.now() - last.time > UNDO_MS) { undoSteps.length = 0; notice('Zu spät zum Rückgängigmachen; ändere es stattdessen auf AniList.'); return; }
 if (last.token !== auth.token) { notice(`Gemacht mit ${last.name}: wechsle zu diesem Konto, um es rückgängig zu machen.`); return; }
 undoSteps.pop();
@@ -348,7 +349,13 @@ parts.push(`${left.length === 1 ? 'eine Serie ist' : `${left.length} Serien sind
 const text = parts.join('; ');
 notice(text.charAt(0).toUpperCase() + text.slice(1) + '.', !!failed);
 undoing = false;
-load(true);
+await load(true).catch(()=>{});
+if (view === originalView && auth === originalAccount && !document.querySelector('dialog[open]') &&
+ (document.activeElement === origin || document.activeElement === document.body)) {
+ const latest = last.records.at(-1)?.mediaId;
+ const button = Number.isSafeInteger(latest) && document.querySelector(`#list button.watch[data-media="${latest}"]:not([disabled])`);
+ (button || $(listView() ? 'refreshCatchup' : 'viewWeek'))?.focus();
+}
 }
 document.addEventListener('keydown', e => {
 if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;

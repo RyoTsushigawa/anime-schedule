@@ -1,6 +1,29 @@
 // Main page, part 3: AniList/MAL lists and accounts, the menus, theme, accent and settings.
 // when each list was last loaded from AniList / MyAnimeList (shown next to Catch-up's refresh button)
 const listLoadedAt = new Map();
+let catchupSnapshot = null;
+function catchupRefreshMessage(before, after) {
+ if (!before || !after || before.scope !== after.scope) return 'Liste aktualisiert.';
+ let added = 0, removed = 0, watched = 0;
+ for (const [id, row] of after.rows) {
+  const old = before.rows.get(id);
+  const overlap = old ? Math.max(0, Math.min(row.out, old.out) - Math.max(row.first, old.first) + 1) : 0;
+  added += row.out - row.first + 1 - overlap;
+ }
+ for (const [id, row] of before.rows) {
+  const next = after.rows.get(id);
+  const overlap = next ? Math.max(0, Math.min(row.out, next.out) - Math.max(row.first, next.first) + 1) : 0;
+  const gone = row.out - row.first + 1 - overlap;
+  removed += gone;
+  watched += Math.min(gone, Math.max(0, Math.min(row.out, after.progress.get(id) || 0) - row.first + 1));
+ }
+ const text = [
+  added && `${added} ${added === 1 ? 'neue Folge' : 'neue Folgen'}`,
+  watched && `${watched} ${watched === 1 ? 'Folge' : 'Folgen'} laut ${after.provider} gesehen`,
+  removed > watched && `${removed - watched} ${removed - watched === 1 ? 'weitere Folge entfallen' : 'weitere Folgen entfallen'}`,
+ ].filter(Boolean);
+ return text.length ? text.join(' · ') + '.' : 'Liste aktualisiert · keine Änderung.';
+}
 async function anilistList(user, fresh = false, publicOnly = false) {
 if (!publicOnly && auth?.provider === 'mal' && user.toLowerCase() === auth.name.toLowerCase()) {
 const result = await MAL.list(auth, fresh);
@@ -34,6 +57,7 @@ $('refreshCatchup').onclick = async () => {
 const button = $('refreshCatchup');
 if (button.disabled || !listView()) return;
 const user = listUser(), friend = friendList.value, account = auth, selectedView = view;
+const before = selectedView === 'catchup' ? catchupSnapshot : null;
 if (!user) return;
 if (isLocalList()) { await loadCatchup(true); return; }
 const stillSelected = () => auth === account && view === selectedView &&
@@ -49,10 +73,13 @@ if (!friend && account && account.name.toLowerCase() === user.toLowerCase()) {
   await loadMe();
   if (!stillSelected()) return;
 }
-await loadCatchup(true);
-if (stillSelected()) notice('Liste aktualisiert.');
+const refreshed = await loadCatchup(true);
+if (stillSelected() && (selectedView !== 'catchup' || refreshed)) notice(catchupRefreshMessage(before, refreshed));
 } catch (error) {
-if (stillSelected()) notice('Liste konnte nicht aktualisiert werden: ' + error.message);
+if (stillSelected()) {
+ const time = listLoadedAt.get(user.toLowerCase());
+ notice('Liste konnte nicht aktualisiert werden. ' + (time ? `Weiterhin sichtbar: Stand ${savedAt(time)}. ` : '') + error.message);
+}
 } finally {
 button.disabled = false;
 button.removeAttribute('aria-busy');

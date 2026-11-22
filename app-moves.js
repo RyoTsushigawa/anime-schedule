@@ -686,6 +686,9 @@ openMoveDialog(b);
 function openMoveDialog(b, destination = null) {
 if (!canMove() || !b) return;
 moving = { key: norm(b.dataset.moveTitle), name: b.dataset.moveName, tag: b.dataset.tag, time: b.dataset.time, fromTag: b.dataset.fromTag, fromTime: b.dataset.fromTime };
+$('moveDlg').addEventListener('close', () => {
+ if (b.isConnected && !$('moveDlg').open) b.focus({preventScroll:true});
+}, {once:true});
 const week = isoDay(weekStart(weekOffset));
 const mv = moves.find(m => m.show === moving.key && m.week === week) || moves.find(m => m.show === moving.key && !m.week);
 $('moveName').textContent = moving.name;
@@ -733,7 +736,15 @@ drawMoveWarnings();
 syncMoveTimeSteps();
 $('moveDlg').showModal();
 }
-let movesUndo = null, delayUndo = null;
+let movesUndo = null, delayUndo = null, lastMoveFocus = {};
+function focusMoveControl({key,tag}, origin) {
+ if ((!key && !tag) || view !== 'week' || document.querySelector('dialog[open]')) return;
+ const active=document.activeElement;
+ if (active && active !== document.body && active !== origin && active.id !== 'noticeUndo') return;
+ const button = key ? [...document.querySelectorAll('#list .move[data-move-title]')].find(b=>norm(b.dataset.moveTitle)===key)
+  : [...document.querySelectorAll('#list [data-day-edit]')].find(b=>b.closest('.day')?.dataset.moveDay===tag);
+ (button || $('editSchedule'))?.focus();
+}
 async function placeByDrag(b, to) {
 const key = norm(b.dataset.moveTitle), thisWeek = isoDay(weekStart(weekOffset)), before = moves;
 const week = editScope === 'week' ? thisWeek : '';
@@ -745,12 +756,20 @@ if (!home || double || (week && next.some(m => m.show === key && !m.week))) next
 try { await saveMoves(next); } catch (e) { notice(notSaved(e, 'Nicht verschoben')); return; }
 notice(`${b.dataset.moveName}: ${slotLabel(to)}${to.parallel ? ' (daneben)' : ''}, ${week ? 'diese Woche' : 'ab jetzt'}.`, true);
 movesUndo = before;
+lastMoveFocus = {key};
 load(true);
 }
 // movesUndo: the whole list before, or a function that undoes only its own entries on the newest list
 async function undoMove() {
 const before = movesUndo;
-try { await saveMoves(typeof before === 'function' ? before(moves) : before); notice('Rückgängig gemacht.'); before.after?.(); load(true); } catch (e) { notice(`Nicht rückgängig gemacht: ${e.message}`); }
+const origin = document.activeElement, target = lastMoveFocus;
+try {
+ await saveMoves(typeof before === 'function' ? before(moves) : before);
+ notice('Rückgängig gemacht.');
+ before.after?.();
+ await load(true).catch(()=>{});
+ focusMoveControl(target,origin);
+} catch (e) { notice(`Nicht rückgängig gemacht: ${e.message}`); }
 }
 
 // Keep a pending save attached to the editor that started it.
@@ -794,6 +813,8 @@ async function loadCatchup(refresh = false) { return withRefreshFeedback(refresh
 async function storeMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoable = false) {
   if ($(dlg).saveToken) return;
   const before = moves;
+  const target = {key:dlg==='moveDlg'?moving?.key:null, tag:dlg==='dayDlg'?dayEdit?.tag:null};
+  const origin = document.activeElement;
   const editor = beginEditorSave(dlg, msg);
 $(msg).textContent = 'Speichert…';
 try {
@@ -805,7 +826,9 @@ if (undoable) movesUndo = latest => {
  if (reversed.conflicts.length) throw new Error('Der Slot wurde inzwischen erneut geändert.');
  return reversed.moves;
 };
-load(true);
+lastMoveFocus = target;
+await load(true).catch(()=>{});
+focusMoveControl(target,origin);
 } catch (e) { editor.failed(e); } finally { editor.finish(); }
 }
 $('moveTag').addEventListener('change', syncMoveDialog);
@@ -1249,12 +1272,13 @@ function editorPreviewWarnings(before,projected,changed,assignments) {
 let pendingEditorPreview=null;
 function reviewEditorMoves(next,done,dlg='moveDlg',msg='moveMsg',undoable=false) {
  if($(dlg).saveToken||$('editPreview').open)return;
- const existing=groupMoves(moves), proposed=groupMoves(next), assignments=new Map(), changed=new Set();
+ const existing=groupMoves(moves), proposed=groupMoves(next), assignments=new Map(), changed=new Set(), scopes=new Set();
  const week=isoDay(weekStart(weekOffset));
  for(const key of new Set([...existing.keys(),...proposed.keys()])){
   if(sameRows(existing.get(key),proposed.get(key)))continue;
   const entry=proposed.get(key)?.[0]||existing.get(key)?.[0];
   changed.add(entry.show);
+  scopes.add(entry.week || '');
   if(!assignments.has(entry.show)||entry.week===week)assignments.set(entry.show,entry);
  }
  if(!changed.size){$(msg).textContent='Der Plan bleibt unverändert.';return;}
@@ -1268,21 +1292,33 @@ function reviewEditorMoves(next,done,dlg='moveDlg',msg='moveMsg',undoable=false)
   }finally{moves=original;}
  }
  const effects=new Set([...changed,...[...new Set([...before.keys(),...after.keys()])].filter(key=>reviewedSlot(before.get(key))!==reviewedSlot(after.get(key)))]);
- const rows=[...effects].map(key=>{
+ const routes=new Map();
+ for(const key of effects){
   const old=before.get(key), entry=after.get(key), target=assignments.get(key);
   const name=old?.name||entry?.name||target?.title||key;
   const label=reviewedSlot(old)+' → '+reviewedSlot(entry);
-  const detail=target && changed.has(key) && target.week!==week ? ' · '+(target.day||slotLabel(target)) : '';
-  return '<li><b>'+esc(name)+'</b><span>'+esc(label+detail)+'</span></li>';
- });
+  const detail=target && changed.has(key) && target.week!==week && reviewedSlot(old)===reviewedSlot(entry)
+   ? ' · '+(target.day||slotLabel(target)) : '';
+  const direct=changed.has(key);
+  const route=JSON.stringify([label+detail,direct]);
+  if (!routes.has(route)) routes.set(route,{names:[], label:label+detail,direct});
+  routes.get(route).names.push(name);
+ }
+ const rows=[...routes.values()].map(({names,label,direct})=>
+  '<li><b>'+esc(names.join(' + '))+'</b><span>'+esc(label+(direct?'':' · rückt mit'))+'</span></li>');
+ const dates=[...scopes].filter(Boolean).sort();
+ const weekLabel = date => new Date(date+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'short'});
+ const scope = [scopes.has('')?'jede Woche':'',dates.length===1 ? (dates[0]===week?'nur diese Woche':'Woche ab '+weekLabel(dates[0]))
+  : dates.length>1 ? dates.length+' Wochen · '+weekLabel(dates[0])+' bis '+weekLabel(dates.at(-1)) : ''].filter(Boolean).join(' und ');
  const warnings=editorPreviewWarnings(before,after,changed,assignments);
  $('editPreviewSummary').textContent=done;
+ $('editPreviewScope').textContent='Gilt für: '+scope;
  $('editPreviewChanges').innerHTML=rows.join('');
  $('editPreviewWarnings').innerHTML=warnings.map(w=>'<li>'+esc(w)+'</li>').join('');
  $('editPreviewWarnings').hidden=!warnings.length;
  $('editPreviewStatus').hidden=true;
  $('editPreviewSave').disabled=false;
- pendingEditorPreview={next,done,dlg,msg,undoable,revision:editorRevision()};
+ pendingEditorPreview={next,done,dlg,msg,undoable,revision:editorRevision(),opener:document.activeElement};
  $('editPreview').showModal();
 }
 $('editPreviewSave').onclick=()=>{
@@ -1298,7 +1334,12 @@ $('editPreviewSave').onclick=()=>{
  $('editPreview').close();
  storeMoves(edit.next,edit.done,edit.dlg,edit.msg,edit.undoable);
 };
-$('editPreview').addEventListener('close',()=>{pendingEditorPreview=null;});
+$('editPreview').addEventListener('close',()=>{
+ if ($('editPreview').open) return;
+ const canceled=pendingEditorPreview;
+ pendingEditorPreview=null;
+ if (canceled?.opener?.isConnected) canceled.opener.focus({preventScroll:true});
+});
 
 $('list').addEventListener('click',event=>{
  const button=event.target.closest('[data-shift-time]');

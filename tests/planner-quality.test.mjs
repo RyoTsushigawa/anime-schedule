@@ -144,7 +144,7 @@ test('planner starts with one schedule column and keeps rules, comparison, and s
    const guckplanTabs=async()=>[], sheetIndex=async()=>'';
    ${source.replace(/\nloadPlanner\(\);\s*$/, '')}
    const fixture={tab:{gid:'1',name:'Guckplan Winter 2027'},people:['Belly'],shows:[
-    {title:'Release',sheetTitle:'Release',people:['Belly'],mask:1,release:{day:1,min:1140},current:{day:2,min:1140,slot:1}}
+    {title:'Release',sheetTitle:'Release',people:['Belly'],mask:1,release:{day:1,min:1200},current:{day:2,min:1140,slot:1}}
    ]};
    tabs=[fixture.tab];planBusy=[];
    $('planSetup').innerHTML=plannerSetup(fixture);
@@ -155,6 +155,8 @@ test('planner starts with one schedule column and keeps rules, comparison, and s
   assert.equal(element('planChanges').open, false);
   assert.match(element('planPersonBreaks').textContent, /Belly.*Keine Pause/s);
   assert.equal(doc.querySelector('.plan-compare'), null);
+  assert.match(element('planDay1').querySelector('.plan-slot-warnings').textContent,/Release erst um 20:00/);
+  assert.ok(element('planDay1').querySelector('[data-plan-fix="0"]'));
   const scrolls = [];
   window.scrollTo = options => { scrolls.push(options.top); };
   doc.querySelector('header').getBoundingClientRect = () => ({bottom:64});
