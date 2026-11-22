@@ -1,0 +1,36 @@
+# Every morning: the match reports of the groups in scout-groups.json from nuLiga, for the Gegner-Scout
+# (scout.html). Only new reports or ones whose result changed are downloaded. Runs on GitHub, no PC needed.
+name: Gegner-Scout reports
+
+on:
+  schedule:
+    - cron: '47 4 * * *'   # 04:47 UTC = 05:47 in Germany (06:47 in summer)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scout-data
+  cancel-in-progress: false
+
+jobs:
+  reports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0, pinned: a moved tag can't change what runs
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned
+        with:
+          node-version: 22
+      - run: node tools/scout-fetch.mjs
+      - name: Save the reports
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add scout-data.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Gegner-Scout: new match reports"
+          # the schedule's own jobs may have pushed meanwhile; put this commit on top
+          git pull --rebase --autostash origin main
+          git push
