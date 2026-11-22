@@ -73,7 +73,7 @@ test('planner seed preserves release-day availability and the exact slot for pin
 function optimizer(changePlan) {
  return runInNewContext('async ' + section('findPlan', 'currentPlan') + '\nfindPlan', {
   startPlan: (_, shuffled) => shuffled ? 5 : 0,
-  planCost: plan => plan, changePlan,
+  planCost: plan => plan, changePlan, polishPlan: async plan => plan, seedFromNow: () => null,
   Math: Object.assign(Object.create(Math), {random: () => 0}),
   performance: {now: () => 0}, setTimeout
  });
@@ -151,4 +151,27 @@ test('planner starts with one schedule column and keeps rules, comparison, and s
  } finally {
   window.close();
  }
+});
+
+test('the polish pass removes a break the search left: a show joins another slot', async () => {
+ const solver = runInNewContext(section('planCost', 'changePlan') + '\nasync ' + section('polishPlan', 'seedFromNow') + '\n({planCost, polishPlan})', {
+  SLOT_LENGTH: 30, MAX_SLOTS: 5, MAX_SIDE_BY_SIDE: 3, LATE_FROM: 1380, setTimeout,
+  PLAN_COST: {slot: 4, late: 10, hard: 10000000, delay: 12, keep: 2, gap: 120, gapSquared: 20},
+  PLAN_DAYS_SHORT: ['Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.', 'So.'], clock: String
+ });
+ // Ryo watches A and B, Mia watches C; A, C, B in a row gives Ryo a break in the middle
+ const ctx = {
+  active: [0, 1, 2], people: ['Ryo', 'Mia'], breakWeight: [1, 1], fixed: [null, null, null],
+  shows: [{title: 'A', mask: 1}, {title: 'B', mask: 1}, {title: 'C', mask: 2}],
+  times: Array.from({length: 7}, () => [1140, 1170, 1200, 1230, 1260]),
+  busy: Array.from({length: 7}, () => [0, 0, 0, 0, 0]), keepReleaseDay: false, moveCost: 0
+ };
+ const start = [[[0], [2], [1]], [], [], [], [], [], []];
+ assert.equal(solver.planCost(start, ctx, true).breaks, 1);
+ const polished = await solver.polishPlan(start, ctx);
+ const after = solver.planCost(polished, ctx, true);
+ assert.equal(after.breaks, 0);
+ assert.ok(after.cost < solver.planCost(start, ctx));
+ // cancelled: null
+ assert.equal(await solver.polishPlan(start, ctx, () => false), null);
 });

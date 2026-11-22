@@ -3,7 +3,9 @@ const PLAN_DAYS_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const SHEET_DAYS = ['Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.', 'So.'];
 const SLOT_LENGTH = 30;
 const MAX_SLOTS = 24;
-const PLAN_COST = { hard: 10000000, gap: 30, gapSquared: 6, delay: 12, keep: 2, slot: 4, late: 10 };
+// A break (an empty slot inside someone's evening) weighs about as much as moving two shows off their release day
+// (12 per day + 100 each with "Selten verschieben"): as few breaks as possible comes first, then as few moves.
+const PLAN_COST = { hard: 10000000, gap: 250, gapSquared: 40, delay: 12, keep: 2, slot: 4, late: 10 };
 const MOVE_COST = { ok: 0, rarely: 100, never: PLAN_COST.hard };
 const BREAK_WEIGHT = { protect: 3, normal: 1, fine: 0.2 };
 const BREAK_LABEL = { protect: '★', normal: '', fine: '☕' };
@@ -459,17 +461,64 @@ if (!apart(sa) || !apart(sb)) return null;
 }
 return next;
 }
+// The last step: every show tried on every day, as its own slot or next to others, and every pair of slots of a
+// day swapped; each change that lowers the cost is kept, until none does. The search alone often stops one
+// move short of a better plan.
+async function polishPlan(plan, ctx, isCurrent = () => true) {
+const { shows, active } = ctx;
+const copy = p => p.map(day => day.map(slot => slot.slice()));
+const fits = (slot, i) => slot.length < MAX_SIDE_BY_SIDE && !slot.some(j => shows[j].mask & shows[i].mask);
+let best = copy(plan), bestCost = planCost(best, ctx), improved = true;
+for (let round = 0; improved && round < 20; round++) {
+ improved = false;
+ for (const i of active) {
+  await new Promise(resolve => setTimeout(resolve, 0));
+  if (!isCurrent()) return null;
+  const base = copy(best);
+  const d0 = base.findIndex(day => day.some(slot => slot.includes(i)));
+  if (d0 < 0) continue;
+  const k0 = base[d0].findIndex(slot => slot.includes(i));
+  base[d0][k0].splice(base[d0][k0].indexOf(i), 1);
+  if (!base[d0][k0].length) base[d0].splice(k0, 1);
+  const days = ctx.fixed[i]?.day != null ? [ctx.fixed[i].day] : [0, 1, 2, 3, 4, 5, 6];
+  for (const d of days) for (let k = 0; k <= base[d].length; k++) {
+   const own = copy(base); own[d].splice(k, 0, [i]);
+   const c = planCost(own, ctx);
+   if (c < bestCost) { best = own; bestCost = c; improved = true; }
+   if (k < base[d].length && fits(base[d][k], i)) {
+    const beside = copy(base); beside[d][k].push(i);
+    const c2 = planCost(beside, ctx);
+    if (c2 < bestCost) { best = beside; bestCost = c2; improved = true; }
+   }
+  }
+ }
+ for (let d = 0; d < 7; d++) for (let a = 0; a < best[d].length; a++) for (let b = a + 1; b < best[d].length; b++) {
+  const swapped = copy(best); [swapped[d][a], swapped[d][b]] = [swapped[d][b], swapped[d][a]];
+  const c = planCost(swapped, ctx);
+  if (c < bestCost) { best = swapped; bestCost = c; improved = true; }
+ }
+}
+return best;
+}
+// the current Guckplan as a starting point (only when it places every show), so the proposal is never worse
+function seedFromNow(ctx) {
+const plan = currentPlan(ctx).plan.map(day => day.map(slot => slot.filter(i => ctx.active.includes(i))).filter(slot => slot.length));
+const placed = new Set(plan.flat(2));
+return ctx.active.every(i => placed.has(i)) ? plan : null;
+}
 async function findPlan(ctx, onProgress, isCurrent = () => true) {
-const RUNS = 4, STEPS = 80000;
+// six searches from different starts; each one's best plan is polished, the cheapest wins (then the current
+// Guckplan, polished, if that is cheaper still). The search is 85 % of the progress bar, the polishing the rest.
+const RUNS = 6, STEPS = 80000;
 let best = null, bestCost = Infinity;
 for (let run = 0; run < RUNS; run++) {
 let plan = startPlan(ctx, run > 0);
 let cost = planCost(plan, ctx);
-if(cost<bestCost){best=plan;bestCost=cost;}
+let runBest = plan, runCost = cost;
 let slice=performance.now();
 for (let step = 0; step < STEPS; step++) {
 if(step%256===0 && (step===0||performance.now()-slice>=14)){
- onProgress((run*STEPS+step)/(RUNS*STEPS));
+ onProgress((run + .85 * step / STEPS) / RUNS);
  await new Promise(resolve=>setTimeout(resolve,0));
  if(!isCurrent())return null;
  slice=performance.now();
@@ -480,11 +529,23 @@ if (!next) continue;
 const c = planCost(next, ctx);
 if (c <= cost || Math.random() < Math.exp((cost - c) / temperature)) {
 plan = next; cost = c;
-if (c < bestCost) { best = next; bestCost = c; }
+if (c < runCost) { runBest = next; runCost = c; }
 }
 }
+const polished = await polishPlan(runBest, ctx, isCurrent);
+if (polished === null) return null;
+const c = planCost(polished, ctx);
+if (c < bestCost) { best = polished; bestCost = c; }
 }
-return best ?? startPlan(ctx, false);
+best = best ?? startPlan(ctx, false);
+const fromNow = seedFromNow(ctx);
+if (fromNow) {
+ const polished = await polishPlan(fromNow, ctx, isCurrent);
+ if (polished === null) return null;
+ if (planCost(polished, ctx) < bestCost) best = polished;
+}
+onProgress(1);
+return best;
 }
 function currentPlan(ctx) {
 const timeOf = s => !s.current ? null
@@ -1025,14 +1086,15 @@ return `${section}<h2><b>${day}</b></h2><div class="plan-compare">
 }).join('');
 const unplaced = planView !== 'suggestion' && now.unplaced.length
 ? `<section class="day"><h2><b>Noch ohne Tag im Guckplan</b></h2>${now.unplaced.map(i => `<div class="row plan-row"><div class="time">–</div><div class="plan-slot">${showInfo(i, -1)}</div></div>`).join('')}</section>` : '';
+// who gets how many breaks (most first; the days on hover)
+const breakCount = list => list.reduce((n, x) => n + x.gaps, 0);
 const breakList = (r, label) => {
 const list = data.people.map((p, b) => ({ p, list: r.personBreaks[b] })).filter(x => x.list.length);
-return `<div class="plan-breaks"><span class="plan-side">${label}</span>${list.length
-? list.map(({ p, list }) => `<span class="plan-break"><span class="who"><span style="${personStyle(p)}">${esc(p)}</span></span>
-          ${list.map(x => `${PLAN_DAYS_SHORT[x.day]}${x.gaps > 1 ? ` ×${x.gaps}` : ''}`).join(', ')}</span>`).join('')
-: '<span class="ep">niemand</span>'}</div>`;
+return `<div class="plan-breaks"><span class="plan-side">${label}</span><span class="plan-break-list">${list.length
+? list.sort((a, b) => breakCount(b.list) - breakCount(a.list) || a.p.localeCompare(b.p, 'de')).map(({ p, list }) => `<span class="plan-break" title="${esc(list.map(x => `${PLAN_DAYS_SHORT[x.day]}${x.gaps > 1 ? ` ×${x.gaps}` : ''}`).join(', '))}"><span class="who"><span style="${personStyle(p)}">${esc(p)}</span></span><b>${breakCount(list)}</b></span>`).join('')
+: '<span class="ep">niemand</span>'}</span></div>`;
 };
-const breaks = `<div class="plan-review-breaks"><h3>Pausen nach Person</h3>${breakList(result, 'Vorschlag')}${breakList(nowResult, esc(baseName))}</div>`;
+const breaks = `<div class="plan-review-breaks"><h3>Pausen pro Person</h3>${breakList(result, 'Vorschlag')}${breakList(nowResult, esc(baseName))}</div>`;
 const views = [['compare', 'Vergleich'], ['suggestion', 'Vorschlag'], ['now', baseName]];
 const actions = `<div class="plan-actions plan-toolbar">
     <div class="segmented plan-views" role="group" aria-label="Ansicht">${views.map(([v, label]) =>
@@ -1062,7 +1124,7 @@ const dayLinks = PLAN_DAYS.map((day,d) => planView === 'now' && !now.days[d].len
 const dayNavigation = dayLinks ? `<nav class="plan-day-nav" aria-label="Zu einem Wochentag springen">${dayLinks}</nav>` : '';
 const count = planView === 'now' ? was.size + now.unplaced.length : will.size;
 const overview = `<div class="plan-overview"><h2 id="planResultTitle" tabindex="-1">Wochenplan</h2><span>${count} ${count === 1 ? 'Serie' : 'Serien'}</span></div>`;
-$('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + dayNavigation + '</div>' + problems + changeList + breaks + '</div></details>' + days + unplaced;
+$('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + dayNavigation + '</div>' + problems + breaks + changeList + '</div></details>' + days + unplaced;
 for(const button of $('planOut').querySelectorAll('[data-plan-jump]')) button.onclick = () => {
  const day = $('planDay' + button.dataset.planJump);
  day.focus({preventScroll:true});
