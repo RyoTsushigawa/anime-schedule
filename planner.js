@@ -3,7 +3,7 @@ const PLAN_DAYS_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const SHEET_DAYS = ['Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.', 'So.'];
 const SLOT_LENGTH = 30;
 const MAX_SLOTS = 24;
-const PLAN_COST = { hard: 1000, gap: 30, gapSquared: 6, delay: 12, keep: 2, slot: 4, late: 10 };
+const PLAN_COST = { hard: 10000000, gap: 30, gapSquared: 6, delay: 12, keep: 2, slot: 4, late: 10 };
 const MOVE_COST = { ok: 0, rarely: 100, never: PLAN_COST.hard };
 const BREAK_WEIGHT = { protect: 3, normal: 1, fine: 0.2 };
 const BREAK_LABEL = { protect: '★', normal: '', fine: '☕' };
@@ -48,6 +48,7 @@ const m = location.hash.match(/^#vorschlag=([\w-]+)$/);
 if (m) { const v = fromLink(m[1]); if (v?.v === 1 && Array.isArray(v.d)) { sharedPlan = v; planTabGid = String(v.tab || ''); } }
 } catch {}
 let planOutcome = null;
+let plannerLoadVersion = 0, plannerRun = null, plannerSettingsVersion = 0;
 let planView = 'compare';
 try { planView = localStorage.getItem('planView') || planView; } catch {}
 let tabs = [];
@@ -244,22 +245,37 @@ return day === null && slot === null ? null : { day, slot };
 const active = data.shows.map((s, i) => i).filter(i => !fixed[i]?.dayOnly);
 const dayOnly = PLAN_DAYS.map((day, d) => data.shows.map((s, i) => i).filter(i => fixed[i]?.dayOnly && fixed[i].day === d));
 const breakWeight = data.people.map(p => BREAK_WEIGHT[planBreaks[p]] ?? 1);
-return { shows: data.shows, people: data.people, times, busy: busyMask, fixed, active, dayOnly, breakWeight, moveCost: MOVE_COST[planMoves] };
+return { shows: data.shows, people: data.people, times, busy: busyMask, fixed, active, dayOnly, breakWeight, moveCost: MOVE_COST[planMoves], keepReleaseDay:planMoves==='never' };
 }
 function planCost(plan, ctx, details = false) {
-const { shows, times, people, busy, fixed, moveCost, breakWeight } = ctx;
+const { shows, times, people, busy, fixed, moveCost, breakWeight, keepReleaseDay } = ctx;
 let cost = 0, breaks = 0, moved = 0;
 const personBreaks = details ? people.map(() => []) : null;
 const problems = details ? [] : null;
 for (let d = 0; d < 7; d++) {
 const slots = plan[d];
-const at = k => times[d][Math.min(k, MAX_SLOTS - 1)] + SLOT_LENGTH * Math.max(0, k - MAX_SLOTS + 1);
+const at = k => planSlotTime(times[d], k);
 cost += PLAN_COST.slot * slots.length;
 const masks = slots.map(slot => slot.reduce((mask, i) => mask | shows[i].mask, 0));
+if (slots.length > times[d].length) {
+ cost += PLAN_COST.hard;
+ if (details) problems.push(`${PLAN_DAYS_SHORT[d]}: mehr Slots als im verfügbaren Planungszeitraum`);
+}
 for (let k = 0; k < slots.length; k++) {
 if (at(k) >= LATE_FROM) cost += PLAN_COST.late;
+let inSlot=0;
+if(slots[k].length>MAX_SIDE_BY_SIDE){
+ cost+=PLAN_COST.hard;
+ if(details)problems.push(`${PLAN_DAYS_SHORT[d]} ${clock(at(k))}: zu viele Serien parallel`);
+}
 for (const i of slots[k]) {
 const s = shows[i];
+const overlap=inSlot&s.mask;
+if(overlap){
+ cost+=PLAN_COST.hard;
+ if(details)problems.push(`${s.title}: ${people.filter((p,b)=>overlap&(1<<b)).join(', ')} schaut in diesem Slot schon eine Serie`);
+}
+inSlot|=s.mask;
 const clash = s.mask & busy[d][Math.min(k, MAX_SLOTS - 1)];
 if (clash) {
 cost += PLAN_COST.hard;
@@ -271,7 +287,10 @@ if (delay === 0 && at(k) < s.release.min) {
 cost += PLAN_COST.hard;
 if (details) problems.push(`${s.title}: erst ab ${clock(s.release.min)} draußen`);
 }
-if (delay) { cost += PLAN_COST.delay * delay + moveCost; moved++; }
+if (delay) {
+ cost += PLAN_COST.delay * delay + moveCost; moved++;
+ if(details&&keepReleaseDay)problems.push(`${s.title}: ${PLAN_DAYS_SHORT[d]} vorgeschlagen, obwohl „Nie verschieben“ gewählt ist`);
+}
 }
 if (s.current && s.current.day !== d) cost += PLAN_COST.keep;
 const f = fixed[i];
@@ -285,10 +304,10 @@ if (details) problems.push(`${s.title}: auf Slot ${f.slot + 1} festgelegt`);
 }
 }
 }
+const filled = masks.filter((m, k) => slots[k].length);
 for (let p = 0; p < people.length; p++) {
 const bit = 1 << p;
 let first = -1, last = -1, count = 0;
-const filled = masks.filter((m, k) => slots[k].length);   // an empty slot is a break set by hand: not counted
 for (let k = 0; k < filled.length; k++)
 if (filled[k] & bit) { if (first < 0) first = k; last = k; count++; }
 const gaps = first < 0 ? 0 : last - first + 1 - count;
@@ -300,6 +319,10 @@ if (details) personBreaks[p].push({ day: d, gaps });
 }
 return details ? { cost, breaks, moved, personBreaks, problems } : cost;
 }
+function planSlotTime(dayTimes, slot) {
+ const last = dayTimes.length - 1;
+ return dayTimes[Math.min(slot, last)] + SLOT_LENGTH * Math.max(0, slot - last);
+}
 function startPlan(ctx, shuffle) {
 const plan = [[], [], [], [], [], [], []];
 const order = ctx.active.slice();
@@ -307,17 +330,31 @@ if (shuffle) order.sort(() => Math.random() - 0.5);
 for (const i of order) {
 const s = ctx.shows[i];
 let d = s.release ? s.release.day : s.current ? s.current.day : Math.floor(Math.random() * 7);
-for (let t = 0; t < 7 && (s.mask & ctx.busy[d][0]); t++) d = (d + 1) % 7;
 if (ctx.fixed[i]?.day != null) d = ctx.fixed[i].day;
 plan[d].push([i]);
 }
 for (const day of plan) day.sort((a, b) => (ctx.shows[a[0]].release?.min ?? 0) - (ctx.shows[b[0]].release?.min ?? 0));
-for (const day of plan) {
-const pinned = day.filter(([i]) => ctx.fixed[i]?.slot != null).sort((a, b) => ctx.fixed[a[0]].slot - ctx.fixed[b[0]].slot);
-for (const slot of pinned) {
-day.splice(day.indexOf(slot), 1);
-day.splice(Math.min(ctx.fixed[slot[0]].slot, day.length), 0, slot);
-}
+for(let d=0;d<plan.length;d++){
+ const open=[], fixed=[];
+ for(const [i] of plan[d]){
+  const k=ctx.fixed[i]?.slot;
+  if(k==null){open.push([i]);continue;}
+  while(fixed.length<=k)fixed.push([]);
+  if(fixed[k].length<MAX_SIDE_BY_SIDE&&!fixed[k].some(j=>ctx.shows[j].mask&ctx.shows[i].mask))fixed[k].push(i);
+  else open.push([i]);
+ }
+ for(const [i] of open){
+  const show=ctx.shows[i];
+  const k=ctx.times[d].findIndex((at,k)=>{
+   const slot=fixed[k]||[];
+   return (show.release?.day!==d||at>=show.release.min)&&!(ctx.busy[d][k]&show.mask)
+    &&slot.length<MAX_SIDE_BY_SIDE&&!slot.some(other=>ctx.shows[other].mask&show.mask);
+  });
+  if(k<0){fixed.push([i]);continue;}
+  while(fixed.length<=k)fixed.push([]);
+  fixed[k].push(i);
+ }
+ plan[d]=fixed;
 }
 return plan;
 }
@@ -364,14 +401,21 @@ if (!apart(sa) || !apart(sb)) return null;
 }
 return next;
 }
-async function findPlan(ctx, onProgress) {
+async function findPlan(ctx, onProgress, isCurrent = () => true) {
 const RUNS = 4, STEPS = 80000;
 let best = null, bestCost = Infinity;
 for (let run = 0; run < RUNS; run++) {
 let plan = startPlan(ctx, run > 0);
 let cost = planCost(plan, ctx);
+if(cost<bestCost){best=plan;bestCost=cost;}
+let slice=performance.now();
 for (let step = 0; step < STEPS; step++) {
-if (step % 5000 === 0) { onProgress((run * STEPS + step) / (RUNS * STEPS)); await new Promise(r => setTimeout(r)); }
+if(step%256===0 && (step===0||performance.now()-slice>=14)){
+ onProgress((run*STEPS+step)/(RUNS*STEPS));
+ await new Promise(resolve=>setTimeout(resolve,0));
+ if(!isCurrent())return null;
+ slice=performance.now();
+}
 const temperature = 40 * Math.pow(0.2 / 40, step / STEPS);
 const next = changePlan(plan, ctx);
 if (!next) continue;
@@ -382,7 +426,7 @@ if (c < bestCost) { best = next; bestCost = c; }
 }
 }
 }
-return best || startPlan(ctx, false);
+return best ?? startPlan(ctx, false);
 }
 function currentPlan(ctx) {
 const timeOf = s => !s.current ? null
@@ -407,7 +451,12 @@ const unplaced = ctx.shows.map((s, i) => i).filter(i => !ctx.shows[i].current);
 return { days, plan, unplaced, dayOnly };
 }
 async function loadPlanner() {
+const version=++plannerLoadVersion;
+plannerRun=null;
+const active=()=>plannerLoadVersion===version;
 await ready;
+if(!active())return;
+$('planSetup').inert=false;
 const tab = tabs.find(t => t.gid === planTabGid) || tabs[0] || FALLBACK_TAB;
 planTabGid = tab.gid;
 $('planSetup').innerHTML = '';
@@ -416,11 +465,18 @@ let data;
 try {
 data = await plannerData(tab);
 } catch (e) {
-$('planOut').innerHTML = `<div class="status">Die Plandaten konnten nicht geladen werden (${esc(e.message)}).</div>`;
+if(active()){
+ $('planOut').innerHTML = `<div class="status">Die Plandaten konnten nicht geladen werden (${esc(e.message)}). <button type="button" id="planRetry" class="pill">Erneut versuchen</button></div>`;
+ $('planRetry').onclick=loadPlanner;
+}
 return;
 }
+if(!active())return;
 if (!planBusy) {
-try { planBusy = await seasonplanBusy(data); } catch { planBusy = []; }
+let busy;
+try { busy = await seasonplanBusy(data); } catch { busy=[]; }
+if(!active())return;
+planBusy=busy;
 saveSettings();
 }
 if (sharedPlan?.w !== undefined) planWeek = sharedPlan.w || '';
@@ -652,7 +708,7 @@ planFixed.push({ show: free.sheetTitle, day: 'release', slot: '' });
 changed();
 redrawFixed();
 };
-$('planRun').onclick = () => { if (testDirty) { testDirty = false; planOutcome = null; loadPlanner(); } else generatePlan(data); };
+$('planRun').onclick = () => { if (testDirty) { testDirty = false; planOutcome = null; loadPlanner(); } else generatePlan(data, true); };
 $('planTestToggle').onclick = () => {
 planTest = !planTest;
 try { localStorage.setItem('planTest', planTest); } catch {}
@@ -662,6 +718,7 @@ loadPlanner();
 }
 // after a settings change the shown plan is outdated: say so at the button
 function markStale() {
+plannerSettingsVersion++;
 if (!planOutcome || !$('planStale')) return;
 $('planStale').hidden = false;
 $('planRun').textContent = 'Neu erstellen';
@@ -697,7 +754,7 @@ const saveVariants = all => { try { localStorage.setItem('planVariants', JSON.st
 let compareWith = null;   // id of the variant the suggestion is compared with (null: the Guckplan)
 function variantNow(ctx, vplan) {
 return { plan: vplan, unplaced: [], dayOnly: ctx.dayOnly,
-days: vplan.map((slots, d) => slots.map((slot, k) => ({ at: ctx.times[d][k], shows: slot })).filter(x => x.shows.length)) };
+days: vplan.map((slots, d) => slots.map((slot, k) => ({ at: planSlotTime(ctx.times[d], k), shows: slot })).filter(x => x.shows.length)) };
 }   // earlier versions of the suggestion while it is edited by hand (Rückgängig)
 let planDrag = null;    // the shown plan, for drag and drop
 // Test mode: the votes table (shows × people). A cell cycles Ja → Vielleicht → Nein → Default.
@@ -763,24 +820,45 @@ loadPlanner();
 notice(fill === 'sheet' ? 'Test-Stimmen wie im Sheet' : fill === 'no' ? 'Alle auf Nein gesetzt' : 'Zufällig gefüllt');
 };
 }
-async function generatePlan(data) {
+async function generatePlan(data, focusResult = false) {
 const out = $('planOut');
-if (!out) return;
+if (!out||plannerRun) return;
 if (!data.shows.length) { out.innerHTML = (planTest ? testPanel(data) : '') + '<div class="status">In diesem Tab hat noch niemand eine Serie gewählt.</div>'; if (planTest) bindTestPanel(data); return; }
-$('planRun').disabled = true;
-out.style.minHeight = out.offsetHeight + 'px';
-out.innerHTML = '<div class="status plan-busy">Probiere Pläne aus… <span class="plan-progress"><span id="planProgress"></span></span></div>';
-const ctx = planContext(data);
-const plan = await findPlan(ctx, f => { const el = $('planProgress'); if (el) el.style.width = Math.round(f * 100) + '%'; });
-if (!$('planOut')) return;
-$('planRun').disabled = false;
-$('planRun').textContent = 'Neu erstellen';
-$('planRun').classList.remove('stale');
-$('planStale').hidden = true;
-planOutcome = { tab: data.tab.gid, plan };
-planHistory = [];
-showPlan(data, plan);
-out.style.minHeight = '';
+const job={version:plannerLoadVersion,settings:plannerSettingsVersion,cancelled:false};
+const previous=planOutcome?.tab===data.tab.gid ? planOutcome.plan : null;
+const active=()=>plannerRun===job&&job.version===plannerLoadVersion;
+plannerRun=job;
+$('planSetup').inert=true;
+out.innerHTML = '<div class="status plan-busy"><b>Vorschlag wird berechnet</b><progress id="planProgress" aria-label="Planberechnung" max="100" value="0"></progress><button type="button" class="pill" id="planCancel">Abbrechen</button></div>';
+$('planCancel').onclick=()=>{job.cancelled=true;};
+if(focusResult)$('planCancel').focus();
+try {
+ const plan=await findPlan(planContext(data),f=>{if(active())$('planProgress').value=Math.round(f*100);},
+  ()=>active()&&!job.cancelled&&job.settings===plannerSettingsVersion);
+ if(!active())return;
+ if(!plan||job.cancelled||job.settings!==plannerSettingsVersion){
+  if(previous)showPlan(data,previous);
+  else out.innerHTML='<div class="status" role="status">Berechnung abgebrochen. Mit „Plan erstellen“ neu starten.</div>';
+  if(focusResult&&previous)$('planResultTitle')?.focus();
+  if(job.settings!==plannerSettingsVersion)markStale();
+  return;
+ }
+ $('planRun').textContent='Neu erstellen';
+ $('planRun').classList.remove('stale');
+ $('planStale').hidden=true;
+ planOutcome={tab:data.tab.gid,plan};
+ planHistory=[];
+ showPlan(data,plan);
+ if(focusResult)$('planResultTitle')?.focus();
+}catch(error){
+ if(active()){
+  if(previous)showPlan(data,previous);
+  else out.innerHTML='<div class="status">Der Vorschlag konnte nicht berechnet werden. Bitte erneut versuchen.</div>';
+  notice('Der Vorschlag konnte nicht berechnet werden.');
+ }
+}finally{
+ if(active()){plannerRun=null;$('planSetup').inert=false;}
+}
 }
 function showPlan(data, plan) {
 const ctx = planContext(data);
@@ -793,7 +871,7 @@ const now = base ? variantNow(ctx, decodePlan(data, base.days)) : currentPlan(ct
 const nowResult = planCost(now.plan, ctx, true);
 const baseName = base ? base.name : 'Aktuell', baseShort = base ? 'Variante' : 'jetzt';
 const endOf = days => Math.max(0, ...days.filter(Boolean));
-const ends = plan.map((slots, d) => slots.length ? times[d][slots.length - 1] + SLOT_LENGTH : 0);
+const ends = plan.map((slots, d) => slots.length ? planSlotTime(times[d], slots.length - 1) + SLOT_LENGTH : 0);
 const nowEnds = now.days.map(evening => evening.length ? evening[evening.length - 1].at + SLOT_LENGTH : 0);
 const sideBySide = p => p.flat().filter(slot => slot.length > 1).length;
 const nowMoved = base ? nowResult.moved : shows.filter(s => s.release && s.current && s.current.day !== s.release.day).length;
@@ -801,7 +879,7 @@ const nowMoved = base ? nowResult.moved : shows.filter(s => s.release && s.curre
 const was = new Map(), will = new Map();
 now.days.forEach((evening, d) => evening.forEach(({ at, shows: slot }) => slot.forEach(i => was.set(i, { d, at }))));
 now.dayOnly.forEach((list, d) => list.forEach(i => was.set(i, { d, at: null })));
-plan.forEach((slots, d) => slots.forEach((slot, k) => slot.forEach(i => will.set(i, { d, at: times[d][k] }))));
+plan.forEach((slots, d) => slots.forEach((slot, k) => slot.forEach(i => will.set(i, { d, at: planSlotTime(times[d], k) }))));
 ctx.dayOnly.forEach((list, d) => list.forEach(i => will.set(i, { d, at: null })));
 const when = w => w ? `${PLAN_DAYS_SHORT[w.d]} ${w.at === null ? '(ohne Zeit)' : clock(w.at)}` : 'noch kein Tag';
 const changes = [...will].filter(([i, w]) => { const o = was.get(i); return !o || o.d !== w.d || o.at !== w.at; })
@@ -816,10 +894,10 @@ const stats = `<div class="plan-stats">
     ${tile(sideBySide(plan), 'Slots parallel', sideBySide(now.plan), '')}
     ${tile(latest ? clock(latest) : '–', 'spätestes Ende', nowLatest ? clock(nowLatest) : '–', nowLatest ? cmp(latest, nowLatest) : '')}
   </div>`;
-const problems = result.problems.length ? `<details class="warning" open><summary>${result.problems.length} ${result.problems.length === 1 ? 'Serie passt' : 'Serien passen'} nirgends sauber</summary>
+const problems = result.problems.length ? `<details class="warning"><summary>${result.problems.length} ${result.problems.length === 1 ? 'Planungskonflikt' : 'Planungskonflikte'} prüfen</summary>
     <ul>${result.problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></details>` : '';
 const chips = people => `<span class="who">${people.map(p => `<span style="${personStyle(p)}">${esc(p)}</span>`).join('')}</span>`;
-const changesOpen = (() => { try { return localStorage.getItem('planChangesOpen') !== 'false'; } catch { return true; } })();
+const changesOpen = (() => { try { return localStorage.getItem('planChangesOpen') === 'true'; } catch { return false; } })();
 const changeList = `<details class="plan-changes" id="planChanges"${changesOpen ? ' open' : ''}><summary><h2>${base ? `Unterschied zu ${esc(base.name)}` : 'Was sich ändert'} <span class="plan-count">${changes.length}</span></h2></summary>${changes.length
 ? `<ul>${changes.map(([i, w]) => { const o = was.get(i), otherDay = !o || o.d !== w.d;
 return `<li class="${otherDay ? 'other-day' : ''}"><b>${esc(shows[i].title)}</b><span class="plan-from">${when(o)}</span><span class="plan-arrow" aria-label="wird zu">→</span><span class="plan-to">${when(w)}</span></li>`; }).join('')}</ul>`
@@ -853,11 +931,11 @@ const dayOnlyRows = (list, d, mark) => list.map(i => `
 const gap = (d, k) => `<div class="plan-drop" data-day="${d}" data-at="${k}" aria-hidden="true"></div>`;
 const pauseRow = (d, k) => `
     <div class="row plan-row plan-pause" data-day="${d}" data-slot="${k}">
-      <div class="time">${clock(times[d][k])}<small>Slot ${k + 1}</small></div>
+      <div class="time">${clock(planSlotTime(times[d], k))}<small>Slot ${k + 1}</small></div>
       <div class="plan-slot"><span class="plan-pause-label">Pause</span><button type="button" class="round" data-unpause="${d}:${k}" aria-label="Pause entfernen" title="Pause entfernen">×</button></div>
     </div>`;
 const addPause = (d, k) => k < plan[d].length - 1 ? `<button type="button" class="plan-add-pause" data-pause="${d}:${k}" title="Nach diesem Slot 30 Minuten Pause">+ Pause</button>` : '';
-const suggestionDay = d => !plan[d].length ? `<div class="plan-drop empty" data-day="${d}" data-at="0">Nichts · Serie hierher ziehen</div>` + dayOnlyRows(ctx.dayOnly[d], d, true) : plan[d].map((slot, k) => gap(d, k) + (slot.length ? row(times[d][k], `Slot ${k + 1}`, slot, d, true, k, addPause(d, k)) : pauseRow(d, k))).join('') + gap(d, plan[d].length) + dayOnlyRows(ctx.dayOnly[d], d, true);
+const suggestionDay = d => !plan[d].length ? `<div class="plan-drop empty" data-day="${d}" data-at="0">Nichts · Serie hierher ziehen</div>` + dayOnlyRows(ctx.dayOnly[d], d, true) : plan[d].map((slot, k) => gap(d, k) + (slot.length ? row(planSlotTime(times[d], k), `Slot ${k + 1}`, slot, d, true, k, addPause(d, k)) : pauseRow(d, k))).join('') + gap(d, plan[d].length) + dayOnlyRows(ctx.dayOnly[d], d, true);
 const nowDay = d => now.days[d].map(({ at, shows: slot }) => row(at, '', slot, d)).join('') + dayOnlyRows(now.dayOnly[d], d);
 const span = (from, to) => from === null ? '' : `<span class="plan-span">${clock(from)}–${clock(to)}</span>`;
 const days = PLAN_DAYS.map((day, d) => {
@@ -865,9 +943,10 @@ const shift = `<span class="plan-shift" role="group" aria-label="Start am ${day}
 const mine = (plan[d].length ? span(times[d][0], ends[d]) : '') + (plan[d].length ? shift : '');
 const theirs = now.days[d].length ? span(now.days[d][0].at, nowEnds[d]) : '';
 const hasTheirs = now.days[d].length || now.dayOnly[d].length;
-if (planView === 'suggestion') return `<section class="day"><h2><b>${day}</b> ${mine}</h2>${suggestionDay(d)}</section>`;
-if (planView === 'now') return hasTheirs ? `<section class="day"><h2><b>${day}</b> ${theirs}</h2>${nowDay(d)}</section>` : '';
-return `<section class="day"><h2><b>${day}</b></h2><div class="plan-compare">
+const section = `<section class="day" id="planDay${d}" tabindex="-1" aria-label="${day}">`;
+if (planView === 'suggestion') return `${section}<h2><b>${day}</b> ${mine}</h2>${suggestionDay(d)}</section>`;
+if (planView === 'now') return hasTheirs ? `${section}<h2><b>${day}</b> ${theirs}</h2>${nowDay(d)}</section>` : '';
+return `${section}<h2><b>${day}</b></h2><div class="plan-compare">
       <div><div class="plan-side">${esc(baseName)} ${theirs}</div>${nowDay(d) || '<div class="ep plan-none">Nichts</div>'}</div>
       <div><div class="plan-side">Vorschlag ${mine}</div>${suggestionDay(d)}</div>
     </div></section>`;
@@ -904,10 +983,19 @@ const actions = `<div class="plan-actions plan-toolbar">
         <button id="planCopy"><b>Als Tabelle kopieren</b><small>Titel, Tag, Uhrzeit, Slot: zum Einfügen irgendwo</small></button>
       </div></div></div>`;
 $('planOut').classList.toggle('dense', planDense);
-$('planOut').innerHTML = (planTest ? testPanel(data) : '') + problems + stats + changeList + actions + days + unplaced + breaks;
+const dayLinks = PLAN_DAYS.map((day,d) => planView === 'now' && !now.days[d].length && !now.dayOnly[d].length ? ''
+ : `<button type="button" class="pill" data-plan-jump="${d}" aria-label="${day}">${PLAN_DAYS_SHORT[d]}</button>`).join('');
+const dayNavigation = dayLinks ? `<nav class="plan-day-nav" aria-label="Zu einem Wochentag springen">${dayLinks}</nav>` : '';
+const overview = `<div class="plan-overview"><h2 id="planResultTitle" tabindex="-1">Watch-Plan</h2>${problems || '<span>Keine Planungskonflikte</span>'}</div>`;
+$('planOut').innerHTML = (planTest ? testPanel(data) : '') + overview + actions + dayNavigation + stats + changeList + days + unplaced + breaks;
+for(const button of $('planOut').querySelectorAll('[data-plan-jump]')) button.onclick = () => {
+ const day = $('planDay' + button.dataset.planJump);
+ day.focus({preventScroll:true});
+ day.scrollIntoView({block:'start'});
+};
 const cells = [...document.querySelectorAll('#planOut .time')];
 document.body.style.setProperty('--time-width', Math.max(0, ...cells.map(t => t.scrollWidth)) + 'px');
-$('planAgain').onclick = () => generatePlan(data);
+$('planAgain').onclick = () => generatePlan(data, true);
 const vmenu = $('planVariantMenu'), vtoggle = open => { vmenu.hidden = !open; $('planVariants').setAttribute('aria-expanded', open); };
 $('planVariants').onclick = e => { e.stopPropagation(); vtoggle(vmenu.hidden); };
 $('planVariantSave').onclick = () => {
@@ -1012,7 +1100,7 @@ return trimBreaks(next);
 
 function plannerPositions(plan, times) {
  const positions = new Map();
- plan.forEach((day,d)=>day.forEach((slot,k)=>slot.forEach(i=>positions.set(i,{d,k,at:times[d][k]}))));
+ plan.forEach((day,d)=>day.forEach((slot,k)=>slot.forEach(i=>positions.set(i,{d,k,at:planSlotTime(times[d], k)}))));
  return positions;
 }
 function plannerSlotSuggestions(plan, ctx, index, baseline = planCost(plan,ctx,true)) {
@@ -1184,7 +1272,7 @@ const lines = [['Anime Titel', 'Tag', 'Uhrzeit', 'Slot', 'Parallel mit'].join('\
 const { dayOnly } = planContext(data);
 plan.forEach((slots, d) => {
 slots.forEach((slot, k) => slot.forEach(i => {
-lines.push([data.shows[i].sheetTitle, SHEET_DAYS[d], clock(times[d][k]), k + 1,
+lines.push([data.shows[i].sheetTitle, SHEET_DAYS[d], clock(planSlotTime(times[d], k)), k + 1,
 slot.filter(j => j !== i).map(j => data.shows[j].sheetTitle).join(', ')].join('\t'));
 }));
 for (const i of dayOnly[d]) lines.push([data.shows[i].sheetTitle, SHEET_DAYS[d], '', '', ''].join('\t'));
@@ -1213,7 +1301,7 @@ plan.forEach((slots, d) => {
 slots.forEach((slot, k) => {
 if (!slot.length) return;
 const [main, ...others] = slot.map(i => shows[i]).sort((a, b) => b.people.length - a.people.length);
-const when = { tag: SHEET_DAYS[d], time: clock(times[d][k]), slot: k + 1 };
+const when = { tag: SHEET_DAYS[d], time: clock(planSlotTime(times[d], k)), slot: k + 1 };
 const votes = ownVotes(main);
 for (const o of others) for (const p of o.people) votes[p] = o.row.english || o.row.romaji;
 rows.push({ s: main, ...when, votes, hidden: false });

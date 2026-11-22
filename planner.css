@@ -50,8 +50,15 @@ header .bar { max-width: 1288px; }
 .plan-out { min-width: 0; display: grid; gap: 14px; align-content: start; }
 .plan-out > * { margin: 0; }
 .plan-busy { display: grid; justify-items: center; gap: 12px; }
-.plan-progress { display: block; width: 220px; height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
-.plan-progress > span { display: block; width: 0; height: 100%; background: var(--accent); transition: width .2s; }
+.plan-busy progress { width: min(220px, 100%); height: 8px; accent-color: var(--accent); }
+.plan-overview { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.plan-overview h2 { margin: 0; font-size: 20px; }
+.plan-overview > span { color: var(--muted); font-size: 13px; }
+.plan-overview .warning { margin: 0; min-width: 0; }
+.plan-overview .warning[open] { flex-basis: 100%; }
+.plan-day-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(34px, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; }
+.plan-day-nav .pill { min-width: 0; min-height: 34px; padding: 4px; background: transparent; border-color: transparent; }
+.plan-day-nav .pill:hover, .plan-day-nav .pill:focus-visible { background: var(--today); }
 .plan-out .plan-stats { margin: 0; }
 .plan-tile { gap: 1px; }
 .plan-tile.better small { color: #2f9e57; }
@@ -81,7 +88,7 @@ header .bar { max-width: 1288px; }
 
 .plan-row.changed { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .plan-was { color: var(--accent); }
-.plan-out .day { margin: 0; }
+.plan-out .day { margin: 0; scroll-margin-top: 90px; }
 .plan-out .day h2 .plan-span { font-size: 13px; }
 
 @media (max-width: 1000px) {
