@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.anilist.co; connect-src 'self' https://graphql.anilist.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.anilist.co; connect-src 'self' https://graphql.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev https://docs.google.com https://*.googleusercontent.com https://sheets.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="frame-guard.js"></script><script src="game-guard.js"></script><script src="tool-theme.js" data-accent></script>
 <title>Anime Cover Quiz · Spiele</title>
 <link rel="icon" type="image/png" href="icon-72.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="game-rewards.css">
 <link rel="stylesheet" href="cover-game.css">
 </head>
 <body class="cover-page">
@@ -27,10 +28,13 @@
 <div id="coverResult" class="cover-result" hidden>
 <h2>Geschafft!</h2><b id="coverFinal"></b><p id="coverFinalScore"></p>
 <button id="coverShare" class="pill primary" type="button">Ergebnis kopieren</button>
+<div id="coverReward" class="game-reward" hidden></div>
 </div>
 <p id="coverStatus" class="cover-status" role="status" aria-live="polite">Cover werden geladen …</p>
 <button id="coverRetry" class="pill" type="button" hidden>Nochmal versuchen</button>
 <p class="cover-footnote">Die Cover kommen aus eurem Guckplan. Alle erhalten jeden Tag dieselben fünf Fragen; dein Fortschritt bleibt nur in diesem Browser.</p>
 </main>
+<script src="common.js"></script>
+<script src="identity.js"></script>
 <script type="module" src="cover-game.mjs"></script>
 </body></html>

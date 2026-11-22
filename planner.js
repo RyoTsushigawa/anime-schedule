@@ -3,9 +3,7 @@ const PLAN_DAYS_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const SHEET_DAYS = ['Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.', 'So.'];
 const SLOT_LENGTH = 30;
 const MAX_SLOTS = 24;
-// A break (an empty slot inside someone's evening) weighs about as much as moving two shows off their release day
-// (12 per day + 100 each with "Selten verschieben"): as few breaks as possible comes first, then as few moves.
-const PLAN_COST = { hard: 10000000, gap: 250, gapSquared: 40, delay: 12, keep: 2, slot: 4, late: 10 };
+const PLAN_COST = { hard: 10000000, gap: 250, gapSquared: 40, weekGap: 30, delay: 12, keep: 2, slot: 4, late: 10 };
 const MOVE_COST = { ok: 0, rarely: 100, never: PLAN_COST.hard };
 const BREAK_WEIGHT = { protect: 3, normal: 1, fine: 0.2 };
 const BREAK_LABEL = { protect: '★', normal: '', fine: '☕' };
@@ -309,24 +307,26 @@ return { shows: data.shows, people: data.people, times, busy: busyMask, fixed, a
 }
 function planCost(plan, ctx, details = false) {
 const { shows, times, people, busy, fixed, moveCost, breakWeight, keepReleaseDay } = ctx;
-let cost = 0, breaks = 0, moved = 0;
+let cost = 0, breakMinutes = 0, moved = 0;
+const weeklyWait = Array(people.length).fill(0);
+const lastStart = Array(people.length);
 const personBreaks = details ? people.map(() => []) : null;
 const problems = details ? [] : null;
 for (let d = 0; d < 7; d++) {
 const slots = plan[d];
-const at = k => planSlotTime(times[d], k);
+lastStart.fill(-Infinity);
 cost += PLAN_COST.slot * slots.length;
-const masks = slots.map(slot => slot.reduce((mask, i) => mask | shows[i].mask, 0));
 if (slots.length > times[d].length) {
  cost += PLAN_COST.hard;
  if (details) problems.push(`${PLAN_DAYS_SHORT[d]}: mehr Slots als im verfügbaren Planungszeitraum`);
 }
 for (let k = 0; k < slots.length; k++) {
-if (at(k) >= LATE_FROM) cost += PLAN_COST.late;
+const start = planSlotTime(times[d], k);
+if (start >= LATE_FROM) cost += PLAN_COST.late;
 let inSlot=0;
 if(slots[k].length>MAX_SIDE_BY_SIDE){
  cost+=PLAN_COST.hard;
- if(details)problems.push(`${PLAN_DAYS_SHORT[d]} ${clock(at(k))}: zu viele Serien parallel`);
+ if(details)problems.push(`${PLAN_DAYS_SHORT[d]} ${clock(start)}: zu viele Serien parallel`);
 }
 for (const i of slots[k]) {
 const s = shows[i];
@@ -339,11 +339,11 @@ inSlot|=s.mask;
 const clash = s.mask & busy[d][Math.min(k, MAX_SLOTS - 1)];
 if (clash) {
 cost += PLAN_COST.hard;
-if (details) problems.push(`${s.title}: ${people.filter((p, b) => clash & (1 << b)).join(', ')} kann ${PLAN_DAYS_SHORT[d]} ${clock(at(k))} nicht`);
+if (details) problems.push(`${s.title}: ${people.filter((p, b) => clash & (1 << b)).join(', ')} kann ${PLAN_DAYS_SHORT[d]} ${clock(start)} nicht`);
 }
 if (s.release) {
 const delay = (d - s.release.day + 7) % 7;
-if (delay === 0 && at(k) < s.release.min) {
+if (delay === 0 && start < s.release.min) {
 cost += PLAN_COST.hard;
 if (details) problems.push(`${s.title}: erst ab ${clock(s.release.min)} draußen`);
 }
@@ -363,21 +363,23 @@ cost += PLAN_COST.hard;
 if (details) problems.push(`${s.title}: auf Slot ${f.slot + 1} festgelegt`);
 }
 }
+for (let viewers = inSlot; viewers; viewers &= viewers - 1) {
+ const p = 31 - Math.clz32(viewers & -viewers);
+ const from = lastStart[p] + SLOT_LENGTH;
+ lastStart[p] = start;
+ if (!Number.isFinite(from) || from >= start) continue;
+ const minutes = start - from;
+ const gaps = minutes / SLOT_LENGTH;
+ cost += (PLAN_COST.gap * gaps + PLAN_COST.gapSquared * gaps * gaps) * breakWeight[p];
+ weeklyWait[p] += gaps;
+ breakMinutes += minutes;
+ if (details) personBreaks[p].push({ day: d, from, to: start, minutes });
 }
-const filled = masks.filter((m, k) => slots[k].length);
-for (let p = 0; p < people.length; p++) {
-const bit = 1 << p;
-let first = -1, last = -1, count = 0;
-for (let k = 0; k < filled.length; k++)
-if (filled[k] & bit) { if (first < 0) first = k; last = k; count++; }
-const gaps = first < 0 ? 0 : last - first + 1 - count;
-if (!gaps) continue;
-cost += (PLAN_COST.gap * gaps + PLAN_COST.gapSquared * gaps * gaps) * breakWeight[p];
-breaks += gaps;
-if (details) personBreaks[p].push({ day: d, gaps });
 }
 }
-return details ? { cost, breaks, moved, personBreaks, problems } : cost;
+// Concentrating the same amount of waiting on one person costs more.
+for (let p = 0; p < people.length; p++) cost += PLAN_COST.weekGap * weeklyWait[p] ** 2 * breakWeight[p];
+return details ? { cost, breakMinutes, moved, personBreaks, problems } : cost;
 }
 function planSlotTime(dayTimes, slot) {
  const last = dayTimes.length - 1;
@@ -523,7 +525,7 @@ if(step%256===0 && (step===0||performance.now()-slice>=14)){
  if(!isCurrent())return null;
  slice=performance.now();
 }
-const temperature = 40 * Math.pow(0.2 / 40, step / STEPS);
+const temperature = 120 * Math.pow(0.2 / 120, step / STEPS);
 const next = changePlan(plan, ctx);
 if (!next) continue;
 const c = planCost(next, ctx);
@@ -995,7 +997,8 @@ const variants = loadVariants()[data.tab.gid] || [];
 const base = variants.find(v => v.id === compareWith) || null;
 if (!base) compareWith = null;
 const now = base ? variantNow(ctx, decodePlan(data, base.days)) : currentPlan(ctx);
-const nowResult = planCost(now.plan, ctx, true);
+const nowResult = planCost(now.days.map(day => day.map(slot => slot.shows)),
+ { ...ctx, times: now.days.map(day => day.map(slot => slot.at)) }, true);
 const baseName = base ? base.name : 'Aktuell', baseShort = base ? 'Variante' : 'jetzt';
 const endOf = days => Math.max(0, ...days.filter(Boolean));
 const ends = plan.map((slots, d) => slots.length ? planSlotTime(times[d], slots.length - 1) + SLOT_LENGTH : 0);
@@ -1016,7 +1019,7 @@ const tile = (value, label, before, better) => `<div class="plan-tile ${better}"
 const cmp = (a, b) => a < b ? 'better' : a > b ? 'worse' : '';
 const latest = endOf(ends), nowLatest = endOf(nowEnds);
 const stats = `<div class="plan-stats">
-    ${tile(result.breaks, result.breaks === 1 ? 'Pause' : 'Pausen', nowResult.breaks, cmp(result.breaks, nowResult.breaks))}
+    ${tile(result.breakMinutes + ' Min.', 'Pausen gesamt', nowResult.breakMinutes + ' Min.', cmp(result.breakMinutes, nowResult.breakMinutes))}
     ${tile(result.moved, 'nicht am Release-Tag', nowMoved, cmp(result.moved, nowMoved))}
     ${tile(sideBySide(plan), 'Slots parallel', sideBySide(now.plan), '')}
     ${tile(latest ? clock(latest) : '–', 'spätestes Ende', nowLatest ? clock(nowLatest) : '–', nowLatest ? cmp(latest, nowLatest) : '')}
@@ -1086,15 +1089,25 @@ return `${section}<h2><b>${day}</b></h2><div class="plan-compare">
 }).join('');
 const unplaced = planView !== 'suggestion' && now.unplaced.length
 ? `<section class="day"><h2><b>Noch ohne Tag im Guckplan</b></h2>${now.unplaced.map(i => `<div class="row plan-row"><div class="time">–</div><div class="plan-slot">${showInfo(i, -1)}</div></div>`).join('')}</section>` : '';
-// who gets how many breaks (most first; the days on hover)
-const breakCount = list => list.reduce((n, x) => n + x.gaps, 0);
-const breakList = (r, label) => {
-const list = data.people.map((p, b) => ({ p, list: r.personBreaks[b] })).filter(x => x.list.length);
-return `<div class="plan-breaks"><span class="plan-side">${label}</span><span class="plan-break-list">${list.length
-? list.sort((a, b) => breakCount(b.list) - breakCount(a.list) || a.p.localeCompare(b.p, 'de')).map(({ p, list }) => `<span class="plan-break" title="${esc(list.map(x => `${PLAN_DAYS_SHORT[x.day]}${x.gaps > 1 ? ` ×${x.gaps}` : ''}`).join(', '))}"><span class="who"><span style="${personStyle(p)}">${esc(p)}</span></span><b>${breakCount(list)}</b></span>`).join('')
-: '<span class="ep">niemand</span>'}</span></div>`;
+const breakList = (report, label) => {
+ const rows = data.people.map((person, index) => {
+  const pauses = report.personBreaks[index];
+  const total = pauses.reduce((minutes, pause) => minutes + pause.minutes, 0);
+  return `<li><div class="plan-break-person">${chips([person])}<span>${total ? `${total} Min.` : 'Keine Pause'}</span></div>
+   ${pauses.length ? `<ul class="plan-break-times">${pauses.map(({day,from,to,minutes}) =>
+    `<li>${PLAN_DAYS_SHORT[day]} ${clock(from)}–${clock(to)} <span>· ${minutes} Min.</span></li>`).join('')}</ul>` : ''}</li>`;
+ });
+ return `<section aria-label="${label}">${planView === 'compare' ? `<h3>${label}</h3>` : ''}
+  <ul class="plan-break-people">${rows.join('')}</ul></section>`;
 };
-const breaks = `<div class="plan-review-breaks"><h3>Pausen pro Person</h3>${breakList(result, 'Vorschlag')}${breakList(nowResult, esc(baseName))}</div>`;
+const breaksOpen = (() => { try { return localStorage.getItem('planBreaksOpen') === 'true'; } catch { return false; } })();
+const breakTotal = planView === 'now' ? nowResult.breakMinutes : result.breakMinutes;
+const breaks = `<details class="plan-changes plan-person-breaks" id="planPersonBreaks"${breaksOpen ? ' open' : ''}>
+ <summary><span>Pausen pro Person <span class="plan-count">${breakTotal ? `${breakTotal} Min. gesamt` : 'Keine Pausen'}</span></span></summary>
+ <div class="plan-break-columns${planView === 'compare' ? ' compare' : ''}">
+  ${planView !== 'suggestion' ? breakList(nowResult, esc(baseName)) : ''}
+  ${planView !== 'now' ? breakList(result, 'Vorschlag') : ''}
+ </div></details>`;
 const views = [['compare', 'Vergleich'], ['suggestion', 'Vorschlag'], ['now', baseName]];
 const actions = `<div class="plan-actions plan-toolbar">
     <div class="segmented plan-views" role="group" aria-label="Ansicht">${views.map(([v, label]) =>
@@ -1173,6 +1186,7 @@ catch { notice('Kopieren ging nicht (der Browser hat es nicht erlaubt)'); }
 if (planTest) bindTestPanel(data);
 $('planDense').onclick = () => { planDense = !planDense; try { localStorage.setItem('planDense', planDense); } catch {} showPlan(data, plan); $('planVariants').focus(); };
 $('planChanges').ontoggle = () => { try { localStorage.setItem('planChangesOpen', $('planChanges').open); } catch {} };
+$('planPersonBreaks').ontoggle = e => { try { localStorage.setItem('planBreaksOpen', e.currentTarget.open); } catch {} };
 for (const b of document.querySelectorAll('[data-shift-day]'))
 b.onclick = () => {
 // earlier / later start for that evening: the day's own start in the settings, the plan stays as it is

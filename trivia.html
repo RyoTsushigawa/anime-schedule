@@ -9,6 +9,7 @@
 <title>Anime-Quiz · Spiele</title>
 <link rel="icon" type="image/png" href="icon-72.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="game-rewards.css">
 <link rel="stylesheet" href="cover-game.css">
 <link rel="stylesheet" href="trivia.css">
 </head>
@@ -30,12 +31,7 @@
   <p id="quizResult" class="quiz-result"></p>
   <ol id="quizReview" class="quiz-review"></ol>
   <button id="quizShare" class="pill primary" type="button">Ergebnis kopieren</button>
-  <div id="quizTaler" class="quiz-taler" hidden>
-    <label>Taler für die Börse: <select id="quizPerson" class="pill" aria-label="Wessen Börsenkonto"></select></label>
-    <button id="quizClaim" class="pill" type="button">Gutschreiben</button>
-    <span id="quizTalerMsg" role="status"></span>
-    <div id="quizIdentity" class="identity-box"></div>
-  </div>
+  <div id="quizTaler" class="game-reward" hidden></div>
 </div>
 <p id="quizStatus" class="cover-status" role="status" aria-live="polite">Lädt …</p>
 <button id="quizRetry" class="pill" type="button" hidden>Nochmal versuchen</button>

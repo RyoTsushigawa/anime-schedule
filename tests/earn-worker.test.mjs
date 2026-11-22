@@ -84,20 +84,40 @@ test('a whole preview in one sitting pays in full (each show once), at most 100'
  });
 });
 
-test('the quiz: today only, once a day, 1 Taler per right answer, with the person confirmed',async()=>{
+test('the quiz: today only, once a day, with the daily reward tiers, with the person confirmed',async()=>{
  const e=env();
  assert.equal((await call(e,'/stocks/earn/quiz',{person:'Rei',day:'2026-11-24',score:5})).status,409);
  assert.equal((await call(e,'/stocks/earn/quiz',{person:'Rei',day:'2026-11-25',score:9})).status,400);
  assert.equal((await call(e,'/stocks/earn/quiz',{person:'Rei',day:'2026-11-25',score:4},false)).status,401);
  const r=await call(e,'/stocks/earn/quiz',{person:'Rei',day:'2026-11-25',score:4});
- assert.equal(r.body.earned,4);assert.equal(cash(e,'Rei'),1004);
+ assert.equal(r.body.earned,1);assert.equal(cash(e,'Rei'),1001);
  assert.equal((await call(e,'/stocks/earn/quiz',{person:'Rei',day:'2026-11-25',score:5})).status,409,'once a day');
 });
 
 test('the newest trading season gets it (Winter 2027 from 18 Dec)',async()=>{
  const e=env('2026-12-20T15:00:00Z');
  await call(e,'/stocks/earn/quiz',{person:'Rei',day:'2026-12-20',score:3});
- assert.equal(cash(e,'Rei','Winter 2027'),1003);
+ assert.equal(cash(e,'Rei','Winter 2027'),1001);
+});
+
+test('daily game rewards match difficulty and score, with separate receipts for each game', async () => {
+ const e = env(), ledger = bindLedger(e);
+ const base = {person:'Rei', day:'2026-11-25'};
+ const award = (kind, result) => call(e, '/stocks/earn/'+kind, {...base,...result});
+ assert.equal((await award('quiz',{score:5})).body.earned,2);
+ assert.equal((await award('cover',{score:3})).body.earned,1);
+ assert.equal((await award('cover',{score:5})).status,409);
+ for (const bad of [{mode:'endless',level:'extreme',won:true},{mode:'daily',level:'hard',won:false},{mode:'daily',level:'__proto__',won:true}])
+  assert.equal((await award('wordle',bad)).status,400);
+ for (const [level,earned] of [['normal',0],['hard',1],['extreme',2]]) {
+  const result = {mode:'daily',level,won:true};
+  assert.equal((await award('wordle',result)).body.earned,earned);
+  assert.equal((await award('wordle',result)).status,409);
+ }
+ assert.equal((await award('synopsis',{score:5})).status,404);
+ const wallet = JSON.parse(ledger.records.get('stock:Herbst 2026:Rei'));
+ assert.equal(wallet.cash,1006);
+ assert.deepEqual(wallet.payouts.map(p=>[p.kind,p.amount]),[['quiz',2],['cover',1],['wordle',1],['wordle',2]]);
 });
 
 test('a failed wallet write leaves the quiz retryable and credits it once',async()=>{
@@ -107,9 +127,9 @@ test('a failed wallet write leaves the quiz retryable and credits it once',async
  assert.equal((await claim()).status,500);
  assert.equal(cash(e,'Rei'),undefined);
  e.AWARDS.put=put;
- assert.equal((await claim()).body.earned,3);
+ assert.equal((await claim()).body.earned,1);
  assert.equal((await claim()).status,409);
- assert.equal(cash(e,'Rei'),1003);
+ assert.equal(cash(e,'Rei'),1001);
 });
 
 test('a day\'s votes are one history entry',async()=>{

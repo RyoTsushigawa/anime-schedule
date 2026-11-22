@@ -6,9 +6,3 @@
 .quiz-review b { color: var(--text); font-weight: 600; }
 .quiz-review li.right::marker { content: '✓ '; color: var(--accent); }
 .quiz-review li.wrong::marker { content: '✗ '; }
-.quiz-taler { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; margin-top: 1rem; font-size: 14px; color: var(--muted); }
-.quiz-taler .identity-box { flex-basis: 100%; margin: 0; }
-.quiz-taler .group-code { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.quiz-taler .group-code > span { flex-basis: 100%; }
-.quiz-taler .group-code input { flex: 1 1 10rem; }
-.quiz-taler input { border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 6px 12px; border-radius: 99px; font: inherit; }

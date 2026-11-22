@@ -14,7 +14,7 @@ function fixture(){
  evaluate(`const $=id=>document.getElementById(id);
  const MAX_SLOTS=4,MAX_SIDE_BY_SIDE=3,SLOT_LENGTH=30,LATE_FROM=1380;
  const PLAN_DAYS_SHORT=['Mo.','Di.','Mi.','Do.','Fr.','Sa.','So.'];
- const PLAN_COST={slot:1,late:2,hard:10000,delay:5,keep:1,gap:2,gapSquared:2};
+ const PLAN_COST={slot:1,late:2,hard:10000,delay:5,keep:1,gap:2,gapSquared:2,weekGap:2};
  const clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
  const esc=String,planHistory=[],planOutcome={};let planView='now', planDrag;
  function showPlan(data,plan){globalThis.applied=plan;}

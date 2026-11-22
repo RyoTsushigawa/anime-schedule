@@ -9,7 +9,7 @@ import {
 } from '../games-logic.mjs';
 
 const game=readFileSync(new URL('../games.js',import.meta.url),'utf8')
-  .replace(/^import .* from '\.\/games-logic\.mjs';\s*/m, '');
+  .replace(/^import .* from '\.\/(?:games-logic|game-rewards)\.mjs';\s*/gm, '');
 const html=readFileSync(new URL('../games.html',import.meta.url),'utf8');
 const daily=JSON.parse(readFileSync(new URL('../games-words.json',import.meta.url),'utf8'));
 const guesses=JSON.parse(readFileSync(new URL('../games-guesses.json',import.meta.url),'utf8'));
@@ -20,7 +20,7 @@ async function openGame({mode='daily',difficulty='normal',accounts=['Belly'],ani
   window.localStorage.setItem('titleGameMode',JSON.stringify(mode));
   window.localStorage.setItem('titleGameDifficulty',JSON.stringify(difficulty));
   Object.assign(window,{ANIME_WORDS,englishTitleWords,titleEntries,approvedDailyEntries,scoreGuess,
-    hardHintError,hashWord,pickEntry,pickFreshEntry,pickEndlessEntry});
+    hardHintError,hashWord,pickEntry,pickFreshEntry,pickEndlessEntry,showGameReward:()=>{}});
   window.fetch=async(url,options)=>{
     requests.push({url,options});
     let data;

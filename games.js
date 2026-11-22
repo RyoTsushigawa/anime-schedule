@@ -1,6 +1,7 @@
 // Titel-Rätsel: English words from Guckplan titles, or public group AniLists
 // in Hard mode. Daily puzzles are independent of endlessly replayable rounds.
 import {englishTitleWords,titleEntries,approvedDailyEntries,scoreGuess,hardHintError,hashWord,pickEntry,pickFreshEntry,pickEndlessEntry,ANIME_WORDS} from './games-logic.mjs';
+import { showGameReward } from './game-rewards.mjs';
 
 const $ = id => document.getElementById(id);
 const TRIES = 6;
@@ -428,6 +429,7 @@ function finish(fresh){
     .map(([label,value])=>'<span><b>'+value+'</b>'+label+'</span>').join('');
   $('gameNext').textContent=puzzle.mode==='daily'?'Morgen gibt es ein neues Wort.':'Noch eine Runde?';
   $('gameNextRound').hidden=puzzle.mode!=='endless';
+  showGameReward($('wordleReward'), 'wordle', {day:puzzle.day, mode:puzzle.mode, level:puzzle.level, won:state.won});
   drawToday();
 }
 $('gameNextRound').onclick=()=>{

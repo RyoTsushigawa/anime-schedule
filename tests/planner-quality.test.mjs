@@ -48,7 +48,7 @@ test('unresponsive AniList lookups leave enough published data to open the plann
 test('planner seed preserves release-day availability and the exact slot for pinned shows', () => {
  const solver = runInNewContext(section('planCost', 'changePlan') + '\n({startPlan, planCost, planSlotTime})', {
   SLOT_LENGTH: 30, MAX_SLOTS: 5, MAX_SIDE_BY_SIDE: 3, LATE_FROM: 1380,
-  PLAN_COST: {slot: 4, late: 10, hard: 10000000, delay: 12, keep: 2, gap: 30, gapSquared: 6},
+  PLAN_COST: {slot: 4, late: 10, hard: 10000000, delay: 12, keep: 2, gap: 60, gapSquared: 10, weekGap: 8},
   PLAN_DAYS_SHORT: ['Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.', 'So.'], clock: String
  });
  const ctx = {
@@ -68,6 +68,28 @@ test('planner seed preserves release-day availability and the exact slot for pin
  plan[0].push([0]);
  assert.match(solver.planCost(plan, ctx, true).problems.join('\n'), /mehr Slots als im verfügbaren Planungszeitraum/);
  assert.equal(solver.planSlotTime(ctx.times[0], 5), 1290);
+});
+
+test('planner counts real waiting time and spreads equivalent breaks across the group', () => {
+ const planCost = runInNewContext(section('planCost', 'startPlan') + '\nplanCost', {
+  SLOT_LENGTH:30, MAX_SLOTS:5, MAX_SIDE_BY_SIDE:3, LATE_FROM:1380,
+  PLAN_COST:{slot:4,late:10,hard:10000000,delay:12,keep:2,gap:60,gapSquared:10,weekGap:8}
+ });
+ const masks = [1,4,1,2,2,1,4,1,2,2];
+ const ctx = {
+  shows:masks.map(mask=>({mask})), people:['One','Two','Three'], fixed:[], breakWeight:[1,1,1],
+  times:Array.from({length:7},()=>[1140,1170,1200,1230,1260]),
+  busy:Array.from({length:7},()=>[0,0,0,0,0]),
+ };
+ const crowded = [[[0],[1],[2],[3],[4]],[[5],[6],[7],[8],[9]],[],[],[],[],[]];
+ const shared = [[[0],[1],[2],[3],[4]],[[5],[7],[8],[6],[9]],[],[],[],[],[]];
+ const first = planCost(crowded,ctx,true), second = planCost(shared,ctx,true);
+ assert.equal(first.breakMinutes,60);
+ assert.equal(second.breakMinutes,60);
+ assert.ok(second.cost < first.cost);
+ ctx.times[0] = [1140,1175,1215,1245,1275];
+ const gap = planCost([[[0],[],[2]],[],[],[],[],[],[]],ctx,true);
+ assert.deepEqual(JSON.parse(JSON.stringify(gap.personBreaks)), [[{day:0,from:1170,to:1215,minutes:45}],[],[]]);
 });
 
 function optimizer(changePlan) {
@@ -130,6 +152,7 @@ test('planner starts with one schedule column and keeps rules, comparison, and s
   const element = id => doc.getElementById(id);
   assert.equal(doc.querySelector('.plan-settings').open, false);
   assert.equal(element('planChanges').open, false);
+  assert.match(element('planPersonBreaks').textContent, /Belly.*Keine Pause/s);
   assert.equal(doc.querySelector('.plan-compare'), null);
   const scrolls = [];
   window.scrollTo = options => { scrolls.push(options.top); };
@@ -156,7 +179,7 @@ test('planner starts with one schedule column and keeps rules, comparison, and s
 test('the polish pass removes a break the search left: a show joins another slot', async () => {
  const solver = runInNewContext(section('planCost', 'changePlan') + '\nasync ' + section('polishPlan', 'seedFromNow') + '\n({planCost, polishPlan})', {
   SLOT_LENGTH: 30, MAX_SLOTS: 5, MAX_SIDE_BY_SIDE: 3, LATE_FROM: 1380, setTimeout,
-  PLAN_COST: {slot: 4, late: 10, hard: 10000000, delay: 12, keep: 2, gap: 120, gapSquared: 20},
+  PLAN_COST: {slot: 4, late: 10, hard: 10000000, delay: 12, keep: 2, gap: 250, gapSquared: 40, weekGap: 30},
   PLAN_DAYS_SHORT: ['Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.', 'So.'], clock: String
  });
  // Ryo watches A and B, Mia watches C; A, C, B in a row gives Ryo a break in the middle
@@ -167,10 +190,10 @@ test('the polish pass removes a break the search left: a show joins another slot
   busy: Array.from({length: 7}, () => [0, 0, 0, 0, 0]), keepReleaseDay: false, moveCost: 0
  };
  const start = [[[0], [2], [1]], [], [], [], [], [], []];
- assert.equal(solver.planCost(start, ctx, true).breaks, 1);
+ assert.equal(solver.planCost(start, ctx, true).breakMinutes, 30);
  const polished = await solver.polishPlan(start, ctx);
  const after = solver.planCost(polished, ctx, true);
- assert.equal(after.breaks, 0);
+ assert.equal(after.breakMinutes, 0);
  assert.ok(after.cost < solver.planCost(start, ctx));
  // cancelled: null
  assert.equal(await solver.polishPlan(start, ctx, () => false), null);

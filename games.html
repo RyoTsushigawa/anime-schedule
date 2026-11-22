@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
-img-src 'self'; connect-src 'self' https://graphql.anilist.co https://sheets.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+img-src 'self'; connect-src 'self' https://graphql.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev https://docs.google.com https://*.googleusercontent.com https://sheets.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin"><script src="frame-guard.js"></script><script src="game-guard.js"></script><script src="tool-theme.js" data-accent></script>
 <title>Spiele</title>
 <link rel="icon" type="image/png" href="icon-72.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="game-rewards.css">
 <link rel="stylesheet" href="games.css">
 </head>
 <body class="games-page">
@@ -41,9 +42,12 @@ img-src 'self'; connect-src 'self' https://graphql.anilist.co https://sheets.goo
 <div class="game-stats" id="gameStats"></div>
 <div class="game-finish-actions"><button type="button" id="gameShare" class="pill primary">Teilen</button><button type="button" id="gameNextRound" class="pill" hidden>Nächstes Rätsel</button></div>
 <p class="game-next" id="gameNext"></p>
+<div id="wordleReward" class="game-reward" hidden></div>
 </div>
 <div id="keyboard" class="keyboard" aria-label="Tastatur"></div>
 </main>
+<script src="common.js"></script>
+<script src="identity.js"></script>
 <script type="module" src="solver-link.mjs"></script>
 <script type="module" src="games.js"></script>
 </body>

@@ -1,4 +1,5 @@
 import {solverOwner,solveWordle} from './wordle-solver.mjs';
+import {gameTaler} from '../../game-rewards.mjs';
 // Cloudflare Worker for Season Preview voting.
 // No browser-supplied member mapping, sheet range or anime row is trusted.
 const OPTIONS = ['Ja','Nein','Vielleicht','Demons','Allein','Wenn Belly dabei ist','Okinawa 3','Default'];
@@ -399,12 +400,11 @@ async function awardsReveal(body,env){
  }
  return {ok:true,season,revealed:true,bonus};
 }
-// Taler from the daily quiz and the Season Preview votes, paid into the Börse season that is trading now.
-// Guard rails: only what happens from now on counts (no back pay); the quiz pays once a day for today's quiz only
-// (1 Taler per right answer, at most 5); a vote pays 1 Taler the first time a cell is filled (each show once per
+// Daily game rewards and Season Preview votes go into the active Börse season.
+// Each vote pays 1 Taler the first time a cell is filled (each show once per
 // person, changing or resetting pays nothing), so a whole preview filled in one sitting pays in full, up to 100.
 // "earnvote:<gid>:<column>" = shows already paid.
-const EARN_QUIZ=1,EARN_VOTE=1,EARN_VOTE_CAP=100;
+const EARN_VOTE=1,EARN_VOTE_CAP=100;
 function earnSeason(now){
  const year=Number(berlinDay(now).slice(0,4)),open=[];
  for(const y of [year-1,year,year+1])for(const name of Object.keys(SEASON_MONTH)){const w=stockWindow(name+' '+y,now);if(w.open)open.push([Date.parse(w.from),name+' '+y]);}
@@ -433,24 +433,26 @@ async function earnVotes(env,gid,tabTitle,titles,column){
  }
  return payout.amount*people.length;
 }
-async function earnQuiz(body,env,now,request){
- const person=await verifiedPerson(request,env,body.person),day=berlinDay(now),score=body.score;
- if(body.day!==day)fail(409,'Taler gibt es nur für das Quiz von heute.');
- if(!Number.isInteger(score)||score<0||score>5)fail(400,'Ungültiges Ergebnis.');
+async function earnGame(kind,body,env,now,request){
+ const day=berlinDay(now),earned=gameTaler(kind,body);
+ if(body.day!==day)fail(409,'Taler gibt es nur für das Rätsel von heute.');
+ if(earned===null)fail(400,'Ungültiges Ergebnis.');
+ const person=await verifiedPerson(request,env,body.person);
  const season=earnSeason(now);
  if(!season)fail(409,'Gerade wird an der Börse keine Season gehandelt.');
  const store=awardsStore(env),walletKey='stock:'+season+':'+person;
- const claimKey='quiz-last:'+person;
+ const quiz=kind==='quiz', game=kind==='wordle'?'wordle-'+body.level:kind;
+ const claimKey=quiz?'quiz-last:'+person:'game-last:'+game+':'+person;
  const [stored,legacyClaim,lastClaim]=await Promise.all([
-  store.get(walletKey),store.get('earnquiz:'+person+':'+day),env.walletBatch && store.get(claimKey)
+  store.get(walletKey),quiz?store.get('earnquiz:'+person+':'+day):null,store.get(claimKey)
  ]);
  const account=JSON.parse(stored||'null')||newAccount(person);
- if(legacyClaim!==null||lastClaim===day||account.lastQuizDay===day)fail(409,'Das heutige Quiz ist schon gutgeschrieben.');
- const earned=score*EARN_QUIZ;
- const next=creditWallet(account,{day,kind:'quiz',amount:earned,score});
- // A receipt in the ledger survives a wallet reset. The wallet date covers old records.
- if(env.walletBatch) await store.put(claimKey,day);
- await store.put(walletKey,JSON.stringify({...next,lastQuizDay:day}));
+ const walletDay=quiz?account.lastQuizDay:account.lastGameDays?.[game];
+ if(legacyClaim!==null||lastClaim===day||walletDay===day)fail(409,'Das heutige Ergebnis ist schon gutgeschrieben.');
+ const next=creditWallet(account,{day,kind,amount:earned,...(kind==='wordle'?{level:body.level}:{score:body.score})});
+ await store.put(walletKey,JSON.stringify(quiz?{...next,lastQuizDay:day}
+  :{...next,lastGameDays:{...account.lastGameDays,[game]:day}}));
+ await store.put(claimKey,day);
  return {ok:true,person,earned};
 }
 // Anime-Börse (boerse.html): play money for the season's real anime, traded the whole season at the day's close
@@ -866,12 +868,13 @@ const handler = {
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     return json(await voteEarn(body,env),200,cors);
    }
-   if(request.method==='POST'&&path==='/stocks/earn/quiz'){
+   const earnKind=path.match(/^\/stocks\/earn\/(quiz|cover|wordle)$/)?.[1];
+   if(request.method==='POST'&&earnKind){
     if(Number(request.headers.get('Content-Length')||0)>1024)fail(413,'Anfrage zu groß.');
     await authorized(request,env);
     const body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
-    return json(await earnQuiz(body,env,Number(env.TEST_NOW)||Date.now(),request),200,cors);
+    return json(await earnGame(earnKind,body,env,Number(env.TEST_NOW)||Date.now(),request),200,cors);
    }
    if(request.method==='GET'&&path==='/stocks/flow'){
     await authorized(request,env);
@@ -910,8 +913,8 @@ const handler = {
 // Keep wallet updates, payout receipts, and Awards reveal state in one ordered,
 // strongly consistent store. Existing records are read from KV until first changed.
 const ledgerPaths = new Set(['/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal',
- '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/earn/quiz','/stocks/reset']);
-const ledgerRecord = key => /^(stock|flow|earnvote|quiz-last|meta|ballot):/.test(key);
+ '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/reset']);
+const ledgerRecord = key => /^(stock|flow|earnvote|quiz-last|game-last|meta|ballot):/.test(key);
 
 export class WalletLedger {
  constructor(state, env) {

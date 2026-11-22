@@ -1,5 +1,6 @@
 import { MAL_IDS, berlinDay, buildRounds, scoreAnswers } from './cover-core.mjs';
 import { anilist, BLOCKED } from './game-data.mjs';
+import { showGameReward } from './game-rewards.mjs';
 
 const $ = id => document.getElementById(id);
 const storeKey = 'animeCoverQuizV2';   // V2: the shows come from the Guckplan
@@ -110,6 +111,7 @@ function finish() {
   const correct = answers.filter((id,i) => id === rounds[i]?.target.id).length;
   $('coverFinal').textContent = correct + ' / ' + rounds.length + ' richtig';
   $('coverFinalScore').textContent = scoreAnswers(rounds, answers) + ' Punkte';
+  showGameReward($('coverReward'), 'cover', {day, score:correct});
   message('Morgen gibt es fünf neue Cover.');
 }
 async function share() {

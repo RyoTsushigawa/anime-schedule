@@ -99,6 +99,8 @@ function draw() {
   const entries = [...trades.map(t => ({ day: t.day, html: `${t.qty > 0 ? 'Kauf' : 'Verkauf'} ${Math.abs(t.qty)}× ${esc(t.title)} zu ${taler(t.price)} <small>(+${t.fee} Gebühr${t.limit ? ` · Limit ${taler(t.limit)}` : ''})</small>` })),
     ...payouts.map(p => ({ day: p.day, html: p.kind === 'awards' ? `Awards-Bonus: ${p.hits} ${p.hits === 1 ? 'Treffer' : 'Treffer'} mit deinen 12 Punkten <b class="up">+${taler(p.amount)}</b>`
       : p.kind === 'quiz' ? `Anime-Quiz: ${p.score} von 5 richtig <b class="up">+${taler(p.amount)}</b>`
+      : p.kind === 'cover' ? `Cover-Rätsel: ${p.score} von 5 richtig <b class="up">+${taler(p.amount)}</b>`
+      : p.kind === 'wordle' ? `Daily Wordle (${p.level === 'extreme' ? 'Extrem' : 'Schwer'}) <b class="up">+${taler(p.amount)}</b>`
       : p.kind === 'vote' ? `Season Preview: ${p.count || 1} ${p.count > 1 ? 'neue Stimmen' : 'neue Stimme'} <b class="up">+${taler(p.amount)}</b>`
       : `Dividende ${Math.abs(p.shares)}× ${esc(p.title)} <b class="${cls(p.amount)}">${p.amount > 0 ? '+' : ''}${taler(p.amount)}</b>${p.shares < 0 ? ' <small>(Leerverkauf zahlt)</small>' : ''}` }))]
     .sort((a, b) => b.day.localeCompare(a.day));

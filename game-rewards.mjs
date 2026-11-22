@@ -1,0 +1,85 @@
+export function gameTaler(kind, result) {
+ if (kind === 'quiz' || kind === 'cover') {
+  const {score} = result;
+  if (!Number.isInteger(score) || score < 0 || score > 5) return null;
+  return score === 5 ? 2 : score >= 3 ? 1 : 0;
+ }
+ if (kind === 'wordle' && result.mode === 'daily' && result.won === true) {
+  return result.level === 'normal' ? 0 : result.level === 'hard' ? 1 : result.level === 'extreme' ? 2 : null;
+ }
+ return null;
+}
+
+let roster;
+async function rewardPeople() {
+ roster ||= guckplanTabs().then(tabs => loadPlan(tabFor(tabs, Date.now())))
+  .then(plan => plan.people.flatMap(person => person === 'MaRyo' ? ['Marvin','Ryo'] : [person]))
+  .catch(() => { roster = null; return []; });
+ return roster;
+}
+
+export function showGameReward(box, kind, result, knownPeople = []) {
+ if (!box) return;
+ box.replaceChildren();
+ const amount = gameTaler(kind, result);
+ box.hidden = !amount;
+ if (!amount) return;
+ const form = document.createElement('div');
+ form.innerHTML = '<label hidden>Börsenkonto <select class="pill"></select></label> ' +
+  '<button type="button" class="pill"></button><span role="status"></span><div class="identity-box"></div>';
+ box.append(form);
+ const select = form.querySelector('select'), claim = form.querySelector('button');
+ const message = form.querySelector('[role=status]'), identity = form.querySelector('.identity-box');
+ claim.hidden = true;
+ claim.textContent = `+${amount} Taler gutschreiben`;
+ async function draw(auto = false) {
+  if (!form.isConnected) return;
+  const api = await votesApi();
+  if (!form.isConnected) return;
+  if (!api) { box.hidden = true; return; }
+  if (!savedGroupCode()) {
+   claim.hidden = true;
+   Identity.askGroupCode(identity, () => draw(auto));
+   return;
+  }
+  await Identity.ready;
+  const signedIn = Identity.myPeople();
+  const prior = select.value;
+  const choices = knownPeople.length ? knownPeople : signedIn.length && auto ? signedIn : await rewardPeople();
+  if (!form.isConnected) return;
+  const people = [...new Set([...choices, ...signedIn])];
+  const me = signedIn.find(person => people.includes(person));
+  if (!people.length) { message.textContent = 'Börsenkonten konnten nicht geladen werden.'; return; }
+  select.replaceChildren(...people.map(person => new Option(person,person)));
+  if (people.includes(prior)) select.value = prior;
+  else if (me) select.value = me;
+  select.closest('label').hidden = people.length < 2;
+  claim.hidden = false;
+  Identity.draw(identity, select.value, () => draw());
+  if (auto && me && Identity.canAct(me)) claim.click();
+ }
+ claim.onclick = async () => {
+  if (!select.value) { await draw(); return; }
+  const person = select.value;
+  claim.disabled = select.disabled = true;
+  message.textContent = '';
+  try {
+   const api = await votesApi();
+   const response = await fetch(api + '/stocks/earn/' + kind, {
+    method:'POST', cache:'no-store',
+    headers:{'Content-Type':'application/json','X-Group-Code':savedGroupCode(),...Identity.headers(person)},
+    body:JSON.stringify({...result,person}),
+   });
+   const data = await response.json().catch(() => ({}));
+   if (!response.ok && !(response.status === 409 && /schon gutgeschrieben/.test(data.error || '')))
+    throw new Error(data.error || 'Fehler ' + response.status);
+   form.querySelector('label').hidden = claim.hidden = true;
+   identity.replaceChildren();
+   message.textContent = response.ok ? `+${data.earned} Taler auf dem Börsenkonto von ${person}.`
+    : `Heute schon gutgeschrieben (${person}).`;
+  } catch(error) { message.textContent = notSaved(error,'Nicht gutgeschrieben'); }
+  finally { claim.disabled = select.disabled = false; }
+ };
+ select.onchange = () => { message.textContent = ''; draw(); };
+ draw(true).catch(error => { message.textContent = notSaved(error,'Börsenkonto nicht verfügbar'); });
+}
