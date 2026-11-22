@@ -97,7 +97,7 @@ $('quizClaim').onclick = async () => {
     const data = await res.json().catch(() => ({}));
     if (!res.ok && !/schon gutgeschrieben/.test(data.error || '')) throw new Error(data.error || 'Fehler ' + res.status);
     claimed = person; save(); drawTaler();
-    if (res.ok) msg.textContent = data.earned ? `+${data.earned} Taler auf ${person}s Börsenkonto.` : 'Gespeichert (0 richtig, also keine Taler).';
+    if (res.ok) msg.textContent = data.earned ? `+${data.earned} Taler auf dem Börsenkonto von ${person}.` : 'Gespeichert (0 richtig, also keine Taler).';
     else msg.textContent = `Heute schon gutgeschrieben (${person}).`;
   } catch (e) { msg.textContent = notSaved(e, 'Nicht gutgeschrieben'); }
   finally { $('quizClaim').disabled = false; }
