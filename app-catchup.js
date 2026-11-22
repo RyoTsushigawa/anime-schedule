@@ -429,6 +429,7 @@ if (unscored.length) $('list').insertAdjacentHTML('beforeend', `<section class="
 }
 $('list').insertAdjacentHTML('afterbegin', notesHtml(['list:' + user.toLowerCase(), 'catchup:plan', 'catchup:missing', 'catchup:local']));
 const listName = local ? person : friend ? friendList.selectedOptions[0].textContent : user;
+const planPerson = !friend && !local && shown==='catchup' && person ? `<span class="catchup-count">Guckplan: ${esc(person)}</span>` : '';
 const readOnly = friend && !local ? '<span class="catchup-count">Nur lesen</span>' : '';
 if (shown === 'catchup') {
 if(soloQueue.length)$('list').insertAdjacentHTML('afterbegin','<section class="solo-queue"><h2>Allein nachholen</h2>'+soloQueue.map(({media:m,episode,at,wo})=>
@@ -438,7 +439,7 @@ if(soloQueue.length)$('list').insertAdjacentHTML('afterbegin','<section class="s
 const fromPlan = rows.filter(row => row.missing).length;
 const onList = rows.length - fromPlan;
 $('list').insertAdjacentHTML('afterbegin', `<div class="catchup-summary${friend ? ' friend-summary' : ''}">
-      <div class="friend-view"><strong>${esc(listName)}</strong>${readOnly}</div>
+      <div class="friend-view"><strong>${esc(listName)}</strong>${readOnly}${planPerson}${!friend && !local && mine ? `<span class="catchup-count">✓ → ${esc(provider)}</span>` : ''}</div>
       <span>${openEpisodes} ${openEpisodes === 1 ? 'Folge' : 'Folgen'} offen${catchupTime()}${onList ? ` · ${onList} ${onList === 1 ? 'Serie' : 'Serien'}` : ''}${fromPlan ? ` · ${fromPlan} aus dem Guckplan` : ''}${laterCount ? ` · <button type="button" class="inline-later" data-later-open aria-expanded="${catchupLaterOpen}" title="Zeigen, welche Serien auf „Später“ stehen">${laterCount} später</button>` : ''}</span>
       ${laterCount && catchupLaterOpen ? `<div class="later-list"><span class="muted">Auf „Später“:</span>${laterRows.map(r => `<span class="later-item">${esc(r.m.title.english || r.m.title.romaji)} <button type="button" class="pill" data-later-back="${r.m.id}">Zurückholen</button></span>`).join('')}${laterCount > 1 ? '<button type="button" class="pill" data-later-show>Alle zurückholen</button>' : ''}</div>` : ''}
       ${friend ? '<button type="button" class="pill" data-own-list>Eigene Liste</button>' : canMove() && !local && rows.some(r => !r.missing) ? '<button type="button" class="pill" id="autoPlanOpen" title="Offene Folgen auf die restlichen Abende dieser Woche verteilen">Automatisch einplanen</button>' : ''}

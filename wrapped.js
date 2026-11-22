@@ -505,7 +505,9 @@ async function wrappedInitialize(fresh = false){
     wrappedYears=[...years].sort((a,b)=>b[0]-a[0]).map(([y,parts])=>({gid:'year:'+y,name:'Jahr '+y,start:new Date(y,0,1).getTime(),parts:parts.sort((a,b)=>b.start-a.start)}));
     const group=(label,list)=>{const g=document.createElement('optgroup');g.label=label;g.append(...list.map(t=>new Option(t.name.replace(/^Guckplan\s+/,''),t.gid)));return g;};
     $('season').replaceChildren(group('Season',wrappedTabs),group('Ganzes Jahr',wrappedYears));
-    $('season').value=wrappedTab(selectedTab)?selectedTab:tabFor(wrappedTabs,new Date()).gid;
+    const season = new URLSearchParams(location.search).get('season');
+    const linked = wrappedTabs.find(tab=>tab.name.replace(/^Guckplan\s+/i,'')===season);
+    $('season').value=wrappedTab(selectedTab)?selectedTab:(linked || tabFor(wrappedTabs,new Date())).gid;
     await wrappedLoad(fresh);
   }catch(error){$('status').textContent='Wrapped konnte nicht geladen werden: '+error.message;}
   finally{$('refresh').disabled=false;}

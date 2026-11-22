@@ -272,7 +272,8 @@ $('stockMore').onclick = () => { showAll = !showAll; draw(); };
   const names = tabs.map(t => t.name.replace(/^Guckplan\s+/i, ''));
   const now = Date.now();
   // the newest season that is trading, else the current one
-  let pick = names.findIndex(n => tradingWindow(n, now)?.open);
+  let pick = names.indexOf(new URLSearchParams(location.search).get('season'));
+  if (pick < 0) pick = names.findIndex(n => tradingWindow(n, now)?.open);
   if (pick < 0) pick = tabs.indexOf(tabFor(tabs, now));
   $('stockSeason').replaceChildren(...names.map((n, i) => new Option(n, String(i))));
   $('stockSeason').selectedIndex = Math.max(0, pick);

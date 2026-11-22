@@ -13,7 +13,7 @@ const SITE_FEATURES = [
     'Wochenübersicht pro Person', 'Startet bald (Premieren der nächsten Season, mit Cover)', 'Season-Ende: in den letzten zwei Wochen eine Zeile mit Awards, Wrapped und Troddl', 'Finale- und „Fortsetzung angekündigt“-Hinweise',
     'Lange und doppelte Folgen', 'Doppelfolgen und lange Folgen automatisch erkannt (zwei Slots)', 'Beendete Serien verschwinden still aus dem Plan', 'Pausen und Recaps im Plan', 'Der Abend auf einen Blick (von–bis, Anzahl Folgen)', '„Erst ab …“, wenn eine Folge nach unserer Guckzeit erscheint', 'Plan-Check', 'Planänderungen', 'Seriendaten prüfen',
     'Folgennummern vergleichen', 'Falschen Link melden', 'Discord-Nachricht für jeden Tag (Formate, Kopieren)',
-    'Spitznamen und Emotes', 'Täglicher Discord-Post um 9 Uhr, bei Änderungen aktualisiert und angepinnt', 'Im Discord-Post: gestern an der Börse und offene Season-Preview-Stimmen',
+    'Spitznamen und Emotes', 'Täglicher Discord-Post um 9 Uhr, bei Änderungen aktualisiert und angepinnt', 'Im Discord-Post: offene Season-Preview-Stimmen',
     'Warnung im Bot-Kanal, wenn der Tagespost fehlschlägt',
   ]],
   ['Plan bearbeiten', [
@@ -45,7 +45,7 @@ const SITE_FEATURES = [
   ]],
   ['Watch Planner', [
     'Abendplan aus den Stimmen', 'Ziehen oder Tippen zum Umstellen', 'Gespeicherte Varianten', 'Als Link teilen', 'Testmodus', 'Startwochen',
-    'Abwesenheiten als belegte Zeiten',
+    'Abwesenheiten der geplanten Woche automatisch berücksichtigen',
   ]],
   ['Anime Wrapped', ['Season-Wrapped', 'Jahres-Wrapped', 'Ganze Gruppe', '„Wer ist wer?“', 'Karte als Bild speichern', 'Essen zur Season', 'Börse und Awards im Rückblick']],
   ['Tier-Liste & Awards', ['Tier-Liste mit „Für Discord kopieren“', 'Awards mit 22 Kategorien wie bei den Crunchyroll Awards', 'Eurovision-Punkte: 12, 10 und 8 pro Kategorie',

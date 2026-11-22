@@ -237,3 +237,9 @@ details.plan-test { margin: 0; color: var(--text); font-size: inherit; backgroun
 .plan-slot-options small,.plan-slot-review { color:var(--muted); font-size:13px; }
 .plan-slot-review ul { margin-block:10px; padding-inline-start:20px; }
 .plan-slot-review li+li { margin-top:4px; }
+.plan-calendar-items { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.plan-calendar-date { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted); font-size: 12px; }
+.plan-calendar-date input { font: inherit; }
+.plan-season-links { padding: 6px 10px; }
+.plan-season-links summary { cursor: pointer; font-size: 13px; }
+.plan-season-links a { display: block; padding: 4px 10px; }

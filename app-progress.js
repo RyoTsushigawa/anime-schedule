@@ -468,9 +468,10 @@ const watchButton = (mediaId, episode, add = false) => {
 if (!auth) return '';
 const failed = failedTicks.has(tickKey(mediaId, episode)), queued = queuedTick(mediaId);
 const state = queued ? ' queued' : failed ? ' save-failed' : (myProgress.get(mediaId) || 0) >= episode ? ' done' : '';
-const title = queued ? `Wird gesendet, sobald ${listService()} wieder erreichbar ist` : failed ? 'Nicht gespeichert · Nochmal versuchen' : `Folge ${episode} gesehen (${listService()})`;
+const account = auth.name ? `${listService()} · ${auth.name}` : listService();
+const title = queued ? `Wird gesendet, sobald ${listService()} wieder erreichbar ist (${account})` : failed ? `Nicht gespeichert · Nochmal versuchen (${account})` : `Folge ${episode} gesehen (${account})`;
 return `${tickUndo(mediaId)}<button class="watch${state}" data-media="${mediaId}" data-ep="${episode}"${add ? ' data-add="1"' : ''}
-    title="${title}">${queued ? '⏳' : failed ? '↻' : '✓'}</button>`;
+    title="${esc(title)}" aria-label="${esc(title)}">${queued ? '⏳' : failed ? '↻' : '✓'}</button>`;
 };
 const before = new Map();
 $('list').addEventListener('click', e => {

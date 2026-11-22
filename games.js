@@ -1,7 +1,7 @@
 // Titel-Rätsel: English words from Guckplan titles, or public group AniLists
 // in Hard mode. Daily puzzles are independent of endlessly replayable rounds.
 import {englishTitleWords,titleEntries,approvedDailyEntries,scoreGuess,hardHintError,hashWord,pickEntry,pickFreshEntry,pickEndlessEntry,ANIME_WORDS} from './games-logic.mjs';
-import { showGameReward } from './game-rewards.mjs';
+import { rewardStatus, showGameReward } from './game-rewards.mjs';
 
 const $ = id => document.getElementById(id);
 const TRIES = 6;
@@ -32,6 +32,8 @@ const hardCache=new Map();
 let puzzle=null,state=null,typing='',allowed=new Set(),generation=0;
 let gameMode=load('titleGameMode','daily')==='endless'?'endless':'daily';
 let difficulty=['hard','extreme'].includes(load('titleGameDifficulty','normal'))?load('titleGameDifficulty','normal'):'normal';
+const requestedDaily = new URLSearchParams(location.search).get('daily');
+if (['normal','hard','extreme'].includes(requestedDaily)) { gameMode='daily'; difficulty=requestedDaily; }
 // Schwer and Extrem share the rules: use every hint, two optional hints
 const strict = level => level==='hard'||level==='extreme';
 // Extrem has four hints (Schwer two); the last one shows the title with the answer blanked out
@@ -192,11 +194,15 @@ function playerSeed(){
 function drawToday() {
   const today = berlinDay();
   const daily = level => load('titleGame:v2:' + level + ':daily:' + level + ':daily:' + today, null);
-  const title = [daily('normal'), daily('hard'), daily('extreme')].find(x => x?.guesses?.length) || null;
-  const stats = load('titleGameStats:v2:normal:daily', {});
+  const levels = [['normal','Einfach'],['hard','Schwer'],['extreme','Extrem']];
   const cover = load('animeCoverQuizV2', null), syn = load('synopsisPuzzleV1', null), quiz = load('animeQuizV1', null);
-  const t = !title ? ['open', 'Noch offen'] : !title.done ? ['open', `${title.guesses.length} von ${TRIES} Versuchen`]
-    : title.won ? ['won', `Gelöst in ${title.guesses.length}/${TRIES}`] : ['lost', 'Nicht gelöst'];
+  const wordle = levels.map(([level,label]) => {
+    const title = daily(level);
+    const status = !title ? 'Offen' : !title.done ? `${title.guesses.length}/${TRIES} Versuche`
+      : title.won ? `Gelöst · ${title.guesses.length}/${TRIES}` : 'Nicht gelöst';
+    const reward = rewardStatus('wordle',{day:today,mode:'daily',level,won:title?.won});
+    return `<a class="pill" href="?daily=${level}#board"><b>${label}</b><span>${status}</span>${reward ? `<small>${reward}</small>` : ''}</a>`;
+  }).join('');
   const c = cover?.day !== today || !cover.answers?.length ? ['open', 'Noch offen']
     : cover.total && cover.answers.length < cover.total ? ['open', `${cover.answers.length} von ${cover.total} Covern`]
     : ['won', Number.isFinite(cover.score) ? `${cover.score} / ${(cover.total || 5) * 100} Punkte` : 'Gespielt'];
@@ -204,14 +210,18 @@ function drawToday() {
     : syn.solved ? ['won', syn.tries.length === 1 ? 'Gelöst im 1. Versuch' : 'Gelöst im 2. Versuch'] : ['lost', 'Nicht gelöst'];
   const q = quiz?.day !== today || !quiz.answers?.length ? ['open', 'Noch offen']
     : !quiz.done ? ['open', `${quiz.answers.length} von ${quiz.total || 5} Fragen`] : ['won', `${quiz.score} / ${quiz.total || 5} richtig`];
-  const played = [t, c, y, q].filter(([, text]) => text !== 'Noch offen').length;
+  const played = Number(levels.some(([level]) => daily(level)?.guesses?.length)) + [c,y,q].filter(([, text]) => text !== 'Noch offen').length;
+  const coverReward = cover?.day===today && cover.answers?.length===5 ? rewardStatus('cover',{day:today,score:cover.score/100}) : '';
+  const quizReward = quiz?.day===today && quiz.done ? rewardStatus('quiz',{day:today,score:quiz.score}) : '';
   // each card says in a few words what the game is, then today's state
   const card = (href, name, about, [state, text], extra = '') => `<a class="games-card ${state}" href="${href}"><b>${name}</b><em>${about}</em><span>${text}</span>${extra}</a>`;
   $('gamesToday').innerHTML = `<div class="games-today-head"><b>Heute</b><span>${played} von 4 gespielt</span></div><div class="games-cards">`
-    + card('#board', 'Titel-Rätsel', 'Ein Wort aus einem Anime-Titel', t, stats.streak ? `<small>Serie: ${stats.streak}</small>` : '')
-    + card('cover-game.html', 'Anime Cover Quiz', 'Den Anime am Cover erkennen', c) + card('synopsis.html', 'Inhalts-Rätsel', 'Den Anime an der Handlung erkennen', y)
-    + card('trivia.html', 'Anime-Quiz', 'Fünf Fragen zu eurem Guckplan', q) + '</div>';
+    + `<div class="games-card"><b>Daily Wordle</b><div class="wordle-today">${wordle}</div></div>`
+    + card('cover-game.html', 'Cover-Rätsel', 'Den Anime am Cover erkennen', c, coverReward ? `<small>${coverReward}</small>` : '') + card('synopsis.html', 'Inhalts-Rätsel', 'Den Anime an der Handlung erkennen', y)
+    + card('trivia.html', 'Anime-Quiz', 'Fünf Fragen zu eurem Guckplan', q, quizReward ? `<small>${quizReward}</small>` : '') + '</div>';
 }
+window.addEventListener('game-reward-confirmed',drawToday);
+if (typeof Identity !== 'undefined') Identity.ready.then(drawToday);
 async function start() {
   const turn=++generation;
   const mode=gameMode,level=difficulty,day=berlinDay(),round=roundNumber();

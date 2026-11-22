@@ -38,7 +38,7 @@ localStorage.setItem('planUntil', JSON.stringify(planUntil));
 } catch {}
 if (typeof markStale === 'function' && !keepFresh) markStale();
 };
-let planTabGid = null;
+let planTabGid = new URLSearchParams(location.search).get('seasonTab');
 // A suggestion shared as a link (#vorschlag=…): tab, start times and the slots by show title
 const toLink = obj => btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromLink = text => JSON.parse(decodeURIComponent(escape(atob(text.replace(/-/g, '+').replace(/_/g, '/')))));
@@ -150,6 +150,7 @@ return m?.nextAiringEpisode?.episode === 1 ? m.nextAiringEpisode.airingAt * 1000
 }
 // Startwochen (idea 90): plan only the shows that have started by the chosen week ('' = all shows)
 let planWeek = '';
+let planCalendarDate = '';
 const mondayOf = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };
 const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function startWeeks(data) {
@@ -275,7 +276,8 @@ const everyone = data.people.reduce((mask, p, b) => mask | (1 << b), 0);
 const maskOf = person => person === EVERYONE ? everyone : data.people.includes(person) ? 1 << data.people.indexOf(person) : 0;
 const standard = minutesOf(planStarts.standard) ?? 19 * 60;
 const starts = PLAN_DAYS.map((day, d) => minutesOf(planStarts.days[d]) ?? standard);
-const busy = (planBusy || []).map(e => ({ mask: maskOf(e.person), all: e.person === EVERYONE, day: Number(e.day), from: minutesOf(e.from), to: minutesOf(e.to) }))
+const manual = (planBusy || []).filter(e => !data.calendarBusy || e.note !== 'Abwesend (wiederkehrend)');
+const busy = [...manual, ...(data.calendarBusy || [])].map(e => ({ mask: maskOf(e.person), all: e.person === EVERYONE, day: Number(e.day), from: minutesOf(e.from), to: minutesOf(e.to) }))
 .filter(e => e.mask);
 const overlaps = (e, at) => e.from === null || e.to === null || (at < e.to && at + SLOT_LENGTH > e.from);
 const times = starts.map((start, d) => {
@@ -583,6 +585,7 @@ planTabGid = tab.gid;
 $('planSetup').innerHTML = '';
 $('planOut').innerHTML = `<div class="status">Lese ${esc(tab.name)} und suche die Release-Zeiten…</div>`;
 const appointmentRows = !planBusy ? seasonplanRows().catch(() => []) : null;
+const absenceSnapshot = loadPlannerAbsences();
 let data;
 try {
 data = await plannerData(tab);
@@ -621,7 +624,7 @@ $('tabName').textContent = planTest ? 'Testmodus · ausgedachte Stimmen, am Shee
 document.body.classList.toggle('plan-testing', planTest);
 bindPlannerSetup(data);
 if (planOutcome?.tab === tab.gid) showPlan(data, planOutcome.plan);
-else generatePlan(data);
+else generatePlan(data, false, absenceSnapshot);
 }
 let planOpen = { avail: true };
 try { planOpen = JSON.parse(localStorage.getItem('planOpen')) || planOpen; } catch {}
@@ -660,14 +663,14 @@ return `<div class="plan-setup-head">
     <div class="plan-settings-body">
     ${group('avail', 'Wer kann wann', offDays ? `${offDays}× nicht da` : '', `
       <label class="plan-start">Start <input id="planStandard" class="pill" value="${esc(planStarts.standard)}" inputmode="numeric" maxlength="5" aria-label="Standard-Startzeit"></label>
+      <label class="plan-calendar-date">Woche für einmalige Abwesenheiten <input id="planCalendarDate" type="date" value="${esc(planCalendarDate)}"></label>
       <p class="plan-hint">Tag antippen = an dem Tag nicht da. „Bis“ = spätestens fertig um.</p>
       <div class="avail">${header}${starts}${grid}</div>`)}
-    ${group('busy', 'Feste Termine', planBusy?.length || '', `
+    ${group('busy', 'Feste Termine', (planBusy || []).filter(e => e.note !== 'Abwesend (wiederkehrend)').length || '', `
       <p class="plan-hint">Zeiten, in denen jemand nicht kann. „Alle“ lässt die Zeit ganz frei.</p>
       <div id="busyList" class="busy-list">${busyRows(data)}</div>
       <div class="plan-actions busy-actions">
         <button id="busyAdd" class="pill">+ Termin</button>
-        <button id="busyAbsences" class="pill" title="Wiederkehrende Abwesenheiten (Abwesenheiten › Wiederkehrend) als Termine dazunehmen">Aus Abwesenheiten</button>
         <button id="busyReload" class="pill" title="Termine aus dem Tab „Seasonpläne“ übernehmen (ersetzt die Liste)"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Aus Seasonpläne</button>
       </div>`)}
     ${group('fixed', 'Serien festlegen', planFixed.length || '', `
@@ -703,18 +706,31 @@ return planFixed.map((f, i) => `
       ${removeButton}
     </div>`).join('');
 }
-function absenceBusy(rules, people, today) {
-return (Array.isArray(rules) ? rules : []).flatMap(r => {
-  const person = people.find(p => norm(p) === norm(r?.person || ''));
-  if (!person || r.maybe || !Array.isArray(r.weekdays) || (r.end && r.end < today)) return [];
-  const from = r.from || (r.until ? '12:00' : ''), to = r.from ? '04:59' : r.until || '';
-  return r.weekdays.filter(d => Number.isInteger(d) && d >= 0 && d <= 6).map(day => ({ person, day, from, to, note: 'Abwesend (wiederkehrend)' }));
-});
+function absenceBusy(rules, people, week, dated = []) {
+ const monday = Date.parse(week + 'T12:00:00Z');
+ const matches = new Map();
+ const add = (name, day, rule, note) => {
+  const person = people.find(p => norm(p) === norm(name));
+  if (!person || rule.maybe) return;
+  const from = rule.from || (rule.until ? '12:00' : ''), to = rule.from ? '05:59' : rule.until || '';
+  matches.set(JSON.stringify([person, day, from, to]), {person, day, from, to, note});
+ };
+ for (let day = 0; day < 7; day++) {
+  const date = new Date(monday + day * 86400000).toISOString().slice(0, 10);
+  for (const rule of rules || []) {
+   if (rule?.weekdays?.includes(day) && (!rule.start || date >= rule.start)
+    && (!rule.end || date <= rule.end) && !rule.skip?.includes(date))
+    add(rule.person, day, rule, 'Abwesend (wiederkehrend)');
+  }
+  for (const entry of dated || []) if (entry?.day === date)
+   for (const person of entry.people || []) add(person, day, entry, 'Abwesend (diese Woche)');
+ }
+ return [...matches.values()];
 }
 function busyRows(data) {
-if (!planBusy?.length) return '<div class="ep busy-empty">Keine.</div>';
+if (!planBusy?.some(e => e.note !== 'Abwesend (wiederkehrend)')) return '<div class="ep busy-empty">Keine.</div>';
 const who = [[EVERYONE, 'Alle'], ...data.people.map(p => [p, p])];
-return planBusy.map((e, i) => `
+return planBusy.flatMap((e, i) => e.note === 'Abwesend (wiederkehrend)' ? [] : [`
     <div class="busy-row" data-i="${i}">
       <select class="pill" data-field="person" aria-label="Wer">${selectOptions(who, e.person)}</select>
       <select class="pill" data-field="day" aria-label="Tag">${selectOptions(PLAN_DAYS_SHORT.map((d, j) => [j, d]), e.day)}</select>
@@ -722,10 +738,10 @@ return planBusy.map((e, i) => `
       <input class="pill busy-time" data-field="to" value="${esc(e.to || '')}" placeholder="bis" inputmode="numeric" maxlength="5" aria-label="Bis">
       ${removeButton}
       <input class="pill busy-note" data-field="note" value="${esc(e.note || '')}" placeholder="Notiz" aria-label="Notiz">
-    </div>`).join('');
+    </div>`]).join('');
 }
 function bindPlannerSetup(data) {
-$('planTab').onchange = () => { planTabGid = $('planTab').value; planOutcome = null; planWeek = ''; loadPlanner(); };
+$('planTab').onchange = () => { planTabGid = $('planTab').value; planOutcome = null; planWeek = ''; planCalendarDate = ''; loadPlanner(); };
 if ($('planWeek')) $('planWeek').onchange = () => { planWeek = $('planWeek').value; planOutcome = null; planHistory = []; loadPlanner(); };
 for (const d of document.querySelectorAll('.plan-group'))
 d.ontoggle = () => { planOpen[d.dataset.group] = d.open; try { localStorage.setItem('planOpen', JSON.stringify(planOpen)); } catch {} };
@@ -737,7 +753,7 @@ if (n) summary.insertAdjacentHTML('beforeend', `<span class="plan-count">${n}</s
 const recount = () => {
 const offDays = Object.values(planUnavailable).reduce((n, days) => n + days.length, 0);
 count('avail', offDays ? `${offDays}× nicht da` : '');
-count('busy', planBusy.length);
+count('busy', planBusy.filter(e => e.note !== 'Abwesend (wiederkehrend)').length);
 count('fixed', planFixed.length);
 count('rules', (planMoves !== 'rarely' ? 1 : 0) + Object.keys(planBreaks).length);
 };
@@ -748,6 +764,7 @@ $('planStandard').value = planStarts.standard;
 for (const input of document.querySelectorAll('.avail-start:not(.avail-until)')) input.placeholder = planStarts.standard;
 changed();
 };
+$('planCalendarDate').onchange = () => { planCalendarDate = $('planCalendarDate').value; changed(); };
 for (const input of document.querySelectorAll('.avail-until'))
 input.onchange = () => {
 const p = input.dataset.person;
@@ -781,17 +798,6 @@ row.querySelector('.busy-remove').onclick = () => { planBusy.splice(Number(row.d
 };
 bindBusy();
 $('busyAdd').onclick = () => { planBusy.push({ person: EVERYONE, day: 0, from: '', to: '', note: '' }); changed(); redrawBusy(); };
-// U74: recurring absences from moves.json as busy times (whole day, "ab" to the end of the night, "bis" until then)
-$('busyAbsences').onclick = async () => {
-let rules;
-try { rules = (await (await fetch('moves.json', { cache: 'no-cache' })).json()).absentRules || []; } catch { notice('Abwesenheiten konnten nicht gelesen werden'); return; }
-const today = new Date().toISOString().slice(0, 10);
-const added = absenceBusy(rules, data.people, today).filter(e => !planBusy.some(b => b.person === e.person && Number(b.day) === e.day && (b.from || '') === e.from && (b.to || '') === e.to));
-planBusy.push(...added);
-changed();
-redrawBusy();
-notice(added.length ? `${added.length} ${added.length === 1 ? 'Termin' : 'Termine'} aus Abwesenheiten übernommen` : 'Keine neuen wiederkehrenden Abwesenheiten');
-};
 $('busyReload').onclick = async () => {
 try { planBusy = await seasonplanBusy(data); } catch { notice('Seasonpläne konnte nicht gelesen werden'); return; }
 changed();
@@ -947,7 +953,23 @@ loadPlanner();
 notice(fill === 'sheet' ? 'Test-Stimmen wie im Sheet' : fill === 'no' ? 'Alle auf Nein gesetzt' : 'Zufällig gefüllt');
 };
 }
-async function generatePlan(data, focusResult = false) {
+const loadPlannerAbsences = () => fetch('moves.json',{cache:'no-cache', signal:AbortSignal.timeout(3000)})
+ .then(response=>response.ok ? response.json() : null).catch(()=>null);
+async function plannerCalendar(data, snapshot) {
+ const berlin = new Intl.DateTimeFormat('en-CA',{ timeZone:'Europe/Berlin' });
+ const reference = planCalendarDate || planWeek;
+ const date = reference || berlin.format(new Date(Math.max(Date.now(), data.tab.start || 0)));
+ const noon = new Date(date + 'T12:00:00Z');
+ const week = new Date(+noon - (noon.getUTCDay() + 6) % 7 * 86400000).toISOString().slice(0,10);
+ try {
+  const calendar = await (snapshot || loadPlannerAbsences());
+  if (!calendar) throw Error('Abwesenheiten nicht erreichbar');
+  return {calendarWeek:week,calendarBusy:absenceBusy(calendar.absentRules,data.people,week,reference ? calendar.absent : []),calendarError:false};
+ } catch {
+  return {calendarWeek:week,calendarBusy:data.calendarWeek===week ? data.calendarBusy : null,calendarError:true};
+ }
+}
+async function generatePlan(data, focusResult = false, snapshot = null) {
 const out = $('planOut');
 if (!out||plannerRun) return;
 if (!data.shows.length) { out.innerHTML = (planTest ? testPanel(data) : '') + '<div class="status">In diesem Tab hat noch niemand eine Serie gewählt.</div>'; if (planTest) bindTestPanel(data); return; }
@@ -960,7 +982,16 @@ out.innerHTML = '<div class="status plan-busy"><b>Vorschlag wird berechnet</b><p
 $('planCancel').onclick=()=>{job.cancelled=true;};
 if(focusResult)$('planCancel').focus();
 try {
- const plan=await findPlan(planContext(data),f=>{if(active())$('planProgress').value=Math.round(f*100);},
+ const calendar = await plannerCalendar(data,snapshot);
+ if (!active() || job.cancelled) {
+  if (active()) {
+   if (previous) showPlan(data, previous);
+   else out.innerHTML='<div class="status" role="status">Berechnung abgebrochen.</div>';
+  }
+  return;
+ }
+ const preview={...data,...calendar};
+ const plan=await findPlan(planContext(preview),f=>{if(active())$('planProgress').value=Math.round(f*100);},
   ()=>active()&&!job.cancelled&&job.settings===plannerSettingsVersion);
  if(!active())return;
  if(!plan||job.cancelled||job.settings!==plannerSettingsVersion){
@@ -974,6 +1005,7 @@ try {
  $('planRun').classList.remove('stale');
  $('planStale').hidden=true;
  planOutcome={tab:data.tab.gid,plan};
+ Object.assign(data,calendar);
  planHistory=[];
  showPlan(data,plan);
  if(focusResult)$('planResultTitle')?.focus();
@@ -1026,6 +1058,10 @@ const stats = `<div class="plan-stats">
   </div>`;
 const problems = result.problems.length ? `<details class="warning"><summary>${result.problems.length} ${result.problems.length === 1 ? 'Planungskonflikt' : 'Planungskonflikte'} prüfen</summary>
     <ul>${result.problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></details>` : '';
+const calendarInfo = data.calendarError ? '<p class="warning">Abwesenheiten konnten nicht aktualisiert werden. Mit „Neu erstellen“ erneut versuchen.</p>'
+ : data.calendarBusy?.length ? `<details class="plan-changes"><summary><span>Abwesenheiten <span class="plan-count">${data.calendarBusy.length}</span></span></summary>
+ <p class="ep">Woche ab ${esc(data.calendarWeek.split('-').reverse().join('.'))}</p>
+ <div class="plan-calendar-items">${data.calendarBusy.map(e => `<div>${PLAN_DAYS_SHORT[e.day]} · ${esc(e.person)} · ${e.note.includes('wiederkehrend') ? 'wöchentlich' : 'einmalig'}${e.from && e.to==='05:59' ? ' · ab '+esc(e.from) : e.to ? ' · bis '+esc(e.to) : ' · ganztägig'}</div>`).join('')}</div></details>` : '';
 const chips = people => `<span class="who">${people.map(p => `<span style="${personStyle(p)}">${esc(p)}</span>`).join('')}</span>`;
 const changesOpen = (() => { try { return localStorage.getItem('planChangesOpen') === 'true'; } catch { return false; } })();
 const changeList = `<details class="plan-changes" id="planChanges"${changesOpen ? ' open' : ''}><summary><span>Auswertung <span class="plan-count">${changes.length} ${changes.length === 1 ? 'Änderung' : 'Änderungen'}</span></span></summary><div class="plan-review">${stats}<h3>${base ? `Unterschied zu ${esc(base.name)}` : 'Was sich ändert'}</h3>${changes.length
@@ -1119,6 +1155,9 @@ const actions = `<div class="plan-actions plan-toolbar">
       <div id="planVariantMenu" class="popover plan-export-menu" hidden>
         <button id="planAgain" title="Noch einmal rechnen: oft gibt es mehrere gleich gute Pläne"><b>Anderer Vorschlag</b></button>
         <button id="planDense" aria-pressed="${planDense}"><b>Kompakte Ansicht</b><span aria-hidden="true">${planDense ? '✓' : ''}</span></button>
+        <details class="plan-season-links"><summary>Diese Season öffnen</summary>${[
+         ['wrapped.html','Wrapped'],['awards.html','Awards'],['tierlist.html','Tier-Liste'],['troddl.html','Troddl'],['boerse.html','Börse'],
+        ].map(([url,label])=>`<a href="${url}?season=${encodeURIComponent(data.tab.name.replace(/^Guckplan\s+/i,''))}">${label}</a>`).join('')}</details>
         <div class="plan-menu-label">Varianten${variants.length ? ` · ${variants.length}` : ''}</div>
         <button id="planVariantSave"><b>Diesen Vorschlag speichern</b><small>Als „Variante ${variants.length + 1}“, mit allen Änderungen von Hand</small></button>
         ${base ? '<button data-variant-compare=""><b>Wieder mit dem Guckplan vergleichen</b></button>' : ''}
@@ -1137,7 +1176,7 @@ const dayLinks = PLAN_DAYS.map((day,d) => planView === 'now' && !now.days[d].len
 const dayNavigation = dayLinks ? `<nav class="plan-day-nav" aria-label="Zu einem Wochentag springen">${dayLinks}</nav>` : '';
 const count = planView === 'now' ? was.size + now.unplaced.length : will.size;
 const overview = `<div class="plan-overview"><h2 id="planResultTitle" tabindex="-1">Wochenplan</h2><span>${count} ${count === 1 ? 'Serie' : 'Serien'}</span></div>`;
-$('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + dayNavigation + '</div>' + problems + breaks + changeList + '</div></details>' + days + unplaced;
+$('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + dayNavigation + '</div>' + problems + breaks + calendarInfo + changeList + '</div></details>' + days + unplaced;
 for(const button of $('planOut').querySelectorAll('[data-plan-jump]')) button.onclick = () => {
  const day = $('planDay' + button.dataset.planJump);
  day.focus({preventScroll:true});

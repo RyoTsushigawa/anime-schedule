@@ -14,7 +14,7 @@ function page({ today = '2026-12-25', tabs = [{ name: 'Guckplan Winter 2027' }] 
   const box = { hidden: true, innerHTML: '' };
   const RealDate = globalThis.Date;
   class FakeDate extends RealDate { static now() { return RealDate.parse(today + 'T12:00:00Z'); } }
-  const env = { current: { name: 'Winter 2027' }, pv: () => box, Date: FakeDate,
+  const env = { current: { name: 'Winter 2027', gid:'234' }, pv: () => box, Date: FakeDate,
     norm: s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''), safeText: s => String(s),
     shows: [
       { key: 'a', title: 'Alpha', english: 'Alpha EN', votes: ja('Rei', 'Ryo', 'Marvin') },
@@ -31,7 +31,8 @@ test('lists shows with enough Ja and no slot, most votes first', async () => {
   const p = page();
   await p.run();
   assert.equal(p.box.hidden, false);
-  assert.match(p.box.innerHTML, /Guckplan Winter 2027\): Alpha EN <small>3× Ja<\/small> · Epsilon <small>2× Ja<\/small> · Gamma <small>2× Ja<\/small>$/);
+  assert.match(p.box.innerHTML, /Guckplan Winter 2027\): Alpha EN <small>3× Ja<\/small> · Epsilon <small>2× Ja<\/small> · Gamma <small>2× Ja<\/small>/);
+  assert.match(p.box.innerHTML, /href="planner\.html\?seasonTab=234">Im Planer öffnen/);
   assert.doesNotMatch(p.box.innerHTML, /Beta|Delta/);
 });
 test('outside the two weeks around the start nothing shows', async () => {

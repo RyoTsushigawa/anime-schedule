@@ -358,7 +358,8 @@ async function loadSlotCheck(){
   const open=shows.map(s=>({s,ja:yes(s)})).filter(({s,ja})=>{const p=slots.get(norm(s.title))||(s.english&&slots.get(norm(s.english)));return ja>=2&&!(p?.tag&&p?.time);})
    .sort((a,b)=>b.ja-a.ja||(a.s.english||a.s.title).localeCompare(b.s.english||b.s.title,'de'));
   if(!open.length)return;
-  box.innerHTML='<b>Noch ohne Platz im Guckplan</b> ('+safeText(plan?plan.name:'Guckplan '+tab.name+' fehlt noch')+'): '+open.map(({s,ja})=>safeText(s.english||s.title)+' <small>'+ja+'× Ja</small>').join(' · ');
+  box.innerHTML='<b>Noch ohne Platz im Guckplan</b> ('+safeText(plan?plan.name:'Guckplan '+tab.name+' fehlt noch')+'): '+open.map(({s,ja})=>safeText(s.english||s.title)+' <small>'+ja+'× Ja</small>').join(' · ')
+   + ' <a class="pill" href="planner.html?seasonTab='+encodeURIComponent(tab.gid)+'">Im Planer öffnen</a>';
   box.hidden=false;
  }catch(error){console.warn('Guckplan-Abgleich nicht verfügbar:',error);}
 }

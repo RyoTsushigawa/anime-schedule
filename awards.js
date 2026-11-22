@@ -122,7 +122,19 @@ function updateAwardsCopy() {
   const submit = $('awardsSubmit');
   if (submit) submit.disabled = !ballotSummary().length || (!!ID && !ID.canAct(personSelect.value)) || !!shared?.closed;
   const filled = awardCategories.filter(([id]) => !skipped.has(id) && (ballot[id] || []).some(Boolean)).length;
-  const open = awardCategories.filter(([id, , kind]) => !skipped.has(id) && !(ballot[id] || []).some(Boolean) && !noChoice(kind)).length;
+  const remaining = awardCategories.filter(([id, , kind]) => !skipped.has(id) && !(ballot[id] || []).some(Boolean) && !noChoice(kind));
+  const open = remaining.length;
+  const next = $('awardsNextOpen');
+  if (next) {
+    next.hidden = !open || revealed() || !!shared?.closed;
+    next.onclick = () => {
+      const target = ballotElement.querySelector(`[data-category="${remaining[0][0]}"]`);
+      if (!target) return;
+      target.closest('details').open = true;
+      target.querySelector('.awards-place :is(input, select)')?.focus();
+      target.scrollIntoView({block:'center'});
+    };
+  }
   $('awardsProgress').textContent = `${filled} von ${awardCategories.length} Kategorien ausgefüllt` + (skipped.size ? ` · ${skipped.size} ausgelassen` : '') + (open ? ` · ${open} offen` : '');
 }
 function saveDraft() {
@@ -687,7 +699,8 @@ async function startAwards() {
   let tabs;
   try { tabs = await guckplanTabs(); } catch { tabs = []; }
   if (!tabs.length) tabs = [FALLBACK_TAB];
-  const current = tabFor(tabs, Date.now()) || tabs[0];
+  const season = new URLSearchParams(location.search).get('season');
+  const current = tabs.find(tab=>tab.name.replace(/^Guckplan\s+/i,'')===season) || tabFor(tabs, Date.now()) || tabs[0];
   seasonSelect.replaceChildren(...tabs.map(tab => new Option(
     tab.name.replace(/^Guckplan\s+/i, ''), tab.gid
   )));

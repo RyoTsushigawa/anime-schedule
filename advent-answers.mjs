@@ -45,6 +45,7 @@ export async function mountAnswers(host,door,dependencies={}){
    else for(const a of answers){const card=element('article',null,'advent-group-answer');card.append(element('b',a.person),element('p',a.text));list.append(card);}
   }
   function choose(){person=select.value;identity.draw(authBox,person,()=>{form.hidden=!identity.canAct(person);});form.hidden=!person||!identity.canAct(person);
+   if (person && answers.some(a=>a.person===person)) dependencies.onAnswered?.();
    input.value=readDraft()??answers.find(a=>a.person===person)?.text??'';count.textContent=`${input.value.length} / 1000`;
   }
   async function call(method,body){
@@ -65,6 +66,7 @@ export async function mountAnswers(host,door,dependencies={}){
    try{const data=await call('POST',{year:2026,door,person:author,text});
     try{storage.removeItem(`advent-draft:2026:${door}:${author}`);}catch{}
     if(!host.isConnected)return;answers=answers.filter(a=>a.person!==author).concat(data.answer).sort((a,b)=>a.person.localeCompare(b.person,'de'));drawList();
+    dependencies.onAnswered?.();
     status.textContent='Gespeichert. Eure Gruppe kann deine Antwort hier lesen – auch morgen.';
    }catch(e){if(host.isConnected)status.textContent=notSaved(e)+' Dein Entwurf bleibt erhalten.';}
    finally{busy=false;select.disabled=input.disabled=save.disabled=refresh.disabled=false;}

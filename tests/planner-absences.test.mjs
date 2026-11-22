@@ -17,8 +17,14 @@ test('whole day, ab and bis become busy times; spontan da, ended rules and unkno
     { person: 'Terra', weekdays: [4], start: '2026-01-01', end: '2026-02-01' },
     { person: 'Stranger', weekdays: [6], start: '2026-11-01' },
   ];
-  const out = absenceBusy(rules, ['Sophie', 'Rei', 'Belly', 'MaRyo', 'Terra'], '2026-11-13');
+  const out = absenceBusy(rules, ['Sophie', 'Rei', 'Belly', 'MaRyo', 'Terra'], '2026-11-09');
   assert.deepEqual(out.map(e => [e.person, e.day, e.from, e.to]), [
-    ['Sophie', 5, '', ''], ['Rei', 0, '21:00', '04:59'], ['Rei', 3, '21:00', '04:59'], ['Belly', 2, '12:00', '20:30']]);
+    ['Rei', 0, '21:00', '05:59'], ['Belly', 2, '12:00', '20:30'], ['Rei', 3, '21:00', '05:59'], ['Sophie', 5, '', '']]);
   assert.ok(out.every(e => /wiederkehrend/.test(e.note)));
+});
+
+test('an applied calendar week honors the rule start, end, exceptions and dated absences', () => {
+ const out = absenceBusy([{person:'Rei', weekdays:[0,1,2,3], start:'2026-11-10', end:'2026-11-11', skip:['2026-11-11']}],
+  ['Rei','Blue'], '2026-11-09', [{day:'2026-11-13',people:['Blue']},{day:'2026-11-20',people:['Blue']}]);
+ assert.deepEqual(out.map(e=>[e.person,e.day]), [['Rei',1],['Blue',4]]);
 });

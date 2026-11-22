@@ -7,16 +7,24 @@ const preview=new URLSearchParams(location.search).get('preview')==='1';
 let currentDoor=0;
 let storage;try{storage=localStorage;}catch{}
 let opened=readOpened(storage),lastTrigger=null;
+let answered = new Set();
+try { answered = new Set(JSON.parse(storage.getItem('advent-answered:'+CALENDAR_YEAR) || '[]')); } catch {}
+function markAnswered(n) {
+ if (preview || !n || answered.has(n)) return;
+ answered.add(n);
+ try { storage.setItem('advent-answered:'+CALENDAR_YEAR, JSON.stringify([...answered])); } catch {}
+ render();
+}
 const types={quiz:'Anime-Quiz',challenge:'Mini-Challenge',prompt:'Für die Runde'};
 function el(tag,text,className){const node=document.createElement(tag);if(text)node.textContent=text;if(className)node.className=className;return node;}
 function render(){
  const state=calendarState();
  $('adventDoors').replaceChildren(...doors.map((_,i)=>{
-  const n=i+1,available=preview||n<=state.available,seen=!preview&&opened.has(n)&&available,b=el('button',null,'advent-door');b.type='button';b.dataset.day=n;
-  b.setAttribute('aria-disabled',String(!available));b.setAttribute('aria-label',`${n}. Dezember · ${available?seen?'schon geöffnet':'Türchen öffnen':'noch geschlossen'}`);
+  const n=i+1,available=preview||n<=state.available,seen=!preview&&opened.has(n)&&available,done=seen&&answered.has(n),b=el('button',null,'advent-door');b.type='button';b.dataset.day=n;
+  b.setAttribute('aria-disabled',String(!available));b.setAttribute('aria-label',`${n}. Dezember · ${available?done?'beantwortet':seen?'schon geöffnet':'Türchen öffnen':'noch geschlossen'}`);
   b.classList.toggle('is-open',seen);b.classList.toggle('is-today',state.today===n);
   const verdict=preview?review.doors?.[n]?.status:'';if(verdict)b.dataset.review=verdict;
-  b.append(el('span',String(n).padStart(2,'0'),'door-number'),el('span',preview?(verdict==='ok'?'✓ Passt':verdict==='change'?'✎ Ändern':'Offen'):state.today===n?'Heute':seen?'Noch einmal':available?'Öffnen':`${n}. Dezember`,'door-note'));
+  b.append(el('span',String(n).padStart(2,'0'),'door-number'),el('span',preview?(verdict==='ok'?'✓ Passt':verdict==='change'?'✎ Ändern':'Offen'):done?'✓ Beantwortet':seen?'Geöffnet':state.today===n?'Heute':available?'Öffnen':`${n}. Dezember`,'door-note'));
   b.addEventListener('click',()=>openDoor(n,b));return b;
  }));
  $('adventCount').textContent=`${[...opened].filter(n=>n<=state.available).length} von 24 geöffnet`;
@@ -37,10 +45,11 @@ function openDoor(n,trigger){
   item.options.forEach((option,i)=>{const b=el('button',option);b.type='button';b.addEventListener('click',()=>{
    [...choices.children].forEach((button,j)=>{button.disabled=true;button.classList.toggle('correct',j===item.answer);});
    answer.textContent=(i===item.answer?'Richtig! ':'Fast! ')+item.explanation;answer.hidden=false;
+   markAnswered(n);
   });choices.append(b);});body.append(choices,answer);
  }else body.append(el('p',item.note,'advent-prompt-note'));
  if(n&&!preview){opened.add(n);if(!writeOpened(storage,opened))body.append(el('p','Dein Browser kann den Fortschritt gerade nicht speichern. Die Türchen funktionieren trotzdem.','advent-prompt-note'));render();}
- if(!preview){const answers=el('section',null,'advent-answers');body.append(answers);mountAnswers(answers,n||0,{chain:!!item.chain});}
+ if(!preview){const answers=el('section',null,'advent-answers');body.append(answers);mountAnswers(answers,n||0,{chain:!!item.chain,onAnswered:()=>markAnswered(n)});}
  else if(n){const box=el('section',null,'advent-answers advent-review-box');body.append(box);mountReview(box,n,render);}
  $('adventReviewNav').hidden=!preview||!n;
  $('adventPrev').disabled=n<=1;$('adventNext').disabled=n>=24;

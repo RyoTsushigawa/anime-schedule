@@ -11,6 +11,22 @@ export function gameTaler(kind, result) {
 }
 
 let roster;
+const receiptKey = (kind, {day,level}, person) => `gameReceipt:${kind}:${level || ''}:${day}:${person}`;
+const receiptOwner = (kind, {day,level}) => `gameReceiptOwner:${kind}:${level || ''}:${day}`;
+export function rewardStatus(kind, result) {
+ const amount = gameTaler(kind,result);
+ if (!amount) return '';
+ try {
+  const people = typeof Identity === 'undefined' ? [] : Identity.myPeople();
+  const last = localStorage.getItem(receiptOwner(kind,result));
+  if (!people.length && last && typeof Identity !== 'undefined' && Identity.canAct(last)) people.push(last);
+  for (const person of people) {
+   const receipt = localStorage.getItem(receiptKey(kind,result,person));
+   if (receipt !== null) return Number(receipt) ? `+${Number(receipt)} Taler gutgeschrieben` : 'Taler gutgeschrieben';
+  }
+ } catch {}
+ return `${amount} Taler verfügbar`;
+}
 async function rewardPeople() {
  roster ||= guckplanTabs().then(tabs => loadPlan(tabFor(tabs, Date.now())))
   .then(plan => plan.people.flatMap(person => person === 'MaRyo' ? ['Marvin','Ryo'] : [person]))
@@ -75,6 +91,11 @@ export function showGameReward(box, kind, result, knownPeople = []) {
     throw new Error(data.error || 'Fehler ' + response.status);
    form.querySelector('label').hidden = claim.hidden = true;
    identity.replaceChildren();
+   try {
+    localStorage.setItem(receiptKey(kind,result,person),String(response.ok ? data.earned : 0));
+    localStorage.setItem(receiptOwner(kind,result),person);
+   } catch {}
+   window.dispatchEvent(new Event('game-reward-confirmed'));
    message.textContent = response.ok ? `+${data.earned} Taler auf dem Börsenkonto von ${person}.`
     : `Heute schon gutgeschrieben (${person}).`;
   } catch(error) { message.textContent = notSaved(error,'Nicht gutgeschrieben'); }

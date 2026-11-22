@@ -136,6 +136,7 @@ textarea{width:100%;min-height:120px;background:var(--ice);border:1px solid var(
     <div id="fam" class="fams"></div>
     <div class="tools">
       <input id="q" class="grow" type="search" placeholder="Search Pokémon (DE / EN) or set" aria-label="Search Pokémon (DE / EN) or set">
+      <label class="own-toggle"><input id="hide" type="checkbox"> Missing only</label>
       <select id="expansion" aria-label="Filter by expansion"><option value="">All expansions</option></select>
       <select id="sort" aria-label="Sort cards">
         <option value="name">Sort by name</option>
@@ -152,7 +153,6 @@ textarea{width:100%;min-height:120px;background:var(--ice);border:1px solid var(
               <option value="Japanese">Japanese</option>
               <option value="Chinese">Chinese</option>
             </select></label>
-          <label class="own-toggle"><input id="hide" type="checkbox"> Hide owned</label>
           <label class="own-toggle"><input id="x-cameo" type="checkbox"> <span id="x-cameo-label">Leave out cameos</span></label>
           <label class="own-toggle"><input id="x-noprice" type="checkbox"> <span id="x-noprice-label">Leave out cards with no price</span></label>
         </div>

@@ -48,12 +48,14 @@ const reactBar = r => !r.id ? '' : `<div class="troddl-react">${REACTIONS.map(e 
   const n = r.reactions?.[e] || 0, on = !!r.myReactions?.includes(e);
   return `<button type="button" class="troddl-react-btn${on ? ' on' : ''}" data-react="${e}" data-review="${r.id}" aria-pressed="${on}"${r.mine ? ' disabled title="Deine eigene Review"' : ''} aria-label="${e}: ${n}">${e}${n ? `<span>${n}</span>` : ''}</button>`;
 }).join('')}</div>`;
+let linkedSeason = new URLSearchParams(location.search).get('season');
 function drawList() {
   const season = $('troddlSeason').value, sort = $('troddlSort').value;
   const shows = [...summarize(data.reviews).values()];
   const seasons = [...new Set(shows.map(s => s.season).filter(Boolean))].sort((a, b) => seasonKey(b) - seasonKey(a));
   $('troddlSeason').replaceChildren(new Option('Alle', ''), ...seasons.map(s => new Option(s, s)));
-  $('troddlSeason').value = seasons.includes(season) ? season : '';
+  $('troddlSeason').value = seasons.includes(linkedSeason) ? linkedSeason : seasons.includes(season) ? season : '';
+  if (seasons.length) linkedSeason = null;
   const list = shows.filter(s => !$('troddlSeason').value || s.season === $('troddlSeason').value);
   list.sort(sort === 'new' ? (a, b) => String(b.latest.editedAt || b.latest.at).localeCompare(String(a.latest.editedAt || a.latest.at))
     : sort === 'count' ? (a, b) => b.count - a.count || (b.rating ?? -1) - (a.rating ?? -1)
@@ -82,7 +84,7 @@ async function load() {
     data = r; unreachable = false;
     $('troddlStatus').textContent = can ? (r.me ? '' : 'Nicht bestätigt: lade die Seite neu oder prüf die PIN.') : who ? `Bestätige oben, dass du ${who} bist, um Reviews zu schreiben.` : '';
   } catch (e) { if (mine === turn) { unreachable = true; $('troddlStatus').textContent = failText(e, 'Troddl ist gerade nicht erreichbar'); } }
-  drawPen(); drawList(); drawTodo();
+  drawPen(); drawList(); drawTodo(); drawDrafts();
 }
 
 // "Noch zu bewerten": what you finished on AniList lately (four months) and haven't reviewed, only for you
@@ -110,6 +112,36 @@ async function drawTodo() {
 // writing, in three steps: which anime (your recent list or a search), how good, and the text.
 // A draft stays in this browser until it is published.
 const draftKey = () => `troddl-draft:${person()}:${editing?.mediaId || ''}`;
+function drawDrafts() {
+  const box = $('troddlDrafts');
+  if (!box) return;
+  box.replaceChildren();
+  box.hidden = true;
+  if (!person() || !data.me?.pen) return;
+  const prefix = `troddl-draft:${person()}:`;
+  let drafts = [];
+  try {
+    drafts = Object.keys(localStorage).filter(key=>key.startsWith(prefix)).map(key=>({
+      id:Number(key.slice(prefix.length)), ...JSON.parse(localStorage.getItem(key))
+    })).filter(draft=>draft.id && draft.text?.trim()).sort((a,b)=>b.at-a.at);
+  } catch {}
+  for (const draft of drafts) {
+    const button = Object.assign(document.createElement('button'), {type:'button',className:'pill',
+      textContent:draft.show?.title ? 'Weiterschreiben · ' + draft.show.title : 'Weiterschreiben · AniList #' + draft.id});
+    button.onclick = async () => {
+      const owner = person();
+      try {
+        button.disabled = true;
+        const show = draft.show || showFrom((await anilist('query($id:Int){Media(id:$id,type:ANIME){id title{romaji english} coverImage{medium} season seasonYear}}',{id:draft.id})).Media);
+        if (person()===owner) openWriter(show);
+      } catch { $('troddlStatus').textContent = 'Titel des Entwurfs konnte nicht geladen werden. Du kannst ihn über die Anime-Suche öffnen.'; }
+      finally { button.disabled = false; }
+    };
+    box.append(button);
+  }
+  box.hidden = !drafts.length;
+}
+$('troddlDlg').addEventListener('close',drawDrafts);
 const WORDS = [[90, 'Meisterwerk'], [75, 'Sehr gut'], [60, 'Gut'], [50, 'Durchwachsen'], [30, 'Schwach'], [0, 'Zeitverschwendung']];
 const scoreWord = n => WORDS.find(([min]) => n >= min)[1];
 function scoreTo(v) {
@@ -128,7 +160,7 @@ function check(save = true) {
   $('troddlWhy').textContent = !editing ? 'Erst einen Anime wählen' : left ? `Noch ${left} Zeichen` : n > MAX_TEXT ? 'Zu lang' : '';
   $('troddlSave').disabled = !editing || !!left || n > MAX_TEXT;
   for (const id of ['troddlStepScore', 'troddlStepText']) $(id).classList.toggle('waiting', !editing);
-  try { if (save && editing) localStorage.setItem(draftKey(), JSON.stringify({ text: $('troddlText').value, score: $('troddlScore').value, at: Date.now() })); } catch {}
+  try { if (save && editing) localStorage.setItem(draftKey(), JSON.stringify({ show:editing, text: $('troddlText').value, score: $('troddlScore').value, at: Date.now() })); } catch {}
 }
 function pick(show) {
   editing = show;

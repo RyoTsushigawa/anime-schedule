@@ -14,13 +14,27 @@ const html=readFileSync(new URL('../games.html',import.meta.url),'utf8');
 const daily=JSON.parse(readFileSync(new URL('../games-words.json',import.meta.url),'utf8'));
 const guesses=JSON.parse(readFileSync(new URL('../games-guesses.json',import.meta.url),'utf8'));
 
+test('the games overview reports each daily Wordle difficulty independently',async()=>{
+  const page=await openGame();
+  try {
+    page.run(`const todayKey=berlinDay();
+      save('titleGame:v2:normal:daily:normal:daily:'+todayKey,{guesses:['FIRST'],done:false});
+      save('titleGame:v2:hard:daily:hard:daily:'+todayKey,{guesses:['SECOND'],done:true,won:true});
+      drawToday();`);
+    const card = level => page.window.document.querySelector(`[href="?daily=${level}#board"]`);
+    assert.match(card('normal').textContent,/1\/6 Versuche/);
+    assert.match(card('hard').textContent,/Gelöst/);
+    assert.match(card('extreme').textContent,/Offen/);
+  } finally { page.close(); }
+});
+
 async function openGame({mode='daily',difficulty='normal',accounts=['Belly'],anilistDown=false,endless=null}={}){
   const dom=new JSDOM(html,{url:'https://example.test/games.html',runScripts:'outside-only'});
   const {window}=dom,ctx=dom.getInternalVMContext(),requests=[];
   window.localStorage.setItem('titleGameMode',JSON.stringify(mode));
   window.localStorage.setItem('titleGameDifficulty',JSON.stringify(difficulty));
   Object.assign(window,{ANIME_WORDS,englishTitleWords,titleEntries,approvedDailyEntries,scoreGuess,
-    hardHintError,hashWord,pickEntry,pickFreshEntry,pickEndlessEntry,showGameReward:()=>{}});
+    hardHintError,hashWord,pickEntry,pickFreshEntry,pickEndlessEntry,showGameReward:()=>{},rewardStatus:()=>''});
   window.fetch=async(url,options)=>{
     requests.push({url,options});
     let data;

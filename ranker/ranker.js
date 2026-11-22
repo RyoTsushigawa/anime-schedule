@@ -721,7 +721,7 @@ async function saveToAniList(){
   }catch(e){
     msg.textContent = `Stopped after ${done} of ${changes.length}: ${e.message}${/invalid token|unauthorized/i.test(e.message) ? ' (log in again with Connect AniList)' : ''}`;
   }
-  btn.disabled = false; btn.textContent = 'Save to AniList';
+  btn.disabled = false; renderExport();
 }
 function estLeft(){
   const per = Math.ceil(Math.log2(benchList().length+1));
@@ -1177,7 +1177,10 @@ function renderExport(){
   $('saveCsv').disabled = !any;
   // The example list is never saved anywhere
   $('alSave').hidden = S.source==='sample';
-  if(!alArmed && !$('alSave').disabled) $('alSave').textContent = anilistLogin() ? 'Save to AniList' : 'Connect AniList to save';
+  if(!alArmed && !$('alSave').disabled) {
+    const changes = S.source === 'sample' || !$('exportMenu').open ? 0 : aniListChanges().length;
+    $('alSave').textContent = (anilistLogin() ? 'Save to AniList' : 'Connect AniList to save') + (changes ? ` (${changes})` : '');
+  }
   $('exportSteps').hidden = !canImport;
   $('exportOpts').hidden = !canImport;
   $('markDone').checked = S.markDone !== false;
@@ -1185,6 +1188,7 @@ function renderExport(){
   if(!canImport) toast(S.source==='sample' ? 'Load your AniList or MAL list file to get an import file. The example list can only save a CSV.' : 'Pasted titles can be saved as CSV. Load a list file to get an import file.');
 }
 function render(){ setTimeout(loadSeasons); renderSource(); renderSetup(); renderStage(); renderLadder(); renderTable(); renderExport(); renderRefOnly(); }
+$('exportMenu').addEventListener('toggle', () => { if (S) renderExport(); });
 
 /* ---------- loading ---------- */
 function normStatus(s, kind){

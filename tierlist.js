@@ -193,7 +193,8 @@ async function start() {
   try { tabs = await guckplanTabs(); } catch { tabs = []; }
   if (!tabs.length) tabs = [FALLBACK_TAB];
   const now = Date.now();
-  const current = tabFor(tabs, now);
+  const season = new URLSearchParams(location.search).get('season');
+  const current = tabs.find(tab=>tab.name.replace(/^Guckplan\s+/i,'')===season) || tabFor(tabs, now);
   $('tierSeason').innerHTML = tabs.map(t => `<option value="${esc(t.gid)}"${t === current ? ' selected' : ''}>${esc(t.name.replace(/^Guckplan\s+/i, ''))}</option>`).join('');
   $('tierSeason').onchange = loadSeason;
   $('tierPerson').onchange = () => { try { localStorage.setItem('tierPerson', $('tierPerson').value); } catch {} picked=null;loadTiers();loadPersonAni(); };
