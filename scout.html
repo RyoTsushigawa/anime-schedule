@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin"><script src="frame-guard.js"></script><script src="tool-theme.js" data-accent></script>
+<meta name="robots" content="noindex">
+<title>Gegner-Scout · Simulcast-Plan</title>
+<link rel="icon" type="image/png" href="icon-72.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="scout.css">
+</head>
+<body>
+<header>
+<div class="bar">
+<a class="tool-back pill" href="./"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand">
+<h1>Gegner-Scout</h1>
+<div>Spielberichte der Gegner auswerten · nur für Rei</div>
+</div>
+</div>
+</header>
+<main class="scout-page">
+<div id="scoutLocked" class="status" hidden></div>
+<div id="scoutApp" hidden>
+<div class="scout-toolbar">
+<label class="scout-team">Gegner <select id="scoutTeam" class="pill" aria-label="Ausgewertete Mannschaft"></select></label>
+<label class="scout-team">Mein Team <select id="scoutMine" class="pill" aria-label="Eigene Mannschaft"></select></label>
+<span class="scout-spacer"></span>
+<details class="scout-own">
+<summary class="pill" title="Spielberichte, die nicht automatisch kommen (z. B. Pokal)">Eigene PDFs</summary>
+<div class="scout-own-body">
+<p class="scout-note">Die Berichte der Staffel kommen jeden Morgen automatisch von nuLiga. Andere (z. B. Pokal) hier hinzufügen oder einfach auf die Seite ziehen; sie bleiben nur in diesem Browser.</p>
+<label class="pill scout-primary scout-file">PDFs hinzufügen<input type="file" id="scoutFiles" accept="application/pdf,.pdf" multiple hidden></label>
+<button type="button" id="scoutExport" class="pill" title="Die selbst hinzugefügten Spiele als Datei sichern">Sichern</button>
+<label class="pill scout-file" title="Eine gesicherte Datei wieder laden">Laden<input type="file" id="scoutImport" accept="application/json,.json" hidden></label>
+</div>
+</details>
+</div>
+<p id="scoutNext" class="scout-next"></p>
+<p id="scoutMsg" class="scout-msg" role="status" aria-live="polite"></p>
+<div id="scoutBody"></div>
+<p id="scoutStand" class="scout-note"></p>
+</div>
+</main>
+<div id="scoutTip" class="scout-tip" role="tooltip" hidden></div>
+<script type="module" src="scout.mjs"></script>
+</body>
+</html>
