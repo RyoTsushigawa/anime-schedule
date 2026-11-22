@@ -47,7 +47,7 @@ header .bar { max-width: 1288px; }
 .plan-setup .plan-break-prefs { padding: 0; }
 
 /* result */
-.plan-out { min-width: 0; display: grid; gap: 14px; align-content: start; }
+.plan-out { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
 .plan-out > * { margin: 0; }
 .plan-busy { display: grid; justify-items: center; gap: 12px; }
 .plan-progress { display: block; width: 220px; height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
