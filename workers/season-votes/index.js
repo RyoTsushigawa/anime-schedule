@@ -375,6 +375,13 @@ function awardWinners(ballots){
 }
 // At "Auflösen": +10 Taler on that season's Börse account for every category whose winner got your 12 points
 const AWARD_BONUS=10;
+function creditWallet(account, payout) {
+ const payouts=[...(account.payouts||[])];
+ const today=payout.kind==='vote' && payouts.findLast(entry=>entry.kind==='vote' && entry.day===payout.day);
+ if(today) payouts[payouts.lastIndexOf(today)]={...today,amount:cents(today.amount+payout.amount),count:(today.count||1)+payout.count};
+ else if(payout.amount) payouts.push(payout);
+ return {...account,cash:cents((account.cash??STOCK_CASH)+payout.amount),payouts:payouts.slice(-60)};
+}
 async function awardsReveal(body,env){
  const season=awardSeason(body.season);
  const {meta,ballots}=await awardsState(env,season);
@@ -387,7 +394,7 @@ async function awardsReveal(body,env){
   if(!hits)continue;
   const key='stock:'+season+':'+b.person,store=awardsStore(env);
   const a=JSON.parse(await store.get(key)||'null')||newAccount(b.person),amount=hits*AWARD_BONUS;
-  await store.put(key,JSON.stringify({...a,cash:cents((a.cash??STOCK_CASH)+amount),payouts:[...(a.payouts||[]),{day,kind:'awards',hits,amount}].slice(-60)}));
+  await store.put(key,JSON.stringify(creditWallet(a,{day,kind:'awards',hits,amount})));
   bonus[b.person]=amount;
  }
  return {ok:true,season,revealed:true,bonus};
@@ -403,17 +410,6 @@ function earnSeason(now){
  for(const y of [year-1,year,year+1])for(const name of Object.keys(SEASON_MONTH)){const w=stockWindow(name+' '+y,now);if(w.open)open.push([Date.parse(w.from),name+' '+y]);}
  return open.sort((a,b)=>b[0]-a[0])[0]?.[1]||null;
 }
-async function earn(env,person,kind,amount,now,extra={}){
- const season=earnSeason(now),store=awardsStore(env);
- if(!season||!AWARD_NAME.test(person)||amount<=0)return 0;
- const day=berlinDay(now),pay=amount;
- const key='stock:'+season+':'+person,a=JSON.parse(await store.get(key)||'null')||newAccount(person);
- // a day's votes are one entry (so they don't push dividends out of the history)
- const payouts=[...(a.payouts||[])],same=kind==='vote'&&payouts.findLast(p=>p.day===day&&p.kind==='vote');
- if(same){same.amount=cents(same.amount+pay);same.count=(same.count||1)+(extra.count||1);}else payouts.push({day,kind,amount:pay,...extra});
- await store.put(key,JSON.stringify({...a,cash:cents((a.cash??STOCK_CASH)+pay),payouts:payouts.slice(-60)}));
- return pay;
-}
 // only the preview of the coming season (until four weeks into it): an old preview pays nothing
 function earnsVotes(tabTitle,now){
  const m=String(tabTitle).match(/(Winter|Frühling|Sommer|Herbst) (20\d{2})/);
@@ -421,15 +417,21 @@ function earnsVotes(tabTitle,now){
 }
 async function earnVotes(env,gid,tabTitle,titles,column){
  const now=Number(env.TEST_NOW)||Date.now();
- if(!env.AWARDS||!earnsVotes(tabTitle,now))return 0;
+ const season=earnSeason(now);
+ if(!env.AWARDS||!season||!earnsVotes(tabTitle,now))return 0;
  const store=env.AWARDS,key='earnvote:'+gid+':'+column,paid=JSON.parse(await store.get(key)||'[]');
  const fresh=[...new Set(titles)].filter(t=>!paid.includes(t)).slice(0,Math.max(0,EARN_VOTE_CAP-paid.length));
  if(!fresh.length)return 0;
  await store.put(key,JSON.stringify([...paid,...fresh]));
  // MaRyo's column: both of its people
- let total=0;
- for(const person of SHARED_COLUMN[column]||[column])total+=await earn(env,person,'vote',fresh.length*EARN_VOTE,now,{count:fresh.length});
- return total;
+ const people=(SHARED_COLUMN[column]||[column]).filter(person=>AWARD_NAME.test(person));
+ const payout={day:berlinDay(now),kind:'vote',amount:fresh.length*EARN_VOTE,count:fresh.length};
+ for(const person of people){
+  const walletKey='stock:'+season+':'+person;
+  const account=JSON.parse(await store.get(walletKey)||'null')||newAccount(person);
+  await store.put(walletKey,JSON.stringify(creditWallet(account,payout)));
+ }
+ return payout.amount*people.length;
 }
 async function earnQuiz(body,env,now,request){
  const person=await verifiedPerson(request,env,body.person),day=berlinDay(now),score=body.score;
@@ -438,14 +440,17 @@ async function earnQuiz(body,env,now,request){
  const season=earnSeason(now);
  if(!season)fail(409,'Gerade wird an der Börse keine Season gehandelt.');
  const store=awardsStore(env),walletKey='stock:'+season+':'+person;
- const [stored,legacyClaim]=await Promise.all([store.get(walletKey),store.get('earnquiz:'+person+':'+day)]);
+ const claimKey='quiz-last:'+person;
+ const [stored,legacyClaim,lastClaim]=await Promise.all([
+  store.get(walletKey),store.get('earnquiz:'+person+':'+day),env.walletBatch && store.get(claimKey)
+ ]);
  const account=JSON.parse(stored||'null')||newAccount(person);
- if(legacyClaim!==null||account.lastQuizDay===day)fail(409,'Das heutige Quiz ist schon gutgeschrieben.');
+ if(legacyClaim!==null||lastClaim===day||account.lastQuizDay===day)fail(409,'Das heutige Quiz ist schon gutgeschrieben.');
  const earned=score*EARN_QUIZ;
- const payouts=[...(account.payouts||[])];
- if(earned)payouts.push({day,kind:'quiz',amount:earned,score});
- // Persist the claim and wallet credit together, including a completed zero-score quiz.
- await store.put(walletKey,JSON.stringify({...account,lastQuizDay:day,cash:cents((account.cash??STOCK_CASH)+earned),payouts:payouts.slice(-60)}));
+ const next=creditWallet(account,{day,kind:'quiz',amount:earned,score});
+ // A receipt in the ledger survives a wallet reset. The wallet date covers old records.
+ if(env.walletBatch) await store.put(claimKey,day);
+ await store.put(walletKey,JSON.stringify({...next,lastQuizDay:day}));
  return {ok:true,person,earned};
 }
 // Anime-Börse (boerse.html): play money for the season's real anime, traded the whole season at the day's close
@@ -906,7 +911,7 @@ const handler = {
 // strongly consistent store. Existing records are read from KV until first changed.
 const ledgerPaths = new Set(['/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/earn/quiz','/stocks/reset']);
-const ledgerRecord = key => /^(stock|flow|earnvote|meta|ballot):/.test(key);
+const ledgerRecord = key => /^(stock|flow|earnvote|quiz-last|meta|ballot):/.test(key);
 
 export class WalletLedger {
  constructor(state, env) {
@@ -921,8 +926,7 @@ export class WalletLedger {
  }
  async handle(request) {
   const storage = this.storage, legacy = this.env.AWARDS, staged = new Map();
-  const resetKey = key => key.startsWith('stock:') ? 'reset:'+key.split(':')[1] : null;
-  const isReset = async key => { const reset = resetKey(key); return reset && (staged.get(reset) || await storage.get(reset)); };
+  const isReset = key => key.startsWith('stock:') && storage.get('reset:'+key.split(':')[1]);
   const store = {
    async get(key) {
     if(!ledgerRecord(key))return legacy.get(key);
@@ -954,9 +958,13 @@ export class WalletLedger {
   };
   const resetWallets = async season => {
    // A reset marker also hides wallets in the legacy KV fallback.
+   const prefix='stock:'+season+':',today=berlinDay(Number(this.env.TEST_NOW)||Date.now());
+   const {keys}=await store.list({prefix});
+   const wallets=await Promise.all(keys.map(({name})=>store.get(name).then(value=>JSON.parse(value||'null'))));
    await storage.transaction(async txn=>{
-    const keys=[...(await txn.list({prefix:'stock:'+season+':'})).keys()];
-    if(keys.length)await txn.delete(keys);
+    for(const wallet of wallets)if(wallet?.lastQuizDay===today)await txn.put('quiz-last:'+wallet.person,today);
+    const localKeys=[...(await txn.list({prefix})).keys()];
+    for(let i=0;i<localKeys.length;i+=128)await txn.delete(localKeys.slice(i,i+128));
     await txn.put('reset:'+season,true);
    });
   };
