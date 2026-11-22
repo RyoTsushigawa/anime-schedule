@@ -360,7 +360,7 @@ if (id === 'moveButtons') syncMoveEditor();
 }
 // Settings export/import: only display choices travel, never logins, the GitHub key or cached data.
 const EXPORTED_SETTINGS = ['theme', 'accent', 'accentNow', 'time', 'sort', 'density', 'textsize', 'contrast', 'servicePriority', 'view', 'mode', 'soloPerson', 'ownPerson', 'people',
-  'who', 'personalShows', 'behind', 'hideWatched', 'hideEmptyDays', 'personInBar', 'markOnOpen', 'dropButtons', 'dropAlways', 'moveButtons', 'singleEpisodes', 'primeChoices', 'fallbackSources', 'covers',
+  'who', 'personalShows', 'behind', 'hideWatched', 'hideEmptyDays', 'personInBar', 'soloLaterButtons', 'markOnOpen', 'dropButtons', 'dropAlways', 'moveButtons', 'singleEpisodes', 'primeChoices', 'fallbackSources', 'covers',
   'notListedOpen', 'listProvider', 'anilistUser', 'recentSearches'];
 {
   const select = $('servicePriority');
@@ -378,7 +378,7 @@ $('settingsExport').onclick = () => {
 };
 // one click back to the default look: only how things are shown, never accounts, progress, people or plan edits
 const DISPLAY_SETTINGS = ['theme', 'accent', 'accentNow', 'time', 'sort', 'density', 'textsize', 'contrast', 'who', 'behind', 'hideWatched', 'hideEmptyDays',
-  'personInBar', 'dropButtons', 'dropAlways', 'moveButtons', 'singleEpisodes', 'covers', 'notListedOpen', 'personalShows'];
+  'personInBar', 'soloLaterButtons', 'dropButtons', 'dropAlways', 'moveButtons', 'singleEpisodes', 'covers', 'notListedOpen', 'personalShows'];
 $('settingsReset').onclick = () => {
   if (!confirm('Anzeige auf den Anfang zurücksetzen? Konten, Fortschritt, Personen und Planänderungen bleiben.')) return;
   for (const key of DISPLAY_SETTINGS) stash.drop(key);
@@ -470,6 +470,9 @@ openSearch(true);
 $('viewCatchup').click();
 });
 $('who').checked = stash.get('who') !== '0';
+// "Allein nachholen" on the cards: off unless chosen (what's already noted still shows in Catch-up)
+$('soloLaterButtons').checked = stash.get('soloLaterButtons') === '1';
+$('soloLaterButtons').onchange = () => { stash.set('soloLaterButtons', $('soloLaterButtons').checked ? '1' : '0'); if (view === 'week') load(false); };
 $('personalShows').checked = stash.get('personalShows') !== '0';
 $('personalShows').onchange = () => {
   stash.set('personalShows', $('personalShows').checked ? '1' : '0');
