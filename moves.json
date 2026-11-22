@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-22T12:45:01.394Z",
+ "updated": "2026-11-22T18:25:32.216Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -155,6 +155,12 @@
    ]
   },
   {
+   "day": "2026-11-22",
+   "people": [
+    "Quecks"
+   ]
+  },
+  {
    "day": "2026-11-23",
    "until": "23:00",
    "people": [
@@ -163,11 +169,11 @@
   },
   {
    "day": "2026-11-24",
+   "maybe": true,
+   "reason": "Madoka Movie",
    "people": [
     "MaRyo"
-   ],
-   "maybe": true,
-   "reason": "Madoka Movie"
+   ]
   },
   {
    "day": "2026-11-24",
@@ -183,31 +189,31 @@
   },
   {
    "day": "2026-11-25",
+   "reason": "DICKSCHICHT",
    "people": [
     "Ceddl"
-   ],
-   "reason": "DICKSCHICHT"
+   ]
   },
   {
    "day": "2026-11-26",
+   "from": "20:00",
    "people": [
     "Rei"
-   ],
-   "from": "20:00"
+   ]
   },
   {
    "day": "2026-11-26",
+   "until": "22:00",
    "people": [
     "Marius"
-   ],
-   "until": "22:00"
+   ]
   },
   {
    "day": "2026-11-26",
+   "reason": "DICKSCHICHT",
    "people": [
     "Ceddl"
-   ],
-   "reason": "DICKSCHICHT"
+   ]
   },
   {
    "day": "2026-11-27",
@@ -217,10 +223,10 @@
   },
   {
    "day": "2026-11-27",
+   "reason": "DICKSCHICHT",
    "people": [
     "Ceddl"
-   ],
-   "reason": "DICKSCHICHT"
+   ]
   },
   {
    "day": "2026-11-28",
@@ -458,32 +464,6 @@
    "start": "2026-11-20",
    "end": "2027-09-13",
    "until": "21:00"
-  }
- ],
- "absentShows": [
-  {
-   "day": "2026-11-21",
-   "person": "Belly",
-   "show": "zombiesagashitemasu",
-   "title": "#I'm Looking For a Zombie"
-  },
-  {
-   "day": "2026-11-21",
-   "person": "Belly",
-   "show": "ranma12season3",
-   "title": "Ranma ½ (2024) Season 3"
-  },
-  {
-   "day": "2026-11-21",
-   "person": "Belly",
-   "show": "magicalexplorer",
-   "title": "Magical Explorer: Reborn as a Side Character in a Fantasy Dating Sim, I'll Live Freely With My Eroge Knowledge."
-  },
-  {
-   "day": "2026-11-21",
-   "person": "Belly",
-   "show": "seitokainimoanawaaru",
-   "title": "Even the Student Council Has Its Holes!"
   }
  ],
  "reasons": [
