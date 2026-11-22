@@ -49,7 +49,7 @@ if (m) { const v = fromLink(m[1]); if (v?.v === 1 && Array.isArray(v.d)) { share
 } catch {}
 let planOutcome = null;
 let plannerLoadVersion = 0, plannerRun = null, plannerSettingsVersion = 0;
-let planView = 'compare';
+let planView = 'suggestion';
 try { planView = localStorage.getItem('planView') || planView; } catch {}
 let tabs = [];
 let streamsDe = null;
@@ -527,12 +527,15 @@ const grid = [EVERYONE, ...data.people].map(p => `
 const offDays = Object.values(planUnavailable).reduce((n, days) => n + days.length, 0);
 const ruleCount = (planMoves !== 'rarely' ? 1 : 0) + Object.keys(planBreaks).length;
 return `<div class="plan-setup-head">
+      <label for="planTab">Guckplan</label>
       <select id="planTab" class="pill" aria-label="Guckplan">${tabOptions}</select>
-      <button id="planRun" class="pill plan-go">Plan erstellen</button>
     </div>
     ${planWeekChoice(data)}
-    <div class="plan-test-toggle"><button id="planTestToggle" class="pill" aria-pressed="${planTest}" title="Mit ausgedachten Stimmen planen: nichts geht ins Sheet">Testmodus</button>${planTest ? '<span>Stimmen nur in diesem Browser · Sheet bleibt unverändert</span>' : ''}</div>
+    <button id="planRun" class="pill plan-go">Plan erstellen</button>
     <p id="planStale" class="plan-stale" hidden>Einstellungen geändert. „Neu erstellen“ übernimmt sie.</p>
+    <details class="plan-group plan-settings" data-group="settings"${planOpen.settings || planTest ? ' open' : ''}>
+    <summary>Planung einstellen</summary>
+    <div class="plan-settings-body">
     ${group('avail', 'Wer kann wann', offDays ? `${offDays}× nicht da` : '', `
       <label class="plan-start">Start <input id="planStandard" class="pill" value="${esc(planStarts.standard)}" inputmode="numeric" maxlength="5" aria-label="Standard-Startzeit"></label>
       <p class="plan-hint">Tag antippen = an dem Tag nicht da. „Bis“ = spätestens fertig um.</p>
@@ -554,7 +557,9 @@ return `<div class="plan-setup-head">
       <div class="segmented plan-moves" role="group" aria-label="Andere Tage">${[['ok', 'Wenn es hilft'], ['rarely', 'Selten'], ['never', 'Nie']].map(([v, label]) =>
 `<button data-moves="${v}" aria-pressed="${planMoves === v}">${label}</button>`).join('')}</div></div>
       <div class="plan-rule"><span>Pausen: Name antippen. ★ = möglichst keine Pausen, ☕ = Pausen gehen zuerst an sie</span>
-      <div class="plan-break-prefs">${data.people.map(p => breakChip(p)).join('')}</div></div>`)}`;
+      <div class="plan-break-prefs">${data.people.map(p => breakChip(p)).join('')}</div></div>`)}
+    <div class="plan-test-toggle"><button id="planTestToggle" class="pill" aria-pressed="${planTest}" title="Mit ausgedachten Stimmen planen: nichts geht ins Sheet">Testmodus</button>${planTest ? '<span>Ausgedachte Stimmen</span>' : ''}</div>
+    </div></details>`;
 }
 const breakChip = p => {
 const pref = planBreaks[p] || 'normal';
@@ -898,15 +903,15 @@ const problems = result.problems.length ? `<details class="warning"><summary>${r
     <ul>${result.problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></details>` : '';
 const chips = people => `<span class="who">${people.map(p => `<span style="${personStyle(p)}">${esc(p)}</span>`).join('')}</span>`;
 const changesOpen = (() => { try { return localStorage.getItem('planChangesOpen') === 'true'; } catch { return false; } })();
-const changeList = `<details class="plan-changes" id="planChanges"${changesOpen ? ' open' : ''}><summary><h2>${base ? `Unterschied zu ${esc(base.name)}` : 'Was sich ändert'} <span class="plan-count">${changes.length}</span></h2></summary>${changes.length
+const changeList = `<details class="plan-changes" id="planChanges"${changesOpen ? ' open' : ''}><summary><span>Auswertung <span class="plan-count">${changes.length} ${changes.length === 1 ? 'Änderung' : 'Änderungen'}</span></span></summary><div class="plan-review">${stats}<h3>${base ? `Unterschied zu ${esc(base.name)}` : 'Was sich ändert'}</h3>${changes.length
 ? `<ul>${changes.map(([i, w]) => { const o = was.get(i), otherDay = !o || o.d !== w.d;
 return `<li class="${otherDay ? 'other-day' : ''}"><b>${esc(shows[i].title)}</b><span class="plan-from">${when(o)}</span><span class="plan-arrow" aria-label="wird zu">→</span><span class="plan-to">${when(w)}</span></li>`; }).join('')}</ul>`
-: (base ? `<p class="ep">Nichts. Der Vorschlag entspricht ${esc(base.name)}.</p>` : '<p class="ep">Nichts. Der Vorschlag entspricht dem aktuellen Guckplan.</p>')}</details>`;
+: (base ? `<p class="ep">Der Vorschlag entspricht ${esc(base.name)}.</p>` : '<p class="ep">Der Vorschlag entspricht dem aktuellen Guckplan.</p>')}`;
 const showInfo = (i, d, mark) => {
 const s = shows[i];
 const notes = [];
 if (s.release) {
-notes.push(`raus ${PLAN_DAYS_SHORT[s.release.day]} ${clock(s.release.min)}`);
+notes.push(`Release ${PLAN_DAYS_SHORT[s.release.day]} ${clock(s.release.min)}`);
 const delay = d < 0 ? 0 : (d - s.release.day + 7) % 7;
 if (delay) notes.push(`<span class="plan-moved">+${delay} ${delay === 1 ? 'Tag' : 'Tage'}</span>`);
 } else notes.push('kein wöchentlicher Release');
@@ -935,7 +940,13 @@ const pauseRow = (d, k) => `
       <div class="plan-slot"><span class="plan-pause-label">Pause</span><button type="button" class="round" data-unpause="${d}:${k}" aria-label="Pause entfernen" title="Pause entfernen">×</button></div>
     </div>`;
 const addPause = (d, k) => k < plan[d].length - 1 ? `<button type="button" class="plan-add-pause" data-pause="${d}:${k}" title="Nach diesem Slot 30 Minuten Pause">+ Pause</button>` : '';
-const suggestionDay = d => !plan[d].length ? `<div class="plan-drop empty" data-day="${d}" data-at="0">Nichts · Serie hierher ziehen</div>` + dayOnlyRows(ctx.dayOnly[d], d, true) : plan[d].map((slot, k) => gap(d, k) + (slot.length ? row(planSlotTime(times[d], k), `Slot ${k + 1}`, slot, d, true, k, addPause(d, k)) : pauseRow(d, k))).join('') + gap(d, plan[d].length) + dayOnlyRows(ctx.dayOnly[d], d, true);
+const suggestionDay = d => {
+ if (!plan[d].length && !ctx.dayOnly[d].length)
+  return `<div class="plan-drop empty" data-day="${d}" data-at="0">Keine Serien geplant</div>`;
+ const rows = plan[d].map((slot, k) => gap(d, k) + (slot.length
+  ? row(planSlotTime(times[d], k), `Slot ${k + 1}`, slot, d, true, k, addPause(d, k)) : pauseRow(d, k)));
+ return rows.join('') + gap(d, plan[d].length) + dayOnlyRows(ctx.dayOnly[d], d, true);
+};
 const nowDay = d => now.days[d].map(({ at, shows: slot }) => row(at, '', slot, d)).join('') + dayOnlyRows(now.dayOnly[d], d);
 const span = (from, to) => from === null ? '' : `<span class="plan-span">${clock(from)}–${clock(to)}</span>`;
 const days = PLAN_DAYS.map((day, d) => {
@@ -960,34 +971,37 @@ return `<div class="plan-breaks"><span class="plan-side">${label}</span>${list.l
           ${list.map(x => `${PLAN_DAYS_SHORT[x.day]}${x.gaps > 1 ? ` ×${x.gaps}` : ''}`).join(', ')}</span>`).join('')
 : '<span class="ep">niemand</span>'}</div>`;
 };
-const breaks = `<section class="day"><h2><b>Pausen</b></h2>${breakList(result, 'Vorschlag')}${breakList(nowResult, esc(baseName))}</section>`;
+const breaks = `<div class="plan-review-breaks"><h3>Pausen nach Person</h3>${breakList(result, 'Vorschlag')}${breakList(nowResult, esc(baseName))}</div>`;
 const views = [['compare', 'Vergleich'], ['suggestion', 'Vorschlag'], ['now', baseName]];
 const actions = `<div class="plan-actions plan-toolbar">
     <div class="segmented plan-views" role="group" aria-label="Ansicht">${views.map(([v, label]) =>
 `<button data-plan-view="${v}" aria-pressed="${planView === v}">${label}</button>`).join('')}</div>
-    ${planHistory.length ? `<span class="plan-edited">Von Hand angepasst</span><button id="planUndo" class="pill">Rückgängig</button>` : `<span class="plan-hint plan-drag-hint">Serien im Vorschlag lassen sich verschieben</span>`}
-    <div class="plan-export plan-variants"><button id="planVariants" class="pill" aria-haspopup="true" aria-expanded="false" aria-controls="planVariantMenu"${base ? ' aria-pressed="true"' : ''}>Varianten${variants.length ? ` <span class="plan-count">${variants.length}</span>` : ''}</button>
+    <div class="plan-tools">
+    ${planHistory.length ? '<button id="planUndo" class="pill">Rückgängig</button>' : ''}
+    <button id="planSuggestSlots" class="pill" type="button" aria-haspopup="dialog" ${ctx.active.length?'':'disabled'}>Passende Zeiten</button>
+    <div class="plan-export plan-variants"><button id="planVariants" class="pill" aria-expanded="false" aria-controls="planVariantMenu">Mehr</button>
       <div id="planVariantMenu" class="popover plan-export-menu" hidden>
+        <button id="planAgain" title="Noch einmal rechnen: oft gibt es mehrere gleich gute Pläne"><b>Anderer Vorschlag</b></button>
+        <button id="planDense" aria-pressed="${planDense}"><b>Kompakte Ansicht</b><span aria-hidden="true">${planDense ? '✓' : ''}</span></button>
+        <div class="plan-menu-label">Varianten${variants.length ? ` · ${variants.length}` : ''}</div>
         <button id="planVariantSave"><b>Diesen Vorschlag speichern</b><small>Als „Variante ${variants.length + 1}“, mit allen Änderungen von Hand</small></button>
         ${base ? '<button data-variant-compare=""><b>Wieder mit dem Guckplan vergleichen</b></button>' : ''}
         ${variants.map(v => `<div class="plan-variant-row"><button data-variant-compare="${esc(v.id)}"${v.id === compareWith ? ' aria-pressed="true"' : ''}><b>${esc(v.name)}</b><small>${v.id === compareWith ? 'wird verglichen' : 'vergleichen'} · ${esc(new Date(v.saved).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</small></button><button class="plan-variant-act" data-variant-load="${esc(v.id)}" title="Als Vorschlag laden">Laden</button><button class="plan-variant-act" data-variant-delete="${esc(v.id)}" title="Löschen" aria-label="${esc(v.name)} löschen">×</button></div>`).join('')}
       </div></div>
-    <button id="planDense" class="pill" aria-pressed="${planDense}" title="Eine Zeile pro Slot: alle Serien eines Tages auf einen Blick">Kompakt</button>
-    <button id="planSuggestSlots" class="pill" type="button" aria-haspopup="dialog" ${ctx.active.length?'':'disabled'}>Passende Zeiten</button>
-    <button id="planAgain" class="pill" title="Noch einmal rechnen: oft gibt es mehrere gleich gute Pläne">Anderer Vorschlag</button>
     ${planTest ? '<button class="pill" disabled title="Im Testmodus gesperrt: die Stimmen sind ausgedacht">Übernehmen gesperrt</button>' : ''}<div class="plan-export"${planTest ? ' hidden' : ''}><button id="planExport" class="pill plan-go" aria-haspopup="true" aria-expanded="false" aria-controls="planExportMenu">Übernehmen <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div id="planExportMenu" class="popover plan-export-menu" hidden>
         <button id="planSheet"><b>Für den Season-Helfer kopieren</b><small>Im Sheet: Season-Helfer → „3. Watch-Plan einfügen“, dann einfügen</small></button>
         <button id="planXlsx"><b>Als .xlsx herunterladen</b><small>Im Sheet: Datei → Importieren → „Neue Tabellenblätter einfügen“</small></button>
         <button id="planLink"><b>Als Link kopieren</b><small>Wer ihn öffnet, sieht genau diesen Vorschlag (auch die Startzeiten)</small></button>
         <button id="planCopy"><b>Als Tabelle kopieren</b><small>Titel, Tag, Uhrzeit, Slot: zum Einfügen irgendwo</small></button>
-      </div></div></div>`;
+      </div></div></div></div>`;
 $('planOut').classList.toggle('dense', planDense);
 const dayLinks = PLAN_DAYS.map((day,d) => planView === 'now' && !now.days[d].length && !now.dayOnly[d].length ? ''
  : `<button type="button" class="pill" data-plan-jump="${d}" aria-label="${day}">${PLAN_DAYS_SHORT[d]}</button>`).join('');
 const dayNavigation = dayLinks ? `<nav class="plan-day-nav" aria-label="Zu einem Wochentag springen">${dayLinks}</nav>` : '';
-const overview = `<div class="plan-overview"><h2 id="planResultTitle" tabindex="-1">Watch-Plan</h2>${problems || '<span>Keine Planungskonflikte</span>'}</div>`;
-$('planOut').innerHTML = (planTest ? testPanel(data) : '') + overview + actions + dayNavigation + stats + changeList + days + unplaced + breaks;
+const count = planView === 'now' ? was.size + now.unplaced.length : will.size;
+const overview = `<div class="plan-overview"><h2 id="planResultTitle" tabindex="-1">Wochenplan</h2><span>${count} ${count === 1 ? 'Serie' : 'Serien'}</span></div>`;
+$('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + dayNavigation + '</div>' + problems + changeList + breaks + '</div></details>' + days + unplaced;
 for(const button of $('planOut').querySelectorAll('[data-plan-jump]')) button.onclick = () => {
  const day = $('planDay' + button.dataset.planJump);
  day.focus({preventScroll:true});
@@ -997,7 +1011,7 @@ const cells = [...document.querySelectorAll('#planOut .time')];
 document.body.style.setProperty('--time-width', Math.max(0, ...cells.map(t => t.scrollWidth)) + 'px');
 $('planAgain').onclick = () => generatePlan(data, true);
 const vmenu = $('planVariantMenu'), vtoggle = open => { vmenu.hidden = !open; $('planVariants').setAttribute('aria-expanded', open); };
-$('planVariants').onclick = e => { e.stopPropagation(); vtoggle(vmenu.hidden); };
+$('planVariants').onclick = () => vtoggle(vmenu.hidden);
 $('planVariantSave').onclick = () => {
 const all = loadVariants(), list = all[data.tab.gid] || [];
 const n = list.reduce((m, v) => Math.max(m, Number(v.name.match(/^Variante (\d+)$/)?.[1]) || 0), 0) + 1;
@@ -1033,7 +1047,7 @@ try { await navigator.clipboard.writeText(url); notice('Link kopiert'); }
 catch { notice('Kopieren ging nicht (der Browser hat es nicht erlaubt)'); }
 };
 if (planTest) bindTestPanel(data);
-$('planDense').onclick = () => { planDense = !planDense; try { localStorage.setItem('planDense', planDense); } catch {} showPlan(data, plan); };
+$('planDense').onclick = () => { planDense = !planDense; try { localStorage.setItem('planDense', planDense); } catch {} showPlan(data, plan); $('planVariants').focus(); };
 $('planChanges').ontoggle = () => { try { localStorage.setItem('planChangesOpen', $('planChanges').open); } catch {} };
 for (const b of document.querySelectorAll('[data-shift-day]'))
 b.onclick = () => {
@@ -1057,7 +1071,7 @@ planDrag = { data, plan };
 tapped = null; document.body.classList.remove('plan-dragging', 'plan-tapping');
 $('planSuggestSlots').onclick = () => openPlanSlotSuggestions(data, plan, ctx, result);
 const menu = $('planExportMenu'), toggle = open => { menu.hidden = !open; $('planExport').setAttribute('aria-expanded', open); };
-$('planExport').onclick = e => { e.stopPropagation(); toggle(menu.hidden); };
+$('planExport').onclick = () => toggle(menu.hidden);
 menu.onclick = () => toggle(false);
 $('planCopy').onclick = () => copyPlan(data, plan, times);
 $('planXlsx').onclick = () => downloadXlsx(data, plan, times);
@@ -1067,6 +1081,7 @@ b.onclick = () => {
 planView = b.dataset.planView;
 try { localStorage.setItem('planView', planView); } catch {}
 showPlan(data, plan);
+document.querySelector(`[data-plan-view="${planView}"]`)?.focus();
 };
 }
 // Drag and drop in the suggestion: onto a gap = own slot there, onto a show = side by side with it
@@ -1266,7 +1281,17 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && tapped !== null) en
 addEventListener('dragend', () => { dragged = null; clearDrop(); document.body.classList.remove('plan-dragging'); document.querySelector('#planOut .dragging')?.classList.remove('dragging'); });
 addEventListener('click', e => { if (!e.target.closest('.plan-variants')) { const m = $('planVariantMenu'); if (m && !m.hidden) { m.hidden = true; $('planVariants').setAttribute('aria-expanded', 'false'); } } });
 addEventListener('click', e => { if (!e.target.closest('.plan-export:not(.plan-variants)')) { const m = $('planExportMenu'); if (m && !m.hidden) { m.hidden = true; $('planExport').setAttribute('aria-expanded', 'false'); } } });
-addEventListener('keydown', e => { if (e.key === 'Escape' && $('planExportMenu') && !$('planExportMenu').hidden) { $('planExportMenu').hidden = true; $('planExport').setAttribute('aria-expanded', 'false'); $('planExport').focus(); } });
+addEventListener('keydown', e => {
+ if(e.key !== 'Escape') return;
+ for(const [menuId, buttonId] of [['planExportMenu','planExport'], ['planVariantMenu','planVariants']]){
+  const menu = $(menuId);
+  if(menu && !menu.hidden){
+   menu.hidden = true;
+   $(buttonId).setAttribute('aria-expanded','false');
+   $(buttonId).focus();
+  }
+ }
+});
 async function copyPlan(data, plan, times) {
 const lines = [['Anime Titel', 'Tag', 'Uhrzeit', 'Slot', 'Parallel mit'].join('\t')];
 const { dayOnly } = planContext(data);

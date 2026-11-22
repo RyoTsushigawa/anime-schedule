@@ -71,3 +71,39 @@ test('canceling a rerun restores the previous proposal and unlocks the settings'
   window.close();
  }
 });
+
+test('planner starts with one schedule column and keeps rules, comparison, and secondary actions accessible', () => {
+ const html = readFileSync(new URL('../planner.html', import.meta.url), 'utf8');
+ const { window } = new JSDOM(html, { url:'https://example.test/planner.html', runScripts:'outside-only' });
+ try {
+  window.eval(`const $=id=>document.getElementById(id);
+   const esc=String, personStyle=()=>'', NIGHT_UNTIL=6;
+   const parseTime=value=>/^[0-9]{2}:[0-9]{2}$/.test(value)?value.split(':').map(Number):null;
+   const fetch=async()=>({json:async()=>({})});
+   const guckplanTabs=async()=>[], sheetIndex=async()=>'';
+   ${source.replace(/\nloadPlanner\(\);\s*$/, '')}
+   const fixture={tab:{gid:'1',name:'Guckplan Winter 2027'},people:['Belly'],shows:[
+    {title:'Release',sheetTitle:'Release',people:['Belly'],mask:1,release:{day:1,min:1140},current:{day:2,min:1140,slot:1}}
+   ]};
+   tabs=[fixture.tab];planBusy=[];
+   $('planSetup').innerHTML=plannerSetup(fixture);
+   showPlan(fixture,[[],[[0]],[],[],[],[],[]]);`);
+  const doc = window.document;
+  const element = id => doc.getElementById(id);
+  assert.equal(doc.querySelector('.plan-settings').open, false);
+  assert.equal(element('planChanges').open, false);
+  assert.equal(doc.querySelector('.plan-compare'), null);
+  const more = element('planVariants');
+  more.click();
+  assert.equal(element('planVariantMenu').hidden, false);
+  element('planExport').click();
+  assert.equal(element('planVariantMenu').hidden, true);
+  assert.equal(element('planExportMenu').hidden, false);
+  window.dispatchEvent(new window.KeyboardEvent('keydown', {key:'Escape'}));
+  assert.equal(element('planExportMenu').hidden, true);
+  doc.querySelector('[data-plan-view="compare"]').click();
+  assert.ok(doc.querySelector('.plan-compare'));
+ } finally {
+  window.close();
+ }
+});
