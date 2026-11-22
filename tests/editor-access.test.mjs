@@ -19,7 +19,7 @@ test('a valid editor code shows the move buttons and saves a move through the he
     await p.click(move);
     assert.equal(p.$('moveDlg').open, true);
     p.$('moveTag').value = 'Fr.';
-    await p.click(p.$('moveSave'), 300);
+    await p.click(p.$('moveSave'), 300); await p.click(p.$('editPreviewSave'), 300);
     const post = p.state.delayPosts?.at(-1);
     assert.equal(post?.editor, CODE);
     assert.equal(post.moves.length, 1);

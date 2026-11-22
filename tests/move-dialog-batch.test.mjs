@@ -38,7 +38,7 @@ test('U66: "Bis …" saves one move per week up to the chosen week, then the Guc
     assert.equal(p.$('moveUntilWeek').options.length, 7);
     p.$('moveUntilWeek').value = '2';
     set(p, 'moveTag', 'Do.'); set(p, 'moveTime', '21:30');
-    await p.click(p.$('moveSave'), 300);
+    await p.click(p.$('moveSave'), 300); await p.click(p.$('editPreviewSave'), 300);
     const saved = p.state.movesSaved.moves.filter(m => m.title === 'Alpha EN');
     assert.deepEqual(saved.map(m => [m.week, m.tag, m.time]), [['2026-10-26', 'Do.', '21:30'], ['2026-11-02', 'Do.', '21:30'], ['2026-11-09', 'Do.', '21:30']]);
     assert.ok(saved.every(m => m.week), 'no permanent move');

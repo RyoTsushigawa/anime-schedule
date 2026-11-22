@@ -623,11 +623,6 @@ $('moveAlways').onclick = () => setMoveScope('always');
 $('moveUntil').onclick = () => setMoveScope('until');
 // U61 / U63: warnings while choosing the new slot, without stopping the move: another show with the same people
 // at that time, or a slot before this week's episode is out
-function weekRows() {
-  const out = [];
-  for (let i = 0; i < 7; i++) { const d = weekStart(weekOffset); d.setDate(d.getDate() + i); const day = typeof discordDay === 'function' ? discordDay(isoDay(d)) : null; if (day) out.push(...day.groups.flat().map(r => ({ ...r, date: day.date }))); }
-  return out;
-}
 function normalizeMoveTime(raw) {
 const value = String(raw || '').trim();
 if (!value) return '';
@@ -659,7 +654,7 @@ syncMoveTimeSteps(); drawMoveWarnings();
 });
 function moveWarnings() {
   if (!moving || !lastWeekRender) return '';
-  const rows = weekRows(), key = moving.key;
+  const rows = editorGroupRows().filter(r => !r.pause), key = moving.key;
   const mine = rows.find(r => r.show && norm(r.show.romaji || r.show.english) === key);
   const day = weekStart(weekOffset); day.setDate(day.getDate() + DAY_TAGS.indexOf($('moveTag').value));
   const hm = parseTime(normalizeMoveTime($('moveTime').value));
@@ -733,6 +728,7 @@ $('moveTime').value = destination.time;
 setMoveScope('week');
 $('moveMsg').textContent = destination.parallel ? 'Sie teilt sich dann den Slot mit der Zielserie.' : '';
 }
+openEditorDraft('moveDlg', moving.key);
 drawMoveWarnings();
 syncMoveTimeSteps();
 $('moveDlg').showModal();
@@ -802,7 +798,7 @@ async function storeMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoable
 $(msg).textContent = 'Speichert…';
 try {
 await saveMoves(next);
-if (editor.active()) $(dlg).close();
+if (editor.active()) { clearEditorDraft(dlg); $(dlg).close(); }
 notice(`${done} Alle sehen es in etwa einer Minute.`, undoable);
 if (undoable) movesUndo = latest => {
  const reversed = mergeMoves(next, before, latest);
@@ -844,29 +840,32 @@ const weeks = Array.from({ length: n + 1 }, (_, i) => isoDay(weekStart(weekOffse
 const next = moves.filter(m => !(keys.includes(m.show) && weeks.includes(m.week)))
 .concat(weeks.flatMap(week => shows.map(s => ({ show: s.key, title: s.name, tag: $('moveTag').value, time, week }))));
 const last = weekStart(weekOffset + n); last.setDate(last.getDate() + 6);
-storeMoves(next, `${namesOf(shows)} auf ${slotLabel({ tag: $('moveTag').value, time })} bis ${last.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}.`);
+reviewEditorMoves(next, `${namesOf(shows)} auf ${slotLabel({ tag: $('moveTag').value, time })} bis ${last.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}.`);
 return;
 }
 const week = moveScope === 'week' || double || long ? isoDay(weekStart(weekOffset)) : '';
 const next = moves.filter(m => !(keys.includes(m.show) && m.week === week))
 .concat(shows.map(s => ({ show: s.key, title: s.name, tag: $('moveTag').value, time, week, ...(double && { double: true }), ...(long && { long: true }) })));
-storeMoves(next, `${namesOf(shows)}${double ? ' mit Doppelfolge' : long ? ' mit langer Folge' : ''} auf ${slotLabel({ tag: $('moveTag').value, time })}${week ? ' (diese Woche)' : ''}.`);
+reviewEditorMoves(next, `${namesOf(shows)}${double ? ' mit Doppelfolge' : long ? ' mit langer Folge' : ''} auf ${slotLabel({ tag: $('moveTag').value, time })}${week ? ' (diese Woche)' : ''}.`);
 };
 $('moveSave').onclick = () => moveShows([moving]);
 // Use the unfiltered group timeline and the planned clock, before skips and delays.
 function groupSlotEntries() {
 if (!lastWeekRender || +lastWeekRender[1] !== +weekStart(weekOffset)) return [];
-return render(...lastWeekRender, true).flatMap(day => day.rows.flatMap(row => {
+return slotEntries(editorGroupRows());
+}
+function slotEntries(rows) {
+return rows.flatMap(row => {
  const key = row.extra?.show || norm(row.show?.romaji || row.show?.english);
  const planned = row.plannedAt ?? row.watchAt;
  if (!key || row.slot?.alone || !Number.isFinite(planned)) return [];
  const date = new Date(planned);
  const from = row.slot?.from || row.slot;
- return [{ key, tag: DAY_TAGS[(day.date.getDay() + 6) % 7],
+ return [{ key, tag: DAY_TAGS[(row.date.getDay() + 6) % 7],
    time: date.toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit', hourCycle:'h23'}),
    name: row.show?.english || row.show?.romaji || row.extra?.title || row.m?.title?.english || key,
-   fromTag: from?.tag, fromTime: from?.time, extra: row.extra, paused: !!row.pause }];
-}));
+   fromTag: from?.tag, fromTime: from?.time, extra: row.extra, paused: !!row.pause, row }];
+});
 }
 function sameGroupSlot(a, b) {
  return !!a && !!b && a.tag === b.tag && a.time === b.time;
@@ -918,7 +917,7 @@ $('moveSwapWhole').onclick = () => {
  if (!other || sameGroupSlot(groupSlot, other) || !checkWholeSlots(slotMembers, targetMembers)) return;
  const assignments = [...slotMembers.map(entry => [entry, other]), ...targetMembers.map(entry => [entry, groupSlot])];
  const week = isoDay(weekStart(weekOffset));
- storeMoves(replaceWeeklySlots(moves, assignments, week), 'Ganze Slots getauscht (diese Woche).', 'moveDlg', 'moveMsg', true);
+ reviewEditorMoves(replaceWeeklySlots(moves, assignments, week), 'Ganze Slots getauscht (diese Woche).', 'moveDlg', 'moveMsg', true);
 };
 $('moveSwapSave').onclick = () => {
  const source = moving.groupSlot, other = moving.swaps?.[$('moveSwap').value];
@@ -927,7 +926,7 @@ $('moveSwapSave').onclick = () => {
  const n = moveScope === 'until' ? Number($('moveUntilWeek').value) || 1 : 0;
  const weeks = Array.from({ length: n + 1 }, (_, i) => isoDay(weekStart(weekOffset + i)));
  const span = moveScope === 'always' ? ' ab jetzt' : moveScope === 'until' ? ` für ${n + 1} Wochen` : ' (diese Woche)';
- storeMoves(swapMoves(moves, source, other, moveScope, weeks), `${source.name} und ${other.name} getauscht${span}.`, 'moveDlg', 'moveMsg', true);
+ reviewEditorMoves(swapMoves(moves, source, other, moveScope, weeks), `${source.name} und ${other.name} getauscht${span}.`, 'moveDlg', 'moveMsg', true);
 };
 $('moveBoth').onclick = () => {
  const members = moving.slotMembers, time = normalizeMoveTime($('moveTime').value);
@@ -938,7 +937,7 @@ $('moveBoth').onclick = () => {
    return;
  }
  const week = isoDay(weekStart(weekOffset)), to = {tag:$('moveTag').value, time};
- storeMoves(replaceWeeklySlots(moves, members.map(entry => [entry,to]), week), 'Ganzer Slot verschoben (diese Woche).', 'moveDlg', 'moveMsg', true);
+ reviewEditorMoves(replaceWeeklySlots(moves, members.map(entry => [entry,to]), week), 'Ganzer Slot verschoben (diese Woche).', 'moveDlg', 'moveMsg', true);
 };
 const skipShows = shows => {
 const week = isoDay(weekStart(weekOffset)), keys = shows.map(s => s.key);
@@ -1101,3 +1100,202 @@ const { m, old } = planning;
 storeMoves(moves.filter(x => x !== old), `${m.title.english || m.title.romaji}: Nachholen entfernt.`, 'planDlg', 'planMsg');
 };
 
+
+
+// Use one group snapshot for the editor, with a separate projection for the proposed edit.
+let editorSnapshot;
+function editorGroupRows() {
+ if(!lastWeekRender || +lastWeekRender[1] !== +weekStart(weekOffset))return [];
+ const stamp=JSON.stringify([moves,delays,absentDays,absentRules,absentShows,pauseShiftEnabled(isoDay(weekStart(weekOffset)))]);
+ if(editorSnapshot?.render===lastWeekRender && editorSnapshot.stamp===stamp)return editorSnapshot.rows;
+ const rows=editorRows(lastWeekRender);
+ editorSnapshot={render:lastWeekRender,stamp,rows};
+ return rows;
+}
+function editorRows(source) {
+ return render(...source,true).flatMap(day=>day.rows.map(row=>({...row,date:day.date})));
+}
+const editorRevision = () => JSON.stringify([
+ isoDay(weekStart(weekOffset)),moves,delays,absentDays,absentRules,absentShows,
+ slotEntries(editorGroupRows()).map(({key,tag,time,paused,row})=>[key,tag,time,paused,row.when,row.watchAt,row.who])
+]);
+const editorDrafts=new Map();
+const draftBanner=dlg=>$(dlg==='moveDlg'?'moveDraft':'dayDraft');
+const pressed=id=>$(id).getAttribute('aria-pressed')==='true';
+function readEditorFields(dlg) {
+ if(dlg==='moveDlg')return {
+  tag:$('moveTag').value,time:$('moveTime').value,scope:moveScope,until:$('moveUntilWeek').value,
+  double:pressed('moveDouble'),long:pressed('moveLong'),keep:$('keepSkipTime').checked,
+  swap:moving.swaps?.[$('moveSwap').value]?.key || ''
+ };
+ return {text:$('dayText').value,scope:dayEdit.scope,keep:$('dayKeepTime').checked,
+  missing:Object.fromEntries([...$('dayMissing').querySelectorAll('.day-missing')].map(row=>[
+   row.dataset.key,{tag:row.querySelector('select').value,time:row.querySelector('input').value}
+  ]))};
+}
+function restoreMissingDraft() {
+ const list=editorDrafts.get('dayDlg')?.missing;
+ if(!list)return;
+ for(const row of $('dayMissing').querySelectorAll('.day-missing')){
+  const slot=list[row.dataset.key];
+  if(slot){row.querySelector('select').value=slot.tag;row.querySelector('input').value=slot.time;}
+ }
+}
+function applyDraft(dlg,fields) {
+ if(dlg==='moveDlg'){
+  if(DAY_TAGS.includes(fields.tag))$('moveTag').value=fields.tag;
+  $('moveTime').value=fields.time;
+  if(fields.double||fields.long||fields.swap!==moving.swaps[0]?.key)$('moveMore').open=true;
+  for(const id of ['moveDouble','moveLong'])$(id).setAttribute('aria-pressed',String(!!fields[id==='moveDouble'?'double':'long']));
+  $('keepSkipTime').checked=!!fields.keep;
+  setMoveScope(fields.scope);
+  if(fields.until)$('moveUntilWeek').value=fields.until;
+  const swap=moving.swaps.findIndex(entry=>entry.key===fields.swap);
+  if(swap>=0)$('moveSwap').value=String(swap);
+  refreshWholeSlotActions();syncMoveDialog();syncMoveTimeSteps();drawMoveWarnings();
+ }else{
+  $('dayText').value=fields.text;setDayScope(fields.scope);$('dayKeepTime').checked=!!fields.keep;
+  editorDrafts.get(dlg).missing=fields.missing;
+ }
+}
+function openEditorDraft(dlg,subject) {
+ const key='editDraft:v1:'+SHEET_ID+':'+dlg+':'+isoDay(weekStart(weekOffset))+':'+subject;
+ const revision=editorRevision(), base=readEditorFields(dlg), saved=stash.json(key,null), box=draftBanner(dlg);
+ const session={key,revision,base,blocked:false};
+ editorDrafts.set(dlg,session);
+ box.hidden=true;box.replaceChildren();
+ if(!saved?.fields)return;
+ const stale=saved.revision!==revision;
+ session.blocked=stale;
+ const label=document.createElement('span');
+ label.textContent=stale?'Der Plan hat sich seit deinem Entwurf geändert. Du kannst ihn öffnen und vor dem Speichern prüfen.':'Entwurf wiederhergestellt.';
+ const discard=document.createElement('button');
+ discard.type='button';discard.className='pill';discard.textContent='Entwurf verwerfen';
+ discard.onclick=()=>{stash.drop(key);session.blocked=false;session.missing=null;applyDraft(dlg,base);box.hidden=true;};
+ if(stale){
+  const load=document.createElement('button');
+  load.type='button';load.className='pill';load.textContent='Entwurf laden';
+  load.onclick=()=>{session.blocked=false;applyDraft(dlg,saved.fields);label.textContent='Entwurf geladen. Bitte die Änderungen prüfen.';load.remove();};
+  box.append(label,load,discard);
+ }else{
+  applyDraft(dlg,saved.fields);
+  box.append(label,discard);
+ }
+ box.hidden=false;
+}
+function saveEditorDraft(dlg) {
+ const session=editorDrafts.get(dlg);
+ if(!session || session.blocked || $(dlg).saveToken)return;
+ const fields=readEditorFields(dlg);
+ if(dlg==='dayDlg'&&!Object.keys(fields.missing).length&&session.missing)fields.missing=session.missing;
+ if(JSON.stringify(fields)===JSON.stringify(session.base)){stash.drop(session.key);return;}
+ stash.set(session.key,JSON.stringify({revision:session.revision,fields,savedAt:Date.now()}));
+ try {
+  const drafts=Object.keys(localStorage).filter(key=>key.startsWith('editDraft:v1:')&&key!==session.key);
+  if(drafts.length>=24) storageDraftOrder(drafts).slice(23).forEach(key=>stash.drop(key));
+ } catch {}
+}
+function storageDraftOrder(keys) {
+ return keys.map(key=>({key,time:stash.json(key,null)?.savedAt||0})).sort((a,b)=>b.time-a.time).map(entry=>entry.key);
+}
+function clearEditorDraft(dlg) {
+ const session=editorDrafts.get(dlg);
+ if(session)stash.drop(session.key);
+ editorDrafts.delete(dlg);
+}
+for(const dlg of ['moveDlg','dayDlg']){
+ $(dlg).addEventListener('input',()=>saveEditorDraft(dlg));
+ $(dlg).addEventListener('change',()=>saveEditorDraft(dlg));
+ $(dlg).addEventListener('click',()=>queueMicrotask(()=>saveEditorDraft(dlg)));
+ $(dlg).addEventListener('close',()=>{saveEditorDraft(dlg);editorDrafts.delete(dlg);});
+}
+addEventListener('pagehide',()=>{for(const dlg of editorDrafts.keys())saveEditorDraft(dlg);});
+
+function reviewedSlot(entry) {
+ if(!entry)return 'Nicht im Wochenplan';
+ const time=entry.row.watchAt;
+ const clock=Number.isFinite(time)?new Date(time).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):entry.time;
+ return [entry.tag,clock,entry.row.skipped?'übersprungen':entry.paused?'Pause':''].filter(Boolean).join(' ');
+}
+function editorPreviewWarnings(before,projected,changed,assignments) {
+ const warnings=new Set();
+ const duration=r=>r.long || (r.double && r.episodes?.length>1) ? 60 : 30;
+ for(const key of changed){
+  const prior=before.get(key), entry=projected.get(key);
+  if(!prior || prior.paused)continue;
+  const when=prior.row.when && +new Date(prior.row.when);
+  const assignment=assignments.get(key);
+  const day=assignment && (assignment.day ? new Date(assignment.day+'T12:00:00') : new Date(weekStart(weekOffset)));
+  if(day&&!assignment.day)day.setDate(day.getDate()+DAY_TAGS.indexOf(assignment.tag));
+  const intended=day && assignment.time ? delayClock(day,assignment.time) : null;
+  const at=entry?.row.watchAt ?? intended;
+  if(when && at!=null && at<when)warnings.add(prior.name+' · Die aktuelle Folge erscheint erst nach diesem Termin.');
+  if(entry?.row.missing?.length)warnings.add(entry.name+' · Abwesend: '+entry.row.missing.join(', ')+'.');
+  if(!entry || entry.paused)continue;
+  const who=new Set(entry.row.who||[]);
+  const end=at+duration(entry.row)*60000;
+  for(const other of projected.values()){
+   if(other.key===key||other.paused||other.row.watchAt>=end||other.row.watchAt+duration(other.row)*60000<=at)continue;
+   const shared=(other.row.who||[]).filter(person=>who.has(person));
+   if(shared.length)warnings.add([entry.name,other.name].sort().join(' und ')+' überschneiden sich für '+shared.sort().join(', ')+'.');
+  }
+  const midnight=new Date(entry.row.date);midnight.setHours(0,0,0,0);
+  const minute=(at-midnight.getTime())/60000;
+  const away=[...who].filter(person=>awayAt(isoDay(entry.row.date),person,minute,key));
+  if(away.length)warnings.add(entry.name+' · Abwesend: '+away.join(', ')+'.');
+ }
+ return [...warnings];
+}
+let pendingEditorPreview=null;
+function reviewEditorMoves(next,done,dlg='moveDlg',msg='moveMsg',undoable=false) {
+ if($(dlg).saveToken||$('editPreview').open)return;
+ const existing=groupMoves(moves), proposed=groupMoves(next), assignments=new Map(), changed=new Set();
+ const week=isoDay(weekStart(weekOffset));
+ for(const key of new Set([...existing.keys(),...proposed.keys()])){
+  if(sameRows(existing.get(key),proposed.get(key)))continue;
+  const entry=proposed.get(key)?.[0]||existing.get(key)?.[0];
+  changed.add(entry.show);
+  if(!assignments.has(entry.show)||entry.week===week)assignments.set(entry.show,entry);
+ }
+ if(!changed.size){$(msg).textContent='Der Plan bleibt unverändert.';return;}
+ const before=new Map(groupSlotEntries().map(entry=>[entry.key,entry]));
+ let after=before;
+ if(lastWeekRender&&+lastWeekRender[1]===+weekStart(weekOffset)){
+  const original=moves;
+  try{
+   moves=next;
+   after=new Map(slotEntries(editorRows(lastWeekRender)).map(entry=>[entry.key,entry]));
+  }finally{moves=original;}
+ }
+ const effects=new Set([...changed,...[...new Set([...before.keys(),...after.keys()])].filter(key=>reviewedSlot(before.get(key))!==reviewedSlot(after.get(key)))]);
+ const rows=[...effects].map(key=>{
+  const old=before.get(key), entry=after.get(key), target=assignments.get(key);
+  const name=old?.name||entry?.name||target?.title||key;
+  const label=reviewedSlot(old)+' → '+reviewedSlot(entry);
+  const detail=target && changed.has(key) && target.week!==week ? ' · '+(target.day||slotLabel(target)) : '';
+  return '<li><b>'+esc(name)+'</b><span>'+esc(label+detail)+'</span></li>';
+ });
+ const warnings=editorPreviewWarnings(before,after,changed,assignments);
+ $('editPreviewSummary').textContent=done;
+ $('editPreviewChanges').innerHTML=rows.join('');
+ $('editPreviewWarnings').innerHTML=warnings.map(w=>'<li>'+esc(w)+'</li>').join('');
+ $('editPreviewWarnings').hidden=!warnings.length;
+ $('editPreviewStatus').hidden=true;
+ $('editPreviewSave').disabled=false;
+ pendingEditorPreview={next,done,dlg,msg,undoable,revision:editorRevision()};
+ $('editPreview').showModal();
+}
+$('editPreviewSave').onclick=()=>{
+ const edit=pendingEditorPreview;
+ if(!edit || !canMove() || !$('editPreview').open)return;
+ if(edit.revision!==editorRevision()){
+  $('editPreviewStatus').textContent='Der Plan hat sich geändert. Geh zurück und prüfe die aktualisierte Vorschau.';
+  $('editPreviewStatus').hidden=false;
+  $('editPreviewSave').disabled=true;
+  return;
+ }
+ pendingEditorPreview=null;
+ $('editPreview').close();
+ storeMoves(edit.next,edit.done,edit.dlg,edit.msg,edit.undoable);
+};
+$('editPreview').addEventListener('close',()=>{pendingEditorPreview=null;});

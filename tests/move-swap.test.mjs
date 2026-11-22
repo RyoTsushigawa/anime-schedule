@@ -14,7 +14,7 @@ test('this week: Alpha and Beta swap their slots in one save', async () => {
     await p.click(moveButton(p, 'Alpha EN'));
     assert.equal(p.$('moveSwapRow').hidden, false);
     assert.match(p.$('moveSwap').selectedOptions[0].textContent, /^Sa\. 19:00 · Beta EN$/);
-    await p.click(p.$('moveSwapSave'), 300);
+    await p.click(p.$('moveSwapSave'), 300); await p.click(p.$('editPreviewSave'), 300);
     const list = saved(p);
     assert.ok(Array.isArray(list), 'moves were saved');
     const by = key => list.find(m => m.show.includes(key));
@@ -30,7 +30,7 @@ test('"Immer": the usual slots are swapped, without a week', async () => {
   try {
     await p.click(moveButton(p, 'Beta EN'));
     await p.click(p.$('moveAlways'));
-    await p.click(p.$('moveSwapSave'), 300);
+    await p.click(p.$('moveSwapSave'), 300); await p.click(p.$('editPreviewSave'), 300);
     const list = saved(p);
     assert.deepEqual(list.map(m => [m.show.includes('beta') ? 'beta' : 'alpha', m.tag, m.time, m.week]).sort(),
       [['alpha', 'Sa.', '19:00', ''], ['beta', 'Mi.', '20:00', '']]);
@@ -41,7 +41,7 @@ test('Rückgängig takes back both at once', async () => {
   const p = await openPage({ storage: { movesKey: 'k' }, sheets });
   try {
     await p.click(moveButton(p, 'Alpha EN'));
-    await p.click(p.$('moveSwapSave'), 300);
+    await p.click(p.$('moveSwapSave'), 300); await p.click(p.$('editPreviewSave'), 300);
     assert.equal(saved(p).length, 2);
     await p.click(p.$('noticeUndo'), 300);
     assert.deepEqual(saved(p), []);
@@ -55,7 +55,7 @@ test('Today can swap with another day, preserving a long episode flag', async ()
   assert.equal(moveButton(p,'Beta EN'),undefined);
   await p.click(moveButton(p,'Alpha EN'));
   assert.match(p.$('moveSwap').textContent,/Beta EN/);
-  await p.click(p.$('moveSwapSave'),300);
+  await p.click(p.$('moveSwapSave'),300); await p.click(p.$('editPreviewSave'), 300);
   assert.equal(saved(p).find(m=>m.show==='showalpha').long,true);
  } finally { p.close(); }
 });
@@ -73,6 +73,9 @@ test('whole slots include parallel shows omitted from Solo', async () => {
   await p.click(moveButton(p,'Alpha EN'));
   assert.equal(p.$('moveBoth').hidden,false);
   await p.click(p.$('moveSwapWhole'),300);
+  assert.match(p.$('editPreviewChanges').textContent,/Delta EN/);
+  assert.equal(saved(p),undefined);
+  await p.click(p.$('editPreviewSave'), 300);
   assert.equal(saved(p).find(m=>m.show==='showdelta').tag,'Sa.');
   assert.equal(saved(p).find(m=>m.show==='showalpha').tag,'Sa.');
   assert.equal(saved(p).find(m=>m.show==='showbeta').tag,'Mi.');

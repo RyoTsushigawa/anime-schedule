@@ -1883,3 +1883,12 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 
 .move-swap { flex-wrap: wrap; }
 .move-swap select { flex: 1 1 12rem; }
+
+/* Before and after, kept inside the editor until confirmed. */
+.edit-draft { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px; border:1px solid var(--line); border-radius:var(--ui-radius); font-size:13px; }
+.edit-draft[hidden], #editPreviewWarnings[hidden] { display:none; }
+.edit-draft span { flex:1 1 14em; }
+.edit-preview-changes { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.edit-preview-changes li { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:3px 12px; padding:8px 10px; border:1px solid var(--line); border-radius:var(--ui-radius); }
+.edit-preview-changes li span { color:var(--muted); font-size:13px; }
+#editPreviewWarnings { padding-inline-start:20px; }

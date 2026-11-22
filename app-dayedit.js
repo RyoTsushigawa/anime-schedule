@@ -72,8 +72,9 @@ $('dayMissing').hidden = true; $('dayMissing').innerHTML = '';
 $('dayMsg').textContent = '';
 closeSuggest();
 setDayScope(editScope);
-$('dayDlg').showModal();
 $('dayKeepTime').checked = false;
+openEditorDraft('dayDlg', dayEdit.tag);
+$('dayDlg').showModal();
 const t = $('dayText'); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
 });
 const skipMark = keepTime => keepTime ? '(Skip · Zeiten beibehalten)' : '(Skip)';
@@ -174,7 +175,7 @@ $('dayMissing').innerHTML = missing.length ? `<div class="muted" title="Nicht me
         <select aria-label="Tag">${DAY_TAGS.map(t => `<option value="${t}"${t === dayEdit.tag ? ' selected' : ''}>${t.slice(0, 2)}</option>`).join('')}</select>
         <input value="${esc(s.time)}" placeholder="Uhrzeit" inputmode="numeric" maxlength="5" aria-label="Uhrzeit"></div>`).join('')}` : '';
 $('dayMissing').hidden = !missing.length;
-if (missing.length) { $('dayMsg').textContent = ''; $('dayMissing').querySelector('select').focus(); return; }
+if (missing.length) { restoreMissingDraft(); $('dayMsg').textContent = ''; $('dayMissing').querySelector('select').focus(); return; }
 }
 let next = moves;
 const thisWeek = isoDay(weekStart(weekOffset));
@@ -196,8 +197,8 @@ const time = row.querySelector('input').value.trim();
 if (time && !parseTime(time)) { $('dayMsg').textContent = `${s.name}: Uhrzeit wie 21:00, oder leer.`; return; }
 next = withMove(next, s, row.querySelector('select').value, clockOf(time));
 }
-if (next === moves) { $('dayDlg').close(); return; }
-storeMoves(next, `${dayEdit.label} gespeichert${dayEdit.scope === 'week' ? ' (diese Woche)' : ''}.`, 'dayDlg', 'dayMsg');
+if (next === moves) { clearEditorDraft('dayDlg'); $('dayDlg').close(); return; }
+reviewEditorMoves(next, `${dayEdit.label} gespeichert${dayEdit.scope === 'week' ? ' (diese Woche)' : ''}.`, 'dayDlg', 'dayMsg');
 };
 
 // Quick multi-skip: select schedule entries without opening the day editor.

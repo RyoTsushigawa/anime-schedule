@@ -221,9 +221,10 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <select id="moveUntilWeek" class="pill" aria-label="Bis zu welcher Woche" hidden></select>
 </div>
 <div class="move-warn" id="moveWarn" role="status"></div>
+<div id="moveDraft" class="edit-draft" hidden></div>
 <div class="muted" id="moveMsg"></div>
 <div class="dlg-row move-actions">
-<button type="button" id="moveSave" class="pill primary" title="Verschieben (Ctrl/⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">Verschieben</button>
+<button type="button" id="moveSave" class="pill primary" title="Verschieben prüfen (Ctrl/⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">Verschieben…</button>
 <button type="button" id="moveBoth" class="pill" title="Alle Serien des Slots für diese Woche gemeinsam verschieben" hidden>Ganzen Slot verschieben</button>
 </div>
 <details class="move-more" id="moveMore"><summary>Mehr: Tauschen, Skip, Doppelt/Lang</summary>
@@ -412,10 +413,21 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <label class="toggle" title="Beim Skip behalten die übrigen Serien ihre bisherigen Uhrzeiten."><input type="checkbox" id="dayKeepTime">Zeiten beibehalten</label>
 </div>
 <div class="muted" id="dayMsg"></div>
+<div id="dayDraft" class="edit-draft" hidden></div>
 <div class="dlg-row">
-<button type="button" id="daySave" class="pill primary" title="Speichern (Ctrl/⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">Speichern</button>
+<button type="button" id="daySave" class="pill primary" title="Änderungen prüfen (Ctrl/⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">Vorschau</button>
 <button value="cancel" class="pill">Abbrechen</button>
 </div>
+</form>
+</dialog>
+<dialog id="editPreview" class="dlg" aria-labelledby="editPreviewTitle">
+<form method="dialog">
+<h3 id="editPreviewTitle">Planänderung prüfen</h3>
+<p id="editPreviewSummary" class="muted"></p>
+<ul id="editPreviewChanges" class="edit-preview-changes"></ul>
+<ul id="editPreviewWarnings" class="move-warn" hidden></ul>
+<p id="editPreviewStatus" role="status" hidden></p>
+<div class="dlg-row dlg-foot"><button value="cancel" class="pill" autofocus>Zurück</button><button type="button" id="editPreviewSave" class="pill primary">Änderung speichern</button></div>
 </form>
 </dialog>
 <dialog id="scoreDlg" class="dlg">
@@ -621,7 +633,7 @@ Dateien der Seite ändern darf: einen Fine-grained Token für <b>anime-schedule<
 <div><dt><kbd>G</kbd></dt><dd>Solo / Gruppe</dd></div>
 <div><dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Nächste / vorherige Serie</dd></div>
 <div><dt><kbd>Enter</kbd></dt><dd>In der Suche: zum ersten Treffer. Bei gewählter Serie: Stream öffnen</dd></div>
-<div><dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd></dt><dd>Verschieben- oder Tageseditor speichern</dd></div>
+<div><dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd></dt><dd>Vorschau im Verschieben- oder Tageseditor öffnen</dd></div>
 <div><dt><kbd>W</kbd></dt><dd>Folge der gewählten Serie als gesehen markieren</dd></div>
 <div><dt><kbd>/</kbd></dt><dd>Serien suchen</dd></div>
 <div><dt><kbd>Esc</kbd></dt><dd>Suche oder Menü schließen, oder Serie abwählen</dd></div>
