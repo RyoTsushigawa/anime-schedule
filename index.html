@@ -222,6 +222,10 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 </div>
 <div class="move-warn" id="moveWarn" role="status"></div>
 <div id="moveDraft" class="edit-draft" hidden></div>
+<details class="move-suggestions">
+<summary>Passende Zeiten</summary>
+<div id="moveSuggestions"></div>
+</details>
 <div class="muted" id="moveMsg"></div>
 <div class="dlg-row move-actions">
 <button type="button" id="moveSave" class="pill primary" title="Verschieben prüfen (Ctrl/⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">Verschieben…</button>
@@ -428,6 +432,14 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <ul id="editPreviewWarnings" class="move-warn" hidden></ul>
 <p id="editPreviewStatus" role="status" hidden></p>
 <div class="dlg-row dlg-foot"><button value="cancel" class="pill" autofocus>Zurück</button><button type="button" id="editPreviewSave" class="pill primary">Änderung speichern</button></div>
+</form>
+</dialog>
+<dialog id="shiftInfo" class="dlg" aria-labelledby="shiftInfoTitle">
+<form method="dialog">
+<h3 id="shiftInfoTitle">Warum diese Uhrzeit?</h3>
+<p id="shiftInfoTimes"></p>
+<ul id="shiftInfoReasons"></ul>
+<div class="dlg-row dlg-foot"><button class="pill">Schließen</button></div>
 </form>
 </dialog>
 <dialog id="scoreDlg" class="dlg">

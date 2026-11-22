@@ -35,7 +35,32 @@ const laterButton = r => r.idleWeeks >= IDLE_WEEKS ? `<button type="button" clas
 const watchesAlone = (show, person) =>
   Boolean(person && !show.hidden && /^allein$/i.test(show.votes?.[person]?.trim() || ''));
 
-function catchupRows(entries, planShows, plan, person = soloPerson) {
+const soloLaterKey = () => auth?.name ? 'soloLater:v1:'+accountKey(auth) : '';
+const soloLaterItems = () => soloLaterKey() ? stash.json(soloLaterKey(),{}) : {};
+function soloLaterButton(media, episodes, when, wo) {
+ const episode=Math.max(...episodes);
+ if(!Number.isSafeInteger(episode)||(myProgress.get(media.id)||0)>=episode)return '';
+ const saved=!!soloLaterItems()[media.id+':'+episode];
+ const data={media:slimMedia(media),episode,at:+when,wo};
+ return '<button type="button" class="solo-later'+(saved?' on':'')+'" data-solo-later="'+esc(JSON.stringify(data))+
+  '" data-list-owner="'+esc(soloLaterKey())+'" aria-pressed="'+saved+'" title="Nur für deine eigene Liste im Catch-up merken">'+(saved?'Allein vorgemerkt':'Allein nachholen')+'</button>';
+}
+$('list').addEventListener('click', event=>{
+ const button=event.target.closest('[data-solo-later]');
+ if(!button||!soloLaterKey()||button.dataset.listOwner!==soloLaterKey())return;
+ const entry=JSON.parse(button.dataset.soloLater),items=soloLaterItems();
+ const key=entry.media.id+':'+entry.episode;
+ if(items[key])delete items[key];
+ else items[key]=entry;
+ for(const oldest of Object.keys(items).slice(0,-100))delete items[oldest];
+ stash.set(soloLaterKey(),JSON.stringify(items));
+ if(!!soloLaterItems()[key]!==!!items[key]){notice('Konnte nicht in diesem Browser gespeichert werden.');return;}
+ notice(items[key]?'Für dein Catch-up vorgemerkt. Die Folge erscheint nach dem Release.':'Vormerkung entfernt.');
+ redraw();
+ updateCatchupCount();
+});
+
+function catchupRows(entries, planShows, plan, person = soloPerson, personal = false) {
 const now = Date.now() / 1000;
 const away = absenceSkips();
 const week = 7 * 86400;
@@ -47,7 +72,17 @@ if (!s?.year) return m.status !== 'FINISHED';
 return new Date(s.year, (s.month || 1) - 1, s.day || 1) > Date.now() - 270 * 86400000;
 };
 const rows = [], ownPace = [];
-for (const { progress, media: m, missing, updatedAt } of [...entries, ...planShows]) {
+const list=[...entries,...planShows];
+const present=new Set(list.map(entry=>Number(entry.media.id)));
+const deferred=new Map(), soloQueue=[];
+if(personal)for(const item of Object.values(soloLaterItems())){
+ if(!item?.media?.title||!Number.isSafeInteger(item.episode)||!Number.isFinite(item.at)||
+    item.at>Date.now()||knownEntries.get(item.media.id)?.status==='DROPPED')continue;
+ const items=deferred.get(item.media.id)||[];
+ items.push(item);deferred.set(item.media.id,items);
+}
+for(const [id,[item]] of deferred)if(!present.has(id))list.push({media:item.media,progress:myProgress.get(id)||0,missing:!knownEntries.has(id)});
+for (const { progress, media: m, missing, updatedAt } of list) {
 const offset = streamsDe?.release?.[m.id]?.offset || 0;
 const next = m.nextAiringEpisode;
 const show = plan?.shows.find(s => titleMatches([s.romaji, s.english], mediaTitles(m)));
@@ -58,16 +93,23 @@ const lag = lagOf(m.id);
 const released = ep => next.airingAt - (next.episode - lag - ep) * week + offset;
 let out = next ? next.episode - lag - 1 : m.status === 'FINISHED' ? m.episodes : 0;
 while (next && out > progress && (alone || away.has(m.id + ':' + out) ? released(out) : dueAt(released(out), slot, mine?.[0] || show)) > now) out--;
+const marked=(deferred.get(m.id)||[]).filter(item=>item.episode>progress).sort((a,b)=>a.episode-b.episode);
+let saved=null;
+for(const item of marked){
+ if(item.episode<=Math.max(progress,out||0)+1){saved=item;out=Math.max(out||0,item.episode);}
+ else soloQueue.push(item);
+}
+const soloLater=!!saved;
 if (!out || out <= progress) continue;
 const first = progress + 1;
-const since = next ? released(first) : 0;
+const since = next ? released(first) : soloLater ? saved.at/1000 : 0;
 const nextAt = next ? released(out + 1) : 0;
 // Eingeschlafen (idea 113): on the list, but not continued for three weeks or more
 const idleWeeks = !missing && updatedAt ? Math.floor((now - updatedAt) / week) : 0;
-const row = { m, first, out, since, nextAt, missing, progress, idleWeeks, links: streamLinks(m, show?.wo, m.title.english || m.title.romaji) };
-(missing || alone || show || recent(m) ? rows : ownPace).push(row);
+const row = { m, first, out, since, nextAt, missing, progress, idleWeeks, soloLater, links: streamLinks(m, show?.wo || saved?.wo, m.title.english || m.title.romaji) };
+(soloLater || missing || alone || show || recent(m) ? rows : ownPace).push(row);
 }
-return { rows, ownPace };
+return { rows, ownPace, soloQueue };
 }
 // Group outstanding episodes by their original airing season in Berlin time.
 // Finished series may not expose historical episode dates: use their start season.
@@ -149,7 +191,7 @@ const entries = await anilistList(user);
 if (countingCatchup !== job || auth !== job.account || $('anilistUser').value.trim() !== user) return;
 const plan = await sheetFor(tabFor(tabs, new Date()));
 if (countingCatchup !== job || auth !== job.account || $('anilistUser').value.trim() !== user) return;
-const { rows } = catchupRows(entries, await missingPlanShows(plan, entries), plan);
+const { rows } = catchupRows(entries, await missingPlanShows(plan, entries), plan, soloPerson, auth?.name?.toLowerCase()===user.toLowerCase());
 if (countingCatchup === job && auth === job.account && $('anilistUser').value.trim() === user) showCatchupCount(rows);
 } catch {} finally { if (countingCatchup === job) countingCatchup = null; }
 }
@@ -246,13 +288,14 @@ if (local) {
   entries = [...byId.values()].map(m => ({media:m, progress:localProgress(person, Number(m.id)), missing:false}));
   planShows = [];
 }
-const { rows, ownPace } = catchupRows(entries, planShows, plan, local ? person : friend ? friendList.selectedOptions[0]?.dataset.person : soloPerson);
+const ownRemote = !friend && !local && auth?.name?.toLowerCase()===user.toLowerCase();
+const { rows, ownPace, soloQueue } = catchupRows(entries, planShows, plan, local ? person : friend ? friendList.selectedOptions[0]?.dataset.person : soloPerson, ownRemote);
 if (current()) setPaceNav(ownPace.length);
 const openEpisodes = showCatchupCount(rows);
 // shows put on "Später" stay counted but out of the list, own list only
 const later = !friend ? catchupLater() : {};
-const laterRows = rows.filter(r => later[r.m.id]), laterCount = laterRows.length;
-for (let i = rows.length - 1; i >= 0; i--) if (later[rows[i].m.id]) rows.splice(i, 1);
+const laterRows = rows.filter(r => later[r.m.id]&&!r.soloLater), laterCount = laterRows.length;
+for (let i = rows.length - 1; i >= 0; i--) if (later[rows[i].m.id]&&!rows[i].soloLater) rows.splice(i, 1);
 const byTitle = (a, b) => (a.m.title.english || a.m.title.romaji).localeCompare(b.m.title.english || b.m.title.romaji);
 rows.sort(choices.sort === 'az' ? byTitle
 : choices.sort === 'behind' ? (a, b) => (b.out - b.first) - (a.out - a.first) || a.since - b.since
@@ -277,12 +320,13 @@ const seen = (progress, m) => m.episodes ? `${progress} von ${m.episodes} gesehe
 const progressBar = (progress, m) => Number.isSafeInteger(m.episodes) && m.episodes > 0
   ? (v => `<div class="season-progress" role="progressbar" aria-label="${esc(seen(progress, m))}" aria-valuemin="0" aria-valuemax="${m.episodes}" aria-valuenow="${v}" title="${esc(seen(progress, m))} (${Math.round(v / m.episodes * 100)} %)"><span style="width:${Math.round(v / m.episodes * 100)}%"></span></div>`)(Math.max(0, Math.min(progress, m.episodes)))
   : '';
-const grouped = ({ m, first, out, nextAt, missing, links, progress, idleWeeks }) => `
+const soloTag = active => active ? ' <span class="catchup-tag">Allein nachholen</span>' : '';
+const grouped = ({ m, first, out, nextAt, missing, links, progress, idleWeeks, soloLater }) => `
     <div class="row catchup-single" ${artStyle(m)} ${searchKey(...mediaTitles(m))}>
       <div class="time"><span class="time-day">Folge</span> ${first}</div>
       <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
       <div class="info">${title(m)}
-        <div class="ep"><span class="catchup-count">${out - first + 1} offen</span> ${seen(progress, m)}${nextHint(nextAt, out)}${idleTag({ m, idleWeeks })}</div>${progressBar(progress, m)}
+        <div class="ep"><span class="catchup-count">${out - first + 1} offen</span> ${seen(progress, m)}${nextHint(nextAt, out)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}</div>${progressBar(progress, m)}
       </div>
       <div class="links">${linkButtons(links, m.id)}</div>
       ${mine ? laterButton({ m, idleWeeks }) + (local ? '' : dropButton(m.id)) + (selecting || out <= first || (!auth && !local) ? check(m, out, missing) : stepper(m, first, out, missing)) : ''}${planIn(m)}
@@ -293,13 +337,13 @@ const stepper = (m, first, out, missing, count = out - first + 1) => `<span clas
   + `<button type="button" data-step="-1" aria-label="Eine Folge weniger" title="Eine Folge weniger"${count <= 1 ? ' disabled' : ''}>−</button>`
   + `<span class="ep-count" title="So viele Folgen markiert ✓ als gesehen">${count}</span>`
   + `<button type="button" data-step="1" aria-label="Eine Folge mehr" title="Eine Folge mehr"${count >= out - first + 1 ? ' disabled' : ''}>+</button></span>${check(m, first + count - 1, missing)}`;
-const perEpisode = ({ m, first, out, nextAt, missing, links, progress, idleWeeks }) => {
+const perEpisode = ({ m, first, out, nextAt, missing, links, progress, idleWeeks, soloLater }) => {
 const eps = Array.from({ length: out - first + 1 }, (_, i) => first + i);
-if (eps.length === 1) return grouped({ m, first, out, nextAt, missing, links, progress, idleWeeks });
+if (eps.length === 1) return grouped({ m, first, out, nextAt, missing, links, progress, idleWeeks, soloLater });
 return `<div class="shared catchup-show" ${searchKey(...mediaTitles(m))}>
       <div class="row show-head" ${artStyle(m)}>
         <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
-        <div class="info">${title(m)}<div class="ep"><span class="catchup-count">${eps.length} offen</span> Folgen ${first}–${out}${nextHint(nextAt, out)}${idleTag({ m, idleWeeks })}</div>${progressBar(progress, m)}</div>
+        <div class="info">${title(m)}<div class="ep"><span class="catchup-count">${eps.length} offen</span> Folgen ${first}–${out}${nextHint(nextAt, out)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}</div>${progressBar(progress, m)}</div>
         <div class="links">${linkButtons(links, m.id)}</div>
         ${mine ? laterButton({ m, idleWeeks }) + (local ? '' : dropButton(m.id)) + (selecting ? selector(m) : '') : ''}${planIn(m)}
       </div>${eps.map(ep => `
@@ -387,6 +431,10 @@ $('list').insertAdjacentHTML('afterbegin', notesHtml(['list:' + user.toLowerCase
 const listName = local ? person : friend ? friendList.selectedOptions[0].textContent : user;
 const readOnly = friend && !local ? '<span class="catchup-count">Nur lesen</span>' : '';
 if (shown === 'catchup') {
+if(soloQueue.length)$('list').insertAdjacentHTML('afterbegin','<section class="solo-queue"><h2>Allein nachholen</h2>'+soloQueue.map(({media:m,episode,at,wo})=>
+ '<div class="row" '+searchKey(...mediaTitles(m))+'><div class="info">'+title(m)+'<div class="ep">Folge '+episode+' · einzeln vorgemerkt</div></div>'+
+ '<div class="links">'+linkButtons(streamLinks(m,wo,m.title.english||m.title.romaji),m.id)+'</div>'+
+ soloLaterButton(m,[episode],new Date(at),wo)+'</div>').join('')+'</section>');
 const fromPlan = rows.filter(row => row.missing).length;
 const onList = rows.length - fromPlan;
 $('list').insertAdjacentHTML('afterbegin', `<div class="catchup-summary${friend ? ' friend-summary' : ''}">

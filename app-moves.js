@@ -729,6 +729,8 @@ setMoveScope('week');
 $('moveMsg').textContent = destination.parallel ? 'Sie teilt sich dann den Slot mit der Zielserie.' : '';
 }
 openEditorDraft('moveDlg', moving.key);
+$('moveSuggestions').closest('details').open=false;
+$('moveSuggestions').replaceChildren();
 drawMoveWarnings();
 syncMoveTimeSteps();
 $('moveDlg').showModal();
@@ -1299,3 +1301,81 @@ $('editPreviewSave').onclick=()=>{
  storeMoves(edit.next,edit.done,edit.dlg,edit.msg,edit.undoable);
 };
 $('editPreview').addEventListener('close',()=>{pendingEditorPreview=null;});
+
+// Rank planned slots using the current group snapshot. The edit preview checks the actual result.
+function suggestMoveSlots(entries, source, week, now=Date.now()) {
+ if(!source || source.paused || !source.row.when)return [];
+ const release=+new Date(source.row.when);
+ if(!Number.isFinite(release))return [];
+ const length=row=>row.long || ((row.double||row.slot?.double)&&row.episodes?.length>1) ? 60 : 30;
+ const duration=length(source.row)*60000, people=source.row.who||[], candidates=[];
+ const other=entries.filter(entry=>entry.key!==source.key&&!entry.paused);
+ for(let i=0;i<7;i++){
+  const date=new Date(week);date.setDate(date.getDate()+i);
+  const tag=DAY_TAGS[i], day=isoDay(date);
+  const scheduled=other.filter(entry=>entry.tag===tag);
+  for(let minutes=19*60;minutes<=24*60-duration/60000;minutes+=30){
+   const time=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+   if(sameGroupSlot(source,{tag,time}))continue;
+   const at=delayClock(date,time);
+   if(at<Math.max(release,now))continue;
+   const end=at+duration, blocked=new Set(people.filter(person=>
+    Array.from({length:duration/60000},(_,n)=>minutes+n).some(minute=>awayAt(day,person,minute,source.key))));
+   for(const entry of scheduled){
+    const start=delayClock(date,entry.time);
+    if(start>=end||start+length(entry.row)*60000<=at)continue;
+    for(const person of entry.row.who||[])if(people.includes(person))blocked.add(person);
+   }
+   const starts=scheduled.map(entry=>delayClock(date,entry.time));
+   const ends=scheduled.map((entry,j)=>starts[j]+length(entry.row)*60000);
+   const span=Math.max(end,...ends)-Math.min(at,...starts);
+   candidates.push({tag,time,at,span,conflicts:[...blocked]});
+  }
+ }
+ const conflictOrder=(a,b)=>a.conflicts.length-b.conflicts.length;
+ const minimum=Math.min(...candidates.map(entry=>entry.conflicts.length));
+ const selected=[];
+ for(const [reason,order] of [
+  ['Frühester nach Release',(a,b)=>a.at-b.at],
+  ['Wenigste Konflikte',(a,b)=>conflictOrder(a,b)||a.at-b.at],
+  ['Kürzester Abend',(a,b)=>a.span-b.span||a.at-b.at]
+ ]){
+  const options=candidates.filter(entry=>!selected.some(pick=>pick.at===entry.at));
+  const safe=reason==='Kürzester Abend'?options.filter(entry=>entry.conflicts.length===minimum):options;
+  const best=(safe.length?safe:options).sort((a,b)=>
+   reason==='Kürzester Abend'?conflictOrder(a,b)||order(a,b):order(a,b))[0];
+  if(best)selected.push({...best,reason});
+ }
+ return selected;
+}
+const suggestionsBox=$('moveSuggestions');
+suggestionsBox.closest('details').addEventListener('toggle',()=>{
+ if(!suggestionsBox.closest('details').open||!moving)return;
+ const entries=groupSlotEntries(), source=entries.find(entry=>entry.key===moving.key);
+ const suggestions=suggestMoveSlots(entries,source,weekStart(weekOffset));
+ suggestionsBox.replaceChildren();
+ if(!suggestions.length){suggestionsBox.textContent='Keine passende Zeit in dieser Woche gefunden.';return;}
+ for(const slot of suggestions){
+  const button=document.createElement('button');
+  button.type='button';button.className='pill move-suggestion';
+  const when=document.createElement('b'), reason=document.createElement('small');
+  when.textContent=slotLabel(slot);
+  reason.textContent=slot.reason+(slot.conflicts.length?' · '+slot.conflicts.join(', '):' · Kein Konflikt erkannt');
+  button.append(when,reason);
+  button.onclick=()=>{
+   $('moveTag').value=slot.tag;$('moveTime').value=slot.time;
+   setMoveScope('week');syncMoveTimeSteps();drawMoveWarnings();saveEditorDraft('moveDlg');
+   $('moveSave').click();
+  };
+  suggestionsBox.append(button);
+ }
+});
+
+$('list').addEventListener('click',event=>{
+ const button=event.target.closest('[data-shift-time]');
+ if(!button)return;
+ const {from,to,reasons}=JSON.parse(button.dataset.shiftTime);
+ $('shiftInfoTimes').textContent=from+' → '+to;
+ $('shiftInfoReasons').replaceChildren(...reasons.map(text=>Object.assign(document.createElement('li'),{textContent:text})));
+ if(!$('shiftInfo').open)$('shiftInfo').showModal();
+});

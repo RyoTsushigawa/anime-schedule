@@ -1573,9 +1573,22 @@ const rewatch = ({ m, links, watchAt, who, show, slot }) => `
       </div>`;
 const plainRow = r => r.pause ? pause(r) : r.fallback ? fallbackRow(r) : r.rewatch ? rewatch(r) : episodeRow(r);
 const hhmm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const row = r => !r.delay && !r.earlier && !r.later ? plainRow(r) : plainRow(r)
-.replace(/data-watch-time="[^"]*"/, `data-watch-time="${hhmm(r.plannedAt)}"`)
-.replace(/<div class="time"(?: title="[^"]*")?>/, `<div class="time${r.delay || r.later ? ' late' : ''}" title="Unser Plan, geplant ${hhmm(r.plannedAt)}${r.delay ? ` · +${r.delay} Min.` : ''}${r.earlier ? ` · ${r.earlier} Min. früher (Skip)` : ''}${r.later ? ` · ${r.later} Min. später (lange Folge davor)` : ''}">`);
+const hasShift = r => Number.isFinite(r.plannedAt) && (r.delay||r.earlier||r.later);
+const shiftControl = (r,content) => {
+if(!hasShift(r))return content;
+const delayReasons=[...new Set((date ? days.find(day=>day.date===date)?.delayStarts||[] : [])
+ .filter(note=>note.at<=r.plannedAt).map(note=>note.reason).filter(Boolean))];
+const reasons=[
+ r.delay && '+'+r.delay+' Min. Verspätung'+(delayReasons.length?' · '+delayReasons.join(', '):''),
+ r.earlier && '−'+r.earlier+' Min. durch übersprungene Folgen oder Pausen',
+ r.later && '+'+r.later+' Min. durch eine lange oder doppelte Folge davor'
+].filter(Boolean);
+return '<button type="button" class="shift-time" data-shift-time="'+esc(JSON.stringify({from:hhmm(r.plannedAt),to:hhmm(r.watchAt),reasons}))+'" aria-label="Uhrzeitänderung erklären" title="Warum diese Uhrzeit?">'+content+'</button>';
+};
+const row = r => !hasShift(r) ? plainRow(r) : plainRow(r)
+.replace(/data-watch-time="[^"]*"/, 'data-watch-time="'+hhmm(r.plannedAt)+'"')
+.replace(/<div class="time"(?: title="[^"]*")?>([\s\S]*?)<\/div>/,(_,content)=>
+ '<div class="time'+(r.delay||r.later?' late':'')+'">'+shiftControl(r,content)+'</div>');
 const delayNote = g => (rows.length && date ? (days.find(d => d.date === date)?.delayStarts || []) : [])
 .filter(x => {
 const first = Math.min(...rows.map(r => r.plannedAt ?? r.watchAt).filter(at => at >= x.at));
@@ -1615,7 +1628,7 @@ const episodeRow = ({ it, m, links, when, watchAt, episodes, who, slot, show, ex
         ${m.coverImage.medium ? `<img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">` : ''}
         <div class="info">
           <div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(m.title.english || m.title.romaji)}">${esc(m.title.english || m.title.romaji)}</a></div>
-          <div class="ep">${extra ? '<span class="catchup-tag">Nachholen</span> ' : ''}${episodes.length > 1 ? `Folgen ${Math.min(...episodes)}–${Math.max(...episodes)}` : `Folge ${episodes[0]}`}${extra ? '' : behindTag(m, Math.min(...episodes))}${episodeTags(episodes, m.episodes, long, double && episodes.length > 1)}${extra ? '' : notOutTag(when, watchAt)}${extra ? '' : sequelTag(m, episodes)}${whoChips(who, away, maybe)}</div>
+          <div class="ep">${extra ? '<span class="catchup-tag">Nachholen</span> ' : ''}${episodes.length > 1 ? `Folgen ${Math.min(...episodes)}–${Math.max(...episodes)}` : `Folge ${episodes[0]}`}${extra ? '' : behindTag(m, Math.min(...episodes))}${episodeTags(episodes, m.episodes, long, double && episodes.length > 1)}${extra ? '' : notOutTag(when, watchAt)}${extra ? '' : sequelTag(m, episodes)}${whoChips(who, away, maybe)}${!extra && show && auth?.name && ownShow(m.id, who) ? soloLaterButton(m, episodes, when, show.wo) : ''}</div>
           ${extra ? '' : seasonProgress(episodes, m.episodes)}
         </div>
         <div class="links">${linkButtons(links, m.id, who)}</div>
@@ -1633,7 +1646,7 @@ else groups.push([r]);
 const ordered = choices.time === 'release' ? releaseOrder(groups) : groups;
 let body = ordered.length
 ? ordered.map(g => delayNote(g) + (g.length > 1
-? `<div class="shared parallel-slot${choices.time === 'watch' ? ' parallel-plan' : ''}">${choices.time !== 'release' && parseTime(g[0].slot?.time) ? `<div class="parallel-heading"><b>${hm(new Date(g[0].watchAt))}</b><span>Parallel</span></div>` : ''}${g.map(row).join('')}</div>`
+? `<div class="shared parallel-slot${choices.time === 'watch' ? ' parallel-plan' : ''}">${choices.time !== 'release' && parseTime(g[0].slot?.time) ? `<div class="parallel-heading"><b>${choices.time === 'watch' ? shiftControl(g.find(hasShift)||g[0],hm(new Date(g[0].watchAt))) : hm(new Date(g[0].watchAt))}</b><span>Parallel</span></div>` : ''}${g.map(row).join('')}</div>`
 : row(g[0]))).join('')
 : range === 'today' && !searching() ? '<div class="ep empty-day"><button class="pill" data-rest-of-week>Rest der Woche anzeigen</button></div>' : '';
 const isToday = date.toDateString() === today;
