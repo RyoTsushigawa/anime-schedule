@@ -524,7 +524,7 @@ const groupHeaders = () => { const code = savedGroupCode(); return code ? { 'X-G
 let repairReports = [];
 async function loadRepairQueue() {
   const list = $('repairList');
-  list.innerHTML = '<li class="muted">Wird geladen …</li>';
+  list.innerHTML = '<li class="muted">Lädt …</li>';
   const api = await votesApi();
   if (!api) { list.innerHTML = '<li class="muted">Meldungen sind hier nicht eingerichtet.</li>'; return; }
   try {

@@ -35,19 +35,19 @@ test('the same entry changed by someone else: explained, nothing overwritten, "M
   } finally { p.close(); }
 });
 
-test('both wanting the same is no conflict; a failed save offers "Erneut versuchen"', async () => {
+test('both wanting the same is no conflict; a failed save offers "Nochmal versuchen"', async () => {
   const p = await openPage({ storage: { movesKey: 'k' }, movesFile: { moves: [] }, githubFile: { moves: [mine] } });
   try {
     await p.run(`saveMoves([${JSON.stringify(mine)}])`);
     assert.deepEqual(p.state.movesSaved.moves.map(m => m.show), ['alpha']);
-    // GitHub refuses the next write: the status keeps it with "Erneut versuchen", which then saves it
+    // GitHub refuses the next write: the status keeps it with "Nochmal versuchen", which then saves it
     p.run(`globalThis.__realFetch = fetch; fetch = (u, i) => i?.method === 'PUT' && !globalThis.__putOk ? Promise.resolve({ ok: false, status: 500, json: async () => ({}) }) : __realFetch(u, i)`);
     const error = await p.run(`saveMoves([${JSON.stringify({ ...mine, time: '21:30' })}]).then(() => null, e => e.message)`);
     assert.match(error, /GitHub antwortet 500/);
     const box = p.$('saveState');
     assert.match(box.textContent, /Nicht gespeichert: GitHub antwortet 500/);
     p.run('globalThis.__putOk = true');
-    await p.click([...box.querySelectorAll('button')].find(b => b.textContent === 'Erneut versuchen'));
+    await p.click([...box.querySelectorAll('button')].find(b => b.textContent === 'Nochmal versuchen'));
     await p.settle();
     assert.equal(p.state.movesSaved.moves[0].time, '21:30');
   } finally { p.close(); }

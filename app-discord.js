@@ -328,7 +328,7 @@ $('deliveryToday').textContent = d.postedToday ? 'Der heutige Tagespost ist raus
 $('deliverySend').hidden = !d.sendNow;
 $('deliveryList').innerHTML = d.rows.length ? d.rows.map(r => `<li class="${r.state === 'failed' ? 'failed' : ''}"><b>${r.state === 'ok' ? '✓' : r.state === 'busy' ? '…' : '✕'} ${esc(r.kind)}</b>
 <span>${r.state === 'busy' ? 'läuft gerade' : r.state === 'failed' ? 'fehlgeschlagen' : 'zugestellt'}${r.attempt > 1 ? ` · ${r.attempt}. Versuch` : ''} · <a href="${safeUrl(r.url)}" target="_blank" rel="noopener">Protokoll</a></span>
-<small>${esc(when(r.at))}</small>${r.retry ? `<span class="repair-actions"><button type="button" class="pill primary" data-delivery-retry="${r.id}">Erneut versuchen</button></span>` : ''}</li>`).join('')
+<small>${esc(when(r.at))}</small>${r.retry ? `<span class="repair-actions"><button type="button" class="pill primary" data-delivery-retry="${r.id}">Nochmal versuchen</button></span>` : ''}</li>`).join('')
 : '<li class="muted">Noch keine Zustellungen.</li>';
 $('deliveryAlert').textContent = d.attention ? '⚠' : '';
 $('maintenanceAlert').textContent = d.attention && !$('deliveryButton').hidden ? '⚠' : '';
@@ -363,7 +363,7 @@ setTimeout(() => refreshDeliveries(false), 5000);
 }
 $('deliveryList').addEventListener('click', e => { const b = e.target.closest('[data-delivery-retry]'); if (b) deliveryAction(() => retryDelivery(b.dataset.deliveryRetry), b); });
 $('deliverySend').onclick = () => deliveryAction(sendDeliveryNow, $('deliverySend'));
-$('deliveryButton').onclick = () => { showSettings(false); $('deliveryStatus').textContent = ''; $('deliveryList').innerHTML = '<li class="muted">Wird geladen …</li>'; $('deliveryDlg').showModal(); refreshDeliveries(); };
+$('deliveryButton').onclick = () => { showSettings(false); $('deliveryStatus').textContent = ''; $('deliveryList').innerHTML = '<li class="muted">Lädt …</li>'; $('deliveryDlg').showModal(); refreshDeliveries(); };
 $('deliveryReload').onclick = () => refreshDeliveries();
 $('deliveryButton').hidden = !movesKey;
 // a failed delivery today shows as ⚠ on the menu entry

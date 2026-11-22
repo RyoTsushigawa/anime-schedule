@@ -1101,7 +1101,7 @@ const [x, y] = [releasedAt(a), releasedAt(b)];
 return x === y ? 0 : x - y;
 });
 }
-const LOADING_HTML = '<div class="status loading">Lädt…</div><div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>';
+const LOADING_HTML = '<div class="status loading">Lädt …</div><div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>';
 var enter = null;
 // whether the overview chip above the week is open (kept across redraws)
 var alertsOpen = false;

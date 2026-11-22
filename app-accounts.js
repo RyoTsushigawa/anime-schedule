@@ -40,7 +40,7 @@ const stillSelected = () => auth === account && view === selectedView &&
   listView() && listUser() === user && friendList.value === friend;
 button.disabled = true;
 button.setAttribute('aria-busy', 'true');
-button.textContent = 'Lädt…';
+button.textContent = 'Lädt …';
 try {
 await anilistList(user, true, !!friend);
 if (!stillSelected()) return;
@@ -243,7 +243,9 @@ $('featuresTabPlanned').textContent = `Geplant · ${plannedTotal}`;
 // New since your last look: the list's entries you haven't seen yet (short hashes in this browser) get "Neu",
 // and a dot on "Mehr" and on "N Funktionen" until the list is opened. A first visit marks nothing.
 const SEEN_FEATURES = 'featuresSeen';
-const featureId = text => { let h = 5381; for (const c of text) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+// reworded entries keep their old text's id, so a wording fix doesn't show up as "Neu"
+const FEATURE_RENAMED = { '„Speichert… / Gespeichert“ mit „Nochmal versuchen“': '„Speichert… / Gespeichert“ mit „Erneut versuchen“' };
+const featureId = text => { let h = 5381; for (const c of FEATURE_RENAMED[text] || text) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
 const allFeatureIds = () => SITE_FEATURES.flatMap(([, items]) => items.map(featureId));
 let seenFeatures = new Set(stash.json(SEEN_FEATURES, null) || []);
 if (!stash.get(SEEN_FEATURES)) { seenFeatures = new Set(allFeatureIds()); stash.set(SEEN_FEATURES, JSON.stringify([...seenFeatures])); }

@@ -29,3 +29,11 @@ test('two entries added since: dot, "2 neu", marked in the list; opening clears 
     assert.equal(ids(p).length, all.length);
   } finally { p.close(); }
 });
+
+test('a reworded entry keeps its id: no "Neu" for a wording fix', async () => {
+  const p = await openPage();
+  try {
+    const old = p.run(`(() => { let h = 5381; for (const c of '„Speichert… / Gespeichert“ mit „Erneut versuchen“') h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); })()`);
+    assert.ok(ids(p).includes(old));
+  } finally { p.close(); }
+});

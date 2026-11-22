@@ -72,5 +72,5 @@ export async function mountAnswers(host,door,dependencies={}){
   await load();
   // the group's answers follow on their own while the door is open (every 20 seconds, not while typing or hidden)
   const timer=setInterval(()=>{if(!host.isConnected){clearInterval(timer);return;}if(!doc.hidden&&!busy&&doc.activeElement!==input)load();},20000);
- }catch(e){if(host.isConnected){status.textContent=e.message;const retry=element('button','Noch einmal versuchen','pill');retry.type='button';retry.onclick=()=>{host.replaceChildren();mountAnswers(host,door,dependencies);};host.append(retry);}}
+ }catch(e){if(host.isConnected){status.textContent=e.message;const retry=element('button','Nochmal versuchen','pill');retry.type='button';retry.onclick=()=>{host.replaceChildren();mountAnswers(host,door,dependencies);};host.append(retry);}}
 }

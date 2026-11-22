@@ -299,7 +299,7 @@ return { days: merge(dayMap(base.days), dayMap(next.days), dayMap(remote.absent)
   rules: merge(ruleMap(base.rules), ruleMap(next.rules), ruleMap(remote.absentRules)) };
 }
 // U: a small "Speichert… / Gespeichert" at the bottom edge for every change to the plan; a failed change stays
-// there with "Erneut versuchen" (a conflict: keep theirs, or save your own version over it)
+// there with "Nochmal versuchen" (a conflict: keep theirs, or save your own version over it)
 const saveState = (() => {
   let box = null, timer = 0, retry = null;
   const el = () => {
@@ -326,7 +326,7 @@ const saveState = (() => {
     failed(error, run) {
       retry = run;
       if (error instanceof MovesConflict) show(error.message, 'failed conflict', [['Ihre behalten', hide], ['Meine Fassung speichern', () => again(true), true]]);
-      else show('Nicht gespeichert: ' + error.message, 'failed', [['Erneut versuchen', () => again(false), true], ['✕', hide]]);
+      else show('Nicht gespeichert: ' + error.message, 'failed', [['Nochmal versuchen', () => again(false), true], ['✕', hide]]);
     },
   };
 })();
