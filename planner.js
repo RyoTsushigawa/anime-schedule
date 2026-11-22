@@ -69,11 +69,15 @@ return [...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)]
 .map(({ name, gid, season }) => ({ name, gid, list: true, start: new Date(Number(season[2]), SEASON_MONTH[season[1].toLowerCase()], 1).getTime() }))
 .sort((a, b) => b.start - a.start);
 }
-const ready = Promise.all([
-fetch('streams-de.json', { cache: 'no-cache' }).then(r => r.json()).then(json => { streamsDe = json; }, () => {}),
-Promise.all([guckplanTabs(), seasonListTabs().catch(() => [])])
-.then(([guckplans, lists]) => { tabs = [...guckplans, ...lists]; }, e => console.warn('Sheet tabs not loaded:', e)),
-]);
+const plannerJson = name => fetch(name, { signal: AbortSignal.timeout(4000) })
+ .then(r => r.ok ? r.json() : null).catch(() => null);
+const plannerAssets = Promise.all([plannerJson('streams-de.json'), plannerJson('seasons.json')])
+ .then(([streams, seasons]) => {
+  streamsDe = streams;
+  return Object.values(seasons?.seasons || {}).flat();
+ });
+const ready = Promise.all([guckplanTabs(), seasonListTabs().catch(() => [])])
+ .then(([guckplans, lists]) => { tabs = [...guckplans, ...lists]; }, e => console.warn('Sheet tabs not loaded:', e));
 const minutesOf = time => {
 const hm = parseTime(time);
 return hm ? (hm[0] < NIGHT_UNTIL ? hm[0] + 24 : hm[0]) * 60 + hm[1] : null;
@@ -105,17 +109,17 @@ byShow.set(show, entry);
 }
 const entries = [...byShow.values()];
 const unknown = entries.map(e => e.show).filter(s => !mediaCache.has(showKey(s)));
-if (unknown.length) (await plannerMedia(unknown)).forEach((m, i) => mediaCache.set(showKey(unknown[i]), m));
+if (unknown.length) (await plannerMedia(unknown, await plannerAssets))
+ .forEach((m, i) => { if (m) mediaCache.set(showKey(unknown[i]), m); });
 const media = entries.map(e => mediaCache.get(showKey(e.show)));
 // everyone with a visible column, also those who haven't picked a show yet (their availability can be set ahead)
 const people = sheet.people.slice();
 const idle = new Set(people.filter(p => !entries.some(e => e.people.includes(p))));
 const shows = entries.map((e, i) => {
 const m = media[i];
-const next = m?.nextAiringEpisode;
 let release = null;
-if (next) {
-const out = new Date((next.airingAt + (streamsDe?.release?.[m.id]?.offset || 0)) * 1000);
+if (m?.releaseAt) {
+const out = new Date(m.releaseAt * 1000);
 release = { day: (out.getDay() + 6) % 7, min: out.getHours() * 60 + out.getMinutes() };
 }
 const day = dayIndex(e.slot?.tag);
@@ -127,7 +131,8 @@ mal: m?.idMal ? `https://myanimelist.net/anime/${m.idMal}` : '',
 people: e.people,
 mask: e.people.reduce((mask, p) => mask | (1 << people.indexOf(p)), 0),
 release,
-short: !!m?.duration && m.duration <= 15,
+releaseKnown: !!(release || m?.finished || m?.confirmed),
+short: m?.short || (!!m?.duration && m.duration <= 15),
 current: day >= 0 ? { day, min: minutesOf(e.slot.time), slot: Number(e.slot.slot) || null } : null,
 start: showStart(e.show, m),
 };
@@ -138,6 +143,7 @@ return { tab, people, idle, shows, sheet, real };
 function showStart(row, m) {
 const d = String(row?.start || '').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
 if (d) return new Date(+d[3], +d[2] - 1, +d[1]).getTime();
+if (m?.premiere) return m.premiere * 1000;
 const a = m?.startDate;
 if (a?.year && a.month && a.day) return new Date(a.year, a.month - 1, a.day).getTime();
 return m?.nextAiringEpisode?.episode === 1 ? m.nextAiringEpisode.airingAt * 1000 : null;
@@ -156,34 +162,86 @@ if (!planWeek) return data;
 const end = new Date(planWeek + 'T00:00'); end.setDate(end.getDate() + 7);
 return { ...data, allShows: data.shows, shows: data.shows.filter(s => !s.start || s.start < end.getTime()) };
 }
-async function plannerMedia(shows) {
-const fields = 'id idMal duration title { romaji english } nextAiringEpisode { airingAt episode } startDate { year month day }';
-const idOf = show => Object.entries(streamsDe?.status || {})
-.find(([, s]) => titleMatches([show.romaji, show.english], s.titles))?.[0];
-const ids = shows.map(idOf).map(Number);
-const result = new Array(shows.length).fill(null);
-const known = [...new Set(ids.filter(Boolean))];
-if (known.length) {
-const data = await anilist(`query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { ${fields} } } }`, { ids: known });
-for (const m of data.Page.media) ids.forEach((id, i) => { if (id === m.id) result[i] = m; });
+function plannerPublishedMedia(show, seasonEntries) {
+const titles = [show.romaji, show.english];
+const exact = (items, names) => items.find(item => titleScore(titles, names(item)) === 2);
+const uniquePartial = (items, names) => {
+ const partial = items.filter(item => titleScore(titles, names(item)) === 1);
+ return partial.length === 1 ? partial[0] : null;
+};
+const status = Object.entries(streamsDe?.status || {});
+const seasonTitles = entry => [entry.romaji, entry.english];
+const statusTitles = ([, entry]) => entry.titles || [];
+const exactSeason = exact(seasonEntries, seasonTitles);
+const match = (exactSeason?.livechartId && status.find(([, entry]) => entry.url?.endsWith('/anime/' + exactSeason.livechartId)))
+ || exact(status, statusTitles) || uniquePartial(status, statusTitles);
+const livechartId = match?.[1]?.url?.match(/\/anime\/(\d+)$/)?.[1];
+const season = (livechartId && seasonEntries.find(entry => String(entry.livechartId) === livechartId))
+ || exactSeason || (!match && uniquePartial(seasonEntries, seasonTitles));
+if (!match && !season) return null;
+const id = Number(match?.[0]) || null;
+const entry = match?.[1];
+const now = Date.now() / 1000;
+const airingStatus = entry?.airingStatus?.status;
+const finished = airingStatus === 'FINISHED' || airingStatus === 'CANCELLED';
+const releaseAt = finished ? 0 : entry?.next?.at >= now - 7 * 86400 ? entry.next.at
+ : season?.precision >= 4 && season.premiere >= now ? season.premiere + (streamsDe?.release?.[id]?.offset || 0) : 0;
+return {
+ id, releaseAt, finished, idMal: Number(season?.mal?.match(/\/anime\/(\d+)/)?.[1]) || null,
+ premiere: season?.precision >= 3 ? season.premiere : null, startDate: entry?.airingStatus?.startDate,
+ title: { english: season?.english || show.english, romaji: season?.romaji || show.romaji },
+ short: season?.short,
+};
 }
-const missing = shows.flatMap((s, i) => ids[i] ? [] : [i]);
+async function plannerMedia(shows, seasonEntries) {
+const fields = 'id idMal duration title { romaji english } nextAiringEpisode { airingAt episode } startDate { year month day }';
+const published = shows.map(show => plannerPublishedMedia(show, seasonEntries));
+const incomplete = published.flatMap((m, i) => m?.idMal && (m.releaseAt || m.finished) && m.short !== undefined ? [] : [i]);
+if (!incomplete.length) return published;
+const live = new Map();
+const jobs = [];
+const queryAniList = (query, variables) => anilist(query, variables, undefined, { retries: 0, timeout: 2600 });
+const ids = [...new Set(incomplete.map(i => published[i]?.id).filter(Boolean))];
+for (let at = 0; at < ids.length; at += 50) {
+const batch = ids.slice(at, at + 50);
+jobs.push(queryAniList(`query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { ${fields} } } }`, { ids: batch })
+ .then(data => {
+  const matches = new Map((data?.Page?.media || []).map(media => [media.id, media]));
+  for (const i of incomplete) if (matches.has(published[i]?.id)) live.set(i, matches.get(published[i].id));
+ }));
+}
+const missing = incomplete.filter(i => !published[i]?.id);
 for (let at = 0; at < missing.length; at += 15) {
 const batch = missing.slice(at, at + 15);
 const query = `query (${batch.map(i => `$t${i}: String`).join(', ')}) {${batch.map(i =>
 ` s${i}: Page(perPage: 1) { media(search: $t${i}, type: ANIME, status_in: [RELEASING, NOT_YET_RELEASED], sort: SEARCH_MATCH) { ${fields} } }`).join('')} }`;
-const data = await anilist(query, Object.fromEntries(batch.map(i => [`t${i}`, shows[i].romaji || shows[i].english])));
-for (const i of batch) result[i] = data[`s${i}`]?.media?.[0] || null;
+jobs.push(queryAniList(query, Object.fromEntries(batch.map(i => [`t${i}`, shows[i].romaji || shows[i].english])))
+ .then(data => { for (const i of batch) if (data?.[`s${i}`]?.media?.[0]) live.set(i, data[`s${i}`].media[0]); }));
 }
-return result;
+let timer;
+await Promise.race([Promise.allSettled(jobs), new Promise(resolve => { timer = setTimeout(resolve, 2800); })]);
+clearTimeout(timer);
+return published.map((saved, i) => {
+ const media = live.get(i);
+ if (!media) return saved;
+ const next = media.nextAiringEpisode;
+ return {
+  ...saved, ...media, confirmed: true, idMal: media.idMal || saved?.idMal,
+  releaseAt: saved?.releaseAt || (!saved?.finished && next
+   ? next.airingAt + (streamsDe?.release?.[media.id]?.offset || 0) : 0),
+ };
+});
 }
-async function seasonplanBusy(data) {
+async function seasonplanRows() {
 const html = await sheetIndex();
 const gid = html.match(/\{name: "Seasonpl(?:ä|\\u00e4)ne", pageUrl: "[^"]*gid=(\d+)/)?.[1];
 if (!gid) return [];
-const res = await fetch(`${SHEET}/export?format=csv&gid=${gid}`);
+const res = await fetch(`${SHEET}/export?format=csv&gid=${gid}`, { signal: AbortSignal.timeout(4000) });
 if (!res.ok) return [];
-const v = parseCsv(await res.text()).map(r => r.map(c => c.trim()));
+return parseCsv(await res.text()).map(r => r.map(c => c.trim()));
+}
+async function seasonplanBusy(data, rows = seasonplanRows()) {
+const v = await rows;
 const titles = data.shows.flatMap(s => [norm(s.title), norm(s.sheetTitle)]).filter(Boolean);
 const blockPeople = name => name.split(/\s*(?:&|,|\+|\bund\b)\s*/i).map(n => norm(n) === 'blau' ? 'blue' : norm(n))
 .flatMap(n => data.people.filter(p => n && norm(p) === n));
@@ -461,6 +519,7 @@ const tab = tabs.find(t => t.gid === planTabGid) || tabs[0] || FALLBACK_TAB;
 planTabGid = tab.gid;
 $('planSetup').innerHTML = '';
 $('planOut').innerHTML = `<div class="status">Lese ${esc(tab.name)} und suche die Release-Zeiten…</div>`;
+const appointmentRows = !planBusy ? seasonplanRows().catch(() => []) : null;
 let data;
 try {
 data = await plannerData(tab);
@@ -474,7 +533,7 @@ return;
 if(!active())return;
 if (!planBusy) {
 let busy;
-try { busy = await seasonplanBusy(data); } catch { busy=[]; }
+try { busy = await seasonplanBusy(data, appointmentRows); } catch { busy=[]; }
 if(!active())return;
 planBusy=busy;
 saveSettings();
@@ -914,7 +973,7 @@ if (s.release) {
 notes.push(`Release ${PLAN_DAYS_SHORT[s.release.day]} ${clock(s.release.min)}`);
 const delay = d < 0 ? 0 : (d - s.release.day + 7) % 7;
 if (delay) notes.push(`<span class="plan-moved">+${delay} ${delay === 1 ? 'Tag' : 'Tage'}</span>`);
-} else notes.push('kein wöchentlicher Release');
+} else notes.push(s.releaseKnown ? 'kein wöchentlicher Release' : 'Release-Zeit offen');
 if (s.short) notes.push('kurz');
 if (s.start && s.start > Date.now()) notes.push(`startet ${new Date(s.start).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}`);
 if (ctx.fixed[i]?.dayOnly) notes.push('nur Tag');

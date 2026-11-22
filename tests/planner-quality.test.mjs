@@ -7,6 +7,44 @@ import { JSDOM } from 'jsdom';
 const source = readFileSync(new URL('../planner.js', import.meta.url), 'utf8');
 const section = (from, to) => source.slice(source.indexOf('function ' + from + '('), source.indexOf('function ' + to + '(')).replace(/async $/, '');
 
+function publishedMetadata(anilist, setTimer = setTimeout) {
+ const airing = {romaji:'Airing Title',english:'Airing Title',livechartId:'42',mal:'https://myanimelist.net/anime/500',short:false};
+ const finished = {romaji:'Finished Title',english:'Finished Title',livechartId:'43',mal:'https://myanimelist.net/anime/501',short:false};
+ const next = 2000000000;
+ const context = {
+  anilist, setTimeout:setTimer, clearTimeout, Date:{now:()=>next*1000},
+  titleScore:(a,b)=>a.some(name=>b.includes(name)) ? 2 : 0,
+  streamsDe:{
+   release:{10:{offset:3600}},
+   status:{
+    10:{url:'https://www.livechart.me/anime/42',next:{at:next}},
+    11:{url:'https://www.livechart.me/anime/43',next:{at:next},airingStatus:{status:'FINISHED'}},
+   },
+  },
+ };
+ const lookup = runInNewContext(section('plannerPublishedMedia', 'seasonplanRows') + '\nplannerMedia', context);
+ return {lookup, airing, finished, next};
+}
+
+test('planner uses published release times without waiting for AniList or adding the streaming offset twice', async () => {
+ const {lookup, airing, finished, next} = publishedMetadata(() => assert.fail('Unexpected live request'));
+ const metadata = await lookup([airing, finished], [airing, finished]);
+ assert.equal(metadata[0].releaseAt, next);
+ assert.equal(metadata[0].idMal, 500);
+ assert.equal(metadata[1].releaseAt, 0);
+ assert.equal(metadata[1].finished, true);
+});
+
+test('unresponsive AniList lookups leave enough published data to open the planner', async () => {
+ const {lookup, airing, next} = publishedMetadata((query, variables, token, options) => {
+  assert.equal(options.retries, 0);
+  return new Promise(() => {});
+ }, resolve => setTimeout(resolve, 1));
+ const result = await lookup([airing, {romaji:'Unknown'}], [airing]);
+ assert.equal(result[0].releaseAt, next);
+ assert.equal(result[1], null);
+});
+
 test('planner seed preserves release-day availability and the exact slot for pinned shows', () => {
  const solver = runInNewContext(section('planCost', 'changePlan') + '\n({startPlan, planCost, planSlotTime})', {
   SLOT_LENGTH: 30, MAX_SLOTS: 5, MAX_SIDE_BY_SIDE: 3, LATE_FROM: 1380,
