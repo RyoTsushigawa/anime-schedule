@@ -1,0 +1,154 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { JSDOM } from 'jsdom';
+
+const source = readFileSync(new URL('../planner.js', import.meta.url), 'utf8');
+const section = (from, to) => source.slice(source.indexOf('function ' + from + '('), source.indexOf('function ' + to + '(')).replace(/async $/, '');
+
+function publishedMetadata(anilist, setTimer = setTimeout) {
+ const airing = {romaji:'Airing Title',english:'Airing Title',livechartId:'42',mal:'https://myanimelist.net/anime/500',short:false};
+ const finished = {romaji:'Finished Title',english:'Finished Title',livechartId:'43',mal:'https://myanimelist.net/anime/501',short:false};
+ const next = 2000000000;
+ const context = {
+  anilist, setTimeout:setTimer, clearTimeout, Date:{now:()=>next*1000},
+  titleScore:(a,b)=>a.some(name=>b.includes(name)) ? 2 : 0,
+  streamsDe:{
+   release:{10:{offset:3600}},
+   status:{
+    10:{url:'https://www.livechart.me/anime/42',next:{at:next}},
+    11:{url:'https://www.livechart.me/anime/43',next:{at:next},airingStatus:{status:'FINISHED'}},
+   },
+  },
+ };
+ const lookup = runInNewContext(section('plannerPublishedMedia', 'seasonplanRows') + '\nplannerMedia', context);
+ return {lookup, airing, finished, next};
+}
+
+test('planner uses published release times without waiting for AniList or adding the streaming offset twice', async () => {
+ const {lookup, airing, finished, next} = publishedMetadata(() => assert.fail('Unexpected live request'));
+ const metadata = await lookup([airing, finished], [airing, finished]);
+ assert.equal(metadata[0].releaseAt, next);
+ assert.equal(metadata[0].idMal, 500);
+ assert.equal(metadata[1].releaseAt, 0);
+ assert.equal(metadata[1].finished, true);
+});
+
+test('unresponsive AniList lookups leave enough published data to open the planner', async () => {
+ const {lookup, airing, next} = publishedMetadata((query, variables, token, options) => {
+  assert.equal(options.retries, 0);
+  return new Promise(() => {});
+ }, resolve => setTimeout(resolve, 1));
+ const result = await lookup([airing, {romaji:'Unknown'}], [airing]);
+ assert.equal(result[0].releaseAt, next);
+ assert.equal(result[1], null);
+});
+
+test('planner seed preserves release-day availability and the exact slot for pinned shows', () => {
+ const solver = runInNewContext(section('planCost', 'changePlan') + '\n({startPlan, planCost, planSlotTime})', {
+  SLOT_LENGTH: 30, MAX_SLOTS: 5, MAX_SIDE_BY_SIDE: 3, LATE_FROM: 1380,
+  PLAN_COST: {slot: 4, late: 10, hard: 10000000, delay: 12, keep: 2, gap: 30, gapSquared: 6},
+  PLAN_DAYS_SHORT: ['Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.', 'So.'], clock: String
+ });
+ const ctx = {
+  active: [0, 1], people: ['Belly'], breakWeight: [1], fixed: [null, {day: 0, slot: 4}],
+  shows: [{title: 'Release', mask: 1, release: {day: 0, min: 1200}}, {title: 'Pinned', mask: 1}],
+  times: Array.from({length: 7}, () => [1140, 1170, 1200, 1230, 1260]),
+  busy: Array.from({length: 7}, () => [1, 0, 1, 0, 0]),
+  keepReleaseDay: true, moveCost: 10000000
+ };
+ const plan = solver.startPlan(ctx, false);
+ assert.deepEqual(JSON.parse(JSON.stringify(plan[0])), [[], [], [], [0], [1]]);
+ assert.equal(solver.planCost(plan, ctx, true).problems.length, 0);
+ const invalid = [[], [[0, 1]], [], [], [], [], []];
+ const warnings = solver.planCost(invalid, ctx, true).problems.join('\n');
+ assert.match(warnings, /Nie verschieben/);
+ assert.match(warnings, /Belly schaut in diesem Slot schon eine Serie/);
+ plan[0].push([0]);
+ assert.match(solver.planCost(plan, ctx, true).problems.join('\n'), /mehr Slots als im verfügbaren Planungszeitraum/);
+ assert.equal(solver.planSlotTime(ctx.times[0], 5), 1290);
+});
+
+function optimizer(changePlan) {
+ return runInNewContext('async ' + section('findPlan', 'currentPlan') + '\nfindPlan', {
+  startPlan: (_, shuffled) => shuffled ? 5 : 0,
+  planCost: plan => plan, changePlan,
+  Math: Object.assign(Object.create(Math), {random: () => 0}),
+  performance: {now: () => 0}, setTimeout
+ });
+}
+
+test('optimizer keeps a good starting proposal even when a worse candidate is accepted', async () => {
+ assert.equal(await optimizer(plan => plan + 1)({}, () => {}), 0);
+});
+
+test('optimizer stops before making changes when its job is canceled', async () => {
+ const findPlan = optimizer(() => assert.fail('Canceled job must not search'));
+ assert.equal(await findPlan({}, () => {}, () => false), null);
+});
+
+test('canceling a rerun restores the previous proposal and unlocks the settings', async () => {
+ const { window } = new JSDOM('<aside id="planSetup"></aside><div id="planOut"></div>', {runScripts:'outside-only'});
+ try {
+  window.eval(`const $ = id => document.getElementById(id);
+   const planTest=false, previous=[[0]], planOutcome={tab:'test', plan:previous};
+   let plannerRun=null, plannerLoadVersion=1, plannerSettingsVersion=1;
+   const planContext=data=>data;
+   function showPlan(data, plan) { globalThis.restored=plan===previous; }
+   const findPlan=async (ctx, progress, active)=>{await Promise.resolve(); return active()?[[1]]:null;};
+   async ${section('generatePlan', 'showPlan')}
+   globalThis.result=generatePlan({tab:{gid:'test'},shows:[0]});
+   globalThis.setupLocked=$('planSetup').inert;
+   $('planCancel').click();`);
+  await window.result;
+  assert.equal(window.setupLocked, true);
+  assert.equal(window.restored, true);
+  assert.equal(window.document.getElementById('planSetup').inert, false);
+ } finally {
+  window.close();
+ }
+});
+
+test('planner starts with one schedule column and keeps rules, comparison, and secondary actions accessible', () => {
+ const html = readFileSync(new URL('../planner.html', import.meta.url), 'utf8');
+ const { window } = new JSDOM(html, { url:'https://example.test/planner.html', runScripts:'outside-only' });
+ try {
+  window.eval(`const $=id=>document.getElementById(id);
+   const esc=String, personStyle=()=>'', NIGHT_UNTIL=6;
+   const parseTime=value=>/^[0-9]{2}:[0-9]{2}$/.test(value)?value.split(':').map(Number):null;
+   const fetch=async()=>({json:async()=>({})});
+   const guckplanTabs=async()=>[], sheetIndex=async()=>'';
+   ${source.replace(/\nloadPlanner\(\);\s*$/, '')}
+   const fixture={tab:{gid:'1',name:'Guckplan Winter 2027'},people:['Belly'],shows:[
+    {title:'Release',sheetTitle:'Release',people:['Belly'],mask:1,release:{day:1,min:1140},current:{day:2,min:1140,slot:1}}
+   ]};
+   tabs=[fixture.tab];planBusy=[];
+   $('planSetup').innerHTML=plannerSetup(fixture);
+   showPlan(fixture,[[],[[0]],[],[],[],[],[]]);`);
+  const doc = window.document;
+  const element = id => doc.getElementById(id);
+  assert.equal(doc.querySelector('.plan-settings').open, false);
+  assert.equal(element('planChanges').open, false);
+  assert.equal(doc.querySelector('.plan-compare'), null);
+  const scrolls = [];
+  window.scrollTo = options => { scrolls.push(options.top); };
+  doc.querySelector('header').getBoundingClientRect = () => ({bottom:64});
+  element('planDay1').getBoundingClientRect = () => ({top:400});
+  doc.querySelector('[data-plan-jump="1"]').click();
+  assert.equal(doc.activeElement, element('planDay1'));
+  assert.deepEqual(scrolls, [328]);
+  const more = element('planVariants');
+  more.click();
+  assert.equal(element('planVariantMenu').hidden, false);
+  element('planExport').click();
+  assert.equal(element('planVariantMenu').hidden, true);
+  assert.equal(element('planExportMenu').hidden, false);
+  window.dispatchEvent(new window.KeyboardEvent('keydown', {key:'Escape'}));
+  assert.equal(element('planExportMenu').hidden, true);
+  doc.querySelector('[data-plan-view="compare"]').click();
+  assert.ok(doc.querySelector('.plan-compare'));
+ } finally {
+  window.close();
+ }
+});

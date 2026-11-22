@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-21T18:17:18.144Z",
+ "updated": "2026-11-22T11:43:21.960Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -132,21 +132,16 @@
    "tag": "Do.",
    "time": "20:00",
    "week": "2026-11-16"
+  },
+  {
+   "show": "aonohakoseason2",
+   "title": "Ao no Hako Season2",
+   "tag": "So.",
+   "time": "16:00",
+   "week": "2026-11-16"
   }
  ],
  "absent": [
-  {
-   "day": "2026-11-20",
-   "people": [
-    "Blue"
-   ]
-  },
-  {
-   "day": "2026-11-20",
-   "people": [
-    "Ceddl"
-   ]
-  },
   {
    "day": "2026-11-21",
    "people": [
