@@ -924,7 +924,9 @@ try {
  if(active()){plannerRun=null;$('planSetup').inert=false;}
 }
 }
-function showPlan(data, plan) {
+function showPlan(data, plan, keepDay = null) {
+const anchorId = keepDay === null ? null : 'planDay' + keepDay;
+const anchorTop = anchorId && $(anchorId)?.getBoundingClientRect().top;
 const ctx = planContext(data);
 const { shows, times } = ctx;
 const result = planCost(plan, ctx, true);
@@ -1064,7 +1066,8 @@ $('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-c
 for(const button of $('planOut').querySelectorAll('[data-plan-jump]')) button.onclick = () => {
  const day = $('planDay' + button.dataset.planJump);
  day.focus({preventScroll:true});
- day.scrollIntoView({block:'start'});
+ const headerBottom = document.querySelector('header').getBoundingClientRect().bottom;
+ window.scrollTo({top: window.scrollY + day.getBoundingClientRect().top - headerBottom - 8});
 };
 const cells = [...document.querySelectorAll('#planOut .time')];
 document.body.style.setProperty('--time-width', Math.max(0, ...cells.map(t => t.scrollWidth)) + 'px');
@@ -1118,13 +1121,17 @@ planStarts.days[d] = to === minutesOf(planStarts.standard) ? '' : clock(to);
 const input = document.querySelector(`.avail-start[data-day="${d}"]`);
 if (input) input.value = planStarts.days[d];
 keepFresh = true; saveSettings(); keepFresh = false;
-showPlan(data, plan);
+showPlan(data, plan, d);
 };
-const edit = change => { const next = plan.map(day => day.map(slot => slot.slice())); change(next); trimBreaks(next); planHistory.push(plan); planOutcome.plan = next; showPlan(data, next); };
+const edit = (d, change) => {
+ const next = plan.map(day => day.map(slot => slot.slice()));
+ change(next[d]);
+ commitPlannerEdit(data, plan, trimBreaks(next), d);
+};
 for (const b of document.querySelectorAll('[data-pause]'))
-b.onclick = () => { const [d, k] = b.dataset.pause.split(':').map(Number); edit(next => next[d].splice(k + 1, 0, [])); };
+b.onclick = () => { const [d, k] = b.dataset.pause.split(':').map(Number); edit(d, day => day.splice(k + 1, 0, [])); };
 for (const b of document.querySelectorAll('[data-unpause]'))
-b.onclick = () => { const [d, k] = b.dataset.unpause.split(':').map(Number); edit(next => next[d].splice(k, 1)); };
+b.onclick = () => { const [d, k] = b.dataset.unpause.split(':').map(Number); edit(d, day => day.splice(k, 1)); };
 if ($('planUndo')) $('planUndo').onclick = () => { const before = planHistory.pop(); if (!before) return; planOutcome.plan = before; showPlan(data, before); };
 planDrag = { data, plan };
 tapped = null; document.body.classList.remove('plan-dragging', 'plan-tapping');
@@ -1142,6 +1149,10 @@ try { localStorage.setItem('planView', planView); } catch {}
 showPlan(data, plan);
 document.querySelector(`[data-plan-view="${planView}"]`)?.focus();
 };
+if (Number.isFinite(anchorTop) && $(anchorId)) {
+ const delta = $(anchorId).getBoundingClientRect().top - anchorTop;
+ if (delta) window.scrollBy(0, delta);
+}
 }
 // Drag and drop in the suggestion: onto a gap = own slot there, onto a show = side by side with it
 const trimBreaks = plan => { for (const day of plan) while (day.length && !day.at(-1).length) day.pop(); return plan; };
@@ -1268,10 +1279,10 @@ function openPlanSlotSuggestions(data, plan, ctx, baseline) {
  picker.onchange=draw;draw();
  dialog.showModal();
 }
-function commitPlannerEdit(data,before,next) {
+function commitPlannerEdit(data,before,next,day = null) {
  planHistory.push(before);
  planOutcome.plan=next;
- showPlan(data,next);
+ showPlan(data,next,day);
 }
 let dragged = null;
 const clearDrop = () => document.querySelectorAll('#planOut .over').forEach(el => el.classList.remove('over'));
@@ -1305,7 +1316,7 @@ const d = Number(pair ? target.closest('.plan-row').dataset.day : target.dataset
 const next = movedPlan(plan, data.shows, i, d, Number(target.dataset.at), pair ? Number(target.dataset.show) : undefined);
 if (!next) return;
 if (next.error) { notice(next.error); return; }
-commitPlannerEdit(data,plan,next);
+commitPlannerEdit(data,plan,next,d);
 }
 addEventListener('drop', e => {
 if (dragged === null) return;

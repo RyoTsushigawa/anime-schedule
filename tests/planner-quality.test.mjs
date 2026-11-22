@@ -131,6 +131,13 @@ test('planner starts with one schedule column and keeps rules, comparison, and s
   assert.equal(doc.querySelector('.plan-settings').open, false);
   assert.equal(element('planChanges').open, false);
   assert.equal(doc.querySelector('.plan-compare'), null);
+  const scrolls = [];
+  window.scrollTo = options => { scrolls.push(options.top); };
+  doc.querySelector('header').getBoundingClientRect = () => ({bottom:64});
+  element('planDay1').getBoundingClientRect = () => ({top:400});
+  doc.querySelector('[data-plan-jump="1"]').click();
+  assert.equal(doc.activeElement, element('planDay1'));
+  assert.deepEqual(scrolls, [328]);
   const more = element('planVariants');
   more.click();
   assert.equal(element('planVariantMenu').hidden, false);
