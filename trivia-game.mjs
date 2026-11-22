@@ -115,7 +115,7 @@ $('quizShare').onclick = async () => {
 };
 async function start() {
   $('quizRetry').hidden = true;
-  message('Wird geladen …');
+  message('Lädt …');
   try {
     const streams = await (await fetch('streams-de.json', { cache: 'no-cache' })).json();
     const ids = Object.keys(streams.status || {}).map(Number).filter(n => Number.isInteger(n) && n > 0);

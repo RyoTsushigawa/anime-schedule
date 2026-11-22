@@ -218,7 +218,7 @@ async function start() {
   $('gameHardHints').hidden=true;
   $('gameEnd').hidden=true;$('board').innerHTML='';$('keyboard').innerHTML='';
   $('gameNumber').textContent='Titel-Rätsel';
-  $('gameHint').textContent='Lädt…';message('');
+  $('gameHint').textContent='Lädt …';message('');
   try {
     const basic=await normalEntries();
     if(turn!==generation)return;

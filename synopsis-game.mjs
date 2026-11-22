@@ -53,7 +53,7 @@ async function start() {
   puzzle = null; target = null; tries = []; titles = new Map();
   $('synPlay').hidden = true; $('synEnd').hidden = true; $('synCover').hidden = true;
   drawArchive();
-  message('Wird geladen …');
+  message('Lädt …');
   try {
     streamIds ??= Object.keys((await (await fetch('streams-de.json', { cache: 'no-cache' })).json()).status || {}).map(Number);
     const ids = streamIds;
