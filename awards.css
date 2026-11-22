@@ -113,3 +113,8 @@
 .awards-tracks small { color: var(--muted); font-size: 12px; }
 .awards-thumb { width: 24px; height: 34px; object-fit: cover; border-radius: 4px; flex: none; }
 .awards-thumb[hidden] { display: none; }
+/* phones: "Auslassen" big enough for a thumb (the whole label toggles it) */
+@media (max-width: 560px) {
+ .awards-page .awards-skip { font-size: 13px; padding: 6px 0 6px 8px; }
+ .awards-skip input { width: 18px; height: 18px; accent-color: var(--accent); }
+}

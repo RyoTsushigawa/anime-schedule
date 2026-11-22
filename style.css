@@ -53,6 +53,8 @@ button:disabled { opacity: .55; cursor: default; }
 background: color-mix(in srgb, var(--accent) 22%, transparent); color: color-mix(in srgb, var(--accent) 60%, var(--text)); font-variant-numeric: tabular-nums; }
 [aria-pressed="true"] > .count { background: rgba(255,255,255,.25); color: inherit; }
 .pill { border-radius: 99px; padding: 5px 14px; font-size: 13px; }
+/* text fields without their own page style (Börse, PIN, group code): the site's look instead of the browser's grey inset box */
+:where(input.pill:not([type="checkbox"], [type="radio"])) { border: 1px solid var(--line); background: var(--card); color: var(--text); }
 body.solo .picker, body.group #soloPerson { display: none; }
 body.catchup .weeknav, body.catchup .week-only, body.catchup #soloPerson, body.catchup .picker,
 body:not(.catchup) #anilistUser, body:not(.catchup) .catchup-only { display: none; }

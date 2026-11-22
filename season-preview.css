@@ -213,3 +213,5 @@
  .preview-access input { flex: 1 1 auto; min-width: 0; }
  .preview-access button { flex: 0 0 auto; }
 }
+/* touch: the small "?" keeps its look but gets a thumb-sized tap area */
+@media (pointer: coarse) { .preview-help { position: relative; } .preview-help::after { content: ''; position: absolute; inset: -11px; } }

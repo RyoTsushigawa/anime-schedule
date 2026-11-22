@@ -89,7 +89,7 @@ function draw() {
       <button type="button" class="boerse-title" data-chart>${esc(title)}${meta || halt ? `<small>${meta}${halt ? (meta ? ' · ' : '') + '<b class="down">ausgesetzt</b>' : ''}</small>` : ''}</button>
       <span class="boerse-spark" data-chart>${chart(s.closes || [PRICE], { width: 90, height: 28, spark: true })}</span>
       <span class="boerse-price">${taler(price)}<small class="${cls(ch)}">${pct(Math.round(ch * 10) / 10)}</small></span>
-      <span class="boerse-have"><b title="${have < 0 ? 'Leerverkauf' : 'Deine Aktien'}">${have}</b>${open ? `<button type="button" class="pill" data-trade="buy"${halt ? ' disabled' : ''}>Kaufen</button><button type="button" class="pill" data-trade="sell"${halt ? ' disabled' : ''} title="${have > 0 ? 'Verkaufen' : 'Leerverkauf: auf fallenden Kurs setzen'}">Verkaufen</button>` : ''}${ordering ? `<button type="button" class="pill" data-trade="limit" title="Kaufen oder verkaufen, sobald ein Schlusskurs dein Limit erreicht">Limit</button>` : ''}</span>
+      <span class="boerse-have">${have ? `<b title="${have < 0 ? 'Leerverkauf' : 'Deine Aktien'}">${have}</b>` : ''}${open ? `<button type="button" class="pill" data-trade="buy"${halt ? ' disabled' : ''}>Kaufen</button><button type="button" class="pill" data-trade="sell"${halt ? ' disabled' : ''} title="${have > 0 ? 'Verkaufen' : 'Leerverkauf: auf fallenden Kurs setzen'}">Verkaufen</button>` : ''}${ordering ? `<button type="button" class="pill" data-trade="limit" title="Kaufen oder verkaufen, sobald ein Schlusskurs dein Limit erreicht">Limit</button>` : ''}</span>
     </div>`;
   }).join('') || `<p class="boerse-hint">${q ? 'Keine Serie mit „' + esc(q) + '“.' : 'Für diese Season gibt es noch keine Kurse.'}</p>`;
   $('stockQty').closest('label').hidden = !open;
@@ -227,7 +227,8 @@ async function loadPerson(clear = true) {
     if (turn !== request) return;
     if (mine) { try { state = await call('/stocks?season=' + encodeURIComponent(seasonName())); } catch { state = null; } }
     else state = null;
-    $('stockStatus').textContent = (mine ? 'Nicht bestätigt: ' : 'Die Börse ist gerade nicht erreichbar: ') + err.message;
+    // a network hiccup (common on phones): "try again in a minute", not the browser's "Failed to fetch"
+    $('stockStatus').textContent = mine && !passing(err) ? 'Nicht bestätigt: ' + err.message : failText(err, 'Die Börse ist gerade nicht erreichbar');
   }
   if (clear) say('');
   draw();
