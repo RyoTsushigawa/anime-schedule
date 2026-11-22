@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-22T11:43:21.960Z",
+ "updated": "2026-11-22T12:44:27.012Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -163,10 +163,16 @@
   },
   {
    "day": "2026-11-24",
-   "maybe": true,
-   "reason": "Madoka Movie",
    "people": [
     "MaRyo"
+   ],
+   "maybe": true,
+   "reason": "Madoka Movie"
+  },
+  {
+   "day": "2026-11-24",
+   "people": [
+    "Ceddl"
    ]
   },
   {
