@@ -1,13 +1,15 @@
 {
-  "generatedAt": "2026-11-23T18:57:03.035Z",
+  "generatedAt": "2026-11-23T19:02:01.953Z",
   "source": "https://docs.google.com/spreadsheets/d/1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ",
   "inventoryCount": 69,
   "inventoryComplete": true,
   "summary": {
-    "planningTabs": 51,
-    "usableWithDates": 30,
-    "partialOrUnrecognized": 21,
-    "hiddenPlanningTabs": 48
+    "planningTabs": 48,
+    "usableWithDates": 36,
+    "weeklyGrid": 6,
+    "weekdayOnly": 2,
+    "partialOrUnrecognized": 4,
+    "hiddenPlanningTabs": 43
   },
   "tabs": [
     {
@@ -16,25 +18,23 @@
       "hidden": true,
       "kind": "season-catalog",
       "excluded": false,
-      "status": "partial",
+      "status": "usable-with-dates",
       "year": 2022,
       "headerRow": 2,
       "columns": {
         "title": "Anime Titel",
-        "start": null,
+        "start": "Air Date",
         "weekday": null,
         "time": null
       },
       "stats": {
         "animeRows": 35,
-        "rowsWithStartDate": 0,
+        "rowsWithStartDate": 35,
         "rowsWithWeekday": 0,
         "rowsWithPositiveVotes": 1
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Crunch/Pirat",
-        "Anime Titel JP",
-        "Air Date",
         "MaRyo",
         "Marius",
         "Belly",
@@ -48,7 +48,6 @@
       "separateRyoMarvin": false,
       "sharedMaRyo": true,
       "notes": [
-        "No start-date column; calendar reconstruction is limited",
         "No explicit weekday; reconstruct from start dates"
       ]
     },
@@ -56,9 +55,9 @@
       "name": "Liste Fall 2022",
       "gid": "972874609",
       "hidden": true,
-      "kind": "other-anime-plan",
+      "kind": "watch-plan",
       "excluded": false,
-      "status": "partial",
+      "status": "weekday-only",
       "year": 2022,
       "headerRow": 1,
       "columns": {
@@ -73,12 +72,8 @@
         "rowsWithWeekday": 42,
         "rowsWithPositiveVotes": 27
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Cover Image",
-        "My Anime List ID",
-        "Beschreibung",
-        "Genres",
-        "Studios",
         "MaRyo",
         "Marius",
         "Belly",
@@ -101,25 +96,23 @@
       "hidden": true,
       "kind": "season-catalog",
       "excluded": false,
-      "status": "partial",
+      "status": "usable-with-dates",
       "year": 2022,
       "headerRow": 2,
       "columns": {
         "title": "Anime Titel",
-        "start": null,
+        "start": "Air Date",
         "weekday": null,
         "time": null
       },
       "stats": {
         "animeRows": 28,
-        "rowsWithStartDate": 0,
+        "rowsWithStartDate": 24,
         "rowsWithWeekday": 0,
         "rowsWithPositiveVotes": 0
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Crunch/Pirat",
-        "Anime Titel JP",
-        "Air Date",
         "MaRyo",
         "Marius",
         "Belly",
@@ -133,7 +126,6 @@
       "separateRyoMarvin": false,
       "sharedMaRyo": true,
       "notes": [
-        "No start-date column; calendar reconstruction is limited",
         "No explicit weekday; reconstruct from start dates"
       ]
     },
@@ -141,9 +133,9 @@
       "name": "Liste Winter 2023",
       "gid": "1385528256",
       "hidden": true,
-      "kind": "other-anime-plan",
+      "kind": "watch-plan",
       "excluded": false,
-      "status": "partial",
+      "status": "weekday-only",
       "year": 2023,
       "headerRow": 1,
       "columns": {
@@ -158,12 +150,8 @@
         "rowsWithWeekday": 50,
         "rowsWithPositiveVotes": 46
       },
+      "weeklyGridRow": null,
       "participants": [
-        "F",
-        "My Anime List ID",
-        "Beschreibung",
-        "Genres",
-        "Studios",
         "MaRyo",
         "Marius",
         "Belly",
@@ -202,8 +190,8 @@
         "rowsWithWeekday": 43,
         "rowsWithPositiveVotes": 41
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Platform",
         "MaRyo",
         "Marius",
         "Belly",
@@ -240,8 +228,8 @@
         "rowsWithWeekday": 40,
         "rowsWithPositiveVotes": 39
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Platform",
         "MaRyo",
         "Marius",
         "Belly",
@@ -261,7 +249,7 @@
       "name": "Wochenplan Fall 2024",
       "gid": "2008501192",
       "hidden": true,
-      "kind": "other-anime-plan",
+      "kind": "watch-plan",
       "excluded": false,
       "status": "usable-with-dates",
       "year": 2024,
@@ -278,9 +266,9 @@
         "rowsWithWeekday": 49,
         "rowsWithPositiveVotes": 45
       },
+      "weeklyGridRow": null,
       "participants": [
         "Watchorder",
-        "Platform",
         "Watchzeit",
         "MaRyo",
         "Marius",
@@ -318,8 +306,8 @@
         "rowsWithWeekday": 46,
         "rowsWithPositiveVotes": 45
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Platform",
         "MaRyo",
         "Marius",
         "Belly",
@@ -339,9 +327,11 @@
       "name": "Seasonpläne0",
       "gid": "1847618753",
       "hidden": true,
-      "kind": "unrelated",
-      "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "kind": "supporting-plan",
+      "excluded": false,
+      "status": "weekly-grid",
+      "weeklyGridRow": 2,
+      "reason": "Undated historical weekday grid"
     },
     {
       "name": "Guckplan Spring 2026",
@@ -364,6 +354,7 @@
         "rowsWithWeekday": 61,
         "rowsWithPositiveVotes": 59
       },
+      "weeklyGridRow": null,
       "participants": [
         "MaRyo",
         "Marius",
@@ -401,6 +392,7 @@
         "rowsWithWeekday": 59,
         "rowsWithPositiveVotes": 59
       },
+      "weeklyGridRow": null,
       "participants": [
         "MaRyo",
         "Marius",
@@ -421,9 +413,11 @@
       "name": "Seasonpläne",
       "gid": "1701437129",
       "hidden": false,
-      "kind": "unrelated",
-      "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "kind": "supporting-plan",
+      "excluded": false,
+      "status": "weekly-grid",
+      "weeklyGridRow": 2,
+      "reason": "Undated historical weekday grid"
     },
     {
       "name": "Summer 2026",
@@ -446,6 +440,7 @@
         "rowsWithWeekday": 61,
         "rowsWithPositiveVotes": 54
       },
+      "weeklyGridRow": null,
       "participants": [
         "MaRyo",
         "Marius",
@@ -483,6 +478,7 @@
         "rowsWithWeekday": 69,
         "rowsWithPositiveVotes": 57
       },
+      "weeklyGridRow": null,
       "participants": [
         "MaRyo",
         "Marius",
@@ -520,6 +516,7 @@
         "rowsWithWeekday": 60,
         "rowsWithPositiveVotes": 56
       },
+      "weeklyGridRow": null,
       "participants": [
         "MaRyo",
         "Marius",
@@ -558,6 +555,7 @@
         "rowsWithWeekday": 65,
         "rowsWithPositiveVotes": 58
       },
+      "weeklyGridRow": null,
       "participants": [
         "MaRyo",
         "Marius",
@@ -581,13 +579,13 @@
       "hidden": false,
       "kind": "unrelated",
       "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "Kopie von Guckplan Summer 2026",
       "gid": "1835786202",
       "hidden": true,
-      "kind": "other-anime-plan",
+      "kind": "watch-plan",
       "excluded": false,
       "status": "usable-with-dates",
       "year": 2026,
@@ -604,6 +602,7 @@
         "rowsWithWeekday": 67,
         "rowsWithPositiveVotes": 59
       },
+      "weeklyGridRow": null,
       "participants": [
         "MaRyo",
         "Marius",
@@ -624,7 +623,7 @@
       "name": "Aniplan Winter 2026",
       "gid": "1513121825",
       "hidden": true,
-      "kind": "other-anime-plan",
+      "kind": "watch-plan",
       "excluded": false,
       "status": "usable-with-dates",
       "year": 2026,
@@ -641,6 +640,7 @@
         "rowsWithWeekday": 55,
         "rowsWithPositiveVotes": 49
       },
+      "weeklyGridRow": null,
       "participants": [
         "MaRyo",
         "Marius",
@@ -678,6 +678,7 @@
         "rowsWithWeekday": 54,
         "rowsWithPositiveVotes": 51
       },
+      "weeklyGridRow": null,
       "participants": [
         "MaRyo",
         "Marius",
@@ -698,7 +699,7 @@
       "name": "Aniplan Summer 2025",
       "gid": "1586630668",
       "hidden": true,
-      "kind": "other-anime-plan",
+      "kind": "watch-plan",
       "excluded": false,
       "status": "usable-with-dates",
       "year": 2025,
@@ -715,6 +716,7 @@
         "rowsWithWeekday": 71,
         "rowsWithPositiveVotes": 62
       },
+      "weeklyGridRow": null,
       "participants": [
         "MaRyo",
         "Marius",
@@ -753,6 +755,7 @@
         "rowsWithWeekday": 64,
         "rowsWithPositiveVotes": 55
       },
+      "weeklyGridRow": null,
       "participants": [
         "MaRyo",
         "Marius",
@@ -791,6 +794,7 @@
         "rowsWithWeekday": 4,
         "rowsWithPositiveVotes": 4
       },
+      "weeklyGridRow": null,
       "participants": [
         "MaRyo",
         "Marius",
@@ -832,6 +836,7 @@
         "rowsWithWeekday": 54,
         "rowsWithPositiveVotes": 19
       },
+      "weeklyGridRow": null,
       "participants": [
         "Gil",
         "Matthias",
@@ -847,7 +852,7 @@
       "name": "Aniplan Herbst 2025 OGs",
       "gid": "1348027954",
       "hidden": true,
-      "kind": "other-anime-plan",
+      "kind": "watch-plan",
       "excluded": false,
       "status": "usable-with-dates",
       "year": 2025,
@@ -864,6 +869,7 @@
         "rowsWithWeekday": 10,
         "rowsWithPositiveVotes": 10
       },
+      "weeklyGridRow": null,
       "participants": [
         "MaRyo",
         "Marius",
@@ -888,7 +894,7 @@
       "name": "Scuff Winter 2026 MAG",
       "gid": "615909201",
       "hidden": true,
-      "kind": "other-anime-plan",
+      "kind": "season-catalog",
       "excluded": false,
       "status": "usable-with-dates",
       "year": 2026,
@@ -905,6 +911,7 @@
         "rowsWithWeekday": 54,
         "rowsWithPositiveVotes": 11
       },
+      "weeklyGridRow": null,
       "participants": [
         "Gil",
         "Matthias",
@@ -920,7 +927,7 @@
       "name": "Scuff Aniplan Herbst 2025 MAG",
       "gid": "1179002575",
       "hidden": true,
-      "kind": "other-anime-plan",
+      "kind": "watch-plan",
       "excluded": false,
       "status": "usable-with-dates",
       "year": 2025,
@@ -937,6 +944,7 @@
         "rowsWithWeekday": 4,
         "rowsWithPositiveVotes": 4
       },
+      "weeklyGridRow": null,
       "participants": [
         "MaRyo",
         "Marius",
@@ -961,7 +969,7 @@
       "name": "Aniplan Spring 2025",
       "gid": "251381150",
       "hidden": true,
-      "kind": "other-anime-plan",
+      "kind": "watch-plan",
       "excluded": false,
       "status": "usable-with-dates",
       "year": 2025,
@@ -978,9 +986,9 @@
         "rowsWithWeekday": 55,
         "rowsWithPositiveVotes": 50
       },
+      "weeklyGridRow": null,
       "participants": [
         "Reihenfolge",
-        "Platform",
         "MaRyo",
         "Marius",
         "Belly",
@@ -1001,9 +1009,11 @@
       "name": "Rewatches ETC",
       "gid": "1202370950",
       "hidden": false,
-      "kind": "unrelated",
-      "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "kind": "supporting-plan",
+      "excluded": false,
+      "status": "needs-parser",
+      "weeklyGridRow": null,
+      "reason": "No recognizable anime title column"
     },
     {
       "name": "Anime Top 100",
@@ -1011,7 +1021,7 @@
       "hidden": false,
       "kind": "unrelated",
       "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "Winter 2027",
@@ -1034,6 +1044,7 @@
         "rowsWithWeekday": 32,
         "rowsWithPositiveVotes": 17
       },
+      "weeklyGridRow": null,
       "participants": [
         "MaRyo",
         "Marius",
@@ -1072,8 +1083,8 @@
         "rowsWithWeekday": 53,
         "rowsWithPositiveVotes": 48
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Platform",
         "MaRyo",
         "Marius",
         "Belly",
@@ -1096,7 +1107,7 @@
       "hidden": true,
       "kind": "unrelated",
       "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "reason": "No recognizable anime-plan structure"
     },
     {
       "name": "Winter 2025",
@@ -1119,8 +1130,8 @@
         "rowsWithWeekday": 46,
         "rowsWithPositiveVotes": 45
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Platform",
         "MaRyo",
         "Marius",
         "Belly",
@@ -1141,7 +1152,7 @@
       "name": "Aniplan Winter  2025",
       "gid": "839003222",
       "hidden": true,
-      "kind": "other-anime-plan",
+      "kind": "watch-plan",
       "excluded": false,
       "status": "usable-with-dates",
       "year": 2025,
@@ -1158,9 +1169,9 @@
         "rowsWithWeekday": 50,
         "rowsWithPositiveVotes": 50
       },
+      "weeklyGridRow": null,
       "participants": [
         "Reihenfolge",
-        "Platform",
         "MaRyo",
         "Marius",
         "Belly",
@@ -1183,13 +1194,13 @@
       "hidden": true,
       "kind": "unrelated",
       "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "Wochenplan Summer 2024",
       "gid": "991670915",
       "hidden": true,
-      "kind": "other-anime-plan",
+      "kind": "watch-plan",
       "excluded": false,
       "status": "usable-with-dates",
       "year": 2024,
@@ -1206,9 +1217,9 @@
         "rowsWithWeekday": 42,
         "rowsWithPositiveVotes": 42
       },
+      "weeklyGridRow": null,
       "participants": [
         "Watchfolge",
-        "Platform",
         "MaRyo",
         "Marius",
         "Belly",
@@ -1227,9 +1238,11 @@
       "name": "Der Wochenplan",
       "gid": "311945183",
       "hidden": true,
-      "kind": "unrelated",
-      "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "kind": "supporting-plan",
+      "excluded": false,
+      "status": "needs-parser",
+      "weeklyGridRow": null,
+      "reason": "No recognizable anime title column"
     },
     {
       "name": "Summer 2024 Plan",
@@ -1252,8 +1265,8 @@
         "rowsWithWeekday": 45,
         "rowsWithPositiveVotes": 44
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Platform",
         "MaRyo",
         "Marius",
         "Belly",
@@ -1289,8 +1302,8 @@
         "rowsWithWeekday": 48,
         "rowsWithPositiveVotes": 47
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Platform",
         "MaRyo",
         "Marius",
         "Belly",
@@ -1326,8 +1339,8 @@
         "rowsWithWeekday": 45,
         "rowsWithPositiveVotes": 43
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Platform",
         "MaRyo",
         "Marius",
         "Belly",
@@ -1348,7 +1361,7 @@
       "hidden": true,
       "kind": "unrelated",
       "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "Mythical Island",
@@ -1356,7 +1369,7 @@
       "hidden": true,
       "kind": "unrelated",
       "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "Belly Copium",
@@ -1364,7 +1377,7 @@
       "hidden": true,
       "kind": "unrelated",
       "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "Fall 2023",
@@ -1387,8 +1400,8 @@
         "rowsWithWeekday": 55,
         "rowsWithPositiveVotes": 51
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Platform",
         "MaRyo",
         "Marius",
         "Belly",
@@ -1407,9 +1420,11 @@
       "name": "Nachhol+Maybe Liste",
       "gid": "636996617",
       "hidden": true,
-      "kind": "unrelated",
-      "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "kind": "supporting-plan",
+      "excluded": false,
+      "status": "needs-parser",
+      "weeklyGridRow": null,
+      "reason": "No recognizable anime title column"
     },
     {
       "name": "Winter 2023",
@@ -1422,7 +1437,7 @@
       "headerRow": 2,
       "columns": {
         "title": "Anime Titel",
-        "start": null,
+        "start": "Air Date",
         "weekday": "Wochentag",
         "time": null
       },
@@ -1432,10 +1447,8 @@
         "rowsWithWeekday": 0,
         "rowsWithPositiveVotes": 0
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Crunch/Pirat",
-        "Anime Titel JP",
-        "Air Date",
         "MaRyo",
         "Marius",
         "Belly",
@@ -1449,7 +1462,7 @@
       "separateRyoMarvin": false,
       "sharedMaRyo": true,
       "notes": [
-        "No start-date column; calendar reconstruction is limited"
+        "No parseable start dates"
       ]
     },
     {
@@ -1458,47 +1471,36 @@
       "hidden": true,
       "kind": "season-catalog",
       "excluded": false,
-      "status": "partial",
+      "status": "usable-with-dates",
       "year": 2022,
       "headerRow": 2,
       "columns": {
         "title": "Anime Titel",
-        "start": null,
+        "start": "Tag für Start",
         "weekday": null,
         "time": "Uhrzeit"
       },
       "stats": {
         "animeRows": 37,
-        "rowsWithStartDate": 0,
+        "rowsWithStartDate": 36,
         "rowsWithWeekday": 0,
         "rowsWithPositiveVotes": 10
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Crunch/Pirat",
-        "Anime Titel JP",
-        "Tag für Start",
         "MaRyo",
-        "Dropped",
         "Marius",
-        "Dropped",
         "Belly",
-        "Dropped",
         "Dennis",
-        "Dropped",
         "Bene",
-        "Dropped",
         "Rei (feat Rene)",
-        "Dropped",
         "Ceddl",
-        "Dropped",
         "Terra",
-        "Dropped",
         "Blue"
       ],
       "separateRyoMarvin": false,
       "sharedMaRyo": true,
       "notes": [
-        "No start-date column; calendar reconstruction is limited",
         "No explicit weekday; reconstruct from start dates"
       ]
     },
@@ -1506,39 +1508,9 @@
       "name": "Waifu/Husbando Winter 22",
       "gid": "2134132480",
       "hidden": true,
-      "kind": "other-anime-plan",
-      "excluded": false,
-      "status": "partial",
-      "year": 0,
-      "headerRow": 3,
-      "columns": {
-        "title": "Anime Titel",
-        "start": null,
-        "weekday": null,
-        "time": null
-      },
-      "stats": {
-        "animeRows": 13,
-        "rowsWithStartDate": 0,
-        "rowsWithWeekday": 0,
-        "rowsWithPositiveVotes": 0
-      },
-      "participants": [
-        "Marvin",
-        "Ryo",
-        "Marius",
-        "Belly",
-        "Dennis",
-        "Bene",
-        "Rei",
-        "Ceddl"
-      ],
-      "separateRyoMarvin": true,
-      "sharedMaRyo": false,
-      "notes": [
-        "No start-date column; calendar reconstruction is limited",
-        "No explicit weekday; reconstruct from start dates"
-      ]
+      "kind": "unrelated",
+      "excluded": true,
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "Fall 2021",
@@ -1546,24 +1518,23 @@
       "hidden": true,
       "kind": "season-catalog",
       "excluded": false,
-      "status": "partial",
+      "status": "usable-with-dates",
       "year": 2021,
       "headerRow": 2,
       "columns": {
         "title": "Anime Titel",
-        "start": null,
+        "start": "Tag für Start",
         "weekday": null,
         "time": "Uhrzeit"
       },
       "stats": {
         "animeRows": 32,
-        "rowsWithStartDate": 0,
+        "rowsWithStartDate": 32,
         "rowsWithWeekday": 0,
         "rowsWithPositiveVotes": 10
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Crunch/Waka",
-        "Tag für Start",
         "Marvin",
         "Ryo",
         "Marius",
@@ -1576,7 +1547,6 @@
       "separateRyoMarvin": true,
       "sharedMaRyo": false,
       "notes": [
-        "No start-date column; calendar reconstruction is limited",
         "No explicit weekday; reconstruct from start dates"
       ]
     },
@@ -1586,24 +1556,23 @@
       "hidden": true,
       "kind": "season-catalog",
       "excluded": false,
-      "status": "partial",
+      "status": "usable-with-dates",
       "year": 2021,
       "headerRow": 3,
       "columns": {
         "title": "Anime Titel",
-        "start": null,
+        "start": "Tag für Start",
         "weekday": null,
         "time": "Uhrzeit"
       },
       "stats": {
         "animeRows": 38,
-        "rowsWithStartDate": 0,
+        "rowsWithStartDate": 29,
         "rowsWithWeekday": 0,
         "rowsWithPositiveVotes": 3
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Crunch/Waka",
-        "Tag für Start",
         "Marvin",
         "Ryo",
         "Marius",
@@ -1616,7 +1585,6 @@
       "separateRyoMarvin": true,
       "sharedMaRyo": false,
       "notes": [
-        "No start-date column; calendar reconstruction is limited",
         "No explicit weekday; reconstruct from start dates"
       ]
     },
@@ -1624,116 +1592,25 @@
       "name": "Waifu/Husbando Sommer 21",
       "gid": "1711962949",
       "hidden": true,
-      "kind": "other-anime-plan",
-      "excluded": false,
-      "status": "partial",
-      "year": 0,
-      "headerRow": 2,
-      "columns": {
-        "title": "Anime Titel",
-        "start": null,
-        "weekday": null,
-        "time": null
-      },
-      "stats": {
-        "animeRows": 27,
-        "rowsWithStartDate": 0,
-        "rowsWithWeekday": 0,
-        "rowsWithPositiveVotes": 0
-      },
-      "participants": [
-        "Marvin",
-        "Ryo",
-        "Marius",
-        "Belly",
-        "Dennis",
-        "Bene",
-        "Rei",
-        "Ceddl"
-      ],
-      "separateRyoMarvin": true,
-      "sharedMaRyo": false,
-      "notes": [
-        "No start-date column; calendar reconstruction is limited",
-        "No explicit weekday; reconstruct from start dates"
-      ]
+      "kind": "unrelated",
+      "excluded": true,
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "Waifu/Husbando Fall 21",
       "gid": "1783169853",
       "hidden": true,
-      "kind": "other-anime-plan",
-      "excluded": false,
-      "status": "partial",
-      "year": 0,
-      "headerRow": 3,
-      "columns": {
-        "title": "Anime Titel",
-        "start": null,
-        "weekday": null,
-        "time": null
-      },
-      "stats": {
-        "animeRows": 32,
-        "rowsWithStartDate": 0,
-        "rowsWithWeekday": 0,
-        "rowsWithPositiveVotes": 0
-      },
-      "participants": [
-        "Marvin",
-        "Ryo",
-        "Marius",
-        "Belly",
-        "Dennis",
-        "Bene",
-        "Rei",
-        "Ceddl"
-      ],
-      "separateRyoMarvin": true,
-      "sharedMaRyo": false,
-      "notes": [
-        "No start-date column; calendar reconstruction is limited",
-        "No explicit weekday; reconstruct from start dates"
-      ]
+      "kind": "unrelated",
+      "excluded": true,
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "Waifu/Husbando Spring 22",
       "gid": "1772874154",
       "hidden": true,
-      "kind": "other-anime-plan",
-      "excluded": false,
-      "status": "partial",
-      "year": 0,
-      "headerRow": 3,
-      "columns": {
-        "title": "Anime Titel",
-        "start": null,
-        "weekday": null,
-        "time": null
-      },
-      "stats": {
-        "animeRows": 34,
-        "rowsWithStartDate": 0,
-        "rowsWithWeekday": 0,
-        "rowsWithPositiveVotes": 0
-      },
-      "participants": [
-        "Marvin",
-        "Ryo",
-        "Marius",
-        "Belly",
-        "Dennis",
-        "Bene",
-        "Rei",
-        "Ceddl",
-        "Terra"
-      ],
-      "separateRyoMarvin": true,
-      "sharedMaRyo": false,
-      "notes": [
-        "No start-date column; calendar reconstruction is limited",
-        "No explicit weekday; reconstruct from start dates"
-      ]
+      "kind": "unrelated",
+      "excluded": true,
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "Spring 2021",
@@ -1741,37 +1618,34 @@
       "hidden": true,
       "kind": "season-catalog",
       "excluded": false,
-      "status": "partial",
+      "status": "usable-with-dates",
       "year": 2021,
       "headerRow": 1,
       "columns": {
         "title": "Anime Titel",
-        "start": null,
+        "start": "Tag für Start",
         "weekday": null,
         "time": "Uhrzeit"
       },
       "stats": {
         "animeRows": 33,
-        "rowsWithStartDate": 0,
+        "rowsWithStartDate": 26,
         "rowsWithWeekday": 0,
         "rowsWithPositiveVotes": 7
       },
+      "weeklyGridRow": null,
       "participants": [
-        "Crunch/Waka",
-        "Tag für Start",
         "Marvin",
         "Ryo",
         "Marius",
         "Belly",
         "Dennis",
         "Bene",
-        "Marius:",
         "Ja: 9"
       ],
       "separateRyoMarvin": true,
       "sharedMaRyo": false,
       "notes": [
-        "No start-date column; calendar reconstruction is limited",
         "No explicit weekday; reconstruct from start dates"
       ]
     },
@@ -1779,38 +1653,9 @@
       "name": "Spring Waifus 2021",
       "gid": "1193648755",
       "hidden": true,
-      "kind": "other-anime-plan",
-      "excluded": false,
-      "status": "partial",
-      "year": 2021,
-      "headerRow": 1,
-      "columns": {
-        "title": "Anime Titel",
-        "start": null,
-        "weekday": null,
-        "time": null
-      },
-      "stats": {
-        "animeRows": 26,
-        "rowsWithStartDate": 0,
-        "rowsWithWeekday": 0,
-        "rowsWithPositiveVotes": 0
-      },
-      "participants": [
-        "Marvin",
-        "Ryo",
-        "Marius",
-        "Belly",
-        "Dennis",
-        "Bene",
-        "REI"
-      ],
-      "separateRyoMarvin": true,
-      "sharedMaRyo": false,
-      "notes": [
-        "No start-date column; calendar reconstruction is limited",
-        "No explicit weekday; reconstruct from start dates"
-      ]
+      "kind": "unrelated",
+      "excluded": true,
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "Winter 2021",
@@ -1818,8 +1663,34 @@
       "hidden": true,
       "kind": "season-catalog",
       "excluded": false,
-      "status": "needs-parser",
-      "reason": "No recognizable anime title column"
+      "status": "weekly-grid",
+      "year": 2021,
+      "headerRow": 1,
+      "columns": {
+        "title": "Wer?/Was?/Eps",
+        "start": null,
+        "weekday": null,
+        "time": "Uhrzeit für EP"
+      },
+      "stats": {
+        "animeRows": 33,
+        "rowsWithStartDate": 0,
+        "rowsWithWeekday": 0,
+        "rowsWithPositiveVotes": 8
+      },
+      "weeklyGridRow": 5,
+      "participants": [
+        "Episoden",
+        "Marvin",
+        "Ryo",
+        "Marius",
+        "Belly"
+      ],
+      "separateRyoMarvin": true,
+      "sharedMaRyo": false,
+      "notes": [
+        "Undated weekly grid; weekday slots known but exact date not confirmed"
+      ]
     },
     {
       "name": "Winter Waifus 2021",
@@ -1827,7 +1698,7 @@
       "hidden": true,
       "kind": "unrelated",
       "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "Herbst 2020",
@@ -1835,8 +1706,40 @@
       "hidden": true,
       "kind": "season-catalog",
       "excluded": false,
-      "status": "needs-parser",
-      "reason": "No recognizable anime title column"
+      "status": "weekly-grid",
+      "year": 2020,
+      "headerRow": 1,
+      "columns": {
+        "title": "Wer?/Was?/Eps",
+        "start": null,
+        "weekday": null,
+        "time": "Uhrzeit für EP"
+      },
+      "stats": {
+        "animeRows": 30,
+        "rowsWithStartDate": 0,
+        "rowsWithWeekday": 0,
+        "rowsWithPositiveVotes": 2
+      },
+      "weeklyGridRow": 1,
+      "participants": [
+        "Marvin",
+        "Ryo",
+        "Marius",
+        "Belly",
+        "Montag",
+        "Dienstag",
+        "Mittwoch",
+        "Donnerstag",
+        "Freitag",
+        "Samstag",
+        "Sonntag"
+      ],
+      "separateRyoMarvin": true,
+      "sharedMaRyo": false,
+      "notes": [
+        "Undated weekly grid; weekday slots known but exact date not confirmed"
+      ]
     },
     {
       "name": "Waifus Herbst 2020",
@@ -1844,7 +1747,7 @@
       "hidden": true,
       "kind": "unrelated",
       "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "Frühling 2020",
@@ -1852,8 +1755,34 @@
       "hidden": true,
       "kind": "season-catalog",
       "excluded": false,
-      "status": "needs-parser",
-      "reason": "No recognizable anime title column"
+      "status": "weekly-grid",
+      "year": 2020,
+      "headerRow": 2,
+      "columns": {
+        "title": "Wer?/Was?/Eps",
+        "start": null,
+        "weekday": null,
+        "time": "Uhrzeit für EP"
+      },
+      "stats": {
+        "animeRows": 21,
+        "rowsWithStartDate": 0,
+        "rowsWithWeekday": 0,
+        "rowsWithPositiveVotes": 1
+      },
+      "weeklyGridRow": 3,
+      "participants": [
+        "Marvin",
+        "Ryo",
+        "Marius",
+        "Belly",
+        "Zeitplan"
+      ],
+      "separateRyoMarvin": true,
+      "sharedMaRyo": false,
+      "notes": [
+        "Undated weekly grid; weekday slots known but exact date not confirmed"
+      ]
     },
     {
       "name": "Sommer 2020",
@@ -1861,8 +1790,34 @@
       "hidden": true,
       "kind": "season-catalog",
       "excluded": false,
-      "status": "needs-parser",
-      "reason": "No recognizable anime title column"
+      "status": "weekly-grid",
+      "year": 2020,
+      "headerRow": 1,
+      "columns": {
+        "title": "Wer?/Was?/Eps",
+        "start": null,
+        "weekday": null,
+        "time": "Uhrzeit für EP"
+      },
+      "stats": {
+        "animeRows": 17,
+        "rowsWithStartDate": 0,
+        "rowsWithWeekday": 0,
+        "rowsWithPositiveVotes": 5
+      },
+      "weeklyGridRow": 2,
+      "participants": [
+        "Marvin",
+        "Ryo",
+        "Marius",
+        "Belly",
+        "Zeitplan"
+      ],
+      "separateRyoMarvin": true,
+      "sharedMaRyo": false,
+      "notes": [
+        "Undated weekly grid; weekday slots known but exact date not confirmed"
+      ]
     },
     {
       "name": "MH Rise",
@@ -1870,44 +1825,15 @@
       "hidden": true,
       "kind": "unrelated",
       "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "Waifus Sommer 2020",
       "gid": "1371016807",
       "hidden": true,
-      "kind": "other-anime-plan",
-      "excluded": false,
-      "status": "needs-parser",
-      "year": 2020,
-      "headerRow": 2,
-      "columns": {
-        "title": "Anime",
-        "start": null,
-        "weekday": null,
-        "time": null
-      },
-      "stats": {
-        "animeRows": 0,
-        "rowsWithStartDate": 0,
-        "rowsWithWeekday": 0,
-        "rowsWithPositiveVotes": 0
-      },
-      "participants": [
-        "HxEros",
-        "Prota dame",
-        "Momozono",
-        "weiß haarige",
-        "Chacha",
-        "Unsere Sanity"
-      ],
-      "separateRyoMarvin": false,
-      "sharedMaRyo": false,
-      "notes": [
-        "No populated anime title rows",
-        "No start-date column; calendar reconstruction is limited",
-        "No explicit weekday; reconstruct from start dates"
-      ]
+      "kind": "unrelated",
+      "excluded": true,
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "Ami Liga",
@@ -1915,7 +1841,7 @@
       "hidden": true,
       "kind": "unrelated",
       "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "OST 2021",
@@ -1923,7 +1849,7 @@
       "hidden": true,
       "kind": "unrelated",
       "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "OST Bewertung",
@@ -1931,81 +1857,23 @@
       "hidden": true,
       "kind": "unrelated",
       "excluded": true,
-      "reason": "No recognizable anime-plan header or season name"
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "datasource_FALL2022",
       "gid": "1023597480",
       "hidden": true,
-      "kind": "other-anime-plan",
-      "excluded": false,
-      "status": "partial",
-      "year": 2022,
-      "headerRow": 1,
-      "columns": {
-        "title": "Anime Titel",
-        "start": null,
-        "weekday": null,
-        "time": null
-      },
-      "stats": {
-        "animeRows": 42,
-        "rowsWithStartDate": 0,
-        "rowsWithWeekday": 0,
-        "rowsWithPositiveVotes": 0
-      },
-      "participants": [
-        "ID",
-        "Beschreibung",
-        "Genres",
-        "Studios",
-        "Anilist URL",
-        "Cover Image",
-        "My Anime List ID"
-      ],
-      "separateRyoMarvin": false,
-      "sharedMaRyo": false,
-      "notes": [
-        "No start-date column; calendar reconstruction is limited",
-        "No explicit weekday; reconstruct from start dates"
-      ]
+      "kind": "unrelated",
+      "excluded": true,
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     },
     {
       "name": "datasource_WINTER2023",
       "gid": "363087092",
       "hidden": true,
-      "kind": "other-anime-plan",
-      "excluded": false,
-      "status": "partial",
-      "year": 2023,
-      "headerRow": 1,
-      "columns": {
-        "title": "Anime Titel",
-        "start": null,
-        "weekday": null,
-        "time": null
-      },
-      "stats": {
-        "animeRows": 50,
-        "rowsWithStartDate": 0,
-        "rowsWithWeekday": 0,
-        "rowsWithPositiveVotes": 1
-      },
-      "participants": [
-        "ID",
-        "Beschreibung",
-        "Genres",
-        "Studios",
-        "Anilist URL",
-        "Cover Image",
-        "My Anime List ID"
-      ],
-      "separateRyoMarvin": false,
-      "sharedMaRyo": false,
-      "notes": [
-        "No start-date column; calendar reconstruction is limited",
-        "No explicit weekday; reconstruct from start dates"
-      ]
+      "kind": "unrelated",
+      "excluded": true,
+      "reason": "Unrelated ranking, character, music, game or data-source tab"
     }
   ]
 }
