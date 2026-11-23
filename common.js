@@ -377,3 +377,47 @@ return parts.month%3===0 && parts.day>last-7;
 
 
 
+
+// Shared, site-wide list-account associations. These are user-selected preferences, NOT identity proof.
+// Only account names are stored; OAuth tokens remain in their existing browser-specific storage.
+const AccountLinks = (() => {
+  const STORAGE = 'siteAccountLinks:v1';
+  const valid = name => typeof name === 'string' && /^[-\w]{1,50}$/.test(name);
+  const key = (provider, name) => (provider === 'mal' ? 'mal' : 'anilist') + ':' + String(name || '').trim().toLowerCase();
+  const read = () => {
+    try {
+      const value = JSON.parse(localStorage.getItem(STORAGE) || '{}');
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    } catch { return {}; }
+  };
+  const get = (provider, name) => {
+    if (!valid(name)) return null;
+    const value = read()[key(provider, name)];
+    return value && valid(value.name) && ['mal', 'anilist'].includes(value.provider)
+      && value.provider !== (provider === 'mal' ? 'mal' : 'anilist') ? { provider: value.provider, name: value.name } : null;
+  };
+  const associate = (provider, name, otherProvider, otherName) => {
+    if (!['mal', 'anilist'].includes(provider) || !['mal', 'anilist'].includes(otherProvider)
+        || provider === otherProvider || !valid(name) || !valid(otherName)) return false;
+    const entries = read(), first = key(provider, name), second = key(otherProvider, otherName);
+    // One-to-one associations: replacing either end clears its old reverse relationship.
+    for (const k of [first, second]) {
+      const previous = entries[k];
+      if (previous?.provider && previous?.name) delete entries[key(previous.provider, previous.name)];
+    }
+    entries[first] = { provider: otherProvider, name: otherName };
+    entries[second] = { provider, name };
+    try { localStorage.setItem(STORAGE, JSON.stringify(entries)); } catch { return false; }
+    dispatchEvent(new CustomEvent('site-account-links-changed'));
+    return true;
+  };
+  const unlink = (provider, name) => {
+    const entries = read(), first = key(provider, name), previous = entries[first];
+    if (!previous) return;
+    delete entries[first];
+    if (previous?.provider && previous?.name) delete entries[key(previous.provider, previous.name)];
+    try { localStorage.setItem(STORAGE, JSON.stringify(entries)); } catch {}
+    dispatchEvent(new CustomEvent('site-account-links-changed'));
+  };
+  return { get, associate, unlink };
+})();
