@@ -522,3 +522,17 @@
  .hub-spotlight { grid-template-columns:90px minmax(0,1fr);gap:11px;padding:10px; }
  .hub-spotlight-title { font-size:16px; }
 }
+
+/* Factual weekly spotlight cards: concise, responsive and sourced. */
+.hub-spotlight-facts { display:grid; gap:10px; margin-top:12px; }
+.hub-spotlight-facts-heading { font-size:13px; letter-spacing:.02em; }
+.hub-spotlight-facts-list { margin:0; padding:0; list-style:none; display:grid; gap:7px; }
+.hub-spotlight-facts-list li { display:flex; align-items:flex-start; gap:10px;
+  padding:10px 11px; border:1px solid var(--line); border-radius:10px;
+  background:color-mix(in srgb,var(--accent) 4%,var(--card)); }
+.hub-spotlight-fact-icon { font-size:17px; line-height:1.5; flex:none; }
+.hub-spotlight-facts-list li > span:last-child { display:grid; gap:3px; min-width:0; }
+.hub-spotlight-facts-list li b { font-size:12px; }
+.hub-spotlight-facts-list li span span { font-size:12px; line-height:1.45; color:var(--muted); overflow-wrap:anywhere; }
+.hub-spotlight-source { justify-self:start; font-size:11px; color:var(--muted); }
+.hub-spotlight-source:hover { color:var(--accent); }
