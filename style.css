@@ -1660,10 +1660,8 @@ body.hide-empty-days #list .day.empty:not(.is-today):not(.picked-day) { display:
   .away-tabbar > select { flex: 1 1 100%; }
   .away-tabs [role="tab"] { padding-inline: 6px; }
 }
-/* the evening at a glance next to the day's name; an episode that isn't out yet at our watch time */
-.day h2 .day-span { color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
+/* an episode that isn't out yet at our watch time */
 .ep-tag.not-out { color: var(--late); border-color: color-mix(in srgb, var(--late) 45%, transparent); }
-@media (max-width: 560px) { .day h2 .day-span { order: 9; flex-basis: 100%; margin-top: -4px; } }
 /* "Drop-Button immer sichtbar": the drop button looks like a button all the time, not only on hover;
    the switch itself only shows while the drop button is on */
 body.drop-always .drop:not(.dropped), body.drop-always .row .drop { opacity: 1; border-color: var(--line); color: var(--text); }
@@ -1837,7 +1835,7 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
     white-space: nowrap;
     text-align: left;
   }
-  .day h2 .day-span, .day h2 .day-none { flex: 0 0 auto; }
+  .day h2 .day-none { flex: 0 0 auto; }
   .day h2 .day-more { flex: 0 0 auto; }
 }
 /* U: on a phone a day's absence note goes on its own line under the date, so the day's buttons stay together */
@@ -2030,4 +2028,22 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 body.dense #list .day .row .ep { margin-top: 2px; }
 @media (max-width: 560px) {
   #list .day .row .ep { margin-top: 3px; font-size: 12px; }
+}
+
+/* Visual refresh (Nov 2026) */
+/* Drop as a trash can, the same size as ✓; red on hover and while it asks "Sicher?" */
+.drop.drop-icon { min-width: 30px; width: 30px; padding: 0; display: inline-grid; place-items: center; border-radius: 99px; }
+.drop.drop-icon[data-sure] { width: auto; padding: 0 10px; font-size: 12px; font-weight: 600; }
+@media (hover: hover) { .drop.drop-icon:hover { color: #e5484d; border-color: color-mix(in srgb, #e5484d 40%, var(--line)); } }
+.drop-space { width: 30px; }
+/* Warnings (a source that doesn't answer): one amber bar with a ⚠; quiet notes stay one muted line */
+.datanote { position: relative; padding: 9px 14px 9px 38px; border-radius: 14px; border-color: color-mix(in srgb, var(--late) 45%, var(--line)); background: color-mix(in srgb, var(--late) 9%, var(--card)); }
+.datanote::before { content: "⚠"; position: absolute; left: 14px; top: 8px; color: var(--late); }
+.datanote-quiet { text-align: center; }
+/* Parallel shows: the stream buttons stay in the bottom-left corner of each show, ✓ in the bottom-right,
+   however long the title runs */
+@media (min-width: 800px) {
+  .day .parallel-slot > .row { grid-template-rows: 1fr auto; }
+  .day .parallel-slot > .row > .links { align-self: end; justify-self: start; justify-content: flex-start; }
+  .day .parallel-slot > .row > :is(.watch, .watch-space, .drop, .drop-space, .score, .move) { align-self: end; }
 }

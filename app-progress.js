@@ -631,17 +631,19 @@ saveScore(v);
 };
 $('scoreDlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'scoreValue') { e.preventDefault(); $('scoreSave').click(); } });
 $('scoreClear').onclick = () => saveScore(0);
+// a trash can: drops the show from the connected list (asks "Sicher?" first)
+const DROP_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-12M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></svg>';
 const dropButton = mediaId => knownEntries.get(mediaId)?.status === 'DROPPED'
 ? '<span class="drop dropped" title="Auf AniList gedroppt">Gedroppt</span>'
 : knownEntries.get(mediaId)?.status === 'COMPLETED' ? scoreButton(mediaId)
-: `<button class="drop" data-media="${mediaId}" title="Auf ${listService()} droppen">Droppen</button>`;
+: `<button class="drop drop-icon" data-media="${mediaId}" title="Auf ${listService()} droppen" aria-label="Droppen">${DROP_ICON}</button>`;
 $('list').addEventListener('click', async e => {
 const b = e.target.closest('.drop');
 if (!b || !auth || b.disabled) return;
 if (!b.dataset.sure) {
 b.dataset.sure = '1';
 b.textContent = 'Sicher?';
-setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.sure; b.textContent = 'Droppen'; } }, 4000);
+setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.sure; b.innerHTML = DROP_ICON; } }, 4000);
 return;
 }
 b.disabled = true;
@@ -650,7 +652,7 @@ try {
 remember([await change(Number(b.dataset.media), { status: 'DROPPED' })], `${title} gedroppt`);
 } catch (err) {
 delete b.dataset.sure;
-b.textContent = 'Droppen';
+b.innerHTML = DROP_ICON;
 b.disabled = false;
 notice(`${title} nicht gedroppt: ${err.message}. Du kannst es nochmal versuchen.`);
 return;
