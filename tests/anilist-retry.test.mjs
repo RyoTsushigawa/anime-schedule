@@ -18,3 +18,14 @@ test('LiveChart stand-in switches back to AniList by itself', async () => {
     assert.equal(p.run('fallbackWeeks.size'), 0);
   } finally { p.close(); }
 });
+
+test('LiveChart stand-in keeps the covers this browser already knows', async () => {
+  const p = await openPage({ fail: new Set(['anilist']) });
+  try {
+    p.run("covers.set('1', 'https://s4.anilist.co/alpha.jpg')");
+    const items = await p.run('liveChartWeek(new Date(2026, 10, 2))');
+    const alpha = items.find(i => i.media.id === 1), beta = items.find(i => i.media.id === 2);
+    assert.equal(alpha.media.coverImage.medium, 'https://s4.anilist.co/alpha.jpg');
+    assert.equal(beta.media.coverImage.medium, '', 'no cover known: still none, nothing made up');
+  } finally { p.close(); }
+});

@@ -54,3 +54,11 @@ test('unstarted hidden Tetsuryo stays excluded; visible personal entries survive
  }finally{p.close();}
 });
 
+
+test('Allein rows keep the same columns: a muted dash where the time would be', async()=>{
+ const p=await open();try{
+  const row=p.document.querySelector('.alone-row');assert.ok(row);
+  const time=row.querySelector(':scope > .time');assert.ok(time,'time column');assert.equal(time.textContent.trim(),'–');
+  assert.equal(row.firstElementChild,time,'time comes first, like every other row');
+ }finally{p.close();}
+});
