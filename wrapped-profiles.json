@@ -7,6 +7,10 @@
     {
       "provider": "anilist",
       "name": "MilkyWay95"
+    },
+    {
+      "provider": "mal",
+      "name": "RyoTsushigawa"
     }
   ],
   "Belly": [
