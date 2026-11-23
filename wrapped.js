@@ -33,7 +33,7 @@ async function wrappedReadProfiles() {
     const data=await response.json(), defaults={};
     for(const [person,profiles] of Object.entries(data)){
       if(['__proto__','constructor','prototype'].includes(person)||!Array.isArray(profiles))continue;
-      const valid=profiles.filter(p=>p?.provider==='anilist'&&/^[-\w]{1,50}$/.test(p.name));
+      const valid=profiles.filter(p=>['anilist','mal'].includes(p?.provider)&&/^[-\w]{1,50}$/.test(p.name));
       if(valid.length)defaults[person]=valid.map(p=>({provider:p.provider,name:p.name}));
     }
     let local={};try{local=JSON.parse(localStorage.getItem('wrappedProfiles')||'{}')||{};}catch{}
