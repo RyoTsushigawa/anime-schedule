@@ -10,6 +10,20 @@ const safeText = s => clean(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>
 let seasonTabs = [], seasonIndex = {seasons:{}}, animeIndex = {seasons:{}}, current = null, shows = [], people = [];
 let voteApi = '', member = null, memberError = '', groupCode = '', saving = new Set();
 let carryoverNotice = '', seasonRequest = 0;
+// Read-only confirmed Sheet summary. No group codes or full voting roster stored.
+let seasonLoadedAt=0;
+function publishHubVoting(){
+ if(!current||!seasonLoadedAt||!Array.isArray(shows))return;
+ const voter=member?currentVoter():'';
+ const pending=voter?shows.filter(show=>voteValue(show,voter)==='Default'):[];
+ try{localStorage.setItem('hub.voting.v1',JSON.stringify({
+   season:current.name,gid:String(current.gid),saved:seasonLoadedAt,total:shows.length,
+   voter,access:member?'unlocked':'locked',
+   open:voter?pending.length:null,
+   pending:voter?pending.slice(0,3).map(show=>({title:(show.english||show.title).slice(0,140)})):[]
+ }));}catch{}
+}
+
 const pendingVotes = new Map(); // show key → the choice being saved (shown right away)
 const checkedNewTitles = new Map();
 const voteFeedback = new Map();
@@ -468,6 +482,7 @@ async function refreshSheet(silent=false){
   const latest=await prepareShows(current);
   if(current?.gid!==gid)return;
   shows=latest;
+  seasonLoadedAt=Date.now();
   if(!silent)state('Google Sheets aktualisiert.');
   updateMemberUI();render();
  }catch(error){if(!silent)state('Aktualisierung fehlgeschlagen: '+error.message);}
@@ -493,6 +508,7 @@ async function saveVote(show,choice){
    const existing=show.votes.find(v=>v.name===person);
    if(existing)existing.value=choice;else show.votes.push({name:person,value:choice});
   }
+  seasonLoadedAt=Date.now();
   voteFeedback.set(feedbackKey,{success:true,message:choice==='Default'?'Stimme zurückgesetzt.':'Stimme gespeichert.'+(data.earned?` +${data.earned} Taler für die Börse.`:'')});
   setDraft(gid,show.key,person,'');
   nextOpen=show.key;
@@ -600,6 +616,7 @@ pv('previewVoteFilter').addEventListener('change',()=>{
 });
 pv('previewRefresh').addEventListener('click',()=>refreshSheet(false));
 function render(){
+ publishHubVoting();
  const q=clean(pv('previewSearch').value).toLocaleLowerCase();
  const voter=member?currentVoter():'';
  const voteFilter=voter?pv('previewVoteFilter').value:'all';
@@ -682,6 +699,7 @@ async function collectVoteTaler(){
 async function selectSeason(gid){
  const next=seasonTabs.find(t=>t.gid===gid);if(!next)return;
  current=next;
+ seasonLoadedAt=0;
  startFilter='';
  const request=++seasonRequest;
  state('Lade '+next.name+' …');
@@ -689,6 +707,7 @@ async function selectSeason(gid){
   const latest=await prepareShows(next);
   if(request!==seasonRequest||current?.gid!==gid)return;
   shows=latest;
+  seasonLoadedAt=Date.now();
   state('');
   updateMemberUI();
   render();
