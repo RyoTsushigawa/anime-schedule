@@ -87,7 +87,7 @@ for(const tab of index.tabs){
   const seen=new Set();
   for(const r of raw.slice(header.i+1)){
    const title=String(r[titleCol]||'').trim(),n=normal(title);
-   if(!title||seen.has(n))continue;seen.add(n);
+   if(!title||seen.has(n)||/^(?:trailer\s*:|anime\s+of\s+the\s+season\b|aots\s*:|sort$|slot$)/i.test(title))continue;seen.add(n);
    const people=peopleCols.filter(p=>yes(r[p.i])).map(p=>p.name);
    shows.push({title,english:enCol<0?'':String(r[enCol]||'').trim(),
      start:startCol<0?null:dateOf(r[startCol],year),
