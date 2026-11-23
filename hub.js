@@ -915,9 +915,9 @@ function onThisDayWeekday(raw){
 function onThisDayExtract(rows,year,day){
   const normalize=value=>String(value||'').trim().normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
   const aliases={
-    title:['animetitel','titel','anime','romaji','japanischertitel'],
+    title:['animetitel','titel','anime','romaji','japanischertitel','werwaseps'],
     english:['enganimetitel','englishtitel','english','englischertitel'],
-    start:['startdatum','startdate','starttermin','start','premiere','beginn','erstsendung'],
+    start:['startdatum','startdate','starttermin','start','premiere','beginn','erstsendung','tagfurstart','airdate'],
     weekday:['tag','wochentag','weekday','day'],
     time:['uhrzeit','zeit','time','beginnzeit']
   };
@@ -926,8 +926,27 @@ function onThisDayExtract(rows,year,day){
     const col=key=>hdr.findIndex(h=>aliases[key].includes(h));
     return {i,hdr,title:col('title'),english:col('english'),start:col('start'),weekday:col('weekday'),time:col('time')};
   });
-  const head=candidates.find(x=>x.title>=0&&x.start>=0);
-  if(!head)return {shows:[],reason:'Historischer Tabellenkopf oder Startdatum nicht erkannt'};
+  const head=candidates.find(x=>x.title>=0);
+  if(!head)return {shows:[],reason:'Historische Anime-Titelspalte nicht erkannt'};
+  if(head.start<0){
+    // 2020 / early 2021: no premiere dates, but a genuine Monday–Sunday
+    // schedule grid sits beside the older "Wer?/Was?/Eps" voting table.
+    // These labels can be reconstructed for a weekday, NOT a specific air date.
+    const grid=rows.slice(0,16).map((row,i)=>({row,i,days:row.map(onThisDayWeekday)}))
+      .find(x=>x.days.filter(v=>v!==null).length>=5);
+    if(!grid)return {shows:[],reason:'Kein Startdatum und kein auswertbarer historischer Wochenplan'};
+    const dayCol=grid.days.indexOf(day.getUTCDay()),shows=[],seen=new Set();
+    if(dayCol<0)return {shows:[],reason:'Wochentag im historischen Raster fehlt'};
+    for(const row of rows.slice(grid.i+1)){
+      const title=String(row[dayCol]||'').trim();
+      if(!title || /^(?:frei|pause|free|-)$/i.test(title))continue;
+      const id=normalize(title);
+      if(seen.has(id))continue;seen.add(id);
+      shows.push({title,english:'',time:'',people:[],episode:null,started:null,
+        historicalMode:'weekly-grid'});
+    }
+    return {shows,reason:null,historicalMode:'weekly-grid'};
+  }
   // Historical columns are authoritative: older seasons may have Ryo and Marvin
   // separately, whereas "MaRyo" is a shared column and must NOT be split or
   // counted as two individuals without evidence from that original row.
@@ -957,7 +976,7 @@ function onThisDayExtract(rows,year,day){
     shows.push({title,english:head.english>=0?String(row[head.english]||'').trim():'',time:head.time>=0?String(row[head.time]||'').trim():'',people,
       episode:Math.floor(days/7)+1,started:start.toISOString().slice(0,10)});
   }
-  return {shows,reason:null};
+  return {shows,reason:null,historicalMode:'start-date'};
 }
 async function loadOnThisDay(){
   const today=watchDay();
