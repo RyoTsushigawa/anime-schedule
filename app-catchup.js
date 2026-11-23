@@ -263,20 +263,27 @@ const current = () => generation === catchupGeneration && auth === account && vi
 const name = shown === 'pace' ? 'Other' : 'Catch-up';
 $('tabName').textContent = user ? name + ' · ' + (local ? person : user) + ' · ' + provider + (friend && !local ? ' · Nur lesen' : '') : name;
 if (!user) { $('list').innerHTML = '<div class="status">Kein AniList-Name eingetragen.</div>'; return; }
-if (!document.querySelector('#list .row')) $('list').innerHTML = LOADING_HTML;
+// A previously selected person's episode rows must never remain visible while
+// a different/public profile is being checked against updated privacy settings.
+const ownRequestedList = !friend && account?.name?.toLowerCase() === user.toLowerCase();
+if (!ownRequestedList || !document.querySelector('#list .row')) $('list').innerHTML = LOADING_HTML;
 await ready;
 if (!current()) return;
 let entries;
 try {
 entries = local ? [] : await anilistList(user, false, !!friend);
 } catch (e) {
-if (refresh && current() && document.querySelector('#list .row')) {
-notice(`${name} konnte nicht aktualisiert werden: ${e.message}. Es werden weiter die bisherigen Daten angezeigt.`);
-return;
+const accessDenied = [401, 403, 404].includes(e.status) ||
+  /private|privat|blocked|blockiert|forbidden|access denied|not authorized/i.test(e.message || '');
+if (refresh && current() && ownRequestedList && !accessDenied &&
+    document.querySelector('#list .row')) {
+  notice(`${name} konnte nicht aktualisiert werden: ${e.message}. Die eigene zuletzt geladene Liste bleibt sichtbar.`);
+  return;
 }
-if (current() && friend && [403, 404].includes(e.status)) {
-$('list').innerHTML = '<div class="status">Diese AniList-Liste ist privat oder wurde nicht gefunden.</div>';
-return;
+if (current() && accessDenied) {
+  catchupSnapshot = null;
+  $('list').innerHTML = '<div class="status">Die AniList-Liste ist privat, blockiert oder nicht zugänglich. Bisherige Einträge werden nicht angezeigt.</div>';
+  return;
 }
 if (current()) $('list').innerHTML = failed(navigator.onLine === false
 ? `Du bist offline, und die AniList-Liste von ${user} ist in diesem Browser noch nicht gespeichert.` : `Die AniList-Liste von ${user} konnte nicht geladen werden (${e.message}).`);
