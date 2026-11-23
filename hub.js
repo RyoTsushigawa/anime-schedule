@@ -675,6 +675,23 @@ function renderHotSeat(panel){
   panel.append(button);
   panel.append(el('p','hub-widget-foot','Originalbewertungen auf einer 100-Punkte-Skala · nur öffentlich lesbare Profile · kein Gruppenurteil.'));
 }
+const historicCoverCache=new Map(),historicCoverPending=new Set();
+function historicalCover(title){
+  const key=norm(title),existing=coverByTitle(title);
+  if(existing)return existing;
+  if(!key || historicalCoverPending.has(key))return '';
+  if(historicCoverCache.has(key))return historicCoverCache.get(key);
+  historicCoverPending.add(key);
+  const query='query ($name:String) { Media(search:$name,type:ANIME) { title { english romaji } coverImage { medium } } }';
+  fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({query,variables:{name:title}}),signal:AbortSignal.timeout(10000)})
+    .then(r=>r.ok?r.json():null).then(json=>{
+      const anime=json?.data?.Media,exact=anime&&(norm(anime.title?.english)===key||norm(anime.title?.romaji)===key);
+      historicCoverCache.set(key,exact?safeImg(anime.coverImage?.medium):'');
+      refreshDataWidgets();
+    }).catch(()=>historicCoverCache.set(key,'')).finally(()=>historicCoverPending.delete(key));
+  return '';
+}
 let timeMachineData=null,timeMachineLoading=false,timeMachineError='';
 async function loadTimeMachine(){
   if(timeMachineLoading||timeMachineData)return;
@@ -737,7 +754,8 @@ function renderTimeMachine(panel){
   panel.append(el('span','hub-discovery-kicker','◷ Zurück in '+entry.season));
   const card=el('div','hub-discovery-card');
   const row=el('div','hub-discovery-hero');
-  row.append(poster(entry.english||entry.title,sized(coverByTitle(entry.english||entry.title),'medium'),'hub-discovery-poster'));
+  const historicTitle=entry.english||entry.title;
+  row.append(poster(historicTitle,sized(historicalCover(historicTitle),'medium'),'hub-discovery-poster'));
   const info=el('span','hub-discovery-text');
   info.append(el('strong','',entry.english||entry.title));
   info.append(el('small','',[entry.day,entry.time].filter(Boolean).join(' · ')||'Ehemals im Programm'));
