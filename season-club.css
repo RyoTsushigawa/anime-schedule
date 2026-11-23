@@ -1,0 +1,56 @@
+/* Season Club: CSS-drawn colour, existing official anime covers only. */
+.club-page{background:var(--bg);color:var(--text);min-height:100vh}
+.club-header{max-width:1120px;margin:auto;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.club-back{color:var(--text);text-decoration:none;font-weight:650;font-size:13px}
+.club-back:hover{color:var(--accent)}
+.club-brand{font-size:11px;font-weight:900;letter-spacing:.2em;color:var(--accent)}
+.club-main{max-width:1030px;margin:auto;padding:20px 22px 70px}
+.club-mast{border-radius:23px;padding:36px 32px;background:radial-gradient(ellipse at top right,color-mix(in srgb,#b171ed 28%,transparent),transparent 62%),linear-gradient(140deg,color-mix(in srgb,var(--accent) 12%,var(--card)),var(--card));border:1px solid var(--line)}
+.club-mast h1{margin:8px 0 12px;font-size:clamp(27px,4vw,45px);letter-spacing:-.04em;line-height:1.08}
+.club-mast p{margin:0;color:var(--muted);font-size:14px;line-height:1.6;max-width:620px}
+.club-eyebrow{font-size:10px;font-weight:850;letter-spacing:.17em;color:var(--accent)}
+.club-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:19px 0 10px}
+.club-toolbar label{display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:700}
+.club-toolbar select,.club-questions select{max-width:100%;min-width:155px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);color:var(--text);font:inherit}
+.club-button{border:1px solid var(--line);background:var(--card);color:var(--text);padding:10px 15px;border-radius:11px;cursor:pointer;font:inherit;font-size:13px;font-weight:700}
+.club-button:hover:not(:disabled){border-color:var(--accent)}
+.club-button:disabled{opacity:.5;cursor:not-allowed}
+.club-button-primary{background:color-mix(in srgb,var(--accent) 20%,var(--card));border-color:var(--accent)}
+.club-status{font-size:12px;color:var(--muted);min-height:20px;margin:11px 0}
+.club-tabs{display:flex;gap:8px;margin:22px 0 0}
+.club-tabs button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px 12px 0 0;padding:12px 18px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.club-tabs button[aria-selected=true]{background:color-mix(in srgb,var(--accent) 18%,var(--card));border-color:var(--accent);border-bottom-color:transparent}
+.club-panel{border:1px solid var(--line);border-radius:0 18px 18px 18px;padding:24px;background:var(--card)}
+.club-panel-head{display:flex;justify-content:space-between;gap:20px}
+.club-panel-head h2{font-size:27px;letter-spacing:-.03em;margin:5px 0}
+.club-panel-head p{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 14px;max-width:620px}
+.club-seal{width:74px;height:74px;display:grid;place-items:center;flex:none;font-size:43px;border:2px dashed color-mix(in srgb,var(--accent) 60%,var(--line));color:var(--accent);border-radius:100%;rotate:-12deg}
+.club-countdown{padding:11px 14px;border:1px dashed color-mix(in srgb,var(--accent) 48%,var(--line));border-radius:11px;font-size:12px;font-weight:700;color:var(--accent);margin:12px 0}
+.club-roster{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:15px}
+.club-roster span{padding:4px 10px;border-radius:99px;background:var(--bg);font-size:12px}
+.club-questions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:16px 0}
+.club-question{padding:15px;border-radius:13px;border:1px solid var(--line);background:var(--bg);display:grid;gap:11px}
+.club-question strong{font-size:13px}
+.club-question small{font-size:11px;color:var(--muted);line-height:1.5}
+.club-question select{width:100%;min-width:0}
+.club-standings{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
+.club-team{border-radius:13px;border:1px solid var(--line);padding:13px;background:var(--bg);display:grid;gap:8px}
+.club-team strong{font-size:14px}
+.club-team small{font-size:11px;color:var(--muted)}
+.club-team .club-score{font-size:26px;font-weight:900;color:var(--accent)}
+.club-team ul{font-size:11px;line-height:1.5;margin:0;padding-left:17px}
+.club-draft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:9px;margin:12px 0 18px;max-height:440px;overflow:auto}
+.club-draft-choice{display:flex;align-items:center;gap:9px;text-align:left;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:7px;cursor:pointer;min-height:73px}
+.club-draft-choice[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+.club-draft-choice:disabled{opacity:.5;cursor:not-allowed}
+.club-draft-choice img{width:40px;height:57px;object-fit:cover;border-radius:5px;flex:none}
+.club-draft-choice span{font-size:11px;line-height:1.35;font-weight:650;overflow-wrap:anywhere}
+.club-foot{color:var(--muted);font-size:11px;line-height:1.6;margin:15px 0}
+.club-reveal{display:grid;gap:12px;margin:12px 0}
+.club-reveal article{border:1px solid var(--line);border-radius:12px;padding:13px;background:var(--bg)}
+.club-reveal b{font-size:13px}
+.club-reveal p{margin:7px 0 0;font-size:12px;line-height:1.7}
+.identity-box{margin:5px 0;font-size:12px}
+.identity-box input{margin:6px}
+[hidden]{display:none!important}
+@media(max-width:600px){.club-main{padding:10px 13px 50px}.club-mast{padding:25px 18px}.club-panel{padding:15px}.club-questions{grid-template-columns:1fr}.club-seal{width:50px;height:50px;font-size:29px}.club-tabs button{padding:10px 11px;font-size:12px}}
