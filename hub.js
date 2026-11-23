@@ -806,21 +806,22 @@ async function loadTimeMachine(){
       const rows=(await res.json()).values||[];
       const normalize=t=>String(t||'').trim().normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]/g,'');
       const heads=rows.map((row,i)=>({i,names:row.map(v=>String(v||'').trim()),normalized:row.map(normalize)}));
-      const titleKeys=['animetitel','titel','anime','romaji','japanischertitel'];
+      const titleKeys=['animetitel','titel','anime','romaji','japanischertitel','werwaseps'];
       const head=heads.find(h=>h.normalized.some(n=>titleKeys.includes(n)));
       if(!head)continue;
       const col=names=>head.normalized.findIndex(n=>names.includes(n));
-      const titleCol=col(titleKeys),timeCol=col(['uhrzeit','zeit','time','beginnzeit']);
+      const titleCol=col(titleKeys),timeCol=col(['uhrzeit','zeit','time','beginnzeit','uhrzeitfurep']);
       const dayCol=col(['tag','wochentag','weekday','day']),englishCol=col(['enganimetitel','englishtitel','english','englischertitel']);
       const metadata=new Set([...titleKeys,'uhrzeit','zeit','time','beginnzeit','tag','wochentag','weekday','day',
         'enganimetitel','englishtitel','english','englischertitel','startdatum','startdate','starttermin','start','premiere','beginn','erstsendung',
-        'wo','sort','slot','status','folge','episode']);
+        'wo','sort','slot','status','folge','episode','tagfurstart','airdate',
+        'animetiteljp','platform','crunchwaka','crunchpirat','dropped','coverimage','myanimelistid']);
       const personCols=head.names.map((name,i)=>({name,i})).filter(c=>c.name&&!metadata.has(normalize(c.name)));
       const candidates=[];
       for(const row of rows.slice(head.i+1)){
         const title=String(row[titleCol]||'').trim();
         if(!title)continue;
-        const people=personCols.filter(c=>/^(ja|vielleicht|wenn belly)/i.test(String(row[c.i]||'').trim())).map(c=>c.name);
+        const people=personCols.filter(c=>/^(ja|yes|yeah|yep|true|vielleicht|maybe|try|wenn belly)/i.test(String(row[c.i]||'').trim())).map(c=>c.name);
         if(!people.length)continue;
         candidates.push({title,english:englishCol<0?'':String(row[englishCol]||'').trim(),
           day:dayCol<0?'':String(row[dayCol]||''),time:timeCol<0?'':String(row[timeCol]||''),people});
@@ -958,7 +959,8 @@ function onThisDayExtract(rows,year,day){
     'starttermin','start','premiere','beginn','erstsendung','tag','wochentag',
     'weekday','day','uhrzeit','zeit','time','beginnzeit','wo','status','folge','episode']);
   const peopleCols=rows[head.i].map((name,i)=>({name:String(name||'').trim(),i}))
-    .filter(x=>x.name&&!metadata.has(normalize(x.name)));
+    .filter(x=>x.name&&!metadata.has(normalize(x.name))
+      && !['Crunch/Waka','Crunch/Pirat','Platform','Dropped','Cover Image','My Anime List ID'].includes(x.name));
   const shows=[],seen=new Set();
   for(const row of rows.slice(head.i+1)){
     const title=String(row[head.title]||'').trim();
