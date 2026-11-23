@@ -28,7 +28,8 @@ async function dictionaryWords(length) {
   return [...String(guessWords[length]||'').split(' ').filter(Boolean),...anime];
 }
 let dailyData=null, sheetPool=null, hardUsers=null;
-const hardCache=new Map();
+// Older Wordle versions persisted other people's titles in browser storage.
+try { for(const key of Object.keys(localStorage)) if(key.startsWith('titleGameAniList:')) localStorage.removeItem(key); } catch {}
 let puzzle=null,state=null,typing='',allowed=new Set(),generation=0;
 let gameMode=load('titleGameMode','daily')==='endless'?'endless':'daily';
 let difficulty=['hard','extreme'].includes(load('titleGameDifficulty','normal'))?load('titleGameDifficulty','normal'):'normal';
