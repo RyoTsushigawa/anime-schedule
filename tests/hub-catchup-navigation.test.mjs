@@ -32,3 +32,11 @@ test('Hub Catch-up destination requests supported view',()=>{
   const hub=readFileSync(new URL('../hub.js',import.meta.url),'utf8');
   assert.match(hub,/\['catchup','Catch-up','\.\/\?view=catchup'\]/);
 });
+
+test('all Hub navigation back to the Plan explicitly opens the weekly view', () => {
+  const html=readFileSync(new URL('../hub.html',import.meta.url),'utf8');
+  const hub=readFileSync(new URL('../hub.js',import.meta.url),'utf8');
+  assert.match(html,/class="hub-plan-link" href="\.\/\?view=week"/);
+  assert.match(hub,/header\('Heute im Programm','Im Plan abhaken ↗','\.\/\?view=week','today'\)/);
+  assert.match(hub,/hero\.href='\.\/\?view=week'/);
+});
