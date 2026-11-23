@@ -2,15 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { APP_SOURCE } from './app-source.mjs';
 
-test('Catch-up AniList cache recovers through the same title repair as fresh cache', () => {
+test('Catch-up only recovers cached, authorized own AniList lists on temporary outages', () => {
   const app = APP_SOURCE;
   const start = app.indexOf('async function anilistList(');
   const end = app.indexOf("$('refreshCatchup').onclick", start);
   assert.ok(start >= 0 && end > start);
   const list = app.slice(start, end);
-  assert.match(list, /Array\.isArray\(saved\?\.entries\)/);
-  assert.match(list, /if \(fresh \|\| !Array\.isArray\(saved\?\.entries\)\) throw e;/);
-  assert.match(list, /setNote\(key, \x60\$\{unreachable\('AniList'\)\}/);
+  assert.match(list, /const own = !publicOnly && auth/);
+  assert.match(list, /if \(!own\) \{\s*stash\.drop\(key\)/);
+  assert.match(list, /if \(fresh \|\| !own \|\| !Array\.isArray\(saved\?\.entries\)\) throw e;/);
+  assert.match(list, /\[401, 403, 404\]\.includes\(e\.status\)/);
   assert.match(list, /return fixTitles\(saved\.entries\);/);
 });
 

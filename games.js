@@ -28,7 +28,8 @@ async function dictionaryWords(length) {
   return [...String(guessWords[length]||'').split(' ').filter(Boolean),...anime];
 }
 let dailyData=null, sheetPool=null, hardUsers=null;
-const hardCache=new Map();
+// Older Wordle versions persisted other people's titles in browser storage.
+try { for(const key of Object.keys(localStorage)) if(key.startsWith('titleGameAniList:')) localStorage.removeItem(key); } catch {}
 let puzzle=null,state=null,typing='',allowed=new Set(),generation=0;
 let gameMode=load('titleGameMode','daily')==='endless'?'endless':'daily';
 let difficulty=['hard','extreme'].includes(load('titleGameDifficulty','normal'))?load('titleGameDifficulty','normal'):'normal';
@@ -102,43 +103,20 @@ async function users() {
   if(!hardUsers.length) throw new Error('Keine Gruppen-AniLists eingerichtet.');
   return hardUsers;
 }
-// One request per person (the whole list at once) instead of up to 30 pages, and each list is kept
-// for a day, so hard mode stays under AniList's rate limit. A list saved earlier stands in when
-// AniList can't be reached (rate limit, blocker, network).
-const LIST_DAY=24*60*60*1000;
-const savedList=username=>load('titleGameAniList:'+username.toLowerCase(),null);
+// Hard mode uses AniList's current public response, never a saved copy of
+// somebody else's list: public data can become private or blocked at any time.
+// Previous versions persisted titles in localStorage for a day.
 async function anilistEntries(username) {
-  if(hardCache.has(username)) return hardCache.get(username);
-  const kept=savedList(username);
-  const usable=titles=>{
-    const pool=titleEntries(titles.map(title=>({title,from:'AniList · '+username})),'AniList · '+username);
-    if(pool.length) hardCache.set(username,pool);
-    return pool;
-  };
-  if(kept && Array.isArray(kept.titles) && Date.now()-kept.at<LIST_DAY) return usable(kept.titles);
+  const cacheKey='titleGameAniList:'+username.toLowerCase();
+  try { localStorage.removeItem(cacheKey); } catch {}
+  // Fetch fresh on each hard-mode startup; no reusable private profile cache.
   const query='query ($user:String){MediaListCollection(userName:$user,type:ANIME){lists{entries{media{title{english}}}}}}';
-  try {
-    let res;
-    for(let attempt=0;attempt<2;attempt++){
-      res=await fetch('https://graphql.anilist.co',{
-        method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
-        body:JSON.stringify({query,variables:{user:username}})
-      });
-      if(res.status!==429)break;
-      const wait=Math.min(5,Number(res.headers.get('Retry-After'))||2);
-      await new Promise(r=>setTimeout(r,wait*1000));
-    }
-    if(!res.ok) throw new Error(res.status===429?'AniList: zu viele Anfragen':'AniList: HTTP '+res.status);
-    const result=await res.json();
-    if(result.errors?.length) throw new Error('AniList: '+result.errors[0].message);
-    const titles=[...new Set((result.data?.MediaListCollection?.lists||[])
-      .flatMap(list=>list?.entries||[]).map(item=>item?.media?.title?.english).filter(Boolean))];
-    save('titleGameAniList:'+username.toLowerCase(),{at:Date.now(),titles});
-    return usable(titles);
-  } catch(e) {
-    if(kept && Array.isArray(kept.titles)) return usable(kept.titles);
-    throw e;
-  }
+  const result=await anilist(query,{user:username},undefined,{retries:1});
+  if (!Array.isArray(result?.MediaListCollection?.lists))
+    throw new Error('AniList-Profil nicht öffentlich verfügbar');
+  const titles=[...new Set(result.MediaListCollection.lists
+    .flatMap(list=>list?.entries||[]).map(item=>item?.media?.title?.english).filter(Boolean))];
+  return titleEntries(titles.map(title=>({title,from:'AniList · '+username})),'AniList · '+username);
 }
 // hard mode also draws from the 500 most popular anime on AniList (games-endless.json "popular")
 let popularPool=null;

@@ -56,6 +56,18 @@ async function openGame({mode='daily',difficulty='normal',accounts=['Belly'],ani
     else throw Error('Unexpected request: '+url);
     return {ok:true,json:async()=>data};
   };
+  // Production loads common.js before games.js; keep the harness's public
+  // GraphQL mock while exercising the same shared-client interface.
+  window.anilist=async(query,variables={})=>{
+    const res=await window.fetch('https://graphql.anilist.co',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({query,variables})
+    });
+    if(!res.ok)throw Object.assign(new Error('AniList HTTP '+res.status),{status:res.status});
+    const result=await res.json();
+    if(result.errors?.length)throw new Error(result.errors[0].message);
+    return result.data;
+  };
   vm.runInContext(game,ctx,{filename:'games.js'});
   const ready=async()=>{
     for(let i=0;i<40;i++){

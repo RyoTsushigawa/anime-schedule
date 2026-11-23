@@ -1,6 +1,7 @@
 // Gegner-Scout page: Rei only (AniList login in this browser). The reports come from scout-data.json (fetched
 // from nuLiga every day by scout-data.yml); PDFs added here by hand stay in this browser.
 import { readReport, analyse, teamsByCount, league, report, shortName, signed } from './scout-core.mjs';
+import { standings, weightedScouting, otherTeamAppearances, clubName } from './scout-context.mjs';
 
 const $ = id => document.getElementById(id);
 const OWN = 'scoutMatches', OPP = 'scoutTeam', MINE = 'scoutMyTeam';
@@ -8,7 +9,9 @@ const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(k
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
 let own = Array.isArray(read(OWN, [])) ? read(OWN, []) : [];
 let site = { matches: [], groups: [], updated: '' };
+let cross = { matches: [], groups: [], updated: '' };
 let opponent = read(OPP, ''), mine = read(MINE, '');
+let weightEnabled = !!read('scoutWeight', false);
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.flat().filter(k => k != null && k !== false && k !== '')); return e; };
 const num = (v, d = 1) => v.toFixed(d).replace('.', ',');
@@ -78,19 +81,20 @@ const table = (head, rows, cls = '') => el('div', { className: 'scout-scroll' },
   el('thead', {}, el('tr', {}, head.map(h => el('th', typeof h === 'string' ? { textContent: h } : h)))), el('tbody', {}, rows)));
 const td = (text, props = {}) => el('td', { textContent: text, ...props });
 
-function scorerTable(a) {
-  const head = ['Spieler', 'Sp.', 'Tore', 'Ø', '±', 'Min–Max', '7m', '2′',
+function scorerTable(a, context) {
+  const head = ['Spieler', 'Sp.', 'Tore', 'Ø', ...(weightEnabled ? [{ textContent: 'Ø gew.', title: 'Tore pro Kaderspiel, Gegner nach aktuellem Tabellenplatz mit Faktor 0,8–1,2 gewichtet' }] : []), '±', 'Min–Max', '7m', '2′',
     ...a.games.map(g => ({ textContent: dateText(g.match.date).slice(0, 5), title: `${g.home ? 'gegen' : 'bei'} ${g.opponent} ${g.gf}:${g.ga}`, className: 'game-col' }))];
   const rows = a.players.map(p => el('tr', {},
     el('td', { className: 'name' }, el('span', { className: 'nr', textContent: p.nrs.join('/') }), ' ', shortName(p.name)),
     td(p.games, { className: 'num' }), td(p.total, { className: 'num strong' }), td(num(p.avg), { className: 'num' }),
+    ...(weightEnabled ? [td(num(context.players.find(x => x.key === p.key)?.weightedAvg ?? p.avg), { className: 'num strong' })] : []),
     td(p.games > 1 ? num(p.sd) : '–', { className: 'num muted', title: 'Streuung: so weit weichen seine Tore im Schnitt vom Ø ab' }),
     td(p.games ? `${p.min}–${p.max}` : '', { className: 'num muted' }),
     td(p.sevenTries ? `${p.sevenGoals}/${p.sevenTries}` : '', { className: 'num' }),
     td(p.two || '', { className: 'num' }),
     ...p.byGame.map((v, i) => v == null ? td('–', { className: 'game-col absent', title: 'nicht im Kader' }) : td(v, { className: 'game-col', title: `${a.games[i].opponent}: ${v} Tore` }))));
   return el('details', { className: 'scout-more', open: true }, el('summary', { textContent: 'Tabelle: alle Spieler' }),
-    el('p', { className: 'scout-note', textContent: 'Ø, ± (Streuung) und Min–Max nur über die Spiele im Kader; „–“ = nicht im Kader. 2′ = Zeitstrafen.' }),
+    el('p', { className: 'scout-note', textContent: 'Ø, ± (Streuung) und Min–Max nur über die Spiele im Kader; „–“ = nicht im Kader. 2′ = Zeitstrafen. „Ø gew.“ verwendet den aktuellen Tabellenplatz des jeweiligen Gegners (Faktor 0,8 bis 1,2).' }),
     table(head, rows, 'scorers'));
 }
 
@@ -103,6 +107,54 @@ function gameList(a) {
       td(g.half ? `(${g.half[0]}:${g.half[1]})` : '', { className: 'num muted' }),
       el('td', {}, ids.has(g.match.id) ? el('span', { className: 'muted', textContent: 'nuLiga', title: 'Automatisch geladen' })
         : el('button', { type: 'button', className: 'scout-x', textContent: '×', title: 'Selbst hinzugefügt: entfernen', onclick: () => removeOwn(g.match.id) }))))));
+}
+
+// Additional tables deliberately keep raw match values alongside optional adjusted ones.
+function opponentStrengthCard(a, context) {
+  const info=el('p', { className: 'scout-note', textContent:
+    'Die Platzierung ist eine aus dem aktuellen Spielplan errechnete Näherung (2/1/0 Punkte, dann Tordifferenz), nicht die offizielle nuLiga-Tabelle. ' +
+    'Gewertete, ausgefallene und offene Spiele ohne reguläres Ergebnis werden nicht geschätzt. ' +
+    'Faktor 1,2 für Platz 1 bis 0,8 für den letzten Platz; ohne Tabellenwert 1,0. ' +
+    'Die ursprünglichen Ergebnisse bleiben unverändert. Keine Aussage über die Tabellenposition am damaligen Spieltag.' });
+  const rows=context.games.map(g=>el('tr',{},
+    td(dateText(g.date)),td(g.opponent),
+    td(g.rank ? `${g.rank}/${g.total}` : '–',{className:'num'}),
+    td(num(g.weight,2),{className:'num'}),
+    td(`${g.game.gf}:${g.game.ga}`,{className:'num'})
+  ));
+  const text = weightEnabled
+    ? `Gewichtete Punkte je Spiel: ${num(context.pointsPerGame,2)} (roh ${num(context.rawPoints,2)}); gewichtete Tordifferenz je Spiel: ${signed(context.diffPerGame)} (roh ${signed(context.rawDiff)}). ${context.rankedGames} von ${a.n} Begegnungen mit verfügbarem Tabellenplatz.`
+    : `Optional: „Gegnerstärke berücksichtigen“ oben aktivieren, um gewichtete Werte zusätzlich zu den Rohwerten zu sehen. ${context.rankedGames} von ${a.n} Begegnungen mit verfügbarem Tabellenplatz.`;
+  return card('Gegnerstärke & Platzierung',
+    el('p',{className:'scout-note',textContent:text}),
+    el('details',{className:'scout-more'},
+      el('summary',{textContent:'Platzierung je Gegner anzeigen'}),
+      table(['Datum','Gegner','Platz','Faktor','Ergebnis'],rows)),
+    info);
+}
+function appearancesCard(a,matches) {
+  const considered=[...matches,...cross.matches];
+  const evidence=a.players.map(p=>({player:p,...otherTeamAppearances(considered,a.team,p.name)}));
+  const seen=evidence.filter(p=>p.other.length);
+  const sampled=new Set(considered.flatMap(m=>[m.home?.name,m.away?.name]).filter(Boolean));
+  const clubs=[...sampled].filter(t=>t!==a.team && clubName(t)===clubName(a.team));
+    const note='Nur Kadernennungen aus automatisch geladenen Spielberichten der Hauptstaffel und geprüfter Zusatzstaffeln sowie manuell hinzugefügten PDFs. ' +
+    'Namensgleichheit ist keine sichere Identifikation; „wahrscheinliches Hauptteam“ ist eine Schätzung nach der Zahl der Kadernennungen. '+
+    'Eine fehlende Nennung beweist NICHT, dass jemand nicht in der A-Jugend, Ü32/Ü40 oder einer weiteren Mannschaft spielt.';
+  const lines=[`${seen.length} von ${a.players.length} Spielern mit möglichen zusätzlichen Mannschaftseinsätzen in den vorhandenen Berichten.`,
+    ...(clubs.length ? [] : ['In den bisher geprüften Berichten anderer Mannschaften desselben Vereins wurde keine Übereinstimmung gefunden. Weitere Teams lassen sich auch über „Eigene PDFs“ ergänzen.']),
+    cross.groups.length
+      ? `Zusätzliche nuLiga-Staffeln: ${cross.groups.map(g=>g.name).join(', ')}; davon ${cross.matches.length} Berichte mit passenden Namen aus den bereits bekannten Kadern.`
+      : 'Die staffelübergreifende Datenprüfung ist noch nicht verfügbar oder der tägliche Abgleich wurde noch nicht ausgeführt.'];
+  const rows=seen.map(p=>el('tr',{},
+    td(shortName(p.player.name), { className: 'scout-cross-player-name' }),
+    td(p.appearances.find(x=>x.team===a.team)?.games||0,{className:'num'}),
+    td(p.other.map(x=>`${x.team} (${x.games}×${x.lastDate ? ', zuletzt '+dateText(x.lastDate) : ''}${x.groups?.length ? ' · '+x.groups.join('/') : ''})`).join(' · '), { className: 'scout-cross-other-teams' }),
+    td(p.main ? p.main+' (vermutet)' : 'nicht eindeutig')));
+  return card('Einsätze in anderen Mannschaften',
+    el('ul',{className:'scout-lines'},lines.map(t=>el('li',{textContent:t}))),
+    ...(rows.length?[table(['Spieler','Hier','Weitere Teams · Spiele','Hauptteam'],rows,'scout-cross-team-table')]:[]),
+    el('p',{className:'scout-note',textContent:note}));
 }
 
 // goal difference over the game, one small chart per game (in "Die Spiele einzeln", folded away)
@@ -147,15 +199,17 @@ function draw() {
   const body = $('scoutBody');
   if (!matches.length || !opponent) { body.replaceChildren(el('p', { className: 'status', textContent: 'Noch keine Spielberichte.' })); return; }
   const a = analyse(matches, opponent);
+  const ranked = standings(site.groups, opponent);
+  const context=weightedScouting(a,ranked);
   const sections = report(a, league(matches), schedule());
   body.replaceChildren(...sections.map(s => {
     const parts = [el('ul', { className: 'scout-lines' }, s.lines.map(t => el('li', { textContent: t })))];
     if (s.title === 'Überblick') parts.push(gameList(a));
-    if (s.table === 'scorers') parts.push(scorerTable(a));
+    if (s.table === 'scorers') parts.push(scorerTable(a,context));
     if (s.charts) parts.push(el('details', { className: 'scout-more' }, el('summary', { textContent: 'Tordifferenz im Verlauf (Grafik)' }),
       el('div', { className: 'scout-flows' }, a.flows.map(f => flowChart(f, a.team)))));
     return card(s.title, ...parts);
-  }));
+  }).flatMap((section,index)=>index===0 ? [section,opponentStrengthCard(a,context),appearancesCard(a,matches)] : [section]));
 }
 
 // ---------- hover tips for the charts ----------
@@ -174,7 +228,10 @@ addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
 if (await allowed()) {
   $('scoutApp').hidden = false;
   try { const d = await fetch('scout-data.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null); if (d?.matches) site = d; } catch {}
+  try { const d = await fetch('scout-cross-data.json', {cache:'no-cache'}).then(r=>r.ok?r.json():null); if(Array.isArray(d?.matches)) cross = d; } catch {}
   if (!site.matches.length) msg('Die automatischen Berichte von nuLiga sind gerade nicht erreichbar; es werden nur selbst hinzugefügte gezeigt.');
+  $('scoutWeight').checked = weightEnabled;
+  $('scoutWeight').onchange = e => {weightEnabled=e.target.checked;write('scoutWeight',weightEnabled);draw();};
   $('scoutFiles').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
   $('scoutImport').onchange = e => { if (e.target.files[0]) importOwn(e.target.files[0]); e.target.value = ''; };
   $('scoutExport').onclick = exportOwn;

@@ -1,25 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openPage, sec, MEDIA } from './harness.mjs';
+import { openPage } from './harness.mjs';
 // Test week: Mon 26 Oct 2026. Alpha Wed 20:00 (out Wed 15:00), Beta Sat (out Fri 17:00).
 const day = (p, iso) => p.$('list').querySelector(`.day[data-date="${iso}"]`);
 
-test('each day heading shows the evening at a glance: first start to the end of the last slot, and the number of episodes', async t => {
+test('day headings stay plain: no time span or episode count', async t => {
   const p = await openPage();
   t.after(() => p.close());
   await p.settle(400);
-  assert.equal(day(p, '2026-10-28').querySelector('.day-span').textContent, '20:00–20:30 · 1 Folge');
-  assert.equal(day(p, '2026-10-30').querySelector('.day-span'), null, 'a day without episodes has none');
-});
-
-test('a double episode counts twice and its two slots lengthen the evening', async t => {
-  const alpha = { ...MEDIA[1] };
-  const p = await openPage({ airings: [
-    { airingAt: sec(2026, 9, 28, 14), episode: 1, media: alpha }, { airingAt: sec(2026, 9, 28, 14), episode: 2, media: alpha },
-    { airingAt: sec(2026, 9, 30, 16), episode: 2, media: MEDIA[2] }] });
-  t.after(() => p.close());
-  await p.settle(400);
-  assert.equal(day(p, '2026-10-28').querySelector('.day-span').textContent, '20:00–21:00 · 2 Folgen');
+  assert.equal(p.$('list').querySelector('.day-span'), null);
 });
 
 test('an episode that is not out yet at our watch time says from when', async t => {
