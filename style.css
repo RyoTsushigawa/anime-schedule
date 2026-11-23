@@ -1745,6 +1745,28 @@ header .header-primary .header-games { margin-right: -2px; }
 #settingsMenu .settings-options .toggle:has(input:checked):hover { background: var(--accent); }
 #settingsMenu .settings-options .pill { grid-column: 1 / -1; justify-self: start; margin: 0; }
 @media (pointer: coarse) { #settingsMenu .settings-options .toggle { min-height: 36px; } }
+/* Keep the top navigation stable across edit and view changes.
+   Continue the existing icon-first design without widening Spiele or Mehr. */
+header .header-primary { flex: 0 0 auto; }
+header .header-primary .header-games,
+header .header-primary .round.misc-trigger { flex: 0 0 34px; }
+@media (min-width: 900px) {
+  header .header-primary .header-away {
+    width: 112px;
+    min-width: 112px;
+    justify-content: center;
+    padding-inline: 10px;
+  }
+  header .header-primary .header-games,
+  header .header-primary .round.misc-trigger {
+    width: 34px;
+    min-width: 34px;
+    padding: 0;
+  }
+}
+@media (max-width: 899px) {
+  header .header-primary .header-away { flex: 0 0 34px; }
+}
 /* U: the second row stays in one line with person picker and Edit: a little tighter */
 .controls-left { gap: 6px; }
 #editScope button { padding-inline: 10px; }
