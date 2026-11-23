@@ -620,7 +620,7 @@ function renderRoulette(panel){
 // Two optional discoveries: disagreement from public AniList ratings and a past
 // planned show from archived Guckplan tabs. Both are evidence based, never AI-written.
 let hotSeatData=null,hotSeatError='',hotSeatLoading=false;
-const hotSeatKey='hub.hotSeat.v1',historicalKey='hub.timeMachine.v1';
+const hotSeatKey='hub.hotSeat.v2',historicalKey='hub.timeMachine.v1';
 const discoveryTtl=12*3600000;
 function restoreDiscovery(key){
   try{const x=JSON.parse(sessionStorage.getItem(key)||'null');return x&&Date.now()-x.at<discoveryTtl?x.data:null;}catch{return null;}
@@ -640,7 +640,7 @@ async function loadHotSeat(){
     const profiles=await response.json(),people=[];
     const seen=new Set();
     for(const [person,list] of Object.entries(profiles||{}))for(const a of list||[]){
-      if(a?.provider!=='anilist'||!/^[-\\w]{1,50}$/.test(a.name||''))continue;
+      if(a?.provider!=='anilist'||!/^[A-Za-z0-9_-]{1,50}$/.test(a.name||''))continue;
       const name=a.name.toLowerCase();
       if(seen.has(name))continue;
       seen.add(name);
@@ -672,7 +672,7 @@ async function loadHotSeat(){
       }
     }
     await Promise.all([worker(),worker(),worker()]);
-    if(available<2)throw Error('Zu wenige öffentlich lesbare AniList-Bewertungen');
+    if(available<2)throw Error('Nur '+available+' von '+people.length+' AniList-Profilen konnten geladen werden. Bitte später erneut versuchen.');
     const rows=[...ratings.values()].filter(x=>x.people.length>=2).map(x=>{
       const scores=x.people.map(p=>p.score);
       return {...x,gap:Math.max(...scores)-Math.min(...scores)};
