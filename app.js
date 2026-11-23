@@ -1295,10 +1295,31 @@ function publishHubToday() {
     const people = [...colors.keys()].slice(0, 20).map(name => ({ name, color: /^#[0-9a-f]{6}$/i.test(colors.get(name) || '') ? colors.get(name) : '', ...awayOf.get(name) }));
     const todaysDelays = (typeof delays !== 'undefined' && Array.isArray(delays) ? delays : []).filter(x => x.day === date).slice(0, 8)
       .map(x => ({ title: String(x.title || x.show || '').slice(0, 120), minutes: Number(x.minutes) || 0, reason: String(x.reason || '').slice(0, 80) }));
+    // Include a small daily coordination summary from the same loaded Plan data.
+    const absent = typeof absencesForDay === 'function' ? absencesForDay(day.dataset.date) : [];
+    const byPerson=new Map();
+    for(const entry of absent) for(const person of entry.people || []) {
+      if(typeof person!=='string'||!person.trim())continue;
+      const label=entry.maybe ? 'Vielleicht' : entry.from ? 'Ab '+entry.from : entry.until ? 'Bis '+entry.until : 'Abwesend';
+      const existing=byPerson.get(person)||[];
+      if(!existing.includes(label))existing.push(label);
+      byPerson.set(person,existing);
+    }
+    const single=typeof showAbsencesFor==='function' ? showAbsencesFor(day.dataset.date) : [];
+    for(const entry of single) if(typeof entry.person==='string'&&entry.person.trim()) {
+      const current=byPerson.get(entry.person)||[];
+      if(!current.includes('Einzelne Folgen'))current.push('Einzelne Folgen');
+      byPerson.set(entry.person,current);
+    }
+    const coordination={
+      people:[...byPerson].map(([name,labels])=>({name:name.slice(0,70),labels:labels.slice(0,4)})).slice(0,40),
+      delays:typeof delaysOf==='function' ? delaysOf(day.dataset.date).map(x=>({minutes:Number(x.minutes)||0,reason:String(x.reason||'').slice(0,80)})).slice(0,12):[]
+    };
     localStorage.setItem(HUB_TODAY_KEY, JSON.stringify({
       date, saved: Date.now(), mode,
       person: mode === 'solo' ? soloPerson : '',
       tracking: !!day.querySelector('.watch'),
+      coordination,
       rows: entries,
       // the week at a glance (Watch Planner window) and every shown day, so the Hub can page through them
       week: dayEls.slice(0, 7).map(d => ({ date: d.dataset.date, count: d.querySelectorAll('.row:not(.pause)').length })),
