@@ -25,6 +25,7 @@ jobs:
           node-version: 22
       - run: node tools/scout-fetch.mjs
       - name: Find extra team appearances across configured nuLiga leagues
+        continue-on-error: true # Never block the main Scout refresh if a secondary league is unavailable
         run: node tools/scout-cross-fetch.mjs
       - name: Save the reports
         run: |
