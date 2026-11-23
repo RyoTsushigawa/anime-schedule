@@ -9,6 +9,7 @@ const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(k
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
 let own = Array.isArray(read(OWN, [])) ? read(OWN, []) : [];
 let site = { matches: [], groups: [], updated: '' };
+let cross = { matches: [], groups: [], updated: '' };
 let opponent = read(OPP, ''), mine = read(MINE, '');
 let weightEnabled = !!read('scoutWeight', false);
 
@@ -132,19 +133,23 @@ function opponentStrengthCard(a, context) {
     info);
 }
 function appearancesCard(a,matches) {
-  const evidence=a.players.map(p=>({player:p,...otherTeamAppearances(matches,a.team,p.name)}));
+  const considered=[...matches,...cross.matches];
+  const evidence=a.players.map(p=>({player:p,...otherTeamAppearances(considered,a.team,p.name)}));
   const seen=evidence.filter(p=>p.other.length);
-  const sampled=new Set(matches.flatMap(m=>[m.home?.name,m.away?.name]).filter(Boolean));
+  const sampled=new Set(considered.flatMap(m=>[m.home?.name,m.away?.name]).filter(Boolean));
   const clubs=[...sampled].filter(t=>t!==a.team && clubName(t)===clubName(a.team));
-    const note='Nur tatsächliche Kadernennungen aus den geladenen nuLiga-Spielberichten einschließlich manuell hinzugefügter PDFs. '+
+    const note='Nur Kadernennungen aus automatisch geladenen Spielberichten der Hauptstaffel und geprüfter Zusatzstaffeln sowie manuell hinzugefügten PDFs. ' +
     'Namensgleichheit ist keine sichere Identifikation; „wahrscheinliches Hauptteam“ ist eine Schätzung nach der Zahl der Kadernennungen. '+
     'Eine fehlende Nennung beweist NICHT, dass jemand nicht in der A-Jugend, Ü32/Ü40 oder einer weiteren Mannschaft spielt.';
   const lines=[`${seen.length} von ${a.players.length} Spielern mit möglichen zusätzlichen Mannschaftseinsätzen in den vorhandenen Berichten.`,
-    !clubs.length && 'Aktuell sind keine Spielberichte anderer Mannschaften desselben Vereins geladen. Weitere Teams lassen sich über „Eigene PDFs“ ergänzen.'];
+    !clubs.length && 'In den bisher geprüften Berichten anderer Mannschaften desselben Vereins wurde keine Übereinstimmung gefunden. Weitere Teams lassen sich auch über „Eigene PDFs“ ergänzen.',
+    cross.groups.length
+      ? `Zusätzliche nuLiga-Staffeln: ${cross.groups.map(g=>g.name).join(', ')}; davon ${cross.matches.length} Berichte mit passenden Namen aus den bereits bekannten Kadern.`
+      : 'Die staffelübergreifende Datenprüfung ist noch nicht verfügbar oder der tägliche Abgleich wurde noch nicht ausgeführt.'];
   const rows=seen.map(p=>el('tr',{},
     td(shortName(p.name)),
     td(p.appearances.find(x=>x.team===a.team)?.games||0,{className:'num'}),
-    td(p.other.map(x=>`${x.team} (${x.games}×${x.lastDate ? ', zuletzt '+dateText(x.lastDate) : ''})`).join(' · ')),
+    td(p.other.map(x=>`${x.team} (${x.games}×${x.lastDate ? ', zuletzt '+dateText(x.lastDate) : ''}${x.groups?.length ? ' · '+x.groups.join('/') : ''})`).join(' · ')),
     td(p.main ? p.main+' (vermutet)' : 'nicht eindeutig')));
   return card('Einsätze in anderen Mannschaften',
     el('ul',{className:'scout-lines'},lines.map(t=>el('li',{textContent:t}))),
@@ -223,6 +228,7 @@ addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
 if (await allowed()) {
   $('scoutApp').hidden = false;
   try { const d = await fetch('scout-data.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null); if (d?.matches) site = d; } catch {}
+  try { const d = await fetch('scout-cross-data.json', {cache:'no-cache'}).then(r=>r.ok?r.json():null); if(Array.isArray(d?.matches)) cross = d; } catch {}
   if (!site.matches.length) msg('Die automatischen Berichte von nuLiga sind gerade nicht erreichbar; es werden nur selbst hinzugefügte gezeigt.');
   $('scoutWeight').checked = weightEnabled;
   $('scoutWeight').onchange = e => {weightEnabled=e.target.checked;write('scoutWeight',weightEnabled);draw();};
