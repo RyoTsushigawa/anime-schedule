@@ -372,6 +372,30 @@ drawAwayWho();
 showAwayTab('calendar');
 $('awayDlg').showModal();
 }
+// Direct entry from the Hub roster: select the person and today, but require Save.
+const awayParams = new URLSearchParams(location.search);
+const requestedAwayPerson = awayParams.get('awayPerson');
+const requestedAwayDate = awayParams.get('awayDate');
+if (requestedAwayPerson) {
+  history.replaceState(null, '', location.pathname + (awayParams.delete('awayPerson'), awayParams.delete('awayDate'), awayParams.size ? '?' + awayParams.toString() : '') + location.hash);
+  // The plan's people may load asynchronously; use the actual person buttons when ready.
+  const startFromHub = () => {
+    if ($('awayDlg').open) return;
+    const allowed = allPeople();
+    const person = allowed.find(p => p.toLocaleLowerCase('de') === requestedAwayPerson.toLocaleLowerCase('de'));
+    if (!person) return;
+    const day = /^\\d{4}-\\d{2}-\\d{2}$/.test(requestedAwayDate || '') && requestedAwayDate >= isoDay(new Date())
+      ? requestedAwayDate : isoDay(new Date());
+    openAway(day);
+    awayCal.me = person;
+    drawAwayEditor();
+    $('awayMsg').textContent = `${person} auswählen und unten „Speichern“ drücken, um die Abwesenheit einzutragen.`;
+  };
+  // Load can finish after the scripts initialize; retry once per render via the plan event below.
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', startFromHub, { once:true });
+  else startFromHub();
+  addEventListener('load', startFromHub, { once:true });
+}
 function drawAway() {
 setTimeout(refreshAffected);
 const today = isoDay(new Date());
