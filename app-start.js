@@ -640,6 +640,7 @@ try {
     return `<section><h3>${copyable ? '<input type="checkbox" class="transfer-all" aria-label="Alle in diesem Abschnitt auswählen">' : ''}${esc(g.name)} <span>${g.items.length}</span></h3><ul class="data-list">${rows}${g.items.length > 60 ? `<li class="muted">… und ${g.items.length - 60} weitere</li>` : ''}</ul></section>`; }).join('');
   drawTransferCopy();
 } catch (e) { $('transferIntro').textContent = `Die Listen konnten nicht verglichen werden: ${e.message}`; }
+ finally { $('transferLoad').disabled = false; }
 }
 function drawTransferCopy() {
   const n = $('transferList').querySelectorAll('.transfer-pick:checked').length;
@@ -671,7 +672,16 @@ $('transferCopy').onclick = async () => {
   }
   await drawTransfer(`${done} übernommen${failed.length ? ', nicht geklappt: ' + failed.join(', ') : ''}.`);
 };
-$('transferButton').onclick = () => { showSettings(false); $('transferDlg').showModal(); drawTransfer(); };
+$('transferLoad').onclick = () => drawTransfer();
+$('transferAniUser').onkeydown = e => { if (e.key === 'Enter') drawTransfer(); };
+$('transferButton').onclick = () => {
+  showSettings(false);
+  const ani = accounts.find(a => (a.provider || 'anilist') === 'anilist');
+  const mal = auth?.provider === 'mal' ? auth : accounts.find(a => a.provider === 'mal');
+  $('transferAniUser').value = ani?.name || mal?.name || '';
+  $('transferDlg').showModal();
+  drawTransfer();
+};
 $('healthButton').onclick = () => { showSettings(false); $('healthDlg').showModal(); drawHealth(); };
 $('syncButton').onclick = () => { showSettings(false); drawSyncHistory(); $('syncDlg').showModal(); };
 $('syncClear').onclick = () => { stash.drop(SYNC_LOG); drawSyncHistory(); };
