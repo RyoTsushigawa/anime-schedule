@@ -465,6 +465,31 @@
   .hub-games { grid-template-columns:1fr; }
 }
 
+/* Two compact, read-only companion widgets. Keep the Programmheft visual language. */
+.hub-availability-list,.hub-catchup-list {
+  list-style:none; display:grid; gap:2px; margin:7px 0 0; padding:0;
+}
+.hub-availability-list li,.hub-catchup-list li {
+  display:flex; justify-content:space-between; align-items:baseline; gap:12px;
+  padding:9px 0; border-bottom:1px solid var(--line);
+  font-size:13px; min-width:0;
+}
+.hub-availability-list li:last-child,.hub-catchup-list li:last-child { border-bottom:0; }
+.hub-availability-list strong { min-width:0; overflow-wrap:anywhere; }
+.hub-availability-list small,.hub-catchup-list small { color:var(--muted); font-size:11.5px; text-align:right; }
+.hub-catchup-list span { min-width:0; overflow-wrap:anywhere; }
+.hub-catchup-list small { flex:none; }
+.hub-availability-clear { margin:12px 0 4px; font-size:13px; color:var(--text); }
+.hub-availability-delay { margin:12px 0 0; padding:9px 10px; border:1px dashed var(--line); border-radius:8px; font-size:12px; color:var(--text); }
+.hub-catchup-count { display:flex; align-items:baseline; gap:10px; margin:12px 0 3px; }
+.hub-catchup-count strong { font-size:clamp(32px,4vw,44px); letter-spacing:-.06em; line-height:1; color:var(--accent); font-variant-numeric:tabular-nums; }
+.hub-catchup-count span { font-size:13px; color:var(--muted); }
+.hub-widget-availability .hub-widget-foot,.hub-widget-catchup .hub-widget-foot { margin-top:auto; padding-top:12px; }
+@media(max-width:420px) {
+  .hub-availability-list li,.hub-catchup-list li { gap:8px; }
+  .hub-availability-list small { max-width:65%; }
+}
+
 /* Free arrangement (Nov 2026): a 12-column grid; each widget spans 4, 6, 8 or 12 columns.
    "Widgets anpassen" shows a bar per widget (handle, name, −/size/+) and an edge to pull for the size. */
 .hub-widgets { grid-template-columns:repeat(12, minmax(0,1fr)); grid-auto-flow:row; gap:14px; }

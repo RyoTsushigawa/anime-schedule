@@ -191,13 +191,6 @@ catchupMinutes = rows.filter(r => !r.missing).reduce((sum, r) => sum + (r.out - 
 $('catchupCount').textContent = count || '';
 $('catchupCount').hidden = !count;
 $('catchupCount').title = count ? `${count} ${count === 1 ? 'Folge' : 'Folgen'} für Catch-up` : '';
-// a read-only copy for the optional Hub in this browser: the count and the shows with the most open episodes
-try {
-  const shows = rows.filter(r => !r.missing && r.out >= r.first).sort((a, b) => (b.out - b.first) - (a.out - a.first)).slice(0, 6).map(r => ({
-    title: String(r.m.title?.english || r.m.title?.romaji || '').slice(0, 180), cover: String(r.m.coverImage?.medium || '').slice(0, 300),
-    first: r.first, open: r.out - r.first + 1 }));
-  localStorage.setItem('hub.catchup.v1', JSON.stringify({ saved: Date.now(), account: String(auth?.name || '').slice(0, 60), count, minutes: catchupMinutes, shows }));
-} catch { /* the Hub copy must never get in the Plan's way */ }
 return count;
 }
 let catchupMinutes = 0;
@@ -324,6 +317,26 @@ const ownRemote = !friend && !local && auth?.name?.toLowerCase()===user.toLowerC
 const { rows, ownPace, soloQueue } = catchupRows(entries, planShows, plan, local ? person : friend ? friendList.selectedOptions[0]?.dataset.person : soloPerson, ownRemote);
 if (current()) setPaceNav(ownPace.length);
 const openEpisodes = showCatchupCount(rows);
+// Hub only receives a small summary of the selected person's own loaded list.
+// Never persist another user's AniList entries, including private/blocked profiles.
+if (shown==='catchup' && !friend && (local || (auth?.name && user.toLowerCase()===auth.name.toLowerCase()))) {
+  try {
+    const distinct=[...new Map(rows.map(row=>[Number(row.m?.id),row])).values()];
+    localStorage.setItem('hub.catchup.v1',JSON.stringify({
+      saved:Date.now(), owner:local ? person : user,
+      provider:local ? 'Lokal' : provider,
+      open:Math.max(0,openEpisodes), series:distinct.length,
+      minutes:Math.max(0,Math.round(catchupMinutes||0)),
+      // the biggest backlogs first, with their cover and first open episode for the Hub's posters
+      next:distinct.filter(row=>!row.missing).sort((a,b)=>(b.out-b.first)-(a.out-a.first)).slice(0,4).map(row=>({
+        title:String(row.m?.title?.english||row.m?.title?.romaji||'').slice(0,140),
+        open:Math.max(0,Number(row.out)-Number(row.first)+1),
+        first:Math.max(0,Number(row.first)||0),
+        cover:String(row.m?.coverImage?.medium||'').slice(0,300)
+      }))
+    }));
+  } catch {}
+}
 const snapshot = shown === 'catchup' ? {
  scope: JSON.stringify([user, provider, friend, person]), provider,
  rows: new Map(rows.map(({m,first,out}) => [m.id,{first,out}])),

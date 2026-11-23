@@ -8,8 +8,8 @@ const drop = k => { try { localStorage.removeItem(k); } catch {} };
 const el = (tag,cls,text) => { const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n; };
 const CATALOG = [
   {id:'today',title:'Heutiger Zeitplan',desc:'Zuletzt im Plan geladene Termine',size:12},
-  {id:'crew',title:'Wer ist heute dabei',desc:'Abwesenheiten und Verspätungen von heute',size:6},
-  {id:'catchup',title:'Catch-up',desc:'Deine offenen Folgen',size:6},
+  {id:'availability',title:'Wer ist heute dabei',desc:'Abwesenheiten und Verspätungen von heute',size:6},
+  {id:'catchup',title:'Catch-up',desc:'Deine zuletzt geladenen offenen Folgen',size:6},
   {id:'season',title:'Startet bald',desc:'Neue Serien, auf Wunsch nur deine',size:12},
   {id:'games',title:'Minispiele',desc:'Direkt zu den Rätseln',size:6},
   {id:'shortcuts',title:'Meine Tools',desc:'Deine Tools als kleine Fenster',size:12},
@@ -31,7 +31,7 @@ const ICONS = {
   cover:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
   synopsis:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7h6M9 10h4"/>',
   quiz:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6M12 16.8h.01"/>',
-  crew:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.3 3.1-5 6-5s5.2 1.7 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.3 4 1.9 4.5 4.8"/>',
+  availability:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.3 3.1-5 6-5s5.2 1.7 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.3 4 1.9 4.5 4.8"/>',
   catchup:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5M12 7.5V12l3 2"/>',
   preview:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
   planner:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>',
@@ -278,57 +278,76 @@ function renderSeason(panel){
   panel.append(strip);
   if(!canMine)panel.append(el('p','hub-widget-foot',person?'Öffne den Zeitplan einmal, dann kann „Startet bald“ nur deine Serien zeigen.':'Wähle im Zeitplan, wer du bist, dann zeigt „Startet bald“ nur deine Serien.'));
 }
-function renderCrew(panel){
-  panel.append(header('Wer ist heute dabei','Abwesend ↗','./?view=week','crew'));
+function renderAvailability(panel){
+  panel.append(header('Wer ist heute dabei','Abwesend ↗','./?view=week','availability'));
   const snap=readJson('hub.today.v1');
-  if(!snap||snap.date!==watchDay()||!Array.isArray(snap.people)||!snap.people.length){
+  const roster=Array.isArray(snap?.people)&&snap.people.length?snap.people:null;
+  const reported=Array.isArray(snap?.coordination?.people)?snap.coordination.people.filter(p=>p?.name&&Array.isArray(p.labels)):null;
+  if(!snap||snap.date!==watchDay()||(!roster&&!reported)){
     panel.append(el('p','hub-widget-muted','Öffne den Zeitplan, dann siehst du hier, wer heute dabei ist.'));return;
   }
   const person=me();
-  const here=snap.people.filter(p=>p.kind!=='away').length;
-  panel.append(el('p','hub-crew-count',`${here} von ${snap.people.length} dabei`));
-  const list=el('ul','hub-crew');
-  for(const p of snap.people){
-    const li=el('li','hub-member'+(p.kind?' is-'+p.kind:'')+(p.name===person?' is-me':''));
-    if(/^#[0-9a-f]{6}$/i.test(p.color||''))li.style.setProperty('--p',p.color);
-    li.append(el('span','hub-avatar',String(p.name).trim().charAt(0).toUpperCase()),el('b','',p.name));
-    if(p.note)li.append(el('small','',p.note));
-    li.title=p.note?`${p.name}: ${p.note}`:`${p.name}: dabei`;
-    list.append(li);
+  // the whole group in their colours when the Plan passed the roster; otherwise only who reported something
+  const kindOf=labels=>labels.includes('Abwesend')?'away':labels.includes('Vielleicht')?'maybe':'partly';
+  const people=roster||reported.map(p=>({name:p.name,kind:kindOf(p.labels),note:p.labels.join(' · ')}));
+  if(roster)panel.append(el('p','hub-crew-count',`${roster.filter(p=>p.kind!=='away').length} von ${roster.length} dabei`));
+  else panel.append(el('p','hub-crew-count',people.length?`${people.length} ${people.length===1?'Meldung':'Meldungen'} für heute`:'Keine Abwesenheiten für heute eingetragen.'));
+  if(people.length){
+    const list=el('ul','hub-crew');
+    for(const p of people){
+      const li=el('li','hub-member'+(p.kind?' is-'+p.kind:'')+(p.name===person?' is-me':''));
+      if(/^#[0-9a-f]{6}$/i.test(p.color||''))li.style.setProperty('--p',p.color);
+      li.append(el('span','hub-avatar',String(p.name).trim().charAt(0).toUpperCase()),el('b','',p.name));
+      if(p.note)li.append(el('small','',p.note));
+      li.title=p.note?`${p.name}: ${p.note}`:`${p.name}: dabei`;
+      list.append(li);
+    }
+    panel.append(list);
   }
-  panel.append(list);
-  if(Array.isArray(snap.delays)&&snap.delays.length){
+  const delays=Array.isArray(snap.delays)&&snap.delays.length?snap.delays:Array.isArray(snap.coordination?.delays)?snap.coordination.delays:[];
+  if(delays.length){
     const box=el('ul','hub-delays');
-    for(const d of snap.delays){
-      const li=el('li');li.append(el('b','',`+${d.minutes} Min.`),el('span','',d.title));
+    for(const d of delays){
+      const li=el('li');li.append(el('b','',`+${Math.max(0,Number(d.minutes)||0)} Min.`));
+      if(d.title)li.append(el('span','',d.title));
       if(d.reason)li.append(el('small','',d.reason));
       box.append(li);
     }
     panel.append(box);
   }
-  panel.append(el('p','hub-widget-foot',`Stand ${standOf(snap.saved)} · Eintragen nur im Zeitplan`));
+  const old=Date.now()-Number(snap.saved)>15*60*1000;
+  panel.append(el('p','hub-widget-foot',`Stand ${standOf(snap.saved)}${old?' · möglicherweise veraltet':''} · Nur eingetragene Meldungen, keine Bestätigung der tatsächlichen Anwesenheit.`));
 }
 function renderCatchup(panel){
   panel.append(header('Catch-up','Nachholen ↗','./?view=catchup','catchup'));
-  const snap=readJson('hub.catchup.v1');
-  if(!snap||!Number.isFinite(snap.count)){
-    panel.append(el('p','hub-widget-muted','Verbinde im Zeitplan deine AniList- oder MAL-Liste, dann steht hier, was du nachholen kannst.'));return;
+  const data=readJson('hub.catchup.v1');
+  // only your own list ever reaches this copy (the Plan writes it for your account, never for a friend's)
+  if(!data||!Number.isFinite(data.open)||!data.owner||!Number.isFinite(data.saved)){
+    panel.append(el('p','hub-widget-muted','Öffne Catch-up und lade deine Liste, um den Fortschritt hier anzuzeigen.'));return;
   }
-  if(!snap.count){panel.append(el('p','hub-day-done','Alles nachgeholt.'));panel.append(el('p','hub-widget-foot',`Stand ${standOf(snap.saved)}`));return;}
-  const big=el('p','hub-catchup-big');
-  const hours=Math.round((snap.minutes||0)/60*10)/10;
-  big.append(el('b','',String(snap.count)),el('span','',`${snap.count===1?'Folge':'Folgen'} offen`+(hours?` · ≈ ${String(hours).replace('.',',')} Std.`:'')));
-  panel.append(big);
-  const strip=el('ul','hub-strip hub-catchup');
-  for(const x of (snap.shows||[]).slice(0,4)){
-    const li=el('li','hub-strip-item');
-    const pic=poster(x.title,sized(safeImg(x.cover)||coverByTitle(x.title),'medium'));
-    pic.append(el('span','hub-strip-time',`${x.open} offen`));
-    li.append(pic,el('span','hub-strip-title',x.title),el('span','hub-strip-ep',`ab Folge ${x.first}`));
-    strip.append(li);
+  const open=Math.max(0,Math.floor(data.open)),series=Math.max(0,Math.floor(Number(data.series)||0));
+  if(!open){panel.append(el('p','hub-day-done','Alles nachgeholt.'));}
+  else{
+    const big=el('p','hub-catchup-big');
+    const hours=Math.round((Number(data.minutes)||0)/60*10)/10;
+    big.append(el('b','',String(open)),el('span','',`${open===1?'offene Folge':'offene Folgen'}`+(hours?` · ≈ ${String(hours).replace('.',',')} Std.`:'')));
+    panel.append(big);
   }
-  panel.append(strip);
-  panel.append(el('p','hub-widget-foot',`${snap.account?snap.account+' · ':''}Stand ${standOf(snap.saved)}`));
+  panel.append(el('p','hub-widget-muted',`${series} Serien · ${data.provider||'Liste'} · ${data.owner}`));
+  const items=(Array.isArray(data.next)?data.next:[]).filter(x=>x&&typeof x.title==='string').slice(0,4);
+  if(open&&items.length){
+    const strip=el('ul','hub-strip hub-catchup');
+    for(const x of items){
+      const li=el('li','hub-strip-item');
+      const pic=poster(x.title,sized(safeImg(x.cover)||coverByTitle(x.title),'medium'));
+      pic.append(el('span','hub-strip-time',`${Math.max(0,Number(x.open)||0)} offen`));
+      li.append(pic,el('span','hub-strip-title',x.title));
+      if(Number(x.first)>0)li.append(el('span','hub-strip-ep',`ab Folge ${x.first}`));
+      strip.append(li);
+    }
+    panel.append(strip);
+  }
+  panel.append(el('p','hub-widget-foot',`Stand ${standOf(data.saved)} · keine Live-Abfrage`));
 }
 function renderGames(panel){
   panel.append(header('Minispiele','Alle Spiele ↗','games.html','games'));
@@ -433,9 +452,9 @@ function fillWindow(id,body,win){
   }
   if(id==='catchup'){
     const snap=readJson('hub.catchup.v1');
-    if(!snap||!Number.isFinite(snap.count)){body.append(el('span','hub-window-muted','Mit verbundener Liste: was du nachholen kannst.'));return;}
-    const big=el('span','hub-window-big');big.append(el('b','',String(snap.count)),el('span','',snap.count===1?'Folge offen':'Folgen offen'));
-    const shows=(snap.shows||[]).slice(0,4);
+    if(!snap||!Number.isFinite(snap.open)){body.append(el('span','hub-window-muted','Öffne Catch-up mit deiner Liste: was du nachholen kannst.'));return;}
+    const big=el('span','hub-window-big');big.append(el('b','',String(snap.open)),el('span','',snap.open===1?'Folge offen':'Folgen offen'));
+    const shows=(Array.isArray(snap.next)?snap.next:[]).filter(x=>x&&typeof x.title==='string').slice(0,4);
     body.append(big,fan(shows.map(x=>x.title),shows.map(x=>safeImg(x.cover)||coverFor(x.title))));return;
   }
   if(id==='awards'){
@@ -454,7 +473,7 @@ function fillWindow(id,body,win){
   }
   // Wrapped, Troddl, Spiele: a picture and a line, the tool does the rest
   // your own shows first (tonight's programme, your Catch-up), the season's only if there are none
-  const own=[...(readJson('hub.today.v1')?.rows||[]),...(readJson('hub.catchup.v1')?.shows||[])]
+  const own=[...(readJson('hub.today.v1')?.rows||[]),...(readJson('hub.catchup.v1')?.next||[])]
     .filter(x=>x&&typeof x.title==='string').map(x=>({t:x.title,u:coverOf(x)})).filter(x=>x.u);
   const pool=own.length?own:seasonShows().filter(x=>safeImg(x.cover)).map(x=>({t:x.english||x.romaji,u:safeImg(x.cover)}));
   const seen=new Set(),uniq=pool.filter(x=>!seen.has(x.t)&&seen.add(x.t));
@@ -485,12 +504,12 @@ function renderNote(panel){
 }
 // Refresh data without tearing down the widget editor or the note textarea.
 function refreshDataWidgets(){
-  for(const id of ['today','crew','catchup','season','games','shortcuts']){
+  for(const id of ['today','availability','catchup','season','games','shortcuts']){
     const panel=document.querySelector('[data-widget-id="'+id+'"]');
     if(!panel)continue;
     panel.replaceChildren();
     if(id==='today')renderToday(panel);
-    if(id==='crew')renderCrew(panel);
+    if(id==='availability')renderAvailability(panel);
     if(id==='catchup')renderCatchup(panel);
     if(id==='season')renderSeason(panel);
     if(id==='games')renderGames(panel);
@@ -617,12 +636,13 @@ function render(){
   const focusIndex=focusRow ? [...focusRow.querySelectorAll('input, select, button')].indexOf(active) : -1;
   canvas.replaceChildren();
   for(const w of widgets.filter(w=>w.visible)){
-    const panel=el('section','hub-widget hub-widget-'+w.id);
+    const panel=el('section','hub-widget hub-widget-'+w.id+(w.size===12?' hub-widget-wide':''));
     panel.style.setProperty('--span',w.size);
     panel.dataset.widgetId=w.id;
     if(w.id==='today')renderToday(panel);
+    if(w.id==='availability')renderAvailability(panel);
+    if(w.id==='catchup')renderCatchup(panel);
     if(w.id==='season')renderSeason(panel);
-    if(w.id==='crew')renderCrew(panel);
     if(w.id==='catchup')renderCatchup(panel);
     if(w.id==='games')renderGames(panel);
     if(w.id==='shortcuts')renderShortcuts(panel);
