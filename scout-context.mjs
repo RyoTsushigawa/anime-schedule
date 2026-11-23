@@ -3,7 +3,10 @@
 const key = text => String(text || '').normalize('NFKC').toLocaleLowerCase('de')
   .replace(/\s+/g,' ').trim();
 const roman = /\s+(?:II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|[2-9])$/i;
-export const clubName = team => key(team).replace(roman,'');
+// A club may appear as "Name II", "Name männliche Jugend A", or "Name Ü32".
+// These are candidate matches only; the player identity remains unverified.
+const ageTeam = /\\s+(?:(?:männliche|weibliche|männl\\.|weibl\\.)\\s+)?jugend\\s+[a-d](?:\\s+(?:ii|iii|iv))?$|\\s+(?:alte\\s+herren(?:\\s+[üu]\\s*\\d{2})?|[üu]\\s*\\d{2}|männer|frauen)(?:\\s+(?:ii|iii|iv))?$/i;
+export const clubName = team => key(team).replace(ageTeam,'').replace(roman,'');
 const validScore = r => /^\d+:\d+$/.test(r?.result || '') && r.status === 'gespielt' &&
   r.result !== '0:0';
 export function standings(schedules, team) {
