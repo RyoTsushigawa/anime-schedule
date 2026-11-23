@@ -365,16 +365,37 @@ undo();
 });
 let noticeTimer = null;
 let pauseTimer = null;
+let pauseUntil = 0;
+function clearAniListPause() {
+  clearInterval(pauseTimer);
+  pauseTimer = null;
+  pauseUntil = 0;
+}
 onAniListPause = until => {
-if (!pendingChanges.size && !bulkSaving && !undoing) return;
-clearInterval(pauseTimer);
-const show = () => {
-const s = Math.ceil((until - Date.now()) / 1000);
-if (s <= 0) { clearInterval(pauseTimer); return; }
-notice(`AniList-Pause: ✓ geht wieder in ${s} s`);
-};
-show();
-pauseTimer = setInterval(show, 1000);
+  if (!pendingChanges.size && !bulkSaving && !undoing) return;
+  clearAniListPause();
+  pauseUntil = until;
+  const show = () => {
+    // A newer progress/error message must never be overwritten by a stale countdown.
+    if (pauseUntil !== until) return;
+    const text = $('noticeText').textContent;
+    if (text && !text.startsWith('AniList-Pause:') && !text.startsWith('Speichert ')) {
+      clearAniListPause();
+      return;
+    }
+    const s = Math.ceil((until - Date.now()) / 1000);
+    if (s <= 0 || (!pendingChanges.size && !bulkSaving && !undoing)) {
+      clearAniListPause();
+      if ($('noticeText').textContent.startsWith('AniList-Pause:')) {
+        if (bulkSaving) notice('AniList ist wieder bereit · Speichern läuft weiter…');
+        else { clearTimeout(noticeTimer); $('notice').hidden = true; }
+      }
+      return;
+    }
+    notice(`AniList-Pause: ✓ geht wieder in ${s} s`);
+  };
+  show();
+  if (pauseUntil === until) pauseTimer = setInterval(show, 250);
 };
 let requestsPerTick = 2;
 function ticksLeft() {
@@ -383,6 +404,8 @@ const n = Math.floor(aniLimit.remaining / requestsPerTick);
 return n > 5 ? '' : n > 0 ? ` · noch ${n} bis zur Pause` : ' · der nächste ✓ wartet kurz auf AniList';
 }
 function notice(text, withUndo = false) {
+// A subsequent save result or error cancels any active pause message.
+if (!String(text).startsWith('AniList-Pause:') && pauseTimer) clearAniListPause();
 movesUndo = null;
 delayUndo = null;
 $('noticeText').textContent = text;
