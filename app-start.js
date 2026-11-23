@@ -623,14 +623,21 @@ return [['Unterschiedlich', differ], ['Nur auf AniList', onlyAni], ['Nur auf MyA
 }
 let transferItems = [], transferMal = null;
 async function drawTransfer(note = '') {
-const ani = accounts.find(a => (a.provider || 'anilist') === 'anilist'), mal = accounts.find(a => a.provider === 'mal');
-$('transferList').innerHTML = ''; transferItems = []; transferMal = mal; drawTransferCopy();
-if (!ani || !mal) { $('transferIntro').textContent = 'Dafür braucht dieser Browser ein AniList- und ein MyAnimeList-Konto (Kontomenü).'; return; }
-$('transferIntro').textContent = `Vergleiche ${ani.name} (AniList) mit ${mal.name} (MyAnimeList) …`;
+const mal = auth?.provider === 'mal' ? auth : accounts.find(a => a.provider === 'mal');
+const user = $('transferAniUser').value.trim();
+$('transferList').innerHTML = ''; transferItems = []; transferMal = null; drawTransferCopy();
+if (!mal?.token) { $('transferIntro').textContent = 'Zum Übernehmen bitte MyAnimeList im Kontomenü verbinden.'; return; }
+if (!/^[-\\w]{1,50}$/.test(user)) { $('transferIntro').textContent = 'Bitte einen gültigen AniList-Benutzernamen eingeben.'; return; }
+$('transferIntro').textContent = `Vergleiche ${user} (AniList, öffentlich) mit ${mal.name} (MyAnimeList) …`;
+$('transferLoad').disabled = true;
 try {
   const [aniEntries, malResult] = await Promise.all([
-    anilist(TRANSFER_QUERY, { user: ani.name }, ani.token).then(d => d.MediaListCollection.lists.flatMap(l => l.entries)),
+    anilist(TRANSFER_QUERY, { user }, undefined).then(d => {
+      if (!Array.isArray(d?.MediaListCollection?.lists)) throw new Error('AniList-Liste ist nicht öffentlich lesbar oder nicht vorhanden.');
+      return d.MediaListCollection.lists.flatMap(l => l.entries);
+    }),
     MAL.list(mal, true)]);
+  transferMal = mal;
   const groups = transferPreview(aniEntries, malResult.entries), found = groups.reduce((n, g) => n + g.items.length, 0);
   $('transferIntro').textContent = (note ? note + ' ' : '') + (found ? `${aniEntries.length} Einträge auf AniList, ${malResult.entries.length} auf MyAnimeList. Angehakte Einträge kannst du unten auf MyAnimeList übernehmen; sonst wird nichts geändert.` : 'Beide Listen stimmen überein ✓');
   // N59: a tick per entry that can be copied (AniList's status and episode go to MyAnimeList), and one per section for all
