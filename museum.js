@@ -106,7 +106,7 @@ function parsePlan(tab,rows){
 }
 async function loadArchive(){
  museumStatus('Lade das Archivverzeichnis …');
- const cachedKey='museum.seasons.v1';
+ const cachedKey='museum.seasons.v2';
  try{
   const existing=JSON.parse(localStorage.getItem(cachedKey)||'null');
   if(existing&&Date.now()-existing.at<86400000&&Array.isArray(existing.data)&&existing.data.length){
@@ -120,7 +120,8 @@ async function loadArchive(){
  const meta=await fetch(root+'?fields=sheets(properties(sheetId,title))&'+auth,{signal:AbortSignal.timeout(12000)});
  if(!meta.ok)throw Error('Google Sheets Archiv nicht erreichbar (HTTP '+meta.status+').');
  const sheets=(await meta.json()).sheets||[];
- const tabs=sheets.map(s=>({title:s.properties?.title,gid:s.properties?.sheetId})).filter(t=>seasonDate(t)!==null).sort((a,b)=>seasonDate(a)-seasonDate(b));
+ const now=new Date(),currentSeason=Date.UTC(now.getFullYear(),Math.floor(now.getMonth()/3)*3,1);
+ const tabs=sheets.map(s=>({title:s.properties?.title,gid:s.properties?.sheetId})).filter(t=>seasonDate(t)!==null&&seasonDate(t)<currentSeason).sort((a,b)=>seasonDate(a)-seasonDate(b));
  if(!tabs.length)throw Error('Keine historischen Guckplan-Tabs gefunden.');
  let cursor=0,done=0,failed=0;
  const loaded=[];
