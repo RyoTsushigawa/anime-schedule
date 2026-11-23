@@ -632,7 +632,7 @@ const discoveryMessage=(panel,message)=>panel.append(el('p','hub-widget-muted',m
 async function loadHotSeat(){
   if(hotSeatLoading||hotSeatData)return;
   const cached=restoreDiscovery(hotSeatKey);
-  if(cached){hotSeatData=cached;return;}
+  if(cached){hotSeatData=cached;refreshDataWidgets();return;}
   hotSeatLoading=true;hotSeatError='';
   try{
     const response=await fetch('wrapped-profiles.json',{cache:'no-cache'});
@@ -686,8 +686,17 @@ async function loadHotSeat(){
 }
 function renderHotSeat(panel){
   panel.append(header('Hot Seat','Zu Wrapped ↗','wrapped.html','awards'));
-  if(!hotSeatData){discoveryMessage(panel,hotSeatError?hotSeatError+' · Keine Bewertungen erfunden.':'Suche die größten Bewertungsunterschiede eurer öffentlich lesbaren AniList-Profile …');if(!hotSeatError)void loadHotSeat();return;}
-  if(!hotSeatData.rows.length){discoveryMessage(panel,'Noch keine Serien mit unterschiedlichen Bewertungen von mindestens zwei Personen gefunden.');return;}
+  if(!hotSeatData){
+    discoveryMessage(panel,hotSeatError?hotSeatError+' · Keine Bewertungen erfunden.':'Suche die größten Bewertungsunterschiede eurer öffentlich lesbaren AniList-Profile …');
+    if(hotSeatError){const retry=el('button','hub-discovery-action','↻ Erneut versuchen');retry.type='button';retry.addEventListener('click',()=>{hotSeatError='';panel.replaceChildren();renderHotSeat(panel);});panel.append(retry);}
+    else void loadHotSeat();return;
+  }
+  if(!hotSeatData.rows.length){
+    discoveryMessage(panel,'Unter den '+hotSeatData.available+' erreichbaren AniList-Profilen wurden keine unterschiedlich bewerteten gemeinsamen Anime gefunden.');
+    const retry=el('button','hub-discovery-action','↻ Erneut suchen');retry.type='button';
+    retry.addEventListener('click',()=>{hotSeatData=null;hotSeatError='';sessionStorage.removeItem(hotSeatKey);panel.replaceChildren();renderHotSeat(panel);});
+    panel.append(retry);return;
+  }
   const indexKey='hub.hotSeat.index';
   let idx=Math.max(0,Number(get(indexKey))||0)%hotSeatData.rows.length;
   const card=el('div','hub-discovery-card'),button=el('button','hub-discovery-action','↻ Nächster Streitfall');
@@ -976,8 +985,13 @@ function renderOnThisDay(panel){
   }
   const results=onThisDayState.data.results||[];
   if(!results.length){
-    discoveryMessage(panel,'Für diesen Kalendertag sind in den zugänglichen alten Season-Plänen keine passenden Wochen-Slots eingetragen.');
-    panel.append(el('p','hub-widget-foot','Nicht alle alten Pläne enthalten tagesgenaue Informationen. Es wird nichts ergänzt oder erfunden.'));
+    const data=onThisDayState.data;
+    discoveryMessage(panel,'In '+data.years+' geprüften Archivjahren wurde für dieses Datum keine wöchentliche Folge mit erkennbaren Startdaten gefunden.');
+    if(data.failures?.length)panel.append(el('p','hub-widget-muted','Nicht zuordenbare historische Tabellen: '+data.failures.join(' · ')));
+    panel.append(el('p','hub-widget-foot','Historische Guckpläne sind keine tagesgenauen Watch-Protokolle. Fehlen Startdatum oder Zuordnung, wird nichts erfunden.'));
+    const retry=el('button','hub-discovery-action','↻ Archiv erneut prüfen');retry.type='button';
+    retry.addEventListener('click',()=>{try{sessionStorage.removeItem(onThisDayArchiveVersion+today);}catch{}onThisDayState.data=null;panel.replaceChildren();renderOnThisDay(panel);});
+    panel.append(retry);
     return;
   }
   const choiceKey='hub.onthisday.year:'+today;
@@ -994,7 +1008,7 @@ function renderOnThisDay(panel){
     item.append(poster(title,sized(historicalCover(title),'medium'),'hub-discovery-poster'));
     const details=el('div','hub-discovery-text');
     details.append(el('strong','',title));
-    details.append(el('small','',[show.time,show.people.length+' eingeplant'].filter(Boolean).join(' · ')));
+    details.append(el('small','',[show.time,'rechnerisch Folge '+show.episode,show.people.length?show.people.length+' eingeplant':'Teilnehmer nicht erfasst'].filter(Boolean).join(' · ')));
     details.append(el('span','hub-onthisday-people',show.people.join(', ')));
     item.append(details);holder.append(item);
   }
@@ -1010,7 +1024,7 @@ function renderOnThisDay(panel){
     actions.append(next);
   }
   panel.append(actions);
-  panel.append(el('p','hub-widget-foot','Rekonstruiert aus dem damaligen wöchentlichen Season-Plan: kein tagesgenaues Protokoll und keine Bestätigung, dass die Anime tatsächlich geschaut wurden.'));
+  panel.append(el('p','hub-widget-foot','Aus archivierten Startdaten und Wochentagen rekonstruiert. Die Folgennummer ist ein rechnerischer Wochenwert, kein Nachweis für einen tatsächlichen Watch oder eine ununterbrochene Ausstrahlung.'));
 }
 
 function renderGames(panel){
