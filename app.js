@@ -1828,6 +1828,8 @@ try {
       mode,
       person: mode === 'solo' ? soloPerson : '',
       rows: entries,
+      // the week at a glance for the Hub's Watch Planner window: episodes per day
+      week: [...document.querySelectorAll('#list .day[data-date]')].slice(0, 7).map(d => ({ date: d.dataset.date, count: d.querySelectorAll('.row:not(.pause)').length })),
       people,
       delays: todaysDelays
     }));

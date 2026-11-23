@@ -12,7 +12,7 @@ const CATALOG = [
   {id:'catchup',title:'Catch-up',desc:'Deine offenen Folgen',size:'small'},
   {id:'season',title:'Startet bald',desc:'Neue Serien, auf Wunsch nur deine',size:'wide'},
   {id:'games',title:'Minispiele',desc:'Direkt zu den Rätseln',size:'small'},
-  {id:'shortcuts',title:'Meine Tools',desc:'Deine meistgenutzten Funktionen',size:'small'},
+  {id:'shortcuts',title:'Meine Tools',desc:'Deine Tools als kleine Fenster',size:'wide'},
   {id:'note',title:'Notizzettel',desc:'Nur für dich auf diesem Gerät',size:'small'}
 ];
 const TOOLS = [
@@ -321,12 +321,124 @@ function renderGames(panel){
   }
   panel.append(wrap);
 }
+// Meine Tools: each tool as a small window with a live peek at its own state (only data the tool really has)
+let boerse=null,boerseAsked=false,boerseSide='up';
+const loadBoerse=()=>{ if(boerseAsked)return; boerseAsked=true; fetch('boerse-prices.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{boerse=d;render();}).catch(()=>{}); };
+const coverFor = title => coverByTitle(title);
+function spark(values){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 100 32');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');svg.classList.add('hub-spark');
+  const v=values.filter(Number.isFinite);if(v.length<2)return svg;
+  const lo=Math.min(...v),hi=Math.max(...v),span=hi-lo||1;
+  const pts=v.map((x,i)=>[i/(v.length-1)*100,30-(x-lo)/span*28]);
+  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  svg.innerHTML=`<path class="area" d="${line} L100 32 L0 32 Z"/><path class="line" d="${line}"/><circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="2.4"/>`;
+  return svg;
+}
+function toolWindow(id,label,href){
+  const win=el('a','hub-window hub-window-'+id);win.href=href;
+  win.style.setProperty('--hue',{catchup:340,preview:265,planner:190,awards:42,tierlist:12,wrapped:320,boerse:140,troddl:95,advent:48,games:230}[id]??25);
+  const bar=el('span','hub-window-bar');const ic=el('span','hub-window-icon');ic.append(icon(id));
+  bar.append(ic,el('b','',label),el('span','hub-window-go','↗'));
+  const body=el('span','hub-window-body');
+  win.append(bar,body);
+  return [win,body];
+}
+const fan=(titles,urls)=>{const f=el('span','hub-fan');urls.forEach((u,i)=>f.append(poster(titles[i]||'',sized(u||'','medium'))));return f;};
+function fillWindow(id,body,win){
+  const person=me();
+  if(id==='boerse'){
+    loadBoerse();
+    const season=boerse&&Object.values(boerse.seasons||{}).at(-1);
+    const shows=season?Object.entries(season.shows||{}).map(([title,x])=>{const c=(x.closes||[]).filter(Number.isFinite);return {title,c,change:c.length>1?(c.at(-1)/c.at(-2)-1)*100:0};}).filter(x=>x.c.length>1):[];
+    if(!shows.length){body.append(el('span','hub-window-muted',boerse?'Noch keine Kurse.':'Kurse laden …'));return;}
+    shows.sort((a,b)=>b.change-a.change);
+    const pick=boerseSide==='up'?shows[0]:shows.at(-1);
+    const tabs=el('span','hub-window-tabs');
+    for(const [side,label] of [['up','Gewinner'],['down','Verlierer']]){
+      const t=el('button','',label);t.type='button';t.setAttribute('aria-pressed',String(boerseSide===side));
+      t.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();boerseSide=side;render();});tabs.append(t);
+    }
+    const row=el('span','hub-stock'+(pick.change<0?' is-down':''));
+    const info=el('span','hub-stock-info');
+    info.append(el('b','',(pick.change>=0?'+':'')+pick.change.toFixed(1).replace('.',',')+' %'),el('span','',pick.title),el('small','',`Kurs ${pick.c.at(-1).toFixed(2).replace('.',',')} · seit gestern`));
+    row.append(poster(pick.title,sized(coverFor(pick.title),'medium')),info);
+    body.append(tabs,row,spark(pick.c));return;
+  }
+  if(id==='tierlist'){
+    let best=null;
+    try{for(const key of Object.keys(localStorage)){if(!key.startsWith('tierlist:'))continue;if(person&&!key.endsWith(':'+person))continue;
+      const v=JSON.parse(localStorage.getItem(key));const top=(v&&(v.S||v[Object.keys(v).find(k=>k!=='pool')]))||[];
+      if(Array.isArray(top)&&top.length&&(!best||key>best.key))best={key,top,season:key.split(':')[1]};}}catch{}
+    if(!best){body.append(el('span','hub-window-muted','Noch keine Tier-Liste. Sortier deine Season!'));return;}
+    const titles=best.top.slice(0,4);
+    body.append(el('span','hub-window-kicker',`Dein S-Tier · ${best.season}`),fan(titles,titles.map(t=>coverFor(t))));return;
+  }
+  if(id==='preview'){
+    const now=Date.now()/1000;
+    const next=seasonShows().filter(x=>x.premiere>now&&safeImg(x.cover)).sort((a,b)=>a.premiere-b.premiere)[0];
+    const votes=readJson('hub.votes.v1');
+    const open=person&&votes?.shows?votes.shows.filter(x=>x?.d&&x.d>=watchDay()&&(!x.v||!x.v[person])).length:0;
+    if(next){
+      const row=el('span','hub-window-feature');const t=next.english||next.romaji;
+      row.append(poster(t,sized(safeImg(next.cover),'medium')));
+      const info=el('span','');info.append(el('small','','Nächste Premiere'),el('b','',t),el('span','',new Date(next.premiere*1000).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'long'})));
+      row.append(info);body.append(row);
+    }
+    if(open)body.append(el('span','hub-window-pill',`${open} warten auf deine Stimme`));
+    if(!next&&!open)body.append(el('span','hub-window-muted','Trailer und Abstimmung für die neue Season.'));
+    return;
+  }
+  if(id==='planner'){
+    const snap=readJson('hub.today.v1');const week=Array.isArray(snap?.week)?snap.week:[];
+    if(!week.length){body.append(el('span','hub-window-muted','Öffne den Zeitplan, dann steht hier deine Woche.'));return;}
+    const max=Math.max(1,...week.map(d=>d.count||0)),today=watchDay();
+    const chart=el('span','hub-week');
+    for(const d of week){
+      const col=el('span','hub-week-day'+(d.date===today?' is-today':''));
+      const bar=el('span','hub-week-bar');bar.style.height=Math.round((d.count||0)/max*100)+'%';
+      col.title=`${d.count||0} ${d.count===1?'Folge':'Folgen'}`;
+      col.append(el('span','hub-week-n',String(d.count||0)),bar,el('small','',new Date(d.date+'T12:00:00').toLocaleDateString('de-DE',{weekday:'short'}).slice(0,2)));
+      chart.append(col);
+    }
+    body.append(chart,el('span','hub-window-muted',`${week.reduce((n,d)=>n+(d.count||0),0)} Folgen diese Woche`));return;
+  }
+  if(id==='catchup'){
+    const snap=readJson('hub.catchup.v1');
+    if(!snap||!Number.isFinite(snap.count)){body.append(el('span','hub-window-muted','Mit verbundener Liste: was du nachholen kannst.'));return;}
+    const big=el('span','hub-window-big');big.append(el('b','',String(snap.count)),el('span','',snap.count===1?'Folge offen':'Folgen offen'));
+    const shows=(snap.shows||[]).slice(0,4);
+    body.append(big,fan(shows.map(x=>x.title),shows.map(x=>safeImg(x.cover)||coverFor(x.title))));return;
+  }
+  if(id==='awards'){
+    let cast=0,seasonName='';
+    try{for(const key of Object.keys(localStorage)){if(!key.startsWith('seasonal-awards:'))continue;const [,season,who]=JSON.parse(key.slice(16));if(person&&who!==person)continue;
+      const b=JSON.parse(localStorage.getItem(key));const n=Object.entries(b||{}).filter(([k,v])=>k!=='_skipped'&&v).length;if(n>=cast){cast=n;seasonName=season;}}}catch{}
+    const big=el('span','hub-window-big');
+    if(cast){big.append(el('b','',String(cast)),el('span','',cast===1?'Stimme abgegeben':'Stimmen abgegeben'));body.append(big,el('span','hub-window-muted',String(seasonName)));}
+    else{const tr=el('span','hub-trophy');tr.append(icon('awards'));body.append(tr,el('span','hub-window-muted','Die Awards der Season: wer gewinnt?'));}
+    return;
+  }
+  if(id==='advent'){
+    const d=new Date(),dec=d.getMonth()===11&&d.getDate()<=24;
+    const door=el('span','hub-door',dec?String(d.getDate()):'1');
+    body.append(door,el('span','hub-window-muted',dec?'Heutiges Türchen öffnen':'Öffnet am 1. Dezember'));return;
+  }
+  // Wrapped, Troddl, Spiele: a picture and a line, the tool does the rest
+  // your own shows first (tonight's programme, your Catch-up), the season's only if there are none
+  const own=[...(readJson('hub.today.v1')?.rows||[]),...(readJson('hub.catchup.v1')?.shows||[])]
+    .filter(x=>x&&typeof x.title==='string').map(x=>({t:x.title,u:coverOf(x)})).filter(x=>x.u);
+  const pool=own.length?own:seasonShows().filter(x=>safeImg(x.cover)).map(x=>({t:x.english||x.romaji,u:safeImg(x.cover)}));
+  const seen=new Set(),uniq=pool.filter(x=>!seen.has(x.t)&&seen.add(x.t));
+  const day=Math.floor(Date.now()/86400000);
+  const three=uniq.length?[0,1,2].map(i=>uniq[(day+i)%uniq.length]).filter((x,i,a)=>a.indexOf(x)===i):[];
+  body.append(fan(three.map(x=>x.t),three.map(x=>x.u)),el('span','hub-window-muted',DESCS[id]||''));
+}
 function renderShortcuts(panel){
   panel.append(header('Meine Tools','Anpassen',null,'shortcuts'));
-  const wrap=el('div','hub-channels');
+  const wrap=el('div','hub-windows');
   for(const id of toolOrder.filter(id=>toolSelected.has(id))){
     const t=TOOLS.find(t=>t[0]===id);if(!t)continue;
-    wrap.append(channel(id,t[1],t[2],wrap.children.length+1));
+    const [win,body]=toolWindow(id,t[1],t[2]);fillWindow(id,body,win);wrap.append(win);
   }
   if(!wrap.children.length)wrap.append(el('p','hub-widget-muted','Noch keine Tools ausgewählt.'));
   panel.append(wrap);
