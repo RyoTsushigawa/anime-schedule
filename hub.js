@@ -53,12 +53,25 @@ function header(title,moreLabel,moreHref){
   if(moreHref){const a=el('a','hub-widget-more',moreLabel);a.href=moreHref;head.append(a);}
   return head;
 }
+const DAY_VIEW_KEY='hub.today.full.v1';
+let showFullDay=get(DAY_VIEW_KEY)==='1';
 function renderToday(panel){
-  panel.append(header('Heute im Plan','Zeitplan öffnen ↗','./'));
+  const head=header('Heute im Plan','Zeitplan öffnen ↗','./');
+  const viewButton=el('button','hub-day-view-toggle',showFullDay?'Nur offene':'Ganzer Tag');
+  viewButton.type='button';
+  viewButton.setAttribute('aria-pressed',String(showFullDay));
+  viewButton.title=showFullDay?'Gesehene Folgen wieder ausblenden':'Auch gesehene Folgen und den gesamten Tag zeigen';
+  viewButton.addEventListener('click',()=>{
+    showFullDay=!showFullDay;
+    put(DAY_VIEW_KEY,showFullDay?'1':'0');
+    render();
+  });
+  head.insertBefore(viewButton,head.lastElementChild);
+  panel.append(head);
   const body=el('div','hub-today-body');panel.append(body);
   let snapshot;
   try{snapshot=JSON.parse(get('hub.today.v1'));}catch{}
-  // Watch-day changes at 06:00 Berlin, just like the actual Plan.
+  // Watch-day changes at 06:00 Berlin, matching the Plan.
   const clock=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
   const date=new Date(Number(clock.year),Number(clock.month)-1,Number(clock.day)-(Number(clock.hour)<6?1:0));
   const today=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
@@ -66,21 +79,34 @@ function renderToday(panel){
     body.append(el('p','hub-widget-muted','Öffne den Zeitplan, um die heutigen Termine hier anzuzeigen.'));return;
   }
   const stamp=new Date(snapshot.saved);
-  const sub=el('p','hub-widget-muted', (snapshot.mode==='group'?'Gruppe':'Solo'+(snapshot.person?' · '+snapshot.person:''))+' · Stand '+(Number.isFinite(stamp.getTime())?stamp.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'aus dem Plan'));
-  body.append(sub);
+  body.append(el('p','hub-widget-muted',(snapshot.mode==='group'?'Gruppe':'Solo'+(snapshot.person?' · '+snapshot.person:''))+' · Stand '+(Number.isFinite(stamp.getTime())?stamp.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'aus dem Plan')));
   if(!snapshot.rows.length){body.append(el('p','hub-widget-muted','Heute ist in dieser Ansicht nichts geplant.'));return;}
-  const list=el('ul','hub-day-list');
-  for(const row of snapshot.rows.slice(0,10)){
-    if(!row||typeof row.title!=='string')continue;
-    const li=el('li','hub-day-item');
-    li.append(el('time','hub-day-time',row.time||'–'));
-    const info=el('span','hub-day-info');info.append(el('strong','',row.title));if(row.episode)info.append(el('small','',row.episode));li.append(info);
-    const state=el('span','hub-day-check',row.done?'✓':'○');state.title=row.done?'Im Plan als gesehen markiert':'Im Plan noch nicht abgehakt';state.setAttribute('aria-label',state.title);li.append(state);list.append(li);
+  const remaining=snapshot.rows.filter(row=>row&&!row.done);
+  const shown=showFullDay?snapshot.rows:remaining;
+  if(!shown.length){
+    body.append(el('p','hub-widget-muted','Alles abgehakt! Im Modus „Ganzer Tag“ kannst du auch die gesehenen Folgen anzeigen.'));
+  } else {
+    const list=el('ul','hub-day-list');
+    for(const row of shown.slice(0,showFullDay?30:5)){
+      if(!row||typeof row.title!=='string')continue;
+      const li=el('li','hub-day-item'+(row.done?' hub-day-watched':''));
+      li.append(el('time','hub-day-time',row.time||'–'));
+      const info=el('span','hub-day-info');
+      info.append(el('strong','',row.title));
+      if(row.episode)info.append(el('small','',row.episode));
+      li.append(info);
+      const state=el('span','hub-day-check',row.done?'✓':'○');
+      state.title=row.done?'Im Plan als gesehen markiert':'Im Plan noch nicht abgehakt';
+      state.setAttribute('aria-label',state.title);li.append(state);list.append(li);
+    }
+    body.append(list);
+    if(shown.length>(showFullDay?30:5))body.append(el('p','hub-widget-muted',`+${shown.length-(showFullDay?30:5)} weitere Folgen · Im Plan öffnen`));
   }
-  body.append(list);
-  if(snapshot.rows.length>10)body.append(el('p','hub-widget-muted','Weitere Folgen im Zeitplan.'));
-  body.append(el('p','hub-widget-foot','Nur Vorschau · Abhaken und Synchronisierung weiterhin im Zeitplan.'));
+  if(!showFullDay&&snapshot.rows.length!==remaining.length)
+    body.append(el('p','hub-widget-muted',`${snapshot.rows.length-remaining.length} abgehakte Folge(n) ausgeblendet`));
+  body.append(el('p','hub-widget-foot','Stand vom letzten Öffnen des Plans · Für Abhaken, Rückgängig und Synchronisierung den Zeitplan öffnen.'));
 }
+
 function renderGames(panel){
   panel.append(header('Minispiele','Alle Spiele ↗','games.html'));
   const links=[['Titel-Rätsel','games.html#board'],['Cover-Quiz','cover-game.html'],['Inhalts-Rätsel','synopsis.html'],['Anime-Quiz','trivia.html']];
