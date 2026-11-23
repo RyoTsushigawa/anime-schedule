@@ -38,3 +38,28 @@ test('Hot Seat accepts real AniList account names and re-renders cached results'
  assert.match(source,/\^\[A-Za-z0-9_-\]\{1,50\}\$/);
  assert.match(source,/if\(cached\)\{hotSeatData=cached;refreshDataWidgets\(\);return;\}/);
 });
+
+test('old season rosters preserve Ryo and Marvin as two separate historical people',()=>{
+ const rows=[
+  ['Anime Titel','Startdatum','Tag','Uhrzeit','Ryo','Marvin','MaRyo'],
+  ['Together','02.11.2020','Mo.','19:00','Ja','Ja','Nein'],
+  ['Shared-column only','02.11.2020','Mo.','19:30','Nein','Nein','Ja']
+ ];
+ const day=new Date(Date.UTC(2020,10,23,12));
+ const result=onThisDayExtract(rows,2020,day);
+ assert.deepEqual(result.shows[0].people,['Ryo','Marvin']);
+ assert.deepEqual(result.shows[1].people,['MaRyo']);
+});
+
+test('Museum reads old season tabs without rewriting historic member names',()=>{
+ const museum=readFileSync(new URL('../museum.js',import.meta.url),'utf8');
+ const start=museum.indexOf('function parsePlan('),end=museum.indexOf('async function loadArchive(){',start);
+ assert(start>=0&&end>start);
+ const parse=new Function('const seasonDate=()=>0;'+museum.slice(start,end)+'return parsePlan;')();
+ const plan=parse({title:'Herbst 2020',gid:1},[
+  ['Anime','Startdatum','Ryo','Marvin','MaRyo'],
+  ['Together','02.11.2020','Ja','Ja','Nein'],
+  ['Shared only','02.11.2020','Nein','Nein','Ja']
+ ]);
+ assert.deepEqual(plan.shows.map(s=>s.people),[['Ryo','Marvin'],['MaRyo']]);
+});
