@@ -58,7 +58,7 @@ const channel = (key,label,href,n) => {
 const norm = t => String(t||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'');
 const safeImg = u => /^https:\/\/(s4\.anilist\.co|u\.livechart\.me)\//.test(u||'') ? u : '';
 let seasonData=null;
-fetch('seasons.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{seasonData=d;render();}).catch(()=>{});
+fetch('seasons.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{seasonData=d;refreshDataWidgets();}).catch(()=>{});
 const seasonShows = () => Object.values(seasonData?.seasons||{}).flat().filter(x=>x&&typeof x==='object');
 const coverByTitle = title => { const n=norm(title); if(!n)return ''; const hit=seasonShows().find(x=>norm(x.english)===n||norm(x.romaji)===n); return safeImg(hit?.cover); };
 const coverOf = row => safeImg(row.cover) || coverByTitle(row.title);
@@ -141,6 +141,14 @@ function renderToday(panel){
   const status=el('p','hub-widget-muted hub-day-status',(snapshot.mode==='group'?'Gruppe':'Solo'+(snapshot.person?' · '+snapshot.person:''))+' · Stand '+(Number.isFinite(stamp.getTime())?stamp.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'aus dem Plan'));
   status.title='Stand vom letzten Öffnen des Plans in diesem Browser, keine Live-Daten';
   body.append(status);
+  if (Date.now()-Number(snapshot.saved)>15*60*1000) {
+    status.textContent+=' · möglicherweise veraltet';
+    status.title='Der Zeitplan wurde seit mehr als 15 Minuten nicht aktualisiert.';
+  }
+  if (snapshot.tracking===false) {
+    const hint=el('p','hub-widget-muted','Gesehen-Status hier ohne verbundenen Tracker nicht verlässlich. Bitte im Plan prüfen.');
+    body.append(hint);
+  }
   if(!snapshot.rows.length){body.append(el('p','hub-widget-muted','Heute ist in dieser Ansicht nichts geplant.'));return;}
   const remaining=snapshot.rows.filter(row=>row&&!row.done&&typeof row.title==='string');
   const shown=(showFullDay?snapshot.rows:remaining).filter(row=>row&&typeof row.title==='string');
@@ -240,6 +248,17 @@ function renderNote(panel){
   panel.append(area);
   panel.append(el('p','hub-widget-foot','Nur auf diesem Gerät gespeichert.'));
 }
+// Refresh data without tearing down the widget editor or the note textarea.
+function refreshDataWidgets(){
+  for(const id of ['today','season','games']){
+    const panel=document.querySelector('[data-widget-id="'+id+'"]');
+    if(!panel)continue;
+    panel.replaceChildren();
+    if(id==='today')renderToday(panel);
+    if(id==='season')renderSeason(panel);
+    if(id==='games')renderGames(panel);
+  }
+}
 function setEditing(value){
   $('hubEditor').hidden=!value;
   $('hubCustomize').setAttribute('aria-expanded',String(value));
@@ -280,6 +299,12 @@ function renderEditor(){
 let draggedId='';
 function render(){
   const canvas=$('hubWidgets'),editing=!$('hubEditor').hidden;
+  // Rebuilding the editor after a checkbox/size/order change must not strand
+  // keyboard users on the page body. Restore the corresponding editor control.
+  const active=document.activeElement;
+  const focusRow=editing ? active?.closest?.('[data-hub-id]') : null;
+  const focusId=focusRow?.dataset.hubId;
+  const focusIndex=focusRow ? [...focusRow.querySelectorAll('input, select, button')].indexOf(active) : -1;
   canvas.replaceChildren();
   for(const w of widgets.filter(w=>w.visible)){
     const panel=el('section','hub-widget hub-widget-'+w.id+(w.size==='wide'?' hub-widget-wide':''));
@@ -299,7 +324,13 @@ function render(){
     canvas.append(panel);
   }
   $('hubEmpty').hidden=canvas.children.length>0;
-  if(editing)renderEditor();
+  if(editing){
+    renderEditor();
+    if(focusId&&focusIndex>=0){
+      const row=[...$('hubChoices').querySelectorAll('[data-hub-id]')].find(node=>node.dataset.hubId===focusId);
+      row?.querySelectorAll('input, select, button')[focusIndex]?.focus({preventScroll:true});
+    }
+  }
 }
 (()=>{
   const now=new Date();
@@ -311,6 +342,15 @@ function render(){
   const week=Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/86400000+1)/7);
   $('hubIssue').textContent='Ausgabe KW '+week;
 })();
+// Same-origin tabs can update the Plan snapshot. Revalidate when returning to
+// this page without disrupting customisation or an unsaved text input.
+addEventListener('storage',event=>{
+  if(event.key==='hub.today.v1')refreshDataWidgets();
+});
+addEventListener('focus',refreshDataWidgets);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)refreshDataWidgets();
+});
 $('hubCustomize').addEventListener('click',()=>setEditing($('hubEditor').hidden));
 $('hubReset').addEventListener('click',()=>{
   if(!confirm('Widget-Auswahl, Größe und Reihenfolge zurücksetzen? Notiz und Tool-Favoriten bleiben erhalten.'))return;
