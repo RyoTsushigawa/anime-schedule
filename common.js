@@ -214,12 +214,28 @@ return A.some(x => B.some(y => Math.min(x.length, y.length) >= 8 && (x.startsWit
 const titleMatches = (a, b) => titleScore(a, b) > 0;
 const mediaTitles = m => [m.title.romaji, m.title.english, ...(m.synonyms || [])];
 const RETRY_WAITS = [4000, 12000, 30000];
-const aniLimit = { limit: 0, remaining: Infinity, sent: [], count: 0, until: 0 };
+// AniList charges each top-level Page/aliased Page independently, not just each HTTP call.
+// Keep a conservative rolling budget even before the first response header arrives.
+const aniLimit = { limit: 30, remaining: Infinity, sent: [], count: 0, until: 0 };
 let onAniListPause = null;
 function aniMinuteEnd() {
 const now = Date.now();
-aniLimit.sent = aniLimit.sent.filter(t => now - t < 60000);
-return (aniLimit.sent[0] || now) + 60000;
+aniLimit.sent = aniLimit.sent.filter(item => now - item.at < 60000);
+return (aniLimit.sent[0]?.at || now) + 60000;
+}
+function aniQueryCost(query) {
+  // Aliases don't reduce the quota. Standard requests without Page cost at least one unit.
+  return Math.max(1, [...String(query).matchAll(/\bPage\s*\(/g)].length);
+}
+function aniRetryUntil(res) {
+  const now = Date.now();
+  const retry = Number(res?.headers?.get?.('retry-after'));
+  const reset = Number(res?.headers?.get?.('x-ratelimit-reset'));
+  return Math.max(
+    Number.isFinite(retry) && retry > 0 ? now + Math.min(retry, 120) * 1000 : 0,
+    Number.isFinite(reset) && reset > 0 ? reset * 1000 : 0,
+    aniMinuteEnd()
+  );
 }
 const TITLE_FIXES = {
 209872: 'Ranma ½ (2024) Season 3', 216557: 'Keroro Gunsou☆', 209032: 'Magical Sisters Lulutto Lilly Part 2',
@@ -267,14 +283,23 @@ walk(data);
 return data;
 }
 async function anilist(query, variables = {}, token, options = {}) {
+const cost = aniQueryCost(query);
 for (let attempt = 0; ; attempt++) {
-if (aniLimit.until > Date.now()) {
-onAniListPause?.(aniLimit.until);
-await new Promise(r => setTimeout(r, aniLimit.until - Date.now()));
-aniLimit.remaining = Infinity;
-}
-aniLimit.sent.push(Date.now());
-aniLimit.count++;
+  aniMinuteEnd(); // expire sent weights from the rolling minute
+  const budget = Math.min(30, aniLimit.limit || 30);
+  const used = aniLimit.sent.reduce((total, item) => total + item.cost, 0);
+  if (used + cost > budget || aniLimit.remaining < cost) {
+    aniLimit.until = Math.max(aniLimit.until, aniMinuteEnd());
+  }
+  if (aniLimit.until > Date.now()) {
+    onAniListPause?.(aniLimit.until);
+    await new Promise(r => setTimeout(r, aniLimit.until - Date.now()));
+    aniLimit.remaining = Infinity;
+    aniMinuteEnd();
+  }
+  aniLimit.sent.push({ at: Date.now(), cost });
+  if (Number.isFinite(aniLimit.remaining)) aniLimit.remaining = Math.max(0, aniLimit.remaining - cost);
+  aniLimit.count++;
 let res = null;
 try {
 res = await fetch(API, {
@@ -292,12 +317,16 @@ if (aniLimit.remaining <= 0) aniLimit.until = aniMinuteEnd();
 }
 if (res && res.status !== 429 && res.status < 500) {
 if (res.status === 401) throw Object.assign(new Error('AniList-Anmeldung abgelaufen, bitte neu verbinden'), { status: 401 });
+if (res.status === 403) throw Object.assign(new Error('AniList hat den Zugriff verweigert (z. B. privat, blockiert oder vorübergehend eingeschränkt).'), { status: 403 });
 const json = await res.json().catch(() => ({}));
 if (json.errors?.length) throw Object.assign(new Error(json.errors[0].message), { status: res.status });
 return fixTitles(json.data);
 }
 if (attempt >= (options.retries ?? RETRY_WAITS.length) || (!res && navigator.onLine === false)) throw new Error("AniList antwortet gerade nicht (es begrenzt, wie oft man fragen darf). Versuch es in einer Minute nochmal");
-if (res?.status === 429 || (!res && aniLimit.remaining <= 2)) { aniLimit.until = Math.max(aniLimit.until, aniMinuteEnd()); continue; }
+if (res?.status === 429 || (!res && aniLimit.remaining <= cost)) {
+  aniLimit.until = Math.max(aniLimit.until, res?.status === 429 ? aniRetryUntil(res) : aniMinuteEnd());
+  continue;
+}
 const status = document.querySelector('#list .status');
 if (status) status.textContent = 'AniList ist beschäftigt, neuer Versuch…';
 await new Promise(r => setTimeout(r, RETRY_WAITS[attempt]));
