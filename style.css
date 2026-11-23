@@ -1824,6 +1824,20 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
  .row:not(.compact) { column-gap: 7px; }
  .row:has(> .ep-stepper) > .links > .cr { font-size: 0; column-gap: 0; padding-inline: 10px; }
 }
+/* Desktop day headings: keep long absence summaries from pushing day actions out of place.
+   The full names remain available via the button tooltip and calendar dialog. */
+@media (min-width: 561px) {
+  .day h2 .away-note {
+    flex: 0 1 auto;
+    max-width: min(38ch, 32%);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+  }
+  .day h2 .day-span, .day h2 .day-none { flex: 0 0 auto; }
+  .day h2 .day-more { flex: 0 0 auto; }
+}
 /* U: on a phone a day's absence note goes on its own line under the date, so the day's buttons stay together */
 @media (max-width: 560px) {
  .day h2 > span:first-child { margin-inline-end: auto; }
