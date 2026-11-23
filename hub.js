@@ -277,34 +277,64 @@ const spotlightFactsQuery = `query ($id: Int) {
     title { english romaji }
   }
 }`;
-function spotlightFactsFor(id) {
-  const memory=spotlightFactsCache.get(id);
-  if(memory && Date.now()-memory.at<spotlightFactsTTL)return memory.data;
-  try{
-    const saved=JSON.parse(sessionStorage.getItem(spotlightFactsKey+id)||'null');
+function spotlightFactsFor(id, title) {
+  const key=id ? String(id) : 'title:'+norm(title);
+  if(!key)return null;
+  const memory=spotlightFactsCache.get(key);
+  const ttl=memory?.data ? spotlightFactsTTL : 10*60000;
+  if(memory && Date.now()-memory.at<ttl)return memory.data;
+  if(id)try{
+    const saved=JSON.parse(sessionStorage.getItem(spotlightFactsKey+key)||'null');
     if(saved && Date.now()-saved.at<spotlightFactsTTL && saved.data?.id===id){
-      spotlightFactsCache.set(id,saved);return saved.data;
+      spotlightFactsCache.set(key,saved);return saved.data;
     }
   }catch{}
-  if(!spotlightFactsPending.has(id)){
-    spotlightFactsPending.add(id);
+  if(!spotlightFactsPending.has(key)){
+    spotlightFactsPending.add(key);
+    const byTitle=!id;
+    const query=byTitle ? spotlightFactsQuery.replace('($id: Int)', '($search: String)').replace('Media(id: $id, type: ANIME)', 'Media(search: $search, type: ANIME)') : spotlightFactsQuery;
     fetch('https://graphql.anilist.co',{
       method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
-      body:JSON.stringify({query:spotlightFactsQuery,variables:{id}}),
+      body:JSON.stringify({query,variables:byTitle?{search:title}:{id}}),
       signal:AbortSignal.timeout(12000)
     }).then(async response=>{
       if(!response.ok)throw new Error('AniList '+response.status);
-      const data=(await response.json())?.data?.Media;
-      if(!data || data.id!==id)throw new Error('Keine bestätigten Anime-Daten');
+      const result=await response.json();
+      if(result.errors?.length)throw new Error(result.errors[0].message);
+      const data=result?.data?.Media;
+      if(!data?.id || (id && data.id!==id) ||
+        (byTitle && ![data.title?.english,data.title?.romaji].some(t=>norm(t)===norm(title))))
+        throw new Error('Keine verifizierte Anime-Zuordnung');
       const saved={at:Date.now(),data};
-      spotlightFactsCache.set(id,saved);
-      try{sessionStorage.setItem(spotlightFactsKey+id,JSON.stringify(saved));}catch{}
+      spotlightFactsCache.set(key,saved);
+      try{sessionStorage.setItem(spotlightFactsKey+key,JSON.stringify(saved));}catch{}
       refreshDataWidgets();
-    }).catch(()=>{spotlightFactsCache.set(id,{at:Date.now(),data:null});refreshDataWidgets();})
-      .finally(()=>spotlightFactsPending.delete(id));
+    }).catch(()=>{
+      // Temporary rate limits/network errors must not suppress facts for a whole week.
+      spotlightFactsCache.set(key,{at:Date.now(),data:null});
+      refreshDataWidgets();
+    }).finally(()=>spotlightFactsPending.delete(key));
   }
   return null;
 }
+function spotlightPlanFacts(pick,snapshot){
+  const relevant=(Array.isArray(snapshot?.days)?snapshot.days:[]).flatMap(d=>
+    Array.isArray(d?.rows)?d.rows.filter(r=>norm(r.title)===norm(pick.title)).map(r=>({...r,date:d.date})):[]
+  );
+  const facts=[];
+  if(relevant.length>1)facts.push(['📅','Diese Woche im Guckplan',
+    'Der Anime steht an '+new Set(relevant.map(r=>r.date)).size+' Tagen mit '+relevant.length+' geplanten Einträgen.']);
+  const season=seasonShows().find(x=>norm(x.english)===norm(pick.title)||norm(x.romaji)===norm(pick.title));
+  if(season?.premiere>0 && Number.isFinite(Number(season.premiere))){
+    const date=new Date(Number(season.premiere)*1000);
+    if(!Number.isNaN(date.getTime()))facts.push(['🎬','Serienpremiere',
+      date.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})+' laut Season-Katalog.']);
+  }
+  if(!facts.length && pick.episode)facts.push(['📺','Euer Guckplan',
+    'Aktuell ist '+String(pick.episode)+' für diese Woche eingetragen.']);
+  return facts;
+}
+
 function spotlightFactRows(data){
   if(!data)return [];
   const facts=[];
@@ -338,31 +368,36 @@ function renderSpotlight(panel){
   const info=el('span','hub-spotlight-info');
   info.append(el('span','hub-spotlight-kicker','✦ Diese Woche im Programm'));
   info.append(el('strong','hub-spotlight-title',pick.title));
-  const details=[pick.episode,pick.date&&new Date(pick.date+'T12:00:00Z').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric',timeZone:'UTC'}),pick.time].filter(Boolean);
+  // Older cached snapshots may still contain the viewers' names in the episode label.
+  const episode=(String(pick.episode||'').match(/^(?:Folge|Episode|Ep\\.?|E)\\s*\\d+(?:\\s*[-–]\\s*\\d+)?/i)||[])[0]||'';
+  const details=[episode,pick.date&&new Date(pick.date+'T12:00:00Z').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric',timeZone:'UTC'}),pick.time].filter(Boolean);
   if(details.length)info.append(el('span','hub-spotlight-meta',details.join(' · ')));
   feature.append(info);
   panel.append(feature);
   const aniId=spotlightAniId(pick);
-  const facts=aniId ? spotlightFactsFor(aniId) : null;
+  const facts=spotlightFactsFor(aniId,pick.title);
   const rows=spotlightFactRows(facts);
+  const displayRows=rows.length?rows:spotlightPlanFacts(pick,snap);
   const factSection=el('section','hub-spotlight-facts');
   factSection.append(el('b','hub-spotlight-facts-heading','✦ Wusstest du?'));
-  if(rows.length){
+  if(displayRows.length){
     const list=el('ul','hub-spotlight-facts-list');
-    for(const [emoji,label,value] of rows){
+    for(const [emoji,label,value] of displayRows){
       const li=el('li');
       li.append(el('span','hub-spotlight-fact-icon',emoji));
       const content=el('span');content.append(el('b','',label),el('span','',value));
       li.append(content);list.append(li);
     }
     factSection.append(list);
-    const source=el('a','hub-spotlight-source','Faktenquelle: AniList ↗');
-    source.href=facts.siteUrl?.startsWith('https://anilist.co/anime/')?facts.siteUrl:'https://anilist.co/anime/'+aniId;
-    source.target='_blank';source.rel='noopener noreferrer';
-    factSection.append(source);
+    if(facts){
+      const source=el('a','hub-spotlight-source','Faktenquelle: AniList ↗');
+      source.href=facts.siteUrl?.startsWith('https://anilist.co/anime/')?facts.siteUrl:'https://anilist.co/anime/'+facts.id;
+      source.target='_blank';source.rel='noopener noreferrer';
+      factSection.append(source);
+    }else factSection.append(el('span','hub-spotlight-source','Quelle: Guckplan / Season-Katalog · AniList-Fakten momentan nicht verfügbar'));
   }else{
     factSection.append(el('p','hub-widget-muted',
-      aniId && !spotlightFactsCache.has(aniId)?'Recherchiere Fakten auf AniList …':
+      !spotlightFactsCache.has(aniId?String(aniId):'title:'+norm(pick.title))?'Lade Hintergrundinfos von AniList …':
       'Zu diesem Titel sind gerade keine bestätigten Hintergrundinfos verfügbar.'));
   }
   panel.append(factSection);
