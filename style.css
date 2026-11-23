@@ -1939,3 +1939,57 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 .solo-later:is(.on,:hover,:focus-visible) { color:var(--accent); background:var(--today); }
 .solo-queue { margin-block:12px; }
 .solo-queue h2 { font-size:15px; }
+
+
+/* Visual refresh: clearer hierarchy without moving any controls or changing density.
+   The current day reads as a distinct section; active shows feel like cards. */
+#list .day.is-today:not(.empty) {
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg));
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 75%, transparent);
+  padding: 0 10px 6px 14px;
+  margin-inline: -10px;
+}
+#list .day.is-today:not(.empty) > h2 {
+  background: transparent;
+  border-radius: 12px;
+}
+#list .day.is-today h2 > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, var(--card));
+  color: var(--text);
+}
+#list .day:not(.is-today) h2 > span:first-child { font-weight: 650; }
+#list .day .row:not(.aired, .pause) {
+  border-color: color-mix(in srgb, var(--line) 88%, var(--accent));
+  box-shadow: 0 2px 8px rgb(0 0 0 / .055);
+}
+@media (hover: hover) {
+  #list .day .row:not(.aired, .pause):hover {
+    border-color: color-mix(in srgb, var(--accent) 65%, var(--line));
+    box-shadow: 0 4px 14px rgb(0 0 0 / .1);
+  }
+}
+#list .day .row:not(.aired, .pause) > img {
+  box-shadow: 0 3px 12px rgb(0 0 0 / .24);
+}
+.daystrip .today:not(.picked) {
+  background: color-mix(in srgb, var(--accent) 15%, var(--card));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 75%, transparent);
+}
+.daystrip .picked { box-shadow: 0 2px 7px rgb(0 0 0 / .14); }
+@media (max-width: 560px) {
+  #list .day.is-today:not(.empty) {
+    margin-inline: -6px;
+    padding-inline: 10px 6px;
+    border-radius: 14px;
+  }
+  #list .day.is-today h2 > span:first-child { min-height: 30px; padding: 4px 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #list .day .row { transition: none; }
+}
