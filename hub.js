@@ -17,6 +17,7 @@ const CATALOG = [
   {id:'roulette',title:'Catch-up-Los',desc:'Eine offene Serie als spontaner Vorschlag',size:'small',visible:false},
   {id:'hotseat',title:'Hot Seat',desc:'Wo eure echten AniList-Bewertungen auseinandergehen',size:'small',visible:false},
   {id:'timemachine',title:'Zeitmaschine',desc:'Ein Besuch in euren archivierten Guckplänen',size:'small',visible:false},
+  {id:'onthisday',title:'An diesem Tag',desc:'Dein heutiges Datum in früheren Anime-Seasons',size:'small',visible:false},
   {id:'note',title:'Notizzettel',desc:'Nur für dich auf diesem Gerät',size:'small'}
 ];
 const TOOLS = [
@@ -774,6 +775,151 @@ function renderTimeMachine(panel){
   panel.append(el('p','hub-widget-foot','Originaleintrag aus eurem Google Sheet · Zusagen sind Planungsdaten, kein Nachweis, dass die Folge gesehen wurde.'));
 }
 
+
+// "An diesem Tag": weekday matches for the same calendar date in older
+// seasons. Old Guckpläne are season-wide weekly schedules, not daily logs;
+// the UI explicitly distinguishes a reconstructed slot from a recorded watch.
+const onThisDayState={date:'',data:null,loading:false,error:''};
+const onThisDayMonths={winter:0,frühling:3,fruehling:3,frühjahr:3,spring:3,sommer:6,summer:6,herbst:9,fall:9};
+const onThisDayWeekdays=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const onThisDaySheet='1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
+function onThisDayDate(ymd){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(ymd))return null;
+  const [y,m,d]=ymd.split('-').map(Number);
+  const dt=new Date(Date.UTC(y,m-1,d,12));
+  return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?dt:null;
+}
+function onThisDayTab(tab,year,month){
+  const match=String(tab.title||'').match(/^Guckplan\s+(\S+)\s+(\d{4})/i);
+  if(!match||Number(match[2])!==year)return false;
+  const start=onThisDayMonths[match[1].toLowerCase()];
+  return start!==undefined&&month>=start&&month<start+3;
+}
+async function loadOnThisDay(){
+  const today=watchDay();
+  if(onThisDayState.date!==today){
+    Object.assign(onThisDayState,{date:today,data:null,loading:false,error:''});
+  }
+  if(onThisDayState.loading||onThisDayState.data||onThisDayState.error)return;
+  const cached=restoreDiscovery('hub.onthisday.v1:'+today);
+  if(cached){onThisDayState.data=cached;return;}
+  onThisDayState.loading=true;
+  try{
+    const date=onThisDayDate(today);
+    if(!date)throw Error('Datum konnte nicht gelesen werden');
+    const month=date.getUTCMonth(),day=date.getUTCDate(),thisYear=date.getUTCFullYear();
+    const cfgRes=await fetch('config.json',{cache:'no-cache'});
+    if(!cfgRes.ok)throw Error('Archivkonfiguration nicht erreichbar');
+    const key=(await cfgRes.json()).sheetsKey;
+    if(!key)throw Error('Archivzugang nicht eingerichtet');
+    const root='https://sheets.googleapis.com/v4/spreadsheets/'+onThisDaySheet;
+    const query='key='+encodeURIComponent(key);
+    const meta=await fetch(root+'?fields=sheets(properties(sheetId,title))&'+query,{signal:AbortSignal.timeout(12000)});
+    if(!meta.ok)throw Error('Archivverzeichnis ist gerade nicht erreichbar');
+    const tabs=(await meta.json()).sheets?.map(s=>s.properties).filter(p=>p&&typeof p.title==='string')||[];
+    const years=[...new Set(tabs.map(t=>Number(String(t.title).match(/^Guckplan\s+\S+\s+(\d{4})/i)?.[1])).filter(y=>y<thisYear&&y>2000))].sort((a,b)=>b-a);
+    const available=years.flatMap(year=>{
+      const corresponding=new Date(Date.UTC(year,month,day,12));
+      if(corresponding.getUTCMonth()!==month)return [];
+      const tab=tabs.find(t=>onThisDayTab(t,year,month));
+      return tab?[{year,day:corresponding,tab}]:[];
+    });
+    if(!available.length)throw Error('Für dieses Datum liegen noch keine früheren Season-Pläne vor');
+    const results=[];
+    let read=0;
+    for(const {year,day:historicDate,tab} of available.slice(0,8)){
+      const range=encodeURIComponent("'"+tab.title.replace(/'/g,"''")+"'!A1:AZ300");
+      let response;
+      try{response=await fetch(root+'/values/'+range+'?'+query,{signal:AbortSignal.timeout(12000)});}catch{continue;}
+      if(!response.ok)continue;
+      read++;
+      const rows=(await response.json()).values||[];
+      const start=rows.findIndex(row=>row.some(v=>String(v||'').trim()==='Anime Titel'));
+      if(start<0)continue;
+      const headings=rows[start].map(v=>String(v||'').trim());
+      const col=name=>headings.indexOf(name);
+      if(col('Anime Titel')<0||col('Tag')<0||col('Uhrzeit')<0)continue;
+      const peopleCols=headings.map((name,i)=>({name,i})).filter(c=>c.i>col('Uhrzeit')&&c.name);
+      const weekday=onThisDayWeekdays[historicDate.getUTCDay()];
+      const seen=new Set();
+      const shows=[];
+      for(const row of rows.slice(start+1)){
+        const title=String(row[col('Anime Titel')]||'').trim();
+        if(!title)break;
+        const scheduled=String(row[col('Tag')]||'').trim().slice(0,2).toLowerCase();
+        if(scheduled!==weekday.toLowerCase())continue;
+        const people=peopleCols.filter(p=>/^(ja|vielleicht)$/i.test(String(row[p.i]||'').trim())).map(p=>p.name);
+        if(!people.length)continue;
+        const unique=title.toLowerCase();
+        if(seen.has(unique))continue;
+        seen.add(unique);
+        shows.push({title,english:String(row[col('Eng Anime Titel')]||'').trim(),
+          time:String(row[col('Uhrzeit')]||'').trim(),people});
+      }
+      if(shows.length)results.push({
+        year,date:historicDate.toISOString().slice(0,10),season:tab.title.replace(/^Guckplan\s+/i,''),
+        gid:tab.sheetId,shows:shows.slice(0,60)
+      });
+    }
+    if(!read)throw Error('Die archivierten Pläne konnten momentan nicht geladen werden');
+    const data={results};
+    onThisDayState.data=data;saveDiscovery('hub.onthisday.v1:'+today,data);
+  }catch(error){onThisDayState.error=String(error.message||error);}
+  finally{onThisDayState.loading=false;refreshDataWidgets();}
+}
+function renderOnThisDay(panel){
+  panel.append(header('An diesem Tag','Zum Archiv ↗','wrapped.html','wrapped'));
+  const today=watchDay();
+  if(onThisDayState.date!==today)Object.assign(onThisDayState,{date:today,data:null,error:'',loading:false});
+  if(!onThisDayState.data){
+    discoveryMessage(panel,onThisDayState.error||'Suche im archivierten Guckplan nach dem heutigen Kalenderdatum …');
+    if(!onThisDayState.error&&!onThisDayState.loading)void loadOnThisDay();
+    if(onThisDayState.error){
+      const retry=el('button','hub-discovery-action','Erneut versuchen');
+      retry.type='button';retry.addEventListener('click',()=>{onThisDayState.error='';panel.replaceChildren();renderOnThisDay(panel);});
+      panel.append(retry);
+    }
+    return;
+  }
+  const results=onThisDayState.data.results||[];
+  if(!results.length){
+    discoveryMessage(panel,'Für diesen Kalendertag sind in den zugänglichen alten Season-Plänen keine passenden Wochen-Slots eingetragen.');
+    panel.append(el('p','hub-widget-foot','Nicht alle alten Pläne enthalten tagesgenaue Informationen. Es wird nichts ergänzt oder erfunden.'));
+    return;
+  }
+  const choiceKey='hub.onthisday.year:'+today;
+  const index=Math.max(0,Number(get(choiceKey))||0)%results.length,entry=results[index];
+  const formatted=new Date(entry.date+'T12:00:00Z').toLocaleDateString('de-DE',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  panel.append(el('span','hub-discovery-kicker','◷ '+formatted));
+  const holder=el('div','hub-onthisday-list');
+  const seed=Number(today.replace(/-/g,''))||0;
+  const start=entry.shows.length?seed%entry.shows.length:0;
+  const selection=[...entry.shows.slice(start),...entry.shows.slice(0,start)].slice(0,3);
+  for(const show of selection){
+    const item=el('div','hub-onthisday-show');
+    const title=show.english||show.title;
+    item.append(poster(title,sized(historicalCover(title),'medium'),'hub-discovery-poster'));
+    const details=el('div','hub-discovery-text');
+    details.append(el('strong','',title));
+    details.append(el('small','',[show.time,show.people.length+' eingeplant'].filter(Boolean).join(' · ')));
+    details.append(el('span','hub-onthisday-people',show.people.join(', ')));
+    item.append(details);holder.append(item);
+  }
+  panel.append(holder);
+  const actions=el('div','hub-discovery-actions');
+  const source=el('a','hub-discovery-source','Original-Guckplan ↗');
+  source.href='https://docs.google.com/spreadsheets/d/'+onThisDaySheet+'/edit#gid='+entry.gid;
+  source.target='_blank';source.rel='noopener noreferrer';actions.append(source);
+  const recap=el('a','hub-discovery-source','Season-Wrapped ↗');recap.href='wrapped.html?season='+encodeURIComponent(entry.season);actions.append(recap);
+  if(results.length>1){
+    const next=el('button','hub-discovery-action','Anderes Jahr ↻');next.type='button';
+    next.addEventListener('click',()=>{put(choiceKey,String((index+1)%results.length));panel.replaceChildren();renderOnThisDay(panel);});
+    actions.append(next);
+  }
+  panel.append(actions);
+  panel.append(el('p','hub-widget-foot','Rekonstruiert aus dem damaligen wöchentlichen Season-Plan: kein tagesgenaues Protokoll und keine Bestätigung, dass die Anime tatsächlich geschaut wurden.'));
+}
+
 function renderGames(panel){
   panel.append(header('Minispiele','Alle Spiele ↗','games.html','games'));
   const links=[['title','Titel-Rätsel','games.html#board',28],['cover','Cover-Quiz','cover-game.html',200],['synopsis','Inhalts-Rätsel','synopsis.html',150],['quiz','Anime-Quiz','trivia.html',285]];
@@ -929,7 +1075,7 @@ function renderNote(panel){
 }
 // Refresh data without tearing down the widget editor or the note textarea.
 function refreshDataWidgets(){
-  for(const id of ['today','availability','catchup','season','spotlight','games','weekpulse','roulette','hotseat','timemachine']){
+  for(const id of ['today','availability','catchup','season','spotlight','games','weekpulse','roulette','hotseat','timemachine','onthisday']){
     const panel=document.querySelector('[data-widget-id="'+id+'"]');
     if(!panel)continue;
     panel.replaceChildren();
@@ -943,6 +1089,7 @@ function refreshDataWidgets(){
     if(id==='roulette')renderRoulette(panel);
     if(id==='hotseat')renderHotSeat(panel);
     if(id==='timemachine')renderTimeMachine(panel);
+    if(id==='onthisday')renderOnThisDay(panel);
   }
 }
 function setEditing(value){
@@ -1005,6 +1152,7 @@ function render(){
     if(w.id==='roulette')renderRoulette(panel);
     if(w.id==='hotseat')renderHotSeat(panel);
     if(w.id==='timemachine')renderTimeMachine(panel);
+    if(w.id==='onthisday')renderOnThisDay(panel);
     if(w.id==='note')renderNote(panel);
     if(editing){
       panel.draggable=true;panel.classList.add('hub-widget-draggable');
