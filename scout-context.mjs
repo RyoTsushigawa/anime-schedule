@@ -69,6 +69,16 @@ export function weightedScouting(analysis,table) {
 
 // Identity in these PDFs is only a name, not a unique ID. Compare a name only
 // within the same club's sides, flag it as a possible match and show evidence.
+function teamLabel(name,group) {
+  const g=String(group||'');
+  if(/(?:männliche|männl\\.)\\s+Jugend\\s+A/i.test(g)&&!/jugend/i.test(name))
+    return name+' (A-Jugend)';
+  if(/(?:Alte Herren|Ü\\s*40|U40)/i.test(g)&&!/Alte Herren|Ü\\s*40/i.test(name))
+    return name+' (Ü40)';
+  if(/Ü\\s*32|U32/i.test(g)&&!/Ü\\s*32/i.test(name))
+    return name+' (Ü32)';
+  return name;
+}
 export function otherTeamAppearances(matches, team, player) {
   const homeClub=clubName(team),name=key(player);
   const count=new Map();
@@ -77,11 +87,12 @@ export function otherTeamAppearances(matches, team, player) {
     for(const side of [m.home,m.away]){
       if(!side?.name||clubName(side.name)!==homeClub)continue;
       if(!side.players?.some(p=>key(p.name)===name))continue;
-      const line=count.get(side.name)||{team:side.name,ids:new Set(),groups:new Set()};
+      const label=teamLabel(side.name,m.group);
+      const line=count.get(label)||{team:label,ids:new Set(),groups:new Set()};
       line.ids.add(m.id);
       if(m.date && (!line.latest || m.date > line.latest)) line.latest=m.date;
       if(m.group)line.groups.add(m.group);
-      count.set(side.name,line);
+      count.set(label,line);
     }
   }
   const appearances=[...count.values()].map(t=>({
