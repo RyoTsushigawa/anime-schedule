@@ -115,65 +115,69 @@
 .hub-note-area { flex:1; }
 @media(max-width:520px) { .hub-intro { align-items:center; } .hub-plan-link { padding:0 12px; } }
 
-/* Home screen (Nov 2026): the Hub may be warmer than the Plan. Everything takes its colour from the person's
-   accent and the theme; app tiles get one soft hue each, like icons on a phone. */
+
+/* Programmheft (Nov 2026): the Hub reads like a TV guide for the evening. Desktop first, colours from the
+   person's accent and the theme, no phone patterns. */
 .hub-page { background:
-  radial-gradient(1100px 520px at 12% -8%, color-mix(in srgb,var(--accent) 13%,transparent), transparent 65%),
-  radial-gradient(900px 480px at 100% 10%, color-mix(in srgb,var(--accent) 6%,transparent), transparent 60%),
-  var(--bg); background-attachment:fixed; }
-.hub-header { background:transparent; border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent); }
-.hub-intro { margin:6px 0 18px; align-items:end; }
-.hub-greet { display:grid; gap:2px; margin:0; font-size:clamp(24px,3.2vw,32px); letter-spacing:-.03em; line-height:1.15; }
-.hub-greet small { font-size:13px; font-weight:500; letter-spacing:0; color:var(--muted); }
-.hub-widgets { gap:14px; }
-.hub-widget { border-radius:20px; padding:16px 18px 18px; border-color:color-mix(in srgb,var(--line) 85%,transparent);
-  background:linear-gradient(180deg, color-mix(in srgb,var(--text) 3%,var(--card)), var(--card));
-  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 6%,transparent), 0 8px 24px rgba(0,0,0,.14); }
-.hub-widget-head { border-bottom:0; padding-bottom:0; margin-bottom:12px; }
-.hub-widget-head h2 { display:flex; align-items:center; gap:10px; font-size:15px; }
-.hub-widget-badge { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:9px; flex:none;
-  color:var(--accent); background:color-mix(in srgb,var(--accent) 15%,var(--card)); }
-.hub-widget-badge svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  radial-gradient(1000px 420px at 0% -10%, color-mix(in srgb,var(--accent) 10%,transparent), transparent 65%), var(--bg); }
+/* masthead: "Programm für Montag, 23. November" between two rules */
+.hub-intro { margin:4px 0 18px; padding:10px 0; border-block:1px solid var(--line); align-items:center; }
+.hub-intro .hub-issue { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:0; font-size:22px; letter-spacing:-.02em; }
+.hub-issue small { font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+.hub-widget { border-radius:12px; }
+.hub-widget-head { border-bottom:1px solid var(--line); padding-bottom:9px; margin-bottom:12px; }
+.hub-widget-head h2 { display:flex; align-items:center; gap:9px; font-size:12px; font-weight:750; letter-spacing:.1em; text-transform:uppercase; }
+.hub-widget-badge { display:inline-grid; place-items:center; color:var(--accent); }
+.hub-widget-badge svg, .hub-ch-icon svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
 
-/* Today: rows sit on soft pills; the next show gets a small tag */
-.hub-day-list { gap:4px; }
-.hub-day-item { border-bottom:0; padding:8px 10px; border-radius:12px; background:color-mix(in srgb,var(--text) 3%,transparent); }
-.hub-day-item:not(.hub-day-watched):first-child { background:color-mix(in srgb,var(--accent) 10%,transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 28%,transparent); }
-.hub-day-next { justify-self:start; margin-top:3px; padding:1px 8px; border-radius:99px; font-size:10.5px; font-weight:700; letter-spacing:.02em;
-  color:var(--accent-text); background:var(--accent); }
-.hub-day-done { padding:10px 12px; border-radius:12px; background:color-mix(in srgb,var(--green) 12%,transparent); }
-.hub-day-done::before { content:"✦ "; }
+/* the evening as a ribbon of time stops */
+.hub-ribbon { list-style:none; display:flex; margin:4px 0 14px; padding:0; }
+.hub-stop { flex:1; position:relative; display:grid; justify-items:start; gap:5px; }
+.hub-stop::before { content:""; position:absolute; top:5px; left:12px; right:0; height:2px; background:var(--line); }
+.hub-stop:last-child::before { display:none; }
+.hub-stop.is-done::before { background:color-mix(in srgb,var(--accent) 55%,var(--line)); }
+.hub-stop-dot { position:relative; width:12px; height:12px; border-radius:50%; border:2px solid var(--line); background:var(--card); }
+.hub-stop.is-done .hub-stop-dot { border-color:var(--accent); background:var(--accent); }
+.hub-stop.is-next .hub-stop-dot { border-color:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent); }
+.hub-stop-time { font-size:11px; font-weight:650; color:var(--muted); font-variant-numeric:tabular-nums; }
+.hub-stop.is-next .hub-stop-time { color:var(--accent); }
 
-/* App tiles */
-.hub-apps { display:grid; grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); gap:14px 8px; }
-.hub-app { display:grid; justify-items:center; gap:7px; padding:4px 2px; border-radius:14px; color:var(--text); text-decoration:none; text-align:center; }
-.hub-app-icon { display:grid; place-items:center; width:52px; height:52px; border-radius:16px;
-  color:hsl(var(--hue) 55% 72%);
-  background:linear-gradient(160deg, hsl(var(--hue) 35% 34% / .9), hsl(var(--hue) 30% 22% / .9));
-  box-shadow:inset 0 1px 0 hsl(var(--hue) 50% 80% / .22), 0 4px 12px rgba(0,0,0,.22);
-  transition:transform .18s cubic-bezier(.3,1.6,.5,1); }
-.hub-app-icon svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-.hub-app-label { font-size:11.5px; line-height:1.25; color:var(--muted); }
-.hub-app:hover .hub-app-icon, .hub-app:focus-visible .hub-app-icon { transform:translateY(-3px) scale(1.04); }
-.hub-app:hover .hub-app-label { color:var(--text); }
-.hub-app:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+/* shows as tickets: a time stub, a perforated edge, the title */
+.hub-day-list { gap:8px; }
+.hub-day-item { grid-template-columns:64px minmax(0,1fr) 24px; gap:0; padding:0; min-height:52px; border:1px solid var(--line); border-radius:10px; background:color-mix(in srgb,var(--text) 2%,var(--card)); overflow:hidden; }
+.hub-day-item:last-child { border-bottom:1px solid var(--line); }
+.hub-day-time { align-self:stretch; display:grid; place-items:center; font-size:13px; color:var(--text); border-right:2px dashed var(--line);
+  background:color-mix(in srgb,var(--text) 4%,var(--card)); }
+.hub-day-info { padding:8px 14px; }
+.hub-day-check { padding-right:10px; }
+.hub-day-item:not(.hub-day-watched):first-child { border-color:color-mix(in srgb,var(--accent) 50%,var(--line)); }
+.hub-day-item:not(.hub-day-watched):first-child .hub-day-time { color:var(--accent-text); background:var(--accent); border-right-color:color-mix(in srgb,var(--accent) 40%,var(--card)); }
+.hub-day-next { justify-self:start; margin-top:3px; font-size:10px; font-weight:750; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+.hub-day-next::before { content:"▸ "; }
+.hub-day-done { margin:4px 0; padding:10px 14px; border:1px dashed color-mix(in srgb,var(--green) 45%,var(--line)); border-radius:10px; color:var(--green); font-size:13px; font-weight:600; }
+.hub-day-done::before { content:"Sendeschluss · "; color:var(--muted); font-weight:500; }
 
-/* Notizzettel: a sticky note */
-.hub-widget.hub-sticky { --paper:color-mix(in srgb,#f3d36b 16%,var(--card)); background:var(--paper); border-color:color-mix(in srgb,#f3d36b 22%,var(--line));
-  transform:rotate(-.6deg); }
-.hub-sticky .hub-widget-badge { color:#d9a400; background:color-mix(in srgb,#f3d36b 22%,var(--card)); }
-.hub-sticky .hub-note-area { border:0; padding:4px 2px; background:repeating-linear-gradient(transparent 0 25px, color-mix(in srgb,var(--text) 9%,transparent) 25px 26px);
+/* tools and games as a numbered channel list */
+.hub-channels { display:grid; gap:2px; }
+.hub-channel { display:grid; grid-template-columns:24px 20px minmax(0,1fr) 14px; align-items:center; gap:10px; padding:8px 8px; border-radius:8px; color:var(--text); text-decoration:none; }
+.hub-channel + .hub-channel { border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent); }
+.hub-channel:hover, .hub-channel:focus-visible { background:color-mix(in srgb,var(--accent) 8%,transparent); text-decoration:none; }
+.hub-channel:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.hub-ch-num { font-size:11px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; }
+.hub-ch-icon { display:grid; place-items:center; color:var(--accent); }
+.hub-ch-text { display:grid; min-width:0; }
+.hub-ch-text b { font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hub-ch-text small { font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hub-ch-go { color:var(--muted); transition:transform .15s; }
+.hub-channel:hover .hub-ch-go { color:var(--accent); transform:translateX(2px); }
+.hub-widget-tools-edit { margin-top:auto; padding-top:10px; }
+
+/* the note: a slip of paper in the programme, no tilt */
+.hub-widget.hub-sticky { background:color-mix(in srgb,#f3d36b 9%,var(--card)); border-color:color-mix(in srgb,#f3d36b 18%,var(--line)); }
+.hub-sticky .hub-widget-badge { color:#d9a400; }
+.hub-sticky .hub-note-area { border:0; padding:2px 2px; background:repeating-linear-gradient(transparent 0 25px, color-mix(in srgb,var(--text) 8%,transparent) 25px 26px);
   line-height:26px; font-size:14px; min-height:104px; }
 .hub-sticky .hub-note-area:focus { outline:0; }
-
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .hub-app-icon { color:hsl(var(--hue) 45% 32%); background:linear-gradient(160deg, hsl(var(--hue) 70% 92%), hsl(var(--hue) 55% 84%)); box-shadow:0 3px 10px hsl(var(--hue) 40% 40% / .15); }
-  :root:not([data-theme="dark"]) .hub-widget { box-shadow:0 6px 20px rgba(30,30,60,.07); }
-}
-:root[data-theme="light"] .hub-app-icon { color:hsl(var(--hue) 45% 32%); background:linear-gradient(160deg, hsl(var(--hue) 70% 92%), hsl(var(--hue) 55% 84%)); box-shadow:0 3px 10px hsl(var(--hue) 40% 40% / .15); }
-:root[data-theme="light"] .hub-widget { box-shadow:0 6px 20px rgba(30,30,60,.07); }
-.hub-widgets.is-editing .hub-widget { transform:none; }
-@media (prefers-reduced-motion: reduce) { .hub-app-icon { transition:none; } .hub-app:hover .hub-app-icon { transform:none; } }
-@media(max-width:680px) { .hub-widget.hub-sticky { transform:none; } }
-.hub-intro .hub-greet { font-size:clamp(24px,3.2vw,32px); letter-spacing:-.03em; }
-@media(max-width:520px) { .hub-apps { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 4px; } .hub-app-icon { width:48px; height:48px; border-radius:15px; } .hub-app-label { font-size:11px; } }
+@media (prefers-reduced-motion: reduce) { .hub-ch-go { transition:none; } }
+@media(max-width:520px) { .hub-intro .hub-issue { font-size:18px; } .hub-day-item { grid-template-columns:56px minmax(0,1fr) 22px; } }
+@media(max-width:520px) { .hub-intro { flex-wrap:wrap; gap:10px; } .hub-intro .hub-issue { min-width:0; } }
