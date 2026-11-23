@@ -13,7 +13,8 @@ const CATALOG = [
   {id:'season',title:'Startet bald',desc:'Neue Serien, auf Wunsch nur deine',size:'wide'},
   {id:'spotlight',title:'Anime im Rampenlicht',desc:'Wöchentlich ein Anime aus dem Guckplan',size:'small',visible:false},
   {id:'games',title:'Minispiele',desc:'Direkt zu den Rätseln',size:'small'},
-  {id:'shortcuts',title:'Meine Tools',desc:'Deine Tools als kleine Fenster',size:'wide'},
+  {id:'weekpulse',title:'Wochenradar',desc:'Deine volle und deine ruhige Anime-Nacht',size:'small'},
+  {id:'roulette',title:'Catch-up-Los',desc:'Eine offene Serie als spontaner Vorschlag',size:'small',visible:false},
   {id:'note',title:'Notizzettel',desc:'Nur für dich auf diesem Gerät',size:'small'}
 ];
 const TOOLS = [
@@ -506,6 +507,78 @@ function renderCatchup(panel){
   }
   panel.append(el('p','hub-widget-foot',`Stand ${standOf(data.saved)} · keine Live-Abfrage`));
 }
+// Two home-screen insights from the actual schedule and tracker snapshots.
+// No generated stories, generic filler, or independently guessed availability.
+function renderWeekPulse(panel){
+  panel.append(header('Wochenradar','Zum Zeitplan ↗','./?view=week','today'));
+  const snapshot=readJson('hub.today.v1');
+  const days=Array.isArray(snapshot?.days)?snapshot.days.filter(d=>d&&/^\\d{4}-\\d{2}-\\d{2}$/.test(d.date)&&Array.isArray(d.rows)): [];
+  if(!days.length){
+    panel.append(el('p','hub-widget-muted','Noch kein Wochenplan auf diesem Gerät. Im Zeitplan laden, dann wird hier deine Anime-Woche sichtbar.'));
+    return;
+  }
+  const unique=[...new Map(days.map(d=>[d.date,d])).values()].sort((a,b)=>a.date.localeCompare(b.date));
+  const counted=unique.map(d=>({...d,n:d.rows.filter(r=>r&&!r.done).length,total:d.rows.length}));
+  const busy=[...counted].sort((a,b)=>b.n-a.n||a.date.localeCompare(b.date))[0];
+  const quiet=[...counted].sort((a,b)=>a.n-b.n||a.date.localeCompare(b.date))[0];
+  const all=counted.reduce((n,d)=>n+d.n,0);
+  const label=d=>new Date(d.date+'T12:00:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric'});
+  const summary=el('p','hub-pulse-total',String(all));
+  summary.append(el('span','',all===1?' noch offene Folge diese Woche':' noch offene Folgen diese Woche'));
+  panel.append(summary);
+  const list=el('div','hub-pulse-rows');
+  for(const [emoji,heading,d] of [['⚡','Vollster Abend',busy],['☁','Ruhigster Abend',quiet]]){
+    const row=el('div','hub-pulse-row');
+    row.append(el('span','hub-pulse-icon',emoji));
+    const copy=el('span');copy.append(el('small','',heading),el('b','',label(d)));
+    row.append(copy,el('strong','',d.n===0?'Frei':d.n+' offen'));list.append(row);
+  }
+  panel.append(list);
+  const note=el('p','hub-widget-foot','Aus deinem zuletzt geladenen Zeitplan · bereits abgehakte Folgen zählen nicht mit.');
+  if(!snapshot?.saved||Date.now()-Number(snapshot.saved)>15*60*1000)note.textContent+=' Datenstand möglicherweise älter.';
+  panel.append(note);
+}
+function renderRoulette(panel){
+  panel.append(header('Catch-up-Los','Alle offenen Folgen ↗','./?view=catchup','games'));
+  const data=readJson('hub.catchup.v1');
+  const entries=Array.isArray(data?.next)?data.next.filter(x=>x&&typeof x.title==='string'&&x.title.trim()&&Number(x.open)>0):[];
+  if(!entries.length){
+    panel.append(el('p','hub-widget-muted',data?.open===0?'Keine offenen Folgen – du bist auf dem Laufenden.':'Lade Catch-up einmal, dann kannst du hier eine Serie auslosen.'));
+    return;
+  }
+  const key='hub.roulette.choice.v1';
+  const draw=()=>{
+    let index=-1;
+    try{const saved=JSON.parse(get(key)||'null');if(saved?.owner===data.owner&&entries.some(x=>x.title===saved.title))index=entries.findIndex(x=>x.title===saved.title);}catch{}
+    return index;
+  };
+  let index=draw();
+  const feature=el('div','hub-roulette-feature');
+  const action=el('a','hub-roulette-open','Catch-up öffnen ↗');action.href='./?view=catchup';
+  const pick=()=>{
+    feature.replaceChildren();
+    if(index<0) {feature.append(el('p','hub-widget-muted','Welches Anime-Schicksal wartet heute?'));return;}
+    const item=entries[index];
+    feature.append(poster(item.title,sized(safeImg(item.cover)||coverByTitle(item.title),'medium'),'hub-roulette-poster'));
+    const text=el('span');text.append(el('strong','',item.title),el('small','',Math.max(0,Number(item.open))+' offene Folgen'+(Number(item.first)>0?' · ab Folge '+item.first:'')));
+    feature.append(text);
+  };
+  pick();panel.append(feature);
+  const button=el('button','hub-roulette-roll',index<0?'✦ Serie auslosen':'↻ Noch einmal losen');
+  button.type='button';
+  button.addEventListener('click',()=>{
+    if(entries.length===1)index=0;
+    else {
+      const choices=entries.map((_,i)=>i).filter(i=>i!==index);
+      index=choices[Math.floor(Math.random()*choices.length)];
+    }
+    put(key,JSON.stringify({owner:data.owner,title:entries[index].title}));
+    button.textContent='↻ Noch einmal losen';pick();
+  });
+  const controls=el('div','hub-roulette-actions');controls.append(button,action);panel.append(controls);
+  panel.append(el('p','hub-widget-foot','Nur Serien aus deinem Catch-up · ein Vorschlag, keine automatische Listenänderung.'));
+}
+
 function renderGames(panel){
   panel.append(header('Minispiele','Alle Spiele ↗','games.html','games'));
   const links=[['title','Titel-Rätsel','games.html#board',28],['cover','Cover-Quiz','cover-game.html',200],['synopsis','Inhalts-Rätsel','synopsis.html',150],['quiz','Anime-Quiz','trivia.html',285]];
@@ -661,7 +734,7 @@ function renderNote(panel){
 }
 // Refresh data without tearing down the widget editor or the note textarea.
 function refreshDataWidgets(){
-  for(const id of ['today','availability','catchup','season','spotlight','games','shortcuts']){
+  for(const id of ['today','availability','catchup','season','spotlight','games','weekpulse','roulette']){
     const panel=document.querySelector('[data-widget-id="'+id+'"]');
     if(!panel)continue;
     panel.replaceChildren();
@@ -671,7 +744,8 @@ function refreshDataWidgets(){
     if(id==='season')renderSeason(panel);
     if(id==='spotlight')renderSpotlight(panel);
     if(id==='games')renderGames(panel);
-    if(id==='shortcuts')renderShortcuts(panel);
+    if(id==='weekpulse')renderWeekPulse(panel);
+    if(id==='roulette')renderRoulette(panel);
   }
 }
 function setEditing(value){
@@ -729,9 +803,9 @@ function render(){
     if(w.id==='catchup')renderCatchup(panel);
     if(w.id==='season')renderSeason(panel);
     if(w.id==='spotlight')renderSpotlight(panel);
-    if(w.id==='catchup')renderCatchup(panel);
     if(w.id==='games')renderGames(panel);
-    if(w.id==='shortcuts')renderShortcuts(panel);
+    if(w.id==='weekpulse')renderWeekPulse(panel);
+    if(w.id==='roulette')renderRoulette(panel);
     if(w.id==='note')renderNote(panel);
     if(editing){
       panel.draggable=true;panel.classList.add('hub-widget-draggable');
