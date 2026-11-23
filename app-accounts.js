@@ -1,6 +1,15 @@
 // Main page, part 3: AniList/MAL lists and accounts, the menus, theme, accent and settings.
 // when each list was last loaded from AniList / MyAnimeList (shown next to Catch-up's refresh button)
 const listLoadedAt = new Map();
+ // Purge old public AniList list snapshots left by earlier app versions.
+ // Only profiles with a currently connected account may retain a local cache.
+ try {
+   const linked=new Set(accounts.filter(a=>a?.token && (a.provider||'anilist')==='anilist' && a.name)
+     .map(a=>a.name.toLowerCase()));
+   for(const key of Object.keys(localStorage))
+     if(key.startsWith('list:') && !linked.has(key.slice(5))) localStorage.removeItem(key);
+ } catch {}
+
 let catchupSnapshot = null;
 function catchupRefreshMessage(before, after) {
  if (!before || !after || before.scope !== after.scope) return 'Liste aktualisiert.';
