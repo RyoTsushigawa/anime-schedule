@@ -62,7 +62,21 @@ test('same abbreviated club name is distinct for youth and Ü40 by competition',
 
 test('cross-group config identifies real nuLiga pages without duplicating the base league',()=>{
   const cross=JSON.parse(readFileSync(new URL('../scout-cross-groups.json',import.meta.url),'utf8'));
-  assert(cross.length>=7);
+  // All ten leagues highlighted for Rei on the HVBerlin 2026/27 league page.
+  const marked = {
+    '495134': 'Oberliga Männer',
+    '495145': 'Verbandsliga Männer',
+    '495186': 'Landesliga Männer A',
+    '495165': 'Landesliga Männer B',
+    '495194': 'Bezirksoberliga Männer A',
+    '495168': 'Bezirksliga Männer A',
+    '495093': 'Bezirksliga Männer B',
+    '495170': 'Oberliga männliche Jugend A',
+    '495149': 'Oberliga Alte Herren Ü32',
+    '495167': 'Oberliga Alte Herren Ü40'
+  };
+  assert.equal(cross.length,10);
+  assert.deepEqual(Object.fromEntries(cross.map(g=>[g.group,g.name])),marked);
   assert(!cross.some(g=>g.group==='495171'));
   assert.equal(new Set(cross.map(g=>g.group)).size,cross.length);
   assert(cross.some(g=>/Jugend A/.test(g.name)));
