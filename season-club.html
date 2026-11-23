@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://s4.anilist.co; connect-src 'self' https://anime-season-preview-votes.shigeruhagano.workers.dev https://graphql.anilist.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Season Club · Anime Draft & Prediction Jar</title>
+<link rel="icon" href="icon-72.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="season-club.css">
+<script src="frame-guard.js"></script><script src="tool-theme.js" data-accent></script>
+<script defer src="common.js"></script><script defer src="identity.js"></script><script defer src="season-club.js"></script>
+</head>
+<body class="club-page">
+<header class="club-header"><a href="hub.html" class="club-back">← Mein Hub</a><span class="club-brand">SEASON CLUB ✦</span><a href="museum.html" class="club-back">Museum ↗</a></header>
+<main class="club-main">
+ <div class="club-mast"><span class="club-eyebrow">EURE NÄCHSTE SEASON</span><h1>Eine Season. Zwei Spiele.</h1><p>Vorhersagen versiegeln, Anime draften und später sehen, wer richtig lag. Mit echten Season-Daten und eurer Gruppe.</p></div>
+ <div class="club-toolbar"><label>Season <select id="clubSeason"></select></label><label>Du bist <select id="clubPerson"></select></label><button id="clubReload" class="club-button" type="button">↻ Aktualisieren</button></div>
+ <div id="clubIdentity" class="identity-box" role="group" aria-label="Identitätsbestätigung"></div>
+ <div id="clubAccess" class="identity-box" role="group"></div>
+ <div id="clubStatus" class="club-status" role="status" aria-live="polite">Lade die Season …</div>
+ <div class="club-tabs" role="tablist" aria-label="Spiel"><button type="button" id="tabJar" role="tab" aria-controls="jarPanel" aria-selected="true">🔮 Prediction Jar</button><button type="button" id="tabDraft" role="tab" aria-controls="draftPanel" aria-selected="false">🏆 Anime Draft</button></div>
+ <section id="jarPanel" role="tabpanel" class="club-panel">
+   <div class="club-panel-head"><div><span class="club-eyebrow">VERSIEGELTE PROGNOSEN</span><h2>Prediction Jar</h2><p>Vier Vorhersagen für die Season. Vor dem Start einreichen, bis zum Ende der Season verschlossen.</p></div><div class="club-seal" aria-hidden="true">✧</div></div>
+   <div class="club-countdown" id="jarTimer"></div><div class="club-roster" id="jarRoster"></div>
+   <form id="jarForm"><div id="jarQuestions" class="club-questions"></div><button id="jarSave" class="club-button club-button-primary" type="submit">Meine Vorhersagen versiegeln ✦</button></form>
+   <div id="jarResults" hidden></div>
+ </section>
+ <section id="draftPanel" role="tabpanel" class="club-panel" hidden>
+   <div class="club-panel-head"><div><span class="club-eyebrow">FANTASY ANIME LEAGUE</span><h2>Anime Draft</h2><p>Vier einzigartige Anime pro Person. Ein Titel kann nur in einem Team landen; keine doppelten Picks.</p></div><div class="club-seal" aria-hidden="true">★</div></div>
+   <div id="draftTimer" class="club-countdown"></div><div id="draftStandings" class="club-standings"></div>
+   <h3>Dein Team</h3><div id="draftChoices" class="club-draft-grid"></div>
+   <button id="draftSave" type="button" class="club-button club-button-primary">Mein Team speichern</button>
+   <p class="club-foot">Punktestand: öffentlicher AniList-Durchschnitt pro gedraftetem Titel (0–100). Noch unbewertete Anime bekommen keine erfundenen Punkte. Wertungen sind Momentaufnahmen und keine offiziellen Gewinner.</p>
+ </section>
+ <p class="club-foot">Beiträge werden gruppenweit gespeichert, sobald der Season-Worker mit diesen Funktionen bereitsteht. Verknüpfte Konten oder persönliche PINs bestätigen, wer speichert. Ohne Anmeldung kannst du öffentliche Ergebnisse ansehen.</p>
+</main>
+</body></html>
