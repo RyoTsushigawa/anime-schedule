@@ -11,6 +11,7 @@ const CATALOG = [
   {id:'availability',title:'Wer ist heute dabei',desc:'Abwesenheiten und Verspätungen von heute',size:'small'},
   {id:'catchup',title:'Catch-up',desc:'Deine zuletzt geladenen offenen Folgen',size:'small'},
   {id:'season',title:'Startet bald',desc:'Neue Serien, auf Wunsch nur deine',size:'wide'},
+  {id:'spotlight',title:'Anime im Rampenlicht',desc:'Wöchentlich ein Anime aus dem Guckplan',size:'small',visible:false},
   {id:'games',title:'Minispiele',desc:'Direkt zu den Rätseln',size:'small'},
   {id:'shortcuts',title:'Meine Tools',desc:'Deine Tools als kleine Fenster',size:'wide'},
   {id:'note',title:'Notizzettel',desc:'Nur für dich auf diesem Gerät',size:'small'}
@@ -34,6 +35,7 @@ const ICONS = {
   availability:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.3 3.1-5 6-5s5.2 1.7 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.3 4 1.9 4.5 4.8"/>',
   catchup:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5M12 7.5V12l3 2"/>',
   preview:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+  spotlight:'<path d="m12 2 2.4 6.1L21 10l-5 4.1 1.4 7-5.4-3.3-5.4 3.3 1.4-7L3 10l6.6-1.9z"/>',
   planner:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>',
   awards:'<path d="M8 21h8M12 16v5M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5.5h3V7a3 3 0 0 1-3 3M7 5.5H4V7a3 3 0 0 0 3 3"/>',
   tierlist:'<path d="M4 6h16M4 12h11M4 18h6"/>',
@@ -84,7 +86,7 @@ const readJson = key => { try { return JSON.parse(get(key)); } catch { return nu
 const standOf = saved => { const t=new Date(saved); return Number.isFinite(t.getTime()) ? t.toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'}) : 'aus dem Plan'; };
 const ids = new Set(CATALOG.map(w=>w.id));
 const STORE = 'hub.widgets.v1', TOOL_STORE = 'hub.selected.v1', NOTE_STORE = 'hub.note.v1';
-const defaults = () => CATALOG.map(w=>({...w,visible:true}));
+const defaults = () => CATALOG.map(w=>({...w,visible:w.visible!==false}));
 let widgets;
 try {
   const saved=JSON.parse(get(STORE));
@@ -213,6 +215,57 @@ function renderToday(panel){
   }
 }
 const SOON_KEY='hub.soon.mine.v1';
+// A deterministic weekly editorial pick from actual scheduled shows.
+// Artwork is only from the Plan's own cover URLs or AniList/LiveChart.
+// No synthesized assets, invented trivia, or extra external requests.
+function spotlightPick(snapshot,today=watchDay()){
+  const days=Array.isArray(snapshot?.days)?snapshot.days:[];
+  const current=days.filter(day=>day&&typeof day.date==='string'&&Array.isArray(day.rows)&&day.date>=today);
+  const week=current.length?current:days.filter(day=>day&&Array.isArray(day.rows));
+  const seen=new Set(), candidates=[];
+  for(const day of week)for(const row of day.rows){
+    if(!row||typeof row.title!=='string'||!row.title.trim())continue;
+    const key=norm(row.title);
+    if(!key||seen.has(key))continue;
+    seen.add(key);
+    candidates.push({...row,date:day.date});
+  }
+  if(!candidates.length&&snapshot?.date===today)
+    for(const row of snapshot.rows||[])if(typeof row?.title==='string'&&row.title.trim()&&!seen.has(norm(row.title))){
+      seen.add(norm(row.title));candidates.push({...row,date:today});
+    }
+  if(!candidates.length)return null;
+  candidates.sort((a,b)=>a.title.localeCompare(b.title,'de'));
+  // Same pick throughout the ISO week, regardless of reloads or widget order.
+  const iso=new Date(today+'T12:00:00Z');
+  const weekday=(iso.getUTCDay()+6)%7;
+  iso.setUTCDate(iso.getUTCDate()-weekday);
+  const seed=iso.toISOString().slice(0,10);
+  let hash=0;for(const char of seed)hash=(hash*31+char.charCodeAt(0))>>>0;
+  return candidates[hash%candidates.length];
+}
+function renderSpotlight(panel){
+  panel.append(header('Anime im Rampenlicht','Zum Zeitplan ↗','./?view=week','spotlight'));
+  const snap=readJson('hub.today.v1'),pick=spotlightPick(snap);
+  if(!pick){
+    panel.append(el('p','hub-widget-muted','Diese Woche ist noch kein Anime geladen. Öffne den Zeitplan, dann erscheint hier ein Titel aus eurer Auswahl.'));
+    return;
+  }
+  const cover=sized(coverOf(pick),'large');
+  const feature=el('a','hub-spotlight');feature.href='./?view=week';
+  feature.style.setProperty('--hue',hueOf(pick.title));
+  feature.append(poster(pick.title,cover,'hub-spotlight-poster'));
+  const info=el('span','hub-spotlight-info');
+  info.append(el('span','hub-spotlight-kicker','✦ Diese Woche im Programm'));
+  info.append(el('strong','hub-spotlight-title',pick.title));
+  const details=[pick.episode,pick.date&&new Date(pick.date+'T12:00:00Z').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric',timeZone:'UTC'}),pick.time].filter(Boolean);
+  if(details.length)info.append(el('span','hub-spotlight-meta',details.join(' · ')));
+  feature.append(info);
+  panel.append(feature);
+  const foot=el('p','hub-widget-foot','Aus dem zuletzt geladenen Guckplan · Titel wechselt wöchentlich.');
+  if(Date.now()-Number(snap?.saved)>15*60*1000)foot.textContent+=' Stand möglicherweise veraltet.';
+  panel.append(foot);
+}
 function renderSeason(panel){
   const head=header('Startet bald','Season Preview ↗','season-preview.html','preview');
   panel.append(head);
@@ -498,7 +551,7 @@ function renderNote(panel){
 }
 // Refresh data without tearing down the widget editor or the note textarea.
 function refreshDataWidgets(){
-  for(const id of ['today','availability','catchup','season','games','shortcuts']){
+  for(const id of ['today','availability','catchup','season','spotlight','games','shortcuts']){
     const panel=document.querySelector('[data-widget-id="'+id+'"]');
     if(!panel)continue;
     panel.replaceChildren();
@@ -506,6 +559,7 @@ function refreshDataWidgets(){
     if(id==='availability')renderAvailability(panel);
     if(id==='catchup')renderCatchup(panel);
     if(id==='season')renderSeason(panel);
+    if(id==='spotlight')renderSpotlight(panel);
     if(id==='games')renderGames(panel);
     if(id==='shortcuts')renderShortcuts(panel);
   }
@@ -564,6 +618,7 @@ function render(){
     if(w.id==='availability')renderAvailability(panel);
     if(w.id==='catchup')renderCatchup(panel);
     if(w.id==='season')renderSeason(panel);
+    if(w.id==='spotlight')renderSpotlight(panel);
     if(w.id==='catchup')renderCatchup(panel);
     if(w.id==='games')renderGames(panel);
     if(w.id==='shortcuts')renderShortcuts(panel);
