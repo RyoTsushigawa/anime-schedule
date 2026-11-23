@@ -57,7 +57,7 @@ async function get(url, binary = false) {
   }
 }
 
-export async function update(config, old, { fetchText = get, fetchPdf = url => get(url, true), log = console.log } = {}) {
+export async function update(config, old, { fetchText = get, fetchPdf = url => get(url, true), log = console.log, includeMatch = () => true } = {}) {
   const known = new Map((old.matches || []).map(m => [m.meeting || m.id, m]));
   const groups = [], matches = [];
   const failed = [];
@@ -70,7 +70,7 @@ export async function update(config, old, { fetchText = get, fetchPdf = url => g
     }
     const name = g.name || '';
     groups.push({ name, championship: g.championship, group: g.group, schedule });
-    for (const r of schedule.filter(r => r.meeting)) {
+    for (const r of schedule.filter(r => r.meeting && includeMatch(r, g))) {
       const have = known.get(r.meeting);
       if (have && have.result === r.result) { matches.push(have); continue; }
       try {
