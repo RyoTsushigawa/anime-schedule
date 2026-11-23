@@ -18,13 +18,13 @@
  <div id="clubStatus" class="club-status" role="status" aria-live="polite">Lade die Season …</div>
  <div class="club-tabs" role="tablist" aria-label="Spiel"><button type="button" id="tabJar" role="tab" aria-controls="jarPanel" aria-selected="true">🔮 Prediction Jar</button><button type="button" id="tabDraft" role="tab" aria-controls="draftPanel" aria-selected="false">🏆 Anime Draft</button></div>
  <section id="jarPanel" role="tabpanel" class="club-panel">
-   <div class="club-panel-head"><div><span class="club-eyebrow">VERSIEGELTE PROGNOSEN</span><h2>Prediction Jar</h2><p>Vier Vorhersagen für die Season. Vor dem Start einreichen, bis zum Ende der Season verschlossen.</p></div><div class="club-seal" aria-hidden="true">✧</div></div>
+   <div class="club-panel-head"><div><span class="club-eyebrow">VERSIEGELTE PROGNOSEN</span><h2>Prediction Jar</h2><p>Vier Vorhersagen für die Season – auch zu Fortsetzungen. Vor dem Start einreichen, bis zum Ende der Season verschlossen.</p></div><div class="club-seal" aria-hidden="true">✧</div></div>
    <div class="club-countdown" id="jarTimer"></div><div class="club-roster" id="jarRoster"></div>
    <form id="jarForm"><div id="jarQuestions" class="club-questions"></div><button id="jarSave" class="club-button club-button-primary" type="submit">Meine Vorhersagen versiegeln ✦</button></form>
    <div id="jarResults" hidden></div>
  </section>
  <section id="draftPanel" role="tabpanel" class="club-panel" hidden>
-   <div class="club-panel-head"><div><span class="club-eyebrow">FANTASY ANIME LEAGUE</span><h2>Anime Draft</h2><p>Vier einzigartige Anime pro Person. Ein Titel kann nur in einem Team landen; keine doppelten Picks.</p></div><div class="club-seal" aria-hidden="true">★</div></div>
+   <div class="club-panel-head"><div><span class="club-eyebrow">FANTASY ANIME LEAGUE</span><h2>Anime Draft</h2><p>Bis zu vier neue Anime pro Person. Fortsetzungen sind ausgeschlossen; jeder Titel darf nur einmal vergeben werden.</p></div><div class="club-seal" aria-hidden="true">★</div></div>
    <div id="draftTimer" class="club-countdown"></div><div id="draftStandings" class="club-standings"></div>
    <h3>Dein Team</h3><div id="draftChoices" class="club-draft-grid"></div>
    <div class="club-draft-actions"><button id="draftSave" type="button" class="club-button club-button-primary">Mein Team speichern</button><button id="draftRetry" type="button" class="club-button" hidden>↻ Verbindung prüfen</button></div>
