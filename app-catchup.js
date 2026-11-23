@@ -317,6 +317,22 @@ const ownRemote = !friend && !local && auth?.name?.toLowerCase()===user.toLowerC
 const { rows, ownPace, soloQueue } = catchupRows(entries, planShows, plan, local ? person : friend ? friendList.selectedOptions[0]?.dataset.person : soloPerson, ownRemote);
 if (current()) setPaceNav(ownPace.length);
 const openEpisodes = showCatchupCount(rows);
+// Hub only receives a small summary of the selected person's own loaded list.
+// Never persist another user's AniList entries, including private/blocked profiles.
+if (shown==='catchup' && !friend && (local || (auth?.name && user.toLowerCase()===auth.name.toLowerCase()))) {
+  try {
+    const distinct=[...new Map(rows.map(row=>[Number(row.m?.id),row])).values()];
+    localStorage.setItem('hub.catchup.v1',JSON.stringify({
+      saved:Date.now(), owner:local ? person : user,
+      provider:local ? 'Lokal' : provider,
+      open:Math.max(0,openEpisodes), series:distinct.length,
+      next:distinct.slice(0,3).map(row=>({
+        title:String(row.m?.title?.english||row.m?.title?.romaji||'').slice(0,140),
+        open:Math.max(0,Number(row.out)-Number(row.first)+1)
+      }))
+    }));
+  } catch {}
+}
 const snapshot = shown === 'catchup' ? {
  scope: JSON.stringify([user, provider, friend, person]), provider,
  rows: new Map(rows.map(({m,first,out}) => [m.id,{first,out}])),
