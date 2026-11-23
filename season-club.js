@@ -13,6 +13,35 @@ const questions=[
 let catalog={},entries=[],jar=null,draft=null,api='',selected=[],person='',updating=false,clubConnected=false,clubConnectionError='',draftSelectionOwner='',sequelChecking=false;
 const sequelTitle=title=>/(?:\b(?:season|staffel|part|cour|saison)\s*(?:[2-9]|1[0-9])\b|\b(?:[2-9](?:nd|rd|th)?|1[0-9](?:th)?)\s*(?:season|part|cour)\b|\b(?:second|third|fourth|fifth)\s+season\b|\b(?:II|III|IV|V)\s*$)/i.test(String(title||''));
 const excludedSequels=new Set();
+let sequelCheckError='';
+async function checkDraftSequels(){
+  sequelChecking=true;sequelCheckError='';drawDraft();
+  const ids=entries.map(e=>e.id);
+  const cacheKey='club.sequelCheck.v1:'+selectedSeason();
+  let cached=null;
+  try{cached=JSON.parse(sessionStorage.getItem(cacheKey)||'null');}catch{}
+  if(cached&&Date.now()-cached.at<12*3600000&&Array.isArray(cached.ids)){
+    cached.ids.forEach(id=>excludedSequels.add(id));
+    sequelChecking=false;drawDraft();return;
+  }
+  const found=[];
+  const query='query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids,type:ANIME){ id relations { edges { relationType } } } } }';
+  try{
+    for(let i=0;i<ids.length;i+=50){
+      const batch=ids.slice(i,i+50);
+      const res=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({query,variables:{ids:batch}}),signal:AbortSignal.timeout(12000)});
+      if(!res.ok)throw Error('AniList HTTP '+res.status);
+      const data=(await res.json()).data?.Page?.media;
+      if(!Array.isArray(data)||batch.some(id=>!data.some(e=>e?.id===id)))throw Error('AniList liefert unvollständige Anime-Daten');
+      for(const entry of data)if(entry.relations?.edges?.some(e=>e.relationType==='PREQUEL')){
+        excludedSequels.add(entry.id);found.push(entry.id);
+      }
+    }
+    try{sessionStorage.setItem(cacheKey,JSON.stringify({at:Date.now(),ids:found}));}catch{}
+  }catch(e){sequelCheckError=e.message||'AniList nicht erreichbar';}
+  finally{sequelChecking=false;drawDraft();}
+}
 const idOf=x=>Number(String(x.cover||'').match(/\/cover\/(?:small|medium|large)\/bx?(\d+)-/)?.[1])||0;
 const cover=x=>/^https:\/\/s4\.anilist\.co\//.test(x?.cover||'')?x.cover:'';
 const label=x=>x?.english||x?.romaji||'Unbekannt';
@@ -177,13 +206,15 @@ function drawDraft(){
    : !verified?'Bitte deine Identität oben bestätigen oder dein verbundenes Konto auf der Hauptseite anmelden.'
    : !api?'Keine Verbindung zum Season-Worker konfiguriert.'
    : !clubConnected?'Die gemeinsame Speicherung ist gerade nicht erreichbar. '+(clubConnectionError||'Verbindung prüfen.')
-   : sequelChecking?'Prüfe, welche Anime Fortsetzungen sind …'
+   : sequelChecking?'Prüfe Anime auf Fortsetzungen …'
+   : sequelCheckError?'Fortsetzungsprüfung fehlt: '+sequelCheckError+'. Bitte erneut prüfen.'
    : !selected.length?'Wähle bis zu vier neue Anime (keine Fortsetzungen).'
    : 'Bereit: '+selected.length+' von 4 Anime · Fortsetzungen sind ausgeschlossen.';
- $('draftSave').disabled=locked||!verified||!clubConnected||sequelChecking||!selected.length;
+ $('draftSave').disabled=locked||!verified||!clubConnected||sequelChecking||!!sequelCheckError||!selected.length;
  $('draftSave').textContent=locked?'Draft geschlossen':'Team speichern ('+selected.length+'/4)';
  hint.textContent=problem;
- retry.hidden=locked||clubConnected||!api;
+ retry.hidden=locked||(!api?true:clubConnected&&!sequelCheckError);
+ retry.textContent=sequelCheckError?'↻ Fortsetzungen prüfen':'↻ Verbindung prüfen';
 }
 async function load(){
  if(updating)return;updating=true;
@@ -191,6 +222,7 @@ async function load(){
  clubConnected=false;clubConnectionError='';
  catalogFor(selectedSeason());scoreCache.clear();
  drawDraft();
+ void checkDraftSequels();
  try{
   if(!api)throw Error('Der Season-Worker ist nicht konfiguriert.');
   const [j,d]=await Promise.all([request('jar'),request('draft')]);
@@ -242,7 +274,7 @@ $('tabDraft').onclick=()=>toggleTab('draft');
 $('clubPerson').onchange=()=>{renderIdentity();drawJar();drawDraft();};
 $('clubSeason').onchange=()=>load();
 $('clubReload').onclick=()=>load();
-$('draftRetry').onclick=()=>load();
+$('draftRetry').onclick=()=>sequelCheckError?checkDraftSequels():load();
 $('jarForm').onsubmit=async event=>{
  event.preventDefault();
  if(!person||!Identity.canAct(person)){status('Bitte zuerst deine Person bestätigen.');return;}
