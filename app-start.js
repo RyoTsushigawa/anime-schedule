@@ -726,7 +726,6 @@ function fullSyncMessage(message) {
   const status = $('fullSyncStatus');
   if (status) status.textContent = message;
 }
-const statusRank = { PLANNING:0, CURRENT:1, REPEATING:1, PAUSED:1, DROPPED:1, COMPLETED:2 };
 function syncMergedStatus(source, target) {
   // On a brand-new entry copy the source status. Existing statuses should
   // change only when the progress owner is unambiguous, or both are completed.
@@ -740,6 +739,8 @@ function syncMergedStatus(source, target) {
 async function reconcileListPair({ ani, mal, key }, automatic = false) {
   if (fullSyncRunning || bulkSaving || pendingChanges.size) return;
   fullSyncRunning = true;
+  bulkSaving = true;
+  syncSavingButtons();
   $('fullSyncButton').disabled = true;
   let changed = 0, skipped = 0, failed = 0, total = 0;
   try {
@@ -800,7 +801,7 @@ async function reconcileListPair({ ani, mal, key }, automatic = false) {
       }
       if ((changed+failed) % 10 === 0) fullSyncMessage(`Abgleich läuft: ${changed} aktualisiert, ${failed} fehlgeschlagen …`);
     }
-    if (!failed && !skipped) stash.set(FULL_SYNC_LAST, JSON.stringify({key,at:Date.now()}));
+    if (!failed) stash.set(FULL_SYNC_LAST, JSON.stringify({key,at:Date.now()}));
     fullSyncMessage(`Abgleich fertig: ${changed} Aktualisierungen, ${failed} Fehler, ${skipped} ohne eindeutige AniList-ID. Nichts gelöscht.`);
     if (auth === ani || auth === mal) {
       myProgress.clear();knownEntries.clear();
@@ -811,6 +812,8 @@ async function reconcileListPair({ ani, mal, key }, automatic = false) {
     fullSyncMessage('Abgleich nicht abgeschlossen: '+error.message);
   } finally {
     fullSyncRunning = false;
+    bulkSaving = false;
+    syncSavingButtons();
     $('fullSyncButton').disabled = false;
   }
 }
