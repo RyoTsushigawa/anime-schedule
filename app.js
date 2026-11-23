@@ -392,16 +392,29 @@ let saved = savedWeek(start);
 if (saved && saved.ids && (!ids || ids.some(id => !saved.ids.includes(id)))) saved = null;
 if (saved && Date.now() - saved.time < WEEK_CACHE_MS) return saved.items;
 if (saved) {
-downloadAirings(start, ids).then(items => {
-fallbackWeeks.delete(start.getTime());
-storeWeek(storeKey, items, ids);
-const noted = setNote(storeKey, null);
-if (JSON.stringify(items) !== JSON.stringify(saved.items)) {
-cache.set(start.getTime() + (ids ? ':' + ids.join(',') : ''), Promise.resolve(items));
-load(true);
-} else if (noted) load(true);
-}, () => { if (setNote(storeKey, `${unreachable('AniList')}: Sendetermine vom ${savedAt(saved.time)}.`)) load(true); });
-return saved.items;
+  // Keep displaying the cached schedule while a background refresh retries.
+  // A temporary AniList rate limit is informational, not a broken watch plan.
+  const refreshSaved = (wait = 60000) => {
+    downloadAirings(start, ids).then(items => {
+      fallbackWeeks.delete(start.getTime());
+      storeWeek(storeKey, items, ids);
+      const noted = setNote(storeKey, null);
+      if (JSON.stringify(items) !== JSON.stringify(saved.items)) {
+        cache.set(start.getTime() + (ids ? ':' + ids.join(',') : ''), Promise.resolve(items));
+        load(true);
+      } else if (noted) load(true);
+    }, () => {
+      if (setNote(storeKey, `~AniList ist gerade beschäftigt · Sendezeiten vom ${savedAt(saved.time)} werden weiter angezeigt; automatischer neuer Versuch.`)) load(true);
+      setTimeout(() => {
+        // A newer refresh or a different week may already have replaced this cache.
+        const latest = savedWeek(start);
+        if (document.hidden || !latest || latest.time !== saved.time) return;
+        refreshSaved(Math.min(wait * 2, 900000));
+      }, wait);
+    });
+  };
+  refreshSaved();
+  return saved.items;
 }
 let items;
 try {
@@ -445,7 +458,7 @@ const from = Math.floor(start / 1000) - 1;
 const to = Math.floor(end / 1000);
 const items = [];
 for (let page = 1; ; page++) {
-const data = await anilist(ids ? PLAN_QUERY : QUERY, { page, from, to, ...(ids && { ids }) }, undefined, { retries: 0, timeout: 8000 });
+const data = await anilist(ids ? PLAN_QUERY : QUERY, { page, from, to, ...(ids && { ids }) }, undefined, { retries: 1, timeout: 12000 });
 items.push(...data.Page.airingSchedules);
 if (!data.Page.pageInfo.hasNextPage) return items;
 }
