@@ -19,6 +19,40 @@ const TOOLS = [
   ['boerse','Börse','boerse.html'],['troddl','Troddl','troddl.html'],
   ['advent','Advent','advent.html'],['games','Spiele','games.html']
 ];
+const ICONS = {
+  today:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  games:'<path d="M6 9h12a4 4 0 0 1 0 8c-1.5 0-2.3-1-3-2H9c-.7 1-1.5 2-3 2a4 4 0 0 1 0-8Z"/><path d="M8 11v3M6.5 12.5h3M15.5 12h.01M17.5 13.5h.01"/>',
+  shortcuts:'<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>',
+  note:'<path d="M5 4h14v10l-6 6H5z"/><path d="M13 20v-6h6M8 8h8M8 11h5"/>',
+  title:'<path d="M5 7V5h14v2M12 5v14M9 19h6"/>',
+  cover:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  synopsis:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7h6M9 10h4"/>',
+  quiz:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6M12 16.8h.01"/>',
+  catchup:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5M12 7.5V12l3 2"/>',
+  preview:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+  planner:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+  awards:'<path d="M8 21h8M12 16v5M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5.5h3V7a3 3 0 0 1-3 3M7 5.5H4V7a3 3 0 0 0 3 3"/>',
+  tierlist:'<path d="M4 6h16M4 12h11M4 18h6"/>',
+  wrapped:'<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M12 9v12M3 13h18M12 9C10 5 6.5 5 6.5 7.3S12 9 12 9s5.5-.6 5.5-1.7S14 5 12 9"/>',
+  boerse:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  troddl:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M15 17h4M17 15v4"/>',
+  advent:'<path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'
+};
+const icon = name => { const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.innerHTML=ICONS[name]||ICONS.shortcuts;return s; };
+// a channel list, like a TV guide: number, symbol, name and what it's for
+const DESCS = {
+  title:'Errate den Anime am Titel', cover:'Errate den Anime am Cover', synopsis:'Errate den Anime am Inhalt', quiz:'Fragen rund um Anime',
+  catchup:'Verpasste Folgen nachholen', preview:'Die neue Season ansehen', planner:'Gemeinsame Guckzeiten planen',
+  awards:'Die Awards der Gruppe', tierlist:'Deine Season-Rangliste', wrapped:'Deine Season in Zahlen',
+  boerse:'Die Anime-Börse', troddl:'Troddl spielen', advent:'Der Adventskalender', games:'Alle Minispiele'
+};
+const channel = (key,label,href,n) => {
+  const a=el('a','hub-channel');a.href=href;
+  const ic=el('span','hub-ch-icon');ic.append(icon(key));
+  const text=el('span','hub-ch-text');text.append(el('b','',label));if(DESCS[key])text.append(el('small','',DESCS[key]));
+  a.append(el('span','hub-ch-num',String(n).padStart(2,'0')),ic,text,el('span','hub-ch-go','▸'));
+  return a;
+};
 const ids = new Set(CATALOG.map(w=>w.id));
 const STORE = 'hub.widgets.v1', TOOL_STORE = 'hub.selected.v1', NOTE_STORE = 'hub.note.v1';
 const defaults = () => CATALOG.map(w=>({...w,visible:true}));
@@ -47,16 +81,18 @@ function move(id,offset) {
   if(i<0||j<0||j>=widgets.length)return;
   [widgets[i],widgets[j]]=[widgets[j],widgets[i]];save();render();
 }
-function header(title,moreLabel,moreHref){
+function header(title,moreLabel,moreHref,iconName){
   const head=el('div','hub-widget-head');
-  head.append(el('h2','',title));
+  const h=el('h2');
+  if(iconName){const b=el('span','hub-widget-badge');b.append(icon(iconName));h.append(b);}
+  h.append(title);head.append(h);
   if(moreHref){const a=el('a','hub-widget-more',moreLabel);a.href=moreHref;head.append(a);}
   return head;
 }
 const DAY_VIEW_KEY='hub.today.full.v1';
 let showFullDay=get(DAY_VIEW_KEY)==='1';
 function renderToday(panel){
-  const head=header('Heute im Plan','Zeitplan öffnen ↗','./');
+  const head=header('Heute im Programm','Im Plan abhaken ↗','./','today');
   const viewButton=el('button','hub-day-view-toggle',showFullDay?'Nur offene':'Ganzer Tag');
   viewButton.type='button';
   viewButton.setAttribute('aria-pressed',String(showFullDay));
@@ -79,12 +115,25 @@ function renderToday(panel){
     body.append(el('p','hub-widget-muted','Öffne den Zeitplan, um die heutigen Termine hier anzuzeigen.'));return;
   }
   const stamp=new Date(snapshot.saved);
-  body.append(el('p','hub-widget-muted',(snapshot.mode==='group'?'Gruppe':'Solo'+(snapshot.person?' · '+snapshot.person:''))+' · Stand '+(Number.isFinite(stamp.getTime())?stamp.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'aus dem Plan')));
+  const status=el('p','hub-widget-muted hub-day-status',(snapshot.mode==='group'?'Gruppe':'Solo'+(snapshot.person?' · '+snapshot.person:''))+' · Stand '+(Number.isFinite(stamp.getTime())?stamp.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'aus dem Plan'));
+  status.title='Stand vom letzten Öffnen des Plans in diesem Browser, keine Live-Daten';
+  body.append(status);
   if(!snapshot.rows.length){body.append(el('p','hub-widget-muted','Heute ist in dieser Ansicht nichts geplant.'));return;}
   const remaining=snapshot.rows.filter(row=>row&&!row.done);
+  // the evening as a ribbon: one stop per time slot; filled = all watched, accent = next
+  const slots=[...new Map(snapshot.rows.filter(r=>r&&r.time).map(r=>[r.time,[]])).keys()];
+  if(slots.length>1){
+    const ribbon=el('ol','hub-ribbon');ribbon.setAttribute('aria-hidden','true');
+    for(const time of slots){
+      const at=snapshot.rows.filter(r=>r&&r.time===time);
+      const stop=el('li','hub-stop'+(at.every(r=>r.done)?' is-done':'')+(remaining[0]&&remaining[0].time===time?' is-next':''));
+      stop.append(el('span','hub-stop-dot'),el('span','hub-stop-time',time));ribbon.append(stop);
+    }
+    body.append(ribbon);
+  }
   const shown=showFullDay?snapshot.rows:remaining;
   if(!shown.length){
-    body.append(el('p','hub-widget-muted','Alles abgehakt! Im Modus „Ganzer Tag“ kannst du auch die gesehenen Folgen anzeigen.'));
+    body.append(el('p','hub-day-done','Alles abgehakt für heute.'));
   } else {
     const list=el('ul','hub-day-list');
     for(const row of shown.slice(0,showFullDay?30:5)){
@@ -94,32 +143,33 @@ function renderToday(panel){
       const info=el('span','hub-day-info');
       info.append(el('strong','',row.title));
       if(row.episode)info.append(el('small','',row.episode));
+      if(!row.done&&row===remaining[0])info.append(el('span','hub-day-next','Als Nächstes'));
       li.append(info);
-      const state=el('span','hub-day-check',row.done?'✓':'○');
-      state.title=row.done?'Im Plan als gesehen markiert':'Im Plan noch nicht abgehakt';
-      state.setAttribute('aria-label',state.title);li.append(state);list.append(li);
+      // read-only: only watched rows get a mark, so nothing here looks like a box to tick
+      const state=el('span','hub-day-check',row.done?'✓':'');
+      if(row.done){state.title='Im Plan als gesehen markiert';state.setAttribute('aria-label',state.title);}
+      li.append(state);list.append(li);
     }
     body.append(list);
     if(shown.length>(showFullDay?30:5))body.append(el('p','hub-widget-muted',`+${shown.length-(showFullDay?30:5)} weitere Folgen · Im Plan öffnen`));
   }
-  if(!showFullDay&&snapshot.rows.length!==remaining.length)
-    body.append(el('p','hub-widget-muted',`${snapshot.rows.length-remaining.length} abgehakte Folge(n) ausgeblendet`));
-  body.append(el('p','hub-widget-foot','Stand vom letzten Öffnen des Plans · Für Abhaken, Rückgängig und Synchronisierung den Zeitplan öffnen.'));
+  const hidden=snapshot.rows.length-remaining.length;
+  if(!showFullDay&&hidden)status.textContent+=` · ${hidden} gesehen ausgeblendet`;
 }
 
 function renderGames(panel){
-  panel.append(header('Minispiele','Alle Spiele ↗','games.html'));
-  const links=[['Titel-Rätsel','games.html#board'],['Cover-Quiz','cover-game.html'],['Inhalts-Rätsel','synopsis.html'],['Anime-Quiz','trivia.html']];
-  const wrap=el('div','hub-widget-links');
-  for(const [label,href] of links){const a=el('a','hub-widget-link',label);a.href=href;wrap.append(a);}
+  panel.append(header('Minispiele','Alle Spiele ↗','games.html','games'));
+  const links=[['title','Titel-Rätsel','games.html#board'],['cover','Cover-Quiz','cover-game.html'],['synopsis','Inhalts-Rätsel','synopsis.html'],['quiz','Anime-Quiz','trivia.html']];
+  const wrap=el('div','hub-channels');
+  links.forEach(([key,label,href],i)=>wrap.append(channel(key,label,href,i+1)));
   panel.append(wrap);
 }
 function renderShortcuts(panel){
-  panel.append(header('Meine Tools','Anpassen',null));
-  const wrap=el('div','hub-widget-links');
+  panel.append(header('Meine Tools','Anpassen',null,'shortcuts'));
+  const wrap=el('div','hub-channels');
   for(const id of toolOrder.filter(id=>toolSelected.has(id))){
     const t=TOOLS.find(t=>t[0]===id);if(!t)continue;
-    const a=el('a','hub-widget-link',t[1]);a.href=t[2];wrap.append(a);
+    wrap.append(channel(id,t[1],t[2],wrap.children.length+1));
   }
   if(!wrap.children.length)wrap.append(el('p','hub-widget-muted','Noch keine Tools ausgewählt.'));
   panel.append(wrap);
@@ -128,7 +178,8 @@ function renderShortcuts(panel){
   panel.append(btn);
 }
 function renderNote(panel){
-  panel.append(header('Notizzettel'));
+  panel.classList.add('hub-sticky');
+  panel.append(header('Notizzettel',null,null,'note'));
   const area=el('textarea','hub-note-area');area.rows=4;area.maxLength=2000;area.placeholder='Deine Notiz …';area.setAttribute('aria-label','Persönliche Notiz');area.value=get(NOTE_STORE)||'';
   area.addEventListener('input',()=>put(NOTE_STORE,area.value));
   panel.append(area);
@@ -194,6 +245,12 @@ function render(){
   $('hubEmpty').hidden=canvas.children.length>0;
   if(editing)renderEditor();
 }
+(()=>{
+  const now=new Date();
+  // the watch day runs until 06:00 Berlin, like the Plan
+  const day=new Date(now.getTime()-6*3600000);
+  $('hubDate').textContent=day.toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'long'});
+})();
 $('hubCustomize').addEventListener('click',()=>setEditing($('hubEditor').hidden));
 $('hubReset').addEventListener('click',()=>{
   if(!confirm('Widget-Auswahl, Größe und Reihenfolge zurücksetzen? Notiz und Tool-Favoriten bleiben erhalten.'))return;
