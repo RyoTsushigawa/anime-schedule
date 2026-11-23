@@ -1,7 +1,7 @@
 // Gegner-Scout page: Rei only (AniList login in this browser). The reports come from scout-data.json (fetched
 // from nuLiga every day by scout-data.yml); PDFs added here by hand stay in this browser.
 import { readReport, analyse, teamsByCount, league, report, shortName, signed } from './scout-core.mjs';
-import { standings, weightedScouting, otherTeamAppearances } from './scout-context.mjs';
+import { standings, weightedScouting, otherTeamAppearances, clubName } from './scout-context.mjs';
 
 const $ = id => document.getElementById(id);
 const OWN = 'scoutMatches', OPP = 'scoutTeam', MINE = 'scoutMyTeam';
@@ -109,7 +109,7 @@ function gameList(a) {
 }
 
 // Additional tables deliberately keep raw match values alongside optional adjusted ones.
-function opponentStrengthCard(a, tableInfo, context) {
+function opponentStrengthCard(a, context) {
   const info=el('p', { className: 'scout-note', textContent:
     'Die Platzierung stammt aus dem aktuellen Spielplan derselben Staffel (2/1/0 Punkte, dann Tordifferenz). ' +
     'Gewertete, ausgefallene und offene Spiele ohne reguläres Ergebnis werden nicht geschätzt. ' +
@@ -135,11 +135,8 @@ function appearancesCard(a,matches) {
   const evidence=a.players.map(p=>({player:p,...otherTeamAppearances(matches,a.team,p.name)}));
   const seen=evidence.filter(p=>p.other.length);
   const sampled=new Set(matches.flatMap(m=>[m.home?.name,m.away?.name]).filter(Boolean));
-  const clubs=[...sampled].filter(t=>t!==a.team &&
-    // only display another side of the same club; no claims from names across clubs
-    t.toLocaleLowerCase('de').replace(/\\s+(?:II|III|IV|V|VI|VII|VIII|IX|XII?)$/i,'')===
-    a.team.toLocaleLowerCase('de').replace(/\\s+(?:II|III|IV|V|VI|VII|VIII|IX|XII?)$/i,''));
-  const note='Nur tatsächliche Kadernennungen aus den geladenen nuLiga-Spielberichten einschließlich manuell hinzugefügter PDFs. '+
+  const clubs=[...sampled].filter(t=>t!==a.team && clubName(t)===clubName(a.team));
+    const note='Nur tatsächliche Kadernennungen aus den geladenen nuLiga-Spielberichten einschließlich manuell hinzugefügter PDFs. '+
     'Namensgleichheit ist keine sichere Identifikation; „wahrscheinliches Hauptteam“ ist eine Schätzung nach der Zahl der Kadernennungen. '+
     'Eine fehlende Nennung beweist NICHT, dass jemand nicht in der A-Jugend, Ü32/Ü40 oder einer weiteren Mannschaft spielt.';
   const lines=[`${seen.length} von ${a.players.length} Spielern mit möglichen zusätzlichen Mannschaftseinsätzen in den vorhandenen Berichten.`,
@@ -207,7 +204,7 @@ function draw() {
     if (s.charts) parts.push(el('details', { className: 'scout-more' }, el('summary', { textContent: 'Tordifferenz im Verlauf (Grafik)' }),
       el('div', { className: 'scout-flows' }, a.flows.map(f => flowChart(f, a.team)))));
     return card(s.title, ...parts);
-  }).flatMap((section,index)=>index===0 ? [section,opponentStrengthCard(a,ranked,context),appearancesCard(a,matches)] : [section]));
+  }).flatMap((section,index)=>index===0 ? [section,opponentStrengthCard(a,context),appearancesCard(a,matches)] : [section]));
 }
 
 // ---------- hover tips for the charts ----------
