@@ -50,8 +50,25 @@ async function sheetMetadata(fetch, key, tabs) {
 }
 
 export async function backup({ fetch = globalThis.fetch, dir, key } = {}) {
-  const html = await (await fetch(SHEET + '/htmlview')).text();
-  const tabs = tabsFromHtml(html);
+  // The HTML view omits tabs hidden behind Google Sheets' "All sheets" menu.
+  // The API inventory includes sheet properties for visible AND hidden tabs.
+  let tabs = [];
+  if (key) try {
+    const response = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}?fields=sheets(properties(sheetId,title,hidden))&key=${encodeURIComponent(key)}`,
+      { headers: { Referer: 'https://ryotsushigawa.github.io/anime-schedule/' } });
+    if (!response.ok) throw new Error('Google Sheets API HTTP '+response.status);
+    const data = await response.json();
+    tabs = (data.sheets || []).map(s => ({
+      name: String(s.properties?.title || '').trim(),
+      gid: String(s.properties?.sheetId || ''),
+      hidden: !!s.properties?.hidden
+    })).filter(t => t.name && /^\d+$/.test(t.gid));
+  } catch (error) { console.warn('Vollständiges Tab-Verzeichnis nicht erreichbar:', error.message); }
+  if (!tabs.length) {
+    const html = await (await fetch(SHEET + '/htmlview')).text();
+    tabs = tabsFromHtml(html).map(t => ({ ...t, hidden: null }));
+    console.warn('Backup verwendet nur HTML-Tabs; versteckte Sheets können fehlen.');
+  }
   if (!tabs.length) throw new Error('Keine Tabs im Sheet gefunden (Link-Freigabe aus?)');
   // download everything first: on any error nothing is overwritten
   const files = [];
@@ -65,7 +82,7 @@ export async function backup({ fetch = globalThis.fetch, dir, key } = {}) {
   catch (e) { console.warn('Ausgeblendete Zeilen und Farben nicht gelesen:', e.message); }
   await mkdir(dir, { recursive: true });
   for (const { file, csv } of files) await writeFile(new URL(file, dir), csv.endsWith('\n') ? csv : csv + '\n');
-  const index = { sheet: SHEET, tabs: files.map(({ tab, file }) => ({ name: tab.name, gid: tab.gid, file, ...meta[tab.gid] })) };
+  const index = { sheet: SHEET, tabs: files.map(({ tab, file }) => ({ name: tab.name, gid: tab.gid, hidden: tab.hidden, file, ...meta[tab.gid] })) };
   await writeFile(new URL('index.json', dir), JSON.stringify(index, null, 1) + '\n');
   return index;
 }
