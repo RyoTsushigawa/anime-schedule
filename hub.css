@@ -594,3 +594,9 @@
 .hub-onthisday-people { font-size:11px; line-height:1.4; color:var(--muted); overflow-wrap:anywhere; }
 .hub-widget-onthisday .hub-discovery-actions { margin-top:2px; }
 @media(max-width:430px) { .hub-onthisday-show { padding:8px; gap:9px; } .hub-onthisday-show .hub-discovery-poster { width:42px; } }
+
+/* Two editorial destinations, not another tool directory. */
+.hub-header-actions{align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.hub-extra-link{font-size:12px;font-weight:700;text-decoration:none;color:var(--muted);border-radius:99px;padding:7px 10px;border:1px solid transparent}
+.hub-extra-link:hover,.hub-extra-link:focus-visible{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card));border-color:var(--line);text-decoration:none}
+@media(max-width:520px){.hub-extra-link{font-size:11px;padding:6px 7px}.hub-header{gap:7px}.hub-brand{min-width:0}}
