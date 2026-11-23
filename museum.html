@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://s4.anilist.co; connect-src 'self' https://sheets.googleapis.com https://graphql.anilist.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Anime Museum · Eure Guckplan-Geschichte</title>
+<link rel="icon" href="icon-72.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="season-club.css"><link rel="stylesheet" href="museum.css">
+<script src="frame-guard.js"></script><script src="tool-theme.js" data-accent></script><script defer src="museum.js"></script>
+</head><body class="museum-page">
+<header class="club-header"><a href="hub.html" class="club-back">← Mein Hub</a><span class="club-brand">DAS ANIME MUSEUM ◈</span><a class="club-back" href="season-club.html">Season Club ↗</a></header>
+<main class="club-main">
+ <div class="museum-hero"><span class="club-eyebrow">EIN ARCHIV VOLLER ERINNERUNGEN</span><h1>Willkommen im Anime Museum.</h1><p>Kein generischer Anime-Katalog. Das hier ist euer eigener Guckplan: frühere Seasons, wiederkehrende Serien und echte Geschichten aus euren Tabellen.</p><span class="museum-ticket">◈ EINTRITT FREI · ORIGINALDATEN</span></div>
+ <p id="museumStatus" class="club-status" aria-live="polite">Das Archiv wird geöffnet …</p>
+ <section class="museum-exhibits" id="museumExhibits" aria-label="Dauerausstellung"></section>
+ <section class="museum-gallery"><div class="museum-section-head"><div><span class="club-eyebrow">DER SAAL DER SEASONS</span><h2>Durch die Jahre schlendern</h2></div><label class="museum-search">Suche <input id="museumSearch" type="search" placeholder="Anime, Season oder Person" autocomplete="off"></label></div>
+ <div class="museum-seasons" id="museumSeasons"></div>
+ <div id="museumDetails" class="museum-details" hidden></div>
+ </section>
+ <p class="club-foot">Alle Exponate basieren auf den gespeicherten Guckplan-Einträgen. Zusagen und Termine sind geplante Watch-Sessions, kein Beleg für tatsächlich gesehene Episoden. Original-Tabellen bleiben unverändert.</p>
+</main></body></html>
