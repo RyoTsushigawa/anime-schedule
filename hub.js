@@ -585,33 +585,65 @@ function renderCatchup(panel){
 }
 // Two home-screen insights from the actual schedule and tracker snapshots.
 // No generated stories, generic filler, or independently guessed availability.
+let pulseArchiveRows=null,pulseArchiveLoading=false,pulseArchiveError='';
+async function loadWeekPulseArchive(){
+  if(pulseArchiveRows||pulseArchiveLoading)return;
+  pulseArchiveLoading=true;
+  try{
+    const seasons=await loadHubArchive();
+    const today=new Date(watchDay()+'T12:00:00Z');
+    const monday=new Date(today);monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
+    const month=monday.getUTCMonth(),year=monday.getUTCFullYear(),quarter=Math.floor(month/3);
+    const candidate=seasons.filter(x=>x.year===year&&x.quarter===quarter&&x.shows?.length)
+      .sort((a,b)=>Number(/^Guckplan\b/i.test(b.name))-Number(/^Guckplan\b/i.test(a.name)))[0];
+    pulseArchiveRows=Array.from({length:7},(_,i)=>{
+      const date=new Date(monday);date.setUTCDate(date.getUTCDate()+i);
+      const dateKey=date.toISOString().slice(0,10);
+      const titles=new Set();
+      for(const item of candidate?.shows||[]){
+        if(!item.start||!item.title||!item.people?.length)continue;
+        const starts=new Date(item.start+'T12:00:00Z');
+        if(starts>date)continue;
+        const weekday=item.weekday??starts.getUTCDay();
+        if(weekday!==date.getUTCDay())continue;
+        titles.add(norm(item.title));
+      }
+      return {date:dateKey,n:titles.size,total:titles.size};
+    });
+  }catch(error){pulseArchiveError=error.message||'Archiv nicht erreichbar';}
+  finally{pulseArchiveLoading=false;refreshDataWidgets();}
+}
 function renderWeekPulse(panel){
   panel.append(header('Wochenradar','Zum Zeitplan ↗','./?view=week','today'));
   const snapshot=readJson('hub.today.v1');
   const days=Array.isArray(snapshot?.days)?snapshot.days.filter(d=>d&&/^\\d{4}-\\d{2}-\\d{2}$/.test(d.date)&&Array.isArray(d.rows)): [];
-  if(!days.length){
-    panel.append(el('p','hub-widget-muted','Noch kein Wochenplan auf diesem Gerät. Im Zeitplan laden, dann wird hier deine Anime-Woche sichtbar.'));
+  if(!days.length&&!pulseArchiveRows){
+    panel.append(el('p','hub-widget-muted',pulseArchiveError?'Wochenplan gerade nicht erreichbar: '+pulseArchiveError:'Lade euren Wochenplan aus dem Guckplan-Archiv …'));
+    if(!pulseArchiveError)void loadWeekPulseArchive();
     return;
   }
-  const unique=[...new Map(days.map(d=>[d.date,d])).values()].sort((a,b)=>a.date.localeCompare(b.date));
-  const counted=unique.map(d=>({...d,n:d.rows.filter(r=>r&&!r.done).length,total:d.rows.length}));
+  const fromArchive=!days.length;
+  const unique=fromArchive?pulseArchiveRows:[...new Map(days.map(d=>[d.date,d])).values()].sort((a,b)=>a.date.localeCompare(b.date));
+  const counted=fromArchive?unique:unique.map(d=>({...d,n:d.rows.filter(r=>r&&!r.done).length,total:d.rows.length}));
   const busy=[...counted].sort((a,b)=>b.n-a.n||a.date.localeCompare(b.date))[0];
   const quiet=[...counted].sort((a,b)=>a.n-b.n||a.date.localeCompare(b.date))[0];
   const all=counted.reduce((n,d)=>n+d.n,0);
   const label=d=>new Date(d.date+'T12:00:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric'});
   const summary=el('p','hub-pulse-total',String(all));
-  summary.append(el('span','',all===1?' noch offene Folge diese Woche':' noch offene Folgen diese Woche'));
+  summary.append(el('span','',fromArchive?(all===1?' geplanter Anime diese Woche':' geplante Anime diese Woche'):(all===1?' noch offene Folge diese Woche':' noch offene Folgen diese Woche')));
   panel.append(summary);
   const list=el('div','hub-pulse-rows');
   for(const [emoji,heading,d] of [['⚡','Vollster Abend',busy],['☁','Ruhigster Abend',quiet]]){
     const row=el('div','hub-pulse-row');
     row.append(el('span','hub-pulse-icon',emoji));
     const copy=el('span');copy.append(el('small','',heading),el('b','',label(d)));
-    row.append(copy,el('strong','',d.n===0?'Frei':d.n+' offen'));list.append(row);
+    row.append(copy,el('strong','',d.n===0?'Frei':d.n+(fromArchive?' geplant':' offen')));list.append(row);
   }
   panel.append(list);
-  const note=el('p','hub-widget-foot','Aus deinem zuletzt geladenen Zeitplan · bereits abgehakte Folgen zählen nicht mit.');
-  if(!snapshot?.saved||Date.now()-Number(snapshot.saved)>15*60*1000)note.textContent+=' Datenstand möglicherweise älter.';
+  const note=el('p','hub-widget-foot',fromArchive
+    ? 'Aus dem archivierten Gruppenguckplan rekonstruiert · keine persönliche Abhak- oder Anwesenheitsinformation.'
+    : 'Aus deinem zuletzt geladenen Zeitplan · bereits abgehakte Folgen zählen nicht mit.');
+  if(!fromArchive&&(!snapshot?.saved||Date.now()-Number(snapshot.saved)>15*60*1000))note.textContent+=' Datenstand möglicherweise älter.';
   panel.append(note);
 }
 function renderRoulette(panel){
@@ -619,7 +651,11 @@ function renderRoulette(panel){
   const data=readJson('hub.catchup.v1');
   const entries=Array.isArray(data?.next)?data.next.filter(x=>x&&typeof x.title==='string'&&x.title.trim()&&Number(x.open)>0):[];
   if(!entries.length){
-    panel.append(el('p','hub-widget-muted',data?.open===0?'Keine offenen Folgen – du bist auf dem Laufenden.':'Lade Catch-up einmal, dann kannst du hier eine Serie auslosen.'));
+    panel.append(el('p','hub-widget-muted',data?.open===0?'Keine offenen Folgen – du bist auf dem Laufenden.':'Dein persönlicher Catch-up-Stand fehlt auf diesem Gerät. Lade ihn einmal, damit das Los echte offene Folgen kennt.'));
+    if(data?.open!==0){
+      const open=el('a','hub-discovery-action','Catch-up laden ↗');open.href='./?view=catchup';
+      panel.append(open);
+    }
     return;
   }
   const key='hub.roulette.choice.v1';
