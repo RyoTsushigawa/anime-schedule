@@ -1,0 +1,2 @@
+2026-11-23 12:37 CET — test fetch of all configured nuLiga Scout and cross-league sources.
+To request a new run, update this file on main. The nightly schedule is unchanged.
