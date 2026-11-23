@@ -33,7 +33,7 @@ export function compactMatch(match,players) {
   };
   const home=side(match.home),away=side(match.away);
   if(!home.players.length&&!away.players.length)return null;
-  return {id:match.id,meeting:match.meeting||'',date:match.date||'',
+  return {id:match.id,meeting:match.meeting||'',result:match.result||'',date:match.date||'',
     group:match.group||'',home,away};
 }
 
