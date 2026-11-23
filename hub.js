@@ -111,7 +111,7 @@ function header(title,moreLabel,moreHref,iconName){
 const DAY_VIEW_KEY='hub.today.full.v1';
 let showFullDay=get(DAY_VIEW_KEY)==='1';
 function renderToday(panel){
-  const head=header('Heute im Programm','Im Plan abhaken ↗','./','today');
+  const head=header('Heute im Programm','Im Plan abhaken ↗','./?view=week','today');
   const viewButton=el('button','hub-day-view-toggle',showFullDay?'Nur offene':'Ganzer Tag');
   viewButton.type='button';
   viewButton.setAttribute('aria-pressed',String(showFullDay));
@@ -161,7 +161,7 @@ function renderToday(panel){
   } else {
     // the next show, large, with its cover's colours behind it
     const url=sized(coverOf(next),'large');
-    const hero=el('a','hub-hero');hero.href='./';hero.style.setProperty('--hue',hueOf(next.title));
+    const hero=el('a','hub-hero');hero.href='./?view=week';hero.style.setProperty('--hue',hueOf(next.title));
     if(url)hero.style.setProperty('--art',`url("${url}")`);
     const bg=el('span','hub-hero-bg');bg.setAttribute('aria-hidden','true');
     const text=el('span','hub-hero-text');
