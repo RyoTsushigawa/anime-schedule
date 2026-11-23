@@ -328,8 +328,14 @@ function renderSeason(panel){
 function renderAvailability(panel){
   panel.append(header('Wer ist heute dabei','Abwesend ↗','./?view=week','availability'));
   const snap=readJson('hub.today.v1');
-  const roster=Array.isArray(snap?.people)&&snap.people.length?snap.people:null;
-  const reported=Array.isArray(snap?.coordination?.people)?snap.coordination.people.filter(p=>p?.name&&Array.isArray(p.labels)):null;
+  // Older cached snapshots included spreadsheet header cells as fake people.
+  // Ignore them immediately, even before the main schedule republishes its roster.
+  const nonPeople=new Set(['sort','slot','anime titel','eng anime titel','startdatum','wo','tag','uhrzeit']);
+  const actualPeople=Array.isArray(snap?.people)
+    ? snap.people.filter(p=>p&&typeof p.name==='string'&&p.name.trim()&&!nonPeople.has(p.name.trim().toLocaleLowerCase('de')))
+    : [];
+  const roster=actualPeople.length?actualPeople:null;
+  const reported=Array.isArray(snap?.coordination?.people)?snap.coordination.people.filter(p=>p?.name&&Array.isArray(p.labels)&&!nonPeople.has(p.name.trim().toLocaleLowerCase('de'))):null;
   if(!snap||snap.date!==watchDay()||(!roster&&!reported)){
     panel.append(el('p','hub-widget-muted','Öffne den Zeitplan, dann siehst du hier, wer heute dabei ist.'));return;
   }
