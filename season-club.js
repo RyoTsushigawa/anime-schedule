@@ -10,7 +10,9 @@ const questions=[
  ['disappointment','🌧 Die Enttäuschung','Welcher Hype hält am Ende nicht stand?'],
  ['underdog','💎 Geheimtipp','Welchen Anime werden andere übersehen?']
 ];
-let catalog={},entries=[],jar=null,draft=null,api='',selected=[],person='',updating=false;
+let catalog={},entries=[],jar=null,draft=null,api='',selected=[],person='',updating=false,clubConnected=false,clubConnectionError='',draftSelectionOwner='',sequelChecking=false;
+const sequelTitle=title=>/(?:\b(?:season|staffel|part|cour|saison)\s*(?:[2-9]|1[0-9])\b|\b(?:[2-9](?:nd|rd|th)?|1[0-9](?:th)?)\s*(?:season|part|cour)\b|\b(?:second|third|fourth|fifth)\s+season\b|\b(?:II|III|IV|V)\s*$)/i.test(String(title||''));
+const excludedSequels=new Set();
 const idOf=x=>Number(String(x.cover||'').match(/\/cover\/(?:small|medium|large)\/bx?(\d+)-/)?.[1])||0;
 const cover=x=>/^https:\/\/s4\.anilist\.co\//.test(x?.cover||'')?x.cover:'';
 const label=x=>x?.english||x?.romaji||'Unbekannt';
@@ -37,6 +39,7 @@ function selectedSeason(){return $('clubSeason').value;}
 function catalogFor(key){
  entries=(catalog[key]||[]).map(x=>({...x,id:idOf(x)})).filter(x=>x.id);
  entries=[...new Map(entries.map(x=>[x.id,x])).values()].sort((a,b)=>label(a).localeCompare(label(b),'de'));
+ for(const x of entries)if(sequelTitle(x.english)||sequelTitle(x.romaji))excludedSequels.add(x.id);
 }
 function groupHeaders(body=false){
  return {'X-Group-Code':savedGroupCode(),...(body&&{'Content-Type':'application/json'}),...(person&&Identity.headers(person))};
@@ -134,13 +137,21 @@ function drawDraftStandings(){
 }
 function drawDraft(){
  const key=selectedSeason(),locked=Date.now()>=seasonStart(key);
+ const ownerKey=key+':'+person;
+ if(draftSelectionOwner!==ownerKey){
+   draftSelectionOwner=ownerKey;
+   selected=[...(draft?.teams?.[person]||[])];
+   try{if(!selected.length)selected=JSON.parse(sessionStorage.getItem('club.draft.draft:'+ownerKey)||'[]');}catch{}
+ }
+ selected=selected.filter(id=>entries.some(e=>e.id===id)&&!excludedSequels.has(id));
+ const saveDraft=()=>{try{sessionStorage.setItem('club.draft.draft:'+ownerKey,JSON.stringify(selected));}catch{}};
  $('draftTimer').textContent=countdown(key,'draft');
  drawDraftStandings();
  const mine=draft?.teams?.[person]||[];
- selected=[...mine];
  const picked=new Map(Object.entries(draft?.teams||{}).flatMap(([p,ids])=>ids.map(id=>[id,p])));
  const box=$('draftChoices');box.replaceChildren();
  for(const e of entries){
+  if(excludedSequels.has(e.id))continue;
   const owner=picked.get(e.id),mine=owner===person;
   const btn=document.createElement('button');btn.type='button';btn.className='club-draft-choice';
   btn.dataset.id=String(e.id);
@@ -154,29 +165,44 @@ function drawDraft(){
    else if(selected.length<4)selected.push(e.id);
    else {status('Jedes Team hat höchstens vier Anime.');return;}
    box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(selected.includes(Number(b.dataset.id)))));
+   saveDraft();
    $('draftSave').textContent='Team speichern ('+selected.length+'/4)';
   });
   box.append(btn);
  }
- $('draftSave').disabled=locked||!Identity.canAct(person)||!api;
+ const verified=!!person&&Identity.canAct(person);
+ const hint=$('draftSaveHint'),retry=$('draftRetry');
+ const problem=locked?'Der Draft ist seit Season-Beginn geschlossen.'
+   : !person?'Bitte oben zuerst „Du bist“ auswählen.'
+   : !verified?'Bitte deine Identität oben bestätigen oder dein verbundenes Konto auf der Hauptseite anmelden.'
+   : !api?'Keine Verbindung zum Season-Worker konfiguriert.'
+   : !clubConnected?'Die gemeinsame Speicherung ist gerade nicht erreichbar. '+(clubConnectionError||'Verbindung prüfen.')
+   : sequelChecking?'Prüfe, welche Anime Fortsetzungen sind …'
+   : !selected.length?'Wähle bis zu vier neue Anime (keine Fortsetzungen).'
+   : 'Bereit: '+selected.length+' von 4 Anime · Fortsetzungen sind ausgeschlossen.';
+ $('draftSave').disabled=locked||!verified||!clubConnected||sequelChecking||!selected.length;
  $('draftSave').textContent=locked?'Draft geschlossen':'Team speichern ('+selected.length+'/4)';
- if(!locked)status('Picks sind bis zum Season-Start bearbeitbar. Bereits vergebene Anime sind gesperrt.');
+ hint.textContent=problem;
+ retry.hidden=locked||clubConnected||!api;
 }
 async function load(){
  if(updating)return;updating=true;
  status('Lade Gruppenspiele …');
+ clubConnected=false;clubConnectionError='';
  catalogFor(selectedSeason());scoreCache.clear();
+ drawDraft();
  try{
   if(!api)throw Error('Der Season-Worker ist nicht konfiguriert.');
   const [j,d]=await Promise.all([request('jar'),request('draft')]);
-  jar=j;draft=d;drawJar();drawDraft();
+  jar=j;draft=d;clubConnected=true;
+  drawJar();drawDraft();
   status('Aktueller Gruppenstand geladen · '+yearSeason(selectedSeason()));
   void loadScores();
  }catch(error){
-  jar=null;draft=null;drawJar();drawDraft();
+  clubConnected=false;clubConnectionError=error.message;drawJar();drawDraft();
   if(error.status===401){Identity.askGroupCode($('clubAccess'),()=>load());status('Gruppencode benötigt. Bitte denselben Code wie in Season Preview eingeben.');}
   else status('Gruppenspiele noch nicht erreichbar: '+error.message+(error.status===404?' · Der Worker muss zuerst aktualisiert werden.':''));
-  $('jarSave').disabled=$('draftSave').disabled=true;
+  $('jarSave').disabled=true;drawDraft();
  }finally{updating=false;}
 }
 async function setupPeople(){
@@ -216,6 +242,7 @@ $('tabDraft').onclick=()=>toggleTab('draft');
 $('clubPerson').onchange=()=>{renderIdentity();drawJar();drawDraft();};
 $('clubSeason').onchange=()=>load();
 $('clubReload').onclick=()=>load();
+$('draftRetry').onclick=()=>load();
 $('jarForm').onsubmit=async event=>{
  event.preventDefault();
  if(!person||!Identity.canAct(person)){status('Bitte zuerst deine Person bestätigen.');return;}
@@ -230,7 +257,7 @@ $('draftSave').onclick=async()=>{
  if(!person||!Identity.canAct(person)){status('Bitte zuerst deine Person bestätigen.');return;}
  if(!selected.length){status('Wähle mindestens einen Anime für dein Team.');return;}
  $('draftSave').disabled=true;
- try{draft=await request('draft',{ids:selected});drawDraft();status('Dein Team ist gruppenweit gespeichert.');}
+ try{draft=await request('draft',{ids:selected});try{sessionStorage.removeItem('club.draft.draft:'+draftSelectionOwner);}catch{}drawDraft();status('Dein Team ist gruppenweit gespeichert.');}
  catch(error){status('Team nicht gespeichert: '+error.message+' · aktualisiere die Liste.');}
  finally{drawDraft();}
 };
