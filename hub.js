@@ -802,7 +802,7 @@ async function loadOnThisDay(){
   }
   if(onThisDayState.loading||onThisDayState.data||onThisDayState.error)return;
   const cached=restoreDiscovery('hub.onthisday.v1:'+today);
-  if(cached){onThisDayState.data=cached;return;}
+  if(cached){onThisDayState.data=cached;refreshDataWidgets();return;}
   onThisDayState.loading=true;
   try{
     const date=onThisDayDate(today);
