@@ -719,7 +719,7 @@ async function loadTimeMachine(){
       }
       if(!candidates.length)continue;
       const entry=candidates[(seed*17+offset)%candidates.length];
-      found={...entry,season:tab.title.replace(/^Guckplan\s+/i,''),gid:tab.sheetId,sheetId};
+      found={...entry,choices:[entry,...candidates.filter(x=>x!==entry)],season:tab.title.replace(/^Guckplan\s+/i,''),gid:tab.sheetId,sheetId};
     }
     if(!found)throw Error('Im Archiv ist gerade kein Eintrag mit bestätigten Zusagen lesbar');
     timeMachineData=found;saveDiscovery(historicalKey,found);
@@ -729,7 +729,11 @@ async function loadTimeMachine(){
 function renderTimeMachine(panel){
   panel.append(header('Zeitmaschine','Alte Seasons ↗','wrapped.html','wrapped'));
   if(!timeMachineData){discoveryMessage(panel,timeMachineError?timeMachineError:'Durchsuche frühere Guckplan-Seasons …');if(!timeMachineError)void loadTimeMachine();return;}
-  const entry=timeMachineData;
+  const base=timeMachineData;
+  const choiceKey='hub.timeMachine.choice:'+base.season;
+  const choices=Array.isArray(base.choices)&&base.choices.length?base.choices:[base];
+  const chosen=Math.max(0,Number(get(choiceKey))||0)%choices.length;
+  const entry={...base,...choices[chosen]};
   panel.append(el('span','hub-discovery-kicker','◷ Zurück in '+entry.season));
   const card=el('div','hub-discovery-card');
   const row=el('div','hub-discovery-hero');
@@ -744,6 +748,11 @@ function renderTimeMachine(panel){
   const sheet=el('a','hub-discovery-source','Original-Guckplan ↗');
   sheet.href='https://docs.google.com/spreadsheets/d/'+entry.sheetId+'/edit#gid='+entry.gid;sheet.target='_blank';sheet.rel='noopener noreferrer';
   actions.append(wrap,sheet);card.append(actions);panel.append(card);
+  if(choices.length>1){
+    const next=el('button','hub-discovery-action','↻ Andere Erinnerung');next.type='button';
+    next.addEventListener('click',()=>{put(choiceKey,String((chosen+1)%choices.length));panel.replaceChildren();renderTimeMachine(panel);});
+    panel.append(next);
+  }
   panel.append(el('p','hub-widget-foot','Originaleintrag aus eurem Google Sheet · Zusagen sind Planungsdaten, kein Nachweis, dass die Folge gesehen wurde.'));
 }
 
