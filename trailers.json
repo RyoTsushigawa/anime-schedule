@@ -36,6 +36,20 @@
      "via": "anilist"
     },
     {
+     "romaji": "Zombie no Afureta Sekai de Ore dake ga Osowarenai",
+     "english": "In a World Full of Zombies I'm the Only One Who Doesn't Get Attacked",
+     "anilist": 174427,
+     "skip": null,
+     "video": "ky1EjKvGMrA",
+     "videoTitle": "アニメ『ゾンビのあふれた世界で俺だけが襲われない』メインPV｜2027年1月AT-Xで放送開始！",
+     "channel": "FRONTIERWORKS",
+     "subsCheck": true,
+     "caption": false,
+     "via": "anilist",
+     "searched": "2026-11-20T19:45:49.228Z",
+     "seconds": 93
+    },
+    {
      "romaji": "Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made: Meiwaku wo Kakenai You ni Shite Kimashita ga, Tsuihou sareta node Suki ni Ikiru Koto ni Shimashita",
      "english": "Magical Buffs: The Support Caster is Stronger Than He Realized!",
      "anilist": null,
@@ -98,6 +112,20 @@
      "via": "anilist",
      "searched": "2026-11-11T18:55:17.868Z",
      "seconds": 75
+    },
+    {
+     "romaji": "Kekkaishi no Ichirinka",
+     "english": "Bride of the Barrier Master",
+     "anilist": 197619,
+     "skip": null,
+     "video": "QCC-PqpQCCo",
+     "videoTitle": "TVアニメ『結界師の一輪華』ティザーPV｜2027年1月放送開始",
+     "channel": "KADOKAWAanime",
+     "subs": [],
+     "subsCheck": true,
+     "caption": true,
+     "searched": "2026-11-20T19:45:50.532Z",
+     "seconds": 86
     },
     {
      "romaji": "Gacha wo Mawashite Nakama wo Fuyasu: Saikyou no Bishoujo Gundan wo Tsukuriagero",
@@ -202,6 +230,18 @@
      "searched": "2026-11-11T13:38:09.950Z"
     },
     {
+     "romaji": "CARDFIGHT!! VANGUARD Veil Lift",
+     "english": "CARDFIGHT!! VANGUARD Veil Lift",
+     "anilist": 214537,
+     "skip": null,
+     "video": "qXpba3slZXQ",
+     "videoTitle": "Cardfight!! Vanguard Veil Lift PV",
+     "seconds": 31,
+     "channel": "Kizuna Toniga Subber",
+     "caption": false,
+     "searched": "2026-11-23T21:30:46.609Z"
+    },
+    {
      "romaji": "Shin Samurai-den YAIBA 2nd Season",
      "english": "YAIBA: Samurai Legend Season 2",
      "anilist": 199337,
@@ -266,6 +306,27 @@
      "caption": false
     },
     {
+     "romaji": "Akane-banashi Season 2",
+     "english": "Akane-banashi Season 2",
+     "anilist": 213360,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-11-11T13:39:21.183Z"
+    },
+    {
+     "romaji": "Pen to Wappa to Jijitsukon",
+     "english": "A Pen, Handcuffs, and a Common-Law Marriage",
+     "anilist": 211070,
+     "skip": null,
+     "video": "GpsgYnS0p8I",
+     "videoTitle": "TVアニメ『ペンと手錠と事実婚』2027年1月放送決定！｜ティザーPV",
+     "channel": "「KING AMUSEMENT CREATIVE」公式チャンネル",
+     "subsCheck": true,
+     "caption": false,
+     "searched": "2026-11-20T19:45:55.828Z",
+     "seconds": 77
+    },
+    {
      "romaji": "Shangri-La Frontier 3rd Season",
      "english": "Shangri-La Frontier Season 3",
      "anilist": 189323,
@@ -284,6 +345,20 @@
      "caption": false,
      "fixed": true,
      "seconds": 42
+    },
+    {
+     "romaji": "Kaketa Tsuki no Mercedes",
+     "english": "Mercedes and the Waning Moon",
+     "anilist": 197095,
+     "skip": null,
+     "video": "BeBqd3yuV9U",
+     "videoTitle": "TVアニメ「欠けた月のメルセデス」PV第2弾｜2027年1月放送開始",
+     "channel": "博報堂DY ミュージック&ピクチャーズ【Showgate】ch",
+     "subsCheck": true,
+     "caption": false,
+     "via": "anilist",
+     "searched": "2026-11-20T19:45:50.739Z",
+     "seconds": 91
     },
     {
      "romaji": "SAKAMOTO DAYS Season 2",
@@ -354,20 +429,6 @@
      "seconds": 66
     },
     {
-     "romaji": "Zombie no Afureta Sekai de Ore dake ga Osowarenai",
-     "english": "In a World Full of Zombies I'm the Only One Who Doesn't Get Attacked",
-     "anilist": 174427,
-     "skip": null,
-     "video": "ky1EjKvGMrA",
-     "videoTitle": "アニメ『ゾンビのあふれた世界で俺だけが襲われない』メインPV｜2027年1月AT-Xで放送開始！",
-     "channel": "FRONTIERWORKS",
-     "subsCheck": true,
-     "caption": false,
-     "via": "anilist",
-     "searched": "2026-11-20T19:45:49.228Z",
-     "seconds": 93
-    },
-    {
      "romaji": "Isshiki-san wa Koi wo Shiritai.",
      "english": "Isshiki-san Wants to Know About Love",
      "anilist": 200578,
@@ -425,34 +486,6 @@
      "caption": false,
      "searched": "2026-11-20T19:45:49.923Z",
      "seconds": 74
-    },
-    {
-     "romaji": "Kekkaishi no Ichirinka",
-     "english": "Bride of the Barrier Master",
-     "anilist": 197619,
-     "skip": null,
-     "video": "QCC-PqpQCCo",
-     "videoTitle": "TVアニメ『結界師の一輪華』ティザーPV｜2027年1月放送開始",
-     "channel": "KADOKAWAanime",
-     "subs": [],
-     "subsCheck": true,
-     "caption": true,
-     "searched": "2026-11-20T19:45:50.532Z",
-     "seconds": 86
-    },
-    {
-     "romaji": "Kaketa Tsuki no Mercedes",
-     "english": "Mercedes and the Waning Moon",
-     "anilist": 197095,
-     "skip": null,
-     "video": "BeBqd3yuV9U",
-     "videoTitle": "TVアニメ「欠けた月のメルセデス」PV第2弾｜2027年1月放送開始",
-     "channel": "博報堂DY ミュージック&ピクチャーズ【Showgate】ch",
-     "subsCheck": true,
-     "caption": false,
-     "via": "anilist",
-     "searched": "2026-11-20T19:45:50.739Z",
-     "seconds": 91
     },
     {
      "romaji": "Sudachi no Maoujou",
@@ -546,14 +579,6 @@
      "subsCheck": true,
      "searched": "2026-11-20T19:45:53.148Z",
      "seconds": 42
-    },
-    {
-     "romaji": "Akane-banashi Season 2",
-     "english": "Akane-banashi Season 2",
-     "anilist": 213360,
-     "video": null,
-     "skip": "sequel",
-     "searched": "2026-11-11T13:39:21.183Z"
     },
     {
      "romaji": "Golden Kamuy (Saishuushou): Bousou ressha-hen",
@@ -671,19 +696,6 @@
      "subsCheck": true,
      "searched": "2026-11-20T19:45:55.177Z",
      "seconds": 55
-    },
-    {
-     "romaji": "Pen to Wappa to Jijitsukon",
-     "english": "A Pen, Handcuffs, and a Common-Law Marriage",
-     "anilist": 211070,
-     "skip": null,
-     "video": "GpsgYnS0p8I",
-     "videoTitle": "TVアニメ『ペンと手錠と事実婚』2027年1月放送決定！｜ティザーPV",
-     "channel": "「KING AMUSEMENT CREATIVE」公式チャンネル",
-     "subsCheck": true,
-     "caption": false,
-     "searched": "2026-11-20T19:45:55.828Z",
-     "seconds": 77
     },
     {
      "romaji": "Kaze wo Tsugu Mono",
@@ -805,8 +817,8 @@
    ],
    "playlist": "PLMKUhokF0XN8",
    "url": "https://www.youtube.com/playlist?list=PLMKUhokF0XN8",
-   "synced": "2026-11-22T17:13:15.570Z"
+   "synced": "2026-11-23T21:30:49.736Z"
   }
  },
- "updated": "2026-11-22T17:13:15.636Z"
+ "updated": "2026-11-23T21:30:49.836Z"
 }
