@@ -1,7 +1,7 @@
 'use strict';
 // Shared Season Club. The server owns predictions, deadlines and draft uniqueness.
 // This browser is never the source of truth for a group submission.
-const $=id=>document.getElementById(id);
+// The shared common.js already provides the $() element helper.
 const seasons={winter:'Winter',spring:'Frühling',summer:'Sommer',fall:'Herbst'};
 const months={winter:0,spring:3,summer:6,fall:9};
 const questions=[
