@@ -299,6 +299,12 @@ function renderEditor(){
 let draggedId='';
 function render(){
   const canvas=$('hubWidgets'),editing=!$('hubEditor').hidden;
+  // Rebuilding the editor after a checkbox/size/order change must not strand
+  // keyboard users on the page body. Restore the corresponding editor control.
+  const active=document.activeElement;
+  const focusRow=editing ? active?.closest?.('[data-hub-id]') : null;
+  const focusId=focusRow?.dataset.hubId;
+  const focusIndex=focusRow ? [...focusRow.querySelectorAll('input, select, button')].indexOf(active) : -1;
   canvas.replaceChildren();
   for(const w of widgets.filter(w=>w.visible)){
     const panel=el('section','hub-widget hub-widget-'+w.id+(w.size==='wide'?' hub-widget-wide':''));
@@ -318,7 +324,13 @@ function render(){
     canvas.append(panel);
   }
   $('hubEmpty').hidden=canvas.children.length>0;
-  if(editing)renderEditor();
+  if(editing){
+    renderEditor();
+    if(focusId&&focusIndex>=0){
+      const row=[...$('hubChoices').querySelectorAll('[data-hub-id]')].find(node=>node.dataset.hubId===focusId);
+      row?.querySelectorAll('input, select, button')[focusIndex]?.focus({preventScroll:true});
+    }
+  }
 }
 (()=>{
   const now=new Date();
