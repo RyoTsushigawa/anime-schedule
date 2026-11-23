@@ -9,7 +9,7 @@ const validCover=u=>/^https:\/\/s4\.anilist\.co\//.test(u||'')?u:'';
 const stripSeason=s=>String(s||'').replace(/^Guckplan\s+/i,'');
 let archive=[],covers=new Map(),selected=null,allLoaded=false;
 function museumStatus(text){$('museumStatus').textContent=text;}
-function seasonDate(tab){const match=String(tab.title||'').match(/^(?:Guckplan\s+)?(Winter|Frühling|Fruehling|Frühjahr|Spring|Sommer|Summer|Herbst|Fall)\s+(20\d{2})\b/i);const seasons={winter:0,frühling:3,fruehling:3,frühjahr:3,spring:3,sommer:6,summer:6,herbst:9,fall:9};return match&&seasons[match[1].toLowerCase()]!==undefined?Date.UTC(Number(match[2]),seasons[match[1].toLowerCase()],1):null;}
+function seasonDate(tab){const match=String(tab.title||'').match(/^(?:(?:Kopie von|Scuff)\s+)?(?:(?:Guckplan|Aniplan|Wochenplan|Liste)\s+)?(Winter|Frühling|Fruehling|Frühjahr|Spring|Sommer|Summer|Herbst|Fall)\s+(20\d{2})\b/i);const seasons={winter:0,frühling:3,fruehling:3,frühjahr:3,spring:3,sommer:6,summer:6,herbst:9,fall:9};return match&&seasons[match[1].toLowerCase()]!==undefined?Date.UTC(Number(match[2]),seasons[match[1].toLowerCase()],1):null;}
 const label=show=>show.english||show.title;
 function linkTo(tab){return 'https://docs.google.com/spreadsheets/d/'+sheetId+'/edit#gid='+tab.gid;}
 function link(label,href){const a=document.createElement('a');a.href=href;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';return a;}
@@ -90,24 +90,25 @@ function renderDetails(tab){
 }
 function parsePlan(tab,rows){
  const normalize=t=>String(t||'').trim().normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]/g,'');
- const aliases={title:['animetitel','titel','anime','romaji','japanischertitel'],
-  english:['enganimetitel','englishtitel','english','englischertitel'],
-  time:['uhrzeit','zeit','time','beginnzeit'],day:['tag','wochentag','weekday','day'],
-  start:['startdatum','startdate','starttermin','start','premiere','beginn','erstsendung']};
+ const aliases={title:['animetitel','titel','anime','romaji','japanischertitel','werwaseps'],
+  english:['enganimetitel','englishtitel','english','englischertitel','animetiteljp'],
+  time:['uhrzeit','zeit','time','beginnzeit','uhrzeitfurep'],day:['tag','wochentag','weekday','day'],
+  start:['startdatum','startdate','starttermin','start','premiere','beginn','erstsendung','tagfurstart','airdate']};
  const meta=new Set([...Object.values(aliases).flat(),'sort','slot','wo','status','folge','episode']);
  const heads=rows.map((row,i)=>({i,header:row.map(x=>String(x||'').trim()),norm:row.map(normalize)}));
  const head=heads.find(h=>h.norm.some(n=>aliases.title.includes(n)));
  if(!head)return null;
  const col=name=>head.norm.findIndex(n=>aliases[name].includes(n));
  const titleCol=col('title'),englishCol=col('english'),dayCol=col('day'),timeCol=col('time');
- const cols=head.header.map((name,i)=>({name,i})).filter(c=>c.name&&!meta.has(normalize(c.name)));
+ const cols=head.header.map((name,i)=>({name,i})).filter(c=>c.name&&!meta.has(normalize(c.name))
+    && !['Crunch/Waka','Crunch/Pirat','Platform','Dropped','Cover Image','My Anime List ID'].includes(c.name));
  const shows=[];
  for(const row of rows.slice(head.i+1)){
   const title=String(row[titleCol]||'').trim();
   if(!title)continue;
   // Keep the original column names. If an old sheet contains Ryo and Marvin as
   // two separate columns, they remain two people. MaRyo stays a shared column.
-  const people=cols.filter(c=>/^(ja|vielleicht|wenn belly)/i.test(String(row[c.i]||'').trim())).map(c=>c.name);
+  const people=cols.filter(c=>/^(ja|yes|yeah|yep|true|vielleicht|maybe|try|wenn belly)/i.test(String(row[c.i]||'').trim())).map(c=>c.name);
   shows.push({title,english:englishCol<0?'':String(row[englishCol]||'').trim(),
    day:dayCol<0?'':String(row[dayCol]||'').trim(),
    time:timeCol<0?'':String(row[timeCol]||'').trim(),people});
@@ -116,7 +117,7 @@ function parsePlan(tab,rows){
 }
 async function loadArchive(){
  museumStatus('Lade das Archivverzeichnis …');
- const cachedKey='museum.seasons.v3';
+ const cachedKey='museum.seasons.v4';
  try{
   const existing=JSON.parse(localStorage.getItem(cachedKey)||'null');
   if(existing&&Date.now()-existing.at<86400000&&Array.isArray(existing.data)&&existing.data.length){
