@@ -9,7 +9,6 @@ const POOL = 'pool';
 let tabs = [], sheet = null, covers = new Map(), state = null, picked = null, dragged = null;
 let streams = null;
 let aniExtraShows = [], aniOwnKeys = new Set(), aniRequest = 0;
-const aniUserCache = new Map();
 let profileMappings = null;
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
@@ -126,8 +125,8 @@ async function tierProfiles(){
   return profileMappings;
 }
 async function tierAniList(username){
-  const key=username.toLowerCase();
-  if(aniUserCache.has(key))return aniUserCache.get(key);
+  // Revalidate other people's visibility each time this view is selected.
+  // A previously public account may have become private or blocked.
   const pending=(async()=>{
     const found=new Map();
     const query=`query ($user:String,$chunk:Int) {
@@ -147,8 +146,7 @@ async function tierAniList(username){
       if(!collection.hasNextChunk)return [...found.values()];
     }
   })();
-  aniUserCache.set(key,pending);
-  try{return await pending;}catch(error){aniUserCache.delete(key);throw error;}
+  return pending;
 }
 async function loadPersonAni(){
   const request=++aniRequest;
