@@ -693,6 +693,131 @@ $('transferButton').onclick = () => {
   $('transferDlg').showModal();
   drawTransfer();
 };
+
+/* Full list reconciliation: this never calls remove/delete and never lowers progress.
+ * Existing nonzero scores are left untouched; conflicting statuses are not overwritten
+ * unless the account with more watched episodes has a clear state to carry forward.
+ */
+const FULL_SYNC_LAST = 'fullListSyncLast:v1';
+const FULL_SYNC_INTERVAL = 6 * 3600000;
+let fullSyncRunning = false;
+function linkedSyncAccounts() {
+  const ani = accounts.filter(a => (a.provider || 'anilist') === 'anilist' && a.token && a.name);
+  const mal = accounts.filter(a => a.provider === 'mal' && a.token && a.name);
+  if (ani.length !== 1 || mal.length !== 1) return null;
+  const linked = AccountLinks.get('mal', mal[0].name);
+  const confirmed = linked?.provider === 'anilist' && linked.name.toLowerCase() === ani[0].name.toLowerCase();
+  // A group mapping is only a hint for display; shared Guckplan columns are not proof of same person.
+  if (!confirmed) return null;
+  return { ani:ani[0], mal:mal[0], key:accountKey(ani[0]).toLowerCase()+'|'+accountKey(mal[0]).toLowerCase() };
+}
+function fullSyncMessage(message) {
+  const status = $('fullSyncStatus');
+  if (status) status.textContent = message;
+}
+const statusRank = { PLANNING:0, CURRENT:1, REPEATING:1, PAUSED:1, DROPPED:1, COMPLETED:2 };
+function syncMergedStatus(source, target) {
+  // On a brand-new entry copy the source status. Existing statuses should
+  // change only when the progress owner is unambiguous, or both are completed.
+  if (!target) return source.status || 'PLANNING';
+  if (!source || source.status === target.status) return null;
+  if ((source.progress || 0) > (target.progress || 0) && source.status === 'COMPLETED') return 'COMPLETED';
+  if (source.status === 'COMPLETED' && target.status === 'PLANNING') return 'COMPLETED';
+  if (source.status === 'CURRENT' && target.status === 'PLANNING' && (source.progress || 0) > 0) return 'CURRENT';
+  return null;
+}
+async function reconcileListPair({ ani, mal, key }, automatic = false) {
+  if (fullSyncRunning || bulkSaving || pendingChanges.size) return;
+  fullSyncRunning = true;
+  $('fullSyncButton').disabled = true;
+  let changed = 0, skipped = 0, failed = 0, total = 0;
+  try {
+    fullSyncMessage('Lade beide Listen und vergleiche die Einträge …');
+    const [aniResult, malResult] = await Promise.all([
+      anilist(TRANSFER_QUERY, { user:ani.name }, ani.token),
+      MAL.list(mal, true)
+    ]);
+    const aniEntries = aniResult?.MediaListCollection?.lists?.flatMap(l => l.entries || []);
+    if (!Array.isArray(aniEntries) || !Array.isArray(malResult?.entries) || malResult.stale) throw new Error('Eine Liste konnte nicht aktuell und vollständig gelesen werden.');
+    const aById = new Map(), mById = new Map();
+    for (const e of aniEntries) if (e.media?.idMal > 0 && e.media?.id > 0) aById.set(e.media.idMal, e);
+    for (const e of malResult.entries) if (e.media?.idMal > 0) mById.set(e.media.idMal, e);
+    const ids = [...new Set([...aById.keys(), ...mById.keys()])];
+    total = ids.length;
+    for (const id of ids) {
+      if (!accounts.includes(ani) || !accounts.includes(mal) || !ani.token || !mal.token) throw new Error('Ein verbundenes Konto wurde während des Abgleichs entfernt.');
+      const a = aById.get(id), m = mById.get(id);
+      const goal = Math.max(a?.progress || 0, m?.progress || 0);
+      const tasks = [];
+      // Never delete shows, overwrite positive ratings, or reduce a watched episode count.
+      if (a && (!m || (m.progress || 0) < goal)) {
+        const vars = { progress:goal };
+        const nextStatus = syncMergedStatus(a, m);
+        if (nextStatus) vars.status = nextStatus;
+        if (!m && a.score > 0) {
+          try { vars.score = await convertSyncScore(a.score, ani, mal); } catch {}
+        }
+        tasks.push([mal, -id, vars, a, 'MAL']);
+      } else if (a && m) {
+        const nextStatus = syncMergedStatus(a, m);
+        if (nextStatus) tasks.push([mal, -id, {status:nextStatus}, a, 'MAL']);
+      }
+      if (m && (!a || (a.progress || 0) < goal)) {
+        if (m.media.id > 0) {
+          const vars = { progress:goal };
+          const nextStatus = syncMergedStatus(m, a);
+          if (nextStatus) vars.status = nextStatus;
+          if (!a && m.score > 0) {
+            try { vars.score = await convertSyncScore(m.score, mal, ani); } catch {}
+          }
+          tasks.push([ani, m.media.id, vars, m, 'AniList']);
+        } else skipped++;
+      } else if (a && m) {
+        const nextStatus = syncMergedStatus(m, a);
+        if (nextStatus) tasks.push([ani, a.media.id, {status:nextStatus}, m, 'AniList']);
+      }
+      for (const [target, mediaId, vars, source, label] of tasks) {
+        try {
+          await saveForAccount(target, mediaId, vars, false);
+          invalidateAccount(target);
+          changed++;
+          logSync({title:source.media?.title?.english || source.media?.title?.romaji || String(id), account:label+' '+target.name, ok:true, to:vars.progress, status:vars.status, note:'Vollabgleich ohne Löschen'});
+        } catch(error) {
+          failed++;
+          logSync({title:source.media?.title?.english || source.media?.title?.romaji || String(id), account:label+' '+target.name, ok:false, error:error.message, note:'Vollabgleich'});
+        }
+      }
+      if ((changed+failed) % 10 === 0) fullSyncMessage(`Abgleich läuft: ${changed} aktualisiert, ${failed} fehlgeschlagen …`);
+    }
+    if (!failed && !skipped) stash.set(FULL_SYNC_LAST, JSON.stringify({key,at:Date.now()}));
+    fullSyncMessage(`Abgleich fertig: ${changed} Aktualisierungen, ${failed} Fehler, ${skipped} ohne eindeutige AniList-ID. Nichts gelöscht.`);
+    if (auth === ani || auth === mal) {
+      myProgress.clear();knownEntries.clear();
+      await loadMe().catch(() => {});
+      if (view !== 'week') loadCatchup(true).catch(() => {});
+    }
+  } catch(error) {
+    fullSyncMessage('Abgleich nicht abgeschlossen: '+error.message);
+  } finally {
+    fullSyncRunning = false;
+    $('fullSyncButton').disabled = false;
+  }
+}
+async function autoFullSync() {
+  await accountProfilesReady.catch(() => {});
+  const pair = linkedSyncAccounts();
+  if (!pair || fullSyncRunning || pendingChanges.size || bulkSaving) return;
+  let last = null;
+  try { last = JSON.parse(localStorage.getItem(FULL_SYNC_LAST) || 'null'); } catch {}
+  if (last?.key === pair.key && Date.now() - last.at < FULL_SYNC_INTERVAL) return;
+  await reconcileListPair(pair, true);
+}
+$('fullSyncButton').onclick = () => {
+  const pair = linkedSyncAccounts();
+  if (!pair) { fullSyncMessage('Verbinde je ein AniList- und MAL-Konto und verknüpfe sie einmal über „AniList ↔ MAL vergleichen“.'); return; }
+  reconcileListPair(pair);
+};
+addEventListener('site-account-links-changed', () => autoFullSync());
 $('healthButton').onclick = () => { showSettings(false); $('healthDlg').showModal(); drawHealth(); };
 $('syncButton').onclick = () => { showSettings(false); drawSyncHistory(); $('syncDlg').showModal(); };
 $('syncClear').onclick = () => { stash.drop(SYNC_LOG); drawSyncHistory(); };
