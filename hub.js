@@ -219,9 +219,14 @@ const SOON_KEY='hub.soon.mine.v1';
 // Artwork is only from the Plan's own cover URLs or AniList/LiveChart.
 // No synthesized assets, invented trivia, or extra external requests.
 function spotlightPick(snapshot,today=watchDay()){
+  const iso=new Date(today+'T12:00:00Z');
+  const weekday=(iso.getUTCDay()+6)%7;
+  iso.setUTCDate(iso.getUTCDate()-weekday);
+  const seed=iso.toISOString().slice(0,10);
+  const sunday=new Date(iso);sunday.setUTCDate(sunday.getUTCDate()+6);
+  const end=sunday.toISOString().slice(0,10);
   const days=Array.isArray(snapshot?.days)?snapshot.days:[];
-  const current=days.filter(day=>day&&typeof day.date==='string'&&Array.isArray(day.rows)&&day.date>=today);
-  const week=current.length?current:days.filter(day=>day&&Array.isArray(day.rows));
+  const week=days.filter(day=>day&&typeof day.date==='string'&&Array.isArray(day.rows)&&day.date>=seed&&day.date<=end);
   const seen=new Set(), candidates=[];
   for(const day of week)for(const row of day.rows){
     if(!row||typeof row.title!=='string'||!row.title.trim())continue;
@@ -237,10 +242,6 @@ function spotlightPick(snapshot,today=watchDay()){
   if(!candidates.length)return null;
   candidates.sort((a,b)=>a.title.localeCompare(b.title,'de'));
   // Same pick throughout the ISO week, regardless of reloads or widget order.
-  const iso=new Date(today+'T12:00:00Z');
-  const weekday=(iso.getUTCDay()+6)%7;
-  iso.setUTCDate(iso.getUTCDate()-weekday);
-  const seed=iso.toISOString().slice(0,10);
   let hash=0;for(const char of seed)hash=(hash*31+char.charCodeAt(0))>>>0;
   return candidates[hash%candidates.length];
 }
