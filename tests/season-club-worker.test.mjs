@@ -54,11 +54,12 @@ test('draft uses exclusive anime picks, allows own revisions, rejects duplicates
  const e=env('2026-12-12T12:00:00Z');
  assert.equal((await call(e,'draft',{ids:[11,22]})).status,200);
  assert.equal((await call(e,'draft',{ids:[11]},'Ryo')).status,409);
- assert.equal((await call(e,'draft',{ids:[33,44]},'Ryo')).status,200);
+ assert.equal((await call(e,'draft',{ids:[44]},'Ryo')).status,400,'confirmed sequel must be excluded');
+ assert.equal((await call(e,'draft',{ids:[33]},'Ryo')).status,200);
  assert.equal((await call(e,'draft',{ids:[55]},'Terra')).status,200);
  const state=await call(e,'draft');
  assert.deepEqual(state.body.teams.Terra,[55]);
- assert.deepEqual(state.body.teams.Ryo,[33,44]);
+ assert.deepEqual(state.body.teams.Ryo,[33]);
  assert.equal((await call(e,'draft',{ids:[55,55]})).status,400);
  assert.equal((await call(e,'draft',{ids:[999]})).status,400);
  assert.equal((await call(e,'draft',{ids:[11,22,33,44,55]})).status,400);
