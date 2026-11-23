@@ -815,28 +815,93 @@ function renderTimeMachine(panel){
 // seasons. Old Guckpläne are season-wide weekly schedules, not daily logs;
 // the UI explicitly distinguishes a reconstructed slot from a recorded watch.
 const onThisDayState={date:'',data:null,loading:false,error:''};
-const onThisDayMonths={winter:0,frühling:3,fruehling:3,frühjahr:3,spring:3,sommer:6,summer:6,herbst:9,fall:9};
 const onThisDayWeekdays=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const onThisDaySheet='1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
+const onThisDayArchiveVersion='hub.onthisday.v3:';
 function onThisDayDate(ymd){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(ymd))return null;
-  const [y,m,d]=ymd.split('-').map(Number);
-  const dt=new Date(Date.UTC(y,m-1,d,12));
+  const [y,m,d]=ymd.split('-').map(Number),dt=new Date(Date.UTC(y,m-1,d,12));
   return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?dt:null;
 }
-function onThisDayTab(tab,year,month){
-  const match=String(tab.title||'').match(/^Guckplan\s+(\S+)\s+(\d{4})/i);
-  if(!match||Number(match[2])!==year)return false;
-  const start=onThisDayMonths[match[1].toLowerCase()];
-  return start!==undefined&&month>=start&&month<start+3;
+// Historical archive names were not uniform: older tabs may be "Herbst 2020",
+// not "Guckplan Herbst 2020", and hidden tabs still appear in Sheets metadata.
+const onThisDaySeasons={winter:0,frühling:1,fruehling:1,frühjahr:1,spring:1,sommer:2,summer:2,herbst:3,fall:3};
+function onThisDayTabInfo(tab){
+  const match=String(tab.title||'').match(/(?:^|\s)(Winter|Frühling|Fruehling|Frühjahr|Spring|Sommer|Summer|Herbst|Fall)\s+(20\d{2})(?:\s|$)/i);
+  if(!match)return null;
+  return {year:Number(match[2]),quarter:onThisDaySeasons[match[1].toLowerCase()],preferred:/^Guckplan\b/i.test(tab.title)};
+}
+function onThisDayStart(raw,year){
+  const value=String(raw??'').trim();
+  if(!value)return null;
+  if(/^\d{4}-\d{1,2}-\d{1,2}/.test(value)){
+    const p=value.slice(0,10).split('-').map(Number);
+    return onThisDayDate([p[0],String(p[1]).padStart(2,'0'),String(p[2]).padStart(2,'0')].join('-'));
+  }
+  const match=value.match(/^(\d{1,2})[.\/-](\d{1,2})(?:[.\/-](\d{2,4}))?/);
+  if(match){
+    let y=match[3]?Number(match[3]):year;
+    if(y<100)y+=2000;
+    return onThisDayDate([y,String(Number(match[2])).padStart(2,'0'),String(Number(match[1])).padStart(2,'0')].join('-'));
+  }
+  // Sheets may return an unformatted numeric date serial in older tabs.
+  if(/^\d{5}(?:\.0+)?$/.test(value)){
+    const date=new Date(Date.UTC(1899,11,30,12)+Number(value)*86400000);
+    return onThisDayDate(date.toISOString().slice(0,10));
+  }
+  return null;
+}
+function onThisDayWeekday(raw){
+  const value=String(raw||'').trim().normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase();
+  const short=value.slice(0,2);
+  const map={so:0,mo:1,di:2,mi:3,do:4,fr:5,sa:6,su:0,tu:2,we:3,th:4};
+  return Object.hasOwn(map,short)?map[short]:null;
+}
+function onThisDayExtract(rows,year,day){
+  const normalize=value=>String(value||'').trim().normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+  const aliases={
+    title:['animetitel','titel','anime','romaji','japanischertitel'],
+    english:['enganimetitel','englishtitel','english','englischertitel'],
+    start:['startdatum','startdate','starttermin','start','premiere','beginn','erstsendung'],
+    weekday:['tag','wochentag','weekday','day'],
+    time:['uhrzeit','zeit','time','beginnzeit']
+  };
+  const candidates=rows.map((row,i)=>{
+    const hdr=row.map(normalize);
+    const col=key=>hdr.findIndex(h=>aliases[key].includes(h));
+    return {i,hdr,title:col('title'),english:col('english'),start:col('start'),weekday:col('weekday'),time:col('time')};
+  });
+  const head=candidates.find(x=>x.title>=0&&x.start>=0);
+  if(!head)return {shows:[],reason:'Historischer Tabellenkopf oder Startdatum nicht erkannt'};
+  const knownPeople=new Set(['MaRyo','Ryo','Marvin','Marius','Belly','Maria','Rei','Terra','Blue','Quecks','Ceddl','Matthias','Sophie']);
+  const peopleCols=rows[head.i].map((name,i)=>({name:String(name||'').trim(),i})).filter(x=>knownPeople.has(x.name));
+  const shows=[],seen=new Set();
+  for(const row of rows.slice(head.i+1)){
+    const title=String(row[head.title]||'').trim();
+    if(!title)continue;
+    const start=onThisDayStart(row[head.start],year);
+    if(!start||start.getTime()>day.getTime())continue;
+    let weekday=head.weekday>=0?onThisDayWeekday(row[head.weekday]):null;
+    if(weekday===null)weekday=start.getUTCDay();
+    if(weekday!==day.getUTCDay())continue;
+    const first=new Date(start);
+    first.setUTCDate(first.getUTCDate()+(weekday-first.getUTCDay()+7)%7);
+    const days=Math.round((day-first)/86400000);
+    if(days<0||days%7!==0)continue;
+    const unique=String(title).toLowerCase();
+    if(seen.has(unique))continue;
+    seen.add(unique);
+    const people=peopleCols.filter(p=>/^(ja|vielleicht|wenn belly)/i.test(String(row[p.i]||'').trim())).map(p=>p.name);
+    shows.push({title,english:head.english>=0?String(row[head.english]||'').trim():'',time:head.time>=0?String(row[head.time]||'').trim():'',people,
+      episode:Math.floor(days/7)+1,started:start.toISOString().slice(0,10)});
+  }
+  return {shows,reason:null};
 }
 async function loadOnThisDay(){
   const today=watchDay();
-  if(onThisDayState.date!==today){
-    Object.assign(onThisDayState,{date:today,data:null,loading:false,error:''});
-  }
+  if(onThisDayState.date!==today)Object.assign(onThisDayState,{date:today,data:null,loading:false,error:''});
   if(onThisDayState.loading||onThisDayState.data||onThisDayState.error)return;
-  const cached=restoreDiscovery('hub.onthisday.v1:'+today);
+  const cached=restoreDiscovery(onThisDayArchiveVersion+today);
   if(cached){onThisDayState.data=cached;refreshDataWidgets();return;}
   onThisDayState.loading=true;
   try{
@@ -849,59 +914,52 @@ async function loadOnThisDay(){
     if(!key)throw Error('Archivzugang nicht eingerichtet');
     const root='https://sheets.googleapis.com/v4/spreadsheets/'+onThisDaySheet;
     const query='key='+encodeURIComponent(key);
-    const meta=await fetch(root+'?fields=sheets(properties(sheetId,title))&'+query,{signal:AbortSignal.timeout(12000)});
-    if(!meta.ok)throw Error('Archivverzeichnis ist gerade nicht erreichbar');
+    const meta=await fetch(root+'?fields=sheets(properties(sheetId,title,hidden))&'+query,{signal:AbortSignal.timeout(12000)});
+    if(!meta.ok)throw Error('Archivverzeichnis ist gerade nicht erreichbar (HTTP '+meta.status+')');
     const tabs=(await meta.json()).sheets?.map(s=>s.properties).filter(p=>p&&typeof p.title==='string')||[];
-    const years=[...new Set(tabs.map(t=>Number(String(t.title).match(/^Guckplan\s+\S+\s+(\d{4})/i)?.[1])).filter(y=>y<thisYear&&y>2000))].sort((a,b)=>b-a);
-    const available=years.flatMap(year=>{
-      const corresponding=new Date(Date.UTC(year,month,day,12));
-      if(corresponding.getUTCMonth()!==month)return [];
-      const tab=tabs.find(t=>onThisDayTab(t,year,month));
-      return tab?[{year,day:corresponding,tab}]:[];
-    });
-    if(!available.length)throw Error('Für dieses Datum liegen noch keine früheren Season-Pläne vor');
-    const results=[];
-    let read=0;
-    for(const {year,day:historicDate,tab} of available.slice(0,8)){
-      const range=encodeURIComponent("'"+tab.title.replace(/'/g,"''")+"'!A1:AZ300");
-      let response;
-      try{response=await fetch(root+'/values/'+range+'?'+query,{signal:AbortSignal.timeout(12000)});}catch{continue;}
-      if(!response.ok)continue;
-      read++;
-      const rows=(await response.json()).values||[];
-      const start=rows.findIndex(row=>row.some(v=>String(v||'').trim()==='Anime Titel'));
-      if(start<0)continue;
-      const headings=rows[start].map(v=>String(v||'').trim());
-      const col=name=>headings.indexOf(name);
-      if(col('Anime Titel')<0||col('Tag')<0||col('Uhrzeit')<0)continue;
-      const peopleCols=headings.map((name,i)=>({name,i})).filter(c=>c.i>col('Uhrzeit')&&c.name);
-      const weekday=onThisDayWeekdays[historicDate.getUTCDay()];
-      const seen=new Set();
-      const shows=[];
-      for(const row of rows.slice(start+1)){
-        const title=String(row[col('Anime Titel')]||'').trim();
-        if(!title)break;
-        const scheduled=String(row[col('Tag')]||'').trim().slice(0,2).toLowerCase();
-        if(scheduled!==weekday.toLowerCase())continue;
-        const people=peopleCols.filter(p=>/^(ja|vielleicht)$/i.test(String(row[p.i]||'').trim())).map(p=>p.name);
-        if(!people.length)continue;
-        const unique=title.toLowerCase();
-        if(seen.has(unique))continue;
-        seen.add(unique);
-        shows.push({title,english:String(row[col('Eng Anime Titel')]||'').trim(),
-          time:String(row[col('Uhrzeit')]||'').trim(),people});
-      }
-      if(shows.length)results.push({
-        year,date:historicDate.toISOString().slice(0,10),season:tab.title.replace(/^Guckplan\s+/i,''),
-        gid:tab.sheetId,shows:shows.slice(0,60)
+    const quarter=Math.floor(month/3);
+    // Select the old season's actual tab, regardless of whether it is hidden in the
+    // three-stripes sheet menu. Prefer a Guckplan tab if both formats exist.
+    const available=[...new Set(tabs.map(t=>onThisDayTabInfo(t)?.year).filter(y=>y>=2020&&y<thisYear))]
+      .sort((a,b)=>b-a).flatMap(year=>{
+        const historicDate=new Date(Date.UTC(year,month,day,12));
+        if(historicDate.getUTCMonth()!==month)return [];
+        const matching=tabs.filter(t=>{
+          const info=onThisDayTabInfo(t);
+          return info&&info.year===year&&info.quarter===quarter;
+        }).sort((a,b)=>Number(onThisDayTabInfo(b).preferred)-Number(onThisDayTabInfo(a).preferred));
+        return matching.length?[{year,day:historicDate,tabs:matching}]:[];
       });
+    if(!available.length)throw Error('Keine früheren Season-Tabs für dieses Kalenderdatum im Archiv gefunden');
+    const results=[],failures=[];
+    let read=0;
+    for(const historic of available){
+      // Older years may use a season sheet instead of a separate Guckplan.
+      for(const tab of historic.tabs){
+        const range=encodeURIComponent("'"+tab.title.replace(/'/g,"''")+"'!A1:AZ450");
+        let res;
+        try{res=await fetch(root+'/values/'+range+'?'+query,{signal:AbortSignal.timeout(12000)});}
+        catch{failures.push(tab.title+': Abruf fehlgeschlagen');continue;}
+        if(!res.ok){failures.push(tab.title+': HTTP '+res.status);continue;}
+        read++;
+        const rows=(await res.json()).values||[];
+        const parsed=onThisDayExtract(rows,historic.year,historic.day);
+        if(parsed.reason){failures.push(tab.title+': '+parsed.reason);continue;}
+        if(parsed.shows.length){
+          results.push({year:historic.year,date:historic.day.toISOString().slice(0,10),
+            season:tab.title.replace(/^Guckplan\s+/i,''),gid:tab.sheetId,
+            shows:parsed.shows.slice(0,100)});
+          break;
+        }
+      }
     }
-    if(!read)throw Error('Die archivierten Pläne konnten momentan nicht geladen werden');
-    const data={results};
-    onThisDayState.data=data;saveDiscovery('hub.onthisday.v1:'+today,data);
+    if(!read)throw Error('Die historischen Tabellen konnten nicht gelesen werden');
+    onThisDayState.data={results,read,years:available.length,failures:failures.slice(0,5)};
+    saveDiscovery(onThisDayArchiveVersion+today,onThisDayState.data);
   }catch(error){onThisDayState.error=String(error.message||error);}
   finally{onThisDayState.loading=false;refreshDataWidgets();}
 }
+
 function renderOnThisDay(panel){
   panel.append(header('An diesem Tag','Zum Archiv ↗','wrapped.html','wrapped'));
   const today=watchDay();
