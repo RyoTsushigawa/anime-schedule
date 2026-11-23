@@ -1276,7 +1276,7 @@ function publishHubToday() {
       return {
         time: (row.dataset.watchTime || row.querySelector('.time')?.textContent || '').trim().slice(0,16),
         title: (row.querySelector('.title')?.textContent || '').trim().slice(0,180),
-        episode: (row.querySelector('.ep')?.textContent || '').trim().slice(0,90),
+        // The .ep element also contains member badges. Extract just the episode label.\n        episode: ((row.querySelector('.ep')?.textContent || '').trim().match(/^(?:Folge|Episode|Ep\\.?|E)\\s*\\d+(?:\\s*[-–]\\s*\\d+)?/i)||[])[0] || '',
         // A pending, queued or failed change must never look like a confirmed tick.
         done: !!button?.classList.contains('done') &&
           !button.matches('.queued, .save-failed, [aria-busy="true"]'),
