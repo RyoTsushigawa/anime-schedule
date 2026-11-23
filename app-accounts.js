@@ -69,7 +69,7 @@ try {
 } catch (e) {
   // A privacy denial is NOT a temporary outage. Never use even an own stale
   // snapshot when authorization is denied. Expired tokens need reconnection.
-  if (e.status === 401 || e.status === 403 || /private|privat|blocked|blockiert|forbidden|access denied|not authorized/i.test(e.message || '')) {
+  if ([401, 403, 404].includes(e.status) || /private|privat|blocked|blockiert|forbidden|access denied|not authorized|not found|not exist/i.test(e.message || '')) {
     stash.drop(key);
     listLoadedAt.delete(user.toLowerCase());
     throw e;
