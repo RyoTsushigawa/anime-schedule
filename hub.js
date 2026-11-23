@@ -315,8 +315,17 @@ function renderAvailability(panel){
     }
     panel.append(box);
   }
+  // today only: each button opens the Plan's Abwesend dialog for today with that kind picked; it saves there
+  const quick=el('div','hub-away-quick');
+  quick.append(el('span','hub-away-label','Heute für dich:'));
+  for(const [art,label,extra] of [['day','Heute weg',''],['until','Komme später','&uhr=21:00'],['from','Gehe früher','&uhr=22:00'],['maybe','Spontan da','']]){
+    const a=el('a','hub-away-btn hub-away-'+art,label);a.href=`./?view=week&abwesend=heute&art=${art}${extra}`;
+    a.title='Öffnet „Abwesend“ im Zeitplan für heute; dort wählst du dich aus und bestätigst';
+    quick.append(a);
+  }
+  panel.append(quick);
   const old=Date.now()-Number(snap.saved)>15*60*1000;
-  panel.append(el('p','hub-widget-foot',`Stand ${standOf(snap.saved)}${old?' · möglicherweise veraltet':''} · Nur eingetragene Meldungen, keine Bestätigung der tatsächlichen Anwesenheit.`));
+  panel.append(el('p','hub-widget-foot',`Stand ${standOf(snap.saved)}${old?' · möglicherweise veraltet':''} · Nur eingetragene Meldungen, keine Bestätigung der tatsächlichen Anwesenheit. Eintragen und bestätigen im Zeitplan.`));
 }
 function renderCatchup(panel){
   panel.append(header('Catch-up','Nachholen ↗','./?view=catchup','catchup'));
