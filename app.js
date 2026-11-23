@@ -1275,10 +1275,31 @@ function publishHubToday() {
         cover: cover.slice(0,300)
       };
     }).filter(row => row.title).slice(0,30);
+    // Include a small daily coordination summary from the same loaded Plan data.
+    const absent = typeof absencesForDay === 'function' ? absencesForDay(day.dataset.date) : [];
+    const byPerson=new Map();
+    for(const entry of absent) for(const person of entry.people || []) {
+      if(typeof person!=='string'||!person.trim())continue;
+      const label=entry.maybe ? 'Vielleicht' : entry.from ? 'Ab '+entry.from : entry.until ? 'Bis '+entry.until : 'Abwesend';
+      const existing=byPerson.get(person)||[];
+      if(!existing.includes(label))existing.push(label);
+      byPerson.set(person,existing);
+    }
+    const single=typeof showAbsencesFor==='function' ? showAbsencesFor(day.dataset.date) : [];
+    for(const entry of single) if(typeof entry.person==='string'&&entry.person.trim()) {
+      const current=byPerson.get(entry.person)||[];
+      if(!current.includes('Einzelne Folgen'))current.push('Einzelne Folgen');
+      byPerson.set(entry.person,current);
+    }
+    const coordination={
+      people:[...byPerson].map(([name,labels])=>({name:name.slice(0,70),labels:labels.slice(0,4)})).slice(0,40),
+      delays:typeof delaysOf==='function' ? delaysOf(day.dataset.date).map(x=>({minutes:Number(x.minutes)||0,reason:String(x.reason||'').slice(0,80)})).slice(0,12):[]
+    };
     localStorage.setItem(HUB_TODAY_KEY, JSON.stringify({
       date: day.dataset.date, saved: Date.now(), mode,
       person: mode === 'solo' ? soloPerson : '',
       tracking: !!day.querySelector('.watch'),
+      coordination,
       rows: entries
     }));
   } catch { /* Hub must never interfere with the Plan. */ }
