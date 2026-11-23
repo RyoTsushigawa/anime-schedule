@@ -315,7 +315,7 @@ seen.add(airing.episode);
 items.push({ airingAt: at, episode: airing.episode, media: {
 id: Number(id), idMal: fallbackLinks.byAnilist[id]?.malId, isAdult: false, title: { romaji: status.titles[0], english: status.titles[1] || status.titles[0] },
 synonyms: status.titles, siteUrl: status.url || `https://anilist.co/anime/${id}`,
-coverImage: { medium: '' }, externalLinks: [],
+coverImage: { medium: coverFor(id) }, externalLinks: [],
 } });
 }
 }
@@ -1714,10 +1714,11 @@ if (personalRows.length) {
     const episodes = r.episodes || (r.episode ? [r.episode] : []);
     const label = r.personalUnconfirmed ? 'Folgendaten nicht verfügbar' : r.pause ? 'Pause' : r.rewatch ? 'Rewatch' : episodes.length ? (episodes.length > 1 ? `Folgen ${Math.min(...episodes)}–${Math.max(...episodes)}` : `Folge ${episodes[0]}`) : 'Allein';
     return `<div class="row alone-row" ${m ? artStyle(m) : ''} ${searchKey(title, r.show?.romaji)}>
+      <div class="time alone-time" title="Ohne feste Uhrzeit">–</div>
       ${m?.coverImage?.medium ? `<img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">` : ''}
       <div class="info"><div class="title">${m?.siteUrl ? `<a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title)}</div><div class="ep">${label}${r.pause && r.when ? ` · ${backLine(r.when, r.note, r.news || [])}` : ''}</div></div>
       <div class="links">${linkButtons(r.links || [], id, r.who)}</div>
-      ${!r.pause && id && episodes.length && ownShow(id, r.who) ? watchButton(id, Math.max(...episodes)) : ''}</div>`;
+      ${!r.pause && id && episodes.length && ownShow(id, r.who) ? `${auth ? dropButton(id) : ''}${watchButton(id, Math.max(...episodes))}` : checkSpace}</div>`;
   };
   body += `<section class="alone-plan" aria-label="Allein ohne feste Uhrzeit"><h3>Allein <span>· ohne feste Uhrzeit</span></h3>${personalRows.map(personal).join('')}</section>`;
 }
