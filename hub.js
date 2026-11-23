@@ -253,7 +253,7 @@ function spotlightPick(snapshot,today=watchDay()){
 // weekly feature doesn't repeatedly request metadata on every Hub render.
 const spotlightFactsCache = new Map();
 const spotlightFactsPending = new Set();
-const spotlightFactsKey = 'hub.spotlightFacts.v1:';
+const spotlightFactsKey = 'hub.spotlightFacts.v2:';
 const spotlightFactsTTL = 7 * 86400000;
 const spotlightAniId = row => {
   const url = coverOf(row);
@@ -398,24 +398,41 @@ function renderSpotlight(panel){
   const aniId=spotlightAniId(pick);
   const facts=spotlightFactsFor(aniId,pick.title);
   const rows=spotlightFactRows(facts);
-  const displayRows=[...rows,...spotlightPlanFacts(pick,snap)].slice(0,3);
+  const displayRows=[...rows,...spotlightPlanFacts(pick,snap)].slice(0,5);
+  const spotlightChoiceKey='hub.spotlight.discovery:'+String(aniId||norm(pick.title));
   const factSection=el('section','hub-spotlight-facts');
   factSection.append(el('b','hub-spotlight-facts-heading','✦ Wusstest du?'));
   if(displayRows.length){
     const list=el('ul','hub-spotlight-facts-list');
-    for(const [emoji,label,value] of displayRows){
-      const li=el('li');
-      li.append(el('span','hub-spotlight-fact-icon',emoji));
-      const content=el('span');content.append(el('b','',label),el('span','',value));
-      li.append(content);list.append(li);
-    }
-    factSection.append(list);
-    if(facts && rows.length){
-      const source=el('a','hub-spotlight-source','Details aus AniList ↗');
+    const details=el('div','hub-spotlight-fact-controls');
+    const source=el('a','hub-spotlight-source',rows.length?'Details aus AniList ↗':'Quelle: Guckplan / Season-Katalog');
+    if(rows.length){
       source.href=facts.siteUrl?.startsWith('https://anilist.co/anime/')?facts.siteUrl:'https://anilist.co/anime/'+facts.id;
       source.target='_blank';source.rel='noopener noreferrer';
-      factSection.append(source);
-    }else factSection.append(el('span','hub-spotlight-source','Quelle: Guckplan und Season-Katalog'));
+    }
+    let index=Math.max(0,Number(get(spotlightChoiceKey))||0)%displayRows.length;
+    const draw=()=>{
+      list.replaceChildren();
+      const [emoji,label,value]=displayRows[index];
+      const li=el('li');li.append(el('span','hub-spotlight-fact-icon',emoji));
+      const content=el('span');content.append(el('b','',label),el('span','',value));
+      li.append(content);list.append(li);
+      source.textContent=index<rows.length?'Details aus AniList ↗':'Quelle: Guckplan / Season-Katalog';
+      if(index<rows.length){
+        source.href=facts.siteUrl?.startsWith('https://anilist.co/anime/')?facts.siteUrl:'https://anilist.co/anime/'+facts.id;
+        source.target='_blank';source.rel='noopener noreferrer';
+      }else{
+        source.removeAttribute('href');source.removeAttribute('target');
+      }
+    };
+    draw();factSection.append(list);
+    if(displayRows.length>1){
+      const more=el('button','hub-spotlight-fact-next','✦ Noch eine Entdeckung');
+      more.type='button';
+      more.addEventListener('click',()=>{index=(index+1)%displayRows.length;put(spotlightChoiceKey,String(index));draw();});
+      details.append(more);
+    }
+    details.append(source);factSection.append(details);
   }else{
     factSection.append(el('p','hub-widget-muted',
       !spotlightFactsCache.has(aniId?String(aniId):'title:'+norm(pick.title))?'Lade Hintergrundinfos von AniList …':
