@@ -79,9 +79,9 @@ test('Hub data updates do not destroy typed notes or editor controls',async()=>{
   try {
     dom.window.fetch=async()=>({ok:false,json:async()=>null});
     dom.window.eval(read('hub.js'));
+    dom.window.document.getElementById('hubCustomize').click();
     const textarea=dom.window.document.querySelector('.hub-note-area');
     textarea.value='Still typing';
-    dom.window.document.getElementById('hubCustomize').click();
     const editor=dom.window.document.getElementById('hubEditor');
     assert.equal(editor.hidden,false);
     dom.window.dispatchEvent(new dom.window.StorageEvent('storage',{key:'hub.today.v1'}));
