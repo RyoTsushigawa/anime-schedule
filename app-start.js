@@ -638,6 +638,10 @@ try {
     }),
     MAL.list(mal, true)]);
   transferMal = mal;
+  // A successful public read establishes a remembered source preference, not login authority.
+  if (AccountLinks.associate('mal', mal.name, 'anilist', user)) {
+    // Other pages sharing common.js can now use the same association.
+  }
   const groups = transferPreview(aniEntries, malResult.entries), found = groups.reduce((n, g) => n + g.items.length, 0);
   $('transferIntro').textContent = (note ? note + ' ' : '') + (found ? `${aniEntries.length} Einträge auf AniList, ${malResult.entries.length} auf MyAnimeList. Angehakte Einträge kannst du unten auf MyAnimeList übernehmen; sonst wird nichts geändert.` : 'Beide Listen stimmen überein ✓');
   // N59: a tick per entry that can be copied (AniList's status and episode go to MyAnimeList), and one per section for all
@@ -685,7 +689,7 @@ $('transferButton').onclick = () => {
   showSettings(false);
   const ani = accounts.find(a => (a.provider || 'anilist') === 'anilist');
   const mal = auth?.provider === 'mal' ? auth : accounts.find(a => a.provider === 'mal');
-  $('transferAniUser').value = ani?.name || mal?.name || '';
+  $('transferAniUser').value = (mal && AccountLinks.get('mal', mal.name)?.name) || ani?.name || mal?.name || '';
   $('transferDlg').showModal();
   drawTransfer();
 };
