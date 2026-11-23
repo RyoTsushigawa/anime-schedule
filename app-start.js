@@ -627,7 +627,7 @@ const mal = auth?.provider === 'mal' ? auth : accounts.find(a => a.provider === 
 const user = $('transferAniUser').value.trim();
 $('transferList').innerHTML = ''; transferItems = []; transferMal = null; drawTransferCopy();
 if (!mal?.token) { $('transferIntro').textContent = 'Zum Übernehmen bitte MyAnimeList im Kontomenü verbinden.'; return; }
-if (!/^[-\\w]{1,50}$/.test(user)) { $('transferIntro').textContent = 'Bitte einen gültigen AniList-Benutzernamen eingeben.'; return; }
+if (!/^[-\w]{1,50}$/.test(user)) { $('transferIntro').textContent = 'Bitte einen gültigen AniList-Benutzernamen eingeben.'; return; }
 $('transferIntro').textContent = `Vergleiche ${user} (AniList, öffentlich) mit ${mal.name} (MyAnimeList) …`;
 $('transferLoad').disabled = true;
 try {
