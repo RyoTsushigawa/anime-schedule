@@ -15,6 +15,8 @@ const CATALOG = [
   {id:'games',title:'Minispiele',desc:'Direkt zu den Rätseln',size:'small'},
   {id:'weekpulse',title:'Wochenradar',desc:'Deine volle und deine ruhige Anime-Nacht',size:'small'},
   {id:'roulette',title:'Catch-up-Los',desc:'Eine offene Serie als spontaner Vorschlag',size:'small',visible:false},
+  {id:'hotseat',title:'Hot Seat',desc:'Wo eure echten AniList-Bewertungen auseinandergehen',size:'small',visible:false},
+  {id:'timemachine',title:'Zeitmaschine',desc:'Ein Besuch in euren archivierten Guckplänen',size:'small',visible:false},
   {id:'note',title:'Notizzettel',desc:'Nur für dich auf diesem Gerät',size:'small'}
 ];
 const TOOLS = [
@@ -579,6 +581,172 @@ function renderRoulette(panel){
   panel.append(el('p','hub-widget-foot','Nur Serien aus deinem Catch-up · ein Vorschlag, keine automatische Listenänderung.'));
 }
 
+// Two optional discoveries: disagreement from public AniList ratings and a past
+// planned show from archived Guckplan tabs. Both are evidence based, never AI-written.
+let hotSeatData=null,hotSeatError='',hotSeatLoading=false;
+const hotSeatKey='hub.hotSeat.v1',historicalKey='hub.timeMachine.v1';
+const discoveryTtl=12*3600000;
+function restoreDiscovery(key){
+  try{const x=JSON.parse(sessionStorage.getItem(key)||'null');return x&&Date.now()-x.at<discoveryTtl?x.data:null;}catch{return null;}
+}
+function saveDiscovery(key,data){
+  try{sessionStorage.setItem(key,JSON.stringify({at:Date.now(),data}));}catch{}
+}
+const discoveryMessage=(panel,message)=>panel.append(el('p','hub-widget-muted',message));
+async function loadHotSeat(){
+  if(hotSeatLoading||hotSeatData)return;
+  const cached=restoreDiscovery(hotSeatKey);
+  if(cached){hotSeatData=cached;return;}
+  hotSeatLoading=true;hotSeatError='';
+  try{
+    const response=await fetch('wrapped-profiles.json',{cache:'no-cache'});
+    if(!response.ok)throw Error('Gruppenprofile nicht erreichbar');
+    const profiles=await response.json(),people=[];
+    const seen=new Set();
+    for(const [person,list] of Object.entries(profiles||{}))for(const a of list||[]){
+      if(a?.provider!=='anilist'||!/^[-\\w]{1,50}$/.test(a.name||''))continue;
+      const name=a.name.toLowerCase();
+      if(seen.has(name))continue;
+      seen.add(name);
+      people.push({name:a.name,person:name==='ryotsushigawa'?'Ryo':name==='milkyway95'?'Marvin':person});
+    }
+    if(people.length<2)throw Error('Noch nicht genug AniList-Konten zugeordnet');
+    const ratings=new Map();
+    let available=0, cursor=0;
+    const query='query ($name:String) { MediaListCollection(userName:$name,type:ANIME) { lists { entries { status score:score(format:POINT_100) media { id idMal title { english romaji } coverImage { medium } siteUrl } } } } }';
+    async function worker(){
+      while(cursor<people.length){
+        const p=people[cursor++];
+        try{
+          const res=await fetch('https://graphql.anilist.co',{method:'POST',
+            headers:{'Content-Type':'application/json','Accept':'application/json'},
+            body:JSON.stringify({query,variables:{name:p.name}}),signal:AbortSignal.timeout(12000)});
+          if(!res.ok)continue;
+          const body=await res.json(),lists=body?.data?.MediaListCollection?.lists;
+          if(!Array.isArray(lists))continue;
+          available++;
+          for(const entry of lists.flatMap(l=>l.entries||[])){
+            if(!(entry?.score>0)||!entry.media?.id||entry.status==='PLANNING')continue;
+            const key=entry.media.idMal?'mal:'+entry.media.idMal:'ani:'+entry.media.id;
+            const item=ratings.get(key)||{title:entry.media.title?.english||entry.media.title?.romaji||'Anime',cover:entry.media.coverImage?.medium||'',url:entry.media.siteUrl||'',people:[]};
+            if(!item.people.some(v=>v.person===p.person))item.people.push({person:p.person,score:entry.score});
+            ratings.set(key,item);
+          }
+        }catch{}
+      }
+    }
+    await Promise.all([worker(),worker(),worker()]);
+    if(available<2)throw Error('Zu wenige öffentlich lesbare AniList-Bewertungen');
+    const rows=[...ratings.values()].filter(x=>x.people.length>=2).map(x=>{
+      const scores=x.people.map(p=>p.score);
+      return {...x,gap:Math.max(...scores)-Math.min(...scores)};
+    }).filter(x=>x.gap>0).sort((a,b)=>b.people.length-a.people.length||b.gap-a.gap||a.title.localeCompare(b.title,'de'));
+    // Prefer meaningful disagreements over popularity alone; keep a rotating shortlist.
+    rows.sort((a,b)=>b.gap-a.gap||b.people.length-a.people.length||a.title.localeCompare(b.title,'de'));
+    hotSeatData={rows:rows.slice(0,25),available};
+    saveDiscovery(hotSeatKey,hotSeatData);
+  }catch(e){hotSeatError=e.message||'Bewertungen nicht erreichbar';}
+  finally{hotSeatLoading=false;refreshDataWidgets();}
+}
+function renderHotSeat(panel){
+  panel.append(header('Hot Seat','Zu Wrapped ↗','wrapped.html','awards'));
+  if(!hotSeatData){discoveryMessage(panel,hotSeatError?hotSeatError+' · Keine Bewertungen erfunden.':'Suche die größten Bewertungsunterschiede eurer öffentlich lesbaren AniList-Profile …');if(!hotSeatError)void loadHotSeat();return;}
+  if(!hotSeatData.rows.length){discoveryMessage(panel,'Noch keine Serien mit unterschiedlichen Bewertungen von mindestens zwei Personen gefunden.');return;}
+  const indexKey='hub.hotSeat.index';
+  let idx=Math.max(0,Number(get(indexKey))||0)%hotSeatData.rows.length;
+  const card=el('div','hub-discovery-card'),button=el('button','hub-discovery-action','↻ Nächster Streitfall');
+  const update=()=>{
+    card.replaceChildren();
+    const item=hotSeatData.rows[idx],ordered=[...item.people].sort((a,b)=>a.score-b.score);
+    const low=ordered[0],high=ordered.at(-1);
+    const banner=el('span','hub-discovery-kicker','🔥 '+item.gap+' Punkte Unterschied · '+item.people.length+' Bewertungen');
+    card.append(banner);
+    const hero=el('div','hub-discovery-hero');
+    hero.append(poster(item.title,sized(safeImg(item.cover),'medium'),'hub-discovery-poster'));
+    const text=el('span','hub-discovery-text');text.append(el('strong','',item.title));
+    text.append(el('small','',low.person+' '+low.score+'/100  ↔  '+high.person+' '+high.score+'/100'));
+    hero.append(text);card.append(hero);
+    const link=el('a','hub-discovery-source','Auf AniList ansehen ↗');
+    if(/^https:\/\/anilist\.co\/anime\/\d+/.test(item.url)){link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';card.append(link);}
+  };
+  update();panel.append(card);
+  button.disabled=hotSeatData.rows.length<2;
+  button.addEventListener('click',()=>{idx=(idx+1)%hotSeatData.rows.length;put(indexKey,String(idx));update();});
+  panel.append(button);
+  panel.append(el('p','hub-widget-foot','Originalbewertungen auf einer 100-Punkte-Skala · nur öffentlich lesbare Profile · kein Gruppenurteil.'));
+}
+let timeMachineData=null,timeMachineLoading=false,timeMachineError='';
+async function loadTimeMachine(){
+  if(timeMachineLoading||timeMachineData)return;
+  const cached=restoreDiscovery(historicalKey);
+  if(cached){timeMachineData=cached;return;}
+  timeMachineLoading=true;timeMachineError='';
+  try{
+    const configResponse=await fetch('config.json',{cache:'no-cache'});
+    if(!configResponse.ok)throw Error('Sheet-Konfiguration nicht erreichbar');
+    const key=(await configResponse.json()).sheetsKey;
+    if(!key)throw Error('Google-Sheets-Zugriff nicht konfiguriert');
+    const sheetId='1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
+    const endpoint='https://sheets.googleapis.com/v4/spreadsheets/'+sheetId;
+    const meta=await fetch(endpoint+'?fields=sheets(properties(sheetId,title))&key='+encodeURIComponent(key),{signal:AbortSignal.timeout(12000)});
+    if(!meta.ok)throw Error('Archivverzeichnis momentan nicht erreichbar');
+    const tabs=(await meta.json()).sheets?.map(s=>s.properties).filter(t=>/^Guckplan\s+\S+\s+\d{4}/i.test(t.title))||[];
+    const currentYear=new Date().getFullYear();
+    // Older than this year's seasons where possible, never treat current planning as nostalgia.
+    const old=tabs.filter(t=>Number(t.title.match(/(\d{4})/)?.[1])<currentYear).sort((a,b)=>a.title.localeCompare(b.title,'de'));
+    if(!old.length)throw Error('Noch keine älteren Guckplan-Seasons im zugänglichen Archiv');
+    const seed=Math.floor(Date.now()/(7*86400000));
+    let found=null;
+    for(let offset=0;offset<Math.min(old.length,6)&&!found;offset++){
+      const tab=old[(seed+offset)%old.length];
+      const range=encodeURIComponent("'"+tab.title.replace(/'/g,"''")+"'!A1:AZ300");
+      const res=await fetch(endpoint+'/values/'+range+'?key='+encodeURIComponent(key),{signal:AbortSignal.timeout(12000)});
+      if(!res.ok)continue;
+      const rows=(await res.json()).values||[];
+      const headIdx=rows.findIndex(r=>r.some(v=>String(v).trim()==='Anime Titel'));
+      if(headIdx<0)continue;
+      const head=rows[headIdx].map(v=>String(v).trim()),titleCol=head.indexOf('Anime Titel'),timeCol=head.indexOf('Uhrzeit');
+      const dayCol=head.indexOf('Tag'),englishCol=head.indexOf('Eng Anime Titel');
+      if(titleCol<0||timeCol<0)continue;
+      const personCols=head.map((name,i)=>({name,i})).filter(c=>c.i>timeCol&&c.name);
+      const candidates=[];
+      for(const row of rows.slice(headIdx+1)){
+        const title=String(row[titleCol]||'').trim();
+        if(!title)continue;
+        const people=personCols.filter(c=>/^(ja|vielleicht)$/i.test(String(row[c.i]||'').trim())).map(c=>c.name);
+        if(!people.length)continue;
+        candidates.push({title,english:String(row[englishCol]||'').trim(),day:String(row[dayCol]||''),time:String(row[timeCol]||''),people});
+      }
+      if(!candidates.length)continue;
+      const entry=candidates[(seed*17+offset)%candidates.length];
+      found={...entry,season:tab.title.replace(/^Guckplan\s+/i,''),gid:tab.sheetId,sheetId};
+    }
+    if(!found)throw Error('Im Archiv ist gerade kein Eintrag mit bestätigten Zusagen lesbar');
+    timeMachineData=found;saveDiscovery(historicalKey,found);
+  }catch(e){timeMachineError=e.message||'Archiv nicht erreichbar';}
+  finally{timeMachineLoading=false;refreshDataWidgets();}
+}
+function renderTimeMachine(panel){
+  panel.append(header('Zeitmaschine','Alte Seasons ↗','wrapped.html','wrapped'));
+  if(!timeMachineData){discoveryMessage(panel,timeMachineError?timeMachineError:'Durchsuche frühere Guckplan-Seasons …');if(!timeMachineError)void loadTimeMachine();return;}
+  const entry=timeMachineData;
+  panel.append(el('span','hub-discovery-kicker','◷ Zurück in '+entry.season));
+  const card=el('div','hub-discovery-card');
+  const row=el('div','hub-discovery-hero');
+  row.append(poster(entry.english||entry.title,sized(coverByTitle(entry.english||entry.title),'medium'),'hub-discovery-poster'));
+  const info=el('span','hub-discovery-text');
+  info.append(el('strong','',entry.english||entry.title));
+  info.append(el('small','',[entry.day,entry.time].filter(Boolean).join(' · ')||'Ehemals im Programm'));
+  row.append(info);card.append(row);
+  card.append(el('p','hub-discovery-people','Damals eingeplant: '+entry.people.join(', ')));
+  const actions=el('div','hub-discovery-actions');
+  const wrap=el('a','hub-discovery-action','Season-Rückblick ↗');wrap.href='wrapped.html?season='+encodeURIComponent(entry.season);
+  const sheet=el('a','hub-discovery-source','Original-Guckplan ↗');
+  sheet.href='https://docs.google.com/spreadsheets/d/'+entry.sheetId+'/edit#gid='+entry.gid;sheet.target='_blank';sheet.rel='noopener noreferrer';
+  actions.append(wrap,sheet);card.append(actions);panel.append(card);
+  panel.append(el('p','hub-widget-foot','Originaleintrag aus eurem Google Sheet · Zusagen sind Planungsdaten, kein Nachweis, dass die Folge gesehen wurde.'));
+}
+
 function renderGames(panel){
   panel.append(header('Minispiele','Alle Spiele ↗','games.html','games'));
   const links=[['title','Titel-Rätsel','games.html#board',28],['cover','Cover-Quiz','cover-game.html',200],['synopsis','Inhalts-Rätsel','synopsis.html',150],['quiz','Anime-Quiz','trivia.html',285]];
@@ -734,7 +902,7 @@ function renderNote(panel){
 }
 // Refresh data without tearing down the widget editor or the note textarea.
 function refreshDataWidgets(){
-  for(const id of ['today','availability','catchup','season','spotlight','games','weekpulse','roulette']){
+  for(const id of ['today','availability','catchup','season','spotlight','games','weekpulse','roulette','hotseat','timemachine']){
     const panel=document.querySelector('[data-widget-id="'+id+'"]');
     if(!panel)continue;
     panel.replaceChildren();
@@ -746,6 +914,8 @@ function refreshDataWidgets(){
     if(id==='games')renderGames(panel);
     if(id==='weekpulse')renderWeekPulse(panel);
     if(id==='roulette')renderRoulette(panel);
+    if(id==='hotseat')renderHotSeat(panel);
+    if(id==='timemachine')renderTimeMachine(panel);
   }
 }
 function setEditing(value){
@@ -806,6 +976,8 @@ function render(){
     if(w.id==='games')renderGames(panel);
     if(w.id==='weekpulse')renderWeekPulse(panel);
     if(w.id==='roulette')renderRoulette(panel);
+    if(w.id==='hotseat')renderHotSeat(panel);
+    if(w.id==='timemachine')renderTimeMachine(panel);
     if(w.id==='note')renderNote(panel);
     if(editing){
       panel.draggable=true;panel.classList.add('hub-widget-draggable');
