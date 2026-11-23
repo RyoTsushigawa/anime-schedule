@@ -3,6 +3,11 @@
 name: Gegner-Scout reports
 
 on:
+  # Explicit refresh requests; no trigger on ordinary app/data commits.
+  push:
+    branches: [main]
+    paths:
+      - 'scout-refresh-request.txt'
   schedule:
     - cron: '47 4 * * *'   # 04:47 UTC = 05:47 in Germany (06:47 in summer)
   workflow_dispatch:
