@@ -86,3 +86,10 @@
 .hub-widgets.is-editing .hub-widget { border-style:dashed; border-color:color-mix(in srgb,var(--accent) 52%,var(--line)); }
 @media(max-width:680px) { .hub-widgets { grid-template-columns:1fr; } .hub-widget-wide { grid-column:span 1; } .hub-day-info strong { white-space:normal; } }
 @media(max-width:440px) { .hub-intro { align-items:start; } .hub-intro > button { flex:none; font-size:12px; } .hub-widget { padding:13px; } .hub-widget-links { grid-template-columns:1fr 1fr; } }
+
+/* Compact daily widget keeps watched shows out of the way by default. */
+.hub-day-view-toggle { margin-left:auto; flex:none; padding:4px 8px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--muted); font:inherit; font-size:11px; cursor:pointer; }
+.hub-day-view-toggle:hover,.hub-day-view-toggle:focus-visible { border-color:var(--accent); color:var(--text); }
+.hub-day-view-toggle[aria-pressed="true"] { color:var(--accent); border-color:color-mix(in srgb,var(--accent) 45%,var(--line)); }
+.hub-day-watched { opacity:.6; }
+@media(max-width:440px) { .hub-widget-head { flex-wrap:wrap; } .hub-day-view-toggle { margin-left:0; } }
