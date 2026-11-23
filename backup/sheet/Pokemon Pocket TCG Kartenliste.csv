@@ -1,0 +1,301 @@
+Pokemon,Belly,Maria,Blue,Ryo,Rei,Pack
+Regular rarity,,,,,,
+Bulbasaur,x,x,x,x,x,Mewtwo
+Ivysaur,x,x,x,x,x,Mewtwo
+Venusaur,x,x,x,X,x,Mewtwo
+Venusaur ex,x,x,x,x,x,Mewtwo
+Caterpie,x,x,x,x,x,Pikachu
+Metapod,x,x,x,x,x,Pikachu
+Butterfree,x,x,x,x,x,Pikachu
+Weedle,x,x,x,x,x,Mewtwo
+Kakuna,x,x,x,x,x,Mewtwo
+Beedrill,x,x,x,X,x,Mewtwo
+Oddish,x,x,x,x,x,Charizard
+Gloom,x,x,x,x,x,Charizard
+Vileplume,,x,,x,x,Charizard
+Paras,x,x,x,x,x,Pikachu
+Parasect,x,x,x,x,x,Pikachu
+Venonat,x,x,x,x,x,Mewtwo
+Venomoth,x,x,x,x,x,Mewtwo
+Bellsprout,x,x,x,x,x,Charizard
+Weepinbell,x,x,x,x,x,Charizard
+Victreebel,x,x,x,X,x,Charizard
+Exeggcute,x,x,x,x,x,Charizard
+Exeggutor,x,x,x,x,x,Charizard
+Exeggutor ex,,x,x,x,x,Charizard
+Tangela,x,x,x,X,x,Charizard
+Scyther,x,x,x,x,x,Mewtwo
+Pinsir,x,x,x,x,x,all
+Cottonee,x,x,x,x,x,all
+Whimsicott,x,x,x,x,x,all
+Petilil,x,x,x,x,x,all
+Lilligant,x,x,x,x,x,all
+Skiddo,x,x,x,x,x,Charizard
+Gogoat,x,x,x,x,x,Charizard
+Charmander,x,x,x,x,x,Charizard
+Charmeleon,x,x,x,x,x,Charizard
+Charizard,x,x,x,X,x,Charizard
+Charizard ex,x,x,,X,x,Charizard
+Vulpix,x,x,x,x,x,Charizard
+Ninetales,x,x,x,x,x,Charizard
+Growlithe,x,x,x,x,x,Pikachu
+Arcanine,,x,x,x,x,Pikachu
+Arcanine ex,x,x,x,x,x,Pikachu
+Ponyta,x,x,x,x,x,all
+Rapidash,x,x,x,x,x,all
+Magmar,x,x,x,x,x,Charizard
+Flareon,x,x,x,X,x,Charizard
+Moltres,x,x,x,x,x,Charizard
+Moltres ex,x,x,x,X,x,Charizard
+Heatmor,x,x,x,x,x,all
+Salandit,x,x,x,x,x,Mewtwo
+Salazzle,x,x,x,x,x,Mewtwo
+Sizzlipede,x,x,x,x,x,all
+Centiskorch,x,x,x,x,x,all
+Squirtle,x,x,x,x,x,Pikachu
+Wartortle,x,x,x,x,x,Pikachu
+Blastoise,x,x,x,X,x,Pikachu
+Blastoise ex,x,x,x,X,x,Pikachu
+Psyduck,x,x,x,x,x,all
+Golduck,x,x,x,x,x,all
+Poliwag,x,x,,x,x,Charizard
+Poliwhirl,x,x,x,X,x,Charizard
+Poliwrath,x,x,,X,x,Charizard
+Tentacool,x,x,x,x,x,Mewtwo
+Tentacruel,x,x,x,x,x,Mewtwo
+Seel,x,x,x,x,x,Pikachu
+Dewgong,x,x,x,x,x,Pikachu
+Shellder,x,x,x,x,x,Mewtwo
+Cloyster,x,x,x,x,x,Mewtwo
+Krabby,x,x,x,x,x,Mewtwo
+Kingler,x,x,x,x,x,Mewtwo
+Horsea,x,x,x,x,x,Pikachu
+Seadra,x,x,x,x,x,Pikachu
+Goldeen,x,x,x,x,x,Pikachu
+Seaking,x,x,x,x,x,Pikachu
+Staryu,x,x,x,x,x,Charizard
+Starmie,x,x,x,x,x,Charizard
+Starmie ex,x,x,x,x,x,Charizard
+Magikarp,x,x,,x,x,Pikachu
+Gyarados,x,x,x,X,x,Pikachu
+Lapras,x,x,x,X,x,Charizard
+Vaporeon,x,x,,X,x,Mewtwo
+Omanyte,x,x,x,x,x,Pikachu
+Omastar,x,x,x,x,x,Pikachu
+Articuno,x,x,,x,x,Mewtwo
+Articuno ex,x,x,x,X,x,Mewtwo
+Ducklett,x,x,x,x,x,Charizard
+Swanna,x,x,x,x,x,Charizard
+Froakie,x,x,x,x,x,Charizard
+Frogadier,x,x,x,x,x,Charizard
+Greninja,x,x,x,,x,Charizard
+Pyukumuku,x,x,x,x,x,Charizard
+Bruxish,x,x,x,x,x,all
+Snom,x,x,x,x,x,all
+Frosmoth,x,x,x,x,x,all
+Pikachu,x,x,x,x,x,Pikachu
+Raichu,x,x,x,x,x,Pikachu
+Pikachu ex,x,x,x,x,x,Pikachu
+Magnemite,x,x,x,x,x,Pikachu
+Magneton,x,x,x,X,x,Pikachu
+Voltorb,x,x,x,x,x,Pikachu
+Electrode,x,x,x,x,x,Pikachu
+Electabuzz,x,x,x,x,x,Pikachu
+Jolteon,x,x,x,x,x,Pikachu
+Zapdos,,x,x,x,x,Pikachu
+Zapdos ex,x,x,x,X,x,Pikachu
+Blitzle,x,x,x,x,x,all
+Zebstrika,x,x,x,x,x,all
+Tynamo,x,x,x,x,x,Mewtwo
+Eelektrik,x,x,x,x,x,Mewtwo
+Eelektross,x,x,,x,x,Mewtwo
+Helioptile,x,x,x,x,x,all
+Heliolisk,x,x,x,x,x,all
+Pincurchin,x,x,x,x,x,all
+Clefairy,x,x,x,x,x,Pikachu
+Clefable,x,x,x,x,x,Pikachu
+Abra,x,x,x,X,x,Charizard
+Kadabra,x,x,x,x,x,Charizard
+Alakazam,x,x,x,X,x,Charizard
+Slowpoke,x,x,x,x,x,all
+Slowbro,x,x,x,x,x,all
+Gastly,x,x,x,x,x,Mewtwo
+Haunter,x,x,x,x,x,Mewtwo
+Gengar,x,,x,x,x,Mewtwo
+Gengar ex,x,x,x,x,x,Mewtwo
+Drowzee,x,x,x,x,x,Pikachu
+Hypno,x,x,,x,x,Pikachu
+Mr. Mime,x,x,,x,x,Mewtwo
+Jynx,x,x,x,x,x,Mewtwo
+Mewtwo,x,x,x,x,x,Mewtwo
+Mewtwo ex,x,x,,x,x,Mewtwo
+Ralts,x,x,x,x,x,Mewtwo
+Kirlia,x,x,x,x,x,Mewtwo
+Gardevoir,x,x,x,x,x,Mewtwo
+Woobat,x,x,x,x,x,all
+Swoobat,x,x,x,x,x,all
+Golett,x,x,x,x,x,all
+Golurk,x,x,x,x,x,all
+Sandshrew,x,x,x,x,x,all
+Sandslash,x,x,x,x,x,all
+Diglett,x,x,x,x,x,Pikachu
+Dugtrio,x,x,x,x,x,Pikachu
+Mankey,x,x,x,x,x,Charizard
+Primeape,x,x,x,x,x,Charizard
+Machop,x,x,x,x,x,Charizard
+Machoke,x,x,x,x,x,Charizard
+Machamp,x,x,x,X,x,Charizard
+Machamp ex,x,x,x,X,x,Charizard
+Geodude,x,x,x,x,x,Pikachu
+Graveler,x,x,x,x,x,Pikachu
+Golem,x,x,x,x,x,Pikachu
+Onix,x,x,x,x,x,Pikachu
+Cubone,x,x,x,x,x,Mewtwo
+Marowak,x,x,x,x,x,Mewtwo
+Marowak ex,x,x,x,x,x,Mewtwo
+Hitmonlee,x,x,x,x,x,Mewtwo
+Hitmonchan,x,x,x,x,x,Charizard
+Rhyhorn,x,x,x,x,x,Mewtwo
+Rhydon,x,x,x,x,x,Mewtwo
+Kabuto,x,x,x,x,x,Charizard
+Kabutops,,x,x,x,x,Charizard
+Mienfoo,x,x,x,x,x,Pikachu
+Mienshao,x,x,x,x,x,Pikachu
+Clobbopus,x,x,x,x,x,all
+Grapploct,x,x,x,x,x,all
+Ekans,x,x,x,x,x,all
+Arbok,x,x,x,x,x,all
+Nidoran♀,x,x,x,x,x,Pikachu
+Nidorina,x,x,x,x,x,Pikachu
+Nidoqueen,x,x,x,x,x,Pikachu
+Nidoran♂,x,x,x,x,x,Pikachu
+Nidorino,x,x,x,x,x,Pikachu
+Nidoking,x,x,x,x,x,Pikachu
+Zubat,x,x,x,x,x,Mewtwo
+Golbat,x,x,x,x,x,Mewtwo
+Grimer,x,x,x,x,x,Mewtwo
+Muk,,x,x,x,x,Mewtwo
+Koffing,x,x,x,x,x,Mewtwo
+Weezing,x,x,x,,x,Mewtwo
+Mawile,x,x,x,x,x,Charizard
+Pawniard,x,x,x,x,x,all
+Bisharp,x,x,x,x,x,all
+Meltan,x,x,x,x,x,Charizard
+Melmetal,,x,x,x,x,Charizard
+Dratini,x,x,x,x,x,Mewtwo
+Dragonair,x,x,x,x,x,Mewtwo
+Dragonite,x,,,,x,Mewtwo
+Pidgey,x,x,x,x,x,Mewtwo
+Pidgeotto,x,x,x,x,x,Mewtwo
+Pidgeot,,x,,,x,Mewtwo
+Rattata,x,x,x,x,x,all
+Raticate,x,x,x,x,x,all
+Spearow,x,x,x,x,x,Charizard
+Fearow,x,x,x,x,x,Charizard
+Jigglypuff,x,x,x,x,x,Pikachu
+Wigglytuff,x,x,x,x,x,Pikachu
+Wigglytuff ex,x,x,x,x,x,Pikachu
+Meowth,x,x,x,x,x,Charizard
+Persian,x,x,x,x,x,Charizard
+Farfetch'd,x,x,x,x,x,all
+Doduo,x,x,x,x,x,all
+Dodrio,x,x,x,x,x,all
+Lickitung,,x,x,x,x,Mewtwo
+Chansey,x,x,x,x,x,Pikachu
+Kangaskhan,x,,x,X,x,Charizard
+Tauros,x,x,x,x,x,Charizard
+Ditto,x,x,,x,x,Mewtwo
+Eevee (Charizard),x,x,x,x,x,Charizard
+Eevee (Mewtwo),x,x,x,x,x,Mewtwo
+Eevee (Pikachu),x,x,x,x,x,Pikachu
+Porygon,x,x,x,x,x,Mewtwo
+Aerodactyl,x,x,x,x,x,Mewtwo
+Snorlax,x,x,,x,x,Pikachu
+Minccino,x,x,x,x,x,all
+Cinccino,x,x,x,x,x,all
+Wooloo,x,x,x,x,x,all
+Dubwool,x,x,x,x,x,all
+Helix Fossil,x,x,x,x,x,Pikachu
+Dome Fossil,x,x,x,x,x,Charizard
+Old Amber,x,x,x,x,x,Mewtwo
+Erika,x,x,x,x,x,Charizard
+Misty,x,x,x,x,x,Pikachu
+Blaine,x,x,x,x,x,Charizard
+Koga,x,x,x,x,x,Mewtwo
+Giovanni,x,x,x,x,x,Mewtwo
+Brock,x,x,x,x,x,Pikachu
+Sabrina,x,x,x,x,x,Charizard
+Lt. Surge,x,x,x,x,x,Pikachu
+,217,223,211,222,226,
+1* Fullart,,,,,,
+Bulbasaur,x,x,x,x,x,Mewtwo
+Gloom,x,x,,x,x,Charizard
+Pinsir,x,,x,,x,Charizard
+Charmander,x,x,x,x,x,Charizard
+Rapidash,x,x,,x,x,Charizard
+Squirtle,x,x,x,x,x,Pikachu
+Gyarados,x,x,,x,x,Pikachu
+Lapras,x,x,x,x,x,Charizard
+Electrode,x,x,x,x,x,Pikachu
+Alakazam,x,x,x,,x,Charizard
+Slowpoke,x,x,x,x,x,Charizard
+Diglett,x,x,x,x,x,Pikachu
+Cubone,x,x,x,x,x,Mewtwo
+Nidoqueen,x,x,,x,x,Pikachu
+Nidoking,x,x,x,x,x,Pikachu
+Golbat,x,x,,,x,Mewtwo
+Weezing,,,x,x,x,Mewtwo
+Dragonite,x,x,x,x,x,Mewtwo
+Pidgeot,x,x,x,x,x,Mewtwo
+Meowth,x,x,x,,x,Charizard
+Ditto,x,x,x,,x,Mewtwo
+Eevee,x,x,x,x,x,Pikachu
+Porygon,x,x,x,x,x,Mewtwo
+Snorlax,,x,x,,x,Pikachu
+,22,22,19,18,24,
+2* Fullart,,,,,,
+Venusaur ex,,,,,,Mewtwo
+Exeggutor ex,x,,,,x,Charizard
+Charizard ex,x,x,,,x,Charizard
+Arcanine ex,,,,,,Pikachu
+Moltres ex,,,,X,,Charizard
+Blastoise ex,,x,x,X,,Pikachu
+Starmie ex,,x,,,,Charizard
+Articuno ex,,,x,,,Mewtwo
+Pikachu ex,,,,X,,Pikachu
+Zapdos ex,x,,,,,Pikachu
+Gengar ex,,,x,,,Mewtwo
+Mewtwo ex,,,x,,x,Mewtwo
+Machamp ex,,,,x,x,Charizard
+Marowak ex,,,,,x,Mewtwo
+Wigglytuff ex,,,,,,Pikachu
+Erika,,,,,,Charizard
+Misty,,,,X,,Pikachu
+Blaine,,,,,,Charizard
+Koga,,,,,x,Mewtwo
+Giovanni,,x,,,x,Mewtwo
+Brock,,,,,,Pikachu
+Sabrina,x,,,,x,Charizard
+Lt. Surge,,x,,,,Pikachu
+,4,5,4,5,8,
+2* Fullarts Special,,,,,,
+Moltres ex,,,,,x,Charizard
+Articuno ex,,x,,X,,Mewtwo
+Zapdos ex,,,,X,x,Pikachu
+Gengar ex,x,,,,,Mewtwo
+Machamp ex,,x,,x,x,Charizard
+Wigglytuff ex,x,,x,,x,Pikachu
+,2,2,1,3,4,
+3* Fullart,,,,,,
+Charizard ex,,x,,,x,Charizard
+Pikachu ex,x,,x,X,x,Pikachu
+Mewtwo ex,x,x,x,X,x,Mewtwo
+Mew,,,,x,x,Special
+,2,2,2,3,4,
+Crown Rarity,,,,,,
+Charizard ex,,,x,,,all
+Pikachu ex,x,,,,,all
+Mewtwo ex,,x,,,,all
+,1,1,1,0,0,
+,,,,,,
+Total,248,255,238,251,266,
