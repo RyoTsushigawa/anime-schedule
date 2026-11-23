@@ -111,7 +111,7 @@ function gameList(a) {
 // Additional tables deliberately keep raw match values alongside optional adjusted ones.
 function opponentStrengthCard(a, context) {
   const info=el('p', { className: 'scout-note', textContent:
-    'Die Platzierung stammt aus dem aktuellen Spielplan derselben Staffel (2/1/0 Punkte, dann Tordifferenz). ' +
+    'Die Platzierung ist eine aus dem aktuellen Spielplan errechnete Näherung (2/1/0 Punkte, dann Tordifferenz), nicht die offizielle nuLiga-Tabelle. ' +
     'Gewertete, ausgefallene und offene Spiele ohne reguläres Ergebnis werden nicht geschätzt. ' +
     'Faktor 1,2 für Platz 1 bis 0,8 für den letzten Platz; ohne Tabellenwert 1,0. ' +
     'Die ursprünglichen Ergebnisse bleiben unverändert. Keine Aussage über die Tabellenposition am damaligen Spieltag.' });
@@ -144,7 +144,7 @@ function appearancesCard(a,matches) {
   const rows=seen.map(p=>el('tr',{},
     td(shortName(p.name)),
     td(p.appearances.find(x=>x.team===a.team)?.games||0,{className:'num'}),
-    td(p.other.map(x=>`${x.team} (${x.games}×)`).join(' · ')),
+    td(p.other.map(x=>`${x.team} (${x.games}×${x.lastDate ? ', zuletzt '+dateText(x.lastDate) : ''})`).join(' · ')),
     td(p.main ? p.main+' (vermutet)' : 'nicht eindeutig')));
   return card('Einsätze in anderen Mannschaften',
     el('ul',{className:'scout-lines'},lines.map(t=>el('li',{textContent:t}))),
