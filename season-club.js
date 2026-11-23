@@ -14,7 +14,7 @@ let catalog={},entries=[],jar=null,draft=null,api='',selected=[],person='',updat
 const idOf=x=>Number(String(x.cover||'').match(/\/cover\/(?:small|medium|large)\/bx?(\d+)-/)?.[1])||0;
 const cover=x=>/^https:\/\/s4\.anilist\.co\//.test(x?.cover||'')?x.cover:'';
 const label=x=>x?.english||x?.romaji||'Unbekannt';
-const safeError=async res=>{const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.error||'HTTP '+res.status);return data;};
+const safeError=async res=>{const data=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(new Error(data.error||'HTTP '+res.status),{status:res.status});return data;};
 function yearSeason(key){
  const [s,y]=key.split('-');
  return seasons[s]+' '+y;
@@ -109,7 +109,11 @@ async function loadScores(){
 }
 function drawDraftStandings(){
  const node=$('draftStandings');node.replaceChildren();
- for(const [owner,ids] of Object.entries(draft?.teams||{})){
+ const teams=Object.entries(draft?.teams||{}).sort(([a,idsA],[b,idsB])=>{
+   const avg=ids=>{const scores=ids.map(id=>scoreCache.get(id)).filter(x=>x>0);return scores.length?scores.reduce((x,y)=>x+y,0)/scores.length:0;};
+   return avg(idsB)-avg(idsA)||a.localeCompare(b,'de');
+ });
+ for(const [owner,ids] of teams){
   const box=document.createElement('article');box.className='club-team';
   const title=document.createElement('strong');title.textContent='★ '+owner;box.append(title);
   const start=Date.now()>=seasonStart(selectedSeason());
@@ -168,7 +172,8 @@ async function load(){
   void loadScores();
  }catch(error){
   jar=null;draft=null;drawJar();drawDraft();
-  status('Gruppenspiele noch nicht erreichbar: '+error.message+'. Der Worker muss diese Endpunkte erst bereitstellen.');
+  if(error.status===401){Identity.askGroupCode($('clubAccess'),()=>load());status('Gruppencode benötigt. Bitte denselben Code wie in Season Preview eingeben.');}
+  else status('Gruppenspiele noch nicht erreichbar: '+error.message+(error.status===404?' · Der Worker muss zuerst aktualisiert werden.':''));
   $('jarSave').disabled=$('draftSave').disabled=true;
  }finally{updating=false;}
 }
