@@ -244,7 +244,7 @@ const SEQUEL_GRAPH_QUERY = `query ($ids:[Int]) { Page(page:1,perPage:50) { media
 const SEQUEL_LIST_QUERY = `query ($user:String) { MediaListCollection(userName:$user,type:ANIME) { lists { entries { status media { id } } } } }`;
 // Only explicit AniList PREQUEL relations. These are non-persisted suggestions;
 // saved votes from Google Sheets always take priority.
-const sequelGraphs=new Map(),sequelLists=new Map();
+const sequelGraphs=new Map();
 let sequelProfiles=null,sequelSuggestions=new Map(),sequelRequest=0;
 function sequelSuggestion(prequels,statuses){
  const why={COMPLETED:['Ja','abgeschlossen'],DROPPED:['Nein','abgebrochen'],NEVER:['Nein','nie angefangen']};
@@ -275,25 +275,28 @@ async function sequelStatuses(person){
  const accounts=(Object.entries(profiles).find(([name])=>name.toLowerCase()===person.toLowerCase())?.[1]||[])
   .filter(a=>a.provider==='anilist'&&clean(a.name)).map(a=>a.name);
  if(!accounts.length)return new Map();
- if(!sequelLists.has(person))sequelLists.set(person,(async()=>{
-  const records=await Promise.all(accounts.map(async user=>{
+ // Fetch current access status rather than reusing a previous public profile snapshot.
+ const records=await Promise.all(accounts.map(async user=>{
    const data=await anilist(SEQUEL_LIST_QUERY,{user});
-   return (data.MediaListCollection?.lists||[]).flatMap(list=>list.entries||[]);
-  }));
-  const statuses=new Map();
-  for(const entry of records.flat()){
+   if(!Array.isArray(data?.MediaListCollection?.lists))
+     throw new Error('AniList-Profil nicht öffentlich verfügbar.');
+   return data.MediaListCollection.lists.flatMap(list=>list.entries||[]);
+ }));
+ const statuses=new Map();
+ for(const entry of records.flat()){
    const id=entry.media?.id,status=entry.status;
    if(!Number.isSafeInteger(id)||!status)continue;
    const old=statuses.get(id);
    statuses.set(id,old&&old!==status?'CONFLICT':old||status);
-  }
-  return statuses;
- })().catch(error=>{sequelLists.delete(person);throw error;}));
- return sequelLists.get(person);
+ }
+ return statuses;
 }
 async function loadSequelSuggestions(){
  const tab=current,person=member?currentVoter():'',request=++sequelRequest;
  sequelSuggestions=new Map();
+ // Immediately remove any old AniList-derived voting hints while rechecking
+ // profile visibility; never keep showing suggestions from a revoked list.
+ if(tab)render();
  if(!tab||!person)return;
  try{
   const [graph,statuses]=await Promise.all([sequelGraph(tab,shows),sequelStatuses(person)]);

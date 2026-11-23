@@ -1,6 +1,15 @@
 // Main page, part 3: AniList/MAL lists and accounts, the menus, theme, accent and settings.
 // when each list was last loaded from AniList / MyAnimeList (shown next to Catch-up's refresh button)
 const listLoadedAt = new Map();
+ // Purge old public AniList list snapshots left by earlier app versions.
+ // Only profiles with a currently connected account may retain a local cache.
+ try {
+   const linked=new Set(accounts.filter(a=>a?.token && (a.provider||'anilist')==='anilist' && a.name)
+     .map(a=>a.name.toLowerCase()));
+   for(const key of Object.keys(localStorage))
+     if(key.startsWith('list:') && !linked.has(key.slice(5))) localStorage.removeItem(key);
+ } catch {}
+
 let catchupSnapshot = null;
 function catchupRefreshMessage(before, after) {
  if (!before || !after || before.scope !== after.scope) return 'Liste aktualisiert.';
@@ -33,24 +42,42 @@ listLoadedAt.set(user.toLowerCase(), result.stale || result.time || listLoadedAt
 return result.entries.filter(e => ['CURRENT', 'REPEATING'].includes(e.status));
 }
 const key = 'list:' + user.toLowerCase();
+// Never display an older public snapshot of somebody else's AniList: a user may
+// have switched to Private or blocked us since that snapshot was saved.
+const own = !publicOnly && auth && (auth.provider || 'anilist') === 'anilist' &&
+  auth.name?.toLowerCase() === user.toLowerCase();
+if (!own) {
+  stash.drop(key);
+  listLoadedAt.delete(user.toLowerCase());
+}
 let saved = null;
-try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
-if (!fresh && Array.isArray(saved?.entries) && Number.isFinite(saved.time) && Date.now() - saved.time >= 0 && Date.now() - saved.time < LIST_CACHE_MS) {
+if (own) try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
+if (!fresh && own && Array.isArray(saved?.entries) && Number.isFinite(saved.time) &&
+    Date.now() - saved.time >= 0 && Date.now() - saved.time < LIST_CACHE_MS) {
   setNote(key, null);
   listLoadedAt.set(user.toLowerCase(), saved.time);
   return fixTitles(saved.entries);
 }
 try {
-const entries = (await anilist(LIST_QUERY, { user })).MediaListCollection.lists.flatMap(l => l.entries);
-stash.set(key, JSON.stringify({ time: Date.now(), entries }));
-setNote(key, null);
-listLoadedAt.set(user.toLowerCase(), Date.now());
-return entries;
+  const data = await anilist(LIST_QUERY, { user }, own ? auth.token : undefined);
+  if (!Array.isArray(data?.MediaListCollection?.lists)) throw new Error('AniList-Liste nicht verfügbar (möglicherweise privat oder blockiert).');
+  const entries = data.MediaListCollection.lists.flatMap(l => l.entries || []);
+  if (own) stash.set(key, JSON.stringify({ time: Date.now(), entries }));
+  setNote(key, null);
+  listLoadedAt.set(user.toLowerCase(), Date.now());
+  return entries;
 } catch (e) {
-if (fresh || !Array.isArray(saved?.entries)) throw e;
-setNote(key, `${unreachable('AniList')}: Liste von ${user} vom ${savedAt(saved.time)}.`);
-listLoadedAt.set(user.toLowerCase(), saved.time);
-return fixTitles(saved.entries);
+  // A privacy denial is NOT a temporary outage. Never use even an own stale
+  // snapshot when authorization is denied. Expired tokens need reconnection.
+  if ([401, 403, 404].includes(e.status) || /private|privat|blocked|blockiert|forbidden|access denied|not authorized|not found|not exist/i.test(e.message || '')) {
+    stash.drop(key);
+    listLoadedAt.delete(user.toLowerCase());
+    throw e;
+  }
+  if (fresh || !own || !Array.isArray(saved?.entries)) throw e;
+  setNote(key, `${unreachable('AniList')}: Eigene Liste vom ${savedAt(saved.time)}.`);
+  listLoadedAt.set(user.toLowerCase(), saved.time);
+  return fixTitles(saved.entries);
 }
 }
 $('refreshCatchup').onclick = async () => {
