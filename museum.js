@@ -1,0 +1,160 @@
+'use strict';
+// Museum exhibit claims come exclusively from original Guckplan tabs.
+// A plan is evidence of a planned watch, never proof that people finished it.
+const $=id=>document.getElementById(id);
+const sheetId='1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
+const monthOf={winter:0,'frühling':3,fruehling:3,'frühjahr':3,sommer:6,herbst:9};
+const norm=t=>String(t||'').toLocaleLowerCase('de').normalize('NFKD').replace(/[^a-z0-9]+/g,'');
+const validCover=u=>/^https:\/\/s4\.anilist\.co\//.test(u||'')?u:'';
+const stripSeason=s=>String(s||'').replace(/^Guckplan\s+/i,'');
+let archive=[],covers=new Map(),selected=null,allLoaded=false;
+function museumStatus(text){$('museumStatus').textContent=text;}
+function seasonDate(tab){const match=String(tab.title||'').match(/^Guckplan\s+(\S+)\s+(20\d{2})/i);return match&&monthOf[match[1].toLowerCase()]!==undefined?Date.UTC(Number(match[2]),monthOf[match[1].toLowerCase()],1):null;}
+const label=show=>show.english||show.title;
+function linkTo(tab){return 'https://docs.google.com/spreadsheets/d/'+sheetId+'/edit#gid='+tab.gid;}
+function link(label,href){const a=document.createElement('a');a.href=href;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';return a;}
+function exhibit(no,title,number,description,source){
+ const card=document.createElement('article');card.className='museum-exhibit';
+ const n=document.createElement('span');n.className='museum-number';n.textContent='EXPONAT '+String(no).padStart(2,'0');
+ const h=document.createElement('h3');h.textContent=title;
+ const big=document.createElement('span');big.className='museum-big';big.textContent=number;
+ const p=document.createElement('p');p.textContent=description;
+ card.append(n,h,big,p);
+ if(source)card.append(link('Original-Guckplan ↗',linkTo(source)));
+ $('museumExhibits').append(card);
+}
+function getShows(tab){
+ const unique=new Set();
+ return (tab.shows||[]).filter(show=>{
+  const key=norm(show.title);
+  if(!key||unique.has(key))return false;unique.add(key);return true;
+ });
+}
+function museumStats(){
+ if(!archive.length)return;
+ const timeline=[...archive].sort((a,b)=>a.start-b.start);
+ const earliest=timeline[0],mostShows=[...archive].sort((a,b)=>getShows(b).length-getShows(a).length)[0];
+ const repeat=new Map();
+ for(const tab of archive)for(const show of getShows(tab)){
+  const key=norm(show.title),prev=repeat.get(key)||{title:label(show),seasons:new Set(),source:tab};
+  prev.seasons.add(tab.title);repeat.set(key,prev);
+ }
+ const recurrent=[...repeat.values()].sort((a,b)=>b.seasons.size-a.seasons.size||a.title.localeCompare(b.title,'de'))[0];
+ const groupSize=[...archive].map(tab=>({
+  tab,top:Math.max(0,...tab.shows.map(show=>show.people.length))
+ })).sort((a,b)=>b.top-a.top)[0];
+ $('museumExhibits').replaceChildren();
+ exhibit(1,'Das älteste erhaltene Programm',stripSeason(earliest.title),
+  getShows(earliest).length+' Anime stehen im ältesten derzeit lesbaren archivierten Season-Plan.',earliest);
+ if(recurrent)exhibit(2,'Der Wiederholungsgast',recurrent.title,
+  'Dieser Titel kommt in '+recurrent.seasons.size+' verschiedenen Guckplan-Seasons vor (Titelgleichheit, keine Serien-Franchise-Zusammenfassung).',recurrent.source);
+ exhibit(3,'Die vollste Ausstellung',stripSeason(mostShows.title),
+  getShows(mostShows).length+' unterschiedliche Anime sind in diesem Season-Plan aufgeführt.',mostShows);
+ if(groupSize?.top)exhibit(4,'Alle unter einem Dach',groupSize.top+' eingeplant',
+  'Die größte Zahl unterschiedlicher Personen mit einer erkennbaren Zusage zu einem einzelnen Anime. Gefunden in '+stripSeason(groupSize.tab.title)+'.',groupSize.tab);
+}
+function renderSeasons(){
+ const needle=norm($('museumSearch').value);
+ $('museumSeasons').replaceChildren();
+ for(const tab of [...archive].sort((a,b)=>b.start-a.start)){
+  if(needle&&!norm(tab.title+' '+tab.shows.map(x=>label(x)+' '+x.people.join(' ')).join(' ')).includes(needle))continue;
+  const button=document.createElement('button');button.type='button';button.className='museum-season';
+  button.setAttribute('aria-pressed',String(selected===tab.gid));
+  const title=document.createElement('strong');title.textContent=stripSeason(tab.title);
+  const meta=document.createElement('span');meta.textContent=getShows(tab).length+' Anime · '+new Set(tab.shows.flatMap(s=>s.people)).size+' Personen';
+  button.append(title,meta);
+  button.onclick=()=>{selected=tab.gid;renderSeasons();renderDetails(tab);$('museumDetails').scrollIntoView({behavior:'smooth',block:'nearest'});};
+  $('museumSeasons').append(button);
+ }
+ if(!$('museumSeasons').children.length)$('museumSeasons').textContent='Keine passenden Archiveinträge gefunden.';
+}
+function renderDetails(tab){
+ const container=$('museumDetails');container.hidden=false;container.replaceChildren();
+ const title=document.createElement('h3');title.textContent='◈ '+stripSeason(tab.title);
+ container.append(title);
+ const hint=document.createElement('p');hint.className='club-foot';hint.textContent='Der originale Season-Plan: Zusagen, Wochentag und Uhrzeit. Eintragungen belegen keine tatsächliche Teilnahme.';
+ container.append(hint);
+ const grid=document.createElement('div');grid.className='museum-show-grid';
+ for(const show of getShows(tab)){
+  const card=document.createElement('article');card.className='museum-show';
+  const url=covers.get(norm(label(show)))||covers.get(norm(show.title))||'';
+  if(url){const img=document.createElement('img');img.src=url;img.alt='';img.loading='lazy';card.append(img);}
+  const info=document.createElement('div');info.className='museum-show-info';
+  const name=document.createElement('strong');name.textContent=label(show);info.append(name);
+  const timing=document.createElement('small');timing.textContent=[show.day,show.time].filter(Boolean).join(' · ')||'Termin nicht eingetragen';
+  const people=document.createElement('small');people.textContent=show.people.length?'Im Plan: '+show.people.join(', '):'Keine bestätigten Zusagen im Plan';
+  info.append(timing,people);card.append(info);grid.append(card);
+ }
+ container.append(grid);
+ container.append(link('Original-Tabelle für '+stripSeason(tab.title)+' öffnen ↗',linkTo(tab)));
+}
+function parsePlan(tab,rows){
+ const index=rows.findIndex(r=>r.some(v=>String(v).trim()==='Anime Titel'));
+ if(index<0)return null;
+ const header=rows[index].map(x=>String(x||'').trim()),col=s=>header.indexOf(s);
+ if(col('Anime Titel')<0||col('Uhrzeit')<0)return null;
+ const cols=header.map((name,i)=>({name,i})).filter(c=>c.i>col('Uhrzeit')&&c.name);
+ const shows=[];
+ for(const row of rows.slice(index+1)){
+  const title=String(row[col('Anime Titel')]||'').trim();
+  if(!title)break;
+  const people=cols.filter(c=>/^(ja|vielleicht|wenn belly dabei ist)$/i.test(String(row[c.i]||'').trim())).map(c=>c.name);
+  shows.push({title,english:String(row[col('Eng Anime Titel')]||'').trim(),
+   day:String(row[col('Tag')]||'').trim(),time:String(row[col('Uhrzeit')]||'').trim(),people});
+ }
+ return {...tab,start:seasonDate(tab),shows};
+}
+async function loadArchive(){
+ museumStatus('Lade das Archivverzeichnis …');
+ const cachedKey='museum.seasons.v1';
+ try{
+  const existing=JSON.parse(localStorage.getItem(cachedKey)||'null');
+  if(existing&&Date.now()-existing.at<86400000&&Array.isArray(existing.data)&&existing.data.length){
+   archive=existing.data;allLoaded=true;museumStatus(archive.length+' alte Guckplan-Seasons im Museum · gespeicherter Stand.');
+   museumStats();renderSeasons();return;
+  }
+ }catch{}
+ const cfg=await fetch('config.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{});
+ if(!cfg.sheetsKey)throw Error('Google Sheets API-Schlüssel fehlt.');
+ const root='https://sheets.googleapis.com/v4/spreadsheets/'+sheetId,auth='key='+encodeURIComponent(cfg.sheetsKey);
+ const meta=await fetch(root+'?fields=sheets(properties(sheetId,title))&'+auth,{signal:AbortSignal.timeout(12000)});
+ if(!meta.ok)throw Error('Google Sheets Archiv nicht erreichbar (HTTP '+meta.status+').');
+ const sheets=(await meta.json()).sheets||[];
+ const tabs=sheets.map(s=>({title:s.properties?.title,gid:s.properties?.sheetId})).filter(t=>seasonDate(t)!==null).sort((a,b)=>seasonDate(a)-seasonDate(b));
+ if(!tabs.length)throw Error('Keine historischen Guckplan-Tabs gefunden.');
+ let cursor=0,done=0,failed=0;
+ const loaded=[];
+ const worker=async()=>{while(cursor<tabs.length){
+  const tab=tabs[cursor++];
+  try{
+   const range=encodeURIComponent("'"+tab.title.replace(/'/g,"''")+"'!A1:AZ300");
+   const res=await fetch(root+'/values/'+range+'?'+auth,{signal:AbortSignal.timeout(15000)});
+   if(!res.ok)throw Error(String(res.status));
+   const plan=parsePlan(tab,(await res.json()).values||[]);
+   if(plan)loaded.push(plan);else failed++;
+  }catch{failed++;}
+  done++;
+  museumStatus('Inventur läuft: '+done+' / '+tabs.length+' Seasons geprüft …');
+ }};
+ await Promise.all([worker(),worker(),worker()]);
+ archive=loaded.sort((a,b)=>a.start-b.start);allLoaded=true;
+ if(!archive.length)throw Error('Die Archivtabellen konnten nicht gelesen werden.');
+ museumStatus(archive.length+' Guckplan-Seasons · '+archive.reduce((n,t)=>n+getShows(t).length,0)+' archivierte Anime-Einträge'+(failed?' · '+failed+' Tabs nicht lesbar':'')+'.');
+ try{localStorage.setItem(cachedKey,JSON.stringify({at:Date.now(),data:archive}));}catch{}
+ museumStats();renderSeasons();
+}
+async function loadCovers(){
+ try{
+  const response=await fetch('seasons.json',{cache:'no-cache'});
+  if(!response.ok)return;
+  const json=await response.json();
+  for(const show of Object.values(json.seasons||{}).flat()){
+   const url=validCover(show.cover);if(!url)continue;
+   if(show.english)covers.set(norm(show.english),url);
+   if(show.romaji)covers.set(norm(show.romaji),url);
+  }
+  if(selected){const tab=archive.find(t=>t.gid===selected);if(tab)renderDetails(tab);}
+ }catch{}
+}
+$('museumSearch').oninput=renderSeasons;
+Promise.all([loadArchive(),loadCovers()]).catch(e=>museumStatus('Museum nicht vollständig verfügbar: '+e.message));
