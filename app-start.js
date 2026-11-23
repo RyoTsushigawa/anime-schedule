@@ -36,6 +36,7 @@ accounts = accounts.filter(a => a.provider !== 'mal' || a.name !== account.name)
 accounts.push(account); auth = account; saveAccounts(); updateConnect();
 }
 await loadMe();
+if (!malLoginCode || accounts.some(a => (a.provider || 'anilist') === 'anilist')) void autoFullSync();
 })().catch(e => { console.warn('List account not loaded:', e); if (malLoginCode) notice(e.message); })
 .finally(() => { accountLoading = false; syncSavingButtons(); });
 ready.then(() => accountLoad.then(() => load(true)));
@@ -706,8 +707,18 @@ function linkedSyncAccounts() {
   const mal = accounts.filter(a => a.provider === 'mal' && a.token && a.name);
   if (ani.length !== 1 || mal.length !== 1) return null;
   const linked = AccountLinks.get('mal', mal[0].name);
-  const confirmed = linked?.provider === 'anilist' && linked.name.toLowerCase() === ani[0].name.toLowerCase();
-  // A group mapping is only a hint for display; shared Guckplan columns are not proof of same person.
+  let confirmed = linked?.provider === 'anilist' && linked.name.toLowerCase() === ani[0].name.toLowerCase();
+  if (!confirmed) {
+    // Owner-maintained group associations can establish a pair without comparing manually.
+    // MaRyo represents two different people, so only exact username matches are safe there.
+    confirmed = Object.entries(profileList || {}).some(([person, list]) => {
+      if (!Array.isArray(list)) return false;
+      const has = (provider, name) => list.some(a => a.provider === provider && String(a.name || '').toLowerCase() === name.toLowerCase());
+      return (person !== 'MaRyo' || ani[0].name.toLowerCase() === mal[0].name.toLowerCase())
+        && has('anilist', ani[0].name) && has('mal', mal[0].name);
+    });
+    if (confirmed) AccountLinks.associate('mal', mal[0].name, 'anilist', ani[0].name);
+  }
   if (!confirmed) return null;
   return { ani:ani[0], mal:mal[0], key:accountKey(ani[0]).toLowerCase()+'|'+accountKey(mal[0]).toLowerCase() };
 }
