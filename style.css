@@ -1279,6 +1279,7 @@ body.dense .day .row .ep { margin-top: 2px; }
 /* Header: Zeitplan, Abwesend, Spiele and Mehr as icon buttons (the name is in title / aria-label) */
 .header-primary { display: flex; align-items: center; gap: 4px; min-width: 0; position: relative; }
 .header-nav-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 34px; min-height: 34px; padding: 0; border: 1px solid var(--line); background: var(--card); border-radius: 999px; color: var(--muted); text-decoration: none; white-space: nowrap; font-size: 12px; font-weight: 650; line-height: 1; }
+.header-primary .header-hub { flex: 0 0 34px; width: 34px; min-width: 34px; height: 34px; }
 button.header-nav-link { font-family: inherit; cursor: pointer; }
 .header-nav-link svg { flex: none; }
 .header-nav-link span, .header-primary .misc-trigger > span { display: none; }
