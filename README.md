@@ -63,8 +63,9 @@ app.js split into parts, phone fixes.
 **Still open**
 
 - Whether bot v7 (`/abwesend`) is installed is unconfirmed; the owner wants no bot updates for now.
-- The PC's weekly `live-check.mjs` may report files added on GitHub as unexpected (all workflows, `tools/*.mjs`
-  here, `tests/`, the `app-*.js` parts, `backup/`, new pages). They belong here.
+- The website check moved from the PC (`live-check.mjs`) to GitHub (`site-health.yml`, 23 Nov). The PC's copy
+  reported every file added on GitHub as unexpected and newer outside servers as unknown: take it out of the PC's
+  weekly run. Its warnings in the weekly alert can be ignored until then.
 - Known limits: a long finale is only recognised once AniList knows the episode count; a "double-length
   premiere" is matched to episode 1 (a Part 2 that keeps counting needs **Lang** by hand).
 
@@ -216,7 +217,7 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 | `tools/mal-check.mjs` | **PC only.** Weekly, read-only: the MyAnimeList helper answers, asks for a login, turns strangers away and is the current version |
 | `tools/key-check.mjs` | **PC only.** Weekly, read-only: warns three weeks before the publish key (`tools/github-token.txt`) runs out |
 | `tools/weekly-alert.mjs` | **PC only.** End of the weekly run: anything that needs a look goes to the bot test channel through the webhook in `tools/alert-webhook.txt` (this PC only; `--test` sends one test line) |
-| `tools/live-check.mjs` | **PC only.** Weekly, read-only: every live page keeps its security rules, no key and no unexpected file is in the repo, GitHub Pages shows the latest upload |
+| `tools/site-health.mjs` | The weekly website check on GitHub (`site-health.yml`, Mondays, also from the helper's morning signal), read-only: every live page has the same security rule as in the repo and loads scripts only from the site itself, no key is in the repo, GitHub Pages shows the newest version. A problem sends a warning to the logs channel. It replaced the PC's `tools/live-check.mjs`, whose own lists went out of date: take that one out of the PC's weekly run |
 | `tools/discord-daily.mjs` | Posts today's schedule to Discord every day at 09:00 (GitHub run `discord-daily.yml`, started by the Cloudflare helper, see below) |
 | `tools/delays-worker.js` | **PC only.** The Cloudflare helper: saves delays and absences for everyone and starts the daily Discord post |
 | `tools/fetch-helper.mjs`, `fetch-helper.cmd` | **PC only.** Download the helper as deployed on Cloudflare and overwrite `tools/delays-worker.js` (only when it changed; log in `fetch-helper.log`). Needs `tools/cloudflare-token.txt`: a Cloudflare token with only *Account → Workers Scripts → Read*. Windows runs it at every logon (task "Helfer herunterladen") |
