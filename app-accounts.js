@@ -35,7 +35,7 @@ return result.entries.filter(e => ['CURRENT', 'REPEATING'].includes(e.status));
 const key = 'list:' + user.toLowerCase();
 // Never display an older public snapshot of somebody else's AniList: a user may
 // have switched to Private or blocked us since that snapshot was saved.
-const own = !publicOnly && auth?.provider === 'anilist' &&
+const own = !publicOnly && auth && (auth.provider || 'anilist') === 'anilist' &&
   auth.name?.toLowerCase() === user.toLowerCase();
 if (!own) {
   stash.drop(key);
