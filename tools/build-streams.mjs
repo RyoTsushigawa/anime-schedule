@@ -11,7 +11,12 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseSubsPlease, matchSubsPlease, parseAniWorld, matchAniWorld } from './fallback-links.mjs';
-import { addCovers } from './season-covers.mjs';
+// The cover step is its own file; a copy of this script without it (the PC's updater fetching only this file)
+// keeps the covers it already has instead of stopping here.
+const { addCovers } = await import('./season-covers.mjs').catch(() => {
+  console.log('Covers: season-covers.mjs is missing here; keeping the covers already known');
+  return { addCovers: async (cards, old = {}) => { for (const c of cards) if (old[c.list.livechartId]) c.list.cover = old[c.list.livechartId]; } };
+});
 import { parseSeason, parseStreams, parseSchedules, parseHeadlines, parseTimetableNotes, norm, titleScore, searchVariants, pickCard, parseYouTube, episodeStem, newestEpisode } from './livechart-pages.mjs';
 
 const SHEET = 'https://docs.google.com/spreadsheets/d/1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
@@ -148,7 +153,10 @@ async function writeSeasons(bySeason) {
   let old = {};
   try { old = JSON.parse(await readFile(SEASONS_OUT, 'utf8')).seasons || {}; } catch {}
   const seasons = {};
-  const known = Object.fromEntries(Object.values(old).flat().filter(x => x?.cover).map(x => [x.livechartId, x.cover]));
+  // covers already found: this copy's and the published one's (a PC copy without covers must not drop them)
+  let published = {};
+  try { published = (await (await fetch('https://ryotsushigawa.github.io/anime-schedule/seasons.json?' + Date.now(), { signal: AbortSignal.timeout(20000) })).json()).seasons || {}; } catch {}
+  const known = Object.fromEntries([...Object.values(published), ...Object.values(old)].flat().filter(x => x?.cover).map(x => [x.livechartId, x.cover]));
   const all = Object.values(bySeason).flat();
   await addCovers(all, known);
   const bare = all.filter(c => !c.list.cover).map(c => c.list.english || c.list.romaji);
