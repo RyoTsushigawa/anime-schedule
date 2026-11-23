@@ -145,9 +145,11 @@ async function checkListConnection() {
       if (current()) list.textContent = 'Listenzugriff: Die aktuelle Liste konnte nicht gelesen werden. Versuche es erneut.';
     }
   } catch (error) {
-    if (current()) login.textContent = error.status === 401 || error.status === 403
+    if (current()) login.textContent = error.status === 401
       ? service + ': Anmeldung ungültig. Bitte neu verbinden.'
-      : service + ': Anmeldung konnte gerade nicht geprüft werden. Versuche es erneut.';
+      : error.status === 403
+        ? service + ': Zugriff verweigert. Das Konto muss nicht abgelaufen sein (Privatsphäre, Sperre oder API-Einschränkung).'
+        : service + ': Anmeldung konnte gerade nicht geprüft werden. Versuche es erneut.';
   } finally {
     if (run === accountCheckRun) retry.disabled = false;
   }
