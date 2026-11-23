@@ -1801,6 +1801,27 @@ const lastWeek = new Date(start); lastWeek.setDate(lastWeek.getDate() - 7);
 html = notesHtml(['week:' + lastWeek.getTime(), 'week:' + start.getTime(), 'weekPreview:' + start.getTime()]) + html;
 document.body.style.removeProperty('--time-width');
 updateWeekMarkup(html, keepDays);
+// Share a small read-only snapshot with the optional Hub in the same browser.
+// The Plan remains the sole place for tracker writes, delays and editing.
+try {
+  const day = [...document.querySelectorAll('#list .day[data-date]')]
+    .find(el => el.dataset.date === isoDay(watchEvening()));
+  if (day) {
+    const entries = [...day.querySelectorAll('.row:not(.pause)')].map(row => ({
+      time: (row.dataset.watchTime || row.querySelector('.time')?.textContent || '').trim().slice(0, 16),
+      title: (row.querySelector('.title')?.textContent || '').trim().slice(0, 180),
+      episode: (row.querySelector('.ep')?.textContent || '').trim().slice(0, 90),
+      done: !!row.querySelector('.watch.done')
+    })).filter(item => item.title).slice(0, 30);
+    localStorage.setItem('hub.today.v1', JSON.stringify({
+      date: day.dataset.date,
+      saved: Date.now(),
+      mode,
+      person: mode === 'solo' ? soloPerson : '',
+      rows: entries
+    }));
+  }
+} catch { /* Hub snapshots must never interfere with the Plan. */ }
 drawStartingSoon(start);
 tick();
 const times = [...document.querySelectorAll('.time')];
