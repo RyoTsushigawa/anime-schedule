@@ -232,7 +232,7 @@ function aniRetryUntil(res) {
   const retry = Number(res?.headers?.get?.('retry-after'));
   const reset = Number(res?.headers?.get?.('x-ratelimit-reset'));
   return Math.max(
-    Number.isFinite(retry) && retry > 0 ? now + Math.min(retry, 120) * 1000 : 0,
+    Number.isFinite(retry) && retry > 0 ? now + retry * 1000 : 0,
     Number.isFinite(reset) && reset > 0 ? reset * 1000 : 0,
     aniMinuteEnd()
   );
@@ -285,17 +285,25 @@ return data;
 async function anilist(query, variables = {}, token, options = {}) {
 const cost = aniQueryCost(query);
 for (let attempt = 0; ; attempt++) {
-  aniMinuteEnd(); // expire sent weights from the rolling minute
-  const budget = Math.min(30, aniLimit.limit || 30);
-  const used = aniLimit.sent.reduce((total, item) => total + item.cost, 0);
-  if (used + cost > budget || aniLimit.remaining < cost) {
-    aniLimit.until = Math.max(aniLimit.until, aniMinuteEnd());
-  }
-  if (aniLimit.until > Date.now()) {
-    onAniListPause?.(aniLimit.until);
-    await new Promise(r => setTimeout(r, aniLimit.until - Date.now()));
-    aniLimit.remaining = Infinity;
+  // Recheck after every pause. Several aliased searches can consume more than
+  // one quota unit; a single expired request may not free enough budget.
+  for (;;) {
     aniMinuteEnd();
+    const budget = Math.min(30, aniLimit.limit || 30);
+    const used = aniLimit.sent.reduce((total, item) => total + item.cost, 0);
+    if (used + cost <= budget && aniLimit.remaining >= cost && aniLimit.until <= Date.now()) break;
+    const waitUntil = Math.max(
+      aniLimit.until,
+      (aniLimit.sent.length && used + cost > budget) ? aniLimit.sent[0].at + 60000 : 0,
+      aniLimit.remaining < cost ? aniMinuteEnd() : 0
+    );
+    onAniListPause?.(waitUntil);
+    await new Promise(r => setTimeout(r, Math.max(50, waitUntil - Date.now())));
+    if (waitUntil <= Date.now()) {
+      // The server's remaining counter resets on a new rate-limit window.
+      aniLimit.remaining = Infinity;
+      if (aniLimit.until <= Date.now()) aniLimit.until = 0;
+    }
   }
   aniLimit.sent.push({ at: Date.now(), cost });
   if (Number.isFinite(aniLimit.remaining)) aniLimit.remaining = Math.max(0, aniLimit.remaining - cost);
