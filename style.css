@@ -835,7 +835,6 @@ text-align: center;
 .day .row:not(.compact) > .time :is(.time-day, small) { color: var(--muted); }
 .day .row:not(.compact) > .time small { margin-top: 3px; font-size: 11px; font-weight: 500; }
 .day .row.aired > .time, .day .row.pause > .time { color: var(--muted); }
-.parallel-plan:has(> .parallel-heading) > .row[data-at] > .time { display: none; }
 }
 .catchup-show .row.compact { padding-inline: 14px 12px; }
 .catchup-show .row.compact > .time { color: var(--text); }
@@ -1942,18 +1941,18 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 
 /* Visual refresh: clearer hierarchy without moving any controls or changing density.
    The current day reads as a distinct section; active shows feel like cards. */
-#list .day.is-today:not(.empty) {
+#list .day.is-today:not(.empty, .watch-timeline) {
   border-radius: 18px;
   background: color-mix(in srgb, var(--accent) 5%, var(--bg));
   box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 75%, transparent);
   padding: 0 10px 6px 14px;
   margin-inline: -10px;
 }
-#list .day.is-today:not(.empty) > h2 {
+#list .day.is-today:not(.empty, .watch-timeline) > h2 {
   background: transparent;
   border-radius: 12px;
 }
-#list .day.is-today h2 > span:first-child {
+#list .day.is-today:not(.watch-timeline) h2 > span:first-child {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
@@ -1982,12 +1981,12 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 }
 .daystrip .picked { box-shadow: 0 2px 7px rgb(0 0 0 / .14); }
 @media (max-width: 560px) {
-  #list .day.is-today:not(.empty) {
+  #list .day.is-today:not(.empty, .watch-timeline) {
     margin-inline: -6px;
     padding-inline: 10px 6px;
     border-radius: 14px;
   }
-  #list .day.is-today h2 > span:first-child { min-height: 30px; padding: 4px 9px; }
+  #list .day.is-today:not(.watch-timeline) h2 > span:first-child { min-height: 30px; padding: 4px 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #list .day .row { transition: none; }
@@ -2049,3 +2048,148 @@ body.dense #list .day .row .ep { margin-top: 2px; }
 }
 /* "Allein · ohne feste Uhrzeit": a muted dash where the time would be, so cover and title line up with the rows above */
 .alone-row > .alone-time { color: var(--muted); font-weight: 500; text-align: center; }
+
+/* The plan uses a single time rail. A parallel group only has one stop. */
+#list > .watch-timeline {
+  --rail-width: 86px;
+  --rail-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+  position: relative;
+  padding-inline-start: 0;
+  background: none;
+}
+#list > .watch-timeline:not(.empty) > h2 {
+  border: 1px solid var(--rail-color);
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+#list > .watch-timeline.is-today > h2 {
+  background: color-mix(in srgb, var(--accent) 19%, var(--bg));
+}
+#list > .watch-timeline > h2::after { background: none; }
+#list .weekline .daystrip .today:not(.picked) { background: transparent; }
+#list .weekline .daystrip .picked { box-shadow: none; }
+body:not(.text-only) #list > .watch-timeline:has(> .timeline-entry:not(.hidden-by-search)) {
+  background: linear-gradient(var(--rail-color), var(--rail-color)) calc(var(--rail-width) - 12px) 0 / 2px 100% no-repeat;
+}
+body:not(.text-only) #list > .watch-timeline:has(> .timeline-entry:not(.hidden-by-search)) > :is(.row, .shared, .now-line, .delay-note, .alone-plan) {
+  margin-inline-start: var(--rail-width);
+}
+#list > .watch-timeline > .timeline-entry {
+  position: relative;
+  overflow: visible;
+}
+#list > .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row)::before {
+  content: none;
+}
+#list > .watch-timeline > .timeline-entry > :is(.time, .parallel-heading) {
+  color: color-mix(in srgb, var(--accent) 72%, var(--text));
+  font-weight: 700;
+}
+body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .parallel-heading) {
+  position: absolute;
+  inset: 50% auto auto calc(-1 * var(--rail-width));
+  grid-area: auto;
+  transform: translateY(-50%);
+  display: block;
+  width: calc(var(--rail-width) - 19px);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  text-align: end;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.2;
+}
+body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .parallel-heading)::before {
+  content: '';
+  position: absolute;
+  inset: 50% -11px auto auto;
+  width: 8px;
+  height: 8px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+#list > .watch-timeline > .timeline-entry > .late { color: var(--late); }
+#list > .watch-timeline .timeline-entry .parallel-heading b { color: inherit; font-size: inherit; }
+#list > .watch-timeline .timeline-entry :is(.parallel-heading > span, .time small, .parallel-release) {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+#list > .watch-timeline .timeline-entry .parallel-heading > span { display: block; }
+#list > .watch-timeline .timeline-entry .parallel-release { margin-inline-start: 6px; white-space: nowrap; }
+#list > .watch-timeline > .parallel-slot.timeline-entry {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  border-color: var(--rail-color);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+}
+#list > .watch-timeline > .parallel-slot.timeline-entry > .row {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+}
+#list > .watch-timeline > .parallel-slot.timeline-entry > .row.aired {
+  background: color-mix(in srgb, var(--card) 60%, var(--bg));
+}
+@media (min-width: 900px) {
+  #list > .watch-timeline > .parallel-slot.timeline-entry {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+  }
+}
+@media (max-width: 899px) {
+  #list > .watch-timeline > .parallel-slot.timeline-entry { grid-template-columns: minmax(0, 1fr); }
+  body:not(.text-only) #list > .watch-timeline > .parallel-slot.timeline-entry > .parallel-heading { top: 46px; }
+}
+@media (max-width: 560px) {
+  #list > .watch-timeline { --rail-width: 53px; }
+  body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .parallel-heading) { font-size: 11px; }
+  #list > .watch-timeline .timeline-entry :is(.parallel-heading > span, .time small) { font-size: 9px; }
+  #list > .watch-timeline .timeline-entry .parallel-heading > span { overflow-wrap: anywhere; }
+}
+
+@media (max-width: 560px) {
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) {
+    grid-template-columns: 40px minmax(0, 1fr) repeat(3, auto);
+    grid-template-rows: auto auto;
+    gap: 5px;
+    padding: 7px;
+  }
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > img {
+    grid-area: 1 / 1;
+    width: 40px;
+    height: 56px;
+    min-height: 0;
+    contain: none;
+    align-self: start;
+  }
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .info {
+    display: block;
+    grid-area: 1 / 2 / 2 / -1;
+  }
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row):not(:has(> img)) > .info { grid-column: 1 / -1; }
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .links {
+    grid-area: 2 / 1 / 3 / 3;
+    align-self: center;
+  }
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > :is(.drop, .score) { grid-area: 2 / 3; }
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .watch { grid-area: 2 / 4; }
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .move { grid-area: 2 / 5; }
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .links > .cr {
+    min-width: 0;
+    white-space: normal;
+  }
+  body:not(.text-only, .no-drop) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row):has(> .drop):has(> .watch) > .links,
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row):has(> .bulk-skip-pick, > .bulk-unskip, > .ep-stepper) > .links {
+    justify-content: start;
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+}

@@ -1,13 +1,13 @@
 // Anime-Börse (boerse.html): play money for the season's real anime, traded the whole season at the day's close.
 // Prices: boerse-prices.json (tools/boerse-prices.mjs, daily). Accounts and trades: the votes helper
 // (workers/season-votes, /stocks). Rules: boerse-core.mjs.
-import { CASH, FEE, PRICE, OPEN_HOUR, CLOSE_HOUR, tradingWindow, berlinDay, marketOpen, latestPrices, pendingSum, accountValue } from './boerse-core.mjs';
+import { CASH, FEE, PRICE, OPEN_HOUR, CLOSE_HOUR, tradingWindow, berlinDay, marketOpen, latestPrices, pendingSum, accountValue, entryPrices } from './boerse-core.mjs';
 
 const BALLOT_PEOPLE = { MaRyo: ['Marvin', 'Ryo'] };
 const voters = names => names.flatMap(name => BALLOT_PEOPLE[name] || [name]);
 const LIST_TOP = 10;
 let showAll = false;
-let voteApi = '', tabs = [], titles = [], people = [], state = null, priced = { days: [], shows: {} }, prices = new Map(), request = 0;
+let voteApi = '', tabs = [], titles = [], people = [], state = null, priced = { days: [], shows: {} }, prices = new Map(), request = 0, personRequest = 0;
 const seasonName = () => $('stockSeason').selectedOptions[0]?.textContent || '';
 const day = v => new Date(typeof v === 'string' ? v + 'T12:00:00' : v).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
 const taler = n => (Math.round(n * 100) / 100).toLocaleString('de-DE', { maximumFractionDigits: 2 });
@@ -73,6 +73,7 @@ function draw() {
   $('stockChartBox').hidden = from < 0 || history.length < 2;
   if (!$('stockChartBox').hidden) $('stockChart').innerHTML = chart(history, { labels: priced.days.slice(start).map(day) });
   const holdings = a.holdings || {};
+  const entriesByTitle = entryPrices(holdings, a.trades || []);
   const sorted = [...titles].sort((x, y) => Math.abs(holdings[y] || 0) - Math.abs(holdings[x] || 0) || (prices.get(y) ?? PRICE) - (prices.get(x) ?? PRICE) || x.localeCompare(y, 'de'));
   // a shorter list: what you hold or have an order on, then the 10 most valuable; the rest behind "Alle … zeigen",
   // and the search finds any show
@@ -84,11 +85,14 @@ function draw() {
   $('stockSearch').hidden = sorted.length <= LIST_TOP;
   $('stockList').innerHTML = listed.map(title => {
     const s = priced.shows[title] || {}, price = prices.get(title) ?? PRICE, have = holdings[title] || 0, ch = change(title), halt = haltedToday(title);
+    const entry = entriesByTitle.get(title);
+    const gain = entry == null ? null : Math.round((price - entry) * have * 100) / 100;
+    const gainPct = entry > 0 ? Math.round(gain / (entry * Math.abs(have)) * 1000) / 10 : null;
     const meta = [s.ratings ? `${s.ratings} ${s.ratings === 1 ? 'Bewertung' : 'Bewertungen'}` : '', s.drops ? `<b class="down">${s.drops}× gedroppt</b>` : ''].filter(Boolean).join(' · ');
     return `<div class="boerse-row${have ? ' owned' : ''}${have < 0 ? ' short' : ''}" data-title="${esc(title)}">
       <button type="button" class="boerse-title" data-chart>${esc(title)}${meta || halt ? `<small>${meta}${halt ? (meta ? ' · ' : '') + '<b class="down">ausgesetzt</b>' : ''}</small>` : ''}</button>
       <span class="boerse-spark" data-chart>${chart(s.closes || [PRICE], { width: 90, height: 28, spark: true })}</span>
-      <span class="boerse-price">${taler(price)}<small class="${cls(ch)}">${pct(Math.round(ch * 10) / 10)}</small></span>
+      <span class="boerse-price">${taler(price)}<small class="${cls(ch)}">${pct(Math.round(ch * 10) / 10)}</small>${entry != null ? `<small class="boerse-entry" title="Durchschnittlicher Einstiegskurs je Aktie, ohne Gebühren">Ø ${have < 0 ? 'Short' : 'Kauf'} ${taler(entry)}</small><small class="boerse-position-change ${cls(gain)}" title="Wertentwicklung deiner Position, ohne Gebühren">${gain > 0 ? '+' : ''}${taler(gain)} Taler${gainPct == null ? '' : ` · ${pct(gainPct)}`}</small>` : ''}</span>
       <span class="boerse-have">${have ? `<b title="${have < 0 ? 'Leerverkauf' : 'Deine Aktien'}">${have}</b>` : ''}${open ? `<button type="button" class="pill" data-trade="buy"${halt ? ' disabled' : ''}>Kaufen</button><button type="button" class="pill" data-trade="sell"${halt ? ' disabled' : ''} title="${have > 0 ? 'Verkaufen' : 'Leerverkauf: auf fallenden Kurs setzen'}">Verkaufen</button>` : ''}${ordering ? `<button type="button" class="pill" data-trade="limit" title="Kaufen oder verkaufen, sobald ein Schlusskurs dein Limit erreicht">Limit</button>` : ''}</span>
     </div>`;
   }).join('') || `<p class="boerse-hint">${q ? 'Keine Serie mit „' + esc(q) + '“.' : 'Für diese Season gibt es noch keine Kurse.'}</p>`;
@@ -145,12 +149,14 @@ $('stockList').addEventListener('click', async e => {
   if (short && !confirm(`Leerverkauf: Du verkaufst ${-qty}× ${title}, die du nicht (alle) hast. Fällt der Kurs, gewinnst du; steigt er, verlierst du. Weiter?`)) return;
   row.querySelectorAll('button[data-trade]').forEach(x => { x.disabled = true; });
   say('Order wird ausgeführt …', true);
+  const turn = request, personTurn = personRequest;
   try {
     const r = await call('/stocks/trade', { season: seasonName(), person: $('stockPerson').value, title, qty }, $('stockPerson').value);
+    if (turn !== request || personTurn !== personRequest) return;
     state = { ...state, account: r.account };
     say(`${qty > 0 ? 'Gekauft' : 'Verkauft'}: ${Math.abs(qty)}× ${title} zu ${taler(r.price ?? price)} (+${FEE} Taler Gebühr)${qty < 0 ? '. Das Geld ist ab morgen verfügbar.' : '.'}`);
     loadPerson(false);
-  } catch (err) { say('Nicht ausgeführt: ' + err.message); draw(); }
+  } catch (err) { if (turn !== request || personTurn !== personRequest) return; say('Nicht ausgeführt: ' + err.message); draw(); }
 });
 
 // Limit-Order dialog: buy when the close falls to the limit, sell when it rises to it
@@ -186,24 +192,28 @@ $('stockOrderForm').addEventListener('submit', async e => {
   const qty = Math.max(1, Math.min(50, Math.round(Number($('stockOrderQty').value) || 1))) * ($('stockOrderSide').value === 'sell' ? -1 : 1);
   const limit = Math.round(Number($('stockOrderLimit').value) * 100) / 100;
   $('stockOrderPlace').disabled = true;
+  const turn = request, personTurn = personRequest;
   try {
     const r = await call('/stocks/order', { season: seasonName(), person: $('stockPerson').value, title: orderTitle, qty, limit }, $('stockPerson').value);
+    if (turn !== request || personTurn !== personRequest) return;
     state = { ...state, account: r.account };
     $('stockOrderDlg').close();
     say(`Limit-Order aufgegeben: ${qty > 0 ? 'Kauf' : 'Verkauf'} ${Math.abs(qty)}× ${orderTitle} bei ${qty > 0 ? '≤' : '≥'} ${taler(limit)}.`);
     draw();
-  } catch (err) { $('stockOrderHint').textContent = 'Nicht aufgegeben: ' + err.message; $('stockOrderPlace').disabled = false; }
+  } catch (err) { if (turn !== request || personTurn !== personRequest) return; $('stockOrderHint').textContent = 'Nicht aufgegeben: ' + err.message; $('stockOrderPlace').disabled = false; }
 });
 $('stockOrders').addEventListener('click', async e => {
   const b = e.target.closest('[data-cancel]');
   if (!b) return;
   b.disabled = true;
+  const turn = request, personTurn = personRequest;
   try {
     const r = await call('/stocks/order/cancel', { season: seasonName(), person: $('stockPerson').value, id: b.dataset.cancel }, $('stockPerson').value);
+    if (turn !== request || personTurn !== personRequest) return;
     state = { ...state, account: r.account };
     say('Limit-Order gestrichen.');
     draw();
-  } catch (err) { say('Nicht gestrichen: ' + err.message); b.disabled = false; }
+  } catch (err) { if (turn !== request || personTurn !== personRequest) return; say('Nicht gestrichen: ' + err.message); b.disabled = false; }
 });
 
 // what happened to an order shows at the bottom edge of the screen, wherever you are in the list (U: "nothing
@@ -217,18 +227,22 @@ function say(text, keep = false) {
   if (text && !keep) sayTimer = setTimeout(() => { box.textContent = ''; }, /^Nicht /.test(text) ? 9000 : 5000);
 }
 async function loadPerson(clear = true) {
-  const turn = request, person = $('stockPerson').value;
+  const seasonTurn = request, turn = ++personRequest, person = $('stockPerson').value, season = seasonName();
+  const current = () => seasonTurn === request && turn === personRequest;
+  if (clear) { state = null; draw(); }
   Identity.draw($('stockIdentity'), person, () => loadPerson());
   // your own account only when you are confirmed; otherwise prices and the ranking
   const mine = Identity.canAct(person);
   try {
-    state = await call('/stocks?season=' + encodeURIComponent(seasonName()) + (mine ? '&person=' + encodeURIComponent(person) : ''), null, mine ? person : '');
-    if (turn !== request) return;
+    const result = await call('/stocks?season=' + encodeURIComponent(season) + (mine ? '&person=' + encodeURIComponent(person) : ''), null, mine ? person : '');
+    if (!current()) return;
+    state = result;
     $('stockStatus').textContent = mine ? '' : 'Bestätige oben, dass du ' + person + ' bist, um dein Depot zu sehen und zu handeln.';
   } catch (err) {
-    if (turn !== request) return;
-    if (mine) { try { state = await call('/stocks?season=' + encodeURIComponent(seasonName())); } catch { state = null; } }
-    else state = null;
+    if (!current()) return;
+    const publicState = mine ? await call('/stocks?season=' + encodeURIComponent(season)).catch(() => null) : null;
+    if (!current()) return;
+    state = publicState;
     // a network hiccup (common on phones): "try again in a minute", not the browser's "Failed to fetch"
     $('stockStatus').textContent = mine && !passing(err) ? 'Nicht bestätigt: ' + err.message : failText(err, 'Die Börse ist gerade nicht erreichbar');
   }
@@ -240,6 +254,9 @@ async function loadSeason() {
   const tab = tabs[$('stockSeason').selectedIndex];
   $('stockStatus').textContent = 'Lade Kurse …';
   $('stockPerson').disabled = true;
+  state = null;
+  titles = [];
+  draw();
   try {
     const [plan, file] = await Promise.all([loadPlan(tab), fetch('boerse-prices.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}))]);
     if (turn !== request) return;

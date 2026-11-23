@@ -122,3 +122,29 @@ export const isSunday = day => new Date(day + 'T12:00:00Z').getUTCDay() === 0;
 // the Awards bonus: Taler per category whose winner got your 12 points (paid at "Auflösen")
 export const AWARD_BONUS = 10;
 
+
+// Weighted entry price per share for positions still open. A partial exit leaves the
+// entry price alone, and a trade crossing zero opens a new position at its own price.
+export function entryPrices(holdings, trades) {
+  const positions = new Map(Object.entries(holdings)
+    .map(([title, qty]) => [title, { qty, price: null }]));
+  // The server retains only the most recent trades. Start with any older position
+  // implied by the current holdings, with its cost unknown.
+  for (const trade of trades) {
+    const position = positions.get(trade.title);
+    if (position) position.qty -= trade.qty;
+  }
+  for (const trade of trades) {
+    const position = positions.get(trade.title);
+    if (!position) continue;
+    const before = position.qty;
+    position.qty += trade.qty;
+    if (!position.qty) position.price = null;
+    else if (!before || Math.sign(position.qty) !== Math.sign(before)) position.price = trade.price;
+    else if (Math.sign(trade.qty) === Math.sign(before) && position.price != null) {
+      position.price = (Math.abs(before) * position.price + Math.abs(trade.qty) * trade.price) / Math.abs(position.qty);
+    }
+  }
+  return new Map([...positions].filter(([, position]) => position.price != null)
+    .map(([title, position]) => [title, position.price]));
+}
