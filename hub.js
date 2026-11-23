@@ -275,6 +275,11 @@ const spotlightFactsQuery = `query ($id: Int) {
     id siteUrl format source episodes duration seasonYear genres
     studios(isMain: true) { nodes { name isAnimationStudio } }
     title { english romaji }
+    tags { name rank isMediaSpoiler isGeneralSpoiler }
+    relations { edges { relationType node { id type title { english romaji } } } }
+    characters(sort: [ROLE], perPage: 6) {
+      edges { node { name { full } } voiceActors(language: JAPANESE) { name { full } } }
+    }
   }
 }`;
 function spotlightFactsFor(id, title) {
@@ -335,22 +340,37 @@ function spotlightPlanFacts(pick,snapshot){
   return facts;
 }
 
+
 function spotlightFactRows(data){
   if(!data)return [];
   const facts=[];
-  const studio=data.studios?.nodes?.find(s=>s?.isAnimationStudio)?.name ||
-    data.studios?.nodes?.find(s=>s?.name)?.name;
-  if(studio)facts.push(['🎬','Hinter den Kulissen',studio+' ist als Studio gelistet.']);
-  if(spotlightSource[data.source])facts.push(['📖','Die Vorlage',
-    data.source==='ORIGINAL'?'Diese Serie ist als Original-Anime gelistet.':
-    'Basiert laut AniList auf: '+spotlightSource[data.source]+'.']);
-  if(Array.isArray(data.genres) && data.genres.length)facts.push(['🎭','Genre-Mix',
-    data.genres.slice(0,3).join(' · ')]);
-  if(data.episodes>0)facts.push(['📺','Die Staffel',
-    String(data.episodes)+' Folgen'+(data.duration>0?' à ungefähr '+data.duration+' Minuten':'')+'.']);
-  else if(data.duration>0)facts.push(['⏱','Laufzeit','Ungefähr '+data.duration+' Minuten pro Folge.']);
-  if(data.seasonYear>0 && spotlightFormat[data.format])facts.push(['🗓','Steckbrief',
-    spotlightFormat[data.format]+' · '+data.seasonYear]);
+  const related=(data.relations?.edges||[]).filter(e=>e?.node?.type==='ANIME'&&e.node.id!==data.id
+    && ['PREQUEL','SEQUEL','SIDE_STORY','SPIN_OFF','ALTERNATIVE','PARENT','OTHER'].includes(e.relationType));
+  const relationLabels={PREQUEL:'Vorgeschichte',SEQUEL:'Fortsetzung',SIDE_STORY:'Nebengeschichte',
+    SPIN_OFF:'Spin-off',ALTERNATIVE:'alternative Fassung',PARENT:'Hauptserie',OTHER:'verwandte Serie'};
+  if(related.length){
+    const e=related.find(x=>x.relationType==='PREQUEL'||x.relationType==='SEQUEL')||related[0];
+    const name=e.node.title?.english||e.node.title?.romaji;
+    if(name)facts.push(['🧩','Ein weiteres Puzzleteil',
+      'Zum Anime gehört auch „'+name+'“ ('+relationLabels[e.relationType]+').']);
+  }
+  const voices=(data.characters?.edges||[]).filter(edge=>edge?.node?.name?.full&&edge.voiceActors?.some(a=>a?.name?.full));
+  if(voices.length){
+    const voice=voices[0],actor=voice.voiceActors.find(a=>a?.name?.full);
+    facts.push(['🎙️','Schon mal diese Stimme gehört?',
+      'Im japanischen Original spricht '+actor.name.full+' die Figur '+voice.node.name.full+'.']);
+  }
+  const tags=(data.tags||[]).filter(tag=>tag?.name&&Number(tag.rank)>=65
+    && !tag.isMediaSpoiler&&!tag.isGeneralSpoiler)
+    .sort((a,b)=>b.rank-a.rank);
+  const interesting=tags.filter(t=>!['Male Protagonist','Female Protagonist','Heterosexual','Primarily Teen Cast','Primarily Male Cast','Primarily Female Cast','School','Romance','Comedy','Drama','Anime Original','Adaptation','Female Harem','Urban'].includes(t.name));
+  if(interesting.length){
+    const tag=interesting[0];
+    facts.push(['🔍','Kleines Detail aus der Community',
+      '„'+tag.name+'“ ist mit '+tag.rank+' % einer der markantesten spoilerfreien AniList-Tags zu dieser Serie.']);
+  }
+  // Do not fill the widget with generic genres, raw studio listings or episode counts.
+  // If AniList does not have a distinctive fact, show the verified plan discovery instead.
   return facts.slice(0,3);
 }
 
@@ -369,7 +389,8 @@ function renderSpotlight(panel){
   info.append(el('span','hub-spotlight-kicker','✦ Diese Woche im Programm'));
   info.append(el('strong','hub-spotlight-title',pick.title));
   // Older cached snapshots may still contain the viewers' names in the episode label.
-  const episode=(String(pick.episode||'').match(/^(?:Folge|Episode|Ep\\.?|E)\\s*\\d+(?:\\s*[-–]\\s*\\d+)?/i)||[])[0]||'';
+  const episodeMatch=String(pick.episode||'').match(/^(?:Folge|Episode|Ep\.?|E)\s*(\d+)(?:\s*[-–]\s*(\d+))?/i);
+  const episode=episodeMatch?'Folge '+episodeMatch[1]+(episodeMatch[2]?'–'+episodeMatch[2]:''):'';
   const details=[episode,pick.date&&new Date(pick.date+'T12:00:00Z').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric',timeZone:'UTC'}),pick.time].filter(Boolean);
   if(details.length)info.append(el('span','hub-spotlight-meta',details.join(' · ')));
   feature.append(info);
@@ -377,7 +398,7 @@ function renderSpotlight(panel){
   const aniId=spotlightAniId(pick);
   const facts=spotlightFactsFor(aniId,pick.title);
   const rows=spotlightFactRows(facts);
-  const displayRows=rows.length?rows:spotlightPlanFacts(pick,snap);
+  const displayRows=[...rows,...spotlightPlanFacts(pick,snap)].slice(0,3);
   const factSection=el('section','hub-spotlight-facts');
   factSection.append(el('b','hub-spotlight-facts-heading','✦ Wusstest du?'));
   if(displayRows.length){
@@ -389,12 +410,12 @@ function renderSpotlight(panel){
       li.append(content);list.append(li);
     }
     factSection.append(list);
-    if(facts){
-      const source=el('a','hub-spotlight-source','Faktenquelle: AniList ↗');
+    if(facts && rows.length){
+      const source=el('a','hub-spotlight-source','Details aus AniList ↗');
       source.href=facts.siteUrl?.startsWith('https://anilist.co/anime/')?facts.siteUrl:'https://anilist.co/anime/'+facts.id;
       source.target='_blank';source.rel='noopener noreferrer';
       factSection.append(source);
-    }else factSection.append(el('span','hub-spotlight-source','Quelle: Guckplan / Season-Katalog · AniList-Fakten momentan nicht verfügbar'));
+    }else factSection.append(el('span','hub-spotlight-source','Quelle: Guckplan und Season-Katalog'));
   }else{
     factSection.append(el('p','hub-widget-muted',
       !spotlightFactsCache.has(aniId?String(aniId):'title:'+norm(pick.title))?'Lade Hintergrundinfos von AniList …':
