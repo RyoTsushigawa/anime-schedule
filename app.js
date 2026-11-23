@@ -408,7 +408,14 @@ if (saved) {
       setTimeout(() => {
         // A newer refresh or a different week may already have replaced this cache.
         const latest = savedWeek(start);
-        if (document.hidden || !latest || latest.time !== saved.time) return;
+        if (!latest || latest.time !== saved.time) return;
+        if (document.hidden) {
+          setTimeout(() => {
+            const current = savedWeek(start);
+            if (current?.time === saved.time) refreshSaved(Math.min(wait * 2, 900000));
+          }, Math.min(wait * 2, 900000));
+          return;
+        }
         refreshSaved(Math.min(wait * 2, 900000));
       }, wait);
     });
