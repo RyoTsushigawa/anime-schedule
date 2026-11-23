@@ -181,3 +181,61 @@
 @media (prefers-reduced-motion: reduce) { .hub-ch-go { transition:none; } }
 @media(max-width:520px) { .hub-intro .hub-issue { font-size:18px; } .hub-day-item { grid-template-columns:56px minmax(0,1fr) 22px; } }
 @media(max-width:520px) { .hub-intro { flex-wrap:wrap; gap:10px; } .hub-intro .hub-issue { min-width:0; } }
+
+/* A bit of print and TV whimsy (Nov 2026): a magazine masthead, a rubber stamp, an on-air lamp, punched
+   tickets, little TV sets for channel numbers, a test card for "Sendepause" and tape on the note.
+   All colours come from the person's accent and the theme. */
+.hub-intro { position:relative; gap:16px; padding:14px 0 12px; border-block:2px solid var(--text); border-bottom-width:1px; overflow:hidden; }
+.hub-intro::before { content:""; position:absolute; inset:0 0 0 auto; width:min(340px,45%); pointer-events:none; z-index:-1;
+  background:radial-gradient(circle, color-mix(in srgb,var(--accent) 38%,transparent) 1.2px, transparent 1.6px) 0 0 / 9px 9px;
+  -webkit-mask-image:linear-gradient(90deg, transparent, #000 70%); mask-image:linear-gradient(90deg, transparent, #000 70%); }
+.hub-mast { display:grid; gap:2px; min-width:0; margin-right:auto; }
+.hub-mast h1 { margin:0; font-size:clamp(28px,4vw,40px); font-weight:850; font-style:italic; letter-spacing:-.045em; line-height:1; }
+.hub-mast h1::first-letter { color:var(--accent); }
+.hub-issue { margin:0; font-size:11.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+.hub-issue #hubIssue { color:var(--accent); }
+.hub-stamp { flex:none; padding:4px 10px 3px; border:2px solid var(--accent); border-radius:6px; color:var(--accent); font-size:13px; font-weight:850;
+  letter-spacing:.18em; text-transform:uppercase; transform:rotate(-7deg); opacity:.85;
+  -webkit-mask-image:radial-gradient(circle at 30% 40%, #000 60%, rgba(0,0,0,.55) 61%, #000 75%); mask-image:radial-gradient(circle at 30% 40%, #000 60%, rgba(0,0,0,.55) 61%, #000 75%); }
+
+/* the next show: a little on-air lamp */
+.hub-day-next { display:inline-flex; align-items:center; gap:6px; }
+.hub-day-next::before { content:none; }
+.hub-lamp { width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent), 0 0 10px var(--accent); animation:hub-lamp 2.4s ease-in-out infinite; }
+@keyframes hub-lamp { 50% { box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 10%,transparent), 0 0 3px var(--accent); opacity:.65; } }
+
+/* tickets: punched notches where the stub tears off */
+.hub-day-item { position:relative; overflow:visible; }
+.hub-day-time { position:relative; border-radius:10px 0 0 10px; }
+.hub-day-time::before, .hub-day-time::after { content:""; position:absolute; right:-7px; width:12px; height:12px; border-radius:50%; background:var(--card); border:1px solid var(--line); z-index:1; }
+.hub-day-time::before { top:-7px; clip-path:inset(50% 0 0 0); }
+.hub-day-time::after { bottom:-7px; clip-path:inset(0 0 50% 0); }
+
+/* channel numbers on tiny TV sets */
+.hub-ch-num { position:relative; display:grid; place-items:center; width:26px; height:19px; margin-top:4px; border:1.5px solid var(--muted); border-radius:5px; font-size:10px; color:var(--text); }
+.hub-ch-num::before { content:""; position:absolute; left:50%; top:-7px; width:10px; height:6px; translate:-50% 0;
+  background:linear-gradient(60deg, transparent 45%, var(--muted) 46% 56%, transparent 57%) left / 50% 100% no-repeat,
+             linear-gradient(-60deg, transparent 45%, var(--muted) 46% 56%, transparent 57%) right / 50% 100% no-repeat; }
+.hub-channel { grid-template-columns:30px 20px minmax(0,1fr) 14px; }
+.hub-channel:hover .hub-ch-num { border-color:var(--accent); color:var(--accent); box-shadow:0 0 8px color-mix(in srgb,var(--accent) 35%,transparent); }
+
+/* "Sendepause": a small test card */
+.hub-testcard { display:flex; align-items:center; gap:14px; padding:10px; border:1px dashed var(--line); border-radius:10px; }
+.hub-testcard-bars { flex:none; display:flex; width:84px; height:52px; border-radius:6px; overflow:hidden; box-shadow:inset 0 0 0 1px rgba(0,0,0,.25); }
+.hub-testcard-bars span { flex:1; }
+.hub-testcard-bars span:nth-child(1) { background:#c9c9c9; } .hub-testcard-bars span:nth-child(2) { background:#c8c25a; }
+.hub-testcard-bars span:nth-child(3) { background:#5bb8bd; } .hub-testcard-bars span:nth-child(4) { background:#5aa65c; }
+.hub-testcard-bars span:nth-child(5) { background:#b55aa8; } .hub-testcard-bars span:nth-child(6) { background:#b9524e; }
+.hub-testcard-bars span:nth-child(7) { background:#4f5aa8; }
+.hub-testcard p { margin:0; color:var(--muted); font-size:13px; }
+.hub-testcard b { display:block; color:var(--text); font-size:14px; letter-spacing:.04em; }
+
+/* the note: a strip of tape */
+.hub-widget.hub-sticky { position:relative; overflow:visible; }
+.hub-sticky::before { content:""; position:absolute; top:-9px; left:50%; width:84px; height:20px; translate:-50% 0; rotate:-3deg; border-radius:2px;
+  background:repeating-linear-gradient(90deg, color-mix(in srgb,var(--accent) 30%,transparent) 0 6px, color-mix(in srgb,var(--accent) 18%,transparent) 6px 12px);
+  box-shadow:0 1px 2px rgba(0,0,0,.15); opacity:.9; }
+
+@media (prefers-reduced-motion: reduce) { .hub-lamp { animation:none; } }
+@media(max-width:520px) { .hub-stamp { display:none; } .hub-intro::before { width:55%; } .hub-mast h1 { font-size:28px; } }
+.hub-intro .hub-issue { display:block; font-size:11.5px; font-weight:700; letter-spacing:.14em; }

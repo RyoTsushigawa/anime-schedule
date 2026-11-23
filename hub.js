@@ -112,7 +112,11 @@ function renderToday(panel){
   const date=new Date(Number(clock.year),Number(clock.month)-1,Number(clock.day)-(Number(clock.hour)<6?1:0));
   const today=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
   if(!snapshot||snapshot.date!==today||!Array.isArray(snapshot.rows)){
-    body.append(el('p','hub-widget-muted','Öffne den Zeitplan, um die heutigen Termine hier anzuzeigen.'));return;
+    const card=el('div','hub-testcard');
+    const bars=el('div','hub-testcard-bars');bars.setAttribute('aria-hidden','true');
+    for(let i=0;i<7;i++)bars.append(el('span'));
+    const text=el('p','');text.append(el('b','','Sendepause'),' Öffne den Zeitplan, dann steht hier das heutige Programm.');
+    card.append(bars,text);body.append(card);return;
   }
   const stamp=new Date(snapshot.saved);
   const status=el('p','hub-widget-muted hub-day-status',(snapshot.mode==='group'?'Gruppe':'Solo'+(snapshot.person?' · '+snapshot.person:''))+' · Stand '+(Number.isFinite(stamp.getTime())?stamp.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'aus dem Plan'));
@@ -143,7 +147,7 @@ function renderToday(panel){
       const info=el('span','hub-day-info');
       info.append(el('strong','',row.title));
       if(row.episode)info.append(el('small','',row.episode));
-      if(!row.done&&row===remaining[0])info.append(el('span','hub-day-next','Als Nächstes'));
+      if(!row.done&&row===remaining[0]){const next=el('span','hub-day-next');next.append(el('span','hub-lamp'),'Als Nächstes');info.append(next);}
       li.append(info);
       // read-only: only watched rows get a mark, so nothing here looks like a box to tick
       const state=el('span','hub-day-check',row.done?'✓':'');
@@ -250,6 +254,10 @@ function render(){
   // the watch day runs until 06:00 Berlin, like the Plan
   const day=new Date(now.getTime()-6*3600000);
   $('hubDate').textContent=day.toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'long'});
+  const [y,m,d]=day.toLocaleDateString('en-CA',{timeZone:'Europe/Berlin'}).split('-').map(Number);
+  const t=new Date(Date.UTC(y,m-1,d));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));
+  const week=Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/86400000+1)/7);
+  $('hubIssue').textContent='Ausgabe KW '+week;
 })();
 $('hubCustomize').addEventListener('click',()=>setEditing($('hubEditor').hidden));
 $('hubReset').addEventListener('click',()=>{
