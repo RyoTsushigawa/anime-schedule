@@ -142,9 +142,9 @@ async function voteEarn(body,env){
  const {tab,rows,headerRow,animeCol,personCol}=await voteSheet(env,gid,person);
  return {ok:true,earned:await earnVotes(env,gid,tab.title,votedTitles(rows,headerRow,animeCol,personCol),person)};
 }
-// Who is acting (Awards ballots, Börse orders, your own Börse account): a person with an AniList account in
-// "Wer ist wer" (wrapped-profiles.json on the site) proves it with their AniList login (X-AniList-Token; the helper
-// only asks AniList whose login it is and keeps nothing). A person without one uses a PIN (X-Person-Pin), set the
+// Who is acting: a person with an AniList or MAL account in
+// "Wer ist wer" (wrapped-profiles.json on the site) proves it with their provider login; the helper
+// verifies the MAL session with /me or checks the AniList account). A person without one uses a PIN, set the
 // first time; only a salted SHA-256 is kept ("pin:<person>"), and 5 wrong tries lock it for 15 minutes. The owner
 // can reset a PIN with the site's GitHub key (X-Owner-Key, checked against GitHub). MaRyo's two accounts are
 // two people.
@@ -286,7 +286,7 @@ async function identityInfo(url,env){
  const people=await accountPeople(env),person=str(url.searchParams.get('person'));
  if(!AWARD_NAME.test(person))fail(400,'Ungültiger Name.');
  const accounts=[...people].filter(([,p])=>p===person).map(([a])=>a);
- return {person,accounts,pinSet:!accounts.length&&!!(await awardsStore(env).get('pin:'+person))};
+ return {person,anilist:accounts.filter(a=>a.startsWith('anilist:')).map(a=>a.slice(8)),mal:accounts.filter(a=>a.startsWith('mal:')).map(a=>a.slice(4)),pinSet:!accounts.length&&!!(await awardsStore(env).get('pin:'+person))};
 }
 // Seasonal Anime Awards (awards.html): one secret ballot per person and season in KV (binding AWARDS),
 // "ballot:<season>:<person>" = { person, picks: { category: [12 points, 10 points, 8 points] }, at } (a pick from
