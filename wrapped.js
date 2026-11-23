@@ -415,7 +415,8 @@ function wrappedFillProfiles() {
   $('malChoices').replaceChildren(...accounts.map(a=>{
     const label=document.createElement('label');label.className='mal-choice';
     const input=document.createElement('input');input.type='checkbox';input.value=a.name;input.checked=linked.some(p=>p.provider==='mal'&&p.name===a.name);
-    label.append(input,document.createTextNode('MyAnimeList · '+a.name));return label;
+    const linked = AccountLinks.get('mal', a.name);
+    label.append(input,document.createTextNode('MyAnimeList · '+a.name+(linked ? ' ↔ AniList · '+linked.name : '')));return label;
   }));
   $('profileMessage').textContent='';
 }
