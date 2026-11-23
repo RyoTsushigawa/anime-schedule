@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Mein Hub · Simulcast-Plan</title>
+<link rel="icon" href="icon-72.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="hub.css">
+<script src="frame-guard.js"></script><script src="tool-theme.js" data-accent></script><script defer src="hub.js"></script>
+</head>
+<body class="hub-page">
+<header class="hub-header">
+  <div class="hub-bar">
+    <div class="hub-identity"><img src="icon-72.png" alt="" width="36" height="36"><div><b>Mein Hub</b><small>Simulcast-Plan</small></div></div>
+    <nav class="hub-header-actions" aria-label="Navigation">
+      <a class="pill hub-plan-link" href="./">Zeitplan öffnen <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+<main class="hub-main">
+  <div class="hub-intro"><div><p class="hub-eyebrow">DEIN STARTPUNKT</p><h1>Alles Wichtige an einem Ort.</h1><p>Deine persönlichen Verknüpfungen. Der Zeitplan bleibt die Hauptseite.</p></div><button class="pill" id="hubCustomize" type="button" aria-expanded="false" aria-controls="hubEditor">Anpassen</button></div>
+  <section class="hub-feature" aria-labelledby="hubPlanTitle">
+    <div><p class="hub-eyebrow">IMMER ZUERST</p><h2 id="hubPlanTitle">Zeitplan</h2><p>Was läuft heute? Folgen abhaken, Abwesenheiten und Verspätungen verwalten.</p></div>
+    <a href="./" class="pill primary hub-open">Zum Guckplan <span aria-hidden="true">→</span></a>
+  </section>
+  <section class="hub-custom" aria-labelledby="hubLinksTitle">
+    <div class="hub-section-title"><div><h2 id="hubLinksTitle">Deine Favoriten</h2><p>Öffne die Funktionen, die du am häufigsten nutzt.</p></div></div>
+    <div id="hubLinks" class="hub-links"></div>
+    <p id="hubEmpty" class="hub-empty" hidden>Hier ist noch nichts ausgewählt. Über „Anpassen“ kannst du Verknüpfungen hinzufügen.</p>
+  </section>
+  <section id="hubEditor" class="hub-editor" hidden aria-label="Hub anpassen">
+    <div class="hub-section-title"><div><h2>Verknüpfungen anpassen</h2><p>Ein- oder ausblenden und die Reihenfolge festlegen.</p></div><button class="pill" id="hubReset" type="button">Standard wiederherstellen</button></div>
+    <div id="hubChoices" class="hub-choices"></div>
+    <p class="hub-footnote">Die Auswahl wird nur in diesem Browser gespeichert. Sie verändert weder deinen Guckplan noch deine AniList-/MAL-Daten.</p>
+  </section>
+  <section class="hub-note-section" aria-labelledby="hubNoteTitle"><div class="hub-section-title"><div><h2 id="hubNoteTitle">Persönliche Notiz</h2><p>Ein Platz für alles, was du dir für später merken möchtest.</p></div><span id="hubNoteStatus" role="status"></span></div>
+    <textarea id="hubNote" rows="3" maxlength="2000" placeholder="Notiz für dich selbst …" aria-label="Persönliche Notiz"></textarea>
+    <p class="hub-footnote">Nur auf diesem Gerät sichtbar. Wird beim Tippen lokal gespeichert.</p>
+  </section>
+</main>
+</body>
+</html>
