@@ -1292,7 +1292,15 @@ function publishHubToday() {
       awayOf.set(p, { kind: x.maybe ? 'maybe' : x.from || x.until ? 'partly' : 'away', note: typeof awayCond === 'function' ? awayCond(x) : '' });
     if (typeof showAbsencesFor === 'function') for (const x of showAbsencesFor(date)) if (!awayOf.has(x.person)) awayOf.set(x.person, { kind: 'partly', note: 'teilweise' });
     const colors = typeof personColor !== 'undefined' ? personColor : new Map();
-    const people = [...colors.keys()].slice(0, 20).map(name => ({ name, color: /^#[0-9a-f]{6}$/i.test(colors.get(name) || '') ? colors.get(name) : '', ...awayOf.get(name) }));
+    // Sheet headerColors includes ordinary column headings! Only actual watcher columns
+    // from the parsed Guckplan may appear in the Hub's clickable people roster.
+    const headerLabels = new Set(['sort', 'slot', 'anime titel', 'eng anime titel', 'startdatum', 'wo', 'tag', 'uhrzeit']);
+    const planPeople = lastWeekRender?.[2] instanceof Map
+      ? [...new Set([...lastWeekRender[2].values()].filter(Boolean).flatMap(plan => plan.people || []))]
+      : [];
+    const people = planPeople.filter(name => typeof name === 'string' && name.trim() &&
+      !headerLabels.has(name.trim().toLocaleLowerCase('de'))).slice(0, 40)
+      .map(name => ({ name, color: /^#[0-9a-f]{6}$/i.test(colors.get(name) || '') ? colors.get(name) : '', ...awayOf.get(name) }));
     const todaysDelays = (typeof delays !== 'undefined' && Array.isArray(delays) ? delays : []).filter(x => x.day === date).slice(0, 8)
       .map(x => ({ title: String(x.title || x.show || '').slice(0, 120), minutes: Number(x.minutes) || 0, reason: String(x.reason || '').slice(0, 80) }));
     // Include a small daily coordination summary from the same loaded Plan data.
