@@ -79,12 +79,13 @@ export function otherTeamAppearances(matches, team, player) {
       if(!side.players?.some(p=>key(p.name)===name))continue;
       const line=count.get(side.name)||{team:side.name,ids:new Set(),groups:new Set()};
       line.ids.add(m.id);
+      if(m.date && (!line.latest || m.date > line.latest)) line.latest=m.date;
       if(m.group)line.groups.add(m.group);
       count.set(side.name,line);
     }
   }
   const appearances=[...count.values()].map(t=>({
-    team:t.team,games:t.ids.size,groups:[...t.groups]
+    team:t.team,games:t.ids.size,lastDate:t.latest||'',groups:[...t.groups]
   })).sort((a,b)=>b.games-a.games||a.team.localeCompare(b.team,'de'));
   const top=appearances[0],next=appearances[1];
   const main=top && top.games>=2 && (!next||top.games>=next.games*2)
