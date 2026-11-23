@@ -155,8 +155,10 @@ try {
 view = ['catchup', 'pace'].includes(localStorage.getItem('view')) ? localStorage.getItem('view') : 'week';
 $('anilistUser').value = localStorage.getItem('anilistUser') ?? DEFAULT_ANILIST;
 } catch {}
-// Explicit navigation from Season Preview should open the requested weekly view.
-if (new URLSearchParams(location.search).get('view') === 'week') view = 'week';
+// Explicit navigation from the Hub and Season Preview overrides the last saved view.
+// Unknown query values must not change the user's saved selection.
+const requestedView = new URLSearchParams(location.search).get('view');
+if (['week', 'catchup', 'pace'].includes(requestedView)) view = requestedView;
 let streamsDe = null;
 titleSource = id => streamsDe?.status?.[id]?.titles;
 let fallbackLinks = { byAnilist: {} };
