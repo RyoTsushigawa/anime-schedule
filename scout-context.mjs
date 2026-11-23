@@ -71,11 +71,11 @@ export function weightedScouting(analysis,table) {
 // within the same club's sides, flag it as a possible match and show evidence.
 function teamLabel(name,group) {
   const g=String(group||'');
-  if(/(?:männliche|männl\\.)\\s+Jugend\\s+A/i.test(g)&&!/jugend/i.test(name))
+  if(/(?:männliche|männl\.)\s+Jugend\s+A/i.test(g)&&!/jugend/i.test(name))
     return name+' (A-Jugend)';
-  if(/(?:Alte Herren|Ü\\s*40|U40)/i.test(g)&&!/Alte Herren|Ü\\s*40/i.test(name))
+  if(/(?:Alte Herren|Ü\s*40|U40)/i.test(g)&&!/Alte Herren|Ü\s*40/i.test(name))
     return name+' (Ü40)';
-  if(/Ü\\s*32|U32/i.test(g)&&!/Ü\\s*32/i.test(name))
+  if(/Ü\s*32|U32/i.test(g)&&!/Ü\s*32/i.test(name))
     return name+' (Ü32)';
   return name;
 }
