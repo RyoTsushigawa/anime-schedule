@@ -344,7 +344,11 @@ function renderAvailability(panel){
     for(const p of people){
       const li=el('li','hub-member'+(p.kind?' is-'+p.kind:'')+(p.name===person?' is-me':''));
       if(/^#[0-9a-f]{6}$/i.test(p.color||''))li.style.setProperty('--p',p.color);
-      li.append(el('span','hub-avatar',String(p.name).trim().charAt(0).toUpperCase()),el('b','',p.name));
+      const avatar=el('a','hub-avatar',String(p.name).trim().charAt(0).toUpperCase());
+      avatar.href='./?awayPerson='+encodeURIComponent(p.name)+'&awayDate='+encodeURIComponent(watchDay());
+      avatar.title=p.kind==='away'?`${p.name}: Abwesenheit bearbeiten`:`${p.name} als abwesend eintragen`;
+      avatar.setAttribute('aria-label',avatar.title);
+      li.append(avatar,el('b','',p.name));
       if(p.note)li.append(el('small','',p.note));
       li.title=p.note?`${p.name}: ${p.note}`:`${p.name}: dabei`;
       list.append(li);
