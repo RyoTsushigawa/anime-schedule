@@ -158,7 +158,7 @@ async function accountPeople(env){
   if(!res.ok)fail(503,'"Wer ist wer" ist gerade nicht erreichbar.');
   const map=new Map();
   for(const [person,accounts] of Object.entries(await res.json()))for(const a of accounts||[])
-   if(['anilist','mal'].includes(a?.provider)&&typeof a.name==='string'){const key=a.provider+':'+a.name.toLowerCase();map.set(key,(a.provider==='anilist'&&ACCOUNT_PERSON[a.name.toLowerCase()])||(SHARED_COLUMN[person]?null:person));}
+   if(['anilist','mal'].includes(a?.provider)&&typeof a.name==='string'){const key=a.provider+':'+a.name.toLowerCase();map.set(key,ACCOUNT_PERSON[a.name.toLowerCase()]||(SHARED_COLUMN[person]?null:person));}
   profilesCache={url,at:Date.now(),map};
  }
  return profilesCache.map;
