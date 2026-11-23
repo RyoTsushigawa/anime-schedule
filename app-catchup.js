@@ -191,6 +191,13 @@ catchupMinutes = rows.filter(r => !r.missing).reduce((sum, r) => sum + (r.out - 
 $('catchupCount').textContent = count || '';
 $('catchupCount').hidden = !count;
 $('catchupCount').title = count ? `${count} ${count === 1 ? 'Folge' : 'Folgen'} für Catch-up` : '';
+// a read-only copy for the optional Hub in this browser: the count and the shows with the most open episodes
+try {
+  const shows = rows.filter(r => !r.missing && r.out >= r.first).sort((a, b) => (b.out - b.first) - (a.out - a.first)).slice(0, 6).map(r => ({
+    title: String(r.m.title?.english || r.m.title?.romaji || '').slice(0, 180), cover: String(r.m.coverImage?.medium || '').slice(0, 300),
+    first: r.first, open: r.out - r.first + 1 }));
+  localStorage.setItem('hub.catchup.v1', JSON.stringify({ saved: Date.now(), account: String(auth?.name || '').slice(0, 60), count, minutes: catchupMinutes, shows }));
+} catch { /* the Hub copy must never get in the Plan's way */ }
 return count;
 }
 let catchupMinutes = 0;

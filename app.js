@@ -898,6 +898,14 @@ if (h < 0) return { name, shows: [] };
 const cols = rows[h], title = cols.indexOf('Anime Titel'), english = cols.indexOf('Eng Anime Titel'), startCol = cols.indexOf('Startdatum');
 const reserved = new Set(['Anime Titel', 'Eng Anime Titel', 'Wo', 'Tag', 'Uhrzeit', 'Startdatum', 'Sort', 'Slot', 'Genre', 'Studio', 'Staffel', 'Episode', 'Folgen']);
 const voters = cols.map((n, i) => [n, i]).filter(([n, i]) => i > cols.indexOf('Uhrzeit') && n && !reserved.has(n));
+// a read-only copy of every vote for the optional Hub in this browser (the Sheet stays the only place to vote)
+try {
+  localStorage.setItem('hub.votes.v1', JSON.stringify({ saved: Date.now(), season: name, shows: rows.slice(h + 1).filter(r => r[title]).slice(0, 250).map(r => {
+    const d = (r[startCol] || '').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    return { t: (r[english] || r[title]).slice(0, 180), r: r[title].slice(0, 180), d: d ? `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}` : '',
+      v: Object.fromEntries(voters.map(([n, i]) => [n, (r[i] || '').replace(/,$/, '').trim().slice(0, 40)]).filter(([, v]) => v)) };
+  }) }));
+} catch { /* the Hub copy must never get in the Plan's way */ }
 const shows = rows.slice(h + 1).flatMap(r => {
   const m = (r[startCol] || '').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
   const yes = voters.filter(([, i]) => /^ja,?$/i.test(r[i] || '')).map(([n]) => n);
@@ -1806,12 +1814,22 @@ try {
       done: !!row.querySelector('.watch.done'),
       cover: (row.querySelector(':scope > img')?.getAttribute('src') || '').slice(0, 300)
     })).filter(item => item.title).slice(0, 30);
+    const date = day.dataset.date;
+    const awayOf = new Map();
+    for (const x of absencesForDay(date)) for (const p of x.people || [])
+      awayOf.set(p, { kind: x.maybe ? 'maybe' : x.from || x.until ? 'partly' : 'away', note: awayCond(x) });
+    for (const x of showAbsencesFor(date)) if (!awayOf.has(x.person)) awayOf.set(x.person, { kind: 'partly', note: 'teilweise' });
+    const people = [...personColor.keys()].slice(0, 20).map(name => ({ name, color: /^#[0-9a-f]{6}$/i.test(personColor.get(name) || '') ? personColor.get(name) : '', ...awayOf.get(name) }));
+    const todaysDelays = delays.filter(x => x.day === date).slice(0, 8)
+      .map(x => ({ title: String(x.title || x.show || '').slice(0, 120), minutes: Number(x.minutes) || 0, reason: String(x.reason || '').slice(0, 80) }));
     localStorage.setItem('hub.today.v1', JSON.stringify({
-      date: day.dataset.date,
+      date,
       saved: Date.now(),
       mode,
       person: mode === 'solo' ? soloPerson : '',
-      rows: entries
+      rows: entries,
+      people,
+      delays: todaysDelays
     }));
   }
 } catch { /* Hub snapshots must never interfere with the Plan. */ }

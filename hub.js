@@ -8,7 +8,9 @@ const drop = k => { try { localStorage.removeItem(k); } catch {} };
 const el = (tag,cls,text) => { const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n; };
 const CATALOG = [
   {id:'today',title:'Heutiger Zeitplan',desc:'Zuletzt im Plan geladene Termine',size:'wide'},
-  {id:'season',title:'Startet bald',desc:'Neue Serien dieser Season mit Cover',size:'wide'},
+  {id:'crew',title:'Wer ist heute dabei',desc:'Abwesenheiten und Verspätungen von heute',size:'small'},
+  {id:'catchup',title:'Catch-up',desc:'Deine offenen Folgen',size:'small'},
+  {id:'season',title:'Startet bald',desc:'Neue Serien, auf Wunsch nur deine',size:'wide'},
   {id:'games',title:'Minispiele',desc:'Direkt zu den Rätseln',size:'small'},
   {id:'shortcuts',title:'Meine Tools',desc:'Deine meistgenutzten Funktionen',size:'small'},
   {id:'note',title:'Notizzettel',desc:'Nur für dich auf diesem Gerät',size:'small'}
@@ -29,6 +31,7 @@ const ICONS = {
   cover:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
   synopsis:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7h6M9 10h4"/>',
   quiz:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6M12 16.8h.01"/>',
+  crew:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.3 3.1-5 6-5s5.2 1.7 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.3 4 1.9 4.5 4.8"/>',
   catchup:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5M12 7.5V12l3 2"/>',
   preview:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
   planner:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>',
@@ -72,6 +75,13 @@ function poster(title,url,cls){
   else box.append(el('span','hub-poster-initial',String(title).trim().charAt(0).toUpperCase()));
   return box;
 }
+// the person set in this browser (connected account, Season Preview or Solo choice)
+const me = () => get('ownPerson') || get('previewVotePerson') || get('soloPerson') || '';
+const watchDay = () => { const c=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+  const d=new Date(Number(c.year),Number(c.month)-1,Number(c.day)-(Number(c.hour)<6?1:0));
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
+const readJson = key => { try { return JSON.parse(get(key)); } catch { return null; } };
+const standOf = saved => { const t=new Date(saved); return Number.isFinite(t.getTime()) ? t.toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'}) : 'aus dem Plan'; };
 const ids = new Set(CATALOG.map(w=>w.id));
 const STORE = 'hub.widgets.v1', TOOL_STORE = 'hub.selected.v1', NOTE_STORE = 'hub.note.v1';
 const defaults = () => CATALOG.map(w=>({...w,visible:true}));
@@ -179,25 +189,117 @@ function renderToday(panel){
     body.append(strip);
   }
 }
+const SOON_KEY='hub.soon.mine.v1';
 function renderSeason(panel){
-  panel.append(header('Startet bald','Season Preview ↗','season-preview.html','preview'));
+  const head=header('Startet bald','Season Preview ↗','season-preview.html','preview');
+  panel.append(head);
+  const votes=readJson('hub.votes.v1'), person=me();
+  const canMine=!!(person&&votes&&Array.isArray(votes.shows));
+  const mine=canMine&&get(SOON_KEY)!=='all';
+  if(canMine){
+    const seg=el('span','hub-seg');
+    for(const [value,label] of [['mine','Meine'],['all','Alle']]){
+      const b=el('button','',label);b.type='button';b.setAttribute('aria-pressed',String(mine===(value==='mine')));
+      b.addEventListener('click',()=>{put(SOON_KEY,value);render();});seg.append(b);
+    }
+    head.insertBefore(seg,head.lastElementChild);
+  }
+  const today=watchDay();
+  const strip=el('ul','hub-strip hub-season');
+  const item=(title,url,when,badge,cls)=>{
+    const li=el('li','hub-strip-item'+(cls?' '+cls:''));
+    const pic=poster(title,sized(url,'medium'));
+    if(when)pic.append(el('span','hub-strip-time',when));
+    if(badge)pic.append(el('span','hub-vote',badge));
+    li.append(pic,el('span','hub-strip-title',title));return li;
+  };
+  const day=iso=>new Date(iso+'T12:00:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'});
+  if(mine){
+    // only shows this person voted for (the Sheet's votes as of the last Plan visit)
+    const ahead=votes.shows.filter(x=>x&&typeof x.t==='string'&&x.d&&x.d>=today).sort((a,b)=>a.d.localeCompare(b.d));
+    const voted=ahead.filter(x=>x.v&&x.v[person]&&!/^nein$/i.test(x.v[person]));
+    const open=ahead.filter(x=>!x.v||!x.v[person]);
+    for(const x of voted.slice(0,8)){
+      const v=x.v[person], maybe=/^vielleicht$/i.test(v);
+      strip.append(item(x.t,coverByTitle(x.t)||coverByTitle(x.r),'ab '+day(x.d),maybe?'?':v,maybe?'is-maybe':''));
+    }
+    if(strip.children.length)panel.append(strip);
+    else panel.append(el('p','hub-widget-muted',`${person} hat noch keine kommende Serie mit Ja oder Vielleicht.`));
+    if(open.length){
+      const cta=el('a','hub-vote-cta');cta.href='season-preview.html';
+      const faces=el('span','hub-vote-faces');faces.setAttribute('aria-hidden','true');
+      for(const x of open.slice(0,4))faces.append(poster(x.t,sized(coverByTitle(x.t)||coverByTitle(x.r),'medium')));
+      cta.append(faces,el('span','',`${open.length} ${open.length===1?'neue Serie wartet':'neue Serien warten'} auf deine Stimme`),el('b','','Abstimmen →'));
+      panel.append(cta);
+    }
+    const foot=el('p','hub-widget-foot',`Stimmen von ${person} · ${votes.season||'nächste Season'} · Stand ${standOf(votes.saved)}`);
+    foot.title='Aus dem Guckplan, Stand vom letzten Öffnen des Plans in diesem Browser';panel.append(foot);
+    return;
+  }
   const now=Date.now()/1000;
   const all=seasonShows().filter(x=>Number.isFinite(x.premiere)&&safeImg(x.cover));
   let list=all.filter(x=>x.premiere>=now-86400).sort((a,b)=>a.premiere-b.premiere);
   let label='ab';
   if(!list.length){list=all.filter(x=>x.premiere<now).sort((a,b)=>b.premiere-a.premiere);label='seit';}
   if(!list.length){panel.append(el('p','hub-widget-muted',seasonData?'Gerade keine neuen Serien mit Startdatum.':'Lädt die Season …'));return;}
-  const strip=el('ul','hub-strip hub-season');
   for(const x of list.slice(0,8)){
-    const title=x.english||x.romaji;
-    const li=el('li','hub-strip-item');
-    const pic=poster(title,sized(safeImg(x.cover),'medium'));
     const when=new Date(x.premiere*1000).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'short',day:'numeric',month:'numeric'});
-    pic.append(el('span','hub-strip-time',label+' '+when));
-    li.append(pic,el('span','hub-strip-title',title));
+    strip.append(item(x.english||x.romaji,safeImg(x.cover),label+' '+when));
+  }
+  panel.append(strip);
+  if(!canMine)panel.append(el('p','hub-widget-foot',person?'Öffne den Zeitplan einmal, dann kann „Startet bald“ nur deine Serien zeigen.':'Wähle im Zeitplan, wer du bist, dann zeigt „Startet bald“ nur deine Serien.'));
+}
+function renderCrew(panel){
+  panel.append(header('Wer ist heute dabei','Abwesend ↗','./','crew'));
+  const snap=readJson('hub.today.v1');
+  if(!snap||snap.date!==watchDay()||!Array.isArray(snap.people)||!snap.people.length){
+    panel.append(el('p','hub-widget-muted','Öffne den Zeitplan, dann siehst du hier, wer heute dabei ist.'));return;
+  }
+  const person=me();
+  const here=snap.people.filter(p=>p.kind!=='away').length;
+  panel.append(el('p','hub-crew-count',`${here} von ${snap.people.length} dabei`));
+  const list=el('ul','hub-crew');
+  for(const p of snap.people){
+    const li=el('li','hub-member'+(p.kind?' is-'+p.kind:'')+(p.name===person?' is-me':''));
+    if(/^#[0-9a-f]{6}$/i.test(p.color||''))li.style.setProperty('--p',p.color);
+    li.append(el('span','hub-avatar',String(p.name).trim().charAt(0).toUpperCase()),el('b','',p.name));
+    if(p.note)li.append(el('small','',p.note));
+    li.title=p.note?`${p.name}: ${p.note}`:`${p.name}: dabei`;
+    list.append(li);
+  }
+  panel.append(list);
+  if(Array.isArray(snap.delays)&&snap.delays.length){
+    const box=el('ul','hub-delays');
+    for(const d of snap.delays){
+      const li=el('li');li.append(el('b','',`+${d.minutes} Min.`),el('span','',d.title));
+      if(d.reason)li.append(el('small','',d.reason));
+      box.append(li);
+    }
+    panel.append(box);
+  }
+  panel.append(el('p','hub-widget-foot',`Stand ${standOf(snap.saved)} · Eintragen nur im Zeitplan`));
+}
+function renderCatchup(panel){
+  panel.append(header('Catch-up','Nachholen ↗','./?view=catchup','catchup'));
+  const snap=readJson('hub.catchup.v1');
+  if(!snap||!Number.isFinite(snap.count)){
+    panel.append(el('p','hub-widget-muted','Verbinde im Zeitplan deine AniList- oder MAL-Liste, dann steht hier, was du nachholen kannst.'));return;
+  }
+  if(!snap.count){panel.append(el('p','hub-day-done','Alles nachgeholt.'));panel.append(el('p','hub-widget-foot',`Stand ${standOf(snap.saved)}`));return;}
+  const big=el('p','hub-catchup-big');
+  const hours=Math.round((snap.minutes||0)/60*10)/10;
+  big.append(el('b','',String(snap.count)),el('span','',`${snap.count===1?'Folge':'Folgen'} offen`+(hours?` · ≈ ${String(hours).replace('.',',')} Std.`:'')));
+  panel.append(big);
+  const strip=el('ul','hub-strip hub-catchup');
+  for(const x of (snap.shows||[]).slice(0,4)){
+    const li=el('li','hub-strip-item');
+    const pic=poster(x.title,sized(safeImg(x.cover)||coverByTitle(x.title),'medium'));
+    pic.append(el('span','hub-strip-time',`${x.open} offen`));
+    li.append(pic,el('span','hub-strip-title',x.title),el('span','hub-strip-ep',`ab Folge ${x.first}`));
     strip.append(li);
   }
   panel.append(strip);
+  panel.append(el('p','hub-widget-foot',`${snap.account?snap.account+' · ':''}Stand ${standOf(snap.saved)}`));
 }
 function renderGames(panel){
   panel.append(header('Minispiele','Alle Spiele ↗','games.html','games'));
@@ -286,6 +388,8 @@ function render(){
     panel.dataset.widgetId=w.id;
     if(w.id==='today')renderToday(panel);
     if(w.id==='season')renderSeason(panel);
+    if(w.id==='crew')renderCrew(panel);
+    if(w.id==='catchup')renderCatchup(panel);
     if(w.id==='games')renderGames(panel);
     if(w.id==='shortcuts')renderShortcuts(panel);
     if(w.id==='note')renderNote(panel);

@@ -301,3 +301,48 @@
   .hub-games { gap:8px; } .hub-game { min-height:104px; padding:12px; }
 }
 @media(max-width:520px) { .hub-game-fan { display:none; } .hub-game:has(.hub-game-fan) .hub-game-icon { display:block; } .hub-game-icon svg { width:56px; height:56px; } .hub-season .hub-strip-item:nth-child(n+7) { display:none; } }
+
+/* Personal "Startet bald", "Wer ist heute dabei" and "Catch-up" (Nov 2026) */
+.hub-seg { display:inline-flex; margin-left:auto; padding:2px; border:1px solid var(--line); border-radius:99px; background:var(--bg); }
+.hub-seg button { padding:3px 11px; border:0; border-radius:99px; background:transparent; color:var(--muted); font:inherit; font-size:11.5px; font-weight:600; cursor:pointer; }
+.hub-seg button[aria-pressed="true"] { background:var(--accent); color:var(--accent-text); }
+.hub-seg + .hub-widget-more { margin-left:10px; }
+.hub-vote { position:absolute; right:6px; bottom:6px; max-width:calc(100% - 12px); padding:1px 8px; border-radius:99px; font-size:11px; font-weight:750;
+  background:var(--green); color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; box-shadow:0 2px 6px rgba(0,0,0,.3); }
+.hub-strip-item.is-maybe .hub-poster img { filter:saturate(.55) brightness(.85); }
+.hub-strip-item.is-maybe .hub-vote { background:#c9a227; }
+.hub-vote-cta { display:flex; align-items:center; gap:14px; margin-top:14px; padding:10px 14px; border-radius:12px; color:var(--text); text-decoration:none;
+  background:linear-gradient(100deg, color-mix(in srgb,var(--accent) 22%,var(--card)), color-mix(in srgb,var(--accent) 6%,var(--card))); border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line)); }
+.hub-vote-cta:hover { text-decoration:none; border-color:var(--accent); }
+.hub-vote-cta > span:not(.hub-vote-faces) { flex:1; font-size:13.5px; font-weight:600; }
+.hub-vote-cta b { color:var(--accent); font-size:13px; white-space:nowrap; }
+.hub-vote-faces { display:flex; flex:none; }
+.hub-vote-faces .hub-poster { width:30px; border-radius:6px; border:2px solid var(--card); box-shadow:0 2px 6px rgba(0,0,0,.3); }
+.hub-vote-faces .hub-poster + .hub-poster { margin-left:-12px; }
+.hub-vote-faces .hub-poster-initial { font-size:12px; }
+
+/* crew: everyone in their own colour; away faded, partly half-filled, "spontan da" dashed */
+.hub-crew-count { margin:0 0 12px; font-size:22px; font-weight:800; letter-spacing:-.02em; }
+.hub-crew { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(76px,1fr)); gap:12px 8px; }
+.hub-member { --p:var(--accent); display:grid; justify-items:center; gap:3px; text-align:center; min-width:0; }
+.hub-avatar { display:grid; place-items:center; width:46px; height:46px; border-radius:50%; font-size:18px; font-weight:800; color:#fff;
+  background:radial-gradient(circle at 30% 25%, color-mix(in srgb,var(--p) 70%,#fff), var(--p) 55%, color-mix(in srgb,var(--p) 70%,#000));
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--p) 30%,transparent), 0 4px 12px rgba(0,0,0,.25); text-shadow:0 1px 2px rgba(0,0,0,.35); }
+.hub-member b { font-size:12px; font-weight:650; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hub-member small { font-size:10.5px; color:var(--muted); line-height:1.2; }
+.hub-member.is-me .hub-avatar { box-shadow:0 0 0 3px var(--card), 0 0 0 5px var(--p), 0 4px 12px rgba(0,0,0,.25); }
+.hub-member.is-away .hub-avatar { filter:grayscale(1) brightness(.6); box-shadow:none; }
+.hub-member.is-away b { color:var(--muted); text-decoration:line-through; }
+.hub-member.is-partly .hub-avatar { background:linear-gradient(90deg, var(--p) 50%, color-mix(in srgb,var(--p) 25%,var(--card)) 50%); }
+.hub-member.is-maybe .hub-avatar { background:color-mix(in srgb,var(--p) 22%,var(--card)); color:var(--text); box-shadow:none; outline:2px dashed var(--p); outline-offset:2px; }
+.hub-delays { list-style:none; margin:14px 0 0; padding:0; display:grid; gap:6px; }
+.hub-delays li { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; padding:6px 10px; border-radius:9px; background:color-mix(in srgb,var(--late) 12%,transparent); font-size:12.5px; }
+.hub-delays b { color:var(--late); }
+.hub-delays small { color:var(--muted); }
+
+/* catch-up: one big number, the biggest backlogs as posters */
+.hub-catchup-big { display:flex; align-items:baseline; gap:10px; margin:0 0 12px; }
+.hub-catchup-big b { font-size:40px; font-weight:850; letter-spacing:-.04em; line-height:1; color:var(--accent); }
+.hub-catchup-big span { color:var(--muted); font-size:13px; font-weight:600; }
+.hub-catchup { grid-template-columns:repeat(4, minmax(0,1fr)); }
+@media(max-width:520px) { .hub-crew { grid-template-columns:repeat(4, minmax(0,1fr)); } .hub-vote-cta { flex-wrap:wrap; } }
