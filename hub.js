@@ -658,7 +658,7 @@ function renderRoulette(panel){
 // Two optional discoveries: disagreement from public AniList ratings and a past
 // planned show from archived Guckplan tabs. Both are evidence based, never AI-written.
 let hotSeatData=null,hotSeatError='',hotSeatLoading=false;
-const hotSeatKey='hub.hotSeat.v2',historicalKey='hub.timeMachine.v2';
+const hotSeatKey='hub.hotSeat.v3',historicalKey='hub.timeMachine.v3';
 const discoveryTtl=12*3600000;
 function restoreDiscovery(key){
   try{const x=JSON.parse(sessionStorage.getItem(key)||'null');return x&&Date.now()-x.at<discoveryTtl?x.data:null;}catch{return null;}
@@ -670,9 +670,15 @@ const discoveryMessage=(panel,message)=>panel.append(el('p','hub-widget-muted',m
 async function loadHotSeat(){
   if(hotSeatLoading||hotSeatData)return;
   const cached=restoreDiscovery(hotSeatKey);
-  if(cached){hotSeatData=cached;refreshDataWidgets();return;}
+  if(cached?.rows?.length){hotSeatData=cached;refreshDataWidgets();return;}
   hotSeatLoading=true;hotSeatError='';
   try{
+    // Published nightly from the group profiles, so ordinary Hub visitors do
+    // not trigger nine simultaneous AniList requests and hit rate limits.
+    const snapshot=await fetch('hub-hotseat.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+    if(snapshot?.rows?.length){
+      hotSeatData=snapshot;saveDiscovery(hotSeatKey,snapshot);return;
+    }
     const response=await fetch('wrapped-profiles.json',{cache:'no-cache'});
     if(!response.ok)throw Error('Gruppenprofile nicht erreichbar');
     const profiles=await response.json(),people=[];
@@ -687,6 +693,7 @@ async function loadHotSeat(){
     if(people.length<2)throw Error('Noch nicht genug AniList-Konten zugeordnet');
     const ratings=new Map();
     let available=0, cursor=0;
+    const failures=[];
     const query='query ($name:String) { MediaListCollection(userName:$name,type:ANIME) { lists { entries { status score:score(format:POINT_100) media { id idMal title { english romaji } coverImage { medium } siteUrl } } } } }';
     async function worker(){
       while(cursor<people.length){
@@ -695,9 +702,11 @@ async function loadHotSeat(){
           const res=await fetch('https://graphql.anilist.co',{method:'POST',
             headers:{'Content-Type':'application/json','Accept':'application/json'},
             body:JSON.stringify({query,variables:{name:p.name}}),signal:AbortSignal.timeout(12000)});
-          if(!res.ok)continue;
-          const body=await res.json(),lists=body?.data?.MediaListCollection?.lists;
-          if(!Array.isArray(lists))continue;
+          if(!res.ok)throw Error('AniList HTTP '+res.status);
+          const body=await res.json();
+          if(body.errors?.length)throw Error(body.errors[0].message||'GraphQL-Fehler');
+          const lists=body?.data?.MediaListCollection?.lists;
+          if(!Array.isArray(lists))throw Error('Keine öffentliche Anime-Liste verfügbar');
           available++;
           for(const entry of lists.flatMap(l=>l.entries||[])){
             if(!(entry?.score>0)||!entry.media?.id||entry.status==='PLANNING')continue;
@@ -706,11 +715,13 @@ async function loadHotSeat(){
             if(!item.people.some(v=>v.person===p.person))item.people.push({person:p.person,score:entry.score});
             ratings.set(key,item);
           }
-        }catch{}
+        }catch(error){
+          failures.push(p.name+': '+(error.message||'Netzwerkfehler'));
+        }
       }
     }
-    await Promise.all([worker(),worker(),worker()]);
-    if(available<2)throw Error('Nur '+available+' von '+people.length+' AniList-Profilen konnten geladen werden. Bitte später erneut versuchen.');
+    await worker(); // Conservative fallback: one request at a time.
+    if(available<2)throw Error('Nur '+available+' von '+people.length+' AniList-Profilen konnten geladen werden. '+(failures[0]||'AniList derzeit nicht erreichbar'));
     const rows=[...ratings.values()].filter(x=>x.people.length>=2).map(x=>{
       const scores=x.people.map(p=>p.score);
       return {...x,gap:Math.max(...scores)-Math.min(...scores)};
