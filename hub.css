@@ -93,3 +93,24 @@
 .hub-day-view-toggle[aria-pressed="true"] { color:var(--accent); border-color:color-mix(in srgb,var(--accent) 45%,var(--line)); }
 .hub-day-watched { opacity:.6; }
 @media(max-width:440px) { .hub-widget-head { flex-wrap:wrap; } .hub-day-view-toggle { margin-left:0; } }
+
+/* Polish (Nov 2026): one plan link in the accent, compact intro, even widget rows */
+.hub-plan-link { display:inline-flex; align-items:center; gap:8px; min-height:34px; padding:0 14px; border-radius:99px; border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line)); background:color-mix(in srgb,var(--accent) 12%,var(--card)); color:color-mix(in srgb,var(--accent) 70%,var(--text)); font-size:13px; font-weight:600; text-decoration:none; }
+.hub-plan-link:hover,.hub-plan-link:focus-visible { background:color-mix(in srgb,var(--accent) 20%,var(--card)); text-decoration:none; }
+.hub-intro { align-items:center; margin-bottom:14px; }
+.hub-intro h1 { margin:0; font-size:20px; letter-spacing:-.02em; }
+.hub-widgets { align-items:stretch; }
+.hub-widget { display:flex; flex-direction:column; }
+.hub-widget-head { min-height:28px; }
+.hub-day-status { margin-bottom:4px; }
+/* the next open show (first in the list) carries the accent */
+.hub-day-item:not(.hub-day-watched):first-child .hub-day-time { color:var(--accent); }
+.hub-day-check { color:var(--green); }
+.hub-day-done { margin:6px 0 2px; color:var(--green); font-size:13px; font-weight:600; }
+/* links: a quiet arrow says "this opens something" */
+.hub-widget-link { justify-content:space-between; gap:8px; background:color-mix(in srgb,var(--bg) 60%,var(--card)); }
+.hub-widget-link::after { content:"›"; color:var(--muted); font-size:15px; line-height:1; }
+.hub-widget-link:hover::after { color:var(--accent); }
+.hub-widget-tools-edit { margin-top:auto; padding-top:12px; align-self:flex-start; }
+.hub-note-area { flex:1; }
+@media(max-width:520px) { .hub-intro { align-items:center; } .hub-plan-link { padding:0 12px; } }
