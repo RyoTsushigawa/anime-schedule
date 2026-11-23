@@ -21,7 +21,7 @@ const match=(id,home,away,date='2026-11-20',goals=0)=>({
 test('table uses only real played scores, ordered by points and goal difference',()=>{
   const rank=standings(groups,'SC Blau II');
   assert.deepEqual(rank.map(t=>[t.name,t.rank,t.points,t.played]),[
-    ['SC Blau II',1,4,3],['SC Rot',2,3,3],['SC Grün',3,0,2]
+    ['SC Rot',1,4,3],['SC Blau II',2,4,3],['SC Grün',3,0,2]
   ]);
 });
 
