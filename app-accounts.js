@@ -255,7 +255,8 @@ const provider = account.provider === 'mal' ? 'MAL' : 'AniList';
 const name = document.createElement('span'); name.className = 'account-name'; name.textContent = account.name || 'Konto';
 const badge = document.createElement('span'); badge.className = 'provider-badge'; badge.textContent = provider;
 b.append(avatarOf(account, 'avatar'), name, badge);
-b.title = `${provider}: ${account.name || 'Konto'}${loginEnds(account) ? ` · Login bis ${loginDate(loginEnds(account))}` : ''}`;
+const linked = AccountLinks.get(account.provider || 'anilist', account.name);
+b.title = `${provider}: ${account.name || 'Konto'}${linked ? ` · Verknüpft mit ${linked.provider === 'mal' ? 'MAL' : 'AniList'} ${linked.name} (dieser Browser)` : ''}${loginEnds(account) ? ` · Login bis ${loginDate(loginEnds(account))}` : ''}`;
 b.setAttribute('aria-label', b.title);
 } else b.append(text);
 if (label) { b.setAttribute('aria-label', label); b.title = label; }
