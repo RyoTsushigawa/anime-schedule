@@ -11,7 +11,7 @@ const Identity = (() => {
   const ready = fetch('wrapped-profiles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(profiles => {
     for (const [person, accounts] of Object.entries(profiles || {})) for (const a of accounts || []) {
       if (!a?.name || !['anilist', 'mal'].includes(a.provider)) continue;
-      const who = a.provider === 'anilist' && ACCOUNT_PERSON[a.name.toLowerCase()] || (SHARED_COLUMN[person] ? null : person);
+      const who = ACCOUNT_PERSON[a.name.toLowerCase()] && (a.provider === 'anilist' || a.provider === 'mal') ? ACCOUNT_PERSON[a.name.toLowerCase()] : (SHARED_COLUMN[person] ? null : person);
       if (who) byAccount.set(keyOf(a), who);
     }
   });
