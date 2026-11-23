@@ -658,7 +658,7 @@ function renderRoulette(panel){
 // Two optional discoveries: disagreement from public AniList ratings and a past
 // planned show from archived Guckplan tabs. Both are evidence based, never AI-written.
 let hotSeatData=null,hotSeatError='',hotSeatLoading=false;
-const hotSeatKey='hub.hotSeat.v2',historicalKey='hub.timeMachine.v1';
+const hotSeatKey='hub.hotSeat.v2',historicalKey='hub.timeMachine.v2';
 const discoveryTtl=12*3600000;
 function restoreDiscovery(key){
   try{const x=JSON.parse(sessionStorage.getItem(key)||'null');return x&&Date.now()-x.at<discoveryTtl?x.data:null;}catch{return null;}
@@ -790,10 +790,11 @@ async function loadTimeMachine(){
     const endpoint='https://sheets.googleapis.com/v4/spreadsheets/'+sheetId;
     const meta=await fetch(endpoint+'?fields=sheets(properties(sheetId,title))&key='+encodeURIComponent(key),{signal:AbortSignal.timeout(12000)});
     if(!meta.ok)throw Error('Archivverzeichnis momentan nicht erreichbar');
-    const tabs=(await meta.json()).sheets?.map(s=>s.properties).filter(t=>/^Guckplan\s+\S+\s+\d{4}/i.test(t.title))||[];
+    const tabs=(await meta.json()).sheets?.map(s=>s.properties).filter(t=>onThisDayTabInfo(t))||[];
     const currentYear=new Date().getFullYear();
     // Older than this year's seasons where possible, never treat current planning as nostalgia.
-    const old=tabs.filter(t=>Number(t.title.match(/(\d{4})/)?.[1])<currentYear).sort((a,b)=>a.title.localeCompare(b.title,'de'));
+    const old=tabs.filter(t=>onThisDayTabInfo(t).year<currentYear)
+      .sort((a,b)=>onThisDayTabInfo(a).year-onThisDayTabInfo(b).year||a.title.localeCompare(b.title,'de'));
     if(!old.length)throw Error('Noch keine älteren Guckplan-Seasons im zugänglichen Archiv');
     const seed=Math.floor(Date.now()/(7*86400000));
     let found=null;
@@ -803,19 +804,26 @@ async function loadTimeMachine(){
       const res=await fetch(endpoint+'/values/'+range+'?key='+encodeURIComponent(key),{signal:AbortSignal.timeout(12000)});
       if(!res.ok)continue;
       const rows=(await res.json()).values||[];
-      const headIdx=rows.findIndex(r=>r.some(v=>String(v).trim()==='Anime Titel'));
-      if(headIdx<0)continue;
-      const head=rows[headIdx].map(v=>String(v).trim()),titleCol=head.indexOf('Anime Titel'),timeCol=head.indexOf('Uhrzeit');
-      const dayCol=head.indexOf('Tag'),englishCol=head.indexOf('Eng Anime Titel');
-      if(titleCol<0||timeCol<0)continue;
-      const personCols=head.map((name,i)=>({name,i})).filter(c=>c.i>timeCol&&c.name);
+      const normalize=t=>String(t||'').trim().normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+      const heads=rows.map((row,i)=>({i,names:row.map(v=>String(v||'').trim()),normalized:row.map(normalize)}));
+      const titleKeys=['animetitel','titel','anime','romaji','japanischertitel'];
+      const head=heads.find(h=>h.normalized.some(n=>titleKeys.includes(n)));
+      if(!head)continue;
+      const col=names=>head.normalized.findIndex(n=>names.includes(n));
+      const titleCol=col(titleKeys),timeCol=col(['uhrzeit','zeit','time','beginnzeit']);
+      const dayCol=col(['tag','wochentag','weekday','day']),englishCol=col(['enganimetitel','englishtitel','english','englischertitel']);
+      const metadata=new Set([...titleKeys,'uhrzeit','zeit','time','beginnzeit','tag','wochentag','weekday','day',
+        'enganimetitel','englishtitel','english','englischertitel','startdatum','startdate','starttermin','start','premiere','beginn','erstsendung',
+        'wo','sort','slot','status','folge','episode']);
+      const personCols=head.names.map((name,i)=>({name,i})).filter(c=>c.name&&!metadata.has(normalize(c.name)));
       const candidates=[];
-      for(const row of rows.slice(headIdx+1)){
+      for(const row of rows.slice(head.i+1)){
         const title=String(row[titleCol]||'').trim();
         if(!title)continue;
-        const people=personCols.filter(c=>/^(ja|vielleicht)$/i.test(String(row[c.i]||'').trim())).map(c=>c.name);
+        const people=personCols.filter(c=>/^(ja|vielleicht|wenn belly)/i.test(String(row[c.i]||'').trim())).map(c=>c.name);
         if(!people.length)continue;
-        candidates.push({title,english:String(row[englishCol]||'').trim(),day:String(row[dayCol]||''),time:String(row[timeCol]||''),people});
+        candidates.push({title,english:englishCol<0?'':String(row[englishCol]||'').trim(),
+          day:dayCol<0?'':String(row[dayCol]||''),time:timeCol<0?'':String(row[timeCol]||''),people});
       }
       if(!candidates.length)continue;
       const entry=candidates[(seed*17+offset)%candidates.length];
