@@ -600,3 +600,9 @@
 .hub-extra-link{font-size:12px;font-weight:700;text-decoration:none;color:var(--muted);border-radius:99px;padding:7px 10px;border:1px solid transparent}
 .hub-extra-link:hover,.hub-extra-link:focus-visible{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card));border-color:var(--line);text-decoration:none}
 @media(max-width:520px){.hub-extra-link{font-size:11px;padding:6px 7px}.hub-header{gap:7px}.hub-brand{min-width:0}}
+
+/* Spotlight trivia is a small discovery, not an encyclopedia infobox. */
+.hub-spotlight-fact-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hub-spotlight-fact-next{font:inherit;font-size:12px;font-weight:750;color:var(--text);background:color-mix(in srgb,var(--accent) 12%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:9px;padding:9px 12px;cursor:pointer}
+.hub-spotlight-fact-next:hover,.hub-spotlight-fact-next:focus-visible{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--card))}
+.hub-spotlight-facts-list li{min-height:76px;align-items:center}
