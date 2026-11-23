@@ -53,6 +53,26 @@ test('checked and queued states are reflected without a full Plan redraw',async(
   } finally {dom.window.close();}
 });
 
+test('widget size changes retain keyboard focus in the editor',async()=>{
+  const dom=new JSDOM(read('hub.html'),{
+    url:'https://example.test/hub.html',runScripts:'outside-only',pretendToBeVisual:true
+  });
+  try {
+    dom.window.fetch=async()=>({ok:false,json:async()=>null});
+    dom.window.eval(read('hub.js'));
+    dom.window.document.getElementById('hubCustomize').click();
+    const row=dom.window.document.querySelector('[data-hub-id="today"]');
+    const select=row.querySelector('select');
+    select.focus();
+    select.value='small';
+    select.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
+    const replacement=dom.window.document.querySelector('[data-hub-id="today"] select');
+    assert.notEqual(replacement,select,'the editor has re-rendered');
+    assert.equal(dom.window.document.activeElement,replacement);
+    assert.equal(replacement.value,'small');
+  } finally {dom.window.close();}
+});
+
 test('Hub data updates do not destroy typed notes or editor controls',async()=>{
   const html=read('hub.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'');
   const dom=new JSDOM(html,{url:'https://example.test/hub.html',runScripts:'outside-only',pretendToBeVisual:true});
