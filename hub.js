@@ -1,77 +1,176 @@
 'use strict';
-// Browser-local personalization; no dependency on accounts, cloud data, or the schedule app.
-const ITEMS = [
-  {id:'catchup',title:'Catch-up',desc:'Offene Folgen nachholen',href:'./?view=catchup',icon:'↻'},
-  {id:'preview',title:'Season Preview',desc:'Trailer und Abstimmung',href:'season-preview.html',icon:'▣'},
-  {id:'planner',title:'Watch Planner',desc:'Zeitplan zusammenstellen',href:'planner.html',icon:'▦'},
-  {id:'awards',title:'Awards',desc:'Favoriten der Season',href:'awards.html',icon:'★'},
-  {id:'tierlist',title:'Tier-Liste',desc:'Anime einsortieren',href:'tierlist.html',icon:'≡'},
-  {id:'wrapped',title:'Wrapped',desc:'Dein Season-Rückblick',href:'wrapped.html',icon:'◷'},
-  {id:'boerse',title:'Börse',desc:'Season-Aktien',href:'boerse.html',icon:'↗'},
-  {id:'troddl',title:'Troddl',desc:'Gruppenreviews',href:'troddl.html',icon:'✎'},
-  {id:'games',title:'Spiele',desc:'Rätsel und Quiz',href:'games.html',icon:'◇'},
-  {id:'advent',title:'Advent',desc:'Dezember-Überraschungen',href:'advent.html',icon:'✧'}
-];
-const byId = new Map(ITEMS.map(item => [item.id,item]));
-const DEFAULT = ['catchup','preview','planner','awards','tierlist'];
-const ORDER_KEY='hub.links.v1', NOTE_KEY='hub.note.v1';
+// Widgets have a browser-local order and size. No remote services or tracker data
+// are accessed from the Hub; the schedule widget uses the Plan's local snapshot.
 const $ = id => document.getElementById(id);
-const get = key => {try{return localStorage.getItem(key);}catch{return null;}};
-const put = (key,value) => {try{localStorage.setItem(key,value);}catch{}};
-const remove = key => {try{localStorage.removeItem(key);}catch{}};
-let order;
+const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const put = (k,v) => { try { localStorage.setItem(k,v); } catch {} };
+const drop = k => { try { localStorage.removeItem(k); } catch {} };
+const el = (tag,cls,text) => { const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n; };
+const CATALOG = [
+  {id:'today',title:'Heutiger Zeitplan',desc:'Zuletzt im Plan geladene Termine',size:'wide'},
+  {id:'games',title:'Minispiele',desc:'Direkt zu den Rätseln',size:'small'},
+  {id:'shortcuts',title:'Meine Tools',desc:'Deine meistgenutzten Funktionen',size:'small'},
+  {id:'note',title:'Notizzettel',desc:'Nur für dich auf diesem Gerät',size:'small'}
+];
+const TOOLS = [
+  ['catchup','Catch-up','./?view=catchup'],['preview','Season Preview','season-preview.html'],
+  ['planner','Watch Planner','planner.html'],['awards','Awards','awards.html'],
+  ['tierlist','Tier-Liste','tierlist.html'],['wrapped','Wrapped','wrapped.html'],
+  ['boerse','Börse','boerse.html'],['troddl','Troddl','troddl.html'],
+  ['advent','Advent','advent.html'],['games','Spiele','games.html']
+];
+const ids = new Set(CATALOG.map(w=>w.id));
+const STORE = 'hub.widgets.v1', TOOL_STORE = 'hub.selected.v1', NOTE_STORE = 'hub.note.v1';
+const defaults = () => CATALOG.map(w=>({...w,visible:true}));
+let widgets;
 try {
-  const saved = JSON.parse(get(ORDER_KEY));
-  const ids = Array.isArray(saved) ? saved.filter(id => byId.has(id)) : DEFAULT;
-  order = [...new Set(ids),...ITEMS.map(item=>item.id).filter(id=>!ids.includes(id))];
-} catch {order=[...DEFAULT,...ITEMS.map(item=>item.id).filter(id=>!DEFAULT.includes(id))];}
-let selected;
+  const saved=JSON.parse(get(STORE));
+  const unique = new Set();
+  widgets = Array.isArray(saved) ? saved.filter(w=>w && ids.has(w.id) && !unique.has(w.id) && unique.add(w.id))
+    .map(w=>({...CATALOG.find(c=>c.id===w.id),visible:w.visible!==false,size:w.size==='wide'?'wide':'small'})) : [];
+  for(const w of defaults())if(!unique.has(w.id))widgets.push(w);
+} catch {widgets=defaults();}
+let toolSelected;
 try {
-  const saved = JSON.parse(get('hub.selected.v1'));
-  selected = Array.isArray(saved) ? new Set(saved.filter(id=>byId.has(id))) : new Set(DEFAULT);
-} catch {selected=new Set(DEFAULT);}
-const node=(tag,cls,text)=>{
-  const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;
-};
-function save(){
-  put(ORDER_KEY,JSON.stringify(order));
-  put('hub.selected.v1',JSON.stringify([...selected]));
+  const saved=JSON.parse(get(TOOL_STORE));
+  toolSelected=new Set(Array.isArray(saved)?saved.filter(id=>TOOLS.some(t=>t[0]===id)):['catchup','preview','planner','awards','tierlist']);
+} catch {toolSelected=new Set(['catchup','preview','planner','awards','tierlist']);}
+let toolOrder;
+try {
+  const saved=JSON.parse(get('hub.links.v1'));
+  const all=TOOLS.map(t=>t[0]);
+  toolOrder=Array.isArray(saved)?[...new Set(saved.filter(id=>all.includes(id))),...all.filter(id=>!saved.includes(id))]:all;
+} catch {toolOrder=TOOLS.map(t=>t[0]);}
+const save=()=>put(STORE,JSON.stringify(widgets.map(({id,visible,size})=>({id,visible,size}))));
+function move(id,offset) {
+  const i=widgets.findIndex(w=>w.id===id),j=i+offset;
+  if(i<0||j<0||j>=widgets.length)return;
+  [widgets[i],widgets[j]]=[widgets[j],widgets[i]];save();render();
 }
-function render(){
-  const cards=$('hubLinks'), choices=$('hubChoices');
-  cards.replaceChildren();choices.replaceChildren();
-  for(const [i,id] of order.entries()){
-    const item=byId.get(id);
-    if(selected.has(id)){
-      const a=node('a','hub-tile');a.href=item.href;
-      const icon=node('span','hub-tile-icon',item.icon);icon.setAttribute('aria-hidden','true');
-      const label=node('span','hub-tile-label');label.append(node('b','',item.title),node('small','',item.desc));
-      a.append(icon,label);cards.append(a);
-    }
-    const entry=node('div','hub-choice');
-    const label=node('label');const check=node('input');check.type='checkbox';check.checked=selected.has(id);
-    check.addEventListener('change',()=>{if(check.checked)selected.add(id);else selected.delete(id);save();render();});
-    label.append(check,node('span','',item.title));
-    entry.append(label);
-    const up=node('button','','↑');up.type='button';up.title=item.title+' nach oben';up.setAttribute('aria-label',up.title);up.disabled=i===0;
-    const down=node('button','','↓');down.type='button';down.title=item.title+' nach unten';down.setAttribute('aria-label',down.title);down.disabled=i===order.length-1;
-    up.addEventListener('click',()=>move(i,-1));
-    down.addEventListener('click',()=>move(i,1));
-    entry.append(up,down);choices.append(entry);
+function header(title,moreLabel,moreHref){
+  const head=el('div','hub-widget-head');
+  head.append(el('h2','',title));
+  if(moreHref){const a=el('a','hub-widget-more',moreLabel);a.href=moreHref;head.append(a);}
+  return head;
+}
+function renderToday(panel){
+  panel.append(header('Heute im Plan','Zeitplan öffnen ↗','./'));
+  const body=el('div','hub-today-body');panel.append(body);
+  let snapshot;
+  try{snapshot=JSON.parse(get('hub.today.v1'));}catch{}
+  // Watch-day changes at 06:00 Berlin, just like the actual Plan.
+  const clock=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+  const date=new Date(Number(clock.year),Number(clock.month)-1,Number(clock.day)-(Number(clock.hour)<6?1:0));
+  const today=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+  if(!snapshot||snapshot.date!==today||!Array.isArray(snapshot.rows)){
+    body.append(el('p','hub-widget-muted','Öffne den Zeitplan, um die heutigen Termine hier anzuzeigen.'));return;
   }
-  $('hubEmpty').hidden=selected.size>0;
+  const stamp=new Date(snapshot.saved);
+  const sub=el('p','hub-widget-muted', (snapshot.mode==='group'?'Gruppe':'Solo'+(snapshot.person?' · '+snapshot.person:''))+' · Stand '+(Number.isFinite(stamp.getTime())?stamp.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'aus dem Plan'));
+  body.append(sub);
+  if(!snapshot.rows.length){body.append(el('p','hub-widget-muted','Heute ist in dieser Ansicht nichts geplant.'));return;}
+  const list=el('ul','hub-day-list');
+  for(const row of snapshot.rows.slice(0,10)){
+    if(!row||typeof row.title!=='string')continue;
+    const li=el('li','hub-day-item');
+    li.append(el('time','hub-day-time',row.time||'–'));
+    const info=el('span','hub-day-info');info.append(el('strong','',row.title));if(row.episode)info.append(el('small','',row.episode));li.append(info);
+    const state=el('span','hub-day-check',row.done?'✓':'○');state.title=row.done?'Im Plan als gesehen markiert':'Im Plan noch nicht abgehakt';state.setAttribute('aria-label',state.title);li.append(state);list.append(li);
+  }
+  body.append(list);
+  if(snapshot.rows.length>10)body.append(el('p','hub-widget-muted','Weitere Folgen im Zeitplan.'));
+  body.append(el('p','hub-widget-foot','Nur Vorschau · Abhaken und Synchronisierung weiterhin im Zeitplan.'));
 }
-function move(i,step){const next=i+step;if(next<0||next>=order.length)return;[order[i],order[next]]=[order[next],order[i]];save();render();}
-$('hubCustomize').addEventListener('click',()=>{
-  const editor=$('hubEditor');editor.hidden=!editor.hidden;
-  $('hubCustomize').setAttribute('aria-expanded',String(!editor.hidden));
-  if(!editor.hidden)editor.scrollIntoView({block:'nearest',behavior:'smooth'});
-});
+function renderGames(panel){
+  panel.append(header('Minispiele','Alle Spiele ↗','games.html'));
+  const links=[['Titel-Rätsel','games.html#board'],['Cover-Quiz','cover-game.html'],['Inhalts-Rätsel','synopsis.html'],['Anime-Quiz','trivia.html']];
+  const wrap=el('div','hub-widget-links');
+  for(const [label,href] of links){const a=el('a','hub-widget-link',label);a.href=href;wrap.append(a);}
+  panel.append(wrap);
+}
+function renderShortcuts(panel){
+  panel.append(header('Meine Tools','Anpassen',null));
+  const wrap=el('div','hub-widget-links');
+  for(const id of toolOrder.filter(id=>toolSelected.has(id))){
+    const t=TOOLS.find(t=>t[0]===id);if(!t)continue;
+    const a=el('a','hub-widget-link',t[1]);a.href=t[2];wrap.append(a);
+  }
+  if(!wrap.children.length)wrap.append(el('p','hub-widget-muted','Noch keine Tools ausgewählt.'));
+  panel.append(wrap);
+  const btn=el('button','hub-widget-tools-edit','Tools wählen');btn.type='button';
+  btn.addEventListener('click',()=>{setEditing(true);$('hubChoices').querySelector('[data-hub-id="shortcuts"]')?.scrollIntoView({block:'nearest'});});
+  panel.append(btn);
+}
+function renderNote(panel){
+  panel.append(header('Notizzettel'));
+  const area=el('textarea','hub-note-area');area.rows=4;area.maxLength=2000;area.placeholder='Deine Notiz …';area.setAttribute('aria-label','Persönliche Notiz');area.value=get(NOTE_STORE)||'';
+  area.addEventListener('input',()=>put(NOTE_STORE,area.value));
+  panel.append(area);
+  panel.append(el('p','hub-widget-foot','Nur auf diesem Gerät gespeichert.'));
+}
+function setEditing(value){
+  $('hubEditor').hidden=!value;
+  $('hubCustomize').setAttribute('aria-expanded',String(value));
+  $('hubCustomize').textContent=value?'Fertig':'Widgets anpassen';
+  $('hubWidgets').classList.toggle('is-editing',value);
+  render();
+}
+function renderEditor(){
+  const target=$('hubChoices');target.replaceChildren();
+  for(const [i,w] of widgets.entries()){
+    const row=el('div','hub-choice');row.dataset.hubId=w.id;
+    const label=el('label');const input=el('input');input.type='checkbox';input.checked=w.visible;
+    input.addEventListener('change',()=>{w.visible=input.checked;save();render();});
+    label.append(input,el('span','',w.title));row.append(label);
+    const size=el('select','hub-widget-size');size.setAttribute('aria-label',w.title+' Größe');
+    for(const [value,title] of [['small','Klein'],['wide','Breit']]){const opt=el('option','',title);opt.value=value;size.append(opt);}
+    size.value=w.size;
+    size.addEventListener('change',()=>{w.size=size.value;save();render();});
+    row.append(size);
+    for(const [label,offset] of [['↑',-1],['↓',1]]){
+      const btn=el('button','',label);btn.type='button';btn.disabled=(offset<0&&i===0)||(offset>0&&i===widgets.length-1);
+      btn.setAttribute('aria-label',w.title+(offset<0?' nach oben':' nach unten'));
+      btn.addEventListener('click',()=>move(w.id,offset));row.append(btn);
+    }
+    target.append(row);
+    if(w.id==='shortcuts'){
+      const tools=el('div','hub-tool-choices');
+      for(const id of toolOrder){
+        const t=TOOLS.find(t=>t[0]===id);if(!t)continue;
+        const item=el('label');const checkbox=el('input');checkbox.type='checkbox';checkbox.checked=toolSelected.has(id);
+        checkbox.addEventListener('change',()=>{checkbox.checked?toolSelected.add(id):toolSelected.delete(id);put(TOOL_STORE,JSON.stringify([...toolSelected]));render();});
+        item.append(checkbox,el('span','',t[1]));tools.append(item);
+      }
+      target.append(tools);
+    }
+  }
+}
+let draggedId='';
+function render(){
+  const canvas=$('hubWidgets'),editing=!$('hubEditor').hidden;
+  canvas.replaceChildren();
+  for(const w of widgets.filter(w=>w.visible)){
+    const panel=el('section','hub-widget hub-widget-'+w.id+(w.size==='wide'?' hub-widget-wide':''));
+    panel.dataset.widgetId=w.id;
+    if(w.id==='today')renderToday(panel);
+    if(w.id==='games')renderGames(panel);
+    if(w.id==='shortcuts')renderShortcuts(panel);
+    if(w.id==='note')renderNote(panel);
+    if(editing){
+      panel.draggable=true;panel.classList.add('hub-widget-draggable');
+      panel.addEventListener('dragstart',e=>{if(e.target.closest('textarea, input, button, a')){e.preventDefault();return;}draggedId=w.id;e.dataTransfer.setData('text/plain',w.id);e.dataTransfer.effectAllowed='move';});
+      panel.addEventListener('dragover',e=>{if(!draggedId||draggedId===w.id)return;e.preventDefault();e.dataTransfer.dropEffect='move';});
+      panel.addEventListener('drop',e=>{e.preventDefault();if(!draggedId||draggedId===w.id)return;const from=widgets.findIndex(x=>x.id===draggedId),to=widgets.findIndex(x=>x.id===w.id);if(from<0||to<0)return;const [item]=widgets.splice(from,1);widgets.splice(to,0,item);draggedId='';save();render();});
+      panel.addEventListener('dragend',()=>{draggedId='';});
+    }
+    canvas.append(panel);
+  }
+  $('hubEmpty').hidden=canvas.children.length>0;
+  if(editing)renderEditor();
+}
+$('hubCustomize').addEventListener('click',()=>setEditing($('hubEditor').hidden));
 $('hubReset').addEventListener('click',()=>{
-  if(!confirm('Deine Hub-Verknüpfungen auf den Standard zurücksetzen? Die persönliche Notiz bleibt erhalten.'))return;
-  selected=new Set(DEFAULT);order=[...DEFAULT,...ITEMS.map(item=>item.id).filter(id=>!DEFAULT.includes(id))];
-  remove(ORDER_KEY);remove('hub.selected.v1');render();
+  if(!confirm('Widget-Auswahl, Größe und Reihenfolge zurücksetzen? Notiz und Tool-Favoriten bleiben erhalten.'))return;
+  widgets=defaults();drop(STORE);render();
 });
-const note=$('hubNote');note.value=get(NOTE_KEY)||'';
-note.addEventListener('input',()=>{put(NOTE_KEY,note.value);$('hubNoteStatus').textContent='Lokal gespeichert';});
 render();

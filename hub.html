@@ -18,25 +18,14 @@
   </div>
 </header>
 <main class="hub-main">
-  <div class="hub-intro"><div><p class="hub-eyebrow">DEIN STARTPUNKT</p><h1>Alles Wichtige an einem Ort.</h1><p>Deine persönlichen Verknüpfungen. Der Zeitplan bleibt die Hauptseite.</p></div><button class="pill" id="hubCustomize" type="button" aria-expanded="false" aria-controls="hubEditor">Anpassen</button></div>
-  <section class="hub-feature" aria-labelledby="hubPlanTitle">
-    <div><p class="hub-eyebrow">IMMER ZUERST</p><h2 id="hubPlanTitle">Zeitplan</h2><p>Was läuft heute? Folgen abhaken, Abwesenheiten und Verspätungen verwalten.</p></div>
-    <a href="./" class="pill primary hub-open">Zum Guckplan <span aria-hidden="true">→</span></a>
-  </section>
-  <section class="hub-custom" aria-labelledby="hubLinksTitle">
-    <div class="hub-section-title"><div><h2 id="hubLinksTitle">Deine Favoriten</h2><p>Öffne die Funktionen, die du am häufigsten nutzt.</p></div></div>
-    <div id="hubLinks" class="hub-links"></div>
-    <p id="hubEmpty" class="hub-empty" hidden>Hier ist noch nichts ausgewählt. Über „Anpassen“ kannst du Verknüpfungen hinzufügen.</p>
-  </section>
-  <section id="hubEditor" class="hub-editor" hidden aria-label="Hub anpassen">
-    <div class="hub-section-title"><div><h2>Verknüpfungen anpassen</h2><p>Ein- oder ausblenden und die Reihenfolge festlegen.</p></div><button class="pill" id="hubReset" type="button">Standard wiederherstellen</button></div>
-    <div id="hubChoices" class="hub-choices"></div>
-    <p class="hub-footnote">Die Auswahl wird nur in diesem Browser gespeichert. Sie verändert weder deinen Guckplan noch deine AniList-/MAL-Daten.</p>
-  </section>
-  <section class="hub-note-section" aria-labelledby="hubNoteTitle"><div class="hub-section-title"><div><h2 id="hubNoteTitle">Persönliche Notiz</h2><p>Ein Platz für alles, was du dir für später merken möchtest.</p></div><span id="hubNoteStatus" role="status"></span></div>
-    <textarea id="hubNote" rows="3" maxlength="2000" placeholder="Notiz für dich selbst …" aria-label="Persönliche Notiz"></textarea>
-    <p class="hub-footnote">Nur auf diesem Gerät sichtbar. Wird beim Tippen lokal gespeichert.</p>
-  </section>
+ <div class="hub-intro"><div><p class="hub-eyebrow">DEIN HUB</p><h1>Deine Übersicht</h1><p>Ordne deine Widgets so an, wie sie für dich nützlich sind.</p></div><button class="pill" id="hubCustomize" type="button" aria-expanded="false" aria-controls="hubEditor">Widgets anpassen</button></div>
+ <section id="hubEditor" class="hub-editor" hidden aria-label="Widgets anpassen">
+   <div class="hub-section-title"><div><h2>Deine Widgets</h2><p>Ein- oder ausblenden, Größe ändern und Reihenfolge anpassen. Auf dem Desktop lassen sich Widgets auch ziehen.</p></div><button class="pill" id="hubReset" type="button">Zurücksetzen</button></div>
+   <div id="hubChoices" class="hub-choices"></div>
+   <p class="hub-footnote">Einstellungen und Notizen bleiben nur in diesem Browser. Am Guckplan und an den Trackern wird nichts verändert.</p>
+ </section>
+ <div id="hubWidgets" class="hub-widgets" aria-label="Deine Widgets"></div>
+ <p id="hubEmpty" class="hub-empty" hidden>Keine Widgets aktiviert. Mit „Widgets anpassen“ kannst du welche hinzufügen.</p>
 </main>
 </body>
 </html>

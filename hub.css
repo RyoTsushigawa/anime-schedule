@@ -43,3 +43,46 @@
 .hub-footnote,.hub-empty { color:var(--muted); font-size:12px; line-height:1.5; }
 @media(max-width:720px) { .hub-links { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:520px) { .hub-main { padding-top:22px; } .hub-intro { align-items:start; } .hub-intro h1 { font-size:22px; } .hub-feature { flex-direction:column; align-items:stretch; padding:18px; } .hub-feature .hub-open { align-self:stretch; justify-content:center; } .hub-links { grid-template-columns:1fr; } .hub-header-actions .pill { padding-inline:10px; font-size:12px; } }
+
+
+/* Home-screen widgets. This layout is intentionally separate from the Plan. */
+.hub-main { padding-top:24px; }
+.hub-intro { align-items:center; margin-bottom:16px; }
+.hub-intro h1 { font-size:clamp(20px,2.5vw,27px); }
+.hub-widgets { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-flow:row dense; gap:12px; align-items:start; }
+.hub-widget { min-width:0; padding:15px 16px; border:1px solid var(--line); border-radius:14px; background:var(--card); }
+.hub-widget-wide { grid-column:span 2; }
+.hub-widget-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--line); margin-bottom:11px; }
+.hub-widget-head h2 { font-size:15px; margin:0; line-height:1.3; }
+.hub-widget-more { flex:none; font-size:12px; color:var(--muted); text-decoration:none; }
+.hub-widget-more:hover { color:var(--accent); text-decoration:underline; }
+.hub-widget-muted { color:var(--muted); font-size:12px; margin:0 0 9px; }
+.hub-widget-foot { color:var(--muted); font-size:11px; margin:10px 0 0; }
+.hub-day-list { list-style:none; padding:0; margin:0; display:grid; gap:0; }
+.hub-day-item { display:grid; grid-template-columns:55px minmax(0,1fr) 24px; align-items:center; gap:9px; min-height:43px; padding:7px 0; border-bottom:1px solid var(--line); }
+.hub-day-item:last-child { border-bottom:0; }
+.hub-day-time { color:var(--muted); font-weight:700; font-size:12px; font-variant-numeric:tabular-nums; }
+.hub-day-info { min-width:0; display:grid; gap:2px; }
+.hub-day-info strong { font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hub-day-info small { font-size:11px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hub-day-check { color:var(--muted); text-align:center; font-size:16px; }
+.hub-day-check:not(:empty) { font-weight:650; }
+.hub-day-check[title^="Im Plan als"] { color:var(--green); }
+.hub-widget-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.hub-widget-link { display:flex; align-items:center; min-height:40px; padding:8px 10px; border:1px solid var(--line); border-radius:9px; font-size:12px; text-decoration:none; color:var(--text); background:var(--bg); }
+.hub-widget-link:hover { border-color:color-mix(in srgb,var(--accent) 55%,var(--line)); background:var(--today); }
+.hub-widget-tools-edit { margin-top:10px; padding:4px 0; border:0; background:none; color:var(--muted); font:inherit; font-size:12px; cursor:pointer; }
+.hub-widget-tools-edit:hover { color:var(--text); text-decoration:underline; }
+.hub-note-area { display:block; resize:vertical; box-sizing:border-box; width:100%; min-height:86px; padding:10px; border:1px solid var(--line); border-radius:9px; background:var(--bg); color:var(--text); font:inherit; font-size:13px; }
+.hub-note-area:focus { outline:2px solid var(--accent); outline-offset:1px; }
+.hub-editor { margin:0 0 16px; }
+.hub-widget-size { min-height:32px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); padding:0 5px; }
+.hub-tool-choices { display:flex; flex-wrap:wrap; gap:6px; padding:4px 4px 10px 28px; }
+.hub-tool-choices label { display:inline-flex; align-items:center; gap:5px; padding:4px 8px; border:1px solid var(--line); border-radius:99px; color:var(--text); font-size:12px; cursor:pointer; }
+.hub-tool-choices input { accent-color:var(--accent); }
+.hub-widget-draggable { cursor:grab; outline-offset:2px; }
+.hub-widget-draggable:active { cursor:grabbing; }
+.hub-widget-draggable:focus-within { cursor:default; }
+.hub-widgets.is-editing .hub-widget { border-style:dashed; border-color:color-mix(in srgb,var(--accent) 52%,var(--line)); }
+@media(max-width:680px) { .hub-widgets { grid-template-columns:1fr; } .hub-widget-wide { grid-column:span 1; } .hub-day-info strong { white-space:normal; } }
+@media(max-width:440px) { .hub-intro { align-items:start; } .hub-intro > button { flex:none; font-size:12px; } .hub-widget { padding:13px; } .hub-widget-links { grid-template-columns:1fr 1fr; } }
