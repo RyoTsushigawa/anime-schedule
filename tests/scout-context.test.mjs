@@ -28,7 +28,7 @@ test('table uses only real played scores, ordered by points and goal difference'
 test('weighting follows current place and is bounded',()=>{
   assert.equal(positionWeight(1,3),1.2);
   assert.equal(positionWeight(2,3),1);
-  assert.equal(positionWeight(3,3),0.8);
+  assert(Math.abs(positionWeight(3,3)-0.8)<1e-10);
   assert.equal(positionWeight(null,3),1);
 });
 
