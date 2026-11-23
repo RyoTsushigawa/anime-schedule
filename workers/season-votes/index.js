@@ -12,7 +12,7 @@ function originHeaders(origin,env){
  const allowed=env.SITE_ORIGIN||DEFAULT_ORIGIN;
  if(origin!==allowed)return null;
  return {'Access-Control-Allow-Origin':allowed,'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers':'X-Group-Code, X-AniList-Token, X-Person-Pin, X-Owner-Key, Content-Type','Vary':'Origin'};
+  'Access-Control-Allow-Headers':'X-Group-Code, X-AniList-Token, X-MAL-Token, X-Person-Pin, X-Owner-Key, Content-Type','Vary':'Origin'};
 }
 // Shared access code is a group-level permission, NOT verified individual identity.
 // Never expose GROUP_ACCESS_CODE or Google service-account credentials to the static site.
@@ -158,7 +158,7 @@ async function accountPeople(env){
   if(!res.ok)fail(503,'"Wer ist wer" ist gerade nicht erreichbar.');
   const map=new Map();
   for(const [person,accounts] of Object.entries(await res.json()))for(const a of accounts||[])
-   if(a?.provider==='anilist'&&typeof a.name==='string'){const key=a.name.toLowerCase();map.set(key,ACCOUNT_PERSON[key]||(SHARED_COLUMN[person]?null:person));}
+   if(['anilist','mal'].includes(a?.provider)&&typeof a.name==='string'){const key=a.provider+':'+a.name.toLowerCase();map.set(key,(a.provider==='anilist'&&ACCOUNT_PERSON[a.name.toLowerCase()])||(SHARED_COLUMN[person]?null:person));}
   profilesCache={url,at:Date.now(),map};
  }
  return profilesCache.map;
@@ -218,21 +218,40 @@ async function aniListViewer(env,token){
  if(store)await store.put(key,name,{expirationTtl:43200}).catch(()=>{});
  return name;
 }
+// Verify MAL's opaque session against the same authenticated /me endpoint used by the main page.
+// Never trust a local username or a client-supplied person as proof.
+async function malViewer(token){
+ let res;
+ try{
+  res=await fetch('https://anime-schedule-mal.shigeruhagano.workers.dev/me',{
+   headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)
+  });
+ }catch{fail(503,'MyAnimeList-Anmeldung kann gerade nicht geprüft werden.');}
+ if(res.status===401)fail(401,'MyAnimeList-Anmeldung abgelaufen: bitte neu verbinden.');
+ if(!res.ok)fail(503,'MyAnimeList-Anmeldung kann gerade nicht geprüft werden.');
+ const profile=await res.json().catch(()=>({}));
+ if(!profile?.name||typeof profile.name!=='string')fail(503,'MyAnimeList hat keine Kontoidentität geliefert.');
+ return profile.name;
+}
 async function verifiedPerson(request,env,claimed){
  const person=str(claimed);
  if(!AWARD_NAME.test(person))fail(400,'Ungültiger Name.');
  const token=str(request.headers.get('X-AniList-Token'));
+ const malToken=str(request.headers.get('X-MAL-Token'));
  const people=await accountPeople(env);
- const hasAniList=[...people.values()].includes(person);
- if(token){
-  if(token.length>4000)fail(400,'Ungültige Anmeldung.');
-  const name=await aniListViewer(env,token);
-  const who=people.get(name.toLowerCase());
-  if(!who)fail(403,'Das AniList-Konto '+name+' steht nicht in „Wer ist wer“.');
-  if(who!==person)fail(403,'Mit dem AniList-Konto '+name+' kannst du nur als '+who+' handeln.');
+ const hasAccount=[...people.values()].includes(person);
+ if(token||malToken){
+  if(token&&malToken)fail(400,'Nur eine Kontoanmeldung pro Anfrage.');
+  const provider=malToken?'mal':'anilist';
+  const selected=malToken||token;
+  if(selected.length>4000)fail(400,'Ungültige Anmeldung.');
+  const name=provider==='mal'?await malViewer(selected):await aniListViewer(env,selected);
+  const who=people.get(provider+':'+name.toLowerCase());
+  if(!who)fail(403,'Das '+(provider==='mal'?'MyAnimeList':'AniList')+'-Konto '+name+' steht nicht in „Wer ist wer“.');
+  if(who!==person)fail(403,'Mit dem Konto '+name+' kannst du nur als '+who+' handeln.');
   return person;
  }
- if(hasAniList)fail(403,person+' meldet sich mit AniList an: auf der Hauptseite das AniList-Konto verbinden.');
+ if(hasAccount)fail(403,person+' verbindet ein hinterlegtes AniList- oder MyAnimeList-Konto auf der Hauptseite.');
  const pin=str(request.headers.get('X-Person-Pin'));
  if(!/^\S{4,32}$/.test(pin))fail(401,'PIN nötig (4 bis 32 Zeichen).');
  const store=awardsStore(env),key='pin:'+person;
@@ -267,7 +286,7 @@ async function identityInfo(url,env){
  const people=await accountPeople(env),person=str(url.searchParams.get('person'));
  if(!AWARD_NAME.test(person))fail(400,'Ungültiger Name.');
  const accounts=[...people].filter(([,p])=>p===person).map(([a])=>a);
- return {person,anilist:accounts,pinSet:!accounts.length&&!!(await awardsStore(env).get('pin:'+person))};
+ return {person,accounts,pinSet:!accounts.length&&!!(await awardsStore(env).get('pin:'+person))};
 }
 // Seasonal Anime Awards (awards.html): one secret ballot per person and season in KV (binding AWARDS),
 // "ballot:<season>:<person>" = { person, picks: { category: [12 points, 10 points, 8 points] }, at } (a pick from
