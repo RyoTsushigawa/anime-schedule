@@ -900,6 +900,14 @@ if (h < 0) return { name, shows: [] };
 const cols = rows[h], title = cols.indexOf('Anime Titel'), english = cols.indexOf('Eng Anime Titel'), startCol = cols.indexOf('Startdatum');
 const reserved = new Set(['Anime Titel', 'Eng Anime Titel', 'Wo', 'Tag', 'Uhrzeit', 'Startdatum', 'Sort', 'Slot', 'Genre', 'Studio', 'Staffel', 'Episode', 'Folgen']);
 const voters = cols.map((n, i) => [n, i]).filter(([n, i]) => i > cols.indexOf('Uhrzeit') && n && !reserved.has(n));
+// a read-only copy of every vote for the optional Hub in this browser (the Sheet stays the only place to vote)
+try {
+  localStorage.setItem('hub.votes.v1', JSON.stringify({ saved: Date.now(), season: name, shows: rows.slice(h + 1).filter(r => r[title]).slice(0, 250).map(r => {
+    const d = (r[startCol] || '').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    return { t: (r[english] || r[title]).slice(0, 180), r: r[title].slice(0, 180), d: d ? `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}` : '',
+      v: Object.fromEntries(voters.map(([n, i]) => [n, (r[i] || '').replace(/,$/, '').trim().slice(0, 40)]).filter(([, v]) => v)) };
+  }) }));
+} catch { /* the Hub copy must never get in the Plan's way */ }
 const shows = rows.slice(h + 1).flatMap(r => {
   const m = (r[startCol] || '').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
   const yes = voters.filter(([, i]) => /^ja,?$/i.test(r[i] || '')).map(([n]) => n);
@@ -1259,10 +1267,10 @@ const renderedDayHtml = new WeakMap();
 const HUB_TODAY_KEY = 'hub.today.v1';
 function publishHubToday() {
   try {
-    const day = [...document.querySelectorAll('#list .day[data-date]')]
-      .find(node => node.dataset.date === isoDay(watchEvening()));
+    const dayEls = [...document.querySelectorAll('#list .day[data-date]')];
+    const day = dayEls.find(node => node.dataset.date === isoDay(watchEvening()));
     if (!day) return;
-    const entries = [...day.querySelectorAll('.row:not(.pause)')].map(row => {
+    const rowsOf = el => [...el.querySelectorAll('.row:not(.pause)')].map(row => {
       const button = row.querySelector('.watch');
       const cover = row.querySelector(':scope > img')?.getAttribute('src') || '';
       return {
@@ -1275,6 +1283,18 @@ function publishHubToday() {
         cover: cover.slice(0,300)
       };
     }).filter(row => row.title).slice(0,30);
+    const entries = rowsOf(day);
+    const date = day.dataset.date;
+    // who is in the group (the sheet's colours) and who is away today, with today's delays
+    // (each part optional: if one is missing, today's programme still reaches the Hub)
+    const awayOf = new Map();
+    if (typeof absencesForDay === 'function') for (const x of absencesForDay(date)) for (const p of x.people || [])
+      awayOf.set(p, { kind: x.maybe ? 'maybe' : x.from || x.until ? 'partly' : 'away', note: typeof awayCond === 'function' ? awayCond(x) : '' });
+    if (typeof showAbsencesFor === 'function') for (const x of showAbsencesFor(date)) if (!awayOf.has(x.person)) awayOf.set(x.person, { kind: 'partly', note: 'teilweise' });
+    const colors = typeof personColor !== 'undefined' ? personColor : new Map();
+    const people = [...colors.keys()].slice(0, 20).map(name => ({ name, color: /^#[0-9a-f]{6}$/i.test(colors.get(name) || '') ? colors.get(name) : '', ...awayOf.get(name) }));
+    const todaysDelays = (typeof delays !== 'undefined' && Array.isArray(delays) ? delays : []).filter(x => x.day === date).slice(0, 8)
+      .map(x => ({ title: String(x.title || x.show || '').slice(0, 120), minutes: Number(x.minutes) || 0, reason: String(x.reason || '').slice(0, 80) }));
     // Include a small daily coordination summary from the same loaded Plan data.
     const absent = typeof absencesForDay === 'function' ? absencesForDay(day.dataset.date) : [];
     const byPerson=new Map();
@@ -1296,11 +1316,16 @@ function publishHubToday() {
       delays:typeof delaysOf==='function' ? delaysOf(day.dataset.date).map(x=>({minutes:Number(x.minutes)||0,reason:String(x.reason||'').slice(0,80)})).slice(0,12):[]
     };
     localStorage.setItem(HUB_TODAY_KEY, JSON.stringify({
-      date: day.dataset.date, saved: Date.now(), mode,
+      date, saved: Date.now(), mode,
       person: mode === 'solo' ? soloPerson : '',
       tracking: !!day.querySelector('.watch'),
       coordination,
-      rows: entries
+      rows: entries,
+      // the week at a glance (Watch Planner window) and every shown day, so the Hub can page through them
+      week: dayEls.slice(0, 7).map(d => ({ date: d.dataset.date, count: d.querySelectorAll('.row:not(.pause)').length })),
+      days: dayEls.slice(0, 7).map(d => ({ date: d.dataset.date, rows: rowsOf(d) })),
+      people,
+      delays: todaysDelays
     }));
   } catch { /* Hub must never interfere with the Plan. */ }
 }

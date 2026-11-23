@@ -326,9 +326,13 @@ if (shown==='catchup' && !friend && (local || (auth?.name && user.toLowerCase()=
       saved:Date.now(), owner:local ? person : user,
       provider:local ? 'Lokal' : provider,
       open:Math.max(0,openEpisodes), series:distinct.length,
-      next:distinct.slice(0,3).map(row=>({
+      minutes:Math.max(0,Math.round(catchupMinutes||0)),
+      // the biggest backlogs first, with their cover and first open episode for the Hub's posters
+      next:distinct.filter(row=>!row.missing).sort((a,b)=>(b.out-b.first)-(a.out-a.first)).slice(0,4).map(row=>({
         title:String(row.m?.title?.english||row.m?.title?.romaji||'').slice(0,140),
-        open:Math.max(0,Number(row.out)-Number(row.first)+1)
+        open:Math.max(0,Number(row.out)-Number(row.first)+1),
+        first:Math.max(0,Number(row.first)||0),
+        cover:String(row.m?.coverImage?.medium||'').slice(0,300)
       }))
     }));
   } catch {}
