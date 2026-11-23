@@ -1993,3 +1993,40 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 @media (prefers-reduced-motion: reduce) {
   #list .day .row { transition: none; }
 }
+
+
+/* Anime cards: stronger visual reading order while retaining the existing geometry.
+   Time first, artwork and title second, episode details quietly underneath. */
+#list .day .row:not(.pause) .title {
+  font-weight: 730;
+  letter-spacing: -.018em;
+  line-height: 1.24;
+}
+#list .day .row:not(.pause, .aired) .time {
+  color: color-mix(in srgb, var(--accent) 72%, var(--text));
+  font-weight: 750;
+  letter-spacing: -.015em;
+}
+#list .day .row .ep {
+  margin-top: 5px;
+  line-height: 1.5;
+  font-size: 12.5px;
+}
+#list .day .row:not(.pause) > img {
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+}
+#list .day .row:not(.pause, .aired) {
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 45%, transparent),
+              0 2px 8px rgb(0 0 0 / .055);
+}
+@media (hover: hover) {
+  #list .day .row:not(.pause, .aired):hover {
+    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 85%, transparent),
+                0 4px 14px rgb(0 0 0 / .1);
+  }
+}
+/* Dense and narrow layouts keep their existing text sizes and card dimensions. */
+body.dense #list .day .row .ep { margin-top: 2px; }
+@media (max-width: 560px) {
+  #list .day .row .ep { margin-top: 3px; font-size: 12px; }
+}
