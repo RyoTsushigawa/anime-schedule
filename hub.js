@@ -244,6 +244,82 @@ function spotlightPick(snapshot,today=watchDay()){
   let hash=0;for(const char of seed)hash=(hash*31+char.charCodeAt(0))>>>0;
   return candidates[hash%candidates.length];
 }
+
+// AniList supplies factual spotlight details. Cache by AniList media ID so the
+// weekly feature doesn't repeatedly request metadata on every Hub render.
+const spotlightFactsCache = new Map();
+const spotlightFactsPending = new Set();
+const spotlightFactsKey = 'hub.spotlightFacts.v1:';
+const spotlightFactsTTL = 7 * 86400000;
+const spotlightAniId = row => {
+  const url = coverOf(row);
+  const match = url.match(/\/cover\/(?:small|medium|large)\/b(?:x)?(\d+)-/);
+  return match ? Number(match[1]) : null;
+};
+const spotlightSource = {
+  MANGA:'Manga', LIGHT_NOVEL:'Light Novel', VISUAL_NOVEL:'Visual Novel',
+  NOVEL:'Roman', ORIGINAL:'Original-Anime', VIDEO_GAME:'Videospiel',
+  WEB_NOVEL:'Web Novel', OTHER:'Andere Vorlage', GAME:'Spiel',
+  COMIC:'Comic', MULTIMEDIA_PROJECT:'Multimedia-Projekt', PICTURE_BOOK:'Bilderbuch'
+};
+const spotlightFormat = {
+  TV:'TV-Serie', TV_SHORT:'TV-Kurzserie', MOVIE:'Kinofilm',
+  OVA:'OVA', ONA:'Web-Anime', SPECIAL:'Special', MUSIC:'Musikvideo'
+};
+const spotlightFactsQuery = `query ($id: Int) {
+  Media(id: $id, type: ANIME) {
+    id siteUrl format source episodes duration seasonYear genres
+    studios(isMain: true) { nodes { name isAnimationStudio } }
+    title { english romaji }
+  }
+}`;
+function spotlightFactsFor(id) {
+  const memory=spotlightFactsCache.get(id);
+  if(memory && Date.now()-memory.at<spotlightFactsTTL)return memory.data;
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(spotlightFactsKey+id)||'null');
+    if(saved && Date.now()-saved.at<spotlightFactsTTL && saved.data?.id===id){
+      spotlightFactsCache.set(id,saved);return saved.data;
+    }
+  }catch{}
+  if(!spotlightFactsPending.has(id)){
+    spotlightFactsPending.add(id);
+    fetch('https://graphql.anilist.co',{
+      method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify({query:spotlightFactsQuery,variables:{id}}),
+      signal:AbortSignal.timeout(12000)
+    }).then(async response=>{
+      if(!response.ok)throw new Error('AniList '+response.status);
+      const data=(await response.json())?.data?.Media;
+      if(!data || data.id!==id)throw new Error('Keine bestätigten Anime-Daten');
+      const saved={at:Date.now(),data};
+      spotlightFactsCache.set(id,saved);
+      try{sessionStorage.setItem(spotlightFactsKey+id,JSON.stringify(saved));}catch{}
+      refreshDataWidgets();
+    }).catch(()=>{spotlightFactsCache.set(id,{at:Date.now(),data:null});refreshDataWidgets();})
+      .finally(()=>spotlightFactsPending.delete(id));
+  }
+  return null;
+}
+function spotlightFactRows(data){
+  if(!data)return [];
+  const facts=[];
+  const studio=data.studios?.nodes?.find(s=>s?.isAnimationStudio)?.name ||
+    data.studios?.nodes?.find(s=>s?.name)?.name;
+  if(studio)facts.push(['🎬','Hinter den Kulissen',studio+' ist als Studio gelistet.']);
+  if(spotlightSource[data.source])facts.push(['📖','Die Vorlage',
+    data.source==='ORIGINAL'?'Diese Serie ist als Original-Anime gelistet.':
+    'Basiert laut AniList auf: '+spotlightSource[data.source]+'.']);
+  if(Array.isArray(data.genres) && data.genres.length)facts.push(['🎭','Genre-Mix',
+    data.genres.slice(0,3).join(' · ')]);
+  if(data.episodes>0)facts.push(['📺','Die Staffel',
+    String(data.episodes)+' Folgen'+(data.duration>0?' à ungefähr '+data.duration+' Minuten':'')+'.']);
+  else if(data.duration>0)facts.push(['⏱','Laufzeit','Ungefähr '+data.duration+' Minuten pro Folge.']);
+  if(data.seasonYear>0 && spotlightFormat[data.format])facts.push(['🗓','Steckbrief',
+    spotlightFormat[data.format]+' · '+data.seasonYear]);
+  return facts.slice(0,3);
+}
+
 function renderSpotlight(panel){
   panel.append(header('Anime im Rampenlicht','Zum Zeitplan ↗','./?view=week','preview'));
   const snap=readJson('hub.today.v1'),pick=spotlightPick(snap);
@@ -262,6 +338,30 @@ function renderSpotlight(panel){
   if(details.length)info.append(el('span','hub-spotlight-meta',details.join(' · ')));
   feature.append(info);
   panel.append(feature);
+  const aniId=spotlightAniId(pick);
+  const facts=aniId ? spotlightFactsFor(aniId) : null;
+  const rows=spotlightFactRows(facts);
+  const factSection=el('section','hub-spotlight-facts');
+  factSection.append(el('b','hub-spotlight-facts-heading','✦ Wusstest du?'));
+  if(rows.length){
+    const list=el('ul','hub-spotlight-facts-list');
+    for(const [emoji,label,value] of rows){
+      const li=el('li');
+      li.append(el('span','hub-spotlight-fact-icon',emoji));
+      const content=el('span');content.append(el('b','',label),el('span','',value));
+      li.append(content);list.append(li);
+    }
+    factSection.append(list);
+    const source=el('a','hub-spotlight-source','Faktenquelle: AniList ↗');
+    source.href=facts.siteUrl?.startsWith('https://anilist.co/anime/')?facts.siteUrl:'https://anilist.co/anime/'+aniId;
+    source.target='_blank';source.rel='noopener noreferrer';
+    factSection.append(source);
+  }else{
+    factSection.append(el('p','hub-widget-muted',
+      aniId && !spotlightFactsCache.has(aniId)?'Recherchiere Fakten auf AniList …':
+      'Zu diesem Titel sind gerade keine bestätigten Hintergrundinfos verfügbar.'));
+  }
+  panel.append(factSection);
   const foot=el('p','hub-widget-foot','Aus dem zuletzt geladenen Guckplan · Titel wechselt wöchentlich.');
   if(Date.now()-Number(snap?.saved)>15*60*1000)foot.textContent+=' Stand möglicherweise veraltet.';
   panel.append(foot);
