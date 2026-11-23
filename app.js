@@ -1254,6 +1254,47 @@ window.scrollTo(0, Math.max(0, top));
 }
 const showScores = new WeakMap();
 const renderedDayHtml = new WeakMap();
+const HUB_TODAY_KEY = 'hub.today.v1';
+function publishHubToday() {
+  try {
+    const day = [...document.querySelectorAll('#list .day[data-date]')]
+      .find(node => node.dataset.date === isoDay(watchEvening()));
+    if (!day) return;
+    const entries = [...day.querySelectorAll('.row:not(.pause)')].map(row => {
+      const button = row.querySelector('.watch');
+      const cover = row.querySelector(':scope > img')?.getAttribute('src') || '';
+      return {
+        time: (row.dataset.watchTime || row.querySelector('.time')?.textContent || '').trim().slice(0,16),
+        title: (row.querySelector('.title')?.textContent || '').trim().slice(0,180),
+        episode: (row.querySelector('.ep')?.textContent || '').trim().slice(0,90),
+        // A pending, queued or failed change must never look like a confirmed tick.
+        done: !!button?.classList.contains('done') &&
+          !button.matches('.queued, .save-failed, [aria-busy="true"]'),
+        cover: cover.slice(0,300)
+      };
+    }).filter(row => row.title).slice(0,30);
+    localStorage.setItem(HUB_TODAY_KEY, JSON.stringify({
+      date: day.dataset.date, saved: Date.now(), mode,
+      person: mode === 'solo' ? soloPerson : '',
+      tracking: !!day.querySelector('.watch'),
+      rows: entries
+    }));
+  } catch { /* Hub must never interfere with the Plan. */ }
+}
+let hubSnapshotTimer;
+const hubList = $('list');
+if (hubList && typeof MutationObserver !== 'undefined') {
+  // Updating button classes after successful tracker writes may not re-render
+  // the week. Observe only relevant Plan DOM mutations; debounce the snapshot.
+  new MutationObserver(records => {
+    if (!records.some(record =>
+      record.type === 'childList' ||
+      record.target?.classList?.contains('watch'))) return;
+    clearTimeout(hubSnapshotTimer);
+    hubSnapshotTimer = setTimeout(publishHubToday, 150);
+  }).observe(hubList, {subtree:true, childList:true, attributes:true,
+    attributeFilter:['class','aria-busy']});
+}
 function updateWeekMarkup(html, keepDays) {
 const list = $('list');
 if (!keepDays) {
@@ -1793,28 +1834,9 @@ const lastWeek = new Date(start); lastWeek.setDate(lastWeek.getDate() - 7);
 html = notesHtml(['week:' + lastWeek.getTime(), 'week:' + start.getTime(), 'weekPreview:' + start.getTime()]) + html;
 document.body.style.removeProperty('--time-width');
 updateWeekMarkup(html, keepDays);
-// Share a small read-only snapshot with the optional Hub in the same browser.
-// The Plan remains the sole place for tracker writes, delays and editing.
-try {
-  const day = [...document.querySelectorAll('#list .day[data-date]')]
-    .find(el => el.dataset.date === isoDay(watchEvening()));
-  if (day) {
-    const entries = [...day.querySelectorAll('.row:not(.pause)')].map(row => ({
-      time: (row.dataset.watchTime || row.querySelector('.time')?.textContent || '').trim().slice(0, 16),
-      title: (row.querySelector('.title')?.textContent || '').trim().slice(0, 180),
-      episode: (row.querySelector('.ep')?.textContent || '').trim().slice(0, 90),
-      done: !!row.querySelector('.watch.done'),
-      cover: (row.querySelector(':scope > img')?.getAttribute('src') || '').slice(0, 300)
-    })).filter(item => item.title).slice(0, 30);
-    localStorage.setItem('hub.today.v1', JSON.stringify({
-      date: day.dataset.date,
-      saved: Date.now(),
-      mode,
-      person: mode === 'solo' ? soloPerson : '',
-      rows: entries
-    }));
-  }
-} catch { /* Hub snapshots must never interfere with the Plan. */ }
+// The Hub remains read-only. Publish only the rendered Plan's current watch-day
+// and update after checkmark/queue state changes, not merely on full redraws.
+publishHubToday();
 drawStartingSoon(start);
 tick();
 const times = [...document.querySelectorAll('.time')];
