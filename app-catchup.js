@@ -274,7 +274,7 @@ try {
 entries = local ? [] : await anilistList(user, false, !!friend);
 } catch (e) {
 const accessDenied = [401, 403, 404].includes(e.status) ||
-  /private|privat|blocked|blockiert|forbidden|access denied|not authorized/i.test(e.message || '');
+  /private|privat|blocked|blockiert|forbidden|access denied|not authorized|not found|not exist/i.test(e.message || '');
 if (refresh && current() && ownRequestedList && !accessDenied &&
     document.querySelector('#list .row')) {
   notice(`${name} konnte nicht aktualisiert werden: ${e.message}. Die eigene zuletzt geladene Liste bleibt sichtbar.`);
