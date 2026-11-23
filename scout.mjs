@@ -142,18 +142,18 @@ function appearancesCard(a,matches) {
     'Namensgleichheit ist keine sichere Identifikation; „wahrscheinliches Hauptteam“ ist eine Schätzung nach der Zahl der Kadernennungen. '+
     'Eine fehlende Nennung beweist NICHT, dass jemand nicht in der A-Jugend, Ü32/Ü40 oder einer weiteren Mannschaft spielt.';
   const lines=[`${seen.length} von ${a.players.length} Spielern mit möglichen zusätzlichen Mannschaftseinsätzen in den vorhandenen Berichten.`,
-    !clubs.length && 'In den bisher geprüften Berichten anderer Mannschaften desselben Vereins wurde keine Übereinstimmung gefunden. Weitere Teams lassen sich auch über „Eigene PDFs“ ergänzen.',
+    ...(clubs.length ? [] : ['In den bisher geprüften Berichten anderer Mannschaften desselben Vereins wurde keine Übereinstimmung gefunden. Weitere Teams lassen sich auch über „Eigene PDFs“ ergänzen.']),
     cross.groups.length
       ? `Zusätzliche nuLiga-Staffeln: ${cross.groups.map(g=>g.name).join(', ')}; davon ${cross.matches.length} Berichte mit passenden Namen aus den bereits bekannten Kadern.`
       : 'Die staffelübergreifende Datenprüfung ist noch nicht verfügbar oder der tägliche Abgleich wurde noch nicht ausgeführt.'];
   const rows=seen.map(p=>el('tr',{},
-    td(shortName(p.name)),
+    td(shortName(p.player.name), { className: 'scout-cross-player-name' }),
     td(p.appearances.find(x=>x.team===a.team)?.games||0,{className:'num'}),
-    td(p.other.map(x=>`${x.team} (${x.games}×${x.lastDate ? ', zuletzt '+dateText(x.lastDate) : ''}${x.groups?.length ? ' · '+x.groups.join('/') : ''})`).join(' · ')),
+    td(p.other.map(x=>`${x.team} (${x.games}×${x.lastDate ? ', zuletzt '+dateText(x.lastDate) : ''}${x.groups?.length ? ' · '+x.groups.join('/') : ''})`).join(' · '), { className: 'scout-cross-other-teams' }),
     td(p.main ? p.main+' (vermutet)' : 'nicht eindeutig')));
   return card('Einsätze in anderen Mannschaften',
     el('ul',{className:'scout-lines'},lines.map(t=>el('li',{textContent:t}))),
-    ...(rows.length?[table(['Spieler','Hier','Weitere Teams · Spiele','Hauptteam'],rows)]:[]),
+    ...(rows.length?[table(['Spieler','Hier','Weitere Teams · Spiele','Hauptteam'],rows,'scout-cross-team-table')]:[]),
     el('p',{className:'scout-note',textContent:note}));
 }
 
