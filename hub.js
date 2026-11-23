@@ -11,6 +11,7 @@ const CATALOG = [
   {id:'season',title:'Startet bald',desc:'Neue Serien dieser Season mit Cover',size:'wide'},
   {id:'availability',title:'Gruppen-Verfügbarkeit',desc:'Abwesenheiten und Verspätungen heute',size:'small'},
   {id:'catchup',title:'Catch-up-Fortschritt',desc:'Deine zuletzt geladenen offenen Folgen',size:'small'},
+  {id:'voting',title:'Season-Abstimmung',desc:'Offene Stimmen der gewählten Person',size:'small'},
   {id:'games',title:'Minispiele',desc:'Direkt zu den Rätseln',size:'small'},
   {id:'shortcuts',title:'Meine Tools',desc:'Deine meistgenutzten Funktionen',size:'small'},
   {id:'note',title:'Notizzettel',desc:'Nur für dich auf diesem Gerät',size:'small'}
@@ -25,6 +26,7 @@ const TOOLS = [
 const ICONS = {
   today:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   availability:'<circle cx="8" cy="8" r="3"/><path d="M2 20v-2a6 6 0 0 1 12 0v2M17 9h5M19.5 6.5v5"/>',
+  voting:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 9l2 2 4-4M8 16h8"/>',
   catchup:'<path d="M3 12a9 9 0 1 0 2.5-6.3M3 4v5h5M12 7v5l3 2"/>',
   games:'<path d="M6 9h12a4 4 0 0 1 0 8c-1.5 0-2.3-1-3-2H9c-.7 1-1.5 2-3 2a4 4 0 0 1 0-8Z"/><path d="M8 11v3M6.5 12.5h3M15.5 12h.01M17.5 13.5h.01"/>',
   shortcuts:'<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>',
@@ -256,6 +258,44 @@ function renderCatchup(panel){
   }
   panel.append(el('p','hub-widget-foot','Keine Live-Abfrage. Fortschritt im Catch-up aktualisieren.'));
 }
+function renderVoting(panel){
+  panel.append(header('Season-Abstimmung','Zur Abstimmung ↗','season-preview.html','voting'));
+  let data;
+  try{data=JSON.parse(get('hub.voting.v1'));}catch{}
+  if(!data||!Number.isFinite(data.saved)||!data.season||!Number.isFinite(data.total)){
+    panel.append(el('p','hub-widget-muted','Öffne die Season Preview, damit hier der aktuelle Abstimmungsstand erscheint.'));
+    return;
+  }
+  const older=Date.now()-data.saved>30*60*1000;
+  panel.append(el('p','hub-widget-muted',data.season+' · '+(older?'Stand möglicherweise veraltet':'Stand aus Season Preview')));
+  if(data.access!=='unlocked'||!data.voter||!Number.isFinite(data.open)){
+    panel.append(el('p','hub-widget-muted','Noch kein freigeschalteter Abstimmungsstand für eine ausgewählte Person. In Season Preview anmelden.'));
+    return;
+  }
+  const open=Math.max(0,Math.min(data.total,Math.floor(data.open)));
+  const done=data.total-open;
+  const summary=el('div','hub-voting-summary');
+  summary.append(el('strong','',String(open)),el('span','',open===1?'Stimme offen':'Stimmen offen'));
+  panel.append(summary);
+  panel.append(el('p','hub-widget-muted',data.voter+' · '+done+' von '+data.total+' Serien abgestimmt'));
+  const track=el('div','hub-voting-track');
+  track.setAttribute('role','progressbar');
+  track.setAttribute('aria-label','Abstimmungsfortschritt '+data.voter);
+  track.setAttribute('aria-valuemin','0');
+  track.setAttribute('aria-valuemax',String(data.total));
+  track.setAttribute('aria-valuenow',String(done));
+  const fill=el('span');fill.style.width=(data.total?Math.round(done/data.total*100):0)+'%';
+  track.append(fill);panel.append(track);
+  if(open&&Array.isArray(data.pending)){
+    const list=el('ul','hub-voting-list');
+    for(const entry of data.pending.slice(0,3)){
+      if(typeof entry?.title!=='string'||!entry.title.trim())continue;
+      list.append(el('li','',entry.title));
+    }
+    if(list.childElementCount)panel.append(list);
+  }else if(!open)panel.append(el('p','hub-availability-clear','Für diese Person ist alles abgestimmt.'));
+  panel.append(el('p','hub-widget-foot','Nur bestätigte Sheet-Stimmen · zum Abstimmen Season Preview öffnen.'));
+}
 function renderSeason(panel){
   panel.append(header('Startet bald','Season Preview ↗','season-preview.html','preview'));
   const now=Date.now()/1000;
@@ -319,7 +359,7 @@ function renderNote(panel){
 }
 // Refresh data without tearing down the widget editor or the note textarea.
 function refreshDataWidgets(){
-  for(const id of ['today','season','games','availability','catchup']){
+  for(const id of ['today','season','games','availability','catchup','voting']){
     const panel=document.querySelector('[data-widget-id="'+id+'"]');
     if(!panel)continue;
     panel.replaceChildren();
@@ -328,6 +368,7 @@ function refreshDataWidgets(){
     if(id==='games')renderGames(panel);
     if(id==='availability')renderAvailability(panel);
     if(id==='catchup')renderCatchup(panel);
+    if(id==='voting')renderVoting(panel);
   }
 }
 function setEditing(value){
@@ -383,6 +424,7 @@ function render(){
     if(w.id==='today')renderToday(panel);
     if(w.id==='availability')renderAvailability(panel);
     if(w.id==='catchup')renderCatchup(panel);
+    if(w.id==='voting')renderVoting(panel);
     if(w.id==='season')renderSeason(panel);
     if(w.id==='games')renderGames(panel);
     if(w.id==='shortcuts')renderShortcuts(panel);
@@ -418,7 +460,7 @@ function render(){
 // Same-origin tabs can update the Plan snapshot. Revalidate when returning to
 // this page without disrupting customisation or an unsaved text input.
 addEventListener('storage',event=>{
-  if(['hub.today.v1','hub.catchup.v1'].includes(event.key))refreshDataWidgets();
+  if(['hub.today.v1','hub.catchup.v1','hub.voting.v1'].includes(event.key))refreshDataWidgets();
 });
 addEventListener('focus',refreshDataWidgets);
 document.addEventListener('visibilitychange',()=>{
