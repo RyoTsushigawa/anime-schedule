@@ -52,13 +52,13 @@ test('spotlight is available but initially hidden to avoid a crowded Hub',()=>{
 });
 test('weekly spotlight pick is stable and only uses scheduled shows',()=>{
  const snap=sample();
- const dom=hub(snap);
+ const settings=[{id:'spotlight',visible:true,size:'small'}];
+ const first=hub(snap,settings),second=hub(snap,settings);
  try{
-  const result=dom.window.eval('spotlightPick('+JSON.stringify(snap)+')');
-  const repeated=dom.window.eval('spotlightPick('+JSON.stringify(snap)+')');
-  assert.deepEqual(JSON.parse(JSON.stringify(result)),JSON.parse(JSON.stringify(repeated)));
-  assert(['Anime Alpha','Anime Beta'].includes(result.title));
- }finally{dom.window.close();}
+  const title=dom=>dom.window.document.querySelector('[data-widget-id="spotlight"] .hub-spotlight-title')?.textContent;
+  assert(['Anime Alpha','Anime Beta'].includes(title(first)));
+  assert.equal(title(first),title(second),'reopening the Hub preserves the weekly selection');
+ }finally{first.window.close();second.window.close();}
 });
 test('missing schedule shows an honest fallback instead of invented artwork',()=>{
  const dom=hub(null,[{id:'spotlight',visible:true,size:'small'}]);
