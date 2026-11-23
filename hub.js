@@ -872,7 +872,7 @@ function renderTimeMachine(panel){
 const onThisDayState={date:'',data:null,loading:false,error:''};
 const onThisDayWeekdays=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const onThisDaySheet='1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
-const onThisDayArchiveVersion='hub.onthisday.v4:';
+const onThisDayArchiveVersion='hub.onthisday.v5:';
 function onThisDayDate(ymd){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(ymd))return null;
   const [y,m,d]=ymd.split('-').map(Number),dt=new Date(Date.UTC(y,m-1,d,12));
@@ -940,6 +940,9 @@ function onThisDayExtract(rows,year,day){
     for(const row of rows.slice(grid.i+1)){
       const title=String(row[dayCol]||'').trim();
       if(!title || /^(?:frei|pause|free|-)$/i.test(title))continue;
+      // The 2020 grid also contains lists of films, AOTS votes and personal
+      // priority sections beneath the weekly schedule; those are not slots.
+      if(/^(?:filme\b|anime of the season\b|aots\s*:|priorit(?:ä|a)t|hoch$|mittel$|niedrig$|watchlist\b|sonstiges\b)/i.test(title))break;
       const id=normalize(title);
       if(seen.has(id))continue;seen.add(id);
       shows.push({title,english:'',time:'',people:[],episode:null,started:null,
@@ -1029,6 +1032,7 @@ async function loadOnThisDay(){
         if(parsed.shows.length){
           results.push({year:historic.year,date:historic.day.toISOString().slice(0,10),
             season:tab.title.replace(/^Guckplan\s+/i,''),gid:tab.sheetId,
+            historicalMode:parsed.historicalMode,
             shows:parsed.shows.slice(0,100)});
           break;
         }
@@ -1070,6 +1074,8 @@ function renderOnThisDay(panel){
   const index=Math.max(0,Number(get(choiceKey))||0)%results.length,entry=results[index];
   const formatted=new Date(entry.date+'T12:00:00Z').toLocaleDateString('de-DE',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
   panel.append(el('span','hub-discovery-kicker','◷ '+formatted));
+  if(entry.historicalMode==='weekly-grid')
+    panel.append(el('p','hub-widget-muted','Wochenplan aus dem historischen Tabellenraster · für das Jahr ist kein tagesgenaues Startdatum belegt.'));
   const holder=el('div','hub-onthisday-list');
   const seed=Number(today.replace(/-/g,''))||0;
   const start=entry.shows.length?seed%entry.shows.length:0;
@@ -1080,7 +1086,8 @@ function renderOnThisDay(panel){
     item.append(poster(title,sized(historicalCover(title),'medium'),'hub-discovery-poster'));
     const details=el('div','hub-discovery-text');
     details.append(el('strong','',title));
-    details.append(el('small','',[show.time,'rechnerisch Folge '+show.episode,show.people.length?show.people.length+' eingeplant':'Teilnehmer nicht erfasst'].filter(Boolean).join(' · ')));
+    details.append(el('small','',[show.time,show.episode?'rechnerisch Folge '+show.episode:null,
+      show.people.length?show.people.length+' eingetragen':'Teilnehmer nicht eindeutig erfasst'].filter(Boolean).join(' · ')));
     details.append(el('span','hub-onthisday-people',show.people.join(', ')));
     item.append(details);holder.append(item);
   }
