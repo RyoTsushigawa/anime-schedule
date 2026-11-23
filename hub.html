@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://s4.anilist.co https://u.livechart.me; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Mein Hub · Simulcast-Plan</title>
 <link rel="icon" href="icon-72.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="hub.css">
@@ -18,7 +18,7 @@
   </div>
 </header>
 <main class="hub-main">
- <div class="hub-intro"><h1 class="hub-issue"><small>Programm für</small><span id="hubDate">heute</span></h1><button class="pill" id="hubCustomize" type="button" aria-expanded="false" aria-controls="hubEditor">Widgets anpassen</button></div>
+ <div class="hub-intro"><div class="hub-mast"><h1>Programmheft</h1><p class="hub-issue"><span id="hubIssue">Ausgabe</span> · <span id="hubDate">heute</span></p></div><span class="hub-stamp" aria-hidden="true">Heute</span><button class="pill" id="hubCustomize" type="button" aria-expanded="false" aria-controls="hubEditor">Widgets anpassen</button></div>
  <section id="hubEditor" class="hub-editor" hidden aria-label="Widgets anpassen">
    <div class="hub-section-title"><div><h2>Deine Widgets</h2><p>Ein- oder ausblenden, Größe ändern und Reihenfolge anpassen. Auf dem Desktop lassen sich Widgets auch ziehen.</p></div><button class="pill" id="hubReset" type="button">Zurücksetzen</button></div>
    <div id="hubChoices" class="hub-choices"></div>

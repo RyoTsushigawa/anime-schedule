@@ -181,3 +181,123 @@
 @media (prefers-reduced-motion: reduce) { .hub-ch-go { transition:none; } }
 @media(max-width:520px) { .hub-intro .hub-issue { font-size:18px; } .hub-day-item { grid-template-columns:56px minmax(0,1fr) 22px; } }
 @media(max-width:520px) { .hub-intro { flex-wrap:wrap; gap:10px; } .hub-intro .hub-issue { min-width:0; } }
+
+/* A bit of print and TV whimsy (Nov 2026): a magazine masthead, a rubber stamp, an on-air lamp, punched
+   tickets, little TV sets for channel numbers, a test card for "Sendepause" and tape on the note.
+   All colours come from the person's accent and the theme. */
+.hub-intro { position:relative; gap:16px; padding:14px 0 12px; border-block:2px solid var(--text); border-bottom-width:1px; overflow:hidden; }
+.hub-intro::before { content:""; position:absolute; inset:0 0 0 auto; width:min(340px,45%); pointer-events:none; z-index:-1;
+  background:radial-gradient(circle, color-mix(in srgb,var(--accent) 38%,transparent) 1.2px, transparent 1.6px) 0 0 / 9px 9px;
+  -webkit-mask-image:linear-gradient(90deg, transparent, #000 70%); mask-image:linear-gradient(90deg, transparent, #000 70%); }
+.hub-mast { display:grid; gap:2px; min-width:0; margin-right:auto; }
+.hub-mast h1 { margin:0; font-size:clamp(28px,4vw,40px); font-weight:850; font-style:italic; letter-spacing:-.045em; line-height:1; }
+.hub-mast h1::first-letter { color:var(--accent); }
+.hub-issue { margin:0; font-size:11.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+.hub-issue #hubIssue { color:var(--accent); }
+.hub-stamp { flex:none; padding:4px 10px 3px; border:2px solid var(--accent); border-radius:6px; color:var(--accent); font-size:13px; font-weight:850;
+  letter-spacing:.18em; text-transform:uppercase; transform:rotate(-7deg); opacity:.85;
+  -webkit-mask-image:radial-gradient(circle at 30% 40%, #000 60%, rgba(0,0,0,.55) 61%, #000 75%); mask-image:radial-gradient(circle at 30% 40%, #000 60%, rgba(0,0,0,.55) 61%, #000 75%); }
+
+/* the next show: a little on-air lamp */
+.hub-day-next { display:inline-flex; align-items:center; gap:6px; }
+.hub-day-next::before { content:none; }
+.hub-lamp { width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent), 0 0 10px var(--accent); animation:hub-lamp 2.4s ease-in-out infinite; }
+@keyframes hub-lamp { 50% { box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 10%,transparent), 0 0 3px var(--accent); opacity:.65; } }
+
+/* tickets: punched notches where the stub tears off */
+.hub-day-item { position:relative; overflow:visible; }
+.hub-day-time { position:relative; border-radius:10px 0 0 10px; }
+.hub-day-time::before, .hub-day-time::after { content:""; position:absolute; right:-7px; width:12px; height:12px; border-radius:50%; background:var(--card); border:1px solid var(--line); z-index:1; }
+.hub-day-time::before { top:-7px; clip-path:inset(50% 0 0 0); }
+.hub-day-time::after { bottom:-7px; clip-path:inset(0 0 50% 0); }
+
+/* channel numbers on tiny TV sets */
+.hub-ch-num { position:relative; display:grid; place-items:center; width:26px; height:19px; margin-top:4px; border:1.5px solid var(--muted); border-radius:5px; font-size:10px; color:var(--text); }
+.hub-ch-num::before { content:""; position:absolute; left:50%; top:-7px; width:10px; height:6px; translate:-50% 0;
+  background:linear-gradient(60deg, transparent 45%, var(--muted) 46% 56%, transparent 57%) left / 50% 100% no-repeat,
+             linear-gradient(-60deg, transparent 45%, var(--muted) 46% 56%, transparent 57%) right / 50% 100% no-repeat; }
+.hub-channel { grid-template-columns:30px 20px minmax(0,1fr) 14px; }
+.hub-channel:hover .hub-ch-num { border-color:var(--accent); color:var(--accent); box-shadow:0 0 8px color-mix(in srgb,var(--accent) 35%,transparent); }
+
+/* "Sendepause": a small test card */
+.hub-testcard { display:flex; align-items:center; gap:14px; padding:10px; border:1px dashed var(--line); border-radius:10px; }
+.hub-testcard-bars { flex:none; display:flex; width:84px; height:52px; border-radius:6px; overflow:hidden; box-shadow:inset 0 0 0 1px rgba(0,0,0,.25); }
+.hub-testcard-bars span { flex:1; }
+.hub-testcard-bars span:nth-child(1) { background:#c9c9c9; } .hub-testcard-bars span:nth-child(2) { background:#c8c25a; }
+.hub-testcard-bars span:nth-child(3) { background:#5bb8bd; } .hub-testcard-bars span:nth-child(4) { background:#5aa65c; }
+.hub-testcard-bars span:nth-child(5) { background:#b55aa8; } .hub-testcard-bars span:nth-child(6) { background:#b9524e; }
+.hub-testcard-bars span:nth-child(7) { background:#4f5aa8; }
+.hub-testcard p { margin:0; color:var(--muted); font-size:13px; }
+.hub-testcard b { display:block; color:var(--text); font-size:14px; letter-spacing:.04em; }
+
+/* the note: a strip of tape */
+.hub-widget.hub-sticky { position:relative; overflow:visible; }
+.hub-sticky::before { content:""; position:absolute; top:-9px; left:50%; width:84px; height:20px; translate:-50% 0; rotate:-3deg; border-radius:2px;
+  background:repeating-linear-gradient(90deg, color-mix(in srgb,var(--accent) 30%,transparent) 0 6px, color-mix(in srgb,var(--accent) 18%,transparent) 6px 12px);
+  box-shadow:0 1px 2px rgba(0,0,0,.15); opacity:.9; }
+
+@media (prefers-reduced-motion: reduce) { .hub-lamp { animation:none; } }
+@media(max-width:520px) { .hub-stamp { display:none; } .hub-intro::before { width:55%; } .hub-mast h1 { font-size:28px; } }
+.hub-intro .hub-issue { display:block; font-size:11.5px; font-weight:700; letter-spacing:.14em; }
+
+/* Pictures and colour (Nov 2026): the next show as a hero tinted by its own cover, the evening and the
+   season as poster strips, games as colourful cards. A show without a cover gets a gradient from its title. */
+.hub-poster { position:relative; display:block; flex:none; aspect-ratio:3/4; border-radius:10px; overflow:hidden;
+  background:linear-gradient(150deg, hsl(var(--hue) 55% 48%), hsl(calc(var(--hue) + 50) 55% 30%));
+  box-shadow:0 6px 18px rgba(0,0,0,.28); }
+.hub-poster img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.hub-poster-initial { position:absolute; inset:0; display:grid; place-items:center; font-size:34px; font-weight:850; color:rgba(255,255,255,.85); }
+
+/* hero */
+.hub-hero { position:relative; isolation:isolate; overflow:hidden; display:grid; grid-template-columns:132px minmax(0,1fr); gap:22px; align-items:center;
+  padding:18px; margin-bottom:14px; border-radius:14px; color:var(--text); text-decoration:none;
+  background:linear-gradient(110deg, hsl(var(--hue) 45% 22% / .9), hsl(calc(var(--hue) + 40) 40% 14% / .9)); }
+.hub-hero-bg { position:absolute; inset:-30px; z-index:-1; background:var(--art, none) center / cover; filter:blur(34px) saturate(1.5); opacity:.7; }
+.hub-hero::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, rgba(10,10,14,.15), rgba(10,10,14,.55)); }
+.hub-hero:hover .hub-poster-big { transform:translateY(-2px) rotate(-1deg); }
+.hub-poster-big { width:132px; transition:transform .2s ease; box-shadow:0 10px 28px rgba(0,0,0,.45); }
+.hub-hero-text { display:grid; gap:4px; min-width:0; color:#fff; }
+.hub-hero .hub-day-next { color:#fff; }
+.hub-hero-time { font-size:34px; font-weight:850; letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; text-shadow:0 2px 12px rgba(0,0,0,.35); }
+.hub-hero-title { font-size:22px; line-height:1.2; letter-spacing:-.01em; text-wrap:balance; text-shadow:0 2px 12px rgba(0,0,0,.35); }
+.hub-hero-ep { font-size:13px; opacity:.8; }
+
+/* poster strips */
+.hub-strip { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:14px 12px; }
+.hub-strip-item { display:grid; gap:4px; min-width:0; }
+.hub-strip-item .hub-poster { width:100%; }
+.hub-strip-time { position:absolute; left:6px; top:6px; padding:1px 7px; border-radius:99px; font-size:11px; font-weight:750; color:#fff;
+  background:rgba(10,10,14,.68); backdrop-filter:blur(4px); font-variant-numeric:tabular-nums; }
+.hub-strip-tick { position:absolute; right:6px; bottom:6px; display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--green); color:#fff; font-size:12px; font-weight:800; }
+.hub-strip-item.is-done .hub-poster img, .hub-strip-item.is-done .hub-poster-initial { filter:grayscale(.7) brightness(.7); }
+.hub-strip-title { font-size:12.5px; font-weight:600; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.hub-strip-ep { font-size:11px; color:var(--muted); }
+.hub-season .hub-strip-time { background:color-mix(in srgb,var(--accent) 85%,#000); color:var(--accent-text); }
+
+/* game cards */
+.hub-games { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+.hub-game { position:relative; overflow:hidden; display:grid; align-content:end; gap:10px; min-height:118px; padding:14px; border-radius:14px; color:#fff; text-decoration:none;
+  background:linear-gradient(140deg, hsl(var(--hue) 62% 50%), hsl(calc(var(--hue) + 35) 60% 32%));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 6px 16px rgba(0,0,0,.2); transition:transform .18s ease, box-shadow .18s ease; }
+.hub-game:hover, .hub-game:focus-visible { transform:translateY(-2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 10px 22px rgba(0,0,0,.28); text-decoration:none; }
+.hub-game-icon { position:absolute; right:-6px; top:-8px; color:rgba(255,255,255,.22); }
+.hub-game-icon svg { width:72px; height:72px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.hub-game-text { position:relative; display:grid; gap:2px; }
+.hub-game-text b { font-size:15px; }
+.hub-game-text small { font-size:11.5px; opacity:.85; }
+.hub-game-fan { position:absolute; right:10px; top:10px; width:92px; height:70px; }
+.hub-game-fan img { position:absolute; top:0; width:44px; height:62px; object-fit:cover; border-radius:6px; box-shadow:0 4px 10px rgba(0,0,0,.35); border:2px solid rgba(255,255,255,.85); }
+.hub-game-fan img:nth-child(1) { right:44px; rotate:-12deg; top:6px; } .hub-game-fan img:nth-child(2) { right:22px; rotate:-2deg; z-index:1; } .hub-game-fan img:nth-child(3) { right:0; rotate:10deg; top:6px; }
+.hub-game:has(.hub-game-fan) .hub-game-icon { display:none; }
+
+/* the tools keep their channel list, each channel with its own colour */
+.hub-ch-icon { color:hsl(var(--hue, 25) 60% 62%); }
+
+@media (prefers-reduced-motion: reduce) { .hub-game, .hub-poster-big { transition:none; } .hub-game:hover, .hub-hero:hover .hub-poster-big { transform:none; } }
+@media(max-width:520px) {
+  .hub-hero { grid-template-columns:92px minmax(0,1fr); gap:14px; padding:14px; } .hub-poster-big { width:92px; }
+  .hub-hero-time { font-size:26px; } .hub-hero-title { font-size:17px; }
+  .hub-strip { grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px 8px; }
+  .hub-games { gap:8px; } .hub-game { min-height:104px; padding:12px; }
+}
+@media(max-width:520px) { .hub-game-fan { display:none; } .hub-game:has(.hub-game-fan) .hub-game-icon { display:block; } .hub-game-icon svg { width:56px; height:56px; } .hub-season .hub-strip-item:nth-child(n+7) { display:none; } }

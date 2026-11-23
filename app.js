@@ -1803,7 +1803,8 @@ try {
       time: (row.dataset.watchTime || row.querySelector('.time')?.textContent || '').trim().slice(0, 16),
       title: (row.querySelector('.title')?.textContent || '').trim().slice(0, 180),
       episode: (row.querySelector('.ep')?.textContent || '').trim().slice(0, 90),
-      done: !!row.querySelector('.watch.done')
+      done: !!row.querySelector('.watch.done'),
+      cover: (row.querySelector(':scope > img')?.getAttribute('src') || '').slice(0, 300)
     })).filter(item => item.title).slice(0, 30);
     localStorage.setItem('hub.today.v1', JSON.stringify({
       date: day.dataset.date,

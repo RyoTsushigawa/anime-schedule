@@ -8,6 +8,7 @@ const drop = k => { try { localStorage.removeItem(k); } catch {} };
 const el = (tag,cls,text) => { const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n; };
 const CATALOG = [
   {id:'today',title:'Heutiger Zeitplan',desc:'Zuletzt im Plan geladene Termine',size:'wide'},
+  {id:'season',title:'Startet bald',desc:'Neue Serien dieser Season mit Cover',size:'wide'},
   {id:'games',title:'Minispiele',desc:'Direkt zu den Rätseln',size:'small'},
   {id:'shortcuts',title:'Meine Tools',desc:'Deine meistgenutzten Funktionen',size:'small'},
   {id:'note',title:'Notizzettel',desc:'Nur für dich auf diesem Gerät',size:'small'}
@@ -47,12 +48,30 @@ const DESCS = {
   boerse:'Die Anime-Börse', troddl:'Troddl spielen', advent:'Der Adventskalender', games:'Alle Minispiele'
 };
 const channel = (key,label,href,n) => {
-  const a=el('a','hub-channel');a.href=href;
+  const a=el('a','hub-channel');a.href=href;a.style.setProperty('--hue',{title:28,cover:200,synopsis:150,quiz:285,catchup:340,preview:265,planner:190,awards:42,tierlist:12,wrapped:320,boerse:140,troddl:95,advent:48,games:230}[key]??25);
   const ic=el('span','hub-ch-icon');ic.append(icon(key));
   const text=el('span','hub-ch-text');text.append(el('b','',label));if(DESCS[key])text.append(el('small','',DESCS[key]));
   a.append(el('span','hub-ch-num',String(n).padStart(2,'0')),ic,text,el('span','hub-ch-go','▸'));
   return a;
 };
+// Pictures: the Plan's snapshot carries each row's cover; seasons.json (same site) has the season's covers.
+const norm = t => String(t||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'');
+const safeImg = u => /^https:\/\/(s4\.anilist\.co|u\.livechart\.me)\//.test(u||'') ? u : '';
+let seasonData=null;
+fetch('seasons.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{seasonData=d;render();}).catch(()=>{});
+const seasonShows = () => Object.values(seasonData?.seasons||{}).flat().filter(x=>x&&typeof x==='object');
+const coverByTitle = title => { const n=norm(title); if(!n)return ''; const hit=seasonShows().find(x=>norm(x.english)===n||norm(x.romaji)===n); return safeImg(hit?.cover); };
+const coverOf = row => safeImg(row.cover) || coverByTitle(row.title);
+// AniList keeps each cover in several sizes; posters want "medium", the hero "large"
+const sized = (url,size) => url.replace(/\/cover\/(small|medium|large)\//,`/cover/${size}/`);
+// a show without a picture still gets colour: a gradient from its title
+const hueOf = t => [...String(t)].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
+function poster(title,url,cls){
+  const box=el('span','hub-poster'+(cls?' '+cls:''));box.style.setProperty('--hue',hueOf(title));
+  if(url){const img=el('img');img.src=url;img.alt='';img.loading='lazy';img.decoding='async';img.addEventListener('error',()=>img.remove());box.append(img);}
+  else box.append(el('span','hub-poster-initial',String(title).trim().charAt(0).toUpperCase()));
+  return box;
+}
 const ids = new Set(CATALOG.map(w=>w.id));
 const STORE = 'hub.widgets.v1', TOOL_STORE = 'hub.selected.v1', NOTE_STORE = 'hub.note.v1';
 const defaults = () => CATALOG.map(w=>({...w,visible:true}));
@@ -112,56 +131,92 @@ function renderToday(panel){
   const date=new Date(Number(clock.year),Number(clock.month)-1,Number(clock.day)-(Number(clock.hour)<6?1:0));
   const today=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
   if(!snapshot||snapshot.date!==today||!Array.isArray(snapshot.rows)){
-    body.append(el('p','hub-widget-muted','Öffne den Zeitplan, um die heutigen Termine hier anzuzeigen.'));return;
+    const card=el('div','hub-testcard');
+    const bars=el('div','hub-testcard-bars');bars.setAttribute('aria-hidden','true');
+    for(let i=0;i<7;i++)bars.append(el('span'));
+    const text=el('p','');text.append(el('b','','Sendepause'),' Öffne den Zeitplan, dann steht hier das heutige Programm.');
+    card.append(bars,text);body.append(card);return;
   }
   const stamp=new Date(snapshot.saved);
   const status=el('p','hub-widget-muted hub-day-status',(snapshot.mode==='group'?'Gruppe':'Solo'+(snapshot.person?' · '+snapshot.person:''))+' · Stand '+(Number.isFinite(stamp.getTime())?stamp.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'aus dem Plan'));
   status.title='Stand vom letzten Öffnen des Plans in diesem Browser, keine Live-Daten';
   body.append(status);
   if(!snapshot.rows.length){body.append(el('p','hub-widget-muted','Heute ist in dieser Ansicht nichts geplant.'));return;}
-  const remaining=snapshot.rows.filter(row=>row&&!row.done);
-  // the evening as a ribbon: one stop per time slot; filled = all watched, accent = next
-  const slots=[...new Map(snapshot.rows.filter(r=>r&&r.time).map(r=>[r.time,[]])).keys()];
-  if(slots.length>1){
-    const ribbon=el('ol','hub-ribbon');ribbon.setAttribute('aria-hidden','true');
-    for(const time of slots){
-      const at=snapshot.rows.filter(r=>r&&r.time===time);
-      const stop=el('li','hub-stop'+(at.every(r=>r.done)?' is-done':'')+(remaining[0]&&remaining[0].time===time?' is-next':''));
-      stop.append(el('span','hub-stop-dot'),el('span','hub-stop-time',time));ribbon.append(stop);
-    }
-    body.append(ribbon);
-  }
-  const shown=showFullDay?snapshot.rows:remaining;
-  if(!shown.length){
-    body.append(el('p','hub-day-done','Alles abgehakt für heute.'));
-  } else {
-    const list=el('ul','hub-day-list');
-    for(const row of shown.slice(0,showFullDay?30:5)){
-      if(!row||typeof row.title!=='string')continue;
-      const li=el('li','hub-day-item'+(row.done?' hub-day-watched':''));
-      li.append(el('time','hub-day-time',row.time||'–'));
-      const info=el('span','hub-day-info');
-      info.append(el('strong','',row.title));
-      if(row.episode)info.append(el('small','',row.episode));
-      if(!row.done&&row===remaining[0])info.append(el('span','hub-day-next','Als Nächstes'));
-      li.append(info);
-      // read-only: only watched rows get a mark, so nothing here looks like a box to tick
-      const state=el('span','hub-day-check',row.done?'✓':'');
-      if(row.done){state.title='Im Plan als gesehen markiert';state.setAttribute('aria-label',state.title);}
-      li.append(state);list.append(li);
-    }
-    body.append(list);
-    if(shown.length>(showFullDay?30:5))body.append(el('p','hub-widget-muted',`+${shown.length-(showFullDay?30:5)} weitere Folgen · Im Plan öffnen`));
-  }
+  const remaining=snapshot.rows.filter(row=>row&&!row.done&&typeof row.title==='string');
+  const shown=(showFullDay?snapshot.rows:remaining).filter(row=>row&&typeof row.title==='string');
   const hidden=snapshot.rows.length-remaining.length;
   if(!showFullDay&&hidden)status.textContent+=` · ${hidden} gesehen ausgeblendet`;
+  const next=remaining[0];
+  if(!next){
+    body.append(el('p','hub-day-done','Alles abgehakt für heute.'));
+    if(!showFullDay)return;
+  } else {
+    // the next show, large, with its cover's colours behind it
+    const url=sized(coverOf(next),'large');
+    const hero=el('a','hub-hero');hero.href='./';hero.style.setProperty('--hue',hueOf(next.title));
+    if(url)hero.style.setProperty('--art',`url("${url}")`);
+    const bg=el('span','hub-hero-bg');bg.setAttribute('aria-hidden','true');
+    const text=el('span','hub-hero-text');
+    const tag=el('span','hub-day-next');tag.append(el('span','hub-lamp'),'Als Nächstes');
+    text.append(tag,el('span','hub-hero-time',next.time||'–'),el('strong','hub-hero-title',next.title));
+    if(next.episode)text.append(el('span','hub-hero-ep',next.episode));
+    hero.append(bg,poster(next.title,url,'hub-poster-big'),text);
+    body.append(hero);
+  }
+  // the rest of the evening as posters with their time
+  const rest=shown.filter(row=>row!==next).slice(0,showFullDay?30:8);
+  if(rest.length){
+    const strip=el('ul','hub-strip');
+    for(const row of rest){
+      const li=el('li','hub-strip-item'+(row.done?' is-done':''));
+      const pic=poster(row.title,sized(coverOf(row),'medium'));
+      pic.append(el('span','hub-strip-time',row.time||'–'));
+      if(row.done){const tick=el('span','hub-strip-tick','✓');tick.title='Im Plan als gesehen markiert';tick.setAttribute('aria-label',tick.title);pic.append(tick);}
+      li.append(pic,el('span','hub-strip-title',row.title));
+      if(row.episode)li.append(el('span','hub-strip-ep',row.episode));
+      strip.append(li);
+    }
+    body.append(strip);
+  }
 }
-
+function renderSeason(panel){
+  panel.append(header('Startet bald','Season Preview ↗','season-preview.html','preview'));
+  const now=Date.now()/1000;
+  const all=seasonShows().filter(x=>Number.isFinite(x.premiere)&&safeImg(x.cover));
+  let list=all.filter(x=>x.premiere>=now-86400).sort((a,b)=>a.premiere-b.premiere);
+  let label='ab';
+  if(!list.length){list=all.filter(x=>x.premiere<now).sort((a,b)=>b.premiere-a.premiere);label='seit';}
+  if(!list.length){panel.append(el('p','hub-widget-muted',seasonData?'Gerade keine neuen Serien mit Startdatum.':'Lädt die Season …'));return;}
+  const strip=el('ul','hub-strip hub-season');
+  for(const x of list.slice(0,8)){
+    const title=x.english||x.romaji;
+    const li=el('li','hub-strip-item');
+    const pic=poster(title,sized(safeImg(x.cover),'medium'));
+    const when=new Date(x.premiere*1000).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'short',day:'numeric',month:'numeric'});
+    pic.append(el('span','hub-strip-time',label+' '+when));
+    li.append(pic,el('span','hub-strip-title',title));
+    strip.append(li);
+  }
+  panel.append(strip);
+}
 function renderGames(panel){
   panel.append(header('Minispiele','Alle Spiele ↗','games.html','games'));
-  const links=[['title','Titel-Rätsel','games.html#board'],['cover','Cover-Quiz','cover-game.html'],['synopsis','Inhalts-Rätsel','synopsis.html'],['quiz','Anime-Quiz','trivia.html']];
-  const wrap=el('div','hub-channels');
-  links.forEach(([key,label,href],i)=>wrap.append(channel(key,label,href,i+1)));
+  const links=[['title','Titel-Rätsel','games.html#board',28],['cover','Cover-Quiz','cover-game.html',200],['synopsis','Inhalts-Rätsel','synopsis.html',150],['quiz','Anime-Quiz','trivia.html',285]];
+  const wrap=el('div','hub-games');
+  const peek=seasonShows().map(x=>safeImg(x.cover)).filter(Boolean);
+  for(const [key,label,href,hue] of links){
+    const a=el('a','hub-game');a.href=href;a.style.setProperty('--hue',hue);
+    const ic=el('span','hub-game-icon');ic.append(icon(key));
+    const text=el('span','hub-game-text');text.append(el('b','',label),el('small','',DESCS[key]||''));
+    a.append(ic,text);
+    if(key==='cover'&&peek.length){
+      const fan=el('span','hub-game-fan');fan.setAttribute('aria-hidden','true');
+      const day=Math.floor(Date.now()/86400000);
+      for(let i=0;i<3;i++){const img=el('img');img.src=peek[(day*7+i*13)%peek.length];img.alt='';img.loading='lazy';img.addEventListener('error',()=>img.remove());fan.append(img);}
+      a.append(fan);
+    }
+    wrap.append(a);
+  }
   panel.append(wrap);
 }
 function renderShortcuts(panel){
@@ -230,6 +285,7 @@ function render(){
     const panel=el('section','hub-widget hub-widget-'+w.id+(w.size==='wide'?' hub-widget-wide':''));
     panel.dataset.widgetId=w.id;
     if(w.id==='today')renderToday(panel);
+    if(w.id==='season')renderSeason(panel);
     if(w.id==='games')renderGames(panel);
     if(w.id==='shortcuts')renderShortcuts(panel);
     if(w.id==='note')renderNote(panel);
@@ -250,6 +306,10 @@ function render(){
   // the watch day runs until 06:00 Berlin, like the Plan
   const day=new Date(now.getTime()-6*3600000);
   $('hubDate').textContent=day.toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'long'});
+  const [y,m,d]=day.toLocaleDateString('en-CA',{timeZone:'Europe/Berlin'}).split('-').map(Number);
+  const t=new Date(Date.UTC(y,m-1,d));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));
+  const week=Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/86400000+1)/7);
+  $('hubIssue').textContent='Ausgabe KW '+week;
 })();
 $('hubCustomize').addEventListener('click',()=>setEditing($('hubEditor').hidden));
 $('hubReset').addEventListener('click',()=>{
