@@ -24,11 +24,13 @@ jobs:
         with:
           node-version: 22
       - run: node tools/scout-fetch.mjs
+      - name: Find extra team appearances across configured nuLiga leagues
+        run: node tools/scout-cross-fetch.mjs
       - name: Save the reports
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add scout-data.json
+          git add scout-data.json scout-cross-data.json
           git diff --cached --quiet && exit 0
           git commit -m "Gegner-Scout: new match reports"
           # the schedule's own jobs may have pushed meanwhile; put this commit on top
