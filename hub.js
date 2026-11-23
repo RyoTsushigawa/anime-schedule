@@ -9,6 +9,8 @@ const el = (tag,cls,text) => { const n=document.createElement(tag);if(cls)n.clas
 const CATALOG = [
   {id:'today',title:'Heutiger Zeitplan',desc:'Zuletzt im Plan geladene Termine',size:'wide'},
   {id:'season',title:'Startet bald',desc:'Neue Serien dieser Season mit Cover',size:'wide'},
+  {id:'availability',title:'Gruppen-Verfügbarkeit',desc:'Abwesenheiten und Verspätungen heute',size:'small'},
+  {id:'catchup',title:'Catch-up-Fortschritt',desc:'Deine zuletzt geladenen offenen Folgen',size:'small'},
   {id:'games',title:'Minispiele',desc:'Direkt zu den Rätseln',size:'small'},
   {id:'shortcuts',title:'Meine Tools',desc:'Deine meistgenutzten Funktionen',size:'small'},
   {id:'note',title:'Notizzettel',desc:'Nur für dich auf diesem Gerät',size:'small'}
@@ -22,6 +24,8 @@ const TOOLS = [
 ];
 const ICONS = {
   today:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  availability:'<circle cx="8" cy="8" r="3"/><path d="M2 20v-2a6 6 0 0 1 12 0v2M17 9h5M19.5 6.5v5"/>',
+  catchup:'<path d="M3 12a9 9 0 1 0 2.5-6.3M3 4v5h5M12 7v5l3 2"/>',
   games:'<path d="M6 9h12a4 4 0 0 1 0 8c-1.5 0-2.3-1-3-2H9c-.7 1-1.5 2-3 2a4 4 0 0 1 0-8Z"/><path d="M8 11v3M6.5 12.5h3M15.5 12h.01M17.5 13.5h.01"/>',
   shortcuts:'<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>',
   note:'<path d="M5 4h14v10l-6 6H5z"/><path d="M13 20v-6h6M8 8h8M8 11h5"/>',
@@ -187,6 +191,71 @@ function renderToday(panel){
     body.append(strip);
   }
 }
+const berlinWatchDate=()=>{
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
+    timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',
+    hour:'2-digit',hourCycle:'h23'
+  }).formatToParts(new Date()).map(part=>[part.type,part.value]));
+  const iso=`${parts.year}-${parts.month}-${parts.day}`;
+  const dt=new Date(iso+'T12:00:00Z');
+  if(Number(parts.hour)<6)dt.setUTCDate(dt.getUTCDate()-1);
+  return dt.toISOString().slice(0,10);
+};
+function renderAvailability(panel){
+  panel.append(header('Heute in der Gruppe','Abwesenheiten im Plan ↗','./?view=week','availability'));
+  let snap;
+  try{snap=JSON.parse(get('hub.today.v1'));}catch{}
+  const data=snap?.coordination;
+  if(snap?.date!==berlinWatchDate()||!data||!Array.isArray(data.people)){
+    panel.append(el('p','hub-widget-muted','Öffne den Zeitplan, um die heutigen Abwesenheiten zu laden.'));
+    return;
+  }
+  const old=Date.now()-Number(snap.saved)>15*60*1000;
+  panel.append(el('p','hub-widget-muted',old?'Stand möglicherweise veraltet · Im Plan aktualisieren':'Stand vom letzten Öffnen des Plans'));
+  const people=data.people.filter(p=>p?.name&&Array.isArray(p.labels));
+  if(!people.length)panel.append(el('p','hub-availability-clear','Keine Abwesenheiten für heute eingetragen.'));
+  else{
+    const list=el('ul','hub-availability-list');
+    for(const p of people.slice(0,12)){
+      const item=el('li');
+      item.append(el('strong','',p.name),el('small','',p.labels.join(' · ')));
+      list.append(item);
+    }
+    panel.append(list);
+    if(people.length>12)panel.append(el('p','hub-widget-muted',`+${people.length-12} weitere im Zeitplan`));
+  }
+  if(data.delays?.length){
+    const total=data.delays.reduce((n,d)=>n+Math.max(0,Number(d.minutes)||0),0);
+    panel.append(el('p','hub-availability-delay',`${data.delays.length} Verspätung(en) · insgesamt +${total} Min. eingetragen`));
+  }
+  panel.append(el('p','hub-widget-foot','Nur eingetragene Meldungen, keine Bestätigung der tatsächlichen Anwesenheit.'));
+}
+function renderCatchup(panel){
+  panel.append(header('Dein Catch-up','Catch-up öffnen ↗','./?view=catchup','catchup'));
+  let data;
+  try{data=JSON.parse(get('hub.catchup.v1'));}catch{}
+  if(!data||!Number.isFinite(data.open)||!data.owner||!Number.isFinite(data.saved)){
+    panel.append(el('p','hub-widget-muted','Öffne Catch-up und lade deine Liste, um den Fortschritt hier anzuzeigen.'));
+    return;
+  }
+  const hours=Math.floor(Math.max(0,Date.now()-data.saved)/3600000);
+  panel.append(el('p','hub-widget-muted',`${data.provider||'Liste'} · ${data.owner} · ${hours<1?'vor weniger als 1 Std.':'vor '+hours+' Std.'} geladen`));
+  const stat=el('div','hub-catchup-count');
+  stat.append(el('strong','',String(Math.max(0,Math.floor(data.open)))),el('span','',data.open===1?'offene Folge':'offene Folgen'));
+  panel.append(stat);
+  panel.append(el('p','hub-widget-muted',`${Math.max(0,Math.floor(Number(data.series)||0))} Serien · zuletzt geladener Stand`));
+  if(Array.isArray(data.next)&&data.next.length){
+    const list=el('ul','hub-catchup-list');
+    for(const item of data.next.slice(0,3)){
+      if(!item||typeof item.title!=='string')continue;
+      const li=el('li');
+      li.append(el('span','',item.title),el('small','',`${Math.max(0,Number(item.open)||0)} offen`));
+      list.append(li);
+    }
+    panel.append(list);
+  }
+  panel.append(el('p','hub-widget-foot','Keine Live-Abfrage. Fortschritt im Catch-up aktualisieren.'));
+}
 function renderSeason(panel){
   panel.append(header('Startet bald','Season Preview ↗','season-preview.html','preview'));
   const now=Date.now()/1000;
@@ -250,13 +319,15 @@ function renderNote(panel){
 }
 // Refresh data without tearing down the widget editor or the note textarea.
 function refreshDataWidgets(){
-  for(const id of ['today','season','games']){
+  for(const id of ['today','season','games','availability','catchup']){
     const panel=document.querySelector('[data-widget-id="'+id+'"]');
     if(!panel)continue;
     panel.replaceChildren();
     if(id==='today')renderToday(panel);
     if(id==='season')renderSeason(panel);
     if(id==='games')renderGames(panel);
+    if(id==='availability')renderAvailability(panel);
+    if(id==='catchup')renderCatchup(panel);
   }
 }
 function setEditing(value){
@@ -310,6 +381,8 @@ function render(){
     const panel=el('section','hub-widget hub-widget-'+w.id+(w.size==='wide'?' hub-widget-wide':''));
     panel.dataset.widgetId=w.id;
     if(w.id==='today')renderToday(panel);
+    if(w.id==='availability')renderAvailability(panel);
+    if(w.id==='catchup')renderCatchup(panel);
     if(w.id==='season')renderSeason(panel);
     if(w.id==='games')renderGames(panel);
     if(w.id==='shortcuts')renderShortcuts(panel);
@@ -345,7 +418,7 @@ function render(){
 // Same-origin tabs can update the Plan snapshot. Revalidate when returning to
 // this page without disrupting customisation or an unsaved text input.
 addEventListener('storage',event=>{
-  if(event.key==='hub.today.v1')refreshDataWidgets();
+  if(['hub.today.v1','hub.catchup.v1'].includes(event.key))refreshDataWidgets();
 });
 addEventListener('focus',refreshDataWidgets);
 document.addEventListener('visibilitychange',()=>{
