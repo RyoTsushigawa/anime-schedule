@@ -790,6 +790,82 @@ async function troddlSave(body,env,request,now,remove){
  return {ok:true,review:{...shown,...reactionsOut(review,person),pen:record.pen,mine:true}};
 }
 
+// Group games: sealed pre-season predictions and a one-person-one-team anime draft.
+// One shared storage record per season and game; Durable Object serializes writes.
+// Draft scores are computed from current public AniList ratings on the client, not stored as truth.
+const CLUB_SEASON=/^(Winter|Frühling|Sommer|Herbst) (20\d{2})$/;
+const CLUB_MONTH={Winter:0,'Frühling':3,Sommer:6,Herbst:9};
+const CLUB_CATEGORIES=['favorite','surprise','disappointment','underdog'];
+function clubSeason(value){
+ const season=str(value),m=season.match(CLUB_SEASON);
+ if(!m)fail(400,'Ungültige Season.');
+ const start=Date.UTC(Number(m[2]),CLUB_MONTH[m[1]],1);
+ return {season,start,end:Date.UTC(Number(m[2]),CLUB_MONTH[m[1]]+3,1)};
+}
+const clubKey=(kind,season)=>'club:'+kind+':'+season;
+async function clubState(env,kind,season){
+ const raw=await awardsStore(env).get(clubKey(kind,season));
+ try{return JSON.parse(raw||'null')||{entries:{},updated:null};}catch{return {entries:{},updated:null};}
+}
+function clubPublic(kind,season,now,state){
+ const info=clubSeason(season);
+ if(kind==='jar'){
+  const submitted=Object.keys(state.entries||{}).sort((a,b)=>a.localeCompare(b,'de'));
+  return {kind,season,opensAt:info.end,locked:now>=info.start,revealed:now>=info.end,
+   submitted,entries:now>=info.end?state.entries:{},updated:state.updated||null};
+ }
+ return {kind,season,locked:now>=info.start,teams:state.entries||{},updated:state.updated||null};
+}
+async function clubCatalog(env,season){
+ // Validate picks against the actual site's published anime catalogue (no arbitrary IDs).
+ const m=clubSeason(season).season.match(CLUB_SEASON);
+ const part={Winter:'winter','Frühling':'spring',Sommer:'summer',Herbst:'fall'}[m[1]]+'-'+m[2];
+ const base=env.SITE_URL||'https://ryotsushigawa.github.io/anime-schedule/';
+ let response;
+ try{response=await fetch(base+'seasons.json',{signal:AbortSignal.timeout(10000)});}catch{fail(503,'Season-Katalog ist gerade nicht erreichbar.');}
+ if(!response.ok)fail(503,'Season-Katalog ist gerade nicht erreichbar.');
+ const items=(await response.json().catch(()=>({})))?.seasons?.[part];
+ if(!Array.isArray(items))fail(400,'Für diese Season gibt es noch keinen Anime-Katalog.');
+ const ids=new Set();
+ for(const item of items){
+  const match=str(item.cover).match(/\/cover\/(?:small|medium|large)\/bx?(\d+)-/);
+  if(match)ids.add(Number(match[1]));
+ }
+ return ids;
+}
+async function clubWrite(body,request,env,now){
+ if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+ const kind=str(body.kind);
+ if(!['jar','draft'].includes(kind))fail(400,'Unbekanntes Gruppenspiel.');
+ const {season,start}=clubSeason(body.season);
+ if(now>=start)fail(409,'Diese Season hat bereits begonnen. Beiträge sind gesperrt.');
+ const person=await verifiedPerson(request,env,body.person);
+ const state=await clubState(env,kind,season);
+ const catalog=await clubCatalog(env,season);
+ if(kind==='jar'){
+  const picks=body.picks;
+  if(!picks||typeof picks!=='object'||Array.isArray(picks)||Object.keys(picks).some(k=>!CLUB_CATEGORIES.includes(k)))
+   fail(400,'Ungültige Vorhersagen.');
+  const clean={};
+  for(const category of CLUB_CATEGORIES){
+   const id=Number(picks[category]);
+   if(!Number.isSafeInteger(id)||!catalog.has(id))fail(400,'Wähle für jede Kategorie einen Anime aus dieser Season.');
+   clean[category]=id;
+  }
+  state.entries[person]=clean;
+ }else{
+  const ids=body.ids;
+  if(!Array.isArray(ids)||ids.length>4||new Set(ids).size!==ids.length||
+   ids.some(id=>!Number.isSafeInteger(id)||!catalog.has(id)))fail(400,'Maximal vier verschiedene Season-Anime auswählen.');
+  for(const [owner,team] of Object.entries(state.entries))if(owner!==person)
+   for(const id of ids)if((team||[]).includes(id))fail(409,'Ein Anime wurde gerade von einer anderen Person gedraftet.');
+  state.entries[person]=ids;
+ }
+ state.updated=new Date(now).toISOString();
+ await awardsStore(env).put(clubKey(kind,season),JSON.stringify(state));
+ return {...clubPublic(kind,season,now,state),ok:true};
+}
+
 const handler = {
  async fetch(request,env){
   const origin=request.headers.get('Origin')||'';
@@ -806,6 +882,21 @@ const handler = {
     return json(await solveWordle(body,env),200,cors);
    }
    if(request.method==='GET'&&path==='/health')return json({ok:true},200,cors);
+   if(request.method==='GET'&&path==='/club'){
+    await authorized(request,env);
+    const url=new URL(request.url),kind=str(url.searchParams.get('kind'));
+    if(!['jar','draft'].includes(kind))fail(400,'Unbekanntes Gruppenspiel.');
+    const season=clubSeason(url.searchParams.get('season')).season;
+    const now=Number(env.TEST_NOW)||Date.now();
+    return json(clubPublic(kind,season,now,await clubState(env,kind,season)),200,cors);
+   }
+   if(request.method==='POST'&&path==='/club'){
+    if(Number(request.headers.get('Content-Length')||0)>4096)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    const body=await request.json();
+    return json(await clubWrite(body,request,env,Number(env.TEST_NOW)||Date.now()),200,cors);
+   }
+
    if(request.method==='POST'&&path==='/stocks/reset'){
     const secret=env.BOERSE_RESET_KEY, supplied=request.headers.get('X-Borse-Reset-Key');
     if(!secret||supplied!==secret)fail(403,'Kein Zugriff auf den Börsen-Reset.');
@@ -931,9 +1022,9 @@ const handler = {
 
 // Keep wallet updates, payout receipts, and Awards reveal state in one ordered,
 // strongly consistent store. Existing records are read from KV until first changed.
-const ledgerPaths = new Set(['/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal',
+const ledgerPaths = new Set(['/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/reset']);
-const ledgerRecord = key => /^(stock|flow|earnvote|quiz-last|game-last|meta|ballot):/.test(key);
+const ledgerRecord = key => /^(stock|flow|earnvote|quiz-last|game-last|meta|ballot|club):/.test(key);
 
 export class WalletLedger {
  constructor(state, env) {
