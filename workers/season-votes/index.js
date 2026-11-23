@@ -796,6 +796,26 @@ async function troddlSave(body,env,request,now,remove){
 const CLUB_SEASON=/^(Winter|Frühling|Sommer|Herbst) (20\d{2})$/;
 const CLUB_MONTH={Winter:0,'Frühling':3,Sommer:6,Herbst:9};
 const CLUB_CATEGORIES=['favorite','surprise','disappointment','underdog'];
+const clubSequelTitle = title => /(?:\b(?:season|staffel|part|cour|saison)\s*(?:[2-9]|1[0-9])\b|\b(?:[2-9](?:nd|rd|th)?|1[0-9](?:th)?)\s*(?:season|part|cour)\b|\b(?:second|third|fourth|fifth)\s+season\b|\b(?:II|III|IV|V)\s*$)/i.test(String(title||''));
+async function clubCheckSequels(ids){
+  if(!ids.length)return new Set();
+  // AniList's PREQUEL relations catch sequels whose titles have no "Season 2".
+  const query='query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids,type:ANIME){ id relations { edges { relationType } } } } }';
+  const excluded=new Set();
+  for(let i=0;i<ids.length;i+=50){
+    let response;
+    try{response=await fetch('https://graphql.anilist.co',{method:'POST',
+      headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify({query,variables:{ids:ids.slice(i,i+50)}}),
+      signal:AbortSignal.timeout(12000)});}catch{fail(503,'Fortsetzungsprüfung momentan nicht erreichbar. Bitte später erneut versuchen.');}
+    if(!response.ok)fail(503,'AniList-Fortsetzungsprüfung momentan nicht erreichbar (HTTP '+response.status+').');
+    const data=(await response.json().catch(()=>({})))?.data?.Page?.media;
+    if(!Array.isArray(data)||ids.slice(i,i+50).some(id=>!data.some(m=>m?.id===id)))
+      fail(503,'Fortsetzungsprüfung unvollständig. Bitte später erneut versuchen.');
+    for(const m of data)if(m.relations?.edges?.some(e=>e.relationType==='PREQUEL'))excluded.add(m.id);
+  }
+  return excluded;
+}
 function clubSeason(value){
  const season=str(value),m=season.match(CLUB_SEASON);
  if(!m)fail(400,'Ungültige Season.');
@@ -826,10 +846,10 @@ async function clubCatalog(env,season){
  if(!response.ok)fail(503,'Season-Katalog ist gerade nicht erreichbar.');
  const items=(await response.json().catch(()=>({})))?.seasons?.[part];
  if(!Array.isArray(items))fail(400,'Für diese Season gibt es noch keinen Anime-Katalog.');
- const ids=new Set();
+ const ids=new Map();
  for(const item of items){
   const match=str(item.cover).match(/\/cover\/(?:small|medium|large)\/bx?(\d+)-/);
-  if(match)ids.add(Number(match[1]));
+  if(match)ids.set(Number(match[1]),item);
  }
  return ids;
 }
@@ -857,6 +877,13 @@ async function clubWrite(body,request,env,now){
   const ids=body.ids;
   if(!Array.isArray(ids)||ids.length>4||new Set(ids).size!==ids.length||
    ids.some(id=>!Number.isSafeInteger(id)||!catalog.has(id)))fail(400,'Maximal vier verschiedene Season-Anime auswählen.');
+  for(const id of ids){
+    const item=catalog.get(id);
+    if(clubSequelTitle(item?.english)||clubSequelTitle(item?.romaji))
+      fail(400,'Fortsetzungen sind vom Anime Draft ausgeschlossen.');
+  }
+  const sequelIds=await clubCheckSequels(ids);
+  if(sequelIds.size)fail(400,'Fortsetzungen (AniList-Vorgängerbeziehung) sind vom Anime Draft ausgeschlossen.');
   for(const [owner,team] of Object.entries(state.entries))if(owner!==person)
    for(const id of ids)if((team||[]).includes(id))fail(409,'Ein Anime wurde gerade von einer anderen Person gedraftet.');
   state.entries[person]=ids;
