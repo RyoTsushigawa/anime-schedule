@@ -294,6 +294,9 @@ async function sequelStatuses(person){
 async function loadSequelSuggestions(){
  const tab=current,person=member?currentVoter():'',request=++sequelRequest;
  sequelSuggestions=new Map();
+ // Immediately remove any old AniList-derived voting hints while rechecking
+ // profile visibility; never keep showing suggestions from a revoked list.
+ if(tab)render();
  if(!tab||!person)return;
  try{
   const [graph,statuses]=await Promise.all([sequelGraph(tab,shows),sequelStatuses(person)]);
