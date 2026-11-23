@@ -61,7 +61,7 @@ const channel = (key,label,href,n) => {
 const norm = t => String(t||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'');
 const safeImg = u => /^https:\/\/(s4\.anilist\.co|u\.livechart\.me)\//.test(u||'') ? u : '';
 let seasonData=null;
-fetch('seasons.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{seasonData=d;render();}).catch(()=>{});
+fetch('seasons.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{seasonData=d;refreshDataWidgets();}).catch(()=>{});
 const seasonShows = () => Object.values(seasonData?.seasons||{}).flat().filter(x=>x&&typeof x==='object');
 const coverByTitle = title => { const n=norm(title); if(!n)return ''; const hit=seasonShows().find(x=>norm(x.english)===n||norm(x.romaji)===n); return safeImg(hit?.cover); };
 const coverOf = row => safeImg(row.cover) || coverByTitle(row.title);
@@ -122,7 +122,7 @@ const DAY_VIEW_KEY='hub.today.full.v1';
 let showFullDay=get(DAY_VIEW_KEY)==='1';
 let viewDay='';
 function renderToday(panel){
-  const head=header('Heute im Programm','Im Plan abhaken ↗','./','today');
+  const head=header('Heute im Programm','Im Plan abhaken ↗','./?view=week','today');
   const viewButton=el('button','hub-day-view-toggle',showFullDay?'Nur offene':'Ganzer Tag');
   viewButton.type='button';
   viewButton.setAttribute('aria-pressed',String(showFullDay));
@@ -167,6 +167,12 @@ function renderToday(panel){
   const status=el('p','hub-widget-muted hub-day-status',(snap.mode==='group'?'Gruppe':'Solo'+(snap.person?' · '+snap.person:''))+' · Stand '+standOf(snap.saved));
   status.title='Stand vom letzten Öffnen des Plans in diesem Browser, keine Live-Daten';
   body.append(status);
+  // from main: say when the copy may be old, and when ticks can't be trusted without a tracker
+  if(Date.now()-Number(snap.saved)>15*60*1000){
+    status.textContent+=' · möglicherweise veraltet';
+    status.title='Der Zeitplan wurde seit mehr als 15 Minuten nicht aktualisiert.';
+  }
+  if(snap.tracking===false)body.append(el('p','hub-widget-muted','Gesehen-Status hier ohne verbundenen Tracker nicht verlässlich. Bitte im Plan prüfen.'));
   const rows=shownDay.rows.filter(row=>row&&typeof row.title==='string');
   if(!rows.length){body.append(el('p','hub-widget-muted hub-day-empty',`${isToday?'Heute':name} ist in dieser Ansicht nichts geplant.`));return;}
   const remaining=rows.filter(row=>!row.done);
@@ -180,7 +186,7 @@ function renderToday(panel){
     if(!showFullDay)return;
   } else {
     const url=sized(coverOf(next),'large');
-    const hero=el('a','hub-hero');hero.href='./';hero.style.setProperty('--hue',hueOf(next.title));
+    const hero=el('a','hub-hero');hero.href='./?view=week';hero.style.setProperty('--hue',hueOf(next.title));
     if(url)hero.style.setProperty('--art',`url("${url}")`);
     const bg=el('span','hub-hero-bg');bg.setAttribute('aria-hidden','true');
     const text=el('span','hub-hero-text');
@@ -267,7 +273,7 @@ function renderSeason(panel){
   if(!canMine)panel.append(el('p','hub-widget-foot',person?'Öffne den Zeitplan einmal, dann kann „Startet bald“ nur deine Serien zeigen.':'Wähle im Zeitplan, wer du bist, dann zeigt „Startet bald“ nur deine Serien.'));
 }
 function renderCrew(panel){
-  panel.append(header('Wer ist heute dabei','Abwesend ↗','./','crew'));
+  panel.append(header('Wer ist heute dabei','Abwesend ↗','./?view=week','crew'));
   const snap=readJson('hub.today.v1');
   if(!snap||snap.date!==watchDay()||!Array.isArray(snap.people)||!snap.people.length){
     panel.append(el('p','hub-widget-muted','Öffne den Zeitplan, dann siehst du hier, wer heute dabei ist.'));return;
@@ -340,7 +346,7 @@ function renderGames(panel){
 }
 // Meine Tools: each tool as a small window with a live peek at its own state (only data the tool really has)
 let boerse=null,boerseAsked=false,boerseSide='up';
-const loadBoerse=()=>{ if(boerseAsked)return; boerseAsked=true; fetch('boerse-prices.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{boerse=d;render();}).catch(()=>{}); };
+const loadBoerse=()=>{ if(boerseAsked)return; boerseAsked=true; fetch('boerse-prices.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{boerse=d;refreshDataWidgets();}).catch(()=>{}); };
 const coverFor = title => coverByTitle(title);
 function spark(values){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 100 32');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');svg.classList.add('hub-spark');
@@ -471,6 +477,20 @@ function renderNote(panel){
   panel.append(area);
   panel.append(el('p','hub-widget-foot','Nur auf diesem Gerät gespeichert.'));
 }
+// Refresh data without tearing down the widget editor or the note textarea.
+function refreshDataWidgets(){
+  for(const id of ['today','crew','catchup','season','games','shortcuts']){
+    const panel=document.querySelector('[data-widget-id="'+id+'"]');
+    if(!panel)continue;
+    panel.replaceChildren();
+    if(id==='today')renderToday(panel);
+    if(id==='crew')renderCrew(panel);
+    if(id==='catchup')renderCatchup(panel);
+    if(id==='season')renderSeason(panel);
+    if(id==='games')renderGames(panel);
+    if(id==='shortcuts')renderShortcuts(panel);
+  }
+}
 function setEditing(value){
   $('hubEditor').hidden=!value;
   $('hubCustomize').setAttribute('aria-expanded',String(value));
@@ -511,6 +531,12 @@ function renderEditor(){
 let draggedId='';
 function render(){
   const canvas=$('hubWidgets'),editing=!$('hubEditor').hidden;
+  // Rebuilding the editor after a checkbox/size/order change must not strand
+  // keyboard users on the page body. Restore the corresponding editor control.
+  const active=document.activeElement;
+  const focusRow=editing ? active?.closest?.('[data-hub-id]') : null;
+  const focusId=focusRow?.dataset.hubId;
+  const focusIndex=focusRow ? [...focusRow.querySelectorAll('input, select, button')].indexOf(active) : -1;
   canvas.replaceChildren();
   for(const w of widgets.filter(w=>w.visible)){
     const panel=el('section','hub-widget hub-widget-'+w.id+(w.size==='wide'?' hub-widget-wide':''));
@@ -532,7 +558,13 @@ function render(){
     canvas.append(panel);
   }
   $('hubEmpty').hidden=canvas.children.length>0;
-  if(editing)renderEditor();
+  if(editing){
+    renderEditor();
+    if(focusId&&focusIndex>=0){
+      const row=[...$('hubChoices').querySelectorAll('[data-hub-id]')].find(node=>node.dataset.hubId===focusId);
+      row?.querySelectorAll('input, select, button')[focusIndex]?.focus({preventScroll:true});
+    }
+  }
 }
 (()=>{
   const now=new Date();
@@ -544,6 +576,15 @@ function render(){
   const week=Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/86400000+1)/7);
   $('hubIssue').textContent='Ausgabe KW '+week;
 })();
+// Same-origin tabs can update the Plan snapshot. Revalidate when returning to
+// this page without disrupting customisation or an unsaved text input.
+addEventListener('storage',event=>{
+  if(['hub.today.v1','hub.votes.v1','hub.catchup.v1'].includes(event.key))refreshDataWidgets();
+});
+addEventListener('focus',refreshDataWidgets);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)refreshDataWidgets();
+});
 $('hubCustomize').addEventListener('click',()=>setEditing($('hubEditor').hidden));
 $('hubReset').addEventListener('click',()=>{
   if(!confirm('Widget-Auswahl, Größe und Reihenfolge zurücksetzen? Notiz und Tool-Favoriten bleiben erhalten.'))return;
