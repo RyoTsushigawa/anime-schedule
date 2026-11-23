@@ -410,3 +410,27 @@
 .hub-window:hover .hub-door { transform:perspective(200px) rotateY(-14deg); transform-origin:left; transition:transform .25s ease; }
 @media (prefers-reduced-motion: reduce) { .hub-window, .hub-fan .hub-poster, .hub-door { transition:none; } .hub-window:hover, .hub-window:hover .hub-fan .hub-poster, .hub-window:hover .hub-door { transform:none; } }
 @media(max-width:520px) { .hub-windows { grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; } .hub-window { min-height:150px; } .hub-window-body { padding:9px; } .hub-stock .hub-poster { display:none; } }
+
+/* Day switcher in "Heute im Programm" */
+.hub-daynav { display:flex; align-items:center; gap:8px; margin:0 0 6px; }
+.hub-daynav-step { width:30px; height:30px; display:grid; place-items:center; border:1px solid var(--line); border-radius:50%; background:var(--card); color:var(--text); font:inherit; font-size:18px; line-height:1; cursor:pointer; }
+.hub-daynav-step:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+.hub-daynav-step:disabled { opacity:.3; cursor:default; }
+.hub-daynav-label { display:flex; align-items:baseline; gap:8px; min-width:150px; justify-content:center; }
+.hub-daynav-label b { font-size:18px; font-weight:800; letter-spacing:-.02em; }
+.hub-daynav-label span { font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.hub-daynav-today { margin-left:auto; padding:4px 11px; border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line)); border-radius:99px; background:transparent; color:var(--accent); font:inherit; font-size:12px; font-weight:650; cursor:pointer; }
+.hub-day-empty { padding:16px 0 6px; }
+
+/* Smaller game cards */
+.hub-games { gap:8px; }
+.hub-game { min-height:76px; padding:10px 12px; gap:4px; border-radius:11px; }
+.hub-game-text b { font-size:13.5px; }
+.hub-game-text small { font-size:11px; }
+.hub-game-icon { right:-4px; top:-6px; }
+.hub-game-icon svg { width:48px; height:48px; }
+.hub-game-fan { right:8px; top:8px; width:64px; height:48px; }
+.hub-game-fan img { width:30px; height:42px; border-radius:4px; border-width:1.5px; }
+.hub-game-fan img:nth-child(1) { right:30px; top:4px; } .hub-game-fan img:nth-child(2) { right:15px; } .hub-game-fan img:nth-child(3) { right:0; top:4px; }
+.hub-game:has(.hub-game-fan) .hub-game-text { padding-right:58px; }
+@media(max-width:520px) { .hub-game { min-height:70px; } .hub-game-icon svg { width:40px; height:40px; } .hub-daynav-label { min-width:0; } }

@@ -120,6 +120,7 @@ function header(title,moreLabel,moreHref,iconName){
 }
 const DAY_VIEW_KEY='hub.today.full.v1';
 let showFullDay=get(DAY_VIEW_KEY)==='1';
+let viewDay='';
 function renderToday(panel){
   const head=header('Heute im Programm','Im Plan abhaken ↗','./','today');
   const viewButton=el('button','hub-day-view-toggle',showFullDay?'Nur offene':'Ganzer Tag');
@@ -134,47 +135,63 @@ function renderToday(panel){
   head.insertBefore(viewButton,head.lastElementChild);
   panel.append(head);
   const body=el('div','hub-today-body');panel.append(body);
-  let snapshot;
-  try{snapshot=JSON.parse(get('hub.today.v1'));}catch{}
-  // Watch-day changes at 06:00 Berlin, matching the Plan.
-  const clock=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
-  const date=new Date(Number(clock.year),Number(clock.month)-1,Number(clock.day)-(Number(clock.hour)<6?1:0));
-  const today=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
-  if(!snapshot||snapshot.date!==today||!Array.isArray(snapshot.rows)){
+  const snap=readJson('hub.today.v1');
+  const today=watchDay();
+  // the days the Plan passed along (this week); today's rows also from the older single-day snapshot
+  const days=Array.isArray(snap?.days)?snap.days.filter(d=>d&&/^\d{4}-\d{2}-\d{2}$/.test(d.date)&&Array.isArray(d.rows)):[];
+  if(snap&&snap.date===today&&Array.isArray(snap.rows)&&!days.some(d=>d.date===today))days.push({date:today,rows:snap.rows});
+  days.sort((x,y)=>x.date.localeCompare(y.date));
+  if(!days.length||!days.some(d=>d.date>=today)){
     const card=el('div','hub-testcard');
     const bars=el('div','hub-testcard-bars');bars.setAttribute('aria-hidden','true');
     for(let i=0;i<7;i++)bars.append(el('span'));
     const text=el('p','');text.append(el('b','','Sendepause'),' Öffne den Zeitplan, dann steht hier das heutige Programm.');
     card.append(bars,text);body.append(card);return;
   }
-  const stamp=new Date(snapshot.saved);
-  const status=el('p','hub-widget-muted hub-day-status',(snapshot.mode==='group'?'Gruppe':'Solo'+(snapshot.person?' · '+snapshot.person:''))+' · Stand '+(Number.isFinite(stamp.getTime())?stamp.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'aus dem Plan'));
+  if(!days.some(d=>d.date===viewDay))viewDay=days.some(d=>d.date===today)?today:days.find(d=>d.date>=today).date;
+  const at=days.findIndex(d=>d.date===viewDay), shownDay=days[at];
+  const isToday=viewDay===today;
+  // day switcher: ‹ Heute, Mo 23.11. ›
+  const nav=el('div','hub-daynav');
+  const step=(dir,label)=>{const b=el('button','hub-daynav-step',dir<0?'‹':'›');b.type='button';b.setAttribute('aria-label',label);
+    const to=days[at+dir];b.disabled=!to;b.addEventListener('click',()=>{viewDay=to.date;render();});return b;};
+  const d=new Date(viewDay+'T12:00:00'),diff=Math.round((d-new Date(today+'T12:00:00'))/86400000);
+  const name=diff===0?'Heute':diff===1?'Morgen':diff===-1?'Gestern':d.toLocaleDateString('de-DE',{weekday:'long'});
+  const label=el('span','hub-daynav-label');label.append(el('b','',name),el('span','',d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'})));
+  nav.append(step(-1,'Vorheriger Tag'),label,step(1,'Nächster Tag'));
+  if(!isToday&&days.some(x=>x.date===today)){const back=el('button','hub-daynav-today','Heute');back.type='button';back.addEventListener('click',()=>{viewDay=today;render();});nav.append(back);}
+  body.append(nav);
+  // the title follows the day; "Ganzer Tag" only means something for today
+  const h2=head.querySelector('h2');if(h2&&h2.lastChild)h2.lastChild.textContent=`${name} im Programm`;
+  viewButton.hidden=!isToday;
+  const status=el('p','hub-widget-muted hub-day-status',(snap.mode==='group'?'Gruppe':'Solo'+(snap.person?' · '+snap.person:''))+' · Stand '+standOf(snap.saved));
   status.title='Stand vom letzten Öffnen des Plans in diesem Browser, keine Live-Daten';
   body.append(status);
-  if(!snapshot.rows.length){body.append(el('p','hub-widget-muted','Heute ist in dieser Ansicht nichts geplant.'));return;}
-  const remaining=snapshot.rows.filter(row=>row&&!row.done&&typeof row.title==='string');
-  const shown=(showFullDay?snapshot.rows:remaining).filter(row=>row&&typeof row.title==='string');
-  const hidden=snapshot.rows.length-remaining.length;
-  if(!showFullDay&&hidden)status.textContent+=` · ${hidden} gesehen ausgeblendet`;
-  const next=remaining[0];
+  const rows=shownDay.rows.filter(row=>row&&typeof row.title==='string');
+  if(!rows.length){body.append(el('p','hub-widget-muted hub-day-empty',`${isToday?'Heute':name} ist in dieser Ansicht nichts geplant.`));return;}
+  const remaining=rows.filter(row=>!row.done);
+  // "Nur offene" applies to today; other days show their whole programme
+  const shown=isToday&&!showFullDay?remaining:rows;
+  const hidden=rows.length-remaining.length;
+  if(isToday&&!showFullDay&&hidden)status.textContent+=` · ${hidden} gesehen ausgeblendet`;
+  const next=isToday?remaining[0]:rows[0];
   if(!next){
     body.append(el('p','hub-day-done','Alles abgehakt für heute.'));
     if(!showFullDay)return;
   } else {
-    // the next show, large, with its cover's colours behind it
     const url=sized(coverOf(next),'large');
     const hero=el('a','hub-hero');hero.href='./';hero.style.setProperty('--hue',hueOf(next.title));
     if(url)hero.style.setProperty('--art',`url("${url}")`);
     const bg=el('span','hub-hero-bg');bg.setAttribute('aria-hidden','true');
     const text=el('span','hub-hero-text');
-    const tag=el('span','hub-day-next');tag.append(el('span','hub-lamp'),'Als Nächstes');
+    const tag=el('span','hub-day-next');
+    if(isToday)tag.append(el('span','hub-lamp'),'Als Nächstes');else tag.append(diff>0?'Erste Folge':'Zuerst');
     text.append(tag,el('span','hub-hero-time',next.time||'–'),el('strong','hub-hero-title',next.title));
     if(next.episode)text.append(el('span','hub-hero-ep',next.episode));
     hero.append(bg,poster(next.title,url,'hub-poster-big'),text);
     body.append(hero);
   }
-  // the rest of the evening as posters with their time
-  const rest=shown.filter(row=>row!==next).slice(0,showFullDay?30:8);
+  const rest=shown.filter(row=>row!==next).slice(0,30);
   if(rest.length){
     const strip=el('ul','hub-strip');
     for(const row of rest){

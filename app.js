@@ -1804,16 +1804,17 @@ updateWeekMarkup(html, keepDays);
 // Share a small read-only snapshot with the optional Hub in the same browser.
 // The Plan remains the sole place for tracker writes, delays and editing.
 try {
-  const day = [...document.querySelectorAll('#list .day[data-date]')]
-    .find(el => el.dataset.date === isoDay(watchEvening()));
+  const dayEls = [...document.querySelectorAll('#list .day[data-date]')];
+  const day = dayEls.find(el => el.dataset.date === isoDay(watchEvening()));
   if (day) {
-    const entries = [...day.querySelectorAll('.row:not(.pause)')].map(row => ({
+    const rowsOf = el => [...el.querySelectorAll('.row:not(.pause)')].map(row => ({
       time: (row.dataset.watchTime || row.querySelector('.time')?.textContent || '').trim().slice(0, 16),
       title: (row.querySelector('.title')?.textContent || '').trim().slice(0, 180),
       episode: (row.querySelector('.ep')?.textContent || '').trim().slice(0, 90),
       done: !!row.querySelector('.watch.done'),
       cover: (row.querySelector(':scope > img')?.getAttribute('src') || '').slice(0, 300)
     })).filter(item => item.title).slice(0, 30);
+    const entries = rowsOf(day);
     const date = day.dataset.date;
     const awayOf = new Map();
     for (const x of absencesForDay(date)) for (const p of x.people || [])
@@ -1829,7 +1830,9 @@ try {
       person: mode === 'solo' ? soloPerson : '',
       rows: entries,
       // the week at a glance for the Hub's Watch Planner window: episodes per day
-      week: [...document.querySelectorAll('#list .day[data-date]')].slice(0, 7).map(d => ({ date: d.dataset.date, count: d.querySelectorAll('.row:not(.pause)').length })),
+      week: dayEls.slice(0, 7).map(d => ({ date: d.dataset.date, count: d.querySelectorAll('.row:not(.pause)').length })),
+      // every day the Plan shows this week, so the Hub can page through them
+      days: dayEls.slice(0, 7).map(d => ({ date: d.dataset.date, rows: rowsOf(d) })),
       people,
       delays: todaysDelays
     }));

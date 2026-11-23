@@ -13,4 +13,6 @@ test('the Hub snapshot of today carries the rows, the group and today\'s delays'
   assert.ok(Array.isArray(snap.people), 'the group');
   assert.ok(snap.people.every(x => typeof x.name === 'string'), 'people by name');
   assert.ok(Array.isArray(snap.delays), 'today\'s delays');
+  assert.ok(Array.isArray(snap.days) && snap.days.some(d => d.date === snap.date), 'the shown days, today among them');
+  assert.ok(snap.days.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Array.isArray(d.rows)), 'each day with its rows');
 });
