@@ -5,20 +5,30 @@
 const Identity = (() => {
   const ACCOUNT_PERSON = { ryotsushigawa: 'Ryo', milkyway95: 'Marvin' };
   const SHARED_COLUMN = { MaRyo: ['Marvin', 'Ryo'] };
+  // Account names are namespaced: a matching username on MAL and AniList is not proof of identity.
   let byAccount = new Map();
+  const keyOf = a => (a.provider === 'mal' ? 'mal' : 'anilist') + ':' + String(a.name || '').toLowerCase();
   const ready = fetch('wrapped-profiles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(profiles => {
-    for (const [person, accounts] of Object.entries(profiles || {})) for (const a of accounts || [])
-      if (a?.provider === 'anilist' && typeof a.name === 'string') { const key = a.name.toLowerCase(); const who = ACCOUNT_PERSON[key] || (SHARED_COLUMN[person] ? null : person); if (who) byAccount.set(key, who); }
+    for (const [person, accounts] of Object.entries(profiles || {})) for (const a of accounts || []) {
+      if (!a?.name || !['anilist', 'mal'].includes(a.provider)) continue;
+      const who = a.provider === 'anilist' && ACCOUNT_PERSON[a.name.toLowerCase()] || (SHARED_COLUMN[person] ? null : person);
+      if (who) byAccount.set(keyOf(a), who);
+    }
   });
-  const logins = () => { try { return (JSON.parse(localStorage.getItem('anilistAccounts')) || []).filter(a => a?.token && a.provider !== 'mal' && (!a.expires || a.expires > Date.now())); } catch { return []; } };
+  const logins = () => {
+    const all = [];
+    try { all.push(...(JSON.parse(localStorage.getItem('anilistAccounts')) || [])); } catch {}
+    try { all.push(...(JSON.parse(localStorage.getItem('malAccounts')) || [])); } catch {}
+    return all.filter(a => a?.token && a?.name && (!a.expires || a.expires > Date.now()));
+  };
   const accountsOf = person => [...byAccount].filter(([, p]) => p === person).map(([a]) => a);
-  const loginFor = person => logins().find(a => byAccount.get(String(a.name).toLowerCase()) === person) || null;
-  const myPeople = () => [...new Set(logins().map(a => byAccount.get(String(a.name).toLowerCase())).filter(Boolean))];
+  const loginFor = person => logins().find(a => byAccount.get(keyOf(a)) === person) || null;
+  const myPeople = () => [...new Set(logins().map(a => byAccount.get(keyOf(a))).filter(Boolean))];
   const pinKey = person => 'personPin:' + person;
   const pinOf = person => { try { return sessionStorage.getItem(pinKey(person)) || ''; } catch { return ''; } };
   function headers(person) {
     const login = loginFor(person);
-    if (login) return { 'X-AniList-Token': login.token };
+    if (login) return { [login.provider === 'mal' ? 'X-MAL-Token' : 'X-AniList-Token']: login.token };
     const pin = !accountsOf(person).length && pinOf(person);
     return pin ? { 'X-Person-Pin': pin } : {};
   }
@@ -29,10 +39,10 @@ const Identity = (() => {
     if (!person) return;
     const login = loginFor(person), accounts = accountsOf(person);
     const line = text => Object.assign(document.createElement('span'), { textContent: text });
-    if (login) { box.className = 'identity-box ok'; box.append(line(`✓ ${person}, bestätigt über AniList (${login.name})`)); return; }
+    if (login) { box.className = 'identity-box ok'; box.append(line(`✓ ${person}, bestätigt über ${login.provider === 'mal' ? 'MyAnimeList' : 'AniList'} (${login.name})`)); return; }
     if (accounts.length) {
       box.className = 'identity-box need';
-      box.append(line(`${person} meldet sich mit AniList an. `));
+      box.append(line(`${person} verbindet ein hinterlegtes AniList- oder MyAnimeList-Konto. `));
       const a = Object.assign(document.createElement('a'), { href: './', textContent: 'Auf der Hauptseite das Konto verbinden', target: '_blank', rel: 'noopener' });
       box.append(a, line(` (${accounts.join(', ')}), dann diese Seite neu laden.`));
       return;
@@ -51,7 +61,7 @@ const Identity = (() => {
       input.value = ''; draw(box, person, onChange); onChange?.();
     };
     input.onkeydown = e => { if (e.key === 'Enter') save.click(); };
-    const hint = line(has ? `✓ PIN für ${person} ist für diese Sitzung gemerkt.` : `${person} hat kein AniList: mit einer PIN bestätigen. Beim ersten Mal legst du sie fest; vergessen? Ryo kann sie zurücksetzen.`);
+    const hint = line(has ? `✓ PIN für ${person} ist für diese Sitzung gemerkt.` : `${person} hat kein zugeordnetes Listen-Konto: mit einer PIN bestätigen. Beim ersten Mal legst du sie fest; vergessen? Ryo kann sie zurücksetzen.`);
     box.append(hint, input, save);
     // the owner (the browser with the site's GitHub key) resets a forgotten PIN
     let key = ''; try { key = localStorage.getItem('movesKey') || ''; } catch {}
