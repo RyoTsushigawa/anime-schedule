@@ -60,6 +60,8 @@ function drawJar(){
  $('jarRoster').replaceChildren();
  for(const p of jar?.submitted||[]){const pill=document.createElement('span');pill.textContent='✓ '+p+' hat versiegelt';$('jarRoster').append(pill);}
  $('jarQuestions').replaceChildren();
+ let ownPicks={};
+ try{ownPicks=JSON.parse(localStorage.getItem('club.jar.own:'+key+':'+person)||'{}')||{};}catch{}
  $('jarForm').hidden=revealed;
  $('jarResults').hidden=!revealed;
  if(revealed){
@@ -82,7 +84,7 @@ function drawJar(){
   const h=document.createElement('strong');h.textContent=title;
   const desc=document.createElement('small');desc.textContent=description;
   const select=document.createElement('select');select.dataset.category=id;select.required=true;
-  options(select);select.disabled=locked;
+  options(select,ownPicks[id] ? String(ownPicks[id]) : '');select.disabled=locked;
   box.append(h,desc,select);$('jarQuestions').append(box);
  }
  $('jarSave').disabled=locked||!Identity.canAct(person)||!api;
@@ -221,7 +223,7 @@ $('jarForm').onsubmit=async event=>{
  if(Object.values(picks).some(v=>!v)){status('Bitte alle vier Fragen beantworten.');return;}
  if(!confirm('Die vier Vorhersagen für '+yearSeason(selectedSeason())+' versiegeln? Änderungen sind nur bis Season-Start möglich.'))return;
  $('jarSave').disabled=true;
- try{jar=await request('jar',{picks});drawJar();status('Deine Vorhersagen wurden auf dem Server versiegelt.');}
+ try{jar=await request('jar',{picks});try{localStorage.setItem('club.jar.own:'+selectedSeason()+':'+person,JSON.stringify(picks));}catch{}drawJar();status('Deine Vorhersagen wurden auf dem Server versiegelt.');}
  catch(error){status('Nicht gespeichert: '+error.message);}finally{drawJar();}
 };
 $('draftSave').onclick=async()=>{
