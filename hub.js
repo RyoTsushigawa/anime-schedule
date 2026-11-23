@@ -864,7 +864,7 @@ function renderTimeMachine(panel){
 const onThisDayState={date:'',data:null,loading:false,error:''};
 const onThisDayWeekdays=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const onThisDaySheet='1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
-const onThisDayArchiveVersion='hub.onthisday.v3:';
+const onThisDayArchiveVersion='hub.onthisday.v4:';
 function onThisDayDate(ymd){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(ymd))return null;
   const [y,m,d]=ymd.split('-').map(Number),dt=new Date(Date.UTC(y,m-1,d,12));
@@ -920,8 +920,15 @@ function onThisDayExtract(rows,year,day){
   });
   const head=candidates.find(x=>x.title>=0&&x.start>=0);
   if(!head)return {shows:[],reason:'Historischer Tabellenkopf oder Startdatum nicht erkannt'};
-  const knownPeople=new Set(['MaRyo','Ryo','Marvin','Marius','Belly','Maria','Rei','Terra','Blue','Quecks','Ceddl','Matthias','Sophie']);
-  const peopleCols=rows[head.i].map((name,i)=>({name:String(name||'').trim(),i})).filter(x=>knownPeople.has(x.name));
+  // Historical columns are authoritative: older seasons may have Ryo and Marvin
+  // separately, whereas "MaRyo" is a shared column and must NOT be split or
+  // counted as two individuals without evidence from that original row.
+  const metadata=new Set(['sort','slot','animetitel','titel','anime','romaji','japanischertitel',
+    'enganimetitel','englishtitel','english','englischertitel','startdatum','startdate',
+    'starttermin','start','premiere','beginn','erstsendung','tag','wochentag',
+    'weekday','day','uhrzeit','zeit','time','beginnzeit','wo','status','folge','episode']);
+  const peopleCols=rows[head.i].map((name,i)=>({name:String(name||'').trim(),i}))
+    .filter(x=>x.name&&!metadata.has(normalize(x.name)));
   const shows=[],seen=new Set();
   for(const row of rows.slice(head.i+1)){
     const title=String(row[head.title]||'').trim();
