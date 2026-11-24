@@ -195,10 +195,14 @@ function drawDraft(){
    else {status('Jedes Team hat höchstens vier Anime.');return;}
    box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(selected.includes(Number(b.dataset.id)))));
    saveDraft();
-   $('draftSave').textContent='Team speichern ('+selected.length+'/4)';
+   drawDraftSave(locked);
   });
   box.append(btn);
  }
+ drawDraftSave(locked);
+}
+// the save button and its hint: after every pick too, not only when the list is drawn
+function drawDraftSave(locked){
  const verified=!!person&&Identity.canAct(person);
  const hint=$('draftSaveHint'),retry=$('draftRetry');
  const problem=locked?'Der Draft ist seit Season-Beginn geschlossen.'
