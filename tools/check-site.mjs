@@ -83,6 +83,8 @@ const click = async (page, selector, wait = 600) => { try { await page.click(sel
       if (name === 'edit mode') continue; // stays on for the move dialog
     }
     for (const [name, button] of [['Catch-up', '#viewCatchup'], ['Other', '#viewPace'], ['Zeitplan', '#viewWeek']]) {
+      // "Other" hides itself when the list has nothing outside the season to pace through: that is not a failure
+      if (name === 'Other' && await page.evaluate(() => document.getElementById('viewPace')?.hidden)) continue;
       if (!await click(page, button, 2500)) fail(`the view "${name}" does not open`);
     }
     await page.keyboard.press('/'); await page.keyboard.type('a'); await page.waitForTimeout(800);
