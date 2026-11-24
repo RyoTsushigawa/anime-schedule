@@ -648,3 +648,17 @@ body.hub-arranging, body.hub-arranging * { user-select:none; }
 .hub-away-from::before { background:linear-gradient(90deg, var(--late) 50%, transparent 50%); border:1px solid var(--late); }
 .hub-away-maybe::before { background:transparent; border:1.5px dashed var(--accent); }
 .hub-away-btn:hover, .hub-away-btn:focus-visible { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,var(--card)); text-decoration:none; }
+
+/* Packed layout (see packWidgets in hub.js): rows of 2px, each widget spans its own height */
+.hub-widgets.is-packed { grid-auto-rows:2px; row-gap:0; grid-auto-flow:row dense; }
+.hub-widgets.is-packed > .hub-widget { margin-bottom:14px; }
+
+/* Phones: the header stays on one line; the day widget's toggle and Plan link side by side */
+@media(max-width:520px) {
+  .hub-identity small { display:none; }
+  .hub-identity b { white-space:nowrap; }
+  .hub-widget-today .hub-widget-head { flex-wrap:nowrap; }
+  .hub-widget-today .hub-widget-head h2 { min-width:0; }
+  .hub-widget-today .hub-widget-more { white-space:nowrap; }
+}
+.hub-away-change::before { display:none; }

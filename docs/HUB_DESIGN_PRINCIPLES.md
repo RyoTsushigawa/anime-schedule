@@ -55,6 +55,7 @@ The user's actual **23 Nov 2026 Plan screenshot** is the reference: a compact tw
 - Optional private “Notizzettel” widget; local to this browser/device.
 - Current Hub personalization is *browser-local*, not per-account or cloud-synced. Theme/personal accent is inherited from site preferences.
 - **No completed migration/removal of More-menu tools** based on Hub replacements yet.
+- 24 Nov 2026 polish: on desktop the widgets are packed (a short widget no longer leaves a gap beside a tall one; the next widget that fits moves up), plain rows while arranging. The private Notizzettel is off by default (idea 7), still available in "Widgets anpassen". When you're already away all day, "Wer ist heute dabei" shows one line with "Ändern" instead of the four quick buttons.
 
 ### Ideas explicitly discussed but **NOT implemented**
 1. **Group Availability widget:** quick overview of who is absent, late or uncertain tonight, linking to the existing controls (not replacing them).

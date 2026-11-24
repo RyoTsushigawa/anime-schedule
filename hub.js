@@ -18,7 +18,7 @@ const CATALOG = [
   {id:'hotseat',title:'Hot Seat',desc:'Wo eure echten AniList-Bewertungen auseinandergehen',size:6,visible:false},
   {id:'timemachine',title:'Zeitmaschine',desc:'Ein Besuch in euren archivierten Guckplänen',size:6,visible:false},
   {id:'onthisday',title:'An diesem Tag',desc:'Dein heutiges Datum in früheren Anime-Seasons',size:6,visible:false},
-  {id:'note',title:'Notizzettel',desc:'Nur für dich auf diesem Gerät',size:6}
+  {id:'note',title:'Notizzettel',desc:'Nur für dich auf diesem Gerät',size:6,visible:false}
 ];
 const TOOLS = [
   ['catchup','Catch-up','./?view=catchup'],['preview','Season Preview','season-preview.html'],
@@ -559,11 +559,18 @@ function renderAvailability(panel){
   }
   // today only: each button opens the Plan's Abwesend dialog for today with that kind picked; it saves there
   const quick=el('div','hub-away-quick');
+  const mine=person&&people.find(p=>p.name===person);
+  if(mine?.kind==='away'){
+    quick.append(el('span','hub-away-label',`Du bist heute als abwesend eingetragen.`));
+    const change=el('a','hub-away-btn hub-away-change','Ändern');change.href='./?awayPerson='+encodeURIComponent(person)+'&awayDate='+encodeURIComponent(watchDay());
+    change.title='Öffnet „Abwesend“ im Zeitplan für heute';quick.append(change);
+  }else{
   quick.append(el('span','hub-away-label','Heute für dich:'));
   for(const [art,label,extra] of [['day','Heute weg',''],['until','Komme später','&uhr=21:00'],['from','Gehe früher','&uhr=22:00'],['maybe','Spontan da','']]){
     const a=el('a','hub-away-btn hub-away-'+art,label);a.href=`./?view=week&abwesend=heute&art=${art}${extra}`;
     a.title='Öffnet „Abwesend“ im Zeitplan für heute; dort wählst du dich aus und bestätigst';
     quick.append(a);
+  }
   }
   panel.append(quick);
   const old=Date.now()-Number(snap.saved)>15*60*1000;
@@ -909,7 +916,7 @@ function renderTimeMachine(panel){
 // seasons. Old Guckpläne are season-wide weekly schedules, not daily logs;
 // the UI explicitly distinguishes a reconstructed slot from a recorded watch.
 const onThisDayState={date:'',data:null,loading:false,error:''};
-const onThisDayWeekdays=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const onThisDayWeekdays=['sonntags','montags','dienstags','mittwochs','donnerstags','freitags','samstags'];
 const onThisDaySheet='1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
 const onThisDayArchiveVersion='hub.onthisday.v6:';
 function onThisDayDate(ymd){
@@ -1413,6 +1420,15 @@ function arrangeControls(panel,w){
     edge.addEventListener('pointermove',move);edge.addEventListener('pointerup',up);edge.addEventListener('pointercancel',up);
   });
 }
+// Close the gaps next to taller widgets: on the desktop grid each widget spans rows of 2px for its own height,
+// so the next one moves up under a short neighbour. The order stays as set; while arranging, plain rows.
+const packObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>packWidgets()):null;
+function packWidgets(){
+  const canvas=$('hubWidgets');
+  const on=!canvas.classList.contains('is-editing')&&getComputedStyle(canvas).gridTemplateColumns.split(' ').filter(Boolean).length>1;
+  canvas.classList.toggle('is-packed',on);
+  for(const w of canvas.children)w.style.gridRowEnd=on?'span '+Math.ceil((w.getBoundingClientRect().height+14)/2):'';
+}
 function render(){
   const canvas=$('hubWidgets'),editing=!$('hubEditor').hidden;
   // Rebuilding the editor after a checkbox/size/order change must not strand
@@ -1442,6 +1458,8 @@ function render(){
     canvas.append(panel);
   }
   $('hubEmpty').hidden=canvas.children.length>0;
+  if(packObserver){packObserver.disconnect();packObserver.observe(canvas);for(const w of canvas.children)packObserver.observe(w);}
+  packWidgets();
   if(editing){
     renderEditor();
     if(focusId&&focusIndex>=0){
