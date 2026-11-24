@@ -31,7 +31,7 @@
      "channel": "Asmik Ace Anime Channel",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-20T19:45:40.511Z",
+     "searched": "2026-11-24T11:53:06.856Z",
      "seconds": 88,
      "via": "anilist"
     },
@@ -46,7 +46,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-20T19:45:49.228Z",
+     "searched": "2026-11-24T11:53:07.097Z",
      "seconds": 93
     },
     {
@@ -82,7 +82,7 @@
      "caption": false,
      "via": "anilist",
      "subsCheck": true,
-     "searched": "2026-11-21T16:50:41.949Z"
+     "searched": "2026-11-24T11:53:07.355Z"
     },
     {
      "romaji": "Mera × Death: Shinigami to Boku no Ijou na Koi",
@@ -95,7 +95,7 @@
      "skip": null,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-20T19:45:43.933Z",
+     "searched": "2026-11-24T11:53:07.961Z",
      "seconds": 38
     },
     {
@@ -118,14 +118,15 @@
      "english": "Bride of the Barrier Master",
      "anilist": 197619,
      "skip": null,
-     "video": "QCC-PqpQCCo",
-     "videoTitle": "TVアニメ『結界師の一輪華』ティザーPV｜2027年1月放送開始",
+     "video": "X6R__ZiTM2Y",
+     "videoTitle": "【結界師の一輪華】メインPV｜OP主題歌 なにわ男子『一輪華』",
      "channel": "KADOKAWAanime",
      "subs": [],
      "subsCheck": true,
      "caption": true,
-     "searched": "2026-11-20T19:45:50.532Z",
-     "seconds": 86
+     "searched": "2026-11-24T11:53:08.184Z",
+     "seconds": 87,
+     "via": "anilist"
     },
     {
      "romaji": "Gacha wo Mawashite Nakama wo Fuyasu: Saikyou no Bishoujo Gundan wo Tsukuriagero",
@@ -163,7 +164,7 @@
      "channel": "「KING AMUSEMENT CREATIVE」公式チャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-20T19:45:45.373Z",
+     "searched": "2026-11-24T11:53:08.760Z",
      "seconds": 78
     },
     {
@@ -192,7 +193,7 @@
      "caption": false,
      "via": "anilist",
      "subsCheck": true,
-     "searched": "2026-11-21T16:50:42.180Z"
+     "searched": "2026-11-24T11:53:09.010Z"
     },
     {
      "romaji": "Kininatteru Hito ga Otoko ja Nakatta",
@@ -218,7 +219,7 @@
      "via": "anilist",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-20T19:45:45.786Z",
+     "searched": "2026-11-24T11:53:09.204Z",
      "seconds": 92
     },
     {
@@ -239,7 +240,8 @@
      "seconds": 31,
      "channel": "Kizuna Toniga Subber",
      "caption": false,
-     "searched": "2026-11-23T21:30:46.609Z"
+     "officialCheck": true,
+     "searched": "2026-11-24T11:53:09.631Z"
     },
     {
      "romaji": "Shin Samurai-den YAIBA 2nd Season",
@@ -260,7 +262,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-20T19:45:46.014Z",
+     "searched": "2026-11-24T11:53:09.808Z",
      "seconds": 111
     },
     {
@@ -302,7 +304,7 @@
      "video": null,
      "videoTitle": "",
      "channel": "",
-     "searched": "2026-11-20T19:45:47.446Z",
+     "searched": "2026-11-24T11:53:10.187Z",
      "caption": false
     },
     {
@@ -323,7 +325,7 @@
      "channel": "「KING AMUSEMENT CREATIVE」公式チャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-20T19:45:55.828Z",
+     "searched": "2026-11-24T11:53:10.676Z",
      "seconds": 77
     },
     {
@@ -357,7 +359,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-20T19:45:50.739Z",
+     "searched": "2026-11-24T11:53:10.878Z",
      "seconds": 91
     },
     {
@@ -379,7 +381,7 @@
      "officialCheck": true,
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-20T19:45:48.835Z",
+     "searched": "2026-11-24T11:53:11.447Z",
      "seconds": 82
     },
     {
@@ -425,7 +427,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-20T19:45:49.021Z",
+     "searched": "2026-11-24T11:53:11.614Z",
      "seconds": 66
     },
     {
@@ -484,7 +486,7 @@
      "channel": "デレギュラ【新アニメレーベル】",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-20T19:45:49.923Z",
+     "searched": "2026-11-24T11:54:12.622Z",
      "seconds": 74
     },
     {
@@ -513,7 +515,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-20T19:45:50.954Z",
+     "searched": "2026-11-24T11:54:12.836Z",
      "seconds": 61
     },
     {
@@ -521,13 +523,13 @@
      "english": "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me",
      "anilist": null,
      "skip": null,
-     "video": "9yZpxr6A2Ws",
-     "videoTitle": "Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me🤯(Official Trailer)",
-     "channel": "AnimeStrikerz",
+     "video": "k36ip8-Wn5E",
+     "videoTitle": "The FinalBoss Prince is Somehow Obsessed with the Chubby Villainess Reincarnated Me Official Trailer",
+     "channel": "Anime Update 0",
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-20T19:45:51.501Z",
+     "searched": "2026-11-24T11:54:13.282Z",
      "seconds": 94
     },
     {
@@ -541,7 +543,7 @@
      "subs": [],
      "subsCheck": true,
      "caption": true,
-     "searched": "2026-11-20T19:45:52.083Z",
+     "searched": "2026-11-24T11:54:13.733Z",
      "seconds": 21
     },
     {
@@ -555,7 +557,7 @@
      "subs": [],
      "subsCheck": true,
      "caption": true,
-     "searched": "2026-11-20T19:45:52.649Z",
+     "searched": "2026-11-24T11:54:14.262Z",
      "seconds": 61
     },
     {
@@ -571,14 +573,14 @@
      "english": "The Diary of a Middle-Aged Sage's Carefree Life in Another World",
      "anilist": null,
      "skip": null,
-     "video": "Bl0tc8sZFR0",
-     "videoTitle": "The Diary of a Middle-Aged Sage’s Carefree Life in Another World | Official Teaser Trailer ",
-     "channel": "A-Ronin",
+     "video": "q_UGyAntkMk",
+     "videoTitle": "PV | Around 40 Kenja no Isekai Seikatsu Nikki - official trailer",
+     "channel": "TR anime",
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-20T19:45:53.148Z",
-     "seconds": 42
+     "searched": "2026-11-24T11:54:14.698Z",
+     "seconds": 43
     },
     {
      "romaji": "Golden Kamuy (Saishuushou): Bousou ressha-hen",
@@ -628,7 +630,7 @@
      "channel": "バンダイナムコフィルムワークス チャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-20T19:45:53.895Z",
+     "searched": "2026-11-24T11:54:15.238Z",
      "seconds": 68
     },
     {
@@ -653,7 +655,7 @@
      "channel": "ShoProアニメチャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-20T19:45:54.460Z",
+     "searched": "2026-11-24T11:54:15.687Z",
      "seconds": 43
     },
     {
@@ -667,7 +669,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-20T19:45:54.666Z",
+     "searched": "2026-11-24T11:54:15.854Z",
      "seconds": 61
     },
     {
@@ -694,7 +696,7 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-20T19:45:55.177Z",
+     "searched": "2026-11-24T11:54:16.297Z",
      "seconds": 55
     },
     {
@@ -722,7 +724,7 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-20T19:45:56.383Z",
+     "searched": "2026-11-24T11:54:16.727Z",
      "seconds": 105
     },
     {
@@ -760,13 +762,13 @@
      "english": "Tsugumi Project",
      "anilist": 214055,
      "skip": null,
-     "video": "v79n9_MRLrk",
-     "videoTitle": "TVアニメ 『虎鶫　－ＴＳＵＧＵＭＩ　ＰＲＯＪＥＣＴ－』 Teaser PV",
-     "seconds": 29,
+     "video": "FrnSaLaGH8E",
+     "videoTitle": "TVアニメ 『虎鶫　－ＴＳＵＧＵＭＩ　ＰＲＯＪＥＣＴ－』ボイスコミック第2弾",
+     "seconds": 76,
      "channel": "NBCUniversal Anime/Music",
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-20T19:45:57.014Z"
+     "searched": "2026-11-24T11:54:17.263Z"
     },
     {
      "romaji": "Nabe ni Dangan wo Ukenagara",
@@ -779,7 +781,7 @@
      "channel": "Asmik Ace Anime Channel",
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-20T19:45:57.680Z"
+     "searched": "2026-11-24T11:54:17.821Z"
     },
     {
      "romaji": "Isekai Douraku ni Akitara",
@@ -790,7 +792,7 @@
      "videoTitle": "",
      "channel": "",
      "caption": false,
-     "searched": "2026-11-20T19:45:58.212Z"
+     "searched": "2026-11-24T11:54:18.549Z"
     },
     {
      "romaji": "Aoharu Once More",
@@ -804,7 +806,7 @@
      "caption": false,
      "officialCheck": true,
      "subsCheck": true,
-     "searched": "2026-11-20T19:45:58.901Z"
+     "searched": "2026-11-24T11:54:19.027Z"
     },
     {
      "romaji": "Ookami to Koushinryou MERCHANT MEETS THE WISE WOLF 2nd Season",
@@ -817,8 +819,8 @@
    ],
    "playlist": "PLMKUhokF0XN8",
    "url": "https://www.youtube.com/playlist?list=PLMKUhokF0XN8",
-   "synced": "2026-11-23T21:30:49.736Z"
+   "synced": "2026-11-24T11:54:22.732Z"
   }
  },
- "updated": "2026-11-23T21:30:49.836Z"
+ "updated": "2026-11-24T11:54:22.778Z"
 }
