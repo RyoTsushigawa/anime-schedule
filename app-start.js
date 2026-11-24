@@ -807,6 +807,8 @@ async function reconcileListPair({ ani, mal, key }, automatic = false) {
   }
 }
 async function autoFullSync() {
+  // Switched off (24 Nov): it filled AniList with wrong entries. Only the settings button runs it, AniList → MyAnimeList.
+  return;
   await accountProfilesReady.catch(() => {});
   const pair = linkedSyncAccounts();
   if (!pair || fullSyncRunning || pendingChanges.size || bulkSaving) return;
