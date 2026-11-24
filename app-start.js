@@ -644,7 +644,7 @@ try {
     // Other pages sharing common.js can now use the same association.
   }
   const groups = transferPreview(aniEntries, malResult.entries), found = groups.reduce((n, g) => n + g.items.length, 0);
-  $('transferIntro').textContent = (note ? note + ' ' : '') + (found ? `${aniEntries.length} Einträge auf AniList, ${malResult.entries.length} auf MyAnimeList. Angehakte Einträge kannst du unten sofort auf MyAnimeList übernehmen. Danach gleicht die Seite beide Listen automatisch ab, ohne etwas zu löschen oder Folgen zurückzusetzen.` : 'Beide Listen stimmen überein ✓');
+  $('transferIntro').textContent = (note ? note + ' ' : '') + (found ? `${aniEntries.length} Einträge auf AniList, ${malResult.entries.length} auf MyAnimeList. Angehakte Einträge kannst du unten sofort auf MyAnimeList übernehmen. Danach überträgt die Seite deine AniList automatisch auf MyAnimeList; an AniList selbst ändert sie nichts.` : 'Beide Listen stimmen überein ✓');
   // N59: a tick per entry that can be copied (AniList's status and episode go to MyAnimeList), and one per section for all
   const row = i => { const n = i.copy ? transferItems.push(i) - 1 : -1;
     return `<li>${n >= 0 ? `<input type="checkbox" class="transfer-pick" data-copy="${n}" aria-label="${esc(i.title)} übernehmen">` : ''}<a href="${safeUrl(i.url)}" target="_blank" rel="noopener"><b>${esc(i.title)}</b></a><span>${esc(i.text)}</span></li>`; };
@@ -742,7 +742,7 @@ async function reconcileListPair({ ani, mal, key }, automatic = false) {
   bulkSaving = true;
   syncSavingButtons();
   $('fullSyncButton').disabled = true;
-  let changed = 0, skipped = 0, failed = 0, total = 0;
+  let changed = 0, failed = 0, total = 0;
   try {
     fullSyncMessage('Lade beide Listen und vergleiche die Einträge …');
     const [aniResult, malResult] = await Promise.all([
@@ -759,34 +759,23 @@ async function reconcileListPair({ ani, mal, key }, automatic = false) {
     for (const id of ids) {
       if (!accounts.includes(ani) || !accounts.includes(mal) || !ani.token || !mal.token) throw new Error('Ein verbundenes Konto wurde während des Abgleichs entfernt.');
       const a = aById.get(id), m = mById.get(id);
-      const goal = Math.max(a?.progress || 0, m?.progress || 0);
       const tasks = [];
-      // Never delete shows, overwrite positive ratings, or reduce a watched episode count.
-      if (a && (!m || (m.progress || 0) < goal)) {
-        const vars = { progress:goal };
-        const nextStatus = syncMergedStatus(a, m);
-        if (nextStatus) vars.status = nextStatus;
-        if (!m && a.score > 0) {
-          try { vars.score = await convertSyncScore(a.score, ani, mal); } catch {}
-        }
-        tasks.push([mal, -id, vars, a, 'MAL']);
-      } else if (a && m) {
-        const nextStatus = syncMergedStatus(a, m);
-        if (nextStatus) tasks.push([mal, -id, {status:nextStatus}, a, 'MAL']);
-      }
-      if (m && (!a || (a.progress || 0) < goal)) {
-        if (m.media.id > 0) {
+      // One way only: AniList is the list people keep; MyAnimeList follows it. Nothing is ever written to AniList here,
+      // never deleted, never lowered, and a rewatch on AniList doesn't touch MyAnimeList's completed count.
+      if (a && a.status !== 'REPEATING') {
+        const goal = a.progress || 0;
+        if (!m || (m.progress || 0) < goal) {
           const vars = { progress:goal };
-          const nextStatus = syncMergedStatus(m, a);
+          const nextStatus = syncMergedStatus(a, m);
           if (nextStatus) vars.status = nextStatus;
-          if (!a && m.score > 0) {
-            try { vars.score = await convertSyncScore(m.score, mal, ani); } catch {}
+          if (!m && a.score > 0) {
+            try { vars.score = await convertSyncScore(a.score, ani, mal); } catch {}
           }
-          tasks.push([ani, m.media.id, vars, m, 'AniList']);
-        } else skipped++;
-      } else if (a && m) {
-        const nextStatus = syncMergedStatus(m, a);
-        if (nextStatus) tasks.push([ani, a.media.id, {status:nextStatus}, m, 'AniList']);
+          tasks.push([mal, -id, vars, a, 'MAL']);
+        } else if (m) {
+          const nextStatus = syncMergedStatus(a, m);
+          if (nextStatus) tasks.push([mal, -id, {status:nextStatus}, a, 'MAL']);
+        }
       }
       for (const [target, mediaId, vars, source, label] of tasks) {
         try {
@@ -802,7 +791,7 @@ async function reconcileListPair({ ani, mal, key }, automatic = false) {
       if ((changed+failed) % 10 === 0) fullSyncMessage(`Abgleich läuft: ${changed} aktualisiert, ${failed} fehlgeschlagen …`);
     }
     if (!failed) stash.set(FULL_SYNC_LAST, JSON.stringify({key,at:Date.now()}));
-    fullSyncMessage(`Abgleich fertig: ${changed} Aktualisierungen, ${failed} Fehler, ${skipped} ohne eindeutige AniList-ID. Nichts gelöscht.`);
+    fullSyncMessage(`MyAnimeList ist auf dem Stand von AniList: ${changed} Aktualisierungen, ${failed} Fehler. AniList bleibt unverändert, nichts gelöscht.`);
     if (auth === ani || auth === mal) {
       myProgress.clear();knownEntries.clear();
       await loadMe().catch(() => {});
