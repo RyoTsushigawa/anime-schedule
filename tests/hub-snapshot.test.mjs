@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
+// the Hub keeps loading in the background and redraws when that arrives: let it finish before closing the page
+const settled=()=>new Promise(r=>setTimeout(r,30));
 
 const read = file => readFileSync(new URL('../'+file,import.meta.url),'utf8');
 function planPage() {
@@ -14,6 +16,7 @@ function planPage() {
   assert(first>=0&&last>first,'Hub snapshot publisher is present');
   dom.window.eval(`const $ = id => document.getElementById(id);
     const mode='solo',soloPerson='MaRyo';
+    let lastWeekRender=null; // the Plan's last drawn week (who is in the Guckplan); none in this mini page
     const isoDay = ()=>'2026-11-23',watchEvening=()=>new Date('2026-11-23T18:00:00Z');
     ${source.slice(first,last)}`);
   return dom;
@@ -70,7 +73,7 @@ test('widget size changes retain keyboard focus in the editor',async()=>{
     assert.notEqual(replacement,select,'the editor has re-rendered');
     assert.equal(dom.window.document.activeElement,replacement);
     assert.equal(replacement.value,'small');
-  } finally {dom.window.close();}
+  } finally { await settled(); dom.window.close(); }
 });
 
 test('Hub data updates do not destroy typed notes or editor controls',async()=>{
@@ -88,5 +91,5 @@ test('Hub data updates do not destroy typed notes or editor controls',async()=>{
     assert.equal(dom.window.document.querySelector('.hub-note-area'),textarea);
     assert.equal(textarea.value,'Still typing');
     assert.equal(editor.hidden,false);
-  } finally {dom.window.close();}
+  } finally { await settled(); dom.window.close(); }
 });

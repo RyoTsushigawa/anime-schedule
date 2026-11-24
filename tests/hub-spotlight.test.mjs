@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
+// the Hub keeps loading in the background (seasons.json …) and redraws when that arrives: let it finish before closing the page
+const settled=()=>new Promise(r=>setTimeout(r,30));
 
 const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const watchDay=()=>{
@@ -33,7 +35,7 @@ const sample=()=>{
    ]}]};
 };
 
-test('spotlight is available but initially hidden to avoid a crowded Hub',()=>{
+test('spotlight is available but initially hidden to avoid a crowded Hub',async()=>{
  const dom=hub(sample());
  try{
   assert(!dom.window.document.querySelector('[data-widget-id="spotlight"]'));
@@ -48,9 +50,9 @@ test('spotlight is available but initially hidden to avoid a crowded Hub',()=>{
   assert(panel.querySelector('a[href="./?view=week"]'));
   assert(panel.querySelector('img[src^="https://"]'));
   assert.match(panel.textContent,/Diese Woche im Programm/);
- }finally{dom.window.close();}
+ }finally{await settled();dom.window.close();}
 });
-test('weekly spotlight pick is stable and only uses scheduled shows',()=>{
+test('weekly spotlight pick is stable and only uses scheduled shows',async()=>{
  const snap=sample();
  const settings=[{id:'spotlight',visible:true,size:'small'}];
  const first=hub(snap,settings),second=hub(snap,settings);
@@ -58,17 +60,17 @@ test('weekly spotlight pick is stable and only uses scheduled shows',()=>{
   const title=dom=>dom.window.document.querySelector('[data-widget-id="spotlight"] .hub-spotlight-title')?.textContent;
   assert(['Anime Alpha','Anime Beta'].includes(title(first)));
   assert.equal(title(first),title(second),'reopening the Hub preserves the weekly selection');
- }finally{first.window.close();second.window.close();}
+ }finally{await settled();first.window.close();second.window.close();}
 });
-test('missing schedule shows an honest fallback instead of invented artwork',()=>{
+test('missing schedule shows an honest fallback instead of invented artwork',async()=>{
  const dom=hub(null,[{id:'spotlight',visible:true,size:'small'}]);
  try{
   const panel=dom.window.document.querySelector('[data-widget-id="spotlight"]');
   assert.match(panel.textContent,/Öffne den Zeitplan/);
   assert.equal(panel.querySelectorAll('img').length,0);
- }finally{dom.window.close();}
+ }finally{await settled();dom.window.close();}
 });
-test('spotlight never includes AI art or additional image fetches',()=>{
+test('spotlight never includes AI art or additional image fetches',async()=>{
  const src=read('hub.js'),css=read('hub.css');
  assert.match(src,/const cover=sized\(coverOf\(pick\),'large'\)/);
  assert.match(src,/function spotlightPick\(/);
