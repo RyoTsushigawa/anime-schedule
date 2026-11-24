@@ -476,8 +476,10 @@ function renderSeason(panel){
   if(mine){
     // only shows this person voted for (the Sheet's votes as of the last Plan visit)
     const ahead=votes.shows.filter(x=>x&&typeof x.t==='string'&&x.d&&x.d>=today).sort((a,b)=>a.d.localeCompare(b.d));
-    const voted=ahead.filter(x=>x.v&&x.v[person]&&!/^nein$/i.test(x.v[person]));
-    const open=ahead.filter(x=>!x.v||!x.v[person]);
+    // 'Default' is the Sheet's untouched vote: not voted yet
+    const voteOf=x=>{const v=x.v&&x.v[person];return v&&!/^default$/i.test(v)?v:'';};
+    const voted=ahead.filter(x=>voteOf(x)&&!/^nein$/i.test(voteOf(x)));
+    const open=ahead.filter(x=>!voteOf(x));
     for(const x of voted.slice(0,8)){
       const v=x.v[person], maybe=/^vielleicht$/i.test(v);
       strip.append(item(x.t,coverByTitle(x.t)||coverByTitle(x.r),'ab '+day(x.d),maybe?'?':v,maybe?'is-maybe':''));
@@ -824,7 +826,7 @@ const historicCoverCache=new Map(),historicCoverPending=new Set();
 function historicalCover(title){
   const key=norm(title),existing=coverByTitle(title);
   if(existing)return existing;
-  if(!key || historicalCoverPending.has(key))return '';
+  if(!key || historicCoverPending.has(key))return '';
   if(historicCoverCache.has(key))return historicCoverCache.get(key);
   historicCoverPending.add(key);
   const query='query ($name:String) { Media(search:$name,type:ANIME) { title { english romaji } coverImage { medium } } }';
@@ -1205,7 +1207,7 @@ function fillWindow(id,body,win){
     const now=Date.now()/1000;
     const next=seasonShows().filter(x=>x.premiere>now&&safeImg(x.cover)).sort((a,b)=>a.premiere-b.premiere)[0];
     const votes=readJson('hub.votes.v1');
-    const open=person&&votes?.shows?votes.shows.filter(x=>x?.d&&x.d>=watchDay()&&(!x.v||!x.v[person])).length:0;
+    const open=person&&votes?.shows?votes.shows.filter(x=>x?.d&&x.d>=watchDay()&&(!x.v||!x.v[person]||/^default$/i.test(x.v[person]))).length:0;
     if(next){
       const row=el('span','hub-window-feature');const t=next.english||next.romaji;
       row.append(poster(t,sized(safeImg(next.cover),'medium')));
