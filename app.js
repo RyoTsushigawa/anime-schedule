@@ -1589,9 +1589,12 @@ found.add(show);
 continue;
 }
 if (status && (!upcoming || upcoming.at * 1000 < days[0].date.getTime())) {
+// Already over: the episode count and the weekly dates put the last episode before this week (no need to ask AniList)
+const count = (airingFacts.get(alId) || status.airingStatus)?.episodes;
+if (upcoming && count >= upcoming.episode && (upcoming.at + (count - upcoming.episode) * 7 * 86400) * 1000 < days[0].date.getTime()) continue;
 const fresh = nextFromAniList(alId);
 if (finishedBy(airingFacts.get(alId), weekEnd)) continue;
-if (fresh === undefined) { unknown.push({ show, why: 'checking AniList…' }); continue; }
+if (fresh === undefined) { unknown.push({ show, why: 'wird bei AniList geprüft …' }); continue; }
 if (fresh === 'failed') { unknown.push({ show, why: busy() }); continue; }
 upcoming = fresh && { episode: fresh.episode, at: fresh.at + (streamsDe?.release?.[alId]?.offset || 0) };
 }
