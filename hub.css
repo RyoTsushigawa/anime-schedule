@@ -606,3 +606,45 @@
 .hub-spotlight-fact-next{font:inherit;font-size:12px;font-weight:750;color:var(--text);background:color-mix(in srgb,var(--accent) 12%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:9px;padding:9px 12px;cursor:pointer}
 .hub-spotlight-fact-next:hover,.hub-spotlight-fact-next:focus-visible{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--card))}
 .hub-spotlight-facts-list li{min-height:76px;align-items:center}
+
+/* Free arrangement (Nov 2026): a 12-column grid; each widget spans 4, 6, 8 or 12 columns.
+   "Widgets anpassen" shows a bar per widget (handle, name, −/size/+) and an edge to pull for the size. */
+.hub-widgets { grid-template-columns:repeat(12, minmax(0,1fr)); grid-auto-flow:row; gap:14px; }
+.hub-widget { grid-column:span var(--span, 6); position:relative; }
+.hub-widgets.is-editing .hub-widget { padding-top:52px; }
+.hub-widgets.is-editing .hub-widget > :not(.hub-edit-bar):not(.hub-resize) { pointer-events:none; user-select:none; opacity:.85; }
+.hub-edit-bar { position:absolute; left:8px; right:8px; top:8px; z-index:3; display:flex; align-items:center; gap:6px; padding:4px 6px 4px 4px;
+  border-radius:10px; background:color-mix(in srgb,var(--accent) 14%,var(--card)); border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line)); }
+.hub-edit-bar b { flex:1; min-width:0; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hub-edit-grip { width:30px; height:30px; display:grid; place-items:center; border:0; border-radius:7px; background:var(--accent); color:var(--accent-text);
+  font-size:16px; line-height:1; cursor:grab; touch-action:none; }
+.hub-edit-grip:active { cursor:grabbing; }
+.hub-edit-step { width:26px; height:26px; display:grid; place-items:center; border:1px solid var(--line); border-radius:7px; background:var(--card); color:var(--text); font:inherit; font-size:15px; line-height:1; cursor:pointer; }
+.hub-edit-step:hover { border-color:var(--accent); color:var(--accent); }
+.hub-edit-size { min-width:46px; text-align:center; font-size:11.5px; font-weight:700; color:var(--accent); }
+.hub-edit-grip:focus-visible, .hub-edit-step:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.hub-resize { position:absolute; top:52px; bottom:12px; right:-8px; z-index:3; width:16px; cursor:ew-resize; touch-action:none; }
+.hub-resize::before { content:""; position:absolute; left:6px; top:50%; width:4px; height:44px; translate:0 -50%; border-radius:99px; background:color-mix(in srgb,var(--accent) 55%,var(--line)); transition:background .15s, height .15s; }
+.hub-resize:hover::before, .is-resizing .hub-resize::before { background:var(--accent); height:72px; }
+.hub-widget.is-dragging { z-index:5; box-shadow:0 18px 40px rgba(0,0,0,.45), 0 0 0 2px var(--accent); transform:scale(1.01); }
+.hub-widget.is-resizing { box-shadow:0 0 0 2px var(--accent); }
+.hub-widget.is-resizing::after { content:attr(data-size-name); position:absolute; right:18px; bottom:14px; z-index:4; padding:3px 10px; border-radius:99px;
+  background:var(--accent); color:var(--accent-text); font-size:12px; font-weight:800; }
+body.hub-arranging, body.hub-arranging * { user-select:none; }
+@media(max-width:680px) {
+  .hub-widgets { grid-template-columns:1fr; }
+  .hub-widget { grid-column:1 / -1 !important; }
+  .hub-resize, .hub-edit-step, .hub-edit-size { display:none; }
+}
+
+/* "Wer ist heute dabei": quick absence buttons for today (they open the Plan's dialog, which saves) */
+.hub-away-quick { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:14px; padding-top:12px; border-top:1px dashed var(--line); }
+.hub-away-label { font-size:11.5px; font-weight:700; color:var(--muted); margin-right:2px; }
+.hub-away-btn { display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:99px; border:1px solid var(--line); background:var(--card);
+  color:var(--text); font-size:12px; font-weight:600; text-decoration:none; transition:border-color .15s, background .15s; }
+.hub-away-btn::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--muted); }
+.hub-away-day::before { background:#e5484d; }
+.hub-away-until::before { background:linear-gradient(90deg, transparent 50%, var(--late) 50%); border:1px solid var(--late); }
+.hub-away-from::before { background:linear-gradient(90deg, var(--late) 50%, transparent 50%); border:1px solid var(--late); }
+.hub-away-maybe::before { background:transparent; border:1.5px dashed var(--accent); }
+.hub-away-btn:hover, .hub-away-btn:focus-visible { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,var(--card)); text-decoration:none; }

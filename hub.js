@@ -7,18 +7,18 @@ const put = (k,v) => { try { localStorage.setItem(k,v); } catch {} };
 const drop = k => { try { localStorage.removeItem(k); } catch {} };
 const el = (tag,cls,text) => { const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n; };
 const CATALOG = [
-  {id:'today',title:'Heutiger Zeitplan',desc:'Zuletzt im Plan geladene Termine',size:'wide'},
-  {id:'availability',title:'Wer ist heute dabei',desc:'Abwesenheiten und Verspätungen von heute',size:'small'},
-  {id:'catchup',title:'Catch-up',desc:'Deine zuletzt geladenen offenen Folgen',size:'small'},
-  {id:'season',title:'Startet bald',desc:'Neue Serien, auf Wunsch nur deine',size:'wide'},
-  {id:'spotlight',title:'Anime im Rampenlicht',desc:'Wöchentlich ein Anime aus dem Guckplan',size:'small',visible:false},
-  {id:'games',title:'Minispiele',desc:'Direkt zu den Rätseln',size:'small'},
-  {id:'weekpulse',title:'Wochenradar',desc:'Deine volle und deine ruhige Anime-Nacht',size:'small'},
-  {id:'roulette',title:'Catch-up-Los',desc:'Eine offene Serie als spontaner Vorschlag',size:'small',visible:false},
-  {id:'hotseat',title:'Hot Seat',desc:'Wo eure echten AniList-Bewertungen auseinandergehen',size:'small',visible:false},
-  {id:'timemachine',title:'Zeitmaschine',desc:'Ein Besuch in euren archivierten Guckplänen',size:'small',visible:false},
-  {id:'onthisday',title:'An diesem Tag',desc:'Dein heutiges Datum in früheren Anime-Seasons',size:'small',visible:false},
-  {id:'note',title:'Notizzettel',desc:'Nur für dich auf diesem Gerät',size:'small'}
+  {id:'today',title:'Heutiger Zeitplan',desc:'Zuletzt im Plan geladene Termine',size:12},
+  {id:'availability',title:'Wer ist heute dabei',desc:'Abwesenheiten und Verspätungen von heute',size:6},
+  {id:'catchup',title:'Catch-up',desc:'Deine zuletzt geladenen offenen Folgen',size:6},
+  {id:'season',title:'Startet bald',desc:'Neue Serien, auf Wunsch nur deine',size:12},
+  {id:'spotlight',title:'Anime im Rampenlicht',desc:'Wöchentlich ein Anime aus dem Guckplan',size:6,visible:false},
+  {id:'games',title:'Minispiele',desc:'Direkt zu den Rätseln',size:6},
+  {id:'weekpulse',title:'Wochenradar',desc:'Deine volle und deine ruhige Anime-Nacht',size:6},
+  {id:'roulette',title:'Catch-up-Los',desc:'Eine offene Serie als spontaner Vorschlag',size:6,visible:false},
+  {id:'hotseat',title:'Hot Seat',desc:'Wo eure echten AniList-Bewertungen auseinandergehen',size:6,visible:false},
+  {id:'timemachine',title:'Zeitmaschine',desc:'Ein Besuch in euren archivierten Guckplänen',size:6,visible:false},
+  {id:'onthisday',title:'An diesem Tag',desc:'Dein heutiges Datum in früheren Anime-Seasons',size:6,visible:false},
+  {id:'note',title:'Notizzettel',desc:'Nur für dich auf diesem Gerät',size:6}
 ];
 const TOOLS = [
   ['catchup','Catch-up','./?view=catchup'],['preview','Season Preview','season-preview.html'],
@@ -87,6 +87,12 @@ const watchDay = () => { const c=Object.fromEntries(new Intl.DateTimeFormat('en-
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
 const readJson = key => { try { return JSON.parse(get(key)); } catch { return null; } };
 const standOf = saved => { const t=new Date(saved); return Number.isFinite(t.getTime()) ? t.toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'}) : 'aus dem Plan'; };
+// Widget sizes: columns on a 12-column grid (a third, half, two thirds, full). Old saves said "small"/"wide".
+const SIZES=[[4,'Klein'],[6,'Mittel'],[8,'Groß'],[12,'Voll']];
+const MIN_SIZE={today:6,season:6,shortcuts:6};
+const sizeOf=(w,saved)=>{const n=saved==='wide'?12:saved==='small'?6:Number(saved);const min=MIN_SIZE[w.id]||4;
+  return SIZES.some(([v])=>v===n)&&n>=min?n:Math.max(min,Number(w.size)||6);};
+const sizeName=n=>(SIZES.find(([v])=>v===n)||[,''])[1];
 const ids = new Set(CATALOG.map(w=>w.id));
 const STORE = 'hub.widgets.v1', TOOL_STORE = 'hub.selected.v1', NOTE_STORE = 'hub.note.v1';
 const defaults = () => CATALOG.map(w=>({...w,visible:w.visible!==false}));
@@ -95,7 +101,7 @@ try {
   const saved=JSON.parse(get(STORE));
   const unique = new Set();
   widgets = Array.isArray(saved) ? saved.filter(w=>w && ids.has(w.id) && !unique.has(w.id) && unique.add(w.id))
-    .map(w=>({...CATALOG.find(c=>c.id===w.id),visible:w.visible!==false,size:w.size==='wide'?'wide':'small'})) : [];
+    .map(w=>{const c=CATALOG.find(c=>c.id===w.id);return {...c,visible:w.visible!==false,size:sizeOf(c,w.size)};}) : [];
   for(const w of defaults())if(!unique.has(w.id))widgets.push(w);
 } catch {widgets=defaults();}
 let toolSelected;
@@ -549,8 +555,17 @@ function renderAvailability(panel){
     }
     panel.append(box);
   }
+  // today only: each button opens the Plan's Abwesend dialog for today with that kind picked; it saves there
+  const quick=el('div','hub-away-quick');
+  quick.append(el('span','hub-away-label','Heute für dich:'));
+  for(const [art,label,extra] of [['day','Heute weg',''],['until','Komme später','&uhr=21:00'],['from','Gehe früher','&uhr=22:00'],['maybe','Spontan da','']]){
+    const a=el('a','hub-away-btn hub-away-'+art,label);a.href=`./?view=week&abwesend=heute&art=${art}${extra}`;
+    a.title='Öffnet „Abwesend“ im Zeitplan für heute; dort wählst du dich aus und bestätigst';
+    quick.append(a);
+  }
+  panel.append(quick);
   const old=Date.now()-Number(snap.saved)>15*60*1000;
-  panel.append(el('p','hub-widget-foot',`Stand ${standOf(snap.saved)}${old?' · möglicherweise veraltet':''} · Nur eingetragene Meldungen, keine Bestätigung der tatsächlichen Anwesenheit.`));
+  panel.append(el('p','hub-widget-foot',`Stand ${standOf(snap.saved)}${old?' · möglicherweise veraltet':''} · Nur eingetragene Meldungen, keine Bestätigung der tatsächlichen Anwesenheit. Eintragen und bestätigen im Zeitplan.`));
 }
 function renderCatchup(panel){
   panel.append(header('Catch-up','Nachholen ↗','./?view=catchup','catchup'));
@@ -1301,9 +1316,9 @@ function renderEditor(){
     input.addEventListener('change',()=>{w.visible=input.checked;save();render();});
     label.append(input,el('span','',w.title));row.append(label);
     const size=el('select','hub-widget-size');size.setAttribute('aria-label',w.title+' Größe');
-    for(const [value,title] of [['small','Klein'],['wide','Breit']]){const opt=el('option','',title);opt.value=value;size.append(opt);}
-    size.value=w.size;
-    size.addEventListener('change',()=>{w.size=size.value;save();render();});
+    for(const [value,title] of SIZES.filter(([v])=>v>=(MIN_SIZE[w.id]||4))){const opt=el('option','',title);opt.value=String(value);size.append(opt);}
+    size.value=String(w.size);
+    size.addEventListener('change',()=>{w.size=Number(size.value);save();render();});
     row.append(size);
     for(const [label,offset] of [['↑',-1],['↓',1]]){
       const btn=el('button','',label);btn.type='button';btn.disabled=(offset<0&&i===0)||(offset>0&&i===widgets.length-1);
@@ -1323,7 +1338,79 @@ function renderEditor(){
     }
   }
 }
-let draggedId='';
+// Arranging: a bar with a handle to drag the widget anywhere (others make room live), an edge to pull for
+// its size (snaps to Klein/Mittel/Groß/Voll), and -/+ and arrow keys for the same without a mouse.
+const animateShift=(canvas,move)=>{
+  const before=new Map([...canvas.children].map(n=>[n,n.getBoundingClientRect()]));
+  move();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(const [n,r] of before){const now=n.getBoundingClientRect();const dx=r.left-now.left,dy=r.top-now.top;
+    if((dx||dy)&&!n.classList.contains('is-dragging'))n.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:180,easing:'ease-out'});}
+};
+function saveOrderFromDom(){
+  const order=[...$('hubWidgets').children].map(n=>n.dataset.widgetId);
+  const shown=order.map(id=>widgets.find(w=>w.id===id)).filter(Boolean);
+  widgets=[...shown,...widgets.filter(w=>!order.includes(w.id))];save();
+}
+function setSize(panel,w,n,commit){
+  const min=MIN_SIZE[w.id]||4;n=Math.max(min,n);
+  panel.style.setProperty('--span',n);panel.dataset.sizeName=sizeName(n);
+  const label=panel.querySelector('.hub-edit-size');if(label)label.textContent=sizeName(n);
+  if(commit&&w.size!==n){w.size=n;save();render();}
+}
+function arrangeControls(panel,w){
+  panel.classList.add('is-arranging');panel.dataset.sizeName=sizeName(w.size);
+  const bar=el('div','hub-edit-bar');
+  const grip=el('button','hub-edit-grip','⠿');grip.type='button';
+  grip.setAttribute('aria-label',w.title+' verschieben (ziehen oder Pfeiltasten)');grip.title='Ziehen zum Verschieben · Pfeiltasten';
+  const name=el('b','',w.title);
+  const smaller=el('button','hub-edit-step','−');smaller.type='button';smaller.setAttribute('aria-label',w.title+' kleiner');
+  const label=el('span','hub-edit-size',sizeName(w.size));
+  const bigger=el('button','hub-edit-step','+');bigger.type='button';bigger.setAttribute('aria-label',w.title+' größer');
+  const stepSize=dir=>{const list=SIZES.map(([v])=>v).filter(v=>v>=(MIN_SIZE[w.id]||4));const i=list.indexOf(w.size);const n=list[Math.max(0,Math.min(list.length-1,i+dir))];if(n!==undefined)setSize(panel,w,n,true);};
+  smaller.addEventListener('click',()=>stepSize(-1));bigger.addEventListener('click',()=>stepSize(1));
+  bar.append(grip,name,smaller,label,bigger);
+  const edge=el('span','hub-resize');edge.setAttribute('aria-hidden','true');edge.title='Ziehen für die Größe';
+  panel.append(bar,edge);
+  const canvas=$('hubWidgets');
+  // move: drag the handle; the widget under the pointer decides before or after
+  grip.addEventListener('pointerdown',e=>{
+    // listen on the page: moving the widget in the page would end a capture on the handle
+    if(e.button!==0)return;e.preventDefault();
+    panel.classList.add('is-dragging');document.body.classList.add('hub-arranging');
+    const move=ev=>{
+      const target=document.elementsFromPoint(ev.clientX,ev.clientY).map(n=>n.closest?.('.hub-widget')).find(n=>n&&n!==panel&&n.parentNode===canvas);
+      if(!target)return;
+      const r=target.getBoundingClientRect();
+      const sameRow=ev.clientY>r.top&&ev.clientY<r.bottom&&Math.abs(r.top-panel.getBoundingClientRect().top)<40;
+      const after=sameRow?ev.clientX>r.left+r.width/2:ev.clientY>r.top+r.height/2;
+      const ref=after?target.nextSibling:target;
+      if(ref===panel||(after?target.nextSibling===panel:target.previousSibling===panel))return;
+      animateShift(canvas,()=>canvas.insertBefore(panel,ref));
+    };
+    const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
+      panel.classList.remove('is-dragging');document.body.classList.remove('hub-arranging');saveOrderFromDom();render();};
+    document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+  });
+  grip.addEventListener('keydown',e=>{
+    const dir={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];if(!dir)return;e.preventDefault();
+    const sib=dir<0?panel.previousElementSibling:panel.nextElementSibling;if(!sib)return;
+    animateShift(canvas,()=>canvas.insertBefore(panel,dir<0?sib:sib.nextSibling));saveOrderFromDom();render();
+    document.querySelector(`[data-widget-id="${w.id}"] .hub-edit-grip`)?.focus();
+  });
+  // size: pull the right edge; snaps to the nearest size from the widget's minimum
+  edge.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;e.preventDefault();edge.setPointerCapture(e.pointerId);
+    const left=panel.getBoundingClientRect().left,col=(canvas.getBoundingClientRect().width+14)/12;
+    panel.classList.add('is-resizing');document.body.classList.add('hub-arranging');
+    let n=w.size;
+    const move=ev=>{const want=(ev.clientX-left+14)/col;const list=SIZES.map(([v])=>v).filter(v=>v>=(MIN_SIZE[w.id]||4));
+      n=list.reduce((best,v)=>Math.abs(v-want)<Math.abs(best-want)?v:best,list[0]);setSize(panel,w,n,false);};
+    const up=()=>{edge.removeEventListener('pointermove',move);edge.removeEventListener('pointerup',up);edge.removeEventListener('pointercancel',up);
+      panel.classList.remove('is-resizing');document.body.classList.remove('hub-arranging');setSize(panel,w,n,true);if(w.size===n)render();};
+    edge.addEventListener('pointermove',move);edge.addEventListener('pointerup',up);edge.addEventListener('pointercancel',up);
+  });
+}
 function render(){
   const canvas=$('hubWidgets'),editing=!$('hubEditor').hidden;
   // Rebuilding the editor after a checkbox/size/order change must not strand
@@ -1334,7 +1421,8 @@ function render(){
   const focusIndex=focusRow ? [...focusRow.querySelectorAll('input, select, button')].indexOf(active) : -1;
   canvas.replaceChildren();
   for(const w of widgets.filter(w=>w.visible)){
-    const panel=el('section','hub-widget hub-widget-'+w.id+(w.size==='wide'?' hub-widget-wide':''));
+    const panel=el('section','hub-widget hub-widget-'+w.id+(w.size===12?' hub-widget-wide':''));
+    panel.style.setProperty('--span',w.size);
     panel.dataset.widgetId=w.id;
     if(w.id==='today')renderToday(panel);
     if(w.id==='availability')renderAvailability(panel);
@@ -1348,13 +1436,7 @@ function render(){
     if(w.id==='timemachine')renderTimeMachine(panel);
     if(w.id==='onthisday')renderOnThisDay(panel);
     if(w.id==='note')renderNote(panel);
-    if(editing){
-      panel.draggable=true;panel.classList.add('hub-widget-draggable');
-      panel.addEventListener('dragstart',e=>{if(e.target.closest('textarea, input, button, a')){e.preventDefault();return;}draggedId=w.id;e.dataTransfer.setData('text/plain',w.id);e.dataTransfer.effectAllowed='move';});
-      panel.addEventListener('dragover',e=>{if(!draggedId||draggedId===w.id)return;e.preventDefault();e.dataTransfer.dropEffect='move';});
-      panel.addEventListener('drop',e=>{e.preventDefault();if(!draggedId||draggedId===w.id)return;const from=widgets.findIndex(x=>x.id===draggedId),to=widgets.findIndex(x=>x.id===w.id);if(from<0||to<0)return;const [item]=widgets.splice(from,1);widgets.splice(to,0,item);draggedId='';save();render();});
-      panel.addEventListener('dragend',()=>{draggedId='';});
-    }
+    if(editing)arrangeControls(panel,w);
     canvas.append(panel);
   }
   $('hubEmpty').hidden=canvas.children.length>0;

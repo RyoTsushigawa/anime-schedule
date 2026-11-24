@@ -876,3 +876,23 @@ const before = { next: { days: absentDays, rules: absentRules.map(canonRule) }, 
 storeAway({ days: withoutRun(absentDays, run, run.days), rules: absentRules.map(canonRule) }, run.days, `${who}: entfernt.`).then(ok => { if (ok) offerAwayUndo(before); });
 });
 
+// The Hub's "Wer ist heute dabei" opens this dialog for today with a kind already picked:
+// ?abwesend=heute&art=day|from|until|maybe&uhr=HH:MM. Nothing is saved until it's confirmed here,
+// and who is away is still picked by hand, as always. The link is cleared so a reload doesn't reopen it.
+(() => {
+  const q = new URLSearchParams(location.search);
+  if (q.get('abwesend') !== 'heute') return;
+  const kind = ['day', 'from', 'until', 'maybe'].includes(q.get('art')) ? q.get('art') : 'day';
+  const clock = /^\d{2}:\d{2}$/.test(q.get('uhr') || '') ? q.get('uhr') : '';
+  try { history.replaceState(null, '', location.pathname + '?view=week'); } catch {}
+  let tries = 0;
+  const open = () => {
+    // wait until the week is drawn, so the dialog knows the group
+    if (!document.querySelector('#list .day[data-date]') && ++tries < 50) return setTimeout(open, 300);
+    openAway(isoDay(watchEvening()));
+    awayCal.mode = kind;
+    if (clock) $('awayClock').value = clock;
+    drawAwayEditor();
+  };
+  setTimeout(open, 0);
+})();

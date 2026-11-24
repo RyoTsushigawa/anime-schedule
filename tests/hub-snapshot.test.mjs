@@ -67,12 +67,12 @@ test('widget size changes retain keyboard focus in the editor',async()=>{
     const row=dom.window.document.querySelector('[data-hub-id="today"]');
     const select=row.querySelector('select');
     select.focus();
-    select.value='small';
+    select.value='6'; // Mittel (sizes are columns of a 12-column grid)
     select.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
     const replacement=dom.window.document.querySelector('[data-hub-id="today"] select');
     assert.notEqual(replacement,select,'the editor has re-rendered');
     assert.equal(dom.window.document.activeElement,replacement);
-    assert.equal(replacement.value,'small');
+    assert.equal(replacement.value,'6');
   } finally { await settled(); dom.window.close(); }
 });
 
