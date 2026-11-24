@@ -42,3 +42,30 @@ test('Zeitmaschine shows an archived show without a script error (cover lookup)'
     assert.deepEqual(errors,[]);
   }finally{await settled();dom.window.close();}
 });
+
+// Polish (24 Nov): when you're already away all day, one line replaces the four quick buttons; the private note is off by default
+const watchDay=()=>{
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+  const day=new Date(parts.year+'-'+parts.month+'-'+parts.day+'T12:00:00Z');
+  if(+parts.hour<6)day.setUTCDate(day.getUTCDate()-1);
+  return day.toISOString().slice(0,10);
+};
+const snap=away=>({date:watchDay(),saved:Date.now(),mode:'group',rows:[],days:[],people:[{name:'Belly',kind:away?'away':'',note:away?'ganztägig':''},{name:'Rei'}]});
+test('Wer ist heute dabei: already away all day → one line with "Ändern" instead of the quick buttons', async()=>{
+  const away=hub({soloPerson:'Belly','hub.today.v1':snap(true)}), here=hub({soloPerson:'Belly','hub.today.v1':snap(false)});
+  try{
+    const quick=d=>d.window.document.querySelector('[data-widget-id="availability"] .hub-away-quick');
+    assert.match(quick(away).textContent,/Du bist heute als abwesend eingetragen\..*Ändern/);
+    assert.equal(quick(away).querySelectorAll('a').length,1);
+    assert.match(quick(away).querySelector('a').href,/awayPerson=Belly/);
+    assert.equal(quick(here).querySelectorAll('a').length,4);
+  }finally{await settled();away.window.close();here.window.close();}
+});
+test('the private Notizzettel is not on the Hub by default, but can be switched on', async()=>{
+  const dom=hub({});
+  try{
+    assert(!dom.window.document.querySelector('[data-widget-id="note"]'));
+    dom.window.document.getElementById('hubCustomize').click();
+    assert(dom.window.document.querySelector('[data-hub-id="note"] input'));
+  }finally{await settled();dom.window.close();}
+});

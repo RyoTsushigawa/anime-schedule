@@ -81,6 +81,8 @@ test('Hub data updates do not destroy typed notes or editor controls',async()=>{
   const dom=new JSDOM(html,{url:'https://example.test/hub.html',runScripts:'outside-only',pretendToBeVisual:true});
   try {
     dom.window.fetch=async()=>({ok:false,json:async()=>null});
+    // the note is off by default since 24 Nov; this person switched it on
+    dom.window.localStorage.setItem('hub.widgets.v1',JSON.stringify([{id:'note',visible:true,size:6}]));
     dom.window.eval(read('hub.js'));
     dom.window.document.getElementById('hubCustomize').click();
     const textarea=dom.window.document.querySelector('.hub-note-area');
