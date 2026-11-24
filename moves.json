@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-24T21:11:48.776Z",
+ "updated": "2026-11-24T22:46:13.163Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -151,11 +151,11 @@
   },
   {
    "day": "2026-11-24",
+   "maybe": true,
+   "reason": "Madoka Movie",
    "people": [
     "MaRyo"
-   ],
-   "maybe": true,
-   "reason": "Madoka Movie"
+   ]
   },
   {
    "day": "2026-11-24",
@@ -165,10 +165,10 @@
   },
   {
    "day": "2026-11-24",
+   "reason": "Madoka",
    "people": [
     "Belly"
-   ],
-   "reason": "Madoka"
+   ]
   },
   {
    "day": "2026-11-25",
@@ -303,7 +303,7 @@
   },
   {
    "day": "2026-12-17",
-   "from": "20:00",
+   "reason": "Mitgliederversammlung Handball",
    "people": [
     "Rei"
    ]
