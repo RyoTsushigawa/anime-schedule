@@ -24,6 +24,15 @@ test('a show whose last episode aired last week is left out quietly, before AniL
   assert.doesNotMatch(p.$('planReadinessList').textContent, /Gamma/);
 });
 
+test('the last episode is due before the week (count and weekly dates known): left out at once, without waiting for AniList', async t => {
+  const p = await openPage({ streams: streams({ next: { episode: 10, at: sec(2026, 9, 11, 20) }, airings: [{ episode: 10, at: sec(2026, 9, 11, 20) }], airingStatus: { status: 'RELEASING', episodes: 12 } }) });
+  t.after(() => p.close());
+  await p.settle(600);
+  assert.equal(gammaShown(p), false);
+  assert.doesNotMatch(warnings(p), /unbestätigt|geprüft/);
+  assert.equal(p.run(`aniNext.has('3')`), false);
+});
+
 test('nothing more announced after the last episode (end of a cour, episode count unknown): no warning either', async t => {
   const p = await openPage({ media: { 3: { episodes: null } }, streams: streams({ next: null, airings: [{ episode: 8, at: sec(2026, 9, 22, 20) }] }) });
   t.after(() => p.close());
