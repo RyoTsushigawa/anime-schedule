@@ -644,7 +644,7 @@ try {
     // Other pages sharing common.js can now use the same association.
   }
   const groups = transferPreview(aniEntries, malResult.entries), found = groups.reduce((n, g) => n + g.items.length, 0);
-  $('transferIntro').textContent = (note ? note + ' ' : '') + (found ? `${aniEntries.length} Einträge auf AniList, ${malResult.entries.length} auf MyAnimeList. Angehakte Einträge kannst du unten auf MyAnimeList übernehmen; sonst wird nichts geändert.` : 'Beide Listen stimmen überein ✓');
+  $('transferIntro').textContent = (note ? note + ' ' : '') + (found ? `${aniEntries.length} Einträge auf AniList, ${malResult.entries.length} auf MyAnimeList. Angehakte Einträge kannst du unten sofort auf MyAnimeList übernehmen. Danach gleicht die Seite beide Listen automatisch ab, ohne etwas zu löschen oder Folgen zurückzusetzen.` : 'Beide Listen stimmen überein ✓');
   // N59: a tick per entry that can be copied (AniList's status and episode go to MyAnimeList), and one per section for all
   const row = i => { const n = i.copy ? transferItems.push(i) - 1 : -1;
     return `<li>${n >= 0 ? `<input type="checkbox" class="transfer-pick" data-copy="${n}" aria-label="${esc(i.title)} übernehmen">` : ''}<a href="${safeUrl(i.url)}" target="_blank" rel="noopener"><b>${esc(i.title)}</b></a><span>${esc(i.text)}</span></li>`; };
