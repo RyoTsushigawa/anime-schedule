@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
 import {openPage} from './harness.mjs';
+// the Hub keeps loading in the background (seasons.json …) and redraws when that arrives: let it finish before closing the page
+const settled=()=>new Promise(r=>setTimeout(r,30));
 
 const read = filename=>readFileSync(new URL('../'+filename,import.meta.url),'utf8');
 function hub(initial={}) {
@@ -16,7 +18,7 @@ function hub(initial={}) {
   dom.window.eval(read('hub.js'));
   return dom;
 }
-test('new widgets appear in the editor and respect saved visibility',()=>{
+test('new widgets appear in the editor and respect saved visibility',async()=>{
   const dom=hub({'hub.widgets.v1':[
     {id:'availability',visible:false,size:'small'},
     {id:'catchup',visible:true,size:'wide'}
@@ -30,9 +32,9 @@ test('new widgets appear in the editor and respect saved visibility',()=>{
     check.checked=true;
     check.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
     assert(dom.window.document.querySelector('[data-widget-id="availability"]'));
-  }finally{dom.window.close();}
+  }finally{await settled();dom.window.close();}
 });
-test('availability uses current day coordination from the Plan and makes no network call',()=>{
+test('availability uses current day coordination from the Plan and makes no network call',async()=>{
   const now=new Date();
   const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
     timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'
@@ -54,9 +56,9 @@ test('availability uses current day coordination from the Plan and makes no netw
     assert.match(section.textContent,/Ab 20:00/);
     assert.match(section.textContent,/15 Min/);
     assert(section.querySelector('a[href="./?view=week"]'));
-  }finally{dom.window.close();}
+  }finally{await settled();dom.window.close();}
 });
-test('Catch-up widget shows only a local summary and links to Catch-up',()=>{
+test('Catch-up widget shows only a local summary and links to Catch-up',async()=>{
   const snap={saved:Date.now(),owner:'MaRyo',provider:'AniList',
     open:16,series:4,next:[{title:'Series Alpha',open:8},{title:'Series Beta',open:4}]};
   const dom=hub({'hub.catchup.v1':snap});
@@ -66,18 +68,18 @@ test('Catch-up widget shows only a local summary and links to Catch-up',()=>{
     assert.match(section.textContent,/4 Serien/);
     assert.match(section.textContent,/Series Alpha/);
     assert(section.querySelector('a[href="./?view=catchup"]'));
-  }finally{dom.window.close();}
+  }finally{await settled();dom.window.close();}
 });
-test('both widgets explain missing data instead of showing invented counts',()=>{
+test('both widgets explain missing data instead of showing invented counts',async()=>{
   const dom=hub();
   try{
     const availability=dom.window.document.querySelector('[data-widget-id="availability"]');
     const catchup=dom.window.document.querySelector('[data-widget-id="catchup"]');
     assert.match(availability.textContent,/Öffne den Zeitplan/);
     assert.match(catchup.textContent,/Öffne Catch-up/);
-  }finally{dom.window.close();}
+  }finally{await settled();dom.window.close();}
 });
-test('Plan contains read-only coordinator snapshot and no server writes from Hub',()=>{
+test('Plan contains read-only coordinator snapshot and no server writes from Hub',async()=>{
   const app=read('app.js'),hub=read('hub.js');
   assert.match(app,/const coordination=\{/);
   assert.match(app,/absencesForDay\(day\.dataset\.date\)/);
@@ -85,7 +87,7 @@ test('Plan contains read-only coordinator snapshot and no server writes from Hub
   assert.match(app,/delaysOf\(day\.dataset\.date\)/);
   assert(!/anilist\(|anilistAsMe\(/.test(hub));
 });
-test('Catch-up snapshot never stores a friends list',()=>{
+test('Catch-up snapshot never stores a friends list',async()=>{
   const source=read('app-catchup.js');
   assert.match(source,/if \(shown==='catchup' && !friend && \(local \|\|/);
   assert.match(source,/user\.toLowerCase\(\)===auth\.name\.toLowerCase\(\)/);

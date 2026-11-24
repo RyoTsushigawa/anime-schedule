@@ -29,14 +29,16 @@ test('legacy start dates reconstruct correct weekday and episode, excluding futu
 
 test('layout without Tag column derives recurrence from Startdatum',()=>{
  const rows=[['Anime','Start Datum','Uhrzeit'],['Older show','06.10.2020','20:15']];
- const out=onThisDayExtract(rows,2020,new Date(Date.UTC(2020,10,27,12)));
+ // Tuesday 27 Oct 2020 is the fourth Tuesday from 6 Oct (JavaScript months start at 0: 9 = October)
+ const out=onThisDayExtract(rows,2020,new Date(Date.UTC(2020,9,27,12)));
  assert.equal(out.shows.length,1);
  assert.equal(out.shows[0].episode,4);
 });
 
 test('Hot Seat accepts real AniList account names and re-renders cached results',()=>{
  assert.match(source,/\^\[A-Za-z0-9_-\]\{1,50\}\$/);
- assert.match(source,/if\(cached\)\{hotSeatData=cached;refreshDataWidgets\(\);return;\}/);
+ // a cached result is reused only when it has rows (an empty one must not block a fresh load)
+ assert.match(source,/if\(cached\?\.rows\?\.length\)\{hotSeatData=cached;refreshDataWidgets\(\);return;\}/);
 });
 
 test('old season rosters preserve Ryo and Marvin as two separate historical people',()=>{

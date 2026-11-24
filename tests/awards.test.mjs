@@ -253,7 +253,7 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
   assert.deepEqual(sent.map(s => [s.person, s.headers['X-AniList-Token']]), [['Ryo', 'ryo-token']]);
   // Marvin's account isn't in this browser: connect AniList, no PIN
   byId('awardsPerson').value = 'Marvin'; byId('awardsPerson').dispatchEvent(new window.Event('change')); await tick();
-  assert.match(byId('awardsIdentity').textContent, /Marvin meldet sich mit AniList an.*milkyway95/);
+  assert.match(byId('awardsIdentity').textContent, /Marvin verbindet ein hinterlegtes AniList- oder MyAnimeList-Konto.*milkyway95/);
   assert.equal(byId('awardsSubmit').disabled, true);
   // Rei has no AniList: a PIN
   byId('awardsPerson').value = 'Rei'; byId('awardsPerson').dispatchEvent(new window.Event('change')); await tick();
