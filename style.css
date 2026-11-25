@@ -769,7 +769,6 @@ font-size: 13px;
 .tool-back:hover, .tool-back:focus-visible { border-color: var(--accent); text-decoration: none; }
 .tool-back img { border-radius: 5px; }
 header .brand h1 + div { color: var(--muted); font-size: 12px; }
-.tool-tag { color: var(--muted); font-size: 12px; }
 .tool-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .tool-links a { padding: 7px 10px; border: 1px solid transparent; border-radius: 99px; color: var(--muted); font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .tool-links a:hover, .tool-links a:focus-visible { border-color: var(--line); color: var(--accent); text-decoration: none; }
