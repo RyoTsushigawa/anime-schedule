@@ -1,6 +1,5 @@
 /* Watch-Planer: settings in a sidebar next to the result (desktop), stacked below 1000px */
 main.planner { max-width: 1320px; display: grid; grid-template-columns: 328px minmax(0, 1fr); gap: 22px; align-items: start; }
-header .bar { max-width: 1288px; }
 .plan-setup { display: grid; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; gap: 10px; }
 @media (min-width: 1001px) {
   .plan-setup:not(:has(.plan-settings[open])) { position: sticky; top: 72px; }

@@ -764,8 +764,16 @@ color: var(--muted);
 font-size: 13px;
 }
 .catchup-summary .friend-view { margin: 0; }
-header .bar .tool-back { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px 4px 8px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--text); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+/* One header for every tool page: back pill ("Zum Plan" / "Spiele"), then the name and a muted line under it */
+.tool-back { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px 4px 8px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--text); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.tool-back:hover, .tool-back:focus-visible { border-color: var(--accent); text-decoration: none; }
 .tool-back img { border-radius: 5px; }
+header .brand h1 + div { color: var(--muted); font-size: 12px; }
+.tool-tag { color: var(--muted); font-size: 12px; }
+.tool-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.tool-links a { padding: 7px 10px; border: 1px solid transparent; border-radius: 99px; color: var(--muted); font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.tool-links a:hover, .tool-links a:focus-visible { border-color: var(--line); color: var(--accent); text-decoration: none; }
+@media (max-width: 560px) { .tool-links { flex-wrap: nowrap; gap: 0; } .tool-links a { padding: 6px; font-size: 11px; } }
 .busy-remove, #busyReload { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .controls-left > .segmented:first-child { border-radius: 12px; }
 .controls-left > .segmented:first-child button { border-radius: 9px; }
@@ -1855,7 +1863,7 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
 
 /* U: the tool pages' line under the name stays on one line on a phone, like the Watch-Planer */
 @media (max-width: 560px) {
- header .brand h1 + div { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ header .brand h1 + div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
  header .brand { min-width: 0; }
 }
 

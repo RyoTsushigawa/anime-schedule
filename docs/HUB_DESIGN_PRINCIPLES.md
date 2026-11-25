@@ -55,6 +55,7 @@ The user's actual **23 Nov 2026 Plan screenshot** is the reference: a compact tw
 - Optional private “Notizzettel” widget; local to this browser/device.
 - Current Hub personalization is *browser-local*, not per-account or cloud-synced. Theme/personal accent is inherited from site preferences.
 - **No completed migration/removal of More-menu tools** based on Hub replacements yet.
+- 25 Nov 2026: every tool page, the Hub, Museum, Season Club and Season Preview share one header (back pill "Zum Plan", or "Spiele" on the games, then name and a muted line). Tool pages open in the same tab from Mehr. The Hub's Plan link is that same pill (`./?view=week`).
 - 24 Nov 2026 polish: on desktop the widgets are packed (a short widget no longer leaves a gap beside a tall one; the next widget that fits moves up), plain rows while arranging. The private Notizzettel is off by default (idea 7), still available in "Widgets anpassen". When you're already away all day, "Wer ist heute dabei" shows one line with "Ändern" instead of the four quick buttons.
 
 ### Ideas explicitly discussed but **NOT implemented**

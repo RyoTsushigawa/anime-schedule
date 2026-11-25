@@ -1,8 +1,5 @@
 .advent-page {--advent-gold:#b77d29;}
 :root[data-theme="dark"] .advent-page {--advent-gold:#e9c48b;}
-.advent-page header {position:static;background:transparent;border-bottom:1px solid var(--line);}
-.advent-page header .bar {max-width:1080px;margin:auto;justify-content:space-between;gap:16px;padding:18px 24px;}
-.advent-wordmark {font-size:12px;color:var(--muted);}
 .advent-main {max-width:1080px;margin:0 auto;padding:0 24px 32px;}
 .advent-hero {position:relative;padding:54px 0 36px;}
 .advent-eyebrow {font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--advent-gold);text-transform:uppercase;}
@@ -42,7 +39,7 @@
 .advent-prompt-note {color:var(--muted);font-size:13px;}
 #adventDone {margin-top:16px;}
 @media(max-width:760px){.advent-grid{grid-template-columns:repeat(4,minmax(0,1fr));}.advent-spark{right:0;font-size:50px;top:12px;}}
-@media(max-width:480px){.advent-page header .bar{padding:14px 16px;}.advent-wordmark{display:none;}.advent-main{padding:0 16px 24px;}.advent-hero{padding:36px 0 28px;}.advent-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}.advent-door{min-height:112px;padding:14px;border-radius:14px;}.advent-door .door-number{font-size:27px;}.advent-progress{font-size:11px;flex-wrap:wrap;}.advent-dialog{padding:24px;}.advent-dialog h2{font-size:25px;}}
+@media(max-width:480px){.advent-wordmark{display:none;}.advent-main{padding:0 16px 24px;}.advent-hero{padding:36px 0 28px;}.advent-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}.advent-door{min-height:112px;padding:14px;border-radius:14px;}.advent-door .door-number{font-size:27px;}.advent-progress{font-size:11px;flex-wrap:wrap;}.advent-dialog{padding:24px;}.advent-dialog h2{font-size:25px;}}
 @media(prefers-reduced-motion:reduce){.advent-door{transition:none;}.advent-door:not([aria-disabled="true"]):hover{transform:none;}}
 
 .advent-snow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}.advent-snow[hidden]{display:none;}.advent-page header,.advent-main{position:relative;z-index:1;}.advent-snow span{position:absolute;top:-15px;left:var(--x);font-size:var(--size);color:var(--text);opacity:.24;animation:advent-fall var(--duration) var(--delay) linear infinite;}.advent-snow.paused span{animation-play-state:paused;}@keyframes advent-fall{to{transform:translate(32px,calc(100vh + 30px));}}@media(prefers-reduced-motion:reduce){.advent-snow{display:none;}}

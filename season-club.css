@@ -1,9 +1,5 @@
 /* Season Club: CSS-drawn colour, existing official anime covers only. */
 .club-page{background:var(--bg);color:var(--text);min-height:100vh}
-.club-header{max-width:1120px;margin:auto;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.club-back{color:var(--text);text-decoration:none;font-weight:650;font-size:13px}
-.club-back:hover{color:var(--accent)}
-.club-brand{font-size:11px;font-weight:900;letter-spacing:.2em;color:var(--accent)}
 .club-main{max-width:1030px;margin:auto;padding:20px 22px 70px}
 .club-mast{border-radius:23px;padding:36px 32px;background:radial-gradient(ellipse at top right,color-mix(in srgb,#b171ed 28%,transparent),transparent 62%),linear-gradient(140deg,color-mix(in srgb,var(--accent) 12%,var(--card)),var(--card));border:1px solid var(--line)}
 .club-mast h1{margin:8px 0 12px;font-size:clamp(27px,4vw,45px);letter-spacing:-.04em;line-height:1.08}
