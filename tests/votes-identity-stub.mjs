@@ -7,6 +7,8 @@ globalThis.fetch = async (url, init = {}) => {
   if (/wrapped-profiles\.json/.test(u)) return new Response(JSON.stringify(PROFILES));
   if (/anilist-ids\.json/.test(u)) return new Response(JSON.stringify({ ids: { 101: 'RyoTsushigawa', 102: 'MilkyWay95', 103: 'TerraAni' } }));
   if (u === 'https://graphql.anilist.co') {
+    // like AniList: a request from the helper without a User-Agent is turned away
+    if (!new Headers(init.headers).get('User-Agent')) return new Response(JSON.stringify({ errors: [{ message: 'Forbidden' }] }), { status: 403 });
     // New-season draft validation asks AniList whether a pick has a PREQUEL.
     const payload = JSON.parse(init.body || '{}');
     if (payload.query?.includes('media(id_in:$ids')) {

@@ -803,11 +803,17 @@ async function clubCheckSequels(ids){
   const query='query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids,type:ANIME){ id relations { edges { relationType } } } } }';
   const excluded=new Set();
   for(let i=0;i<ids.length;i+=50){
-    let response;
-    try{response=await fetch('https://graphql.anilist.co',{method:'POST',
-      headers:{'Content-Type':'application/json','Accept':'application/json'},
-      body:JSON.stringify({query,variables:{ids:ids.slice(i,i+50)}}),
-      signal:AbortSignal.timeout(12000)});}catch{fail(503,'Fortsetzungsprüfung momentan nicht erreichbar. Bitte später erneut versuchen.');}
+    // AniList turns away requests without a User-Agent (see the login check); one retry for a busy moment
+    let response=null;
+    for(let attempt=0;attempt<2;attempt++){
+      if(attempt)await new Promise(r=>setTimeout(r,1500));
+      try{response=await fetch('https://graphql.anilist.co',{method:'POST',
+        headers:{'Content-Type':'application/json','Accept':'application/json','User-Agent':'anime-season-preview-votes (Cloudflare Worker)'},
+        body:JSON.stringify({query,variables:{ids:ids.slice(i,i+50)}}),
+        signal:AbortSignal.timeout(12000)});}catch{response=null;continue;}
+      if(response.ok||(response.status!==429&&response.status<500))break;
+    }
+    if(!response)fail(503,'Fortsetzungsprüfung momentan nicht erreichbar. Bitte später erneut versuchen.');
     if(!response.ok)fail(503,'AniList-Fortsetzungsprüfung momentan nicht erreichbar (HTTP '+response.status+').');
     const data=(await response.json().catch(()=>({})))?.data?.Page?.media;
     if(!Array.isArray(data)||ids.slice(i,i+50).some(id=>!data.some(m=>m?.id===id)))
@@ -844,12 +850,18 @@ async function clubCatalog(env,season){
  let response;
  try{response=await fetch(base+'seasons.json',{signal:AbortSignal.timeout(10000)});}catch{fail(503,'Season-Katalog ist gerade nicht erreichbar.');}
  if(!response.ok)fail(503,'Season-Katalog ist gerade nicht erreichbar.');
- const items=(await response.json().catch(()=>({})))?.seasons?.[part];
+ const seasons=(await response.json().catch(()=>({})))?.seasons,items=seasons?.[part];
  if(!Array.isArray(items))fail(400,'Für diese Season gibt es noch keinen Anime-Katalog.');
+ const idOf=item=>Number(str(item?.cover).match(/\/cover\/(?:small|medium|large)\/bx?(\d+)-/)?.[1])||0;
+ // leftovers from the season before (second cours, shows that started in the autumn) don't count, as on the page
+ const order=['winter','spring','summer','fall'],[name,year]=part.split('-'),i=order.indexOf(name);
+ const prior=seasons?.[i?order[i-1]+'-'+year:'fall-'+(Number(year)-1)];
+ const before=new Set((Array.isArray(prior)?prior:[]).map(idOf).filter(Boolean));
+ const early=clubSeason(season).start-14*86400000;
  const ids=new Map();
  for(const item of items){
-  const match=str(item.cover).match(/\/cover\/(?:small|medium|large)\/bx?(\d+)-/);
-  if(match)ids.set(Number(match[1]),item);
+  const id=idOf(item);
+  if(id&&!before.has(id)&&!(Number(item.premiere)*1000<early))ids.set(id,item);
  }
  return ids;
 }

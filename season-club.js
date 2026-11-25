@@ -13,7 +13,7 @@ const questions=[
 let catalog={},entries=[],jar=null,draft=null,api='',selected=[],person='',updating=false,clubConnected=false,clubConnectionError='',draftSelectionOwner='',sequelChecking=false;
 const sequelTitle=title=>/(?:\b(?:season|staffel|part|cour|saison)\s*(?:[2-9]|1[0-9])\b|\b(?:[2-9](?:nd|rd|th)?|1[0-9](?:th)?)\s*(?:season|part|cour)\b|\b(?:second|third|fourth|fifth)\s+season\b|\b(?:II|III|IV|V)\s*$)/i.test(String(title||''));
 const excludedSequels=new Set();
-let sequelCheckError='';
+let sequelCheckError='',draftSaveError='';
 async function checkDraftSequels(){
   sequelChecking=true;sequelCheckError='';drawDraft();
   const ids=entries.map(e=>e.id);
@@ -66,7 +66,11 @@ function options(select,value=''){
 }
 function selectedSeason(){return $('clubSeason').value;}
 function catalogFor(key){
- entries=(catalog[key]||[]).map(x=>({...x,id:idOf(x)})).filter(x=>x.id);
+ // leftovers from the season before (second cours, shows that started in the autumn) don't count
+ const [name,year]=key.split('-'),order=['winter','spring','summer','fall'],i=order.indexOf(name);
+ const before=new Set((catalog[i?order[i-1]+'-'+year:'fall-'+(Number(year)-1)]||[]).map(idOf).filter(Boolean));
+ const early=seasonStart(key)-14*86400000;
+ entries=(catalog[key]||[]).map(x=>({...x,id:idOf(x)})).filter(x=>x.id&&!before.has(x.id)&&!(x.premiere*1000<early));
  entries=[...new Map(entries.map(x=>[x.id,x])).values()].sort((a,b)=>label(a).localeCompare(label(b),'de'));
  for(const x of entries)if(sequelTitle(x.english)||sequelTitle(x.romaji))excludedSequels.add(x.id);
 }
@@ -184,7 +188,7 @@ function drawDraft(){
   const owner=picked.get(e.id),mine=owner===person;
   const btn=document.createElement('button');btn.type='button';btn.className='club-draft-choice';
   btn.dataset.id=String(e.id);
-  btn.setAttribute('aria-pressed',String(mine));
+  btn.setAttribute('aria-pressed',String(selected.includes(e.id)));
   btn.disabled=locked||!!(owner&&!mine)||!Identity.canAct(person);
   const picture=cover(e);
   if(picture){const img=document.createElement('img');img.src=picture;img.alt='';img.loading='lazy';btn.append(img);}
@@ -194,7 +198,7 @@ function drawDraft(){
    else if(selected.length<4)selected.push(e.id);
    else {status('Jedes Team hat höchstens vier Anime.');return;}
    box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(selected.includes(Number(b.dataset.id)))));
-   saveDraft();
+   saveDraft();draftSaveError='';
    drawDraftSave(locked);
   });
   box.append(btn);
@@ -213,6 +217,7 @@ function drawDraftSave(locked){
    : sequelChecking?'Prüfe Anime auf Fortsetzungen …'
    : sequelCheckError?'Fortsetzungsprüfung fehlt: '+sequelCheckError+'. Bitte erneut prüfen.'
    : !selected.length?'Wähle bis zu vier neue Anime (keine Fortsetzungen).'
+   : draftSaveError?'Nicht gespeichert: '+draftSaveError
    : 'Bereit: '+selected.length+' von 4 Anime · Fortsetzungen sind ausgeschlossen.';
  $('draftSave').disabled=locked||!verified||!clubConnected||sequelChecking||!!sequelCheckError||!selected.length;
  $('draftSave').textContent=locked?'Draft geschlossen':'Team speichern ('+selected.length+'/4)';
@@ -293,8 +298,8 @@ $('draftSave').onclick=async()=>{
  if(!person||!Identity.canAct(person)){status('Bitte zuerst deine Person bestätigen.');return;}
  if(!selected.length){status('Wähle mindestens einen Anime für dein Team.');return;}
  $('draftSave').disabled=true;
- try{draft=await request('draft',{ids:selected});try{sessionStorage.removeItem('club.draft.draft:'+draftSelectionOwner);}catch{}drawDraft();status('Dein Team ist gruppenweit gespeichert.');}
- catch(error){status('Team nicht gespeichert: '+error.message+' · aktualisiere die Liste.');}
+ try{draft=await request('draft',{ids:selected});draftSaveError='';try{sessionStorage.removeItem('club.draft.draft:'+draftSelectionOwner);}catch{}drawDraft();status('Dein Team ist gruppenweit gespeichert.');}
+ catch(error){draftSaveError=error.message;status('Team nicht gespeichert: '+error.message+' · aktualisiere die Liste.');}
  finally{drawDraft();}
 };
 start().catch(e=>status('Season Club konnte nicht gestartet werden: '+e.message));
