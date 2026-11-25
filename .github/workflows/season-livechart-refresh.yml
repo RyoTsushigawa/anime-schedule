@@ -43,11 +43,15 @@ jobs:
             console.log(key+': '+ids+'/'+list.length+' LiveChart IDs');
           }
           NODE
+      - name: Sequels for the Season Club draft (season-sequels.json)
+        # a failure keeps last week's list; the votes helper checks every saved team itself
+        continue-on-error: true
+        run: node tools/season-sequels.mjs
       - name: Commit metadata refresh only
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add seasons.json
+          git add seasons.json season-sequels.json
           if ! git diff --cached --quiet; then
             git commit -m "Refresh LiveChart season metadata and direct anime links"
             # other runs push to main too: put this commit on top of theirs (this run's seasons.json wins)

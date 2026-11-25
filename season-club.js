@@ -10,38 +10,11 @@ const questions=[
  ['disappointment','🌧 Die Enttäuschung','Welcher Hype hält am Ende nicht stand?'],
  ['underdog','💎 Geheimtipp','Welchen Anime werden andere übersehen?']
 ];
-let catalog={},entries=[],jar=null,draft=null,api='',selected=[],person='',updating=false,clubConnected=false,clubConnectionError='',draftSelectionOwner='',sequelChecking=false;
+let catalog={},entries=[],jar=null,draft=null,api='',selected=[],person='',updating=false,clubConnected=false,clubConnectionError='',draftSelectionOwner='',sequelIds={};
 const sequelTitle=title=>/(?:\b(?:season|staffel|part|cour|saison)\s*(?:[2-9]|1[0-9])\b|\b(?:[2-9](?:nd|rd|th)?|1[0-9](?:th)?)\s*(?:season|part|cour)\b|\b(?:second|third|fourth|fifth)\s+season\b|\b(?:II|III|IV|V)\s*$)/i.test(String(title||''));
 const excludedSequels=new Set();
-let sequelCheckError='',draftSaveError='';
-async function checkDraftSequels(){
-  sequelChecking=true;sequelCheckError='';drawDraft();
-  const ids=entries.map(e=>e.id);
-  const cacheKey='club.sequelCheck.v1:'+selectedSeason();
-  let cached=null;
-  try{cached=JSON.parse(sessionStorage.getItem(cacheKey)||'null');}catch{}
-  if(cached&&Date.now()-cached.at<12*3600000&&Array.isArray(cached.ids)){
-    cached.ids.forEach(id=>excludedSequels.add(id));
-    sequelChecking=false;drawDraft();return;
-  }
-  const found=[];
-  const query='query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids,type:ANIME){ id relations { edges { relationType } } } } }';
-  try{
-    for(let i=0;i<ids.length;i+=50){
-      const batch=ids.slice(i,i+50);
-      const res=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({query,variables:{ids:batch}}),signal:AbortSignal.timeout(12000)});
-      if(!res.ok)throw Error('AniList HTTP '+res.status);
-      const data=(await res.json()).data?.Page?.media;
-      if(!Array.isArray(data)||batch.some(id=>!data.some(e=>e?.id===id)))throw Error('AniList liefert unvollständige Anime-Daten');
-      for(const entry of data)if(entry.relations?.edges?.some(e=>e.relationType==='PREQUEL')){
-        excludedSequels.add(entry.id);found.push(entry.id);
-      }
-    }
-    try{sessionStorage.setItem(cacheKey,JSON.stringify({at:Date.now(),ids:found}));}catch{}
-  }catch(e){sequelCheckError=e.message||'AniList nicht erreichbar';}
-  finally{sequelChecking=false;drawDraft();}
-}
+// sequels per season (AniList PREQUEL), worked out on GitHub: season-sequels.json; the helper checks again on save
+let draftSaveError='';
 const idOf=x=>Number(String(x.cover||'').match(/\/cover\/(?:small|medium|large)\/bx?(\d+)-/)?.[1])||0;
 const cover=x=>/^https:\/\/s4\.anilist\.co\//.test(x?.cover||'')?x.cover:'';
 const label=x=>x?.english||x?.romaji||'Unbekannt';
@@ -73,6 +46,7 @@ function catalogFor(key){
  entries=(catalog[key]||[]).map(x=>({...x,id:idOf(x)})).filter(x=>x.id&&!before.has(x.id)&&!(x.premiere*1000<early));
  entries=[...new Map(entries.map(x=>[x.id,x])).values()].sort((a,b)=>label(a).localeCompare(label(b),'de'));
  for(const x of entries)if(sequelTitle(x.english)||sequelTitle(x.romaji))excludedSequels.add(x.id);
+ for(const id of sequelIds[key]||[])excludedSequels.add(id);
 }
 function groupHeaders(body=false){
  return {'X-Group-Code':savedGroupCode(),...(body&&{'Content-Type':'application/json'}),...(person&&Identity.headers(person))};
@@ -214,16 +188,13 @@ function drawDraftSave(locked){
    : !verified?'Bitte deine Identität oben bestätigen oder dein verbundenes Konto auf der Hauptseite anmelden.'
    : !api?'Keine Verbindung zum Season-Worker konfiguriert.'
    : !clubConnected?'Die gemeinsame Speicherung ist gerade nicht erreichbar. '+(clubConnectionError||'Verbindung prüfen.')
-   : sequelChecking?'Prüfe Anime auf Fortsetzungen …'
-   : sequelCheckError?'Fortsetzungsprüfung fehlt: '+sequelCheckError+'. Bitte erneut prüfen.'
    : !selected.length?'Wähle bis zu vier neue Anime (keine Fortsetzungen).'
    : draftSaveError?'Nicht gespeichert: '+draftSaveError
    : 'Bereit: '+selected.length+' von 4 Anime · Fortsetzungen sind ausgeschlossen.';
- $('draftSave').disabled=locked||!verified||!clubConnected||sequelChecking||!!sequelCheckError||!selected.length;
+ $('draftSave').disabled=locked||!verified||!clubConnected||!selected.length;
  $('draftSave').textContent=locked?'Draft geschlossen':'Team speichern ('+selected.length+'/4)';
  hint.textContent=problem;
- retry.hidden=locked||(!api?true:clubConnected&&!sequelCheckError);
- retry.textContent=sequelCheckError?'↻ Fortsetzungen prüfen':'↻ Verbindung prüfen';
+ retry.hidden=locked||!api||clubConnected;
 }
 async function load(){
  if(updating)return;updating=true;
@@ -231,7 +202,6 @@ async function load(){
  clubConnected=false;clubConnectionError='';
  catalogFor(selectedSeason());scoreCache.clear();
  drawDraft();
- void checkDraftSequels();
  try{
   if(!api)throw Error('Der Season-Worker ist nicht konfiguriert.');
   const [j,d]=await Promise.all([request('jar'),request('draft')]);
@@ -267,8 +237,9 @@ function renderIdentity(){
  Identity.draw($('clubIdentity'),person,()=>{drawJar();drawDraft();});
 }
 async function start(){
- const data=await fetch('seasons.json',{cache:'no-cache'}).then(r=>r.json());
- catalog=data?.seasons||{};
+ const [data,sequels]=await Promise.all([fetch('seasons.json',{cache:'no-cache'}).then(r=>r.json()),
+  fetch('season-sequels.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)]);
+ catalog=data?.seasons||{};sequelIds=sequels?.seasons||{};
  const now=Date.now();
  const keys=Object.keys(catalog).filter(key=>/^(winter|spring|summer|fall)-\d{4}$/.test(key)).sort((a,b)=>seasonStart(a)-seasonStart(b));
  const next=keys.find(key=>seasonStart(key)>now&&catalog[key]?.length)||keys.findLast(key=>catalog[key]?.length);
@@ -283,7 +254,7 @@ $('tabDraft').onclick=()=>toggleTab('draft');
 $('clubPerson').onchange=()=>{renderIdentity();drawJar();drawDraft();};
 $('clubSeason').onchange=()=>load();
 $('clubReload').onclick=()=>load();
-$('draftRetry').onclick=()=>sequelCheckError?checkDraftSequels():load();
+$('draftRetry').onclick=()=>load();
 $('jarForm').onsubmit=async event=>{
  event.preventDefault();
  if(!person||!Identity.canAct(person)){status('Bitte zuerst deine Person bestätigen.');return;}
