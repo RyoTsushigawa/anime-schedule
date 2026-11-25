@@ -8,6 +8,7 @@ on:
     paths:
       - 'tools/hotseat-cache.mjs'
       - 'wrapped-profiles.json'
+      - 'member-mappings.js'
       - '.github/workflows/hotseat-cache.yml'
 permissions:
   contents: write
