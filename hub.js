@@ -643,7 +643,7 @@ function renderWeekPulse(panel){
   const days=Array.isArray(snapshot?.days)?snapshot.days.filter(d=>d&&/^\\d{4}-\\d{2}-\\d{2}$/.test(d.date)&&Array.isArray(d.rows)): [];
   if(!days.length&&!pulseArchiveRows){
     panel.append(el('p','hub-widget-muted',pulseArchiveError?'Wochenplan gerade nicht erreichbar: '+pulseArchiveError:'Lade euren Wochenplan aus dem Guckplan-Archiv …'));
-    if(!pulseArchiveError)void loadWeekPulseArchive();
+    if(!pulseArchiveError){placeholder(panel,PLACEHOLDER.weekpulse);void loadWeekPulseArchive();}
     return;
   }
   const fromArchive=!days.length;
@@ -727,6 +727,9 @@ function saveDiscovery(key,data){
   try{sessionStorage.setItem(key,JSON.stringify({at:Date.now(),data}));}catch{}
 }
 const discoveryMessage=(panel,message)=>panel.append(el('p','hub-widget-muted',message));
+// while a widget's data is on its way: a quiet block of about its final size, so the Hub doesn't jump when it arrives
+const PLACEHOLDER={weekpulse:166,timemachine:257,onthisday:359};
+const placeholder=(panel,height)=>{const s=el('div','hub-skeleton');s.style.height=height+'px';s.setAttribute('aria-hidden','true');panel.append(s);};
 async function loadHotSeat(){
   if(hotSeatLoading||hotSeatData)return;
   const cached=restoreDiscovery(hotSeatKey);
@@ -882,7 +885,7 @@ async function loadTimeMachine(){
 }
 function renderTimeMachine(panel){
   panel.append(header('Zeitmaschine','Alte Seasons ↗','wrapped.html','wrapped'));
-  if(!timeMachineData){discoveryMessage(panel,timeMachineError?timeMachineError:'Durchsuche frühere Guckplan-Seasons …');if(!timeMachineError)void loadTimeMachine();return;}
+  if(!timeMachineData){discoveryMessage(panel,timeMachineError?timeMachineError:'Durchsuche frühere Guckplan-Seasons …');if(!timeMachineError){placeholder(panel,PLACEHOLDER.timemachine);void loadTimeMachine();}return;}
   const base=timeMachineData;
   const choiceKey='hub.timeMachine.choice:'+base.season;
   const choices=Array.isArray(base.choices)&&base.choices.length?base.choices:[base];
@@ -1083,7 +1086,7 @@ function renderOnThisDay(panel){
   if(onThisDayState.date!==today)Object.assign(onThisDayState,{date:today,data:null,error:'',loading:false});
   if(!onThisDayState.data){
     discoveryMessage(panel,onThisDayState.error||'Suche im archivierten Guckplan nach dem heutigen Kalenderdatum …');
-    if(!onThisDayState.error&&!onThisDayState.loading)void loadOnThisDay();
+    if(!onThisDayState.error){placeholder(panel,PLACEHOLDER.onthisday);if(!onThisDayState.loading)void loadOnThisDay();}
     if(onThisDayState.error){
       const retry=el('button','hub-discovery-action','Erneut versuchen');
       retry.type='button';retry.addEventListener('click',()=>{onThisDayState.error='';panel.replaceChildren();renderOnThisDay(panel);});
