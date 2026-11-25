@@ -797,30 +797,19 @@ const CLUB_SEASON=/^(Winter|Frühling|Sommer|Herbst) (20\d{2})$/;
 const CLUB_MONTH={Winter:0,'Frühling':3,Sommer:6,Herbst:9};
 const CLUB_CATEGORIES=['favorite','surprise','disappointment','underdog'];
 const clubSequelTitle = title => /(?:\b(?:season|staffel|part|cour|saison)\s*(?:[2-9]|1[0-9])\b|\b(?:[2-9](?:nd|rd|th)?|1[0-9](?:th)?)\s*(?:season|part|cour)\b|\b(?:second|third|fourth|fifth)\s+season\b|\b(?:II|III|IV|V)\s*$)/i.test(String(title||''));
-async function clubCheckSequels(ids){
+// Sequels (AniList PREQUEL) per season come from the site's season-sequels.json, worked out on GitHub: AniList
+// turns away requests from Cloudflare, so the helper can't ask it. Without that list only the titles are checked.
+async function clubCheckSequels(env,season,ids){
   if(!ids.length)return new Set();
-  // AniList's PREQUEL relations catch sequels whose titles have no "Season 2".
-  const query='query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids,type:ANIME){ id relations { edges { relationType } } } } }';
-  const excluded=new Set();
-  for(let i=0;i<ids.length;i+=50){
-    // AniList turns away requests without a User-Agent (see the login check); one retry for a busy moment
-    let response=null;
-    for(let attempt=0;attempt<2;attempt++){
-      if(attempt)await new Promise(r=>setTimeout(r,1500));
-      try{response=await fetch('https://graphql.anilist.co',{method:'POST',
-        headers:{'Content-Type':'application/json','Accept':'application/json','User-Agent':'anime-season-preview-votes (Cloudflare Worker)'},
-        body:JSON.stringify({query,variables:{ids:ids.slice(i,i+50)}}),
-        signal:AbortSignal.timeout(12000)});}catch{response=null;continue;}
-      if(response.ok||(response.status!==429&&response.status<500))break;
-    }
-    if(!response)fail(503,'Fortsetzungsprüfung momentan nicht erreichbar. Bitte später erneut versuchen.');
-    if(!response.ok)fail(503,'AniList-Fortsetzungsprüfung momentan nicht erreichbar (HTTP '+response.status+').');
-    const data=(await response.json().catch(()=>({})))?.data?.Page?.media;
-    if(!Array.isArray(data)||ids.slice(i,i+50).some(id=>!data.some(m=>m?.id===id)))
-      fail(503,'Fortsetzungsprüfung unvollständig. Bitte später erneut versuchen.');
-    for(const m of data)if(m.relations?.edges?.some(e=>e.relationType==='PREQUEL'))excluded.add(m.id);
-  }
-  return excluded;
+  const m=clubSeason(season).season.match(CLUB_SEASON);
+  const part={Winter:'winter','Frühling':'spring',Sommer:'summer',Herbst:'fall'}[m[1]]+'-'+m[2];
+  let list=null;
+  try{
+    const res=await fetch((env.SITE_URL||'https://ryotsushigawa.github.io/anime-schedule/')+'season-sequels.json',{signal:AbortSignal.timeout(10000)});
+    if(res.ok)list=(await res.json().catch(()=>null))?.seasons?.[part];
+  }catch{}
+  const known=new Set(Array.isArray(list)?list.map(Number):[]);
+  return new Set(ids.filter(id=>known.has(id)));
 }
 function clubSeason(value){
  const season=str(value),m=season.match(CLUB_SEASON);
@@ -894,7 +883,7 @@ async function clubWrite(body,request,env,now){
     if(clubSequelTitle(item?.english)||clubSequelTitle(item?.romaji))
       fail(400,'Fortsetzungen sind vom Anime Draft ausgeschlossen.');
   }
-  const sequelIds=await clubCheckSequels(ids);
+  const sequelIds=await clubCheckSequels(env,season,ids);
   if(sequelIds.size)fail(400,'Fortsetzungen (AniList-Vorgängerbeziehung) sind vom Anime Draft ausgeschlossen.');
   for(const [owner,team] of Object.entries(state.entries))if(owner!==person)
    for(const id of ids)if((team||[]).includes(id))fail(409,'Ein Anime wurde gerade von einer anderen Person gedraftet.');

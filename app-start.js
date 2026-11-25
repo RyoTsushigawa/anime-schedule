@@ -381,7 +381,7 @@ rows[5][1] = await trailers; draw();
 }
 function drawSyncHistory() {
 let list = stash.json(SYNC_LOG, []);
-const what = e => e.removed ? 'Von der Liste genommen (Listen-Check)' : e.ok
+const what = e => e.removed ? `Von der Liste genommen (${e.from === 'catchup' ? 'Catch-up' : 'Listen-Check'})` : e.ok
   ? [e.score !== undefined ? `Wertung ${e.score}` : e.status === 'DROPPED' ? 'gedroppt' : e.from !== e.to ? `Folge ${e.from ?? 0} → ${e.to}` : `Folge ${e.to}`, e.note].filter(Boolean).join(' · ')
   : `Nicht gespeichert${e.to != null ? ` (Folge ${e.to})` : ''}: ${e.error}`;
 $('syncList').innerHTML = list.length ? list.map(e => `<li class="${e.ok ? 'ok' : 'failed'}"><b>${e.ok ? '✓' : '✕'} ${esc(e.title)}</b><span>${esc(what(e))}</span><small>${esc(ago(e.at))}${e.account ? ' · ' + esc(e.account) : ''}</small></li>`).join('')

@@ -508,13 +508,52 @@ $('list').addEventListener('click', e => {
 const step = e.target.closest('[data-step]');
 if (!step) return;
 const box = step.closest('.ep-stepper'), first = Number(box.dataset.first), out = Number(box.dataset.out);
-const count = Math.min(out - first + 1, Math.max(1, Number(box.querySelector('.ep-count').textContent) + Number(step.dataset.step)));
+const least = box.dataset.removable ? 0 : 1;
+const count = Math.min(out - first + 1, Math.max(least, Number(box.querySelector('.ep-count').textContent) + Number(step.dataset.step)));
 box.querySelector('.ep-count').textContent = count;
-box.querySelector('[data-step="-1"]').disabled = count <= 1;
+box.querySelector('[data-step="-1"]').disabled = count <= least;
 box.querySelector('[data-step="1"]').disabled = count >= out - first + 1;
-// the ✓ next to it saves up to this episode
-const watch = box.nextElementSibling;
-if (watch?.classList.contains('watch')) { watch.dataset.ep = first + count - 1; watch.title = `Bis Folge ${first + count - 1} gesehen (${listService()})`; watch.setAttribute('aria-label', watch.title); }
+// the ✓ next to it saves up to this episode; at 0 a ✕ takes its place and removes the show from the list
+const watch = box.parentElement.querySelector(':scope > .watch');
+let remove = box.parentElement.querySelector(':scope > .remove-entry');
+if (count === 0 && watch && !remove) {
+  remove = Object.assign(document.createElement('button'), { type: 'button', className: 'remove-entry', textContent: '✕' });
+  remove.dataset.media = watch.dataset.media;
+  remove.title = `Von deiner ${listService()}-Liste entfernen`;
+  remove.setAttribute('aria-label', remove.title);
+  watch.after(remove);
+}
+if (watch) watch.hidden = count === 0;
+if (remove && count > 0) remove.remove();
+if (watch && count > 0) { watch.dataset.ep = first + count - 1; watch.title = `Bis Folge ${first + count - 1} gesehen (${listService()})`; watch.setAttribute('aria-label', watch.title); }
+});
+// ✕ (episodes set to 0): the show comes off the connected list, progress included, after a "Sicher?"
+async function removeFromList(mediaId) {
+if (auth.provider === 'mal') await MAL.removeMedia(auth, mediaId);
+else {
+  const entry = (await anilistAsMe('query ($id: Int) { Media(id: $id) { mediaListEntry { id } } }', { id: mediaId })).Media?.mediaListEntry;
+  if (entry?.id) await anilistAsMe('mutation ($id: Int) { DeleteMediaListEntry(id: $id) { deleted } }', { id: entry.id });
+}
+knownEntries.delete(mediaId); myProgress.delete(mediaId); notOnList.add(mediaId);
+invalidateAccount(auth);
+}
+$('list').addEventListener('click', async e => {
+const b = e.target.closest('.remove-entry');
+if (!b || !auth || b.disabled) return;
+const mediaId = Number(b.dataset.media), title = rowTitle(b), account = `${listService()} ${auth.name}`;
+if (!confirm(`„${title}“ von deiner ${listService()}-Liste entfernen? Der Eintrag mit deinem Fortschritt wird gelöscht.`)) return;
+b.disabled = true;
+try {
+  await removeFromList(mediaId);
+  logSync({ mediaId, title, account, ok: true, removed: true, from: 'catchup' });
+  notice(`${title} von ${listService()} entfernt.`);
+} catch (err) {
+  b.disabled = false;
+  logSync({ mediaId, title, account, ok: false, error: err.message, note: 'Entfernen' });
+  notice(`${title} nicht entfernt: ${err.message}. Du kannst es nochmal versuchen.`);
+  return;
+}
+load(true);
 });
 // after a tick the card stays a moment with "✓ Gespeichert" before the list changes, and right after it changed
 // a click is ignored briefly: the next show may just have slid under the pointer

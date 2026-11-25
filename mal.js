@@ -155,7 +155,9 @@ return { id: malId, ...normalizedEntry(saved) };
 async function remove(account, malId) {
 await request(account, '/anime/' + malId, { method: 'DELETE' }); invalidate(account);
 }
-return { rememberMedia, seed, exchange, profile, probeList, list, entry, save, remove, invalidate, anilistId,
+// by the site's media id (AniList's, or −MAL id for shows AniList doesn't know)
+const removeMedia = async (account, id) => remove(account, await resolve(id));
+return { rememberMedia, seed, exchange, profile, probeList, list, entry, save, remove, removeMedia, invalidate, anilistId,
 connect: () => { location.href = base + '/auth/start'; },
 logout: account => request(account, '/logout', { method: 'POST' }),
 };

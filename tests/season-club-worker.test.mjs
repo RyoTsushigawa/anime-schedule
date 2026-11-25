@@ -8,6 +8,8 @@ const origin='https://ryotsushigawa.github.io';
 const base='https://club-mock.test/';
 const oldFetch=globalThis.fetch;
 globalThis.fetch=(url,init)=>{
+ // sequels come from the site's season-sequels.json (worked out on GitHub), not from AniList
+ if(String(url)===base+'season-sequels.json')return Promise.resolve(new Response(JSON.stringify({seasons:{'winter-2027':[44]}})));
  if(String(url)===base+'seasons.json')return Promise.resolve(new Response(JSON.stringify({seasons:{
   'winter-2027':[11,22,33,44,55,66,77].map(id=>({cover:'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx'+id+'-example.jpg',
    ...(id===77&&{premiere:Date.parse('2026-11-30T15:00:00Z')/1000})})),
