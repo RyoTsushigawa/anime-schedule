@@ -53,6 +53,10 @@ button:disabled { opacity: .55; cursor: default; }
 background: color-mix(in srgb, var(--accent) 22%, transparent); color: color-mix(in srgb, var(--accent) 60%, var(--text)); font-variant-numeric: tabular-nums; }
 [aria-pressed="true"] > .count { background: rgba(255,255,255,.25); color: inherit; }
 .pill { border-radius: 99px; padding: 5px 14px; font-size: 13px; }
+/* links and menu toggles that look like buttons (Spiele, Wordle-Solver, Tier-Liste …) get the button look; plain links the accent, never the browser's blue/purple */
+:where(a) { color: var(--accent); }
+:where(a.pill, summary.pill) { display: inline-flex; cursor: pointer; list-style: none; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); text-decoration: none; }
+@media (hover: hover) { :where(a.pill, summary.pill):hover { border-color: var(--accent); text-decoration: none; } }
 /* text fields without their own page style (Börse, PIN, group code): the site's look instead of the browser's grey inset box */
 :where(input.pill:not([type="checkbox"], [type="radio"])) { border: 1px solid var(--line); background: var(--card); color: var(--text); }
 body.solo .picker, body.group #soloPerson { display: none; }
