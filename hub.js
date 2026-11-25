@@ -1406,9 +1406,6 @@ function renderAdvent(panel){
       panel.append(door);
     }else panel.append(el('p','hub-widget-muted','Alle 24 Türchen sind offen.'));
   }
-  const dots=el('div','hub-advent-dots');dots.setAttribute('aria-hidden','true');
-  for(let d=1;d<=24;d++)dots.append(el('i',opened.has(d)&&d<=state.available?'is-open':d===state.today?'is-today':''));
-  panel.append(dots,el('p','hub-widget-foot',[...opened].filter(d=>d<=state.available).length+' von 24 geöffnet · gezählt auf diesem Gerät'));
 }
 // Refresh data without tearing down the widget editor or the note textarea.
 function refreshDataWidgets(){
