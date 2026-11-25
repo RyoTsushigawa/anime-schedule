@@ -5,11 +5,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://s4.anilist.co; connect-src 'self' https://anime-season-preview-votes.shigeruhagano.workers.dev https://graphql.anilist.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Season Club · Anime Draft & Prediction Jar</title>
 <link rel="icon" href="icon-72.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="season-club.css">
-<script src="frame-guard.js"></script><script src="tool-theme.js" data-accent></script>
+<script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script>
 <script defer src="common.js"></script><script defer src="identity.js"></script><script defer src="season-club.js"></script>
 </head>
 <body class="club-page">
-<header class="club-header"><a href="hub.html" class="club-back">← Mein Hub</a><span class="club-brand">SEASON CLUB ✦</span><a href="museum.html" class="club-back">Museum ↗</a></header>
+<header class="club-header"><a href="hub.html" class="club-back" data-return>← Mein Hub</a><span class="club-brand">SEASON CLUB ✦</span><nav class="club-links" aria-label="Weiter"><a href="museum.html" class="club-back club-sibling">Museum</a><a class="club-back" href="./?view=week" data-return>Zum Plan →</a></nav></header>
 <main class="club-main">
  <div class="club-mast"><span class="club-eyebrow">EURE NÄCHSTE SEASON</span><h1>Eine Season. Zwei Spiele.</h1><p>Vorhersagen versiegeln, Anime draften und später sehen, wer richtig lag. Mit echten Season-Daten und eurer Gruppe.</p></div>
  <div class="club-toolbar"><label>Season <select id="clubSeason"></select></label><label>Du bist <select id="clubPerson"></select></label><button id="clubReload" class="club-button" type="button">↻ Aktualisieren</button></div>

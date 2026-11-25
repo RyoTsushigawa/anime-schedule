@@ -873,6 +873,9 @@ if ($('search').value === jumpSearch) { $('search').value = ''; openSearch(false
 jumpSearch = '';
 }
 view = next;
+// an address that names a view follows it, so coming back to this page (back button, the Hub's links) opens the
+// view you left instead of the one the page was first opened with
+try { const params = new URLSearchParams(location.search); if (params.has('view') && params.get('view') !== next) { params.set('view', next); history.replaceState(history.state, '', location.pathname + '?' + params + location.hash); } } catch {}
 document.body.classList.toggle('catchup', listView());
 document.body.classList.toggle('pace', view === 'pace');
 $('viewWeek').setAttribute('aria-pressed', view === 'week');
