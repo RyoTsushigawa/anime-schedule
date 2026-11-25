@@ -14,7 +14,7 @@ let catalog={},entries=[],jar=null,draft=null,api='',selected=[],person='',updat
 const sequelTitle=title=>/(?:\b(?:season|staffel|part|cour|saison)\s*(?:[2-9]|1[0-9])\b|\b(?:[2-9](?:nd|rd|th)?|1[0-9](?:th)?)\s*(?:season|part|cour)\b|\b(?:second|third|fourth|fifth)\s+season\b|\b(?:II|III|IV|V)\s*$)/i.test(String(title||''));
 const excludedSequels=new Set();
 // sequels per season (AniList PREQUEL), worked out on GitHub: season-sequels.json; the helper checks again on save
-let draftSaveError='';
+let draftSaveError='',draftTakenNote='';
 const idOf=x=>Number(String(x.cover||'').match(/\/cover\/(?:small|medium|large)\/bx?(\d+)-/)?.[1])||0;
 const cover=x=>/^https:\/\/s4\.anilist\.co\//.test(x?.cover||'')?x.cover:'';
 const label=x=>x?.english||x?.romaji||'Unbekannt';
@@ -152,16 +152,24 @@ function drawDraft(){
  const key=selectedSeason(),locked=Date.now()>=seasonStart(key);
  const ownerKey=key+':'+person;
  if(draftSelectionOwner!==ownerKey){
-   draftSelectionOwner=ownerKey;
+   draftSelectionOwner=ownerKey;draftTakenNote='';
    selected=[...(draft?.teams?.[person]||[])];
    try{if(!selected.length)selected=JSON.parse(sessionStorage.getItem('club.draft.draft:'+ownerKey)||'[]');}catch{}
  }
  selected=selected.filter(id=>entries.some(e=>e.id===id)&&!excludedSequels.has(id));
+ // someone else drafted one of your picks in the meantime: it leaves your selection (its button is locked, so you
+ // could neither untick it nor save), and the hint says which one
+ const picked=new Map(Object.entries(draft?.teams||{}).flatMap(([p,ids])=>ids.map(id=>[id,p])));
+ const taken=selected.filter(id=>picked.has(id)&&picked.get(id)!==person);
+ if(taken.length){
+  selected=selected.filter(id=>!taken.includes(id));
+  draftTakenNote=taken.map(id=>{const e=entries.find(x=>x.id===id);return (e?label(e):'Ein Anime')+' (jetzt bei '+picked.get(id)+')';}).join(', ');
+  draftSaveError='';
+ }
  const saveDraft=()=>{try{sessionStorage.setItem('club.draft.draft:'+ownerKey,JSON.stringify(selected));}catch{}};
+ if(taken.length)saveDraft();
  $('draftTimer').textContent=countdown(key,'draft');
  drawDraftStandings();
- const mine=draft?.teams?.[person]||[];
- const picked=new Map(Object.entries(draft?.teams||{}).flatMap(([p,ids])=>ids.map(id=>[id,p])));
  const box=$('draftChoices');box.replaceChildren();
  for(const e of entries){
   if(excludedSequels.has(e.id))continue;
@@ -178,7 +186,7 @@ function drawDraft(){
    else if(selected.length<4)selected.push(e.id);
    else {status('Jedes Team hat höchstens vier Anime.');return;}
    box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(selected.includes(Number(b.dataset.id)))));
-   saveDraft();draftSaveError='';
+   saveDraft();draftSaveError='';draftTakenNote='';
    drawDraftSave(locked);
   });
   box.append(btn);
@@ -196,6 +204,7 @@ function drawDraftSave(locked){
    : !clubConnected?'Die gemeinsame Speicherung ist gerade nicht erreichbar. '+(clubConnectionError||'Verbindung prüfen.')
    : !selected.length?'Wähle bis zu vier neue Anime (keine Fortsetzungen).'
    : draftSaveError?'Nicht gespeichert: '+draftSaveError
+   : draftTakenNote?'Schon vergeben und aus deiner Auswahl genommen: '+draftTakenNote+'. Wähle stattdessen einen anderen Anime.'
    : 'Bereit: '+selected.length+' von 4 Anime · Fortsetzungen sind ausgeschlossen.';
  $('draftSave').disabled=locked||!verified||!clubConnected||!selected.length;
  $('draftSave').textContent=locked?'Draft geschlossen':'Team speichern ('+selected.length+'/4)';
@@ -275,8 +284,13 @@ $('draftSave').onclick=async()=>{
  if(!person||!Identity.canAct(person)){status('Bitte zuerst deine Person bestätigen.');return;}
  if(!selected.length){status('Wähle mindestens einen Anime für dein Team.');return;}
  $('draftSave').disabled=true;
- try{draft=await request('draft',{ids:selected});draftSaveError='';try{sessionStorage.removeItem('club.draft.draft:'+draftSelectionOwner);}catch{}drawDraft();status('Dein Team ist gruppenweit gespeichert.');}
- catch(error){draftSaveError=error.message;status('Team nicht gespeichert: '+error.message+' · aktualisiere die Liste.');}
+ try{draft=await request('draft',{ids:selected});draftSaveError='';draftTakenNote='';try{sessionStorage.removeItem('club.draft.draft:'+draftSelectionOwner);}catch{}drawDraft();status('Dein Team ist gruppenweit gespeichert.');}
+ catch(error){
+  draftSaveError=error.message;
+  // a pick was taken while you chose: fetch the group's teams at once, so it leaves your selection and you can pick again
+  if(error.status===409){try{draft=await request('draft');}catch{}}
+  status('Team nicht gespeichert: '+error.message);
+ }
  finally{drawDraft();}
 };
 start().catch(e=>status('Season Club konnte nicht gestartet werden: '+e.message));
