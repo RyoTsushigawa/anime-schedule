@@ -1613,6 +1613,14 @@ if (back?.episode - lagOf(alId) <= 1) continue;
 if (!back) { unknown.push({ show }); continue; }
 upcoming = back;
 }
+if (status && upcoming && weekEnd >= Date.now() && upcoming.at * 1000 >= days[0].date.getTime() && upcoming.at * 1000 < weekEnd) {
+// LiveChart still has an episode this week, but AniList's schedule for the week has none: usually a break announced
+// after the last LiveChart refresh. AniList's next date decides, so the row becomes a pause instead of "nicht gefunden".
+const fresh = nextFromAniList(alId);
+if (fresh === undefined) { unknown.push({ show, why: 'wird bei AniList geprüft …' }); continue; }
+if (fresh === 'failed') { unknown.push({ show, why: busy() }); continue; }
+if (fresh) upcoming = { episode: fresh.episode, at: fresh.at + (streamsDe?.release?.[alId]?.offset || 0) };
+}
 const next = upcoming && new Date(upcoming.at * 1000);
 if (next && next >= weekEnd) {
 const note = (status.notes || []).find(n => n.at * 1000 >= days[0].date.getTime() - 86400000 && n.at * 1000 < weekEnd);
@@ -1636,7 +1644,8 @@ const why = { note: null, news: [] };
 day.rows.push({ pause: true, show, slot, when, episode: media.nextAiringEpisode.episode - lagOf(media.id), alId: media.id, ...why });
 breaks.push({ show, when, episode: media.nextAiringEpisode.episode - lagOf(media.id), ...why });
 found.add(show);
-} else unknown.push({ show, why: media === undefined ? 'Ausstrahlung wird geprüft…'
+} else unknown.push({ show, why: media === false ? 'Folge für diese Woche angekündigt, bei AniList aber nicht im Sendeplan'
+: media === undefined ? 'Ausstrahlung wird geprüft…'
 : media?.status === 'RELEASING' ? 'Läuft noch; kein Folgentermin für diese Woche bestätigt'
 : 'Serie nicht gefunden oder Ausstrahlung nicht bestätigt' });
 }
