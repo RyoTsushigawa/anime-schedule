@@ -803,11 +803,17 @@ async function clubCheckSequels(ids){
   const query='query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids,type:ANIME){ id relations { edges { relationType } } } } }';
   const excluded=new Set();
   for(let i=0;i<ids.length;i+=50){
-    let response;
-    try{response=await fetch('https://graphql.anilist.co',{method:'POST',
-      headers:{'Content-Type':'application/json','Accept':'application/json'},
-      body:JSON.stringify({query,variables:{ids:ids.slice(i,i+50)}}),
-      signal:AbortSignal.timeout(12000)});}catch{fail(503,'Fortsetzungsprüfung momentan nicht erreichbar. Bitte später erneut versuchen.');}
+    // AniList turns away requests without a User-Agent (see the login check); one retry for a busy moment
+    let response=null;
+    for(let attempt=0;attempt<2;attempt++){
+      if(attempt)await new Promise(r=>setTimeout(r,1500));
+      try{response=await fetch('https://graphql.anilist.co',{method:'POST',
+        headers:{'Content-Type':'application/json','Accept':'application/json','User-Agent':'anime-season-preview-votes (Cloudflare Worker)'},
+        body:JSON.stringify({query,variables:{ids:ids.slice(i,i+50)}}),
+        signal:AbortSignal.timeout(12000)});}catch{response=null;continue;}
+      if(response.ok||(response.status!==429&&response.status<500))break;
+    }
+    if(!response)fail(503,'Fortsetzungsprüfung momentan nicht erreichbar. Bitte später erneut versuchen.');
     if(!response.ok)fail(503,'AniList-Fortsetzungsprüfung momentan nicht erreichbar (HTTP '+response.status+').');
     const data=(await response.json().catch(()=>({})))?.data?.Page?.media;
     if(!Array.isArray(data)||ids.slice(i,i+50).some(id=>!data.some(m=>m?.id===id)))
