@@ -1,7 +1,7 @@
 
 .museum-page{min-height:100vh;background:var(--bg);color:var(--text)}
 .museum-hero{padding:38px 31px;border-radius:22px;background:radial-gradient(circle at 92% 0,color-mix(in srgb,#e6b55d 23%,transparent),transparent 60%),linear-gradient(135deg,var(--card),color-mix(in srgb,var(--accent) 8%,var(--card)));border:1px solid var(--line)}
-.museum-hero h1{font-size:clamp(28px,4vw,49px);max-width:750px;letter-spacing:-.045em;line-height:1.08;margin:10px 0 15px}
+.museum-hero h1{font-size:clamp(28px,4vw,46px);max-width:750px;letter-spacing:-.04em;line-height:1.08;margin:10px 0 15px}
 .museum-hero p{max-width:660px;font-size:14px;line-height:1.7;color:var(--muted)}
 .museum-ticket{display:inline-block;padding:9px 13px;border:2px dashed var(--accent);border-radius:8px;rotate:-2deg;font-size:10px;font-weight:900;letter-spacing:.12em;color:var(--accent);margin:12px 0 4px}
 .museum-exhibits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:25px 0}

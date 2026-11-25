@@ -1,10 +1,10 @@
 /* Season Club: CSS-drawn colour, existing official anime covers only. */
 .club-page{background:var(--bg);color:var(--text);min-height:100vh}
-.club-main{max-width:1030px;margin:auto;padding:20px 22px 70px}
+.club-main{max-width:1032px;margin:auto;padding:20px 16px 70px}
 .club-mast{border-radius:23px;padding:36px 32px;background:radial-gradient(ellipse at top right,color-mix(in srgb,#b171ed 28%,transparent),transparent 62%),linear-gradient(140deg,color-mix(in srgb,var(--accent) 12%,var(--card)),var(--card));border:1px solid var(--line)}
-.club-mast h1{margin:8px 0 12px;font-size:clamp(27px,4vw,45px);letter-spacing:-.04em;line-height:1.08}
+.club-mast h1{margin:8px 0 12px;font-size:clamp(28px,4vw,46px);letter-spacing:-.04em;line-height:1.08}
 .club-mast p{margin:0;color:var(--muted);font-size:14px;line-height:1.6;max-width:620px}
-.club-eyebrow{font-size:10px;font-weight:850;letter-spacing:.17em;color:var(--accent)}
+.club-eyebrow{font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--accent)}
 .club-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:19px 0 10px}
 .club-toolbar label{display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:700}
 .club-toolbar select,.club-questions select{max-width:100%;min-width:155px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);color:var(--text);font:inherit;font-size:14px;font-weight:400}
