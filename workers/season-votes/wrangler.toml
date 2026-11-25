@@ -1,6 +1,9 @@
 name = "anime-season-preview-votes"
 main = "index.js"
 compatibility_date = "2026-11-11"
+# A MyAnimeList login is checked with the MAL helper (anime-schedule-mal.*.workers.dev), a Worker of the same
+# account: without this flag Cloudflare refuses such a call (error 1042), so MAL logins never counted.
+compatibility_flags = ["global_fetch_strictly_public"]
 workers_dev = true
 # Four private secrets: service account email/key, sheet ID and shared group access code.
 # Restrict CORS to the GitHub Pages origin.
