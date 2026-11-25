@@ -2207,3 +2207,9 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
     grid-row: 3;
   }
 }
+
+/* Page changes within the site (Plan, Hub, Museum, Season Club …) fade into each other instead of flashing;
+   browsers without cross-page view transitions simply switch as before */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
