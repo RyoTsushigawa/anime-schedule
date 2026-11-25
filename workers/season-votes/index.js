@@ -850,12 +850,18 @@ async function clubCatalog(env,season){
  let response;
  try{response=await fetch(base+'seasons.json',{signal:AbortSignal.timeout(10000)});}catch{fail(503,'Season-Katalog ist gerade nicht erreichbar.');}
  if(!response.ok)fail(503,'Season-Katalog ist gerade nicht erreichbar.');
- const items=(await response.json().catch(()=>({})))?.seasons?.[part];
+ const seasons=(await response.json().catch(()=>({})))?.seasons,items=seasons?.[part];
  if(!Array.isArray(items))fail(400,'Für diese Season gibt es noch keinen Anime-Katalog.');
+ const idOf=item=>Number(str(item?.cover).match(/\/cover\/(?:small|medium|large)\/bx?(\d+)-/)?.[1])||0;
+ // leftovers from the season before (second cours, shows that started in the autumn) don't count, as on the page
+ const order=['winter','spring','summer','fall'],[name,year]=part.split('-'),i=order.indexOf(name);
+ const prior=seasons?.[i?order[i-1]+'-'+year:'fall-'+(Number(year)-1)];
+ const before=new Set((Array.isArray(prior)?prior:[]).map(idOf).filter(Boolean));
+ const early=clubSeason(season).start-14*86400000;
  const ids=new Map();
  for(const item of items){
-  const match=str(item.cover).match(/\/cover\/(?:small|medium|large)\/bx?(\d+)-/);
-  if(match)ids.set(Number(match[1]),item);
+  const id=idOf(item);
+  if(id&&!before.has(id)&&!(Number(item.premiere)*1000<early))ids.set(id,item);
  }
  return ids;
 }

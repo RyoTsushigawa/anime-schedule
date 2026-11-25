@@ -66,7 +66,11 @@ function options(select,value=''){
 }
 function selectedSeason(){return $('clubSeason').value;}
 function catalogFor(key){
- entries=(catalog[key]||[]).map(x=>({...x,id:idOf(x)})).filter(x=>x.id);
+ // leftovers from the season before (second cours, shows that started in the autumn) don't count
+ const [name,year]=key.split('-'),order=['winter','spring','summer','fall'],i=order.indexOf(name);
+ const before=new Set((catalog[i?order[i-1]+'-'+year:'fall-'+(Number(year)-1)]||[]).map(idOf).filter(Boolean));
+ const early=seasonStart(key)-14*86400000;
+ entries=(catalog[key]||[]).map(x=>({...x,id:idOf(x)})).filter(x=>x.id&&!before.has(x.id)&&!(x.premiere*1000<early));
  entries=[...new Map(entries.map(x=>[x.id,x])).values()].sort((a,b)=>label(a).localeCompare(label(b),'de'));
  for(const x of entries)if(sequelTitle(x.english)||sequelTitle(x.romaji))excludedSequels.add(x.id);
 }

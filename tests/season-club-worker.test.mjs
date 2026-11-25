@@ -9,7 +9,10 @@ const base='https://club-mock.test/';
 const oldFetch=globalThis.fetch;
 globalThis.fetch=(url,init)=>{
  if(String(url)===base+'seasons.json')return Promise.resolve(new Response(JSON.stringify({seasons:{
-  'winter-2027':[11,22,33,44,55].map(id=>({cover:'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx'+id+'-example.jpg'}))
+  'winter-2027':[11,22,33,44,55,66,77].map(id=>({cover:'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx'+id+'-example.jpg',
+   ...(id===77&&{premiere:Date.parse('2026-11-30T15:00:00Z')/1000})})),
+  // 66 started in the autumn and goes on in winter (second cour): a leftover, like 77 that premiered in November
+  'fall-2026':[66].map(id=>({cover:'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx'+id+'-example.jpg'}))
  }})));
  return oldFetch(url,init);
 };
@@ -65,4 +68,11 @@ test('draft uses exclusive anime picks, allows own revisions, rejects duplicates
  assert.equal((await call(e,'draft',{ids:[11,22,33,44,55]})).status,400);
  e.TEST_NOW=Date.parse('2027-01-01T00:00:00Z');
  assert.equal((await call(e,'draft',{ids:[22]})).status,409);
+});
+
+test('leftovers from the season before do not count in the draft',async()=>{
+ const e=env('2026-12-12T12:00:00Z');
+ assert.equal((await call(e,'draft',{ids:[66]})).status,400,'second cour of an autumn show');
+ assert.equal((await call(e,'draft',{ids:[77]})).status,400,'premiered in November');
+ assert.equal((await call(e,'draft',{ids:[11]})).status,200);
 });
