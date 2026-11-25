@@ -36,7 +36,6 @@ accounts = accounts.filter(a => a.provider !== 'mal' || a.name !== account.name)
 accounts.push(account); auth = account; saveAccounts(); updateConnect();
 }
 await loadMe();
-if (!malLoginCode || accounts.some(a => (a.provider || 'anilist') === 'anilist')) void autoFullSync();
 })().catch(e => { console.warn('List account not loaded:', e); if (malLoginCode) notice(e.message); })
 .finally(() => { accountLoading = false; syncSavingButtons(); });
 ready.then(() => accountLoad.then(() => load(true)));
@@ -700,7 +699,6 @@ $('transferButton').onclick = () => {
  * unless the account with more watched episodes has a clear state to carry forward.
  */
 const FULL_SYNC_LAST = 'fullListSyncLast:v1';
-const FULL_SYNC_INTERVAL = 6 * 3600000;
 let fullSyncRunning = false;
 function linkedSyncAccounts() {
   const ani = accounts.filter(a => (a.provider || 'anilist') === 'anilist' && a.token && a.name);
@@ -736,7 +734,7 @@ function syncMergedStatus(source, target) {
   if (source.status === 'CURRENT' && target.status === 'PLANNING' && (source.progress || 0) > 0) return 'CURRENT';
   return null;
 }
-async function reconcileListPair({ ani, mal, key }, automatic = false) {
+async function reconcileListPair({ ani, mal, key }) {
   if (fullSyncRunning || bulkSaving || pendingChanges.size) return;
   fullSyncRunning = true;
   bulkSaving = true;
@@ -806,23 +804,11 @@ async function reconcileListPair({ ani, mal, key }, automatic = false) {
     $('fullSyncButton').disabled = false;
   }
 }
-async function autoFullSync() {
-  // Switched off (24 Nov): it filled AniList with wrong entries. Only the settings button runs it, AniList → MyAnimeList.
-  return;
-  await accountProfilesReady.catch(() => {});
-  const pair = linkedSyncAccounts();
-  if (!pair || fullSyncRunning || pendingChanges.size || bulkSaving) return;
-  let last = null;
-  try { last = JSON.parse(localStorage.getItem(FULL_SYNC_LAST) || 'null'); } catch {}
-  if (last?.key === pair.key && Date.now() - last.at < FULL_SYNC_INTERVAL) return;
-  await reconcileListPair(pair, true);
-}
 $('fullSyncButton').onclick = () => {
   const pair = linkedSyncAccounts();
   if (!pair) { fullSyncMessage('Verbinde je ein AniList- und MAL-Konto und verknüpfe sie einmal über „AniList ↔ MAL vergleichen“.'); return; }
   reconcileListPair(pair);
 };
-addEventListener('site-account-links-changed', () => autoFullSync());
 $('healthButton').onclick = () => { showSettings(false); $('healthDlg').showModal(); drawHealth(); };
 $('syncButton').onclick = () => { showSettings(false); drawSyncHistory(); $('syncDlg').showModal(); };
 $('syncClear').onclick = () => { stash.drop(SYNC_LOG); drawSyncHistory(); };
