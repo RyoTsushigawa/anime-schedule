@@ -666,3 +666,25 @@ body.hub-arranging, body.hub-arranging * { user-select:none; }
 /* while a widget's data is on its way (placeholder in hub.js): about its final size, so nothing jumps */
 .hub-skeleton { margin-top:10px; border-radius:12px; border:1px solid var(--line); background:color-mix(in srgb,var(--line) 30%,transparent); animation:breathe 1.3s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { .hub-skeleton { animation:none; } }
+
+/* Season Club, Börse, Adventskalender widgets */
+.hub-club-label { margin:10px 0 6px; font-size:12px; color:var(--muted); }
+.hub-club-team { margin-bottom:4px; }
+.hub-club-line { display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; margin:12px 0 0; font-size:13px; }
+.hub-club-line small { color:var(--muted); font-size:11.5px; }
+.hub-boerse-value { margin:-6px 0 12px; font-size:14px; font-weight:650; }
+.hub-boerse-value b { font-size:12px; margin-left:4px; }
+.hub-boerse-value b.up { color:var(--green); } .hub-boerse-value b.down { color:#e5484d; }
+.hub-boerse-top { list-style:none; margin:0; padding:0; display:grid; gap:5px; }
+.hub-boerse-top li { display:flex; justify-content:space-between; padding:7px 10px; border:1px solid var(--line); border-radius:9px; background:var(--bg); font-size:12.5px; }
+.hub-boerse-top li.is-me { border-color:color-mix(in srgb,var(--accent) 60%,var(--line)); }
+.hub-advent-door { display:flex; align-items:center; gap:14px; padding:12px; border-radius:12px; border:1px solid var(--line); background:color-mix(in srgb,var(--accent) 6%,var(--card)); color:var(--text); text-decoration:none; font-size:13px; font-weight:650; }
+.hub-advent-door.is-new { border-color:color-mix(in srgb,var(--accent) 55%,var(--line)); }
+.hub-advent-door:hover { border-color:var(--accent); text-decoration:none; }
+.hub-advent-number { font-size:30px; font-weight:850; letter-spacing:-.03em; color:var(--accent); font-variant-numeric:tabular-nums; }
+.hub-advent-dots { display:grid; grid-template-columns:repeat(12,1fr); gap:5px; margin-top:12px; }
+.hub-advent-dots i { aspect-ratio:1; border-radius:4px; border:1px solid var(--line); }
+.hub-advent-dots i.is-open { background:color-mix(in srgb,var(--accent) 55%,var(--card)); border-color:transparent; }
+.hub-advent-dots i.is-today { border-color:var(--accent); }
+.hub-widgets .hub-club-team { grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px 8px; }
+.hub-club-team .hub-strip-title { font-size:11.5px; }

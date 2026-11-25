@@ -13,6 +13,9 @@ const CATALOG = [
   {id:'season',title:'Startet bald',desc:'Neue Serien, auf Wunsch nur deine',size:12},
   {id:'spotlight',title:'Anime im Rampenlicht',desc:'Wöchentlich ein Anime aus dem Guckplan',size:6,visible:false},
   {id:'games',title:'Minispiele',desc:'Direkt zu den Rätseln',size:6},
+  {id:'club',title:'Season Club',desc:'Dein Draft-Team und die Vorhersagen der nächsten Season',size:6,visible:false},
+  {id:'boerse',title:'Börse',desc:'Dein Platz und die Spitze der Rangliste',size:6,visible:false},
+  {id:'advent',title:'Adventskalender',desc:'Das heutige Türchen im Dezember',size:6,visible:false},
   {id:'weekpulse',title:'Wochenradar',desc:'Deine volle und deine ruhige Anime-Nacht',size:6},
   {id:'roulette',title:'Catch-up-Los',desc:'Eine offene Serie als spontaner Vorschlag',size:6,visible:false},
   {id:'hotseat',title:'Hot Seat',desc:'Wo eure echten AniList-Bewertungen auseinandergehen',size:6,visible:false},
@@ -29,6 +32,7 @@ const TOOLS = [
 ];
 const ICONS = {
   today:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  club:'<path d="m12 3 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z"/>',
   games:'<path d="M6 9h12a4 4 0 0 1 0 8c-1.5 0-2.3-1-3-2H9c-.7 1-1.5 2-3 2a4 4 0 0 1 0-8Z"/><path d="M8 11v3M6.5 12.5h3M15.5 12h.01M17.5 13.5h.01"/>',
   shortcuts:'<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>',
   note:'<path d="M5 4h14v10l-6 6H5z"/><path d="M13 20v-6h6M8 8h8M8 11h5"/>',
@@ -1294,9 +1298,121 @@ function renderNote(panel){
   panel.append(area);
   panel.append(el('p','hub-widget-foot','Nur auf diesem Gerät gespeichert.'));
 }
+// Season Club and Börse: the group's shared data from the votes helper, read only, with the group code this device
+// already uses for the Season Preview. Nothing is saved from the Hub; the links lead to the real pages.
+let votesBase=null;
+const votesUrl=()=>votesBase||(votesBase=fetch('config.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}))
+  .then(c=>String(/^https:\/\//.test(c?.previewVotesUrl||'')?c.previewVotesUrl:'https://anime-season-preview-votes.shigeruhagano.workers.dev').replace(/\/$/,'')));
+const groupCode=()=>{try{return sessionStorage.getItem('previewGroupCode')||localStorage.getItem('previewGroupCode')||'';}catch{return '';}};
+const groupCache=new Map();
+function groupData(key,path){
+  const known=groupCache.get(key);
+  if(known&&(known.loading||Date.now()-known.at<5*60000))return known;
+  const entry={loading:true,data:known?.data||null,error:'',noCode:false,at:Date.now()};groupCache.set(key,entry);
+  (async()=>{
+    const code=groupCode();
+    if(!code){entry.noCode=true;return null;}
+    const res=await fetch((await votesUrl())+path,{headers:{'X-Group-Code':code},cache:'no-store',signal:AbortSignal.timeout(12000)});
+    const body=await res.json().catch(()=>({}));
+    if(res.status===401){entry.noCode=true;return null;}
+    if(!res.ok)throw new Error(body.error||'gerade nicht erreichbar');
+    return body;
+  })().then(d=>{if(d)entry.data=d;},e=>{entry.error=e.message;}).finally(()=>{entry.loading=false;entry.at=Date.now();refreshDataWidgets();});
+  return entry;
+}
+const SEASON_KEYS=['winter','spring','summer','fall'],SEASON_DE={winter:'Winter',spring:'Frühling',summer:'Sommer',fall:'Herbst'};
+const seasonStartOf=key=>{const [s,y]=key.split('-');return Date.UTC(Number(y),SEASON_KEYS.indexOf(s)*3,1);};
+const seasonLabel=key=>{const [s,y]=key.split('-');return SEASON_DE[s]+' '+y;};
+const clubIdOf=x=>Number(String(x?.cover||'').match(/\/cover\/(?:small|medium|large)\/bx?(\d+)-/)?.[1])||0;
+// in a shared column (MaRyo) the people play on their own
+const myPlayers=()=>{const p=me();return p==='MaRyo'?['Ryo','Marvin']:p?[p]:[];};
+function groupMessage(panel,entry,what,href){
+  if(entry.noCode){const p=el('p','hub-widget-muted','Der Gruppencode fehlt auf diesem Gerät. ');const a=el('a','',what+' öffnen und ihn dort einmal eingeben');a.href=href;p.append(a,'.');panel.append(p);return true;}
+  if(!entry.data&&entry.error){panel.append(el('p','hub-widget-muted',what+' ist '+entry.error+'.'));return true;}
+  if(!entry.data){placeholder(panel,150);return true;}
+  return false;
+}
+function renderClub(panel){
+  panel.append(header('Season Club','Zum Club ↗','season-club.html','club'));
+  if(!seasonData){placeholder(panel,150);return;}
+  const now=Date.now(),keys=Object.keys(seasonData.seasons||{}).filter(k=>/^(winter|spring|summer|fall)-\d{4}$/.test(k)&&seasonData.seasons[k]?.length).sort((a,b)=>seasonStartOf(a)-seasonStartOf(b));
+  const key=keys.find(k=>seasonStartOf(k)>now)||keys.at(-1);
+  if(!key){panel.append(el('p','hub-widget-muted','Für die nächste Season gibt es noch keine Anime-Liste.'));return;}
+  const name=seasonLabel(key),q='&season='+encodeURIComponent(name);
+  const draft=groupData('draft:'+name,'/club?kind=draft'+q),jar=groupData('jar:'+name,'/club?kind=jar'+q);
+  if(groupMessage(panel,draft,'Der Season Club','season-club.html'))return;
+  const locked=draft.data.locked||now>=seasonStartOf(key);
+  const close=new Date(seasonStartOf(key)-86400000).toLocaleDateString('de-DE',{day:'numeric',month:'short',timeZone:'UTC'});
+  panel.append(el('span','hub-discovery-kicker',name+' · '+(locked?'Draft geschlossen':'Draft offen bis '+close)));
+  const teams=draft.data.teams||{},players=myPlayers(),me=players.find(p=>teams[p]?.length)||players[0];
+  const byId=new Map((seasonData.seasons[key]||[]).map(x=>[clubIdOf(x),x]));
+  const team=(me&&teams[me])||[];
+  if(team.length){
+    const strip=el('ul','hub-strip hub-club-team');
+    for(const id of team){const x=byId.get(id),t=x?.english||x?.romaji||'Anime';const li=el('li','hub-strip-item');li.append(poster(t,sized(safeImg(x?.cover),'medium')),el('span','hub-strip-title',t));strip.append(li);}
+    panel.append(el('p','hub-club-label',(me||'Dein')+(me?'s':'')+' Team'),strip);
+  }else{
+    const cta=el('a','hub-vote-cta');cta.href='season-club.html';
+    cta.append(el('span','',locked?'Kein Team für '+name+' gedraftet':(me?me+' hat':'Du hast')+' noch kein Team gedraftet'),el('b','',locked?'Zum Club →':'Team wählen →'));
+    panel.append(cta);
+  }
+  const sealed=jar.data?.submitted||[];
+  const line=el('p','hub-club-line');
+  line.append(el('span','',me&&sealed.includes(me)?'🔮 Vorhersagen versiegelt':jar.data?'🔮 Vorhersagen noch offen':'🔮 …'));
+  line.append(el('small','',Object.keys(teams).length+' '+(Object.keys(teams).length===1?'Team':'Teams')+' · '+sealed.length+' versiegelt'));
+  panel.append(line);
+}
+function renderBoerse(panel){
+  panel.append(header('Börse','Zur Börse ↗','boerse.html','boerse'));
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'numeric'}).formatToParts(new Date());
+  const year=Number(parts.find(p=>p.type==='year').value),month=Number(parts.find(p=>p.type==='month').value);
+  const name=seasonLabel(SEASON_KEYS[Math.floor((month-1)/3)]+'-'+year);
+  const entry=groupData('stocks:'+name,'/stocks?season='+encodeURIComponent(name));
+  if(groupMessage(panel,entry,'Die Börse','boerse.html'))return;
+  const ranking=Array.isArray(entry.data.ranking)?entry.data.ranking:[],cash=Number(entry.data.cash)||1000;
+  const taler=n=>(Math.round(n*100)/100).toLocaleString('de-DE',{maximumFractionDigits:0});
+  const players=myPlayers(),mine=ranking.findIndex(r=>players.includes(r.person));
+  panel.append(el('span','hub-discovery-kicker',name));
+  if(mine>=0){
+    const r=ranking[mine],change=(r.value/cash-1)*100;
+    const big=el('p','hub-pulse-total','Platz '+(mine+1));big.append(el('span','',`von ${ranking.length} · ${r.person}`));panel.append(big);
+    const value=el('p','hub-boerse-value',taler(r.value)+' Taler ');
+    value.append(el('b',change>0?'up':change<0?'down':'',(change>0?'+':'')+change.toLocaleString('de-DE',{maximumFractionDigits:1})+' %'));
+    panel.append(value);
+  }else panel.append(el('p','hub-widget-muted',ranking.length?'Du hast in dieser Season noch nicht gehandelt.':'In dieser Season hat noch niemand gehandelt.'));
+  if(ranking.length){
+    const top=el('ol','hub-boerse-top');
+    for(const [i,r] of ranking.slice(0,3).entries()){const li=el('li',players.includes(r.person)?'is-me':'');li.append(el('span','',(i+1)+'. '+r.person),el('b','',taler(r.value)));top.append(li);}
+    panel.append(top);
+  }
+}
+let adventCore=null,adventLoading=false;
+function renderAdvent(panel){
+  panel.append(header('Adventskalender','Zum Kalender ↗','advent.html','advent'));
+  if(!adventCore){
+    if(!adventLoading){adventLoading=true;import('./advent-core.mjs').then(m=>{adventCore=m;refreshDataWidgets();},()=>{adventLoading=false;});}
+    placeholder(panel,120);return;
+  }
+  const {calendarState,readOpened,CALENDAR_YEAR}=adventCore,state=calendarState();
+  let opened=new Set(),answered=new Set();
+  try{opened=readOpened(localStorage);answered=new Set(JSON.parse(localStorage.getItem('advent-answered:'+CALENDAR_YEAR)||'[]'));}catch{}
+  if(!state.available){panel.append(el('p','hub-widget-muted','Das erste Türchen öffnet am 1. Dezember.'));}
+  else{
+    const n=state.today;
+    if(n){
+      const door=el('a','hub-advent-door');door.href='advent.html';
+      door.append(el('span','hub-advent-number',String(n).padStart(2,'0')),el('span','',answered.has(n)?'✓ Heute beantwortet':opened.has(n)?'Heute geöffnet':'Türchen öffnen →'));
+      if(!opened.has(n))door.classList.add('is-new');
+      panel.append(door);
+    }else panel.append(el('p','hub-widget-muted','Alle 24 Türchen sind offen.'));
+  }
+  const dots=el('div','hub-advent-dots');dots.setAttribute('aria-hidden','true');
+  for(let d=1;d<=24;d++)dots.append(el('i',opened.has(d)&&d<=state.available?'is-open':d===state.today?'is-today':''));
+  panel.append(dots,el('p','hub-widget-foot',[...opened].filter(d=>d<=state.available).length+' von 24 geöffnet · gezählt auf diesem Gerät'));
+}
 // Refresh data without tearing down the widget editor or the note textarea.
 function refreshDataWidgets(){
-  for(const id of ['today','availability','catchup','season','spotlight','games','weekpulse','roulette','hotseat','timemachine','onthisday']){
+  for(const id of ['today','availability','catchup','season','spotlight','games','weekpulse','roulette','hotseat','timemachine','onthisday','club','boerse','advent']){
     const panel=document.querySelector('[data-widget-id="'+id+'"]');
     if(!panel)continue;
     panel.replaceChildren();
@@ -1311,6 +1427,9 @@ function refreshDataWidgets(){
     if(id==='hotseat')renderHotSeat(panel);
     if(id==='timemachine')renderTimeMachine(panel);
     if(id==='onthisday')renderOnThisDay(panel);
+    if(id==='club')renderClub(panel);
+    if(id==='boerse')renderBoerse(panel);
+    if(id==='advent')renderAdvent(panel);
   }
 }
 function setEditing(value){
@@ -1456,6 +1575,9 @@ function render(){
     if(w.id==='hotseat')renderHotSeat(panel);
     if(w.id==='timemachine')renderTimeMachine(panel);
     if(w.id==='onthisday')renderOnThisDay(panel);
+    if(w.id==='club')renderClub(panel);
+    if(w.id==='boerse')renderBoerse(panel);
+    if(w.id==='advent')renderAdvent(panel);
     if(w.id==='note')renderNote(panel);
     if(editing)arrangeControls(panel,w);
     canvas.append(panel);
