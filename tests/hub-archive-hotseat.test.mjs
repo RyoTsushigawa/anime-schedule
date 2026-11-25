@@ -36,7 +36,11 @@ test('layout without Tag column derives recurrence from Startdatum',()=>{
 });
 
 test('Hot Seat accepts real AniList account names and re-renders cached results',()=>{
- assert.match(source,/\^\[A-Za-z0-9_-\]\{1,50\}\$/);
+ assert.match(source,/MemberMappings\.load\(\)/);
+ const mappings=readFileSync(new URL('../member-mappings.js',import.meta.url),'utf8');
+ const normalize=new Function(mappings+'\nreturn MemberMappings.normalize;')();
+ assert.deepEqual(normalize({Member:[{provider:'anilist',name:'Real_Name-123'},{provider:'anilist',name:'invalid name'}]}),
+  {Member:[{provider:'anilist',name:'Real_Name-123'}]});
  // a cached result is reused only when it has rows (an empty one must not block a fresh load)
  assert.match(source,/if\(cached\?\.rows\?\.length\)\{hotSeatData=cached;refreshDataWidgets\(\);return;\}/);
 });
