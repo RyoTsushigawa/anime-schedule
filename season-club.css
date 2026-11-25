@@ -3,6 +3,9 @@
 .club-header{max-width:1120px;margin:auto;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .club-back{color:var(--text);text-decoration:none;font-weight:650;font-size:13px}
 .club-back:hover{color:var(--accent)}
+.club-links{display:flex;align-items:center;gap:18px}
+.club-back,.club-brand{white-space:nowrap}
+@media(max-width:480px){.club-header{padding:14px 16px;gap:10px}.club-links{gap:12px}.club-sibling{display:none}.club-back{font-size:12.5px}}
 .club-brand{font-size:11px;font-weight:900;letter-spacing:.2em;color:var(--accent)}
 .club-main{max-width:1030px;margin:auto;padding:20px 22px 70px}
 .club-mast{border-radius:23px;padding:36px 32px;background:radial-gradient(ellipse at top right,color-mix(in srgb,#b171ed 28%,transparent),transparent 62%),linear-gradient(140deg,color-mix(in srgb,var(--accent) 12%,var(--card)),var(--card));border:1px solid var(--line)}
