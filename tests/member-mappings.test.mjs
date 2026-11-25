@@ -26,3 +26,20 @@ test('loads existing public mapping and rejects HTTP failures', async () => {
   assert.deepEqual(plain(await mappings.load()), data);
   await assert.rejects(setup(async()=>({ok:false})).load(), /Gruppenprofile/);
 });
+
+test('Hot Seat splits individual raters without rewriting their shared plan identity', () => {
+  const input = {MaRyo:[{provider:'anilist',name:'RyoTsushigawa'},{provider:'anilist',name:'MilkyWay95'},{provider:'mal',name:'RyoTsushigawa'}],Other:[{provider:'anilist',name:'RYOTSUSHIGAWA'},{provider:'anilist',name:'Other_123'},{provider:'anilist',name:'invalid name'}]};
+  const mappings = setup();
+  assert.deepEqual(plain(mappings.hotSeatAccounts(input)), [{name:'RyoTsushigawa',person:'Ryo'},{name:'MilkyWay95',person:'Marvin'},{name:'Other_123',person:'Other'}]);
+  assert.equal(mappings.normalize(input).MaRyo.length, 3);
+  assert.deepEqual(plain(mappings.hotSeatAccounts(null)), []);
+});
+test('nightly Node import and browser helper use identical Hot Seat accounts', async () => {
+  const {default: nodeMappings} = await import('../member-mappings.js');
+  const input = JSON.parse(readFileSync(new URL('../wrapped-profiles.json',import.meta.url),'utf8'));
+  assert.deepEqual(nodeMappings.hotSeatAccounts(input), plain(setup().hotSeatAccounts(input)));
+  const job = readFileSync(new URL('../tools/hotseat-cache.mjs',import.meta.url),'utf8');
+  const hub = readFileSync(new URL('../hub.js',import.meta.url),'utf8');
+  assert.match(job, /MemberMappings\.hotSeatAccounts\(profiles\)/);
+  assert.match(hub, /MemberMappings\.hotSeatAccounts\(await MemberMappings\.load\(\)\)/);
+});

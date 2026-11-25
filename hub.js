@@ -746,15 +746,7 @@ async function loadHotSeat(){
     if(snapshot?.rows?.length){
       hotSeatData=snapshot;saveDiscovery(hotSeatKey,snapshot);return;
     }
-    const profiles=await MemberMappings.load(),people=[];
-    const seen=new Set();
-    for(const [person,list] of Object.entries(profiles))for(const a of list){
-      if(a.provider!=='anilist')continue;
-      const name=a.name.toLowerCase();
-      if(seen.has(name))continue;
-      seen.add(name);
-      people.push({name:a.name,person:name==='ryotsushigawa'?'Ryo':name==='milkyway95'?'Marvin':person});
-    }
+    const people=MemberMappings.hotSeatAccounts(await MemberMappings.load());
     if(people.length<2)throw Error('Noch nicht genug AniList-Konten zugeordnet');
     const ratings=new Map();
     let available=0, cursor=0;

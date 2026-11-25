@@ -1,15 +1,10 @@
 // Refresh Hot Seat from the nine public AniList profiles without making every
 // visitor fetch nine complete lists. No generated scores or fabricated opinions.
 import {readFile,writeFile} from 'node:fs/promises';
+import MemberMappings from '../member-mappings.js';
 const root=new URL('../',import.meta.url);
 const profiles=JSON.parse(await readFile(new URL('wrapped-profiles.json',root),'utf8'));
-const accounts=[];
-const seen=new Set();
-for(const [person,linked] of Object.entries(profiles))for(const a of linked){
- if(a.provider!=='anilist'||!a.name||seen.has(a.name.toLowerCase()))continue;
- seen.add(a.name.toLowerCase());
- accounts.push({name:a.name,person:a.name.toLowerCase()==='ryotsushigawa'?'Ryo':a.name.toLowerCase()==='milkyway95'?'Marvin':person});
-}
+const accounts=MemberMappings.hotSeatAccounts(profiles);
 const query='query($name:String){MediaListCollection(userName:$name,type:ANIME,chunk:1,perChunk:500){lists{entries{status score(format:POINT_100) media{id idMal title{english romaji} coverImage{medium} siteUrl}}}}}';
 const ratings=new Map(),failures=[];
 let available=0;

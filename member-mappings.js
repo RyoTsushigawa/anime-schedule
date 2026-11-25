@@ -16,5 +16,24 @@ const MemberMappings = (() => {
     if (!response.ok) throw Error('Gruppenprofile nicht erreichbar');
     return normalize(await response.json());
   }
-  return {normalize, load};
+  // A shared schedule column can represent several individual voters/raters.
+  // Keep the original plan identity intact; these are display names for Hot Seat only.
+  function hotSeatAccounts(data) {
+    const accounts = [], seen = new Set();
+    for (const [person, linked] of Object.entries(normalize(data))) {
+      for (const account of linked) {
+        if (account.provider !== 'anilist') continue;
+        const key = account.name.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const display = key === 'ryotsushigawa' ? 'Ryo' : key === 'milkyway95' ? 'Marvin' : person;
+        accounts.push({name: account.name, person: display});
+      }
+    }
+    return accounts;
+  }
+  return {normalize, load, hotSeatAccounts};
 })();
+
+// The nightly Node job consumes the same code as the browser.
+if (typeof module !== 'undefined' && module.exports) module.exports = MemberMappings;
