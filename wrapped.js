@@ -29,13 +29,7 @@ const wrappedQuery = `query ($user:String) { MediaListCollection(userName:$user,
 } }`;
 async function wrappedReadProfiles() {
   try {
-    const response=await fetch('wrapped-profiles.json',{cache:'no-cache'});if(!response.ok)return;
-    const data=await response.json(), defaults={};
-    for(const [person,profiles] of Object.entries(data)){
-      if(['__proto__','constructor','prototype'].includes(person)||!Array.isArray(profiles))continue;
-      const valid=profiles.filter(p=>['anilist','mal'].includes(p?.provider)&&/^[-\w]{1,50}$/.test(p.name));
-      if(valid.length)defaults[person]=valid.map(p=>({provider:p.provider,name:p.name}));
-    }
+    const defaults=await MemberMappings.load();
     let local={};try{local=JSON.parse(localStorage.getItem('wrappedProfiles')||'{}')||{};}catch{}
     // Upgrade the old single-account default once, without undoing later personal choices.
     const version='group-map-2026-11';
