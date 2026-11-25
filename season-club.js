@@ -38,12 +38,18 @@ function options(select,value=''){
  select.value=value;
 }
 function selectedSeason(){return $('clubSeason').value;}
+// a show only counts as started before the season when that is certain: LiveChart's precision 2 is just the month
+// ("December 2026" is stored as 1 December, so the end of the month counts), 1 only the year or season
+const startedBefore=(item,limit)=>{const p=Number(item?.premiere)*1000,precision=Number(item?.precision);
+ if(!(p>0)||precision===1)return false;
+ if(precision===2){const d=new Date(p+12*3600000);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)<=limit;}
+ return p<limit;};
 function catalogFor(key){
  // leftovers from the season before (second cours, shows that started in the autumn) don't count
  const [name,year]=key.split('-'),order=['winter','spring','summer','fall'],i=order.indexOf(name);
  const before=new Set((catalog[i?order[i-1]+'-'+year:'fall-'+(Number(year)-1)]||[]).map(idOf).filter(Boolean));
  const early=seasonStart(key)-14*86400000;
- entries=(catalog[key]||[]).map(x=>({...x,id:idOf(x)})).filter(x=>x.id&&!before.has(x.id)&&!(x.premiere*1000<early));
+ entries=(catalog[key]||[]).map(x=>({...x,id:idOf(x)})).filter(x=>x.id&&!before.has(x.id)&&!startedBefore(x,early));
  entries=[...new Map(entries.map(x=>[x.id,x])).values()].sort((a,b)=>label(a).localeCompare(label(b),'de'));
  for(const x of entries)if(sequelTitle(x.english)||sequelTitle(x.romaji))excludedSequels.add(x.id);
  for(const id of sequelIds[key]||[])excludedSequels.add(id);

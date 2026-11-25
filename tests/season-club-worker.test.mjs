@@ -11,8 +11,10 @@ globalThis.fetch=(url,init)=>{
  // sequels come from the site's season-sequels.json (worked out on GitHub), not from AniList
  if(String(url)===base+'season-sequels.json')return Promise.resolve(new Response(JSON.stringify({seasons:{'winter-2027':[44]}})));
  if(String(url)===base+'seasons.json')return Promise.resolve(new Response(JSON.stringify({seasons:{
-  'winter-2027':[11,22,33,44,55,66,77].map(id=>({cover:'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx'+id+'-example.jpg',
-   ...(id===77&&{premiere:Date.parse('2026-11-30T15:00:00Z')/1000})})),
+  'winter-2027':[11,22,33,44,55,66,77,88].map(id=>({cover:'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx'+id+'-example.jpg',
+   ...(id===77&&{premiere:Date.parse('2026-11-30T15:00:00Z')/1000}),
+   // 88 is only known as "December 2026" (LiveChart precision 2, stored as 1 December): it may still start late in December
+   ...(id===88&&{premiere:Date.parse('2026-11-30T23:00:00Z')/1000,precision:2,rough:'December 2026'})})),
   // 66 started in the autumn and goes on in winter (second cour): a leftover, like 77 that premiered in November
   'fall-2026':[66].map(id=>({cover:'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx'+id+'-example.jpg'}))
  }})));
@@ -77,4 +79,9 @@ test('leftovers from the season before do not count in the draft',async()=>{
  assert.equal((await call(e,'draft',{ids:[66]})).status,400,'second cour of an autumn show');
  assert.equal((await call(e,'draft',{ids:[77]})).status,400,'premiered in November');
  assert.equal((await call(e,'draft',{ids:[11]})).status,200);
+});
+
+test('a show only known as starting in December counts for the winter draft',async()=>{
+ const e=env('2026-12-12T12:00:00Z');
+ assert.equal((await call(e,'draft',{ids:[88]})).status,200);
 });
