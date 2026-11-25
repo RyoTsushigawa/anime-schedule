@@ -44,8 +44,6 @@ test('N59: ticked entries are copied to MyAnimeList with AniList status and epis
     p.window.savedToMal = saved;
     p.window.confirm = () => true;
     p.run(`
-      // comparing links the two accounts, which starts the automatic full sync; that has its own tests
-      autoFullSync = async () => {};
       accounts = [{ name: 'Ani', token: 't' }, { name: 'Mali', provider: 'mal', token: 'm' }];
       document.getElementById('transferAniUser').value = 'Ani';
       anilist = async () => ({ MediaListCollection: { lists: [{ entries: [

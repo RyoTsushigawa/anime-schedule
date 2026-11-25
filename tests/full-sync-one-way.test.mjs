@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openPage } from './harness.mjs';
 
-// The automatic list sync goes AniList → MyAnimeList only. Real case (24 Nov): shows that were only on MyAnimeList
+// The list sync (settings button; it no longer runs by itself) goes AniList → MyAnimeList only. Real case (24 Nov): shows only on MyAnimeList
 // (never watched) were copied onto AniList, and a rewatch at episode 8 was overwritten with the completed count 24.
 test('list sync: AniList is never written; MyAnimeList follows AniList, rewatches are left alone', async () => {
   const p = await openPage();
