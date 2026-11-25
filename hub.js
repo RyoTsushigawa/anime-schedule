@@ -746,12 +746,10 @@ async function loadHotSeat(){
     if(snapshot?.rows?.length){
       hotSeatData=snapshot;saveDiscovery(hotSeatKey,snapshot);return;
     }
-    const response=await fetch('wrapped-profiles.json',{cache:'no-cache'});
-    if(!response.ok)throw Error('Gruppenprofile nicht erreichbar');
-    const profiles=await response.json(),people=[];
+    const profiles=await MemberMappings.load(),people=[];
     const seen=new Set();
-    for(const [person,list] of Object.entries(profiles||{}))for(const a of list||[]){
-      if(a?.provider!=='anilist'||!/^[A-Za-z0-9_-]{1,50}$/.test(a.name||''))continue;
+    for(const [person,list] of Object.entries(profiles))for(const a of list){
+      if(a.provider!=='anilist')continue;
       const name=a.name.toLowerCase();
       if(seen.has(name))continue;
       seen.add(name);
