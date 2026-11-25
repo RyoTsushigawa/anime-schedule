@@ -99,6 +99,7 @@ export async function openPage(opts = {}) {
       return { SaveMediaListEntry: { id: 900 + v.mediaId, ...list[v.mediaId] } };
     }
     if (query.includes('DeleteMediaListEntry')) { delete list[v.id - 900]; return { DeleteMediaListEntry: { deleted: true } }; }
+    if (query.includes('mediaListEntry { id } } }')) return { Media: { mediaListEntry: list[v.id] ? { id: 900 + Number(v.id) } : null } };
     if (query.includes('mediaListEntry { progress status score } } }'))
       return { Media: { mediaListEntry: list[v.id] ? { progress: list[v.id].progress, status: list[v.id].status, score: list[v.id].score || 0 } : null } };
     // opts.groupSeen: { accountName: { mediaId: progress } }, the group's AniList progress (seenByAll in app.js)

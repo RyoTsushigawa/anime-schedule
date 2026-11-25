@@ -1273,6 +1273,9 @@ body.dense .day .row .ep { margin-top: 2px; }
 .ep-stepper button:hover:not(:disabled) { color: var(--text); }
 .ep-stepper button:disabled { opacity: .35; cursor: default; }
 .ep-count { min-width: 16px; text-align: center; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+/* episodes set to 0: ✕ instead of ✓ takes the show off the list */
+.remove-entry { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 9px; border: 1px solid color-mix(in srgb, #e5484d 55%, var(--line)); background: color-mix(in srgb, #e5484d 12%, var(--card)); color: #e5484d; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+@media (hover: hover) { .remove-entry:hover:not(:disabled) { background: color-mix(in srgb, #e5484d 22%, var(--card)); } }
 
 
 /* Header: Zeitplan, Abwesend, Spiele and Mehr as icon buttons (the name is in title / aria-label) */

@@ -379,12 +379,14 @@ const grouped = ({ m, first, out, nextAt, missing, links, progress, idleWeeks, s
         <div class="ep"><span class="catchup-count">${out - first + 1} offen</span> ${seen(progress, m)}${nextHint(nextAt, out)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}</div>${progressBar(progress, m)}
       </div>
       <div class="links">${linkButtons(links, m.id)}</div>
-      ${mine ? laterButton({ m, idleWeeks }) + (local ? '' : dropButton(m.id)) + (selecting || out <= first || (!auth && !local) ? check(m, out, missing) : stepper(m, first, out, missing)) : ''}${planIn(m)}
+      ${mine ? laterButton({ m, idleWeeks }) + (local ? '' : dropButton(m.id)) + (selecting || (out <= first && local) || (!auth && !local) ? check(m, out, missing) : stepper(m, first, out, missing)) : ''}${planIn(m)}
     </div>`;
 // Several open episodes: − / + choose how many to mark (Catch-up starts with all, Non-seasonal with one);
 // only the ✓ saves
-const stepper = (m, first, out, missing, count = out - first + 1) => `<span class="ep-stepper" data-first="${first}" data-out="${out}">`
-  + `<button type="button" data-step="-1" aria-label="Eine Folge weniger" title="Eine Folge weniger"${count <= 1 ? ' disabled' : ''}>−</button>`
+// On your own connected list − goes down to 0: then the ✓ becomes ✕ and takes the show off the list.
+const removable = !local;
+const stepper = (m, first, out, missing, count = out - first + 1) => `<span class="ep-stepper" data-first="${first}" data-out="${out}"${removable ? ' data-removable="1"' : ''}>`
+  + `<button type="button" data-step="-1" aria-label="Eine Folge weniger" title="Eine Folge weniger"${count <= (removable ? 0 : 1) ? ' disabled' : ''}>−</button>`
   + `<span class="ep-count" title="So viele Folgen markiert ✓ als gesehen">${count}</span>`
   + `<button type="button" data-step="1" aria-label="Eine Folge mehr" title="Eine Folge mehr"${count >= out - first + 1 ? ' disabled' : ''}>+</button></span>${check(m, first + count - 1, missing)}`;
 const perEpisode = ({ m, first, out, nextAt, missing, links, progress, idleWeeks, soloLater }) => {
@@ -411,7 +413,7 @@ const paced = ({ m, first, out, progress, links }) => `
         <div class="ep">${progress} von ${m.episodes || out} gesehen</div>${progressBar(progress, m)}
       </div>
       <div class="links">${linkButtons(links, m.id)}</div>
-      ${mine ? (local ? '' : dropButton(m.id)) + (selecting ? '<div class="watch-space"></div>' : out > first && (auth || local) ? stepper(m, first, out, false, 1) : check(m, first, false)) : ''}
+      ${mine ? (local ? '' : dropButton(m.id)) + (selecting ? '<div class="watch-space"></div>' : (out > first || !local) && (auth || local) ? stepper(m, first, out, false, 1) : check(m, first, false)) : ''}
     </div>`;
 if (!canBulk || shown === 'pace') selecting = false;
 const restore = preserveListPosition();
