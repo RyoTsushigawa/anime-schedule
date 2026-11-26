@@ -784,3 +784,15 @@ body.hub-arranging, body.hub-arranging * { user-select:none; }
 .hub-widget[data-density="text"] .hub-spotlight-facts-list li > span:last-child { display:block; }
 .hub-widget[data-density="text"] .hub-spotlight-facts-list li b::after { content:": "; }
 .hub-widget[data-density="text"] .hub-spotlight-fact-next { padding:3px 9px; font-size:11px; }
+
+/* AniList profile pictures in the group's circles, on the board and next to "Mein Hub". The initial stays
+   underneath as the fallback; away/partly/maybe keep their look on the picture. */
+.hub-avatar { position:relative; overflow:hidden; }
+.hub-avatar > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+.hub-avatar.has-pic { color:transparent; text-shadow:none; }
+.hub-member.is-away .hub-avatar.has-pic > img { filter:grayscale(1) brightness(.6); }
+.hub-member.is-partly .hub-avatar.has-pic > img { -webkit-mask-image:linear-gradient(90deg, #000 50%, rgba(0,0,0,.35) 50%); mask-image:linear-gradient(90deg, #000 50%, rgba(0,0,0,.35) 50%); }
+.hub-member.is-maybe .hub-avatar.has-pic > img { opacity:.55; }
+header .brand { display:flex; align-items:center; gap:10px; }
+.hub-avatar.hub-me { --p:var(--accent); width:30px; height:30px; font-size:13px; box-shadow:0 0 0 2px var(--bg), 0 0 0 4px var(--p); }
+.hub-member .hub-avatar.has-pic, .hub-member.is-maybe .hub-avatar.has-pic { color:transparent; }
