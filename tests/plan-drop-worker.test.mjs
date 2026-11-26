@@ -56,7 +56,7 @@ async function mockDrop(run,{raw='Ja',stored='Ja',readback='Nein',updatedCells=1
   if(u.includes('/values/'))return response({values:[[readback]]});
   throw Error('Unexpected test fetch: '+u);
  };
- const send=(overrides={})=>worker.fetch(new Request('https://example.workers.dev/plan/drop',{method:'POST',headers:{Origin:'https://ryotsushigawa.github.io','Content-Type':'application/json','X-AniList-Token':'test-'+actor},body:JSON.stringify({...body,...overrides})}),env);
+ const send=(overrides={},undo=false)=>worker.fetch(new Request('https://example.workers.dev/plan/drop'+(undo?'/undo':''),{method:'POST',headers:{Origin:'https://ryotsushigawa.github.io','Content-Type':'application/json','X-AniList-Token':'test-'+actor},body:JSON.stringify({...body,...overrides})}),env);
  try{await run(send,writes);}finally{globalThis.fetch=original;}
 }
 test('authenticated route writes exactly one participant cell and confirms the value',async()=>{
@@ -98,4 +98,24 @@ test('alternative selection writes source row, never the alternative title row o
 test('alternative English alias is checked against the actual plan row',()=>{
  const sample=[['Anime Titel','Eng Anime Titel','Uhrzeit','Rei'],['Original','Original','20:00','English alternative'],['Alternative','English alternative','20:00','Nein']];
  assert.deepEqual(dropCell(sample,{title:'Alternative',sourceTitle:'Original',expected:'English alternative'},'Rei'),{address:'D2',previous:'English alternative'});
+});
+
+test('signed undo restores the original value and refuses modified receipts',async()=>{
+ let receipt;
+ await mockDrop(async(send)=>{const res=await send();assert.equal(res.status,200);receipt=(await res.json()).undoReceipt;assert.ok(receipt.signature);});
+ await mockDrop(async(send,writes)=>{
+  const res=await send({receipt},true);assert.equal(res.status,200,JSON.stringify(await res.clone().json()));
+  assert.deepEqual(writes[0].body.values,[['Ja']]);
+ },{stored:'Nein',raw:'Nein',readback:'Ja'});
+ await mockDrop(async(send,writes)=>{
+  const tampered={...receipt,data:receipt.data.replace('"expected":"Ja"','"expected":"Vielleicht"')};
+  assert.equal((await send({receipt:tampered},true)).status,403);
+  assert.equal(writes.length,0);
+ },{stored:'Nein',raw:'Nein'});
+ await mockDrop(async(send,writes)=>{
+  assert.equal((await send({receipt},true)).status,409);assert.equal(writes.length,0);
+ },{stored:'Vielleicht',raw:'Vielleicht'});
+ await mockDrop(async(send,writes)=>{
+  const res=await send({receipt},true);assert.equal(res.status,200);assert.equal((await res.json()).unchanged,true);assert.equal(writes.length,0);
+ });
 });
