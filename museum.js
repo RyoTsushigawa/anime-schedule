@@ -21,7 +21,7 @@ function fromChronicle(chronicle,currentSeason){
   const shows=plan.shows.map(x=>({title:x.title,english:x.alt||'',day:WEEKDAY[x.weekday]||'',time:x.time||'',dropped:!!x.dropped,
    people:[...new Set((x.m||[]).flatMap((m,i)=>['yes','alone','try','group','maybe'].includes(m)?[(plan.who||plan.people)[i]]:[]))]}))
    .filter(x=>plan.source!=='list'||x.people.length);
-  if(shows.length)seasons.push({title:s.name,gid:plan.gid,start,source:plan.source,timed:plan.timed,notes:s.notes||[],legacy:plan.source!=='plan',shows});
+  if(shows.length)seasons.push({key:s.key,title:s.name,gid:plan.gid,start,source:plan.source,timed:plan.timed,notes:s.notes||[],legacy:plan.source!=='plan',shows});
  }
  return seasons.sort((a,b)=>a.start-b.start);
 }
@@ -115,6 +115,51 @@ function renderSeasons(){
  }
  if(!$('museumSeasons').children.length)$('museumSeasons').textContent='Keine passenden Archiveinträge gefunden.';
 }
+// "Wie sich der Plan entwickelt hat": the season's changes from its archive file (chronicle/<season>.json, built
+// nightly from the sheet backup's history). Only seasons whose running time was recorded have any.
+const historyCache=new Map();
+const dayLabel=iso=>new Date(iso).toLocaleDateString('de-DE',{day:'numeric',month:'short',timeZone:'Europe/Berlin'});
+const slotLabel=x=>[WEEKDAY[x.weekday],x.time].filter(Boolean).join(' ');
+const entryLabel=v=>v||'leer';
+function changeLines(change,name){
+ const lines=[],list=(n,one,many,titles)=>({text:n===1?one(name(titles[0])):many(n),more:n>1?titles.map(name):null});
+ if(change.dropped)lines.push(list(change.dropped.length,t=>t+' gedroppt',n=>n+' Anime gedroppt',change.dropped));
+ if(change.returned)lines.push(list(change.returned.length,t=>t+' wieder im Plan',n=>n+' Anime wieder im Plan',change.returned));
+ if(change.added)lines.push(list(change.added.length,t=>t+' neu im Plan',n=>n+' Anime neu im Plan',change.added));
+ if(change.removed)lines.push(list(change.removed.length,t=>t+' aus dem Plan entfernt',n=>n+' Anime aus dem Plan entfernt',change.removed));
+ for(const m of (change.moved||[]).filter(m=>slotLabel(m.from)!==slotLabel(m.to)))lines.push({text:name(m.title)+': '+(slotLabel(m.from)||'ohne Termin')+' → '+(slotLabel(m.to)||'ohne Termin')});
+ const entries=change.entries||[],entry=e=>e.person+' · '+name(e.title)+': '+entryLabel(e.from)+' → '+entryLabel(e.to);
+ if(entries.length>3)lines.push({text:entries.length+' Einträge geändert',more:entries.map(entry)});
+ else for(const e of entries)lines.push({text:entry(e)});
+ const p=change.people||{};
+ for(const [key,word] of [['added','neu im Plan'],['removed','nicht mehr im Plan'],['hidden','inaktiv'],['shown','wieder aktiv']])for(const who of p[key]||[])lines.push({text:who+' '+word});
+ return lines;
+}
+async function drawHistory(tab,container,before){
+ if(!tab.key)return;
+ if(!historyCache.has(tab.key))historyCache.set(tab.key,fetch('chronicle/'+tab.key+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null));
+ const archived=await historyCache.get(tab.key);
+ if(!archived?.changes?.length||selected!==tab.gid||!container.contains(before))return;
+ const names=new Map(tab.shows.map(s=>[s.title,label(s)])),name=t=>names.get(t)||t;
+ const section=document.createElement('section');section.className='museum-history';
+ const eyebrow=document.createElement('span');eyebrow.className='club-eyebrow';eyebrow.textContent='ÄNDERUNGEN IM LAUF DER SEASON';
+ const h=document.createElement('h4');h.textContent='Wie sich der Plan entwickelt hat';
+ const ol=document.createElement('ol');
+ for(const change of archived.changes)for(const line of changeLines(change,name)){
+  const li=document.createElement('li'),time=document.createElement('time');
+  time.dateTime=change.at;time.textContent=dayLabel(change.at);
+  let body;
+  if(line.more){body=document.createElement('details');const summary=document.createElement('summary');summary.textContent=line.text;const p=document.createElement('p');p.textContent=line.more.join(', ');body.append(summary,p);}
+  else{body=document.createElement('span');body.textContent=line.text;}
+  li.append(time,body);ol.append(li);
+ }
+ if(!ol.children.length)return;
+ const foot=document.createElement('p');foot.className='club-foot';
+ const since=archived.history?.recordedSince;
+ foot.textContent=since&&Date.parse(since)>Date.parse(archived.start)-42*86400000?'Erfasst seit '+new Date(since).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Berlin'})+' (Beginn der nächtlichen Sicherung); davor ist nur der letzte Stand bekannt.':'Aus den nächtlichen Sicherungen der Tabelle.';
+ section.append(eyebrow,h,ol,foot);
+ container.insertBefore(section,before);
+}
 function renderDetails(tab){
  const container=$('museumDetails');container.hidden=false;container.replaceChildren();
  const title=document.createElement('h3');title.textContent='◈ '+stripSeason(tab.title);
@@ -134,6 +179,7 @@ function renderDetails(tab){
   info.append(timing,people);card.append(info);grid.append(card);
  }
  container.append(grid);
+ drawHistory(tab,container,grid);
  container.append(link('Original-Tabelle für '+stripSeason(tab.title)+' öffnen ↗',linkTo(tab)));
 }
 async function loadArchive(){
