@@ -8,6 +8,7 @@ const drop = k => { try { localStorage.removeItem(k); } catch {} };
 const el = (tag,cls,text) => { const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n; };
 const CATALOG = [
   {id:'today',title:'Heutiger Zeitplan',desc:'Zuletzt im Plan geladene Termine',size:12},
+  {id:'board',title:'Pinnwand',desc:'Kurze Notizen für die ganze Gruppe',size:6},
   {id:'availability',title:'Wer ist heute dabei',desc:'Abwesenheiten und Verspätungen von heute',size:6},
   {id:'catchup',title:'Catch-up',desc:'Deine zuletzt geladenen offenen Folgen',size:6},
   {id:'season',title:'Startet bald',desc:'Neue Serien, auf Wunsch nur deine',size:12},
@@ -35,6 +36,7 @@ const ICONS = {
   club:'<path d="m12 3 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z"/>',
   games:'<path d="M6 9h12a4 4 0 0 1 0 8c-1.5 0-2.3-1-3-2H9c-.7 1-1.5 2-3 2a4 4 0 0 1 0-8Z"/><path d="M8 11v3M6.5 12.5h3M15.5 12h.01M17.5 13.5h.01"/>',
   shortcuts:'<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>',
+  board:'<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/>',
   note:'<path d="M5 4h14v10l-6 6H5z"/><path d="M13 20v-6h6M8 8h8M8 11h5"/>',
   title:'<path d="M5 7V5h14v2M12 5v14M9 19h6"/>',
   cover:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
@@ -94,9 +96,14 @@ const standOf = saved => { const t=new Date(saved); return Number.isFinite(t.get
 // Widget sizes: columns on a 12-column grid (a third, half, two thirds, full). Old saves said "small"/"wide".
 const SIZES=[[4,'Klein'],[6,'Mittel'],[8,'Groß'],[12,'Voll']];
 const MIN_SIZE={today:6,season:6,shortcuts:6};
+// any whole number of columns from the widget's minimum up to 12 (the names are only for the usual four)
 const sizeOf=(w,saved)=>{const n=saved==='wide'?12:saved==='small'?6:Number(saved);const min=MIN_SIZE[w.id]||4;
-  return SIZES.some(([v])=>v===n)&&n>=min?n:Math.max(min,Number(w.size)||6);};
-const sizeName=n=>(SIZES.find(([v])=>v===n)||[,''])[1];
+  return Number.isInteger(n)&&n>=min&&n<=12?n:Math.max(min,Number(w.size)||6);};
+const sizeName=n=>(SIZES.find(([v])=>v===n)||[,n+'/12'])[1];
+const sizeSteps=w=>Array.from({length:13-(MIN_SIZE[w.id]||4)},(_,i)=>i+(MIN_SIZE[w.id]||4));
+// a height set by pulling the bottom edge (px, in steps of 10), or null: as tall as the content
+const HEIGHT_MIN=100,HEIGHT_MAX=1600;
+const heightOf=saved=>{const n=Math.round(Number(saved)/10)*10;return saved!=null&&Number.isFinite(n)&&n>=HEIGHT_MIN?Math.min(HEIGHT_MAX,n):null;};
 const ids = new Set(CATALOG.map(w=>w.id));
 const STORE = 'hub.widgets.v1', TOOL_STORE = 'hub.selected.v1', NOTE_STORE = 'hub.note.v1';
 const defaults = () => CATALOG.map(w=>({...w,visible:w.visible!==false}));
@@ -105,8 +112,11 @@ try {
   const saved=JSON.parse(get(STORE));
   const unique = new Set();
   widgets = Array.isArray(saved) ? saved.filter(w=>w && ids.has(w.id) && !unique.has(w.id) && unique.add(w.id))
-    .map(w=>{const c=CATALOG.find(c=>c.id===w.id);return {...c,visible:w.visible!==false,size:sizeOf(c,w.size)};}) : [];
-  for(const w of defaults())if(!unique.has(w.id))widgets.push(w);
+    .map(w=>{const c=CATALOG.find(c=>c.id===w.id);return {...c,visible:w.visible!==false,size:sizeOf(c,w.size),height:heightOf(w.height)};}) : [];
+  for(const w of defaults())if(!unique.has(w.id)){
+    const before=CATALOG.slice(0,CATALOG.findIndex(c=>c.id===w.id)).map(c=>c.id),at=widgets.findLastIndex(x=>before.includes(x.id));
+    widgets.splice(at+1,0,w);
+  }
 } catch {widgets=defaults();}
 let toolSelected;
 try {
@@ -119,7 +129,7 @@ try {
   const all=TOOLS.map(t=>t[0]);
   toolOrder=Array.isArray(saved)?[...new Set(saved.filter(id=>all.includes(id))),...all.filter(id=>!saved.includes(id))]:all;
 } catch {toolOrder=TOOLS.map(t=>t[0]);}
-const save=()=>put(STORE,JSON.stringify(widgets.map(({id,visible,size})=>({id,visible,size}))));
+const save=()=>put(STORE,JSON.stringify(widgets.map(({id,visible,size,height})=>({id,visible,size,...(height&&{height})}))));
 function move(id,offset) {
   const i=widgets.findIndex(w=>w.id===id),j=i+offset;
   if(i<0||j<0||j>=widgets.length)return;
@@ -1288,6 +1298,132 @@ function renderNote(panel){
   panel.append(area);
   panel.append(el('p','hub-widget-foot','Nur auf diesem Gerät gespeichert.'));
 }
+// Pinnwand: short notes the whole group reads, stored by the votes helper (workers/season-votes, /board) with the
+// group code. Posting needs who you are (AniList/MAL login or PIN, identity.js); the author and Ryo can delete.
+// Notes remove themselves at their "Gilt bis" time.
+const BOARD_UNTIL=[['evening','heute Abend'],['tomorrow','bis morgen'],['week','eine Woche'],['month','einen Monat']];
+const board={data:null,error:'',noCode:false,loading:false,at:0,open:false,draft:'',until:'evening',sending:false,message:'',confirm:''};
+async function boardRequest(path,body,person){
+  const code=groupCode();
+  if(!code){board.noCode=true;throw new Error('Gruppencode fehlt');}
+  const res=await fetch((await votesUrl())+path,{method:body?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(12000),
+    headers:{'X-Group-Code':code,...(body&&{'Content-Type':'application/json',...(person&&typeof Identity!=='undefined'?Identity.headers(person):{})})},
+    ...(body&&{body:JSON.stringify({...body,person})})});
+  const data=await res.json().catch(()=>({}));
+  if(res.status===401&&!body){board.noCode=true;throw new Error('Gruppencode fehlt');}
+  if(!res.ok)throw new Error(data.error||'gerade nicht erreichbar');
+  return data;
+}
+function loadBoard(force){
+  // at most every two minutes, also after an error or a missing code (each redraw would ask again otherwise)
+  if(board.loading||(!force&&board.at&&Date.now()-board.at<2*60000))return;
+  board.loading=true;
+  boardRequest('/board').then(d=>{board.data=d;board.error='';board.noCode=false;},e=>{board.error=e.message;})
+    .finally(()=>{board.loading=false;board.at=Date.now();redrawBoard();});
+}
+function redrawBoard(){
+  const panel=globalThis.document?.querySelector('[data-widget-id="board"]');if(!panel)return;
+  const typing=document.activeElement?.classList?.contains('hub-board-input');
+  panel.replaceChildren();renderBoard(panel);
+  if(typing)panel.querySelector('.hub-board-input')?.focus();
+}
+// who would post from this browser: a connected account first, else the person chosen on this device
+const boardPlayers=()=>typeof MemberMappings!=='undefined'?myPlayers():[me()].filter(Boolean);
+function boardPerson(){
+  const known=typeof Identity!=='undefined'?Identity.myPeople():[];
+  return known[0]||boardPlayers()[0]||'';
+}
+const boardColor=name=>{const p=(readJson('hub.today.v1')?.people||[]).find(x=>x?.name===name);return /^#[0-9a-f]{6}$/i.test(p?.color||'')?p.color:'hsl('+hueOf(name)+' 55% 52%)';};
+function boardWhen(iso){
+  const t=new Date(iso),now=new Date();if(!Number.isFinite(t.getTime()))return '';
+  const day=d=>d.toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),diff=Math.round((Date.parse(day(now))-Date.parse(day(t)))/86400000);
+  if(diff===0)return 'heute '+t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
+  if(diff===1)return 'gestern';
+  if(diff<7)return t.toLocaleDateString('de-DE',{weekday:'short',timeZone:'Europe/Berlin'});
+  return t.toLocaleDateString('de-DE',{day:'numeric',month:'numeric',timeZone:'Europe/Berlin'});
+}
+function boardUntilLabel(iso){
+  const t=new Date(iso),now=new Date();if(!Number.isFinite(t.getTime()))return '';
+  const day=d=>d.toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),diff=Math.round((Date.parse(day(t))-Date.parse(day(now)))/86400000);
+  if(diff<=0)return 'heute Abend';
+  if(diff===1)return 'bis morgen';
+  if(diff<7)return 'bis '+t.toLocaleDateString('de-DE',{weekday:'short',timeZone:'Europe/Berlin'});
+  return 'bis '+t.toLocaleDateString('de-DE',{day:'numeric',month:'numeric',timeZone:'Europe/Berlin'});
+}
+function renderBoard(panel){
+  const head=header('Pinnwand',null,null,'board');
+  const person=boardPerson();
+  const add=el('button','pill hub-board-new',board.open?'Schließen':'+ Notiz');add.type='button';
+  add.setAttribute('aria-expanded',String(board.open));
+  add.addEventListener('click',()=>{board.open=!board.open;board.message='';redrawBoard();if(board.open)document.querySelector('.hub-board-input')?.focus();});
+  head.append(add);panel.append(head);
+  loadBoard(false);
+  if(board.noCode){const p=el('p','hub-widget-muted','Der Gruppencode fehlt auf diesem Gerät. ');const a=el('a','','Season Preview öffnen und ihn dort einmal eingeben');a.href='season-preview.html';p.append(a,'.');panel.append(p);add.hidden=true;return;}
+  if(board.open)panel.append(boardComposer(person));
+  if(!board.data){
+    if(board.error)panel.append(el('p','hub-widget-muted','Die Pinnwand ist '+board.error+'.'));
+    else placeholder(panel,120);
+    return;
+  }
+  const notes=board.data.notes||[],owner=board.data.owner||'';
+  if(!notes.length)panel.append(el('p','hub-widget-muted','Noch nichts angeheftet. Spät dran, Spieleabend, eine Erinnerung: hier sehen es alle.'));
+  const list=el('ul','hub-board-list');
+  for(const n of notes){
+    const li=el('li','hub-board-note');
+    const avatar=el('span','hub-avatar',String(n.person||'?').charAt(0).toUpperCase());avatar.style.setProperty('--p',boardColor(n.person));avatar.setAttribute('aria-hidden','true');
+    const meta=el('span','hub-board-meta');
+    meta.append(el('b','',n.person),el('span','',boardWhen(n.at)),el('span','hub-board-until',boardUntilLabel(n.until)));
+    const players=boardPlayers();
+    if(person&&(n.person===person||players.includes(n.person)||person===owner)){
+      const del=el('button','hub-board-del',board.confirm===n.id?'Wirklich löschen?':'Löschen');del.type='button';
+      del.addEventListener('click',()=>{
+        if(board.confirm!==n.id){board.confirm=n.id;redrawBoard();return;}
+        board.confirm='';del.disabled=true;
+        const as=n.person===person||!players.includes(n.person)?person:n.person;
+        boardRequest('/board/delete',{id:n.id},as).then(()=>{board.data={...board.data,notes:board.data.notes.filter(x=>x.id!==n.id)};board.message='';},
+          e=>{board.message='Nicht gelöscht: '+e.message;}).finally(redrawBoard);
+      });
+      meta.append(del);
+    }
+    li.append(avatar,meta,el('p','hub-board-text',n.text));
+    list.append(li);
+  }
+  if(notes.length)panel.append(list);
+  if(board.message&&!board.open)panel.append(el('p','hub-board-status',board.message));
+  panel.append(el('p','hub-widget-foot','Für alle mit eurem Gruppencode sichtbar · Notizen verschwinden nach „Gilt bis“ von selbst.'));
+}
+function boardComposer(person){
+  const box=el('form','hub-board-compose');
+  if(!person){box.append(el('p','hub-widget-muted','Wähle zuerst auf der Hauptseite (Konto oder Solo), wer du bist.'));return box;}
+  const area=el('textarea','hub-board-input');area.maxLength=280;area.rows=3;area.placeholder='Was sollen alle wissen?';area.value=board.draft;
+  area.setAttribute('aria-label','Notiz für die Gruppe');
+  // characters left: only once it gets close
+  const left=()=>{const n=280-[...board.draft].length;count.textContent=n<=40?n+' Zeichen übrig':'';};
+  area.addEventListener('input',()=>{board.draft=area.value;left();});
+  const count=el('span','hub-board-count');left();
+  const row=el('div','hub-board-row');
+  const label=el('label','','Gilt bis ');const select=el('select');
+  for(const [v,t] of BOARD_UNTIL){const o=el('option','',t);o.value=v;select.append(o);}
+  select.value=board.until;select.addEventListener('change',()=>{board.until=select.value;});label.append(select);
+  const who=el('span','hub-board-as','als ');who.append(el('b','',person));
+  const send=el('button','pill primary',board.sending?'Wird angeheftet …':'Anheften');send.type='submit';
+  const canAct=typeof Identity!=='undefined'&&Identity.canAct(person);
+  send.disabled=board.sending||!canAct;
+  row.append(label,who,count,el('span','hub-board-spacer'),send);
+  box.append(area,row);
+  if(!canAct&&typeof Identity!=='undefined'){const idBox=el('div','hub-board-identity');Identity.draw(idBox,person,redrawBoard);box.append(idBox);}
+  if(board.message)box.append(el('p','hub-board-status',board.message));
+  box.addEventListener('submit',e=>{
+    e.preventDefault();
+    const text=board.draft.trim();if(!text){area.focus();return;}
+    board.sending=true;board.message='';redrawBoard();
+    boardRequest('/board',{text,until:board.until},person).then(d=>{
+      board.data={...(board.data||{notes:[]}),notes:[d.note,...(board.data?.notes||[])]};
+      board.draft='';board.open=false;board.message='';
+    },e=>{board.message='Nicht angeheftet: '+e.message;}).finally(()=>{board.sending=false;redrawBoard();});
+  });
+  return box;
+}
 // Season Club and Börse: the group's shared data from the votes helper, read only, with the group code this device
 // already uses for the Season Preview. Nothing is saved from the Hub; the links lead to the real pages.
 let votesBase=null;
@@ -1323,7 +1459,7 @@ function groupMessage(panel,entry,what,href){
   return false;
 }
 function renderClub(panel){
-  panel.append(header('Season Club','Zum Club ↗','season-club.html','club'));
+  panel.append(header('Season Club','Zum Club →','season-club.html','club'));
   if(!seasonData){placeholder(panel,150);return;}
   const now=Date.now(),keys=Object.keys(seasonData.seasons||{}).filter(k=>/^(winter|spring|summer|fall)-\d{4}$/.test(k)&&seasonData.seasons[k]?.length).sort((a,b)=>seasonStartOf(a)-seasonStartOf(b));
   const key=keys.find(k=>seasonStartOf(k)>now)||keys.at(-1);
@@ -1353,7 +1489,7 @@ function renderClub(panel){
   panel.append(line);
 }
 function renderBoerse(panel){
-  panel.append(header('Börse','Zur Börse ↗','boerse.html','boerse'));
+  panel.append(header('Börse','Zur Börse →','boerse.html','boerse'));
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'numeric'}).formatToParts(new Date());
   const year=Number(parts.find(p=>p.type==='year').value),month=Number(parts.find(p=>p.type==='month').value);
   const name=seasonLabel(SEASON_KEYS[Math.floor((month-1)/3)]+'-'+year);
@@ -1378,7 +1514,7 @@ function renderBoerse(panel){
 }
 let adventCore=null,adventLoading=false;
 function renderAdvent(panel){
-  panel.append(header('Adventskalender','Zum Kalender ↗','advent.html','advent'));
+  panel.append(header('Adventskalender','Zum Kalender →','advent.html','advent'));
   if(!adventCore){
     if(!adventLoading){adventLoading=true;import('./advent-core.mjs').then(m=>{adventCore=m;refreshDataWidgets();},()=>{adventLoading=false;});}
     placeholder(panel,120);return;
@@ -1434,7 +1570,7 @@ function renderEditor(){
     input.addEventListener('change',()=>{w.visible=input.checked;save();render();});
     label.append(input,el('span','',w.title));row.append(label);
     const size=el('select','hub-widget-size');size.setAttribute('aria-label',w.title+' Größe');
-    for(const [value,title] of SIZES.filter(([v])=>v>=(MIN_SIZE[w.id]||4))){const opt=el('option','',title);opt.value=String(value);size.append(opt);}
+    for(const value of sizeSteps(w)){const opt=el('option','',sizeName(value));opt.value=String(value);size.append(opt);}
     size.value=String(w.size);
     size.addEventListener('change',()=>{w.size=Number(size.value);save();render();});
     row.append(size);
@@ -1460,7 +1596,7 @@ function renderEditor(){
 // its size (snaps to Klein/Mittel/Groß/Voll), and -/+ and arrow keys for the same without a mouse.
 const animateShift=(canvas,move)=>{
   const before=new Map([...canvas.children].map(n=>[n,n.getBoundingClientRect()]));
-  move();
+  move();packWidgets();
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   for(const [n,r] of before){const now=n.getBoundingClientRect();const dx=r.left-now.left,dy=r.top-now.top;
     if((dx||dy)&&!n.classList.contains('is-dragging'))n.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:180,easing:'ease-out'});}
@@ -1474,6 +1610,7 @@ function setSize(panel,w,n,commit){
   const min=MIN_SIZE[w.id]||4;n=Math.max(min,n);
   panel.style.setProperty('--span',n);panel.dataset.sizeName=sizeName(n);
   const label=panel.querySelector('.hub-edit-size');if(label)label.textContent=sizeName(n);
+  packWidgets();
   if(commit&&w.size!==n){w.size=n;save();render();}
 }
 function arrangeControls(panel,w){
@@ -1485,11 +1622,36 @@ function arrangeControls(panel,w){
   const smaller=el('button','hub-edit-step','−');smaller.type='button';smaller.setAttribute('aria-label',w.title+' kleiner');
   const label=el('span','hub-edit-size',sizeName(w.size));
   const bigger=el('button','hub-edit-step','+');bigger.type='button';bigger.setAttribute('aria-label',w.title+' größer');
-  const stepSize=dir=>{const list=SIZES.map(([v])=>v).filter(v=>v>=(MIN_SIZE[w.id]||4));const i=list.indexOf(w.size);const n=list[Math.max(0,Math.min(list.length-1,i+dir))];if(n!==undefined)setSize(panel,w,n,true);};
+  const stepSize=dir=>{const list=sizeSteps(w);const i=list.indexOf(w.size);const n=list[Math.max(0,Math.min(list.length-1,i+dir))];if(n!==undefined)setSize(panel,w,n,true);};
   smaller.addEventListener('click',()=>stepSize(-1));bigger.addEventListener('click',()=>stepSize(1));
   bar.append(grip,name,smaller,label,bigger);
-  const edge=el('span','hub-resize');edge.setAttribute('aria-hidden','true');edge.title='Ziehen für die Größe';
-  panel.append(bar,edge);
+  const edge=el('span','hub-resize');edge.setAttribute('aria-hidden','true');edge.title='Ziehen für die Breite';
+  // height: pull the bottom edge (steps of 10px); double-click or Entf gives it back its own height
+  const foot=el('button','hub-resize-h');foot.type='button';
+  const heightLabel=()=>w.height?w.height+' px':'Automatisch';
+  foot.setAttribute('aria-label',w.title+' Höhe: '+heightLabel()+' (Pfeiltasten hoch/runter, Entf für automatisch)');foot.title='Ziehen für die Höhe · Doppelklick: automatisch';
+  panel.append(bar,edge,foot);
+  const setHeight=(h,commit)=>{
+    const next=h==null?null:Math.max(HEIGHT_MIN,Math.min(HEIGHT_MAX,Math.round(h/10)*10));
+    panel.dataset.sizeName=sizeName(w.size)+' · '+(next?next+' px':'automatisch');
+    panel.dataset.height=next||'';packWidgets();
+    if(commit&&w.height!==next){w.height=next;save();render();document.querySelector(`[data-widget-id="${w.id}"] .hub-resize-h`)?.focus();}
+  };
+  foot.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;e.preventDefault();foot.setPointerCapture(e.pointerId);
+    const top=panel.getBoundingClientRect().top;let h=w.height;
+    panel.classList.add('is-resizing');document.body.classList.add('hub-arranging');
+    const move=ev=>{h=ev.clientY-top;setHeight(h,false);};
+    const up=()=>{foot.removeEventListener('pointermove',move);foot.removeEventListener('pointerup',up);foot.removeEventListener('pointercancel',up);
+      panel.classList.remove('is-resizing');document.body.classList.remove('hub-arranging');setHeight(h,true);};
+    foot.addEventListener('pointermove',move);foot.addEventListener('pointerup',up);foot.addEventListener('pointercancel',up);
+  });
+  foot.addEventListener('dblclick',()=>setHeight(null,true));
+  foot.addEventListener('keydown',e=>{
+    if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();setHeight(null,true);return;}
+    const dir={ArrowUp:-1,ArrowDown:1}[e.key];if(!dir)return;e.preventDefault();
+    setHeight((w.height||panel.getBoundingClientRect().height)+dir*20,true);
+  });
   const canvas=$('hubWidgets');
   // move: drag the handle; the widget under the pointer decides before or after
   grip.addEventListener('pointerdown',e=>{
@@ -1522,21 +1684,83 @@ function arrangeControls(panel,w){
     const left=panel.getBoundingClientRect().left,col=(canvas.getBoundingClientRect().width+14)/12;
     panel.classList.add('is-resizing');document.body.classList.add('hub-arranging');
     let n=w.size;
-    const move=ev=>{const want=(ev.clientX-left+14)/col;const list=SIZES.map(([v])=>v).filter(v=>v>=(MIN_SIZE[w.id]||4));
+    const move=ev=>{const want=(ev.clientX-left+14)/col;const list=sizeSteps(w);
       n=list.reduce((best,v)=>Math.abs(v-want)<Math.abs(best-want)?v:best,list[0]);setSize(panel,w,n,false);};
     const up=()=>{edge.removeEventListener('pointermove',move);edge.removeEventListener('pointerup',up);edge.removeEventListener('pointercancel',up);
       panel.classList.remove('is-resizing');document.body.classList.remove('hub-arranging');setSize(panel,w,n,true);if(w.size===n)render();};
     edge.addEventListener('pointermove',move);edge.addEventListener('pointerup',up);edge.addEventListener('pointercancel',up);
   });
 }
-// Close the gaps next to taller widgets: on the desktop grid each widget spans rows of 2px for its own height,
-// so the next one moves up under a short neighbour. The order stays as set; while arranging, plain rows.
-const packObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>packWidgets()):null;
+// Packing (desktop): the Hub places every widget itself, in the set order, in rows on a 12-column grid at its own
+// width and height (its content, or the height pulled at its bottom edge); see packLayout. No gaps are left:
+// widgets only ever grow to close them, and a set height smaller than the content scrolls inside.
+// Phones: one column, every widget as tall as its content.
+const GAP=14;
+// re-pack when the page width or a widget's content changes size (images, data arriving), not the panels we size
+const packObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>schedulePack()):null;
+const contentObserver=typeof MutationObserver==='function'?new MutationObserver(()=>{watchContent();schedulePack();}):null;
+function watchContent(){
+  const canvas=$('hubWidgets');if(!canvas||!packObserver)return;
+  packObserver.disconnect();packObserver.observe(canvas);
+  for(const p of canvas.children)for(const c of p.children)packObserver.observe(c);
+}
+let packFrame=0,packing=false;
+function schedulePack(){if(packFrame||packing)return;packFrame=requestAnimationFrame(()=>{packFrame=0;packWidgets();});}
+function packLayout(items,cols=12){
+  // items: [{span,h}] in order → {out:[{x,y,span,h}],bottom}; x and span in columns, y and h in px.
+  // Rows: widgets fill a row of 12 columns side by side and the row is as tall as its tallest one. A following
+  // widget that fits under a shorter one (as wide or narrower, low enough) slots in there, at that column's width.
+  // Then every column of the row reaches the row's bottom, and columns left over go to the row's last widget.
+  const out=Array(items.length);let i=0,y=0;
+  while(i<items.length){
+    const row=[];let used=0;
+    while(i<items.length&&(used+Math.min(cols,items[i].span)<=cols||!row.length)){const span=Math.min(cols,items[i].span);row.push({i,x:used,span,stack:[i]});used+=span;i++;}
+    const height=Math.max(...row.map(r=>items[r.i].h));
+    const filled=r=>r.stack.reduce((sum,k)=>sum+items[k].h,0)+(r.stack.length-1)*GAP;
+    // slot following widgets under shorter ones while one fits
+    for(;i<items.length;i++){
+      const slot=row.find(r=>items[i].span<=r.span&&filled(r)+GAP+items[i].h<=height+0.5);
+      if(!slot)break;
+      slot.stack.push(i);
+    }
+    if(used<cols){const last=row[row.length-1];last.span+=cols-used;}
+    for(const r of row){
+      let top=y;
+      r.stack.forEach((k,n)=>{
+        const lastOne=n===r.stack.length-1,h=lastOne?y+height-top:items[k].h;
+        out[k]={x:r.x,y:top,span:r.span,h};top+=h+GAP;
+      });
+    }
+    y+=height+GAP;
+  }
+  return {out,bottom:Math.max(0,y-GAP)};
+}
 function packWidgets(){
-  const canvas=$('hubWidgets');
-  const on=!canvas.classList.contains('is-editing')&&getComputedStyle(canvas).gridTemplateColumns.split(' ').filter(Boolean).length>1;
-  canvas.classList.toggle('is-packed',on);
-  for(const w of canvas.children)w.style.gridRowEnd=on?'span '+Math.ceil((w.getBoundingClientRect().height+14)/2):'';
+  const canvas=$('hubWidgets');if(!canvas||packing)return;
+  packing=true;
+  try{
+    const panels=[...canvas.children].filter(n=>n.classList?.contains('hub-widget'));
+    const desktop=getComputedStyle(canvas).gridTemplateColumns.split(' ').filter(Boolean).length>1;
+    canvas.classList.toggle('is-packed',desktop);
+    if(!desktop){
+      for(const p of panels){p.style.left=p.style.top=p.style.width=p.style.height='';p.classList.remove('is-scrolling');}
+      canvas.style.height='';return;
+    }
+    const width=canvas.clientWidth,col=(width-GAP*11)/12,px=span=>span*col+(span-1)*GAP;
+    const items=panels.map(p=>{
+      const span=Number(p.style.getPropertyValue('--span'))||6,set=Number(p.dataset.height)||0;
+      p.style.width=px(span)+'px';p.style.height='auto';
+      const natural=p.offsetHeight;
+      return {p,span,natural,h:set||natural};
+    });
+    const {out,bottom}=packLayout(items);
+    out.forEach((o,i)=>{
+      const p=items[i].p;
+      p.style.left=(o.x*(col+GAP))+'px';p.style.top=o.y+'px';p.style.width=px(o.span)+'px';p.style.height=o.h+'px';
+      p.classList.toggle('is-scrolling',items[i].natural>o.h+1);
+    });
+    canvas.style.height=bottom+'px';
+  }finally{packing=false;}
 }
 function render(){
   const canvas=$('hubWidgets'),editing=!$('hubEditor').hidden;
@@ -1550,7 +1774,7 @@ function render(){
   for(const w of widgets.filter(w=>w.visible)){
     const panel=el('section','hub-widget hub-widget-'+w.id+(w.size===12?' hub-widget-wide':''));
     panel.style.setProperty('--span',w.size);
-    panel.dataset.widgetId=w.id;
+    panel.dataset.widgetId=w.id;panel.dataset.height=w.height||'';
     if(w.id==='today')renderToday(panel);
     if(w.id==='availability')renderAvailability(panel);
     if(w.id==='catchup')renderCatchup(panel);
@@ -1566,11 +1790,12 @@ function render(){
     if(w.id==='boerse')renderBoerse(panel);
     if(w.id==='advent')renderAdvent(panel);
     if(w.id==='note')renderNote(panel);
+    if(w.id==='board')renderBoard(panel);
     if(editing)arrangeControls(panel,w);
     canvas.append(panel);
   }
   $('hubEmpty').hidden=canvas.children.length>0;
-  if(packObserver){packObserver.disconnect();packObserver.observe(canvas);for(const w of canvas.children)packObserver.observe(w);}
+  watchContent();if(contentObserver){contentObserver.disconnect();contentObserver.observe(canvas,{childList:true,subtree:true});}
   packWidgets();
   if(editing){
     renderEditor();

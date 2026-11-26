@@ -958,6 +958,60 @@ async function clubWrite(body,request,env,now){
  return {...clubPublic(kind,season,now,state),ok:true};
 }
 
+// Pinnwand (Hub): short notes the whole group reads. Each note is its own storage record that expires on its own at
+// its "Gilt bis" time, so two people posting at once never overwrite each other; the note travels in the record's
+// metadata, so one list read shows the whole board. Anyone verified can post; the author and Ryo (the owner) delete.
+const BOARD_UNTIL=['evening','tomorrow','week','month'],BOARD_MAX_TEXT=280,BOARD_MAX_OWN=5,BOARD_MAX=40,BOARD_OWNER='Ryo';
+// the end of a day in German time (23:59), `days` days after the day of `now`
+function berlinDayEnd(now,days){
+ const [y,m,d]=berlinDay(now).split('-').map(Number);
+ const guess=Date.UTC(y,m-1,d+days,22,59);
+ // German time is UTC+1 or +2: step until 23:59 Berlin
+ for(const at of [guess,guess-3600000])if(berlinHour(at)===23)return at;
+ return guess;
+}
+function boardUntil(choice,now){
+ return choice==='evening'?berlinDayEnd(now,0):choice==='tomorrow'?berlinDayEnd(now,1):choice==='week'?berlinDayEnd(now,7):berlinDayEnd(now,30);
+}
+async function boardNotes(env,now){
+ const store=awardsStore(env),notes=[];
+ let cursor;
+ do{
+  const page=await store.list({prefix:'board:',...(cursor&&{cursor})});
+  for(const k of page.keys||[]){
+   const n=k.metadata;
+   if(n&&typeof n.text==='string'&&Date.parse(n.until)>now)notes.push({id:k.name.slice(6),...n});
+  }
+  cursor=page.list_complete?null:page.cursor;
+ }while(cursor);
+ return notes.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,BOARD_MAX);
+}
+async function boardPost(body,request,env,now){
+ const person=await verifiedPerson(request,env,body.person);
+ const text=typeof body.text==='string'?body.text.replace(/\r\n?/g,'\n').replace(/\n{3,}/g,'\n\n').trim():'';
+ if(!text)fail(400,'Die Notiz ist leer.');
+ if([...text].length>BOARD_MAX_TEXT)fail(400,'Höchstens '+BOARD_MAX_TEXT+' Zeichen.');
+ if(!BOARD_UNTIL.includes(body.until))fail(400,'Ungültiges „Gilt bis“.');
+ const notes=await boardNotes(env,now);
+ if(notes.filter(n=>n.person===person).length>=BOARD_MAX_OWN)fail(409,'Du hast schon '+BOARD_MAX_OWN+' Notizen angeheftet: lösch erst eine.');
+ if(notes.length>=BOARD_MAX)fail(409,'Die Pinnwand ist voll.');
+ const until=boardUntil(body.until,now),note={person,text,at:new Date(now).toISOString(),until:new Date(until).toISOString()};
+ if(new TextEncoder().encode(JSON.stringify(note)).length>1000)fail(400,'Die Notiz ist zu lang (viele Emojis zählen mehrfach). Bitte kürzen.');
+ const id=crypto.randomUUID();
+ // the record removes itself at "Gilt bis" (storage expiry is in seconds, at least a minute ahead)
+ await awardsStore(env).put('board:'+id,'1',{metadata:note,expiration:Math.max(Math.ceil(until/1000),Math.ceil(now/1000)+120)});
+ return {ok:true,note:{id,...note}};
+}
+async function boardDelete(body,request,env){
+ const person=await verifiedPerson(request,env,body.person),id=str(body.id);
+ if(!/^[0-9a-f-]{36}$/.test(id))fail(400,'Ungültige Notiz.');
+ const store=awardsStore(env),found=await store.getWithMetadata('board:'+id);
+ if(!found?.value)return {ok:true};
+ if(found.metadata?.person!==person&&person!==BOARD_OWNER)fail(403,'Nur wer sie angeheftet hat (oder '+BOARD_OWNER+') kann diese Notiz löschen.');
+ await store.delete('board:'+id);
+ return {ok:true};
+}
+
 const handler = {
  async fetch(request,env){
   const origin=request.headers.get('Origin')||'';
@@ -987,6 +1041,19 @@ const handler = {
     await authorized(request,env);
     const body=await request.json();
     return json(await clubWrite(body,request,env,Number(env.TEST_NOW)||Date.now()),200,cors);
+   }
+
+   if(request.method==='GET'&&path==='/board'){
+    await authorized(request,env);
+    const now=Number(env.TEST_NOW)||Date.now();
+    return json({notes:await boardNotes(env,now),owner:BOARD_OWNER,now:new Date(now).toISOString()},200,cors);
+   }
+   if(request.method==='POST'&&(path==='/board'||path==='/board/delete')){
+    const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(path==='/board'?await boardPost(body,request,env,Number(env.TEST_NOW)||Date.now()):await boardDelete(body,request,env),200,cors);
    }
 
    if(request.method==='POST'&&path==='/stocks/reset'){
