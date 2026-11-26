@@ -1,38 +1,45 @@
 'use strict';
-// Museum exhibit claims come exclusively from original Guckplan tabs.
+// Museum exhibit claims come exclusively from the group's own Guckpläne, read from the Season Chronicle.
 // A plan is evidence of a planned watch, never proof that people finished it.
 const $=id=>document.getElementById(id);
 const sheetId='1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
-const monthOf={winter:0,'frühling':3,fruehling:3,'frühjahr':3,sommer:6,herbst:9};
 const norm=t=>String(t||'').toLocaleLowerCase('de').normalize('NFKD').replace(/[^a-z0-9]+/g,'');
 const validCover=u=>/^https:\/\/s4\.anilist\.co\//.test(u||'')?u:'';
 const stripSeason=s=>String(s||'').replace(/^(?:Guckplan|Aniplan|Wochenplan|Liste)\s+/i,'');
-let archive=[],covers=new Map(),selected=null,allLoaded=false,perspective='';
+let archive=[],regulars=[],covers=new Map(),selected=null,allLoaded=false,perspective='';
 function museumStatus(text){$('museumStatus').textContent=text;}
-function seasonDate(tab){const match=String(tab.title||'').match(/^(?:(?:Kopie von|Scuff)\s+)?(?:(?:Guckplan|Aniplan|Wochenplan|Liste)\s+)?(Winter|Frühling|Fruehling|Frühjahr|Spring|Sommer|Summer|Herbst|Fall)\s+(20\d{2})\b/i);const seasons={winter:0,frühling:3,fruehling:3,frühjahr:3,spring:3,sommer:6,summer:6,herbst:9,fall:9};return match&&seasons[match[1].toLowerCase()]!==undefined?Date.UTC(Number(match[2]),seasons[match[1].toLowerCase()],1):null;}
-// A season catalog and its watch plan often have the same season name.
- // Prefer the original explicitly named plan; never silently substitute a catalog if that plan fails.
-function chooseArchiveTabs(tabs,currentSeason){
- const groups=new Map();
- for(const tab of tabs){
-  const title=String(tab.title||'').trim();
-  const match=title.match(/^(?:(Guckplan|Aniplan|Wochenplan|Liste)\s+)?(Winter|Frühling|Fruehling|Frühjahr|Spring|Sommer|Summer|Herbst|Fall)\s+(20\d{2})(?:\s+(Plan|OGs))?$/i);
-  if(!match)continue; // Copies, Scuff and MAG subgroup plans are outside the core archive.
-  const start=seasonDate(tab);
-  if(start===null||start>=currentSeason)continue;
-  const core=match[4]?.toLowerCase()==='ogs';
-  if(core&&!match[1])continue;
-  if(match[1]&&match[4]&&!core)continue;
-  const rank=match[1]?({guckplan:4,aniplan:3,wochenplan:2,liste:1}[match[1].toLowerCase()])+(core?10:0):0;
-  const entry={...tab,start,rank,legacy:rank===0};
-  const group=groups.get(start)||[];group.push(entry);groups.set(start,group);
+// Entries are read like tools/chronicle.mjs reads them (tests/museum-chronicle.test.mjs keeps both in step).
+const ANSWERS=[
+ ['yes',/^(?:ja+|true|x|✓|ye+s+|yeah+|yep|yup|yo|jo+|joa|jupp|jup|si|ya|aye|yay|big yes|fuck ?yea+h?|less go+)!*\.?$/],
+ ['try',/^(?:try|test|testo|give it a try|try i guess|try\?|jo\. try)$/],
+ ['maybe',/^(?:vielleicht|v|maybe|maybe later|evtl\.?)$/],
+ ['alone',/^(?:allein|alleine)$/],
+ ['no',/^(?:nein\.?|false|no+|nope|nah|ne+|nö|ney|pass|out)!*$/],
+ ['default',/^default$/],
+];
+const meaning=raw=>{const v=String(raw??'').trim().toLowerCase();return v?(ANSWERS.find(([,re])=>re.test(v))||['other'])[0]:'blank';};
+const WEEKDAY={mo:'Mo.',di:'Di.',mi:'Mi.',do:'Do.',fr:'Fr.',sa:'Sa.',so:'So.'};
+// The Museum shows each finished season's plan from the Season Chronicle (chronicle.json): only the group's own
+// plans, never another group's tab, a draft or a season list. "Im Plan" = Ja, Allein, try or Vielleicht in that
+// person's original column. Seasons that only had their list with the votes keep the shows someone wanted.
+function fromChronicle(chronicle,currentSeason){
+ const seasons=[];
+ for(const s of chronicle.seasons||[]){
+  const plan=s.plan,start=Date.parse(s.start+'T00:00:00Z');
+  if(!plan||!(start<currentSeason))continue;
+  const shows=plan.shows.map(x=>({title:x.title,english:x.alt||'',day:WEEKDAY[x.weekday]||'',time:x.time||'',dropped:!!x.dropped,
+   people:(x.e||[]).flatMap((v,i)=>['yes','alone','try','maybe'].includes(meaning(v))?[plan.people[i]]:[])}))
+   .filter(x=>plan.source!=='list'||x.people.length);
+  if(shows.length)seasons.push({title:s.name,gid:plan.gid,start,source:plan.source,timed:plan.timed,notes:s.notes||[],legacy:plan.source!=='plan',shows});
  }
- return [...groups.values()].map(group=>group.sort((a,b)=>b.rank-a.rank||Number(/ Plan$/i.test(b.title))-Number(/ Plan$/i.test(a.title))||String(a.gid).localeCompare(String(b.gid)))[0]).sort((a,b)=>a.start-b.start);
+ return seasons.sort((a,b)=>a.start-b.start);
 }
-function isLegacyWatchPlan(plan){
- // Old unprefixed tabs can contain the actual plan. Require a positive entry
- // with a weekday AND a recognizable watch time rather than just an air date.
- return plan.shows.some(show=>show.people.length&&/^(?:mo(?:ntag)?|di(?:enstag)?|mi(?:ttwoch)?|do(?:nnerstag)?|fr(?:eitag)?|sa(?:mstag)?|so(?:nntag)?|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\.?$/i.test(show.day)&&/^(?:[01]?\d|2[0-3])[:.][0-5]\d(?::[0-5]\d)?(?:\s*Uhr)?$/i.test(show.time));
+// The perspective offers the group as it is now: the active columns of the newest plan. MaRyo also gets the two
+// separate columns Marvin and Ryo had in older plans; other past names stay in the plans but aren't offered.
+const FORMER={MaRyo:['Marvin','Ryo']};
+function currentPeople(chronicle){
+ const plan=[...(chronicle.seasons||[])].reverse().find(s=>s.plan)?.plan;
+ return plan?plan.people.filter(p=>!plan.hiddenPeople.includes(p)).flatMap(p=>[p,...(FORMER[p]||[])]):[];
 }
 const label=show=>show.english||show.title;
 function linkTo(tab){return 'https://docs.google.com/spreadsheets/d/'+sheetId+'/edit#gid='+tab.gid;}
@@ -56,7 +63,8 @@ function perspectiveLabels(tabs){
 }
 function setupPerspective(){
  const select=$('museumPerson');
- for(const name of perspectiveLabels(archive)){const option=document.createElement('option');option.value=name;option.textContent=name;select.append(option);}
+ const offered=new Set(regulars);
+ for(const name of perspectiveLabels(archive).filter(name=>offered.has(name))){const option=document.createElement('option');option.value=name;option.textContent=name;select.append(option);}
  select.disabled=false;
 }
 function getShows(tab,person=perspective){
@@ -122,7 +130,7 @@ function renderDetails(tab){
  container.append(title);
  const hint=document.createElement('p');hint.className='club-foot';hint.textContent=perspective?'Auswahl für '+perspective+' anhand der exakten Originalspalte. Gemeinsame und historische Namen bleiben getrennt. Eintragungen belegen keine tatsächliche Teilnahme.':'Der originale Season-Plan: Zusagen, Wochentag und Uhrzeit. Eintragungen belegen keine tatsächliche Teilnahme.';
  container.append(hint);
- if(tab.legacy){const note=document.createElement('p');note.className='club-foot';note.textContent='Historischer Tab ohne eindeutigen Guckplan-Namen; anhand vorhandener Termine ausgewählt. Keine bestätigte finale Planversion.';container.append(note);}
+ for(const text of tab.notes||[]){const note=document.createElement('p');note.className='club-foot';note.textContent=text[0].toUpperCase()+text.slice(1)+'.';container.append(note);}
  const grid=document.createElement('div');grid.className='museum-show-grid';
  for(const show of getShows(tab)){
   const card=document.createElement('article');card.className='museum-show';
@@ -130,80 +138,22 @@ function renderDetails(tab){
   if(url){const img=document.createElement('img');img.src=url;img.alt='';img.loading='lazy';card.append(img);}
   const info=document.createElement('div');info.className='museum-show-info';
   const name=document.createElement('strong');name.textContent=label(show);info.append(name);
-  const timing=document.createElement('small');timing.textContent=[show.day,show.time].filter(Boolean).join(' · ')||'Termin nicht eingetragen';
+  const timing=document.createElement('small');timing.textContent=[show.day,show.time,show.dropped&&'gedroppt'].filter(Boolean).join(' · ')||'Termin nicht eingetragen';
   const people=document.createElement('small');people.textContent=show.people.length?'Im Plan: '+show.people.join(', '):'Keine bestätigten Zusagen im Plan';
   info.append(timing,people);card.append(info);grid.append(card);
  }
  container.append(grid);
  container.append(link('Original-Tabelle für '+stripSeason(tab.title)+' öffnen ↗',linkTo(tab)));
 }
-function parsePlan(tab,rows){
- const normalize=t=>String(t||'').trim().normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]/g,'');
- const aliases={title:['animetitel','titel','anime','romaji','japanischertitel','werwaseps'],
-  english:['enganimetitel','englishtitel','english','englischertitel','animetiteljp'],
-  time:['uhrzeit','zeit','time','beginnzeit','uhrzeitfurep'],day:['tag','wochentag','weekday','day'],
-  start:['startdatum','startdate','starttermin','start','premiere','beginn','erstsendung','tagfurstart','airdate']};
- const meta=new Set([...Object.values(aliases).flat(),'sort','slot','wo','status','folge','episode']);
- const heads=rows.map((row,i)=>({i,header:row.map(x=>String(x||'').trim()),norm:row.map(normalize)}));
- const head=heads.find(h=>h.norm.some(n=>aliases.title.includes(n)));
- if(!head)return null;
- const col=name=>head.norm.findIndex(n=>aliases[name].includes(n));
- const titleCol=col('title'),englishCol=col('english'),dayCol=col('day'),timeCol=col('time');
- const cols=head.header.map((name,i)=>({name,i})).filter(c=>c.name&&!meta.has(normalize(c.name))
-    && !['Crunch/Waka','Crunch/Pirat','Platform','Dropped','Cover Image','My Anime List ID'].includes(c.name));
- const shows=[];
- for(const row of rows.slice(head.i+1)){
-  const title=String(row[titleCol]||'').trim();
-  if(!title)continue;
-  // Keep the original column names. If an old sheet contains Ryo and Marvin as
-  // two separate columns, they remain two people. MaRyo stays a shared column.
-  const people=cols.filter(c=>/^(ja|yes|yeah|yep|true|vielleicht|maybe|try|wenn belly)/i.test(String(row[c.i]||'').trim())).map(c=>c.name);
-  shows.push({title,english:englishCol<0?'':String(row[englishCol]||'').trim(),
-   day:dayCol<0?'':String(row[dayCol]||'').trim(),
-   time:timeCol<0?'':String(row[timeCol]||'').trim(),people});
- }
- return {...tab,start:seasonDate(tab),shows};
-}
 async function loadArchive(){
- museumStatus('Lade das Archivverzeichnis …');
- const cachedKey='museum.seasons.v6';
- try{
-  const existing=JSON.parse(localStorage.getItem(cachedKey)||'null');
-  if(existing&&Date.now()-existing.at<86400000&&Array.isArray(existing.data)&&existing.data.length){
-   archive=existing.data;allLoaded=true;museumStatus(archive.length+' alte Guckplan-Seasons im Museum · gespeicherter Stand.');
-   setupPerspective();museumStats();renderSeasons();return;
-  }
- }catch{}
- const cfg=await fetch('config.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{});
- if(!cfg.sheetsKey)throw Error('Google Sheets API-Schlüssel fehlt.');
- const root='https://sheets.googleapis.com/v4/spreadsheets/'+sheetId,auth='key='+encodeURIComponent(cfg.sheetsKey);
- const meta=await fetch(root+'?fields=sheets(properties(sheetId,title))&'+auth,{signal:AbortSignal.timeout(12000)});
- if(!meta.ok)throw Error('Google Sheets Archiv nicht erreichbar (HTTP '+meta.status+').');
- const sheets=(await meta.json()).sheets||[];
+ museumStatus('Lade das Archiv …');
+ const res=await fetch('chronicle.json',{cache:'no-cache'});
+ if(!res.ok)throw Error('Season-Chronik nicht erreichbar (HTTP '+res.status+').');
  const now=new Date(),currentSeason=Date.UTC(now.getFullYear(),Math.floor(now.getMonth()/3)*3,1);
- const tabs=chooseArchiveTabs(sheets.map(s=>({title:s.properties?.title,gid:s.properties?.sheetId})),currentSeason);
- if(!tabs.length)throw Error('Keine historischen Guckplan-Tabs gefunden.');
- let cursor=0,done=0,failed=0,uncertain=0;
- const loaded=[];
- const worker=async()=>{while(cursor<tabs.length){
-  const tab=tabs[cursor++];
-  try{
-   const range=encodeURIComponent("'"+tab.title.replace(/'/g,"''")+"'!A1:AZ300");
-   const res=await fetch(root+'/values/'+range+'?'+auth,{signal:AbortSignal.timeout(15000)});
-   if(!res.ok)throw Error(String(res.status));
-   const plan=parsePlan(tab,(await res.json()).values||[]);
-   if(!plan||!plan.shows.length)failed++;
-   else if(tab.legacy&&!isLegacyWatchPlan(plan))uncertain++;
-   else loaded.push(plan);
-  }catch{failed++;}
-  done++;
-  museumStatus('Inventur läuft: '+done+' / '+tabs.length+' Seasons geprüft …');
- }};
- await Promise.all([worker(),worker(),worker()]);
- archive=loaded.sort((a,b)=>a.start-b.start);allLoaded=true;
- if(!archive.length)throw Error('Die Archivtabellen konnten nicht gelesen werden.');
- museumStatus(archive.length+' Guckplan-Seasons · '+archive.reduce((n,t)=>n+getShows(t).length,0)+' archivierte Anime-Einträge'+(failed?' · '+failed+' Tabs nicht lesbar':'')+(uncertain?' · '+uncertain+' ältere Pläne nicht eindeutig':'')+'.');
- try{localStorage.setItem(cachedKey,JSON.stringify({at:Date.now(),data:archive}));}catch{}
+ const chronicle=await res.json();
+ archive=fromChronicle(chronicle,currentSeason);regulars=currentPeople(chronicle);allLoaded=true;
+ if(!archive.length)throw Error('Keine abgeschlossenen Guckplan-Seasons in der Chronik.');
+ museumStatus(archive.length+' Guckplan-Seasons · '+archive.reduce((n,t)=>n+getShows(t).length,0)+' archivierte Anime-Einträge · aus der Season-Chronik.');
  setupPerspective();museumStats();renderSeasons();
 }
 async function loadCovers(){
