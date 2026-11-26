@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+// Wartung › Zustand: when a background job, a data file or a helper counts as a problem (health-core.js).
+const HealthCore = createRequire(import.meta.url)('../health-core.js');
+const H = 3600000, NOW = Date.parse('2026-11-26T15:00:00Z');
+const at = hoursAgo => new Date(NOW - hoursAgo * H).toISOString();
+const run = (hoursAgo, conclusion, extra = {}) => ({ id: Math.round(hoursAgo * 10), created_at: at(hoursAgo), updated_at: at(hoursAgo), status: conclusion ? 'completed' : 'in_progress', conclusion, html_url: 'https://github.com/x/runs/' + hoursAgo, run_attempt: 1, ...extra });
+const daily = HealthCore.JOBS.find(j => j.file === 'sheet-backup.yml'), weekly = HealthCore.JOBS.find(j => j.file === 'site-health.yml');
+
+test('a job that ran fine recently is ok, also when GitHub started it hours late', () => {
+  const s = HealthCore.jobState(daily, [run(30, 'success'), run(55, 'success')], NOW);
+  assert.equal(s.level, 'ok');
+  assert.equal(s.restart, null);
+  assert.match(s.text, /zuletzt gelaufen vor 30 Std\./);
+});
+
+test('overdue only after twice the interval plus half a day; then a fresh start is offered', () => {
+  assert.equal(HealthCore.jobState(daily, [run(59, 'success')], NOW).level, 'ok');
+  const late = HealthCore.jobState(daily, [run(61, 'success')], NOW);
+  assert.equal(late.level, 'warn');
+  assert.match(late.text, /überfällig · zuletzt erfolgreich vor 3 Tagen/);
+  assert.deepEqual(late.restart, { kind: 'dispatch', file: 'sheet-backup.yml' });
+  assert.equal(HealthCore.jobState(weekly, [run(300, 'success')], NOW).level, 'ok', 'weekly: fine for two weeks and a bit');
+});
+
+test('a failed run after the last success is an error; it can be rerun once', () => {
+  const s = HealthCore.jobState(daily, [run(2, 'failure'), run(26, 'success')], NOW);
+  assert.equal(s.level, 'error');
+  assert.match(s.text, /fehlgeschlagen vor 2 Std\. · zuletzt erfolgreich vor 26 Std\./);
+  assert.deepEqual(s.restart, { kind: 'rerun', run: 20 });
+  assert.equal(s.url, 'https://github.com/x/runs/2');
+  const retried = HealthCore.jobState(daily, [run(1, 'failure', { run_attempt: 2 }), run(26, 'success')], NOW);
+  assert.deepEqual(retried.restart, { kind: 'dispatch', file: 'sheet-backup.yml' }, 'already retried: a fresh start instead');
+  assert.match(HealthCore.jobState(daily, [run(1, 'failure'), run(25, 'failure'), run(49, 'success')], NOW).text, /2× hintereinander/);
+});
+
+test('a failure before the last success no longer counts; cancelled is not a failure', () => {
+  assert.equal(HealthCore.jobState(daily, [run(2, 'success'), run(10, 'failure')], NOW).level, 'ok');
+  assert.equal(HealthCore.jobState(daily, [run(2, 'cancelled'), run(20, 'success')], NOW).level, 'ok');
+});
+
+test('while a run is going nothing is restarted', () => {
+  const s = HealthCore.jobState(daily, [run(0.1, null), run(3, 'failure'), run(30, 'success')], NOW);
+  assert.equal(s.level, 'error');
+  assert.equal(s.restart, null);
+  assert.match(s.text, /läuft gerade/);
+});
+
+test('data files: LiveChart status warns after 36 hours, errors after 4 days; unreadable is a warning', () => {
+  const live = HealthCore.DATA.find(d => d.id === 'data:livechart');
+  assert.equal(HealthCore.dataState(live, at(20), NOW).level, 'ok');
+  const old = HealthCore.dataState(live, at(40), NOW);
+  assert.equal(old.level, 'warn');
+  assert.match(old.why, /Pausen/);
+  assert.equal(HealthCore.dataState(live, at(100), NOW).level, 'error');
+  assert.equal(HealthCore.dataState(live, undefined, NOW).level, 'warn');
+});
+
+test('helpers and the summary line', () => {
+  const votes = HealthCore.HELPERS[0];
+  assert.equal(HealthCore.helperState(votes, 'ok').level, 'ok');
+  assert.equal(HealthCore.helperState(votes, 'error').level, 'error');
+  assert.equal(HealthCore.helperState(votes, 'offline').level, 'ok', 'offline: not the helper\'s fault');
+  assert.equal(HealthCore.summary([{ level: 'ok' }]), 'Alles in Ordnung');
+  assert.equal(HealthCore.summary([{ level: 'warn' }, { level: 'error' }, { level: 'ok' }]), '2 Sachen brauchen einen Blick');
+  assert.equal(HealthCore.worst([{ level: 'warn' }, { level: 'error' }]), 'error');
+});
+
+test('every job in the list exists and can be started by hand', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const job of HealthCore.JOBS) {
+    const yml = readFileSync(new URL('../.github/workflows/' + job.file, import.meta.url), 'utf8');
+    assert.match(yml, /workflow_dispatch/, job.file);
+    assert.match(yml, /schedule:/, job.file);
+  }
+});
