@@ -57,15 +57,12 @@ test('old season rosters preserve Ryo and Marvin as two separate historical peop
  assert.deepEqual(result.shows[1].people,['MaRyo']);
 });
 
-test('Museum reads old season tabs without rewriting historic member names',()=>{
+test('Museum reads old seasons without rewriting historic member names',()=>{
  const museum=readFileSync(new URL('../museum.js',import.meta.url),'utf8');
- const start=museum.indexOf('function parsePlan('),end=museum.indexOf('async function loadArchive(){',start);
+ const start=museum.indexOf('const ANSWERS='),end=museum.indexOf('const label=show',start);
  assert(start>=0&&end>start);
- const parse=new Function('const seasonDate=()=>0;'+museum.slice(start,end)+'return parsePlan;')();
- const plan=parse({title:'Herbst 2020',gid:1},[
-  ['Anime','Startdatum','Ryo','Marvin','MaRyo'],
-  ['Together','02.11.2020','Ja','Ja','Nein'],
-  ['Shared only','02.11.2020','Nein','Nein','Ja']
- ]);
+ const fromChronicle=new Function(museum.slice(start,end)+'return fromChronicle;')();
+ const [plan]=fromChronicle({seasons:[{name:'Herbst 2022',start:'2022-10-01',plan:{gid:1,source:'plan',people:['Ryo','Marvin','MaRyo'],
+  shows:[{title:'Together',e:['Ja','Ja','Nein']},{title:'Shared only',e:['Nein','Nein','Ja']}]}}]},Date.UTC(2026,0,1));
  assert.deepEqual(plan.shows.map(s=>s.people),[['Ryo','Marvin'],['MaRyo']]);
 });
