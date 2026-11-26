@@ -7,7 +7,7 @@ const monthOf={winter:0,'frühling':3,fruehling:3,'frühjahr':3,sommer:6,herbst:
 const norm=t=>String(t||'').toLocaleLowerCase('de').normalize('NFKD').replace(/[^a-z0-9]+/g,'');
 const validCover=u=>/^https:\/\/s4\.anilist\.co\//.test(u||'')?u:'';
 const stripSeason=s=>String(s||'').replace(/^Guckplan\s+/i,'');
-let archive=[],covers=new Map(),selected=null,allLoaded=false;
+let archive=[],covers=new Map(),selected=null,allLoaded=false,perspective='';
 function museumStatus(text){$('museumStatus').textContent=text;}
 function seasonDate(tab){const match=String(tab.title||'').match(/^(?:(?:Kopie von|Scuff)\s+)?(?:(?:Guckplan|Aniplan|Wochenplan|Liste)\s+)?(Winter|Frühling|Fruehling|Frühjahr|Spring|Sommer|Summer|Herbst|Fall)\s+(20\d{2})\b/i);const seasons={winter:0,frühling:3,fruehling:3,frühjahr:3,spring:3,sommer:6,summer:6,herbst:9,fall:9};return match&&seasons[match[1].toLowerCase()]!==undefined?Date.UTC(Number(match[2]),seasons[match[1].toLowerCase()],1):null;}
 const label=show=>show.english||show.title;
@@ -23,15 +23,37 @@ function exhibit(no,title,number,description,source){
  if(source)card.append(link('Original-Guckplan ↗',linkTo(source)));
  $('museumExhibits').append(card);
 }
-function getShows(tab){
+// Match exact recorded labels only; never expand shared columns into individual attendance.
+function perspectiveShows(tab,person){
+ return (tab.shows||[]).filter(show=>!person||show.people.includes(person));
+}
+function perspectiveLabels(tabs){
+ return [...new Set(tabs.flatMap(tab=>tab.shows.flatMap(show=>show.people)))].filter(name=>typeof name==='string'&&name.trim()&&!/[:：]/.test(name)).sort((a,b)=>a.localeCompare(b,'de'));
+}
+function setupPerspective(){
+ const select=$('museumPerson');
+ for(const name of perspectiveLabels(archive)){const option=document.createElement('option');option.value=name;option.textContent=name;select.append(option);}
+ select.disabled=false;
+}
+function getShows(tab,person=perspective){
  const unique=new Set();
- return (tab.shows||[]).filter(show=>{
+ return perspectiveShows(tab,person).filter(show=>{
   const key=norm(show.title);
   if(!key||unique.has(key))return false;unique.add(key);return true;
  });
 }
 function museumStats(){
+ $('museumExhibits').replaceChildren();
  if(!archive.length)return;
+ if(perspective){
+  const plans=archive.filter(tab=>getShows(tab).length).sort((a,b)=>a.start-b.start);
+  if(!plans.length)return;
+  const first=plans[0];
+  exhibit(1,'Die früheste erhaltene Auswahl',stripSeason(first.title),getShows(first).length+' Anime mit dem Eintrag '+perspective+' in diesem lesbaren Plan. Keine Aussage über frühere oder tatsächlich gesehene Anime.',first);
+  const fullest=[...plans].sort((a,b)=>getShows(b).length-getShows(a).length)[0];
+  exhibit(2,'Ein besonders volles Programm',stripSeason(fullest.title),getShows(fullest).length+' unterschiedliche Anime mit diesem Eintrag im Originalplan.',fullest);
+  return;
+ }
  const timeline=[...archive].sort((a,b)=>a.start-b.start);
  const earliest=timeline[0],mostShows=[...archive].sort((a,b)=>getShows(b).length-getShows(a).length)[0];
  const repeat=new Map();
@@ -57,13 +79,15 @@ function renderSeasons(){
  const needle=norm($('museumSearch').value);
  $('museumSeasons').replaceChildren();
  for(const tab of [...archive].sort((a,b)=>b.start-a.start)){
-  if(needle&&!norm(tab.title+' '+tab.shows.map(x=>label(x)+' '+x.people.join(' ')).join(' ')).includes(needle))continue;
+  const shows=getShows(tab);
+  if(perspective&&!shows.length)continue;
+  if(needle&&!norm(tab.title+' '+(perspective?shows:tab.shows).map(x=>label(x)+' '+x.people.join(' ')).join(' ')).includes(needle))continue;
   const button=document.createElement('button');button.type='button';button.className='museum-season';
   button.setAttribute('aria-pressed',String(selected===tab.gid));
   const title=document.createElement('strong');title.textContent=stripSeason(tab.title);
-  const meta=document.createElement('span');meta.textContent=getShows(tab).length+' Anime · '+new Set(tab.shows.flatMap(s=>s.people)).size+' Personen';
+  const meta=document.createElement('span');meta.textContent=shows.length+' Anime · '+(perspective?'Auswahl im Plan':new Set(tab.shows.flatMap(s=>s.people)).size+' Einträge');
   button.append(title,meta);
-  button.onclick=()=>{selected=tab.gid;renderSeasons();renderDetails(tab);$('museumDetails').scrollIntoView({behavior:'smooth',block:'nearest'});};
+  button.onclick=()=>{selected=tab.gid;renderSeasons();renderDetails(tab);$('museumDetails').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'nearest'});};
   $('museumSeasons').append(button);
  }
  if(!$('museumSeasons').children.length)$('museumSeasons').textContent='Keine passenden Archiveinträge gefunden.';
@@ -72,7 +96,7 @@ function renderDetails(tab){
  const container=$('museumDetails');container.hidden=false;container.replaceChildren();
  const title=document.createElement('h3');title.textContent='◈ '+stripSeason(tab.title);
  container.append(title);
- const hint=document.createElement('p');hint.className='club-foot';hint.textContent='Der originale Season-Plan: Zusagen, Wochentag und Uhrzeit. Eintragungen belegen keine tatsächliche Teilnahme.';
+ const hint=document.createElement('p');hint.className='club-foot';hint.textContent=perspective?'Auswahl für '+perspective+' anhand der exakten Originalspalte. Gemeinsame und historische Namen bleiben getrennt. Eintragungen belegen keine tatsächliche Teilnahme.':'Der originale Season-Plan: Zusagen, Wochentag und Uhrzeit. Eintragungen belegen keine tatsächliche Teilnahme.';
  container.append(hint);
  const grid=document.createElement('div');grid.className='museum-show-grid';
  for(const show of getShows(tab)){
@@ -122,7 +146,7 @@ async function loadArchive(){
   const existing=JSON.parse(localStorage.getItem(cachedKey)||'null');
   if(existing&&Date.now()-existing.at<86400000&&Array.isArray(existing.data)&&existing.data.length){
    archive=existing.data;allLoaded=true;museumStatus(archive.length+' alte Guckplan-Seasons im Museum · gespeicherter Stand.');
-   museumStats();renderSeasons();return;
+   setupPerspective();museumStats();renderSeasons();return;
   }
  }catch{}
  const cfg=await fetch('config.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{});
@@ -154,7 +178,7 @@ async function loadArchive(){
  if(!archive.length)throw Error('Die Archivtabellen konnten nicht gelesen werden.');
  museumStatus(archive.length+' Guckplan-Seasons · '+archive.reduce((n,t)=>n+getShows(t).length,0)+' archivierte Anime-Einträge'+(failed?' · '+failed+' Tabs nicht lesbar':'')+'.');
  try{localStorage.setItem(cachedKey,JSON.stringify({at:Date.now(),data:archive}));}catch{}
- museumStats();renderSeasons();
+ setupPerspective();museumStats();renderSeasons();
 }
 async function loadCovers(){
  try{
@@ -170,4 +194,10 @@ async function loadCovers(){
  }catch{}
 }
 $('museumSearch').oninput=renderSeasons;
+$('museumPerson').onchange=()=>{
+ perspective=$('museumPerson').value;
+ selected=null;$('museumDetails').hidden=true;$('museumDetails').replaceChildren();
+ $('museumPerspectiveNote').textContent=perspective?'Mein Museum · exakter historischer Planeintrag. Gemeinsame Namen bleiben gemeinsame Einträge.':'Die Original-Guckpläne bleiben unverändert.';
+ museumStats();renderSeasons();
+};
 Promise.all([loadArchive(),loadCovers()]).catch(e=>museumStatus('Museum nicht vollständig verfügbar: '+e.message));
