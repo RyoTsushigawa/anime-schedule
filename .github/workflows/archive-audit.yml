@@ -1,12 +1,17 @@
-name: Full archive verification
+name: Season Chronicle rebuild
+# Rebuilds the Season Chronicle, the Hub's history index, the seasonal archive and its short report
+# (chronicle/README.md) when the tools change; the nightly sheet backup does the same every night.
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'tools/sheet-backup.mjs'
-      - 'tools/archive-audit.mjs'
+      - 'tools/chronicle.mjs'
+      - 'tools/chronicle-archive.mjs'
+      - 'tools/chronicle-report.mjs'
       - 'tools/hub-archive.mjs'
+      - 'chronicle-overrides.json'
       - '.github/workflows/archive-audit.yml'
 permissions:
   contents: write
@@ -21,23 +26,22 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: main
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Read all visible and hidden sheet tabs
-        run: node tools/sheet-backup.mjs
-      - name: Verify anime-planning archive tabs
-        run: node tools/archive-audit.mjs
-      - name: Season Chronicle and the Hub's history index from it
+      - name: Season Chronicle, the Hub's history index, the seasonal archive and its report
         run: |
           node tools/chronicle.mjs
           node tools/hub-archive.mjs
-      - name: Preserve inventory, raw tabs and audit results
+          node tools/chronicle-archive.mjs
+          node tools/chronicle-report.mjs
+      - name: Save
         run: |
-          git add backup/sheet chronicle.json hub-archive.json
+          git add chronicle.json hub-archive.json chronicle
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Audit all archived anime plan tabs"
+          git commit -m "Season Chronicle rebuild"
           git pull --rebase --autostash origin main
           git push
