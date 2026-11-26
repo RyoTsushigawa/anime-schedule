@@ -2731,13 +2731,13 @@
   "timed": true
  },
  "history": {
-  "recordedSince": "2026-11-12T07:46:31+00:00",
+  "recordedSince": "2026-11-12T07:46:31Z",
   "versions": 4,
   "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-12); davor ist nur der letzte Stand bekannt."
  },
  "changes": [
   {
-   "at": "2026-11-12T07:48:58+00:00",
+   "at": "2026-11-12T07:48:58Z",
    "dropped": [
     "Hyouken no Majutsushi ga Sekai wo Suberu II",
     "Tokyo Revengers: Santen Sensou-hen",
@@ -2767,7 +2767,7 @@
    }
   },
   {
-   "at": "2026-11-20T06:51:42+00:00",
+   "at": "2026-11-20T06:51:42Z",
    "entries": [
     {
      "title": "Dark Summoner to Dekiteiru",
@@ -2778,7 +2778,7 @@
    ]
   },
   {
-   "at": "2026-11-26T11:32:52+00:00",
+   "at": "2026-11-26T11:32:52Z",
    "people": {
     "hidden": [
      "Sophie"
