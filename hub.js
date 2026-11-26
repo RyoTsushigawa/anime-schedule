@@ -25,10 +25,10 @@ const CATALOG = [
 ];
 const TOOLS = [
   ['catchup','Catch-up','./?view=catchup'],['preview','Season Preview','season-preview.html'],
-  ['planner','Watch Planner','planner.html'],['awards','Awards','awards.html'],
+  ['planner','Watch-Planer','planner.html'],['awards','Awards','awards.html'],
   ['tierlist','Tier-Liste','tierlist.html'],['wrapped','Wrapped','wrapped.html'],
   ['boerse','Börse','boerse.html'],['troddl','Troddl','troddl.html'],
-  ['advent','Advent','advent.html'],['games','Spiele','games.html']
+  ['advent','Adventskalender','advent.html'],['games','Spiele','games.html']
 ];
 const ICONS = {
   today:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',

@@ -1,4 +1,4 @@
-# Every day: breaks and their reasons, next episodes and the season lists from LiveChart
+# Twice a day: breaks and their reasons, next episodes and the season lists from LiveChart
 # (tools/build-streams.mjs --status-only), so the page stays current even when the PC at home is
 # off. The German stream links can only come from Germany: those stay as the weekly run from home
 # (Sunday 20:00, Windows task) left them.
@@ -6,11 +6,19 @@ name: Daily LiveChart status
 
 on:
   schedule:
+    # twice a day: GitHub's timer often starts hours late, and a break announced after one run (with its reason)
+    # should reach the page before the evening it applies to
+    - cron: '30 3 * * *'    # 03:30 UTC = 04:30 in Germany (05:30 in summer)
     - cron: '30 15 * * *'   # 15:30 UTC = 16:30 in Germany (17:30 in summer)
   workflow_dispatch:
 
 permissions:
   contents: write
+
+# a late run and the next one never read LiveChart at the same time
+concurrency:
+  group: daily-status
+  cancel-in-progress: false
 
 jobs:
   status:
