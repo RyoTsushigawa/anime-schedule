@@ -2213,3 +2213,32 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+
+/* Wartung › Zustand (app-health.js): problems first, with their fix; what is fine folded away */
+.health-status { margin:4px 0 12px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--bg); }
+.health-status.is-warn { border-color:color-mix(in srgb,#e0a000 45%,var(--line)); }
+.health-status.is-error { border-color:color-mix(in srgb,#e5484d 55%,var(--line)); }
+.health-status.is-busy { opacity:.7; }
+.health-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.health-head b { font-size:13.5px; }
+.health-head small { color:var(--muted); font-size:11.5px; margin-right:auto; }
+.health-head .pill { padding:3px 10px; font-size:12px; }
+.health-note { margin:8px 0 0; font-size:12.5px; color:var(--muted); }
+.health-list { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:6px; }
+.health-item { display:flex; align-items:flex-start; gap:9px; font-size:12.5px; }
+.health-icon { flex:none; width:16px; text-align:center; font-weight:700; color:var(--muted); }
+.health-item.is-ok .health-icon { color:#3fa66b; }
+.health-item.is-warn .health-icon { color:#e0a000; }
+.health-item.is-error .health-icon { color:#e5484d; }
+.health-text { flex:1; min-width:0; display:grid; gap:1px; }
+.health-text span { color:var(--muted); }
+.health-text small { color:var(--muted); font-size:11.5px; line-height:1.35; }
+.health-actions { flex:none; display:flex; align-items:center; gap:8px; }
+.health-actions .pill { padding:3px 10px; font-size:12px; }
+.health-actions a { font-size:12px; }
+.health-more { margin-top:8px; }
+.health-more summary { cursor:pointer; font-size:12px; color:var(--muted); }
+.health-more h4 { margin:10px 0 0; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+/* a problem an editor can fix: a small dot on Mehr */
+.misc-trigger.has-alert { position:relative; }
+.misc-trigger.has-alert::after { content:""; position:absolute; top:3px; right:3px; width:8px; height:8px; border-radius:50%; background:#e0a000; box-shadow:0 0 0 2px var(--bg); }
