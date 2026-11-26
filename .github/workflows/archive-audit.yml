@@ -28,11 +28,13 @@ jobs:
         run: node tools/sheet-backup.mjs
       - name: Verify anime-planning archive tabs
         run: node tools/archive-audit.mjs
-      - name: Build compact Hub history index
-        run: node tools/hub-archive.mjs
+      - name: Season Chronicle and the Hub's history index from it
+        run: |
+          node tools/chronicle.mjs
+          node tools/hub-archive.mjs
       - name: Preserve inventory, raw tabs and audit results
         run: |
-          git add backup/sheet hub-archive.json
+          git add backup/sheet chronicle.json hub-archive.json
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
