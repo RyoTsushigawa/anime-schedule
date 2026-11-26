@@ -1315,7 +1315,7 @@ const seasonStartOf=key=>{const [s,y]=key.split('-');return Date.UTC(Number(y),S
 const seasonLabel=key=>{const [s,y]=key.split('-');return SEASON_DE[s]+' '+y;};
 const clubIdOf=x=>Number(String(x?.cover||'').match(/\/cover\/(?:small|medium|large)\/bx?(\d+)-/)?.[1])||0;
 // in a shared column (MaRyo) the people play on their own
-const myPlayers=()=>{const p=me();return p==='MaRyo'?['Ryo','Marvin']:p?[p]:[];};
+const myPlayers=()=>MemberMappings.individualParticipants(me());
 function groupMessage(panel,entry,what,href){
   if(entry.noCode){const p=el('p','hub-widget-muted','Der Gruppencode fehlt auf diesem Gerät. ');const a=el('a','',what+' öffnen und ihn dort einmal eingeben');a.href=href;p.append(a,'.');panel.append(p);return true;}
   if(!entry.data&&entry.error){panel.append(el('p','hub-widget-muted',what+' ist '+entry.error+'.'));return true;}

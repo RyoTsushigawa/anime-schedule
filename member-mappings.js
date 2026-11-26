@@ -32,7 +32,15 @@ const MemberMappings = (() => {
     }
     return accounts;
   }
-  return {normalize, load, hotSeatAccounts};
+  // Only expand a current plan selection for individual group activities.
+  // Historical sheet column labels and plan statistics must remain untouched.
+  const sharedPlans = Object.freeze({MaRyo: Object.freeze(['Ryo', 'Marvin'])});
+  function individualParticipants(plan, {alphabetical = false} = {}) {
+    if (typeof plan !== 'string' || !plan) return [];
+    const result = Object.hasOwn(sharedPlans, plan) ? [...sharedPlans[plan]] : [plan];
+    return alphabetical ? result.sort() : result;
+  }
+  return {normalize, load, hotSeatAccounts, individualParticipants};
 })();
 
 // The nightly Node job consumes the same code as the browser.

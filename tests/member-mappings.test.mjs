@@ -43,3 +43,17 @@ test('nightly Node import and browser helper use identical Hot Seat accounts', a
   assert.match(job, /MemberMappings\.hotSeatAccounts\(profiles\)/);
   assert.match(hub, /MemberMappings\.hotSeatAccounts\(await MemberMappings\.load\(\)\)/);
 });
+
+test('individual activities expand shared plans without changing historical or ordinary identities', () => {
+  const mappings = setup();
+  assert.deepEqual(plain(mappings.individualParticipants('MaRyo')), ['Ryo','Marvin']);
+  assert.deepEqual(plain(mappings.individualParticipants('MaRyo',{alphabetical:true})), ['Marvin','Ryo']);
+  for (const name of ['Ryo','Marvin','Terra','Historical name','constructor']) {
+    assert.deepEqual(plain(mappings.individualParticipants(name)), [name]);
+  }
+  assert.deepEqual(plain(mappings.individualParticipants('')), []);
+  assert.deepEqual(plain(mappings.individualParticipants(null)), []);
+  const members = mappings.individualParticipants('MaRyo');
+  members.pop();
+  assert.deepEqual(plain(mappings.individualParticipants('MaRyo')), ['Ryo','Marvin']);
+});

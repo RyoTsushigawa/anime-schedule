@@ -19,7 +19,7 @@ function hub(storage,answers,errors=[]){
     if(u.startsWith('https://votes.test'))return answers(u);
     return {ok:false,status:404,json:async()=>null};
   };
-  dom.window.eval(read('hub.js'));
+  dom.window.eval(read('member-mappings.js')+'\n'+read('hub.js'));
   return {dom,calls,doc:dom.window.document};
 }
 const widgets=ids=>ids.map(id=>({id,visible:true,size:6}));
