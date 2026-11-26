@@ -22,7 +22,10 @@ test('entries keep what was written; the known ones get a meaning, anything else
   assert.equal(meaning('Ja'), 'yes');assert.equal(meaning('TRUE'), 'yes');
   assert.equal(meaning('Vielleicht'), 'maybe');assert.equal(meaning('Alleine'), 'alone');
   assert.equal(meaning('FALSE'), 'no');assert.equal(meaning('Default'), 'default');
-  assert.equal(meaning(''), 'blank');assert.equal(meaning('Demons'), 'other');assert.equal(meaning('FUCK YES'), 'other');
+  assert.equal(meaning(''), 'blank');assert.equal(meaning('Demons'), 'other');assert.equal(meaning('Yuigahama noises'), 'other');
+  // the free text of 2020-22: the common answers, nothing more
+  for (const [v, m] of [['YESSSSS', 'yes'], ['Joa', 'yes'], ['jupp', 'yes'], ['Si', 'yes'], ['Test', 'try'], ['give it a try', 'try'], ['maybe later', 'maybe'],
+    ['nah', 'no'], ['neee', 'no'], ['nö', 'no'], ['pass', 'no'], ['Nein.', 'no'], ['tell me if gud', 'other'], ['-', 'other']]) assert.equal(meaning(v), m, v);
 });
 
 test('classification: plan by name or watch order, a lone list is all there is, another group and drafts are left out', () => {

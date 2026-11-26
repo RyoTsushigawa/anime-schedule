@@ -21,15 +21,25 @@ const UNRELATED = /^(?:waifu|waifus|spring waifus|winter waifus|.*husbando|datas
 const SUPPORTING = /^(?:seasonpläne\d*|der wochenplan|nachhol\+maybe liste|rewatches etc)$/i;
 const DRAFT = /^(?:kopie von|scuff)\b/i;
 const OTHER_GROUP = /\bMAG\b/;
-// what the entries mean (lower-case, trimmed); everything else: as written
+// what the entries mean; everything else stays "other" (shown as written, never guessed). Until 2022 people wrote
+// free text ("YESSSSS", "Joa", "try", "nah"); the common answers are recognised, comments like "Yuigahama noises" not.
 export const MEANINGS = {
-  ja: 'yes', true: 'yes', x: 'yes', '✓': 'yes',
-  vielleicht: 'maybe', v: 'maybe', maybe: 'maybe',
-  nein: 'no', false: 'no',
-  allein: 'alone', alleine: 'alone',
-  default: 'default',
+  yes: 'Ja, TRUE, Yes, Jo, Joa, Jupp, Yeah, Si, Aye …',
+  try: 'try, Test, „give it a try“: die erste Folge ausprobieren',
+  maybe: 'Vielleicht, maybe, maybe later',
+  alone: 'Allein, Alleine: schaut es für sich',
+  no: 'Nein, FALSE, no, nope, nah, ne, nö, pass, out',
+  default: 'Default: die Spalte wurde nicht ausgefüllt',
 };
-export const meaning = raw => { const v = String(raw ?? '').trim(); return v ? MEANINGS[v.toLowerCase()] || 'other' : 'blank'; };
+const ANSWERS = [
+  ['yes', /^(?:ja+|true|x|✓|ye+s+|yeah+|yep|yup|yo|jo+|joa|jupp|jup|si|ya|aye|yay|big yes|fuck ?yea+h?|less go+)!*\.?$/],
+  ['try', /^(?:try|test|testo|give it a try|try i guess|try\?|jo\. try)$/],
+  ['maybe', /^(?:vielleicht|v|maybe|maybe later|evtl\.?)$/],
+  ['alone', /^(?:allein|alleine)$/],
+  ['no', /^(?:nein\.?|false|no+|nope|nah|ne+|nö|ney|pass|out)!*$/],
+  ['default', /^default$/],
+];
+export const meaning = raw => { const v = String(raw ?? '').trim().toLowerCase(); return v ? (ANSWERS.find(([, re]) => re.test(v)) || ['other'])[0] : 'blank'; };
 
 const norm = s => String(s || '').trim().normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const COL = {
