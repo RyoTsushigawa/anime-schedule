@@ -27,11 +27,13 @@ test('new widgets appear in the editor and respect saved visibility',async()=>{
     assert(!dom.window.document.querySelector('[data-widget-id="availability"]'));
     assert(dom.window.document.querySelector('[data-widget-id="catchup"].hub-widget-wide'));
     dom.window.document.getElementById('hubCustomize').click();
-    const check=dom.window.document.querySelector('[data-hub-id="availability"] input');
-    assert(check);
-    check.checked=true;
-    check.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
-    assert(dom.window.document.querySelector('[data-widget-id="availability"]'));
+    // hidden widgets wait under "Weitere Widgets" and are added to the end of the Hub
+    const add=dom.window.document.querySelector('[data-hub-id="availability"] .hub-tray-add');
+    assert(add);
+    add.click();
+    const shown=[...dom.window.document.querySelectorAll('#hubWidgets > section')].map(s=>s.dataset.widgetId);
+    assert.equal(shown.at(-1),'availability');
+    assert(!dom.window.document.querySelector('[data-hub-id="availability"]'),'no longer offered once shown');
   }finally{await settled();dom.window.close();}
 });
 test('availability uses current day coordination from the Plan and makes no network call',async()=>{

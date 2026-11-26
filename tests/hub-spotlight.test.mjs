@@ -40,11 +40,9 @@ test('spotlight is available but initially hidden to avoid a crowded Hub',async(
  try{
   assert(!dom.window.document.querySelector('[data-widget-id="spotlight"]'));
   dom.window.document.getElementById('hubCustomize').click();
-  const checkbox=dom.window.document.querySelector('[data-hub-id="spotlight"] input');
-  assert(checkbox);
-  assert.equal(checkbox.checked,false);
-  checkbox.checked=true;
-  checkbox.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
+  const add=dom.window.document.querySelector('[data-hub-id="spotlight"] .hub-tray-add');
+  assert(add,'offered under "Weitere Widgets"');
+  add.click();
   const panel=dom.window.document.querySelector('[data-widget-id="spotlight"]');
   assert(panel);
   assert(panel.querySelector('a[href="./?view=week"]'));

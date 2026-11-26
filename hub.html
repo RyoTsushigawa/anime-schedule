@@ -18,12 +18,13 @@
 </header>
 <main class="hub-main">
  <div class="hub-intro"><div class="hub-mast"><h1>Programmheft</h1><p class="hub-issue"><span id="hubIssue">Ausgabe</span> · <span id="hubDate">heute</span></p></div><span class="hub-stamp" aria-hidden="true">Heute</span><button class="pill" id="hubCustomize" type="button" aria-expanded="false" aria-controls="hubEditor">Widgets anpassen</button></div>
- <section id="hubEditor" class="hub-editor" hidden aria-label="Widgets anpassen">
-   <div class="hub-section-title"><div><h2>Deine Widgets</h2><p>Ein- oder ausblenden, Größe ändern und Reihenfolge anpassen. Auf dem Desktop lassen sich Widgets auch ziehen.</p></div><button class="pill" id="hubReset" type="button">Zurücksetzen</button></div>
-   <div id="hubChoices" class="hub-choices"></div>
+ <div id="hubEditBar" class="hub-editbar" hidden><p><b>Anpassen:</b> am <span aria-hidden="true">⠿</span> ziehen zum Verschieben, Kanten ziehen für Breite und Höhe, × blendet aus.</p><button class="pill" id="hubReset" type="button">Zurücksetzen</button><button class="pill primary" id="hubDone" type="button">Fertig</button></div>
+ <div id="hubWidgets" class="hub-widgets" aria-label="Deine Widgets"></div>
+ <section id="hubEditor" class="hub-editor" hidden aria-labelledby="hubMoreTitle">
+   <div class="hub-section-title"><div><h2 id="hubMoreTitle">Weitere Widgets</h2><p>Ausgeblendete Widgets. Hinzugefügte kommen ans Ende deines Hubs.</p></div></div>
+   <div id="hubChoices" class="hub-tray"></div>
    <p class="hub-footnote">Einstellungen und Notizen bleiben nur in diesem Browser. Am Guckplan und an den Trackern wird nichts verändert.</p>
  </section>
- <div id="hubWidgets" class="hub-widgets" aria-label="Deine Widgets"></div>
  <p id="hubEmpty" class="hub-empty" hidden>Keine Widgets aktiviert. Mit „Widgets anpassen“ kannst du welche hinzufügen.</p>
 </main>
 </body>

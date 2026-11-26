@@ -66,6 +66,6 @@ test('the private Notizzettel is not on the Hub by default, but can be switched 
   try{
     assert(!dom.window.document.querySelector('[data-widget-id="note"]'));
     dom.window.document.getElementById('hubCustomize').click();
-    assert(dom.window.document.querySelector('[data-hub-id="note"] input'));
+    assert(dom.window.document.querySelector('[data-hub-id="note"] .hub-tray-add'));
   }finally{await settled();dom.window.close();}
 });

@@ -64,15 +64,14 @@ test('widget size changes retain keyboard focus in the editor',async()=>{
     dom.window.fetch=async()=>({ok:false,json:async()=>null});
     dom.window.eval(read('hub.js'));
     dom.window.document.getElementById('hubCustomize').click();
-    const row=dom.window.document.querySelector('[data-hub-id="today"]');
-    const select=row.querySelector('select');
-    select.focus();
-    select.value='6'; // Mittel (sizes are columns of a 12-column grid)
-    select.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
-    const replacement=dom.window.document.querySelector('[data-hub-id="today"] select');
-    assert.notEqual(replacement,select,'the editor has re-rendered');
+    // − on the widget's own bar: half a column narrower, and the focus stays on − after the Hub redraws
+    const minus=dom.window.document.querySelector('[data-widget-id="season"] .hub-edit-step');
+    minus.focus();
+    minus.click();
+    const replacement=dom.window.document.querySelector('[data-widget-id="season"] .hub-edit-step');
+    assert.notEqual(replacement,minus,'the widget has re-rendered');
     assert.equal(dom.window.document.activeElement,replacement);
-    assert.equal(replacement.value,'6');
+    assert.equal(dom.window.document.querySelector('[data-widget-id="season"] .hub-edit-size').textContent,'96 %');
   } finally { await settled(); dom.window.close(); }
 });
 
