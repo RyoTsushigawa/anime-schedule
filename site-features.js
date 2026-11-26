@@ -33,7 +33,7 @@ const SITE_FEATURES = [
   ['Einstellungen & Werkzeuge', [
     'Wartung: alle Prüfungen an einem Ort', 'Person schnell wechseln (Person in der Leiste)',
     'Hell / dunkel', 'Akzentfarben, auch die eigene Guckplan-Farbe', 'Dichte (bequem, kompakt, nur Text)', 'Schriftgröße', 'Hoher Kontrast',
-    'Einstellungen exportieren und importieren', 'Anzeige mit einem Klick zurücksetzen', 'Datenstand', 'Sync-Verlauf', 'Listen-Check (auch Fremdeinträge aus dem Guckplan entfernen)', 'Kontoverbindung prüfen',
+    'Einstellungen exportieren und importieren', 'Anzeige mit einem Klick zurücksetzen', 'Wartung › Zustand (Datenstand, Hintergrund-Jobs, Helfer)', 'Sync-Verlauf', 'Listen-Check (auch Fremdeinträge aus dem Guckplan entfernen)', 'Kontoverbindung prüfen',
     'AniList ↔ MAL vergleichen', 'Ausgewählte Einträge von AniList auf MyAnimeList übernehmen', 'Hilfe mit Themen und Tastenkürzeln, immer erreichbar über das ? neben dem Namen', 'Willkommen beim ersten Besuch: drei kurze Schritte', 'Patch-Notes mit „Letztes neues Feature“', 'Feedback-Link',
   ]],
   ['Season Preview', [

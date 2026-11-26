@@ -2225,7 +2225,7 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 .health-head .pill { padding:3px 10px; font-size:12px; }
 .health-note { margin:8px 0 0; font-size:12.5px; color:var(--muted); }
 .health-list { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:6px; }
-.health-item { display:flex; align-items:flex-start; gap:9px; font-size:12.5px; }
+.health-item { display:grid; grid-template-columns:16px minmax(0,1fr); align-items:start; gap:2px 9px; font-size:12.5px; }
 .health-icon { flex:none; width:16px; text-align:center; font-weight:700; color:var(--muted); }
 .health-item.is-ok .health-icon { color:#3fa66b; }
 .health-item.is-warn .health-icon { color:#e0a000; }
@@ -2233,7 +2233,7 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 .health-text { flex:1; min-width:0; display:grid; gap:1px; }
 .health-text span { color:var(--muted); }
 .health-text small { color:var(--muted); font-size:11.5px; line-height:1.35; }
-.health-actions { flex:none; display:flex; align-items:center; gap:8px; }
+.health-actions { grid-column:2; display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin-top:4px; }
 .health-actions .pill { padding:3px 10px; font-size:12px; }
 .health-actions a { font-size:12px; }
 .health-more { margin-top:8px; }

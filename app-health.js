@@ -12,23 +12,52 @@ async function siteJobRuns(file) {
   if (!res.ok) throw new Error(res.status === 403 || res.status === 429 ? 'GitHub-Abfragegrenze erreicht' : 'GitHub antwortet ' + res.status);
   return (await res.json()).workflow_runs || [];
 }
-async function siteHelperResult(helper) {
-  if (navigator.onLine === false) return 'offline';
-  try {
-    // "reach": any answer counts (the helper has no status address; no-cors only says whether it answers)
-    const res = await siteHealthTimeout(fetch(helper.url, helper.how === 'health' ? { cache: 'no-store' } : { mode: 'no-cors', cache: 'no-store' }), 8000);
-    if (helper.how !== 'health') return 'ok';
-    return res.ok && (await res.json().catch(() => ({}))).ok ? 'ok' : 'error';
-  } catch { return 'error'; }
+// why a connection failed, in plain words (for "Verbindung testen" and the helpers' lines)
+function connectionProblem(e, res) {
+  if (navigator.onLine === false) return 'keine Internetverbindung';
+  if (res) return 'antwortet mit Fehler ' + res.status + (res.status === 429 ? ' (zu viele Anfragen, gleich nochmal)' : res.status >= 500 ? ' (Störung beim Dienst)' : '');
+  if (/Zeitüberschreitung/.test(e?.message || '')) return 'Zeitüberschreitung nach 8 s';
+  return 'keine Verbindung (Netzwerk, Werbeblocker oder Dienst nicht erreichbar)';
 }
-// problems this browser itself ran into while loading (the notes the Plan shows above the week)
+// one small question to a source: {ok:true} or {ok:false, detail}
+async function probe(url, options = {}, judge = res => res.ok) {
+  if (navigator.onLine === false) return { ok: false, offline: true, detail: 'keine Internetverbindung' };
+  try {
+    const res = await siteHealthTimeout(fetch(url, { cache: 'no-store', ...options }), 8000);
+    return (await judge(res)) ? { ok: true } : { ok: false, detail: connectionProblem(null, res) };
+  } catch (e) { return { ok: false, detail: connectionProblem(e) }; }
+}
+// "reach": any answer counts (those helpers have no status address; no-cors only says whether they answer)
+const probeHelper = helper => helper.how === 'health'
+  ? probe(helper.url, {}, async res => res.ok && (await res.json().catch(() => ({}))).ok)
+  : probe(helper.url, { mode: 'no-cors' }, () => true);
+async function siteHelperResult(helper) {
+  const r = await probeHelper(helper);
+  return HealthCore.helperState(helper, r.ok ? 'ok' : r.offline ? 'offline' : 'error', r.detail);
+}
+const probeSheets = async () => { const { sheetsKey } = await config(); return probe(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}?fields=spreadsheetId&key=${encodeURIComponent(sheetsKey || '')}`); };
+const probeAniList = () => probe('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query: '{Media(id:1){id}}' }) });
+// what this browser loaded, and what it ran into (the notes above the week); this was "Datenstand" before
 function siteSessionItems() {
   const notes = typeof dataNotes !== 'undefined' ? [...dataNotes] : [];
-  const items = [];
-  if (notes.some(([k]) => k.startsWith('missing '))) items.push({ id: 'session:sheet', group: 'session', name: 'Guckplan (Google Sheet)', level: 'error', text: 'nicht geladen · Google Sheets antwortet nicht', why: 'Ohne den Guckplan fehlen Guck-Slots und Personen. Meist hilft es, in ein paar Minuten neu zu laden.', reload: true });
-  else if (notes.some(([k]) => k.startsWith('sheet '))) items.push({ id: 'session:sheet', group: 'session', name: 'Guckplan (Google Sheet)', level: 'warn', text: 'gespeicherte Kopie · Google Sheets antwortet nicht', why: 'Du siehst den Stand vom letzten erfolgreichen Laden.', reload: true });
-  if (notes.some(([k, t]) => k.startsWith('week:') && /LiveChart/.test(t))) items.push({ id: 'session:anilist', group: 'session', name: 'Sendetermine (AniList)', level: 'warn', text: 'Ersatz von LiveChart · AniList antwortet nicht', why: 'Die Zeiten stimmen meist trotzdem; Folgennummern können fehlen.', reload: true });
-  return items;
+  const has = prefix => notes.some(([k]) => k.startsWith(prefix));
+  const ago = t => HealthCore.ago(t);
+  const sheet = has('missing ')
+    ? { level: 'error', text: 'nicht geladen · Google Sheets antwortet nicht', why: 'Ohne den Guckplan fehlen Guck-Slots und Personen. Meist hilft es, in ein paar Minuten neu zu laden.' }
+    : has('sheet ') ? { level: 'warn', text: 'gespeicherte Kopie · Google Sheets antwortet nicht', why: 'Du siehst den Stand vom letzten erfolgreichen Laden.' }
+    : { level: 'ok', text: typeof dataStamps !== 'undefined' && dataStamps.has('sheet') ? 'aktuell · geladen ' + ago(dataStamps.get('sheet')) : 'aus diesem Browser, wird gerade geprüft' };
+  let week = null;
+  try { week = JSON.parse(localStorage.getItem('week:' + weekStart(weekOffset).getTime()) || 'null'); } catch {}
+  const anilist = notes.some(([k, t]) => k.startsWith('week:') && /LiveChart/.test(t))
+    ? { level: 'warn', text: 'Ersatz von LiveChart · AniList antwortet nicht', why: 'Die Zeiten stimmen meist trotzdem; Folgennummern können fehlen.' }
+    : has('week:') ? { level: 'warn', text: 'gespeicherte Kopie ' + ago(week?.time), why: 'AniList antwortet gerade nicht; du siehst den letzten geladenen Stand.' }
+    : { level: 'ok', text: week?.time ? 'geladen ' + ago(week.time) : 'unbekannt' };
+  const moves = typeof movesUpdated !== 'undefined' && movesUpdated ? 'zuletzt geändert ' + ago(movesUpdated) : 'unbekannt';
+  return [
+    { id: 'session:sheet', group: 'session', name: 'Guckplan (Google Sheet)', reload: sheet.level !== 'ok', test: 'sheets', ...sheet },
+    { id: 'session:anilist', group: 'session', name: 'Sendetermine (AniList)', reload: anilist.level !== 'ok', test: 'anilist', ...anilist },
+    { id: 'session:moves', group: 'session', name: 'Verschiebungen & Abwesenheiten', level: 'ok', text: moves },
+  ];
 }
 async function checkSiteHealth() {
   if (siteHealthBusy) return siteHealthBusy;
@@ -38,7 +67,7 @@ async function checkSiteHealth() {
       Promise.all(HealthCore.JOBS.map(job => siteJobRuns(job.file).then(runs => HealthCore.jobState(job, runs, now),
         e => ({ id: 'job:' + job.file, group: 'jobs', name: job.name, what: job.what, level: 'ok', text: 'nicht geprüft: ' + e.message, unchecked: true })))),
       Promise.all([...new Set(HealthCore.DATA.map(d => d.file))].map(file => fetch(file + '?_=' + Math.floor(now / 600000), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(json => [file, json]))),
-      Promise.all(HealthCore.HELPERS.map(h => siteHelperResult(h).then(result => HealthCore.helperState(h, result)))),
+      Promise.all(HealthCore.HELPERS.map(siteHelperResult)),
     ]);
     const byFile = new Map(files);
     const data = HealthCore.DATA.map(d => HealthCore.dataState(d, byFile.get(d.file)?.[d.field], now));
@@ -61,6 +90,7 @@ const SITE_HEALTH_GROUPS = [['session', 'In diesem Browser'], ['data', 'Daten'],
 function siteHealthRow(i) {
   const icon = i.level === 'error' ? '✕' : i.level === 'warn' ? '⚠' : '✓';
   const actions = [
+    i.level !== 'ok' && (i.test || i.group === 'helpers' || i.group === 'jobs' || i.group === 'data') ? `<button type="button" class="pill" data-health-test="${esc(i.id)}">${i.group === 'jobs' || i.group === 'data' ? 'Erneut prüfen' : 'Verbindung testen'}</button>` : '',
     i.reload ? `<button type="button" class="pill" data-health-reload>Neu laden</button>` : '',
     i.restart && movesKey ? `<button type="button" class="pill primary" data-health-restart="${esc(i.id)}">Nochmal starten</button>` : '',
     i.url && i.level !== 'ok' ? `<a href="${safeUrl(i.url)}" target="_blank" rel="noopener">Protokoll</a>` : '',
@@ -107,8 +137,34 @@ async function restartSiteJob(id, button) {
     await recheckSiteHealth(job.name + ' wurde gestartet. Das dauert ein paar Minuten; danach „Neu prüfen“.');
   } catch (e) { drawSiteHealth(failText(e, job.name + ' nicht gestartet')); }
 }
+// "Verbindung testen": only this source again, and say in plain words what happened
+async function retestItem(id, button) {
+  button.disabled = true;button.textContent = 'Prüfe …';
+  const replace = item => { if (siteHealth) siteHealth.items = siteHealth.items.map(i => i.id === id ? item : i); try { localStorage.setItem(SITE_HEALTH_KEY, JSON.stringify(siteHealth)); } catch {} };
+  let note;
+  try {
+    if (id === 'session:sheet' || id === 'session:anilist') {
+      const r = await (id === 'session:sheet' ? probeSheets() : probeAniList());
+      const name = id === 'session:sheet' ? 'Google Sheets' : 'AniList';
+      note = r.ok ? name + ' antwortet wieder. „Neu laden“ holt die aktuellen Daten.' : name + ': ' + r.detail + '.';
+    } else if (id.startsWith('helper:')) {
+      const helper = HealthCore.HELPERS.find(h => h.id === id), item = await siteHelperResult(helper);
+      replace(item);note = helper.name + (item.level === 'ok' ? ' antwortet wieder.' : ': ' + item.text + '.');
+    } else if (id.startsWith('job:')) {
+      const job = HealthCore.JOBS.find(j => 'job:' + j.file === id), item = HealthCore.jobState(job, await siteJobRuns(job.file));
+      replace(item);note = job.name + ': ' + item.text + (item.level === 'ok' ? '. Alles wieder gut.' : '.');
+    } else if (id.startsWith('data:')) {
+      const entry = HealthCore.DATA.find(d => d.id === id), res = await fetch(entry.file + '?_=' + Date.now(), { cache: 'no-store' });
+      const item = HealthCore.dataState(entry, res.ok ? (await res.json())[entry.field] : undefined);
+      replace(item);note = entry.name + ': ' + item.text + (item.level === 'ok' ? '. Wieder aktuell.' : '.');
+    }
+  } catch (e) { note = 'Test nicht möglich: ' + connectionProblem(e) + '.'; }
+  updateMaintenanceAlert();drawSiteHealth(note);
+}
 $('maintenanceDlg').addEventListener('click', e => {
   if (e.target.closest('#healthRecheck')) { e.preventDefault(); recheckSiteHealth(); return; }
+  const test = e.target.closest('[data-health-test]');
+  if (test) { e.preventDefault(); retestItem(test.dataset.healthTest, test); return; }
   if (e.target.closest('[data-health-reload]')) { e.preventDefault(); $('maintenanceDlg').close(); load(true); return; }
   const restart = e.target.closest('[data-health-restart]');
   if (restart) { e.preventDefault(); restartSiteJob(restart.dataset.healthRestart, restart); }

@@ -68,11 +68,10 @@ const HealthCore = (() => {
     { id: 'helper:delays', name: 'Speicher-Helfer', what: 'Verspätungen, Abwesenheiten, Verschiebungen speichern', url: 'https://schedule-delays.shigeruhagano.workers.dev/', how: 'reach' },
     { id: 'helper:mal', name: 'MyAnimeList-Helfer', what: 'MyAnimeList-Anmeldung und -Fortschritt', url: 'https://anime-schedule-mal.shigeruhagano.workers.dev/', how: 'reach' },
   ];
-  function helperState(helper, result) {
-    const level = result === 'ok' ? 'ok' : 'error';
-    return { id: helper.id, group: 'helpers', name: helper.name, what: helper.what, level,
-      text: result === 'ok' ? 'erreichbar' : result === 'offline' ? 'nicht geprüft (du bist offline)' : 'antwortet nicht',
-      ...(result === 'offline' && { level: 'ok' }) };
+  // result: 'ok', 'offline' (not the helper's fault: no warning) or 'error'; detail says why, in plain words
+  function helperState(helper, result, detail = '') {
+    return { id: helper.id, group: 'helpers', name: helper.name, what: helper.what, level: result === 'error' ? 'error' : 'ok',
+      text: result === 'ok' ? 'erreichbar' : result === 'offline' ? 'nicht geprüft (du bist offline)' : 'antwortet nicht' + (detail ? ' · ' + detail : '') };
   }
   const rank = { error: 2, warn: 1, ok: 0 };
   const worst = items => items.reduce((w, i) => rank[i.level] > rank[w] ? i.level : w, 'ok');
