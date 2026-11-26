@@ -7,7 +7,7 @@
 - `hub.html` is an **optional personal widget screen**, reached from the house icon. Widgets preview or link to features; they do not replace the Plan's scheduling, watched check-off, tracker sync, absences, delays or editing workflows.
 - Preserve the compact, neutral, low-saturation, desktop-first Plan UI; accents are personalized, not universally purple. Only light December snow is an allowed seasonal flourish.
 - Important actions remain available in the Plan. Do not indiscriminately move features out of **Mehr** or add duplicate UI.
-- **Distinguish implemented functionality from proposals**. The Hub daily schedule currently uses a browser-local snapshot, not independently live data, and shared/group notes are only an idea.
+- **Distinguish implemented functionality from proposals**. The Hub daily schedule currently uses a browser-local snapshot, not independently live data, and shared group notes exist only as the Hub's Pinnwand (votes helper `/board`).
 - For substantive appearance changes, show accurate component-level before/after mockups grounded in the actual UI before implementation.
 
 See [README.md](README.md) for deployment and infrastructure details. Make changes on branches, validate appropriately and use PRs.

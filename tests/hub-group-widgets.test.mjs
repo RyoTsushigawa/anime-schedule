@@ -42,7 +42,8 @@ test('Season Club and Börse widgets show the group data for this person (MaRyo 
     assert.match(boerse.textContent,/\+5,3 %/);
     assert.equal(boerse.querySelector('.is-me')?.textContent.includes('Ryo'),true);
     assert.ok(calls.filter(c=>c.u.startsWith('https://votes.test')).every(c=>c.code==='code'),'the saved group code is sent');
-    assert.equal(calls.some(c=>/votes\.test/.test(c.u)&&!/^https:\/\/votes\.test\/(club|stocks)\?/.test(c.u)),false,'only reads');
+    // (the Pinnwand, on by default, reads /board)
+    assert.equal(calls.some(c=>/votes\.test/.test(c.u)&&!/^https:\/\/votes\.test\/((club|stocks)\?|board$)/.test(c.u)),false,'only reads');
     assert.deepEqual(errors,[]);
   }finally{await settled();dom.window.close();}
 });

@@ -57,6 +57,7 @@ The user's actual **23 Nov 2026 Plan screenshot** is the reference: a compact tw
 - **No completed migration/removal of More-menu tools** based on Hub replacements yet.
 - 25 Nov 2026: every tool page, the Hub, Museum, Season Club and Season Preview share one header (back pill "Zum Plan", or "Spiele" on the games, then name and a muted line). Tool pages open in the same tab from Mehr. The Hub's Plan link is that same pill (`./?view=week`).
 - 24 Nov 2026 polish: on desktop the widgets are packed (a short widget no longer leaves a gap beside a tall one; the next widget that fits moves up), plain rows while arranging. The private Notizzettel is off by default (idea 7), still available in "Widgets anpassen". When you're already away all day, "Wer ist heute dabei" shows one line with "Ändern" instead of the four quick buttons.
+- 26 Nov 2026: **Pinnwand** (shared group notes, idea 6), on by default right after "Heute im Programm". Stored by the votes helper (`workers/season-votes`, `/board`, readable with the group code); each note is its own record that expires at its "Gilt bis" (heute Abend, bis morgen, eine Woche, einen Monat). Posting needs the person confirmed by AniList/MAL login or PIN (`identity.js`); the author and Ryo can delete. At most 5 notes per person, 280 characters each. Hub only: no Discord posts.
 
 ### Ideas explicitly discussed but **NOT implemented**
 1. **Group Availability widget:** quick overview of who is absent, late or uncertain tonight, linking to the existing controls (not replacing them).
@@ -64,7 +65,7 @@ The user's actual **23 Nov 2026 Plan screenshot** is the reference: a compact tw
 3. **Season Voting widget:** relevant active votes and whether the person participated; don't fake participation indicators.
 4. **Upcoming Schedule widget:** tomorrow's shows or next shared session, distinct from today's compact overview.
 5. **More refined Minigames widget:** optionally show relevant daily-game progress when supported by real data.
-6. **Shared Group Bulletin widget:** group-visible notes/announcements such as a late start or group plan. This needs actual shared persistence, permissions, security and clear authorship. **This is only a proposal**, not a feature you can assume exists.
+6. ~~**Shared Group Bulletin widget**~~ **Implemented 26 Nov 2026 as the Pinnwand** (see above). Possible later: show it in the Plan too, or edit a note instead of deleting and re-posting.
 7. **Replace or de-emphasize private Notes:** User questioned the value of a note nobody else can read. Consider making it optional/non-default, or replacing its default placement with a useful shared group message feature *once that feature is real*.
 8. Optional modular secondary tool widgets could eventually unclutter Mehr, but only after working navigation/access is confirmed.
 
