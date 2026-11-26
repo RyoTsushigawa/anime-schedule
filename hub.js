@@ -273,7 +273,7 @@ function spotlightPick(snapshot,today=watchDay()){
 // weekly feature doesn't repeatedly request metadata on every Hub render.
 const spotlightFactsCache = new Map();
 const spotlightFactsPending = new Set();
-const spotlightFactsKey = 'hub.spotlightFacts.v2:';
+const spotlightFactsKey = 'hub.spotlightFacts.v3:';
 const spotlightFactsTTL = 7 * 86400000;
 const spotlightAniId = row => {
   const url = coverOf(row);
@@ -292,13 +292,16 @@ const spotlightFormat = {
 };
 const spotlightFactsQuery = `query ($id: Int) {
   Media(id: $id, type: ANIME) {
-    id siteUrl format source episodes duration seasonYear genres
-    studios(isMain: true) { nodes { name isAnimationStudio } }
-    title { english romaji }
+    id siteUrl format source episodes duration season seasonYear genres favourites
+    studios(isMain: true) { nodes { name isAnimationStudio media(sort: POPULARITY_DESC, perPage: 5) { nodes { id title { english romaji } } } } }
+    title { english romaji native }
     tags { name rank isMediaSpoiler isGeneralSpoiler }
-    relations { edges { relationType node { id type title { english romaji } } } }
-    characters(sort: [ROLE], perPage: 6) {
-      edges { node { name { full } } voiceActors(language: JAPANESE) { name { full } } }
+    rankings { rank type allTime context season year }
+    relations { edges { relationType node { id type format title { english romaji } } } }
+    staff(sort: [RELEVANCE], perPage: 8) { edges { role node { name { full } } } }
+    characters(sort: [ROLE, FAVOURITES_DESC], perPage: 5) {
+      edges { role node { name { full } favourites } voiceActors(language: JAPANESE) { name { full }
+        characterMedia(sort: POPULARITY_DESC, perPage: 4) { edges { node { id title { english romaji } } characters { name { full } } } } } }
     }
   }
 }`;
@@ -361,37 +364,62 @@ function spotlightPlanFacts(pick,snapshot){
 }
 
 
+// Background facts from AniList, as many as it really has (only verified data, nothing invented): what the voices
+// are known for, what else the studio made, who created it, its source, rankings, relations, characters, tags.
+const SOURCE_DE={MANGA:'einem Manga',LIGHT_NOVEL:'einer Light Novel',NOVEL:'einem Roman',WEB_NOVEL:'einer Web Novel',VISUAL_NOVEL:'einer Visual Novel',
+  VIDEO_GAME:'einem Videospiel',GAME:'einem Spiel',ORIGINAL:'keiner Vorlage: eine Original-Geschichte',WEB_MANGA:'einem Web-Manga',MANHWA:'einem Manhwa',
+  DOUJINSHI:'einem Doujinshi',ANIME:'einem anderen Anime',MULTIMEDIA_PROJECT:'einem Multimedia-Projekt',PICTURE_BOOK:'einem Bilderbuch',COMIC:'einem Comic'};
+const SEASON_DE_AL={WINTER:'Winter',SPRING:'Frühling',SUMMER:'Sommer',FALL:'Herbst'};
 function spotlightFactRows(data){
   if(!data)return [];
-  const facts=[];
-  const related=(data.relations?.edges||[]).filter(e=>e?.node?.type==='ANIME'&&e.node.id!==data.id
-    && ['PREQUEL','SEQUEL','SIDE_STORY','SPIN_OFF','ALTERNATIVE','PARENT','OTHER'].includes(e.relationType));
-  const relationLabels={PREQUEL:'Vorgeschichte',SEQUEL:'Fortsetzung',SIDE_STORY:'Nebengeschichte',
-    SPIN_OFF:'Spin-off',ALTERNATIVE:'alternative Fassung',PARENT:'Hauptserie',OTHER:'verwandte Serie'};
-  if(related.length){
-    const e=related.find(x=>x.relationType==='PREQUEL'||x.relationType==='SEQUEL')||related[0];
-    const name=e.node.title?.english||e.node.title?.romaji;
-    if(name)facts.push(['🧩','Ein weiteres Puzzleteil',
-      'Zum Anime gehört auch „'+name+'“ ('+relationLabels[e.relationType]+').']);
+  const facts=[],titleOf=m=>m?.title?.english||m?.title?.romaji||'';
+  const own=norm(titleOf(data));
+  // voices: what else the Japanese voice actors are known for (their most popular other role)
+  for(const edge of (data.characters?.edges||[])){
+    const who=edge?.node?.name?.full,actor=edge?.voiceActors?.find(a=>a?.name?.full);
+    if(!who||!actor)continue;
+    const other=(actor.characterMedia?.edges||[]).find(e=>e?.node?.id!==data.id&&norm(titleOf(e.node))!==own&&e.characters?.[0]?.name?.full);
+    if(other)facts.push(['🎙️','Diese Stimme kennst du vielleicht',
+      actor.name.full+' spricht hier '+who+' – und in „'+titleOf(other.node)+'“ '+other.characters[0].name.full+'.']);
+    else facts.push(['🎙️','Die Stimme dahinter','Im japanischen Original spricht '+actor.name.full+' die Figur '+who+'.']);
   }
-  const voices=(data.characters?.edges||[]).filter(edge=>edge?.node?.name?.full&&edge.voiceActors?.some(a=>a?.name?.full));
-  if(voices.length){
-    const voice=voices[0],actor=voice.voiceActors.find(a=>a?.name?.full);
-    facts.push(['🎙️','Schon mal diese Stimme gehört?',
-      'Im japanischen Original spricht '+actor.name.full+' die Figur '+voice.node.name.full+'.']);
+  // the studio's other big titles
+  const studio=(data.studios?.nodes||[]).find(n=>n?.name);
+  if(studio){
+    const others=(studio.media?.nodes||[]).filter(m=>m?.id!==data.id&&titleOf(m)&&norm(titleOf(m))!==own).slice(0,2).map(titleOf);
+    facts.push(['🏭','Aus dem Studio',others.length?studio.name+' steckt dahinter – das Studio hat auch „'+others.join('“ und „')+'“ gemacht.':'Animiert wird der Anime vom Studio '+studio.name+'.']);
   }
-  const tags=(data.tags||[]).filter(tag=>tag?.name&&Number(tag.rank)>=65
-    && !tag.isMediaSpoiler&&!tag.isGeneralSpoiler)
-    .sort((a,b)=>b.rank-a.rank);
-  const interesting=tags.filter(t=>!['Male Protagonist','Female Protagonist','Heterosexual','Primarily Teen Cast','Primarily Male Cast','Primarily Female Cast','School','Romance','Comedy','Drama','Anime Original','Adaptation','Female Harem','Urban'].includes(t.name));
-  if(interesting.length){
-    const tag=interesting[0];
-    facts.push(['🔍','Kleines Detail aus der Community',
-      '„'+tag.name+'“ ist mit '+tag.rank+' % einer der markantesten spoilerfreien AniList-Tags zu dieser Serie.']);
-  }
-  // Do not fill the widget with generic genres, raw studio listings or episode counts.
-  // If AniList does not have a distinctive fact, show the verified plan discovery instead.
-  return facts.slice(0,3);
+  // who created it, and who directs
+  const staff=data.staff?.edges||[];
+  const creator=staff.find(e=>/original (creator|story)|^story$/i.test(e?.role||'')&&e.node?.name?.full);
+  if(creator)facts.push(['✍️','Erfunden von',creator.node.name.full+' hat sich die Geschichte ausgedacht.']);
+  const director=staff.find(e=>/^director$/i.test(e?.role||'')&&e.node?.name?.full);
+  if(director)facts.push(['🎬','Regie',director.node.name.full+' führt bei diesem Anime Regie.']);
+  // the source material
+  if(SOURCE_DE[data.source])facts.push(['📚','Die Vorlage',data.source==='ORIGINAL'?'Dieser Anime basiert auf keiner Vorlage – eine Original-Geschichte.':'Der Anime basiert auf '+SOURCE_DE[data.source]+'.']);
+  // rankings: popularity / rating within its season or year
+  const rank=(data.rankings||[]).filter(r=>r&&r.rank&&!r.allTime&&(r.season||r.year)).sort((a,b)=>a.rank-b.rank)[0];
+  if(rank)facts.push(['🏆','Weit vorne',(rank.type==='POPULAR'?'Platz '+rank.rank+' der beliebtesten':'Platz '+rank.rank+' der bestbewerteten')+' Anime '+
+    (rank.season?'der '+(SEASON_DE_AL[rank.season]||rank.season)+'-Season '+(rank.year||''):'im Jahr '+rank.year).trim()+' auf AniList.']);
+  if(Number(data.favourites)>=100)facts.push(['❤️','Herzensserie',Number(data.favourites).toLocaleString('de-DE')+' Leute haben ihn auf AniList als Favoriten markiert.']);
+  // relations
+  const relationLabels={PREQUEL:'Vorgeschichte',SEQUEL:'Fortsetzung',SIDE_STORY:'Nebengeschichte',SPIN_OFF:'Spin-off',ALTERNATIVE:'alternative Fassung',PARENT:'Hauptserie',OTHER:'verwandte Serie'};
+  // not promo videos or music clips listed as relations
+  const related=(data.relations?.edges||[]).filter(e=>e?.node?.type==='ANIME'&&e.node.id!==data.id&&relationLabels[e.relationType]&&titleOf(e.node)
+    &&e.node.format!=='MUSIC'&&!/\b(PV|CM|Trailer|Teaser)\b/i.test(titleOf(e.node)));
+  for(const e of related.slice(0,2))facts.push(['🧩','Ein weiteres Puzzleteil','Zum Anime gehört auch „'+titleOf(e.node)+'“ ('+relationLabels[e.relationType]+').']);
+  // the Japanese title
+  if(data.title?.native&&norm(data.title.native)!==own)facts.push(['🈁','Im Original',`Auf Japanisch heißt er „${data.title.native}“`+(data.title.romaji&&norm(data.title.romaji)!==own?` (${data.title.romaji}).`:'.')]);
+  // distinctive spoiler-free tags
+  const plain=['Male Protagonist','Female Protagonist','Heterosexual','Primarily Teen Cast','Primarily Male Cast','Primarily Female Cast','Primarily Adult Cast','School','Romance','Comedy','Drama','Anime Original','Adaptation','Female Harem','Urban','Fantasy','Action'];
+  const tags=(data.tags||[]).filter(t=>t?.name&&Number(t.rank)>=60&&!t.isMediaSpoiler&&!t.isGeneralSpoiler&&!plain.includes(t.name)).sort((a,b)=>b.rank-a.rank);
+  for(const t of tags.slice(0,2))facts.push(['🔍','Kleines Detail aus der Community','„'+t.name+'“ trifft laut AniList-Community zu '+t.rank+' % zu – einer der markantesten spoilerfreien Tags.']);
+  // length
+  if(data.episodes&&data.duration)facts.push(['⏱️','Wie viel ist das?',data.episodes+' Folgen à '+data.duration+' Minuten – zusammen etwa '+String(Math.round(data.episodes*data.duration/6)/10).replace('.',',')+' Stunden.']);
+  // take turns between the kinds of facts, so five voices don't come one after another
+  const kinds=new Map();for(const f of facts){if(!kinds.has(f[1]))kinds.set(f[1],[]);kinds.get(f[1]).push(f);}
+  const mixed=[];for(let round=0;mixed.length<facts.length;round++)for(const list of kinds.values())if(list[round])mixed.push(list[round]);
+  return mixed;
 }
 
 function renderSpotlight(panel){
@@ -418,7 +446,7 @@ function renderSpotlight(panel){
   const aniId=spotlightAniId(pick);
   const facts=spotlightFactsFor(aniId,pick.title);
   const rows=spotlightFactRows(facts);
-  const displayRows=[...rows,...spotlightPlanFacts(pick,snap)].slice(0,5);
+  const displayRows=[...rows,...spotlightPlanFacts(pick,snap)];
   const spotlightChoiceKey='hub.spotlight.discovery:'+String(aniId||norm(pick.title));
   const factSection=el('section','hub-spotlight-facts');
   factSection.append(el('b','hub-spotlight-facts-heading','✦ Wusstest du?'));
@@ -431,12 +459,14 @@ function renderSpotlight(panel){
       source.target='_blank';source.rel='noopener noreferrer';
     }
     let index=Math.max(0,Number(get(spotlightChoiceKey))||0)%displayRows.length;
+    const counter=el('span','hub-spotlight-count');
     const draw=()=>{
       list.replaceChildren();
       const [emoji,label,value]=displayRows[index];
       const li=el('li');li.append(el('span','hub-spotlight-fact-icon',emoji));
       const content=el('span');content.append(el('b','',label),el('span','',value));
       li.append(content);list.append(li);
+      counter.textContent=(index+1)+' / '+displayRows.length;
       source.textContent=index<rows.length?'Details aus AniList ↗':'Quelle: Guckplan / Season-Katalog';
       if(index<rows.length){
         source.href=facts.siteUrl?.startsWith('https://anilist.co/anime/')?facts.siteUrl:'https://anilist.co/anime/'+facts.id;
@@ -450,7 +480,7 @@ function renderSpotlight(panel){
       const more=el('button','hub-spotlight-fact-next','✦ Noch eine Entdeckung');
       more.type='button';
       more.addEventListener('click',()=>{index=(index+1)%displayRows.length;put(spotlightChoiceKey,String(index));draw();});
-      details.append(more);
+      details.append(more,counter);
     }
     details.append(source);factSection.append(details);
   }else{
@@ -616,7 +646,11 @@ function renderCatchup(panel){
       const li=el('li','hub-strip-item');
       const pic=poster(x.title,sized(safeImg(x.cover)||coverByTitle(x.title),'medium'));
       pic.append(el('span','hub-strip-time',`${Math.max(0,Number(x.open)||0)} offen`));li.dataset.time=`${Math.max(0,Number(x.open)||0)} offen`;
-      li.append(pic,el('span','hub-strip-title',x.title));
+      // the title leads to where it streams (Crunchyroll if it is there), passed along by the Plan
+      const url=/^https:\/\/[^\s"<>]+$/.test(x.url||'')?x.url:'';
+      const title=url?el('a','hub-strip-title hub-strip-link',x.title):el('span','hub-strip-title',x.title);
+      if(url){title.href=url;title.target='_blank';title.rel='noopener noreferrer';title.title=(x.service||'Stream')+' öffnen';}
+      li.append(pic,title);
       if(Number(x.first)>0)li.append(el('span','hub-strip-ep',`ab Folge ${x.first}`));
       strip.append(li);
     }
@@ -1757,9 +1791,9 @@ function packLayout(items,cols=24){
 }
 // A widget made shorter than its content first shows it more compactly ("compact", then "text": smaller pictures,
 // then lines without pictures, see hub.css), like the Plan's Kompakt / Nur Text. If even that is too tall, it scales
-// down (getting relatively more width, so more fits side by side) to 55 %; only below that it scrolls. The
+// down (getting relatively more width, so more fits side by side) to 85 %; only below that it scrolls. The
 // arranging bar and handles stay as they are.
-const FIT_MIN=0.55;
+const FIT_MIN=0.85;
 const contentOf=p=>[...p.children].filter(c=>!c.matches('.hub-edit-bar, .hub-resize, .hub-resize-h'));
 const DENSITIES=['compact','text'];
 function fitContent(p,natural,h){

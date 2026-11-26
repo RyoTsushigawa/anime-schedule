@@ -332,7 +332,13 @@ if (shown==='catchup' && !friend && (local || (auth?.name && user.toLowerCase()=
         title:String(row.m?.title?.english||row.m?.title?.romaji||'').slice(0,140),
         open:Math.max(0,Number(row.out)-Number(row.first)+1),
         first:Math.max(0,Number(row.first)||0),
-        cover:String(row.m?.coverImage?.medium||'').slice(0,300)
+        cover:String(row.m?.coverImage?.medium||'').slice(0,300),
+        // where to watch it: Crunchyroll if it is there, else the first streaming link the Plan shows for it
+        ...(()=>{try{
+          const links=streamLinks(row.m,undefined,row.m?.title?.english||row.m?.title?.romaji).filter(l=>/^https:\/\//.test(l.url||''));
+          const pick=links.find(l=>/crunchyroll/i.test(l.label))||links[0];
+          return pick?{url:String(pick.url).slice(0,400),service:String(pick.label||'').slice(0,40)}:{};
+        }catch{return {};}})()
       }))
     }));
   } catch {}
