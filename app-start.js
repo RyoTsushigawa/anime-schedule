@@ -362,11 +362,13 @@ document.addEventListener('click', async event => {
 });
 function drawSyncHistory() {
 let list = stash.json(SYNC_LOG, []);
-const what = e => e.removed ? `Von der Liste genommen (${e.from === 'catchup' ? 'Catch-up' : 'Listen-Check'})` : e.ok
+const what = e => e.kind === 'planDrop' ? (e.ok ? 'Guckplan: Nein bestätigt' : 'Guckplan nicht bestätigt: '+e.error) : e.removed ? `Von der Liste genommen (${e.from === 'catchup' ? 'Catch-up' : 'Listen-Check'})` : e.ok
   ? [e.score !== undefined ? `Wertung ${e.score}` : e.status === 'DROPPED' ? 'gedroppt' : e.from !== e.to ? `Folge ${e.from ?? 0} → ${e.to}` : `Folge ${e.to}`, e.note].filter(Boolean).join(' · ')
   : `Nicht gespeichert${e.to != null ? ` (Folge ${e.to})` : ''}: ${e.error}`;
 $('syncList').innerHTML = list.length ? list.map(e => `<li class="${e.ok ? 'ok' : 'failed'}"><b>${e.ok ? '✓' : '✕'} ${esc(e.title)}</b><span>${esc(what(e))}</span><small>${esc(ago(e.at))}${e.account ? ' · ' + esc(e.account) : ''}</small></li>`).join('')
   : '<li class="muted">Noch nichts gespeichert.</li>';
+const retry=$('syncPlanRetry');
+if(retry)retry.hidden=!recoverablePlanDrops().length;
 }
 // N24 Listen-Check: problems in an AniList list, each with a link to fix it there. Only "Nicht in deinem Guckplan"
 // changes something, and only on request: a show on the list as watching although the Guckplan says "Nein" for
@@ -793,6 +795,13 @@ $('fullSyncButton').onclick = () => {
 $('healthButton').onclick = () => { showSettings(false); $('healthDlg').showModal(); drawHealth(); };
 $('syncButton').onclick = () => { showSettings(false); drawSyncHistory(); $('syncDlg').showModal(); };
 $('syncClear').onclick = () => { stash.drop(SYNC_LOG); drawSyncHistory(); };
+$('syncPlanRetry').onclick=()=>{
+ const records=recoverablePlanDrops();
+ if(!records.length||pendingChanges.size||bulkSaving||undoing)return;
+ $('syncDlg').close();
+ offerSyncRetry(undoSteps.at(-1),records);
+ $('noticeRetry').click();
+};
 function drawEpisodeCrosswalk() {
   const show = $('episodeCrosswalkShow').value;
   const input = $('episodeCrosswalkNumber');

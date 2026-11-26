@@ -328,6 +328,19 @@ function attachPlanDrop(record,context,account){
   return result;
  };
 }
+// Retry only an existing in-memory operation, never replay a stored history entry.
+function recoverablePlanDrops(){
+ if(!auth)return [];
+ const step=undoSteps.at(-1);
+ if(!step||step.token!==auth.token||Date.now()-step.time>UNDO_MS)return [];
+ return step.records.filter(r=>r.retryPlanDrop);
+}
+function logPlanDrop(record,ok,error=''){
+ const p=record.planDrop;
+ if(!p)return;
+ logSync({mediaId:record.mediaId,title:p.context.title,account:p.account.name,kind:'planDrop',ok,
+  ...(ok?{note:'Guckplan: Nein bestätigt'}:{error:String(error).slice(0,300)})});
+}
 function remember(records, text) {
 if (!records.length || !auth) return;
 const messages = [...new Set(records.map(r => r.syncMessage).filter(Boolean))];
@@ -351,7 +364,10 @@ syncSavingButtons();
 try {
 for (const record of records) {
 if(record.retrySync){await record.retrySync();if(record.linked)step.records.push(...record.linked);}
-if(record.retryPlanDrop)await record.retryPlanDrop();
+if(record.retryPlanDrop){
+ try{await record.retryPlanDrop();logPlanDrop(record,true);}
+ catch(error){logPlanDrop(record,false,error.message);throw error;}
+}
 }
 notice('Abgleich abgeschlossen.', true);
 } catch (error) {
@@ -802,8 +818,9 @@ if(context){
  try{
   attachPlanDrop(record,context,account);
   const result=await record.retryPlanDrop();
+  logPlanDrop(record,true);
   message+=result.unchanged?' · Guckplan bereits Nein':' · Guckplan aktualisiert';
- }catch(err){message+=' · Guckplan nicht bestätigt: '+err.message;}
+ }catch(err){logPlanDrop(record,false,err.message);message+=' · Guckplan nicht bestätigt: '+err.message;}
  finally{pendingChanges.delete(mediaId);syncSavingButtons();}
 }
 remember([record],message);
