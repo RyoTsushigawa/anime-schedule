@@ -596,7 +596,7 @@
 .hub-widgets { grid-template-columns:repeat(12, minmax(0,1fr)); grid-auto-flow:row; gap:14px; }
 .hub-widget { grid-column:span var(--span, 6); position:relative; }
 .hub-widgets.is-editing .hub-widget { padding-top:52px; }
-.hub-widgets.is-editing .hub-widget > :not(.hub-edit-bar):not(.hub-resize) { pointer-events:none; user-select:none; opacity:.85; }
+.hub-widgets.is-editing .hub-widget > :not(.hub-edit-bar):not(.hub-resize):not(.hub-resize-h) { pointer-events:none; user-select:none; opacity:.85; }
 .hub-edit-bar { position:absolute; left:8px; right:8px; top:8px; z-index:3; display:flex; align-items:center; gap:6px; padding:4px 6px 4px 4px;
   border-radius:10px; background:color-mix(in srgb,var(--accent) 14%,var(--card)); border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line)); }
 .hub-edit-bar b { flex:1; min-width:0; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -633,9 +633,18 @@ body.hub-arranging, body.hub-arranging * { user-select:none; }
 .hub-away-maybe::before { background:transparent; border:1.5px dashed var(--accent); }
 .hub-away-btn:hover, .hub-away-btn:focus-visible { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,var(--card)); text-decoration:none; }
 
-/* Packed layout (see packWidgets in hub.js): rows of 2px, each widget spans its own height */
-.hub-widgets.is-packed { grid-auto-rows:2px; row-gap:0; grid-auto-flow:row dense; }
-.hub-widgets.is-packed > .hub-widget { margin-bottom:14px; }
+/* Packed layout (packWidgets in hub.js): the Hub places each widget itself and closes the gaps */
+.hub-widgets.is-packed { display:block; position:relative; }
+.hub-widgets.is-packed > .hub-widget { position:absolute; margin:0; box-sizing:border-box; transition:top .18s ease, left .18s ease, width .18s ease, height .18s ease; }
+.hub-widgets.is-packed > .hub-widget.is-dragging, .hub-widgets.is-packed > .hub-widget.is-resizing { transition:none; }
+.hub-widget.is-scrolling { overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+@media (prefers-reduced-motion:reduce) { .hub-widgets.is-packed > .hub-widget { transition:none; } }
+/* height: the handle at the bottom edge (only while arranging) */
+.hub-resize-h { position:absolute; left:50%; bottom:-8px; z-index:3; width:64px; height:16px; translate:-50% 0; padding:0; border:0; background:none; cursor:ns-resize; touch-action:none; }
+.hub-resize-h::before { content:""; position:absolute; left:50%; top:6px; width:44px; height:4px; translate:-50% 0; border-radius:99px; background:color-mix(in srgb,var(--accent) 55%,var(--line)); transition:background .15s, width .15s; }
+.hub-resize-h:hover::before, .hub-resize-h:focus-visible::before, .is-resizing .hub-resize-h::before { background:var(--accent); width:72px; }
+.hub-resize-h:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
+@media(max-width:680px) { .hub-resize-h { display:none; } }
 
 /* Phones: the header stays on one line; the day widget's toggle and Plan link side by side */
 @media(max-width:520px) {

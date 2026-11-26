@@ -96,9 +96,14 @@ const standOf = saved => { const t=new Date(saved); return Number.isFinite(t.get
 // Widget sizes: columns on a 12-column grid (a third, half, two thirds, full). Old saves said "small"/"wide".
 const SIZES=[[4,'Klein'],[6,'Mittel'],[8,'Groß'],[12,'Voll']];
 const MIN_SIZE={today:6,season:6,shortcuts:6};
+// any whole number of columns from the widget's minimum up to 12 (the names are only for the usual four)
 const sizeOf=(w,saved)=>{const n=saved==='wide'?12:saved==='small'?6:Number(saved);const min=MIN_SIZE[w.id]||4;
-  return SIZES.some(([v])=>v===n)&&n>=min?n:Math.max(min,Number(w.size)||6);};
-const sizeName=n=>(SIZES.find(([v])=>v===n)||[,''])[1];
+  return Number.isInteger(n)&&n>=min&&n<=12?n:Math.max(min,Number(w.size)||6);};
+const sizeName=n=>(SIZES.find(([v])=>v===n)||[,n+'/12'])[1];
+const sizeSteps=w=>Array.from({length:13-(MIN_SIZE[w.id]||4)},(_,i)=>i+(MIN_SIZE[w.id]||4));
+// a height set by pulling the bottom edge (px, in steps of 10), or null: as tall as the content
+const HEIGHT_MIN=100,HEIGHT_MAX=1600;
+const heightOf=saved=>{const n=Math.round(Number(saved)/10)*10;return saved!=null&&Number.isFinite(n)&&n>=HEIGHT_MIN?Math.min(HEIGHT_MAX,n):null;};
 const ids = new Set(CATALOG.map(w=>w.id));
 const STORE = 'hub.widgets.v1', TOOL_STORE = 'hub.selected.v1', NOTE_STORE = 'hub.note.v1';
 const defaults = () => CATALOG.map(w=>({...w,visible:w.visible!==false}));
@@ -107,7 +112,7 @@ try {
   const saved=JSON.parse(get(STORE));
   const unique = new Set();
   widgets = Array.isArray(saved) ? saved.filter(w=>w && ids.has(w.id) && !unique.has(w.id) && unique.add(w.id))
-    .map(w=>{const c=CATALOG.find(c=>c.id===w.id);return {...c,visible:w.visible!==false,size:sizeOf(c,w.size)};}) : [];
+    .map(w=>{const c=CATALOG.find(c=>c.id===w.id);return {...c,visible:w.visible!==false,size:sizeOf(c,w.size),height:heightOf(w.height)};}) : [];
   for(const w of defaults())if(!unique.has(w.id)){
     const before=CATALOG.slice(0,CATALOG.findIndex(c=>c.id===w.id)).map(c=>c.id),at=widgets.findLastIndex(x=>before.includes(x.id));
     widgets.splice(at+1,0,w);
@@ -124,7 +129,7 @@ try {
   const all=TOOLS.map(t=>t[0]);
   toolOrder=Array.isArray(saved)?[...new Set(saved.filter(id=>all.includes(id))),...all.filter(id=>!saved.includes(id))]:all;
 } catch {toolOrder=TOOLS.map(t=>t[0]);}
-const save=()=>put(STORE,JSON.stringify(widgets.map(({id,visible,size})=>({id,visible,size}))));
+const save=()=>put(STORE,JSON.stringify(widgets.map(({id,visible,size,height})=>({id,visible,size,...(height&&{height})}))));
 function move(id,offset) {
   const i=widgets.findIndex(w=>w.id===id),j=i+offset;
   if(i<0||j<0||j>=widgets.length)return;
@@ -1565,7 +1570,7 @@ function renderEditor(){
     input.addEventListener('change',()=>{w.visible=input.checked;save();render();});
     label.append(input,el('span','',w.title));row.append(label);
     const size=el('select','hub-widget-size');size.setAttribute('aria-label',w.title+' Größe');
-    for(const [value,title] of SIZES.filter(([v])=>v>=(MIN_SIZE[w.id]||4))){const opt=el('option','',title);opt.value=String(value);size.append(opt);}
+    for(const value of sizeSteps(w)){const opt=el('option','',sizeName(value));opt.value=String(value);size.append(opt);}
     size.value=String(w.size);
     size.addEventListener('change',()=>{w.size=Number(size.value);save();render();});
     row.append(size);
@@ -1591,7 +1596,7 @@ function renderEditor(){
 // its size (snaps to Klein/Mittel/Groß/Voll), and -/+ and arrow keys for the same without a mouse.
 const animateShift=(canvas,move)=>{
   const before=new Map([...canvas.children].map(n=>[n,n.getBoundingClientRect()]));
-  move();
+  move();packWidgets();
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   for(const [n,r] of before){const now=n.getBoundingClientRect();const dx=r.left-now.left,dy=r.top-now.top;
     if((dx||dy)&&!n.classList.contains('is-dragging'))n.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:180,easing:'ease-out'});}
@@ -1605,6 +1610,7 @@ function setSize(panel,w,n,commit){
   const min=MIN_SIZE[w.id]||4;n=Math.max(min,n);
   panel.style.setProperty('--span',n);panel.dataset.sizeName=sizeName(n);
   const label=panel.querySelector('.hub-edit-size');if(label)label.textContent=sizeName(n);
+  packWidgets();
   if(commit&&w.size!==n){w.size=n;save();render();}
 }
 function arrangeControls(panel,w){
@@ -1616,11 +1622,36 @@ function arrangeControls(panel,w){
   const smaller=el('button','hub-edit-step','−');smaller.type='button';smaller.setAttribute('aria-label',w.title+' kleiner');
   const label=el('span','hub-edit-size',sizeName(w.size));
   const bigger=el('button','hub-edit-step','+');bigger.type='button';bigger.setAttribute('aria-label',w.title+' größer');
-  const stepSize=dir=>{const list=SIZES.map(([v])=>v).filter(v=>v>=(MIN_SIZE[w.id]||4));const i=list.indexOf(w.size);const n=list[Math.max(0,Math.min(list.length-1,i+dir))];if(n!==undefined)setSize(panel,w,n,true);};
+  const stepSize=dir=>{const list=sizeSteps(w);const i=list.indexOf(w.size);const n=list[Math.max(0,Math.min(list.length-1,i+dir))];if(n!==undefined)setSize(panel,w,n,true);};
   smaller.addEventListener('click',()=>stepSize(-1));bigger.addEventListener('click',()=>stepSize(1));
   bar.append(grip,name,smaller,label,bigger);
-  const edge=el('span','hub-resize');edge.setAttribute('aria-hidden','true');edge.title='Ziehen für die Größe';
-  panel.append(bar,edge);
+  const edge=el('span','hub-resize');edge.setAttribute('aria-hidden','true');edge.title='Ziehen für die Breite';
+  // height: pull the bottom edge (steps of 10px); double-click or Entf gives it back its own height
+  const foot=el('button','hub-resize-h');foot.type='button';
+  const heightLabel=()=>w.height?w.height+' px':'Automatisch';
+  foot.setAttribute('aria-label',w.title+' Höhe: '+heightLabel()+' (Pfeiltasten hoch/runter, Entf für automatisch)');foot.title='Ziehen für die Höhe · Doppelklick: automatisch';
+  panel.append(bar,edge,foot);
+  const setHeight=(h,commit)=>{
+    const next=h==null?null:Math.max(HEIGHT_MIN,Math.min(HEIGHT_MAX,Math.round(h/10)*10));
+    panel.dataset.sizeName=sizeName(w.size)+' · '+(next?next+' px':'automatisch');
+    panel.dataset.height=next||'';packWidgets();
+    if(commit&&w.height!==next){w.height=next;save();render();document.querySelector(`[data-widget-id="${w.id}"] .hub-resize-h`)?.focus();}
+  };
+  foot.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;e.preventDefault();foot.setPointerCapture(e.pointerId);
+    const top=panel.getBoundingClientRect().top;let h=w.height;
+    panel.classList.add('is-resizing');document.body.classList.add('hub-arranging');
+    const move=ev=>{h=ev.clientY-top;setHeight(h,false);};
+    const up=()=>{foot.removeEventListener('pointermove',move);foot.removeEventListener('pointerup',up);foot.removeEventListener('pointercancel',up);
+      panel.classList.remove('is-resizing');document.body.classList.remove('hub-arranging');setHeight(h,true);};
+    foot.addEventListener('pointermove',move);foot.addEventListener('pointerup',up);foot.addEventListener('pointercancel',up);
+  });
+  foot.addEventListener('dblclick',()=>setHeight(null,true));
+  foot.addEventListener('keydown',e=>{
+    if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();setHeight(null,true);return;}
+    const dir={ArrowUp:-1,ArrowDown:1}[e.key];if(!dir)return;e.preventDefault();
+    setHeight((w.height||panel.getBoundingClientRect().height)+dir*20,true);
+  });
   const canvas=$('hubWidgets');
   // move: drag the handle; the widget under the pointer decides before or after
   grip.addEventListener('pointerdown',e=>{
@@ -1653,21 +1684,83 @@ function arrangeControls(panel,w){
     const left=panel.getBoundingClientRect().left,col=(canvas.getBoundingClientRect().width+14)/12;
     panel.classList.add('is-resizing');document.body.classList.add('hub-arranging');
     let n=w.size;
-    const move=ev=>{const want=(ev.clientX-left+14)/col;const list=SIZES.map(([v])=>v).filter(v=>v>=(MIN_SIZE[w.id]||4));
+    const move=ev=>{const want=(ev.clientX-left+14)/col;const list=sizeSteps(w);
       n=list.reduce((best,v)=>Math.abs(v-want)<Math.abs(best-want)?v:best,list[0]);setSize(panel,w,n,false);};
     const up=()=>{edge.removeEventListener('pointermove',move);edge.removeEventListener('pointerup',up);edge.removeEventListener('pointercancel',up);
       panel.classList.remove('is-resizing');document.body.classList.remove('hub-arranging');setSize(panel,w,n,true);if(w.size===n)render();};
     edge.addEventListener('pointermove',move);edge.addEventListener('pointerup',up);edge.addEventListener('pointercancel',up);
   });
 }
-// Close the gaps next to taller widgets: on the desktop grid each widget spans rows of 2px for its own height,
-// so the next one moves up under a short neighbour. The order stays as set; while arranging, plain rows.
-const packObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>packWidgets()):null;
+// Packing (desktop): the Hub places every widget itself, in the set order, in rows on a 12-column grid at its own
+// width and height (its content, or the height pulled at its bottom edge); see packLayout. No gaps are left:
+// widgets only ever grow to close them, and a set height smaller than the content scrolls inside.
+// Phones: one column, every widget as tall as its content.
+const GAP=14;
+// re-pack when the page width or a widget's content changes size (images, data arriving), not the panels we size
+const packObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>schedulePack()):null;
+const contentObserver=typeof MutationObserver==='function'?new MutationObserver(()=>{watchContent();schedulePack();}):null;
+function watchContent(){
+  const canvas=$('hubWidgets');if(!canvas||!packObserver)return;
+  packObserver.disconnect();packObserver.observe(canvas);
+  for(const p of canvas.children)for(const c of p.children)packObserver.observe(c);
+}
+let packFrame=0,packing=false;
+function schedulePack(){if(packFrame||packing)return;packFrame=requestAnimationFrame(()=>{packFrame=0;packWidgets();});}
+function packLayout(items,cols=12){
+  // items: [{span,h}] in order → {out:[{x,y,span,h}],bottom}; x and span in columns, y and h in px.
+  // Rows: widgets fill a row of 12 columns side by side and the row is as tall as its tallest one. A following
+  // widget that fits under a shorter one (as wide or narrower, low enough) slots in there, at that column's width.
+  // Then every column of the row reaches the row's bottom, and columns left over go to the row's last widget.
+  const out=Array(items.length);let i=0,y=0;
+  while(i<items.length){
+    const row=[];let used=0;
+    while(i<items.length&&(used+Math.min(cols,items[i].span)<=cols||!row.length)){const span=Math.min(cols,items[i].span);row.push({i,x:used,span,stack:[i]});used+=span;i++;}
+    const height=Math.max(...row.map(r=>items[r.i].h));
+    const filled=r=>r.stack.reduce((sum,k)=>sum+items[k].h,0)+(r.stack.length-1)*GAP;
+    // slot following widgets under shorter ones while one fits
+    for(;i<items.length;i++){
+      const slot=row.find(r=>items[i].span<=r.span&&filled(r)+GAP+items[i].h<=height+0.5);
+      if(!slot)break;
+      slot.stack.push(i);
+    }
+    if(used<cols){const last=row[row.length-1];last.span+=cols-used;}
+    for(const r of row){
+      let top=y;
+      r.stack.forEach((k,n)=>{
+        const lastOne=n===r.stack.length-1,h=lastOne?y+height-top:items[k].h;
+        out[k]={x:r.x,y:top,span:r.span,h};top+=h+GAP;
+      });
+    }
+    y+=height+GAP;
+  }
+  return {out,bottom:Math.max(0,y-GAP)};
+}
 function packWidgets(){
-  const canvas=$('hubWidgets');
-  const on=!canvas.classList.contains('is-editing')&&getComputedStyle(canvas).gridTemplateColumns.split(' ').filter(Boolean).length>1;
-  canvas.classList.toggle('is-packed',on);
-  for(const w of canvas.children)w.style.gridRowEnd=on?'span '+Math.ceil((w.getBoundingClientRect().height+14)/2):'';
+  const canvas=$('hubWidgets');if(!canvas||packing)return;
+  packing=true;
+  try{
+    const panels=[...canvas.children].filter(n=>n.classList?.contains('hub-widget'));
+    const desktop=getComputedStyle(canvas).gridTemplateColumns.split(' ').filter(Boolean).length>1;
+    canvas.classList.toggle('is-packed',desktop);
+    if(!desktop){
+      for(const p of panels){p.style.left=p.style.top=p.style.width=p.style.height='';p.classList.remove('is-scrolling');}
+      canvas.style.height='';return;
+    }
+    const width=canvas.clientWidth,col=(width-GAP*11)/12,px=span=>span*col+(span-1)*GAP;
+    const items=panels.map(p=>{
+      const span=Number(p.style.getPropertyValue('--span'))||6,set=Number(p.dataset.height)||0;
+      p.style.width=px(span)+'px';p.style.height='auto';
+      const natural=p.offsetHeight;
+      return {p,span,natural,h:set||natural};
+    });
+    const {out,bottom}=packLayout(items);
+    out.forEach((o,i)=>{
+      const p=items[i].p;
+      p.style.left=(o.x*(col+GAP))+'px';p.style.top=o.y+'px';p.style.width=px(o.span)+'px';p.style.height=o.h+'px';
+      p.classList.toggle('is-scrolling',items[i].natural>o.h+1);
+    });
+    canvas.style.height=bottom+'px';
+  }finally{packing=false;}
 }
 function render(){
   const canvas=$('hubWidgets'),editing=!$('hubEditor').hidden;
@@ -1681,7 +1774,7 @@ function render(){
   for(const w of widgets.filter(w=>w.visible)){
     const panel=el('section','hub-widget hub-widget-'+w.id+(w.size===12?' hub-widget-wide':''));
     panel.style.setProperty('--span',w.size);
-    panel.dataset.widgetId=w.id;
+    panel.dataset.widgetId=w.id;panel.dataset.height=w.height||'';
     if(w.id==='today')renderToday(panel);
     if(w.id==='availability')renderAvailability(panel);
     if(w.id==='catchup')renderCatchup(panel);
@@ -1702,7 +1795,7 @@ function render(){
     canvas.append(panel);
   }
   $('hubEmpty').hidden=canvas.children.length>0;
-  if(packObserver){packObserver.disconnect();packObserver.observe(canvas);for(const w of canvas.children)packObserver.observe(w);}
+  watchContent();if(contentObserver){contentObserver.disconnect();contentObserver.observe(canvas,{childList:true,subtree:true});}
   packWidgets();
   if(editing){
     renderEditor();
