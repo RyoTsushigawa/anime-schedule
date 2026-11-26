@@ -8,6 +8,7 @@ const drop = k => { try { localStorage.removeItem(k); } catch {} };
 const el = (tag,cls,text) => { const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n; };
 const CATALOG = [
   {id:'today',title:'Heutiger Zeitplan',desc:'Zuletzt im Plan geladene Termine',size:12},
+  {id:'board',title:'Pinnwand',desc:'Kurze Notizen für die ganze Gruppe',size:6},
   {id:'availability',title:'Wer ist heute dabei',desc:'Abwesenheiten und Verspätungen von heute',size:6},
   {id:'catchup',title:'Catch-up',desc:'Deine zuletzt geladenen offenen Folgen',size:6},
   {id:'season',title:'Startet bald',desc:'Neue Serien, auf Wunsch nur deine',size:12},
@@ -35,6 +36,7 @@ const ICONS = {
   club:'<path d="m12 3 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z"/>',
   games:'<path d="M6 9h12a4 4 0 0 1 0 8c-1.5 0-2.3-1-3-2H9c-.7 1-1.5 2-3 2a4 4 0 0 1 0-8Z"/><path d="M8 11v3M6.5 12.5h3M15.5 12h.01M17.5 13.5h.01"/>',
   shortcuts:'<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>',
+  board:'<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/>',
   note:'<path d="M5 4h14v10l-6 6H5z"/><path d="M13 20v-6h6M8 8h8M8 11h5"/>',
   title:'<path d="M5 7V5h14v2M12 5v14M9 19h6"/>',
   cover:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
@@ -106,7 +108,10 @@ try {
   const unique = new Set();
   widgets = Array.isArray(saved) ? saved.filter(w=>w && ids.has(w.id) && !unique.has(w.id) && unique.add(w.id))
     .map(w=>{const c=CATALOG.find(c=>c.id===w.id);return {...c,visible:w.visible!==false,size:sizeOf(c,w.size)};}) : [];
-  for(const w of defaults())if(!unique.has(w.id))widgets.push(w);
+  for(const w of defaults())if(!unique.has(w.id)){
+    const before=CATALOG.slice(0,CATALOG.findIndex(c=>c.id===w.id)).map(c=>c.id),at=widgets.findLastIndex(x=>before.includes(x.id));
+    widgets.splice(at+1,0,w);
+  }
 } catch {widgets=defaults();}
 let toolSelected;
 try {
@@ -1288,6 +1293,132 @@ function renderNote(panel){
   panel.append(area);
   panel.append(el('p','hub-widget-foot','Nur auf diesem Gerät gespeichert.'));
 }
+// Pinnwand: short notes the whole group reads, stored by the votes helper (workers/season-votes, /board) with the
+// group code. Posting needs who you are (AniList/MAL login or PIN, identity.js); the author and Ryo can delete.
+// Notes remove themselves at their "Gilt bis" time.
+const BOARD_UNTIL=[['evening','heute Abend'],['tomorrow','bis morgen'],['week','eine Woche'],['month','einen Monat']];
+const board={data:null,error:'',noCode:false,loading:false,at:0,open:false,draft:'',until:'evening',sending:false,message:'',confirm:''};
+async function boardRequest(path,body,person){
+  const code=groupCode();
+  if(!code){board.noCode=true;throw new Error('Gruppencode fehlt');}
+  const res=await fetch((await votesUrl())+path,{method:body?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(12000),
+    headers:{'X-Group-Code':code,...(body&&{'Content-Type':'application/json',...(person&&typeof Identity!=='undefined'?Identity.headers(person):{})})},
+    ...(body&&{body:JSON.stringify({...body,person})})});
+  const data=await res.json().catch(()=>({}));
+  if(res.status===401&&!body){board.noCode=true;throw new Error('Gruppencode fehlt');}
+  if(!res.ok)throw new Error(data.error||'gerade nicht erreichbar');
+  return data;
+}
+function loadBoard(force){
+  // at most every two minutes, also after an error or a missing code (each redraw would ask again otherwise)
+  if(board.loading||(!force&&board.at&&Date.now()-board.at<2*60000))return;
+  board.loading=true;
+  boardRequest('/board').then(d=>{board.data=d;board.error='';board.noCode=false;},e=>{board.error=e.message;})
+    .finally(()=>{board.loading=false;board.at=Date.now();redrawBoard();});
+}
+function redrawBoard(){
+  const panel=globalThis.document?.querySelector('[data-widget-id="board"]');if(!panel)return;
+  const typing=document.activeElement?.classList?.contains('hub-board-input');
+  panel.replaceChildren();renderBoard(panel);
+  if(typing)panel.querySelector('.hub-board-input')?.focus();
+}
+// who would post from this browser: a connected account first, else the person chosen on this device
+const boardPlayers=()=>typeof MemberMappings!=='undefined'?myPlayers():[me()].filter(Boolean);
+function boardPerson(){
+  const known=typeof Identity!=='undefined'?Identity.myPeople():[];
+  return known[0]||boardPlayers()[0]||'';
+}
+const boardColor=name=>{const p=(readJson('hub.today.v1')?.people||[]).find(x=>x?.name===name);return /^#[0-9a-f]{6}$/i.test(p?.color||'')?p.color:'hsl('+hueOf(name)+' 55% 52%)';};
+function boardWhen(iso){
+  const t=new Date(iso),now=new Date();if(!Number.isFinite(t.getTime()))return '';
+  const day=d=>d.toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),diff=Math.round((Date.parse(day(now))-Date.parse(day(t)))/86400000);
+  if(diff===0)return 'heute '+t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
+  if(diff===1)return 'gestern';
+  if(diff<7)return t.toLocaleDateString('de-DE',{weekday:'short',timeZone:'Europe/Berlin'});
+  return t.toLocaleDateString('de-DE',{day:'numeric',month:'numeric',timeZone:'Europe/Berlin'});
+}
+function boardUntilLabel(iso){
+  const t=new Date(iso),now=new Date();if(!Number.isFinite(t.getTime()))return '';
+  const day=d=>d.toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),diff=Math.round((Date.parse(day(t))-Date.parse(day(now)))/86400000);
+  if(diff<=0)return 'heute Abend';
+  if(diff===1)return 'bis morgen';
+  if(diff<7)return 'bis '+t.toLocaleDateString('de-DE',{weekday:'short',timeZone:'Europe/Berlin'});
+  return 'bis '+t.toLocaleDateString('de-DE',{day:'numeric',month:'numeric',timeZone:'Europe/Berlin'});
+}
+function renderBoard(panel){
+  const head=header('Pinnwand',null,null,'board');
+  const person=boardPerson();
+  const add=el('button','pill hub-board-new',board.open?'Schließen':'+ Notiz');add.type='button';
+  add.setAttribute('aria-expanded',String(board.open));
+  add.addEventListener('click',()=>{board.open=!board.open;board.message='';redrawBoard();if(board.open)document.querySelector('.hub-board-input')?.focus();});
+  head.append(add);panel.append(head);
+  loadBoard(false);
+  if(board.noCode){const p=el('p','hub-widget-muted','Der Gruppencode fehlt auf diesem Gerät. ');const a=el('a','','Season Preview öffnen und ihn dort einmal eingeben');a.href='season-preview.html';p.append(a,'.');panel.append(p);add.hidden=true;return;}
+  if(board.open)panel.append(boardComposer(person));
+  if(!board.data){
+    if(board.error)panel.append(el('p','hub-widget-muted','Die Pinnwand ist '+board.error+'.'));
+    else placeholder(panel,120);
+    return;
+  }
+  const notes=board.data.notes||[],owner=board.data.owner||'';
+  if(!notes.length)panel.append(el('p','hub-widget-muted','Noch nichts angeheftet. Spät dran, Spieleabend, eine Erinnerung: hier sehen es alle.'));
+  const list=el('ul','hub-board-list');
+  for(const n of notes){
+    const li=el('li','hub-board-note');
+    const avatar=el('span','hub-avatar',String(n.person||'?').charAt(0).toUpperCase());avatar.style.setProperty('--p',boardColor(n.person));avatar.setAttribute('aria-hidden','true');
+    const meta=el('span','hub-board-meta');
+    meta.append(el('b','',n.person),el('span','',boardWhen(n.at)),el('span','hub-board-until',boardUntilLabel(n.until)));
+    const players=boardPlayers();
+    if(person&&(n.person===person||players.includes(n.person)||person===owner)){
+      const del=el('button','hub-board-del',board.confirm===n.id?'Wirklich löschen?':'Löschen');del.type='button';
+      del.addEventListener('click',()=>{
+        if(board.confirm!==n.id){board.confirm=n.id;redrawBoard();return;}
+        board.confirm='';del.disabled=true;
+        const as=n.person===person||!players.includes(n.person)?person:n.person;
+        boardRequest('/board/delete',{id:n.id},as).then(()=>{board.data={...board.data,notes:board.data.notes.filter(x=>x.id!==n.id)};board.message='';},
+          e=>{board.message='Nicht gelöscht: '+e.message;}).finally(redrawBoard);
+      });
+      meta.append(del);
+    }
+    li.append(avatar,meta,el('p','hub-board-text',n.text));
+    list.append(li);
+  }
+  if(notes.length)panel.append(list);
+  if(board.message&&!board.open)panel.append(el('p','hub-board-status',board.message));
+  panel.append(el('p','hub-widget-foot','Für alle mit eurem Gruppencode sichtbar · Notizen verschwinden nach „Gilt bis“ von selbst.'));
+}
+function boardComposer(person){
+  const box=el('form','hub-board-compose');
+  if(!person){box.append(el('p','hub-widget-muted','Wähle zuerst auf der Hauptseite (Konto oder Solo), wer du bist.'));return box;}
+  const area=el('textarea','hub-board-input');area.maxLength=280;area.rows=3;area.placeholder='Was sollen alle wissen?';area.value=board.draft;
+  area.setAttribute('aria-label','Notiz für die Gruppe');
+  // characters left: only once it gets close
+  const left=()=>{const n=280-[...board.draft].length;count.textContent=n<=40?n+' Zeichen übrig':'';};
+  area.addEventListener('input',()=>{board.draft=area.value;left();});
+  const count=el('span','hub-board-count');left();
+  const row=el('div','hub-board-row');
+  const label=el('label','','Gilt bis ');const select=el('select');
+  for(const [v,t] of BOARD_UNTIL){const o=el('option','',t);o.value=v;select.append(o);}
+  select.value=board.until;select.addEventListener('change',()=>{board.until=select.value;});label.append(select);
+  const who=el('span','hub-board-as','als ');who.append(el('b','',person));
+  const send=el('button','pill primary',board.sending?'Wird angeheftet …':'Anheften');send.type='submit';
+  const canAct=typeof Identity!=='undefined'&&Identity.canAct(person);
+  send.disabled=board.sending||!canAct;
+  row.append(label,who,count,el('span','hub-board-spacer'),send);
+  box.append(area,row);
+  if(!canAct&&typeof Identity!=='undefined'){const idBox=el('div','hub-board-identity');Identity.draw(idBox,person,redrawBoard);box.append(idBox);}
+  if(board.message)box.append(el('p','hub-board-status',board.message));
+  box.addEventListener('submit',e=>{
+    e.preventDefault();
+    const text=board.draft.trim();if(!text){area.focus();return;}
+    board.sending=true;board.message='';redrawBoard();
+    boardRequest('/board',{text,until:board.until},person).then(d=>{
+      board.data={...(board.data||{notes:[]}),notes:[d.note,...(board.data?.notes||[])]};
+      board.draft='';board.open=false;board.message='';
+    },e=>{board.message='Nicht angeheftet: '+e.message;}).finally(()=>{board.sending=false;redrawBoard();});
+  });
+  return box;
+}
 // Season Club and Börse: the group's shared data from the votes helper, read only, with the group code this device
 // already uses for the Season Preview. Nothing is saved from the Hub; the links lead to the real pages.
 let votesBase=null;
@@ -1323,7 +1454,7 @@ function groupMessage(panel,entry,what,href){
   return false;
 }
 function renderClub(panel){
-  panel.append(header('Season Club','Zum Club ↗','season-club.html','club'));
+  panel.append(header('Season Club','Zum Club →','season-club.html','club'));
   if(!seasonData){placeholder(panel,150);return;}
   const now=Date.now(),keys=Object.keys(seasonData.seasons||{}).filter(k=>/^(winter|spring|summer|fall)-\d{4}$/.test(k)&&seasonData.seasons[k]?.length).sort((a,b)=>seasonStartOf(a)-seasonStartOf(b));
   const key=keys.find(k=>seasonStartOf(k)>now)||keys.at(-1);
@@ -1353,7 +1484,7 @@ function renderClub(panel){
   panel.append(line);
 }
 function renderBoerse(panel){
-  panel.append(header('Börse','Zur Börse ↗','boerse.html','boerse'));
+  panel.append(header('Börse','Zur Börse →','boerse.html','boerse'));
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'numeric'}).formatToParts(new Date());
   const year=Number(parts.find(p=>p.type==='year').value),month=Number(parts.find(p=>p.type==='month').value);
   const name=seasonLabel(SEASON_KEYS[Math.floor((month-1)/3)]+'-'+year);
@@ -1378,7 +1509,7 @@ function renderBoerse(panel){
 }
 let adventCore=null,adventLoading=false;
 function renderAdvent(panel){
-  panel.append(header('Adventskalender','Zum Kalender ↗','advent.html','advent'));
+  panel.append(header('Adventskalender','Zum Kalender →','advent.html','advent'));
   if(!adventCore){
     if(!adventLoading){adventLoading=true;import('./advent-core.mjs').then(m=>{adventCore=m;refreshDataWidgets();},()=>{adventLoading=false;});}
     placeholder(panel,120);return;
@@ -1566,6 +1697,7 @@ function render(){
     if(w.id==='boerse')renderBoerse(panel);
     if(w.id==='advent')renderAdvent(panel);
     if(w.id==='note')renderNote(panel);
+    if(w.id==='board')renderBoard(panel);
     if(editing)arrangeControls(panel,w);
     canvas.append(panel);
   }

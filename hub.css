@@ -666,3 +666,26 @@ body.hub-arranging, body.hub-arranging * { user-select:none; }
 .hub-advent-number { font-size:30px; font-weight:850; letter-spacing:-.03em; color:var(--accent); font-variant-numeric:tabular-nums; }
 .hub-widgets .hub-club-team { grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px 8px; }
 .hub-club-team .hub-strip-title { font-size:11.5px; }
+
+/* Pinnwand: the group's short notes (hub.js renderBoard, stored by the votes helper) */
+.hub-board-new { margin-left:auto; padding:4px 11px; font-size:12px; }
+.hub-board-list { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+.hub-board-note { display:grid; grid-template-columns:30px minmax(0,1fr); gap:3px 10px; padding:9px 10px; border:1px solid var(--line); border-radius:10px; background:var(--bg); }
+.hub-board-note .hub-avatar { width:30px; height:30px; font-size:12px; grid-row:span 2; box-shadow:none; }
+.hub-board-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; font-size:12px; color:var(--muted); min-width:0; }
+.hub-board-meta b { color:var(--text); font-size:13px; }
+.hub-board-until { padding:1px 7px; border-radius:99px; background:color-mix(in srgb,var(--accent) 14%,transparent); color:color-mix(in srgb,var(--accent) 70%,var(--text)); font-size:11px; font-weight:600; }
+.hub-board-text { margin:0; font-size:13.5px; line-height:1.45; white-space:pre-line; overflow-wrap:anywhere; }
+.hub-board-del { margin-left:auto; border:0; background:none; padding:0; color:var(--muted); font-size:11.5px; cursor:pointer; }
+.hub-board-del:hover, .hub-board-del:focus-visible { color:var(--text); }
+.hub-board-compose { display:grid; gap:8px; margin:0 0 10px; padding:10px; border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line)); border-radius:10px; }
+.hub-board-input { width:100%; min-height:64px; resize:vertical; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); padding:8px; font:inherit; font-size:13.5px; }
+.hub-board-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
+.hub-board-row select { font-size:12px; padding:4px 8px; }
+.hub-board-as b { color:var(--text); }
+.hub-board-count { font-variant-numeric:tabular-nums; }
+.hub-board-spacer { flex:1; }
+.hub-board-row .pill.primary { background:var(--accent); color:var(--accent-text); border-color:var(--accent); font-weight:600; }
+.hub-board-row .pill.primary:disabled { opacity:.5; }
+.hub-board-identity:not(:empty) { font-size:12px; color:var(--muted); display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.hub-board-status { margin:8px 0 0; font-size:12px; color:var(--muted); }
