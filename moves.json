@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-25T16:46:39.240Z",
+ "updated": "2026-11-26T06:51:05.276Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -191,13 +191,6 @@
   },
   {
    "day": "2026-11-26",
-   "until": "22:00",
-   "people": [
-    "Marius"
-   ]
-  },
-  {
-   "day": "2026-11-26",
    "reason": "DICKSCHICHT",
    "people": [
     "Ceddl"
@@ -215,6 +208,13 @@
    "people": [
     "Ceddl"
    ]
+  },
+  {
+   "day": "2026-11-27",
+   "people": [
+    "Marius"
+   ],
+   "until": "22:00"
   },
   {
    "day": "2026-11-28",
