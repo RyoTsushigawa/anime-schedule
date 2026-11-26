@@ -81,6 +81,64 @@ async function google(path,token,options={}){
 const columnName=index=>{
  let letters='';for(let n=index;n>0;n=Math.floor((n-1)/26))letters=String.fromCharCode(65+(n-1)%26)+letters;return letters;
 };
+// Resolve one explicitly identified current-season watch-plan cell. No catalog,
+ // historical tab, guessed title, or arbitrary range may be written by this operation.
+export function dropTarget(tabs,body,person,now){
+ const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date(now));
+ const year=day.slice(0,4),quarter=Math.floor((Number(day.slice(5,7))-1)/3);
+ const season=['winter','(?:frühling|fruehling|frühjahr|spring)','(?:sommer|summer)','(?:herbst|fall)'][quarter];
+ const pattern=new RegExp('^Guckplan\\s+'+season+'\\s+'+year+'$','i');
+ const active=tabs.filter(tab=>pattern.test(String(tab.title||'').trim()));
+ if(active.length!==1||String(active[0].sheetId)!==String(body.gid))fail(403,'Nur der eindeutige aktuelle Guckplan darf geändert werden.');
+ const column=person==='Ryo'||person==='Marvin'?'MaRyo':person;
+ if(column==='MaRyo'&&body.confirmShared!==true)fail(409,'Gemeinsamen MaRyo-Eintrag ausdrücklich bestätigen.');
+ return {tab:active[0],column};
+}
+export function dropCell(rows,body,column){
+ const title=str(body.title),expected=str(body.expected);
+ if(!title||title.length>250||!expected||!['Ja','Vielleicht','Wenn Belly dabei ist','Allein','Nein'].includes(expected))fail(400,'Nicht eindeutige Auswahl: bitte im Guckplan prüfen.');
+ const headers=rows.map((r,i)=>({r,i})).filter(({r})=>r.some(v=>str(v)==='Anime Titel')&&r.some(v=>str(v)==='Uhrzeit'));
+ if(headers.length!==1)fail(409,'Guckplan-Spalten nicht eindeutig.');
+ const {r:header,i:headerRow}=headers[0];
+ const animeCols=header.flatMap((v,i)=>str(v)==='Anime Titel'?[i]:[]);
+ const timeCols=header.flatMap((v,i)=>str(v)==='Uhrzeit'?[i]:[]);
+ if(animeCols.length!==1||timeCols.length!==1)fail(409,'Guckplan-Spalten nicht eindeutig.');
+ const animeCol=animeCols[0],personCols=header.flatMap((v,i)=>i>timeCols[0]&&str(v)===column?[i]:[]);
+ if(personCols.length!==1)fail(409,'Personenspalte nicht eindeutig.');
+ const personCol=personCols[0],matching=[];
+ for(let i=headerRow+1;i<rows.length;i++){
+  if(!str(rows[i]?.[animeCol]))break;
+  if(str(rows[i][animeCol])===title)matching.push(i);
+ }
+ if(matching.length!==1||title.toLowerCase()==='amount')fail(409,'Anime im Guckplan nicht eindeutig.');
+ const index=matching[0],current=str(rows[index]?.[personCol]);
+ if(current!==expected&&current!=='Nein')fail(409,'Der Guckplan wurde inzwischen geändert. Bitte aktualisieren.');
+ return {address:columnName(personCol+1)+(index+1),previous:current};
+}
+async function savePlanDrop(body,env,request){
+ // Explicit rollout switch; the existing deployed voting API stays unchanged.
+ if(env.ENABLE_PLAN_DROP!=='1')fail(503,'Guckplan-Synchronisierung ist noch nicht freigeschaltet.');
+ if(!body||typeof body!=='object'||Array.isArray(body)||!/^\d{1,12}$/.test(str(body.gid)))fail(400,'Ungültige Anfrage.');
+ if(!request.headers.get('X-AniList-Token')&&!request.headers.get('X-MAL-Token'))fail(401,'Verbundenes Tracker-Konto erforderlich.');
+ const person=await verifiedPerson(request,env,body.person);
+ if(!env.SHEET_ID)fail(503,'Google Sheet ist noch nicht konfiguriert.');
+ const token=await googleToken(env),root=encodeURIComponent(env.SHEET_ID);
+ const metadata=await google(root+'?fields=sheets(properties(sheetId,title))',token);
+ const {tab,column}=dropTarget((metadata.sheets||[]).map(s=>s.properties||{}),body,person,Number(env.TEST_NOW)||Date.now());
+ const quoted="'"+tab.title.replace(/'/g,"''")+"'";
+ const content=await google(root+'/values/'+encodeURIComponent(quoted+'!A1:AZ2000'),token);
+ const {address,previous}=dropCell(content.values||[],body,column);
+ const cell=quoted+'!'+address,endpoint=root+'/values/'+encodeURIComponent(cell);
+ // FORMULA returns the original cell expression, preventing accidental formula destruction.
+ const raw=await google(endpoint+'?valueRenderOption=FORMULA',token);
+ if(str(raw.values?.[0]?.[0])!==previous)fail(409,'Guckplan-Zelle enthält eine Formel oder wurde geändert.');
+ if(previous==='Nein')return {ok:true,column,previous,unchanged:true};
+ const written=await google(endpoint+'?valueInputOption=RAW',token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({range:cell,majorDimension:'ROWS',values:[['Nein']]})});
+ if(written.updatedCells!==1)fail(502,'Google Sheets hat die Änderung nicht bestätigt.');
+ const confirmed=await google(endpoint,token);
+ if(str(confirmed.values?.[0]?.[0])!=='Nein')fail(409,'Guckplan-Änderung konnte nicht bestätigt werden.');
+ return {ok:true,column,previous,choice:'Nein'};
+}
 async function saveVote(body,env){
  const gid=str(body.gid),title=str(body.title),person=str(body.person),choice=str(body.choice);
  if(!/^\d{1,12}$/.test(gid)||!title||title.length>250||!person||person.length>100||
@@ -1009,6 +1067,12 @@ const handler = {
    if(request.method==='GET'&&path==='/access'){
     await authorized(request,env);
     return json({ok:true},200,cors);
+   }
+   if(request.method==='POST'&&path==='/plan/drop'){
+    await authorized(request,env);
+    const raw=await request.text();if(raw.length>2048)fail(413,'Anfrage zu groß.');
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    return json(await savePlanDrop(body,env,request),200,cors);
    }
    if(request.method==='POST'&&path==='/vote'){
     if(Number(request.headers.get('Content-Length')||0)>2048)fail(413,'Anfrage zu groß.');
