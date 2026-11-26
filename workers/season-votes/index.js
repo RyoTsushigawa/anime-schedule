@@ -176,6 +176,18 @@ async function savePlanDrop(body,env,request,undo=false){
  if(undo&&(receipt.address!==address||receipt.column!==column))fail(409,'Guckplan-Zelle wurde verschoben.');
  const next=undo?receipt.expected:'Nein';
  const cell=quoted+'!'+address,endpoint=root+'/values/'+encodeURIComponent(cell);
+ // Query the exact target cell's dimension metadata. Missing metadata is
+ // not evidence of visibility; fail closed before any write.
+ const dimensions=await google(root+'?ranges='+encodeURIComponent(cell)+'&fields='+encodeURIComponent('sheets(properties(sheetId,hidden),data(startRow,startColumn,rowMetadata(hiddenByUser,hiddenByFilter),columnMetadata(hiddenByUser,hiddenByFilter)))'),token);
+ const visibleSheet=dimensions.sheets?.length===1?dimensions.sheets[0]:null;
+ const grid=visibleSheet?.data?.length===1?visibleSheet.data[0]:null;
+ const match=/^([A-Z]+)([1-9]\d*)$/.exec(address);
+ const colIndex=[...match[1]].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;
+ if(!grid||String(visibleSheet.properties?.sheetId)!==String(tab.sheetId)||
+    (grid.startRow??0)!==Number(match[2])-1||(grid.startColumn??0)!==colIndex||
+    grid.rowMetadata?.length!==1||grid.columnMetadata?.length!==1)fail(503,'Sichtbarkeit der Guckplan-Zelle konnte nicht geprüft werden.');
+ if(visibleSheet.properties.hidden||grid.rowMetadata[0]?.hiddenByUser||grid.rowMetadata[0]?.hiddenByFilter||
+    grid.columnMetadata[0]?.hiddenByUser||grid.columnMetadata[0]?.hiddenByFilter)fail(409,'Guckplan-Zelle ist ausgeblendet.');
  // FORMULA returns the original cell expression, preventing accidental formula destruction.
  const raw=await google(endpoint+'?valueRenderOption=FORMULA',token);
  if(str(raw.values?.[0]?.[0])!==previous)fail(409,'Guckplan-Zelle enthält eine Formel oder wurde geändert.');
@@ -1116,6 +1128,9 @@ const handler = {
    if(request.method==='GET'&&path==='/access'){
     await authorized(request,env);
     return json({ok:true},200,cors);
+   }
+   if(request.method==='GET'&&path==='/plan/drop/status'){
+    return json({enabled:env.ENABLE_PLAN_DROP==='1'&&!!env.SHEET_ID&&!!(env.GOOGLE_CLIENT_SECRET||env.GOOGLE_PRIVATE_KEY)},200,cors);
    }
    if(request.method==='POST'&&(path==='/plan/drop'||path==='/plan/drop/undo')){
     await authorized(request,env);
