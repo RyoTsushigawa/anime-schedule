@@ -12,59 +12,73 @@
   "shows": [
    {
     "title": "Fruits Basket",
-    "weekday": "mo"
+    "weekday": "mo",
+    "m": []
    },
    {
     "title": "ZOCKEN",
-    "weekday": "di"
+    "weekday": "di",
+    "m": []
    },
    {
     "title": "Tower of God",
-    "weekday": "mi"
+    "weekday": "mi",
+    "m": []
    },
    {
     "title": "Bookworm",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Shironeko Project",
-    "weekday": "mo"
+    "weekday": "mo",
+    "m": []
    },
    {
     "title": "Backlog",
-    "weekday": "di"
+    "weekday": "di",
+    "m": []
    },
    {
     "title": "Kakushigoto",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Bakarina",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Nisekoi (MR)",
-    "weekday": "di"
+    "weekday": "di",
+    "m": []
    },
    {
     "title": "Kaguya",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Gleipnir",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "8th Son",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Yesterday",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Arte",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    }
   ],
   "header": [
@@ -77,7 +91,8 @@
    "Zeitplan"
   ],
   "source": "grid",
-  "timed": false
+  "timed": false,
+  "who": []
  },
  "catalog": {
   "tab": "Frühling 2020",

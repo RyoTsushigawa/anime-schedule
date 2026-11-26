@@ -32,6 +32,17 @@
      "FALSE",
      "TRUE",
      "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no"
     ]
    },
    {
@@ -46,6 +57,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -60,6 +82,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -74,6 +107,17 @@
      "FALSE",
      "FALSE",
      "TRUE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes"
     ]
    },
    {
@@ -88,6 +132,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -102,6 +157,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -116,6 +182,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -131,6 +208,17 @@
      "TRUE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no"
     ]
    },
    {
@@ -146,6 +234,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -160,6 +259,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -174,6 +284,17 @@
      "FALSE",
      "FALSE",
      "TRUE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes"
     ]
    },
    {
@@ -188,6 +309,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -202,6 +334,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -216,6 +359,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -230,6 +384,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -244,6 +409,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -259,6 +435,17 @@
      "TRUE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no"
     ]
    },
    {
@@ -273,6 +460,17 @@
      "FALSE",
      "TRUE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "no"
     ]
    },
    {
@@ -287,6 +485,17 @@
      "FALSE",
      "FALSE",
      "TRUE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes"
     ]
    },
    {
@@ -301,6 +510,17 @@
      "FALSE",
      "TRUE",
      "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no"
     ]
    },
    {
@@ -316,6 +536,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -330,6 +561,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -344,6 +586,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -358,6 +611,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -373,6 +637,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -388,6 +663,17 @@
      "TRUE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no"
     ]
    },
    {
@@ -402,6 +688,17 @@
      "TRUE",
      "TRUE",
      "TRUE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "yes"
     ]
    },
    {
@@ -416,6 +713,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -430,6 +738,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -444,6 +763,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -458,6 +788,17 @@
      "TRUE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no"
     ]
    },
    {
@@ -473,6 +814,17 @@
      "TRUE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no"
     ]
    },
    {
@@ -487,6 +839,17 @@
      "TRUE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no"
     ]
    },
    {
@@ -501,6 +864,17 @@
      "FALSE",
      "FALSE",
      "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    }
   ],
@@ -521,7 +895,18 @@
    "Blue"
   ],
   "source": "plan",
-  "timed": false
+  "timed": false,
+  "who": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl",
+   "Terra",
+   "Blue"
+  ]
  },
  "catalog": {
   "tab": "Liste Winter 2023",

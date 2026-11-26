@@ -42,6 +42,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -63,6 +75,18 @@
      "Vielleicht",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "maybe",
+     "default",
+     "no"
     ]
    },
    {
@@ -84,6 +108,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "alone",
+     "no",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -106,6 +142,18 @@
      "Nein",
      "Default",
      "Ja"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "blank",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default",
+     "yes"
     ]
    },
    {
@@ -127,6 +175,18 @@
      "Vielleicht",
      "Default",
      "Ja"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "alone",
+     "alone",
+     "yes",
+     "alone",
+     "maybe",
+     "default",
+     "yes"
     ]
    },
    {
@@ -148,6 +208,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "present",
+     "yes",
+     "no",
+     "yes",
+     "alone",
+     "yes",
+     "alone",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -169,6 +241,18 @@
      "Nein",
      "Default",
      "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "default",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default",
+     "default"
     ]
    },
    {
@@ -190,6 +274,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -211,6 +307,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -232,6 +340,18 @@
      "Nein",
      "Default",
      "Ja"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "yes"
     ]
    },
    {
@@ -253,6 +373,18 @@
      "Nein",
      "Default",
      "Ja"
+    ],
+    "m": [
+     "alone",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "yes"
     ]
    },
    {
@@ -273,6 +405,18 @@
      "Nein",
      "Ja",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "maybe",
+     "no",
+     "no",
+     "yes",
+     "alone",
+     "no",
+     "yes",
+     "no"
     ]
    },
    {
@@ -294,6 +438,18 @@
      "Vielleicht",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "maybe",
+     "default",
+     "no"
     ]
    },
    {
@@ -314,6 +470,18 @@
      "Ja",
      "Default",
      "Amagami Sister"
+    ],
+    "m": [
+     "yes",
+     "elsewhere",
+     "elsewhere",
+     "elsewhere",
+     "elsewhere",
+     "elsewhere",
+     "yes",
+     "yes",
+     "default",
+     "elsewhere"
     ]
    },
    {
@@ -335,6 +503,18 @@
      "Nein",
      "Default",
      "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "blank",
+     "default",
+     "no",
+     "no",
+     "no",
+     "default",
+     "default"
     ]
    },
    {
@@ -356,6 +536,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -377,6 +569,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -397,6 +601,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -418,6 +634,18 @@
      "Nein",
      "Default",
      "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "default",
+     "default"
     ]
    },
    {
@@ -439,6 +667,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "other",
+     "other",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -460,6 +700,18 @@
      "Nein",
      "Ja",
      "Nein"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no"
     ]
    },
    {
@@ -481,6 +733,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -501,6 +765,18 @@
      "Nein",
      "",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "blank",
+     "no"
     ]
    },
    {
@@ -522,6 +798,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -543,6 +831,18 @@
      "Nein",
      "Default",
      "Ja"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "maybe",
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "yes"
     ]
    },
    {
@@ -564,6 +864,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "alone",
+     "alone",
+     "alone",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -585,6 +897,18 @@
      "Nein",
      "Default",
      "Ja"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "maybe",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "default",
+     "yes"
     ]
    },
    {
@@ -606,6 +930,18 @@
      "Nein",
      "Default",
      "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "default"
     ]
    },
    {
@@ -626,6 +962,18 @@
      "Ja",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "alone",
+     "yes",
+     "default",
+     "no"
     ]
    },
    {
@@ -647,6 +995,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -667,6 +1027,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -688,6 +1060,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -709,6 +1093,18 @@
      "Vielleicht",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "maybe",
+     "default",
+     "no"
     ]
    },
    {
@@ -730,6 +1126,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "maybe",
+     "maybe",
+     "yes",
+     "no",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -751,6 +1159,18 @@
      "The Healer Who Was Banished From His Party",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "other",
+     "default",
+     "no"
     ]
    },
    {
@@ -772,6 +1192,18 @@
      "Nein",
      "Default",
      "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "maybe",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default",
+     "default"
     ]
    },
    {
@@ -792,6 +1224,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "no"
     ]
    },
    {
@@ -813,6 +1257,18 @@
      "Nein",
      "Default",
      "Default"
+    ],
+    "m": [
+     "no",
+     "maybe",
+     "yes",
+     "blank",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default",
+     "default"
     ]
    },
    {
@@ -834,6 +1290,18 @@
      "Ja",
      "Nein",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no"
     ]
    },
    {
@@ -854,6 +1322,18 @@
      "Alleine",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "alone",
+     "alone",
+     "alone",
+     "default",
+     "no"
     ]
    },
    {
@@ -875,6 +1355,18 @@
      "Ja",
      "Nein",
      "Ja"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "alone",
+     "alone",
+     "yes",
+     "no",
+     "yes"
     ]
    },
    {
@@ -896,6 +1388,18 @@
      "Nein",
      "Nein",
      "Ja"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes"
     ]
    },
    {
@@ -916,6 +1420,18 @@
      "Nein",
      "Nein",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -936,6 +1452,18 @@
      "Nein",
      "Nein",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "alone",
+     "alone",
+     "no",
+     "yes",
+     "alone",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -955,6 +1483,18 @@
      "Nein",
      "Default",
      "Default"
+    ],
+    "m": [
+     "no",
+     "present",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default",
+     "default"
     ]
    },
    {
@@ -975,6 +1515,18 @@
      "Nein",
      "Nein",
      "Nein"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -995,6 +1547,18 @@
      "Nein",
      "Nein",
      "Nein"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "alone",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -1015,6 +1579,18 @@
      "Nein",
      "Nein",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -1035,6 +1611,18 @@
      "Nein",
      "Default",
      "Nein"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "default",
+     "no"
     ]
    }
   ],
@@ -1058,7 +1646,19 @@
    "Sophie"
   ],
   "source": "plan",
-  "timed": true
+  "timed": true,
+  "who": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Maria",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Ceddl",
+   "Bene",
+   "Sophie"
+  ]
  },
  "catalog": {
   "tab": "Fall 2024",

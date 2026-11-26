@@ -32,6 +32,16 @@
      "try",
      "ne",
      "?"
+    ],
+    "m": [
+     "try",
+     "try",
+     "try",
+     "yes",
+     "try",
+     "try",
+     "no",
+     "other"
     ]
    },
    {
@@ -47,6 +57,16 @@
      "Bah",
      "neee",
      "3ep"
+    ],
+    "m": [
+     "no",
+     "no",
+     "other",
+     "other",
+     "other",
+     "other",
+     "no",
+     "other"
     ]
    },
    {
@@ -61,6 +81,16 @@
      "Yay",
      "Nah, nicht so cool",
      "belly?",
+     "maybe"
+    ],
+    "m": [
+     "other",
+     "other",
+     "other",
+     "other",
+     "yes",
+     "other",
+     "other",
      "maybe"
     ]
    },
@@ -77,6 +107,16 @@
      "-",
      "ja",
      "pass"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "other",
+     "yes",
+     "no"
     ]
    },
    {
@@ -92,6 +132,16 @@
      "-",
      "nö",
      "pass"
+    ],
+    "m": [
+     "other",
+     "other",
+     "no",
+     "no",
+     "other",
+     "other",
+     "no",
+     "no"
     ]
    },
    {
@@ -107,6 +157,16 @@
      "-",
      "joa",
      "S1?"
+    ],
+    "m": [
+     "try",
+     "try",
+     "no",
+     "no",
+     "other",
+     "other",
+     "yes",
+     "other"
     ]
    },
    {
@@ -122,6 +182,16 @@
      "-",
      "nein",
      "pass"
+    ],
+    "m": [
+     "no",
+     "no",
+     "other",
+     "no",
+     "no",
+     "other",
+     "no",
+     "no"
     ]
    },
    {
@@ -137,6 +207,16 @@
      "Trust Ryos Judgement, try - sorry Ryo :/",
      "ja",
      "?"
+    ],
+    "m": [
+     "yes",
+     "other",
+     "other",
+     "other",
+     "other",
+     "other",
+     "yes",
+     "other"
     ]
    },
    {
@@ -151,6 +231,16 @@
      "Ja, auch wenn ich den Anime hassen werde, wenn der Protag sich nicht bessert",
      "HELL YES",
      "klar",
+     "yes"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "other",
+     "yes",
+     "other",
+     "other",
+     "other",
      "yes"
     ]
    },
@@ -167,6 +257,16 @@
      "-",
      "ne",
      "pass"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "other",
+     "other",
+     "other",
+     "no",
+     "no"
     ]
    },
    {
@@ -182,6 +282,16 @@
      "wtf",
      "no",
      "?"
+    ],
+    "m": [
+     "other",
+     "other",
+     "try",
+     "other",
+     "other",
+     "other",
+     "no",
+     "other"
     ]
    },
    {
@@ -197,6 +307,16 @@
      "meh",
      "mayyybe",
      "?"
+    ],
+    "m": [
+     "other",
+     "try",
+     "other",
+     "other",
+     "try",
+     "other",
+     "other",
+     "other"
     ]
    },
    {
@@ -212,6 +332,16 @@
      "-",
      "try",
      "pass"
+    ],
+    "m": [
+     "other",
+     "other",
+     "other",
+     "no",
+     "other",
+     "other",
+     "try",
+     "no"
     ]
    },
    {
@@ -226,6 +356,16 @@
      "Absolut",
      "yes",
      "yyyyyyeeeesssss",
+     "yes"
+    ],
+    "m": [
+     "try",
+     "other",
+     "yes",
+     "yes",
+     "other",
+     "yes",
+     "other",
      "yes"
     ]
    },
@@ -242,6 +382,16 @@
      "nah",
      "clearly",
      "yes"
+    ],
+    "m": [
+     "try",
+     "other",
+     "no",
+     "other",
+     "other",
+     "no",
+     "other",
+     "yes"
     ]
    },
    {
@@ -256,6 +406,16 @@
      "YEAH BOI",
      "yo",
      "ja okay",
+     "yes"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "try",
+     "other",
+     "other",
+     "yes",
+     "other",
      "yes"
     ]
    },
@@ -272,6 +432,16 @@
      "-",
      "try",
      "pass"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "other",
+     "other",
+     "other",
+     "try",
+     "no"
     ]
    },
    {
@@ -287,6 +457,16 @@
      "-",
      "ne",
      "pass"
+    ],
+    "m": [
+     "other",
+     "yes",
+     "try",
+     "other",
+     "other",
+     "other",
+     "no",
+     "no"
     ]
    },
    {
@@ -302,6 +482,16 @@
      "WARUM WAR DIE ERSTE FOLGE GUT - ja",
      "joa",
      "pass"
+    ],
+    "m": [
+     "try",
+     "try",
+     "other",
+     "yes",
+     "other",
+     "other",
+     "yes",
+     "no"
     ]
    },
    {
@@ -317,6 +507,16 @@
      "no",
      "good try",
      "pass"
+    ],
+    "m": [
+     "try",
+     "try",
+     "try",
+     "no",
+     "other",
+     "no",
+     "other",
+     "no"
     ]
    },
    {
@@ -332,6 +532,16 @@
      "YO, SOWAS VON",
      "jupp",
      "fühl ich nich"
+    ],
+    "m": [
+     "try",
+     "try",
+     "try",
+     "yes",
+     "yes",
+     "other",
+     "yes",
+     "other"
     ]
    },
    {
@@ -347,6 +557,16 @@
      "sagt Bescheid, ob gut",
      "ja im in",
      "pass"
+    ],
+    "m": [
+     "try",
+     "try",
+     "try",
+     "other",
+     "yes",
+     "other",
+     "other",
+     "no"
     ]
    },
    {
@@ -361,6 +581,16 @@
      "Looks cute. I'm down",
      "maybe",
      "jupp",
+     "yes"
+    ],
+    "m": [
+     "other",
+     "other",
+     "other",
+     "other",
+     "other",
+     "maybe",
+     "yes",
      "yes"
     ]
    },
@@ -377,6 +607,16 @@
      "-",
      "ja",
      "yes"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "try",
+     "no",
+     "yes",
+     "other",
+     "yes",
+     "yes"
     ]
    },
    {
@@ -392,6 +632,16 @@
      "nah",
      "neee",
      "pass"
+    ],
+    "m": [
+     "try",
+     "try",
+     "try",
+     "no",
+     "try",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -407,6 +657,16 @@
      "yo",
      "",
      "nope"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "blank",
+     "no"
     ]
    },
    {
@@ -422,6 +682,16 @@
      "-",
      "try",
      "pass"
+    ],
+    "m": [
+     "other",
+     "other",
+     "no",
+     "other",
+     "no",
+     "other",
+     "try",
+     "no"
     ]
    },
    {
@@ -437,6 +707,16 @@
      "tell me",
      "jaa",
      "pass"
+    ],
+    "m": [
+     "try",
+     "try",
+     "other",
+     "no",
+     "other",
+     "other",
+     "yes",
+     "no"
     ]
    },
    {
@@ -452,6 +732,16 @@
      "nah",
      "1 ep",
      "pass"
+    ],
+    "m": [
+     "try",
+     "try",
+     "other",
+     "other",
+     "other",
+     "no",
+     "other",
+     "no"
     ]
    },
    {
@@ -467,6 +757,16 @@
      "nö",
      "nee",
      "no need for ASMR"
+    ],
+    "m": [
+     "try",
+     "try",
+     "no",
+     "other",
+     "other",
+     "no",
+     "no",
+     "other"
     ]
    },
    {
@@ -482,6 +782,16 @@
      "nah",
      "try",
      "3ep?"
+    ],
+    "m": [
+     "try",
+     "try",
+     "other",
+     "other",
+     "other",
+     "no",
+     "try",
+     "other"
     ]
    },
    {
@@ -496,6 +806,16 @@
      "Jawohl",
      "?",
      "ja",
+     "no"
+    ],
+    "m": [
+     "other",
+     "other",
+     "no",
+     "no",
+     "other",
+     "other",
+     "yes",
      "no"
     ]
    }
@@ -515,7 +835,17 @@
    "Ceddl"
   ],
   "source": "list",
-  "timed": false
+  "timed": false,
+  "who": [
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl"
+  ]
  },
  "catalog": null,
  "history": {

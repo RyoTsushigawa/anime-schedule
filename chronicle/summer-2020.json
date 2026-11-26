@@ -12,59 +12,73 @@
   "shows": [
    {
     "title": "God of Highschool",
-    "weekday": "mo"
+    "weekday": "mo",
+    "m": []
    },
    {
     "title": "Re:Zero",
-    "weekday": "mi"
+    "weekday": "mi",
+    "m": []
    },
    {
     "title": "Oregairu",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Railgun",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "SAO",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Digimon",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "Fruchtkorb",
-    "weekday": "mo"
+    "weekday": "mo",
+    "m": []
    },
    {
     "title": "Fugo Keiji",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Food Wars",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "Demon King",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "HxEros",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "Lapis Relights",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Uzaki chan",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "Rental GF",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    }
   ],
   "header": [
@@ -78,7 +92,8 @@
    "Zeitplan"
   ],
   "source": "grid",
-  "timed": false
+  "timed": false,
+  "who": []
  },
  "catalog": {
   "tab": "Sommer 2020",

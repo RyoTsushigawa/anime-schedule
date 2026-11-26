@@ -12,119 +12,148 @@
   "shows": [
    {
     "title": "Last Dungeon",
-    "weekday": "mo"
+    "weekday": "mo",
+    "m": []
    },
    {
     "title": "Slime",
-    "weekday": "di"
+    "weekday": "di",
+    "m": []
    },
    {
     "title": "Nanatsu",
-    "weekday": "di"
+    "weekday": "di",
+    "m": []
    },
    {
     "title": "Heaven's Design",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Bottom-tier Char",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "Cells at Work",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "AoT",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "Otherside Picnic",
-    "weekday": "mo"
+    "weekday": "mo",
+    "m": []
    },
    {
     "title": "Egg",
-    "weekday": "di"
+    "weekday": "di",
+    "m": []
    },
    {
     "title": "Log Horizon",
-    "weekday": "di"
+    "weekday": "di",
+    "m": []
    },
    {
     "title": "Neverland",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Spider so what",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "Cells at Work B",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Kemono Jihen",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "Gekidol",
-    "weekday": "di"
+    "weekday": "di",
+    "m": []
    },
    {
     "title": "Re:Zero",
-    "weekday": "di"
+    "weekday": "di",
+    "m": []
    },
    {
     "title": "Laid Back Camp",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Hidden Dungeon",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "Horimiya",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Skate Stars",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "Dr.stein",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Jujutsu Kaisen",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "Sk8",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Idoly Pride",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "Quintuples",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Dr. Ramune",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Non Non Biyori",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "Higurashi",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Jobless Reincarnation",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    }
   ],
   "header": [
@@ -138,7 +167,8 @@
    "Belly"
   ],
   "source": "grid",
-  "timed": false
+  "timed": false,
+  "who": []
  },
  "catalog": {
   "tab": "Winter 2021",

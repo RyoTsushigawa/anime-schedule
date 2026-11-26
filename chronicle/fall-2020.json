@@ -12,99 +12,123 @@
   "shows": [
    {
     "title": "Sleepy Princess",
-    "weekday": "mo"
+    "weekday": "mo",
+    "m": []
    },
    {
     "title": "West Gate Park",
-    "weekday": "di"
+    "weekday": "di",
+    "m": []
    },
    {
     "title": "Kuma Bear",
-    "weekday": "mi"
+    "weekday": "mi",
+    "m": []
    },
    {
     "title": "Higurashi",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Elaina",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "Order a Rabbit",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Digimon",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "Noblesse",
-    "weekday": "mi"
+    "weekday": "mi",
+    "m": []
    },
    {
     "title": "Adachi to Shimamura",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Million Lives",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "Sports Climbing",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Moriarty",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "New World",
-    "weekday": "mi"
+    "weekday": "mi",
+    "m": []
    },
    {
     "title": "Akudama Drive",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Jujutsu Kaisen",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "Irregular at Magic High",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Talentless Nana",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "Haikyuu",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "LOVE LIVE",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Schleimfarmer",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "Tonikaku",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "I became god",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "King's Raid",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "Assault Lily",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    }
   ],
   "header": [
@@ -124,7 +148,8 @@
    "Sonntag"
   ],
   "source": "grid",
-  "timed": false
+  "timed": false,
+  "who": []
  },
  "catalog": {
   "tab": "Herbst 2020",

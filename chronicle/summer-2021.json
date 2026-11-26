@@ -33,6 +33,16 @@
      "-",
      "give it a try",
      "sagt, wenn's was taugt"
+    ],
+    "m": [
+     "no",
+     "try",
+     "try",
+     "other",
+     "no",
+     "other",
+     "try",
+     "other"
     ]
    },
    {
@@ -49,6 +59,16 @@
      "-",
      "nope",
      "-"
+    ],
+    "m": [
+     "no",
+     "other",
+     "try",
+     "other",
+     "no",
+     "other",
+     "no",
+     "other"
     ]
    },
    {
@@ -65,6 +85,16 @@
      "-",
      "ne",
      "-"
+    ],
+    "m": [
+     "other",
+     "other",
+     "other",
+     "other",
+     "no",
+     "other",
+     "no",
+     "other"
     ]
    },
    {
@@ -81,6 +111,16 @@
      "-",
      "BIG YES",
      "-"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "other",
+     "no",
+     "other",
+     "yes",
+     "other"
     ]
    },
    {
@@ -97,6 +137,16 @@
      "wtf, aber ja gut",
      "harem guilty pleasure",
      "test"
+    ],
+    "m": [
+     "other",
+     "other",
+     "try",
+     "other",
+     "other",
+     "other",
+     "other",
+     "try"
     ]
    },
    {
@@ -113,6 +163,16 @@
      "Geil",
      "trust in Bones, lets test it out",
      "test"
+    ],
+    "m": [
+     "try",
+     "try",
+     "try",
+     "other",
+     "try",
+     "other",
+     "other",
+     "try"
     ]
    },
    {
@@ -129,6 +189,16 @@
      "-",
      "I'm in",
      "ABSO-FUCKING-LUTELY"
+    ],
+    "m": [
+     "try",
+     "other",
+     "try",
+     "other",
+     "other",
+     "other",
+     "other",
+     "other"
     ]
    },
    {
@@ -144,6 +214,16 @@
      "Yeah!",
      "i want it to be Relife + Rene",
      "sagt bescheid"
+    ],
+    "m": [
+     "other",
+     "other",
+     "other",
+     "other",
+     "other",
+     "yes",
+     "other",
+     "other"
     ]
    },
    {
@@ -160,6 +240,16 @@
      "-",
      "Yes",
      "-"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "other",
+     "other",
+     "other",
+     "other",
+     "yes",
+     "other"
     ]
    },
    {
@@ -176,6 +266,16 @@
      "burn it with fire",
      "nope",
      "-"
+    ],
+    "m": [
+     "try",
+     "try",
+     "try",
+     "other",
+     "other",
+     "other",
+     "no",
+     "other"
     ]
    },
    {
@@ -192,6 +292,16 @@
      "?",
      "joa",
      "ja"
+    ],
+    "m": [
+     "try",
+     "other",
+     "try",
+     "blank",
+     "other",
+     "other",
+     "yes",
+     "yes"
     ]
    },
    {
@@ -207,6 +317,16 @@
      "Admin, yo",
      "test eher nee",
      "-"
+    ],
+    "m": [
+     "no",
+     "no",
+     "try",
+     "other",
+     "other",
+     "other",
+     "other",
+     "other"
     ]
    },
    {
@@ -223,6 +343,16 @@
      "-",
      "ne",
      "3-ep test"
+    ],
+    "m": [
+     "other",
+     "maybe",
+     "try",
+     "other",
+     "yes",
+     "other",
+     "no",
+     "other"
     ]
    },
    {
@@ -238,6 +368,16 @@
      "-",
      "YES YES YES YES YES YES + Rene",
      "Check"
+    ],
+    "m": [
+     "yes",
+     "other",
+     "maybe",
+     "no",
+     "other",
+     "other",
+     "other",
+     "other"
     ]
    },
    {
@@ -253,6 +393,16 @@
      "-",
      "test",
      "test"
+    ],
+    "m": [
+     "try",
+     "yes",
+     "other",
+     "no",
+     "other",
+     "other",
+     "try",
+     "try"
     ]
    },
    {
@@ -268,6 +418,16 @@
      "-",
      "DK hat mich überzeugt",
      "sagt bescheid"
+    ],
+    "m": [
+     "other",
+     "no",
+     "try",
+     "other",
+     "other",
+     "other",
+     "other",
+     "other"
     ]
    },
    {
@@ -283,6 +443,16 @@
      "-",
      "AYE +Rene",
      "Check"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "other",
+     "other",
+     "other"
     ]
    },
    {
@@ -298,6 +468,16 @@
      "FISCHE, yeah",
      "yes + Rene",
      "looks pwetty"
+    ],
+    "m": [
+     "yes",
+     "other",
+     "other",
+     "other",
+     "other",
+     "other",
+     "other",
+     "other"
     ]
    },
    {
@@ -314,6 +494,16 @@
      "-",
      "test",
      "-"
+    ],
+    "m": [
+     "maybe",
+     "maybe",
+     "other",
+     "other",
+     "other",
+     "other",
+     "try",
+     "other"
     ]
    },
    {
@@ -330,6 +520,16 @@
      "-",
      "biggest pass",
      "was rei sagt +2"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "other",
+     "other",
+     "other",
+     "other",
+     "other",
+     "other"
     ]
    },
    {
@@ -345,6 +545,16 @@
      "-",
      "test",
      "-"
+    ],
+    "m": [
+     "try",
+     "try",
+     "try",
+     "try",
+     "no",
+     "other",
+     "try",
+     "other"
     ]
    },
    {
@@ -361,6 +571,16 @@
      "?",
      "very much in + Rene",
      "will check it out"
+    ],
+    "m": [
+     "try",
+     "try",
+     "other",
+     "other",
+     "other",
+     "other",
+     "other",
+     "other"
     ]
    },
    {
@@ -376,6 +596,16 @@
      "test",
      "test",
      "-"
+    ],
+    "m": [
+     "try",
+     "other",
+     "other",
+     "other",
+     "no",
+     "try",
+     "try",
+     "other"
     ]
    },
    {
@@ -391,6 +621,16 @@
      "",
      "I wanna watch + Rene",
      "-"
+    ],
+    "m": [
+     "try",
+     "blank",
+     "try",
+     "other",
+     "other",
+     "blank",
+     "other",
+     "other"
     ]
    },
    {
@@ -406,6 +646,16 @@
      "-",
      "evtl",
      "-"
+    ],
+    "m": [
+     "try",
+     "try",
+     "try",
+     "other",
+     "try",
+     "other",
+     "maybe",
+     "other"
     ]
    },
    {
@@ -421,6 +671,16 @@
      "",
      "eher ne",
      "test"
+    ],
+    "m": [
+     "try",
+     "try",
+     "no",
+     "blank",
+     "other",
+     "blank",
+     "other",
+     "try"
     ]
    },
    {
@@ -435,6 +695,16 @@
      "",
      "",
      ""
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "maybe",
+     "blank",
+     "no",
+     "blank",
+     "blank",
+     "blank"
     ]
    },
    {
@@ -448,6 +718,16 @@
      "",
      "pass",
      "-"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "blank",
+     "blank",
+     "blank",
+     "blank",
+     "no",
+     "other"
     ]
    },
    {
@@ -462,6 +742,16 @@
      "",
      "HAIL YES",
      "-"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "blank",
+     "blank",
+     "blank",
+     "other",
+     "other"
     ]
    },
    {
@@ -475,6 +765,16 @@
      "",
      "nope",
      "-"
+    ],
+    "m": [
+     "other",
+     "yes",
+     "blank",
+     "blank",
+     "blank",
+     "blank",
+     "no",
+     "other"
     ]
    },
    {
@@ -488,6 +788,16 @@
      "yo",
      "",
      "-"
+    ],
+    "m": [
+     "other",
+     "yes",
+     "yes",
+     "blank",
+     "other",
+     "yes",
+     "blank",
+     "other"
     ]
    },
    {
@@ -502,6 +812,16 @@
      "",
      "",
      "yes"
+    ],
+    "m": [
+     "blank",
+     "yes",
+     "blank",
+     "blank",
+     "yes",
+     "blank",
+     "blank",
+     "yes"
     ]
    },
    {
@@ -515,6 +835,16 @@
      "",
      "",
      "?"
+    ],
+    "m": [
+     "other",
+     "yes",
+     "blank",
+     "blank",
+     "blank",
+     "blank",
+     "blank",
+     "other"
     ]
    },
    {
@@ -528,6 +858,16 @@
      "",
      "",
      "-"
+    ],
+    "m": [
+     "blank",
+     "yes",
+     "blank",
+     "blank",
+     "blank",
+     "blank",
+     "blank",
+     "other"
     ]
    },
    {
@@ -541,6 +881,16 @@
      "",
      "",
      "-"
+    ],
+    "m": [
+     "blank",
+     "yes",
+     "other",
+     "blank",
+     "blank",
+     "blank",
+     "blank",
+     "other"
     ]
    },
    {
@@ -554,6 +904,16 @@
      "",
      "",
      "-"
+    ],
+    "m": [
+     "blank",
+     "maybe",
+     "blank",
+     "blank",
+     "blank",
+     "blank",
+     "blank",
+     "other"
     ]
    },
    {
@@ -567,6 +927,16 @@
      "",
      "",
      "-"
+    ],
+    "m": [
+     "blank",
+     "maybe",
+     "blank",
+     "blank",
+     "blank",
+     "blank",
+     "blank",
+     "other"
     ]
    }
   ],
@@ -585,7 +955,17 @@
    "Ceddl"
   ],
   "source": "list",
-  "timed": true
+  "timed": true,
+  "who": [
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl"
+  ]
  },
  "catalog": null,
  "history": {

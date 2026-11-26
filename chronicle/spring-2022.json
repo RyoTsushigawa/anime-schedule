@@ -36,6 +36,17 @@
      "FUCK YOU PA! Yes",
      "Ya",
      "/"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "try",
+     "yes",
+     "yes",
+     "other",
+     "other",
+     "yes",
+     "other"
     ]
    },
    {
@@ -54,6 +65,17 @@
      "Test",
      "No",
      "nope"
+    ],
+    "m": [
+     "no",
+     "try",
+     "other",
+     "other",
+     "other",
+     "try",
+     "try",
+     "no",
+     "no"
     ]
    },
    {
@@ -72,6 +94,17 @@
      "Yes",
      "Yes",
      "nope"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "blank",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no"
     ]
    },
    {
@@ -90,6 +123,17 @@
      "Ja, Okay",
      "yes",
      "ne"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "other",
+     "yes",
+     "no",
+     "yes",
+     "other",
+     "yes",
+     "no"
     ]
    },
    {
@@ -107,6 +151,17 @@
      "SPORT JAAAA",
      "No",
      "Si"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "other",
+     "no",
+     "yes",
+     "other",
+     "no",
+     "yes"
     ]
    },
    {
@@ -125,6 +180,17 @@
      "Nooo",
      "Hype",
      "ne"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "other",
+     "no"
     ]
    },
    {
@@ -143,6 +209,17 @@
      "Lasagne! Also Ja!",
      "Hyped since 2021",
      "Si"
+    ],
+    "m": [
+     "no",
+     "other",
+     "other",
+     "other",
+     "try",
+     "try",
+     "other",
+     "other",
+     "yes"
     ]
    },
    {
@@ -161,6 +238,17 @@
      "Jap! Kauf ich",
      "Wieso klingt\nder gut",
      "nope"
+    ],
+    "m": [
+     "yes",
+     "try",
+     "other",
+     "other",
+     "try",
+     "try",
+     "other",
+     "other",
+     "no"
     ]
    },
    {
@@ -178,6 +266,17 @@
      "nope",
      "No",
      "nope"
+    ],
+    "m": [
+     "no",
+     "other",
+     "other",
+     "other",
+     "other",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -195,6 +294,17 @@
      "Muss nicht wirklich sein...",
      "Yes",
      "ne"
+    ],
+    "m": [
+     "yes",
+     "other",
+     "other",
+     "try",
+     "no",
+     "try",
+     "other",
+     "yes",
+     "no"
     ]
    },
    {
@@ -213,6 +323,17 @@
      "nope",
      "No",
      "nope"
+    ],
+    "m": [
+     "other",
+     "try",
+     "yes",
+     "no",
+     "no",
+     "try",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -230,6 +351,17 @@
      "Spooooooooooorts!",
      "YES",
      "Absolut!"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "other",
+     "other",
+     "no",
+     "yes",
+     "other",
+     "yes",
+     "other"
     ]
    },
    {
@@ -247,6 +379,17 @@
      "Paaaaaass",
      "try",
      "Si"
+    ],
+    "m": [
+     "other",
+     "try",
+     "other",
+     "other",
+     "yes",
+     "other",
+     "other",
+     "try",
+     "yes"
     ]
    },
    {
@@ -265,6 +408,17 @@
      "try",
      "NO",
      "ne"
+    ],
+    "m": [
+     "no",
+     "no",
+     "other",
+     "other",
+     "other",
+     "other",
+     "try",
+     "no",
+     "no"
     ]
    },
    {
@@ -283,6 +437,17 @@
      "Nein",
      "No",
      "ne"
+    ],
+    "m": [
+     "try",
+     "no",
+     "no",
+     "no",
+     "no",
+     "try",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -301,6 +466,17 @@
      "nope",
      "No",
      "/"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "blank",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "other"
     ]
    },
    {
@@ -318,6 +494,17 @@
      "yes",
      "try",
      "ne"
+    ],
+    "m": [
+     "try",
+     "other",
+     "try",
+     "other",
+     "try",
+     "try",
+     "yes",
+     "try",
+     "no"
     ]
    },
    {
@@ -336,6 +523,17 @@
      "In Komi we Trust!",
      "Yes",
      "/"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "other",
+     "other",
+     "other",
+     "other",
+     "other",
+     "yes",
+     "other"
     ]
    },
    {
@@ -354,6 +552,17 @@
      "Fuck, she's adorable",
      "Hell no",
      "ne"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "other",
+     "other",
+     "other",
+     "try",
+     "other",
+     "other",
+     "no"
     ]
    },
    {
@@ -372,6 +581,17 @@
      "Test",
      "try",
      "ne"
+    ],
+    "m": [
+     "try",
+     "other",
+     "other",
+     "other",
+     "no",
+     "yes",
+     "try",
+     "try",
+     "no"
     ]
    },
    {
@@ -390,6 +610,17 @@
      "Nope",
      "Yes",
      ""
+    ],
+    "m": [
+     "no",
+     "try",
+     "other",
+     "try",
+     "no",
+     "other",
+     "no",
+     "yes",
+     "blank"
     ]
    },
    {
@@ -408,6 +639,17 @@
      "nope",
      "no",
      "ne"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "blank",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -426,6 +668,17 @@
      "The lion, the witch, and the audacity of that bitch!",
      "no",
      "ne"
+    ],
+    "m": [
+     "no",
+     "try",
+     "try",
+     "other",
+     "other",
+     "try",
+     "other",
+     "no",
+     "no"
     ]
    },
    {
@@ -444,6 +697,17 @@
      "let's give it a try",
      "try",
      "ne"
+    ],
+    "m": [
+     "yes",
+     "try",
+     "other",
+     "other",
+     "other",
+     "yes",
+     "other",
+     "try",
+     "no"
     ]
    },
    {
@@ -461,6 +725,17 @@
      "Ryo, Dran! Drauf! DRÜBER!",
      "maybe",
      "si"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "other",
+     "no",
+     "try",
+     "other",
+     "maybe",
+     "yes"
     ]
    },
    {
@@ -479,6 +754,17 @@
      "muss erstmal die andere kaguya sachen gucken lol",
      "Hell yes",
      "/"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "other",
+     "yes",
+     "other",
+     "no",
+     "other",
+     "other",
+     "other"
     ]
    },
    {
@@ -496,6 +782,17 @@
      "Fucking YES",
      "wenn ich Zeit\nhabe",
      "si"
+    ],
+    "m": [
+     "try",
+     "yes",
+     "no",
+     "other",
+     "no",
+     "other",
+     "other",
+     "other",
+     "yes"
     ]
    },
    {
@@ -513,6 +810,17 @@
      "yes",
      "Yes",
      "/"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "other",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "other"
     ]
    },
    {
@@ -530,6 +838,17 @@
      "no",
      "Hell Yes",
      "Definitiv!"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "other",
+     "blank",
+     "no",
+     "no",
+     "no",
+     "other",
+     "other"
     ]
    },
    {
@@ -548,6 +867,17 @@
      "YES",
      "YES!!!!!!!!!!!",
      "/"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "other",
+     "other",
+     "try",
+     "yes",
+     "yes",
+     "yes",
+     "other"
     ]
    },
    {
@@ -566,6 +896,17 @@
      "pass",
      "Ney",
      "ne"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "other",
+     "other",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no"
     ]
    },
    {
@@ -584,6 +925,17 @@
      "Lass stecken",
      "No",
      "ne"
+    ],
+    "m": [
+     "no",
+     "no",
+     "other",
+     "no",
+     "no",
+     "try",
+     "other",
+     "no",
+     "no"
     ]
    },
    {
@@ -602,6 +954,17 @@
      "nope",
      "",
      "ne"
+    ],
+    "m": [
+     "yes",
+     "maybe",
+     "blank",
+     "blank",
+     "no",
+     "no",
+     "no",
+     "blank",
+     "no"
     ]
    },
    {
@@ -619,6 +982,17 @@
      "Nope",
      "try",
      "ne"
+    ],
+    "m": [
+     "other",
+     "other",
+     "yes",
+     "other",
+     "no",
+     "other",
+     "no",
+     "try",
+     "no"
     ]
    },
    {
@@ -636,6 +1010,17 @@
      "frag mich bei ep 1 noch mal",
      "3 episodes",
      "/"
+    ],
+    "m": [
+     "try",
+     "yes",
+     "other",
+     "yes",
+     "try",
+     "yes",
+     "other",
+     "other",
+     "other"
     ]
    },
    {
@@ -654,6 +1039,17 @@
      "try",
      "why did I type no",
      "ne"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "other",
+     "other",
+     "no",
+     "try",
+     "try",
+     "other",
+     "no"
     ]
    },
    {
@@ -671,6 +1067,17 @@
      "dunno man",
      "ne",
      "ne"
+    ],
+    "m": [
+     "other",
+     "blank",
+     "blank",
+     "blank",
+     "no",
+     "no",
+     "other",
+     "no",
+     "no"
     ]
    }
   ],
@@ -699,7 +1106,18 @@
    "Blue"
   ],
   "source": "list",
-  "timed": true
+  "timed": true,
+  "who": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl",
+   "Terra",
+   "Blue"
+  ]
  },
  "catalog": null,
  "history": {

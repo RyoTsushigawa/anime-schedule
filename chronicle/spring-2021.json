@@ -12,127 +12,158 @@
   "shows": [
    {
     "title": "To your eternity",
-    "weekday": "mo"
+    "weekday": "mo",
+    "m": []
    },
    {
     "title": "Schleim Diary",
-    "weekday": "di"
+    "weekday": "di",
+    "m": []
    },
    {
     "title": "Nanatsu",
-    "weekday": "mi"
+    "weekday": "mi",
+    "m": []
    },
    {
     "title": "Shaman King",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Blue Reflection",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "My Hero",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Dragon",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "Koi to Yobu ni wa Kimochi Warui",
-    "weekday": "mo"
+    "weekday": "mo",
+    "m": []
    },
    {
     "title": "Love Comedy",
-    "weekday": "mi"
+    "weekday": "mi",
+    "m": []
    },
    {
     "title": "House Husband",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Kabaddi Basketball",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "Vivy",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Moriarty",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "Hige wo Soru",
-    "weekday": "mo"
+    "weekday": "mo",
+    "m": []
    },
    {
     "title": "Hetalia",
-    "weekday": "mi"
+    "weekday": "mi",
+    "m": []
    },
    {
     "title": "Hetalia",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Mashiro no Oto",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "Max LV Witch",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Hakenshimasu!",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "Fruchtkorb",
-    "weekday": "mo"
+    "weekday": "mo",
+    "m": []
    },
    {
     "title": "Zombieland Saga",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "World Ends with You",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "Nagatoro",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Moriarty",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "Tassen",
-    "weekday": "mo"
+    "weekday": "mo",
+    "m": []
    },
    {
     "title": "Backflip!!",
-    "weekday": "do"
+    "weekday": "do",
+    "m": []
    },
    {
     "title": "Spuder",
-    "weekday": "fr"
+    "weekday": "fr",
+    "m": []
    },
    {
     "title": "Shadows House",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Digimon",
-    "weekday": "so"
+    "weekday": "so",
+    "m": []
    },
    {
     "title": "Tanteidan",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    },
    {
     "title": "Battle Athletes",
-    "weekday": "sa"
+    "weekday": "sa",
+    "m": []
    }
   ],
   "header": [
@@ -150,7 +181,8 @@
    "Ja: 9"
   ],
   "source": "grid",
-  "timed": false
+  "timed": false,
+  "who": []
  },
  "catalog": {
   "tab": "Spring 2021",
