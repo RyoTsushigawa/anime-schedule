@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-23T19:22:47.434Z",
+  "generatedAt": "2026-11-26T15:35:36.396Z",
   "source": "https://docs.google.com/spreadsheets/d/1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ",
   "inventoryCount": 69,
   "inventoryComplete": true,
@@ -1040,9 +1040,9 @@
       },
       "stats": {
         "animeRows": 70,
-        "rowsWithStartDate": 32,
-        "rowsWithWeekday": 32,
-        "rowsWithPositiveVotes": 17
+        "rowsWithStartDate": 35,
+        "rowsWithWeekday": 35,
+        "rowsWithPositiveVotes": 24
       },
       "weeklyGridRow": null,
       "participants": [
