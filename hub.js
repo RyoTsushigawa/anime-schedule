@@ -94,13 +94,13 @@ const watchDay = () => { const c=Object.fromEntries(new Intl.DateTimeFormat('en-
 const readJson = key => { try { return JSON.parse(get(key)); } catch { return null; } };
 const standOf = saved => { const t=new Date(saved); return Number.isFinite(t.getTime()) ? t.toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'}) : 'aus dem Plan'; };
 // Widget sizes: columns on a 12-column grid (a third, half, two thirds, full). Old saves said "small"/"wide".
-const SIZES=[[4,'Klein'],[6,'Mittel'],[8,'Groß'],[12,'Voll']];
 const MIN_SIZE={today:6,season:6,shortcuts:6};
-// any whole number of columns from the widget's minimum up to 12 (the names are only for the usual four)
+// widths in twelfths of the Hub, in steps of a half (the layout's 24 units), from the widget's minimum up to 12;
+// shown as a share of the width
 const sizeOf=(w,saved)=>{const n=saved==='wide'?12:saved==='small'?6:Number(saved);const min=MIN_SIZE[w.id]||4;
-  return Number.isInteger(n)&&n>=min&&n<=12?n:Math.max(min,Number(w.size)||6);};
-const sizeName=n=>(SIZES.find(([v])=>v===n)||[,n+'/12'])[1];
-const sizeSteps=w=>Array.from({length:13-(MIN_SIZE[w.id]||4)},(_,i)=>i+(MIN_SIZE[w.id]||4));
+  return Number.isInteger(n*2)&&n>=min&&n<=12?n:Math.max(min,Number(w.size)||6);};
+const sizeName=n=>Math.round(n/12*100)+' %';
+const sizeSteps=w=>Array.from({length:(12-(MIN_SIZE[w.id]||4))*2+1},(_,i)=>i/2+(MIN_SIZE[w.id]||4));
 // a height set by pulling the bottom edge (px, in steps of 10), or null: as tall as the content
 const HEIGHT_MIN=100,HEIGHT_MAX=1600;
 const heightOf=saved=>{const n=Math.round(Number(saved)/10)*10;return saved!=null&&Number.isFinite(n)&&n>=HEIGHT_MIN?Math.min(HEIGHT_MAX,n):null;};
@@ -1597,12 +1597,30 @@ function saveOrderFromDom(){
   const shown=order.map(id=>widgets.find(w=>w.id===id)).filter(Boolean);
   widgets=[...shown,...widgets.filter(w=>!order.includes(w.id))];save();
 }
-function setSize(panel,w,n,commit){
-  const min=MIN_SIZE[w.id]||4;n=Math.max(min,n);
-  panel.style.setProperty('--span',n);panel.dataset.sizeName=sizeName(n);
-  const label=panel.querySelector('.hub-edit-size');if(label)label.textContent=sizeName(n);
+// Width: a widget and its right-hand neighbour in the row share their width, so pulling the edge between them (or
+// − / +) moves the divider: one gets wider, the other narrower, and no gap opens. The last widget of a row
+// changes alone; units it frees go to a following widget that fits, or back to it.
+const widgetOf=id=>widgets.find(x=>x.id===id);
+const panelOf=id=>document.querySelector(`[data-widget-id="${id}"]`);
+function widthPlan(panel){
+  // the column's top widget and its neighbour, with the widths shown now (in units of 24)
+  const head=panelOf(panel.dataset.head||panel.dataset.widgetId)||panel,next=head.dataset.next?panelOf(head.dataset.next):null;
+  const units=p=>Number(p.dataset.shown)||Math.round(widgetOf(p.dataset.widgetId).size*2);
+  return {head,hw:widgetOf(head.dataset.widgetId),next,nw:next&&widgetOf(next.dataset.widgetId),
+    total:units(head)+(next?units(next):0),own:units(head)};
+}
+function applyWidth(plan,units,commit){
+  const min=w=>(MIN_SIZE[w.id]||4)*2;
+  const x=Math.max(min(plan.hw),Math.min(plan.next?plan.total-min(plan.nw):24,Math.round(units)));
+  plan.head.style.setProperty('--span',x/2);
+  if(plan.next)plan.next.style.setProperty('--span',(plan.total-x)/2);
   packWidgets();
-  if(commit&&w.size!==n){w.size=n;save();render();}
+  if(commit){
+    const changed=plan.hw.size!==x/2||(plan.next&&plan.nw.size!==(plan.total-x)/2);
+    plan.hw.size=x/2;if(plan.next)plan.nw.size=(plan.total-x)/2;
+    if(changed){save();render();}
+  }
+  return x;
 }
 function arrangeControls(panel,w){
   panel.classList.add('is-arranging');panel.dataset.sizeName=sizeName(w.size);
@@ -1613,7 +1631,7 @@ function arrangeControls(panel,w){
   const smaller=el('button','hub-edit-step','−');smaller.type='button';smaller.setAttribute('aria-label',w.title+' kleiner');
   const label=el('span','hub-edit-size',sizeName(w.size));
   const bigger=el('button','hub-edit-step','+');bigger.type='button';bigger.setAttribute('aria-label',w.title+' größer');
-  const stepSize=dir=>{const list=sizeSteps(w);const i=list.indexOf(w.size);const n=list[Math.max(0,Math.min(list.length-1,i+dir))];if(n!==undefined)setSize(panel,w,n,true);};
+  const stepSize=dir=>{const plan=widthPlan(panel);applyWidth(plan,plan.own+dir,true);};
   smaller.addEventListener('click',()=>stepSize(-1));bigger.addEventListener('click',()=>stepSize(1));
   const hide=el('button','hub-edit-step hub-edit-hide','×');hide.type='button';hide.setAttribute('aria-label',w.title+' ausblenden');hide.title='Ausblenden (unten unter „Weitere Widgets“ wieder hinzufügen)';
   hide.addEventListener('click',()=>{w.visible=false;save();render();});
@@ -1624,11 +1642,17 @@ function arrangeControls(panel,w){
   const heightLabel=()=>w.height?w.height+' px':'Automatisch';
   foot.setAttribute('aria-label',w.title+' Höhe: '+heightLabel()+' (Pfeiltasten hoch/runter, Entf für automatisch)');foot.title='Ziehen für die Höhe · Doppelklick: automatisch';
   panel.append(bar,edge,foot);
+  // the row takes this height: other heights set in the same row are cleared, so it can also get shorter
   const setHeight=(h,commit)=>{
     const next=h==null?null:Math.max(HEIGHT_MIN,Math.min(HEIGHT_MAX,Math.round(h/10)*10));
-    panel.dataset.sizeName=sizeName(w.size)+' · '+(next?next+' px':'automatisch');
+    const mates=next?[...$('hubWidgets').children].filter(p=>p!==panel&&p.dataset.row===panel.dataset.row&&p.dataset.height):[];
+    for(const p of mates)p.dataset.height='';
+    panel.dataset.sizeName=(next?next+' px':'Höhe automatisch');
     panel.dataset.height=next||'';packWidgets();
-    if(commit&&w.height!==next){w.height=next;save();render();document.querySelector(`[data-widget-id="${w.id}"] .hub-resize-h`)?.focus();}
+    if(commit){
+      for(const p of mates){const m=widgetOf(p.dataset.widgetId);if(m)m.height=null;}
+      if(w.height!==next||mates.length){w.height=next;save();render();document.querySelector(`[data-widget-id="${w.id}"] .hub-resize-h`)?.focus();}
+    }
   };
   foot.addEventListener('pointerdown',e=>{
     if(e.button!==0)return;e.preventDefault();foot.setPointerCapture(e.pointerId);
@@ -1671,16 +1695,15 @@ function arrangeControls(panel,w){
     animateShift(canvas,()=>canvas.insertBefore(panel,dir<0?sib:sib.nextSibling));saveOrderFromDom();render();
     document.querySelector(`[data-widget-id="${w.id}"] .hub-edit-grip`)?.focus();
   });
-  // size: pull the right edge; snaps to the nearest size from the widget's minimum
+  // width: pull the right edge; it moves the divider to the neighbour (half-column steps)
   edge.addEventListener('pointerdown',e=>{
     if(e.button!==0)return;e.preventDefault();edge.setPointerCapture(e.pointerId);
-    const left=panel.getBoundingClientRect().left,col=(canvas.getBoundingClientRect().width+14)/12;
+    const plan=widthPlan(panel),left=plan.head.getBoundingClientRect().left,unit=(canvas.getBoundingClientRect().width+GAP)/24;
     panel.classList.add('is-resizing');document.body.classList.add('hub-arranging');
-    let n=w.size;
-    const move=ev=>{const want=(ev.clientX-left+14)/col;const list=sizeSteps(w);
-      n=list.reduce((best,v)=>Math.abs(v-want)<Math.abs(best-want)?v:best,list[0]);setSize(panel,w,n,false);};
+    let units=plan.own;
+    const move=ev=>{units=applyWidth(plan,(ev.clientX-left+GAP)/unit,false);panel.dataset.sizeName=sizeName(units/2);};
     const up=()=>{edge.removeEventListener('pointermove',move);edge.removeEventListener('pointerup',up);edge.removeEventListener('pointercancel',up);
-      panel.classList.remove('is-resizing');document.body.classList.remove('hub-arranging');setSize(panel,w,n,true);if(w.size===n)render();};
+      panel.classList.remove('is-resizing');document.body.classList.remove('hub-arranging');applyWidth(plan,units,true);};
     edge.addEventListener('pointermove',move);edge.addEventListener('pointerup',up);edge.addEventListener('pointercancel',up);
   });
 }
@@ -1699,18 +1722,19 @@ function watchContent(){
 }
 let packFrame=0,packing=false;
 function schedulePack(){if(packFrame||packing)return;packFrame=requestAnimationFrame(()=>{packFrame=0;packWidgets();});}
-function packLayout(items,cols=12){
-  // items: [{span,h}] in order → {out:[{x,y,span,h}],bottom}; x and span in columns, y and h in px.
-  // Rows: widgets fill a row of 12 columns side by side and the row is as tall as its tallest one. A following
-  // widget that fits under a shorter one (as wide or narrower, low enough) slots in there, at that column's width.
-  // Then every column of the row reaches the row's bottom, and columns left over go to the row's last widget.
-  const out=Array(items.length);let i=0,y=0;
+function packLayout(items,cols=24){
+  // items: [{span,h,fixed}] in order → {out:[{x,y,span,h,row,head}],bottom}; x and span in grid units (24 per
+  // row), y and h in px. Rows: widgets fill a row side by side. The row is as tall as the height set on one of its
+  // widgets (the largest, if several), or else as its tallest content. A following widget that fits under a shorter
+  // one (as wide or narrower, low enough) slots in there at that column's width. Every column then reaches the
+  // row's bottom, and units left over go to the row's last widget. `head` is the widget at the top of the column.
+  const out=Array(items.length);let i=0,y=0,rowNo=0;
   while(i<items.length){
     const row=[];let used=0;
     while(i<items.length&&(used+Math.min(cols,items[i].span)<=cols||!row.length)){const span=Math.min(cols,items[i].span);row.push({i,x:used,span,stack:[i]});used+=span;i++;}
-    const height=Math.max(...row.map(r=>items[r.i].h));
+    const set=row.filter(r=>items[r.i].fixed).map(r=>items[r.i].h);
+    const height=set.length?Math.max(...set):Math.max(...row.map(r=>items[r.i].h));
     const filled=r=>r.stack.reduce((sum,k)=>sum+items[k].h,0)+(r.stack.length-1)*GAP;
-    // slot following widgets under shorter ones while one fits
     for(;i<items.length;i++){
       const slot=row.find(r=>items[i].span<=r.span&&filled(r)+GAP+items[i].h<=height+0.5);
       if(!slot)break;
@@ -1721,10 +1745,10 @@ function packLayout(items,cols=12){
       let top=y;
       r.stack.forEach((k,n)=>{
         const lastOne=n===r.stack.length-1,h=lastOne?y+height-top:items[k].h;
-        out[k]={x:r.x,y:top,span:r.span,h};top+=h+GAP;
+        out[k]={x:r.x,y:top,span:r.span,h,row:rowNo,head:r.i};top+=h+GAP;
       });
     }
-    y+=height+GAP;
+    y+=height+GAP;rowNo++;
   }
   return {out,bottom:Math.max(0,y-GAP)};
 }
@@ -1739,18 +1763,25 @@ function packWidgets(){
       for(const p of panels){p.style.left=p.style.top=p.style.width=p.style.height='';p.classList.remove('is-scrolling');}
       canvas.style.height='';return;
     }
-    const width=canvas.clientWidth,col=(width-GAP*11)/12,px=span=>span*col+(span-1)*GAP;
+    // 24 units across; a widget's --span is in twelfths (halves allowed)
+    const width=canvas.clientWidth,unit=(width-GAP*23)/24,px=units=>units*unit+(units-1)*GAP;
     const items=panels.map(p=>{
-      const span=Number(p.style.getPropertyValue('--span'))||6,set=Number(p.dataset.height)||0;
+      const span=Math.round((Number(p.style.getPropertyValue('--span'))||6)*2),set=Number(p.dataset.height)||0;
       p.style.width=px(span)+'px';p.style.height='auto';
       const natural=p.offsetHeight;
-      return {p,span,natural,h:set||natural};
+      return {p,span,natural,h:set||natural,fixed:!!set};
     });
     const {out,bottom}=packLayout(items);
     out.forEach((o,i)=>{
       const p=items[i].p;
-      p.style.left=(o.x*(col+GAP))+'px';p.style.top=o.y+'px';p.style.width=px(o.span)+'px';p.style.height=o.h+'px';
+      p.style.left=(o.x*(unit+GAP))+'px';p.style.top=o.y+'px';p.style.width=px(o.span)+'px';p.style.height=o.h+'px';
       p.classList.toggle('is-scrolling',items[i].natural>o.h+1);
+      // for arranging: the row, the widget at the top of this column, its neighbour to the right, the width shown
+      const heads=out.map((q,k)=>({q,k})).filter(({q,k})=>q.row===o.row&&q.head===k).sort((a,b)=>a.q.x-b.q.x);
+      const at=heads.findIndex(({k})=>k===o.head);
+      p.dataset.row=o.row;p.dataset.head=items[o.head].p.dataset.widgetId;p.dataset.next=heads[at+1]?items[heads[at+1].k].p.dataset.widgetId:'';
+      p.dataset.shown=o.span;
+      const label=p.querySelector('.hub-edit-size');if(label)label.textContent=sizeName(o.span/2);
     });
     canvas.style.height=bottom+'px';
   }finally{packing=false;}

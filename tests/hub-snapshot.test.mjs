@@ -64,14 +64,14 @@ test('widget size changes retain keyboard focus in the editor',async()=>{
     dom.window.fetch=async()=>({ok:false,json:async()=>null});
     dom.window.eval(read('hub.js'));
     dom.window.document.getElementById('hubCustomize').click();
-    // − on the widget's own bar: one column narrower, and the focus stays on − after the Hub redraws
+    // − on the widget's own bar: half a column narrower, and the focus stays on − after the Hub redraws
     const minus=dom.window.document.querySelector('[data-widget-id="season"] .hub-edit-step');
     minus.focus();
     minus.click();
     const replacement=dom.window.document.querySelector('[data-widget-id="season"] .hub-edit-step');
     assert.notEqual(replacement,minus,'the widget has re-rendered');
     assert.equal(dom.window.document.activeElement,replacement);
-    assert.equal(dom.window.document.querySelector('[data-widget-id="season"] .hub-edit-size').textContent,'11/12');
+    assert.equal(dom.window.document.querySelector('[data-widget-id="season"] .hub-edit-size').textContent,'96 %');
   } finally { await settled(); dom.window.close(); }
 });
 
