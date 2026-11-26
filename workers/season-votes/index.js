@@ -133,12 +133,39 @@ export function dropCell(rows,body,column){
  if(current!==expected&&current!=='Nein')fail(409,'Der Guckplan wurde inzwischen geändert. Bitte aktualisieren.');
  return {address:columnName(personCol+1)+(index+1),previous:current};
 }
-async function savePlanDrop(body,env,request){
+// Receipts are issued only for a confirmed write and are scoped to the
+// authenticated participant, exact cell and original selection.
+async function planUndoKey(env){
+ const secret=env.GOOGLE_CLIENT_SECRET||env.GOOGLE_PRIVATE_KEY;
+ if(!secret)fail(503,'Rückgängig nicht konfiguriert.');
+ return crypto.subtle.importKey('raw',new TextEncoder().encode('plan-drop-undo-v1:'+secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+}
+const undoHex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+async function issuePlanUndo(env,payload){
+ const data=JSON.stringify(payload);
+ const sig=await crypto.subtle.sign('HMAC',await planUndoKey(env),new TextEncoder().encode(data));
+ return {data,signature:undoHex(sig)};
+}
+async function readPlanUndo(env,receipt,person,now){
+ if(!receipt||typeof receipt.data!=='string'||receipt.data.length>1500||!/^[0-9a-f]{64}$/.test(receipt.signature||''))fail(400,'Ungültiger Rückgängig-Beleg.');
+ const sig=Uint8Array.from(receipt.signature.match(/../g),x=>parseInt(x,16));
+ if(!await crypto.subtle.verify('HMAC',await planUndoKey(env),sig,new TextEncoder().encode(receipt.data)))fail(403,'Ungültiger Rückgängig-Beleg.');
+ let payload;try{payload=JSON.parse(receipt.data);}catch{fail(400,'Ungültiger Rückgängig-Beleg.');}
+ if(payload.person!==person||!Number.isFinite(payload.expires)||payload.expires<now)fail(403,'Rückgängig-Beleg abgelaufen oder nicht zugeordnet.');
+ return payload;
+}
+async function savePlanDrop(body,env,request,undo=false){
  // Explicit rollout switch; the existing deployed voting API stays unchanged.
  if(env.ENABLE_PLAN_DROP!=='1')fail(503,'Guckplan-Synchronisierung ist noch nicht freigeschaltet.');
- if(!body||typeof body!=='object'||Array.isArray(body)||!/^\d{1,12}$/.test(str(body.gid)))fail(400,'Ungültige Anfrage.');
+ if(!body||typeof body!=='object'||Array.isArray(body)||(!undo&&!/^\d{1,12}$/.test(str(body.gid))))fail(400,'Ungültige Anfrage.');
  if(!request.headers.get('X-AniList-Token')&&!request.headers.get('X-MAL-Token'))fail(401,'Verbundenes Tracker-Konto erforderlich.');
  const person=await verifiedPerson(request,env,body.person);
+ const now=Number(env.TEST_NOW)||Date.now();
+ let receipt;
+ if(undo){
+  receipt=await readPlanUndo(env,body.receipt,person,now);
+  body={...receipt,confirmShared:body.confirmShared===true};
+ }
  if(!env.SHEET_ID)fail(503,'Google Sheet ist noch nicht konfiguriert.');
  const token=await googleToken(env),root=encodeURIComponent(env.SHEET_ID);
  const metadata=await google(root+'?fields=sheets(properties(sheetId,title))',token);
@@ -146,16 +173,20 @@ async function savePlanDrop(body,env,request){
  const quoted="'"+tab.title.replace(/'/g,"''")+"'";
  const content=await google(root+'/values/'+encodeURIComponent(quoted+'!A1:AZ2000'),token);
  const {address,previous}=dropCell(content.values||[],body,column);
+ if(undo&&(receipt.address!==address||receipt.column!==column))fail(409,'Guckplan-Zelle wurde verschoben.');
+ const next=undo?receipt.expected:'Nein';
  const cell=quoted+'!'+address,endpoint=root+'/values/'+encodeURIComponent(cell);
  // FORMULA returns the original cell expression, preventing accidental formula destruction.
  const raw=await google(endpoint+'?valueRenderOption=FORMULA',token);
  if(str(raw.values?.[0]?.[0])!==previous)fail(409,'Guckplan-Zelle enthält eine Formel oder wurde geändert.');
- if(previous==='Nein')return {ok:true,column,previous,unchanged:true};
- const written=await google(endpoint+'?valueInputOption=RAW',token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({range:cell,majorDimension:'ROWS',values:[['Nein']]})});
+ if(previous===next)return {ok:true,column,previous,choice:next,unchanged:true};
+ if(undo&&previous!=='Nein')fail(409,'Guckplan wurde inzwischen geändert.');
+ const undoReceipt=undo?null:await issuePlanUndo(env,{person,gid:str(body.gid),title:str(body.title),sourceTitle:str(body.sourceTitle),expected:previous,address,column,expires:now+10*60*1000});
+ const written=await google(endpoint+'?valueInputOption=RAW',token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({range:cell,majorDimension:'ROWS',values:[[next]]})});
  if(written.updatedCells!==1)fail(502,'Google Sheets hat die Änderung nicht bestätigt.');
  const confirmed=await google(endpoint,token);
- if(str(confirmed.values?.[0]?.[0])!=='Nein')fail(409,'Guckplan-Änderung konnte nicht bestätigt werden.');
- return {ok:true,column,previous,choice:'Nein'};
+ if(str(confirmed.values?.[0]?.[0])!==next)fail(409,'Guckplan-Änderung konnte nicht bestätigt werden.');
+ return {ok:true,column,previous,choice:next,...(undoReceipt&&{undoReceipt})};
 }
 async function saveVote(body,env){
  const gid=str(body.gid),title=str(body.title),person=str(body.person),choice=str(body.choice);
@@ -1086,11 +1117,11 @@ const handler = {
     await authorized(request,env);
     return json({ok:true},200,cors);
    }
-   if(request.method==='POST'&&path==='/plan/drop'){
+   if(request.method==='POST'&&(path==='/plan/drop'||path==='/plan/drop/undo')){
     await authorized(request,env);
     const raw=await request.text();if(raw.length>2048)fail(413,'Anfrage zu groß.');
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
-    return json(await savePlanDrop(body,env,request),200,cors);
+    return json(await savePlanDrop(body,env,request,path.endsWith('/undo')),200,cors);
    }
    if(request.method==='POST'&&path==='/vote'){
     if(Number(request.headers.get('Content-Length')||0)>2048)fail(413,'Anfrage zu groß.');
