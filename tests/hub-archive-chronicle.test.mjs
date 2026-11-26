@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { hubArchive } from '../tools/hub-archive.mjs';
+import { planMeanings } from '../tools/chronicle.mjs';
 // The Hub's history index comes from the Season Chronicle: one plan per season, nothing else.
-const plan = (source, shows, people = ['Ryo', 'Belly', 'Sophie'], hiddenPeople = ['Sophie']) => ({ tab: 'Plan', gid: '7', source, timed: true, people, hiddenPeople, shows });
+const plan = (source, shows, people = ['Ryo', 'Belly', 'Sophie'], hiddenPeople = ['Sophie']) => planMeanings({ tab: 'Plan', gid: '7', source, timed: true, people, hiddenPeople, shows });
 const chronicle = { generated: 'x', seasons: [
   { key: 'fall-2026', name: 'Herbst 2026', plan: plan('plan', [
     { title: 'A', alt: 'A EN', start: '2026-10-07', weekday: 'mi', time: '19:00', e: ['Ja', 'Vielleicht', 'Ja'] },

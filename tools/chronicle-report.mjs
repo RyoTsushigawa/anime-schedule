@@ -3,7 +3,6 @@
 // the seasonal archive. Replaces the old tab-by-tab archive audit; built every night after the archive.
 //   node tools/chronicle-report.mjs      (after tools/chronicle.mjs and tools/chronicle-archive.mjs)
 import { readFile, writeFile, readdir } from 'node:fs/promises';
-import { meaning } from './chronicle.mjs';
 
 const SOURCE = { plan: 'Guckplan', list: 'Season-Liste mit Stimmen', grid: 'Wochenraster' };
 const date = iso => iso ? new Date(iso).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Berlin' }) : '–';
@@ -13,8 +12,8 @@ export function report(chronicle, archives = []) {
   const seasons = chronicle.seasons, plans = seasons.filter(s => s.plan);
   const byKey = new Map(archives.map(a => [a.key, a]));
   const unread = new Map();
-  for (const s of plans) for (const show of s.plan.shows) for (const v of show.e || []) {
-    if (meaning(v) !== 'other') continue;
+  for (const s of plans) for (const show of s.plan.shows) for (const [i, v] of (show.e || []).entries()) {
+    if (show.m?.[i] !== 'other') continue;
     const key = String(v).trim(), seen = unread.get(key) || { n: 0, seasons: new Set() };
     seen.n++; seen.seasons.add(s.name); unread.set(key, seen);
   }

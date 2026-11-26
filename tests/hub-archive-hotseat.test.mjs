@@ -59,10 +59,10 @@ test('old season rosters preserve Ryo and Marvin as two separate historical peop
 
 test('Museum reads old seasons without rewriting historic member names',()=>{
  const museum=readFileSync(new URL('../museum.js',import.meta.url),'utf8');
- const start=museum.indexOf('const ANSWERS='),end=museum.indexOf('const label=show',start);
+ const start=museum.indexOf('const WEEKDAY='),end=museum.indexOf('const label=show',start);
  assert(start>=0&&end>start);
  const fromChronicle=new Function(museum.slice(start,end)+'return fromChronicle;')();
  const [plan]=fromChronicle({seasons:[{name:'Herbst 2022',start:'2022-10-01',plan:{gid:1,source:'plan',people:['Ryo','Marvin','MaRyo'],
-  shows:[{title:'Together',e:['Ja','Ja','Nein']},{title:'Shared only',e:['Nein','Nein','Ja']}]}}]},Date.UTC(2026,0,1));
+  shows:[{title:'Together',m:['yes','yes','no']},{title:'Shared only',m:['no','no','yes']}]}}]},Date.UTC(2026,0,1));
  assert.deepEqual(plan.shows.map(s=>s.people),[['Ryo','Marvin'],['MaRyo']]);
 });
