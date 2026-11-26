@@ -71,7 +71,7 @@ main.scout-page { max-width: 1180px; display: grid; gap: 12px; }
 .scout-tip[hidden] { display: none; }
 .scout-next { margin: 0; font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .scout-next:empty { display: none; }
-.scout-own { position: relative; }
+.scout-own { position: relative; margin: 0; }
 .scout-own > summary { list-style: none; display: inline-flex; align-items: center; min-height: 24px; cursor: pointer; }
 .scout-own > summary::-webkit-details-marker { display: none; }
 .scout-own[open] > summary { border-color: var(--accent); color: var(--accent); }

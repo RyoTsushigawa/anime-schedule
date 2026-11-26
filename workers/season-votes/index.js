@@ -831,6 +831,12 @@ function clubPublic(kind,season,now,state){
  }
  return {kind,season,locked:now>=info.start,teams:state.entries||{},updated:state.updated||null};
 }
+// a show only counts as started before the season when that is certain: LiveChart's precision 2 is just the month
+// ("December 2026" is stored as 1 December, so the end of the month counts), 1 only the year or season
+const startedBefore=(item,limit)=>{const p=Number(item?.premiere)*1000,precision=Number(item?.precision);
+ if(!(p>0)||precision===1)return false;
+ if(precision===2){const d=new Date(p+12*3600000);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)<=limit;}
+ return p<limit;};
 async function clubCatalog(env,season){
  // Validate picks against the actual site's published anime catalogue (no arbitrary IDs).
  const m=clubSeason(season).season.match(CLUB_SEASON);
@@ -850,7 +856,7 @@ async function clubCatalog(env,season){
  const ids=new Map();
  for(const item of items){
   const id=idOf(item);
-  if(id&&!before.has(id)&&!(Number(item.premiere)*1000<early))ids.set(id,item);
+  if(id&&!before.has(id)&&!startedBefore(item,early))ids.set(id,item);
  }
  return ids;
 }

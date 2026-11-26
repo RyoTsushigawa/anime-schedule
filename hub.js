@@ -25,10 +25,10 @@ const CATALOG = [
 ];
 const TOOLS = [
   ['catchup','Catch-up','./?view=catchup'],['preview','Season Preview','season-preview.html'],
-  ['planner','Watch Planner','planner.html'],['awards','Awards','awards.html'],
+  ['planner','Watch-Planer','planner.html'],['awards','Awards','awards.html'],
   ['tierlist','Tier-Liste','tierlist.html'],['wrapped','Wrapped','wrapped.html'],
   ['boerse','Börse','boerse.html'],['troddl','Troddl','troddl.html'],
-  ['advent','Advent','advent.html'],['games','Spiele','games.html']
+  ['advent','Adventskalender','advent.html'],['games','Spiele','games.html']
 ];
 const ICONS = {
   today:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -137,7 +137,7 @@ const DAY_VIEW_KEY='hub.today.full.v1';
 let showFullDay=get(DAY_VIEW_KEY)==='1';
 let viewDay='';
 function renderToday(panel){
-  const head=header('Heute im Programm','Im Plan abhaken ↗','./?view=week','today');
+  const head=header('Heute im Programm','Im Plan abhaken →','./?view=week','today');
   const viewButton=el('button','hub-day-view-toggle',showFullDay?'Nur offene':'Ganzer Tag');
   viewButton.type='button';
   viewButton.setAttribute('aria-pressed',String(showFullDay));
@@ -385,7 +385,7 @@ function spotlightFactRows(data){
 }
 
 function renderSpotlight(panel){
-  panel.append(header('Anime im Rampenlicht','Zum Zeitplan ↗','./?view=week','preview'));
+  panel.append(header('Anime im Rampenlicht','Zum Zeitplan →','./?view=week','preview'));
   const snap=readJson('hub.today.v1'),pick=spotlightPick(snap);
   if(!pick){
     panel.append(el('p','hub-widget-muted','Diese Woche ist noch kein Anime geladen. Öffne den Zeitplan, dann erscheint hier ein Titel aus eurer Auswahl.'));
@@ -454,7 +454,7 @@ function renderSpotlight(panel){
   panel.append(foot);
 }
 function renderSeason(panel){
-  const head=header('Startet bald','Season Preview ↗','season-preview.html','preview');
+  const head=header('Startet bald','Season Preview →','season-preview.html','preview');
   panel.append(head);
   const votes=readJson('hub.votes.v1'), person=me();
   const canMine=!!(person&&votes&&Array.isArray(votes.shows));
@@ -515,7 +515,7 @@ function renderSeason(panel){
   if(!canMine)panel.append(el('p','hub-widget-foot',person?'Öffne den Zeitplan einmal, dann kann „Startet bald“ nur deine Serien zeigen.':'Wähle im Zeitplan, wer du bist, dann zeigt „Startet bald“ nur deine Serien.'));
 }
 function renderAvailability(panel){
-  panel.append(header('Wer ist heute dabei','Abwesend ↗','./?view=week','availability'));
+  panel.append(header('Wer ist heute dabei','Abwesend →','./?view=week','availability'));
   const snap=readJson('hub.today.v1');
   // Older cached snapshots included spreadsheet header cells as fake people.
   // Ignore them immediately, even before the main schedule republishes its roster.
@@ -581,7 +581,7 @@ function renderAvailability(panel){
   panel.append(el('p','hub-widget-foot',`Stand ${standOf(snap.saved)}${old?' · möglicherweise veraltet':''} · Nur eingetragene Meldungen, keine Bestätigung der tatsächlichen Anwesenheit. Eintragen und bestätigen im Zeitplan.`));
 }
 function renderCatchup(panel){
-  panel.append(header('Catch-up','Nachholen ↗','./?view=catchup','catchup'));
+  panel.append(header('Catch-up','Nachholen →','./?view=catchup','catchup'));
   const data=readJson('hub.catchup.v1');
   // only your own list ever reaches this copy (the Plan writes it for your account, never for a friend's)
   if(!data||!Number.isFinite(data.open)||!data.owner||!Number.isFinite(data.saved)){
@@ -642,7 +642,7 @@ async function loadWeekPulseArchive(){
   finally{pulseArchiveLoading=false;refreshDataWidgets();}
 }
 function renderWeekPulse(panel){
-  panel.append(header('Wochenradar','Zum Zeitplan ↗','./?view=week','today'));
+  panel.append(header('Wochenradar','Zum Zeitplan →','./?view=week','today'));
   const snapshot=readJson('hub.today.v1');
   const days=Array.isArray(snapshot?.days)?snapshot.days.filter(d=>d&&/^\\d{4}-\\d{2}-\\d{2}$/.test(d.date)&&Array.isArray(d.rows)): [];
   if(!days.length&&!pulseArchiveRows){
@@ -675,13 +675,13 @@ function renderWeekPulse(panel){
   panel.append(note);
 }
 function renderRoulette(panel){
-  panel.append(header('Catch-up-Los','Alle offenen Folgen ↗','./?view=catchup','games'));
+  panel.append(header('Catch-up-Los','Alle offenen Folgen →','./?view=catchup','games'));
   const data=readJson('hub.catchup.v1');
   const entries=Array.isArray(data?.next)?data.next.filter(x=>x&&typeof x.title==='string'&&x.title.trim()&&Number(x.open)>0):[];
   if(!entries.length){
     panel.append(el('p','hub-widget-muted',data?.open===0?'Keine offenen Folgen – du bist auf dem Laufenden.':'Dein persönlicher Catch-up-Stand fehlt auf diesem Gerät. Lade ihn einmal, damit das Los echte offene Folgen kennt.'));
     if(data?.open!==0){
-      const open=el('a','hub-discovery-action','Catch-up laden ↗');open.href='./?view=catchup';
+      const open=el('a','hub-discovery-action','Catch-up laden →');open.href='./?view=catchup';
       panel.append(open);
     }
     return;
@@ -694,7 +694,7 @@ function renderRoulette(panel){
   };
   let index=draw();
   const feature=el('div','hub-roulette-feature');
-  const action=el('a','hub-roulette-open','Catch-up öffnen ↗');action.href='./?view=catchup';
+  const action=el('a','hub-roulette-open','Catch-up öffnen →');action.href='./?view=catchup';
   const pick=()=>{
     feature.replaceChildren();
     if(index<0) {feature.append(el('p','hub-widget-muted','Welches Anime-Schicksal wartet heute?'));return;}
@@ -791,7 +791,7 @@ async function loadHotSeat(){
   finally{hotSeatLoading=false;refreshDataWidgets();}
 }
 function renderHotSeat(panel){
-  panel.append(header('Hot Seat','Zu Wrapped ↗','wrapped.html','awards'));
+  panel.append(header('Hot Seat','Zu Wrapped →','wrapped.html','awards'));
   if(!hotSeatData){
     discoveryMessage(panel,hotSeatError?hotSeatError+' · Keine Bewertungen erfunden.':'Suche die größten Bewertungsunterschiede eurer öffentlich lesbaren AniList-Profile …');
     if(hotSeatError){const retry=el('button','hub-discovery-action','↻ Erneut versuchen');retry.type='button';retry.addEventListener('click',()=>{hotSeatError='';panel.replaceChildren();renderHotSeat(panel);});panel.append(retry);}
@@ -878,7 +878,7 @@ async function loadTimeMachine(){
   finally{timeMachineLoading=false;refreshDataWidgets();}
 }
 function renderTimeMachine(panel){
-  panel.append(header('Zeitmaschine','Alte Seasons ↗','wrapped.html','wrapped'));
+  panel.append(header('Zeitmaschine','Alte Seasons →','wrapped.html','wrapped'));
   if(!timeMachineData){discoveryMessage(panel,timeMachineError?timeMachineError:'Durchsuche frühere Guckplan-Seasons …');if(!timeMachineError){placeholder(panel,PLACEHOLDER.timemachine);void loadTimeMachine();}return;}
   const base=timeMachineData;
   const choiceKey='hub.timeMachine.choice:'+base.season;
@@ -896,7 +896,7 @@ function renderTimeMachine(panel){
   row.append(info);card.append(row);
   card.append(el('p','hub-discovery-people','Damals eingeplant: '+entry.people.join(', ')));
   const actions=el('div','hub-discovery-actions');
-  const wrap=el('a','hub-discovery-action','Season-Rückblick ↗');wrap.href='wrapped.html?season='+encodeURIComponent(entry.season);
+  const wrap=el('a','hub-discovery-action','Season-Rückblick →');wrap.href='wrapped.html?season='+encodeURIComponent(entry.season);
   const sheet=el('a','hub-discovery-source','Original-Guckplan ↗');
   sheet.href='https://docs.google.com/spreadsheets/d/'+entry.sheetId+'/edit#gid='+entry.gid;sheet.target='_blank';sheet.rel='noopener noreferrer';
   actions.append(wrap,sheet);card.append(actions);panel.append(card);
@@ -1075,7 +1075,7 @@ async function loadOnThisDay(){
 }
 
 function renderOnThisDay(panel){
-  panel.append(header('An diesem Tag','Zum Archiv ↗','wrapped.html','wrapped'));
+  panel.append(header('An diesem Tag','Zum Archiv →','wrapped.html','wrapped'));
   const today=watchDay();
   if(onThisDayState.date!==today)Object.assign(onThisDayState,{date:today,data:null,error:'',loading:false});
   if(!onThisDayState.data){
@@ -1125,7 +1125,7 @@ function renderOnThisDay(panel){
   const source=el('a','hub-discovery-source','Original-Guckplan ↗');
   source.href='https://docs.google.com/spreadsheets/d/'+onThisDaySheet+'/edit#gid='+entry.gid;
   source.target='_blank';source.rel='noopener noreferrer';actions.append(source);
-  const recap=el('a','hub-discovery-source','Season-Wrapped ↗');recap.href='wrapped.html?season='+encodeURIComponent(entry.season);actions.append(recap);
+  const recap=el('a','hub-discovery-source','Season-Wrapped →');recap.href='wrapped.html?season='+encodeURIComponent(entry.season);actions.append(recap);
   if(results.length>1){
     const next=el('button','hub-discovery-action','Anderes Jahr ↻');next.type='button';
     next.addEventListener('click',()=>{put(choiceKey,String((index+1)%results.length));panel.replaceChildren();renderOnThisDay(panel);});
@@ -1136,7 +1136,7 @@ function renderOnThisDay(panel){
 }
 
 function renderGames(panel){
-  panel.append(header('Minispiele','Alle Spiele ↗','games.html','games'));
+  panel.append(header('Minispiele','Alle Spiele →','games.html','games'));
   const links=[['title','Titel-Rätsel','games.html#board',28],['cover','Cover-Quiz','cover-game.html',200],['synopsis','Inhalts-Rätsel','synopsis.html',150],['quiz','Anime-Quiz','trivia.html',285]];
   const wrap=el('div','hub-games');
   const peek=seasonShows().map(x=>safeImg(x.cover)).filter(Boolean);
@@ -1172,7 +1172,7 @@ function toolWindow(id,label,href){
   const win=el('a','hub-window hub-window-'+id);win.href=href;
   win.style.setProperty('--hue',{catchup:340,preview:265,planner:190,awards:42,tierlist:12,wrapped:320,boerse:140,troddl:95,advent:48,games:230}[id]??25);
   const bar=el('span','hub-window-bar');const ic=el('span','hub-window-icon');ic.append(icon(id));
-  bar.append(ic,el('b','',label),el('span','hub-window-go','↗'));
+  bar.append(ic,el('b','',label),el('span','hub-window-go','→'));
   const body=el('span','hub-window-body');
   win.append(bar,body);
   return [win,body];
