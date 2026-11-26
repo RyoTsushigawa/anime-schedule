@@ -38,3 +38,13 @@
 
 .museum-perspective{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:20px 0 8px;padding:13px 16px;border:1px solid var(--line);border-radius:13px;background:var(--card)}
 .museum-perspective label{font-weight:700;font-size:13px}.museum-perspective select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-width:100%}.museum-perspective p{margin:0;color:var(--muted);font-size:12px}
+
+.museum-history{margin:4px 0 16px;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.museum-history h4{margin:4px 0 9px;font-size:13px}
+.museum-history ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.museum-history li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;font-size:12px;line-height:1.45}
+.museum-history li>*{grid-row:1}.museum-history li>:last-child{grid-column:2;margin:0}
+.museum-history time{color:var(--muted);font-variant-numeric:tabular-nums}
+.museum-history summary{cursor:pointer}
+.museum-history details p{margin:4px 0 0;color:var(--muted);font-size:11px}
+.museum-history .club-foot{margin:9px 0 0}

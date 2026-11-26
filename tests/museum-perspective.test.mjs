@@ -50,3 +50,12 @@ test('perspective: the active members of the newest plan, MaRyo with Marvin and 
  for(const gone of ['Beschreibung','Maria','Sophie','Surfer Boi','Alex'])assert.ok(!people.includes(gone),gone);
  assert.deepEqual(currentPeople({seasons:[{plan:{people:['A (feat X)','B','MaRyo'],who:['A','B','MaRyo'],hiddenPeople:['B']}},{plan:null}]}),['A','MaRyo','Marvin','Ryo']);
 });
+test('plan history: one line per change, long lists folded, slot changes readable',()=>{
+ const start=source.indexOf('const WEEKDAY='),end=source.indexOf('async function drawHistory',start);
+ const {changeLines}=new Function(source.slice(start,end).replace(/function renderDetails[\s\S]*$/,'')+'return {changeLines};')();
+ const lines=changeLines({dropped:['A','B'],returned:['C'],moved:[{title:'D',from:{weekday:'mi',time:'19:00'},to:{weekday:'do',time:'20:00'}},{title:'E',from:{slot:'1'},to:{slot:'2'}}],
+  entries:[{title:'F',person:'MaRyo',from:'Ja',to:'Vielleicht'}],people:{hidden:['Maria']}},t=>t==='A'?'A EN':t);
+ assert.deepEqual(lines,[{text:'2 Anime gedroppt',more:['A EN','B']},{text:'C wieder im Plan',more:null},{text:'D: Mi. 19:00 → Do. 20:00'},{text:'MaRyo · F: Ja → Vielleicht'},{text:'Maria inaktiv'}]);
+ const many=changeLines({entries:[1,2,3,4].map(i=>({title:'T',person:'P'+i,from:'',to:'Ja'}))},t=>t);
+ assert.equal(many[0].text,'4 Einträge geändert');assert.equal(many[0].more[0],'P1 · T: leer → Ja');
+});
