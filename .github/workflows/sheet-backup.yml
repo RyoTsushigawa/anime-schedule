@@ -47,6 +47,7 @@ jobs:
           # history, tonight's included: history since 7 months back, then one file per season in chronicle/
           git fetch -q --shallow-since="$(date -u -d '-7 months' +%F)" origin main || true
           node tools/chronicle-archive.mjs || echo "::warning::Season archive not updated"
+          node tools/chronicle-report.mjs || echo "::warning::Chronicle report not updated"
           git add chronicle
           git diff --cached --quiet || git commit -qm "Season archive"
           git log origin/main..HEAD --oneline | grep -q . || exit 0
