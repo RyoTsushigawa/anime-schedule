@@ -557,6 +557,23 @@ function renderSeason(panel){
   panel.append(strip);
   if(!canMine)panel.append(el('p','hub-widget-foot',person?'Öffne den Zeitplan einmal, dann kann „Startet bald“ nur deine Serien zeigen.':'Wähle im Zeitplan, wer du bist, dann zeigt „Startet bald“ nur deine Serien.'));
 }
+// AniList profile pictures, passed along by the Plan with the group (only from AniList's own image host)
+const pictureOf = name => { const p=(readJson('hub.today.v1')?.people||[]).find(x=>x?.name===name); return /^https:\/\/s4\.anilist\.co\//.test(p?.avatar||'')?p.avatar:''; };
+// put a picture into an initial circle; if it fails to load, the initial stays
+function withPicture(circle,name){
+  const url=pictureOf(name);if(!url)return circle;
+  const img=el('img');img.src=url;img.alt='';img.loading='lazy';img.decoding='async';
+  img.addEventListener('error',()=>{img.remove();circle.classList.remove('has-pic');});
+  circle.classList.add('has-pic');circle.append(img);return circle;
+}
+// your own picture next to "Mein Hub", when the Plan knows it
+function showOwnPicture(){
+  const brand=document.querySelector('header .brand');if(!brand)return;
+  brand.querySelector('.hub-me')?.remove();
+  const person=me();if(!person||!pictureOf(person))return;
+  const pic=withPicture(el('span','hub-avatar hub-me',person.charAt(0).toUpperCase()),person);
+  pic.title=`Du bist ${person}`;pic.style.setProperty('--p',boardColor(person));brand.append(pic);
+}
 function renderAvailability(panel){
   panel.append(header('Wer ist heute dabei','Abwesend →','./?view=week','availability'));
   const snap=readJson('hub.today.v1');
@@ -586,7 +603,7 @@ function renderAvailability(panel){
       avatar.href='./?awayPerson='+encodeURIComponent(p.name)+'&awayDate='+encodeURIComponent(watchDay());
       avatar.title=p.kind==='away'?`${p.name}: Abwesenheit bearbeiten`:`${p.name} als abwesend eintragen`;
       avatar.setAttribute('aria-label',avatar.title);
-      li.append(avatar,el('b','',p.name));
+      li.append(withPicture(avatar,p.name),el('b','',p.name));
       if(p.note)li.append(el('small','',p.note));
       li.title=p.note?`${p.name}: ${p.note}`:`${p.name}: dabei`;
       list.append(li);
@@ -1407,7 +1424,7 @@ function renderBoard(panel){
   const list=el('ul','hub-board-list');
   for(const n of notes){
     const li=el('li','hub-board-note');
-    const avatar=el('span','hub-avatar',String(n.person||'?').charAt(0).toUpperCase());avatar.style.setProperty('--p',boardColor(n.person));avatar.setAttribute('aria-hidden','true');
+    const avatar=withPicture(el('span','hub-avatar',String(n.person||'?').charAt(0).toUpperCase()),n.person);avatar.style.setProperty('--p',boardColor(n.person));avatar.setAttribute('aria-hidden','true');
     const meta=el('span','hub-board-meta');
     meta.append(el('b','',n.person),el('span','',boardWhen(n.at)),el('span','hub-board-until',boardUntilLabel(n.until)));
     const players=boardPlayers();
@@ -1885,6 +1902,7 @@ function render(){
     canvas.append(panel);
   }
   $('hubEmpty').hidden=canvas.children.length>0;
+  showOwnPicture();
   watchContent();if(contentObserver){contentObserver.disconnect();contentObserver.observe(canvas,{childList:true,subtree:true});}
   packWidgets();
   if(editing){
@@ -1926,4 +1944,6 @@ $('hubReset').addEventListener('click',()=>{
   if(!confirm('Widget-Auswahl, Größe und Reihenfolge zurücksetzen? Notiz und Tool-Favoriten bleiben erhalten.'))return;
   widgets=defaults();drop(STORE);render();
 });
+// tells the Plan the Hub is in use here, so it fetches the group's pictures (at most weekly)
+put('hub.seen.v1',String(Date.now()));
 render();

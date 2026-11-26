@@ -1265,6 +1265,41 @@ window.scrollTo(0, Math.max(0, top));
 const showScores = new WeakMap();
 const renderedDayHtml = new WeakMap();
 const HUB_TODAY_KEY = 'hub.today.v1';
+// The group's AniList profile pictures ("Wer ist wer", public), for the Hub. One request for everyone, at most
+// once a week, only while the Hub is in use in this browser (it leaves hub.seen.v1), and after the Plan has drawn.
+// If AniList refuses the combined request (e.g. a private profile), each person is asked once on their own.
+// Someone whose picture can't be read keeps their initial; if none came back, the next visit tries again.
+const GROUP_AVATARS_KEY = 'groupAvatars';
+const anilistPicture = url => /^https:\/\/s4\.anilist\.co\//.test(url || '') ? String(url).slice(0, 300) : '';
+let groupAvatars = (() => { try { const v = JSON.parse(localStorage.getItem(GROUP_AVATARS_KEY)); return v && typeof v === 'object' ? v : {}; } catch { return {}; } })();
+let groupAvatarsAsked = false;
+async function refreshGroupAvatars() {
+  let hubSeen = 0;
+  try { hubSeen = Number(localStorage.getItem('hub.seen.v1')) || 0; } catch {}
+  if (groupAvatarsAsked || Date.now() - hubSeen > 30 * 86400000 || Date.now() - (Number(groupAvatars._at) || 0) < 7 * 86400000) return;
+  groupAvatarsAsked = true;
+  const wanted = Object.entries(profileList || {}).map(([person, list]) =>
+    [person, (Array.isArray(list) ? list : []).find(a => a?.provider === 'anilist' && a.name)?.name]).filter(([, name]) => name).slice(0, 30);
+  if (!wanted.length) return;
+  const next = { _at: Date.now() };
+  try {
+    const vars = wanted.map((_, i) => `$n${i}: String`).join(', ');
+    const fields = wanted.map((_, i) => `p${i}: User(name: $n${i}) { avatar { medium } }`).join(' ');
+    const d = await anilist(`query (${vars}) { ${fields} }`, Object.fromEntries(wanted.map(([, name], i) => ['n' + i, name])), undefined, { retries: 0, timeout: 8000 });
+    wanted.forEach(([person], i) => { const url = anilistPicture(d?.['p' + i]?.avatar?.medium); if (url) next[person] = url; });
+  } catch {
+    for (const [person, name] of wanted) {
+      try {
+        const d = await anilist('query ($name: String) { User(name: $name) { avatar { medium } } }', { name }, undefined, { retries: 0, timeout: 8000 });
+        const url = anilistPicture(d?.User?.avatar?.medium); if (url) next[person] = url;
+      } catch {}
+    }
+  }
+  if (Object.keys(next).length < 2) return;
+  groupAvatars = next;
+  try { localStorage.setItem(GROUP_AVATARS_KEY, JSON.stringify(next)); } catch {}
+  publishHubToday();
+}
 function publishHubToday() {
   try {
     const dayEls = [...document.querySelectorAll('#list .day[data-date]')];
@@ -1301,7 +1336,8 @@ function publishHubToday() {
       : [];
     const people = planPeople.filter(name => typeof name === 'string' && name.trim() &&
       !headerLabels.has(name.trim().toLocaleLowerCase('de'))).slice(0, 40)
-      .map(name => ({ name, color: /^#[0-9a-f]{6}$/i.test(colors.get(name) || '') ? colors.get(name) : '', ...awayOf.get(name) }));
+      .map(name => ({ name, color: /^#[0-9a-f]{6}$/i.test(colors.get(name) || '') ? colors.get(name) : '',
+        avatar: anilistPicture(groupAvatars?.[name]), ...awayOf.get(name) }));
     const todaysDelays = (typeof delays !== 'undefined' && Array.isArray(delays) ? delays : []).filter(x => x.day === date).slice(0, 8)
       .map(x => ({ title: String(x.title || x.show || '').slice(0, 120), minutes: Number(x.minutes) || 0, reason: String(x.reason || '').slice(0, 80) }));
     // Include a small daily coordination summary from the same loaded Plan data.
