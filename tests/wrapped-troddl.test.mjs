@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 // Wrapped (group view): Troddl cards for the season, pen names only; not in a person's Wrapped
 const source=readFileSync(new URL('../wrapped.js',import.meta.url),'utf8');
-const part=source.slice(source.indexOf('const WRAPPED_SPLIT='),source.indexOf('async function wrappedRender('));
+const mappings=readFileSync(new URL('../member-mappings.js',import.meta.url),'utf8');
+const part=source.slice(source.indexOf('const wrappedParticipants='),source.indexOf('async function wrappedRender('));
 const load=troddl=>new Function('troddl',`
+ ${mappings}
  const wrappedSafe=String, savedGroupCode=()=>'', config=async()=>({previewVotesUrl:'https://votes.test'});
  const wrappedRank=items=>items.map(([a,b])=>a+': '+b).join(' | '), wrappedMetrics=items=>items.map(([a,b])=>a+' '+b).join(' | ');
  const asked=[]; const fetch=async url=>{asked.push(url);return {ok:true,json:async()=>url.includes('/troddl')?troddl:{}};};

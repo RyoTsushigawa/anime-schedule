@@ -184,7 +184,7 @@ function wrappedDraw(cards) {
 }
 // Börse and Awards from the votes helper (only what everyone may see: the ranking, and the ballots after "Auflösen").
 // MaRyo is one plan for two people, who trade and vote each on their own.
-const WRAPPED_SPLIT={MaRyo:['Marvin','Ryo']};
+const wrappedParticipants=person=>MemberMappings.individualParticipants(person,{alphabetical:true});
 const WRAPPED_POINTS=[12,10,8];
 async function wrappedHelper(path){
   const settings=await config();
@@ -222,7 +222,7 @@ function wrappedTroddl(reviews,season){
   return {reviews:mine.length,rated,critics,debate:debate&&debate.gap>=15?debate:null};
 }
 async function wrappedGroupCards(season,person,shared){
-  const who=person?(WRAPPED_SPLIT[person]||[person]):null,cards=[];
+  const who=person?wrappedParticipants(person):null,cards=[];
   const [stocks,awards,troddl]=await Promise.all([wrappedHelper('/stocks?season='+encodeURIComponent(season)).catch(()=>null),wrappedHelper('/awards?season='+encodeURIComponent(season)).catch(()=>null),
     who?null:wrappedHelper('/troddl').catch(()=>null)]);
   const board=stocks?.ranking||[];
