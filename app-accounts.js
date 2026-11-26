@@ -425,7 +425,7 @@ if (id === 'moveButtons') syncMoveEditor();
 // Settings export/import: only display choices travel, never logins, the GitHub key or cached data.
 const EXPORTED_SETTINGS = ['theme', 'accent', 'accentNow', 'time', 'sort', 'density', 'textsize', 'contrast', 'servicePriority', 'view', 'mode', 'soloPerson', 'ownPerson', 'people',
   'who', 'personalShows', 'behind', 'hideWatched', 'hideEmptyDays', 'personInBar', 'soloLaterButtons', 'markOnOpen', 'dropButtons', 'dropAlways', 'moveButtons', 'singleEpisodes', 'primeChoices', 'fallbackSources', 'covers',
-  'notListedOpen', 'listProvider', 'anilistUser', 'recentSearches'];
+  'notListedOpen', 'listProvider', 'anilistUser', 'recentSearches', 'planDropSync'];
 {
   const select = $('servicePriority');
   select.replaceChildren(...SERVICES.filter(sv => sv.main).map(sv => new Option(sv.label, sv.label)));
@@ -448,18 +448,36 @@ $('settingsReset').onclick = () => {
   for (const key of DISPLAY_SETTINGS) stash.drop(key);
   location.reload();
 };
+// Restore only known settings. If storage fills up halfway through, undo the
+// applied changes rather than silently leaving a mixture of configurations.
+function restoreSettings(data, storage=localStorage) {
+ if(data?.app!=='anime-schedule'||data.version!==1||!data.settings||typeof data.settings!=='object'||Array.isArray(data.settings))throw new Error('keine unterstützte Einstellungsdatei');
+ const take=Object.entries(data.settings).filter(([k,v])=>EXPORTED_SETTINGS.includes(k)&&typeof v==='string'&&v.length<4000&&(k!=='planDropSync'||['0','1'].includes(v)));
+ if(!take.length)throw new Error('nichts zu übernehmen');
+ const before=new Map(take.map(([k])=>[k,storage.getItem(k)]));
+ const applied=[];
+ try{
+  for(const [k,v] of take){storage.setItem(k,v);applied.push(k);}
+ }catch(error){
+  let rollbackFailed=false;
+  for(const k of applied.reverse()){
+   try{const v=before.get(k);if(v===null)storage.removeItem(k);else storage.setItem(k,v);}catch{rollbackFailed=true;}
+  }
+  if(rollbackFailed)throw new Error('Speicherfehler: Einstellungen teilweise geändert. Bitte erneut prüfen.');
+  throw error;
+ }
+ return take.length;
+}
 $('settingsImport').onclick = () => $('settingsFile').click();
 $('settingsFile').onchange = async () => {
   const file = $('settingsFile').files[0];
   $('settingsFile').value = '';
   if (!file) return;
   try {
+    if(file.size>256*1024)throw new Error('Datei zu groß (maximal 256 KB)');
     const data = JSON.parse(await file.text());
-    if (data?.app !== 'anime-schedule' || typeof data.settings !== 'object') throw new Error('keine Einstellungsdatei');
-    const take = Object.entries(data.settings).filter(([k, v]) => EXPORTED_SETTINGS.includes(k) && typeof v === 'string' && v.length < 4000);
-    if (!take.length) throw new Error('nichts zu übernehmen');
-    for (const [k, v] of take) localStorage.setItem(k, v);
-    notice(`${take.length} Einstellungen übernommen. Die Seite lädt neu …`);
+    const count=restoreSettings(data);
+    notice(`${count} Einstellungen übernommen. Die Seite lädt neu …`);
     setTimeout(() => location.reload(), 900);
   } catch (e) { notice(`Import fehlgeschlagen: ${e.message}.`); }
 };
