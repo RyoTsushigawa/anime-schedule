@@ -1,0 +1,1312 @@
+{
+ "key": "winter-2027",
+ "name": "Winter 2027",
+ "start": "2027-01-01",
+ "end": "2027-04-01",
+ "status": "laufend",
+ "plan": null,
+ "catalog": {
+  "tab": "Winter 2027",
+  "gid": "966052173",
+  "people": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Maria",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Quecks",
+   "Ceddl",
+   "Matthias",
+   "Sophie"
+  ],
+  "hiddenPeople": [
+   "Maria"
+  ],
+  "shows": [
+   {
+    "title": "Marronnier Oukoku no Shichinin no Kishi",
+    "alt": "The Seven Knights of the Marronnier Kingdom",
+    "start": "2026-10-03",
+    "weekday": "sa",
+    "time": "11:25",
+    "platform": "AM",
+    "e": [
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kyouran Reijou Nia Liston: Byoujaku Reijou ni Tensei shita Kamigoroshi no Bujin no Karei naru Musouroku",
+    "alt": "Nia Liston: The Merciless Maiden",
+    "start": "2026-10-06",
+    "weekday": "di",
+    "time": "14:25",
+    "e": [
+     "Ja",
+     "Wenn Belly dabei ist",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Magic Knight Rayearth (2026)",
+    "start": "2026-10-07",
+    "weekday": "mi",
+    "time": "16:45",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Majutsu wo Kiwamete Tabi ni Deta Tensei Elf, Moteamashita Jumyou de Ikeru Densetsu to Naru",
+    "alt": "The Reincarnated Elf Left on a Journey to Master His Magic and With His Extra Lifespan Became a Living Legend",
+    "start": "2026-12-30",
+    "weekday": "mi",
+    "time": "16:00",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Zombie no Afureta Sekai de Ore dake ga Osowarenai",
+    "alt": "In a World Full of Zombies I'm the Only One Who Doesn't Get Attacked",
+    "start": "2027-01-01",
+    "weekday": "fr",
+    "time": "17:00",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Himekishi-sama no Himo",
+    "alt": "The Kept Man of the Princess Knight",
+    "start": "2027-01-03",
+    "weekday": "so",
+    "time": "15:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Mairimashita! Iruma-kun: If Episode of Mafia",
+    "alt": "Welcome to Demon School! Iruma-kun: IruMafia Edition",
+    "start": "2027-01-04",
+    "weekday": "mo",
+    "time": "15:00",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Shin Oishinbo",
+    "start": "2027-01-04",
+    "weekday": "mo",
+    "time": "18:00",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made: Meiwaku wo Kakenai You ni Shite Kimashita ga, Tsuihou sareta node Suki ni Ikiru Koto ni Shimashita",
+    "alt": "Magical Buffs: The Support Caster is Stronger Than He Realized!",
+    "start": "2027-01-04",
+    "weekday": "mo",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Mera × Death: Shinigami to Boku no Ijou na Koi",
+    "alt": "Mera × Death: The Strange Love Between Me and the Reaper",
+    "start": "2027-01-04",
+    "weekday": "mo",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Isekai Tensei Soudouki",
+    "alt": "Multi-mind Mayhem",
+    "start": "2027-01-06",
+    "weekday": "mi",
+    "time": "14:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kekkaishi no Ichirinka",
+    "alt": "Bride of the Barrier Master",
+    "start": "2027-01-06",
+    "weekday": "mi",
+    "time": "15:00",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Gacha wo Mawashite Nakama wo Fuyasu: Saikyou no Bishoujo Gundan wo Tsukuriagero",
+    "alt": "Gacha Girls Corps",
+    "start": "2027-01-07",
+    "weekday": "do",
+    "time": "13:25",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "CHARISMA",
+    "start": "2027-01-07",
+    "weekday": "do",
+    "time": "15:56",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Boukensha License wo Hakudatsu sareta Ossan dakedo, Manamusume ga Dekita node Nonbiri Jinsei wo Ouka suru",
+    "alt": "I Lost My Adventurer's License, but It's Fine Because I Have an Adorable Daughter Now",
+    "start": "2027-01-07",
+    "weekday": "do",
+    "time": "16:00",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Jirai nan desu ka? Chihara-san",
+    "alt": "Are You a Landmine, Chihara-san?",
+    "start": "2027-01-07",
+    "weekday": "do",
+    "time": "16:26",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Isekai Munchkin: HP1 no Mama de Saikyou Saisoku Dungeon Kouryaku",
+    "alt": "Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP!",
+    "start": "2027-01-07",
+    "weekday": "do",
+    "time": "16:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kininatteru Hito ga Otoko ja Nakatta",
+    "alt": "The Guy She Was Interested In Wasn't a Guy At All",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "time": "15:00",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "BLESS",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "time": "15:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "BanG Dream! MyGO!!!!! // Ave Mujica",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "time": "15:30",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kakunaru Ue wa",
+    "alt": "Now That We Draw",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "time": "16:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Historie",
+    "alt": "Historié",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "time": "17:23",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "CARDFIGHT!! VANGUARD Veil Lift",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Shin Samurai-den YAIBA 2nd Season",
+    "alt": "YAIBA: Samurai Legend Season 2",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "09:30",
+    "e": [
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Yuukyuu no Gusha Asley no, Kenja no Susume",
+    "alt": "The Eternal Fool's Words of Wisdom: A Pawsitively Fantastic Adventure",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "14:00",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kizuguchi to Houtai",
+    "alt": "Wound & Bandage",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "15:00",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Akane-banashi Season 2",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "15:30",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Allein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "MASHLE Sanma Taisou Shinkakusha Saishu Shiken-hen",
+    "alt": "MASHLE: MAGIC AND MUSCLES The Tri-Magicathlon Divine Visionary Final Exam Arc",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "16:00",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "The Fable 2nd Season",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "16:55",
+    "e": [
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Pen to Wappa to Jijitsukon",
+    "alt": "A Pen, Handcuffs, and a Common-Law Marriage",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "17:00",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Peropero Sparkles",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "23:00",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kaketa Tsuki no Mercedes",
+    "alt": "Mercedes and the Waning Moon",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "time": "08:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Shangri-La Frontier 3rd Season",
+    "alt": "Shangri-La Frontier Season 3",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "time": "09:00",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Love Live! Hasunosora Jogakuin School Idol Club",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "time": "14:30",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "SAKAMOTO DAYS Season 2",
+    "start": "2027-01-18",
+    "weekday": "mo",
+    "time": "16:00",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Vielleicht",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Spirit Circle",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru Season2",
+    "alt": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat Season2",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Isekai de Cheat Skill wo Te ni Shita Ore wa, Genjitsu Sekai wo mo Musou Suru ~Level Up wa Jinsei wo Kaeta~ 2nd Season",
+    "alt": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too Season 2",
+    "e": [
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
+    "alt": "Medaka Kuroiwa is Impervious to My Charms Season 2",
+    "e": [
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "One-Punch Man Season 3 Cour 2",
+    "alt": "One-Punch Man Season 3 Part 2",
+    "e": [
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Isshiki-san wa Koi wo Shiritai.",
+    "alt": "Isshiki-san Wants to Know About Love",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "MARRIAGETOXIN Season 2",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Futsutsuka na Akujo dewa Gozaimasu ga ~Suuguu Chouso Torikae Den~ Cour 2",
+    "alt": "Though I Am an Inept Villainess Cour 2",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Doukyo Shiteiru Kensei no Onna Shishou ga Kawaisugite Mainichi Shiawase desu",
+    "alt": "My Sword Saint Master Is Too Cute to Live With!",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Vielleicht",
+     "Default"
+    ]
+   },
+   {
+    "title": "Sudachi no Maoujou",
+    "alt": "The Fledgling Demon Lord's Starter Shop",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Shishite Ikiru SSS-kyuu Hunter",
+    "alt": "SSS-Class Revival Hunter",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
+    "alt": "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Game Sekai Tensei \"Dankatsu\": Gamer wa \"Dungeon Shuukatsu no Susume\" wo \"Hajime kara\" Play suru",
+    "alt": "Reincarnation in the Game World Dankatsu: Game Addict Plays \"Encouragement for Job Hunting in Dungeons\" from a \"New Game\"",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Giant Ojou-sama",
+    "alt": "GIANT OJOSAMA",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Arafoo Kenja no Isekai Seikatsu Nikki",
+    "alt": "The Diary of a Middle-Aged Sage's Carefree Life in Another World",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Golden Kamuy (Saishuushou): Bousou ressha-hen",
+    "alt": "Golden Kamuy Final Season: Runaway Train Arc",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Matsurika Kanriden",
+    "alt": "Tales of Matsurika: The Girl Who Never Forgets",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Shin no Seijo de Aru Watashi wa Tsuihou saremashita. Dakara Kono Kuni wa Mou Owari desu",
+    "alt": "Because I, the True Saint, was Banished, that Country is Done For!",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Sekiro: No Defeat (TV)",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Vielleicht",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Hirayasumi",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Dengeki Daisy",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Vielleicht",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "ARCANADEA",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "MURCIÉLAGO",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kaze wo Tsugu Mono",
+    "alt": "Inherit the Winds",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Ore to Yu nii!",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
+    "alt": "Red Riding Hood: A Detective Story",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Ramen Akaneko Season 2",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Everyday Host (Sequel)",
+    "alt": "Everyday HOST CLUB (Sequel)",
+    "e": [
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tsugumi Project",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Nabe ni Dangan wo Ukenagara",
+    "alt": "Getting Shots on a Frying Pan",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Isekai Douraku ni Akitara",
+    "alt": "Living It Up in Another World Until I Get Bored",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Aoharu Once More",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Ookami to Koushinryou MERCHANT MEETS THE WISE WOLF 2nd Season",
+    "alt": "Spice and Wolf: MERCHANT MEETS THE WISE WOLF Season 2",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   }
+  ],
+  "header": [
+   "Sort",
+   "Slot",
+   "Anime Titel",
+   "Eng Anime Titel",
+   "Startdatum",
+   "Wo",
+   "Tag",
+   "Uhrzeit",
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Maria",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Quecks",
+   "Ceddl",
+   "Matthias",
+   "Sophie"
+  ],
+  "timed": true
+ },
+ "history": {
+  "recordedSince": null,
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst; davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}

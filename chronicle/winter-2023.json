@@ -1,0 +1,1422 @@
+{
+ "key": "winter-2023",
+ "name": "Winter 2023",
+ "start": "2023-01-01",
+ "end": "2023-04-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Winter 2023",
+  "gid": "691339663",
+  "people": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl",
+   "Terra",
+   "Blue"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Fate/strange Fake - Whispers of Dawn-",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Ayakashi Triangle",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Bofuri 2",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Bungo Stray Dogs 4",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE"
+    ]
+   },
+   {
+    "title": "Grace of the Gods 2",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Nagatoro 2",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "The Latest on Tsundere Villainess Lieselotte",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Farming in Another World",
+    "alt": "Isekai Nonbiri Nouka",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Giant Beasts of Ars",
+    "alt": "Ars no Kyojuu",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "handyman Saitou in Another World",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "High Card",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE"
+    ]
+   },
+   {
+    "title": "Hikari no Ou",
+    "e": [
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "in/Spectre 2",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "\"ippon\" aggain!",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Kaiko Sareta Ankoku Heishi (30-dai) no Slow na Second Life",
+    "e": [
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Kaina of the Great Snow Sea",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Kubo Won't let me be invisible",
+    "alt": "Kubo-san wa Mob wo Yurusanai",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "My Life as Inukai-san's Dog",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Nier Automata Ver 1.1a",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE"
+    ]
+   },
+   {
+    "title": "Nijiyon Animation",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "ONIMAI: I'm now your Sister",
+    "alt": "Oniichan wa Oshimai!",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Reborn to Master the Blade: From Hero-King to Extraordinary Squire",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Saving 80,000 Gold in Another World for my Retirement",
+    "e": [
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "The Angel next Door Spoils me Rotton",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Iceblade Sorcerer Shall Rule the World",
+    "alt": "Hyouken no Majutsushi ga Sekai wo Suberu: Sekai Saikyou no Majutsushi de Aru Shounen wa, Majutsu Gakuin ni Nyuugaku suru",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Ice Guy and his Cool Female Colleague",
+    "alt": "Koori Zokusei Danshi to Cool na Douryou Joshi",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "VOLDIGOAT S2",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE"
+    ]
+   },
+   {
+    "title": "The Reincarnation of the Strongest Exorcist in Another World",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "The tale of outcasts",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "The Vampire dies in no Time 2",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Tokyo Revengers 2",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Tomo-chan is a Girl",
+    "alt": "Tomo-chan wa Onnanoko!",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Tsurune S2",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Vinland Saga S2",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   }
+  ],
+  "header": [
+   "Crunch/Pirat",
+   "Anime Titel",
+   "Anime Titel JP",
+   "Air Date",
+   "Wochentag",
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl",
+   "Terra",
+   "Blue"
+  ],
+  "source": "plan",
+  "timed": false
+ },
+ "catalog": {
+  "tab": "Liste Winter 2023",
+  "gid": "1385528256",
+  "people": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl",
+   "Terra",
+   "Blue",
+   "Rene"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Itai no wa Iya nano de Bougyoryoku ni Kyokufuri Shitai to Omoimasu. 2",
+    "weekday": "mi",
+    "time": "11:01",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Hikari no Ou",
+    "weekday": "sa",
+    "time": "14:01",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kyokou Suiri Season 2",
+    "weekday": "so",
+    "time": "08:01",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Maou Gakuin no Futekigousha: Shijou Saikyou no Maou no Shiso, Tensei shite Shison-tachi no Gakkou e Kayou II",
+    "weekday": "sa",
+    "time": "07:01",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "The Legend of Heroes: Sen no Kiseki - Northern War",
+    "weekday": "fr",
+    "time": "06:01",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kamitachi ni Hirowareta Otoko 2",
+    "weekday": "so",
+    "time": "08:01",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "HIGH CARD",
+    "weekday": "mo",
+    "time": "09:01",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Vinland Saga SEASON 2",
+    "weekday": "mo",
+    "time": "09:01",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Mou Ippon!",
+    "weekday": "so",
+    "time": "08:01",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Ningen Fushin no Boukensha-tachi ga Sekai wo Sukuu you desu",
+    "weekday": "di",
+    "time": "03:01",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Cardfight!! Vanguard: will+Dress Season 2",
+    "weekday": "sa",
+    "time": "14:01",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Sugar Apple Fairy Tale",
+    "weekday": "fr",
+    "time": "06:01",
+    "e": [
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Ijiranaide, Nagatoro-san 2nd Attack",
+    "weekday": "sa",
+    "time": "07:01",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "TECHNOROID: OVERMIND",
+    "weekday": "mi",
+    "time": "04:01",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Bungou Stray Dogs 4th Season",
+    "weekday": "mi",
+    "time": "04:01",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Mononogatari",
+    "weekday": "mo",
+    "time": "09:01",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Eiyuu-ou, Bu wo Kiwameru Tame Tenseisu: Soshite, Sekai Saikyou no Minarai Kishi♀",
+    "weekday": "mo",
+    "time": "09:01",
+    "e": [
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Ayakashi Triangle",
+    "weekday": "mo",
+    "time": "09:01",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tokyo Revengers: Seiya Kessen-hen",
+    "weekday": "sa",
+    "time": "07:01",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Kyuuketsuki Sugu Shinu 2",
+    "weekday": "mo",
+    "time": "09:01",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tsundere Akuyaku Reijou Liselotte to Jikkyou no Endou-kun to Kaisetsu no Kobayashi-san",
+    "weekday": "fr",
+    "time": "06:01",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Otonari no Tenshi-sama ni Itsunomanika Dame Ningen ni Sareteita Ken",
+    "weekday": "sa",
+    "time": "07:01",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Benriya Saitou-san, Isekai ni Iku",
+    "weekday": "so",
+    "time": "08:01",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Ooyukiumi no Kaina",
+    "weekday": "mi",
+    "time": "11:01",
+    "e": [
+     "Nein",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Saikyou Onmyouji no Isekai Tenseiki",
+    "weekday": "sa",
+    "time": "07:01",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "NieR:Automata Ver 1.1a",
+    "weekday": "sa",
+    "time": "07:01",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Spy Kyoushitsu",
+    "weekday": "do",
+    "time": "05:01",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Inu ni Nattara Suki na Hito ni Hirowareta.",
+    "weekday": "do",
+    "time": "05:01",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Isekai Nonbiri Nouka",
+    "weekday": "fr",
+    "time": "06:01",
+    "e": [
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Shin Shinka no Mi: Shiranai Uchi ni Kachigumi Jinsei",
+    "weekday": "fr",
+    "time": "13:01",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "D4DJ All Mix",
+    "weekday": "fr",
+    "time": "13:01",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Onii-chan wa Oshimai!",
+    "weekday": "sa",
+    "time": "24:12",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Hyouken no Majutsushi ga Sekai wo Suberu",
+    "weekday": "do",
+    "time": "05:01",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kubo-san wa Mob wo Yurusanai",
+    "weekday": "di",
+    "time": "10:01",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "TRIGUN STAMPEDE",
+    "weekday": "sa",
+    "time": "07:01",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Koori Zokusei Danshi to Cool na Douryou Joshi",
+    "weekday": "di",
+    "time": "03:01",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Nokemono-tachi no Yoru",
+    "weekday": "so",
+    "time": "08:01",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tomo-chan wa Onnanoko!",
+    "weekday": "mi",
+    "time": "04:01",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kaiko sareta Ankoku Heishi (30-dai) no Slow na Second Life",
+    "weekday": "sa",
+    "time": "07:01",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Rougo ni Sonaete Isekai de 8-manmai no Kinka wo Tamemasu",
+    "weekday": "sa",
+    "time": "07:01",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tensei Oujo to Tensai Reijou no Mahou Kakumei",
+    "weekday": "mi",
+    "time": "15:00",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tsurune: Tsunagari no Issha",
+    "weekday": "mi",
+    "time": "04:01",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "UniteUp!",
+    "weekday": "sa",
+    "time": "07:01",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Majutsushi Orphen Hagure Tabi: Urbanrama-hen",
+    "weekday": "mi",
+    "time": "18:01",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Ars no Kyojuu",
+    "weekday": "fr",
+    "time": "06:01",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "REVENGER",
+    "weekday": "do",
+    "time": "05:01",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka IV: Fuka Shou Yakusai-hen",
+    "weekday": "do",
+    "time": "05:01",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Buddy Daddies",
+    "weekday": "fr",
+    "time": "06:01",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "FLAGLIA: Natsuyasumi No Monogatari",
+    "weekday": "mo",
+    "time": "16:01",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tondemo Skill de Isekai Hourou Meshi",
+    "weekday": "di",
+    "time": "10:01",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   }
+  ],
+  "header": [
+   "F",
+   "Anime Titel",
+   "My Anime List ID",
+   "Beschreibung",
+   "Genres",
+   "Studios",
+   "Wochentag",
+   "Uhrzeit",
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl",
+   "Terra",
+   "Blue",
+   "Rene"
+  ],
+  "timed": true
+ },
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03+00:00",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}

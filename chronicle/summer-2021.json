@@ -1,0 +1,597 @@
+{
+ "key": "summer-2021",
+ "name": "Sommer 2021",
+ "start": "2021-07-01",
+ "end": "2021-10-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Summer 2021",
+  "gid": "1069656930",
+  "people": [
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Peach Boy Riverside",
+    "start": "1.7",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Nope",
+     "test",
+     "try",
+     "Yuigahama noises",
+     "Nee",
+     "-",
+     "give it a try",
+     "sagt, wenn's was taugt"
+    ]
+   },
+   {
+    "title": "Scarlet Nexus",
+    "start": "1.7",
+    "time": "15:30",
+    "platform": "W",
+    "e": [
+     "Nope",
+     "-",
+     "try",
+     "Marius noises",
+     "Nein",
+     "-",
+     "nope",
+     "-"
+    ]
+   },
+   {
+    "title": "Higurashi no Naku Koro ni - Sotsu",
+    "start": "1.7",
+    "time": "17:30",
+    "platform": "W",
+    "e": [
+     "##",
+     "Ne du\nDoch du",
+     "maybe later\nUpdate: Zikaden Noises",
+     "Bernkastel noises",
+     "Nope",
+     "-",
+     "ne",
+     "-"
+    ]
+   },
+   {
+    "title": "Bakarina",
+    "start": "2.7",
+    "time": "20:15",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "FUCKYEAH",
+     "Nope",
+     "Bakarina noises",
+     "Ney",
+     "-",
+     "BIG YES",
+     "-"
+    ]
+   },
+   {
+    "title": "Kanojo mo Kanojo",
+    "start": "2.7",
+    "time": "21:00",
+    "platform": "C",
+    "e": [
+     "What a shitshow. See you again next week",
+     "What a shitshow. See you again next week",
+     "try",
+     "Emilia noises",
+     "Sicherlich nicht",
+     "wtf, aber ja gut",
+     "harem guilty pleasure",
+     "test"
+    ]
+   },
+   {
+    "title": "Vanitas no Carte",
+    "start": "2.7",
+    "time": "18:30",
+    "platform": "W",
+    "e": [
+     "Test",
+     "Testo",
+     "test",
+     "Vampire",
+     "Try",
+     "Geil",
+     "trust in Bones, lets test it out",
+     "test"
+    ]
+   },
+   {
+    "title": "RE-MAIN",
+    "start": "3.7",
+    "time": "19:30",
+    "platform": "W",
+    "e": [
+     "Test",
+     "MAKE US FREE, DA SPLASH",
+     "test",
+     "mappa but tbh i dont want to",
+     "Looks gay. Let's try",
+     "-",
+     "I'm in",
+     "ABSO-FUCKING-LUTELY"
+    ]
+   },
+   {
+    "title": "Bokutachi no Remake",
+    "start": "3.7",
+    "platform": "C",
+    "e": [
+     "Bock",
+     "Bock",
+     "was belly sagt",
+     "sagt mir bescheid wenn der mein stuffs is",
+     "Ich probier",
+     "Yeah!",
+     "i want it to be Relife + Rene",
+     "sagt bescheid"
+    ]
+   },
+   {
+    "title": "Kageki Shoujo!!",
+    "start": "3.7",
+    "time": "18:00",
+    "platform": "W",
+    "e": [
+     "Yes",
+     "Yes",
+     "was belly sagt",
+     "tell me if gud",
+     "Was Marius sagt",
+     "-",
+     "Yes",
+     "-"
+    ]
+   },
+   {
+    "title": "Shinigami Bocchan to Kuro Maid",
+    "start": "4.7",
+    "time": "15:30",
+    "platform": "W",
+    "e": [
+     "Test",
+     "Test",
+     "try",
+     "sagt mir bescheid wenn der mein stuffs is",
+     "Das klingt so dumm ich probiers",
+     "burn it with fire",
+     "nope",
+     "-"
+    ]
+   },
+   {
+    "title": "Tantei wa Mou, Shindeiru.",
+    "start": "4.7",
+    "time": "15:30",
+    "platform": "W",
+    "e": [
+     "Test",
+     "Sieht aus wie ne Shitshow lets go",
+     "try",
+     "",
+     "Uuuuhhhmm... Nee du\nUpdate: Uuuuhhhmm... Doch du",
+     "?",
+     "joa",
+     "ja"
+    ]
+   },
+   {
+    "title": "Realist Hero",
+    "start": "4.7",
+    "platform": "C",
+    "e": [
+     "out",
+     "out",
+     "Try",
+     "Rem + Subaru main cast",
+     "ICH HASSE ISEKAIS! ICH HASSE ISEKAIS! ICH HASSE ISEKAIS!",
+     "Admin, yo",
+     "test eher nee",
+     "-"
+    ]
+   },
+   {
+    "title": "Uramichi Oniisan",
+    "start": "5.7",
+    "time": "18:00",
+    "platform": "W",
+    "e": [
+     "Urgh",
+     "Maybe",
+     "try",
+     "ESCANOR",
+     "Aye",
+     "-",
+     "ne",
+     "3-ep test"
+    ]
+   },
+   {
+    "title": "That Time I got Reincarnated as a Slime",
+    "start": "6.7",
+    "platform": "C",
+    "e": [
+     "FUCK YEAH",
+     "Y E S",
+     "maybe later",
+     "no",
+     "Negativ",
+     "-",
+     "YES YES YES YES YES YES + Rene",
+     "Check"
+    ]
+   },
+   {
+    "title": "Drugstore in Another World: The Slow Life of a Cheat Pharmacist",
+    "start": "7.7",
+    "platform": "c",
+    "e": [
+     "Test",
+     "Yes",
+     "Einfach nein",
+     "no",
+     "Muss ich mich wiederholen?",
+     "-",
+     "test",
+     "test"
+    ]
+   },
+   {
+    "title": "Tsuki ga Michibiku Isekai Douchuu",
+    "start": "7.7",
+    "platform": "C",
+    "e": [
+     "Sorry Akarin i cant",
+     "nope",
+     "try",
+     "gud or shit",
+     "Ich schwöre bei Allah, alhamdulillah, warum strafst du mich mit ISEKAIS? Was hab ich dir getan?",
+     "-",
+     "DK hat mich überzeugt",
+     "sagt bescheid"
+    ]
+   },
+   {
+    "title": "Kobayashi-san Chi no Maid Dragon S",
+    "start": "7.7",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "Yes",
+     "nope",
+     "no",
+     "Nein",
+     "-",
+     "AYE +Rene",
+     "Check"
+    ]
+   },
+   {
+    "title": "Shiroi Suna no Aquatope",
+    "start": "8.7",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "absolut ja",
+     "was belly sagt",
+     "tell me if gud",
+     "Ja, doch",
+     "FISCHE, yeah",
+     "yes + Rene",
+     "looks pwetty"
+    ]
+   },
+   {
+    "title": "Meikyuu Black Company",
+    "start": "9.7",
+    "time": "16:00",
+    "platform": "W",
+    "e": [
+     "Maybe",
+     "Maybe",
+     "Tell if gud",
+     "DAS IST HAWK",
+     "ICH BIN NICHT AN SEASONAL ISEKAIS INTERESSIERT!!!!!!!!!?!",
+     "-",
+     "test",
+     "-"
+    ]
+   },
+   {
+    "title": "LL Superstar",
+    "start": "11.7",
+    "time": "20:00",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "Yes",
+     "Die anderen zwingen mich eh wieder\nMarius Edit: was die anderen sagen",
+     "Suwawa noises",
+     "Muss ich? Update: Ich muss.",
+     "-",
+     "biggest pass",
+     "was rei sagt +2"
+    ]
+   },
+   {
+    "title": "Deatte 5-byou de Battle",
+    "start": "12.7",
+    "platform": "C",
+    "e": [
+     "Test",
+     "Test",
+     "test",
+     "test",
+     "Nein.",
+     "-",
+     "test",
+     "-"
+    ]
+   },
+   {
+    "title": "Sonny Boy",
+    "start": "15.7",
+    "time": "18:30",
+    "platform": "W",
+    "e": [
+     "Test",
+     "Test",
+     "Spuder in anders",
+     "AOI YUUKI",
+     "Uuuuhhhmm... Let's try it",
+     "?",
+     "very much in + Rene",
+     "will check it out"
+    ]
+   },
+   {
+    "title": "Seirei Gensouki",
+    "start": "6.7",
+    "platform": "C",
+    "e": [
+     "Test",
+     "T O M O R I N",
+     "tell if gud",
+     "aha ryo",
+     "Nein.",
+     "test",
+     "test",
+     "-"
+    ]
+   },
+   {
+    "title": "Kaizoku Oujo",
+    "start": "14.8",
+    "platform": "C",
+    "e": [
+     "Test",
+     "",
+     "test",
+     "AOI YUUKI",
+     "EIN JUNGES MÄDCHEN, DAS SICH GEGEN DIE BRITISCHE ARMEE WENDET??? 100%",
+     "",
+     "I wanna watch + Rene",
+     "-"
+    ]
+   },
+   {
+    "title": "D_Cide Traumerei The Animation",
+    "start": "10.7",
+    "platform": "C",
+    "e": [
+     "Test",
+     "Test",
+     "try",
+     "AOI YUUKI",
+     "Test",
+     "-",
+     "evtl",
+     "-"
+    ]
+   },
+   {
+    "title": "Jahy-sama wa Kujikenai!",
+    "start": "31.7",
+    "platform": "C",
+    "e": [
+     "Test",
+     "Test",
+     "nope",
+     "",
+     "Looks criminal. No",
+     "",
+     "eher ne",
+     "test"
+    ]
+   },
+   {
+    "title": "Magia Records S2",
+    "start": "31.7",
+    "e": [
+     "Yes",
+     "Yes",
+     "maybe later",
+     "",
+     "Nein.",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Assault Lily Fruit",
+    "e": [
+     "Yes",
+     "Yes",
+     "",
+     "",
+     "",
+     "",
+     "pass",
+     "-"
+    ]
+   },
+   {
+    "title": "Tonikaku",
+    "start": "18.8",
+    "e": [
+     "Yes",
+     "yes",
+     "yes",
+     "",
+     "",
+     "",
+     "HAIL YES",
+     "-"
+    ]
+   },
+   {
+    "title": "BanG Dream! Film Live 2nd Stage",
+    "e": [
+     "Wenns dann mal da ist",
+     "Yes",
+     "",
+     "",
+     "",
+     "",
+     "nope",
+     "-"
+    ]
+   },
+   {
+    "title": "Boku no Hero Academia the Movie 3: World Heroes' Mission",
+    "e": [
+     "Wenns dann mal da ist",
+     "Yes",
+     "yes",
+     "",
+     "Ayo",
+     "yo",
+     "",
+     "-"
+    ]
+   },
+   {
+    "title": "Cider no You ni Kotoba ga Wakiagaru",
+    "start": "22.7",
+    "e": [
+     "",
+     "Yes",
+     "",
+     "",
+     "Ja",
+     "",
+     "",
+     "yes"
+    ]
+   },
+   {
+    "title": "Kiniro Mosaic: Thank You!!",
+    "e": [
+     "Wenns dann mal da ist",
+     "Yes",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "?"
+    ]
+   },
+   {
+    "title": "Misaki no Mayoiga",
+    "e": [
+     "",
+     "Yes",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "-"
+    ]
+   },
+   {
+    "title": "Nanatsu no Taizai Movie 2: Hikari ni Norowareshi Mono-tachi",
+    "e": [
+     "",
+     "Yes",
+     "hell yea",
+     "",
+     "",
+     "",
+     "",
+     "-"
+    ]
+   },
+   {
+    "title": "Ryuu to Sobakasu no Hime",
+    "e": [
+     "",
+     "Maybe",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "-"
+    ]
+   },
+   {
+    "title": "Shika no Ou: Yuna to Yakusoku no Tabi",
+    "e": [
+     "",
+     "Maybe",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "-"
+    ]
+   }
+  ],
+  "header": [
+   "Uhrzeit",
+   "Crunch/Waka",
+   "Anime Titel",
+   "Tag für Start",
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl"
+  ],
+  "source": "list",
+  "timed": true
+ },
+ "catalog": null,
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03+00:00",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}

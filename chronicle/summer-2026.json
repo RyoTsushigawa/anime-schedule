@@ -1,0 +1,2657 @@
+{
+ "key": "summer-2026",
+ "name": "Sommer 2026",
+ "start": "2026-07-01",
+ "end": "2026-10-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Guckplan Summer 2026",
+  "gid": "1308590072",
+  "people": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Maria",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Quecks",
+   "Ceddl",
+   "Sophie"
+  ],
+  "hiddenPeople": [
+   "Maria"
+  ],
+  "shows": [
+   {
+    "title": "Yani Neko",
+    "alt": "Chainsmoker Cat",
+    "start": "2026-07-02",
+    "weekday": "do",
+    "order": "B",
+    "slot": "1",
+    "platform": "N",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Ibitte Konai Gibo to Gishi",
+    "alt": "My Stepmother and Stepsisters Aren’t Wicked",
+    "start": "2026-07-08",
+    "weekday": "mi",
+    "slot": "1",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Uchi no Otouto-domo ga Sumimasen",
+    "alt": "Sorry About My Little Brothers",
+    "start": "2026-07-03",
+    "weekday": "fr",
+    "time": "19:00",
+    "slot": "1",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Okinawa 3",
+     "Okinawa 3",
+     "Nein",
+     "Okinawa 3",
+     "Nein",
+     "Vielleicht"
+    ]
+   },
+   {
+    "title": "Neko to Ryuu",
+    "alt": "The Cat and the Dragon",
+    "start": "2026-06-27",
+    "weekday": "sa",
+    "time": "19:00",
+    "slot": "1",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tenkou-saki no Seiso Karen na Bishoujo ga, Mukashi Danshi to Omotte Issho ni Asonda Osananajimi Datta Ken",
+    "alt": "Oh Boy, Was I Wrong About Her",
+    "start": "2026-07-06",
+    "weekday": "mo",
+    "slot": "1",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht"
+    ]
+   },
+   {
+    "title": "Mujikaku Seijo wa Kyou mo Muishiki ni Chikara wo Tare Nagasu",
+    "alt": "The Oblivious Saint Can't Contain Her Power",
+    "start": "2026-06-30",
+    "weekday": "di",
+    "time": "19:00",
+    "slot": "1",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kore Kaite Shine",
+    "alt": "Draw This, Then Die!",
+    "start": "2026-07-03",
+    "weekday": "fr",
+    "time": "19:30",
+    "slot": "2",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Dogulwang",
+    "alt": "Tomb Raider King",
+    "start": "2026-07-08",
+    "weekday": "mi",
+    "slot": "2",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Super no Ura de Yani Suu Futari",
+    "alt": "Smoking Behind the Supermarket with You",
+    "start": "2026-07-09",
+    "weekday": "do",
+    "slot": "2",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Dara-san",
+     "Default",
+     "Ja",
+     "Dara-san",
+     "Dara-san",
+     "Allein",
+     "Allein",
+     "Ja"
+    ]
+   },
+   {
+    "title": "MEBIUS DUST",
+    "start": "2026-07-09",
+    "weekday": "do",
+    "platform": "C",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Reiwa no Dara-san",
+    "alt": "Dara-san of Reiwa",
+    "start": "2026-07-02",
+    "weekday": "do",
+    "platform": "C",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Otome Kaijuu Caraméliser",
+    "alt": "KAIJU GIRL CARAMELISE",
+    "start": "2026-07-02",
+    "weekday": "do",
+    "slot": "3",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Vielleicht"
+    ]
+   },
+   {
+    "title": "BanG Dream! YUME∞MITA",
+    "start": "2026-07-02",
+    "weekday": "do",
+    "slot": "4",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tensei shitara Slime Datta Ken 4th Season",
+    "alt": "That Time I Got Reincarnated as a Slime Season 4",
+    "start": "2026-04-03",
+    "weekday": "fr",
+    "time": "20:00",
+    "slot": "3",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Nein",
+     "Allein",
+     "Allein",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Ryoumin 0-nin Start no Henkyou Ryoushu-sama",
+    "alt": "The Frontier Lord Begins with Zero Subjects",
+    "start": "2026-07-03",
+    "weekday": "fr",
+    "platform": "P",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Allein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Nige Jouzu no Wakagimi 2nd Season",
+    "alt": "The Elusive Samurai Season 2",
+    "start": "2026-07-17",
+    "weekday": "fr",
+    "time": "20:30",
+    "slot": "4",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tsuihou sareta Tensei Juukishi wa Game Chishiki de Musou suru",
+    "alt": "The Exiled Heavy Knight Knows How to Game the System",
+    "start": "2026-07-02",
+    "weekday": "fr",
+    "time": "21:00",
+    "slot": "5",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kami no Shizuku",
+    "alt": "The Drops of God",
+    "start": "2026-04-10",
+    "weekday": "fr",
+    "time": "21:30",
+    "slot": "6",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Gaikotsu Kishi-sama, Tadaima Isekai e Odekakechuu II",
+    "alt": "Skeleton Knight in Another World Season 2",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "time": "19:30",
+    "slot": "2",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Allein",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Allein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Grow Up Show ~Himawari no Circus-dan~",
+    "alt": "GROW UP SHOW -Sunflower Circus-",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "time": "20:00",
+    "slot": "3",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Saijo no Osewa: Takane no Hanadarake na Meimonkou de, Gakuin Ichi no Ojousama",
+    "alt": "Rich Girl Caretaker: I'm Secretly the Caregiver of the Most Popular Girl in This Rich Kid School",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "time": "21:30",
+    "platform": "C",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Tenmaku no Jaadugar",
+    "alt": "Jaadugar: A Witch in Mongolia",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "time": "20:30",
+    "slot": "4",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "BLEACH: Sennen Kessen-hen - Kashin-tan -",
+    "alt": "BLEACH: Thousand-Year Blood War - The Calamity -",
+    "start": "2026-07-25",
+    "weekday": "sa",
+    "time": "21:00",
+    "slot": "5",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Cleavatess",
+     "Cleavatess",
+     "Default",
+     "Cleavatess",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Oni no Hanayome",
+    "alt": "The Ogre's Bride",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "time": "21:30",
+    "slot": "6",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Mahou Shoujo Lyrical Nanoha EXCEEDS Gun Blaze Vengeance",
+    "alt": "Magical Girl Lyrical Nanoha EXCEEDS Gun Blaze Vengeance",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "platform": "C",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Allein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Iwamoto-senpai no Suisen\nGaikotsu Kishi-sama, Tadaima Isekai e Odekakechuu II\n\n    ActionAdventureFantasyIsekai\n\nEP1 · Sub - Crunchyroll\n4. Juli 2026 (Time TBD)\nGaikotsu Kishi-sama, Tadaima Isekai e Odekakechuu II\n\n    Aura Studio\n\nJul 4, 2026 at 13:30 CEST\nLight Novel\n? eps × ? min\nBLACK TORCH\n\n    ActionSupernatural\n\nEP1 · Sub - Crunchyroll\n4. Juli 2026 (Time TBD)\nBLACK TORCH\n\n    100studio\n\nJul 4, 2026 at 15:00 CEST\nManga\n? eps × ? min\nIwamoto-senpai no Suisen",
+    "alt": "Recommendation from Mr. Iwamoto",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "time": "22:00",
+    "slot": "7",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Default",
+     "Hananori-san",
+     "Hananori-san",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Vielleicht"
+    ]
+   },
+   {
+    "title": "\"Kimi wo Aisuru Ki wa Nai\" to Itta Jiki Koushaku-sama ga Nazeka Dekiai Shitekimasu",
+    "alt": "The Duke's Son Claims He Won't Love Me Yet Showers Me with Adoration",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "platform": "C",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "BLACK TORCH",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "time": "22:30",
+    "slot": "8",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Vielleicht"
+    ]
+   },
+   {
+    "title": "Kuroneko to Majo no Kyoushitsu",
+    "alt": "The Classroom of a Black Cat and a Witch",
+    "start": "2026-04-12",
+    "weekday": "so",
+    "time": "19:00",
+    "slot": "1",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Ja",
+     "Nein",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Mushoku Tensei Ⅲ: Isekai Ittara Honki Dasu",
+    "alt": "Mushoku Tensei: Jobless Reincarnation Season 3",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "time": "19:30",
+    "slot": "2",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Allein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Futsutsuka na Akujo dewa Gozaimasu ga: Suuguu Chouso Torikae Den",
+    "alt": "Though I Am an Inept Villainess",
+    "start": "2026-07-12",
+    "weekday": "so",
+    "time": "20:00",
+    "slot": "3",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Kaikigumi",
+     "Kaikigumi",
+     "Nein",
+     "Vielleicht"
+    ]
+   },
+   {
+    "title": "Nijuuseiki Denki Mokuroku -Eureka Evrika-",
+    "alt": "Sparks of Tomorrow",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "time": "20:30",
+    "slot": "5",
+    "platform": "N",
+    "e": [
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Tetsunabe no Jan!",
+    "alt": "Iron Wok Jan!",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "time": "21:00",
+    "slot": "6",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Strongest Rearguard",
+     "Default",
+     "Strongest Rearguard",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Sayonara Lara",
+    "alt": "Goodbye, Lara",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "time": "21:30",
+    "slot": "7",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Vielleicht"
+    ]
+   },
+   {
+    "title": "You and I Are Polar Opposites Season 1",
+    "alt": "You and I Are Polar Opposites Season 2",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "time": "22:00",
+    "slot": "8",
+    "platform": "C",
+    "e": [
+     "Allein",
+     "Allein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Let's go KAIKIGUMI",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "platform": "P",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Saikyou Degarashi Ouji no Anyaku Teii Arasoi: Munou wo Enjiru SS Rank Ouji wa Koui Keishousen wo Kage kara Shihai suru",
+    "alt": "The Insipid Prince's Furtive Grab for The Throne",
+    "start": "2026-07-06",
+    "weekday": "mo",
+    "platform": "C",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Buchigire Reijou wa Houfuku wo Chikaimashita. Madousho no Chikara de Sokoku wo",
+    "alt": "A Livid Lady's Guide to Getting Even: How I Crushed My Homeland with My Mighty Grimoires",
+    "start": "2026-07-06",
+    "weekday": "mo",
+    "slot": "2",
+    "platform": "C",
+    "dropped": true,
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Default",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Toumei na Yoru ni Kakeru Kimi to, Me ni Mienai Koi wo Shita.",
+    "alt": "Love Unseen Beneath the Clear Night Sky",
+    "start": "2026-07-06",
+    "weekday": "mo",
+    "slot": "2",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht"
+    ]
+   },
+   {
+    "title": "Honoo no Toukyuujo: Dodge Danko",
+    "alt": "Dodgeball Girl Danko",
+    "start": "2026-07-06",
+    "weekday": "mo",
+    "platform": "P",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Allein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Suterare Seijo no Isekai Gohan Tabi: Kakure Skill de Camping Car wo Shoukan shimashita",
+    "alt": "The Forsaken Saintess and Her Foodie Road Trip in Another World",
+    "start": "2026-07-06",
+    "weekday": "mo",
+    "platform": "P",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "World Is Dancing",
+    "alt": "The World is Dancing",
+    "start": "2026-06-29",
+    "weekday": "mo",
+    "slot": "3",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Grand Blue Season 2",
+    "alt": "Grand Blue Dreaming Season 3",
+    "start": "2026-07-06",
+    "weekday": "mo",
+    "platform": "P",
+    "dropped": true,
+    "e": [
+     "Allein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Allein",
+     "Allein",
+     "Allein",
+     "Allein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tefuda ga Oome no Victoria",
+    "alt": "Victoria of Many Faces",
+    "start": "2026-07-07",
+    "weekday": "di",
+    "time": "19:30",
+    "slot": "2",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Samurai Troopers",
+     "Samurai Troopers",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kimi ga Shinu made Koi wo Shitai",
+    "alt": "I Want to Love You Till Your Dying Day",
+    "start": "2026-07-07",
+    "weekday": "di",
+    "time": "20:00",
+    "slot": "3",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Yoroi Shin Den Samurai Troopers 2nd Cour",
+    "alt": "Yoroi-Shinden Samurai Troopers Cour 2",
+    "start": "2026-07-07",
+    "weekday": "di",
+    "platform": "C",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "THE GHOST IN THE SHELL",
+    "start": "2026-07-07",
+    "weekday": "di",
+    "time": "20:30",
+    "slot": "4",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tai-Ari deshita. ~Ojou-sama wa Kakutou Game Nante Shinai~",
+    "alt": "Young Ladies Don’t Play Fighting Games",
+    "start": "2026-07-07",
+    "weekday": "di",
+    "time": "21:00",
+    "slot": "5",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Sora wa Akai Kawa no Hotori",
+    "alt": "Red River",
+    "start": "2026-07-07",
+    "weekday": "di",
+    "time": "21:30",
+    "slot": "6",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Re:Zero kara Hajimeru Isekai Seikatsu 4th Season",
+    "alt": "Re:ZERO -Starting Life in Another World- Season 4",
+    "start": "2026-08-12",
+    "weekday": "mi",
+    "slot": "3",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Nein",
+     "Allein",
+     "Ja",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Youjo Senki II",
+    "alt": "Saga of Tanya the Evil Season 2",
+    "start": "2026-07-08",
+    "weekday": "mi",
+    "platform": "C",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Allein",
+     "Allein",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Clevatess Ⅱ -Majuu no Ou to Akago to Shikabane no Yuusha Denshou-",
+    "alt": "Clevatess Season 2",
+    "start": "2026-07-08",
+    "weekday": "mi",
+    "slot": "4",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Allein",
+     "Nein",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Otome Game Sekai wa Mob ni Kibishii Sekai desu 2",
+    "alt": "Trapped in a Dating Sim: The World of Otome Games is Tough for Mobs Season 2",
+    "start": "2026-07-10",
+    "weekday": "fr",
+    "time": "22:00",
+    "slot": "7",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Allein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Koko wa Ore ni Makasete Saki ni Ike to Itte kara 10-nen ga Tattara Densetsu ni Natteita.",
+    "alt": "I Became a Legend After My 10 Year-Long Last Stand",
+    "start": "2026-07-03",
+    "weekday": "fr",
+    "time": "22:30",
+    "slot": "8",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Ja",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Hanazakari no Kimitachi e 2nd Season",
+    "alt": "Hana-Kimi Season 2",
+    "start": "2026-07-01",
+    "weekday": "mi",
+    "slot": "Sp1",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Thunder 3",
+    "start": "2026-07-08",
+    "weekday": "mi",
+    "slot": "Sp2",
+    "platform": "N",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Okinawa 3",
+     "Okinawa 3",
+     "Ja",
+     "Okinawa 3",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Rakudai Kenja no Gakuin Musou ~Nidome no Tensei, S-Rank Cheat Majutsushi Boukenroku~",
+    "alt": "From Overshadowed to Overpowered: Second Reincarnation of a Talentless Sage",
+    "start": "2026-06-25",
+    "weekday": "do",
+    "slot": "?",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kabushikigaisha Magi-Lumière 2nd Season",
+    "alt": "Magilumiere Magical Girls Inc. Season 2",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "time": "23:00",
+    "slot": "9",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kimi no Koto ga Daidaidaidaidaisuki na 100-nin no Kanojo 3rd Season",
+    "alt": "The 100 Girlfriends Who Really, Really, Really, Really, REALLY Love You Season 3",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "platform": "C",
+    "e": [
+     "Allein",
+     "Allein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Allein",
+     "Allein",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Sekai Saikyou no Kouei",
+    "alt": "The World's Strongest Rearguard",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "platform": "C",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Hanaori-san wa Tensei Shite mo Kenka ga Shitai",
+    "alt": "Hanaori-san Still Wants to Fight in the Next Life",
+    "start": "2026-07-11",
+    "weekday": "sa",
+    "time": "00:00",
+    "platform": "C",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Hell Mode: Yarikomizuki no Gamer wa Hai Settei no Isekai de Musou suru 2nd Season",
+    "alt": "HELL MODE: The Hardcore Gamer Dominates in Another World with Garbage Balancing 2nd Season",
+    "start": "2026-07-03",
+    "weekday": "fr",
+    "slot": "9",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Mao",
+    "alt": "MAO",
+    "start": "2026-04-04",
+    "weekday": "sa",
+    "time": "23:30",
+    "slot": "10",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Yomi no Tsugai",
+    "alt": "Daemons of the Shadow Realm",
+    "start": "2026-04-04",
+    "weekday": "sa",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Demons",
+     "Default",
+     "Nein",
+     "Allein",
+     "Allein",
+     "Ja",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Honzuki no Gekokujou: Shisho ni Naru Tame ni wa Shudan wo Erandeiraremasen - Ryoushu no Youjo",
+    "alt": "Ascendance of a Bookworm: Adopted Daughter of an Archduke",
+    "start": "2026-04-04",
+    "weekday": "sa",
+    "platform": "C",
+    "dropped": true,
+    "e": [
+     "Allein",
+     "Allein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Heroine? Seijo? Iie, All Works Maid desu (Hokori)!",
+    "alt": "Heroine? Saint? No, I'm an All-Works Maid (And Proud of It)!",
+    "start": "2026-06-24",
+    "weekday": "mi",
+    "platform": "C",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Lv999 no Murabito",
+    "alt": "The Villager of Level 999",
+    "start": "2026-07-01",
+    "weekday": "mi",
+    "slot": "?",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Katainaka no Ossan, Kensei ni Naru II",
+    "alt": "From Old Country Bumpkin to Master Swordsman Ⅱ",
+    "start": "2026-07-08",
+    "weekday": "mi",
+    "slot": "?",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Liar Game",
+    "alt": "LIAR GAME",
+    "start": "2026-04-06",
+    "weekday": "mo",
+    "slot": "4",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   }
+  ],
+  "header": [
+   "Sort",
+   "Slot",
+   "Anime Titel",
+   "Eng Anime Titel",
+   "Startdatum",
+   "Wo",
+   "Tag",
+   "Uhrzeit",
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Maria",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Quecks",
+   "Ceddl",
+   "Sophie"
+  ],
+  "source": "plan",
+  "timed": true
+ },
+ "catalog": {
+  "tab": "Summer 2026",
+  "gid": "1308667308",
+  "people": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Maria",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Quecks",
+   "Ceddl",
+   "Sophie"
+  ],
+  "hiddenPeople": [
+   "Maria"
+  ],
+  "shows": [
+   {
+    "title": "Super no Ura de Yani Suu Futari",
+    "alt": "Smoking Behind the Supermarket with You",
+    "start": "2026-07-09",
+    "weekday": "do",
+    "order": "B",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Default",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Allein",
+     "Allein",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Heroine? Seijo? Iie, All Works Maid desu (Hokori)!",
+    "alt": "Heroine? Saint? No, I'm an All-Works Maid (And Proud of It)!",
+    "start": "2026-06-24",
+    "weekday": "mi",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Rakudai Kenja no Gakuin Musou ~Nidome no Tensei, S-Rank Cheat Majutsushi Boukenroku~",
+    "alt": "From Overshadowed to Overpowered: Second Reincarnation of a Talentless Sage",
+    "start": "2026-06-25",
+    "weekday": "do",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Neko to Ryuu",
+    "alt": "The Cat and the Dragon",
+    "start": "2026-06-27",
+    "weekday": "sa",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "World Is Dancing",
+    "alt": "The World is Dancing",
+    "start": "2026-06-29",
+    "weekday": "mo",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Mujikaku Seijo wa Kyou mo Muishiki ni Chikara wo Tare Nagasu",
+    "alt": "The Oblivious Saint Can't Contain Her Power",
+    "start": "2026-06-30",
+    "weekday": "di",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Lv999 no Murabito",
+    "alt": "The Villager of Level 999",
+    "start": "2026-07-01",
+    "weekday": "mi",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Hanazakari no Kimitachi e 2nd Season",
+    "alt": "Hana-Kimi Season 2",
+    "start": "2026-07-01",
+    "weekday": "mi",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Reiwa no Dara-san",
+    "alt": "Dara-san of Reiwa",
+    "start": "2026-07-02",
+    "weekday": "do",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "BanG Dream! YUME∞MITA",
+    "start": "2026-07-02",
+    "weekday": "do",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tsuihou sareta Tensei Juukishi wa Game Chishiki de Musou suru",
+    "alt": "The Exiled Heavy Knight Knows How to Game the System",
+    "start": "2026-07-02",
+    "weekday": "do",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Yani Neko",
+    "alt": "Chainsmoker Cat",
+    "start": "2026-07-02",
+    "weekday": "do",
+    "platform": "P",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Otome Kaijuu Caraméliser",
+    "alt": "KAIJU GIRL CARAMELISE",
+    "start": "2026-07-02",
+    "weekday": "do",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Koko wa Ore ni Makasete Saki ni Ike to Itte kara 10-nen ga Tattara Densetsu ni Natteita.",
+    "alt": "I Became a Legend After My 10 Year-Long Last Stand",
+    "start": "2026-07-03",
+    "weekday": "fr",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Ja",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Ryoumin 0-nin Start no Henkyou Ryoushu-sama",
+    "alt": "The Frontier Lord Begins with Zero Subjects",
+    "start": "2026-07-03",
+    "weekday": "fr",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Allein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kore Kaite Shine",
+    "alt": "Draw This, Then Die!",
+    "start": "2026-07-03",
+    "weekday": "fr",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Uchi no Otouto-domo ga Sumimasen",
+    "alt": "Sorry About My Little Brothers",
+    "start": "2026-07-03",
+    "weekday": "fr",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Okinawa 3",
+     "Okinawa 3",
+     "Nein",
+     "Okinawa 3",
+     "Nein",
+     "Vielleicht"
+    ]
+   },
+   {
+    "title": "Hell Mode: Yarikomizuki no Gamer wa Hai Settei no Isekai de Musou suru 2nd Season",
+    "alt": "HELL MODE: The Hardcore Gamer Dominates in Another World with Garbage Balancing 2nd Season",
+    "start": "2026-07-03",
+    "weekday": "fr",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Gaikotsu Kishi-sama, Tadaima Isekai e Odekakechuu II",
+    "alt": "Skeleton Knight in Another World Season 2",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Allein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "BLACK TORCH",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Default",
+     "Ja",
+     "Wenn Belly dabei ist",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Iwamoto-senpai no Suisen\nGaikotsu Kishi-sama, Tadaima Isekai e Odekakechuu II\n\n    ActionAdventureFantasyIsekai\n\nEP1 · Sub - Crunchyroll\n4. Juli 2026 (Time TBD)\nGaikotsu Kishi-sama, Tadaima Isekai e Odekakechuu II\n\n    Aura Studio\n\nJul 4, 2026 at 13:30 CEST\nLight Novel\n? eps × ? min\nBLACK TORCH\n\n    ActionSupernatural\n\nEP1 · Sub - Crunchyroll\n4. Juli 2026 (Time TBD)\nBLACK TORCH\n\n    100studio\n\nJul 4, 2026 at 15:00 CEST\nManga\n? eps × ? min\nIwamoto-senpai no Suisen",
+    "alt": "Recommendation from Mr. Iwamoto",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "platform": "P",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Default",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Tenmaku no Jaadugar",
+    "alt": "Jaadugar: A Witch in Mongolia",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Grow Up Show ~Himawari no Circus-dan~",
+    "alt": "GROW UP SHOW -Sunflower Circus-",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Oni no Hanayome",
+    "alt": "The Ogre's Bride",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Mahou Shoujo Lyrical Nanoha EXCEEDS Gun Blaze Vengeance",
+    "alt": "Magical Girl Lyrical Nanoha EXCEEDS Gun Blaze Vengeance",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Allein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kabushikigaisha Magi-Lumière 2nd Season",
+    "alt": "Magilumiere Magical Girls Inc. Season 2",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "\"Kimi wo Aisuru Ki wa Nai\" to Itta Jiki Koushaku-sama ga Nazeka Dekiai Shitekimasu",
+    "alt": "The Duke's Son Claims He Won't Love Me Yet Showers Me with Adoration",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Saijo no Osewa: Takane no Hanadarake na Meimonkou de, Gakuin Ichi no Ojousama",
+    "alt": "Rich Girl Caretaker: I'm Secretly the Caregiver of the Most Popular Girl in This Rich Kid School",
+    "start": "2026-07-04",
+    "weekday": "sa",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Vielleicht",
+     "Default",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Let's go KAIKIGUMI",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "You and I Are Polar Opposites Season 1",
+    "alt": "You and I Are Polar Opposites Season 2",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tetsunabe no Jan!",
+    "alt": "Iron Wok Jan!",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "platform": "P",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Sekai Saikyou no Kouei",
+    "alt": "The World's Strongest Rearguard",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kimi no Koto ga Daidaidaidaidaisuki na 100-nin no Kanojo 3rd Season",
+    "alt": "The 100 Girlfriends Who Really, Really, Really, Really, REALLY Love You Season 3",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default",
+     "Nein",
+     "Allein",
+     "Allein",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Nijuuseiki Denki Mokuroku -Eureka Evrika-",
+    "alt": "Sparks of Tomorrow",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "platform": "N",
+    "e": [
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Mushoku Tensei Ⅲ: Isekai Ittara Honki Dasu",
+    "alt": "Mushoku Tensei: Jobless Reincarnation Season 3",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Allein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Sayonara Lara",
+    "alt": "Goodbye, Lara",
+    "start": "2026-07-05",
+    "weekday": "so",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Vielleicht"
+    ]
+   },
+   {
+    "title": "Saikyou Degarashi Ouji no Anyaku Teii Arasoi: Munou wo Enjiru SS Rank Ouji wa Koui Keishousen wo Kage kara Shihai suru",
+    "alt": "The Insipid Prince's Furtive Grab for The Throne",
+    "start": "2026-07-06",
+    "weekday": "mo",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Toumei na Yoru ni Kakeru Kimi to, Me ni Mienai Koi wo Shita.",
+    "alt": "Love Unseen Beneath the Clear Night Sky",
+    "start": "2026-07-06",
+    "weekday": "mo",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht"
+    ]
+   },
+   {
+    "title": "Buchigire Reijou wa Houfuku wo Chikaimashita. Madousho no Chikara de Sokoku wo",
+    "alt": "A Livid Lady's Guide to Getting Even: How I Crushed My Homeland with My Mighty Grimoires",
+    "start": "2026-07-06",
+    "weekday": "mo",
+    "platform": "P",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Honoo no Toukyuujo: Dodge Danko",
+    "alt": "Dodgeball Girl Danko",
+    "start": "2026-07-06",
+    "weekday": "mo",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Allein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Suterare Seijo no Isekai Gohan Tabi: Kakure Skill de Camping Car wo Shoukan shimashita",
+    "alt": "The Forsaken Saintess and Her Foodie Road Trip in Another World",
+    "start": "2026-07-06",
+    "weekday": "mo",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tenkou-saki no Seiso Karen na Bishoujo ga, Mukashi Danshi to Omotte Issho ni Asonda Osananajimi Datta Ken",
+    "alt": "Oh Boy, Was I Wrong About Her",
+    "start": "2026-07-06",
+    "weekday": "mo",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Grand Blue Season 2",
+    "alt": "Grand Blue Dreaming Season 3",
+    "start": "2026-07-06",
+    "weekday": "mo",
+    "platform": "P",
+    "e": [
+     "Allein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Allein",
+     "Allein",
+     "Allein",
+     "Allein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tai-Ari deshita. ~Ojou-sama wa Kakutou Game Nante Shinai~",
+    "alt": "Young Ladies Don’t Play Fighting Games",
+    "start": "2026-07-07",
+    "weekday": "di",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kimi ga Shinu made Koi wo Shitai",
+    "alt": "I Want to Love You Till Your Dying Day",
+    "start": "2026-07-07",
+    "weekday": "di",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Vielleicht",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "THE GHOST IN THE SHELL",
+    "start": "2026-07-07",
+    "weekday": "di",
+    "platform": "P",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Yoroi Shin Den Samurai Troopers 2nd Cour",
+    "alt": "Yoroi-Shinden Samurai Troopers Cour 2",
+    "start": "2026-07-07",
+    "weekday": "di",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tefuda ga Oome no Victoria",
+    "alt": "Victoria of Many Faces",
+    "start": "2026-07-07",
+    "weekday": "di",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Sora wa Akai Kawa no Hotori",
+    "alt": "Red River",
+    "start": "2026-07-07",
+    "weekday": "di",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Clevatess Ⅱ -Majuu no Ou to Akago to Shikabane no Yuusha Denshou-",
+    "alt": "Clevatess Season 2",
+    "start": "2026-07-08",
+    "weekday": "mi",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Youjo Senki II",
+    "alt": "Saga of Tanya the Evil Season 2",
+    "start": "2026-07-08",
+    "weekday": "mi",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Allein",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Ibitte Konai Gibo to Gishi",
+    "alt": "My Stepmother and Stepsisters Aren’t Wicked",
+    "start": "2026-07-08",
+    "weekday": "mi",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Otome Game Sekai wa Mob ni Kibishii Sekai desu 2",
+    "alt": "Trapped in a Dating Sim: The World of Otome Games is Tough for Mobs Season 2",
+    "start": "2026-07-08",
+    "weekday": "mi",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Allein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Katainaka no Ossan, Kensei ni Naru II",
+    "alt": "From Old Country Bumpkin to Master Swordsman Ⅱ",
+    "start": "2026-07-08",
+    "weekday": "mi",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Allein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Thunder 3",
+    "start": "2026-07-08",
+    "weekday": "mi",
+    "platform": "N",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Okinawa 3",
+     "Okinawa 3",
+     "Ja",
+     "Okinawa 3",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Dogulwang",
+    "alt": "Tomb Raider King",
+    "start": "2026-07-08",
+    "weekday": "mi",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "MEBIUS DUST",
+    "start": "2026-07-09",
+    "weekday": "do",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Hanaori-san wa Tensei Shite mo Kenka ga Shitai",
+    "alt": "Hanaori-san Still Wants to Fight in the Next Life",
+    "start": "2026-07-11",
+    "weekday": "sa",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Futsutsuka na Akujo dewa Gozaimasu ga: Suuguu Chouso Torikae Den",
+    "alt": "Though I Am an Inept Villainess",
+    "start": "2026-07-12",
+    "weekday": "so",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht"
+    ]
+   },
+   {
+    "title": "BLEACH: Sennen Kessen-hen - Kashin-tan -",
+    "alt": "BLEACH: Thousand-Year Blood War - The Calamity -",
+    "start": "Juli",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Nige Jouzu no Wakagimi 2nd Season",
+    "alt": "The Elusive Samurai Season 2",
+    "start": "Juli",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Nein",
+     "Default"
+    ]
+   }
+  ],
+  "header": [
+   "Sort",
+   "Slot",
+   "Anime Titel",
+   "Eng Anime Titel",
+   "Startdatum",
+   "Wo",
+   "Tag",
+   "Uhrzeit",
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Maria",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Quecks",
+   "Ceddl",
+   "Sophie"
+  ],
+  "timed": false
+ },
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03+00:00",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}
