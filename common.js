@@ -182,6 +182,28 @@ else add(show, { tag: show.tag, time: show.time, slot: show.slot });
 }
 return result;
 }
+// Read-only provenance for drop synchronization. Do not change picks() or
+// the displayed schedule: ambiguous or fuzzy selections stay tracker-only.
+function planDropSource(sheet, target, person) {
+ if (!sheet.people.includes(person) || !target?.romaji) return null;
+ const same = (a,b) => String(a||'').trim().toLowerCase() === String(b||'').trim().toLowerCase();
+ const candidates = [];
+ for (const source of sheet.shows) {
+  if (source.hidden) continue;
+  const expected = source.votes?.[person] || '';
+  if (!expected || /^(nein|default)$/i.test(expected)) continue;
+  const direct = /^(ja|vielleicht|allein|wenn belly dabei ist)$/i.test(expected);
+  const selected = direct ? source : resolveName(sheet,expected) || source;
+  if (!same(selected.romaji,target.romaji)) continue;
+  candidates.push({source,expected,direct});
+ }
+ if (candidates.length!==1) return null;
+ const {source,expected,direct}=candidates[0];
+ if (direct && !['Ja','Vielleicht','Allein','Wenn Belly dabei ist'].includes(expected)) return null;
+ if (!direct && ![target.romaji,target.english].some(t=>t&&same(t,expected))) return null;
+ if (!direct && source.romaji===target.romaji) return null;
+ return {title:target.romaji,expected,...(!direct&&{sourceTitle:source.romaji})};
+}
 function resolveName(sheet, value) {
 const short = norm(value);
 const contains = list => short.length >= 4 && list.find(s => [s.romaji, s.english].some(t => norm(t).includes(short)));

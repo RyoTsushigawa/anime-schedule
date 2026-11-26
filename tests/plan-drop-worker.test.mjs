@@ -84,3 +84,18 @@ test('unconfirmed write is never reported as successful',async()=>{
 test('retry on an already dropped cell does not write again',async()=>{
  await mockDrop(async(send,writes)=>{const res=await send();assert.equal(res.status,200);assert.equal((await res.json()).unchanged,true);assert.equal(writes.length,0);},{stored:'Nein',raw:'Nein'});
 });
+
+test('alternative selection writes source row, never the alternative title row or parallel slot',()=>{
+ const sample=structuredClone(rows);sample[2][5]='Parallel';sample[3][5]='Nein';
+ const alt={...body,title:'Parallel',sourceTitle:'Example',expected:'Parallel'};
+ assert.deepEqual(dropCell(sample,alt,'Rei'),{address:'F3',previous:'Parallel'});
+ assert.throws(()=>dropCell(sample,{...alt,expected:'Wrong'},'Rei'),{status:409});
+ const duplicate=structuredClone(sample);duplicate[3][5]='Ja';
+ assert.throws(()=>dropCell(duplicate,alt,'Rei'),{status:409});
+ assert.throws(()=>dropCell(sample,{...alt,sourceTitle:'Parallel'},'Rei'),{status:400});
+ assert.deepEqual(sample[3],['','1','Parallel','20:00','Nein','Nein','Nein']);
+});
+test('alternative English alias is checked against the actual plan row',()=>{
+ const sample=[['Anime Titel','Eng Anime Titel','Uhrzeit','Rei'],['Original','Original','20:00','English alternative'],['Alternative','English alternative','20:00','Nein']];
+ assert.deepEqual(dropCell(sample,{title:'Alternative',sourceTitle:'Original',expected:'English alternative'},'Rei'),{address:'D2',previous:'English alternative'});
+});
