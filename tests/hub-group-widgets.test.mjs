@@ -65,3 +65,16 @@ test('the three new widgets are off by default',async()=>{
     for(const id of ['club','boerse','advent'])assert.equal(doc.querySelector(`[data-widget-id="${id}"]`),null,id);
   }finally{await settled();dom.window.close();}
 });
+
+// "Startet bald": a show listed again in the next season (second cour) is not a new start
+test('Startet bald leaves out second cours of shows that already started', async()=>{
+  const day=86400,now=Math.floor(Date.now()/1000);
+  const cover=id=>'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx'+id+'-x.jpg';
+  seasons.seasons={'fall-2026':[{english:'Old Show',cover:cover(70),premiere:now-60*day}],
+    'winter-2027':[{english:'Old Show',cover:cover(70),premiere:now+5*day},{english:'New Show',cover:cover(71),premiere:now+6*day}]};
+  const {dom,doc}=hub({'hub.widgets.v1':widgets(['season']),'hub.soon.mine.v1':'all'},groupAnswers);
+  try{
+    for(let i=0;i<20&&!doc.querySelector('[data-widget-id="season"] .hub-strip-title');i++)await settled(50);
+    assert.deepEqual([...doc.querySelectorAll('[data-widget-id="season"] .hub-strip-title')].map(x=>x.textContent),['New Show']);
+  }finally{await settled();dom.window.close();}
+});
