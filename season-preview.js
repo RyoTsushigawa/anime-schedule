@@ -20,6 +20,14 @@ const voteDraft=(gid,key,person)=>{try{return localStorage.getItem(draftKey(gid,
 const setDraft=(gid,key,person,choice)=>{try{choice?localStorage.setItem(draftKey(gid,key,person),choice):localStorage.removeItem(draftKey(gid,key,person));}catch{}};
 // U27: after a vote, a pill to the next show this voter hasn't voted on
 let nextOpen='';
+function retryState(msg,retry) {
+ const box=pv('previewStatus');
+ box.replaceChildren(document.createTextNode(msg+' '));
+ const button=document.createElement('button');
+ button.type='button';button.className='pill';button.textContent='Erneut versuchen';
+ button.addEventListener('click',retry,{once:true});
+ box.append(button);box.hidden=false;
+}
 function state(msg) {pv('previewStatus').textContent=msg;pv('previewStatus').hidden=!msg;}
 function seasonKey(tab){const m=tab?.name.match(PV_SEASONS);if(!m)return '';const name={winter:'winter','frühling':'spring',sommer:'summer',herbst:'fall'}[m[1].toLowerCase()];return name+'-'+m[2];}
 function parseSeasonRows(rows, updatePeople=true){
@@ -701,7 +709,7 @@ async function selectSeason(gid){
  }catch(e){
   if(request!==seasonRequest)return;
   shows=[];pv('previewList').replaceChildren();
-  state(failText(e,'Season konnte nicht geladen werden'));
+  retryState(failText(e,'Season konnte nicht geladen werden'),()=>selectSeason(gid));
  }
 }
 async function start(){
@@ -732,7 +740,7 @@ async function start(){
   loadSequelSuggestions();
   loadTroddlHints();
   sel.addEventListener('change',()=>selectSeason(sel.value));
- }catch(e){state(failText(e,'Season-Listen sind gerade nicht verfügbar'));}
+ }catch(e){retryState(failText(e,'Season-Listen sind gerade nicht verfügbar'),()=>location.reload());}
 }
 pv('previewSearch').addEventListener('input',()=>{if(current)render();});
 pv('previewStarts').addEventListener('click',e=>{
