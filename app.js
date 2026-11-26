@@ -1732,7 +1732,7 @@ const pause = ({ show, slot, when, episode, note, news, watchAt, skipped, missin
           <div class="ep">${skipped ? `<s>${new Date(watchAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</s> · ${missing?.length ? missing.every(p => maybe?.includes(p)) ? `${missing.map(esc).join(', ')} spontan da` : `${missing.map(esc).join(', ')} ${missing.length === 1 ? 'fehlt' : 'fehlen'}` : seen ? `Folge ${episode} · alle haben sie schon gesehen` : `Folge ${episode}`}${slot.keepTime ? ' <span class="keep-time-note">Zeiten beibehalten</span>' : ''}` : recap ? 'Keine reguläre Folge' : backLine(when, note, news)}</div>${skipped && missing?.length && awayDay ? `<div class="away-why" hidden>${esc(awayWhy(awayDay, missing, who, watchAt))}</div>` : ''}
         </div>
         <div class="links">${skipped && alId ? linkButtons(links || [], alId, who) : ''}</div>
-        ${skipped && alId && episode > 0 && ownShow(alId, who) ? `${auth ? dropButton(alId) : ''}${watchButton(alId, episode)}` : checkSpace}${moveButton(show, slot)}
+        ${skipped && alId && episode > 0 && ownShow(alId, who) ? `${auth ? dropButton(alId, planDropContext(show,plans,accountPerson(),auth)) : ''}${watchButton(alId, episode)}` : checkSpace}${moveButton(show, slot)}
       </div>`;
 const rewatch = ({ m, links, watchAt, who, show, slot }, sharedTime) => `
       <div class="row" ${artStyle(m)} data-watch-time="${new Date(watchAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}" data-fade-at="${watchAt}" ${searchKey(m.title.english, m.title.romaji)}>
@@ -1801,7 +1801,7 @@ const episodeRow = ({ it, m, links, when, watchAt, episodes, who, slot, show, ex
           ${extra ? '' : seasonProgress(episodes, m.episodes)}
         </div>
         <div class="links">${linkButtons(links, m.id, who)}</div>
-        ${ownShow(m.id, who) ? `${auth ? dropButton(m.id) : ''}${watchButton(m.id, Math.max(...episodes))}` : checkSpace}${extra ? (canMove() ? `<button class="move" data-extra="${esc(extra.show)}" title="Nachholen: Tag, Uhrzeit oder Folgen ändern, oder entfernen" aria-label="Nachholen ändern">${MOVE_ICON}</button>` : '') : moveButton(show, slot)}
+        ${ownShow(m.id, who) ? `${auth ? dropButton(m.id, extra ? null : planDropContext(show,plans,accountPerson(),auth)) : ''}${watchButton(m.id, Math.max(...episodes))}` : checkSpace}${extra ? (canMove() ? `<button class="move" data-extra="${esc(extra.show)}" title="Nachholen: Tag, Uhrzeit oder Folgen ändern, oder entfernen" aria-label="Nachholen ändern">${MOVE_ICON}</button>` : '') : moveButton(show, slot)}
       </div>`;
 const groups = [];
 // Pauses retain their own original slot, even if another show moves into it.
@@ -1836,7 +1836,7 @@ if (personalRows.length) {
       ${m?.coverImage?.medium ? `<img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">` : ''}
       <div class="info"><div class="title">${m?.siteUrl ? `<a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title)}</div><div class="ep">${label}${r.pause && r.when ? ` · ${backLine(r.when, r.note, r.news || [])}` : ''}</div></div>
       <div class="links">${linkButtons(r.links || [], id, r.who)}</div>
-      ${!r.pause && id && episodes.length && ownShow(id, r.who) ? `${auth ? dropButton(id) : ''}${watchButton(id, Math.max(...episodes))}` : checkSpace}</div>`;
+      ${!r.pause && id && episodes.length && ownShow(id, r.who) ? `${auth ? dropButton(id, planDropContext(r.show,plans,accountPerson(),auth)) : ''}${watchButton(id, Math.max(...episodes))}` : checkSpace}</div>`;
   };
   body += `<section class="alone-plan" aria-label="Allein ohne feste Uhrzeit"><h3>Allein <span>· ohne feste Uhrzeit</span></h3>${personalRows.map(personal).join('')}</section>`;
 }
