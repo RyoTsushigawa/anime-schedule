@@ -8,27 +8,18 @@ const validCover=u=>/^https:\/\/s4\.anilist\.co\//.test(u||'')?u:'';
 const stripSeason=s=>String(s||'').replace(/^(?:Guckplan|Aniplan|Wochenplan|Liste)\s+/i,'');
 let archive=[],regulars=[],covers=new Map(),selected=null,allLoaded=false,perspective='';
 function museumStatus(text){$('museumStatus').textContent=text;}
-// Entries are read like tools/chronicle.mjs reads them (tests/museum-chronicle.test.mjs keeps both in step).
-const ANSWERS=[
- ['yes',/^(?:ja+|true|x|✓|ye+s+|yeah+|yep|yup|yo|jo+|joa|jupp|jup|si|ya|aye|yay|big yes|fuck ?yea+h?|less go+)!*\.?$/],
- ['try',/^(?:try|test|testo|give it a try|try i guess|try\?|jo\. try)$/],
- ['maybe',/^(?:vielleicht|v|maybe|maybe later|evtl\.?)$/],
- ['alone',/^(?:allein|alleine)$/],
- ['no',/^(?:nein\.?|false|no+|nope|nah|ne+|nö|ney|pass|out)!*$/],
- ['default',/^default$/],
-];
-const meaning=raw=>{const v=String(raw??'').trim().toLowerCase();return v?(ANSWERS.find(([,re])=>re.test(v))||['other'])[0]:'blank';};
 const WEEKDAY={mo:'Mo.',di:'Di.',mi:'Mi.',do:'Do.',fr:'Fr.',sa:'Sa.',so:'So.'};
 // The Museum shows each finished season's plan from the Season Chronicle (chronicle.json): only the group's own
-// plans, never another group's tab, a draft or a season list. "Im Plan" = Ja, Allein, try or Vielleicht in that
-// person's original column. Seasons that only had their list with the votes keep the shows someone wanted.
+// plans, never another group's tab, a draft or a season list. "Im Plan" = what the Chronicle reads as Ja, Allein, try,
+// Okinawa 3, a fulfilled "Wenn Belly dabei ist" or Vielleicht, one name per column ("Rei (feat Rene)" is Rei).
+// Seasons that only had their list with the votes keep the shows someone wanted.
 function fromChronicle(chronicle,currentSeason){
  const seasons=[];
  for(const s of chronicle.seasons||[]){
   const plan=s.plan,start=Date.parse(s.start+'T00:00:00Z');
   if(!plan||!(start<currentSeason))continue;
   const shows=plan.shows.map(x=>({title:x.title,english:x.alt||'',day:WEEKDAY[x.weekday]||'',time:x.time||'',dropped:!!x.dropped,
-   people:(x.e||[]).flatMap((v,i)=>['yes','alone','try','maybe'].includes(meaning(v))?[plan.people[i]]:[])}))
+   people:[...new Set((x.m||[]).flatMap((m,i)=>['yes','alone','try','group','maybe'].includes(m)?[(plan.who||plan.people)[i]]:[]))]}))
    .filter(x=>plan.source!=='list'||x.people.length);
   if(shows.length)seasons.push({title:s.name,gid:plan.gid,start,source:plan.source,timed:plan.timed,notes:s.notes||[],legacy:plan.source!=='plan',shows});
  }
@@ -39,7 +30,7 @@ function fromChronicle(chronicle,currentSeason){
 const FORMER={MaRyo:['Marvin','Ryo']};
 function currentPeople(chronicle){
  const plan=[...(chronicle.seasons||[])].reverse().find(s=>s.plan)?.plan;
- return plan?plan.people.filter(p=>!plan.hiddenPeople.includes(p)).flatMap(p=>[p,...(FORMER[p]||[])]):[];
+ return plan?plan.people.flatMap((p,i)=>plan.hiddenPeople.includes(p)?[]:[(plan.who||plan.people)[i]]).flatMap(p=>[p,...(FORMER[p]||[])]):[];
 }
 const label=show=>show.english||show.title;
 function linkTo(tab){return 'https://docs.google.com/spreadsheets/d/'+sheetId+'/edit#gid='+tab.gid;}

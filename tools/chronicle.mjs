@@ -30,7 +30,13 @@ export const MEANINGS = {
   alone: 'Allein, Alleine: schaut es für sich',
   no: 'Nein, FALSE, no, nope, nah, ne, nö, pass, out',
   default: 'Default: die Spalte wurde nicht ausgefüllt',
+  if: '„Wenn Belly dabei ist“: Ja, wenn Belly es schaut (zählt, wenn Bellys Eintrag zusagt)',
+  group: 'Okinawa 3: schaut es in der eigenen Runde von Rei, Terra und Quecks',
+  present: 'Demons: ist dabei, macht aber etwas anderes',
+  elsewhere: 'Name eines anderen Anime: schaut in dem Slot stattdessen diesen',
 };
+// what counts as wanting to watch a show (Vielleicht is shown in the Museum, but not counted here)
+export const WATCHING = ['yes', 'alone', 'try', 'group'];
 const ANSWERS = [
   ['yes', /^(?:ja+|true|x|✓|ye+s+|yeah+|yep|yup|yo|jo+|joa|jupp|jup|si|ya|aye|yay|big yes|fuck ?yea+h?|less go+)!*\.?$/],
   ['try', /^(?:try|test|testo|give it a try|try i guess|try\?|jo\. try)$/],
@@ -38,8 +44,36 @@ const ANSWERS = [
   ['alone', /^(?:allein|alleine)$/],
   ['no', /^(?:nein\.?|false|no+|nope|nah|ne+|nö|ney|pass|out)!*$/],
   ['default', /^default$/],
+  ['if', /^wenn .+ dabei ist$/],
+  ['group', /^okinawa ?3$/],
+  ['present', /^demons?$/],
 ];
 export const meaning = raw => { const v = String(raw ?? '').trim().toLowerCase(); return v ? (ANSWERS.find(([, re]) => re.test(v)) || ['other'])[0] : 'blank'; };
+
+// one person per column: "Rei (feat Rene)" is Rei's column
+export const personOf = column => String(column).replace(/\s*\(feat\.?[^)]*\)\s*$/i, '').trim();
+const words = s => String(s || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+// an entry that names another show of the plan ("Clevatess", "Slime 300"): every word starts a word of its title
+function namesShow(raw, show, shows) {
+  const w = words(raw);
+  if (!w.length || w.join('').length < 4) return false;
+  return shows.some(o => o !== show && [o.title, o.alt].some(t => { const tw = words(t); return t && w.every(x => tw.some(y => y.startsWith(x))); }));
+}
+// each entry's meaning in its plan: the condition of "Wenn Belly dabei ist" looked up in Belly's entry for the same show
+export function planMeanings(plan) {
+  const who = plan.people.map(personOf);
+  for (const show of plan.shows) {
+    const base = (show.e || []).map(v => { const m = meaning(v); return m === 'other' && namesShow(v, show, plan.shows) ? 'elsewhere' : m; });
+    show.m = base.map((m, i) => {
+      if (m !== 'if') return m;
+      const name = String(show.e[i]).trim().match(/^wenn (.+) dabei ist$/i)[1].toLowerCase(), j = who.findIndex(p => p.toLowerCase() === name);
+      // the person in the condition wrote it themselves: they are there
+      return j === i || (j >= 0 && WATCHING.includes(base[j])) ? 'yes' : 'if';
+    });
+  }
+  plan.who = who;
+  return plan;
+}
 
 const norm = s => String(s || '').trim().normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const COL = {
@@ -106,7 +140,7 @@ export function readTab(tab, text, season) {
     // many rows fill only the English title (Herbst 2025): then that is the title
     const title = String(r[idx.title] || '').trim() || (idx.alt >= 0 ? String(r[idx.alt] || '').trim() : '');
     // not the header again, and not the count rows at the bottom (a number, or a label like "Amount")
-    if (!title || /^(anime titel|titel)$/i.test(title) || /^\d+$/.test(title) || /^(amount|anzahl|summe|total|gesamt)$/i.test(title)) return;
+    if (!title || /^(anime titel|titel)$/i.test(title) || /^\d+$/.test(title) || /^(amount|anzahl|summe|total|gesamt|trailer:?)$/i.test(title)) return;
     const sheetRow = hi + 2 + n;
     const start = idx.start >= 0 ? String(r[idx.start] || '').trim() : '';
     shows.push({
@@ -216,7 +250,8 @@ export async function build(root = new URL('../', import.meta.url)) {
   }
   const { seasons, excluded } = classify(tabs, overrides);
   for (const s of seasons) for (const part of [s.plan, s.catalog]) if (part) { delete part.ordered; delete part.timedShows; }
-  return { about: 'Season Chronicle: pro Season der Guckplan (geplant, nicht bestätigt gesehen) und die Season-Liste, getrennt. Einträge wie geschrieben; Bedeutungen in meanings.',
+  for (const s of seasons) if (s.plan) planMeanings(s.plan);
+  return { about: 'Season Chronicle: pro Season der Guckplan (geplant, nicht bestätigt gesehen) und die Season-Liste, getrennt. Einträge wie geschrieben (e), ihre Bedeutung im Plan daneben (m, erklärt in meanings); who = die Person je Spalte.',
     source: index.sheet, generated: new Date().toISOString(), meanings: MEANINGS, seasons, excluded };
 }
 

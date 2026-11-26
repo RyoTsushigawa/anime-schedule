@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { build, classify, readTab, meaning } from '../tools/chronicle.mjs';
+import { build, classify, readTab, meaning, planMeanings, personOf } from '../tools/chronicle.mjs';
 // Season Chronicle (tools/chronicle.mjs): one foundation for the group's history, plans and season lists apart.
 const season = { key: 'fall-2026', name: 'Herbst 2026', year: 2026, quarter: 3, start: '2026-10-01' };
 const csv = rows => rows.map(r => r.map(c => /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c).join(',')).join('\n');
@@ -22,7 +22,7 @@ test('entries keep what was written; the known ones get a meaning, anything else
   assert.equal(meaning('Ja'), 'yes');assert.equal(meaning('TRUE'), 'yes');
   assert.equal(meaning('Vielleicht'), 'maybe');assert.equal(meaning('Alleine'), 'alone');
   assert.equal(meaning('FALSE'), 'no');assert.equal(meaning('Default'), 'default');
-  assert.equal(meaning(''), 'blank');assert.equal(meaning('Demons'), 'other');assert.equal(meaning('Yuigahama noises'), 'other');
+  assert.equal(meaning(''), 'blank');assert.equal(meaning('Demons'), 'present');assert.equal(meaning('Yuigahama noises'), 'other');
   // the free text of 2020-22: the common answers, nothing more
   for (const [v, m] of [['YESSSSS', 'yes'], ['Joa', 'yes'], ['jupp', 'yes'], ['Si', 'yes'], ['Test', 'try'], ['give it a try', 'try'], ['maybe later', 'maybe'],
     ['nah', 'no'], ['neee', 'no'], ['nö', 'no'], ['pass', 'no'], ['Nein.', 'no'], ['tell me if gud', 'other'], ['-', 'other']]) assert.equal(meaning(v), m, v);
@@ -67,4 +67,15 @@ test('the real backup: every season from 2020 on, the cases discussed sorted rig
   for (const s of c.seasons) for (const part of [s.plan, s.catalog].filter(Boolean)) for (const show of part.shows) assert.equal(show.e?.length ?? 0, show.e ? part.people.length : 0, s.key);
   assert.ok(c.excluded.some(x => x.tab === 'Winter 2026 MAG' && /andere Gruppe/.test(x.reason)));
   assert.ok(!c.seasons.some(s => [s.plan?.tab, s.catalog?.tab].some(t => /MAG|Kopie von|Scuff|Seasonpläne/.test(t || ''))));
+});
+
+test('meanings in the plan: "Wenn Belly dabei ist" follows Belly, a show name means watching that show, Okinawa 3 counts, one person per column', () => {
+  const plan = planMeanings({ people: ['Rei (feat Rene)', 'Belly', 'Terra'], hiddenPeople: [], shows: [
+    { title: 'Slime Taoshite 300-nen', e: ['Ja', 'Ja', 'Okinawa 3'] },
+    { title: 'Mono', e: ['Slime 300', 'Wenn Belly dabei ist', 'Demons'] },
+    { title: 'Other', e: ['Wenn Belly dabei ist', 'Ja', 'Wenn Belly dabei ist'] },
+    { title: 'No', e: ['Wenn Belly dabei ist', 'Nein', 'tell me if gud'] }] });
+  assert.deepEqual(plan.who, ['Rei', 'Belly', 'Terra']);
+  assert.deepEqual(plan.shows.map(s => s.m), [['yes', 'yes', 'group'], ['elsewhere', 'yes', 'present'], ['yes', 'yes', 'yes'], ['if', 'no', 'other']]);
+  assert.equal(personOf('Rei (feat. Rene)'), 'Rei');
 });

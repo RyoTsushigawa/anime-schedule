@@ -13,7 +13,7 @@ Stand 26. Nov. 2026 · automatisch erzeugt aus `chronicle.json` und `chronicle/`
 | Sommer 2026 | Guckplan: Guckplan Summer 2026 | 69 | 18 | 9 (+1 inaktiv) | abgeschlossen (nur letzter Stand) |  |
 | Frühling 2026 | Guckplan: Guckplan Spring 2026 | 61 | 10 | 9 (+1 inaktiv) | abgeschlossen (nur letzter Stand) |  |
 | Winter 2026 | Guckplan: Aniplan Winter 2026 | 60 | 11 | 9 (+1 inaktiv) | abgeschlossen (nur letzter Stand) |  |
-| Herbst 2025 | Guckplan: Aniplan Herbst 2025 OGs | 58 | 14 | 9 (+5 inaktiv) | abgeschlossen (nur letzter Stand) |  |
+| Herbst 2025 | Guckplan: Aniplan Herbst 2025 OGs | 57 | 14 | 9 (+5 inaktiv) | abgeschlossen (nur letzter Stand) |  |
 | Sommer 2025 | Guckplan: Aniplan Summer 2025 | 71 | 16 | 10 (+1 inaktiv) | abgeschlossen (nur letzter Stand) |  |
 | Frühling 2025 | Guckplan: Aniplan Spring 2025 | 55 | 14 | 10 (+1 inaktiv) | abgeschlossen (nur letzter Stand) |  |
 | Winter 2025 | Guckplan: Aniplan Winter  2025 | 50 | 4 | 11 | abgeschlossen (nur letzter Stand) |  |
@@ -49,19 +49,19 @@ Tabs, die nicht zur Chronik gehören. Wenn einer falsch eingeordnet ist: in `chr
 
 Bleiben wie geschrieben erhalten, zählen aber weder als Zusage noch als Absage. Häufige gehören in die Bedeutungen (tools/chronicle.mjs).
 
-- „Wenn Belly dabei ist“ ×52 (Herbst 2025, Winter 2026, Frühling 2026, Sommer 2026, Herbst 2026)
 - „-“ ×45 (Sommer 2021, Herbst 2021)
-- „Demons“ ×25 (Herbst 2024, Winter 2025, Frühling 2025, Sommer 2025, Herbst 2025, Winter 2026, Sommer 2026, Herbst 2026)
-- „Okinawa 3“ ×14 (Sommer 2026, Herbst 2026)
 - „?“ ×10 (Sommer 2021, Herbst 2021)
 - „tell if gud“ ×8 (Sommer 2021, Frühling 2022)
 - „tell me if gud“ ×7 (Sommer 2021, Herbst 2021)
 - „/“ ×7 (Frühling 2022)
-- „Slime 300“ ×5 (Frühling 2025)
-- „Clevatess“ ×5 (Sommer 2025)
-- „Blue Orchestra“ ×5 (Herbst 2025)
-- „Super Psychic Policeman Chojo“ ×5 (Herbst 2026)
-- und 290 weitere, je selten
+- „Sengoku Youko“ ×4 (Sommer 2024, Herbst 2024)
+- „was belly sagt“ ×3 (Sommer 2021)
+- „AOI YUUKI“ ×3 (Sommer 2021)
+- „Wenns dann mal da ist“ ×3 (Sommer 2021)
+- „Rei?“ ×3 (Herbst 2021, Frühling 2022)
+- „???????“ ×3 (Frühling 2022)
+- „Kinnikuman“ ×3 (Sommer 2024)
+- und 246 weitere, je selten
 
 ## Archiv
 
