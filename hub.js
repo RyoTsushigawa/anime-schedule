@@ -1556,40 +1556,31 @@ function refreshDataWidgets(){
   }
 }
 function setEditing(value){
-  $('hubEditor').hidden=!value;
+  $('hubEditor').hidden=!value;$('hubEditBar').hidden=!value;
   $('hubCustomize').setAttribute('aria-expanded',String(value));
   $('hubCustomize').textContent=value?'Fertig':'Widgets anpassen';
   $('hubWidgets').classList.toggle('is-editing',value);
   render();
 }
+// "Weitere Widgets" (below the Hub while arranging): every hidden widget as a card to add. Arranging, sizing and
+// hiding happen on the widgets themselves (arrangeControls), so nothing has to be scrolled past first.
 function renderEditor(){
   const target=$('hubChoices');target.replaceChildren();
-  for(const [i,w] of widgets.entries()){
-    const row=el('div','hub-choice');row.dataset.hubId=w.id;
-    const label=el('label');const input=el('input');input.type='checkbox';input.checked=w.visible;
-    input.addEventListener('change',()=>{w.visible=input.checked;save();render();});
-    label.append(input,el('span','',w.title));row.append(label);
-    const size=el('select','hub-widget-size');size.setAttribute('aria-label',w.title+' Größe');
-    for(const value of sizeSteps(w)){const opt=el('option','',sizeName(value));opt.value=String(value);size.append(opt);}
-    size.value=String(w.size);
-    size.addEventListener('change',()=>{w.size=Number(size.value);save();render();});
-    row.append(size);
-    for(const [label,offset] of [['↑',-1],['↓',1]]){
-      const btn=el('button','',label);btn.type='button';btn.disabled=(offset<0&&i===0)||(offset>0&&i===widgets.length-1);
-      btn.setAttribute('aria-label',w.title+(offset<0?' nach oben':' nach unten'));
-      btn.addEventListener('click',()=>move(w.id,offset));row.append(btn);
-    }
-    target.append(row);
-    if(w.id==='shortcuts'){
-      const tools=el('div','hub-tool-choices');
-      for(const id of toolOrder){
-        const t=TOOLS.find(t=>t[0]===id);if(!t)continue;
-        const item=el('label');const checkbox=el('input');checkbox.type='checkbox';checkbox.checked=toolSelected.has(id);
-        checkbox.addEventListener('change',()=>{checkbox.checked?toolSelected.add(id):toolSelected.delete(id);put(TOOL_STORE,JSON.stringify([...toolSelected]));render();});
-        item.append(checkbox,el('span','',t[1]));tools.append(item);
-      }
-      target.append(tools);
-    }
+  const hidden=widgets.filter(w=>!w.visible);
+  if(!hidden.length){target.append(el('p','hub-widget-muted','Alle Widgets sind schon auf deinem Hub.'));return;}
+  for(const w of hidden){
+    const card=el('div','hub-tray-card');card.dataset.hubId=w.id;
+    const text=el('div','hub-tray-text');text.append(el('b','',w.title),el('span','',w.desc||''));
+    const add=el('button','pill hub-tray-add','+ Hinzufügen');add.type='button';add.setAttribute('aria-label',w.title+' hinzufügen');
+    add.addEventListener('click',()=>{
+      // to the end of the shown widgets
+      w.visible=true;widgets=[...widgets.filter(x=>x.visible&&x!==w),w,...widgets.filter(x=>!x.visible)];save();render();
+      const panel=document.querySelector(`[data-widget-id="${w.id}"]`);
+      panel?.scrollIntoView?.({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+      panel?.classList.add('is-new');setTimeout(()=>panel?.classList.remove('is-new'),1600);
+      panel?.querySelector('.hub-edit-grip')?.focus({preventScroll:true});
+    });
+    card.append(text,add);target.append(card);
   }
 }
 // Arranging: a bar with a handle to drag the widget anywhere (others make room live), an edge to pull for
@@ -1624,7 +1615,9 @@ function arrangeControls(panel,w){
   const bigger=el('button','hub-edit-step','+');bigger.type='button';bigger.setAttribute('aria-label',w.title+' größer');
   const stepSize=dir=>{const list=sizeSteps(w);const i=list.indexOf(w.size);const n=list[Math.max(0,Math.min(list.length-1,i+dir))];if(n!==undefined)setSize(panel,w,n,true);};
   smaller.addEventListener('click',()=>stepSize(-1));bigger.addEventListener('click',()=>stepSize(1));
-  bar.append(grip,name,smaller,label,bigger);
+  const hide=el('button','hub-edit-step hub-edit-hide','×');hide.type='button';hide.setAttribute('aria-label',w.title+' ausblenden');hide.title='Ausblenden (unten unter „Weitere Widgets“ wieder hinzufügen)';
+  hide.addEventListener('click',()=>{w.visible=false;save();render();});
+  bar.append(grip,name,smaller,label,bigger,hide);
   const edge=el('span','hub-resize');edge.setAttribute('aria-hidden','true');edge.title='Ziehen für die Breite';
   // height: pull the bottom edge (steps of 10px); double-click or Entf gives it back its own height
   const foot=el('button','hub-resize-h');foot.type='button';
@@ -1770,6 +1763,11 @@ function render(){
   const focusRow=editing ? active?.closest?.('[data-hub-id]') : null;
   const focusId=focusRow?.dataset.hubId;
   const focusIndex=focusRow ? [...focusRow.querySelectorAll('input, select, button')].indexOf(active) : -1;
+  // the same for the controls on a widget's own bar (−, +, ×, height handle)
+  const barControls=p=>[...p.querySelectorAll('.hub-edit-bar button, .hub-resize-h')];
+  const barPanel=editing&&active?.closest?.('.hub-edit-bar, .hub-resize-h')?active.closest('[data-widget-id]'):null;
+  const barId=barPanel?.dataset.widgetId,barIndex=barPanel?barControls(barPanel).indexOf(active):-1;
+  const barNext=barPanel?.nextElementSibling?.dataset.widgetId||barPanel?.previousElementSibling?.dataset.widgetId;
   canvas.replaceChildren();
   for(const w of widgets.filter(w=>w.visible)){
     const panel=el('section','hub-widget hub-widget-'+w.id+(w.size===12?' hub-widget-wide':''));
@@ -1803,6 +1801,12 @@ function render(){
       const row=[...$('hubChoices').querySelectorAll('[data-hub-id]')].find(node=>node.dataset.hubId===focusId);
       row?.querySelectorAll('input, select, button')[focusIndex]?.focus({preventScroll:true});
     }
+    if(barId){
+      const panel=document.querySelector(`[data-widget-id="${barId}"]`);
+      // hidden with ×: on to the neighbouring widget's handle
+      if(panel)barControls(panel)[barIndex]?.focus({preventScroll:true});
+      else document.querySelector(`[data-widget-id="${barNext}"] .hub-edit-grip`)?.focus({preventScroll:true});
+    }
   }
 }
 (()=>{
@@ -1825,6 +1829,7 @@ document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)refreshDataWidgets();
 });
 $('hubCustomize').addEventListener('click',()=>setEditing($('hubEditor').hidden));
+$('hubDone').addEventListener('click',()=>{setEditing(false);$('hubCustomize').focus({preventScroll:true});});
 $('hubReset').addEventListener('click',()=>{
   if(!confirm('Widget-Auswahl, Größe und Reihenfolge zurücksetzen? Notiz und Tool-Favoriten bleiben erhalten.'))return;
   widgets=defaults();drop(STORE);render();
