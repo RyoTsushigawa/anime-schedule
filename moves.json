@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-26T06:51:05.276Z",
+ "updated": "2026-11-26T18:03:15.878Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -143,27 +143,6 @@
  ],
  "absent": [
   {
-   "day": "2026-11-24",
-   "maybe": true,
-   "reason": "Madoka Movie",
-   "people": [
-    "MaRyo"
-   ]
-  },
-  {
-   "day": "2026-11-24",
-   "people": [
-    "Ceddl"
-   ]
-  },
-  {
-   "day": "2026-11-24",
-   "reason": "Madoka",
-   "people": [
-    "Belly"
-   ]
-  },
-  {
    "day": "2026-11-25",
    "people": [
     "Rei"
@@ -198,12 +177,6 @@
   },
   {
    "day": "2026-11-27",
-   "people": [
-    "Rei"
-   ]
-  },
-  {
-   "day": "2026-11-27",
    "reason": "DICKSCHICHT",
    "people": [
     "Ceddl"
@@ -211,10 +184,10 @@
   },
   {
    "day": "2026-11-27",
+   "until": "22:00",
    "people": [
     "Marius"
-   ],
-   "until": "22:00"
+   ]
   },
   {
    "day": "2026-11-28",
