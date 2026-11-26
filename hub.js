@@ -228,7 +228,7 @@ function renderToday(panel){
     for(const row of rest){
       const li=el('li','hub-strip-item'+(row.done?' is-done':''));
       const pic=poster(row.title,sized(coverOf(row),'medium'));
-      pic.append(el('span','hub-strip-time',row.time||'–'));
+      pic.append(el('span','hub-strip-time',row.time||'–'));li.dataset.time=row.time||'–';
       if(row.done){const tick=el('span','hub-strip-tick','✓');tick.title='Im Plan als gesehen markiert';tick.setAttribute('aria-label',tick.title);pic.append(tick);}
       li.append(pic,el('span','hub-strip-title',row.title));
       if(row.episode)li.append(el('span','hub-strip-ep',row.episode));
@@ -482,7 +482,7 @@ function renderSeason(panel){
   const item=(title,url,when,badge,cls)=>{
     const li=el('li','hub-strip-item'+(cls?' '+cls:''));
     const pic=poster(title,sized(url,'medium'));
-    if(when)pic.append(el('span','hub-strip-time',when));
+    if(when){pic.append(el('span','hub-strip-time',when));li.dataset.time=when;}
     if(badge)pic.append(el('span','hub-vote',badge));
     li.append(pic,el('span','hub-strip-title',title));return li;
   };
@@ -615,7 +615,7 @@ function renderCatchup(panel){
     for(const x of items){
       const li=el('li','hub-strip-item');
       const pic=poster(x.title,sized(safeImg(x.cover)||coverByTitle(x.title),'medium'));
-      pic.append(el('span','hub-strip-time',`${Math.max(0,Number(x.open)||0)} offen`));
+      pic.append(el('span','hub-strip-time',`${Math.max(0,Number(x.open)||0)} offen`));li.dataset.time=`${Math.max(0,Number(x.open)||0)} offen`;
       li.append(pic,el('span','hub-strip-title',x.title));
       if(Number(x.first)>0)li.append(el('span','hub-strip-ep',`ab Folge ${x.first}`));
       strip.append(li);
@@ -1755,6 +1755,28 @@ function packLayout(items,cols=24){
   }
   return {out,bottom:Math.max(0,y-GAP)};
 }
+// A widget made shorter than its content first shows it more compactly ("compact", then "text": smaller pictures,
+// then lines without pictures, see hub.css), like the Plan's Kompakt / Nur Text. If even that is too tall, it scales
+// down (getting relatively more width, so more fits side by side) to 55 %; only below that it scrolls. The
+// arranging bar and handles stay as they are.
+const FIT_MIN=0.55;
+const contentOf=p=>[...p.children].filter(c=>!c.matches('.hub-edit-bar, .hub-resize, .hub-resize-h'));
+const DENSITIES=['compact','text'];
+function fitContent(p,natural,h){
+  const parts=contentOf(p);
+  delete p.dataset.density;
+  if(natural<=h+1){for(const c of parts)c.style.zoom='';p.classList.remove('is-scrolling','is-scaled');return;}
+  // first a more compact way to show the same (like the Plan's Kompakt / Nur Text), measured at this width
+  const height=p.style.height;p.style.height='auto';
+  for(const d of DENSITIES){p.dataset.density=d;natural=p.offsetHeight;if(natural<=h+1)break;}
+  p.style.height=height;
+  if(natural<=h+1){for(const c of parts)c.style.zoom='';p.classList.remove('is-scrolling','is-scaled');return;}
+  const cs=getComputedStyle(p),chrome=['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].reduce((n,k)=>n+(parseFloat(cs[k])||0),0);
+  const z=Math.max(FIT_MIN,Math.min(1,(h-chrome)/Math.max(1,natural-chrome)));
+  for(const c of parts)c.style.zoom=String(Math.floor(z*1000)/1000);
+  p.classList.toggle('is-scaled',z<1);
+  p.classList.toggle('is-scrolling',p.scrollHeight>p.clientHeight+1);
+}
 function packWidgets(){
   const canvas=$('hubWidgets');if(!canvas||packing)return;
   packing=true;
@@ -1771,6 +1793,8 @@ function packWidgets(){
     const items=panels.map(p=>{
       const span=Math.round((Number(p.style.getPropertyValue('--span'))||6)*2),set=Number(p.dataset.height)||0;
       p.style.width=px(span)+'px';p.style.height='auto';
+      for(const c of contentOf(p))c.style.zoom='';
+      delete p.dataset.density;
       const natural=p.offsetHeight;
       return {p,span,natural,h:set||natural,fixed:!!set};
     });
@@ -1778,7 +1802,7 @@ function packWidgets(){
     out.forEach((o,i)=>{
       const p=items[i].p;
       p.style.left=(o.x*(unit+GAP))+'px';p.style.top=o.y+'px';p.style.width=px(o.span)+'px';p.style.height=o.h+'px';
-      p.classList.toggle('is-scrolling',items[i].natural>o.h+1);
+      fitContent(p,items[i].natural,o.h);
       // for arranging: the row, the widget at the top of this column, its neighbour to the right, the width shown
       const heads=out.map((q,k)=>({q,k})).filter(({q,k})=>q.row===o.row&&q.head===k).sort((a,b)=>a.q.x-b.q.x);
       const at=heads.findIndex(({k})=>k===o.head);

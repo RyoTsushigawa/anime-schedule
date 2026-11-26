@@ -623,7 +623,11 @@ body.hub-arranging, body.hub-arranging * { user-select:none; }
 .hub-widgets.is-packed { display:block; position:relative; }
 .hub-widgets.is-packed > .hub-widget { position:absolute; margin:0; box-sizing:border-box; transition:top .18s ease, left .18s ease, width .18s ease, height .18s ease; }
 .hub-widgets.is-packed > .hub-widget.is-dragging, .hub-widgets.is-packed > .hub-widget.is-resizing { transition:none; }
-.hub-widget.is-scrolling { overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+/* too little room even at 55 %: it scrolls, except while arranging, where the edges with their handles must stay
+   reachable (a scrolling box would cut them off): there the content is only clipped at the widget's edge */
+.hub-widgets.is-packed > .hub-widget:not(.is-arranging) { overflow-x:hidden; }
+.hub-widget.is-scrolling:not(.is-arranging) { overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.hub-widget.is-arranging.is-scaled { clip-path:inset(0 -12px -12px 0 round 14px); }
 @media (prefers-reduced-motion:reduce) { .hub-widgets.is-packed > .hub-widget { transition:none; } }
 /* height: the handle at the bottom edge (only while arranging) */
 .hub-resize-h { position:absolute; left:50%; bottom:-8px; z-index:3; width:64px; height:16px; translate:-50% 0; padding:0; border:0; background:none; cursor:ns-resize; touch-action:none; }
@@ -703,3 +707,50 @@ body.hub-arranging, body.hub-arranging * { user-select:none; }
 .hub-tray-add { flex:none; font-size:12px; padding:4px 10px; }
 .hub-widget.is-new { box-shadow:0 0 0 2px var(--accent), 0 0 24px color-mix(in srgb,var(--accent) 35%,transparent); }
 @media(max-width:680px) { .hub-editbar p { min-width:0; flex-basis:100%; } .hub-editbar { top:58px; } }
+
+/* Smaller widgets show the same things more compactly, like the Plan's Komfortabel / Kompakt / Nur Text: the Hub
+   picks the first that fits the widget's height (fitContent in hub.js); only below "text" it scales down. */
+.hub-widget[data-density] .hub-widget-foot, .hub-widget[data-density] .hub-day-status { display:none; }
+.hub-widget[data-density] .hub-widget-head { margin-bottom:8px; padding-bottom:6px; }
+/* Kompakt: smaller pictures, rows instead of big cards */
+.hub-widget[data-density="compact"] .hub-hero { grid-template-columns:56px minmax(0,1fr); gap:12px; padding:8px 10px; border-radius:12px; }
+.hub-widget[data-density="compact"] .hub-poster-big { width:56px; box-shadow:none; }
+.hub-widget[data-density="compact"] .hub-hero-time { font-size:20px; }
+.hub-widget[data-density="compact"] .hub-hero-title { font-size:15px; }
+.hub-widget[data-density="compact"] .hub-strip { grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:6px 12px; }
+.hub-widget[data-density="compact"] .hub-strip-item { grid-template-columns:30px auto minmax(0,1fr); align-items:center; gap:0 9px; }
+.hub-widget[data-density="compact"] .hub-strip-item[data-time]::before { content:attr(data-time); grid-column:2; grid-row:1 / span 2; color:var(--accent); font-size:11.5px; font-weight:700; font-variant-numeric:tabular-nums; }
+.hub-widget[data-density="compact"] .hub-strip-item > :not(.hub-poster) { grid-column:3; }
+.hub-widget[data-density="compact"] .hub-strip-item .hub-poster { width:30px; border-radius:6px; grid-row:span 2; }
+.hub-widget[data-density="compact"] .hub-strip-time { position:static; display:inline; padding:0; background:none; color:var(--accent); font-size:11px; margin-right:6px; box-shadow:none; }
+.hub-widget[data-density="compact"] .hub-strip-item .hub-poster > :not(img) { display:none; }
+.hub-widget[data-density="compact"] .hub-strip-title { -webkit-line-clamp:1; font-size:12.5px; }
+.hub-widget[data-density="compact"] .hub-crew { grid-template-columns:repeat(auto-fill,minmax(56px,1fr)); gap:8px 6px; }
+.hub-widget[data-density="compact"] .hub-avatar { width:30px; height:30px; font-size:12px; }
+.hub-widget[data-density="compact"] .hub-crew-count { font-size:16px; margin-bottom:8px; }
+.hub-widget[data-density="compact"] .hub-away-quick { margin-top:8px; padding-top:8px; }
+.hub-widget[data-density="compact"] .hub-game { min-height:56px; padding:8px 10px; }
+.hub-widget[data-density="compact"] .hub-game-text small, .hub-widget[data-density="compact"] .hub-game-fan { display:none; }
+.hub-widget[data-density="compact"] .hub-game-icon svg { width:40px; height:40px; }
+/* Nur Text: lines with time and title, no pictures */
+.hub-widget[data-density="text"] .hub-poster, .hub-widget[data-density="text"] .hub-hero-bg, .hub-widget[data-density="text"] .hub-game-icon,
+.hub-widget[data-density="text"] .hub-game-fan, .hub-widget[data-density="text"] .hub-away-quick, .hub-widget[data-density="text"] .hub-game-text small { display:none; }
+.hub-widget[data-density="text"] .hub-hero { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 10px; padding:6px 10px; border-radius:9px; background:color-mix(in srgb,var(--accent) 12%,var(--card)); }
+.hub-widget[data-density="text"] .hub-hero::after { content:none; }
+.hub-widget[data-density="text"] .hub-hero-text { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; color:var(--text); }
+.hub-widget[data-density="text"] .hub-hero .hub-day-next { color:var(--accent); }
+.hub-widget[data-density="text"] .hub-hero-time { font-size:15px; text-shadow:none; }
+.hub-widget[data-density="text"] .hub-hero-title { font-size:14px; text-shadow:none; }
+.hub-widget[data-density="text"] .hub-hero-ep { font-size:12px; }
+.hub-widget[data-density="text"] .hub-strip { display:block; columns:2 180px; column-gap:16px; margin-top:6px; }
+.hub-widget[data-density="text"] .hub-strip-item { display:flex; align-items:baseline; gap:8px; padding:2px 0; break-inside:avoid; }
+.hub-widget[data-density="text"] .hub-strip-title { -webkit-line-clamp:1; font-size:12.5px; font-weight:500; }
+.hub-widget[data-density="text"] .hub-strip-ep { flex:none; }
+.hub-widget[data-density="text"] .hub-strip-item::before { content:attr(data-time); flex:none; color:var(--accent); font-size:11.5px; font-weight:700; font-variant-numeric:tabular-nums; }
+.hub-widget[data-density="text"] .hub-crew { display:flex; flex-wrap:wrap; gap:4px 12px; }
+.hub-widget[data-density="text"] .hub-member { display:inline; }
+.hub-widget[data-density="text"] .hub-avatar { display:none; }
+.hub-widget[data-density="text"] .hub-member small { margin-left:4px; }
+.hub-widget[data-density="text"] .hub-crew-count { font-size:14px; margin-bottom:6px; }
+.hub-widget[data-density="text"] .hub-games { grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:6px; }
+.hub-widget[data-density="text"] .hub-game { min-height:0; padding:6px 10px; border-radius:9px; }
