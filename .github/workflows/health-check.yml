@@ -1,0 +1,70 @@
+# The daily Wartung check (tools/health-check.mjs, the same judging as Wartung › Zustand on the site): background
+# jobs failed or overdue, data too old, a Cloudflare helper not answering. Read-only. When something needs a look,
+# one short message goes to the logs channel (secret DISCORD_WEBHOOK_LOGS); nothing when all is fine. Never the
+# schedule channel or the daily post.
+name: Wartung check
+
+on:
+  # the Cloudflare helper's morning signal (the daily post's start): reliable, unlike GitHub's own timer
+  repository_dispatch:
+    types: [discord-daily]
+  # a fallback when the signal didn't come; skipped when today's check already ran
+  schedule:
+    - cron: '41 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: health-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Once a day (not for the daily post's rehearsal)
+        id: when
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "repository_dispatch" ] && [ "${{ github.event.client_payload.dry_run }}" = "true" ]; then
+            echo "run=no" >> "$GITHUB_OUTPUT"; echo "Rehearsal: not today."; exit 0
+          fi
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            today=$(TZ=Europe/Berlin date +%F)
+            done=$(gh api "repos/${{ github.repository }}/actions/workflows/health-check.yml/runs?per_page=10" \
+              --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }} and .conclusion == \"success\") | .created_at] | map(select(. >= \"$(date -u -d "TZ=\"Europe/Berlin\" $today 00:00" +%FT%TZ)\")) | length")
+            if [ "${done:-0}" -gt 0 ]; then echo "run=no" >> "$GITHUB_OUTPUT"; echo "Already checked today."; exit 0; fi
+          fi
+          echo "run=yes" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0, pinned: a moved tag can't change what runs
+        if: steps.when.outputs.run == 'yes'
+        with:
+          ref: main
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned
+        if: steps.when.outputs.run == 'yes'
+        with:
+          node-version: 22
+      - name: Check
+        if: steps.when.outputs.run == 'yes'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/health-check.mjs
+      - name: Tell the logs channel when something needs a look
+        if: steps.when.outputs.run == 'yes'
+        env:
+          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
+        run: |
+          [ -s problems.txt ] || { echo "All fine: no message."; exit 0; }
+          [ -n "$DISCORD_WEBHOOK_LOGS" ] || { echo "::warning::No DISCORD_WEBHOOK_LOGS secret: problems only in this run's summary."; exit 0; }
+          # the owner is mentioned only for errors (🔴), not for warnings
+          node -e '
+            const fs=require("fs");const text=fs.readFileSync("problems.txt","utf8").slice(0,1900);const error=fs.readFileSync("problems-level.txt","utf8")==="error";
+            const owner="255387990136848385";
+            process.stdout.write(JSON.stringify({content:(error?"<@"+owner+"> ":"")+text,allowed_mentions:{users:error?[owner]:[]}}));' > message.json
+          curl -sS --fail -o /dev/null -H 'Content-Type: application/json' -d @message.json "$DISCORD_WEBHOOK_LOGS" \
+            || echo "::warning::The message could not be sent."
