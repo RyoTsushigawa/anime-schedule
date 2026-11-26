@@ -302,12 +302,15 @@ async function planDropAvailable(){
 }
 function attachPlanDrop(record,context,account){
  if(!context)return;
- record.planDrop={context,account,receipt:null,pending:true};
+ record.planDrop={context,account,receipt:null,pending:true,attempted:false};
  record.retryPlanDrop=async()=>{
   if(auth!==account)throw new Error('Konto wurde gewechselt.');
   const entry=await entryForAccount(account,record.mediaId);
   if(auth!==account||entry.status!=='DROPPED')throw new Error('Listenstatus wurde inzwischen geändert.');
   const {shared,...body}=context;
+  if(!await planDropAvailable())throw new Error('Guckplan-Sync nicht verfügbar.');
+  if(auth!==account||!planDropEnabled())throw new Error('Konto oder Sync-Einstellung wurde geändert.');
+  record.planDrop.attempted=true;
   const result=await planDropRequest(account,body);
   record.planDrop.receipt=result.undoReceipt||null;
   record.planDrop.pending=false;
@@ -340,7 +343,7 @@ for (const record of records) {
 if(record.retrySync){await record.retrySync();if(record.linked)step.records.push(...record.linked);}
 if(record.retryPlanDrop)await record.retryPlanDrop();
 }
-notice('Listen-Abgleich abgeschlossen.', true);
+notice('Abgleich abgeschlossen.', true);
 } catch (error) {
 notice('Abgleich weiterhin unvollständig: ' + error.message, true);
 offerSyncRetry(step, records.filter(r => r.retrySync || r.retryPlanDrop));
@@ -368,8 +371,15 @@ const planLeft=[...(last.planDrops||[])];
 while(planLeft.length){
  const plan=planLeft.at(-1);
  try{
-  if(plan.receipt)await planDropRequest(originalAccount,{person:plan.context.person,receipt:plan.receipt,confirmShared:plan.context.confirmShared},true);
-  else if(plan.pending)throw new Error('Guckplan-Abgleich nicht bestätigt. Bitte zuerst den Guckplan prüfen.');
+  if(plan.receipt){
+   const record=left.find(r=>r.planDrop===plan);
+   if(record){
+    const current=await entryForAccount(originalAccount,record.mediaId);
+    if(!current.onList||current.status!==record.after.status||current.progress!==record.after.progress||current.score!==record.after.score)throw new Error('Listenstatus wurde inzwischen geändert. Guckplan unverändert.');
+   }
+   if(auth!==originalAccount)throw new Error('Konto wurde gewechselt.');
+   await planDropRequest(originalAccount,{person:plan.context.person,receipt:plan.receipt,confirmShared:plan.context.confirmShared},true);
+  }else if(plan.pending&&plan.attempted)throw new Error('Guckplan-Abgleich nicht bestätigt. Bitte zuerst den Guckplan prüfen.');
   planLeft.pop();
  }catch(err){failed=err;break;}
 }
@@ -406,6 +416,7 @@ parts.push(`${left.length === 1 ? 'eine Serie ist' : `${left.length} Serien sind
 }
 const text = parts.join('; ');
 notice(text.charAt(0).toUpperCase() + text.slice(1) + '.', !!failed);
+if(failed&&planLeft.some(p=>p.pending))offerSyncRetry(undoSteps.at(-1),left.filter(r=>r.retryPlanDrop));
 undoing = false;
 await load(true).catch(()=>{});
 if (view === originalView && auth === originalAccount && !document.querySelector('dialog[open]') &&
@@ -782,11 +793,9 @@ if(auth!==account){notice(message+' · Konto gewechselt; Guckplan unverändert.'
 if(context){
  pendingChanges.add(mediaId);syncSavingButtons();
  try{
-  if(await planDropAvailable()){
-   attachPlanDrop(record,context,account);
-   const result=await record.retryPlanDrop();
-   message+=result.unchanged?' · Guckplan bereits Nein':' · Guckplan aktualisiert';
-  }else message+=' · Guckplan-Sync nicht verfügbar';
+  attachPlanDrop(record,context,account);
+  const result=await record.retryPlanDrop();
+  message+=result.unchanged?' · Guckplan bereits Nein':' · Guckplan aktualisiert';
  }catch(err){message+=' · Guckplan nicht bestätigt: '+err.message;}
  finally{pendingChanges.delete(mediaId);syncSavingButtons();}
 }
