@@ -512,7 +512,10 @@ function renderSeason(panel){
     return;
   }
   const now=Date.now()/1000;
-  const all=seasonShows().filter(x=>Number.isFinite(x.premiere)&&safeImg(x.cover));
+  // a show listed again in the next season (second cour, continuing) isn't new: only its first start counts
+  const firstStart=new Map();
+  for(const x of seasonShows()){const id=clubIdOf(x);if(id&&Number.isFinite(x.premiere))firstStart.set(id,Math.min(firstStart.get(id)??Infinity,x.premiere));}
+  const all=seasonShows().filter(x=>Number.isFinite(x.premiere)&&safeImg(x.cover)&&!(firstStart.get(clubIdOf(x))<x.premiere));
   let list=all.filter(x=>x.premiere>=now-86400).sort((a,b)=>a.premiere-b.premiere);
   let label='ab';
   if(!list.length){list=all.filter(x=>x.premiere<now).sort((a,b)=>b.premiere-a.premiere);label='seit';}
