@@ -35,7 +35,7 @@ test('route cannot write unless explicitly enabled and requires tracker identity
 });
 
 const response=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
-async function mockDrop(run,{raw='Ja',stored='Ja',readback='Nein',updatedCells=1,actor='ReiTest'}={}){
+async function mockDrop(run,{raw='Ja',stored='Ja',readback='Nein',updatedCells=1,actor='ReiTest',visibility='visible'}={}){
  const original=globalThis.fetch, writes=[];
  const env={ENABLE_PLAN_DROP:'1',SHEET_ID:'test-sheet',GOOGLE_CLIENT_ID:'test',GOOGLE_CLIENT_SECRET:'test',GOOGLE_REFRESH_TOKEN:'test',TEST_NOW:now};
  globalThis.fetch=async(url,init={})=>{
@@ -43,6 +43,7 @@ async function mockDrop(run,{raw='Ja',stored='Ja',readback='Nein',updatedCells=1
   if(u.includes('wrapped-profiles.json'))return response({Rei:[{provider:'anilist',name:'ReiTest'}],Terra:[{provider:'anilist',name:'TerraTest'}]});
   if(u==='https://graphql.anilist.co')return response({data:{Viewer:{name:actor}}});
   if(u.includes('oauth2.googleapis.com/token'))return response({access_token:'test-token'});
+  if(u.includes('ranges=')&&u.includes('rowMetadata'))return response(visibility==='missing'?{}:{sheets:[{properties:{sheetId:17,hidden:visibility==='sheet'},data:[{startRow:2,startColumn:5,rowMetadata:[{hiddenByUser:visibility==='row',hiddenByFilter:visibility==='filter'}],columnMetadata:[{hiddenByUser:visibility==='column'}]}]}]});
   if(u.includes('fields=sheets'))return response({sheets:tabs.map(properties=>({properties}))});
   if(u.includes('A1%3AAZ2000')){
    const copy=structuredClone(rows);copy[2][5]=stored;
@@ -118,4 +119,20 @@ test('signed undo restores the original value and refuses modified receipts',asy
  await mockDrop(async(send,writes)=>{
   const res=await send({receipt},true);assert.equal(res.status,200);assert.equal((await res.json()).unchanged,true);assert.equal(writes.length,0);
  });
+});
+
+test('hidden or unverifiable cells cannot be changed',async()=>{
+ for(const visibility of ['sheet','row','filter','column','missing']){
+  await mockDrop(async(send,writes)=>{
+   assert.equal((await send()).status,visibility==='missing'?503:409);
+   assert.equal(writes.length,0);
+  },{visibility});
+ }
+});
+test('status endpoint advertises only configured rollout',async()=>{
+ const req=()=>new Request('https://example.workers.dev/plan/drop/status',{headers:{Origin:'https://ryotsushigawa.github.io'}});
+ for(const [env,enabled] of [[{},false],[{ENABLE_PLAN_DROP:'1'},false],[{ENABLE_PLAN_DROP:'1',SHEET_ID:'test',GOOGLE_CLIENT_SECRET:'test'},true]]){
+  const res=await worker.fetch(req(),env);
+  assert.equal(res.status,200);assert.deepEqual(await res.json(),{enabled});
+ }
 });
