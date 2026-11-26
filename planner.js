@@ -39,6 +39,7 @@ localStorage.setItem('planUntil', JSON.stringify(planUntil));
 if (typeof markStale === 'function' && !keepFresh) markStale();
 };
 let planTabGid = new URLSearchParams(location.search).get('seasonTab');
+if(!planTabGid)try{planTabGid=sessionStorage.getItem('planner.seasonTab');}catch{}
 // A suggestion shared as a link (#vorschlag=…): tab, start times and the slots by show title
 const toLink = obj => btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromLink = text => JSON.parse(decodeURIComponent(escape(atob(text.replace(/-/g, '+').replace(/_/g, '/')))));
@@ -597,6 +598,7 @@ if(!active())return;
 $('planSetup').inert=false;
 const tab = tabs.find(t => t.gid === planTabGid) || tabs[0] || FALLBACK_TAB;
 planTabGid = tab.gid;
+if(!sharedPlan)try{sessionStorage.setItem('planner.seasonTab',String(tab.gid));}catch{}
 $('planSetup').innerHTML = '';
 $('planOut').innerHTML = `<div class="status">Lese ${esc(tab.name)} und suche die Release-Zeiten…</div>`;
 const appointmentRows = !planBusy ? seasonplanRows().catch(() => []) : null;

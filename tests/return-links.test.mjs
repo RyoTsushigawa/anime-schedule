@@ -13,7 +13,7 @@ function page(url, referrer) {
   dom.window.history.back = () => { back++; };
   dom.window.eval(script);
   const click = (id, extra = {}) => { const e = new dom.window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...extra }); dom.window.document.getElementById(id).dispatchEvent(e); return e.defaultPrevented; };
-  return { click, backs: () => back };
+  return { click, backs: () => back, link:id=>dom.window.document.getElementById(id) };
 }
 const base = 'https://ryotsushigawa.github.io/anime-schedule/';
 test('back to the page you came from: steps back', () => {
@@ -33,4 +33,14 @@ test('another page, no referrer, a modifier key or a plain link: a normal link',
   assert.equal(r.click('hub', { ctrlKey: true }), false, 'new tab');
   assert.equal(r.click('club'), false, 'no data-return');
   assert.equal(p.backs() + q.backs() + r.backs(), 0);
+});
+
+test('explicit anchors, new tabs, downloads and other origins keep normal link behavior',()=>{
+ const p=page(base+'museum.html',base+'hub.html');
+ const a=p.link('hub');
+ a.target='_blank';assert.equal(p.click('hub'),false);
+ a.removeAttribute('target');a.setAttribute('download','');assert.equal(p.click('hub'),false);
+ a.removeAttribute('download');a.href='hub.html#section';assert.equal(p.click('hub'),false);
+ a.href='https://example.org/anime-schedule/hub.html';assert.equal(p.click('hub'),false);
+ assert.equal(p.backs(),0);
 });

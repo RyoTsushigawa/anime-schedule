@@ -682,6 +682,7 @@ async function collectVoteTaler(){
 async function selectSeason(gid){
  const next=seasonTabs.find(t=>t.gid===gid);if(!next)return;
  current=next;
+ try{sessionStorage.setItem('preview.seasonTab',String(next.gid));}catch{}
  startFilter='';
  const request=++seasonRequest;
  state('Lade '+next.name+' …');
@@ -722,7 +723,11 @@ async function start(){
   if(!tabs.length){state('Noch keine eigenständige Season-Liste gefunden. Sobald z. B. „Winter 2027“ im Google Sheet angelegt wird, erscheint sie hier.');return;}
   for(const t of tabs){const opt=document.createElement('option');opt.value=t.gid;opt.textContent=t.name;sel.append(opt);}
   const future=tabs.filter(t=>{const m=t.name.match(PV_SEASONS);return m&&(+m[2]*12+PV_MONTHS[m[1].toLowerCase()])>=(new Date().getFullYear()*12+new Date().getMonth());});
-  const chosen=future.length?future.at(-1):tabs[0];sel.value=chosen.gid;await selectSeason(chosen.gid);
+  let remembered='';
+  try{remembered=sessionStorage.getItem('preview.seasonTab')||'';}catch{}
+  const requested=new URLSearchParams(location.search).get('seasonTab');
+  const chosen=tabs.find(t=>String(t.gid)===requested)||tabs.find(t=>String(t.gid)===remembered)||(future.length?future.at(-1):tabs[0]);
+  sel.value=chosen.gid;await selectSeason(chosen.gid);
   await configureVoting();
   loadSequelSuggestions();
   loadTroddlHints();

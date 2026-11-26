@@ -4,11 +4,13 @@
 document.addEventListener('click', event => {
   const link = event.target.closest?.('a[data-return]');
   if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (link.hasAttribute('download') || (link.target && link.target.toLowerCase() !== '_self')) return;
   if (history.length < 2 || !document.referrer) return;
   try {
     const from = new URL(document.referrer), to = new URL(link.href, location.href);
     const page = url => url.pathname.replace(/index\.html$/, '');
-    if (from.origin !== location.origin || page(from) !== page(to)) return;
+    if (from.origin !== location.origin || to.origin !== location.origin || page(from) !== page(to)) return;
+    if (to.hash && to.hash !== from.hash) return;
     event.preventDefault();
     history.back();
   } catch {}
