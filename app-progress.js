@@ -300,6 +300,10 @@ async function planDropAvailable(){
   return r.ok&&(await r.json()).enabled===true;
  }catch{return false;}
 }
+function confirmPlanDropContext(context,ask=confirm){
+ if(!context?.shared)return context;
+ return ask('MaRyo ist eine gemeinsame Guckplan-Spalte. Auch dort für beide auf Nein setzen?')?{...context,confirmShared:true}:null;
+}
 function attachPlanDrop(record,context,account){
  if(!context)return;
  record.planDrop={context,account,receipt:null,pending:true,attempted:false};
@@ -311,7 +315,13 @@ function attachPlanDrop(record,context,account){
   if(!await planDropAvailable())throw new Error('Guckplan-Sync nicht verfügbar.');
   if(auth!==account||!planDropEnabled())throw new Error('Konto oder Sync-Einstellung wurde geändert.');
   record.planDrop.attempted=true;
-  const result=await planDropRequest(account,body);
+  let result;
+  try{result=await planDropRequest(account,body);}
+  catch(err){
+   // Only authentication/validation rejections are known to precede writes.
+   if([400,401,403,413].includes(err.status))record.planDrop.attempted=false;
+   throw err;
+  }
   record.planDrop.receipt=result.undoReceipt||null;
   record.planDrop.pending=false;
   delete record.retryPlanDrop;
@@ -783,10 +793,7 @@ try {
 const account=auth, mediaId=Number(b.dataset.media);
 let context=null;
 try{if(planDropEnabled()&&b.dataset.planDrop)context=JSON.parse(b.dataset.planDrop);}catch{}
-if(context?.shared){
- if(confirm('MaRyo ist eine gemeinsame Guckplan-Spalte. Auch dort für beide auf Nein setzen?'))context.confirmShared=true;
- else context=null;
-}
+context=confirmPlanDropContext(context);
 const record=await change(mediaId,{status:'DROPPED'});
 let message=title+' gedroppt';
 if(auth!==account){notice(message+' · Konto gewechselt; Guckplan unverändert.');return;}
