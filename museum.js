@@ -6,10 +6,32 @@ const sheetId='1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
 const monthOf={winter:0,'frühling':3,fruehling:3,'frühjahr':3,sommer:6,herbst:9};
 const norm=t=>String(t||'').toLocaleLowerCase('de').normalize('NFKD').replace(/[^a-z0-9]+/g,'');
 const validCover=u=>/^https:\/\/s4\.anilist\.co\//.test(u||'')?u:'';
-const stripSeason=s=>String(s||'').replace(/^Guckplan\s+/i,'');
+const stripSeason=s=>String(s||'').replace(/^(?:Guckplan|Aniplan|Wochenplan|Liste)\s+/i,'');
 let archive=[],covers=new Map(),selected=null,allLoaded=false,perspective='';
 function museumStatus(text){$('museumStatus').textContent=text;}
 function seasonDate(tab){const match=String(tab.title||'').match(/^(?:(?:Kopie von|Scuff)\s+)?(?:(?:Guckplan|Aniplan|Wochenplan|Liste)\s+)?(Winter|Frühling|Fruehling|Frühjahr|Spring|Sommer|Summer|Herbst|Fall)\s+(20\d{2})\b/i);const seasons={winter:0,frühling:3,fruehling:3,frühjahr:3,spring:3,sommer:6,summer:6,herbst:9,fall:9};return match&&seasons[match[1].toLowerCase()]!==undefined?Date.UTC(Number(match[2]),seasons[match[1].toLowerCase()],1):null;}
+// A season catalog and its watch plan often have the same season name.
+ // Prefer the original explicitly named plan; never silently substitute a catalog if that plan fails.
+function chooseArchiveTabs(tabs,currentSeason){
+ const groups=new Map();
+ for(const tab of tabs){
+  const title=String(tab.title||'').trim();
+  const match=title.match(/^(?:(Guckplan|Aniplan|Wochenplan|Liste)\s+)?(Winter|Frühling|Fruehling|Frühjahr|Spring|Sommer|Summer|Herbst|Fall)\s+(20\d{2})(\s+Plan)?$/i);
+  if(!match)continue; // Copies, Scuff and special variants need explicit archival review.
+  const start=seasonDate(tab);
+  if(start===null||start>=currentSeason)continue;
+  const rank=match[1]?({guckplan:4,aniplan:3,wochenplan:2,liste:1}[match[1].toLowerCase()]):0;
+  if(match[1]&&match[4])continue;
+  const entry={...tab,start,rank,legacy:rank===0};
+  const group=groups.get(start)||[];group.push(entry);groups.set(start,group);
+ }
+ return [...groups.values()].map(group=>group.sort((a,b)=>b.rank-a.rank||Number(/ Plan$/i.test(b.title))-Number(/ Plan$/i.test(a.title))||String(a.gid).localeCompare(String(b.gid)))[0]).sort((a,b)=>a.start-b.start);
+}
+function isLegacyWatchPlan(plan){
+ // Old unprefixed tabs can contain the actual plan. Require a positive entry
+ // with a weekday AND a recognizable watch time rather than just an air date.
+ return plan.shows.some(show=>show.people.length&&/^(?:mo(?:ntag)?|di(?:enstag)?|mi(?:ttwoch)?|do(?:nnerstag)?|fr(?:eitag)?|sa(?:mstag)?|so(?:nntag)?|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\.?$/i.test(show.day)&&/^(?:[01]?\d|2[0-3])[:.][0-5]\d(?::[0-5]\d)?(?:\s*Uhr)?$/i.test(show.time));
+}
 const label=show=>show.english||show.title;
 function linkTo(tab){return 'https://docs.google.com/spreadsheets/d/'+sheetId+'/edit#gid='+tab.gid;}
 function link(label,href){const a=document.createElement('a');a.href=href;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';return a;}
@@ -20,7 +42,7 @@ function exhibit(no,title,number,description,source){
  const big=document.createElement('span');big.className='museum-big';big.textContent=number;
  const p=document.createElement('p');p.textContent=description;
  card.append(n,h,big,p);
- if(source)card.append(link('Original-Guckplan ↗',linkTo(source)));
+ if(source)card.append(link(source.legacy?'Historischer Plan ↗':'Original-Guckplan ↗',linkTo(source)));
  $('museumExhibits').append(card);
 }
 // Match exact recorded labels only; never expand shared columns into individual attendance.
@@ -98,6 +120,7 @@ function renderDetails(tab){
  container.append(title);
  const hint=document.createElement('p');hint.className='club-foot';hint.textContent=perspective?'Auswahl für '+perspective+' anhand der exakten Originalspalte. Gemeinsame und historische Namen bleiben getrennt. Eintragungen belegen keine tatsächliche Teilnahme.':'Der originale Season-Plan: Zusagen, Wochentag und Uhrzeit. Eintragungen belegen keine tatsächliche Teilnahme.';
  container.append(hint);
+ if(tab.legacy){const note=document.createElement('p');note.className='club-foot';note.textContent='Historischer Tab ohne eindeutigen Guckplan-Namen; anhand vorhandener Termine ausgewählt. Keine bestätigte finale Planversion.';container.append(note);}
  const grid=document.createElement('div');grid.className='museum-show-grid';
  for(const show of getShows(tab)){
   const card=document.createElement('article');card.className='museum-show';
@@ -141,7 +164,7 @@ function parsePlan(tab,rows){
 }
 async function loadArchive(){
  museumStatus('Lade das Archivverzeichnis …');
- const cachedKey='museum.seasons.v4';
+ const cachedKey='museum.seasons.v5';
  try{
   const existing=JSON.parse(localStorage.getItem(cachedKey)||'null');
   if(existing&&Date.now()-existing.at<86400000&&Array.isArray(existing.data)&&existing.data.length){
@@ -156,10 +179,9 @@ async function loadArchive(){
  if(!meta.ok)throw Error('Google Sheets Archiv nicht erreichbar (HTTP '+meta.status+').');
  const sheets=(await meta.json()).sheets||[];
  const now=new Date(),currentSeason=Date.UTC(now.getFullYear(),Math.floor(now.getMonth()/3)*3,1);
- const tabs=sheets.map(s=>({title:s.properties?.title,gid:s.properties?.sheetId})).filter(t=>seasonDate(t)!==null&&seasonDate(t)<currentSeason)
-   .sort((a,b)=>seasonDate(a)-seasonDate(b)||Number(/^Guckplan\b/i.test(b.title))-Number(/^Guckplan\b/i.test(a.title)));
+ const tabs=chooseArchiveTabs(sheets.map(s=>({title:s.properties?.title,gid:s.properties?.sheetId})),currentSeason);
  if(!tabs.length)throw Error('Keine historischen Guckplan-Tabs gefunden.');
- let cursor=0,done=0,failed=0;
+ let cursor=0,done=0,failed=0,uncertain=0;
  const loaded=[];
  const worker=async()=>{while(cursor<tabs.length){
   const tab=tabs[cursor++];
@@ -168,7 +190,9 @@ async function loadArchive(){
    const res=await fetch(root+'/values/'+range+'?'+auth,{signal:AbortSignal.timeout(15000)});
    if(!res.ok)throw Error(String(res.status));
    const plan=parsePlan(tab,(await res.json()).values||[]);
-   if(plan)loaded.push(plan);else failed++;
+   if(!plan||!plan.shows.length)failed++;
+   else if(tab.legacy&&!isLegacyWatchPlan(plan))uncertain++;
+   else loaded.push(plan);
   }catch{failed++;}
   done++;
   museumStatus('Inventur läuft: '+done+' / '+tabs.length+' Seasons geprüft …');
@@ -176,7 +200,7 @@ async function loadArchive(){
  await Promise.all([worker(),worker(),worker()]);
  archive=loaded.sort((a,b)=>a.start-b.start);allLoaded=true;
  if(!archive.length)throw Error('Die Archivtabellen konnten nicht gelesen werden.');
- museumStatus(archive.length+' Guckplan-Seasons · '+archive.reduce((n,t)=>n+getShows(t).length,0)+' archivierte Anime-Einträge'+(failed?' · '+failed+' Tabs nicht lesbar':'')+'.');
+ museumStatus(archive.length+' Guckplan-Seasons · '+archive.reduce((n,t)=>n+getShows(t).length,0)+' archivierte Anime-Einträge'+(failed?' · '+failed+' Tabs nicht lesbar':'')+(uncertain?' · '+uncertain+' ältere Pläne nicht eindeutig':'')+'.');
  try{localStorage.setItem(cachedKey,JSON.stringify({at:Date.now(),data:archive}));}catch{}
  setupPerspective();museumStats();renderSeasons();
 }
