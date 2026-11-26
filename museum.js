@@ -16,12 +16,14 @@ function chooseArchiveTabs(tabs,currentSeason){
  const groups=new Map();
  for(const tab of tabs){
   const title=String(tab.title||'').trim();
-  const match=title.match(/^(?:(Guckplan|Aniplan|Wochenplan|Liste)\s+)?(Winter|Frühling|Fruehling|Frühjahr|Spring|Sommer|Summer|Herbst|Fall)\s+(20\d{2})(\s+Plan)?$/i);
-  if(!match)continue; // Copies, Scuff and special variants need explicit archival review.
+  const match=title.match(/^(?:(Guckplan|Aniplan|Wochenplan|Liste)\s+)?(Winter|Frühling|Fruehling|Frühjahr|Spring|Sommer|Summer|Herbst|Fall)\s+(20\d{2})(?:\s+(Plan|OGs))?$/i);
+  if(!match)continue; // Copies, Scuff and MAG subgroup plans are outside the core archive.
   const start=seasonDate(tab);
   if(start===null||start>=currentSeason)continue;
-  const rank=match[1]?({guckplan:4,aniplan:3,wochenplan:2,liste:1}[match[1].toLowerCase()]):0;
-  if(match[1]&&match[4])continue;
+  const core=match[4]?.toLowerCase()==='ogs';
+  if(core&&!match[1])continue;
+  if(match[1]&&match[4]&&!core)continue;
+  const rank=match[1]?({guckplan:4,aniplan:3,wochenplan:2,liste:1}[match[1].toLowerCase()])+(core?10:0):0;
   const entry={...tab,start,rank,legacy:rank===0};
   const group=groups.get(start)||[];group.push(entry);groups.set(start,group);
  }
@@ -164,7 +166,7 @@ function parsePlan(tab,rows){
 }
 async function loadArchive(){
  museumStatus('Lade das Archivverzeichnis …');
- const cachedKey='museum.seasons.v5';
+ const cachedKey='museum.seasons.v6';
  try{
   const existing=JSON.parse(localStorage.getItem(cachedKey)||'null');
   if(existing&&Date.now()-existing.at<86400000&&Array.isArray(existing.data)&&existing.data.length){
