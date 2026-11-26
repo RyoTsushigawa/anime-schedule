@@ -1,0 +1,509 @@
+{
+ "key": "summer-2022",
+ "name": "Sommer 2022",
+ "start": "2022-07-01",
+ "end": "2022-10-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Summer 2022",
+  "gid": "1420018988",
+  "people": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei (feat Rene)",
+   "Ceddl",
+   "Terra",
+   "Blue"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Rent-a-GF 2",
+    "alt": "Kanojo, Okarishimasu 2nd Season",
+    "start": "1.7",
+    "platform": "C",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Shoo! Goal to the Future",
+    "alt": "Shoot! Goal to the Future",
+    "start": "2.7",
+    "platform": "C",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE"
+    ]
+   },
+   {
+    "title": "Engage Kiss",
+    "start": "2.7",
+    "platform": "C",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Utawarerumono: Mask of Truth",
+    "alt": "Utawarerumono: Futari no Hakuoro",
+    "start": "2.7",
+    "platform": "C",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE"
+    ]
+   },
+   {
+    "title": "RWBY: Ice Queendom",
+    "alt": "RWBY: Hyosetsu Teikoku",
+    "start": "3.7",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Prima Doll",
+    "start": "3.7",
+    "platform": "HiDive",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "My Isekai Life: I Gained a Second Character Class and Became the Strongest Sage in the World",
+    "alt": "Tensei Kenja no Isekai Life: Dai-2 no Shokugyou wo Ete, Sekai Saikyou ni Narimashita",
+    "start": "4.7",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE"
+    ]
+   },
+   {
+    "title": "Classroom of the Elite 2",
+    "alt": "Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e 2nd Season",
+    "start": "4.7",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE"
+    ]
+   },
+   {
+    "title": "Vermail in Gold ~A Magician Pushes Through the Magical World With the Strongest Disaster",
+    "alt": "Kinsou no Vermeil: Gakeppuchi Majutsushi wa Saikyou no Yakusai to Mahou Sekai wo Tsukisusumu",
+    "start": "5.7",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Tokyo Mew Mew New",
+    "start": "5.7",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE"
+    ]
+   },
+   {
+    "title": "My Stepmom's Daughter is my Ex",
+    "alt": "Mamahaha no Tsurego ga Motokano datta",
+    "start": "6.7",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Uncle from Another World",
+    "alt": "Isekai Ojisan",
+    "start": "6.7",
+    "platform": "N",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE"
+    ]
+   },
+   {
+    "title": "made in Abyss: 2",
+    "alt": "MADE IN ABYSS: Retsujitsu no Ougonkyo",
+    "start": "6.7",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE"
+    ]
+   },
+   {
+    "title": "The Yakuza's Guide to Babysitting",
+    "alt": "Kumichou Musume to Sewagakari",
+    "start": "7.7",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Call of the Night",
+    "alt": "Yofukashi no Uta",
+    "start": "7.7",
+    "platform": "HiDive",
+    "e": [
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "When Will Ayumu Make His Move?",
+    "alt": "Soredemo Ayumu wa Yosetekuru",
+    "start": "7.7",
+    "platform": "HiDive",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Shadows House 2",
+    "alt": "SHADOWS HOUSE 2nd SEASON",
+    "start": "8.7",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Black Summoner",
+    "alt": "Kuro no SHoukanshi",
+    "start": "9.7",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Parallel World Pharmacy",
+    "alt": "Isekai Yakkyouku",
+    "start": "10.7",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "KJ Files",
+    "start": "10.7",
+    "platform": "No Trailer",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE"
+    ]
+   },
+   {
+    "title": "The Devil is a Part-Timer!!",
+    "alt": "Hataraku Maou-sama!!",
+    "start": "14.7",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Love Live Superstar!! S2",
+    "alt": "Love Live! Superstar!! 2nd Season",
+    "start": "17.7",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "FUUTO PI",
+    "alt": "Fuuto Tantei",
+    "start": "31.7",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Harem in the Labyrinth of Another World",
+    "alt": "Isekai Meikyuu de Harem wo",
+    "start": "Juli",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE"
+    ]
+   },
+   {
+    "title": "Lycoris Recoil",
+    "start": "02.07",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "The Maid I Hired Recently is Mysterious",
+    "alt": "Saikin Yatotta Maid ga Ayashii",
+    "start": "Juli",
+    "platform": "C",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE"
+    ]
+   },
+   {
+    "title": "Mobile Suit Gundam the Witch from Mercury PROLOGUE",
+    "alt": "Mobile Suit Gundam: Suisei no Majo - PROLOGUE",
+    "start": "Juli",
+    "platform": "No Trailer",
+    "e": [
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE"
+    ]
+   },
+   {
+    "title": "Dark Schneider!",
+    "start": "Jetzt",
+    "platform": "N",
+    "e": [
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE"
+    ]
+   }
+  ],
+  "header": [
+   "Crunch/Pirat",
+   "Anime Titel",
+   "Anime Titel JP",
+   "Air Date",
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei (feat Rene)",
+   "Ceddl",
+   "Terra",
+   "Blue"
+  ],
+  "source": "list",
+  "timed": false
+ },
+ "catalog": null,
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03+00:00",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}

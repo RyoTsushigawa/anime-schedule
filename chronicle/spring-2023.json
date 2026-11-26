@@ -1,0 +1,910 @@
+{
+ "key": "spring-2023",
+ "name": "Frühling 2023",
+ "start": "2023-04-01",
+ "end": "2023-07-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Spring 2023",
+  "gid": "1318235016",
+  "people": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl",
+   "Terra",
+   "Blue",
+   "Rene"
+  ],
+  "hiddenPeople": [
+   "Dennis",
+   "Bene"
+  ],
+  "shows": [
+   {
+    "title": "[OSHI NO KO]",
+    "alt": "Oshi no Ko",
+    "start": "17.3",
+    "weekday": "mi",
+    "platform": "A",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tengoku Daimakyou",
+    "alt": "Heavenly Delusion",
+    "start": "1.4",
+    "weekday": "sa",
+    "time": "15:00",
+    "platform": "D+",
+    "e": [
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Jigokuraku",
+    "alt": "Hell's Paradise",
+    "start": "1.4",
+    "weekday": "sa",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Yamada-kun to Lv999 no Koi wo Suru",
+    "alt": "Loving Yamada at Lv 999",
+    "start": "1.4",
+    "weekday": "sa",
+    "time": "17:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Boku no Kokoro no Yabai Yatsu",
+    "alt": "The Dangers in My Heart",
+    "start": "1.4",
+    "weekday": "sa",
+    "time": "18:30",
+    "platform": "A",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tousouchuu: Great Mission",
+    "alt": "Run for Money: The Great Mission",
+    "start": "2.4",
+    "weekday": "so",
+    "time": "02:00",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tensei Kizoku no Isekai Boukenroku: Jichou wo Shiranai Kamigami no Shito",
+    "alt": "The Aristocrat's Otherworldly Adventure: Serving Gods Who Go Too Far",
+    "start": "2.4",
+    "weekday": "so",
+    "time": "14:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "My Home Hero",
+    "start": "2.4",
+    "weekday": "so",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Alice Gear Aegis Expansion",
+    "start": "3.4",
+    "weekday": "mo",
+    "time": "14:00",
+    "platform": "A",
+    "e": [
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kuma Kuma Kuma Bear Punch",
+    "alt": "Kuma Kuma Kuma bear Punch!",
+    "start": "3.4",
+    "weekday": "mo",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Isekai wa Smartphone to Tomo ni. 2",
+    "alt": "In Another World With My Smartphone Season 2",
+    "start": "3.4",
+    "weekday": "mo",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Isekai de Cheat Skill wo Te ni Shita Ore wa, Genjitsu Sekai wo mo Musou Suru: Level Up wa Jinsei wo Kaeta",
+    "alt": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too",
+    "start": "3.4",
+    "weekday": "mo",
+    "time": "17:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Skip to Loafer",
+    "alt": "Skip and Loafer",
+    "start": "4.4",
+    "weekday": "di",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tokyo Mew Mew New New",
+    "alt": "TOKYO MEW MEW NEW",
+    "start": "4.4",
+    "weekday": "di",
+    "time": "17:00",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kono Subarashii Sekai ni Bakuen wo!",
+    "alt": "KONOSUBA - An explosion on this Wonderful World!",
+    "start": "5.4",
+    "weekday": "mi",
+    "time": "17:00",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kaminaki Sekai no Kamisama Katsudou",
+    "alt": "Kamikatsu: My Life as a missionary in a godless world",
+    "start": "5.4",
+    "weekday": "mi",
+    "time": "17:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Mahou Tsukai no Yome 2",
+    "alt": "The Ancient Magus' Bride 2",
+    "start": "6.4",
+    "weekday": "do",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Dr. Stone 3",
+    "alt": "DR. STONE 3",
+    "start": "6.4",
+    "weekday": "do",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Watashi no Yuri wa Oshigoto Desu!",
+    "alt": "Yuri is My Job!",
+    "start": "6.4",
+    "weekday": "do",
+    "time": "15:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Opus. COLORs",
+    "alt": "Opus.COLORs",
+    "start": "6.4",
+    "weekday": "do",
+    "time": "17:00",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Yuusha ga Shinda!",
+    "alt": "The Legendary Hero is Dead!",
+    "start": "6.4",
+    "weekday": "do",
+    "time": "18:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kawaisugi Crisis",
+    "alt": "Too Cute Crisis",
+    "start": "7.4",
+    "weekday": "fr",
+    "time": "15:30",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tonikaku Kawaii 2",
+    "alt": "TONIKAWA: Over the Moon For You 2",
+    "start": "7.4",
+    "weekday": "fr",
+    "time": "18:05",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "BIRDIE WING - Golf Girls' Story- 2",
+    "alt": "BIRDIE WING",
+    "start": "7.4",
+    "weekday": "fr",
+    "time": "18:23",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Megami no Cafe Terrace",
+    "alt": "The Café Terrace and Its Goddesses",
+    "start": "7.4",
+    "weekday": "fr",
+    "time": "18:25",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Rokudou no Onna-tachi",
+    "alt": "Rokudo's Bad Girls",
+    "start": "7.4",
+    "weekday": "fr",
+    "time": "18:35",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Mahou Shojo Magical Destroyers",
+    "alt": "Magical Destroyers",
+    "start": "7.4",
+    "weekday": "fr",
+    "time": "18:55",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Edomae Elf",
+    "alt": "Otaku Elf",
+    "start": "7.4",
+    "weekday": "fr",
+    "time": "19:25",
+    "platform": "A",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Mashle",
+    "alt": "MASHLE: MAGIC AND MUSCLES",
+    "start": "7.4",
+    "weekday": "fr",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Isekai One Turn Kill Nee-san",
+    "alt": "The One-Hit Kill Sister",
+    "start": "8.4",
+    "weekday": "sa",
+    "time": "15:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Otoari ni Ginga",
+    "alt": "A Galaxy Next Door",
+    "start": "8.4",
+    "weekday": "sa",
+    "time": "18:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Isekai Shoukan wa Nidome desu",
+    "alt": "Summoned to Another World... Again?!?",
+    "start": "8.4",
+    "weekday": "sa",
+    "time": "19:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Jijou wo Shiranai Tenkousei ga Guigui Kuru.",
+    "alt": "My Clueless First Friend",
+    "start": "9.4",
+    "weekday": "so",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Ao no Orchestra",
+    "alt": "Blue Orchestra",
+    "start": "9.4",
+    "weekday": "so",
+    "time": "10:00",
+    "platform": "P",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Mobile Suit Gundam: Suisei no Majo 2",
+    "alt": "Mobile Suit Gundam: The Witch from Mercury 2",
+    "start": "9.4",
+    "weekday": "so",
+    "time": "10:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kimetsu no Yaiba: Katanakaji no Sato-hen",
+    "alt": "Demon Slayer: Kimetsu no Yaiba Swordsmith Village Arc",
+    "start": "9.4",
+    "weekday": "so",
+    "time": "16:15",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kanojo ga Koushakutei ni Itta Riyuu",
+    "alt": "The Reason Why Raeliana Ended up at the Duke's Mansion",
+    "start": "10.4",
+    "weekday": "mo",
+    "time": "14:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kimi wa Houkago Insomnia",
+    "alt": "Insomniacs after School",
+    "start": "10.4",
+    "weekday": "mo",
+    "time": "17:00",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Dead Mount Death Play",
+    "start": "10.4",
+    "weekday": "mo",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "The Marginal Service",
+    "alt": "The marginal Service",
+    "start": "11.4",
+    "weekday": "di",
+    "time": "18:29",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Pocket Monsters 2023",
+    "alt": "Pokémon 2023",
+    "start": "14.4",
+    "weekday": "fr",
+    "time": "11:55",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Ousama Ranking: Yuuki no Takarabako",
+    "alt": "Ranking of Kings: Treasure Chest of Courage",
+    "start": "14.4",
+    "weekday": "mi",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Niehime to Kemono no Ou",
+    "alt": "Sacrificial Princess and the King of Beasts",
+    "start": "19.4",
+    "weekday": "mo",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   }
+  ],
+  "header": [
+   "Anime Titel",
+   "Eng Anime Titel",
+   "Startdatum",
+   "Platform",
+   "Wochentag",
+   "Uhrzeit",
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl",
+   "Terra",
+   "Blue",
+   "Rene"
+  ],
+  "source": "list",
+  "timed": true
+ },
+ "catalog": null,
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03+00:00",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}

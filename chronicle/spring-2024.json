@@ -1,0 +1,938 @@
+{
+ "key": "spring-2024",
+ "name": "Frühling 2024",
+ "start": "2024-04-01",
+ "end": "2024-07-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Spring 2024",
+  "gid": "1539084358",
+  "people": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Ceddl",
+   "Bene",
+   "Surfer Boi"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Shuumatsu Train Doko e Iku?",
+    "alt": "Train to the End of the World",
+    "start": "2024-04-01",
+    "weekday": "mo",
+    "time": "14:00",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kami wa Game ni Ueteiru.",
+    "alt": "Gods' Game We Play",
+    "start": "2024-04-01",
+    "weekday": "mo",
+    "time": "14:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tensei shitara Dainana Ouji Datta node, Kimama ni Majutsu wo Kiwamemasu",
+    "alt": "I Was Reincarnated as the 7th Prince so I Can Take My Time Perfecting My Magical Ability",
+    "start": "2024-04-01",
+    "weekday": "mo",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Re:Monster",
+    "start": "2024-04-01",
+    "weekday": "mo",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Ookami to Koushinryou merchant meets the wise wolf",
+    "alt": "Spice and Wolf: merchant meets the wise wolf",
+    "start": "2024-04-01",
+    "weekday": "mo",
+    "time": "18:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Default"
+    ]
+   },
+   {
+    "title": "Dekisokonai to Yobareta Moto Eiyuu wa, Jikka kara Tsuihou Sareta no de Suki Katte ni Ikiru Koto ni Shita",
+    "alt": "The Banished Former Hero Lives as He Pleases",
+    "start": "2024-04-01",
+    "weekday": "mo",
+    "time": "19:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Bartender: Kami no Glass",
+    "alt": "BARTENDER Glass of God",
+    "start": "2024-04-03",
+    "weekday": "mi",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Yuru Camp△ Season 3",
+    "alt": "Laid-Back Camp Season 3",
+    "start": "2024-04-04",
+    "weekday": "do",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Hananoi-kun to Koi no Yamai",
+    "alt": "A Condition Called Love",
+    "start": "2024-04-04",
+    "weekday": "do",
+    "time": "16:56",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "WIND BREAKER",
+    "start": "2024-04-04",
+    "weekday": "do",
+    "time": "17:26",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Maou no Ore ga Dorei Elf wo Yome ni Shitanda ga, Dou Medereba Ii?",
+    "alt": "An Archdemon's Dilemma: How to Love Your Elf Bride",
+    "start": "2024-04-04",
+    "weekday": "do",
+    "time": "17:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Henjin no Salad Bowl",
+    "alt": "Salad Bowl of Eccentrics",
+    "start": "2024-04-04",
+    "weekday": "do",
+    "time": "18:28",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "NIJIYON ANIMATION 2",
+    "start": "2024-04-05",
+    "weekday": "fr",
+    "time": "14:54",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Astro Note",
+    "start": "2024-04-05",
+    "weekday": "fr",
+    "time": "15:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tensei Shitara Slime Datta Ken 3rd Season",
+    "alt": "That Time I Got Reincarnated as a Slime Season 3",
+    "start": "2024-04-05",
+    "weekday": "fr",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Mahouka Koukou no Rettousei 3rd Season",
+    "alt": "The Irregular at Magic High School 3rd Season",
+    "start": "2024-04-05",
+    "weekday": "fr",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "GIRLS BAND CRY",
+    "start": "2024-04-05",
+    "weekday": "fr",
+    "time": "17:30",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "THE iDOLM@STER SHINY COLORS",
+    "start": "2024-04-05",
+    "weekday": "fr",
+    "time": "18:28",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "HIGHSPEED Étoile",
+    "start": "2024-04-05",
+    "weekday": "fr",
+    "time": "18:53",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Oi! Tonbo",
+    "alt": "Tonbo",
+    "start": "2024-04-06",
+    "weekday": "sa",
+    "time": "03:00",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Karasu wa Aruji wo Erabanai",
+    "alt": "YATAGARASU",
+    "start": "2024-04-06",
+    "weekday": "sa",
+    "time": "16:45",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "The Fable",
+    "start": "2024-04-06",
+    "weekday": "sa",
+    "time": "17:55",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Default",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Yoru no Kurage wa Oyogenai",
+    "alt": "Jellyfish Can't Swim in the Night",
+    "start": "2024-04-06",
+    "weekday": "sa",
+    "time": "18:00",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tonari no Youkai-san",
+    "start": "2024-04-06",
+    "weekday": "sa",
+    "time": "19:00",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "SHINKALION Change The World",
+    "start": "2024-04-07",
+    "weekday": "so",
+    "time": "01:30",
+    "e": [
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Sentai Daishikkaku",
+    "alt": "Go! Go! Loser Ranger!",
+    "start": "2024-04-07",
+    "weekday": "so",
+    "time": "09:30",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Hibike! Euphonium 3",
+    "alt": "Sound! Euphonium 3",
+    "start": "2024-04-07",
+    "weekday": "so",
+    "time": "10:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Yozakura-san Chi no Daisakusen",
+    "alt": "Mission: Yozakura Family",
+    "start": "2024-04-07",
+    "weekday": "so",
+    "time": "10:00",
+    "platform": "D+",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tensei Kizoku, Kantei Skill de Nariagaru",
+    "alt": "As a Reincarnated Aristocrat, I'll Use My Appraisal Skill to Rise in the World",
+    "start": "2024-04-07",
+    "weekday": "so",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Jiisan Baasan Wakagaeru",
+    "alt": "Grandpa and Grandma Turn Young Again",
+    "start": "2024-04-07",
+    "weekday": "so",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Vampire Dormitory",
+    "start": "2024-04-07",
+    "weekday": "so",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Blue Archive The Animation",
+    "start": "2024-04-07",
+    "weekday": "so",
+    "time": "16:45",
+    "e": [
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Mushoku Tensei Ⅱ: Isekai Ittara Honki Dasu 2nd Cour",
+    "alt": "Mushoku Tensei: Jobless Reincarnation Season 2 Part 2",
+    "start": "2024-04-07",
+    "weekday": "so",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Lv2 kara Cheat datta Motoyuusha Kouho no Mattari Isekai Life",
+    "alt": "Chillin' in Another World with Level 2 Super Cheat Powers",
+    "start": "2024-04-08",
+    "weekday": "mo",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tadaima, Okaeri",
+    "start": "2024-04-08",
+    "weekday": "mo",
+    "time": "17:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Unnamed Memory",
+    "start": "2024-04-09",
+    "weekday": "di",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "RINKAI!",
+    "start": "2024-04-09",
+    "weekday": "di",
+    "time": "16:30",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Boukyaku Battery (TV)",
+    "alt": "Oblivion Battery",
+    "start": "2024-04-09",
+    "weekday": "di",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Seiyuu Radio no Uraomote",
+    "alt": "The Many Sides of Voice Actor Radio",
+    "start": "2024-04-10",
+    "weekday": "mi",
+    "time": "14:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kaii to Otome to Kamikakushi",
+    "alt": "Mysterious Disappearances",
+    "start": "2024-04-10",
+    "weekday": "mi",
+    "time": "15:30",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kono Subarashii Sekai ni Shukufuku wo! 3",
+    "alt": "KONOSUBA -God's blessing on this wonderful world! 3",
+    "start": "2024-04-10",
+    "weekday": "mi",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kenka Dokugaku",
+    "alt": "Viral Hit",
+    "start": "2024-04-10",
+    "weekday": "mi",
+    "time": "17:55",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Default"
+    ]
+   },
+   {
+    "title": "Maou Gakuin no Futekigousha II Part 2",
+    "alt": "The Misfit of Demon King Academy II Part 2",
+    "start": "2024-04-12",
+    "weekday": "fr",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kaijuu 8-gou",
+    "alt": "KAIJU NO.8",
+    "start": "2024-04-13",
+    "weekday": "sa",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Sasayaku You ni Koi wo Utau",
+    "alt": "Whisper Me a Love Song",
+    "start": "2024-04-13",
+    "weekday": "sa",
+    "time": "18:30",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "THE NEW GATE",
+    "start": "2024-04-14",
+    "weekday": "so",
+    "time": "18:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Boku no Hero Academia 7th Season",
+    "alt": "My Hero Academia Season 7",
+    "start": "2024-05-04",
+    "weekday": "sa",
+    "time": "10:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kimetsu no Yaiba: Hashira Geiko-hen",
+    "alt": "Demon Slayer: Kimetsu no Yaiba Hashira Training Arc",
+    "start": "2024-05-12",
+    "weekday": "so",
+    "time": "16:15",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Ja",
+     "Default"
+    ]
+   }
+  ],
+  "header": [
+   "Anime Titel",
+   "Eng Anime Titel",
+   "Startdatum",
+   "Platform",
+   "Wochentag",
+   "Uhrzeit",
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Ceddl",
+   "Bene",
+   "Surfer Boi"
+  ],
+  "source": "list",
+  "timed": true
+ },
+ "catalog": null,
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03+00:00",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}

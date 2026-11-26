@@ -60,7 +60,8 @@ test('the real backup: every season from 2020 on, the cases discussed sorted rig
   const by = Object.fromEntries(c.seasons.map(s => [s.key, s]));
   assert.equal(c.seasons[0].key, 'spring-2020');
   assert.equal(by['summer-2024'].plan.tab, 'Wochenplan Summer 2024');
-  assert.ok(by['fall-2025'].plan.shows.length >= 60, 'Herbst 2025 with all its shows (rows with only the English title)');
+  assert.ok(by['fall-2025'].plan.shows.length >= 55, 'Herbst 2025 with all its shows (rows with only the English title)');
+  assert.ok(!c.seasons.some(s => (s.plan?.shows || []).some(x => /^(\d+|amount)$/i.test(x.title))), 'count rows are not shows');
   assert.equal(by['fall-2020'].plan.source, 'grid');assert.ok(by['fall-2020'].plan.shows.some(s => s.title === 'Jujutsu Kaisen' && s.weekday === 'fr'));
   assert.equal(by['winter-2027'].plan, null);
   for (const s of c.seasons) for (const part of [s.plan, s.catalog].filter(Boolean)) for (const show of part.shows) assert.equal(show.e?.length ?? 0, show.e ? part.people.length : 0, s.key);

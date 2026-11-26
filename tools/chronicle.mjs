@@ -67,7 +67,7 @@ export function csvRows(text) {
   if (cell || row.length) { row.push(cell); rows.push(row); }
   return rows; // empty rows kept: row numbers must match the sheet's (hidden rows are counted by sheet row)
 }
-const seasonOf = name => {
+export const seasonOf = name => {
   const m = String(name).trim().match(SEASON); if (!m) return null;
   const q = QUARTER[m[1].toLowerCase()], year = Number(m[2]);
   return { key: SEASON_KEY[q] + '-' + year, name: SEASON_DE[q] + ' ' + year, year, quarter: q, start: `${year}-${String(q * 3 + 1).padStart(2, '0')}-01`, rest: m[3].trim() };
@@ -105,7 +105,8 @@ export function readTab(tab, text, season) {
   rows.slice(hi + 1).forEach((r, n) => {
     // many rows fill only the English title (Herbst 2025): then that is the title
     const title = String(r[idx.title] || '').trim() || (idx.alt >= 0 ? String(r[idx.alt] || '').trim() : '');
-    if (!title || /^(anime titel|titel)$/i.test(title)) return;
+    // not the header again, and not the count rows at the bottom (a number, or a label like "Amount")
+    if (!title || /^(anime titel|titel)$/i.test(title) || /^\d+$/.test(title) || /^(amount|anzahl|summe|total|gesamt)$/i.test(title)) return;
     const sheetRow = hi + 2 + n;
     const start = idx.start >= 0 ? String(r[idx.start] || '').trim() : '';
     shows.push({
