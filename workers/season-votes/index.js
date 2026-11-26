@@ -95,8 +95,11 @@ export function dropTarget(tabs,body,person,now){
  return {tab:active[0],column};
 }
 export function dropCell(rows,body,column){
- const title=str(body.title),expected=str(body.expected);
- if(!title||title.length>250||!expected||!['Ja','Vielleicht','Wenn Belly dabei ist','Allein','Nein'].includes(expected))fail(400,'Nicht eindeutige Auswahl: bitte im Guckplan prüfen.');
+ const title=str(body.title),expected=str(body.expected),sourceTitle=str(body.sourceTitle);
+ const alternate=!!sourceTitle;
+ const ordinary=['Ja','Vielleicht','Wenn Belly dabei ist','Allein','Nein'];
+ if(!title||title.length>250||!expected||expected.length>250||sourceTitle.length>250||
+    (alternate?(ordinary.includes(expected)||/^(default|nein|ja|vielleicht|allein|wenn belly)/i.test(expected)||sourceTitle===title):!ordinary.includes(expected)))fail(400,'Nicht eindeutige Auswahl: bitte im Guckplan prüfen.');
  const headers=rows.map((r,i)=>({r,i})).filter(({r})=>r.some(v=>str(v)==='Anime Titel')&&r.some(v=>str(v)==='Uhrzeit'));
  if(headers.length!==1)fail(409,'Guckplan-Spalten nicht eindeutig.');
  const {r:header,i:headerRow}=headers[0];
@@ -105,12 +108,27 @@ export function dropCell(rows,body,column){
  if(animeCols.length!==1||timeCols.length!==1)fail(409,'Guckplan-Spalten nicht eindeutig.');
  const animeCol=animeCols[0],personCols=header.flatMap((v,i)=>i>timeCols[0]&&str(v)===column?[i]:[]);
  if(personCols.length!==1)fail(409,'Personenspalte nicht eindeutig.');
- const personCol=personCols[0],matching=[];
+ const personCol=personCols[0],matching=[],targetRows=[];
+ const englishCols=header.flatMap((v,i)=>str(v)==='Eng Anime Titel'?[i]:[]);
+ const exact=(a,b)=>str(a).toLowerCase()===str(b).toLowerCase();
  for(let i=headerRow+1;i<rows.length;i++){
   if(!str(rows[i]?.[animeCol]))break;
-  if(str(rows[i][animeCol])===title)matching.push(i);
+  if(str(rows[i][animeCol])===(sourceTitle||title))matching.push(i);
+  if(str(rows[i][animeCol])===title)targetRows.push(i);
  }
- if(matching.length!==1||title.toLowerCase()==='amount')fail(409,'Anime im Guckplan nicht eindeutig.');
+ if(matching.length!==1||title.toLowerCase()==='amount'||sourceTitle.toLowerCase()==='amount')fail(409,'Anime im Guckplan nicht eindeutig.');
+ if(alternate){
+  if(targetRows.length>1||englishCols.length>1)fail(409,'Alternativer Anime nicht eindeutig.');
+  const english=targetRows.length&&englishCols.length?str(rows[targetRows[0]][englishCols[0]]):'';
+  if(!exact(expected,title)&&!(english&&exact(expected,english)))fail(409,'Alternativer Anime nicht eindeutig zugeordnet.');
+  // Reject multiple selections of the same alternative, including direct votes.
+  for(let i=headerRow+1;i<rows.length&&str(rows[i]?.[animeCol]);i++){
+   if(i===matching[0])continue;
+   const value=str(rows[i]?.[personCol]);
+   if(exact(value,expected)||exact(value,title)||(english&&exact(value,english))||
+      (str(rows[i][animeCol])===title&&value&&!/^(nein|default)$/i.test(value)))fail(409,'Mehrere mögliche Guckplan-Einträge.');
+  }
+ }
  const index=matching[0],current=str(rows[index]?.[personCol]);
  if(current!==expected&&current!=='Nein')fail(409,'Der Guckplan wurde inzwischen geändert. Bitte aktualisieren.');
  return {address:columnName(personCol+1)+(index+1),previous:current};
