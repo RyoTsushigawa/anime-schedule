@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+// "Abwesend eintragen" on a message: the writer is entered as away for today, through the site's helper
+process.env.DELAYS_URL = 'https://helper.test/';
+process.env.DELAYS_KEY = 'test-key-that-is-long-enough-123';
+const saved = [];
+let file = { moves: [], absent: [{ day: '2000-01-01', people: ['Old'] }] };
+globalThis.fetch = async (url, options = {}) => {
+  const u = String(url), reply = data => ({ ok: true, status: 200, json: async () => data });
+  if (u.endsWith('wrapped-profiles.json')) return reply({ MaRyo: [], Rei: [], Terra: [], Belly: [] });
+  if (u.startsWith('https://api.github.com/')) return reply(file);
+  if (u === 'https://helper.test/') {
+    const op = JSON.parse(options.body); saved.push(op);
+    file = { ...file, absent: [...file.absent.filter(x => !op.days.includes(x.day)), ...op.absent] };
+    return reply(file);
+  }
+  throw new Error('unexpected ' + u);
+};
+const { personFor, default: [feature] } = await import('../features/absent-message.js');
+const { todayKey } = await import('../features/status.js');
+
+test('the writer\'s Discord name finds the group name; unclear or unknown gives null', () => {
+  const people = ['MaRyo', 'Rei', 'Terra', 'Belly'];
+  assert.equal(personFor(people, ['terra', 'Terramel']), 'Terra');
+  assert.equal(personFor(people, ['Reidroc']), 'Rei');
+  assert.equal(personFor(people, [null, 'RyoTsushigawa', 'ryo']), 'MaRyo');
+  assert.equal(personFor(people, ['Stranger']), null);
+  assert.equal(personFor(['Ann', 'Anna'], ['Anna']), 'Anna');
+});
+function interaction(message) {
+  const replies = [];
+  return { replies, targetMessage: message,
+    deferReply: async () => {}, deferUpdate: async () => {},
+    editReply: async r => { replies.push(r); }, customId: '' };
+}
+test('right-click on Terra\'s message: Terra away today, private answer with Rückgängig; undo removes it', async () => {
+  const i = interaction({ author: { username: 'terramel', globalName: 'Terra' }, member: { displayName: 'Terra' } });
+  await feature.execute(i);
+  const day = todayKey();
+  assert.deepEqual(saved.at(-1), { absent: [{ day, people: ['Terra'] }], days: [day] });
+  assert.match(i.replies[0].content, /Terra\*\* ist abwesend: heute/);
+  const undo = i.replies[0].components[0].components[0];
+  assert.equal(undo.label, '↩ Rückgängig');
+  const u = interaction(); u.customId = undo.custom_id;
+  await feature.button(u);
+  assert.deepEqual(saved.at(-1), { absent: [], days: [day] });
+  assert.match(u.replies[0].content, /Terra ist doch da/);
+});
+test('unknown writer: the group\'s names to pick from, then saved for that person', async () => {
+  const i = interaction({ author: { username: 'newbie', toString: () => '<@1>' }, member: { displayName: 'Newbie' } });
+  await feature.execute(i);
+  const picks = i.replies[0].components.flatMap(r => r.components);
+  for (const name of ['Belly', 'MaRyo', 'Rei', 'Terra']) assert.ok(picks.some(b => b.label === name), name);
+  const p = interaction(); p.customId = picks.find(b => b.label === 'Rei').custom_id;
+  await feature.button(p);
+  assert.deepEqual(saved.at(-1), { absent: [{ day: todayKey(), people: ['Rei'] }], days: [todayKey()] });
+  assert.match(p.replies[0].content, /Rei\*\* ist abwesend/);
+});
+test('it is a message command (right-click › Apps), without description or options', () => {
+  assert.deepEqual(feature.data, { name: 'Abwesend eintragen', type: 3 });
+});

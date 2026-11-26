@@ -16,7 +16,7 @@ part, so this section says what runs where and what is still open. Keep it up to
 | GitHub Actions | `discord-daily.yml` (daily Discord post), `daily-status.yml` (LiveChart status), `source-health.yml`, `masterset-prices.yml` | GitHub's own timer runs hours late or skips days. The daily post is therefore started from Cloudflare. |
 | Cloudflare Worker `schedule-delays` | Saves delays and absences for everyone, posts them to Discord, and starts the daily post at 08:50 German time (cron `50 6,7 * * *`) | Deployed: **v20** (13 Nov, N61 Bearbeiter-Zugang: saves `moves` for a trusted member whose editor code matches a hash in `moves.json` `editors`; no new secrets). Before: v19 (13 Nov: weekly absences as rules, `absentRules`; reads the planning channel secret as `DISCORD_WEBHOOK_ABSENCE` or `…_ABSENCES`). Confirmed on 11 Nov with v18: the 09:00 post and absences in the planning channel work. `DISCORD_WEBHOOK` is the schedule channel. The PC downloads the deployed version at logon (task "Helfer herunterladen"). Its code is **not** in this repository (see below). |
 | The owner's PC | `tools/build-streams.mjs` (must run from Germany), `tools/publish.mjs` and the weekly checks, with the tokens | These tools exist only on the PC. Since 10 Nov `publish.mjs` uploads data only (see below). |
-| Discord bot (separate zip, v7) | `/delay`, `/abwesend` and status | Not in this repository. Whether v7 is installed is unconfirmed. |
+| Discord bot (`bot/`, v8) | `/delay`, `/abwesend` and status | Runs on a friend's server (pm2). Its code is in `bot/`; raising the version in `bot/package.json` publishes an update (`bot-release.yml`, release `bot-latest`), which the host installs by itself within 15 minutes (`bot/auto-update.sh`, health check and rollback). Setup and the VLAN rules: `bot/README.md`. |
 
 **Things that bite**
 
@@ -62,7 +62,7 @@ app.js split into parts, phone fixes.
 
 **Still open**
 
-- Whether bot v7 (`/abwesend`) is installed is unconfirmed; the owner wants no bot updates for now.
+- The bot host still has to switch on automatic updates once (install v8 by hand, add the cron line: `bot/README.md`, "Automatic updates"). Until then it runs whatever was installed by hand.
 - The website check moved from the PC (`live-check.mjs`) to GitHub (`site-health.yml`, 23 Nov). The PC's copy
   reported every file added on GitHub as unexpected and newer outside servers as unknown: take it out of the PC's
   weekly run. Its warnings in the weekly alert can be ignored until then.
@@ -187,7 +187,7 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 
 | File | What it is |
 |---|---|
-| `.github/workflows/` | GitHub runs: `discord-daily.yml` (daily Discord post), `daily-status.yml` (LiveChart status and alternative links), `source-health.yml` (AniWorld reachable?), `masterset-prices.yml`, `trailers.yml` (trailer playlists), `season-livechart-refresh.yml`, `season-votes-*.yml` (votes helper: tests, deploy), `sheet-backup.yml` (nightly Sheet copy), `check.yml` (every pull request: the site check and all tests), `visual.yml` (screenshots of the views), `cache-version.yml` (raises the `CACHE` name in `sw.js` by itself), `bot-signal.yml` (tells the Discord bot that the plan changed; secret `DISCORD_WEBHOOK_BOT_SIGNAL`, see the bot's README "Signal from the site"), `shift-plan.yml` (Schichtpläne from Discord as absences, see "Schichtplan" below) |
+| `.github/workflows/` | GitHub runs: `discord-daily.yml` (daily Discord post), `daily-status.yml` (LiveChart status and alternative links), `source-health.yml` (AniWorld reachable?), `masterset-prices.yml`, `trailers.yml` (trailer playlists), `season-livechart-refresh.yml`, `season-votes-*.yml` (votes helper: tests, deploy), `sheet-backup.yml` (nightly Sheet copy), `check.yml` (every pull request: the site check and all tests), `visual.yml` (screenshots of the views), `cache-version.yml` (raises the `CACHE` name in `sw.js` by itself), `bot-signal.yml` (tells the Discord bot that the plan changed; secret `DISCORD_WEBHOOK_BOT_SIGNAL`, see the bot's README "Signal from the site"), `shift-plan.yml` (Schichtpläne from Discord as absences, see "Schichtplan" below), `bot-release.yml` (publishes a bot update when the version in `bot/package.json` goes up) |
 | `tools/check-site.mjs` | The pull-request check: loads the live site with the changed files, fails on page errors, views or dialogs that don't open, or a Discord message that doesn't build; `SCREENS=dir` also saves screenshots |
 | `index.html`, `style.css` | The page and its look |
 | `app.js` + `app-*.js`, `common.js`, `mal.js`, `early.js`, `drag-moves.js` | The page's scripts. `app.js` and its parts load in this order and share one scope: `app.js` (loading and drawing the week), `app-local` (local list), `app-accounts` (accounts, menus, settings), `app-progress` (✓, scores, sync), `app-catchup`, `app-moves` (moves, Nachholen, catch-up planner), `app-discord`, `app-absence` (delays, absences), `app-dayedit` (Wochenübersicht, editing a day), `app-start` (start-up, views, help). Plus shared helpers, MyAnimeList, first paint, dragging |

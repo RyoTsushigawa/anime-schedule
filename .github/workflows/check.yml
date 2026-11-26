@@ -35,3 +35,9 @@ jobs:
         run: npm ci --prefix tests --ignore-scripts --no-audit --no-fund
       - name: Run all tests
         run: node --test 'tests/*.test.mjs'
+      # the Discord bot (bot/): its own tests, so a broken bot change shows up here before it can be released
+      - name: Bot tests
+        working-directory: bot
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm test
