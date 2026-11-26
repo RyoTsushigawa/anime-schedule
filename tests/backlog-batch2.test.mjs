@@ -28,16 +28,19 @@ test('U32: "Nur Text" is a third layout and hides covers via a body class', asyn
   } finally { p.close(); }
 });
 
-test('N39: Datenstand lists every source, with a saved copy flagged', async () => {
+test('N39: Wartung › Zustand lists every source (was Datenstand), a failed Guckplan first with its fixes', async () => {
   const p = await openPage({ fail: new Set(['sheets']) });
   try {
-    await p.click(p.$('settingsButton'));
-    await p.click(p.$('dataButton'), 300);
-    const rows = [...p.$('dataList').querySelectorAll('li')].map(li => li.textContent);
-    assert.equal(rows.length, 6);
-    assert.match(rows[0], /Guckplan/);
-    assert.match(rows.join('\n'), /Pausen & Stream-Status/);
-    assert.match(rows.join('\n'), /Trailer-Listen/);
+    await p.click(p.$('maintenanceButton'), 400);
+    const box = p.$('healthStatus');
+    const first = box.querySelector(':scope > .health-list > li');
+    assert.match(first.textContent, /Guckplan \(Google Sheet\)/);
+    assert.match(first.textContent, /Google Sheets antwortet nicht/);
+    assert.ok(first.querySelector('[data-health-test="session:sheet"]'), 'Verbindung testen');
+    assert.ok(first.querySelector('[data-health-reload]'), 'Neu laden');
+    const all = box.textContent;
+    for (const name of ['Sendetermine (AniList)', 'Verschiebungen & Abwesenheiten', 'Pausen & Stream-Status', 'Season-Katalog', 'Trailer-Listen'])
+      assert.ok(all.includes(name), name);
   } finally { p.close(); }
 });
 

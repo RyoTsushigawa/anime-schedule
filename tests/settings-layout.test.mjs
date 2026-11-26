@@ -44,7 +44,8 @@ test('Every existing setting and help action remains available once, with existi
  for(const id of ['settingsNicknames','maintenanceButton']) assert.match(more,new RegExp('id="'+id+'"'),id);
  // the checks are together in "Wartung"
  const maintenance=html.match(/<dialog id="maintenanceDlg"[\s\S]*?<\/dialog>/)?.[0]||'';
- for(const id of ['planReadinessButton','seriesDataButton','dataButton','episodeCrosswalkButton','deliveryButton','repairButton','movesSetup']) assert.match(maintenance,new RegExp('id="'+id+'"'),id);
+ // (Datenstand is part of Wartung › Zustand now)
+ for(const id of ['planReadinessButton','seriesDataButton','healthStatus','episodeCrosswalkButton','deliveryButton','repairButton','movesSetup']) assert.match(maintenance,new RegExp('id="'+id+'"'),id);
  for(const id of ['accountCheckButton','settingsNicknames','movesSetup','deliveryAlert']){
   const count=[...html.matchAll(new RegExp('id="'+id+'"','g'))].length;
   assert.equal(count,1,id+' must still exist exactly once');

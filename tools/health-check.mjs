@@ -18,13 +18,13 @@ async function runs(file) {
   if (!res.ok) throw new Error('GitHub antwortet ' + res.status);
   return (await res.json()).workflow_runs || [];
 }
+// → [result, why]: "reach": any answer counts; "health": it must say ok
 async function helper(h) {
   try {
     const res = await fetch(h.url, { headers: { Origin: ORIGIN }, signal: AbortSignal.timeout(15000) });
-    // "reach": any answer counts; "health": it must say ok
-    if (h.how !== 'health') return 'ok';
-    return res.ok && (await res.json().catch(() => ({}))).ok ? 'ok' : 'error';
-  } catch { return 'error'; }
+    if (h.how !== 'health') return ['ok'];
+    return res.ok && (await res.json().catch(() => ({}))).ok ? ['ok'] : ['error', 'antwortet mit Fehler ' + res.status];
+  } catch (e) { return ['error', e?.name === 'TimeoutError' ? 'Zeitüberschreitung nach 15 s' : 'keine Verbindung']; }
 }
 const json = file => { try { return JSON.parse(readFileSync(new URL(file, ROOT), 'utf8')); } catch { return null; } };
 
@@ -33,7 +33,7 @@ export async function check() {
     // here (unlike in a visitor's browser) not being able to look is worth saying
     e => ({ group: 'jobs', name: job.name, level: 'warn', text: 'nicht geprüft: ' + e.message }))));
   const data = HealthCore.DATA.map(d => HealthCore.dataState(d, json(d.file)?.[d.field], now));
-  const helpers = await Promise.all(HealthCore.HELPERS.map(h => helper(h).then(result => HealthCore.helperState(h, result))));
+  const helpers = await Promise.all(HealthCore.HELPERS.map(h => helper(h).then(([result, why]) => HealthCore.helperState(h, result, why))));
   return [...data, ...jobs, ...helpers];
 }
 export function message(items) {
