@@ -92,6 +92,15 @@ async function readSlide(zip, parse, path) {
     }
     return null;
   };
+  const pic = (el, spPr, tf, id, extra = {}) => {
+    const blip = first(el, 'blip');
+    if (!blip) return;
+    const embed = attr(blip, 'embed'), linked = attr(blip, 'link'), r = rel.get(embed || linked);
+    if (!r) return;
+    if (r.external) { items.push({ id, kind: 'pic', external: true, box: null, media: null }); return; }
+    const src = first(el, 'srcRect'), crop = src ? ['l', 't', 'r', 'b'].map(k => (+attr(src, k) || 0) / 100000) : null;
+    items.push({ id, kind: 'pic', text: '', box: spPr ? box(spPr, tf) : null, link: linkOf(el), media: r.target, crop: crop && crop.some(Boolean) ? crop : null, ...extra });
+  };
   const walk = (tree, tf) => {
     for (const el of tree.children) {
       const name = el.localName, nv = first(el, 'cNvPr'), id = attr(nv, 'id');
@@ -108,12 +117,23 @@ async function readSlide(zip, parse, path) {
         const text = paragraphsText(kid(el, 'txBody'));
         const ph = attr(first(el, 'ph'), 'type') || (first(el, 'ph') ? 'body' : '');
         items.push({ id, kind: 'text', text, box: box(kid(el, 'spPr'), tf), link: linkOf(el), ph, name: attr(nv, 'name') || '' });
+        // a shape or picture placeholder filled with a picture
+        const fill = kid(kid(el, 'spPr'), 'blipFill');
+        if (fill) pic(fill, kid(el, 'spPr'), tf, id);
       } else if (name === 'pic') {
-        const embed = attr(first(el, 'blip'), 'embed'), r = rel.get(embed);
-        if (r && !r.external) items.push({ id, kind: 'pic', text: '', box: box(kid(el, 'spPr'), tf), link: linkOf(el), media: r.target });
+        pic(kid(el, 'blipFill') || el, kid(el, 'spPr'), tf, id);
+      } else if (name === 'AlternateContent') {
+        // newer content with a fallback for older PowerPoint: whichever part has something in it
+        const choice = kid(el, 'Choice'), fallback = kid(el, 'Fallback'), before = items.length;
+        if (choice) walk(choice, tf);
+        if (items.length === before && fallback) walk(fallback, tf);
       } else if (name === 'graphicFrame') {
         const tbl = first(el, 'tbl');
-        if (!tbl) continue;
+        if (!tbl) {
+          // embedded objects and charts carry a picture of themselves
+          for (const p of all(el, 'pic')) pic(p, el, tf, attr(first(p, 'cNvPr'), 'id') || id); // the frame's own position
+          continue;
+        }
         const frame = (() => { const off = first(kid(el, 'xfrm'), 'off'); return off ? { x: +attr(off, 'x'), y: +attr(off, 'y') } : { x: 0, y: 0 }; })();
         const cols = all(first(tbl, 'tblGrid'), 'gridCol').map(c => +attr(c, 'w') || 1);
         let y = frame.y;
@@ -132,6 +152,9 @@ async function readSlide(zip, parse, path) {
   };
   const tree = first(doc, 'spTree');
   if (tree) walk(tree, null);
+  // a picture as this slide's own background
+  const bg = first(first(doc, 'bg'), 'blipFill');
+  if (bg) pic(bg, null, null, 'bg', { bg: true });
   // Shapes that appear on click (entrance animations): usually the answer on a question slide
   const animated = new Set(all(first(doc, 'timing'), 'spTgt').map(t => attr(t, 'spid')));
   for (const it of items) it.animated = animated.has(String(it.id).split(':')[0]);
@@ -159,7 +182,13 @@ const cx = it => it.box.x + it.box.w / 2;
 function textOf(items, drop) {
   return items.filter(it => it.kind === 'text' && it.text && !drop(it)).sort((a, b) => a.box && b.box ? a.box.y - b.box.y || a.box.x - b.box.x : 0).map(it => it.text).join('\n').trim();
 }
-const bigPic = (items, area) => items.filter(it => it.kind === 'pic' && (!it.box || it.box.w * it.box.h > area * 0.02)).sort((a, b) => (b.box ? b.box.w * b.box.h : 0) - (a.box ? a.box.w * a.box.h : 0))[0] || null;
+// Every picture on a slide worth showing: not tiny, not a decoration repeated across the deck, the background only
+// when there's no other picture. Top to bottom, left to right.
+const picsOf = (items, area, decor) => {
+  const pics = items.filter(it => it.kind === 'pic' && it.media && !decor.has(it.media) && (!it.box || it.box.w * it.box.h > area * 0.01));
+  const front = pics.filter(it => !it.bg);
+  return (front.length ? front : pics).sort((a, b) => a.box && b.box ? a.box.y - b.box.y || a.box.x - b.box.x : 0);
+};
 
 export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } = {}) {
   const zip = await unzip(bytes), parser = new DP();
@@ -181,14 +210,26 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
   const seen = new Set(), unique = boards.filter(b => { const k = b.tiles.map(t => t.link.slide).sort().join('|'); if (seen.has(k)) return false; seen.add(k); return true; });
   const boardIdx = new Set(boards.map(b => b.i));
   const targets = new Set(unique.flatMap(b => b.tiles.map(t => index.get(t.link.slide))));
+  // A picture used on many slides (a logo, a frame from the design) is decoration, not part of a question
+  const onSlides = new Map();
+  for (const sl of slides) for (const m of new Set(sl.items.filter(it => it.kind === 'pic' && it.media).map(it => it.media))) onSlides.set(m, (onSlides.get(m) || 0) + 1);
+  const decor = new Set([...onSlides].filter(([, n]) => n >= 3 && n > slides.length * 0.3).map(([m]) => m));
+  const pics = (items, without = []) => picsOf(items, area, decor).filter(it => !without.some(w => w.media === it.media));
   const media = new Map();
-  const image = async path => {
-    if (!path || !/\.(png|jpe?g|gif|webp|bmp)$/i.test(path)) return null;
-    if (!media.has(path)) {
-      const ext = path.split('.').pop().toLowerCase();
-      media.set(path, { bytes: await zip.read(path), type: `image/${ext === 'jpg' ? 'jpeg' : ext}` });
+  const readable = path => /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(path || '');
+  // All pictures of a question or answer, with where they sit on the slide, so the page can lay them out as one image
+  const image = async list => {
+    const parts = [];
+    for (const it of list) {
+      if (!readable(it.media)) continue;
+      if (!media.has(it.media)) {
+        const ext = it.media.split('.').pop().toLowerCase();
+        media.set(it.media, { bytes: await zip.read(it.media), type: `image/${ext === 'jpg' ? 'jpeg' : ext === 'svg' ? 'svg+xml' : ext}` });
+      }
+      const m = media.get(it.media);
+      if (m.bytes) parts.push({ bytes: m.bytes, type: m.type, box: it.box, crop: it.crop || null });
     }
-    return media.get(path).bytes ? media.get(path) : null;
+    return parts.length ? { parts } : null;
   };
 
   const games = [];
@@ -241,17 +282,16 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
     const anim = q.items.filter(it => it.animated && (it.kind === 'pic' || (it.text && !dropDD(it))));
     if (ai < 0 && anim.length && q.items.some(it => !it.animated && it.text && !dropDD(it))) {
       question = textOf(q.items, it => dropDD(it) || it.animated); answer = textOf(anim, dropDD);
-      qPic = bigPic(q.items.filter(it => !it.animated), area); aPic = bigPic(anim, area);
+      qPic = pics(q.items.filter(it => !it.animated)); aPic = pics(anim);
     } else {
       if (ai < 0 && slides[qi + 1] && !boardIdx.has(qi + 1) && !targets.has(qi + 1)) ai = qi + 1;
       const a = slides[ai];
-      question = textOf(q.items, dropDD); qPic = bigPic(q.items, area);
+      question = textOf(q.items, dropDD); qPic = pics(q.items);
       answer = a ? textOf(a.items, it => dropDD(it) || /^(antwort|answer|l(ö|oe)sung|solution):?$/i.test(norm(it.text))) : '';
-      aPic = a ? bigPic(a.items, area) : null;
-      if (aPic && qPic && aPic.media === qPic.media) aPic = null;
+      aPic = a ? pics(a.items, qPic) : []; // the question's picture repeated on the answer slide isn't shown twice
     }
     answer = answer.replace(/^(antwort|answer|l(ö|oe)sung|solution)\s*:\s*/i, '');
-    return { value, q: question, a: answer, dd, qImg: await image(qPic?.media), aImg: await image(aPic?.media) };
+    return { value, q: question, a: answer, dd, qImg: await image(qPic), aImg: await image(aPic) };
   }
 
   // Final Jeopardy: a slide that says so, its question there or on the next slide, the answer after that
@@ -262,13 +302,15 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
     const category = q && q.length < 50 && slides[fi + 1] ? q : '';
     if (!q || category) { qi = fi + 1; q = slides[qi] ? textOf(slides[qi].items, strip) : ''; }
     const a = slides[qi + 1] && !boardIdx.has(qi + 1) ? textOf(slides[qi + 1].items, it => strip(it) || /^(antwort|answer|l(ö|oe)sung):?$/i.test(norm(it.text))) : '';
-    const qPic = slides[qi] ? bigPic(slides[qi].items, area) : null, aPic = slides[qi + 1] ? bigPic(slides[qi + 1].items, area) : null;
-    if (q) games[games.length - 1].final = { category, q, a: a.replace(/^(antwort|answer|l(ö|oe)sung)\s*:\s*/i, ''), qImg: await image(qPic?.media), aImg: await image(aPic?.media && aPic.media !== qPic?.media ? aPic.media : null) };
+    const qPic = slides[qi] ? pics(slides[qi].items) : [], aPic = slides[qi + 1] && !boardIdx.has(qi + 1) ? pics(slides[qi + 1].items, qPic) : [];
+    if (q) games[games.length - 1].final = { category, q, a: a.replace(/^(antwort|answer|l(ö|oe)sung)\s*:\s*/i, ''), qImg: await image(qPic), aImg: await image(aPic) };
   }
 
   if (!games.length) notes.push('Kein Spielbrett gefunden: Auf keiner Folie verlinken Punktefelder (100, 200 …) auf andere Folien. Die Folientexte sind der Reihe nach als Fragen eingetragen, Antwort = die Folie danach.');
-  const skipped = [...new Set(slides.flatMap(s => s.items.filter(it => it.kind === 'pic' && it.media && !/\.(png|jpe?g|gif|webp|bmp)$/i.test(it.media)).map(it => it.media.split('.').pop().toLowerCase())))];
-  if (skipped.length) notes.push(`Bilder im Format ${skipped.join(', ')} konnten nicht übernommen werden.`);
+  const skipped = [...new Set(slides.flatMap(s => s.items.filter(it => it.kind === 'pic' && it.media && !readable(it.media)).map(it => it.media.split('.').pop().toLowerCase())))];
+  if (skipped.length) notes.push(`Bilder im Format ${skipped.join(', ')} kann ein Browser nicht anzeigen und fehlen deshalb. In PowerPoint: Bild anklicken → „Als Grafik speichern“ als PNG, wieder einfügen.`);
+  const external = slides.reduce((n, s) => n + s.items.filter(it => it.external).length, 0);
+  if (external) notes.push(`${external} Bild(er) sind nur verknüpft statt eingebettet (liegen woanders auf dem PC) und fehlen deshalb.`);
   if (zip.names.some(n => /^ppt\/media\/.*\.(mp4|m4v|mov|wmv|avi|mp3|m4a|wav|wma)$/i.test(n))) notes.push('Videos und Töne aus der Präsentation werden nicht übernommen.');
   // Fallback: no board found, so slides in pairs (question, answer) fill a 5-wide board in order
   if (!games.length) {
@@ -281,7 +323,7 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
         const clues = [];
         for (let r = 0; r < rows; r++) {
           const p = pairs[c * rows + r];
-          clues.push(p ? { value: (r + 1) * 100, q: textOf(p[0].items, () => false), a: textOf(p[1].items, () => false), dd: false, qImg: await image(bigPic(p[0].items, area)?.media), aImg: await image(bigPic(p[1].items, area)?.media) } : { value: (r + 1) * 100, q: '', a: '', dd: false });
+          clues.push(p ? { value: (r + 1) * 100, q: textOf(p[0].items, () => false), a: textOf(p[1].items, () => false), dd: false, qImg: await image(pics(p[0].items)), aImg: await image(pics(p[1].items, pics(p[0].items))) } : { value: (r + 1) * 100, q: '', a: '', dd: false });
         }
         categories.push({ name: `Kategorie ${c + 1}`, clues });
       }

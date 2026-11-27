@@ -4,7 +4,7 @@ import { JSDOM } from 'jsdom';
 import { parsePptx, unzip, valueOf } from '../jeopardy-pptx.mjs';
 import { newGame, normalizeGame, addCategory, removeCategory, moveCategory, addRow, removeRow, setRowValue, rowCount, fillState,
   newPlay, award, mark, undo, resultFor, maxWager, clampWager, remaining, standings } from '../jeopardy-core.mjs';
-import { sampleDeck, tableDeck, pptx, zip } from './jeopardy-fixture.mjs';
+import { sampleDeck, tableDeck, pictureDeck, pptx, zip } from './jeopardy-fixture.mjs';
 
 const { DOMParser } = new JSDOM('').window;
 
@@ -21,13 +21,30 @@ test('a typical Jeopardy deck becomes a board: categories, values, questions and
   assert.equal(a.q, 'Wer singt „Unravel“?'); assert.equal(a.a, 'TK from Ling tosite sigure'); assert.equal(a.dd, false);
   // answer appearing on click, with its picture
   assert.equal(b.q, 'Aus welchem Anime ist dieses Opening?'); assert.equal(b.a, 'Frieren');
-  assert.ok(b.aImg?.bytes?.length && !b.qImg, 'the animated picture belongs to the answer');
+  assert.ok(b.aImg?.parts.length === 1 && !b.qImg, 'the animated picture belongs to the answer');
   // Daily Double slide followed to the real question
   assert.equal(c.dd, true); assert.equal(c.q, 'Welches Studio animierte „Mob Psycho 100“?'); assert.equal(c.a, 'Bones');
   // answer on the next slide, picture with the question
-  assert.equal(d.q, 'Welches Studio hat dieses Logo?'); assert.equal(d.a, 'Kyoto Animation'); assert.equal(d.qImg.type, 'image/png'); assert.equal(d.aImg, null);
+  assert.equal(d.q, 'Welches Studio hat dieses Logo?'); assert.equal(d.a, 'Kyoto Animation'); assert.equal(d.qImg.parts[0].type, 'image/png'); assert.ok(d.qImg.parts[0].box); assert.equal(d.aImg, null);
   assert.deepEqual({ ...g.final, qImg: null, aImg: null }, { category: 'Seiyuu', q: 'Wer spricht Luffy im Original?', a: 'Mayumi Tanaka', qImg: null, aImg: null });
   assert.deepEqual(notes, []);
+});
+
+test('every picture of a slide comes along, however PowerPoint stored it; decorations and unreadable formats stay out', async () => {
+  const { games, notes } = await parsePptx(pictureDeck(), { DOMParser });
+  const [[two, alt], [bg, again]] = games[0].categories.map(c => c.clues);
+  assert.equal(two.q, 'Zwei Bilder');
+  assert.equal(two.qImg.parts.length, 2, 'both pictures, the logo on every slide left out');
+  assert.deepEqual(two.qImg.parts.map(p => p.crop), [null, [0.1, 0, 0.1, 0]]);
+  assert.ok(two.qImg.parts[0].box.x < two.qImg.parts[1].box.x, 'in their order on the slide');
+  assert.equal(two.aImg.parts.length, 1, 'a shape filled with a picture');
+  assert.equal(alt.qImg.parts.length, 1, 'AlternateContent read once, not twice');
+  assert.equal(alt.aImg.parts[0].type, 'image/svg+xml');
+  assert.equal(bg.qImg.parts.length, 1, 'a background picture when the slide has no other');
+  assert.equal(bg.aImg, null);
+  assert.equal(again.qImg.parts.length, 1);
+  assert.equal(again.aImg, null, 'the question picture repeated on the answer slide is not shown twice; EMF is skipped');
+  assert.ok(notes.some(n => /emf/.test(n)), notes.join(' | '));
 });
 
 test('a board built as a table works too', async () => {

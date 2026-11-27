@@ -50,10 +50,17 @@ export function pptx(slides) {
       if (s.animated) animated.push(sid);
       const xfrm = `<a:xfrm><a:off x="${(s.x ?? 0) * E}" y="${(s.y ?? 0) * E}"/><a:ext cx="${(s.w ?? 8) * E}" cy="${(s.h ?? 4) * E}"/></a:xfrm>`;
       if (s.pic) {
-        const rid = `rId${rels.length + 10}`, name = `image${si + 1}_${++media}.png`;
+        // s.pic: true or a file name (the same name on several slides = one picture used again); s.fill: a shape filled
+        // with the picture; s.alt: wrapped in mc:AlternateContent; s.crop: PowerPoint's crop [l, t, r, b] in percent
+        const rid = `rId${rels.length + 10}`, name = typeof s.pic === 'string' ? s.pic : `image${si + 1}_${++media}.png`;
         rels.push(`<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${name}"/>`);
-        files[`ppt/media/${name}`] = PNG;
-        return `<p:pic><p:nvPicPr><p:cNvPr id="${sid}" name="Bild ${sid}"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/></p:blipFill><p:spPr>${xfrm}</p:spPr></p:pic>`;
+        files[`ppt/media/${name}`] = name.endsWith('.svg') ? '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' : PNG;
+        const crop = s.crop ? `<a:srcRect l="${s.crop[0] * 1000}" t="${s.crop[1] * 1000}" r="${s.crop[2] * 1000}" b="${s.crop[3] * 1000}"/>` : '';
+        const fill = `<a:blip r:embed="${rid}"/>${crop}<a:stretch><a:fillRect/></a:stretch>`;
+        const xml = s.fill
+          ? `<p:sp><p:nvSpPr><p:cNvPr id="${sid}" name="Form ${sid}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm}<a:blipFill>${fill}</a:blipFill></p:spPr></p:sp>`
+          : `<p:pic><p:nvPicPr><p:cNvPr id="${sid}" name="Bild ${sid}"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill>${fill}</p:blipFill><p:spPr>${xfrm}</p:spPr></p:pic>`;
+        return s.alt ? `<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice Requires="a14">${xml}</mc:Choice><mc:Fallback>${xml}</mc:Fallback></mc:AlternateContent>` : xml;
       }
       const click = s.link != null ? link(s.link) : '';
       const ph = s.title ? '<p:ph type="title"/>' : '';
@@ -67,7 +74,14 @@ export function pptx(slides) {
         + '</a:tbl></a:graphicData></a:graphic></p:graphicFrame>');
     }
     const timing = animated.length ? `<p:timing><p:tnLst><p:par><p:cTn id="1">${animated.map(a => `<p:childTnLst><p:par><p:cTn><p:childTnLst><p:set><p:cBhvr><p:tgtEl><p:spTgt spid="${a}"/></p:tgtEl></p:cBhvr></p:set></p:childTnLst></p:cTn></p:par></p:childTnLst>`).join('')}</p:cTn></p:par></p:tnLst></p:timing>` : '';
-    files[`ppt/slides/slide${si + 1}.xml`] = `<?xml version="1.0"?><p:sld ${NS}><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${shapes.join('')}</p:spTree></p:cSld>${timing}</p:sld>`;
+    let bg = '';
+    if (slide.bg) {
+      const rid = `rId${rels.length + 10}`, name = `bg${si + 1}.png`;
+      rels.push(`<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${name}"/>`);
+      files[`ppt/media/${name}`] = PNG;
+      bg = `<p:bg><p:bgPr><a:blipFill><a:blip r:embed="${rid}"/></a:blipFill></p:bgPr></p:bg>`;
+    }
+    files[`ppt/slides/slide${si + 1}.xml`] = `<?xml version="1.0"?><p:sld ${NS}><p:cSld>${bg}<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${shapes.join('')}</p:spTree></p:cSld>${timing}</p:sld>`;
     files[`ppt/slides/_rels/slide${si + 1}.xml.rels`] = `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels.join('')}</Relationships>`;
   });
   return zip(files);
@@ -110,5 +124,25 @@ export function tableDeck() {
     { shapes: [{ text: 'Frage B', x: 2, y: 4 }] }, { shapes: [{ text: 'Antwort B', x: 2, y: 4 }] },
     { shapes: [{ text: 'Frage C', x: 2, y: 4 }] }, { shapes: [{ text: 'Antwort C', x: 2, y: 4 }] },
     { shapes: [{ text: 'Frage D', x: 2, y: 4 }] }, { shapes: [{ text: 'Antwort D', x: 2, y: 4 }] },
+  ]);
+}
+
+// Pictures the way real decks have them: several on one slide, a shape filled with a picture, wrapped in
+// AlternateContent, cropped, an SVG, a background picture, and the same logo on every slide (decoration)
+export function pictureDeck() {
+  const logo = { pic: 'logo.png', x: 44, y: 0, w: 3, h: 3 };
+  const q = (text, ...extra) => ({ shapes: [{ text, x: 2, y: 2, w: 40, h: 4 }, logo, ...extra] });
+  return pptx([
+    { shapes: [{ text: 'Bilder', x: 2, y: 4, w: 10, h: 3 }, { text: 'Mehr Bilder', x: 14, y: 4, w: 10, h: 3 },
+      { text: '100', x: 2, y: 8, w: 10, h: 3, link: 2 }, { text: '200', x: 2, y: 12, w: 10, h: 3, link: 4 },
+      { text: '100', x: 14, y: 8, w: 10, h: 3, link: 6 }, { text: '200', x: 14, y: 12, w: 10, h: 3, link: 8 }, logo] },
+    q('Zwei Bilder', { pic: true, x: 2, y: 8, w: 16, h: 12 }, { pic: true, x: 22, y: 8, w: 16, h: 12, crop: [10, 0, 10, 0] }),
+    q('A1', { pic: true, fill: true, x: 2, y: 8, w: 16, h: 12 }),
+    q('Eingeschachtelt', { pic: true, alt: true, x: 2, y: 8, w: 16, h: 12 }),
+    q('A2', { pic: 'antwort.svg', x: 2, y: 8, w: 16, h: 12 }),
+    { ...q('Hintergrund'), bg: true },
+    q('A3'),
+    q('Bild wiederholt', { pic: 'same.png', x: 2, y: 8, w: 16, h: 12 }),
+    q('A4', { pic: 'same.png', x: 2, y: 8, w: 16, h: 12 }, { pic: 'neu.emf', x: 22, y: 8, w: 16, h: 12 }),
   ]);
 }
