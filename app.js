@@ -698,9 +698,9 @@ return icon ? `<span class="svc-icon" style="-webkit-mask-image:url(services/${i
 };
 const ALTERNATIVE_LOOK = [[/^aniworld/i, 'aniworld.png', '#657efa'], [/^subsplease/i, 'subsplease.png', 'var(--text)'],
 [/^nyaa/i, 'nyaa.png', '#3582f7'], [/^0neko/i, '0neko.ico', 'var(--text)']];
-function alternativeButton(l, noLegal = false) {
+function alternativeButton(l) {
 const [, icon, color] = ALTERNATIVE_LOOK.find(([match]) => match.test(l.label));
-return `<a class="cr none" style="${serviceStyle(color)}" href="${safeUrl(l.url)}" target="_blank" rel="noopener" title="Inoffizielle Quelle${noLegal ? ': kein legaler Stream in Deutschland gefunden' : ''}${l.label.endsWith('Suche') ? ' (keine genaue Serienseite gefunden)' : ''}">${icon ? `<img class="site-icon" src="services/${icon}" alt="" width="18" height="18">` : ''}${esc(l.label)}</a>`;
+return `<a class="cr none" style="${serviceStyle(color)}" href="${safeUrl(l.url)}" target="_blank" rel="noopener" title="Alternative Quelle${l.label.endsWith('Suche') ? ': keine genaue Serienseite gefunden' : ''}">${icon ? `<img class="site-icon" src="services/${icon}" alt="" width="18" height="18">` : ''}${esc(l.label)}</a>`;
 }
 const TEXT_LIFT = { '#e50914': '30%', '#0578ff': '12%', '#ff0000': '25%', '#ff1a00': '15%', '#657efa': '8%', '#3582f7': '8%' };
 const serviceStyle = color => `--svc:${color}${TEXT_LIFT[color] ? ';--text-lift:' + TEXT_LIFT[color] : ''}`;
@@ -729,7 +729,7 @@ else if (streaming && !listed.length) alternatives.push(/^https:\/\/aniworld\.to
 const rank = l => l.label === preferredService() ? -1 : (i => i < 0 ? 99 : i)(SERVICES.findIndex(sv => sv.label === l.label));
 const [first, ...rest] = [...shown].sort((a, b) => rank(a) - rank(b));
 const more = rest.length ? `<button type="button" class="stream-more" data-stream-more aria-expanded="false" title="Auch bei ${esc(rest.map(l => l.label).join(', '))}">+${rest.length}</button><span class="stream-alternatives" hidden>${rest.map(button).join('')}</span>` : '';
-return (first ? button(first) : '') + more + alternatives.map(l => alternativeButton(l, !listed.length)).join('');
+return (first ? button(first) : '') + more + alternatives.map(alternativeButton).join('');
 }
 const preferredService = () => stash.get('servicePriority') || 'Crunchyroll';
 const searchKey = (...titles) => `data-search="${esc(titles.filter(Boolean).map(norm).join(' '))}"`;
