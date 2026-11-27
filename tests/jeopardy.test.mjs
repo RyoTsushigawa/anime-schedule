@@ -126,3 +126,28 @@ test('a point field with a mark next to it ("$1000*") is still a row of the boar
   assert.deepEqual(games[0].categories.map(c => c.clues.map(k => k.value)), [[100, 1000], [100, 1000]]);
   assert.deepEqual(games[0].categories.map(c => c.clues[1].q), ['Frage C', 'Frage D']);
 });
+
+test('a heading like "Picasso - $100" in front of the question or answer is left out', async () => {
+  const deck = pptx([
+    { shapes: [
+      { text: 'Picasso (danke Ceddl)', x: 2, y: 0, w: 10, h: 3 }, { text: 'Who‘s that Kirito?', x: 14, y: 0, w: 10, h: 3 },
+      { text: '$100', x: 2, y: 4, w: 10, h: 3, link: 2 }, { text: '$100', x: 14, y: 4, w: 10, h: 3, link: 4 },
+      { text: '$200', x: 2, y: 8, w: 10, h: 3, link: 6 }, { text: '$200', x: 14, y: 8, w: 10, h: 3, link: 8 },
+    ] },
+    // heading in its own box
+    { shapes: [{ text: 'Picasso - $100', x: 2, y: 1, w: 30, h: 2 }, { text: 'Welcher Anime ists?', x: 2, y: 6, w: 40, h: 6 }] },
+    { shapes: [{ text: 'Picasso - $100', x: 2, y: 1, w: 30, h: 2 }, { text: 'Death Note', x: 2, y: 6, w: 40, h: 6 }] },
+    // heading on the first line of the same box
+    { shapes: [{ text: 'WHOS THAT KIRITO? - $100\nWhat’s his name', x: 2, y: 1, w: 40, h: 6 }] },
+    { shapes: [{ text: 'WHOS THAT KIRITO? - $100\nKirito', x: 2, y: 1, w: 40, h: 6 }] },
+    // a number in the question itself stays
+    { shapes: [{ text: 'Wer singt 100 Lieder?', x: 2, y: 4 }] }, { shapes: [{ text: 'Niemand', x: 2, y: 4 }] },
+    { shapes: [{ text: 'Folge 3 - 200 Punkte?', x: 2, y: 4 }] }, { shapes: [{ text: 'Ja', x: 2, y: 4 }] },
+  ]);
+  const { games } = await parsePptx(deck, { DOMParser });
+  const [[pic1, pic2], [kir1, kir2]] = games[0].categories.map(c => c.clues);
+  assert.deepEqual([pic1.q, pic1.a], ['Welcher Anime ists?', 'Death Note']);
+  assert.deepEqual([kir1.q, kir1.a], ['What’s his name', 'Kirito']);
+  assert.equal(pic2.q, 'Wer singt 100 Lieder?');
+  assert.equal(kir2.q, 'Folge 3 - 200 Punkte?');
+});

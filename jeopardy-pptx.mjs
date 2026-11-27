@@ -292,6 +292,9 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
       aPic = a ? pics(a.items, qPic) : []; // the question's picture repeated on the answer slide isn't shown twice
     }
     answer = answer.replace(/^(antwort|answer|l(ö|oe)sung|solution)\s*:\s*/i, '');
+    // A heading like "Picasso - $100" or "WHOS THAT KIRITO? - $100" in front of the text: the board says that already
+    const heading = new RegExp(`^[^\\n\\d]{1,50}?\\s[-–—:|]\\s*[$€£]?\\s*${value}(?![\\d.,])\\s*[$€£]?[*!]*[ \\t]*\\n?\\s*`, 'i');
+    question = question.replace(heading, ''); answer = answer.replace(heading, '');
     return { value, q: question, a: answer, dd, qImg: await image(qPic), aImg: await image(aPic) };
   }
 
