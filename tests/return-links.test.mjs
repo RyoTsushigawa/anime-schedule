@@ -13,7 +13,7 @@ function page(url, referrer) {
   dom.window.history.back = () => { back++; };
   dom.window.eval(script);
   const click = (id, extra = {}) => { const e = new dom.window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...extra }); dom.window.document.getElementById(id).dispatchEvent(e); return e.defaultPrevented; };
-  return { click, backs: () => back, link:id=>dom.window.document.getElementById(id) };
+  return { click, backs: () => back, link:id=>dom.window.document.getElementById(id), window: dom.window };
 }
 const base = 'https://ryotsushigawa.github.io/anime-schedule/';
 test('back to the page you came from: steps back', () => {
@@ -43,4 +43,11 @@ test('explicit anchors, new tabs, downloads and other origins keep normal link b
  a.removeAttribute('download');a.href='hub.html#section';assert.equal(p.click('hub'),false);
  a.href='https://example.org/anime-schedule/hub.html';assert.equal(p.click('hub'),false);
  assert.equal(p.backs(),0);
+});
+
+test('after a jump inside the page (Troddl after publishing: #m=…), the link opens the page instead of only undoing the jump', () => {
+  const p = page(base + 'troddl.html', base);
+  p.window.history.pushState(null, '', base + 'troddl.html#m=123');
+  assert.equal(p.click('plan'), false);
+  assert.equal(p.backs(), 0);
 });
