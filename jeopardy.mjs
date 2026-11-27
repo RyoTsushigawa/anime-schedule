@@ -50,16 +50,70 @@ const playKey = id => `jeopardyPlay:${id}`;
 async function imageData(blob) {
   if (!blob || !/^image\//.test(blob.type)) throw new Error('Das ist kein Bild.');
   if (blob.type === 'image/gif' && blob.size < 3e6) return readAsDataUrl(blob); // keep animated GIFs
-  const bitmap = await createImageBitmap(blob);
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-  if (scale === 1 && blob.size < 400e3 && /^image\/(png|jpeg|webp)$/.test(blob.type)) { bitmap.close?.(); return readAsDataUrl(blob); }
+  const pic = await loadPicture(blob);
+  const scale = pic.vector ? 1200 / Math.max(pic.width, pic.height) : Math.min(1, 1600 / Math.max(pic.width, pic.height));
+  if (scale === 1 && blob.size < 400e3 && /^image\/(png|jpeg|webp)$/.test(blob.type)) { pic.close(); return readAsDataUrl(blob); }
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close?.();
+  canvas.width = Math.round(pic.width * scale); canvas.height = Math.round(pic.height * scale);
+  canvas.getContext('2d').drawImage(pic.source, 0, 0, canvas.width, canvas.height);
+  pic.close();
+  return canvasData(canvas);
+}
+async function canvasData(canvas) {
   const out = await new Promise(r => canvas.toBlob(r, 'image/webp', 0.85));
   if (out && out.type === 'image/webp') return readAsDataUrl(out);
   return canvas.toDataURL(canvas.width * canvas.height < 1e6 ? 'image/png' : 'image/jpeg', 0.88);
+}
+// A drawable picture: ImageBitmap where the browser can, otherwise an <img> (SVG, some BMPs)
+async function loadPicture(blob) {
+  try {
+    const bitmap = await createImageBitmap(blob);
+    return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close?.() };
+  } catch {
+    const url = URL.createObjectURL(blob), img = new Image();
+    try {
+      img.src = url;
+      await img.decode();
+      const width = img.naturalWidth || 1200, height = img.naturalHeight || 900; // an SVG without a size of its own
+      return { source: img, width, height, vector: /svg/.test(blob.type), close: () => URL.revokeObjectURL(url) };
+    } catch (e) { URL.revokeObjectURL(url); throw e; }
+  }
+}
+// The pictures of one PowerPoint slide (question or answer) as one image, laid out as on the slide and cropped as
+// there. Returns { src, broken } (broken: pictures the browser couldn't read).
+async function slidePicture(parts) {
+  if (parts.length === 1 && !parts[0].crop) {
+    try { return { src: await imageData(new Blob([parts[0].bytes], { type: parts[0].type })), broken: 0 }; } catch { return { src: '', broken: 1 }; }
+  }
+  const loaded = [];
+  let broken = 0;
+  for (const part of parts) {
+    try {
+      const pic = await loadPicture(new Blob([part.bytes], { type: part.type }));
+      const [l, t, r, b] = (part.crop || [0, 0, 0, 0]).map(v => Math.min(0.95, Math.max(0, v)));
+      const sw = Math.max(1, pic.width * (1 - l - r)), sh = Math.max(1, pic.height * (1 - t - b));
+      loaded.push({ pic, sx: pic.width * l, sy: pic.height * t, sw, sh, box: part.box });
+    } catch { broken++; }
+  }
+  if (!loaded.length) return { src: '', broken };
+  // where each goes: its place on the slide, or side by side when PowerPoint didn't say
+  if (loaded.some(x => !x.box)) {
+    let x = 0;
+    for (const p of loaded) { const w = 1000 * p.sw / p.sh; p.box = { x, y: 0, w, h: 1000 }; x += w + 40; }
+  }
+  const minX = Math.min(...loaded.map(p => p.box.x)), minY = Math.min(...loaded.map(p => p.box.y));
+  const W = Math.max(...loaded.map(p => p.box.x + p.box.w)) - minX, H = Math.max(...loaded.map(p => p.box.y + p.box.h)) - minY;
+  // as sharp as the sharpest photo allows (SVGs are sharp at any size)
+  const sharp = loaded.every(p => p.pic.vector) ? Infinity : Math.max(...loaded.filter(p => !p.pic.vector).map(p => p.sw / p.box.w));
+  const scale = Math.min(1600 / Math.max(W, H), sharp);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(W * scale)); canvas.height = Math.max(1, Math.round(H * scale));
+  const ctx = canvas.getContext('2d');
+  for (const p of loaded) {
+    ctx.drawImage(p.pic.source, p.sx, p.sy, p.sw, p.sh, (p.box.x - minX) * scale, (p.box.y - minY) * scale, p.box.w * scale, p.box.h * scale);
+    p.pic.close();
+  }
+  return { src: await canvasData(canvas), broken };
 }
 const readAsDataUrl = blob => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(r.error); r.readAsDataURL(blob); });
 
@@ -156,9 +210,9 @@ async function importPptx(file) {
       for (const cat of raw.categories) for (const clue of cat.clues) for (const k of ['qImg', 'aImg']) {
         const m = clue[k];
         clue[k] = '';
-        if (m?.bytes) try { clue[k] = await imageData(new Blob([m.bytes], { type: m.type })); } catch { broken++; }
+        if (m?.parts) { const out = await slidePicture(m.parts); clue[k] = out.src; broken += out.broken; }
       }
-      if (raw.final) for (const k of ['qImg', 'aImg']) { const m = raw.final[k]; raw.final[k] = ''; if (m?.bytes) try { raw.final[k] = await imageData(new Blob([m.bytes], { type: m.type })); } catch { broken++; } }
+      if (raw.final) for (const k of ['qImg', 'aImg']) { const m = raw.final[k]; raw.final[k] = ''; if (m?.parts) { const out = await slidePicture(m.parts); raw.final[k] = out.src; broken += out.broken; } }
       const g = normalizeGame({ ...raw, id: newId(), updated: Date.now() });
       await putGame(g);
       first ||= g;
