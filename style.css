@@ -310,6 +310,8 @@ font-weight: 650;
 /* Airing progress; unknown totals deliberately have no bar. */
 .season-progress { width: min(220px, 100%); height: 3px; margin-top: 5px; border-radius: 99px; overflow: hidden; background: var(--line); }
 .season-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.ep-of { display: none; }
+@media (hover: none) { .ep-of { display: inline; } }
 .ep-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 99px; font-size: 11px; font-weight: 600; line-height: 16px;
 background: color-mix(in srgb, var(--accent) 18%, transparent); color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
 .daystrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0 0 6px; }
@@ -1837,12 +1839,14 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
  .row:not(.compact) { column-gap: 7px; }
  .row:has(> .ep-stepper) > .links > .cr { font-size: 0; column-gap: 0; padding-inline: 10px; }
 }
-/* Desktop day headings: keep long absence summaries from pushing day actions out of place.
+/* Desktop day headings: a long absence summary uses the free space of the heading but shrinks (with "…")
+   before it can push the day actions out of place; those keep their size.
    The full names remain available via the button tooltip and calendar dialog. */
 @media (min-width: 561px) {
+  .day h2 > :is(.pill, .day-more) { flex-shrink: 0; }
   .day h2 .away-note {
     flex: 0 1 auto;
-    max-width: min(38ch, 32%);
+    max-width: none;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

@@ -7,7 +7,10 @@ test('first visit: a short welcome; picking a name shows that person\'s plan; it
   t.after(() => p.close());
   await p.settle(400);
   assert.equal(p.$('welcomeDlg').open, true);
-  assert.ok(p.$('welcomePerson').options.length >= 2);
+  assert.ok(p.$('welcomePerson').options.length >= 3);
+  // nobody is picked for a first visitor, and "Los geht's" waits for a name
+  assert.equal(p.$('welcomePerson').value, '');
+  assert.equal(p.$('welcomeDone').disabled, true);
   p.$('welcomePerson').value = 'Belly';
   p.$('welcomePerson').dispatchEvent(new p.window.Event('change'));
   assert.equal(p.$('soloPerson').value, 'Belly');
