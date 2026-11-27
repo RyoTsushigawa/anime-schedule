@@ -126,20 +126,30 @@ async function dayFlow(season, day) {
   } catch (e) { console.log(`${season}: Nachfrage nicht verfügbar (${e.message}); Schlusskurs ohne Nachfrage.`); return {}; }
 }
 
-// The group's review score per show (the average of its Troddl reviews, from the first review on; the Troddlrating
-// elsewhere on the site still needs two), by AniList id → title. Same group code as
-// the demand; without it the close is computed without Troddl, as before.
+// The group's review score per show: the average of the reviews the votes helper counts (their author watched the
+// show, see hasWatched), from the first review on (the Troddlrating elsewhere on the site still needs two), by
+// AniList id → title. Same group code as the demand; without it the close is computed without Troddl, as before.
 export function troddlRatings(reviews, byId) {
   const scores = new Map();
   for (const r of reviews || []) if (byId.has(r.mediaId) && Number.isFinite(r.score)) scores.set(byId.get(r.mediaId), [...(scores.get(byId.get(r.mediaId)) || []), r.score]);
   return new Map([...scores].map(([t, l]) => [t, Math.round(l.reduce((a, b) => a + b, 0) / l.length)]));
+}
+// Who watched which show on AniList, for the votes helper: 3 episodes, or finished, rewatching or dropped. Only these
+// people's reviews move the price (the helper reads troddl-watched.json and hands out just those reviews).
+export const WATCHED_EPISODES = 3;
+export const hasWatched = r => (r.progress || 0) >= WATCHED_EPISODES || ['COMPLETED', 'REPEATING', 'DROPPED'].includes(r.status);
+export function watchedUsers(ratings, ids) {
+  const users = {};
+  for (const [title, list] of ratings) for (const r of list) if (ids.has(title) && hasWatched(r)) (users[r.user.toLowerCase()] ||= []).push(ids.get(title));
+  for (const u of Object.keys(users)) users[u] = [...new Set(users[u])].sort((a, b) => a - b);
+  return users;
 }
 async function troddlReviews() {
   try {
     const config = JSON.parse(await readFile(path('config.json'), 'utf8'));
     const api = String(config.previewVotesUrl || 'https://anime-season-preview-votes.shigeruhagano.workers.dev').replace(/\/$/, '');
     const code = process.env.GROUP_CODE || '';
-    const res = await fetch(`${api}/troddl`, { headers: { Origin: 'https://ryotsushigawa.github.io', ...(code && { 'X-Group-Code': code }) } });
+    const res = await fetch(`${api}/troddl/market`, { headers: { Origin: 'https://ryotsushigawa.github.io', ...(code && { 'X-Group-Code': code }) } });
     if (!res.ok) throw new Error('Antwort ' + res.status);
     return (await res.json()).reviews || [];
   } catch (e) { console.log(`Troddl nicht verfügbar (${e.message}); Schlusskurs ohne Troddlrating.`); return []; }
@@ -161,8 +171,9 @@ async function main() {
   const profiles = JSON.parse(await readFile(path('wrapped-profiles.json'), 'utf8'));
   const accounts = [...new Set(Object.values(profiles).flat().filter(a => a?.provider === 'anilist' && /^[\w-]{2,40}$/.test(a.name)).map(a => a.name))];
   const reviews = tabs.length ? await troddlReviews() : [];
+  const watched = {};
   for (const tab of tabs) {
-    if (file.seasons[tab.season]?.days?.includes(today)) { console.log(`${tab.season}: ${today} already closed; prices stay during trading hours.`); continue; }
+    const closed = file.seasons[tab.season]?.days?.includes(today);
     const shows = seasonShows(await readFile(path('backup/sheet/' + tab.file), 'utf8'), tab.hiddenRows);
     const ids = await anilistIds(shows);
     const byId = new Map([...ids].map(([t, id]) => [id, t]));
@@ -177,6 +188,8 @@ async function main() {
         } catch (e) { console.log(`${user}: ${e.message}`); }
       }
     }
+    for (const [user, list] of Object.entries(watchedUsers(ratings, ids))) watched[user] = [...new Set([...(watched[user] || []), ...list])].sort((a, b) => a - b);
+    if (closed) { console.log(`${tab.season}: ${today} already closed; prices stay during trading hours.`); continue; }
     const flow = await dayFlow(tab.season, today);
     const troddl = troddlRatings(reviews, byId);
     if (troddl.size) console.log(`${tab.season}: Troddl ${[...troddl].map(([t, r]) => `${t} ${r}`).join(' · ')}`);
@@ -185,6 +198,7 @@ async function main() {
   }
   file.updated = new Date(now).toISOString();
   if (!dryRun) await writeFile(path('boerse-prices.json'), JSON.stringify(file) + '\n');
+  if (!dryRun && tabs.length) await writeFile(path('troddl-watched.json'), JSON.stringify({ about: 'Written by tools/boerse-prices.mjs, read by the votes helper', updated: file.updated, users: watched }) + '\n');
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
 

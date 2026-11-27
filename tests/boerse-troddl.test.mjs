@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fairValue, troddlEffect } from '../boerse-core.mjs';
-import { troddlRatings, updateSeason } from '../tools/boerse-prices.mjs';
+import { troddlRatings, updateSeason, watchedUsers } from '../tools/boerse-prices.mjs';
 // Börse × Troddl: the group's reviews nudge the fair value, at most ±5 %, from the first review on
 test('the Troddlrating\'s effect: 70 neutral, ±1 % per 4 points, at most ±5 %; none without a rating', () => {
   assert.equal(troddlEffect(70), 0);
@@ -29,4 +29,12 @@ test('the same show closes higher with a good Troddlrating and lower with a bad 
   assert.ok(good.closes[1] > none.closes[1] && none.closes[1] > bad.closes[1], [good.closes[1], none.closes[1], bad.closes[1]].join(' > '));
   assert.equal(good.troddl, 90);
   assert.equal(none.troddl, null);
+});
+test('who watched a show: 3 episodes, finished, rewatching or dropped; one episode is not enough', () => {
+  const ids = new Map([['A', 1], ['B', 2]]);
+  const ratings = new Map([
+    ['A', [{ user: 'Ryo', status: 'CURRENT', progress: 3 }, { user: 'Belly', status: 'CURRENT', progress: 1 }, { user: 'Terra', status: 'DROPPED', progress: 1 }]],
+    ['B', [{ user: 'Ryo', status: 'COMPLETED', progress: 1 }, { user: 'Belly', status: 'PLANNING', progress: 0 }]],
+  ]);
+  assert.deepEqual(watchedUsers(ratings, ids), { ryo: [1, 2], terra: [1] });
 });

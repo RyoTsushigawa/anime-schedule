@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write   # boerse-prices.json
+  contents: write   # boerse-prices.json, troddl-watched.json
 
 concurrency:
   group: boerse-prices
@@ -39,7 +39,7 @@ jobs:
         run: node tools/anilist-ids.mjs || echo "AniList IDs not updated"
       - name: Save the prices
         run: |
-          git add boerse-prices.json anilist-ids.json
+          git add boerse-prices.json anilist-ids.json troddl-watched.json
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"

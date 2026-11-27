@@ -74,3 +74,27 @@ test('reviews saved before reactions existed get an id on the next read', async 
   assert.match(id, /^[0-9a-f]{16}$/);
   assert.equal((await call(e, '/troddl', null)).reviews[0].id, id, 'the id stays');
 });
+
+test('Börse: only reviews whose author watched the show on AniList count, without pen names', async () => {
+  const before = globalThis.fetch;
+  // Ryo (RyoTsushigawa) watched 189123; Marvin (MilkyWay95) watched nothing of the season
+  globalThis.fetch = async (url, init) => /troddl-watched\.json/.test(String(url))
+    ? new Response(JSON.stringify({ users: { ryotsushigawa: [189123] } })) : before(url, init);
+  try {
+    const e = environment();
+    await call(e, '/troddl/pen', { person: 'Ryo', pen: 'Drachenhort Review' });
+    await call(e, '/troddl/pen', { person: 'Marvin', pen: 'Milchstraßen-Kurier' }, 'tok-MilkyWay95');
+    await call(e, '/troddl/review', review);
+    await call(e, '/troddl/review', { ...review, mediaId: 5, title: 'Nicht gesehen', score: 10 });
+    await call(e, '/troddl/review', { ...review, person: 'Marvin', score: 20 }, 'tok-MilkyWay95');
+    // everyone can still write and read every review
+    assert.equal((await call(e, '/troddl', null, '')).reviews.length, 3);
+    const market = await call(e, '/troddl/market', null, '');
+    assert.equal(market.status, 200);
+    assert.deepEqual(market.reviews, [{ mediaId: 189123, score: 87 }]);
+    assert.equal(JSON.stringify(market).includes('Drachenhort'), false);
+    // the group code is needed
+    const r = await worker.fetch(new Request('https://votes.test/troddl/market', { headers: { Origin: origin } }), e);
+    assert.equal(r.status, 401);
+  } finally { globalThis.fetch = before; }
+});
