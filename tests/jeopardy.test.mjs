@@ -151,3 +151,28 @@ test('a heading like "Picasso - $100" in front of the question or answer is left
   assert.equal(pic2.q, 'Wer singt 100 Lieder?');
   assert.equal(kir2.q, 'Folge 3 - 200 Punkte?');
 });
+
+test('an answer slide that repeats the question keeps only the answer', async () => {
+  const deck = pptx([
+    { shapes: [
+      { text: 'Kirito', x: 2, y: 0, w: 10, h: 3 }, { text: 'Andere', x: 14, y: 0, w: 10, h: 3 },
+      { text: '$100', x: 2, y: 4, w: 10, h: 3, link: 2 }, { text: '$100', x: 14, y: 4, w: 10, h: 3, link: 4 },
+      { text: '$200', x: 2, y: 8, w: 10, h: 3, link: 6 }, { text: '$200', x: 14, y: 8, w: 10, h: 3, link: 8 },
+    ] },
+    { shapes: [{ text: 'WHOS THAT KIRITO? - $100\nWhat’s his name', x: 2, y: 1, w: 40, h: 6 }] },
+    { shapes: [{ text: 'WHOS THAT KIRITO? - $100\nWhat’s his name', x: 2, y: 1, w: 40, h: 6 }, { text: 'Bond Forger', x: 2, y: 10, w: 40, h: 4 }] },
+    // a question over two lines, repeated with the answer in the same box
+    { shapes: [{ text: 'How many frames does this\ndog’s tackle last?', x: 2, y: 4 }] },
+    { shapes: [{ text: 'How many frames does this dog’s tackle last?\n12 Frames', x: 2, y: 4 }] },
+    // an answer that only starts like the question stays whole
+    { shapes: [{ text: 'Name', x: 2, y: 4 }] }, { shapes: [{ text: 'Names of the dogs', x: 2, y: 4 }] },
+    // the answer is only the question again: nothing to take away
+    { shapes: [{ text: 'Wo sind wir?', x: 2, y: 4 }] }, { shapes: [{ text: 'Wo sind wir?', x: 2, y: 4 }] },
+  ]);
+  const { games } = await parsePptx(deck, { DOMParser });
+  const [[a, b], [c, d]] = games[0].categories.map(cat => cat.clues);
+  assert.deepEqual([a.q, a.a], ['What’s his name', 'Bond Forger']);
+  assert.equal(b.a, 'Names of the dogs');
+  assert.equal(c.a, '12 Frames');
+  assert.equal(d.a, 'Wo sind wir?');
+});

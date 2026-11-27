@@ -295,6 +295,12 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
     // A heading like "Picasso - $100" or "WHOS THAT KIRITO? - $100" in front of the text: the board says that already
     const heading = new RegExp(`^[^\\n\\d]{1,50}?\\s[-–—:|]\\s*[$€£]?\\s*${value}(?![\\d.,])\\s*[$€£]?[*!]*[ \\t]*\\n?\\s*`, 'i');
     question = question.replace(heading, ''); answer = answer.replace(heading, '');
+    // The answer slide repeating the question above the answer ("What's his name" / "Bond Forger"): keep only the answer
+    if (question) {
+      const words = question.trim().split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+');
+      const repeat = answer.match(new RegExp(`^\\s*${words}(?![\\p{L}\\d])[\\s:–—-]*`, 'iu'));
+      if (repeat && answer.slice(repeat[0].length).trim()) answer = answer.slice(repeat[0].length).trim();
+    }
     return { value, q: question, a: answer, dd, qImg: await image(qPic), aImg: await image(aPic) };
   }
 
