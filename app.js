@@ -1269,7 +1269,7 @@ const HUB_TODAY_KEY = 'hub.today.v1';
 // once a week, only while the Hub is in use in this browser (it leaves hub.seen.v1), and after the Plan has drawn.
 // If AniList refuses the combined request (e.g. a private profile), each person is asked once on their own.
 // Someone whose picture can't be read keeps their initial; if none came back, the next visit tries again.
-const GROUP_AVATARS_KEY = 'groupAvatars';
+const GROUP_AVATARS_KEY = 'groupAvatars.v2';
 const anilistPicture = url => /^https:\/\/s4\.anilist\.co\//.test(url || '') ? String(url).slice(0, 300) : '';
 let groupAvatars = (() => { try { const v = JSON.parse(localStorage.getItem(GROUP_AVATARS_KEY)); return v && typeof v === 'object' ? v : {}; } catch { return {}; } })();
 let groupAvatarsAsked = false;
@@ -1278,8 +1278,16 @@ async function refreshGroupAvatars() {
   try { hubSeen = Number(localStorage.getItem('hub.seen.v1')) || 0; } catch {}
   if (groupAvatarsAsked || Date.now() - hubSeen > 30 * 86400000 || Date.now() - (Number(groupAvatars._at) || 0) < 7 * 86400000) return;
   groupAvatarsAsked = true;
-  const wanted = Object.entries(profileList || {}).map(([person, list]) =>
-    [person, (Array.isArray(list) ? list : []).find(a => a?.provider === 'anilist' && a.name)?.name]).filter(([, name]) => name).slice(0, 30);
+  // MaRyo is one shared schedule column, but two individual AniList accounts.
+  // Fetch both profile pictures and keep their display identities separate in the Hub.
+  const wanted = Object.entries(profileList || {}).flatMap(([person, list]) =>
+    (Array.isArray(list) ? list : []).filter(a => a?.provider === 'anilist' && a.name).map(a => {
+      const account = String(a.name).toLowerCase();
+      const display = person === 'MaRyo'
+        ? account === 'ryotsushigawa' ? 'Ryo' : account === 'milkyway95' ? 'Marvin' : person
+        : person;
+      return [display, a.name];
+    })).filter(([, name]) => name).slice(0, 30);
   if (!wanted.length) return;
   const next = { _at: Date.now() };
   try {
@@ -1337,7 +1345,9 @@ function publishHubToday() {
     const people = planPeople.filter(name => typeof name === 'string' && name.trim() &&
       !headerLabels.has(name.trim().toLocaleLowerCase('de'))).slice(0, 40)
       .map(name => ({ name, color: /^#[0-9a-f]{6}$/i.test(colors.get(name) || '') ? colors.get(name) : '',
-        avatar: anilistPicture(groupAvatars?.[name]), ...awayOf.get(name) }));
+        avatar: anilistPicture(groupAvatars?.[name]),
+        ...(name === 'MaRyo' ? { avatars: { Ryo: anilistPicture(groupAvatars?.Ryo), Marvin: anilistPicture(groupAvatars?.Marvin) } } : {}),
+        ...awayOf.get(name) }));
     const todaysDelays = (typeof delays !== 'undefined' && Array.isArray(delays) ? delays : []).filter(x => x.day === date).slice(0, 8)
       .map(x => ({ title: String(x.title || x.show || '').slice(0, 120), minutes: Number(x.minutes) || 0, reason: String(x.reason || '').slice(0, 80) }));
     // Include a small daily coordination summary from the same loaded Plan data.
