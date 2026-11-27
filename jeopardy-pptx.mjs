@@ -162,7 +162,8 @@ async function readSlide(zip, parse, path) {
 }
 
 // ---- recognising the board
-const VALUE = /^\s*(?:[$€£]\s*)?(\d{1,3}(?:[.,\s]?\d{3})*|\d+)\s*(?:[$€£]|pkt\.?|punkte|points?|pts\.?)?\s*$/i;
+// A mark next to the number ("$1000*" for a special row, "500!") doesn't stop it being a point field
+const VALUE = /^\s*[*!+]*\s*(?:[$€£]\s*)?(\d{1,3}(?:[.,\s]?\d{3})*|\d+)\s*(?:[$€£]|pkt\.?|punkte|points?|pts\.?)?\s*[*!+]*\s*$/i;
 export const valueOf = text => { const m = String(text).match(VALUE); return m ? Number(m[1].replace(/[.,\s]/g, '')) : null; };
 const NAV = /^(zur(ü|ue)ck|back|home|board|spielbrett|brett|start|men(ü|u)|weiter|next|antwort|answer|l(ö|oe)sung|solution|frage|question|zeigen|show|→|←|⟵|⟶|>|<|»|«)\b/i;
 const NAV_ONLY = new RegExp(`^(?:${NAV.source.slice(2, -3)})[\\s:!.]*$`, 'i');
