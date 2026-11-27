@@ -94,3 +94,34 @@ test('Catch-up snapshot never stores a friends list',async()=>{
   assert.match(source,/if \(shown==='catchup' && !friend && \(local \|\|/);
   assert.match(source,/user\.toLowerCase\(\)===auth\.name\.toLowerCase\(\)/);
 });
+
+test('Wer ist heute dabei shows both individual avatars for the shared MaRyo column',async()=>{
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
+    timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'
+  }).formatToParts(new Date()).map(p=>[p.type,p.value]));
+  const day=parts.year+'-'+parts.month+'-'+parts.day;
+  const snapshot={date:day,saved:Date.now(),people:[{
+    name:'MaRyo',kind:'',avatars:{
+      Ryo:'https://s4.anilist.co/file/avatar/large/1.jpg',
+      Marvin:'https://s4.anilist.co/file/avatar/large/2.jpg'
+    }
+  }],coordination:{people:[],delays:[]},rows:[]};
+  const dom=hub({'hub.today.v1':snapshot});
+  try{
+    const section=dom.window.document.querySelector('[data-widget-id="availability"]');
+    const pair=section.querySelector('.hub-avatar-pair');
+    assert.ok(pair,'shared member has a paired avatar link');
+    assert.equal(pair.querySelectorAll('.hub-avatar').length,2);
+    assert.equal(pair.querySelectorAll('.hub-avatar img').length,2);
+    assert.deepEqual([...pair.querySelectorAll('.hub-avatar')].map(x=>x.title),['Ryo','Marvin']);
+    assert.match(section.textContent,/MaRyo/);
+    assert.match(pair.getAttribute('aria-label'),/Ryo und Marvin/);
+    assert.match(pair.getAttribute('href'),/awayPerson=MaRyo/);
+  }finally{await settled();dom.window.close();}
+});
+test('Plan publishes both individual AniList avatars while retaining the shared MaRyo identity',()=>{
+  const app=read('app.js');
+  assert.match(app,/account === 'ryotsushigawa' \? 'Ryo' : account === 'milkyway95' \? 'Marvin'/);
+  assert.match(app,/avatars: \{ Ryo: anilistPicture\(groupAvatars\?\.Ryo\), Marvin: anilistPicture\(groupAvatars\?\.Marvin\) \}/);
+  assert.match(app,/GROUP_AVATARS_KEY = 'groupAvatars\.v2'/);
+});

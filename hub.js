@@ -560,12 +560,13 @@ function renderSeason(panel){
 // AniList profile pictures, passed along by the Plan with the group (only from AniList's own image host)
 const pictureOf = name => { const p=(readJson('hub.today.v1')?.people||[]).find(x=>x?.name===name); return /^https:\/\/s4\.anilist\.co\//.test(p?.avatar||'')?p.avatar:''; };
 // put a picture into an initial circle; if it fails to load, the initial stays
-function withPicture(circle,name){
-  const url=pictureOf(name);if(!url)return circle;
+function withPictureUrl(circle,url){
+  if(!/^https:\/\/s4\.anilist\.co\//.test(url||''))return circle;
   const img=el('img');img.src=url;img.alt='';img.loading='lazy';img.decoding='async';
   img.addEventListener('error',()=>{img.remove();circle.classList.remove('has-pic');});
   circle.classList.add('has-pic');circle.append(img);return circle;
 }
+function withPicture(circle,name){return withPictureUrl(circle,pictureOf(name));}
 // your own picture next to "Mein Hub", when the Plan knows it
 function showOwnPicture(){
   const brand=document.querySelector('header .brand');if(!brand)return;
@@ -599,11 +600,28 @@ function renderAvailability(panel){
     for(const p of people){
       const li=el('li','hub-member'+(p.kind?' is-'+p.kind:'')+(p.name===person?' is-me':''));
       if(/^#[0-9a-f]{6}$/i.test(p.color||''))li.style.setProperty('--p',p.color);
-      const avatar=el('a','hub-avatar',String(p.name).trim().charAt(0).toUpperCase());
-      avatar.href='./?awayPerson='+encodeURIComponent(p.name)+'&awayDate='+encodeURIComponent(watchDay());
-      avatar.title=p.kind==='away'?`${p.name}: Abwesenheit bearbeiten`:`${p.name} als abwesend eintragen`;
-      avatar.setAttribute('aria-label',avatar.title);
-      li.append(withPicture(avatar,p.name),el('b','',p.name));
+      const awayHref='./?awayPerson='+encodeURIComponent(p.name)+'&awayDate='+encodeURIComponent(watchDay());
+      const sharedAvatars=p.name==='MaRyo'&&p.avatars&&typeof p.avatars==='object'
+        ? [['Ryo',p.avatars.Ryo],['Marvin',p.avatars.Marvin]] : null;
+      if(sharedAvatars){
+        const pair=el('a','hub-avatar-pair');
+        pair.href=awayHref;
+        pair.title=p.kind==='away'?'Ryo und Marvin (MaRyo): Abwesenheit bearbeiten':'Ryo und Marvin (MaRyo) als abwesend eintragen';
+        pair.setAttribute('aria-label',pair.title);
+        for(const [member,url] of sharedAvatars){
+          const avatar=el('span','hub-avatar',member.charAt(0));
+          avatar.title=member;
+          withPictureUrl(avatar,url);
+          pair.append(avatar);
+        }
+        li.append(pair,el('b','','MaRyo'));
+      }else{
+        const avatar=el('a','hub-avatar',String(p.name).trim().charAt(0).toUpperCase());
+        avatar.href=awayHref;
+        avatar.title=p.kind==='away'?p.name+': Abwesenheit bearbeiten':p.name+' als abwesend eintragen';
+        avatar.setAttribute('aria-label',avatar.title);
+        li.append(withPicture(avatar,p.name),el('b','',p.name));
+      }
       if(p.note)li.append(el('small','',p.note));
       li.title=p.note?`${p.name}: ${p.note}`:`${p.name}: dabei`;
       list.append(li);
