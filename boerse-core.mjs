@@ -44,7 +44,7 @@ export const priceOf = ratings => { const g = groupScore(ratings); return g.coun
 
 // What a share "should" be worth today: AniList's community score (70 counts as par) blended with the group's
 // own ratings (60 counts as par), the group weighing more the more of you rated it (up to 75 %)
-// The Troddlrating (the group's reviews, from two reviews) nudges it: 70 is neutral, every 4 points above or below
+// The group's Troddl reviews (their average, from the first review on) nudge it: 70 is neutral, every 4 points above or below
 // move it by 1 %, at most ±5 % (90 → +5 %, 50 → −5 %).
 export const troddlEffect = rating => Number.isFinite(rating) ? Math.max(-0.05, Math.min(0.05, (rating - 70) / 400)) : 0;
 export function fairValue({ community = null, group = null, groupCount = 0, troddl = null }) {

@@ -126,12 +126,13 @@ async function dayFlow(season, day) {
   } catch (e) { console.log(`${season}: Nachfrage nicht verfügbar (${e.message}); Schlusskurs ohne Nachfrage.`); return {}; }
 }
 
-// The Troddlrating per show (the group's reviews, from two reviews), by AniList id → title. Same group code as
+// The group's review score per show (the average of its Troddl reviews, from the first review on; the Troddlrating
+// elsewhere on the site still needs two), by AniList id → title. Same group code as
 // the demand; without it the close is computed without Troddl, as before.
 export function troddlRatings(reviews, byId) {
   const scores = new Map();
   for (const r of reviews || []) if (byId.has(r.mediaId) && Number.isFinite(r.score)) scores.set(byId.get(r.mediaId), [...(scores.get(byId.get(r.mediaId)) || []), r.score]);
-  return new Map([...scores].filter(([, l]) => l.length >= 2).map(([t, l]) => [t, Math.round(l.reduce((a, b) => a + b, 0) / l.length)]));
+  return new Map([...scores].map(([t, l]) => [t, Math.round(l.reduce((a, b) => a + b, 0) / l.length)]));
 }
 async function troddlReviews() {
   try {
