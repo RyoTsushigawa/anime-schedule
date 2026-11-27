@@ -162,7 +162,8 @@ async function readSlide(zip, parse, path) {
 }
 
 // ---- recognising the board
-const VALUE = /^\s*(?:[$€£]\s*)?(\d{1,3}(?:[.,\s]?\d{3})*|\d+)\s*(?:[$€£]|pkt\.?|punkte|points?|pts\.?)?\s*$/i;
+// A mark next to the number ("$1000*" for a special row, "500!") doesn't stop it being a point field
+const VALUE = /^\s*[*!+]*\s*(?:[$€£]\s*)?(\d{1,3}(?:[.,\s]?\d{3})*|\d+)\s*(?:[$€£]|pkt\.?|punkte|points?|pts\.?)?\s*[*!+]*\s*$/i;
 export const valueOf = text => { const m = String(text).match(VALUE); return m ? Number(m[1].replace(/[.,\s]/g, '')) : null; };
 const NAV = /^(zur(ü|ue)ck|back|home|board|spielbrett|brett|start|men(ü|u)|weiter|next|antwort|answer|l(ö|oe)sung|solution|frage|question|zeigen|show|→|←|⟵|⟶|>|<|»|«)\b/i;
 const NAV_ONLY = new RegExp(`^(?:${NAV.source.slice(2, -3)})[\\s:!.]*$`, 'i');
@@ -291,6 +292,9 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
       aPic = a ? pics(a.items, qPic) : []; // the question's picture repeated on the answer slide isn't shown twice
     }
     answer = answer.replace(/^(antwort|answer|l(ö|oe)sung|solution)\s*:\s*/i, '');
+    // A heading like "Picasso - $100" or "WHOS THAT KIRITO? - $100" in front of the text: the board says that already
+    const heading = new RegExp(`^[^\\n\\d]{1,50}?\\s[-–—:|]\\s*[$€£]?\\s*${value}(?![\\d.,])\\s*[$€£]?[*!]*[ \\t]*\\n?\\s*`, 'i');
+    question = question.replace(heading, ''); answer = answer.replace(heading, '');
     return { value, q: question, a: answer, dd, qImg: await image(qPic), aImg: await image(aPic) };
   }
 
