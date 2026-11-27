@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { parsePptx, unzip, valueOf } from '../jeopardy-pptx.mjs';
+import { newGame, normalizeGame, addCategory, removeCategory, moveCategory, addRow, removeRow, setRowValue, rowCount, fillState,
+  newPlay, award, mark, undo, resultFor, maxWager, clampWager, remaining, standings } from '../jeopardy-core.mjs';
+import { sampleDeck, tableDeck, pptx, zip } from './jeopardy-fixture.mjs';
+
+const { DOMParser } = new JSDOM('').window;
+
+test('a typical Jeopardy deck becomes a board: categories, values, questions and their answers', async () => {
+  const { games, slides, notes } = await parsePptx(sampleDeck(), { DOMParser });
+  assert.equal(slides, 12);
+  assert.equal(games.length, 1);
+  const [g] = games;
+  assert.equal(g.title, 'Anime Jeopardy Night');
+  assert.deepEqual(g.categories.map(c => c.name), ['Openings', 'Studios']);
+  assert.deepEqual(g.categories.map(c => c.clues.map(k => k.value)), [[100, 200], [100, 200]]);
+  const [[a, b], [c, d]] = g.categories.map(cat => cat.clues);
+  // answer on a linked slide; the header "Openings – 100", "Antwort:" and "Zurück" are left out
+  assert.equal(a.q, 'Wer singt „Unravel“?'); assert.equal(a.a, 'TK from Ling tosite sigure'); assert.equal(a.dd, false);
+  // answer appearing on click, with its picture
+  assert.equal(b.q, 'Aus welchem Anime ist dieses Opening?'); assert.equal(b.a, 'Frieren');
+  assert.ok(b.aImg?.bytes?.length && !b.qImg, 'the animated picture belongs to the answer');
+  // Daily Double slide followed to the real question
+  assert.equal(c.dd, true); assert.equal(c.q, 'Welches Studio animierte „Mob Psycho 100“?'); assert.equal(c.a, 'Bones');
+  // answer on the next slide, picture with the question
+  assert.equal(d.q, 'Welches Studio hat dieses Logo?'); assert.equal(d.a, 'Kyoto Animation'); assert.equal(d.qImg.type, 'image/png'); assert.equal(d.aImg, null);
+  assert.deepEqual({ ...g.final, qImg: null, aImg: null }, { category: 'Seiyuu', q: 'Wer spricht Luffy im Original?', a: 'Mayumi Tanaka', qImg: null, aImg: null });
+  assert.deepEqual(notes, []);
+});
+
+test('a board built as a table works too', async () => {
+  const { games } = await parsePptx(tableDeck(), { DOMParser });
+  assert.equal(games.length, 1);
+  assert.deepEqual(games[0].categories.map(c => c.name), ['Isekai', 'Mecha']);
+  assert.deepEqual(games[0].categories.map(c => c.clues.map(k => [k.value, k.q, k.a])), [[[100, 'Frage A', 'Antwort A'], [200, 'Frage D', 'Antwort D']], [[100, 'Frage B', 'Antwort B'], [200, 'Frage C', 'Antwort C']]]);
+});
+
+test('no board: slides in pairs as question and answer, and the reason is given; not a pptx: a clear error', async () => {
+  const deck = pptx([{ shapes: [{ text: 'Quizabend' }] }, { shapes: [{ text: 'F1' }] }, { shapes: [{ text: 'A1' }] }, { shapes: [{ text: 'F2' }] }, { shapes: [{ text: 'A2' }] }]);
+  const { games, notes } = await parsePptx(deck, { DOMParser });
+  assert.match(notes[0], /Kein Spielbrett/);
+  assert.equal(games[0].title, 'Quizabend');
+  assert.deepEqual(games[0].categories[0].clues.map(k => [k.q, k.a]), [['F1', 'A1']]);
+  assert.deepEqual(games[0].categories[1].clues.map(k => [k.q, k.a]), [['F2', 'A2']]);
+  await assert.rejects(parsePptx(new Uint8Array([1, 2, 3, 4]), { DOMParser }), /keine PowerPoint/);
+  await assert.rejects(parsePptx(zip({ 'word/document.xml': '<x/>' }), { DOMParser }), /keine PowerPoint/);
+  const z = await unzip(zip({ 'a.txt': 'hallo' }));
+  assert.equal(await z.text('a.txt'), 'hallo');
+});
+
+test('point values in the usual spellings', () => {
+  for (const [t, v] of [['100', 100], ['$200', 200], ['300 €', 300], ['1.000', 1000], ['400 Punkte', 400], ['500 pts', 500]]) assert.equal(valueOf(t), v, t);
+  for (const t of ['Mob Psycho 100', 'Kategorie', '']) assert.equal(valueOf(t), null, t);
+});
+
+test('editing keeps the board rectangular; bad saved data is repaired', () => {
+  const g = newGame('Test', 3);
+  assert.equal(rowCount(g), 5);
+  addCategory(g); addRow(g);
+  assert.equal(g.categories.length, 4);
+  assert.ok(g.categories.every(c => c.clues.length === 6));
+  assert.equal(g.categories[3].clues[5].value, 600);
+  g.categories[0].name = 'A'; moveCategory(g, 0, 1); assert.equal(g.categories[1].name, 'A');
+  removeCategory(g, 1); removeRow(g, 0); setRowValue(g, 0, 250);
+  assert.ok(g.categories.every(c => c.clues.length === 5 && c.clues[0].value === 250));
+  g.categories[0].clues[0].q = 'q'; g.categories[0].clues[0].a = 'a';
+  assert.deepEqual(fillState(g), { total: 15, filled: 1 });
+  const fixed = normalizeGame({ title: '', categories: [{ name: 'X', clues: [{ value: 'abc', q: 5, qImg: 'javascript:alert(1)' }] }, { clues: [{}, {}] }], final: { q: 'F' } });
+  assert.equal(fixed.title, 'Jeopardy');
+  assert.ok(fixed.categories.every(c => c.clues.length === 2));
+  assert.equal(fixed.categories[0].clues[0].value, 100); assert.equal(fixed.categories[0].clues[0].q, '5'); assert.equal(fixed.categories[0].clues[0].qImg, '');
+  assert.equal(fixed.final.q, 'F');
+});
+
+test('scores: right/wrong as a toggle, no minus points when switched off, undo, wagers', () => {
+  const g = newGame('T', 2, [100, 200]);
+  const s = newPlay(g, ['Rei', 'Terra']);
+  mark(s, '0-0', 0, -1, 100); assert.equal(s.players[0].score, -100);
+  mark(s, '0-0', 1, 1, 100); assert.equal(s.players[1].score, 100);
+  mark(s, '0-0', 0, 1, 100); assert.equal(s.players[0].score, 100, 'switching wrong → right');
+  mark(s, '0-0', 0, 1, 100); assert.equal(s.players[0].score, 0, 'the same again takes it back');
+  assert.equal(resultFor(s, '0-0', 0), 0);
+  mark(s, '1-0', 0, -1, 100, false); assert.equal(s.players[0].score, 0); assert.equal(resultFor(s, '1-0', 0), -1, 'a free wrong answer still shows');
+  mark(s, '1-0', 0, -1, 100, false); assert.equal(resultFor(s, '1-0', 0), 0);
+  award(s, 'manual', 1, 50, 0); assert.equal(s.players[1].score, 150);
+  undo(s); assert.equal(s.players[1].score, 100);
+  s.used['0-0'] = true; assert.equal(remaining(g, s), 3);
+  assert.deepEqual(standings(s).map(p => p.name), ['Terra', 'Rei']);
+  assert.equal(maxWager(-300, g), 200); assert.equal(maxWager(900, g), 900); assert.equal(maxWager(-300, g, true), 0);
+  assert.equal(clampWager('5000', 900), 900); assert.equal(clampWager('-4', 900), 0); assert.equal(clampWager('abc', 900), 0);
+});
