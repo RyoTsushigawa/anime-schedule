@@ -480,8 +480,11 @@ const moveButton = (show, slot) => !canMove() || !show ? '' :
 // LiveChart's note in a few words: "Recap der Folgen 1–6", the reason after "due to", otherwise the note itself
 const noteReason = note => /\brecap\b/i.test(note.text)
 ? 'Recap' + (note.text.match(/recap of episodes?\s+(\d+\s*[–-]\s*\d+)/i) ? ` der Folgen ${note.text.match(/recap of episodes?\s+(\d+\s*[–-]\s*\d+)/i)[1].replace(/\s*[–-]\s*/, '–')}` : '')
+: /\bspecial (?:program|broadcast|episode)/i.test(note.text) && !/\b(?:due to|because of)\b/i.test(note.text) ? 'Sonderprogramm'
 : note.text.match(/\b(?:due to|because of)\s+(.+?)\.?$/i)?.[1]
-|| note.text.replace(/\btoday\b/i, 'am ' + shortDayDate(new Date(note.at * 1000)));
+// "Today's broadcast is …": the row already sits on that day, so "today's" becomes "the" (a date
+// in front of an English "'s" read as "am Sa, 28. Nov.'s broadcast")
+|| note.text.replace(/\btoday's\b/i, m => m[0] === 'T' ? 'The' : 'the').replace(/\.$/, '').replace(/\btoday\b/i, 'am ' + shortDayDate(new Date(note.at * 1000)));
 const reasonHtml = (note, news, none) => note
 ? esc(noteReason(note))
 : news?.length ? `<a href="${safeUrl(news[0].url)}" target="_blank" rel="noopener">${esc(news[0].title)}</a>` : none;
@@ -1060,14 +1063,22 @@ else if (y > lastY + 4) header.classList.add('away');
 if (Math.abs(y - lastY) > 4) lastY = y;
 }, { passive: true });
 }
+// The plan's times are German evening times laid out on this device's clock, so "now" is compared
+// as German wall time: on a device set to another time zone the "Jetzt" line and the faded rows
+// would otherwise be off by the difference. In Germany both are the same.
+const berlinWallClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
+function berlinWallNow(at = Date.now()) {
+const p = Object.fromEntries(berlinWallClock.formatToParts(at).map(({ type, value }) => [type, Number(value)]));
+return new Date(p.year, p.month - 1, p.day, p.hour, p.minute, p.second).getTime() + at % 1000;
+}
 function tick() {
-const now = Date.now();
+const real = Date.now(), now = berlinWallNow(real);
 for (const r of document.querySelectorAll('.row[data-fade-at]'))
 r.classList.toggle('aired', now >= Number(r.dataset.fadeAt));
 document.querySelector('.now-line')?.remove();
 const items = [...document.querySelectorAll('.day.is-today > .row[data-fade-at], .day.is-today > .shared:has(.row[data-fade-at])')];
 const byRelease = choices.time === 'release';
-const done = r => byRelease && r.dataset.at ? now >= Number(r.dataset.at) : r.classList.contains('aired');
+const done = r => byRelease && r.dataset.at ? real >= Number(r.dataset.at) : r.classList.contains('aired');
 const past = el => [...el.matches('.row') ? [el] : el.querySelectorAll('.row[data-fade-at]')].every(done);
 const next = items.findIndex(el => !past(el));
 if (next !== 0 && items.length)
@@ -1189,6 +1200,12 @@ return label ? `<span class="ep-tag"${why ? ` title="${why}"` : ''}>${label}</sp
 }
 // Airing progress, not the signed-in viewer's watch progress. AniList may not
 // provide a final episode count; in that case do not invent a denominator.
+// "von 12" after the episode: shown only where there is no mouse to hover the progress bar's tooltip (phones)
+function episodeOf(episodes, total) {
+ const current = Math.max(...episodes);
+ return Number.isSafeInteger(total) && total > 0 && Number.isSafeInteger(current) && current > 0 && current <= total
+   ? `<span class="ep-of" aria-hidden="true"> von ${total}</span>` : '';
+}
 function seasonProgress(episodes, total) {
  const current = Math.max(...episodes);
  if (!Number.isSafeInteger(total) || total <= 0 ||
@@ -1843,7 +1860,7 @@ const episodeRow = ({ it, m, links, when, watchAt, episodes, who, slot, show, ex
         ${m.coverImage.medium ? `<img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">` : ''}
         <div class="info">
           <div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(m.title.english || m.title.romaji)}">${esc(m.title.english || m.title.romaji)}</a></div>
-          <div class="ep">${extra ? '<span class="catchup-tag">Nachholen</span> ' : ''}${episodes.length > 1 ? `Folgen ${Math.min(...episodes)}–${Math.max(...episodes)}` : `Folge ${episodes[0]}`}${sharedTime && choices.time === 'both' ? ` <span class="parallel-release" title="Release">ab ${shortDayName(when)} ${hm(when)}</span>` : ''}${extra ? '' : behindTag(m, Math.min(...episodes))}${episodeTags(episodes, m.episodes, long, double && episodes.length > 1)}${extra ? '' : notOutTag(when, watchAt)}${extra ? '' : sequelTag(m, episodes)}${whoChips(who, away, maybe)}${!extra && show && auth?.name && $('soloLaterButtons')?.checked && ownShow(m.id, who) ? soloLaterButton(m, episodes, when, show.wo) : ''}</div>
+          <div class="ep">${extra ? '<span class="catchup-tag">Nachholen</span> ' : ''}${episodes.length > 1 ? `Folgen ${Math.min(...episodes)}–${Math.max(...episodes)}` : `Folge ${episodes[0]}`}${extra ? '' : episodeOf(episodes, m.episodes)}${sharedTime && choices.time === 'both' ? ` <span class="parallel-release" title="Release">ab ${shortDayName(when)} ${hm(when)}</span>` : ''}${extra ? '' : behindTag(m, Math.min(...episodes))}${episodeTags(episodes, m.episodes, long, double && episodes.length > 1)}${extra ? '' : notOutTag(when, watchAt)}${extra ? '' : sequelTag(m, episodes)}${whoChips(who, away, maybe)}${!extra && show && auth?.name && $('soloLaterButtons')?.checked && ownShow(m.id, who) ? soloLaterButton(m, episodes, when, show.wo) : ''}</div>
           ${extra ? '' : seasonProgress(episodes, m.episodes)}
         </div>
         <div class="links">${linkButtons(links, m.id, who)}</div>

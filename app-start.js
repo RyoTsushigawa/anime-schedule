@@ -1039,9 +1039,21 @@ $('headerHelp').onclick = () => openHelp();
 // and not for the automatic runs (the daily Discord post, the site check). The help can show it again.
 function fillWelcomeNames() {
   const names = [...$('soloPerson').options].map(o => o.value).filter(Boolean);
-  $('welcomePerson').replaceChildren(...names.map(n => new Option(n, n)));
-  $('welcomePerson').value = soloPerson;
+  // a first visitor picks their own name: nobody starts out as the default person by accident
+  let chosen = '';
+  try { chosen = localStorage.getItem('soloPerson') || ''; } catch {}
+  const pick = $('welcomePerson').value || (names.includes(chosen) ? chosen : '');
+  const placeholder = new Option('Bitte wählen …', '');
+  placeholder.disabled = true;
+  $('welcomePerson').replaceChildren(placeholder, ...names.map(n => new Option(n, n)));
+  $('welcomePerson').value = names.includes(pick) ? pick : '';
   $('welcomePerson').closest('li').hidden = !names.length;
+  welcomeReady();
+}
+function welcomeReady() {
+  const waiting = !$('welcomePerson').closest('li').hidden && !$('welcomePerson').value;
+  $('welcomeDone').disabled = waiting;
+  $('welcomeDone').title = waiting ? 'Erst deinen Namen wählen' : '';
 }
 // the names come with the Guckplan, which can arrive after the welcome opened
 new MutationObserver(() => { if ($('welcomeDlg').open) fillWelcomeNames(); }).observe($('soloPerson'), { childList: true });
@@ -1049,7 +1061,7 @@ function openWelcome() {
   fillWelcomeNames();
   $('welcomeDlg').showModal();
 }
-$('welcomePerson').onchange = () => { $('soloPerson').value = $('welcomePerson').value; $('soloPerson').onchange(); if (mode !== 'solo') setMode('solo'); };
+$('welcomePerson').onchange = () => { welcomeReady(); if (!$('welcomePerson').value) return; $('soloPerson').value = $('welcomePerson').value; $('soloPerson').onchange(); if (mode !== 'solo') setMode('solo'); };
 $('welcomeDlg').addEventListener('close', () => { stash.set('welcomeSeen', '1'); });
 $('helpWelcome').onclick = () => { $('helpDialog').close(); openWelcome(); };
 $('welcomeDone').onclick = e => { e.preventDefault(); $('welcomeDlg').close(); };

@@ -310,6 +310,8 @@ font-weight: 650;
 /* Airing progress; unknown totals deliberately have no bar. */
 .season-progress { width: min(220px, 100%); height: 3px; margin-top: 5px; border-radius: 99px; overflow: hidden; background: var(--line); }
 .season-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.ep-of { display: none; }
+@media (hover: none) { .ep-of { display: inline; } }
 .ep-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 99px; font-size: 11px; font-weight: 600; line-height: 16px;
 background: color-mix(in srgb, var(--accent) 18%, transparent); color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
 .daystrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0 0 6px; }
@@ -1837,12 +1839,14 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
  .row:not(.compact) { column-gap: 7px; }
  .row:has(> .ep-stepper) > .links > .cr { font-size: 0; column-gap: 0; padding-inline: 10px; }
 }
-/* Desktop day headings: keep long absence summaries from pushing day actions out of place.
+/* Desktop day headings: a long absence summary uses the free space of the heading but shrinks (with "…")
+   before it can push the day actions out of place; those keep their size.
    The full names remain available via the button tooltip and calendar dialog. */
 @media (min-width: 561px) {
+  .day h2 > :is(.pill, .day-more) { flex-shrink: 0; }
   .day h2 .away-note {
     flex: 0 1 auto;
-    max-width: min(38ch, 32%);
+    max-width: none;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2242,3 +2246,27 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 /* a problem an editor can fix: a small dot on Mehr */
 .misc-trigger.has-alert { position:relative; }
 .misc-trigger.has-alert::after { content:""; position:absolute; top:3px; right:3px; width:8px; height:8px; border-radius:50%; background:#e0a000; box-shadow:0 0 0 2px var(--bg); }
+
+/* Phones: Spiele moves from its own header icon to the top of Mehr, so the header has room for the full name
+   (desktop unchanged: icon in the header, no entry in Mehr) */
+.misc-menu .misc-phone-only { display: none; }
+@media (max-width: 560px) {
+  header .header-primary .header-games { display: none; }
+  .misc-menu .misc-phone-only { display: grid; grid-template-columns: 1fr; }
+}
+@media (min-width: 361px) and (max-width: 480px) {
+  /* the freed room brings the name back next to the logo (it was hidden for the icons' sake) */
+  header .logo + .brand { flex: 1 1 auto; min-width: 0; }
+  /* :not(#tabName) only lifts the specificity above the hiding rule's :is(h1, #tabName, #weekSub) */
+  header .logo + .brand h1:not(#tabName) { display: block; }
+}
+@media (min-width: 470px) and (max-width: 560px) {
+  header .title-long { display: inline; }
+}
+/* Phones: the times left of the timeline get a slightly wider column and a normal size,
+   so "19:00" no longer sits squeezed against the dot */
+@media (max-width: 560px) {
+  #list > .watch-timeline { --rail-width: 60px; }
+  body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .parallel-heading) { box-sizing: border-box; width: calc(var(--rail-width) - 19px); padding-inline-end: 5px; font-size: 12px; }
+  #list > .watch-timeline .timeline-entry :is(.parallel-heading > span, .time small) { font-size: 10px; }
+}
