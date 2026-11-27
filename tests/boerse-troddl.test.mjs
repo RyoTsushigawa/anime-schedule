@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fairValue, troddlEffect } from '../boerse-core.mjs';
-import { troddlRatings, updateSeason } from '../tools/boerse-prices.mjs';
-// Börse × Troddl: the group's reviews nudge the fair value, at most ±5 %, from two reviews
+import { troddlRatings, updateSeason, watchedUsers } from '../tools/boerse-prices.mjs';
+// Börse × Troddl: the group's reviews nudge the fair value, at most ±5 %, from the first review on
 test('the Troddlrating\'s effect: 70 neutral, ±1 % per 4 points, at most ±5 %; none without a rating', () => {
   assert.equal(troddlEffect(70), 0);
   assert.equal(troddlEffect(80), 0.025);
@@ -13,10 +13,10 @@ test('the Troddlrating\'s effect: 70 neutral, ±1 % per 4 points, at most ±5 %;
   assert.equal(Math.round(fairValue({ community: 70, troddl: 90 }) * 100) / 100, 105);
   assert.equal(fairValue({ community: 70 }), 100);
 });
-test('reviews → Troddlrating per show title, only from two reviews and only the season\'s shows', () => {
-  const byId = new Map([[1, 'Blue Box'], [2, 'Ranma']]);
+test('reviews → average per show title, from the first review on and only the season\'s shows', () => {
+  const byId = new Map([[1, 'Blue Box'], [2, 'Ranma'], [3, 'Ohne']]);
   const r = troddlRatings([{ mediaId: 1, score: 90 }, { mediaId: 1, score: 80 }, { mediaId: 2, score: 40 }, { mediaId: 9, score: 10 }, { mediaId: 9, score: 20 }], byId);
-  assert.deepEqual([...r], [['Blue Box', 85]]);
+  assert.deepEqual([...r], [['Blue Box', 85], ['Ranma', 40]]);
 });
 test('the same show closes higher with a good Troddlrating and lower with a bad one, all else equal', async () => {
   const shows = [{ title: 'A' }], media = new Map([['A', { averageScore: 70 }]]);
@@ -29,4 +29,12 @@ test('the same show closes higher with a good Troddlrating and lower with a bad 
   assert.ok(good.closes[1] > none.closes[1] && none.closes[1] > bad.closes[1], [good.closes[1], none.closes[1], bad.closes[1]].join(' > '));
   assert.equal(good.troddl, 90);
   assert.equal(none.troddl, null);
+});
+test('who watched a show: 3 episodes, finished, rewatching or dropped; one episode is not enough', () => {
+  const ids = new Map([['A', 1], ['B', 2]]);
+  const ratings = new Map([
+    ['A', [{ user: 'Ryo', status: 'CURRENT', progress: 3 }, { user: 'Belly', status: 'CURRENT', progress: 1 }, { user: 'Terra', status: 'DROPPED', progress: 1 }]],
+    ['B', [{ user: 'Ryo', status: 'COMPLETED', progress: 1 }, { user: 'Belly', status: 'PLANNING', progress: 0 }]],
+  ]);
+  assert.deepEqual(watchedUsers(ratings, ids), { ryo: [1, 2], terra: [1] });
 });

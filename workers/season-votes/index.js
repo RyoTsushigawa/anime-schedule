@@ -865,6 +865,30 @@ async function troddlGet(url,env,request){
  const mine=me?all.find(r=>r.person===me):null;
  return {reviews:reviews.sort((a,b)=>String(b.at).localeCompare(String(a.at))),...(me&&{me:{person:me,pen:mine?.pen||''}})};
 }
+// For the Börse: only reviews whose author watched the show on AniList (3+ episodes, finished or dropped), as
+// series and score without pen names. Who watched what: the site's troddl-watched.json, written by the Börse prices
+// job on GitHub (AniList turns Cloudflare away). Reviews from MyAnimeList or PIN-only people stay out.
+let watchedCache=null;
+async function troddlWatched(env){
+ const url=(env.SITE_URL||'https://ryotsushigawa.github.io/anime-schedule/')+'troddl-watched.json';
+ if(!watchedCache||watchedCache.url!==url||Date.now()-watchedCache.at>300000){
+  const res=await fetch(url+'?'+Date.now());
+  if(!res.ok)fail(503,'Die Liste, wer was gesehen hat, ist gerade nicht erreichbar.');
+  const users=(await res.json())?.users||{},map=new Map();
+  for(const [name,ids] of Object.entries(users))if(Array.isArray(ids))map.set(name.toLowerCase(),new Set(ids.map(Number)));
+  watchedCache={url,at:Date.now(),map};
+ }
+ return watchedCache.map;
+}
+async function troddlMarket(env){
+ const [all,people,watched]=await Promise.all([troddlAll(env),accountPeople(env),troddlWatched(env)]);
+ const accounts=new Map();
+ for(const [key,person] of people)if(person&&key.startsWith('anilist:'))accounts.set(person,[...(accounts.get(person)||[]),key.slice(8)]);
+ const reviews=[];
+ for(const r of all)for(const v of r.reviews||[])
+  if((accounts.get(r.person)||[]).some(a=>watched.get(a)?.has(v.mediaId)))reviews.push({mediaId:v.mediaId,score:v.score});
+ return {reviews};
+}
 async function troddlReact(body,env,request){
  const person=await verifiedPerson(request,env,body.person),id=str(body.id),emoji=str(body.emoji);
  if(!/^[0-9a-f]{16}$/.test(id))fail(400,'Ungültige Review.');
@@ -1187,6 +1211,10 @@ const handler = {
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     return json(await adventSave(body,env,now,request),200,cors);
+   }
+   if(request.method==='GET'&&path==='/troddl/market'){
+    await authorized(request,env);
+    return json(await troddlMarket(env),200,cors);
    }
    if(request.method==='GET'&&path==='/troddl'){
     await authorized(request,env);
