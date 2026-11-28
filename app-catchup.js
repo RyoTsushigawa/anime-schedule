@@ -114,6 +114,7 @@ const show = plan?.shows.find(s => titleMatches([s.romaji, s.english], mediaTitl
 const mine = mySlots.find(([s]) => titleMatches([s.romaji, s.english], mediaTitles(m)));
 const alone = !mine && soloShows.find(s => titleMatches([s.romaji, s.english], mediaTitles(m)));
 const slot = mine?.[1] || show;
+const lag = lagOf(m.id);
 const released = ep => catchupReleaseAt(m, ep, next);
 let out = next ? next.episode - lag - 1 : m.status === 'FINISHED' ? m.episodes : 0;
 while (next && out > progress) {
