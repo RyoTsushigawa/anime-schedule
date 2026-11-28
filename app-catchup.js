@@ -96,14 +96,20 @@ if(personal)for(const item of Object.values(soloLaterItems())){
 }
 for(const [id,[item]] of deferred)if(!present.has(id))list.push({media:item.media,progress:myProgress.get(id)||0,missing:!knownEntries.has(id)});
 for (const { progress, media: m, missing, updatedAt } of list) {
-const offset = streamsDe?.release?.[m.id]?.offset || 0;
 const next = m.nextAiringEpisode;
 const show = plan?.shows.find(s => titleMatches([s.romaji, s.english], mediaTitles(m)));
 const mine = mySlots.find(([s]) => titleMatches([s.romaji, s.english], mediaTitles(m)));
 const alone = !mine && soloShows.find(s => titleMatches([s.romaji, s.english], mediaTitles(m)));
 const slot = mine?.[1] || show;
+const offset = streamsDe?.release?.[m.id]?.offset || 0;
 const lag = lagOf(m.id);
-const released = ep => next.airingAt - (next.episode - lag - ep) * week + offset;
+const releaseStatus = streamsDe?.status?.[m.id];
+const released = ep => {
+ const known = [...(releaseStatus?.airings || []), ...(releaseStatus?.next ? [releaseStatus.next] : [])]
+  .find(airing => airing.episode === ep && Number.isFinite(airing.at));
+ if (known) return known.at;
+ return next ? next.airingAt - (next.episode - lag - ep) * week + offset : 0;
+};
 let out = next ? next.episode - lag - 1 : m.status === 'FINISHED' ? m.episodes : 0;
 while (next && out > progress) {
  const key=m.id+':'+out, aired=released(out);
@@ -152,9 +158,15 @@ function catchupSeasonGroups(rows) {
  const groups = new Map();
  for (const row of rows) {
   const next = row.m.nextAiringEpisode;
+  const releaseStatus = streamsDe?.status?.[row.m.id];
   const offset = streamsDe?.release?.[row.m.id]?.offset || 0;
   const lag = next ? lagOf(row.m.id) : 0;
-  const at = ep => next ? next.airingAt - (next.episode - lag - ep) * 7 * 86400 + offset : 0;
+  const at = ep => {
+   const known = [...(releaseStatus?.airings || []), ...(releaseStatus?.next ? [releaseStatus.next] : [])]
+    .find(airing => airing.episode === ep && Number.isFinite(airing.at));
+   if (known) return known.at;
+   return next ? next.airingAt - (next.episode - lag - ep) * 7 * 86400 + offset : 0;
+  };
   let part = null;
   for (let ep = row.first; ep <= row.out; ep++) {
    const key = catchupSeasonKey(at(ep), row.m.startDate);
