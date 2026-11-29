@@ -14,6 +14,14 @@ const pendingVotes = new Map(); // show key → the choice being saved (shown ri
 const checkedNewTitles = new Map();
 const voteFeedback = new Map();
 const voteFeedbackKey = (gid,key,person)=>gid+'|'+key+'|'+person;
+function retryState(msg,retry) {
+ const box=pv('previewStatus');
+ box.replaceChildren(document.createTextNode(msg+' '));
+ const button=document.createElement('button');
+ button.type='button';button.className='pill';button.textContent='Erneut versuchen';
+ button.addEventListener('click',retry,{once:true});
+ box.append(button);box.hidden=false;
+}
 // U42: a vote that didn't reach the Sheet stays on its card as a draft (also after a reload) until it's sent
 const draftKey=(gid,key,person)=>'previewVoteDraft:'+gid+'|'+key+'|'+person;
 const voteDraft=(gid,key,person)=>{try{return localStorage.getItem(draftKey(gid,key,person))||'';}catch{return '';}};
@@ -701,7 +709,7 @@ async function selectSeason(gid){
  }catch(e){
   if(request!==seasonRequest)return;
   shows=[];pv('previewList').replaceChildren();
-  state(failText(e,'Season konnte nicht geladen werden'));
+  retryState(failText(e,'Season konnte nicht geladen werden'),()=>selectSeason(gid));
  }
 }
 async function start(){
@@ -732,7 +740,7 @@ async function start(){
   loadSequelSuggestions();
   loadTroddlHints();
   sel.addEventListener('change',()=>selectSeason(sel.value));
- }catch(e){state(failText(e,'Season-Listen sind gerade nicht verfügbar'));}
+ }catch(e){retryState(failText(e,'Season-Listen sind gerade nicht verfügbar'),()=>location.reload());}
 }
 pv('previewSearch').addEventListener('input',()=>{if(current)render();});
 pv('previewStarts').addEventListener('click',e=>{
