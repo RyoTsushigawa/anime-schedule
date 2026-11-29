@@ -9,9 +9,9 @@ const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{stat
 const str=v=>typeof v==='string'?v.trim():'';
 const fail=(status,error)=>{throw Object.assign(new Error(error),{status});};
 function originHeaders(origin,env){
- const allowed=env.SITE_ORIGIN||DEFAULT_ORIGIN;
- if(origin!==allowed)return null;
- return {'Access-Control-Allow-Origin':allowed,'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
+ const allowed=String(env.SITE_ORIGIN||DEFAULT_ORIGIN).split(',').map(s=>s.trim()).filter(Boolean);
+ if(!origin||!allowed.includes(origin))return null;
+ return {'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers':'X-Group-Code, X-AniList-Token, X-MAL-Token, X-Person-Pin, X-Owner-Key, Content-Type','Vary':'Origin'};
 }
 // Shared access code is a group-level permission, NOT verified individual identity.
@@ -1116,6 +1116,30 @@ async function boardDelete(body,request,env){
  return {ok:true};
 }
 
+const SOURCE_HEALTH_TTL_MS=30*60000;
+async function checkAniWorld(env){
+ const now=Number(env.TEST_NOW)||Date.now(),key='source-health:aniworld';
+ if(env.AWARDS){
+  try{
+   const cached=JSON.parse(await env.AWARDS.get(key)||'null');
+   if(cached&&typeof cached.aniworld==='string'&&now-Date.parse(cached.checked)<SOURCE_HEALTH_TTL_MS)return cached;
+  }catch{}
+ }
+ const probe=async()=>{
+  try{
+   const r=await fetch('https://aniworld.to/animes',{signal:AbortSignal.timeout(10000),headers:{'User-Agent':'Mozilla/5.0'}});
+   if(r.status>=500)return 'down';
+   if(!r.ok)return 'unknown';
+   const text=await r.text();
+   return text.includes('/anime/stream/')?'up':'unknown';
+  }catch{return 'down';}
+ };
+ const first=await probe();
+ const aniworld=first==='down'?await probe():first;
+ const result={checked:new Date(now).toISOString(),aniworld};
+ if(env.AWARDS){try{await env.AWARDS.put(key,JSON.stringify(result),{expirationTtl:7200});}catch{}}
+ return result;
+}
 const handler = {
  async fetch(request,env){
   const origin=request.headers.get('Origin')||'';
@@ -1132,6 +1156,7 @@ const handler = {
     return json(await solveWordle(body,env),200,cors);
    }
    if(request.method==='GET'&&path==='/health')return json({ok:true},200,cors);
+   if(request.method==='GET'&&path==='/source-health')return json(await checkAniWorld(env),200,cors);
    if(request.method==='GET'&&path==='/club'){
     await authorized(request,env);
     const url=new URL(request.url),kind=str(url.searchParams.get('kind'));
