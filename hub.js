@@ -882,7 +882,7 @@ function renderHotSeat(panel){
   if(!hotSeatData.rows.length){
     discoveryMessage(panel,'Unter den '+hotSeatData.available+' erreichbaren AniList-Profilen wurden keine unterschiedlich bewerteten gemeinsamen Anime gefunden.');
     const retry=el('button','hub-discovery-action','↻ Erneut suchen');retry.type='button';
-    retry.addEventListener('click',()=>{hotSeatData=null;hotSeatError='';sessionStorage.removeItem(hotSeatKey);panel.replaceChildren();renderHotSeat(panel);});
+    retry.addEventListener('click',()=>{hotSeatData=null;hotSeatError='';try{sessionStorage.removeItem(hotSeatKey);}catch{}panel.replaceChildren();renderHotSeat(panel);});
     panel.append(retry);return;
   }
   const indexKey='hub.hotSeat.index';

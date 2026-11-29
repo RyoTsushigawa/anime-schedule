@@ -21,20 +21,25 @@ try {
 planUnavailable = JSON.parse(localStorage.getItem('planUnavailable')) || planUnavailable;
 planStarts = JSON.parse(localStorage.getItem('planStarts')) || { ...planStarts, standard: localStorage.getItem('planStart') || '19:00' };
 planBusy = JSON.parse(localStorage.getItem('planBusy'));
-planMoves = MOVE_COST[localStorage.getItem('planMoves')] !== undefined ? localStorage.getItem('planMoves') : planMoves;
-planFixed = JSON.parse(localStorage.getItem('planFixed')) || [];
-planBreaks = JSON.parse(localStorage.getItem('planBreaks')) || {};
-planUntil = JSON.parse(localStorage.getItem('planUntil')) || {};
+try {
+  const savedMoves = localStorage.getItem('planMoves');
+  if (MOVE_COST[savedMoves] !== undefined) planMoves = savedMoves;
+  planFixed = JSON.parse(localStorage.getItem('planFixed') || 'null') || [];
+  planBreaks = JSON.parse(localStorage.getItem('planBreaks') || 'null') || {};
+  planUntil = JSON.parse(localStorage.getItem('planUntil') || 'null') || {};
+} catch {}
 } catch {}
 const saveSettings = () => {
 try {
 localStorage.setItem('planUnavailable', JSON.stringify(planUnavailable));
 localStorage.setItem('planStarts', JSON.stringify(planStarts));
 localStorage.setItem('planBusy', JSON.stringify(planBusy || []));
-localStorage.setItem('planMoves', planMoves);
-localStorage.setItem('planFixed', JSON.stringify(planFixed));
-localStorage.setItem('planBreaks', JSON.stringify(planBreaks));
-localStorage.setItem('planUntil', JSON.stringify(planUntil));
+try {
+  localStorage.setItem('planMoves', planMoves);
+  localStorage.setItem('planFixed', JSON.stringify(planFixed));
+  localStorage.setItem('planBreaks', JSON.stringify(planBreaks));
+  localStorage.setItem('planUntil', JSON.stringify(planUntil));
+} catch {}
 } catch {}
 if (typeof markStale === 'function' && !keepFresh) markStale();
 };

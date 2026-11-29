@@ -20,7 +20,7 @@ const warn = text => { warnings.push(text); console.log('warn  ' + text); };
 const ok = text => console.log('ok    ' + text);
 
 // 1. every script parses
-for (const file of [...readdirSync('.').filter(f => f.endsWith('.js')), ...readdirSync('tools').filter(f => /\.m?js$/.test(f)).map(f => 'tools/' + f)]) {
+for (const file of [...readdirSync('.').filter(f => /\.m?js$/.test(f)), ...readdirSync('tools').filter(f => /\.m?js$/.test(f)).map(f => 'tools/' + f), 'workers/season-votes/index.js']) {
   const run = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
   if (run.status !== 0) fail(`${file} does not parse: ${run.stderr.split('\n').slice(0, 4).join(' ')}`);
 }
@@ -37,15 +37,16 @@ if (!failures.length) ok('all scripts parse, stylesheets are balanced');
 
 const browser = await chromium.launch();
 async function open(viewport, init = {}) {
-  const ctx = await browser.newContext({ viewport, timezoneId: 'Europe/Berlin', locale: 'de-DE', colorScheme: 'dark', serviceWorkers: 'block', bypassCSP: true });
+  const ctx = await browser.newContext({ viewport, timezoneId: 'Europe/Berlin', locale: 'de-DE', colorScheme: 'dark', serviceWorkers: 'block', bypassCSP: false });
   await ctx.addInitScript(values => { for (const [k, v] of Object.entries(values)) localStorage.setItem(k, v); }, { notesSeen: '9999', ...init });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) errors.push(m.text()); });
   await page.route(/api\.github\.com|workers\.dev/, r => r.request().method() === 'GET' ? r.continue() : r.abort());
   await page.route(u => u.href.startsWith(SITE), r => {
     const file = new URL(r.request().url()).pathname.replace('/anime-schedule/', '') || 'index.html';
-    const type = file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.html') ? 'text/html' : '';
+    const type = /\.m?js$/.test(file) ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.html') ? 'text/html' : '';
     return type && existsSync(file) ? r.fulfill({ path: file, contentType: type }) : r.continue();
   });
   await page.goto(SITE, { waitUntil: 'load', timeout: 60_000 });

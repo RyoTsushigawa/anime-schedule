@@ -7,7 +7,7 @@ const listLoadedAt = new Map();
    const linked=new Set(accounts.filter(a=>a?.token && (a.provider||'anilist')==='anilist' && a.name)
      .map(a=>a.name.toLowerCase()));
    for(const key of Object.keys(localStorage))
-     if(key.startsWith('list:') && !linked.has(key.slice(5))) localStorage.removeItem(key);
+     if(key.startsWith('list:') && !linked.has(key.slice(5))) { try { localStorage.removeItem(key); } catch {} }
  } catch {}
 
 let catchupSnapshot = null;

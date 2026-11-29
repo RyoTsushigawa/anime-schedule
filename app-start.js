@@ -5,7 +5,7 @@ if (localStorage.getItem('tabs')) return;
 const res = await fetch('tabs.json', { signal: AbortSignal.timeout(1500) });
 const list = res.ok ? await res.json() : null;
 if (Array.isArray(list) && list.length && list.every(t => t && /^\d+$/.test(t.gid) && typeof t.name === 'string' && Number.isFinite(t.start)))
-localStorage.setItem('tabs', JSON.stringify(list));
+try { localStorage.setItem('tabs', JSON.stringify(list)); } catch {}
 } catch {}
 }
 const streamsReady = fetch('streams-de.json', { cache: 'no-cache' }).then(r => r.json())

@@ -36,9 +36,9 @@ async function wrappedReadProfiles() {
     if(localStorage.getItem('wrappedProfileMappingVersion')!==version){
       const old=local.MaRyo;
       if(defaults.MaRyo&&old?.length===1&&old[0].provider==='anilist'&&old[0].name.toLowerCase()==='ryotsushigawa'){
-        delete local.MaRyo;localStorage.setItem('wrappedProfiles',JSON.stringify(local));
+        delete local.MaRyo;try{localStorage.setItem('wrappedProfiles',JSON.stringify(local));}catch{}
       }
-      localStorage.setItem('wrappedProfileMappingVersion',version);
+      try{localStorage.setItem('wrappedProfileMappingVersion',version);}catch{}
     }
     wrappedProfiles={...defaults,...local};
   }catch{} // Previously linked/local identities remain usable offline.
