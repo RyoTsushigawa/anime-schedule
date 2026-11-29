@@ -3,7 +3,9 @@
 Weekly anime schedule for the Guckplan group: shows the episodes each person watches, on the day they're watched,
 with buttons for the legal streaming services in Germany.
 
-## Hand-over: read this first (state on 12 Nov 2026)
+## Hand-over: read this first (historical state on 12 Nov 2026)
+
+> Current outage and recovery notes, reviewed 29 Nov 2026: [docs/OUTAGE_RECOVERY.md](docs/OUTAGE_RECOVERY.md). The deployment and version details below still reflect the 12 Nov hand-over unless noted there.
 
 This project has been worked on in several chats and with several assistants. Each one only knew its own
 part, so this section says what runs where and what is still open. Keep it up to date when that changes.
