@@ -1,5 +1,6 @@
 # Every morning: the match reports of the groups in scout-groups.json from nuLiga, for the Gegner-Scout
-# (scout.html). Only new reports or ones whose result changed are downloaded. Runs on GitHub, no PC needed.
+# (scout.html). Only new reports or ones whose result changed are downloaded, so a second start the same day
+# changes nothing. Runs on GitHub, no PC needed.
 name: Gegner-Scout reports
 
 on:
@@ -8,6 +9,10 @@ on:
     branches: [main]
     paths:
       - 'scout-refresh-request.txt'
+  # The Cloudflare helper's morning signal (the daily Discord post, and its rehearsal an hour before): the
+  # reliable start. GitHub's own schedule below is only a fallback, it is often late or skipped.
+  repository_dispatch:
+    types: [discord-daily]
   schedule:
     - cron: '47 4 * * *'   # 04:47 UTC = 05:47 in Germany (06:47 in summer)
   workflow_dispatch:
@@ -42,3 +47,13 @@ jobs:
           # the schedule's own jobs may have pushed meanwhile; put this commit on top
           git pull --rebase --autostash origin main
           git push
+      - name: Say that the reports could not be fetched
+        if: ${{ failure() }}
+        env:
+          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$DISCORD_WEBHOOK_LOGS" ] || exit 0
+          curl -sS -o /dev/null -H 'Content-Type: application/json' \
+            -d "{\"content\":\"<@255387990136848385> 🟡 Gegner-Scout: Spielberichte von nuLiga konnten nicht geladen werden. Die Seite zeigt den letzten Stand. (<$RUN_URL>)\",\"allowed_mentions\":{\"users\":[\"255387990136848385\"]}}" \
+            "$DISCORD_WEBHOOK_LOGS"
