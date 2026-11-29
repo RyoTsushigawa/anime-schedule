@@ -165,7 +165,11 @@ let fallbackLinks = { byAnilist: {} };
 // N55: link fixes taken over from reports (link-fixes.json), applied on top of the generated links
 let linkFixes = [];
 let sourceHealth = null;
-fetch('source-health.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(data => {
+(typeof VOTES_URL === 'string'
+  ? fetch(VOTES_URL + '/source-health', { cache: 'no-store', signal: AbortSignal.timeout(5000) }).then(r => r.ok ? r.json() : null).catch(() => null)
+  : Promise.resolve(null))
+.then(data => data || fetch('source-health.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))
+.then(data => {
 sourceHealth = data;
 if (aniWorldDown()) load(true);
 }).catch(() => {});
