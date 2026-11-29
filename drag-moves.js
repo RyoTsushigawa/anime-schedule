@@ -39,7 +39,7 @@ if (element?.closest?.('button:not(.move), input, select, textarea, .links a')) 
 return element?.closest?.('#list .row')?.querySelector('button.move:not([data-extra])') || null;
 }
 function clean(suppress = false) {
-clearTimeout(holdTimer); holdTimer = null; cardTouch = null;
+clearTimeout(holdTimer); holdTimer = null; cardTouch = null; unbindCardTouch();
 ghost.remove(); ghostAt = '';
 document.querySelectorAll('.drop-day,.drop-slot,.drop-before,.drop-after,.move-dragging').forEach(el=>el.classList.remove('drop-day','drop-slot','drop-before','drop-after','move-dragging'));
 document.body.classList.remove('dnd-moving'); hint.hidden = true;
@@ -121,33 +121,42 @@ const active=touch.active;
 if (active) {event.preventDefault();hover(document.elementFromPoint(event.clientX,event.clientY), event.clientY);drop();} else touch=null;
 });
 document.addEventListener('pointercancel',()=>{if(touch) clean(true);});
+const onCardTouchMove = event => {
+if (!cardTouch || !event.touches.length) return;
+const point=event.touches[0];
+if (!cardTouch.active) {
+if (Math.hypot(point.clientX-cardTouch.x,point.clientY-cardTouch.y)>8) {clearTimeout(holdTimer);cardTouch=null;unbindCardTouch();}
+return;
+}
+event.preventDefault(); hover(document.elementFromPoint(point.clientX,point.clientY), point.clientY);
+if(point.clientY<100) scrollBy(0,-16); else if(point.clientY>innerHeight-80) scrollBy(0,16);
+};
+const onCardTouchEnd = event => {
+if(!cardTouch) return;
+clearTimeout(holdTimer);
+const active = cardTouch.active;
+if(active) {
+event.preventDefault(); const point=event.changedTouches[0];
+if(point) hover(document.elementFromPoint(point.clientX,point.clientY), point.clientY);
+drop();
+} else { cardTouch=null; unbindCardTouch(); }
+};
+const onCardTouchCancel = () => { if(cardTouch) clean(true); };
+function unbindCardTouch() {
+document.removeEventListener('touchmove', onCardTouchMove);
+document.removeEventListener('touchend', onCardTouchEnd);
+document.removeEventListener('touchcancel', onCardTouchCancel);
+}
 $('list').addEventListener('touchstart',event=>{
 if (!allowed() || event.touches.length!==1 || event.target.closest('a,button,input,select,textarea')) return;
 const button = cardSource(event.target), point=event.touches[0];
 if (!button) return;
 cardTouch={button,x:point.clientX,y:point.clientY,active:false};
+document.addEventListener('touchmove', onCardTouchMove, {passive:false});
+document.addEventListener('touchend', onCardTouchEnd, {passive:false});
+document.addEventListener('touchcancel', onCardTouchCancel);
 holdTimer=setTimeout(()=>{if(cardTouch) cardTouch.active=begin(button);},300);
 },{passive:true});
-document.addEventListener('touchmove',event=>{
-if (!cardTouch || !event.touches.length) return;
-const point=event.touches[0];
-if (!cardTouch.active) {
-if (Math.hypot(point.clientX-cardTouch.x,point.clientY-cardTouch.y)>8) {clearTimeout(holdTimer);cardTouch=null;}
-return;
-}
-event.preventDefault(); hover(document.elementFromPoint(point.clientX,point.clientY), point.clientY);
-if(point.clientY<100) scrollBy(0,-16); else if(point.clientY>innerHeight-80) scrollBy(0,16);
-},{passive:false});
-document.addEventListener('touchend',event=>{
-if(!cardTouch) return;
-clearTimeout(holdTimer);
-if(cardTouch.active) {
-event.preventDefault(); const point=event.changedTouches[0];
-if(point) hover(document.elementFromPoint(point.clientX,point.clientY), point.clientY);
-drop();
-} else cardTouch=null;
-},{passive:false});
-document.addEventListener('touchcancel',()=>{if(cardTouch) clean(true);});
 document.addEventListener('contextmenu',event=>{if(cardTouch?.active) event.preventDefault();});
 document.addEventListener('click',event=>{
 if(document.body.dataset.suppressMoveClick && event.target.closest?.('#list .row')) {event.preventDefault();event.stopPropagation();}

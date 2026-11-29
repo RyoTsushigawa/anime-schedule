@@ -4,7 +4,8 @@ import { readReport, analyse, teamsByCount, league, report, shortName, signed } 
 import { standings, weightedScouting, otherTeamAppearances, clubName } from './scout-context.mjs';
 
 const $ = id => document.getElementById(id);
-const OWN = 'scoutMatches', OPP = 'scoutTeam', MINE = 'scoutMyTeam';
+const OWN = 'scoutMatches', LIVE = 'scoutLive', OPP = 'scoutTeam', MINE = 'scoutMyTeam';
+const DEFAULT_VOTES_URL = 'https://anime-season-preview-votes.shigeruhagano.workers.dev';
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
 let own = Array.isArray(read(OWN, [])) ? read(OWN, []) : [];
@@ -23,13 +24,117 @@ const schedule = () => site.groups.flatMap(g => g.schedule || []);
 const allMatches = () => { const ids = new Set(site.matches.map(m => m.id)); return [...site.matches, ...own.filter(m => !ids.has(m.id))]; };
 
 // ---------- who may see it ----------
+let scoutAuth = null, liveRefreshBusy = false, liveCooldownUntil = 0;
 async function allowed() {
   try {
     const profiles = await fetch('wrapped-profiles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {});
-    const names = new Set((profiles.Rei || []).filter(a => a?.provider === 'anilist' && a.name).map(a => a.name.toLowerCase()));
+    const reiNames = new Set((profiles.Rei || []).filter(a => a?.provider === 'anilist' && a.name).map(a => a.name.toLowerCase()));
     const logins = JSON.parse(localStorage.getItem('anilistAccounts')) || [];
-    return logins.some(a => a?.token && a.provider !== 'mal' && (!a.expires || a.expires > Date.now()) && names.has(String(a.name || '').toLowerCase()));
+    const active = String(localStorage.getItem('anilistActive') || '').toLowerCase();
+    const ordered = active ? [...logins].sort((a, b) => (String(b?.name || '').toLowerCase() === active) - (String(a?.name || '').toLowerCase() === active)) : logins;
+    const match = ordered.find(a => {
+      if (!a?.token || (a.expires && a.expires <= Date.now())) return false;
+      const name = String(a.name || '').toLowerCase();
+      return name === 'ryotsushigawa' || (a.provider !== 'mal' && reiNames.has(name));
+    });
+    scoutAuth = match ? { header: match.provider === 'mal' ? 'X-MAL-Token' : 'X-AniList-Token', token: match.token } : null;
+    return !!match;
   } catch { return false; }
+}
+
+const decodeHtml = text => text.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)).replace(/\s+/g, ' ').trim();
+function parseScheduleHtml(html, today = new Date().toISOString().slice(0, 10)) {
+  const tableHtml = /<table class="result-set"[^]*?<\/table>/.exec(html)?.[0] || '';
+  const out = []; let date = '';
+  const row = (dateText, meeting, [time = '', , nr = '', home = '', away = '', result = ''] = []) => {
+    const iso = /(\d\d)\.(\d\d)\.(\d{4})/.exec(dateText);
+    const d = iso ? `${iso[3]}-${iso[2]}-${iso[1]}` : '';
+    if (!/^(\d+:\d+|W[HG])$/.test(result)) result = '';
+    const status = !d ? 'offen' : /^W[HG]$/.test(result) ? 'gewertet' : result && result !== '0:0' ? 'gespielt' : d >= today ? 'geplant' : 'ausgefallen';
+    return { nr, date: d, time: /(\d\d:\d\d)/.exec(time)?.[1] || '', home, away, result, status, meeting, note: /\sv$/.test(time) ? 'verlegt' : /\sx$/.test(time) ? 'geändert' : '' };
+  };
+  for (const tr of tableHtml.match(/<tr[^]*?<\/tr>/g) || []) {
+    if (/<th/.test(tr)) continue;
+    const cells = [...tr.matchAll(/<td[^>]*>([^]*?)<\/td>/g)].map(m => decodeHtml(m[1]));
+    const meeting = /dokument=meetingReportHB&(?:amp;)?meeting=(\d+)/.exec(tr)?.[1] || '';
+    if (/Termin offen/.test(cells[0])) { out.push(row('', meeting, cells.slice(1))); continue; }
+    if (cells[1]) date = cells[1];
+    out.push(row(date, meeting, cells.slice(2)));
+  }
+  return out.filter(r => r.nr);
+}
+function mergeLiveCache() {
+  const live = read(LIVE, null);
+  if (!live || typeof live !== 'object' || !live.updated) return;
+  if (site.updated && Date.parse(live.updated) <= Date.parse(site.updated)) return;
+  if (Array.isArray(live.groups) && live.groups.length) site.groups = live.groups;
+  if (Array.isArray(live.matches) && live.matches.length) {
+    const byKey = new Map(site.matches.map(m => [m.meeting || m.id, m]));
+    for (const m of live.matches) byKey.set(m.meeting || m.id, m);
+    site.matches = [...byKey.values()];
+  }
+  site.updated = live.updated;
+  site.live = true;
+}
+async function refreshFromNuLiga() {
+  const btn = $('scoutRefresh');
+  if (liveRefreshBusy || !scoutAuth?.token) return;
+  const waitSec = Math.ceil((liveCooldownUntil - Date.now()) / 1000);
+  if (waitSec > 0) { msg(`Gerade erst geprüft — bitte ${waitSec} Sek. warten.`); return; }
+  liveRefreshBusy = true;
+  if (btn) { btn.disabled = true; btn.textContent = 'Prüfe …'; }
+  msg('Prüfe nuLiga auf neue Spielberichte …');
+  try {
+    const [cfg, groupsCfg] = await Promise.all([
+      fetch('config.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
+      fetch('scout-groups.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null),
+    ]);
+    if (!Array.isArray(groupsCfg) || !groupsCfg.length) throw new Error('Staffel-Konfiguration nicht gefunden.');
+    const base = (typeof cfg?.previewVotesUrl === 'string' && /^https:\/\//.test(cfg.previewVotesUrl) ? cfg.previewVotesUrl : DEFAULT_VOTES_URL).replace(/\/$/, '');
+    const headers = { [scoutAuth.header]: scoutAuth.token };
+    const known = new Map(site.matches.map(m => [m.meeting || m.id, m]));
+    const newGroups = [], fetched = [], failed = [];
+    for (const g of groupsCfg) {
+      const sched = [];
+      for (const part of ['vorrunde', 'rueckrunde']) {
+        const url = `${base}/scout/nuliga?kind=schedule&part=${part}&group=${encodeURIComponent(g.group)}&championship=${encodeURIComponent(g.championship)}`;
+        const res = await fetch(url, { headers, cache: 'no-store', signal: AbortSignal.timeout(20000) });
+        if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || 'nuLiga antwortet ' + res.status); }
+        for (const r of parseScheduleHtml(await res.text())) if (!sched.some(x => x.nr === r.nr)) sched.push(r);
+      }
+      newGroups.push({ name: g.name || '', championship: g.championship, group: g.group, schedule: sched });
+      for (const r of sched.filter(r => r.meeting)) {
+        const have = known.get(r.meeting);
+        if (have && have.result === r.result) continue;
+        try {
+          const url = `${base}/scout/nuliga?kind=report&meeting=${encodeURIComponent(r.meeting)}`;
+          const res = await fetch(url, { headers, cache: 'no-store', signal: AbortSignal.timeout(20000) });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const m = await readReport(new Uint8Array(await res.arrayBuffer()));
+          const full = { ...m, meeting: r.meeting, result: r.result, official: r.status === 'gewertet' ? r.result : '' };
+          known.set(r.meeting, full);
+          fetched.push(full);
+        } catch (e) { failed.push(`${r.nr}: ${e.message}`); }
+      }
+    }
+    const updated = new Date().toISOString();
+    site = { updated, groups: newGroups, matches: [...known.values()], live: true };
+    const prevLive = read(LIVE, null);
+    const liveMatches = new Map((prevLive?.matches || []).map(m => [m.meeting || m.id, m]));
+    for (const m of fetched) liveMatches.set(m.meeting || m.id, m);
+    write(LIVE, { updated, groups: newGroups, matches: [...liveMatches.values()] });
+    draw();
+    msg([
+      fetched.length ? `${fetched.length} neue${fetched.length === 1 ? 'r Spielbericht' : ' Spielberichte'} von nuLiga geladen.` : 'Alles aktuell — keine neuen Spielberichte auf nuLiga.',
+      failed.length ? `${failed.length} Bericht(e) übersprungen.` : '',
+    ].filter(Boolean).join(' '));
+    liveCooldownUntil = Date.now() + 60000;
+  } catch (e) {
+    msg('Live-Abruf fehlgeschlagen: ' + (e?.message || 'Verbindungsfehler'));
+  } finally {
+    liveRefreshBusy = false;
+    if (btn) { btn.disabled = false; btn.textContent = 'Aktualisieren'; }
+  }
 }
 
 // ---------- adding reports by hand ----------
@@ -195,7 +300,7 @@ function draw() {
     `Nächstes Spiel: ${dateText(next.date)}${next.time ? ' ' + next.time : ''} ${next.home === mine ? 'gegen' : 'bei'} ${nextOpp}. `,
     nextOpp !== opponent && teams.some(t => t.name === nextOpp) ? el('button', { type: 'button', className: 'pill', textContent: 'Diesen Gegner zeigen', onclick: () => { opponent = nextOpp; write(OPP, opponent); draw(); } }) : '',
   ] : []));
-  $('scoutStand').textContent = site.updated ? `Stand nuLiga: ${new Date(site.updated).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${site.matches.length} Berichte${own.length ? ` · ${own.length} selbst hinzugefügt` : ''}` : own.length ? `${own.length} selbst hinzugefügte Berichte` : '';
+  $('scoutStand').textContent = site.updated ? `Stand nuLiga: ${new Date(site.updated).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${site.live ? ' (live)' : ''} · ${site.matches.length} Berichte${own.length ? ` · ${own.length} selbst hinzugefügt` : ''}` : own.length ? `${own.length} selbst hinzugefügte Berichte` : '';
   const body = $('scoutBody');
   if (!matches.length || !opponent) { body.replaceChildren(el('p', { className: 'status', textContent: 'Noch keine Spielberichte.' })); return; }
   const a = analyse(matches, opponent);
@@ -228,6 +333,7 @@ addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
 if (await allowed()) {
   $('scoutApp').hidden = false;
   try { const d = await fetch('scout-data.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null); if (d?.matches) site = d; } catch {}
+  mergeLiveCache();
   try { const d = await fetch('scout-cross-data.json', {cache:'no-cache'}).then(r=>r.ok?r.json():null); if(Array.isArray(d?.matches)) cross = d; } catch {}
   if (!site.matches.length) msg('Die automatischen Berichte von nuLiga sind gerade nicht erreichbar; es werden nur selbst hinzugefügte gezeigt.');
   $('scoutWeight').checked = weightEnabled;
@@ -235,6 +341,7 @@ if (await allowed()) {
   $('scoutFiles').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
   $('scoutImport').onchange = e => { if (e.target.files[0]) importOwn(e.target.files[0]); e.target.value = ''; };
   $('scoutExport').onclick = exportOwn;
+  if ($('scoutRefresh')) $('scoutRefresh').onclick = refreshFromNuLiga;
   $('scoutTeam').onchange = e => { opponent = e.target.value; write(OPP, opponent); draw(); };
   $('scoutMine').onchange = e => { mine = e.target.value; write(MINE, mine); opponent = ''; draw(); };
   addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('scout-over'); });
@@ -244,5 +351,5 @@ if (await allowed()) {
 } else {
   const box = $('scoutLocked');
   box.hidden = false;
-  box.append('Diese Seite ist nur für Rei. ', el('a', { href: './', textContent: 'Auf der Hauptseite mit AniList anmelden' }), ', dann hier neu laden.');
+  box.append('Diese Seite ist nur für Rei und Ryo. ', el('a', { href: './', textContent: 'Auf der Hauptseite mit AniList oder MyAnimeList anmelden' }), ', dann hier neu laden.');
 }

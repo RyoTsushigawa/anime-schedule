@@ -1,0 +1,422 @@
+diff --git a/.github/workflows/scout-data.yml b/.github/workflows/scout-data.yml
+index 8ec284e..f5f5a75 100644
+--- a/.github/workflows/scout-data.yml
++++ b/.github/workflows/scout-data.yml
+@@ -9,7 +9,8 @@ on:
+     paths:
+       - 'scout-refresh-request.txt'
+   schedule:
+-    - cron: '47 4 * * 1,4'   # Mon & Thu, 04:47 UTC (plus manual / scout-refresh-request.txt)
++    - cron: '47 4 * * *'     # daily 04:47 UTC (commits only when nuLiga has new reports)
++    - cron: '47 20 * * 6,0'  # Sat & Sun evening after matchdays
+   workflow_dispatch:
+ 
+ permissions:
+diff --git a/app-accounts.js b/app-accounts.js
+index dee3f41..385fc47 100644
+--- a/app-accounts.js
++++ b/app-accounts.js
+@@ -493,12 +493,17 @@ for (const b of document.querySelectorAll('[data-edit-scope]')) b.onclick = () =
+ editScope = b.dataset.editScope;
+ for (const x of document.querySelectorAll('[data-edit-scope]')) x.setAttribute('aria-pressed', String(x === b));
+ };
++let dragMovesLoaded = false;
+ function syncMoveEditor() {
+ $('editSchedule').hidden = $('moveToggle').hidden;
+ const on = $('moveButtons').checked;
+ $('editScope').hidden = $('editSchedule').hidden || !on;
+ $('editSchedule').textContent = 'Edit';
+ $('editSchedule').setAttribute('aria-pressed', String(on));
++if (!$('editSchedule').hidden && on && !dragMovesLoaded && !document.querySelector('script[src="drag-moves.js"]')) {
++  dragMovesLoaded = true;
++  const s = document.createElement('script'); s.src = 'drag-moves.js'; s.defer = true; document.head.append(s);
++}
+ }
+ $('editSchedule').onclick = () => {
+ $('moveButtons').checked = !$('moveButtons').checked;
+diff --git a/app-health.js b/app-health.js
+index 90a94e1..d3e6f36 100644
+--- a/app-health.js
++++ b/app-health.js
+@@ -176,9 +176,10 @@ $('maintenanceButton').addEventListener('click', () => {
+   // older than 10 minutes: look again while the dialog is open
+   if (!siteHealth || Date.now() - siteHealth.at > 10 * 60000) recheckSiteHealth();
+ });
+-// the quiet background check: shortly after the page is ready, then at most every 3 hours
++// the quiet background check: only for editors (movesKey), so normal visitors don't fire 11 unauthenticated
++// GitHub API requests per session; anyone opening Wartung › Zustand still checks on demand above.
+ updateMaintenanceAlert();
+-setTimeout(() => { if (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY) checkSiteHealth().catch(() => {}); }, 15000);
++setTimeout(() => { if (movesKey && (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)) checkSiteHealth().catch(() => {}); }, 15000);
+ // (and the marker follows what this browser ran into while loading)
+ setInterval(updateMaintenanceAlert, 60000);
+-setInterval(() => { if (document.visibilityState === 'visible' && (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)) checkSiteHealth().catch(() => {}); }, 30 * 60000);
++setInterval(() => { if (movesKey && document.visibilityState === 'visible' && (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)) checkSiteHealth().catch(() => {}); }, 30 * 60000);
+diff --git a/drag-moves.js b/drag-moves.js
+index 6519c43..528f1c5 100644
+--- a/drag-moves.js
++++ b/drag-moves.js
+@@ -39,7 +39,7 @@ if (element?.closest?.('button:not(.move), input, select, textarea, .links a'))
+ return element?.closest?.('#list .row')?.querySelector('button.move:not([data-extra])') || null;
+ }
+ function clean(suppress = false) {
+-clearTimeout(holdTimer); holdTimer = null; cardTouch = null;
++clearTimeout(holdTimer); holdTimer = null; cardTouch = null; unbindCardTouch();
+ ghost.remove(); ghostAt = '';
+ document.querySelectorAll('.drop-day,.drop-slot,.drop-before,.drop-after,.move-dragging').forEach(el=>el.classList.remove('drop-day','drop-slot','drop-before','drop-after','move-dragging'));
+ document.body.classList.remove('dnd-moving'); hint.hidden = true;
+@@ -121,33 +121,42 @@ const active=touch.active;
+ if (active) {event.preventDefault();hover(document.elementFromPoint(event.clientX,event.clientY), event.clientY);drop();} else touch=null;
+ });
+ document.addEventListener('pointercancel',()=>{if(touch) clean(true);});
+-$('list').addEventListener('touchstart',event=>{
+-if (!allowed() || event.touches.length!==1 || event.target.closest('a,button,input,select,textarea')) return;
+-const button = cardSource(event.target), point=event.touches[0];
+-if (!button) return;
+-cardTouch={button,x:point.clientX,y:point.clientY,active:false};
+-holdTimer=setTimeout(()=>{if(cardTouch) cardTouch.active=begin(button);},300);
+-},{passive:true});
+-document.addEventListener('touchmove',event=>{
++const onCardTouchMove = event => {
+ if (!cardTouch || !event.touches.length) return;
+ const point=event.touches[0];
+ if (!cardTouch.active) {
+-if (Math.hypot(point.clientX-cardTouch.x,point.clientY-cardTouch.y)>8) {clearTimeout(holdTimer);cardTouch=null;}
++if (Math.hypot(point.clientX-cardTouch.x,point.clientY-cardTouch.y)>8) {clearTimeout(holdTimer);cardTouch=null;unbindCardTouch();}
+ return;
+ }
+ event.preventDefault(); hover(document.elementFromPoint(point.clientX,point.clientY), point.clientY);
+ if(point.clientY<100) scrollBy(0,-16); else if(point.clientY>innerHeight-80) scrollBy(0,16);
+-},{passive:false});
+-document.addEventListener('touchend',event=>{
++};
++const onCardTouchEnd = event => {
+ if(!cardTouch) return;
+ clearTimeout(holdTimer);
+-if(cardTouch.active) {
++const active = cardTouch.active;
++if(active) {
+ event.preventDefault(); const point=event.changedTouches[0];
+ if(point) hover(document.elementFromPoint(point.clientX,point.clientY), point.clientY);
+ drop();
+-} else cardTouch=null;
+-},{passive:false});
+-document.addEventListener('touchcancel',()=>{if(cardTouch) clean(true);});
++} else { cardTouch=null; unbindCardTouch(); }
++};
++const onCardTouchCancel = () => { if(cardTouch) clean(true); };
++function unbindCardTouch() {
++document.removeEventListener('touchmove', onCardTouchMove);
++document.removeEventListener('touchend', onCardTouchEnd);
++document.removeEventListener('touchcancel', onCardTouchCancel);
++}
++$('list').addEventListener('touchstart',event=>{
++if (!allowed() || event.touches.length!==1 || event.target.closest('a,button,input,select,textarea')) return;
++const button = cardSource(event.target), point=event.touches[0];
++if (!button) return;
++cardTouch={button,x:point.clientX,y:point.clientY,active:false};
++document.addEventListener('touchmove', onCardTouchMove, {passive:false});
++document.addEventListener('touchend', onCardTouchEnd, {passive:false});
++document.addEventListener('touchcancel', onCardTouchCancel);
++holdTimer=setTimeout(()=>{if(cardTouch) cardTouch.active=begin(button);},300);
++},{passive:true});
+ document.addEventListener('contextmenu',event=>{if(cardTouch?.active) event.preventDefault();});
+ document.addEventListener('click',event=>{
+ if(document.body.dataset.suppressMoveClick && event.target.closest?.('#list .row')) {event.preventDefault();event.stopPropagation();}
+diff --git a/health-core.js b/health-core.js
+index 0594303..55a79d0 100644
+--- a/health-core.js
++++ b/health-core.js
+@@ -12,7 +12,7 @@ const HealthCore = (() => {
+     { file: 'boerse-prices.yml', name: 'Börsenkurse', what: 'die täglichen Kurse der Anime-Börse', every: 24 },
+     { file: 'trailers.yml', name: 'Trailer-Listen', what: 'die YouTube-Playlists der Season', every: 96 },
+     { file: 'source-health.yml', name: 'Stream-Quellen', what: 'ob AniWorld erreichbar ist', every: 24 },
+-    { file: 'scout-data.yml', name: 'Gegner-Scout', what: 'die Spielberichte für den Scout', every: 96 },
++    { file: 'scout-data.yml', name: 'Gegner-Scout', what: 'die Spielberichte für den Scout', every: 24 },
+     { file: 'masterset-prices.yml', name: 'Masterset-Preise', what: 'die Kartenpreise des Masterset-Trackers', every: 96 },
+     { file: 'season-livechart-refresh.yml', name: 'Season-Katalog', what: 'die Anime der nächsten Season', every: 168 },
+     { file: 'site-health.yml', name: 'Website-Check', what: 'die wöchentliche Prüfung der Seiten', every: 168 },
+diff --git a/hub.html b/hub.html
+index 19ec3f5..9eb7f99 100644
+--- a/hub.html
++++ b/hub.html
+@@ -5,7 +5,7 @@
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.anilist.co https://cdn.myanimelist.net https://u.livechart.me; connect-src 'self' https://graphql.anilist.co https://sheets.googleapis.com https://schedule-delays.shigeruhagano.workers.dev https://anime-season-preview-votes.shigeruhagano.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
+ <meta name="referrer" content="strict-origin-when-cross-origin">
+ <title>Mein Hub · Simulcast-Plan</title>
+-<link rel="icon" href="icon-72.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="hub.css">
++<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-72.png"><link rel="preconnect" href="https://graphql.anilist.co" crossorigin><link rel="preconnect" href="https://sheets.googleapis.com" crossorigin><link rel="preconnect" href="https://anime-season-preview-votes.shigeruhagano.workers.dev" crossorigin><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="hub.css">
+ <script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script><script defer src="member-mappings.js"></script><script defer src="identity.js"></script><script defer src="hub.js"></script><script defer src="hub-sync.js"></script>
+ </head>
+ <body class="hub-page">
+diff --git a/index.html b/index.html
+index c7112e5..b9e300d 100644
+--- a/index.html
++++ b/index.html
+@@ -18,7 +18,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
+ <meta name="apple-mobile-web-app-title" content="Plan">
+ <link rel="stylesheet" href="style.css">
+ <link rel="preconnect" href="https://docs.google.com" crossorigin>
+-<link rel="preconnect" href="https://sheets.googleapis.com" crossorigin>
++<link rel="preconnect" href="https://sheets.googleapis.com" crossorigin><link rel="preconnect" href="https://graphql.anilist.co" crossorigin><link rel="preconnect" href="https://anime-season-preview-votes.shigeruhagano.workers.dev" crossorigin>
+ <script src="early.js"></script>
+ <script defer src="common.js"></script>
+ <script defer src="mal.js"></script>
+@@ -34,7 +34,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
+ <script defer src="app-absence.js"></script>
+ <script defer src="app-dayedit.js"></script>
+ <script defer src="app-start.js"></script>
+-<script defer src="drag-moves.js"></script>
++
+ <script defer src="health-core.js"></script>
+ <script defer src="app-health.js"></script>
+ <script type="module" src="troddl-hover.mjs"></script>
+diff --git a/manifest.webmanifest b/manifest.webmanifest
+index c184735..8785f4c 100644
+--- a/manifest.webmanifest
++++ b/manifest.webmanifest
+@@ -8,7 +8,9 @@
+   "background_color": "#121216",
+   "theme_color": "#121216",
+   "icons": [
+-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
++    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
++    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
++    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
++    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+   ]
+ }
+diff --git a/scout.html b/scout.html
+index b3637eb..24eee2c 100644
+--- a/scout.html
++++ b/scout.html
+@@ -3,7 +3,7 @@
+ <head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
++<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://anime-season-preview-votes.shigeruhagano.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
+ <meta name="referrer" content="strict-origin-when-cross-origin"><script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script>
+ <meta name="robots" content="noindex">
+ <title>Gegner-Scout · Simulcast-Plan</title>
+@@ -27,6 +27,7 @@
+ <label class="scout-team">Mein Team <select id="scoutMine" class="pill" aria-label="Eigene Mannschaft"></select></label>
+ <label class="scout-team scout-weight-control" title="Rohwerte bleiben sichtbar; zusätzliche Ø-Werte werden nach Gegnerplatzierung gewichtet"><input id="scoutWeight" type="checkbox"> Gegnerstärke berücksichtigen</label>
+ <span class="scout-spacer"></span>
++<button type="button" id="scoutRefresh" class="pill" title="nuLiga jetzt direkt nach neuen Spielberichten prüfen">Aktualisieren</button>
+ <details class="scout-own">
+ <summary class="pill" title="Spielberichte, die nicht automatisch kommen (z. B. Pokal)">Eigene PDFs</summary>
+ <div class="scout-own-body">
+diff --git a/scout.mjs b/scout.mjs
+index e91c2af..17ded2e 100644
+--- a/scout.mjs
++++ b/scout.mjs
+@@ -4,7 +4,8 @@ import { readReport, analyse, teamsByCount, league, report, shortName, signed }
+ import { standings, weightedScouting, otherTeamAppearances, clubName } from './scout-context.mjs';
+ 
+ const $ = id => document.getElementById(id);
+-const OWN = 'scoutMatches', OPP = 'scoutTeam', MINE = 'scoutMyTeam';
++const OWN = 'scoutMatches', LIVE = 'scoutLive', OPP = 'scoutTeam', MINE = 'scoutMyTeam';
++const DEFAULT_VOTES_URL = 'https://anime-season-preview-votes.shigeruhagano.workers.dev';
+ const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+ const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
+ let own = Array.isArray(read(OWN, [])) ? read(OWN, []) : [];
+@@ -23,15 +24,113 @@ const schedule = () => site.groups.flatMap(g => g.schedule || []);
+ const allMatches = () => { const ids = new Set(site.matches.map(m => m.id)); return [...site.matches, ...own.filter(m => !ids.has(m.id))]; };
+ 
+ // ---------- who may see it ----------
++let reiToken = '', liveRefreshBusy = false, liveCooldownUntil = 0;
+ async function allowed() {
+   try {
+     const profiles = await fetch('wrapped-profiles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {});
+     const names = new Set((profiles.Rei || []).filter(a => a?.provider === 'anilist' && a.name).map(a => a.name.toLowerCase()));
+     const logins = JSON.parse(localStorage.getItem('anilistAccounts')) || [];
+-    return logins.some(a => a?.token && a.provider !== 'mal' && (!a.expires || a.expires > Date.now()) && names.has(String(a.name || '').toLowerCase()));
++    const match = logins.find(a => a?.token && a.provider !== 'mal' && (!a.expires || a.expires > Date.now()) && names.has(String(a.name || '').toLowerCase()));
++    reiToken = match?.token || '';
++    return !!match;
+   } catch { return false; }
+ }
+ 
++const decodeHtml = text => text.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)).replace(/\s+/g, ' ').trim();
++function parseScheduleHtml(html, today = new Date().toISOString().slice(0, 10)) {
++  const tableHtml = /<table class="result-set"[^]*?<\/table>/.exec(html)?.[0] || '';
++  const out = []; let date = '';
++  const row = (dateText, meeting, [time = '', , nr = '', home = '', away = '', result = ''] = []) => {
++    const iso = /(\d\d)\.(\d\d)\.(\d{4})/.exec(dateText);
++    const d = iso ? `${iso[3]}-${iso[2]}-${iso[1]}` : '';
++    if (!/^(\d+:\d+|W[HG])$/.test(result)) result = '';
++    const status = !d ? 'offen' : /^W[HG]$/.test(result) ? 'gewertet' : result && result !== '0:0' ? 'gespielt' : d >= today ? 'geplant' : 'ausgefallen';
++    return { nr, date: d, time: /(\d\d:\d\d)/.exec(time)?.[1] || '', home, away, result, status, meeting, note: /\sv$/.test(time) ? 'verlegt' : /\sx$/.test(time) ? 'geändert' : '' };
++  };
++  for (const tr of tableHtml.match(/<tr[^]*?<\/tr>/g) || []) {
++    if (/<th/.test(tr)) continue;
++    const cells = [...tr.matchAll(/<td[^>]*>([^]*?)<\/td>/g)].map(m => decodeHtml(m[1]));
++    const meeting = /dokument=meetingReportHB&(?:amp;)?meeting=(\d+)/.exec(tr)?.[1] || '';
++    if (/Termin offen/.test(cells[0])) { out.push(row('', meeting, cells.slice(1))); continue; }
++    if (cells[1]) date = cells[1];
++    out.push(row(date, meeting, cells.slice(2)));
++  }
++  return out.filter(r => r.nr);
++}
++function mergeLiveCache() {
++  const live = read(LIVE, null);
++  if (!live || typeof live !== 'object' || !live.updated) return;
++  if (site.updated && Date.parse(live.updated) <= Date.parse(site.updated)) return;
++  if (Array.isArray(live.groups) && live.groups.length) site.groups = live.groups;
++  if (Array.isArray(live.matches) && live.matches.length) {
++    const byKey = new Map(site.matches.map(m => [m.meeting || m.id, m]));
++    for (const m of live.matches) byKey.set(m.meeting || m.id, m);
++    site.matches = [...byKey.values()];
++  }
++  site.updated = live.updated;
++  site.live = true;
++}
++async function refreshFromNuLiga() {
++  const btn = $('scoutRefresh');
++  if (liveRefreshBusy || !reiToken) return;
++  const waitSec = Math.ceil((liveCooldownUntil - Date.now()) / 1000);
++  if (waitSec > 0) { msg(`Gerade erst geprüft — bitte ${waitSec} Sek. warten.`); return; }
++  liveRefreshBusy = true;
++  if (btn) { btn.disabled = true; btn.textContent = 'Prüfe …'; }
++  msg('Prüfe nuLiga auf neue Spielberichte …');
++  try {
++    const [cfg, groupsCfg] = await Promise.all([
++      fetch('config.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
++      fetch('scout-groups.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null),
++    ]);
++    if (!Array.isArray(groupsCfg) || !groupsCfg.length) throw new Error('Staffel-Konfiguration nicht gefunden.');
++    const base = (typeof cfg?.previewVotesUrl === 'string' && /^https:\/\//.test(cfg.previewVotesUrl) ? cfg.previewVotesUrl : DEFAULT_VOTES_URL).replace(/\/$/, '');
++    const headers = { 'X-AniList-Token': reiToken };
++    const known = new Map(site.matches.map(m => [m.meeting || m.id, m]));
++    const newGroups = [], fetched = [], failed = [];
++    for (const g of groupsCfg) {
++      const sched = [];
++      for (const part of ['vorrunde', 'rueckrunde']) {
++        const url = `${base}/scout/nuliga?kind=schedule&part=${part}&group=${encodeURIComponent(g.group)}&championship=${encodeURIComponent(g.championship)}`;
++        const res = await fetch(url, { headers, cache: 'no-store', signal: AbortSignal.timeout(20000) });
++        if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || 'nuLiga antwortet ' + res.status); }
++        for (const r of parseScheduleHtml(await res.text())) if (!sched.some(x => x.nr === r.nr)) sched.push(r);
++      }
++      newGroups.push({ name: g.name || '', championship: g.championship, group: g.group, schedule: sched });
++      for (const r of sched.filter(r => r.meeting)) {
++        const have = known.get(r.meeting);
++        if (have && have.result === r.result) continue;
++        try {
++          const url = `${base}/scout/nuliga?kind=report&meeting=${encodeURIComponent(r.meeting)}`;
++          const res = await fetch(url, { headers, cache: 'no-store', signal: AbortSignal.timeout(20000) });
++          if (!res.ok) throw new Error('HTTP ' + res.status);
++          const m = await readReport(new Uint8Array(await res.arrayBuffer()));
++          const full = { ...m, meeting: r.meeting, result: r.result, official: r.status === 'gewertet' ? r.result : '' };
++          known.set(r.meeting, full);
++          fetched.push(full);
++        } catch (e) { failed.push(`${r.nr}: ${e.message}`); }
++      }
++    }
++    const updated = new Date().toISOString();
++    site = { updated, groups: newGroups, matches: [...known.values()], live: true };
++    const prevLive = read(LIVE, null);
++    const liveMatches = new Map((prevLive?.matches || []).map(m => [m.meeting || m.id, m]));
++    for (const m of fetched) liveMatches.set(m.meeting || m.id, m);
++    write(LIVE, { updated, groups: newGroups, matches: [...liveMatches.values()] });
++    draw();
++    msg([
++      fetched.length ? `${fetched.length} neue${fetched.length === 1 ? 'r Spielbericht' : ' Spielberichte'} von nuLiga geladen.` : 'Alles aktuell — keine neuen Spielberichte auf nuLiga.',
++      failed.length ? `${failed.length} Bericht(e) übersprungen.` : '',
++    ].filter(Boolean).join(' '));
++    liveCooldownUntil = Date.now() + 60000;
++  } catch (e) {
++    msg('Live-Abruf fehlgeschlagen: ' + (e?.message || 'Verbindungsfehler'));
++  } finally {
++    liveRefreshBusy = false;
++    if (btn) { btn.disabled = false; btn.textContent = 'Aktualisieren'; }
++  }
++}
++
+ // ---------- adding reports by hand ----------
+ async function addFiles(files) {
+   const pdfs = [...files].filter(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
+@@ -195,7 +294,7 @@ function draw() {
+     `Nächstes Spiel: ${dateText(next.date)}${next.time ? ' ' + next.time : ''} ${next.home === mine ? 'gegen' : 'bei'} ${nextOpp}. `,
+     nextOpp !== opponent && teams.some(t => t.name === nextOpp) ? el('button', { type: 'button', className: 'pill', textContent: 'Diesen Gegner zeigen', onclick: () => { opponent = nextOpp; write(OPP, opponent); draw(); } }) : '',
+   ] : []));
+-  $('scoutStand').textContent = site.updated ? `Stand nuLiga: ${new Date(site.updated).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${site.matches.length} Berichte${own.length ? ` · ${own.length} selbst hinzugefügt` : ''}` : own.length ? `${own.length} selbst hinzugefügte Berichte` : '';
++  $('scoutStand').textContent = site.updated ? `Stand nuLiga: ${new Date(site.updated).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${site.live ? ' (live)' : ''} · ${site.matches.length} Berichte${own.length ? ` · ${own.length} selbst hinzugefügt` : ''}` : own.length ? `${own.length} selbst hinzugefügte Berichte` : '';
+   const body = $('scoutBody');
+   if (!matches.length || !opponent) { body.replaceChildren(el('p', { className: 'status', textContent: 'Noch keine Spielberichte.' })); return; }
+   const a = analyse(matches, opponent);
+@@ -228,6 +327,7 @@ addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
+ if (await allowed()) {
+   $('scoutApp').hidden = false;
+   try { const d = await fetch('scout-data.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null); if (d?.matches) site = d; } catch {}
++  mergeLiveCache();
+   try { const d = await fetch('scout-cross-data.json', {cache:'no-cache'}).then(r=>r.ok?r.json():null); if(Array.isArray(d?.matches)) cross = d; } catch {}
+   if (!site.matches.length) msg('Die automatischen Berichte von nuLiga sind gerade nicht erreichbar; es werden nur selbst hinzugefügte gezeigt.');
+   $('scoutWeight').checked = weightEnabled;
+@@ -235,6 +335,7 @@ if (await allowed()) {
+   $('scoutFiles').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+   $('scoutImport').onchange = e => { if (e.target.files[0]) importOwn(e.target.files[0]); e.target.value = ''; };
+   $('scoutExport').onclick = exportOwn;
++  if ($('scoutRefresh')) $('scoutRefresh').onclick = refreshFromNuLiga;
+   $('scoutTeam').onchange = e => { opponent = e.target.value; write(OPP, opponent); draw(); };
+   $('scoutMine').onchange = e => { mine = e.target.value; write(MINE, mine); opponent = ''; draw(); };
+   addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('scout-over'); });
+diff --git a/sw.js b/sw.js
+index abeeb6f..9fdba55 100644
+--- a/sw.js
++++ b/sw.js
+@@ -3,8 +3,8 @@
+ // is fetched as a whole and offers "Reload" (app.js). Data files still come fresh, with the saved copy
+ // standing in when the network is slow or down. AniList, Google and LiveChart requests aren't touched:
+ // the page keeps its own copies.
+-const CACHE = 'schedule-v751';
+-const FILES = ['./', 'index.html', 'hub.html', 'hub.css', 'hub.js', 'member-mappings.js', 'return-links.js', 'season-preview.html', 'season-preview.css', 'season-preview.js', 'season-trailers.json', 'services/crunchyroll.svg', 'services/netflix.svg', 'services/prime-video.svg', 'services/disney.svg', 'services/adn.svg', 'services/youtube.svg', 'services/akiba.svg', 'services/hidive.svg', 'services/aniworld.png', 'services/subsplease.png', 'services/nyaa.png', 'services/0neko.ico', 'style.css', 'frame-guard.js', 'early.js', 'tool-theme.js', 'common.js', 'mal.js', 'app.js', 'app-local.js', 'site-features.js', 'app-accounts.js', 'app-progress.js', 'app-catchup.js', 'app-moves.js', 'app-discord.js', 'app-absence.js', 'app-dayedit.js', 'app-start.js', 'local-export.mjs', 'drag-moves.js', 'health-core.js', 'app-health.js', 'troddl-hover.mjs', 'streams-de.json', 'fallback-links.json', 'config.json', 'nicknames.json', 'manifest.webmanifest', 'icon-72.png'];
++const CACHE = 'schedule-v752';
++const FILES = ['./', 'index.html', 'hub.html', 'hub.css', 'hub.js', 'hub-sync.js', 'identity.js', 'member-mappings.js', 'return-links.js', 'season-preview.html', 'season-preview.css', 'season-preview.js', 'season-trailers.json', 'services/crunchyroll.svg', 'services/netflix.svg', 'services/prime-video.svg', 'services/disney.svg', 'services/adn.svg', 'services/youtube.svg', 'services/akiba.svg', 'services/hidive.svg', 'services/aniworld.png', 'services/subsplease.png', 'services/nyaa.png', 'services/0neko.ico', 'style.css', 'frame-guard.js', 'early.js', 'tool-theme.js', 'common.js', 'mal.js', 'app.js', 'board-indicator.js', 'app-local.js', 'site-features.js', 'app-accounts.js', 'app-progress.js', 'app-catchup.js', 'app-moves.js', 'app-discord.js', 'app-absence.js', 'app-dayedit.js', 'app-start.js', 'local-export.mjs', 'drag-moves.js', 'health-core.js', 'app-health.js', 'troddl-hover.mjs', 'streams-de.json', 'fallback-links.json', 'config.json', 'nicknames.json', 'manifest.webmanifest', 'icon-72.png'];
+ 
+ self.addEventListener('install', event => {
+   // 'reload' skips the browser's HTTP cache, so the offline copy is this version and not the one
+diff --git a/workers/season-votes/index.js b/workers/season-votes/index.js
+index ae7079f..94e5713 100644
+--- a/workers/season-votes/index.js
++++ b/workers/season-votes/index.js
+@@ -1140,6 +1140,30 @@ async function checkAniWorld(env){
+  if(env.AWARDS){try{await env.AWARDS.put(key,JSON.stringify(result),{expirationTtl:7200});}catch{}}
+  return result;
+ }
++const NULIGA_BASE='https://hvberlin-handball.liga.nu/cgi-bin/WebObjects/';
++async function scoutNuLiga(request,env,cors){
++ await verifiedPerson(request,env,'Rei');
++ const q=new URL(request.url).searchParams,kind=str(q.get('kind'));
++ let target='',expectPdf=false;
++ if(kind==='schedule'){
++  const part=str(q.get('part')),group=str(q.get('group')),champ=str(q.get('championship'));
++  if(!['vorrunde','rueckrunde'].includes(part)||!/^\d{1,10}$/.test(group)||!/^[A-Za-z0-9 ./_-]{1,80}$/.test(champ))
++   fail(400,'Ungültige nuLiga-Abfrage.');
++  target=`${NULIGA_BASE}nuLigaHBDE.woa/wa/groupPage?displayTyp=${part}&displayDetail=meetings&championship=${encodeURIComponent(champ).replace(/%20/g,'+')}&group=${group}`;
++ }else if(kind==='report'){
++  const meeting=str(q.get('meeting'));
++  if(!/^\d{1,12}$/.test(meeting))fail(400,'Ungültige Spielbericht-ID.');
++  target=`${NULIGA_BASE}nuLigaDokumentHBDE.woa/wa/nuDokument?dokument=meetingReportHB&meeting=${meeting}`;
++  expectPdf=true;
++ }else fail(400,'Unbekannte nuLiga-Abfrage.');
++ let res;
++ try{res=await fetch(target,{redirect:'follow',signal:AbortSignal.timeout(15000),headers:{'User-Agent':'Mozilla/5.0 (compatible; schedule-scout)'}});}
++ catch{fail(503,'nuLiga antwortet gerade nicht.');}
++ if(!res.ok)fail(502,'nuLiga antwortet mit Fehler '+res.status+'.');
++ const body=expectPdf?await res.arrayBuffer():await res.text();
++ return new Response(body,{status:200,headers:{...cors,'Cache-Control':'no-store',
++  'Content-Type':expectPdf?'application/pdf':'text/html; charset=utf-8'}});
++}
+ const handler = {
+  async fetch(request,env){
+   const origin=request.headers.get('Origin')||'';
+@@ -1157,6 +1181,7 @@ const handler = {
+    }
+    if(request.method==='GET'&&path==='/health')return json({ok:true},200,cors);
+    if(request.method==='GET'&&path==='/source-health')return json(await checkAniWorld(env),200,cors);
++   if(request.method==='GET'&&path==='/scout/nuliga')return scoutNuLiga(request,env,cors);
+    if(request.method==='GET'&&path==='/club'){
+     await authorized(request,env);
+     const url=new URL(request.url),kind=str(url.searchParams.get('kind'));

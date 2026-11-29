@@ -12,7 +12,7 @@ const HealthCore = (() => {
     { file: 'boerse-prices.yml', name: 'Börsenkurse', what: 'die täglichen Kurse der Anime-Börse', every: 24 },
     { file: 'trailers.yml', name: 'Trailer-Listen', what: 'die YouTube-Playlists der Season', every: 96 },
     { file: 'source-health.yml', name: 'Stream-Quellen', what: 'ob AniWorld erreichbar ist', every: 24 },
-    { file: 'scout-data.yml', name: 'Gegner-Scout', what: 'die Spielberichte für den Scout', every: 96 },
+    { file: 'scout-data.yml', name: 'Gegner-Scout', what: 'die Spielberichte für den Scout', every: 24 },
     { file: 'masterset-prices.yml', name: 'Masterset-Preise', what: 'die Kartenpreise des Masterset-Trackers', every: 96 },
     { file: 'season-livechart-refresh.yml', name: 'Season-Katalog', what: 'die Anime der nächsten Season', every: 168 },
     { file: 'site-health.yml', name: 'Website-Check', what: 'die wöchentliche Prüfung der Seiten', every: 168 },

@@ -227,11 +227,15 @@ const loginEnds = account => account?.expires ? new Date(account.expires) : null
 const loginEndingSoon = account => !!account?.expires && account.expires - Date.now() < LOGIN_SOON_MS;
 const loginDate = date => new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short', ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) }).format(date);
 const PERSON_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
-// Gegner-Scout: only in the menu while Rei's AniList account is connected in this browser
+// Gegner-Scout: only in the menu while Rei's or Ryo's account is connected in this browser
 function updateScoutLink() {
-const own = new Set((profileList.Rei || []).filter(a => a?.provider === 'anilist' && a.name).map(a => a.name.toLowerCase()));
+const reiNames = new Set((profileList.Rei || []).filter(a => a?.provider === 'anilist' && a.name).map(a => a.name.toLowerCase()));
 const link = $('scoutLink');
-if (link) link.hidden = !accounts.some(a => a.provider !== 'mal' && a.token && own.has(String(a.name || '').toLowerCase()));
+if (link) link.hidden = !accounts.some(a => {
+  if (!a.token) return false;
+  const name = String(a.name || '').toLowerCase();
+  return name === 'ryotsushigawa' || (a.provider !== 'mal' && reiNames.has(name));
+});
 }
 function updateConnect() {
 updateFriendOptions();
@@ -493,12 +497,17 @@ for (const b of document.querySelectorAll('[data-edit-scope]')) b.onclick = () =
 editScope = b.dataset.editScope;
 for (const x of document.querySelectorAll('[data-edit-scope]')) x.setAttribute('aria-pressed', String(x === b));
 };
+let dragMovesLoaded = false;
 function syncMoveEditor() {
 $('editSchedule').hidden = $('moveToggle').hidden;
 const on = $('moveButtons').checked;
 $('editScope').hidden = $('editSchedule').hidden || !on;
 $('editSchedule').textContent = 'Edit';
 $('editSchedule').setAttribute('aria-pressed', String(on));
+if (!$('editSchedule').hidden && on && !dragMovesLoaded && !document.querySelector('script[src="drag-moves.js"]')) {
+  dragMovesLoaded = true;
+  const s = document.createElement('script'); s.src = 'drag-moves.js'; s.defer = true; document.head.append(s);
+}
 }
 $('editSchedule').onclick = () => {
 $('moveButtons').checked = !$('moveButtons').checked;

@@ -136,3 +136,39 @@ test('Hub preferences are saved only through the verified person and validated b
   assert.equal(invalid.status,400);
  }finally{globalThis.fetch=original;}
 });
+
+test('Gegner-Scout nuLiga proxy allows Rei and Ryo and returns CORS JSON errors for others',async()=>{
+ const isolated={...env,SITE_URL:'https://scout-test.example/'};
+ const jwt=id=>'h.'+Buffer.from(JSON.stringify({sub:id,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')+'.s';
+ const original=globalThis.fetch;
+ globalThis.fetch=async url=>{
+  const dest=String(url);
+  if(dest.startsWith('https://scout-test.example/wrapped-profiles.json'))return json({
+   Rei:[{provider:'anilist',name:'Reidroc'}],
+   MaRyo:[{provider:'anilist',name:'RyoTsushigawa'},{provider:'anilist',name:'MilkyWay95'}]
+  });
+  if(dest.startsWith('https://scout-test.example/anilist-ids.json'))return json({
+   ids:{'223709':'Reidroc','6907450':'RyoTsushigawa','8347506':'MilkyWay95'}
+  });
+  if(dest.startsWith('https://hvberlin-handball.liga.nu/'))return new Response('<table class="result-set"></table>',{status:200,headers:{'Content-Type':'text/html'}});
+  throw Error('Unexpected fetch '+dest);
+ };
+ const call=token=>worker.fetch(new Request('https://example.workers.dev/scout/nuliga?kind=schedule&part=vorrunde&group=495171&championship=HVBerlin+26%2F27',{
+  method:'GET',headers:{Origin:origin,...(token?{'X-AniList-Token':token}:{})}
+ }),isolated);
+ try{
+  const anon=await call('');
+  assert.equal(anon.status,401);
+  assert.equal(anon.headers.get('Access-Control-Allow-Origin'),origin);
+  const marvin=await call(jwt('8347506'));
+  assert.equal(marvin.status,403);
+  assert.equal(marvin.headers.get('Access-Control-Allow-Origin'),origin);
+  const rei=await call(jwt('223709'));
+  assert.equal(rei.status,200);
+  assert.match(await rei.text(),/result-set/);
+  const ryo=await call(jwt('6907450'));
+  assert.equal(ryo.status,200);
+  assert.match(await ryo.text(),/result-set/);
+ }finally{globalThis.fetch=original;}
+});
+

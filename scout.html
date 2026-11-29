@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://anime-season-preview-votes.shigeruhagano.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin"><script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script>
 <meta name="robots" content="noindex">
 <title>Gegner-Scout · Simulcast-Plan</title>
@@ -27,6 +27,7 @@
 <label class="scout-team">Mein Team <select id="scoutMine" class="pill" aria-label="Eigene Mannschaft"></select></label>
 <label class="scout-team scout-weight-control" title="Rohwerte bleiben sichtbar; zusätzliche Ø-Werte werden nach Gegnerplatzierung gewichtet"><input id="scoutWeight" type="checkbox"> Gegnerstärke berücksichtigen</label>
 <span class="scout-spacer"></span>
+<button type="button" id="scoutRefresh" class="pill" title="nuLiga jetzt direkt nach neuen Spielberichten prüfen">Aktualisieren</button>
 <details class="scout-own">
 <summary class="pill" title="Spielberichte, die nicht automatisch kommen (z. B. Pokal)">Eigene PDFs</summary>
 <div class="scout-own-body">

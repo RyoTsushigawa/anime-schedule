@@ -176,9 +176,10 @@ $('maintenanceButton').addEventListener('click', () => {
   // older than 10 minutes: look again while the dialog is open
   if (!siteHealth || Date.now() - siteHealth.at > 10 * 60000) recheckSiteHealth();
 });
-// the quiet background check: shortly after the page is ready, then at most every 3 hours
+// the quiet background check: only for editors (movesKey), so normal visitors don't fire 11 unauthenticated
+// GitHub API requests per session; anyone opening Wartung › Zustand still checks on demand above.
 updateMaintenanceAlert();
-setTimeout(() => { if (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY) checkSiteHealth().catch(() => {}); }, 15000);
+setTimeout(() => { if (movesKey && (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)) checkSiteHealth().catch(() => {}); }, 15000);
 // (and the marker follows what this browser ran into while loading)
 setInterval(updateMaintenanceAlert, 60000);
-setInterval(() => { if (document.visibilityState === 'visible' && (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)) checkSiteHealth().catch(() => {}); }, 30 * 60000);
+setInterval(() => { if (movesKey && document.visibilityState === 'visible' && (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)) checkSiteHealth().catch(() => {}); }, 30 * 60000);

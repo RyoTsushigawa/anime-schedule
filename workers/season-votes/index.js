@@ -1140,6 +1140,42 @@ async function checkAniWorld(env){
  if(env.AWARDS){try{await env.AWARDS.put(key,JSON.stringify(result),{expirationTtl:7200});}catch{}}
  return result;
 }
+const NULIGA_BASE='https://hvberlin-handball.liga.nu/cgi-bin/WebObjects/';
+async function scoutPerson(request,env){
+ const token=str(request.headers.get('X-AniList-Token')),malToken=str(request.headers.get('X-MAL-Token'));
+ if(!token&&!malToken)fail(401,'Verbundenes AniList- oder MyAnimeList-Konto erforderlich.');
+ if(token&&malToken)fail(400,'Nur eine Kontoanmeldung pro Anfrage.');
+ const provider=malToken?'mal':'anilist',selected=malToken||token;
+ if(selected.length>4000)fail(400,'Ungültige Anmeldung.');
+ const people=await accountPeople(env);
+ const name=provider==='mal'?await malViewer(selected):await aniListViewer(env,selected);
+ const who=people.get(provider+':'+name.toLowerCase());
+ if(who!=='Rei'&&who!=='Ryo')fail(403,'Gegner-Scout ist nur für Rei und Ryo freigeschaltet.');
+ return who;
+}
+async function scoutNuLiga(request,env,cors){
+ await scoutPerson(request,env);
+ const q=new URL(request.url).searchParams,kind=str(q.get('kind'));
+ let target='',expectPdf=false;
+ if(kind==='schedule'){
+  const part=str(q.get('part')),group=str(q.get('group')),champ=str(q.get('championship'));
+  if(!['vorrunde','rueckrunde'].includes(part)||!/^\d{1,10}$/.test(group)||!/^[A-Za-z0-9 ./_-]{1,80}$/.test(champ))
+   fail(400,'Ungültige nuLiga-Abfrage.');
+  target=`${NULIGA_BASE}nuLigaHBDE.woa/wa/groupPage?displayTyp=${part}&displayDetail=meetings&championship=${encodeURIComponent(champ).replace(/%20/g,'+')}&group=${group}`;
+ }else if(kind==='report'){
+  const meeting=str(q.get('meeting'));
+  if(!/^\d{1,12}$/.test(meeting))fail(400,'Ungültige Spielbericht-ID.');
+  target=`${NULIGA_BASE}nuLigaDokumentHBDE.woa/wa/nuDokument?dokument=meetingReportHB&meeting=${meeting}`;
+  expectPdf=true;
+ }else fail(400,'Unbekannte nuLiga-Abfrage.');
+ let res;
+ try{res=await fetch(target,{redirect:'follow',signal:AbortSignal.timeout(15000),headers:{'User-Agent':'Mozilla/5.0 (compatible; schedule-scout)'}});}
+ catch{fail(503,'nuLiga antwortet gerade nicht.');}
+ if(!res.ok)fail(502,'nuLiga antwortet mit Fehler '+res.status+'.');
+ const body=expectPdf?await res.arrayBuffer():await res.text();
+ return new Response(body,{status:200,headers:{...cors,'Cache-Control':'no-store',
+  'Content-Type':expectPdf?'application/pdf':'text/html; charset=utf-8'}});
+}
 const handler = {
  async fetch(request,env){
   const origin=request.headers.get('Origin')||'';
@@ -1157,6 +1193,7 @@ const handler = {
    }
    if(request.method==='GET'&&path==='/health')return json({ok:true},200,cors);
    if(request.method==='GET'&&path==='/source-health')return json(await checkAniWorld(env),200,cors);
+   if(request.method==='GET'&&path==='/scout/nuliga')return await scoutNuLiga(request,env,cors);
    if(request.method==='GET'&&path==='/club'){
     await authorized(request,env);
     const url=new URL(request.url),kind=str(url.searchParams.get('kind'));

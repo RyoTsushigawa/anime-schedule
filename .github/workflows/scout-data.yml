@@ -9,7 +9,8 @@ on:
     paths:
       - 'scout-refresh-request.txt'
   schedule:
-    - cron: '47 4 * * 1,4'   # Mon & Thu, 04:47 UTC (plus manual / scout-refresh-request.txt)
+    - cron: '47 4 * * *'     # daily 04:47 UTC (commits only when nuLiga has new reports)
+    - cron: '47 20 * * 6,0'  # Sat & Sun evening after matchdays
   workflow_dispatch:
 
 permissions:
