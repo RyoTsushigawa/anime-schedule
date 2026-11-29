@@ -204,7 +204,7 @@ function drawToday() {
     : !quizDone ? { href: 'trivia.html', label: 'Anime-Quiz', resume: !!quiz?.answers?.length }
     : null;
   const continueAction = next
-    ? `<a class="games-continue pill primary" href="${next.href}">${next.resume ? 'Weiter' : 'Jetzt spielen'}: ${next.label} →</a>`
+    ? `<a class="games-continue pill primary" href="${next.href}">${next.resume ? 'Weiter' : 'Jetzt spielen'}: ${next.label}${next.detail ? ` · ${next.detail}` : ''} →</a>`
     : '<span class="games-done" role="status">Alle vier Tagesrunden gespielt ✓</span>';
   const coverReward = cover?.day===today && cover.answers?.length===5 ? rewardStatus('cover',{day:today,score:cover.score/100}) : '';
   const quizReward = quiz?.day===today && quiz.done ? rewardStatus('quiz',{day:today,score:quiz.score}) : '';
