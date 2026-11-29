@@ -162,7 +162,7 @@ async function writeSeasons(bySeason) {
   const knownById = Object.fromEntries([...Object.values(old), ...Object.values(published)].flat()
     .filter(x => x?.livechartId).map(x => [String(x.livechartId), x]));
   const providerSeason = seasons().at(-1);
-  const refreshProviders = !seasonsOnly && !statusOnly;
+  const refreshProviders = !seasonsOnly && !statusOnly && !fallbackOnly;
   const checkedBefore = Date.now() - 28 * 86400 * 1000;
   const all = Object.values(bySeason).flat();
   await addCovers(all, known);
