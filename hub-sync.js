@@ -84,6 +84,7 @@
   });
   $('hubSyncPerson').addEventListener('change',()=>{setIdentity();const person=selected();if(storageGet(enabledKey(person))==='1'&&Identity.canAct(person))synchronize();});
   $('hubSyncNow').addEventListener('click',synchronize);
+  addEventListener('focus',()=>{if(!$('hubSyncPanel').hidden)Identity.ready.then(setIdentity);});
   $('hubSyncOff').addEventListener('click',()=>{
     const person=selected();try{localStorage.removeItem(enabledKey(person));}catch{}
     status('Automatisches Speichern ist ausgeschaltet. Bereits gespeicherte Einstellungen bleiben abrufbar.');
