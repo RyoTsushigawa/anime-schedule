@@ -205,6 +205,7 @@ async function start() {
   const mode=gameMode,level=difficulty,day=berlinDay(),round=roundNumber();
   puzzle=null;state=null;typing='';allowed=new Set();
   $('gameHardHints').hidden=true;
+  $('gameRetry').hidden=true;
   $('gameEnd').hidden=true;$('board').innerHTML='';$('keyboard').innerHTML='';
   $('gameNumber').textContent='Titel-Rätsel';
   $('gameHint').textContent='Lädt …';message('');
@@ -267,7 +268,7 @@ async function start() {
       'Dieses Rätsel kommt deshalb aus dem Guckplan und ist nicht dasselbe wie bei den anderen.');
     if(state.done) finish(false);
   }catch(e){
-    if(turn===generation){$('gameHint').textContent='Nicht verfügbar';message('Rätsel konnte nicht geladen werden: '+e.message);}
+    if(turn===generation){$('gameHint').textContent='Nicht verfügbar';message('Rätsel konnte nicht geladen werden: '+e.message);$('gameRetry').hidden=false;}
   }
 }
 // Optional Hard-only hints: first identify whose AniList supplied the title;
@@ -448,6 +449,7 @@ addEventListener('keydown',event=>{
     /^[a-z]$/i.test(event.key)?event.key.toUpperCase():'';
   if(key){event.preventDefault();press(key);}
 });
+$('gameRetry').addEventListener('click',start);
 $('gameMode').value=gameMode;$('gameDifficulty').value=difficulty;
 $('gameMode').onchange=()=>{
   gameMode=$('gameMode').value;save('titleGameMode',gameMode);start();
