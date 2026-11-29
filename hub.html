@@ -6,7 +6,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Mein Hub · Simulcast-Plan</title>
 <link rel="icon" href="icon-72.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="hub.css">
-<script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script><script defer src="member-mappings.js"></script><script defer src="identity.js"></script><script defer src="hub.js"></script>
+<script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script><script defer src="member-mappings.js"></script><script defer src="identity.js"></script><script defer src="hub.js"></script><script defer src="hub-sync.js"></script>
 </head>
 <body class="hub-page">
 <header>
@@ -17,7 +17,8 @@
   </div>
 </header>
 <main class="hub-main">
- <div class="hub-intro"><div class="hub-mast"><h1>Programmheft</h1><p class="hub-issue"><span id="hubIssue">Ausgabe</span> · <span id="hubDate">heute</span></p></div><span class="hub-stamp" aria-hidden="true">Heute</span><button class="pill" id="hubCustomize" type="button" aria-expanded="false" aria-controls="hubEditor">Widgets anpassen</button></div>
+ <div class="hub-intro"><div class="hub-mast"><h1>Programmheft</h1><p class="hub-issue"><span id="hubIssue">Ausgabe</span> · <span id="hubDate">heute</span></p></div><span class="hub-stamp" aria-hidden="true">Heute</span><div class="hub-intro-actions"><button class="pill" id="hubSync" type="button" aria-expanded="false" aria-controls="hubSyncPanel">Auf anderen Geräten</button><button class="pill" id="hubCustomize" type="button" aria-expanded="false" aria-controls="hubEditor">Widgets anpassen</button></div></div>
+ <section id="hubSyncPanel" class="hub-sync-panel" hidden aria-label="Hub auf anderen Geräten"><div><b>Dein persönlicher Hub</b><p>Widgets, Reihenfolge, Größe und Tagesansicht. Private Notizen bleiben auf diesem Gerät.</p></div><label>Person <select id="hubSyncPerson" class="pill"></select></label><div id="hubSyncIdentity" class="hub-sync-identity"></div><div class="hub-sync-row"><p id="hubSyncStatus" aria-live="polite">Diese Anordnung bleibt lokal, bis du synchronisierst.</p><button class="pill primary" id="hubSyncNow" type="button">Synchronisieren</button><button class="pill" id="hubSyncOff" type="button">Automatik aus</button></div></section>
  <div id="hubEditBar" class="hub-editbar" hidden><p><b>Anpassen:</b> am <span aria-hidden="true">⠿</span> ziehen zum Verschieben, Kanten ziehen für Breite und Höhe, × blendet aus.</p><button class="pill" id="hubReset" type="button">Zurücksetzen</button><button class="pill primary" id="hubDone" type="button">Fertig</button></div>
  <div id="hubWidgets" class="hub-widgets" aria-label="Deine Widgets"></div>
  <section id="hubEditor" class="hub-editor" hidden aria-labelledby="hubMoreTitle">
