@@ -1373,9 +1373,10 @@ function publishHubToday() {
     localStorage.setItem(HUB_TODAY_KEY, JSON.stringify({
       date, saved: Date.now(), mode,
       person: mode === 'solo' ? soloPerson : '',
-      viewers: (typeof activePeople === 'function' ? activePeople() : []).filter(x => typeof x === 'string').slice(0, 40),
-      tracker: auth?.name ? listService() + ' · ' + auth.name : '',
-      tracking: !!auth,
+      viewers: (typeof activePeople === 'function' ? activePeople() : mode === 'solo' && soloPerson ? [soloPerson] : [])
+        .filter(x => typeof x === 'string').slice(0, 40),
+      tracker: typeof auth !== 'undefined' && auth?.name && typeof listService === 'function' ? listService() + ' · ' + auth.name : '',
+      tracking: !!day.querySelector('.watch'),
       coordination,
       rows: entries,
       // the week at a glance (Watch Planner window) and every shown day, so the Hub can page through them
