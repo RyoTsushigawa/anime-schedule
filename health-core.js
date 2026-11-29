@@ -50,7 +50,7 @@ const HealthCore = (() => {
   const DATA = [
     { id: 'data:livechart', name: 'Pausen & Stream-Status (LiveChart)', file: 'streams-de.json', field: 'statusUpdated', warn: 36, error: 96,
       why: 'Pausen und ihre Gründe können fehlen oder veraltet sein.' },
-    { id: 'data:streams', name: 'Stream-Links (wöchentlicher PC-Lauf)', file: 'streams-de.json', field: 'generated', warn: 8 * 24, error: 15 * 24,
+    { id: 'data:streams', name: 'Stream-Links (wöchentlicher PC-Lauf)', file: 'streams-de.json', field: 'generated', details: 'pcRefresh', warn: 8 * 24, error: 15 * 24,
       why: 'Der Deutschland-Lauf auf dem PC ist überfällig. Neue deutsche Stream-Links und Anbieter der nächsten Season können fehlen.' },
     { id: 'data:season-wo', name: 'Deutsche Anbieter (nächste Season)', file: 'seasons.json', coverage: 'next-season',
       why: 'Die Werte kommen vom LiveChart-Lauf auf dem PC in Deutschland. „Ohne genutzten Dienst“ ist ein geprüftes Ergebnis; „ungeprüft“ wartet noch auf den PC-Lauf.' },
@@ -80,11 +80,26 @@ const HealthCore = (() => {
         + (latest ? ' · zuletzt geprüft ' + ago(latest, now) : '');
       return { id: entry.id, group: 'data', name: entry.name, level, text, why: level === 'ok' ? '' : entry.why };
     }
-    const t = Date.parse(stamp || '');
+    const metadata = entry.details && stamp && typeof stamp === 'object' ? stamp[entry.details] : null;
+    const generated = entry.details && stamp && typeof stamp === 'object' ? stamp[entry.field] : stamp;
+    const t = Date.parse(generated || '');
     if (!Number.isFinite(t)) return { id: entry.id, group: 'data', name: entry.name, level: 'warn', text: 'Stand unbekannt (Datei nicht lesbar)', why: entry.why };
     const hours = (now - t) / H;
     const level = hours > entry.error ? 'error' : hours > entry.warn ? 'warn' : 'ok';
-    return { id: entry.id, group: 'data', name: entry.name, level, text: 'Stand ' + ago(t, now), why: level === 'ok' ? '' : entry.why };
+    let text = 'Stand ' + ago(t, now);
+    if (metadata) {
+      const count = (value, total) => Number.isFinite(value) && Number.isFinite(total) ? `${value}/${total}` : null;
+      const season = metadata.upcomingSeason;
+      const details = [
+        Number.isFinite(metadata.sheetShows) ? `${metadata.sheetShows} Sheet-Titel` : null,
+        count(metadata.matchedShows, metadata.sheetShows) && `${count(metadata.matchedShows, metadata.sheetShows)} zugeordnet`,
+        Number.isFinite(metadata.withGermanStream) && `${metadata.withGermanStream} mit deutschem Stream`,
+        Number.isFinite(metadata.releaseTimings) && `${metadata.releaseTimings} Zeiten`,
+        season?.key && count(season.checked, season.shows) && `${season.key}: ${count(season.checked, season.shows)} geprüft, ${Number.isFinite(season.withService) ? season.withService : 0} mit Dienst`,
+      ].filter(Boolean);
+      if (details.length) text += ' · ' + details.join(' · ');
+    }
+    return { id: entry.id, group: 'data', name: entry.name, level, text, why: level === 'ok' ? '' : entry.why };
   }
   // the Cloudflare helpers: "health" answers with {ok:true}; "reach" only has to answer at all
   const HELPERS = [
