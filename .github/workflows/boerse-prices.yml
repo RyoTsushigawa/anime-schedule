@@ -20,6 +20,7 @@ concurrency:
 
 jobs:
   prices:
+    if: ${{ !(github.event_name == 'repository_dispatch' && github.event.client_payload.dry_run) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
