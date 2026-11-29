@@ -112,3 +112,27 @@ test('the sheet owner\'s own Google login (refresh token) works without a servic
   assert.ok(events.some(e=>e.dest.includes('oauth2.googleapis.com/token')));
  });
 });
+
+test('Hub preferences are saved only through the verified person and validated before storage',async()=>{
+ const data=new Map(),store={get:async key=>data.get(key)||null,put:async(key,value)=>{data.set(key,value);}};
+ const isolated={...env,SITE_URL:'https://hub-test.example/',AWARDS:store};
+ const original=globalThis.fetch;
+ globalThis.fetch=async url=>String(url).startsWith('https://hub-test.example/wrapped-profiles.json')
+  ?json({Rei:[]}):Promise.reject(new Error('Unexpected fetch '+url));
+ const make=(path,method='GET',body)=>new Request('https://example.workers.dev'+path,{
+  method,headers:{Origin:origin,'X-Person-Pin':'test-pin-9384',...(body?{'Content-Type':'application/json'}:{})},
+  ...(body?{body:JSON.stringify(body)}:{})
+ });
+ try{
+  const read=await worker.fetch(make('/hub-preferences?person=Rei'),isolated);
+  assert.equal(read.status,200);assert.equal((await read.json()).preferences,null);
+  const preferences={version:1,widgets:[{id:'today',visible:true,size:12}],selected:['preview'],order:['preview'],fullDay:false};
+  const write=await worker.fetch(make('/hub-preferences','POST',{person:'Rei',preferences}),isolated);
+  assert.equal(write.status,200);
+  const stored=await worker.fetch(make('/hub-preferences?person=Rei'),isolated);
+  assert.equal(stored.status,200);
+  assert.deepEqual((await stored.json()).preferences.widgets,preferences.widgets);
+  const invalid=await worker.fetch(make('/hub-preferences','POST',{person:'Rei',preferences:{...preferences,widgets:[{id:'today',visible:true,size:99}]}}),isolated);
+  assert.equal(invalid.status,400);
+ }finally{globalThis.fetch=original;}
+});
