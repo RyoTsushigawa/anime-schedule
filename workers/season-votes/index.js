@@ -1279,9 +1279,10 @@ const handler = {
 
 // Keep wallet updates, payout receipts, and Awards reveal state in one ordered,
 // strongly consistent store. Existing records are read from KV until first changed.
-const ledgerPaths = new Set(['/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal',
+const ledgerPaths = new Set(['/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
+ '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/reset']);
-const ledgerRecord = key => /^(stock|flow|earnvote|quiz-last|game-last|meta|ballot|club):/.test(key);
+const ledgerRecord = key => /^(stock|flow|earnvote|quiz-last|game-last|meta|ballot|ceddl|club|troddl|report):/.test(key);
 
 export class WalletLedger {
  constructor(state, env) {
@@ -1308,7 +1309,10 @@ export class WalletLedger {
     if(ledgerRecord(key))staged.set(key,value);
     else await legacy.put(key,value,options);
    },
-   delete: key => legacy.delete(key),
+   async delete(key) {
+     if(ledgerRecord(key)){staged.delete(key);await storage.delete(key);}
+     if(legacy?.delete)await legacy.delete(key);
+    },
    async list(options) {
     const {prefix}=options;
     if(!ledgerRecord(prefix))return legacy.list(options);

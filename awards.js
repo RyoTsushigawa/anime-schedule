@@ -271,7 +271,9 @@ function renderBallot() {
 const SEQUEL_TITLE = /\b(?:season\s*[2-9]\d*|[2-9]\d*(?:st|nd|rd|th)\s+season|part\s*[2-9]|cour\s*[2-9]|s[2-9]|ii|iii|iv|final season)\b/i;
 // the season's shows by AniList id (from the site's streams-de.json): id → Guckplan title
 async function seasonIds() {
-  const streams = await (await fetch('streams-de.json', { cache: 'no-cache' })).json();
+  const res = await fetch('streams-de.json', { cache: 'no-cache' });
+  if (!res.ok) throw new Error('streams-de.json HTTP ' + res.status);
+  const streams = await res.json();
   const ids = new Map();
   for (const [id, s] of Object.entries(streams.status || {})) for (const t of s.titles || []) ids.set(norm(t), Number(id));
   const wanted = new Map();

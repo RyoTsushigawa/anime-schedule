@@ -242,7 +242,8 @@ async function setupPeople(){
    (name==='MaRyo'?['Ryo','Marvin']:[name]).forEach(p=>members.add(p));
  for(const p of [...members].sort((a,b)=>a.localeCompare(b,'de'))) $('clubPerson').add(new Option(p,p));
  const candidates=Identity.myPeople();
- person=candidates[0]||localStorage.getItem('ownPerson')||'';
+ let own='';try{own=localStorage.getItem('ownPerson')||'';}catch{}
+  person=candidates[0]||own;
  if(!members.has(person))person='';
  $('clubPerson').value=person;
  renderIdentity();

@@ -126,8 +126,7 @@ try {
 const place = JSON.parse(sessionStorage.getItem('resumePlace'));
 sessionStorage.removeItem('resumePlace');
 // U: back from a streaming service after the browser dropped the page: the same week, day and spot again
-const stream = !place && JSON.parse(sessionStorage.getItem('streamReturn'));
-sessionStorage.removeItem('streamReturn');
+let stream = null; try { stream = !place && JSON.parse(sessionStorage.getItem('streamReturn')); sessionStorage.removeItem('streamReturn'); } catch {}
 const back = place || (stream && Date.now() - stream.time < 4 * 3600000 && stream.view === 'week' && stream);
 if (back) { weekOffset = back.weekOffset; setRange(back.range); pickedDay = back.pickedDay; resumeY = back.y; }
 // the show that was opened: highlighted and in view, like a shared link (sharedShowKey)

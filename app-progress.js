@@ -242,8 +242,8 @@ try {
 const key = 'list:' + auth.name.toLowerCase();
 const list = JSON.parse(localStorage.getItem(key));
 const entry = list?.entries.find(x => x.media.id === mediaId);
-if (entry && !statusChanged) { entry.progress = progress; localStorage.setItem(key, JSON.stringify(list)); }
-else localStorage.removeItem(key);
+try { if (entry && !statusChanged) { entry.progress = progress; localStorage.setItem(key, JSON.stringify(list)); }
+else localStorage.removeItem(key); } catch {}
 } catch {}
 if (statusChanged) planShowsCache.time = 0;
 }
@@ -846,13 +846,14 @@ const skipped = new Set();
 const markAllLabel = () => `${catchupTargets.filter(t => !skipped.has(t.mediaId)).length} ✓`;
 $('list').addEventListener('click', e => {
 const b = e.target.closest('[data-select]');
-if (!b) return;
+if (!b || !selecting) return;
 const id = Number(b.dataset.select);
 skipped.has(id) ? skipped.delete(id) : skipped.add(id);
 // A single show can have episodes split across different season groups.
 for (const button of $('list').querySelectorAll('[data-select]'))
  if (Number(button.dataset.select) === id) button.classList.toggle('done', !skipped.has(id));
-$('markAll').textContent = markAllLabel();
+const markAllBtn = $('markAll');
+if (markAllBtn) markAllBtn.textContent = markAllLabel();
 });
 $('list').addEventListener('click', e => {
 if (!e.target.closest('#cancelMark')) return;

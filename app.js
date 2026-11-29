@@ -98,7 +98,7 @@ try {
 accounts = JSON.parse(localStorage.getItem('anilistAccounts')) || [];
 const single = JSON.parse(localStorage.getItem('anilistAuth'));
 if (single && !accounts.length) accounts = [single];
-localStorage.removeItem('anilistAuth');
+try { localStorage.removeItem('anilistAuth'); } catch {}
 } catch {}
 try { accounts.push(...(JSON.parse(localStorage.getItem('malAccounts')) || []).filter(a => a.provider === 'mal')); } catch {}
 {
@@ -127,7 +127,7 @@ try {
 localStorage.setItem('anilistAccounts', JSON.stringify(accounts.filter(a => a.provider !== 'mal')));
 localStorage.setItem('malAccounts', JSON.stringify(accounts.filter(a => a.provider === 'mal')));
 localStorage.setItem('listProvider', auth?.provider || 'anilist');
-if (auth) localStorage.setItem(auth.provider === 'mal' ? 'malActive' : 'anilistActive', auth.name || '');
+try { if (auth) localStorage.setItem(auth.provider === 'mal' ? 'malActive' : 'anilistActive', auth.name || ''); } catch {}
 } catch {}
 }
 saveAccounts();
@@ -456,7 +456,7 @@ for (const k of Object.keys(localStorage)) if (k.startsWith('week:') && k !== st
 const t = JSON.parse(localStorage.getItem(k))?.time;
 if (!t || Date.now() - t > WEEK_KEEP_MS) localStorage.removeItem(k);
 }
-localStorage.setItem(storeKey, JSON.stringify({ time: Date.now(), items, ...(ids && { ids }) }));
+try { localStorage.setItem(storeKey, JSON.stringify({ time: Date.now(), items, ...(ids && { ids }) })); } catch {}
 } catch {}
 }
 const PLAN_QUERY = QUERY.replace('$to: Int)', '$to: Int, $ids: [Int])').replace('sort: TIME)', 'mediaId_in: $ids, sort: TIME)');
