@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-26T19:18:44.947Z",
+ "updated": "2026-11-29T14:49:37.084Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -143,60 +143,6 @@
  ],
  "absent": [
   {
-   "day": "2026-11-25",
-   "people": [
-    "Rei"
-   ]
-  },
-  {
-   "day": "2026-11-25",
-   "reason": "DICKSCHICHT",
-   "people": [
-    "Ceddl"
-   ]
-  },
-  {
-   "day": "2026-11-25",
-   "people": [
-    "Quecks"
-   ]
-  },
-  {
-   "day": "2026-11-26",
-   "from": "20:00",
-   "people": [
-    "Rei"
-   ]
-  },
-  {
-   "day": "2026-11-26",
-   "reason": "DICKSCHICHT",
-   "people": [
-    "Ceddl"
-   ]
-  },
-  {
-   "day": "2026-11-26",
-   "people": [
-    "Marius"
-   ],
-   "until": "22:00"
-  },
-  {
-   "day": "2026-11-27",
-   "reason": "DICKSCHICHT",
-   "people": [
-    "Ceddl"
-   ]
-  },
-  {
-   "day": "2026-11-27",
-   "until": "22:00",
-   "people": [
-    "Marius"
-   ]
-  },
-  {
    "day": "2026-11-28",
    "until": "22:00",
    "people": [
@@ -207,6 +153,20 @@
    "day": "2026-11-29",
    "people": [
     "Rei"
+   ]
+  },
+  {
+   "day": "2026-11-29",
+   "maybe": true,
+   "people": [
+    "Marius"
+   ]
+  },
+  {
+   "day": "2026-11-29",
+   "maybe": true,
+   "people": [
+    "Belly"
    ]
   },
   {
