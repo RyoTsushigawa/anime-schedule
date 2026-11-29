@@ -2242,3 +2242,8 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 /* a problem an editor can fix: a small dot on Mehr */
 .misc-trigger.has-alert { position:relative; }
 .misc-trigger.has-alert::after { content:""; position:absolute; top:3px; right:3px; width:8px; height:8px; border-radius:50%; background:#e0a000; box-shadow:0 0 0 2px var(--bg); }
+
+
+/* Small count for active shared Pinnwand notes on the Hub navigation icon. */
+.header-hub { position:relative; }
+.header-hub-badge { position:absolute; inset-block-start:-4px; inset-inline-end:-4px; min-width:16px; height:16px; padding:0 4px; display:grid; place-items:center; border-radius:99px; background:var(--accent); color:var(--accent-text); border:2px solid var(--bg); font-size:9px; font-weight:800; line-height:1; box-sizing:content-box; }
