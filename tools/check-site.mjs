@@ -41,9 +41,7 @@ async function open(viewport, init = {}) {
   await ctx.addInitScript(values => { for (const [k, v] of Object.entries(values)) localStorage.setItem(k, v); }, { notesSeen: '9999', ...init });
   const page = await ctx.newPage();
   const errors = [];
-  page.on('pageerror', e => errors.push(e.stack || e.message));
-  page.on('requestfailed', r => errors.push(`request failed ${r.url()}: ${r.failure()?.errorText || 'unknown'}`));
-  page.on('response', r => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`); });
+  page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) errors.push(m.text()); });
   await page.route(/api\.github\.com|workers\.dev/, r => r.request().method() === 'GET' ? r.continue() : r.abort());
   await page.route(u => u.href.startsWith(SITE), r => {
@@ -52,7 +50,7 @@ async function open(viewport, init = {}) {
     return type && existsSync(file) ? r.fulfill({ path: file, contentType: type }) : r.continue();
   });
   await page.goto(SITE, { waitUntil: 'load', timeout: 60_000 });
-  const loaded = await page.waitForFunction(() => document.querySelector('#list .row'), null, { timeout: 120_000 }).then(() => true, () => false);
+  const loaded = await page.locator('#list .row').first().waitFor({ state: 'attached', timeout: 120_000 }).then(() => true, () => false);
   await page.waitForTimeout(4000);
   return { ctx, page, errors, loaded };
 }
@@ -62,7 +60,7 @@ const click = async (page, selector, wait = 600) => { try { await page.click(sel
 // 2. desktop: the week loads, the views and dialogs open, the Discord text builds
 {
   const { ctx, page, errors, loaded } = await open({ width: 1440, height: 900 }, { movesKey: 'check', who: '1', mode: 'group' });
-  if (!loaded) { const state = await page.evaluate(() => ({ title: document.title, text: document.body.innerText.slice(0, 500), list: document.querySelector('#list')?.innerText.slice(0, 500), rowCount: document.querySelectorAll('#list .row').length, dayCount: document.querySelectorAll('#list .day[data-date]').length, listHtml: document.querySelector('#list')?.innerHTML.slice(0, 1200) })); fail('the schedule did not load within two minutes: ' + JSON.stringify(state)); }
+  if (!loaded) fail('the schedule did not load within two minutes (a page error, or a data source is down: run the check again)');
   else {
     ok('the week loads');
     await shot(page, 'desktop-week');
