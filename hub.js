@@ -129,7 +129,7 @@ try {
   const all=TOOLS.map(t=>t[0]);
   toolOrder=Array.isArray(saved)?[...new Set(saved.filter(id=>all.includes(id))),...all.filter(id=>!saved.includes(id))]:all;
 } catch {toolOrder=TOOLS.map(t=>t[0]);}
-const save=()=>put(STORE,JSON.stringify(widgets.map(({id,visible,size,height})=>({id,visible,size,...(height&&{height})}))));
+const save=(notify=true)=>{put(STORE,JSON.stringify(widgets.map(({id,visible,size,height})=>({id,visible,size,...(height&&{height})}))));if(notify)dispatchEvent(new CustomEvent('hub-layout-changed'));};
 function move(id,offset) {
   const i=widgets.findIndex(w=>w.id===id),j=i+offset;
   if(i<0||j<0||j>=widgets.length)return;
@@ -155,6 +155,7 @@ function renderToday(panel){
   viewButton.addEventListener('click',()=>{
     showFullDay=!showFullDay;
     put(DAY_VIEW_KEY,showFullDay?'1':'0');
+    dispatchEvent(new CustomEvent('hub-layout-changed'));
     render();
   });
   head.insertBefore(viewButton,head.lastElementChild);
@@ -189,15 +190,22 @@ function renderToday(panel){
   // the title follows the day; "Ganzer Tag" only means something for today
   const h2=head.querySelector('h2');if(h2&&h2.lastChild)h2.lastChild.textContent=`${name} im Programm`;
   viewButton.hidden=!isToday;
-  const status=el('p','hub-widget-muted hub-day-status',(snap.mode==='group'?'Gruppe':'Solo'+(snap.person?' · '+snap.person:''))+' · Stand '+standOf(snap.saved));
-  status.title='Stand vom letzten Öffnen des Plans in diesem Browser, keine Live-Daten';
+  const viewers=Array.isArray(snap.viewers)?snap.viewers.filter(x=>typeof x==='string'&&x.trim()):[];
+  const audience=snap.mode==='group'
+    ? 'Gruppe'+(viewers.length?' · '+viewers.slice(0,3).join(', ')+(viewers.length>3?' +'+(viewers.length-3):''):'')
+    : 'Solo'+(snap.person?' · '+snap.person:'');
+  const tracker=snap.tracker?' · Tracker: '+snap.tracker:'';
+  const status=el('p','hub-widget-muted hub-day-status',audience+tracker+' · Stand '+standOf(snap.saved));
+  status.title=(viewers.length>3?viewers.join(', ')+' · ':'')+'Stand vom letzten Öffnen des Plans in diesem Browser, keine Live-Daten';
   body.append(status);
-  // from main: say when the copy may be old, and when ticks can't be trusted without a tracker
-  if(Date.now()-Number(snap.saved)>15*60*1000){
+  // The Plan is the source of truth. Treat missing or old timestamps as stale, and identify the tracker
+  // whose progress supplied the checkmarks so a group schedule is not mistaken for everyone's progress.
+  const savedAt=Date.parse(snap.saved);
+  if(!Number.isFinite(savedAt)||Date.now()-savedAt>15*60*1000){
     status.textContent+=' · möglicherweise veraltet';
     status.title='Der Zeitplan wurde seit mehr als 15 Minuten nicht aktualisiert.';
   }
-  if(snap.tracking===false)body.append(el('p','hub-widget-muted','Gesehen-Status hier ohne verbundenen Tracker nicht verlässlich. Bitte im Plan prüfen.'));
+  if(snap.tracking!==true)body.append(el('p','hub-widget-muted','Gesehen-Status hier ohne verbundenen Tracker nicht verlässlich. Bitte im Plan prüfen.'));
   const rows=shownDay.rows.filter(row=>row&&typeof row.title==='string');
   if(!rows.length){body.append(el('p','hub-widget-muted hub-day-empty',`${isToday?'Heute':name} ist in dieser Ansicht nichts geplant.`));return;}
   const remaining=rows.filter(row=>!row.done);
@@ -1638,7 +1646,7 @@ function setEditing(value){
 // hiding happen on the widgets themselves (arrangeControls), so nothing has to be scrolled past first.
 function renderEditor(){
   const target=$('hubChoices');target.replaceChildren();
-  const hidden=widgets.filter(w=>!w.visible);
+  const hidden=widgets.filter(w=>!w.visible&&!(location.hash==='#board'&&w.id==='board'));
   if(!hidden.length){target.append(el('p','hub-widget-muted','Alle Widgets sind schon auf deinem Hub.'));return;}
   for(const w of hidden){
     const card=el('div','hub-tray-card');card.dataset.hubId=w.id;
@@ -1896,7 +1904,7 @@ function render(){
   const barId=barPanel?.dataset.widgetId,barIndex=barPanel?barControls(barPanel).indexOf(active):-1;
   const barNext=barPanel?.nextElementSibling?.dataset.widgetId||barPanel?.previousElementSibling?.dataset.widgetId;
   canvas.replaceChildren();
-  for(const w of widgets.filter(w=>w.visible)){
+  for(const w of widgets.filter(w=>w.visible||(location.hash==='#board'&&w.id==='board'))){
     const panel=el('section','hub-widget hub-widget-'+w.id+(w.size===12?' hub-widget-wide':''));
     panel.style.setProperty('--span',w.size);
     panel.dataset.widgetId=w.id;panel.dataset.height=w.height||'';
@@ -1964,4 +1972,29 @@ $('hubReset').addEventListener('click',()=>{
 });
 // tells the Plan the Hub is in use here, so it fetches the group's pictures (at most weekly)
 put('hub.seen.v1',String(Date.now()));
+window.HubLayout={
+  capture(){
+    return {version:1,widgets:widgets.map(({id,visible,size,height})=>({id,visible,size,...(height&&{height})})),
+      selected:[...toolSelected],order:[...toolOrder],fullDay:showFullDay};
+  },
+  apply(value){
+    if(!value||value.version!==1)return false;
+    const next=[],seen=new Set();
+    for(const item of Array.isArray(value.widgets)?value.widgets:[]){
+      const c=CATALOG.find(x=>x.id===item?.id);
+      if(!c||seen.has(c.id)||typeof item.visible!=='boolean')continue;
+      seen.add(c.id);next.push({...c,visible:item.visible,size:sizeOf(c,item.size),height:heightOf(item.height)});
+    }
+    for(const c of CATALOG)if(!seen.has(c.id))next.push({...c,visible:c.visible!==false});
+    widgets=next;
+    const all=TOOLS.map(x=>x[0]);
+    toolSelected=new Set(Array.isArray(value.selected)?value.selected.filter(x=>all.includes(x)):[]);
+    const order=Array.isArray(value.order)?value.order:[];
+    toolOrder=[...new Set(order.filter(x=>all.includes(x))),...all.filter(x=>!order.includes(x))];
+    showFullDay=value.fullDay===true;put(DAY_VIEW_KEY,showFullDay?'1':'0');
+    put(TOOL_STORE,JSON.stringify([...toolSelected]));put('hub.links.v1',JSON.stringify(toolOrder));
+    save(false);render();return true;
+  }
+};
 render();
+if(location.hash==='#board')requestAnimationFrame(()=>document.querySelector('[data-widget-id="board"]')?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
