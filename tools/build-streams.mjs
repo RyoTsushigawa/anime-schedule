@@ -483,7 +483,7 @@ if (statusOnly) {
     process.exit(1);
   }
   await writeFile(OUT, JSON.stringify({ generated: previous?.generated || null, byAnilist: previous?.byAnilist || {}, release: previous?.release || {},
-    status, statusUpdated: new Date().toISOString() }, null, 1) + '\n');
+    pcRefresh: previous?.pcRefresh, status, statusUpdated: new Date().toISOString() }, null, 1) + '\n');
   console.log(`\nWrote the status of ${Object.keys(status).length} shows to streams-de.json (streams unchanged)`);
   reportUnmatched();
   process.exit(0);
@@ -498,6 +498,26 @@ if (previous && streamCount({ byAnilist }) < streamCount(previous) / 2) {
   process.exit(1);
 }
 
-await writeFile(OUT, JSON.stringify({ generated: new Date().toISOString(), byAnilist, release, status }, null, 1) + '\n');
+const generated = new Date().toISOString();
+const providerSeason = seasons().at(-1);
+const providerCards = bySeason[providerSeason] || [];
+const providerChecked = providerCards.filter(card => {
+  const t = Date.parse(card.list.woChecked || '');
+  return Number.isFinite(t) && t <= Date.now() + 5 * 60000 && Date.now() - t <= 28 * 86400000;
+});
+const supportedWo = new Set(WO_SERVICES.map(([, code]) => code));
+const pcRefresh = {
+  sheetShows: titles.length,
+  matchedShows: Object.keys(byAnilist).length,
+  withGermanStream: Object.values(byAnilist).filter(services => services.length).length,
+  releaseTimings: Object.keys(release).length,
+  upcomingSeason: {
+    key: providerSeason,
+    shows: providerCards.length,
+    checked: providerChecked.length,
+    withService: providerChecked.filter(card => supportedWo.has(String(card.list.wo || '').trim())).length,
+  },
+};
+await writeFile(OUT, JSON.stringify({ generated, pcRefresh, byAnilist, release, status }, null, 1) + '\n');
 console.log(`\nWrote ${Object.keys(byAnilist).length} shows to streams-de.json`);
 reportUnmatched();
