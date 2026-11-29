@@ -3,7 +3,7 @@ name: Masterset prices
 
 on:
   schedule:
-    - cron: '30 5 * * *'   # 05:30 UTC = 06:30 in Germany (07:30 in summer)
+    - cron: '30 5 * * 1,4'   # Mon & Thu, 05:30 UTC
   workflow_dispatch:
 
 permissions:
