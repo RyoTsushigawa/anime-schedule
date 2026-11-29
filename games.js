@@ -197,7 +197,7 @@ function drawToday() {
   const synDone = syn?.day === today && syn.done === true;
   const quizDone = quiz?.day === today && quiz.done === true;
   const next = wordleInProgress
-    ? { href: `?daily=${wordleInProgress[0]}#board`, label: 'Titel-Rätsel', resume: true }
+    ? { href: `?daily=${wordleInProgress[0]}#board`, label: 'Titel-Rätsel', resume: true, detail: `${daily(wordleInProgress[0]).guesses.length}/${TRIES} Versuche` }
     : !wordleDone ? { href: '?daily=normal#board', label: 'Titel-Rätsel', resume: false }
     : !coverDone ? { href: 'cover-game.html', label: 'Cover-Rätsel', resume: !!cover?.answers?.length }
     : !synDone ? { href: 'synopsis.html', label: 'Inhalts-Rätsel', resume: !!syn?.tries?.length }
