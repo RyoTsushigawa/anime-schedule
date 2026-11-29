@@ -1,7 +1,7 @@
 name: Check streaming source
 on:
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: '17 5 * * *'   # once daily fallback; live 30-min checks run via Cloudflare Worker /source-health
   workflow_dispatch:
 permissions:
   contents: write
