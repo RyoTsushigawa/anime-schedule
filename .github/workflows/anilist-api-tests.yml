@@ -10,17 +10,7 @@ on:
       - 'season-preview.js'
       - 'tests/anilist-api.test.cjs'
       - '.github/workflows/anilist-api-tests.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'common.js'
-      - 'app-accounts.js'
-      - 'app-catchup.js'
-      - 'games.js'
-      - 'tierlist.js'
-      - 'season-preview.js'
-      - 'tests/anilist-api.test.cjs'
-      - '.github/workflows/anilist-api-tests.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
