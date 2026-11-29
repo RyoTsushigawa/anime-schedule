@@ -50,12 +50,36 @@ const HealthCore = (() => {
   const DATA = [
     { id: 'data:livechart', name: 'Pausen & Stream-Status (LiveChart)', file: 'streams-de.json', field: 'statusUpdated', warn: 36, error: 96,
       why: 'Pausen und ihre Gründe können fehlen oder veraltet sein.' },
-    { id: 'data:streams', name: 'Stream-Links (wöchentlich vom PC)', file: 'streams-de.json', field: 'generated', warn: 9 * 24, error: 21 * 24,
-      why: 'Neue Serien haben vielleicht noch keine deutschen Stream-Links. Sie kommen vom wöchentlichen Lauf auf dem PC (sonntags).' },
+    { id: 'data:streams', name: 'Stream-Links (wöchentlicher PC-Lauf)', file: 'streams-de.json', field: 'generated', warn: 8 * 24, error: 15 * 24,
+      why: 'Der Deutschland-Lauf auf dem PC ist überfällig. Neue deutsche Stream-Links und Anbieter der nächsten Season können fehlen.' },
+    { id: 'data:season-wo', name: 'Deutsche Anbieter (nächste Season)', file: 'seasons.json', coverage: 'next-season',
+      why: 'Die Werte kommen vom LiveChart-Lauf auf dem PC in Deutschland. „Ohne genutzten Dienst“ ist ein geprüftes Ergebnis; „ungeprüft“ wartet noch auf den PC-Lauf.' },
     { id: 'data:seasons', name: 'Season-Katalog', file: 'seasons.json', field: 'generated', warn: 9 * 24, error: 21 * 24,
       why: 'Season Preview, Season Club und „Startet bald“ zeigen vielleicht nicht die neuesten Anime.' },
   ];
   function dataState(entry, stamp, now = Date.now()) {
+    if (entry.coverage === 'next-season') {
+      const seasonMonth = { winter: 0, spring: 3, summer: 6, fall: 9 };
+      const next = Object.entries(stamp?.seasons || {}).map(([key, shows]) => {
+        const m = /^(winter|spring|summer|fall)-(\\d{4})$/.exec(key);
+        return m ? { key, start: Date.UTC(Number(m[2]), seasonMonth[m[1]], 1), shows } : null;
+      }).filter(x => x && x.start > now).sort((a, b) => a.start - b.start)[0];
+      if (!next || !Array.isArray(next.shows))
+        return { id: entry.id, group: 'data', name: entry.name, level: 'warn', text: 'Nächste Season nicht im Katalog', why: entry.why };
+      const limit = 35 * 24 * H, supported = new Set(['C', 'N', 'AM', 'D+', 'Y', 'H']);
+      const checked = next.shows.filter(s => {
+        const t = Date.parse(s.woChecked || '');
+        return Number.isFinite(t) && t <= now + 5 * 60000 && now - t <= limit;
+      });
+      const withService = checked.filter(s => supported.has(String(s.wo || '').trim())).length;
+      const noService = checked.length - withService, unchecked = next.shows.length - checked.length;
+      const latest = Math.max(0, ...checked.map(s => Date.parse(s.woChecked || '')).filter(Number.isFinite));
+      const level = unchecked ? 'warn' : 'ok';
+      const text = next.key.replace('-', ' ') + ': ' + withService + '/' + next.shows.length + ' mit genutztem Dienst · '
+        + noService + ' ohne · ' + unchecked + ' ungeprüft'
+        + (latest ? ' · zuletzt geprüft ' + ago(latest, now) : '');
+      return { id: entry.id, group: 'data', name: entry.name, level, text, why: level === 'ok' ? '' : entry.why };
+    }
     const t = Date.parse(stamp || '');
     if (!Number.isFinite(t)) return { id: entry.id, group: 'data', name: entry.name, level: 'warn', text: 'Stand unbekannt (Datei nicht lesbar)', why: entry.why };
     const hours = (now - t) / H;
