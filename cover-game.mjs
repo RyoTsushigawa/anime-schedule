@@ -33,7 +33,7 @@ async function start() {
   $('coverPlay').hidden = true;
   $('coverResult').hidden = true;
   $('coverAgain').hidden = !practice;
-  $('coverReward').hidden = practice;
+  $('coverReward').hidden = true;
   $('coverModeLabel').textContent = practice ? 'Übungsrunde' : 'Tagesrunde';
   $('coverMode').textContent = practice ? 'Zur Tagesrunde' : 'Üben';
   message('Cover werden geladen …');
