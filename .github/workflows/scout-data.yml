@@ -9,7 +9,7 @@ on:
     paths:
       - 'scout-refresh-request.txt'
   schedule:
-    - cron: '47 4 * * 1,4'   # Mon & Thu, 04:47 UTC (plus manual / scout-refresh-request.txt)
+    - cron: '47 4 * * *'   # Daily, 04:47 UTC (05:47 CET / 06:47 CEST)
   workflow_dispatch:
 
 permissions:
