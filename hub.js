@@ -1968,7 +1968,7 @@ $('hubCustomize').addEventListener('click',()=>setEditing($('hubEditor').hidden)
 $('hubDone').addEventListener('click',()=>{setEditing(false);$('hubCustomize').focus({preventScroll:true});});
 $('hubReset').addEventListener('click',()=>{
   if(!confirm('Widget-Auswahl, Größe und Reihenfolge zurücksetzen? Notiz und Tool-Favoriten bleiben erhalten.'))return;
-  widgets=defaults();drop(STORE);render();
+  widgets=defaults();save();render();
 });
 // tells the Plan the Hub is in use here, so it fetches the group's pictures (at most weekly)
 put('hub.seen.v1',String(Date.now()));
