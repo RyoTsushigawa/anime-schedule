@@ -189,11 +189,28 @@ function drawToday() {
   const q = quiz?.day !== today || !quiz.answers?.length ? ['open', 'Noch offen']
     : !quiz.done ? ['open', `${quiz.answers.length} von ${quiz.total || 5} Fragen`] : ['won', `${quiz.score} / ${quiz.total || 5} richtig`];
   const played = Number(levels.some(([level]) => daily(level)?.guesses?.length)) + [c,y,q].filter(([, text]) => text !== 'Noch offen').length;
+  const wordleInProgress = levels.find(([level]) => {
+    const game = daily(level); return game?.guesses?.length && !game.done;
+  });
+  const wordleDone = levels.some(([level]) => daily(level)?.done);
+  const coverDone = cover?.day === today && cover.answers?.length >= (Number(cover.total) || 5);
+  const synDone = syn?.day === today && syn.done === true;
+  const quizDone = quiz?.day === today && quiz.done === true;
+  const next = wordleInProgress
+    ? { href: `?daily=${wordleInProgress[0]}#board`, label: 'Titel-Rätsel', resume: true, detail: `${daily(wordleInProgress[0]).guesses.length}/${TRIES} Versuche` }
+    : !wordleDone ? { href: '?daily=normal#board', label: 'Titel-Rätsel', resume: false }
+    : !coverDone ? { href: 'cover-game.html', label: 'Cover-Rätsel', resume: !!cover?.answers?.length }
+    : !synDone ? { href: 'synopsis.html', label: 'Inhalts-Rätsel', resume: !!syn?.tries?.length }
+    : !quizDone ? { href: 'trivia.html', label: 'Anime-Quiz', resume: !!quiz?.answers?.length }
+    : null;
+  const continueAction = next
+    ? `<a class="games-continue pill primary" href="${next.href}">${next.resume ? 'Weiter' : 'Jetzt spielen'}: ${next.label}${next.detail ? ` · ${next.detail}` : ''} →</a>`
+    : '<span class="games-done" role="status">Alle vier Tagesrunden gespielt ✓</span>';
   const coverReward = cover?.day===today && cover.answers?.length===5 ? rewardStatus('cover',{day:today,score:cover.score/100}) : '';
   const quizReward = quiz?.day===today && quiz.done ? rewardStatus('quiz',{day:today,score:quiz.score}) : '';
   // each card says in a few words what the game is, then today's state
   const card = (href, name, about, [state, text], extra = '') => `<a class="games-card ${state}" href="${href}"><b>${name}</b><em>${about}</em><span>${text}</span>${extra}</a>`;
-  $('gamesToday').innerHTML = `<div class="games-today-head"><b>Heute</b><span>${played} von 4 gespielt</span></div><div class="games-cards">`
+  $('gamesToday').innerHTML = `<div class="games-today-head"><b>Heute</b><span>${played} von 4 gespielt</span>${continueAction}</div><div class="games-cards">`
     + `<div class="games-card"><b>Daily Wordle</b><div class="wordle-today">${wordle}</div></div>`
     + card('cover-game.html', 'Cover-Rätsel', 'Den Anime am Cover erkennen', c, coverReward ? `<small>${coverReward}</small>` : '') + card('synopsis.html', 'Inhalts-Rätsel', 'Den Anime an der Handlung erkennen', y)
     + card('trivia.html', 'Anime-Quiz', 'Fünf Fragen zu eurem Guckplan', q, quizReward ? `<small>${quizReward}</small>` : '') + '</div>';
@@ -384,7 +401,7 @@ function press(key){
       else state.done=state.won=true;
     }
     else if(state.guesses.length>=TRIES)state.done=true;
-    message('');save(currentKey()+':'+puzzle.id,state);draw();
+    message('');save(currentKey()+':'+puzzle.id,state);draw();drawToday();
     refreshHardHints();drawTitlePick();
     if(state.done){if(puzzle.mode==='endless')rememberAnswer(puzzle.word);finish(true);}
     return;
