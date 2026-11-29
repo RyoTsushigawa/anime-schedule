@@ -67,8 +67,14 @@ try { sessionStorage.setItem('resumePlace', JSON.stringify({ weekOffset, range, 
 reloadPage();
 };
 // When the newest feature went live: set it with each new feature (the Patch-Notes show the time since)
-const LAST_FEATURE = { at: '2026-11-21T20:00:00Z', name: 'Börse-Taler fürs Quiz und neue Stimmen' };
+const LAST_FEATURE = { at: '2026-11-29T18:00:00Z', name: 'Eigene Awards, Season-Wetten & Taler-Update' };
 const PATCH_NOTES = [
+{ id: '2026-11-29', title: 'Jahres-Awards mit eigenen Kategorien, Season-Wetten & mehr Taler', items: [
+'Awards: Jetzt auch als Jahres-Show („Jahr 20XX“ über alle Seasons des Jahres) und mit eigenen Kategorien (Anime, Figur oder Freitext), die vor dem Auflösen frei hinzugefügt oder entfernt werden können.',
+'Anime-Börse: Neues Wettbüro für Season-Wetten (Start-Score → End-Score, Ziel-Score & Kombi-Wetten bis 15×, auch schon für die nächste Season) sowie Tages-Wetten auf den nächsten Schlusskurs (1,9×).',
+'Mehr Taler verdienen: Höhere Belohnungen bei Quiz, Cover- & Titel-Rätsel, jetzt auch Taler beim Inhalts-Rätsel, bei Troddl-Reviews (+25), im Season Club (+30 für Jar & Draft) und bis zu 300 Taler bei der Season Preview.',
+'Mehr-Menü: Patch-Notes und „Benachrichtigungen entfernen“ direkt im Mehr-Menü; der Funktionen-Button wird nicht mehr abgeschnitten.',
+] },
 { id: '2026-11-18', title: 'Troddl: your own reviews, Metacritic style', items: [
 'New in Mehr › Spaß: Troddl. Everyone picks a pen name of their own (the others only ever see it) and writes real reviews: a score from 0 to 100 and at least 300 characters.',
 'Each show gets a Troddlrating, the average of your scores, once two of you reviewed it. Hover a show’s name in Zeitplan, Catch-up or Other to see it with the latest review; „Alle Reviews“ opens the full page, sorted by season, to read again after the season.',
@@ -838,6 +844,7 @@ $('notesButton').onclick = () => {
 showSettings(false);
 showNotes(PATCH_NOTES);
 };
+if ($('miscNotesButton')) $('miscNotesButton').onclick = () => showNotes(PATCH_NOTES);
 setTimeout(newNotes, 1200);
 config().then(c => {
 const url = typeof c.feedbackUrl === 'string' && /^https:\/\/(discord\.com|discord\.gg|ptb\.discord\.com|canary\.discord\.com)\//.test(c.feedbackUrl) ? c.feedbackUrl : '';

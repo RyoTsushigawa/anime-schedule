@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.anilist.co; connect-src 'self' https://graphql.anilist.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.anilist.co; connect-src 'self' https://graphql.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev https://docs.google.com https://*.googleusercontent.com https://sheets.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="game-guard.js"></script><script src="tool-theme.js" data-accent></script>
 <title>Inhalts-Rätsel · Simulcast-Plan</title>
@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="cover-game.css">
 <link rel="stylesheet" href="synopsis.css">
+<link rel="stylesheet" href="game-rewards.css">
 </head>
 <body class="cover-page">
 <header><div class="bar">
@@ -27,6 +28,7 @@
     <img id="synCover" alt="" width="120" height="170" hidden>
     <div><p id="synAnswer" class="syn-answer"></p><details><summary>Ganze Inhaltsangabe</summary><p id="synFull" class="syn-full"></p></details>
     <p id="synStats" class="syn-stats"></p>
+    <div id="synReward" class="game-reward" hidden></div>
     <button id="synShare" class="pill primary" type="button">Ergebnis kopieren</button></div>
   </div>
 </div>
@@ -34,6 +36,8 @@
 <button id="synRetry" class="pill" type="button" hidden>Nochmal versuchen</button>
 <p class="cover-footnote">Inhaltsangaben von AniList (meist auf Englisch). Morgen gibt es eine neue.</p>
 </main>
+<script src="common.js"></script>
+<script src="identity.js"></script>
 <script type="module" src="synopsis-game.mjs"></script>
 </body>
 </html>

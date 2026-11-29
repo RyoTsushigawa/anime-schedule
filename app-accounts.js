@@ -318,10 +318,21 @@ const allFeatureIds = () => SITE_FEATURES.flatMap(([, items]) => items.map(featu
 let seenFeatures = new Set(stash.json(SEEN_FEATURES, null) || []);
 if (!stash.get(SEEN_FEATURES)) { seenFeatures = new Set(allFeatureIds()); stash.set(SEEN_FEATURES, JSON.stringify([...seenFeatures])); }
 const unseenFeatures = () => allFeatureIds().filter(id => !seenFeatures.has(id)).length;
+const MISC_ALERTS_CLEARED = 'miscAlertsCleared';
+function syncMiscNotifications() {
+  const btn = $('clearMiscNotifications');
+  if (!btn) return;
+  const tools = $('miscButton')?.closest('.misc-tools');
+  const hasDot = $('miscButton').classList.contains('has-new')
+    || $('miscButton').classList.contains('has-alert')
+    || (!!tools && !tools.classList.contains('alerts-cleared') && !!$('maintenanceAlert')?.textContent);
+  btn.classList.toggle('has-any', hasDot);
+}
 function markNewFeatures() {
   const n = unseenFeatures();
   for (const el of [$('miscButton'), featureCount]) el.classList.toggle('has-new', n > 0);
   featureCount.textContent = featureTotal + ' Funktionen · ' + (n ? `${n} neu` : 'alle ansehen');
+  syncMiscNotifications();
 }
 markNewFeatures();
 // "Vorhanden": everything live; "Geplant": approved features and updates still to come
@@ -343,6 +354,18 @@ featureCount.onclick = () => {
   drawFeatures(false); $('featuresDlg').showModal(); $('featuresDlg').scrollTop = 0;
   // seen now: the dot goes, the "Neu" marks stay while the list is open
   seenFeatures = new Set(allFeatureIds()); stash.set(SEEN_FEATURES, JSON.stringify([...seenFeatures])); markNewFeatures();
+};
+if ($('clearMiscNotifications')) $('clearMiscNotifications').onclick = () => {
+  seenFeatures = new Set(allFeatureIds()); stash.set(SEEN_FEATURES, JSON.stringify([...seenFeatures]));
+  if (typeof PATCH_NOTES !== 'undefined' && PATCH_NOTES[0]?.id) {
+    try { localStorage.setItem('notesSeen', PATCH_NOTES[0].id); } catch {}
+  }
+  const sig = typeof currentMaintenanceSig === 'function' ? currentMaintenanceSig() : ($('maintenanceAlert')?.textContent || 'cleared');
+  if (sig) stash.set(MISC_ALERTS_CLEARED, sig);
+  $('miscButton').classList.remove('has-alert');
+  $('miscButton').closest('.misc-tools')?.classList.add('alerts-cleared');
+  markNewFeatures();
+  if (typeof notice === 'function') notice('Benachrichtigungen entfernt.');
 };
 
 $('miscButton').onclick = () => showMenu('miscMenu','miscButton',$('miscMenu').hidden);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CASH, marketOpen, tradingWindow, priceOf, dropValue, fairValue, nextClose, noise, halted, trade, settle, accountValue, ranking, demandEffect } from '../boerse-core.mjs';
+import { CASH, marketOpen, tradingWindow, priceOf, dropValue, fairValue, nextClose, noise, halted, trade, settle, accountValue, ranking, demandEffect, betsLockedSum, betWindow, earlyFreezeDay, betLegOdds, betComboOdds, evaluateBetLeg } from '../boerse-core.mjs';
 import { seasonShows, updateSeason, closingDay } from '../tools/boerse-prices.mjs';
 // Anime-Börse: the daily market (prices from AniList and the group), trading rules like Wall Street
 
@@ -159,3 +159,55 @@ test('the daily close applies the day\'s demand per show', async () => {
   assert.ok(Math.abs(ratio('Frieren') - 1.05) < 0.002, 'capped at +5 %');
   assert.ok(Math.abs(ratio('Dandadan') - 0.991) < 0.002, '-3 shares: -0.9 %');
 });
+
+test('betting helpers: two-phase windows, 3-week freeze, odds, combo cap, leg evaluation, and locked stakes', () => {
+  assert.equal(earlyFreezeDay('Winter 2027'), '2027-01-22');
+  const pre = betWindow('Winter 2027', Date.parse('2026-11-29T12:00:00Z'));
+  assert.equal(pre.earlyOpen, true);
+  assert.equal(pre.open, true);
+  assert.equal(pre.frozen, false);
+  const week2 = betWindow('Winter 2027', Date.parse('2027-01-12T12:00:00Z'));
+  assert.equal(week2.earlyOpen, false);
+  assert.equal(week2.open, true);
+  assert.equal(week2.frozen, false);
+  const week4 = betWindow('Winter 2027', Date.parse('2027-01-23T12:00:00Z'));
+  assert.equal(week4.earlyOpen, false);
+  assert.equal(week4.open, false);
+  assert.equal(week4.frozen, true);
+  assert.equal(betLegOdds({ kind: 'trend', pick: 'up_big' }), 3.2);
+  assert.equal(betLegOdds({ kind: 'over', target: 85 }), 4.0);
+  assert.equal(betLegOdds({ kind: 'under', target: 60 }), 3.4);
+  assert.equal(betLegOdds({ kind: 'over', target: 99 }), null);
+  assert.equal(betComboOdds([{ kind: 'trend', pick: 'up' }, { kind: 'over', target: 80 }]), 5.2);
+  assert.equal(betComboOdds([{ kind: 'over', target: 85 }, { kind: 'over', target: 85 }, { kind: 'over', target: 85 }]), 15, 'capped at 15x');
+  assert.equal(evaluateBetLeg({ kind: 'trend', pick: 'up_big' }, { startScore: 70, endScore: 73 }), 'won');
+  assert.equal(evaluateBetLeg({ kind: 'trend', pick: 'up_big' }, { startScore: 70, endScore: 72 }), 'lost');
+  assert.equal(evaluateBetLeg({ kind: 'trend', pick: 'flat' }, { startScore: 70, endScore: 71 }), 'won');
+  assert.equal(evaluateBetLeg({ kind: 'trend', pick: 'down_big' }, { startScore: 70, endScore: 67 }), 'won');
+  assert.equal(evaluateBetLeg({ kind: 'over', target: 80 }, { startScore: null, endScore: 80 }), 'won');
+  assert.equal(evaluateBetLeg({ kind: 'under', target: 70 }, { startScore: null, endScore: 69 }), 'won');
+  assert.equal(evaluateBetLeg({ kind: 'trend', pick: 'up' }, { startScore: null, endScore: 80 }), 'void');
+  assert.equal(evaluateBetLeg({ kind: 'over', target: 80 }, { startScore: 70, endScore: null }), 'void');
+  const acct = { cash: 700, bets: [{ status: 'open', stake: 200 }, { status: 'won', stake: 100 }] };
+  assert.equal(betsLockedSum(acct), 200);
+  assert.equal(accountValue(acct, new Map()), 900);
+});
+
+test('price job freezes earlyScore/startScore after 3 weeks (freezeDay) and keeps last known score', async () => {
+  const shows = [{ title: 'Alpha' }], freezeDay = '2027-01-22';
+  let s = await updateSeason(undefined, shows, '2027-01-05', { media: new Map([['Alpha', { id: 1, averageScore: 70, popularity: 500 }]]), ratings: new Map(), freezeDay });
+  assert.equal(s.shows.Alpha.earlyScore, undefined, 'not frozen before 3 weeks');
+  assert.equal(s.shows.Alpha.score, 70);
+  s = await updateSeason(s, shows, '2027-01-22', { media: new Map([['Alpha', { id: 1, averageScore: 75, popularity: 650 }]]), ratings: new Map(), freezeDay });
+  assert.equal(s.shows.Alpha.earlyScore, 75, 'frozen at 3 weeks');
+  assert.equal(s.shows.Alpha.startScore, 75);
+  assert.equal(s.shows.Alpha.earlyScoreDay, '2027-01-22');
+  assert.equal(s.shows.Alpha.score, 75);
+  s = await updateSeason(s, shows, '2027-02-20', { media: new Map([['Alpha', { id: 1, averageScore: 81, popularity: 800 }]]), ratings: new Map(), freezeDay });
+  assert.equal(s.shows.Alpha.earlyScore, 75, 'frozen 3-week score stays fixed');
+  assert.equal(s.shows.Alpha.startScore, 75);
+  assert.equal(s.shows.Alpha.score, 81);
+  s = await updateSeason(s, shows, '2027-02-21', { media: new Map([['Alpha', { id: 1, averageScore: null, popularity: 800 }]]), ratings: new Map(), freezeDay });
+  assert.equal(s.shows.Alpha.score, 81, 'last known score preserved when AniList omits it');
+});
+

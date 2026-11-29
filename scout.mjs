@@ -76,6 +76,7 @@ function mergeLiveCache() {
   site.updated = live.updated;
   site.live = true;
 }
+const timeoutSignal = ms => (typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(ms) : undefined);
 async function refreshFromNuLiga() {
   const btn = $('scoutRefresh');
   if (liveRefreshBusy || !scoutAuth?.token) return;
@@ -95,26 +96,45 @@ async function refreshFromNuLiga() {
     const known = new Map(site.matches.map(m => [m.meeting || m.id, m]));
     const newGroups = [], fetched = [], failed = [];
     for (const g of groupsCfg) {
-      const sched = [];
-      for (const part of ['vorrunde', 'rueckrunde']) {
+      const htmls = await Promise.all(['vorrunde', 'rueckrunde'].map(async part => {
         const url = `${base}/scout/nuliga?kind=schedule&part=${part}&group=${encodeURIComponent(g.group)}&championship=${encodeURIComponent(g.championship)}`;
-        const res = await fetch(url, { headers, cache: 'no-store', signal: AbortSignal.timeout(20000) });
+        const res = await fetch(url, { headers, cache: 'no-store', signal: timeoutSignal(20000) });
         if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || 'nuLiga antwortet ' + res.status); }
-        for (const r of parseScheduleHtml(await res.text())) if (!sched.some(x => x.nr === r.nr)) sched.push(r);
-      }
+        return res.text();
+      }));
+      const sched = [];
+      for (const html of htmls) for (const r of parseScheduleHtml(html)) if (!sched.some(x => x.nr === r.nr)) sched.push(r);
       newGroups.push({ name: g.name || '', championship: g.championship, group: g.group, schedule: sched });
-      for (const r of sched.filter(r => r.meeting)) {
+      const todo = sched.filter(r => {
+        if (!r.meeting) return false;
         const have = known.get(r.meeting);
-        if (have && have.result === r.result) continue;
-        try {
-          const url = `${base}/scout/nuliga?kind=report&meeting=${encodeURIComponent(r.meeting)}`;
-          const res = await fetch(url, { headers, cache: 'no-store', signal: AbortSignal.timeout(20000) });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const m = await readReport(new Uint8Array(await res.arrayBuffer()));
-          const full = { ...m, meeting: r.meeting, result: r.result, official: r.status === 'gewertet' ? r.result : '' };
-          known.set(r.meeting, full);
-          fetched.push(full);
-        } catch (e) { failed.push(`${r.nr}: ${e.message}`); }
+        return !(have && have.result === r.result);
+      });
+      if (todo.length) {
+        let done = 0;
+        const step = () => {
+          if (btn) btn.textContent = `Lade ${done}/${todo.length} …`;
+          msg(`Lade neue Spielberichte von nuLiga (${done}/${todo.length}) …`);
+        };
+        step();
+        let nextIdx = 0;
+        const workers = Array.from({ length: Math.min(3, todo.length) }, async () => {
+          while (nextIdx < todo.length) {
+            const r = todo[nextIdx++];
+            try {
+              const url = `${base}/scout/nuliga?kind=report&meeting=${encodeURIComponent(r.meeting)}`;
+              const res = await fetch(url, { headers, cache: 'no-store', signal: timeoutSignal(20000) });
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const m = await readReport(new Uint8Array(await res.arrayBuffer()));
+              const full = { ...m, meeting: r.meeting, result: r.result, official: r.status === 'gewertet' ? r.result : '' };
+              known.set(r.meeting, full);
+              fetched.push(full);
+            } catch (e) { failed.push(`${r.nr}: ${e.message}`); }
+            done++;
+            step();
+          }
+        });
+        await Promise.all(workers);
       }
     }
     const updated = new Date().toISOString();
@@ -332,21 +352,28 @@ addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
 // ---------- start ----------
 if (await allowed()) {
   $('scoutApp').hidden = false;
-  try { const d = await fetch('scout-data.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null); if (d?.matches) site = d; } catch {}
-  mergeLiveCache();
-  try { const d = await fetch('scout-cross-data.json', {cache:'no-cache'}).then(r=>r.ok?r.json():null); if(Array.isArray(d?.matches)) cross = d; } catch {}
-  if (!site.matches.length) msg('Die automatischen Berichte von nuLiga sind gerade nicht erreichbar; es werden nur selbst hinzugefügte gezeigt.');
+  const refreshBtn = $('scoutRefresh');
+  if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = 'Lade …'; refreshBtn.onclick = refreshFromNuLiga; }
   $('scoutWeight').checked = weightEnabled;
   $('scoutWeight').onchange = e => {weightEnabled=e.target.checked;write('scoutWeight',weightEnabled);draw();};
   $('scoutFiles').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
   $('scoutImport').onchange = e => { if (e.target.files[0]) importOwn(e.target.files[0]); e.target.value = ''; };
   $('scoutExport').onclick = exportOwn;
-  if ($('scoutRefresh')) $('scoutRefresh').onclick = refreshFromNuLiga;
   $('scoutTeam').onchange = e => { opponent = e.target.value; write(OPP, opponent); draw(); };
   $('scoutMine').onchange = e => { mine = e.target.value; write(MINE, mine); opponent = ''; draw(); };
   addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('scout-over'); });
   addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('scout-over'); });
   addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('scout-over'); addFiles(e.dataTransfer.files); });
+  $('scoutBody').replaceChildren(el('p', { className: 'status', textContent: 'Lade Spielberichte …' }));
+  const [siteData, crossData] = await Promise.all([
+    fetch('scout-data.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('scout-cross-data.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null),
+  ]);
+  if (siteData?.matches) site = siteData;
+  mergeLiveCache();
+  if (Array.isArray(crossData?.matches)) cross = crossData;
+  if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = 'Aktualisieren'; }
+  if (!site.matches.length) msg('Die automatischen Berichte von nuLiga sind gerade nicht erreichbar; es werden nur selbst hinzugefügte gezeigt.');
   draw();
 } else {
   const box = $('scoutLocked');

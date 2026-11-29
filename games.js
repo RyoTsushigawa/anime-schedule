@@ -207,12 +207,13 @@ function drawToday() {
     ? `<a class="games-continue pill primary" href="${next.href}">${next.resume ? 'Weiter' : 'Jetzt spielen'}: ${next.label}${next.detail ? ` · ${next.detail}` : ''} →</a>`
     : '<span class="games-done" role="status">Alle vier Tagesrunden gespielt ✓</span>';
   const coverReward = cover?.day===today && cover.answers?.length===5 ? rewardStatus('cover',{day:today,score:cover.score/100}) : '';
+  const synReward = syn?.day===today && syn.done && syn.solved ? rewardStatus('synopsis',{day:today,solved:true,tries:syn.tries?.length}) : '';
   const quizReward = quiz?.day===today && quiz.done ? rewardStatus('quiz',{day:today,score:quiz.score}) : '';
   // each card says in a few words what the game is, then today's state
   const card = (href, name, about, [state, text], extra = '') => `<a class="games-card ${state}" href="${href}"><b>${name}</b><em>${about}</em><span>${text}</span>${extra}</a>`;
   $('gamesToday').innerHTML = `<div class="games-today-head"><b>Heute</b><span>${played} von 4 gespielt</span>${continueAction}</div><div class="games-cards">`
     + `<div class="games-card"><b>Daily Wordle</b><div class="wordle-today">${wordle}</div></div>`
-    + card('cover-game.html', 'Cover-Rätsel', 'Den Anime am Cover erkennen', c, coverReward ? `<small>${coverReward}</small>` : '') + card('synopsis.html', 'Inhalts-Rätsel', 'Den Anime an der Handlung erkennen', y)
+    + card('cover-game.html', 'Cover-Rätsel', 'Den Anime am Cover erkennen', c, coverReward ? `<small>${coverReward}</small>` : '') + card('synopsis.html', 'Inhalts-Rätsel', 'Den Anime an der Handlung erkennen', y, synReward ? `<small>${synReward}</small>` : '')
     + card('trivia.html', 'Anime-Quiz', 'Fünf Fragen zu eurem Guckplan', q, quizReward ? `<small>${quizReward}</small>` : '') + '</div>';
 }
 window.addEventListener('game-reward-confirmed',drawToday);

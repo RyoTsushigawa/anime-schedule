@@ -1,5 +1,6 @@
 import {solverOwner,solveWordle} from './wordle-solver.mjs';
 import {gameTaler} from '../../game-rewards.mjs';
+import {AWARD_BONUS,AWARD_BONUS_CAP,BET_MIN,BET_MAX,BET_LIMIT,BET_COMBO_MAX_LEGS,DAILY_BET_MAX,DAILY_BET_PER_DAY,DAILY_BET_ODDS,betWindow,betLegOdds,betComboOdds,evaluateBetLeg,betsLockedSum} from '../../boerse-core.mjs';
 // Cloudflare Worker for Season Preview voting.
 // No browser-supplied member mapping, sheet range or anime row is trusted.
 const OPTIONS = ['Ja','Nein','Vielleicht','Demons','Allein','Wenn Belly dabei ist','Okinawa 3','Default'];
@@ -433,21 +434,33 @@ function cleanHubPreferences(value){
 // "ceddl:<season>" = [{ id, name, anime, by, at }]: the Ceddl of the Year candidates, collected over the season.
 const AWARD_CATEGORIES=['best','new','sequel','surprise','finale','action','comedy','romance','drama','fantasy','sliceoflife',
  'protagonist','supporting','villain','couple','animation','soundtrack','design','fight','opening','ending','ceddl'];
-const AWARD_PLACES=3;
-const AWARD_SEASON=/^(Winter|Frühling|Sommer|Herbst) 20\d{2}$/;
+const AWARD_PLACES=3,CUSTOM_AWARD_MAX=15,CUSTOM_AWARD_KINDS=['show','char','free'];
+const STOCK_SEASON=/^(Winter|Frühling|Sommer|Herbst) 20\d{2}$/;
+const AWARD_SEASON=/^(?:(Winter|Frühling|Sommer|Herbst)|Jahr) 20\d{2}$/;
 const AWARD_NAME=/^[\p{L}\p{N} ._'-]{1,40}$/u;
 function awardSeason(value){
  const season=str(value);
  if(!AWARD_SEASON.test(season))fail(400,'Ungültige Season.');
  return season;
 }
+function stockSeason(value){
+ const season=str(value);
+ if(!STOCK_SEASON.test(season))fail(400,'Ungültige Season.');
+ return season;
+}
+function awardClosesAt(season){
+ if(season.startsWith('Jahr '))return new Date(berlinMonthStart(Number(season.slice(5))+1,1)).toISOString();
+ return stockWindow(season).to;
+}
 function awardsStore(env){
  if(!env.AWARDS)fail(503,'Die Awards-Abstimmung ist noch nicht eingerichtet.');
  return env.AWARDS;
 }
+async function customAwardsList(env,season){return JSON.parse(await awardsStore(env).get('custom:'+season)||'[]');}
 async function awardsState(env,season){
  const store=awardsStore(env);
- const meta=JSON.parse(await store.get('meta:'+season)||'{}');
+ const [metaRaw,customCategories]=await Promise.all([store.get('meta:'+season),customAwardsList(env,season)]);
+ const meta=JSON.parse(metaRaw||'{}');
  const ballots=[];
  let cursor;
  do{
@@ -459,24 +472,27 @@ async function awardsState(env,season){
   cursor=page.list_complete?undefined:page.cursor;
  }while(cursor);
  ballots.sort((a,b)=>a.person.localeCompare(b.person,'de'));
- return {meta,ballots};
+ return {meta,ballots,customCategories};
 }
 async function awardsGet(url,env){
  const season=awardSeason(url.searchParams.get('season'));
- const {meta,ballots}=await awardsState(env,season);
+ const {meta,ballots,customCategories}=await awardsState(env,season);
  const revealed=meta.revealed===true;
- // U54: voting closes by itself when the next season starts; the reveal stays a button
- const closesAt=stockWindow(season).to;
+ // U54: voting closes by itself when the next season starts (or Feb 1 for yearly awards); the reveal stays a button
+ const closesAt=awardClosesAt(season);
  return {season,revealed,...(revealed&&{revealedAt:meta.revealedAt}),voters:ballots.map(b=>b.person),closesAt,closed:Date.now()>=Date.parse(closesAt),
+  ...(customCategories.length&&{customCategories}),
   ...(revealed&&{ballots:ballots.map(b=>({person:b.person,picks:b.picks,...(b.skipped?.length&&{skipped:b.skipped})}))})};
 }
 const awardTitle=v=>{const t=str(v);if(t.length>200||/[<>]/.test(t))fail(400,'Ungültiger Anime-Titel.');return t;};
 async function awardsBallot(body,env,request){
  const season=awardSeason(body.season),person=await verifiedPerson(request,env,body.person);
+ const custom=await customAwardsList(env,season);
+ const allowed=new Set([...AWARD_CATEGORIES,...custom.map(c=>c.id)]);
  const picks={};
  if(!body.picks||typeof body.picks!=='object'||Array.isArray(body.picks))fail(400,'Ungültiger Stimmzettel.');
  for(const [category,value] of Object.entries(body.picks)){
-  if(!AWARD_CATEGORIES.includes(category))fail(400,'Unbekannte Kategorie.');
+  if(!allowed.has(category))fail(400,'Unbekannte Kategorie.');
   // 12, 10 and 8 points: up to three different picks in order (an empty place stays empty)
   const list=(Array.isArray(value)?value:[value]).map(awardTitle);
   if(list.length>AWARD_PLACES)fail(400,'Höchstens drei Plätze pro Kategorie.');
@@ -486,15 +502,42 @@ async function awardsBallot(body,env,request){
  }
  // U59: categories this voter skips on purpose (not the same as not answered yet)
  const skipped=[...new Set(Array.isArray(body.skipped)?body.skipped.map(str):[])];
- if(skipped.some(c=>!AWARD_CATEGORIES.includes(c)))fail(400,'Unbekannte Kategorie.');
+ if(skipped.some(c=>!allowed.has(c)))fail(400,'Unbekannte Kategorie.');
  if(skipped.some(c=>picks[c]))fail(400,'Eine ausgelassene Kategorie hat keine Plätze.');
  if(!Object.keys(picks).length&&!skipped.length)fail(400,'Mindestens eine Kategorie wählen.');
- if(Date.now()>=Date.parse(stockWindow(season).to))fail(409,'Die Abstimmung für diese Season ist geschlossen: die nächste Season hat angefangen.');
+ if(Date.now()>=Date.parse(awardClosesAt(season)))fail(409,'Die Abstimmung für diese Season ist geschlossen: die nächste Season hat angefangen.');
  const store=awardsStore(env);
  const meta=JSON.parse(await store.get('meta:'+season)||'{}');
  if(meta.revealed)fail(409,'Die Awards dieser Season sind schon aufgelöst.');
  await store.put('ballot:'+season+':'+person,JSON.stringify({person,picks,...(skipped.length&&{skipped}),at:new Date().toISOString()}));
  return {ok:true,season,person};
+}
+// Custom award categories: each member can add at most 1 custom award before Auflösen (and remove their own to change it)
+async function customAwardChange(body,env,request,remove){
+ const season=awardSeason(body.season);
+ const person=await verifiedPerson(request,env,body.person||body.by);
+ const meta=JSON.parse(await awardsStore(env).get('meta:'+season)||'{}');
+ if(meta.revealed)fail(409,'Die Awards dieser Season sind schon aufgelöst.');
+ if(Date.now()>=Date.parse(awardClosesAt(season)))fail(409,'Die Abstimmung ist bereits geschlossen.');
+ let list=await customAwardsList(env,season);
+ if(remove){
+  const id=str(body.id);
+  if(!/^custom_[0-9a-f]{8}$/.test(id))fail(400,'Ungültige Kategorie.');
+  const target=list.find(c=>c.id===id);
+  if(!target)fail(404,'Kategorie nicht gefunden.');
+  if(target.by&&target.by!==person)fail(403,'Du kannst nur deine eigene Kategorie entfernen.');
+  list=list.filter(c=>c.id!==id);
+ }else{
+  const name=awardTitle(body.name||body.label),kind=str(body.kind)||'show';
+  if(name.length<2||name.length>60)fail(400,'Kategoriename braucht 2 bis 60 Zeichen.');
+  if(!CUSTOM_AWARD_KINDS.includes(kind))fail(400,'Ungültige Auswahlart.');
+  if(list.some(c=>c.name.toLocaleLowerCase('de')===name.toLocaleLowerCase('de')))return {ok:true,duplicate:true,customCategories:list};
+  if(list.some(c=>c.by===person))fail(409,'Du hast bereits eine eigene Kategorie angelegt. Entferne sie zuerst, wenn du sie ändern möchtest.');
+  if(list.length>=CUSTOM_AWARD_MAX)fail(429,'Höchstens '+CUSTOM_AWARD_MAX+' eigene Kategorien.');
+  list.push({id:'custom_'+crypto.randomUUID().replace(/-/g,'').slice(0,8),name,kind,by:person,at:new Date().toISOString()});
+ }
+ await awardsStore(env).put('custom:'+season,JSON.stringify(list));
+ return {ok:true,customCategories:list};
 }
 // Ceddl of the Year: the group collects candidates over the season; the ballot's Ceddl category offers only these
 async function ceddlList(env,season){return JSON.parse(await awardsStore(env).get('ceddl:'+season)||'[]');}
@@ -521,9 +564,9 @@ async function ceddlChange(body,env,remove){
  return {ok:true,candidates:list};
 }
 // the winner per category: most points (12/10/8), ties by more 12s, then 10s, as on the Awards page
-function awardWinners(ballots){
+function awardWinners(ballots,extraIds=[]){
  const won=new Map();
- for(const id of AWARD_CATEGORIES){
+ for(const id of [...AWARD_CATEGORIES,...extraIds]){
   const score=new Map();
   for(const b of ballots)(Array.isArray(b.picks?.[id])?b.picks[id]:b.picks?.[id]?[b.picks[id]]:[]).forEach((t,i)=>{if(!t||i>2)return;const x=score.get(t)||{p:0,c:[0,0,0]};x.p+=[12,10,8][i];x.c[i]++;score.set(t,x);});
   const best=[...score].sort((a,b)=>b[1].p-a[1].p||b[1].c[0]-a[1].c[0]||b[1].c[1]-a[1].c[1]||a[0].localeCompare(b[0],'de'))[0];
@@ -531,8 +574,6 @@ function awardWinners(ballots){
  }
  return won;
 }
-// At "Auflösen": +10 Taler on that season's Börse account for every category whose winner got your 12 points
-const AWARD_BONUS=10;
 function creditWallet(account, payout) {
  const payouts=[...(account.payouts||[])];
  const today=payout.kind==='vote' && payouts.findLast(entry=>entry.kind==='vote' && entry.day===payout.day);
@@ -541,27 +582,26 @@ function creditWallet(account, payout) {
  return {...account,cash:cents((account.cash??STOCK_CASH)+payout.amount),payouts:payouts.slice(-60)};
 }
 async function awardsReveal(body,env){
- const season=awardSeason(body.season);
- const {meta,ballots}=await awardsState(env,season);
+ const season=awardSeason(body.season),now=Number(env.TEST_NOW)||Date.now();
+ const {meta,ballots,customCategories}=await awardsState(env,season);
  if(meta.revealed)return {ok:true,season,revealed:true};
  if(!ballots.length)fail(409,'Noch hat niemand abgestimmt.');
- await awardsStore(env).put('meta:'+season,JSON.stringify({revealed:true,revealedAt:new Date().toISOString()}));
- const won=awardWinners(ballots),day=berlinDay(Date.now()),bonus={};
- for(const b of ballots){
+ await awardsStore(env).put('meta:'+season,JSON.stringify({revealed:true,revealedAt:new Date(now).toISOString()}));
+ const won=awardWinners(ballots,customCategories.map(c=>c.id)),day=berlinDay(now),bonus={};
+ const walletSeason=STOCK_SEASON.test(season)?season:earnSeason(now);
+ if(walletSeason)for(const b of ballots){
   const hits=[...won].filter(([id,title])=>(Array.isArray(b.picks?.[id])?b.picks[id][0]:b.picks?.[id])===title).length;
   if(!hits)continue;
-  const key='stock:'+season+':'+b.person,store=awardsStore(env);
-  const a=JSON.parse(await store.get(key)||'null')||newAccount(b.person),amount=hits*AWARD_BONUS;
+  const key='stock:'+walletSeason+':'+b.person,store=awardsStore(env);
+  const a=JSON.parse(await store.get(key)||'null')||newAccount(b.person),amount=Math.min(AWARD_BONUS_CAP,hits*AWARD_BONUS);
   await store.put(key,JSON.stringify(creditWallet(a,{day,kind:'awards',hits,amount})));
   bonus[b.person]=amount;
  }
  return {ok:true,season,revealed:true,bonus};
 }
-// Daily game rewards and Season Preview votes go into the active Börse season.
-// Each vote pays 1 Taler the first time a cell is filled (each show once per
-// person, changing or resetting pays nothing), so a whole preview filled in one sitting pays in full, up to 100.
-// "earnvote:<gid>:<column>" = shows already paid.
-const EARN_VOTE=1,EARN_VOTE_CAP=100;
+// Daily game rewards, Troddl reviews, Season Club and Season Preview votes go into the active Börse season.
+// Each vote pays 3 Taler the first time a cell is filled (each show once per person, up to 100 shows = 300 Taler).
+const EARN_VOTE=3,EARN_VOTE_CAP=100,EARN_TRODDL=25,EARN_CLUB=30;
 function earnSeason(now){
  const year=Number(berlinDay(now).slice(0,4)),open=[];
  for(const y of [year-1,year,year+1])for(const name of Object.keys(SEASON_MONTH)){const w=stockWindow(name+' '+y,now);if(w.open)open.push([Date.parse(w.from),name+' '+y]);}
@@ -606,7 +646,7 @@ async function earnGame(kind,body,env,now,request){
  const account=JSON.parse(stored||'null')||newAccount(person);
  const walletDay=quiz?account.lastQuizDay:account.lastGameDays?.[game];
  if(legacyClaim!==null||lastClaim===day||walletDay===day)fail(409,'Das heutige Ergebnis ist schon gutgeschrieben.');
- const next=creditWallet(account,{day,kind,amount:earned,...(kind==='wordle'?{level:body.level}:{score:body.score})});
+ const next=creditWallet(account,{day,kind,amount:earned,...(kind==='wordle'?{level:body.level}:kind==='synopsis'?{tries:body.tries}:{score:body.score})});
  await store.put(walletKey,JSON.stringify(quiz?{...next,lastQuizDay:day}
   :{...next,lastGameDays:{...account.lastGameDays,[game]:day}}));
  await store.put(claimKey,day);
@@ -651,7 +691,7 @@ function settled(a,today){
  const ready=(a.pending||[]).filter(p=>p.on<=today);
  return {...a,cash:cents((a.cash??STOCK_CASH)+ready.reduce((n,p)=>n+p.amount,0)),pending:(a.pending||[]).filter(p=>p.on>today)};
 }
-const accountValue=(a,prices)=>cents((a.cash??STOCK_CASH)+(a.pending||[]).reduce((n,p)=>n+p.amount,0)+Object.entries(a.holdings||{}).reduce((n,[t,c])=>n+c*(prices.get(t)??100),0));
+const accountValue=(a,prices)=>cents((a.cash??STOCK_CASH)+(a.pending||[]).reduce((n,p)=>n+p.amount,0)+betsLockedSum(a)+Object.entries(a.holdings||{}).reduce((n,[t,c])=>n+c*(prices.get(t)??100),0));
 async function stockAccounts(env,season){
  const store=awardsStore(env),list=[];let cursor;
  do{const page=await store.list({prefix:'stock:'+season+':',cursor});
@@ -660,19 +700,23 @@ async function stockAccounts(env,season){
  return list;
 }
 async function stocksGet(url,env,now,request){
- const season=awardSeason(url.searchParams.get('season')),window=stockWindow(season,now),today=berlinDay(now);
- const [stored,priced]=await Promise.all([stockAccounts(env,season),stockPrices(env,season)]);
- // limit orders reached by a new close are filled and Sunday dividends paid now, for everyone (so the ranking is right too)
- const accounts=await Promise.all(stored.map(async a=>{const r=catchUp(a,priced);
+ const season=stockSeason(url.searchParams.get('season')),window=stockWindow(season,now),today=berlinDay(now);
+ const bw=betWindow(season,now);
+ const [stored,priced]=await Promise.all([stockAccounts(env,season),stockPrices(env,season).catch(()=>({days:[],shows:{}}))]);
+ // limit orders reached by a new close, Sunday dividends, and due bets are settled now for everyone
+ const accounts=await Promise.all(stored.map(async a=>{const r=catchUp(a,priced,window,today,bw);
   if(r.changed)await awardsStore(env).put('stock:'+season+':'+a.person,JSON.stringify(r.account));return r.account;}));
  const prices=latest(priced),person=str(url.searchParams.get('person'));
  const ranking=accounts.map(a=>({person:a.person,value:accountValue(a,prices)})).sort((x,y)=>y.value-x.value||x.person.localeCompare(y.person,'de'));
+ const betCount=accounts.reduce((n,a)=>n+(a.bets||[]).filter(b=>b.status==='open').length,0);
  // your own account only with your AniList login or PIN
  const me=person?await verifiedPerson(request,env,person):null;
  const mine=me?accounts.find(a=>a.person===me)||newAccount(me):null;
- return {season,...window,today,market:marketOpen(now),cash:STOCK_CASH,fee:STOCK_FEE,shortLimit:STOCK_SHORT,ranking,
+ return {season,...window,today,market:marketOpen(now),cash:STOCK_CASH,fee:STOCK_FEE,shortLimit:STOCK_SHORT,
+  betting:{open:bw.open,close:new Date(bw.close).toISOString(),earlyOpen:bw.earlyOpen,earlyClose:new Date(bw.earlyClose).toISOString(),freezeDay:bw.freezeDay,frozen:bw.frozen},
+  betCount,ranking,
   account:mine?settled(mine,today):null,
-  ...(window.over&&{portfolios:accounts.map(a=>({person:a.person,holdings:a.holdings||{},trades:a.trades||[]}))})};
+  ...(window.over&&{portfolios:accounts.map(a=>({person:a.person,holdings:a.holdings||{},trades:a.trades||[],...(a.bets?.length&&{bets:a.bets})}))})};
 }
 // one trade on an account (settled for that day): buy from cash plus the fee, a sale's money the next day,
 // shorts up to 1000 Taler; extra goes into the trade record (a filled limit order: { limit })
@@ -715,10 +759,97 @@ function payDividends(account,priced){
  }
  return {account:{...account,cash,payouts:payouts.slice(-60),paidDividends:[...paid].sort().slice(-30)},changed:true};
 }
-// everything due since the last visit: limit orders reached by a close, then the Sunday dividends
-function catchUp(account,priced){
- const a=fillOrders(account,priced),b=payDividends(a.account,priced);
- return {account:b.account,changed:a.changed||b.changed};
+// Settle due daily close bets (as soon as the next day's close is published) and season score bets (after season end)
+const normShow=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu,'');
+function findPricedShow(priced,leg){
+ const shows=priced?.shows||{};
+ if(shows[leg.title])return shows[leg.title];
+ const entries=Object.entries(shows);
+ if(leg.mediaId){const byId=entries.find(([,s])=>s?.id===leg.mediaId);if(byId)return byId[1];}
+ const key=normShow(leg.title);
+ return entries.find(([t])=>normShow(t)===key)?.[1]||null;
+}
+function settleBets(account,priced,window,today,bw){
+ if(!account.bets?.length)return {account,changed:false};
+ let changed=false,cash=account.cash??STOCK_CASH;
+ const payouts=[...(account.payouts||[])],days=priced?.days||[],hasShows=Object.keys(priced?.shows||{}).length>0;
+ const earlyReady=!!(bw?.frozen&&hasShows&&days.some(d=>d>=bw.freezeDay));
+ const nextBets=account.bets.map(bet=>{
+  if(bet.status!=='open')return bet;
+  if(bet.type==='daily'){
+   const i=days.findIndex(d=>d>bet.afterDay);
+   if(i<0)return bet;
+   const nextClose=priced.shows?.[bet.title]?.closes?.[i];
+   if(!(nextClose>0))return bet;
+   changed=true;
+   const sDay=days[i];
+   if(nextClose===bet.refClose){
+    cash=cents(cash+bet.stake);
+    payouts.push({day:sDay,kind:'bet_refund',betType:'daily',amount:bet.stake,title:bet.title});
+    return {...bet,status:'void',payout:bet.stake,settledDay:sDay,resultClose:nextClose};
+   }
+   const won=bet.pick==='up'?nextClose>bet.refClose:nextClose<bet.refClose;
+   if(won){
+    const payout=cents(bet.stake*bet.odds);
+    cash=cents(cash+payout);
+    payouts.push({day:sDay,kind:'bet',betType:'daily',amount:payout,stake:bet.stake,title:bet.title});
+    return {...bet,status:'won',payout,settledDay:sDay,resultClose:nextClose};
+   }
+   return {...bet,status:'lost',payout:0,settledDay:sDay,resultClose:nextClose};
+  }
+  if(bet.type==='score'&&bet.phase==='early'&&earlyReady){
+   changed=true;
+   const settledLegs=(bet.legs||[]).map(leg=>{
+    const show=findPricedShow(priced,leg);
+    const earlyScore=show?.earlyScore??show?.startScore??show?.score??null;
+    const outcome=evaluateBetLeg(leg,{startScore:null,endScore:earlyScore});
+    return {...leg,earlyScore,outcome};
+   });
+   const label=settledLegs.map(l=>l.title).join(' + ').slice(0,140);
+   if(settledLegs.some(l=>l.outcome==='lost'))return {...bet,legs:settledLegs,status:'lost',payout:0,settledDay:today};
+   const wonLegs=settledLegs.filter(l=>l.outcome==='won');
+   if(!wonLegs.length){
+    cash=cents(cash+bet.stake);
+    payouts.push({day:today,kind:'bet_refund',betType:'early',amount:bet.stake,title:label});
+    return {...bet,legs:settledLegs,status:'void',payout:bet.stake,settledDay:today};
+   }
+   const effectiveOdds=betComboOdds(wonLegs)||bet.odds;
+   const payout=cents(bet.stake*effectiveOdds);
+   cash=cents(cash+payout);
+   payouts.push({day:today,kind:'bet',betType:'early',legs:wonLegs.length,amount:payout,stake:bet.stake,title:label});
+   return {...bet,legs:settledLegs,status:'won',payout,effectiveOdds,settledDay:today};
+  }
+  if(bet.type==='score'&&bet.phase!=='early'&&window?.over&&hasShows){
+   changed=true;
+   const settledLegs=(bet.legs||[]).map(leg=>{
+    const show=findPricedShow(priced,leg);
+    const startScore=show?.earlyScore??show?.startScore??null,endScore=show?.score??null;
+    const outcome=evaluateBetLeg(leg,{startScore,endScore});
+    return {...leg,startScore,endScore,outcome};
+   });
+   const label=settledLegs.map(l=>l.title).join(' + ').slice(0,140);
+   if(settledLegs.some(l=>l.outcome==='lost'))return {...bet,legs:settledLegs,status:'lost',payout:0,settledDay:today};
+   const wonLegs=settledLegs.filter(l=>l.outcome==='won');
+   if(!wonLegs.length){
+    cash=cents(cash+bet.stake);
+    payouts.push({day:today,kind:'bet_refund',betType:'score',amount:bet.stake,title:label});
+    return {...bet,legs:settledLegs,status:'void',payout:bet.stake,settledDay:today};
+   }
+   const effectiveOdds=betComboOdds(wonLegs)||bet.odds;
+   const payout=cents(bet.stake*effectiveOdds);
+   cash=cents(cash+payout);
+   payouts.push({day:today,kind:'bet',betType:'score',legs:wonLegs.length,amount:payout,stake:bet.stake,title:label});
+   return {...bet,legs:settledLegs,status:'won',payout,effectiveOdds,settledDay:today};
+  }
+  return bet;
+ });
+ if(!changed)return {account,changed:false};
+ return {account:{...account,cash,bets:nextBets,payouts:payouts.slice(-60)},changed:true};
+}
+// everything due since the last visit: limit orders reached by a close, Sunday dividends, and due bets
+function catchUp(account,priced,window,today,bw){
+ const a=fillOrders(account,priced),b=payDividends(a.account,priced),c=settleBets(b.account,priced,window,today,bw);
+ return {account:c.account,changed:a.changed||b.changed||c.changed};
 }
 function fillOrders(account,priced){
  if(!account.orders?.length)return {account,changed:false};
@@ -735,17 +866,18 @@ function fillOrders(account,priced){
  return {account:{...a,orders:open,orderLog:log.slice(-20)},changed:true};
 }
 async function stocksTrade(body,env,now,request){
- const season=awardSeason(body.season),title=awardTitle(body.title),qty=body.qty;
+ const season=stockSeason(body.season),title=awardTitle(body.title),qty=body.qty;
  const person=await verifiedPerson(request,env,body.person);
- if(!stockWindow(season,now).open)fail(409,'Für diese Season wird gerade nicht gehandelt.');
+ const window=stockWindow(season,now);
+ if(!window.open)fail(409,'Für diese Season wird gerade nicht gehandelt.');
  if(!marketOpen(now))fail(409,'Die Börse ist geschlossen: gehandelt wird von 8 bis 24 Uhr.');
  if(!Number.isInteger(qty)||qty===0||Math.abs(qty)>50)fail(400,'Ungültige Anzahl.');
  const priced=await stockPrices(env,season),show=priced.shows?.[title];
  if(!show?.closes?.length)fail(400,'Diese Serie wird nicht gehandelt.');
  const today=berlinDay(now),price=show.closes[show.closes.length-1];
  if(show.halted===today)fail(409,'Handel ausgesetzt: Kurs heute um 7 % oder mehr gefallen (Circuit Breaker).');
- const store=awardsStore(env),key='stock:'+season+':'+person;
- const {account:a}=catchUp(JSON.parse(await store.get(key)||'null')||newAccount(person),priced);
+ const store=awardsStore(env),key='stock:'+season+':'+person,bw=betWindow(season,now);
+ const {account:a}=catchUp(JSON.parse(await store.get(key)||'null')||newAccount(person),priced,window,today,bw);
  const next={...applyTrade(a,{title,qty,price,day:today,prices:latest(priced)}),person};
  await store.put(key,JSON.stringify(next));
  // The trade is already committed. A price-statistics failure must not invite a second trade.
@@ -760,22 +892,22 @@ async function noteFlow(store,season,day,title,qty){
  await store.put(key,JSON.stringify(flow),{expirationTtl:60*86400});
 }
 async function stocksFlow(url,env){
- const season=awardSeason(url.searchParams.get('season')),day=str(url.searchParams.get('day'));
+ const season=stockSeason(url.searchParams.get('season')),day=str(url.searchParams.get('day'));
  if(!/^\d{4}-\d{2}-\d{2}$/.test(day))fail(400,'Ungültiger Tag.');
  return {season,day,flow:JSON.parse(await awardsStore(env).get('flow:'+season+':'+day)||'{}')};
 }
 // a limit order: placed any time while the season is traded (also outside opening hours), at most 10 open
 async function stocksOrder(body,env,now,request,cancel){
- const season=awardSeason(body.season),person=await verifiedPerson(request,env,body.person);
- const store=awardsStore(env),key='stock:'+season+':'+person,today=berlinDay(now);
+ const season=stockSeason(body.season),person=await verifiedPerson(request,env,body.person);
+ const store=awardsStore(env),key='stock:'+season+':'+person,today=berlinDay(now),window=stockWindow(season,now),bw=betWindow(season,now);
  const priced=await stockPrices(env,season);
- let {account:a}=catchUp(JSON.parse(await store.get(key)||'null')||newAccount(person),priced);
+ let {account:a}=catchUp(JSON.parse(await store.get(key)||'null')||newAccount(person),priced,window,today,bw);
  if(cancel){
   const id=str(body.id);
   if(!(a.orders||[]).some(o=>o.id===id))fail(404,'Diese Order gibt es nicht (mehr). Vielleicht wurde sie schon ausgeführt.');
   a={...a,orders:a.orders.filter(o=>o.id!==id)};
  }else{
-  if(!stockWindow(season,now).open)fail(409,'Für diese Season wird gerade nicht gehandelt.');
+  if(!window.open)fail(409,'Für diese Season wird gerade nicht gehandelt.');
   const title=awardTitle(body.title),qty=body.qty,limit=Number(body.limit);
   if(!Number.isInteger(qty)||qty===0||Math.abs(qty)>50)fail(400,'Ungültige Anzahl.');
   if(!Number.isFinite(limit)||limit<1||limit>100000)fail(400,'Ungültiges Limit.');
@@ -789,6 +921,62 @@ async function stocksOrder(body,env,now,request,cancel){
  const next={...a,person};
  await store.put(key,JSON.stringify(next));
  return {ok:true,account:settled(next,today)};
+}
+// Season score bets: phase 'early' (3-week frozen score) & phase 'end' (3-week->end trend or end target score), plus daily close bets
+async function stocksBet(body,env,now,request){
+ const season=stockSeason(body.season),person=await verifiedPerson(request,env,body.person),type=str(body.type);
+ const stake=Number(body.stake);
+ if(!['score','daily'].includes(type))fail(400,'Unbekannte Wettart.');
+ if(!Number.isInteger(stake)||stake<BET_MIN)fail(400,'Mindesteinsatz sind '+BET_MIN+' Taler.');
+ const today=berlinDay(now),window=stockWindow(season,now),bw=betWindow(season,now),store=awardsStore(env),key='stock:'+season+':'+person;
+ const priced=await stockPrices(env,season).catch(()=>({days:[],shows:{}}));
+ let {account:a}=catchUp(JSON.parse(await store.get(key)||'null')||newAccount(person),priced,window,today,bw);
+ a=settled(a,today);
+ if(stake>a.cash+1e-9)fail(400,'Nicht genug verfügbare Taler (Verkäufe werden erst am nächsten Tag gutgeschrieben).');
+ let bet;
+ if(type==='score'){
+  const phase=str(body.phase)||'end';
+  if(!['early','end'].includes(phase))fail(400,'Unbekannte Wett-Phase.');
+  if(phase==='early'&&!bw?.earlyOpen)fail(409,'3-Wochen-Wetten für '+season+' sind bereits geschlossen.');
+  if(phase==='end'&&!bw?.open)fail(409,'Season-Ende-Wetten für '+season+' sind bereits geschlossen.');
+  if(stake>BET_MAX)fail(400,'Höchsteinsatz für eine Season-Wette sind '+BET_MAX+' Taler.');
+  if((a.bets||[]).filter(b=>b.status==='open'&&b.type==='score').length>=BET_LIMIT)fail(429,'Höchstens '+BET_LIMIT+' offene Season-Wetten.');
+  if(!Array.isArray(body.legs)||!body.legs.length||body.legs.length>BET_COMBO_MAX_LEGS)fail(400,'Wähle 1 bis '+BET_COMBO_MAX_LEGS+' Tipps für deinen Wettschein.');
+  const seenShows=new Set(),cleanLegs=[];
+  for(const raw of body.legs){
+   if(!raw||typeof raw!=='object')fail(400,'Ungültiger Tipp.');
+   const title=awardTitle(raw.title);
+   if(!title)fail(400,'Serie fehlt.');
+   const showKey=normShow(title);
+   if(seenShows.has(showKey))fail(400,'In einer Kombi-Wette darf jede Serie nur einmal vorkommen.');
+   seenShows.add(showKey);
+   const kind=str(raw.kind);
+   if(phase==='early'&&kind==='trend')fail(400,'Für die 3-Wochen-Wette bitte einen Ziel-Score wählen.');
+   const mediaId=Number.isSafeInteger(Number(raw.mediaId))&&Number(raw.mediaId)>0?Number(raw.mediaId):undefined;
+   const leg=kind==='trend'?{title,kind,pick:str(raw.pick),...(mediaId&&{mediaId})}:(kind==='over'||kind==='under')?{title,kind,target:Number(raw.target),...(mediaId&&{mediaId})}:null;
+   const odds=leg?betLegOdds(leg):null;
+   if(!odds)fail(400,'Ungültige Wett-Auswahl.');
+   cleanLegs.push({...leg,odds});
+  }
+  const odds=betComboOdds(cleanLegs);
+  bet={id:'b_'+crypto.randomUUID().replace(/-/g,'').slice(0,8),type:'score',phase,placed:today,stake,odds,potential:cents(stake*odds),legs:cleanLegs,status:'open'};
+ }else{
+  if(!window.open)fail(409,'Für diese Season wird gerade nicht gehandelt.');
+  if(!marketOpen(now))fail(409,'Tages-Wetten gehen nur während der Börsenzeiten (8 bis 24 Uhr).');
+  if(stake>DAILY_BET_MAX)fail(400,'Höchsteinsatz für eine Tages-Wette sind '+DAILY_BET_MAX+' Taler.');
+  const todayDaily=(a.bets||[]).filter(b=>b.type==='daily'&&b.placed===today);
+  if(todayDaily.length>=DAILY_BET_PER_DAY)fail(429,'Höchstens '+DAILY_BET_PER_DAY+' Tages-Wetten pro Tag.');
+  const title=awardTitle(body.title),pick=str(body.pick);
+  if(!['up','down'].includes(pick))fail(400,'Wähle steigend oder fallend.');
+  if(todayDaily.some(b=>b.title===title))fail(409,'Auf diese Serie hast du heute schon getippt.');
+  const show=priced.shows?.[title],afterDay=priced.days?.[priced.days.length-1];
+  if(!show?.closes?.length||!afterDay)fail(400,'Für diese Serie gibt es noch keinen Schlusskurs.');
+  const refClose=show.closes[show.closes.length-1];
+  bet={id:'b_'+crypto.randomUUID().replace(/-/g,'').slice(0,8),type:'daily',placed:today,afterDay,title,pick,refClose,stake,odds:DAILY_BET_ODDS,potential:cents(stake*DAILY_BET_ODDS),status:'open'};
+ }
+ const next={...a,person,cash:cents(a.cash-stake),bets:[...(a.bets||[]),bet].slice(-60)};
+ await store.put(key,JSON.stringify(next));
+ return {ok:true,bet,account:settled(next,today)};
 }
 // Wrong streaming links (U45, reported from the weekly plan; the repair queue N55 reads them), in KV (binding
 // AWARDS, prefix "report:"): { id, at, status: 'pending' | 'fixed' | 'rejected', anilistId, title, service, url,
@@ -948,8 +1136,17 @@ async function troddlSave(body,env,request,now,remove){
  const old=(record.reviews||[]).find(r=>r.mediaId===mediaId),at=new Date(now).toISOString();
  const review={id:old?.id||newReviewId(),mediaId,title,cover,season,score,text,at:old?.at||at,...(old&&{editedAt:at}),...(old?.reactions&&{reactions:old.reactions})};
  await awardsStore(env).put('troddl:'+person,JSON.stringify({...record,reviews:[...reviews,review]}));
+ let earned=0;
+ const activeSeason=earnSeason(now),receiptKey='earntroddl:'+person+':'+mediaId;
+ if(activeSeason&&!(await awardsStore(env).get(receiptKey))){
+  const walletKey='stock:'+activeSeason+':'+person;
+  const account=JSON.parse(await awardsStore(env).get(walletKey)||'null')||newAccount(person);
+  await awardsStore(env).put(walletKey,JSON.stringify(creditWallet(account,{day:berlinDay(now),kind:'troddl',title:title.slice(0,80),amount:EARN_TRODDL})));
+  await awardsStore(env).put(receiptKey,berlinDay(now));
+  earned=EARN_TRODDL;
+ }
  const {reactions,...shown}=review;
- return {ok:true,review:{...shown,...reactionsOut(review,person),pen:record.pen,mine:true}};
+ return {ok:true,review:{...shown,...reactionsOut(review,person),pen:record.pen,mine:true},...(earned&&{earned})};
 }
 
 // Group games: sealed pre-season predictions and a one-person-one-team anime draft.
@@ -1059,7 +1256,17 @@ async function clubWrite(body,request,env,now){
  }
  state.updated=new Date(now).toISOString();
  await awardsStore(env).put(clubKey(kind,season),JSON.stringify(state));
- return {...clubPublic(kind,season,now,state),ok:true};
+ let earned=0;
+ const eligible=kind==='jar'||(kind==='draft'&&body.ids.length===4);
+ const activeSeason=earnSeason(now),receiptKey='earnclub:'+kind+':'+season+':'+person;
+ if(eligible&&activeSeason&&!(await awardsStore(env).get(receiptKey))){
+  const walletKey='stock:'+activeSeason+':'+person;
+  const account=JSON.parse(await awardsStore(env).get(walletKey)||'null')||newAccount(person);
+  await awardsStore(env).put(walletKey,JSON.stringify(creditWallet(account,{day:berlinDay(now),kind:'club_'+kind,season,amount:EARN_CLUB})));
+  await awardsStore(env).put(receiptKey,berlinDay(now));
+  earned=EARN_CLUB;
+ }
+ return {...clubPublic(kind,season,now,state),ok:true,...(earned&&{earned})};
 }
 
 // Pinnwand (Hub): short notes the whole group reads. Each note is its own storage record that expires on its own at
@@ -1281,9 +1488,16 @@ const handler = {
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     return json(await ceddlChange(body,env,path==='/awards/ceddl/remove'),200,cors);
    }
+   if(request.method==='POST'&&(path==='/awards/custom'||path==='/awards/custom/remove')){
+    if(Number(request.headers.get('Content-Length')||0)>2048)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    const body=await request.json();
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(await customAwardChange(body,env,request,path==='/awards/custom/remove'),200,cors);
+   }
    if(request.method==='POST'&&(path==='/awards/ballot'||path==='/awards/reveal')){
-    // a full ballot: 22 categories × 3 places
-    if(Number(request.headers.get('Content-Length')||0)>32768)fail(413,'Anfrage zu groß.');
+    // a full ballot: standard + custom categories × 3 places
+    if(Number(request.headers.get('Content-Length')||0)>49152)fail(413,'Anfrage zu groß.');
     await authorized(request,env);
     const body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
@@ -1333,7 +1547,7 @@ const handler = {
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     return json(await voteEarn(body,env),200,cors);
    }
-   const earnKind=path.match(/^\/stocks\/earn\/(quiz|cover|wordle)$/)?.[1];
+   const earnKind=path.match(/^\/stocks\/earn\/(quiz|cover|wordle|synopsis)$/)?.[1];
    if(request.method==='POST'&&earnKind){
     if(Number(request.headers.get('Content-Length')||0)>1024)fail(413,'Anfrage zu groß.');
     await authorized(request,env);
@@ -1349,13 +1563,13 @@ const handler = {
     await authorized(request,env);
     return json(await stocksGet(new URL(request.url),env,Number(env.TEST_NOW)||Date.now(),request),200,cors);
    }
-   if(request.method==='POST'&&(path==='/stocks/trade'||path==='/stocks/order'||path==='/stocks/order/cancel')){
-    if(Number(request.headers.get('Content-Length')||0)>2048)fail(413,'Anfrage zu groß.');
+   if(request.method==='POST'&&(path==='/stocks/trade'||path==='/stocks/order'||path==='/stocks/order/cancel'||path==='/stocks/bet')){
+    if(Number(request.headers.get('Content-Length')||0)>4096)fail(413,'Anfrage zu groß.');
     await authorized(request,env);
     const body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     const now=Number(env.TEST_NOW)||Date.now();
-    return json(path==='/stocks/trade'?await stocksTrade(body,env,now,request):await stocksOrder(body,env,now,request,path==='/stocks/order/cancel'),200,cors);
+    return json(path==='/stocks/trade'?await stocksTrade(body,env,now,request):path==='/stocks/bet'?await stocksBet(body,env,now,request):await stocksOrder(body,env,now,request,path==='/stocks/order/cancel'),200,cors);
    }
    if(request.method==='GET'&&path==='/reports'){
     await authorized(request,env);
@@ -1378,9 +1592,11 @@ const handler = {
 // Keep wallet updates, payout receipts, and Awards reveal state in one ordered,
 // strongly consistent store. Existing records are read from KV until first changed.
 const ledgerPaths = new Set(['/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
+ '/awards/custom','/awards/custom/remove',
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
- '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/reset']);
-const ledgerRecord = key => /^(stock|flow|earnvote|quiz-last|game-last|meta|ballot|ceddl|club|troddl|report):/.test(key);
+ '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet',
+ '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/reset']);
+const ledgerRecord = key => /^(stock|flow|earnvote|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report):/.test(key);
 
 export class WalletLedger {
  constructor(state, env) {

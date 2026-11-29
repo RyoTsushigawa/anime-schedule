@@ -278,14 +278,14 @@ $('jarForm').onsubmit=async event=>{
  if(Object.values(picks).some(v=>!v)){status('Bitte alle vier Fragen beantworten.');return;}
  if(!confirm('Die vier Vorhersagen für '+yearSeason(selectedSeason())+' versiegeln? Änderungen sind nur bis Season-Start möglich.'))return;
  $('jarSave').disabled=true;
- try{jar=await request('jar',{picks});try{localStorage.setItem('club.jar.own:'+selectedSeason()+':'+person,JSON.stringify(picks));}catch{}drawJar();status('Deine Vorhersagen wurden auf dem Server versiegelt.');}
+ try{jar=await request('jar',{picks});try{localStorage.setItem('club.jar.own:'+selectedSeason()+':'+person,JSON.stringify(picks));}catch{}drawJar();status('Deine Vorhersagen wurden auf dem Server versiegelt.'+(jar?.earned>0?` +${jar.earned} Taler für dein Börsenkonto!`:''));}
  catch(error){status('Nicht gespeichert: '+error.message);}finally{drawJar();}
 };
 $('draftSave').onclick=async()=>{
  if(!person||!Identity.canAct(person)){status('Bitte zuerst deine Person bestätigen.');return;}
  if(!selected.length){status('Wähle mindestens einen Anime für dein Team.');return;}
  $('draftSave').disabled=true;
- try{draft=await request('draft',{ids:selected});draftSaveError='';draftTakenNote='';try{sessionStorage.removeItem('club.draft.draft:'+draftSelectionOwner);}catch{}drawDraft();status('Dein Team ist gruppenweit gespeichert.');}
+ try{draft=await request('draft',{ids:selected});draftSaveError='';draftTakenNote='';try{sessionStorage.removeItem('club.draft.draft:'+draftSelectionOwner);}catch{}drawDraft();status('Dein Team ist gruppenweit gespeichert.'+(draft?.earned>0?` +${draft.earned} Taler für dein Börsenkonto!`:''));}
  catch(error){
   draftSaveError=error.message;
   // a pick was taken while you chose: fetch the group's teams at once, so it leaves your selection and you can pick again

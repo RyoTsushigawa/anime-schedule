@@ -8,7 +8,7 @@
 //   node tools/boerse-prices.mjs --dry-run  only print today's closes
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { PRICE, tradingWindow, berlinDay, prevDay, nextDay, groupScore, fairValue, nextClose, halted, dividendRate, isSunday } from '../boerse-core.mjs';
+import { PRICE, tradingWindow, earlyFreezeDay, berlinDay, prevDay, nextDay, groupScore, fairValue, nextClose, halted, dividendRate, isSunday } from '../boerse-core.mjs';
 
 const root = new URL('../', import.meta.url);
 const path = file => fileURLToPath(new URL(file, root));
@@ -75,7 +75,7 @@ async function anilistIds(shows) {
   return ids;
 }
 
-export async function updateSeason(entry, shows, today, { media, ratings, flow = {}, troddl = new Map() }) {
+export async function updateSeason(entry, shows, today, { media, ratings, flow = {}, troddl = new Map(), freezeDay = null }) {
   const season = { days: [], shows: {}, ...entry };
   // the Sheet's "Amount" count was once read as a show ("60", "65"): such entries go
   for (const title of Object.keys(season.shows)) if (/^\d+$/.test(title)) delete season.shows[title];
@@ -97,8 +97,15 @@ export async function updateSeason(entry, shows, today, { media, ratings, flow =
       popNow: m.popularity || 0, popBefore: s.pops[index - 1] || 0, trending: m.trending || 0, newDrops, seed: today + ':' + show.title, flow: flow[show.title] || 0 }) : PRICE;
     s.closes[index] = close; s.pops[index] = m.popularity || 0;
     s.closes.length = s.pops.length = index + 1;
-    // a big fall at the close halts the show for the next trading day
-    Object.assign(s, { id: m.id || s.id, score: m.averageScore ?? null, members: m.popularity ?? null, ratings: g.count, group: g.count ? Math.round(g.score) : null, troddl: t,
+    // Freeze the 3-week perception score once freezeDay (3 weeks after season start) is reached
+    const avgScore = m.averageScore ?? null;
+    const currentScore = avgScore ?? s.score ?? null;
+    const canFreeze = !freezeDay || today >= freezeDay;
+    if (canFreeze && currentScore != null && s.earlyScore == null) {
+      s.earlyScore = s.startScore = currentScore;
+      s.earlyScoreDay = s.startScoreDay = today;
+    }
+    Object.assign(s, { id: m.id || s.id, score: currentScore, members: m.popularity ?? null, ratings: g.count, group: g.count ? Math.round(g.score) : null, troddl: t,
       drops: Object.keys(s.droppedBy).length, halted: halted(close, prev) ? nextDay(today) : undefined });
     if (!s.halted) delete s.halted;
   }
@@ -193,7 +200,7 @@ async function main() {
     const flow = await dayFlow(tab.season, today);
     const troddl = troddlRatings(reviews, byId);
     if (troddl.size) console.log(`${tab.season}: Troddl ${[...troddl].map(([t, r]) => `${t} ${r}`).join(' · ')}`);
-    file.seasons[tab.season] = await updateSeason(file.seasons[tab.season], shows, today, { media, ratings, flow, troddl });
+    file.seasons[tab.season] = await updateSeason(file.seasons[tab.season], shows, today, { media, ratings, flow, troddl, freezeDay: earlyFreezeDay(tab.season) });
     console.log(`${tab.season} · ${today}: ` + shows.map(s => `${s.title} ${file.seasons[tab.season].shows[s.title].closes.at(-1)}`).join(' · '));
   }
   file.updated = new Date(now).toISOString();

@@ -42,6 +42,13 @@
 <div class="awards-ceddl-add"><input id="awardsCeddlName" class="pill" list="awardsList-char" placeholder="Figur" maxlength="80" aria-label="Figur"><input id="awardsCeddlAnime" class="pill" list="awardsList-show" placeholder="Anime (optional)" maxlength="120" aria-label="Anime"><button type="button" id="awardsCeddlAdd" class="pill">Nominieren</button></div>
 <p id="awardsCeddlMsg" class="awards-hint" role="status"></p>
 </section>
+<section id="awardsCustom" class="awards-ceddl awards-custom" hidden>
+<h2>Eigene Kategorien</h2>
+<p class="awards-hint">Jede Person kann 1 eigene Kategorie anlegen (und vor dem Auflösen wieder entfernen/ändern), damit die Show übersichtlich bleibt.</p>
+<ul id="awardsCustomList"></ul>
+<div class="awards-ceddl-add"><input id="awardsCustomName" class="pill" placeholder="z. B. Bester Plot-Twist" maxlength="60" aria-label="Name der eigenen Kategorie"><select id="awardsCustomKind" class="pill" aria-label="Auswahltyp"><option value="show">Anime aus dem Plan</option><option value="char">Figur</option><option value="free">Freitext</option></select><button type="button" id="awardsCustomAdd" class="pill">Hinzufügen</button></div>
+<p id="awardsCustomMsg" class="awards-hint" role="status"></p>
+</section>
 <div id="awardsGroup" class="awards-group" hidden></div>
 <div id="awardsResults" class="awards-results" hidden>
 <section id="awardsShow" class="awards-show" hidden>

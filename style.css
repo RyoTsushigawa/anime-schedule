@@ -656,7 +656,8 @@ text-decoration: line-through; }
 }
 .season-wrapped { display: flex; align-items: center; justify-content: center; gap: 16px; max-width: 920px; margin: 14px auto 0; padding: 14px 20px; border: 1px solid var(--accent); border-radius: 16px; background: var(--today); color: var(--text); text-decoration: none; }.season-wrapped[hidden] { display: none; }.season-wrapped span:first-child { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); }@media (max-width: 600px) {.season-wrapped { margin: 12px 16px 0; gap: 10px; font-size: 13px; }.season-wrapped span:first-child { display: none; }}
 .misc-tools { position: relative; }.round.misc-trigger { display: flex; align-items: center; justify-content: center; width: auto; padding: 0 12px; gap: 6px; border-radius: 24px; font-size: 12px; }.misc-trigger[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); background: var(--today); }
-.misc-menu.site-tools { position: absolute; top: calc(100% + 9px); right: -74px; left: auto; max-width: calc(100vw - 32px); max-height: calc(100dvh - 100px); overflow: auto; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; margin: 0; border: 1px solid var(--line); background: var(--card); color: var(--text); box-shadow: 0 16px 50px #0004; z-index: 50; }
+.misc-menu.site-tools { position: absolute; top: calc(100% + 9px); right: -74px; left: auto; max-width: calc(100vw - 32px); max-height: calc(100dvh - 100px); overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; margin: 0; border: 1px solid var(--line); background: var(--card); color: var(--text); box-shadow: 0 16px 50px #0004; z-index: 50; }
+.misc-menu.site-tools > * { flex-shrink: 0; }
 .misc-menu .misc-section-title { margin: 7px 4px 1px; padding: 10px 7px 3px; border-top: 1px solid var(--line); font-size: 10px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); line-height: 1.5; }
 .misc-menu[hidden] { display: none !important; }
 .misc-menu a, .misc-menu button { display: flex; align-items: center; gap: 11px; min-height: 58px; width: 100%; padding: 10px; text-align: left; box-sizing: border-box; cursor: pointer; }
@@ -1322,15 +1323,34 @@ button.header-nav-link { font-family: inherit; cursor: pointer; }
 .misc-menu.site-tools > a, .header-primary .misc-menu.site-tools > .misc-action { min-height: 46px; padding: 6px 8px; gap: 10px; font-size: inherit; }
 .misc-menu.site-tools .misc-icon { width: 30px; height: 30px; }
 .misc-menu.site-tools > a { color: var(--text); }
-.misc-feature-count {
-  display: block; width: 100%; text-align: left; background: none; border: 0; cursor: pointer; font: inherit;
-  margin: 6px 0 0;
-  padding: 8px 6px 2px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 12px;
+.misc-menu .misc-footer {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  margin: 6px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line);
 }
-.misc-feature-count:hover { color: var(--text); }
+.misc-menu .misc-feature-count,
+.misc-menu .misc-footer-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  width: auto; min-height: 30px; margin: 0; padding: 4px 8px;
+  background: none; border: 0; border-radius: 8px;
+  color: var(--muted); font: inherit; font-size: 12px; line-height: 1.3;
+  text-align: left; cursor: pointer;
+}
+.misc-menu .misc-feature-count { flex: 1 1 auto; min-width: 0; padding-right: 18px; }
+.misc-menu .misc-feature-count[hidden] { display: none; }
+.misc-menu .misc-footer-btn { flex: none; white-space: nowrap; }
+.misc-menu .misc-feature-count:hover,
+.misc-menu .misc-footer-btn:hover { background: var(--today); color: var(--text); }
+.misc-menu .misc-clear-notifications {
+  flex: 1 1 100%; justify-content: center;
+  margin-top: 2px; border: 1px solid var(--line); color: var(--muted);
+}
+.misc-menu .misc-clear-notifications.has-any {
+  color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.misc-menu .misc-clear-notifications.has-any:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
 .features-tabs { margin: 10px 0 2px; }
 .features-tabs [aria-selected="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); }
 .features-list section { margin: 0 0 14px; }
@@ -1634,8 +1654,8 @@ body.hide-empty-days #list .day.empty:not(.is-today):not(.picked-day) { display:
 #accountMenu .list-tools { border-top: 1px solid var(--line); margin-top: 4px; }
 #accountMenu .list-tools .menu-item { font-size: 13px; }
 /* "Mehr": a Discord post that failed shows as a dot on the button and a sign on its row */
-.misc-tools:has(.delivery-alert:not(:empty)) .misc-trigger { position: relative; }
-.misc-tools:has(.delivery-alert:not(:empty)) .misc-trigger::after { content: ''; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #e5a23b; }
+.misc-tools:not(.alerts-cleared):has(.delivery-alert:not(:empty)) .misc-trigger { position: relative; }
+.misc-tools:not(.alerts-cleared):has(.delivery-alert:not(:empty)) .misc-trigger::after { content: ''; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #e5a23b; }
 .misc-text .delivery-alert { margin-left: 6px; padding: 0; }
 #settingsMenu .settings-options .toggle, #settingsMenu .settings-options .toggle:has(input:checked) { font-weight: 400; color: var(--text); }
 #settingsMenu .settings-footer .menu-item { white-space: nowrap; }
@@ -1904,6 +1924,7 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 /* new features since the last look at the list: a dot on "Mehr" and on "N Funktionen", "Neu" in the list */
 #miscButton.has-new, #siteFeatureCount.has-new { position: relative; }
 #miscButton.has-new::after, #siteFeatureCount.has-new::after { content: ''; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }
+#siteFeatureCount.has-new::after { top: 50%; right: 6px; transform: translateY(-50%); box-shadow: 0 0 0 2px var(--card); }
 .feature-new { display: inline-block; padding: 0 6px; border-radius: 99px; background: var(--accent); color: var(--accent-text); font-size: 10.5px; font-weight: 700; vertical-align: 1px; }
 
 /* Compact time adjustment, kept inside the existing move dialog. */

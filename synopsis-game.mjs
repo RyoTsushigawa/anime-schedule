@@ -2,6 +2,7 @@
 // names and title words blacked out; four choices, two tries. Result kept in this browser for the day.
 import { berlinDay } from './cover-core.mjs';
 import { anilist } from './game-data.mjs';
+import { showGameReward } from './game-rewards.mjs';
 import { dailyPuzzle, cleanDescription, giveaways, blackOut, BLACK, synopsisStats } from './synopsis-core.mjs';
 
 const $ = id => document.getElementById(id);
@@ -28,6 +29,11 @@ function draw() {
     if (target.coverImage?.large) { $('synCover').src = target.coverImage.large; $('synCover').hidden = false; }
     const s = synopsisStats(history(), today);
     $('synStats').textContent = `Gespielt ${s.played} · gelöst ${s.rate} % · im 1. Versuch ${s.firstTry} · Serie ${s.streak}`;
+    const rewardBox = $('synReward');
+    if (rewardBox) {
+      if (day === today && solved()) showGameReward(rewardBox, 'synopsis', { day, solved: true, tries: tries.length });
+      else { rewardBox.hidden = true; rewardBox.replaceChildren(); }
+    }
   }
 }
 function guess(id) {

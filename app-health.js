@@ -79,13 +79,24 @@ async function checkSiteHealth() {
   })().finally(() => { siteHealthBusy = null; });
   return siteHealthBusy;
 }
+function currentMaintenanceSig() {
+  const items = [...(siteHealth?.items || []), ...siteSessionItems()];
+  const ids = items.filter(i => i.level !== 'ok').map(i => `${i.id}:${i.level}`).sort();
+  const delivery = typeof deliveries !== 'undefined' && deliveries?.attention && !$('deliveryButton').hidden;
+  if (delivery) ids.push('delivery:warn');
+  return ids.join('|');
+}
 // the ⚠ next to Wartung (also for a missed Discord post), and a dot on Mehr for editors, who can fix it
 function updateMaintenanceAlert() {
   const items = [...(siteHealth?.items || []), ...siteSessionItems()];
   const problem = items.some(i => i.level !== 'ok');
   const delivery = typeof deliveries !== 'undefined' && deliveries?.attention && !$('deliveryButton').hidden;
+  const sig = currentMaintenanceSig();
+  const cleared = !!sig && stash.get('miscAlertsCleared') === sig;
   $('maintenanceAlert').textContent = problem || delivery ? '⚠' : '';
-  $('miscButton').classList.toggle('has-alert', !!movesKey && (items.some(i => i.level === 'error' || (i.level === 'warn' && i.restart)) || !!delivery));
+  $('miscButton').closest('.misc-tools')?.classList.toggle('alerts-cleared', cleared);
+  $('miscButton').classList.toggle('has-alert', !cleared && !!movesKey && (items.some(i => i.level === 'error' || (i.level === 'warn' && i.restart)) || !!delivery));
+  if (typeof syncMiscNotifications === 'function') syncMiscNotifications();
 }
 const SITE_HEALTH_GROUPS = [['session', 'In diesem Browser'], ['data', 'Daten'], ['jobs', 'Hintergrund-Jobs (GitHub)'], ['helpers', 'Helfer (Cloudflare)']];
 function siteHealthRow(i) {

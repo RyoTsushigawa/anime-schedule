@@ -83,8 +83,9 @@ export function settle(account, today) {
   return { ...account, cash: Math.round(((account.cash ?? CASH) + ready.reduce((n, p) => n + p.amount, 0)) * 100) / 100, pending: (account.pending || []).filter(p => p.on > today) };
 }
 export const pendingSum = account => (account.pending || []).reduce((n, p) => n + p.amount, 0);
+export const betsLockedSum = account => (account.bets || []).reduce((n, b) => n + (b.status === 'open' ? (b.stake || 0) : 0), 0);
 export const holdingsValue = (holdings, prices) => Object.entries(holdings || {}).reduce((n, [t, c]) => n + c * (prices.get(t) ?? PRICE), 0);
-export const accountValue = (account, prices) => (account.cash ?? CASH) + pendingSum(account) + holdingsValue(account.holdings, prices);
+export const accountValue = (account, prices) => (account.cash ?? CASH) + pendingSum(account) + betsLockedSum(account) + holdingsValue(account.holdings, prices);
 export const shortExposure = (holdings, prices) => Object.entries(holdings || {}).reduce((n, [t, c]) => n + (c < 0 ? -c * (prices.get(t) ?? PRICE) : 0), 0);
 // a trade, checked as the votes helper does: buy (qty > 0) from settled cash plus the fee; sell (qty < 0) gives
 // money the next day minus the fee; selling more than you hold is a short sale, up to 1000 Taler in shorts
@@ -121,7 +122,85 @@ export function dividendRate(group, count = 1) {
 }
 export const isSunday = day => new Date(day + 'T12:00:00Z').getUTCDay() === 0;
 // the Awards bonus: Taler per category whose winner got your 12 points (paid at "Auflösen")
-export const AWARD_BONUS = 10;
+export const AWARD_BONUS = 20, AWARD_BONUS_CAP = 400;
+
+// Season score bets: (1) 3-week perception (AniList score frozen after 3 weeks) & (2) end-of-season perception
+// (trend from 3-week frozen score -> end score, or end target score), plus daily close bets (next close up/down)
+export const BET_MIN = 10, BET_MAX = 500, BET_LIMIT = 15, BET_COMBO_MAX_LEGS = 3, BET_COMBO_MAX_ODDS = 15;
+export const DAILY_BET_MAX = 150, DAILY_BET_PER_DAY = 3, DAILY_BET_ODDS = 1.9;
+export const BET_EARLY_WINDOW_DAYS = 7, BET_FREEZE_DAYS = 21, BET_WINDOW_DAYS = BET_FREEZE_DAYS;
+export const BET_TRENDS = {
+  up_big: { label: 'Steigt stark (+3 oder mehr)', odds: 3.2 },
+  up: { label: 'Steigt (+1 oder mehr)', odds: 2.0 },
+  flat: { label: 'Bleibt stabil (−1 bis +1)', odds: 2.2 },
+  down: { label: 'Fällt (−1 oder mehr)', odds: 2.0 },
+  down_big: { label: 'Stürzt ab (−3 oder mehr)', odds: 3.2 },
+};
+export const BET_TARGETS = {
+  over: { 70: 1.6, 75: 1.9, 80: 2.6, 85: 4.0 },
+  under: { 60: 3.4, 65: 2.2, 70: 1.8, 75: 1.6 },
+};
+export const BET_TARGET_OPTIONS = [
+  { kind: 'over', target: 70, label: 'Mindestens 70 %', odds: 1.6 },
+  { kind: 'over', target: 75, label: 'Mindestens 75 %', odds: 1.9 },
+  { kind: 'over', target: 80, label: 'Mindestens 80 %', odds: 2.6 },
+  { kind: 'over', target: 85, label: 'Mindestens 85 %', odds: 4.0 },
+  { kind: 'under', target: 75, label: 'Unter 75 %', odds: 1.6 },
+  { kind: 'under', target: 70, label: 'Unter 70 %', odds: 1.8 },
+  { kind: 'under', target: 65, label: 'Unter 65 %', odds: 2.2 },
+  { kind: 'under', target: 60, label: 'Unter 60 %', odds: 3.4 },
+];
+export function earlyFreezeDay(season) {
+  const start = seasonStart(season);
+  return start === null ? null : berlinDay(start + BET_FREEZE_DAYS * 86400000);
+}
+export function betWindow(season, now = Date.now()) {
+  const start = seasonStart(season);
+  if (start === null) return null;
+  const earlyClose = start + BET_EARLY_WINDOW_DAYS * 86400000;
+  const freezeAt = start + BET_FREEZE_DAYS * 86400000;
+  return {
+    start,
+    earlyClose,
+    earlyOpen: now < earlyClose,
+    freezeAt,
+    freezeDay: berlinDay(freezeAt),
+    frozen: now >= freezeAt,
+    close: freezeAt,
+    open: now < freezeAt,
+  };
+}
+export function betLegOdds(leg) {
+  if (!leg || typeof leg !== 'object') return null;
+  if (leg.kind === 'trend') return BET_TRENDS[leg.pick]?.odds ?? null;
+  if (leg.kind === 'over' || leg.kind === 'under') return BET_TARGETS[leg.kind]?.[Number(leg.target)] ?? null;
+  return null;
+}
+export function betComboOdds(legs) {
+  if (!Array.isArray(legs) || !legs.length || legs.length > BET_COMBO_MAX_LEGS) return null;
+  let total = 1;
+  for (const leg of legs) {
+    const o = betLegOdds(leg);
+    if (!o) return null;
+    total *= o;
+  }
+  return Math.min(BET_COMBO_MAX_ODDS, Math.round(total * 100) / 100);
+}
+export function evaluateBetLeg(leg, { startScore, endScore }) {
+  if (!(endScore > 0)) return 'void';
+  if (leg.kind === 'over') return endScore >= Number(leg.target) ? 'won' : 'lost';
+  if (leg.kind === 'under') return endScore < Number(leg.target) ? 'won' : 'lost';
+  if (leg.kind === 'trend') {
+    if (!(startScore > 0)) return 'void';
+    const delta = endScore - startScore;
+    if (leg.pick === 'up_big') return delta >= 3 ? 'won' : 'lost';
+    if (leg.pick === 'up') return delta >= 1 ? 'won' : 'lost';
+    if (leg.pick === 'flat') return Math.abs(delta) <= 1 ? 'won' : 'lost';
+    if (leg.pick === 'down') return delta <= -1 ? 'won' : 'lost';
+    if (leg.pick === 'down_big') return delta <= -3 ? 'won' : 'lost';
+  }
+  return 'void';
+}
 
 
 // Weighted entry price per share for positions still open. A partial exit leaves the

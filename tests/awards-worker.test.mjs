@@ -124,17 +124,17 @@ test('the Awards deadline is midnight German time in summer time too', async () 
   assert.equal((await call(env,'/awards?season=Winter%202040')).body.closesAt,'2040-03-31T22:00:00.000Z');
 });
 
-test('Auflösen pays 10 Taler per category won with your 12 points into that season\'s Börse account', async () => {
+test('Auflösen pays 20 Taler per category won with your 12 points into that season\'s Börse account', async () => {
   const env = { SITE_ORIGIN: origin, AWARDS: kv() };
   await call(env, '/awards/ballot', { season, person: 'Rei', picks: { best: ['Frieren'], villain: ['Omega'] } });
   await call(env, '/awards/ballot', { season, person: 'Belly', picks: { best: ['Frieren', 'Dandadan'], villain: ['Zeta'] } });
   await call(env, '/awards/ballot', { season, person: 'Mia', picks: { best: ['Dandadan'] } });
   const r = await call(env, '/awards/reveal', { season });
   // best: Frieren 24 vs Dandadan 22; villain: Omega and Zeta 12 each, Omega first by name
-  assert.deepEqual(r.body.bonus, { Rei: 20, Belly: 10 });
+  assert.deepEqual(r.body.bonus, { Rei: 40, Belly: 20 });
   const rei = JSON.parse(env.AWARDS.data.get('stock:' + season + ':Rei'));
-  assert.equal(rei.cash, 1020);
-  assert.deepEqual(rei.payouts, [{ day: rei.payouts[0].day, kind: 'awards', hits: 2, amount: 20 }]);
+  assert.equal(rei.cash, 1040);
+  assert.deepEqual(rei.payouts, [{ day: rei.payouts[0].day, kind: 'awards', hits: 2, amount: 40 }]);
   assert.equal(env.AWARDS.data.has('stock:' + season + ':Mia'), false);
 });
 
@@ -146,7 +146,55 @@ test('a failed payout commit leaves reveal retryable and no bonus is duplicated'
  ledger.failNext=true;
  assert.equal((await call(e,'/awards/reveal',{season})).status,503);
  assert.equal((await call(e,'/awards?season='+encodeURIComponent(season))).body.revealed,false);
- assert.deepEqual((await call(e,'/awards/reveal',{season})).body.bonus,{Belly:10,Rei:10});
+ assert.deepEqual((await call(e,'/awards/reveal',{season})).body.bonus,{Belly:20,Rei:20});
  assert.equal((await call(e,'/awards/reveal',{season})).status,200);
- for(const person of ['Belly','Rei'])assert.equal(JSON.parse(ledger.records.get('stock:'+season+':'+person)).cash,1010);
+ for(const person of ['Belly','Rei'])assert.equal(JSON.parse(ledger.records.get('stock:'+season+':'+person)).cash,1020);
 });
+
+test('yearly award show (Jahr 20XX) and custom award categories work end-to-end',async()=>{
+ const yearly='Jahr 2040',env={SITE_ORIGIN:origin,AWARDS:kv(),TEST_NOW:String(Date.parse('2041-01-15T12:00:00Z'))};
+ const initial=(await call(env,'/awards?season='+encodeURIComponent(yearly))).body;
+ assert.equal(initial.closesAt,'2041-01-31T23:00:00.000Z');
+ assert.equal(initial.closed,false);
+ // Add custom show, char, and free-text categories (max 1 per person)
+ const c1=await call(env,'/awards/custom',{season:yearly,person:'Rei',name:'Bester Plot-Twist',kind:'show'});
+ assert.equal(c1.status,200);
+ assert.equal(c1.body.customCategories.length,1);
+ // Second custom award by the same person is refused (1 per person)
+ assert.equal((await call(env,'/awards/custom',{season:yearly,person:'Rei',name:'Noch eine Idee',kind:'free'})).status,409);
+ const dup=await call(env,'/awards/custom',{season:yearly,person:'Belly',name:'bester plot-twist',kind:'show'});
+ assert.equal(dup.body.duplicate,true);
+ const c2=await call(env,'/awards/custom',{season:yearly,person:'Belly',name:'Bestes Zitat',kind:'free'});
+ assert.equal(c2.status,200);
+ const c3=await call(env,'/awards/custom',{season:yearly,person:'Mia',name:'Wird gelöscht',kind:'char'});
+ assert.equal(c3.body.customCategories.length,3);
+ assert.equal((await call(env,'/awards/custom',{season:yearly,person:'Rei',name:'X',kind:'show'})).status,400);
+ assert.equal((await call(env,'/awards/custom',{season:yearly,person:'Rei',name:'Bad kind',kind:'invalid'})).status,400);
+ const removeId=c3.body.customCategories[2].id;
+ // Another person cannot delete Mia's custom category
+ assert.equal((await call(env,'/awards/custom/remove',{season:yearly,person:'Rei',id:removeId})).status,403);
+ // Mia removes her own category and can add a replacement, then removes it again
+ assert.equal((await call(env,'/awards/custom/remove',{season:yearly,person:'Mia',id:removeId})).body.customCategories.length,2);
+ const miaNew=await call(env,'/awards/custom',{season:yearly,person:'Mia',name:'Ersatz-Award',kind:'free'});
+ assert.equal(miaNew.status,200);
+ assert.equal((await call(env,'/awards/custom/remove',{season:yearly,person:'Mia',id:miaNew.body.customCategories.at(-1).id})).body.customCategories.length,2);
+ const [twistId,quoteId]=c2.body.customCategories.map(c=>c.id);
+ // Vote using custom categories
+ assert.equal((await call(env,'/awards/ballot',{season:yearly,person:'Rei',picks:{best:['Frieren'],[twistId]:['Frieren'],[quoteId]:['Das war wild']}})).status,200);
+ assert.equal((await call(env,'/awards/ballot',{season:yearly,person:'Belly',picks:{best:['Frieren'],[twistId]:['Dandadan'],[quoteId]:['Das war wild']}})).status,200);
+ // Reveal credits active Börse season (Winter 2041 on 15 Jan 2041); tie on twistId goes alphabetically to Dandadan (Belly)
+ const reveal=await call(env,'/awards/reveal',{season:yearly});
+ assert.equal(reveal.status,200);
+ assert.deepEqual(reveal.body.bonus,{Belly:60,Rei:40});
+ const bellyWallet=JSON.parse(env.AWARDS.data.get('stock:Winter 2041:Belly'));
+ const reiWallet=JSON.parse(env.AWARDS.data.get('stock:Winter 2041:Rei'));
+ assert.equal(bellyWallet.cash,1060);
+ assert.equal(reiWallet.cash,1040);
+ // Custom categories cannot be changed after Auflösen
+ assert.equal((await call(env,'/awards/custom',{season:yearly,person:'Mia',name:'Zu spät',kind:'free'})).status,409);
+ assert.equal((await call(env,'/awards/custom/remove',{season:yearly,person:'Rei',id:twistId})).status,409);
+ const after=(await call(env,'/awards?season='+encodeURIComponent(yearly))).body;
+ assert.equal(after.customCategories.length,2);
+ assert.equal(after.revealed,true);
+});
+
