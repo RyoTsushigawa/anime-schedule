@@ -61,7 +61,7 @@ const HealthCore = (() => {
     if (entry.coverage === 'next-season') {
       const seasonMonth = { winter: 0, spring: 3, summer: 6, fall: 9 };
       const next = Object.entries(stamp?.seasons || {}).map(([key, shows]) => {
-        const m = /^(winter|spring|summer|fall)-(\\d{4})$/.exec(key);
+        const m = /^(winter|spring|summer|fall)-(\d{4})$/.exec(key);
         return m ? { key, start: Date.UTC(Number(m[2]), seasonMonth[m[1]], 1), shows } : null;
       }).filter(x => x && x.start > now).sort((a, b) => a.start - b.start)[0];
       if (!next || !Array.isArray(next.shows))
