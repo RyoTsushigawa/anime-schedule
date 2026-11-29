@@ -407,6 +407,25 @@ async function identityInfo(url,env){
  const accounts=[...people].filter(([,p])=>p===person).map(([a])=>a);
  return {person,anilist:accounts.filter(a=>a.startsWith('anilist:')).map(a=>a.slice(8)),mal:accounts.filter(a=>a.startsWith('mal:')).map(a=>a.slice(4)),pinSet:!accounts.length&&!!(await awardsStore(env).get('pin:'+person))};
 }
+// A Hub layout contains only widget arrangement and shortcut choices; no private notes or tracker data.
+const HUB_WIDGET_IDS=new Set(['today','board','availability','catchup','season','spotlight','games','club','boerse','advent','weekpulse','roulette','hotseat','timemachine','onthisday','note','shortcuts']);
+const HUB_TOOL_IDS=new Set(['catchup','preview','planner','awards','tierlist','wrapped','boerse','troddl','advent','games']);
+function cleanHubPreferences(value){
+ if(!value||typeof value!=='object'||Array.isArray(value)||value.version!==1)fail(400,'Ungültige Hub-Einstellungen.');
+ if(!Array.isArray(value.widgets)||value.widgets.length>24)fail(400,'Ungültige Widget-Auswahl.');
+ const seen=new Set(),widgets=[];
+ for(const item of value.widgets){
+  if(!item||typeof item!=='object'||!HUB_WIDGET_IDS.has(item.id)||seen.has(item.id)||typeof item.visible!=='boolean')fail(400,'Ungültige Widget-Auswahl.');
+  const size=Number(item.size),height=item.height==null?null:Number(item.height);
+  if(!Number.isFinite(size)||size<4||size>12||!Number.isFinite(size*2)||!Number.isInteger(size*2))fail(400,'Ungültige Widget-Größe.');
+  if(height!==null&&(!Number.isInteger(height)||height<100||height>1600||height%10))fail(400,'Ungültige Widget-Höhe.');
+  seen.add(item.id);widgets.push({id:item.id,visible:item.visible,size,...(height!==null&&{height})});
+ }
+ const selected=Array.isArray(value.selected)?[...new Set(value.selected.filter(x=>HUB_TOOL_IDS.has(x)))].slice(0,10):[];
+ const order=Array.isArray(value.order)?[...new Set(value.order.filter(x=>HUB_TOOL_IDS.has(x)))].slice(0,10):[];
+ if(typeof value.fullDay!=='boolean')fail(400,'Ungültige Tagesansicht.');
+ return {version:1,widgets,selected,order,fullDay:value.fullDay};
+}
 // Seasonal Anime Awards (awards.html): one secret ballot per person and season in KV (binding AWARDS),
 // "ballot:<season>:<person>" = { person, picks: { category: [12 points, 10 points, 8 points] }, at } (a pick from
 // before the points system is one title: it counts as 12 points). Before "Auflösen" only the names of who voted
@@ -1126,6 +1145,23 @@ const handler = {
     await authorized(request,env);
     const body=await request.json();
     return json(await clubWrite(body,request,env,Number(env.TEST_NOW)||Date.now()),200,cors);
+   }
+
+   if(request.method==='GET'&&path==='/hub-preferences'){
+    const person=await verifiedPerson(request,env,new URL(request.url).searchParams.get('person'));
+    const raw=await awardsStore(env).get('hub-preferences:'+person);
+    let preferences=null;try{preferences=raw?JSON.parse(raw):null;}catch{}
+    return json({person,preferences},200,cors);
+   }
+   if(request.method==='POST'&&path==='/hub-preferences'){
+    const raw=await request.text();if(raw.length>8192)fail(413,'Anfrage zu groß.');
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    const person=await verifiedPerson(request,env,body.person);
+    const preferences=cleanHubPreferences(body.preferences);
+    preferences.updatedAt=new Date().toISOString();
+    await awardsStore(env).put('hub-preferences:'+person,JSON.stringify(preferences));
+    return json({ok:true,person,preferences},200,cors);
    }
 
    if(request.method==='GET'&&path==='/board'){
