@@ -1373,6 +1373,9 @@ function publishHubToday() {
     localStorage.setItem(HUB_TODAY_KEY, JSON.stringify({
       date, saved: Date.now(), mode,
       person: mode === 'solo' ? soloPerson : '',
+      viewers: (typeof activePeople === 'function' ? activePeople() : mode === 'solo' && soloPerson ? [soloPerson] : [])
+        .filter(x => typeof x === 'string').slice(0, 40),
+      tracker: typeof auth !== 'undefined' && auth?.name && typeof listService === 'function' ? listService() + ' · ' + auth.name : '',
       tracking: !!day.querySelector('.watch'),
       coordination,
       rows: entries,
