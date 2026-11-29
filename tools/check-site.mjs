@@ -42,6 +42,7 @@ async function open(viewport, init = {}) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.stack || e.message));
+  page.on('requestfailed', r => errors.push(`request failed ${r.url()}: ${r.failure()?.errorText || 'unknown'}`));
   page.on('console', m => { if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) errors.push(m.text()); });
   await page.route(/api\.github\.com|workers\.dev/, r => r.request().method() === 'GET' ? r.continue() : r.abort());
   await page.route(u => u.href.startsWith(SITE), r => {
