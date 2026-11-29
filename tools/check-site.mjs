@@ -62,7 +62,7 @@ const click = async (page, selector, wait = 600) => { try { await page.click(sel
 // 2. desktop: the week loads, the views and dialogs open, the Discord text builds
 {
   const { ctx, page, errors, loaded } = await open({ width: 1440, height: 900 }, { movesKey: 'check', who: '1', mode: 'group' });
-  if (!loaded) { const state = await page.evaluate(() => ({ title: document.title, text: document.body.innerText.slice(0, 500), list: document.querySelector('#list')?.innerText.slice(0, 500) })); fail('the schedule did not load within two minutes: ' + JSON.stringify(state)); }
+  if (!loaded) { const state = await page.evaluate(() => ({ title: document.title, text: document.body.innerText.slice(0, 500), list: document.querySelector('#list')?.innerText.slice(0, 500), rowCount: document.querySelectorAll('#list .row').length, dayCount: document.querySelectorAll('#list .day[data-date]').length, listHtml: document.querySelector('#list')?.innerHTML.slice(0, 1200) })); fail('the schedule did not load within two minutes: ' + JSON.stringify(state)); }
   else {
     ok('the week loads');
     await shot(page, 'desktop-week');
