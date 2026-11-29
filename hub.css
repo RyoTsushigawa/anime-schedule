@@ -802,3 +802,16 @@ body.hub-arranging, body.hub-arranging * { user-select:none; }
 header .brand { display:flex; align-items:center; gap:10px; }
 .hub-avatar.hub-me { --p:var(--accent); width:30px; height:30px; font-size:13px; box-shadow:0 0 0 2px var(--bg), 0 0 0 4px var(--p); }
 .hub-member .hub-avatar.has-pic, .hub-member.is-maybe .hub-avatar.has-pic { color:transparent; }
+
+
+/* Cross-device layout sync stays optional and visually secondary to widget editing. */
+.hub-intro-actions { display:flex; align-items:center; gap:8px; }
+.hub-sync-panel { display:grid; grid-template-columns:minmax(180px,1fr) auto; gap:12px 18px; align-items:center; margin:-4px 0 20px; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+.hub-sync-panel[hidden] { display:none; }
+.hub-sync-panel p { margin:4px 0 0; color:var(--muted); font-size:12px; }
+.hub-sync-panel label { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
+.hub-sync-panel select { min-width:120px; }
+.hub-sync-identity { grid-column:1/-1; font-size:12px; }
+.hub-sync-row { grid-column:1/-1; display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding-top:8px; border-top:1px solid var(--line); }
+.hub-sync-row p { flex:1 1 240px; margin:0; }
+@media(max-width:560px) { .hub-intro-actions { gap:5px; } .hub-intro-actions .pill { padding:7px 9px; font-size:11px; } .hub-sync-panel { grid-template-columns:1fr; } .hub-sync-identity,.hub-sync-row { grid-column:1; } }
