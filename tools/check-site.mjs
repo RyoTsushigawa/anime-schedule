@@ -41,7 +41,7 @@ async function open(viewport, init = {}) {
   await ctx.addInitScript(values => { for (const [k, v] of Object.entries(values)) localStorage.setItem(k, v); }, { notesSeen: '9999', ...init });
   const page = await ctx.newPage();
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => errors.push(e.stack || e.message));
   page.on('console', m => { if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) errors.push(m.text()); });
   await page.route(/api\.github\.com|workers\.dev/, r => r.request().method() === 'GET' ? r.continue() : r.abort());
   await page.route(u => u.href.startsWith(SITE), r => {
