@@ -9,7 +9,7 @@ on:
   repository_dispatch:
     types: [discord-daily]
   schedule:
-    - cron: '23 4 * * *'
+    - cron: '23 11 * * *'   # the backup when the signal didn't come (signal-fallback.yml)
   # a change to shift-plan.json (a new message to follow) is read at once
   push:
     branches: [main]
@@ -18,14 +18,22 @@ on:
 
 permissions:
   contents: write   # moves.json, shift-plan.json
+  actions: read     # signal-fallback.yml looks at today's runs
 
 concurrency:
   group: shift-plan
   cancel-in-progress: false
 
 jobs:
+  # does today's run do the work? (signal-fallback.yml: GitHub's timer is only the backup)
+  fallback:
+    uses: ./.github/workflows/signal-fallback.yml
+    with:
+      workflow: shift-plan.yml
+      job: read
   read:
-    if: ${{ !(github.event_name == 'repository_dispatch' && github.event.client_payload.dry_run) }}
+    needs: fallback
+    if: needs.fallback.outputs.run == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

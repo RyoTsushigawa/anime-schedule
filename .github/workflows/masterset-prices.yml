@@ -6,29 +6,25 @@ name: Masterset prices
 on:
   repository_dispatch:
     types: [discord-daily]
+  schedule:
+    - cron: '47 11 * * 1'   # Mondays: only the backup when the morning signal didn't come (signal-fallback.yml)
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: read     # signal-fallback.yml looks at today's runs
 
 jobs:
-  # from the morning signal only on Mondays (German time), and not for its rehearsal; "Run workflow" always
-  when:
-    runs-on: ubuntu-latest
-    outputs:
-      run: ${{ steps.day.outputs.run }}
-    steps:
-      - id: day
-        run: |
-          if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
-            if [ "${{ github.event.client_payload.dry_run }}" = "true" ] || [ "$(TZ=Europe/Berlin date +%u)" != "1" ]; then
-              echo "run=no" >> "$GITHUB_OUTPUT"; echo "Not today."; exit 0
-            fi
-          fi
-          echo "run=yes" >> "$GITHUB_OUTPUT"
+  # does today's run do the work? (signal-fallback.yml: GitHub's timer is only the backup)
+  fallback:
+    uses: ./.github/workflows/signal-fallback.yml
+    with:
+      workflow: masterset-prices.yml
+      job: prices
+      days: '1'
   prices:
-    needs: when
-    if: needs.when.outputs.run == 'yes'
+    needs: fallback
+    if: needs.fallback.outputs.run == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:

@@ -11,3 +11,9 @@
 - For substantive appearance changes, show accurate component-level before/after mockups grounded in the actual UI before implementation.
 
 See [README.md](README.md) for deployment and infrastructure details. Make changes on branches, validate appropriately and use PRs.
+
+## Keep GitHub light
+GitHub flagged the repository as spam for two days at the end of November 2026, after very many automated PRs, pushes and runs.
+- Bundle related changes into one PR instead of many small ones; don't open a PR for a single line when more is coming.
+- Don't push to a PR branch again and again while its checks run; finish, test locally, then push.
+- Scheduled jobs start from the Cloudflare helper's morning signal; GitHub's own timer is only a backup (`.github/workflows/signal-fallback.yml`). Add new jobs the same way and as rarely as their data needs.
