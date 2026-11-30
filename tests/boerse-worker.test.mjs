@@ -211,30 +211,32 @@ test('season bets (Season Club): one tip each in the first week, the 3-week bet 
  const bet=(e,phase,stake,leg)=>call(e,'/stocks/bet',{season,person:'Rei',type:'score',phase,stake,legs:[leg]});
  // 1 Dec 2026: before Winter 2027 starts, both bets are open
  const pre=env(url,'2026-12-01T15:00:00Z',store);
- // the small bet: the score after 3 weeks, at most 100 Taler
- assert.equal((await bet(pre,'early',150,{title:'Frieren',kind:'over',target:75,mediaId:11})).status,400);
- const earlyBet=await bet(pre,'early',100,{title:'Frieren',kind:'over',target:75,mediaId:11});
+ // the small bet: the score after 3 weeks, at most 50 Taler
+ assert.equal((await bet(pre,'early',60,{title:'Frieren',kind:'over',target:75,mediaId:11})).status,400);
+ const earlyBet=await bet(pre,'early',50,{title:'Frieren',kind:'over',target:75,mediaId:11});
  assert.equal(earlyBet.status,200);
  assert.equal(earlyBet.body.bet.odds,1.9);
- assert.equal(earlyBet.body.account.cash,900);
- // the big bet: the end score, up to 500 Taler
- const endBet=await bet(pre,'end',300,{title:'Dandadan',kind:'over',target:80,mediaId:22});
+ assert.equal(earlyBet.body.account.cash,950);
+ // the big bet: the end score, up to 200 Taler
+ const endBet=await bet(pre,'end',200,{title:'Dandadan',kind:'over',target:80,mediaId:22});
  assert.equal(endBet.status,200);
  assert.equal(endBet.body.bet.odds,2.6);
  const refundBet=await bet(pre,'end',50,{title:'Unscored Show',kind:'under',target:70});
- assert.equal(refundBet.body.account.cash,550);
+ assert.equal(refundBet.body.account.cash,700);
  // one tip per bet, no trend bets, one bet per show and kind, stake limits
  assert.equal((await call(pre,'/stocks/bet',{season,person:'Rei',type:'score',phase:'end',stake:50,legs:[{title:'Frieren',kind:'over',target:70},{title:'Bleach',kind:'over',target:70}]})).status,400);
  assert.equal((await bet(pre,'end',50,{title:'Frieren',kind:'trend',pick:'up'})).status,400);
  assert.equal((await bet(pre,'end',50,{title:'dandadan',kind:'under',target:75})).status,409,'already an end bet on this show');
  assert.equal((await bet(pre,'end',50,{title:'Frieren',kind:'over',target:70,mediaId:11})).status,200,'an end bet next to the 3-week bet');
- assert.equal((await bet(pre,'end',5,{title:'Bleach',kind:'over',target:70})).status,400);
- assert.equal((await bet(pre,'end',600,{title:'Bleach',kind:'over',target:70})).status,400);
+ assert.equal((await bet(pre,'end',5,{title:'Frieren',kind:'over',target:70})).status,400);
+ assert.equal((await bet(pre,'end',250,{title:'Frieren',kind:'over',target:70})).status,400);
+ // at most 3 shows per season (Frieren, Dandadan, Unscored Show): no fourth
+ assert.equal((await bet(pre,'early',20,{title:'Bleach',kind:'over',target:70})).status,409,'a fourth show');
+ assert.equal((await bet(pre,'early',20,{title:'Dandadan',kind:'over',target:70,mediaId:22})).status,200,'more bets on one of the three');
  // no more daily bets; both bets close after the first week of the season
  assert.equal((await call(pre,'/stocks/bet',{season,person:'Rei',type:'daily',title:'Frieren',pick:'up',stake:50})).status,410);
- assert.equal((await bet(env(url,'2027-01-06T12:00:00Z',store),'end',20,{title:'Bleach',kind:'over',target:70})).status,200,'still open in week 1');
- assert.equal((await bet(env(url,'2027-01-10T12:00:00Z',store),'end',20,{title:'Sakamoto',kind:'over',target:70})).status,409,'closed after week 1');
- assert.equal((await bet(env(url,'2027-01-10T12:00:00Z',store),'early',20,{title:'Sakamoto',kind:'over',target:70})).status,409);
+ assert.equal((await bet(env(url,'2027-01-06T12:00:00Z',store),'early',20,{title:'Unscored Show',kind:'over',target:70})).status,200,'still open in week 1');
+ assert.equal((await bet(env(url,'2027-01-10T12:00:00Z',store),'early',20,{title:'Frieren',kind:'under',target:60})).status,409,'closed after week 1');
  // open stakes count toward the ranking value
  assert.equal((await get(env(url,'2027-01-10T12:00:00Z',store),'Rei')).body.ranking.find(r=>r.person==='Rei').value,1000);
  // after 3 weeks the score freezes at 76: the 3-week bet settles at once, the end bets stay open
@@ -246,9 +248,10 @@ test('season bets (Season Club): one tip each in the first week, the 3-week bet 
  }};
  const afterFreeze=(await get(env(url,'2027-01-23T12:00:00Z',store),'Rei')).body.account;
  assert.equal(afterFreeze.bets[0].status,'won');
- assert.equal(afterFreeze.bets[0].payout,190);
+ assert.equal(afterFreeze.bets[0].payout,95);
  assert.equal(afterFreeze.bets[1].status,'open');
- // season end: Dandadan 82 (won 300×2.6), unscored refunded, Frieren 79 ≥ 70 (won 50×1.6), Bleach 69 < 70 (lost)
+ // 3 weeks: Frieren 76 ≥ 75 (95), Dandadan 78 ≥ 70 (32), unscored refunded (20); season end: Dandadan 82 ≥ 80
+ // (200×2.6), unscored refunded (50), Frieren 79 ≥ 70 (50×1.6)
  file.seasons[season]={days:['2027-01-22','2027-03-31'],shows:{
   Frieren:{id:11,closes:[108,115],earlyScore:76,startScore:76,score:79},
   Dandadan:{id:22,closes:[104,120],earlyScore:78,startScore:78,score:82},
@@ -256,8 +259,8 @@ test('season bets (Season Club): one tip each in the first week, the 3-week bet 
   'Unscored Show':{id:33,closes:[100,100],score:null},
  }};
  const ended=(await get(env(url,'2027-04-02T12:00:00Z',store),'Rei')).body.account;
- assert.deepEqual(ended.bets.map(b=>[b.legs[0].title,b.status,b.payout]),[['Frieren','won',190],['Dandadan','won',780],['Unscored Show','void',50],['Frieren','won',80],['Bleach','lost',0]]);
- assert.equal(ended.cash,1000-100-300-50-50-20+190+780+50+80);
+ assert.deepEqual(ended.bets.map(b=>[b.legs[0].title,b.status,b.payout]),[['Frieren','won',95],['Dandadan','won',520],['Unscored Show','void',50],['Frieren','won',80],['Dandadan','won',32],['Unscored Show','void',20]]);
+ assert.equal(ended.cash,1000-50-200-50-50-20-20+95+520+50+80+32+20);
  assert.equal((await get(env(url,'2027-04-03T12:00:00Z',store),'Rei')).body.account.cash,ended.cash,'reading again does not pay twice');
 });
 
@@ -285,3 +288,13 @@ test('bets placed before the change (combos, trends, daily close bets) still set
  assert.equal(ended.cash,750+190+780);
 });
 
+
+test('the ranking goes by trading profit: Taler from games, votes and the Club do not count',async()=>{
+ const {url}=site({Frieren:{closes:[100,120]}});
+ const store=kv(),e=env(url,'2027-01-04T15:00:00Z',store);
+ // Mia traded well; Rei only collected game Taler (one payout from before the counter, one with it)
+ store.data.set('stock:'+season+':Mia',JSON.stringify({person:'Mia',cash:880,holdings:{Frieren:1},trades:[],payouts:[]}));
+ store.data.set('stock:'+season+':Rei',JSON.stringify({person:'Rei',cash:1150,holdings:{},trades:[],payouts:[{day:'2027-01-02',kind:'wordle',amount:100},{day:'2027-01-03',kind:'dividend',amount:50}]}));
+ const board=(await get(e)).body.ranking;
+ assert.deepEqual(board.map(r=>[r.person,r.value,r.earned,r.profit]),[['Rei',1150,100,50],['Mia',1000,0,0]]);
+});

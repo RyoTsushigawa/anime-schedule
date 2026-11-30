@@ -228,10 +228,12 @@ async function wrappedGroupCards(season,person,shared){
   const board=stocks?.ranking||[];
   if(board.length){
     const gain=v=>(v>=1000?'+':'−')+Math.abs(Math.round((v/1000-1)*1000)/10).toLocaleString('de-DE')+' %';
+    // the ranking goes by trading profit (Taler from games don't count)
+    const profitOf=r=>r.profit??r.value-1000,profitText=r=>(profitOf(r)<0?'−':'+')+Math.round(Math.abs(profitOf(r))).toLocaleString('de-DE')+' Taler';
     const mine=who?board.map((r,i)=>({...r,place:i+1})).filter(r=>who.includes(r.person)):[];
-    if(!who)cards.push({kicker:season+' · Anime-Börse',title:board[0].person+' hatte das beste Depot.',color:'#94dce0',html:wrappedRank(board.slice(0,5).map(r=>[r.person,Math.round(r.value).toLocaleString('de-DE')+' Taler'])),note:(stocks.over?'Endstand':'Stand heute')+' der Rangliste nach Depotwert. Gestartet sind alle mit 1.000 Taler Spielgeld.'});
+    if(!who)cards.push({kicker:season+' · Anime-Börse',title:board[0].person+' hat am besten gehandelt.',color:'#94dce0',html:wrappedRank(board.slice(0,5).map(r=>[r.person,profitText(r)])),note:(stocks.over?'Endstand':'Stand heute')+' der Rangliste nach Depotwert. Gestartet sind alle mit 1.000 Taler Spielgeld.'});
     else if(mine.length)cards.push({kicker:season+' · Anime-Börse',title:mine.length>1?'Zwei Depots, ein Plan.':mine[0].place===1?'Platz 1 an der Börse.':'Platz '+mine[0].place+' von '+board.length+' an der Börse.',color:'#94dce0',
-      html:mine.length>1?wrappedRank(mine.map(r=>[r.person+' · Platz '+r.place,Math.round(r.value).toLocaleString('de-DE')+' Taler'])):'<div class="big">'+Math.round(mine[0].value).toLocaleString('de-DE')+'</div><p>Taler im Depot, '+gain(mine[0].value)+' gegenüber dem Start.</p>',
+      html:mine.length>1?wrappedRank(mine.map(r=>[r.person+' · Platz '+r.place,profitText(r)])):'<div class="big">'+profitText(mine[0])+'</div><p>Handelsgewinn, '+gain(1000+profitOf(mine[0]))+' auf die 1.000 Start-Taler (Taler aus Spielen zählen nicht).</p>',
       note:(stocks.over?'Endstand':'Stand heute')+' der Anime-Börse. Spielgeld, echte Anime; gestartet sind alle mit 1.000 Taler.'});
   }
   if(awards?.revealed&&awards.ballots?.length){

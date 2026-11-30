@@ -127,7 +127,8 @@ export const AWARD_BONUS = 20, AWARD_BONUS_CAP = 400;
 // Season bets (Season Club), placed at the start of the season, one tip each: the big bet on a show's AniList score
 // at the end of the season and a small one on its score after 3 weeks (frozen then). Bets from before (trend and
 // combo bets, daily close bets) still settle as placed.
-export const BET_MIN = 10, BET_MAX = 500, BET_EARLY_MAX = 100, BET_LIMIT = 15, BET_COMBO_MAX_LEGS = 3, BET_COMBO_MAX_ODDS = 15;
+// a small gamble, not a money press: at most 3 shows per person and season, modest stakes
+export const BET_MIN = 10, BET_MAX = 200, BET_EARLY_MAX = 50, BET_SHOWS = 3, BET_LIMIT = 15, BET_COMBO_MAX_LEGS = 3, BET_COMBO_MAX_ODDS = 15;
 export const DAILY_BET_MAX = 150, DAILY_BET_PER_DAY = 3, DAILY_BET_ODDS = 1.9;
 export const BET_EARLY_WINDOW_DAYS = 7, BET_FREEZE_DAYS = 21, BET_WINDOW_DAYS = BET_FREEZE_DAYS;
 export const BET_TRENDS = {

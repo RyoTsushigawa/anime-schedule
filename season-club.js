@@ -271,7 +271,7 @@ function drawDraftSave(){
 // the small one on the score after 3 weeks. Stakes and winnings: the season's Börse account (votes helper /stocks).
 // The targets and odds are the Börse's (boerse-core.mjs BET_TARGET_OPTIONS; a test keeps them equal).
 const BET_TARGETS=[['over',70,1.6],['over',75,1.9],['over',80,2.6],['over',85,4],['under',75,1.6],['under',70,1.8],['under',65,2.2],['under',60,3.4]];
-const BET_LIMITS={end:500,early:100},BET_MIN=10;
+const BET_LIMITS={end:200,early:50},BET_MIN=10,BET_SHOWS=3;
 let stocks=null,betsError='';
 const taler=n=>(Math.round(Number(n)*100)/100).toLocaleString('de-DE',{maximumFractionDigits:2});
 const targetLabel=(kind,target)=>(kind==='over'?'Mindestens ':'Unter ')+target+' %';
@@ -297,6 +297,8 @@ function drawBets(){
  const wallet=$('betsWallet');wallet.replaceChildren();
  const pill=text=>{const x=document.createElement('span');x.textContent=text;wallet.append(x);};
  if(account)pill('Verfügbar: '+taler(account.cash)+' Taler');
+ const betOn=new Set((account?.bets||[]).filter(x=>x.type==='score'&&x.legs?.length===1).map(x=>x.legs[0].title));
+ if(account)pill('Wetten auf '+betOn.size+' von '+BET_SHOWS+' Anime');
  if(stocks?.betCount)pill(stocks.betCount+' offene '+(stocks.betCount===1?'Wette':'Wetten')+' in der Gruppe');
  const shows=betShows(key),select=$('betShow'),prev=select.value;
  const mine=(account?.bets||[]).filter(x=>x.type==='score');
@@ -310,9 +312,10 @@ function drawBets(){
   if(!pick.options.length)pick.replaceChildren(...BET_TARGETS.map(([kind,target,odds])=>new Option(targetLabel(kind,target)+' ('+taler(odds)+'×)',kind+':'+target)));
   const odds=BET_TARGETS.find(([k,t])=>k+':'+t===pick.value)?.[2]||0,amount=Math.round(Number(stake.value)||0);
   const done=show&&has(show.title,show.id,phase),max=BET_LIMITS[phase];
-  const problem=done?'Auf diesen Anime hast du diese Wette schon.':amount<BET_MIN||amount>max?'Einsatz: '+BET_MIN+' bis '+max+' Taler.':account&&amount>account.cash?'Nicht genug verfügbare Taler.':'';
+  const full=show&&!has(show.title,show.id,'end')&&!has(show.title,show.id,'early')&&betOn.size>=BET_SHOWS;
+  const problem=done?'Auf diesen Anime hast du diese Wette schon.':full?'Du wettest schon auf '+BET_SHOWS+' Anime: mehr gibt es nicht.':amount<BET_MIN||amount>max?'Einsatz: '+BET_MIN+' bis '+max+' Taler.':account&&amount>account.cash?'Nicht genug verfügbare Taler.':'';
   card.querySelector('[data-calc]').textContent=problem||('Möglicher Gewinn: '+taler(amount*odds)+' Taler');
-  pick.disabled=stake.disabled=!can||done;
+  pick.disabled=stake.disabled=!can||done||full;
   card.querySelector('[data-place]').disabled=!can||!!problem;
  }
  $('betsHint').textContent=betsError?'Season-Wetten nicht erreichbar: '+betsError

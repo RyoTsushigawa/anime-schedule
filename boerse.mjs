@@ -230,8 +230,11 @@ function draw() {
   const board = state?.ranking || [];
   $('stockBoard').hidden = !board.length;
   const held = new Map((state?.portfolios || []).map(p => [p.person, p.holdings]));
-  $('stockRanking').innerHTML = board.map(r => `<li><b>${esc(r.person)}</b><span>${taler(r.value)} Taler <small class="${cls(r.value - CASH)}">${pct(Math.round((r.value / CASH - 1) * 1000) / 10)}</small></span>
-    ${held.has(r.person) ? `<small class="boerse-holdings">${Object.entries(held.get(r.person)).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).map(([t, c]) => `${c}× ${esc(t)}`).join(' · ')}</small>` : ''}</li>`).join('');
+  // ranked by trading profit; the account's whole value (with Taler from games) in small print
+  $('stockRanking').innerHTML = board.map(r => { const profit = r.profit ?? r.value - CASH;
+    return `<li><b>${esc(r.person)}</b><span>${profit >= 0 ? '+' : '−'}${taler(Math.abs(profit))} Taler <small class="${cls(profit)}">${pct(Math.round(profit / CASH * 1000) / 10)}</small></span>
+    <small class="boerse-hint">Konto ${taler(r.value)} Taler${r.earned ? ` · davon ${taler(r.earned)} aus Spielen` : ''}</small>
+    ${held.has(r.person) ? `<small class="boerse-holdings">${Object.entries(held.get(r.person)).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).map(([t, c]) => `${c}× ${esc(t)}`).join(' · ')}</small>` : ''}</li>`; }).join('');
 }
 
 function openChart(title) {
