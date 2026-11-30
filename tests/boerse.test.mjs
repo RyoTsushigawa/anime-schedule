@@ -160,7 +160,7 @@ test('the daily close applies the day\'s demand per show', async () => {
   assert.ok(Math.abs(ratio('Dandadan') - 0.991) < 0.002, '-3 shares: -0.9 %');
 });
 
-test('betting helpers: two-phase windows, 3-week freeze, odds, combo cap, leg evaluation, and locked stakes', () => {
+test('betting helpers: both bets in week 1, 3-week freeze, odds, combo cap, leg evaluation, and locked stakes', () => {
   assert.equal(earlyFreezeDay('Winter 2027'), '2027-01-22');
   const pre = betWindow('Winter 2027', Date.parse('2026-11-29T12:00:00Z'));
   assert.equal(pre.earlyOpen, true);
@@ -168,7 +168,7 @@ test('betting helpers: two-phase windows, 3-week freeze, odds, combo cap, leg ev
   assert.equal(pre.frozen, false);
   const week2 = betWindow('Winter 2027', Date.parse('2027-01-12T12:00:00Z'));
   assert.equal(week2.earlyOpen, false);
-  assert.equal(week2.open, true);
+  assert.equal(week2.open, false, 'both bets close after the first week');
   assert.equal(week2.frozen, false);
   const week4 = betWindow('Winter 2027', Date.parse('2027-01-23T12:00:00Z'));
   assert.equal(week4.earlyOpen, false);

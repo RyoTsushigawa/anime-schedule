@@ -1,13 +1,11 @@
 // Anime-Börse (boerse.html): play money for the season's real anime, traded the whole season at the day's close,
-// plus the Wettbüro for Season Score bets (startScore -> endScore, Over/Under, 2-3 leg combos) and Daily Close bets.
+// with your season bets listed (they are placed in the Season Club: season-club.html, tab Wetten).
 // Prices: boerse-prices.json (tools/boerse-prices.mjs, daily). Upcoming catalog: seasons.json.
 // Accounts, trades and bets: the votes helper (workers/season-votes, /stocks). Rules: boerse-core.mjs.
 import {
   CASH, FEE, PRICE, OPEN_HOUR, CLOSE_HOUR,
-  BET_MIN, BET_MAX, BET_LIMIT, BET_COMBO_MAX_LEGS, DAILY_BET_MAX, DAILY_BET_PER_DAY, DAILY_BET_ODDS,
-  BET_TRENDS, BET_TARGET_OPTIONS,
+  BET_TRENDS,
   tradingWindow, betWindow, berlinDay, marketOpen, latestPrices, pendingSum, betsLockedSum, accountValue, entryPrices,
-  betLegOdds, betComboOdds,
 } from './boerse-core.mjs';
 
 const BALLOT_PEOPLE = { MaRyo: ['Marvin', 'Ryo'] };
@@ -17,7 +15,6 @@ const SLUG_SEASON = { winter: 'Winter', spring: 'Frühling', summer: 'Sommer', f
 let showAll = false;
 let voteApi = '', seasonEntries = [], titles = [], showMediaIds = new Map(), people = [], state = null;
 let priced = { days: [], shows: {} }, prices = new Map(), request = 0, personRequest = 0;
-let betSlip = [], betPhase = 'early', dailyDir = 'up';
 
 const currentEntry = () => seasonEntries[$('stockSeason').selectedIndex] || null;
 const seasonName = () => $('stockSeason').selectedOptions[0]?.textContent || '';
@@ -88,121 +85,17 @@ function liveScoreNote(leg, phase) {
   if (s.score != null) return ` (aktuell ${s.score}%)`;
   return '';
 }
-function syncScorePickOptions() {
-  const marketEl = $('betScoreMarket');
-  if (betPhase === 'early') {
-    marketEl.value = 'target';
-    marketEl.hidden = true;
-  } else {
-    marketEl.hidden = false;
-  }
-  const market = marketEl.value;
-  if (market === 'target') {
-    $('betScorePick').replaceChildren(...BET_TARGET_OPTIONS.map(o => new Option(`${o.label} (${taler(o.odds)}×)`, `${o.kind}:${o.target}`)));
-  } else {
-    $('betScorePick').replaceChildren(...Object.entries(BET_TRENDS).map(([k, v]) => new Option(`${v.label} (${taler(v.odds)}×)`, `trend:${k}`)));
-  }
-}
-function syncScoreShowOptions() {
-  const q = $('betScoreSearch').value.trim().toLocaleLowerCase('de');
-  const prev = $('betScoreShow').value;
-  const list = q ? titles.filter(t => t.toLocaleLowerCase('de').includes(q)) : titles;
-  $('betScoreShow').replaceChildren(...list.map(t => {
-    const s = priced.shows[t];
-    const early = s?.earlyScore ?? s?.startScore;
-    const hint = early != null ? ` (3W ${early}%)` : s?.score != null ? ` (${s.score}%)` : '';
-    return new Option(t + hint, t);
-  }));
-  if (list.includes(prev)) $('betScoreShow').value = prev;
-  $('betLegAdd').disabled = !list.length || betSlip.length >= BET_COMBO_MAX_LEGS;
-}
-function drawSlip() {
-  const box = $('betSlipBox');
-  box.hidden = !betSlip.length;
-  if (!betSlip.length) return;
-  const odds = betComboOdds(betSlip);
-  const stake = Math.max(BET_MIN, Math.min(BET_MAX, Math.round(Number($('betScoreStake').value) || BET_MIN)));
-  const potential = Math.round(stake * odds * 100) / 100;
-  $('betSlipList').innerHTML = betSlip.map((leg, i) => `<li>
-    <span><b>${esc(leg.title)}</b> · ${esc(legDescription(leg))}</span>
-    <b>${taler(betLegOdds(leg))}×</b>
-    <button type="button" class="pill" data-slip-remove="${i}" aria-label="Tipp entfernen">✕</button>
-  </li>`).join('');
-  const phaseLabel = betPhase === 'early' ? 'Ersteindruck (3 Wochen)' : 'Season-Ende';
-  $('betSlipCalc').textContent = `${phaseLabel} · ${betSlip.length > 1 ? `Kombi ${taler(odds)}×` : `Quote ${taler(odds)}×`} → möglicher Gewinn: ${taler(potential)} Taler`;
-  const cash = state?.account?.cash ?? 0;
-  $('betScorePlace').disabled = !state?.account || stake < BET_MIN || stake > BET_MAX || cash < stake;
-}
-function drawDailyHint() {
-  const stake = Math.max(BET_MIN, Math.min(DAILY_BET_MAX, Math.round(Number($('betDailyStake').value) || BET_MIN)));
-  const title = $('betDailyShow').value;
-  const price = prices.get(title) ?? PRICE;
-  const today = berlinDay();
-  const used = (state?.account?.bets || []).filter(b => b.type === 'daily' && b.placed === today).length;
-  const left = Math.max(0, DAILY_BET_PER_DAY - used);
-  const pot = Math.round(stake * DAILY_BET_ODDS * 100) / 100;
-  $('betDailyHint').textContent = !title ? '' : `Aktueller Schlusskurs: ${taler(price)} · Möglicher Gewinn: ${taler(pot)} Taler · Heute noch ${left} von ${DAILY_BET_PER_DAY} Tages-Wetten frei.`;
-  $('betDailyPlace').disabled = !state?.account || !title || !left || (state.account.cash ?? 0) < stake || stake < BET_MIN || stake > DAILY_BET_MAX;
-}
 function drawBets() {
-  const entry = currentEntry(), bw = betWindow(seasonName());
-  const earlyOpen = state?.betting ? !!state.betting.earlyOpen : !!bw?.earlyOpen;
-  const endOpen = state?.betting ? !!state.betting.open : !!bw?.open;
-  const hasAcc = !!state?.account;
-  const upcomingOpen = seasonEntries.find(e => e.name !== seasonName() && betWindow(e.name)?.open && !tradingWindow(e.name)?.open);
-  const nextBtn = $('stockNextSeasonBtn');
-  if (upcomingOpen) {
-    nextBtn.hidden = false;
-    nextBtn.textContent = `Season-Wetten für ${upcomingOpen.name} →`;
-    nextBtn.onclick = () => {
-      const idx = seasonEntries.indexOf(upcomingOpen);
-      if (idx >= 0) { $('stockSeason').selectedIndex = idx; loadSeason(); }
-    };
-  } else nextBtn.hidden = true;
-
-  const canDaily = !!state?.open && hasAcc && marketOpen() && titles.length > 0;
-  const canScore = (earlyOpen || endOpen) && hasAcc && titles.length > 0;
-  if (canScore) {
-    if (betPhase === 'early' && !earlyOpen && endOpen) { betPhase = 'end'; betSlip = []; }
-    if (betPhase === 'end' && !endOpen && earlyOpen) { betPhase = 'early'; betSlip = []; }
-  }
+  // season bets are placed in the Season Club; here you see yours, with the stakes they hold
   const myBets = (state?.account?.bets || []).slice().reverse();
-  $('stockBetBox').hidden = !canDaily && !canScore && !myBets.length && !upcomingOpen && !(state?.betCount > 0);
-  if ($('stockBetBox').hidden) return;
-
   const openGroup = state?.betCount || 0;
+  const clubOpen = seasonEntries.find(e => betWindow(e.name)?.open);
+  $('stockBetBox').hidden = !myBets.length && !openGroup && !clubOpen;
+  if ($('stockBetBox').hidden) return;
   $('stockBetBadge').textContent = openGroup ? `${openGroup} offene ${openGroup === 1 ? 'Wette' : 'Wetten'} in der Gruppe` : '';
-  const openMine = (state?.account?.bets || []).filter(b => b.status === 'open' && b.type === 'score').length;
-  $('stockBetNote').textContent = (earlyOpen || endOpen) && bw
-    ? `Ersteindruck-Wetten bis ${day(bw.earlyClose - 1)} (Score eingefroren ab ${day(bw.freezeDay)}) · Season-Ende-Wetten bis ${day(bw.close - 1)}${hasAcc ? ` · ${openMine}/${BET_LIMIT} offen` : ''}.`
-    : entry?.upcoming ? '' : `Season-Wetten für ${seasonName()} sind geschlossen (3-Wochen-Score eingefroren ab ${bw ? day(bw.freezeDay) : 'Woche 3'}).`;
-
-  // Daily close bet card
-  $('stockDailyCard').hidden = !canDaily;
-  if (canDaily) {
-    const prev = $('betDailyShow').value;
-    const avail = titles.filter(t => !haltedToday(t));
-    $('betDailyShow').replaceChildren(...avail.map(t => new Option(`${t} (${taler(prices.get(t) ?? PRICE)})`, t)));
-    if (avail.includes(prev)) $('betDailyShow').value = prev;
-    for (const b of document.querySelectorAll('[data-daily-dir]')) b.setAttribute('aria-pressed', String(b.dataset.dailyDir === dailyDir));
-    drawDailyHint();
-  }
-
-  // Season score bet card
-  $('stockSeasonCard').hidden = !canScore;
-  if (canScore) {
-    for (const b of document.querySelectorAll('[data-bet-phase]')) {
-      const p = b.dataset.betPhase;
-      b.disabled = p === 'early' ? !earlyOpen : !endOpen;
-      b.setAttribute('aria-pressed', String(p === betPhase));
-    }
-    $('betPhaseHint').textContent = betPhase === 'early'
-      ? `Wette 1 (Ersteindruck): Auf welchen AniList-Score landet der Anime nach 3 Wochen (eingefroren ab ${bw ? day(bw.freezeDay) : 'Woche 3'})? Wird nach 3 Wochen direkt ausgewertet. 1–3 Serien als Einzel- oder Kombi-Wette (bis 15×).`
-      : `Wette 2 (Season-Ende): Wie steht der Anime am Ende der Season – als Verlauf vom eingefrorenen 3-Wochen-Score zum End-Score oder als Ziel-Score am Season-Ende? 1–3 Serien als Einzel- oder Kombi-Wette (bis 15×).`;
-    syncScorePickOptions();
-    syncScoreShowOptions();
-    drawSlip();
-  }
+  $('stockBetNote').textContent = clubOpen
+    ? `Season-Wetten für ${clubOpen.name} gibt es im Season Club, bis ${day(betWindow(clubOpen.name).close - 1)}. Der Einsatz kommt von deinem Börsen-Konto.`
+    : 'Season-Wetten werden in der ersten Woche jeder Season im Season Club abgegeben.';
 
   // My bets list
   $('stockMyBetsBox').hidden = !myBets.length;
@@ -357,84 +250,6 @@ function openChart(title) {
   $('stockDlg').showModal();
 }
 
-// Betting interactions
-$('betScoreMarket').onchange = syncScorePickOptions;
-$('betScoreSearch').oninput = syncScoreShowOptions;
-$('betScoreStake').oninput = drawSlip;
-$('betDailyShow').onchange = $('betDailyStake').oninput = drawDailyHint;
-document.querySelectorAll('[data-bet-phase]').forEach(btn => {
-  btn.onclick = () => {
-    const next = btn.dataset.betPhase;
-    if (next === betPhase || btn.disabled) return;
-    betPhase = next;
-    betSlip = [];
-    drawBets();
-  };
-});
-document.querySelectorAll('[data-daily-dir]').forEach(btn => {
-  btn.onclick = () => {
-    dailyDir = btn.dataset.dailyDir;
-    for (const b of document.querySelectorAll('[data-daily-dir]')) b.setAttribute('aria-pressed', String(b.dataset.dailyDir === dailyDir));
-    drawDailyHint();
-  };
-});
-document.querySelectorAll('[data-quick-stake]').forEach(btn => {
-  btn.onclick = () => { $('betScoreStake').value = btn.dataset.quickStake; drawSlip(); };
-});
-$('betLegAdd').onclick = () => {
-  const title = $('betScoreShow').value;
-  if (!title) return;
-  if (betSlip.length >= BET_COMBO_MAX_LEGS) { say(`Höchstens ${BET_COMBO_MAX_LEGS} Serien pro Kombi-Wette.`); return; }
-  if (betSlip.some(l => l.title === title)) { say('Diese Serie ist schon auf dem Wettschein.'); return; }
-  const mediaId = priced.shows[title]?.id || showMediaIds.get(title) || null;
-  const [kind, val] = ($('betScorePick').value || '').split(':');
-  const leg = kind === 'trend'
-    ? { title, ...(mediaId && { mediaId }), kind, pick: val }
-    : { title, ...(mediaId && { mediaId }), kind, target: Number(val) };
-  if (!betLegOdds(leg)) return;
-  betSlip.push(leg);
-  syncScoreShowOptions();
-  drawSlip();
-};
-$('betSlipList').addEventListener('click', e => {
-  const btn = e.target.closest('[data-slip-remove]');
-  if (!btn) return;
-  betSlip.splice(Number(btn.dataset.slipRemove), 1);
-  syncScoreShowOptions();
-  drawSlip();
-});
-$('betScorePlace').onclick = async () => {
-  if (!betSlip.length) return;
-  const stake = Math.round(Number($('betScoreStake').value) || 0);
-  $('betScorePlace').disabled = true;
-  say('Wettschein wird abgegeben …', true);
-  const turn = request, personTurn = personRequest;
-  try {
-    const r = await call('/stocks/bet', { season: seasonName(), person: $('stockPerson').value, type: 'score', phase: betPhase, stake, legs: betSlip }, $('stockPerson').value);
-    if (turn !== request || personTurn !== personRequest) return;
-    state = { ...state, account: r.account, betCount: (state?.betCount || 0) + 1 };
-    betSlip = [];
-    say(`Wette platziert: ${taler(r.bet.stake)} Taler @ ${taler(r.bet.odds)}× (möglicher Gewinn ${taler(r.bet.potential)} Taler).`);
-    loadPerson(false);
-  } catch (err) { if (turn !== request || personTurn !== personRequest) return; say('Nicht gewettet: ' + err.message); draw(); }
-};
-$('betDailyPlace').onclick = async () => {
-  const title = $('betDailyShow').value;
-  const stake = Math.round(Number($('betDailyStake').value) || 0);
-  if (!title) return;
-  $('betDailyPlace').disabled = true;
-  say('Tages-Wette wird platziert …', true);
-  const turn = request, personTurn = personRequest;
-  try {
-    const r = await call('/stocks/bet', { season: seasonName(), person: $('stockPerson').value, type: 'daily', stake, title, pick: dailyDir }, $('stockPerson').value);
-    if (turn !== request || personTurn !== personRequest) return;
-    state = { ...state, account: r.account, betCount: (state?.betCount || 0) + 1 };
-    say(`Tages-Wette platziert: ${title} ${dailyDir === 'up' ? 'Höher ↑' : 'Tiefer ↓'} (${taler(r.bet.stake)} Taler @ ${taler(r.bet.odds)}×).`);
-    loadPerson(false);
-  } catch (err) { if (turn !== request || personTurn !== personRequest) return; say('Nicht gewettet: ' + err.message); draw(); }
-};
-syncScorePickOptions();
-
 $('stockList').addEventListener('click', async e => {
   const row = e.target.closest('[data-title]');
   if (!row) return;
@@ -553,8 +368,6 @@ async function loadSeason() {
   state = null;
   titles = [];
   showMediaIds = new Map();
-  betSlip = [];
-  $('betScoreSearch').value = '';
   draw();
   try {
     const planTab = entry?.tab || seasonEntries.find(e => e.tab)?.tab || FALLBACK_TAB;

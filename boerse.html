@@ -34,9 +34,8 @@
 <li>Limit-Orders: „kaufe, wenn der Kurs auf X fällt“ oder „verkaufe, wenn er auf X steigt“. Aufgeben geht auch nachts; ausgeführt wird beim ersten neuen Schlusskurs, der das Limit erreicht, zu diesem Kurs (mit Gebühr, wie jede Order). Höchstens 10 offene Orders.</li>
 <li>Dividenden: Zum Schlusskurs jeden Sonntag zahlt jede Serie pro Aktie einen Teil ihres Kurses, je nachdem wie gut ihr sie bewertet: ab 80 Punkten 2 %, ab 70 1,5 %, ab 60 1 %, ab 50 0,5 %. Wer leerverkauft hat, zahlt sie.</li>
 <li>Awards-Bonus: Beim Auflösen der Anime Awards gibt es 20 Taler für jede Kategorie, deren Gewinner deine 12 Punkte hatte (höchstens 400 Taler).</li>
-<li>Taler verdienen: Anime-Quiz und Cover-Rätsel bringen je 25 Taler bei 5/5 (12 Taler ab 3/5), Daily Wordle 10 / 20 / 35 Taler (Normal / Schwer / Extrem), das Inhalts-Rätsel 20 Taler im 1. Versuch (sonst 12 Taler). Dazu 3 Taler pro neuer Season-Preview-Stimme (bis 300 Taler), 25 Taler pro Troddl-Review und je 30 Taler für Prediction Jar und kompletten 4er-Draft im Season Club.</li>
-<li>Wettbüro – Season-Wetten (2 Phasen): <b>1) Ersteindruck (3-Wochen-Score)</b>: vor Season-Start und in Woche 1 auf den AniList-Score tippen, der nach 3 Wochen eingefroren und direkt ausgewertet wird. <b>2) Season-Ende</b>: vor Start und bis zum 3-Wochen-Freeze (Tag 21) auf die Wahrnehmung am Season-Ende wetten – als Verlauf vom eingefrorenen 3-Wochen-Score zum End-Score oder als Ziel-Score am Ende. Jeweils einzeln oder als 2–3er-Kombi (bis 15×), 10–500 Taler.</li>
-<li>Wettbüro – Tages-Wette: Während der Handelszeiten (8–24 Uhr) auf den nächsten Schlusskurs einer Serie tippen (Höher ↑ oder Tiefer ↓, Quote 1,9×, 10–150 Taler, bis zu 3 pro Tag). Bei unverändertem Kurs gibt es den Einsatz zurück.</li>
+<li>Taler verdienen: Anime-Quiz und Cover-Rätsel bringen je 25 Taler bei 5/5 (12 Taler ab 3/5), Daily Wordle 10 / 20 / 35 Taler (Normal / Schwer / Extrem), das Inhalts-Rätsel 20 Taler im 1. Versuch (sonst 12 Taler). Dazu 3 Taler pro neuer Season-Preview-Stimme (bis 300 Taler), 25 Taler pro Troddl-Review und je 30 Taler für Prediction Jar und die erste Draft-Liste im Season Club.</li>
+<li>Season-Wetten im Season Club (Tab „Wetten“), in der ersten Woche einer Season: eine große Wette auf den AniList-Score am Season-Ende (10–500 Taler) und eine kleine auf den Score nach 3 Wochen (10–100 Taler), je ein Tipp pro Wette. Der Einsatz kommt von deinem Börsen-Konto, Gewinne gehen dorthin zurück.</li>
 <li>Die Rangliste nach Depotwert sieht jede Person; wer was hält und gewettet hat, wird erst nach der Season gezeigt.</li>
 </ul>
 </details>
@@ -50,51 +49,8 @@
 </section>
 <section id="stockChartBox" class="boerse-chart-box" hidden><h2>Dein Depot</h2><div id="stockChart" class="boerse-chart"></div></section>
 <section id="stockBetBox" class="boerse-bets" hidden>
-<div class="boerse-bets-head"><h2>Wettbüro</h2><span id="stockBetBadge" class="boerse-hint"></span><button type="button" id="stockNextSeasonBtn" class="pill" hidden></button></div>
+<div class="boerse-bets-head"><h2>Season-Wetten</h2><span id="stockBetBadge" class="boerse-hint"></span><a class="pill" href="season-club.html#wetten">Zum Season Club →</a></div>
 <p id="stockBetNote" class="boerse-hint"></p>
-<div id="stockDailyCard" class="boerse-bet-card" hidden>
-<h3>Tages-Wette · Nächster Schlusskurs (1,9×)</h3>
-<p class="boerse-hint">Steigt oder fällt der nächste Schlusskurs? 10–150 Taler, bis zu 3 Wetten pro Tag. Bei Gleichstand gibt’s den Einsatz zurück.</p>
-<div class="boerse-bet-row">
-<select id="betDailyShow" class="pill" aria-label="Serie für Tages-Wette"></select>
-<div class="boerse-bet-dir" role="group" aria-label="Richtung">
-<button type="button" class="pill" data-daily-dir="up" aria-pressed="true">Höher ↑</button>
-<button type="button" class="pill" data-daily-dir="down" aria-pressed="false">Tiefer ↓</button>
-</div>
-<label class="boerse-bet-stake">Einsatz <input id="betDailyStake" class="pill" type="number" min="10" max="150" step="5" value="25" inputmode="numeric"></label>
-<button type="button" id="betDailyPlace" class="pill primary">Wetten</button>
-</div>
-<p id="betDailyHint" class="boerse-hint"></p>
-</div>
-<div id="stockSeasonCard" class="boerse-bet-card" hidden>
-<h3>Season-Wette · Wahrnehmung (AniList-Score)</h3>
-<div class="boerse-bet-dir" role="group" aria-label="Wett-Phase">
-<button type="button" class="pill" data-bet-phase="early" aria-pressed="true">1 · Ersteindruck (nach 3 Wochen)</button>
-<button type="button" class="pill" data-bet-phase="end" aria-pressed="false">2 · Season-Ende (End-Score &amp; Verlauf)</button>
-</div>
-<p id="betPhaseHint" class="boerse-hint"></p>
-<div class="boerse-bet-row">
-<input id="betScoreSearch" class="pill" type="search" placeholder="Serie filtern …" aria-label="Serie für Season-Wette filtern" autocomplete="off">
-<select id="betScoreShow" class="pill" aria-label="Serie für Season-Wette"></select>
-<select id="betScoreMarket" class="pill" aria-label="Wettart"><option value="trend">Verlauf (3 Wochen → Ende)</option><option value="target">Ziel-Score</option></select>
-<select id="betScorePick" class="pill" aria-label="Tipp"></select>
-<button type="button" id="betLegAdd" class="pill">+ Auf Wettschein</button>
-</div>
-<div id="betSlipBox" class="boerse-slip" hidden>
-<ol id="betSlipList"></ol>
-<div class="boerse-slip-foot">
-<label class="boerse-bet-stake">Einsatz <input id="betScoreStake" class="pill" type="number" min="10" max="500" step="10" value="50" inputmode="numeric"></label>
-<div class="boerse-quick-stakes">
-<button type="button" class="pill" data-quick-stake="25">25</button>
-<button type="button" class="pill" data-quick-stake="50">50</button>
-<button type="button" class="pill" data-quick-stake="100">100</button>
-<button type="button" class="pill" data-quick-stake="250">250</button>
-</div>
-<span id="betSlipCalc" class="boerse-slip-calc"></span>
-<button type="button" id="betScorePlace" class="pill primary">Wettschein abgeben</button>
-</div>
-</div>
-</div>
 <div id="stockMyBetsBox" class="boerse-my-bets" hidden>
 <h3>Deine Wetten</h3>
 <ol id="stockMyBets"></ol>

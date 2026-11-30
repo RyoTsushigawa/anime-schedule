@@ -102,26 +102,7 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 .boerse-bets { margin: 1.2rem 0; display: grid; gap: .7rem; }
 .boerse-bets-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }
 .boerse-bets-head h2 { margin: 0; }
-.boerse-bets-head #stockNextSeasonBtn { margin-left: auto; font-size: 12px; color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
-.boerse-bet-card { padding: .85rem .95rem; border: 1px solid var(--line); border-radius: 14px; background: var(--card); display: grid; gap: .55rem; }
-.boerse-bet-card h3 { margin: 0; font-size: 14px; }
-.boerse-bet-row { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
-.boerse-bet-row select { flex: 1 1 11rem; width: auto; max-width: min(100%, 20rem); text-overflow: ellipsis; }
-.boerse-bet-row input[type="search"] { flex: 0 1 10rem; min-width: 0; }
-.boerse-bet-dir { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
-.boerse-bet-dir button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 650; }
-.boerse-page .boerse-bet-stake { display: inline-flex; align-items: center; gap: .35rem; font-size: 12.5px; color: var(--muted); }
-.boerse-bet-stake input { width: 5.2rem; }
-.boerse-slip { padding-top: .55rem; border-top: 1px dashed var(--line); display: grid; gap: .5rem; }
-.boerse-slip ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; font-size: 13px; }
-.boerse-slip li { display: flex; align-items: center; gap: .5rem; padding: .35rem .55rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
-.boerse-slip li span { flex: 1; min-width: 0; }
-.boerse-slip li b { color: var(--accent); font-variant-numeric: tabular-nums; }
-.boerse-slip li button { padding: 0 .45rem; min-height: 0; font-size: 12px; }
-.boerse-slip-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .6rem; }
-.boerse-quick-stakes { display: inline-flex; gap: .25rem; }
-.boerse-quick-stakes button { padding: .2rem .5rem; font-size: 11.5px; }
-.boerse-slip-calc { margin-left: auto; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.boerse-bets-head a.pill { margin-left: auto; font-size: 12px; color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .boerse-my-bets { display: grid; gap: .4rem; }
 .boerse-my-bets h3 { margin: .2rem 0 0; font-size: 14px; }
 .boerse-my-bets ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; font-size: 13px; }
