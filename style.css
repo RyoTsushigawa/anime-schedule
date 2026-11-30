@@ -2298,3 +2298,12 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 .ann-set select { font: inherit; font-size: 11.5px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 3px 6px; }
 .ann-set select:disabled { opacity: .45; }
 .ann-hint { margin: 0; font-size: 11.5px; color: var(--muted); }
+/* Buttons, on every page: their content always sits in the middle (text, icon or both). New buttons use one of
+   these classes, or get the same centring; something hidden stays hidden. */
+button.pill, a.pill, .club-button, .header-nav-link { display: inline-flex; align-items: center; justify-content: center; gap: .4em; text-align: center; }
+.round, button.icon { display: inline-grid; place-items: center; text-align: center; }
+button.icon > svg, .round > svg { display: block; }
+.pill[hidden], .club-button[hidden], .header-nav-link[hidden], .round[hidden] { display: none !important; }
+/* small symbol buttons (✎ ✕ ♡ ⚙): the glyph in the optical middle */
+.ann-own button, .ann-gear, .boerse-keep { display: inline-grid; place-items: center; padding: 0; line-height: 1; }
+.ann-gear { width: 30px; height: 30px; }
