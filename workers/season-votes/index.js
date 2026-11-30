@@ -340,15 +340,17 @@ async function aniListViewer(env,token){
 }
 // Verify MAL's opaque session against the same authenticated /me endpoint used by the main page.
 // Never trust a local username or a client-supplied person as proof.
-async function malViewer(token){
+async function malViewer(token,env={}){
  let res;
+ // the MAL helper answers the site's own pages: a call from this Worker names the site as its origin, like the
+ // browser does; the reason in brackets (HTTP status or network error) says where a failed check broke
  try{
   res=await fetch('https://anime-schedule-mal.shigeruhagano.workers.dev/me',{
-   headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)
+   headers:{Authorization:'Bearer '+token,Origin:env.SITE_ORIGIN||'https://ryotsushigawa.github.io'},signal:AbortSignal.timeout(10000)
   });
- }catch{fail(503,'MyAnimeList-Anmeldung kann gerade nicht geprüft werden.');}
+ }catch(e){fail(503,'MyAnimeList-Anmeldung kann gerade nicht geprüft werden ('+(e?.name==='TimeoutError'?'Zeitüberschreitung':'keine Verbindung')+').');}
  if(res.status===401)fail(401,'MyAnimeList-Anmeldung abgelaufen: bitte neu verbinden.');
- if(!res.ok)fail(503,'MyAnimeList-Anmeldung kann gerade nicht geprüft werden.');
+ if(!res.ok)fail(503,'MyAnimeList-Anmeldung kann gerade nicht geprüft werden (HTTP '+res.status+').');
  const profile=await res.json().catch(()=>({}));
  if(!profile?.name||typeof profile.name!=='string')fail(503,'MyAnimeList hat keine Kontoidentität geliefert.');
  return profile.name;
@@ -365,7 +367,7 @@ async function verifiedPerson(request,env,claimed){
   const provider=malToken?'mal':'anilist';
   const selected=malToken||token;
   if(selected.length>4000)fail(400,'Ungültige Anmeldung.');
-  const name=provider==='mal'?await malViewer(selected):await aniListViewer(env,selected);
+  const name=provider==='mal'?await malViewer(selected,env):await aniListViewer(env,selected);
   const who=people.get(provider+':'+name.toLowerCase());
   if(!who)fail(403,'Das '+(provider==='mal'?'MyAnimeList':'AniList')+'-Konto '+name+' steht nicht in „Wer ist wer“.');
   if(who!==person)fail(403,'Mit dem Konto '+name+' kannst du nur als '+who+' handeln.');
@@ -1459,7 +1461,7 @@ async function scoutPerson(request,env){
  const provider=malToken?'mal':'anilist',selected=malToken||token;
  if(selected.length>4000)fail(400,'Ungültige Anmeldung.');
  const people=await accountPeople(env);
- const name=provider==='mal'?await malViewer(selected):await aniListViewer(env,selected);
+ const name=provider==='mal'?await malViewer(selected,env):await aniListViewer(env,selected);
  const who=people.get(provider+':'+name.toLowerCase());
  if(who!=='Rei'&&who!=='Ryo')fail(403,'Gegner-Scout ist nur für Rei und Ryo freigeschaltet.');
  return who;
