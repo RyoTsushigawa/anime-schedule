@@ -1584,15 +1584,16 @@ function renderBoerse(panel){
   const players=myPlayers(),mine=ranking.findIndex(r=>players.includes(r.person));
   panel.append(el('span','hub-discovery-kicker',name));
   if(mine>=0){
-    const r=ranking[mine],change=(r.value/cash-1)*100;
+    // the ranking goes by trading profit (Taler from games don't count)
+    const r=ranking[mine],profit=r.profit??r.value-cash,change=profit/cash*100;
     const big=el('p','hub-pulse-total','Platz '+(mine+1));big.append(el('span','',`von ${ranking.length} · ${r.person}`));panel.append(big);
-    const value=el('p','hub-boerse-value',taler(r.value)+' Taler ');
+    const value=el('p','hub-boerse-value',(profit<0?'−':'+')+taler(Math.abs(profit))+' Taler Handelsgewinn ');
     value.append(el('b',change>0?'up':change<0?'down':'',(change>0?'+':'')+change.toLocaleString('de-DE',{maximumFractionDigits:1})+' %'));
     panel.append(value);
   }else panel.append(el('p','hub-widget-muted',ranking.length?'Du hast in dieser Season noch nicht gehandelt.':'In dieser Season hat noch niemand gehandelt.'));
   if(ranking.length){
     const top=el('ol','hub-boerse-top');
-    for(const [i,r] of ranking.slice(0,3).entries()){const li=el('li',players.includes(r.person)?'is-me':'');li.append(el('span','',(i+1)+'. '+r.person),el('b','',taler(r.value)));top.append(li);}
+    for(const [i,r] of ranking.slice(0,3).entries()){const li=el('li',players.includes(r.person)?'is-me':'');const p=r.profit??r.value-cash;li.append(el('span','',(i+1)+'. '+r.person),el('b','',(p<0?'−':'+')+taler(Math.abs(p))));top.append(li);}
     panel.append(top);
   }
 }

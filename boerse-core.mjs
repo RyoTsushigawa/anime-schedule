@@ -124,9 +124,11 @@ export const isSunday = day => new Date(day + 'T12:00:00Z').getUTCDay() === 0;
 // the Awards bonus: Taler per category whose winner got your 12 points (paid at "Auflösen")
 export const AWARD_BONUS = 20, AWARD_BONUS_CAP = 400;
 
-// Season score bets: (1) 3-week perception (AniList score frozen after 3 weeks) & (2) end-of-season perception
-// (trend from 3-week frozen score -> end score, or end target score), plus daily close bets (next close up/down)
-export const BET_MIN = 10, BET_MAX = 500, BET_LIMIT = 15, BET_COMBO_MAX_LEGS = 3, BET_COMBO_MAX_ODDS = 15;
+// Season bets (Season Club), placed at the start of the season, one tip each: the big bet on a show's AniList score
+// at the end of the season and a small one on its score after 3 weeks (frozen then). Bets from before (trend and
+// combo bets, daily close bets) still settle as placed.
+// a small gamble, not a money press: at most 3 shows per person and season, modest stakes
+export const BET_MIN = 10, BET_MAX = 200, BET_EARLY_MAX = 50, BET_SHOWS = 3, BET_LIMIT = 15, BET_COMBO_MAX_LEGS = 3, BET_COMBO_MAX_ODDS = 15;
 export const DAILY_BET_MAX = 150, DAILY_BET_PER_DAY = 3, DAILY_BET_ODDS = 1.9;
 export const BET_EARLY_WINDOW_DAYS = 7, BET_FREEZE_DAYS = 21, BET_WINDOW_DAYS = BET_FREEZE_DAYS;
 export const BET_TRENDS = {
@@ -166,8 +168,9 @@ export function betWindow(season, now = Date.now()) {
     freezeAt,
     freezeDay: berlinDay(freezeAt),
     frozen: now >= freezeAt,
-    close: freezeAt,
-    open: now < freezeAt,
+    // both bets are made in the season's first week
+    close: earlyClose,
+    open: now < earlyClose,
   };
 }
 export function betLegOdds(leg) {

@@ -1,6 +1,6 @@
 import {solverOwner,solveWordle} from './wordle-solver.mjs';
 import {gameTaler} from '../../game-rewards.mjs';
-import {AWARD_BONUS,AWARD_BONUS_CAP,BET_MIN,BET_MAX,BET_LIMIT,BET_COMBO_MAX_LEGS,DAILY_BET_MAX,DAILY_BET_PER_DAY,DAILY_BET_ODDS,betWindow,betLegOdds,betComboOdds,evaluateBetLeg,betsLockedSum} from '../../boerse-core.mjs';
+import {AWARD_BONUS,AWARD_BONUS_CAP,BET_MIN,BET_MAX,BET_EARLY_MAX,BET_SHOWS,BET_LIMIT,betWindow,betLegOdds,betComboOdds,evaluateBetLeg,betsLockedSum} from '../../boerse-core.mjs';
 // Cloudflare Worker for Season Preview voting.
 // No browser-supplied member mapping, sheet range or anime row is trusted.
 const OPTIONS = ['Ja','Nein','Vielleicht','Demons','Allein','Wenn Belly dabei ist','Okinawa 3','Default'];
@@ -576,12 +576,16 @@ function awardWinners(ballots,extraIds=[]){
  }
  return won;
 }
+// Taler from outside trading (games, votes, reviews, the Club, the Awards bonus): counted in "earned", so the
+// ranking can show what trading made. Accounts from before the counter add up their (last 60) payouts once.
+const TRADE_PAYOUTS=new Set(['dividend','bet','bet_refund']);
+const earnedOf=a=>a.earned??cents((a.payouts||[]).filter(p=>!TRADE_PAYOUTS.has(p.kind)).reduce((n,p)=>n+(Number(p.amount)||0),0));
 function creditWallet(account, payout) {
  const payouts=[...(account.payouts||[])];
  const today=payout.kind==='vote' && payouts.findLast(entry=>entry.kind==='vote' && entry.day===payout.day);
  if(today) payouts[payouts.lastIndexOf(today)]={...today,amount:cents(today.amount+payout.amount),count:(today.count||1)+payout.count};
  else if(payout.amount) payouts.push(payout);
- return {...account,cash:cents((account.cash??STOCK_CASH)+payout.amount),payouts:payouts.slice(-60)};
+ return {...account,cash:cents((account.cash??STOCK_CASH)+payout.amount),earned:cents(earnedOf(account)+(Number(payout.amount)||0)),payouts:payouts.slice(-60)};
 }
 async function awardsReveal(body,env){
  const season=awardSeason(body.season),now=Number(env.TEST_NOW)||Date.now();
@@ -709,14 +713,17 @@ async function stocksGet(url,env,now,request){
  const accounts=await Promise.all(stored.map(async a=>{const r=catchUp(a,priced,window,today,bw);
   if(r.changed)await awardsStore(env).put('stock:'+season+':'+a.person,JSON.stringify(r.account));return r.account;}));
  const prices=latest(priced),person=str(url.searchParams.get('person'));
- const ranking=accounts.map(a=>({person:a.person,value:accountValue(a,prices)})).sort((x,y)=>y.value-x.value||x.person.localeCompare(y.person,'de'));
+ // ranked by trading profit: the account's value minus the start money and the Taler earned outside trading
+ const ranking=accounts.map(a=>{const value=accountValue(a,prices),earned=earnedOf(a);return {person:a.person,value,earned,profit:cents(value-STOCK_CASH-earned)};})
+  .sort((x,y)=>y.profit-x.profit||x.person.localeCompare(y.person,'de'));
  const betCount=accounts.reduce((n,a)=>n+(a.bets||[]).filter(b=>b.status==='open').length,0);
  // your own account only with your AniList login or PIN
- const me=person?await verifiedPerson(request,env,person):null;
+ // a login that can't be confirmed only leaves out your account (the reason comes back as meError)
+ let meError='';const me=person?await verifiedPerson(request,env,person).catch(e=>{meError=e.message||'Anmeldung nicht bestätigt.';return null;}):null;
  const mine=me?accounts.find(a=>a.person===me)||newAccount(me):null;
  return {season,...window,today,market:marketOpen(now),cash:STOCK_CASH,fee:STOCK_FEE,shortLimit:STOCK_SHORT,
   betting:{open:bw.open,close:new Date(bw.close).toISOString(),earlyOpen:bw.earlyOpen,earlyClose:new Date(bw.earlyClose).toISOString(),freezeDay:bw.freezeDay,frozen:bw.frozen},
-  betCount,ranking,
+  betCount,ranking,...(meError&&{meError}),
   account:mine?settled(mine,today):null,
   ...(window.over&&{portfolios:accounts.map(a=>({person:a.person,holdings:a.holdings||{},trades:a.trades||[],...(a.bets?.length&&{bets:a.bets})}))})};
 }
@@ -924,58 +931,43 @@ async function stocksOrder(body,env,now,request,cancel){
  await store.put(key,JSON.stringify(next));
  return {ok:true,account:settled(next,today)};
 }
-// Season score bets: phase 'early' (3-week frozen score) & phase 'end' (3-week->end trend or end target score), plus daily close bets
+// Season bets (Season Club): at the start of the season, one tip per bet: phase 'end' (the big one: the AniList
+// score at the end of the season) or 'early' (the small one: the score after 3 weeks), each at most once per show.
+// The stake comes from the season's Börse account. Daily close bets are no longer taken (open ones still settle).
 async function stocksBet(body,env,now,request){
  const season=stockSeason(body.season),person=await verifiedPerson(request,env,body.person),type=str(body.type);
  const stake=Number(body.stake);
- if(!['score','daily'].includes(type))fail(400,'Unbekannte Wettart.');
+ if(type==='daily')fail(410,'Tages-Wetten gibt es nicht mehr.');
+ if(type!=='score')fail(400,'Unbekannte Wettart.');
  if(!Number.isInteger(stake)||stake<BET_MIN)fail(400,'Mindesteinsatz sind '+BET_MIN+' Taler.');
  const today=berlinDay(now),window=stockWindow(season,now),bw=betWindow(season,now),store=awardsStore(env),key='stock:'+season+':'+person;
  const priced=await stockPrices(env,season).catch(()=>({days:[],shows:{}}));
  let {account:a}=catchUp(JSON.parse(await store.get(key)||'null')||newAccount(person),priced,window,today,bw);
  a=settled(a,today);
+ const phase=str(body.phase)||'end';
+ if(!['early','end'].includes(phase))fail(400,'Unbekannte Wett-Phase.');
+ if(!bw?.open)fail(409,'Die Season-Wetten für '+season+' sind geschlossen: gewettet wird in der ersten Woche der Season.');
+ const max=phase==='early'?BET_EARLY_MAX:BET_MAX;
+ if(stake>max)fail(400,'Höchsteinsatz für die '+(phase==='early'?'3-Wochen-Wette':'Season-Ende-Wette')+' sind '+max+' Taler.');
  if(stake>a.cash+1e-9)fail(400,'Nicht genug verfügbare Taler (Verkäufe werden erst am nächsten Tag gutgeschrieben).');
- let bet;
- if(type==='score'){
-  const phase=str(body.phase)||'end';
-  if(!['early','end'].includes(phase))fail(400,'Unbekannte Wett-Phase.');
-  if(phase==='early'&&!bw?.earlyOpen)fail(409,'3-Wochen-Wetten für '+season+' sind bereits geschlossen.');
-  if(phase==='end'&&!bw?.open)fail(409,'Season-Ende-Wetten für '+season+' sind bereits geschlossen.');
-  if(stake>BET_MAX)fail(400,'Höchsteinsatz für eine Season-Wette sind '+BET_MAX+' Taler.');
-  if((a.bets||[]).filter(b=>b.status==='open'&&b.type==='score').length>=BET_LIMIT)fail(429,'Höchstens '+BET_LIMIT+' offene Season-Wetten.');
-  if(!Array.isArray(body.legs)||!body.legs.length||body.legs.length>BET_COMBO_MAX_LEGS)fail(400,'Wähle 1 bis '+BET_COMBO_MAX_LEGS+' Tipps für deinen Wettschein.');
-  const seenShows=new Set(),cleanLegs=[];
-  for(const raw of body.legs){
-   if(!raw||typeof raw!=='object')fail(400,'Ungültiger Tipp.');
-   const title=awardTitle(raw.title);
-   if(!title)fail(400,'Serie fehlt.');
-   const showKey=normShow(title);
-   if(seenShows.has(showKey))fail(400,'In einer Kombi-Wette darf jede Serie nur einmal vorkommen.');
-   seenShows.add(showKey);
-   const kind=str(raw.kind);
-   if(phase==='early'&&kind==='trend')fail(400,'Für die 3-Wochen-Wette bitte einen Ziel-Score wählen.');
-   const mediaId=Number.isSafeInteger(Number(raw.mediaId))&&Number(raw.mediaId)>0?Number(raw.mediaId):undefined;
-   const leg=kind==='trend'?{title,kind,pick:str(raw.pick),...(mediaId&&{mediaId})}:(kind==='over'||kind==='under')?{title,kind,target:Number(raw.target),...(mediaId&&{mediaId})}:null;
-   const odds=leg?betLegOdds(leg):null;
-   if(!odds)fail(400,'Ungültige Wett-Auswahl.');
-   cleanLegs.push({...leg,odds});
-  }
-  const odds=betComboOdds(cleanLegs);
-  bet={id:'b_'+crypto.randomUUID().replace(/-/g,'').slice(0,8),type:'score',phase,placed:today,stake,odds,potential:cents(stake*odds),legs:cleanLegs,status:'open'};
- }else{
-  if(!window.open)fail(409,'Für diese Season wird gerade nicht gehandelt.');
-  if(!marketOpen(now))fail(409,'Tages-Wetten gehen nur während der Börsenzeiten (8 bis 24 Uhr).');
-  if(stake>DAILY_BET_MAX)fail(400,'Höchsteinsatz für eine Tages-Wette sind '+DAILY_BET_MAX+' Taler.');
-  const todayDaily=(a.bets||[]).filter(b=>b.type==='daily'&&b.placed===today);
-  if(todayDaily.length>=DAILY_BET_PER_DAY)fail(429,'Höchstens '+DAILY_BET_PER_DAY+' Tages-Wetten pro Tag.');
-  const title=awardTitle(body.title),pick=str(body.pick);
-  if(!['up','down'].includes(pick))fail(400,'Wähle steigend oder fallend.');
-  if(todayDaily.some(b=>b.title===title))fail(409,'Auf diese Serie hast du heute schon getippt.');
-  const show=priced.shows?.[title],afterDay=priced.days?.[priced.days.length-1];
-  if(!show?.closes?.length||!afterDay)fail(400,'Für diese Serie gibt es noch keinen Schlusskurs.');
-  const refClose=show.closes[show.closes.length-1];
-  bet={id:'b_'+crypto.randomUUID().replace(/-/g,'').slice(0,8),type:'daily',placed:today,afterDay,title,pick,refClose,stake,odds:DAILY_BET_ODDS,potential:cents(stake*DAILY_BET_ODDS),status:'open'};
- }
+ if((a.bets||[]).filter(b=>b.status==='open'&&b.type==='score').length>=BET_LIMIT)fail(429,'Höchstens '+BET_LIMIT+' offene Season-Wetten.');
+ const raw=Array.isArray(body.legs)&&body.legs.length===1?body.legs[0]:body.leg;
+ if(!raw||typeof raw!=='object'||(Array.isArray(body.legs)&&body.legs.length!==1))fail(400,'Eine Season-Wette hat genau einen Tipp.');
+ const title=awardTitle(raw.title);
+ if(!title)fail(400,'Serie fehlt.');
+ const kind=str(raw.kind);
+ if(kind!=='over'&&kind!=='under')fail(400,'Bitte einen Ziel-Score wählen.');
+ const mediaId=Number.isSafeInteger(Number(raw.mediaId))&&Number(raw.mediaId)>0?Number(raw.mediaId):undefined;
+ const leg={title,kind,target:Number(raw.target),...(mediaId&&{mediaId})},odds=betLegOdds(leg);
+ if(!odds)fail(400,'Ungültige Wett-Auswahl.');
+ const singles=(a.bets||[]).filter(b=>b.type==='score'&&(b.legs||[]).length===1);
+ const sameShow=b=>(mediaId&&b.legs[0].mediaId===mediaId)||normShow(b.legs[0].title)===normShow(title);
+ const same=b=>sameShow(b)&&(b.phase==='early')===(phase==='early');
+ // a small gamble: bets on at most BET_SHOWS different shows per season
+ if(!singles.some(sameShow)&&new Set(singles.map(b=>normShow(b.legs[0].title))).size>=BET_SHOWS)
+  fail(409,'Du wettest schon auf '+BET_SHOWS+' Anime dieser Season: mehr gibt es nicht.');
+ if(singles.some(same))fail(409,'Auf '+title+' hast du schon eine '+(phase==='early'?'3-Wochen-Wette':'Season-Ende-Wette')+'.');
+ const bet={id:'b_'+crypto.randomUUID().replace(/-/g,'').slice(0,8),type:'score',phase,placed:today,stake,odds,potential:cents(stake*odds),legs:[{...leg,odds}],status:'open'};
  const next={...a,person,cash:cents(a.cash-stake),bets:[...(a.bets||[]),bet].slice(-60)};
  await store.put(key,JSON.stringify(next));
  return {ok:true,bet,account:settled(next,today)};

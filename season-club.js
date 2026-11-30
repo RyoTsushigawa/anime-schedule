@@ -65,10 +65,9 @@ async function request(kind,body){
  return safeError(res);
 }
 function toggleTab(which){
- const jarActive=which==='jar';
- $('jarPanel').hidden=!jarActive;$('draftPanel').hidden=jarActive;
- $('tabJar').setAttribute('aria-selected',String(jarActive));
- $('tabDraft').setAttribute('aria-selected',String(!jarActive));
+ for(const [tab,panel,name] of [['tabJar','jarPanel','jar'],['tabDraft','draftPanel','draft'],['tabBets','betsPanel','bets']]){
+  $(panel).hidden=which!==name;$(tab).setAttribute('aria-selected',String(which===name));
+ }
 }
 function drawJar(){
  const key=selectedSeason(),locked=Date.now()>=seasonStart(key),revealed=Date.now()>=seasonEnd(key);
@@ -267,21 +266,111 @@ function drawDraftSave(){
  hint.textContent=problem;
  retry.hidden=!api||clubConnected;
 }
+
+// Season bets: at the start of the season, one tip each: the big bet on the AniList score at the end of the season,
+// the small one on the score after 3 weeks. Stakes and winnings: the season's Börse account (votes helper /stocks).
+// The targets and odds are the Börse's (boerse-core.mjs BET_TARGET_OPTIONS; a test keeps them equal).
+const BET_TARGETS=[['over',70,1.6],['over',75,1.9],['over',80,2.6],['over',85,4],['under',75,1.6],['under',70,1.8],['under',65,2.2],['under',60,3.4]];
+const BET_LIMITS={end:200,early:50},BET_MIN=10,BET_SHOWS=3;
+let stocks=null,betsError='';
+const taler=n=>(Math.round(Number(n)*100)/100).toLocaleString('de-DE',{maximumFractionDigits:2});
+const targetLabel=(kind,target)=>(kind==='over'?'Mindestens ':'Unter ')+target+' %';
+function betShows(key){
+ const seen=new Map();
+ for(const x of catalog[key]||[]){if(x.short)continue;const title=String(x.english||x.romaji||'').trim(),id=idOf(x);if(title&&!seen.has(title))seen.set(title,{title,id});}
+ return [...seen.values()].sort((a,b)=>a.title.localeCompare(b.title,'de'));
+}
+async function loadBets(){
+ stocks=null;betsError='';
+ if(!api)return;
+ try{
+  const url=api+'/stocks?season='+encodeURIComponent(yearSeason(selectedSeason()))+(person&&Identity.canAct(person)?'&person='+encodeURIComponent(person):'');
+  stocks=await safeError(await fetch(url,{headers:groupHeaders(),cache:'no-store'}));
+ }catch(error){betsError=error.message;}
+}
+function drawBets(){
+ const key=selectedSeason(),b=stocks?.betting,open=!!b?.open,verified=!!person&&Identity.canAct(person),account=stocks?.account;
+ const closeDay=b?new Date(Date.parse(b.close)-1).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'short',day:'numeric',month:'short'}):'';
+ $('betsTimer').textContent=!stocks?'Season-Wetten: Daten werden geladen …'
+  :open?'✦ Wetten offen bis '+closeDay+' (Ende der ersten Season-Woche) · Auswertung nach 3 Wochen und am Season-Ende.'
+  :'🔒 Die Season-Wetten für '+yearSeason(key)+' sind geschlossen. Gewettet wird bis zum Ende der ersten Season-Woche.';
+ const wallet=$('betsWallet');wallet.replaceChildren();
+ const pill=text=>{const x=document.createElement('span');x.textContent=text;wallet.append(x);};
+ if(account)pill('Verfügbar: '+taler(account.cash)+' Taler');
+ const betOn=new Set((account?.bets||[]).filter(x=>x.type==='score'&&x.legs?.length===1).map(x=>x.legs[0].title));
+ if(account)pill('Wetten auf '+betOn.size+' von '+BET_SHOWS+' Anime');
+ if(stocks?.betCount)pill(stocks.betCount+' offene '+(stocks.betCount===1?'Wette':'Wetten')+' in der Gruppe');
+ const shows=betShows(key),select=$('betShow'),prev=select.value;
+ const mine=(account?.bets||[]).filter(x=>x.type==='score');
+ const has=(title,id,phase)=>mine.some(x=>(x.phase==='early')===(phase==='early')&&x.legs?.length===1&&(x.legs[0].title===title||(id&&x.legs[0].mediaId===id)));
+ select.replaceChildren(...shows.map(x=>new Option(x.title+(has(x.title,x.id,'end')||has(x.title,x.id,'early')?' ✓':''),x.title)));
+ if(shows.some(x=>x.title===prev))select.value=prev;
+ const show=shows.find(x=>x.title===select.value);
+ const can=open&&verified&&!!account&&!!show;
+ for(const card of document.querySelectorAll('.club-bet-card')){
+  const phase=card.dataset.phase,pick=card.querySelector('[data-pick]'),stake=card.querySelector('[data-stake]');
+  if(!pick.options.length)pick.replaceChildren(...BET_TARGETS.map(([kind,target,odds])=>new Option(targetLabel(kind,target)+' ('+taler(odds)+'×)',kind+':'+target)));
+  const odds=BET_TARGETS.find(([k,t])=>k+':'+t===pick.value)?.[2]||0,amount=Math.round(Number(stake.value)||0);
+  const done=show&&has(show.title,show.id,phase),max=BET_LIMITS[phase];
+  const full=show&&!has(show.title,show.id,'end')&&!has(show.title,show.id,'early')&&betOn.size>=BET_SHOWS;
+  const problem=done?'Auf diesen Anime hast du diese Wette schon.':full?'Du wettest schon auf '+BET_SHOWS+' Anime: mehr gibt es nicht.':amount<BET_MIN||amount>max?'Einsatz: '+BET_MIN+' bis '+max+' Taler.':account&&amount>account.cash?'Nicht genug verfügbare Taler.':'';
+  card.querySelector('[data-calc]').textContent=problem||('Möglicher Gewinn: '+taler(amount*odds)+' Taler');
+  pick.disabled=stake.disabled=!can||done||full;
+  card.querySelector('[data-place]').disabled=!can||!!problem;
+ }
+ $('betsHint').textContent=betsError?'Season-Wetten nicht erreichbar: '+betsError
+  :!person?'Bitte oben zuerst „Du bist“ auswählen.'
+  :!verified?'Bitte deine Identität oben bestätigen oder dein verbundenes Konto auf der Hauptseite anmelden.'
+  :stocks?.meError?'Dein Konto konnte nicht geladen werden: '+stocks.meError:'';
+ const list=$('betsMine');list.replaceChildren();
+ for(const x of [...mine].reverse()){
+  const li=document.createElement('li');li.className=x.status;
+  const legs=x.legs||[],what=legs.map(l=>l.title+': '+(l.kind==='trend'?'Verlauf':targetLabel(l.kind,l.target))).join(' + ');
+  const head=document.createElement('b');head.textContent=(x.phase==='early'?'⏱ 3 Wochen':'🏁 Season-Ende')+' · '+what;
+  const state=document.createElement('span');
+  state.className=x.status==='won'?'up':x.status==='lost'?'down':'';
+  state.textContent=x.status==='won'?'Gewonnen +'+taler(x.payout)+' Taler':x.status==='lost'?'Verloren (−'+taler(x.stake)+')':x.status==='void'?'Erstattet ('+taler(x.payout)+')':'Offen · möglich '+taler(x.potential)+' Taler';
+  const small=document.createElement('small');
+  const score=legs.length===1?(x.phase==='early'?legs[0].earlyScore:legs[0].endScore):null;
+  small.textContent=taler(x.stake)+' Taler zu '+taler(x.effectiveOdds||x.odds)+'×'+(score!=null?' · Score '+score+' %':'')+' · '+(x.settledDay?'ausgewertet':x.phase==='early'?'Auswertung nach 3 Wochen':'Auswertung am Season-Ende');
+  li.append(head,state,small);list.append(li);
+ }
+ if(!list.children.length){const li=document.createElement('li');li.textContent=verified?'Noch keine Wetten für '+yearSeason(key)+'.':'Bestätige deine Identität, um deine Wetten zu sehen.';list.append(li);}
+}
+async function placeBet(card){
+ const phase=card.dataset.phase,show=betShows(selectedSeason()).find(x=>x.title===$('betShow').value);
+ const [kind,target]=card.querySelector('[data-pick]').value.split(':'),stake=Math.round(Number(card.querySelector('[data-stake]').value)||0);
+ if(!show||!person||!Identity.canAct(person))return;
+ if(!confirm((phase==='early'?'3-Wochen-Wette':'Season-Ende-Wette')+' auf '+show.title+': '+targetLabel(kind,Number(target))+' mit '+stake+' Taler?'))return;
+ card.querySelector('[data-place]').disabled=true;
+ try{
+  const res=await fetch(api+'/stocks/bet',{method:'POST',headers:groupHeaders(true),body:JSON.stringify({season:yearSeason(selectedSeason()),person,type:'score',phase,stake,
+   legs:[{title:show.title,...(show.id&&{mediaId:show.id}),kind,target:Number(target)}]})});
+  const data=await safeError(res);
+  stocks={...stocks,account:data.account,betCount:(stocks?.betCount||0)+1};
+  status('Wette abgegeben: '+show.title+', '+targetLabel(kind,Number(target))+' · möglicher Gewinn '+taler(data.bet.potential)+' Taler.');
+ }catch(error){status('Nicht gewettet: '+error.message);}
+ drawBets();
+}
+for(const card of document.querySelectorAll('.club-bet-card')){
+ card.querySelector('[data-pick]').onchange=card.querySelector('[data-stake]').oninput=()=>drawBets();
+ card.querySelector('[data-place]').onclick=()=>placeBet(card);
+}
 async function load(){
  if(updating)return;updating=true;
  status('Lade Gruppenspiele …');
  clubConnected=false;clubConnectionError='';
- catalogFor(selectedSeason());scoreCache.clear();draft=null;
- drawDraft();
+ catalogFor(selectedSeason());scoreCache.clear();draft=null;stocks=null;
+ drawDraft();drawBets();
  try{
   if(!api)throw Error('Der Season-Worker ist nicht konfiguriert.');
-  const [j,d]=await Promise.all([request('jar'),request('draft')]);
+  const [j,d]=await Promise.all([request('jar'),request('draft'),loadBets()]);
   jar=j;draft=d;clubConnected=true;
-  drawJar();drawDraft();
+  drawJar();drawDraft();drawBets();
   status('Aktueller Gruppenstand geladen · '+yearSeason(selectedSeason()));
   void loadScores();
  }catch(error){
-  clubConnected=false;clubConnectionError=error.message;drawJar();drawDraft();
+  clubConnected=false;clubConnectionError=error.message;drawJar();drawDraft();drawBets();
   if(error.status===401){Identity.askGroupCode($('clubAccess'),()=>load());status('Gruppencode benötigt. Bitte denselben Code wie in Season Preview eingeben.');}
   else status('Gruppenspiele noch nicht erreichbar: '+error.message+(error.status===404?' · Der Worker muss zuerst aktualisiert werden.':''));
   $('jarSave').disabled=true;drawDraft();
@@ -314,7 +403,7 @@ async function start(){
  catalog=data?.seasons||{};sequelIds=sequels?.seasons||{};
  const now=Date.now();
  const keys=Object.keys(catalog).filter(key=>/^(winter|spring|summer|fall)-\d{4}$/.test(key)).sort((a,b)=>seasonStart(a)-seasonStart(b));
- const next=keys.find(key=>seasonStart(key)>now&&catalog[key]?.length)||keys.findLast(key=>catalog[key]?.length);
+ const next=keys.find(key=>seasonStart(key)+7*86400000>now&&catalog[key]?.length)||keys.findLast(key=>catalog[key]?.length);
  for(const key of keys.filter(key=>catalog[key]?.length))$('clubSeason').add(new Option(yearSeason(key),key));
  $('clubSeason').value=next||'';
  const settings=await config();api=settings.previewVotesUrl||'';
@@ -323,6 +412,9 @@ async function start(){
 }
 $('tabJar').onclick=()=>toggleTab('jar');
 $('tabDraft').onclick=()=>toggleTab('draft');
+$('tabBets').onclick=()=>toggleTab('bets');
+$('betShow').onchange=()=>drawBets();
+if(location.hash==='#wetten')toggleTab('bets');else if(location.hash==='#draft')toggleTab('draft');
 $('clubPerson').onchange=()=>{renderIdentity();load();};
 $('clubSeason').onchange=()=>load();
 $('clubReload').onclick=()=>load();
