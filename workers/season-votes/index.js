@@ -1511,6 +1511,40 @@ function berlinDayEnd(now,days){
 function boardUntil(choice,now){
  return choice==='evening'?berlinDayEnd(now,0):choice==='tomorrow'?berlinDayEnd(now,1):choice==='week'?berlinDayEnd(now,7):berlinDayEnd(now,30);
 }
+// Ankündigungen (the bell in the Plan's and the Hub's header): a short list the owner (BOARD_OWNER) curates by
+// hand: title, text, an optional start and end day (Berlin), an optional link on the site and who it is for
+// ("all", or "editors": only shown in browsers with Guckplan editing rights; a display filter, nothing secret).
+// One record in KV ("announcements"); an item is shown from its start day until its end day.
+const ANN_MAX=30,ANN_DAY=/^\d{4}-\d{2}-\d{2}$/;
+async function announcements(env){return JSON.parse(await awardsStore(env).get('announcements')||'[]');}
+function annVisible(item,today){return (!item.from||item.from<=today)&&(!item.until||item.until>=today);}
+function annClean(raw){
+ if(!raw||typeof raw!=='object')fail(400,'Ungültige Ankündigung.');
+ const title=str(raw.title),text=str(raw.text),from=str(raw.from),until=str(raw.until),link=str(raw.link),audience=str(raw.audience)||'all';
+ if(!title||title.length>80||/[<>]/.test(title))fail(400,'Titel fehlt oder ist zu lang (höchstens 80 Zeichen).');
+ if(text.length>280||/[<>]/.test(text))fail(400,'Text höchstens 280 Zeichen.');
+ for(const d of [from,until])if(d&&!ANN_DAY.test(d))fail(400,'Ungültiges Datum.');
+ if(from&&until&&until<from)fail(400,'Das Ende liegt vor dem Anfang.');
+ // links stay on the site: a page of it (season-club.html, boerse.html#…) or the site's own address
+ if(link&&!(/^[a-z0-9-]+\.html(?:[?#][^\s<>"]*)?$/i.test(link)||/^\.\/(?:\?[^\s<>"]*)?$/.test(link)))fail(400,'Links nur auf Seiten des Plans (z. B. season-club.html).');
+ if(!['all','editors'].includes(audience))fail(400,'Unbekannte Zielgruppe.');
+ return {title,...(text&&{text}),...(from&&{from}),...(until&&{until}),...(link&&{link}),audience};
+}
+async function announcementsPost(body,request,env,now){
+ const person=await verifiedPerson(request,env,body.person);
+ if(person!==BOARD_OWNER)fail(403,'Ankündigungen schreibt nur '+BOARD_OWNER+'.');
+ let list=await announcements(env);
+ if(body.action==='delete')list=list.filter(a=>a.id!==str(body.id));
+ else{
+  const item=annClean(body.item),id=str(body.id);
+  if(id){const at=list.findIndex(a=>a.id===id);if(at<0)fail(404,'Diese Ankündigung gibt es nicht mehr.');list[at]={...list[at],...item,id,edited:new Date(now).toISOString()};}
+  else{if(list.length>=ANN_MAX)fail(429,'Höchstens '+ANN_MAX+' Ankündigungen; lösch alte zuerst.');list.unshift({...item,id:crypto.randomUUID().slice(0,10),at:new Date(now).toISOString()});}
+ }
+ // what has ended more than 30 days ago goes
+ const old=berlinDay(now-30*86400000);list=list.filter(a=>!a.until||a.until>=old);
+ await awardsStore(env).put('announcements',JSON.stringify(list));
+ return {ok:true,items:list};
+}
 async function boardNotes(env,now){
  const store=awardsStore(env),notes=[];
  let cursor;
@@ -1668,6 +1702,21 @@ const handler = {
     return json({ok:true,person,preferences},200,cors);
    }
 
+   if(request.method==='GET'&&path==='/announcements'){
+    await authorized(request,env);
+    const now=Number(env.TEST_NOW)||Date.now(),today=berlinDay(now),list=await announcements(env);
+    // the owner sees everything (also what starts later or has ended), everyone else what is on today
+    const url=new URL(request.url),claimed=str(url.searchParams.get('person'));
+    const owner=claimed===BOARD_OWNER&&await verifiedPerson(request,env,claimed).then(()=>true,()=>false);
+    return json({items:owner?list:list.filter(a=>annVisible(a,today)),owner:BOARD_OWNER,today},200,cors);
+   }
+   if(request.method==='POST'&&path==='/announcements'){
+    const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(await announcementsPost(body,request,env,Number(env.TEST_NOW)||Date.now()),200,cors);
+   }
    if(request.method==='GET'&&path==='/board'){
     await authorized(request,env);
     const now=Number(env.TEST_NOW)||Date.now();
@@ -1829,7 +1878,7 @@ const handler = {
 const ledgerPaths = new Set(['/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
  '/awards/custom','/awards/custom/remove',
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
- '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
+ '/announcements','/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
  '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/reset']);
 const ledgerRecord = key => /^(stock|flow|earnvote|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report):/.test(key);
 
