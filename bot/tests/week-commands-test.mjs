@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mergeText, planUpdates, weekdayOf } from '../features/week-commands.js';
+// /montag … /sonntag follow the site's plan; your own text below a line "---" stays.
+test('the plan replaces the top, your own text below --- stays', () => {
+  assert.equal(mergeText('alter Plan', 'Am Montag stehen an:\n\n19:00 Witch'), 'Am Montag stehen an:\n\n19:00 Witch');
+  assert.equal(mergeText('alter Plan\n---\nBringt Snacks mit!', 'Neu'), 'Neu\n\n---\nBringt Snacks mit!');
+  assert.equal(mergeText('x\n--- \n\nZeile 1\nZeile 2', 'Plan'), 'Plan\n\n---\nZeile 1\nZeile 2', 'a trailing space after --- counts');
+  assert.equal(mergeText('x\n---\n' + 'a'.repeat(1999), 'Plan'), null, 'too long for Discord: left alone');
+});
+test('only existing weekday commands, only when something changed', () => {
+  assert.equal(weekdayOf('2026-11-30'), 'montag');
+  assert.equal(weekdayOf('2026-12-06'), 'sonntag');
+  const commands = [{ name: 'montag', text: 'Am Montag stehen an:\n\n19:00 Witch\n\n---\nSnacks' }, { name: 'dienstag', text: 'alt' }, { name: 'help', text: 'x' }];
+  const days = { '2026-11-30': 'Am Montag stehen an:\n\n19:00 Witch', '2026-12-01': 'Am Dienstag steht nichts an.', '2026-12-02': 'Am Mittwoch stehen an: …', 'bad': 'x' };
+  assert.deepEqual(planUpdates(days, commands), { dienstag: 'Am Dienstag steht nichts an.' });
+});
