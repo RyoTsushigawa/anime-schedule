@@ -71,6 +71,9 @@
   // the Guckplan gaps: worked out where the Plan is loaded (common.js), remembered for the Hub
   async function loadGaps(who) {
     const key = 'notify.gaps:' + who;
+    // the Guckplan is big: worked out at most every 6 hours (the Plan has it loaded anyway)
+    let kept = null; try { kept = JSON.parse(get(key) || 'null'); } catch {}
+    if (kept?.at && Date.now() - kept.at < 6 * 3600000) return kept;
     if (typeof guckplanTabs === 'function' && typeof loadPlan === 'function' && typeof tabFor === 'function') {
       try {
         const tabs = await guckplanTabs(), now = Date.now();
@@ -78,7 +81,7 @@
         const tab = tabs.find(t => t.start <= now + 3 * 86400000) || tabFor(tabs, now);
         const plan = await loadPlan(tab), cols = (plan.columns || []).map(c => c.name);
         const column = Object.entries(SHARED).find(([c, ps]) => ps.includes(who) && cols.includes(c))?.[0] || who;
-        const g = { season: typeof tabSeason === 'function' ? tabSeason(tab) : tab.name.replace(/^Guckplan\s+/i, ''), start: tab.start, missing: N.gaps(plan, column) };
+        const g = { season: typeof tabSeason === 'function' ? tabSeason(tab) : tab.name.replace(/^Guckplan\s+/i, ''), start: tab.start, missing: N.gaps(plan, column), at: Date.now() };
         put(key, JSON.stringify(g));
         return g;
       } catch {}
@@ -116,8 +119,19 @@
       stocks: stocksForBets && { ...stocksForBets, season: s.cur }, currentStocks: stocks && { ...stocks, season: s.cur }, halted, board: board?.notes || [], lastAwards,
       title: id => catalog.get(id) || 'Anime #' + id }, now);
   }
-  async function load() {
+  // what the bell found is kept 10 minutes in this browser: opening pages doesn't ask the helper again and again
+  const CACHE = 'notify.cache', FRESH = 10 * 60000;
+  async function load(force = false) {
     if (!code()) { bell.hidden = true; return; }
+    if (typeof Identity !== 'undefined') await Identity.ready.catch(() => {});
+    if (!force) {
+      let c = null; try { c = JSON.parse(get(CACHE) || 'null'); } catch {}
+      if (c && Date.now() - c.at < FRESH && c.who === (ownerLogin() ? OWNER + '*' : '') + me()) {
+        owner = ownerLogin(); person = me(); prefs = N.merge(c.prefs); announcements = c.announcements || []; personal = c.personal || [];
+        if (!api) api = c.api || '';
+        mark(); if (!pop.hidden) draw(); return;
+      }
+    }
     if (!api) {
       api = 'https://anime-season-preview-votes.shigeruhagano.workers.dev';
       try { const c = await (await fetch('config.json', { cache: 'no-cache' })).json(); if (/^https:\/\//.test(c?.previewVotesUrl || '')) api = c.previewVotesUrl.replace(/\/$/, ''); } catch {}
@@ -132,9 +146,11 @@
       announcements = Array.isArray(data.items) ? data.items : [];
     } catch { announcements = []; }
     await loadPersonal().catch(() => { personal = []; });
+    put(CACHE, JSON.stringify({ at: Date.now(), who: (owner ? OWNER + '*' : '') + person, api, prefs, announcements, personal }));
     mark();
     if (!pop.hidden) draw();
   }
+  const forget = () => { try { localStorage.removeItem(CACHE); } catch {} };
   function listView() {
     const old = seen(), items = visible();
     const form = editing ? `<form class="ann-form">
@@ -181,6 +197,7 @@
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
     announcements = data.items || announcements;
+    forget();
   }
   bell.addEventListener('click', () => open(pop.hidden));
   // (composedPath: a button inside the panel may already be replaced by the time the click gets here)
@@ -211,7 +228,7 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
         prefs = N.merge(data.prefs); savedPrefs = true; message = 'Gespeichert.'; view = 'list';
-        await loadPersonal().catch(() => {}); mark();
+        forget(); await load(true);
       } catch (err) { message = 'Nicht gespeichert: ' + err.message; }
       draw();
       return;
@@ -221,6 +238,6 @@
     draw();
   });
   load();
-  setInterval(load, 15 * 60000);
-  addEventListener('storage', e => { if (['previewGroupCode', 'anilistAccounts', 'malAccounts', 'ownPerson'].includes(e.key)) load(); });
+  setInterval(() => load(), 30 * 60000);
+  addEventListener('storage', e => { if (['previewGroupCode', 'anilistAccounts', 'malAccounts', 'ownPerson'].includes(e.key)) { forget(); load(true); } });
 })();

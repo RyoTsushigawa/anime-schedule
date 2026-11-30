@@ -364,7 +364,7 @@ async function load(){
  drawDraft();drawBets();
  try{
   if(!api)throw Error('Der Season-Worker ist nicht konfiguriert.');
-  const [j,d]=await Promise.all([request('jar'),request('draft'),loadBets()]);
+  const [j,d]=await Promise.all([request('jar'),request('draft'),$('betsPanel').hidden?null:loadBets()]);
   jar=j;draft=d;clubConnected=true;
   drawJar();drawDraft();drawBets();
   status('Aktueller Gruppenstand geladen · '+yearSeason(selectedSeason()));
@@ -412,7 +412,8 @@ async function start(){
 }
 $('tabJar').onclick=()=>toggleTab('jar');
 $('tabDraft').onclick=()=>toggleTab('draft');
-$('tabBets').onclick=()=>toggleTab('bets');
+// the Börse is asked only once the bets are opened (it is the busiest part of the helper)
+$('tabBets').onclick=async()=>{toggleTab('bets');if(!stocks&&api&&clubConnected){await loadBets();drawBets();}};
 $('betShow').onchange=()=>drawBets();
 if(location.hash==='#wetten')toggleTab('bets');else if(location.hash==='#draft')toggleTab('draft');
 $('clubPerson').onchange=()=>{renderIdentity();load();};

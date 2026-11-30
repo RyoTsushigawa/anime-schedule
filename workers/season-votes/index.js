@@ -774,6 +774,12 @@ const seasonValue=(a,prices,over,going)=>{
 const seasonProfit=(a,value)=>cents(value-STOCK_CASH-(a.carried||0)-earnedOf(a));
 // all seasons together: the sum of season profits, the Tresor (what closed seasons kept beyond the carry, with
 // their collectibles) and the collectibles themselves (public: holdings are shown once a season is over)
+// the Gesamtwertung reads every account of every season: only for who asks (Börse page, profile), kept 2 minutes
+let allTimeCache=null;
+async function allTimeCached(env,now){
+ if(allTimeCache&&allTimeCache.testNow===env.TEST_NOW&&Date.now()-allTimeCache.at<120000)return allTimeCache.board;
+ const board=await allTimeBoard(env,now);allTimeCache={at:Date.now(),testNow:env.TEST_NOW,board};return board;
+}
 async function allTimeBoard(env,now){
  const store=awardsStore(env),rows=new Map(),going=new Map();let cursor;
  do{const page=await store.list({prefix:'stock:',cursor});
@@ -829,7 +835,7 @@ async function stocksGet(url,env,now,request){
  const mine=me?accounts.find(a=>a.person===me)||await carryIn(env,season,newAccount(me)):null;
  return {season,...window,today,market:marketOpen(now),cash:STOCK_CASH,fee:STOCK_FEE,shortLimit:STOCK_SHORT,
   betting:{open:bw.open,close:new Date(bw.close).toISOString(),earlyOpen:bw.earlyOpen,earlyClose:new Date(bw.earlyClose).toISOString(),freezeDay:bw.freezeDay,frozen:bw.frozen},
-  betCount,ranking,allTime:await allTimeBoard(env,now),...(meError&&{meError}),
+  betCount,ranking,...(url.searchParams.get('all')==='1'&&{allTime:await allTimeCached(env,now)}),...(meError&&{meError}),
   account:mine?settled(mine,today):null,
   ...(window.over&&{portfolios:accounts.map(a=>({person:a.person,holdings:a.holdings||{},trades:a.trades||[],...(a.bets?.length&&{bets:a.bets})}))})};
 }
@@ -1994,7 +2000,9 @@ export class WalletLedger {
 export default {
  fetch(request,env) {
   const path=new URL(request.url).pathname.replace(/\/$/,'');
-  if(env.WALLET_LEDGER && request.method!=='OPTIONS' && ledgerPaths.has(path))
+  // reads that change nothing don't queue behind trades: only what writes goes through the ledger one by one
+  const readOnly=request.method==='GET'&&['/announcements','/notify-prefs','/board','/awards'].includes(path);
+  if(env.WALLET_LEDGER && request.method!=='OPTIONS' && ledgerPaths.has(path) && !readOnly)
    return env.WALLET_LEDGER.get(env.WALLET_LEDGER.idFromName('anime-boerse')).fetch(request);
   return handler.fetch(request,env);
  }
