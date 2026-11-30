@@ -1515,9 +1515,9 @@ const handler = {
      // the draft settles its locked rounds here (the first request after a Tuesday midnight); with a confirmed
      // person, their own (still secret) list comes back too
      const state=await draftLoad(env,season,now);
-     let me='';const claimed=str(url.searchParams.get('person'));
-     if(claimed)me=await verifiedPerson(request,env,claimed).catch(()=>'');
-     return json(draftPublic(season,now,state,me),200,cors);
+     let me='',meError='';const claimed=str(url.searchParams.get('person'));
+     if(claimed)me=await verifiedPerson(request,env,claimed).catch(e=>{meError=e.message||'Anmeldung nicht bestätigt.';return '';});
+     return json({...draftPublic(season,now,state,me),...(meError&&{meError})},200,cors);
     }
     return json(clubPublic(kind,season,now,await clubState(env,kind,season)),200,cors);
    }
