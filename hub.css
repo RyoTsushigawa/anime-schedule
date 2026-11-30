@@ -815,3 +815,5 @@ header .brand { display:flex; align-items:center; gap:10px; }
 .hub-sync-row { grid-column:1/-1; display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding-top:8px; border-top:1px solid var(--line); }
 .hub-sync-row p { flex:1 1 240px; margin:0; }
 @media(max-width:560px) { .hub-intro-actions { gap:5px; } .hub-intro-actions .pill { padding:7px 9px; font-size:11px; } .hub-sync-panel { grid-template-columns:1fr; } .hub-sync-identity,.hub-sync-row { grid-column:1; } }
+.hub-who{color:inherit;text-decoration:none;font-weight:inherit}.hub-who:hover{text-decoration:underline}
+.hub-board-meta .hub-who{font-weight:700}

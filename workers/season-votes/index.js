@@ -718,7 +718,8 @@ async function stocksGet(url,env,now,request){
  // from sales, stakes in open bets); which shows someone holds stays hidden until the season is over
  const ranking=accounts.map(a=>{const value=accountValue(a,prices),earned=earnedOf(a);
    const stocks=cents(Object.entries(a.holdings||{}).reduce((n,[t,c])=>n+c*(prices.get(t)??100),0));
-   return {person:a.person,value,stocks,cash:cents(value-stocks),earned,profit:cents(value-STOCK_CASH-earned)};})
+   const bets=(a.bets||[]).filter(b=>b.status==='open'&&b.type==='score').length;
+   return {person:a.person,value,stocks,cash:cents(value-stocks),earned,profit:cents(value-STOCK_CASH-earned),...(bets&&{bets})};})
   .sort((x,y)=>y.profit-x.profit||x.person.localeCompare(y.person,'de'));
  const betCount=accounts.reduce((n,a)=>n+(a.bets||[]).filter(b=>b.status==='open').length,0);
  // your own account only with your AniList login or PIN
