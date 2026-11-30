@@ -297,4 +297,6 @@ test('the ranking goes by trading profit: Taler from games, votes and the Club d
  store.data.set('stock:'+season+':Rei',JSON.stringify({person:'Rei',cash:1150,holdings:{},trades:[],payouts:[{day:'2027-01-02',kind:'wordle',amount:100},{day:'2027-01-03',kind:'dividend',amount:50}]}));
  const board=(await get(e)).body.ranking;
  assert.deepEqual(board.map(r=>[r.person,r.value,r.earned,r.profit]),[['Rei',1150,100,50],['Mia',1000,0,0]]);
+ assert.deepEqual(board.map(r=>[r.person,r.stocks,r.cash]),[['Rei',0,1150],['Mia',120,880]],'shares at the close and the rest');
+ assert.equal(board.some(r=>r.holdings),false,'what someone holds stays hidden');
 });
