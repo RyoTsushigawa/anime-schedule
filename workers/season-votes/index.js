@@ -599,7 +599,7 @@ async function awardsReveal(body,env){
   const hits=[...won].filter(([id,title])=>(Array.isArray(b.picks?.[id])?b.picks[id][0]:b.picks?.[id])===title).length;
   if(!hits)continue;
   const key='stock:'+walletSeason+':'+b.person,store=awardsStore(env);
-  const a=JSON.parse(await store.get(key)||'null')||newAccount(b.person),amount=Math.min(AWARD_BONUS_CAP,hits*AWARD_BONUS);
+  const a=await openAccount(env,key,await store.get(key),b.person),amount=Math.min(AWARD_BONUS_CAP,hits*AWARD_BONUS);
   await store.put(key,JSON.stringify(creditWallet(a,{day,kind:'awards',hits,amount})));
   bonus[b.person]=amount;
  }
@@ -631,7 +631,7 @@ async function earnVotes(env,gid,tabTitle,titles,column){
  const payout={day:berlinDay(now),kind:'vote',amount:fresh.length*EARN_VOTE,count:fresh.length};
  for(const person of people){
   const walletKey='stock:'+season+':'+person;
-  const account=JSON.parse(await store.get(walletKey)||'null')||newAccount(person);
+  const account=await openAccount(env,walletKey,await store.get(walletKey),person);
   await store.put(walletKey,JSON.stringify(creditWallet(account,payout)));
  }
  return payout.amount*people.length;
@@ -649,7 +649,7 @@ async function earnGame(kind,body,env,now,request){
  const [stored,legacyClaim,lastClaim]=await Promise.all([
   store.get(walletKey),quiz?store.get('earnquiz:'+person+':'+day):null,store.get(claimKey)
  ]);
- const account=JSON.parse(stored||'null')||newAccount(person);
+ const account=await openAccount(env,walletKey,stored,person);
  const walletDay=quiz?account.lastQuizDay:account.lastGameDays?.[game];
  if(legacyClaim!==null||lastClaim===day||walletDay===day)fail(409,'Das heutige Ergebnis ist schon gutgeschrieben.');
  const next=creditWallet(account,{day,kind,amount:earned,...(kind==='wordle'?{level:body.level}:kind==='synopsis'?{tries:body.tries}:{score:body.score})});
@@ -698,6 +698,90 @@ function settled(a,today){
  return {...a,cash:cents((a.cash??STOCK_CASH)+ready.reduce((n,p)=>n+p.amount,0)),pending:(a.pending||[]).filter(p=>p.on>today)};
 }
 const accountValue=(a,prices)=>cents((a.cash??STOCK_CASH)+(a.pending||[]).reduce((n,p)=>n+p.amount,0)+betsLockedSum(a)+Object.entries(a.holdings||{}).reduce((n,[t,c])=>n+c*(prices.get(t)??100),0));
+// Multi-season Börse: one Depot for all seasons. A new season brings +1000 Taler; from the season before at most
+// STOCK_CARRY Taler in cash go along (no snowballing), the rest stays there as the Tresor (prestige, later the shop).
+// When a season is over, each share still held:
+//  - of a show that goes on (a 2-cour listed in the next season too): moves along and keeps trading there;
+//  - marked as Sammlerstück: stays as a frozen collectible (last close), shown on the profile, part of the Tresor;
+//  - otherwise: bought back at the last close minus STOCK_BUYBACK (short positions closed at plus STOCK_BUYBACK).
+// The switch happens the first time the new season is opened after the old one ended; bets of the old season that
+// settle later still pay into the old account (so into the Tresor).
+const STOCK_CARRY=500,STOCK_BUYBACK=0.1,STOCK_ORDER=['Winter','Frühling','Sommer','Herbst'];
+function seasonBefore(season){const [n,y]=String(season).split(' '),i=STOCK_ORDER.indexOf(n);return i<0?null:i?STOCK_ORDER[i-1]+' '+y:'Herbst '+(Number(y)-1);}
+function seasonAfter(season){const [n,y]=String(season).split(' '),i=STOCK_ORDER.indexOf(n);return i<0?null:i<3?STOCK_ORDER[i+1]+' '+y:'Winter '+(Number(y)+1);}
+// the shows of a season that are listed in the next one as well (they keep trading)
+async function goingOn(env,season){
+ const next=seasonAfter(season);
+ return new Set(next?Object.keys((await stockPrices(env,next).catch(()=>({shows:{}}))).shows||{}):[]);
+}
+function closeSeason(account,prices,today,going=new Set()){
+ const a=settled(account,'9999-12-31'),keep=new Set(a.collect||[]);let cash=a.cash??STOCK_CASH;
+ const buyback=[],collectibles=[],moved={};let movedValue=0;
+ for(const [title,count] of Object.entries(a.holdings||{})){
+  if(!count)continue;
+  const close=prices.get(title)??100;
+  if(going.has(title)){moved[title]=count;movedValue=cents(movedValue+count*close);continue;}
+  if(count>0&&keep.has(title)){collectibles.push({title,count,price:close});continue;}
+  const price=cents(close*(count>0?1-STOCK_BUYBACK:1+STOCK_BUYBACK));
+  cash=cents(cash+count*price);buyback.push({title,qty:-count,price,close});
+ }
+ return {...a,cash,holdings:{},orders:[],closed:{day:today,buyback,collectibles,moved,movedValue}};
+}
+const collectValue=a=>cents((a.closed?.collectibles||[]).reduce((n,c)=>n+c.count*c.price,0));
+async function carryIn(env,season,account){
+ if(!account||account.carriedFrom!==undefined)return account;
+ const now=Number(env.TEST_NOW)||Date.now(),prev=seasonBefore(season);
+ if(!prev||!stockWindow(prev,now).over)return account;
+ const store=awardsStore(env),key='stock:'+prev+':'+account.person;
+ let old=JSON.parse(await store.get(key)||'null');
+ if(!old)return {...account,carriedFrom:null};
+ if(!old.closed){
+  const priced=await stockPrices(env,prev).catch(()=>({days:[],shows:{}}));
+  old=closeSeason(catchUp(old,priced,stockWindow(prev,now),berlinDay(now),betWindow(prev,now)).account,latest(priced),berlinDay(now),await goingOn(env,prev));
+ }
+ const cash=old.closed.carried??cents(Math.min(STOCK_CARRY,Math.max(0,old.cash)));
+ if(old.closed.carried===undefined){old={...old,closed:{...old.closed,carried:cash}};await store.put(key,JSON.stringify(old));}
+ const holdings={...(account.holdings||{})};
+ for(const [title,count] of Object.entries(old.closed.moved||{}))holdings[title]=(holdings[title]||0)+count;
+ // the season starts from 1000 + the carried cash + the shares that moved along (at their last close)
+ return {...account,cash:cents((account.cash??STOCK_CASH)+cash),holdings,carried:cents(cash+(old.closed.movedValue||0)),carriedCash:cash,
+  ...(old.closed.movedValue&&{carriedShares:old.closed.moved}),carriedFrom:prev};
+}
+async function openAccount(env,key,raw,person){
+ const season=key.split(':')[1];
+ return carryIn(env,season,JSON.parse(raw||'null')||newAccount(person));
+}
+// the value of an account; once its season is over, as if switched already (the same for everyone, whether or not
+// they opened the next season yet): bought back, collectibles and shares that go on at their last close
+const seasonValue=(a,prices,over,going)=>{
+ if(a.closed)return cents((a.cash??0)+betsLockedSum(a)+collectValue(a)+(a.closed.movedValue||0));
+ if(!over)return accountValue(a,prices);
+ const c=closeSeason(a,prices,'',going);return cents(c.cash+betsLockedSum(a)+collectValue(c)+c.closed.movedValue);
+};
+// a season's trading profit: value minus what the season started with (1000 + the carry) and minus earned Taler
+const seasonProfit=(a,value)=>cents(value-STOCK_CASH-(a.carried||0)-earnedOf(a));
+// all seasons together: the sum of season profits, the Tresor (what closed seasons kept beyond the carry, with
+// their collectibles) and the collectibles themselves (public: holdings are shown once a season is over)
+async function allTimeBoard(env,now){
+ const store=awardsStore(env),rows=new Map(),going=new Map();let cursor;
+ do{const page=await store.list({prefix:'stock:',cursor});
+  for(const {name} of page.keys){
+   const [,season,person]=name.split(':');if(!STOCK_SEASON.test(season||'')||!person)continue;
+   const a=JSON.parse(await store.get(name)||'null');if(!a)continue;
+   const over=stockWindow(season,now).over;
+   if(over&&!a.closed&&!going.has(season))going.set(season,await goingOn(env,season));
+   const value=seasonValue(a,latest(await stockPrices(env,season).catch(()=>({days:[],shows:{}}))),over,going.get(season));
+   const r=rows.get(person)||{person,profit:0,seasons:0,tresor:0,collectibles:[]};
+   r.profit=cents(r.profit+seasonProfit(a,value));r.seasons++;
+   if(a.closed){
+    r.tresor=cents(r.tresor+Math.max(0,value-(a.closed.carried||0)-(a.closed.movedValue||0)));
+    for(const c of a.closed.collectibles||[])r.collectibles.push({...c,season});
+   }
+   rows.set(person,r);
+  }
+  cursor=page.list_complete?undefined:page.cursor;}while(cursor);
+ return [...rows.values()].map(r=>r.collectibles.length?r:(({collectibles,...x})=>x)(r)).sort((x,y)=>y.profit-x.profit||x.person.localeCompare(y.person,'de'));
+}
 async function stockAccounts(env,season){
  const store=awardsStore(env),list=[];let cursor;
  do{const page=await store.list({prefix:'stock:'+season+':',cursor});
@@ -709,31 +793,71 @@ async function stocksGet(url,env,now,request){
  const season=stockSeason(url.searchParams.get('season')),window=stockWindow(season,now),today=berlinDay(now);
  const bw=betWindow(season,now);
  const [stored,priced]=await Promise.all([stockAccounts(env,season),stockPrices(env,season).catch(()=>({days:[],shows:{}}))]);
+ // after the season before ended, everyone who played it moves along (with their carry), not only who comes back first
+ const prev=seasonBefore(season);
+ if(prev&&stockWindow(prev,now).over)for(const old of await stockAccounts(env,prev))
+  if(!stored.some(a=>a.person===old.person)){const a=await carryIn(env,season,newAccount(old.person));await awardsStore(env).put('stock:'+season+':'+a.person,JSON.stringify(a));stored.push(a);}
  // limit orders reached by a new close, Sunday dividends, and due bets are settled now for everyone
- const accounts=await Promise.all(stored.map(async a=>{const r=catchUp(a,priced,window,today,bw);
-  if(r.changed)await awardsStore(env).put('stock:'+season+':'+a.person,JSON.stringify(r.account));return r.account;}));
+ const accounts=await Promise.all(stored.map(async a=>{const carried=await carryIn(env,season,a),r=catchUp(carried,priced,window,today,bw);
+  if(r.changed||carried!==a)await awardsStore(env).put('stock:'+season+':'+a.person,JSON.stringify(r.account));return r.account;}));
  const prices=latest(priced),person=str(url.searchParams.get('person'));
  // ranked by trading profit: the account's value minus the start money and the Taler earned outside trading
  // with the split everyone sees: shares at today's close (shorts count negative) and the rest (cash, money due
  // from sales, stakes in open bets); which shows someone holds stays hidden until the season is over
- const ranking=accounts.map(a=>{const value=accountValue(a,prices),earned=earnedOf(a);
-   const stocks=cents(Object.entries(a.holdings||{}).reduce((n,[t,c])=>n+c*(prices.get(t)??100),0));
+ const going=window.over?await goingOn(env,season):new Set();
+ const ranking=accounts.map(a=>{const value=seasonValue(a,prices,window.over,going),earned=earnedOf(a);
+   const stocks=window.over&&!a.closed?0:cents(Object.entries(a.holdings||{}).reduce((n,[t,c])=>n+c*(prices.get(t)??100),0));
    const bets=(a.bets||[]).filter(b=>b.status==='open'&&b.type==='score').length;
-   return {person:a.person,value,stocks,cash:cents(value-stocks),earned,profit:cents(value-STOCK_CASH-earned),...(bets&&{bets})};})
+   return {person:a.person,value,stocks,cash:cents(value-stocks),earned,profit:seasonProfit(a,value),...(a.carried&&{carried:a.carried}),...(bets&&{bets})};})
   .sort((x,y)=>y.profit-x.profit||x.person.localeCompare(y.person,'de'));
  const betCount=accounts.reduce((n,a)=>n+(a.bets||[]).filter(b=>b.status==='open').length,0);
  // your own account only with your AniList login or PIN
  // a login that can't be confirmed only leaves out your account (the reason comes back as meError)
  let meError='';const me=person?await verifiedPerson(request,env,person).catch(e=>{meError=e.message||'Anmeldung nicht bestätigt.';return null;}):null;
- const mine=me?accounts.find(a=>a.person===me)||newAccount(me):null;
+ const mine=me?accounts.find(a=>a.person===me)||await carryIn(env,season,newAccount(me)):null;
  return {season,...window,today,market:marketOpen(now),cash:STOCK_CASH,fee:STOCK_FEE,shortLimit:STOCK_SHORT,
   betting:{open:bw.open,close:new Date(bw.close).toISOString(),earlyOpen:bw.earlyOpen,earlyClose:new Date(bw.earlyClose).toISOString(),freezeDay:bw.freezeDay,frozen:bw.frozen},
-  betCount,ranking,...(meError&&{meError}),
+  betCount,ranking,allTime:await allTimeBoard(env,now),...(meError&&{meError}),
   account:mine?settled(mine,today):null,
   ...(window.over&&{portfolios:accounts.map(a=>({person:a.person,holdings:a.holdings||{},trades:a.trades||[],...(a.bets?.length&&{bets:a.bets})}))})};
 }
 // one trade on an account (settled for that day): buy from cash plus the fee, a sale's money the next day,
 // shorts up to 1000 Taler; extra goes into the trade record (a filled limit order: { limit })
+// Sammlerstück: shares you mark are kept at the end of the season instead of being bought back (your favourites)
+async function stocksCollect(body,env,now,request){
+ const season=stockSeason(body.season),title=awardTitle(body.title),person=await verifiedPerson(request,env,body.person);
+ if(!stockWindow(season,now).open)fail(409,'Für diese Season wird gerade nicht gehandelt.');
+ const store=awardsStore(env),key='stock:'+season+':'+person;
+ const a=await openAccount(env,key,await store.get(key),person);
+ if(body.on&&!((a.holdings||{})[title]>0))fail(400,'Sammlerstücke gehen nur mit Aktien, die du hältst.');
+ const collect=new Set(a.collect||[]);if(body.on)collect.add(title);else collect.delete(title);
+ const next={...a,person,collect:[...collect].slice(0,50)};
+ await store.put(key,JSON.stringify(next));
+ return {ok:true,account:settled(next,berlinDay(now))};
+}
+// "Alles verkaufen": every share you hold, except Sammlerstücke and shows halted today, at today's close
+async function stocksSellAll(body,env,now,request){
+ const season=stockSeason(body.season),person=await verifiedPerson(request,env,body.person);
+ const window=stockWindow(season,now);
+ if(!window.open)fail(409,'Für diese Season wird gerade nicht gehandelt.');
+ if(!marketOpen(now))fail(409,'Die Börse ist geschlossen: gehandelt wird von 8 bis 24 Uhr.');
+ const priced=await stockPrices(env,season),today=berlinDay(now),prices=latest(priced);
+ const store=awardsStore(env),key='stock:'+season+':'+person;
+ let {account:a}=catchUp(await openAccount(env,key,await store.get(key),person),priced,window,today,betWindow(season,now));
+ const keep=new Set(a.collect||[]),sold=[],skipped=[];
+ for(const [title,count] of Object.entries(a.holdings||{})){
+  if(count<=0||keep.has(title))continue;
+  const show=priced.shows?.[title];
+  if(!show?.closes?.length||show.halted===today){skipped.push(title);continue;}
+  const price=show.closes[show.closes.length-1];
+  a=applyTrade(a,{title,qty:-count,price,day:today,prices});sold.push({title,qty:count,price});
+ }
+ if(!sold.length)fail(400,skipped.length?'Heute ist nichts verkaufbar (Handel ausgesetzt).':'Nichts zu verkaufen: du hältst nur Sammlerstücke oder gar keine Aktien.');
+ const next={...a,person};
+ await store.put(key,JSON.stringify(next));
+ for(const t of sold)await noteFlow(store,season,today,t.title,-t.qty).catch(()=>{});
+ return {ok:true,sold,skipped,account:settled(next,today)};
+}
 function applyTrade(account,{title,qty,price,day,prices,extra={}}){
  const a=settled(account,day);
  const holdings={...(a.holdings||{})},after=(holdings[title]||0)+qty;
@@ -891,7 +1015,7 @@ async function stocksTrade(body,env,now,request){
  const today=berlinDay(now),price=show.closes[show.closes.length-1];
  if(show.halted===today)fail(409,'Handel ausgesetzt: Kurs heute um 7 % oder mehr gefallen (Circuit Breaker).');
  const store=awardsStore(env),key='stock:'+season+':'+person,bw=betWindow(season,now);
- const {account:a}=catchUp(JSON.parse(await store.get(key)||'null')||newAccount(person),priced,window,today,bw);
+ const {account:a}=catchUp(await openAccount(env,key,await store.get(key),person),priced,window,today,bw);
  const next={...applyTrade(a,{title,qty,price,day:today,prices:latest(priced)}),person};
  await store.put(key,JSON.stringify(next));
  // The trade is already committed. A price-statistics failure must not invite a second trade.
@@ -915,7 +1039,7 @@ async function stocksOrder(body,env,now,request,cancel){
  const season=stockSeason(body.season),person=await verifiedPerson(request,env,body.person);
  const store=awardsStore(env),key='stock:'+season+':'+person,today=berlinDay(now),window=stockWindow(season,now),bw=betWindow(season,now);
  const priced=await stockPrices(env,season);
- let {account:a}=catchUp(JSON.parse(await store.get(key)||'null')||newAccount(person),priced,window,today,bw);
+ let {account:a}=catchUp(await openAccount(env,key,await store.get(key),person),priced,window,today,bw);
  if(cancel){
   const id=str(body.id);
   if(!(a.orders||[]).some(o=>o.id===id))fail(404,'Diese Order gibt es nicht (mehr). Vielleicht wurde sie schon ausgeführt.');
@@ -947,7 +1071,7 @@ async function stocksBet(body,env,now,request){
  if(!Number.isInteger(stake)||stake<BET_MIN)fail(400,'Mindesteinsatz sind '+BET_MIN+' Taler.');
  const today=berlinDay(now),window=stockWindow(season,now),bw=betWindow(season,now),store=awardsStore(env),key='stock:'+season+':'+person;
  const priced=await stockPrices(env,season).catch(()=>({days:[],shows:{}}));
- let {account:a}=catchUp(JSON.parse(await store.get(key)||'null')||newAccount(person),priced,window,today,bw);
+ let {account:a}=catchUp(await openAccount(env,key,await store.get(key),person),priced,window,today,bw);
  a=settled(a,today);
  const phase=str(body.phase)||'end';
  if(!['early','end'].includes(phase))fail(400,'Unbekannte Wett-Phase.');
@@ -1139,7 +1263,7 @@ async function troddlSave(body,env,request,now,remove){
  const activeSeason=earnSeason(now),receiptKey='earntroddl:'+person+':'+mediaId;
  if(activeSeason&&!(await awardsStore(env).get(receiptKey))){
   const walletKey='stock:'+activeSeason+':'+person;
-  const account=JSON.parse(await awardsStore(env).get(walletKey)||'null')||newAccount(person);
+  const account=await openAccount(env,walletKey,await awardsStore(env).get(walletKey),person);
   await awardsStore(env).put(walletKey,JSON.stringify(creditWallet(account,{day:berlinDay(now),kind:'troddl',title:title.slice(0,80),amount:EARN_TRODDL})));
   await awardsStore(env).put(receiptKey,berlinDay(now));
   earned=EARN_TRODDL;
@@ -1334,7 +1458,7 @@ async function clubWrite(body,request,env,now){
  const activeSeason=earnSeason(now),receiptKey='earnclub:'+kind+':'+season+':'+person;
  if(eligible&&activeSeason&&!(await awardsStore(env).get(receiptKey))){
   const walletKey='stock:'+activeSeason+':'+person;
-  const account=JSON.parse(await awardsStore(env).get(walletKey)||'null')||newAccount(person);
+  const account=await openAccount(env,walletKey,await awardsStore(env).get(walletKey),person);
   await awardsStore(env).put(walletKey,JSON.stringify(creditWallet(account,{day:berlinDay(now),kind:'club_'+kind,season,amount:EARN_CLUB})));
   await awardsStore(env).put(receiptKey,berlinDay(now));
   earned=EARN_CLUB;
@@ -1364,7 +1488,7 @@ async function draftWrite(body,env,now,season,person,catalog){
  const activeSeason=earnSeason(now),receiptKey='earnclub:draft:'+season+':'+person;
  if(first&&activeSeason&&!(await awardsStore(env).get(receiptKey))){
   const walletKey='stock:'+activeSeason+':'+person;
-  const account=JSON.parse(await awardsStore(env).get(walletKey)||'null')||newAccount(person);
+  const account=await openAccount(env,walletKey,await awardsStore(env).get(walletKey),person);
   await awardsStore(env).put(walletKey,JSON.stringify(creditWallet(account,{day:berlinDay(now),kind:'club_draft',season,amount:EARN_CLUB})));
   await awardsStore(env).put(receiptKey,berlinDay(now));
   earned=EARN_CLUB;
@@ -1674,13 +1798,13 @@ const handler = {
     await authorized(request,env);
     return json(await stocksGet(new URL(request.url),env,Number(env.TEST_NOW)||Date.now(),request),200,cors);
    }
-   if(request.method==='POST'&&(path==='/stocks/trade'||path==='/stocks/order'||path==='/stocks/order/cancel'||path==='/stocks/bet')){
+   if(request.method==='POST'&&(path==='/stocks/trade'||path==='/stocks/order'||path==='/stocks/order/cancel'||path==='/stocks/bet'||path==='/stocks/collect'||path==='/stocks/sell-all')){
     if(Number(request.headers.get('Content-Length')||0)>4096)fail(413,'Anfrage zu groß.');
     await authorized(request,env);
     const body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     const now=Number(env.TEST_NOW)||Date.now();
-    return json(path==='/stocks/trade'?await stocksTrade(body,env,now,request):path==='/stocks/bet'?await stocksBet(body,env,now,request):await stocksOrder(body,env,now,request,path==='/stocks/order/cancel'),200,cors);
+    return json(path==='/stocks/trade'?await stocksTrade(body,env,now,request):path==='/stocks/bet'?await stocksBet(body,env,now,request):path==='/stocks/collect'?await stocksCollect(body,env,now,request):path==='/stocks/sell-all'?await stocksSellAll(body,env,now,request):await stocksOrder(body,env,now,request,path==='/stocks/order/cancel'),200,cors);
    }
    if(request.method==='GET'&&path==='/reports'){
     await authorized(request,env);
@@ -1705,7 +1829,7 @@ const handler = {
 const ledgerPaths = new Set(['/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
  '/awards/custom','/awards/custom/remove',
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
- '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet',
+ '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
  '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/reset']);
 const ledgerRecord = key => /^(stock|flow|earnvote|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report):/.test(key);
 

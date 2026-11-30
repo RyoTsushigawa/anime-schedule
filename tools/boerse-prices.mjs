@@ -75,7 +75,8 @@ async function anilistIds(shows) {
   return ids;
 }
 
-export async function updateSeason(entry, shows, today, { media, ratings, flow = {}, troddl = new Map(), freezeDay = null }) {
+// carry: shows that go on from the season before (a 2-cour) start at their last close there instead of the listing price
+export async function updateSeason(entry, shows, today, { media, ratings, flow = {}, troddl = new Map(), freezeDay = null, carry = new Map() }) {
   const season = { days: [], shows: {}, ...entry };
   // the Sheet's "Amount" count was once read as a show ("60", "65"): such entries go
   for (const title of Object.keys(season.shows)) if (/^\d+$/.test(title)) delete season.shows[title];
@@ -84,17 +85,18 @@ export async function updateSeason(entry, shows, today, { media, ratings, flow =
   if (at < 0) season.days.push(today);
   for (const show of shows) {
     const s = season.shows[show.title] ||= { closes: [], pops: [], droppedBy: {} };
-    while (s.closes.length < index) { s.closes.push(s.closes.at(-1) ?? PRICE); s.pops.push(s.pops.at(-1) ?? 0); }
+    const listing = carry.get(show.title) ?? PRICE;
+    while (s.closes.length < index) { s.closes.push(s.closes.at(-1) ?? listing); s.pops.push(s.pops.at(-1) ?? 0); }
     const m = media.get(show.title) || {};
     const list = ratings.get(show.title) || [];
     // a drop counts as new on the day it is first seen
     for (const r of list) if (r.status === 'DROPPED' && !s.droppedBy[r.user]) s.droppedBy[r.user] = today;
     const newDrops = list.filter(r => r.status === 'DROPPED' && s.droppedBy[r.user] === today);
     const g = groupScore(list);
-    const prev = index ? s.closes[index - 1] : PRICE;
+    const prev = index ? s.closes[index - 1] : listing;
     const t = troddl.get(show.title) ?? null;
     const close = index ? nextClose({ prev, fair: fairValue({ community: m.averageScore, group: g.score, groupCount: g.count, troddl: t }),
-      popNow: m.popularity || 0, popBefore: s.pops[index - 1] || 0, trending: m.trending || 0, newDrops, seed: today + ':' + show.title, flow: flow[show.title] || 0 }) : PRICE;
+      popNow: m.popularity || 0, popBefore: s.pops[index - 1] || 0, trending: m.trending || 0, newDrops, seed: today + ':' + show.title, flow: flow[show.title] || 0 }) : listing;
     s.closes[index] = close; s.pops[index] = m.popularity || 0;
     s.closes.length = s.pops.length = index + 1;
     // Freeze the 3-week perception score once freezeDay (3 weeks after season start) is reached
@@ -167,6 +169,8 @@ export const closingDay = (now = Date.now()) => prevDay(berlinDay(now));
 
 // Guckplan tabs are named in German or English; the Börse season is the German name ("Summer 2026" → "Sommer 2026")
 const GERMAN = { spring: 'Frühling', summer: 'Sommer', fall: 'Herbst', autumn: 'Herbst', fruehling: 'Frühling', frühjahr: 'Frühling' };
+const ORDER = ['Winter', 'Frühling', 'Sommer', 'Herbst'];
+const seasonBefore = season => { const [n, y] = season.split(' '), i = ORDER.indexOf(n); return i < 0 ? null : i ? ORDER[i - 1] + ' ' + y : 'Herbst ' + (Number(y) - 1); };
 const germanSeason = name => name.replace(/^(\S+)(?=\s+\d{4})/, w => GERMAN[w.toLowerCase()] || w[0].toUpperCase() + w.slice(1).toLowerCase());
 async function main() {
   const dryRun = process.argv.includes('--dry-run');
@@ -203,7 +207,9 @@ async function main() {
     const flow = await dayFlow(tab.season, today);
     const troddl = troddlRatings(reviews, byId);
     if (troddl.size) console.log(`${tab.season}: Troddl ${[...troddl].map(([t, r]) => `${t} ${r}`).join(' · ')}`);
-    file.seasons[tab.season] = await updateSeason(file.seasons[tab.season], shows, today, { media, ratings, flow, troddl, freezeDay: earlyFreezeDay(tab.season) });
+    const before = file.seasons[seasonBefore(tab.season)]?.shows || {};
+    const carry = new Map(Object.entries(before).filter(([, x]) => x.closes?.length).map(([t, x]) => [t, x.closes.at(-1)]));
+    file.seasons[tab.season] = await updateSeason(file.seasons[tab.season], shows, today, { media, ratings, flow, troddl, freezeDay: earlyFreezeDay(tab.season), carry });
     console.log(`${tab.season} · ${today}: ` + shows.map(s => `${s.title} ${file.seasons[tab.season].shows[s.title].closes.at(-1)}`).join(' · '));
   }
   file.updated = new Date(now).toISOString();
