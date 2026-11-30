@@ -252,9 +252,11 @@ function drawDraftSave(){
  const hint=$('draftSaveHint'),retry=$('draftRetry');
  const problem=!api?'Keine Verbindung zum Season-Worker konfiguriert.'
    : !clubConnected?'Die gemeinsame Speicherung ist gerade nicht erreichbar. '+(clubConnectionError||'Verbindung prüfen.')
-   : draft&&!open?(Date.now()<draft.opens?'Der Draft ist noch nicht geöffnet.':'Der Draft ist abgeschlossen.')
+   : draft&&!open&&!draft.meError?(Date.now()<draft.opens?'Der Draft ist noch nicht geöffnet. Deine Liste kannst du ab dem '+berlinDate(draft.opens,{day:'numeric',month:'long'})+' bearbeiten.':'Der Draft ist abgeschlossen.')
    : !person?'Bitte oben zuerst „Du bist“ auswählen.'
    : !verified?'Bitte deine Identität oben bestätigen oder dein verbundenes Konto auf der Hauptseite anmelden.'
+   : person&&!verified&&draft?.joined?.includes(person)?person+' hat eine gespeicherte Liste: bitte oben deine Identität bestätigen, um sie zu sehen.'
+   : draft?.meError?'Deine gespeicherte Liste konnte nicht geladen werden: '+draft.meError
    : draftSaveError?'Nicht gespeichert: '+draftSaveError
    : draftDirty?'Ungespeicherte Änderungen'+(draftTakenNote?' · Schon zweimal vergeben und entfernt: '+draftTakenNote:'')+'.'
    : draftTakenNote?'Schon zweimal vergeben und aus deiner Liste genommen: '+draftTakenNote+'.'

@@ -139,3 +139,15 @@ test('a show only known as starting in December counts for the winter draft',asy
  const e=env('2026-12-02T12:00:00Z');
  assert.equal((await call(e,'draft',{list:[88]})).status,200);
 });
+
+test('a person whose login cannot be confirmed gets the reason instead of a silently missing list',async()=>{
+ const e=env('2026-12-02T12:00:00Z');
+ await call(e,'draft',{list:[22]},'Ryo');
+ const path='/club?kind=draft&season='+encodeURIComponent(season)+'&person=Ryo';
+ const res=await worker.fetch(new Request('https://votes.test'+path,{headers:{Origin:origin,'X-AniList-Token':'tok-TerraAni'}}),e);
+ const body=await res.json();
+ assert.equal(res.status,200);
+ assert.equal(body.mine,undefined);
+ assert.match(body.meError,/nur als Terra/);
+ assert.deepEqual(body.joined,['Ryo']);
+});
