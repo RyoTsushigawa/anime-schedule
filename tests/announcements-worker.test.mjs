@@ -49,3 +49,18 @@ test('only links on the site, sane dates and sizes', async () => {
   assert.equal((await save({ title: '<b>x</b>' })).status, 400);
   assert.equal((await save({ title: 'ok', link: './?view=week' })).status, 200);
 });
+test('notification settings: per person, only known switches, the same on every device', async () => {
+  const e = environment();
+  assert.equal((await call(e, '/notify-prefs?person=Ryo', null)).prefs, null);
+  const saved = await call(e, '/notify-prefs', { person: 'Ryo', prefs: { on: { 'dl.draft': true, gaps: false, nonsense: true }, timing: { 'dl.draft': 'both', 'dl.jar': 'never', gaps: 'day' } } });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.prefs, { version: 1, on: { 'dl.draft': true, gaps: false }, timing: { 'dl.draft': 'both' } });
+  assert.deepEqual((await call(e, '/notify-prefs?person=Ryo', null)).prefs, saved.prefs);
+  assert.equal((await call(e, '/notify-prefs', { person: 'Ryo', prefs: { on: {} } }, 'tok-MilkyWay95')).status, 403, 'only for yourself');
+});
+test('announcements have a kind: news or a new feature', async () => {
+  const e = environment();
+  const r = await call(e, '/announcements', { person: 'Ryo', action: 'save', item: { title: 'Profile', kind: 'feature' } });
+  assert.equal(r.items[0].kind, 'feature');
+  assert.equal((await call(e, '/announcements', { person: 'Ryo', action: 'save', item: { title: 'x', kind: 'spam' } })).status, 400);
+});

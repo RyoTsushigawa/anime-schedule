@@ -413,6 +413,18 @@ async function identityInfo(url,env){
 // A Hub layout contains only widget arrangement and shortcut choices; no private notes or tracker data.
 const HUB_WIDGET_IDS=new Set(['today','board','availability','catchup','season','spotlight','games','club','boerse','advent','weekpulse','roulette','hotseat','timemachine','onthisday','note','shortcuts']);
 const HUB_TOOL_IDS=new Set(['catchup','preview','planner','awards','tierlist','wrapped','boerse','troddl','advent','games']);
+// Benachrichtigungen (the bell): what each person wants, the same on all their devices. Only known switches;
+// a missing one keeps its default (notify-core.js NOTIFY_DEFAULTS).
+const NOTIFY_KEYS=new Set(['news','feature','gaps','gapsEarly','dl.draft','dl.jar','dl.bets','dl.awards','dl.preview','dl.boerse',
+ 'draftResult','boerse.orders','boerse.halted','boerse.bets','boerse.season','board','awards']);
+const NOTIFY_TIMING=new Set(['before','day','both']);
+function cleanNotifyPrefs(value){
+ if(!value||typeof value!=='object'||Array.isArray(value))fail(400,'Ungültige Einstellungen.');
+ const on={},timing={};
+ for(const [k,v] of Object.entries(value.on||{}))if(NOTIFY_KEYS.has(k)&&typeof v==='boolean')on[k]=v;
+ for(const [k,v] of Object.entries(value.timing||{}))if(NOTIFY_KEYS.has(k)&&k.startsWith('dl.')&&NOTIFY_TIMING.has(v))timing[k]=v;
+ return {version:1,on,timing};
+}
 function cleanHubPreferences(value){
  if(!value||typeof value!=='object'||Array.isArray(value)||value.version!==1)fail(400,'Ungültige Hub-Einstellungen.');
  if(!Array.isArray(value.widgets)||value.widgets.length>24)fail(400,'Ungültige Widget-Auswahl.');
@@ -1520,7 +1532,7 @@ async function announcements(env){return JSON.parse(await awardsStore(env).get('
 function annVisible(item,today){return (!item.from||item.from<=today)&&(!item.until||item.until>=today);}
 function annClean(raw){
  if(!raw||typeof raw!=='object')fail(400,'Ungültige Ankündigung.');
- const title=str(raw.title),text=str(raw.text),from=str(raw.from),until=str(raw.until),link=str(raw.link),audience=str(raw.audience)||'all';
+ const title=str(raw.title),text=str(raw.text),from=str(raw.from),until=str(raw.until),link=str(raw.link),audience=str(raw.audience)||'all',kind=str(raw.kind)||'news';
  if(!title||title.length>80||/[<>]/.test(title))fail(400,'Titel fehlt oder ist zu lang (höchstens 80 Zeichen).');
  if(text.length>280||/[<>]/.test(text))fail(400,'Text höchstens 280 Zeichen.');
  for(const d of [from,until])if(d&&!ANN_DAY.test(d))fail(400,'Ungültiges Datum.');
@@ -1528,7 +1540,8 @@ function annClean(raw){
  // links stay on the site: a page of it (season-club.html, boerse.html#…) or the site's own address
  if(link&&!(/^[a-z0-9-]+\.html(?:[?#][^\s<>"]*)?$/i.test(link)||/^\.\/(?:\?[^\s<>"]*)?$/.test(link)))fail(400,'Links nur auf Seiten des Plans (z. B. season-club.html).');
  if(!['all','editors'].includes(audience))fail(400,'Unbekannte Zielgruppe.');
- return {title,...(text&&{text}),...(from&&{from}),...(until&&{until}),...(link&&{link}),audience};
+ if(!['news','feature'].includes(kind))fail(400,'Unbekannte Art.');
+ return {kind,title,...(text&&{text}),...(from&&{from}),...(until&&{until}),...(link&&{link}),audience};
 }
 async function announcementsPost(body,request,env,now){
  const person=await verifiedPerson(request,env,body.person);
@@ -1685,6 +1698,21 @@ const handler = {
     return json(await clubWrite(body,request,env,Number(env.TEST_NOW)||Date.now()),200,cors);
    }
 
+   if(request.method==='GET'&&path==='/notify-prefs'){
+    await authorized(request,env);
+    const person=await verifiedPerson(request,env,new URL(request.url).searchParams.get('person'));
+    let prefs=null;try{prefs=JSON.parse(await awardsStore(env).get('notify:'+person)||'null');}catch{}
+    return json({person,prefs},200,cors);
+   }
+   if(request.method==='POST'&&path==='/notify-prefs'){
+    const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    const person=await verifiedPerson(request,env,body.person),prefs=cleanNotifyPrefs(body.prefs);
+    await awardsStore(env).put('notify:'+person,JSON.stringify(prefs));
+    return json({ok:true,person,prefs},200,cors);
+   }
    if(request.method==='GET'&&path==='/hub-preferences'){
     const person=await verifiedPerson(request,env,new URL(request.url).searchParams.get('person'));
     const raw=await awardsStore(env).get('hub-preferences:'+person);
@@ -1878,7 +1906,7 @@ const handler = {
 const ledgerPaths = new Set(['/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
  '/awards/custom','/awards/custom/remove',
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
- '/announcements','/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
+ '/announcements','/notify-prefs','/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
  '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/reset']);
 const ledgerRecord = key => /^(stock|flow|earnvote|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report):/.test(key);
 
