@@ -1547,10 +1547,13 @@ function renderClub(panel){
   const name=seasonLabel(key),q='&season='+encodeURIComponent(name);
   const draft=groupData('draft:'+name,'/club?kind=draft'+q),jar=groupData('jar:'+name,'/club?kind=jar'+q);
   if(groupMessage(panel,draft,'Der Season Club','season-club.html'))return;
-  const locked=draft.data.locked||now>=seasonStartOf(key);
-  const close=new Date(seasonStartOf(key)-86400000).toLocaleDateString('de-DE',{day:'numeric',month:'short',timeZone:'UTC'});
-  panel.append(el('span','hub-discovery-kicker',name+' · '+(locked?'Draft geschlossen':'Draft offen bis '+close)));
-  const teams=draft.data.teams||{},players=myPlayers(),me=players.find(p=>teams[p]?.length)||players[0];
+  // the weekly snake draft: a round is drawn every Tuesday at midnight (Berlin), so the last day to pick is Monday
+  const d=draft.data,day=(ms,o)=>new Date(ms).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',...o});
+  const locked=!!d.locked||now>=seasonStartOf(key);
+  const state=!d.locks?.length?'Draft startet bald':now<d.opens?'Draft öffnet am '+day(d.opens,{day:'numeric',month:'short'})
+    :d.open?'Runde '+d.round+' von '+d.locks.length+' · Picks bis '+day(d.locks[d.round-1]-1,{weekday:'short',day:'numeric',month:'short'}):'Draft geschlossen';
+  panel.append(el('span','hub-discovery-kicker',name+' · '+state));
+  const teams=d.teams||{},joined=d.joined||[],players=myPlayers(),me=players.find(p=>teams[p]?.length)||players.find(p=>joined.includes(p))||players[0];
   const byId=new Map((seasonData.seasons[key]||[]).map(x=>[clubIdOf(x),x]));
   const team=(me&&teams[me])||[];
   if(team.length){
@@ -1559,13 +1562,14 @@ function renderClub(panel){
     panel.append(el('p','hub-club-label',(me||'Dein')+(me?'s':'')+' Team'),strip);
   }else{
     const cta=el('a','hub-vote-cta');cta.href='season-club.html';
-    cta.append(el('span','',locked?'Kein Team für '+name+' gedraftet':(me?me+' hat':'Du hast')+' noch kein Team gedraftet'),el('b','',locked?'Zum Club →':'Team wählen →'));
+    const listed=me&&joined.includes(me);
+    cta.append(el('span','',locked?'Kein Team für '+name+' gedraftet':listed?'Deine Liste steht · Auslosung am Dienstag':(me?me+' hat':'Du hast')+' noch keine Draft-Liste'),el('b','',locked?'Zum Club →':listed?'Liste ansehen →':'Liste anlegen →'));
     panel.append(cta);
   }
   const sealed=jar.data?.submitted||[];
   const line=el('p','hub-club-line');
   line.append(el('span','',me&&sealed.includes(me)?'🔮 Vorhersagen versiegelt':jar.data?'🔮 Vorhersagen noch offen':'🔮 …'));
-  line.append(el('small','',Object.keys(teams).length+' '+(Object.keys(teams).length===1?'Team':'Teams')+' · '+sealed.length+' versiegelt'));
+  line.append(el('small','',joined.length+' im Draft · '+sealed.length+' versiegelt'));
   panel.append(line);
 }
 function renderBoerse(panel){

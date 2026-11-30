@@ -1188,7 +1188,7 @@ function clubPublic(kind,season,now,state){
   return {kind,season,opensAt:info.end,locked:now>=info.start,revealed:now>=info.end,
    submitted,entries:now>=info.end?state.entries:{},updated:state.updated||null};
  }
- return {kind,season,locked:now>=info.start,teams:state.entries||{},updated:state.updated||null};
+ return draftPublic(season,now,state);
 }
 // a show only counts as started before the season when that is certain: LiveChart's precision 2 is just the month
 // ("December 2026" is stored as 1 December, so the end of the month counts), 1 only the year or season
@@ -1219,6 +1219,93 @@ async function clubCatalog(env,season){
  }
  return ids;
 }
+// ---- Anime Draft: a weekly snake draft (from Dec 2026) ----
+// Rounds lock on Tuesdays at midnight (German time): the last four Tuesdays before the season's first show starts;
+// picking opens a week before the first. Each round everyone may pick once; picks not made are banked and can be
+// made in a later round. Picks stay secret until the round locks. Then the round is settled in snake order (a random
+// order drawn at the first lock, reversed every other round): first everyone's regular pick, then banked extra picks,
+// one per person per pass, from what is still free. A pick that is no longer free falls back to the next anime on
+// the person's ranked list. Each anime can be on at most two teams; a team has four anime.
+const DRAFT_TEAM=4,DRAFT_MAX_OWNERS=2,WEEK=7*86400000;
+const berlinMidnight=(y,m,d)=>{
+ const guess=Date.UTC(y,m,d);
+ const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'}).format(new Date(guess)));
+ return guess-hour*3600000;
+};
+// the season's draft calendar from its first start (seconds); null when no start is known
+function draftCalendar(firstStart){
+ if(!(firstStart>0))return null;
+ const start=new Date(firstStart*1000-1);
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'numeric',day:'numeric',weekday:'short'}).formatToParts(start).map(x=>[x.type,x.value]));
+ const back=({Tue:0,Wed:1,Thu:2,Fri:3,Sat:4,Sun:5,Mon:6})[parts.weekday];
+ const lastTuesday=berlinMidnight(Number(parts.year),Number(parts.month)-1,Number(parts.day)-back);
+ const locks=[3,2,1,0].map(i=>lastTuesday-i*WEEK);
+ return {opens:locks[0]-WEEK,locks,firstStart:firstStart*1000};
+}
+async function draftFirstStart(env,season){
+ const catalog=await clubCatalog(env,season);
+ // only exact dates: "December 2026" (precision 2) is stored as 1 December, a year or season (1) even rougher
+ let first=Infinity;for(const item of catalog.values()){const p=Number(item.premiere),q=Number(item.precision);if(p>0&&q!==1&&q!==2&&p<first)first=p;}
+ return Number.isFinite(first)?first:null;
+}
+const draftHash=async text=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+// state.v2: {v:2, cal, salt, entries:{person:{list:[ids], take:n|null, at}}, teams:{person:[ids]}, rounds:[{round, order, picks:[{person,id,extra}]}]}
+function draftUpgrade(state){
+ if(state.v===2)return state;
+ // saved teams from the first-come draft become the start of the person's ranked list
+ const entries={};
+ for(const [person,ids] of Object.entries(state.entries||{}))if(Array.isArray(ids)&&ids.length)entries[person]={list:ids.slice(0,40),take:null,at:state.updated||null};
+ return {v:2,entries,teams:{},rounds:[],updated:state.updated||null};
+}
+const draftOwners=(teams,id)=>Object.values(teams).filter(t=>t.includes(id)).length;
+const draftAllowed=(teams,person,round)=>Math.max(0,Math.min(round,DRAFT_TEAM)-(teams[person]?.length||0));
+async function draftSettle(state,season,now){
+ const cal=state.cal;if(!cal)return false;
+ let changed=false;
+ while(state.rounds.length<cal.locks.length&&now>=cal.locks[state.rounds.length]){
+  const round=state.rounds.length+1;
+  state.salt||=crypto.randomUUID();
+  const people=Object.keys(state.entries).filter(p=>state.entries[p].list?.length);
+  const keyed=await Promise.all(people.map(async p=>[await draftHash(state.salt+':'+season+':'+p),p]));
+  let order=keyed.sort((a,b)=>a[0]<b[0]?-1:1).map(x=>x[1]);
+  if(round%2===0)order=order.reverse();
+  const want=Object.fromEntries(order.map(p=>{const e=state.entries[p],allowed=draftAllowed(state.teams,p,round);
+   return [p,Math.min(allowed,e.take==null?allowed:Math.max(0,e.take))];}));
+  const picks=[];
+  for(let pass=0;order.some(p=>want[p]>0);pass++)for(const p of order){
+   if(!(want[p]>0))continue;
+   const team=state.teams[p]||=[];
+   const id=state.entries[p].list.find(x=>!team.includes(x)&&draftOwners(state.teams,x)<DRAFT_MAX_OWNERS);
+   if(id==null){want[p]=0;continue;}
+   team.push(id);want[p]--;picks.push({person:p,id,extra:pass>0});
+  }
+  for(const p of order)state.entries[p].take=null;
+  state.rounds.push({round,lockedAt:cal.locks[round-1],order,picks});
+  changed=true;
+ }
+ return changed;
+}
+async function draftLoad(env,season,now){
+ const raw=await clubState(env,'draft',season);
+ const state=draftUpgrade(raw);
+ let changed=state!==raw;
+ if(!state.cal){const first=await draftFirstStart(env,season).catch(()=>null);state.cal=draftCalendar(first);changed=changed||!!state.cal;}
+ if(await draftSettle(state,season,now))changed=true;
+ if(changed)await awardsStore(env).put(clubKey('draft',season),JSON.stringify(state));
+ return state;
+}
+function draftPublic(season,now,state,me=''){
+ state=draftUpgrade(state);
+ const cal=state.cal,settled=state.rounds.length;
+ const round=cal?Math.min(settled+1,cal.locks.length):0;
+ const closed=!cal||settled>=cal.locks.length||now>=cal.firstStart;
+ const owners={};for(const t of Object.values(state.teams))for(const id of t)owners[id]=(owners[id]||0)+1;
+ const joined=Object.keys(state.entries).filter(p=>state.entries[p].list?.length).sort((a,b)=>a.localeCompare(b,'de'));
+ const mine=me&&state.entries[me]?{list:state.entries[me].list,take:state.entries[me].take,allowed:cal?draftAllowed(state.teams,me,round):0}:null;
+ return {kind:'draft',season,v:2,opens:cal?.opens??null,locks:cal?.locks||[],firstStart:cal?.firstStart??null,round,settled,
+  open:!!cal&&now>=cal.opens&&!closed,locked:closed&&!!cal&&now>=cal.opens,teams:state.teams,owners,rounds:state.rounds,
+  joined,teamSize:DRAFT_TEAM,maxOwners:DRAFT_MAX_OWNERS,...(mine&&{mine}),updated:state.updated||null};
+}
 async function clubWrite(body,request,env,now){
  if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
  const kind=str(body.kind);
@@ -1226,8 +1313,9 @@ async function clubWrite(body,request,env,now){
  const {season,start}=clubSeason(body.season);
  if(now>=start)fail(409,'Diese Season hat bereits begonnen. Beiträge sind gesperrt.');
  const person=await verifiedPerson(request,env,body.person);
- const state=await clubState(env,kind,season);
  const catalog=await clubCatalog(env,season);
+ if(kind==='draft')return draftWrite(body,env,now,season,person,catalog);
+ const state=await clubState(env,kind,season);
  if(kind==='jar'){
   const picks=body.picks;
   if(!picks||typeof picks!=='object'||Array.isArray(picks)||Object.keys(picks).some(k=>!CLUB_CATEGORIES.includes(k)))
@@ -1239,25 +1327,11 @@ async function clubWrite(body,request,env,now){
    clean[category]=id;
   }
   state.entries[person]=clean;
- }else{
-  const ids=body.ids;
-  if(!Array.isArray(ids)||ids.length>4||new Set(ids).size!==ids.length||
-   ids.some(id=>!Number.isSafeInteger(id)||!catalog.has(id)))fail(400,'Maximal vier verschiedene Season-Anime auswählen.');
-  for(const id of ids){
-    const item=catalog.get(id);
-    if(clubSequelTitle(item?.english)||clubSequelTitle(item?.romaji))
-      fail(400,'Fortsetzungen sind vom Anime Draft ausgeschlossen.');
-  }
-  const sequelIds=await clubCheckSequels(env,season,ids);
-  if(sequelIds.size)fail(400,'Fortsetzungen (AniList-Vorgängerbeziehung) sind vom Anime Draft ausgeschlossen.');
-  for(const [owner,team] of Object.entries(state.entries))if(owner!==person)
-   for(const id of ids)if((team||[]).includes(id))fail(409,'Ein Anime wurde gerade von einer anderen Person gedraftet.');
-  state.entries[person]=ids;
  }
  state.updated=new Date(now).toISOString();
  await awardsStore(env).put(clubKey(kind,season),JSON.stringify(state));
  let earned=0;
- const eligible=kind==='jar'||(kind==='draft'&&body.ids.length===4);
+ const eligible=kind==='jar';
  const activeSeason=earnSeason(now),receiptKey='earnclub:'+kind+':'+season+':'+person;
  if(eligible&&activeSeason&&!(await awardsStore(env).get(receiptKey))){
   const walletKey='stock:'+activeSeason+':'+person;
@@ -1267,6 +1341,36 @@ async function clubWrite(body,request,env,now){
   earned=EARN_CLUB;
  }
  return {...clubPublic(kind,season,now,state),ok:true,...(earned&&{earned})};
+}
+
+async function draftWrite(body,env,now,season,person,catalog){
+ const state=await draftLoad(env,season,now),cal=state.cal;
+ if(!cal)fail(409,'Für diese Season ist noch kein Startdatum bekannt.');
+ if(now<cal.opens)fail(409,'Der Draft öffnet am '+new Date(cal.opens).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',day:'numeric',month:'long'})+'.');
+ if(state.rounds.length>=cal.locks.length||now>=cal.firstStart)fail(409,'Der Draft ist abgeschlossen.');
+ const list=body.list;
+ if(!Array.isArray(list)||list.length>40||new Set(list).size!==list.length||list.some(id=>!Number.isSafeInteger(id)||!catalog.has(id)))
+  fail(400,'Die Liste enthält Anime, die es in dieser Season nicht gibt.');
+ for(const id of list){const item=catalog.get(id);if(clubSequelTitle(item?.english)||clubSequelTitle(item?.romaji))fail(400,'Fortsetzungen sind vom Anime Draft ausgeschlossen.');}
+ if((await clubCheckSequels(env,season,list)).size)fail(400,'Fortsetzungen (AniList-Vorgängerbeziehung) sind vom Anime Draft ausgeschlossen.');
+ const round=state.rounds.length+1,allowed=draftAllowed(state.teams,person,round);
+ const take=body.take==null?null:Number(body.take);
+ if(take!=null&&!(Number.isInteger(take)&&take>=0&&take<=allowed))fail(400,'Diese Woche kannst du höchstens '+allowed+' Anime picken.');
+ const first=!state.entries[person]?.list?.length&&list.length>0;
+ state.entries[person]={list,take,at:new Date(now).toISOString()};
+ state.updated=new Date(now).toISOString();
+ await awardsStore(env).put(clubKey('draft',season),JSON.stringify(state));
+ // the Taler for taking part: once per season, with the first saved list
+ let earned=0;
+ const activeSeason=earnSeason(now),receiptKey='earnclub:draft:'+season+':'+person;
+ if(first&&activeSeason&&!(await awardsStore(env).get(receiptKey))){
+  const walletKey='stock:'+activeSeason+':'+person;
+  const account=JSON.parse(await awardsStore(env).get(walletKey)||'null')||newAccount(person);
+  await awardsStore(env).put(walletKey,JSON.stringify(creditWallet(account,{day:berlinDay(now),kind:'club_draft',season,amount:EARN_CLUB})));
+  await awardsStore(env).put(receiptKey,berlinDay(now));
+  earned=EARN_CLUB;
+ }
+ return {...draftPublic(season,now,state,person),ok:true,...(earned&&{earned})};
 }
 
 // Pinnwand (Hub): short notes the whole group reads. Each note is its own storage record that expires on its own at
@@ -1407,6 +1511,14 @@ const handler = {
     if(!['jar','draft'].includes(kind))fail(400,'Unbekanntes Gruppenspiel.');
     const season=clubSeason(url.searchParams.get('season')).season;
     const now=Number(env.TEST_NOW)||Date.now();
+    if(kind==='draft'){
+     // the draft settles its locked rounds here (the first request after a Tuesday midnight); with a confirmed
+     // person, their own (still secret) list comes back too
+     const state=await draftLoad(env,season,now);
+     let me='';const claimed=str(url.searchParams.get('person'));
+     if(claimed)me=await verifiedPerson(request,env,claimed).catch(()=>'');
+     return json(draftPublic(season,now,state,me),200,cors);
+    }
     return json(clubPublic(kind,season,now,await clubState(env,kind,season)),200,cors);
    }
    if(request.method==='POST'&&path==='/club'){

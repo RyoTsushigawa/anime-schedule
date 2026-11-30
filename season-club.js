@@ -60,7 +60,7 @@ function groupHeaders(body=false){
 async function request(kind,body){
  const season=yearSeason(selectedSeason());
  const url=api+'/club';
- const res=await fetch(body?url:url+'?kind='+encodeURIComponent(kind)+'&season='+encodeURIComponent(season),
+ const res=await fetch(body?url:url+'?kind='+encodeURIComponent(kind)+'&season='+encodeURIComponent(season)+(person&&Identity.canAct(person)?'&person='+encodeURIComponent(person):''),
   body?{method:'POST',headers:groupHeaders(true),body:JSON.stringify({...body,kind,season,person})}:{headers:groupHeaders(),cache:'no-store'});
  return safeError(res);
 }
@@ -125,17 +125,28 @@ async function loadScores(){
  }
  drawDraftStandings();
 }
+// Anime Draft (weekly snake draft): you keep one ranked list. Every Tuesday at midnight the server settles the round
+// in a drawn snake order: the top of your list that is still free becomes your pick; the rest is your fallback wish list.
+// A show can belong to at most two teams. Lists stay secret until the round locks; only the results are shown.
+const berlinDate=(ms,opts)=>new Date(ms).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',...opts});
+const lastDay=ms=>ms-1; // a lock is Berlin midnight: the last day to pick is the day before
+let draftTake=null,draftDirty=false;
+function draftOwners(id){return Number(draft?.owners?.[id])||0;}
+function draftTeam(p=person){return draft?.teams?.[p]||[];}
+function draftAllowed(){
+ if(draft?.mine)return draft.mine.allowed;
+ return Math.max(0,Math.min(draft?.round||0,draft?.teamSize||4)-draftTeam().length);
+}
 function drawDraftStandings(){
  const node=$('draftStandings');node.replaceChildren();
- const teams=Object.entries(draft?.teams||{}).sort(([a,idsA],[b,idsB])=>{
+ const teams=Object.entries(draft?.teams||{}).filter(([,ids])=>ids.length).sort(([a,idsA],[b,idsB])=>{
    const avg=ids=>{const scores=ids.map(id=>scoreCache.get(id)).filter(x=>x>0);return scores.length?scores.reduce((x,y)=>x+y,0)/scores.length:0;};
    return avg(idsB)-avg(idsA)||a.localeCompare(b,'de');
  });
  for(const [owner,ids] of teams){
   const box=document.createElement('article');box.className='club-team';
   const title=document.createElement('strong');title.textContent='★ '+owner;box.append(title);
-  const start=Date.now()>=seasonStart(selectedSeason());
-  if(start){
+  if(Date.now()>=seasonStart(selectedSeason())){
    const score=document.createElement('span');score.className='club-score';
    const values=ids.map(id=>scoreCache.get(id)).filter(x=>x>0);
    score.textContent=values.length?String(Math.round(values.reduce((a,b)=>a+b,0)/values.length)):'–';
@@ -146,76 +157,119 @@ function drawDraftStandings(){
   for(const id of ids){const li=document.createElement('li');li.textContent=label(entries.find(e=>e.id===id));list.append(li);}
   box.append(list);node.append(box);
  }
- if(!node.children.length)node.textContent='Noch keine Teams eingereicht.';
+ if(!node.children.length)node.textContent=draft?.settled?'Noch keine Picks.':'Die Teams erscheinen, sobald die erste Runde am Dienstag feststeht.';
+}
+function drawDraftInfo(){
+ const info=$('draftTimer'),d=draft;
+ if(!d){info.textContent=countdown(selectedSeason(),'draft');return;}
+ if(!d.locks?.length){info.textContent='Der Draft startet, sobald der erste Starttermin der Season feststeht.';return;}
+ const n=d.locks.length,now=Date.now();
+ if(now<d.opens)info.textContent='✦ Der Draft öffnet am '+berlinDate(d.opens,{weekday:'long',day:'numeric',month:'long'})+' · '+n+' Runden, jeden Dienstag eine.';
+ else if(d.open)info.textContent='✦ Runde '+d.round+' von '+n+' · Picks bis '+berlinDate(lastDay(d.locks[d.round-1]),{weekday:'short',day:'numeric',month:'short'})+' 23:59 · Die Runde wird in der Nacht auf Dienstag ausgelost.';
+ else info.textContent='🔒 Draft abgeschlossen · '+d.settled+' von '+n+' Runden ausgewertet.';
+ const people=$('draftJoined');people.replaceChildren();
+ for(const p of d.joined||[]){const pill=document.createElement('span');pill.textContent='✓ '+p;people.append(pill);}
+ const rounds=$('draftRounds');rounds.replaceChildren();
+ for(const r of [...(d.rounds||[])].reverse()){
+  const box=document.createElement('details');box.className='club-round';box.open=r.round===d.settled;
+  const head=document.createElement('summary');head.textContent='Runde '+r.round+' · ausgelost am '+berlinDate(r.lockedAt,{day:'numeric',month:'short'})+' · Reihenfolge: '+r.order.join(' → ');
+  const list=document.createElement('ol');
+  for(const pick of r.picks){const li=document.createElement('li');li.textContent=pick.person+': '+label(entries.find(e=>e.id===pick.id))+(pick.extra?' (nachgeholt)':'');list.append(li);}
+  if(!r.picks.length){const li=document.createElement('li');li.textContent='Keine Picks in dieser Runde.';list.append(li);}
+  box.append(head,list);rounds.append(box);
+ }
 }
 function drawDraft(){
- const key=selectedSeason(),locked=Date.now()>=seasonStart(key);
- const ownerKey=key+':'+person;
- if(draftSelectionOwner!==ownerKey){
-   draftSelectionOwner=ownerKey;draftTakenNote='';
-   selected=[...(draft?.teams?.[person]||[])];
-   try{if(!selected.length)selected=JSON.parse(sessionStorage.getItem('club.draft.draft:'+ownerKey)||'[]');}catch{}
+ const key=selectedSeason(),ownerKey=key+':'+person;
+ if(draftSelectionOwner!==ownerKey||!draftDirty){
+  if(draftSelectionOwner!==ownerKey){draftDirty=false;draftSaveError='';}
+  draftSelectionOwner=ownerKey;
+  selected=[...(draft?.mine?.list||[])];draftTake=draft?.mine?.take??null;
+  try{const local=JSON.parse(sessionStorage.getItem('club.draft.list:'+ownerKey)||'null');
+   if(local&&Array.isArray(local.list)){selected=local.list;draftTake=local.take??null;draftDirty=true;}}catch{}
  }
- selected=selected.filter(id=>entries.some(e=>e.id===id)&&!excludedSequels.has(id));
- // someone else drafted one of your picks in the meantime: it leaves your selection (its button is locked, so you
- // could neither untick it nor save), and the hint says which one
- const picked=new Map(Object.entries(draft?.teams||{}).flatMap(([p,ids])=>ids.map(id=>[id,p])));
- const taken=selected.filter(id=>picked.has(id)&&picked.get(id)!==person);
- if(taken.length){
-  selected=selected.filter(id=>!taken.includes(id));
-  draftTakenNote=taken.map(id=>{const e=entries.find(x=>x.id===id);return (e?label(e):'Ein Anime')+' (jetzt bei '+picked.get(id)+')';}).join(', ');
-  draftSaveError='';
- }
- const saveDraft=()=>{try{sessionStorage.setItem('club.draft.draft:'+ownerKey,JSON.stringify(selected));}catch{}};
- if(taken.length)saveDraft();
- $('draftTimer').textContent=countdown(key,'draft');
- drawDraftStandings();
+ // shows you already have, or that two teams already took, leave the list: the server would skip them anyway
+ const mine=new Set(draftTeam()),max=draft?.maxOwners||2;
+ const gone=selected.filter(id=>!mine.has(id)&&draftOwners(id)>=max);
+ selected=selected.filter(id=>entries.some(e=>e.id===id)&&!excludedSequels.has(id)&&!mine.has(id)&&draftOwners(id)<max);
+ draftTakenNote=gone.map(id=>label(entries.find(e=>e.id===id))).join(', ');
+ drawDraftInfo();drawDraftStandings();
+ const open=!!draft?.open,can=open&&!!person&&Identity.canAct(person)&&clubConnected;
+ // your ranked list
+ const listNode=$('draftList');listNode.replaceChildren();
+ const allowed=draftAllowed(),take=draftTake==null?allowed:Math.min(draftTake,allowed);
+ selected.forEach((id,i)=>{
+  const e=entries.find(x=>x.id===id),li=document.createElement('li');
+  li.className='club-list-item'+(i<take?' is-pick':'');
+  const rank=document.createElement('b');rank.textContent=i<take?'Pick':String(i+1);
+  const name=document.createElement('span');name.textContent=label(e)+(draftOwners(id)?' · 1× vergeben':'');
+  const tools=document.createElement('span');tools.className='club-list-tools';
+  for(const [text,title,fn,off] of [['↑','Nach oben',()=>{[selected[i-1],selected[i]]=[selected[i],selected[i-1]];},i===0],
+   ['↓','Nach unten',()=>{[selected[i+1],selected[i]]=[selected[i],selected[i+1]];},i===selected.length-1],
+   ['✕','Entfernen',()=>{selected.splice(i,1);},false]]){
+   const b=document.createElement('button');b.type='button';b.textContent=text;b.title=title;b.setAttribute('aria-label',title+': '+label(e));b.disabled=off||!can;
+   b.onclick=()=>{fn();draftChanged();};tools.append(b);
+  }
+  li.append(rank,name,tools);listNode.append(li);
+ });
+ if(!selected.length){const li=document.createElement('li');li.className='club-list-empty';li.textContent=open?'Noch leer: unten Anime antippen, um sie in deiner Wunsch-Reihenfolge hinzuzufügen.':'Keine Liste.';listNode.append(li);}
+ // this week's picks: bank them for later rounds with 0
+ $('draftTake').hidden=!open||allowed<1;
+ $('draftTakeValue').textContent=String(take);
+ $('draftTakeMinus').disabled=!can||take<=0;$('draftTakePlus').disabled=!can||take>=allowed;
+ $('draftTakeHint').textContent=allowed>1?'Du hast '+(allowed-1)+' Pick'+(allowed>2?'s':'')+' gespart. Zusätzliche Picks kommen nach den regulären Picks aller anderen.'
+  :take===0?'Diese Woche pausierst du und sparst den Pick für später.':'Mit 0 sparst du den Pick für eine spätere Runde.';
+ // all new shows: tap to add or remove
  const box=$('draftChoices');box.replaceChildren();
  for(const e of entries){
   if(excludedSequels.has(e.id))continue;
-  const owner=picked.get(e.id),mine=owner===person;
-  const btn=document.createElement('button');btn.type='button';btn.className='club-draft-choice';
-  btn.dataset.id=String(e.id);
+  const owned=draftOwners(e.id),full=owned>=max,have=mine.has(e.id);
+  const btn=document.createElement('button');btn.type='button';btn.className='club-draft-choice';btn.dataset.id=String(e.id);
   btn.setAttribute('aria-pressed',String(selected.includes(e.id)));
-  btn.disabled=locked||!!(owner&&!mine)||!Identity.canAct(person);
+  btn.disabled=!can||full||have;
   const picture=cover(e);
   if(picture){const img=document.createElement('img');img.src=picture;img.alt='';img.loading='lazy';btn.append(img);}
-  const text=document.createElement('span');text.textContent=label(e)+(owner&&!mine?' · '+owner:'');btn.append(text);
-  btn.addEventListener('click',()=>{
+  const text=document.createElement('span');text.textContent=label(e);
+  if(owned||have){const tag=document.createElement('small');tag.textContent=have?'in deinem Team':full?'vergeben ('+owned+'/'+max+')':'1× vergeben';text.append(tag);}
+  btn.append(text);
+  btn.onclick=()=>{
    if(selected.includes(e.id))selected=selected.filter(id=>id!==e.id);
-   else if(selected.length<4)selected.push(e.id);
-   else {status('Jedes Team hat höchstens vier Anime.');return;}
-   box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(selected.includes(Number(b.dataset.id)))));
-   saveDraft();draftSaveError='';draftTakenNote='';
-   drawDraftSave(locked);
-  });
+   else if(selected.length<40)selected.push(e.id);
+   else{status('Die Liste hat höchstens 40 Anime.');return;}
+   draftChanged();
+  };
   box.append(btn);
  }
- drawDraftSave(locked);
+ drawDraftSave();
 }
-// the save button and its hint: after every pick too, not only when the list is drawn
-function drawDraftSave(locked){
- const verified=!!person&&Identity.canAct(person);
+function draftChanged(){
+ draftDirty=true;draftSaveError='';
+ try{sessionStorage.setItem('club.draft.list:'+draftSelectionOwner,JSON.stringify({list:selected,take:draftTake}));}catch{}
+ drawDraft();
+}
+function drawDraftSave(){
+ const verified=!!person&&Identity.canAct(person),open=!!draft?.open;
  const hint=$('draftSaveHint'),retry=$('draftRetry');
- const problem=locked?'Der Draft ist seit Season-Beginn geschlossen.'
+ const problem=!api?'Keine Verbindung zum Season-Worker konfiguriert.'
+   : !clubConnected?'Die gemeinsame Speicherung ist gerade nicht erreichbar. '+(clubConnectionError||'Verbindung prüfen.')
+   : draft&&!open?(Date.now()<draft.opens?'Der Draft ist noch nicht geöffnet.':'Der Draft ist abgeschlossen.')
    : !person?'Bitte oben zuerst „Du bist“ auswählen.'
    : !verified?'Bitte deine Identität oben bestätigen oder dein verbundenes Konto auf der Hauptseite anmelden.'
-   : !api?'Keine Verbindung zum Season-Worker konfiguriert.'
-   : !clubConnected?'Die gemeinsame Speicherung ist gerade nicht erreichbar. '+(clubConnectionError||'Verbindung prüfen.')
-   : !selected.length?'Wähle bis zu vier neue Anime (keine Fortsetzungen).'
    : draftSaveError?'Nicht gespeichert: '+draftSaveError
-   : draftTakenNote?'Schon vergeben und aus deiner Auswahl genommen: '+draftTakenNote+'. Wähle stattdessen einen anderen Anime.'
-   : 'Bereit: '+selected.length+' von 4 Anime · Fortsetzungen sind ausgeschlossen.';
- $('draftSave').disabled=locked||!verified||!clubConnected||!selected.length;
- $('draftSave').textContent=locked?'Draft geschlossen':'Team speichern ('+selected.length+'/4)';
+   : draftDirty?'Ungespeicherte Änderungen'+(draftTakenNote?' · Schon zweimal vergeben und entfernt: '+draftTakenNote:'')+'.'
+   : draftTakenNote?'Schon zweimal vergeben und aus deiner Liste genommen: '+draftTakenNote+'.'
+   : draft?.mine?'Gespeichert · nur du siehst deine Liste, bis die Runde ausgelost ist.'
+   : 'Stell deine Liste zusammen: oben steht, was du diese Woche picken willst.';
+ $('draftSave').disabled=!open||!verified||!clubConnected||(!draftDirty&&!draftTakenNote);
+ $('draftSave').textContent=open?'Liste speichern':'Draft geschlossen';
  hint.textContent=problem;
- retry.hidden=locked||!api||clubConnected;
+ retry.hidden=!api||clubConnected;
 }
 async function load(){
  if(updating)return;updating=true;
  status('Lade Gruppenspiele …');
  clubConnected=false;clubConnectionError='';
- catalogFor(selectedSeason());scoreCache.clear();
+ catalogFor(selectedSeason());scoreCache.clear();draft=null;
  drawDraft();
  try{
   if(!api)throw Error('Der Season-Worker ist nicht konfiguriert.');
@@ -250,7 +304,7 @@ async function setupPeople(){
 }
 function renderIdentity(){
  person=$('clubPerson').value;
- Identity.draw($('clubIdentity'),person,()=>{drawJar();drawDraft();});
+ Identity.draw($('clubIdentity'),person,()=>load());
 }
 async function start(){
  const [data,sequels]=await Promise.all([fetch('seasons.json',{cache:'no-cache'}).then(r=>r.json()),
@@ -267,7 +321,7 @@ async function start(){
 }
 $('tabJar').onclick=()=>toggleTab('jar');
 $('tabDraft').onclick=()=>toggleTab('draft');
-$('clubPerson').onchange=()=>{renderIdentity();drawJar();drawDraft();};
+$('clubPerson').onchange=()=>{renderIdentity();load();};
 $('clubSeason').onchange=()=>load();
 $('clubReload').onclick=()=>load();
 $('draftRetry').onclick=()=>load();
@@ -281,17 +335,16 @@ $('jarForm').onsubmit=async event=>{
  try{jar=await request('jar',{picks});try{localStorage.setItem('club.jar.own:'+selectedSeason()+':'+person,JSON.stringify(picks));}catch{}drawJar();status('Deine Vorhersagen wurden auf dem Server versiegelt.'+(jar?.earned>0?` +${jar.earned} Taler für dein Börsenkonto!`:''));}
  catch(error){status('Nicht gespeichert: '+error.message);}finally{drawJar();}
 };
+$('draftTakeMinus').onclick=()=>{draftTake=Math.max(0,(draftTake??draftAllowed())-1);draftChanged();};
+$('draftTakePlus').onclick=()=>{draftTake=Math.min(draftAllowed(),(draftTake??draftAllowed())+1);if(draftTake===draftAllowed())draftTake=null;draftChanged();};
 $('draftSave').onclick=async()=>{
  if(!person||!Identity.canAct(person)){status('Bitte zuerst deine Person bestätigen.');return;}
- if(!selected.length){status('Wähle mindestens einen Anime für dein Team.');return;}
  $('draftSave').disabled=true;
- try{draft=await request('draft',{ids:selected});draftSaveError='';draftTakenNote='';try{sessionStorage.removeItem('club.draft.draft:'+draftSelectionOwner);}catch{}drawDraft();status('Dein Team ist gruppenweit gespeichert.'+(draft?.earned>0?` +${draft.earned} Taler für dein Börsenkonto!`:''));}
- catch(error){
-  draftSaveError=error.message;
-  // a pick was taken while you chose: fetch the group's teams at once, so it leaves your selection and you can pick again
-  if(error.status===409){try{draft=await request('draft');}catch{}}
-  status('Team nicht gespeichert: '+error.message);
- }
+ try{
+  draft=await request('draft',{list:selected,take:draftTake});
+  draftDirty=false;draftSaveError='';try{sessionStorage.removeItem('club.draft.list:'+draftSelectionOwner);}catch{}
+  status('Deine Liste ist gespeichert und bleibt geheim bis zur Auslosung.'+(draft?.earned>0?` +${draft.earned} Taler für dein Börsen-Konto.`:''));
+ }catch(error){draftSaveError=error.message;status('Liste nicht gespeichert: '+error.message);}
  finally{drawDraft();}
 };
 start().catch(e=>status('Season Club konnte nicht gestartet werden: '+e.message));
