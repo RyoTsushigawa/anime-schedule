@@ -76,3 +76,19 @@ test('every job in the list exists and can be started by hand', async () => {
     assert.match(yml, /schedule:|repository_dispatch:/, job.file);
   }
 });
+
+test('data files: the LiveChart status also counts the PC run\'s stamp, and the next season needs the whole catalog', () => {
+  const live = HealthCore.DATA.find(d => d.id === 'data:livechart');
+  const input = json => HealthCore.dataInput(live, json);
+  // the Sunday PC run writes only "generated"; the twice-daily run adds "statusUpdated": the newer one counts
+  assert.equal(HealthCore.dataState(live, input({ generated: at(20) }), NOW).level, 'ok');
+  assert.match(HealthCore.dataState(live, input({ generated: at(100), statusUpdated: at(5) }), NOW).text, /vor 5 Std\./);
+  assert.match(HealthCore.dataState(live, input({ generated: at(5), statusUpdated: at(100) }), NOW).text, /vor 5 Std\./);
+  assert.equal(HealthCore.dataState(live, input(null), NOW).level, 'warn');
+  const wo = HealthCore.DATA.find(d => d.id === 'data:season-wo');
+  const catalog = { generated: at(20), seasons: { 'fall-2026': [], 'winter-2027': [{ wo: 'C', woChecked: at(3) }, {}] } };
+  const s = HealthCore.dataState(wo, HealthCore.dataInput(wo, catalog), NOW);
+  assert.match(s.text, /^winter 2027: 1\/2 mit genutztem Dienst · 0 ohne · 1 ungeprüft/);
+  const seasons = HealthCore.DATA.find(d => d.id === 'data:seasons');
+  assert.equal(HealthCore.dataInput(seasons, catalog), catalog.generated, 'plain entries still get only their stamp');
+});

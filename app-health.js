@@ -70,8 +70,7 @@ async function checkSiteHealth() {
       Promise.all(HealthCore.HELPERS.map(siteHelperResult)),
     ]);
     const byFile = new Map(files);
-    const data = HealthCore.DATA.map(d => HealthCore.dataState(d,
-      d.coverage || d.details ? byFile.get(d.file) : byFile.get(d.file)?.[d.field], now));
+    const data = HealthCore.DATA.map(d => HealthCore.dataState(d, HealthCore.dataInput(d, byFile.get(d.file)), now));
     siteHealth = { at: now, items: [...data, ...jobs, ...helpers] };
     try { localStorage.setItem(SITE_HEALTH_KEY, JSON.stringify(siteHealth)); } catch {}
     updateMaintenanceAlert();
@@ -168,7 +167,7 @@ async function retestItem(id, button) {
     } else if (id.startsWith('data:')) {
       const entry = HealthCore.DATA.find(d => d.id === id), res = await fetch(entry.file + '?_=' + Date.now(), { cache: 'no-store' });
       const json = res.ok ? await res.json() : null;
-      const item = HealthCore.dataState(entry, res.ok ? (entry.coverage || entry.details ? json : json?.[entry.field]) : undefined);
+      const item = HealthCore.dataState(entry, res.ok ? HealthCore.dataInput(entry, json) : undefined);
       replace(item);note = entry.name + ': ' + item.text + (item.level === 'ok' ? '. Wieder aktuell.' : '.');
     }
   } catch (e) { note = 'Test nicht möglich: ' + connectionProblem(e) + '.'; }
