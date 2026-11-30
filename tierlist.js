@@ -62,7 +62,7 @@ function removeTierFromRanking(saved,id) {
 // Keep the sheet show as canonical when titles match, so existing rankings
 // and links don't change. AniList-only shows use stable media IDs.
 function seasonInfo(tab) {
-  const match=tab?.name?.match(/^Guckplan\s+(Winter|Frühling|Fruehling|Frühjahr|Sommer|Herbst)\s+(\d{4})/i);
+  const match=('Guckplan '+tabSeason(tab)).match(/^Guckplan\s+(Winter|Frühling|Fruehling|Frühjahr|Sommer|Herbst)\s+(\d{4})/i);
   if(!match)return null;
   const labels={winter:'WINTER',frühling:'SPRING',fruehling:'SPRING',frühjahr:'SPRING',sommer:'SUMMER',herbst:'FALL'};
   return {season:labels[match[1].toLowerCase()],year:Number(match[2])};
@@ -192,8 +192,8 @@ async function start() {
   if (!tabs.length) tabs = [FALLBACK_TAB];
   const now = Date.now();
   const season = new URLSearchParams(location.search).get('season');
-  const current = tabs.find(tab=>tab.name.replace(/^Guckplan\s+/i,'')===season) || tabFor(tabs, now);
-  $('tierSeason').innerHTML = tabs.map(t => `<option value="${esc(t.gid)}"${t === current ? ' selected' : ''}>${esc(t.name.replace(/^Guckplan\s+/i, ''))}</option>`).join('');
+  const current = tabs.find(tab=>tabSeason(tab)===season) || tabFor(tabs, now);
+  $('tierSeason').innerHTML = tabs.map(t => `<option value="${esc(t.gid)}"${t === current ? ' selected' : ''}>${esc(tabSeason(t))}</option>`).join('');
   $('tierSeason').onchange = loadSeason;
   $('tierPerson').onchange = () => { try { localStorage.setItem('tierPerson', $('tierPerson').value); } catch {} picked=null;loadTiers();loadPersonAni(); };
   $('tierOwn').onchange = draw;

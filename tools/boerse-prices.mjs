@@ -165,13 +165,16 @@ async function troddlReviews() {
 // Midnight belongs to the new calendar day; the close always belongs to the previous day.
 export const closingDay = (now = Date.now()) => prevDay(berlinDay(now));
 
+// Guckplan tabs are named in German or English; the Börse season is the German name ("Summer 2026" → "Sommer 2026")
+const GERMAN = { spring: 'Frühling', summer: 'Sommer', fall: 'Herbst', autumn: 'Herbst', fruehling: 'Frühling', frühjahr: 'Frühling' };
+const germanSeason = name => name.replace(/^(\S+)(?=\s+\d{4})/, w => GERMAN[w.toLowerCase()] || w[0].toUpperCase() + w.slice(1).toLowerCase());
 async function main() {
   const dryRun = process.argv.includes('--dry-run');
   const now = Date.now();
   // Publish the last completed trading day; never overwrite an already published close.
   const today = closingDay(now);
   const index = JSON.parse(await readFile(path('backup/sheet/index.json'), 'utf8'));
-  const tabs = index.tabs.filter(t => /^Guckplan\s+\S+\s+\d{4}$/i.test(t.name)).map(t => ({ ...t, season: t.name.replace(/^Guckplan\s+/i, '') }))
+  const tabs = index.tabs.filter(t => /^Guckplan\s+\S+\s+\d{4}$/i.test(t.name)).map(t => ({ ...t, season: germanSeason(t.name.replace(/^Guckplan\s+/i, '')) }))
     .filter(t => tradingWindow(t.season, Date.parse(today + 'T12:00:00Z'))?.open);
   let file = { seasons: {} };
   try { file = JSON.parse(await readFile(path('boerse-prices.json'), 'utf8')); } catch {}

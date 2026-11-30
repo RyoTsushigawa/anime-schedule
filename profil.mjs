@@ -7,7 +7,7 @@ const SLUG = { winter: 'winter', frühling: 'spring', fruehling: 'spring', sprin
 const GERMAN = { winter: 'Winter', spring: 'Frühling', summer: 'Sommer', fall: 'Herbst' };
 const MONTH = { winter: 0, spring: 3, summer: 6, fall: 9 };
 const norm = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-const seasonName = tab => tab.name.replace(/^Guckplan\s+/i, '').trim();
+const seasonName = tab => tabSeason(tab);
 const slugOf = name => { const [s, y] = name.split(/\s+/); return SLUG[s?.toLowerCase()] && y ? SLUG[s.toLowerCase()] + '-' + y : ''; };
 const short = name => { const [s, y] = name.split(/\s+/); return (GERMAN[SLUG[s?.toLowerCase()]] || s || '').toUpperCase() + ' ' + String(y || '').slice(-2); };
 const taler = n => Math.round(Math.abs(n)).toLocaleString('de-DE');

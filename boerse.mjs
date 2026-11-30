@@ -420,7 +420,7 @@ $('stockMore').onclick = () => { showAll = !showAll; draw(); };
     fetch('seasons.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
   ]);
   const tabs = rawTabs.length ? rawTabs : [FALLBACK_TAB];
-  const entries = tabs.map(tab => ({ name: tab.name.replace(/^Guckplan\s+/i, ''), tab, upcoming: false }));
+  const entries = tabs.map(tab => ({ name: tabSeason(tab), tab, upcoming: false }));
   const haveNames = new Set(entries.map(e => e.name));
   const now = Date.now();
   // Upcoming seasons from seasons.json whose Season-Bet window is already open (e.g. Winter 2027)

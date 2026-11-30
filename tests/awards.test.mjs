@@ -38,6 +38,7 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
     const tabFor = tabs => tabs[0];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async tab => loadTestPlan(tab);
     ${read('common.js').match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
     ${read('awards.js')}
@@ -126,6 +127,7 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['MaRyo', 'Mia', 'Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }, { romaji: 'Gamma', english: 'Gamma EN' }] });
     ${read('awards.js')}
   `);
@@ -199,6 +201,7 @@ test('N84 Ruhmeshalle: only revealed seasons, their winners, and who picked winn
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '3', name: 'Guckplan Winter 2027' }, { gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Ryo', 'Mia', 'Rei'], shows: [{ romaji: 'Frieren', english: 'Frieren' }] });
     ${read('awards.js')}
   `);
@@ -239,6 +242,7 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['MaRyo', 'Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
     ${read('identity.js')}
     ${read('awards.js')}
@@ -296,6 +300,7 @@ test('group code missing on this device: a field right on the page, remembered, 
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
     ${common.match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
     ${read('identity.js')}
@@ -336,6 +341,7 @@ test('U59 Auslassen and U54 deadline: skipped categories are sent apart; a close
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
     ${read('awards.js')}
   `);

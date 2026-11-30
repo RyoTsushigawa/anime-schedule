@@ -1221,7 +1221,7 @@ const actions = `<div class="plan-actions plan-toolbar">
         <button id="planDense" aria-pressed="${planDense}"><b>Kompakte Ansicht</b><span aria-hidden="true">${planDense ? '✓' : ''}</span></button>
         <details class="plan-season-links"><summary>Diese Season öffnen</summary>${[
          ['wrapped.html','Wrapped'],['awards.html','Awards'],['tierlist.html','Tier-Liste'],['troddl.html','Troddl'],['boerse.html','Börse'],
-        ].map(([url,label])=>`<a href="${url}?season=${encodeURIComponent(data.tab.name.replace(/^Guckplan\s+/i,''))}">${label}</a>`).join('')}</details>
+        ].map(([url,label])=>`<a href="${url}?season=${encodeURIComponent(tabSeason(data.tab))}">${label}</a>`).join('')}</details>
         <div class="plan-menu-label">Varianten${variants.length ? ` · ${variants.length}` : ''}</div>
         <button id="planVariantSave"><b>Diesen Vorschlag speichern</b><small>Als „Variante ${variants.length + 1}“, mit allen Änderungen von Hand</small></button>
         ${base ? '<button data-variant-compare=""><b>Wieder mit dem Guckplan vergleichen</b></button>' : ''}

@@ -10,8 +10,9 @@ assert.ok(begin>=0 && end>begin,'seasonal AniList helpers exist');
 const covers=new Map();
 const norm=s=>String(s||'').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const keyOf=s=>s.rankKey||s.romaji||s.english;
-const helpers=new Function('norm','covers','keyOf',
-  source.slice(begin,end)+'\nreturn {seasonInfo,seasonalAniMedia,mergeSeasonalShows};')(norm,covers,keyOf);
+const tabSeason=t=>String(t?.name||'').replace(/^Guckplan\s+/i,'');
+const helpers=new Function('norm','covers','keyOf','tabSeason',
+  source.slice(begin,end)+'\nreturn {seasonInfo,seasonalAniMedia,mergeSeasonalShows};')(norm,covers,keyOf,tabSeason);
 const media=(id,romaji,english,season='FALL',seasonYear=2026)=>({
   id,season,seasonYear,title:{romaji,english},coverImage:{medium:'https://images.test/'+id+'.jpg'}
 });

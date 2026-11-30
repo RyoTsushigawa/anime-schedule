@@ -21,7 +21,7 @@ import { parseSeason, parseStreams, parseSchedules, parseHeadlines, parseTimetab
 
 const SHEET = 'https://docs.google.com/spreadsheets/d/1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
 const FALLBACK_TAB = { name: 'Guckplan Herbst 2026', gid: '488548700' };
-const SEASON_MONTH = { winter: 0, frühling: 3, fruehling: 3, frühjahr: 3, sommer: 6, herbst: 9 };
+const SEASON_MONTH = { winter: 0, frühling: 3, fruehling: 3, frühjahr: 3, sommer: 6, herbst: 9, spring: 3, summer: 6, fall: 9, autumn: 9 };
 const OUT = fileURLToPath(new URL('../streams-de.json', import.meta.url));
 const HEADERS = { 'User-Agent': 'Mozilla/5.0 (personal Guckplan schedule; one request every 5s)' };
 const CRAWL_DELAY = 5000; // LiveChart's robots.txt asks for 5 seconds between requests

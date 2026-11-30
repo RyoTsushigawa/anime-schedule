@@ -270,7 +270,7 @@ async function wrappedGroupCards(season,person,shared){
 async function wrappedRender(fresh=false) {
   if(!wrappedPlan)return;
   const generation=++wrappedGeneration, person=$('person').value, tab=wrappedTab($('season').value);
-  const season=tab.name.replace(/^Guckplan\s+/,'');
+  const season=tabSeason(tab);
   const selected=person?[person]:wrappedPlan.people;
   const stats=WrappedStats.plan(wrappedRecords,wrappedPlan.people,person||null);
   const name=person||'Die ganze Gruppe';
@@ -294,7 +294,7 @@ async function wrappedRender(fresh=false) {
   if(tab.parts){
     // Jahres-Wrapped: shows per season, and the ones that stayed for more than one
     const mineRecords=wrappedRecords.filter(r=>selected.includes(r.person));
-    const perSeason=tab.parts.map(t=>t.name.replace(/^Guckplan\s+/,'')).reverse().map(n=>[n,new Set(mineRecords.filter(r=>r.season===n).map(r=>r.key)).size]);
+    const perSeason=tab.parts.map(t=>tabSeason(t)).reverse().map(n=>[n,new Set(mineRecords.filter(r=>r.season===n).map(r=>r.key)).size]);
     const seasonsOf=new Map();for(const r of mineRecords)seasonsOf.set(r.key,new Set([...(seasonsOf.get(r.key)||[]),r.season]));
     const stayed=[...seasonsOf.values()].filter(x=>x.size>1).length;
     cards.push({kicker:season+' · Season für Season',title:stayed?(stayed===1?'Eine Serie blieb über mehrere Seasons.':stayed+' Serien blieben über mehrere Seasons.'):'Jede Season ein neues Programm.',color:'#ffc764',
@@ -395,7 +395,7 @@ async function wrappedLoad(fresh = false) {
     const plans=await Promise.all(parts.map(wrappedReadPlan)); if(loadGeneration!==wrappedLoadGeneration)return;
     wrappedPlan=plans.length===1?plans[0]:{people:[...new Set(plans.flatMap(p=>p.people))],shows:plans.flatMap(p=>p.shows),colors:Object.assign({},...plans.map(p=>p.colors||{})),catalog:[]};
     wrappedRecords=[];
-    plans.forEach((plan,i)=>{const seasonName=parts[i].name.replace(/^Guckplan\s+/,'');
+    plans.forEach((plan,i)=>{const seasonName=tabSeason(parts[i]);
     for(const person of plan.people)for(const [show,slot] of picks(plan,person))wrappedRecords.push({season:seasonName,person,key:WrappedStats.key(show.romaji||show.english),title:wrappedTitle(show),day:WrappedStats.days?.find(d=>norm(d).slice(0,2)===norm(slot.tag).slice(0,2))||slot.tag,time:parseTime(slot.time)?.join(':')||'',slot:slot.slot});});
     $('person').replaceChildren(new Option('Die ganze Gruppe',''),...wrappedPlan.people.map(p=>new Option(p,p)));
     if(wrappedPlan.people.includes(previous))$('person').value=previous;
@@ -500,10 +500,10 @@ async function wrappedInitialize(fresh = false){
     wrappedTabs=await wrappedReadTabs();
     const years=new Map();for(const t of wrappedTabs){const y=new Date(t.start).getFullYear();years.set(y,[...(years.get(y)||[]),t]);}
     wrappedYears=[...years].sort((a,b)=>b[0]-a[0]).map(([y,parts])=>({gid:'year:'+y,name:'Jahr '+y,start:new Date(y,0,1).getTime(),parts:parts.sort((a,b)=>b.start-a.start)}));
-    const group=(label,list)=>{const g=document.createElement('optgroup');g.label=label;g.append(...list.map(t=>new Option(t.name.replace(/^Guckplan\s+/,''),t.gid)));return g;};
+    const group=(label,list)=>{const g=document.createElement('optgroup');g.label=label;g.append(...list.map(t=>new Option(tabSeason(t),t.gid)));return g;};
     $('season').replaceChildren(group('Season',wrappedTabs),group('Ganzes Jahr',wrappedYears));
     const season = new URLSearchParams(location.search).get('season');
-    const linked = wrappedTabs.find(tab=>tab.name.replace(/^Guckplan\s+/i,'')===season);
+    const linked = wrappedTabs.find(tab=>tabSeason(tab)===season);
     $('season').value=wrappedTab(selectedTab)?selectedTab:(linked || tabFor(wrappedTabs,new Date())).gid;
     await wrappedLoad(fresh);
   }catch(error){$('status').textContent='Wrapped konnte nicht geladen werden: '+error.message;}
