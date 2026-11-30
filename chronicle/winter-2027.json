@@ -97,6 +97,26 @@
      "Default",
      "Default",
      "Default",
+     "Wenn Belly dabei ist",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
+    "alt": "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me",
+    "start": "2027-01-01",
+    "weekday": "fr",
+    "time": "14:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
      "Default",
      "Default",
      "Default",
@@ -157,7 +177,7 @@
      "Default",
      "Default",
      "Default",
-     "Default",
+     "Nein",
      "Default",
      "Default",
      "Default",
@@ -215,6 +235,26 @@
      "Default",
      "Default",
      "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
+    "alt": "Medaka Kuroiwa is Impervious to My Charms Season 2",
+    "start": "2027-01-05",
+    "weekday": "di",
+    "time": "16:00",
+    "e": [
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
      "Default",
      "Default",
      "Default",
@@ -373,7 +413,7 @@
      "Default",
      "Default",
      "Default",
-     "Default",
+     "Ja",
      "Default",
      "Default",
      "Default",
@@ -558,6 +598,25 @@
     ]
    },
    {
+    "title": "Dengeki Daisy",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "15:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Vielleicht",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "MASHLE Sanma Taisou Shinkakusha Saishu Shiken-hen",
     "alt": "MASHLE: MAGIC AND MUSCLES The Tri-Magicathlon Divine Visionary Final Exam Arc",
     "start": "2027-01-09",
@@ -676,6 +735,25 @@
     ]
    },
    {
+    "title": "Ramen Akaneko Season 2",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "time": "09:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Love Live! Hasunosora Jogakuin School Idol Club",
     "start": "2027-01-10",
     "weekday": "so",
@@ -686,6 +764,26 @@
      "Default",
      "Default",
      "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kaze wo Tsugu Mono",
+    "alt": "Inherit the Winds",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "time": "15:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
      "Default",
      "Default",
      "Default",
@@ -755,23 +853,6 @@
      "Default",
      "Default",
      "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
-    "alt": "Medaka Kuroiwa is Impervious to My Charms Season 2",
-    "e": [
-     "Nein",
-     "Default",
-     "Default",
-     "Default",
-     "Nein",
      "Default",
      "Default",
      "Default",
@@ -884,23 +965,6 @@
    {
     "title": "Shishite Ikiru SSS-kyuu Hunter",
     "alt": "SSS-Class Revival Hunter",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
-    "alt": "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me",
     "e": [
      "Default",
      "Default",
@@ -1066,22 +1130,6 @@
     ]
    },
    {
-    "title": "Dengeki Daisy",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Vielleicht",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
     "title": "ARCANADEA",
     "e": [
      "Default",
@@ -1099,23 +1147,6 @@
    },
    {
     "title": "MURCIÉLAGO",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Kaze wo Tsugu Mono",
-    "alt": "Inherit the Winds",
     "e": [
      "Default",
      "Default",
@@ -1155,22 +1186,6 @@
      "Default",
      "Default",
      "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Ramen Akaneko Season 2",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Nein",
      "Default",
      "Default",
      "Default",
@@ -1271,6 +1286,23 @@
      "Default",
      "Default",
      "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Neko to Ryuu 2nd Season",
+    "alt": "The Cat and the Dragon Season 2",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
      "Default",
      "Default",
      "Default",
