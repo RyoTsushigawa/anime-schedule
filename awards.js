@@ -778,7 +778,7 @@ async function drawHall() {
   const seasons = [];
   let failed = 0;
   for (const tab of hallTabs) {
-    const season = tab.name.replace(/^Guckplan\s+/i, '');
+    const season = tabSeason(tab);
     try { const s = await awardsCall('/awards?season=' + encodeURIComponent(season)); if (s.revealed) seasons.push({ season, ballots: s.ballots || [], custom: s.customCategories || [] }); } catch { failed++; }
   }
   body.replaceChildren();
@@ -837,9 +837,9 @@ async function startAwards() {
   if (!tabs.length) tabs = [FALLBACK_TAB];
   const season = new URLSearchParams(location.search).get('season');
   const options = buildAwardsOptions(tabs, season);
-  const current = options.find(tab => tab.name.replace(/^Guckplan\s+/i, '') === season) || tabFor(tabs, Date.now()) || options[0];
+  const current = options.find(tab => tabSeason(tab) === season) || tabFor(tabs, Date.now()) || options[0];
   seasonSelect.replaceChildren(...options.map(tab => new Option(
-    tab.name.replace(/^Guckplan\s+/i, ''), tab.gid
+    tabSeason(tab), tab.gid
   )));
   seasonSelect.value = current.gid;
   hallTabs = options;

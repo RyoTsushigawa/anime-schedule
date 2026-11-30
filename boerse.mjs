@@ -232,7 +232,7 @@ function draw() {
   const held = new Map((state?.portfolios || []).map(p => [p.person, p.holdings]));
   // ranked by trading profit; the account's whole value (with Taler from games) in small print
   $('stockRanking').innerHTML = board.map(r => { const profit = r.profit ?? r.value - CASH;
-    return `<li><b>${esc(r.person)}</b><span>${profit >= 0 ? '+' : '−'}${taler(Math.abs(profit))} Taler <small class="${cls(profit)}">${pct(Math.round(profit / CASH * 1000) / 10)}</small></span>
+    return `<li><b><a class="boerse-who" href="profil.html?p=${encodeURIComponent(r.person)}">${esc(r.person)}</a></b><span>${profit >= 0 ? '+' : '−'}${taler(Math.abs(profit))} Taler <small class="${cls(profit)}">${pct(Math.round(profit / CASH * 1000) / 10)}</small></span>
     <small class="boerse-hint">Konto ${taler(r.value)} Taler${r.stocks != null ? ` · Aktien ${taler(r.stocks)} · Bargeld ${taler(r.cash)}` : ''}${r.earned ? ` · davon ${taler(r.earned)} aus Spielen` : ''}</small>
     ${held.has(r.person) ? `<small class="boerse-holdings">${Object.entries(held.get(r.person)).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).map(([t, c]) => `${c}× ${esc(t)}`).join(' · ')}</small>` : ''}</li>`; }).join('');
 }
@@ -420,7 +420,7 @@ $('stockMore').onclick = () => { showAll = !showAll; draw(); };
     fetch('seasons.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
   ]);
   const tabs = rawTabs.length ? rawTabs : [FALLBACK_TAB];
-  const entries = tabs.map(tab => ({ name: tab.name.replace(/^Guckplan\s+/i, ''), tab, upcoming: false }));
+  const entries = tabs.map(tab => ({ name: tabSeason(tab), tab, upcoming: false }));
   const haveNames = new Set(entries.map(e => e.name));
   const now = Date.now();
   // Upcoming seasons from seasons.json whose Season-Bet window is already open (e.g. Winter 2027)

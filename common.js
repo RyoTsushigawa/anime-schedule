@@ -2,7 +2,14 @@ const API = 'https://graphql.anilist.co';
 const SHEET = 'https://docs.google.com/spreadsheets/d/' +
 ((new URLSearchParams(location.search).get('sheet') || '').match(/^[\w-]{20,}$/)?.[0] || '1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ');
 const FALLBACK_TAB = { name: 'Guckplan Herbst 2026', gid: '488548700' };
-const SEASON_MONTH = { winter: 0, frühling: 3, fruehling: 3, frühjahr: 3, sommer: 6, herbst: 9 };
+const SEASON_MONTH = { winter: 0, frühling: 3, fruehling: 3, frühjahr: 3, sommer: 6, herbst: 9, spring: 3, summer: 6, fall: 9, autumn: 9 };
+// Guckplan tabs are named in German or English ("Guckplan Summer 2026"); the season everywhere else (Börse, Awards,
+// Club, Wrapped) is the German name. The tab's own name stays for the Sheets API.
+const SEASON_GERMAN = { winter: 'Winter', frühling: 'Frühling', fruehling: 'Frühling', frühjahr: 'Frühling', spring: 'Frühling', sommer: 'Sommer', summer: 'Sommer', herbst: 'Herbst', fall: 'Herbst', autumn: 'Herbst' };
+function tabSeason(tab) {
+const name = String(tab?.name || '').replace(/^Guckplan\s+/i, '').trim(), m = name.match(/^(\S+)\s+(\d{4})\b/);
+return m && SEASON_GERMAN[m[1].toLowerCase()] ? SEASON_GERMAN[m[1].toLowerCase()] + ' ' + m[2] : name;
+}
 const DEFAULT_PERSON = 'MaRyo';
 // the Sheet's tab list (names and gids): one request shared by everything that asks within a minute
 let sheetIndexCache = null;

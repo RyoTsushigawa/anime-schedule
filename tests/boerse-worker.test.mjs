@@ -237,7 +237,8 @@ test('season bets (Season Club): one tip each in the first week, the 3-week bet 
  assert.equal((await call(pre,'/stocks/bet',{season,person:'Rei',type:'daily',title:'Frieren',pick:'up',stake:50})).status,410);
  assert.equal((await bet(env(url,'2027-01-06T12:00:00Z',store),'early',20,{title:'Unscored Show',kind:'over',target:70})).status,200,'still open in week 1');
  assert.equal((await bet(env(url,'2027-01-10T12:00:00Z',store),'early',20,{title:'Frieren',kind:'under',target:60})).status,409,'closed after week 1');
- // open stakes count toward the ranking value
+ // open stakes count toward the ranking value; the ranking says how many season bets are open (not on what)
+ assert.equal((await get(env(url,'2027-01-10T12:00:00Z',store),'Rei')).body.ranking.find(r=>r.person==='Rei').bets,6);
  assert.equal((await get(env(url,'2027-01-10T12:00:00Z',store),'Rei')).body.ranking.find(r=>r.person==='Rei').value,1000);
  // after 3 weeks the score freezes at 76: the 3-week bet settles at once, the end bets stay open
  file.seasons[season]={days:['2027-01-22'],shows:{
@@ -299,4 +300,5 @@ test('the ranking goes by trading profit: Taler from games, votes and the Club d
  assert.deepEqual(board.map(r=>[r.person,r.value,r.earned,r.profit]),[['Rei',1150,100,50],['Mia',1000,0,0]]);
  assert.deepEqual(board.map(r=>[r.person,r.stocks,r.cash]),[['Rei',0,1150],['Mia',120,880]],'shares at the close and the rest');
  assert.equal(board.some(r=>r.holdings),false,'what someone holds stays hidden');
+ assert.equal(board.some(r=>'bets' in r),false,'no open bets, no count');
 });

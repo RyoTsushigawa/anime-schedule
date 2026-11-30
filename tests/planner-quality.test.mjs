@@ -142,6 +142,7 @@ test('planner starts with one schedule column and keeps rules, comparison, and s
    const parseTime=value=>/^[0-9]{2}:[0-9]{2}$/.test(value)?value.split(':').map(Number):null;
    const fetch=async()=>({json:async()=>({})});
    const guckplanTabs=async()=>[], sheetIndex=async()=>'';
+   const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
    ${source.replace(/\nloadPlanner\(\);\s*$/, '')}
    const fixture={tab:{gid:'1',name:'Guckplan Winter 2027'},people:['Belly','Rei'],shows:[
     {title:'Release',sheetTitle:'Release',people:['Belly'],mask:1,release:{day:1,min:1200},current:{day:2,min:1140,slot:1}},

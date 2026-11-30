@@ -96,3 +96,5 @@
 .club-bet-list li.won{border-color:color-mix(in srgb,#4fbf7f 55%,var(--line))}
 .club-bet-list li.lost{opacity:.75}
 .club-bet-list .up{color:#4fbf7f}.club-bet-list .down{color:#e5737a}
+.club-who{color:inherit;text-decoration:none}.club-who:hover{text-decoration:underline}
+.club-roster a{padding:4px 10px;border-radius:99px;background:var(--bg);font-size:12px}

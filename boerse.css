@@ -112,3 +112,4 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 .boerse-bet-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .4rem; }
 .boerse-bet-legs { margin: 0; padding-left: 1rem; color: var(--muted); font-size: 12px; display: grid; gap: .15rem; }
 .boerse-bet-legs b { color: var(--text); font-weight: 600; }
+.boerse-who{color:inherit;text-decoration:none}.boerse-who:hover{text-decoration:underline}
