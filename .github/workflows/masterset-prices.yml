@@ -1,16 +1,34 @@
-# Every morning: new prices from Cardmarket's public price guide. Runs on GitHub, so no PC or Claude is needed.
+# Once a week (Mondays): new prices from Cardmarket's public price guide and CardTrader seller stock. Runs on GitHub,
+# so no PC or Claude is needed. Started by the Cloudflare helper's morning signal (reliable, unlike GitHub's own timer);
+# an extra update: "Run workflow" here, linked from the Masterset page for whoever may edit the list.
 name: Masterset prices
 
 on:
-  schedule:
-    - cron: '30 5 * * 1,4'   # Mon & Thu, 05:30 UTC
+  repository_dispatch:
+    types: [discord-daily]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  # from the morning signal only on Mondays (German time), and not for its rehearsal; "Run workflow" always
+  when:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.day.outputs.run }}
+    steps:
+      - id: day
+        run: |
+          if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
+            if [ "${{ github.event.client_payload.dry_run }}" = "true" ] || [ "$(TZ=Europe/Berlin date +%u)" != "1" ]; then
+              echo "run=no" >> "$GITHUB_OUTPUT"; echo "Not today."; exit 0
+            fi
+          fi
+          echo "run=yes" >> "$GITHUB_OUTPUT"
   prices:
+    needs: when
+    if: needs.when.outputs.run == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -34,7 +52,7 @@ jobs:
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
           git add prices.json $(ls offers.json 2>/dev/null)
           git diff --cached --quiet && exit 0
-          git commit -m "Daily masterset prices"
+          git commit -m "Weekly masterset prices"
           # the schedule's own jobs may have pushed meanwhile; put this commit on top (and again if one lands mid-push)
           for attempt in 1 2 3; do
             git pull --rebase --autostash origin main && git push && exit 0
