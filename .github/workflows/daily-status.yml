@@ -10,9 +10,8 @@ on:
   repository_dispatch:
     types: [discord-daily]
   schedule:
-    # twice a day: GitHub's timer often starts hours late, and a break announced after one run (with its reason)
-    # should reach the page before the evening it applies to
-    - cron: '30 3 * * *'    # 03:30 UTC = 04:30 in Germany (05:30 in summer)
+    # the second run of the day (the morning one comes from the signal above): a break announced after the
+    # morning run (with its reason) should reach the page before the evening it applies to
     - cron: '30 15 * * *'   # 15:30 UTC = 16:30 in Germany (17:30 in summer)
   workflow_dispatch:
 
