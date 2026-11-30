@@ -1281,7 +1281,7 @@ body.dense .day .row .ep { margin-top: 2px; }
 
 /* Catch-up: − N + next to the ✓ chooses how many open episodes to mark */
 .ep-stepper { display: inline-flex; align-items: center; flex: none; border: 1px solid var(--line); border-radius: 99px; background: var(--card); }
-.ep-stepper button { width: 26px; height: 28px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 15px; cursor: pointer; border-radius: 99px; }
+.ep-stepper button { width: 26px; height: 28px; padding: 0; display: inline-grid; place-items: center; line-height: 1; border: 0; background: none; color: var(--muted); font: inherit; font-size: 15px; cursor: pointer; border-radius: 99px; }
 .ep-stepper button:hover:not(:disabled) { color: var(--text); }
 .ep-stepper button:disabled { opacity: .35; cursor: default; }
 .ep-count { min-width: 16px; text-align: center; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -1765,6 +1765,8 @@ body:has(#notice:not([hidden])) #saveState { bottom: calc(86px + env(safe-area-i
    keeps its name; Bearbeiten moved to the controls below, next to the person */
 header .header-primary :is(.header-games, .misc-trigger), header .header-primary .round.misc-trigger { width: 34px; height: 34px; min-height: 34px; padding: 0; gap: 0; justify-content: center; }
 header .header-primary :is(.header-games span, .misc-trigger > span) { display: none; }
+/* the icon-only header buttons (Hub, bell) the same: no label padding, the icon in the middle of the circle */
+header :is(.header-hub, .header-ann) { width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0; gap: 0; justify-content: center; }
 /* even spacing: Abwesend, Spiele and Mehr keep the same gap as the other header buttons (at every width) */
 header .header-primary { gap: inherit; }
 .controls-left > .edit-schedule, .controls-left > .edit-scope { flex: none; }

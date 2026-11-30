@@ -37,3 +37,27 @@ test('the Anime Cover Quiz plays through five rounds without overflow',async({pa
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:test.info().outputPath('cover-quiz-result.png'),fullPage:true});
 });
+
+// Buttons: their content always in the middle (CLAUDE.md). Icon-only buttons are measured against their edge,
+// text buttons against their padding box; text may sit up to 1.5 px off vertically (the font's own ascent/descent).
+for(const view of ['week.html','settings.html','catchup.html','hub.html','boerse.html','season-club.html','games.html','profil.html'])test('buttons are centred: '+view,async({page})=>{
+ await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await page.addInitScript(()=>{try{localStorage.setItem('previewGroupCode','visual');}catch{}});
+ await page.goto('/'+view);await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(400);
+ await page.evaluate(()=>{const b=document.querySelector('.header-ann');if(b)b.hidden=false;});
+ const off=await page.evaluate(()=>{const res=[];
+  for(const el of document.querySelectorAll('button, a.pill, a.header-nav-link, [role=button], .round, .club-button')){
+   const r=el.getBoundingClientRect();if(r.width<8||r.height<8||!el.offsetParent)continue;const cs=getComputedStyle(el);
+   const text=[...el.querySelectorAll('*'),el].some(k=>(k===el||k.offsetParent)&&[...k.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()));
+   if(text&&(cs.textAlign==='left'||cs.textAlign==='start')&&!(cs.display.includes('flex')&&cs.justifyContent==='center'))continue;
+   // a drawn marker beside the text (::before/::after, e.g. a chevron) is part of the content: not measured, so skipped
+   if(['::before','::after'].some(p=>{const v=getComputedStyle(el,p).content;return v&&v!=='none'&&v!=='normal';}))continue;
+   const range=document.createRange();range.selectNodeContents(el);const c=range.getBoundingClientRect();if(c.width<1||c.height<1)continue;
+   let ix=(r.left+r.right)/2,iy=(r.top+r.bottom)/2;
+   if(text){const n=k=>parseFloat(cs[k]);ix=r.left+n('borderLeftWidth')+n('paddingLeft')+(r.width-n('borderLeftWidth')-n('borderRightWidth')-n('paddingLeft')-n('paddingRight'))/2;
+    iy=r.top+n('borderTopWidth')+n('paddingTop')+(r.height-n('borderTopWidth')-n('borderBottomWidth')-n('paddingTop')-n('paddingBottom'))/2;}
+   const dx=Math.abs((c.left+c.right)/2-ix),dy=Math.abs((c.top+c.bottom)/2-iy);
+   if((dx>1&&c.width<r.width-4)||(dy>(text?1.5:1)&&c.height<r.height-4))res.push((el.id||el.className||el.textContent).toString().slice(0,40)+` (${dx.toFixed(1)}, ${dy.toFixed(1)})`);
+  }return res;});
+ expect(off).toEqual([]);
+});
