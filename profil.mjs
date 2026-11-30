@@ -94,6 +94,10 @@ async function start() {
     const hits = a?.revealed ? awardHits(a.ballots, person) : null;
     if (hits) stamps.push(['AWARDS', hits + '×12', short(name)]);
   });
+  // Sammlerstücke: shares kept at the end of a season (public once the season is over)
+  const allCovers = new Map();
+  for (const list of Object.values(catalog.seasons || {})) for (const x of list || []) for (const t of [x.english, x.romaji]) if (t && x.cover && !allCovers.has(norm(t))) allCovers.set(norm(t), x.cover.replace('/small/', '/medium/'));
+  const kept = (stocks?.allTime?.find(r => r.person === person)?.collectibles || []).map(k => ({ ...k, cover: allCovers.get(norm(k.title)) || '' })).slice(0, 12);
   const day = favouriteDay(shows);
   const facts = funFacts({ minutes: ani?.minutes, day, bestBoerse }).slice(0, 2);
   const types = watchTypes({ shows: shows.length, day, boersePlace: rank >= 0 ? rank + 1 : null, draft: joined || team.length, shared: column !== person });
@@ -134,6 +138,7 @@ async function start() {
     <ul class="pf-grid">${tiles.map(([a, b, c]) => `<li><small>${a}</small><b>${esc(b)}</b><span>${esc(c)}</span></li>`).join('')}</ul>
     ${facts.length ? `<ul class="pf-notes">${facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
     <div class="pf-stamps-box"><h3>Stempelheft</h3><ul class="pf-stamps">${slots}</ul></div>
+    ${kept.length ? `<div class="pf-kept"><h3>Sammlerstücke <small>aus der Börse</small></h3><ul>${kept.map(k => `<li title="${esc(k.title)} · ${esc(k.season)}">${k.cover ? `<img src="${esc(k.cover)}" alt="" loading="lazy">` : `<span>${esc(k.title)}</span>`}<b>${k.count}×</b><small>${esc(short(k.season))}</small></li>`).join('')}</ul></div>` : ''}
     <div class="pf-barcode"><span aria-hidden="true">${bars}</span><small>${esc(person.toUpperCase())}-${no} · gültig solange Anime laufen</small></div>
   </article>`;
   $('pfStatus').textContent = noGroup ? 'Ohne Gruppencode auf diesem Gerät fehlen Börse, Club und Stempel (Code wie in der Season Preview).' : '';

@@ -303,37 +303,49 @@ test('the ranking goes by trading profit: Taler from games, votes and the Club d
  assert.equal(board.some(r=>'bets' in r),false,'no open bets, no count');
 });
 
-test('multi-season: +1000 a season, old shares bought back at −10 %, at most 500 carried, the rest is the Tresor',async()=>{
- const {url,file}=site({Frieren:{closes:[100]}});
- file.seasons['Herbst 2026']={days:['2026-12-31'],shows:{Witch:{closes:[120]},Zombie:{closes:[100]}}};
+test('multi-season: +1000 a season, a 2-cour moves along, Sammlerstücke stay, the rest bought back at −10 %, 500 carried, Tresor',async()=>{
+ const {url,file}=site({Frieren:{closes:[100]},Witch:{closes:[120]}});
+ file.seasons['Herbst 2026']={days:['2026-12-31'],shows:{Witch:{closes:[120]},Zombie:{closes:[100]},Ramparts:{closes:[90]},Blue:{closes:[50]}}};
  const store=kv();
- // end of Herbst 2026: 600 cash, 5 Witch (long), 2 Zombie sold short
- store.data.set('stock:Herbst 2026:Rei',JSON.stringify({person:'Rei',cash:600,holdings:{Witch:5,Zombie:-2},trades:[],payouts:[]}));
+ // end of Herbst 2026: 600 cash; Witch goes on in Winter (a 2-cour), Ramparts is a Sammlerstück, Blue is not,
+ // and 2 Zombie were sold short
+ store.data.set('stock:Herbst 2026:Rei',JSON.stringify({person:'Rei',cash:600,holdings:{Witch:5,Zombie:-2,Ramparts:3,Blue:4},collect:['Ramparts'],trades:[],payouts:[]}));
  store.data.set('stock:Herbst 2026:Mia',JSON.stringify({person:'Mia',cash:1000,holdings:{},trades:[],payouts:[]}));
- // the finished season is valued as bought back, for everyone: 600 + 5·108 − 2·110 = 920
+ // the finished season, valued as switched for everyone: 600 − 2·110 + 4·45 (bought back) + 3·90 (kept) + 5·120 (goes on) = 1430
  const herbst=(await call(env(url,'2027-01-02T12:00:00Z',store),'/stocks?season='+encodeURIComponent('Herbst 2026'))).body;
- assert.deepEqual(herbst.ranking.map(r=>[r.person,r.value,r.stocks,r.profit]),[['Mia',1000,0,0],['Rei',920,0,-80]]);
+ assert.deepEqual(herbst.ranking.map(r=>[r.person,r.value,r.profit]),[['Rei',1430,430],['Mia',1000,0]]);
  // before the season is over nothing is carried (the new season's account opens 14 days early)
- const early=(await get(env(url,'2026-12-20T12:00:00Z',store),'Rei')).body.account;
- assert.equal(early.cash,1000);
- assert.equal(early.carried,undefined);
- // after 1 January: 1000 fresh + at most 500 from Herbst; Herbst keeps the rest as the Tresor
+ assert.equal((await get(env(url,'2026-12-20T12:00:00Z',store),'Rei')).body.account.cash,1000);
+ // after 1 January: 1000 fresh + at most 500 cash, and the Witch shares, which keep trading
  const e=env(url,'2027-01-02T12:00:00Z',store);
  const winter=(await get(e,'Rei')).body;
- assert.equal(winter.account.cash,1000+500);
- assert.equal(winter.account.carried,500);
+ assert.equal(winter.account.cash,1500);
+ assert.deepEqual(winter.account.holdings,{Witch:5});
+ assert.equal(winter.account.carried,500+600,'the season starts from the carried cash and the shares that moved');
  const old=JSON.parse(store.data.get('stock:Herbst 2026:Rei'));
- assert.deepEqual(old.holdings,{});
- assert.equal(old.cash,920);
- assert.deepEqual(old.closed.buyback.map(b=>[b.title,b.qty,b.price]),[['Witch',-5,108],['Zombie',2,110]]);
- // the season's profit starts from what it began with (1000 + carry)
- assert.equal(winter.ranking.find(r=>r.person==='Rei').profit,0);
- // opening again changes nothing
- assert.equal((await get(e,'Rei')).body.account.cash,1500);
- // all seasons: the sum of season profits and the Tresor (920 − 500 carried)
+ assert.equal(old.cash,560);
+ assert.deepEqual(old.closed.buyback.map(b=>[b.title,b.qty,b.price]),[['Zombie',2,110],['Blue',-4,45]]);
+ assert.deepEqual(old.closed.collectibles,[{title:'Ramparts',count:3,price:90}]);
+ // the season's profit starts from 1000 + carry; Mia moved along too, without anything to carry beyond 500
+ assert.deepEqual(winter.ranking.map(r=>[r.person,r.profit]).sort(),[['Mia',0],['Rei',0]]);
+ assert.equal((await get(e,'Rei')).body.account.cash,1500,'opening again changes nothing');
+ // all seasons: profits, the Tresor (560 cash + 270 kept − 500 carried) and the Sammlerstücke
  const rei=winter.allTime.find(r=>r.person==='Rei');
- assert.deepEqual([rei.profit,rei.seasons,rei.tresor],[-80,2,420]);
- // a small Herbst: everything goes along, no Tresor
- store.data.set('stock:Herbst 2026:Ash',JSON.stringify({person:'Ash',cash:300,holdings:{},trades:[],payouts:[]}));
- assert.equal((await get(e,'Ash')).body.account.cash,1300);
+ assert.deepEqual([rei.profit,rei.seasons,rei.tresor],[430,2,330]);
+ assert.deepEqual(rei.collectibles,[{title:'Ramparts',count:3,price:90,season:'Herbst 2026'}]);
+});
+
+test('Sammlerstücke are marked on shares you hold; "Alles verkaufen" sells everything else at the close',async()=>{
+ const {url}=site({Frieren:{closes:[100,110]},Dandadan:{closes:[100,90]},Bleach:{closes:[100,80],halted:'2027-01-05'}});
+ const store=kv(),e=env(url,'2027-01-05T15:00:00Z',store);
+ store.data.set('stock:'+season+':Rei',JSON.stringify({person:'Rei',cash:500,holdings:{Frieren:2,Dandadan:3,Bleach:1},trades:[],payouts:[]}));
+ assert.equal((await call(e,'/stocks/collect',{season,person:'Rei',title:'Sakamoto',on:true})).status,400,'not held');
+ assert.deepEqual((await call(e,'/stocks/collect',{season,person:'Rei',title:'Frieren',on:true})).body.account.collect,['Frieren']);
+ const r=await call(e,'/stocks/sell-all',{season,person:'Rei'});
+ assert.equal(r.status,200);
+ assert.deepEqual(r.body.sold.map(x=>[x.title,x.qty,x.price]),[['Dandadan',3,90]]);
+ assert.deepEqual(r.body.skipped,['Bleach'],'halted today');
+ assert.deepEqual(r.body.account.holdings,{Frieren:2,Bleach:1});
+ assert.equal(r.body.account.pending[0].amount,3*90-1,'paid the next day, one fee per show');
+ assert.equal((await call(e,'/stocks/collect',{season,person:'Rei',title:'Frieren',on:false})).body.account.collect.length,0);
 });

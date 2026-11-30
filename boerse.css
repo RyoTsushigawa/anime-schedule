@@ -119,3 +119,6 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 @media (max-width: 560px) { .boerse-wallet:has(> #stockTresorBox:not([hidden])) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 #stockCarryNote { margin: -.4rem 0 1rem; }
 .boerse-board li .boerse-hint { grid-column: 1 / -1; margin: 0; }
+.boerse-keep { border: 0; background: none; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.boerse-keep[aria-pressed="true"] { color: #e07a9a; }
+#stockSellAll { margin-left: auto; font-size: 12px; }

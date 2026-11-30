@@ -38,3 +38,10 @@ test('who watched a show: 3 episodes, finished, rewatching or dropped; one episo
   ]);
   assert.deepEqual(watchedUsers(ratings, ids), { ryo: [1, 2], terra: [1] });
 });
+
+test('a show that goes on from the season before starts at its last close, not at the listing price', async () => {
+  const shows = [{ title: 'Witch' }, { title: 'New' }];
+  const season = await updateSeason(undefined, shows, '2026-12-18', { media: new Map(), ratings: new Map(), carry: new Map([['Witch', 132.5]]) });
+  assert.equal(season.shows.Witch.closes[0], 132.5);
+  assert.equal(season.shows.New.closes[0], 100);
+});

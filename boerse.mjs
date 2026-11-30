@@ -176,7 +176,8 @@ function draw() {
   $('stockTresorBox').hidden = !(all?.tresor > 0);
   $('stockTresor').textContent = taler(all?.tresor || 0);
   $('stockCarryNote').hidden = !a.carried;
-  $('stockCarryNote').textContent = a.carried ? `Start dieser Season: 1.000 Taler neu + ${taler(a.carried)} Übertrag aus ${a.carriedFrom}.` : '';
+  const moved = Object.entries(a.carriedShares || {});
+  $('stockCarryNote').textContent = a.carried ? `Start dieser Season: 1.000 Taler neu + ${taler(a.carriedCash ?? a.carried)} Übertrag aus ${a.carriedFrom}${moved.length ? ` + weiterlaufende Aktien: ${moved.map(([t, c]) => `${c}× ${t}`).join(', ')}` : ''}.` : '';
   // the depot's value from the close before the first trade on; shown once there are two days to compare
   const firstTrade = (a.trades || []).map(t => t.day).sort()[0];
   const from = firstTrade ? priced.days.findIndex(d => d >= firstTrade) : -1, start = Math.max(0, from - 1);
@@ -202,7 +203,7 @@ function draw() {
     $('stockMore').textContent = showAll ? 'Weniger zeigen' : `Alle ${sorted.length} Kurse zeigen`;
     $('stockSearch').hidden = sorted.length <= LIST_TOP;
     $('stockList').innerHTML = listed.map(title => {
-      const s = priced.shows[title] || {}, price = prices.get(title) ?? PRICE, have = holdings[title] || 0, ch = change(title), halt = haltedToday(title);
+      const s = priced.shows[title] || {}, price = prices.get(title) ?? PRICE, have = holdings[title] || 0, ch = change(title), halt = haltedToday(title), collect = new Set(state?.account?.collect || []);
       const entryP = entriesByTitle.get(title);
       const gain = entryP == null ? null : Math.round((price - entryP) * have * 100) / 100;
       const gainPct = entryP > 0 ? Math.round(gain / (entryP * Math.abs(have)) * 1000) / 10 : null;
@@ -211,10 +212,12 @@ function draw() {
         <button type="button" class="boerse-title" data-chart>${esc(title)}${meta || halt ? `<small>${meta}${halt ? (meta ? ' · ' : '') + '<b class="down">ausgesetzt</b>' : ''}</small>` : ''}</button>
         <span class="boerse-spark" data-chart>${chart(s.closes || [PRICE], { width: 90, height: 28, spark: true })}</span>
         <span class="boerse-price">${taler(price)}<small class="${cls(ch)}">${pct(Math.round(ch * 10) / 10)}</small>${entryP != null ? `<small class="boerse-entry" title="Durchschnittlicher Einstiegskurs je Aktie, ohne Gebühren">Ø ${have < 0 ? 'Short' : 'Kauf'} ${taler(entryP)}</small><small class="boerse-position-change ${cls(gain)}" title="Wertentwicklung deiner Position, ohne Gebühren">${gain > 0 ? '+' : ''}${taler(gain)} Taler${gainPct == null ? '' : ` · ${pct(gainPct)}`}</small>` : ''}</span>
-        <span class="boerse-have">${have ? `<b title="${have < 0 ? 'Leerverkauf' : 'Deine Aktien'}">${have}</b>` : ''}${open ? `<button type="button" class="pill" data-trade="buy"${halt ? ' disabled' : ''}>Kaufen</button><button type="button" class="pill" data-trade="sell"${halt ? ' disabled' : ''} title="${have > 0 ? 'Verkaufen' : 'Leerverkauf: auf fallenden Kurs setzen'}">Verkaufen</button>` : ''}${ordering ? `<button type="button" class="pill" data-trade="limit" title="Kaufen oder verkaufen, sobald ein Schlusskurs dein Limit erreicht">Limit</button>` : ''}</span>
+        <span class="boerse-have">${have > 0 && state?.open ? `<button type="button" class="boerse-keep" data-keep aria-pressed="${collect.has(title)}" title="${collect.has(title) ? 'Sammlerstück: bleibt am Season-Ende als Andenken (Klick: wieder normal)' : 'Als Sammlerstück behalten: am Season-Ende nicht zurückgekauft, sondern auf deinem Profil'}">${collect.has(title) ? '♥' : '♡'}</button>` : ''}${have ? `<b title="${have < 0 ? 'Leerverkauf' : 'Deine Aktien'}">${have}</b>` : ''}${open ? `<button type="button" class="pill" data-trade="buy"${halt ? ' disabled' : ''}>Kaufen</button><button type="button" class="pill" data-trade="sell"${halt ? ' disabled' : ''} title="${have > 0 ? 'Verkaufen' : 'Leerverkauf: auf fallenden Kurs setzen'}">Verkaufen</button>` : ''}${ordering ? `<button type="button" class="pill" data-trade="limit" title="Kaufen oder verkaufen, sobald ein Schlusskurs dein Limit erreicht">Limit</button>` : ''}</span>
       </div>`;
     }).join('') || `<p class="boerse-hint">${q ? 'Keine Serie mit „' + esc(q) + '“.' : 'Für diese Season gibt es noch keine Kurse.'}</p>`;
     $('stockQty').closest('label').hidden = !open;
+    const sellable = Object.entries(holdings).filter(([t, c]) => c > 0 && !(state?.account?.collect || []).includes(t));
+    $('stockSellAll').hidden = !open || !sellable.length;
   }
 
   const trades = state?.account?.trades || [], payouts = state?.account?.payouts || [];
@@ -269,6 +272,16 @@ $('stockList').addEventListener('click', async e => {
   if (!row) return;
   const title = row.dataset.title;
   if (e.target.closest('[data-chart]')) { openChart(title); return; }
+  if (e.target.closest('[data-keep]')) {
+    const on = !(state?.account?.collect || []).includes(title);
+    try {
+      const r = await call('/stocks/collect', { season: seasonName(), person: $('stockPerson').value, title, on }, $('stockPerson').value);
+      state = { ...state, account: r.account };
+      say(on ? `${title} ist jetzt ein Sammlerstück: am Season-Ende bleibt es dir als Andenken (auf deinem Profil).` : `${title} ist wieder eine normale Aktie.`);
+      draw();
+    } catch (err) { say('Nicht geändert: ' + err.message); }
+    return;
+  }
   const b = e.target.closest('[data-trade]');
   if (!b || !state?.open) return;
   if (b.dataset.trade === 'limit') { openOrder(title); return; }
@@ -422,6 +435,19 @@ setInterval(() => { if (marketOpen() !== wasOpen) { wasOpen = marketOpen(); draw
 $('stockSeason').onchange = loadSeason;
 $('stockSearch').oninput = () => draw();
 $('stockMore').onclick = () => { showAll = !showAll; draw(); };
+// "Alles verkaufen": at the turn of the season, or whenever; Sammlerstücke stay
+$('stockSellAll').onclick = async () => {
+  const keep = state?.account?.collect || [];
+  const list = Object.entries(state?.account?.holdings || {}).filter(([t, c]) => c > 0 && !keep.includes(t));
+  if (!list.length || !confirm(`Alle ${list.length} Serien zum heutigen Schlusskurs verkaufen (${list.length} Taler Gebühr)?${keep.length ? ` Deine Sammlerstücke (${keep.length}) bleiben.` : ''}`)) return;
+  $('stockSellAll').disabled = true;
+  try {
+    const r = await call('/stocks/sell-all', { season: seasonName(), person: $('stockPerson').value }, $('stockPerson').value);
+    state = { ...state, account: r.account };
+    say(`Verkauft: ${r.sold.map(x => `${x.qty}× ${x.title}`).join(', ')}. Das Geld ist ab morgen verfügbar.${r.skipped.length ? ` Heute ausgesetzt, nicht verkauft: ${r.skipped.join(', ')}.` : ''}`);
+    loadPerson(false);
+  } catch (err) { say('Nicht verkauft: ' + err.message); } finally { $('stockSellAll').disabled = false; draw(); }
+};
 
 (async () => {
   voteApi = await votesApi();
