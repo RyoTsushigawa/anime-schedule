@@ -72,6 +72,7 @@ test('every job in the list exists and can be started by hand', async () => {
   for (const job of HealthCore.JOBS) {
     const yml = readFileSync(new URL('../.github/workflows/' + job.file, import.meta.url), 'utf8');
     assert.match(yml, /workflow_dispatch/, job.file);
-    assert.match(yml, /schedule:/, job.file);
+    // runs on its own: GitHub's timer or the Cloudflare helper's morning signal
+    assert.match(yml, /schedule:|repository_dispatch:/, job.file);
   }
 });

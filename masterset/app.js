@@ -426,7 +426,10 @@ function renderAll(){cards=[...baseCards,...(state.added||[])];$('lang').value=s
   $('x-noprice-label').textContent=`Leave out cards with no price (${cards.filter(noPrice).length})`;
   renderLedger();renderFam();renderCards();renderOrders();renderShip();renderLists();renderFound();
   document.querySelectorAll('[data-drop],[data-remove]').forEach(b=>{b.hidden=!sharing?.editable;});
-  $('fresh').textContent=guideDate?'Prices from Cardmarket, '+new Date(guideDate).toLocaleDateString('de-DE'):'';}
+  $('fresh').textContent=guideDate?'Prices from Cardmarket, '+new Date(guideDate).toLocaleDateString('de-DE'):'';
+  // prices update every Monday on their own; whoever may edit the list can start an extra update on GitHub
+  if(guideDate&&sharing?.editable){const a=document.createElement('a');a.href='https://github.com/RyoTsushigawa/anime-schedule/actions/workflows/masterset-prices.yml';
+   a.target='_blank';a.rel='noopener';a.textContent='Update ↗';a.title='Starts the price update on GitHub ("Run workflow"); new prices after about 3 minutes';$('fresh').append(' · ',a);}}
 
 document.addEventListener('toggle',e=>{const id=e.target.dataset?.more;if(id){if(e.target.open)ui.open.add(id);else ui.open.delete(id)}},true);
 document.addEventListener('click',e=>{
