@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
@@ -261,7 +262,9 @@ test('integrationSummary reports version, helper, signal channel and tracked Sch
     { hasMessageContent: true },
     { DELAYS_URL: 'https://secret.example/', DELAYS_KEY: 'super-secret-key', SIGNAL_CHANNEL: '12345' }
   );
-  assert.match(out, /v8\.1\.0/);
+  // the version in package.json (not a fixed number, so a new version doesn't break the test)
+  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.ok(out.includes('v' + version), out);
   assert.match(out, /Helper.*configured/);
   assert.match(out, /<#12345>/);
   assert.match(out, /1 tracked \(Marius\)/);
@@ -311,4 +314,11 @@ test('ETag / If-None-Match 304 responses skip JSON parsing and preserve cached d
   } finally {
     globalThis.fetch = origFetch;
   }
+});
+
+test('parseAbsenceHint: the day named first is the one the message is about', () => {
+  const today = '2026-11-30';
+  assert.equal(parseAbsenceHint('kann heute nicht, morgen aber schon', today).day, '2026-11-30');
+  assert.equal(parseAbsenceHint('bin morgen nicht da, heute aber schon', today).day, '2026-12-01');
+  assert.equal(parseAbsenceHint('übermorgen keine Zeit', today).day, '2026-12-02');
 });
