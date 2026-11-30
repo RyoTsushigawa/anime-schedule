@@ -48,7 +48,8 @@ const HealthCore = (() => {
   }
   // the site's own data files: how old their stand is
   const DATA = [
-    { id: 'data:livechart', name: 'Pausen & Stream-Status (LiveChart)', file: 'streams-de.json', field: 'statusUpdated', warn: 36, error: 96,
+    // the Sunday PC run refreshes the status too but only stamps "generated": that counts as well (like the Plan reads it)
+    { id: 'data:livechart', name: 'Pausen & Stream-Status (LiveChart)', file: 'streams-de.json', field: 'statusUpdated', fallback: 'generated', warn: 36, error: 96,
       why: 'Pausen und ihre Gründe können fehlen oder veraltet sein.' },
     { id: 'data:streams', name: 'Stream-Links (wöchentlicher PC-Lauf)', file: 'streams-de.json', field: 'generated', details: 'pcRefresh', warn: 8 * 24, error: 15 * 24,
       why: 'Der Deutschland-Lauf auf dem PC ist überfällig. Neue deutsche Stream-Links und Anbieter der nächsten Season können fehlen.' },
@@ -57,6 +58,8 @@ const HealthCore = (() => {
     { id: 'data:seasons', name: 'Season-Katalog', file: 'seasons.json', field: 'generated', warn: 9 * 24, error: 21 * 24,
       why: 'Season Preview, Season Club und „Startet bald“ zeigen vielleicht nicht die neuesten Anime.' },
   ];
+  // what dataState needs from a data file: the whole file, or only its stamp field (both callers use this, so they agree)
+  const dataInput = (entry, json) => entry.coverage || entry.details || entry.fallback ? json : json?.[entry.field];
   function dataState(entry, stamp, now = Date.now()) {
     if (entry.coverage === 'next-season') {
       const seasonMonth = { winter: 0, spring: 3, summer: 6, fall: 9 };
@@ -80,9 +83,12 @@ const HealthCore = (() => {
         + (latest ? ' · zuletzt geprüft ' + ago(latest, now) : '');
       return { id: entry.id, group: 'data', name: entry.name, level, text, why: level === 'ok' ? '' : entry.why };
     }
-    const metadata = entry.details && stamp && typeof stamp === 'object' ? stamp[entry.details] : null;
-    const generated = entry.details && stamp && typeof stamp === 'object' ? stamp[entry.field] : stamp;
-    const t = Date.parse(generated || '');
+    const file = stamp && typeof stamp === 'object' ? stamp : null;
+    const metadata = entry.details && file ? file[entry.details] : null;
+    // with a fallback the newer of the two stamps counts
+    const stamps = file ? [entry.field, entry.fallback].filter(Boolean).map(key => Date.parse(file[key] || '')).filter(Number.isFinite)
+      : [Date.parse(stamp || '')].filter(Number.isFinite);
+    const t = stamps.length ? Math.max(...stamps) : NaN;
     if (!Number.isFinite(t)) return { id: entry.id, group: 'data', name: entry.name, level: 'warn', text: 'Stand unbekannt (Datei nicht lesbar)', why: entry.why };
     const hours = (now - t) / H;
     const level = hours > entry.error ? 'error' : hours > entry.warn ? 'warn' : 'ok';
@@ -118,6 +124,6 @@ const HealthCore = (() => {
     const bad = items.filter(i => i.level !== 'ok');
     return bad.length ? (bad.length === 1 ? '1 Sache braucht einen Blick' : bad.length + ' Sachen brauchen einen Blick') : 'Alles in Ordnung';
   };
-  return { JOBS, DATA, HELPERS, overdueAfter, ago, jobState, dataState, helperState, worst, summary };
+  return { JOBS, DATA, HELPERS, overdueAfter, ago, jobState, dataInput, dataState, helperState, worst, summary };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = HealthCore;
