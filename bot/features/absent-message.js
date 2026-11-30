@@ -35,11 +35,14 @@ export function parseAbsenceHint(content, today = todayKey()) {
 	if (!text) return { day, from, until, maybe };
 
 	const lower = text.toLowerCase();
-	if (/(?<![\p{L}])(übermorgen|uebermorgen)(?![\p{L}])/u.test(lower)) {
-		day = addDays(today, 2);
-	} else if (/(?<![\p{L}])morgen(?![\p{L}])/u.test(lower)) {
-		day = addDays(today, 1);
-	} else if (!/(?<![\p{L}])heute(?![\p{L}])/u.test(lower)) {
+	// "heute", "morgen", "übermorgen": the one named first is the day the message is about
+	// ("kann heute nicht, morgen aber schon" is about today)
+	const at = re => { const m = re.exec(lower); return m ? m.index : Infinity; };
+	const named = [[at(/(?<![\p{L}])heute(?![\p{L}])/u), 0], [at(/(?<![\p{L}])morgen(?![\p{L}])/u), 1], [at(/(?<![\p{L}])(?:übermorgen|uebermorgen)(?![\p{L}])/u), 2]]
+		.filter(([i]) => i < Infinity).sort((a, b) => a[0] - b[0]);
+	if (named.length) {
+		day = addDays(today, named[0][1]);
+	} else {
 		const dateMatch = text.match(/(?<!\d)(\d{1,2}\.\d{1,2}\.(?:\d{4})?)(?!\d)/);
 		const parsed = dateMatch && parseDay(dateMatch[1], today);
 		if (parsed) {
