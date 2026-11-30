@@ -106,7 +106,7 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 .boerse-bet-card { padding: .85rem .95rem; border: 1px solid var(--line); border-radius: 14px; background: var(--card); display: grid; gap: .55rem; }
 .boerse-bet-card h3 { margin: 0; font-size: 14px; }
 .boerse-bet-row { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
-.boerse-bet-row select { flex: 1 1 11rem; width: auto; }
+.boerse-bet-row select { flex: 1 1 11rem; width: auto; max-width: min(100%, 20rem); text-overflow: ellipsis; }
 .boerse-bet-row input[type="search"] { flex: 0 1 10rem; min-width: 0; }
 .boerse-bet-dir { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
 .boerse-bet-dir button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 650; }
