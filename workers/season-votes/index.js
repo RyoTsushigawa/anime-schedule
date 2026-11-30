@@ -714,7 +714,11 @@ async function stocksGet(url,env,now,request){
   if(r.changed)await awardsStore(env).put('stock:'+season+':'+a.person,JSON.stringify(r.account));return r.account;}));
  const prices=latest(priced),person=str(url.searchParams.get('person'));
  // ranked by trading profit: the account's value minus the start money and the Taler earned outside trading
- const ranking=accounts.map(a=>{const value=accountValue(a,prices),earned=earnedOf(a);return {person:a.person,value,earned,profit:cents(value-STOCK_CASH-earned)};})
+ // with the split everyone sees: shares at today's close (shorts count negative) and the rest (cash, money due
+ // from sales, stakes in open bets); which shows someone holds stays hidden until the season is over
+ const ranking=accounts.map(a=>{const value=accountValue(a,prices),earned=earnedOf(a);
+   const stocks=cents(Object.entries(a.holdings||{}).reduce((n,[t,c])=>n+c*(prices.get(t)??100),0));
+   return {person:a.person,value,stocks,cash:cents(value-stocks),earned,profit:cents(value-STOCK_CASH-earned)};})
   .sort((x,y)=>y.profit-x.profit||x.person.localeCompare(y.person,'de'));
  const betCount=accounts.reduce((n,a)=>n+(a.bets||[]).filter(b=>b.status==='open').length,0);
  // your own account only with your AniList login or PIN
