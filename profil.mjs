@@ -73,7 +73,7 @@ async function start() {
   const opt = p => p.then(v => v, () => null);
   const [ani, stocks, nextStocks, draft, jar, ...older] = await Promise.all([
     anilistName ? opt(aniList(anilistName, season, year)) : null,
-    api ? opt(helper(api, '/stocks?season=' + encodeURIComponent(current))) : null,
+    api ? opt(helper(api, '/stocks?all=1&season=' + encodeURIComponent(current))) : null,
     api && next ? opt(helper(api, '/stocks?season=' + encodeURIComponent(next))) : null,
     api && next ? opt(helper(api, '/club?kind=draft&season=' + encodeURIComponent(next))) : null,
     api && next ? opt(helper(api, '/club?kind=jar&season=' + encodeURIComponent(next))) : null,

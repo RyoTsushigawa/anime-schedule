@@ -373,7 +373,7 @@ async function loadPerson(clear = true) {
   Identity.draw($('stockIdentity'), person, () => loadPerson());
   const mine = Identity.canAct(person);
   try {
-    const result = await call('/stocks?season=' + encodeURIComponent(season) + (mine ? '&person=' + encodeURIComponent(person) : ''), null, mine ? person : '');
+    const result = await call('/stocks?all=1&season=' + encodeURIComponent(season) + (mine ? '&person=' + encodeURIComponent(person) : ''), null, mine ? person : '');
     if (!current()) return;
     state = result;
     $('stockStatus').textContent = mine ? '' : 'Bestätige oben, dass du ' + person + ' bist, um dein Depot zu sehen, zu handeln und zu wetten.';

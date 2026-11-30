@@ -25,7 +25,7 @@ const call=async (e,path,body)=>{
  return {status:res.status,body:await res.json()};
 };
 const season='Winter 2027';
-const get=(e,person)=>call(e,'/stocks?season='+encodeURIComponent(season)+(person?'&person='+person:''));
+const get=(e,person)=>call(e,'/stocks?all=1&season='+encodeURIComponent(season)+(person?'&person='+person:''));
 
 test('the whole season is open: from 14 days before the start until the next season',async()=>{
  const {url}=site({});
@@ -348,4 +348,12 @@ test('Sammlerstücke are marked on shares you hold; "Alles verkaufen" sells ever
  assert.deepEqual(r.body.account.holdings,{Frieren:2,Bleach:1});
  assert.equal(r.body.account.pending[0].amount,3*90-1,'paid the next day, one fee per show');
  assert.equal((await call(e,'/stocks/collect',{season,person:'Rei',title:'Frieren',on:false})).body.account.collect.length,0);
+});
+
+test('the Gesamtwertung only for who asks for it (it reads every account of every season)',async()=>{
+ const {url}=site({Frieren:{closes:[100]}});
+ const store=kv(),e=env(url,'2027-01-04T15:00:00Z',store);
+ await call(e,'/stocks/trade',{season,person:'Rei',title:'Frieren',qty:1});
+ assert.equal((await call(e,'/stocks?season='+encodeURIComponent(season))).body.allTime,undefined);
+ assert.equal((await call(e,'/stocks?all=1&season='+encodeURIComponent(season))).body.allTime[0].person,'Rei');
 });
