@@ -25,10 +25,15 @@
    <div id="jarResults" hidden></div>
  </section>
  <section id="draftPanel" role="tabpanel" class="club-panel" hidden>
-   <div class="club-panel-head"><div><span class="club-eyebrow">FANTASY ANIME LEAGUE</span><h2>Anime Draft</h2><p>Bis zu vier neue Anime pro Person. Fortsetzungen sind ausgeschlossen; jeder Titel darf nur einmal vergeben werden.</p></div><div class="club-seal" aria-hidden="true">★</div></div>
-   <div id="draftTimer" class="club-countdown"></div><div id="draftStandings" class="club-standings"></div>
-   <h3>Dein Team</h3><div id="draftChoices" class="club-draft-grid"></div>
-   <div class="club-draft-actions"><button id="draftSave" type="button" class="club-button club-button-primary">Mein Team speichern</button><button id="draftRetry" type="button" class="club-button" hidden>↻ Verbindung prüfen</button></div>
+   <div class="club-panel-head"><div><span class="club-eyebrow">FANTASY ANIME LEAGUE</span><h2>Anime Draft</h2><p>Snake-Draft in vier Runden: jede Woche ein Pick, ausgelost jeden Dienstag. Deine Liste bleibt geheim, jeder Anime geht an höchstens zwei Teams. Nur neue Anime, keine Fortsetzungen.</p></div><div class="club-seal" aria-hidden="true">★</div></div>
+   <div id="draftTimer" class="club-countdown"></div><div class="club-roster" id="draftJoined"></div>
+   <div id="draftRounds" class="club-rounds"></div><div id="draftStandings" class="club-standings"></div>
+   <h3>Deine Liste</h3>
+   <p class="club-list-help">Oben steht, was du picken willst; wenn es vergeben ist, geht es mit dem Nächsten weiter.</p>
+   <ol id="draftList" class="club-list"></ol>
+   <div id="draftTake" class="club-take" hidden><span>Diese Woche picken:</span><button id="draftTakeMinus" type="button" class="club-button" aria-label="Weniger picken">−</button><b id="draftTakeValue">1</b><button id="draftTakePlus" type="button" class="club-button" aria-label="Mehr picken">+</button><small id="draftTakeHint"></small></div>
+   <h3>Anime hinzufügen</h3><div id="draftChoices" class="club-draft-grid"></div>
+   <div class="club-draft-actions"><button id="draftSave" type="button" class="club-button club-button-primary">Liste speichern</button><button id="draftRetry" type="button" class="club-button" hidden>↻ Verbindung prüfen</button></div>
    <p id="draftSaveHint" class="club-save-hint" role="status" aria-live="polite"></p>
    <p class="club-foot">Punktestand: öffentlicher AniList-Durchschnitt pro gedraftetem Titel (0–100). Noch unbewertete Anime bekommen keine erfundenen Punkte. Wertungen sind Momentaufnahmen und keine offiziellen Gewinner.</p>
  </section>

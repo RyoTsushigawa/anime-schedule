@@ -31,7 +31,7 @@
 .club-question small{font-size:11px;color:var(--muted);line-height:1.5}
 .club-question select{width:100%;min-width:0}
 .club-standings{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
-.club-team{border-radius:13px;border:1px solid var(--line);padding:13px;background:var(--bg);display:grid;gap:8px}
+.club-team{border-radius:13px;border:1px solid var(--line);padding:13px;background:var(--bg);display:grid;gap:8px;align-content:start}
 .club-team strong{font-size:14px}
 .club-team small{font-size:11px;color:var(--muted)}
 .club-team .club-score{font-size:26px;font-weight:900;color:var(--accent)}
@@ -56,3 +56,22 @@
 .club-draft-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .club-save-hint{margin:9px 0 13px;font-size:12px;line-height:1.5;color:var(--muted);max-width:800px}
 .club-draft-actions .club-button:disabled{opacity:.58}
+.club-rounds{display:grid;gap:7px;margin:0 0 14px}
+.club-round{border:1px solid var(--line);border-radius:11px;background:var(--bg);padding:8px 12px;font-size:12px}
+.club-round summary{cursor:pointer;font-weight:650}
+.club-round ol{margin:7px 0 2px;padding-left:20px;line-height:1.6}
+.club-list-help{margin:-4px 0 8px;font-size:12px;color:var(--muted)}
+.club-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:5px;max-width:640px}
+.club-list-item{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:12.5px}
+.club-list-item b{font-size:11px;color:var(--muted);text-align:center}
+.club-list-item.is-pick{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card))}
+.club-list-item.is-pick b{color:var(--accent)}
+.club-list-tools{display:flex;gap:3px}
+.club-list-tools button{font:inherit;font-size:12px;width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+.club-list-tools button:disabled{opacity:.35;cursor:default}
+.club-list-empty{font-size:12px;color:var(--muted);padding:8px 0}
+.club-take{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 16px;font-size:12.5px}
+.club-take .club-button{padding:3px 11px}
+.club-take b{min-width:16px;text-align:center}
+.club-take small{flex-basis:100%;color:var(--muted);font-size:11.5px}
+.club-draft-choice small{display:block;font-weight:500;color:var(--muted);font-size:10.5px;margin-top:2px}

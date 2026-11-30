@@ -194,10 +194,10 @@ test('Troddl review pays 25 Taler once per show and never duplicates on edits or
  assert.equal(cash(e,'Rei'),1025);
 });
 
-test('Season Club pays 30 Taler for Prediction Jar and 30 Taler for a full 4-show Draft once per season',async()=>{
- const e={...env(),SITE_URL:'https://club-earn.test/'};
+test('Season Club pays 30 Taler for Prediction Jar and 30 Taler for the first saved Draft list, once per season',async()=>{
+ const e={...env('2026-12-02T15:00:00Z'),SITE_URL:'https://club-earn.test/'};
  const real=globalThis.fetch;
- const catalog={seasons:{'winter-2027':[101,102,103,104].map(id=>({english:'Show '+id,romaji:'Show '+id,cover:`https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx${id}-x.jpg`}))}};
+ const catalog={seasons:{'winter-2027':[101,102,103,104].map(id=>({english:'Show '+id,premiere:Date.parse('2026-12-30T15:00:00Z')/1000,precision:4,romaji:'Show '+id,cover:`https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx${id}-x.jpg`}))}};
  globalThis.fetch=async (u,o)=>{
   if(String(u).endsWith('seasons.json'))return new Response(JSON.stringify(catalog));
   if(String(u).endsWith('season-sequels.json'))return new Response(JSON.stringify({seasons:{}}));
@@ -210,14 +210,14 @@ test('Season Club pays 30 Taler for Prediction Jar and 30 Taler for a full 4-sho
   assert.equal(cash(e,'Rei'),1030);
   const jarAgain=await call(e,'/club',{kind:'jar',season:'Winter 2027',person:'Rei',picks:{favorite:102,surprise:101,disappointment:103,underdog:104}});
   assert.equal(jarAgain.body.earned,undefined);
-  const partial=await call(e,'/club',{kind:'draft',season:'Winter 2027',person:'Rei',ids:[101,102]});
-  assert.equal(partial.status,200);
-  assert.equal(partial.body.earned,undefined);
-  const full=await call(e,'/club',{kind:'draft',season:'Winter 2027',person:'Rei',ids:[101,102,103,104]});
+  const empty=await call(e,'/club',{kind:'draft',season:'Winter 2027',person:'Rei',list:[]});
+  assert.equal(empty.status,200);
+  assert.equal(empty.body.earned,undefined,'an empty list earns nothing');
+  const full=await call(e,'/club',{kind:'draft',season:'Winter 2027',person:'Rei',list:[101,102]});
   assert.equal(full.status,200);
   assert.equal(full.body.earned,30);
   assert.equal(cash(e,'Rei'),1060);
-  const fullAgain=await call(e,'/club',{kind:'draft',season:'Winter 2027',person:'Rei',ids:[101,102,103,104]});
+  const fullAgain=await call(e,'/club',{kind:'draft',season:'Winter 2027',person:'Rei',list:[103,104],take:0});
   assert.equal(fullAgain.body.earned,undefined);
   assert.equal(cash(e,'Rei'),1060);
  }finally{globalThis.fetch=real;}
