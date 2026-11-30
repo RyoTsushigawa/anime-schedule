@@ -153,7 +153,14 @@ try {
   const today = await page.evaluate(async () => {
     await nicknamesReady;
     const day = discordDay(isoDay(new Date()));
-    return day && { message: discordMessage(day), empty: !day.groups.length };
+    if (!day) return null;
+    const fmt = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const shows = day.groups.map(g => ({
+      time: fmt(g[0].watchAt - (g[0].delay || 0) * 60000),
+      planned: fmt(g[0].plannedAt ?? g[0].watchAt),
+      name: [...new Set(g.map(r => nickOf(r)))].join(' / ')
+    }));
+    return { message: discordMessage(day), empty: !day.groups.length, shows };
   });
   if (!today) throw new Error('Today is missing from the rendered week.');
   let message = today.message;
@@ -188,17 +195,20 @@ try {
   }
 
   if (update) {
-    if (posted.text === message) { console.log('The post is still right; nothing edited.'); process.exit(0); }
+    if (posted.text === message && JSON.stringify(posted.shows || null) === JSON.stringify(today.shows)) {
+      console.log('The post is still right; nothing edited.');
+      process.exit(0);
+    }
     // an edit never pings, so nobody is notified twice
-    await send(editUrl(webhook, posted.id), 'PATCH', message, { parse: [] });
-    writeFileSync(POST_FILE, JSON.stringify({ ...posted, text: message, edited: new Date().toISOString() }, null, 1) + '\n');
-    console.log("Edited today's post.");
+    if (posted.text !== message) await send(editUrl(webhook, posted.id), 'PATCH', message, { parse: [] });
+    writeFileSync(POST_FILE, JSON.stringify({ ...posted, text: message, shows: today.shows, edited: new Date().toISOString() }, null, 1) + '\n');
+    console.log(posted.text !== message ? "Edited today's post." : "Updated today's schedule metadata.");
     process.exit(0);
   }
 
   // role pings (e.g. Sophie's) go through, @everyone/@here never
   const sent = await send(webhook + (webhook.includes('?') ? '&' : '?') + 'wait=true', 'POST', message, { parse: ['roles', 'users'] });
-  writeFileSync(POST_FILE, JSON.stringify({ date: todayIso, id: sent.id, channel: sent.channel_id, text: message }, null, 1) + '\n');
+  writeFileSync(POST_FILE, JSON.stringify({ date: todayIso, id: sent.id, channel: sent.channel_id, text: message, shows: today.shows }, null, 1) + '\n');
   // the new post is pinned, the one from the day before is let go
   const pinned = await pin(sent.channel_id, sent.id);
   console.log('Pin: ' + pinned);

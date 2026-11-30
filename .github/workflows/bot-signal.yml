@@ -7,7 +7,7 @@ name: Bot signal
 on:
   push:
     branches: [main]
-    paths: [moves.json, nicknames.json, streams-de.json]
+    paths: [moves.json, nicknames.json, streams-de.json, daily-post.json]
 
 permissions: {}
 

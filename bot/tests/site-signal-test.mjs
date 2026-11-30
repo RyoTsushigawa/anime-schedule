@@ -22,3 +22,16 @@ test('without a channel set up, nothing is listened to', () => {
   const listen = signalListener({ channelId: '', now: () => { throw Error('no'); }, later: () => {} });
   assert.equal(listen({ channelId: '42', webhookId: 'w' }), false);
 });
+test('a second signal arriving before laterMs cancels the first delayed metadata timer', async () => {
+  const calls = [];
+  const listen = signalListener({ channelId: '42', now: () => calls.push('now'), later: () => calls.push('later'), wait: 15, laterMs: 45 });
+  const msg = { channelId: '42', webhookId: 'w1', delete: async () => {} };
+  listen(msg);
+  await sleep(25); // first now() has fired, later() scheduled for +45ms
+  assert.deepEqual(calls, ['now']);
+  listen(msg); // second signal resets both timers
+  await sleep(30); // original later() would have fired by now if not cancelled
+  assert.deepEqual(calls, ['now', 'now']);
+  await sleep(40); // single rescheduled later() fires
+  assert.deepEqual(calls, ['now', 'now', 'later']);
+});

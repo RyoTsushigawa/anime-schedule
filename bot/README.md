@@ -16,16 +16,18 @@ open ports.
 | `/tickets setup / settings` | Panel with a button that opens a private `support-<name>` channel, in a hidden "Support" category (created with the first ticket unless one is set) | Manage Server |
 | `/ticket close / add / remove` | Used inside a ticket | Ticket owner / staff |
 | `/post` | Posts several custom commands at once, e.g. `montag dienstag` | Everyone |
-| `/wheel spin / edit / list / editors` | A wheel that picks something at random. One group wheel per server (admins and chosen editors edit it), plus a personal wheel for everyone | Everyone; editing the group wheel: admins and editors |
-| `/status on / off / edit / reset / show` | The bot's status shows today's next show, using the weekday commands and the site's skips, recap breaks and delays. A manual day edit takes priority | Manage Server |
-| `/delay add / remove` | Today's delay (Verspätung) on the group's schedule site: everything from one show on comes later. Needs `DELAYS_URL` and `DELAYS_KEY` (see below) | Everyone |
-| `/abwesend add / remove / list` | Planned absences, the same as the calendar on the schedule site: a whole day, or only from/until a time. Shows with at most one person left are skipped there and in the 9:00 post. Needs `DELAYS_URL` and `DELAYS_KEY`, and the helper from 2026-11-09 (version 9) | Everyone |
-| **Abwesend eintragen** (right-click or long-press a message › Apps) | Enters whoever wrote the message as away for today, the whole day, like `/abwesend add`. The answer is only for you, with **↩ Rückgängig**. If the writer's Discord name doesn't match a name of the group, the names come as buttons to pick from | Everyone |
-| **Als Schichtplan merken** (right-click or long-press a message › Apps) | Someone's work plan that they keep editing in the same message ("Woche 1: 16.11-21.11 / Dienstag 22:00 Uhr, Mittwoch frei …", times = available from). Days available only from 19:00 on are entered as away until then; earlier times, "frei" and time spans like "17:30-20:45 Abendschule" are left out. The bot reads the message again once a day at 08:30 (before the 9:00 post) and follows edits. It only changes absences it entered itself. "Nicht mehr verfolgen" stops it | Everyone |
+| `/wheel spin / edit / list / editors` | A wheel that picks something at random with **🔄 Nochmal drehen** and **🗑️ Gewinner entfernen** buttons. One group wheel per server (admins and chosen editors edit it), plus a personal wheel for everyone | Everyone; editing the group wheel: admins and editors |
+| `/status on / off / edit / reset / show` | The bot's status shows today's next show, using today's `daily-post.json` (with weekday commands + site skips/recaps/delays as fallback before 09:00). A manual day edit takes priority | Manage Server |
+| `/heute [public]` | On-demand view of today's live schedule, active delays, absences and skipped shows (private by default) | Everyone |
+| `/anime <titel> [public]` | Quick lookup of German streaming links, group nickname and next episode time (`streams-de.json` + `nicknames.json`) | Everyone |
+| `/delay add / remove / list` | Today's delay (Verspätung) on the group's schedule site, with optional `merken:true` to save funny reasons and one-click Undo after adding. Needs `DELAYS_URL` and `DELAYS_KEY` | Everyone |
+| `/abwesend add / remove / list / schichtplan` | Planned absences (`person` optional = yourself, `spontan`, optional `grund`), single-day exceptions on recurring rules, and tracked Schichtpläne. Needs `DELAYS_URL` and `DELAYS_KEY` | Everyone |
+| **Abwesend eintragen** (right-click or long-press a message › Apps) | Enters whoever wrote the message as away (or `spontan da`), reading simple cues like `morgen`, weekdays, `erst ab 21 Uhr`, `ab 20:30 weg` or `spontan`/`vielleicht`. Private reply with **↩ Rückgängig** and a today/tomorrow switch | Everyone |
+| **Als Schichtplan merken** (right-click or long-press a message › Apps) | Follows someone's edited work plan message live on every edit (`messageUpdate`) plus a daily 08:30 safety check. Only changes absences it entered itself | Everyone |
 | `/info user / role / server` | Information about members, roles, the server | Everyone |
 | `/tools clear / slowmode / echo` | Delete messages, set slowmode, send a message as the bot | Manage Messages |
-| `/settings restart-notice` | Channel where the bot reports restarts and updates | Manage Server |
-| `/settings check` | Private report of missing configured channels, roles and bot permissions | Manage Server |
+| `/settings restart-notice` | Channel where the bot reports restarts, updates (with version numbers) and rollbacks | Manage Server |
+| `/settings check` | Private report of bot version, sync health, integrations, channels, roles and permissions | Manage Server |
 
 Who can use which command can be changed in Discord under
 Server Settings → Integrations → the bot.
@@ -351,6 +353,18 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - `shifts.json` is new data: `update.sh` and `rollback.sh` treat it like the other data files.
 - `npm test` includes `tests/absent-message-test.mjs`, `tests/shift-text-test.mjs`, `tests/shift-plan-test.mjs`, `tests/absent-list-test.mjs` and `tests/site-signal-test.mjs`
   (no Discord connection needed).
+
+## v8.1: Live daily-post sync, `/heute`, `/anime`, smarter absences & update diagnostics
+
+- **Live status from `daily-post.json`:** Uses today's resolved schedule (including moved-in shows and absence-caused pauses) automatically, falling back to `/montag`–`/sonntag` before 09:00.
+- **New `/heute` command:** Shows today's live plan, active delays, absences and skipped shows on demand (ephemeral by default, optional `public`).
+- **New `/anime` command:** Looks up German streaming links, group nickname and next episode time using the already-cached `streams-de.json` and `nicknames.json`.
+- **Smarter absences (`/abwesend` & `Abwesend eintragen`):** `person` is now optional on `/abwesend add` and `remove` (auto-detects the caller); adds `spontan` (`spontan da`), optional `grund` (up to 60 chars) and single-day `skip` exceptions on recurring rules. Right-click `Abwesend eintragen` detects day/time/`spontan` cues (`morgen`, weekdays, `erst ab 21 Uhr`, `ab 20:30 weg`, `vielleicht`) and offers a today/tomorrow switch next to `↩ Rückgängig`.
+- **Live Schichtplan edits & `/abwesend schichtplan`:** Follows edits to tracked messages immediately via `messageUpdate` (keeping the 08:30 check as safety net) and adds `/abwesend schichtplan` to view, re-sync or stop tracked plans.
+- **`/delay` polish:** Adds `/delay list`, optional `merken:true` to remember custom delay reasons in the random pool, and a one-click `↩ Rückgängig` button after `/delay add`.
+- **`/wheel spin` quick buttons:** Adds **🔄 Nochmal drehen** and **🗑️ Gewinner entfernen** buttons right under each spin result (respecting personal-wheel owners and group-wheel editors).
+- **Update & health visibility:** Restart notices include version numbers (`v8.0.0 → v8.1.0`) and flag rollbacks; `/settings check` reports version, sync health, helper config, `SIGNAL_CHANNEL` and tracked Schichtpläne; `site-signal.js` clears pending delayed metadata timers on bursts.
+- **Minimal host footprint:** Disables unused Discord.js gateway caches, sweeps idle messages and users, uses HTTP `ETag`/`304 Not Modified` on all schedule/metadata polls, caches `Intl` formatters and the `/anime` catalog, reduces `auto-update.sh` to a single Node check per cron run, and skips `npm install` on code-only updates.
 
 ## Signal from the site (optional)
 

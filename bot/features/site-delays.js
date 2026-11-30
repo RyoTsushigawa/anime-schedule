@@ -20,7 +20,25 @@ let checked = 0;
 let inFlight = null;
 let lastSuccess = 0;
 let lastError = null;
+let etag = null;
 const listeners = new Set();
+
+let extraReasons = []; // custom delay reasons saved via /delay add merken:true
+const LINKISH = /https?:|www\.|discord\.gg|\]\(|[a-z0-9-]+\.(com|net|org|de|gg|io|ly|me|xyz|ru|co)\b|@(everyone|here)/i;
+
+export function cleanDelayReason(text) {
+	const value = String(text ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+	if (!value || value.length > 80 || LINKISH.test(value)) return null;
+	return value;
+}
+
+export function setExtraReasons(list) {
+	extraReasons = Array.isArray(list) ? [...new Set(list.map(cleanDelayReason).filter(Boolean))].slice(0, 100) : [];
+}
+
+export function allReasons() {
+	return [...new Set([...reasons, ...extraReasons])];
+}
 
 // Takes the whole moves.json (from GitHub, or the helper's answer after /delay saved).
 export function setFile(file) {
@@ -30,7 +48,10 @@ export function setFile(file) {
 	setDelays(file?.delays);
 	setMoves(file?.moves);
 }
-export const randomReason = () => reasons.length ? reasons[Math.floor(Math.random() * reasons.length)] : 'Keine Angabe';
+export const randomReason = () => {
+	const pool = allReasons();
+	return pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'Keine Angabe';
+};
 
 // Replaces what's known and tells the status.
 export function setDelays(list) {
@@ -59,14 +80,21 @@ export async function loadDelays(force = false) {
 	checked = Date.now();
 	inFlight = (async () => {
 	try {
+		const headers = { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'custom-commands-bot' };
+		if (etag) headers['If-None-Match'] = etag;
 		const res = await fetch(FILE, {
-			headers: { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'custom-commands-bot' },
+			headers,
 			signal: AbortSignal.timeout(10000)
 		});
-		if (res.ok) {
+		if (res.status === 304) {
+			lastSuccess = Date.now();
+			lastError = null;
+		} else if (res.ok) {
 			const body = await res.json();
 			// No delays saved means no "delays" list at all (the helper leaves it out), so only moves is required
 			if (!body || !Array.isArray(body.moves) || (body.delays !== undefined && !Array.isArray(body.delays))) throw Error('Invalid schedule response');
+			const nextEtag = res.headers?.get?.('etag');
+			if (nextEtag) etag = nextEtag;
 			setFile(body);
 			lastSuccess = Date.now();
 			lastError = null;

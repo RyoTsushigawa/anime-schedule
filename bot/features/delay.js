@@ -7,9 +7,9 @@
 //               request and is never sent itself
 // Without them /delay says it isn't set up; nothing else changes.
 import { createHmac } from 'node:crypto';
-import { ApplicationCommandOptionType as Opt, MessageFlags } from 'discord.js';
+import { ApplicationCommandOptionType as Opt, ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 import { editReplyBriefly } from '../reply.js';
-import { todaysShows, todayKey } from './status.js';
+import { todaysShows, todayKey, rememberDelayReason } from './status.js';
 import { allDelaysOn, loadDelays, randomReason, setFile } from './site-delays.js';
 
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
@@ -58,6 +58,12 @@ export function newDelay(day, show, minutes, reason) {
 	return { id: Math.random().toString(36).slice(2, 10).padEnd(8, '0'), day, show: `@${show.time}`, at: show.time, title: show.name, minutes, reason };
 }
 
+const PREFIX = 'delay:';
+const undoRow = id => [{
+	type: ComponentType.ActionRow,
+	components: [{ type: ComponentType.Button, custom_id: `${PREFIX}undo:${id}`, label: '↩ Rückgängig', style: ButtonStyle.Secondary }]
+}];
+
 const handlers = {
 	async add(interaction) {
 		const time = interaction.options.getString('from').trim().slice(0, 5);
@@ -66,10 +72,29 @@ const handlers = {
 		if (!CLOCK.test(time) || !show) return interaction.reply(ephemeral("That isn't one of today's shows. Pick one from the list."));
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 		await loadDelays();
-		const reason = interaction.options.getString('reason')?.trim() || randomReason();
+		const customReason = interaction.options.getString('reason')?.trim() || '';
+		const remember = interaction.options.getBoolean('merken') ?? false;
+		let reason = customReason || randomReason();
+		let rememberedNote = '';
+		if (remember) {
+			if (!customReason) {
+				rememberedNote = '\n-# Hinweis: „merken“ funktioniert nur mit einem eigenen Grund.';
+			} else {
+				const savedReason = rememberDelayReason(customReason);
+				if (!savedReason.ok) return interaction.editReply({ content: `Nicht gespeichert: ${savedReason.error}`, allowedMentions: { parse: [] } });
+				reason = savedReason.reason;
+				rememberedNote = savedReason.added ? '\n-# 💾 Grund für den Zufalls-Pool gemerkt.' : '\n-# 💾 Grund war schon im Zufalls-Pool.';
+			}
+		}
+		const entry = newDelay(todayKey(), show, minutes, reason);
 		try {
-			setFile(await send({ add: newDelay(todayKey(), show, minutes, reason) }));
-			await editReplyBriefly(interaction, `⏰ +${minutes} min from ${show.time} ${show.name} saved.`);
+			setFile(await send({ add: entry }));
+			const shownAt = show.displayTime && show.displayTime !== show.time ? `${show.displayTime} (geplant ${show.time})` : show.time;
+			await interaction.editReply({
+				content: `⏰ **+${minutes} Min.** ab ${shownAt} ${show.name} gespeichert · *${reason}*${rememberedNote}`,
+				components: undoRow(entry.id),
+				allowedMentions: { parse: [] }
+			});
 		} catch (e) {
 			await interaction.editReply({ content: `Not saved: ${e.message}`, allowedMentions: { parse: [] } });
 		}
@@ -85,6 +110,18 @@ const handlers = {
 		} catch (e) {
 			await interaction.editReply({ content: `Not removed: ${e.message}`, allowedMentions: { parse: [] } });
 		}
+	},
+	async list(interaction) {
+		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+		await loadDelays(true);
+		const list = allDelaysOn(todayKey());
+		if (!list.length) return interaction.editReply({ content: 'Heute sind keine Verspätungen eingetragen.', allowedMentions: { parse: [] } });
+		const total = list.reduce((sum, d) => sum + (d.minutes || 0), 0);
+		const lines = list.map(d => `• **+${d.minutes} Min.**${d.at ? ` ab ${d.at}` : ''} ${d.title}${d.reason ? ` · *${d.reason}*` : ''}`);
+		await interaction.editReply({
+			content: `⏰ **Heutige Verspätungen** (gesamt max. +${total} Min.)\n${lines.join('\n')}`,
+			allowedMentions: { parse: [] }
+		});
 	}
 };
 
@@ -98,17 +135,31 @@ export default [{
 				name: 'add', description: 'Everything from one show on comes later', type: Opt.Subcommand, options: [
 					{ name: 'from', description: 'The first show that comes later', type: Opt.String, required: true, autocomplete: true, max_length: 100 },
 					{ name: 'minutes', description: 'How many minutes later', type: Opt.Integer, required: true, min_value: 1, max_value: 600 },
-					{ name: 'reason', description: 'Why (empty = one of the group\'s saved reasons)', type: Opt.String, max_length: 80 }
+					{ name: 'reason', description: 'Why (empty = one of the group\'s saved reasons)', type: Opt.String, max_length: 80 },
+					{ name: 'merken', description: 'Save this custom reason into the random pool', type: Opt.Boolean }
 				]
 			},
 			{
 				name: 'remove', description: "Take back one of today's delays", type: Opt.Subcommand, options: [
 					{ name: 'delay', description: 'Which one', type: Opt.String, required: true, autocomplete: true, max_length: 20 }
 				]
-			}
+			},
+			{ name: 'list', description: "Show today's active delays", type: Opt.Subcommand }
 		]
 	},
+	buttonPrefix: PREFIX,
 	execute: interaction => handlers[interaction.options.getSubcommand()](interaction),
+	async button(interaction) {
+		const [, action, id] = interaction.customId.split(':');
+		if (action !== 'undo' || !id) return;
+		await interaction.deferUpdate();
+		try {
+			setFile(await send({ remove: id }));
+			await interaction.editReply({ content: '↩️ Verspätung zurückgenommen.', components: [], allowedMentions: { parse: [] } });
+		} catch (e) {
+			await interaction.editReply({ content: `Konnte nicht zurückgenommen werden: ${e.message}`, components: [], allowedMentions: { parse: [] } });
+		}
+	},
 	// Once at start, when /delay is set up: one empty request tells the host's log whether the key works
 	init() {
 		if (!process.env.DELAYS_URL || !process.env.DELAYS_KEY) return;
@@ -119,8 +170,11 @@ export default [{
 	async autocomplete(interaction) {
 		const typed = String(interaction.options.getFocused() ?? '').toLowerCase();
 		if (interaction.options.getSubcommand() === 'add') {
-			const shows = todaysShows().filter(s => `${s.time} ${s.name}`.toLowerCase().includes(typed));
-			return interaction.respond(shows.slice(0, 25).map(s => ({ name: `${s.time} ${s.name}`.slice(0, 100), value: s.time })));
+			const shows = todaysShows().filter(s => `${s.displayTime ?? s.time} ${s.time} ${s.name}`.toLowerCase().includes(typed));
+			return interaction.respond(shows.slice(0, 25).map(s => ({
+				name: `${s.displayTime ?? s.time} ${s.name}`.slice(0, 100),
+				value: s.time
+			})));
 		}
 		await loadDelays();
 		const delays = allDelaysOn(todayKey()).filter(d => label(d).toLowerCase().includes(typed));

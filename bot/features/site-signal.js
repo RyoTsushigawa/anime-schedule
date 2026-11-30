@@ -11,13 +11,16 @@ export const LATER_MS = 2 * 60_000;
 // → the handler for messageCreate. Several signals close together count once (`wait` ms).
 export function signalListener({ channelId, now, later, wait = 5000, laterMs = LATER_MS }) {
 	let timer = null;
+	let laterTimer = null;
 	return message => {
 		if (!channelId || message.channelId !== channelId || !message.webhookId) return false;
 		message.delete?.().catch?.(() => {}); // keeps the channel empty when the bot may delete there
 		clearTimeout(timer);
+		clearTimeout(laterTimer);
 		timer = setTimeout(() => {
 			now();
-			setTimeout(later, laterMs);
+			clearTimeout(laterTimer);
+			laterTimer = setTimeout(later, laterMs);
 		}, wait);
 		return true;
 	};

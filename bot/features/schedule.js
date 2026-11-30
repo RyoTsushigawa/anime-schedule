@@ -17,11 +17,13 @@ const DAYS = { mon: 'Montag', tue: 'Dienstag', wed: 'Mittwoch', thu: 'Donnerstag
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 const guildData = guildId => (guilds[guildId] ??= { enabled: true, nextId: 1, entries: [] });
 
+const nowFmt = new Intl.DateTimeFormat('en-US', {
+	timeZone: TIMEZONE, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+});
+
 // Current weekday ("mon"), date ("2026-10-09") and minutes since midnight in TIMEZONE.
 export function now(timestamp = Date.now()) {
-	const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
-		timeZone: TIMEZONE, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
-	}).formatToParts(new Date(timestamp)).map(p => [p.type, p.value]));
+	const parts = Object.fromEntries(nowFmt.formatToParts(new Date(timestamp)).map(p => [p.type, p.value]));
 	return { day: parts.weekday.toLowerCase(), date: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
 }
 

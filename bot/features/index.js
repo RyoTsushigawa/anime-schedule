@@ -19,10 +19,12 @@ import wheel from './wheel.js';
 import post from './post.js';
 import schedule from './schedule.js';
 import status from './status.js';
+import today from './today.js';
+import anime from './anime.js';
 import delay from './delay.js';
 import absent from './absent.js';
 import absentMessage from './absent-message.js';
 import shiftPlan from './shift-plan.js';
 import settings from './settings.js';
 
-export default [...info, ...utility, ...rolebuttons, ...tickets, ...wheel, ...post, ...schedule, ...status, ...delay, ...absent, ...absentMessage, ...shiftPlan, ...settings];
+export default [...info, ...utility, ...rolebuttons, ...tickets, ...wheel, ...post, ...schedule, ...status, ...today, ...anime, ...delay, ...absent, ...absentMessage, ...shiftPlan, ...settings];

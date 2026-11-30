@@ -3,10 +3,12 @@
 const SITE = 'https://ryotsushigawa.github.io/anime-schedule/';
 const META_EVERY_MS = 60 * 60_000;
 let nextFetch = 0;
-let snapshot = { status: {}, names: {} };
+let snapshot = { status: {}, streams: {}, names: {} };
 let fetching = null;
 let lastSuccess = 0;
 let lastError = null;
+let streamsEtag = null;
+let nicksEtag = null;
 const listeners = new Set();
 
 export const onStatusMetadataChange = fn => listeners.add(fn);
@@ -17,14 +19,40 @@ export async function loadStatusMetadata(force = false) {
   if (!force && Date.now() < nextFetch) return snapshot;
   nextFetch = Date.now() + META_EVERY_MS;
   fetching = (async () => {
-    const opts = { signal: AbortSignal.timeout(10_000), cache: 'no-store' };
+    const fetchOpts = etag => ({
+      signal: AbortSignal.timeout(10_000),
+      cache: 'no-store',
+      ...(etag ? { headers: { 'If-None-Match': etag } } : {})
+    });
     const [streams, nicks] = await Promise.all([
-      fetch(SITE + 'streams-de.json', opts), fetch(SITE + 'nicknames.json', opts)
+      fetch(SITE + 'streams-de.json', fetchOpts(streamsEtag)),
+      fetch(SITE + 'nicknames.json', fetchOpts(nicksEtag))
     ]);
-    if (!streams.ok || !nicks.ok) throw Error(`Website metadata HTTP ${streams.status}/${nicks.status}`);
-    const [a, b] = await Promise.all([streams.json(), nicks.json()]);
-    if (!a || typeof a.status !== 'object' || !b || typeof b.names !== 'object') throw Error('Invalid metadata response');
-    const next = { status: a.status, names: b.names };
+    if (streams.status === 304 && nicks.status === 304) {
+      lastSuccess = Date.now();
+      lastError = null;
+      return snapshot;
+    }
+    const streamsOk = streams.ok || streams.status === 304;
+    const nicksOk = nicks.ok || nicks.status === 304;
+    if (!streamsOk || !nicksOk) throw Error(`Website metadata HTTP ${streams.status}/${nicks.status}`);
+    const [a, b] = await Promise.all([
+      streams.status === 304 ? null : streams.json(),
+      nicks.status === 304 ? null : nicks.json()
+    ]);
+    if ((a && typeof a.status !== 'object') || (a === null && streams.status !== 304)
+      || (b && typeof b.names !== 'object') || (b === null && nicks.status !== 304)) {
+      throw Error('Invalid metadata response');
+    }
+    const nextStreamsEtag = streams.headers?.get?.('etag');
+    const nextNicksEtag = nicks.headers?.get?.('etag');
+    if (nextStreamsEtag) streamsEtag = nextStreamsEtag;
+    if (nextNicksEtag) nicksEtag = nextNicksEtag;
+    const next = {
+      status: a ? a.status : snapshot.status,
+      streams: a ? (a.byAnilist && typeof a.byAnilist === 'object' ? a.byAnilist : {}) : snapshot.streams,
+      names: b ? b.names : snapshot.names
+    };
     lastSuccess = Date.now();
     lastError = null;
     if (JSON.stringify(next) !== JSON.stringify(snapshot)) {
@@ -45,9 +73,10 @@ export async function loadStatusMetadata(force = false) {
 // Emotes in a site nickname ("Blue Box <:bocchi:123>" or ":bocchi:") aren't part of the name.
 const norm = v => String(v || '').replace(/<a?:\w+:\d+>|:\w{2,32}:/g, '').normalize('NFKD').toLowerCase()
   .replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, '');
-const localDate = epoch => new Intl.DateTimeFormat('en-CA', {
+const localDateFmt = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit'
-}).format(new Date(epoch * 1000));
+});
+const localDate = epoch => localDateFmt.format(new Date(epoch * 1000));
 const shiftDate = (key, delta) => {
   const date = new Date(key + 'T12:00:00Z');
   date.setUTCDate(date.getUTCDate() + delta);

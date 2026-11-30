@@ -387,16 +387,27 @@ const client = new Client({
 		...(hasMessageContent ? [GatewayIntentBits.MessageContent] : [])],
 	partials: [Partials.Message],
 	// The bot reads messages through the API when it needs them, so it doesn't have to keep
-	// many in memory. Small caches keep memory use low on the host.
+	// many in memory. Disabling unused caches and sweeping old entries keeps RAM usage minimal.
 	makeCache: Options.cacheWithLimits({
 		...Options.DefaultMakeCacheSettings,
-		MessageManager: 25,
+		AutoModerationRuleManager: 0,
+		GuildBanManager: 0,
+		GuildInviteManager: 0,
+		GuildMemberManager: { maxSize: 100, keepOverLimit: member => member.id === member.client.user.id },
+		GuildScheduledEventManager: 0,
+		GuildStickerManager: 0,
+		MessageManager: 10,
+		PresenceManager: 0,
 		ReactionManager: 0,
-		GuildMemberManager: { maxSize: 200, keepOverLimit: member => member.id === member.client.user.id }
+		ReactionUserManager: 0,
+		StageInstanceManager: 0,
+		ThreadMemberManager: 0,
+		VoiceStateManager: 0
 	}),
 	sweepers: {
 		...Options.DefaultSweeperSettings,
-		messages: { interval: 3600, lifetime: 1800 }
+		messages: { interval: 900, lifetime: 600 },
+		users: { interval: 3600, filter: () => user => user.id !== user.client.user.id }
 	}
 });
 
@@ -451,6 +462,11 @@ client.on('guildCreate', registerCommands);
 client.on('messageDelete', message => {
 	if (!message.guildId || !allowedGuild(message.guildId)) return;
 	for (const f of features) f.onMessageDelete?.(message, featureContext);
+});
+
+client.on('messageUpdate', (oldMessage, newMessage) => {
+	if (!newMessage.guildId || !allowedGuild(newMessage.guildId)) return;
+	for (const f of features) f.onMessageUpdate?.(oldMessage, newMessage, featureContext);
 });
 
 client.on('channelDelete', channel => {

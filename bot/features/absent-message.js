@@ -1,23 +1,83 @@
-// "Abwesend eintragen" on a message (right-click or long-press › Apps): whoever wrote it is entered as away
-// for today, the whole day, the same way as /abwesend add (through the site's helper; it posts the change).
-// The answer is only for the one who clicked, with "Rückgängig". When the writer's Discord name doesn't match
-// a name of the group, the group's names come as buttons to pick from.
+// "Abwesend eintragen" on a message (right-click or long-press › Apps): enters the writer as away
+// through the site's helper (which posts the change). Reads simple hints from the message text
+// ("morgen", weekday names, "erst ab 21 Uhr", "ab 20:30 weg") and defaults to today, whole day.
+// The answer is only for the one who clicked, with "↩ Rückgängig" and a quick today/tomorrow switch.
+// When the writer's Discord name doesn't match a name of the group, the group's names come as buttons.
 import { ApplicationCommandType, ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
-import { knownPeople, markAway, markBack } from './absent.js';
-import { todayKey } from './status.js';
+import { knownPeople, markAway, markBack, personFor } from './absent.js';
+import { parseDay, todayKey } from './status.js';
+
+export { personFor };
 
 const PREFIX = 'absmsg:';
 const quiet = { allowedMentions: { parse: [] } };
+const addDays = (key, n) => { const d = new Date(key + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const label = key => new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(new Date(key + 'T12:00:00Z'));
+const WEEKDAYS = ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag', 'sonntag'];
 
-// The group's name for a Discord member: the same name (nickname, display or user name), else one inside
-// the other ("Rei" in "Reidroc", "Ryo" in "MaRyo"). null when nothing fits or it isn't clear.
-export function personFor(people, names) {
-	const wanted = [...new Set(names.filter(Boolean).map(n => n.toLowerCase().trim()))].filter(n => n.length >= 2);
-	const exact = people.find(p => wanted.includes(p.toLowerCase()));
-	if (exact) return exact;
-	const close = people.filter(p => { const q = p.toLowerCase(); return q.length >= 3 && wanted.some(n => n.includes(q) || q.includes(n)); });
-	return close.length === 1 ? close[0] : null;
+const clock = (h, m = '00') => {
+	const hh = Number(h), mm = Number(m ?? 0);
+	return hh >= 0 && hh < 24 && mm >= 0 && mm < 60 ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` : null;
+};
+
+// Detects optional day/time/spontan cues in a short German Discord message, e.g.:
+//   "bin morgen nicht da"             → { day: tomorrow, from: null, until: null, maybe: false }
+//   "komme heute erst ab 21 Uhr"      → { day: today,    from: null, until: '21:00', maybe: false }
+//   "muss freitag ab 20:30 weg"       → { day: nextFri,  from: '20:30', until: null, maybe: false }
+//   "komme heute vielleicht spontan"  → { day: today,    from: null, until: null, maybe: true }
+// Returns { day, from, until, maybe } (defaults to today, whole day when no cue is found).
+export function parseAbsenceHint(content, today = todayKey()) {
+	const text = String(content ?? '').trim();
+	let day = today;
+	let from = null;
+	let until = null;
+	let maybe = false;
+	if (!text) return { day, from, until, maybe };
+
+	const lower = text.toLowerCase();
+	if (/(?<![\p{L}])(übermorgen|uebermorgen)(?![\p{L}])/u.test(lower)) {
+		day = addDays(today, 2);
+	} else if (/(?<![\p{L}])morgen(?![\p{L}])/u.test(lower)) {
+		day = addDays(today, 1);
+	} else if (!/(?<![\p{L}])heute(?![\p{L}])/u.test(lower)) {
+		const dateMatch = text.match(/(?<!\d)(\d{1,2}\.\d{1,2}\.(?:\d{4})?)(?!\d)/);
+		const parsed = dateMatch && parseDay(dateMatch[1], today);
+		if (parsed) {
+			day = parsed;
+		} else {
+			const wdMatches = WEEKDAYS.flatMap((name, wd) => new RegExp(`(?<![\\p{L}])${name}(?![\\p{L}])`, 'iu').test(lower) ? [wd] : []);
+			if (wdMatches.length === 1) {
+				const todayWd = (new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7;
+				const diff = (wdMatches[0] - todayWd + 7) % 7;
+				day = addDays(today, diff);
+			}
+		}
+	}
+
+	// Time hints: distinguish "available from X" (= away until X) vs. "leaving at X" (= away from X).
+	const timePattern = '(\\d{1,2})(?:[:.](\\d{2}))?\\s*(?:uhr)?';
+	const awayFrom =
+		text.match(new RegExp(`(?:muss|bin|gehe|bin\\s+ich|muss\\s+ich)\\s+(?:heute\\s+|morgen\\s+)?(?:ab|um)\\s+${timePattern}\\s*(?:weg|raus|off|nicht\\s+mehr|los)`, 'i'))
+		|| text.match(new RegExp(`\\bab\\s+${timePattern}\\s+(?:weg|raus|off|nicht\\s+mehr|keine\\s+zeit)`, 'i'))
+		|| text.match(new RegExp(`\\bnur\\s+bis\\s+${timePattern}`, 'i'))
+		|| text.match(new RegExp(`\\bbis\\s+${timePattern}\\s+(?:da|zeit|dabei)`, 'i'));
+
+	const awayUntil =
+		text.match(new RegExp(`\\berst\\s+(?:ab|um)\\s+${timePattern}`, 'i'))
+		|| text.match(new RegExp(`\\bab\\s+${timePattern}\\s+(?:da|dabei|zeit|frei|zurück|zuhause|on)`, 'i'))
+		|| text.match(new RegExp(`\\bbis\\s+${timePattern}\\s+(?:weg|nicht\\s+da|arbeiten|unterwegs|raus|beschäftigt)`, 'i'));
+
+	if (awayFrom) {
+		const t = clock(awayFrom[1], awayFrom[2]);
+		if (t) from = t;
+	} else if (awayUntil) {
+		const t = clock(awayUntil[1], awayUntil[2]);
+		if (t) until = t;
+	} else if (/(?<![\p{L}])(spontan|vielleicht|evtl|eventuell)(?![\p{L}])/iu.test(lower)) {
+		maybe = true;
+	}
+
+	return { day, from, until, maybe };
 }
 
 const buttons = list => {
@@ -25,37 +85,90 @@ const buttons = list => {
 	for (let i = 0; i < list.length && rows.length < 5; i += 5) rows.push({ type: ComponentType.ActionRow, components: list.slice(i, i + 5) });
 	return rows;
 };
-const button = (custom_id, label, style = ButtonStyle.Secondary) => ({ type: ComponentType.Button, custom_id, label, style });
+const button = (custom_id, text, style = ButtonStyle.Secondary) => ({ type: ComponentType.Button, custom_id, label: text, style });
 
-async function enter(person, day) {
-	await markAway(person, [day]);
-	return { ...quiet, content: `🙋 **${person}** ist abwesend: heute, ${label(day)}.`, components: buttons([button(`${PREFIX}undo:${day}:${person}`, '↩ Rückgängig')]) };
+// Compact time/kind token for button custom_ids ("", "m", "f2100", "u2030") so custom_id stays well under 100 chars.
+const encodeTime = (from, until, maybe) => maybe ? 'm' : from ? `f${from.replace(':', '')}` : until ? `u${until.replace(':', '')}` : '';
+const decodeTime = token => {
+	if (token === 'm') return { from: null, until: null, maybe: true };
+	if (!token) return { from: null, until: null, maybe: false };
+	const m = /^([fu])(\d{2})(\d{2})$/.exec(token);
+	if (!m) return { from: null, until: null, maybe: false };
+	const t = `${m[2]}:${m[3]}`;
+	return m[1] === 'f' ? { from: t, until: null, maybe: false } : { from: null, until: t, maybe: false };
+};
+
+const formatWhen = (day, today, from, until) => {
+	const dayPart = day === today ? `heute, ${label(day)}`
+		: day === addDays(today, 1) ? `morgen, ${label(day)}`
+		: label(day);
+	const timePart = from ? ` ab ${from}` : until ? ` bis ${until}` : '';
+	return `${dayPart}${timePart}`;
+};
+
+async function enter(person, day, from = null, until = null, today = todayKey(), maybe = false) {
+	await markAway(person, [day], from, until, { maybe });
+	const timeTok = encodeTime(from, until, maybe);
+	const altDay = day === today ? addDays(today, 1) : today;
+	const altLabel = day === today ? '📅 Stattdessen morgen' : '📅 Stattdessen heute';
+	return {
+		...quiet,
+		content: maybe
+			? `🙋 **${person}** ist spontan da: ${formatWhen(day, today, null, null)}.`
+			: `🙋 **${person}** ist abwesend: ${formatWhen(day, today, from, until)}.`,
+		components: buttons([
+			button(`${PREFIX}undo:${day}:${timeTok}:${person}`, '↩ Rückgängig'),
+			button(`${PREFIX}move:${day}:${altDay}:${timeTok}:${person}`, altLabel)
+		])
+	};
 }
 
 export default [{
 	data: { name: 'Abwesend eintragen', type: ApplicationCommandType.Message },
 	buttonPrefix: PREFIX,
 	async execute(interaction) {
-		const message = interaction.targetMessage, day = todayKey();
+		const message = interaction.targetMessage, today = todayKey();
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+		const { day, from, until, maybe } = parseAbsenceHint(message.content, today);
 		const people = await knownPeople();
 		const person = personFor(people, [message.member?.displayName, message.author?.globalName, message.author?.username]);
 		if (!person) {
 			if (!people.length) return interaction.editReply({ ...quiet, content: "I couldn't load the group's names. Try again in a moment, or use /abwesend." });
-			return interaction.editReply({ ...quiet, content: `Wer ist ${message.author}? Für heute, ${label(day)}, als abwesend eintragen:`,
-				components: buttons(people.slice(0, 25).map(p => button(`${PREFIX}pick:${day}:${p}`, p))) });
+			const timeTok = encodeTime(from, until, maybe);
+			return interaction.editReply({
+				...quiet,
+				content: `Wer ist ${message.author}? Für ${formatWhen(day, today, from, until)} als ${maybe ? 'spontan da' : 'abwesend'} eintragen:`,
+				components: buttons(people.slice(0, 25).map(p => button(`${PREFIX}pick:${day}:${timeTok}:${p}`, p)))
+			});
 		}
-		try { await interaction.editReply(await enter(person, day)); }
+		try { await interaction.editReply(await enter(person, day, from, until, today, maybe)); }
 		catch (e) { await interaction.editReply({ ...quiet, content: `Not saved: ${e.message}` }); }
 	},
 	async button(interaction) {
-		const [, action, day, ...rest] = interaction.customId.split(':'), person = rest.join(':');
+		const parts = interaction.customId.split(':');
+		const action = parts[1];
 		await interaction.deferUpdate();
 		try {
-			if (action === 'pick') return await interaction.editReply(await enter(person, day));
+			if (action === 'pick') {
+				const [, , day, timeTok, ...rest] = parts;
+				const { from, until, maybe } = decodeTime(timeTok);
+				const person = rest.join(':');
+				return await interaction.editReply(await enter(person, day, from, until, todayKey(), maybe));
+			}
 			if (action === 'undo') {
+				const [, , day, timeTok, ...rest] = parts;
+				// Backward compatibility if an older button without timeTok is clicked
+				const hasTimeTok = rest.length > 0 && (timeTok === '' || timeTok === 'm' || /^[fu]\d{4}$/.test(timeTok));
+				const person = hasTimeTok ? rest.join(':') : [timeTok, ...rest].join(':');
 				await markBack(person, [day]);
 				return await interaction.editReply({ ...quiet, content: `↩️ ${person} ist doch da (${label(day)}).`, components: [] });
+			}
+			if (action === 'move') {
+				const [, , oldDay, newDay, timeTok, ...rest] = parts;
+				const { from, until, maybe } = decodeTime(timeTok);
+				const person = rest.join(':');
+				await markBack(person, [oldDay]);
+				return await interaction.editReply(await enter(person, newDay, from, until, todayKey(), maybe));
 			}
 		} catch (e) {
 			await interaction.editReply({ ...quiet, content: `Not saved: ${e.message}`, components: [] });

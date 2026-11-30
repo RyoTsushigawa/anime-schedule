@@ -1,9 +1,9 @@
 // "Als Schichtplan merken" on a message (right-click or long-press › Apps): someone's work plan, which they keep
 // editing in that same message. The bot reads it (shift-text.js) and enters the late days as absences on the
-// schedule site ("abwesend bis 22:00"), then reads the message again once a day (08:30, before the 9:00 post)
-// and follows the edits. One small request a day: nothing more on the host.
+// schedule site ("abwesend bis 22:00"), follows live edits via messageUpdate, and also re-checks once a day
+// at 08:30 (before the 9:00 post) as a safety net.
 // It only ever changes absences it entered itself: what someone entered by hand for that person stays.
-// Saved in shifts.json: [{ channelId, messageId, person, text, applied: { "YYYY-MM-DD": "22:00" } }].
+// Saved in shifts.json: [{ channelId, messageId, person, text, applied: { "YYYY-MM-DD": "22:00" }, checked? }].
 import { ApplicationCommandType, ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 import { jsonStore } from '../data.js';
 import { knownPeople, save } from './absent.js';
@@ -16,16 +16,24 @@ const PREFIX = 'shift:';
 const CHECK_AT = 8 * 60 + 30; // 08:30
 // the plans to read again now: from 08:30 on, each once a day
 export const due = (plans, minutes, today) => minutes >= CHECK_AT ? plans.filter(p => p.checked !== today) : [];
+let minutesFmtTz = null, minutesFmt = null;
 const localMinutes = () => {
-	const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: process.env.TIMEZONE || 'Europe/Berlin', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-		.formatToParts(new Date()).map(x => [x.type, x.value]));
+	const tz = process.env.TIMEZONE || 'Europe/Berlin';
+	if (tz !== minutesFmtTz) {
+		minutesFmtTz = tz;
+		minutesFmt = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+	}
+	const p = Object.fromEntries(minutesFmt.formatToParts(new Date()).map(x => [x.type, x.value]));
 	return +p.hour * 60 + +p.minute;
 };
 const store = jsonStore('shifts', { plans: [] });
 const quiet = { allowedMentions: { parse: [] } };
-const label = key => new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(new Date(key + 'T12:00:00Z'));
-const button = (custom_id, text) => ({ type: ComponentType.Button, custom_id, label: text, style: ButtonStyle.Secondary });
+const labelFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+const label = key => labelFmt.format(new Date(key + 'T12:00:00Z'));
+const button = (custom_id, text, style = ButtonStyle.Secondary) => ({ type: ComponentType.Button, custom_id, label: text, style });
 const rows = list => { const out = []; for (let i = 0; i < list.length && out.length < 5; i += 5) out.push({ type: ComponentType.ActionRow, components: list.slice(i, i + 5) }); return out; };
+
+export const trackedPlans = () => store.data.plans;
 
 // Brings the site in line with the plan's text, from today on. Returns the days now entered ({ day: until }).
 export async function apply(plan, text, today = todayKey()) {
@@ -53,11 +61,74 @@ export async function apply(plan, text, today = todayKey()) {
 	return Object.fromEntries(Object.entries(plan.applied).filter(([d]) => d >= today).sort());
 }
 
+// Re-reads all (or a filtered list of) tracked Schichtplan messages from Discord.
+export async function syncTrackedPlans(client, plans = store.data.plans) {
+	const results = [];
+	for (const plan of [...plans]) {
+		const message = await client.channels.fetch(plan.channelId)
+			.then(c => c.messages.fetch({ message: plan.messageId, force: true }))
+			.catch(e => e.code === 10008 || e.code === 10003 ? 'gone' : null);
+		if (message === 'gone') {
+			store.data.plans = store.data.plans.filter(p => p !== plan);
+			store.save();
+			results.push({ person: plan.person, status: 'deleted' });
+			continue;
+		}
+		if (!message) {
+			results.push({ person: plan.person, status: 'unreachable' });
+			continue;
+		}
+		try {
+			const entered = await apply(plan, message.content);
+			plan.checked = todayKey();
+			store.save();
+			results.push({ person: plan.person, status: 'ok', entered });
+		} catch (e) {
+			console.error(`Schichtplan of ${plan.person} not applied:`, e.message);
+			results.push({ person: plan.person, status: 'error', error: e.message });
+		}
+	}
+	return results;
+}
+
+export function formatTrackedPlans(guildId, hasMessageContent) {
+	const plans = store.data.plans;
+	if (!plans.length) {
+		return {
+			...quiet,
+			content: 'Es werden gerade keine Schichtpläne verfolgt.\nRechtsklick auf eine Nachricht › **Apps › Als Schichtplan merken**.',
+			components: []
+		};
+	}
+	const today = todayKey();
+	const lines = plans.map(p => {
+		const upcoming = Object.entries(p.applied || {})
+			.filter(([d]) => d >= today)
+			.sort()
+			.map(([d, until]) => `${label(d)} bis ${until}`);
+		const link = guildId ? `[Nachricht](https://discord.com/channels/${guildId}/${p.channelId}/${p.messageId})` : `<#${p.channelId}>`;
+		const checked = p.checked ? ` · geprüft: ${p.checked === today ? 'heute' : label(p.checked)}` : '';
+		return `• **${p.person}** (${link}${checked})\n  ${upcoming.length ? `Eingetragen: ${upcoming.join(', ')}` : 'Gerade keine späten Tage eingetragen.'}`;
+	});
+	const warning = !hasMessageContent
+		? '\n\n⚠️ **Message Content Intent** ist aus — automatische Updates bei Bearbeitungen sind inaktiv.'
+		: '';
+	const btns = [
+		...(hasMessageContent ? [button(`${PREFIX}sync`, '🔄 Jetzt neu einlesen', ButtonStyle.Primary)] : []),
+		...plans.slice(0, 4).map(p => button(`${PREFIX}forget:${p.messageId}`, `🗑️ ${p.person} stoppen`))
+	];
+	return {
+		...quiet,
+		content: `📅 **Verfolgte Schichtpläne (${plans.length})**\n\n${lines.join('\n')}${warning}`,
+		components: rows(btns)
+	};
+}
+
 const summary = (person, entered, readable) => {
 	const list = Object.entries(entered).map(([d, until]) => `${label(d)} bis ${until}`);
 	return `📅 Schichtplan von **${person}** gemerkt.\n` +
 		(list.length ? `Abwesend eingetragen: ${list.join(', ')}.` : 'Gerade keine späten Tage (ab 19 Uhr) zum Eintragen.') +
-		(readable ? '\nÄnderungen an der Nachricht liest der Bot jeden Morgen um 08:30 neu.' :
+		(readable ? '\nÄnderungen an der Nachricht übernimmt der Bot sofort beim Bearbeiten (und prüft zusätzlich jeden Morgen um 08:30).' :
 			'\n⚠️ Der Bot kann bearbeitete Nachrichten noch nicht lesen: im Discord Developer Portal **Message Content Intent** einschalten und den Bot neu starten.');
 };
 
@@ -75,6 +146,9 @@ async function remember(interaction, channelId, messageId, text, person, context
 		await interaction.editReply({ ...quiet, content: `Not saved: ${e.message}`, components: [] });
 	}
 }
+
+// Debounce live message edits per messageId so rapid successive edits only call the helper once.
+const editTimers = new Map();
 
 export default [{
 	data: { name: 'Als Schichtplan merken', type: ApplicationCommandType.Message },
@@ -99,6 +173,17 @@ export default [{
 			store.save();
 			return interaction.editReply({ ...quiet, content: 'Der Schichtplan wird nicht mehr verfolgt. Schon Eingetragenes bleibt.', components: [] });
 		}
+		if (action === 'sync') {
+			if (!context.hasMessageContent) {
+				return interaction.editReply({ ...quiet, content: '⚠️ Ohne **Message Content Intent** kann der Bot die Nachrichten nicht neu einlesen.', components: [] });
+			}
+			const results = await syncTrackedPlans(interaction.client);
+			const note = results.length
+				? '\n\n✅ Neu eingelesen: ' + results.map(r => r.status === 'ok' ? `${r.person} (${Object.keys(r.entered).length} Tage)` : `${r.person} (${r.status})`).join(', ')
+				: '';
+			const view = formatTrackedPlans(interaction.guildId, context.hasMessageContent);
+			return interaction.editReply({ ...view, content: (view.content + note).slice(0, 2000) });
+		}
 		if (action === 'pick') {
 			const [channelId, messageId, ...name] = rest;
 			const message = await interaction.client.channels.fetch(channelId).then(c => c.messages.fetch(messageId)).catch(() => null);
@@ -106,17 +191,41 @@ export default [{
 			return remember(interaction, channelId, messageId, message.content, name.join(':'), context);
 		}
 	},
-	// once a day from 08:30 (bot time zone): read the remembered messages again and follow edits (and drop
-	// deleted ones). Was the bot off at 08:30, it catches up when it's back that day.
+	// Follow edits to tracked Schichtplan messages right away instead of waiting until 08:30.
+	onMessageUpdate(_oldMessage, newMessage, context) {
+		if (!context.hasMessageContent || !store.data.plans.length) return;
+		const plan = store.data.plans.find(p => p.messageId === newMessage.id);
+		if (!plan) return;
+		clearTimeout(editTimers.get(plan.messageId));
+		editTimers.set(plan.messageId, setTimeout(async () => {
+			editTimers.delete(plan.messageId);
+			try {
+				const full = newMessage.partial ? await newMessage.fetch().catch(() => null) : newMessage;
+				if (!full || full.content === plan.text) return;
+				await apply(plan, full.content);
+				plan.checked = todayKey();
+				store.save();
+				console.log(`Schichtplan of ${plan.person} updated live after message edit.`);
+			} catch (e) {
+				console.error(`Live Schichtplan update for ${plan.person} failed:`, e.message);
+			}
+		}, 3000));
+	},
+	onMessageDelete(message) {
+		if (!store.data.plans.length) return;
+		const before = store.data.plans.length;
+		store.data.plans = store.data.plans.filter(p => p.messageId !== message.id);
+		if (store.data.plans.length !== before) store.save();
+	},
+	onShutdown() {
+		for (const t of editTimers.values()) clearTimeout(t);
+		editTimers.clear();
+	},
+	// Safety net once a day from 08:30 (bot time zone): re-read tracked messages in case an edit happened
+	// while the bot was restarting, and drop deleted ones.
 	async everyMinute(context) {
-		if (!context.hasMessageContent) return;
-		for (const plan of due(store.data.plans, localMinutes(), todayKey())) {
-			const message = await context.client.channels.fetch(plan.channelId).then(c => c.messages.fetch({ message: plan.messageId, force: true }))
-				.catch(e => e.code === 10008 || e.code === 10003 ? 'gone' : null);
-			if (message === 'gone') { store.data.plans = store.data.plans.filter(p => p !== plan); store.save(); continue; }
-			if (!message) continue; // Discord didn't answer: tried again next minute
-			try { await apply(plan, message.content); plan.checked = todayKey(); store.save(); }
-			catch (e) { console.error(`Schichtplan of ${plan.person} not applied:`, e.message); }
-		}
+		if (!context.hasMessageContent || !store.data.plans.length) return;
+		const list = due(store.data.plans, localMinutes(), todayKey());
+		if (list.length) await syncTrackedPlans(context.client, list);
 	}
 }];
