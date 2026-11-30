@@ -13,7 +13,7 @@ open ports.
 | `/schedule add / toggle / remove / on / off / list` | Post custom commands automatically on chosen days and times | Manage Server |
 | `/autoreact add / remove / list` | React automatically to messages in a channel, filtered by sender and words | Manage Server |
 | `/rolebuttons create / add / remove / edit / delete` | Panels with buttons members click to get or remove roles | Manage Roles |
-| `/tickets setup / settings` | Panel with a button that opens a private `support-<name>` channel | Manage Server |
+| `/tickets setup / settings` | Panel with a button that opens a private `support-<name>` channel, in a hidden "Support" category (created with the first ticket unless one is set) | Manage Server |
 | `/ticket close / add / remove` | Used inside a ticket | Ticket owner / staff |
 | `/post` | Posts several custom commands at once, e.g. `montag dienstag` | Everyone |
 | `/wheel spin / edit / list / editors` | A wheel that picks something at random. One group wheel per server (admins and chosen editors edit it), plus a personal wheel for everyone | Everyone; editing the group wheel: admins and editors |
