@@ -63,15 +63,20 @@ async function start() {
   try {
     streamIds ??= Object.keys((await (await fetch('streams-de.json', { cache: 'no-cache' })).json()).status || {}).map(Number);
     const ids = streamIds;
-    puzzle = dailyPuzzle(ids, day);
+    // the day's show; one without a usable description on AniList yet (a brand-new show) is skipped for the next
+    let text = '';
+    for (let attempt = 0; attempt < 6 && text.length < 60; attempt++) {
+      puzzle = dailyPuzzle(ids, day, attempt);
+      if (!puzzle) break;
+      const one = await anilist(`query ($id: Int) { Media(id: $id, type: ANIME) { id siteUrl description(asHtml: false) title { english romaji } synonyms
+        coverImage { large } characters(sort: [ROLE, RELEVANCE], perPage: 15) { nodes { name { full first last alternative } } } } }`, { id: puzzle.target });
+      target = one.Media;
+      text = cleanDescription(target?.description);
+    }
     if (!puzzle) throw new Error('zu wenige Serien im Guckplan');
+    if (text.length < 60) throw new Error('keine Inhaltsangabe für heute');
     const list = await anilist('query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id title { english romaji } } } }', { ids: puzzle.options });
     for (const m of list.Page.media) titles.set(m.id, m.title.english || m.title.romaji);
-    const one = await anilist(`query ($id: Int) { Media(id: $id, type: ANIME) { id siteUrl description(asHtml: false) title { english romaji } synonyms
-      coverImage { large } characters(sort: [ROLE, RELEVANCE], perPage: 15) { nodes { name { full first last alternative } } } } }`, { id: puzzle.target });
-    target = one.Media;
-    const text = cleanDescription(target.description);
-    if (text.length < 60) throw new Error('keine Inhaltsangabe für heute');
     $('synText').innerHTML = esc(blackOut(text, giveaways(target))).split(BLACK).join('<span class="syn-black" role="img" aria-label="geschwärzt"></span>');
     const past = history()[day];
     if (Array.isArray(past?.picked)) tries = past.picked.map(Number).slice(0, TRIES);
