@@ -1,0 +1,131 @@
+// /tagesbefehle: the weekday commands (/montag … /sonntag) follow the site's plan by themselves (opt-in).
+// The site's morning job (and every plan edit) writes week-post.json: each day of this week as the Discord button
+// on the site writes it. The bot reads it at most every 10 minutes (only when it changed, by ETag) and replaces
+// the plan part of each existing weekday command. Everything below a line "---" in a command is your own text and
+// stays as it is. Commands that don't exist are not created. Off by default; the text before the first sync is
+// kept and can be put back with /tagesbefehle aus zurücksetzen:true.
+import { ApplicationCommandOptionType as Opt, PermissionFlagsBits as Perm, MessageFlags } from 'discord.js';
+import { jsonStore } from '../data.js';
+import { readCommands, saveCommand } from '../store.js';
+
+const FILE = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/week-post.json?ref=main';
+const EVERY_MS = 10 * 60 * 1000;
+export const WEEKDAYS = ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag', 'sonntag'];
+export const DIVIDER = '---';
+
+// enabled: the switch; backup: each command's text before the first sync; etag/lastSync/lastError: the last read
+const store = jsonStore('week-commands', { enabled: false, backup: {}, etag: null, lastSync: null, lastError: null, updated: null });
+const state = store.data;
+let checked = 0, inFlight = null;
+
+const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+export const weekdayOf = iso => WEEKDAYS[(new Date(iso + 'T12:00:00Z').getUTCDay() + 6) % 7];
+
+// The plan from the site on top, your own text (below the first line that is only "---") kept underneath.
+// null when the two together don't fit Discord's 2000 characters (then the command stays as it is).
+export function mergeText(current, plan) {
+	const match = /^---[ \t]*$/m.exec(String(current ?? ''));
+	const own = match ? String(current).slice(match.index + match[0].length).trim() : '';
+	const text = own ? `${String(plan).trim()}\n\n${DIVIDER}\n${own}` : String(plan).trim();
+	return text.length <= 2000 ? text : null;
+}
+
+// What to change: { name: newText } for each existing weekday command whose plan part differs.
+export function planUpdates(days, commands) {
+	const updates = {};
+	for (const [iso, plan] of Object.entries(days || {})) {
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || typeof plan !== 'string' || !plan.trim()) continue;
+		const name = weekdayOf(iso), command = commands.find(c => c.name === name);
+		if (!command) continue;
+		const next = mergeText(command.text, plan);
+		if (next !== null && next !== command.text) updates[name] = next;
+	}
+	return updates;
+}
+
+export async function syncWeek(force = false) {
+	if (inFlight) return inFlight;
+	if (!force && Date.now() - checked < EVERY_MS) return null;
+	checked = Date.now();
+	inFlight = (async () => {
+		try {
+			const headers = { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'custom-commands-bot' };
+			if (state.etag && !force) headers['If-None-Match'] = state.etag;
+			const res = await fetch(FILE, { headers, signal: AbortSignal.timeout(10000) });
+			if (res.status === 304) { state.lastError = null; return { changed: [] }; }
+			if (res.status === 404) throw Error('week-post.json gibt es noch nicht (der 9-Uhr-Post schreibt sie)');
+			if (!res.ok) throw Error(`GitHub HTTP ${res.status}`);
+			const body = await res.json();
+			const updates = planUpdates(body?.days, readCommands());
+			for (const [name, text] of Object.entries(updates)) {
+				if (!(name in state.backup)) state.backup[name] = readCommands().find(c => c.name === name)?.text ?? '';
+				const problem = saveCommand(name, { text });
+				if (problem) throw Error(`/${name}: ${problem}`);
+			}
+			state.etag = res.headers?.get?.('etag') || null;
+			state.updated = body?.updated || null;
+			state.lastSync = new Date().toISOString();
+			state.lastError = null;
+			return { changed: Object.keys(updates) };
+		} catch (e) {
+			state.lastError = e.message;
+			console.error('Weekday commands sync failed:', e.message);
+			return { error: e.message };
+		} finally {
+			store.save();
+		}
+	})().finally(() => { inFlight = null; });
+	return inFlight;
+}
+
+const fmt = iso => iso ? new Date(iso).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' }) : '–';
+export function statusText() {
+	const names = readCommands().map(c => c.name);
+	const present = WEEKDAYS.filter(d => names.includes(d));
+	return [
+		state.enabled ? '✅ **Tagesbefehle folgen dem Plan der Seite.**' : '⏸️ **Tagesbefehle werden von Hand gepflegt.**',
+		`Befehle: ${present.length ? present.map(d => '/' + d).join(' ') : 'keine'}${present.length < 7 ? ` (fehlend: ${WEEKDAYS.filter(d => !present.includes(d)).map(d => '/' + d).join(' ')}, werden nicht angelegt)` : ''}`,
+		`Zuletzt abgeglichen: ${fmt(state.lastSync)}${state.lastError ? ` · ⚠️ ${state.lastError}` : ''}`,
+		`Eigener Text: alles unter einer Zeile \`${DIVIDER}\` in einem Befehl bleibt bei jedem Abgleich erhalten.`
+	].join('\n');
+}
+
+export default [{
+	data: {
+		name: 'tagesbefehle',
+		description: '/montag … /sonntag automatisch aus dem Plan der Seite',
+		default_member_permissions: String(Perm.ManageGuild),
+		dm_permission: false,
+		options: [
+			{ name: 'an', description: 'Automatisch aktualisieren (eigener Text unter --- bleibt)', type: Opt.Subcommand },
+			{ name: 'aus', description: 'Wieder von Hand pflegen', type: Opt.Subcommand, options: [
+				{ name: 'zuruecksetzen', description: 'Den Text von vor dem ersten Abgleich wiederherstellen', type: Opt.Boolean }] },
+			{ name: 'jetzt', description: 'Sofort abgleichen', type: Opt.Subcommand },
+			{ name: 'status', description: 'Wie es gerade steht', type: Opt.Subcommand }
+		]
+	},
+	async execute(interaction) {
+		const sub = interaction.options.getSubcommand();
+		if (sub === 'status') return interaction.reply(ephemeral(statusText()));
+		if (sub === 'aus') {
+			state.enabled = false;
+			let restored = [];
+			if (interaction.options.getBoolean('zuruecksetzen')) {
+				for (const [name, text] of Object.entries(state.backup)) if (text && !saveCommand(name, { text })) restored.push('/' + name);
+				state.backup = {};
+			}
+			store.save();
+			return interaction.reply(ephemeral('⏸️ Tagesbefehle werden wieder von Hand gepflegt.' + (restored.length ? ` Zurückgesetzt: ${restored.join(' ')}.` : '')));
+		}
+		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+		if (sub === 'an') { state.enabled = true; store.save(); }
+		if (!state.enabled) return interaction.editReply('Erst mit `/tagesbefehle an` einschalten.');
+		const result = await syncWeek(true);
+		const line = result?.error ? `⚠️ Abgleich fehlgeschlagen: ${result.error}`
+			: result?.changed?.length ? `Aktualisiert: ${result.changed.map(n => '/' + n).join(' ')}.` : 'Alles schon aktuell.';
+		return interaction.editReply({ content: `${sub === 'an' ? '✅ Eingeschaltet. ' : ''}${line}\n\n${statusText()}`, allowedMentions: { parse: [] } });
+	},
+	async everyMinute() {
+		if (state.enabled) await syncWeek();
+	}
+}];

@@ -26,5 +26,6 @@ import absent from './absent.js';
 import absentMessage from './absent-message.js';
 import shiftPlan from './shift-plan.js';
 import settings from './settings.js';
+import weekCommands from './week-commands.js';
 
-export default [...info, ...utility, ...rolebuttons, ...tickets, ...wheel, ...post, ...schedule, ...status, ...today, ...anime, ...delay, ...absent, ...absentMessage, ...shiftPlan, ...settings];
+export default [...info, ...utility, ...rolebuttons, ...tickets, ...wheel, ...post, ...schedule, ...status, ...today, ...anime, ...delay, ...absent, ...absentMessage, ...shiftPlan, ...settings, ...weekCommands];

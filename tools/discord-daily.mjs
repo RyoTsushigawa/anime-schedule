@@ -41,6 +41,7 @@ const dryRun = process.argv.includes('--dry-run');
 const update = process.argv.includes('--update');
 const webhook = process.env.DISCORD_WEBHOOK || '';
 const POST_FILE = 'daily-post.json';
+const WEEK_FILE = 'week-post.json';
 function readRecordedPost() {
   try { return JSON.parse(readFileSync(POST_FILE, 'utf8')); }
   catch (error) {
@@ -163,6 +164,24 @@ try {
     return { message: discordMessage(day), empty: !day.groups.length, shows };
   });
   if (!today) throw new Error('Today is missing from the rendered week.');
+  // the whole week too, for the bot's weekday commands (/montag … /sonntag, opt-in there): the same text as the
+  // Discord button, always "Am <Wochentag>" since a command is posted on any day. Written only when it changed.
+  const weekTexts = await page.evaluate(() => {
+    const out = {};
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(lastWeekRender[1]); d.setDate(d.getDate() + i);
+      const day = discordDay(isoDay(d));
+      if (day) out[isoDay(d)] = discordMessage(day).replace(/^(Heute|Morgen)(?= steh)/, 'Am ' + dayName(d));
+    }
+    return out;
+  }).catch(e => { console.log('Week texts skipped: ' + e.message); return null; });
+  const saveWeek = () => {
+    if (!weekTexts || !Object.keys(weekTexts).length) return;
+    let before = null; try { before = JSON.parse(readFileSync(WEEK_FILE, 'utf8')).days; } catch {}
+    if (JSON.stringify(before) === JSON.stringify(weekTexts)) return;
+    writeFileSync(WEEK_FILE, JSON.stringify({ updated: new Date().toISOString(), days: weekTexts }, null, 1) + '\n');
+    console.log('Week texts saved for the bot.');
+  };
   let message = today.message;
   // Explicit opt-in only: see AGENTS.md. New daily-post content needs the user's specific agreement.
   // Before a new season: who still has open Season Preview votes. The Börse stays on the site.
@@ -194,6 +213,7 @@ try {
     process.exit(0);
   }
 
+  saveWeek();
   if (update) {
     if (posted.text === message && JSON.stringify(posted.shows || null) === JSON.stringify(today.shows)) {
       console.log('The post is still right; nothing edited.');

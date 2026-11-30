@@ -73,7 +73,7 @@ jobs:
       - name: Remember today's post
         if: ${{ !inputs.test_warning && !inputs.test_edit }}
         run: |
-          git add daily-post.json 2>/dev/null || exit 0
+          git add daily-post.json week-post.json 2>/dev/null || git add daily-post.json 2>/dev/null || exit 0
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
