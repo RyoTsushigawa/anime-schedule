@@ -148,6 +148,10 @@ export const TAROT = [
   // only by choice: the card of the one who founded and runs the plan
   { id: 'emperor', no: 4, name: 'The Emperor', why: 'Hat den Simulcast-Plan gegründet und hält ihn zusammen.', unit: 'Guckplan-Seasons', at: [2, 4, 8, 14, 20],
     reserved: true, level: c => c?.seasons },
+  // these three only when chosen on the tarot page (they have no measure of their own)
+  { id: 'priestess', no: 2, name: 'The High Priestess', why: 'Sieht, was andere übersehen.', unit: 'Guckplan-Seasons', at: [2, 4, 8, 14, 20], reserved: true, level: c => c?.seasons },
+  { id: 'empress', no: 3, name: 'The Empress', why: 'Lässt jede Season aufblühen.', unit: 'Guckplan-Seasons', at: [2, 4, 8, 14, 20], reserved: true, level: c => c?.seasons },
+  { id: 'hanged', no: 12, name: 'The Hanged Man', why: 'Sieht jeden Anime aus einem anderen Blickwinkel.', unit: 'Guckplan-Seasons', at: [2, 4, 8, 14, 20], reserved: true, level: c => c?.seasons },
   { id: 'hierophant', no: 5, name: 'The Hierophant', why: 'Seit den meisten Seasons dabei.', unit: 'Guckplan-Seasons', at: [2, 4, 8, 14, 20],
     value: c => c?.seasons, level: c => c?.seasons },
   { id: 'lovers', no: 6, name: 'The Lovers', why: 'Guckt am liebsten gemeinsam.', unit: 'Anime mit mindestens drei anderen', at: [20, 60, 150, 300, 500],
@@ -198,9 +202,9 @@ export function assignTarot(data, reserved = RESERVED) {
     out[p] = { id: card.id, no: card.no, name: card.name, why: card.why, unit: card.unit, level: level ?? 0, ...rankOf(card.at, level) };
     used.add(card.id);
   };
-  for (const [p, id] of Object.entries(reserved)) if (p in data) give(p, TAROT.find(c => c.id === id));
+  for (const [p, id] of Object.entries(reserved)) { const card = TAROT.find(c => c.id === id); if (p in data && card && !used.has(id)) give(p, card); }
   const fits = [];
-  for (const card of TAROT.filter(c => !c.reserved)) {
+  for (const card of TAROT.filter(c => !c.reserved && !used.has(c.id))) {
     const values = people.filter(p => !(p in out)).map(p => [p, card.value(data[p].career, data[p].anilist)]).filter(([, v]) => v != null && Number.isFinite(v));
     if (values.length < 2) continue;
     for (const [p, v] of values) {

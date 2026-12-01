@@ -75,7 +75,8 @@ test('tarot: one card per person, never twice, ranks E to S; Ryo keeps The Emper
   assert.deepEqual(rankOf([5, 10, 20, 40, 80], 25), { rank: 'B', next: { rank: 'A', need: 15 } });
   assert.deepEqual(rankOf([5, 10, 20, 40, 80], 99), { rank: 'S', next: null });
   assert.equal(new Set(TAROT.map(c => c.no)).size, TAROT.length);
-  for (const gendered of [2, 3, 12]) assert.ok(!TAROT.some(c => c.no === gendered), 'no gendered cards besides the reserved Emperor');
+  for (const gendered of [2, 3, 4, 12]) assert.ok(TAROT.find(c => c.no === gendered).reserved, 'gendered cards only when chosen on the tarot page');
+  assert.equal(TAROT.length, 22, 'all 22 major arcana');
   const career = (yes, late, alone, seasons) => ({ seasons, yes, late, alone, no: 40, maybe: 5, try: 2, weekend: 10, elsewhere: 1, answers: yes + 48,
     contrarian: 2, consensus: 30, shared: 10, perSeason: Object.fromEntries(Array.from({ length: seasons }, (_, i) => ['s' + i, Math.round(yes / seasons)])) });
   const data = { Ryo: { career: career(400, 8, 17, 21) }, A: { career: career(300, 60, 5, 10) }, B: { career: career(310, 2, 60, 11) },

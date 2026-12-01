@@ -2,7 +2,7 @@
 // Rules (people, MaRyo, backlog, Awards, facts, tarot cards, stats, titles): profil-core.mjs. The only thing written is a
 // person's own choice (title, one line, favourite, colour) on the votes helper (/profile).
 import { SHARED_COLUMNS, OG, PALETTE, peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, memberNo, seasonsBefore,
-  careerOf, assignTarot, statsOf, STATS, titlesFor, autoTitle, TITLES } from './profil-core.mjs';
+  careerOf, assignTarot, statsOf, STATS, RESERVED, titlesFor, autoTitle, TITLES } from './profil-core.mjs';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const SLUG = { winter: 'winter', frühling: 'spring', fruehling: 'spring', spring: 'spring', sommer: 'summer', summer: 'summer', herbst: 'fall', fall: 'fall' };
@@ -56,13 +56,16 @@ const DECKS = {
 };
 const DECK_OF = { Ryo: 'star-shadow', Marvin: 'matcha' };
 const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
-function tarotCard(card, person) {
-  const deck = DECK_OF[person] || 'witch-hat', src = `tarot/${deck}/${String(card.no).padStart(2, '0')}.jpg`;
+// own: a card Ryo chose on the tarot page ({ card, credit, link, at }), with its picture on the votes helper
+function tarotCard(card, person, own, api) {
+  const deck = DECK_OF[person] || 'witch-hat';
+  const src = own ? `${api}/tarot/image?p=${encodeURIComponent(person)}&v=${encodeURIComponent(own.at)}` : `tarot/${deck}/${String(card.no).padStart(2, '0')}.jpg`;
+  const credit = own ? { credit: own.credit || '', link: own.link || '' } : DECKS[deck];
   const amount = Number(card.level).toLocaleString('de-DE');
   return `<figure class="pf-tarot">
       <div class="pf-tarot-card"><img src="${src}" alt="${esc(card.name)}" loading="lazy"><span class="pf-rank" title="Rang ${card.rank}">${card.rank}</span></div>
       <figcaption><b>${ROMAN[card.no]} · ${esc(card.name)}</b>${esc(card.why)}<small>${amount} ${esc(card.unit)}${card.next ? ` · noch ${Number(card.next.need).toLocaleString('de-DE')} bis Rang ${card.next.rank}` : ' · höchster Rang'}</small>
-      ${DECKS[deck].link ? `<a class="pf-credit" href="${DECKS[deck].link}" target="_blank" rel="noopener">${esc(DECKS[deck].credit)}</a>` : `<span class="pf-credit">${esc(DECKS[deck].credit)}</span>`}</figcaption></figure>`;
+      ${credit.link ? `<a class="pf-credit" href="${esc(credit.link)}" target="_blank" rel="noopener">${esc(credit.credit || 'Quelle')}</a>` : credit.credit ? `<span class="pf-credit">${esc(credit.credit)}</span>` : ''}</figcaption></figure>`;
 }
 // the stat wheel: six values, E (centre) to S (edge), in a golden ring like the card
 function statWheel(stats) {
@@ -84,13 +87,19 @@ function statWheel(stats) {
     <circle cx="${cx}" cy="${cy}" r="112" fill="url(#pfNight)"/>${stars}${ticks}<circle class="dash" cx="${cx}" cy="${cy}" r="68"/>${rings}${spokes}
     <polygon class="shape" points="${poly}"/>${labels}</svg></div>`;
 }
-const SEAL = `<svg class="pf-seal" viewBox="0 0 100 100" role="img" aria-label="OG: von Anfang an dabei"><title>OG: einer der ersten vier im Guckplan</title>
-  <defs><radialGradient id="pfGold" cx="35%" cy="30%"><stop offset="0" stop-color="#fff4c4"/><stop offset=".45" stop-color="#f1c44a"/><stop offset="1" stop-color="#a87412"/></radialGradient>
-  <path id="pfSealPath" d="M50 50 m-31 0 a31 31 0 1 1 62 0 a31 31 0 1 1 -62 0"/></defs>
-  <path fill="url(#pfGold)" d="${Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12, r = i % 2 ? 44 : 49; return (i ? 'L' : 'M') + (50 + r * Math.cos(a)).toFixed(1) + ' ' + (50 + r * Math.sin(a)).toFixed(1); }).join(' ')}Z"/>
-  <circle cx="50" cy="50" r="37" fill="none" stroke="#8a5d0c" stroke-width="1.4" opacity=".7"/><circle cx="50" cy="50" r="24" fill="none" stroke="#8a5d0c" stroke-width="1" opacity=".6"/>
-  <text font-size="8.5" font-weight="800" letter-spacing="2.2" fill="#6b4606"><textPath href="#pfSealPath" startOffset="4%">SINCE DAY ONE · SIMULCAST CLUB ·</textPath></text>
-  <text x="50" y="58" text-anchor="middle" font-size="23" font-weight="900" fill="#5a3a02" font-family="Georgia,serif">OG</text></svg>`;
+// the OG medal: a badge of honour for the four who started the Guckplan
+const LAUREL = side => Array.from({ length: 9 }, (_, i) => {
+  const a = (side < 0 ? 205 : -25) + side * (i * 17), r = 31, x = 50 + r * Math.cos(a * Math.PI / 180), y = 46 + r * Math.sin(a * Math.PI / 180);
+  return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="6.4" ry="2.7" transform="rotate(${(a + side * 70).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+}).join('');
+const SEAL = `<svg class="pf-seal" viewBox="0 0 100 112" role="img" aria-label="OG"><title>OG · einer der ersten vier im Guckplan</title>
+  <defs><radialGradient id="pfGold" cx="38%" cy="30%"><stop offset="0" stop-color="#fff6cf"/><stop offset=".45" stop-color="#f0c44c"/><stop offset="1" stop-color="#9c6a0e"/></radialGradient>
+  <linearGradient id="pfRibbon" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c8323c"/><stop offset="1" stop-color="#7c1620"/></linearGradient></defs>
+  <path d="M34 68 L24 108 L35 101 L42 110 L48 72Z M66 68 L76 108 L65 101 L58 110 L52 72Z" fill="url(#pfRibbon)" stroke="#5a0f16" stroke-width="1"/>
+  <g fill="#d9a92e" stroke="#8a5d0c" stroke-width=".6">${LAUREL(-1)}${LAUREL(1)}</g>
+  <circle cx="50" cy="46" r="26" fill="url(#pfGold)" stroke="#8a5d0c" stroke-width="1.6"/>
+  <circle cx="50" cy="46" r="21" fill="none" stroke="#fff3c4" stroke-width=".9" opacity=".7"/>
+  <text x="50" y="54.5" text-anchor="middle" font-size="22" font-weight="900" letter-spacing="1" fill="#5a3a02" font-family="Georgia,serif">OG</text></svg>`;
 
 function stampSvg(top, mid, bottom, i) {
   return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="pfc${i}" d="M50 50 m-36 0 a36 36 0 1 1 72 0 a36 36 0 1 1 -72 0"/></defs>
@@ -134,9 +143,10 @@ async function start() {
   const [season, year] = [slug.split('-')[0]?.toUpperCase(), Number(slug.split('-')[1])];
   const opt = p => p.then(v => v, () => null);
   const anilistOf = p => accountsOf(p, profiles).find(a => a.provider === 'anilist')?.name;
-  const [ani, choices, statsAll, stocks, nextStocks, draft, jar, ...older] = await Promise.all([
+  const [ani, choices, tarots, statsAll, stocks, nextStocks, draft, jar, ...older] = await Promise.all([
     anilistName ? opt(aniList(anilistName, season, year)) : null,
     api ? opt(helper(api, '/profiles')) : null,
+    api ? opt(helper(api, '/tarot')) : null,
     opt(aniStats(people.map(anilistOf).filter(Boolean))),
     api ? opt(helper(api, '/stocks?all=1&season=' + encodeURIComponent(current))) : null,
     api && next ? opt(helper(api, '/stocks?season=' + encodeURIComponent(next))) : null,
@@ -168,7 +178,9 @@ async function start() {
   // the tarot card: worked out for the whole group at once, so no two people hold the same one
   const career = careerOf(chronicle);
   const groupData = Object.fromEntries(people.map(p => [p, { career: career[p] || null, anilist: statsAll?.[anilistOf(p)] || null }]));
-  const card = assignTarot(groupData)[person];
+  // the cards chosen on the tarot page come first, then the fixed ones, then the rest by the numbers
+  const chosen = tarots?.cards || {};
+  const card = assignTarot(groupData, { ...Object.fromEntries(Object.entries(chosen).map(([p, c]) => [p, c.card])), ...Object.fromEntries(Object.entries(RESERVED).filter(([p]) => !chosen[p])) })[person];
   const mineCareer = career[person] || {}, mineStats = groupData[person].anilist || {};
   const stats = statsOf(groupData)[person] || {};
   const metrics = { seasons: mineCareer.seasons || 0, yes: mineCareer.yes || 0, late: mineCareer.late || 0, minutes: mineStats.minutes || ani?.minutes || 0, genres: mineStats.genres,
@@ -213,7 +225,7 @@ async function start() {
         ${title ? `<div class="pf-title" title="${esc(title.hint ? 'Freigeschaltet: ' + title.hint : 'Titel')}">${esc(title.name)}</div>` : ''}
         ${choice.line ? `<p class="pf-line">„${esc(choice.line)}“${canClear ? '<button type="button" class="icon pf-line-x" aria-label="Satz entfernen" title="Satz entfernen">✕</button>' : ''}</p>` : ''}
       </div>
-      ${card ? tarotCard(card, person) : '<div></div>'}
+      ${card ? tarotCard(card, person, chosen[person]?.card === card.id ? chosen[person] : null, api) : '<div></div>'}
       <figure class="pf-stats">${statWheel(stats)}<figcaption><b>Anime-Stats</b>im Vergleich zur Gruppe: S am meisten, E am wenigsten · fahr über einen Wert</figcaption></figure>
     </header>
     <section class="pf-body">
@@ -244,6 +256,8 @@ async function start() {
       body: JSON.stringify({ person: who, action: 'clear-line', target: person }) });
     if (res.ok) start(); else $('pfStatus').textContent = 'Nicht entfernt: ' + ((await res.json().catch(() => ({}))).error || res.status);
   });
+  const ownerLink = $('pfTarotLink');
+  if (ownerLink) ownerLink.hidden = !(api && me.includes(choices?.owner || tarots?.owner));
   $('pfStatus').textContent = noGroup ? 'Ohne Gruppencode auf diesem Gerät fehlen Börse, Club und Stempel (Code wie in der Season Preview).' : '';
 }
 // the dialog for one's own card: title (earned ones), one line, favourite of the season, colour

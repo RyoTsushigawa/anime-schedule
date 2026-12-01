@@ -1643,6 +1643,54 @@ async function profilePost(body,request,env,now){
  return {ok:true,profile};
 }
 
+// Tarotkarten (profil.html, tarot.html): Ryo (BOARD_OWNER) can give anyone a card of his choice with its own picture.
+// One storage record per person ("tarot:Name"): the picture is the value, card, credit and link travel in its metadata.
+// The list needs the group code; the pictures are public (an <img> sends no header), cached by their version.
+const TAROT_CARDS=['fool','magician','priestess','empress','emperor','hierophant','lovers','chariot','strength','hermit','wheel','justice','hanged','death','temperance','devil','tower','star','moon','sun','judgement','world'];
+const TAROT_TYPES={'image/jpeg':1,'image/png':1,'image/webp':1},TAROT_MAX_BYTES=1500000;
+async function tarotImage(name,env){
+ const target=str(name);
+ if(!AWARD_NAME.test(target))return new Response('Ungültiger Name.',{status:400});
+ const found=await awardsStore(env).getWithMetadata('tarot:'+target,{type:'arrayBuffer'});
+ if(!found?.value)return new Response('Keine Karte.',{status:404});
+ return new Response(found.value,{status:200,headers:{'Content-Type':found.metadata?.type||'image/jpeg','Cache-Control':'public, max-age=604800','X-Content-Type-Options':'nosniff'}});
+}
+async function tarotList(env){
+ const store=awardsStore(env),out={};let cursor;
+ do{
+  const page=await store.list({prefix:'tarot:',...(cursor&&{cursor})});
+  for(const k of page.keys||[])if(k.metadata&&typeof k.metadata==='object')out[k.name.slice(6)]=k.metadata;
+  cursor=page.list_complete?null:page.cursor;
+ }while(cursor);
+ return out;
+}
+async function tarotPost(body,request,env,now){
+ const person=await verifiedPerson(request,env,body.person);
+ if(person!==BOARD_OWNER)fail(403,'Tarotkarten vergibt nur '+BOARD_OWNER+'.');
+ const target=str(body.target);
+ if(!AWARD_NAME.test(target))fail(400,'Ungültiger Name.');
+ const store=awardsStore(env);
+ if(body.action==='remove'){await store.delete('tarot:'+target);return {ok:true};}
+ const card=str(body.card),credit=str(body.credit),link=str(body.link);
+ if(!TAROT_CARDS.includes(card))fail(400,'Unbekannte Karte.');
+ if(credit.length>120||/[<>]/.test(credit))fail(400,'Quellenangabe höchstens 120 Zeichen.');
+ if(link&&(!/^https:\/\/[^\s<>"]+$/.test(link)||link.length>300))fail(400,'Der Link muss mit https:// beginnen.');
+ const m=/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image||''));
+ const found=await store.getWithMetadata('tarot:'+target,{type:'arrayBuffer'});
+ let bytes,type;
+ if(m){
+  type=m[1];if(!TAROT_TYPES[type])fail(400,'Nur JPEG, PNG oder WebP.');
+  const bin=atob(m[2]);if(bin.length>TAROT_MAX_BYTES)fail(413,'Das Bild ist zu groß (höchstens 1,5 MB).');
+  bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+ }else{
+  if(!found?.value)fail(400,'Bitte ein Bild wählen.');
+  bytes=found.value;type=found.metadata?.type||'image/jpeg';
+ }
+ const meta={card,type,at:new Date(now).toISOString(),...(credit&&{credit}),...(link&&{link})};
+ await store.put('tarot:'+target,bytes,{metadata:meta});
+ return {ok:true,card:meta};
+}
+
 const SOURCE_HEALTH_TTL_MS=30*60000;
 async function checkAniWorld(env){
  const now=Number(env.TEST_NOW)||Date.now(),key='source-health:aniworld';
@@ -1705,6 +1753,9 @@ async function scoutNuLiga(request,env,cors){
 }
 const handler = {
  async fetch(request,env){
+  // a tarot picture: loaded by an <img>, which sends no Origin; public, cached by its version (?v=)
+  const at=new URL(request.url);
+  if(request.method==='GET'&&at.pathname.replace(/\/$/,'')==='/tarot/image')return tarotImage(at.searchParams.get('p'),env);
   const origin=request.headers.get('Origin')||'';
   const cors=originHeaders(origin,env);
   if(!cors)return json({error:'Origin nicht zugelassen.'},403);
@@ -1814,6 +1865,18 @@ const handler = {
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     return json(await profilePost(body,request,env,Number(env.TEST_NOW)||Date.now()),200,cors);
+   }
+
+   if(request.method==='GET'&&path==='/tarot'){
+    await authorized(request,env);
+    return json({cards:await tarotList(env),owner:BOARD_OWNER},200,cors);
+   }
+   if(request.method==='POST'&&path==='/tarot'){
+    const raw=await request.text();if(raw.length>2100000)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(await tarotPost(body,request,env,Number(env.TEST_NOW)||Date.now()),200,cors);
    }
 
    if(request.method==='POST'&&path==='/stocks/reset'){
