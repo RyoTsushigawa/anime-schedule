@@ -165,14 +165,25 @@ let fallbackLinks = { byAnilist: {} };
 // N55: link fixes taken over from reports (link-fixes.json), applied on top of the generated links
 let linkFixes = [];
 let sourceHealth = null;
-(typeof VOTES_URL === 'string'
-  ? fetch(VOTES_URL + '/source-health', { cache: 'no-store', signal: AbortSignal.timeout(5000) }).then(r => r.ok ? r.json() : null).catch(() => null)
-  : Promise.resolve(null))
-.then(data => data || fetch('source-health.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))
-.then(data => {
-sourceHealth = data;
-if (aniWorldDown()) load(true);
-}).catch(() => {});
+(() => {
+  const SH_KEY = 'sourceHealth.cache', SH_TTL = 30 * 60000;
+  try {
+    const cached = JSON.parse(localStorage.getItem(SH_KEY) || 'null');
+    if (cached && typeof cached.aniworld === 'string' && Date.now() - Date.parse(cached.checked) < SH_TTL) {
+      sourceHealth = cached;
+      return;
+    }
+  } catch {}
+  (typeof VOTES_URL === 'string'
+    ? fetch(VOTES_URL + '/source-health', { cache: 'no-store', signal: AbortSignal.timeout(5000) }).then(r => r.ok ? r.json() : null).catch(() => null)
+    : Promise.resolve(null))
+  .then(data => data || fetch('source-health.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))
+  .then(data => {
+    sourceHealth = data;
+    if (data && typeof data.aniworld === 'string') { try { localStorage.setItem(SH_KEY, JSON.stringify(data)); } catch {} }
+    if (aniWorldDown()) load(true);
+  }).catch(() => {});
+})();
 function aniWorldDown() {
 const age = Date.now() - Date.parse(sourceHealth?.checked);
 return sourceHealth?.aniworld === 'down' && age >= 0 && age < 90 * 60000;

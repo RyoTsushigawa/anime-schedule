@@ -14,22 +14,51 @@ const slugOf = name => { const [s, y] = name.split(/\s+/); return SLUG[s?.toLowe
 const short = name => { const [s, y] = name.split(/\s+/); return (GERMAN[SLUG[s?.toLowerCase()]] || s || '').toUpperCase() + ' ' + String(y || '').slice(-2); };
 const taler = n => Math.round(Math.abs(n)).toLocaleString('de-DE');
 
+const ANI_TTL = 10 * 60000, PAST_KEY = 'profil.past.v1';
+const aniMemo = new Map();
+
 async function helper(api, path) {
   const res = await fetch(api + path, { headers: { 'X-Group-Code': savedGroupCode() }, cache: 'no-store' });
   if (!res.ok) throw Object.assign(new Error('HTTP ' + res.status), { status: res.status });
   return res.json();
 }
+function readPastCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(PAST_KEY) || 'null');
+    if (c && typeof c === 'object') return { stocks: c.stocks || {}, awards: c.awards || {} };
+  } catch {}
+  return { stocks: {}, awards: {} };
+}
+function writePastCache(cache) {
+  const trim = obj => {
+    const entries = Object.entries(obj || {});
+    return entries.length > 12 ? Object.fromEntries(entries.slice(-12)) : obj;
+  };
+  try { localStorage.setItem(PAST_KEY, JSON.stringify({ stocks: trim(cache.stocks), awards: trim(cache.awards) })); } catch {}
+}
 async function aniList(name, season, year) {
-  const query = `query($n:String){User(name:$n){avatar{large} statistics{anime{minutesWatched}}}
-    now:MediaListCollection(userName:$n,type:ANIME,status_in:[CURRENT,REPEATING]){lists{entries{progress media{status episodes nextAiringEpisode{episode}}}}}
-    rated:MediaListCollection(userName:$n,type:ANIME,status_in:[CURRENT,COMPLETED,REPEATING]){lists{entries{score(format:POINT_100) media{season seasonYear title{english romaji} coverImage{large}}}}}}`;
-  const res = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables: { n: name } }) });
-  if (!res.ok) throw new Error('AniList ' + res.status);
-  const d = (await res.json()).data || {};
-  const entries = list => (list?.lists || []).flatMap(l => l.entries || []);
-  const fav = entries(d.rated).filter(e => e.score > 0 && e.media?.season === season && e.media?.seasonYear === year).sort((a, b) => b.score - a.score)[0];
-  return { avatar: d.User?.avatar?.large || '', minutes: d.User?.statistics?.anime?.minutesWatched || 0, watching: entries(d.now).length, behind: behindOf(entries(d.now)),
-    favourite: fav ? { title: fav.media.title.english || fav.media.title.romaji, cover: fav.media.coverImage?.large || '', score: fav.score } : null };
+  const key = `profil.ani.v1:${name}:${season}:${year}`;
+  if (aniMemo.has(key)) return aniMemo.get(key);
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) || 'null');
+    if (saved && Date.now() - saved.at < ANI_TTL) return saved.data;
+  } catch {}
+  const promise = (async () => {
+    const query = `query($n:String){User(name:$n){avatar{large} statistics{anime{minutesWatched}}}
+      now:MediaListCollection(userName:$n,type:ANIME,status_in:[CURRENT,REPEATING]){lists{entries{progress media{status episodes nextAiringEpisode{episode}}}}}
+      rated:MediaListCollection(userName:$n,type:ANIME,status_in:[CURRENT,COMPLETED,REPEATING]){lists{entries{score(format:POINT_100) media{season seasonYear title{english romaji} coverImage{large}}}}}}`;
+    const res = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables: { n: name } }) });
+    if (!res.ok) throw new Error('AniList ' + res.status);
+    const d = (await res.json()).data || {};
+    const entries = list => (list?.lists || []).flatMap(l => l.entries || []);
+    const fav = entries(d.rated).filter(e => e.score > 0 && e.media?.season === season && e.media?.seasonYear === year).sort((a, b) => b.score - a.score)[0];
+    const data = { avatar: d.User?.avatar?.large || '', minutes: d.User?.statistics?.anime?.minutesWatched || 0, watching: entries(d.now).length, behind: behindOf(entries(d.now)),
+      favourite: fav ? { title: fav.media.title.english || fav.media.title.romaji, cover: fav.media.coverImage?.large || '', score: fav.score } : null };
+    try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch {}
+    return data;
+  })().catch(e => { aniMemo.delete(key); throw e; });
+  aniMemo.set(key, promise);
+  return promise;
 }
 // public AniList statistics of everyone (genres, mean score, time), in one request, kept for 12 hours
 async function aniStats(names) {
@@ -63,7 +92,7 @@ function tarotCard(card, person, own, api) {
   const credit = own ? { credit: own.credit || '', link: own.link || '' } : DECKS[deck];
   const amount = Number(card.level).toLocaleString('de-DE');
   return `<figure class="pf-tarot">
-      <div class="pf-tarot-card"><img src="${src}" alt="${esc(card.name)}" loading="lazy"><span class="pf-rank" title="Rang ${card.rank}">${card.rank}</span></div>
+      <div class="pf-tarot-card"><img src="${src}" alt="${esc(card.name)}" decoding="async" fetchpriority="high"><span class="pf-rank" title="Rang ${card.rank}">${card.rank}</span></div>
       <figcaption><b>${ROMAN[card.no]} · ${esc(card.name)}</b>${esc(card.why)}<small>${amount} ${esc(card.unit)}${card.next ? ` · noch ${Number(card.next.need).toLocaleString('de-DE')} bis Rang ${card.next.rank}` : ' · höchster Rang'}</small>
       ${credit.link ? `<a class="pf-credit" href="${esc(credit.link)}" target="_blank" rel="noopener">${esc(credit.credit || 'Quelle')}</a>` : credit.credit ? `<span class="pf-credit">${esc(credit.credit)}</span>` : ''}</figcaption></figure>`;
 }
@@ -110,58 +139,151 @@ function stampSvg(top, mid, bottom, i) {
     <text x="50" y="57" text-anchor="middle" font-size="19" font-weight="900" fill="currentColor">${esc(mid)}</text></svg>`;
 }
 
-async function start() {
-  const want = new URLSearchParams(location.search).get('p') || '';
-  const json = file => fetch(file, { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-  const [tabs, profiles, catalog, settings, chronicle] = await Promise.all([guckplanTabs().catch(() => []), json('wrapped-profiles.json'), json('seasons.json'), config(), json('chronicle.json')]);
-  const api = settings.previewVotesUrl || '';
-  const list = tabs.length ? tabs : [FALLBACK_TAB];
-  const tab = tabFor(list, Date.now()), current = seasonName(tab);
-  const plan = await loadPlan(tab).catch(() => ({ columns: [], shows: [] }));
-  const columns = (plan.columns || []).filter(c => !c.hidden).map(c => c.name);
-  const people = peopleOf(columns, profiles);
+let shared = null;
+let sharedPromise = null;
+let renderSeq = 0;
+
+async function loadShared() {
+  if (shared) return shared;
+  if (sharedPromise) return sharedPromise;
+  sharedPromise = (async () => {
+    const opt = p => p.then(v => v, () => null);
+    const json = file => fetch(file).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const profilesPromise = typeof Identity !== 'undefined' && Identity.profiles ? Identity.profiles : json('wrapped-profiles.json');
+    const settingsPromise = config();
+    const tabsPromise = guckplanTabs().catch(() => []);
+    const catalogPromise = json('seasons.json');
+    const chroniclePromise = json('chronicle.json');
+    const identityReady = typeof Identity !== 'undefined' ? Identity.ready.catch(() => {}) : Promise.resolve();
+
+    // Kick off independent Worker requests as soon as config resolves, in parallel with Google Sheets & JSONs.
+    const apiPromise = settingsPromise.then(s => (s.previewVotesUrl || '').replace(/\/$/, ''));
+    const choicesPromise = apiPromise.then(api => api ? opt(helper(api, '/profiles')) : null);
+    const tarotsPromise = apiPromise.then(api => api ? opt(helper(api, '/tarot')) : null);
+
+    // As soon as tabs resolve, kick off lightweight loadPlan + current & uncached past season Worker calls in parallel.
+    const tabPromise = tabsPromise.then(tabs => tabFor(tabs.length ? tabs : [FALLBACK_TAB], Date.now()));
+    const planPromise = tabPromise.then(tab => loadPlan(tab, false, { skipCatalog: true, skipColors: true }).catch(() => ({ columns: [], shows: [] })));
+
+    const currentPromise = tabPromise.then(tab => seasonName(tab));
+    const stocksPromise = Promise.all([apiPromise, currentPromise]).then(([api, current]) =>
+      api ? opt(helper(api, '/stocks?all=1&season=' + encodeURIComponent(current))) : null
+    );
+    const pastCache = readPastCache();
+    let pastDirty = false;
+    const pastWorkPromise = Promise.all([apiPromise, currentPromise]).then(async ([api, current]) => {
+      const past = seasonsBefore(current, 4);
+      const older = await Promise.all(past.flatMap(name => {
+        if (!api) return [null, null];
+        const cachedStock = pastCache.stocks[name]?.over ? pastCache.stocks[name] : null;
+        const cachedAward = pastCache.awards[name]?.revealed ? pastCache.awards[name] : null;
+        return [
+          cachedStock ? Promise.resolve(cachedStock) : opt(helper(api, '/stocks?season=' + encodeURIComponent(name))).then(s => {
+            if (s?.over) { pastCache.stocks[name] = s; pastDirty = true; }
+            return s;
+          }),
+          cachedAward ? Promise.resolve(cachedAward) : opt(helper(api, '/awards?season=' + encodeURIComponent(name))).then(a => {
+            if (a?.revealed) { pastCache.awards[name] = a; pastDirty = true; }
+            return a;
+          }),
+        ];
+      }));
+      return { past, older };
+    });
+    const nextWorkPromise = Promise.all([apiPromise, catalogPromise]).then(async ([api, catalog]) => {
+      const nextKey = Object.keys(catalog.seasons || {}).filter(k => /^(winter|spring|summer|fall)-\d{4}$/.test(k) && catalog.seasons[k]?.length)
+        .map(k => { const [s, y] = k.split('-'); return { k, s, y: Number(y), at: Date.UTC(Number(y), MONTH[s], 1) }; })
+        .filter(x => x.at > Date.now()).sort((a, b) => a.at - b.at)[0];
+      const next = nextKey ? GERMAN[nextKey.s] + ' ' + nextKey.y : '';
+      const [nextStocks, draft, jar] = await Promise.all([
+        api && next ? opt(helper(api, '/stocks?season=' + encodeURIComponent(next))) : null,
+        api && next ? opt(helper(api, '/club?kind=draft&season=' + encodeURIComponent(next))) : null,
+        api && next ? opt(helper(api, '/club?kind=jar&season=' + encodeURIComponent(next))) : null,
+      ]);
+      return { next, nextStocks, draft, jar };
+    });
+
+    const [api, tab, current, profiles, catalog, chronicle, plan] = await Promise.all([
+      apiPromise, tabPromise, currentPromise, profilesPromise, catalogPromise, chroniclePromise, planPromise,
+    ]);
+    const columns = (plan.columns || []).filter(c => !c.hidden).map(c => c.name);
+    const people = peopleOf(columns, profiles);
+    const anilistOf = p => accountsOf(p, profiles).find(a => a.provider === 'anilist')?.name;
+
+    const slug = slugOf(current), covers = new Map(), allCovers = new Map();
+    for (const x of catalog.seasons?.[slug] || []) for (const t of [x.english, x.romaji]) if (t && x.cover) covers.set(norm(t), x.cover.replace('/small/', '/medium/'));
+    for (const list of Object.values(catalog.seasons || {})) for (const x of list || []) for (const t of [x.english, x.romaji]) if (t && x.cover && !allCovers.has(norm(t))) allCovers.set(norm(t), x.cover.replace('/small/', '/medium/'));
+
+    const [choices, tarots, statsAll, stocks, nextWork, pastWork] = await Promise.all([
+      choicesPromise,
+      tarotsPromise,
+      opt(aniStats(people.map(anilistOf).filter(Boolean))),
+      stocksPromise,
+      nextWorkPromise,
+      pastWorkPromise,
+      identityReady,
+    ]);
+    if (pastDirty) writePastCache(pastCache);
+    const { next, nextStocks, draft, jar } = nextWork;
+    const { past, older } = pastWork;
+
+    // Precompute heavy group-wide chronicle & tarot calculations once for all people.
+    const career = careerOf(chronicle);
+    const seasonal = seasonalOf(chronicle);
+    const groupData = Object.fromEntries(people.map(p => [p, { career: career[p] || null, anilist: statsAll?.[anilistOf(p)] || null, seasonal: seasonal[p] || null }]));
+    const chosen = tarots?.cards || {};
+    const assignedCards = assignTarot(groupData, { ...Object.fromEntries(Object.entries(chosen).map(([p, c]) => [p, c.card])), ...Object.fromEntries(Object.entries(RESERVED).filter(([p]) => !chosen[p])) });
+    const allStats = statsOf(groupData);
+    const allRecords = recordsOf(groupData);
+    const order = memberOrder(chronicle, people);
+
+    shared = {
+      api, tab, current, slug, next, past, plan, columns, people, profiles, covers, allCovers,
+      choices: choices || { profiles: {}, shop: {} }, tarots, chosen, stocks, nextStocks, draft, jar, older,
+      career, groupData, assignedCards, allStats, allRecords, order, anilistOf,
+    };
+    return shared;
+  })().catch(e => { sharedPromise = null; throw e; });
+  return sharedPromise;
+}
+
+async function renderView(want, { push = false } = {}) {
+  const seq = ++renderSeq;
+  const ctx = await loadShared();
+  if (seq !== renderSeq) return;
+  const { api, current, slug, next, past, plan, columns, people, profiles, covers, allCovers,
+    choices, tarots, chosen, stocks, nextStocks, draft, jar, older,
+    career, groupData, assignedCards, allStats, allRecords, order } = ctx;
+
   let own = ''; try { own = localStorage.getItem('ownPerson') || ''; } catch {}
-  // a shared column is two people: ask which one
-  const shared = SHARED_COLUMNS[want];
-  const person = shared ? '' : people.includes(want) ? want : (SHARED_COLUMNS[own]?.[0] || (people.includes(own) ? own : people[0]));
+  const sharedCol = SHARED_COLUMNS[want];
+  const person = sharedCol ? '' : people.includes(want) ? want : (SHARED_COLUMNS[own]?.[0] || (people.includes(own) ? own : people[0]));
   $('pfPeople').innerHTML = people.map(p => `<a href="profil.html?p=${encodeURIComponent(p)}"${p === person ? ' aria-current="page"' : ''}>${esc(p)}</a>`).join('');
-  if (shared) { $('pfStatus').textContent = `${want} sind zwei Leute: ${shared.join(' und ')}. Wähle oben, wessen Profil du sehen willst.`; return; }
-  if (!person) { $('pfStatus').textContent = 'Keine Personen gefunden.'; return; }
+  if (push && person) {
+    const nextUrl = 'profil.html?p=' + encodeURIComponent(person);
+    if (location.search !== '?p=' + encodeURIComponent(person)) history.pushState({ p: person }, '', nextUrl);
+  }
+  const shopLink = $('pfShopLink');
+  if (shopLink) shopLink.href = person ? 'shop.html?p=' + encodeURIComponent(person) : 'shop.html';
+  if (sharedCol) { $('pfCard').innerHTML = ''; $('pfStatus').textContent = `${want} sind zwei Leute: ${sharedCol.join(' und ')}. Wähle oben, wessen Profil du sehen willst.`; return; }
+  if (!person) { $('pfCard').innerHTML = ''; $('pfStatus').textContent = 'Keine Personen gefunden.'; return; }
   document.title = person + ' · Profile';
+
+  const accounts = accountsOf(person, profiles), anilistName = accounts.find(a => a.provider === 'anilist')?.name, mal = accounts.some(a => a.provider === 'mal');
+  const [season, year] = [slug.split('-')[0]?.toUpperCase(), Number(slug.split('-')[1])];
+  if (anilistName && $('pfCard').innerHTML) $('pfStatus').textContent = 'Lade Profil …';
+  const ani = anilistName ? await aniList(anilistName, season, year).catch(() => null) : null;
+  if (seq !== renderSeq) return;
 
   const column = columnOf(person, columns), partners = partnersOf(person).filter(() => column !== person);
   const shows = plan.shows.filter(s => !s.hidden && /^(ja|allein)$/i.test(String(s.votes?.[column] || '').trim()));
-  const slug = slugOf(current), covers = new Map();
-  for (const x of catalog.seasons?.[slug] || []) for (const t of [x.english, x.romaji]) if (t && x.cover) covers.set(norm(t), x.cover.replace('/small/', '/medium/'));
   const strip = shows.map(s => ({ title: s.english || s.romaji, cover: covers.get(norm(s.english)) || covers.get(norm(s.romaji)) })).filter(s => s.cover);
-
-  // the next season (Season Club) and the seasons before (stamps)
-  const nextKey = Object.keys(catalog.seasons || {}).filter(k => /^(winter|spring|summer|fall)-\d{4}$/.test(k) && catalog.seasons[k]?.length)
-    .map(k => { const [s, y] = k.split('-'); return { k, s, y: Number(y), at: Date.UTC(Number(y), MONTH[s], 1) }; })
-    .filter(x => x.at > Date.now()).sort((a, b) => a.at - b.at)[0];
-  const next = nextKey ? GERMAN[nextKey.s] + ' ' + nextKey.y : '';
-  const past = seasonsBefore(current, 4);
-  const accounts = accountsOf(person, profiles), anilistName = accounts.find(a => a.provider === 'anilist')?.name, mal = accounts.some(a => a.provider === 'mal');
-  const [season, year] = [slug.split('-')[0]?.toUpperCase(), Number(slug.split('-')[1])];
-  const opt = p => p.then(v => v, () => null);
-  const anilistOf = p => accountsOf(p, profiles).find(a => a.provider === 'anilist')?.name;
-  const [ani, choices, tarots, statsAll, stocks, nextStocks, draft, jar, ...older] = await Promise.all([
-    anilistName ? opt(aniList(anilistName, season, year)) : null,
-    api ? opt(helper(api, '/profiles')) : null,
-    api ? opt(helper(api, '/tarot')) : null,
-    opt(aniStats(people.map(anilistOf).filter(Boolean))),
-    api ? opt(helper(api, '/stocks?all=1&season=' + encodeURIComponent(current))) : null,
-    api && next ? opt(helper(api, '/stocks?season=' + encodeURIComponent(next))) : null,
-    api && next ? opt(helper(api, '/club?kind=draft&season=' + encodeURIComponent(next))) : null,
-    api && next ? opt(helper(api, '/club?kind=jar&season=' + encodeURIComponent(next))) : null,
-    ...past.flatMap(name => api ? [opt(helper(api, '/stocks?season=' + encodeURIComponent(name))), opt(helper(api, '/awards?season=' + encodeURIComponent(name)))] : []),
-  ]);
   const noGroup = api && !stocks && !draft && !savedGroupCode();
 
   const rank = (stocks?.ranking || []).findIndex(r => r.person === person), mine = stocks?.ranking?.[rank];
   const bets = nextStocks?.ranking?.find(r => r.person === person)?.bets;
   const team = draft?.teams?.[person] || [], joined = (draft?.joined || []).includes(person);
-  const stamps = [];let bestBoerse = null, hitsAll = 0;
+  const stamps = []; let bestBoerse = null, hitsAll = 0;
   past.forEach((name, i) => {
     const s = older[i * 2], a = older[i * 2 + 1];
     const at = (s?.ranking || []).findIndex(r => r.person === person);
@@ -171,30 +293,19 @@ async function start() {
     const hits = a?.revealed ? awardHits(a.ballots, person) : null;
     if (hits) { stamps.push(['AWARDS', hits + '×12', short(name)]); hitsAll += hits; }
   });
-  // Sammlerstücke: shares kept at the end of a season (public once the season is over)
-  const allCovers = new Map();
-  for (const list of Object.values(catalog.seasons || {})) for (const x of list || []) for (const t of [x.english, x.romaji]) if (t && x.cover && !allCovers.has(norm(t))) allCovers.set(norm(t), x.cover.replace('/small/', '/medium/'));
   const kept = (stocks?.allTime?.find(r => r.person === person)?.collectibles || []).map(k => ({ ...k, cover: allCovers.get(norm(k.title)) || '' })).slice(0, 12);
   const day = favouriteDay(shows);
   const facts = funFacts({ minutes: ani?.minutes, day, bestBoerse }).slice(0, 2);
-  // the tarot card: worked out for the whole group at once, so no two people hold the same one
-  const career = careerOf(chronicle);
-  const seasonal = seasonalOf(chronicle);
-  const groupData = Object.fromEntries(people.map(p => [p, { career: career[p] || null, anilist: statsAll?.[anilistOf(p)] || null, seasonal: seasonal[p] || null }]));
-  // the cards chosen on the tarot page come first, then the fixed ones, then the rest by the numbers
-  const chosen = tarots?.cards || {};
-  const card = assignTarot(groupData, { ...Object.fromEntries(Object.entries(chosen).map(([p, c]) => [p, c.card])), ...Object.fromEntries(Object.entries(RESERVED).filter(([p]) => !chosen[p])) })[person];
-  const mineCareer = career[person] || {}, mineStats = groupData[person].anilist || {};
-  const stats = statsOf(groupData)[person] || {};
+  const card = assignedCards[person];
+  const mineCareer = career[person] || {}, mineStats = groupData[person]?.anilist || {};
+  const stats = allStats[person] || {};
   const metrics = { person, seasons: mineCareer.seasons || 0, yes: mineCareer.yes || 0, late: mineCareer.late || 0, minutes: mineStats.minutes || ani?.minutes || 0, genres: mineStats.genres,
     boerseTop: stamps.some(s => s[0] === 'BÖRSE'), boerseBest: bestBoerse?.profit || 0, awardHits: hitsAll,
-    records: Object.entries(recordsOf(groupData)).filter(([, p]) => p === person).map(([id]) => id) };
+    records: Object.entries(allRecords).filter(([, p]) => p === person).map(([id]) => id) };
   const choice = choices?.profiles?.[person] || {}, worn = choices?.shop?.[person] || {};
-  // a title bought in the Taler-Shop comes before the list
   const title = worn.title ? { name: worn.title, hint: 'Eigener Titel aus dem Taler-Shop' } : titlesFor(metrics).find(t => t.id === choice.title && t.open) || autoTitle(metrics);
-  const colour = colourOf(person, people, choice.colour), no = memberNo(person, memberOrder(chronicle, people));
+  const colour = colourOf(person, people, choice.colour), no = memberNo(person, order);
 
-  // the favourite: the person's own pick (a show of their season), else the highest AniList score
   const picked = choice.fav && shows.find(s => (s.english || s.romaji) === choice.fav);
   const fav = picked ? { title: choice.fav, cover: covers.get(norm(picked.english)) || covers.get(norm(picked.romaji)) || '', picked: true } : ani?.favourite;
   const behind = ani ? ani.behind : null;
@@ -213,8 +324,6 @@ async function start() {
   const total = shows.length;
   const sharedLine = column !== person ? `${total} Anime auf „Ja“ · mit ${partners.map(p => `<a href="profil.html?p=${encodeURIComponent(p)}">${esc(p)}</a>`).join(', ')} (${esc(column)})` : `${total} Anime auf „Ja“`;
 
-  // who is looking: their own card can be edited; Ryo can remove someone's line
-  if (typeof Identity !== 'undefined') await Identity.ready;
   const me = typeof Identity !== 'undefined' ? Identity.myPeople() : [];
   const ownCard = !!api && (me.includes(person) || own === person || SHARED_COLUMNS[own]?.includes(person));
   const canClear = !!api && me.includes(choices?.owner) && choices?.owner !== person;
@@ -225,7 +334,7 @@ async function start() {
     <header class="pf-hero">
       <div class="pf-who">
         <div class="pf-no">SIMULCAST-CLUB · Nr. ${no}</div>
-        <div class="pf-photo">${ani?.avatar ? `<img src="${esc(ani.avatar)}" alt="">` : `<span>${esc(person[0])}</span>`}<i class="pf-tape" aria-hidden="true"></i>${OG.includes(person) ? SEAL : ''}</div>
+        <div class="pf-photo">${ani?.avatar ? `<img src="${esc(ani.avatar)}" alt="" decoding="async">` : `<span>${esc(person[0])}</span>`}<i class="pf-tape" aria-hidden="true"></i>${OG.includes(person) ? SEAL : ''}</div>
         <h2${worn.gradient ? ' class="pf-glow"' : ''}>${esc(person)}</h2>
         ${title ? `<div class="pf-title" title="${esc(title.hint ? 'Freigeschaltet: ' + title.hint : 'Titel')}">${esc(title.name)}</div>` : ''}
         ${choice.line ? `<p class="pf-line">„${esc(choice.line)}“${canClear ? '<button type="button" class="icon pf-line-x" aria-label="Satz entfernen" title="Satz entfernen">✕</button>' : ''}</p>` : ''}
@@ -235,14 +344,14 @@ async function start() {
     </header>
     <section class="pf-body">
       <div class="pf-season"><h3>${esc(current)} <small>${sharedLine}</small></h3>
-        ${strip.length ? `<div class="pf-fan">${strip.slice(0, 40).map(s => `<img src="${esc(s.cover)}" alt="${esc(s.title)}" title="${esc(s.title)}" loading="lazy">`).join('')}${strip.length > 40 ? `<span>+${strip.length - 40}</span>` : ''}</div>` : '<p class="pf-empty">Diese Season noch keine Anime auf „Ja“.</p>'}</div>
+        ${strip.length ? `<div class="pf-fan">${strip.slice(0, 40).map(s => `<img src="${esc(s.cover)}" alt="${esc(s.title)}" title="${esc(s.title)}" loading="lazy" decoding="async">`).join('')}${strip.length > 40 ? `<span>+${strip.length - 40}</span>` : ''}</div>` : '<p class="pf-empty">Diese Season noch keine Anime auf „Ja“.</p>'}</div>
       <div class="pf-row">
-        ${fav ? `<figure class="pf-polaroid"><img src="${esc(fav.cover)}" alt=""><figcaption>${fav.picked ? 'Liebling der Season' : 'Höchste Wertung · ' + fav.score}<br><b>${esc(fav.title)}</b></figcaption></figure>`
+        ${fav ? `<figure class="pf-polaroid"><img src="${esc(fav.cover)}" alt="" decoding="async"><figcaption>${fav.picked ? 'Liebling der Season' : 'Höchste Wertung · ' + fav.score}<br><b>${esc(fav.title)}</b></figcaption></figure>`
           : `<div class="pf-polaroid empty"><span>♡</span><small>${anilistName ? 'Noch nichts aus ' + esc(current) + ' bewertet' : 'Favorit der Season'}</small></div>`}
         <div class="pf-stack"><div class="pf-meter">${progress}</div>${facts.length ? `<div class="pf-notes">${facts.map(f => `<span>${esc(f)}</span>`).join('')}</div>` : ''}
           <ul class="pf-tix">${tiles.map(([i, a, b, c]) => `<li><small><span aria-hidden="true">${i}</span> ${a}</small><b>${esc(b)}</b><span>${esc(c)}</span></li>`).join('')}</ul></div>
       </div>
-      ${kept.length ? `<div class="pf-kept"><h3>Sammlerstücke <small>aus der Börse</small></h3><ul>${kept.map(k => `<li title="${esc(k.title)} · ${esc(k.season)}">${k.cover ? `<img src="${esc(k.cover)}" alt="" loading="lazy">` : `<span>${esc(k.title)}</span>`}<b>${k.count}×</b><small>${esc(short(k.season))}</small></li>`).join('')}</ul></div>` : ''}
+      ${kept.length ? `<div class="pf-kept"><h3>Sammlerstücke <small>aus der Börse</small></h3><ul>${kept.map(k => `<li title="${esc(k.title)} · ${esc(k.season)}">${k.cover ? `<img src="${esc(k.cover)}" alt="" loading="lazy" decoding="async">` : `<span>${esc(k.title)}</span>`}<b>${k.count}×</b><small>${esc(short(k.season))}</small></li>`).join('')}</ul></div>` : ''}
       <div class="pf-bottom"><ul class="pf-stamps" aria-label="Stempelheft">${slots}</ul>
         <div class="pf-barcode" title="${esc(person.toUpperCase())}-${no} · gültig solange Anime laufen"><span aria-hidden="true">${bars}</span><small>${esc(person.toUpperCase())}-${no}</small></div></div>
     </section></div>
@@ -253,20 +362,27 @@ async function start() {
     if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
     return data;
   };
-  $('pfEdit')?.addEventListener('click', () => editDialog({ person, choice, metrics, shows, covers, colour, auto: autoTitle(metrics), send }));
+  $('pfEdit')?.addEventListener('click', () => editDialog({ person, choice, metrics, shows, covers, colour, auto: autoTitle(metrics), send, onSaved: saved => {
+    ctx.choices = ctx.choices || { profiles: {}, shop: {} };
+    ctx.choices.profiles = { ...(ctx.choices.profiles || {}), [person]: saved };
+    renderView(person);
+  } }));
   document.querySelector('.pf-line-x')?.addEventListener('click', async () => {
     if (!confirm(`Den Satz von ${person} entfernen?`)) return;
     const who = choices.owner;
     const res = await fetch(api + '/profile', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Group-Code': savedGroupCode(), ...Identity.headers(who) },
       body: JSON.stringify({ person: who, action: 'clear-line', target: person }) });
-    if (res.ok) start(); else $('pfStatus').textContent = 'Nicht entfernt: ' + ((await res.json().catch(() => ({}))).error || res.status);
+    if (res.ok) {
+      ctx.choices.profiles = { ...(ctx.choices.profiles || {}), [person]: { ...(ctx.choices.profiles?.[person] || {}), line: '' } };
+      renderView(person);
+    } else $('pfStatus').textContent = 'Nicht entfernt: ' + ((await res.json().catch(() => ({}))).error || res.status);
   });
   const ownerLink = $('pfTarotLink');
   if (ownerLink) ownerLink.hidden = !(api && me.includes(choices?.owner || tarots?.owner));
   $('pfStatus').textContent = noGroup ? 'Ohne Gruppencode auf diesem Gerät fehlen Börse, Club und Stempel (Code wie in der Season Preview).' : '';
 }
 // the dialog for one's own card: title (earned ones), one line, favourite of the season, colour
-function editDialog({ person, choice, metrics, shows, covers, colour, auto, send }) {
+function editDialog({ person, choice, metrics, shows, covers, colour, auto, send, onSaved }) {
   document.querySelector('.pfe')?.remove();
   const dlg = document.createElement('dialog');
   dlg.className = 'pfe';
@@ -283,7 +399,7 @@ function editDialog({ person, choice, metrics, shows, covers, colour, auto, send
     <label><span class="pfe-lab">Ein Satz über dich <span class="pfe-count">${[...pick.line].length}/120</span></span><input name="line" maxlength="120" value="${esc(pick.line)}" placeholder="z. B. Schaut alles mit Magie. Ausnahmslos." autocomplete="off"></label>
     <fieldset><legend>Favorit der Season <small>(statt der höchsten AniList-Wertung)</small></legend><div class="pfe-favs" data-k="fav">
       ${chip('', 'Automatisch', !pick.fav)}
-      ${favs.map(f => `<button type="button" class="pfe-fav${pick.fav === f.title ? ' on' : ''}" data-v="${esc(f.title)}" title="${esc(f.title)}">${f.cover ? `<img src="${esc(f.cover)}" alt="${esc(f.title)}">` : `<span>${esc(f.title)}</span>`}</button>`).join('')}</div></fieldset>
+      ${favs.map(f => `<button type="button" class="pfe-fav${pick.fav === f.title ? ' on' : ''}" data-v="${esc(f.title)}" title="${esc(f.title)}">${f.cover ? `<img src="${esc(f.cover)}" alt="${esc(f.title)}" loading="lazy" decoding="async">` : `<span>${esc(f.title)}</span>`}</button>`).join('')}</div></fieldset>
     <fieldset><legend>Farbe</legend><div class="pfe-colours" data-k="colour">
       ${chip('', 'Automatisch', !pick.colour)}
       ${PALETTE.map(c => `<button type="button" class="pfe-colour${pick.colour === c ? ' on' : ''}" data-v="${c}" style="--c:${c}" aria-label="Farbe ${c}"></button>`).join('')}</div></fieldset>
@@ -309,13 +425,32 @@ function editDialog({ person, choice, metrics, shows, covers, colour, auto, send
   dlg.addEventListener('close', () => dlg.remove());
   dlg.querySelector('form').addEventListener('submit', async e => {
     e.preventDefault();
-    const msg = dlg.querySelector('.pfe-msg');
+    const msg = dlg.querySelector('.pfe-msg'), btn = dlg.querySelector('button[type=submit]');
     if (!Identity.canAct(person)) { msg.textContent = 'Erst bestätigen (oben).'; return; }
     msg.textContent = 'Speichere …';
-    try { await send({ profile: pick }); dlg.close(); start(); }
-    catch (err) { msg.textContent = 'Nicht gespeichert: ' + err.message; }
+    btn.disabled = true;
+    try {
+      const res = await send({ profile: pick });
+      dlg.close();
+      onSaved(res?.profile || { ...pick });
+    } catch (err) { msg.textContent = 'Nicht gespeichert: ' + err.message; btn.disabled = false; }
   });
   dlg.showModal();
 }
 
-start().catch(e => { $('pfStatus').textContent = 'Profil konnte nicht geladen werden: ' + e.message; });
+// Instant friend switching without reloading the page; middle-click and modifier keys keep native link navigation.
+document.addEventListener('click', e => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest('#pfPeople a, #pfCard a[href^="profil.html?p="]');
+  if (!a || !shared) return;
+  const target = new URL(a.href, location.href).searchParams.get('p');
+  if (!target) return;
+  e.preventDefault();
+  renderView(target, { push: true }).catch(err => { $('pfStatus').textContent = 'Profil konnte nicht geladen werden: ' + err.message; });
+});
+addEventListener('popstate', () => {
+  const want = new URLSearchParams(location.search).get('p') || '';
+  renderView(want).catch(err => { $('pfStatus').textContent = 'Profil konnte nicht geladen werden: ' + err.message; });
+});
+
+renderView(new URLSearchParams(location.search).get('p') || '').catch(e => { $('pfStatus').textContent = 'Profil konnte nicht geladen werden: ' + e.message; });

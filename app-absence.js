@@ -390,7 +390,7 @@ if (requestedAwayPerson) {
     const allowed = allPeople();
     const person = allowed.find(p => p.toLocaleLowerCase('de') === requestedAwayPerson.toLocaleLowerCase('de'));
     if (!person) return;
-    const day = /^\\d{4}-\\d{2}-\\d{2}$/.test(requestedAwayDate || '') && requestedAwayDate >= isoDay(new Date())
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(requestedAwayDate || '') && requestedAwayDate >= isoDay(new Date())
       ? requestedAwayDate : isoDay(new Date());
     openAway(day);
     awayCal.me = person;

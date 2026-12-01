@@ -80,7 +80,7 @@
         const tabs = await guckplanTabs(), now = Date.now();
         // the season that has started (or starts within 3 days)
         const tab = tabs.find(t => t.start <= now + 3 * 86400000) || tabFor(tabs, now);
-        const plan = await loadPlan(tab), cols = (plan.columns || []).map(c => c.name);
+        const plan = await loadPlan(tab, false, { skipCatalog: true, skipColors: true }), cols = (plan.columns || []).map(c => c.name);
         const column = Object.entries(SHARED).find(([c, ps]) => ps.includes(who) && cols.includes(c))?.[0] || who;
         const g = { season: typeof tabSeason === 'function' ? tabSeason(tab) : tab.name.replace(/^Guckplan\s+/i, ''), start: tab.start, missing: N.gaps(plan, column), at: Date.now() };
         put(key, JSON.stringify(g));
@@ -95,6 +95,11 @@
     const on = k => !!prefs.on[k], now = Date.now(), s = seasonsAround(now), hdr = headersFor(person), q = n => encodeURIComponent(n);
     const want = { draft: on('dl.draft') || on('draftResult'), jar: on('dl.jar'), nextStocks: on('dl.bets'), awards: on('dl.awards'),
       stocks: on('dl.boerse') || on('boerse.orders') || on('boerse.halted') || on('boerse.bets'), board: on('board'), lastAwards: on('awards') };
+    const readBoardCached = () => {
+      let c = null; try { c = JSON.parse(get('board.cache') || 'null'); } catch {}
+      if (c && typeof c.at === 'number' && now - c.at < 5 * 60000 && Array.isArray(c.data?.notes)) return Promise.resolve(c.data);
+      return opt(helper('/board').then(data => { if (Array.isArray(data?.notes)) put('board.cache', JSON.stringify({ at: Date.now(), data })); return data; }));
+    };
     const [gaps, draft, jar, nextStocks, awards, stocks, board, lastAwards, prices] = await Promise.all([
       on('gaps') ? loadGaps(person) : null,
       want.draft ? opt(helper('/club?kind=draft&season=' + q(s.next) + '&person=' + q(person), hdr)) : null,
@@ -102,7 +107,7 @@
       want.nextStocks || on('boerse.bets') ? opt(helper('/stocks?season=' + q(s.next) + '&person=' + q(person), hdr)) : null,
       want.awards ? opt(helper('/awards?season=' + q(s.cur))) : null,
       want.stocks || on('boerse.season') ? opt(helper('/stocks?season=' + q(s.cur) + '&person=' + q(person), hdr)) : null,
-      want.board ? opt(helper('/board')) : null,
+      want.board ? readBoardCached() : null,
       want.lastAwards ? opt(helper('/awards?season=' + q(s.prev))) : null,
       on('boerse.halted') ? opt(fetch('boerse-prices.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)) : null,
     ]);
@@ -120,8 +125,8 @@
       stocks: stocksForBets && { ...stocksForBets, season: s.cur }, currentStocks: stocks && { ...stocks, season: s.cur }, halted, board: board?.notes || [], lastAwards,
       title: id => catalog.get(id) || 'Anime #' + id }, now);
   }
-  // what the bell found is kept 10 minutes in this browser: opening pages doesn't ask the helper again and again
-  const CACHE = 'notify.cache', FRESH = 10 * 60000;
+  // what the bell found is kept 20 minutes in this browser: opening pages doesn't ask the helper again and again
+  const CACHE = 'notify.cache', FRESH = 20 * 60000;
   async function load(force = false) {
     if (!code()) { bell.hidden = true; return; }
     if (typeof Identity !== 'undefined') await Identity.ready.catch(() => {});
@@ -135,17 +140,19 @@
     }
     if (!api) {
       api = 'https://anime-season-preview-votes.shigeruhagano.workers.dev';
-      try { const c = await (await fetch('config.json', { cache: 'no-cache' })).json(); if (/^https:\/\//.test(c?.previewVotesUrl || '')) api = c.previewVotesUrl.replace(/\/$/, ''); } catch {}
+      try {
+        const c = typeof config === 'function' ? await config() : await (await fetch('config.json', { cache: 'no-cache' })).json();
+        if (/^https:\/\//.test(c?.previewVotesUrl || '')) api = c.previewVotesUrl.replace(/\/$/, '');
+      } catch {}
     }
     if (typeof Identity !== 'undefined') await Identity.ready.catch(() => {});
     owner = ownerLogin(); person = me();
-    if (person) {
-      try { const p = await helper('/notify-prefs?person=' + encodeURIComponent(person), headersFor(person)); prefs = N.merge(p.prefs); savedPrefs = !!p.prefs; } catch { prefs = N.merge(null); }
-    }
-    try {
-      const data = await helper('/announcements' + (owner ? '?person=' + OWNER : ''), owner || {});
-      announcements = Array.isArray(data.items) ? data.items : [];
-    } catch { announcements = []; }
+    const [prefsRes, annRes] = await Promise.all([
+      person ? opt(helper('/notify-prefs?person=' + encodeURIComponent(person), headersFor(person))) : null,
+      opt(helper('/announcements' + (owner ? '?person=' + OWNER : ''), owner || {})),
+    ]);
+    if (person) { prefs = N.merge(prefsRes?.prefs); savedPrefs = !!prefsRes?.prefs; }
+    announcements = Array.isArray(annRes?.items) ? annRes.items : [];
     await loadPersonal().catch(() => { personal = []; });
     put(CACHE, JSON.stringify({ at: Date.now(), who: (owner ? OWNER + '*' : '') + person, api, prefs, announcements, personal }));
     mark();
@@ -260,6 +267,6 @@
     draw();
   });
   load();
-  setInterval(() => load(), 30 * 60000);
+  setInterval(() => { if (!document.hidden) load(); }, 30 * 60000);
   addEventListener('storage', e => { if (['previewGroupCode', 'anilistAccounts', 'malAccounts', 'ownPerson'].includes(e.key)) { forget(); load(true); } });
 })();

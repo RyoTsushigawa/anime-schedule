@@ -17,7 +17,7 @@ async function request(path, body) {
   if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
   return data;
 }
-// a picture, at most 600 px wide, as JPEG (a PNG with transparency stays PNG)
+// a picture, at most 600 px wide, as compact WebP (supports transparency; falls back to PNG/JPEG)
 function shrink(file) {
   return new Promise((resolve, reject) => {
     const img = new Image(), url = URL.createObjectURL(file);
@@ -26,7 +26,8 @@ function shrink(file) {
       const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
       canvas.getContext('2d').drawImage(img, 0, 0, w, h);
       URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.88));
+      const webp = canvas.toDataURL('image/webp', 0.86);
+      resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.88));
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Das Bild lässt sich nicht lesen.')); };
     img.src = url;
@@ -38,7 +39,7 @@ function row(person) {
   const li = document.createElement('li');
   li.className = 'tc-row';
   const fixed = !own && RESERVED[person] && TAROT.find(c => c.id === RESERVED[person]);
-  li.innerHTML = `<div class="tc-pic">${own ? `<img src="${api}/tarot/image?p=${encodeURIComponent(person)}&v=${encodeURIComponent(own.at)}" alt="">` : BUILT_IN[person] ? `<img src="${BUILT_IN[person]}" alt="">` : '<span>aus den Daten</span>'}</div>
+  li.innerHTML = `<div class="tc-pic">${own ? `<img src="${api}/tarot/image?p=${encodeURIComponent(person)}&v=${encodeURIComponent(own.at)}" alt="" loading="lazy" decoding="async">` : BUILT_IN[person] ? `<img src="${BUILT_IN[person]}" alt="" loading="lazy" decoding="async">` : '<span>aus den Daten</span>'}</div>
     <div class="tc-fields">
       <h2><a href="profil.html?p=${encodeURIComponent(person)}">${esc(person)}</a> <small>${own ? 'eigene Karte' : fixed ? 'fest eingebaut: ' + esc(fixed.name) : 'Karte aus den Daten'}</small></h2>
       <label>Karte<select name="card">${own ? '' : '<option value="" selected disabled>Karte wählen …</option>'}${CARDS.map(c => `<option value="${c.id}"${own?.card === c.id ? ' selected' : ''}>${ROMAN[c.no]} · ${esc(c.name)}</option>`).join('')}</select></label>
@@ -48,7 +49,7 @@ function row(person) {
       <div class="tc-actions"><span class="tc-msg" role="status"></span>${own ? '<button type="button" class="club-button" data-act="remove">Entfernen</button>' : ''}<button type="button" class="club-button club-button-primary" data-act="save">Speichern</button></div>
     </div>`;
   const msg = li.querySelector('.tc-msg'), file = li.querySelector('input[type=file]');
-  let picked = null;
+  let picked = null, saving = false;
   file.addEventListener('change', async () => {
     picked = null;
     if (!file.files[0]) return;
@@ -57,9 +58,12 @@ function row(person) {
   });
   li.addEventListener('click', async e => {
     const act = e.target.closest('button')?.dataset.act;
-    if (!act) return;
+    if (!act || saving) return;
     if (!Identity.canAct(owner)) { msg.textContent = 'Erst oben als ' + owner + ' bestätigen.'; return; }
     if (act === 'remove' && !confirm(`Die eigene Karte von ${person} entfernen? Dann bestimmt die Seite sie wieder aus den Daten.`)) return;
+    const buttons = [...li.querySelectorAll('.tc-actions button')];
+    saving = true;
+    buttons.forEach(b => { b.disabled = true; });
     msg.textContent = 'Speichere …';
     try {
       if (act === 'remove') { await request('/tarot', { target: person, action: 'remove' }); delete cards[person]; }
@@ -72,20 +76,22 @@ function row(person) {
       }
       li.replaceWith(row(person));
     } catch (err) { msg.textContent = 'Nicht gespeichert: ' + err.message; }
+    finally { saving = false; buttons.forEach(b => { b.disabled = false; }); }
   });
   return li;
 }
 
 async function start() {
-  const settings = await config();
+  const [settings] = await Promise.all([config(), Identity.ready]);
   api = (settings.previewVotesUrl || '').replace(/\/$/, '');
   if (!api) { $('tcStatus').textContent = 'Der Votes-Helfer ist nicht eingerichtet.'; return; }
-  await Identity.ready;
   if (!savedGroupCode()) { Identity.askGroupCode($('tcWho'), start); $('tcStatus').textContent = ''; return; }
-  const [tabs, profiles, list] = await Promise.all([guckplanTabs().catch(() => []), fetch('wrapped-profiles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})), request('/tarot')]);
+  const planPromise = guckplanTabs().catch(() => [])
+    .then(tabs => loadPlan(tabFor(tabs.length ? tabs : [FALLBACK_TAB], Date.now()), false, { skipCatalog: true, skipColors: true }).catch(() => ({ columns: [] })));
+  const profilesPromise = Identity.profiles || fetch('wrapped-profiles.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  const [plan, profiles, list] = await Promise.all([planPromise, profilesPromise, request('/tarot')]);
   owner = list.owner || owner; cards = list.cards || {};
   Identity.draw($('tcWho'), owner, () => start());
-  const plan = await loadPlan(tabFor(tabs.length ? tabs : [FALLBACK_TAB], Date.now())).catch(() => ({ columns: [] }));
   const people = peopleOf((plan.columns || []).filter(c => !c.hidden).map(c => c.name), profiles);
   for (const p of Object.keys(cards)) if (!people.includes(p)) people.push(p);
   $('tcList').replaceChildren(...people.map(row));

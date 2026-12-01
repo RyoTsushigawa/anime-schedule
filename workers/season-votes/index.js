@@ -1788,12 +1788,26 @@ async function shopWorn(env){
 }
 
 const SOURCE_HEALTH_TTL_MS=120*60000;
+let aniWorldCache=null;
+const SOURCE_HEALTH_CACHE_URL='https://cache.internal/source-health/aniworld';
 async function checkAniWorld(env){
- const now=Number(env.TEST_NOW)||Date.now(),key='source-health:aniworld';
- if(env.AWARDS){
+ const now=Number(env.TEST_NOW)||Date.now();
+ if(aniWorldCache&&typeof aniWorldCache.aniworld==='string'){
+  const age=now-Date.parse(aniWorldCache.checked);
+  if(age>=0&&age<SOURCE_HEALTH_TTL_MS)return aniWorldCache;
+ }
+ const edgeCache=typeof caches!=='undefined'&&caches?.default?caches.default:null;
+ if(edgeCache){
   try{
-   const cached=JSON.parse(await env.AWARDS.get(key)||'null');
-   if(cached&&typeof cached.aniworld==='string'&&now-Date.parse(cached.checked)<SOURCE_HEALTH_TTL_MS)return cached;
+   const hit=await edgeCache.match(SOURCE_HEALTH_CACHE_URL);
+   if(hit){
+    const cached=await hit.json();
+    const age=now-Date.parse(cached?.checked);
+    if(cached&&typeof cached.aniworld==='string'&&age>=0&&age<SOURCE_HEALTH_TTL_MS){
+     aniWorldCache=cached;
+     return cached;
+    }
+   }
   }catch{}
  }
  const probe=async()=>{
@@ -1808,7 +1822,14 @@ async function checkAniWorld(env){
  const first=await probe();
  const aniworld=first==='down'?await probe():first;
  const result={checked:new Date(now).toISOString(),aniworld};
- if(env.AWARDS){try{await env.AWARDS.put(key,JSON.stringify(result),{expirationTtl:10800});}catch{}}
+ aniWorldCache=result;
+ if(edgeCache){
+  try{
+   await edgeCache.put(SOURCE_HEALTH_CACHE_URL,new Response(JSON.stringify(result),{
+    headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=7200'}
+   }));
+  }catch{}
+ }
  return result;
 }
 const NULIGA_BASE='https://hvberlin-handball.liga.nu/cgi-bin/WebObjects/';
@@ -2133,14 +2154,17 @@ const handler = {
  }
 };
 
-// Keep wallet updates, payout receipts, and Awards reveal state in one ordered,
-// strongly consistent store. Existing records are read from KV until first changed.
-const ledgerPaths = new Set(['/shop','/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
+// Keep all persistent group state in one ordered, strongly consistent SQLite Durable Object.
+// Existing KV records migrate lazily on first read/list; after that, legacy KV is never queried again.
+const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/image',
+ '/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
  '/awards/custom','/awards/custom/remove',
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
- '/announcements','/notify-prefs','/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
+ '/announcements','/notify-prefs','/hub-preferences','/board','/board/delete','/advent/answers',
+ '/identity','/identity/check','/identity/pin-reset',
+ '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
  '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/reset']);
-const ledgerRecord = key => /^(stock|flow|earnvote|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report):/.test(key);
+const ledgerRecord = key => key==='announcements'||/^(stock|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|hub-preferences|pin|login|profile|shop|tarot):/.test(key);
 
 export class WalletLedger {
  constructor(state, env) {
@@ -2154,38 +2178,173 @@ export class WalletLedger {
   return job;
  }
  async handle(request) {
-  const storage = this.storage, legacy = memoKV(this.env.AWARDS), staged = new Map();
+  const storage = this.storage, legacy = this.env.AWARDS, staged = new Map(), deleted = new Set();
+  let mutated = false;
+  const nowSec = Math.floor((Number(this.env.TEST_NOW)||Date.now())/1000);
   const isReset = key => key.startsWith('stock:') && storage.get('reset:'+key.split(':')[1]);
+  const unpack = raw => {
+   if(raw===undefined||raw===null)return null;
+   if(typeof raw==='object'&&raw.__kv===1){
+    if(raw.expiration&&raw.expiration<=nowSec)return null;
+    return {value:raw.value,metadata:raw.metadata??null};
+   }
+   return {value:raw,metadata:null};
+  };
+  const hasMarker = async name => staged.get(name)===true || !!(await storage.get(name));
+  const prefixAlreadyMigrated = async prefix => {
+   if(await hasMarker('migrated:'+prefix))return true;
+   const firstColon = prefix.indexOf(':');
+   if(firstColon>0 && firstColon<prefix.length-1 && await hasMarker('migrated:'+prefix.slice(0,firstColon+1)))return true;
+   return false;
+  };
+  const keyAlreadyMigrated = async key => {
+   if(await hasMarker('migrated-key:'+key))return true;
+   if(key.startsWith('tarot:'))return false;
+   const lastColon = key.lastIndexOf(':');
+   if(lastColon>0 && await prefixAlreadyMigrated(key.slice(0,lastColon+1)))return true;
+   return false;
+  };
+  const ensurePrefixMigrated = async prefix => {
+   if(!legacy)return;
+   if(prefix==='tarot:'){
+    if(await hasMarker('migrated:tarot-meta:'))return;
+    const existing = await storage.list({prefix:'tarot-meta:'});
+    let cursor;
+    do {
+     const page = await legacy.list({prefix:'tarot:',...(cursor&&{cursor})});
+     for(const entry of page.keys||[]){
+      const name = entry.name, metaKey = 'tarot-meta:'+name.slice(6);
+      if(deleted.has(name)||deleted.has(metaKey)||staged.has(metaKey)||existing.has(metaKey)||await hasMarker('migrated-key:'+name))continue;
+      if(entry.metadata&&typeof entry.metadata==='object'){
+       staged.set(metaKey,{__kv:1,value:'1',metadata:entry.metadata,expiration:null});
+      }
+     }
+     cursor = page.list_complete ? undefined : page.cursor;
+    }while(cursor);
+    staged.set('migrated:tarot-meta:',true);
+    return;
+   }
+   if(await isReset(prefix) || await prefixAlreadyMigrated(prefix))return;
+   const existing = await storage.list({prefix});
+   let cursor;
+   do {
+    const page = await legacy.list({prefix,...(cursor&&{cursor})});
+    for(const entry of page.keys||[]){
+     const name = entry.name;
+     if(deleted.has(name)||staged.has(name)||existing.has(name)||await isReset(name)||await hasMarker('migrated-key:'+name))continue;
+     if(name.startsWith('shop:')){
+      const value = await legacy.get(name);
+      if(value!==null&&value!==undefined){
+       staged.set(name,{__kv:1,value,metadata:entry.metadata??null,expiration:null});
+      }
+     }else if(entry.metadata!==undefined||name.startsWith('board:')||name.startsWith('profile:')){
+      const meta = entry.metadata??null;
+      const exp = entry.expiration??(name.startsWith('board:')&&meta?.until?Math.ceil(Date.parse(meta.until)/1000):null);
+      if(meta&&(!exp||exp>nowSec))staged.set(name,{__kv:1,value:'1',metadata:meta,expiration:exp});
+     }else{
+      const value = await legacy.get(name);
+      if(value!==null&&value!==undefined)staged.set(name,value);
+     }
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+   }while(cursor);
+   staged.set('migrated:'+prefix,true);
+  };
+  const readRecord = async (key, withMeta, opts) => {
+   if(deleted.has(key))return null;
+   if(staged.has(key))return unpack(staged.get(key));
+   const local = await storage.get(key);
+   if(local!==undefined){
+    const u = unpack(local);
+    if(!u)deleted.add(key);
+    return u;
+   }
+   if(!legacy || await isReset(key) || await keyAlreadyMigrated(key))return null;
+   const wantsMeta = withMeta||key.startsWith('board:')||key.startsWith('profile:')||key.startsWith('shop:')||key.startsWith('tarot:');
+   if(wantsMeta){
+    const found = legacy.getWithMetadata
+     ? await (opts ? legacy.getWithMetadata(key,opts) : legacy.getWithMetadata(key))
+     : {value:await (opts ? legacy.get(key,opts) : legacy.get(key)),metadata:null};
+    staged.set('migrated-key:'+key,true);
+    if(found?.value===null||found?.value===undefined)return null;
+    const exp = key.startsWith('board:')&&found.metadata?.until ? Math.ceil(Date.parse(found.metadata.until)/1000) : null;
+    const packed = {__kv:1,value:found.value,metadata:found.metadata??null,expiration:exp};
+    const u = unpack(packed);
+    if(u){
+     staged.set(key,packed);
+     if(key.startsWith('tarot:')&&found.metadata)staged.set('tarot-meta:'+key.slice(6),{__kv:1,value:'1',metadata:found.metadata,expiration:null});
+    }
+    return u;
+   }
+   const value = await (opts ? legacy.get(key,opts) : legacy.get(key));
+   staged.set('migrated-key:'+key,true);
+   if(value===null||value===undefined)return null;
+   staged.set(key,value);
+   return {value,metadata:null};
+  };
   const store = {
-   async get(key) {
-    if(!ledgerRecord(key))return legacy.get(key);
-    if(staged.has(key))return staged.get(key);
-    const value=await storage.get(key);
-    return value ?? (await isReset(key) ? null : await legacy.get(key));
+   async get(key,opts) {
+    if(!ledgerRecord(key))return opts?legacy.get(key,opts):legacy.get(key);
+    const u = await readRecord(key,false,opts);
+    return u ? u.value : null;
+   },
+   async getWithMetadata(key,opts) {
+    if(!ledgerRecord(key))return legacy.getWithMetadata ? (opts?legacy.getWithMetadata(key,opts):legacy.getWithMetadata(key)) : {value:await (opts?legacy.get(key,opts):legacy.get(key)),metadata:null};
+    const u = await readRecord(key,true,opts);
+    return u ? {value:u.value,metadata:u.metadata} : {value:null,metadata:null};
    },
    async put(key,value,options) {
-    if(ledgerRecord(key))staged.set(key,value);
-    else await legacy.put(key,value,options);
+    if(!ledgerRecord(key)){await legacy.put(key,value,options);return;}
+    mutated = true;
+    deleted.delete(key);
+    const exp = options?.expiration!=null ? Number(options.expiration) : (options?.expirationTtl!=null ? nowSec+Number(options.expirationTtl) : null);
+    if(key.startsWith('tarot:')){
+     const metaKey = 'tarot-meta:'+key.slice(6);
+     deleted.delete(metaKey);
+     staged.set(key,{__kv:1,value,metadata:options?.metadata??null,expiration:exp});
+     staged.set(metaKey,{__kv:1,value:'1',metadata:options?.metadata??null,expiration:exp});
+     staged.set('migrated-key:'+key,true);
+     return;
+    }
+    if(options?.metadata!==undefined||exp!==null){
+     staged.set(key,{__kv:1,value,metadata:options?.metadata??null,expiration:exp});
+    }else{
+     staged.set(key,value);
+    }
    },
    async delete(key) {
-     if(ledgerRecord(key)){staged.delete(key);await storage.delete(key);}
-     if(legacy?.delete)await legacy.delete(key);
-    },
+    if(!ledgerRecord(key)){if(legacy?.delete)await legacy.delete(key);return;}
+    mutated = true;
+    staged.delete(key);
+    deleted.add(key);
+    staged.set('migrated-key:'+key,true);
+    if(key.startsWith('tarot:')){
+     const metaKey = 'tarot-meta:'+key.slice(6);
+     staged.delete(metaKey);
+     deleted.add(metaKey);
+    }
+   },
    async list(options) {
     const {prefix}=options;
     if(!ledgerRecord(prefix))return legacy.list(options);
-    const keys=new Set();
-    if(!await isReset(prefix)){
-     let cursor;
-     do {
-      const page=await legacy.list({prefix,...(cursor&&{cursor})});
-      for(const {name} of page.keys)keys.add(name);
-      cursor=page.list_complete ? undefined : page.cursor;
-     }while(cursor);
+    await ensurePrefixMigrated(prefix);
+    const scanPrefix = prefix==='tarot:' ? 'tarot-meta:' : prefix;
+    const combined = new Map();
+    for(const [key,raw] of await storage.list({prefix:scanPrefix})){
+     if(!deleted.has(key))combined.set(key,raw);
     }
-    for(const key of (await storage.list({prefix})).keys())keys.add(key);
-    for(const key of staged.keys())if(key.startsWith(prefix))keys.add(key);
-    return {keys:[...keys].map(name=>({name})),list_complete:true};
+    for(const [key,raw] of staged){
+     if(key.startsWith(scanPrefix)&&!deleted.has(key))combined.set(key,raw);
+    }
+    const keys = [];
+    for(const [rawName,raw] of combined){
+     const name = prefix==='tarot:' ? 'tarot:'+rawName.slice(11) : rawName;
+     if(deleted.has(name))continue;
+     const u = unpack(raw);
+     if(!u){deleted.add(rawName);continue;}
+     keys.push(u.metadata!==null?{name,metadata:u.metadata}:{name});
+    }
+    return {keys,list_complete:true};
    }
   };
   const resetWallets = async season => {
@@ -2193,23 +2352,35 @@ export class WalletLedger {
    const prefix='stock:'+season+':',today=berlinDay(Number(this.env.TEST_NOW)||Date.now());
    const {keys}=await store.list({prefix});
    const wallets=await Promise.all(keys.map(({name})=>store.get(name).then(value=>JSON.parse(value||'null'))));
+   for(const key of [...staged.keys()])if(key.startsWith(prefix))staged.delete(key);
    await storage.transaction(async txn=>{
     for(const wallet of wallets)if(wallet?.lastQuizDay===today)await txn.put('quiz-last:'+wallet.person,today);
     const localKeys=[...(await txn.list({prefix})).keys()];
     for(let i=0;i<localKeys.length;i+=128)await txn.delete(localKeys.slice(i,i+128));
     await txn.put('reset:'+season,true);
+    await txn.put('migrated:'+prefix,true);
    });
   };
   const walletBatch=async action=>{
-   const before=new Map(staged);
+   const beforeStaged=new Map(staged),beforeDeleted=new Set(deleted),beforeMutated=mutated;
    try{return await action();}
-   catch(error){staged.clear();for(const [key,value] of before)staged.set(key,value);throw error;}
+   catch(error){
+    staged.clear();for(const [key,value] of beforeStaged)staged.set(key,value);
+    deleted.clear();for(const key of beforeDeleted)deleted.add(key);
+    mutated=beforeMutated;
+    throw error;
+   }
   };
   const response=await handler.fetch(request,{...this.env,AWARDS:legacy&&store,resetWallets,walletBatch});
-  if(response.ok&&staged.size){
+  if(response.ok&&(staged.size||deleted.size)){
    try{await storage.transaction(async txn=>{
+    if(deleted.size){
+     const toDelete=[...deleted];
+     for(let i=0;i<toDelete.length;i+=128)await txn.delete(toDelete.slice(i,i+128));
+    }
     for(const [key,value] of staged)await txn.put(key,value);
    });}catch{
+    if(!mutated)return response;
     const headers=originHeaders(request.headers.get('Origin')||'',this.env);
     if(new URL(request.url).pathname.replace(/\/$/,'')==='/vote'){
      // The sheet vote already saved. Leave its reward eligible for retry.
@@ -2224,13 +2395,21 @@ export class WalletLedger {
 }
 
 export default {
- fetch(request,env) {
-  const path=new URL(request.url).pathname.replace(/\/$/,'');
-  // reads that change nothing don't queue behind trades: only what writes goes through the ledger one by one
-  const readOnly=request.method==='GET'&&['/announcements','/notify-prefs','/board','/awards'].includes(path);
-  if(env.WALLET_LEDGER && request.method!=='OPTIONS' && ledgerPaths.has(path) && !readOnly)
-   return env.WALLET_LEDGER.get(env.WALLET_LEDGER.idFromName('anime-boerse')).fetch(request);
-  return handler.fetch(request,{...env,AWARDS:memoKV(env.AWARDS)});
+ async fetch(request,env) {
+  const url=new URL(request.url),path=url.pathname.replace(/\/$/,'');
+  // Versioned tarot images (?v=) can be served straight from Cloudflare's edge cache without waking the DO.
+  const edgeCache=request.method==='GET'&&path==='/tarot/image'&&url.searchParams.has('v')&&typeof caches!=='undefined'&&caches?.default?caches.default:null;
+  if(edgeCache){
+   const hit=await edgeCache.match(request).catch(()=>null);
+   if(hit)return hit;
+  }
+  const response=env.WALLET_LEDGER && request.method!=='OPTIONS' && ledgerPaths.has(path)
+   ? await env.WALLET_LEDGER.get(env.WALLET_LEDGER.idFromName('anime-boerse')).fetch(request)
+   : await handler.fetch(request,{...env,AWARDS:memoKV(env.AWARDS)});
+  if(edgeCache&&response.ok){
+   await edgeCache.put(request,response.clone()).catch(()=>{});
+  }
+  return response;
  }
 };
 

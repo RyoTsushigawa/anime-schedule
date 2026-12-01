@@ -51,6 +51,13 @@ fresh.catch(e => { console.warn(`${key}: kept the saved copy,`, e); onFresh(e); 
 return Promise.resolve(JSON.parse(saved));
 }
 async function guckplanTabs() {
+const cacheKey = 'guckplanTabs:' + SHEET_ID;
+if (!sheetIndexCache) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+    if (saved && Date.now() - saved.at < 5 * 60000 && Array.isArray(saved.tabs) && saved.tabs.length) return saved.tabs;
+  } catch {}
+}
 const html = await sheetIndex();
 const all = new Map([...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)].map(([, name, gid]) => [name.trim(), gid]));
 const tabs = [];
@@ -61,7 +68,9 @@ if (month === undefined || month === null) continue;
 const catalogGid = all.get(name.replace(/^Guckplan\s+/i, ''));
 tabs.push({ name, gid, start: new Date(Number(m[2]), month, 1).getTime(), ...(catalogGid && { catalogGid }) });
 }
-return tabs.sort((a, b) => b.start - a.start);
+tabs.sort((a, b) => b.start - a.start);
+if (tabs.length) { try { sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), tabs })); } catch {} }
+return tabs;
 }
 function tabFor(tabs, date) {
 return tabs.find(t => t.start <= date) || tabs[tabs.length - 1] || FALLBACK_TAB;
@@ -71,13 +80,13 @@ const tab = tabFor(tabs, date);
 const i = tabs.indexOf(tab);
 return i < 0 ? [tab] : [tab, tabs[i - 1], tabs[i + 1]].filter(Boolean);
 }
-async function loadPlan(tab, requireHiddenMetadata = false) {
+async function loadPlan(tab, requireHiddenMetadata = false, options = {}) {
 const rows = sheetRows(tab.gid);
 rows.catch(() => {});
 const [hidden, catalog, colors] = await Promise.all([
 hiddenRows(tab).catch(e => { if (requireHiddenMetadata) throw new Error('Ausgeblendete Serien und Personen konnten nicht geprüft werden: ' + e.message); console.warn('Hidden rows unknown, all rows count:', e.message); return null; }),
-tab.catalogGid ? loadSheet(tab.catalogGid).catch(() => null) : null,
-headerColors(tab).catch(() => ({})),
+!options.skipCatalog && tab.catalogGid ? loadSheet(tab.catalogGid).catch(() => null) : null,
+!options.skipColors ? headerColors(tab).catch(() => ({})) : {},
 ]);
 const plan = sheetFromRows(await rows, hidden);
 plan.catalog = (catalog?.shows || []).map(({ romaji, english, wo, tag }) => ({ romaji, english, wo, tag, time: '' }));

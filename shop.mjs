@@ -41,18 +41,23 @@ function draw(message = '') {
     <p class="sh-foot">Gekauftes bleibt für immer. Die Preise können sich ändern; was du hast, behältst du.</p>`;
 }
 
+let busy = false;
 async function act(body, done) {
+  if (busy) return;
   if (!Identity.canAct(person)) { Identity.draw($('shWho'), person, () => start()); draw('Erst oben bestätigen, dass du ' + person + ' bist.'); return; }
+  busy = true;
+  for (const b of $('shShop').querySelectorAll('button')) b.disabled = true;
   try { state = { ...state, ...await request('/shop', body) }; draw(done); }
   catch (e) { draw('Nicht geklappt: ' + e.message); }
+  finally { busy = false; }
 }
 document.addEventListener('click', e => {
   const buy = e.target.closest('[data-buy]'), wear = e.target.closest('[data-wear]');
-  if (buy) {
+  if (buy && !busy) {
     const item = ITEMS.find(i => i.id === buy.dataset.buy);
     if (confirm(`${item.name} für ${taler(item.price)} Taler kaufen?`)) act({ action: 'buy', item: item.id }, `${item.name} gekauft.`);
   }
-  if (wear) {
+  if (wear && !busy) {
     const item = ITEMS.find(i => i.id === wear.dataset.wear), on = wear.classList.contains('on');
     act(item.kind === 'frame' ? { action: 'wear', frame: on ? null : item.id } : { action: 'wear', gradient: !on }, on ? 'Abgelegt.' : 'Wird jetzt getragen.');
   }
@@ -64,18 +69,22 @@ document.addEventListener('submit', e => {
 });
 
 async function start() {
-  api = ((await config()).previewVotesUrl || '').replace(/\/$/, '');
+  const urlPerson = new URLSearchParams(location.search).get('p') || '';
+  const hasCode = !!savedGroupCode();
+  const [settings] = await Promise.all([config(), Identity.ready]);
+  api = (settings.previewVotesUrl || '').replace(/\/$/, '');
   if (!api) { $('shStatus').textContent = 'Der Votes-Helfer ist nicht eingerichtet.'; return; }
-  await Identity.ready;
-  if (!savedGroupCode()) { Identity.askGroupCode($('shWho'), start); $('shStatus').textContent = ''; return; }
+  if (!hasCode && !savedGroupCode()) { Identity.askGroupCode($('shWho'), start); $('shStatus').textContent = ''; return; }
   let own = ''; try { own = localStorage.getItem('ownPerson') || ''; } catch {}
-  person = new URLSearchParams(location.search).get('p') || Identity.myPeople()[0] || (SHARED_COLUMNS[own] ? '' : own);
+  person = urlPerson || Identity.myPeople()[0] || (SHARED_COLUMNS[own] ? '' : own);
   if (!person) {
-    const profiles = await fetch('wrapped-profiles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const profiles = Identity.profiles ? await Identity.profiles : await fetch('wrapped-profiles.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
     const people = peopleOf(Object.keys(profiles), profiles);
     $('shStatus').innerHTML = 'Für wen? ' + people.map(p => `<a class="pill" href="shop.html?p=${encodeURIComponent(p)}">${esc(p)}</a>`).join(' ');
     return;
   }
+  const back = document.querySelector('header .tool-back');
+  if (back) back.href = 'profil.html?p=' + encodeURIComponent(person);
   state = await request('/shop?person=' + encodeURIComponent(person));
   if (!Identity.canAct(person)) Identity.draw($('shWho'), person, () => start());
   $('shStatus').textContent = '';

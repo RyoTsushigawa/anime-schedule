@@ -1394,11 +1394,12 @@ async function boardRequest(path,body,person){
   if(!res.ok)throw new Error(data.error||'gerade nicht erreichbar');
   return data;
 }
+const syncBoardCache=data=>{try{if(data&&Array.isArray(data.notes))localStorage.setItem('board.cache',JSON.stringify({at:Date.now(),data}));}catch{}};
 function loadBoard(force){
-  // at most every two minutes, also after an error or a missing code (each redraw would ask again otherwise)
+  // at most every ten minutes, also after an error or a missing code (each redraw would ask again otherwise)
   if(board.loading||(!force&&board.at&&Date.now()-board.at<10*60000))return;
   board.loading=true;
-  boardRequest('/board').then(d=>{board.data=d;board.error='';board.noCode=false;},e=>{board.error=e.message;})
+  boardRequest('/board').then(d=>{board.data=d;board.error='';board.noCode=false;syncBoardCache(d);},e=>{board.error=e.message;})
     .finally(()=>{board.loading=false;board.at=Date.now();redrawBoard();});
 }
 function redrawBoard(){
@@ -1460,7 +1461,7 @@ function renderBoard(panel){
         if(board.confirm!==n.id){board.confirm=n.id;redrawBoard();return;}
         board.confirm='';del.disabled=true;
         const as=n.person===person||!players.includes(n.person)?person:n.person;
-        boardRequest('/board/delete',{id:n.id},as).then(()=>{board.data={...board.data,notes:board.data.notes.filter(x=>x.id!==n.id)};board.message='';},
+        boardRequest('/board/delete',{id:n.id},as).then(()=>{board.data={...board.data,notes:board.data.notes.filter(x=>x.id!==n.id)};board.message='';syncBoardCache(board.data);},
           e=>{board.message='Nicht gelöscht: '+e.message;}).finally(redrawBoard);
       });
       meta.append(del);
@@ -1499,6 +1500,7 @@ function boardComposer(person){
     board.sending=true;board.message='';redrawBoard();
     boardRequest('/board',{text,until:board.until},person).then(d=>{
       board.data={...(board.data||{notes:[]}),notes:[d.note,...(board.data?.notes||[])]};
+      syncBoardCache(board.data);
       board.draft='';board.open=false;board.message='';
     },e=>{board.message='Nicht angeheftet: '+e.message;}).finally(()=>{board.sending=false;redrawBoard();});
   });
