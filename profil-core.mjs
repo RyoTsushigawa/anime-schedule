@@ -217,71 +217,114 @@ export function assignTarot(data, reserved = RESERVED) {
   return out;
 }
 
-// ── Stats: six traits on the wheel, each E to S ──
-// Not amounts that only grow: each is a share (how someone watches), and the letter is their place in the group
-// (S: the most of everyone, E: the least). So every watcher has their own shape, and it can move both ways.
-export const STATS = [
-  { id: 'night', name: 'NIGHT OWL', hint: 'Anteil deiner „Ja“, die ab 22 Uhr laufen', value: c => c?.yes ? c.late / c.yes : null },
-  { id: 'solo', name: 'SOLO', hint: 'Anteil deiner „Ja“, die du allein schaust', value: c => c?.yes ? c.alone / c.yes : null },
-  { id: 'explorer', name: 'EXPLORER', hint: 'Wie oft du eine erste Folge ausprobierst oder „Vielleicht“ sagst', value: c => c?.answers ? (c.try + c.maybe) / c.answers : null },
-  { id: 'variety', name: 'VARIETY', hint: 'Wie gleichmäßig sich deine AniList-Anime auf die Genres verteilen', value: (c, a) => spread(a) },
-  { id: 'finisher', name: 'FINISHER', hint: 'Anteil beendeter statt abgebrochener Anime auf AniList', value: (c, a) => share(a?.statuses?.COMPLETED, finished(a)) },
-  { id: 'rebel', name: 'REBEL', hint: 'Anteil deiner „Ja“, bei denen die Mehrheit „Nein“ sagt', value: c => c?.yes ? c.contrarian / c.yes : null },
-];
-// how evenly someone's anime spread over the genres (0: one genre only, 1: all the same)
-function spread(a) {
-  const counts = Object.values(a?.genres || {}).filter(n => n > 0);
-  const total = counts.reduce((x, y) => x + y, 0);
-  if (counts.length < 2 || !total) return null;
-  return -counts.reduce((h, n) => h + (n / total) * Math.log(n / total), 0) / Math.log(counts.length);
+// ── Stats: eight traits on the wheel, each E to S ──
+// Not amounts that only grow: the letter is a place in the group (S: the most of everyone, E: the least), so every
+// watcher has their own shape, and it can move both ways. The Guckplan traits are compared season by season, only
+// with the people in that season, and then averaged: newer seasons have more late slots, more "allein" and more
+// people, so whoever joined later would otherwise look extreme just for when they joined.
+const SEASONAL = {
+  night: c => c.yes >= 5 ? c.late / c.yes : null,
+  solo: c => c.yes >= 5 ? c.alone / c.yes : null,
+  explorer: c => c.answers >= 10 ? (c.try + c.maybe) / c.answers : null,
+  rebel: c => c.yes >= 5 ? c.contrarian / c.yes : null,
+  picky: c => c.answers >= 10 ? c.no / c.answers : null,
+  crew: c => c.yes >= 5 ? c.shared / c.yes : null,
+};
+// a place for each value: 0 (the least) … 1 (the most); ties share the middle
+function placesOf(values) {
+  return values.map(([p, v]) => {
+    const below = values.filter(([, w]) => w < v).length, same = values.filter(([, w]) => w === v).length - 1;
+    return [p, (below + same / 2) / (values.length - 1)];
+  });
 }
+// chronicle → { person: { night, solo, explorer, rebel, picky, crew } }: the average place over their seasons
+export function seasonalOf(chronicle) {
+  const sum = {}, count = {};
+  for (const season of chronicle?.seasons || []) {
+    const careers = Object.entries(careerOf({ seasons: [season] }));
+    for (const [id, f] of Object.entries(SEASONAL)) {
+      const values = careers.map(([p, c]) => [p, f(c)]).filter(([, v]) => v != null);
+      if (values.length < 3) continue;
+      for (const [p, place] of placesOf(values)) {
+        (sum[p] ||= {})[id] = (sum[p][id] || 0) + place;
+        (count[p] ||= {})[id] = (count[p][id] || 0) + 1;
+      }
+    }
+  }
+  return Object.fromEntries(Object.entries(sum).map(([p, x]) => [p, Object.fromEntries(Object.entries(x).map(([id, v]) => [id, v / count[p][id]]))]));
+}
+export const STATS = [
+  { id: 'night', name: 'NIGHT OWL', hint: 'Wie viele deiner „Ja“ ab 22 Uhr laufen', value: (c, a, s) => s?.night },
+  { id: 'solo', name: 'SOLO', hint: 'Wie viele deiner „Ja“ du allein schaust', value: (c, a, s) => s?.solo },
+  { id: 'crew', name: 'CREW', hint: 'Wie viele deiner „Ja“ mindestens drei andere auch schauen', value: (c, a, s) => s?.crew },
+  { id: 'explorer', name: 'EXPLORER', hint: 'Wie oft du eine erste Folge ausprobierst oder „Vielleicht“ sagst', value: (c, a, s) => s?.explorer },
+  { id: 'rebel', name: 'REBEL', hint: 'Wie oft du „Ja“ sagst, wo die Mehrheit „Nein“ sagt', value: (c, a, s) => s?.rebel },
+  { id: 'picky', name: 'PICKY', hint: 'Wie oft du „Nein“ sagst', value: (c, a, s) => s?.picky },
+  { id: 'stamina', name: 'STAMINA', hint: 'Wie viele Minuten Anime du auf AniList geschaut hast', value: (c, a) => a?.minutes || null },
+  { id: 'finisher', name: 'FINISHER', hint: 'Wie viele deiner Anime auf AniList du beendet statt abgebrochen hast', value: (c, a) => share(a?.statuses?.COMPLETED, finished(a)) },
+];
+const valuesOf = (st, data) => Object.keys(data).map(p => [p, st.value(data[p].career, data[p].anilist, data[p].seasonal)]).filter(([, v]) => v != null && Number.isFinite(v));
 // the letter for a place in the group: 0 (the least) … 1 (the most)
 const gradeOf = place => place >= 0.9 ? 'S' : place >= 0.7 ? 'A' : place >= 0.5 ? 'B' : place >= 0.3 ? 'C' : place >= 0.1 ? 'D' : 'E';
-// data: { person: { career, anilist } } → { person: { night: 'B', … } } (null where the data is missing)
+// data: { person: { career, anilist, seasonal } } → { person: { night: 'B', … } } (null where the data is missing)
 export function statsOf(data) {
-  const people = Object.keys(data), out = Object.fromEntries(people.map(p => [p, {}]));
+  const out = Object.fromEntries(Object.keys(data).map(p => [p, Object.fromEntries(STATS.map(st => [st.id, null]))]));
   for (const st of STATS) {
-    const values = people.map(p => [p, st.value(data[p].career, data[p].anilist)]).filter(([, v]) => v != null && Number.isFinite(v));
-    for (const p of people) out[p][st.id] = null;
-    if (values.length < 2) continue;
-    for (const [p, v] of values) {
-      const below = values.filter(([, w]) => w < v).length, same = values.filter(([, w]) => w === v).length - 1;
-      out[p][st.id] = gradeOf((below + same / 2) / (values.length - 1));
-    }
+    const values = valuesOf(st, data);
+    if (values.length >= 2) for (const [p, place] of placesOf(values)) out[p][st.id] = gradeOf(place);
+  }
+  return out;
+}
+// data → { statId: person }: who alone has the most of a trait right now (a tie at the top: no one)
+export function recordsOf(data) {
+  const out = {};
+  for (const st of STATS) {
+    const values = valuesOf(st, data).sort((x, y) => y[1] - x[1]);
+    if (values.length >= 2 && values[0][1] > values[1][1]) out[st.id] = values[0][0];
   }
   return out;
 }
 
 // ── Titles: picked by the person; most of them are earned first ──
-// need(m): whether it is unlocked; hint: what it takes. m = { seasons, yes, late, minutes, genres, boerseTop, boerseBest, awardHits }
+// need(m): whether it is unlocked; hint: what it takes.
+// m = { person, seasons, yes, minutes, genres, boerseTop, boerseBest, awardHits, records: [statId the person holds] }
 // English: it sounds more epic and needs no he/she forms. The first ones are free for everyone.
+const record = (id, stat, name) => ({ id, name, record: stat, need: m => !!m.records?.includes(stat),
+  hint: 'Nur für die Person mit dem höchsten ' + STATS.find(s => s.id === stat).name + ' der Gruppe (wandert weiter, wenn jemand vorbeizieht)' });
 export const TITLES = [
   { id: 'main', name: 'Main Character' },
   { id: 'nakama', name: 'Nakama' },
   { id: 'abspann', name: 'End Credits Enjoyer' },
   { id: 'opening', name: 'Never Skips the OP' },
   { id: 'tsundere', name: 'Tsundere at Heart' },
-  // earned, from easy to hard (the last one earned is shown until the person picks one)
+  // earned, from easy to hard (the last one earned is shown when the person holds no record and picks nothing)
   { id: 'samurai', name: 'Simulcast Samurai', need: m => m.seasons >= 3, hint: '3 Guckplan-Seasons' },
   { id: 'arc', name: 'Arc Survivor', need: m => m.yes >= 100, hint: '100× „Ja“ im Guckplan' },
   { id: 'thousand', name: 'Thousand Hours Club', need: m => m.minutes >= 60000, hint: '1.000 Stunden Anime auf AniList' },
   { id: 'filler', name: 'Filler Arc Veteran', need: m => m.seasons >= 8, hint: '8 Guckplan-Seasons' },
-  { id: 'night', name: 'Ruler of the Night', need: m => m.late >= 40, hint: '40 Anime ab 22 Uhr' },
   { id: 'truck', name: 'Truck-kun Survivor', need: m => (m.genres?.Fantasy || 0) >= 400, hint: '400 Fantasy-Anime auf AniList' },
   { id: 'waifu', name: 'Waifu Curator', need: m => (m.genres?.Romance || 0) >= 350, hint: '350 Romance-Anime auf AniList' },
   { id: 'shark', name: 'Wolf of Taler Street', need: m => m.boerseTop, hint: 'Einmal Top 3 am Ende einer Börsen-Season' },
   { id: 'prophet', name: 'Plot Twist Prophet', need: m => m.awardHits >= 3, hint: '3 Award-Sieger mit deinen 12 Punkten' },
   { id: 'sensei', name: 'Sensei', need: m => m.seasons >= 15, hint: '15 Guckplan-Seasons' },
-  { id: 'boss', name: 'Final Boss', need: m => m.yes >= 400, hint: '400× „Ja“ im Guckplan' },
   { id: 'tycoon', name: 'Taler Tycoon', need: m => m.boerseBest >= 1000, hint: '+1.000 Taler in einer Börsen-Season' },
-  // one-of-a-kind titles: only that person sees and has them (last, so they are the automatic title)
+  // records: one person each, the one with the most of a stat right now
+  record('night', 'night', 'Ruler of the Night'),
+  record('lone-wolf', 'solo', 'Lone Wolf'),
+  record('episode-one', 'explorer', 'Episode One Hunter'),
+  record('chaos', 'rebel', 'Agent of Chaos'),
+  record('gatekeeper', 'picky', 'Gatekeeper'),
+  record('boss', 'stamina', 'Final Boss'),
+  record('completionist', 'finisher', 'Completionist'),
+  record('crew', 'crew', 'Heart of the Crew'),
+  // one-of-a-kind titles: only that person sees and has them
   { id: 'isekai-truck', name: 'Isekai-Truck-Fahrer', only: 'Rei', need: m => m.person === 'Rei', hint: 'Einzigartig: die meisten Isekai der Crew' },
 ];
 export const titlesFor = (m = {}) => TITLES.filter(t => !t.only || t.only === m.person).map(t => ({ ...t, open: !t.need || !!t.need(m) }));
-// without a choice: the highest title earned so far (later in the list = harder)
+// without a choice: a one-of-a-kind title, else a record, else the hardest title earned so far
 export function autoTitle(m = {}) {
   const open = titlesFor(m).filter(t => t.open && t.need);
-  return open.length ? open[open.length - 1] : null;
+  return open.find(t => t.only) || open.find(t => t.record) || open.filter(t => !t.record).pop() || null;
 }
 
 // a calm colour per person, the same everywhere (until people choose their own)

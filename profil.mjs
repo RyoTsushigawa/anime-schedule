@@ -2,7 +2,7 @@
 // Rules (people, MaRyo, backlog, Awards, facts, tarot cards, stats, titles): profil-core.mjs. The only thing written is a
 // person's own choice (title, one line, favourite, colour) on the votes helper (/profile).
 import { SHARED_COLUMNS, OG, PALETTE, peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, memberNo, memberOrder, seasonsBefore,
-  careerOf, assignTarot, statsOf, STATS, RESERVED, titlesFor, autoTitle, TITLES } from './profil-core.mjs';
+  careerOf, seasonalOf, recordsOf, assignTarot, statsOf, STATS, RESERVED, titlesFor, autoTitle } from './profil-core.mjs';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const SLUG = { winter: 'winter', frühling: 'spring', fruehling: 'spring', spring: 'spring', sommer: 'summer', summer: 'summer', herbst: 'fall', fall: 'fall' };
@@ -67,10 +67,12 @@ function tarotCard(card, person, own, api) {
       <figcaption><b>${ROMAN[card.no]} · ${esc(card.name)}</b>${esc(card.why)}<small>${amount} ${esc(card.unit)}${card.next ? ` · noch ${Number(card.next.need).toLocaleString('de-DE')} bis Rang ${card.next.rank}` : ' · höchster Rang'}</small>
       ${credit.link ? `<a class="pf-credit" href="${esc(credit.link)}" target="_blank" rel="noopener">${esc(credit.credit || 'Quelle')}</a>` : credit.credit ? `<span class="pf-credit">${esc(credit.credit)}</span>` : ''}</figcaption></figure>`;
 }
-// the stat wheel: six values, E (centre) to S (edge), in a golden ring like the card
+// the stat wheel: one spoke per stat, E (centre) to S (edge), in a golden ring like the card
 function statWheel(stats) {
   const cx = 112, cy = 112, R = 58, val = { S: 6, A: 5, B: 4, C: 3, D: 2, E: 1 };
-  const pt = (i, r) => { const a = -Math.PI / 2 + i * Math.PI / 3; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  const n = STATS.length, pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  // names follow the ring, never upside down
+  const turn = i => { const d = i * 360 / n; return d > 90 && d <= 270 ? d - 180 : d; };
   const xy = p => p.map(n => n.toFixed(1)).join(',');
   const poly = STATS.map((s, i) => xy(pt(i, R * (val[stats[s.id]] || 0.4) / 6))).join(' ');
   const rings = [1, 2, 3, 4, 5, 6].map(k => `<polygon points="${STATS.map((_, i) => xy(pt(i, R * k / 6))).join(' ')}" class="${k === 6 ? 'edge' : 'ring'}"/>`).join('');
@@ -78,7 +80,7 @@ function statWheel(stats) {
   const ticks = Array.from({ length: 72 }, (_, k) => { const a = k * Math.PI / 36, r1 = k % 6 ? 103 : 99; return `<line class="tick" x1="${(cx + r1 * Math.cos(a)).toFixed(1)}" y1="${(cy + r1 * Math.sin(a)).toFixed(1)}" x2="${(cx + 106 * Math.cos(a)).toFixed(1)}" y2="${(cy + 106 * Math.sin(a)).toFixed(1)}"/>`; }).join('');
   const stars = Array.from({ length: 26 }, (_, k) => { const a = k * 2.4, r = 20 + (k * 37) % 60; return `<circle class="star" cx="${(cx + r * Math.cos(a)).toFixed(1)}" cy="${(cy + r * Math.sin(a)).toFixed(1)}" r="${k % 5 ? 0.6 : 1}"/>`; }).join('');
   const labels = STATS.map((s, i) => {
-    const [x, y] = pt(i, 96), [gx, gy] = pt(i, 76), rot = [0, 60, -60, 0, 60, -60][i], g = stats[s.id] || '–';
+    const [x, y] = pt(i, 96), [gx, gy] = pt(i, 76), rot = turn(i), g = stats[s.id] || '–';
     return `<g><title>${esc(s.name)} ${g}: ${esc(s.hint)} (im Vergleich zur Gruppe)</title><text class="name" x="${x.toFixed(1)}" y="${y.toFixed(1)}" transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})">${s.name}</text>
       <circle class="badge${g === 'S' ? ' s' : ''}" cx="${gx.toFixed(1)}" cy="${gy.toFixed(1)}" r="10"/><text class="grade${g === 'S' ? ' s' : ''}" x="${gx.toFixed(1)}" y="${(gy + 0.5).toFixed(1)}">${g}</text></g>`;
   }).join('');
@@ -177,17 +179,19 @@ async function start() {
   const facts = funFacts({ minutes: ani?.minutes, day, bestBoerse }).slice(0, 2);
   // the tarot card: worked out for the whole group at once, so no two people hold the same one
   const career = careerOf(chronicle);
-  const groupData = Object.fromEntries(people.map(p => [p, { career: career[p] || null, anilist: statsAll?.[anilistOf(p)] || null }]));
+  const seasonal = seasonalOf(chronicle);
+  const groupData = Object.fromEntries(people.map(p => [p, { career: career[p] || null, anilist: statsAll?.[anilistOf(p)] || null, seasonal: seasonal[p] || null }]));
   // the cards chosen on the tarot page come first, then the fixed ones, then the rest by the numbers
   const chosen = tarots?.cards || {};
   const card = assignTarot(groupData, { ...Object.fromEntries(Object.entries(chosen).map(([p, c]) => [p, c.card])), ...Object.fromEntries(Object.entries(RESERVED).filter(([p]) => !chosen[p])) })[person];
   const mineCareer = career[person] || {}, mineStats = groupData[person].anilist || {};
   const stats = statsOf(groupData)[person] || {};
   const metrics = { person, seasons: mineCareer.seasons || 0, yes: mineCareer.yes || 0, late: mineCareer.late || 0, minutes: mineStats.minutes || ani?.minutes || 0, genres: mineStats.genres,
-    boerseTop: stamps.some(s => s[0] === 'BÖRSE'), boerseBest: bestBoerse?.profit || 0, awardHits: hitsAll };
+    boerseTop: stamps.some(s => s[0] === 'BÖRSE'), boerseBest: bestBoerse?.profit || 0, awardHits: hitsAll,
+    records: Object.entries(recordsOf(groupData)).filter(([, p]) => p === person).map(([id]) => id) };
   const choice = choices?.profiles?.[person] || {}, worn = choices?.shop?.[person] || {};
   // a title bought in the Taler-Shop comes before the list
-  const title = worn.title ? { name: worn.title, hint: 'Eigener Titel aus dem Taler-Shop' } : TITLES.find(t => t.id === choice.title) || autoTitle(metrics);
+  const title = worn.title ? { name: worn.title, hint: 'Eigener Titel aus dem Taler-Shop' } : titlesFor(metrics).find(t => t.id === choice.title && t.open) || autoTitle(metrics);
   const colour = colourOf(person, people, choice.colour), no = memberNo(person, memberOrder(chronicle, people));
 
   // the favourite: the person's own pick (a show of their season), else the highest AniList score
