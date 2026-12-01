@@ -48,14 +48,15 @@ test('Season Club and Börse widgets show the group data for this person (MaRyo 
   }finally{await settled();dom.window.close();}
 });
 
-test('without a group code on this device the widgets say where to enter it, and ask the helper nothing',async()=>{
+test('without a group code on this device (Gastansicht) the widgets still read the group data, without a code',async()=>{
   const {dom,calls,doc}=hub({soloPerson:'Rei','hub.widgets.v1':widgets(['club','boerse'])},groupAnswers);
   try{
-    const both=()=>['club','boerse'].every(id=>/Gruppencode fehlt/.test(doc.querySelector(`[data-widget-id="${id}"]`)?.textContent||''));
+    const both=()=>/Rei/.test(doc.querySelector('[data-widget-id="boerse"]')?.textContent||'');
     for(let i=0;i<40&&!both();i++)await settled(50);
-    assert.match(doc.querySelector('[data-widget-id="club"]').textContent,/Gruppencode fehlt/);
-    assert.match(doc.querySelector('[data-widget-id="boerse"]').textContent,/Gruppencode fehlt/);
-    assert.equal(calls.some(c=>c.u.startsWith('https://votes.test')),false);
+    assert.match(doc.querySelector('[data-widget-id="boerse"]').textContent,/Rei/);
+    const reads=calls.filter(c=>c.u.startsWith('https://votes.test'));
+    assert.ok(reads.length&&reads.every(c=>c.code===undefined),'no code is sent');
+    assert.equal(reads.some(c=>/\/board/.test(c.u)),false,'the Pinnwand stays private');
   }finally{await settled();dom.window.close();}
 });
 

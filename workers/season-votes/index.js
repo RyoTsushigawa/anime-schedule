@@ -18,6 +18,13 @@ function originHeaders(origin,env){
 }
 // Shared access code is a group-level permission, NOT verified individual identity.
 // Never expose GROUP_ACCESS_CODE or Google service-account credentials to the static site.
+// Gastansicht: whoever has no group code at all may read what the community pages show (guest.js on the site).
+// Writing and anything personal (Pinnwand, notification settings, wallets, reports) still needs the code.
+const GUEST_READ=new Set(['/announcements','/profiles','/tarot','/club','/awards','/troddl','/troddl/market','/stocks','/stocks/flow']);
+async function readable(request,env,path){
+ if(request.method==='GET'&&GUEST_READ.has(path)&&!str(request.headers.get('X-Group-Code')))return true;
+ return authorized(request,env);
+}
 async function authorized(request,env){
  const expected=str(env.GROUP_ACCESS_CODE);
  // No code set: voting is open (the owner's choice for a small friend group). Writes stay limited to the
@@ -1847,7 +1854,7 @@ const handler = {
    if(request.method==='GET'&&path==='/source-health')return json(await checkAniWorld(env),200,cors);
    if(request.method==='GET'&&path==='/scout/nuliga')return await scoutNuLiga(request,env,cors);
    if(request.method==='GET'&&path==='/club'){
-    await authorized(request,env);
+    await readable(request,env,path);
     const url=new URL(request.url),kind=str(url.searchParams.get('kind'));
     if(!['jar','draft'].includes(kind))fail(400,'Unbekanntes Gruppenspiel.');
     const season=clubSeason(url.searchParams.get('season')).season;
@@ -1902,7 +1909,7 @@ const handler = {
    }
 
    if(request.method==='GET'&&path==='/announcements'){
-    await authorized(request,env);
+    await readable(request,env,path);
     const now=Number(env.TEST_NOW)||Date.now(),today=berlinDay(now),list=await announcements(env);
     // the owner sees everything (also what starts later or has ended), everyone else what is on today
     const url=new URL(request.url),claimed=str(url.searchParams.get('person'));
@@ -1930,7 +1937,7 @@ const handler = {
    }
 
    if(request.method==='GET'&&path==='/profiles'){
-    await authorized(request,env);
+    await readable(request,env,path);
     const [list,shop]=await Promise.all([profiles(env),shopWorn(env)]);
     return json({profiles:list,shop,owner:BOARD_OWNER},200,cors);
    }
@@ -1943,7 +1950,7 @@ const handler = {
    }
 
    if(request.method==='GET'&&path==='/tarot'){
-    await authorized(request,env);
+    await readable(request,env,path);
     return json({cards:await tarotList(env),owner:BOARD_OWNER},200,cors);
    }
    if(request.method==='POST'&&path==='/tarot'){
@@ -1997,7 +2004,7 @@ const handler = {
     return json(await saveVote(body,env),200,cors);
    }
    if(request.method==='GET'&&path==='/awards'){
-    await authorized(request,env);
+    await readable(request,env,path);
     return json(await awardsGet(new URL(request.url),env),200,cors);
    }
    if(request.method==='GET'&&path==='/awards/ceddl'){
@@ -2047,11 +2054,11 @@ const handler = {
     return json(await adventSave(body,env,now,request),200,cors);
    }
    if(request.method==='GET'&&path==='/troddl/market'){
-    await authorized(request,env);
+    await readable(request,env,path);
     return json(await troddlMarket(env),200,cors);
    }
    if(request.method==='GET'&&path==='/troddl'){
-    await authorized(request,env);
+    await readable(request,env,path);
     return json(await troddlGet(new URL(request.url),env,request),200,cors);
    }
    if(request.method==='POST'&&(path==='/troddl/pen'||path==='/troddl/review'||path==='/troddl/review/delete'||path==='/troddl/react')){
@@ -2078,11 +2085,11 @@ const handler = {
     return json(await earnGame(earnKind,body,env,Number(env.TEST_NOW)||Date.now(),request),200,cors);
    }
    if(request.method==='GET'&&path==='/stocks/flow'){
-    await authorized(request,env);
+    await readable(request,env,path);
     return json(await stocksFlow(new URL(request.url),env),200,cors);
    }
    if(request.method==='GET'&&path==='/stocks'){
-    await authorized(request,env);
+    await readable(request,env,path);
     return json(await stocksGet(new URL(request.url),env,Number(env.TEST_NOW)||Date.now(),request),200,cors);
    }
    if(request.method==='POST'&&(path==='/stocks/trade'||path==='/stocks/order'||path==='/stocks/order/cancel'||path==='/stocks/bet'||path==='/stocks/collect'||path==='/stocks/sell-all')){

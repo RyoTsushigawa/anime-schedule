@@ -57,9 +57,12 @@ test('bad input, empty seasons and a missing store are refused',async()=>{
  assert.equal(foreign.status,403);
 });
 
-test('with a group code set, Awards need it too',async()=>{
+test('with a group code set: guests (no code) may read the Awards, a wrong code and every vote need it',async()=>{
  const env={SITE_ORIGIN:origin,AWARDS:kv(),GROUP_ACCESS_CODE:'TEST-ONLY-MEMBER-CODE-934257'};
- assert.equal((await call(env,'/awards?season='+encodeURIComponent(season))).status,401);
+ assert.equal((await call(env,'/awards?season='+encodeURIComponent(season))).status,200,'Gastansicht');
+ const wrong=await worker.fetch(new Request('https://votes.test/awards?season='+encodeURIComponent(season),{headers:{Origin:origin,'X-Group-Code':'WRONG-CODE-WRONG-CODE-1'}}),env);
+ assert.equal(wrong.status,401,'a wrong code is not a guest');
+ assert.equal((await call(env,'/awards/ballot',{season,person:'Rei',picks:{best:['Frieren']}})).status,401,'voting needs the code');
 });
 
 test('points: up to three different picks per category in order; an old single pick still counts',async()=>{

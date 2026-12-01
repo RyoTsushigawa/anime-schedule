@@ -45,8 +45,11 @@ test('only your own card, with valid values', async () => {
   assert.equal((await call(e, '/profile', { person: 'Ryo', profile: { line: 'x'.repeat(121) } })).status, 400);
   assert.equal((await call(e, '/profile', { person: 'Ryo', profile: { colour: '#000000' } })).status, 400);
   assert.equal((await call(e, '/profile', { person: 'Ryo', profile: { title: '<b>' } })).status, 400);
+  // guests (no group code at all) may look at the cards, not change them
   const r = await worker.fetch(new Request('https://votes.test/profiles', { headers: { Origin: origin } }), e);
-  assert.equal(r.status, 401);
+  assert.equal(r.status, 200);
+  const write = await worker.fetch(new Request('https://votes.test/profile', { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ person: 'Ryo', profile: { line: 'hi' } }) }), e);
+  assert.equal(write.status, 401);
 });
 
 test('Ryo can clear someone else\'s line; others cannot', async () => {

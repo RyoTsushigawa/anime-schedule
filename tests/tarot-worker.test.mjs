@@ -51,5 +51,5 @@ test('only Ryo, a known card, a real picture', async () => {
   assert.equal((await call(e, '/tarot', { person: 'Ryo', target: 'Marvin', card: 'moon', image: 'data:text/html;base64,PGI+' })).status, 400);
   assert.equal((await call(e, '/tarot', { person: 'Ryo', target: 'Marvin', card: 'moon', image: png, link: 'javascript:alert(1)' })).status, 400);
   const r = await worker.fetch(new Request('https://votes.test/tarot', { headers: { Origin: origin } }), e);
-  assert.equal(r.status, 401, 'the list needs the group code');
+  assert.equal(r.status, 200, 'guests may see which cards there are');
 });

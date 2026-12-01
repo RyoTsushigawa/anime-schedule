@@ -1516,9 +1516,9 @@ function groupData(key,path){
   if(known&&(known.loading||Date.now()-known.at<5*60000))return known;
   const entry={loading:true,data:known?.data||null,error:'',noCode:false,at:Date.now()};groupCache.set(key,entry);
   (async()=>{
+    // without the code the helper still answers reads (Gastansicht); with a wrong one it says 401
     const code=groupCode();
-    if(!code){entry.noCode=true;return null;}
-    const res=await fetch((await votesUrl())+path,{headers:{'X-Group-Code':code},cache:'no-store',signal:AbortSignal.timeout(12000)});
+    const res=await fetch((await votesUrl())+path,{headers:code?{'X-Group-Code':code}:{},cache:'no-store',signal:AbortSignal.timeout(12000)});
     const body=await res.json().catch(()=>({}));
     if(res.status===401){entry.noCode=true;return null;}
     if(!res.ok)throw new Error(body.error||'gerade nicht erreichbar');

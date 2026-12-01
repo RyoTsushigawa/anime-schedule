@@ -111,6 +111,7 @@ export function careerOf(chronicle) {
           if (said && othersYes !== othersNo) x.consensus += (said === 'yes') === (othersYes > othersNo) ? 1 : 0;
           if (said !== 'yes') continue;
           x.yes++;
+          x.words += String(show.title || '').split(/\s+/).filter(Boolean).length;
           x.perSeason[season.key] = (x.perSeason[season.key] || 0) + 1;
           if (c.m === 'alone') x.alone++;
           if (othersNo > othersYes && othersNo >= 2) x.contrarian++;
@@ -228,7 +229,7 @@ const SEASONAL = {
   explorer: c => c.answers >= 10 ? (c.try + c.maybe) / c.answers : null,
   rebel: c => c.yes >= 5 ? c.contrarian / c.yes : null,
   picky: c => c.answers >= 10 ? c.no / c.answers : null,
-  crew: c => c.yes >= 5 ? c.shared / c.yes : null,
+  wordy: c => c.yes >= 5 ? c.words / c.yes : null,
 };
 // a place for each value: 0 (the least) … 1 (the most); ties share the middle
 function placesOf(values) {
@@ -237,7 +238,7 @@ function placesOf(values) {
     return [p, (below + same / 2) / (values.length - 1)];
   });
 }
-// chronicle → { person: { night, solo, explorer, rebel, picky, crew } }: the average place over their seasons
+// chronicle → { person: { night, solo, explorer, rebel, picky, wordy } }: the average place over their seasons
 export function seasonalOf(chronicle) {
   const sum = {}, count = {};
   for (const season of chronicle?.seasons || []) {
@@ -256,10 +257,10 @@ export function seasonalOf(chronicle) {
 export const STATS = [
   { id: 'night', name: 'NIGHT OWL', hint: 'Wie viele deiner „Ja“ ab 22 Uhr laufen', value: (c, a, s) => s?.night },
   { id: 'solo', name: 'SOLO', hint: 'Wie viele deiner „Ja“ du allein schaust', value: (c, a, s) => s?.solo },
-  { id: 'crew', name: 'CREW', hint: 'Wie viele deiner „Ja“ mindestens drei andere auch schauen', value: (c, a, s) => s?.crew },
   { id: 'explorer', name: 'EXPLORER', hint: 'Wie oft du eine erste Folge ausprobierst oder „Vielleicht“ sagst', value: (c, a, s) => s?.explorer },
   { id: 'rebel', name: 'REBEL', hint: 'Wie oft du „Ja“ sagst, wo die Mehrheit „Nein“ sagt', value: (c, a, s) => s?.rebel },
   { id: 'picky', name: 'PICKY', hint: 'Wie oft du „Nein“ sagst', value: (c, a, s) => s?.picky },
+  { id: 'wordy', name: 'WORDY', hint: 'Wie viele Wörter die Titel deiner „Ja“-Anime im Schnitt haben (Light-Novel-Titel lassen grüßen)', value: (c, a, s) => s?.wordy },
   { id: 'stamina', name: 'STAMINA', hint: 'Wie viele Minuten Anime du auf AniList geschaut hast', value: (c, a) => a?.minutes || null },
   { id: 'finisher', name: 'FINISHER', hint: 'Wie viele deiner Anime auf AniList du beendet statt abgebrochen hast', value: (c, a) => share(a?.statuses?.COMPLETED, finished(a)) },
 ];
@@ -316,7 +317,7 @@ export const TITLES = [
   record('gatekeeper', 'picky', 'Gatekeeper'),
   record('boss', 'stamina', 'Final Boss'),
   record('completionist', 'finisher', 'Completionist'),
-  record('crew', 'crew', 'Heart of the Crew'),
+  record('wordy', 'wordy', 'Reads the Whole Title'),
   // one-of-a-kind titles: only that person sees and has them
   { id: 'isekai-truck', name: 'Isekai-Truck-Fahrer', only: 'Rei', need: m => m.person === 'Rei', hint: 'Einzigartig: die meisten Isekai der Crew' },
 ];
