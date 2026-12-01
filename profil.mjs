@@ -185,8 +185,9 @@ async function start() {
   const stats = statsOf(groupData)[person] || {};
   const metrics = { seasons: mineCareer.seasons || 0, yes: mineCareer.yes || 0, late: mineCareer.late || 0, minutes: mineStats.minutes || ani?.minutes || 0, genres: mineStats.genres,
     boerseTop: stamps.some(s => s[0] === 'BÖRSE'), boerseBest: bestBoerse?.profit || 0, awardHits: hitsAll };
-  const choice = choices?.profiles?.[person] || {};
-  const title = TITLES.find(t => t.id === choice.title) || autoTitle(metrics);
+  const choice = choices?.profiles?.[person] || {}, worn = choices?.shop?.[person] || {};
+  // a title bought in the Taler-Shop comes before the list
+  const title = worn.title ? { name: worn.title, hint: 'Eigener Titel aus dem Taler-Shop' } : TITLES.find(t => t.id === choice.title) || autoTitle(metrics);
   const colour = colourOf(person, people, choice.colour), no = memberNo(person, memberOrder(chronicle, people));
 
   // the favourite: the person's own pick (a show of their season), else the highest AniList score
@@ -215,13 +216,13 @@ async function start() {
   const canClear = !!api && me.includes(choices?.owner) && choices?.owner !== person;
 
   const sparks = '<span class="pf-spark" style="top:16px;left:18px">✦</span><span class="pf-spark" style="top:300px;left:50%;animation-delay:1s">✧</span><span class="pf-spark" style="bottom:20px;right:28px;animation-delay:2s">✦</span>';
-  $('pfCard').innerHTML = `<article class="pf" style="--pc:${colour}"><div class="pf-in">${sparks}
+  $('pfCard').innerHTML = `<article class="pf${/^frame-[a-z]+$/.test(worn.frame || '') ? ' ' + worn.frame : ''}" style="--pc:${colour}"><div class="pf-in">${sparks}
     ${ownCard ? '<button type="button" class="pill pf-edit" id="pfEdit"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Bearbeiten</button>' : ''}
     <header class="pf-hero">
       <div class="pf-who">
         <div class="pf-no">SIMULCAST-CLUB · Nr. ${no}</div>
         <div class="pf-photo">${ani?.avatar ? `<img src="${esc(ani.avatar)}" alt="">` : `<span>${esc(person[0])}</span>`}<i class="pf-tape" aria-hidden="true"></i>${OG.includes(person) ? SEAL : ''}</div>
-        <h2>${esc(person)}</h2>
+        <h2${worn.gradient ? ' class="pf-glow"' : ''}>${esc(person)}</h2>
         ${title ? `<div class="pf-title" title="${esc(title.hint ? 'Freigeschaltet: ' + title.hint : 'Titel')}">${esc(title.name)}</div>` : ''}
         ${choice.line ? `<p class="pf-line">„${esc(choice.line)}“${canClear ? '<button type="button" class="icon pf-line-x" aria-label="Satz entfernen" title="Satz entfernen">✕</button>' : ''}</p>` : ''}
       </div>

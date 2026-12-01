@@ -1,5 +1,6 @@
 import {solverOwner,solveWordle} from './wordle-solver.mjs';
 import {gameTaler} from '../../game-rewards.mjs';
+import {itemOf,cleanTitle,wearing} from '../../shop-core.mjs';
 import {AWARD_BONUS,AWARD_BONUS_CAP,BET_MIN,BET_MAX,BET_EARLY_MAX,BET_SHOWS,BET_LIMIT,betWindow,betLegOdds,betComboOdds,evaluateBetLeg,betsLockedSum} from '../../boerse-core.mjs';
 // Cloudflare Worker for Season Preview voting.
 // No browser-supplied member mapping, sheet range or anime row is trusted.
@@ -1691,6 +1692,79 @@ async function tarotPost(body,request,env,now){
  return {ok:true,card:meta};
 }
 
+// Taler-Shop (shop.html): its own balance, apart from the Börse: everything earned by taking part, over all seasons
+// (each season wallet's "earned"), minus what was bought. "shop:Name" = { owned: [ids], spent, wish: { frame, title,
+// gradient } }; what is worn travels in its metadata, so one list read gives every card. Ryo (BOARD_OWNER) can remove
+// a custom title that does not fit.
+async function shopEarned(env,person){
+ const store=awardsStore(env),keys=[];let cursor;
+ do{
+  const page=await store.list({prefix:'stock:',...(cursor&&{cursor})});
+  for(const k of page.keys||[])if(k.name.endsWith(':'+person))keys.push(k.name);
+  cursor=page.list_complete?null:page.cursor;
+ }while(cursor);
+ let earned=0;
+ for(const key of keys){const a=JSON.parse(await store.get(key)||'null');if(a)earned+=Number(earnedOf(a))||0;}
+ return cents(earned);
+}
+async function shopState(env,person){
+ const saved=JSON.parse(await awardsStore(env).get('shop:'+person)||'null')||{};
+ const owned=Array.isArray(saved.owned)?saved.owned.filter(id=>itemOf(id)):[];
+ return {owned,spent:Number(saved.spent)||0,wish:saved.wish||{}};
+}
+async function shopView(env,person){
+ const [earned,state]=await Promise.all([shopEarned(env,person),shopState(env,person)]);
+ return {person,earned,spent:state.spent,balance:cents(earned-state.spent),owned:state.owned,wearing:wearing(state.owned,state.wish)};
+}
+async function shopSave(env,person,state){
+ await awardsStore(env).put('shop:'+person,JSON.stringify(state),{metadata:wearing(state.owned,state.wish)});
+}
+async function shopPost(body,request,env){
+ const person=await verifiedPerson(request,env,body.person);
+ if(body.action==='clear-title'){
+  const target=str(body.target);
+  if(person!==BOARD_OWNER&&target!==person)fail(403,'Nur '+BOARD_OWNER+' kann den Titel von anderen entfernen.');
+  if(!AWARD_NAME.test(target))fail(400,'Ungültiger Name.');
+  const state=await shopState(env,target);
+  await shopSave(env,target,{...state,wish:{...state.wish,title:null}});
+  return {ok:true};
+ }
+ const state=await shopState(env,person);
+ if(body.action==='buy'){
+  const item=itemOf(str(body.item));
+  if(!item)fail(400,'Das gibt es im Shop nicht.');
+  if(state.owned.includes(item.id))fail(409,'Schon gekauft.');
+  const earned=await shopEarned(env,person);
+  if(earned-state.spent<item.price)fail(409,'Nicht genug Taler: '+Math.floor(earned-state.spent)+' von '+item.price+'.');
+  const next={...state,owned:[...state.owned,item.id],spent:cents(state.spent+item.price),
+   wish:{...state.wish,...(item.kind==='frame'&&{frame:item.id}),...(item.kind==='name'&&{gradient:true})}};
+  await shopSave(env,person,next);
+  return {ok:true,...await shopView(env,person)};
+ }
+ if(body.action==='wear'){
+  const wish={...state.wish};
+  if('frame' in body){const f=body.frame===null?null:str(body.frame);if(f&&!state.owned.includes(f))fail(403,'Diesen Rahmen hast du nicht.');wish.frame=f;}
+  if('gradient' in body)wish.gradient=!!body.gradient;
+  if('title' in body){
+   if(!state.owned.includes('title'))fail(403,'Erst den eigenen Titel kaufen.');
+   if(body.title===null||body.title==='')wish.title=null;
+   else{const t=cleanTitle(body.title);if(!t)fail(400,'Titel: höchstens 24 Zeichen, eine Zeile.');wish.title=t;}
+  }
+  await shopSave(env,person,{...state,wish});
+  return {ok:true,...await shopView(env,person)};
+ }
+ fail(400,'Unbekannte Aktion.');
+}
+async function shopWorn(env){
+ const store=awardsStore(env),out={};let cursor;
+ do{
+  const page=await store.list({prefix:'shop:',...(cursor&&{cursor})});
+  for(const k of page.keys||[])if(k.metadata&&typeof k.metadata==='object')out[k.name.slice(5)]=k.metadata;
+  cursor=page.list_complete?null:page.cursor;
+ }while(cursor);
+ return out;
+}
+
 const SOURCE_HEALTH_TTL_MS=30*60000;
 async function checkAniWorld(env){
  const now=Number(env.TEST_NOW)||Date.now(),key='source-health:aniworld';
@@ -1857,7 +1931,8 @@ const handler = {
 
    if(request.method==='GET'&&path==='/profiles'){
     await authorized(request,env);
-    return json({profiles:await profiles(env),owner:BOARD_OWNER},200,cors);
+    const [list,shop]=await Promise.all([profiles(env),shopWorn(env)]);
+    return json({profiles:list,shop,owner:BOARD_OWNER},200,cors);
    }
    if(request.method==='POST'&&path==='/profile'){
     const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
@@ -1877,6 +1952,20 @@ const handler = {
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     return json(await tarotPost(body,request,env,Number(env.TEST_NOW)||Date.now()),200,cors);
+   }
+
+   if(request.method==='GET'&&path==='/shop'){
+    await authorized(request,env);
+    const person=str(new URL(request.url).searchParams.get('person'));
+    if(!AWARD_NAME.test(person))fail(400,'Ungültiger Name.');
+    return json({...await shopView(env,person),owner:BOARD_OWNER},200,cors);
+   }
+   if(request.method==='POST'&&path==='/shop'){
+    const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(await shopPost(body,request,env),200,cors);
    }
 
    if(request.method==='POST'&&path==='/stocks/reset'){
@@ -2024,7 +2113,7 @@ const handler = {
 
 // Keep wallet updates, payout receipts, and Awards reveal state in one ordered,
 // strongly consistent store. Existing records are read from KV until first changed.
-const ledgerPaths = new Set(['/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
+const ledgerPaths = new Set(['/shop','/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
  '/awards/custom','/awards/custom/remove',
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
  '/announcements','/notify-prefs','/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
