@@ -20,7 +20,7 @@ function originHeaders(origin,env){
 // Never expose GROUP_ACCESS_CODE or Google service-account credentials to the static site.
 // Gastansicht: whoever has no group code at all may read what the community pages show (guest.js on the site).
 // Writing and anything personal (Pinnwand, notification settings, wallets, reports) still needs the code.
-const GUEST_READ=new Set(['/announcements','/profiles','/tarot','/club','/awards','/troddl','/troddl/market','/stocks','/stocks/flow']);
+const GUEST_READ=new Set(['/announcements','/tarot','/club','/awards','/troddl','/troddl/market','/stocks','/stocks/flow']);
 async function readable(request,env,path){
  if(request.method==='GET'&&GUEST_READ.has(path)&&!str(request.headers.get('X-Group-Code')))return true;
  return authorized(request,env);
@@ -1633,47 +1633,7 @@ async function boardDelete(body,request,env){
  return {ok:true};
 }
 
-// Profile (profil.html): what a person picks for their own card: a title (one of the site's list, by id), one line
-// about themselves, a favourite of the season (a show title) and a colour from the palette. One storage record per
-// person ("profile:Name"), the choice in its metadata, so one list read gives all cards and two people saving at
-// once never overwrite each other. Only the person saves their own; Ryo (BOARD_OWNER) can clear someone's line.
-const PROFILE_COLOURS=['#e8853a','#5aa9e6','#7cc58a','#c98ad8','#e6c25a','#e07a7a','#5ac2b8','#a99be6','#d99a6c','#8fb3d9'];
-async function profiles(env){
- const store=awardsStore(env),out={};let cursor;
- do{
-  const page=await store.list({prefix:'profile:',...(cursor&&{cursor})});
-  for(const k of page.keys||[])if(k.metadata&&typeof k.metadata==='object')out[k.name.slice(8)]=k.metadata;
-  cursor=page.list_complete?null:page.cursor;
- }while(cursor);
- return out;
-}
-function profileClean(raw){
- const title=str(raw?.title),line=typeof raw?.line==='string'?raw.line.replace(/\s+/g,' ').trim():'',fav=str(raw?.fav),colour=str(raw?.colour).toLowerCase();
- if(title&&!/^[a-z0-9-]{1,24}$/.test(title))fail(400,'Unbekannter Titel.');
- if([...line].length>120)fail(400,'Höchstens 120 Zeichen.');
- if(fav.length>160)fail(400,'Ungültiger Favorit.');
- if(colour&&!PROFILE_COLOURS.includes(colour))fail(400,'Unbekannte Farbe.');
- return {...(title&&{title}),...(line&&{line}),...(fav&&{fav}),...(colour&&{colour})};
-}
-async function profilePost(body,request,env,now){
- const person=await verifiedPerson(request,env,body.person),store=awardsStore(env);
- if(body.action==='clear-line'){
-  const target=str(body.target);
-  if(person!==BOARD_OWNER&&target!==person)fail(403,'Nur '+BOARD_OWNER+' kann den Satz von anderen entfernen.');
-  if(!AWARD_NAME.test(target))fail(400,'Ungültiger Name.');
-  const found=await store.getWithMetadata('profile:'+target);
-  if(!found?.metadata)return {ok:true};
-  const {line,...rest}=found.metadata;
-  await store.put('profile:'+target,'1',{metadata:{...rest,at:new Date(now).toISOString()}});
-  return {ok:true,profile:rest};
- }
- const profile={...profileClean(body.profile),at:new Date(now).toISOString()};
- if(new TextEncoder().encode(JSON.stringify(profile)).length>1000)fail(400,'Zu lang (viele Emojis zählen mehrfach). Bitte kürzen.');
- await store.put('profile:'+person,'1',{metadata:profile});
- return {ok:true,profile};
-}
-
-// Tarotkarten (profil.html, tarot.html): Ryo (BOARD_OWNER) can give anyone a card of his choice with its own picture.
+// Tarotkarten (tarot.html): Ryo (BOARD_OWNER) can give anyone a card of his choice with its own picture.
 // One storage record per person ("tarot:Name"): the picture is the value, card, credit and link travel in its metadata.
 // The list needs the group code; the pictures are public (an <img> sends no header), cached by their version.
 const TAROT_CARDS=['fool','magician','priestess','empress','emperor','hierophant','lovers','chariot','strength','hermit','wheel','justice','hanged','death','temperance','devil','tower','star','moon','sun','judgement','world'];
@@ -1784,16 +1744,6 @@ async function shopPost(body,request,env){
  }
  fail(400,'Unbekannte Aktion.');
 }
-async function shopWorn(env){
- const store=awardsStore(env),out={};let cursor;
- do{
-  const page=await store.list({prefix:'shop:',...(cursor&&{cursor})});
-  for(const k of page.keys||[])if(k.metadata&&typeof k.metadata==='object')out[k.name.slice(5)]=k.metadata;
-  cursor=page.list_complete?null:page.cursor;
- }while(cursor);
- return out;
-}
-
 const SOURCE_HEALTH_TTL_MS=30*60000;
 async function checkAniWorld(env){
  const now=Number(env.TEST_NOW)||Date.now(),key='source-health:aniworld';
@@ -1956,19 +1906,6 @@ const handler = {
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     return json(path==='/board'?await boardPost(body,request,env,Number(env.TEST_NOW)||Date.now()):await boardDelete(body,request,env),200,cors);
-   }
-
-   if(request.method==='GET'&&path==='/profiles'){
-    await readable(request,env,path);
-    const [list,shop]=await Promise.all([profiles(env),shopWorn(env)]);
-    return json({profiles:list,shop,owner:BOARD_OWNER},200,cors);
-   }
-   if(request.method==='POST'&&path==='/profile'){
-    const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
-    await authorized(request,env);
-    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
-    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
-    return json(await profilePost(body,request,env,Number(env.TEST_NOW)||Date.now()),200,cors);
    }
 
    if(request.method==='GET'&&path==='/tarot'){

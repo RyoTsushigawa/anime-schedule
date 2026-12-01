@@ -13,7 +13,7 @@ const get = (e, path, headers = {}) => worker.fetch(new Request('https://votes.t
 
 test('the helper: guests read what the pages show; the Pinnwand, settings and every write need the code', async () => {
   const e = env();
-  for (const path of ['/announcements', '/profiles', '/tarot', '/troddl', '/troddl/market', '/awards?season=Herbst%202040']) assert.equal(await get(e, path), 200, path);
+  for (const path of ['/announcements', '/tarot', '/troddl', '/troddl/market', '/awards?season=Herbst%202040']) assert.equal(await get(e, path), 200, path);
   for (const path of ['/board', '/notify-prefs?person=Ryo', '/hub-preferences?person=Ryo', '/reports']) assert.ok([401, 403].includes(await get(e, path)), path);
   assert.equal(await get(e, '/announcements', { 'X-Group-Code': 'WRONG-CODE-WRONG-CODE-1' }), 401, 'a wrong code is no guest');
   const post = await worker.fetch(new Request('https://votes.test/board', { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ person: 'Ryo', text: 'hi' }) }), e);

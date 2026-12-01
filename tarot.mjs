@@ -1,12 +1,12 @@
 // Tarotkarten (tarot.html): Ryo gives anyone a card of his choice with its own picture (stored on the votes helper,
 // /tarot). The picture is made smaller in the browser before it is sent. Everyone else sees nothing to change here.
-import { TAROT, RESERVED, peopleOf } from './profil-core.mjs';
+import { TAROT, RESERVED, peopleOf } from './tarot-core.mjs';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
 const CARDS = [...TAROT].sort((a, b) => a.no - b.no);
 let api = '', owner = 'Ryo', cards = {};
-// the cards built into the site (profil.mjs): shown until a card of one's own replaces them
+// the cards built into the site: shown until a card of one's own replaces them
 const BUILT_IN = { Ryo: 'tarot/star-shadow/04.jpg', Marvin: 'tarot/matcha/18.jpg' };
 
 async function request(path, body) {
@@ -40,7 +40,7 @@ function row(person) {
   const fixed = !own && RESERVED[person] && TAROT.find(c => c.id === RESERVED[person]);
   li.innerHTML = `<div class="tc-pic">${own ? `<img src="${api}/tarot/image?p=${encodeURIComponent(person)}&v=${encodeURIComponent(own.at)}" alt="">` : BUILT_IN[person] ? `<img src="${BUILT_IN[person]}" alt="">` : '<span>aus den Daten</span>'}</div>
     <div class="tc-fields">
-      <h2><a href="profil.html?p=${encodeURIComponent(person)}">${esc(person)}</a> <small>${own ? 'eigene Karte' : fixed ? 'fest eingebaut: ' + esc(fixed.name) : 'Karte aus den Daten'}</small></h2>
+      <h2>${esc(person)} <small>${own ? 'eigene Karte' : fixed ? 'fest eingebaut: ' + esc(fixed.name) : 'Karte aus den Daten'}</small></h2>
       <label>Karte<select name="card">${own ? '' : '<option value="" selected disabled>Karte wählen …</option>'}${CARDS.map(c => `<option value="${c.id}"${own?.card === c.id ? ' selected' : ''}>${ROMAN[c.no]} · ${esc(c.name)}</option>`).join('')}</select></label>
       <label>Bild<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
       <label>Quelle <small>(wer es gezeichnet hat)</small><input name="credit" maxlength="120" value="${esc(own?.credit || '')}" placeholder="Art: … · Werk"></label>

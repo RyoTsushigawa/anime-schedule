@@ -44,6 +44,17 @@ jobs:
           if [ -z "$id" ]; then echo "::error::KV namespace anime-awards not found or created"; exit 1; fi
           printf '\n[[kv_namespaces]]\nbinding = "AWARDS"\nid = "%s"\n' "$id" >> workers/season-votes/wrangler.toml
           tail -4 workers/season-votes/wrangler.toml
+      # the profile cards are gone (December 2026, to stay within the KV free plan): their records go too. Once
+      # nothing is left this lists one empty prefix per deploy; remove the step then.
+      - name: Remove the old profile cards' records (profile:*)
+        run: |
+          id=$(sed -n 's/^id = "\(.*\)"$/\1/p' workers/season-votes/wrangler.toml | tail -1)
+          npx --yes wrangler@4 kv key list --namespace-id "$id" --prefix "profile:" --remote > profile-keys.txt
+          node -e 'const s=require("fs").readFileSync("profile-keys.txt","utf8");const list=JSON.parse(s.slice(s.indexOf("["),s.lastIndexOf("]")+1));for(const k of list)console.log(k.name)' > profile-names.txt
+          echo "$(wc -l < profile-names.txt) profile records"
+          while IFS= read -r key; do
+            [ -n "$key" ] && npx --yes wrangler@4 kv key delete "$key" --namespace-id "$id" --remote
+          done < profile-names.txt
       - name: Deploy voting Worker
         run: npx --yes wrangler@4 deploy --config workers/season-votes/wrangler.toml
       - name: Apply Worker secrets

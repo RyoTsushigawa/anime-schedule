@@ -1,7 +1,7 @@
 // Taler-Shop (shop.html): frames, an own title and a name in a gradient for the profile card, paid from the shop
 // balance (everything earned by taking part, over all seasons; the Börse stays apart). Catalog: shop-core.mjs.
 import { ITEMS, TITLE_MAX } from './shop-core.mjs';
-import { SHARED_COLUMNS, peopleOf } from './profil-core.mjs';
+import { SHARED_COLUMNS, peopleOf } from './tarot-core.mjs';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const taler = n => Math.floor(n).toLocaleString('de-DE');
@@ -32,8 +32,7 @@ function draw(message = '') {
   };
   const group = (kind, head, sub) => `<h2 class="sh-h">${head} <small>${sub}</small></h2><ul class="sh-grid">${ITEMS.filter(i => i.kind === kind).map(card).join('')}</ul>`;
   $('shShop').innerHTML = `<div class="sh-top"><span class="sh-coin big" aria-hidden="true">T</span><div><b>${taler(state.balance)} Taler</b>
-      <small>${esc(person)} · verdient mit Spielen, Guckplan-Stimmen, Troddl, Club und Awards (${taler(state.earned)}), davon ausgegeben ${taler(state.spent)}. Die Börse bleibt davon unberührt.</small></div>
-      <a class="pill" href="profil.html?p=${encodeURIComponent(person)}">Zum Profil</a></div>
+      <small>${esc(person)} · verdient mit Spielen, Guckplan-Stimmen, Troddl, Club und Awards (${taler(state.earned)}), davon ausgegeben ${taler(state.spent)}. Die Börse bleibt davon unberührt.</small></div></div>
     ${message ? `<p class="sh-msg" role="status">${esc(message)}</p>` : ''}
     ${group('frame', 'Kartenrahmen', 'um deine Profilkarte; ohne Rahmen bleibt der Holo-Rand')}
     ${group('title', 'Eigener Titel', 'statt eines Titels aus der Liste')}

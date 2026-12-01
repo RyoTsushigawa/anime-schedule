@@ -1,6 +1,6 @@
 'use strict';
 // Gastansicht: without the group code on this device, the community pages (Börse, Season Club, Awards, Troddl,
-// Profile, Taler-Shop, Hub) can still be looked at. The votes helper answers their reads without the code;
+// Taler-Shop, Hub) can still be looked at. The votes helper answers their reads without the code;
 // everything that writes (vote, trade, bet, post, review, buy, edit) still needs it. Here: <html class="is-guest">
 // (style.css hides the action controls) and a short hint at the top of the page with a field for the code.
 (() => {

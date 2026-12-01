@@ -54,13 +54,10 @@ test('buying takes from the shop balance only, wearing needs ownership', async (
   assert.equal((await call(e, '/shop', { person: 'Marvin', action: 'wear', title: 'Hi' }, 'tok-MilkyWay95')).status, 403, 'a title has to be bought');
   assert.equal((await call(e, '/shop', { person: 'Marvin', action: 'buy', item: 'frame-gold' })).status, 403, 'only as yourself');
 });
-test('everyone sees what is worn with the profiles; Ryo can remove a title', async () => {
+test('Ryo can remove a title; no one else', async () => {
   const e = environment(); wallets(e);
   await call(e, '/shop', { person: 'Ryo', action: 'buy', item: 'title' });
   await call(e, '/shop', { person: 'Ryo', action: 'wear', title: 'Final Boss' });
-  const all = await call(e, '/profiles', null, '');
-  assert.equal(all.shop.Ryo.title, 'Final Boss');
   assert.equal((await call(e, '/shop', { person: 'Marvin', action: 'clear-title', target: 'Ryo' }, 'tok-MilkyWay95')).status, 403);
   assert.equal((await call(e, '/shop', { person: 'Ryo', action: 'clear-title', target: 'Ryo' })).status, 200);
-  assert.equal((await call(e, '/profiles', null, '')).shop.Ryo.title, null);
 });

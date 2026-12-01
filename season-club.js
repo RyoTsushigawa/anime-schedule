@@ -144,7 +144,7 @@ function drawDraftStandings(){
  });
  for(const [owner,ids] of teams){
   const box=document.createElement('article');box.className='club-team';
-  const title=document.createElement('strong');const who=document.createElement('a');who.href='profil.html?p='+encodeURIComponent(owner);who.className='club-who';who.textContent=owner;title.append('★ ',who);box.append(title);
+  const title=document.createElement('strong');const who=document.createElement('span');who.className='club-who';who.textContent=owner;title.append('★ ',who);box.append(title);
   if(Date.now()>=seasonStart(selectedSeason())){
    const score=document.createElement('span');score.className='club-score';
    const values=ids.map(id=>scoreCache.get(id)).filter(x=>x>0);
@@ -167,7 +167,7 @@ function drawDraftInfo(){
  else if(d.open)info.textContent='✦ Runde '+d.round+' von '+n+' · Picks bis '+berlinDate(lastDay(d.locks[d.round-1]),{weekday:'short',day:'numeric',month:'short'})+' 23:59 · Die Runde wird in der Nacht auf Dienstag ausgelost.';
  else info.textContent='🔒 Draft abgeschlossen · '+d.settled+' von '+n+' Runden ausgewertet.';
  const people=$('draftJoined');people.replaceChildren();
- for(const p of d.joined||[]){const pill=document.createElement('a');pill.href='profil.html?p='+encodeURIComponent(p);pill.className='club-who';pill.textContent='✓ '+p;people.append(pill);}
+ for(const p of d.joined||[]){const pill=document.createElement('span');pill.className='club-who';pill.textContent='✓ '+p;people.append(pill);}
  const rounds=$('draftRounds');rounds.replaceChildren();
  for(const r of [...(d.rounds||[])].reverse()){
   const box=document.createElement('details');box.className='club-round';box.open=r.round===d.settled;
