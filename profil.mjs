@@ -52,8 +52,9 @@ async function aniStats(names) {
 const DECKS = {
   'witch-hat': { credit: 'Art: Kamome Shirahama · Witch Hat Atelier', link: 'https://jumpichiban.com/en-jp/products/witch-hat-atelier-tarot-cards-22-types' },
   'star-shadow': { credit: 'Art: STAR影法師 (@starshadowmagic) · FGO Tarot', link: 'https://x.com/starshadowmagic' },
+  'matcha': { credit: 'Art: Matcha · Puella Magi Madoka Magica' },
 };
-const DECK_OF = { Ryo: 'star-shadow' };
+const DECK_OF = { Ryo: 'star-shadow', Marvin: 'matcha' };
 const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
 function tarotCard(card, person) {
   const deck = DECK_OF[person] || 'witch-hat', src = `tarot/${deck}/${String(card.no).padStart(2, '0')}.jpg`;
@@ -61,7 +62,7 @@ function tarotCard(card, person) {
   return `<figure class="pf-tarot">
       <div class="pf-tarot-card"><img src="${src}" alt="${esc(card.name)}" loading="lazy"><span class="pf-rank" title="Rang ${card.rank}">${card.rank}</span></div>
       <figcaption><b>${ROMAN[card.no]} · ${esc(card.name)}</b>${esc(card.why)}<small>${amount} ${esc(card.unit)}${card.next ? ` · noch ${Number(card.next.need).toLocaleString('de-DE')} bis Rang ${card.next.rank}` : ' · höchster Rang'}</small>
-      <a class="pf-credit" href="${DECKS[deck].link}" target="_blank" rel="noopener">${esc(DECKS[deck].credit)}</a></figcaption></figure>`;
+      ${DECKS[deck].link ? `<a class="pf-credit" href="${DECKS[deck].link}" target="_blank" rel="noopener">${esc(DECKS[deck].credit)}</a>` : `<span class="pf-credit">${esc(DECKS[deck].credit)}</span>`}</figcaption></figure>`;
 }
 // the stat wheel: six values, E (centre) to S (edge), in a golden ring like the card
 function statWheel(stats) {

@@ -83,6 +83,9 @@ test('tarot: one card per person, never twice, ranks E to S; Ryo keeps The Emper
     D: { career: career(60, 0, 0, 3), anilist: { count: 400, meanScore: 55, statuses: { COMPLETED: 200, DROPPED: 120 }, tags: { Isekai: 3 } } } };
   const out = assignTarot(data);
   assert.equal(out.Ryo.id, 'emperor', 'Ryo holds The Emperor, whatever the numbers say');
+  const withMarvin = assignTarot({ ...data, Marvin: { career: career(10, 0, 0, 2) } });
+  assert.equal(withMarvin.Marvin.id, 'moon', 'Marvin holds The Moon');
+  assert.ok(!Object.entries(withMarvin).some(([p, c]) => p !== 'Marvin' && c.id === 'moon'), 'no one else gets The Moon');
   const ids = Object.values(out).map(c => c.id);
   assert.equal(new Set(ids).size, ids.length, 'no card twice');
   assert.equal(Object.keys(out).length, 5, 'everyone gets a card');

@@ -182,7 +182,7 @@ export const TAROT = [
     value: (c, a) => share(a?.tags?.Isekai, a?.count), level: (c, a) => a?.tags?.Isekai },
 ];
 // the cards some people hold by choice (and that no one else can get)
-export const RESERVED = { Ryo: 'emperor' };
+export const RESERVED = { Ryo: 'emperor', Marvin: 'moon' };
 // the rank for an amount, and what is missing to the next one
 export function rankOf(at, level) {
   const n = Number(level) || 0, i = at.filter(x => n >= x).length;
