@@ -42,11 +42,12 @@ test('fun facts and watch types come from real data only', () => {
   assert.deepEqual(funFacts({}), []);
   const people = ['Marvin', 'Rei', 'Ryo'];
   const chronicle = { seasons: [{ plan: { people: ['MaRyo', 'Marius', 'Belly', 'Dennis', 'Rei (feat Rene)'] } }, { plan: { people: ['MaRyo', 'Terra', 'Rei'] } }] };
-  const order = memberOrder(chronicle, ['Zoe', 'Terra', 'Ryo']);
-  assert.deepEqual(order, ['Ryo', 'Marvin', 'Belly', 'Marius', 'Dennis', 'Rei', 'Terra', 'Zoe']);
+  const order = memberOrder(chronicle, ['Zoe', 'Terra', 'Rei', 'Ryo', 'Marvin', 'Belly', 'Marius']);
+  assert.deepEqual(order, ['Ryo', 'Marvin', 'Belly', 'Marius', 'Rei', 'Terra', 'Zoe'], 'Dennis left: no gap for him');
   assert.equal(memberNo('Ryo', order), '001');
   assert.equal(memberNo('Marius', order), '004');
-  assert.equal(memberNo('Zoe', order), '008', 'not in any Guckplan yet: at the end');
+  assert.equal(memberNo('Rei', order), '005');
+  assert.equal(memberNo('Zoe', order), '007', 'not in any Guckplan yet: at the end');
   assert.notEqual(colourOf('Ryo', people), colourOf('Marvin', people));
   assert.equal(colourOf('Ryo', people, '#7cc58a'), '#7cc58a', 'a chosen colour from the palette wins');
   assert.equal(colourOf('Ryo', people, 'red'), colourOf('Ryo', people));
