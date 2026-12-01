@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, careerOf, assignTarot, rankOf, statsOf, STATS, TAROT, RESERVED, TITLES, titlesFor, autoTitle, memberNo, memberOrder, seasonsBefore } from '../profil-core.mjs';
+import { peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, careerOf, assignTarot, rankOf, statsOf, seasonalOf, recordsOf, STATS, TAROT, RESERVED, TITLES, titlesFor, autoTitle, memberNo, memberOrder, seasonsBefore } from '../profil-core.mjs';
 // Profiles: a profile is a person, never a shared column (MaRyo = Ryo and Marvin).
 const profiles = { MaRyo: [{ provider: 'anilist', name: 'RyoTsushigawa' }, { provider: 'anilist', name: 'MilkyWay95' }, { provider: 'mal', name: 'RyoTsushigawa' }], Rei: [{ provider: 'anilist', name: 'ReiAni' }] };
 test('MaRyo is two people with their own accounts and one shared column', () => {
@@ -102,24 +102,28 @@ test('tarot: one card per person, never twice, ranks E to S; Ryo keeps The Emper
   assert.deepEqual(assignTarot(data), out, 'the same for everyone who looks');
   assert.ok(Object.values(assignTarot({ A: data.A, B: data.B }, RESERVED)).every(c => c.id !== 'emperor'), 'The Emperor is never handed out by the numbers');
 });
-test('stats: traits compared within the group, so everyone has their own shape', () => {
-  const c = (yes, late, alone, tri, maybe, contrarian) => ({ yes, late, alone, try: tri, maybe, contrarian, answers: yes + 20 });
-  const data = { A: { career: c(100, 50, 0, 1, 1, 0) }, B: { career: c(100, 5, 40, 1, 1, 0) }, C: { career: c(100, 0, 0, 30, 10, 20) },
-    D: { career: null, anilist: { genres: { Action: 10, Comedy: 10, Drama: 10 }, statuses: { COMPLETED: 90, DROPPED: 10 } } },
-    E: { career: null, anilist: { genres: { Action: 28, Comedy: 1, Drama: 1 }, statuses: { COMPLETED: 50, DROPPED: 50 } } } };
+test('stats: traits compared season by season, so joining later is no advantage', () => {
+  // two seasons: in the early one A watches late more than B and C; in the newer one everyone watches late and
+  // newcomer N no more than the rest. Compared over all seasons at once, N would look like the night owl.
+  const plan = (people, shows) => ({ plan: { people, shows } });
+  const times = (n, time, m) => Array.from({ length: n }, () => ({ time, weekday: 'mo', m }));
+  const early = { key: 'w20', ...plan(['A', 'B', 'C'], [...times(6, '23:00', ['yes', 'no', 'no']), ...times(10, '20:00', ['yes', 'yes', 'yes'])]) };
+  const late = { key: 'w21', ...plan(['A', 'B', 'C', 'N'], [...times(10, '23:00', ['yes', 'yes', 'yes', 'yes']), ...times(4, '20:00', ['yes', 'yes', 'yes', 'yes'])]) };
+  const seasonal = seasonalOf({ seasons: [early, late] });
+  assert.ok(seasonal.A.night > seasonal.N.night, 'A, not the newcomer, is the night owl');
+  const data = Object.fromEntries(Object.entries(seasonal).map(([p, s]) => [p, { career: null, anilist: null, seasonal: s }]));
   const st = statsOf(data);
-  assert.equal(st.A.night, 'S', 'the latest watcher has the most NIGHT OWL');
-  assert.equal(st.C.night, 'E');
-  assert.equal(st.B.solo, 'S');
-  assert.equal(st.C.explorer, 'S');
-  assert.equal(st.C.rebel, 'S');
-  assert.equal(st.D.variety, 'S', 'even genres: most variety');
-  assert.equal(st.E.finisher, 'E');
-  assert.equal(st.D.night, null, 'no Guckplan, no Guckplan traits');
-  // more of everything does not raise the letters: the shape stays the same
-  const twice = Object.fromEntries(Object.entries(data).map(([p, d]) => [p, { ...d, career: d.career && Object.fromEntries(Object.entries(d.career).map(([k, v]) => [k, v * 2])) }]));
-  assert.deepEqual(statsOf(twice), st);
-  assert.ok(!STATS.some(s => s.id === 'taste'), 'no stat that judges taste');
+  assert.equal(Object.keys(st.A).length, STATS.length);
+  assert.equal(STATS.length, 8);
+  // AniList traits: the most minutes is the most STAMINA, dropping a lot is the least FINISHER
+  const ani = { D: { anilist: { minutes: 900000, statuses: { COMPLETED: 90, DROPPED: 10 } } }, E: { anilist: { minutes: 1000, statuses: { COMPLETED: 50, DROPPED: 50 } } }, F: { anilist: { minutes: 5000, statuses: { COMPLETED: 70, DROPPED: 30 } } } };
+  const s2 = statsOf(ani);
+  assert.equal(s2.D.stamina, 'S');
+  assert.equal(s2.E.finisher, 'E');
+  assert.equal(s2.D.night, null, 'no Guckplan, no Guckplan traits');
+  assert.deepEqual(recordsOf(ani).stamina, 'D');
+  assert.equal(recordsOf({ X: ani.D, Y: ani.D }).stamina, undefined, 'a tie at the top holds no record');
+  assert.ok(!STATS.some(s => s.id === 'taste' || s.id === 'juggler'), 'no stat that judges taste or rewards an untidy list');
   assert.ok(STATS.every(s => s.hint && !/\p{Extended_Pictographic}/u.test(s.name)), 'a plain explanation, no emoji');
 });
 test('titles: free ones, earned ones, and the hardest earned one without a choice', () => {
@@ -130,7 +134,10 @@ test('titles: free ones, earned ones, and the hardest earned one without a choic
   assert.equal(fresh.filter(t => t.open).length, 5);
   assert.equal(autoTitle({ seasons: 1, yes: 4 }), null);
   assert.equal(autoTitle({ seasons: 16, yes: 120 }).name, 'Sensei');
-  assert.equal(autoTitle({ seasons: 16, yes: 450 }).name, 'Final Boss');
+  // Final Boss is a record now: lots of "Ja" alone is not enough, the most STAMINA is
+  assert.equal(autoTitle({ seasons: 21, yes: 450 }).name, 'Sensei');
+  assert.equal(autoTitle({ seasons: 21, yes: 450, records: ['stamina'] }).name, 'Final Boss');
+  assert.equal(TITLES.filter(t => t.record).length, STATS.length, 'one record title per stat');
   assert.ok(!TITLES.some(t => t.id === 'og'), 'OG is the seal on the photo, not a title');
   // one-of-a-kind: only Rei has (and sees) the Isekai truck title, and it is Rei's automatic one
   assert.equal(autoTitle({ person: 'Rei', seasons: 16, yes: 450 }).name, 'Isekai-Truck-Fahrer');
