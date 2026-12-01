@@ -72,7 +72,9 @@ export async function mountAnswers(host,door,dependencies={}){
    finally{busy=false;select.disabled=input.disabled=save.disabled=refresh.disabled=false;}
   });
   await load();
-  // the group's answers follow on their own while the door is open (every 20 seconds, not while typing or hidden)
-  const timer=setInterval(()=>{if(!host.isConnected){clearInterval(timer);return;}if(!doc.hidden&&!busy&&doc.activeElement!==input)load();},20000);
+  // no polling: every look lists the door's answers in Cloudflare KV (free plan: 1,000 lists a day for everything).
+  // New answers come with "Antworten aktualisieren", and when you come back to the tab after 10 minutes.
+  let at=Date.now();
+  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden&&host.isConnected&&!busy&&Date.now()-at>600000){at=Date.now();load();}});
  }catch(e){if(host.isConnected){status.textContent=e.message;const retry=element('button','Nochmal versuchen','pill');retry.type='button';retry.onclick=()=>{host.replaceChildren();mountAnswers(host,door,dependencies);};host.append(retry);}}
 }

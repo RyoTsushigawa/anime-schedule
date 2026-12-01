@@ -1625,7 +1625,7 @@ async function boardDelete(body,request,env){
  return {ok:true};
 }
 
-const SOURCE_HEALTH_TTL_MS=30*60000;
+const SOURCE_HEALTH_TTL_MS=120*60000;
 async function checkAniWorld(env){
  const now=Number(env.TEST_NOW)||Date.now(),key='source-health:aniworld';
  if(env.AWARDS){
@@ -1646,7 +1646,7 @@ async function checkAniWorld(env){
  const first=await probe();
  const aniworld=first==='down'?await probe():first;
  const result={checked:new Date(now).toISOString(),aniworld};
- if(env.AWARDS){try{await env.AWARDS.put(key,JSON.stringify(result),{expirationTtl:7200});}catch{}}
+ if(env.AWARDS){try{await env.AWARDS.put(key,JSON.stringify(result),{expirationTtl:10800});}catch{}}
  return result;
 }
 const NULIGA_BASE='https://hvberlin-handball.liga.nu/cgi-bin/WebObjects/';

@@ -6,9 +6,11 @@
   const readCode=()=>{
     try{return sessionStorage.getItem('previewGroupCode')||localStorage.getItem('previewGroupCode')||'';}catch{return '';}
   };
-  let running=false;
+  // each look lists the Pinnwand in Cloudflare KV (free plan: 1,000 lists a day for everything): at most every 30 minutes
+  let running=false,at=0;
+  const due=()=>Date.now()-at>30*60*1000;
   async function refresh(){
-    if(running)return;running=true;
+    if(running)return;running=true;at=Date.now();
     try{
       const code=readCode();
       if(!code){clear();return;}
@@ -33,8 +35,8 @@
     link.href=normalHref;link.title='Mein Hub öffnen';link.setAttribute('aria-label','Mein Hub');
   }
   refresh();
-  addEventListener('focus',refresh);
+  addEventListener('focus',()=>{if(due())refresh();});
   addEventListener('storage',event=>{if(event.key==='previewGroupCode')refresh();});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
-  setInterval(()=>{if(!document.hidden)refresh();},5*60*1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&due())refresh();});
+  setInterval(()=>{if(!document.hidden&&due())refresh();},5*60*1000);
 })();

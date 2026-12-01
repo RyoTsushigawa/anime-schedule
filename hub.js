@@ -1396,7 +1396,7 @@ async function boardRequest(path,body,person){
 }
 function loadBoard(force){
   // at most every two minutes, also after an error or a missing code (each redraw would ask again otherwise)
-  if(board.loading||(!force&&board.at&&Date.now()-board.at<2*60000))return;
+  if(board.loading||(!force&&board.at&&Date.now()-board.at<10*60000))return;
   board.loading=true;
   boardRequest('/board').then(d=>{board.data=d;board.error='';board.noCode=false;},e=>{board.error=e.message;})
     .finally(()=>{board.loading=false;board.at=Date.now();redrawBoard();});
@@ -1513,7 +1513,7 @@ const groupCode=()=>{try{return sessionStorage.getItem('previewGroupCode')||loca
 const groupCache=new Map();
 function groupData(key,path){
   const known=groupCache.get(key);
-  if(known&&(known.loading||Date.now()-known.at<5*60000))return known;
+  if(known&&(known.loading||Date.now()-known.at<15*60000))return known;
   const entry={loading:true,data:known?.data||null,error:'',noCode:false,at:Date.now()};groupCache.set(key,entry);
   (async()=>{
     const code=groupCode();
