@@ -474,6 +474,28 @@ function awardClosesAt(season){
  if(season.startsWith('Jahr '))return new Date(berlinMonthStart(Number(season.slice(5))+1,1)).toISOString();
  return stockWindow(season).to;
 }
+// Workers KV free plan: few list operations a day. A list of a prefix is kept 2 minutes in this isolate (the
+// ledger's Durable Object handles most reads, so nearly all of them share it); a write or delete through it
+// forgets the lists it touches at once. Gets and writes go straight through.
+const LIST_TTL=120000,listMemos=new WeakMap();
+function memoKV(kv){
+ if(!kv||typeof kv!=='object'||kv.memo)return kv;
+ if(!listMemos.has(kv))listMemos.set(kv,new Map());
+ const lists=listMemos.get(kv);
+ const forget=key=>{for(const [k,v] of lists)if(String(key).startsWith(v.prefix))lists.delete(k);};
+ return {memo:true,
+  get:(...a)=>kv.get(...a),
+  getWithMetadata:(...a)=>kv.getWithMetadata(...a),
+  put:async(key,...a)=>{forget(key);const r=await kv.put(key,...a);forget(key);return r;},
+  delete:async key=>{forget(key);const r=await kv.delete(key);forget(key);return r;},
+  list:async(options={})=>{
+   const k=JSON.stringify(options),hit=lists.get(k);
+   if(hit&&Date.now()-hit.at<LIST_TTL)return hit.value;
+   const value=await kv.list(options);
+   lists.set(k,{at:Date.now(),prefix:String(options.prefix||''),value});
+   return value;
+  }};
+}
 function awardsStore(env){
  if(!env.AWARDS)fail(503,'Die Awards-Abstimmung ist noch nicht eingerichtet.');
  return env.AWARDS;
@@ -2139,7 +2161,7 @@ export class WalletLedger {
   return job;
  }
  async handle(request) {
-  const storage = this.storage, legacy = this.env.AWARDS, staged = new Map();
+  const storage = this.storage, legacy = memoKV(this.env.AWARDS), staged = new Map();
   const isReset = key => key.startsWith('stock:') && storage.get('reset:'+key.split(':')[1]);
   const store = {
    async get(key) {
@@ -2215,7 +2237,7 @@ export default {
   const readOnly=request.method==='GET'&&['/announcements','/notify-prefs','/board','/awards'].includes(path);
   if(env.WALLET_LEDGER && request.method!=='OPTIONS' && ledgerPaths.has(path) && !readOnly)
    return env.WALLET_LEDGER.get(env.WALLET_LEDGER.idFromName('anime-boerse')).fetch(request);
-  return handler.fetch(request,env);
+  return handler.fetch(request,{...env,AWARDS:memoKV(env.AWARDS)});
  }
 };
 
