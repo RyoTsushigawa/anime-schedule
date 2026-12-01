@@ -149,3 +149,35 @@
 .tc-actions{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;align-items:center}
 .tc-msg{margin-right:auto;font-size:12px;color:var(--muted)}
 @media (max-width:600px){.tc-row{grid-template-columns:80px minmax(0,1fr)}.tc-pic{width:80px}.tc-fields{grid-template-columns:1fr}}
+/* Taler-Shop: the frames and the gradient name on the profile card (shop-core.mjs) */
+.pf.frame-gold{padding:4px;animation:none;background:linear-gradient(150deg,#e9cf86,#a8823a 45%,#f3dc9a 60%,#8c6a2a)}
+.pf.frame-neon{padding:2px;animation:none;background:#8fe3cf;box-shadow:0 0 16px #8fe3cf,0 0 42px color-mix(in srgb,#8fe3cf 45%,transparent)}
+.pf.frame-sakura{padding:5px;animation:none;background:repeating-linear-gradient(45deg,#f2a7d8 0 10px,#ffd1e3 10px 20px)}
+.pf.frame-midnight{padding:5px;animation:none;background:radial-gradient(circle,#fff6 1px,transparent 1.6px) 0 0/18px 18px,linear-gradient(160deg,#2a3b7a,#0b1028)}
+.pf h2.pf-glow{background:linear-gradient(90deg,#ffe08a,#f2a7d8,#8fe3cf,#5aa9e6);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+/* the shop page (shop.html) */
+.sh-main{max-width:960px}
+.sh-coin{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font:900 10px/1 Georgia,serif;color:#5a3a02;background:radial-gradient(circle at 35% 30%,#fff6cf,#f0c44c 45%,#9c6a0e)}
+.sh-coin.big{width:52px;height:52px;font-size:22px;box-shadow:0 6px 14px rgba(0,0,0,.4),inset 0 0 0 3px rgba(255,255,255,.35);flex:none}
+.sh-top{display:flex;align-items:center;gap:16px;padding:18px 22px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 18%,var(--card)),var(--card))}
+.sh-top>div{flex:1;min-width:0}.sh-top b{font-size:26px;display:block}.sh-top small{font-size:12px;color:var(--muted)}
+.sh-msg{margin:12px 0 0;font-size:13px;color:var(--text)}
+.sh-h{margin:22px 0 10px;font-size:15px}.sh-h small{font-size:12px;font-weight:500;color:var(--muted);margin-left:6px}
+.sh-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.sh-item{min-width:0;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:14px;display:grid;gap:8px;justify-items:center;text-align:center;align-content:start}
+.sh-item.owned{border-color:color-mix(in srgb,#7cc58a 55%,var(--line))}
+.sh-item b{font-size:14px}.sh-item small{font-size:11.5px;color:var(--muted);line-height:1.35}
+.sh-prev{width:100%;height:110px;border-radius:12px;background:var(--bg);display:grid;place-items:center;overflow:hidden}
+.sh-frame{width:64px;height:88px;border-radius:9px;padding:4px;box-sizing:border-box}.sh-frame i{display:block;width:100%;height:100%;border-radius:6px;background:#1c2029}
+.sh-frame.frame-gold{background:linear-gradient(150deg,#e9cf86,#a8823a 45%,#f3dc9a 60%,#8c6a2a)}
+.sh-frame.frame-neon{padding:2px;background:#8fe3cf;box-shadow:0 0 14px #8fe3cf}
+.sh-frame.frame-sakura{background:repeating-linear-gradient(45deg,#f2a7d8 0 6px,#ffd1e3 6px 12px)}
+.sh-frame.frame-midnight{background:radial-gradient(circle,#fff6 1px,transparent 1.6px) 0 0/10px 10px,linear-gradient(160deg,#2a3b7a,#0b1028)}
+.sh-banner{font:800 11px system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#10131a;background:var(--accent);padding:7px 14px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-glow{font:900 30px system-ui,sans-serif;letter-spacing:-.03em;background:linear-gradient(90deg,#ffe08a,#f2a7d8,#8fe3cf,#5aa9e6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sh-buy{gap:6px;border-color:#f3dc9a;background:color-mix(in srgb,#f0c44c 14%,var(--card))}
+.sh-buy:disabled{opacity:.45;cursor:not-allowed}
+.sh-wear.on{border-color:#7cc58a;background:color-mix(in srgb,#7cc58a 16%,var(--card))}
+.sh-title{display:grid;gap:6px;width:100%}.sh-title input{flex:1;min-width:0;font:inherit;font-size:12.5px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:6px 8px}
+.sh-foot{font-size:12px;color:var(--muted);margin:20px 0 0}
+@media (max-width:760px){.sh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sh-top{flex-wrap:wrap}}
