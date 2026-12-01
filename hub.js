@@ -1452,7 +1452,7 @@ function renderBoard(panel){
     const li=el('li','hub-board-note');
     const avatar=withPicture(el('span','hub-avatar',String(n.person||'?').charAt(0).toUpperCase()),n.person);avatar.style.setProperty('--p',boardColor(n.person));avatar.setAttribute('aria-hidden','true');
     const meta=el('span','hub-board-meta');
-    const who=el('a','hub-who',n.person);who.href='profil.html?p='+encodeURIComponent(n.person);const author=el('b','');author.append(who);meta.append(author,el('span','',boardWhen(n.at)),el('span','hub-board-until',boardUntilLabel(n.until)));
+    const who=el('span','hub-who',n.person);const author=el('b','');author.append(who);meta.append(author,el('span','',boardWhen(n.at)),el('span','hub-board-until',boardUntilLabel(n.until)));
     const players=boardPlayers();
     if(person&&(n.person===person||players.includes(n.person)||person===owner)){
       const del=el('button','hub-board-del',board.confirm===n.id?'Wirklich löschen?':'Löschen');del.type='button';
@@ -1593,7 +1593,7 @@ function renderBoerse(panel){
   }else panel.append(el('p','hub-widget-muted',ranking.length?'Du hast in dieser Season noch nicht gehandelt.':'In dieser Season hat noch niemand gehandelt.'));
   if(ranking.length){
     const top=el('ol','hub-boerse-top');
-    for(const [i,r] of ranking.slice(0,3).entries()){const li=el('li',players.includes(r.person)?'is-me':'');const p=r.profit??r.value-cash;const who=el('a','hub-who',r.person);who.href='profil.html?p='+encodeURIComponent(r.person);const name=el('span','',(i+1)+'. ');name.append(who);li.append(name,el('b','',(p<0?'−':'+')+taler(Math.abs(p))));top.append(li);}
+    for(const [i,r] of ranking.slice(0,3).entries()){const li=el('li',players.includes(r.person)?'is-me':'');const p=r.profit??r.value-cash;const who=el('span','hub-who',r.person);const name=el('span','',(i+1)+'. ');name.append(who);li.append(name,el('b','',(p<0?'−':'+')+taler(Math.abs(p))));top.append(li);}
     panel.append(top);
   }
 }

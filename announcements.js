@@ -6,7 +6,8 @@
 // Only Ryo (confirmed by his AniList/MAL login) sees "+ Neu", edit and delete for Ankündigungen.
 (() => {
   const OWNER = 'Ryo', OWNER_ACCOUNT = 'ryotsushigawa', SHARED = { MaRyo: ['Ryo', 'Marvin'] };
-  const home = document.querySelector('.header-hub') || document.querySelector('header .tool-links');
+  // next to the house icon (Plan), before the links (Hub, Profile), else at the end of the header bar (every other page)
+  const home = document.querySelector('.header-hub') || document.querySelector('header .tool-links') || document.querySelector('header .bar');
   if (!home || typeof NotifyCore === 'undefined') return;
   const N = NotifyCore;
   const get = key => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -37,7 +38,7 @@
   bell.type = 'button'; bell.className = 'header-nav-link header-ann'; bell.hidden = true;
   bell.setAttribute('aria-haspopup', 'dialog'); bell.setAttribute('aria-expanded', 'false');
   bell.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="header-ann-dot" hidden></i>';
-  home.before(bell);
+  if (home.matches('.bar')) home.append(bell); else home.before(bell);
   const pop = document.createElement('div');
   pop.className = 'ann-pop'; pop.hidden = true; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Benachrichtigungen');
   document.body.append(pop);
@@ -129,7 +130,7 @@
       if (c && Date.now() - c.at < FRESH && c.who === (ownerLogin() ? OWNER + '*' : '') + me()) {
         owner = ownerLogin(); person = me(); prefs = N.merge(c.prefs); announcements = c.announcements || []; personal = c.personal || [];
         if (!api) api = c.api || '';
-        mark(); if (!pop.hidden) draw(); return;
+        mark(); showBar(); if (!pop.hidden) draw(); return;
       }
     }
     if (!api) {
@@ -148,7 +149,28 @@
     await loadPersonal().catch(() => { personal = []; });
     put(CACHE, JSON.stringify({ at: Date.now(), who: (owner ? OWNER + '*' : '') + person, api, prefs, announcements, personal }));
     mark();
+    showBar();
     if (!pop.hidden) draw();
+  }
+  // a new announcement once as a bar under the header, on whichever page someone opens first; "Ansehen" or ✕ and
+  // it does not come back (it stays in the bell). Only what started in the last week, so newcomers aren't flooded.
+  const BAR = 'ann.bar';
+  function showBar() {
+    document.querySelector('.ann-bar')?.remove();
+    let gone = new Set(); try { gone = new Set(JSON.parse(get(BAR) || '[]')); } catch {}
+    const today = N.berlinDay(Date.now()), week = N.berlinDay(Date.now() - 6 * 86400000);
+    const a = N.curated(prefs, announcements, editor() || !!owner).find(x => !gone.has(x.id) && (!x.from || x.from <= today) && (!x.until || x.until >= today)
+      && (x.from || String(x.at || '').slice(0, 10)) >= week);
+    const header = document.querySelector('body > header');
+    if (!a || !header) return;
+    const bar = document.createElement('div');
+    bar.className = 'ann-bar';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = `<div><small class="ann-kind">${a.from === today ? 'Ab heute' : a.kind === 'feature' ? 'Neues Feature' : 'Neu'}</small><span class="ann-bar-text"><b>${esc(a.title)}</b>${a.text ? `<span>${esc(a.text)}</span>` : ''}</span>${a.link ? `<a class="pill" href="${esc(a.link)}">Ansehen</a>` : ''}<button type="button" class="icon" aria-label="Ausblenden">✕</button></div>`;
+    const close = () => { put(BAR, JSON.stringify([...gone, a.id].slice(-100))); bar.remove(); };
+    bar.querySelector('button').addEventListener('click', close);
+    bar.querySelector('a')?.addEventListener('click', close);
+    header.after(bar);
   }
   const forget = () => { try { localStorage.removeItem(CACHE); } catch {} };
   function listView() {

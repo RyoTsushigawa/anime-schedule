@@ -106,8 +106,6 @@ const personColor = new Map();
 const rememberColors = plans => {
 for (const plan of plans) for (const [name, c] of Object.entries(plan?.colors || {})) personColor.set(name, c);
 };
-// a person's name that leads to their profile card (MaRyo: the profile page asks which of the two)
-const profileLink = p => `<a class="who-link" href="profil.html?p=${encodeURIComponent(p)}" data-return>${esc(p)}</a>`;
 function personStyle(name) {
 const c = personColor.get(name);
 if (!/^#[0-9a-f]{6}$/.test(c || '')) return '';

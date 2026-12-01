@@ -1,6 +1,5 @@
 import {solverOwner,solveWordle} from './wordle-solver.mjs';
 import {gameTaler} from '../../game-rewards.mjs';
-import {itemOf,cleanTitle,wearing} from '../../shop-core.mjs';
 import {AWARD_BONUS,AWARD_BONUS_CAP,BET_MIN,BET_MAX,BET_EARLY_MAX,BET_SHOWS,BET_LIMIT,betWindow,betLegOdds,betComboOdds,evaluateBetLeg,betsLockedSum} from '../../boerse-core.mjs';
 // Cloudflare Worker for Season Preview voting.
 // No browser-supplied member mapping, sheet range or anime row is trusted.
@@ -467,6 +466,28 @@ function awardClosesAt(season){
  if(season.startsWith('Jahr '))return new Date(berlinMonthStart(Number(season.slice(5))+1,1)).toISOString();
  return stockWindow(season).to;
 }
+// Workers KV free plan: few list operations a day. A list of a prefix is kept 2 minutes in this isolate (the
+// ledger's Durable Object handles most reads, so nearly all of them share it); a write or delete through it
+// forgets the lists it touches at once. Gets and writes go straight through.
+const LIST_TTL=120000,listMemos=new WeakMap();
+function memoKV(kv){
+ if(!kv||typeof kv!=='object'||kv.memo)return kv;
+ if(!listMemos.has(kv))listMemos.set(kv,new Map());
+ const lists=listMemos.get(kv);
+ const forget=key=>{for(const [k,v] of lists)if(String(key).startsWith(v.prefix))lists.delete(k);};
+ return {memo:true,
+  get:(...a)=>kv.get(...a),
+  getWithMetadata:(...a)=>kv.getWithMetadata(...a),
+  put:async(key,...a)=>{forget(key);const r=await kv.put(key,...a);forget(key);return r;},
+  delete:async key=>{forget(key);const r=await kv.delete(key);forget(key);return r;},
+  list:async(options={})=>{
+   const k=JSON.stringify(options),hit=lists.get(k);
+   if(hit&&Date.now()-hit.at<LIST_TTL)return hit.value;
+   const value=await kv.list(options);
+   lists.set(k,{at:Date.now(),prefix:String(options.prefix||''),value});
+   return value;
+  }};
+}
 function awardsStore(env){
  if(!env.AWARDS)fail(503,'Die Awards-Abstimmung ist noch nicht eingerichtet.');
  return env.AWARDS;
@@ -712,7 +733,7 @@ function settled(a,today){
 }
 const accountValue=(a,prices)=>cents((a.cash??STOCK_CASH)+(a.pending||[]).reduce((n,p)=>n+p.amount,0)+betsLockedSum(a)+Object.entries(a.holdings||{}).reduce((n,[t,c])=>n+c*(prices.get(t)??100),0));
 // Multi-season Börse: one Depot for all seasons. A new season brings +1000 Taler; from the season before at most
-// STOCK_CARRY Taler in cash go along (no snowballing), the rest stays there as the Tresor (prestige, later the shop).
+// STOCK_CARRY Taler in cash go along (no snowballing), the rest stays there as the Tresor (prestige).
 // When a season is over, each share still held:
 //  - of a show that goes on (a 2-cour listed in the next season too): moves along and keeps trading there;
 //  - marked as Sammlerstück: stays as a frozen collectible (last close), shown on the profile, part of the Tresor;
@@ -1604,167 +1625,6 @@ async function boardDelete(body,request,env){
  return {ok:true};
 }
 
-// Profile (profil.html): what a person picks for their own card: a title (one of the site's list, by id), one line
-// about themselves, a favourite of the season (a show title) and a colour from the palette. One storage record per
-// person ("profile:Name"), the choice in its metadata, so one list read gives all cards and two people saving at
-// once never overwrite each other. Only the person saves their own; Ryo (BOARD_OWNER) can clear someone's line.
-const PROFILE_COLOURS=['#e8853a','#5aa9e6','#7cc58a','#c98ad8','#e6c25a','#e07a7a','#5ac2b8','#a99be6','#d99a6c','#8fb3d9'];
-async function profiles(env){
- const store=awardsStore(env),out={};let cursor;
- do{
-  const page=await store.list({prefix:'profile:',...(cursor&&{cursor})});
-  for(const k of page.keys||[])if(k.metadata&&typeof k.metadata==='object')out[k.name.slice(8)]=k.metadata;
-  cursor=page.list_complete?null:page.cursor;
- }while(cursor);
- return out;
-}
-function profileClean(raw){
- const title=str(raw?.title),line=typeof raw?.line==='string'?raw.line.replace(/\s+/g,' ').trim():'',fav=str(raw?.fav),colour=str(raw?.colour).toLowerCase();
- if(title&&!/^[a-z0-9-]{1,24}$/.test(title))fail(400,'Unbekannter Titel.');
- if([...line].length>120)fail(400,'Höchstens 120 Zeichen.');
- if(fav.length>160)fail(400,'Ungültiger Favorit.');
- if(colour&&!PROFILE_COLOURS.includes(colour))fail(400,'Unbekannte Farbe.');
- return {...(title&&{title}),...(line&&{line}),...(fav&&{fav}),...(colour&&{colour})};
-}
-async function profilePost(body,request,env,now){
- const person=await verifiedPerson(request,env,body.person),store=awardsStore(env);
- if(body.action==='clear-line'){
-  const target=str(body.target);
-  if(person!==BOARD_OWNER&&target!==person)fail(403,'Nur '+BOARD_OWNER+' kann den Satz von anderen entfernen.');
-  if(!AWARD_NAME.test(target))fail(400,'Ungültiger Name.');
-  const found=await store.getWithMetadata('profile:'+target);
-  if(!found?.metadata)return {ok:true};
-  const {line,...rest}=found.metadata;
-  await store.put('profile:'+target,'1',{metadata:{...rest,at:new Date(now).toISOString()}});
-  return {ok:true,profile:rest};
- }
- const profile={...profileClean(body.profile),at:new Date(now).toISOString()};
- if(new TextEncoder().encode(JSON.stringify(profile)).length>1000)fail(400,'Zu lang (viele Emojis zählen mehrfach). Bitte kürzen.');
- await store.put('profile:'+person,'1',{metadata:profile});
- return {ok:true,profile};
-}
-
-// Tarotkarten (profil.html, tarot.html): Ryo (BOARD_OWNER) can give anyone a card of his choice with its own picture.
-// One storage record per person ("tarot:Name"): the picture is the value, card, credit and link travel in its metadata.
-// The list needs the group code; the pictures are public (an <img> sends no header), cached by their version.
-const TAROT_CARDS=['fool','magician','priestess','empress','emperor','hierophant','lovers','chariot','strength','hermit','wheel','justice','hanged','death','temperance','devil','tower','star','moon','sun','judgement','world'];
-const TAROT_TYPES={'image/jpeg':1,'image/png':1,'image/webp':1},TAROT_MAX_BYTES=1500000;
-async function tarotImage(name,env){
- const target=str(name);
- if(!AWARD_NAME.test(target))return new Response('Ungültiger Name.',{status:400});
- const found=await awardsStore(env).getWithMetadata('tarot:'+target,{type:'arrayBuffer'});
- if(!found?.value)return new Response('Keine Karte.',{status:404});
- return new Response(found.value,{status:200,headers:{'Content-Type':found.metadata?.type||'image/jpeg','Cache-Control':'public, max-age=604800','X-Content-Type-Options':'nosniff'}});
-}
-async function tarotList(env){
- const store=awardsStore(env),out={};let cursor;
- do{
-  const page=await store.list({prefix:'tarot:',...(cursor&&{cursor})});
-  for(const k of page.keys||[])if(k.metadata&&typeof k.metadata==='object')out[k.name.slice(6)]=k.metadata;
-  cursor=page.list_complete?null:page.cursor;
- }while(cursor);
- return out;
-}
-async function tarotPost(body,request,env,now){
- const person=await verifiedPerson(request,env,body.person);
- if(person!==BOARD_OWNER)fail(403,'Tarotkarten vergibt nur '+BOARD_OWNER+'.');
- const target=str(body.target);
- if(!AWARD_NAME.test(target))fail(400,'Ungültiger Name.');
- const store=awardsStore(env);
- if(body.action==='remove'){await store.delete('tarot:'+target);return {ok:true};}
- const card=str(body.card),credit=str(body.credit),link=str(body.link);
- if(!TAROT_CARDS.includes(card))fail(400,'Unbekannte Karte.');
- if(credit.length>120||/[<>]/.test(credit))fail(400,'Quellenangabe höchstens 120 Zeichen.');
- if(link&&(!/^https:\/\/[^\s<>"]+$/.test(link)||link.length>300))fail(400,'Der Link muss mit https:// beginnen.');
- const m=/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image||''));
- const found=await store.getWithMetadata('tarot:'+target,{type:'arrayBuffer'});
- let bytes,type;
- if(m){
-  type=m[1];if(!TAROT_TYPES[type])fail(400,'Nur JPEG, PNG oder WebP.');
-  const bin=atob(m[2]);if(bin.length>TAROT_MAX_BYTES)fail(413,'Das Bild ist zu groß (höchstens 1,5 MB).');
-  bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
- }else{
-  if(!found?.value)fail(400,'Bitte ein Bild wählen.');
-  bytes=found.value;type=found.metadata?.type||'image/jpeg';
- }
- const meta={card,type,at:new Date(now).toISOString(),...(credit&&{credit}),...(link&&{link})};
- await store.put('tarot:'+target,bytes,{metadata:meta});
- return {ok:true,card:meta};
-}
-
-// Taler-Shop (shop.html): its own balance, apart from the Börse: everything earned by taking part, over all seasons
-// (each season wallet's "earned"), minus what was bought. "shop:Name" = { owned: [ids], spent, wish: { frame, title,
-// gradient } }; what is worn travels in its metadata, so one list read gives every card. Ryo (BOARD_OWNER) can remove
-// a custom title that does not fit.
-async function shopEarned(env,person){
- const store=awardsStore(env),keys=[];let cursor;
- do{
-  const page=await store.list({prefix:'stock:',...(cursor&&{cursor})});
-  for(const k of page.keys||[])if(k.name.endsWith(':'+person))keys.push(k.name);
-  cursor=page.list_complete?null:page.cursor;
- }while(cursor);
- let earned=0;
- for(const key of keys){const a=JSON.parse(await store.get(key)||'null');if(a)earned+=Number(earnedOf(a))||0;}
- return cents(earned);
-}
-async function shopState(env,person){
- const saved=JSON.parse(await awardsStore(env).get('shop:'+person)||'null')||{};
- const owned=Array.isArray(saved.owned)?saved.owned.filter(id=>itemOf(id)):[];
- return {owned,spent:Number(saved.spent)||0,wish:saved.wish||{}};
-}
-async function shopView(env,person){
- const [earned,state]=await Promise.all([shopEarned(env,person),shopState(env,person)]);
- return {person,earned,spent:state.spent,balance:cents(earned-state.spent),owned:state.owned,wearing:wearing(state.owned,state.wish)};
-}
-async function shopSave(env,person,state){
- await awardsStore(env).put('shop:'+person,JSON.stringify(state),{metadata:wearing(state.owned,state.wish)});
-}
-async function shopPost(body,request,env){
- const person=await verifiedPerson(request,env,body.person);
- if(body.action==='clear-title'){
-  const target=str(body.target);
-  if(person!==BOARD_OWNER&&target!==person)fail(403,'Nur '+BOARD_OWNER+' kann den Titel von anderen entfernen.');
-  if(!AWARD_NAME.test(target))fail(400,'Ungültiger Name.');
-  const state=await shopState(env,target);
-  await shopSave(env,target,{...state,wish:{...state.wish,title:null}});
-  return {ok:true};
- }
- const state=await shopState(env,person);
- if(body.action==='buy'){
-  const item=itemOf(str(body.item));
-  if(!item)fail(400,'Das gibt es im Shop nicht.');
-  if(state.owned.includes(item.id))fail(409,'Schon gekauft.');
-  const earned=await shopEarned(env,person);
-  if(earned-state.spent<item.price)fail(409,'Nicht genug Taler: '+Math.floor(earned-state.spent)+' von '+item.price+'.');
-  const next={...state,owned:[...state.owned,item.id],spent:cents(state.spent+item.price),
-   wish:{...state.wish,...(item.kind==='frame'&&{frame:item.id}),...(item.kind==='name'&&{gradient:true})}};
-  await shopSave(env,person,next);
-  return {ok:true,...await shopView(env,person)};
- }
- if(body.action==='wear'){
-  const wish={...state.wish};
-  if('frame' in body){const f=body.frame===null?null:str(body.frame);if(f&&!state.owned.includes(f))fail(403,'Diesen Rahmen hast du nicht.');wish.frame=f;}
-  if('gradient' in body)wish.gradient=!!body.gradient;
-  if('title' in body){
-   if(!state.owned.includes('title'))fail(403,'Erst den eigenen Titel kaufen.');
-   if(body.title===null||body.title==='')wish.title=null;
-   else{const t=cleanTitle(body.title);if(!t)fail(400,'Titel: höchstens 24 Zeichen, eine Zeile.');wish.title=t;}
-  }
-  await shopSave(env,person,{...state,wish});
-  return {ok:true,...await shopView(env,person)};
- }
- fail(400,'Unbekannte Aktion.');
-}
-async function shopWorn(env){
- const store=awardsStore(env),out={};let cursor;
- do{
-  const page=await store.list({prefix:'shop:',...(cursor&&{cursor})});
-  for(const k of page.keys||[])if(k.metadata&&typeof k.metadata==='object')out[k.name.slice(5)]=k.metadata;
-  cursor=page.list_complete?null:page.cursor;
- }while(cursor);
- return out;
-}
-
 const SOURCE_HEALTH_TTL_MS=30*60000;
 async function checkAniWorld(env){
  const now=Number(env.TEST_NOW)||Date.now(),key='source-health:aniworld';
@@ -1827,9 +1687,6 @@ async function scoutNuLiga(request,env,cors){
 }
 const handler = {
  async fetch(request,env){
-  // a tarot picture: loaded by an <img>, which sends no Origin; public, cached by its version (?v=)
-  const at=new URL(request.url);
-  if(request.method==='GET'&&at.pathname.replace(/\/$/,'')==='/tarot/image')return tarotImage(at.searchParams.get('p'),env);
   const origin=request.headers.get('Origin')||'';
   const cors=originHeaders(origin,env);
   if(!cors)return json({error:'Origin nicht zugelassen.'},403);
@@ -1927,45 +1784,6 @@ const handler = {
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     return json(path==='/board'?await boardPost(body,request,env,Number(env.TEST_NOW)||Date.now()):await boardDelete(body,request,env),200,cors);
-   }
-
-   if(request.method==='GET'&&path==='/profiles'){
-    await authorized(request,env);
-    const [list,shop]=await Promise.all([profiles(env),shopWorn(env)]);
-    return json({profiles:list,shop,owner:BOARD_OWNER},200,cors);
-   }
-   if(request.method==='POST'&&path==='/profile'){
-    const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
-    await authorized(request,env);
-    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
-    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
-    return json(await profilePost(body,request,env,Number(env.TEST_NOW)||Date.now()),200,cors);
-   }
-
-   if(request.method==='GET'&&path==='/tarot'){
-    await authorized(request,env);
-    return json({cards:await tarotList(env),owner:BOARD_OWNER},200,cors);
-   }
-   if(request.method==='POST'&&path==='/tarot'){
-    const raw=await request.text();if(raw.length>2100000)fail(413,'Anfrage zu groß.');
-    await authorized(request,env);
-    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
-    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
-    return json(await tarotPost(body,request,env,Number(env.TEST_NOW)||Date.now()),200,cors);
-   }
-
-   if(request.method==='GET'&&path==='/shop'){
-    await authorized(request,env);
-    const person=str(new URL(request.url).searchParams.get('person'));
-    if(!AWARD_NAME.test(person))fail(400,'Ungültiger Name.');
-    return json({...await shopView(env,person),owner:BOARD_OWNER},200,cors);
-   }
-   if(request.method==='POST'&&path==='/shop'){
-    const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
-    await authorized(request,env);
-    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
-    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
-    return json(await shopPost(body,request,env),200,cors);
    }
 
    if(request.method==='POST'&&path==='/stocks/reset'){
@@ -2113,7 +1931,7 @@ const handler = {
 
 // Keep wallet updates, payout receipts, and Awards reveal state in one ordered,
 // strongly consistent store. Existing records are read from KV until first changed.
-const ledgerPaths = new Set(['/shop','/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
+const ledgerPaths = new Set(['/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
  '/awards/custom','/awards/custom/remove',
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
  '/announcements','/notify-prefs','/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
@@ -2132,7 +1950,7 @@ export class WalletLedger {
   return job;
  }
  async handle(request) {
-  const storage = this.storage, legacy = this.env.AWARDS, staged = new Map();
+  const storage = this.storage, legacy = memoKV(this.env.AWARDS), staged = new Map();
   const isReset = key => key.startsWith('stock:') && storage.get('reset:'+key.split(':')[1]);
   const store = {
    async get(key) {
@@ -2208,7 +2026,7 @@ export default {
   const readOnly=request.method==='GET'&&['/announcements','/notify-prefs','/board','/awards'].includes(path);
   if(env.WALLET_LEDGER && request.method!=='OPTIONS' && ledgerPaths.has(path) && !readOnly)
    return env.WALLET_LEDGER.get(env.WALLET_LEDGER.idFromName('anime-boerse')).fetch(request);
-  return handler.fetch(request,env);
+  return handler.fetch(request,{...env,AWARDS:memoKV(env.AWARDS)});
  }
 };
 
