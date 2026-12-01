@@ -410,13 +410,10 @@ async function identityInfo(url,env){
  const accounts=[...people].filter(([,p])=>p===person).map(([a])=>a);
  return {person,anilist:accounts.filter(a=>a.startsWith('anilist:')).map(a=>a.slice(8)),mal:accounts.filter(a=>a.startsWith('mal:')).map(a=>a.slice(4)),pinSet:!accounts.length&&!!(await awardsStore(env).get('pin:'+person))};
 }
-// A Hub layout contains only widget arrangement and shortcut choices; no private notes or tracker data.
-const HUB_WIDGET_IDS=new Set(['today','board','availability','catchup','season','spotlight','games','club','boerse','advent','weekpulse','roulette','hotseat','timemachine','onthisday','note','shortcuts']);
-const HUB_TOOL_IDS=new Set(['catchup','preview','planner','awards','tierlist','wrapped','boerse','troddl','advent','games']);
 // Benachrichtigungen (the bell): what each person wants, the same on all their devices. Only known switches;
 // a missing one keeps its default (notify-core.js NOTIFY_DEFAULTS).
 const NOTIFY_KEYS=new Set(['news','feature','gaps','gapsEarly','dl.draft','dl.jar','dl.bets','dl.awards','dl.preview','dl.boerse',
- 'draftResult','boerse.orders','boerse.halted','boerse.bets','boerse.season','board','awards']);
+ 'draftResult','boerse.orders','boerse.halted','boerse.bets','boerse.season','awards']);
 const NOTIFY_TIMING=new Set(['before','day','both']);
 function cleanNotifyPrefs(value){
  if(!value||typeof value!=='object'||Array.isArray(value))fail(400,'Ungültige Einstellungen.');
@@ -424,22 +421,6 @@ function cleanNotifyPrefs(value){
  for(const [k,v] of Object.entries(value.on||{}))if(NOTIFY_KEYS.has(k)&&typeof v==='boolean')on[k]=v;
  for(const [k,v] of Object.entries(value.timing||{}))if(NOTIFY_KEYS.has(k)&&k.startsWith('dl.')&&NOTIFY_TIMING.has(v))timing[k]=v;
  return {version:1,on,timing};
-}
-function cleanHubPreferences(value){
- if(!value||typeof value!=='object'||Array.isArray(value)||value.version!==1)fail(400,'Ungültige Hub-Einstellungen.');
- if(!Array.isArray(value.widgets)||value.widgets.length>24)fail(400,'Ungültige Widget-Auswahl.');
- const seen=new Set(),widgets=[];
- for(const item of value.widgets){
-  if(!item||typeof item!=='object'||!HUB_WIDGET_IDS.has(item.id)||seen.has(item.id)||typeof item.visible!=='boolean')fail(400,'Ungültige Widget-Auswahl.');
-  const size=Number(item.size),height=item.height==null?null:Number(item.height);
-  if(!Number.isFinite(size)||size<4||size>12||!Number.isFinite(size*2)||!Number.isInteger(size*2))fail(400,'Ungültige Widget-Größe.');
-  if(height!==null&&(!Number.isInteger(height)||height<100||height>1600||height%10))fail(400,'Ungültige Widget-Höhe.');
-  seen.add(item.id);widgets.push({id:item.id,visible:item.visible,size,...(height!==null&&{height})});
- }
- const selected=Array.isArray(value.selected)?[...new Set(value.selected.filter(x=>HUB_TOOL_IDS.has(x)))].slice(0,10):[];
- const order=Array.isArray(value.order)?[...new Set(value.order.filter(x=>HUB_TOOL_IDS.has(x)))].slice(0,10):[];
- if(typeof value.fullDay!=='boolean')fail(400,'Ungültige Tagesansicht.');
- return {version:1,widgets,selected,order,fullDay:value.fullDay};
 }
 // Seasonal Anime Awards (awards.html): one secret ballot per person and season in KV (binding AWARDS),
 // "ballot:<season>:<person>" = { person, picks: { category: [12 points, 10 points, 8 points] }, at } (a pick from
@@ -1536,22 +1517,9 @@ async function draftWrite(body,env,now,season,person,catalog){
  return {...draftPublic(season,now,state,person),ok:true,...(earned&&{earned})};
 }
 
-// Pinnwand (Hub): short notes the whole group reads. Each note is its own storage record that expires on its own at
-// its "Gilt bis" time, so two people posting at once never overwrite each other; the note travels in the record's
-// metadata, so one list read shows the whole board. Anyone verified can post; the author and Ryo (the owner) delete.
-const BOARD_UNTIL=['evening','tomorrow','week','month'],BOARD_MAX_TEXT=280,BOARD_MAX_OWN=5,BOARD_MAX=40,BOARD_OWNER='Ryo';
-// the end of a day in German time (23:59), `days` days after the day of `now`
-function berlinDayEnd(now,days){
- const [y,m,d]=berlinDay(now).split('-').map(Number);
- const guess=Date.UTC(y,m-1,d+days,22,59);
- // German time is UTC+1 or +2: step until 23:59 Berlin
- for(const at of [guess,guess-3600000])if(berlinHour(at)===23)return at;
- return guess;
-}
-function boardUntil(choice,now){
- return choice==='evening'?berlinDayEnd(now,0):choice==='tomorrow'?berlinDayEnd(now,1):choice==='week'?berlinDayEnd(now,7):berlinDayEnd(now,30);
-}
-// Ankündigungen (the bell in the Plan's and the Hub's header): a short list the owner (BOARD_OWNER) curates by
+// Ankündigungen (the bell in every page's header): a short list the owner (BOARD_OWNER) curates by
+const BOARD_OWNER='Ryo';
+//
 // hand: title, text, an optional start and end day (Berlin), an optional link on the site and who it is for
 // ("all", or "editors": only shown in browsers with Guckplan editing rights; a display filter, nothing secret).
 // One record in KV ("announcements"); an item is shown from its start day until its end day.
@@ -1585,44 +1553,6 @@ async function announcementsPost(body,request,env,now){
  const old=berlinDay(now-30*86400000);list=list.filter(a=>!a.until||a.until>=old);
  await awardsStore(env).put('announcements',JSON.stringify(list));
  return {ok:true,items:list};
-}
-async function boardNotes(env,now){
- const store=awardsStore(env),notes=[];
- let cursor;
- do{
-  const page=await store.list({prefix:'board:',...(cursor&&{cursor})});
-  for(const k of page.keys||[]){
-   const n=k.metadata;
-   if(n&&typeof n.text==='string'&&Date.parse(n.until)>now)notes.push({id:k.name.slice(6),...n});
-  }
-  cursor=page.list_complete?null:page.cursor;
- }while(cursor);
- return notes.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,BOARD_MAX);
-}
-async function boardPost(body,request,env,now){
- const person=await verifiedPerson(request,env,body.person);
- const text=typeof body.text==='string'?body.text.replace(/\r\n?/g,'\n').replace(/\n{3,}/g,'\n\n').trim():'';
- if(!text)fail(400,'Die Notiz ist leer.');
- if([...text].length>BOARD_MAX_TEXT)fail(400,'Höchstens '+BOARD_MAX_TEXT+' Zeichen.');
- if(!BOARD_UNTIL.includes(body.until))fail(400,'Ungültiges „Gilt bis“.');
- const notes=await boardNotes(env,now);
- if(notes.filter(n=>n.person===person).length>=BOARD_MAX_OWN)fail(409,'Du hast schon '+BOARD_MAX_OWN+' Notizen angeheftet: lösch erst eine.');
- if(notes.length>=BOARD_MAX)fail(409,'Die Pinnwand ist voll.');
- const until=boardUntil(body.until,now),note={person,text,at:new Date(now).toISOString(),until:new Date(until).toISOString()};
- if(new TextEncoder().encode(JSON.stringify(note)).length>1000)fail(400,'Die Notiz ist zu lang (viele Emojis zählen mehrfach). Bitte kürzen.');
- const id=crypto.randomUUID();
- // the record removes itself at "Gilt bis" (storage expiry is in seconds, at least a minute ahead)
- await awardsStore(env).put('board:'+id,'1',{metadata:note,expiration:Math.max(Math.ceil(until/1000),Math.ceil(now/1000)+120)});
- return {ok:true,note:{id,...note}};
-}
-async function boardDelete(body,request,env){
- const person=await verifiedPerson(request,env,body.person),id=str(body.id);
- if(!/^[0-9a-f-]{36}$/.test(id))fail(400,'Ungültige Notiz.');
- const store=awardsStore(env),found=await store.getWithMetadata('board:'+id);
- if(!found?.value)return {ok:true};
- if(found.metadata?.person!==person&&person!==BOARD_OWNER)fail(403,'Nur wer sie angeheftet hat (oder '+BOARD_OWNER+') kann diese Notiz löschen.');
- await store.delete('board:'+id);
- return {ok:true};
 }
 
 const SOURCE_HEALTH_TTL_MS=120*60000;
@@ -1741,23 +1671,6 @@ const handler = {
     await awardsStore(env).put('notify:'+person,JSON.stringify(prefs));
     return json({ok:true,person,prefs},200,cors);
    }
-   if(request.method==='GET'&&path==='/hub-preferences'){
-    const person=await verifiedPerson(request,env,new URL(request.url).searchParams.get('person'));
-    const raw=await awardsStore(env).get('hub-preferences:'+person);
-    let preferences=null;try{preferences=raw?JSON.parse(raw):null;}catch{}
-    return json({person,preferences},200,cors);
-   }
-   if(request.method==='POST'&&path==='/hub-preferences'){
-    const raw=await request.text();if(raw.length>8192)fail(413,'Anfrage zu groß.');
-    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
-    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
-    const person=await verifiedPerson(request,env,body.person);
-    const preferences=cleanHubPreferences(body.preferences);
-    preferences.updatedAt=new Date().toISOString();
-    await awardsStore(env).put('hub-preferences:'+person,JSON.stringify(preferences));
-    return json({ok:true,person,preferences},200,cors);
-   }
-
    if(request.method==='GET'&&path==='/announcements'){
     await authorized(request,env);
     const now=Number(env.TEST_NOW)||Date.now(),today=berlinDay(now),list=await announcements(env);
@@ -1773,19 +1686,6 @@ const handler = {
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     return json(await announcementsPost(body,request,env,Number(env.TEST_NOW)||Date.now()),200,cors);
    }
-   if(request.method==='GET'&&path==='/board'){
-    await authorized(request,env);
-    const now=Number(env.TEST_NOW)||Date.now();
-    return json({notes:await boardNotes(env,now),owner:BOARD_OWNER,now:new Date(now).toISOString()},200,cors);
-   }
-   if(request.method==='POST'&&(path==='/board'||path==='/board/delete')){
-    const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
-    await authorized(request,env);
-    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
-    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
-    return json(path==='/board'?await boardPost(body,request,env,Number(env.TEST_NOW)||Date.now()):await boardDelete(body,request,env),200,cors);
-   }
-
    if(request.method==='POST'&&path==='/stocks/reset'){
     const secret=env.BOERSE_RESET_KEY, supplied=request.headers.get('X-Borse-Reset-Key');
     if(!secret||supplied!==secret)fail(403,'Kein Zugriff auf den Börsen-Reset.');
@@ -2023,7 +1923,7 @@ export default {
  fetch(request,env) {
   const path=new URL(request.url).pathname.replace(/\/$/,'');
   // reads that change nothing don't queue behind trades: only what writes goes through the ledger one by one
-  const readOnly=request.method==='GET'&&['/announcements','/notify-prefs','/board','/awards'].includes(path);
+  const readOnly=request.method==='GET'&&['/announcements','/notify-prefs','/awards'].includes(path);
   if(env.WALLET_LEDGER && request.method!=='OPTIONS' && ledgerPaths.has(path) && !readOnly)
    return env.WALLET_LEDGER.get(env.WALLET_LEDGER.idFromName('anime-boerse')).fetch(request);
   return handler.fetch(request,{...env,AWARDS:memoKV(env.AWARDS)});

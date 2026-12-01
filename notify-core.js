@@ -12,7 +12,7 @@ const NotifyCore = (() => {
     ['Fristen', [['dl.draft', 'Anime Draft: Runde schließt'], ['dl.jar', 'Prediction Jar: Einsendeschluss'], ['dl.bets', 'Season-Wetten: Ende der ersten Woche'],
       ['dl.awards', 'Awards: Abstimmung schließt'], ['dl.preview', 'Season Preview: Stimmen bringen Taler'], ['dl.boerse', 'Börse: Season-Ende (verkaufen oder ♥)']]],
     ['Ergebnisse', [['draftResult', 'Draft: dein Pick nach jeder Runde'], ['boerse.orders', 'Börse: Limit-Order ausgeführt'], ['boerse.halted', 'Börse: eine deiner Aktien ausgesetzt'],
-      ['boerse.bets', 'Börse: Season-Wette ausgewertet'], ['boerse.season', 'Börse: dein Start in die neue Season'], ['board', 'Pinnwand: neue Notiz'], ['awards', 'Awards: Ergebnis aufgelöst']]],
+      ['boerse.bets', 'Börse: Season-Wette ausgewertet'], ['boerse.season', 'Börse: dein Start in die neue Season'], ['awards', 'Awards: Ergebnis aufgelöst']]],
   ];
   const TIMING = [['before', '1 Tag vorher'], ['day', 'am Tag'], ['both', 'beides']];
   const DAY = 86400000;
@@ -98,8 +98,6 @@ const NotifyCore = (() => {
     if (isOn(prefs, 'boerse.season') && fresh?.carriedFrom && d.currentStocks.from && Date.parse(d.currentStocks.from) >= now - 21 * DAY)
       out.push({ id: 'season:' + d.currentStocks.season, cat: 'result', title: `Börse: willkommen in ${d.currentStocks.season}`, link: 'boerse.html',
         text: `1.000 Taler neu + ${fresh.carriedCash ?? fresh.carried} Übertrag aus ${fresh.carriedFrom}.` });
-    if (isOn(prefs, 'board')) for (const n of (d.board || []).filter(n => n.person !== d.person && Date.parse(n.at) >= now - 3 * DAY))
-      out.push({ id: 'board:' + n.id, cat: 'social', title: `Pinnwand: ${n.person}`, text: String(n.text || '').slice(0, 140), link: 'hub.html#board' });
     if (isOn(prefs, 'awards') && d.lastAwards?.revealed && Date.parse(d.lastAwards.revealedAt) >= now - 7 * DAY)
       out.push({ id: 'awardsres:' + d.lastAwards.season, cat: 'result', title: `Awards ${d.lastAwards.season} sind aufgelöst`, link: 'awards.html' });
     return out;

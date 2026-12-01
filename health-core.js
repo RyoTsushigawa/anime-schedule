@@ -8,7 +8,6 @@ const HealthCore = (() => {
     { file: 'daily-status.yml', name: 'LiveChart-Status', what: 'Pausen, ihre Gründe und nächste Folgen', every: 12 },
     { file: 'sheet-backup.yml', name: 'Guckplan-Sicherung', what: 'die nächtliche Kopie des Google Sheets', every: 24 },
     { file: 'shift-plan.yml', name: 'Schichtpläne', what: 'Abwesenheiten aus den Schichtplänen in Discord', every: 24 },
-    { file: 'hotseat-cache.yml', name: 'Hot-Seat-Bewertungen', what: 'AniList-Bewertungen für den Hub', every: 96 },
     { file: 'boerse-prices.yml', name: 'Börsenkurse', what: 'die täglichen Kurse der Anime-Börse', every: 24 },
     { file: 'trailers.yml', name: 'Trailer-Listen', what: 'die YouTube-Playlists der Season', every: 96 },
     { file: 'scout-data.yml', name: 'Gegner-Scout', what: 'die Spielberichte für den Scout', every: 24 },
@@ -108,7 +107,7 @@ const HealthCore = (() => {
   }
   // the Cloudflare helpers: "health" answers with {ok:true}; "reach" only has to answer at all
   const HELPERS = [
-    { id: 'helper:votes', name: 'Abstimmungs-Helfer', what: 'Season Preview, Season Club, Pinnwand, Börse, Awards', url: 'https://anime-season-preview-votes.shigeruhagano.workers.dev/health', how: 'health' },
+    { id: 'helper:votes', name: 'Abstimmungs-Helfer', what: 'Season Preview, Season Club, Börse, Awards', url: 'https://anime-season-preview-votes.shigeruhagano.workers.dev/health', how: 'health' },
     { id: 'helper:delays', name: 'Speicher-Helfer', what: 'Verspätungen, Abwesenheiten, Verschiebungen speichern', url: 'https://schedule-delays.shigeruhagano.workers.dev/', how: 'reach' },
     { id: 'helper:mal', name: 'MyAnimeList-Helfer', what: 'MyAnimeList-Anmeldung und -Fortschritt', url: 'https://anime-schedule-mal.shigeruhagano.workers.dev/', how: 'reach' },
   ];

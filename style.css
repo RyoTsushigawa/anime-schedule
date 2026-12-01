@@ -1293,7 +1293,7 @@ body.dense .day .row .ep { margin-top: 2px; }
 /* Header: Zeitplan, Abwesend, Spiele and Mehr as icon buttons (the name is in title / aria-label) */
 .header-primary { display: flex; align-items: center; gap: 4px; min-width: 0; position: relative; }
 .header-nav-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 34px; min-height: 34px; padding: 0; border: 1px solid var(--line); background: var(--card); border-radius: 999px; color: var(--muted); text-decoration: none; white-space: nowrap; font-size: 12px; font-weight: 650; line-height: 1; }
-.header-primary .header-hub { flex: 0 0 34px; width: 34px; min-width: 34px; height: 34px; }
+.header-primary .header-ann { flex: 0 0 34px; width: 34px; min-width: 34px; height: 34px; }
 button.header-nav-link { font-family: inherit; cursor: pointer; }
 .header-nav-link svg { flex: none; }
 .header-nav-link span, .header-primary .misc-trigger > span { display: none; }
@@ -1766,7 +1766,7 @@ body:has(#notice:not([hidden])) #saveState { bottom: calc(86px + env(safe-area-i
 header .header-primary :is(.header-games, .misc-trigger), header .header-primary .round.misc-trigger { width: 34px; height: 34px; min-height: 34px; padding: 0; gap: 0; justify-content: center; }
 header .header-primary :is(.header-games span, .misc-trigger > span) { display: none; }
 /* the icon-only header buttons (Hub, bell) the same: no label padding, the icon in the middle of the circle */
-header :is(.header-hub, .header-ann) { width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0; gap: 0; justify-content: center; }
+header .header-ann { width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0; gap: 0; justify-content: center; }
 /* even spacing: Abwesend, Spiele and Mehr keep the same gap as the other header buttons (at every width) */
 header .header-primary { gap: inherit; }
 .controls-left > .edit-schedule, .controls-left > .edit-scope { flex: none; }
@@ -2268,8 +2268,6 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 
 
 /* Small count for active shared Pinnwand notes on the Hub navigation icon. */
-.header-hub { position:relative; }
-.header-hub-badge { position:absolute; inset-block-start:-4px; inset-inline-end:-4px; min-width:16px; height:16px; padding:0 4px; display:grid; place-items:center; border-radius:99px; background:var(--accent); color:var(--accent-text); border:2px solid var(--bg); font-size:9px; font-weight:800; line-height:1; box-sizing:content-box; }
 /* Ankündigungen: the bell in the header (announcements.js), a dot when something is new */
 .header-ann { position: relative; flex: 0 0 34px; width: 34px; min-width: 34px; height: 34px; display: inline-grid; place-items: center; }
 .header-ann svg { display: block; margin: 0; }

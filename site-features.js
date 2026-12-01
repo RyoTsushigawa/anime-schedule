@@ -58,7 +58,7 @@ const SITE_FEATURES = [
   ['Spiele', ['Spieleseite mit dem heutigen Stand und kurzer Erklärung je Spiel', 'Titel-Rätsel (täglich / endlos, normal / schwer / extrem, Hinweise, Auflösen im Extrem-Modus)', 'Anime Cover Quiz',
     'Inhalts-Rätsel mit Archiv und Statistik', 'Anime-Quiz',
     'Jeopardy: eigene Boards bauen (Kategorien, Punkte, Bilder, Daily Double, Final Jeopardy) und als Host moderieren', 'Jeopardy: PowerPoint-Boards einlesen, Boards als Datei weitergeben']],
-  ['Sonstiges', ['Glocke mit Ankündigungen auf allen Seiten, eine neue einmal als Leiste', 'Leichter Schnee im Dezember (Plan, Hub, Adventskalender)', 'Adventskalender mit 24 Anime-Überraschungen', 'Masterset Tracker', 'McRib bestellen', 'Gegner-Scout (nur für Rei): Handball-Spielberichte von nuLiga als Text ausgewertet, mit Torschützen, Strafen und Spielverlauf']],
+  ['Sonstiges', ['Glocke mit Ankündigungen auf allen Seiten, eine neue einmal als Leiste', 'Leichter Schnee im Dezember (Plan und Adventskalender)', 'Adventskalender mit 24 Anime-Überraschungen', 'Masterset Tracker', 'McRib bestellen', 'Gegner-Scout (nur für Rei): Handball-Spielberichte von nuLiga als Text ausgewertet, mit Torschützen, Strafen und Spielverlauf']],
 ];
 // What's coming: approved in the feature challenge (FEATURE_BACKLOG.md) but not built yet. Move a line up to
 // SITE_FEATURES when it's live.
