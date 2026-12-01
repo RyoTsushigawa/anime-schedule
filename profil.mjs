@@ -1,7 +1,7 @@
 // Profiles (profil.html?p=Name): one club card per person, read-only, from data the site already has.
 // Rules (people, MaRyo, backlog, Awards, facts, tarot cards, stats, titles): profil-core.mjs. The only thing written is a
 // person's own choice (title, one line, favourite, colour) on the votes helper (/profile).
-import { SHARED_COLUMNS, OG, PALETTE, peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, memberNo, seasonsBefore,
+import { SHARED_COLUMNS, OG, PALETTE, peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, memberNo, memberOrder, seasonsBefore,
   careerOf, assignTarot, statsOf, STATS, RESERVED, titlesFor, autoTitle, TITLES } from './profil-core.mjs';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -187,7 +187,7 @@ async function start() {
     boerseTop: stamps.some(s => s[0] === 'BÖRSE'), boerseBest: bestBoerse?.profit || 0, awardHits: hitsAll };
   const choice = choices?.profiles?.[person] || {};
   const title = TITLES.find(t => t.id === choice.title) || autoTitle(metrics);
-  const colour = colourOf(person, people, choice.colour), no = memberNo(person, people);
+  const colour = colourOf(person, people, choice.colour), no = memberNo(person, memberOrder(chronicle, people));
 
   // the favourite: the person's own pick (a show of their season), else the highest AniList score
   const picked = choice.fav && shows.find(s => (s.english || s.romaji) === choice.fav);

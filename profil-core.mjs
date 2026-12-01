@@ -5,7 +5,7 @@
 
 export const SHARED_COLUMNS = { MaRyo: ['Ryo', 'Marvin'] };
 // the four who started it all (before the Season Chronicle's first season with names)
-export const OG = ['Ryo', 'Marvin', 'Marius', 'Belly'];
+export const OG = ['Ryo', 'Marvin', 'Belly', 'Marius'];
 // the accounts in "Wer ist wer" that belong to one of the people sharing a column
 const ACCOUNT_PERSON = { 'anilist:ryotsushigawa': 'Ryo', 'anilist:milkyway95': 'Marvin', 'mal:ryotsushigawa': 'Ryo' };
 
@@ -285,7 +285,16 @@ export function autoTitle(m = {}) {
 // a calm colour per person, the same everywhere (until people choose their own)
 export const PALETTE = ['#e8853a', '#5aa9e6', '#7cc58a', '#c98ad8', '#e6c25a', '#e07a7a', '#5ac2b8', '#a99be6', '#d99a6c', '#8fb3d9'];
 export const colourOf = (person, people, chosen) => PALETTE.includes(chosen) ? chosen : PALETTE[Math.max(0, people.indexOf(person)) % PALETTE.length];
-export const memberNo = (person, people) => String(Math.max(0, people.indexOf(person)) + 1).padStart(3, '0');
+// member numbers: the first four in their order, then everyone by when they first appear in a Guckplan
+// (Season Chronicle, oldest season first; within a season by column), then anyone not there yet by name
+export function memberOrder(chronicle, people = []) {
+  const order = [...OG];
+  for (const season of chronicle?.seasons || []) for (const column of season.plan?.people || [])
+    for (const p of SHARED_COLUMNS[column] || [personOfColumn(column)]) if (p && !order.includes(p)) order.push(p);
+  for (const p of [...people].sort((a, b) => a.localeCompare(b, 'de'))) if (!order.includes(p)) order.push(p);
+  return order;
+}
+export const memberNo = (person, order) => String(Math.max(0, order.indexOf(person)) + 1).padStart(3, '0');
 
 // the seasons before one, by the names the Börse and the Awards use ("Sommer 2026")
 const ORDER = ['Winter', 'Frühling', 'Sommer', 'Herbst'];

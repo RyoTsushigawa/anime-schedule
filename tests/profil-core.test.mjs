@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, careerOf, assignTarot, rankOf, statsOf, STATS, TAROT, RESERVED, TITLES, titlesFor, autoTitle, memberNo, seasonsBefore } from '../profil-core.mjs';
+import { peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, careerOf, assignTarot, rankOf, statsOf, STATS, TAROT, RESERVED, TITLES, titlesFor, autoTitle, memberNo, memberOrder, seasonsBefore } from '../profil-core.mjs';
 // Profiles: a profile is a person, never a shared column (MaRyo = Ryo and Marvin).
 const profiles = { MaRyo: [{ provider: 'anilist', name: 'RyoTsushigawa' }, { provider: 'anilist', name: 'MilkyWay95' }, { provider: 'mal', name: 'RyoTsushigawa' }], Rei: [{ provider: 'anilist', name: 'ReiAni' }] };
 test('MaRyo is two people with their own accounts and one shared column', () => {
@@ -41,7 +41,12 @@ test('fun facts and watch types come from real data only', () => {
     ['30 Tage Anime laut AniList', 'Die meisten Anime laufen mittwochs (2)', 'Bestes Börsen-Ergebnis: +182 Taler (Summer 2026)']);
   assert.deepEqual(funFacts({}), []);
   const people = ['Marvin', 'Rei', 'Ryo'];
-  assert.equal(memberNo('Ryo', people), '003');
+  const chronicle = { seasons: [{ plan: { people: ['MaRyo', 'Marius', 'Belly', 'Dennis', 'Rei (feat Rene)'] } }, { plan: { people: ['MaRyo', 'Terra', 'Rei'] } }] };
+  const order = memberOrder(chronicle, ['Zoe', 'Terra', 'Ryo']);
+  assert.deepEqual(order, ['Ryo', 'Marvin', 'Belly', 'Marius', 'Dennis', 'Rei', 'Terra', 'Zoe']);
+  assert.equal(memberNo('Ryo', order), '001');
+  assert.equal(memberNo('Marius', order), '004');
+  assert.equal(memberNo('Zoe', order), '008', 'not in any Guckplan yet: at the end');
   assert.notEqual(colourOf('Ryo', people), colourOf('Marvin', people));
   assert.equal(colourOf('Ryo', people, '#7cc58a'), '#7cc58a', 'a chosen colour from the palette wins');
   assert.equal(colourOf('Ryo', people, 'red'), colourOf('Ryo', people));
