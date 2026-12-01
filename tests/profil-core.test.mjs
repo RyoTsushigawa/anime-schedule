@@ -61,9 +61,9 @@ test('career from the Season Chronicle: a shared column counts for both, "(feat 
 });
 test('watch types grow in stages and every type goes to one person only', () => {
   const junkie = TYPES.find(t => t.id === 'junkie');
-  assert.deepEqual(stageOf(junkie, 20), { stage: 1, name: 'Serienjunkie', next: { name: 'Marathon-Gucker', need: 230 } }, 'below the first step it is still stage 1');
+  assert.deepEqual(stageOf(junkie, 20), { stage: 1, name: 'Binge Watcher', next: { name: 'Marathon Runner', need: 230 } }, 'below the first step it is still stage 1');
   assert.deepEqual(stageOf(junkie, 260).stage, 2);
-  assert.deepEqual(stageOf(junkie, 900), { stage: 3, name: 'Anime-Maschine', next: null });
+  assert.deepEqual(stageOf(junkie, 900), { stage: 3, name: 'Anime Machine', next: null });
   const career = (yes, late, seasons, alone = 0) => ({ seasons, yes, late, alone, no: 10, maybe: 2, try: 1, weekend: 3, elsewhere: 0, answers: yes + 13 });
   const data = {
     A: { career: career(300, 40, 10) }, B: { career: career(310, 41, 11) }, C: { career: career(20, 0, 1, 15) },
@@ -85,6 +85,8 @@ test('titles: free ones, earned ones, and the hardest earned one without a choic
   assert.equal(autoTitle({ seasons: 1, yes: 4 }), null);
   assert.equal(autoTitle({ seasons: 16, yes: 120 }).name, 'Sensei');
   assert.equal(autoTitle({ seasons: 16, yes: 450 }).name, 'Final Boss');
+  assert.equal(autoTitle({ seasons: 16, yes: 450, og: true }).name, 'OG', 'the first four show OG');
+  assert.ok(!titlesFor({ seasons: 20, yes: 900 }).find(t => t.id === 'og').open, 'no one else becomes OG');
 });
 test('the seasons before, by the Börse and Awards names', () => {
   assert.deepEqual(seasonsBefore('Herbst 2026', 4), ['Sommer 2026', 'Frühling 2026', 'Winter 2026', 'Herbst 2025']);

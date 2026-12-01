@@ -1,7 +1,7 @@
 // Profiles (profil.html?p=Name): one club card per person, read-only, from data the site already has.
 // Rules (people, MaRyo, backlog, Awards, facts, watch types, titles): profil-core.mjs. The only thing written is a
 // person's own choice (title, one line, favourite, colour) on the votes helper (/profile).
-import { SHARED_COLUMNS, PALETTE, peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, memberNo, seasonsBefore,
+import { SHARED_COLUMNS, OG, PALETTE, peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, memberNo, seasonsBefore,
   careerOf, assignTypes, titlesFor, autoTitle, TITLES } from './profil-core.mjs';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -132,7 +132,7 @@ async function start() {
   const types = assignTypes(groupData)[person] || [];
   const mineCareer = career[person] || {}, mineStats = groupData[person].anilist || {};
   const metrics = { seasons: mineCareer.seasons || 0, yes: mineCareer.yes || 0, late: mineCareer.late || 0, minutes: mineStats.minutes || ani?.minutes || 0, genres: mineStats.genres,
-    boerseTop: stamps.some(s => s[0] === 'BÖRSE'), boerseBest: bestBoerse?.profit || 0, awardHits: hitsAll };
+    boerseTop: stamps.some(s => s[0] === 'BÖRSE'), boerseBest: bestBoerse?.profit || 0, awardHits: hitsAll, og: OG.includes(person) };
   const choice = choices?.profiles?.[person] || {};
   const title = TITLES.find(t => t.id === choice.title) || autoTitle(metrics);
   const colour = colourOf(person, people, choice.colour), no = memberNo(person, people);

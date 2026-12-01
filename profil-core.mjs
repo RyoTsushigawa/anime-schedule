@@ -4,6 +4,8 @@
 // the person's own. Troddl stays out: its reviews are written under pen names.
 
 export const SHARED_COLUMNS = { MaRyo: ['Ryo', 'Marvin'] };
+// the four who started it all (before the Season Chronicle's first season with names)
+export const OG = ['Ryo', 'Marvin', 'Marius', 'Belly'];
 // the accounts in "Wer ist wer" that belong to one of the people sharing a column
 const ACCOUNT_PERSON = { 'anilist:ryotsushigawa': 'Ryo', 'anilist:milkyway95': 'Marvin', 'mal:ryotsushigawa': 'Ryo' };
 
@@ -126,36 +128,36 @@ const genre = (stats, ...names) => stats ? names.reduce((n, g) => n + (stats.gen
 const genreType = (id, names, stages, ...genres) => ({ id, stages: names, at: stages, unit: 'Anime aus ' + genres.join('/') + ' auf AniList',
   value: (c, a) => a?.count ? share(genre(a, ...genres), a.count) : null, level: (c, a) => genre(a, ...genres) });
 export const TYPES = [
-  { id: 'junkie', stages: ['Serienjunkie', 'Marathon-Gucker', 'Anime-Maschine'], at: [100, 250, 500], unit: '„Ja“ im Guckplan',
+  { id: 'junkie', stages: ['Binge Watcher', 'Marathon Runner', 'Anime Machine'], at: [100, 250, 500], unit: '„Ja“ im Guckplan',
     value: c => c?.seasons ? c.yes / c.seasons : null, level: c => c?.yes },
-  { id: 'veteran', stages: ['Stammgast', 'Veteran', 'Urgestein'], at: [3, 10, 18], unit: 'Guckplan-Seasons', value: c => c?.seasons, level: c => c?.seasons },
-  { id: 'owl', stages: ['Nachtschwärmer', 'Nachteule', 'Mitternachtsfürst'], at: [5, 20, 45], unit: 'Anime ab 22 Uhr', value: c => share(c?.late, c?.yes), level: c => c?.late },
-  { id: 'weekend', stages: ['Wochenend-Gucker', 'Wochenend-Binger', 'Sonntags-Legende'], at: [20, 80, 160], unit: 'Anime am Wochenende', value: c => share(c?.weekend, c?.yes), level: c => c?.weekend },
-  { id: 'solo', stages: ['Einzelgänger', 'Solo-Abenteurer', 'Einsamer Wolf'], at: [5, 20, 50], unit: 'Anime „Allein“', value: c => share(c?.alone, c?.yes), level: c => c?.alone },
-  { id: 'open', stages: ['Offen für alles', 'Ja-Sager', 'Alles-Gucker'], at: [0.4, 0.55, 0.7], unit: 'Anteil „Ja“', percent: true,
+  { id: 'veteran', stages: ['Regular', 'Seasoned', 'Veteran'], at: [3, 10, 18], unit: 'Guckplan-Seasons', value: c => c?.seasons, level: c => c?.seasons },
+  { id: 'owl', stages: ['Night Owl', 'Midnight Oil', 'Creature of the Night'], at: [5, 20, 45], unit: 'Anime ab 22 Uhr', value: c => share(c?.late, c?.yes), level: c => c?.late },
+  { id: 'weekend', stages: ['Weekend Watcher', 'Weekend Binger', 'Sunday Legend'], at: [20, 80, 160], unit: 'Anime am Wochenende', value: c => share(c?.weekend, c?.yes), level: c => c?.weekend },
+  { id: 'solo', stages: ['Solo Queue', 'Solo Player', 'Lone Wolf'], at: [5, 20, 50], unit: 'Anime „Allein“', value: c => share(c?.alone, c?.yes), level: c => c?.alone },
+  { id: 'open', stages: ['Open Mind', 'Yes Machine', 'Omnivore'], at: [0.4, 0.55, 0.7], unit: 'Anteil „Ja“', percent: true,
     value: c => share(c?.yes, c?.answers), level: c => share(c?.yes, c?.answers) },
-  { id: 'picky', stages: ['Wählerisch', 'Feinschmecker', 'Elite-Selektor'], at: [40, 200, 450], unit: '„Nein“ im Guckplan', value: c => share(c?.no, c?.answers), level: c => c?.no },
-  { id: 'maybe', stages: ['Unentschlossen', 'Bauchgefühl-Gucker', 'Schrödingers Zuschauer'], at: [10, 40, 80], unit: '„Vielleicht“', value: c => share(c?.maybe, c?.answers), level: c => c?.maybe },
-  { id: 'tester', stages: ['Reinschnupperer', 'Folge-1-Tester', 'Pilotfolgen-Sommelier'], at: [5, 15, 30], unit: 'Anime zum Ausprobieren', value: c => share(c?.try, c?.answers), level: c => c?.try },
-  { id: 'hopper', stages: ['Slot-Tauscher', 'Kanal-Hopper', 'Multiversum-Gucker'], at: [3, 10, 18], unit: 'Slots mit anderem Anime', value: c => share(c?.elsewhere, c?.answers), level: c => c?.elsewhere },
-  genreType('romance', ['Romcom-Herz', 'Shipping-Kapitän', 'Herzensbrecher'], [100, 250, 450], 'Romance'),
-  genreType('action', ['Shōnen-Seele', 'Kampfgeist', 'Power-Up-Legende'], [150, 400, 700], 'Action'),
-  genreType('fantasy', ['Isekai-Reisender', 'Weltenwandler', 'Dimensionsspringer'], [150, 300, 500], 'Fantasy'),
-  genreType('comedy', ['Gag-Gucker', 'Lachmuskel', 'Comedy-Legende'], [150, 400, 750], 'Comedy'),
-  genreType('cozy', ['Cozy-Gucker', 'Teetrinker', 'Alltags-Philosoph'], [100, 250, 500], 'Slice of Life'),
-  genreType('mystery', ['Hobby-Detektiv', 'Plot-Twist-Jäger', 'Meisterdetektiv'], [60, 180, 320], 'Mystery', 'Thriller'),
-  genreType('scifi', ['Mecha-Pilot', 'Raumfahrer', 'Galaxie-Admiral'], [80, 200, 400], 'Sci-Fi', 'Mecha'),
-  genreType('drama', ['Taschentuch-Träger', 'Drama-Kenner', 'Tränenmeister'], [150, 400, 750], 'Drama', 'Psychological'),
-  genreType('sports', ['Bankdrücker', 'Stammspieler', 'Mannschaftskapitän'], [30, 80, 150], 'Sports'),
-  genreType('spooky', ['Geisterseher', 'Yōkai-Flüsterer', 'Exorzist'], [80, 200, 400], 'Supernatural', 'Horror'),
-  genreType('music', ['Ohrwurm-Sammler', 'Idol-Fan', 'Bühnenstar'], [30, 60, 100], 'Music'),
-  { id: 'critic', stages: ['Strenger Blick', 'Kritiker', 'Gnadenlose Jury'], at: [300, 800, 1500], unit: 'bewertete Anime auf AniList (Schnitt unter der Gruppe)',
+  { id: 'picky', stages: ['Selective', 'Connoisseur', 'Gatekeeper'], at: [40, 200, 450], unit: '„Nein“ im Guckplan', value: c => share(c?.no, c?.answers), level: c => c?.no },
+  { id: 'maybe', stages: ['Undecided', 'Gut Feeling', 'Schrödinger\'s Viewer'], at: [10, 40, 80], unit: '„Vielleicht“', value: c => share(c?.maybe, c?.answers), level: c => c?.maybe },
+  { id: 'tester', stages: ['Taste Tester', 'Pilot Hunter', 'Episode One Sommelier'], at: [5, 15, 30], unit: 'Anime zum Ausprobieren', value: c => share(c?.try, c?.answers), level: c => c?.try },
+  { id: 'hopper', stages: ['Slot Swapper', 'Channel Hopper', 'Multiverse Traveller'], at: [3, 10, 18], unit: 'Slots mit anderem Anime', value: c => share(c?.elsewhere, c?.answers), level: c => c?.elsewhere },
+  genreType('romance', ['Romcom Heart', 'Shipping Captain', 'Heartbreaker'], [100, 250, 450], 'Romance'),
+  genreType('action', ['Shōnen Soul', 'Fighting Spirit', 'Power-Up Legend'], [150, 400, 700], 'Action'),
+  genreType('fantasy', ['Isekai Traveller', 'World Walker', 'Dimension Breaker'], [150, 300, 500], 'Fantasy'),
+  genreType('comedy', ['Gag Reel', 'Comic Relief', 'Comedy Legend'], [150, 400, 750], 'Comedy'),
+  genreType('cozy', ['Cozy Vibes', 'Tea Time', 'Slice-of-Life Sage'], [100, 250, 500], 'Slice of Life'),
+  genreType('mystery', ['Sleuth', 'Plot Twist Hunter', 'Master Detective'], [60, 180, 320], 'Mystery', 'Thriller'),
+  genreType('scifi', ['Space Cadet', 'Mecha Pilot', 'Galaxy Admiral'], [80, 200, 400], 'Sci-Fi', 'Mecha'),
+  genreType('drama', ['Tissue Box', 'Feels Collector', 'Tearjerker Survivor'], [150, 400, 750], 'Drama', 'Psychological'),
+  genreType('sports', ['Bench Warmer', 'Starting Lineup', 'Team Captain'], [30, 80, 150], 'Sports'),
+  genreType('spooky', ['Ghost Seer', 'Yōkai Whisperer', 'Exorcist'], [80, 200, 400], 'Supernatural', 'Horror'),
+  genreType('music', ['Earworm Collector', 'Idol Fan', 'Center Stage'], [30, 60, 100], 'Music'),
+  { id: 'critic', stages: ['Sharp Eye', 'Tough Crowd', 'Ruthless Jury'], at: [300, 800, 1500], unit: 'bewertete Anime auf AniList (Schnitt unter der Gruppe)',
     value: (c, a) => a?.meanScore ? 100 - a.meanScore : null, level: (c, a) => a?.count },
-  { id: 'fan', stages: ['Genießer', 'Glücklicher Gucker', 'Sonnenschein'], at: [300, 800, 1500], unit: 'bewertete Anime auf AniList (Schnitt über der Gruppe)',
+  { id: 'fan', stages: ['Easy to Please', 'Good Vibes Only', 'Ray of Sunshine'], at: [300, 800, 1500], unit: 'bewertete Anime auf AniList (Schnitt über der Gruppe)',
     value: (c, a) => a?.meanScore || null, level: (c, a) => a?.count },
-  { id: 'hours', stages: ['Vielgucker', 'Stundenfresser', 'Zeitreisender'], at: [100, 300, 600], unit: 'Tage Anime laut AniList',
+  { id: 'hours', stages: ['Heavy Watcher', 'Hour Eater', 'Time Traveller'], at: [100, 300, 600], unit: 'Tage Anime laut AniList',
     value: (c, a) => a?.minutes ? a.minutes / 1440 : null, level: (c, a) => a?.minutes ? Math.round(a.minutes / 1440) : null },
-  { id: 'boerse', stages: ['Kleinanleger', 'Börsen-Hai', 'Taler-Tycoon'], at: [50, 300, 1000], unit: 'Taler Gewinn in der Börse',
+  { id: 'boerse', stages: ['Small Investor', 'Market Shark', 'Stonks Legend'], at: [50, 300, 1000], unit: 'Taler Gewinn in der Börse',
     value: (c, a, b) => b?.profit ?? null, level: (c, a, b) => b?.profit > 0 ? Math.round(b.profit) : 0 },
 ];
 // the stage (1–3) of a type for an amount; below the first step it still counts as stage 1 (the type fits already)
@@ -195,25 +197,28 @@ export function assignTypes(data, perPerson = 2) {
 
 // ── Titles: picked by the person; most of them are earned first ──
 // need(m): whether it is unlocked; hint: what it takes. m = { seasons, yes, late, minutes, genres, boerseTop, boerseBest, awardHits }
+// English: it sounds more epic and needs no he/she forms. The first ones are free for everyone.
 export const TITLES = [
   { id: 'main', name: 'Main Character' },
   { id: 'nakama', name: 'Nakama' },
-  { id: 'abspann', name: 'Abspann-Gucker' },
-  { id: 'opening', name: 'Opening-Skip-Verweigerer' },
-  { id: 'tsundere', name: 'Tsundere im Herzen' },
+  { id: 'abspann', name: 'End Credits Enjoyer' },
+  { id: 'opening', name: 'Never Skips the OP' },
+  { id: 'tsundere', name: 'Tsundere at Heart' },
   // earned, from easy to hard (the last one earned is shown until the person picks one)
-  { id: 'samurai', name: 'Simulcast-Samurai', need: m => m.seasons >= 3, hint: '3 Guckplan-Seasons' },
-  { id: 'arc', name: 'Arc-Überlebender', need: m => m.yes >= 100, hint: '100× „Ja“ im Guckplan' },
-  { id: 'thousand', name: 'Tausend-Stunden-Club', need: m => m.minutes >= 60000, hint: '1.000 Stunden Anime auf AniList' },
-  { id: 'filler', name: 'Filler-Veteran', need: m => m.seasons >= 8, hint: '8 Guckplan-Seasons' },
-  { id: 'night', name: 'König der Nacht', need: m => m.late >= 40, hint: '40 Anime ab 22 Uhr' },
-  { id: 'truck', name: 'Truck-kun-Überlebender', need: m => (m.genres?.Fantasy || 0) >= 400, hint: '400 Fantasy-Anime auf AniList' },
-  { id: 'waifu', name: 'Waifu-Kurator', need: m => (m.genres?.Romance || 0) >= 350, hint: '350 Romance-Anime auf AniList' },
-  { id: 'shark', name: 'Börsen-Hai', need: m => m.boerseTop, hint: 'Einmal Top 3 am Ende einer Börsen-Season' },
-  { id: 'prophet', name: 'Plot-Twist-Prophet', need: m => m.awardHits >= 3, hint: '3 Award-Sieger mit deinen 12 Punkten' },
+  { id: 'samurai', name: 'Simulcast Samurai', need: m => m.seasons >= 3, hint: '3 Guckplan-Seasons' },
+  { id: 'arc', name: 'Arc Survivor', need: m => m.yes >= 100, hint: '100× „Ja“ im Guckplan' },
+  { id: 'thousand', name: 'Thousand Hours Club', need: m => m.minutes >= 60000, hint: '1.000 Stunden Anime auf AniList' },
+  { id: 'filler', name: 'Filler Arc Veteran', need: m => m.seasons >= 8, hint: '8 Guckplan-Seasons' },
+  { id: 'night', name: 'Ruler of the Night', need: m => m.late >= 40, hint: '40 Anime ab 22 Uhr' },
+  { id: 'truck', name: 'Truck-kun Survivor', need: m => (m.genres?.Fantasy || 0) >= 400, hint: '400 Fantasy-Anime auf AniList' },
+  { id: 'waifu', name: 'Waifu Curator', need: m => (m.genres?.Romance || 0) >= 350, hint: '350 Romance-Anime auf AniList' },
+  { id: 'shark', name: 'Wolf of Taler Street', need: m => m.boerseTop, hint: 'Einmal Top 3 am Ende einer Börsen-Season' },
+  { id: 'prophet', name: 'Plot Twist Prophet', need: m => m.awardHits >= 3, hint: '3 Award-Sieger mit deinen 12 Punkten' },
   { id: 'sensei', name: 'Sensei', need: m => m.seasons >= 15, hint: '15 Guckplan-Seasons' },
   { id: 'boss', name: 'Final Boss', need: m => m.yes >= 400, hint: '400× „Ja“ im Guckplan' },
-  { id: 'tycoon', name: 'Taler-Tycoon', need: m => m.boerseBest >= 1000, hint: '+1.000 Taler in einer Börsen-Season' },
+  { id: 'tycoon', name: 'Taler Tycoon', need: m => m.boerseBest >= 1000, hint: '+1.000 Taler in einer Börsen-Season' },
+  // only the four who started the Guckplan
+  { id: 'og', name: 'OG', need: m => !!m.og, hint: 'Von Anfang an dabei (die ersten vier)' },
 ];
 export const titlesFor = (m = {}) => TITLES.map(t => ({ ...t, open: !t.need || !!t.need(m) }));
 // without a choice: the highest title earned so far (later in the list = harder)
