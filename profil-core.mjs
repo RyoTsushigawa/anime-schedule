@@ -80,20 +80,151 @@ export function funFacts({ minutes, day, seasons, bestBoerse } = {}) {
   return facts;
 }
 
-// watch types worked out from data (the person picks their own later)
-export function watchTypes({ shows = 0, day, boersePlace, draft, shared } = {}) {
-  const types = [];
-  if (shows >= 15) types.push('Serienjunkie'); else if (shows > 0 && shows <= 5) types.push('Wählerisch');
-  if (boersePlace && boersePlace <= 3) types.push('Börsen-Profi');
-  if (draft) types.push('Draft-Fan');
-  if (day) types.push(day.day[0].toUpperCase() + day.day.slice(1, -1) + '-Mensch');
-  if (shared) types.push('Duo-Gucker');
-  return types.slice(0, 2);
+// ── Career: what a person did over all seasons of the Season Chronicle (chronicle.json) ──
+// Planned, not confirmed watched: "Ja" in a column counts. A shared column counts for each of its people; a
+// column like "Rei (feat Rene)" counts for Rei.
+const personOfColumn = name => String(name || '').replace(/\s*\(feat\.?[^)]*\)\s*$/i, '').trim();
+export function careerOf(chronicle) {
+  const out = {};
+  for (const season of chronicle?.seasons || []) {
+    const plan = season.plan;
+    if (!plan?.shows) continue;
+    plan.people.forEach((column, i) => {
+      const people = SHARED_COLUMNS[column] || [personOfColumn(column)];
+      let counted = false;
+      for (const show of plan.shows) {
+        const m = show.m?.[i];
+        if (!m || m === 'default' || m === 'blank') continue;
+        counted = true;
+        for (const p of people) {
+          const c = out[p] ||= { seasons: new Set(), yes: 0, no: 0, maybe: 0, try: 0, alone: 0, late: 0, weekend: 0, elsewhere: 0, answers: 0 };
+          c.answers++;
+          if (m === 'elsewhere') c.elsewhere++;
+          if (m === 'no') c.no++; else if (m === 'maybe') c.maybe++; else if (m === 'try') c.try++;
+          if (m === 'yes' || m === 'alone' || m === 'if' || m === 'group') {
+            c.yes++;
+            if (m === 'alone') c.alone++;
+            const h = parseInt(show.time, 10);
+            if (h >= 22 || h < 4) c.late++;
+            if (/^(sa|so)$/.test(show.weekday)) c.weekend++;
+          }
+        }
+      }
+      if (counted) for (const p of people) out[p].seasons.add(season.key);
+    });
+  }
+  for (const c of Object.values(out)) c.seasons = c.seasons.size;
+  return out;
+}
+
+// ── Guck-Typen: worked out from data, every type at most once in the group, two per person ──
+// Each type grows in three stages by an absolute amount (more shows, more seasons …), so it develops over time;
+// who gets it is decided relative to the group (the person it fits most clearly).
+// value: how strongly it fits (compared across people); level: the amount the stages count; unit: what is counted.
+const share = (a, b) => b > 0 ? a / b : null;
+const genre = (stats, ...names) => stats ? names.reduce((n, g) => n + (stats.genres?.[g] || 0), 0) : null;
+const genreType = (id, names, stages, ...genres) => ({ id, stages: names, at: stages, unit: 'Anime aus ' + genres.join('/') + ' auf AniList',
+  value: (c, a) => a?.count ? share(genre(a, ...genres), a.count) : null, level: (c, a) => genre(a, ...genres) });
+export const TYPES = [
+  { id: 'junkie', stages: ['Serienjunkie', 'Marathon-Gucker', 'Anime-Maschine'], at: [100, 250, 500], unit: '„Ja“ im Guckplan',
+    value: c => c?.seasons ? c.yes / c.seasons : null, level: c => c?.yes },
+  { id: 'veteran', stages: ['Stammgast', 'Veteran', 'Urgestein'], at: [3, 10, 18], unit: 'Guckplan-Seasons', value: c => c?.seasons, level: c => c?.seasons },
+  { id: 'owl', stages: ['Nachtschwärmer', 'Nachteule', 'Mitternachtsfürst'], at: [5, 20, 45], unit: 'Anime ab 22 Uhr', value: c => share(c?.late, c?.yes), level: c => c?.late },
+  { id: 'weekend', stages: ['Wochenend-Gucker', 'Wochenend-Binger', 'Sonntags-Legende'], at: [20, 80, 160], unit: 'Anime am Wochenende', value: c => share(c?.weekend, c?.yes), level: c => c?.weekend },
+  { id: 'solo', stages: ['Einzelgänger', 'Solo-Abenteurer', 'Einsamer Wolf'], at: [5, 20, 50], unit: 'Anime „Allein“', value: c => share(c?.alone, c?.yes), level: c => c?.alone },
+  { id: 'open', stages: ['Offen für alles', 'Ja-Sager', 'Alles-Gucker'], at: [0.4, 0.55, 0.7], unit: 'Anteil „Ja“', percent: true,
+    value: c => share(c?.yes, c?.answers), level: c => share(c?.yes, c?.answers) },
+  { id: 'picky', stages: ['Wählerisch', 'Feinschmecker', 'Elite-Selektor'], at: [40, 200, 450], unit: '„Nein“ im Guckplan', value: c => share(c?.no, c?.answers), level: c => c?.no },
+  { id: 'maybe', stages: ['Unentschlossen', 'Bauchgefühl-Gucker', 'Schrödingers Zuschauer'], at: [10, 40, 80], unit: '„Vielleicht“', value: c => share(c?.maybe, c?.answers), level: c => c?.maybe },
+  { id: 'tester', stages: ['Reinschnupperer', 'Folge-1-Tester', 'Pilotfolgen-Sommelier'], at: [5, 15, 30], unit: 'Anime zum Ausprobieren', value: c => share(c?.try, c?.answers), level: c => c?.try },
+  { id: 'hopper', stages: ['Slot-Tauscher', 'Kanal-Hopper', 'Multiversum-Gucker'], at: [3, 10, 18], unit: 'Slots mit anderem Anime', value: c => share(c?.elsewhere, c?.answers), level: c => c?.elsewhere },
+  genreType('romance', ['Romcom-Herz', 'Shipping-Kapitän', 'Herzensbrecher'], [100, 250, 450], 'Romance'),
+  genreType('action', ['Shōnen-Seele', 'Kampfgeist', 'Power-Up-Legende'], [150, 400, 700], 'Action'),
+  genreType('fantasy', ['Isekai-Reisender', 'Weltenwandler', 'Dimensionsspringer'], [150, 300, 500], 'Fantasy'),
+  genreType('comedy', ['Gag-Gucker', 'Lachmuskel', 'Comedy-Legende'], [150, 400, 750], 'Comedy'),
+  genreType('cozy', ['Cozy-Gucker', 'Teetrinker', 'Alltags-Philosoph'], [100, 250, 500], 'Slice of Life'),
+  genreType('mystery', ['Hobby-Detektiv', 'Plot-Twist-Jäger', 'Meisterdetektiv'], [60, 180, 320], 'Mystery', 'Thriller'),
+  genreType('scifi', ['Mecha-Pilot', 'Raumfahrer', 'Galaxie-Admiral'], [80, 200, 400], 'Sci-Fi', 'Mecha'),
+  genreType('drama', ['Taschentuch-Träger', 'Drama-Kenner', 'Tränenmeister'], [150, 400, 750], 'Drama', 'Psychological'),
+  genreType('sports', ['Bankdrücker', 'Stammspieler', 'Mannschaftskapitän'], [30, 80, 150], 'Sports'),
+  genreType('spooky', ['Geisterseher', 'Yōkai-Flüsterer', 'Exorzist'], [80, 200, 400], 'Supernatural', 'Horror'),
+  genreType('music', ['Ohrwurm-Sammler', 'Idol-Fan', 'Bühnenstar'], [30, 60, 100], 'Music'),
+  { id: 'critic', stages: ['Strenger Blick', 'Kritiker', 'Gnadenlose Jury'], at: [300, 800, 1500], unit: 'bewertete Anime auf AniList (Schnitt unter der Gruppe)',
+    value: (c, a) => a?.meanScore ? 100 - a.meanScore : null, level: (c, a) => a?.count },
+  { id: 'fan', stages: ['Genießer', 'Glücklicher Gucker', 'Sonnenschein'], at: [300, 800, 1500], unit: 'bewertete Anime auf AniList (Schnitt über der Gruppe)',
+    value: (c, a) => a?.meanScore || null, level: (c, a) => a?.count },
+  { id: 'hours', stages: ['Vielgucker', 'Stundenfresser', 'Zeitreisender'], at: [100, 300, 600], unit: 'Tage Anime laut AniList',
+    value: (c, a) => a?.minutes ? a.minutes / 1440 : null, level: (c, a) => a?.minutes ? Math.round(a.minutes / 1440) : null },
+  { id: 'boerse', stages: ['Kleinanleger', 'Börsen-Hai', 'Taler-Tycoon'], at: [50, 300, 1000], unit: 'Taler Gewinn in der Börse',
+    value: (c, a, b) => b?.profit ?? null, level: (c, a, b) => b?.profit > 0 ? Math.round(b.profit) : 0 },
+];
+// the stage (1–3) of a type for an amount; below the first step it still counts as stage 1 (the type fits already)
+export function stageOf(type, level) {
+  const n = Number(level) || 0;
+  const stage = Math.max(1, type.at.filter(x => n >= x).length);
+  const next = type.at[stage];
+  return { stage, name: type.stages[stage - 1], next: next != null ? { name: type.stages[stage], need: next - n } : null };
+}
+// a stable pseudo-random order for ties, so no one wins them just by the alphabet
+const tie = s => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
+// data: { person: { career, anilist, boerse } } → { person: [{ id, name, stage, next, level, unit, percent }] }
+// Round one gives everyone their clearest type, round two the second: the strongest fit (the person's place in
+// the group for that type, 1 = the most of all) goes first, and each type goes to one person only.
+export function assignTypes(data, perPerson = 2) {
+  const people = Object.keys(data), ranks = [];
+  for (const type of TYPES) {
+    const values = people.map(p => [p, type.value(data[p].career, data[p].anilist, data[p].boerse)]).filter(([, v]) => v != null && Number.isFinite(v));
+    if (values.length < 2) continue;
+    values.forEach(([p, v]) => {
+      const below = values.filter(([, w]) => w < v).length, same = values.filter(([, w]) => w === v).length - 1;
+      ranks.push({ person: p, type, fit: (below + same / 2) / (values.length - 1), key: tie(p + ':' + type.id) });
+    });
+  }
+  ranks.sort((a, b) => b.fit - a.fit || a.key - b.key);
+  const out = Object.fromEntries(people.map(p => [p, []])), used = new Set();
+  for (let round = 1; round <= perPerson; round++) {
+    for (const r of ranks) {
+      if (used.has(r.type.id) || out[r.person].length >= round) continue;
+      used.add(r.type.id);
+      const d = data[r.person], level = r.type.level(d.career, d.anilist, d.boerse);
+      out[r.person].push({ id: r.type.id, ...stageOf(r.type, level), level, unit: r.type.unit, percent: !!r.type.percent });
+    }
+  }
+  return out;
+}
+
+// ── Titles: picked by the person; most of them are earned first ──
+// need(m): whether it is unlocked; hint: what it takes. m = { seasons, yes, late, minutes, genres, boerseTop, boerseBest, awardHits }
+export const TITLES = [
+  { id: 'main', name: 'Main Character' },
+  { id: 'nakama', name: 'Nakama' },
+  { id: 'abspann', name: 'Abspann-Gucker' },
+  { id: 'opening', name: 'Opening-Skip-Verweigerer' },
+  { id: 'tsundere', name: 'Tsundere im Herzen' },
+  // earned, from easy to hard (the last one earned is shown until the person picks one)
+  { id: 'samurai', name: 'Simulcast-Samurai', need: m => m.seasons >= 3, hint: '3 Guckplan-Seasons' },
+  { id: 'arc', name: 'Arc-Überlebender', need: m => m.yes >= 100, hint: '100× „Ja“ im Guckplan' },
+  { id: 'thousand', name: 'Tausend-Stunden-Club', need: m => m.minutes >= 60000, hint: '1.000 Stunden Anime auf AniList' },
+  { id: 'filler', name: 'Filler-Veteran', need: m => m.seasons >= 8, hint: '8 Guckplan-Seasons' },
+  { id: 'night', name: 'König der Nacht', need: m => m.late >= 40, hint: '40 Anime ab 22 Uhr' },
+  { id: 'truck', name: 'Truck-kun-Überlebender', need: m => (m.genres?.Fantasy || 0) >= 400, hint: '400 Fantasy-Anime auf AniList' },
+  { id: 'waifu', name: 'Waifu-Kurator', need: m => (m.genres?.Romance || 0) >= 350, hint: '350 Romance-Anime auf AniList' },
+  { id: 'shark', name: 'Börsen-Hai', need: m => m.boerseTop, hint: 'Einmal Top 3 am Ende einer Börsen-Season' },
+  { id: 'prophet', name: 'Plot-Twist-Prophet', need: m => m.awardHits >= 3, hint: '3 Award-Sieger mit deinen 12 Punkten' },
+  { id: 'sensei', name: 'Sensei', need: m => m.seasons >= 15, hint: '15 Guckplan-Seasons' },
+  { id: 'boss', name: 'Final Boss', need: m => m.yes >= 400, hint: '400× „Ja“ im Guckplan' },
+  { id: 'tycoon', name: 'Taler-Tycoon', need: m => m.boerseBest >= 1000, hint: '+1.000 Taler in einer Börsen-Season' },
+];
+export const titlesFor = (m = {}) => TITLES.map(t => ({ ...t, open: !t.need || !!t.need(m) }));
+// without a choice: the highest title earned so far (later in the list = harder)
+export function autoTitle(m = {}) {
+  const open = titlesFor(m).filter(t => t.open && t.need);
+  return open.length ? open[open.length - 1] : null;
 }
 
 // a calm colour per person, the same everywhere (until people choose their own)
-const PALETTE = ['#e8853a', '#5aa9e6', '#7cc58a', '#c98ad8', '#e6c25a', '#e07a7a', '#5ac2b8', '#a99be6', '#d99a6c', '#8fb3d9'];
-export const colourOf = (person, people) => PALETTE[Math.max(0, people.indexOf(person)) % PALETTE.length];
+export const PALETTE = ['#e8853a', '#5aa9e6', '#7cc58a', '#c98ad8', '#e6c25a', '#e07a7a', '#5ac2b8', '#a99be6', '#d99a6c', '#8fb3d9'];
+export const colourOf = (person, people, chosen) => PALETTE.includes(chosen) ? chosen : PALETTE[Math.max(0, people.indexOf(person)) % PALETTE.length];
 export const memberNo = (person, people) => String(Math.max(0, people.indexOf(person)) + 1).padStart(3, '0');
 
 // the seasons before one, by the names the Börse and the Awards use ("Sommer 2026")
