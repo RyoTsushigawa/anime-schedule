@@ -21,7 +21,7 @@ test('More keeps all planning, recap and extra links without duplicating Games',
  assert.deepEqual(headings,['Season','Spaß','Sonstiges']);
  const hrefs=[...menu.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]);
  assert.deepEqual(hrefs,[
-  'season-preview.html','planner.html','wrapped.html','awards.html','tierlist.html','boerse.html','troddl.html','advent.html','shop.html','season-club.html','museum.html','masterset/','scout.html','https://mcdelivery.de/'
+  'season-preview.html','planner.html','wrapped.html','awards.html','tierlist.html','boerse.html','troddl.html','advent.html','season-club.html','museum.html','masterset/','scout.html','https://mcdelivery.de/'
  ]);
  assert.ok(!menu.includes('href="games.html"'));
  assert.ok(!menu.includes('href="ranker/"'));

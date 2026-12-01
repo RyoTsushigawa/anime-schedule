@@ -43,8 +43,7 @@ test('pen names are unique, only your own can be set, edits keep the date and de
   assert.equal((await call(e, '/troddl', null)).reviews.length, 1);
   assert.equal((await call(e, '/troddl/review/delete', { person: 'Ryo', mediaId: 189123 })).status, 200);
   assert.equal((await call(e, '/troddl', null)).reviews.length, 0);
-  assert.equal((await call(e, '/troddl', null, '', { 'X-Group-Code': '' })).status, 200, 'guests may read the reviews');
-  assert.equal((await call(e, '/troddl/review', { ...review, score: 70 }, '', { 'X-Group-Code': '' })).status, 401, 'writing one needs the code');
+  assert.equal((await call(e, '/troddl', null, '', { 'X-Group-Code': '' })).status, 401);
 });
 
 test('reactions: counts for everyone, your own for you, a second tap takes it back; not on your own review', async () => {
@@ -94,8 +93,8 @@ test('Börse: only reviews whose author watched the show on AniList count, witho
     assert.equal(market.status, 200);
     assert.deepEqual(market.reviews, [{ mediaId: 189123, score: 87 }]);
     assert.equal(JSON.stringify(market).includes('Drachenhort'), false);
-    // guests may read it too (Gastansicht)
+    // the group code is needed
     const r = await worker.fetch(new Request('https://votes.test/troddl/market', { headers: { Origin: origin } }), e);
-    assert.equal(r.status, 200);
+    assert.equal(r.status, 401);
   } finally { globalThis.fetch = before; }
 });

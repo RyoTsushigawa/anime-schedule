@@ -123,11 +123,12 @@
   // what the bell found is kept 10 minutes in this browser: opening pages doesn't ask the helper again and again
   const CACHE = 'notify.cache', FRESH = 10 * 60000;
   async function load(force = false) {
+    if (!code()) { bell.hidden = true; return; }
     if (typeof Identity !== 'undefined') await Identity.ready.catch(() => {});
     if (!force) {
       let c = null; try { c = JSON.parse(get(CACHE) || 'null'); } catch {}
-      if (c && Date.now() - c.at < FRESH && c.who === (ownerLogin() ? OWNER + '*' : '') + who()) {
-        owner = ownerLogin(); person = who(); prefs = N.merge(c.prefs); announcements = c.announcements || []; personal = c.personal || [];
+      if (c && Date.now() - c.at < FRESH && c.who === (ownerLogin() ? OWNER + '*' : '') + me()) {
+        owner = ownerLogin(); person = me(); prefs = N.merge(c.prefs); announcements = c.announcements || []; personal = c.personal || [];
         if (!api) api = c.api || '';
         mark(); showBar(); if (!pop.hidden) draw(); return;
       }
@@ -137,7 +138,7 @@
       try { const c = await (await fetch('config.json', { cache: 'no-cache' })).json(); if (/^https:\/\//.test(c?.previewVotesUrl || '')) api = c.previewVotesUrl.replace(/\/$/, ''); } catch {}
     }
     if (typeof Identity !== 'undefined') await Identity.ready.catch(() => {});
-    owner = ownerLogin(); person = who();
+    owner = ownerLogin(); person = me();
     if (person) {
       try { const p = await helper('/notify-prefs?person=' + encodeURIComponent(person), headersFor(person)); prefs = N.merge(p.prefs); savedPrefs = !!p.prefs; } catch { prefs = N.merge(null); }
     }
@@ -153,7 +154,6 @@
   }
   // a new announcement once as a bar under the header, on whichever page someone opens first; "Ansehen" or ✕ and
   // it does not come back (it stays in the bell). Only what started in the last week, so newcomers aren't flooded.
-  const who = () => code() ? me() : '';
   const BAR = 'ann.bar';
   function showBar() {
     document.querySelector('.ann-bar')?.remove();

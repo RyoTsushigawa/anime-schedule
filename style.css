@@ -2316,21 +2316,6 @@ button.icon > svg, .round > svg { display: block; }
 .site-snow.paused i { animation-play-state: paused; }
 @keyframes site-snow { 50% { transform: translate(18px, 50vh); } to { transform: translate(-6px, calc(100vh + 24px)); } }
 @media (prefers-reduced-motion: reduce) { .site-snow i { animation: none; top: var(--y); } }
-/* Gastansicht (guest.js): look around, no taking part. The votes helper refuses every write without the code
-   anyway; this only keeps the controls for it out of sight. */
-.guest-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 14px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: var(--ui-radius); color: var(--muted); font-size: 13px; }
-.guest-hint b { color: var(--text); }
-.guest-hint > span { flex: 1 1 240px; }
-.guest-hint .pill { white-space: nowrap; }
-.guest-hint input.pill { flex: 0 1 200px; min-width: 0; }
-.is-guest :is(#stockIdentity, #stockStatus, #stockWallet, #stockCarryNote, #stockChartBox, #stockBetBox, #stockSellAll, .boerse-qty, #stockOrdersBox, #stockTradesBox, #stockMsg),
-.is-guest .boerse-row :is(.pill, .boerse-keep),
-.is-guest label:has(> #stockPerson, > #clubPerson, > #awardsPerson, > #troddlPerson),
-.is-guest :is(#clubIdentity, #clubAccess, #jarForm, #draftList, #draftSaveHint, #betsWallet, #betsMine, #betShow),
-.is-guest :is(#awardsIdentity, #awardsBallot, #awardsCeddl, #awardsCustom),
-.is-guest :is(#troddlIdentity, #troddlPen, #troddlTodo, #troddlWrite, #troddlDrafts, .troddl-react),
-.is-guest :is(#shShop, #shWho),
-.is-guest :is([data-widget-id="board"], #hubSync) { display: none !important; }
 /* a new announcement, once, under the header (announcements.js) */
 .ann-bar { max-width: 1000px; margin: 12px auto 0; padding: 0 16px; }
 .ann-bar > div { display: flex; align-items: center; gap: 12px; padding: 9px 10px 9px 14px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-left: 3px solid var(--accent); border-radius: var(--ui-radius); background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
