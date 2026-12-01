@@ -76,7 +76,7 @@ function statWheel(stats) {
   const stars = Array.from({ length: 26 }, (_, k) => { const a = k * 2.4, r = 20 + (k * 37) % 60; return `<circle class="star" cx="${(cx + r * Math.cos(a)).toFixed(1)}" cy="${(cy + r * Math.sin(a)).toFixed(1)}" r="${k % 5 ? 0.6 : 1}"/>`; }).join('');
   const labels = STATS.map((s, i) => {
     const [x, y] = pt(i, 96), [gx, gy] = pt(i, 76), rot = [0, 60, -60, 0, 60, -60][i], g = stats[s.id] || '–';
-    return `<g><title>${esc(s.name)}: ${esc(s.hint)}</title><text class="name" x="${x.toFixed(1)}" y="${y.toFixed(1)}" transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})">${s.icon} ${s.name}</text>
+    return `<g><title>${esc(s.name)} ${g}: ${esc(s.hint)} (im Vergleich zur Gruppe)</title><text class="name" x="${x.toFixed(1)}" y="${y.toFixed(1)}" transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})">${s.name}</text>
       <circle class="badge${g === 'S' ? ' s' : ''}" cx="${gx.toFixed(1)}" cy="${gy.toFixed(1)}" r="10"/><text class="grade${g === 'S' ? ' s' : ''}" x="${gx.toFixed(1)}" y="${(gy + 0.5).toFixed(1)}">${g}</text></g>`;
   }).join('');
   return `<div class="pf-wheel" role="img" aria-label="Anime-Stats: ${STATS.map(s => s.name + ' ' + (stats[s.id] || 'unbekannt')).join(', ')}"><svg viewBox="0 0 224 224">
@@ -170,7 +170,7 @@ async function start() {
   const groupData = Object.fromEntries(people.map(p => [p, { career: career[p] || null, anilist: statsAll?.[anilistOf(p)] || null }]));
   const card = assignTarot(groupData)[person];
   const mineCareer = career[person] || {}, mineStats = groupData[person].anilist || {};
-  const stats = statsOf({ career: career[person], anilist: groupData[person].anilist, behind: ani ? ani.behind : null, now: shows.length });
+  const stats = statsOf(groupData)[person] || {};
   const metrics = { seasons: mineCareer.seasons || 0, yes: mineCareer.yes || 0, late: mineCareer.late || 0, minutes: mineStats.minutes || ani?.minutes || 0, genres: mineStats.genres,
     boerseTop: stamps.some(s => s[0] === 'BÖRSE'), boerseBest: bestBoerse?.profit || 0, awardHits: hitsAll };
   const choice = choices?.profiles?.[person] || {};
@@ -214,7 +214,7 @@ async function start() {
         ${choice.line ? `<p class="pf-line">„${esc(choice.line)}“${canClear ? '<button type="button" class="icon pf-line-x" aria-label="Satz entfernen" title="Satz entfernen">✕</button>' : ''}</p>` : ''}
       </div>
       ${card ? tarotCard(card, person) : '<div></div>'}
-      <figure class="pf-stats">${statWheel(stats)}<figcaption><b>Anime-Stats</b>E bis S · fahr über einen Wert für die Erklärung</figcaption></figure>
+      <figure class="pf-stats">${statWheel(stats)}<figcaption><b>Anime-Stats</b>im Vergleich zur Gruppe: S am meisten, E am wenigsten · fahr über einen Wert</figcaption></figure>
     </header>
     <section class="pf-body">
       <div class="pf-season"><h3>${esc(current)} <small>${sharedLine}</small></h3>

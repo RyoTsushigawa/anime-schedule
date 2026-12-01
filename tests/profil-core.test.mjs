@@ -95,13 +95,25 @@ test('tarot: one card per person, never twice, ranks E to S; Ryo keeps The Emper
   assert.deepEqual(assignTarot(data), out, 'the same for everyone who looks');
   assert.ok(Object.values(assignTarot({ A: data.A, B: data.B }, RESERVED)).every(c => c.id !== 'emperor'), 'The Emperor is never handed out by the numbers');
 });
-test('stats: six values from E to S, missing data stays empty', () => {
-  const st = statsOf({ career: { seasons: 10, yes: 200, shared: 140, no: 300, answers: 500 }, anilist: { count: 100, genres: { Action: 40, Comedy: 30, Drama: 20, Romance: 16, Sports: 2 } }, behind: 2, now: 25 });
-  assert.deepEqual(st, { binge: 'B', catchup: 'A', variety: 'D', legacy: 'B', social: 'B', hype: 'A' });
-  assert.deepEqual(statsOf({}), { binge: null, catchup: null, variety: null, legacy: null, social: null, hype: null });
-  assert.equal(statsOf({ behind: 0 }).catchup, 'S', 'nothing open is the fastest catch-up');
+test('stats: traits compared within the group, so everyone has their own shape', () => {
+  const c = (yes, late, alone, tri, maybe, contrarian) => ({ yes, late, alone, try: tri, maybe, contrarian, answers: yes + 20 });
+  const data = { A: { career: c(100, 50, 0, 1, 1, 0) }, B: { career: c(100, 5, 40, 1, 1, 0) }, C: { career: c(100, 0, 0, 30, 10, 20) },
+    D: { career: null, anilist: { genres: { Action: 10, Comedy: 10, Drama: 10 }, statuses: { COMPLETED: 90, DROPPED: 10 } } },
+    E: { career: null, anilist: { genres: { Action: 28, Comedy: 1, Drama: 1 }, statuses: { COMPLETED: 50, DROPPED: 50 } } } };
+  const st = statsOf(data);
+  assert.equal(st.A.night, 'S', 'the latest watcher has the most NIGHT OWL');
+  assert.equal(st.C.night, 'E');
+  assert.equal(st.B.solo, 'S');
+  assert.equal(st.C.explorer, 'S');
+  assert.equal(st.C.rebel, 'S');
+  assert.equal(st.D.variety, 'S', 'even genres: most variety');
+  assert.equal(st.E.finisher, 'E');
+  assert.equal(st.D.night, null, 'no Guckplan, no Guckplan traits');
+  // more of everything does not raise the letters: the shape stays the same
+  const twice = Object.fromEntries(Object.entries(data).map(([p, d]) => [p, { ...d, career: d.career && Object.fromEntries(Object.entries(d.career).map(([k, v]) => [k, v * 2])) }]));
+  assert.deepEqual(statsOf(twice), st);
   assert.ok(!STATS.some(s => s.id === 'taste'), 'no stat that judges taste');
-  assert.equal(new Set(STATS.map(s => s.name[0])).size, STATS.length, 'names that start differently, easy to tell apart');
+  assert.ok(STATS.every(s => s.hint && !/\p{Extended_Pictographic}/u.test(s.name)), 'a plain explanation, no emoji');
 });
 test('titles: free ones, earned ones, and the hardest earned one without a choice', () => {
   assert.ok(!TITLES.some(t => /Ceddl/.test(t.name)));

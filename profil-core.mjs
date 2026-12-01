@@ -172,8 +172,8 @@ export const TAROT = [
     value: c => c?.yes, level: c => c?.yes },
   { id: 'star', no: 17, name: 'The Star', why: 'Sieht in fast allem etwas Gutes.', unit: 'Anime auf AniList', at: [50, 150, 400, 800, 1500],
     value: (c, a) => a?.meanScore || null, level: (c, a) => a?.count },
-  { id: 'moon', no: 18, name: 'The Moon', why: 'Guckt, wenn alle schlafen.', unit: 'Anime ab 22 Uhr', at: [2, 5, 15, 35, 60],
-    value: c => share(c?.late, c?.yes), level: c => c?.late },
+  { id: 'moon', no: 18, name: 'The Moon', why: 'Fühlt jede Folge mit: Romance und Drama.', unit: 'Romance- und Drama-Anime auf AniList', at: [100, 250, 450, 700, 1000],
+    value: (c, a) => a?.genres && a.count ? ((a.genres.Romance || 0) + (a.genres.Drama || 0)) / a.count : null, level: (c, a) => a?.genres ? (a.genres.Romance || 0) + (a.genres.Drama || 0) : null },
   { id: 'sun', no: 19, name: 'The Sun', why: 'Lebt fürs Wochenende.', unit: 'Anime am Wochenende', at: [10, 30, 80, 150, 250],
     value: c => share(c?.weekend, c?.yes), level: c => c?.weekend },
   { id: 'judgement', no: 20, name: 'Judgement', why: 'Wertet streng.', unit: 'Anime auf AniList', at: [50, 150, 400, 800, 1500],
@@ -213,27 +213,39 @@ export function assignTarot(data, reserved = RESERVED) {
   return out;
 }
 
-// ── Stats: six values on the wheel, each E to S ──
-// low: a smaller amount is better (backlog)
+// ── Stats: six traits on the wheel, each E to S ──
+// Not amounts that only grow: each is a share (how someone watches), and the letter is their place in the group
+// (S: the most of everyone, E: the least). So every watcher has their own shape, and it can move both ways.
 export const STATS = [
-  { id: 'binge', name: 'BINGE', icon: '🔥', hint: 'Wie viel: „Ja“ pro Season im Schnitt', at: [6, 10, 16, 22, 30] },
-  { id: 'catchup', name: 'CATCH-UP', icon: '⏱', hint: 'Wie schnell: offene Folgen auf AniList (weniger ist besser)', at: [30, 15, 8, 3, 0], low: true },
-  { id: 'variety', name: 'VARIETY', icon: '🎨', hint: 'Wie breit: Genres mit mindestens 15 % deiner Anime', at: [4, 6, 8, 10, 12] },
-  { id: 'legacy', name: 'LEGACY', icon: '🛡', hint: 'Wie lange: Guckplan-Seasons', at: [2, 4, 8, 14, 20] },
-  { id: 'social', name: 'SOCIAL', icon: '🤝', hint: 'Wie gemeinsam: Anteil deiner „Ja“, die mindestens drei andere auch schauen', at: [0.5, 0.6, 0.68, 0.75, 0.85] },
-  { id: 'hype', name: 'HYPE', icon: '📈', hint: 'Wie gerade: diese Season im Vergleich zu deinem Schnitt', at: [0.5, 0.8, 1, 1.25, 1.5] },
+  { id: 'night', name: 'NIGHT OWL', hint: 'Anteil deiner „Ja“, die ab 22 Uhr laufen', value: c => c?.yes ? c.late / c.yes : null },
+  { id: 'solo', name: 'SOLO', hint: 'Anteil deiner „Ja“, die du allein schaust', value: c => c?.yes ? c.alone / c.yes : null },
+  { id: 'explorer', name: 'EXPLORER', hint: 'Wie oft du eine erste Folge ausprobierst oder „Vielleicht“ sagst', value: c => c?.answers ? (c.try + c.maybe) / c.answers : null },
+  { id: 'variety', name: 'VARIETY', hint: 'Wie gleichmäßig sich deine AniList-Anime auf die Genres verteilen', value: (c, a) => spread(a) },
+  { id: 'finisher', name: 'FINISHER', hint: 'Anteil beendeter statt abgebrochener Anime auf AniList', value: (c, a) => share(a?.statuses?.COMPLETED, finished(a)) },
+  { id: 'rebel', name: 'REBEL', hint: 'Anteil deiner „Ja“, bei denen die Mehrheit „Nein“ sagt', value: c => c?.yes ? c.contrarian / c.yes : null },
 ];
-// { career, anilist, behind, now } → { stamina: 'B', … } (null where the data is missing)
-export function statsOf({ career, anilist, behind, now } = {}) {
-  const avg = career?.seasons ? career.yes / career.seasons : null;
-  const genres = anilist?.genres && anilist.count ? Object.values(anilist.genres).filter(n => n / anilist.count >= 0.15).length : null;
-  const values = { binge: avg, catchup: behind, variety: genres, legacy: career?.seasons ?? null,
-    social: career?.yes ? career.shared / career.yes : null, hype: avg && now != null ? now / avg : null };
-  return Object.fromEntries(STATS.map(s => {
-    const v = values[s.id];
-    if (v == null || !Number.isFinite(v)) return [s.id, null];
-    return [s.id, RANKS[s.low ? s.at.filter(x => v <= x).length : s.at.filter(x => v >= x).length]];
-  }));
+// how evenly someone's anime spread over the genres (0: one genre only, 1: all the same)
+function spread(a) {
+  const counts = Object.values(a?.genres || {}).filter(n => n > 0);
+  const total = counts.reduce((x, y) => x + y, 0);
+  if (counts.length < 2 || !total) return null;
+  return -counts.reduce((h, n) => h + (n / total) * Math.log(n / total), 0) / Math.log(counts.length);
+}
+// the letter for a place in the group: 0 (the least) … 1 (the most)
+const gradeOf = place => place >= 0.9 ? 'S' : place >= 0.7 ? 'A' : place >= 0.5 ? 'B' : place >= 0.3 ? 'C' : place >= 0.1 ? 'D' : 'E';
+// data: { person: { career, anilist } } → { person: { night: 'B', … } } (null where the data is missing)
+export function statsOf(data) {
+  const people = Object.keys(data), out = Object.fromEntries(people.map(p => [p, {}]));
+  for (const st of STATS) {
+    const values = people.map(p => [p, st.value(data[p].career, data[p].anilist)]).filter(([, v]) => v != null && Number.isFinite(v));
+    for (const p of people) out[p][st.id] = null;
+    if (values.length < 2) continue;
+    for (const [p, v] of values) {
+      const below = values.filter(([, w]) => w < v).length, same = values.filter(([, w]) => w === v).length - 1;
+      out[p][st.id] = gradeOf((below + same / 2) / (values.length - 1));
+    }
+  }
+  return out;
 }
 
 // ── Titles: picked by the person; most of them are earned first ──

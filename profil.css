@@ -61,7 +61,8 @@
 .pf-polaroid.empty span{font-size:34px;color:#e07a7a}.pf-polaroid.empty small{font:600 11px/1.3 "Segoe Print","Comic Sans MS",cursive;padding:0 8px}
 /* the stat wheel: a golden ring with a night sky, like the back of the card */
 .pf-stats{margin:0;display:grid;justify-items:center;gap:12px;text-align:center}
-.pf-stats figcaption{display:grid;gap:3px;font-size:11px;color:var(--muted)}
+.pf-stats figcaption{display:grid;gap:6px;font-size:11px;color:var(--muted)}
+.pf-stats figcaption{max-width:260px}
 .pf-stats figcaption b{font:700 12px/1.2 Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:color-mix(in srgb,var(--gold) 75%,var(--pc))}
 .pf-wheel{width:250px;height:250px;border-radius:50%;padding:6px;box-sizing:border-box;background:linear-gradient(150deg,#e9cf86,#a8823a 45%,#f3dc9a 60%,#8c6a2a);box-shadow:0 12px 28px rgba(0,0,0,.45)}
 .pf-wheel svg{width:100%;height:100%;display:block}
