@@ -23,18 +23,19 @@ test('locked doors, sample, quizzes, and December snow use the page controls',as
  w.matchMedia=()=>({matches:false,addEventListener(){}});w.setInterval=()=>0;
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
  Object.assign(w,{mountAnswers:()=>{},CALENDAR_YEAR:2026,calendarState:()=>calendarState(new Date(now)),readOpened,writeOpened,doors,sample});
+ w.eval(readFileSync(new URL('../snow.js',import.meta.url),'utf8'));
  w.eval(readFileSync(new URL('../advent.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,''));
  const $=id=>w.document.getElementById(id);
  w.document.querySelector('[data-day="1"]').click();assert.equal($('adventDialog').open,false);
  $('adventSample').click();assert.equal($('adventDialog').open,true);assert.match($('adventDoorTitle').textContent,/Anime-WG/);$('adventDone').click();
- assert.equal(w.localStorage.getItem('advent-opened-2026'),null);assert.equal(w.document.querySelector('.advent-snow').hidden,true);
+ assert.equal(w.localStorage.getItem('advent-opened-2026'),null);assert.equal(w.document.querySelector('.site-snow').hidden,true);
  now='2026-12-05T12:00:00Z';w.document.dispatchEvent(new w.Event('visibilitychange'));w.eval('render()');
- assert.equal(w.document.querySelector('.advent-snow').hidden,false);
+ assert.equal(w.document.querySelector('.site-snow').hidden,false);
  w.document.querySelector('[data-day="5"]').click();assert.equal($('adventDialog').open,true);
  w.document.querySelector('.advent-choices button').click();assert.match(w.document.querySelector('.advent-answer').textContent,/Richtig/);
  assert.deepEqual(JSON.parse(w.localStorage.getItem('advent-opened-2026')),[5]);
  $('adventDone').click();assert.equal(w.document.activeElement.dataset.day,'5');
- $('adventSnow').click();assert.equal(w.document.querySelector('.advent-snow').hidden,true);
+ $('adventSnow').click();assert.equal(w.document.querySelector('.site-snow').hidden,true);
  dom.window.close();
 });
 
@@ -46,6 +47,7 @@ test('editor preview opens every door without saving progress or publishing answ
  let mounts=0,reviews=[];const review={doors:{3:{status:'ok'},5:{status:'change',note:'andere Frage'}}};
  Object.assign(w,{mountAnswers:()=>mounts++,CALENDAR_YEAR:2026,calendarState:()=>({available:0,today:null}),readOpened,writeOpened,doors,sample,
   review,loadReview:async()=>review,mountReview:(box,n)=>reviews.push(n),summary:()=>'1 freigegeben · 1 Änderungswünsche · 22 offen'});
+ w.eval(readFileSync(new URL('../snow.js',import.meta.url),'utf8'));
  w.eval(readFileSync(new URL('../advent.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,''));
  w.document.querySelector('[data-day="24"]').click();assert.equal(w.document.getElementById('adventDialog').open,true);assert.equal(w.document.getElementById('adventNext').disabled,true);
  w.document.getElementById('adventPrev').click();assert.match(w.document.getElementById('adventDoorType').textContent,/23/);

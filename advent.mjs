@@ -63,14 +63,9 @@ $('adventDialog').addEventListener('close',()=>{const n=lastTrigger?.dataset.day
 $('adventDialog').addEventListener('click',e=>{if(e.target===$('adventDialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}});
 $('adventSample').addEventListener('click',e=>openDoor(null,e.currentTarget));
 $('adventToday').addEventListener('click',e=>{const today=calendarState().today;if(today)openDoor(today,e.currentTarget);});
-// Only decorative: no requests, no canvas, and no input interception.
-const motion=matchMedia('(prefers-reduced-motion: reduce)');
-let snowEnabled=true;try{snowEnabled=storage.getItem('advent-snow')!=='0';}catch{}
-const snow=el('div',null,'advent-snow');snow.setAttribute('aria-hidden','true');
-for(let i=0;i<18;i++){const flake=el('span','•');flake.style.setProperty('--x',`${(i*37)%100}%`);flake.style.setProperty('--duration',`${14+i%7*2}s`);flake.style.setProperty('--delay',`${-i*3}s`);flake.style.setProperty('--size',`${3+i%3*2}px`);snow.append(flake);}document.body.prepend(snow);
-function updateSnow(){const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',month:'2-digit'}).format(new Date());const season=date==='12';snow.hidden=!season||!snowEnabled||motion.matches;$('adventSnow').hidden=!season;$('adventSnow').setAttribute('aria-pressed',String(snowEnabled));$('adventSnow').textContent=snowEnabled?'Schnee an':'Schnee aus';snow.classList.toggle('paused',document.hidden);}
-$('adventSnow').addEventListener('click',()=>{snowEnabled=!snowEnabled;try{storage.setItem('advent-snow',snowEnabled?'1':'0');}catch{}updateSnow();});
-motion.addEventListener('change',updateSnow);
+// the snow itself is snow.js (also on the Plan and the Hub); this button switches it everywhere in this browser
+function updateSnow(){const snow=window.SiteSnow;const button=$('adventSnow');button.hidden=!snow?.december();if(!snow)return;button.setAttribute('aria-pressed',String(snow.on));button.textContent=snow.on?'Schnee an':'Schnee aus';}
+$('adventSnow').addEventListener('click',()=>{window.SiteSnow?.set(!window.SiteSnow.on);updateSnow();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();else updateSnow();});
 window.addEventListener('storage',e=>{if(e.key==='advent-opened-'+CALENDAR_YEAR){opened=readOpened(storage);render();}});
 // Refresh availability over midnight without interrupting an open door or keyboard focus.

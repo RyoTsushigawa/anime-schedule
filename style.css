@@ -2311,3 +2311,10 @@ button.icon > svg, .round > svg { display: block; }
 /* small symbol buttons (✎ ✕ ♡ ⚙): the glyph in the optical middle */
 .ann-own button, .ann-gear, .boerse-keep { display: inline-grid; place-items: center; padding: 0; line-height: 1; }
 .ann-gear { width: 30px; height: 30px; }
+/* light December snow (snow.js): above the page, below dialogs; clicks go through */
+.site-snow { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; }
+.site-snow i { position: absolute; top: -12px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; opacity: var(--o);
+  background: color-mix(in srgb, var(--text) 22%, #dfe9ff); box-shadow: 0 0 5px color-mix(in srgb, #fff 50%, transparent); animation: site-snow var(--d) var(--w) linear infinite; }
+.site-snow.paused i { animation-play-state: paused; }
+@keyframes site-snow { 50% { transform: translate(18px, 50vh); } to { transform: translate(-6px, calc(100vh + 24px)); } }
+@media (prefers-reduced-motion: reduce) { .site-snow i { animation: none; top: var(--y); } }
