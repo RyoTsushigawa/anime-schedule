@@ -51,9 +51,9 @@ async function aniStats(names) {
 // the tarot decks: whose art, and where it comes from (shown on the card)
 const DECKS = {
   'witch-hat': { credit: 'Art: Kamome Shirahama · Witch Hat Atelier', link: 'https://jumpichiban.com/en-jp/products/witch-hat-atelier-tarot-cards-22-types' },
-  'fate-journey': { credit: 'Art: 404 (@404ior) · Kirin Club · Fate/Journey', link: 'https://ecs.toranoana.jp/tora/ec/item/040030655799/' },
+  'star-shadow': { credit: 'Art: STAR影法師 (@starshadowmagic) · FGO Tarot', link: 'https://x.com/starshadowmagic' },
 };
-const DECK_OF = { Ryo: 'fate-journey' };
+const DECK_OF = { Ryo: 'star-shadow' };
 const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
 function tarotCard(card, person) {
   const deck = DECK_OF[person] || 'witch-hat', src = `tarot/${deck}/${String(card.no).padStart(2, '0')}.jpg`;
