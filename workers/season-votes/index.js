@@ -1,5 +1,6 @@
 import {solverOwner,solveWordle} from './wordle-solver.mjs';
 import {gameTaler} from '../../game-rewards.mjs';
+import {itemOf,cleanTitle,wearing} from '../../shop-core.mjs';
 import {AWARD_BONUS,AWARD_BONUS_CAP,BET_MIN,BET_MAX,BET_EARLY_MAX,BET_SHOWS,BET_LIMIT,betWindow,betLegOdds,betComboOdds,evaluateBetLeg,betsLockedSum} from '../../boerse-core.mjs';
 // Cloudflare Worker for Season Preview voting.
 // No browser-supplied member mapping, sheet range or anime row is trusted.
@@ -410,10 +411,13 @@ async function identityInfo(url,env){
  const accounts=[...people].filter(([,p])=>p===person).map(([a])=>a);
  return {person,anilist:accounts.filter(a=>a.startsWith('anilist:')).map(a=>a.slice(8)),mal:accounts.filter(a=>a.startsWith('mal:')).map(a=>a.slice(4)),pinSet:!accounts.length&&!!(await awardsStore(env).get('pin:'+person))};
 }
+// A Hub layout contains only widget arrangement and shortcut choices; no private notes or tracker data.
+const HUB_WIDGET_IDS=new Set(['today','board','availability','catchup','season','spotlight','games','club','boerse','advent','weekpulse','roulette','hotseat','timemachine','onthisday','note','shortcuts']);
+const HUB_TOOL_IDS=new Set(['catchup','preview','planner','awards','tierlist','wrapped','boerse','troddl','advent','games']);
 // Benachrichtigungen (the bell): what each person wants, the same on all their devices. Only known switches;
 // a missing one keeps its default (notify-core.js NOTIFY_DEFAULTS).
 const NOTIFY_KEYS=new Set(['news','feature','gaps','gapsEarly','dl.draft','dl.jar','dl.bets','dl.awards','dl.preview','dl.boerse',
- 'draftResult','boerse.orders','boerse.halted','boerse.bets','boerse.season','awards']);
+ 'draftResult','boerse.orders','boerse.halted','boerse.bets','boerse.season','board','awards']);
 const NOTIFY_TIMING=new Set(['before','day','both']);
 function cleanNotifyPrefs(value){
  if(!value||typeof value!=='object'||Array.isArray(value))fail(400,'Ungültige Einstellungen.');
@@ -421,6 +425,22 @@ function cleanNotifyPrefs(value){
  for(const [k,v] of Object.entries(value.on||{}))if(NOTIFY_KEYS.has(k)&&typeof v==='boolean')on[k]=v;
  for(const [k,v] of Object.entries(value.timing||{}))if(NOTIFY_KEYS.has(k)&&k.startsWith('dl.')&&NOTIFY_TIMING.has(v))timing[k]=v;
  return {version:1,on,timing};
+}
+function cleanHubPreferences(value){
+ if(!value||typeof value!=='object'||Array.isArray(value)||value.version!==1)fail(400,'Ungültige Hub-Einstellungen.');
+ if(!Array.isArray(value.widgets)||value.widgets.length>24)fail(400,'Ungültige Widget-Auswahl.');
+ const seen=new Set(),widgets=[];
+ for(const item of value.widgets){
+  if(!item||typeof item!=='object'||!HUB_WIDGET_IDS.has(item.id)||seen.has(item.id)||typeof item.visible!=='boolean')fail(400,'Ungültige Widget-Auswahl.');
+  const size=Number(item.size),height=item.height==null?null:Number(item.height);
+  if(!Number.isFinite(size)||size<4||size>12||!Number.isFinite(size*2)||!Number.isInteger(size*2))fail(400,'Ungültige Widget-Größe.');
+  if(height!==null&&(!Number.isInteger(height)||height<100||height>1600||height%10))fail(400,'Ungültige Widget-Höhe.');
+  seen.add(item.id);widgets.push({id:item.id,visible:item.visible,size,...(height!==null&&{height})});
+ }
+ const selected=Array.isArray(value.selected)?[...new Set(value.selected.filter(x=>HUB_TOOL_IDS.has(x)))].slice(0,10):[];
+ const order=Array.isArray(value.order)?[...new Set(value.order.filter(x=>HUB_TOOL_IDS.has(x)))].slice(0,10):[];
+ if(typeof value.fullDay!=='boolean')fail(400,'Ungültige Tagesansicht.');
+ return {version:1,widgets,selected,order,fullDay:value.fullDay};
 }
 // Seasonal Anime Awards (awards.html): one secret ballot per person and season in KV (binding AWARDS),
 // "ballot:<season>:<person>" = { person, picks: { category: [12 points, 10 points, 8 points] }, at } (a pick from
@@ -714,7 +734,7 @@ function settled(a,today){
 }
 const accountValue=(a,prices)=>cents((a.cash??STOCK_CASH)+(a.pending||[]).reduce((n,p)=>n+p.amount,0)+betsLockedSum(a)+Object.entries(a.holdings||{}).reduce((n,[t,c])=>n+c*(prices.get(t)??100),0));
 // Multi-season Börse: one Depot for all seasons. A new season brings +1000 Taler; from the season before at most
-// STOCK_CARRY Taler in cash go along (no snowballing), the rest stays there as the Tresor (prestige).
+// STOCK_CARRY Taler in cash go along (no snowballing), the rest stays there as the Tresor (prestige, later the shop).
 // When a season is over, each share still held:
 //  - of a show that goes on (a 2-cour listed in the next season too): moves along and keeps trading there;
 //  - marked as Sammlerstück: stays as a frozen collectible (last close), shown on the profile, part of the Tresor;
@@ -1517,9 +1537,22 @@ async function draftWrite(body,env,now,season,person,catalog){
  return {...draftPublic(season,now,state,person),ok:true,...(earned&&{earned})};
 }
 
-// Ankündigungen (the bell in every page's header): a short list the owner (BOARD_OWNER) curates by
-const BOARD_OWNER='Ryo';
-//
+// Pinnwand (Hub): short notes the whole group reads. Each note is its own storage record that expires on its own at
+// its "Gilt bis" time, so two people posting at once never overwrite each other; the note travels in the record's
+// metadata, so one list read shows the whole board. Anyone verified can post; the author and Ryo (the owner) delete.
+const BOARD_UNTIL=['evening','tomorrow','week','month'],BOARD_MAX_TEXT=280,BOARD_MAX_OWN=5,BOARD_MAX=40,BOARD_OWNER='Ryo';
+// the end of a day in German time (23:59), `days` days after the day of `now`
+function berlinDayEnd(now,days){
+ const [y,m,d]=berlinDay(now).split('-').map(Number);
+ const guess=Date.UTC(y,m-1,d+days,22,59);
+ // German time is UTC+1 or +2: step until 23:59 Berlin
+ for(const at of [guess,guess-3600000])if(berlinHour(at)===23)return at;
+ return guess;
+}
+function boardUntil(choice,now){
+ return choice==='evening'?berlinDayEnd(now,0):choice==='tomorrow'?berlinDayEnd(now,1):choice==='week'?berlinDayEnd(now,7):berlinDayEnd(now,30);
+}
+// Ankündigungen (the bell in the Plan's and the Hub's header): a short list the owner (BOARD_OWNER) curates by
 // hand: title, text, an optional start and end day (Berlin), an optional link on the site and who it is for
 // ("all", or "editors": only shown in browsers with Guckplan editing rights; a display filter, nothing secret).
 // One record in KV ("announcements"); an item is shown from its start day until its end day.
@@ -1553,6 +1586,205 @@ async function announcementsPost(body,request,env,now){
  const old=berlinDay(now-30*86400000);list=list.filter(a=>!a.until||a.until>=old);
  await awardsStore(env).put('announcements',JSON.stringify(list));
  return {ok:true,items:list};
+}
+async function boardNotes(env,now){
+ const store=awardsStore(env),notes=[];
+ let cursor;
+ do{
+  const page=await store.list({prefix:'board:',...(cursor&&{cursor})});
+  for(const k of page.keys||[]){
+   const n=k.metadata;
+   if(n&&typeof n.text==='string'&&Date.parse(n.until)>now)notes.push({id:k.name.slice(6),...n});
+  }
+  cursor=page.list_complete?null:page.cursor;
+ }while(cursor);
+ return notes.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,BOARD_MAX);
+}
+async function boardPost(body,request,env,now){
+ const person=await verifiedPerson(request,env,body.person);
+ const text=typeof body.text==='string'?body.text.replace(/\r\n?/g,'\n').replace(/\n{3,}/g,'\n\n').trim():'';
+ if(!text)fail(400,'Die Notiz ist leer.');
+ if([...text].length>BOARD_MAX_TEXT)fail(400,'Höchstens '+BOARD_MAX_TEXT+' Zeichen.');
+ if(!BOARD_UNTIL.includes(body.until))fail(400,'Ungültiges „Gilt bis“.');
+ const notes=await boardNotes(env,now);
+ if(notes.filter(n=>n.person===person).length>=BOARD_MAX_OWN)fail(409,'Du hast schon '+BOARD_MAX_OWN+' Notizen angeheftet: lösch erst eine.');
+ if(notes.length>=BOARD_MAX)fail(409,'Die Pinnwand ist voll.');
+ const until=boardUntil(body.until,now),note={person,text,at:new Date(now).toISOString(),until:new Date(until).toISOString()};
+ if(new TextEncoder().encode(JSON.stringify(note)).length>1000)fail(400,'Die Notiz ist zu lang (viele Emojis zählen mehrfach). Bitte kürzen.');
+ const id=crypto.randomUUID();
+ // the record removes itself at "Gilt bis" (storage expiry is in seconds, at least a minute ahead)
+ await awardsStore(env).put('board:'+id,'1',{metadata:note,expiration:Math.max(Math.ceil(until/1000),Math.ceil(now/1000)+120)});
+ return {ok:true,note:{id,...note}};
+}
+async function boardDelete(body,request,env){
+ const person=await verifiedPerson(request,env,body.person),id=str(body.id);
+ if(!/^[0-9a-f-]{36}$/.test(id))fail(400,'Ungültige Notiz.');
+ const store=awardsStore(env),found=await store.getWithMetadata('board:'+id);
+ if(!found?.value)return {ok:true};
+ if(found.metadata?.person!==person&&person!==BOARD_OWNER)fail(403,'Nur wer sie angeheftet hat (oder '+BOARD_OWNER+') kann diese Notiz löschen.');
+ await store.delete('board:'+id);
+ return {ok:true};
+}
+
+// Profile (profil.html): what a person picks for their own card: a title (one of the site's list, by id), one line
+// about themselves, a favourite of the season (a show title) and a colour from the palette. One storage record per
+// person ("profile:Name"), the choice in its metadata, so one list read gives all cards and two people saving at
+// once never overwrite each other. Only the person saves their own; Ryo (BOARD_OWNER) can clear someone's line.
+const PROFILE_COLOURS=['#e8853a','#5aa9e6','#7cc58a','#c98ad8','#e6c25a','#e07a7a','#5ac2b8','#a99be6','#d99a6c','#8fb3d9'];
+async function profiles(env){
+ const store=awardsStore(env),out={};let cursor;
+ do{
+  const page=await store.list({prefix:'profile:',...(cursor&&{cursor})});
+  for(const k of page.keys||[])if(k.metadata&&typeof k.metadata==='object')out[k.name.slice(8)]=k.metadata;
+  cursor=page.list_complete?null:page.cursor;
+ }while(cursor);
+ return out;
+}
+function profileClean(raw){
+ const title=str(raw?.title),line=typeof raw?.line==='string'?raw.line.replace(/\s+/g,' ').trim():'',fav=str(raw?.fav),colour=str(raw?.colour).toLowerCase();
+ if(title&&!/^[a-z0-9-]{1,24}$/.test(title))fail(400,'Unbekannter Titel.');
+ if([...line].length>120)fail(400,'Höchstens 120 Zeichen.');
+ if(fav.length>160)fail(400,'Ungültiger Favorit.');
+ if(colour&&!PROFILE_COLOURS.includes(colour))fail(400,'Unbekannte Farbe.');
+ return {...(title&&{title}),...(line&&{line}),...(fav&&{fav}),...(colour&&{colour})};
+}
+async function profilePost(body,request,env,now){
+ const person=await verifiedPerson(request,env,body.person),store=awardsStore(env);
+ if(body.action==='clear-line'){
+  const target=str(body.target);
+  if(person!==BOARD_OWNER&&target!==person)fail(403,'Nur '+BOARD_OWNER+' kann den Satz von anderen entfernen.');
+  if(!AWARD_NAME.test(target))fail(400,'Ungültiger Name.');
+  const found=await store.getWithMetadata('profile:'+target);
+  if(!found?.metadata)return {ok:true};
+  const {line,...rest}=found.metadata;
+  await store.put('profile:'+target,'1',{metadata:{...rest,at:new Date(now).toISOString()}});
+  return {ok:true,profile:rest};
+ }
+ const profile={...profileClean(body.profile),at:new Date(now).toISOString()};
+ if(new TextEncoder().encode(JSON.stringify(profile)).length>1000)fail(400,'Zu lang (viele Emojis zählen mehrfach). Bitte kürzen.');
+ await store.put('profile:'+person,'1',{metadata:profile});
+ return {ok:true,profile};
+}
+
+// Tarotkarten (profil.html, tarot.html): Ryo (BOARD_OWNER) can give anyone a card of his choice with its own picture.
+// One storage record per person ("tarot:Name"): the picture is the value, card, credit and link travel in its metadata.
+// The list needs the group code; the pictures are public (an <img> sends no header), cached by their version.
+const TAROT_CARDS=['fool','magician','priestess','empress','emperor','hierophant','lovers','chariot','strength','hermit','wheel','justice','hanged','death','temperance','devil','tower','star','moon','sun','judgement','world'];
+const TAROT_TYPES={'image/jpeg':1,'image/png':1,'image/webp':1},TAROT_MAX_BYTES=1500000;
+async function tarotImage(name,env){
+ const target=str(name);
+ if(!AWARD_NAME.test(target))return new Response('Ungültiger Name.',{status:400});
+ const found=await awardsStore(env).getWithMetadata('tarot:'+target,{type:'arrayBuffer'});
+ if(!found?.value)return new Response('Keine Karte.',{status:404});
+ return new Response(found.value,{status:200,headers:{'Content-Type':found.metadata?.type||'image/jpeg','Cache-Control':'public, max-age=604800','X-Content-Type-Options':'nosniff'}});
+}
+async function tarotList(env){
+ const store=awardsStore(env),out={};let cursor;
+ do{
+  const page=await store.list({prefix:'tarot:',...(cursor&&{cursor})});
+  for(const k of page.keys||[])if(k.metadata&&typeof k.metadata==='object')out[k.name.slice(6)]=k.metadata;
+  cursor=page.list_complete?null:page.cursor;
+ }while(cursor);
+ return out;
+}
+async function tarotPost(body,request,env,now){
+ const person=await verifiedPerson(request,env,body.person);
+ if(person!==BOARD_OWNER)fail(403,'Tarotkarten vergibt nur '+BOARD_OWNER+'.');
+ const target=str(body.target);
+ if(!AWARD_NAME.test(target))fail(400,'Ungültiger Name.');
+ const store=awardsStore(env);
+ if(body.action==='remove'){await store.delete('tarot:'+target);return {ok:true};}
+ const card=str(body.card),credit=str(body.credit),link=str(body.link);
+ if(!TAROT_CARDS.includes(card))fail(400,'Unbekannte Karte.');
+ if(credit.length>120||/[<>]/.test(credit))fail(400,'Quellenangabe höchstens 120 Zeichen.');
+ if(link&&(!/^https:\/\/[^\s<>"]+$/.test(link)||link.length>300))fail(400,'Der Link muss mit https:// beginnen.');
+ const m=/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image||''));
+ const found=await store.getWithMetadata('tarot:'+target,{type:'arrayBuffer'});
+ let bytes,type;
+ if(m){
+  type=m[1];if(!TAROT_TYPES[type])fail(400,'Nur JPEG, PNG oder WebP.');
+  const bin=atob(m[2]);if(bin.length>TAROT_MAX_BYTES)fail(413,'Das Bild ist zu groß (höchstens 1,5 MB).');
+  bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+ }else{
+  if(!found?.value)fail(400,'Bitte ein Bild wählen.');
+  bytes=found.value;type=found.metadata?.type||'image/jpeg';
+ }
+ const meta={card,type,at:new Date(now).toISOString(),...(credit&&{credit}),...(link&&{link})};
+ await store.put('tarot:'+target,bytes,{metadata:meta});
+ return {ok:true,card:meta};
+}
+
+// Taler-Shop (shop.html): its own balance, apart from the Börse: everything earned by taking part, over all seasons
+// (each season wallet's "earned"), minus what was bought. "shop:Name" = { owned: [ids], spent, wish: { frame, title,
+// gradient } }; what is worn travels in its metadata, so one list read gives every card. Ryo (BOARD_OWNER) can remove
+// a custom title that does not fit.
+async function shopEarned(env,person){
+ const store=awardsStore(env),keys=[];let cursor;
+ do{
+  const page=await store.list({prefix:'stock:',...(cursor&&{cursor})});
+  for(const k of page.keys||[])if(k.name.endsWith(':'+person))keys.push(k.name);
+  cursor=page.list_complete?null:page.cursor;
+ }while(cursor);
+ let earned=0;
+ for(const key of keys){const a=JSON.parse(await store.get(key)||'null');if(a)earned+=Number(earnedOf(a))||0;}
+ return cents(earned);
+}
+async function shopState(env,person){
+ const saved=JSON.parse(await awardsStore(env).get('shop:'+person)||'null')||{};
+ const owned=Array.isArray(saved.owned)?saved.owned.filter(id=>itemOf(id)):[];
+ return {owned,spent:Number(saved.spent)||0,wish:saved.wish||{}};
+}
+async function shopView(env,person){
+ const [earned,state]=await Promise.all([shopEarned(env,person),shopState(env,person)]);
+ return {person,earned,spent:state.spent,balance:cents(earned-state.spent),owned:state.owned,wearing:wearing(state.owned,state.wish)};
+}
+async function shopSave(env,person,state){
+ await awardsStore(env).put('shop:'+person,JSON.stringify(state),{metadata:wearing(state.owned,state.wish)});
+}
+async function shopPost(body,request,env){
+ const person=await verifiedPerson(request,env,body.person);
+ if(body.action==='clear-title'){
+  const target=str(body.target);
+  if(person!==BOARD_OWNER&&target!==person)fail(403,'Nur '+BOARD_OWNER+' kann den Titel von anderen entfernen.');
+  if(!AWARD_NAME.test(target))fail(400,'Ungültiger Name.');
+  const state=await shopState(env,target);
+  await shopSave(env,target,{...state,wish:{...state.wish,title:null}});
+  return {ok:true};
+ }
+ const state=await shopState(env,person);
+ if(body.action==='buy'){
+  const item=itemOf(str(body.item));
+  if(!item)fail(400,'Das gibt es im Shop nicht.');
+  if(state.owned.includes(item.id))fail(409,'Schon gekauft.');
+  const earned=await shopEarned(env,person);
+  if(earned-state.spent<item.price)fail(409,'Nicht genug Taler: '+Math.floor(earned-state.spent)+' von '+item.price+'.');
+  const next={...state,owned:[...state.owned,item.id],spent:cents(state.spent+item.price),
+   wish:{...state.wish,...(item.kind==='frame'&&{frame:item.id}),...(item.kind==='name'&&{gradient:true})}};
+  await shopSave(env,person,next);
+  return {ok:true,...await shopView(env,person)};
+ }
+ if(body.action==='wear'){
+  const wish={...state.wish};
+  if('frame' in body){const f=body.frame===null?null:str(body.frame);if(f&&!state.owned.includes(f))fail(403,'Diesen Rahmen hast du nicht.');wish.frame=f;}
+  if('gradient' in body)wish.gradient=!!body.gradient;
+  if('title' in body){
+   if(!state.owned.includes('title'))fail(403,'Erst den eigenen Titel kaufen.');
+   if(body.title===null||body.title==='')wish.title=null;
+   else{const t=cleanTitle(body.title);if(!t)fail(400,'Titel: höchstens 24 Zeichen, eine Zeile.');wish.title=t;}
+  }
+  await shopSave(env,person,{...state,wish});
+  return {ok:true,...await shopView(env,person)};
+ }
+ fail(400,'Unbekannte Aktion.');
+}
+async function shopWorn(env){
+ const store=awardsStore(env),out={};let cursor;
+ do{
+  const page=await store.list({prefix:'shop:',...(cursor&&{cursor})});
+  for(const k of page.keys||[])if(k.metadata&&typeof k.metadata==='object')out[k.name.slice(5)]=k.metadata;
+  cursor=page.list_complete?null:page.cursor;
+ }while(cursor);
+ return out;
 }
 
 const SOURCE_HEALTH_TTL_MS=120*60000;
@@ -1617,6 +1849,9 @@ async function scoutNuLiga(request,env,cors){
 }
 const handler = {
  async fetch(request,env){
+  // a tarot picture: loaded by an <img>, which sends no Origin; public, cached by its version (?v=)
+  const at=new URL(request.url);
+  if(request.method==='GET'&&at.pathname.replace(/\/$/,'')==='/tarot/image')return tarotImage(at.searchParams.get('p'),env);
   const origin=request.headers.get('Origin')||'';
   const cors=originHeaders(origin,env);
   if(!cors)return json({error:'Origin nicht zugelassen.'},403);
@@ -1671,6 +1906,23 @@ const handler = {
     await awardsStore(env).put('notify:'+person,JSON.stringify(prefs));
     return json({ok:true,person,prefs},200,cors);
    }
+   if(request.method==='GET'&&path==='/hub-preferences'){
+    const person=await verifiedPerson(request,env,new URL(request.url).searchParams.get('person'));
+    const raw=await awardsStore(env).get('hub-preferences:'+person);
+    let preferences=null;try{preferences=raw?JSON.parse(raw):null;}catch{}
+    return json({person,preferences},200,cors);
+   }
+   if(request.method==='POST'&&path==='/hub-preferences'){
+    const raw=await request.text();if(raw.length>8192)fail(413,'Anfrage zu groß.');
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    const person=await verifiedPerson(request,env,body.person);
+    const preferences=cleanHubPreferences(body.preferences);
+    preferences.updatedAt=new Date().toISOString();
+    await awardsStore(env).put('hub-preferences:'+person,JSON.stringify(preferences));
+    return json({ok:true,person,preferences},200,cors);
+   }
+
    if(request.method==='GET'&&path==='/announcements'){
     await authorized(request,env);
     const now=Number(env.TEST_NOW)||Date.now(),today=berlinDay(now),list=await announcements(env);
@@ -1686,6 +1938,58 @@ const handler = {
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     return json(await announcementsPost(body,request,env,Number(env.TEST_NOW)||Date.now()),200,cors);
    }
+   if(request.method==='GET'&&path==='/board'){
+    await authorized(request,env);
+    const now=Number(env.TEST_NOW)||Date.now();
+    return json({notes:await boardNotes(env,now),owner:BOARD_OWNER,now:new Date(now).toISOString()},200,cors);
+   }
+   if(request.method==='POST'&&(path==='/board'||path==='/board/delete')){
+    const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(path==='/board'?await boardPost(body,request,env,Number(env.TEST_NOW)||Date.now()):await boardDelete(body,request,env),200,cors);
+   }
+
+   if(request.method==='GET'&&path==='/profiles'){
+    await authorized(request,env);
+    const [list,shop]=await Promise.all([profiles(env),shopWorn(env)]);
+    return json({profiles:list,shop,owner:BOARD_OWNER},200,cors);
+   }
+   if(request.method==='POST'&&path==='/profile'){
+    const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(await profilePost(body,request,env,Number(env.TEST_NOW)||Date.now()),200,cors);
+   }
+
+   if(request.method==='GET'&&path==='/tarot'){
+    await authorized(request,env);
+    return json({cards:await tarotList(env),owner:BOARD_OWNER},200,cors);
+   }
+   if(request.method==='POST'&&path==='/tarot'){
+    const raw=await request.text();if(raw.length>2100000)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(await tarotPost(body,request,env,Number(env.TEST_NOW)||Date.now()),200,cors);
+   }
+
+   if(request.method==='GET'&&path==='/shop'){
+    await authorized(request,env);
+    const person=str(new URL(request.url).searchParams.get('person'));
+    if(!AWARD_NAME.test(person))fail(400,'Ungültiger Name.');
+    return json({...await shopView(env,person),owner:BOARD_OWNER},200,cors);
+   }
+   if(request.method==='POST'&&path==='/shop'){
+    const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(await shopPost(body,request,env),200,cors);
+   }
+
    if(request.method==='POST'&&path==='/stocks/reset'){
     const secret=env.BOERSE_RESET_KEY, supplied=request.headers.get('X-Borse-Reset-Key');
     if(!secret||supplied!==secret)fail(403,'Kein Zugriff auf den Börsen-Reset.');
@@ -1831,7 +2135,7 @@ const handler = {
 
 // Keep wallet updates, payout receipts, and Awards reveal state in one ordered,
 // strongly consistent store. Existing records are read from KV until first changed.
-const ledgerPaths = new Set(['/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
+const ledgerPaths = new Set(['/shop','/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
  '/awards/custom','/awards/custom/remove',
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
  '/announcements','/notify-prefs','/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
@@ -1923,7 +2227,7 @@ export default {
  fetch(request,env) {
   const path=new URL(request.url).pathname.replace(/\/$/,'');
   // reads that change nothing don't queue behind trades: only what writes goes through the ledger one by one
-  const readOnly=request.method==='GET'&&['/announcements','/notify-prefs','/awards'].includes(path);
+  const readOnly=request.method==='GET'&&['/announcements','/notify-prefs','/board','/awards'].includes(path);
   if(env.WALLET_LEDGER && request.method!=='OPTIONS' && ledgerPaths.has(path) && !readOnly)
    return env.WALLET_LEDGER.get(env.WALLET_LEDGER.idFromName('anime-boerse')).fetch(request);
   return handler.fetch(request,{...env,AWARDS:memoKV(env.AWARDS)});

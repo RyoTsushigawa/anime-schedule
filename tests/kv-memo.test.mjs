@@ -11,12 +11,13 @@ test('lists are kept 2 minutes and forgotten on a write', async () => {
     list: async ({ prefix }) => { lists++; return { keys: [...data.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })), list_complete: true }; } };
   const env = { SITE_ORIGIN: origin, AWARDS: kv };
   const get = path => worker.fetch(new Request('https://votes.test' + path, { headers: { Origin: origin } }), env).then(r => r.json());
-  await get('/troddl');
+  await get('/tarot');
   const once = lists;
   assert.ok(once > 0);
-  await get('/troddl'); await get('/troddl');
+  await get('/tarot'); await get('/tarot');
   assert.equal(lists, once, 'the second and third look list nothing');
-    await env.AWARDS.put('unrelated:key', '1');
-  await get('/troddl');
-  assert.equal(lists, once, 'a write elsewhere keeps the Troddl list');
+  data.set('tarot:Rei', 'x');
+  await env.AWARDS.put('unrelated:key', '1');
+  await get('/tarot');
+  assert.equal(lists, once, 'a write elsewhere keeps the tarot list');
 });

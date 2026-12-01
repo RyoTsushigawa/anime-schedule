@@ -39,13 +39,14 @@ test('Guckplan gaps: empty cells of your column, from the season start (or 3 day
   assert.notEqual(a.id, b.id, 'a reminder each day');
   assert.equal(N.gapItem(N.merge({ on: { gaps: false } }), g, at('2027-01-02T10:00:00Z')), null);
 });
-test('results only when switched on: draft pick, settled bets', () => {
+test('results only when switched on: draft pick, settled bets, others\' Pinnwand notes', () => {
   const now = at('2026-12-08T09:00:00Z');
   const d = { person: 'Ryo', next: 'Winter 2027', title: id => ({ 11: 'Witch' })[id],
     draft: { open: true, round: 2, locks: [lock, lock + 7 * 864e5], rounds: [{ round: 1, lockedAt: lock, picks: [{ person: 'Ryo', id: 11 }] }] },
-    stocks: { account: { bets: [{ id: 'b1', type: 'score', status: 'won', payout: 95, settledDay: '2026-12-07', legs: [{ title: 'Witch' }] }] } } };
+    stocks: { account: { bets: [{ id: 'b1', type: 'score', status: 'won', payout: 95, settledDay: '2026-12-07', legs: [{ title: 'Witch' }] }] } },
+    board: [{ id: 'n1', person: 'Rei', text: 'Heute später', at: '2026-12-08T08:00:00Z' }, { id: 'n2', person: 'Ryo', text: 'mine', at: '2026-12-08T08:00:00Z' }] };
   assert.deepEqual(N.personal(N.merge(null), d, now), []);
-  const all = N.personal(N.merge({ on: { draftResult: true, 'boerse.bets': true } }), d, now);
-  assert.deepEqual(all.map(x => x.title), ['Draft Runde 1 ist ausgelost', 'Season-Wette gewonnen']);
+  const all = N.personal(N.merge({ on: { draftResult: true, 'boerse.bets': true, board: true } }), d, now);
+  assert.deepEqual(all.map(x => x.title), ['Draft Runde 1 ist ausgelost', 'Season-Wette gewonnen', 'Pinnwand: Rei']);
   assert.equal(all[0].text, 'Dein Pick: Witch.');
 });

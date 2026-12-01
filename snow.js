@@ -1,5 +1,5 @@
 'use strict';
-// Light December snow (Berlin time) on the Plan and the Adventskalender: the one seasonal decoration.
+// Light December snow (Berlin time) on the Plan, the Hub and the Adventskalender: the one seasonal decoration.
 // Only decorative: no requests, no canvas, clicks go through. Switched off with the button on the Adventskalender
 // (remembered in this browser). With "reduce motion" in the system settings the flakes stay still instead of falling.
 (() => {
