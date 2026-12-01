@@ -26,16 +26,18 @@ test('locked doors, sample, quizzes, and December snow use the page controls',as
  w.eval(readFileSync(new URL('../snow.js',import.meta.url),'utf8'));
  w.eval(readFileSync(new URL('../advent.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,''));
  const $=id=>w.document.getElementById(id);
+ // the snow layer is made only when it first snows (snow.js): no layer counts as off
+ const snowOff=()=>{const s=w.document.querySelector('.site-snow');return !s||s.hidden;};
  w.document.querySelector('[data-day="1"]').click();assert.equal($('adventDialog').open,false);
  $('adventSample').click();assert.equal($('adventDialog').open,true);assert.match($('adventDoorTitle').textContent,/Anime-WG/);$('adventDone').click();
- assert.equal(w.localStorage.getItem('advent-opened-2026'),null);assert.equal(w.document.querySelector('.site-snow').hidden,true);
+ assert.equal(w.localStorage.getItem('advent-opened-2026'),null);assert.equal(snowOff(),true);
  now='2026-12-05T12:00:00Z';w.document.dispatchEvent(new w.Event('visibilitychange'));w.eval('render()');
- assert.equal(w.document.querySelector('.site-snow').hidden,false);
+ assert.equal(snowOff(),false);
  w.document.querySelector('[data-day="5"]').click();assert.equal($('adventDialog').open,true);
  w.document.querySelector('.advent-choices button').click();assert.match(w.document.querySelector('.advent-answer').textContent,/Richtig/);
  assert.deepEqual(JSON.parse(w.localStorage.getItem('advent-opened-2026')),[5]);
  $('adventDone').click();assert.equal(w.document.activeElement.dataset.day,'5');
- $('adventSnow').click();assert.equal(w.document.querySelector('.site-snow').hidden,true);
+ $('adventSnow').click();assert.equal(snowOff(),true);
  dom.window.close();
 });
 
