@@ -21,5 +21,15 @@
   document.addEventListener('visibilitychange', update);
   addEventListener('storage', e => { if (e.key === KEY) { on = read(); update(); } });
   setInterval(update, 60000);
+  // the Plan's settings: a "Schnee" switch, shown only in December (the Adventskalender has its own button)
+  const wire = () => {
+    const box = document.getElementById('snowToggleBox'), input = document.getElementById('snowToggle');
+    if (!box || !input) return;
+    box.hidden = !december();
+    input.checked = on;
+    input.addEventListener('change', () => window.SiteSnow.set(input.checked));
+    addEventListener('storage', e => { if (e.key === KEY) input.checked = read(); });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
   window.SiteSnow = { december, get on() { return on; }, set(value) { on = !!value; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch {} update(); } };
 })();
