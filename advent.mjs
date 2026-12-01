@@ -63,7 +63,7 @@ $('adventDialog').addEventListener('close',()=>{const n=lastTrigger?.dataset.day
 $('adventDialog').addEventListener('click',e=>{if(e.target===$('adventDialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}});
 $('adventSample').addEventListener('click',e=>openDoor(null,e.currentTarget));
 $('adventToday').addEventListener('click',e=>{const today=calendarState().today;if(today)openDoor(today,e.currentTarget);});
-// the snow itself is snow.js (also on the Plan); this button switches it everywhere in this browser
+// the snow itself is snow.js (also on the Plan and the Hub); this button switches it everywhere in this browser
 function updateSnow(){const snow=window.SiteSnow;const button=$('adventSnow');button.hidden=!snow?.december();if(!snow)return;button.setAttribute('aria-pressed',String(snow.on));button.textContent=snow.on?'Schnee an':'Schnee aus';}
 $('adventSnow').addEventListener('click',()=>{window.SiteSnow?.set(!window.SiteSnow.on);updateSnow();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();else updateSnow();});

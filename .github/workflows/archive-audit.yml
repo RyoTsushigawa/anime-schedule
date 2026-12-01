@@ -1,5 +1,5 @@
 name: Season Chronicle rebuild
-# Rebuilds the Season Chronicle, the seasonal archive and its short report
+# Rebuilds the Season Chronicle, the Hub's history index, the seasonal archive and its short report
 # (chronicle/README.md) when the tools change; the nightly sheet backup does the same every night.
 on:
   workflow_dispatch:
@@ -10,6 +10,7 @@ on:
       - 'tools/chronicle.mjs'
       - 'tools/chronicle-archive.mjs'
       - 'tools/chronicle-report.mjs'
+      - 'tools/hub-archive.mjs'
       - 'chronicle-overrides.json'
       - '.github/workflows/archive-audit.yml'
 permissions:
@@ -29,14 +30,15 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Season Chronicle, the seasonal archive and its report
+      - name: Season Chronicle, the Hub's history index, the seasonal archive and its report
         run: |
           node tools/chronicle.mjs
+          node tools/hub-archive.mjs
           node tools/chronicle-archive.mjs
           node tools/chronicle-report.mjs
       - name: Save
         run: |
-          git add chronicle.json chronicle
+          git add chronicle.json hub-archive.json chronicle
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"

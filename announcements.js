@@ -1,13 +1,13 @@
 'use strict';
-// The bell in the header of every page: Ankündigungen (curated by Ryo, votes helper /announcements) and
+// The bell in the header of the Plan and the Hub: Ankündigungen (curated by Ryo, votes helper /announcements) and
 // personal Benachrichtigungen (gaps in your Guckplan column, deadlines you switched on, results). What each person
 // gets is up to them: ⚙ in the panel, saved per person (/notify-prefs), so it is the same on all their devices.
 // The rules: notify-core.js. A dot on the bell when there is something this browser hasn't opened yet.
 // Only Ryo (confirmed by his AniList/MAL login) sees "+ Neu", edit and delete for Ankündigungen.
 (() => {
   const OWNER = 'Ryo', OWNER_ACCOUNT = 'ryotsushigawa', SHARED = { MaRyo: ['Ryo', 'Marvin'] };
-  // first in the Plan's header buttons, before a page's links (Museum, Season Club), else at the end of its header bar
-  const home = document.querySelector('.header-primary') || document.querySelector('header .tool-links') || document.querySelector('header .bar');
+  // next to the house icon (Plan), before the links (Hub, Profile), else at the end of the header bar (every other page)
+  const home = document.querySelector('.header-hub') || document.querySelector('header .tool-links') || document.querySelector('header .bar');
   if (!home || typeof NotifyCore === 'undefined') return;
   const N = NotifyCore;
   const get = key => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -38,7 +38,7 @@
   bell.type = 'button'; bell.className = 'header-nav-link header-ann'; bell.hidden = true;
   bell.setAttribute('aria-haspopup', 'dialog'); bell.setAttribute('aria-expanded', 'false');
   bell.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="header-ann-dot" hidden></i>';
-  if (home.matches('.header-primary')) home.prepend(bell); else if (home.matches('.bar')) home.append(bell); else home.before(bell);
+  if (home.matches('.bar')) home.append(bell); else home.before(bell);
   const pop = document.createElement('div');
   pop.className = 'ann-pop'; pop.hidden = true; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Benachrichtigungen');
   document.body.append(pop);
@@ -69,7 +69,7 @@
     const [nn, ny] = next.split(' ');
     return { cur, next, prev, nextStart: monthStart(nn, Number(ny)) };
   }
-  // the Guckplan gaps: worked out where the Plan is loaded (common.js), remembered for other pages
+  // the Guckplan gaps: worked out where the Plan is loaded (common.js), remembered for the Hub
   async function loadGaps(who) {
     const key = 'notify.gaps:' + who;
     // the Guckplan is big: worked out at most every 6 hours (the Plan has it loaded anyway)
@@ -94,14 +94,15 @@
     if (!person) return;
     const on = k => !!prefs.on[k], now = Date.now(), s = seasonsAround(now), hdr = headersFor(person), q = n => encodeURIComponent(n);
     const want = { draft: on('dl.draft') || on('draftResult'), jar: on('dl.jar'), nextStocks: on('dl.bets'), awards: on('dl.awards'),
-      stocks: on('dl.boerse') || on('boerse.orders') || on('boerse.halted') || on('boerse.bets'), lastAwards: on('awards') };
-    const [gaps, draft, jar, nextStocks, awards, stocks, lastAwards, prices] = await Promise.all([
+      stocks: on('dl.boerse') || on('boerse.orders') || on('boerse.halted') || on('boerse.bets'), board: on('board'), lastAwards: on('awards') };
+    const [gaps, draft, jar, nextStocks, awards, stocks, board, lastAwards, prices] = await Promise.all([
       on('gaps') ? loadGaps(person) : null,
       want.draft ? opt(helper('/club?kind=draft&season=' + q(s.next) + '&person=' + q(person), hdr)) : null,
       want.jar ? opt(helper('/club?kind=jar&season=' + q(s.next))) : null,
       want.nextStocks || on('boerse.bets') ? opt(helper('/stocks?season=' + q(s.next) + '&person=' + q(person), hdr)) : null,
       want.awards ? opt(helper('/awards?season=' + q(s.cur))) : null,
       want.stocks || on('boerse.season') ? opt(helper('/stocks?season=' + q(s.cur) + '&person=' + q(person), hdr)) : null,
+      want.board ? opt(helper('/board')) : null,
       want.lastAwards ? opt(helper('/awards?season=' + q(s.prev))) : null,
       on('boerse.halted') ? opt(fetch('boerse-prices.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)) : null,
     ]);
@@ -116,7 +117,7 @@
     personal = N.personal(prefs, { person, gaps, draft, jar, next: s.next, nextStart: s.nextStart, nextStocks, awards,
       // the Season Preview pays Taler for votes until 4 weeks into a season: the next such end
       previewUntil: on('dl.preview') ? [monthStart(...s.cur.split(' ').map((v, i) => i ? Number(v) : v)) + 28 * 86400000, s.nextStart + 28 * 86400000].find(t => t > now) : 0,
-      stocks: stocksForBets && { ...stocksForBets, season: s.cur }, currentStocks: stocks && { ...stocks, season: s.cur }, halted, lastAwards,
+      stocks: stocksForBets && { ...stocksForBets, season: s.cur }, currentStocks: stocks && { ...stocks, season: s.cur }, halted, board: board?.notes || [], lastAwards,
       title: id => catalog.get(id) || 'Anime #' + id }, now);
   }
   // what the bell found is kept 10 minutes in this browser: opening pages doesn't ask the helper again and again
@@ -182,7 +183,7 @@
         <select name="kind" aria-label="Art"><option value="news">Ankündigung</option><option value="feature"${editing.kind === 'feature' ? ' selected' : ''}>Neues Feature</option></select>
         <select name="audience" aria-label="Für wen"><option value="all">für alle</option><option value="editors"${editing.audience === 'editors' ? ' selected' : ''}>nur Guckplan-Bearbeiter</option></select></div>
       <div class="ann-row"><button type="button" class="pill" data-cancel>Abbrechen</button><button class="pill primary">Speichern</button></div></form>` : '';
-    const label = a => a.cat === 'deadline' ? 'Frist' : a.cat === 'gaps' ? 'Guckplan' : a.cat === 'result' ? 'Ergebnis' : a.kind === 'feature' ? 'Neues Feature' : '';
+    const label = a => a.cat === 'deadline' ? 'Frist' : a.cat === 'gaps' ? 'Guckplan' : a.cat === 'result' ? 'Ergebnis' : a.cat === 'social' ? 'Pinnwand' : a.kind === 'feature' ? 'Neues Feature' : '';
     return `${form}${items.map(a => `<article class="ann-item${old.has(a.id) ? '' : ' new'}">
         ${label(a) ? `<small class="ann-kind">${label(a)}</small>` : ''}<b>${esc(a.title)}</b>${a.text ? `<p>${esc(a.text)}</p>` : ''}
         <div class="ann-meta">${a.audience === 'editors' ? '<span class="ann-tag">nur Guckplan-Bearbeiter</span>' : ''}${a.from || a.until ? `<span>${[a.from && 'ab ' + day(a.from), a.until && 'bis ' + day(a.until)].filter(Boolean).join(' · ')}</span>` : ''}${a.link ? `<a href="${esc(a.link)}">Öffnen →</a>` : ''}

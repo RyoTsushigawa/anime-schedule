@@ -40,7 +40,7 @@ test('the Anime Cover Quiz plays through five rounds without overflow',async({pa
 
 // Buttons: their content always in the middle (CLAUDE.md). Icon-only buttons are measured against their edge,
 // text buttons against their padding box; text may sit up to 1.5 px off vertically (the font's own ascent/descent).
-for(const view of ['week.html','settings.html','catchup.html','boerse.html','season-club.html','games.html'])test('buttons are centred: '+view,async({page})=>{
+for(const view of ['week.html','settings.html','catchup.html','hub.html','boerse.html','season-club.html','games.html','profil.html'])test('buttons are centred: '+view,async({page})=>{
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  await page.addInitScript(()=>{try{localStorage.setItem('previewGroupCode','visual');}catch{}});
  await page.goto('/'+view);await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(400);
