@@ -226,7 +226,9 @@ const pending = (async () => {
 })();
 if (!options.fresh) {
   planMemCache.set(memKey, pending);
-  pending.finally(() => { if (planMemCache.get(memKey) === pending) planMemCache.delete(memKey); });
+  // (then with both handlers: .finally would pass a failed load on as a second, unhandled rejection)
+  const forget = () => { if (planMemCache.get(memKey) === pending) planMemCache.delete(memKey); };
+  pending.then(forget, forget);
 }
 return pending;
 }

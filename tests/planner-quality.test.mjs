@@ -118,6 +118,7 @@ test('canceling a rerun restores the previous proposal and unlocks the settings'
    let plannerRun=null, plannerLoadVersion=1, plannerSettingsVersion=1;
    const planContext=data=>data;
    const plannerCalendar=async()=>({});
+   const setPlanActivity=()=>{};
    function showPlan(data, plan) { globalThis.restored=plan===previous; }
    const findPlan=async (ctx, progress, active)=>{await Promise.resolve(); return active()?[[1]]:null;};
    async ${section('generatePlan', 'showPlan')}
