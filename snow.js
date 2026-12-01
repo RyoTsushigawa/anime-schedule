@@ -22,8 +22,19 @@
     return layer;
   };
   let on = read();
+  const syncToggle = () => {
+    const box = document.getElementById('snowToggleBox'), cb = document.getElementById('snowToggle');
+    if (!box || !cb) return;
+    box.hidden = !december();
+    cb.checked = on;
+    if (!cb.dataset.snowBound) {
+      cb.dataset.snowBound = '1';
+      cb.addEventListener('change', () => window.SiteSnow.set(cb.checked));
+    }
+  };
   const update = () => {
     const active = december() && on;
+    syncToggle();
     if (active) ensureLayer();
     if (!layer) return;
     layer.hidden = !active;

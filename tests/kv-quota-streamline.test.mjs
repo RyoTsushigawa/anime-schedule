@@ -212,3 +212,45 @@ test('GET /source-health uses in-memory cache and performs zero KV operations',a
  assert.equal(probes,1,'second call hits isolate cache');
  assert.deepEqual(legacy.counts,{get:0,getWithMetadata:0,put:0,delete:0,list:0},'source-health never touches KV');
 });
+
+test('DO stays online when legacy KV returns 429 and retries migration once KV recovers; also runs without KV binding',async()=>{
+ const now=Date.parse('2026-12-01T18:00:00Z');
+ const until=new Date(now+86400000).toISOString();
+ const boardId='33333333-3333-4333-8333-333333333333';
+ const backing=countedKv({
+  ['board:'+boardId]:{value:'1',metadata:{person:'Rei',text:'Aus KV',at:new Date(now-3600000).toISOString(),until}},
+  'announcements':JSON.stringify([{id:'a1',title:'Hallo',body:'KV',at:new Date(now-3600000).toISOString()}]),
+ });
+ let quotaExceeded=true;
+ const flakyKv={
+  async get(k,o){if(quotaExceeded)throw new Error('KV GET failed: 429 Too Many Requests');return backing.get(k,o);},
+  async getWithMetadata(k,o){if(quotaExceeded)throw new Error('KV GET failed: 429 Too Many Requests');return backing.getWithMetadata(k,o);},
+  async list(o){if(quotaExceeded)throw new Error('KV LIST failed: 429 Too Many Requests');return backing.list(o);},
+  async put(k,v,o){return backing.put(k,v,o);},
+  async delete(k){return backing.delete(k);},
+ };
+ const env={SITE_ORIGIN:origin,AWARDS:flakyKv,TEST_NOW:String(now)};
+ bindLedger(env);
+
+ // While KV is returning 429, endpoints still succeed using DO SQLite instead of failing with 500
+ assert.equal((await call(env,'/board')).status,200);
+ assert.equal((await call(env,'/announcements')).status,200);
+ const posted=await call(env,'/board',{person:'Rei',text:'Neu trotz KV-Limit',until:'week'});
+ assert.equal(posted.status,200);
+ assert.equal((await call(env,'/board')).body.notes.length,1);
+
+ // Once KV resets after midnight UTC, unmigrated legacy records migrate cleanly alongside new DO writes
+ quotaExceeded=false;
+ const afterBoard=await call(env,'/board');
+ assert.equal(afterBoard.status,200);
+ assert.equal(afterBoard.body.notes.length,2,'both DO note and newly migrated KV note are present');
+ const afterAnn=await call(env,'/announcements');
+ assert.equal(afterAnn.body.items[0].id,'a1','legacy announcements migrated once KV recovered');
+
+ // And a Worker with no AWARDS KV binding at all still runs purely on DO SQLite
+ const kvFreeEnv={SITE_ORIGIN:origin,TEST_NOW:String(now)};
+ bindLedger(kvFreeEnv);
+ assert.equal((await call(kvFreeEnv,'/board')).status,200);
+ assert.equal((await call(kvFreeEnv,'/board',{person:'Rei',text:'Ganz ohne KV',until:'week'})).status,200);
+ assert.equal((await call(kvFreeEnv,'/board')).body.notes.length,1);
+});

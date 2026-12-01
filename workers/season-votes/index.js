@@ -2156,7 +2156,7 @@ const handler = {
 
 // Keep all persistent group state in one ordered, strongly consistent SQLite Durable Object.
 // Existing KV records migrate lazily on first read/list; after that, legacy KV is never queried again.
-const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/image',
+const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/image','/scout/nuliga',
  '/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
  '/awards/custom','/awards/custom/remove',
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
@@ -2210,45 +2210,49 @@ export class WalletLedger {
     if(await hasMarker('migrated:tarot-meta:'))return;
     const existing = await storage.list({prefix:'tarot-meta:'});
     let cursor;
-    do {
-     const page = await legacy.list({prefix:'tarot:',...(cursor&&{cursor})});
-     for(const entry of page.keys||[]){
-      const name = entry.name, metaKey = 'tarot-meta:'+name.slice(6);
-      if(deleted.has(name)||deleted.has(metaKey)||staged.has(metaKey)||existing.has(metaKey)||await hasMarker('migrated-key:'+name))continue;
-      if(entry.metadata&&typeof entry.metadata==='object'){
-       staged.set(metaKey,{__kv:1,value:'1',metadata:entry.metadata,expiration:null});
+    try{
+     do {
+      const page = await legacy.list({prefix:'tarot:',...(cursor&&{cursor})});
+      for(const entry of page.keys||[]){
+       const name = entry.name, metaKey = 'tarot-meta:'+name.slice(6);
+       if(deleted.has(name)||deleted.has(metaKey)||staged.has(metaKey)||existing.has(metaKey)||await hasMarker('migrated-key:'+name))continue;
+       if(entry.metadata&&typeof entry.metadata==='object'){
+        staged.set(metaKey,{__kv:1,value:'1',metadata:entry.metadata,expiration:null});
+       }
       }
-     }
-     cursor = page.list_complete ? undefined : page.cursor;
-    }while(cursor);
-    staged.set('migrated:tarot-meta:',true);
+      cursor = page.list_complete ? undefined : page.cursor;
+     }while(cursor);
+     staged.set('migrated:tarot-meta:',true);
+    }catch{}
     return;
    }
    if(await isReset(prefix) || await prefixAlreadyMigrated(prefix))return;
    const existing = await storage.list({prefix});
    let cursor;
-   do {
-    const page = await legacy.list({prefix,...(cursor&&{cursor})});
-    for(const entry of page.keys||[]){
-     const name = entry.name;
-     if(deleted.has(name)||staged.has(name)||existing.has(name)||await isReset(name)||await hasMarker('migrated-key:'+name))continue;
-     if(name.startsWith('shop:')){
-      const value = await legacy.get(name);
-      if(value!==null&&value!==undefined){
-       staged.set(name,{__kv:1,value,metadata:entry.metadata??null,expiration:null});
+   try{
+    do {
+     const page = await legacy.list({prefix,...(cursor&&{cursor})});
+     for(const entry of page.keys||[]){
+      const name = entry.name;
+      if(deleted.has(name)||staged.has(name)||existing.has(name)||await isReset(name)||await hasMarker('migrated-key:'+name))continue;
+      if(name.startsWith('shop:')){
+       const value = await legacy.get(name);
+       if(value!==null&&value!==undefined){
+        staged.set(name,{__kv:1,value,metadata:entry.metadata??null,expiration:null});
+       }
+      }else if(entry.metadata!==undefined||name.startsWith('board:')||name.startsWith('profile:')){
+       const meta = entry.metadata??null;
+       const exp = entry.expiration??(name.startsWith('board:')&&meta?.until?Math.ceil(Date.parse(meta.until)/1000):null);
+       if(meta&&(!exp||exp>nowSec))staged.set(name,{__kv:1,value:'1',metadata:meta,expiration:exp});
+      }else{
+       const value = await legacy.get(name);
+       if(value!==null&&value!==undefined)staged.set(name,value);
       }
-     }else if(entry.metadata!==undefined||name.startsWith('board:')||name.startsWith('profile:')){
-      const meta = entry.metadata??null;
-      const exp = entry.expiration??(name.startsWith('board:')&&meta?.until?Math.ceil(Date.parse(meta.until)/1000):null);
-      if(meta&&(!exp||exp>nowSec))staged.set(name,{__kv:1,value:'1',metadata:meta,expiration:exp});
-     }else{
-      const value = await legacy.get(name);
-      if(value!==null&&value!==undefined)staged.set(name,value);
      }
-    }
-    cursor = page.list_complete ? undefined : page.cursor;
-   }while(cursor);
-   staged.set('migrated:'+prefix,true);
+     cursor = page.list_complete ? undefined : page.cursor;
+    }while(cursor);
+    staged.set('migrated:'+prefix,true);
+   }catch{}
   };
   const readRecord = async (key, withMeta, opts) => {
    if(deleted.has(key))return null;
@@ -2261,26 +2265,30 @@ export class WalletLedger {
    }
    if(!legacy || await isReset(key) || await keyAlreadyMigrated(key))return null;
    const wantsMeta = withMeta||key.startsWith('board:')||key.startsWith('profile:')||key.startsWith('shop:')||key.startsWith('tarot:');
-   if(wantsMeta){
-    const found = legacy.getWithMetadata
-     ? await (opts ? legacy.getWithMetadata(key,opts) : legacy.getWithMetadata(key))
-     : {value:await (opts ? legacy.get(key,opts) : legacy.get(key)),metadata:null};
-    staged.set('migrated-key:'+key,true);
-    if(found?.value===null||found?.value===undefined)return null;
-    const exp = key.startsWith('board:')&&found.metadata?.until ? Math.ceil(Date.parse(found.metadata.until)/1000) : null;
-    const packed = {__kv:1,value:found.value,metadata:found.metadata??null,expiration:exp};
-    const u = unpack(packed);
-    if(u){
-     staged.set(key,packed);
-     if(key.startsWith('tarot:')&&found.metadata)staged.set('tarot-meta:'+key.slice(6),{__kv:1,value:'1',metadata:found.metadata,expiration:null});
+   try{
+    if(wantsMeta){
+     const found = legacy.getWithMetadata
+      ? await (opts ? legacy.getWithMetadata(key,opts) : legacy.getWithMetadata(key))
+      : {value:await (opts ? legacy.get(key,opts) : legacy.get(key)),metadata:null};
+     staged.set('migrated-key:'+key,true);
+     if(found?.value===null||found?.value===undefined)return null;
+     const exp = key.startsWith('board:')&&found.metadata?.until ? Math.ceil(Date.parse(found.metadata.until)/1000) : null;
+     const packed = {__kv:1,value:found.value,metadata:found.metadata??null,expiration:exp};
+     const u = unpack(packed);
+     if(u){
+      staged.set(key,packed);
+      if(key.startsWith('tarot:')&&found.metadata)staged.set('tarot-meta:'+key.slice(6),{__kv:1,value:'1',metadata:found.metadata,expiration:null});
+     }
+     return u;
     }
-    return u;
+    const value = await (opts ? legacy.get(key,opts) : legacy.get(key));
+    staged.set('migrated-key:'+key,true);
+    if(value===null||value===undefined)return null;
+    staged.set(key,value);
+    return {value,metadata:null};
+   }catch{
+    return null;
    }
-   const value = await (opts ? legacy.get(key,opts) : legacy.get(key));
-   staged.set('migrated-key:'+key,true);
-   if(value===null||value===undefined)return null;
-   staged.set(key,value);
-   return {value,metadata:null};
   };
   const store = {
    async get(key,opts) {
@@ -2371,7 +2379,7 @@ export class WalletLedger {
     throw error;
    }
   };
-  const response=await handler.fetch(request,{...this.env,AWARDS:legacy&&store,resetWallets,walletBatch});
+  const response=await handler.fetch(request,{...this.env,AWARDS:store,resetWallets,walletBatch});
   if(response.ok&&(staged.size||deleted.size)){
    try{await storage.transaction(async txn=>{
     if(deleted.size){
