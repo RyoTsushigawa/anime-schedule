@@ -247,3 +247,35 @@ details.plan-test { margin: 0; color: var(--text); font-size: inherit; backgroun
 .plan-season-links { padding: 6px 10px; }
 .plan-season-links summary { cursor: pointer; font-size: 13px; }
 .plan-season-links a { display: block; padding: 4px 10px; }
+
+/* Subtle progress rail & spinner for Plan generation, Season-Helfer and Guckplan sync */
+.plan-activity { position: sticky; top: 0; z-index: 35; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+.plan-activity[hidden] { display: none; }
+.plan-activity-track { position: relative; height: 2.5px; width: 100%; overflow: hidden; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.plan-activity-bar { height: 100%; width: 34%; border-radius: 99px; background: var(--accent); transform: translateX(-100%); animation: plan-slide 1.25s ease-in-out infinite; transition: width .16s ease-out; }
+.plan-activity.determinate .plan-activity-bar { animation: none; transform: none; }
+.plan-activity-inner { max-width: 1320px; margin: 0 auto; padding: 5px 16px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.plan-spinner { flex: none; display: inline-block; width: 13px; height: 13px; border: 2px solid color-mix(in srgb, var(--muted) 35%, transparent); border-top-color: var(--accent); border-radius: 50%; animation: saving-turn .8s linear infinite; }
+.plan-spinner[hidden] { display: none; }
+.plan-busy-head { display: inline-flex; align-items: center; gap: 8px; }
+.plan-progress-wrap { display: inline-flex; align-items: center; gap: 8px; width: min(260px, 100%); }
+.plan-progress-wrap progress { flex: 1 1 auto; width: auto; height: 6px; border-radius: 99px; }
+.plan-progress-pct { min-width: 34px; text-align: right; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.plan-indeterminate { position: relative; display: block; width: min(200px, 100%); height: 4px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.plan-indeterminate::after { content: ''; position: absolute; inset: 0; width: 38%; border-radius: 99px; background: var(--accent); transform: translateX(-100%); animation: plan-slide 1.25s ease-in-out infinite; }
+.plan-go[aria-busy="true"], #busyReload[aria-busy="true"] { cursor: progress; opacity: .88; }
+.plan-go[aria-busy="true"]::before { content: ''; display: inline-block; width: 12px; height: 12px; border: 2px solid color-mix(in srgb, var(--accent-text) 35%, transparent); border-top-color: var(--accent-text); border-radius: 50%; animation: saving-turn .8s linear infinite; }
+#busyReload[aria-busy="true"] svg { animation: saving-turn .9s linear infinite; }
+@keyframes plan-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(320%); } }
+@media (prefers-reduced-motion: reduce) {
+  .plan-spinner, .plan-go[aria-busy="true"]::before, #busyReload[aria-busy="true"] svg { animation: none; border-style: dotted; }
+  .plan-activity-bar, .plan-indeterminate::after { animation: none; width: 100%; transform: none; opacity: .65; }
+}
+.plan-confirm-text { margin: 10px 0 16px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.notice-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none; }
+.notice-actions[hidden] { display: none; }
+.notice-action { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 3px 10px; border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); border-radius: 99px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.notice-action:hover, .notice-action:focus-visible { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+@media (max-width: 560px) {
+  #notice { flex-wrap: wrap; max-width: calc(100vw - 24px); }
+}

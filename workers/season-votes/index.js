@@ -202,6 +202,211 @@ async function savePlanDrop(body,env,request,undo=false){
  if(str(confirmed.values?.[0]?.[0])!==next)fail(409,'Guckplan-Änderung konnte nicht bestätigt werden.');
  return {ok:true,column,previous,choice:next,...(undoReceipt&&{undoReceipt})};
 }
+const PLANNER_SEASON_ALIASES={
+ winter:{label:'Winter',pattern:'winter'},
+ 'frühling':{label:'Frühling',pattern:'(?:frühling|fruehling|frühjahr|spring)'},
+ fruehling:{label:'Frühling',pattern:'(?:frühling|fruehling|frühjahr|spring)'},
+ 'frühjahr':{label:'Frühling',pattern:'(?:frühling|fruehling|frühjahr|spring)'},
+ spring:{label:'Frühling',pattern:'(?:frühling|fruehling|frühjahr|spring)'},
+ sommer:{label:'Sommer',pattern:'(?:sommer|summer)'},
+ summer:{label:'Sommer',pattern:'(?:sommer|summer)'},
+ herbst:{label:'Herbst',pattern:'(?:herbst|fall|autumn)'},
+ fall:{label:'Herbst',pattern:'(?:herbst|fall|autumn)'},
+ autumn:{label:'Herbst',pattern:'(?:herbst|fall|autumn)'},
+};
+const PLANNER_MAL_URL=/^https:\/\/myanimelist\.net\/anime\/\d+(?:\/[^\s"'<>]*)?$/i;
+export function resolvePlannerTabTarget(sheets,season,asProposal=false,sourceGid='',mode='plan'){
+ const m=str(season).match(/^(Winter|Frühling|Fruehling|Frühjahr|Spring|Sommer|Summer|Herbst|Fall|Autumn)\s+(20\d{2})$/i);
+ if(!m)fail(400,'Ungültige Season (z. B. „Winter 2027“).');
+ const info=PLANNER_SEASON_ALIASES[m[1].toLowerCase()],year=m[2],seasonLabel=info.label+' '+year;
+ const guckplanRe=new RegExp('^Guckplan\\s+'+info.pattern+'\\s+'+year+'$','i');
+ const listRe=new RegExp('^'+info.pattern+'\\s+'+year+'$','i');
+ const existing=sheets.find(s=>guckplanRe.test(str(s.title)));
+ const listTab=sheets.find(s=>listRe.test(str(s.title)));
+ if(!asProposal&&existing){
+  throw Object.assign(new Error('„'+existing.title+'“ existiert bereits im Google Sheet.'),{status:409,extra:{exists:true,title:existing.title}});
+ }
+ const taken=new Set(sheets.map(s=>str(s.title).toLowerCase()));
+ let targetTitle='Guckplan '+seasonLabel;
+ if(asProposal){
+  targetTitle='';
+  for(let n=1;n<=50;n++){
+   const candidate='Guckplan '+seasonLabel+' Vorschlag'+(n===1?'':' '+n);
+   if(!taken.has(candidate.toLowerCase())){targetTitle=candidate;break;}
+  }
+  if(!targetTitle)fail(409,'Zu viele Vorschlag-Tabs für diese Season.');
+ }
+ let sourceTab=null;
+ if(mode==='copy'){
+  sourceTab=listTab||null;
+  if(!sourceTab)fail(404,'Die Season-Liste „'+seasonLabel+'“ wurde im Google Sheet nicht gefunden.');
+ }else{
+  const allowed=[listTab,existing].filter(Boolean);
+  const byGid=sourceGid&&/^\d{1,12}$/.test(sourceGid)?allowed.find(s=>String(s.sheetId)===sourceGid):null;
+  sourceTab=byGid||listTab||existing||null;
+  if(!sourceTab)fail(404,'Keine Vorlage für „'+seasonLabel+'“ im Google Sheet gefunden.');
+ }
+ return {seasonLabel,targetTitle,sourceTab};
+}
+export function locateSheetTable(rows){
+ const headers=rows.map((r,i)=>({r,i})).filter(({r})=>r.some(v=>str(v)==='Anime Titel')&&r.some(v=>str(v)==='Uhrzeit'));
+ if(headers.length!==1)fail(409,'Tabellen-Kopfzeile im Google Sheet nicht eindeutig.');
+ const {r:header,i:headerRow}=headers[0];
+ const fixedCols={};
+ for(let i=0;i<header.length;i++){
+  const key=str(header[i]).toLowerCase();
+  if(key&&fixedCols[key]===undefined)fixedCols[key]=i;
+ }
+ const animeCol=fixedCols['anime titel'],timeCol=fixedCols['uhrzeit'];
+ if(animeCol===undefined||timeCol===undefined)fail(409,'Tabellen-Spalten im Google Sheet nicht eindeutig.');
+ const personCols=[];
+ for(let i=timeCol+1;i<header.length;i++){
+  const name=str(header[i]);
+  if(name)personCols.push({col:i,name,key:name.toLowerCase()});
+ }
+ const dataStart=headerRow+1;
+ let dataEnd=dataStart;
+ while(dataEnd<rows.length){
+  const title=str(rows[dataEnd]?.[animeCol]);
+  if(!title||/^(trailer liste|amount)$/i.test(title))break;
+  dataEnd++;
+ }
+ return {headerRow,header,fixedCols,animeCol,timeCol,personCols,dataStart,dataEnd};
+}
+const cleanSheetCell=(value,max=250)=>{
+ if(value===null||value===undefined)return '';
+ const s=String(value).replace(/[\r\n\t]+/g,' ').trim();
+ return s.length>max?s.slice(0,max):s;
+};
+export function buildPlannerWritePlan(sheetRows,payload,newSheetId,tabTitle){
+ const table=locateSheetTable(sheetRows);
+ if(!Array.isArray(payload?.rows)||!payload.rows.length||payload.rows.length>400)fail(400,'Ungültige Zeilenliste für den Guckplan.');
+ const existingCount=table.dataEnd-table.dataStart;
+ const wantedCount=payload.rows.length;
+ const resizeRequests=[];
+ if(wantedCount>existingCount){
+  resizeRequests.push({insertDimension:{
+   range:{sheetId:newSheetId,dimension:'ROWS',startIndex:table.dataEnd,endIndex:table.dataEnd+(wantedCount-existingCount)},
+   inheritFromBefore:existingCount>0
+  }});
+ }else if(wantedCount<existingCount){
+  resizeRequests.push({deleteDimension:{
+   range:{sheetId:newSheetId,dimension:'ROWS',startIndex:table.dataStart+wantedCount,endIndex:table.dataEnd}
+  }});
+ }
+ const allCols=[...Object.values(table.fixedCols),...table.personCols.map(p=>p.col)];
+ const maxCol=Math.max(table.animeCol,...allCols);
+ const values=[];
+ const hiddenRows=[];
+ const linkRequests=[];
+ const engCol=table.fixedCols['eng anime titel'];
+ const setCol=(line,name,val,max=250)=>{
+  const col=table.fixedCols[name];
+  if(col!==undefined)line[col]=cleanSheetCell(val,max);
+ };
+ for(let i=0;i<wantedCount;i++){
+  const r=payload.rows[i];
+  if(!r||typeof r!=='object'||Array.isArray(r))fail(400,'Ungültige Guckplan-Zeile.');
+  const romaji=cleanSheetCell(r.romaji||r.english,250);
+  const english=cleanSheetCell(r.english||r.romaji,250);
+  if(!romaji)fail(400,'Jede Guckplan-Zeile braucht einen Anime-Titel.');
+  const line=Array(maxCol+1).fill('');
+  setCol(line,'sort',r.sort,32);
+  setCol(line,'slot',r.slot,16);
+  setCol(line,'anime titel',romaji,250);
+  setCol(line,'eng anime titel',english,250);
+  setCol(line,'startdatum',r.start,32);
+  setCol(line,'wo',r.wo,24);
+  setCol(line,'tag',r.tag,16);
+  setCol(line,'uhrzeit',r.time,16);
+  const votes=r.votes&&typeof r.votes==='object'&&!Array.isArray(r.votes)?r.votes:{};
+  const byKey=new Map();
+  for(const [k,v] of Object.entries(votes)){
+   const nk=str(k).toLowerCase();
+   if(nk)byKey.set(nk,cleanSheetCell(v,200));
+  }
+  for(const p of table.personCols)line[p.col]=byKey.has(p.key)?byKey.get(p.key):'';
+  values.push(line);
+  if(r.hidden===true)hiddenRows.push(table.dataStart+i);
+  const mal=str(r.mal);
+  if(mal&&PLANNER_MAL_URL.test(mal)){
+   const linkCols=engCol!==undefined&&engCol!==table.animeCol?[table.animeCol,engCol]:[table.animeCol];
+   for(const col of linkCols){
+    linkRequests.push({updateCells:{
+     range:{sheetId:newSheetId,startRowIndex:table.dataStart+i,endRowIndex:table.dataStart+i+1,startColumnIndex:col,endColumnIndex:col+1},
+     rows:[{values:[{userEnteredFormat:{textFormat:{link:{uri:mal}}}}]}],
+     fields:'userEnteredFormat.textFormat.link'
+    }});
+   }
+  }
+ }
+ const postBatchRequests=[{updateDimensionProperties:{
+  range:{sheetId:newSheetId,dimension:'ROWS',startIndex:table.dataStart,endIndex:table.dataStart+wantedCount},
+  properties:{hiddenByUser:false},
+  fields:'hiddenByUser'
+ }}];
+ for(let i=0;i<hiddenRows.length;){
+  const start=hiddenRows[i];
+  let end=start+1;
+  while(i+1<hiddenRows.length&&hiddenRows[i+1]===end){i++;end++;}
+  postBatchRequests.push({updateDimensionProperties:{
+   range:{sheetId:newSheetId,dimension:'ROWS',startIndex:start,endIndex:end},
+   properties:{hiddenByUser:true},
+   fields:'hiddenByUser'
+  }});
+  i++;
+ }
+ postBatchRequests.push(...linkRequests);
+ const quoted="'"+tabTitle.replace(/'/g,"''")+"'";
+ const range=quoted+'!A'+(table.dataStart+1)+':'+columnName(maxCol+1)+(table.dataStart+wantedCount);
+ return {range,values,resizeRequests,postBatchRequests,dataStart:table.dataStart,wantedCount};
+}
+async function plannerCreateTab(body,request,env){
+ await verifiedPerson(request,env,BOARD_OWNER);
+ const mode=str(body.mode);
+ if(mode!=='copy'&&mode!=='plan')fail(400,'Ungültiger Modus (copy oder plan).');
+ const season=str(body.season),asProposal=body.asProposal===true,sourceGid=str(body.sourceGid);
+ if(sourceGid&&!/^\d{1,12}$/.test(sourceGid))fail(400,'Ungültige Quell-Tab-ID.');
+ if(mode==='plan'){
+  if(!Array.isArray(body.rows)||!body.rows.length||body.rows.length>400)fail(400,'Ungültige Zeilenliste für den Guckplan.');
+  if(body.people!==undefined&&(!Array.isArray(body.people)||body.people.length>30))fail(400,'Ungültige Personenliste.');
+ }
+ if(!env.SHEET_ID)fail(503,'Google Sheet ist noch nicht konfiguriert.');
+ const token=await googleToken(env),root=encodeURIComponent(env.SHEET_ID);
+ const metadata=await google(root+'?fields=sheets(properties(sheetId,title,index,gridProperties))',token);
+ const sheets=(metadata.sheets||[]).map(s=>s.properties||{}).filter(s=>s.title&&s.sheetId!==undefined);
+ const {seasonLabel,targetTitle,sourceTab}=resolvePlannerTabTarget(sheets,season,asProposal,sourceGid,mode);
+ const dup=await google(root+':batchUpdate',token,{
+  method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({requests:[{duplicateSheet:{sourceSheetId:sourceTab.sheetId,insertSheetIndex:0,newSheetName:targetTitle}}]})
+ });
+ const newSheetId=dup.replies?.[0]?.duplicateSheet?.properties?.sheetId;
+ if(newSheetId===undefined||newSheetId===null)fail(502,'Neuer Guckplan-Tab konnte nicht angelegt werden.');
+ const url='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(env.SHEET_ID)+'/edit#gid='+newSheetId;
+ if(mode==='copy'){
+  return {ok:true,mode:'copy',season:seasonLabel,title:targetTitle,sheetId:newSheetId,sourceTitle:sourceTab.title,url};
+ }
+ const quoted="'"+targetTitle.replace(/'/g,"''")+"'";
+ const content=await google(root+'/values/'+encodeURIComponent(quoted+'!A1:AZ400'),token);
+ const plan=buildPlannerWritePlan(content.values||[],body,newSheetId,targetTitle);
+ if(plan.resizeRequests.length){
+  await google(root+':batchUpdate',token,{
+   method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({requests:plan.resizeRequests})
+  });
+ }
+ await google(root+'/values/'+encodeURIComponent(plan.range)+'?valueInputOption=RAW',token,{
+  method:'PUT',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({range:plan.range,majorDimension:'ROWS',values:plan.values})
+ });
+ if(plan.postBatchRequests.length){
+  await google(root+':batchUpdate',token,{
+   method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({requests:plan.postBatchRequests})
+  });
+ }
+ return {ok:true,mode:'plan',season:seasonLabel,title:targetTitle,sheetId:newSheetId,sourceTitle:sourceTab.title,rowCount:plan.wantedCount,url};
+}
 async function saveVote(body,env){
  const gid=str(body.gid),title=str(body.title),person=str(body.person),choice=str(body.choice);
  if(!/^\d{1,12}$/.test(gid)||!title||title.length>250||!person||person.length>100||
@@ -2032,6 +2237,13 @@ const handler = {
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
     return json(await savePlanDrop(body,env,request,path.endsWith('/undo')),200,cors);
    }
+   if(request.method==='POST'&&path==='/planner/create-tab'){
+    await authorized(request,env);
+    const raw=await request.text();if(raw.length>200000)fail(413,'Anfrage zu groß.');
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(await plannerCreateTab(body,request,env),200,cors);
+   }
    if(request.method==='POST'&&path==='/vote'){
     if(Number(request.headers.get('Content-Length')||0)>2048)fail(413,'Anfrage zu groß.');
     await authorized(request,env);
@@ -2150,14 +2362,14 @@ const handler = {
     return json(path==='/reports'?await reportAdd(body,env):await reportResolve(body,env),200,cors);
    }
    return json({error:'Nicht gefunden.'},404,cors);
-  }catch(error){return json({error:error?.status?error.message:'Die Abstimmung konnte nicht verarbeitet werden.'},error?.status||500,cors);}
+  }catch(error){return json({error:error?.status?error.message:'Die Abstimmung konnte nicht verarbeitet werden.',...(error?.extra&&typeof error.extra==='object'?error.extra:{})},error?.status||500,cors);}
  }
 };
 
 // Keep all persistent group state in one ordered, strongly consistent SQLite Durable Object.
 // Existing KV records migrate lazily on first read/list; after that, legacy KV is never queried again.
 const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/image','/scout/nuliga',
- '/club','/vote','/vote/earn','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
+ '/club','/vote','/vote/earn','/planner/create-tab','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
  '/awards/custom','/awards/custom/remove',
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
  '/announcements','/notify-prefs','/hub-preferences','/board','/board/delete','/advent/answers',

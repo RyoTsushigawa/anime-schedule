@@ -276,9 +276,15 @@ async function sequelGraph(tab,items){
  return sequelGraphs.get(tab.gid);
 }
 async function sequelStatuses(person){
- if(!sequelProfiles)sequelProfiles=fetch('wrapped-profiles.json',{cache:'no-cache'})
-  .then(r=>{if(!r.ok)throw Error('Profile nicht verfügbar');return r.json();})
-  .catch(error=>{sequelProfiles=null;throw error;});
+ if(!sequelProfiles)sequelProfiles=(async()=>{
+  if(typeof Identity!=='undefined'&&Identity.profiles){
+   const cached=await Identity.profiles;
+   if(cached&&Object.keys(cached).length)return cached;
+  }
+  const r=await fetch('wrapped-profiles.json',{cache:'no-cache'});
+  if(!r.ok)throw Error('Profile nicht verfügbar');
+  return r.json();
+ })().catch(error=>{sequelProfiles=null;throw error;});
  const profiles=await sequelProfiles;
  const accounts=(Object.entries(profiles).find(([name])=>name.toLowerCase()===person.toLowerCase())?.[1]||[])
   .filter(a=>a.provider==='anilist'&&clean(a.name)).map(a=>a.name);
@@ -362,7 +368,7 @@ async function loadSlotCheck(){
  if(now<begins-SLOT_WINDOW||now>begins+SLOT_WINDOW)return;
  try{
   const plan=(await guckplanTabs()).find(t=>t.name.replace(/^Guckplan\s+/i,'').toLowerCase()===tab.name.toLowerCase());
-  const planned=plan?(await loadPlan(plan)).shows:[];
+  const planned=plan?(await loadPlan(plan,false,{skipCatalog:true,skipColors:true})).shows:[];
   if(current!==tab)return;
   const slots=new Map(planned.flatMap(p=>[[norm(p.romaji),p],...(p.english?[[norm(p.english),p]]:[])]));
   const yes=s=>s.votes.filter(v=>/^ja$/i.test(v.value)).reduce((n,v)=>n+(v.name==='MaRyo'?2:1),0); // MaRyo: two people, one column

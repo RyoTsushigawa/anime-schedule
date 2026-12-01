@@ -126,7 +126,7 @@ test('an old series of single days becomes a rule when changed; ✕ ends a rule'
     const file = p.state.movesSaved;
     assert.deepEqual(file.absent, [{ day: '2026-11-05', people: ['Belly'] }]);
     assert.deepEqual(file.absentRules.map(({ id, ...r }) => r), [{ person: 'Belly', weekdays: [1], start: '2026-11-03' }]);
-    p.window.confirm = () => true;
+    await p.click(p.$('repList').querySelector('[data-rule-remove]'));
     await p.click(p.$('repList').querySelector('[data-rule-remove]'), 300);
     assert.equal(p.state.movesSaved.absentRules, undefined);
     assert.deepEqual(p.state.movesSaved.absent, [{ day: '2026-11-05', people: ['Belly'] }]);
@@ -179,7 +179,7 @@ test('daily open-ended absences group matching people and stay active beyond one
   assert.equal(p.run("awayAt('2029-01-01', 'Belly', null)"), true);
   assert.equal(p.run("awayAt('2029-01-02', 'Belly', null)"), true);
   assert.equal(p.run("awayText('2029-01-01').join(', ')"), 'Belly, MaRyo');
-  p.window.confirm = () => true;
+  await p.click(p.$('repList').querySelector('[data-rule-remove]'));
   await p.click(p.$('repList').querySelector('[data-rule-remove]'), 300);
   assert.equal(p.run("awayAt('2029-01-01', 'Belly', null)"), false);
 });

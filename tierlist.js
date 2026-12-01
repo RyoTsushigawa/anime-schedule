@@ -113,9 +113,16 @@ function allTierShows() {
 }
 async function tierProfiles(){
   if(profileMappings)return profileMappings;
-  const response=await fetch('wrapped-profiles.json',{cache:'no-cache'});
-  if(!response.ok)throw Error('Gruppen-AniLists konnten nicht geladen werden.');
-  const defaults=await response.json();
+  let defaults=null;
+  if(typeof Identity!=='undefined'&&Identity.profiles){
+    const cached=await Identity.profiles;
+    if(cached&&Object.keys(cached).length)defaults=cached;
+  }
+  if(!defaults){
+    const response=await fetch('wrapped-profiles.json',{cache:'no-cache'});
+    if(!response.ok)throw Error('Gruppen-AniLists konnten nicht geladen werden.');
+    defaults=await response.json();
+  }
   let local={};try{local=JSON.parse(localStorage.getItem('wrappedProfiles')||'{}')||{};}catch{}
   const merged={...defaults,...local};
   profileMappings=Object.fromEntries(Object.entries(merged).map(([person,entries])=>[
@@ -187,9 +194,12 @@ function drawTierEditor(){
 }
 
 async function start() {
-  try { streams = await (await fetch('streams-de.json', { cache: 'no-cache' })).json(); } catch {}
-  try { tabs = await guckplanTabs(); } catch { tabs = []; }
-  if (!tabs.length) tabs = [FALLBACK_TAB];
+  const [streamData, tabList] = await Promise.all([
+    fetch('streams-de.json').then(r => r.ok ? r.json() : null).catch(() => null),
+    guckplanTabs().catch(() => []),
+  ]);
+  if (streamData) streams = streamData;
+  tabs = tabList.length ? tabList : [FALLBACK_TAB];
   const now = Date.now();
   const season = new URLSearchParams(location.search).get('season');
   const current = tabs.find(tab=>tabSeason(tab)===season) || tabFor(tabs, now);
@@ -205,7 +215,7 @@ async function loadSeason() {
   aniExtraShows=[];aniOwnKeys=new Set();
   $('tierAniStatus').textContent='';
   $('tiers').innerHTML = `<div class="status">Lese ${esc(tab.name)}…</div>`;
-  try { sheet = await loadPlan(tab); }
+  try { sheet = await loadPlan(tab, false, { skipCatalog: true }); }
   catch (e) { $('tiers').innerHTML = `<div class="status">Der Guckplan konnte nicht gelesen werden (${esc(e.message)}).</div>`; return; }
   rememberColors([sheet]);
   const wanted = $('tierPerson').value || (() => { try { return localStorage.getItem('tierPerson') || localStorage.getItem('soloPerson'); } catch { return ''; } })() || DEFAULT_PERSON;

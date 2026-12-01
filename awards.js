@@ -701,12 +701,12 @@ async function loadAwardsSeason(tab) {
   try {
     let shows = [], rawPeople = [];
     if (tab?.yearTabs?.length) {
-      const loaded = (await Promise.allSettled(tab.yearTabs.map(loadPlan))).filter(r => r.status === 'fulfilled').map(r => r.value);
+      const loaded = (await Promise.allSettled(tab.yearTabs.map(t => loadPlan(t, false, { skipCatalog: true, skipColors: true })))).filter(r => r.status === 'fulfilled').map(r => r.value);
       if (!loaded.length) throw new Error('Kein Guckplan geladen');
       shows = loaded.flatMap(p => p.shows || []);
       rawPeople = [...new Set(loaded.flatMap(p => p.people || []))];
     } else {
-      const plan = await loadPlan(tab);
+      const plan = await loadPlan(tab, false, { skipCatalog: true, skipColors: true });
       shows = plan.shows || [];
       rawPeople = plan.people || [];
     }

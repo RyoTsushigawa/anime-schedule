@@ -353,6 +353,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <div id="awayHint" class="away-hint" role="status" aria-live="polite"></div>
 <div id="awayEditor" class="away-editor" hidden>
 <b id="awayRange"></b>
+<ul id="awayDayDetails" class="away-day-details" hidden></ul>
 <div id="awayMode" class="segmented soft away-mode"><button type="button" data-mode="day">Ganzer Tag</button><button type="button" data-mode="from">Früher weg</button><button type="button" data-mode="until">Komme später</button><button type="button" data-mode="maybe" title="Nicht mit einplanen, kommt aber vielleicht dazu">Spontan da</button><button type="button" data-mode="shows" title="Nur bei bestimmten Folgen dieses Tages nicht dabei">Nur Folgen</button></div>
 <div id="awayEps" class="away-eps" hidden></div>
 <label id="awayTime" class="away-time" hidden>Uhrzeit <input id="awayClock" type="time" value="21:00" step="900"></label>
@@ -369,7 +370,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <button type="button" id="awayMore" class="pill away-more" hidden></button>
 </div>
 <div id="awayWeekPanel" class="away-panel" role="tabpanel" aria-labelledby="awayTabWeek" hidden>
-<div class="away-nav"><button type="button" id="awayWeekPrev" class="round" aria-label="Vorige Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b id="awayWeekTitle" aria-live="polite"></b><button type="button" id="awayWeekNext" class="round" aria-label="Nächste Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<div class="away-nav"><button type="button" id="awayWeekPrev" class="round" aria-label="Vorige Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b id="awayWeekTitle" aria-live="polite"></b><button type="button" id="awayWeekToday" class="pill" title="Zur aktuellen Woche springen">Heute</button><button type="button" id="awayWeekNext" class="round" aria-label="Nächste Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <div class="away-week-scroll"><table id="awayWeek" class="away-week"></table></div>
 <div class="away-legend" aria-label="Legende"><span><b class="aw-off">✕</b> ganzer Tag weg</span><span><b class="aw-part">da ab / weg ab</b> teilweise</span><span><b class="aw-maybe">?</b> spontan da</span><span id="awayWeekTip">In deiner Zeile antippen: weg · spontan · wieder da</span></div>
 </div>
@@ -616,6 +617,7 @@ Dateien der Seite ändern darf: einen Fine-grained Token für <b>anime-schedule<
 </form>
 </dialog>
 <div id="notice" role="status" hidden><span id="noticeText"></span><button id="noticeRetry" type="button" hidden>Abgleich wiederholen</button><button id="noticeStop" type="button" hidden>Stoppen</button><button id="noticeUndo">Rückgängig</button></div>
+<div id="refreshFeedback" role="status" aria-live="polite" hidden><span class="sync-spinner" aria-hidden="true"></span><span id="refreshFeedbackText"></span></div>
 <dialog id="helpDialog" class="dlg quick-guide" aria-labelledby="helpTitle">
 <h2 id="helpTitle">Kurzanleitung</h2>
 <nav class="help-topics" aria-label="Hilfethemen">

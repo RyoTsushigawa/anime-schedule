@@ -1,14 +1,23 @@
 let setupPromise;
 async function setup(){
  if(!setupPromise)setupPromise=(async()=>{
-  const settings=await config();
+  const profilesPromise=(async()=>{
+   if(typeof Identity!=='undefined'&&Identity.profiles){
+    const cached=await Identity.profiles;
+    if(cached&&Object.keys(cached).length)return cached;
+   }
+   const r=await fetch('wrapped-profiles.json');
+   if(!r.ok)throw Error('Namen konnten nicht geladen werden.');
+   return r.json();
+  })();
+  const planPromise=guckplanTabs()
+   .then(tabs=>loadPlan(tabFor(tabs,Date.now()),false,{skipCatalog:true,skipColors:true}))
+   .catch(()=>null);
+  const [settings,profiles,plan]=await Promise.all([config(),profilesPromise,planPromise,Identity.ready]);
   const api=String(settings.previewVotesUrl||'').replace(/\/$/,'');
   if(new URL(api).origin!=='https://anime-season-preview-votes.shigeruhagano.workers.dev')throw Error('Antworten sind hier noch nicht eingerichtet.');
-  const profiles=await fetch('wrapped-profiles.json').then(r=>{if(!r.ok)throw Error('Namen konnten nicht geladen werden.');return r.json();});
-  let people=Object.keys(profiles);
-  try{const tabs=await guckplanTabs();const plan=await loadPlan(tabFor(tabs,Date.now()));people=[...new Set([...people,...plan.people])];}catch{}
+  let people=[...new Set([...Object.keys(profiles),...(plan?.people||[])])];
   people=people.flatMap(p=>p==='MaRyo'?['Marvin','Ryo']:[p]).sort((a,b)=>a.localeCompare(b,'de'));
-  await Identity.ready;
   return {api,people};
  })().catch(e=>{setupPromise=null;throw e;});
  return setupPromise;

@@ -1188,7 +1188,10 @@ html { scrollbar-gutter: stable; }
 .dlg :is(#moveMsg, #planMsg, #delayMsg, #dayMsg, #scoreMsg):empty { display: none; }
 .dlg .dlg-foot { padding-top: 12px; border-top: 1px solid var(--line); }
 .dlg[aria-busy="true"] { cursor: progress; }
-#refreshFeedback { position: fixed; z-index: 65; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--muted); font-size: 12px; pointer-events: none; }
+#refreshFeedback { position: fixed; z-index: 65; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--muted); font-size: 12px; pointer-events: none; box-shadow: 0 4px 14px color-mix(in srgb, var(--bg) 55%, transparent); }
+#refreshFeedback[hidden] { display: none; }
+.sync-spinner { flex: none; display: inline-block; width: 11px; height: 11px; border: 1.8px solid color-mix(in srgb, var(--muted) 35%, transparent); border-top-color: var(--accent); border-radius: 50%; animation: saving-turn .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .sync-spinner { animation: none; border-style: dotted; } }
 body:has(#notice:not([hidden])) #refreshFeedback { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 .status .empty-action { display: block; margin: 12px auto 0; }
 @media (max-width: 560px) {
@@ -1391,9 +1394,26 @@ button.header-nav-link { font-family: inherit; cursor: pointer; }
 #settingsMenu .settings-mixed-note[hidden] { display: none; }
 #settingsMenu [data-mixed="true"] { border-style: dashed; }
 
-/* Season progress: a thin line along the card's bottom edge (like a video's progress), not a bar of its own */
-#list .row .season-progress { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 2px; margin: 0; border-radius: 0; background: transparent; z-index: 1; }
-#list .row .season-progress > span { border-radius: 0 2px 2px 0; background: color-mix(in srgb, var(--accent) 75%, transparent); }
+/* Season progress: visually a thin 2px line along the card's bottom edge, with an 8px hover target so the episode-count tooltip stays reachable */
+#list .row .season-progress { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 8px; margin: 0; display: flex; align-items: flex-end; border-radius: 0 0 11px 11px; background: transparent; z-index: 1; }
+body.dense #list .row .season-progress { height: 5px; }
+#list .row .season-progress > span { height: 2px; border-radius: 0 2px 2px 0; background: color-mix(in srgb, var(--accent) 75%, transparent); transition: height .15s ease, background-color .15s ease; }
+#list .row > :is(.links, .watch, .drop, .move, .score, .ep-stepper, .plan-in, .later) { position: relative; z-index: 2; }
+.ep-num[title] { cursor: help; border-radius: 4px; }
+.ep-num[data-ep-peek]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ep-peek { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 99px; font-size: 11px; font-weight: 600; line-height: 17px; font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--accent) 14%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line)); color: var(--text); vertical-align: baseline; animation: ep-peek-in .14s ease-out; }
+@keyframes ep-peek-in { from { opacity: 0; transform: translateX(-3px); } to { opacity: 1; transform: none; } }
+@media (hover: hover) {
+  #list .row .season-progress:hover > span { height: 4px; background: var(--accent); }
+  .ep-num[title]:hover { color: var(--text); text-decoration: underline dotted color-mix(in srgb, var(--accent) 70%, currentColor); text-underline-offset: 3px; }
+}
+@media (pointer: coarse) {
+  .ep-num[data-ep-peek] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--accent) 55%, currentColor); text-underline-offset: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #list .row .season-progress > span { transition: none; }
+  .ep-peek { animation: none; }
+}
 
 
 /* Account-free Catch-up: a quiet, one-line addition field. */
@@ -2362,6 +2382,22 @@ button.icon > svg, .round > svg { display: block; }
 .away-week tr.aw-mine th .away-who { outline: 2px solid var(--accent); outline-offset: 2px; }
 .away-week td[data-aw-tap] { cursor: pointer; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
 .away-week td[data-aw-tap]:hover, .away-week td[data-aw-tap]:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); outline: none; }
+.away-week .aw-day-jump { width: 100%; padding: 3px 2px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.away-week .aw-day-jump:hover, .away-week .aw-day-jump:focus-visible { background: var(--today); color: var(--text); outline: none; }
+.away-week td.aw-shows { font-size: 10.5px; }
+.away-dots i { transition: opacity .15s, transform .15s; }
+.away-dots i.dim { opacity: .22; }
+.away-dots i.match { transform: scale(1.22); }
+.away-day-details { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.away-day-details[hidden] { display: none !important; }
+.away-day-details li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); font-size: 12px; }
+.away-day-details .away-what { flex: 1 1 auto; min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
+.away-day-clear { flex: none; width: 26px; height: 26px; min-height: 0; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; font-size: 12px; }
+.away-entry-actions .pill[data-away-sure] { width: auto; padding: 0 10px !important; border-radius: 99px; border-color: #e5484d; color: #e5484d; background: color-mix(in srgb, #e5484d 12%, transparent); font-size: 11.5px; font-weight: 650; }
+@media (prefers-reduced-motion: reduce) {
+  .away-dots i { transition: none; }
+  .away-dots i.match { transform: none; }
+}
 #awayWeekTip { flex-basis: 100%; justify-content: center; white-space: normal !important; }
 /* the Wiederkehrend tab: its short name on phones */
 .away-short { display: none; }

@@ -54,8 +54,8 @@ function siteSessionItems() {
     : { level: 'ok', text: week?.time ? 'geladen ' + ago(week.time) : 'unbekannt' };
   const moves = typeof movesUpdated !== 'undefined' && movesUpdated ? 'zuletzt geändert ' + ago(movesUpdated) : 'unbekannt';
   return [
-    { id: 'session:sheet', group: 'session', name: 'Guckplan (Google Sheet)', reload: sheet.level !== 'ok', test: 'sheets', ...sheet },
-    { id: 'session:anilist', group: 'session', name: 'Sendetermine (AniList)', reload: anilist.level !== 'ok', test: 'anilist', ...anilist },
+    { id: 'session:sheet', group: 'session', name: 'Guckplan (Google Sheet)', reload: true, test: 'sheets', ...sheet },
+    { id: 'session:anilist', group: 'session', name: 'Sendetermine (AniList)', reload: true, test: 'anilist', ...anilist },
     { id: 'session:moves', group: 'session', name: 'Verschiebungen & Abwesenheiten', level: 'ok', text: moves },
   ];
 }
@@ -102,7 +102,7 @@ function siteHealthRow(i) {
   const icon = i.level === 'error' ? '✕' : i.level === 'warn' ? '⚠' : '✓';
   const actions = [
     i.level !== 'ok' && (i.test || i.group === 'helpers' || i.group === 'jobs' || i.group === 'data') ? `<button type="button" class="pill" data-health-test="${esc(i.id)}">${i.group === 'jobs' || i.group === 'data' ? 'Erneut prüfen' : 'Verbindung testen'}</button>` : '',
-    i.reload ? `<button type="button" class="pill" data-health-reload>Neu laden</button>` : '',
+    i.reload ? `<button type="button" class="pill" data-health-reload="${esc(i.id)}">Neu laden</button>` : '',
     i.restart && movesKey ? `<button type="button" class="pill primary" data-health-restart="${esc(i.id)}">Nochmal starten</button>` : '',
     i.url && i.level !== 'ok' ? `<a href="${safeUrl(i.url)}" target="_blank" rel="noopener">Protokoll</a>` : '',
   ].filter(Boolean).join('');
@@ -177,7 +177,15 @@ $('maintenanceDlg').addEventListener('click', e => {
   if (e.target.closest('#healthRecheck')) { e.preventDefault(); recheckSiteHealth(); return; }
   const test = e.target.closest('[data-health-test]');
   if (test) { e.preventDefault(); retestItem(test.dataset.healthTest, test); return; }
-  if (e.target.closest('[data-health-reload]')) { e.preventDefault(); $('maintenanceDlg').close(); load(true); return; }
+  const reload = e.target.closest('[data-health-reload]');
+  if (reload) {
+    e.preventDefault();
+    $('maintenanceDlg').close();
+    const id = reload.dataset.healthReload || '';
+    if (typeof forceRefreshSchedule === 'function') forceRefreshSchedule(id === 'session:sheet' ? 'sheet' : id === 'session:anilist' ? 'anilist' : 'all');
+    else load(true);
+    return;
+  }
   const restart = e.target.closest('[data-health-restart]');
   if (restart) { e.preventDefault(); restartSiteJob(restart.dataset.healthRestart, restart); }
 });
@@ -191,5 +199,5 @@ $('maintenanceButton').addEventListener('click', () => {
 updateMaintenanceAlert();
 setTimeout(() => { if (movesKey && (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)) checkSiteHealth().catch(() => {}); }, 15000);
 // (and the marker follows what this browser ran into while loading)
-setInterval(updateMaintenanceAlert, 60000);
+setInterval(() => { if (!document.hidden) updateMaintenanceAlert(); }, 60000);
 setInterval(() => { if (movesKey && document.visibilityState === 'visible' && (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)) checkSiteHealth().catch(() => {}); }, 30 * 60000);

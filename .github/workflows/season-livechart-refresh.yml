@@ -47,6 +47,17 @@ jobs:
         # a failure keeps last week's list; the votes helper checks every saved team itself
         continue-on-error: true
         run: node tools/season-sequels.mjs
+      - name: Sync upcoming season voting tab in Google Sheets
+        # non-destructive: skips if credentials or upcoming season tab do not exist; never touches votes or deletes rows
+        continue-on-error: true
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.SEASON_GOOGLE_REFRESH_TOKEN }}
+          GOOGLE_SERVICE_ACCOUNT_EMAIL: ${{ secrets.SEASON_GOOGLE_SERVICE_ACCOUNT_EMAIL }}
+          GOOGLE_PRIVATE_KEY: ${{ secrets.SEASON_GOOGLE_PRIVATE_KEY }}
+          SHEET_ID: ${{ secrets.SEASON_SHEET_ID || '1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ' }}
+        run: node tools/sync-season-sheet.mjs
       - name: Commit metadata refresh only
         run: |
           git config user.name "github-actions[bot]"

@@ -324,6 +324,8 @@ function attachPlanDrop(record,context,account){
   }
   record.planDrop.receipt=result.undoReceipt||null;
   record.planDrop.pending=false;
+  if(typeof invalidatePlanCache==='function')invalidatePlanCache();
+  if(typeof sheets!=='undefined')sheets.clear();
   delete record.retryPlanDrop;
   return result;
  };
@@ -405,6 +407,8 @@ while(planLeft.length){
    }
    if(auth!==originalAccount)throw new Error('Konto wurde gewechselt.');
    await planDropRequest(originalAccount,{person:plan.context.person,receipt:plan.receipt,confirmShared:plan.context.confirmShared},true);
+   if(typeof invalidatePlanCache==='function')invalidatePlanCache();
+   if(typeof sheets!=='undefined')sheets.clear();
   }else if(plan.pending&&plan.attempted)throw new Error('Guckplan-Abgleich nicht bestätigt. Bitte zuerst den Guckplan prüfen.');
   planLeft.pop();
  }catch(err){failed=err;break;}

@@ -24,9 +24,13 @@ https://*.googleusercontent.com https://sheets.googleapis.com https://anime-seas
 </div>
 </div>
 </header>
+<div id="planActivity" class="plan-activity" role="status" aria-live="polite" hidden>
+<div class="plan-activity-track" aria-hidden="true"><div id="planActivityBar" class="plan-activity-bar"></div></div>
+<div class="plan-activity-inner"><span class="plan-spinner" aria-hidden="true"></span><span id="planActivityText"></span></div>
+</div>
 <main class="planner">
 <aside id="planSetup" class="plan-setup" aria-label="Einstellungen"></aside>
-<div id="planOut" class="plan-out"><div class="status">Lade…</div></div>
+<div id="planOut" class="plan-out"><div class="status plan-busy" role="status" aria-busy="true"><span class="plan-spinner" aria-hidden="true"></span><span>Lade…</span></div></div>
 </main>
 <dialog id="planSlotSuggest" class="dlg" aria-labelledby="planSlotSuggestTitle">
 <form method="dialog">
@@ -37,7 +41,14 @@ https://*.googleusercontent.com https://sheets.googleapis.com https://anime-seas
 <div class="dlg-row dlg-foot"><button class="pill" value="cancel">Schließen</button><button type="button" class="pill primary" id="planSlotApply" disabled>In Vorschlag übernehmen</button></div>
 </form>
 </dialog>
-<div id="notice" role="status" hidden><span id="noticeText"></span></div>
+<dialog id="planConfirmDlg" class="dlg" aria-labelledby="planConfirmTitle">
+<form method="dialog">
+<h2 id="planConfirmTitle">Guckplan-Tab existiert bereits</h2>
+<p id="planConfirmText" class="plan-confirm-text"></p>
+<div class="dlg-row dlg-foot"><button class="pill" value="cancel">Abbrechen</button><button class="pill primary" id="planConfirmOk" value="ok">Vorschlag-Tab erstellen</button></div>
+</form>
+</dialog>
+<div id="notice" role="status" hidden><span id="noticeSpinner" class="plan-spinner" aria-hidden="true" hidden></span><span id="noticeText"></span><span id="noticeActions" class="notice-actions" hidden></span></div>
 <script src="common.js"></script>
 <script src="xlsx.js"></script>
 <script src="planner.js"></script>

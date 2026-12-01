@@ -8,7 +8,7 @@ if (Array.isArray(list) && list.length && list.every(t => t && /^\d+$/.test(t.gi
 try { localStorage.setItem('tabs', JSON.stringify(list)); } catch {}
 } catch {}
 }
-const streamsReady = fetch('streams-de.json', { cache: 'no-cache' }).then(r => r.json())
+const streamsReady = fetch('streams-de.json').then(r => r.json())
 .then(json => { streamsDe = json; }, e => {
 console.warn('streams-de.json not loaded:', e);
 setNote('streams', `${unreachable('Die Seite')}: die Stream-Daten wurden nicht geladen, daher kommen die Links von AniList, und Pausen und Rewatches fehlen.`);
@@ -153,7 +153,8 @@ $('notesAge').textContent = sinceText(LAST_FEATURE.at, true);
 $('notesButton').title = 'Was sich zuletzt geändert hat · letztes neues Feature ' + sinceText(LAST_FEATURE.at, true);
 }
 drawFeatureTimer();
-setInterval(drawFeatureTimer, 60000);
+setInterval(() => { if (!document.hidden) drawFeatureTimer(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) drawFeatureTimer(); });
 function showNotes(list) {
 drawFeatureTimer();
 $('notesList').innerHTML = list.map(n => `<section class="notes-entry"><h3>${esc(n.title)}<span>${esc(new Date(n.id + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' }))}</span></h3>
@@ -324,7 +325,7 @@ document.addEventListener('click', async event => {
       activeTabs(tabs, day).map(tab => [tab.gid, tab])));
     const [airings, plans] = await Promise.all([
       Promise.all([downloadAirings(previous), downloadAirings(start)]),
-      Promise.all([...needed.values()].map(async tab => [tab.gid, await loadPlan(tab, true)])),
+      Promise.all([...needed.values()].map(async tab => [tab.gid, await loadPlan(tab, true, { fresh: true })])),
     ]);
     if (!current()) return;
     if (!plans.some(([, plan]) => plan.people.includes(person))) {
@@ -1223,8 +1224,8 @@ notice(enabled ? `Änderungen von hier aktualisieren auch ${partner.name}. Beste
 };
 const updateWrappedBanner = () => { $('seasonWrapped').hidden = !isSeasonFinalWeek(); };
 updateWrappedBanner();
-setInterval(updateWrappedBanner,60000);
-document.addEventListener('visibilitychange',updateWrappedBanner);
+setInterval(() => { if (!document.hidden) updateWrappedBanner(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updateWrappedBanner(); });
 
 
 $('list').addEventListener('click', e => { if (e.target.closest('[data-pick-people]')) { e.stopPropagation(); showPeople(true); $('groupButton').focus({ preventScroll: true }); } });

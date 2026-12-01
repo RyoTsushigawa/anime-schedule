@@ -72,7 +72,7 @@ const channel = (key,label,href,n) => {
 const norm = t => String(t||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'');
 const safeImg = u => /^https:\/\/(s4\.anilist\.co|u\.livechart\.me)\//.test(u||'') ? u : '';
 let seasonData=null;
-fetch('seasons.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{seasonData=d;refreshDataWidgets();}).catch(()=>{});
+fetch('seasons.json').then(r=>r.ok?r.json():null).then(d=>{seasonData=d;refreshDataWidgets();}).catch(()=>{});
 const seasonShows = () => Object.values(seasonData?.seasons||{}).flat().filter(x=>x&&typeof x==='object');
 const coverByTitle = title => { const n=norm(title); if(!n)return ''; const hit=seasonShows().find(x=>norm(x.english)===n||norm(x.romaji)===n); return safeImg(hit?.cover); };
 const coverOf = row => safeImg(row.cover) || coverByTitle(row.title);

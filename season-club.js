@@ -376,12 +376,13 @@ async function load(){
   $('jarSave').disabled=true;drawDraft();
  }finally{updating=false;}
 }
-async function setupPeople(){
+async function setupPeople(prefetched){
  await Identity.ready;
- const result=await Promise.allSettled([fetch('wrapped-profiles.json').then(r=>r.json()),fetch('backup/sheet/index.json').then(r=>r.json())]);
- const data=result[0].status==='fulfilled'?result[0].value:{};
- const members=new Set(Object.keys(data).flatMap(p=>p==='MaRyo'?['Ryo','Marvin']:[p]));
- const index=result[1].status==='fulfilled'?result[1].value:null;
+ const [data,index]=prefetched||await Promise.all([
+  (typeof Identity!=='undefined'&&Identity.profiles?Identity.profiles:fetch('wrapped-profiles.json').then(r=>r.json())).catch(()=>({})),
+  fetch('backup/sheet/index.json').then(r=>r.json()).catch(()=>null),
+ ]);
+ const members=new Set(Object.keys(data||{}).flatMap(p=>p==='MaRyo'?['Ryo','Marvin']:[p]));
  for(const tab of index?.tabs||[])if(tab.name.startsWith('Guckplan '))for(const name of Object.keys(tab.colors||{}))
   if(!['Sort','Slot','Anime Titel','Eng Anime Titel','Startdatum','Wo','Tag','Uhrzeit'].includes(name))
    (name==='MaRyo'?['Ryo','Marvin']:[name]).forEach(p=>members.add(p));
@@ -398,16 +399,29 @@ function renderIdentity(){
  Identity.draw($('clubIdentity'),person,()=>load());
 }
 async function start(){
- const [data,sequels]=await Promise.all([fetch('seasons.json',{cache:'no-cache'}).then(r=>r.json()),
-  fetch('season-sequels.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)]);
+ const profilesReq=(async()=>{
+  if(typeof Identity!=='undefined'&&Identity.profiles){
+   const cached=await Identity.profiles;
+   if(cached&&Object.keys(cached).length)return cached;
+  }
+  return fetch('wrapped-profiles.json').then(r=>r.json());
+ })().catch(()=>({}));
+ const [data,sequels,settings,profiles,backupIndex]=await Promise.all([
+  fetch('seasons.json').then(r=>r.json()),
+  fetch('season-sequels.json').then(r=>r.ok?r.json():null).catch(()=>null),
+  config(),
+  profilesReq,
+  fetch('backup/sheet/index.json').then(r=>r.json()).catch(()=>null),
+  Identity.ready,
+ ]);
  catalog=data?.seasons||{};sequelIds=sequels?.seasons||{};
  const now=Date.now();
  const keys=Object.keys(catalog).filter(key=>/^(winter|spring|summer|fall)-\d{4}$/.test(key)).sort((a,b)=>seasonStart(a)-seasonStart(b));
  const next=keys.find(key=>seasonStart(key)+7*86400000>now&&catalog[key]?.length)||keys.findLast(key=>catalog[key]?.length);
  for(const key of keys.filter(key=>catalog[key]?.length))$('clubSeason').add(new Option(yearSeason(key),key));
  $('clubSeason').value=next||'';
- const settings=await config();api=settings.previewVotesUrl||'';
- await setupPeople();
+ api=settings.previewVotesUrl||'';
+ await setupPeople([profiles,backupIndex]);
  await load();
 }
 $('tabJar').onclick=()=>toggleTab('jar');

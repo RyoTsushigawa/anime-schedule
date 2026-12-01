@@ -385,6 +385,16 @@ const check = (m, ep, missing) => selecting ? selector(m) : local ? localWatchBu
 const single = singleEpisodes;
 const title = m => `<div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener">${esc(m.title.english || m.title.romaji)}</a>${mine ? pinButton(m, pinned.has(m.id)) : ''}</div>`;
 const seen = (progress, m) => m.episodes ? `${progress} von ${m.episodes} gesehen` : `${progress} gesehen`;
+const progressHint = (progress, m) => Number.isSafeInteger(m.episodes) && m.episodes > 0
+  ? `${seen(progress, m)} (${Math.round(Math.max(0, Math.min(progress, m.episodes)) / m.episodes * 100)} %)`
+  : '';
+const seenText = (progress, m, text = seen(progress, m)) => {
+  const hint = progressHint(progress, m);
+  if (!hint) return text;
+  const pct = Math.round(Math.max(0, Math.min(progress, m.episodes)) / m.episodes * 100);
+  const peek = text === seen(progress, m) ? `${pct} %` : `${progress} / ${m.episodes} · ${pct} %`;
+  return `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${esc(hint)}" data-ep-peek="${esc(peek)}">${text}</span>`;
+};
 const progressBar = (progress, m) => Number.isSafeInteger(m.episodes) && m.episodes > 0
   ? (v => `<div class="season-progress" role="progressbar" aria-label="${esc(seen(progress, m))}" aria-valuemin="0" aria-valuemax="${m.episodes}" aria-valuenow="${v}" title="${esc(seen(progress, m))} (${Math.round(v / m.episodes * 100)} %)"><span style="width:${Math.round(v / m.episodes * 100)}%"></span></div>`)(Math.max(0, Math.min(progress, m.episodes)))
   : '';
@@ -394,7 +404,7 @@ const grouped = ({ m, first, out, nextAt, missing, links, progress, idleWeeks, s
       <div class="time"><span class="time-day">Folge</span> ${first}</div>
       <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
       <div class="info">${title(m)}
-        <div class="ep"><span class="catchup-count">${out - first + 1} offen</span> ${seen(progress, m)}${nextHint(nextAt, out)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}</div>${progressBar(progress, m)}
+        <div class="ep"><span class="catchup-count">${out - first + 1} offen</span> ${seenText(progress, m)}${nextHint(nextAt, out)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}</div>${progressBar(progress, m)}
       </div>
       <div class="links">${linkButtons(links, m.id)}</div>
       ${mine ? laterButton({ m, idleWeeks }) + (local ? '' : dropButton(m.id)) + (selecting || (out <= first && local) || (!auth && !local) ? check(m, out, missing) : stepper(m, first, out, missing)) : ''}${planIn(m)}
@@ -413,7 +423,7 @@ if (eps.length === 1) return grouped({ m, first, out, nextAt, missing, links, pr
 return `<div class="shared catchup-show" ${searchKey(...mediaTitles(m))}>
       <div class="row show-head" ${artStyle(m)}>
         <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
-        <div class="info">${title(m)}<div class="ep"><span class="catchup-count">${eps.length} offen</span> Folgen ${first}–${out}${nextHint(nextAt, out)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}</div>${progressBar(progress, m)}</div>
+        <div class="info">${title(m)}<div class="ep"><span class="catchup-count">${eps.length} offen</span> ${seenText(progress, m, `Folgen ${first}–${out}`)}${nextHint(nextAt, out)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}</div>${progressBar(progress, m)}</div>
         <div class="links">${linkButtons(links, m.id)}</div>
         ${mine ? laterButton({ m, idleWeeks }) + (local ? '' : dropButton(m.id)) + (selecting ? selector(m) : '') : ''}${planIn(m)}
       </div>${eps.map(ep => `
@@ -428,7 +438,7 @@ const paced = ({ m, first, out, progress, links }) => `
       <div class="time"><span class="time-day">Folge</span> ${first}</div>
       <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
       <div class="info">${title(m)}
-        <div class="ep">${progress} von ${m.episodes || out} gesehen</div>${progressBar(progress, m)}
+        <div class="ep">${seenText(progress, m, `${progress} von ${m.episodes || out} gesehen`)}</div>${progressBar(progress, m)}
       </div>
       <div class="links">${linkButtons(links, m.id)}</div>
       ${mine ? (local ? '' : dropButton(m.id)) + (selecting ? '<div class="watch-space"></div>' : (out > first || !local) && (auth || local) ? stepper(m, first, out, false, 1) : check(m, first, false)) : ''}

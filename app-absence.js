@@ -207,6 +207,11 @@ const allPeople = () => {
 const fromPlan = lastWeekRender ? [...new Set([...lastWeekRender[2].values()].flatMap(s => s.people))] : [];
 return fromPlan.length ? fromPlan : [...$('soloPerson').options].map(o => o.value);
 };
+const activePlanPeople = () => {
+const sheets = lastWeekRender ? [...new Set([...lastWeekRender[2].values()].filter(Boolean))] : [];
+const active = [...new Set(sheets.flatMap(s => (s.people || []).filter(p => typeof picks === 'function' ? picks(s, p).size > 0 : true)))];
+return active.length ? active : allPeople();
+};
 const dayOf = iso => new Date(iso + 'T12:00:00');
 const addDay = (iso, n) => { const d = dayOf(iso); d.setDate(d.getDate() + n); return isoDay(d); };
 const shortDate = iso => `${shortDayName(dayOf(iso))} ${germanDate(dayOf(iso))}`;
@@ -345,19 +350,29 @@ function drawAwayWeek() {
 const monday = isoDay(weekStart(awayCal.weekOffset || 0));
 const days = Array.from({ length: 7 }, (_, i) => addDay(monday, i)), today = isoDay(new Date());
 $('awayWeekTitle').textContent = `${shortDate(days[0])} – ${shortDate(days[6])}`;
-const people = [...new Set([...allPeople(), ...days.flatMap(d => absencesForDay(d).flatMap(x => x.people || []))])];
+if ($('awayWeekToday')) $('awayWeekToday').disabled = (awayCal.weekOffset || 0) === 0;
+const people = [...new Set([...activePlanPeople(), ...days.flatMap(d => [...absencesForDay(d).flatMap(x => x.people || []), ...showAbsencesFor(d).map(x => x.person)])])];
 const mine = typeof ownPerson === 'function' && people.includes(ownPerson()) ? ownPerson() : '';
 const cell = (p, d) => {
   const x = absencesForDay(d).find(e => e.people?.includes(p));
   const rec = x?.rule ? ' (wiederkehrend)' : '';
-  if (!x) return '<td class="aw-free" title="da"></td>';
-  if (x.maybe) return `<td class="aw-maybe" title="spontan da${rec}">?</td>`;
-  if (x.from) return `<td class="aw-part" title="ab ${esc(x.from)} weg${rec}">weg ab ${esc(x.from)}</td>`;
-  if (x.until) return fromShift(p, d, x.until) ? `<td class="aw-part aw-shift" title="erst ab ${esc(x.until)} da · aus dem Schichtplan">da ab ${esc(x.until)}<small>Schicht</small></td>`
-    : `<td class="aw-part" title="erst ab ${esc(x.until)} da${rec}">da ab ${esc(x.until)}</td>`;
-  return `<td class="aw-off" title="ganzer Tag weg${rec}">✕</td>`;
+  const why = x?.reason ? ` · ${x.reason}` : '';
+  if (!x) {
+    const shows = showAbsencesFor(d).filter(e => e.person === p);
+    if (shows.length) return `<td class="aw-part aw-shows" title="${esc(showAwayLine(d, p))}">Folgen</td>`;
+    return '<td class="aw-free" title="da"></td>';
+  }
+  if (x.maybe) return `<td class="aw-maybe" title="${esc(`spontan da${why}${rec}`)}">?</td>`;
+  if (x.from) return `<td class="aw-part" title="${esc(`ab ${x.from} weg${why}${rec}`)}">weg ab ${esc(x.from)}</td>`;
+  if (x.until) return fromShift(p, d, x.until) ? `<td class="aw-part aw-shift" title="${esc(`erst ab ${x.until} da · aus dem Schichtplan${why}`)}">da ab ${esc(x.until)}<small>Schicht</small></td>`
+    : `<td class="aw-part" title="${esc(`erst ab ${x.until} da${why}${rec}`)}">da ab ${esc(x.until)}</td>`;
+  return `<td class="aw-off" title="${esc(`ganzer Tag weg${why}${rec}`)}">✕</td>`;
 };
-$('awayWeek').innerHTML = `<thead><tr><th></th>${days.map(d => `<th${d === today ? ' class="aw-today"' : ''}>${esc(AWAY_WEEKDAYS[weekdayOf(d)])}<small>${dayOf(d).getDate()}.</small></th>`).join('')}</tr></thead>`
+const dayHead = d => {
+  const inner = `${esc(AWAY_WEEKDAYS[weekdayOf(d)])}<small>${dayOf(d).getDate()}.</small>`;
+  return d >= today ? `<button type="button" class="aw-day-jump" data-aw-jump="${d}" title="${esc(shortDate(d))} im Kalender öffnen">${inner}</button>` : inner;
+};
+$('awayWeek').innerHTML = `<thead><tr><th></th>${days.map(d => `<th${d === today ? ' class="aw-today"' : ''}>${dayHead(d)}</th>`).join('')}</tr></thead>`
   + `<tbody>${people.map(p => `<tr${p === mine ? ' class="aw-mine"' : ''}><th><span class="away-who" style="${personStyle(p)}">${esc(p)}</span></th>${days.map(d => {
     const html = cell(p, d);
     // your own row: a tap switches the day (da, weg, spontan da); past days and timed ones stay as they are
@@ -394,6 +409,7 @@ if (requestedAwayPerson) {
       ? requestedAwayDate : isoDay(new Date());
     openAway(day);
     awayCal.me = person;
+    awayCal.extra = [person];
     drawAwayEditor();
     $('awayMsg').textContent = `${person} auswählen und unten „Speichern“ drücken, um die Abwesenheit einzutragen.`;
   };
@@ -424,8 +440,9 @@ for (let i = 0; i < lead; i++) cells.push('<span class="away-empty" aria-hidden=
 for (let n = startDay; n <= length; n++) {
 const iso = `${awayCal.month}-${String(n).padStart(2, '0')}`;
 const entries = absencesForDay(iso);
-const dots = entries.flatMap(x => (x.people || []).map(p => `<i style="${personStyle(p)}" title="${esc(p)} ${awayLabel(x)}${x.rule ? ' (wiederkehrend)' : ''}"${x.maybe ? ' class="maybe"' : x.from || x.until ? ' class="part"' : ''}></i>`)).join('')
-  + [...new Set(showAbsencesFor(iso).map(x => x.person))].map(p => `<i style="${personStyle(p)}" title="${esc(p)} nur bei einzelnen Folgen" class="part"></i>`).join('');
+const dotFilter = p => awayCal.who ? (p === awayCal.who ? ' match' : ' dim') : '';
+const dots = entries.flatMap(x => (x.people || []).map(p => `<i style="${personStyle(p)}" title="${esc(p)} ${awayLabel(x)}${x.reason ? ` (${esc(x.reason)})` : ''}${x.rule ? ' (wiederkehrend)' : ''}" class="${x.maybe ? 'maybe' : x.from || x.until ? 'part' : ''}${dotFilter(p)}"></i>`)).join('')
+  + [...new Set(showAbsencesFor(iso).map(x => x.person))].map(p => `<i style="${personStyle(p)}" title="${esc(p)} nur bei einzelnen Folgen" class="part${dotFilter(p)}"></i>`).join('');
 cells.push(`<button type="button" class="away-day${iso === today ? ' today' : ''}${sel.has(iso) ? ' sel' : ''}${entries.length || hasShows(iso) ? ' has-entries' : ''}" data-away-day="${iso}"${iso < today ? ' disabled' : ''}${iso === today ? ' aria-current="date"' : ''} aria-pressed="${sel.has(iso)}" aria-label="${esc(shortDate(iso))}${entries.length ? ': ' + esc(awayText(iso).join(', ')) : ''}"><b>${n}</b><span class="away-dots">${dots}</span></button>`);
 }
 $('awayGrid').innerHTML = cells.join('');
@@ -433,11 +450,36 @@ drawAwayEditor();
 drawAwayList();
 }
 const modeButtons = (box, current) => { for (const b of box.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === current)); };
+function drawAwayDayDetails(days) {
+const box = $('awayDayDetails');
+if (!box) return;
+if (days.length !== 1) { box.hidden = true; box.innerHTML = ''; return; }
+const iso = days[0];
+const rows = [];
+for (const x of absencesForDay(iso)) {
+  for (const p of x.people || []) {
+    const parts = [awayLabel(x)];
+    if (x.reason) parts.push(x.reason);
+    if (fromShift(p, iso, x.until)) parts.push('Schicht');
+    else if (x.rule) parts.push('wiederkehrend');
+    const tip = x.rule ? 'Nur für diesen Tag austragen (Ausnahme)' : 'Für diesen Tag entfernen';
+    rows.push(`<li><span class="away-who" style="${personStyle(p)}">${esc(p)}</span><span class="away-what">${esc(parts.join(' · '))}</span><button type="button" class="pill away-day-clear" data-away-day-clear="${esc(JSON.stringify({ day: iso, person: p }))}" title="${tip}" aria-label="${esc(tip)}: ${esc(p)}">✕</button></li>`);
+  }
+}
+const showPeople = [...new Set(showAbsencesFor(iso).map(x => x.person))];
+for (const p of showPeople) {
+  const tip = 'Für diesen Tag wieder bei allen Folgen dabei';
+  rows.push(`<li><span class="away-who" style="${personStyle(p)}">${esc(p)}</span><span class="away-what">${esc(showAwayLine(iso, p))}</span><button type="button" class="pill away-day-clear" data-away-shows-remove="${esc(JSON.stringify({ day: iso, person: p }))}" title="${tip}" aria-label="${esc(tip)}: ${esc(p)}">✕</button></li>`);
+}
+box.innerHTML = rows.join('');
+box.hidden = !rows.length;
+}
 function drawAwayEditor() {
 const days = selectedDays();
 $('awayEditor').hidden = !days.length;
 if (!days.length) return;
 $('awayRange').textContent = days.length > 1 ? `${shortDate(days[0])} – ${shortDate(days.at(-1))}` : shortDate(days[0]);
+drawAwayDayDetails(days);
 if (awayCal.mode === 'shows' && days.length !== 1) awayCal.mode = 'day';
 // "Nur Folgen" works for one day: with several it stays in place, greyed, and says why
 const showsMode = $('awayMode').querySelector('[data-mode="shows"]');
@@ -454,7 +496,8 @@ if ($('awayWeeklyBox').hidden) $('awayWeekly').checked = false;
 $('awayWeeklyText').textContent = `Jede Woche (${AWAY_WEEKDAY_NAMES[weekdayOf(days[0])]})`;
 drawAwaySaveLabel();
 // whole day: pressed = away on every chosen day, "mixed" = on some (left alone unless clicked)
-$('awayPeople').innerHTML = [...new Set([...allPeople(), ...awayCal.extra])].map(p => {
+const markedOnDays = days.flatMap(d => [...absencesForDay(d).flatMap(x => x.people || []), ...showAbsencesFor(d).map(x => x.person)]);
+$('awayPeople').innerHTML = [...new Set([...activePlanPeople(), ...awayCal.extra, ...markedOnDays])].map(p => {
 const on = awayCal.mode === 'day' ? days.filter(d => absentOn(d).includes(p)).length : 0;
 const state = on === days.length && on ? 'true' : on ? 'mixed' : p === awayCal.me ? 'true' : 'false';
 return `<button type="button" class="pill" data-away="${esc(p)}" data-away-original="${on === days.length && on ? 'true' : 'false'}" aria-pressed="${state}" style="${personStyle(p)}">${esc(p)}</button>`;
@@ -525,7 +568,7 @@ return awayRow(r.people || [r.p], label, `data-away-edit="${payload}"`, `data-aw
 // U29: the lists show everyone or one person (the calendar dots stay complete)
 const shownFor = people => !awayCal.who || people.includes(awayCal.who);
 function drawAwayWho() {
-const names = [...new Set([...allPeople(), ...absentDays.flatMap(x => x.people || []), ...absentRules.map(r => r.person)])].sort((a, b) => a.localeCompare(b, 'de'));
+const names = [...new Set([...activePlanPeople(), ...absentDays.flatMap(x => x.people || []), ...absentRules.map(r => r.person), ...absentShows.map(x => x.person)])].sort((a, b) => a.localeCompare(b, 'de'));
 if (awayCal.who && !names.includes(awayCal.who)) awayCal.who = '';
 // phones: tabs and filter share a row, so the first choice is short there
 $('awayWho').replaceChildren(new Option(matchMedia('(max-width: 560px)').matches ? 'Alle' : 'Alle Personen', ''), ...names.map(n => new Option(n, n)));
@@ -571,7 +614,7 @@ $('repList').innerHTML = groups.map(g => { const o = overlaps(g); return awayRow
   || '<li class="muted">Noch keine Wiederholung.</li>';
 $('repFormTitle').textContent = awayRep.edit ? 'Wiederholung ändern' : 'Neue Wiederholung';
 $('repCancel').hidden = !awayRep.edit;
-$('repPeople').innerHTML = [...new Set([...allPeople(), ...awayRep.people])].map(p => `<button type="button" class="pill" data-rep-person="${esc(p)}" aria-pressed="${awayRep.people.includes(p)}" style="${personStyle(p)}">${esc(p)}</button>`).join('');
+$('repPeople').innerHTML = [...new Set([...activePlanPeople(), ...awayRep.people])].map(p => `<button type="button" class="pill" data-rep-person="${esc(p)}" aria-pressed="${awayRep.people.includes(p)}" style="${personStyle(p)}">${esc(p)}</button>`).join('');
 $('repWeekdays').innerHTML = AWAY_WEEKDAYS.map((d, i) => `<button type="button" data-rep-day="${i}" aria-pressed="${awayRep.weekdays.includes(i)}">${d}</button>`).join('');
 $('repDaily').setAttribute('aria-pressed', String(awayRep.weekdays.length === AWAY_WEEKDAYS.length));
 modeButtons($('repMode'), awayRep.mode);
@@ -673,11 +716,12 @@ function offerAwayUndo(before) {
 }
 async function storeAway(next, days, done) {
 $('awayMsg').textContent = 'Speichert…';
-for (const b of $('awayDlg').querySelectorAll('button')) b.disabled = true;
+const disabled = [...$('awayDlg').querySelectorAll('button')].filter(b => !b.disabled);
+for (const b of disabled) b.disabled = true;
 try {
 await saveAway(next, days);
 } catch (e) { $('awayMsg').textContent = notSaved(e); return false; }
-finally { for (const b of $('awayDlg').querySelectorAll('button')) b.disabled = false; }
+finally { for (const b of disabled) b.disabled = false; }
 // saveMoves/postDelay already installed the authoritative, merged response.
 if (awayCal.tab === 'recurring') { resetRepeat(); drawRepeat(); } else if (awayCal.tab === 'week') drawAwayWeek(); else drawAway();
 $('awayMsg').textContent = `${done} Alle sehen es in etwa einer Minute.`;
@@ -698,6 +742,7 @@ $('awayTabCalendar').onclick = () => showAwayTab('calendar');
 $('awayTabRecurring').onclick = () => showAwayTab('recurring');
 $('awayTabWeek').onclick = () => { awayCal.weekOffset = view === 'week' ? weekOffset : 0; showAwayTab('week'); };
 $('awayWeekPrev').onclick = () => { awayCal.weekOffset = (awayCal.weekOffset || 0) - 1; drawAwayWeek(); };
+if ($('awayWeekToday')) $('awayWeekToday').onclick = () => { awayCal.weekOffset = 0; drawAwayWeek(); };
 $('awayWeekNext').onclick = () => { awayCal.weekOffset = (awayCal.weekOffset || 0) + 1; drawAwayWeek(); };
 $('list').addEventListener('click', e => {
 const b = e.target.closest('[data-day-absent]');
@@ -706,7 +751,7 @@ if (b) openAway(b.closest('.day').dataset.date);
 $('awayPrev').onclick = () => { const d = dayOf(awayCal.month + '-01'); d.setMonth(d.getMonth() - 1); awayCal.month = isoDay(d).slice(0, 7); drawAway(); };
 $('awayNext').onclick = () => { const d = dayOf(awayCal.month + '-01'); d.setMonth(d.getMonth() + 1); awayCal.month = isoDay(d).slice(0, 7); drawAway(); };
 $('awayToday').onclick = () => { awayCal.month = isoDay(new Date()).slice(0, 7); drawAway(); };
-$('awayWho').onchange = () => { awayCal.who = $('awayWho').value; awayCal.allOnce = false; if (awayCal.tab === 'recurring') drawRepeat(); else drawAwayList(); };
+$('awayWho').onchange = () => { awayCal.who = $('awayWho').value; awayCal.allOnce = false; if (awayCal.tab === 'recurring') drawRepeat(); else drawAway(); };
 $('awayMore').onclick = () => { awayCal.allOnce = !awayCal.allOnce; drawAwayList(); };
 $('awayGrid').addEventListener('click', e => {
 const iso = e.target.closest('[data-away-day]')?.dataset.awayDay;
@@ -724,11 +769,19 @@ awayCal.mode = m; awayCal.otherTime = false;
 drawAwayEditor();
 if ((m === 'from' || m === 'until') && !$('awayTime').hidden) $('awayClock').focus();
 });
-$('awayList').addEventListener('click', e => {
+$('awayDlg').addEventListener('click', e => {
 const b = e.target.closest('[data-away-shows-remove]');
 if (!b) return;
 const { day, person } = JSON.parse(b.dataset.awayShowsRemove);
 storeAway({ days: absentDays, rules: absentRules.map(canonRule), shows: [{ day, person, shows: [] }] }, [], `${person} ist am ${shortDate(day)} wieder bei allen Folgen dabei.`);
+});
+$('awayDlg').addEventListener('click', e => {
+const b = e.target.closest('[data-away-day-clear]');
+if (!b) return;
+const { day, person } = JSON.parse(b.dataset.awayDayClear);
+const before = { next: { days: absentDays, rules: absentRules.map(canonRule) }, days: [day] };
+const nextDay = absencesForDay(day).map(x => ({ ...x, people: (x.people || []).filter(p => p !== person) })).filter(x => x.people.length);
+storeAway(splitAway(nextDay, [day]), [day], `${person} ist am ${shortDate(day)} wieder dabei.`).then(ok => { if (ok) offerAwayUndo(before); });
 });
 $('awayShows').addEventListener('click', e => {
 const kind = e.target.closest('[data-shows-kind]')?.dataset.showsKind;
@@ -760,7 +813,19 @@ function tapWeek(day) {
     : list.map(x => ({ ...x, people: (x.people || []).filter(p => p !== me) })).filter(x => x.people.length);
   storeAway(splitAway(next, [day]), [day], `${me}, ${shortDate(day)}: ${mode === 'day' ? 'weg' : mode === 'maybe' ? 'spontan da' : 'wieder da'}.`);
 }
-$('awayWeek').addEventListener('click', e => { const d = e.target.closest('[data-aw-tap]')?.dataset.awTap; if (d) tapWeek(d); });
+$('awayWeek').addEventListener('click', e => {
+const jump = e.target.closest('[data-aw-jump]')?.dataset.awJump;
+if (jump) {
+  awayCal.month = jump.slice(0, 7);
+  awayCal.start = jump;
+  awayCal.end = null;
+  $('awayReason').value = '';
+  showAwayTab('calendar');
+  return;
+}
+const d = e.target.closest('[data-aw-tap]')?.dataset.awTap;
+if (d) tapWeek(d);
+});
 $('awayWeek').addEventListener('keydown', e => { const d = e.target.closest?.('[data-aw-tap]')?.dataset.awTap; if (d && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapWeek(d); } });
 $('awayPeople').addEventListener('click', e => {
 const b = e.target.closest('[data-away]');
@@ -876,15 +941,38 @@ const rules = kept.map(canonRule).concat(made);
 storeAway({ days: daysList, rules }, [...new Set([...covered, ...legacyDays])].sort(),
   `${on.join(', ')}: ${repeatLabel(awayRep.weekdays)}, ${cond}, ${end ? `bis ${shortDate(end)}` : 'bis auf Weiteres'}.`);
 };
-// Bearbeiten / ✕ in both lists
+// Bearbeiten / ✕ in both lists (recurring deletions use inline 2-tap confirmation instead of browser confirm())
+let awaySureTimer = null;
+function disarmAwaySure(except = null) {
+clearTimeout(awaySureTimer);
+awaySureTimer = null;
+for (const b of $('awayDlg').querySelectorAll('[data-away-sure]')) {
+  if (b === except) continue;
+  b.removeAttribute('data-away-sure');
+  b.textContent = '✕';
+}
+}
+function confirmInlineRemove(btn, hint) {
+if (btn.hasAttribute('data-away-sure')) { disarmAwaySure(); return true; }
+disarmAwaySure(btn);
+btn.setAttribute('data-away-sure', '1');
+btn.textContent = 'Sicher?';
+$('awayMsg').textContent = hint;
+awaySureTimer = setTimeout(() => { if (btn.isConnected) disarmAwaySure(); }, 4500);
+return false;
+}
 $('awayDlg').addEventListener('click', e => {
-const ruleEdit = e.target.closest('[data-rule-edit]')?.dataset.ruleEdit;
-const ruleRemove = e.target.closest('[data-rule-remove]')?.dataset.ruleRemove;
+const ruleEditBtn = e.target.closest('[data-rule-edit]');
+const ruleRemoveBtn = e.target.closest('[data-rule-remove]');
+const removeBtn = e.target.closest('[data-away-remove]');
+if (!ruleRemoveBtn && !removeBtn) disarmAwaySure();
+const ruleEdit = ruleEditBtn?.dataset.ruleEdit;
+const ruleRemove = ruleRemoveBtn?.dataset.ruleRemove;
 if (ruleEdit || ruleRemove) {
   const g = ruleGroups().find(x => x.key === (ruleEdit || ruleRemove));
   if (!g) return;
   if (ruleRemove) {
-    if (!confirm(`Wiederholung für ${g.people.join(', ')} (${repeatLabel(g.weekdays)}) beenden?`)) return;
+    if (!confirmInlineRemove(ruleRemoveBtn, `Nochmal tippen, um die Wiederholung für ${g.people.join(', ')} (${repeatLabel(g.weekdays)}) zu beenden.`)) return;
     const before = { next: { days: absentDays, rules: absentRules.map(canonRule) }, days: [] };
     storeAway({ days: absentDays, rules: absentRules.filter(r => !g.ids.includes(r.id)).map(canonRule) }, [], `${g.people.join(', ')}: Wiederholung beendet.`).then(ok => { if (ok) offerAwayUndo(before); });
     return;
@@ -947,11 +1035,11 @@ if (edit) {
   $('awayEditor').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   return;
 }
-const raw = e.target.closest('[data-away-remove]')?.dataset.awayRemove;
+const raw = removeBtn?.dataset.awayRemove;
 if (!raw) return;
 const run = JSON.parse(raw);
 const who = (run.people || [run.p]).join(', ');
-if (run.weekly && !confirm(`Alle ${run.days.length} kommenden Termine (jeden ${AWAY_WEEKDAYS[run.weekday]}) für ${who} entfernen?`)) return;
+if (run.weekly && !confirmInlineRemove(removeBtn, `Nochmal tippen, um alle ${run.days.length} kommenden Termine (jeden ${AWAY_WEEKDAYS[run.weekday]}) für ${who} zu entfernen.`)) return;
 const before = { next: { days: absentDays, rules: absentRules.map(canonRule) }, days: run.days };
 storeAway({ days: withoutRun(absentDays, run, run.days), rules: absentRules.map(canonRule) }, run.days, `${who}: entfernt.`).then(ok => { if (ok) offerAwayUndo(before); });
 });

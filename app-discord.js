@@ -9,7 +9,7 @@ const savedNick = r => nicknames[nickKey(r)] || nicknames[titleKey(r)] || '';
 const nickOf = r => savedNick(r) || r.show.english || r.show.romaji;
 const cleanNicknames = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {})
 .filter(([k, v]) => typeof v === 'string' && v.trim() && !LINKISH.test(v)).map(([k, v]) => [k, v.trim().slice(0, 80)]));
-const nicknamesReady = fetch('nicknames.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {})
+const nicknamesReady = fetch('nicknames.json').then(r => r.ok ? r.json() : {})
 .then(j => applyNickFile(j)).catch(() => {});
 // nicknames.json as a whole: names and emotes (also used by tools/discord-daily.mjs)
 function applyNickFile(j) {
@@ -334,9 +334,23 @@ $('deliveryAlert').textContent = d.attention ? '⚠' : '';
 // the ⚠ next to Wartung also covers the other checks (app-health.js)
 if (typeof updateMaintenanceAlert === 'function') updateMaintenanceAlert(); else $('maintenanceAlert').textContent = d.attention && !$('deliveryButton').hidden ? '⚠' : '';
 }
-async function refreshDeliveries(showErrors = true) {
+const DELIVERY_CACHE = 'deliveries.v1', DELIVERY_TTL = 30 * 60000;
+const deliveryDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date());
+async function refreshDeliveries(showErrors = true, force = false) {
 if (!movesKey) return;
-try { deliveries = await loadDeliveries(); drawDeliveries(); }
+if (!force) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DELIVERY_CACHE) || 'null');
+    if (saved && saved.day === deliveryDay() && saved.data && ((saved.data.postedToday && !saved.data.attention) || Date.now() - saved.at < DELIVERY_TTL)) {
+      deliveries = saved.data; drawDeliveries(); return;
+    }
+  } catch {}
+}
+try {
+  deliveries = await loadDeliveries();
+  try { localStorage.setItem(DELIVERY_CACHE, JSON.stringify({ at: Date.now(), day: deliveryDay(), data: deliveries })); } catch {}
+  drawDeliveries();
+}
 catch (e) { if (showErrors) $('deliveryList').innerHTML = `<li class="muted">Nicht geladen: ${esc(e.message)}</li>`; }
 }
 const actionsError = status => status === 403 || status === 404 ? 'der GitHub-Schlüssel darf Workflows nicht starten (Recht „Actions: Lesen und Schreiben“ fehlt)' : 'GitHub antwortet ' + status;
@@ -359,13 +373,13 @@ const run = button.dataset.deliveryRetry;
 if (run ? !deliveries.rows.some(r => String(r.id) === run && r.retry) : !deliveries.sendNow) { drawDeliveries(); $('deliveryStatus').textContent = 'Schon erledigt oder schon neu gestartet.'; return; }
 await action();
 $('deliveryStatus').textContent = 'Gestartet. Der Post kommt in ein paar Minuten; hier steht es dann.';
-setTimeout(() => refreshDeliveries(false), 5000);
+setTimeout(() => refreshDeliveries(false, true), 5000);
 } catch (e) { $('deliveryStatus').textContent = failText(e, 'Nicht gestartet'); button.disabled = false; }
 }
 $('deliveryList').addEventListener('click', e => { const b = e.target.closest('[data-delivery-retry]'); if (b) deliveryAction(() => retryDelivery(b.dataset.deliveryRetry), b); });
 $('deliverySend').onclick = () => deliveryAction(sendDeliveryNow, $('deliverySend'));
-$('deliveryButton').onclick = () => { showSettings(false); $('deliveryStatus').textContent = ''; $('deliveryList').innerHTML = '<li class="muted">Lädt …</li>'; $('deliveryDlg').showModal(); refreshDeliveries(); };
-$('deliveryReload').onclick = () => refreshDeliveries();
+$('deliveryButton').onclick = () => { showSettings(false); $('deliveryStatus').textContent = ''; $('deliveryList').innerHTML = '<li class="muted">Lädt …</li>'; $('deliveryDlg').showModal(); refreshDeliveries(true, true); };
+$('deliveryReload').onclick = () => refreshDeliveries(true, true);
 $('deliveryButton').hidden = !movesKey;
 // a failed delivery today shows as ⚠ on the menu entry
 refreshDeliveries(false);
