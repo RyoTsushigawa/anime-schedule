@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, careerOf, assignTarot, rankOf, statsOf, TAROT, RESERVED, TITLES, titlesFor, autoTitle, memberNo, seasonsBefore } from '../profil-core.mjs';
+import { peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, careerOf, assignTarot, rankOf, statsOf, STATS, TAROT, RESERVED, TITLES, titlesFor, autoTitle, memberNo, seasonsBefore } from '../profil-core.mjs';
 // Profiles: a profile is a person, never a shared column (MaRyo = Ryo and Marvin).
 const profiles = { MaRyo: [{ provider: 'anilist', name: 'RyoTsushigawa' }, { provider: 'anilist', name: 'MilkyWay95' }, { provider: 'mal', name: 'RyoTsushigawa' }], Rei: [{ provider: 'anilist', name: 'ReiAni' }] };
 test('MaRyo is two people with their own accounts and one shared column', () => {
@@ -93,10 +93,12 @@ test('tarot: one card per person, never twice, ranks E to S; Ryo keeps The Emper
   assert.ok(Object.values(assignTarot({ A: data.A, B: data.B }, RESERVED)).every(c => c.id !== 'emperor'), 'The Emperor is never handed out by the numbers');
 });
 test('stats: six values from E to S, missing data stays empty', () => {
-  const st = statsOf({ career: { seasons: 10, yes: 200, no: 300, answers: 500 }, anilist: { count: 100, genres: { Action: 40, Comedy: 30, Drama: 20, Romance: 16, Sports: 2 } }, behind: 2, now: 25 });
-  assert.deepEqual(st, { stamina: 'B', tempo: 'A', spectrum: 'D', loyalty: 'B', taste: 'A', momentum: 'A' });
-  assert.deepEqual(statsOf({}), { stamina: null, tempo: null, spectrum: null, loyalty: null, taste: null, momentum: null });
-  assert.equal(statsOf({ behind: 0 }).tempo, 'S', 'nothing open is the best tempo');
+  const st = statsOf({ career: { seasons: 10, yes: 200, shared: 140, no: 300, answers: 500 }, anilist: { count: 100, genres: { Action: 40, Comedy: 30, Drama: 20, Romance: 16, Sports: 2 } }, behind: 2, now: 25 });
+  assert.deepEqual(st, { binge: 'B', catchup: 'A', variety: 'D', legacy: 'B', social: 'B', hype: 'A' });
+  assert.deepEqual(statsOf({}), { binge: null, catchup: null, variety: null, legacy: null, social: null, hype: null });
+  assert.equal(statsOf({ behind: 0 }).catchup, 'S', 'nothing open is the fastest catch-up');
+  assert.ok(!STATS.some(s => s.id === 'taste'), 'no stat that judges taste');
+  assert.equal(new Set(STATS.map(s => s.name[0])).size, STATS.length, 'names that start differently, easy to tell apart');
 });
 test('titles: free ones, earned ones, and the hardest earned one without a choice', () => {
   assert.ok(!TITLES.some(t => /Ceddl/.test(t.name)));

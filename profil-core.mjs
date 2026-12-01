@@ -216,19 +216,19 @@ export function assignTarot(data, reserved = RESERVED) {
 // ── Stats: six values on the wheel, each E to S ──
 // low: a smaller amount is better (backlog)
 export const STATS = [
-  { id: 'stamina', name: 'STAMINA', hint: 'Wie viel: „Ja“ pro Season im Schnitt', at: [6, 10, 16, 22, 30] },
-  { id: 'tempo', name: 'TEMPO', hint: 'Wie schnell: offene Folgen auf AniList (weniger ist besser)', at: [30, 15, 8, 3, 0], low: true },
-  { id: 'spectrum', name: 'SPECTRUM', hint: 'Wie breit: Genres mit mindestens 15 % deiner Anime', at: [4, 6, 8, 10, 12] },
-  { id: 'loyalty', name: 'LOYALTY', hint: 'Wie lange: Guckplan-Seasons', at: [2, 4, 8, 14, 20] },
-  { id: 'taste', name: 'TASTE', hint: 'Wie wählerisch: Anteil „Nein“', at: [0.3, 0.4, 0.5, 0.6, 0.7] },
-  { id: 'momentum', name: 'MOMENTUM', hint: 'Wie gerade: diese Season im Vergleich zu deinem Schnitt', at: [0.5, 0.8, 1, 1.25, 1.5] },
+  { id: 'binge', name: 'BINGE', icon: '🔥', hint: 'Wie viel: „Ja“ pro Season im Schnitt', at: [6, 10, 16, 22, 30] },
+  { id: 'catchup', name: 'CATCH-UP', icon: '⏱', hint: 'Wie schnell: offene Folgen auf AniList (weniger ist besser)', at: [30, 15, 8, 3, 0], low: true },
+  { id: 'variety', name: 'VARIETY', icon: '🎨', hint: 'Wie breit: Genres mit mindestens 15 % deiner Anime', at: [4, 6, 8, 10, 12] },
+  { id: 'legacy', name: 'LEGACY', icon: '🛡', hint: 'Wie lange: Guckplan-Seasons', at: [2, 4, 8, 14, 20] },
+  { id: 'social', name: 'SOCIAL', icon: '🤝', hint: 'Wie gemeinsam: Anteil deiner „Ja“, die mindestens drei andere auch schauen', at: [0.5, 0.6, 0.68, 0.75, 0.85] },
+  { id: 'hype', name: 'HYPE', icon: '📈', hint: 'Wie gerade: diese Season im Vergleich zu deinem Schnitt', at: [0.5, 0.8, 1, 1.25, 1.5] },
 ];
 // { career, anilist, behind, now } → { stamina: 'B', … } (null where the data is missing)
 export function statsOf({ career, anilist, behind, now } = {}) {
   const avg = career?.seasons ? career.yes / career.seasons : null;
   const genres = anilist?.genres && anilist.count ? Object.values(anilist.genres).filter(n => n / anilist.count >= 0.15).length : null;
-  const values = { stamina: avg, tempo: behind, spectrum: genres, loyalty: career?.seasons ?? null,
-    taste: career?.answers ? career.no / career.answers : null, momentum: avg && now != null ? now / avg : null };
+  const values = { binge: avg, catchup: behind, variety: genres, legacy: career?.seasons ?? null,
+    social: career?.yes ? career.shared / career.yes : null, hype: avg && now != null ? now / avg : null };
   return Object.fromEntries(STATS.map(s => {
     const v = values[s.id];
     if (v == null || !Number.isFinite(v)) return [s.id, null];

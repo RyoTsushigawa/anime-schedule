@@ -51,7 +51,7 @@ async function aniStats(names) {
 // the tarot decks: whose art, and where it comes from (shown on the card)
 const DECKS = {
   'witch-hat': { credit: 'Art: Kamome Shirahama · Witch Hat Atelier', link: 'https://jumpichiban.com/en-jp/products/witch-hat-atelier-tarot-cards-22-types' },
-  'fate-journey': { credit: 'Art: Kirin · Kirin Club · Fate/Journey', link: 'https://ecs.toranoana.jp/tora/ec/item/040030655799/' },
+  'fate-journey': { credit: 'Art: 404 (@404ior) · Kirin Club · Fate/Journey', link: 'https://ecs.toranoana.jp/tora/ec/item/040030655799/' },
 };
 const DECK_OF = { Ryo: 'fate-journey' };
 const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
@@ -75,7 +75,7 @@ function statWheel(stats) {
   const stars = Array.from({ length: 26 }, (_, k) => { const a = k * 2.4, r = 20 + (k * 37) % 60; return `<circle class="star" cx="${(cx + r * Math.cos(a)).toFixed(1)}" cy="${(cy + r * Math.sin(a)).toFixed(1)}" r="${k % 5 ? 0.6 : 1}"/>`; }).join('');
   const labels = STATS.map((s, i) => {
     const [x, y] = pt(i, 96), [gx, gy] = pt(i, 76), rot = [0, 60, -60, 0, 60, -60][i], g = stats[s.id] || '–';
-    return `<g><title>${esc(s.name)}: ${esc(s.hint)}</title><text class="name" x="${x.toFixed(1)}" y="${y.toFixed(1)}" transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})">${s.name}</text>
+    return `<g><title>${esc(s.name)}: ${esc(s.hint)}</title><text class="name" x="${x.toFixed(1)}" y="${y.toFixed(1)}" transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})">${s.icon} ${s.name}</text>
       <circle class="badge${g === 'S' ? ' s' : ''}" cx="${gx.toFixed(1)}" cy="${gy.toFixed(1)}" r="10"/><text class="grade${g === 'S' ? ' s' : ''}" x="${gx.toFixed(1)}" y="${(gy + 0.5).toFixed(1)}">${g}</text></g>`;
   }).join('');
   return `<div class="pf-wheel" role="img" aria-label="Anime-Stats: ${STATS.map(s => s.name + ' ' + (stats[s.id] || 'unbekannt')).join(', ')}"><svg viewBox="0 0 224 224">
@@ -217,7 +217,7 @@ async function start() {
     </header>
     <section class="pf-body">
       <div class="pf-season"><h3>${esc(current)} <small>${sharedLine}</small></h3>
-        ${strip.length ? `<div class="pf-fan">${strip.slice(0, 14).map(s => `<img src="${esc(s.cover)}" alt="${esc(s.title)}" title="${esc(s.title)}" loading="lazy">`).join('')}${strip.length > 14 ? `<span>+${strip.length - 14}</span>` : ''}</div>` : '<p class="pf-empty">Diese Season noch keine Anime auf „Ja“.</p>'}</div>
+        ${strip.length ? `<div class="pf-fan">${strip.slice(0, 40).map(s => `<img src="${esc(s.cover)}" alt="${esc(s.title)}" title="${esc(s.title)}" loading="lazy">`).join('')}${strip.length > 40 ? `<span>+${strip.length - 40}</span>` : ''}</div>` : '<p class="pf-empty">Diese Season noch keine Anime auf „Ja“.</p>'}</div>
       <div class="pf-row">
         ${fav ? `<figure class="pf-polaroid"><img src="${esc(fav.cover)}" alt=""><figcaption>${fav.picked ? 'Liebling der Season' : 'Höchste Wertung · ' + fav.score}<br><b>${esc(fav.title)}</b></figcaption></figure>`
           : `<div class="pf-polaroid empty"><span>♡</span><small>${anilistName ? 'Noch nichts aus ' + esc(current) + ' bewertet' : 'Favorit der Season'}</small></div>`}
