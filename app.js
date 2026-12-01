@@ -959,7 +959,7 @@ box.className = 'season-matches';
 box.innerHTML = `<h3>Diese Season, nicht in dieser Woche</h3>${[...found.values()].map(({ show, slot, who }) => {
 const mv = moveFor(show, lastWeekRender[1]);
 const when = [mv?.tag || slot?.tag, mv ? mv.time : slot?.time].filter(Boolean).join(' ') || 'ohne festen Tag';
-return `<div class="season-match"><b>${esc(show.english || show.romaji)}</b><span>${esc(when)}</span><span class="who">${[...new Set(who)].map(p => `<span style="${personStyle(p)}">${esc(p)}</span>`).join('')}</span></div>`;
+return `<div class="season-match"><b>${esc(show.english || show.romaji)}</b><span>${esc(when)}</span><span class="who">${[...new Set(who)].map(p => `<span style="${personStyle(p)}">${profileLink(p)}</span>`).join('')}</span></div>`;
 }).join('')}`;
 $('list').append(box);
 }
@@ -1484,7 +1484,7 @@ return [s, merged];
 const showWho = $('who').checked;
 const others = who => mode === 'solo' ? who?.filter(p => !activePeople().includes(p)) : who;
 const whoChips = (all, away = [], maybe = []) => { const who = others(all); return showWho && who?.length
-? `<span class="who">${who.map(p => away.includes(p) ? maybe.includes(p) ? `<span class="away maybe" title="Spontan da">${esc(p)}</span>` : `<span class="away" title="Abwesend">${esc(p)}</span>` : `<span style="${personStyle(p)}">${esc(p)}</span>`).join('')}${who.length > 2 ? `<button class="who-more" data-more="+${who.length - 2}" aria-expanded="false" aria-label="Alle anzeigen: ${esc(who.join(', '))}">+${who.length - 2}</button>` : ''}</span>` : ''; };
+? `<span class="who">${who.map(p => away.includes(p) ? maybe.includes(p) ? `<span class="away maybe" title="Spontan da">${profileLink(p)}</span>` : `<span class="away" title="Abwesend">${profileLink(p)}</span>` : `<span style="${personStyle(p)}">${profileLink(p)}</span>`).join('')}${who.length > 2 ? `<button class="who-more" data-more="+${who.length - 2}" aria-expanded="false" aria-label="Alle anzeigen: ${esc(who.join(', '))}">+${who.length - 2}</button>` : ''}</span>` : ''; };
 const found = new Set();
 // per weekday, the people not shown here who have a show with a time then: an empty day can say it is only
 // empty for this view, and offer to show them
