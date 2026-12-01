@@ -274,8 +274,10 @@ export const TITLES = [
   { id: 'sensei', name: 'Sensei', need: m => m.seasons >= 15, hint: '15 Guckplan-Seasons' },
   { id: 'boss', name: 'Final Boss', need: m => m.yes >= 400, hint: '400× „Ja“ im Guckplan' },
   { id: 'tycoon', name: 'Taler Tycoon', need: m => m.boerseBest >= 1000, hint: '+1.000 Taler in einer Börsen-Season' },
+  // one-of-a-kind titles: only that person sees and has them (last, so they are the automatic title)
+  { id: 'isekai-truck', name: 'Isekai-Truck-Fahrer', only: 'Rei', need: m => m.person === 'Rei', hint: 'Einzigartig: die meisten Isekai der Crew' },
 ];
-export const titlesFor = (m = {}) => TITLES.map(t => ({ ...t, open: !t.need || !!t.need(m) }));
+export const titlesFor = (m = {}) => TITLES.filter(t => !t.only || t.only === m.person).map(t => ({ ...t, open: !t.need || !!t.need(m) }));
 // without a choice: the highest title earned so far (later in the list = harder)
 export function autoTitle(m = {}) {
   const open = titlesFor(m).filter(t => t.open && t.need);

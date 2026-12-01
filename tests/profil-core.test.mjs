@@ -132,6 +132,9 @@ test('titles: free ones, earned ones, and the hardest earned one without a choic
   assert.equal(autoTitle({ seasons: 16, yes: 120 }).name, 'Sensei');
   assert.equal(autoTitle({ seasons: 16, yes: 450 }).name, 'Final Boss');
   assert.ok(!TITLES.some(t => t.id === 'og'), 'OG is the seal on the photo, not a title');
+  // one-of-a-kind: only Rei has (and sees) the Isekai truck title, and it is Rei's automatic one
+  assert.equal(autoTitle({ person: 'Rei', seasons: 16, yes: 450 }).name, 'Isekai-Truck-Fahrer');
+  assert.ok(!titlesFor({ person: 'Belly' }).some(t => t.id === 'isekai-truck'));
 });
 test('the seasons before, by the Börse and Awards names', () => {
   assert.deepEqual(seasonsBefore('Herbst 2026', 4), ['Sommer 2026', 'Frühling 2026', 'Winter 2026', 'Herbst 2025']);

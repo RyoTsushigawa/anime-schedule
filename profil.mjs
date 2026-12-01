@@ -183,7 +183,7 @@ async function start() {
   const card = assignTarot(groupData, { ...Object.fromEntries(Object.entries(chosen).map(([p, c]) => [p, c.card])), ...Object.fromEntries(Object.entries(RESERVED).filter(([p]) => !chosen[p])) })[person];
   const mineCareer = career[person] || {}, mineStats = groupData[person].anilist || {};
   const stats = statsOf(groupData)[person] || {};
-  const metrics = { seasons: mineCareer.seasons || 0, yes: mineCareer.yes || 0, late: mineCareer.late || 0, minutes: mineStats.minutes || ani?.minutes || 0, genres: mineStats.genres,
+  const metrics = { person, seasons: mineCareer.seasons || 0, yes: mineCareer.yes || 0, late: mineCareer.late || 0, minutes: mineStats.minutes || ani?.minutes || 0, genres: mineStats.genres,
     boerseTop: stamps.some(s => s[0] === 'BÖRSE'), boerseBest: bestBoerse?.profit || 0, awardHits: hitsAll };
   const choice = choices?.profiles?.[person] || {}, worn = choices?.shop?.[person] || {};
   // a title bought in the Taler-Shop comes before the list
