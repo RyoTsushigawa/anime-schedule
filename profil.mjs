@@ -1,6 +1,8 @@
 // Profiles (profil.html?p=Name): one club card per person, read-only, from data the site already has.
-// Rules (people, MaRyo, backlog, Awards, facts): profil-core.mjs. Nothing here writes anything.
-import { SHARED_COLUMNS, peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, watchTypes, colourOf, memberNo, seasonsBefore } from './profil-core.mjs';
+// Rules (people, MaRyo, backlog, Awards, facts, tarot cards, stats, titles): profil-core.mjs. The only thing written is a
+// person's own choice (title, one line, favourite, colour) on the votes helper (/profile).
+import { SHARED_COLUMNS, OG, PALETTE, peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, memberNo, memberOrder, seasonsBefore,
+  careerOf, assignTarot, statsOf, STATS, RESERVED, titlesFor, autoTitle, TITLES } from './profil-core.mjs';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const SLUG = { winter: 'winter', frühling: 'spring', fruehling: 'spring', spring: 'spring', sommer: 'summer', summer: 'summer', herbst: 'fall', fall: 'fall' };
@@ -29,6 +31,76 @@ async function aniList(name, season, year) {
   return { avatar: d.User?.avatar?.large || '', minutes: d.User?.statistics?.anime?.minutesWatched || 0, watching: entries(d.now).length, behind: behindOf(entries(d.now)),
     favourite: fav ? { title: fav.media.title.english || fav.media.title.romaji, cover: fav.media.coverImage?.large || '', score: fav.score } : null };
 }
+// public AniList statistics of everyone (genres, mean score, time), in one request, kept for 12 hours
+async function aniStats(names) {
+  const key = 'profil.anistats.v2', list = [...new Set(names)].sort();
+  try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.at < 12 * 3600000 && list.every(n => n in c.stats)) return c.stats; } catch {}
+  if (!list.length) return {};
+  const query = 'query{' + list.map((n, i) => `u${i}:User(name:${JSON.stringify(n)}){statistics{anime{count meanScore minutesWatched genres(limit:25,sort:COUNT_DESC){genre count} statuses{status count} tags(limit:60,sort:COUNT_DESC){tag{name} count}}}}`).join(' ') + '}';
+  const res = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
+  if (!res.ok) throw new Error('AniList ' + res.status);
+  const data = (await res.json()).data || {}, stats = {};
+  list.forEach((n, i) => {
+    const a = data['u' + i]?.statistics?.anime;
+    stats[n] = a ? { count: a.count, meanScore: a.meanScore, minutes: a.minutesWatched, genres: Object.fromEntries((a.genres || []).map(g => [g.genre, g.count])),
+      statuses: Object.fromEntries((a.statuses || []).map(x => [x.status, x.count])), tags: Object.fromEntries((a.tags || []).map(t => [t.tag?.name, t.count])) } : null;
+  });
+  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), stats })); } catch {}
+  return stats;
+}
+// the tarot decks: whose art, and where it comes from (shown on the card)
+const DECKS = {
+  'witch-hat': { credit: 'Art: Kamome Shirahama · Witch Hat Atelier', link: 'https://jumpichiban.com/en-jp/products/witch-hat-atelier-tarot-cards-22-types' },
+  'star-shadow': { credit: 'Art: STAR影法師 (@starshadowmagic) · FGO Tarot', link: 'https://x.com/starshadowmagic' },
+  'matcha': { credit: 'Art: Matcha · Puella Magi Madoka Magica' },
+};
+const DECK_OF = { Ryo: 'star-shadow', Marvin: 'matcha' };
+const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
+// own: a card Ryo chose on the tarot page ({ card, credit, link, at }), with its picture on the votes helper
+function tarotCard(card, person, own, api) {
+  const deck = DECK_OF[person] || 'witch-hat';
+  const src = own ? `${api}/tarot/image?p=${encodeURIComponent(person)}&v=${encodeURIComponent(own.at)}` : `tarot/${deck}/${String(card.no).padStart(2, '0')}.jpg`;
+  const credit = own ? { credit: own.credit || '', link: own.link || '' } : DECKS[deck];
+  const amount = Number(card.level).toLocaleString('de-DE');
+  return `<figure class="pf-tarot">
+      <div class="pf-tarot-card"><img src="${src}" alt="${esc(card.name)}" loading="lazy"><span class="pf-rank" title="Rang ${card.rank}">${card.rank}</span></div>
+      <figcaption><b>${ROMAN[card.no]} · ${esc(card.name)}</b>${esc(card.why)}<small>${amount} ${esc(card.unit)}${card.next ? ` · noch ${Number(card.next.need).toLocaleString('de-DE')} bis Rang ${card.next.rank}` : ' · höchster Rang'}</small>
+      ${credit.link ? `<a class="pf-credit" href="${esc(credit.link)}" target="_blank" rel="noopener">${esc(credit.credit || 'Quelle')}</a>` : credit.credit ? `<span class="pf-credit">${esc(credit.credit)}</span>` : ''}</figcaption></figure>`;
+}
+// the stat wheel: six values, E (centre) to S (edge), in a golden ring like the card
+function statWheel(stats) {
+  const cx = 112, cy = 112, R = 58, val = { S: 6, A: 5, B: 4, C: 3, D: 2, E: 1 };
+  const pt = (i, r) => { const a = -Math.PI / 2 + i * Math.PI / 3; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  const xy = p => p.map(n => n.toFixed(1)).join(',');
+  const poly = STATS.map((s, i) => xy(pt(i, R * (val[stats[s.id]] || 0.4) / 6))).join(' ');
+  const rings = [1, 2, 3, 4, 5, 6].map(k => `<polygon points="${STATS.map((_, i) => xy(pt(i, R * k / 6))).join(' ')}" class="${k === 6 ? 'edge' : 'ring'}"/>`).join('');
+  const spokes = STATS.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${xy(pt(i, R)).replace(',', '" y2="')}"/>`).join('');
+  const ticks = Array.from({ length: 72 }, (_, k) => { const a = k * Math.PI / 36, r1 = k % 6 ? 103 : 99; return `<line class="tick" x1="${(cx + r1 * Math.cos(a)).toFixed(1)}" y1="${(cy + r1 * Math.sin(a)).toFixed(1)}" x2="${(cx + 106 * Math.cos(a)).toFixed(1)}" y2="${(cy + 106 * Math.sin(a)).toFixed(1)}"/>`; }).join('');
+  const stars = Array.from({ length: 26 }, (_, k) => { const a = k * 2.4, r = 20 + (k * 37) % 60; return `<circle class="star" cx="${(cx + r * Math.cos(a)).toFixed(1)}" cy="${(cy + r * Math.sin(a)).toFixed(1)}" r="${k % 5 ? 0.6 : 1}"/>`; }).join('');
+  const labels = STATS.map((s, i) => {
+    const [x, y] = pt(i, 96), [gx, gy] = pt(i, 76), rot = [0, 60, -60, 0, 60, -60][i], g = stats[s.id] || '–';
+    return `<g><title>${esc(s.name)} ${g}: ${esc(s.hint)} (im Vergleich zur Gruppe)</title><text class="name" x="${x.toFixed(1)}" y="${y.toFixed(1)}" transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})">${s.name}</text>
+      <circle class="badge${g === 'S' ? ' s' : ''}" cx="${gx.toFixed(1)}" cy="${gy.toFixed(1)}" r="10"/><text class="grade${g === 'S' ? ' s' : ''}" x="${gx.toFixed(1)}" y="${(gy + 0.5).toFixed(1)}">${g}</text></g>`;
+  }).join('');
+  return `<div class="pf-wheel" role="img" aria-label="Anime-Stats: ${STATS.map(s => s.name + ' ' + (stats[s.id] || 'unbekannt')).join(', ')}"><svg viewBox="0 0 224 224">
+    <defs><radialGradient id="pfNight" cx="50%" cy="45%"><stop offset="0" class="sky1"/><stop offset=".75" class="sky2"/></radialGradient></defs>
+    <circle cx="${cx}" cy="${cy}" r="112" fill="url(#pfNight)"/>${stars}${ticks}<circle class="dash" cx="${cx}" cy="${cy}" r="68"/>${rings}${spokes}
+    <polygon class="shape" points="${poly}"/>${labels}</svg></div>`;
+}
+// the OG medal: a badge of honour for the four who started the Guckplan
+const LAUREL = side => Array.from({ length: 9 }, (_, i) => {
+  const a = (side < 0 ? 205 : -25) + side * (i * 17), r = 31, x = 50 + r * Math.cos(a * Math.PI / 180), y = 46 + r * Math.sin(a * Math.PI / 180);
+  return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="6.4" ry="2.7" transform="rotate(${(a + side * 70).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+}).join('');
+const SEAL = `<svg class="pf-seal" viewBox="0 0 100 112" role="img" aria-label="OG"><title>OG · einer der ersten vier im Guckplan</title>
+  <defs><radialGradient id="pfGold" cx="38%" cy="30%"><stop offset="0" stop-color="#fff6cf"/><stop offset=".45" stop-color="#f0c44c"/><stop offset="1" stop-color="#9c6a0e"/></radialGradient>
+  <linearGradient id="pfRibbon" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c8323c"/><stop offset="1" stop-color="#7c1620"/></linearGradient></defs>
+  <path d="M34 68 L24 108 L35 101 L42 110 L48 72Z M66 68 L76 108 L65 101 L58 110 L52 72Z" fill="url(#pfRibbon)" stroke="#5a0f16" stroke-width="1"/>
+  <g fill="#d9a92e" stroke="#8a5d0c" stroke-width=".6">${LAUREL(-1)}${LAUREL(1)}</g>
+  <circle cx="50" cy="46" r="26" fill="url(#pfGold)" stroke="#8a5d0c" stroke-width="1.6"/>
+  <circle cx="50" cy="46" r="21" fill="none" stroke="#fff3c4" stroke-width=".9" opacity=".7"/>
+  <text x="50" y="54.5" text-anchor="middle" font-size="22" font-weight="900" letter-spacing="1" fill="#5a3a02" font-family="Georgia,serif">OG</text></svg>`;
+
 function stampSvg(top, mid, bottom, i) {
   return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="pfc${i}" d="M50 50 m-36 0 a36 36 0 1 1 72 0 a36 36 0 1 1 -72 0"/></defs>
     <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="50" cy="50" r="27" fill="none" stroke="currentColor" stroke-width="1.5"/>
@@ -38,9 +110,8 @@ function stampSvg(top, mid, bottom, i) {
 
 async function start() {
   const want = new URLSearchParams(location.search).get('p') || '';
-  const [tabs, profiles, catalog, settings] = await Promise.all([
-    guckplanTabs().catch(() => []), fetch('wrapped-profiles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
-    fetch('seasons.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})), config()]);
+  const json = file => fetch(file, { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  const [tabs, profiles, catalog, settings, chronicle] = await Promise.all([guckplanTabs().catch(() => []), json('wrapped-profiles.json'), json('seasons.json'), config(), json('chronicle.json')]);
   const api = settings.previewVotesUrl || '';
   const list = tabs.length ? tabs : [FALLBACK_TAB];
   const tab = tabFor(list, Date.now()), current = seasonName(tab);
@@ -71,8 +142,12 @@ async function start() {
   const accounts = accountsOf(person, profiles), anilistName = accounts.find(a => a.provider === 'anilist')?.name, mal = accounts.some(a => a.provider === 'mal');
   const [season, year] = [slug.split('-')[0]?.toUpperCase(), Number(slug.split('-')[1])];
   const opt = p => p.then(v => v, () => null);
-  const [ani, stocks, nextStocks, draft, jar, ...older] = await Promise.all([
+  const anilistOf = p => accountsOf(p, profiles).find(a => a.provider === 'anilist')?.name;
+  const [ani, choices, tarots, statsAll, stocks, nextStocks, draft, jar, ...older] = await Promise.all([
     anilistName ? opt(aniList(anilistName, season, year)) : null,
+    api ? opt(helper(api, '/profiles')) : null,
+    api ? opt(helper(api, '/tarot')) : null,
+    opt(aniStats(people.map(anilistOf).filter(Boolean))),
     api ? opt(helper(api, '/stocks?all=1&season=' + encodeURIComponent(current))) : null,
     api && next ? opt(helper(api, '/stocks?season=' + encodeURIComponent(next))) : null,
     api && next ? opt(helper(api, '/club?kind=draft&season=' + encodeURIComponent(next))) : null,
@@ -84,7 +159,7 @@ async function start() {
   const rank = (stocks?.ranking || []).findIndex(r => r.person === person), mine = stocks?.ranking?.[rank];
   const bets = nextStocks?.ranking?.find(r => r.person === person)?.bets;
   const team = draft?.teams?.[person] || [], joined = (draft?.joined || []).includes(person);
-  const stamps = [];let bestBoerse = null;
+  const stamps = [];let bestBoerse = null, hitsAll = 0;
   past.forEach((name, i) => {
     const s = older[i * 2], a = older[i * 2 + 1];
     const at = (s?.ranking || []).findIndex(r => r.person === person);
@@ -92,7 +167,7 @@ async function start() {
     const r = s?.ranking?.[at];
     if (s?.over && r && (r.profit ?? r.value - 1000) > (bestBoerse?.profit ?? 0)) bestBoerse = { profit: r.profit ?? r.value - 1000, season: name };
     const hits = a?.revealed ? awardHits(a.ballots, person) : null;
-    if (hits) stamps.push(['AWARDS', hits + '×12', short(name)]);
+    if (hits) { stamps.push(['AWARDS', hits + '×12', short(name)]); hitsAll += hits; }
   });
   // Sammlerstücke: shares kept at the end of a season (public once the season is over)
   const allCovers = new Map();
@@ -100,47 +175,142 @@ async function start() {
   const kept = (stocks?.allTime?.find(r => r.person === person)?.collectibles || []).map(k => ({ ...k, cover: allCovers.get(norm(k.title)) || '' })).slice(0, 12);
   const day = favouriteDay(shows);
   const facts = funFacts({ minutes: ani?.minutes, day, bestBoerse }).slice(0, 2);
-  const types = watchTypes({ shows: shows.length, day, boersePlace: rank >= 0 ? rank + 1 : null, draft: joined || team.length, shared: column !== person });
-  const colour = colourOf(person, people), no = memberNo(person, people);
+  // the tarot card: worked out for the whole group at once, so no two people hold the same one
+  const career = careerOf(chronicle);
+  const groupData = Object.fromEntries(people.map(p => [p, { career: career[p] || null, anilist: statsAll?.[anilistOf(p)] || null }]));
+  // the cards chosen on the tarot page come first, then the fixed ones, then the rest by the numbers
+  const chosen = tarots?.cards || {};
+  const card = assignTarot(groupData, { ...Object.fromEntries(Object.entries(chosen).map(([p, c]) => [p, c.card])), ...Object.fromEntries(Object.entries(RESERVED).filter(([p]) => !chosen[p])) })[person];
+  const mineCareer = career[person] || {}, mineStats = groupData[person].anilist || {};
+  const stats = statsOf(groupData)[person] || {};
+  const metrics = { seasons: mineCareer.seasons || 0, yes: mineCareer.yes || 0, late: mineCareer.late || 0, minutes: mineStats.minutes || ani?.minutes || 0, genres: mineStats.genres,
+    boerseTop: stamps.some(s => s[0] === 'BÖRSE'), boerseBest: bestBoerse?.profit || 0, awardHits: hitsAll };
+  const choice = choices?.profiles?.[person] || {};
+  const title = TITLES.find(t => t.id === choice.title) || autoTitle(metrics);
+  const colour = colourOf(person, people, choice.colour), no = memberNo(person, memberOrder(chronicle, people));
 
-  const fav = ani?.favourite;
+  // the favourite: the person's own pick (a show of their season), else the highest AniList score
+  const picked = choice.fav && shows.find(s => (s.english || s.romaji) === choice.fav);
+  const fav = picked ? { title: choice.fav, cover: covers.get(norm(picked.english)) || covers.get(norm(picked.romaji)) || '', picked: true } : ani?.favourite;
   const behind = ani ? ani.behind : null;
-  const holes = behind == null ? '' : Array.from({ length: 12 }, (_, k) => `<i${k < Math.min(behind, 12) ? ' class="on"' : ''}></i>`).join('');
-  const progress = ani ? `<div class="pf-holes" aria-hidden="true">${holes}</div><b>${esc(moodOf(behind))}</b>
-      <small>${behind} ${behind === 1 ? 'Folge' : 'Folgen'} offen${behind > 12 ? ' (12 gezeigt)' : ''}<br>AniList · ${ani.watching} Anime am Schauen</small>`
-    : `<b>Fortschritt</b><small>${mal ? 'MyAnimeList-Listen sind nicht öffentlich lesbar.' : 'Kein AniList-Konto verknüpft.'}<br>Hier erscheint der Rückstand, sobald AniList verbunden ist.</small>`;
+  const progress = ani ? `<b>${esc(moodOf(behind))}</b><div class="pf-bar" aria-hidden="true"><i style="width:${Math.max(6, 100 - Math.min(behind, 25) * 4)}%"></i></div>
+      <small>${behind} ${behind === 1 ? 'Folge' : 'Folgen'} offen · ${ani.watching} Anime am Schauen (AniList)</small>`
+    : `<b>Fortschritt</b><small>${mal ? 'MyAnimeList-Listen sind nicht öffentlich lesbar.' : 'Kein AniList-Konto verknüpft.'} Hier erscheint der Rückstand, sobald AniList verbunden ist.</small>`;
   const tiles = [
-    ['Börse', mine ? 'Platz ' + (rank + 1) : '–', mine ? ((mine.profit ?? 0) < 0 ? '−' : '+') + taler(mine.profit ?? 0) + ' Taler gehandelt' : noGroup ? 'Gruppencode fehlt' : 'noch nicht gehandelt'],
-    ['Draft', team.length ? team.length + ' Anime' : joined ? 'Liste ✓' : '–', next ? 'Draft ' + next : ''],
-    ['Wetten', bets ? bets + ' offen' : '–', next ? 'Season-Wetten ' + next : ''],
-    ['Jar', (jar?.submitted || []).includes(person) ? 'versiegelt' : '–', next ? 'Prediction Jar ' + next : ''],
+    ['📈', 'Börse', mine ? 'Platz ' + (rank + 1) : '–', mine ? ((mine.profit ?? 0) < 0 ? '−' : '+') + taler(mine.profit ?? 0) + ' Taler gehandelt' : noGroup ? 'Gruppencode fehlt' : 'noch nicht gehandelt'],
+    ['🎯', 'Draft', team.length ? team.length + ' Anime' : joined ? 'Liste ✓' : '–', next ? 'Draft ' + next : ''],
+    ['🎲', 'Wetten', bets ? bets + ' offen' : '–', next ? 'Season-Wetten ' + next : ''],
+    ['🫙', 'Jar', (jar?.submitted || []).includes(person) ? 'versiegelt' : '–', next ? 'Prediction Jar ' + next : ''],
   ];
   const slots = [...stamps.slice(0, 5).map((s, i) => `<li class="pf-st" style="--r:${[-8, 5, -3, 6, -5][i]}deg">${stampSvg(s[0], s[1], s[2], i)}</li>`),
-    ...Array.from({ length: Math.max(0, 5 - stamps.length) }, () => '<li class="pf-st free"><span>frei</span></li>')].join('');
-  const bars = Array.from({ length: 46 }, (_, i) => `<i style="width:${(i * 7 + no.charCodeAt(2)) % 4 + 1}px"></i>`).join('');
-  const sharedLine = column !== person ? `gemeinsam mit ${partners.map(p => `<a href="profil.html?p=${encodeURIComponent(p)}">${esc(p)}</a>`).join(', ')} (${esc(column)})` : `${shows.length} Anime auf „Ja“`;
+    ...Array.from({ length: Math.max(0, 4 - stamps.length) }, () => '<li class="pf-st free" title="Noch frei: Börse Top 3 oder Award-Treffer">＋</li>')].join('');
+  const bars = Array.from({ length: 34 }, (_, i) => `<i style="width:${(i * 7 + no.charCodeAt(2)) % 3 + 1}px"></i>`).join('');
+  const total = shows.length;
+  const sharedLine = column !== person ? `${total} Anime auf „Ja“ · mit ${partners.map(p => `<a href="profil.html?p=${encodeURIComponent(p)}">${esc(p)}</a>`).join(', ')} (${esc(column)})` : `${total} Anime auf „Ja“`;
 
-  $('pfCard').innerHTML = `<article class="pf" style="--pc:${colour}">
-    <div class="pf-band">✦ SIMULCAST-CLUB · MITGLIEDSAUSWEIS · Nr. ${no} ✦</div>
-    <div class="pf-head">
-      <div class="pf-avatar">${ani?.avatar ? `<img src="${esc(ani.avatar)}" alt="">` : `<span>${esc(person[0])}</span>`}</div>
-      <h2><span class="pf-spark l">✦</span>${esc(person)}<span class="pf-spark r">✧</span><svg class="pf-squiggle" viewBox="0 0 120 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 6 Q 12 1 22 6 T 42 6 T 62 6 T 82 6 T 102 6 T 118 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></h2>
-    </div>
-    ${types.length ? `<div class="pf-types">${types.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
-    <div class="pf-mid">
-      <div class="pf-season"><h3>${esc(current)} <small>${sharedLine}</small></h3>
-        ${strip.length ? `<ul class="pf-strip">${strip.slice(0, 10).map(s => `<li title="${esc(s.title)}"><img src="${esc(s.cover)}" alt="${esc(s.title)}" loading="lazy"></li>`).join('')}${strip.length > 10 ? `<li class="pf-more">+${strip.length - 10}</li>` : ''}</ul>` : '<p class="pf-empty">Diese Season noch keine Anime auf „Ja“.</p>'}</div>
-      <div class="pf-halves">
-        <div class="pf-half">${fav ? `<figure class="pf-polaroid"><img src="${esc(fav.cover)}" alt=""><figcaption>Höchste Wertung ♡ ${fav.score}<br><b>${esc(fav.title)}</b></figcaption></figure>` : `<b>Favorit der Season</b><small>${anilistName ? 'Noch nichts aus ' + esc(current) + ' auf AniList bewertet.' : 'Kommt aus der höchsten AniList-Wertung der Season.'}</small>`}</div>
-        <div class="pf-half">${progress}</div>
+  // who is looking: their own card can be edited; Ryo can remove someone's line
+  if (typeof Identity !== 'undefined') await Identity.ready;
+  const me = typeof Identity !== 'undefined' ? Identity.myPeople() : [];
+  const ownCard = !!api && (me.includes(person) || own === person || SHARED_COLUMNS[own]?.includes(person));
+  const canClear = !!api && me.includes(choices?.owner) && choices?.owner !== person;
+
+  const sparks = '<span class="pf-spark" style="top:16px;left:18px">✦</span><span class="pf-spark" style="top:300px;left:50%;animation-delay:1s">✧</span><span class="pf-spark" style="bottom:20px;right:28px;animation-delay:2s">✦</span>';
+  $('pfCard').innerHTML = `<article class="pf" style="--pc:${colour}"><div class="pf-in">${sparks}
+    ${ownCard ? '<button type="button" class="pill pf-edit" id="pfEdit"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Bearbeiten</button>' : ''}
+    <header class="pf-hero">
+      <div class="pf-who">
+        <div class="pf-no">SIMULCAST-CLUB · Nr. ${no}</div>
+        <div class="pf-photo">${ani?.avatar ? `<img src="${esc(ani.avatar)}" alt="">` : `<span>${esc(person[0])}</span>`}<i class="pf-tape" aria-hidden="true"></i>${OG.includes(person) ? SEAL : ''}</div>
+        <h2>${esc(person)}</h2>
+        ${title ? `<div class="pf-title" title="${esc(title.hint ? 'Freigeschaltet: ' + title.hint : 'Titel')}">${esc(title.name)}</div>` : ''}
+        ${choice.line ? `<p class="pf-line">„${esc(choice.line)}“${canClear ? '<button type="button" class="icon pf-line-x" aria-label="Satz entfernen" title="Satz entfernen">✕</button>' : ''}</p>` : ''}
       </div>
-    </div>
-    <ul class="pf-grid">${tiles.map(([a, b, c]) => `<li><small>${a}</small><b>${esc(b)}</b><span>${esc(c)}</span></li>`).join('')}</ul>
-    ${facts.length ? `<ul class="pf-notes">${facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
-    <div class="pf-stamps-box"><h3>Stempelheft</h3><ul class="pf-stamps">${slots}</ul></div>
-    ${kept.length ? `<div class="pf-kept"><h3>Sammlerstücke <small>aus der Börse</small></h3><ul>${kept.map(k => `<li title="${esc(k.title)} · ${esc(k.season)}">${k.cover ? `<img src="${esc(k.cover)}" alt="" loading="lazy">` : `<span>${esc(k.title)}</span>`}<b>${k.count}×</b><small>${esc(short(k.season))}</small></li>`).join('')}</ul></div>` : ''}
-    <div class="pf-barcode"><span aria-hidden="true">${bars}</span><small>${esc(person.toUpperCase())}-${no} · gültig solange Anime laufen</small></div>
+      ${card ? tarotCard(card, person, chosen[person]?.card === card.id ? chosen[person] : null, api) : '<div></div>'}
+      <figure class="pf-stats">${statWheel(stats)}<figcaption><b>Anime-Stats</b>im Vergleich zur Gruppe: S am meisten, E am wenigsten · fahr über einen Wert</figcaption></figure>
+    </header>
+    <section class="pf-body">
+      <div class="pf-season"><h3>${esc(current)} <small>${sharedLine}</small></h3>
+        ${strip.length ? `<div class="pf-fan">${strip.slice(0, 40).map(s => `<img src="${esc(s.cover)}" alt="${esc(s.title)}" title="${esc(s.title)}" loading="lazy">`).join('')}${strip.length > 40 ? `<span>+${strip.length - 40}</span>` : ''}</div>` : '<p class="pf-empty">Diese Season noch keine Anime auf „Ja“.</p>'}</div>
+      <div class="pf-row">
+        ${fav ? `<figure class="pf-polaroid"><img src="${esc(fav.cover)}" alt=""><figcaption>${fav.picked ? 'Liebling der Season' : 'Höchste Wertung · ' + fav.score}<br><b>${esc(fav.title)}</b></figcaption></figure>`
+          : `<div class="pf-polaroid empty"><span>♡</span><small>${anilistName ? 'Noch nichts aus ' + esc(current) + ' bewertet' : 'Favorit der Season'}</small></div>`}
+        <div class="pf-stack"><div class="pf-meter">${progress}</div>${facts.length ? `<div class="pf-notes">${facts.map(f => `<span>${esc(f)}</span>`).join('')}</div>` : ''}
+          <ul class="pf-tix">${tiles.map(([i, a, b, c]) => `<li><small><span aria-hidden="true">${i}</span> ${a}</small><b>${esc(b)}</b><span>${esc(c)}</span></li>`).join('')}</ul></div>
+      </div>
+      ${kept.length ? `<div class="pf-kept"><h3>Sammlerstücke <small>aus der Börse</small></h3><ul>${kept.map(k => `<li title="${esc(k.title)} · ${esc(k.season)}">${k.cover ? `<img src="${esc(k.cover)}" alt="" loading="lazy">` : `<span>${esc(k.title)}</span>`}<b>${k.count}×</b><small>${esc(short(k.season))}</small></li>`).join('')}</ul></div>` : ''}
+      <div class="pf-bottom"><ul class="pf-stamps" aria-label="Stempelheft">${slots}</ul>
+        <div class="pf-barcode" title="${esc(person.toUpperCase())}-${no} · gültig solange Anime laufen"><span aria-hidden="true">${bars}</span><small>${esc(person.toUpperCase())}-${no}</small></div></div>
+    </section></div>
   </article>`;
+  const send = async body => {
+    const res = await fetch(api + '/profile', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Group-Code': savedGroupCode(), ...Identity.headers(person) }, body: JSON.stringify({ person, ...body }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
+    return data;
+  };
+  $('pfEdit')?.addEventListener('click', () => editDialog({ person, choice, metrics, shows, covers, colour, auto: autoTitle(metrics), send }));
+  document.querySelector('.pf-line-x')?.addEventListener('click', async () => {
+    if (!confirm(`Den Satz von ${person} entfernen?`)) return;
+    const who = choices.owner;
+    const res = await fetch(api + '/profile', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Group-Code': savedGroupCode(), ...Identity.headers(who) },
+      body: JSON.stringify({ person: who, action: 'clear-line', target: person }) });
+    if (res.ok) start(); else $('pfStatus').textContent = 'Nicht entfernt: ' + ((await res.json().catch(() => ({}))).error || res.status);
+  });
+  const ownerLink = $('pfTarotLink');
+  if (ownerLink) ownerLink.hidden = !(api && me.includes(choices?.owner || tarots?.owner));
   $('pfStatus').textContent = noGroup ? 'Ohne Gruppencode auf diesem Gerät fehlen Börse, Club und Stempel (Code wie in der Season Preview).' : '';
 }
+// the dialog for one's own card: title (earned ones), one line, favourite of the season, colour
+function editDialog({ person, choice, metrics, shows, covers, colour, auto, send }) {
+  document.querySelector('.pfe')?.remove();
+  const dlg = document.createElement('dialog');
+  dlg.className = 'pfe';
+  dlg.style.setProperty('--pc', colour);
+  let pick = { title: choice.title || '', line: choice.line || '', fav: choice.fav || '', colour: PALETTE.includes(choice.colour) ? choice.colour : '' };
+  const titles = titlesFor(metrics);
+  const favs = shows.map(s => ({ title: s.english || s.romaji, cover: covers.get(norm(s.english)) || covers.get(norm(s.romaji)) || '' }));
+  const chip = (value, label, on, extra = '') => `<button type="button" class="pfe-chip${on ? ' on' : ''}" data-v="${esc(value)}"${extra}>${label}</button>`;
+  dlg.innerHTML = `<form method="dialog">
+    <h2>Dein Profil <button type="button" class="icon pfe-close" aria-label="Schließen">✕</button></h2>
+    <fieldset><legend>Titel <small>(weitere schaltest du mit Seasons, Anime, Börse und Awards frei)</small></legend><div class="pfe-chips" data-k="title">
+      ${chip('', 'Automatisch' + (auto ? ': ' + esc(auto.name) : ''), !pick.title)}
+      ${titles.map(t => chip(t.id, (t.open ? '' : '🔒 ') + esc(t.name), pick.title === t.id, t.open ? (t.hint ? ` title="Freigeschaltet: ${esc(t.hint)}"` : '') : ` disabled title="${esc(t.hint)}"`)).join('')}</div></fieldset>
+    <label><span class="pfe-lab">Ein Satz über dich <span class="pfe-count">${[...pick.line].length}/120</span></span><input name="line" maxlength="120" value="${esc(pick.line)}" placeholder="z. B. Schaut alles mit Magie. Ausnahmslos." autocomplete="off"></label>
+    <fieldset><legend>Favorit der Season <small>(statt der höchsten AniList-Wertung)</small></legend><div class="pfe-favs" data-k="fav">
+      ${chip('', 'Automatisch', !pick.fav)}
+      ${favs.map(f => `<button type="button" class="pfe-fav${pick.fav === f.title ? ' on' : ''}" data-v="${esc(f.title)}" title="${esc(f.title)}">${f.cover ? `<img src="${esc(f.cover)}" alt="${esc(f.title)}">` : `<span>${esc(f.title)}</span>`}</button>`).join('')}</div></fieldset>
+    <fieldset><legend>Farbe</legend><div class="pfe-colours" data-k="colour">
+      ${chip('', 'Automatisch', !pick.colour)}
+      ${PALETTE.map(c => `<button type="button" class="pfe-colour${pick.colour === c ? ' on' : ''}" data-v="${c}" style="--c:${c}" aria-label="Farbe ${c}"></button>`).join('')}</div></fieldset>
+    <p class="pfe-note">Deine Tarotkarte und die Stats bestimmt die Seite aus Guckplan und AniList: jede Karte hat nur eine Person, und ihr Rang wächst von E bis S.</p>
+    <div class="identity-box" id="pfeWho"></div>
+    <div class="pfe-row"><span class="pfe-msg" role="status"></span><button type="button" class="club-button pfe-cancel">Abbrechen</button><button type="submit" class="club-button club-button-primary">Speichern</button></div>
+  </form>`;
+  document.body.append(dlg);
+  const who = dlg.querySelector('#pfeWho');
+  if (!Identity.canAct(person)) Identity.draw(who, person); else who.remove();
+  dlg.addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if (b && !b.disabled) {
+      const group = b.parentElement, k = group.dataset.k;
+      pick[k] = b.dataset.v;
+      group.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      if (k === 'colour') for (const el of [document.querySelector('.pf'), dlg]) el?.style.setProperty('--pc', b.dataset.v || colour);
+    }
+    if (e.target.closest('.pfe-close, .pfe-cancel')) { document.querySelector('.pf')?.style.setProperty('--pc', colour); dlg.close(); }
+  });
+  const input = dlg.querySelector('input[name=line]'), count = dlg.querySelector('.pfe-count');
+  input.addEventListener('input', () => { pick.line = input.value; count.textContent = [...input.value].length + '/120'; });
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.querySelector('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = dlg.querySelector('.pfe-msg');
+    if (!Identity.canAct(person)) { msg.textContent = 'Erst bestätigen (oben).'; return; }
+    msg.textContent = 'Speichere …';
+    try { await send({ profile: pick }); dlg.close(); start(); }
+    catch (err) { msg.textContent = 'Nicht gespeichert: ' + err.message; }
+  });
+  dlg.showModal();
+}
+
 start().catch(e => { $('pfStatus').textContent = 'Profil konnte nicht geladen werden: ' + e.message; });

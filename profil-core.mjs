@@ -4,6 +4,8 @@
 // the person's own. Troddl stays out: its reviews are written under pen names.
 
 export const SHARED_COLUMNS = { MaRyo: ['Ryo', 'Marvin'] };
+// the four who started it all (before the Season Chronicle's first season with names)
+export const OG = ['Ryo', 'Marvin', 'Belly', 'Marius'];
 // the accounts in "Wer ist wer" that belong to one of the people sharing a column
 const ACCOUNT_PERSON = { 'anilist:ryotsushigawa': 'Ryo', 'anilist:milkyway95': 'Marvin', 'mal:ryotsushigawa': 'Ryo' };
 
@@ -80,21 +82,219 @@ export function funFacts({ minutes, day, seasons, bestBoerse } = {}) {
   return facts;
 }
 
-// watch types worked out from data (the person picks their own later)
-export function watchTypes({ shows = 0, day, boersePlace, draft, shared } = {}) {
-  const types = [];
-  if (shows >= 15) types.push('Serienjunkie'); else if (shows > 0 && shows <= 5) types.push('Wählerisch');
-  if (boersePlace && boersePlace <= 3) types.push('Börsen-Profi');
-  if (draft) types.push('Draft-Fan');
-  if (day) types.push(day.day[0].toUpperCase() + day.day.slice(1, -1) + '-Mensch');
-  if (shared) types.push('Duo-Gucker');
-  return types.slice(0, 2);
+// ── Career: what a person did over all seasons of the Season Chronicle (chronicle.json) ──
+// Planned, not confirmed watched: "Ja" in a column counts. A shared column counts for each of its people; a
+// column like "Rei (feat Rene)" counts for Rei.
+const personOfColumn = name => String(name || '').replace(/\s*\(feat\.?[^)]*\)\s*$/i, '').trim();
+export function careerOf(chronicle) {
+  const out = {};
+  const YES = new Set(['yes', 'alone', 'if', 'group']);
+  const get = p => out[p] ||= { seasons: new Set(), perSeason: {}, yes: 0, no: 0, maybe: 0, try: 0, alone: 0, late: 0, weekend: 0, elsewhere: 0, answers: 0, contrarian: 0, consensus: 0, shared: 0 };
+  for (const season of chronicle?.seasons || []) {
+    const plan = season.plan;
+    if (!plan?.shows) continue;
+    const hidden = new Set(plan.hiddenPeople || []);
+    const columns = plan.people.map((column, i) => ({ i, people: SHARED_COLUMNS[column] || [personOfColumn(column)], hidden: hidden.has(column) }));
+    for (const show of plan.shows) {
+      const answers = columns.map(c => ({ ...c, m: show.m?.[c.i] })).filter(c => c.m && c.m !== 'default' && c.m !== 'blank');
+      const yesCols = answers.filter(c => YES.has(c.m)).length, noCols = answers.filter(c => c.m === 'no').length;
+      for (const c of answers) {
+        const said = YES.has(c.m) ? 'yes' : c.m === 'no' ? 'no' : null;
+        // the others: everyone else who answered this show
+        const othersYes = yesCols - (said === 'yes' ? 1 : 0), othersNo = noCols - (said === 'no' ? 1 : 0);
+        for (const p of c.people) {
+          const x = get(p);
+          x.answers++;
+          x.seasons.add(season.key);
+          if (c.m === 'elsewhere') x.elsewhere++;
+          if (c.m === 'no') x.no++; else if (c.m === 'maybe') x.maybe++; else if (c.m === 'try') x.try++;
+          if (said && othersYes !== othersNo) x.consensus += (said === 'yes') === (othersYes > othersNo) ? 1 : 0;
+          if (said !== 'yes') continue;
+          x.yes++;
+          x.perSeason[season.key] = (x.perSeason[season.key] || 0) + 1;
+          if (c.m === 'alone') x.alone++;
+          if (othersNo > othersYes && othersNo >= 2) x.contrarian++;
+          if (othersYes >= 3) x.shared++;
+          const h = parseInt(show.time, 10);
+          if (h >= 22 || h < 4) x.late++;
+          if (/^(sa|so)$/.test(show.weekday)) x.weekend++;
+        }
+      }
+    }
+  }
+  for (const c of Object.values(out)) c.seasons = c.seasons.size;
+  return out;
+}
+
+// ── Tarot: one card per person, worked out from what they do (the Season Chronicle, public AniList statistics) ──
+// Each card goes to the person it fits most clearly compared with the group (their place for that measure), and
+// every card goes to one person only. Inside a card a rank grows with an absolute amount: E, D, C, B, A, S.
+// value: how strongly it fits (compared across people); level: the amount the rank counts; at: from D up to S.
+export const RANKS = ['E', 'D', 'C', 'B', 'A', 'S'];
+const share = (a, b) => b > 0 && a != null ? a / b : null;
+const finished = a => a?.statuses ? (a.statuses.COMPLETED || 0) + (a.statuses.DROPPED || 0) : 0;
+function steadiness(c) {
+  const counts = Object.values(c?.perSeason || {});
+  if (counts.length < 3) return null;
+  const mean = counts.reduce((x, y) => x + y, 0) / counts.length;
+  const sd = Math.sqrt(counts.reduce((x, y) => x + (y - mean) ** 2, 0) / counts.length);
+  return mean > 0 ? 1 - sd / mean : null;
+}
+export const TAROT = [
+  { id: 'fool', no: 0, name: 'The Fool', why: 'Sagt Ja, wo die anderen Nein sagen.', unit: '„Ja“ gegen die Mehrheit', at: [3, 10, 25, 50, 90],
+    value: c => share(c?.contrarian, c?.yes), level: c => c?.contrarian },
+  { id: 'magician', no: 1, name: 'The Magician', why: 'Probiert jede erste Folge.', unit: 'Anime zum Ausprobieren', at: [2, 5, 12, 25, 45],
+    value: c => share(c?.try, c?.answers), level: c => c?.try },
+  // only by choice: the card of the one who founded and runs the plan
+  { id: 'emperor', no: 4, name: 'The Emperor', why: 'Hat den Simulcast-Plan gegründet und hält ihn zusammen.', unit: 'Guckplan-Seasons', at: [2, 4, 8, 14, 20],
+    reserved: true, level: c => c?.seasons },
+  // these three only when chosen on the tarot page (they have no measure of their own)
+  { id: 'priestess', no: 2, name: 'The High Priestess', why: 'Sieht, was andere übersehen.', unit: 'Guckplan-Seasons', at: [2, 4, 8, 14, 20], reserved: true, level: c => c?.seasons },
+  { id: 'empress', no: 3, name: 'The Empress', why: 'Lässt jede Season aufblühen.', unit: 'Guckplan-Seasons', at: [2, 4, 8, 14, 20], reserved: true, level: c => c?.seasons },
+  { id: 'hanged', no: 12, name: 'The Hanged Man', why: 'Sieht jeden Anime aus einem anderen Blickwinkel.', unit: 'Guckplan-Seasons', at: [2, 4, 8, 14, 20], reserved: true, level: c => c?.seasons },
+  { id: 'hierophant', no: 5, name: 'The Hierophant', why: 'Seit den meisten Seasons dabei.', unit: 'Guckplan-Seasons', at: [2, 4, 8, 14, 20],
+    value: c => c?.seasons, level: c => c?.seasons },
+  { id: 'lovers', no: 6, name: 'The Lovers', why: 'Guckt am liebsten gemeinsam.', unit: 'Anime mit mindestens drei anderen', at: [20, 60, 150, 300, 500],
+    value: c => share(c?.shared, c?.yes), level: c => c?.shared },
+  { id: 'chariot', no: 7, name: 'The Chariot', why: 'Bringt fast alles zu Ende.', unit: 'beendete Anime auf AniList', at: [50, 200, 500, 900, 1400],
+    value: (c, a) => share(a?.statuses?.COMPLETED, finished(a)), level: (c, a) => a?.statuses?.COMPLETED },
+  { id: 'strength', no: 8, name: 'Strength', why: 'Trägt die schwerste Season.', unit: 'Anime in deiner vollsten Season', at: [6, 10, 15, 22, 30],
+    value: c => c ? Math.max(0, ...Object.values(c.perSeason)) : null, level: c => c ? Math.max(0, ...Object.values(c.perSeason)) : null },
+  { id: 'hermit', no: 9, name: 'The Hermit', why: 'Geht gern allein auf Reisen.', unit: 'Anime „Allein“', at: [2, 5, 15, 35, 70],
+    value: c => share(c?.alone, c?.yes), level: c => c?.alone },
+  { id: 'wheel', no: 10, name: 'Wheel of Fortune', why: 'Lässt es oft offen.', unit: '„Vielleicht“', at: [5, 15, 35, 70, 120],
+    value: c => share(c?.maybe, c?.answers), level: c => c?.maybe },
+  { id: 'justice', no: 11, name: 'Justice', why: 'Entscheidet fast immer wie die Gruppe.', unit: 'Antworten wie die Mehrheit', at: [50, 150, 350, 650, 1000],
+    value: c => share(c?.consensus, c?.answers), level: c => c?.consensus },
+  { id: 'death', no: 13, name: 'Death', why: 'Bricht ab, was nicht trägt.', unit: 'abgebrochene Anime auf AniList', at: [5, 15, 40, 80, 150],
+    value: (c, a) => share(a?.statuses?.DROPPED, finished(a)), level: (c, a) => a?.statuses?.DROPPED },
+  { id: 'temperance', no: 14, name: 'Temperance', why: 'Jede Season im gleichen Maß.', unit: 'Guckplan-Seasons', at: [3, 5, 8, 12, 18],
+    value: steadiness, level: c => c?.seasons },
+  { id: 'devil', no: 15, name: 'The Devil', why: 'Lässt sich vom anderen Anime im Slot verführen.', unit: 'Slots mit einem anderen Anime', at: [1, 3, 8, 15, 25],
+    value: c => share(c?.elsewhere, c?.answers), level: c => c?.elsewhere },
+  { id: 'tower', no: 16, name: 'The Tower', why: 'Der höchste Stapel im Plan.', unit: '„Ja“ insgesamt', at: [30, 100, 250, 450, 700],
+    value: c => c?.yes, level: c => c?.yes },
+  { id: 'star', no: 17, name: 'The Star', why: 'Sieht in fast allem etwas Gutes.', unit: 'Anime auf AniList', at: [50, 150, 400, 800, 1500],
+    value: (c, a) => a?.meanScore || null, level: (c, a) => a?.count },
+  { id: 'moon', no: 18, name: 'The Moon', why: 'Fühlt jede Folge mit: Romance und Drama.', unit: 'Romance- und Drama-Anime auf AniList', at: [100, 250, 450, 700, 1000],
+    value: (c, a) => a?.genres && a.count ? ((a.genres.Romance || 0) + (a.genres.Drama || 0)) / a.count : null, level: (c, a) => a?.genres ? (a.genres.Romance || 0) + (a.genres.Drama || 0) : null },
+  { id: 'sun', no: 19, name: 'The Sun', why: 'Lebt fürs Wochenende.', unit: 'Anime am Wochenende', at: [10, 30, 80, 150, 250],
+    value: c => share(c?.weekend, c?.yes), level: c => c?.weekend },
+  { id: 'judgement', no: 20, name: 'Judgement', why: 'Wertet streng.', unit: 'Anime auf AniList', at: [50, 150, 400, 800, 1500],
+    value: (c, a) => a?.meanScore ? 100 - a.meanScore : null, level: (c, a) => a?.count },
+  { id: 'world', no: 21, name: 'The World', why: 'Zu Hause in anderen Welten.', unit: 'Isekai-Anime auf AniList', at: [5, 15, 40, 80, 150],
+    value: (c, a) => share(a?.tags?.Isekai, a?.count), level: (c, a) => a?.tags?.Isekai },
+];
+// the cards some people hold by choice (and that no one else can get)
+export const RESERVED = { Ryo: 'emperor', Marvin: 'moon' };
+// the rank for an amount, and what is missing to the next one
+export function rankOf(at, level) {
+  const n = Number(level) || 0, i = at.filter(x => n >= x).length;
+  return { rank: RANKS[i], next: i < at.length ? { rank: RANKS[i + 1], need: at[i] - n } : null };
+}
+// a stable pseudo-random order for ties, so no one wins them just by the alphabet
+const tie = s => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
+// data: { person: { career, anilist } } → { person: { id, no, name, why, unit, level, rank, next } }
+export function assignTarot(data, reserved = RESERVED) {
+  const people = Object.keys(data), out = {}, used = new Set();
+  const give = (p, card) => {
+    const d = data[p], level = card.level(d.career, d.anilist);
+    out[p] = { id: card.id, no: card.no, name: card.name, why: card.why, unit: card.unit, level: level ?? 0, ...rankOf(card.at, level) };
+    used.add(card.id);
+  };
+  for (const [p, id] of Object.entries(reserved)) { const card = TAROT.find(c => c.id === id); if (p in data && card && !used.has(id)) give(p, card); }
+  const fits = [];
+  for (const card of TAROT.filter(c => !c.reserved && !used.has(c.id))) {
+    const values = people.filter(p => !(p in out)).map(p => [p, card.value(data[p].career, data[p].anilist)]).filter(([, v]) => v != null && Number.isFinite(v));
+    if (values.length < 2) continue;
+    for (const [p, v] of values) {
+      const below = values.filter(([, w]) => w < v).length, same = values.filter(([, w]) => w === v).length - 1;
+      fits.push({ p, card, fit: (below + same / 2) / (values.length - 1), key: tie(p + ':' + card.id) });
+    }
+  }
+  fits.sort((a, b) => b.fit - a.fit || a.key - b.key);
+  for (const f of fits) if (!(f.p in out) && !used.has(f.card.id)) give(f.p, f.card);
+  return out;
+}
+
+// ── Stats: six traits on the wheel, each E to S ──
+// Not amounts that only grow: each is a share (how someone watches), and the letter is their place in the group
+// (S: the most of everyone, E: the least). So every watcher has their own shape, and it can move both ways.
+export const STATS = [
+  { id: 'night', name: 'NIGHT OWL', hint: 'Anteil deiner „Ja“, die ab 22 Uhr laufen', value: c => c?.yes ? c.late / c.yes : null },
+  { id: 'solo', name: 'SOLO', hint: 'Anteil deiner „Ja“, die du allein schaust', value: c => c?.yes ? c.alone / c.yes : null },
+  { id: 'explorer', name: 'EXPLORER', hint: 'Wie oft du eine erste Folge ausprobierst oder „Vielleicht“ sagst', value: c => c?.answers ? (c.try + c.maybe) / c.answers : null },
+  { id: 'variety', name: 'VARIETY', hint: 'Wie gleichmäßig sich deine AniList-Anime auf die Genres verteilen', value: (c, a) => spread(a) },
+  { id: 'finisher', name: 'FINISHER', hint: 'Anteil beendeter statt abgebrochener Anime auf AniList', value: (c, a) => share(a?.statuses?.COMPLETED, finished(a)) },
+  { id: 'rebel', name: 'REBEL', hint: 'Anteil deiner „Ja“, bei denen die Mehrheit „Nein“ sagt', value: c => c?.yes ? c.contrarian / c.yes : null },
+];
+// how evenly someone's anime spread over the genres (0: one genre only, 1: all the same)
+function spread(a) {
+  const counts = Object.values(a?.genres || {}).filter(n => n > 0);
+  const total = counts.reduce((x, y) => x + y, 0);
+  if (counts.length < 2 || !total) return null;
+  return -counts.reduce((h, n) => h + (n / total) * Math.log(n / total), 0) / Math.log(counts.length);
+}
+// the letter for a place in the group: 0 (the least) … 1 (the most)
+const gradeOf = place => place >= 0.9 ? 'S' : place >= 0.7 ? 'A' : place >= 0.5 ? 'B' : place >= 0.3 ? 'C' : place >= 0.1 ? 'D' : 'E';
+// data: { person: { career, anilist } } → { person: { night: 'B', … } } (null where the data is missing)
+export function statsOf(data) {
+  const people = Object.keys(data), out = Object.fromEntries(people.map(p => [p, {}]));
+  for (const st of STATS) {
+    const values = people.map(p => [p, st.value(data[p].career, data[p].anilist)]).filter(([, v]) => v != null && Number.isFinite(v));
+    for (const p of people) out[p][st.id] = null;
+    if (values.length < 2) continue;
+    for (const [p, v] of values) {
+      const below = values.filter(([, w]) => w < v).length, same = values.filter(([, w]) => w === v).length - 1;
+      out[p][st.id] = gradeOf((below + same / 2) / (values.length - 1));
+    }
+  }
+  return out;
+}
+
+// ── Titles: picked by the person; most of them are earned first ──
+// need(m): whether it is unlocked; hint: what it takes. m = { seasons, yes, late, minutes, genres, boerseTop, boerseBest, awardHits }
+// English: it sounds more epic and needs no he/she forms. The first ones are free for everyone.
+export const TITLES = [
+  { id: 'main', name: 'Main Character' },
+  { id: 'nakama', name: 'Nakama' },
+  { id: 'abspann', name: 'End Credits Enjoyer' },
+  { id: 'opening', name: 'Never Skips the OP' },
+  { id: 'tsundere', name: 'Tsundere at Heart' },
+  // earned, from easy to hard (the last one earned is shown until the person picks one)
+  { id: 'samurai', name: 'Simulcast Samurai', need: m => m.seasons >= 3, hint: '3 Guckplan-Seasons' },
+  { id: 'arc', name: 'Arc Survivor', need: m => m.yes >= 100, hint: '100× „Ja“ im Guckplan' },
+  { id: 'thousand', name: 'Thousand Hours Club', need: m => m.minutes >= 60000, hint: '1.000 Stunden Anime auf AniList' },
+  { id: 'filler', name: 'Filler Arc Veteran', need: m => m.seasons >= 8, hint: '8 Guckplan-Seasons' },
+  { id: 'night', name: 'Ruler of the Night', need: m => m.late >= 40, hint: '40 Anime ab 22 Uhr' },
+  { id: 'truck', name: 'Truck-kun Survivor', need: m => (m.genres?.Fantasy || 0) >= 400, hint: '400 Fantasy-Anime auf AniList' },
+  { id: 'waifu', name: 'Waifu Curator', need: m => (m.genres?.Romance || 0) >= 350, hint: '350 Romance-Anime auf AniList' },
+  { id: 'shark', name: 'Wolf of Taler Street', need: m => m.boerseTop, hint: 'Einmal Top 3 am Ende einer Börsen-Season' },
+  { id: 'prophet', name: 'Plot Twist Prophet', need: m => m.awardHits >= 3, hint: '3 Award-Sieger mit deinen 12 Punkten' },
+  { id: 'sensei', name: 'Sensei', need: m => m.seasons >= 15, hint: '15 Guckplan-Seasons' },
+  { id: 'boss', name: 'Final Boss', need: m => m.yes >= 400, hint: '400× „Ja“ im Guckplan' },
+  { id: 'tycoon', name: 'Taler Tycoon', need: m => m.boerseBest >= 1000, hint: '+1.000 Taler in einer Börsen-Season' },
+];
+export const titlesFor = (m = {}) => TITLES.map(t => ({ ...t, open: !t.need || !!t.need(m) }));
+// without a choice: the highest title earned so far (later in the list = harder)
+export function autoTitle(m = {}) {
+  const open = titlesFor(m).filter(t => t.open && t.need);
+  return open.length ? open[open.length - 1] : null;
 }
 
 // a calm colour per person, the same everywhere (until people choose their own)
-const PALETTE = ['#e8853a', '#5aa9e6', '#7cc58a', '#c98ad8', '#e6c25a', '#e07a7a', '#5ac2b8', '#a99be6', '#d99a6c', '#8fb3d9'];
-export const colourOf = (person, people) => PALETTE[Math.max(0, people.indexOf(person)) % PALETTE.length];
-export const memberNo = (person, people) => String(Math.max(0, people.indexOf(person)) + 1).padStart(3, '0');
+export const PALETTE = ['#e8853a', '#5aa9e6', '#7cc58a', '#c98ad8', '#e6c25a', '#e07a7a', '#5ac2b8', '#a99be6', '#d99a6c', '#8fb3d9'];
+export const colourOf = (person, people, chosen) => PALETTE.includes(chosen) ? chosen : PALETTE[Math.max(0, people.indexOf(person)) % PALETTE.length];
+// member numbers: the first four in their order, then everyone by when they first appear in a Guckplan
+// (Season Chronicle, oldest season first; within a season by column), then anyone not there yet by name
+export function memberOrder(chronicle, people = []) {
+  const order = [...OG];
+  for (const season of chronicle?.seasons || []) for (const column of season.plan?.people || [])
+    for (const p of SHARED_COLUMNS[column] || [personOfColumn(column)]) if (p && !order.includes(p)) order.push(p);
+  for (const p of [...people].sort((a, b) => a.localeCompare(b, 'de'))) if (!order.includes(p)) order.push(p);
+  return order;
+}
+export const memberNo = (person, order) => String(Math.max(0, order.indexOf(person)) + 1).padStart(3, '0');
 
 // the seasons before one, by the names the Börse and the Awards use ("Sommer 2026")
 const ORDER = ['Winter', 'Frühling', 'Sommer', 'Herbst'];
