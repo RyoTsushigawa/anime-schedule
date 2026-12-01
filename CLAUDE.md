@@ -18,3 +18,11 @@ GitHub flagged the repository as spam for two days at the end of November 2026, 
 - Bundle related changes into one PR instead of many small ones; don't open a PR for a single line when more is coming.
 - Don't push to a PR branch again and again while its checks run; finish, test locally, then push.
 - Scheduled jobs start from the Cloudflare helper's morning signal; GitHub's own timer is only a backup (`.github/workflows/signal-fallback.yml`). Add new jobs the same way and as rarely as their data needs.
+
+## Approach
+- Read existing files before writing. Don't re-read unless changed.
+- Thorough in reasoning, concise in output.
+- Skip files over 100KB unless required.
+- No sycophantic openers or closing fluff.
+- No emojis or em-dashes.
+- Do not guess APIs, versions, flags, commit SHAs, or package names. Verify by reading code or docs before asserting.
