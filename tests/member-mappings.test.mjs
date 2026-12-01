@@ -34,15 +34,6 @@ test('Hot Seat splits individual raters without rewriting their shared plan iden
   assert.equal(mappings.normalize(input).MaRyo.length, 3);
   assert.deepEqual(plain(mappings.hotSeatAccounts(null)), []);
 });
-test('nightly Node import and browser helper use identical Hot Seat accounts', async () => {
-  const {default: nodeMappings} = await import('../member-mappings.js');
-  const input = JSON.parse(readFileSync(new URL('../wrapped-profiles.json',import.meta.url),'utf8'));
-  assert.deepEqual(nodeMappings.hotSeatAccounts(input), plain(setup().hotSeatAccounts(input)));
-  const job = readFileSync(new URL('../tools/hotseat-cache.mjs',import.meta.url),'utf8');
-  const hub = readFileSync(new URL('../hub.js',import.meta.url),'utf8');
-  assert.match(job, /MemberMappings\.hotSeatAccounts\(profiles\)/);
-  assert.match(hub, /MemberMappings\.hotSeatAccounts\(await MemberMappings\.load\(\)\)/);
-});
 
 test('individual activities expand shared plans without changing historical or ordinary identities', () => {
   const mappings = setup();

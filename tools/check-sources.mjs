@@ -13,7 +13,7 @@ const first=await probe();
 const state=first==='down'?await probe():first;
 const outUrl=new URL('../source-health.json',import.meta.url);
 let prev=null;try{prev=JSON.parse(await readFile(outUrl,'utf8'));}catch{}
-// Avoid committing timestamp-only diffs when AniWorld stays up (Cloudflare Worker /source-health handles live 30-min checks).
+// Avoid committing timestamp-only diffs when AniWorld stays up (Cloudflare Worker /source-health handles live 2-hour checks).
 if(prev?.aniworld!==state||state==='down'){
   await writeFile(outUrl,JSON.stringify({checked:new Date().toISOString(),aniworld:state})+'\n');
 }
