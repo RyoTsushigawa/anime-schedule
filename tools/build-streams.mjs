@@ -152,7 +152,8 @@ const SEASONS_OUT = fileURLToPath(new URL('../seasons.json', import.meta.url));
 async function writeSeasons(bySeason) {
   let old = {};
   try { old = JSON.parse(await readFile(SEASONS_OUT, 'utf8')).seasons || {}; } catch {}
-  const seasons = {};
+  // (not "seasons": that is the function that lists which seasons to read)
+  const lists = {};
   // covers already found: this copy's and the published one's (a PC copy without covers must not drop them)
   let published = {};
   try { published = (await (await fetch('https://ryotsushigawa.github.io/anime-schedule/seasons.json?' + Date.now(), { signal: AbortSignal.timeout(20000) })).json()).seasons || {}; } catch {}
@@ -172,7 +173,7 @@ async function writeSeasons(bySeason) {
     const before = old[season]?.length || 0;
     if (cards.length * 2 < before) {
       console.log(`WARNING: ${season} has only ${cards.length} LiveChart entries (last time ${before}); kept the old list.`);
-      seasons[season] = old[season];
+      lists[season] = old[season];
     } else {
       if (refreshProviders && season === providerSeason) for (const card of cards) {
         const prior = knownById[String(card.list.livechartId)];
@@ -196,10 +197,10 @@ async function writeSeasons(bySeason) {
           card.list.woChecked = prior.woChecked || '';
         }
       }
-      seasons[season] = cards.map(c => c.list);
+      lists[season] = cards.map(c => c.list);
     }
   }
-  await writeFile(SEASONS_OUT, JSON.stringify({ generated: new Date().toISOString(), seasons }) + '\n');
+  await writeFile(SEASONS_OUT, JSON.stringify({ generated: new Date().toISOString(), seasons: lists }) + '\n');
   console.log(`Wrote ${Object.keys(bySeason).join(', ')} to seasons.json`);
 }
 
