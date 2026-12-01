@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, careerOf, assignTypes, stageOf, TYPES, TITLES, titlesFor, autoTitle, memberNo, seasonsBefore } from '../profil-core.mjs';
+import { peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, careerOf, assignTarot, rankOf, statsOf, TAROT, RESERVED, TITLES, titlesFor, autoTitle, memberNo, seasonsBefore } from '../profil-core.mjs';
 // Profiles: a profile is a person, never a shared column (MaRyo = Ryo and Marvin).
 const profiles = { MaRyo: [{ provider: 'anilist', name: 'RyoTsushigawa' }, { provider: 'anilist', name: 'MilkyWay95' }, { provider: 'mal', name: 'RyoTsushigawa' }], Rei: [{ provider: 'anilist', name: 'ReiAni' }] };
 test('MaRyo is two people with their own accounts and one shared column', () => {
@@ -59,22 +59,44 @@ test('career from the Season Chronicle: a shared column counts for both, "(feat 
   assert.deepEqual([c.Rei.alone, c.Rei.try, c.Rei.yes], [1, 1, 1]);
   assert.deepEqual([c.Belly.seasons, c.Belly.no, c.Belly.answers, c.Belly.yes], [2, 1, 2, 1], 'a "Default" cell is no answer');
 });
-test('watch types grow in stages and every type goes to one person only', () => {
-  const junkie = TYPES.find(t => t.id === 'junkie');
-  assert.deepEqual(stageOf(junkie, 20), { stage: 1, name: 'Binge Watcher', next: { name: 'Marathon Runner', need: 230 } }, 'below the first step it is still stage 1');
-  assert.deepEqual(stageOf(junkie, 260).stage, 2);
-  assert.deepEqual(stageOf(junkie, 900), { stage: 3, name: 'Anime Machine', next: null });
-  const career = (yes, late, seasons, alone = 0) => ({ seasons, yes, late, alone, no: 10, maybe: 2, try: 1, weekend: 3, elsewhere: 0, answers: yes + 13 });
-  const data = {
-    A: { career: career(300, 40, 10) }, B: { career: career(310, 41, 11) }, C: { career: career(20, 0, 1, 15) },
-    D: { career: null, anilist: { count: 900, meanScore: 70, minutes: 300000, genres: { Romance: 400 } } },
-    E: { career: null, anilist: { count: 400, meanScore: 60, minutes: 90000, genres: { Romance: 10 } } } };
-  const out = assignTypes(data);
-  const all = Object.values(out).flat().map(t => t.id);
-  assert.equal(new Set(all).size, all.length, 'no type twice');
-  for (const [p, types] of Object.entries(out)) assert.equal(types.length, 2, p + ' has two types');
-  assert.ok(out.C.some(t => t.id === 'solo'), 'the only one watching alone is the lone wolf');
-  assert.deepEqual(assignTypes(data), out, 'the same for everyone who looks');
+test('career compares each answer with the group: against the majority, with it, together', () => {
+  const show = m => ({ time: '20:00', weekday: 'mi', m });
+  const c = careerOf({ seasons: [{ key: 'fall-2026', plan: { people: ['A', 'B', 'C', 'D', 'E'], shows: [
+    show(['yes', 'no', 'no', 'no', 'no']),
+    show(['yes', 'yes', 'yes', 'yes', 'no']),
+    show(['no', 'no', 'no', 'yes', 'default'])] } }] });
+  assert.equal(c.A.contrarian, 1, 'Ja where the others say Nein');
+  assert.equal(c.A.shared, 1, 'Ja with at least three others');
+  assert.equal(c.A.consensus, 2, 'with the majority twice');
+  assert.equal(c.D.consensus, 2, 'Nein with the majority, Ja with the majority, Ja against it');
+});
+test('tarot: one card per person, never twice, ranks E to S; Ryo keeps The Emperor', () => {
+  assert.deepEqual(rankOf([5, 10, 20, 40, 80], 0), { rank: 'E', next: { rank: 'D', need: 5 } });
+  assert.deepEqual(rankOf([5, 10, 20, 40, 80], 25), { rank: 'B', next: { rank: 'A', need: 15 } });
+  assert.deepEqual(rankOf([5, 10, 20, 40, 80], 99), { rank: 'S', next: null });
+  assert.equal(new Set(TAROT.map(c => c.no)).size, TAROT.length);
+  for (const gendered of [2, 3, 12]) assert.ok(!TAROT.some(c => c.no === gendered), 'no gendered cards besides the reserved Emperor');
+  const career = (yes, late, alone, seasons) => ({ seasons, yes, late, alone, no: 40, maybe: 5, try: 2, weekend: 10, elsewhere: 1, answers: yes + 48,
+    contrarian: 2, consensus: 30, shared: 10, perSeason: Object.fromEntries(Array.from({ length: seasons }, (_, i) => ['s' + i, Math.round(yes / seasons)])) });
+  const data = { Ryo: { career: career(400, 8, 17, 21) }, A: { career: career(300, 60, 5, 10) }, B: { career: career(310, 2, 60, 11) },
+    C: { career: career(50, 1, 1, 3), anilist: { count: 900, meanScore: 80, statuses: { COMPLETED: 800, DROPPED: 5 }, tags: { Isekai: 120 } } },
+    D: { career: career(60, 0, 0, 3), anilist: { count: 400, meanScore: 55, statuses: { COMPLETED: 200, DROPPED: 120 }, tags: { Isekai: 3 } } } };
+  const out = assignTarot(data);
+  assert.equal(out.Ryo.id, 'emperor', 'Ryo holds The Emperor, whatever the numbers say');
+  const ids = Object.values(out).map(c => c.id);
+  assert.equal(new Set(ids).size, ids.length, 'no card twice');
+  assert.equal(Object.keys(out).length, 5, 'everyone gets a card');
+  // the one clearly ahead on a measure gets its card (here: by far the most alone)
+  const solo = { ...data, E: { career: { ...career(100, 0, 90, 5), alone: 90 } } };
+  assert.equal(assignTarot(solo).E.id, 'hermit');
+  assert.deepEqual(assignTarot(data), out, 'the same for everyone who looks');
+  assert.ok(Object.values(assignTarot({ A: data.A, B: data.B }, RESERVED)).every(c => c.id !== 'emperor'), 'The Emperor is never handed out by the numbers');
+});
+test('stats: six values from E to S, missing data stays empty', () => {
+  const st = statsOf({ career: { seasons: 10, yes: 200, no: 300, answers: 500 }, anilist: { count: 100, genres: { Action: 40, Comedy: 30, Drama: 20, Romance: 16, Sports: 2 } }, behind: 2, now: 25 });
+  assert.deepEqual(st, { stamina: 'B', tempo: 'A', spectrum: 'D', loyalty: 'B', taste: 'A', momentum: 'A' });
+  assert.deepEqual(statsOf({}), { stamina: null, tempo: null, spectrum: null, loyalty: null, taste: null, momentum: null });
+  assert.equal(statsOf({ behind: 0 }).tempo, 'S', 'nothing open is the best tempo');
 });
 test('titles: free ones, earned ones, and the hardest earned one without a choice', () => {
   assert.ok(!TITLES.some(t => /Ceddl/.test(t.name)));
@@ -85,8 +107,7 @@ test('titles: free ones, earned ones, and the hardest earned one without a choic
   assert.equal(autoTitle({ seasons: 1, yes: 4 }), null);
   assert.equal(autoTitle({ seasons: 16, yes: 120 }).name, 'Sensei');
   assert.equal(autoTitle({ seasons: 16, yes: 450 }).name, 'Final Boss');
-  assert.equal(autoTitle({ seasons: 16, yes: 450, og: true }).name, 'OG', 'the first four show OG');
-  assert.ok(!titlesFor({ seasons: 20, yes: 900 }).find(t => t.id === 'og').open, 'no one else becomes OG');
+  assert.ok(!TITLES.some(t => t.id === 'og'), 'OG is the seal on the photo, not a title');
 });
 test('the seasons before, by the Börse and Awards names', () => {
   assert.deepEqual(seasonsBefore('Herbst 2026', 4), ['Sommer 2026', 'Frühling 2026', 'Winter 2026', 'Herbst 2025']);
