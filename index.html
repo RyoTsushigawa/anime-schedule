@@ -342,21 +342,24 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <div class="away-head"><b id="awayTitle" title="Bleibt bei einer Serie höchstens eine Person übrig, setzt sie an dem Tag aus.">Abwesenheiten</b><button value="cancel" class="round" aria-label="Schließen">✕</button></div>
 <div class="away-tabbar"><div class="away-tabs" role="tablist" aria-label="Abwesenheiten">
 <button type="button" id="awayTabCalendar" role="tab" aria-selected="true" aria-controls="awayCalendarPanel">Kalender</button>
-<button type="button" id="awayTabRecurring" role="tab" aria-selected="false" aria-controls="awayRecurringPanel">Wiederkehrend</button>
+<button type="button" id="awayTabRecurring" role="tab" aria-selected="false" aria-controls="awayRecurringPanel"><span class="away-long">Wiederkehrend</span><span class="away-short">Regelmäßig</span></button>
 <button type="button" id="awayTabWeek" role="tab" aria-selected="false" aria-controls="awayWeekPanel">Woche</button>
 </div><select id="awayWho" class="pill away-who-filter" aria-label="Einträge zeigen von"><option value="">Alle Personen</option></select></div>
 <div id="awayCalendarPanel" class="away-panel" role="tabpanel" aria-labelledby="awayTabCalendar">
 <div class="away-nav"><button type="button" id="awayPrev" class="round" aria-label="Voriger Monat"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b id="awayMonth" aria-live="polite"></b><button type="button" id="awayToday" class="pill" title="Zum aktuellen Monat springen">Heute</button><button type="button" id="awayNext" class="round" aria-label="Nächster Monat"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <div id="awayGrid" class="away-grid" role="group" aria-label="Kalendertage"></div>
-<div class="away-legend" aria-label="Legende"><span><i class="away-legend-dot"></i> Ganzer Tag</span><span><i class="away-legend-part"></i> Ab / bis</span><span><i class="away-legend-maybe"></i> Spontan da</span></div>
+<div class="away-legend" aria-label="Legende"><span><i class="away-legend-dot"></i> Ganzer Tag</span><span><i class="away-legend-part"></i> Später da / früher weg</span><span><i class="away-legend-maybe"></i> Spontan da</span></div>
 <div id="awayHint" class="away-hint" role="status" aria-live="polite"></div>
 <div id="awayEditor" class="away-editor" hidden>
 <b id="awayRange"></b>
-<div id="awayMode" class="segmented soft away-mode"><button type="button" data-mode="day">Ganzer Tag</button><button type="button" data-mode="from">Ab …</button><button type="button" data-mode="until">Bis …</button><button type="button" data-mode="maybe" title="Nicht mit einplanen, kommt aber vielleicht dazu">Spontan da</button><button type="button" data-mode="shows" title="Nur bei bestimmten Folgen dieses Tages nicht dabei">Nur Folgen</button></div>
+<div id="awayMode" class="segmented soft away-mode"><button type="button" data-mode="day">Ganzer Tag</button><button type="button" data-mode="from">Früher weg</button><button type="button" data-mode="until">Komme später</button><button type="button" data-mode="maybe" title="Nicht mit einplanen, kommt aber vielleicht dazu">Spontan da</button><button type="button" data-mode="shows" title="Nur bei bestimmten Folgen dieses Tages nicht dabei">Nur Folgen</button></div>
+<div id="awayEps" class="away-eps" hidden></div>
 <label id="awayTime" class="away-time" hidden>Uhrzeit <input id="awayClock" type="time" value="21:00" step="900"></label>
 <div id="awayPeople" class="day-absent"></div>
 <div id="awayShows" class="away-shows" role="group" aria-label="Bei welchen Folgen nicht dabei" hidden></div>
 <label class="away-reason"><span>Grund <small>(optional)</small></span><input id="awayReason" class="pill" type="text" maxlength="60" placeholder="z. B. Urlaub" autocomplete="off" spellcheck="true"></label>
+<div id="awayReasons" class="away-reasons" role="group" aria-label="Grund antippen"></div>
+<label id="awayWeeklyBox" class="away-weekly" hidden><span id="awayWeeklyText">Jede Woche</span><input id="awayWeekly" type="checkbox" role="switch"></label>
 <div id="awayAffected" class="away-affected" role="status"></div>
 <div class="dlg-row"><button type="button" id="awaySave" class="pill primary">Speichern</button></div>
 </div>
@@ -367,7 +370,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <div id="awayWeekPanel" class="away-panel" role="tabpanel" aria-labelledby="awayTabWeek" hidden>
 <div class="away-nav"><button type="button" id="awayWeekPrev" class="round" aria-label="Vorige Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b id="awayWeekTitle" aria-live="polite"></b><button type="button" id="awayWeekNext" class="round" aria-label="Nächste Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <div class="away-week-scroll"><table id="awayWeek" class="away-week"></table></div>
-<div class="away-legend" aria-label="Legende"><span><b class="aw-free">✓</b> da</span><span><b class="aw-off">✕</b> ganzer Tag weg</span><span><b class="aw-part">ab/bis</b> teilweise</span><span><b class="aw-maybe">?</b> spontan da</span></div>
+<div class="away-legend" aria-label="Legende"><span><b class="aw-off">✕</b> ganzer Tag weg</span><span><b class="aw-part">da ab / weg ab</b> teilweise</span><span><b class="aw-maybe">?</b> spontan da</span><span id="awayWeekTip">In deiner Zeile antippen: weg · spontan · wieder da</span></div>
 </div>
 <div id="awayRecurringPanel" class="away-panel" role="tabpanel" aria-labelledby="awayTabRecurring" hidden>
 <ul id="repList" class="away-list"></ul>
@@ -375,7 +378,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <div class="away-list-heading"><b id="repFormTitle">Neue Wiederholung</b><button type="button" id="repCancel" class="pill" hidden>Abbrechen</button></div>
 <div class="rep-field"><span>Wer</span><div id="repPeople" class="day-absent"></div></div>
 <div class="rep-field"><span>Wann</span><div><button type="button" id="repDaily" class="pill" aria-pressed="false">Täglich</button><div id="repWeekdays" class="rep-weekdays" role="group" aria-label="Wochentage"></div></div></div>
-<div class="rep-field"><span>Wie</span><div id="repMode" class="segmented soft away-mode"><button type="button" data-mode="day">Ganzer Tag</button><button type="button" data-mode="from">Ab …</button><button type="button" data-mode="until">Bis …</button><button type="button" data-mode="maybe" title="Nicht mit einplanen, kommt aber vielleicht dazu">Spontan da</button></div></div>
+<div class="rep-field"><span>Wie</span><div id="repMode" class="segmented soft away-mode"><button type="button" data-mode="day">Ganzer Tag</button><button type="button" data-mode="from">Früher weg</button><button type="button" data-mode="until">Komme später</button><button type="button" data-mode="maybe" title="Nicht mit einplanen, kommt aber vielleicht dazu">Spontan da</button></div></div>
 <label id="repTime" class="away-time" hidden>Uhrzeit <input id="repClock" type="time" value="21:00" step="900"></label>
 <div class="rep-dates"><label>Ab <input id="repFrom" type="date"></label><label class="rep-open"><input type="checkbox" id="repOpen" checked> Ohne Ende</label><label id="repUntilBox" hidden>Bis <input id="repUntil" type="date"></label></div>
 <div id="repSummary" class="away-hint" role="status" aria-live="polite"></div>

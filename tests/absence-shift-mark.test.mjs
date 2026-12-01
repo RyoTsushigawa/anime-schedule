@@ -16,12 +16,12 @@ test('from the Schichtplan: "bis 22:00" with a "Schicht" mark, and "aus dem Schi
   const p = await open([{ day: '2026-10-29', people: ['Belly'], until: '22:00' }, { day: '2026-10-30', people: ['MaRyo'], until: '22:00' }], plan);
   try {
     const rows = [...p.$('awayList').querySelectorAll('li')].map(li => li.textContent);
-    assert.ok(rows.some(t => /Belly.*29\. Okt\. · bis 22:00 · aus dem Schichtplan/.test(t)), rows.join(' | '));
-    assert.ok(rows.some(t => /MaRyo.*30\. Okt\. · bis 22:00/.test(t) && !/Schichtplan/.test(t)), rows.join(' | '));
+    assert.ok(rows.some(t => /Belly.*29\. Okt\. · da ab 22:00 · aus dem Schichtplan/.test(t)), rows.join(' | '));
+    assert.ok(rows.some(t => /MaRyo.*30\. Okt\. · da ab 22:00/.test(t) && !/Schichtplan/.test(t)), rows.join(' | '));
     await p.click(p.$('awayTabWeek'));
     const shift = p.$('awayWeek').querySelector('.aw-shift');
     assert.ok(shift, 'the Schichtplan day is marked');
-    assert.match(shift.textContent, /bis 22:00\s*Schicht/);
+    assert.match(shift.textContent, /da ab 22:00\s*Schicht/);
     assert.match(shift.title, /aus dem Schichtplan/);
     assert.equal(p.$('awayWeek').querySelectorAll('.aw-shift').length, 1);
   } finally { p.close(); }
