@@ -65,22 +65,38 @@ test('Jede Woche: one day becomes a weekly rule from that day on', async () => {
   } finally { p.close(); }
 });
 
-test('Woche: a tap in your own row switches the day: weg, spontan da, wieder da', async () => {
+test('Woche: a tap in your own row opens a menu: weg, spontan da, da, später da / früher weg by episode', async () => {
   const p = await page({ ownPerson: 'Belly' });
   try {
     p.window.Element.prototype.scrollIntoView = () => {};
     await p.click(p.$('awayButton'));
     await p.click(p.$('awayTabWeek'));
-    const cell = () => p.$('awayWeek').querySelector('[data-aw-tap="2026-10-30"]');
+    const day = p.run("Array.from({length:4},(_, i)=>addDay('2026-10-29', i)).find(d => dayShows(d).some(s => /^\\d\\d:\\d\\d$/.test(s.time)))");
+    assert.ok(day, 'a coming day with episodes');
+    const cell = () => p.$('awayWeek').querySelector(`[data-aw-tap="${day}"]`);
     assert.ok(cell(), 'own row, a coming day');
     assert.equal(p.$('awayWeek').querySelector('tr.aw-mine th').textContent, 'Belly');
     assert.equal(p.$('awayWeek').querySelector('[data-aw-tap="2026-10-26"]'), null, 'past days stay');
-    const state = () => p.state.delayPosts.at(-1).absent.filter(x => x.day === '2026-10-30');
-    await p.click(cell(), 300);
-    assert.deepEqual(state(), [{ day: '2026-10-30', people: ['Belly'] }]);
-    await p.click(cell(), 300);
-    assert.deepEqual(state(), [{ day: '2026-10-30', people: ['Belly'], maybe: true }]);
-    await p.click(cell(), 300);
+    const state = () => p.state.delayPosts.at(-1).absent.filter(x => x.day === day);
+    const pick = async sel => { await p.click(cell()); assert.ok(p.$('awayWeekMenu'), 'the menu opens'); await p.click(p.$('awayWeekMenu').querySelector(sel), 300); };
+    await p.click(cell());
+    assert.equal(p.$('awayWeekMenu').querySelector('[data-aw-set=""]').getAttribute('aria-pressed'), 'true', 'Da is pressed');
+    await p.click(cell());
+    assert.equal(p.$('awayWeekMenu'), null, 'a second tap closes it');
+    await pick('[data-aw-set="day"]');
+    assert.deepEqual(state(), [{ day, people: ['Belly'] }]);
+    assert.equal(p.$('awayWeekMenu'), null, 'closed after the choice');
+    await pick('[data-aw-set="maybe"]');
+    assert.deepEqual(state(), [{ day, people: ['Belly'], maybe: true }]);
+    await pick('[data-aw-set="until"]');
+    const time = state()[0].until;
+    assert.match(time, /^\d\d:\d\d$/);
+    await p.click(cell());
+    assert.equal(p.$('awayWeekMenu').querySelector(`[data-aw-set="until"][data-aw-time="${time}"]`).getAttribute('aria-pressed'), 'true');
+    await p.click(p.$('awayWeekMenu').querySelector('[data-aw-set="from"]'), 300);
+    assert.match(state()[0].from, /^\d\d:\d\d$/);
+    assert.equal(state()[0].until, undefined);
+    await pick('[data-aw-set=""]');
     assert.deepEqual(state(), []);
   } finally { p.close(); }
 });

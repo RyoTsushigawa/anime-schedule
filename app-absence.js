@@ -347,6 +347,7 @@ fetch('shift-plan.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null
 }).catch(() => {});
 const fromShift = (p, day, until) => !!until && shiftMarks.get(p + '|' + day) === until;
 function drawAwayWeek() {
+closeWeekMenu();
 const monday = isoDay(weekStart(awayCal.weekOffset || 0));
 const days = Array.from({ length: 7 }, (_, i) => addDay(monday, i)), today = isoDay(new Date());
 $('awayWeekTitle').textContent = `${shortDate(days[0])} – ${shortDate(days[6])}`;
@@ -375,8 +376,8 @@ const dayHead = d => {
 $('awayWeek').innerHTML = `<thead><tr><th></th>${days.map(d => `<th${d === today ? ' class="aw-today"' : ''}>${dayHead(d)}</th>`).join('')}</tr></thead>`
   + `<tbody>${people.map(p => `<tr${p === mine ? ' class="aw-mine"' : ''}><th><span class="away-who" style="${personStyle(p)}">${esc(p)}</span></th>${days.map(d => {
     const html = cell(p, d);
-    // your own row: a tap switches the day (da, weg, spontan da); past days and timed ones stay as they are
-    return p === mine && d >= today && !/aw-part/.test(html) ? html.replace('<td ', `<td data-aw-tap="${d}" tabindex="0" role="button" `) : html;
+    // your own row: a tap opens the day's menu; past days, the shift plan's and "Folgen" days stay as they are
+    return p === mine && d >= today && !/aw-shift|aw-shows/.test(html) ? html.replace('<td ', `<td data-aw-tap="${d}" tabindex="0" role="button" `) : html;
   }).join('')}</tr>`).join('')}</tbody>`;
 $('awayWeekTip').hidden = !mine;
 }
@@ -511,7 +512,10 @@ const state = on === days.length && on ? 'true' : on ? 'mixed' : p === awayCal.m
 return `<button type="button" class="pill" data-away="${esc(p)}" data-away-original="${on === days.length && on ? 'true' : 'false'}" aria-pressed="${state}" style="${personStyle(p)}">${esc(p)}</button>`;
 }).join('');
 drawAwayShows(days[0]);
+markAwayWho();
 }
+// phones: reason and "Jede Woche" only once someone is chosen (style.css)
+const markAwayWho = () => $('awayEditor').classList.toggle('no-who', !$('awayPeople').querySelector('[data-away][aria-pressed="true"]'));
 // Früher weg / Komme später: the day's episodes to pick instead of typing a time ("andere Zeit" shows the field)
 const AWAY_REASONS = ['Arbeit', 'Unterwegs', 'Familie', 'Krank', 'Urlaub'];
 const AWAY_WEEKDAY_NAMES = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
@@ -811,19 +815,71 @@ $('awayReasons').addEventListener('click', e => {
   const r = e.target.closest('[data-away-reason]')?.dataset.awayReason;
   if (r) $('awayReason').value = $('awayReason').value === r ? '' : r;
 });
-// Woche: a tap on a day of your own row switches it at once: da → weg → spontan da → da
-function tapWeek(day) {
-  const me = ownPerson(), now = absencesForDay(day).find(x => x.people?.includes(me));
-  if (now?.rule) { $('awayMsg').textContent = 'Das ist eine Wiederholung: unter „Wiederkehrend“ ändern.'; return; }
-  const mode = !now ? 'day' : !now.maybe ? 'maybe' : null, list = absencesForDay(day);
+// Woche: a tap on a day of your own row opens a small menu: weg, spontan da, da, or an episode to come later / leave earlier
+function setWeekDay(day, mode, time = null) {
+  const me = ownPerson(), list = absencesForDay(day);
   // (the whole day's list with the rules' days in it: splitAway keeps everyone else's as they are)
-  const next = mode === 'day' ? withAway(list, [day], [me], 'day', null) : mode === 'maybe' ? withAway(list, [day], [me], 'maybe', true)
+  const next = mode ? withAway(list, [day], [me], mode, mode === 'maybe' ? true : time)
     : list.map(x => ({ ...x, people: (x.people || []).filter(p => p !== me) })).filter(x => x.people.length);
-  storeAway(splitAway(next, [day]), [day], `${me}, ${shortDate(day)}: ${mode === 'day' ? 'weg' : mode === 'maybe' ? 'spontan da' : 'wieder da'}.`);
+  const said = { day: 'weg', maybe: 'spontan da', from: `weg ab ${time}`, until: `da ab ${time}` }[mode] || 'da';
+  closeWeekMenu();
+  storeAway(splitAway(next, [day]), [day], `${me}, ${shortDate(day)}: ${said}.`);
 }
+function closeWeekMenu() {
+  $('awayWeekMenu')?.remove();
+  $('awayWeek').querySelector('td.aw-open')?.classList.remove('aw-open');
+}
+function openWeekMenu(day, td) {
+  const me = ownPerson(), now = absencesForDay(day).find(x => x.people?.includes(me));
+  const reopen = td.classList.contains('aw-open');
+  closeWeekMenu();
+  if (reopen) return;
+  if (now?.rule) { $('awayMsg').textContent = 'Das ist eine Wiederholung: unter „Wiederkehrend“ ändern.'; return; }
+  let eps = [];
+  try { eps = dayShows(day).filter(s => /^\d\d:\d\d$/.test(s.time)).sort((a, b) => a.time.localeCompare(b.time)); } catch {}
+  // one chip per start time (the shows starting then in its tooltip)
+  eps = eps.reduce((out, s) => { const at = out.find(x => x.time === s.time); if (at) at.title += ', ' + s.title; else out.push({ ...s }); return out; }, []);
+  const state = !now ? '' : now.maybe ? 'maybe' : now.from ? 'from' : now.until ? 'until' : 'day';
+  const btn = (attrs, label, on, title = '') => `<button type="button" class="pill" ${attrs} aria-pressed="${on}"${title ? ` title="${esc(title)}"` : ''}>${label}</button>`;
+  const epRow = (mode, label) => !eps.length ? '' : `<small>${label}</small><div class="aw-menu-row">${eps.map(s => btn(`data-aw-set="${mode}" data-aw-time="${esc(s.time)}"`, esc(s.time), state === mode && now[mode] === s.time, s.title)).join('')}</div>`;
+  const menu = document.createElement('div');
+  menu.id = 'awayWeekMenu';
+  menu.className = 'aw-menu';
+  menu.setAttribute('role', 'dialog');
+  menu.setAttribute('aria-label', `${me}, ${shortDate(day)}`);
+  menu.dataset.day = day;
+  menu.innerHTML = `<b>${esc(me)} · ${esc(shortDate(day))}</b><div class="aw-menu-row aw-menu-main">${btn('data-aw-set="day"', 'Weg', state === 'day')}${btn('data-aw-set="maybe"', 'Spontan da', state === 'maybe')}${btn('data-aw-set=""', 'Da', !state)}</div>`
+    + epRow('until', 'Komme später: ab welcher Folge?') + epRow('from', 'Früher weg: ab welcher Folge?');
+  td.classList.add('aw-open');
+  const panel = $('awayWeekPanel');
+  panel.append(menu);
+  // inside the panel, next to the cell; above it where there is no room below, never past the panel's edges
+  const box = panel.getBoundingClientRect(), cell = td.getBoundingClientRect();
+  const w = menu.offsetWidth, h = menu.offsetHeight;
+  const left = Math.max(0, Math.min(cell.left - box.left + cell.width / 2 - w / 2, panel.clientWidth - w));
+  const below = cell.bottom - box.top + 6, above = cell.top - box.top - h - 6;
+  menu.style.left = left + 'px';
+  menu.style.top = (below + h <= panel.clientHeight || above < 0 ? below : above) + 'px';
+  menu.scrollIntoView?.({ block: 'nearest' });
+  menu.querySelector('[aria-pressed="true"]')?.focus() || menu.querySelector('button')?.focus();
+}
+$('awayWeekPanel').addEventListener('click', e => {
+  const set = e.target.closest('#awayWeekMenu [data-aw-set]');
+  if (set) { setWeekDay($('awayWeekMenu').dataset.day, set.dataset.awSet || null, set.dataset.awTime || null); return; }
+  if (!e.target.closest('#awayWeekMenu, [data-aw-tap]')) closeWeekMenu();
+});
+$('awayWeekPanel').addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('awayWeekMenu')) {
+    e.preventDefault(); e.stopPropagation();
+    const day = $('awayWeekMenu').dataset.day;
+    closeWeekMenu();
+    $('awayWeek').querySelector(`[data-aw-tap="${day}"]`)?.focus();
+  }
+});
 $('awayWeek').addEventListener('click', e => {
 const jump = e.target.closest('[data-aw-jump]')?.dataset.awJump;
 if (jump) {
+  closeWeekMenu();
   awayCal.month = jump.slice(0, 7);
   awayCal.start = jump;
   awayCal.end = null;
@@ -831,13 +887,13 @@ if (jump) {
   showAwayTab('calendar');
   return;
 }
-const d = e.target.closest('[data-aw-tap]')?.dataset.awTap;
-if (d) tapWeek(d);
+const td = e.target.closest('[data-aw-tap]');
+if (td) openWeekMenu(td.dataset.awTap, td);
 });
-$('awayWeek').addEventListener('keydown', e => { const d = e.target.closest?.('[data-aw-tap]')?.dataset.awTap; if (d && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapWeek(d); } });
+$('awayWeek').addEventListener('keydown', e => { const td = e.target.closest?.('[data-aw-tap]'); if (td && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openWeekMenu(td.dataset.awTap, td); } });
 $('awayPeople').addEventListener('click', e => {
 const b = e.target.closest('[data-away]');
-if (b) { awayCal.me = null; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); if (awayCal.mode === 'shows') drawAwayShows(selectedDays()[0]); }
+if (b) { awayCal.me = null; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); markAwayWho(); if (awayCal.mode === 'shows') drawAwayShows(selectedDays()[0]); }
 });
 $('awaySave').onclick = () => {
 const days = selectedDays();

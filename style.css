@@ -2414,3 +2414,28 @@ button.icon > svg, .round > svg { display: block; }
 .away-dots i.rec { opacity: .5; }
 .away-dots i.rec.match { opacity: 1; }
 .away-dots i.rec.dim { opacity: .22; }
+/* Woche: the menu of a day in your own row (stays inside the panel, above the cell where there is no room below) */
+#awayWeekPanel { position: relative; }
+.aw-menu { position: absolute; z-index: 5; width: min(270px, 100%); box-sizing: border-box; display: grid; gap: 7px; padding: 11px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 40px rgba(0, 0, 0, .45); }
+.aw-menu b { font-size: 13px; }
+.aw-menu small { color: var(--muted); font-size: 11.5px; }
+.aw-menu-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.aw-menu-row .pill { min-height: 30px; padding: 4px 10px; font-size: 12.5px; white-space: nowrap; }
+.aw-menu-main .pill { flex: 1 1 auto; padding-inline: 8px; }
+.aw-menu .pill[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--card)); color: var(--text); }
+.away-week td.aw-open { box-shadow: inset 0 0 0 2px var(--accent); }
+/* Phones: the ways to be away in two roomy rows instead of one squeezed strip; reason and "Jede Woche" once someone is chosen */
+@media (max-width: 600px) {
+  .away-mode { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; border-radius: 14px; padding: 3px; }
+  .away-mode button { grid-column: span 2; min-height: 36px; padding: 6px 4px; border-radius: 11px; font-size: 12.5px; }
+  .away-mode button:nth-child(n+4) { grid-column: span 3; }
+  #repMode { grid-template-columns: repeat(2, 1fr); }
+  #repMode button { grid-column: auto; }
+  .away-editor.no-who :is(.away-reason, .away-reasons, .away-weekly) { display: none; }
+}
+/* Schnee: a snowflake next to the accent colours (December only) */
+.snow-swatch { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 4px; border-radius: 50%; border: 1px solid var(--line); color: var(--muted); cursor: pointer; }
+.snow-swatch[hidden] { display: none; }
+.snow-swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.snow-swatch:has(input:checked) { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--card)); }
+.snow-swatch:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
