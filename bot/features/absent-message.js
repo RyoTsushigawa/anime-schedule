@@ -126,6 +126,21 @@ async function enter(person, day, from = null, until = null, today = todayKey(),
 	};
 }
 
+async function dailyAway(interaction, day) {
+	const today = todayKey();
+	await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+	if (day !== today) return interaction.editReply({ ...quiet, content: `Dieser Tagesplan ist von ${label(day)}. Für heute den neuen Post nehmen oder /abwesend.` });
+	try {
+		const people = await knownPeople();
+		const person = personFor(people, [interaction.member?.displayName, interaction.user?.globalName, interaction.user?.username]);
+		if (!person) {
+			if (!people.length) return interaction.editReply({ ...quiet, content: 'Die Namen der Gruppe ließen sich gerade nicht laden. Gleich nochmal versuchen oder /abwesend nehmen.' });
+			return interaction.editReply({ ...quiet, content: 'Wer bist du? Für heute als abwesend eintragen:', components: buttons(people.slice(0, 25).map(p => button(`${PREFIX}pick:${day}::${p}`, p))) });
+		}
+		await interaction.editReply(await enter(person, day, null, null, today));
+	} catch (e) { await interaction.editReply({ ...quiet, content: `Nicht gespeichert: ${e.message}` }); }
+}
+
 export default [{
 	data: { name: 'Abwesend eintragen', type: ApplicationCommandType.Message },
 	buttonPrefix: PREFIX,
@@ -150,6 +165,8 @@ export default [{
 	async button(interaction) {
 		const parts = interaction.customId.split(':');
 		const action = parts[1];
+		// "Heute raus" under the daily post: enters whoever clicks, answered only for them (the post stays as it is)
+		if (action === 'daily') return dailyAway(interaction, parts[2]);
 		await interaction.deferUpdate();
 		try {
 			if (action === 'pick') {

@@ -2,7 +2,8 @@
 // button on a day heading writes it. The page itself builds the message (Guckplan, AniList, moves,
 // delays), so this opens the live site in a headless browser instead of copying its logic.
 //
-//   node tools/discord-daily.mjs            posts now to the webhook in DISCORD_WEBHOOK
+//   node tools/discord-daily.mjs            posts now: as the bot (DISCORD_BOT_TOKEN, with a "Heute raus" button) into
+//                                           the channel of DISCORD_WEBHOOK, else through that webhook
 //   node tools/discord-daily.mjs --dry-run  only prints the message
 //   node tools/discord-daily.mjs --update   after a change to the plan (moves.json, nicknames.json): edits
 //                                           today's post so it shows the current plan; no new message, no ping
@@ -75,6 +76,20 @@ async function pin(channel, id) {
     if (note) await bot('DELETE', `/channels/${channel}/messages/${note.id}`);
     return note ? 'pinned, pin notice removed' : 'pinned (no pin notice found)';
   } catch (e) { return 'not pinned: ' + e.message; }
+}
+// "Heute raus" under the post: only a message the bot itself sent can carry a button the bot answers
+// (bot/features/absent-message.js, custom_id absmsg:daily:<day>). The bot posts into the webhook's channel;
+// without its token, or when Discord refuses, the webhook posts as before (without the button).
+const awayButton = day => [{ type: 1, components: [{ type: 2, style: 2, label: 'Heute raus', custom_id: 'absmsg:daily:' + day }] }];
+async function botSend(method, path, body) {
+  const res = await fetch(API + path, { method, headers: { Authorization: `Bot ${botToken}`, 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/RyoTsushigawa/anime-schedule, 1)' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(`${method} ${path.replace(/\d{15,}/g, '…')}: Discord answered ${res.status} ${(await res.text()).slice(0, 160)}`);
+  return res.json();
+}
+async function webhookChannel() {
+  const res = await fetch(webhook);
+  if (!res.ok) throw new Error('webhook answered ' + res.status);
+  return (await res.json()).channel_id;
 }
 async function unpin(channel, id) {
   if (!botToken || !channel || !id) return '';
@@ -220,15 +235,23 @@ try {
       process.exit(0);
     }
     // an edit never pings, so nobody is notified twice
-    if (posted.text !== message) await send(editUrl(webhook, posted.id), 'PATCH', message, { parse: [] });
+    if (posted.text !== message) {
+      if (posted.via === 'bot') await botSend('PATCH', `/channels/${posted.channel}/messages/${posted.id}`, { content: message, allowed_mentions: { parse: [] } });
+      else await send(editUrl(webhook, posted.id), 'PATCH', message, { parse: [] });
+    }
     writeFileSync(POST_FILE, JSON.stringify({ ...posted, text: message, shows: today.shows, edited: new Date().toISOString() }, null, 1) + '\n');
     console.log(posted.text !== message ? "Edited today's post." : "Updated today's schedule metadata.");
     process.exit(0);
   }
 
   // role pings (e.g. Sophie's) go through, @everyone/@here never
-  const sent = await send(webhook + (webhook.includes('?') ? '&' : '?') + 'wait=true', 'POST', message, { parse: ['roles', 'users'] });
-  writeFileSync(POST_FILE, JSON.stringify({ date: todayIso, id: sent.id, channel: sent.channel_id, text: message, shows: today.shows }, null, 1) + '\n');
+  let sent = null, via = 'webhook';
+  if (botToken) try {
+    sent = await botSend('POST', `/channels/${await webhookChannel()}/messages`, { content: message, allowed_mentions: { parse: ['roles', 'users'] }, components: awayButton(todayIso) });
+    via = 'bot';
+  } catch (e) { console.log('Bot post failed, the webhook posts instead (no "Heute raus" button): ' + e.message); }
+  sent ||= await send(webhook + (webhook.includes('?') ? '&' : '?') + 'wait=true', 'POST', message, { parse: ['roles', 'users'] });
+  writeFileSync(POST_FILE, JSON.stringify({ date: todayIso, id: sent.id, channel: sent.channel_id, via, text: message, shows: today.shows }, null, 1) + '\n');
   // the new post is pinned, the one from the day before is let go
   const pinned = await pin(sent.channel_id, sent.id);
   console.log('Pin: ' + pinned);

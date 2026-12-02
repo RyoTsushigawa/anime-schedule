@@ -59,3 +59,19 @@ test('unknown writer: the group\'s names to pick from, then saved for that perso
 test('it is a message command (right-click › Apps), without description or options', () => {
   assert.deepEqual(feature.data, { name: 'Abwesend eintragen', type: 3 });
 });
+test('"Heute raus" under the daily post: whoever clicks is away today, answered only for them; an old post says so', async () => {
+  const day = todayKey();
+  let deferred = null, updated = false;
+  const i = { ...interaction(), customId: 'absmsg:daily:' + day, user: { username: 'bellyboy', globalName: 'Belly' }, member: { displayName: 'Belly' },
+    deferReply: async o => { deferred = o; }, deferUpdate: async () => { updated = true; } };
+  await feature.button(i);
+  assert.equal(deferred?.flags, 64, 'a private answer');
+  assert.equal(updated, false, 'the daily post itself stays as it is');
+  assert.ok(saved.at(-1).absent.some(x => x.day === day && x.people.includes('Belly') && !x.from && !x.until && !x.maybe), 'Belly away all day');
+  assert.match(i.replies[0].content, /Belly\*\* ist abwesend: heute/);
+  const before = saved.length;
+  const old = { ...interaction(), customId: 'absmsg:daily:2000-01-02', user: { username: 'bellyboy' }, member: { displayName: 'Belly' } };
+  await feature.button(old);
+  assert.equal(saved.length, before, 'nothing saved from yesterday\'s post');
+  assert.match(old.replies[0].content, /Tagesplan ist von/);
+});
