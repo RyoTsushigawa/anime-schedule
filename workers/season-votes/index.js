@@ -878,10 +878,12 @@ async function earnVotes(env,gid,tabTitle,titles,column){
  return payout.amount*people.length;
 }
 async function earnGame(kind,body,env,now,request){
+ if(body.day!==berlinDay(now))fail(409,'Taler gibt es nur für das Rätsel von heute.');
+ if(gameTaler(kind,body)===null)fail(400,'Ungültiges Ergebnis.');
+ return creditGame(kind,body,await verifiedPerson(request,env,body.person),env,now);
+}
+async function creditGame(kind,body,person,env,now){
  const day=berlinDay(now),earned=gameTaler(kind,body);
- if(body.day!==day)fail(409,'Taler gibt es nur für das Rätsel von heute.');
- if(earned===null)fail(400,'Ungültiges Ergebnis.');
- const person=await verifiedPerson(request,env,body.person);
  const season=earnSeason(now);
  if(!season)fail(409,'Gerade wird an der Börse keine Season gehandelt.');
  const store=awardsStore(env),walletKey='stock:'+season+':'+person;
@@ -898,6 +900,18 @@ async function earnGame(kind,body,env,now,request){
   :{...next,lastGameDays:{...account.lastGameDays,[game]:day}}));
  await store.put(claimKey,day);
  return {ok:true,person,earned};
+}
+// The owner's daily games at their best result, credited by the Worker's daily timer (scheduled below; the
+// owner's choice). A game already claimed today, or no season trading, is skipped (409).
+const OWNER_GAMES=[['quiz',{score:5}],['cover',{score:5}],['synopsis',{solved:true,tries:1}],
+ ...['normal','hard','extreme'].map(level=>['wordle',{mode:'daily',won:true,level}])];
+async function creditOwnerGames(env,now){
+ let earned=0;
+ for(const [kind,result] of OWNER_GAMES){
+  try{earned+=(await creditGame(kind,{...result,day:berlinDay(now)},BOARD_OWNER,env,now)).earned;}
+  catch(e){if(e.status!==409)throw e;}
+ }
+ return {ok:true,person:BOARD_OWNER,earned};
 }
 // Anime-Börse (boerse.html): play money for the season's real anime, traded the whole season at the day's close
 // (boerse-prices.json on the site, written daily by tools/boerse-prices.mjs; rules as in boerse-core.mjs).
@@ -2326,6 +2340,8 @@ const handler = {
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     return json(await voteEarn(body,env),200,cors);
    }
+   // only the daily timer reaches this: the public entry refuses /internal/ (export default below)
+   if(request.method==='POST'&&path==='/internal/owner-games')return json(await creditOwnerGames(env,Number(env.TEST_NOW)||Date.now()),200,cors);
    const earnKind=path.match(/^\/stocks\/earn\/(quiz|cover|wordle|synopsis)$/)?.[1];
    if(request.method==='POST'&&earnKind){
     if(Number(request.headers.get('Content-Length')||0)>1024)fail(413,'Anfrage zu groß.');
@@ -2616,9 +2632,11 @@ export class WalletLedger {
  }
 }
 
+const ledger=env=>env.WALLET_LEDGER.get(env.WALLET_LEDGER.idFromName('anime-boerse'));
 export default {
  async fetch(request,env) {
   const url=new URL(request.url),path=url.pathname.replace(/\/$/,'');
+  if(path.startsWith('/internal/'))return new Response(null,{status:404});
   // Versioned tarot images (?v=) can be served straight from Cloudflare's edge cache without waking the DO.
   const edgeCache=request.method==='GET'&&path==='/tarot/image'&&url.searchParams.has('v')&&typeof caches!=='undefined'&&caches?.default?caches.default:null;
   if(edgeCache){
@@ -2626,12 +2644,18 @@ export default {
    if(hit)return hit;
   }
   const response=env.WALLET_LEDGER && request.method!=='OPTIONS' && ledgerPaths.has(path)
-   ? await env.WALLET_LEDGER.get(env.WALLET_LEDGER.idFromName('anime-boerse')).fetch(request)
+   ? await ledger(env).fetch(request)
    : await handler.fetch(request,{...env,AWARDS:memoKV(env.AWARDS)});
   if(edgeCache&&response.ok){
    await edgeCache.put(request,response.clone()).catch(()=>{});
   }
   return response;
+ },
+ // daily timer (wrangler.toml [triggers]): the owner's games
+ async scheduled(event,env) {
+  const request=new Request('https://votes.internal/internal/owner-games',{method:'POST',headers:{Origin:String(env.SITE_ORIGIN||DEFAULT_ORIGIN).split(',')[0].trim()}});
+  const res=env.WALLET_LEDGER?await ledger(env).fetch(request):await handler.fetch(request,{...env,AWARDS:memoKV(env.AWARDS)});
+  if(!res.ok)throw new Error('Owner games: '+res.status+' '+await res.text());
  }
 };
 

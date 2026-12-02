@@ -8,26 +8,13 @@
 //   node tools/boerse-prices.mjs --dry-run  only print today's closes
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { parseCsv } from './sheet-backup.mjs';
 import { PRICE, tradingWindow, earlyFreezeDay, berlinDay, prevDay, nextDay, groupScore, fairValue, nextClose, halted, dividendRate, isSunday } from '../boerse-core.mjs';
 
 const root = new URL('../', import.meta.url);
 const path = file => fileURLToPath(new URL(file, root));
 const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
 
-export function parseCsv(text) {
-  const rows = [[]];
-  let field = '', quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) { if (c === '"' && text[i + 1] === '"') { field += '"'; i++; } else if (c === '"') quoted = false; else field += c; }
-    else if (c === '"') quoted = true;
-    else if (c === ',') { rows[rows.length - 1].push(field); field = ''; }
-    else if (c === '\n') { rows[rows.length - 1].push(field.replace(/\r$/, '')); field = ''; rows.push([]); }
-    else field += c;
-  }
-  rows[rows.length - 1].push(field);
-  return rows;
-}
 // the season's shows: rows under the header with an anime title, not hidden (dropped from the plan), up to the
 // first empty row (below it the Sheet has its counts: "Trailer Liste", the services and ",,,Amount,65")
 export function seasonShows(csv, hiddenRows = []) {
@@ -213,8 +200,14 @@ async function main() {
     console.log(`${tab.season} · ${today}: ` + shows.map(s => `${s.title} ${file.seasons[tab.season].shows[s.title].closes.at(-1)}`).join(' · '));
   }
   file.updated = new Date(now).toISOString();
-  if (!dryRun) await writeFile(path('boerse-prices.json'), JSON.stringify(file) + '\n');
-  if (!dryRun && tabs.length) await writeFile(path('troddl-watched.json'), JSON.stringify({ about: 'Written by tools/boerse-prices.mjs, read by the votes helper', updated: file.updated, users: watched }) + '\n');
+  if (!dryRun) await save('boerse-prices.json', file);
+  if (!dryRun && tabs.length) await save('troddl-watched.json', { about: 'Written by tools/boerse-prices.mjs, read by the votes helper', updated: file.updated, users: watched });
+}
+// A new "updated" time alone is no change: otherwise every run commits (GitHub flagged the repo for too many commits)
+export const onlyTimeChanged = (old, data) => !!old && JSON.stringify({ ...old, updated: data.updated }) === JSON.stringify(data);
+async function save(name, data) {
+  let old; try { old = JSON.parse(await readFile(path(name), 'utf8')); } catch {}
+  if (!onlyTimeChanged(old, data)) await writeFile(path(name), JSON.stringify(data) + '\n');
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
 

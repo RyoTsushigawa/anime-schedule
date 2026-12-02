@@ -9,6 +9,7 @@
 // release offsets, which stay as the last run from home left them: next episodes, break news and
 // timetable notes, and seasons.json.
 import { seasonWindow } from './season-window.mjs';
+import { parseCsv, tabsFromHtml } from './sheet-backup.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseSubsPlease, matchSubsPlease, parseAniWorld, matchAniWorld } from './fallback-links.mjs';
@@ -63,30 +64,12 @@ function seasons() {
 
 // ---------- Sheet (same rules as the page) ----------
 
-function parseCsv(text) {
-  const rows = [[]];
-  let field = '', quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
-      else if (c === '"') quoted = false;
-      else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ',') { rows.at(-1).push(field); field = ''; }
-    else if (c === '\n') { rows.at(-1).push(field.replace(/\r$/, '')); field = ''; rows.push([]); }
-    else field += c;
-  }
-  rows.at(-1).push(field);
-  return rows;
-}
-
 // The Guckplan tabs that can be active now (same rule as the page): the tab for today's season
 // plus the ones next to it, for shows running on from the last plan or premiering early.
 async function activeTabs() {
   const html = await (await fetch(SHEET + '/htmlview')).text();
   const tabs = [];
-  for (const [, name, gid] of html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)) {
+  for (const { name, gid } of tabsFromHtml(html)) {
     const m = name.match(/^Guckplan\s+(\S+)\s+(\d{4})/i);
     const month = m && SEASON_MONTH[m[1].toLowerCase()];
     if (month !== undefined && month !== null) tabs.push({ name, gid, start: new Date(Number(m[2]), month, 1) });

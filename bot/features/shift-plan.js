@@ -13,6 +13,8 @@ import { readShifts } from './shift-text.js';
 import { todayKey } from './status.js';
 
 const PREFIX = 'shift:';
+// the reason on the bot's entries: the site marks them "Schicht" (app-absence.js), and only these are the bot's
+const REASON = 'Schichtplan';
 const CHECK_AT = 8 * 60 + 30; // 08:30
 // the plans to read again now: from 08:30 on, each once a day
 export const due = (plans, minutes, today) => minutes >= CHECK_AT ? plans.filter(p => p.checked !== today) : [];
@@ -33,15 +35,13 @@ const label = key => labelFmt.format(new Date(key + 'T12:00:00Z'));
 const button = (custom_id, text, style = ButtonStyle.Secondary) => ({ type: ComponentType.Button, custom_id, label: text, style });
 const rows = list => { const out = []; for (let i = 0; i < list.length && out.length < 5; i += 5) out.push({ type: ComponentType.ActionRow, components: list.slice(i, i + 5) }); return out; };
 
-export const trackedPlans = () => store.data.plans;
-
 // Brings the site in line with the plan's text, from today on. Returns the days now entered ({ day: until }).
 export async function apply(plan, text, today = todayKey()) {
 	const wanted = readShifts(text, today);
 	await loadDelays(true);
 	const entryOf = day => allAbsent().find(x => x.day === day && x.people.includes(plan.person));
 	// a day is the bot's when the entry there is exactly the one it made; anything else is someone's own entry
-	const ours = day => { const x = entryOf(day); return !!x && !!plan.applied[day] && !x.from && x.until === plan.applied[day]; };
+	const ours = day => { const x = entryOf(day); return !!x && !!plan.applied[day] && !x.from && x.until === plan.applied[day] && x.reason === REASON; };
 	const days = [...new Set([...wanted.keys(), ...Object.keys(plan.applied)])].filter(d => d >= today)
 		.filter(d => (entryOf(d) ? ours(d) : true) && (wanted.get(d) ?? null) !== (entryOf(d)?.until ?? null))
 		.sort();
@@ -50,8 +50,8 @@ export async function apply(plan, text, today = todayKey()) {
 			for (const x of entries) if (x.day === day) x.people = x.people.filter(p => p !== plan.person);
 			const until = wanted.get(day);
 			if (!until) continue;
-			const same = entries.find(x => x.day === day && !x.from && x.until === until);
-			if (same) same.people.push(plan.person); else entries.push({ day, people: [plan.person], until });
+			const same = entries.find(x => x.day === day && !x.from && x.until === until && x.reason === REASON);
+			if (same) same.people.push(plan.person); else entries.push({ day, people: [plan.person], until, reason: REASON });
 		}
 		return entries;
 	});

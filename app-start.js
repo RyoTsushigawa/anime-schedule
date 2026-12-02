@@ -149,8 +149,6 @@ return 'vor ' + (short ? parts[0] : parts.filter(Boolean).join(d ? ', ' : ' '));
 }
 function drawFeatureTimer() {
 $('notesTimer').textContent = `Letztes neues Feature (${LAST_FEATURE.name}): ${sinceText(LAST_FEATURE.at)}`;
-$('notesAge').textContent = sinceText(LAST_FEATURE.at, true);
-$('notesButton').title = 'Was sich zuletzt geändert hat · letztes neues Feature ' + sinceText(LAST_FEATURE.at, true);
 }
 drawFeatureTimer();
 setInterval(() => { if (!document.hidden) drawFeatureTimer(); }, 60000);
@@ -841,10 +839,6 @@ $('episodeCrosswalkButton').onclick = () => {
 $('episodeCrosswalkShow').onchange = drawEpisodeCrosswalk;
 $('episodeCrosswalkNumber').oninput = drawEpisodeCrosswalk;
 $('episodeCrosswalkFrom').onchange = drawEpisodeCrosswalk;
-$('notesButton').onclick = () => {
-showSettings(false);
-showNotes(PATCH_NOTES);
-};
 if ($('miscNotesButton')) $('miscNotesButton').onclick = () => showNotes(PATCH_NOTES);
 setTimeout(newNotes, 1200);
 config().then(c => {

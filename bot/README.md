@@ -368,6 +368,11 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - **Update & health visibility:** Restart notices include version numbers (`v8.0.0 → v8.1.0`) and flag rollbacks; `/settings check` reports version, sync health, helper config, `SIGNAL_CHANNEL` and tracked Schichtpläne; `site-signal.js` clears pending delayed metadata timers on bursts.
 - **Minimal host footprint:** Disables unused Discord.js gateway caches, sweeps idle messages and users, uses HTTP `ETag`/`304 Not Modified` on all schedule/metadata polls, caches `Intl` formatters and the `/anime` catalog, reduces `auto-update.sh` to a single Node check per cron run, and skips `npm install` on code-only updates.
 
+## v8.4: Schichtpläne only here
+
+- The site's own daily Schichtplan job on GitHub is gone; the bot is the one place that reads work plans. It reads them with the site job's newer text reader (a day listed without its own time takes the next time in the sentence).
+- Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
+
 ## Signal from the site (optional)
 
 Without it, the bot reads the site's plan every ten minutes. With it, the site tells the bot when something

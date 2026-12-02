@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fairValue, troddlEffect } from '../boerse-core.mjs';
-import { troddlRatings, updateSeason, watchedUsers } from '../tools/boerse-prices.mjs';
+import { onlyTimeChanged, troddlRatings, updateSeason, watchedUsers } from '../tools/boerse-prices.mjs';
 // Börse × Troddl: the group's reviews nudge the fair value, at most ±5 %, from the first review on
 test('the Troddlrating\'s effect: 70 neutral, ±1 % per 4 points, at most ±5 %; none without a rating', () => {
   assert.equal(troddlEffect(70), 0);
@@ -44,4 +44,11 @@ test('a show that goes on from the season before starts at its last close, not a
   const season = await updateSeason(undefined, shows, '2026-12-18', { media: new Map(), ratings: new Map(), carry: new Map([['Witch', 132.5]]) });
   assert.equal(season.shows.Witch.closes[0], 132.5);
   assert.equal(season.shows.New.closes[0], 100);
+});
+
+test('a run that only has a new time writes nothing, so it makes no commit', () => {
+  const old = { seasons: { a: 1 }, updated: '2026-12-01T00:00:00Z' };
+  assert.equal(onlyTimeChanged(old, { seasons: { a: 1 }, updated: '2026-12-02T00:00:00Z' }), true);
+  assert.equal(onlyTimeChanged(old, { seasons: { a: 2 }, updated: '2026-12-02T00:00:00Z' }), false);
+  assert.equal(onlyTimeChanged(undefined, { seasons: {}, updated: 'x' }), false);
 });

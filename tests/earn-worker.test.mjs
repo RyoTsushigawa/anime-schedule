@@ -223,3 +223,15 @@ test('Season Club pays 30 Taler for Prediction Jar and 30 Taler for the first sa
  }finally{globalThis.fetch=real;}
 });
 
+
+test('the daily timer credits the owner the best result of every game once; the public can\'t call it',async()=>{
+ const e=env();
+ await worker.scheduled({},e);
+ assert.equal(cash(e,'Ryo'),1135,'quiz 25 + cover 25 + synopsis 20 + Wordle 10/20/35');
+ await worker.scheduled({},e);
+ assert.equal(cash(e,'Ryo'),1135,'once a day');
+ const f=env();
+ assert.equal((await call(f,'/stocks/earn/cover',{person:'Ryo',day:'2026-11-25',score:3})).status,403,'Ryo has an account: no PIN');
+ assert.equal((await worker.fetch(new Request('https://votes.test/internal/owner-games',{method:'POST',headers:{Origin:origin}}),f)).status,404);
+ assert.equal(cash(f,'Ryo'),undefined);
+});

@@ -339,13 +339,9 @@ $('awayMsg').textContent = '';
 if (awayCal.tab === 'calendar') drawAway(); else if (awayCal.tab === 'recurring') drawRepeat(); else drawAwayWeek();
 }
 // N38: the whole group's week at a glance: who is there, away all day, only partly (ab/bis) or spontan da
-// Schichtplan (tools/shift-plan.mjs): the absences the daily job entered from someone's work plan are marked,
-// so nobody wonders why they're there (or removes them by mistake). shift-plan.json says which ones.
-const shiftMarks = new Map(); // "person|day" → until
-fetch('shift-plan.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(file => {
-  for (const plan of file?.plans || []) for (const [day, until] of Object.entries(plan.applied || {})) shiftMarks.set(plan.person + '|' + day, until);
-}).catch(() => {});
-const fromShift = (p, day, until) => !!until && shiftMarks.get(p + '|' + day) === until;
+// Schichtplan: the bot enters the late days of someone's work plan with this reason (bot/features/shift-plan.js),
+// marked in the week table so nobody wonders why they're there (or removes them by mistake)
+const fromShift = x => x.reason === 'Schichtplan';
 function drawAwayWeek() {
 closeWeekMenu();
 const monday = isoDay(weekStart(awayCal.weekOffset || 0));
@@ -365,7 +361,7 @@ const cell = (p, d) => {
   }
   if (x.maybe) return `<td class="aw-maybe" title="${esc(`spontan da${why}${rec}`)}">?</td>`;
   if (x.from) return `<td class="aw-part" title="${esc(`ab ${x.from} weg${why}${rec}`)}">weg ab ${esc(x.from)}</td>`;
-  if (x.until) return fromShift(p, d, x.until) ? `<td class="aw-part aw-shift" title="${esc(`erst ab ${x.until} da · aus dem Schichtplan${why}`)}">da ab ${esc(x.until)}<small>Schicht</small></td>`
+  if (x.until) return fromShift(x) ? `<td class="aw-part aw-shift" title="${esc(`erst ab ${x.until} da · aus dem Schichtplan`)}">da ab ${esc(x.until)}<small>Schicht</small></td>`
     : `<td class="aw-part" title="${esc(`erst ab ${x.until} da${why}${rec}`)}">da ab ${esc(x.until)}</td>`;
   return `<td class="aw-off" title="${esc(`ganzer Tag weg${why}${rec}`)}">✕</td>`;
 };
@@ -466,8 +462,7 @@ for (const x of absencesForDay(iso)) {
   for (const p of x.people || []) {
     const parts = [awayLabel(x)];
     if (x.reason) parts.push(x.reason);
-    if (fromShift(p, iso, x.until)) parts.push('Schicht');
-    else if (x.rule) parts.push('wiederkehrend');
+    if (x.rule) parts.push('wiederkehrend');
     const tip = x.rule ? 'Nur für diesen Tag austragen (Ausnahme)' : 'Für diesen Tag entfernen';
     // part of several days in a row (a holiday): the pencil changes all of them at once
     const run = x.rule ? null : runs.find(r => (r.people || [r.p]).includes(p) && r.days.includes(iso) && r.days.length > 1);
@@ -590,11 +585,10 @@ function drawAwayList() {
 const runs = mergedRuns(false).filter(r => shownFor(r.people || [r.p]));
 const shown = awayCal.allOnce ? runs : runs.slice(0, AWAY_SHOWN);
 $('awayListCount').textContent = runs.length ? String(runs.length) : '';
-const shift = r => !r.weekly && r.days.every(d => (r.people || [r.p]).every(p => shiftMarks.has(p + '|' + d)));
 // single episodes: one line per person and day, ✕ takes them all back
 const episodeRows = [...new Map(absentShows.filter(x => x.day >= isoDay(new Date()) && shownFor([x.person])).map(x => [x.day + '|' + x.person, x])).values()]
   .sort((a, b) => a.day.localeCompare(b.day)).map(x => awayRow([x.person], `${shortDate(x.day)} · ${showAwayLine(x.day, x.person)}`, `data-away-shows-edit="${esc(JSON.stringify({ day: x.day, person: x.person }))}"`, `data-away-shows-remove="${esc(JSON.stringify({ day: x.day, person: x.person }))}"`, 'Entfernen')).join('');
-$('awayList').innerHTML = (shown.map(r => runRow(r, `${r.from === r.to ? shortDate(r.from) : `${shortDate(r.from)} – ${shortDate(r.to)}`} · ${r.cond}${shift(r) ? ' · aus dem Schichtplan' : ''}`)).join('') + episodeRows)
+$('awayList').innerHTML = (shown.map(r => runRow(r, `${r.from === r.to ? shortDate(r.from) : `${shortDate(r.from)} – ${shortDate(r.to)}`} · ${r.cond}`)).join('') + episodeRows)
   || '<li class="muted">Nichts eingetragen.</li>';
 $('awayMore').hidden = runs.length <= AWAY_SHOWN;
 $('awayMore').textContent = awayCal.allOnce ? 'Weniger anzeigen' : `Alle ${runs.length} anzeigen`;
