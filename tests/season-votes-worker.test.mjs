@@ -126,7 +126,7 @@ test('Hub preferences are saved only through the verified person and validated b
  try{
   const read=await worker.fetch(make('/hub-preferences?person=Rei'),isolated);
   assert.equal(read.status,200);assert.equal((await read.json()).preferences,null);
-  const preferences={version:1,widgets:[{id:'today',visible:true,size:12}],selected:['preview'],order:['preview'],fullDay:false};
+  const preferences={version:1,widgets:[{id:'today',visible:true,size:12}],fullDay:false};
   const write=await worker.fetch(make('/hub-preferences','POST',{person:'Rei',preferences}),isolated);
   assert.equal(write.status,200);
   const stored=await worker.fetch(make('/hub-preferences?person=Rei'),isolated);

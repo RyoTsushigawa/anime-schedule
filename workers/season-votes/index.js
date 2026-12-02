@@ -619,7 +619,6 @@ async function identityInfo(url,env){
 }
 // A Hub layout contains only widget arrangement and shortcut choices; no private notes or tracker data.
 const HUB_WIDGET_IDS=new Set(['today','board','availability','catchup','season','spotlight','games','club','boerse','advent','weekpulse','roulette','hotseat','timemachine','onthisday','note','shortcuts']);
-const HUB_TOOL_IDS=new Set(['catchup','preview','planner','awards','tierlist','wrapped','boerse','troddl','advent','games']);
 // Benachrichtigungen (the bell): what each person wants, the same on all their devices. Only known switches;
 // a missing one keeps its default (notify-core.js NOTIFY_DEFAULTS).
 const NOTIFY_KEYS=new Set(['news','feature','gaps','gapsEarly','dl.draft','dl.jar','dl.bets','dl.awards','dl.preview','dl.boerse',
@@ -643,10 +642,8 @@ function cleanHubPreferences(value){
   if(height!==null&&(!Number.isInteger(height)||height<100||height>1600||height%10))fail(400,'Ungültige Widget-Höhe.');
   seen.add(item.id);widgets.push({id:item.id,visible:item.visible,size,...(height!==null&&{height})});
  }
- const selected=Array.isArray(value.selected)?[...new Set(value.selected.filter(x=>HUB_TOOL_IDS.has(x)))].slice(0,10):[];
- const order=Array.isArray(value.order)?[...new Set(value.order.filter(x=>HUB_TOOL_IDS.has(x)))].slice(0,10):[];
  if(typeof value.fullDay!=='boolean')fail(400,'Ungültige Tagesansicht.');
- return {version:1,widgets,selected,order,fullDay:value.fullDay};
+ return {version:1,widgets,fullDay:value.fullDay};
 }
 // Seasonal Anime Awards (awards.html): one secret ballot per person and season in KV (binding AWARDS),
 // "ballot:<season>:<person>" = { person, picks: { category: [12 points, 10 points, 8 points] }, at } (a pick from

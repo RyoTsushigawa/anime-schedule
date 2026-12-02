@@ -24,13 +24,6 @@ const CATALOG = [
   {id:'onthisday',title:'An diesem Tag',desc:'Dein heutiges Datum in früheren Anime-Seasons',size:6,visible:false},
   {id:'note',title:'Notizzettel',desc:'Nur für dich auf diesem Gerät',size:6,visible:false}
 ];
-const TOOLS = [
-  ['catchup','Catch-up','./?view=catchup'],['preview','Season Preview','season-preview.html'],
-  ['planner','Watch-Planer','planner.html'],['awards','Awards','awards.html'],
-  ['tierlist','Tier-Liste','tierlist.html'],['wrapped','Wrapped','wrapped.html'],
-  ['boerse','Börse','boerse.html'],['troddl','Troddl','troddl.html'],
-  ['advent','Adventskalender','advent.html'],['games','Spiele','games.html']
-];
 const ICONS = {
   today:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   club:'<path d="m12 3 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z"/>',
@@ -61,13 +54,6 @@ const DESCS = {
   awards:'Die Awards der Gruppe', tierlist:'Deine Season-Rangliste', wrapped:'Deine Season in Zahlen',
   boerse:'Die Anime-Börse', troddl:'Troddl spielen', advent:'Der Adventskalender', games:'Alle Minispiele'
 };
-const channel = (key,label,href,n) => {
-  const a=el('a','hub-channel');a.href=href;a.style.setProperty('--hue',{title:28,cover:200,synopsis:150,quiz:285,catchup:340,preview:265,planner:190,awards:42,tierlist:12,wrapped:320,boerse:140,troddl:95,advent:48,games:230}[key]??25);
-  const ic=el('span','hub-ch-icon');ic.append(icon(key));
-  const text=el('span','hub-ch-text');text.append(el('b','',label));if(DESCS[key])text.append(el('small','',DESCS[key]));
-  a.append(el('span','hub-ch-num',String(n).padStart(2,'0')),ic,text,el('span','hub-ch-go','▸'));
-  return a;
-};
 // Pictures: the Plan's snapshot carries each row's cover; seasons.json (same site) has the season's covers.
 const norm = t => String(t||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'');
 const safeImg = u => /^https:\/\/(s4\.anilist\.co|u\.livechart\.me)\//.test(u||'') ? u : '';
@@ -94,18 +80,17 @@ const watchDay = () => { const c=Object.fromEntries(new Intl.DateTimeFormat('en-
 const readJson = key => { try { return JSON.parse(get(key)); } catch { return null; } };
 const standOf = saved => { const t=new Date(saved); return Number.isFinite(t.getTime()) ? t.toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'}) : 'aus dem Plan'; };
 // Widget sizes: columns on a 12-column grid (a third, half, two thirds, full). Old saves said "small"/"wide".
-const MIN_SIZE={today:6,season:6,shortcuts:6};
+const MIN_SIZE={today:6,season:6};
 // widths in twelfths of the Hub, in steps of a half (the layout's 24 units), from the widget's minimum up to 12;
 // shown as a share of the width
 const sizeOf=(w,saved)=>{const n=saved==='wide'?12:saved==='small'?6:Number(saved);const min=MIN_SIZE[w.id]||4;
   return Number.isInteger(n*2)&&n>=min&&n<=12?n:Math.max(min,Number(w.size)||6);};
 const sizeName=n=>Math.round(n/12*100)+' %';
-const sizeSteps=w=>Array.from({length:(12-(MIN_SIZE[w.id]||4))*2+1},(_,i)=>i/2+(MIN_SIZE[w.id]||4));
 // a height set by pulling the bottom edge (px, in steps of 10), or null: as tall as the content
 const HEIGHT_MIN=100,HEIGHT_MAX=1600;
 const heightOf=saved=>{const n=Math.round(Number(saved)/10)*10;return saved!=null&&Number.isFinite(n)&&n>=HEIGHT_MIN?Math.min(HEIGHT_MAX,n):null;};
 const ids = new Set(CATALOG.map(w=>w.id));
-const STORE = 'hub.widgets.v1', TOOL_STORE = 'hub.selected.v1', NOTE_STORE = 'hub.note.v1';
+const STORE = 'hub.widgets.v1', NOTE_STORE = 'hub.note.v1';
 const defaults = () => CATALOG.map(w=>({...w,visible:w.visible!==false}));
 let widgets;
 try {
@@ -118,17 +103,6 @@ try {
     widgets.splice(at+1,0,w);
   }
 } catch {widgets=defaults();}
-let toolSelected;
-try {
-  const saved=JSON.parse(get(TOOL_STORE));
-  toolSelected=new Set(Array.isArray(saved)?saved.filter(id=>TOOLS.some(t=>t[0]===id)):['catchup','preview','planner','awards','tierlist']);
-} catch {toolSelected=new Set(['catchup','preview','planner','awards','tierlist']);}
-let toolOrder;
-try {
-  const saved=JSON.parse(get('hub.links.v1'));
-  const all=TOOLS.map(t=>t[0]);
-  toolOrder=Array.isArray(saved)?[...new Set(saved.filter(id=>all.includes(id))),...all.filter(id=>!saved.includes(id))]:all;
-} catch {toolOrder=TOOLS.map(t=>t[0]);}
 const save=(notify=true)=>{put(STORE,JSON.stringify(widgets.map(({id,visible,size,height})=>({id,visible,size,...(height&&{height})}))));if(notify)dispatchEvent(new CustomEvent('hub-layout-changed'));};
 function move(id,offset) {
   const i=widgets.findIndex(w=>w.id===id),j=i+offset;
@@ -287,16 +261,6 @@ const spotlightAniId = row => {
   const url = coverOf(row);
   const match = url.match(/\/cover\/(?:small|medium|large)\/b(?:x)?(\d+)-/);
   return match ? Number(match[1]) : null;
-};
-const spotlightSource = {
-  MANGA:'Manga', LIGHT_NOVEL:'Light Novel', VISUAL_NOVEL:'Visual Novel',
-  NOVEL:'Roman', ORIGINAL:'Original-Anime', VIDEO_GAME:'Videospiel',
-  WEB_NOVEL:'Web Novel', OTHER:'Andere Vorlage', GAME:'Spiel',
-  COMIC:'Comic', MULTIMEDIA_PROJECT:'Multimedia-Projekt', PICTURE_BOOK:'Bilderbuch'
-};
-const spotlightFormat = {
-  TV:'TV-Serie', TV_SHORT:'TV-Kurzserie', MOVIE:'Kinofilm',
-  OVA:'OVA', ONA:'Web-Anime', SPECIAL:'Special', MUSIC:'Musikvideo'
 };
 const spotlightFactsQuery = `query ($id: Int) {
   Media(id: $id, type: ANIME) {
@@ -1245,131 +1209,6 @@ function renderGames(panel){
   }
   panel.append(wrap);
 }
-// Meine Tools: each tool as a small window with a live peek at its own state (only data the tool really has)
-let boerse=null,boerseAsked=false,boerseSide='up';
-const loadBoerse=()=>{ if(boerseAsked)return; boerseAsked=true; fetch('boerse-prices.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{boerse=d;refreshDataWidgets();}).catch(()=>{}); };
-const coverFor = title => coverByTitle(title);
-function spark(values){
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 100 32');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');svg.classList.add('hub-spark');
-  const v=values.filter(Number.isFinite);if(v.length<2)return svg;
-  const lo=Math.min(...v),hi=Math.max(...v),span=hi-lo||1;
-  const pts=v.map((x,i)=>[i/(v.length-1)*100,30-(x-lo)/span*28]);
-  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
-  svg.innerHTML=`<path class="area" d="${line} L100 32 L0 32 Z"/><path class="line" d="${line}"/><circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="2.4"/>`;
-  return svg;
-}
-function toolWindow(id,label,href){
-  const win=el('a','hub-window hub-window-'+id);win.href=href;
-  win.style.setProperty('--hue',{catchup:340,preview:265,planner:190,awards:42,tierlist:12,wrapped:320,boerse:140,troddl:95,advent:48,games:230}[id]??25);
-  const bar=el('span','hub-window-bar');const ic=el('span','hub-window-icon');ic.append(icon(id));
-  bar.append(ic,el('b','',label),el('span','hub-window-go','→'));
-  const body=el('span','hub-window-body');
-  win.append(bar,body);
-  return [win,body];
-}
-const fan=(titles,urls)=>{const f=el('span','hub-fan');urls.forEach((u,i)=>f.append(poster(titles[i]||'',sized(u||'','medium'))));return f;};
-function fillWindow(id,body,win){
-  const person=me();
-  if(id==='boerse'){
-    loadBoerse();
-    const season=boerse&&Object.values(boerse.seasons||{}).at(-1);
-    const shows=season?Object.entries(season.shows||{}).map(([title,x])=>{const c=(x.closes||[]).filter(Number.isFinite);return {title,c,change:c.length>1?(c.at(-1)/c.at(-2)-1)*100:0};}).filter(x=>x.c.length>1):[];
-    if(!shows.length){body.append(el('span','hub-window-muted',boerse?'Noch keine Kurse.':'Kurse laden …'));return;}
-    shows.sort((a,b)=>b.change-a.change);
-    const pick=boerseSide==='up'?shows[0]:shows.at(-1);
-    const tabs=el('span','hub-window-tabs');
-    for(const [side,label] of [['up','Gewinner'],['down','Verlierer']]){
-      const t=el('button','',label);t.type='button';t.setAttribute('aria-pressed',String(boerseSide===side));
-      t.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();boerseSide=side;render();});tabs.append(t);
-    }
-    const row=el('span','hub-stock'+(pick.change<0?' is-down':''));
-    const info=el('span','hub-stock-info');
-    info.append(el('b','',(pick.change>=0?'+':'')+pick.change.toFixed(1).replace('.',',')+' %'),el('span','',pick.title),el('small','',`Kurs ${pick.c.at(-1).toFixed(2).replace('.',',')} · seit gestern`));
-    row.append(poster(pick.title,sized(coverFor(pick.title),'medium')),info);
-    body.append(tabs,row,spark(pick.c));return;
-  }
-  if(id==='tierlist'){
-    let best=null;
-    try{for(const key of Object.keys(localStorage)){if(!key.startsWith('tierlist:'))continue;if(person&&!key.endsWith(':'+person))continue;
-      const v=JSON.parse(localStorage.getItem(key));const top=(v&&(v.S||v[Object.keys(v).find(k=>k!=='pool')]))||[];
-      if(Array.isArray(top)&&top.length&&(!best||key>best.key))best={key,top,season:key.split(':')[1]};}}catch{}
-    if(!best){body.append(el('span','hub-window-muted','Noch keine Tier-Liste. Sortier deine Season!'));return;}
-    const titles=best.top.slice(0,4);
-    body.append(el('span','hub-window-kicker',`Dein S-Tier · ${best.season}`),fan(titles,titles.map(t=>coverFor(t))));return;
-  }
-  if(id==='preview'){
-    const now=Date.now()/1000;
-    const next=seasonShows().filter(x=>x.premiere>now&&safeImg(x.cover)).sort((a,b)=>a.premiere-b.premiere)[0];
-    const votes=readJson('hub.votes.v1');
-    const open=person&&votes?.shows?votes.shows.filter(x=>x?.d&&x.d>=watchDay()&&(!x.v||!x.v[person]||/^default$/i.test(x.v[person]))).length:0;
-    if(next){
-      const row=el('span','hub-window-feature');const t=next.english||next.romaji;
-      row.append(poster(t,sized(safeImg(next.cover),'medium')));
-      const info=el('span','');info.append(el('small','','Nächste Premiere'),el('b','',t),el('span','',new Date(next.premiere*1000).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'long'})));
-      row.append(info);body.append(row);
-    }
-    if(open)body.append(el('span','hub-window-pill',`${open} warten auf deine Stimme`));
-    if(!next&&!open)body.append(el('span','hub-window-muted','Trailer und Abstimmung für die neue Season.'));
-    return;
-  }
-  if(id==='planner'){
-    const snap=readJson('hub.today.v1');const week=Array.isArray(snap?.week)?snap.week:[];
-    if(!week.length){body.append(el('span','hub-window-muted','Öffne den Zeitplan, dann steht hier deine Woche.'));return;}
-    const max=Math.max(1,...week.map(d=>d.count||0)),today=watchDay();
-    const chart=el('span','hub-week');
-    for(const d of week){
-      const col=el('span','hub-week-day'+(d.date===today?' is-today':''));
-      const bar=el('span','hub-week-bar');bar.style.height=Math.round((d.count||0)/max*100)+'%';
-      col.title=`${d.count||0} ${d.count===1?'Folge':'Folgen'}`;
-      col.append(el('span','hub-week-n',String(d.count||0)),bar,el('small','',new Date(d.date+'T12:00:00').toLocaleDateString('de-DE',{weekday:'short'}).slice(0,2)));
-      chart.append(col);
-    }
-    body.append(chart,el('span','hub-window-muted',`${week.reduce((n,d)=>n+(d.count||0),0)} Folgen diese Woche`));return;
-  }
-  if(id==='catchup'){
-    const snap=readJson('hub.catchup.v1');
-    if(!snap||!Number.isFinite(snap.open)){body.append(el('span','hub-window-muted','Öffne Catch-up mit deiner Liste: was du nachholen kannst.'));return;}
-    const big=el('span','hub-window-big');big.append(el('b','',String(snap.open)),el('span','',snap.open===1?'Folge offen':'Folgen offen'));
-    const shows=(Array.isArray(snap.next)?snap.next:[]).filter(x=>x&&typeof x.title==='string').slice(0,4);
-    body.append(big,fan(shows.map(x=>x.title),shows.map(x=>safeImg(x.cover)||coverFor(x.title))));return;
-  }
-  if(id==='awards'){
-    let cast=0,seasonName='';
-    try{for(const key of Object.keys(localStorage)){if(!key.startsWith('seasonal-awards:'))continue;const [,season,who]=JSON.parse(key.slice(16));if(person&&who!==person)continue;
-      const b=JSON.parse(localStorage.getItem(key));const n=Object.entries(b||{}).filter(([k,v])=>k!=='_skipped'&&v).length;if(n>=cast){cast=n;seasonName=season;}}}catch{}
-    const big=el('span','hub-window-big');
-    if(cast){big.append(el('b','',String(cast)),el('span','',cast===1?'Stimme abgegeben':'Stimmen abgegeben'));body.append(big,el('span','hub-window-muted',String(seasonName)));}
-    else{const tr=el('span','hub-trophy');tr.append(icon('awards'));body.append(tr,el('span','hub-window-muted','Die Awards der Season: wer gewinnt?'));}
-    return;
-  }
-  if(id==='advent'){
-    const d=new Date(),dec=d.getMonth()===11&&d.getDate()<=24;
-    const door=el('span','hub-door',dec?String(d.getDate()):'1');
-    body.append(door,el('span','hub-window-muted',dec?'Heutiges Türchen öffnen':'Öffnet am 1. Dezember'));return;
-  }
-  // Wrapped, Troddl, Spiele: a picture and a line, the tool does the rest
-  // your own shows first (tonight's programme, your Catch-up), the season's only if there are none
-  const own=[...(readJson('hub.today.v1')?.rows||[]),...(readJson('hub.catchup.v1')?.next||[])]
-    .filter(x=>x&&typeof x.title==='string').map(x=>({t:x.title,u:coverOf(x)})).filter(x=>x.u);
-  const pool=own.length?own:seasonShows().filter(x=>safeImg(x.cover)).map(x=>({t:x.english||x.romaji,u:safeImg(x.cover)}));
-  const seen=new Set(),uniq=pool.filter(x=>!seen.has(x.t)&&seen.add(x.t));
-  const day=Math.floor(Date.now()/86400000);
-  const three=uniq.length?[0,1,2].map(i=>uniq[(day+i)%uniq.length]).filter((x,i,a)=>a.indexOf(x)===i):[];
-  body.append(fan(three.map(x=>x.t),three.map(x=>x.u)),el('span','hub-window-muted',DESCS[id]||''));
-}
-function renderShortcuts(panel){
-  panel.append(header('Meine Tools','Anpassen',null,'shortcuts'));
-  const wrap=el('div','hub-windows');
-  for(const id of toolOrder.filter(id=>toolSelected.has(id))){
-    const t=TOOLS.find(t=>t[0]===id);if(!t)continue;
-    const [win,body]=toolWindow(id,t[1],t[2]);fillWindow(id,body,win);wrap.append(win);
-  }
-  if(!wrap.children.length)wrap.append(el('p','hub-widget-muted','Noch keine Tools ausgewählt.'));
-  panel.append(wrap);
-  const btn=el('button','hub-widget-tools-edit','Tools wählen');btn.type='button';
-  btn.addEventListener('click',()=>{setEditing(true);$('hubChoices').querySelector('[data-hub-id="shortcuts"]')?.scrollIntoView({block:'nearest'});});
-  panel.append(btn);
-}
 function renderNote(panel){
   panel.classList.add('hub-sticky');
   panel.append(header('Notizzettel',null,null,'note'));
@@ -1981,8 +1820,7 @@ $('hubReset').addEventListener('click',()=>{
 put('hub.seen.v1',String(Date.now()));
 window.HubLayout={
   capture(){
-    return {version:1,widgets:widgets.map(({id,visible,size,height})=>({id,visible,size,...(height&&{height})})),
-      selected:[...toolSelected],order:[...toolOrder],fullDay:showFullDay};
+    return {version:1,widgets:widgets.map(({id,visible,size,height})=>({id,visible,size,...(height&&{height})})),fullDay:showFullDay};
   },
   apply(value){
     if(!value||value.version!==1)return false;
@@ -1994,12 +1832,7 @@ window.HubLayout={
     }
     for(const c of CATALOG)if(!seen.has(c.id))next.push({...c,visible:c.visible!==false});
     widgets=next;
-    const all=TOOLS.map(x=>x[0]);
-    toolSelected=new Set(Array.isArray(value.selected)?value.selected.filter(x=>all.includes(x)):[]);
-    const order=Array.isArray(value.order)?value.order:[];
-    toolOrder=[...new Set(order.filter(x=>all.includes(x))),...all.filter(x=>!order.includes(x))];
     showFullDay=value.fullDay===true;put(DAY_VIEW_KEY,showFullDay?'1':'0');
-    put(TOOL_STORE,JSON.stringify([...toolSelected]));put('hub.links.v1',JSON.stringify(toolOrder));
     save(false);render();return true;
   }
 };

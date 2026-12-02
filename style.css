@@ -604,7 +604,6 @@ border-radius: 99px; padding: 3px 10px; font-size: 13px; color: var(--text); bac
 .plan-side .plan-span { margin-left: 4px; font-size: 12px; }
 .plan-none { padding: 8px 10px; }
 .plan-views { margin-right: auto; }
-.plan-breaks .plan-side { width: 100%; margin: 4px 0 0; }
 .avail-day { padding: 3px 0; border-radius: 8px; font-size: 12px; color: var(--muted); }
 .avail-day[aria-pressed="true"] { background: color-mix(in srgb, #e5484d 22%, var(--card)); border-color: #e5484d; color: #e5484d;
 text-decoration: line-through; }
@@ -620,9 +619,6 @@ text-decoration: line-through; }
 .plan-slot .info .ep { white-space: normal; }
 .plan-or { color: var(--muted); font-weight: 700; }
 .plan-moved { color: #e5484d; }
-.plan-breaks { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 0 10px; font-size: 13px; }
-.plan-break .who { margin: 0 4px 0 0; }
-.plan-break .who span { margin: 0; }
 @media (max-width: 560px) {
 .avail { grid-template-columns: minmax(0, 58px) repeat(7, minmax(0, 1fr)) minmax(0, 1.3fr); gap: 3px; padding: 0; }
 .avail-name { max-width: 100%; margin-right: 0; padding: 1px 5px; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

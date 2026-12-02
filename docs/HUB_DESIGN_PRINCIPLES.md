@@ -51,9 +51,9 @@ The user's actual **23 Nov 2026 Plan screenshot** is the reference: a compact tw
 - `hub.js` and `hub.css`: desktop two-column widget grid, mobile stacked layout; widgets can be shown/hidden, reordered (drag on desktop or up/down in editor), switched between small/wide, browser-locally persisted.
 - Daily Plan widget: browser-local read-only snapshot of today's schedule; compact mode hides viewed entries and shows up to five unwatched, full-day toggle shows captured day (current snapshot capped at 30 rows). Note: inspect actual implementation before assuming the watched and episode status detection works correctly.
 - Minigames widget with links to the existing games.
-- “Meine Tools” widget with configurable shortcuts to existing features.
+- “Meine Tools” widget with configurable shortcuts to existing features (removed from the catalog later; its leftover code went on 2 Dec 2026).
 - Optional private “Notizzettel” widget; local to this browser/device.
-- Hub personalization is local by default. People can optionally sync widget choice, order, sizes, shortcuts and day view through the existing verified Cloudflare Worker; private notes remain on the device. Theme/personal accent is inherited from site preferences.
+- Hub personalization is local by default. People can optionally sync widget choice, order, sizes and day view through the existing verified Cloudflare Worker; private notes remain on the device. Theme/personal accent is inherited from site preferences.
 - **No completed migration/removal of More-menu tools** based on Hub replacements yet.
 - 25 Nov 2026: every tool page, the Hub, Museum, Season Club and Season Preview share one header (back pill "Zum Plan", or "Spiele" on the games, then name and a muted line). Tool pages open in the same tab from Mehr. The Hub's Plan link is that same pill (`./?view=week`).
 - 24 Nov 2026 polish: on desktop the widgets are packed (a short widget no longer leaves a gap beside a tall one; the next widget that fits moves up), plain rows while arranging. The private Notizzettel is off by default (idea 7), still available in "Widgets anpassen". When you're already away all day, "Wer ist heute dabei" shows one line with "Ändern" instead of the four quick buttons.
