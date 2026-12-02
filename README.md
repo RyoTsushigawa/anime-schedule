@@ -213,7 +213,7 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 | `daily-post.json` | Today's Discord post (date, message id, text), written by the daily run so a later change can edit it |
 | `moves.json` | Moves, delays and kept delay reasons (only on GitHub, written by the page and the delay helper) |
 | `tools/build-streams.mjs` | Rebuilds `streams-de.json` (about 7 minutes; must run from Germany); the daily GitHub run uses it for the status part only |
-| `tools/livechart-pages.mjs`, `tools/fallback-links.mjs`, `tools/check-sources.mjs` | Reading LiveChart's pages; the alternative show links; the AniWorld check |
+| `tools/livechart-pages.mjs`, `tools/season-window.mjs`, `tools/fallback-links.mjs`, `tools/check-sources.mjs` | Reading LiveChart's pages; which seasons are read (the current one, the next one in the last month); the alternative show links; the AniWorld check |
 | `tools/publish.mjs` | **PC only.** Runs the tests and the secret guard, then uploads the changed files to GitHub |
 | `tools/secret-scan.mjs` | **PC only.** The secret guard: stops a publish or a bot zip that contains a GitHub key, Discord webhook address or bot token |
 | `tools/mal-check.mjs` | **PC only.** Weekly, read-only: the MyAnimeList helper answers, asks for a login, turns strangers away and is the current version |

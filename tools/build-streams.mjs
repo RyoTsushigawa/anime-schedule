@@ -4,10 +4,11 @@
 // The Google Sheet is only read (CSV export), never written.
 //
 // Also writes ../seasons.json: each of those seasons' LiveChart list, for the Season-Helfer script.
-// Usage: node tools/build-streams.mjs [--seasons-only | --status-only] [season ...]   (default: current, previous and next season, e.g. fall-2026 summer-2026 winter-2027)
+// Usage: node tools/build-streams.mjs [--seasons-only | --status-only] [season ...]   (default: the current season, and the next one in the current season's last month; see season-window.mjs)
 // --status-only (the daily GitHub run, outside Germany): everything except the German streams and
 // release offsets, which stay as the last run from home left them: next episodes, break news and
 // timetable notes, and seasons.json.
+import { seasonWindow } from './season-window.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseSubsPlease, matchSubsPlease, parseAniWorld, matchAniWorld } from './fallback-links.mjs';
@@ -57,12 +58,7 @@ async function newestVideo(playlistUrl) {
 
 function seasons() {
   if (process.argv.length > 2) return process.argv.slice(2);
-  const names = ['winter', 'spring', 'summer', 'fall'];
-  const now = new Date();
-  const i = Math.floor(now.getMonth() / 3), year = now.getFullYear();
-  const prev = i === 0 ? `fall-${year - 1}` : `${names[i - 1]}-${year}`;
-  const next = i === 3 ? `winter-${year + 1}` : `${names[i + 1]}-${year}`;
-  return [`${names[i]}-${year}`, prev, next];
+  return seasonWindow().active;
 }
 
 // ---------- Sheet (same rules as the page) ----------
@@ -154,6 +150,8 @@ async function writeSeasons(bySeason) {
   try { old = JSON.parse(await readFile(SEASONS_OUT, 'utf8')).seasons || {}; } catch {}
   // (not "seasons": that is the function that lists which seasons to read)
   const lists = {};
+  // seasons not read this time (the previous one, the next one before its month) keep their last list
+  for (const season of seasonWindow().kept) if (!bySeason[season] && Array.isArray(old[season])) lists[season] = old[season];
   // covers already found: this copy's and the published one's (a PC copy without covers must not drop them)
   let published = {};
   try { published = (await (await fetch('https://ryotsushigawa.github.io/anime-schedule/seasons.json?' + Date.now(), { signal: AbortSignal.timeout(20000) })).json()).seasons || {}; } catch {}
@@ -162,7 +160,9 @@ async function writeSeasons(bySeason) {
   // The home-PC run refreshes the upcoming season at most once every 28 days.
   const knownById = Object.fromEntries([...Object.values(old), ...Object.values(published)].flat()
     .filter(x => x?.livechartId).map(x => [String(x.livechartId), x]));
-  const providerSeason = seasons().at(-1);
+  // German providers: for the next season, once it is being planned (or the last season named on the command line)
+  const win = seasonWindow();
+  const providerSeason = process.argv.length > 2 ? seasons().at(-1) : win.nextActive ? win.next : null;
   const refreshProviders = !seasonsOnly && !statusOnly && !fallbackOnly;
   const checkedBefore = Date.now() - 28 * 86400 * 1000;
   const all = Object.values(bySeason).flat();
