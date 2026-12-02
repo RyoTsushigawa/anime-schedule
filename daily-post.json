@@ -1,44 +1,38 @@
 {
- "date": "2026-12-01",
- "id": "1577232799226798123",
+ "date": "2026-12-02",
+ "id": "1577595190502359153",
  "channel": "832543672242405386",
- "text": "<@&1093454291672502373>\n\nHeute stehen an:\n\n19:00 Cold Sato-San is sweet to me\n19:30 Moin, ich bin eine Hexe und mein Crush möchte eine Love Potion\n20:00 Super Psychic Policeman Chojo / Exiled Cheating Magician\n20:30 Reborn as a G* * * * *\n21:00 Magic Repo Man / Chitose is in the Ramune Bottle\n21:30 Nia Liston\n22:00 Dark Machine\n\nPasst?\n\nAbwesend: Belly, Quecks",
+ "text": "<@&1093454347901349949>\n\nHeute stehen an:\n\n19:00 The World's Strongest Witch\n19:30 Romelia War Chronicle\n20:00 Super Timid Noble Girl / Detective Is Already Dead\n20:30 Magic Knight Rayearth\n21:00 Red River\n21:30 Beast King War God Dandivine\n\nPasst?\n\nAbwesend: Rei, Belly, Marius (da ab 21:00)\n\nFällt aus:\nReturner's Magic – Skip",
  "shows": [
   {
    "time": "19:00",
-   "planned": "19:00",
-   "name": "Cold Sato-San is sweet to me"
+   "planned": "19:30",
+   "name": "The World's Strongest Witch"
   },
   {
    "time": "19:30",
-   "planned": "19:30",
-   "name": "Moin, ich bin eine Hexe und mein Crush möchte eine Love Potion"
+   "planned": "20:00",
+   "name": "Romelia War Chronicle"
   },
   {
    "time": "20:00",
-   "planned": "20:00",
-   "name": "Super Psychic Policeman Chojo / Exiled Cheating Magician"
+   "planned": "20:30",
+   "name": "Super Timid Noble Girl / Detective Is Already Dead"
   },
   {
    "time": "20:30",
-   "planned": "20:30",
-   "name": "Reborn as a G* * * * *"
+   "planned": "21:00",
+   "name": "Magic Knight Rayearth"
   },
   {
    "time": "21:00",
-   "planned": "21:00",
-   "name": "Magic Repo Man / Chitose is in the Ramune Bottle"
+   "planned": "21:30",
+   "name": "Red River"
   },
   {
    "time": "21:30",
-   "planned": "21:30",
-   "name": "Nia Liston"
-  },
-  {
-   "time": "22:00",
    "planned": "22:00",
-   "name": "Dark Machine"
+   "name": "Beast King War God Dandivine"
   }
- ],
- "edited": "2026-12-01T08:43:28.627Z"
+ ]
 }
