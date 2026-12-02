@@ -1,6 +1,8 @@
 # Every pull request: the site is loaded with the changed files in a headless browser, against the live
 # data, and the run fails when the page throws an error, a view or dialog doesn't open, or the Discord
 # message can't be built (tools/check-site.mjs). Nothing is saved or posted.
+# One workflow for every pull request check (site, all tests, bot tests, the views on phone and desktop):
+# one run per push instead of four. The votes helper's and AniList's tests are part of tests/.
 name: Check the site
 
 on:
@@ -37,10 +39,38 @@ jobs:
       - name: Install the test packages
         run: npm ci --prefix tests --ignore-scripts --no-audit --no-fund
       - name: Run all tests
-        run: node --test 'tests/*.test.mjs'
+        run: node --test 'tests/*.test.mjs' 'tests/*.test.cjs'
       # the Discord bot (bot/): its own tests, so a broken bot change shows up here before it can be released
       - name: Bot tests
         working-directory: bot
         run: |
           npm ci --no-audit --no-fund --ignore-scripts
           npm test
+
+  # each view renders without errors or sideways scrolling; the pictures are kept for review, not compared
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0, pinned
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned
+        with:
+          node-version: 22
+      - name: Install fixed test dependencies
+        run: |
+          npm ci --prefix tests --ignore-scripts --no-audit --no-fund   # the views are built with tests/harness.mjs
+          npm ci --prefix tools/visual --ignore-scripts --no-audit --no-fund
+          cd tools/visual
+          npx playwright install --with-deps chromium
+      - name: Render the views
+        working-directory: tools/visual
+        run: npm test
+      - name: Keep review images and differences
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: visual-review
+          retention-days: 14
+          path: |
+            tools/visual/playwright-report/
+            tools/visual/test-results/
