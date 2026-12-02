@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02T07:51:07.579Z",
+ "updated": "2026-12-02T08:39:15.070Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -86,69 +86,15 @@
    "week": ""
   },
   {
-   "show": "yozakurasanchinodaisakusenseason2part2",
-   "title": "Mission: Yozakura Family Season 2 Part 2",
+   "show": "sekaisaikyounomajohajimemashita",
+   "title": "The World's Strongest Witch",
    "tag": "",
    "time": "",
-   "week": "2026-11-09",
+   "week": "2026-11-30",
    "skip": true
-  },
-  {
-   "show": "tankchair",
-   "title": "Tank Chair",
-   "tag": "",
-   "time": "",
-   "week": "2026-11-09",
-   "skip": true
-  },
-  {
-   "show": "yowakimaxreijonanoniratsuwankonyakushasamanokakeninotteshimatta",
-   "title": "Even Though I'm a Super Timid Noble Girl, I Accepted the Bet From My Cunning Fiancé",
-   "tag": "",
-   "time": "",
-   "week": "2026-11-16",
-   "skip": true,
-   "keepTime": true
-  },
-  {
-   "show": "mahoushoujoikuseikeikakurestart",
-   "title": "Magical Girl Raising Project: Restart",
-   "tag": "Do.",
-   "time": "19:00",
-   "week": "2026-11-16",
-   "skip": true,
-   "keepTime": true
-  },
-  {
-   "show": "koorinojouhekiseason2",
-   "title": "Koori no Jouheki 2nd Season",
-   "tag": "Do.",
-   "time": "20:30",
-   "week": "2026-11-16"
-  },
-  {
-   "show": "fxsenshikurumichan",
-   "title": "FX Senshi Kurumi-chan",
-   "tag": "Do.",
-   "time": "20:00",
-   "week": "2026-11-16"
-  },
-  {
-   "show": "aonohakoseason2",
-   "title": "Ao no Hako Season2",
-   "tag": "So.",
-   "time": "16:00",
-   "week": "2026-11-16"
   }
  ],
  "absent": [
-  {
-   "day": "2026-11-30",
-   "until": "23:00",
-   "people": [
-    "Rei"
-   ]
-  },
   {
    "day": "2026-12-01",
    "people": [
