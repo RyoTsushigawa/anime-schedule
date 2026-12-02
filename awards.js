@@ -20,7 +20,6 @@ const AWARD_GROUPS = [
     ['fight', 'Beste Kampfszene'], ['opening', 'Bestes Opening', 'theme:OP'], ['ending', 'Bestes Ending', 'theme:ED']]],
   ['Ceddl of the Year', [['ceddl', 'Ceddl of the Year', 'ceddl']]],
 ];
-const awardCategories = AWARD_GROUPS.flatMap(([, list]) => list);
 // Eurovision style: three places per category
 const POINTS = [12, 10, 8];
 const CUSTOM_KIND_LABEL = { show: 'Anime', char: 'Figur', free: 'Freitext' };

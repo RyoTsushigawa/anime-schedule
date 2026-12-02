@@ -399,7 +399,6 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const list = items => items.length <= 1 ? items.join('') : items.slice(0, -1).join(', ') + ' und ' + items.at(-1);
 export const shortName = name => { const [last, first] = String(name).split(',').map(s => s.trim()); return first ? `${first} ${last}` : name; };
 const dateDE = iso => iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.` : '';
-const isGoal = e => e.type === 'goal' || e.type === 'seven-goal';
 // how a number compares with the group's: only said when the gap is worth saying
 const versus = (mine, theirs, unit, { more = 'mehr', less = 'weniger', min = 0.12 } = {}) => {
   if (!theirs) return '';

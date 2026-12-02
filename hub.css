@@ -4,31 +4,13 @@
 .hub-intro { display:flex; align-items:end; justify-content:space-between; gap:20px; margin-bottom:20px; }
 .hub-intro h1 { margin:0 0 6px; font-size:clamp(22px,3vw,30px); letter-spacing:-.035em; line-height:1.2; }
 .hub-intro p:not(.hub-eyebrow) { margin:0; color:var(--muted); }
-.hub-eyebrow { margin:0 0 9px; color:var(--muted); font-size:10px; font-weight:750; letter-spacing:.12em; }
-.hub-feature { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:22px 24px; border:1px solid color-mix(in srgb,var(--accent) 36%,var(--line)); border-radius:16px; background:color-mix(in srgb,var(--accent) 7%,var(--card)); }
-.hub-feature h2 { margin:0 0 4px; font-size:21px; }
-.hub-feature p:not(.hub-eyebrow) { margin:0; color:var(--muted); font-size:13px; }
-.hub-feature .hub-open { display:inline-flex; align-items:center; gap:9px; flex:none; min-height:39px; padding:8px 15px; border-radius:99px; background:var(--accent); color:var(--accent-text); border:1px solid var(--accent); text-decoration:none; font-weight:700; }
-.hub-open:hover { filter:brightness(1.06); }
-.hub-custom,.hub-editor,.hub-note-section { margin-top:26px; }
+.hub-editor { margin-top:26px; }
 .hub-section-title { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:12px; }
 .hub-section-title h2 { margin:0 0 3px; font-size:16px; }
 .hub-section-title p { margin:0; font-size:12px; color:var(--muted); }
-.hub-links { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
-.hub-tile { display:flex; align-items:center; gap:11px; min-height:73px; padding:13px 15px; background:var(--card); border:1px solid var(--line); border-radius:12px; color:var(--text); text-decoration:none; }
-.hub-tile:hover,.hub-tile:focus-visible { border-color:color-mix(in srgb,var(--accent) 55%,var(--line)); background:color-mix(in srgb,var(--accent) 5%,var(--card)); text-decoration:none; }
-.hub-tile-icon { display:grid; place-items:center; flex:none; width:36px; height:36px; border-radius:10px; color:var(--accent); background:color-mix(in srgb,var(--accent) 11%,var(--card)); font-size:19px; font-weight:700; }
-.hub-tile-label { display:grid; min-width:0; gap:3px; }
-.hub-tile-label b { font-size:13px; }
-.hub-tile-label small { font-size:11px; color:var(--muted); line-height:1.35; }
 .hub-editor { padding:17px; border:1px solid var(--line); border-radius:14px; background:var(--card); }
-.hub-note-section textarea { display:block; box-sizing:border-box; resize:vertical; width:100%; min-height:92px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--text); font:inherit; padding:12px; }
-.hub-note-section textarea:focus { outline:2px solid var(--accent); outline-offset:1px; }
-.hub-note-section #hubNoteStatus { color:var(--muted); font-size:12px; }
 .hub-footnote,.hub-empty { color:var(--muted); font-size:12px; line-height:1.5; }
-@media(max-width:720px) { .hub-links { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:520px) { .hub-main { padding-top:22px; } .hub-intro { align-items:start; } .hub-intro h1 { font-size:22px; } .hub-feature { flex-direction:column; align-items:stretch; padding:18px; } .hub-feature .hub-open { align-self:stretch; justify-content:center; } .hub-links { grid-template-columns:1fr; } }
-
+@media(max-width:520px) { .hub-main { padding-top:22px; } .hub-intro { align-items:start; } .hub-intro h1 { font-size:22px; } }
 
 /* Home-screen widgets. This layout is intentionally separate from the Plan. */
 .hub-main { padding-top:24px; }
@@ -43,36 +25,17 @@
 .hub-widget-more:hover { color:var(--accent); text-decoration:underline; }
 .hub-widget-muted { color:var(--muted); font-size:12px; margin:0 0 9px; }
 .hub-widget-foot { color:var(--muted); font-size:11px; margin:10px 0 0; }
-.hub-day-list { list-style:none; padding:0; margin:0; display:grid; gap:0; }
-.hub-day-item { display:grid; grid-template-columns:55px minmax(0,1fr) 24px; align-items:center; gap:9px; min-height:43px; padding:7px 0; border-bottom:1px solid var(--line); }
-.hub-day-item:last-child { border-bottom:0; }
-.hub-day-time { color:var(--muted); font-weight:700; font-size:12px; font-variant-numeric:tabular-nums; }
-.hub-day-info { min-width:0; display:grid; gap:2px; }
-.hub-day-info strong { font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.hub-day-info small { font-size:11px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.hub-day-check { color:var(--muted); text-align:center; font-size:16px; }
-.hub-day-check:not(:empty) { font-weight:650; }
-.hub-day-check[title^="Im Plan als"] { color:var(--green); }
-.hub-widget-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
-.hub-widget-link { display:flex; align-items:center; min-height:40px; padding:8px 10px; border:1px solid var(--line); border-radius:9px; font-size:12px; text-decoration:none; color:var(--text); background:var(--bg); }
-.hub-widget-link:hover { border-color:color-mix(in srgb,var(--accent) 55%,var(--line)); background:var(--today); }
-.hub-widget-tools-edit { margin-top:10px; padding:4px 0; border:0; background:none; color:var(--muted); font:inherit; font-size:12px; cursor:pointer; }
-.hub-widget-tools-edit:hover { color:var(--text); text-decoration:underline; }
 .hub-note-area { display:block; resize:vertical; box-sizing:border-box; width:100%; min-height:86px; padding:10px; border:1px solid var(--line); border-radius:9px; background:var(--bg); color:var(--text); font:inherit; font-size:13px; }
 .hub-note-area:focus { outline:2px solid var(--accent); outline-offset:1px; }
 .hub-editor { margin:0 0 16px; }
-.hub-widget-draggable { cursor:grab; outline-offset:2px; }
-.hub-widget-draggable:active { cursor:grabbing; }
-.hub-widget-draggable:focus-within { cursor:default; }
 .hub-widgets.is-editing .hub-widget { border-style:dashed; border-color:color-mix(in srgb,var(--accent) 52%,var(--line)); }
-@media(max-width:680px) { .hub-widgets { grid-template-columns:1fr; } .hub-widget-wide { grid-column:span 1; } .hub-day-info strong { white-space:normal; } }
-@media(max-width:440px) { .hub-intro { align-items:start; } .hub-intro > button { flex:none; font-size:12px; } .hub-widget { padding:13px; } .hub-widget-links { grid-template-columns:1fr 1fr; } }
+@media(max-width:680px) { .hub-widgets { grid-template-columns:1fr; } .hub-widget-wide { grid-column:span 1; } }
+@media(max-width:440px) { .hub-intro { align-items:start; } .hub-intro > button { flex:none; font-size:12px; } .hub-widget { padding:13px; } }
 
 /* Compact daily widget keeps watched shows out of the way by default. */
 .hub-day-view-toggle { margin-left:auto; flex:none; padding:4px 8px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--muted); font:inherit; font-size:11px; cursor:pointer; }
 .hub-day-view-toggle:hover,.hub-day-view-toggle:focus-visible { border-color:var(--accent); color:var(--text); }
 .hub-day-view-toggle[aria-pressed="true"] { color:var(--accent); border-color:color-mix(in srgb,var(--accent) 45%,var(--line)); }
-.hub-day-watched { opacity:.6; }
 @media(max-width:440px) { .hub-widget-head { flex-wrap:wrap; } .hub-day-view-toggle { margin-left:0; } }
 
 /* Polish (Nov 2026): one plan link in the accent, compact intro, even widget rows */
@@ -83,17 +46,10 @@
 .hub-widget-head { min-height:28px; }
 .hub-day-status { margin-bottom:4px; }
 /* the next open show (first in the list) carries the accent */
-.hub-day-item:not(.hub-day-watched):first-child .hub-day-time { color:var(--accent); }
-.hub-day-check { color:var(--green); }
 .hub-day-done { margin:6px 0 2px; color:var(--green); font-size:13px; font-weight:600; }
 /* links: a quiet arrow says "this opens something" */
-.hub-widget-link { justify-content:space-between; gap:8px; background:color-mix(in srgb,var(--bg) 60%,var(--card)); }
-.hub-widget-link::after { content:"›"; color:var(--muted); font-size:15px; line-height:1; }
-.hub-widget-link:hover::after { color:var(--accent); }
-.hub-widget-tools-edit { margin-top:auto; padding-top:12px; align-self:flex-start; }
 .hub-note-area { flex:1; }
 @media(max-width:520px) { .hub-intro { align-items:center; } }
-
 
 /* Programmheft (Nov 2026): the Hub reads like a TV guide for the evening. Desktop first, colours from the
    person's accent and the theme, no phone patterns. */
@@ -107,49 +63,13 @@
 .hub-widget-head { border-bottom:1px solid var(--line); padding-bottom:9px; margin-bottom:12px; }
 .hub-widget-head h2 { display:flex; align-items:center; gap:9px; font-size:12px; font-weight:750; letter-spacing:.1em; text-transform:uppercase; }
 .hub-widget-badge { display:inline-grid; place-items:center; color:var(--accent); }
-.hub-widget-badge svg, .hub-ch-icon svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
-
-/* the evening as a ribbon of time stops */
-.hub-ribbon { list-style:none; display:flex; margin:4px 0 14px; padding:0; }
-.hub-stop { flex:1; position:relative; display:grid; justify-items:start; gap:5px; }
-.hub-stop::before { content:""; position:absolute; top:5px; left:12px; right:0; height:2px; background:var(--line); }
-.hub-stop:last-child::before { display:none; }
-.hub-stop.is-done::before { background:color-mix(in srgb,var(--accent) 55%,var(--line)); }
-.hub-stop-dot { position:relative; width:12px; height:12px; border-radius:50%; border:2px solid var(--line); background:var(--card); }
-.hub-stop.is-done .hub-stop-dot { border-color:var(--accent); background:var(--accent); }
-.hub-stop.is-next .hub-stop-dot { border-color:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent); }
-.hub-stop-time { font-size:11px; font-weight:650; color:var(--muted); font-variant-numeric:tabular-nums; }
-.hub-stop.is-next .hub-stop-time { color:var(--accent); }
+.hub-widget-badge svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
 
 /* shows as tickets: a time stub, a perforated edge, the title */
-.hub-day-list { gap:8px; }
-.hub-day-item { grid-template-columns:64px minmax(0,1fr) 24px; gap:0; padding:0; min-height:52px; border:1px solid var(--line); border-radius:10px; background:color-mix(in srgb,var(--text) 2%,var(--card)); overflow:hidden; }
-.hub-day-item:last-child { border-bottom:1px solid var(--line); }
-.hub-day-time { align-self:stretch; display:grid; place-items:center; font-size:13px; color:var(--text); border-right:2px dashed var(--line);
-  background:color-mix(in srgb,var(--text) 4%,var(--card)); }
-.hub-day-info { padding:8px 14px; }
-.hub-day-check { padding-right:10px; }
-.hub-day-item:not(.hub-day-watched):first-child { border-color:color-mix(in srgb,var(--accent) 50%,var(--line)); }
-.hub-day-item:not(.hub-day-watched):first-child .hub-day-time { color:var(--accent-text); background:var(--accent); border-right-color:color-mix(in srgb,var(--accent) 40%,var(--card)); }
 .hub-day-next { justify-self:start; margin-top:3px; font-size:10px; font-weight:750; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
 .hub-day-next::before { content:"▸ "; }
 .hub-day-done { margin:4px 0; padding:10px 14px; border:1px dashed color-mix(in srgb,var(--green) 45%,var(--line)); border-radius:10px; color:var(--green); font-size:13px; font-weight:600; }
 .hub-day-done::before { content:"Sendeschluss · "; color:var(--muted); font-weight:500; }
-
-/* tools and games as a numbered channel list */
-.hub-channels { display:grid; gap:2px; }
-.hub-channel { display:grid; grid-template-columns:24px 20px minmax(0,1fr) 14px; align-items:center; gap:10px; padding:8px 8px; border-radius:8px; color:var(--text); text-decoration:none; }
-.hub-channel + .hub-channel { border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent); }
-.hub-channel:hover, .hub-channel:focus-visible { background:color-mix(in srgb,var(--accent) 8%,transparent); text-decoration:none; }
-.hub-channel:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
-.hub-ch-num { font-size:11px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; }
-.hub-ch-icon { display:grid; place-items:center; color:var(--accent); }
-.hub-ch-text { display:grid; min-width:0; }
-.hub-ch-text b { font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.hub-ch-text small { font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.hub-ch-go { color:var(--muted); transition:transform .15s; }
-.hub-channel:hover .hub-ch-go { color:var(--accent); transform:translateX(2px); }
-.hub-widget-tools-edit { margin-top:auto; padding-top:10px; }
 
 /* the note: a slip of paper in the programme, no tilt */
 .hub-widget.hub-sticky { background:color-mix(in srgb,#f3d36b 9%,var(--card)); border-color:color-mix(in srgb,#f3d36b 18%,var(--line)); }
@@ -157,8 +77,7 @@
 .hub-sticky .hub-note-area { border:0; padding:2px 2px; background:repeating-linear-gradient(transparent 0 25px, color-mix(in srgb,var(--text) 8%,transparent) 25px 26px);
   line-height:26px; font-size:14px; min-height:104px; }
 .hub-sticky .hub-note-area:focus { outline:0; }
-@media (prefers-reduced-motion: reduce) { .hub-ch-go { transition:none; } }
-@media(max-width:520px) { .hub-intro .hub-issue { font-size:18px; } .hub-day-item { grid-template-columns:56px minmax(0,1fr) 22px; } }
+@media(max-width:520px) { .hub-intro .hub-issue { font-size:18px; } }
 @media(max-width:520px) { .hub-intro { flex-wrap:wrap; gap:10px; } .hub-intro .hub-issue { min-width:0; } }
 
 /* A bit of print and TV whimsy (Nov 2026): a magazine masthead, a rubber stamp, an on-air lamp, punched
@@ -182,21 +101,6 @@
 .hub-day-next::before { content:none; }
 .hub-lamp { width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent), 0 0 10px var(--accent); animation:hub-lamp 2.4s ease-in-out infinite; }
 @keyframes hub-lamp { 50% { box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 10%,transparent), 0 0 3px var(--accent); opacity:.65; } }
-
-/* tickets: punched notches where the stub tears off */
-.hub-day-item { position:relative; overflow:visible; }
-.hub-day-time { position:relative; border-radius:10px 0 0 10px; }
-.hub-day-time::before, .hub-day-time::after { content:""; position:absolute; right:-7px; width:12px; height:12px; border-radius:50%; background:var(--card); border:1px solid var(--line); z-index:1; }
-.hub-day-time::before { top:-7px; clip-path:inset(50% 0 0 0); }
-.hub-day-time::after { bottom:-7px; clip-path:inset(0 0 50% 0); }
-
-/* channel numbers on tiny TV sets */
-.hub-ch-num { position:relative; display:grid; place-items:center; width:26px; height:19px; margin-top:4px; border:1.5px solid var(--muted); border-radius:5px; font-size:10px; color:var(--text); }
-.hub-ch-num::before { content:""; position:absolute; left:50%; top:-7px; width:10px; height:6px; translate:-50% 0;
-  background:linear-gradient(60deg, transparent 45%, var(--muted) 46% 56%, transparent 57%) left / 50% 100% no-repeat,
-             linear-gradient(-60deg, transparent 45%, var(--muted) 46% 56%, transparent 57%) right / 50% 100% no-repeat; }
-.hub-channel { grid-template-columns:30px 20px minmax(0,1fr) 14px; }
-.hub-channel:hover .hub-ch-num { border-color:var(--accent); color:var(--accent); box-shadow:0 0 8px color-mix(in srgb,var(--accent) 35%,transparent); }
 
 /* "Sendepause": a small test card */
 .hub-testcard { display:flex; align-items:center; gap:14px; padding:10px; border:1px dashed var(--line); border-radius:10px; }
@@ -269,9 +173,6 @@
 .hub-game-fan img:nth-child(1) { right:44px; rotate:-12deg; top:6px; } .hub-game-fan img:nth-child(2) { right:22px; rotate:-2deg; z-index:1; } .hub-game-fan img:nth-child(3) { right:0; rotate:10deg; top:6px; }
 .hub-game:has(.hub-game-fan) .hub-game-icon { display:none; }
 
-/* the tools keep their channel list, each channel with its own colour */
-.hub-ch-icon { color:hsl(var(--hue, 25) 60% 62%); }
-
 @media (prefers-reduced-motion: reduce) { .hub-game, .hub-poster-big { transition:none; } .hub-game:hover, .hub-hero:hover .hub-poster-big { transform:none; } }
 @media(max-width:520px) {
   .hub-hero { grid-template-columns:92px minmax(0,1fr); gap:14px; padding:14px; } .hub-poster-big { width:92px; }
@@ -335,70 +236,6 @@
 .hub-catchup { grid-template-columns:repeat(4, minmax(0,1fr)); }
 @media(max-width:520px) { .hub-crew { grid-template-columns:repeat(4, minmax(0,1fr)); } .hub-vote-cta { flex-wrap:wrap; } }
 
-/* Meine Tools as small windows (Nov 2026): a title bar per tool and a live peek inside */
-.hub-windows { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px,1fr)); gap:12px; }
-.hub-window { --hue:25; display:flex; flex-direction:column; min-width:0; min-height:168px; border-radius:12px; overflow:hidden; color:var(--text); text-decoration:none;
-  background:linear-gradient(170deg, hsl(var(--hue) 45% 50% / .16), color-mix(in srgb,var(--card) 96%,transparent) 55%);
-  border:1px solid hsl(var(--hue) 45% 55% / .35); box-shadow:0 6px 18px rgba(0,0,0,.18); transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
-.hub-window:hover, .hub-window:focus-visible { transform:translateY(-3px); box-shadow:0 12px 26px rgba(0,0,0,.28); border-color:hsl(var(--hue) 55% 60% / .7); text-decoration:none; }
-.hub-window:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-.hub-window-bar { display:flex; align-items:center; gap:8px; padding:7px 10px; background:hsl(var(--hue) 45% 45% / .22); border-bottom:1px solid hsl(var(--hue) 45% 55% / .25); }
-.hub-window-bar b { flex:1; font-size:12.5px; font-weight:700; letter-spacing:.01em; }
-.hub-window-icon { display:grid; place-items:center; color:hsl(var(--hue) 65% 68%); }
-.hub-window-icon svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.hub-window-go { color:var(--muted); font-size:12px; transition:transform .15s; }
-.hub-window:hover .hub-window-go { transform:translate(2px,-2px); color:hsl(var(--hue) 65% 68%); }
-.hub-window-body { flex:1; display:flex; flex-direction:column; gap:8px; padding:11px 12px 12px; min-width:0; }
-.hub-window-muted { font-size:12px; color:var(--muted); }
-.hub-window-kicker { font-size:10.5px; font-weight:750; letter-spacing:.1em; text-transform:uppercase; color:hsl(var(--hue) 65% 68%); }
-.hub-window-big { display:flex; align-items:baseline; gap:8px; }
-.hub-window-big b { font-size:32px; font-weight:850; letter-spacing:-.04em; line-height:1; color:hsl(var(--hue) 70% 66%); }
-.hub-window-big span { font-size:12px; color:var(--muted); font-weight:600; }
-.hub-window-pill { align-self:flex-start; padding:2px 10px; border-radius:99px; font-size:11.5px; font-weight:700; background:hsl(var(--hue) 55% 50% / .25); color:hsl(var(--hue) 70% 75%); }
-.hub-fan { display:flex; padding-left:4px; }
-.hub-fan .hub-poster { width:52px; border-radius:7px; border:2px solid var(--card); box-shadow:0 4px 10px rgba(0,0,0,.3); transition:transform .2s ease; }
-.hub-fan .hub-poster + .hub-poster { margin-left:-14px; }
-.hub-fan .hub-poster:nth-child(odd) { rotate:-4deg; } .hub-fan .hub-poster:nth-child(even) { rotate:3deg; translate:0 3px; }
-.hub-window:hover .hub-fan .hub-poster { transform:translateY(-3px); }
-.hub-fan .hub-poster-initial { font-size:18px; }
-.hub-window-feature { display:flex; gap:10px; align-items:center; min-width:0; }
-.hub-window-feature .hub-poster { width:52px; }
-.hub-window-feature > span:last-child { display:grid; gap:1px; min-width:0; }
-.hub-window-feature small { font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; font-weight:700; }
-.hub-window-feature b { font-size:13px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-.hub-window-feature span span { font-size:11.5px; color:var(--muted); }
-/* Börse */
-.hub-window-tabs { display:inline-flex; align-self:flex-start; padding:2px; border-radius:99px; background:color-mix(in srgb,var(--text) 6%,transparent); }
-.hub-window-tabs button { padding:2px 9px; border:0; border-radius:99px; background:transparent; color:var(--muted); font:inherit; font-size:11px; font-weight:650; cursor:pointer; }
-.hub-window-tabs button[aria-pressed="true"] { background:var(--card); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.2); }
-.hub-stock { display:flex; gap:10px; align-items:center; min-width:0; --trend:var(--green); }
-.hub-stock.is-down { --trend:#e5484d; }
-.hub-stock .hub-poster { width:42px; }
-.hub-stock-info { display:grid; min-width:0; }
-.hub-stock-info b { font-size:20px; font-weight:850; color:var(--trend); letter-spacing:-.02em; line-height:1.1; }
-.hub-stock-info span { font-size:12.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.hub-stock-info small { font-size:10.5px; color:var(--muted); }
-.hub-spark { width:100%; height:32px; overflow:visible; }
-.hub-window-boerse:has(.is-down) .hub-spark { --trend:#e5484d; }
-.hub-spark .line { fill:none; stroke:var(--trend, var(--green)); stroke-width:1.8; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
-.hub-spark .area { fill:color-mix(in srgb,var(--trend, var(--green)) 16%,transparent); stroke:none; }
-.hub-spark circle { fill:var(--trend, var(--green)); }
-/* Watch Planner: the week as bars */
-.hub-week { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:5px; align-items:end; height:78px; }
-.hub-week-day { display:grid; grid-template-rows:auto 1fr auto; justify-items:center; height:100%; gap:2px; }
-.hub-week-bar { align-self:end; width:100%; min-height:3px; border-radius:4px 4px 2px 2px; background:hsl(var(--hue) 45% 55% / .55); }
-.hub-week-day.is-today .hub-week-bar { background:var(--accent); box-shadow:0 0 10px color-mix(in srgb,var(--accent) 45%,transparent); }
-.hub-week-n { font-size:10px; color:var(--muted); font-variant-numeric:tabular-nums; }
-.hub-week-day small { font-size:10px; color:var(--muted); }
-.hub-week-day.is-today small, .hub-week-day.is-today .hub-week-n { color:var(--accent); font-weight:700; }
-/* Awards and Advent */
-.hub-trophy svg { width:40px; height:40px; fill:none; stroke:hsl(var(--hue) 75% 62%); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 8px hsl(var(--hue) 75% 55% / .4)); }
-.hub-door { display:grid; place-items:center; width:54px; height:64px; border-radius:8px 8px 4px 4px; font-size:26px; font-weight:850; color:#fff;
-  background:linear-gradient(160deg, hsl(var(--hue) 70% 52%), hsl(calc(var(--hue) - 30) 65% 38%)); box-shadow:inset -6px 0 0 rgba(0,0,0,.15), 0 4px 12px rgba(0,0,0,.25); }
-.hub-window:hover .hub-door { transform:perspective(200px) rotateY(-14deg); transform-origin:left; transition:transform .25s ease; }
-@media (prefers-reduced-motion: reduce) { .hub-window, .hub-fan .hub-poster, .hub-door { transition:none; } .hub-window:hover, .hub-window:hover .hub-fan .hub-poster, .hub-window:hover .hub-door { transform:none; } }
-@media(max-width:520px) { .hub-windows { grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; } .hub-window { min-height:150px; } .hub-window-body { padding:9px; } .hub-stock .hub-poster { display:none; } }
-
 /* Day switcher in "Heute im Programm" */
 .hub-daynav { display:flex; align-items:center; gap:8px; margin:0 0 6px; }
 .hub-daynav-step { width:30px; height:30px; display:grid; place-items:center; border:1px solid var(--line); border-radius:50%; background:var(--card); color:var(--text); font:inherit; font-size:18px; line-height:1; cursor:pointer; }
@@ -434,8 +271,7 @@
   outline-offset:2px;
 }
 @media(max-width:520px) {
-  .hub-day-view-toggle,
-  .hub-widget-tools-edit { min-height:36px; }
+  .hub-day-view-toggle { min-height:36px; }
   .hub-hero { min-width:0; }
   .hub-hero-title { overflow-wrap:anywhere; }
   .hub-strip { grid-template-columns:repeat(3,minmax(0,1fr)); }
@@ -450,29 +286,7 @@
 }
 
 /* Two compact, read-only companion widgets. Keep the Programmheft visual language. */
-.hub-availability-list,.hub-catchup-list {
-  list-style:none; display:grid; gap:2px; margin:7px 0 0; padding:0;
-}
-.hub-availability-list li,.hub-catchup-list li {
-  display:flex; justify-content:space-between; align-items:baseline; gap:12px;
-  padding:9px 0; border-bottom:1px solid var(--line);
-  font-size:13px; min-width:0;
-}
-.hub-availability-list li:last-child,.hub-catchup-list li:last-child { border-bottom:0; }
-.hub-availability-list strong { min-width:0; overflow-wrap:anywhere; }
-.hub-availability-list small,.hub-catchup-list small { color:var(--muted); font-size:11.5px; text-align:right; }
-.hub-catchup-list span { min-width:0; overflow-wrap:anywhere; }
-.hub-catchup-list small { flex:none; }
-.hub-availability-clear { margin:12px 0 4px; font-size:13px; color:var(--text); }
-.hub-availability-delay { margin:12px 0 0; padding:9px 10px; border:1px dashed var(--line); border-radius:8px; font-size:12px; color:var(--text); }
-.hub-catchup-count { display:flex; align-items:baseline; gap:10px; margin:12px 0 3px; }
-.hub-catchup-count strong { font-size:clamp(32px,4vw,44px); letter-spacing:-.06em; line-height:1; color:var(--accent); font-variant-numeric:tabular-nums; }
-.hub-catchup-count span { font-size:13px; color:var(--muted); }
 .hub-widget-availability .hub-widget-foot,.hub-widget-catchup .hub-widget-foot { margin-top:auto; padding-top:12px; }
-@media(max-width:420px) {
-  .hub-availability-list li,.hub-catchup-list li { gap:8px; }
-  .hub-availability-list small { max-width:65%; }
-}
 
 /* Anime im Rampenlicht: existing official anime artwork and CSS typography only.
    Opt-in by default to avoid crowding the programme. */
@@ -574,7 +388,6 @@
 .hub-onthisday-people { font-size:11px; line-height:1.4; color:var(--muted); overflow-wrap:anywhere; }
 .hub-widget-onthisday .hub-discovery-actions { margin-top:2px; }
 @media(max-width:430px) { .hub-onthisday-show { padding:8px; gap:9px; } .hub-onthisday-show .hub-discovery-poster { width:42px; } }
-
 
 /* Spotlight trivia is a small discovery, not an encyclopedia infobox. */
 .hub-spotlight-fact-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -802,7 +615,6 @@ body.hub-arranging, body.hub-arranging * { user-select:none; }
 header .brand { display:flex; align-items:center; gap:10px; }
 .hub-avatar.hub-me { --p:var(--accent); width:30px; height:30px; font-size:13px; box-shadow:0 0 0 2px var(--bg), 0 0 0 4px var(--p); }
 .hub-member .hub-avatar.has-pic, .hub-member.is-maybe .hub-avatar.has-pic { color:transparent; }
-
 
 /* Cross-device layout sync stays optional and visually secondary to widget editing. */
 .hub-intro-actions { display:flex; align-items:center; gap:8px; }

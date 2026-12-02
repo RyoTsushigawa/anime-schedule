@@ -55,7 +55,7 @@ test('WalletLedger migrates legacy KV records (including profiles, shop, tarot) 
   'ballot:Herbst 2040:Rei':JSON.stringify({person:'Rei',picks:{best:['Frieren']},at:new Date(now-1800000).toISOString()}),
   'announcements':JSON.stringify([{id:'a1',kind:'news',title:'Hallo',audience:'all'}]),
   'notify:Rei':JSON.stringify({version:1,on:{board:true},timing:{}}),
-  'hub-preferences:Rei':JSON.stringify({version:1,widgets:[{id:'today',visible:true,size:12}],selected:[],order:[],fullDay:false}),
+  'hub-preferences:Rei':JSON.stringify({version:1,widgets:[{id:'today',visible:true,size:12}],fullDay:false}),
   'profile:Ryo':{value:'1',metadata:{title:'sensei',line:'Legacy Satz',colour:'#5aa9e6',at:new Date(now-1800000).toISOString()}},
   'stock:Herbst 2026:Ryo':JSON.stringify({person:'Ryo',cash:1000,earned:2000}),
   'shop:Ryo':{value:JSON.stringify({owned:['frame-gold'],spent:400,wish:{frame:'frame-gold'}}),metadata:{frame:'frame-gold',title:null,gradient:false}},
