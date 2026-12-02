@@ -9,8 +9,10 @@ on:
   # GitHub's own timer starts runs hours late or not at all, so the Cloudflare helper starts this
   # every day at 08:50 German time (its cron trigger, see README "Daily Discord post"); the script waits for 09:00.
   # At any other time the helper's timer sends "dry_run": the message only goes to this run's log (a rehearsal).
+  # The rehearsal comes as its own event, discord-daily-rehearsal, which only this workflow listens to, so the
+  # other morning jobs aren't started just to skip (7 empty runs a day). It still carries dry_run.
   repository_dispatch:
-    types: [discord-daily]
+    types: [discord-daily, discord-daily-rehearsal]
   # A change to the plan after the post is out (a delay, an absence, a move, a nickname): today's post is
   # edited so it stays right. No new message, no ping. Before the post it does nothing.
   push:
