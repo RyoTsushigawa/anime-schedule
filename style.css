@@ -2410,3 +2410,7 @@ button.icon > svg, .round > svg { display: block; }
   .away-tabbar > select { flex: 0 0 auto; max-width: 104px; }
   .away-dots i { width: 8px; height: 8px; }
 }
+/* Abwesenheiten: what a weekly rule gives is fainter than a one-off (the filter's dimming still wins) */
+.away-dots i.rec { opacity: .5; }
+.away-dots i.rec.match { opacity: 1; }
+.away-dots i.rec.dim { opacity: .22; }
