@@ -35,6 +35,9 @@ test('locked doors, sample, quizzes, and December snow use the page controls',as
  assert.equal(snowOff(),false);
  w.document.querySelector('[data-day="5"]').click();assert.equal($('adventDialog').open,true);
  w.document.querySelector('.advent-choices button').click();assert.match(w.document.querySelector('.advent-answer').textContent,/Richtig/);
+ // past doors not answered here say Nachholen; the answered one and today's don't
+ assert.equal(w.document.querySelector('[data-day="1"] .door-note').textContent,'Nachholen');
+ assert.equal(w.document.querySelector('[data-day="5"] .door-note').textContent,'✓ Beantwortet');
  assert.deepEqual(JSON.parse(w.localStorage.getItem('advent-opened-2026')),[5]);
  $('adventDone').click();assert.equal(w.document.activeElement.dataset.day,'5');
  $('adventSnow').click();assert.equal(snowOff(),true);

@@ -20,11 +20,11 @@ function el(tag,text,className){const node=document.createElement(tag);if(text)n
 function render(){
  const state=calendarState();
  $('adventDoors').replaceChildren(...doors.map((_,i)=>{
-  const n=i+1,available=preview||n<=state.available,seen=!preview&&opened.has(n)&&available,done=seen&&answered.has(n),b=el('button',null,'advent-door');b.type='button';b.dataset.day=n;
-  b.setAttribute('aria-disabled',String(!available));b.setAttribute('aria-label',`${n}. Dezember · ${available?done?'beantwortet':seen?'schon geöffnet':'Türchen öffnen':'noch geschlossen'}`);
+  const n=i+1,available=preview||n<=state.available,seen=!preview&&opened.has(n)&&available,done=seen&&answered.has(n),missed=!preview&&available&&!done&&n<(state.today||25),b=el('button',null,'advent-door');b.type='button';b.dataset.day=n;
+  b.setAttribute('aria-disabled',String(!available));b.setAttribute('aria-label',`${n}. Dezember · ${available?done?'beantwortet':missed?'nachholen':seen?'schon geöffnet':'Türchen öffnen':'noch geschlossen'}`);
   b.classList.toggle('is-open',seen);b.classList.toggle('is-today',state.today===n);
   const verdict=preview?review.doors?.[n]?.status:'';if(verdict)b.dataset.review=verdict;
-  b.append(el('span',String(n).padStart(2,'0'),'door-number'),el('span',preview?(verdict==='ok'?'✓ Passt':verdict==='change'?'✎ Ändern':'Offen'):done?'✓ Beantwortet':seen?'Geöffnet':state.today===n?'Heute':available?'Öffnen':`${n}. Dezember`,'door-note'));
+  b.append(el('span',String(n).padStart(2,'0'),'door-number'),el('span',preview?(verdict==='ok'?'✓ Passt':verdict==='change'?'✎ Ändern':'Offen'):done?'✓ Beantwortet':missed?'Nachholen':seen?'Geöffnet':state.today===n?'Heute':available?'Öffnen':`${n}. Dezember`,'door-note'));
   b.addEventListener('click',()=>openDoor(n,b));return b;
  }));
  $('adventCount').textContent=`${[...opened].filter(n=>n<=state.available).length} von 24 geöffnet`;
