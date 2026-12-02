@@ -435,14 +435,19 @@ const sel = new Set(chosen);
 $('awayHint').textContent = !awayCal.start ? ''
   : awayCal.end ? `${chosen.length} Tage ausgewählt.` : 'Für einen Zeitraum noch den letzten Tag antippen.';
 const hasShows = iso => showAbsencesFor(iso).length > 0;
+const dotOrder = activePlanPeople(), placeOf = p => { const n = dotOrder.indexOf(p); return n < 0 ? dotOrder.length : n; };
 const cells = AWAY_WEEKDAYS.map(d => `<span class="away-wd">${d}</span>`);
 for (let i = 0; i < lead; i++) cells.push('<span class="away-empty" aria-hidden="true"></span>');
 for (let n = startDay; n <= length; n++) {
 const iso = `${awayCal.month}-${String(n).padStart(2, '0')}`;
 const entries = absencesForDay(iso);
 const dotFilter = p => awayCal.who ? (p === awayCal.who ? ' match' : ' dim') : '';
-const dots = entries.flatMap(x => (x.people || []).map(p => `<i style="${personStyle(p)}" title="${esc(p)} ${awayLabel(x)}${x.reason ? ` (${esc(x.reason)})` : ''}${x.rule ? ' (wiederkehrend)' : ''}" class="${x.maybe ? 'maybe' : x.from || x.until ? 'part' : ''}${dotFilter(p)}"></i>`)).join('')
-  + [...new Set(showAbsencesFor(iso).map(x => x.person))].map(p => `<i style="${personStyle(p)}" title="${esc(p)} nur bei einzelnen Folgen" class="part${dotFilter(p)}"></i>`).join('');
+// each person keeps the same place in every day (the Guckplan's order), so a pattern reads like a column;
+// what a weekly rule gives is fainter than a one-off
+const dots = [
+  ...entries.flatMap(x => (x.people || []).map(p => ({ p, html: `<i style="${personStyle(p)}" title="${esc(p)} ${awayLabel(x)}${x.reason ? ` (${esc(x.reason)})` : ''}${x.rule ? ' (wiederkehrend)' : ''}" class="${x.maybe ? 'maybe' : x.from || x.until ? 'part' : ''}${x.rule ? ' rec' : ''}${dotFilter(p)}"></i>` }))),
+  ...[...new Set(showAbsencesFor(iso).map(x => x.person))].map(p => ({ p, html: `<i style="${personStyle(p)}" title="${esc(p)} nur bei einzelnen Folgen" class="part${dotFilter(p)}"></i>` })),
+].sort((a, b) => placeOf(a.p) - placeOf(b.p) || a.p.localeCompare(b.p, 'de')).map(d => d.html).join('');
 cells.push(`<button type="button" class="away-day${iso === today ? ' today' : ''}${sel.has(iso) ? ' sel' : ''}${entries.length || hasShows(iso) ? ' has-entries' : ''}" data-away-day="${iso}"${iso < today ? ' disabled' : ''}${iso === today ? ' aria-current="date"' : ''} aria-pressed="${sel.has(iso)}" aria-label="${esc(shortDate(iso))}${entries.length ? ': ' + esc(awayText(iso).join(', ')) : ''}"><b>${n}</b><span class="away-dots">${dots}</span></button>`);
 }
 $('awayGrid').innerHTML = cells.join('');

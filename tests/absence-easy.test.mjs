@@ -84,3 +84,21 @@ test('Woche: a tap in your own row switches the day: weg, spontan da, wieder da'
     assert.deepEqual(state(), []);
   } finally { p.close(); }
 });
+
+test('Kalender: each person keeps the same place in every day, and a weekly rule\'s dot is fainter', async () => {
+  const rule = { id: 'abcd1234', person: 'Belly', weekdays: [3], start: '2026-10-01' };
+  const p = await openPage({ storage: { movesKey: 'fixture-only' }, movesFile: { moves: [], absent: [
+    { day: '2026-10-29', people: ['MaRyo'] }, { day: '2026-11-05', people: ['MaRyo'] }], absentRules: [rule] } });
+  try {
+    p.window.Element.prototype.scrollIntoView = () => {};
+    await p.click(p.$('awayButton'));
+    const order = p.run('activePlanPeople()');
+    const dots = day => [...p.$('awayGrid').querySelector(`[data-away-day="${day}"] .away-dots`).children];
+    const names = day => dots(day).map(i => i.title.split(' ')[0]);
+    const want = ['Belly', 'MaRyo'].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    assert.deepEqual(names('2026-10-29'), want, 'the plan\'s order, whatever the entry order');
+    const belly = dots('2026-10-29').find(i => i.title.startsWith('Belly'));
+    assert.ok(belly.classList.contains('rec'), 'the rule\'s dot is marked');
+    assert.ok(!dots('2026-10-29').find(i => i.title.startsWith('MaRyo')).classList.contains('rec'));
+  } finally { p.close(); }
+});
