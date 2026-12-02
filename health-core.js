@@ -66,6 +66,9 @@ const HealthCore = (() => {
         const m = /^(winter|spring|summer|fall)-(\d{4})$/.exec(key);
         return m ? { key, start: Date.UTC(Number(m[2]), seasonMonth[m[1]], 1), shows } : null;
       }).filter(x => x && x.start > now).sort((a, b) => a.start - b.start)[0];
+      // the next season is only read in the current season's last month (tools/season-window.mjs)
+      if ((!next || !Array.isArray(next.shows)) && new Date(now).getUTCMonth() % 3 !== 2)
+        return { id: entry.id, group: 'data', name: entry.name, level: 'ok', text: 'Kommt im letzten Monat der Season dran', why: '' };
       if (!next || !Array.isArray(next.shows))
         return { id: entry.id, group: 'data', name: entry.name, level: 'warn', text: 'Nächste Season nicht im Katalog', why: entry.why };
       const limit = 35 * 24 * H, supported = new Set(['C', 'N', 'AM', 'D+', 'Y', 'H']);

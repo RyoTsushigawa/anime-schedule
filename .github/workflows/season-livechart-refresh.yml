@@ -20,21 +20,16 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned
         with:
           node-version: '22'
-      - name: Refresh current, previous, and upcoming season IDs
+      - name: Refresh the current season's IDs (and the next season's in the last month)
         run: node tools/build-streams.mjs --seasons-only
       - name: Validate refreshed season IDs
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
+          import { seasonWindow } from './tools/season-window.mjs';
           const data=JSON.parse(fs.readFileSync('seasons.json','utf8'));
-          const now=new Date();
-          const quarters=['winter','spring','summer','fall'];
-          const q=Math.floor(now.getUTCMonth()/3), year=now.getUTCFullYear();
-          const targets=[
-            quarters[q]+'-'+year,
-            (q===0?'fall-'+(year-1):quarters[q-1]+'-'+year),
-            (q===3?'winter-'+(year+1):quarters[q+1]+'-'+year)
-          ];
+          // the seasons this run reads: the current one, the next one only in the current season's last month
+          const targets=seasonWindow().active;
           for(const key of targets){
             const list=data.seasons?.[key];
             if(!Array.isArray(list)||list.length<30)throw Error(key+' season list incomplete');
