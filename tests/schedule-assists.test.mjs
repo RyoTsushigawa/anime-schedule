@@ -33,7 +33,7 @@ test('a marked show appears early in own Catch-up, after release, and an isolate
   assert.deepEqual(JSON.parse(checks),[0,4,0,0,100]);
  }finally{p.close();}
 });
-test('"Allein nachholen" on the cards is off by default (a switch in Weitere Optionen)',async()=>{
+test('"Allein nachholen" on the cards is off by default (a switch in Verhalten)',async()=>{
  const p=await openPage({storage:login,list:{1:{status:'CURRENT',progress:3}}});
  try{
   assert.equal(p.document.querySelector('[data-solo-later]'),null);

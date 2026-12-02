@@ -451,7 +451,6 @@ border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0,0,0,.3); font-size:
 #updateReload { flex: none; border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .notes-dlg { width: min(460px, calc(100vw - 32px)); }
 .notes-timer { margin: 4px 0 12px; font-size: 12px; }
-.notes-age { margin-left: auto; padding-left: 10px; color: var(--muted); font-size: 11px; font-weight: 400; }
 #notesList { display: grid; gap: 14px; margin: 10px 0 12px; max-height: 60vh; overflow: auto; }
 .notes-entry h3 { margin: 0 0 6px; font-size: 14px; display: flex; justify-content: space-between; gap: 12px; }
 .notes-entry h3 span { color: var(--muted); font-weight: 400; font-size: 12px; white-space: nowrap; }
@@ -756,21 +755,23 @@ background: var(--card);
 .help-topics { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .help-sections section:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .friend-view { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--text); }
+/* Catch-up's summary reads like a day heading of the Plan: name, counts, a line, the action on the right */
 .catchup-summary {
 display: flex;
 align-items: center;
-justify-content: space-between;
 flex-wrap: wrap;
-gap: 4px 14px;
-margin-bottom: 10px;
-padding: 9px 12px;
-border: 1px solid var(--line);
-border-radius: 12px;
-background: var(--card);
+gap: 4px 10px;
+margin-bottom: 8px;
+padding: 10px 2px;
+background: var(--bg);
 color: var(--muted);
-font-size: 13px;
+font-size: 14px;
 }
+.catchup-summary::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.catchup-summary > .pill { order: 1; }
+.catchup-summary > .later-list { order: 2; }
 .catchup-summary .friend-view { margin: 0; }
+.catchup-summary .friend-view strong { font-size: 17px; letter-spacing: -.02em; }
 /* One header for every tool page: back pill ("Zum Plan" / "Spiele"), then the name and a muted line under it */
 .tool-back { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px 4px 8px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--text); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .tool-back:hover, .tool-back:focus-visible { border-color: var(--accent); text-decoration: none; }
@@ -1462,7 +1463,6 @@ body.dense #list .row .season-progress { height: 5px; }
 .auto-plan-budget { font-size: 12px; padding: 2px 4px; }
 .auto-plan-time { display: inline-block; margin-top: 2px; }
 .auto-plan-day small { color: var(--muted); }
-.catchup-summary #autoPlanOpen { margin-left: auto; }
 
 /* Long Catch-up seasons: keep the first eight shows visible, expand the rest on demand. */
 body.catchup #list .catchup-overflow { margin: 6px 0 12px; border: 1px dashed var(--line); border-radius: 10px; overflow: hidden; }
@@ -1681,7 +1681,7 @@ body.hide-empty-days #list .day.empty:not(.is-today):not(.picked-day) { display:
 .misc-text .delivery-alert { margin-left: 6px; padding: 0; }
 #settingsMenu .settings-options .toggle, #settingsMenu .settings-options .toggle:has(input:checked) { font-weight: 400; color: var(--text); }
 #settingsMenu .settings-footer .menu-item { white-space: nowrap; }
-#settingsMenu .settings-footer kbd, #settingsMenu .settings-footer .notes-age { display: none; }
+#settingsMenu .settings-footer kbd { display: none; }
 /* "?" next to the site name: help is always one click away */
 .brand-help { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; line-height: 1; cursor: pointer; }
 .brand-help:hover, .brand-help:focus-visible { color: var(--accent); border-color: var(--accent); }
@@ -1914,7 +1914,7 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
  header .brand { min-width: 0; }
 }
 
-/* an absence entered from someone's Schichtplan (tools/shift-plan.mjs) */
+/* an absence the bot entered from someone's Schichtplan (reason "Schichtplan") */
 .aw-shift small { display: block; font-size: 9px; font-weight: 600; letter-spacing: .03em; opacity: .75; }
 
 .alone-plan { margin-top: 14px; }
