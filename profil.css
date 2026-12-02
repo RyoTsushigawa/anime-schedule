@@ -181,3 +181,6 @@
 .sh-title{display:grid;gap:6px;width:100%}.sh-title input{flex:1;min-width:0;font:inherit;font-size:12.5px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:6px 8px}
 .sh-foot{font-size:12px;color:var(--muted);margin:20px 0 0}
 @media (max-width:760px){.sh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sh-top{flex-wrap:wrap}}
+/* "Wie du guckst": up to three small tags under the title */
+.pf-types{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:12px}
+.pf-types span{font:600 11.5px/1 system-ui,sans-serif;padding:5px 9px;border-radius:99px;border:1px solid color-mix(in srgb,var(--pc) 55%,transparent);color:var(--text);background:color-mix(in srgb,var(--pc) 14%,transparent);display:inline-flex;align-items:center;justify-content:center}

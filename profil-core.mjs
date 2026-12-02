@@ -329,6 +329,11 @@ export function autoTitle(m = {}) {
 }
 
 // a calm colour per person, the same everywhere (until people choose their own)
+// "Wie du guckst": up to TYPES_MAX of these on the card, chosen by the person (votes helper /profile keeps the ids)
+export const WATCH_TYPES = [['weekly', 'Jede Woche live'], ['binge', 'Bingt am Stück'], ['late', 'Holt nach'], ['sub', 'Nur Sub'],
+  ['dub', 'Auch Dub'], ['manga', 'Kennt den Manga'], ['nospoil', 'Spoilerfrei bitte']];
+export const TYPES_MAX = 3;
+export const cleanTypes = list => Array.isArray(list) ? [...new Set(list.filter(id => WATCH_TYPES.some(([t]) => t === id)))].slice(0, TYPES_MAX) : [];
 export const PALETTE = ['#e8853a', '#5aa9e6', '#7cc58a', '#c98ad8', '#e6c25a', '#e07a7a', '#5ac2b8', '#a99be6', '#d99a6c', '#8fb3d9'];
 export const colourOf = (person, people, chosen) => PALETTE.includes(chosen) ? chosen : PALETTE[Math.max(0, people.indexOf(person)) % PALETTE.length];
 // member numbers: the first four in their order, then everyone by when they first appear in a Guckplan
