@@ -9,6 +9,7 @@
 // release offsets, which stay as the last run from home left them: next episodes, break news and
 // timetable notes, and seasons.json.
 import { seasonWindow } from './season-window.mjs';
+import { tabsFromHtml } from './sheet-backup.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseSubsPlease, matchSubsPlease, parseAniWorld, matchAniWorld } from './fallback-links.mjs';
@@ -86,7 +87,7 @@ function parseCsv(text) {
 async function activeTabs() {
   const html = await (await fetch(SHEET + '/htmlview')).text();
   const tabs = [];
-  for (const [, name, gid] of html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)) {
+  for (const { name, gid } of tabsFromHtml(html)) {
     const m = name.match(/^Guckplan\s+(\S+)\s+(\d{4})/i);
     const month = m && SEASON_MONTH[m[1].toLowerCase()];
     if (month !== undefined && month !== null) tabs.push({ name, gid, start: new Date(Number(m[2]), month, 1) });

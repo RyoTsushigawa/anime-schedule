@@ -21,6 +21,7 @@
 import { chromium } from 'playwright';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { previewLine } from './discord-extras.mjs';
+import { tabsFromHtml } from './sheet-backup.mjs';
 import { seasonStart } from '../boerse-core.mjs';
 
 const SITE = process.env.SITE_URL || 'https://ryotsushigawa.github.io/anime-schedule/';
@@ -212,7 +213,7 @@ try {
   // Before a new season: who still has open Season Preview votes. The Börse stays on the site.
   const extras = [];
   try {
-    const tabs = await page.evaluate(async () => [...(await (await fetch(SHEET + '/htmlview')).text()).matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)].map(([, name, gid]) => ({ name: name.trim(), gid })));
+    const tabs = tabsFromHtml(await page.evaluate(async () => (await fetch(SHEET + '/htmlview')).text()));
     for (const tab of tabs.filter(t => /^(Winter|Frühling|Sommer|Herbst) \d{4}$/.test(t.name))) {
       const days = (seasonStart(tab.name) - Date.now()) / 86400000;
       if (days > 0 && days <= 14) extras.push(previewLine(tab.name, await page.evaluate(gid => sheetRows(gid), tab.gid), Date.now(), SITE));

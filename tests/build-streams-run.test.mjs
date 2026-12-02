@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 test('build-streams writes seasons.json without crashing', () => {
   const dir = mkdtempSync(join(tmpdir(), 'streams-')), tools = join(dir, 'tools');
   mkdirSync(tools);
-  for (const f of ['build-streams.mjs', 'fallback-links.mjs', 'livechart-pages.mjs', 'season-window.mjs']) copyFileSync(new URL('../tools/' + f, import.meta.url), join(tools, f));
+  for (const f of ['build-streams.mjs', 'fallback-links.mjs', 'livechart-pages.mjs', 'season-window.mjs', 'sheet-backup.mjs']) copyFileSync(new URL('../tools/' + f, import.meta.url), join(tools, f));
   writeFileSync(join(dir, 'stub.mjs'), "globalThis.fetch = async () => new Response('<html></html>', { status: 200, headers: { 'Content-Type': 'text/html' } });\n");
   const run = spawnSync(process.execPath, ['--import', join(dir, 'stub.mjs'), join(tools, 'build-streams.mjs'), '--seasons-only', 'fall-2026'], { encoding: 'utf8', timeout: 60000 });
   assert.equal(run.status, 0, run.stderr);

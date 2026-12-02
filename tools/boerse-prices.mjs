@@ -213,8 +213,14 @@ async function main() {
     console.log(`${tab.season} · ${today}: ` + shows.map(s => `${s.title} ${file.seasons[tab.season].shows[s.title].closes.at(-1)}`).join(' · '));
   }
   file.updated = new Date(now).toISOString();
-  if (!dryRun) await writeFile(path('boerse-prices.json'), JSON.stringify(file) + '\n');
-  if (!dryRun && tabs.length) await writeFile(path('troddl-watched.json'), JSON.stringify({ about: 'Written by tools/boerse-prices.mjs, read by the votes helper', updated: file.updated, users: watched }) + '\n');
+  if (!dryRun) await save('boerse-prices.json', file);
+  if (!dryRun && tabs.length) await save('troddl-watched.json', { about: 'Written by tools/boerse-prices.mjs, read by the votes helper', updated: file.updated, users: watched });
+}
+// A new "updated" time alone is no change: otherwise every run commits (GitHub flagged the repo for too many commits)
+export const onlyTimeChanged = (old, data) => !!old && JSON.stringify({ ...old, updated: data.updated }) === JSON.stringify(data);
+async function save(name, data) {
+  let old; try { old = JSON.parse(await readFile(path(name), 'utf8')); } catch {}
+  if (!onlyTimeChanged(old, data)) await writeFile(path(name), JSON.stringify(data) + '\n');
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
 
