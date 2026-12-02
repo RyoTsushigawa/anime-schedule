@@ -142,7 +142,8 @@ test('WalletLedger migrates legacy KV records (including profiles, shop, tarot) 
  assert.equal(Buffer.from(await ti2.arrayBuffer()).toString(),'legacy-tarot-png');
 
  // Test profile & shop & tarot writes with Ryo's JWT (zero legacy login: lookup)
- const ryoJwt=['e30',Buffer.from(JSON.stringify({sub:'101',exp:Math.floor(now/1000)+86400})).toString('base64url'),'sig'].join('.');
+ // login expiry is checked against the real clock, not TEST_NOW (a fixed date here made the test expire)
+ const ryoJwt=['e30',Buffer.from(JSON.stringify({sub:'101',exp:Math.floor(Date.now()/1000)+86400})).toString('base64url'),'sig'].join('.');
  const jwtHdr={'X-AniList-Token':ryoJwt};
  assert.equal((await call(env,'/profile',{person:'Ryo',profile:{title:'boss',line:'Neu'}},jwtHdr)).status,200);
  assert.equal((await call(env,'/profiles')).body.profiles.Ryo.line,'Neu');
@@ -182,7 +183,7 @@ test('deleting a legacy board note or tarot card before listing never resurrects
  bindLedger(env);
 
  assert.equal((await call(env,'/board/delete',{person:'Rei',id:boardId})).status,200);
- const ryoJwt=['e30',Buffer.from(JSON.stringify({sub:'101',exp:Math.floor(now/1000)+86400})).toString('base64url'),'sig'].join('.');
+ const ryoJwt=['e30',Buffer.from(JSON.stringify({sub:'101',exp:Math.floor(Date.now()/1000)+86400})).toString('base64url'),'sig'].join('.');
  assert.equal((await call(env,'/tarot',{person:'Ryo',target:'Marvin',action:'remove'},{'X-AniList-Token':ryoJwt})).status,200);
  assert.equal(legacy.counts.delete,0,'delete never burns KV delete quota');
  assert.deepEqual((await call(env,'/board')).body.notes,[],'deleted board note stays gone');
