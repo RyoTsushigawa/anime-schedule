@@ -86,6 +86,16 @@ async function botSend(method, path, body) {
   if (!res.ok) throw new Error(`${method} ${path.replace(/\d{15,}/g, '…')}: Discord answered ${res.status} ${(await res.text()).slice(0, 160)}`);
   return res.json();
 }
+// Only once the bot host has fetched the current bot release (whose code answers the button) does the post
+// go out as the bot with the button; until then the webhook posts as before. GitHub counts the zip's downloads,
+// and a new release starts again at 0, so an un-updated bot never gets a button it can't answer.
+async function botUpdated() {
+  try {
+    const res = await fetch('https://api.github.com/repos/RyoTsushigawa/anime-schedule/releases/tags/bot-latest', { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'anime-schedule-daily-post', ...(process.env.GITHUB_TOKEN && { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN }) }, signal: AbortSignal.timeout(15000) });
+    const zip = res.ok ? (await res.json()).assets?.find(a => /^bot-update-[\w.-]+\.zip$/.test(a.name)) : null;
+    return { ok: (zip?.download_count || 0) > 0, what: zip ? `${zip.name} downloaded ${zip.download_count}×` : 'no bot release found' };
+  } catch (e) { return { ok: false, what: 'bot release not readable: ' + e.message }; }
+}
 async function webhookChannel() {
   const res = await fetch(webhook);
   if (!res.ok) throw new Error('webhook answered ' + res.status);
@@ -246,7 +256,9 @@ try {
 
   // role pings (e.g. Sophie's) go through, @everyone/@here never
   let sent = null, via = 'webhook';
-  if (botToken) try {
+  const ready = botToken ? await botUpdated() : { ok: false, what: 'no bot token' };
+  console.log('"Heute raus" button: ' + (ready.ok ? 'on' : 'off') + ' (' + ready.what + ')');
+  if (ready.ok) try {
     sent = await botSend('POST', `/channels/${await webhookChannel()}/messages`, { content: message, allowed_mentions: { parse: ['roles', 'users'] }, components: awayButton(todayIso) });
     via = 'bot';
   } catch (e) { console.log('Bot post failed, the webhook posts instead (no "Heute raus" button): ' + e.message); }
