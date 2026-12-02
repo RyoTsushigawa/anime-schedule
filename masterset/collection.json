@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-02T22:01:23.469Z",
+  "updated": "2026-12-02T22:01:58.636Z",
   "owned": {
     "a57852": true
   },
@@ -19,7 +19,7 @@
           "num": "28",
           "pid": 280356,
           "low": 0.02,
-          "trend": 0.15,
+          "trend": 0.23,
           "url": "https://prices.pokemontcg.io/cardmarket/bw5-28",
           "tid": "bw5-28",
           "tlang": "en"
@@ -40,7 +40,7 @@
           "num": "34",
           "pid": 281185,
           "low": 0.15,
-          "trend": 1.03,
+          "trend": 0.78,
           "url": "https://prices.pokemontcg.io/cardmarket/bw11-34",
           "tid": "bw11-34",
           "tlang": "en"
@@ -82,7 +82,7 @@
           "num": "37",
           "pid": 286283,
           "low": 0.02,
-          "trend": 0.17,
+          "trend": 0.19,
           "url": "https://prices.pokemontcg.io/cardmarket/xy8-37",
           "tid": "xy8-37",
           "tlang": "en"
@@ -103,7 +103,7 @@
           "num": "44",
           "pid": 278093,
           "low": 0.02,
-          "trend": 0.22,
+          "trend": 0.18,
           "url": "https://prices.pokemontcg.io/cardmarket/dp5-44",
           "tid": "dp5-44",
           "tlang": "en"
@@ -124,7 +124,7 @@
           "num": "55",
           "pid": 407924,
           "low": 0.02,
-          "trend": 0.08,
+          "trend": 0.12,
           "url": "https://prices.pokemontcg.io/cardmarket/sm12-55",
           "tid": "sm12-55",
           "tlang": "en"
@@ -166,7 +166,7 @@
           "num": "59",
           "pid": 278480,
           "low": 0.03,
-          "trend": 0.58,
+          "trend": 0.97,
           "url": "https://prices.pokemontcg.io/cardmarket/pl1-59",
           "tid": "pl1-59",
           "tlang": "en"
@@ -187,7 +187,7 @@
           "num": "58",
           "pid": 277557,
           "low": 0.02,
-          "trend": 0.32,
+          "trend": 1,
           "url": "https://prices.pokemontcg.io/cardmarket/dp1-58",
           "tid": "dp1-58",
           "tlang": "en"
@@ -208,7 +208,7 @@
           "num": "036",
           "pid": 608486,
           "low": 0.02,
-          "trend": 0.05,
+          "trend": 0.04,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh9-36",
           "tid": "swsh9-036",
           "tlang": "en"
@@ -219,7 +219,7 @@
           "num": "026",
           "pid": 605877,
           "low": 0.02,
-          "trend": 0.02,
+          "trend": 0.03,
           "url": null,
           "tid": "S9-026",
           "tlang": "ja"
@@ -230,7 +230,7 @@
           "num": "026",
           "pid": 605877,
           "low": 0.02,
-          "trend": 0.02,
+          "trend": 0.03,
           "url": null,
           "tid": "S9-026",
           "tlang": "zh-tw"
@@ -251,7 +251,7 @@
           "num": "1",
           "pid": 278973,
           "low": 1.99,
-          "trend": 11.31,
+          "trend": 14.92,
           "url": "https://prices.pokemontcg.io/cardmarket/hgss1-1",
           "tid": "hgss1-1",
           "tlang": "en"
@@ -272,10 +272,12 @@
           "num": "1",
           "pid": 277205,
           "low": 0.05,
-          "trend": 1.04,
+          "trend": 2.75,
           "url": null,
           "tid": "tk-ex-m-1",
-          "tlang": "en"
+          "tlang": "en",
+          "pic": "https://images.pokemontcg.io/tk2b/1.png",
+          "picTried": true
         }
       ]
     },
@@ -292,11 +294,12 @@
           "set": "Aquapolis",
           "num": "2",
           "pid": 275041,
-          "low": 38.5,
-          "trend": 367.92,
+          "low": 63.89,
+          "trend": 389.17,
           "url": "https://prices.pokemontcg.io/cardmarket/ecard2-2",
           "tid": "ecard2-2",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 38.5
         }
       ]
     },
@@ -312,12 +315,13 @@
           "region": "International",
           "set": "Wizards Black Star Promos",
           "num": "6",
-          "pid": null,
-          "low": null,
-          "trend": null,
+          "pid": 275425,
+          "low": 4.85,
+          "trend": 23.1,
           "url": null,
           "tid": "basep-6",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": null
         }
       ]
     },
@@ -335,7 +339,7 @@
           "num": "11",
           "pid": 288186,
           "low": 0.05,
-          "trend": 0.45,
+          "trend": 0.77,
           "url": "https://prices.pokemontcg.io/cardmarket/xy9-11",
           "tid": "xy9-11",
           "tlang": "en"
@@ -355,11 +359,12 @@
           "set": "Skyridge",
           "num": "3",
           "pid": 275227,
-          "low": 79.99,
-          "trend": 499.56,
+          "low": 48.95,
+          "trend": 522.36,
           "url": "https://prices.pokemontcg.io/cardmarket/ecard3-3",
           "tid": "ecard3-3",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 79.99
         }
       ]
     },
@@ -377,7 +382,7 @@
           "num": "6",
           "pid": 370771,
           "low": 0.5,
-          "trend": 3.91,
+          "trend": 4.81,
           "url": null,
           "tid": "det1-6",
           "tlang": "en"
@@ -420,7 +425,7 @@
           "num": "12",
           "pid": 280237,
           "low": 0.1,
-          "trend": 11.64,
+          "trend": 58.95,
           "url": "https://prices.pokemontcg.io/cardmarket/bw4-12",
           "tid": "bw4-12",
           "tlang": "en"
@@ -440,12 +445,13 @@
           "region": "International",
           "set": "Next Destinies",
           "num": "13",
-          "pid": 280237,
-          "low": 0.1,
-          "trend": 11.64,
+          "pid": 280238,
+          "low": 0.02,
+          "trend": 1.17,
           "url": "https://prices.pokemontcg.io/cardmarket/bw4-13",
           "tid": "bw4-13",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 0.1
         }
       ]
     },
@@ -463,10 +469,11 @@
           "num": "14",
           "pid": 741993,
           "low": 0.99,
-          "trend": 2.47,
+          "trend": 2.51,
           "url": null,
           "tid": "mfb-14",
-          "tlang": "en"
+          "tlang": "en",
+          "picTried": true
         }
       ]
     },
@@ -484,7 +491,7 @@
           "num": "15",
           "pid": 275792,
           "low": 0.2,
-          "trend": 3.34,
+          "trend": 7.33,
           "url": "https://prices.pokemontcg.io/cardmarket/ex2-15",
           "tid": "ex2-15",
           "tlang": "en"
@@ -504,11 +511,12 @@
           "set": "SVP Black Star Promos",
           "num": "011",
           "pid": 692231,
-          "low": 0.08,
-          "trend": 1.72,
+          "low": 0.1,
+          "trend": 1.34,
           "url": null,
           "tid": "svp-011",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 0.08
         }
       ]
     },
@@ -526,7 +534,7 @@
           "num": "18",
           "pid": 276194,
           "low": 0.02,
-          "trend": 4.59,
+          "trend": 7.05,
           "url": "https://prices.pokemontcg.io/cardmarket/ex6-18",
           "tid": "ex6-18",
           "tlang": "en"
@@ -547,7 +555,7 @@
           "num": "22",
           "pid": 277775,
           "low": 0.14,
-          "trend": 0.63,
+          "trend": 1.26,
           "url": "https://prices.pokemontcg.io/cardmarket/dp3-22",
           "tid": "dp3-22",
           "tlang": "en"
@@ -568,7 +576,7 @@
           "num": "22",
           "pid": 372314,
           "low": 0.5,
-          "trend": 8.8,
+          "trend": 7.14,
           "url": "https://prices.pokemontcg.io/cardmarket/sm10-22",
           "tid": "sm10-22",
           "tlang": "en"
@@ -589,7 +597,7 @@
           "num": "028",
           "pid": 825901,
           "low": 0.02,
-          "trend": 0.07,
+          "trend": 0.04,
           "url": "https://prices.pokemontcg.io/cardmarket/sv10-28",
           "tid": "sv10-028",
           "tlang": "en"
@@ -610,7 +618,7 @@
           "num": "28",
           "pid": 457593,
           "low": 0.02,
-          "trend": 0.66,
+          "trend": 0.69,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh2-28",
           "tid": "swsh2-28",
           "tlang": "en"
@@ -630,11 +638,12 @@
           "set": "Sun & Moon",
           "num": "22",
           "pid": 295330,
-          "low": 0.79,
-          "trend": 2.79,
+          "low": 0.6,
+          "trend": 2.08,
           "url": "https://prices.pokemontcg.io/cardmarket/sm1-22",
           "tid": "sm1-22",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 0.79
         }
       ]
     },
@@ -652,7 +661,7 @@
           "num": "18",
           "pid": 293374,
           "low": 0.02,
-          "trend": 0.51,
+          "trend": 0.44,
           "url": "https://prices.pokemontcg.io/cardmarket/xy12-18",
           "tid": "xy12-18",
           "tlang": "en"
@@ -663,7 +672,7 @@
           "num": "33",
           "pid": 273956,
           "low": 0.3,
-          "trend": 2.74,
+          "trend": 3.69,
           "url": "https://prices.pokemontcg.io/cardmarket/base4-33",
           "tid": "base4-33",
           "tlang": "en"
@@ -674,7 +683,7 @@
           "num": "23",
           "pid": 273718,
           "low": 0.05,
-          "trend": 5.09,
+          "trend": 4.31,
           "url": "https://prices.pokemontcg.io/cardmarket/base1-23",
           "tid": "base1-23",
           "tlang": "en"
@@ -685,7 +694,7 @@
           "num": "36",
           "pid": 274801,
           "low": 0.2,
-          "trend": 6.29,
+          "trend": 5.47,
           "url": null,
           "tid": "lc-36",
           "tlang": "en"
@@ -706,7 +715,7 @@
           "num": "50",
           "pid": 278741,
           "low": 0.15,
-          "trend": 1.37,
+          "trend": 1.87,
           "url": "https://prices.pokemontcg.io/cardmarket/pl3-50",
           "tid": "pl3-50",
           "tlang": "en"
@@ -726,11 +735,14 @@
           "set": "SWSH Black Star Promos",
           "num": "SWSH304",
           "pid": 690366,
-          "low": 89.95,
-          "trend": 115.79,
+          "low": 79.95,
+          "trend": 116.85,
           "url": null,
           "tid": "swshp-SWSH304",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 89.95,
+          "pic": "https://images.pokemontcg.io/swshp/SWSH304.png",
+          "picTried": true
         }
       ]
     },
@@ -747,11 +759,13 @@
           "set": "Skyridge",
           "num": "H02",
           "pid": 275261,
-          "low": 7,
-          "trend": 40.02,
+          "low": 9.9,
+          "trend": 37.81,
           "url": null,
           "tid": "ecard3-H02",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 7,
+          "picTried": true
         }
       ]
     },
@@ -768,11 +782,13 @@
           "set": "Aquapolis",
           "num": "H02",
           "pid": 275074,
-          "low": 5.99,
-          "trend": 38.88,
+          "low": 9.9,
+          "trend": 40.71,
           "url": null,
           "tid": "ecard2-H02",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 5.99,
+          "picTried": true
         }
       ]
     },
@@ -790,7 +806,7 @@
           "num": "020",
           "pid": 682061,
           "low": 0.02,
-          "trend": 0.06,
+          "trend": 0.15,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh12-20",
           "tid": "swsh12-020",
           "tlang": "en"
@@ -812,7 +828,7 @@
           "num": "013",
           "pid": 673010,
           "low": 0.02,
-          "trend": 0.24,
+          "trend": 0.2,
           "url": null,
           "tid": "S11a-013",
           "tlang": "zh-tw"
@@ -844,7 +860,7 @@
           "num": "013",
           "pid": 575568,
           "low": 0.02,
-          "trend": 0.08,
+          "trend": 0.09,
           "url": null,
           "tid": "S8-013",
           "tlang": "ja"
@@ -855,7 +871,7 @@
           "num": "013",
           "pid": 575568,
           "low": 0.02,
-          "trend": 0.08,
+          "trend": 0.07,
           "url": null,
           "tid": "S8-013",
           "tlang": "zh-tw"
@@ -876,7 +892,7 @@
           "num": "059",
           "pid": 733654,
           "low": 0.02,
-          "trend": 0.11,
+          "trend": 0.07,
           "url": "https://prices.pokemontcg.io/cardmarket/sv3pt5-59",
           "tid": "sv03.5-059",
           "tlang": "en"
@@ -887,7 +903,7 @@
           "num": "059",
           "pid": 719501,
           "low": 0.02,
-          "trend": 0.49,
+          "trend": 0.02,
           "url": null,
           "tid": "SV2a-059",
           "tlang": "ja"
@@ -898,7 +914,7 @@
           "num": "059",
           "pid": 719501,
           "low": 0.02,
-          "trend": 0.49,
+          "trend": 0.02,
           "url": null,
           "tid": "SV2a-059",
           "tlang": "zh-tw"
@@ -909,7 +925,7 @@
           "num": "059",
           "pid": 719501,
           "low": 0.02,
-          "trend": 0.49,
+          "trend": 0.02,
           "url": null,
           "tid": "SV2a-059",
           "tlang": "id"
@@ -920,7 +936,7 @@
           "num": "059",
           "pid": 719501,
           "low": 0.02,
-          "trend": 0.49,
+          "trend": 0.02,
           "url": null,
           "tid": "SV2a-059",
           "tlang": "th"
@@ -941,7 +957,7 @@
           "num": "XY180",
           "pid": 295169,
           "low": 2.5,
-          "trend": 16.36,
+          "trend": 15.71,
           "url": null,
           "tid": "xyp-XY180",
           "tlang": "en"
@@ -962,7 +978,7 @@
           "num": "83",
           "pid": 276960,
           "low": 24,
-          "trend": 444.15,
+          "trend": 417.11,
           "url": "https://prices.pokemontcg.io/cardmarket/ex12-83",
           "tid": "ex12-83",
           "tlang": "en"
@@ -982,22 +998,24 @@
           "set": "Scarlet & Violet",
           "num": "224",
           "pid": 702520,
-          "low": 2.5,
-          "trend": 7.21,
+          "low": 2.9,
+          "trend": 6.76,
           "url": "https://prices.pokemontcg.io/cardmarket/sv1-224",
           "tid": "sv01-224",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 2.5
         },
         {
           "region": "Japanese",
           "set": "バイオレットex",
           "num": "092",
           "pid": 693167,
-          "low": 5.49,
-          "trend": 5.29,
+          "low": 3.94,
+          "trend": 6.62,
           "url": null,
           "tid": "SV1V-092",
-          "tlang": "ja"
+          "tlang": "ja",
+          "prevLow": 5.49
         }
       ]
     },
@@ -1014,11 +1032,12 @@
           "set": "Scarlet & Violet",
           "num": "032",
           "pid": 702328,
-          "low": 0.15,
-          "trend": 1.25,
+          "low": 0.29,
+          "trend": 1,
           "url": "https://prices.pokemontcg.io/cardmarket/sv1-32",
           "tid": "sv01-032",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 0.15
         },
         {
           "region": "Japanese",
@@ -1026,7 +1045,7 @@
           "num": "016",
           "pid": 693090,
           "low": 0.15,
-          "trend": 0.62,
+          "trend": 0.72,
           "url": null,
           "tid": "SV1V-016",
           "tlang": "ja"
@@ -1037,7 +1056,7 @@
           "num": "016",
           "pid": 693090,
           "low": 0.15,
-          "trend": 0.62,
+          "trend": 0.72,
           "url": null,
           "tid": "SV1V-016",
           "tlang": "zh-tw"
@@ -1048,7 +1067,7 @@
           "num": "016",
           "pid": 693090,
           "low": 0.15,
-          "trend": 0.62,
+          "trend": 0.72,
           "url": null,
           "tid": "SV1V-016",
           "tlang": "id"
@@ -1059,7 +1078,7 @@
           "num": "016",
           "pid": 693090,
           "low": 0.15,
-          "trend": 0.62,
+          "trend": 0.72,
           "url": null,
           "tid": "SV1V-016",
           "tlang": "th"
@@ -1080,7 +1099,7 @@
           "num": "15",
           "pid": 278706,
           "low": 0.47,
-          "trend": 2.06,
+          "trend": 3.61,
           "url": "https://prices.pokemontcg.io/cardmarket/pl3-15",
           "tid": "pl3-15",
           "tlang": "en"
@@ -1122,7 +1141,7 @@
           "num": "071",
           "pid": 658660,
           "low": 0.02,
-          "trend": 0.13,
+          "trend": 0.1,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh10-71",
           "tid": "swsh10-071",
           "tlang": "en"
@@ -1143,10 +1162,12 @@
           "num": "TG08",
           "pid": 674228,
           "low": 1,
-          "trend": 4.33,
+          "trend": 4.31,
           "url": null,
           "tid": "swsh11tg-TG08",
-          "tlang": "en"
+          "tlang": "en",
+          "pic": "https://images.pokemontcg.io/swsh11tg/TG08.png",
+          "picTried": true
         }
       ]
     },
@@ -1175,7 +1196,7 @@
           "num": "042",
           "pid": 761502,
           "low": 0.02,
-          "trend": 0.24,
+          "trend": 0.27,
           "url": null,
           "tid": "SV5a-042",
           "tlang": "ja"
@@ -1186,7 +1207,7 @@
           "num": "042",
           "pid": 761502,
           "low": 0.02,
-          "trend": 0.24,
+          "trend": 0.27,
           "url": null,
           "tid": "SV5a-042",
           "tlang": "zh-tw"
@@ -1197,7 +1218,7 @@
           "num": "042",
           "pid": 761502,
           "low": 0.02,
-          "trend": 0.24,
+          "trend": 0.27,
           "url": null,
           "tid": "SV5a-042",
           "tlang": "th"
@@ -1218,7 +1239,7 @@
           "num": "084",
           "pid": 674097,
           "low": 0.02,
-          "trend": 0.32,
+          "trend": 0.21,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh11-84",
           "tid": "swsh11-084",
           "tlang": "en"
@@ -1228,11 +1249,12 @@
           "set": "ダークファンタズマ",
           "num": "033",
           "pid": 656340,
-          "low": 0.03,
-          "trend": 0.2,
+          "low": 0.02,
+          "trend": 0.14,
           "url": null,
           "tid": "S10a-033",
-          "tlang": "ja"
+          "tlang": "ja",
+          "prevLow": 0.03
         },
         {
           "region": "Japanese",
@@ -1240,7 +1262,7 @@
           "num": "070",
           "pid": 687632,
           "low": 0.02,
-          "trend": 0.36,
+          "trend": 0.07,
           "url": null,
           "tid": "S12a-070",
           "tlang": "ja"
@@ -1250,11 +1272,12 @@
           "set": "黑暗亡靈",
           "num": "033",
           "pid": 656340,
-          "low": 0.03,
-          "trend": 0.2,
+          "low": 0.02,
+          "trend": 0.14,
           "url": null,
           "tid": "S10a-033",
-          "tlang": "zh-tw"
+          "tlang": "zh-tw",
+          "prevLow": 0.03
         },
         {
           "region": "Chinese",
@@ -1262,7 +1285,7 @@
           "num": "070",
           "pid": 687632,
           "low": 0.02,
-          "trend": 0.36,
+          "trend": 0.08,
           "url": null,
           "tid": "S12a-070",
           "tlang": "zh-tw"
@@ -1273,7 +1296,7 @@
           "num": "070",
           "pid": 687632,
           "low": 0.02,
-          "trend": 0.36,
+          "trend": 0.08,
           "url": null,
           "tid": "S12a-070",
           "tlang": "th"
@@ -1293,11 +1316,12 @@
           "set": "Silver Tempest",
           "num": "090",
           "pid": 682137,
-          "low": 0.18,
-          "trend": 0.98,
+          "low": 0.19,
+          "trend": 0.77,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh12-90",
           "tid": "swsh12-090",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 0.18
         }
       ]
     },
@@ -1315,7 +1339,7 @@
           "num": "179",
           "pid": 682226,
           "low": 1.45,
-          "trend": 4.33,
+          "trend": 3.99,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh12-179",
           "tid": "swsh12-179",
           "tlang": "en"
@@ -1335,11 +1359,12 @@
           "set": "Neo Destiny",
           "num": "12",
           "pid": 274664,
-          "low": 29,
-          "trend": 245.49,
+          "low": 35.99,
+          "trend": 152.77,
           "url": "https://prices.pokemontcg.io/cardmarket/neo4-12",
           "tid": "neo4-12",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 29
         }
       ]
     },
@@ -1525,7 +1550,7 @@
           "num": "009",
           "pid": 557364,
           "low": 0.5,
-          "trend": 1.01,
+          "trend": 0.96,
           "url": null,
           "tid": "SM10-009",
           "tlang": "ja"
@@ -1546,7 +1571,7 @@
           "num": "011",
           "pid": 899854,
           "low": 0.02,
-          "trend": 0.1,
+          "trend": 0.08,
           "url": null,
           "tid": "M6-011",
           "tlang": "ja"
@@ -1620,7 +1645,7 @@
           "num": "014",
           "pid": 821845,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.05,
           "url": null,
           "tid": "SV10-014",
           "tlang": "ja"
@@ -1631,7 +1656,7 @@
           "num": "014",
           "pid": 821845,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.05,
           "url": null,
           "tid": "SV10-014",
           "tlang": "zh-tw"
@@ -1642,7 +1667,7 @@
           "num": "014",
           "pid": 821845,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.05,
           "url": null,
           "tid": "SV10-014",
           "tlang": "zh-cn"
@@ -1684,7 +1709,7 @@
           "num": "075",
           "pid": 657054,
           "low": 1.55,
-          "trend": 1.95,
+          "trend": 2.36,
           "url": null,
           "tid": "S10a-075",
           "tlang": "ja"
@@ -1788,11 +1813,14 @@
           "set": "McDonald's Collection 2018",
           "num": "1",
           "pid": 366769,
-          "low": 0.1,
-          "trend": 3.58,
+          "low": 0.2,
+          "trend": 5.61,
           "url": null,
           "tid": "2018sm-1",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 0.1,
+          "pic": "https://images.pokemontcg.io/mcd18/1.png",
+          "picTried": true
         }
       ]
     },
@@ -1810,10 +1838,11 @@
           "num": "4",
           "pid": 277200,
           "low": 0.02,
-          "trend": 0.42,
+          "trend": 0.68,
           "url": null,
           "tid": "tk-ex-m-4",
-          "tlang": "en"
+          "tlang": "en",
+          "picTried": true
         }
       ]
     },
@@ -1831,7 +1860,7 @@
           "num": "10",
           "pid": 288185,
           "low": 0.02,
-          "trend": 0.15,
+          "trend": 0.19,
           "url": "https://prices.pokemontcg.io/cardmarket/xy9-10",
           "tid": "xy9-10",
           "tlang": "en"
@@ -1852,10 +1881,12 @@
           "num": "4",
           "pid": 670469,
           "low": 0.02,
-          "trend": 0.61,
+          "trend": 0.47,
           "url": null,
           "tid": "2022swsh-4",
-          "tlang": "en"
+          "tlang": "en",
+          "pic": "https://images.pokemontcg.io/mcd22/4.png",
+          "picTried": true
         }
       ]
     },
@@ -1874,7 +1905,7 @@
           "num": "10",
           "pid": 280235,
           "low": 0.02,
-          "trend": 0.21,
+          "trend": 0.6,
           "url": "https://prices.pokemontcg.io/cardmarket/bw4-10",
           "tid": "bw4-10",
           "tlang": "en"
@@ -1895,10 +1926,11 @@
           "num": "13",
           "pid": 741992,
           "low": 0.1,
-          "trend": 0.49,
+          "trend": 0.76,
           "url": null,
           "tid": "mfb-13",
-          "tlang": "en"
+          "tlang": "en",
+          "picTried": true
         }
       ]
     },
@@ -1915,9 +1947,9 @@
           "region": "International",
           "set": "Next Destinies",
           "num": "11",
-          "pid": 280235,
+          "pid": 280236,
           "low": 0.02,
-          "trend": 0.21,
+          "trend": 0.48,
           "url": "https://prices.pokemontcg.io/cardmarket/bw4-11",
           "tid": "bw4-11",
           "tlang": "en"
@@ -1938,7 +1970,7 @@
           "num": "21",
           "pid": 372313,
           "low": 0.02,
-          "trend": 0.13,
+          "trend": 0.39,
           "url": "https://prices.pokemontcg.io/cardmarket/sm10-21",
           "tid": "sm10-21",
           "tlang": "en"
@@ -1959,7 +1991,7 @@
           "num": "024",
           "pid": 703192,
           "low": 0.39,
-          "trend": 1.42,
+          "trend": 1.59,
           "url": null,
           "tid": "svp-024",
           "tlang": "en"
@@ -1980,7 +2012,7 @@
           "num": "21",
           "pid": 295329,
           "low": 0.02,
-          "trend": 0.08,
+          "trend": 0.13,
           "url": "https://prices.pokemontcg.io/cardmarket/sm1-21",
           "tid": "sm1-21",
           "tlang": "en"
@@ -2001,7 +2033,7 @@
           "num": "27",
           "pid": 457588,
           "low": 0.02,
-          "trend": 0.07,
+          "trend": 0.12,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh2-27",
           "tid": "swsh2-27",
           "tlang": "en"
@@ -2022,7 +2054,7 @@
           "num": "030",
           "pid": 702326,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.08,
           "url": "https://prices.pokemontcg.io/cardmarket/sv1-30",
           "tid": "sv01-030",
           "tlang": "en"
@@ -2042,11 +2074,12 @@
           "set": "Skyridge",
           "num": "62",
           "pid": 275320,
-          "low": 0.78,
-          "trend": 1.01,
+          "low": 0.79,
+          "trend": 5.49,
           "url": "https://prices.pokemontcg.io/cardmarket/ecard3-62",
           "tid": "ecard3-62",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 0.78
         }
       ]
     },
@@ -2064,7 +2097,7 @@
           "num": "55",
           "pid": 276932,
           "low": 0.02,
-          "trend": 1.5,
+          "trend": 1.55,
           "url": "https://prices.pokemontcg.io/cardmarket/ex12-55",
           "tid": "ex12-55",
           "tlang": "en"
@@ -2085,11 +2118,12 @@
           "set": "Aquapolis",
           "num": "51",
           "pid": 275124,
-          "low": 2.5,
-          "trend": 12.81,
+          "low": 1.9,
+          "trend": 10.35,
           "url": "https://prices.pokemontcg.io/cardmarket/ecard2-51",
           "tid": "ecard2-51",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 2.5
         }
       ]
     },
@@ -2107,7 +2141,7 @@
           "num": "17",
           "pid": 293373,
           "low": 0.02,
-          "trend": 0.12,
+          "trend": 0.18,
           "url": "https://prices.pokemontcg.io/cardmarket/xy12-17",
           "tid": "xy12-17",
           "tlang": "en"
@@ -2118,7 +2152,7 @@
           "num": "28",
           "pid": 273723,
           "low": 0.02,
-          "trend": 1.32,
+          "trend": 1.56,
           "url": "https://prices.pokemontcg.io/cardmarket/base1-28",
           "tid": "base1-28",
           "tlang": "en"
@@ -2129,7 +2163,7 @@
           "num": "42",
           "pid": 273965,
           "low": 0.17,
-          "trend": 1.58,
+          "trend": 2.2,
           "url": "https://prices.pokemontcg.io/cardmarket/base4-42",
           "tid": "base4-42",
           "tlang": "en"
@@ -2140,7 +2174,7 @@
           "num": "45",
           "pid": 274810,
           "low": 0.1,
-          "trend": 1.51,
+          "trend": 0.92,
           "url": null,
           "tid": "lc-45",
           "tlang": "en"
@@ -2161,7 +2195,7 @@
           "num": "65",
           "pid": 275842,
           "low": 0.04,
-          "trend": 1.55,
+          "trend": 1.26,
           "url": "https://prices.pokemontcg.io/cardmarket/ex2-65",
           "tid": "ex2-65",
           "tlang": "en"
@@ -2182,7 +2216,7 @@
           "num": "68",
           "pid": 274720,
           "low": 0.09,
-          "trend": 3.16,
+          "trend": 1.36,
           "url": "https://prices.pokemontcg.io/cardmarket/neo4-68",
           "tid": "neo4-68",
           "tlang": "en"
@@ -2203,7 +2237,7 @@
           "num": "65",
           "pid": 279037,
           "low": 0.02,
-          "trend": 0.99,
+          "trend": 0.29,
           "url": "https://prices.pokemontcg.io/cardmarket/hgss1-65",
           "tid": "hgss1-65",
           "tlang": "en"
@@ -2224,7 +2258,7 @@
           "num": "64",
           "pid": 276240,
           "low": 0.02,
-          "trend": 0.5,
+          "trend": 0.84,
           "url": "https://prices.pokemontcg.io/cardmarket/ex6-64",
           "tid": "ex6-64",
           "tlang": "en"
@@ -2245,7 +2279,7 @@
           "num": "63",
           "pid": 278637,
           "low": 0.02,
-          "trend": 0.33,
+          "trend": 0.39,
           "url": "https://prices.pokemontcg.io/cardmarket/pl2-63",
           "tid": "pl2-63",
           "tlang": "en"
@@ -2266,11 +2300,12 @@
           "set": "Aquapolis",
           "num": "80",
           "pid": 275124,
-          "low": 2.5,
-          "trend": 12.81,
+          "low": 1.9,
+          "trend": 10.35,
           "url": "https://prices.pokemontcg.io/cardmarket/ecard2-80",
           "tid": "ecard2-80",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 2.5
         }
       ]
     },
@@ -2288,7 +2323,7 @@
           "num": "89",
           "pid": 277842,
           "low": 0.02,
-          "trend": 0.19,
+          "trend": 0.16,
           "url": "https://prices.pokemontcg.io/cardmarket/dp3-89",
           "tid": "dp3-89",
           "tlang": "en"
@@ -2309,7 +2344,7 @@
           "num": "108",
           "pid": 278799,
           "low": 0.02,
-          "trend": 0.25,
+          "trend": 0.32,
           "url": "https://prices.pokemontcg.io/cardmarket/pl3-108",
           "tid": "pl3-108",
           "tlang": "en"
@@ -2330,7 +2365,7 @@
           "num": "RC4",
           "pid": 281146,
           "low": 11.75,
-          "trend": 21.1,
+          "trend": 24.08,
           "url": null,
           "tid": "bw11-RC4",
           "tlang": "en"
@@ -2351,7 +2386,7 @@
           "num": "019",
           "pid": 682060,
           "low": 0.02,
-          "trend": 0.05,
+          "trend": 0.07,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh12-19",
           "tid": "swsh12-019",
           "tlang": "en"
@@ -2362,7 +2397,7 @@
           "num": "012",
           "pid": 673009,
           "low": 0.02,
-          "trend": 0.06,
+          "trend": 0.07,
           "url": null,
           "tid": "S11a-012",
           "tlang": "ja"
@@ -2373,7 +2408,7 @@
           "num": "012",
           "pid": 673009,
           "low": 0.02,
-          "trend": 0.06,
+          "trend": 0.07,
           "url": null,
           "tid": "S11a-012",
           "tlang": "zh-tw"
@@ -2394,7 +2429,7 @@
           "num": "32",
           "pid": 582166,
           "low": 0.02,
-          "trend": 0.05,
+          "trend": 0.06,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh8-32",
           "tid": "swsh8-32",
           "tlang": "en"
@@ -2405,7 +2440,7 @@
           "num": "012",
           "pid": 575567,
           "low": 0.02,
-          "trend": 0.09,
+          "trend": 0.13,
           "url": null,
           "tid": "S8-012",
           "tlang": "ja"
@@ -2416,7 +2451,7 @@
           "num": "012",
           "pid": 575567,
           "low": 0.02,
-          "trend": 0.09,
+          "trend": 0.13,
           "url": null,
           "tid": "S8-012",
           "tlang": "zh-tw"
@@ -2437,7 +2472,7 @@
           "num": "027",
           "pid": 825900,
           "low": 0.02,
-          "trend": 0.03,
+          "trend": 0.05,
           "url": "https://prices.pokemontcg.io/cardmarket/sv10-27",
           "tid": "sv10-027",
           "tlang": "en"
@@ -2448,7 +2483,7 @@
           "num": "013",
           "pid": 821844,
           "low": 0.02,
-          "trend": 0.02,
+          "trend": 0.06,
           "url": null,
           "tid": "SV10-013",
           "tlang": "ja"
@@ -2459,7 +2494,7 @@
           "num": "013",
           "pid": 821844,
           "low": 0.02,
-          "trend": 0.02,
+          "trend": 0.06,
           "url": null,
           "tid": "SV10-013",
           "tlang": "zh-tw"
@@ -2470,7 +2505,7 @@
           "num": "013",
           "pid": 821844,
           "low": 0.02,
-          "trend": 0.02,
+          "trend": 0.06,
           "url": null,
           "tid": "SV10-013",
           "tlang": "zh-cn"
@@ -2491,7 +2526,7 @@
           "num": "031",
           "pid": 702327,
           "low": 0.02,
-          "trend": 0.05,
+          "trend": 0.08,
           "url": "https://prices.pokemontcg.io/cardmarket/sv1-31",
           "tid": "sv01-031",
           "tlang": "en"
@@ -2502,7 +2537,7 @@
           "num": "015",
           "pid": 693089,
           "low": 0.02,
-          "trend": 0.08,
+          "trend": 0.09,
           "url": null,
           "tid": "SV1V-015",
           "tlang": "ja"
@@ -2513,7 +2548,7 @@
           "num": "015",
           "pid": 693089,
           "low": 0.02,
-          "trend": 0.08,
+          "trend": 0.09,
           "url": null,
           "tid": "SV1V-015",
           "tlang": "zh-tw"
@@ -2524,7 +2559,7 @@
           "num": "015",
           "pid": 693089,
           "low": 0.02,
-          "trend": 0.08,
+          "trend": 0.09,
           "url": null,
           "tid": "SV1V-015",
           "tlang": "id"
@@ -2535,7 +2570,7 @@
           "num": "015",
           "pid": 693089,
           "low": 0.02,
-          "trend": 0.08,
+          "trend": 0.09,
           "url": null,
           "tid": "SV1V-015",
           "tlang": "th"
@@ -2556,7 +2591,7 @@
           "num": "058",
           "pid": 733653,
           "low": 0.02,
-          "trend": 0.07,
+          "trend": 0.06,
           "url": "https://prices.pokemontcg.io/cardmarket/sv3pt5-58",
           "tid": "sv03.5-058",
           "tlang": "en"
@@ -2567,7 +2602,7 @@
           "num": "058",
           "pid": 719500,
           "low": 0.02,
-          "trend": 0.1,
+          "trend": 0.34,
           "url": null,
           "tid": "SV2a-058",
           "tlang": "ja"
@@ -2578,7 +2613,7 @@
           "num": "058",
           "pid": 719500,
           "low": 0.02,
-          "trend": 0.1,
+          "trend": 0.31,
           "url": null,
           "tid": "SV2a-058",
           "tlang": "zh-tw"
@@ -2589,7 +2624,7 @@
           "num": "058",
           "pid": 719500,
           "low": 0.02,
-          "trend": 0.1,
+          "trend": 0.31,
           "url": null,
           "tid": "SV2a-058",
           "tlang": "id"
@@ -2600,7 +2635,7 @@
           "num": "058",
           "pid": 719500,
           "low": 0.02,
-          "trend": 0.1,
+          "trend": 0.31,
           "url": null,
           "tid": "SV2a-058",
           "tlang": "th"
@@ -2663,7 +2698,7 @@
           "num": "070",
           "pid": 658659,
           "low": 0.02,
-          "trend": 0.05,
+          "trend": 0.07,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh10-70",
           "tid": "swsh10-070",
           "tlang": "en"
@@ -2683,11 +2718,12 @@
           "set": "Twilight Masquerade",
           "num": "181",
           "pid": 769355,
-          "low": 7.9,
-          "trend": 16.78,
+          "low": 8,
+          "trend": 13.53,
           "url": "https://prices.pokemontcg.io/cardmarket/sv6-181",
           "tid": "sv06-181",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 7.9
         },
         {
           "region": "Japanese",
@@ -2695,7 +2731,7 @@
           "num": "075",
           "pid": 761535,
           "low": 3.99,
-          "trend": 5.62,
+          "trend": 5.29,
           "url": null,
           "tid": "SV5a-075",
           "tlang": "ja"
@@ -2716,7 +2752,7 @@
           "num": "083",
           "pid": 674096,
           "low": 0.02,
-          "trend": 0.02,
+          "trend": 0.05,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh11-83",
           "tid": "swsh11-083",
           "tlang": "en"
@@ -2727,7 +2763,7 @@
           "num": "032",
           "pid": 656337,
           "low": 0.02,
-          "trend": 0.11,
+          "trend": 0.12,
           "url": null,
           "tid": "S10a-032",
           "tlang": "ja"
@@ -2738,7 +2774,7 @@
           "num": "069",
           "pid": 687631,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.07,
           "url": null,
           "tid": "S12a-069",
           "tlang": "ja"
@@ -2749,7 +2785,7 @@
           "num": "069",
           "pid": 687631,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.07,
           "url": null,
           "tid": "S12a-069",
           "tlang": "zh-tw"
@@ -2760,7 +2796,7 @@
           "num": "032",
           "pid": 656337,
           "low": 0.02,
-          "trend": 0.11,
+          "trend": 0.12,
           "url": null,
           "tid": "S10a-032",
           "tlang": "zh-tw"
@@ -2771,7 +2807,7 @@
           "num": "069",
           "pid": 687631,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.07,
           "url": null,
           "tid": "S12a-069",
           "tlang": "th"
@@ -2803,7 +2839,7 @@
           "num": "041",
           "pid": 761501,
           "low": 0.02,
-          "trend": 0.05,
+          "trend": 0.08,
           "url": null,
           "tid": "SV5a-041",
           "tlang": "ja"
@@ -2814,7 +2850,7 @@
           "num": "041",
           "pid": 761501,
           "low": 0.02,
-          "trend": 0.05,
+          "trend": 0.08,
           "url": null,
           "tid": "SV5a-041",
           "tlang": "zh-tw"
@@ -2825,7 +2861,7 @@
           "num": "041",
           "pid": 761501,
           "low": 0.02,
-          "trend": 0.05,
+          "trend": 0.08,
           "url": null,
           "tid": "SV5a-041",
           "tlang": "th"
@@ -2972,7 +3008,7 @@
           "num": "009",
           "pid": 561683,
           "low": 0.05,
-          "trend": 0.59,
+          "trend": 0.56,
           "url": null,
           "tid": "SM1S-009",
           "tlang": "ja"
@@ -2993,7 +3029,7 @@
           "num": "010",
           "pid": 899839,
           "low": 0.02,
-          "trend": 0.03,
+          "trend": 0.04,
           "url": null,
           "tid": "M6-010",
           "tlang": "ja"
@@ -3034,11 +3070,12 @@
           "set": "ストームエメラルダ",
           "num": "078",
           "pid": 900101,
-          "low": 2.5,
-          "trend": 4.13,
+          "low": 2.9,
+          "trend": 4.07,
           "url": null,
           "tid": "M6-078",
-          "tlang": "ja"
+          "tlang": "ja",
+          "prevLow": 2.5
         }
       ]
     },
@@ -3056,7 +3093,7 @@
           "num": "024",
           "pid": 693185,
           "low": 2,
-          "trend": 3.18,
+          "trend": 2.97,
           "url": null,
           "tid": "SV-P-024",
           "tlang": "ja"
@@ -3067,7 +3104,7 @@
           "num": "024",
           "pid": 693185,
           "low": 2,
-          "trend": 3.18,
+          "trend": 2.97,
           "url": null,
           "tid": "SV-P-024",
           "tlang": "zh-tw"
@@ -3109,7 +3146,7 @@
           "num": "29",
           "pid": 500000,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.1,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh3pt5-29",
           "tid": "swsh3.5-29",
           "tlang": "en"
@@ -3130,7 +3167,7 @@
           "num": "75",
           "pid": 355590,
           "low": 0.02,
-          "trend": 0.17,
+          "trend": 0.27,
           "url": "https://prices.pokemontcg.io/cardmarket/sm6-75",
           "tid": "sm6-75",
           "tlang": "en"
@@ -3172,7 +3209,7 @@
           "num": "089",
           "pid": 760719,
           "low": 0.02,
-          "trend": 0.03,
+          "trend": 0.04,
           "url": "https://prices.pokemontcg.io/cardmarket/sv5-89",
           "tid": "sv05-089",
           "tlang": "en"
@@ -3193,7 +3230,7 @@
           "num": "94",
           "pid": 511890,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.06,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh4-94",
           "tid": "swsh4-94",
           "tlang": "en"
@@ -3214,7 +3251,7 @@
           "num": "73",
           "pid": 297534,
           "low": 0.02,
-          "trend": 0.06,
+          "trend": 0.09,
           "url": "https://prices.pokemontcg.io/cardmarket/sm2-73",
           "tid": "sm2-73",
           "tlang": "en"
@@ -3235,7 +3272,7 @@
           "num": "123",
           "pid": 408264,
           "low": 0.02,
-          "trend": 0.17,
+          "trend": 0.12,
           "url": "https://prices.pokemontcg.io/cardmarket/sm12-123",
           "tid": "sm12-123",
           "tlang": "en"
@@ -3277,7 +3314,7 @@
           "num": "SM06",
           "pid": 295298,
           "low": 0.15,
-          "trend": 1.95,
+          "trend": 1.76,
           "url": null,
           "tid": "smp-SM06",
           "tlang": "en"
@@ -3298,7 +3335,7 @@
           "num": "SM120",
           "pid": 321169,
           "low": 0.3,
-          "trend": 6.01,
+          "trend": 6.75,
           "url": null,
           "tid": "smp-SM120",
           "tlang": "en"
@@ -3362,7 +3399,7 @@
           "num": "051",
           "pid": 807638,
           "low": 0.02,
-          "trend": 0.03,
+          "trend": 0.05,
           "url": null,
           "tid": "SV9-051",
           "tlang": "ja"
@@ -3373,7 +3410,7 @@
           "num": "051",
           "pid": 807638,
           "low": 0.02,
-          "trend": 0.03,
+          "trend": 0.05,
           "url": null,
           "tid": "SV9-051",
           "tlang": "zh-tw"
@@ -3384,7 +3421,7 @@
           "num": "051",
           "pid": 807638,
           "low": 0.02,
-          "trend": 0.03,
+          "trend": 0.05,
           "url": null,
           "tid": "SV9-051",
           "tlang": "zh-cn"
@@ -3405,7 +3442,7 @@
           "num": "116",
           "pid": 715591,
           "low": 0.02,
-          "trend": 0.03,
+          "trend": 0.04,
           "url": "https://prices.pokemontcg.io/cardmarket/sv2-116",
           "tid": "sv02-116",
           "tlang": "en"
@@ -3416,7 +3453,7 @@
           "num": "049",
           "pid": 701103,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.08,
           "url": null,
           "tid": "SV1a-049",
           "tlang": "ja"
@@ -3427,7 +3464,7 @@
           "num": "049",
           "pid": 701103,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.08,
           "url": null,
           "tid": "SV1a-049",
           "tlang": "zh-tw"
@@ -3438,7 +3475,7 @@
           "num": "049",
           "pid": 701103,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.07,
           "url": null,
           "tid": "SV1a-049",
           "tlang": "id"
@@ -3449,7 +3486,7 @@
           "num": "049",
           "pid": 701103,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.07,
           "url": null,
           "tid": "SV1a-049",
           "tlang": "th"
@@ -3481,7 +3518,7 @@
           "num": "061",
           "pid": 724008,
           "low": 0.02,
-          "trend": 0.03,
+          "trend": 0.09,
           "url": null,
           "tid": "SV3-061",
           "tlang": "ja"
@@ -3492,7 +3529,7 @@
           "num": "061",
           "pid": 724008,
           "low": 0.02,
-          "trend": 0.03,
+          "trend": 0.09,
           "url": null,
           "tid": "SV3-061",
           "tlang": "zh-tw"
@@ -3503,7 +3540,7 @@
           "num": "061",
           "pid": 724008,
           "low": 0.02,
-          "trend": 0.03,
+          "trend": 0.09,
           "url": null,
           "tid": "SV3-061",
           "tlang": "th"
@@ -3524,7 +3561,7 @@
           "num": "073",
           "pid": 691791,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.05,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh12pt5-73",
           "tid": "swsh12.5-073",
           "tlang": "en"
@@ -3535,7 +3572,7 @@
           "num": "053",
           "pid": 680192,
           "low": 0.02,
-          "trend": 0.05,
+          "trend": 0.06,
           "url": null,
           "tid": "S12-053",
           "tlang": "ja"
@@ -3546,7 +3583,7 @@
           "num": "053",
           "pid": 680192,
           "low": 0.02,
-          "trend": 0.05,
+          "trend": 0.06,
           "url": null,
           "tid": "S12-053",
           "tlang": "zh-tw"
@@ -3557,7 +3594,7 @@
           "num": "053",
           "pid": 680192,
           "low": 0.02,
-          "trend": 0.05,
+          "trend": 0.06,
           "url": null,
           "tid": "S12-053",
           "tlang": "th"
@@ -3599,7 +3636,7 @@
           "num": "9",
           "pid": 294120,
           "low": 0.02,
-          "trend": 0.38,
+          "trend": 0.02,
           "url": "https://prices.pokemontcg.io/cardmarket/sm1-9",
           "tid": "sm1-9",
           "tlang": "en"
@@ -3620,7 +3657,7 @@
           "num": "013",
           "pid": 725093,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.06,
           "url": "https://prices.pokemontcg.io/cardmarket/sv3-13",
           "tid": "sv03-013",
           "tlang": "en"
@@ -3641,7 +3678,7 @@
           "num": "18",
           "pid": 407744,
           "low": 0.02,
-          "trend": 0.1,
+          "trend": 0.15,
           "url": "https://prices.pokemontcg.io/cardmarket/sm12-18",
           "tid": "sm12-18",
           "tlang": "en"
@@ -3662,7 +3699,7 @@
           "num": "6",
           "pid": 539053,
           "low": 0.02,
-          "trend": 0.03,
+          "trend": 0.06,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh4pt5-6",
           "tid": "swsh4.5-6",
           "tlang": "en"
@@ -3673,7 +3710,7 @@
           "num": "11",
           "pid": 482929,
           "low": 0.02,
-          "trend": 0.05,
+          "trend": 0.09,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh3-11",
           "tid": "swsh3-11",
           "tlang": "en"
@@ -3693,11 +3730,13 @@
           "set": "MEP Black Star Promos",
           "num": "043",
           "pid": 875192,
-          "low": 2.5,
-          "trend": 4.26,
+          "low": 1.99,
+          "trend": 3.7,
           "url": null,
           "tid": "mep-043",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 2.5,
+          "picTried": true
         }
       ]
     },
@@ -3715,7 +3754,7 @@
           "num": "17",
           "pid": 407739,
           "low": 0.02,
-          "trend": 0.23,
+          "trend": 0.19,
           "url": "https://prices.pokemontcg.io/cardmarket/sm12-17",
           "tid": "sm12-17",
           "tlang": "en"
@@ -3735,11 +3774,12 @@
           "set": "Perfect Order",
           "num": "090",
           "pid": 877507,
-          "low": 2.6,
-          "trend": 4.21,
+          "low": 2.49,
+          "trend": 3.85,
           "url": null,
           "tid": "me03-090",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 2.6
         }
       ]
     },
@@ -3757,7 +3797,7 @@
           "num": "SM01",
           "pid": 295293,
           "low": 0.95,
-          "trend": 4.8,
+          "trend": 4.16,
           "url": null,
           "tid": "smp-SM01",
           "tlang": "en"
@@ -3778,7 +3818,7 @@
           "num": "SM153",
           "pid": 364322,
           "low": 0.95,
-          "trend": 3.07,
+          "trend": 3.2,
           "url": null,
           "tid": "smp-SM153",
           "tlang": "en"
@@ -3798,11 +3838,12 @@
           "set": "SM Black Star Promos",
           "num": "SM22",
           "pid": 296831,
-          "low": 0.29,
-          "trend": 2.31,
+          "low": 0.5,
+          "trend": 2.7,
           "url": null,
           "tid": "smp-SM22",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 0.29
         }
       ]
     },
@@ -3819,11 +3860,12 @@
           "set": "SWSH Black Star Promos",
           "num": "SWSH220",
           "pid": 609466,
-          "low": 0.04,
-          "trend": 0.89,
+          "low": 0.02,
+          "trend": 0.78,
           "url": null,
           "tid": "swshp-SWSH220",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 0.04
         }
       ]
     },
@@ -3862,7 +3904,7 @@
           "num": "019",
           "pid": 658516,
           "low": 0.02,
-          "trend": 0.02,
+          "trend": 0.05,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh10-19",
           "tid": "swsh10-019",
           "tlang": "en"
@@ -3905,7 +3947,7 @@
           "num": "003",
           "pid": 780891,
           "low": 0.02,
-          "trend": 0.04,
+          "trend": 0.03,
           "url": "https://prices.pokemontcg.io/cardmarket/sv6pt5-3",
           "tid": "sv06.5-003",
           "tlang": "en"
@@ -3948,7 +3990,7 @@
           "num": "1",
           "pid": 377514,
           "low": 1.99,
-          "trend": 13.35,
+          "trend": 10.6,
           "url": "https://prices.pokemontcg.io/cardmarket/sm11-1",
           "tid": "sm11-1",
           "tlang": "en"
@@ -3968,11 +4010,12 @@
           "set": "Unified Minds",
           "num": "214",
           "pid": 388857,
-          "low": 5,
-          "trend": 17.29,
+          "low": 3,
+          "trend": 15,
           "url": "https://prices.pokemontcg.io/cardmarket/sm11-214",
           "tid": "sm11-214",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 5
         }
       ]
     },
@@ -3989,11 +4032,12 @@
           "set": "Unified Minds",
           "num": "215",
           "pid": 388862,
-          "low": 19.99,
-          "trend": 81.89,
+          "low": 20,
+          "trend": 41.76,
           "url": "https://prices.pokemontcg.io/cardmarket/sm11-215",
           "tid": "sm11-215",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 19.99
         }
       ]
     },
@@ -4010,11 +4054,12 @@
           "set": "Unified Minds",
           "num": "237",
           "pid": 388977,
-          "low": 5,
-          "trend": 30.95,
+          "low": 3,
+          "trend": 31.76,
           "url": "https://prices.pokemontcg.io/cardmarket/sm11-237",
           "tid": "sm11-237",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 5
         }
       ]
     },
@@ -4031,11 +4076,12 @@
           "set": "スカイレジェンド",
           "num": "056",
           "pid": 557258,
-          "low": 48.99,
+          "low": 49.99,
           "trend": 110.31,
           "url": null,
           "tid": "SM10b-056",
-          "tlang": "ja"
+          "tlang": "ja",
+          "prevLow": 48.99
         }
       ]
     },
@@ -4053,7 +4099,7 @@
           "num": "18",
           "pid": 286264,
           "low": 0.02,
-          "trend": 1.72,
+          "trend": 3.07,
           "url": "https://prices.pokemontcg.io/cardmarket/xy8-18",
           "tid": "xy8-18",
           "tlang": "en"
@@ -4075,7 +4121,7 @@
           "num": "39",
           "pid": 365679,
           "low": 0.02,
-          "trend": 0.17,
+          "trend": 0.14,
           "url": "https://prices.pokemontcg.io/cardmarket/sm8-39",
           "tid": "sm8-39",
           "tlang": "en"
@@ -4096,7 +4142,7 @@
           "num": "55",
           "pid": 279698,
           "low": 0.02,
-          "trend": 0.54,
+          "trend": 0.41,
           "url": null,
           "tid": "col1-55",
           "tlang": "en"
@@ -4116,11 +4162,12 @@
           "set": "Hidden Legends",
           "num": "59",
           "pid": 276133,
-          "low": 0.02,
-          "trend": 0.82,
+          "low": 0.05,
+          "trend": 0.89,
           "url": "https://prices.pokemontcg.io/cardmarket/ex5-59",
           "tid": "ex5-59",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 0.02
         }
       ]
     },
@@ -4139,7 +4186,7 @@
           "num": "57",
           "pid": 274456,
           "low": 0.02,
-          "trend": 2.06,
+          "trend": 1.88,
           "url": "https://prices.pokemontcg.io/cardmarket/neo1-57",
           "tid": "neo1-57",
           "tlang": "en"
@@ -4161,7 +4208,7 @@
           "num": "40",
           "pid": 365679,
           "low": 0.02,
-          "trend": 0.17,
+          "trend": 0.14,
           "url": "https://prices.pokemontcg.io/cardmarket/sm8-40",
           "tid": "sm8-40",
           "tlang": "en"
@@ -4182,7 +4229,7 @@
           "num": "61",
           "pid": 274713,
           "low": 0.05,
-          "trend": 1.72,
+          "trend": 1.87,
           "url": "https://prices.pokemontcg.io/cardmarket/neo4-61",
           "tid": "neo4-61",
           "tlang": "en"
@@ -4203,7 +4250,7 @@
           "num": "79",
           "pid": 277708,
           "low": 0.03,
-          "trend": 0.33,
+          "trend": 0.53,
           "url": "https://prices.pokemontcg.io/cardmarket/dp2-79",
           "tid": "dp2-79",
           "tlang": "en"
@@ -4224,7 +4271,7 @@
           "num": "59",
           "pid": 275836,
           "low": 0.02,
-          "trend": 1.48,
+          "trend": 0.61,
           "url": "https://prices.pokemontcg.io/cardmarket/ex2-59",
           "tid": "ex2-59",
           "tlang": "en"
@@ -4246,7 +4293,7 @@
           "num": "104",
           "pid": 274979,
           "low": 0.3,
-          "trend": 7.35,
+          "trend": 4.64,
           "url": "https://prices.pokemontcg.io/cardmarket/ecard1-104",
           "tid": "ecard1-104",
           "tlang": "en"
@@ -4267,7 +4314,7 @@
           "num": "61",
           "pid": 279033,
           "low": 0.02,
-          "trend": 0.34,
+          "trend": 0.56,
           "url": "https://prices.pokemontcg.io/cardmarket/hgss1-61",
           "tid": "hgss1-61",
           "tlang": "en"
@@ -4289,7 +4336,7 @@
           "num": "105",
           "pid": 274979,
           "low": 0.3,
-          "trend": 7.35,
+          "trend": 4.19,
           "url": "https://prices.pokemontcg.io/cardmarket/ecard1-105",
           "tid": "ecard1-105",
           "tlang": "en"
@@ -4310,7 +4357,7 @@
           "num": "54",
           "pid": 276700,
           "low": 0.02,
-          "trend": 0.53,
+          "trend": 0.33,
           "url": "https://prices.pokemontcg.io/cardmarket/ex10-54",
           "tid": "ex10-54",
           "tlang": "en"
@@ -4331,7 +4378,7 @@
           "num": "023",
           "pid": 658523,
           "low": 0.02,
-          "trend": 0.05,
+          "trend": 0.06,
           "url": "https://prices.pokemontcg.io/cardmarket/swsh10-23",
           "tid": "swsh10-023",
           "tlang": "en"
@@ -4351,11 +4398,12 @@
           "set": "SWSH Black Star Promos",
           "num": "SWSH221",
           "pid": 609467,
-          "low": 0.1,
-          "trend": 1.33,
+          "low": 0.05,
+          "trend": 1.26,
           "url": null,
           "tid": "swshp-SWSH221",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 0.1
         }
       ]
     },
@@ -4374,7 +4422,7 @@
           "num": "56",
           "pid": 274456,
           "low": 0.02,
-          "trend": 2.06,
+          "trend": 1.88,
           "url": "https://prices.pokemontcg.io/cardmarket/neo1-56",
           "tid": "neo1-56",
           "tlang": "en"
@@ -4395,7 +4443,7 @@
           "num": "45",
           "pid": 277250,
           "low": 0.02,
-          "trend": 0.61,
+          "trend": 1.48,
           "url": "https://prices.pokemontcg.io/cardmarket/ex15-45",
           "tid": "ex15-45",
           "tlang": "en"
@@ -4416,7 +4464,7 @@
           "num": "032",
           "pid": 825905,
           "low": 0.02,
-          "trend": 0.06,
+          "trend": 0.04,
           "url": "https://prices.pokemontcg.io/cardmarket/sv10-32",
           "tid": "sv10-032",
           "tlang": "en"
@@ -4480,10 +4528,12 @@
           "num": "10",
           "pid": 538868,
           "low": 0.02,
-          "trend": 0.31,
+          "trend": 0.17,
           "url": null,
           "tid": "2021swsh-10",
-          "tlang": "en"
+          "tlang": "en",
+          "pic": "https://images.pokemontcg.io/mcd21/10.png",
+          "picTried": true
         }
       ]
     },
@@ -4500,11 +4550,13 @@
           "set": "MEP Black Star Promos",
           "num": "047",
           "pid": 886616,
-          "low": 8,
-          "trend": 10.32,
+          "low": 4,
+          "trend": 9.55,
           "url": null,
           "tid": "mep-047",
-          "tlang": "en"
+          "tlang": "en",
+          "prevLow": 8,
+          "picTried": true
         }
       ]
     },
@@ -4585,7 +4637,7 @@
           "num": "016",
           "pid": 558655,
           "low": 0.1,
-          "trend": 0.24,
+          "trend": 0.21,
           "url": null,
           "tid": "SM8-016",
           "tlang": "ja"
@@ -4605,11 +4657,12 @@
           "set": "超爆インパクト",
           "num": "017",
           "pid": 558656,
-          "low": 0.09,
+          "low": 0.06,
           "trend": 0.3,
           "url": null,
           "tid": "SM8-017",
-          "tlang": "ja"
+          "tlang": "ja",
+          "prevLow": 0.09
         }
       ]
     },
@@ -4626,11 +4679,12 @@
           "set": "メガ プロモカード",
           "num": "105",
           "pid": 891803,
-          "low": 2.99,
-          "trend": 3.33,
+          "low": 2.89,
+          "trend": 3.05,
           "url": null,
           "tid": "M-P-105",
-          "tlang": "ja"
+          "tlang": "ja",
+          "prevLow": 2.99
         }
       ]
     }
