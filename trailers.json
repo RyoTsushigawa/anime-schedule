@@ -36,6 +36,28 @@
      "via": "anilist"
     },
     {
+     "romaji": "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
+     "english": "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
+     "anilist": 195448,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-11-11T13:39:20.639Z"
+    },
+    {
+     "romaji": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
+     "english": "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me",
+     "anilist": null,
+     "skip": null,
+     "video": "I7E0YLcYP2M",
+     "videoTitle": "\"The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me\"  TRAILER",
+     "channel": "Anime Odyssey",
+     "officialCheck": true,
+     "caption": false,
+     "subsCheck": true,
+     "searched": "2026-11-29T15:09:26.655Z",
+     "seconds": 105
+    },
+    {
      "romaji": "Zombie no Afureta Sekai de Ore dake ga Osowarenai",
      "english": "In a World Full of Zombies I'm the Only One Who Doesn't Get Attacked",
      "anilist": 174427,
@@ -112,6 +134,14 @@
      "subsCheck": true,
      "searched": "2026-11-29T15:08:22.033Z",
      "seconds": 38
+    },
+    {
+     "romaji": "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
+     "english": "Medaka Kuroiwa is Impervious to My Charms Season 2",
+     "anilist": 188892,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-11-11T13:38:12.205Z"
     },
     {
      "romaji": "Isekai Tensei Soudouki",
@@ -324,12 +354,34 @@
      "seconds": 111
     },
     {
+     "romaji": "One-Punch Man Season 3 Cour 2",
+     "english": "One-Punch Man Season 3 Part 2",
+     "anilist": null,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-11-11T13:38:12.271Z"
+    },
+    {
      "romaji": "Akane-banashi Season 2",
      "english": "Akane-banashi Season 2",
      "anilist": 213360,
      "video": null,
      "skip": "sequel",
      "searched": "2026-11-11T13:39:21.183Z"
+    },
+    {
+     "romaji": "Dengeki Daisy",
+     "english": "Dengeki Daisy",
+     "anilist": 213052,
+     "skip": null,
+     "video": "F-Koz2-ciZI",
+     "videoTitle": "TVアニメ『電撃デイジー』メインPV第2弾｜2027年1月9日23:30より連続2クールにて放送開始",
+     "channel": "アニプレックス チャンネル",
+     "subsCheck": true,
+     "caption": false,
+     "via": "anilist",
+     "searched": "2026-11-29T15:09:29.677Z",
+     "seconds": 91
     },
     {
      "romaji": "MASHLE Sanma Taisou Shinkakusha Saishu Shiken-hen",
@@ -397,6 +449,14 @@
      "searched": "2026-11-11T13:38:10.746Z"
     },
     {
+     "romaji": "Ramen Akaneko Season 2",
+     "english": "Ramen Akaneko Season 2",
+     "anilist": 185699,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-11-11T17:08:00.820Z"
+    },
+    {
      "romaji": "Love Live! Hasunosora Jogakuin School Idol Club",
      "english": "Love Live! Hasunosora Jogakuin School Idol Club",
      "anilist": 210157,
@@ -407,6 +467,20 @@
      "caption": false,
      "fixed": true,
      "seconds": 42
+    },
+    {
+     "romaji": "Kaze wo Tsugu Mono",
+     "english": "Inherit the Winds",
+     "anilist": null,
+     "skip": null,
+     "video": "MKOar69AefY",
+     "videoTitle": "Inherit The Winds New Anime Official Trailer (With Eng Subtitles)",
+     "channel": "MiracuStream",
+     "subs": [],
+     "officialCheck": true,
+     "caption": true,
+     "searched": "2026-11-12T17:38:58.136Z",
+     "seconds": 71
     },
     {
      "romaji": "SAKAMOTO DAYS Season 2",
@@ -445,22 +519,6 @@
      "video": null,
      "skip": "sequel",
      "searched": "2026-11-11T13:38:12.051Z"
-    },
-    {
-     "romaji": "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
-     "english": "Medaka Kuroiwa is Impervious to My Charms Season 2",
-     "anilist": 188892,
-     "video": null,
-     "skip": "sequel",
-     "searched": "2026-11-11T13:38:12.205Z"
-    },
-    {
-     "romaji": "One-Punch Man Season 3 Cour 2",
-     "english": "One-Punch Man Season 3 Part 2",
-     "anilist": null,
-     "video": null,
-     "skip": "sequel",
-     "searched": "2026-11-11T13:38:12.271Z"
     },
     {
      "romaji": "Isshiki-san wa Koi wo Shiritai.",
@@ -536,20 +594,6 @@
      "seconds": 61
     },
     {
-     "romaji": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
-     "english": "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me",
-     "anilist": null,
-     "skip": null,
-     "video": "I7E0YLcYP2M",
-     "videoTitle": "\"The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me\"  TRAILER",
-     "channel": "Anime Odyssey",
-     "officialCheck": true,
-     "caption": false,
-     "subsCheck": true,
-     "searched": "2026-11-29T15:09:26.655Z",
-     "seconds": 105
-    },
-    {
      "romaji": "Game Sekai Tensei \"Dankatsu\": Gamer wa \"Dungeon Shuukatsu no Susume\" wo \"Hajime kara\" Play suru",
      "english": "Reincarnation in the Game World Dankatsu: Game Addict Plays \"Encouragement for Job Hunting in Dungeons\" from a \"New Game\"",
      "anilist": 209224,
@@ -576,14 +620,6 @@
      "caption": true,
      "searched": "2026-11-29T15:09:27.882Z",
      "seconds": 61
-    },
-    {
-     "romaji": "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
-     "english": "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
-     "anilist": 195448,
-     "video": null,
-     "skip": "sequel",
-     "searched": "2026-11-11T13:39:20.639Z"
     },
     {
      "romaji": "Arafoo Kenja no Isekai Seikatsu Nikki",
@@ -661,20 +697,6 @@
      "seconds": 43
     },
     {
-     "romaji": "Dengeki Daisy",
-     "english": "Dengeki Daisy",
-     "anilist": 213052,
-     "skip": null,
-     "video": "F-Koz2-ciZI",
-     "videoTitle": "TVアニメ『電撃デイジー』メインPV第2弾｜2027年1月9日23:30より連続2クールにて放送開始",
-     "channel": "アニプレックス チャンネル",
-     "subsCheck": true,
-     "caption": false,
-     "via": "anilist",
-     "searched": "2026-11-29T15:09:29.677Z",
-     "seconds": 91
-    },
-    {
      "romaji": "ARCANADEA",
      "english": "ARCANADEA",
      "anilist": 185697,
@@ -700,20 +722,6 @@
      "subsCheck": true,
      "searched": "2026-11-29T15:09:30.146Z",
      "seconds": 55
-    },
-    {
-     "romaji": "Kaze wo Tsugu Mono",
-     "english": "Inherit the Winds",
-     "anilist": null,
-     "skip": null,
-     "video": "MKOar69AefY",
-     "videoTitle": "Inherit The Winds New Anime Official Trailer (With Eng Subtitles)",
-     "channel": "MiracuStream",
-     "subs": [],
-     "officialCheck": true,
-     "caption": true,
-     "searched": "2026-11-12T17:38:58.136Z",
-     "seconds": 71
     },
     {
      "romaji": "Ore to Yu nii!",
@@ -742,14 +750,6 @@
      "caption": true,
      "searched": "2026-11-12T17:38:58.887Z",
      "seconds": 74
-    },
-    {
-     "romaji": "Ramen Akaneko Season 2",
-     "english": "Ramen Akaneko Season 2",
-     "anilist": 185699,
-     "video": null,
-     "skip": "sequel",
-     "searched": "2026-11-11T17:08:00.820Z"
     },
     {
      "romaji": "Everyday Host (Sequel)",
@@ -794,8 +794,9 @@
      "videoTitle": "Living It Up in Another World Until I Get Bored anime scheduled for January 2027. #anime2027 #anime",
      "channel": "Stevo Reviews",
      "caption": false,
-     "searched": "2026-11-29T15:09:32.514Z",
-     "seconds": 9
+     "seconds": 9,
+     "officialCheck": true,
+     "searched": "2026-12-02T07:05:01.656Z"
     },
     {
      "romaji": "Aoharu Once More",
@@ -818,12 +819,39 @@
      "video": null,
      "skip": "sequel",
      "searched": "2026-11-20T19:46:59.373Z"
+    },
+    {
+     "romaji": "Neko to Ryuu 2nd Season",
+     "english": "The Cat and the Dragon Season 2",
+     "anilist": 217011,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-12-02T07:05:01.726Z"
+    },
+    {
+     "romaji": "Demons' Crest",
+     "english": "Devils' Crest",
+     "anilist": 203275,
+     "skip": null,
+     "video": "z_aHrTag3Ig",
+     "videoTitle": "アニメ 『デモンズ・クレスト』 PV第2弾",
+     "seconds": 130,
+     "channel": "Warner Bros. Japan Anime",
+     "caption": false,
+     "via": "anilist",
+     "searched": "2026-12-02T07:05:01.880Z"
+    },
+    {
+     "romaji": "Genso Suikoden",
+     "english": "Suikoden: The Anime",
+     "video": null,
+     "skip": "carryover"
     }
    ],
    "playlist": "PLMKUhokF0XN8",
    "url": "https://www.youtube.com/playlist?list=PLMKUhokF0XN8",
-   "synced": "2026-11-29T15:09:37.504Z"
+   "synced": "2026-12-02T07:05:04.329Z"
   }
  },
- "updated": "2026-11-29T15:09:37.573Z"
+ "updated": "2026-12-02T07:05:04.409Z"
 }
