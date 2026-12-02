@@ -365,9 +365,10 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <div id="awayAffected" class="away-affected" role="status"></div>
 <div class="dlg-row"><button type="button" id="awaySave" class="pill primary">Speichern</button></div>
 </div>
-<div class="away-list-heading"><b class="away-sub">Eingetragen</b><span class="muted" id="awayListCount"></span></div>
+<!-- the whole list stays out of sight: a chosen day lists its own (awayDayDetails), the Woche tab gives the overview -->
+<div id="awayListBox" hidden><div class="away-list-heading"><b class="away-sub">Eingetragen</b><span class="muted" id="awayListCount"></span></div>
 <ul id="awayList" class="away-list"></ul>
-<button type="button" id="awayMore" class="pill away-more" hidden></button>
+<button type="button" id="awayMore" class="pill away-more" hidden></button></div>
 </div>
 <div id="awayWeekPanel" class="away-panel" role="tabpanel" aria-labelledby="awayTabWeek" hidden>
 <div class="away-nav"><button type="button" id="awayWeekPrev" class="round" aria-label="Vorige Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b id="awayWeekTitle" aria-live="polite"></b><button type="button" id="awayWeekToday" class="pill" title="Zur aktuellen Woche springen">Heute</button><button type="button" id="awayWeekNext" class="round" aria-label="Nächste Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>

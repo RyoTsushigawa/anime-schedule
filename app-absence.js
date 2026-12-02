@@ -460,7 +460,7 @@ const box = $('awayDayDetails');
 if (!box) return;
 if (days.length !== 1) { box.hidden = true; box.innerHTML = ''; return; }
 const iso = days[0];
-const rows = [];
+const rows = [], runs = mergedRuns(false);
 for (const x of absencesForDay(iso)) {
   for (const p of x.people || []) {
     const parts = [awayLabel(x)];
@@ -468,7 +468,10 @@ for (const x of absencesForDay(iso)) {
     if (fromShift(p, iso, x.until)) parts.push('Schicht');
     else if (x.rule) parts.push('wiederkehrend');
     const tip = x.rule ? 'Nur für diesen Tag austragen (Ausnahme)' : 'Für diesen Tag entfernen';
-    rows.push(`<li><span class="away-who" style="${personStyle(p)}">${esc(p)}</span><span class="away-what">${esc(parts.join(' · '))}</span><button type="button" class="pill away-day-clear" data-away-day-clear="${esc(JSON.stringify({ day: iso, person: p }))}" title="${tip}" aria-label="${esc(tip)}: ${esc(p)}">✕</button></li>`);
+    // part of several days in a row (a holiday): the pencil changes all of them at once
+    const run = x.rule ? null : runs.find(r => (r.people || [r.p]).includes(p) && r.days.includes(iso) && r.days.length > 1);
+    const pen = run ? `<button type="button" class="pill away-day-clear" data-away-edit="${esc(JSON.stringify(run))}" title="Ganzen Zeitraum ändern: ${esc(shortDate(run.from))} – ${esc(shortDate(run.to))}" aria-label="Ganzen Zeitraum ändern: ${esc(p)}">${pencil}</button>` : '';
+    rows.push(`<li><span class="away-who" style="${personStyle(p)}">${esc(p)}</span><span class="away-what">${esc(parts.join(' · '))}</span>${pen}<button type="button" class="pill away-day-clear" data-away-day-clear="${esc(JSON.stringify({ day: iso, person: p }))}" title="${tip}" aria-label="${esc(tip)}: ${esc(p)}">✕</button></li>`);
   }
 }
 const showPeople = [...new Set(showAbsencesFor(iso).map(x => x.person))];
