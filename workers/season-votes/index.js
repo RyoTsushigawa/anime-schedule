@@ -1,6 +1,7 @@
 import {solverOwner,solveWordle} from './wordle-solver.mjs';
 import {gameTaler} from '../../game-rewards.mjs';
 import {itemOf,cleanTitle,wearing} from '../../shop-core.mjs';
+import {cleanTypes} from '../../profil-core.mjs';
 import {AWARD_BONUS,AWARD_BONUS_CAP,BET_MIN,BET_MAX,BET_EARLY_MAX,BET_SHOWS,BET_LIMIT,betWindow,betLegOdds,betComboOdds,evaluateBetLeg,betsLockedSum} from '../../boerse-core.mjs';
 // Cloudflare Worker for Season Preview voting.
 // No browser-supplied member mapping, sheet range or anime row is trusted.
@@ -1851,7 +1852,8 @@ function profileClean(raw){
  if([...line].length>120)fail(400,'Höchstens 120 Zeichen.');
  if(fav.length>160)fail(400,'Ungültiger Favorit.');
  if(colour&&!PROFILE_COLOURS.includes(colour))fail(400,'Unbekannte Farbe.');
- return {...(title&&{title}),...(line&&{line}),...(fav&&{fav}),...(colour&&{colour})};
+ const types=cleanTypes(raw?.types);
+ return {...(title&&{title}),...(line&&{line}),...(fav&&{fav}),...(colour&&{colour}),...(types.length&&{types})};
 }
 async function profilePost(body,request,env,now){
  const person=await verifiedPerson(request,env,body.person),store=awardsStore(env);

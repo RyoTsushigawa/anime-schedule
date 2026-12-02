@@ -24,6 +24,7 @@ open ports.
 | `/delay add / remove / list` | Today's delay (Verspätung) on the group's schedule site, with optional `merken:true` to save funny reasons and one-click Undo after adding. Needs `DELAYS_URL` and `DELAYS_KEY` | Everyone |
 | `/abwesend add / remove / list / schichtplan` | Planned absences (`person` optional = yourself, `spontan`, optional `grund`), single-day exceptions on recurring rules, and tracked Schichtpläne. Needs `DELAYS_URL` and `DELAYS_KEY` | Everyone |
 | **Abwesend eintragen** (right-click or long-press a message › Apps) | Enters whoever wrote the message as away (or `spontan da`), reading simple cues like `morgen`, weekdays, `erst ab 21 Uhr`, `ab 20:30 weg` or `spontan`/`vielleicht`. Private reply with **↩ Rückgängig** and a today/tomorrow switch | Everyone |
+| **Heute raus** (button under the daily 09:00 post, sent by the bot) | Enters whoever clicks as away today, whole day. Private reply with **↩ Rückgängig**; an older day's post only says so | Everyone |
 | **Als Schichtplan merken** (right-click or long-press a message › Apps) | Follows someone's edited work plan message live on every edit (`messageUpdate`) plus a daily 08:30 safety check. Only changes absences it entered itself | Everyone |
 | `/info user / role / server` | Information about members, roles, the server | Everyone |
 | `/tools clear / slowmode / echo` | Delete messages, set slowmode, send a message as the bot | Manage Messages |

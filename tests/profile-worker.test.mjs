@@ -59,3 +59,13 @@ test('Ryo can clear someone else\'s line; others cannot', async () => {
   assert.equal(all.profiles.Marvin.line, undefined);
   assert.equal(all.profiles.Marvin.colour, '#7cc58a');
 });
+
+test('"Wie du guckst": known types only, no repeats, at most three', async () => {
+  const e = environment();
+  const saved = await call(e, '/profile', { person: 'Ryo', profile: { types: ['weekly', 'hack', 'weekly', 'manga', 'sub', 'dub'] } });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.profile.types, ['weekly', 'manga', 'sub']);
+  assert.equal((await call(e, '/profiles', null, '')).profiles.Ryo.types.length, 3);
+  const none = await call(e, '/profile', { person: 'Ryo', profile: { types: 'weekly' } });
+  assert.equal(none.profile.types, undefined);
+});

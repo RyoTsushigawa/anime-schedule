@@ -1,8 +1,8 @@
 // Profiles (profil.html?p=Name): one club card per person, read-only, from data the site already has.
 // Rules (people, MaRyo, backlog, Awards, facts, tarot cards, stats, titles): profil-core.mjs. The only thing written is a
-// person's own choice (title, one line, favourite, colour) on the votes helper (/profile).
+// person's own choice (title, one line, how they watch, favourite, colour) on the votes helper (/profile).
 import { SHARED_COLUMNS, OG, PALETTE, peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, memberNo, memberOrder, seasonsBefore,
-  careerOf, seasonalOf, recordsOf, assignTarot, statsOf, STATS, RESERVED, titlesFor, autoTitle } from './profil-core.mjs';
+  careerOf, seasonalOf, recordsOf, assignTarot, statsOf, STATS, RESERVED, titlesFor, autoTitle, WATCH_TYPES, TYPES_MAX, cleanTypes } from './profil-core.mjs';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const SLUG = { winter: 'winter', frühling: 'spring', fruehling: 'spring', spring: 'spring', sommer: 'summer', summer: 'summer', herbst: 'fall', fall: 'fall' };
@@ -338,6 +338,7 @@ async function renderView(want, { push = false } = {}) {
         <h2${worn.gradient ? ' class="pf-glow"' : ''}>${esc(person)}</h2>
         ${title ? `<div class="pf-title" title="${esc(title.hint ? 'Freigeschaltet: ' + title.hint : 'Titel')}">${esc(title.name)}</div>` : ''}
         ${choice.line ? `<p class="pf-line">„${esc(choice.line)}“${canClear ? '<button type="button" class="icon pf-line-x" aria-label="Satz entfernen" title="Satz entfernen">✕</button>' : ''}</p>` : ''}
+        ${cleanTypes(choice.types).length ? `<div class="pf-types" aria-label="Wie ${esc(person)} guckt">${cleanTypes(choice.types).map(id => `<span>${esc(WATCH_TYPES.find(([t]) => t === id)[1])}</span>`).join('')}</div>` : ''}
       </div>
       ${card ? tarotCard(card, person, chosen[person]?.card === card.id ? chosen[person] : null, api) : '<div></div>'}
       <figure class="pf-stats">${statWheel(stats)}<figcaption><b>Anime-Stats</b>im Vergleich zur Gruppe: S am meisten, E am wenigsten · fahr über einen Wert</figcaption></figure>
@@ -387,7 +388,7 @@ function editDialog({ person, choice, metrics, shows, covers, colour, auto, send
   const dlg = document.createElement('dialog');
   dlg.className = 'pfe';
   dlg.style.setProperty('--pc', colour);
-  let pick = { title: choice.title || '', line: choice.line || '', fav: choice.fav || '', colour: PALETTE.includes(choice.colour) ? choice.colour : '' };
+  let pick = { title: choice.title || '', line: choice.line || '', types: cleanTypes(choice.types), fav: choice.fav || '', colour: PALETTE.includes(choice.colour) ? choice.colour : '' };
   const titles = titlesFor(metrics);
   const favs = shows.map(s => ({ title: s.english || s.romaji, cover: covers.get(norm(s.english)) || covers.get(norm(s.romaji)) || '' }));
   const chip = (value, label, on, extra = '') => `<button type="button" class="pfe-chip${on ? ' on' : ''}" data-v="${esc(value)}"${extra}>${label}</button>`;
@@ -397,6 +398,8 @@ function editDialog({ person, choice, metrics, shows, covers, colour, auto, send
       ${chip('', 'Automatisch' + (auto ? ': ' + esc(auto.name) : ''), !pick.title)}
       ${titles.map(t => chip(t.id, (t.open ? '' : '🔒 ') + esc(t.name), pick.title === t.id, t.open ? (t.hint ? ` title="Freigeschaltet: ${esc(t.hint)}"` : '') : ` disabled title="${esc(t.hint)}"`)).join('')}</div></fieldset>
     <label><span class="pfe-lab">Ein Satz über dich <span class="pfe-count">${[...pick.line].length}/120</span></span><input name="line" maxlength="120" value="${esc(pick.line)}" placeholder="z. B. Schaut alles mit Magie. Ausnahmslos." autocomplete="off"></label>
+    <fieldset><legend>Wie du guckst <small>(bis zu ${TYPES_MAX})</small></legend><div class="pfe-chips pfe-types">
+      ${WATCH_TYPES.map(([id, name]) => `<button type="button" class="pfe-chip${pick.types.includes(id) ? ' on' : ''}" data-type="${id}" aria-pressed="${pick.types.includes(id)}">${esc(name)}</button>`).join('')}</div></fieldset>
     <fieldset><legend>Favorit der Season <small>(statt der höchsten AniList-Wertung)</small></legend><div class="pfe-favs" data-k="fav">
       ${chip('', 'Automatisch', !pick.fav)}
       ${favs.map(f => `<button type="button" class="pfe-fav${pick.fav === f.title ? ' on' : ''}" data-v="${esc(f.title)}" title="${esc(f.title)}">${f.cover ? `<img src="${esc(f.cover)}" alt="${esc(f.title)}" loading="lazy" decoding="async">` : `<span>${esc(f.title)}</span>`}</button>`).join('')}</div></fieldset>
@@ -411,6 +414,14 @@ function editDialog({ person, choice, metrics, shows, covers, colour, auto, send
   const who = dlg.querySelector('#pfeWho');
   if (!Identity.canAct(person)) Identity.draw(who, person); else who.remove();
   dlg.addEventListener('click', e => {
+    const t = e.target.closest('button[data-type]');
+    if (t) {
+      const id = t.dataset.type, on = pick.types.includes(id);
+      // a fourth pick lets the oldest one go
+      pick.types = on ? pick.types.filter(x => x !== id) : [...pick.types, id].slice(-TYPES_MAX);
+      dlg.querySelectorAll('button[data-type]').forEach(x => { const yes = pick.types.includes(x.dataset.type); x.classList.toggle('on', yes); x.setAttribute('aria-pressed', String(yes)); });
+      return;
+    }
     const b = e.target.closest('button[data-v]');
     if (b && !b.disabled) {
       const group = b.parentElement, k = group.dataset.k;
