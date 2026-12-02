@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readShifts } from '../tools/shift-text.mjs';
+import { readShifts } from '../bot/features/shift-text.js';
 // Marius, 26 Nov 2026: "Donnerstag" was listed before "Freitag und Samstag 22:00 Uhr" and got lost.
 test('a day listed without its own time takes the next time in the sentence', () => {
   const msg = 'Woche 2: 23.11-28.11\nMontag und Dienstag 15:00 Uhr, Donnerstag, Freitag und Samstag 22:00 Uhr, Mittwoch frei.\nMontag und Mittwoch 17:30-20:45 Abendschule.';

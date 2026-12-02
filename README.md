@@ -186,7 +186,7 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 
 | File | What it is |
 |---|---|
-| `.github/workflows/` | GitHub runs: `discord-daily.yml` (daily Discord post), `daily-status.yml` (LiveChart status and alternative links), `source-health.yml` (AniWorld reachable?), `masterset-prices.yml`, `trailers.yml` (trailer playlists), `season-livechart-refresh.yml`, `season-votes-deploy.yml` (deploys the votes helper), `sheet-backup.yml` (nightly Sheet copy), `check.yml` (every pull request, one run: the site check, all tests including the votes helper's and the bot's, and screenshots of the views), `cache-version.yml` (raises the `CACHE` name in `sw.js` by itself), `bot-signal.yml` (tells the Discord bot that the plan changed; secret `DISCORD_WEBHOOK_BOT_SIGNAL`, see the bot's README "Signal from the site"), `shift-plan.yml` (Schichtpläne from Discord as absences, see "Schichtplan" below), `bot-release.yml` (publishes a bot update when the version in `bot/package.json` goes up), `health-check.yml` (daily Wartung check: failed or overdue jobs, old data, helpers not answering; a message in the logs channel only when something needs a look, judged like Mehr › Wartung › Zustand by `health-core.js`) |
+| `.github/workflows/` | GitHub runs: `discord-daily.yml` (daily Discord post), `daily-status.yml` (LiveChart status and alternative links), `source-health.yml` (AniWorld reachable?), `masterset-prices.yml`, `trailers.yml` (trailer playlists), `season-livechart-refresh.yml`, `season-votes-deploy.yml` (deploys the votes helper), `sheet-backup.yml` (nightly Sheet copy), `check.yml` (every pull request, one run: the site check, all tests including the votes helper's and the bot's, and screenshots of the views), `cache-version.yml` (raises the `CACHE` name in `sw.js` by itself), `bot-signal.yml` (tells the Discord bot that the plan changed; secret `DISCORD_WEBHOOK_BOT_SIGNAL`, see the bot's README "Signal from the site"), `bot-release.yml` (publishes a bot update when the version in `bot/package.json` goes up), `health-check.yml` (daily Wartung check: failed or overdue jobs, old data, helpers not answering; a message in the logs channel only when something needs a look, judged like Mehr › Wartung › Zustand by `health-core.js`) |
 | `tools/check-site.mjs` | The pull-request check: loads the live site with the changed files, fails on page errors, views or dialogs that don't open, or a Discord message that doesn't build; `SCREENS=dir` also saves screenshots |
 | `index.html`, `style.css` | The page and its look |
 | `app.js` + `app-*.js`, `common.js`, `mal.js`, `early.js`, `drag-moves.js` | The page's scripts. `app.js` and its parts load in this order and share one scope: `app.js` (loading and drawing the week), `app-local` (local list), `app-accounts` (accounts, menus, settings), `app-progress` (✓, scores, sync), `app-catchup`, `app-moves` (moves, Nachholen, catch-up planner), `app-discord`, `app-absence` (delays, absences), `app-dayedit` (Wochenübersicht, editing a day), `app-start` (start-up, views, help). Plus shared helpers, MyAnimeList, first paint, dragging |
@@ -431,18 +431,12 @@ remain possible; no accounts are fetched for Herbst 2026.
 ## Schichtplan (work plans from Discord)
 
 Someone who keeps their work plan in one Discord message that they edit (e.g. Marius: "Woche 1: 16.11-21.11 /
-Dienstag 22:00 Uhr, Mittwoch frei …", the times are when he's available from) gets it entered as absences:
-every morning before the 9:00 post (and on a change to `shift-plan.json`), the GitHub run `shift-plan.yml`
-(`tools/shift-plan.mjs`, reading with `tools/shift-text.mjs`) reads the message with the bot's token and
-enters each day he's only there from 19:00 on as "abwesend bis …" in `moves.json`. Earlier times, "frei"
-and time spans ("17:30-20:45 Abendschule") mean nothing to enter; recurring things ("montags und mittwochs
-erst ab 21 Uhr") are entered once on the site (Abwesend › Wiederkehrend). The run only changes absences it
-entered itself (`applied` in `shift-plan.json`); anything entered by hand stays.
-
-- Which messages: `shift-plan.json` › `plans`: `channelId`, `messageId` (both from the message link
-  `https://discord.com/channels/<server>/<channel>/<message>`), `person` (the name on the site).
-- Needs the secret `DISCORD_BOT_TOKEN` (already there for pinning the daily post) and the bot's
-  **Message Content Intent** (Discord Developer Portal › the bot › Bot); without it the run's log says so.
-- Started like the daily post by the Cloudflare helper's morning event; "Run workflow" under Actions ›
-  Schichtplan reads it right away.
+Dienstag 22:00 Uhr, Mittwoch frei …", the times are when he's available from) gets it entered as absences by
+the Discord bot (`bot/features/shift-plan.js`, reading with `bot/features/shift-text.js`): right-click or
+long-press the message › **Apps › Als Schichtplan merken**. The bot follows edits of the message at once and
+re-reads it every morning at 08:30. Each day he's only there from 19:00 on becomes "abwesend bis …" with the
+reason "Schichtplan" (marked "Schicht" in Abwesend › Woche). Earlier times, "frei" and time spans
+("17:30-20:45 Abendschule") mean nothing to enter; recurring things ("montags und mittwochs erst ab 21 Uhr")
+are entered once on the site (Abwesend › Wiederkehrend). The bot only changes absences it entered itself;
+anything entered by hand stays. Needs the bot's **Message Content Intent** (`/settings check` shows it).
 

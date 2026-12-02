@@ -7,7 +7,6 @@ const HealthCore = (() => {
   const JOBS = [
     { file: 'daily-status.yml', name: 'LiveChart-Status', what: 'Pausen, ihre Gründe und nächste Folgen', every: 12 },
     { file: 'sheet-backup.yml', name: 'Guckplan-Sicherung', what: 'die nächtliche Kopie des Google Sheets', every: 24 },
-    { file: 'shift-plan.yml', name: 'Schichtpläne', what: 'Abwesenheiten aus den Schichtplänen in Discord', every: 24 },
     { file: 'hotseat-cache.yml', name: 'Hot-Seat-Bewertungen', what: 'AniList-Bewertungen für den Hub', every: 96 },
     { file: 'boerse-prices.yml', name: 'Börsenkurse', what: 'die täglichen Kurse der Anime-Börse', every: 24 },
     { file: 'trailers.yml', name: 'Trailer-Listen', what: 'die YouTube-Playlists der Season', every: 96 },
