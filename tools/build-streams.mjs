@@ -175,26 +175,22 @@ async function writeSeasons(bySeason) {
       console.log(`WARNING: ${season} has only ${cards.length} LiveChart entries (last time ${before}); kept the old list.`);
       lists[season] = old[season];
     } else {
-      if (refreshProviders && season === providerSeason) for (const card of cards) {
+      // Every season keeps the provider data already published (a --seasons-only run on GitHub included);
+      // only a full home-PC run reads the upcoming season's providers again, at most once every 28 days.
+      for (const card of cards) {
         const prior = knownById[String(card.list.livechartId)];
         if (prior && Object.hasOwn(prior, 'wo')) {
           card.list.wo = prior.wo;
           card.list.woChecked = prior.woChecked || '';
         }
+      }
+      if (refreshProviders && season === providerSeason) for (const card of cards) {
         if (Date.parse(card.list.woChecked || 0) > checkedBefore) continue;
         try {
           card.list.wo = preferredWo(await streams(card.id));
           card.list.woChecked = new Date().toISOString();
         } catch (error) {
           console.log(`German streams not read for ${card.list.romaji}: ${error.message}`);
-        }
-      }
-      // Other season rows keep any provider data already published.
-      if (season !== providerSeason) for (const card of cards) {
-        const prior = knownById[String(card.list.livechartId)];
-        if (prior && Object.hasOwn(prior, 'wo')) {
-          card.list.wo = prior.wo;
-          card.list.woChecked = prior.woChecked || '';
         }
       }
       lists[season] = cards.map(c => c.list);

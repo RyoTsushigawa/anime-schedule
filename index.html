@@ -88,6 +88,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <button data-set="accent" data-value="#8e5cf0" style="--swatch:#8e5cf0" aria-label="Lila"></button>
 <button data-set="accent" data-value="#3d7fe6" style="--swatch:#3d7fe6" aria-label="Blau"></button>
 <button data-set="accent" data-value="#159c8c" style="--swatch:#159c8c" aria-label="Türkis"></button>
+<label class="snow-swatch" id="snowToggleBox" title="Schnee: leichter Schnee im Dezember, auf dem Plan, im Hub und im Adventskalender (gilt für diesen Browser)" hidden><input type="checkbox" id="snowToggle" aria-label="Schnee"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 3 3-3M9 20l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
 </div>
 </section>
 </div>
@@ -98,7 +99,6 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <label class="toggle week-only" title="Zeigt, wer welche Serie schaut"><input type="checkbox" id="who" aria-label="Wer schaut mit">Zuschauer</label>
 <label class="toggle week-only" title="In deiner eigenen Ansicht (Solo) Folgen ausblenden, die du schon abgehakt hast"><input type="checkbox" id="hideWatched">Gesehene ausblenden</label>
 <label class="toggle week-only" title="Tage ohne Folgen ausblenden. Heute bleibt immer sichtbar."><input type="checkbox" id="hideEmptyDays">Leere Tage ausblenden</label>
-<label class="toggle" id="snowToggleBox" title="Leichter Schnee im Dezember, auf dem Plan, im Hub und im Adventskalender (gilt für diesen Browser)" hidden><input type="checkbox" id="snowToggle">Schnee</label>
 </div>
 </section>
 <section class="catchup-only">
@@ -373,7 +373,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <div id="awayWeekPanel" class="away-panel" role="tabpanel" aria-labelledby="awayTabWeek" hidden>
 <div class="away-nav"><button type="button" id="awayWeekPrev" class="round" aria-label="Vorige Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b id="awayWeekTitle" aria-live="polite"></b><button type="button" id="awayWeekToday" class="pill" title="Zur aktuellen Woche springen">Heute</button><button type="button" id="awayWeekNext" class="round" aria-label="Nächste Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <div class="away-week-scroll"><table id="awayWeek" class="away-week"></table></div>
-<div class="away-legend" aria-label="Legende"><span><b class="aw-off">✕</b> ganzer Tag weg</span><span><b class="aw-part">da ab / weg ab</b> teilweise</span><span><b class="aw-maybe">?</b> spontan da</span><span id="awayWeekTip">In deiner Zeile antippen: weg · spontan · wieder da</span></div>
+<div class="away-legend" aria-label="Legende"><span><b class="aw-off">✕</b> ganzer Tag weg</span><span><b class="aw-part">da ab / weg ab</b> teilweise</span><span><b class="aw-maybe">?</b> spontan da</span><span id="awayWeekTip">In deiner Zeile antippen: weg, spontan, später da oder früher weg</span></div>
 </div>
 <div id="awayRecurringPanel" class="away-panel" role="tabpanel" aria-labelledby="awayTabRecurring" hidden>
 <ul id="repList" class="away-list"></ul>
