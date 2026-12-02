@@ -33,8 +33,6 @@ const label = key => labelFmt.format(new Date(key + 'T12:00:00Z'));
 const button = (custom_id, text, style = ButtonStyle.Secondary) => ({ type: ComponentType.Button, custom_id, label: text, style });
 const rows = list => { const out = []; for (let i = 0; i < list.length && out.length < 5; i += 5) out.push({ type: ComponentType.ActionRow, components: list.slice(i, i + 5) }); return out; };
 
-export const trackedPlans = () => store.data.plans;
-
 // Brings the site in line with the plan's text, from today on. Returns the days now entered ({ day: until }).
 export async function apply(plan, text, today = todayKey()) {
 	const wanted = readShifts(text, today);

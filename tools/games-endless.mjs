@@ -10,7 +10,7 @@
 //   node tools/games-endless.mjs --offline  without AniList
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { parseCsv } from './boerse-prices.mjs';
+import { parseCsv } from './sheet-backup.mjs';
 import { ANIME_WORDS } from '../games-logic.mjs';
 
 const root = new URL('../', import.meta.url);
