@@ -42,6 +42,17 @@ export async function apply(plan, text, today = todayKey()) {
 	const entryOf = day => allAbsent().find(x => x.day === day && x.people.includes(plan.person));
 	// a day is the bot's when the entry there is exactly the one it made; anything else is someone's own entry
 	const ours = day => { const x = entryOf(day); return !!x && !!plan.applied[day] && !x.from && x.until === plan.applied[day] && x.reason === REASON; };
+	// the website's old Schichtplan job entered late days without a reason: an entry that is that person's alone
+	// and says exactly what the plan says gets the reason once, so the bot lists it and follows later edits
+	const old = (day, until) => { const x = entryOf(day); return !!x && x.people.length === 1 && !x.from && !x.maybe && !x.reason && x.until === until; };
+	const adopt = [...wanted].filter(([d, until]) => d >= today && until && !plan.applied[d] && old(d, until)).map(([d]) => d);
+	if (adopt.length) {
+		await save(adopt, entries => {
+			for (const x of entries) if (x.people.length === 1 && x.people[0] === plan.person && !x.from && !x.maybe && !x.reason && x.until === wanted.get(x.day)) x.reason = REASON;
+			return entries;
+		});
+		for (const day of adopt) plan.applied[day] = wanted.get(day);
+	}
 	const days = [...new Set([...wanted.keys(), ...Object.keys(plan.applied)])].filter(d => d >= today)
 		.filter(d => (entryOf(d) ? ours(d) : true) && (wanted.get(d) ?? null) !== (entryOf(d)?.until ?? null))
 		.sort();

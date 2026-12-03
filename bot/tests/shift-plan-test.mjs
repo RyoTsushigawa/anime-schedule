@@ -52,3 +52,14 @@ test('an entry without the reason "Schichtplan" (e.g. from the old GitHub job) i
   assert.deepEqual(marius('2026-11-25'), [{ day: '2026-11-25', people: ['Marius'], until: '22:00' }]);
   assert.equal(sent.length, 0);
 });
+test('an entry the old website job made that matches the plan is taken over, listed and then followed', async () => {
+  file.absent.push({ day: '2026-12-12', people: ['Marius'], until: '22:00' });
+  const plan = { person: 'Marius', applied: {}, text: '' };
+  const text = sat => `Woche 2: 7.12-12.12\nMontag 11 Uhr, Samstag ${sat}, Mittwoch frei.`;
+  sent.length = 0;
+  assert.deepEqual(await apply(plan, text('22 Uhr'), '2026-12-03'), { '2026-12-12': '22:00' });
+  assert.deepEqual(sent.map(op => op.days), [['2026-12-12']]);
+  assert.deepEqual(marius('2026-12-12'), [{ day: '2026-12-12', people: ['Marius'], until: '22:00', reason: 'Schichtplan' }]);
+  assert.deepEqual(await apply(plan, text('15 Uhr'), '2026-12-03'), {});
+  assert.deepEqual(marius('2026-12-12'), []);
+});
