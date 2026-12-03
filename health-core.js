@@ -123,12 +123,37 @@ const HealthCore = (() => {
     return { id: helper.id, group: 'helpers', name: helper.name, what: helper.what, level: result === 'error' ? 'error' : 'ok',
       text: result === 'ok' ? 'erreichbar' : result === 'offline' ? 'nicht geprüft (du bist offline)' : 'antwortet nicht' + (detail ? ' · ' + detail : '') };
   }
+  // the next season's Guckplan tab: the nightly Sheet copy finds it (chronicle/<key>.json, plan.source 'plan');
+  // from the 15th of a season's last month a missing tab is worth a look, before Plan, post and bot run out
+  const SEASON_KEYS = ['winter', 'spring', 'summer', 'fall'];
+  const nextSeasonKey = (now = Date.now()) => { const d = new Date(now), i = Math.floor(d.getUTCMonth() / 3) + 1; return SEASON_KEYS[i % 4] + '-' + (d.getUTCFullYear() + (i > 3 ? 1 : 0)); };
+  function planState(chronicle, now = Date.now()) {
+    const d = new Date(now), name = nextSeasonKey(now).replace('-', ' ');
+    const base = { id: 'plan:next', group: 'data', name: 'Guckplan der nächsten Season', what: 'Plan, Tagespost und Bot ab dem Season-Start' };
+    if (chronicle?.plan?.source === 'plan') return { ...base, level: 'ok', text: name + ': Tab „' + chronicle.plan.tab + '“ da' };
+    if (d.getUTCMonth() % 3 !== 2 || d.getUTCDate() < 15) return { ...base, level: 'ok', text: name + ': wird ab Mitte des letzten Season-Monats geprüft' };
+    return { ...base, level: 'warn', text: name + ': noch kein Guckplan-Tab',
+      why: 'Ab dem Season-Start zeigen Plan, Tagespost und Bot sonst weiter die alte Season. Den Tab im Google Sheet anlegen (z. B. „Guckplan ' + name.replace(/^\w/, c => c.toUpperCase()).replace('Spring', 'Frühling').replace('Summer', 'Sommer').replace('Fall', 'Herbst') + '“); die nächtliche Sicherung findet ihn.' };
+  }
+  // the bot release (bot-latest): the bot PC's auto-update fetches it every 15 minutes, and GitHub counts the
+  // zip's downloads (a new release starts at 0), so still 0 two hours after publishing means the auto-update is stuck
+  const BOT_RELEASE = 'https://github.com/RyoTsushigawa/anime-schedule/releases/tag/bot-latest';
+  function botState(release, now = Date.now()) {
+    const base = { id: 'bot:update', group: 'helpers', name: 'Bot-Update', what: 'ob der Bot-PC die neueste Bot-Version geholt hat' };
+    const zip = release?.assets?.find(a => /^bot-update-[\w.-]+\.zip$/.test(a.name));
+    if (!zip) return { ...base, level: 'ok', text: 'nicht geprüft (Release nicht lesbar)', unchecked: true };
+    const version = 'v' + zip.name.replace(/^bot-update-|\.zip$/g, ''), t = Date.parse(zip.updated_at || zip.created_at);
+    if (zip.download_count > 0) return { ...base, level: 'ok', text: version + ' geholt' };
+    if (!(now - t > 2 * H)) return { ...base, level: 'ok', text: version + ' veröffentlicht ' + ago(t, now) + ', wird gleich geholt' };
+    return { ...base, level: 'warn', text: version + ' noch nicht geholt (veröffentlicht ' + ago(t, now) + ')', url: BOT_RELEASE,
+      why: 'Das Auto-Update auf dem Bot-PC läuft wohl nicht. Dort prüfen: curl und unzip installiert, der Cron-Eintrag alle 15 Minuten; „bash auto-update.sh“ von Hand zeigt den Fehler.' };
+  }
   const rank = { error: 2, warn: 1, ok: 0 };
   const worst = items => items.reduce((w, i) => rank[i.level] > rank[w] ? i.level : w, 'ok');
   const summary = items => {
     const bad = items.filter(i => i.level !== 'ok');
     return bad.length ? (bad.length === 1 ? '1 Sache braucht einen Blick' : bad.length + ' Sachen brauchen einen Blick') : 'Alles in Ordnung';
   };
-  return { JOBS, DATA, HELPERS, overdueAfter, ago, jobState, dataInput, dataState, helperState, worst, summary };
+  return { JOBS, DATA, HELPERS, overdueAfter, ago, jobState, dataInput, dataState, helperState, nextSeasonKey, planState, botState, worst, summary };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = HealthCore;

@@ -63,15 +63,18 @@ async function checkSiteHealth() {
   if (siteHealthBusy) return siteHealthBusy;
   siteHealthBusy = (async () => {
     const now = Date.now();
-    const [jobs, files, helpers] = await Promise.all([
+    const getJson = (url, options) => siteHealthTimeout(fetch(url, options)).then(r => r.ok ? r.json() : null).catch(() => null);
+    const [jobs, files, helpers, chronicle, release] = await Promise.all([
       Promise.all(HealthCore.JOBS.map(job => siteJobRuns(job.file).then(runs => HealthCore.jobState(job, runs, now),
         e => ({ id: 'job:' + job.file, group: 'jobs', name: job.name, what: job.what, level: 'ok', text: 'nicht geprüft: ' + e.message, unchecked: true })))),
       Promise.all([...new Set(HealthCore.DATA.map(d => d.file))].map(file => fetch(file + '?_=' + Math.floor(now / 600000), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(json => [file, json]))),
       Promise.all(HealthCore.HELPERS.map(siteHelperResult)),
+      getJson(`chronicle/${HealthCore.nextSeasonKey(now)}.json?_=${Math.floor(now / 600000)}`, { cache: 'no-cache' }),
+      getJson(`${REPO_API}/releases/tags/bot-latest`, { headers: siteHealthHeaders(), cache: 'no-store' }),
     ]);
     const byFile = new Map(files);
     const data = HealthCore.DATA.map(d => HealthCore.dataState(d, HealthCore.dataInput(d, byFile.get(d.file), byFile.get(d.also)), now));
-    siteHealth = { at: now, items: [...data, ...jobs, ...helpers] };
+    siteHealth = { at: now, items: [...data, HealthCore.planState(chronicle, now), ...jobs, ...helpers, HealthCore.botState(release, now)] };
     try { localStorage.setItem(SITE_HEALTH_KEY, JSON.stringify(siteHealth)); } catch {}
     updateMaintenanceAlert();
     return siteHealth;
@@ -169,7 +172,7 @@ async function retestItem(id, button) {
       const json = res.ok ? await res.json() : null, also = entry.also && await fetch(entry.also + '?_=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
       const item = HealthCore.dataState(entry, res.ok ? HealthCore.dataInput(entry, json, also) : undefined);
       replace(item);note = entry.name + ': ' + item.text + (item.level === 'ok' ? '. Wieder aktuell.' : '.');
-    }
+    } else { await checkSiteHealth(); note = 'Neu geprüft.'; } // plan:next, bot:update: cheap, so the whole check
   } catch (e) { note = 'Test nicht möglich: ' + connectionProblem(e) + '.'; }
   updateMaintenanceAlert();drawSiteHealth(note);
 }
