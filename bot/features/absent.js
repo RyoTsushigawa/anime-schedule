@@ -69,6 +69,8 @@ export function rememberPerson(userId, person) {
 	ids.save();
 }
 // The person for a Discord user: the remembered pick first, else the name match above
+// for /settings check: which group names have a Discord account saved
+export const linkedPeople = () => new Set(Object.values(ids.data));
 export function whoIs(peopleList, user, member) {
 	const saved = user?.id && ids.data[user.id];
 	if (saved && peopleList.includes(saved)) return saved;

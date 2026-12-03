@@ -70,7 +70,7 @@ async function checkSiteHealth() {
       Promise.all(HealthCore.HELPERS.map(siteHelperResult)),
     ]);
     const byFile = new Map(files);
-    const data = HealthCore.DATA.map(d => HealthCore.dataState(d, HealthCore.dataInput(d, byFile.get(d.file)), now));
+    const data = HealthCore.DATA.map(d => HealthCore.dataState(d, HealthCore.dataInput(d, byFile.get(d.file), byFile.get(d.also)), now));
     siteHealth = { at: now, items: [...data, ...jobs, ...helpers] };
     try { localStorage.setItem(SITE_HEALTH_KEY, JSON.stringify(siteHealth)); } catch {}
     updateMaintenanceAlert();
@@ -166,8 +166,8 @@ async function retestItem(id, button) {
       replace(item);note = job.name + ': ' + item.text + (item.level === 'ok' ? '. Alles wieder gut.' : '.');
     } else if (id.startsWith('data:')) {
       const entry = HealthCore.DATA.find(d => d.id === id), res = await fetch(entry.file + '?_=' + Date.now(), { cache: 'no-store' });
-      const json = res.ok ? await res.json() : null;
-      const item = HealthCore.dataState(entry, res.ok ? HealthCore.dataInput(entry, json) : undefined);
+      const json = res.ok ? await res.json() : null, also = entry.also && await fetch(entry.also + '?_=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+      const item = HealthCore.dataState(entry, res.ok ? HealthCore.dataInput(entry, json, also) : undefined);
       replace(item);note = entry.name + ': ' + item.text + (item.level === 'ok' ? '. Wieder aktuell.' : '.');
     }
   } catch (e) { note = 'Test nicht möglich: ' + connectionProblem(e) + '.'; }

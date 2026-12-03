@@ -51,13 +51,14 @@ const HealthCore = (() => {
       why: 'Pausen und ihre Gründe können fehlen oder veraltet sein.' },
     { id: 'data:streams', name: 'Stream-Links (wöchentlicher PC-Lauf)', file: 'streams-de.json', field: 'generated', details: 'pcRefresh', warn: 8 * 24, error: 15 * 24,
       why: 'Der Deutschland-Lauf auf dem PC ist überfällig. Neue deutsche Stream-Links und Anbieter der nächsten Season können fehlen.' },
-    { id: 'data:season-wo', name: 'Deutsche Anbieter (nächste Season)', file: 'seasons.json', coverage: 'next-season',
+    // also: the PC run's own count (streams-de.json pcRefresh), to tell lost data from not yet checked
+    { id: 'data:season-wo', name: 'Deutsche Anbieter (nächste Season)', file: 'seasons.json', also: 'streams-de.json', coverage: 'next-season',
       why: 'Die Werte kommen vom LiveChart-Lauf auf dem PC in Deutschland. „Ohne genutzten Dienst“ ist ein geprüftes Ergebnis; „ungeprüft“ wartet noch auf den PC-Lauf.' },
     { id: 'data:seasons', name: 'Season-Katalog', file: 'seasons.json', field: 'generated', warn: 9 * 24, error: 21 * 24,
       why: 'Season Preview, Season Club und „Startet bald“ zeigen vielleicht nicht die neuesten Anime.' },
   ];
   // what dataState needs from a data file: the whole file, or only its stamp field (both callers use this, so they agree)
-  const dataInput = (entry, json) => entry.coverage || entry.details || entry.fallback ? json : json?.[entry.field];
+  const dataInput = (entry, json, also) => entry.also ? json && { ...json, pcRefresh: also?.pcRefresh } : entry.coverage || entry.details || entry.fallback ? json : json?.[entry.field];
   function dataState(entry, stamp, now = Date.now()) {
     if (entry.coverage === 'next-season') {
       const seasonMonth = { winter: 0, spring: 3, summer: 6, fall: 9 };
@@ -79,10 +80,13 @@ const HealthCore = (() => {
       const noService = checked.length - withService, unchecked = next.shows.length - checked.length;
       const latest = Math.max(0, ...checked.map(s => Date.parse(s.woChecked || '')).filter(Number.isFinite));
       const level = unchecked ? 'warn' : 'ok';
+      // the PC run checked more than seasons.json still has: lost when saving, not waiting for the PC
+      const pc = stamp?.pcRefresh?.upcomingSeason, lost = unchecked && pc?.key === next.key && pc.checked > checked.length;
       const text = next.key.replace('-', ' ') + ': ' + withService + '/' + next.shows.length + ' mit genutztem Dienst · '
-        + noService + ' ohne · ' + unchecked + ' ungeprüft'
+        + noService + ' ohne · ' + unchecked + (lost ? ' fehlen (der PC-Lauf hatte ' + pc.checked + ' geprüft)' : ' ungeprüft')
         + (latest ? ' · zuletzt geprüft ' + ago(latest, now) : '');
-      return { id: entry.id, group: 'data', name: entry.name, level, text, why: level === 'ok' ? '' : entry.why };
+      const why = lost ? 'Die Anbieter wurden vom PC-Lauf geprüft, fehlen aber in seasons.json: beim Speichern verloren gegangen, nicht ungeprüft. Der nächste PC-Lauf schreibt sie wieder.' : entry.why;
+      return { id: entry.id, group: 'data', name: entry.name, level, text, why: level === 'ok' ? '' : why };
     }
     const file = stamp && typeof stamp === 'object' ? stamp : null;
     const metadata = entry.details && file ? file[entry.details] : null;

@@ -89,6 +89,11 @@ test('data files: the LiveChart status also counts the PC run\'s stamp, and the 
   const catalog = { generated: at(20), seasons: { 'fall-2026': [], 'winter-2027': [{ wo: 'C', woChecked: at(3) }, {}] } };
   const s = HealthCore.dataState(wo, HealthCore.dataInput(wo, catalog), NOW);
   assert.match(s.text, /^winter 2027: 1\/2 mit genutztem Dienst · 0 ohne · 1 ungeprüft/);
+  // the PC run checked both, seasons.json lost one: says "fehlen", not "ungeprüft"
+  const pc = { pcRefresh: { upcomingSeason: { key: 'winter-2027', shows: 2, checked: 2 } } };
+  const lost = HealthCore.dataState(wo, HealthCore.dataInput(wo, catalog, pc), NOW);
+  assert.match(lost.text, /1 fehlen \(der PC-Lauf hatte 2 geprüft\)/);
+  assert.match(lost.why, /beim Speichern verloren/);
   // the next season is only read in the current season's last month: before that, no list is fine
   const early = Date.parse('2027-01-10T12:00:00Z'), fallOnly = { generated: at(20), seasons: { 'winter-2027': [] } };
   assert.equal(HealthCore.dataState(wo, HealthCore.dataInput(wo, fallOnly), early).level, 'ok');

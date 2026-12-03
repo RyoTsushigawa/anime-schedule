@@ -6,6 +6,7 @@ import { selfRoleProblem } from '../roles.js';
 import { scheduleSyncHealth } from './site-delays.js';
 import { dailySyncHealth } from './site-daily.js';
 import { metadataSyncHealth } from './status-sync.js';
+import { knownPeople, linkedPeople } from './absent.js';
 
 const syncSummary = ({ lastSuccess, lastError }) => {
 	if (!lastSuccess) return lastError ? `❌ ${lastError}` : '⏳ waiting';
@@ -136,6 +137,13 @@ export function integrationSummary(configs, context, env = process.env) {
 	].join('\n');
 }
 
+// who the bot still asks "Wer bist du?" (no Discord ID saved; matching by display name may still work)
+export async function namesLine() {
+	const people = await knownPeople(), linked = linkedPeople(), open = people.filter(p => !linked.has(p));
+	if (!people.length) return "**Names:** ⏳ the group's names could not be loaded";
+	return `**Names:** ${people.length - open.length} of ${people.length} linked to a Discord ID${open.length ? ` · not yet: ${open.join(', ')} (right-click member › Apps › Name zuordnen)` : ' ✅'}`;
+}
+
 export default {
 	data: { name: 'check', description: 'Check saved channels, roles, permissions and site integrations' },
 	async execute(interaction, context) {
@@ -151,7 +159,7 @@ export default {
 		}
 		try {
 			const issues = [...errors, ...await checkSettings(interaction.guild, configs, context)];
-			const summary = integrationSummary(configs, context);
+			const summary = integrationSummary(configs, context) + '\n' + await namesLine();
 			await replyLong(interaction, '**Settings check**\n' + summary + '\n\n' +
 				(issues.length ? issues.join('\n') : '✅ No problems found in the configured channels, roles and permissions.') +
 				'\n\nThis checks saved settings; it does not send test posts or change anything.');
