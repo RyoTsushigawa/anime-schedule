@@ -30,8 +30,8 @@
      "videoTitle": "TVアニメ「魔術を極めて旅に出た転生エルフ、持て余した寿命で生ける伝説となる」メインPV | 2027年1月6日(水)より放送開始",
      "channel": "Asmik Ace Anime Channel",
      "subsCheck": true,
-     "caption": false,
-     "searched": "2026-11-29T15:08:20.841Z",
+     "caption": true,
+     "searched": "2026-12-03T16:39:41.719Z",
      "seconds": 88,
      "via": "anilist"
     },
@@ -44,6 +44,20 @@
      "searched": "2026-11-11T13:39:20.639Z"
     },
     {
+     "romaji": "Demons' Crest",
+     "english": "Devils' Crest",
+     "anilist": 203275,
+     "skip": null,
+     "video": "z_aHrTag3Ig",
+     "videoTitle": "アニメ 『デモンズ・クレスト』 PV第2弾",
+     "seconds": 130,
+     "channel": "Warner Bros. Japan Anime",
+     "caption": false,
+     "via": "anilist",
+     "subsCheck": true,
+     "searched": "2026-12-03T16:39:41.899Z"
+    },
+    {
      "romaji": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
      "english": "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me",
      "anilist": null,
@@ -54,7 +68,7 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-29T15:09:26.655Z",
+     "searched": "2026-12-03T16:39:42.393Z",
      "seconds": 105
     },
     {
@@ -68,7 +82,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-29T15:08:21.045Z",
+     "searched": "2026-12-03T16:39:42.510Z",
      "seconds": 93
     },
     {
@@ -108,7 +122,7 @@
      "caption": false,
      "via": "anilist",
      "subsCheck": true,
-     "searched": "2026-11-29T15:08:21.329Z"
+     "searched": "2026-12-03T16:39:42.722Z"
     },
     {
      "romaji": "Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made: Meiwaku wo Kakenai You ni Shite Kimashita ga, Tsuihou sareta node Suki ni Ikiru Koto ni Shimashita",
@@ -132,8 +146,16 @@
      "skip": null,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-29T15:08:22.033Z",
+     "searched": "2026-12-03T16:39:43.348Z",
      "seconds": 38
+    },
+    {
+     "romaji": "MARRIAGETOXIN Season 2",
+     "english": "MARRIAGETOXIN Season 2",
+     "anilist": 213752,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-11-11T13:38:13.937Z"
     },
     {
      "romaji": "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
@@ -214,6 +236,21 @@
      "seconds": 49
     },
     {
+     "romaji": "Isekai Douraku ni Akitara",
+     "english": "Living It Up in Another World Until I Get Bored",
+     "anilist": 219866,
+     "skip": null,
+     "video": "F4JA84cA5VY",
+     "videoTitle": "【メインPV】TVアニメ「異世界道楽に飽きたら」| 2027年1月7日(木)より放送開始",
+     "channel": "アニプレックス チャンネル",
+     "caption": false,
+     "seconds": 105,
+     "officialCheck": true,
+     "subsCheck": true,
+     "via": "anilist",
+     "searched": "2026-12-03T16:39:43.500Z"
+    },
+    {
      "romaji": "Jirai nan desu ka? Chihara-san",
      "english": "Are You a Landmine, Chihara-san?",
      "anilist": 204579,
@@ -223,7 +260,7 @@
      "channel": "「KING AMUSEMENT CREATIVE」公式チャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-29T15:08:22.587Z",
+     "searched": "2026-12-03T16:39:44.048Z",
      "seconds": 78
     },
     {
@@ -238,7 +275,7 @@
      "caption": false,
      "via": "anilist",
      "subsCheck": true,
-     "searched": "2026-11-29T15:08:22.740Z"
+     "searched": "2026-12-03T16:39:44.224Z"
     },
     {
      "romaji": "Kininatteru Hito ga Otoko ja Nakatta",
@@ -264,7 +301,7 @@
      "via": "anilist",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-29T15:08:22.872Z",
+     "searched": "2026-12-03T16:39:44.368Z",
      "seconds": 92
     },
     {
@@ -286,7 +323,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-29T15:08:23.014Z",
+     "searched": "2026-12-03T16:39:44.521Z",
      "seconds": 98
     },
     {
@@ -303,20 +340,6 @@
      "via": "anilist",
      "searched": "2026-11-12T17:38:54.213Z",
      "seconds": 103
-    },
-    {
-     "romaji": "CARDFIGHT!! VANGUARD Veil Lift",
-     "english": "CARDFIGHT!! VANGUARD Veil Lift",
-     "anilist": 214537,
-     "skip": null,
-     "video": "qXpba3slZXQ",
-     "videoTitle": "Cardfight!! Vanguard Veil Lift PV",
-     "seconds": 31,
-     "channel": "Kizuna Toniga Subber",
-     "caption": false,
-     "officialCheck": true,
-     "subsCheck": true,
-     "searched": "2026-11-29T15:08:23.496Z"
     },
     {
      "romaji": "Shin Samurai-den YAIBA 2nd Season",
@@ -350,7 +373,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-29T15:08:23.617Z",
+     "searched": "2026-12-03T16:39:44.680Z",
      "seconds": 111
     },
     {
@@ -380,7 +403,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-29T15:09:29.677Z",
+     "searched": "2026-12-03T16:39:44.803Z",
      "seconds": 91
     },
     {
@@ -411,9 +434,23 @@
      "channel": "「KING AMUSEMENT CREATIVE」公式チャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-29T15:08:23.763Z",
+     "searched": "2026-12-03T16:39:44.950Z",
      "seconds": 102,
      "via": "anilist"
+    },
+    {
+     "romaji": "Game Sekai Tensei \"Dankatsu\": Gamer wa \"Dungeon Shuukatsu no Susume\" wo \"Hajime kara\" Play suru",
+     "english": "Reincarnation in the Game World Dankatsu: Game Addict Plays \"Encouragement for Job Hunting in Dungeons\" from a \"New Game\"",
+     "anilist": 209224,
+     "skip": null,
+     "video": "KXRkR5KP_WA",
+     "videoTitle": "TVアニメ『ダン活』ティザーPV ｜ 2027年1月放送開始！",
+     "channel": "ABC Animation Channel",
+     "subs": [],
+     "subsCheck": true,
+     "caption": false,
+     "searched": "2026-12-03T16:39:45.508Z",
+     "seconds": 44
     },
     {
      "romaji": "Peropero Sparkles",
@@ -423,8 +460,22 @@
      "video": null,
      "videoTitle": "",
      "channel": "",
-     "searched": "2026-11-29T15:08:24.175Z",
+     "searched": "2026-12-03T16:40:46.172Z",
      "caption": false
+    },
+    {
+     "romaji": "CARDFIGHT!! VANGUARD Veil Lift",
+     "english": "CARDFIGHT!! VANGUARD Veil Lift",
+     "anilist": 214537,
+     "skip": null,
+     "video": "qXpba3slZXQ",
+     "videoTitle": "Cardfight!! Vanguard Veil Lift PV",
+     "seconds": 31,
+     "channel": "Kizuna Toniga Subber",
+     "caption": false,
+     "officialCheck": true,
+     "subsCheck": true,
+     "searched": "2026-12-03T16:40:46.613Z"
     },
     {
      "romaji": "Kaketa Tsuki no Mercedes",
@@ -437,7 +488,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-29T15:08:24.335Z",
+     "searched": "2026-12-03T16:40:46.756Z",
      "seconds": 91
     },
     {
@@ -483,6 +534,14 @@
      "seconds": 71
     },
     {
+     "romaji": "Ookami to Koushinryou MERCHANT MEETS THE WISE WOLF 2nd Season",
+     "english": "Spice and Wolf: MERCHANT MEETS THE WISE WOLF Season 2",
+     "anilist": 181951,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-11-20T19:46:59.373Z"
+    },
+    {
      "romaji": "SAKAMOTO DAYS Season 2",
      "english": "SAKAMOTO DAYS Season 2",
      "anilist": 204363,
@@ -501,7 +560,7 @@
      "officialCheck": true,
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-29T15:08:24.931Z",
+     "searched": "2026-12-03T16:40:47.349Z",
      "seconds": 82
     },
     {
@@ -536,14 +595,6 @@
      "seconds": 91
     },
     {
-     "romaji": "MARRIAGETOXIN Season 2",
-     "english": "MARRIAGETOXIN Season 2",
-     "anilist": 213752,
-     "video": null,
-     "skip": "sequel",
-     "searched": "2026-11-11T13:38:13.937Z"
-    },
-    {
      "romaji": "Futsutsuka na Akujo dewa Gozaimasu ga ~Suuguu Chouso Torikae Den~ Cour 2",
      "english": "Though I Am an Inept Villainess Cour 2",
      "anilist": null,
@@ -561,7 +612,7 @@
      "channel": "デレギュラ【新アニメレーベル】",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-29T15:08:25.797Z",
+     "searched": "2026-12-03T16:40:47.977Z",
      "seconds": 74
     },
     {
@@ -590,50 +641,36 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-29T15:09:26.126Z",
+     "searched": "2026-12-03T16:40:48.124Z",
      "seconds": 61
-    },
-    {
-     "romaji": "Game Sekai Tensei \"Dankatsu\": Gamer wa \"Dungeon Shuukatsu no Susume\" wo \"Hajime kara\" Play suru",
-     "english": "Reincarnation in the Game World Dankatsu: Game Addict Plays \"Encouragement for Job Hunting in Dungeons\" from a \"New Game\"",
-     "anilist": 209224,
-     "skip": null,
-     "video": "KXRkR5KP_WA",
-     "videoTitle": "TVアニメ『ダン活』ティザーPV ｜ 2027年1月放送開始！",
-     "channel": "ABC Animation Channel",
-     "subs": [],
-     "subsCheck": true,
-     "caption": false,
-     "searched": "2026-11-29T15:09:27.229Z",
-     "seconds": 44
     },
     {
      "romaji": "Giant Ojou-sama",
      "english": "GIANT OJOSAMA",
      "anilist": 187303,
      "skip": null,
-     "video": "yOGfDfMGIO8",
-     "videoTitle": "Anime 『GIANT OJOSAMA』 – Teaser Trailer",
+     "video": "D9EYrJpxqNI",
+     "videoTitle": "Anime 『GIANT OJOSAMA』 – Main Trailer",
      "channel": "DMM pictures",
      "subs": [],
      "subsCheck": true,
      "caption": true,
-     "searched": "2026-11-29T15:09:27.882Z",
-     "seconds": 61
+     "searched": "2026-12-03T16:40:48.981Z",
+     "seconds": 105
     },
     {
      "romaji": "Arafoo Kenja no Isekai Seikatsu Nikki",
      "english": "The Diary of a Middle-Aged Sage's Carefree Life in Another World",
      "anilist": null,
      "skip": null,
-     "video": "q_UGyAntkMk",
-     "videoTitle": "PV | Around 40 Kenja no Isekai Seikatsu Nikki - official trailer",
-     "channel": "TR anime",
+     "video": "Bl0tc8sZFR0",
+     "videoTitle": "The Diary of a Middle-Aged Sage’s Carefree Life in Another World | Official Teaser Trailer ",
+     "channel": "A-Ronin",
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-29T15:09:28.388Z",
-     "seconds": 43
+     "searched": "2026-12-03T16:40:49.476Z",
+     "seconds": 42
     },
     {
      "romaji": "Golden Kamuy (Saishuushou): Bousou ressha-hen",
@@ -668,7 +705,7 @@
      "channel": "バンダイナムコフィルムワークス チャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-29T15:09:28.999Z",
+     "searched": "2026-12-03T16:40:50.423Z",
      "seconds": 68
     },
     {
@@ -693,7 +730,7 @@
      "channel": "ShoProアニメチャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-29T15:09:29.545Z",
+     "searched": "2026-12-03T16:40:51.414Z",
      "seconds": 43
     },
     {
@@ -720,7 +757,7 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-29T15:09:30.146Z",
+     "searched": "2026-12-03T16:40:51.966Z",
      "seconds": 55
     },
     {
@@ -734,7 +771,7 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-29T15:09:30.702Z",
+     "searched": "2026-12-03T16:40:52.941Z",
      "seconds": 105
     },
     {
@@ -764,13 +801,14 @@
      "english": "Tsugumi Project",
      "anilist": 214055,
      "skip": null,
-     "video": "FrnSaLaGH8E",
-     "videoTitle": "TVアニメ 『虎鶫　－ＴＳＵＧＵＭＩ　ＰＲＯＪＥＣＴ－』ボイスコミック第2弾",
-     "seconds": 76,
+     "video": "4q9Li59FBcY",
+     "videoTitle": "TVアニメ『虎鶫　－ＴＳＵＧＵＭＩ　ＰＲＯＪＥＣＴ－』メインPV｜2027年1月7日放送開始！｜OPテーマ：Mili「SHIMA」",
+     "seconds": 89,
      "channel": "NBCUniversal Anime/Music",
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-29T15:09:31.306Z"
+     "searched": "2026-12-03T16:40:53.052Z",
+     "via": "anilist"
     },
     {
      "romaji": "Nabe ni Dangan wo Ukenagara",
@@ -783,20 +821,7 @@
      "channel": "Asmik Ace Anime Channel",
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-29T15:09:31.956Z"
-    },
-    {
-     "romaji": "Isekai Douraku ni Akitara",
-     "english": "Living It Up in Another World Until I Get Bored",
-     "anilist": 219866,
-     "skip": null,
-     "video": "ooo78hcvOY4",
-     "videoTitle": "Living It Up in Another World Until I Get Bored anime scheduled for January 2027. #anime2027 #anime",
-     "channel": "Stevo Reviews",
-     "caption": false,
-     "seconds": 9,
-     "officialCheck": true,
-     "searched": "2026-12-02T07:05:01.656Z"
+     "searched": "2026-12-03T16:40:53.687Z"
     },
     {
      "romaji": "Aoharu Once More",
@@ -810,15 +835,7 @@
      "caption": false,
      "officialCheck": true,
      "subsCheck": true,
-     "searched": "2026-11-29T15:09:33.070Z"
-    },
-    {
-     "romaji": "Ookami to Koushinryou MERCHANT MEETS THE WISE WOLF 2nd Season",
-     "english": "Spice and Wolf: MERCHANT MEETS THE WISE WOLF Season 2",
-     "anilist": 181951,
-     "video": null,
-     "skip": "sequel",
-     "searched": "2026-11-20T19:46:59.373Z"
+     "searched": "2026-12-03T16:40:54.494Z"
     },
     {
      "romaji": "Neko to Ryuu 2nd Season",
@@ -829,19 +846,6 @@
      "searched": "2026-12-02T07:05:01.726Z"
     },
     {
-     "romaji": "Demons' Crest",
-     "english": "Devils' Crest",
-     "anilist": 203275,
-     "skip": null,
-     "video": "z_aHrTag3Ig",
-     "videoTitle": "アニメ 『デモンズ・クレスト』 PV第2弾",
-     "seconds": 130,
-     "channel": "Warner Bros. Japan Anime",
-     "caption": false,
-     "via": "anilist",
-     "searched": "2026-12-02T07:05:01.880Z"
-    },
-    {
      "romaji": "Genso Suikoden",
      "english": "Suikoden: The Anime",
      "video": null,
@@ -850,8 +854,8 @@
    ],
    "playlist": "PLMKUhokF0XN8",
    "url": "https://www.youtube.com/playlist?list=PLMKUhokF0XN8",
-   "synced": "2026-12-02T07:05:04.329Z"
+   "synced": "2026-12-03T16:41:01.187Z"
   }
  },
- "updated": "2026-12-02T07:05:04.409Z"
+ "updated": "2026-12-03T16:41:01.262Z"
 }

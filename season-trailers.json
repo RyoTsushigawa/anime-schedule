@@ -17,6 +17,14 @@
     "monogatari series: off & monster season - wazamonogatari: karen ogre": {
      "sequelStatus": "sequel"
     },
+    "demons' crest": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "z_aHrTag3Ig",
+     "title": "アニメ 『デモンズ・クレスト』 PV第2弾",
+     "seconds": 130
+    },
     "odebu akujo ni tensei shitara, nazeka last boss oujisama ni shuuchaku sareteimasu": {
      "auto": true,
      "type": "full_trailer",
@@ -68,6 +76,9 @@
      "title": "【PV】アニメ「メラ×デス　死神と僕の異常な恋」｜モンスターストライク",
      "seconds": 38
     },
+    "marriagetoxin season 2": {
+     "sequelStatus": "sequel"
+    },
     "kuroiwa medaka ni watashi no kawaii ga tsuujinai season2": {
      "sequelStatus": "sequel"
     },
@@ -110,6 +121,14 @@
      "youtubeId": "4ltv8Jm1j5U",
      "title": "I Lost My Adventurer's License, but It's Fine Because... - New Anime Trailer (With Eng Subtitles)",
      "seconds": 49
+    },
+    "isekai douraku ni akitara": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "F4JA84cA5VY",
+     "title": "【メインPV】TVアニメ「異世界道楽に飽きたら」| 2027年1月7日(木)より放送開始",
+     "seconds": 105
     },
     "jirai nan desu ka? chihara-san": {
      "auto": true,
@@ -162,14 +181,6 @@
      "title": "TVアニメ『ヒストリエ』PV第1弾",
      "seconds": 103
     },
-    "cardfight!! vanguard veil lift": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "qXpba3slZXQ",
-     "title": "Cardfight!! Vanguard Veil Lift PV",
-     "seconds": 31
-    },
     "shin samurai-den yaiba 2nd season": {
      "sequelStatus": "sequel"
     },
@@ -217,9 +228,25 @@
      "title": "TVアニメ『ペンと手錠と事実婚』2027年1月9日(土)より放送開始！｜メインPV",
      "seconds": 102
     },
+    "game sekai tensei \"dankatsu\": gamer wa \"dungeon shuukatsu no susume\" wo \"hajime kara\" play suru": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "KXRkR5KP_WA",
+     "title": "TVアニメ『ダン活』ティザーPV ｜ 2027年1月放送開始！",
+     "seconds": 44
+    },
     "peropero sparkles": {
      "sequelStatus": "not_sequel",
      "youtubeStatus": "not_found"
+    },
+    "cardfight!! vanguard veil lift": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "qXpba3slZXQ",
+     "title": "Cardfight!! Vanguard Veil Lift PV",
+     "seconds": 31
     },
     "kaketa tsuki no mercedes": {
      "auto": true,
@@ -251,6 +278,9 @@
      "title": "Inherit The Winds New Anime Official Trailer (With Eng Subtitles)",
      "seconds": 71
     },
+    "ookami to koushinryou merchant meets the wise wolf 2nd season": {
+     "sequelStatus": "sequel"
+    },
     "sakamoto days season 2": {
      "sequelStatus": "sequel"
     },
@@ -275,9 +305,6 @@
      "youtubeId": "A86REZ-veV8",
      "title": "TVアニメ『一式さんは恋を知りたい。』本PV | OPテーマ：えなこ「剛よく恋を制す！？」【2027年1月放送開始】",
      "seconds": 91
-    },
-    "marriagetoxin season 2": {
-     "sequelStatus": "sequel"
     },
     "futsutsuka na akujo dewa gozaimasu ga ~suuguu chouso torikae den~ cour 2": {
      "sequelStatus": "sequel"
@@ -306,29 +333,21 @@
      "title": "TVアニメ『死して生きるSSS級ハンター』第2弾PV｜2027年1月放送",
      "seconds": 61
     },
-    "game sekai tensei \"dankatsu\": gamer wa \"dungeon shuukatsu no susume\" wo \"hajime kara\" play suru": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "KXRkR5KP_WA",
-     "title": "TVアニメ『ダン活』ティザーPV ｜ 2027年1月放送開始！",
-     "seconds": 44
-    },
     "giant ojou-sama": {
      "auto": true,
      "type": "full_trailer",
      "sequelStatus": "not_sequel",
-     "youtubeId": "yOGfDfMGIO8",
-     "title": "Anime 『GIANT OJOSAMA』 – Teaser Trailer",
-     "seconds": 61
+     "youtubeId": "D9EYrJpxqNI",
+     "title": "Anime 『GIANT OJOSAMA』 – Main Trailer",
+     "seconds": 105
     },
     "arafoo kenja no isekai seikatsu nikki": {
      "auto": true,
      "type": "full_trailer",
      "sequelStatus": "not_sequel",
-     "youtubeId": "q_UGyAntkMk",
-     "title": "PV | Around 40 Kenja no Isekai Seikatsu Nikki - official trailer",
-     "seconds": 43
+     "youtubeId": "Bl0tc8sZFR0",
+     "title": "The Diary of a Middle-Aged Sage’s Carefree Life in Another World | Official Teaser Trailer ",
+     "seconds": 42
     },
     "golden kamuy (saishuushou): bousou ressha-hen": {
      "sequelStatus": "sequel"
@@ -404,9 +423,9 @@
      "auto": true,
      "type": "full_trailer",
      "sequelStatus": "not_sequel",
-     "youtubeId": "FrnSaLaGH8E",
-     "title": "TVアニメ 『虎鶫　－ＴＳＵＧＵＭＩ　ＰＲＯＪＥＣＴ－』ボイスコミック第2弾",
-     "seconds": 76
+     "youtubeId": "4q9Li59FBcY",
+     "title": "TVアニメ『虎鶫　－ＴＳＵＧＵＭＩ　ＰＲＯＪＥＣＴ－』メインPV｜2027年1月7日放送開始！｜OPテーマ：Mili「SHIMA」",
+     "seconds": 89
     },
     "nabe ni dangan wo ukenagara": {
      "auto": true,
@@ -416,14 +435,6 @@
      "title": "TVアニメ「鍋に弾丸を受けながら」ティザーPV",
      "seconds": 45
     },
-    "isekai douraku ni akitara": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "ooo78hcvOY4",
-     "title": "Living It Up in Another World Until I Get Bored anime scheduled for January 2027. #anime2027 #anime",
-     "seconds": 9
-    },
     "aoharu once more": {
      "auto": true,
      "type": "full_trailer",
@@ -432,19 +443,8 @@
      "title": "PV | Aoharu Once More - official trailer",
      "seconds": 42
     },
-    "ookami to koushinryou merchant meets the wise wolf 2nd season": {
-     "sequelStatus": "sequel"
-    },
     "neko to ryuu 2nd season": {
      "sequelStatus": "sequel"
-    },
-    "demons' crest": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "z_aHrTag3Ig",
-     "title": "アニメ 『デモンズ・クレスト』 PV第2弾",
-     "seconds": 130
     }
    }
   }
