@@ -15,15 +15,26 @@ const SITE = 'https://ryotsushigawa.github.io/anime-schedule/';
 const MAX_DAYS = 92;
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
-// The group's names: the site's Wrapped profiles (one per plan person), plus anyone already entered.
+// The group's names: the visible columns of the current Guckplan (chronicle/<season>.json, also people
+// without AniList like Matthias), the site's Wrapped profiles, plus anyone already entered.
+const SEASONS = ['winter', 'spring', 'summer', 'fall'];
+export function seasonKeys(day = todayKey()) {
+	const [y, m] = day.split('-').map(Number), i = Math.floor((m - 1) / 3);
+	return [`${SEASONS[i]}-${y}`, i ? `${SEASONS[i - 1]}-${y}` : `fall-${y - 1}`];
+}
+const getJson = async file => {
+	try { const res = await fetch(SITE + file, { signal: AbortSignal.timeout(8000) }); return res.ok ? await res.json() : null; } catch { return null; }
+};
 let people = [], peopleAt = 0;
 export async function knownPeople() {
 	if (Date.now() - peopleAt > 3600_000) {
 		peopleAt = Date.now();
-		try {
-			const res = await fetch(SITE + 'wrapped-profiles.json', { signal: AbortSignal.timeout(8000) });
-			if (res.ok) people = Object.keys(await res.json()).filter(n => typeof n === 'string');
-		} catch {}
+		const profiles = await getJson('wrapped-profiles.json');
+		let plan = null; // the new season's plan may not exist yet in its first days
+		for (const key of seasonKeys()) if (!plan?.people) plan = (await getJson(`chronicle/${key}.json`))?.plan;
+		const hidden = new Set(plan?.hiddenPeople || []);
+		const found = [...Object.keys(profiles || {}), ...(plan?.people || []).filter(n => !hidden.has(n))].filter(n => typeof n === 'string' && n);
+		if (found.length) people = found;
 	}
 	return [...new Set([...people, ...allAbsent().flatMap(x => x.people)])].sort((a, b) => a.localeCompare(b));
 }
