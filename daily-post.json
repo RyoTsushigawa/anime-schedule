@@ -1,34 +1,29 @@
 {
- "date": "2026-12-02",
- "id": "1577595190502359153",
+ "date": "2026-12-03",
+ "id": "1577957579844489289",
  "channel": "832543672242405386",
- "text": "<@&1093454347901349949>\n\nHeute stehen an:\n\n19:00 Romelia War Chronicle\n19:30 Super Timid Noble Girl / Detective Is Already Dead\n20:00 Magic Knight Rayearth\n20:30 Red River\n21:00 Beast King War God Dandivine\n\nPasst?\n\nAbwesend: Rei, Ceddl, Belly, Marius (da ab 21:00)\n\nFällt aus:\nReturner's Magic – Skip\nThe World's Strongest Witch – Skip",
+ "via": "bot",
+ "text": "<@&1093454380063260714>\n\nHeute stehen an:\n\n19:00 Magical Girl Raising Project\n19:30 Reincarnated as a Sword\n20:00 Ramparts of Ice\n20:30 FX Fighter Kurumi-chan\n\nPasst?\n\nAbwesend: Rei (weg ab 20:00), Ceddl (Family time)",
  "shows": [
   {
    "time": "19:00",
-   "planned": "20:00",
-   "name": "Romelia War Chronicle"
+   "planned": "19:00",
+   "name": "Magical Girl Raising Project"
   },
   {
    "time": "19:30",
-   "planned": "20:30",
-   "name": "Super Timid Noble Girl / Detective Is Already Dead"
+   "planned": "19:30",
+   "name": "Reincarnated as a Sword"
   },
   {
    "time": "20:00",
-   "planned": "21:00",
-   "name": "Magic Knight Rayearth"
+   "planned": "20:00",
+   "name": "Ramparts of Ice"
   },
   {
    "time": "20:30",
-   "planned": "21:30",
-   "name": "Red River"
-  },
-  {
-   "time": "21:00",
-   "planned": "22:00",
-   "name": "Beast King War God Dandivine"
+   "planned": "20:30",
+   "name": "FX Fighter Kurumi-chan"
   }
- ],
- "edited": "2026-12-02T15:53:15.539Z"
+ ]
 }
