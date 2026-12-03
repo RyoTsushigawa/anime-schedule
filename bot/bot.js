@@ -523,7 +523,7 @@ client.on('interactionCreate', async interaction => {
 	// Built-in features: find the one this interaction belongs to and the matching handler.
 	const [feature, handler] =
 		interaction.isChatInputCommand() ? [features.find(f => f.data.name === interaction.commandName), 'execute']
-		: interaction.isMessageContextMenuCommand() ? [features.find(f => f.data.name === interaction.commandName), 'execute']
+		: interaction.isContextMenuCommand() ? [features.find(f => f.data.name === interaction.commandName), 'execute']
 		: interaction.isAutocomplete() ? [features.find(f => f.data.name === interaction.commandName && f.autocomplete), 'autocomplete']
 		: interaction.isModalSubmit() ? [features.find(f => f.modalPrefix && interaction.customId.startsWith(f.modalPrefix)), 'modal']
 		: interaction.isButton() ? [features.find(f => f.buttonPrefix && interaction.customId.startsWith(f.buttonPrefix)), 'button']

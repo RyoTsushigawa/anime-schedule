@@ -7,7 +7,7 @@
 import { ApplicationCommandType, ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 import { jsonStore } from '../data.js';
 import { knownPeople, save } from './absent.js';
-import { personFor } from './absent-message.js';
+import { rememberPerson, whoIs } from './absent.js';
 import { allAbsent, loadDelays } from './site-delays.js';
 import { readShifts } from './shift-text.js';
 import { todayKey } from './status.js';
@@ -170,7 +170,7 @@ export default [{
 		if (!readShifts(message.content, todayKey()).size)
 			return interaction.editReply({ ...quiet, content: 'In dieser Nachricht finde ich keine Woche wie „Woche 1: 16.11-21.11“.' });
 		const people = await knownPeople();
-		const person = personFor(people, [message.member?.displayName, message.author?.globalName, message.author?.username]);
+		const person = whoIs(people, message.author, message.member);
 		if (person) return remember(interaction, message.channelId, message.id, message.content, person, context);
 		// who it is can't be told from the Discord name: pick once; the text is read again when the button comes
 		return interaction.editReply({ ...quiet, content: `Wessen Schichtplan ist das (${message.author})?`,
@@ -199,6 +199,7 @@ export default [{
 			const [channelId, messageId, ...name] = rest;
 			const message = await interaction.client.channels.fetch(channelId).then(c => c.messages.fetch(messageId)).catch(() => null);
 			if (!message) return interaction.editReply({ ...quiet, content: 'Die Nachricht gibt es nicht mehr.', components: [] });
+			rememberPerson(message.author?.id, name.join(':'));
 			return remember(interaction, channelId, messageId, message.content, name.join(':'), context);
 		}
 	},

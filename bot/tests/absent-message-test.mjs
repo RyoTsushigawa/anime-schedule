@@ -18,6 +18,8 @@ globalThis.fetch = async (url, options = {}) => {
 };
 const { personFor, default: [feature] } = await import('../features/absent-message.js');
 const { todayKey } = await import('../features/status.js');
+const { rmSync } = await import('node:fs');
+test.after(() => rmSync(new URL('../people-ids.json', import.meta.url), { force: true }));
 
 test('the writer\'s Discord name finds the group name; unclear or unknown gives null', () => {
   const people = ['MaRyo', 'Rei', 'Terra', 'Belly'];
@@ -47,7 +49,8 @@ test('right-click on Terra\'s message: Terra away today, private answer with Rü
   assert.match(u.replies[0].content, /Terra ist doch da/);
 });
 test('unknown writer: the group\'s names to pick from, then saved for that person', async () => {
-  const i = interaction({ author: { username: 'newbie', toString: () => '<@1>' }, member: { displayName: 'Newbie' } });
+  const author = { id: '123456789012345678', username: 'newbie', toString: () => '<@1>' };
+  const i = interaction({ author, member: { displayName: 'Newbie' } });
   await feature.execute(i);
   const picks = i.replies[0].components.flatMap(r => r.components);
   for (const name of ['Belly', 'MaRyo', 'Rei', 'Terra']) assert.ok(picks.some(b => b.label === name), name);
@@ -55,6 +58,11 @@ test('unknown writer: the group\'s names to pick from, then saved for that perso
   await feature.button(p);
   assert.deepEqual(saved.at(-1), { absent: [{ day: todayKey(), people: ['Rei'] }], days: [todayKey()] });
   assert.match(p.replies[0].content, /Rei\*\* ist abwesend/);
+  // the pick is remembered for that Discord account: next time no buttons, straight to Rei
+  const again = interaction({ author, member: { displayName: 'Newbie' } });
+  await feature.execute(again);
+  assert.equal(again.replies[0].components?.length ?? 0, 1);
+  assert.match(again.replies[0].content, /Rei\*\* ist abwesend/);
 });
 test('it is a message command (right-click › Apps), without description or options', () => {
   assert.deepEqual(feature.data, { name: 'Abwesend eintragen', type: 3 });
@@ -74,4 +82,18 @@ test('"Heute raus" under the daily post: whoever clicks is away today, answered 
   await feature.button(old);
   assert.equal(saved.length, before, 'nothing saved from yesterday\'s post');
   assert.match(old.replies[0].content, /Tagesplan ist von/);
+});
+test('right-click a member › Name zuordnen: the picked name is bound to their Discord ID', async () => {
+  const whois = (await import('../features/absent-message.js')).default.find(f => f.data.name === 'Name zuordnen');
+  assert.equal(whois.data.type, 2);
+  const target = { id: '223456789012345678', username: 'found_liszt', toString: () => '<@2>' };
+  const i = { ...interaction(), targetUser: target, targetMember: { displayName: 'Found Liszt' } };
+  await whois.execute(i);
+  const pick = i.replies[0].components.flatMap(r => r.components).find(b => b.label === 'Belly');
+  const b = interaction(); b.customId = pick.custom_id;
+  await whois.button(b);
+  assert.match(b.replies[0].content, /ist jetzt \*\*Belly\*\*/);
+  const msg = interaction({ author: target, member: { displayName: 'Found Liszt' } });
+  await feature.execute(msg);
+  assert.match(msg.replies[0].content, /Belly\*\* ist abwesend/);
 });
