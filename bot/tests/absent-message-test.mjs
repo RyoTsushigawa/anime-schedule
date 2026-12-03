@@ -8,6 +8,7 @@ let file = { moves: [], absent: [{ day: '2000-01-01', people: ['Old'] }] };
 globalThis.fetch = async (url, options = {}) => {
   const u = String(url), reply = data => ({ ok: true, status: 200, json: async () => data });
   if (u.endsWith('wrapped-profiles.json')) return reply({ MaRyo: [], Rei: [], Terra: [], Belly: [] });
+  if (u.includes('/chronicle/')) return u.includes(seasonKeys()[0]) ? { ok: false, status: 404 } : reply({ plan: { people: ['MaRyo', 'Matthias', 'Sophie'], hiddenPeople: ['Sophie'] } });
   if (u.startsWith('https://api.github.com/')) return reply(file);
   if (u === 'https://helper.test/') {
     const op = JSON.parse(options.body); saved.push(op);
@@ -16,11 +17,19 @@ globalThis.fetch = async (url, options = {}) => {
   }
   throw new Error('unexpected ' + u);
 };
+const { seasonKeys, knownPeople } = await import('../features/absent.js');
 const { personFor, default: [feature] } = await import('../features/absent-message.js');
 const { todayKey } = await import('../features/status.js');
 const { rmSync } = await import('node:fs');
 test.after(() => rmSync(new URL('../people-ids.json', import.meta.url), { force: true }));
 
+test('names: Guckplan columns without AniList too (last season while the new plan is missing), hidden ones left out', async () => {
+  assert.deepEqual(seasonKeys('2026-12-03'), ['fall-2026', 'summer-2026']);
+  assert.deepEqual(seasonKeys('2027-01-02'), ['winter-2027', 'fall-2026']);
+  const names = await knownPeople();
+  assert.ok(names.includes('Matthias') && names.includes('Terra'));
+  assert.ok(!names.includes('Sophie'));
+});
 test('the writer\'s Discord name finds the group name; unclear or unknown gives null', () => {
   const people = ['MaRyo', 'Rei', 'Terra', 'Belly'];
   assert.equal(personFor(people, ['terra', 'Terramel']), 'Terra');
