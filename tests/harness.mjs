@@ -132,6 +132,8 @@ export async function openPage(opts = {}) {
       if (path === '/me') { const res = json({id:42,name:'MalTester',picture:opts.malAvatar || ''}); if (opts.malRenewedUntil) res.headers = { get: k => k.toLowerCase() === 'x-session-expires' ? String(opts.malRenewedUntil) : null }; return res; }
       if (path === '/auth/exchange') return json({session:'a'.repeat(64)});
       if (path === '/logout') return json({loggedOut:true});
+      // opts.holdLists (may be set after the page opened): MAL's list never answers, like a stuck MyAnimeList
+      if (path === '/list' && opts.holdLists) return new Promise(() => {});
       if (path === '/list') return json({data:Object.entries(malList).map(([id,e])=>({node:malNode(+id),list_status:malStatus(e)})),paging:{}});
       const id = Number(path.split('/').at(-1)) - 100;
       if (!MEDIA[id]) return json({error:'No matching show'},404);
