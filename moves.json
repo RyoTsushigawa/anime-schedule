@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02T15:52:38.930Z",
+ "updated": "2026-12-03T01:53:07.628Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -96,13 +96,6 @@
  ],
  "absent": [
   {
-   "day": "2026-12-01",
-   "people": [
-    "Belly",
-    "Quecks"
-   ]
-  },
-  {
    "day": "2026-12-02",
    "people": [
     "Rei",
@@ -117,10 +110,38 @@
   },
   {
    "day": "2026-12-03",
-   "from": "20:00",
    "people": [
     "Rei"
-   ]
+   ],
+   "from": "20:00"
+  },
+  {
+   "day": "2026-12-03",
+   "people": [
+    "Ceddl"
+   ],
+   "reason": "Family time"
+  },
+  {
+   "day": "2026-12-04",
+   "people": [
+    "Ceddl"
+   ],
+   "reason": "Family time"
+  },
+  {
+   "day": "2026-12-05",
+   "people": [
+    "Ceddl"
+   ],
+   "reason": "Family time"
+  },
+  {
+   "day": "2026-12-06",
+   "people": [
+    "Ceddl"
+   ],
+   "reason": "Family time"
   },
   {
    "day": "2026-12-07",
