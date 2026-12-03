@@ -101,3 +101,26 @@ test('data files: the LiveChart status also counts the PC run\'s stamp, and the 
   const seasons = HealthCore.DATA.find(d => d.id === 'data:seasons');
   assert.equal(HealthCore.dataInput(seasons, catalog), catalog.generated, 'plain entries still get only their stamp');
 });
+
+test('next season Guckplan tab: checked from mid-December, ok once the nightly copy found it', () => {
+  const late = Date.parse('2026-12-20T12:00:00Z');
+  assert.equal(HealthCore.nextSeasonKey(late), 'winter-2027');
+  assert.equal(HealthCore.nextSeasonKey(Date.parse('2026-04-02T12:00:00Z')), 'summer-2026');
+  assert.equal(HealthCore.planState(null, Date.parse('2026-12-03T12:00:00Z')).level, 'ok');
+  const missing = HealthCore.planState({ plan: null }, late);
+  assert.equal(missing.level, 'warn');
+  assert.match(missing.why, /Guckplan Winter 2027/);
+  assert.equal(HealthCore.planState({ plan: { source: 'list', tab: 'Liste Winter 2027' } }, late).level, 'warn', 'the vote list alone is not the plan');
+  assert.equal(HealthCore.planState({ plan: { source: 'plan', tab: 'Guckplan Winter 2027' } }, late).level, 'ok');
+});
+
+test('bot update: warns when the bot PC has not fetched the release two hours after publishing', () => {
+  const now = Date.parse('2026-12-03T12:00:00Z');
+  const release = (count, hours) => ({ assets: [{ name: 'bot-update.json', download_count: 0 }, { name: 'bot-update-8.6.0.zip', download_count: count, updated_at: new Date(now - hours * 3600000).toISOString() }] });
+  assert.equal(HealthCore.botState(release(1, 30), now).text, 'v8.6.0 geholt');
+  assert.equal(HealthCore.botState(release(0, 1), now).level, 'ok');
+  const stuck = HealthCore.botState(release(0, 5), now);
+  assert.equal(stuck.level, 'warn');
+  assert.match(stuck.why, /auto-update\.sh/);
+  assert.equal(HealthCore.botState(null, now).level, 'ok', 'an unreadable release is no alarm');
+});
