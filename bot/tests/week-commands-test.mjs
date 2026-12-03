@@ -15,9 +15,11 @@ test('only existing weekday commands, only when something changed', () => {
   const days = { '2026-11-30': 'Am Montag stehen an:\n\n19:00 Witch', '2026-12-01': 'Am Dienstag steht nichts an.', '2026-12-02': 'Am Mittwoch stehen an: …', 'bad': 'x' };
   assert.deepEqual(planUpdates(days, commands), { dienstag: 'Am Dienstag steht nichts an.' });
 });
-test('only known, not past days that changed count as edited', () => {
-  const before = { '2026-11-30': 'a', '2026-12-01': 'b', '2026-12-02': 'c' };
-  const after = { '2026-11-30': 'x', '2026-12-01': 'b', '2026-12-02': 'y', '2026-12-07': 'new week' };
-  assert.deepEqual(editedDays(before, after, '2026-12-01'), ['mittwoch'], 'past Monday, unchanged Tuesday and a new date: no ping');
-  assert.deepEqual(editedDays({}, after, '2026-11-30'), [], 'first read: nothing to compare');
+test('only a change to the shows of today pings', () => {
+  const before = { '2026-12-02': '19:00 A', '2026-12-03': 'Am Donnerstag stehen an:\n\n19:00 A\n20:00 B\n\nPasst?', '2026-12-04': '19:00 C' };
+  const absence = { ...before, '2026-12-03': before['2026-12-03'] + '\n\nAbwesend: Rei' };
+  assert.deepEqual(editedDays(before, absence, '2026-12-03'), [], 'a new absence is not a plan change');
+  assert.deepEqual(editedDays(before, { ...before, '2026-12-04': '19:00 D' }, '2026-12-03'), [], 'another day changed');
+  assert.deepEqual(editedDays(before, { ...before, '2026-12-03': '19:00 A\n20:30 B' }, '2026-12-03'), ['donnerstag']);
+  assert.deepEqual(editedDays({}, before, '2026-12-03'), [], 'first read: nothing to compare');
 });

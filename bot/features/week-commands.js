@@ -46,11 +46,13 @@ export function planUpdates(days, commands) {
 
 const berlinDay = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date());
 
-// Weekdays whose plan changed since the last read: only dates already known (a new week isn't an edit) and not past.
+// The shows of a day's text ("19:00 Name" lines): absences and other notes don't count as a change.
+const showLines = text => String(text ?? '').split('\n').filter(line => /^\d{1,2}:\d{2}\s/.test(line.trim())).join('\n');
+
+// Today's weekday if its shows changed since the last read (a first read compares nothing); otherwise none.
 export function editedDays(previous, days, today) {
-	return Object.entries(days || {})
-		.filter(([iso, plan]) => iso >= today && typeof previous?.[iso] === 'string' && previous[iso] !== plan)
-		.map(([iso]) => weekdayOf(iso));
+	const before = previous?.[today], after = days?.[today];
+	return typeof before === 'string' && typeof after === 'string' && showLines(before) !== showLines(after) ? [weekdayOf(today)] : [];
 }
 
 // One short message, e.g. "@Montag @Dienstag bearbeitet". A role named like the day is pinged, otherwise the name is written.
@@ -127,7 +129,7 @@ export default [{
 				{ name: 'zuruecksetzen', description: 'Den Text von vor dem ersten Abgleich wiederherstellen', type: Opt.Boolean }] },
 			{ name: 'jetzt', description: 'Sofort abgleichen', type: Opt.Subcommand },
 			{ name: 'status', description: 'Wie es gerade steht', type: Opt.Subcommand },
-			{ name: 'ping', description: 'Bei Änderung eines Tages kurz @Tag pingen (ohne Kanal: aus)', type: Opt.Subcommand, options: [
+			{ name: 'ping', description: 'Ändert sich der heutige Plan, kurz @Tag pingen (ohne Kanal: aus)', type: Opt.Subcommand, options: [
 				{ name: 'kanal', description: 'Wohin die Nachricht geht', type: Opt.Channel, channel_types: [ChannelType.GuildText, ChannelType.GuildAnnouncement] }] }
 		]
 	},
