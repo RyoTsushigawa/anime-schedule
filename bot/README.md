@@ -374,6 +374,10 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
 
+## v8.5: the bot remembers who you are
+
+When the bot can't tell a person from their Discord name, it shows the group's names as buttons ("Wer bist du?" / "Wer ist …?" / "Wessen Schichtplan ist das?"). The name picked there is now remembered for that Discord account (`people-ids.json` next to the bot), so "Heute raus", "Abwesend eintragen", "Als Schichtplan merken" and `/abwesend` without `person` know it from then on. To set or correct it for anyone straight away: right-click the member › **Apps › Name zuordnen** and pick their name (for people with Manage Server). The bot keeps the Discord user ID, so renaming on Discord changes nothing. The IDs stay on the bot's host, not in this (public) repository.
+
 ## Signal from the site (optional)
 
 Without it, the bot reads the site's plan every ten minutes. With it, the site tells the bot when something

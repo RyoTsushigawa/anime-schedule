@@ -9,6 +9,7 @@ import { allAbsent, allAbsentRules, loadDelays, setFile } from './site-delays.js
 import { parseDay, todayKey } from './status.js';
 import { parseTime } from './schedule.js';
 import { formatTrackedPlans } from './shift-plan.js';
+import { jsonStore } from '../data.js';
 
 const SITE = 'https://ryotsushigawa.github.io/anime-schedule/';
 const MAX_DAYS = 92;
@@ -47,6 +48,22 @@ export function personFor(peopleList, names) {
 	return close.length === 1 ? close[0] : null;
 }
 
+// Discord account → the group's name, remembered when someone picks a name for an account once (the buttons
+// "Wer bist du?" / "Wer ist …?", or right-click › Apps › Name zuordnen), so the bot doesn't ask again.
+// people-ids.json on the bot's host only: the repository is public.
+const ids = jsonStore('people-ids', {});
+export function rememberPerson(userId, person) {
+	if (!/^\d{5,25}$/.test(String(userId ?? '')) || !person || ids.data[userId] === person) return;
+	ids.data[userId] = person;
+	ids.save();
+}
+// The person for a Discord user: the remembered pick first, else the name match above
+export function whoIs(peopleList, user, member) {
+	const saved = user?.id && ids.data[user.id];
+	if (saved && peopleList.includes(saved)) return saved;
+	return personFor(peopleList, [member?.displayName, user?.globalName, user?.username]);
+}
+
 export function cleanAbsenceReason(text) {
 	if (text == null) return { value: '', error: null };
 	const value = String(text).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
@@ -81,7 +98,7 @@ async function readPerson(interaction) {
 		const match = known.find(p => p.toLowerCase() === typed.toLowerCase()) ?? (known.length ? null : typed);
 		return match ? { person: match, error: null } : { person: null, error: "I don't know that name. Pick one from the list." };
 	}
-	const auto = personFor(known, [interaction.member?.displayName, interaction.user?.globalName, interaction.user?.username]);
+	const auto = whoIs(known, interaction.user, interaction.member);
 	return auto
 		? { person: auto, error: null }
 		: { person: null, error: 'Ich konnte deinen Namen nicht automatisch zuordnen. Gib bitte `person` an.' };

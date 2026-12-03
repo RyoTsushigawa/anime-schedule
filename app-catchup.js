@@ -278,7 +278,8 @@ if (!user) { $('list').innerHTML = '<div class="status">Kein AniList-Name einget
 // A previously selected person's episode rows must never remain visible while
 // a different/public profile is being checked against updated privacy settings.
 const ownRequestedList = !friend && account?.name?.toLowerCase() === user.toLowerCase();
-if (!ownRequestedList || !document.querySelector('#list .row')) $('list').innerHTML = LOADING_HTML;
+// rows of the week's days ([data-date]) are not a list of yours to keep: coming from the Zeitplan, show the loading line
+if (!ownRequestedList || !document.querySelector('#list .row') || document.querySelector('#list [data-date]')) $('list').innerHTML = LOADING_HTML;
 await ready;
 if (!current()) return;
 let entries;

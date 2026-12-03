@@ -3,8 +3,8 @@
 // ("morgen", weekday names, "erst ab 21 Uhr", "ab 20:30 weg") and defaults to today, whole day.
 // The answer is only for the one who clicked, with "↩ Rückgängig" and a quick today/tomorrow switch.
 // When the writer's Discord name doesn't match a name of the group, the group's names come as buttons.
-import { ApplicationCommandType, ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
-import { knownPeople, markAway, markBack, personFor } from './absent.js';
+import { ApplicationCommandType, ButtonStyle, ComponentType, MessageFlags, PermissionFlagsBits } from 'discord.js';
+import { knownPeople, markAway, markBack, personFor, rememberPerson, whoIs } from './absent.js';
 import { parseDay, todayKey } from './status.js';
 
 export { personFor };
@@ -132,10 +132,10 @@ async function dailyAway(interaction, day) {
 	if (day !== today) return interaction.editReply({ ...quiet, content: `Dieser Tagesplan ist von ${label(day)}. Für heute den neuen Post nehmen oder /abwesend.` });
 	try {
 		const people = await knownPeople();
-		const person = personFor(people, [interaction.member?.displayName, interaction.user?.globalName, interaction.user?.username]);
+		const person = whoIs(people, interaction.user, interaction.member);
 		if (!person) {
 			if (!people.length) return interaction.editReply({ ...quiet, content: 'Die Namen der Gruppe ließen sich gerade nicht laden. Gleich nochmal versuchen oder /abwesend nehmen.' });
-			return interaction.editReply({ ...quiet, content: 'Wer bist du? Für heute als abwesend eintragen:', components: buttons(people.slice(0, 25).map(p => button(`${PREFIX}pick:${day}::${p}`, p))) });
+			return interaction.editReply({ ...quiet, content: 'Wer bist du? Für heute als abwesend eintragen:', components: buttons(people.slice(0, 25).map(p => button(`${PREFIX}who:${interaction.user.id}:${day}::${p}`, p))) });
 		}
 		await interaction.editReply(await enter(person, day, null, null, today));
 	} catch (e) { await interaction.editReply({ ...quiet, content: `Nicht gespeichert: ${e.message}` }); }
@@ -149,14 +149,14 @@ export default [{
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 		const { day, from, until, maybe } = parseAbsenceHint(message.content, today);
 		const people = await knownPeople();
-		const person = personFor(people, [message.member?.displayName, message.author?.globalName, message.author?.username]);
+		const person = whoIs(people, message.author, message.member);
 		if (!person) {
 			if (!people.length) return interaction.editReply({ ...quiet, content: "I couldn't load the group's names. Try again in a moment, or use /abwesend." });
 			const timeTok = encodeTime(from, until, maybe);
 			return interaction.editReply({
 				...quiet,
 				content: `Wer ist ${message.author}? Für ${formatWhen(day, today, from, until)} als ${maybe ? 'spontan da' : 'abwesend'} eintragen:`,
-				components: buttons(people.slice(0, 25).map(p => button(`${PREFIX}pick:${day}:${timeTok}:${p}`, p)))
+				components: buttons(people.slice(0, 25).map(p => button(`${PREFIX}who:${message.author.id}:${day}:${timeTok}:${p}`, p)))
 			});
 		}
 		try { await interaction.editReply(await enter(person, day, from, until, today, maybe)); }
@@ -169,7 +169,9 @@ export default [{
 		if (action === 'daily') return dailyAway(interaction, parts[2]);
 		await interaction.deferUpdate();
 		try {
-			if (action === 'pick') {
+			// who: the picked name is remembered for that Discord account (pick: buttons from before 8.5)
+			if (action === 'who' || action === 'pick') {
+				if (action === 'who') { const [id] = parts.splice(2, 1); rememberPerson(id, parts.slice(4).join(':')); }
 				const [, , day, timeTok, ...rest] = parts;
 				const { from, until, maybe } = decodeTime(timeTok);
 				const person = rest.join(':');
@@ -193,5 +195,24 @@ export default [{
 		} catch (e) {
 			await interaction.editReply({ ...quiet, content: `Not saved: ${e.message}`, components: [] });
 		}
+	}
+}, {
+	// right-click a member › Apps › Name zuordnen: binds their Discord account (by ID, so renaming doesn't matter)
+	// to a name of the group; for people with Manage Server, like the bot's other settings
+	data: { name: 'Name zuordnen', type: ApplicationCommandType.User, default_member_permissions: String(PermissionFlagsBits.ManageGuild) },
+	buttonPrefix: 'whois:',
+	async execute(interaction) {
+		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+		const people = await knownPeople(), target = interaction.targetUser;
+		if (!people.length) return interaction.editReply({ ...quiet, content: 'Die Namen der Gruppe ließen sich gerade nicht laden. Gleich nochmal versuchen.' });
+		const now = whoIs(people, target, interaction.targetMember);
+		return interaction.editReply({ ...quiet, content: `Wer ist ${target}?${now ? ` Gerade: **${now}**.` : ''}`,
+			components: buttons(people.slice(0, 25).map(p => button(`whois:${target.id}:${p}`, p, p === now ? ButtonStyle.Primary : ButtonStyle.Secondary))) });
+	},
+	async button(interaction) {
+		const [, id, ...name] = interaction.customId.split(':');
+		await interaction.deferUpdate();
+		rememberPerson(id, name.join(':'));
+		return interaction.editReply({ ...quiet, content: `✓ <@${id}> ist jetzt **${name.join(':')}**. Der Bot fragt bei Abwesenheiten und Schichtplänen nicht mehr nach.`, components: [] });
 	}
 }];
