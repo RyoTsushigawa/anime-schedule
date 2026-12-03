@@ -374,6 +374,13 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
 
+## v8.6.1: steadier Discord connection
+
+- After a reboot the bot waits (up to 5 minutes) until Discord is reachable instead of failing the login and restarting over and over. Before, a slow network at boot could also start it without Message Content.
+- If Discord ends the connection for good (token reset, intent switched off), the bot exits and pm2 restarts it. Before, it stayed offline while pm2 showed it as running.
+- Lost connections, reconnects and replayed events show in `pm2 logs custom-commands`.
+- With `SIGNAL_CHANNEL`: after a fresh reconnect the bot reads the plan again at once, so signals sent while it was offline aren't missed for up to an hour.
+
 ## v8.5.1: everyone in the Guckplan
 
 The name buttons now list every visible column of the current Guckplan (from the site's `chronicle/<season>.json`), so people without an AniList account, like Matthias, can be picked too. Hidden columns stay out.
