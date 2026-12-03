@@ -33,7 +33,7 @@ export async function check() {
     // here (unlike in a visitor's browser) not being able to look is worth saying
     e => ({ group: 'jobs', name: job.name, level: 'warn', text: 'nicht geprüft: ' + e.message }))));
   // the whole file where the check needs more than one stamp (the next season's providers, the PC run's details)
-  const data = HealthCore.DATA.map(d => HealthCore.dataState(d, HealthCore.dataInput(d, json(d.file)), now));
+  const data = HealthCore.DATA.map(d => HealthCore.dataState(d, HealthCore.dataInput(d, json(d.file), d.also && json(d.also)), now));
   const helpers = await Promise.all(HealthCore.HELPERS.map(h => helper(h).then(([result, why]) => HealthCore.helperState(h, result, why))));
   return [...data, ...jobs, ...helpers];
 }

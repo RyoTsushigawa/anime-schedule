@@ -106,3 +106,11 @@ test('right-click a member › Name zuordnen: the picked name is bound to their 
   await feature.execute(msg);
   assert.match(msg.replies[0].content, /Belly\*\* ist abwesend/);
 });
+test('/settings check names line: who has no Discord ID saved yet', async () => {
+  const { namesLine } = await import('../features/settings-check.js');
+  const { rememberPerson } = await import('../features/absent.js');
+  rememberPerson('123456789012', 'Matthias');
+  const line = await namesLine();
+  assert.match(line, /linked to a Discord ID · not yet: .*Terra/);
+  assert.doesNotMatch(line.split('not yet:')[1], /Matthias/);
+});

@@ -29,7 +29,7 @@ open ports.
 | `/info user / role / server` | Information about members, roles, the server | Everyone |
 | `/tools clear / slowmode / echo` | Delete messages, set slowmode, send a message as the bot | Manage Messages |
 | `/settings restart-notice` | Channel where the bot reports restarts, updates (with version numbers) and rollbacks | Manage Server |
-| `/settings check` | Private report of bot version, sync health, integrations, channels, roles and permissions | Manage Server |
+| `/settings check` | Private report of bot version, sync health, integrations, which group names are not yet linked to a Discord account, channels, roles and permissions | Manage Server |
 
 Who can use which command can be changed in Discord under
 Server Settings → Integrations → the bot.
