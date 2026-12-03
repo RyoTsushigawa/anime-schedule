@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeText, planUpdates, weekdayOf } from '../features/week-commands.js';
+import { editedDays, mergeText, planUpdates, weekdayOf } from '../features/week-commands.js';
 // /montag … /sonntag follow the site's plan; your own text below a line "---" stays.
 test('the plan replaces the top, your own text below --- stays', () => {
   assert.equal(mergeText('alter Plan', 'Am Montag stehen an:\n\n19:00 Witch'), 'Am Montag stehen an:\n\n19:00 Witch');
@@ -14,4 +14,10 @@ test('only existing weekday commands, only when something changed', () => {
   const commands = [{ name: 'montag', text: 'Am Montag stehen an:\n\n19:00 Witch\n\n---\nSnacks' }, { name: 'dienstag', text: 'alt' }, { name: 'help', text: 'x' }];
   const days = { '2026-11-30': 'Am Montag stehen an:\n\n19:00 Witch', '2026-12-01': 'Am Dienstag steht nichts an.', '2026-12-02': 'Am Mittwoch stehen an: …', 'bad': 'x' };
   assert.deepEqual(planUpdates(days, commands), { dienstag: 'Am Dienstag steht nichts an.' });
+});
+test('only known, not past days that changed count as edited', () => {
+  const before = { '2026-11-30': 'a', '2026-12-01': 'b', '2026-12-02': 'c' };
+  const after = { '2026-11-30': 'x', '2026-12-01': 'b', '2026-12-02': 'y', '2026-12-07': 'new week' };
+  assert.deepEqual(editedDays(before, after, '2026-12-01'), ['mittwoch'], 'past Monday, unchanged Tuesday and a new date: no ping');
+  assert.deepEqual(editedDays({}, after, '2026-11-30'), [], 'first read: nothing to compare');
 });
