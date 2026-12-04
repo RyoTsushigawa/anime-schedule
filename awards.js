@@ -29,7 +29,7 @@ const personSelect = $('awardsPerson');
 const ballotElement = $('awardsBallot');
 const copyButton = $('awardsCopy');
 const awardsStatus = $('awardsStatus');
-let nominees = new Map();
+let nominees = new Map(), extraTitles = new Set(); // extraTitles: AniList season entries outside the Guckplan
 let ballot = {};
 let skipped = new Set(); // U59: categories this voter leaves out on purpose (kept in the draft as _skipped)
 let seasonRequest = 0;
@@ -251,7 +251,12 @@ function choiceField(kind, empty, value) {
       select.append(group);
     }
     if (plain.length) { const group = document.createElement('optgroup'); group.label = themes.size ? 'Ohne Songdaten' : 'Serien'; group.append(...plain.map(t => new Option(t, t))); select.append(group); }
-  } else select.append(...optionsFor(kind).map(t => new Option(myScores.has(t) ? `${t} (du: ${myScores.get(t)})` : t, t)));
+  } else {
+    const option = t => new Option(myScores.has(t) ? `${t} (du: ${myScores.get(t)})` : t, t), list = optionsFor(kind);
+    select.append(...list.filter(t => !extraTitles.has(t)).map(option));
+    const rest = list.filter(t => extraTitles.has(t));
+    if (rest.length) { const group = document.createElement('optgroup'); group.label = 'Weitere aus der Season'; group.append(...rest.map(option)); select.append(group); }
+  }
   // a saved pick that is no longer on the list stays visible (marked by the check), so nothing vanishes silently
   if (value && ![...select.options].some(o => o.value === value)) select.append(new Option(value + ' (nicht mehr in der Auswahl)', value));
   select.value = value;
@@ -342,24 +347,45 @@ async function seasonIds() {
   for (const [k, title] of nominees) { const id = ids.get(k) || ids.get(norm(title)); if (id) wanted.set(id, title); }
   return { streams, wanted };
 }
-async function loadShowInfo(request) {
-  const key = 'awardsInfo4:' + seasonSelect.value;
+const ANILIST_SEASON = { winter: 'WINTER', frühling: 'SPRING', fruehling: 'SPRING', frühjahr: 'SPRING', spring: 'SPRING', sommer: 'SUMMER', summer: 'SUMMER', herbst: 'FALL', fall: 'FALL', autumn: 'FALL' };
+const anilistSeason = name => { const m = String(name).match(/(winter|frühling|fruehling|frühjahr|spring|sommer|summer|herbst|fall|autumn)\s+(20\d{2})/i); return m && { season: ANILIST_SEASON[m[1].toLowerCase()], year: Number(m[2]) }; };
+// everything AniList lists for the season(s), all formats (movies, ONAs, specials): eligible even when not in the Guckplan
+// shortcut: popularity >= 1000 drops kids' shows and minis (about 85 of 120 entries stay), lower it if something is missing
+async function loadShowInfo(request, tabs) {
+  const key = 'awardsInfo5:' + seasonSelect.value;
   try {
     const kept = JSON.parse(localStorage.getItem(key) || 'null');
-    if (kept && Date.now() - kept.at < 864e5) return new Map(kept.info);
+    if (kept && Date.now() - kept.at < 864e5) return { info: new Map(kept.info), extra: new Map(kept.extra) };
   } catch {}
   const { streams, wanted } = await seasonIds();
-  if (!wanted.size) return new Map();
-  const query = 'query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id coverImage { medium } genres relations { edges { relationType } } characters(sort: [ROLE, RELEVANCE], perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } } } } } } }';
-  const info = new Map(), more = [];
-  const ids = [...wanted.keys()];
-  const chars = edges => (edges || []).map(e => ({ name: e.node?.name?.full, role: e.role })).filter(c => c.name);
-  for (let i = 0; i < ids.length; i += 50) {
-    const res = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query, variables: { ids: ids.slice(i, i + 50) } }) });
+  const fields = 'id title { romaji english } coverImage { medium } genres relations { edges { relationType } } characters(sort: [ROLE, RELEVANCE], perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } } } }';
+  const ask = async (query, variables) => {
+    const res = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query, variables }) });
     if (!res.ok) throw new Error('AniList ' + res.status);
-    for (const m of (await res.json()).data?.Page?.media || []) info.set(wanted.get(m.id), {
+    return (await res.json()).data?.Page || {};
+  };
+  const media = [];
+  for (const s of tabs.map(t => anilistSeason(t.name)).filter(Boolean)) {
+    for (let page = 1; page <= 4; page++) {
+      const p = await ask(`query ($season: MediaSeason, $year: Int, $page: Int) { Page(page: $page, perPage: 50) { pageInfo { hasNextPage } media(season: $season, seasonYear: $year, type: ANIME, isAdult: false, popularity_greater: 999, sort: POPULARITY_DESC) { ${fields} } } }`, { ...s, page });
+      media.push(...(p.media || []));
+      if (!p.pageInfo?.hasNextPage) break;
+    }
+  }
+  // Guckplan shows the season list lacks (carried over from an earlier season)
+  const listed = new Set(media.map(m => m.id)), rest = [...wanted.keys()].filter(id => !listed.has(id));
+  for (let i = 0; i < rest.length; i += 50) media.push(...((await ask(`query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { ${fields} } } }`, { ids: rest.slice(i, i + 50) })).media || []));
+  const info = new Map(), extra = new Map(), more = [], titleOf = new Map();
+  const chars = edges => (edges || []).map(e => ({ name: e.node?.name?.full, role: e.role })).filter(c => c.name);
+  for (const m of media) {
+    const names = [m.title?.english, m.title?.romaji].filter(Boolean), seen = names.map(norm).find(k => nominees.has(k));
+    const title = wanted.get(m.id) || (seen ? nominees.get(seen) : names[0]);
+    if (!title || info.has(title)) continue;
+    if (!wanted.has(m.id) && !seen) extra.set(norm(title), title);
+    titleOf.set(m.id, title);
+    info.set(title, {
       // AniList's PREQUEL link, or the title says so ("Blue Box Season 2"): new entries often lack the link
-      genres: m.genres || [], sequel: (m.relations?.edges || []).some(e => e.relationType === 'PREQUEL') || SEQUEL_TITLE.test([wanted.get(m.id), ...(streams.status?.[m.id]?.titles || [])].join(' ')),
+      genres: m.genres || [], sequel: (m.relations?.edges || []).some(e => e.relationType === 'PREQUEL') || SEQUEL_TITLE.test([title, ...names, ...(streams.status?.[m.id]?.titles || [])].join(' ')),
       chars: chars(m.characters?.edges),
       cover: m.coverImage?.medium || '',
     });
@@ -375,7 +401,7 @@ async function loadShowInfo(request) {
       if (!res.ok) break; // the first 25 per show are already there
       const data = (await res.json()).data || {};
       for (const id of part) {
-        const c = data['m' + id]?.characters, entry = info.get(wanted.get(id));
+        const c = data['m' + id]?.characters, entry = info.get(titleOf.get(id));
         if (!c || !entry) continue;
         entry.chars.push(...chars(c.edges));
         if (c.pageInfo?.hasNextPage) next.push(id);
@@ -383,8 +409,8 @@ async function loadShowInfo(request) {
     }
     more.push(...next);
   }
-  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), info: [...info] })); } catch {}
-  return info;
+  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), info: [...info], extra: [...extra] })); } catch {}
+  return { info, extra };
 }
 
 // Openings and endings from AnimeThemes.moe (by AniList id, one show per request), kept a day per season in this
@@ -750,7 +776,7 @@ async function loadAwardsSeason(tab) {
   ballotElement.replaceChildren();
   copyButton.disabled = true;
   $('awardsManual').hidden = true;
-  shared = null; customCategories = []; showInfo = new Map(); ceddl = []; themes = new Map();
+  shared = null; extraTitles = new Set(); customCategories = []; showInfo = new Map(); ceddl = []; themes = new Map();
   syncShowPick();
   const h1 = document.querySelector('header h1');
   if (h1) h1.textContent = tab?.yearTabs ? 'Jahres-Anime-Awards' : 'Seasonal Anime Awards';
@@ -790,7 +816,12 @@ async function loadAwardsSeason(tab) {
     drawShared();
     loadShared();
     // characters, genres and the Ceddl candidates fill in when they arrive
-    Promise.allSettled([loadShowInfo(request).then(info => { if (request === seasonRequest) showInfo = info; }), loadCeddl(), loadMyScores(),
+    Promise.allSettled([loadShowInfo(request, tab?.yearTabs || [tab]).then(({ info, extra }) => {
+      if (request !== seasonRequest) return;
+      showInfo = info;
+      extraTitles = new Set([...extra.values()].sort((a, b) => a.localeCompare(b, 'de')));
+      for (const t of extraTitles) nominees.set(norm(t), t);
+    }), loadCeddl(), loadMyScores(),
       loadThemes().then(found => { if (request === seasonRequest) themes = found; })]).then(() => {
       if (request !== seasonRequest) return;
       drawCeddl();
