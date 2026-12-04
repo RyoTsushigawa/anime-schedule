@@ -951,7 +951,7 @@ text-align: center;
 
 
 /* Shared visual rhythm across the schedule, planner, popovers and editors.
-   Keep specialized tools (Wrapped, Ranker, Masterset) visually distinct. */
+   Keep specialized tools (Wrapped, Ranker) visually distinct. */
 :where(.pill, .chip, .toggle, .segmented, .round, .daystrip button) {
   -webkit-tap-highlight-color: transparent;
 }

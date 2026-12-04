@@ -552,7 +552,7 @@ const age = $('listAge');
 age.hidden = !time;
 if (!time) return;
 const d = new Date(time), today = d.toDateString() === new Date().toDateString();
-age.textContent = 'Stand ' + (today ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : savedAt(time));
+age.textContent = 'Stand ' + (today ? clockHM.format(d) : savedAt(time));
 age.title = `Liste zuletzt von ${provider} geladen: ${d.toLocaleString('de-DE')}. Änderungen danach kommen mit ↻.`;
 }
 let planShowsCache = { key: '', time: 0, media: [] };

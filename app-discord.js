@@ -50,7 +50,7 @@ const lines = groups.map(g => {
 const finale = r => r.m?.episodes > 1 && r.episodes?.length && Math.max(...r.episodes) === r.m.episodes;
 const names = [...new Set(g.map(r => nickOf(r) + ((r.slot?.double || r.double) && r.episodes?.length > 1 ? ' (x2)' : '') + (finale(r) ? ' (Finale)' : '')))];
 const tags = [...new Set(g.flatMap(r => r.who || []).map(p => DISCORD_PINGS[p.toLowerCase()]).filter(Boolean))];
-const time = new Date(g[0].watchAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const time = clockHM.format(new Date(g[0].watchAt));
 return `${time} ${names.join(' / ')}${tags.length ? ' ' + tags.join(' ') : ''}`;
 });
 const out = [...new Map(skipped.map(r => [nickKey(r), r])).values()].map(r => `${nickOf(r)} – ${skipReason(r)}`);
@@ -65,7 +65,7 @@ let discordFormat = 'full';
 if (stash.get('discordFormat') === 'short') discordFormat = 'short';
 function discordShort({ date, groups }) {
 const lines = groups.flat().map(r => {
-const time = new Date(r.watchAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const time = clockHM.format(new Date(r.watchAt));
 const eps = r.episodes?.length ? (r.episodes.length > 1 ? ` · Folge ${r.episodes[0]}–${r.episodes.at(-1)}` : ` · Folge ${r.episodes[0]}`) : '';
 return `${time} ${r.show.english || r.show.romaji}${eps}`;
 });

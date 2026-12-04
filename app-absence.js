@@ -33,7 +33,7 @@ const randomReason = () => { const pool = reasonPool(); return pool[Math.floor(M
 const fillReasons = () => { $('delayReason').innerHTML = reasonPool().map(r => `<option>${esc(r)}</option>`).join(''); };
 fillReasons();
 let delayDay = null;
-const hhmmOf = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const hhmmOf = t => clockHM.format(new Date(t));
 const delaysOf = date => [...new Map(delays.filter(x => x.day === date).map(x => [x.show, x])).values()];
 function openDelay(date, show) {
 const found = lastWeekRender && render(...lastWeekRender, true).find(d => isoDay(d.date) === date);

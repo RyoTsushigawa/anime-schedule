@@ -601,6 +601,8 @@ const stash = {
 const savedGroupCode = () => { try { return sessionStorage.getItem('previewGroupCode') || localStorage.getItem('previewGroupCode') || ''; } catch { return ''; } };
 const rememberGroupCode = code => { try { sessionStorage.setItem('previewGroupCode', code); localStorage.setItem('previewGroupCode', code); } catch {} };
 const forgetGroupCode = () => { try { sessionStorage.removeItem('previewGroupCode'); localStorage.removeItem('previewGroupCode'); } catch {} };
+// "19:30" in the browser's locale; one formatter for all (toLocaleTimeString builds a new one on every call)
+const clockHM = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => esc(/^https:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? u : '#');
 function isSeasonFinalWeek(now = new Date()) {
