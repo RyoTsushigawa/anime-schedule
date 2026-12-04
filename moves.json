@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04T20:43:55.407Z",
+ "updated": "2026-12-04T20:44:07.752Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -31,9 +31,9 @@
   },
   {
    "show": "uchinootoutodomogasumimasen",
-   "title": "Please Excuse My Younger Brothers",
+   "title": "Uchi no Otouto-domo ga Sumimasen",
    "tag": "Fr.",
-   "time": "19:00",
+   "time": "22:00",
    "week": ""
   },
   {
@@ -137,13 +137,6 @@
    "out": 9,
    "day": "2026-12-03",
    "time": "21:00",
-   "week": "2026-11-30"
-  },
-  {
-   "show": "uchinootoutodomogasumimasen",
-   "title": "Uchi no Otouto-domo ga Sumimasen",
-   "tag": "Fr.",
-   "time": "22:00",
    "week": "2026-11-30"
   }
  ],
