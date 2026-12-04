@@ -1175,7 +1175,8 @@ if (!base) compareWith = null;
 const now = base ? variantNow(ctx, decodePlan(data, base.days)) : currentPlan(ctx);
 const nowResult = planCost(now.days.map(day => day.map(slot => slot.shows)),
  { ...ctx, times: now.days.map(day => day.map(slot => slot.at)) }, true);
-const baseName = base ? base.name : 'Aktuell', baseShort = base ? 'Variante' : 'jetzt';
+// a vote list (Abstimmung) has no plan yet: its "now" is only the release times
+const baseName = base ? base.name : data.tab.list ? 'Release' : 'Aktuell', baseShort = base ? 'Variante' : data.tab.list ? 'Release' : 'jetzt';
 const endOf = days => Math.max(0, ...days.filter(Boolean));
 const ends = plan.map((slots, d) => slots.length ? planSlotTime(times[d], slots.length - 1) + SLOT_LENGTH : 0);
 const nowEnds = now.days.map(evening => evening.length ? evening[evening.length - 1].at + SLOT_LENGTH : 0);

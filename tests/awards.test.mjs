@@ -50,8 +50,8 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     field.value = value;
     field.dispatchEvent(new window.Event('change'));
   };
-  // 22 categories in groups, three places each; the choices are the visible shows
-  assert.equal(byId('awardsBallot').querySelectorAll('fieldset').length, 22);
+  // 23 categories in groups, three places each; the choices are the visible shows
+  assert.equal(byId('awardsBallot').querySelectorAll('fieldset').length, 23);
   assert.equal(byId('awardsBallot').querySelectorAll('[data-category="best"] .awards-points').length, 3);
   assert.deepEqual([...byId('awardsList-show').options].map(o => o.value), ['Beta EN', 'The Alpha']);
   change(place('best'), 'The Alpha');
@@ -61,7 +61,7 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
   assert.ok(place('best', 1).classList.contains('bad'));
   change(place('best', 1), 'Beta EN');
   assert.ok(!place('best', 1).classList.contains('bad'));
-  assert.match(byId('awardsProgress').textContent, /1 von 22/);
+  assert.match(byId('awardsProgress').textContent, /1 von 23/);
   change(byId('awardsPerson'), 'Mia');
   assert.equal(place('best').value, '');
   change(byId('awardsPerson'), 'Ryo');
