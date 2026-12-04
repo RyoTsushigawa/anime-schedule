@@ -48,12 +48,13 @@ test('unrecognized previous tier rows recover into the pool without dropping ani
   assert.deepEqual(prepared.pool,['Show 3','Show 2','Show 4']);
 });
 
-test('tier editor is compact; copy uses custom tier labels, and reset preserves row layout',()=>{
+test('tier editor is compact; the Discord picture uses custom tier labels, and reset preserves row layout',()=>{
   assert.match(html,/id="tierEditor"/);
   assert.match(html,/id="tierAdd"/);
   assert.match(html,/id="tierEditorRows"/);
   assert.match(js,/\$\('tierCopy'\)\.onclick/);
-  assert.match(js,/\*\*\$\{t\.name\}:\*\*/);
+  assert.match(js,/name: t\.name, color: TIER_COLORS\[i\]/);
+  assert.match(js,/new ClipboardItem\(\{ 'image\/png': picture \}\)/);
   assert.match(js,/localStorage\.removeItem\(storeKey\(\)\)/);
   assert.doesNotMatch(js,/localStorage\.removeItem\(layoutKey\(\)\)/);
   assert.match(js,/tiers\.length\s*<=\s*1/);

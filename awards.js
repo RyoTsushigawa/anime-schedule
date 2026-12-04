@@ -93,10 +93,11 @@ function optionsFor(kind) {
   return titles;
 }
 // nothing to pick in this category this season (no fitting show, no Ceddl candidate yet): only a hint, and it isn't "offen"
-const noChoice = kind => (kind === 'ceddl' && !ceddl.length) || (!!kind && kind !== 'couple' && kind !== 'free' && !!showInfo.size && !optionsFor(kind).length);
+const noChoice = kind => !!kind && kind !== 'couple' && kind !== 'free' && kind !== 'ceddl' && !!showInfo.size && !optionsFor(kind).length;
 const valid = (kind, value) => {
   if (!value) return true;
-  if (kind === 'free') return value.length <= 120;
+  // Ceddl: free text too (characters without a name), the collected candidates are only suggestions
+  if (kind === 'free' || kind === 'ceddl') return value.length <= 120;
   if (kind === 'couple') { const parts = value.split(' × '); return parts.length === 2 && parts.every(p => optionsFor('char').includes(p) || (!showInfo.size && p.trim())); }
   // characters without AniList: free text is allowed, the voters agree on the spelling themselves
   if (kind?.startsWith('char') && !showInfo.size) return true;
@@ -180,12 +181,12 @@ const listId = kind => 'awardsList-' + (kind || 'show').replace(/\W+/g, '-');
 // One place on the ballot: a <select> with the eligible entries (characters grouped by their anime), or a text
 // field with suggestions where there is no fixed list (characters without AniList or custom free-text awards)
 function choiceField(kind, empty, value) {
-  const freeText = kind === 'free' || (kind?.startsWith('char') && !showInfo.size);
+  const freeText = kind === 'free' || kind === 'ceddl' || (kind?.startsWith('char') && !showInfo.size);
   if (freeText) {
     const input = document.createElement('input');
     input.className = 'pill'; input.maxLength = 120;
     input.setAttribute('list', listId(kind === 'free' ? 'show' : kind));
-    input.placeholder = kind === 'free' ? (empty === '— wählen —' ? 'Freitext eingeben …' : empty) : (empty === '— wählen —' ? 'Tippen zum Suchen …' : empty);
+    input.placeholder = kind === 'ceddl' ? (empty === '— wählen —' ? 'Kandidat oder Freitext …' : empty) : kind === 'free' ? (empty === '— wählen —' ? 'Freitext eingeben …' : empty) : (empty === '— wählen —' ? 'Tippen zum Suchen …' : empty);
     input.value = value;
     return input;
   }
@@ -244,8 +245,7 @@ function renderBallot() {
       skip.append(skipBox, ' Auslassen'); legend.append(skip); box.append(legend);
       const markSkipped = () => { box.classList.toggle('skipped', skipBox.checked); box.querySelectorAll('.awards-place :is(input, select)').forEach(i => { i.disabled = skipBox.checked; }); };
       skipBox.onchange = () => { if (skipBox.checked) skipped.add(id); else skipped.delete(id); markSkipped(); saveDraft(); };
-      if (kind === 'ceddl' && !ceddl.length) { const p = document.createElement('p'); p.className = 'awards-hint'; p.textContent = 'Noch keine Kandidaten: unten welche sammeln.'; box.append(p); }
-      else if (kind && kind !== 'couple' && kind !== 'free' && showInfo.size && !optionsFor(kind).length) { const p = document.createElement('p'); p.className = 'awards-hint'; p.textContent = 'Diese Season passt laut AniList keine Serie: einfach leer lassen.'; box.append(p); }
+      if (kind && kind !== 'couple' && kind !== 'free' && showInfo.size && !optionsFor(kind).length) { const p = document.createElement('p'); p.className = 'awards-hint'; p.textContent = 'Diese Season passt laut AniList keine Serie: einfach leer lassen.'; box.append(p); }
       if (noChoice(kind) && !ballot[id]) { skip.hidden = true; grid.append(box); continue; }
       POINTS.forEach((points, place) => {
         const row = document.createElement('label'); row.className = 'awards-place';
@@ -423,7 +423,7 @@ $('awardsCeddlAdd').onclick = () => {
   let name = $('awardsCeddlName').value.trim(), anime = $('awardsCeddlAnime').value.trim();
   const picked = name.match(/^(.*) \((.*)\)$/);
   if (picked && !anime) [, name, anime] = picked;
-  if (!name) { $('awardsCeddlMsg').textContent = 'Erst den Namen der Figur eintragen.'; return; }
+  if (!name) { $('awardsCeddlMsg').textContent = 'Erst die Figur eintragen (Name oder Beschreibung).'; return; }
   $('awardsCeddlName').value = $('awardsCeddlAnime').value = '';
   changeCeddl('/awards/ceddl', { name, anime, by: personSelect.value });
 };
