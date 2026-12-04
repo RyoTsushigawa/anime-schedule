@@ -343,25 +343,45 @@ async function seasonIds() {
   return { streams, wanted };
 }
 async function loadShowInfo(request) {
-  const key = 'awardsInfo3:' + seasonSelect.value;
+  const key = 'awardsInfo4:' + seasonSelect.value;
   try {
     const kept = JSON.parse(localStorage.getItem(key) || 'null');
     if (kept && Date.now() - kept.at < 864e5) return new Map(kept.info);
   } catch {}
   const { streams, wanted } = await seasonIds();
   if (!wanted.size) return new Map();
-  const query = 'query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id coverImage { medium } genres relations { edges { relationType } } characters(sort: [ROLE, RELEVANCE], perPage: 10) { edges { role node { name { full } } } } } } }';
-  const info = new Map();
+  const query = 'query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id coverImage { medium } genres relations { edges { relationType } } characters(sort: [ROLE, RELEVANCE], perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } } } } } } }';
+  const info = new Map(), more = [];
   const ids = [...wanted.keys()];
+  const chars = edges => (edges || []).map(e => ({ name: e.node?.name?.full, role: e.role })).filter(c => c.name);
   for (let i = 0; i < ids.length; i += 50) {
     const res = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query, variables: { ids: ids.slice(i, i + 50) } }) });
     if (!res.ok) throw new Error('AniList ' + res.status);
     for (const m of (await res.json()).data?.Page?.media || []) info.set(wanted.get(m.id), {
       // AniList's PREQUEL link, or the title says so ("Blue Box Season 2"): new entries often lack the link
       genres: m.genres || [], sequel: (m.relations?.edges || []).some(e => e.relationType === 'PREQUEL') || SEQUEL_TITLE.test([wanted.get(m.id), ...(streams.status?.[m.id]?.titles || [])].join(' ')),
-      chars: (m.characters?.edges || []).map(e => ({ name: e.node?.name?.full, role: e.role })).filter(c => c.name),
+      chars: chars(m.characters?.edges),
       cover: m.coverImage?.medium || '',
     });
+    if (m.characters?.pageInfo?.hasNextPage) more.push(m.id);
+  }
+  // shows with more than 25 characters: the next pages (up to 100 per show), 20 shows per request
+  for (let page = 2; page <= 4 && more.length; page++) {
+    const batch = more.splice(0, more.length), next = [];
+    for (let i = 0; i < batch.length; i += 20) {
+      const part = batch.slice(i, i + 20);
+      const q = `query { ${part.map(id => `m${id}: Media(id: ${id}) { characters(sort: [ROLE, RELEVANCE], page: ${page}, perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } } } } }`).join(' ')} }`;
+      const res = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query: q }) });
+      if (!res.ok) break; // the first 25 per show are already there
+      const data = (await res.json()).data || {};
+      for (const id of part) {
+        const c = data['m' + id]?.characters, entry = info.get(wanted.get(id));
+        if (!c || !entry) continue;
+        entry.chars.push(...chars(c.edges));
+        if (c.pageInfo?.hasNextPage) next.push(id);
+      }
+    }
+    more.push(...next);
   }
   try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), info: [...info] })); } catch {}
   return info;
