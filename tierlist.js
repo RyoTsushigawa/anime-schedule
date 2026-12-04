@@ -251,8 +251,9 @@ async function loadCovers(shows) {
 function shownShows() {
   const visible = allTierShows();
   if (!$('tierOwn').checked) return visible;
-  const own = picks(sheet, $('tierPerson').value);
-  return visible.filter(s => own.has(s) || aniOwnKeys.has(keyOf(s)));
+  const person = $('tierPerson').value, own = picks(sheet, person);
+  // picks() is the group plan; your own Allein shows and hidden rows you watch belong on your list too
+  return visible.filter(s => own.has(s) || /^(ja|allein|vielleicht)$/i.test(String(s.votes?.[person] || '').trim()) || aniOwnKeys.has(keyOf(s)));
 }
 function draw() {
   if (!sheet) return;
