@@ -126,6 +126,27 @@
     ]
    },
    {
+    "title": "Demons' Crest",
+    "alt": "Devils' Crest",
+    "start": "2027-01-01",
+    "weekday": "fr",
+    "time": "13:00",
+    "platform": "AM",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
     "alt": "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me",
     "start": "2027-01-01",
@@ -264,6 +285,25 @@
     ]
    },
    {
+    "title": "MARRIAGETOXIN Season 2",
+    "start": "2027-01-05",
+    "weekday": "di",
+    "time": "15:00",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
     "alt": "Medaka Kuroiwa is Impervious to My Charms Season 2",
     "start": "2027-01-05",
@@ -368,6 +408,26 @@
    {
     "title": "Boukensha License wo Hakudatsu sareta Ossan dakedo, Manamusume ga Dekita node Nonbiri Jinsei wo Ouka suru",
     "alt": "I Lost My Adventurer's License, but It's Fine Because I Have an Adorable Daughter Now",
+    "start": "2027-01-07",
+    "weekday": "do",
+    "time": "16:00",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Isekai Douraku ni Akitara",
+    "alt": "Living It Up in Another World Until I Get Bored",
     "start": "2027-01-07",
     "weekday": "do",
     "time": "16:00",
@@ -518,24 +578,6 @@
      "Default",
      "Default",
      "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "CARDFIGHT!! VANGUARD Veil Lift",
-    "start": "2027-01-08",
-    "weekday": "fr",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
      "Default",
      "Default",
      "Default",
@@ -726,10 +768,48 @@
     ]
    },
    {
+    "title": "Game Sekai Tensei \"Dankatsu\": Gamer wa \"Dungeon Shuukatsu no Susume\" wo \"Hajime kara\" Play suru",
+    "alt": "Reincarnation in the Game World Dankatsu: Game Addict Plays \"Encouragement for Job Hunting in Dungeons\" from a \"New Game\"",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "18:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Peropero Sparkles",
     "start": "2027-01-09",
     "weekday": "sa",
     "time": "23:00",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "CARDFIGHT!! VANGUARD Veil Lift",
+    "start": "2027-01-09",
+    "weekday": "sa",
     "e": [
      "Default",
      "Default",
@@ -844,6 +924,27 @@
     ]
    },
    {
+    "title": "Ookami to Koushinryou MERCHANT MEETS THE WISE WOLF 2nd Season",
+    "alt": "Spice and Wolf: MERCHANT MEETS THE WISE WOLF Season 2",
+    "start": "2027-01-13",
+    "weekday": "mi",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "SAKAMOTO DAYS Season 2",
     "start": "2027-01-18",
     "weekday": "mo",
@@ -932,25 +1033,6 @@
     ]
    },
    {
-    "title": "MARRIAGETOXIN Season 2",
-    "start": "2027-01-05",
-    "weekday": "di",
-    "time": "15:00",
-    "e": [
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
     "title": "Futsutsuka na Akujo dewa Gozaimasu ga ~Suuguu Chouso Torikae Den~ Cour 2",
     "alt": "Though I Am an Inept Villainess Cour 2",
     "platform": "C",
@@ -1006,23 +1088,6 @@
     "title": "Shishite Ikiru SSS-kyuu Hunter",
     "alt": "SSS-Class Revival Hunter",
     "platform": "C",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Game Sekai Tensei \"Dankatsu\": Gamer wa \"Dungeon Shuukatsu no Susume\" wo \"Hajime kara\" Play suru",
-    "alt": "Reincarnation in the Game World Dankatsu: Game Addict Plays \"Encouragement for Job Hunting in Dungeons\" from a \"New Game\"",
     "e": [
      "Default",
      "Default",
@@ -1273,23 +1338,6 @@
     ]
    },
    {
-    "title": "Isekai Douraku ni Akitara",
-    "alt": "Living It Up in Another World Until I Get Bored",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
     "title": "Aoharu Once More",
     "e": [
      "Default",
@@ -1306,49 +1354,11 @@
     ]
    },
    {
-    "title": "Ookami to Koushinryou MERCHANT MEETS THE WISE WOLF 2nd Season",
-    "alt": "Spice and Wolf: MERCHANT MEETS THE WISE WOLF Season 2",
-    "platform": "C",
-    "e": [
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Nein",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
     "title": "Neko to Ryuu 2nd Season",
     "alt": "The Cat and the Dragon Season 2",
     "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Demons' Crest",
-    "alt": "Devils' Crest",
-    "start": "2027-01-01",
-    "weekday": "fr",
-    "time": "13:00",
-    "e": [
-     "Default",
+     "Ja",
      "Default",
      "Default",
      "Default",
