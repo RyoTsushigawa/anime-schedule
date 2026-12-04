@@ -25,6 +25,7 @@ open ports.
 | `/abwesend add / remove / list / schichtplan` | Planned absences (`person` optional = yourself, `spontan`, optional `grund`), single-day exceptions on recurring rules, and tracked Schichtpläne. Needs `DELAYS_URL` and `DELAYS_KEY` | Everyone |
 | **Abwesend eintragen** (right-click or long-press a message › Apps) | Enters whoever wrote the message as away (or `spontan da`), reading simple cues like `morgen`, weekdays, `erst ab 21 Uhr`, `ab 20:30 weg` or `spontan`/`vielleicht`. Private reply with **↩ Rückgängig** and a today/tomorrow switch | Everyone |
 | **Heute raus** (button under the daily 09:00 post, sent by the bot) | Enters whoever clicks as away today, whole day. Private reply with **↩ Rückgängig**; an older day's post only says so | Everyone |
+| **Später da** / **Früher weg** (buttons next to Heute raus) | Private reply with today's show times ("ab 20:30 da" / "ab 21:00 weg"; the first show is left out, that's Heute raus). The picked time enters whoever clicks as away until / from then, with **↩ Rückgängig** | Everyone |
 | **Als Schichtplan merken** (right-click or long-press a message › Apps) | Follows someone's edited work plan message live on every edit (`messageUpdate`) plus a daily 08:30 safety check. Only changes absences it entered itself | Everyone |
 | `/info user / role / server` | Information about members, roles, the server | Everyone |
 | `/tools clear / slowmode / echo` | Delete messages, set slowmode, send a message as the bot | Manage Messages |
@@ -374,7 +375,10 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
 
-## v8.7: ping when a day changes
+## v8.7: ping when a day changes, Später da / Früher weg
+
+The daily 09:00 post gets two more buttons next to "Heute raus": **Später da** and **Früher weg**. Each answers privately with today's show times; one click enters you as away until that time or from it on. The post only carries the buttons once the bot PC has fetched this version (as with Heute raus before).
+
 
 `/tagesbefehle ping kanal:#channel` (needs `/tagesbefehle an`): when the shows in today's plan change (a time or a show added, moved or removed), the bot posts one short line in that channel, e.g. "@Donnerstag bearbeitet". It pings a role named like the day (Montag, Dienstag, …; case doesn't matter); without such a role the day is just written. The role must be mentionable, or the bot needs "Mention @everyone, @here and All Roles". Nothing else pings: not other days, not absences or notes, not a new week.
 
