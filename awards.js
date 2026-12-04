@@ -135,6 +135,44 @@ function resultsText() {
   return [(isYearly() ? '🏆 Jahres-Awards · ' : '🏆 Seasonal Anime Awards · ') + seasonName(), ...lines].join('\n');
 }
 
+// the result as a picture for Discord: one card per category with the winner, its show's cover and the points
+const winnerCover = w => showInfo.get(w)?.cover || showInfo.get(w.match(/\(([^()]+)\)$/)?.[1])?.cover || showInfo.get(w.split(' – ')[0])?.cover || '';
+const loadCover = src => new Promise(done => {
+  if (!src) return done(null);
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.onload = () => done(img); img.onerror = () => done(null); img.src = src;
+});
+async function resultsPicture(rows, heading) {
+  const COLS = 3, CW = 340, CH = 118, GAP = 10, PAD = 16, TOP = 60, COVER_W = 64;
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = PAD * 2 + COLS * CW + (COLS - 1) * GAP;
+  c.height = TOP + Math.ceil(rows.length / COLS) * (CH + GAP) - GAP + PAD;
+  x.fillStyle = '#16171b'; x.fillRect(0, 0, c.width, c.height);
+  x.textBaseline = 'top'; x.fillStyle = '#e8e8ec'; x.font = '700 24px system-ui, sans-serif';
+  x.fillText(heading, PAD, 20, c.width - PAD * 2);
+  const covers = await Promise.all(rows.map(r => loadCover(r.cover)));
+  // at most `max` lines of text in `width`, the last one cut with …
+  const wrap = (text, width, max) => {
+    const lines = [];
+    for (const w of text.split(' ')) { const last = lines.at(-1); if (last !== undefined && x.measureText(last + ' ' + w).width <= width) lines[lines.length - 1] = last + ' ' + w; else lines.push(w); }
+    if (lines.length > max) { lines.length = max; let l = lines[max - 1]; while (l && x.measureText(l + '…').width > width) l = l.slice(0, -1); lines[max - 1] = l + '…'; }
+    return lines;
+  };
+  rows.forEach((r, i) => {
+    const cx = PAD + (i % COLS) * (CW + GAP), cy = TOP + Math.floor(i / COLS) * (CH + GAP);
+    x.fillStyle = '#22242a'; x.beginPath(); x.roundRect(cx, cy, CW, CH, 10); x.fill();
+    const img = covers[i], tx = cx + 12 + (img ? COVER_W + 12 : 0), tw = CW - (tx - cx) - 12;
+    if (img) { x.save(); x.beginPath(); x.roundRect(cx + 10, cy + 10, COVER_W, CH - 20, 6); x.clip(); x.drawImage(img, cx + 10, cy + 10, COVER_W, CH - 20); x.restore(); }
+    x.fillStyle = '#9a9ca6'; x.font = '600 12px system-ui, sans-serif';
+    x.fillText(wrap(r.label.toUpperCase(), tw, 1)[0], tx, cy + 12);
+    x.fillStyle = '#f2f2f5'; x.font = '700 15px system-ui, sans-serif';
+    wrap(r.winner, tw, 3).forEach((l, j) => x.fillText(l, tx, cy + 32 + j * 19));
+    x.fillStyle = '#e2b93b'; x.font = '700 12px system-ui, sans-serif';
+    x.fillText(r.points + ' Punkte', tx, cy + CH - 22);
+  });
+  return new Promise(done => c.toBlob(done, 'image/png'));
+}
+
 function updateAwardsCopy() {
   const cats = allCategories();
   copyButton.disabled = revealed() ? false : !ballotSummary().length;
@@ -753,6 +791,18 @@ personSelect.onchange = () => {
 };
 
 copyButton.onclick = async () => {
+  // after "Auflösen": the result as a picture; if the browser can't copy images, the text as before
+  if (revealed()) {
+    const rows = awardsResults(shared?.ballots).filter(r => r.ranked.length).map(r => { const winner = winnersOf(r).join(' / '); return { label: r.label, winner, points: r.top, cover: winnerCover(winnersOf(r)[0]) }; });
+    if (rows.length) {
+      awardsStatus.textContent = 'Bild wird erstellt …';
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': resultsPicture(rows, (isYearly() ? 'Jahres-Awards · ' : 'Seasonal Anime Awards · ') + seasonName()) })]);
+        awardsStatus.textContent = 'Ergebnis als Bild kopiert. Einfach in Discord einfügen (Strg+V).';
+        return;
+      } catch { awardsStatus.textContent = ''; }
+    }
+  }
   const text = revealed() ? resultsText()
     : [(isYearly() ? 'Jahres-Awards · ' : 'Seasonal Anime Awards · ') + seasonName() + ' · ' + personSelect.value, ...ballotSummary()].join('\n');
   const request = seasonRequest;
