@@ -48,7 +48,7 @@ const SITE_FEATURES = [
     'Abwesenheiten der geplanten Woche automatisch berücksichtigen',
   ]],
   ['Anime Wrapped', ['Season-Wrapped', 'Jahres-Wrapped', 'Ganze Gruppe', '„Wer ist wer?“', 'Karte als Bild speichern', 'Essen zur Season', 'Börse und Awards im Rückblick']],
-  ['Tier-Liste & Awards', ['Tier-Liste mit „Für Discord kopieren“', 'Awards mit 22 Kategorien wie bei den Crunchyroll Awards', 'Eurovision-Punkte: 12, 10 und 8 pro Kategorie',
+  ['Tier-Liste & Awards', ['Tier-Liste mit „Für Discord kopieren“', 'Awards mit 23 Kategorien wie bei den Crunchyroll Awards', 'Eurovision-Punkte: 12, 10 und 8 pro Kategorie',
     'Nominierte durchsuchen (auch Figuren von AniList)', 'Ceddl of the Year: Kandidaten über die Season sammeln', 'Geheime Gruppenabstimmung mit „Auflösen“',
     'Abstimmungsschluss zum Start der nächsten Season', 'Kategorien bewusst auslassen', 'Bestes Opening / Ending: die Songs der Season zur Wahl (AnimeThemes)', 'Openings und Endings vorher anhören, als Playlist',
     'Punktevergabe-Show: Wertung für Wertung, „… und unsere 12 Punkte gehen an …“', 'Ruhmeshalle']],

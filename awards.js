@@ -1,5 +1,5 @@
 'use strict';
-// Seasonal Anime Awards: 22 categories like the Crunchyroll Anime Awards, Eurovision points (12, 10, 8 for
+// Seasonal Anime Awards: 23 categories like the Crunchyroll Anime Awards, Eurovision points (12, 10, 8 for
 // three places per category), a Ceddl of the Year from candidates collected over the season. With the votes helper
 // (config.json previewVotesUrl, workers/season-votes) the ballots are shared and stay secret until someone
 // presses "Auflösen"; then everyone sees the winners and voting closes. Without it, the ballot stays in this
@@ -15,7 +15,7 @@ const AWARD_GROUPS = [
   ['Genres', [['action', 'Bester Action-Anime', 'genre:Action'], ['comedy', 'Beste Comedy', 'genre:Comedy'], ['romance', 'Beste Romanze', 'genre:Romance'],
     ['drama', 'Bestes Drama', 'genre:Drama'], ['fantasy', 'Bestes Fantasy / Isekai', 'genre:Fantasy'], ['sliceoflife', 'Bestes Slice of Life', 'genre:Slice of Life']]],
   ['Figuren', [['protagonist', 'Beste Hauptfigur', 'char:MAIN'], ['supporting', 'Beste Nebenfigur', 'char:SUPPORTING'],
-    ['villain', 'Bester Bösewicht', 'char'], ['couple', 'Bestes Paar', 'couple']]],
+    ['villain', 'Bester Bösewicht', 'char'], ['couple', 'Bestes Paar', 'couple'], ['waifu', 'Best Waifu', 'char']]],
   ['Handwerk', [['animation', 'Beste Animation'], ['soundtrack', 'Bester Soundtrack'], ['design', 'Bestes Charakterdesign'],
     ['fight', 'Beste Kampfszene'], ['opening', 'Bestes Opening', 'theme:OP'], ['ending', 'Bestes Ending', 'theme:ED']]],
   ['Ceddl of the Year', [['ceddl', 'Ceddl of the Year', 'ceddl']]],

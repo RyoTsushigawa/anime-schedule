@@ -651,7 +651,7 @@ function cleanHubPreferences(value){
 // are given out; "meta:<season>" = { revealed: true, revealedAt } then shows everything and closes voting.
 // "ceddl:<season>" = [{ id, name, anime, by, at }]: the Ceddl of the Year candidates, collected over the season.
 const AWARD_CATEGORIES=['best','new','sequel','surprise','finale','action','comedy','romance','drama','fantasy','sliceoflife',
- 'protagonist','supporting','villain','couple','animation','soundtrack','design','fight','opening','ending','ceddl'];
+ 'protagonist','supporting','villain','couple','waifu','animation','soundtrack','design','fight','opening','ending','ceddl'];
 const AWARD_PLACES=3,CUSTOM_AWARD_MAX=15,CUSTOM_AWARD_KINDS=['show','char','free'];
 const STOCK_SEASON=/^(Winter|Frühling|Sommer|Herbst) 20\d{2}$/;
 const AWARD_SEASON=/^(?:(Winter|Frühling|Sommer|Herbst)|Jahr) 20\d{2}$/;
