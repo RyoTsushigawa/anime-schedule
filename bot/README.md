@@ -19,12 +19,13 @@ open ports.
 | `/wheel spin / edit / list / editors` | A wheel that picks something at random with **🔄 Nochmal drehen** and **🗑️ Gewinner entfernen** buttons. One group wheel per server (admins and chosen editors edit it), plus a personal wheel for everyone | Everyone; editing the group wheel: admins and editors |
 | `/status on / off / edit / reset / show` | The bot's status shows today's next show, using today's `daily-post.json` (with weekday commands + site skips/recaps/delays as fallback before 09:00). A manual day edit takes priority | Manage Server |
 | `/heute [public]` | On-demand view of today's live schedule, active delays, absences and skipped shows (private by default) | Everyone |
-| `/tagesbefehle an · aus · jetzt · status` | `/montag` … `/sonntag` follow the site's plan by themselves (opt-in, off by default): the morning job writes `week-post.json`, the bot checks it every 10 minutes and replaces each existing weekday command's plan part. Your own text below a line `---` in a command stays. `aus zuruecksetzen:true` puts back the text from before the first sync. | Manage Server |
+| `/tagesbefehle an · aus · jetzt · status · ping` | `/montag` … `/sonntag` follow the site's plan by themselves (opt-in, off by default): the morning job writes `week-post.json`, the bot checks it every 10 minutes and replaces each existing weekday command's plan part. Your own text below a line `---` in a command stays. `aus zuruecksetzen:true` puts back the text from before the first sync. `ping kanal:#…` posts a short "@Montag bearbeitet" there when today's shows change (`ping` without a channel: off). | Manage Server |
 | `/anime <titel> [public]` | Quick lookup of German streaming links, group nickname and next episode time (`streams-de.json` + `nicknames.json`) | Everyone |
 | `/delay add / remove / list` | Today's delay (Verspätung) on the group's schedule site, with optional `merken:true` to save funny reasons and one-click Undo after adding. Needs `DELAYS_URL` and `DELAYS_KEY` | Everyone |
 | `/abwesend add / remove / list / schichtplan` | Planned absences (`person` optional = yourself, `spontan`, optional `grund`), single-day exceptions on recurring rules, and tracked Schichtpläne. Needs `DELAYS_URL` and `DELAYS_KEY` | Everyone |
 | **Abwesend eintragen** (right-click or long-press a message › Apps) | Enters whoever wrote the message as away (or `spontan da`), reading simple cues like `morgen`, weekdays, `erst ab 21 Uhr`, `ab 20:30 weg` or `spontan`/`vielleicht`. Private reply with **↩ Rückgängig** and a today/tomorrow switch | Everyone |
 | **Heute raus** (button under the daily 09:00 post, sent by the bot) | Enters whoever clicks as away today, whole day. Private reply with **↩ Rückgängig**; an older day's post only says so | Everyone |
+| **Später da** / **Früher weg** (buttons next to Heute raus) | Private reply with today's show times ("ab 20:30 da" / "ab 21:00 weg"; the first show is left out, that's Heute raus). The picked time enters whoever clicks as away until / from then, with **↩ Rückgängig** | Everyone |
 | **Als Schichtplan merken** (right-click or long-press a message › Apps) | Follows someone's edited work plan message live on every edit (`messageUpdate`) plus a daily 08:30 safety check. Only changes absences it entered itself | Everyone |
 | `/info user / role / server` | Information about members, roles, the server | Everyone |
 | `/tools clear / slowmode / echo` | Delete messages, set slowmode, send a message as the bot | Manage Messages |
@@ -373,6 +374,20 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - The site's own daily Schichtplan job on GitHub is gone; the bot is the one place that reads work plans. It reads them with the site job's newer text reader (a day listed without its own time takes the next time in the sentence).
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
+
+## v8.7: ping when a day changes, Später da / Früher weg
+
+The daily 09:00 post gets two more buttons next to "Heute raus": **Später da** and **Früher weg**. Each answers privately with today's show times; one click enters you as away until that time or from it on. The post only carries the buttons once the bot PC has fetched this version (as with Heute raus before).
+
+
+`/tagesbefehle ping kanal:#channel` (needs `/tagesbefehle an`): when the shows in today's plan change (a time or a show added, moved or removed), the bot posts one short line in that channel, e.g. "@Donnerstag bearbeitet". It pings a role named like the day (Montag, Dienstag, …; case doesn't matter); without such a role the day is just written. The role must be mentionable, or the bot needs "Mention @everyone, @here and All Roles". Nothing else pings: not other days, not absences or notes, not a new week.
+
+## v8.6.1: steadier Discord connection
+
+- After a reboot the bot waits (up to 5 minutes) until Discord is reachable instead of failing the login and restarting over and over. Before, a slow network at boot could also start it without Message Content.
+- If Discord ends the connection for good (token reset, intent switched off), the bot exits and pm2 restarts it. Before, it stayed offline while pm2 showed it as running.
+- Lost connections, reconnects and replayed events show in `pm2 logs custom-commands`.
+- With `SIGNAL_CHANNEL`: after a fresh reconnect the bot reads the plan again at once, so signals sent while it was offline aren't missed for up to an hour.
 
 ## v8.5.1: everyone in the Guckplan
 

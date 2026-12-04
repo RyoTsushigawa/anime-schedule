@@ -302,6 +302,8 @@ export default [{
 				now: () => { loadDelays(true); loadDailyPost(true); },
 				later: () => loadStatusMetadata(true)
 			}));
+			// A new session (not a resume) misses the signals sent while the bot was offline
+			ctx.client.on('shardReady', () => { loadDelays(true); loadDailyPost(true); loadStatusMetadata(true); });
 			console.log('Listening for schedule changes in the signal channel');
 		}
 	},

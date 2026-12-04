@@ -5,7 +5,7 @@
 // When the writer's Discord name doesn't match a name of the group, the group's names come as buttons.
 import { ApplicationCommandType, ButtonStyle, ComponentType, MessageFlags, PermissionFlagsBits } from 'discord.js';
 import { knownPeople, markAway, markBack, personFor, rememberPerson, whoIs } from './absent.js';
-import { parseDay, todayKey } from './status.js';
+import { parseDay, todayKey, todaysShows } from './status.js';
 
 export { personFor };
 
@@ -141,6 +141,21 @@ async function dailyAway(interaction, day) {
 	} catch (e) { await interaction.editReply({ ...quiet, content: `Nicht gespeichert: ${e.message}` }); }
 }
 
+// "Später da" / "Früher weg" under the daily post: today's show times to pick from. The first show is left out
+// (from it on is the whole evening, that's "Heute raus"). → [{ label, tok }] with the time token for enter().
+export function timeChoices(shows, kind) {
+	const times = [...new Set(shows.map(s => s.time))].sort().slice(1, 26);
+	return times.map(t => ({ label: kind === 'later' ? `ab ${t} da` : `ab ${t} weg`, tok: encodeTime(kind === 'early' ? t : null, kind === 'later' ? t : null, false) }));
+}
+
+async function dailyTimes(interaction, kind, day) {
+	if (day !== todayKey()) return interaction.reply({ ...quiet, flags: MessageFlags.Ephemeral, content: `Dieser Tagesplan ist von ${label(day)}. Für heute den neuen Post nehmen oder /abwesend.` });
+	const choices = timeChoices(todaysShows(), kind);
+	if (!choices.length) return interaction.reply({ ...quiet, flags: MessageFlags.Ephemeral, content: 'Heute gibt es dafür keine passende Uhrzeit im Plan. Sonst /abwesend nehmen.' });
+	return interaction.reply({ ...quiet, flags: MessageFlags.Ephemeral, content: kind === 'later' ? 'Ab wann bist du heute da?' : 'Ab wann bist du heute weg?',
+		components: buttons(choices.map(c => button(`${PREFIX}at:${day}:${c.tok}`, c.label))) });
+}
+
 export default [{
 	data: { name: 'Abwesend eintragen', type: ApplicationCommandType.Message },
 	buttonPrefix: PREFIX,
@@ -167,8 +182,20 @@ export default [{
 		const action = parts[1];
 		// "Heute raus" under the daily post: enters whoever clicks, answered only for them (the post stays as it is)
 		if (action === 'daily') return dailyAway(interaction, parts[2]);
+		if (action === 'later' || action === 'early') return dailyTimes(interaction, action, parts[2]);
 		await interaction.deferUpdate();
 		try {
+			// a time picked after "Später da" / "Früher weg": whoever clicks, today (the group's names if unclear)
+			if (action === 'at') {
+				const [, , day, timeTok] = parts;
+				if (day !== todayKey()) return await interaction.editReply({ ...quiet, content: `Das war für ${label(day)}. Für heute den neuen Post nehmen oder /abwesend.`, components: [] });
+				const { from, until } = decodeTime(timeTok);
+				const people = await knownPeople();
+				const person = whoIs(people, interaction.user, interaction.member);
+				if (!person) return await interaction.editReply({ ...quiet, content: people.length ? `Wer bist du? Für heute ${from ? `ab ${from} weg` : `erst ab ${until} da`}:` : 'Die Namen der Gruppe ließen sich gerade nicht laden. Gleich nochmal versuchen oder /abwesend nehmen.',
+					components: buttons(people.slice(0, 25).map(p => button(`${PREFIX}who:${interaction.user.id}:${day}:${timeTok}:${p}`, p))) });
+				return await interaction.editReply(await enter(person, day, from, until));
+			}
 			// who: the picked name is remembered for that Discord account (pick: buttons from before 8.5)
 			if (action === 'who' || action === 'pick') {
 				if (action === 'who') { const [id] = parts.splice(2, 1); rememberPerson(id, parts.slice(4).join(':')); }

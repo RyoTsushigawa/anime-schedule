@@ -18,7 +18,7 @@ globalThis.fetch = async (url, options = {}) => {
   throw new Error('unexpected ' + u);
 };
 const { seasonKeys, knownPeople } = await import('../features/absent.js');
-const { personFor, default: [feature] } = await import('../features/absent-message.js');
+const { personFor, timeChoices, default: [feature] } = await import('../features/absent-message.js');
 const { todayKey } = await import('../features/status.js');
 const { rmSync } = await import('node:fs');
 test.after(() => rmSync(new URL('../people-ids.json', import.meta.url), { force: true }));
@@ -113,4 +113,18 @@ test('/settings check names line: who has no Discord ID saved yet', async () => 
   const line = await namesLine();
   assert.match(line, /linked to a Discord ID · not yet: .*Terra/);
   assert.doesNotMatch(line.split('not yet:')[1], /Matthias/);
+});
+test('"Später da" / "Früher weg": today\'s show times without the first, then whoever picks is entered', async () => {
+  const shows = [{ time: '19:00' }, { time: '20:30' }, { time: '20:00' }, { time: '20:00' }];
+  assert.deepEqual(timeChoices(shows, 'later'), [{ label: 'ab 20:00 da', tok: 'u2000' }, { label: 'ab 20:30 da', tok: 'u2030' }]);
+  assert.deepEqual(timeChoices(shows, 'early').map(c => c.tok), ['f2000', 'f2030']);
+  assert.deepEqual(timeChoices([{ time: '19:00' }], 'later'), [], 'one show: nothing to pick, that\'s "Heute raus"');
+  const day = todayKey();
+  const i = { ...interaction(), customId: `absmsg:at:${day}:u2030`, user: { username: 'bellyboy', globalName: 'Belly' }, member: { displayName: 'Belly' } };
+  await feature.button(i);
+  assert.ok(saved.at(-1).absent.some(x => x.day === day && x.people.includes('Belly') && x.until === '20:30'), 'Belly away until 20:30');
+  assert.match(i.replies.at(-1).content, /Belly\*\* ist abwesend: heute, .* bis 20:30/);
+  const stranger = { ...interaction(), customId: `absmsg:at:${day}:f2100`, user: { id: '9', username: 'x' }, member: { displayName: 'Nobody' } };
+  await feature.button(stranger);
+  assert.match(stranger.replies.at(-1).content, /Wer bist du\? Für heute ab 21:00 weg/);
 });
