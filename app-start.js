@@ -170,7 +170,7 @@ const fresh = PATCH_NOTES.filter(n => !seen || n.id > seen);
 if (fresh.length && !document.querySelector('dialog[open]')) showNotes(fresh);
 }
 // N39 Datenstand: when each source was last updated, and whether a saved copy is in use
-const ago = time => { if (!time) return 'unbekannt'; const d = new Date(time); return `${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`; };
+const ago = time => { if (!time) return 'unbekannt'; const d = new Date(time); return `${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}, ${clockHM.format(d)}`; };
 // Save only these explicit editors; the shortcut never marks episodes or submits other dialogs.
 document.addEventListener('keydown', event => {
 if (event.defaultPrevented || event.repeat || event.isComposing || event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.altKey) return;
@@ -298,7 +298,7 @@ function scheduleInboxEntries(days) {
     const key = norm(row.show.romaji || title);
     const at = row.watchAt ?? row.plannedAt;
     const time = !row.pause && Number.isFinite(at)
-      ? new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '';
+      ? clockHM.format(new Date(at)) : '';
     return [[key, { title, day: isoDay(day.date), time, paused: !!row.pause }]];
   })));
 }

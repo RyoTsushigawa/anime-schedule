@@ -8,9 +8,9 @@ name: Check the site
 on:
   pull_request:
     branches: [main]
-    # not for changes that can't affect the Plan: the Discord bot, the Masterset tracker, the Gegner-Scout,
+    # not for changes that can't affect the Plan: the Discord bot, the Gegner-Scout,
     # the ranker, the chronicle and backup data, docs and notes
-    paths-ignore: ['bot/**', 'masterset/**', 'scout*', 'ranker/**', 'chronicle/**', 'backup/**', 'docs/**', '**/*.md']
+    paths-ignore: ['bot/**', 'scout*', 'ranker/**', 'chronicle/**', 'backup/**', 'docs/**', '**/*.md']
   workflow_dispatch:
 
 permissions:
