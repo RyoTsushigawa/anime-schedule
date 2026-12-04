@@ -149,6 +149,11 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
   byId('awardsCeddlAdd').click(); await tick();
   assert.match(byId('awardsCeddlList').textContent, /Anya Forger/);
   assert.deepEqual([...byId('awardsList-ceddl').options].map(o => o.value), ['Anya Forger (Spy x Family)']);
+  // the ballot's Ceddl place is free text with the candidates as suggestions (characters without a name too)
+  const ceddlField = document.querySelector('[data-category="ceddl"] .awards-place input');
+  assert.equal(ceddlField?.getAttribute('list'), 'awardsList-ceddl');
+  ceddlField.value = 'Der Busfahrer aus Folge 3'; ceddlField.dispatchEvent(new window.Event('input', { bubbles: true })); ceddlField.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(ceddlField.classList.contains('bad'), false);
   await vote('Marvin', ['The Alpha', 'Beta EN', 'Gamma EN']);
   await vote('Ryo', ['The Alpha', 'Gamma EN']);
   await vote('Mia', ['Beta EN', 'The Alpha']);
