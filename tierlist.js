@@ -83,8 +83,11 @@ function seasonalAniMedia(entries, tab) {
     return [media];
   });
 }
+// a hidden row is only tidied out of the group plan: it still counts as watched when someone has more than
+// Nein/Default there (Ja, Allein, …); same rule in awards.js and tierlist.js
+const watchedShow = show => !show.hidden || Object.values(show.votes || {}).some(v => v && !/^(nein|default)$/i.test(String(v).trim()));
 function mergeSeasonalShows(planShows, media) {
-  const combined=planShows.filter(show=>!show.hidden).slice();
+  const combined=planShows.filter(watchedShow).slice();
   const normalized=new Map();
   for(const show of combined) for(const name of [show.romaji,show.english]){
     const key=norm(name);if(key&&!normalized.has(key))normalized.set(key,show);
@@ -223,7 +226,7 @@ async function loadSeason() {
   picked=null;
   loadTiers();
   draw();
-  loadCovers(sheet.shows.filter(s => !s.hidden)).then(draw, () => {});
+  loadCovers(sheet.shows.filter(watchedShow)).then(draw, () => {});
   loadPersonAni();
 }
 // covers from AniList: known IDs from streams-de.json first, the rest by title search

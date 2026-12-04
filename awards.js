@@ -768,11 +768,11 @@ async function loadAwardsSeason(tab) {
       rawPeople = plan.people || [];
     }
     if (request !== seasonRequest) return;
-    const titles = shows.filter(show => !show.hidden)
+    const titles = shows.filter(show => !show.hidden || Object.values(show.votes || {}).some(v => v && !/^(nein|default)$/i.test(String(v).trim())))
       .map(show => [norm(show.romaji || show.english), show.english || show.romaji])
       .filter(([key]) => key)
       .sort((a, b) => a[1].localeCompare(b[1], 'de'));
-    nominees = new Map(titles);
+    nominees = new Map(titles); // hidden rows count when someone watched them (Ja, Allein, …), as in tierlist.js
     people = [...new Set(voters(rawPeople))];
     personSelect.replaceChildren(...people.map(name => new Option(name, name)));
     if (people.includes(wanted)) personSelect.value = wanted;

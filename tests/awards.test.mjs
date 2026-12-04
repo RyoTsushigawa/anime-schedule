@@ -26,7 +26,7 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     if (failLoad) return Promise.reject(new Error('offline'));
     const plan = {
       people: ['Ryo', 'Mia'],
-      shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }, { romaji: 'Hidden', hidden: true }]
+      shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }, { romaji: 'Hidden', hidden: true, votes: { Marvin: 'Nein', Mia: 'Default' } }, { romaji: 'Solo', english: 'Solo EN', hidden: true, votes: { Rei: 'Allein' } }]
     };
     if (tab === tabs[0]) return plan;
     return new Promise(resolve => { completeOldRequest = () => resolve(plan); });
@@ -53,10 +53,10 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
   // 23 categories in groups, three places each; the choices are the visible shows
   assert.equal(byId('awardsBallot').querySelectorAll('fieldset').length, 23);
   assert.equal(byId('awardsBallot').querySelectorAll('[data-category="best"] .awards-points').length, 3);
-  assert.deepEqual([...byId('awardsList-show').options].map(o => o.value), ['Beta EN', 'The Alpha']);
+  assert.deepEqual([...byId('awardsList-show').options].map(o => o.value), ['Beta EN', 'Solo EN', 'The Alpha'], 'hidden rows someone watched (Allein) count, all-Nein ones not');
   change(place('best'), 'The Alpha');
   // a dropdown of the eligible shows only; a show already on another place is not taken
-  assert.deepEqual([...place('best', 1).options].map(o => o.value), ['', 'Beta EN', 'The Alpha']);
+  assert.deepEqual([...place('best', 1).options].map(o => o.value), ['', 'Beta EN', 'Solo EN', 'The Alpha']);
   change(place('best', 1), 'The Alpha');
   assert.ok(place('best', 1).classList.contains('bad'));
   change(place('best', 1), 'Beta EN');
