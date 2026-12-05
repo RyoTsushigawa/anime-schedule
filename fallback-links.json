@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-05T07:51:07.491Z",
+ "generated": "2026-12-05T22:26:38.107Z",
  "byAnilist": {
   "235": {
    "title": "Meitantei Conan",
@@ -712,6 +712,10 @@
    "subsplease": "https://subsplease.org/shows/cardfight-vanguard-overdress",
    "aniworld": "https://aniworld.to/anime/stream/cardfight-vanguard-overdress"
   },
+  "214537": {
+   "title": "CARDFIGHT!! VANGUARD Veil Lift",
+   "malId": null
+  },
   "214593": {
    "title": "Yusanchi! from Yu-hachi",
    "malId": 64717
@@ -793,6 +797,10 @@
   "219866": {
    "title": "Isekai Douraku ni Akitara",
    "malId": 65437
+  },
+  "220004": {
+   "title": "Josemaru",
+   "malId": 64744
   }
  }
 }
