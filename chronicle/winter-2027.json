@@ -87,6 +87,27 @@
     ]
    },
    {
+    "title": "Demons' Crest",
+    "alt": "Devils' Crest",
+    "start": "2026-11-06",
+    "weekday": "fr",
+    "time": "13:00",
+    "platform": "AM",
+    "e": [
+     "Allein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Majutsu wo Kiwamete Tabi ni Deta Tensei Elf, Moteamashita Jumyou de Ikeru Densetsu to Naru",
     "alt": "The Reincarnated Elf Left on a Journey to Master His Magic and With His Extra Lifespan Became a Living Legend",
     "start": "2026-12-30",
@@ -117,27 +138,6 @@
      "Default",
      "Default",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Demons' Crest",
-    "alt": "Devils' Crest",
-    "start": "2027-01-01",
-    "weekday": "fr",
-    "time": "13:00",
-    "platform": "AM",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
      "Default",
      "Default",
      "Default",
@@ -198,6 +198,46 @@
      "Default",
      "Default",
      "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Doukyo Shiteiru Kensei no Onna Shishou ga Kawaisugite Mainichi Shiawase desu",
+    "alt": "My Sword Saint Master Is Too Cute to Live With!",
+    "start": "2027-01-03",
+    "weekday": "so",
+    "time": "17:05",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Vielleicht",
+     "Default"
+    ]
+   },
+   {
+    "title": "Arafoo Kenja no Isekai Seikatsu Nikki",
+    "alt": "The Diary of a Middle-Aged Sage's Carefree Life in Another World",
+    "start": "2027-01-04",
+    "weekday": "mo",
+    "time": "13:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
      "Default",
      "Default",
      "Default",
@@ -268,33 +308,15 @@
    {
     "title": "Mera × Death: Shinigami to Boku no Ijou na Koi",
     "alt": "Mera × Death: The Strange Love Between Me and the Reaper",
-    "start": "2027-01-04",
-    "weekday": "mo",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "MARRIAGETOXIN Season 2",
     "start": "2027-01-05",
     "weekday": "di",
-    "time": "15:00",
+    "time": "14:00",
     "e": [
-     "Ja",
      "Default",
      "Default",
      "Default",
-     "Ja",
+     "Default",
+     "Default",
      "Default",
      "Default",
      "Default",
@@ -372,6 +394,25 @@
     "weekday": "do",
     "time": "13:25",
     "platform": "C",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tsugumi Project",
+    "start": "2027-01-07",
+    "weekday": "do",
+    "time": "15:30",
     "e": [
      "Default",
      "Default",
@@ -924,6 +965,26 @@
     ]
    },
    {
+    "title": "Giant Ojou-sama",
+    "alt": "GIANT OJOSAMA",
+    "start": "2027-01-11",
+    "weekday": "mo",
+    "time": "17:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Ookami to Koushinryou MERCHANT MEETS THE WISE WOLF 2nd Season",
     "alt": "Spice and Wolf: MERCHANT MEETS THE WISE WOLF Season 2",
     "start": "2027-01-13",
@@ -961,6 +1022,42 @@
      "Default",
      "Default",
      "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Genso Suikoden",
+    "alt": "Suikoden: The Anime",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "MARRIAGETOXIN Season 2",
+    "start": "2027-01-05",
+    "weekday": "di",
+    "time": "15:00",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
      "Default"
     ]
    },
@@ -1051,23 +1148,6 @@
     ]
    },
    {
-    "title": "Doukyo Shiteiru Kensei no Onna Shishou ga Kawaisugite Mainichi Shiawase desu",
-    "alt": "My Sword Saint Master Is Too Cute to Live With!",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Vielleicht",
-     "Default"
-    ]
-   },
-   {
     "title": "Sudachi no Maoujou",
     "alt": "The Fledgling Demon Lord's Starter Shop",
     "e": [
@@ -1094,40 +1174,6 @@
      "Default",
      "Default",
      "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Giant Ojou-sama",
-    "alt": "GIANT OJOSAMA",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Arafoo Kenja no Isekai Seikatsu Nikki",
-    "alt": "The Diary of a Middle-Aged Sage's Carefree Life in Another World",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Ja",
      "Default",
      "Default",
      "Default",
@@ -1305,22 +1351,6 @@
     ]
    },
    {
-    "title": "Tsugumi Project",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
     "title": "Nabe ni Dangan wo Ukenagara",
     "alt": "Getting Shots on a Frying Pan",
     "e": [
@@ -1359,23 +1389,6 @@
     "platform": "C",
     "e": [
      "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Genso Suikoden",
-    "alt": "Suikoden: The Anime",
-    "e": [
-     "Default",
      "Default",
      "Default",
      "Default",
