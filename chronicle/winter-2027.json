@@ -326,6 +326,25 @@
     ]
    },
    {
+    "title": "MARRIAGETOXIN Season 2",
+    "start": "2027-01-05",
+    "weekday": "di",
+    "time": "15:00",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
     "alt": "Medaka Kuroiwa is Impervious to My Charms Season 2",
     "start": "2027-01-05",
@@ -614,7 +633,7 @@
     "weekday": "fr",
     "time": "17:23",
     "e": [
-     "Default",
+     "Ja",
      "Default",
      "Default",
      "Default",
@@ -1034,25 +1053,6 @@
      "Default",
      "Default",
      "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "MARRIAGETOXIN Season 2",
-    "start": "2027-01-05",
-    "weekday": "di",
-    "time": "15:00",
-    "e": [
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Ja",
      "Default",
      "Default",
      "Default",
