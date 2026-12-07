@@ -11,6 +11,7 @@
 - **Keep the votes helper on the Cloudflare free plan** (Workers KV: 1,000 writes and 1,000 lists a day). No polling of the helper; anything a page asks again only on demand or after many minutes.
 - Buttons (now and in future): their content (text, icon or both) is always centred, horizontally and vertically. Use the existing button classes (`.pill`, `.round`, `.icon`, `.club-button`, `.header-nav-link`), which centre by default (style.css); a new kind of button gets the same centring. Pretty and consistent everywhere.
 - Keep parts separate: Plan-only styles go in `plan.css`, never `style.css` (shared by every page); a tool page's styles go in its own CSS file.
+- Check every style edit on its own, in the part it belongs to: a `plan.css` change on the Plan (its views, menus and dialogs), a tool page's CSS on that page, and a `style.css` change on every page that loads it, since it reaches all of them. A style edit is not done until each affected part has been looked at and nothing else changed.
 - For substantive appearance changes, show accurate component-level before/after mockups grounded in the actual UI before implementation.
 
 See [README.md](README.md) for deployment and infrastructure details. Make changes on branches, validate appropriately and use PRs.
