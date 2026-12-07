@@ -23,3 +23,16 @@ test('only a change to the shows of today pings', () => {
   assert.deepEqual(editedDays(before, { ...before, '2026-12-03': '19:00 A\n20:30 B' }, '2026-12-03'), ['donnerstag']);
   assert.deepEqual(editedDays({}, before, '2026-12-03'), [], 'first read: nothing to compare');
 });
+test('with SIGNAL_CHANNEL, the weekday commands listen for the signal; without it, nothing is added', async () => {
+  const [feature] = (await import('../features/week-commands.js')).default;
+  const listeners = [];
+  const client = { on: (event, fn) => listeners.push([event, fn]) };
+  delete process.env.SIGNAL_CHANNEL;
+  feature.init({ client });
+  assert.equal(listeners.length, 0);
+  process.env.SIGNAL_CHANNEL = '123';
+  feature.init({ client });
+  delete process.env.SIGNAL_CHANNEL;
+  assert.equal(listeners[0][0], 'messageCreate');
+  assert.equal(listeners[0][1]({ channelId: '999', webhookId: 'w' }), false, 'another channel is ignored');
+});
