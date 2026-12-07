@@ -25,7 +25,7 @@ function countedKv(seed={}){
   getWithMetadata:async key=>{counts.getWithMetadata++;return {value:data.has(key)?data.get(key):null,metadata:meta.get(key)??null};},
   put:async(key,value,opts)=>{counts.put++;data.set(key,value);if(opts?.metadata)meta.set(key,opts.metadata);},
   delete:async key=>{counts.delete++;data.delete(key);meta.delete(key);},
-  list:async({prefix})=>{
+  list:async({prefix=''}={})=>{
    counts.list++;
    return {
     keys:[...data.keys()].filter(k=>k.startsWith(prefix)).map(name=>meta.has(name)?{name,metadata:meta.get(name)}:{name}),
@@ -254,4 +254,26 @@ test('DO stays online when legacy KV returns 429 and retries migration once KV r
  assert.equal((await call(kvFreeEnv,'/board')).status,200);
  assert.equal((await call(kvFreeEnv,'/board',{person:'Rei',text:'Ganz ohne KV',until:'week'})).status,200);
  assert.equal((await call(kvFreeEnv,'/board')).body.notes.length,1);
+});
+
+test('the daily timer copies every ledger record never read since the move, once, and reports it',async()=>{
+ const legacy=countedKv({
+  'stock:Herbst 2026:Rei':JSON.stringify({person:'Rei',cash:900}),
+  'profile:Blue':{value:'1',metadata:{title:'Blau'}},
+  'notify:Rei':JSON.stringify({on:true}),
+  'vote:Herbst 2026:Rei':'not a ledger record'
+ });
+ const env={SITE_ORIGIN:origin,AWARDS:legacy,TEST_NOW:String(Date.parse('2026-12-07T21:30:00Z'))};
+ const controls=bindLedger(env);
+ await worker.scheduled({},env);
+ assert.equal(controls.records.get('stock:Herbst 2026:Rei').value,JSON.stringify({person:'Rei',cash:900}));
+ assert.deepEqual(controls.records.get('profile:Blue').metadata,{title:'Blau'});
+ assert.ok(controls.records.has('notify:Rei'));
+ assert.ok(!controls.records.has('vote:Herbst 2026:Rei'),'non-ledger keys stay in KV');
+ const status=await call(env,'/health/kv');
+ assert.equal(status.body.kv.left,0);
+ assert.equal(status.body.kv.imported,3);
+ legacy.resetCounts();
+ await worker.scheduled({},env);
+ assert.equal(legacy.counts.list+legacy.counts.get+legacy.counts.getWithMetadata,0,'a finished sweep never touches KV again');
 });
