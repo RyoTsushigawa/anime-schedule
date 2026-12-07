@@ -267,6 +267,26 @@
     ]
    },
    {
+    "title": "Sudachi no Maoujou",
+    "alt": "The Fledgling Demon Lord's Starter Shop",
+    "start": "2027-01-04",
+    "weekday": "mo",
+    "time": "15:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Shin Oishinbo",
     "start": "2027-01-04",
     "weekday": "mo",
@@ -688,6 +708,25 @@
     ]
    },
    {
+    "title": "MURCIÉLAGO",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "14:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Kizuguchi to Houtai",
     "alt": "Wound & Bandage",
     "start": "2027-01-09",
@@ -984,6 +1023,27 @@
     ]
    },
    {
+    "title": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
+    "alt": "Red Riding Hood: A Detective Story",
+    "start": "2027-01-11",
+    "weekday": "mo",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Giant Ojou-sama",
     "alt": "GIANT OJOSAMA",
     "start": "2027-01-11",
@@ -1148,23 +1208,6 @@
     ]
    },
    {
-    "title": "Sudachi no Maoujou",
-    "alt": "The Fledgling Demon Lord's Starter Shop",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
     "title": "Shishite Ikiru SSS-kyuu Hunter",
     "alt": "SSS-Class Revival Hunter",
     "platform": "C",
@@ -1284,41 +1327,7 @@
     ]
    },
    {
-    "title": "MURCIÉLAGO",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
     "title": "Ore to Yu nii!",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
-    "alt": "Red Riding Hood: A Detective Story",
-    "platform": "C",
     "e": [
      "Default",
      "Default",
