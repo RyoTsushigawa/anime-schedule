@@ -1,32 +1,6 @@
-// Extra lines under the daily Discord post (tools/discord-daily.mjs): yesterday at the Anime-Börse, and in the two
-// weeks before a new season, who still has open votes in the Season Preview. Pure functions, tested on their own.
-import { tradingWindow, berlinDay, prevDay, seasonStart } from '../boerse-core.mjs';
-
-const pct = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(Math.round(n * 10) / 10).toLocaleString('de-DE') + ' %';
-const taler = n => (Math.round(n * 100) / 100).toLocaleString('de-DE', { maximumFractionDigits: 2 });
-
-// "📈 Börse gestern: Frieren +4,2 % (144,97) · Dandadan −36 % (70) · ausgesetzt: Dandadan"
-// Only with yesterday's close in the file (no stale numbers), for a season that is being traded.
-export function boerseLine(file, now = Date.now()) {
-  const today = berlinDay(now), yesterday = prevDay(today);
-  for (const [season, s] of Object.entries(file?.seasons || {})) {
-    if (!tradingWindow(season, now)?.open) continue;
-    const days = s.days || [], at = days.indexOf(yesterday);
-    if (at < 1) continue;
-    const moves = Object.entries(s.shows || {}).flatMap(([title, x]) => {
-      const now = x.closes?.[at], before = x.closes?.[at - 1];
-      return now > 0 && before > 0 ? [{ title, close: now, change: (now / before - 1) * 100 }] : [];
-    }).sort((a, b) => b.change - a.change || a.title.localeCompare(b.title, 'de'));
-    if (!moves.length) continue;
-    const best = moves[0], worst = moves[moves.length - 1];
-    const parts = [`${best.title} ${pct(best.change)} (${taler(best.close)})`];
-    if (worst !== best && worst.change < best.change) parts.push(`${worst.title} ${pct(worst.change)} (${taler(worst.close)})`);
-    const halted = Object.entries(s.shows || {}).filter(([, x]) => x.halted === today).map(([t]) => t);
-    if (halted.length) parts.push('heute ausgesetzt: ' + halted.join(', '));
-    return `📈 **Börse gestern:** ${parts.join(' · ')}`;
-  }
-  return '';
-}
+// Extra lines under the daily Discord post (tools/discord-daily.mjs): in the two weeks before a new season,
+// who still has open votes in the Season Preview. Pure functions, tested on their own.
+import { seasonStart } from '../boerse-core.mjs';
 
 const RESERVED = new Set(['Anime Titel', 'Eng Anime Titel', 'Wo', 'Tag', 'Uhrzeit', 'Startdatum', 'Sort', 'Slot', 'Genre', 'Studio', 'Staffel', 'Episode', 'Folgen']);
 // open Season Preview votes per voter column (empty or "Default"), from the season tab's rows (as the CSV export gives them)
