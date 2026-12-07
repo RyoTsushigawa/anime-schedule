@@ -2417,7 +2417,7 @@ const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/ima
  '/announcements','/notify-prefs','/hub-preferences','/board','/board/delete','/advent/answers',
  '/identity','/identity/check','/identity/pin-reset',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
- '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/reset']);
+ '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/reset','/health/kv']);
 const ledgerRecord = key => key==='announcements'||/^(stock|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|hub-preferences|pin|login|profile|shop|tarot):/.test(key);
 
 export class WalletLedger {
@@ -2633,7 +2633,29 @@ export class WalletLedger {
     throw error;
    }
   };
-  const response=await handler.fetch(request,{...this.env,AWARDS:store,resetWallets,walletBatch});
+  const path=new URL(request.url).pathname.replace(/\/$/,'');
+  // shortcut: one-off sweep before the lazy KV fallback goes; delete it together with that fallback
+  if(path==='/health/kv')return json({kv:await storage.get('kv-sweep')||null},200,{...originHeaders(request.headers.get('Origin')||'',this.env),'Cache-Control':'no-store'});
+  if(path==='/internal/kv-sweep'){
+   const done=await storage.get('kv-sweep');
+   if(!legacy||done?.left===0)return json(done||{},200,{});
+   // copies every ledger record that was never read since the move (the daily timer, 300 reads a run)
+   let cursor,imported=0,left=0,seen=0;
+   do{
+    const page=await legacy.list({...(cursor&&{cursor})});
+    for(const {name} of page.keys||[]){
+     if(!ledgerRecord(name))continue;
+     seen++;
+     if(await storage.get(name)!==undefined)continue;
+     if(imported>=300){left++;continue;}
+     if(await keyAlreadyMigrated(name))continue; // read or listed before: what's missing was deleted on purpose
+     await readRecord(name,true);imported++;
+    }
+    cursor=page.list_complete?undefined:page.cursor;
+   }while(cursor);
+   staged.set('kv-sweep',{at:new Date(nowSec*1000).toISOString(),seen,imported:(done?.imported||0)+imported,left});
+  }
+  const response=path==='/internal/kv-sweep'?json(staged.get('kv-sweep'),200,{}):await handler.fetch(request,{...this.env,AWARDS:store,resetWallets,walletBatch});
   if(response.ok&&(staged.size||deleted.size)){
    try{await storage.transaction(async txn=>{
     if(deleted.size){
@@ -2680,6 +2702,7 @@ export default {
   const request=new Request('https://votes.internal/internal/owner-games',{method:'POST',headers:{Origin:String(env.SITE_ORIGIN||DEFAULT_ORIGIN).split(',')[0].trim()}});
   const res=env.WALLET_LEDGER?await ledger(env).fetch(request):await handler.fetch(request,{...env,AWARDS:memoKV(env.AWARDS)});
   if(!res.ok)throw new Error('Owner games: '+res.status+' '+await res.text());
+  if(env.WALLET_LEDGER)await ledger(env).fetch(new Request('https://votes.internal/internal/kv-sweep',{method:'POST'}));
  }
 };
 
