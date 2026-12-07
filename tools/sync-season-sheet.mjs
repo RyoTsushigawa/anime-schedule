@@ -60,6 +60,13 @@ export function upcomingSeasonKey(now = new Date()) {
   return q === 3 ? `winter-${year + 1}` : `${quarters[q + 1]}-${year}`;
 }
 
+export function previousSeasonKey(seasonKey) {
+  const quarters = ['winter', 'spring', 'summer', 'fall'];
+  const [, q, y] = str(seasonKey).match(/^(\w+)-(\d{4})$/) || [];
+  const i = quarters.indexOf(q);
+  return i === 0 ? `fall-${+y - 1}` : `${quarters[i - 1]}-${y}`;
+}
+
 export function findSeasonVotingTab(sheets, seasonKey) {
   const m = str(seasonKey).match(/^(winter|spring|summer|fall)-(20\d{2})$/i);
   if (!m) return null;
@@ -165,7 +172,10 @@ export function locateSeasonTable(rows) {
 }
 
 export function buildSeasonSyncPlan(sheetRows, seasonEntries, streamsDe = null, options = {}) {
-  const { sheetId = 0, tabTitle = 'Season' } = options;
+  // carryOver: MAL links of last season's shows. Running-on shows came into the list only if someone
+  // watched them (Season-Helfer), so they are never inserted here.
+  const { sheetId = 0, tabTitle = 'Season', carryOver = [] } = options;
+  const carried = new Set(carryOver.map(str).filter(Boolean));
   const table = locateSeasonTable(sheetRows);
   const { fixedCols, animeCol, personCols, dataStart, dataEnd } = table;
   const engCol = fixedCols['eng anime titel'];
@@ -243,6 +253,7 @@ export function buildSeasonSyncPlan(sheetRows, seasonEntries, streamsDe = null, 
 
     // Do not auto-insert short-form anime into the main voting list (matches Season Helper behavior).
     if (entry.short) continue;
+    if (carried.has(str(entry.mal))) continue;
     if ((normRomaji && seenNew.has(normRomaji)) || (normEnglish && seenNew.has(normEnglish))) continue;
     if (normRomaji) seenNew.add(normRomaji);
     if (normEnglish) seenNew.add(normEnglish);
@@ -408,6 +419,7 @@ export async function syncUpcomingSeasonSheet({
   const plan = buildSeasonSyncPlan(content.values || [], entries, streamsData, {
     sheetId: tab.sheetId,
     tabTitle: tab.title,
+    carryOver: (seasonsData.seasons[previousSeasonKey(seasonKey)] || []).map(e => e?.mal),
   });
 
   if (!plan.changed || dryRun) {
