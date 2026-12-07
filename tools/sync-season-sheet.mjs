@@ -2,8 +2,9 @@
 // from seasons.json + streams-de.json.
 // - Runs ONLY if the upcoming season voting tab already exists in the spreadsheet.
 // - NEVER modifies vote columns, NEVER deletes rows, NEVER touches the footer block below the anime rows.
-// - Updates empty/rough metadata (Eng Anime Titel, Startdatum, Wo, Tag, Uhrzeit) and inserts newly
-//   announced non-short shows right above the footer using insertDimension (inheritFromBefore: true).
+// - Updates empty/rough metadata (Eng Anime Titel, Startdatum, Wo, Tag, Uhrzeit) of rows already there.
+// - NEVER inserts shows: new ones come only through the Season-Helfer (Apps Script), which asks first,
+//   leaves out specials, movies and running-on shows nobody watched, and remembers declined ones.
 // Usage: node tools/sync-season-sheet.mjs [--dry-run] [--season winter-2027]
 import { readFile } from 'node:fs/promises';
 import { createSign } from 'node:crypto';
@@ -11,7 +12,6 @@ import { fileURLToPath } from 'node:url';
 
 export const DEFAULT_SHEET_ID = '1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
 const VALID_WO = new Set(['C', 'N', 'AM', 'D+', 'Y', 'P']);
-const MAL_URL_RE = /^https:\/\/myanimelist\.net\/anime\/\d+(?:\/[^\s"'<>]*)?$/i;
 const DATE_RE = /^\d{1,2}\.\d{1,2}\.\d{2,4}$/;
 const SEASON_PATTERNS = {
   winter: 'winter',
@@ -58,13 +58,6 @@ export function upcomingSeasonKey(now = new Date()) {
   const q = Math.floor(now.getUTCMonth() / 3);
   const year = now.getUTCFullYear();
   return q === 3 ? `winter-${year + 1}` : `${quarters[q + 1]}-${year}`;
-}
-
-export function previousSeasonKey(seasonKey) {
-  const quarters = ['winter', 'spring', 'summer', 'fall'];
-  const [, q, y] = str(seasonKey).match(/^(\w+)-(\d{4})$/) || [];
-  const i = quarters.indexOf(q);
-  return i === 0 ? `fall-${+y - 1}` : `${quarters[i - 1]}-${y}`;
 }
 
 export function findSeasonVotingTab(sheets, seasonKey) {
@@ -172,12 +165,9 @@ export function locateSeasonTable(rows) {
 }
 
 export function buildSeasonSyncPlan(sheetRows, seasonEntries, streamsDe = null, options = {}) {
-  // carryOver: MAL links of last season's shows. Running-on shows came into the list only if someone
-  // watched them (Season-Helfer), so they are never inserted here.
-  const { sheetId = 0, tabTitle = 'Season', carryOver = [] } = options;
-  const carried = new Set(carryOver.map(str).filter(Boolean));
+  const { tabTitle = 'Season' } = options;
   const table = locateSeasonTable(sheetRows);
-  const { fixedCols, animeCol, personCols, dataStart, dataEnd } = table;
+  const { fixedCols, animeCol, dataStart, dataEnd } = table;
   const engCol = fixedCols['eng anime titel'];
   const startCol = fixedCols['startdatum'];
   const woCol = fixedCols['wo'];
@@ -204,11 +194,6 @@ export function buildSeasonSyncPlan(sheetRows, seasonEntries, streamsDe = null, 
     const addr = `${quoted}!${columnName(colIdx + 1)}${rowIdx + 1}`;
     metadataUpdates.push({ range: addr, values: [[value]], row: rowIdx + 1, colName, title, value });
   };
-
-  const allCols = [...Object.values(fixedCols), ...personCols.map(p => p.col)];
-  const maxCol = Math.max(animeCol, ...allCols);
-  const newRows = [];
-  const seenNew = new Set();
 
   for (const entry of seasonEntries || []) {
     if (!entry || typeof entry !== 'object') continue;
@@ -248,85 +233,14 @@ export function buildSeasonSyncPlan(sheetRows, seasonEntries, streamsDe = null, 
       if (timeCol !== undefined && time && !curTime) {
         queueCell(existingRowIdx, timeCol, time, 'Uhrzeit', curRomaji);
       }
-      continue;
-    }
-
-    // Do not auto-insert short-form anime into the main voting list (matches Season Helper behavior).
-    if (entry.short) continue;
-    if (carried.has(str(entry.mal))) continue;
-    if ((normRomaji && seenNew.has(normRomaji)) || (normEnglish && seenNew.has(normEnglish))) continue;
-    if (normRomaji) seenNew.add(normRomaji);
-    if (normEnglish) seenNew.add(normEnglish);
-
-    const line = Array(maxCol + 1).fill('');
-    line[animeCol] = romaji;
-    if (engCol !== undefined) line[engCol] = english;
-    if (startCol !== undefined) line[startCol] = start;
-    if (woCol !== undefined) line[woCol] = wo;
-    if (tagCol !== undefined) line[tagCol] = tag;
-    if (timeCol !== undefined) line[timeCol] = time;
-    for (const p of personCols) line[p.col] = 'Default';
-
-    const mal = str(entry.mal);
-    newRows.push({
-      title: romaji,
-      english,
-      mal: MAL_URL_RE.test(mal) ? mal : '',
-      values: line,
-    });
-  }
-
-  const insertRequest = newRows.length
-    ? {
-        insertDimension: {
-          range: {
-            sheetId,
-            dimension: 'ROWS',
-            startIndex: dataEnd,
-            endIndex: dataEnd + newRows.length,
-          },
-          inheritFromBefore: dataEnd > dataStart,
-        },
-      }
-    : null;
-
-  const appendRange = newRows.length
-    ? `${quoted}!A${dataEnd + 1}:${columnName(maxCol + 1)}${dataEnd + newRows.length}`
-    : null;
-  const appendValues = newRows.map(r => r.values);
-
-  const linkRequests = [];
-  for (let i = 0; i < newRows.length; i++) {
-    const mal = newRows[i].mal;
-    if (!mal) continue;
-    const cols = engCol !== undefined && engCol !== animeCol ? [animeCol, engCol] : [animeCol];
-    for (const col of cols) {
-      linkRequests.push({
-        updateCells: {
-          range: {
-            sheetId,
-            startRowIndex: dataEnd + i,
-            endRowIndex: dataEnd + i + 1,
-            startColumnIndex: col,
-            endColumnIndex: col + 1,
-          },
-          rows: [{ values: [{ userEnteredFormat: { textFormat: { link: { uri: mal } } } }] }],
-          fields: 'userEnteredFormat.textFormat.link',
-        },
-      });
     }
   }
 
   return {
-    changed: metadataUpdates.length > 0 || newRows.length > 0,
+    changed: metadataUpdates.length > 0,
     dataStart,
     dataEnd,
     metadataUpdates,
-    newRows,
-    insertRequest,
-    appendRange,
-    appendValues,
-    linkRequests,
   };
 }
 
@@ -417,9 +331,7 @@ export async function syncUpcomingSeasonSheet({
   const quoted = `'${String(tab.title).replace(/'/g, "''")}'`;
   const content = await sheetsApi(`${root}/values/${encodeURIComponent(quoted + '!A1:AZ400')}`, token, {}, fetchImpl);
   const plan = buildSeasonSyncPlan(content.values || [], entries, streamsData, {
-    sheetId: tab.sheetId,
     tabTitle: tab.title,
-    carryOver: (seasonsData.seasons[previousSeasonKey(seasonKey)] || []).map(e => e?.mal),
   });
 
   if (!plan.changed || dryRun) {
@@ -429,7 +341,6 @@ export async function syncUpcomingSeasonSheet({
       tabTitle: tab.title,
       seasonKey,
       updatedCells: plan.metadataUpdates.length,
-      insertedRows: plan.newRows.length,
       plan,
     };
   }
@@ -450,48 +361,12 @@ export async function syncUpcomingSeasonSheet({
     );
   }
 
-  if (plan.insertRequest && plan.appendRange) {
-    await sheetsApi(
-      `${root}:batchUpdate`,
-      token,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ requests: [plan.insertRequest] }),
-      },
-      fetchImpl
-    );
-    await sheetsApi(
-      `${root}/values/${encodeURIComponent(plan.appendRange)}?valueInputOption=RAW`,
-      token,
-      {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ range: plan.appendRange, majorDimension: 'ROWS', values: plan.appendValues }),
-      },
-      fetchImpl
-    );
-    if (plan.linkRequests.length) {
-      await sheetsApi(
-        `${root}:batchUpdate`,
-        token,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ requests: plan.linkRequests }),
-        },
-        fetchImpl
-      );
-    }
-  }
-
   return {
     skipped: false,
     dryRun: false,
     tabTitle: tab.title,
     seasonKey,
     updatedCells: plan.metadataUpdates.length,
-    insertedRows: plan.newRows.length,
   };
 }
 
@@ -510,7 +385,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else {
     console.log(
       `${dryRun ? '[dry-run] ' : ''}${result.tabTitle} (${result.seasonKey}): ` +
-        `${result.updatedCells} Metadaten-Zellen aktualisiert, ${result.insertedRows} neue Serien ergänzt.`
+        `${result.updatedCells} Metadaten-Zellen aktualisiert.`
     );
   }
 }
