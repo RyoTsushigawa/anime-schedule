@@ -1327,7 +1327,6 @@ button.header-nav-link { font-family: inherit; cursor: pointer; }
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
   margin: 6px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line);
 }
-.misc-menu .misc-feature-count,
 .misc-menu .misc-footer-btn {
   display: inline-flex; align-items: center; gap: 6px;
   width: auto; min-height: 30px; margin: 0; padding: 4px 8px;
@@ -1335,10 +1334,7 @@ button.header-nav-link { font-family: inherit; cursor: pointer; }
   color: var(--muted); font: inherit; font-size: 12px; line-height: 1.3;
   text-align: left; cursor: pointer;
 }
-.misc-menu .misc-feature-count { flex: 1 1 auto; min-width: 0; padding-right: 18px; }
-.misc-menu .misc-feature-count[hidden] { display: none; }
 .misc-menu .misc-footer-btn { flex: none; white-space: nowrap; }
-.misc-menu .misc-feature-count:hover,
 .misc-menu .misc-footer-btn:hover { background: var(--today); color: var(--text); }
 .misc-menu .misc-clear-notifications {
   flex: 1 1 100%; justify-content: center;
@@ -1351,12 +1347,6 @@ button.header-nav-link { font-family: inherit; cursor: pointer; }
 .misc-menu .misc-clear-notifications.has-any:hover {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
-.features-tabs { margin: 10px 0 2px; }
-.features-tabs [aria-selected="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); }
-.features-list section { margin: 0 0 14px; }
-.features-list h3 { margin: 0 0 4px; font-size: 14px; display: flex; justify-content: space-between; }
-.features-list h3 span { color: var(--muted); font-weight: 400; font-size: 12px; }
-.features-list ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
 .misc-menu.site-tools .misc-text small { margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---- Cleaner lists ---- */
@@ -1936,11 +1926,6 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 .season-end { margin: -2px 0 12px; color: var(--muted); font-size: 13px; }
 .season-end a { color: var(--text); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); text-underline-offset: 3px; }
 .season-end a:hover { color: var(--accent); }
-/* new features since the last look at the list: a dot on "Mehr" and on "N Funktionen", "Neu" in the list */
-#miscButton.has-new, #siteFeatureCount.has-new { position: relative; }
-#miscButton.has-new::after, #siteFeatureCount.has-new::after { content: ''; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }
-#siteFeatureCount.has-new::after { top: 50%; right: 6px; transform: translateY(-50%); box-shadow: 0 0 0 2px var(--card); }
-.feature-new { display: inline-block; padding: 0 6px; border-radius: 99px; background: var(--accent); color: var(--accent-text); font-size: 10.5px; font-weight: 700; vertical-align: 1px; }
 
 /* Compact time adjustment, kept inside the existing move dialog. */
 .move-time-stepper { display:flex; align-items:center; gap:6px; flex:1; min-width:0; }

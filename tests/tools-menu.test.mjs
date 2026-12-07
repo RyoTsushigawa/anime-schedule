@@ -43,7 +43,6 @@ test('compact navigation preserves mobile controls and accessible menu focus',()
  assert.match(css,/\.misc-menu\.site-tools\s*\{[^}]*overflow:\s*auto/);
  assert.match(css,/\.misc-menu\.site-tools\s*\{[^}]*flex-wrap:\s*nowrap/);
  assert.match(css,/\.misc-menu \.misc-section-title/);
- assert.match(menu,/id="siteFeatureCount"/);
  assert.match(menu,/id="miscNotesButton"/);
  assert.match(menu,/id="clearMiscNotifications"/);
 });

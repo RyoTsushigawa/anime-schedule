@@ -73,7 +73,7 @@ const PATCH_NOTES = [
 'Awards: Jetzt auch als Jahres-Show („Jahr 20XX“ über alle Seasons des Jahres) und mit eigenen Kategorien (Anime, Figur oder Freitext), die vor dem Auflösen frei hinzugefügt oder entfernt werden können.',
 'Anime-Börse: Neues Wettbüro für Season-Wetten (Start-Score → End-Score, Ziel-Score & Kombi-Wetten bis 15×, auch schon für die nächste Season) sowie Tages-Wetten auf den nächsten Schlusskurs (1,9×).',
 'Mehr Taler verdienen: Höhere Belohnungen bei Quiz, Cover- & Titel-Rätsel, jetzt auch Taler beim Inhalts-Rätsel, bei Troddl-Reviews (+25), im Season Club (+30 für Jar & Draft) und bis zu 300 Taler bei der Season Preview.',
-'Mehr-Menü: Patch-Notes und „Benachrichtigungen entfernen“ direkt im Mehr-Menü; der Funktionen-Button wird nicht mehr abgeschnitten.',
+'Mehr-Menü: Patch-Notes und „Benachrichtigungen entfernen“ direkt im Mehr-Menü.',
 ] },
 { id: '2026-11-18', title: 'Troddl: your own reviews, Metacritic style', items: [
 'New in Mehr › Spaß: Troddl. Everyone picks a pen name of their own (the others only ever see it) and writes real reviews: a score from 0 to 100 and at least 300 characters.',

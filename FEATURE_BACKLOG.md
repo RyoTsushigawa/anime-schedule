@@ -2,8 +2,6 @@
 
 The feature challenge has **24 of 50 approved standalone features**. This file joins the approvals from the ChatGPT rounds (#159) and the Claude rounds (#176/#178) into one list. Claude's items got new IDs where an ID was already taken (N83–N85, U74). On 13 Nov the owner decided to start building the approved items now instead of waiting for 50.
 
-Open items also show on the site: Mehr › Funktionen › Geplant (`SITE_PLANNED` in `site-features.js`).
-
 ## Approved standalone features
 
 | ID | Feature | Status |
