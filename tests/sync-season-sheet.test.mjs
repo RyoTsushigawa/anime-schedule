@@ -6,6 +6,7 @@ import {
   formatBerlinPremiere,
   resolveStreamCode,
   buildSeasonSyncPlan,
+  previousSeasonKey,
   syncUpcomingSeasonSheet,
 } from '../tools/sync-season-sheet.mjs';
 
@@ -149,6 +150,17 @@ test('buildSeasonSyncPlan updates empty/rough metadata, never touches votes or c
     '', '', '', 'Brand New Show', 'Brand New Show English', '10.01.2027', 'C', 'So.', '09:00', 'Default', 'Default', 'Default',
   ]);
   assert.equal(plan.linkRequests.length, 2);
+});
+
+test('buildSeasonSyncPlan never inserts last season\'s shows (left out when nobody watched them)', () => {
+  assert.equal(previousSeasonKey('winter-2027'), 'fall-2026');
+  assert.equal(previousSeasonKey('spring-2027'), 'winter-2027');
+  const entries = [
+    { romaji: 'Genso Suikoden', english: 'Suikoden: The Anime', premiere: 1799159400, precision: 1, mal: 'https://myanimelist.net/anime/61140', short: false },
+    { romaji: 'Brand New Show', premiere: 1799568000, precision: 4, mal: 'https://myanimelist.net/anime/65555', short: false },
+  ];
+  const plan = buildSeasonSyncPlan(sampleSheet, entries, null, { carryOver: ['https://myanimelist.net/anime/61140', undefined] });
+  assert.deepEqual(plan.newRows.map(r => r.title), ['Brand New Show']);
 });
 
 test('syncUpcomingSeasonSheet skips without credentials, supports dry-run, and writes with RAW option', async () => {
