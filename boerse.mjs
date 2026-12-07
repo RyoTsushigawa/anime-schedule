@@ -138,6 +138,7 @@ function payoutHtml(p) {
   if (p.kind === 'wordle') return `Daily Wordle (${p.level === 'extreme' ? 'Extrem' : p.level === 'hard' ? 'Schwer' : 'Normal'}) <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'synopsis') return `Inhalts-Rätsel (${p.tries === 1 ? '1. Versuch' : `${p.tries || '?'} Versuche`}) <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'vote') return `Season Preview: ${p.count || 1} ${p.count > 1 ? 'neue Stimmen' : 'neue Stimme'} <b class="up">+${taler(p.amount)}</b>`;
+  if (p.kind === 'advent') return `Adventskalender: Türchen ${p.door || '?'} beantwortet <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'troddl') return `Troddl-Review geschrieben <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'club_jar') return `Season Club: Prediction Jar <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'club_draft') return `Season Club: 4er-Draft <b class="up">+${taler(p.amount)}</b>`;

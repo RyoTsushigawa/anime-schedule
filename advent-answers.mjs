@@ -76,7 +76,7 @@ export async function mountAnswers(host,door,dependencies={}){
     try{storage.removeItem(`advent-draft:2026:${door}:${author}`);}catch{}
     if(!host.isConnected)return;answers=answers.filter(a=>a.person!==author).concat(data.answer).sort((a,b)=>a.person.localeCompare(b.person,'de'));drawList();
     dependencies.onAnswered?.();
-    status.textContent='Gespeichert. Eure Gruppe kann deine Antwort hier lesen – auch morgen.';
+    status.textContent='Gespeichert. Eure Gruppe kann deine Antwort hier lesen – auch morgen.'+(data.earned?` +${data.earned} Taler für die Börse.`:'');
    }catch(e){if(host.isConnected)status.textContent=notSaved(e)+' Dein Entwurf bleibt erhalten.';}
    finally{busy=false;select.disabled=input.disabled=save.disabled=refresh.disabled=false;}
   });
