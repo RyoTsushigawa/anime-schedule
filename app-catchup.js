@@ -453,15 +453,16 @@ ownPace.sort(choices.sort === 'behind' ? (a, b) => (b.out - b.first) - (a.out - 
 $('list').innerHTML = ownPace.length ? ownPace.map(paced).join('')
 : '<div class="status">Keine älteren Serien offen auf der Watching-Liste.</div>';
 } else {
-$('markAllStart').hidden = !canBulk || !rows.length || selecting;
 const top = !mine || !rows.length || !selecting ? ''
 : `<div class="catchup-bar"><button id="cancelMark" class="pill">Abbrechen</button><button id="markAll" class="pill sure" title="Als gesehen markieren">${markAllLabel()}</button></div>`;
 const show = single ? perEpisode : grouped;
 const seasonGroups = catchupSeasonGroups(rows);
 catchupSeasonTargets = new Map(seasonGroups.map(g => [g.key, seasonWatchTargets(g.rows)]));
 const hideSeasonHeader = !showCatchupSeasonHeaders(seasonGroups);
+// several seasons each carry their own button: no second, global one in the bar
+$('markAllStart').hidden = !canBulk || !rows.length || selecting || (!hideSeasonHeader && seasonGroups.length > 1);
 const seasonBulkButton = group => seasonGroups.length > 1 && canBulk && !selecting && catchupSeasonTargets.get(group.key)?.length
- ? `<button type="button" class="pill catchup-season-mark" data-mark-season="${group.key}" title="Alle offenen Folgen dieser Season als gesehen markieren">Alle gesehen ✓</button>` : '';
+ ? `<button type="button" class="pill catchup-season-mark" data-mark-season="${group.key}" title="Alle offenen Folgen dieser Season als gesehen markieren">Season gesehen ✓</button>` : '';
 const newestSeason = seasonGroups.find(g => g.key !== 'unknown')?.key || seasonGroups[0]?.key;
 const seasonSection = group => {
  const entries = group.rows;
