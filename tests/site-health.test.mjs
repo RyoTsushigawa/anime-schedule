@@ -18,7 +18,7 @@ function repo(extra = {}) {
   return dir;
 }
 test('a site that matches the repo: all fine', async () => {
-  const run = await checkAsync(repo(), { 'index.html': page(RULE), 'sw.js': "const CACHE = 'schedule-v10';" });
+  const run = await checkAsync(repo({ '.env.example': 'TOKEN=paste-your-bot-token-here' }), { 'index.html': page(RULE), 'sw.js': "const CACHE = 'schedule-v10';" });
   assert.equal(run.code, 0, run.out);
   assert.match(run.out, /Alles in Ordnung/);
 });
