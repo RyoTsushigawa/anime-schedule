@@ -96,7 +96,14 @@ if(personal)for(const item of Object.values(soloLaterItems())){
 }
 for(const [id,[item]] of deferred)if(!present.has(id))list.push({media:item.media,progress:myProgress.get(id)||0,missing:!knownEntries.has(id)});
 for (const { progress, media: m, missing, updatedAt } of list) {
-const next = m.nextAiringEpisode;
+let next = m.nextAiringEpisode;
+// a "next episode" that has aired since comes from saved data (a MAL list keeps AniList's in this browser):
+// move it on with the LiveChart schedule, else a week per episode, so the aired one isn't hidden
+if (next && next.airingAt <= now) {
+ const live = streamsDe?.status?.[m.id]?.next, weeks = Math.floor((now - next.airingAt) / week) + 1;
+ next = live?.episode > next.episode && live.at > now ? { episode: live.episode, airingAt: live.at }
+  : { episode: Math.min(next.episode + weeks, (m.episodes || Infinity) + 1), airingAt: next.airingAt + weeks * week };
+}
 const show = plan?.shows.find(s => titleMatches([s.romaji, s.english], mediaTitles(m)));
 const mine = mySlots.find(([s]) => titleMatches([s.romaji, s.english], mediaTitles(m)));
 const alone = !mine && soloShows.find(s => titleMatches([s.romaji, s.english], mediaTitles(m)));
