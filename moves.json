@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T17:05:25.877Z",
+ "updated": "2026-12-07T08:48:23.551Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -142,20 +142,6 @@
  ],
  "absent": [
   {
-   "day": "2026-12-05",
-   "people": [
-    "Ceddl"
-   ],
-   "reason": "Family time"
-  },
-  {
-   "day": "2026-12-05",
-   "people": [
-    "Marius",
-    "Quecks"
-   ]
-  },
-  {
    "day": "2026-12-06",
    "people": [
     "Ceddl"
@@ -177,9 +163,15 @@
   },
   {
    "day": "2026-12-07",
-   "until": "23:00",
    "people": [
     "Rei"
+   ],
+   "until": "23:00"
+  },
+  {
+   "day": "2026-12-07",
+   "people": [
+    "MaRyo"
    ]
   },
   {
