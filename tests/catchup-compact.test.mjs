@@ -6,7 +6,7 @@ import { APP_SOURCE } from './app-source.mjs';
 const flat = s => s.replace(/\s+/g, ' ');
 
 const app = APP_SOURCE;
-const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8') + readFileSync(new URL('../plan.css', import.meta.url), 'utf8');
 
 test('busy Catch-up seasons display eight rows initially but keep the others expandable', () => {
   assert.match(flat(app), /const visible = listed\.slice\(0, 8\), remaining = listed\.slice\(8\)/);

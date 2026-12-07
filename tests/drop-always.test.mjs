@@ -13,7 +13,7 @@ test('"Drop-Button immer sichtbar" keeps the drop button visible, is remembered 
   p.$('dropAlways').dispatchEvent(new p.window.Event('change'));
   assert.equal(p.document.body.classList.contains('drop-always'), true);
   assert.equal(p.window.localStorage.getItem('dropAlways'), '1');
-  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8') + readFileSync(new URL('../plan.css', import.meta.url), 'utf8');
   assert.match(flat(css), /body\.drop-always \.row \.drop \{ opacity: 1;/);
   // one choice in the settings: off / on hover / always, over the two stored switches
   const modes = () => [...p.document.querySelectorAll('[data-drop-mode]')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.dropMode);

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const games=readFileSync(new URL('../games.html',import.meta.url),'utf8');
-const css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
+const css=readFileSync(new URL('../style.css',import.meta.url),'utf8') + readFileSync(new URL('../plan.css',import.meta.url),'utf8');
 const menu=html.match(/<nav id="miscMenu"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
 const primary=html.match(/<nav class="header-primary"[^>]*>([\s\S]*?)<div class="misc-tools">/)?.[1];
 
