@@ -235,3 +235,18 @@ test('the daily timer credits the owner the best result of every game once; the 
  assert.equal((await worker.fetch(new Request('https://votes.test/internal/owner-games',{method:'POST',headers:{Origin:origin}}),f)).status,404);
  assert.equal(cash(f,'Ryo'),undefined);
 });
+
+test('an answered advent door pays 10 Taler once; answers from before are paid by the daily timer, once',async()=>{
+ const e={...env('2026-12-07T15:00:00Z'),GROUP_ACCESS_CODE:'test-group-code-123456'};
+ const save=async (door,text)=>{const res=await worker.fetch(new Request('https://votes.test/advent/answers',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','X-Group-Code':'test-group-code-123456','X-Person-Pin':'1234'},body:JSON.stringify({year:2026,door,person:'Rei',text})}),e);return {status:res.status,body:await res.json()};};
+ const first=await save(3,'Meine Antwort');
+ assert.equal(first.status,200);assert.equal(first.body.earned,10);assert.equal(cash(e,'Rei'),1010);
+ assert.equal((await save(3,'Geändert')).body.earned,undefined);assert.equal(cash(e,'Rei'),1010,'an edit pays nothing');
+ assert.equal((await save(0,'Probe')).body.earned,undefined,'the sample door pays nothing');
+ // answers saved before doors paid: door 1 by Terra, door 2 by Rei
+ for(const [door,person] of [[1,'Terra'],[2,'Rei']])e.AWARDS.data.set(`advent:2026:${door}:${person}`,JSON.stringify({person,text:'alt',updatedAt:'2026-12-02T10:00:00Z'}));
+ await worker.scheduled({},e);
+ assert.equal(cash(e,'Terra'),1010);assert.equal(cash(e,'Rei'),1020);
+ await worker.scheduled({},e);
+ assert.equal(cash(e,'Terra'),1010);assert.equal(cash(e,'Rei'),1020,'once');
+});

@@ -845,7 +845,7 @@ async function awardsReveal(body,env){
 }
 // Daily game rewards, Troddl reviews, Season Club and Season Preview votes go into the active Börse season.
 // Each vote pays 3 Taler the first time a cell is filled (each show once per person, up to 100 shows = 300 Taler).
-const EARN_VOTE=3,EARN_VOTE_CAP=100,EARN_TRODDL=25,EARN_CLUB=30;
+const EARN_VOTE=3,EARN_VOTE_CAP=100,EARN_TRODDL=25,EARN_CLUB=30,EARN_ADVENT=10;
 function earnSeason(now){
  const year=Number(berlinDay(now).slice(0,4)),open=[];
  for(const y of [year-1,year,year+1])for(const name of Object.keys(SEASON_MONTH)){const w=stockWindow(name+' '+y,now);if(w.open)open.push([Date.parse(w.from),name+' '+y]);}
@@ -1413,13 +1413,40 @@ async function adventGet(url,env,now){
  }while(cursor);
  return {year,door,answers:answers.sort((a,b)=>a.person.localeCompare(b.person,'de'))};
 }
+// 10 Taler per answered door (1 to 24, not the sample), once per person and door: the answer record keeps
+// "paid" (the day it was paid), so an edit pays nothing
+async function creditAdvent(env,now,person,door){
+ const season=earnSeason(now),store=awardsStore(env);
+ if(!season||!door)return 0;
+ const walletKey='stock:'+season+':'+person;
+ const account=await openAccount(env,walletKey,await store.get(walletKey),person);
+ await store.put(walletKey,JSON.stringify(creditWallet(account,{day:berlinDay(now),kind:'advent',door,amount:EARN_ADVENT})));
+ return EARN_ADVENT;
+}
+// answers saved before doors paid Taler: the daily timer pays them once (one list of the advent keys a day)
+async function creditAdventAll(env,now){
+ const store=awardsStore(env);let cursor,earned=0;
+ do {const page=await store.list({prefix:'advent:2026:',...(cursor&&{cursor})});
+  for(const {name} of page.keys){
+   const [,,door,person]=name.split(':');if(!(Number(door)>=1)||!AWARD_NAME.test(person||''))continue;
+   let a;try{a=JSON.parse(await store.get(name)||'null');}catch{}
+   if(!a||a.paid)continue;
+   const paid=await creditAdvent(env,now,person,Number(door));
+   if(paid){earned+=paid;await store.put(name,JSON.stringify({...a,paid:berlinDay(now)}));}
+  }
+  cursor=page.list_complete?undefined:page.cursor;
+ }while(cursor);
+ return earned;
+}
 async function adventSave(body,env,now,request){
  const {year,door,prefix}=adventDoor(body.year,body.door,now);
  if(typeof body.text!=='string'||!body.text.trim()||body.text.length>1000)fail(400,'Bitte schreib eine Antwort mit höchstens 1000 Zeichen.');
  const person=await verifiedPerson(request,env,body.person);
  const answer={person,text:body.text.trim(),updatedAt:new Date(now).toISOString()};
- await awardsStore(env).put(prefix+person,JSON.stringify(answer));
- return {ok:true,year,door,answer};
+ let before;try{before=JSON.parse(await awardsStore(env).get(prefix+person)||'null');}catch{}
+ const earned=before?.paid?0:await creditAdvent(env,now,person,door),paid=before?.paid||(earned?berlinDay(now):'');
+ await awardsStore(env).put(prefix+person,JSON.stringify({...answer,...(paid&&{paid})}));
+ return {ok:true,year,door,answer,...(earned&&{earned})};
 }
 
 // Troddl reviews (troddl.html): every person reviews under a pen name they choose. One KV record per person
@@ -2338,7 +2365,7 @@ const handler = {
     return json(await voteEarn(body,env),200,cors);
    }
    // only the daily timer reaches this: the public entry refuses /internal/ (export default below)
-   if(request.method==='POST'&&path==='/internal/owner-games')return json(await creditOwnerGames(env,Number(env.TEST_NOW)||Date.now()),200,cors);
+   if(request.method==='POST'&&path==='/internal/owner-games'){const now=Number(env.TEST_NOW)||Date.now();return json({...await creditOwnerGames(env,now),advent:await creditAdventAll(env,now)},200,cors);}
    const earnKind=path.match(/^\/stocks\/earn\/(quiz|cover|wordle|synopsis)$/)?.[1];
    if(request.method==='POST'&&earnKind){
     if(Number(request.headers.get('Content-Length')||0)>1024)fail(413,'Anfrage zu groß.');
@@ -2648,7 +2675,7 @@ export default {
   }
   return response;
  },
- // daily timer (wrangler.toml [triggers]): the owner's games
+ // daily timer (wrangler.toml [triggers]): the owner's games, and advent answers not paid yet
  async scheduled(event,env) {
   const request=new Request('https://votes.internal/internal/owner-games',{method:'POST',headers:{Origin:String(env.SITE_ORIGIN||DEFAULT_ORIGIN).split(',')[0].trim()}});
   const res=env.WALLET_LEDGER?await ledger(env).fetch(request):await handler.fetch(request,{...env,AWARDS:memoKV(env.AWARDS)});
