@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { APP_SOURCE } from './app-source.mjs';
+// source is matched with its whitespace collapsed, so formatting doesn't break the check
+const flat = s => s.replace(/\s+/g, ' ');
 
 const source = APP_SOURCE;
 function extract(name) {
@@ -98,12 +100,12 @@ test('only the current season has no header; older or multiple seasons retain he
 });
 
 test('per-season action and ungrouped view retain watched controls',()=>{
- assert.match(source,/data-mark-season=/);
- assert.match(source,/>Season gesehen ✓</);
- assert.match(source,/selecting \|\| \(!hideSeasonHeader && seasonGroups\.length > 1\)/);
- assert.match(source,/seasonWatchTargets\(g\.rows\)/);
- assert.match(source,/if \(hideSeasonHeader\) return/);
- assert.match(source,/const content = listedHtml \+/);
- assert.match(source,/remaining\.map\(show\)\.join\(''\)/);
- assert.match(source,/change\(mediaId, \{progress, status: add \? 'CURRENT' : undefined\}\)/);
+ assert.match(flat(source),/data-mark-season=/);
+ assert.match(flat(source),/>Season gesehen ✓</);
+ assert.match(flat(source),/selecting \|\| \(!hideSeasonHeader && seasonGroups\.length > 1\)/);
+ assert.match(flat(source),/seasonWatchTargets\(g\.rows\)/);
+ assert.match(flat(source),/if \(hideSeasonHeader\) return/);
+ assert.match(flat(source),/const content = listedHtml \+/);
+ assert.match(flat(source),/remaining\.map\(show\)\.join\(''\)/);
+ assert.match(flat(source),/change\(mediaId, \{ ?progress, status: add \? 'CURRENT' : undefined ?\}\)/);
 });

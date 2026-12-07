@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
 import {openPage} from './harness.mjs';
+// source is matched with its whitespace collapsed, so formatting doesn't break the check
+const flat = s => s.replace(/\s+/g, ' ');
 // the Hub keeps loading in the background (seasons.json …) and redraws when that arrives: let it finish before closing the page
 const settled=()=>new Promise(r=>setTimeout(r,30));
 
@@ -83,16 +85,16 @@ test('both widgets explain missing data instead of showing invented counts',asyn
 });
 test('Plan contains read-only coordinator snapshot and no server writes from Hub',async()=>{
   const app=read('app.js'),hub=read('hub.js');
-  assert.match(app,/const coordination=\{/);
-  assert.match(app,/absencesForDay\(day\.dataset\.date\)/);
-  assert.match(app,/showAbsencesFor\(day\.dataset\.date\)/);
-  assert.match(app,/delaysOf\(day\.dataset\.date\)/);
+  assert.match(flat(app),/const coordination = \{/);
+  assert.match(flat(app),/absencesForDay\(day\.dataset\.date\)/);
+  assert.match(flat(app),/showAbsencesFor\(day\.dataset\.date\)/);
+  assert.match(flat(app),/delaysOf\(day\.dataset\.date\)/);
   assert(!/anilist\(|anilistAsMe\(/.test(hub));
 });
 test('Catch-up snapshot never stores a friends list',async()=>{
   const source=read('app-catchup.js');
-  assert.match(source,/if \(shown==='catchup' && !friend && \(local \|\|/);
-  assert.match(source,/user\.toLowerCase\(\)===auth\.name\.toLowerCase\(\)/);
+  assert.match(flat(source),/if \(shown === 'catchup' && !friend && \(local \|\|/);
+  assert.match(flat(source),/user\.toLowerCase\(\) ?=== ?auth\.name\.toLowerCase\(\)/);
 });
 
 test('Wer ist heute dabei shows both individual avatars for the shared MaRyo column',async()=>{
@@ -121,7 +123,7 @@ test('Wer ist heute dabei shows both individual avatars for the shared MaRyo col
 });
 test('Plan publishes both individual AniList avatars while retaining the shared MaRyo identity',()=>{
   const app=read('app.js');
-  assert.match(app,/account === 'ryotsushigawa' \? 'Ryo' : account === 'milkyway95' \? 'Marvin'/);
-  assert.match(app,/avatars: \{ Ryo: anilistPicture\(groupAvatars\?\.Ryo\), Marvin: anilistPicture\(groupAvatars\?\.Marvin\) \}/);
-  assert.match(app,/GROUP_AVATARS_KEY = 'groupAvatars\.v2'/);
+  assert.match(flat(app),/account === 'ryotsushigawa' \? 'Ryo' : account === 'milkyway95' \? 'Marvin'/);
+  assert.match(flat(app),/avatars: \{ Ryo: anilistPicture\(groupAvatars\?\.Ryo\), Marvin: anilistPicture\(groupAvatars\?\.Marvin\) \}/);
+  assert.match(flat(app),/GROUP_AVATARS_KEY = 'groupAvatars\.v2'/);
 });

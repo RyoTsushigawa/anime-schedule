@@ -13,7 +13,7 @@ function extract(name) {
  }
  throw Error('Unclosed function: ' + name);
 }
-const slim = source.match(/const slimMedia = .*\n/)[0];
+const slim = source.match(/const slimMedia = [\s\S]*?\n\}\);\n/)[0];
 const minutesOf = source.match(/const episodeMinutes = .*\n/)[0];
 const plan = new Function('rows', 'days', 'max', 'week', 'existing', 'budgets', `${slim}${minutesOf}${extract('autoCatchupPlan')}\nreturn autoCatchupPlan(rows, days, max, week, existing, budgets);`);
 const at = day => Date.parse(day + 'T20:00:00Z') / 1000;

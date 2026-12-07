@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { APP_SOURCE } from './app-source.mjs';
+// source is matched with its whitespace collapsed, so formatting doesn't break the check
+const flat = s => s.replace(/\s+/g, ' ');
 
 test('Catch-up refresh is scoped to the account, person and view that started it', () => {
   const source = APP_SOURCE;
@@ -8,13 +10,13 @@ test('Catch-up refresh is scoped to the account, person and view that started it
   const end = source.indexOf('async function anilistAsMe(', start);
   assert.ok(start >= 0 && end > start, 'refresh handler exists');
   const handler = source.slice(start, end);
-  assert.match(handler, /friend = friendList\.value, account = auth, selectedView = view/);
-  assert.match(handler, /auth === account && view === selectedView/);
-  assert.match(handler, /listUser\(\) === user && friendList\.value === friend/);
-  assert.match(handler, /await anilistList\(user, true, !!friend\);\s*if \(!stillSelected\(\)\) return;/);
-  assert.match(handler, /await loadMe\(\);\s*if \(!stillSelected\(\)\) return;/);
-  assert.match(handler, /notice\(catchupRefreshMessage\(before, refreshed\)\)/);
-  assert.match(handler, /Weiterhin sichtbar: Stand/);
+  assert.match(flat(handler), /friend = friendList\.value, account = auth, selectedView = view/);
+  assert.match(flat(handler), /auth === account && view === selectedView/);
+  assert.match(flat(handler), /listUser\(\) === user && friendList\.value === friend/);
+  assert.match(flat(handler), /await anilistList\(user, true, !!friend\);\s*if \(!stillSelected\(\)\) return;/);
+  assert.match(flat(handler), /await loadMe\(\);\s*if \(!stillSelected\(\)\) return;/);
+  assert.match(flat(handler), /notice\(catchupRefreshMessage\(before, refreshed\)\)/);
+  assert.match(flat(handler), /Weiterhin sichtbar: Stand/);
 });
 
 test('refresh distinguishes new episodes, confirmed progress and other removals', () => {

@@ -1,6 +1,6 @@
 // Main page, part 2: the local list (progress kept in this browser, export and restore).
 const isLocalList = () => friendList.value.startsWith('local:');
-const localListPerson = () => isLocalList() ? friendList.value.slice(6) : '';
+const localListPerson = () => (isLocalList() ? friendList.value.slice(6) : '');
 const localProgressKey = person => 'localAnimeProgress:v1:' + person;
 const MAX_LOCAL_SHOWS = 500;
 const localShowsKey = person => 'localAnimeShows:v1:' + person;
@@ -13,7 +13,10 @@ function resetLocalRestore() {
   $('localImportFile').value = '';
 }
 $('localImportOpen').onclick = () => $('localImportFile').click();
-$('localImportCancel').onclick = () => { resetLocalRestore(); $('localExportStatus').textContent = ''; };
+$('localImportCancel').onclick = () => {
+  resetLocalRestore();
+  $('localExportStatus').textContent = '';
+};
 $('localExportDialog').addEventListener('close', resetLocalRestore);
 $('localImportFile').addEventListener('change', async () => {
   resetLocalRestorePending();
@@ -31,9 +34,15 @@ $('localImportFile').addEventListener('change', async () => {
     const merged = mergeLocalBackup(current, parsed, person);
     pendingLocalRestore = { person, parsed };
     $('localImportDetails').textContent =
-      'Backup für ' + person + ': ' + merged.addedShows + ' neue Serien, ' +
-      merged.addedProgress + ' neue Episodenstände, ' +
-      merged.advancedProgress + ' aktualisierte Episodenstände. ' +
+      'Backup für ' +
+      person +
+      ': ' +
+      merged.addedShows +
+      ' neue Serien, ' +
+      merged.addedProgress +
+      ' neue Episodenstände, ' +
+      merged.advancedProgress +
+      ' aktualisierte Episodenstände. ' +
       'Vorhandene höhere Episodenstände bleiben unverändert.';
     $('localImportPreview').hidden = false;
     $('localExportStatus').textContent = 'Vorschau prüfen und Zusammenführen bestätigen.';
@@ -48,8 +57,12 @@ function resetLocalRestorePending() {
 }
 $('localImportConfirm').onclick = async () => {
   const pending = pendingLocalRestore;
-  if (!pending || $('localExportDialog').dataset.person !== pending.person ||
-      !isLocalList() || localListPerson() !== pending.person) {
+  if (
+    !pending ||
+    $('localExportDialog').dataset.person !== pending.person ||
+    !isLocalList() ||
+    localListPerson() !== pending.person
+  ) {
     $('localExportStatus').textContent = 'Bitte die lokale Liste erneut auswählen.';
     resetLocalRestore();
     return;
@@ -61,8 +74,10 @@ $('localImportConfirm').onclick = async () => {
     // Re-read current values at confirmation to avoid regressing edits made
     // while the preview was open.
     const result = mergeLocalBackup(localSnapshot(pending.person), pending.parsed, pending.person);
-    const keyShows = localShowsKey(pending.person), keyProgress = localProgressKey(pending.person);
-    const beforeShows = localStorage.getItem(keyShows), beforeProgress = localStorage.getItem(keyProgress);
+    const keyShows = localShowsKey(pending.person),
+      keyProgress = localProgressKey(pending.person);
+    const beforeShows = localStorage.getItem(keyShows),
+      beforeProgress = localStorage.getItem(keyProgress);
     try {
       localStorage.setItem(keyShows, JSON.stringify(result.shows));
       localStorage.setItem(keyProgress, JSON.stringify(result.progress));
@@ -76,12 +91,14 @@ $('localImportConfirm').onclick = async () => {
       throw error;
     }
     resetLocalRestore();
-    $('localExportStatus').textContent = 'Backup für ' + pending.person +
-      ' zusammengeführt. Vorhandene Fortschritte bleiben erhalten.';
+    $('localExportStatus').textContent =
+      'Backup für ' + pending.person + ' zusammengeführt. Vorhandene Fortschritte bleiben erhalten.';
     if (isLocalList() && localListPerson() === pending.person && listView()) load(true);
   } catch (error) {
     $('localExportStatus').textContent = 'Import fehlgeschlagen: ' + error.message;
-  } finally { button.disabled = false; }
+  } finally {
+    button.disabled = false;
+  }
 };
 
 function localSnapshot(person) {
@@ -90,15 +107,28 @@ function localSnapshot(person) {
     const saved = JSON.parse(localStorage.getItem(localProgressKey(person)) || '{}');
     if (saved && typeof saved === 'object' && !Array.isArray(saved)) progress = saved;
   } catch {}
-  return { person, progress, showIds: localShows(person), cachedMedia: [...(localExportSeen.get(person)?.values() || [])] };
+  return {
+    person,
+    progress,
+    showIds: localShows(person),
+    cachedMedia: [...(localExportSeen.get(person)?.values() || [])]
+  };
 }
 async function localExportCatalog(snapshot) {
-  const ids = [...new Set([...snapshot.showIds, ...Object.keys(snapshot.progress).map(Number),
-    ...snapshot.cachedMedia.map(m => Number(m.id))].filter(id => Number.isSafeInteger(id) && id > 0))];
+  const ids = [
+    ...new Set(
+      [
+        ...snapshot.showIds,
+        ...Object.keys(snapshot.progress).map(Number),
+        ...snapshot.cachedMedia.map(m => Number(m.id))
+      ].filter(id => Number.isSafeInteger(id) && id > 0)
+    )
+  ];
   const result = [];
-  const query = 'query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id idMal episodes format title { romaji english } } } }';
+  const query =
+    'query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id idMal episodes format title { romaji english } } } }';
   for (let i = 0; i < ids.length; i += 50) {
-    const data = await anilist(query, {ids: ids.slice(i, i + 50)});
+    const data = await anilist(query, { ids: ids.slice(i, i + 50) });
     result.push(...(data.Page?.media || []));
   }
   return result;
@@ -150,23 +180,33 @@ $('localExportXml').onclick = async () => {
     const rows = exportRows(metadata, snapshot.progress);
     const info = malImportInfo(rows);
     if (!info.exported) {
-      $('localExportStatus').textContent = 'Keine Anime mit MyAnimeList-ID gefunden. Das JSON-Backup ist weiterhin möglich.';
+      $('localExportStatus').textContent =
+        'Keine Anime mit MyAnimeList-ID gefunden. Das JSON-Backup ist weiterhin möglich.';
       return;
     }
     downloadLocalFile(localExportFileName(person, 'xml'), malImportXml(rows, person), 'application/xml;charset=utf-8');
-    $('localExportStatus').textContent = info.exported + ' Anime exportiert.' +
+    $('localExportStatus').textContent =
+      info.exported +
+      ' Anime exportiert.' +
       (info.omitted ? ' ' + info.omitted + ' ohne MAL-ID ausgelassen (im JSON-Backup behalten).' : '') +
       ' Vor dem Import bestehende Einträge prüfen.';
   } catch (error) {
-    $('localExportStatus').textContent = 'XML-Export nicht verfügbar: ' + error.message + '. JSON-Backup bleibt möglich.';
-  } finally { button.disabled = false; }
+    $('localExportStatus').textContent =
+      'XML-Export nicht verfügbar: ' + error.message + '. JSON-Backup bleibt möglich.';
+  } finally {
+    button.disabled = false;
+  }
 };
 
 function localShows(person) {
   try {
     const ids = JSON.parse(localStorage.getItem(localShowsKey(person)) || '[]');
-    return Array.isArray(ids) ? [...new Set(ids.filter(id => Number.isSafeInteger(id) && id > 0))].slice(0, MAX_LOCAL_SHOWS) : [];
-  } catch { return []; }
+    return Array.isArray(ids)
+      ? [...new Set(ids.filter(id => Number.isSafeInteger(id) && id > 0))].slice(0, MAX_LOCAL_SHOWS)
+      : [];
+  } catch {
+    return [];
+  }
 }
 function addLocalShow(person, id) {
   if (!person || !Number.isSafeInteger(id) || id < 1) return false;
@@ -176,12 +216,15 @@ function addLocalShow(person, id) {
     if (ids.length > MAX_LOCAL_SHOWS) return false;
     localStorage.setItem(localShowsKey(person), JSON.stringify(ids));
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 async function localCatalog(person) {
   const ids = localShows(person);
   if (!ids.length) return [];
-  const query = 'query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id status episodes duration siteUrl synonyms title { romaji english } coverImage { medium } externalLinks { site url } nextAiringEpisode { episode airingAt } startDate { year month day } } } }';
+  const query =
+    'query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id status episodes duration siteUrl synonyms title { romaji english } coverImage { medium } externalLinks { site url } nextAiringEpisode { episode airingAt } startDate { year month day } } } }';
   const media = [];
   // AniList's Page only returns up to 50 entries: load larger local lists in batches.
   for (let i = 0; i < ids.length; i += 50) {
@@ -201,21 +244,29 @@ $('list').addEventListener('submit', async e => {
   button.disabled = true;
   try {
     const match = name.match(/(?:^|\/anime\/)([0-9]+)(?:\/|$)/);
-    const data = await anilist('query ($search: String, $id: Int) { Media(search: $search, id: $id, type: ANIME) { id } }', {
-      ...(match ? { id:Number(match[1]) } : {search:name})
-    });
+    const data = await anilist(
+      'query ($search: String, $id: Int) { Media(search: $search, id: $id, type: ANIME) { id } }',
+      {
+        ...(match ? { id: Number(match[1]) } : { search: name })
+      }
+    );
     const id = Number(data.Media?.id);
     if (!addLocalShow(localListPerson(), id)) throw new Error('Serie konnte nicht gespeichert werden.');
     load(true);
-  } catch (error) { notice('Serie nicht gefunden: ' + error.message); }
-  finally { button.disabled = false; }
+  } catch (error) {
+    notice('Serie nicht gefunden: ' + error.message);
+  } finally {
+    button.disabled = false;
+  }
 });
 function localProgress(person, id) {
   try {
     const saved = JSON.parse(localStorage.getItem(localProgressKey(person)) || '{}');
     const progress = Number(saved[String(id)]);
     return Number.isSafeInteger(progress) && progress >= 0 ? progress : 0;
-  } catch { return 0; }
+  } catch {
+    return 0;
+  }
 }
 function saveLocalProgress(person, id, progress) {
   if (!person || !Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(progress) || progress < 0) return false;
@@ -225,23 +276,42 @@ function saveLocalProgress(person, id, progress) {
     saved[String(id)] = progress;
     localStorage.setItem(key, JSON.stringify(saved));
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 function localWatchButton(id, episode) {
-  return '<button type="button" class="watch" data-local-watch="' + id + '" data-local-episode="' + episode + '" title="Bis Folge ' + episode + ' lokal als gesehen markieren" aria-label="Bis Folge ' + episode + ' lokal als gesehen markieren">✓</button>';
+  return (
+    '<button type="button" class="watch" data-local-watch="' +
+    id +
+    '" data-local-episode="' +
+    episode +
+    '" title="Bis Folge ' +
+    episode +
+    ' lokal als gesehen markieren" aria-label="Bis Folge ' +
+    episode +
+    ' lokal als gesehen markieren">✓</button>'
+  );
 }
 $('list').addEventListener('click', e => {
   const button = e.target.closest('[data-local-watch]');
   if (!button || !isLocalList() || !listView()) return;
   e.stopImmediatePropagation();
-  const person = localListPerson(), id = Number(button.dataset.localWatch), episode = Number(button.dataset.localEpisode);
-  if (!saveLocalProgress(person, id, episode)) { notice('Fortschritt konnte im Browser nicht gespeichert werden.'); return; }
+  const person = localListPerson(),
+    id = Number(button.dataset.localWatch),
+    episode = Number(button.dataset.localEpisode);
+  if (!saveLocalProgress(person, id, episode)) {
+    notice('Fortschritt konnte im Browser nicht gespeichert werden.');
+    return;
+  }
   load(true);
 });
 function syncListToSolo() {
   const person = soloPerson;
   const accounts = listProfiles.get(person) || [];
-  const own = auth && (ownPerson() === person || accounts.some(a => auth?.name && a.name.toLowerCase() === auth.name.toLowerCase()));
+  const own =
+    auth &&
+    (ownPerson() === person || accounts.some(a => auth?.name && a.name.toLowerCase() === auth.name.toLowerCase()));
   if (own) {
     friendList.value = '';
     $('anilistUser').value = auth.name;
@@ -256,7 +326,11 @@ function syncListToSolo() {
 }
 function updateLocalListOptions() {
   for (const option of [...friendList.options])
-    if (option.value.startsWith('local:') && (listProfiles.has(option.dataset.person) || !localPlanPeople.includes(option.dataset.person))) option.remove();
+    if (
+      option.value.startsWith('local:') &&
+      (listProfiles.has(option.dataset.person) || !localPlanPeople.includes(option.dataset.person))
+    )
+      option.remove();
   for (const person of localPlanPeople) {
     if (listProfiles.has(person) || [...friendList.options].some(o => o.value === 'local:' + person)) continue;
     const option = new Option(person + ' · Lokal', 'local:' + person);
@@ -267,30 +341,34 @@ function updateLocalListOptions() {
 }
 
 function updateFriendOptions() {
-const ownName = auth?.provider !== 'mal' ? auth?.name?.toLowerCase() : null;
-for (const option of friendList.options) {
-option.hidden = option.disabled = option.value.toLowerCase() === ownName;
-if (option.hidden && option.selected) friendList.value = '';
-}
+  const ownName = auth?.provider !== 'mal' ? auth?.name?.toLowerCase() : null;
+  for (const option of friendList.options) {
+    option.hidden = option.disabled = option.value.toLowerCase() === ownName;
+    if (option.hidden && option.selected) friendList.value = '';
+  }
 }
 // identity.js already fetches the same file (and keeps it for the session): reuse it instead of a second request
-const accountProfilesReady = (typeof Identity !== 'undefined' ? Identity.profiles : fetch('wrapped-profiles.json').then(r => r.ok ? r.json() : {})).then(profiles => {
-profileList = profiles && typeof profiles === 'object' ? profiles : {};
-updateScoutLink();
-// the group's pictures for the Hub: after the Plan has drawn, so it never slows the first view
-(window.requestIdleCallback || (f => setTimeout(f, 2000)))(() => refreshGroupAvatars());
-if (lastWeekRender && view === 'week') redraw();   // ✓ follows the account's person (accountPerson)
-for (const [person, accounts] of Object.entries(profiles)) {
-const ani = accounts.filter(account => account.provider === 'anilist');
-if (ani.length) listProfiles.set(person, ani);
-for (const { name } of ani) {
-const option = new Option(ani.length > 1 ? `${person} · ${name}` : person, name);
-option.dataset.person = person;
-friendList.add(option);
-}
-}
-updateFriendOptions();
-updateLocalListOptions();
-refreshPaceNav();
-if (listView()) load(true);
-}).catch(() => {});
+const accountProfilesReady = (
+  typeof Identity !== 'undefined' ? Identity.profiles : fetch('wrapped-profiles.json').then(r => (r.ok ? r.json() : {}))
+)
+  .then(profiles => {
+    profileList = profiles && typeof profiles === 'object' ? profiles : {};
+    updateScoutLink();
+    // the group's pictures for the Hub: after the Plan has drawn, so it never slows the first view
+    (window.requestIdleCallback || (f => setTimeout(f, 2000)))(() => refreshGroupAvatars());
+    if (lastWeekRender && view === 'week') redraw(); // ✓ follows the account's person (accountPerson)
+    for (const [person, accounts] of Object.entries(profiles)) {
+      const ani = accounts.filter(account => account.provider === 'anilist');
+      if (ani.length) listProfiles.set(person, ani);
+      for (const { name } of ani) {
+        const option = new Option(ani.length > 1 ? `${person} · ${name}` : person, name);
+        option.dataset.person = person;
+        friendList.add(option);
+      }
+    }
+    updateFriendOptions();
+    updateLocalListOptions();
+    refreshPaceNav();
+    if (listView()) load(true);
+  })
+  .catch(() => {});

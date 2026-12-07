@@ -43,6 +43,8 @@ part, so this section says what runs where and what is still open. Keep it up to
 - The Patch-Notes show how long ago the newest feature went live (`LAST_FEATURE` in `app-start.js`). When a new
   feature is merged, set `LAST_FEATURE.at` to its merge time (UTC) and `LAST_FEATURE.name` to its short German name.
   Bug fixes don't reset it.
+- The Plan's scripts (`common.js`, `app*.js`) are formatted with Prettier (`.prettierrc.json`); after editing one,
+  run `npx prettier@3 --write common.js app*.js`. Tests that look at source text collapse its whitespace first.
 - Patch-Notes (`PATCH_NOTES` in `app-start.js`) are for big changes only: a new page, game or tool, or a
   change everyone notices. Small tweaks and bug fixes get no entry; the notes pop up for returning visitors.
 
