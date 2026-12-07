@@ -25,7 +25,7 @@ const stepLabel = d => PREFS.scale===100 ? String(Math.round(Math.abs(d)*10)) : 
 let showInfo = null;
 // Every anime on AniList (db.json, rebuilt weekly): {anilistId: [malId, median, english, romaji, format, episodes, status, sequels[], prequels[]]}
 let DB = null, malToAl = {};
-// Cover images load straight from AniList's image server (cover-urls.json: {anilistId: url}, plus covers from loaded lists)
+// Cover images load straight from AniList's image server (covers from lists loaded from AniList)
 let coverUrls = {};
 const T = it => (showInfo && it.id && showInfo.titles[it.id]) || it.title;
 function coverFor(id){
@@ -111,8 +111,8 @@ function save(){
     if(!document.getElementById('saveWarning')){
       const warning = document.createElement('p'); warning.id = 'saveWarning'; warning.setAttribute('role','alert');
       $('exportMenu').open = true;
-      warning.textContent = 'Your browser could not save progress. Keep this tab open and use Back up progress below before leaving.';
-      $('backupBtn').parentElement.prepend(warning);
+      warning.textContent = 'Your browser could not save progress. Keep this tab open and export below before leaving.';
+      $('exportMenu').prepend(warning);
     }
   }
   syncRemoved();
@@ -372,117 +372,6 @@ function answer(d){
 function skip(){ if(!S.cur) return; snap(); S.skipped.push(S.cur.idx); S.cur = null; advance(); save(); render(); }
 function unskip(){ snap(); S.queue.push(...S.skipped); S.skipped = []; advance(); save(); render(); }
 function rescore(idx){ snap(); delete S.results[idx]; if(S.cur) S.queue.unshift(S.cur.idx); S.cur = null; S.queue.unshift(idx); advance(); save(); render(); $('stage').scrollIntoView({behavior:'smooth',block:'start'}); }
-/* ---------- consistency check ----------
-   Asks about pairs of shows you scored the same or close (within a point), without showing the
-   scores: which one did you like more? An answer that goes against the scores gets a fix offered
-   (raise one, lower the other, swap them, or keep). Benchmarks can be asked about but are never
-   changed here, since their score is the ladder. A pair once asked isn't asked again. */
-const CHECK_ROUND = 10;
-const pairKey = (a, b) => a<b ? a+'-'+b : b+'-'+a;
-function checkable(){
-  const fs = finalScores(), out = new Set([...(S.removed||[]), ...(S.dropped||[]), ...(S.short||[])]);
-  return Object.keys(fs).map(Number).filter(i => !out.has(i)).map(i => ({i, s:fs[i]}));
-}
-function checkPairs(n){
-  // Two benchmarks together couldn't be fixed here, so every pair has at least one other show
-  const bl = benchLevelOf(), list = shuffle(checkable()), seen = new Set(S.checked || []), pairs = [];
-  for(const a of list){
-    if(pairs.length>=n) break;
-    const near = list.filter(b => b.i!==a.i && Math.abs(b.s - a.s) <= 1 && !seen.has(pairKey(a.i, b.i)) && (bl[a.i]==null || bl[b.i]==null));
-    if(!near.length) continue;
-    const b = near[Math.floor(Math.random()*near.length)];
-    seen.add(pairKey(a.i, b.i)); pairs.push(Math.random()<0.5 ? [a.i, b.i] : [b.i, a.i]);
-  }
-  return pairs;
-}
-function startCheck(){
-  const pairs = checkPairs(CHECK_ROUND);
-  if(!pairs.length){ stageNote = 'No new pairs to check: every close pair has been asked already.'; render(); return; }
-  if(S.cur){ S.queue.unshift(S.cur.idx); S.cur = null; }
-  S.check = {pairs, n:pairs.length, asked:0, flagged:0, fixed:0, issue:null};
-  save(); render(); $('stage').scrollIntoView({behavior:'smooth', block:'start'});
-}
-function endCheck(){ S.check = null; advance(); save(); render(); }
-// a: 'left' | 'right' | 'same' | 'skip'
-function checkAnswer(a){
-  const c = S.check; if(!c || c.issue || !c.pairs.length) return;
-  const [x, y] = c.pairs.shift(), fs = finalScores();
-  S.checked = [...(S.checked||[]), pairKey(x, y)];
-  if(a!=='skip'){
-    c.asked++; S.compares++;
-    const sx = fs[x], sy = fs[y];
-    if(a==='left' && sx<=sy) c.issue = {better:x, worse:y, kind: sx<sy ? 'against' : 'tie'};
-    if(a==='right' && sy<=sx) c.issue = {better:y, worse:x, kind: sy<sx ? 'against' : 'tie'};
-    if(a==='same' && Math.abs(sx - sy)>=1) c.issue = {a:x, b:y, kind:'equal'};
-    if(c.issue) c.flagged++;
-  }
-  save(); render();
-}
-// The fixes for the open issue, as score changes; benchmarks keep their score
-function checkFixes(){
-  const is = S.check.issue, fs = finalScores(), bl = benchLevelOf(), name = i => T(S.items[i]);
-  const free = i => bl[i]==null, fixes = [];
-  if(is.kind==='equal'){
-    if(free(is.a)) fixes.push({label:`Give ${name(is.a)} ${fmt(fs[is.b])}`, set:[[is.a, fs[is.b]]]});
-    if(free(is.b)) fixes.push({label:`Give ${name(is.b)} ${fmt(fs[is.a])}`, set:[[is.b, fs[is.a]]]});
-  } else {
-    const up = clampScore(fs[is.worse] + STEP()), down = clampScore(fs[is.better] - STEP());
-    if(free(is.better) && up>fs[is.better]) fixes.push({label:`Raise ${name(is.better)} to ${fmt(up)}`, set:[[is.better, up]]});
-    if(free(is.worse) && down<fs[is.worse]) fixes.push({label:`Lower ${name(is.worse)} to ${fmt(down)}`, set:[[is.worse, down]]});
-    if(is.kind==='against' && free(is.better) && free(is.worse)) fixes.push({label:'Swap their scores', set:[[is.better, fs[is.worse]], [is.worse, fs[is.better]]]});
-  }
-  return fixes;
-}
-// n: the fix to apply, or -1 to keep the scores as they are
-function checkFix(n){
-  const c = S.check; if(!c || !c.issue) return;
-  if(n>=0){
-    const f = checkFixes()[n]; if(!f) return;
-    snap(); for(const [i, v] of f.set) S.results[i] = v; c.fixed++;
-  }
-  c.issue = null; save(); render();
-}
-function renderCheck(st, statsHtml){
-  const c = S.check, fs = finalScores(), name = i => esc(T(S.items[i]));
-  const card = (i, side) => { const it = S.items[i]; return `<button class="card pick" data-check="${side}">
-      <div class="cardrow">${showInfo&&it.id?`<img class="cv" data-id="${esc(it.id)}" alt="">`:''}<div><div>${titleBlock(it)}</div>
-      <div class="meta">${[it.type, it.eps ? it.eps + ' eps' : ''].filter(Boolean).map(esc).join(' · ')}</div></div></div></button>`; };
-  let body;
-  if(c.issue){
-    const is = c.issue, fixes = checkFixes();
-    const why = is.kind==='equal' ? `You called <b>${name(is.a)}</b> and <b>${name(is.b)}</b> about the same, but they're ${fmt(Math.abs(fs[is.a]-fs[is.b]))} apart (${fmt(fs[is.a])} and ${fmt(fs[is.b])}).`
-      : is.kind==='tie' ? `You liked <b>${name(is.better)}</b> more, but both have ${fmt(fs[is.better])}.`
-      : `You liked <b>${name(is.better)}</b> more, but it has ${fmt(fs[is.better])} and <b>${name(is.worse)}</b> has ${fmt(fs[is.worse])}.`;
-    body = `<div class="prompt">${why}</div>
-      <div class="direct">${fixes.map((f, n) => `<button class="btn${n?'':' primary'}" data-fix="${n}">${esc(f.label)}<span class="kbd">${n+1}</span></button>`).join('')}
-        <button class="btn" data-fix="-1">Keep as is<span class="kbd">K</span></button></div>
-      ${fixes.length ? '' : '<div class="muted" style="text-align:center;font-size:.88rem">Both are benchmarks or at the edge of the scale; change a benchmark in the Benchmarks list if needed.</div>'}`;
-  } else if(c.pairs.length){
-    const [x, y] = c.pairs[0];
-    body = `<div class="prompt">Which did you like more? <span class="muted">Pair ${c.n - c.pairs.length + 1} of ${c.n}</span></div>
-      <div class="duel">${card(x, 'left')}<div class="vs" aria-hidden="true">VS</div>${card(y, 'right')}</div>
-      <div class="answers">
-        <button class="ans hi" data-check="left">← This one<span class="kbd">←</span></button>
-        <div class="direct"><button class="btn" data-check="same">About the same<span class="kbd">↓</span></button>
-          <button class="btn" data-check="skip">Skip pair<span class="kbd">K</span></button></div>
-        <button class="ans hi" data-check="right">This one →<span class="kbd">→</span></button>
-      </div>
-      <div class="swipehint">Swipe left or right toward the one you liked more, down for about the same</div>`;
-  } else {
-    body = `<div class="done"><div class="big">Check done</div>
-      <div class="muted">${c.asked} pair${c.asked===1?'':'s'} compared · ${c.flagged} didn't match your scores · ${c.fixed} fixed</div>
-      <div class="substrip" style="justify-content:center"><button class="btn primary" id="checkMore">Check ${CHECK_ROUND} more</button></div></div>`;
-  }
-  st.innerHTML = `<div class="eyebrow" style="text-align:center">Consistency check · scores hidden</div>${body}
-    <div class="minor"><button class="btn" id="checkEnd">Back to ranking<span class="kbd">Esc</span></button>
-      <button class="btn" id="undoBtn" ${undoStack.length?'':'disabled'}>Undo<span class="kbd">Z</span></button></div>${statsHtml}`;
-  fillCovers(st);
-  st.querySelectorAll('[data-check]').forEach(b => b.onclick = () => checkAnswer(b.dataset.check));
-  st.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => checkFix(+b.dataset.fix));
-  $('checkEnd').onclick = endCheck;
-  $('undoBtn').onclick = undo;
-  const more = $('checkMore'); if(more) more.onclick = startCheck;
-}
 /* ---------- slices: rank one season, year or format at a time ----------
    S.focus = {kind:'season'|'year'|'format', value}. While it's set, only shows in that slice come
    up; the others wait in the queue. Seasons come from AniList on demand (cached in this browser). */
@@ -552,67 +441,6 @@ function rerankSlice(){
   S.queue.unshift(...ids); advance(); save(); render();
 }
 
-/* ---------- tier list picture ----------
-   Covers in rows by whole points (10, 9, 8 …), each with its score, for the slice or everything.
-   Drawn on a canvas (AniList's image server allows it), to save or copy into Discord. */
-async function tierCanvas(ids, title){
-  const fs = finalScores();
-  const shows = ids.filter(i => fs[i]!=null).sort((a, b) => fs[b] - fs[a] || T(S.items[a]).localeCompare(T(S.items[b])));
-  const rows = [];
-  for(const i of shows){ const t = Math.floor(fs[i]); let r = rows.find(r => r.t===t); if(!r) rows.push(r = {t, items:[]}); r.items.push(i); }
-  const W = 1240, PAD = 20, LBL = 96, CW = 92, CH = 130, GAP = 6, HEAD = 76, FOOT = 34;
-  const perLine = Math.floor((W - PAD*2 - LBL - GAP) / (CW + GAP));
-  const rowH = r => Math.ceil(r.items.length / perLine) * (CH + GAP) - GAP;
-  const H = HEAD + rows.reduce((h, r) => h + rowH(r) + GAP*2, 0) + FOOT;
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d');
-  // Covers (medium size), each loaded once; a missing one becomes a title card
-  const img = src => new Promise(res => { if(!src) return res(null); const im = new Image(); im.crossOrigin = 'anonymous';
-    im.onload = () => res(im); im.onerror = () => res(null); im.src = src; setTimeout(() => res(null), 8000); });
-  const covers = await Promise.all(shows.map(i => img((coverUrls[alOf(S.items[i])] || '').replace('/small/', '/medium/'))));
-  const coverOf = new Map(shows.map((i, n) => [i, covers[n]]));
-  g.fillStyle = '#12151d'; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#eceef6'; g.font = '600 30px system-ui, sans-serif'; g.textBaseline = 'middle';
-  g.fillText(title, PAD, HEAD/2);
-  g.fillStyle = '#9aa1b9'; g.font = '15px system-ui, sans-serif'; g.textAlign = 'right';
-  g.fillText(`${shows.length} shows`, W - PAD, HEAD/2); g.textAlign = 'left';
-  let y = HEAD;
-  for(const r of rows){
-    const h = rowH(r);
-    g.fillStyle = `hsl(${Math.round(Math.max(0, r.t - 1)/9*140)} 62% 40%)`; g.fillRect(PAD, y, LBL, h);
-    g.fillStyle = '#fff'; g.font = '600 34px system-ui, sans-serif'; g.textAlign = 'center';
-    g.fillText(PREFS.scale===100 ? String(r.t*10) : String(r.t), PAD + LBL/2, y + h/2); g.textAlign = 'left';
-    r.items.forEach((i, n) => {
-      const x = PAD + LBL + GAP + (n % perLine) * (CW + GAP), yy = y + Math.floor(n / perLine) * (CH + GAP), im = coverOf.get(i);
-      g.fillStyle = '#222738'; g.fillRect(x, yy, CW, CH);
-      if(im){ const s = Math.max(CW/im.width, CH/im.height), w = im.width*s, hh = im.height*s; g.save(); g.beginPath(); g.rect(x, yy, CW, CH); g.clip(); g.drawImage(im, x + (CW - w)/2, yy + (CH - hh)/2, w, hh); g.restore(); }
-      else { g.fillStyle = '#eceef6'; g.font = '12px system-ui, sans-serif'; const words = T(S.items[i]).split(' '); let line = '', ly = yy + 16;
-        for(const wd of words){ if(g.measureText(line + wd).width > CW - 10 && line){ g.fillText(line, x + 5, ly); ly += 15; line = ''; if(ly > yy + CH - 30) break; } line += wd + ' '; }
-        if(ly <= yy + CH - 30) g.fillText(line, x + 5, ly); }
-      g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(x, yy + CH - 22, 44, 22);
-      g.fillStyle = '#fff'; g.font = '600 13px system-ui, sans-serif'; g.fillText(fmt(fs[i]), x + 5, yy + CH - 11);
-    });
-    y += h + GAP*2;
-  }
-  g.fillStyle = '#6b7290'; g.font = '13px system-ui, sans-serif';
-  g.fillText('Higher or Lower Ranker · ryotsushigawa.github.io/anime-schedule/ranker', PAD, H - FOOT/2);
-  return c;
-}
-async function showTierList(){
-  const ids = activeShows().filter(inFocus), title = S.focus ? `${sliceLabel(S.focus)} tier list` : 'My anime tier list';
-  const dlg = $('tierDlg');
-  $('tierImg').hidden = true; $('tierMsg').textContent = 'Drawing…'; dlg.showModal();
-  try{
-    const c = await tierCanvas(ids, title);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    $('tierImg').src = URL.createObjectURL(blob); $('tierImg').hidden = false; $('tierMsg').textContent = '';
-    $('tierSave').onclick = () => { const a = document.createElement('a'); a.href = $('tierImg').src; a.download = title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.png'; a.click(); };
-    $('tierCopy').onclick = async () => {
-      try{ await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]); $('tierMsg').textContent = 'Copied: paste it into Discord with Ctrl+V.'; }
-      catch(e){ $('tierMsg').textContent = "Your browser didn't allow copying; use Save instead."; }
-    };
-  }catch(e){ $('tierMsg').textContent = 'Couldn’t draw the picture: ' + e.message; }
-}
 /* ---------- crowded scores ----------
    A score that six or more of your shows share (benchmarks aside) can be split with 0.1 steps: its
    shows are sorted against each other inside the half point (8.0–8.4), skipping the ladder. */
@@ -856,21 +684,18 @@ function renderStage(){
     $('benchPanel').open = true;
     return;
   }
-  if(S.check){ renderCheck(st, statsHtml); return; }
-  const canCheck = Object.keys(S.results).length >= 2;
   const picker = focusPicker();
   if(!S.cur && S.focus){
     // The slice is done (the rest of the list may not be)
     const inIt = activeShows().filter(inFocus).length, left = S.queue.length;
     st.innerHTML = `${picker}<div class="done"><div class="big">${esc(sliceLabel(S.focus))} is done</div>
       <div class="muted">${inIt} show${inIt===1?'':'s'} scored${left ? ` · ${left} more wait in the rest of your list` : ''}</div>
-      <div class="substrip" style="justify-content:center"><button class="btn primary" id="tierBtn">Tier list picture</button>
-      <button class="btn" id="rerankBtn" title="Put this slice's scored shows back in the queue (benchmarks stay)">Re-rank these</button>
+      <div class="substrip" style="justify-content:center"><button class="btn primary" id="rerankBtn" title="Put this slice's scored shows back in the queue (benchmarks stay)">Re-rank these</button>
       <button class="btn" id="allBtn">Back to everything</button>${unsureBtn}</div>${crowdedHtml()}</div>${statsHtml}`;
   } else if(!S.cur){
     st.innerHTML = `${picker}<div class="done"><div class="big">All ${scored} scored</div>
       <div class="muted">${S.compares} comparisons. Check the results below, then export.</div>
-      <div class="substrip" style="justify-content:center">${canCheck?`<button class="btn primary" id="checkBtn" title="Compare close pairs with the scores hidden, and fix what doesn't match">Check consistency</button>`:''}<button class="btn" id="tierBtn">Tier list picture</button>${S.skipped.length?`<button class="btn" id="unskipBtn">Score the ${S.skipped.length} skipped</button>`:''}
+      <div class="substrip" style="justify-content:center">${S.skipped.length?`<button class="btn" id="unskipBtn">Score the ${S.skipped.length} skipped</button>`:''}
       ${unsureBtn}<button class="btn" id="undoBtn" ${undoStack.length?'':'disabled'}>Undo last answer</button></div>${crowdedHtml()}</div>${statsHtml}`;
   } else {
     const a = S.items[S.cur.idx];
@@ -917,7 +742,6 @@ function renderStage(){
         <button class="btn" id="skipBtn">Skip for now<span class="kbd">K</span></button>
         <button class="btn" id="notSureBtn" title="Set it aside until you're sure (e.g. after a rewatch)">Not sure<span class="kbd">N</span></button>
         <button class="btn" id="undoBtn" ${undoStack.length?'':'disabled'}>Undo<span class="kbd">Z</span></button>
-        ${canCheck?`<button class="btn" id="checkBtn" title="Compare close pairs with the scores hidden, and fix what doesn't match">Check consistency<span class="kbd">C</span></button>`:''}
       </div>${statsHtml}`;
     fillCovers(st);
     st.querySelectorAll('[data-a]').forEach(btn => btn.onclick = () => answer(btn.dataset.a));
@@ -929,8 +753,6 @@ function renderStage(){
     st.querySelectorAll('[data-agree]').forEach(b => b.onclick = () => agreeRef(+b.dataset.agree));
   }
   const ub = $('undoBtn'); if(ub) ub.onclick = undo;
-  const cb = $('checkBtn'); if(cb) cb.onclick = startCheck;
-  const tb = $('tierBtn'); if(tb) tb.onclick = showTierList;
   const ns = $('notSureBtn'); if(ns) ns.onclick = notSure;
   const ub2 = $('unsureBtn'); if(ub2) ub2.onclick = rankUnsure;
   st.querySelectorAll('[data-split]').forEach(b => b.onclick = () => splitScore(+b.dataset.split));
@@ -1014,80 +836,6 @@ function agreementTable(fs){
     <tbody>${people.map((A,ai) => `<tr><th>${esc(A.name)}</th>${people.map((B,bi) => `<td class="num">${ai===bi ? '' : pair(A,B)}</td>`).join('')}</tr>`).join('')}</tbody>
   </table></div><p class="note" style="margin-top:4px">Smaller gap means closer taste. "You" uses your new scores.</p>`;
 }
-/* ---------- score spread chart: your new scores as bars, smooth curves for you and everyone else ---------- */
-let chartOpts = {}; try{ chartOpts = JSON.parse(localStorage.getItem('hl-chart') || '{}') || {}; }catch(e){}
-const chartOn = key => chartOpts[key] !== false;
-// Kernel density: a smooth, bell-shaped version of a set of scores (as % of shows per half point)
-function smooth(vals, xs, bw = 0.6){
-  const n = vals.length, k = 1 / (bw * Math.sqrt(2 * Math.PI));
-  return xs.map(x => { let s = 0; for(const v of vals){ const z = (x - v) / bw; s += Math.exp(-0.5 * z * z); } return n ? s * k / n * 0.5 * 100 : 0; });
-}
-const avgOf = v => v.reduce((a,b) => a+b, 0) / v.length;
-const medianOf = v => { const s = [...v].sort((a,b) => a-b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m-1] + s[m]) / 2; };
-function renderChart(fs){
-  const box = $('chartBox'); if(!box) return;
-  const mine = Object.values(fs).map(Number);
-  if(mine.length < 2){ box.hidden = true; return; }
-  box.hidden = false;
-  const series = [{key:'you', name:'You', vals:mine, color:'var(--s1)'}];
-  const old = Object.keys(fs).map(k => S.items[k].old).filter(v => v > 0);
-  if(old.length > 1) series.push({key:'old', name:'You before', vals:old, color:'var(--s2)'});
-  const people = REFS.slice(0, 5);
-  people.forEach((P, i) => { const v = Object.values(P.byMal || {}).map(Number).filter(x => x > 0); if(v.length > 1) series.push({key:'p:' + (P.user || P.name), name:P.name, vals:v, color:`var(--s${3+i})`}); });
-  // legend with on/off toggles and each series' average and median
-  $('chartLegend').innerHTML = series.map(s => `<label><input type="checkbox" data-series="${esc(s.key)}" ${chartOn(s.key)?'checked':''}>
-      <span class="sw ${s.key==='you'?'bar':''}" style="background:${s.color};opacity:${s.key==='you'?0.4:1}"></span>${esc(s.name)}
-      <span class="stat">avg ${fmt(avgOf(s.vals))} · median ${fmt(medianOf(s.vals))} · ${s.vals.length}</span></label>`).join('')
-    + (REFS.length > 5 ? `<span class="muted">+${REFS.length-5} more not drawn</span>` : '');
-  $('chartLegend').querySelectorAll('[data-series]').forEach(cb => cb.onchange = () => {
-    chartOpts[cb.dataset.series] = cb.checked; try{ localStorage.setItem('hl-chart', JSON.stringify(chartOpts)); }catch(e){}
-    renderChart(finalScores());
-  });
-  const W = 720, H = 230, L = 40, R = 10, T = 10, B = 26, pw = W - L - R, ph = H - T - B;
-  const bins = [...LEVELS].sort((a,b) => a-b); // 0.5 ... 10
-  const xOf = v => L + (v - 0.25) / 10 * pw, bw = pw / bins.length;
-  const share = (vals, b) => vals.filter(v => half(v)===b).length / vals.length * 100;
-  const youBars = bins.map(b => share(mine, b));
-  const xs = []; for(let x = 0.25; x <= 10.251; x += 0.05) xs.push(x);
-  const shown = series.filter(s => chartOn(s.key));
-  const curves = shown.map(s => ({s, ys:smooth(s.vals, xs)}));
-  const yMax = Math.max(1, ...(chartOn('you') ? youBars : []), ...curves.flatMap(c => c.ys)) * 1.1;
-  const step = [1,2,5,10,20,25,50].find(st => yMax / st <= 5) || 50;
-  const yOf = p => T + ph - p / yMax * ph;
-  let svg = '';
-  for(let t = 0; t <= yMax; t += step) svg += `<line x1="${L}" x2="${W-R}" y1="${yOf(t)}" y2="${yOf(t)}" stroke="var(--grid)" stroke-width="1"/><text x="${L-6}" y="${yOf(t)+4}" text-anchor="end">${t}%</text>`;
-  svg += `<line x1="${L}" x2="${W-R}" y1="${T+ph}" y2="${T+ph}" stroke="var(--axis)" stroke-width="1"/>`;
-  for(let v = 1; v <= 10; v++) svg += `<text x="${xOf(v)}" y="${H-8}" text-anchor="middle">${v}</text>`;
-  if(chartOn('you')) youBars.forEach((p, i) => {
-    if(!p) return;
-    const x = L + i*bw + 1, w = bw - 2, y = yOf(p), h = T + ph - y, r = Math.min(3, w/2, h);
-    svg += `<path d="M${x},${T+ph} V${y+r} Q${x},${y} ${x+r},${y} H${x+w-r} Q${x+w},${y} ${x+w},${y+r} V${T+ph} Z" fill="var(--s1)" fill-opacity="0.28"/>`;
-  });
-  // other curves first, yours on top; each gets a surface ring so crossings stay readable
-  [...curves].sort((a,b) => (a.s.key==='you') - (b.s.key==='you')).forEach(({s, ys}) => {
-    const d = ys.map((y, i) => `${i?'L':'M'}${xOf(xs[i]).toFixed(1)},${yOf(y).toFixed(1)}`).join(' ');
-    svg += `<path d="${d}" fill="none" stroke="var(--surface)" stroke-width="4" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`;
-  });
-  // hover targets: one column per half point
-  bins.forEach((b, i) => svg += `<rect data-bin="${i}" x="${L + i*bw}" y="${T}" width="${bw}" height="${ph}" fill="transparent"/>`);
-  svg += `<line id="chartCursor" x1="0" x2="0" y1="${T}" y2="${T+ph}" stroke="var(--axis)" stroke-width="1" visibility="hidden"/>`;
-  const el = $('chartSvg'); el.innerHTML = svg;
-  const tip = $('chartTip'), wrap = $('chartWrap'), cur = $('chartCursor');
-  el.querySelectorAll('[data-bin]').forEach(rc => {
-    rc.onmouseenter = rc.onmousemove = ev => {
-      const i = +rc.dataset.bin, b = bins[i];
-      const rows = series.filter(s => chartOn(s.key)).map(s => { const n = s.vals.filter(v => half(v)===b).length;
-        return `<div class="row"><span><span class="sw ${s.key==='you'?'bar':''}" style="background:${s.color};display:inline-block;width:10px;height:${s.key==='you'?10:3}px;border-radius:2px"></span>${esc(s.name)}</span><span>${n} · ${fmt(n / s.vals.length * 100)}%</span></div>`; }).join('');
-      tip.innerHTML = `<b>Score ${fmt(b)}</b>${rows}`;
-      tip.hidden = false;
-      const box2 = wrap.getBoundingClientRect(), x = ev.clientX - box2.left;
-      tip.style.left = Math.min(Math.max(0, x + 12), box2.width - tip.offsetWidth) + 'px';
-      tip.style.top = '4px';
-      cur.setAttribute('x1', xOf(b)); cur.setAttribute('x2', xOf(b)); cur.setAttribute('visibility', 'visible');
-    };
-    rc.onmouseleave = () => { tip.hidden = true; cur.setAttribute('visibility', 'hidden'); };
-  });
-}
 function renderTable(){
   const fs = finalScores(), bl = benchLevelOf(), body = $('rankBody');
   const all = Object.keys(fs).map(Number);
@@ -1134,7 +882,6 @@ function renderTable(){
     renderTable();
   });
   $('refSummary').innerHTML = agreementTable(fs);
-  renderChart(fs);
   lastView = {cols, ids, fs};
   if(!ids.length){ body.innerHTML = `<tr><td colspan="${cols.length}" class="empty-row">${all.length ? 'No shows match these filters.' : 'Answer a few comparisons and your scores show up here.'}</td></tr>`; return; }
   body.innerHTML = ids.map(idx => {
@@ -1267,13 +1014,13 @@ async function onFile(file){
     const text = (await readFile(file)).replace(/^﻿/, '');
     if(/^\s*[\[{]/.test(text)){
       const lists = parseJson(text);
-      await dbReady; lists.anime.push(...missingSeasons(lists.anime));
+      await loadDB(); lists.anime.push(...missingSeasons(lists.anime));
       const kind = lists.anime.length >= lists.manga.length ? 'anime' : 'manga';
       pending = {source:'json', kind, xml:null, fileName:file.name, lists, entries:lists[kind]};
       applySite(lists.anime); applySite(lists.manga);
     } else {
       const {kind, entries} = parseXml(text);
-      if(kind==='anime'){ await dbReady; entries.push(...missingSeasons(entries)); }
+      if(kind==='anime'){ await loadDB(); entries.push(...missingSeasons(entries)); }
       pending = {source:'xml', kind, xml:text, fileName:file.name, entries};
       applySite(entries);
     }
@@ -1447,6 +1194,7 @@ $('pasteBtn').onclick = () => {
   const lines = [...new Set($('pasteIn').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean))];
   if(lines.length < 2){ showErr('Paste at least two titles, one per line.'); return; }
   showErr('');
+  loadDB();
   pending = {source:'paste', kind:'anime', xml:null, fileName:'', entries: lines.map((title,e)=>({e,id:'',title,type:'',eps:0,old:0,site:0,status:'Listed'}))};
   renderPending();
 };
@@ -1554,29 +1302,6 @@ $('saveXml').onclick = async () => {
   const {xml, missing} = buildXml(), base = (S.fileName||'animelist').replace(/\.gz$/i,'').replace(/\.(xml|json)$/i,'').replace(/[^\w.-]+/g,'_');
   if(!await offer(`${base}_rescored.xml`, xml, missingNote(missing))) showText(xml, 'Saving files is not available here. The XML is below: copy it into a text file and save it ending in .xml.' + missingNote(missing));
 };
-// Progress backup: everything this browser keeps (your game, people loaded from files, follows) in one .json file.
-// The Claude version of the ranker can make the same file, so progress moves over.
-$('backupBtn').onclick = async () => {
-  const payload = {kind:'higher-lower-ranker-backup', v:1, made:new Date().toISOString(), state:S,
-    refs:REFS.filter(P => !P.auto), follows:follows.map(f => ({...f})), me:myUser};
-  await offer(`ranker-progress-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload));
-};
-$('restoreIn').onchange = async e => {
-  const f = e.target.files[0]; if(!f) return;
-  try{
-    const b = JSON.parse(await f.text());
-    if(b.kind!=='higher-lower-ranker-backup' || !b.state || !b.state.items) throw new Error();
-    localStorage.setItem(KEY, JSON.stringify(b.state));
-    localStorage.setItem(REF_KEY, JSON.stringify(b.refs || []));
-    const store = {};
-    (b.follows || []).forEach(x => { if(x && /^[A-Za-z0-9_-]{2,20}$/.test(x.name || x.id || '')) store['follows/' + (x.id || x.name).toLowerCase()] = {name:x.name || x.id, nick:x.nick || '', mirrorDrops:!!x.mirrorDrops, added:x.added || new Date().toISOString()}; });
-    if(b.me) store['settings/me'] = {username:b.me};
-    localStorage.setItem(STORE_KEY, JSON.stringify(store));
-    toast('Progress restored. Reloading…');
-    setTimeout(() => location.reload(), 600);
-  }catch(err){ toast('That file is not a ranker progress backup.'); }
-  e.target.value = '';
-};
 $('markDone').onchange = e => { S.markDone = e.target.checked; save(); };
 $('wholeNums').onchange = e => { S.wholeNums = e.target.checked; save(); };
 $('copyXml').onclick = () => {
@@ -1592,21 +1317,6 @@ $('saveCsv').onclick = async () => {
 document.addEventListener('keydown', e => {
   if(e.target.closest('input,textarea,select,summary') || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
-  // Consistency check: ←/→ pick a side, ↓ about the same, K skip (or keep), 1–3 a fix, Esc back
-  if(S.check){
-    if(k==='escape'){ endCheck(); return; }
-    if(k==='z'){ undo(); return; }
-    if(S.check.issue){
-      if(/^[1-3]$/.test(k)){ checkFix(+k - 1); } else if(k==='k' || k==='enter'){ e.preventDefault(); checkFix(-1); }
-      return;
-    }
-    if(k==='arrowleft' || k==='a'){ e.preventDefault(); checkAnswer('left'); }
-    else if(k==='arrowright' || k==='d'){ e.preventDefault(); checkAnswer('right'); }
-    else if(k==='arrowdown' || k==='s' || k==='='){ e.preventDefault(); checkAnswer('same'); }
-    else if(k==='k'){ checkAnswer('skip'); }
-    return;
-  }
-  if(k==='c' && Object.keys(S.results).length >= 2){ startCheck(); return; }
   if(k==='arrowup' || k==='w'){ e.preventDefault(); answer('higher'); }
   else if(k==='arrowdown' || k==='s'){ e.preventDefault(); answer('lower'); }
   else if(k==='e' || k==='='){ setDirect(); }
@@ -1872,8 +1582,7 @@ function useRolledSample(){
   }).catch(() => {});
 }
 if(S.source==='sample') useRolledSample();
-// Swiping on phones (on the comparison): up = higher, down = lower; in the consistency check
-// left/right picks that side and down means about the same. Short or diagonal moves are ignored.
+// Swiping on phones (on the comparison): up = higher, down = lower. Short or diagonal moves are ignored.
 {
   let start = null;
   $('stage').addEventListener('touchstart', e => {
@@ -1882,26 +1591,19 @@ if(S.source==='sample') useRolledSample();
   $('stage').addEventListener('touchend', e => {
     if(!start) return;
     const t = e.changedTouches[0], dx = t.clientX - start.x, dy = t.clientY - start.y; start = null;
-    const vertical = Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)*1.5, sideways = Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.5;
-    if(S.check && !S.check.issue && S.check.pairs.length){
-      if(sideways) checkAnswer(dx < 0 ? 'left' : 'right'); else if(vertical && dy > 0) checkAnswer('same');
-    } else if(!S.check && S.cur && vertical) answer(dy < 0 ? 'higher' : 'lower');
+    const vertical = Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)*1.5;
+    if(S.cur && vertical) answer(dy < 0 ? 'higher' : 'lower');
   }, {passive:true});
 }
-$('tierBtn2').onclick = showTierList;
 $('alSave').onclick = saveToAniList;
-$('tierClose').onclick = () => $('tierDlg').close();
 // Data from the anime-ranker site: db.json (every anime on AniList: medians, titles, formats, episodes,
-// status, sequel/prequel links) and cover-urls.json (AniList cover image addresses). Both are rebuilt
-// weekly there by its GitHub Action; this page is the schedule site's copy of the ranker.
+// status, sequel/prequel links), rebuilt weekly there by its GitHub Action; this page is the schedule site's
+// copy of the ranker. It is ~700 KB, so it loads only once a real list is in play, never for the example list.
+// Covers come from lists loaded from AniList.
 const DATA_URL = 'https://ryotsushigawa.github.io/anime-ranker/';
-let dbReadyResolve; const dbReady = new Promise(r => dbReadyResolve = r);
-(async () => {
+let dbPromise = null;
+const loadDB = () => dbPromise ||= (async () => {
   try{
-    // Optional covers must not hold up list syncing or starting a game.
-    fetch(DATA_URL + 'cover-urls.json', {signal:AbortSignal.timeout(15000)})
-      .then(r => { if(!r.ok) throw new Error(); return r.json(); })
-      .then(covers => { Object.assign(coverUrls, covers); render(); }).catch(() => {});
     const dbr = await fetch(DATA_URL + 'db.json', {signal:AbortSignal.timeout(15000)});
     if(dbr.ok){
       DB = (await dbr.json()).rows || {};
@@ -1923,9 +1625,9 @@ let dbReadyResolve; const dbReady = new Promise(r => dbReadyResolve = r);
       showRefState();
     }
   }catch(e){}
-  dbReadyResolve();
-  startFollowing();
 })();
+if(S.source!=='sample') loadDB();
+startFollowing();
 
 // Seasons missing from someone's list, found through AniList's sequel/prequel links:
 // prequels of anything they started, sequels of anything they completed; a line stops at any show
@@ -1970,7 +1672,7 @@ $('userLoadBtn').onclick = async () => {
     const L = await getList(name, true);
     if(L.stale) showErr('AniList is unavailable. Loaded your saved list from ' + new Date(L.updated).toLocaleDateString() + '.');
     const entries = normScores(L.entries.map((e, i) => ({e:i, id:e.id, alId:e.alId, title:e.title, type:e.type, eps:e.eps, old:e.score, site:0, progress:e.progress, status:e.status})));
-    await dbReady; entries.push(...missingSeasons(entries));
+    await loadDB(); entries.push(...missingSeasons(entries));
     pending = {source:'json', kind:'anime', xml:null, fileName:`${L.name} (AniList)`, lists:{anime:entries, manga:[]}, entries};
     applySite(entries); renderPending();
     if(!myUser && followDb) await followDb.doc('settings/me').set({username:L.name}); // keeps your list in sync from now on
