@@ -65,3 +65,14 @@ test('a released personal episode is shown in Catch-up before the shared slot',a
   assert.equal(p.state.movesSaved,undefined);
  }finally{p.close();}
 });
+test('Catch-up keeps an aired episode when the saved "next episode" is out of date',async()=>{
+ const p=await openPage({storage:login,list:{1:{status:'CURRENT',progress:3}}});
+ try{
+  const out=p.run(`(()=>{
+   const media={...lastWeekRender[0].find(item=>item.media.id===1).media,id:999,status:'RELEASING',episodes:12,startDate:{year:2026,month:10,day:1}};
+   media.nextAiringEpisode={episode:4,airingAt:Math.floor(Date.now()/1000)-3*86400};
+   return catchupRows([{media,progress:3}],[],null,'',false).rows[0]?.out;
+  })()`);
+  assert.equal(out,4);
+ }finally{p.close();}
+});
