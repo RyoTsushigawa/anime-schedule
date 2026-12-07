@@ -896,6 +896,7 @@ load(true);
 // "Alle gesehen" for one catch-up season. Keep the global bulk action unchanged.
 $('list').addEventListener('click', async e => {
  const b = e.target.closest('[data-mark-season]');
+ if (b?.closest('summary')) e.preventDefault(); // the button sits in the season's heading: don't fold it
  if (!b || !auth || b.disabled || bulkSaving || pendingChanges.size ||
      view !== 'catchup' || friendList.value || !listUser() ||
      auth.name?.toLowerCase() !== listUser().toLowerCase()) return;
