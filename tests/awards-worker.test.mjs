@@ -23,7 +23,7 @@ test('before Auflösen only the names of who voted are given out',async()=>{
  assert.equal((await call(env,'/awards/ballot',{season,person:'Rei',picks:{best:'Frieren',opening:'Gachiakuta'}})).status,200);
  assert.equal((await call(env,'/awards/ballot',{season,person:'Belly',picks:{best:'Frieren'}})).status,200);
  const state=(await call(env,'/awards?season='+encodeURIComponent(season))).body;
- assert.deepEqual(state,{season,revealed:false,voters:['Belly','Rei'],closesAt:'2040-12-31T23:00:00.000Z',closed:false});
+ assert.deepEqual(state,{season,revealed:false,voters:['Belly','Rei'],closesAt:'2041-01-07T23:00:00.000Z',closed:false});
  assert.doesNotMatch(JSON.stringify(state),/Frieren/);
 });
 
@@ -91,12 +91,12 @@ test('Ceddl of the Year: candidates are collected, without doubles, and closed a
  assert.deepEqual(list.map(c=>c.name),['Anya Forger']);
 });
 
-test('U54: voting closes by itself when the next season starts; Auflösen still works',async t=>{
+test('U54: voting closes by itself a week after the next season starts (with the Börse); Auflösen still works',async t=>{
  const env={SITE_ORIGIN:origin,AWARDS:kv()};
- t.mock.timers.enable({apis:['Date'],now:Date.parse('2040-12-31T22:59:00Z')});
+ t.mock.timers.enable({apis:['Date'],now:Date.parse('2041-01-07T22:59:00Z')});
  assert.equal((await call(env,'/awards/ballot',{season,person:'Rei',picks:{best:'Frieren'}})).status,200);
  assert.equal((await call(env,'/awards?season='+encodeURIComponent(season))).body.closed,false);
- t.mock.timers.setTime(Date.parse('2040-12-31T23:00:00Z'));
+ t.mock.timers.setTime(Date.parse('2041-01-07T23:00:00Z'));
  const late=await call(env,'/awards/ballot',{season,person:'Belly',picks:{best:'Frieren'}});
  assert.equal(late.status,409);
  assert.match(late.body.error,/geschlossen/);
@@ -120,8 +120,8 @@ test('U59: skipped categories are kept apart from picks and shown after Auflöse
 
 test('the Awards deadline is midnight German time in summer time too', async () => {
   const env={SITE_ORIGIN:origin,AWARDS:kv()};
-  assert.equal((await call(env,'/awards?season=Sommer%202040')).body.closesAt,'2040-09-30T22:00:00.000Z');
-  assert.equal((await call(env,'/awards?season=Winter%202040')).body.closesAt,'2040-03-31T22:00:00.000Z');
+  assert.equal((await call(env,'/awards?season=Sommer%202040')).body.closesAt,'2040-10-07T22:00:00.000Z');
+  assert.equal((await call(env,'/awards?season=Winter%202040')).body.closesAt,'2040-04-07T22:00:00.000Z');
 });
 
 test('Auflösen pays 20 Taler per category won with your 12 points into that season\'s Börse account', async () => {

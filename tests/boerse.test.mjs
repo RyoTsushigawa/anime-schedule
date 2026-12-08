@@ -4,12 +4,12 @@ import { CASH, marketOpen, tradingWindow, priceOf, dropValue, fairValue, nextClo
 import { seasonShows, updateSeason, closingDay } from '../tools/boerse-prices.mjs';
 // Anime-Börse: the daily market (prices from AniList and the group), trading rules like Wall Street
 
-test('trading runs from 14 days before the season starts until the next season starts', () => {
+test('trading runs from 14 days before the season starts until a week after the next season starts', () => {
   const at = iso => Date.parse(iso);
   assert.equal(tradingWindow('Winter 2027', at('2026-12-17T12:00:00Z')).open, false);
   assert.equal(tradingWindow('Winter 2027', at('2026-12-19T12:00:00Z')).open, true);
-  assert.equal(tradingWindow('Winter 2027', at('2027-03-30T12:00:00Z')).open, true);
-  assert.equal(tradingWindow('Winter 2027', at('2027-04-01T12:00:00Z')).open, false);
+  assert.equal(tradingWindow('Winter 2027', at('2027-04-07T12:00:00Z')).open, true);
+  assert.equal(tradingWindow('Winter 2027', at('2027-04-08T12:00:00Z')).open, false);
   assert.equal(tradingWindow('Herbst 2026', at('2026-11-13T12:00:00Z')).open, true);
   assert.equal(tradingWindow('Guckplan Herbst 2026'), null);
 });
@@ -57,6 +57,9 @@ test('trades: fee, T+1, short sales up to 1000 Taler, circuit breaker; value and
   assert.equal(a.holdings.B, -20);
   assert.throws(() => trade(a, { title: 'B', qty: -1, price: 50, today: '2027-01-04' }, prices), /1000 Taler/);
   assert.throws(() => trade(a, { title: 'A', qty: 1, price: 100, today: '2027-01-04', halt: true }, prices), /Circuit Breaker/);
+  // halted: selling shares you own still works, a short sale doesn't
+  assert.equal(trade(a, { title: 'A', qty: -1, price: 100, today: '2027-01-04', halt: true }, prices).holdings.A, 1);
+  assert.throws(() => trade(a, { title: 'B', qty: -1, price: 50, today: '2027-01-04', halt: true }, prices), /Circuit Breaker/);
   assert.throws(() => trade(a, { title: 'A', qty: 0, price: 100, today: '2027-01-04' }, prices), /Anzahl/);
   // short B falls to 30: the short gains
   const later = new Map([['A', 100], ['B', 30]]);
@@ -97,13 +100,13 @@ test('opening hours: 8:00 to 24:00 German time, summer and winter time', () => {
 });
 
 test('season borders are midnight German time, in summer time too', () => {
-  // Sommer 2027 starts 1 Jul 00:00 CEST = 30 Jun 22:00 UTC and ends 1 Oct 00:00 CEST
+  // Sommer 2027 starts 1 Jul 00:00 CEST = 30 Jun 22:00 UTC; trading ends a week after 1 Oct 00:00 CEST
   const w = tradingWindow('Sommer 2027', 0);
-  assert.equal(new Date(w.to).toISOString(), '2027-09-30T22:00:00.000Z');
+  assert.equal(new Date(w.to).toISOString(), '2027-10-07T22:00:00.000Z');
   assert.equal(new Date(w.from + 14 * 86400000).toISOString(), '2027-06-30T22:00:00.000Z');
-  // Herbst ends at New Year in winter time; Winter ends 1 Apr in summer time
-  assert.equal(new Date(tradingWindow('Herbst 2026', 0).to).toISOString(), '2026-12-31T23:00:00.000Z');
-  assert.equal(new Date(tradingWindow('Winter 2027', 0).to).toISOString(), '2027-03-31T22:00:00.000Z');
+  // Herbst trades until 8 Jan in winter time; Winter until 8 Apr in summer time
+  assert.equal(new Date(tradingWindow('Herbst 2026', 0).to).toISOString(), '2027-01-07T23:00:00.000Z');
+  assert.equal(new Date(tradingWindow('Winter 2027', 0).to).toISOString(), '2027-04-07T22:00:00.000Z');
 });
 
 test('the Sheet counts below the list ("Amount", services) are not shows; old number entries are removed', async () => {
