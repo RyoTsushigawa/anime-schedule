@@ -766,6 +766,7 @@ font-size: 14px;
 .catchup-summary::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .catchup-summary > .pill { order: 1; }
 .catchup-summary > .later-list { order: 2; }
+.catchup-summary > .catchup-motto { order: 2; flex-basis: 100%; margin: 0; font-size: 13px; font-style: italic; }
 .catchup-summary .friend-view { margin: 0; }
 .catchup-summary .friend-view strong { font-size: 17px; letter-spacing: -.02em; }
 /* One header for every tool page: back pill ("Zum Plan" / "Spiele"), then the name and a muted line under it */
