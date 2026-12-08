@@ -52,6 +52,19 @@
 <div id="stockTresorBox" hidden><small>Tresor</small><b id="stockTresor">0</b></div>
 </section>
 <p id="stockCarryNote" class="boerse-hint" hidden></p>
+<details id="stockGiftBox" class="boerse-trades boerse-gift" hidden><summary>Gutschrift</summary>
+<form id="stockGiftForm" class="boerse-gift-form">
+<label>Für <select id="stockGiftTo" class="pill"></select></label>
+<label>Taler <input id="stockGiftAmount" class="pill" type="number" min="1" max="1000" value="50" inputmode="numeric" required></label>
+<label class="boerse-gift-text">Nachricht <input id="stockGiftText" class="pill" maxlength="80" list="stockGiftIdeas" required></label>
+<label>Am (leer: sofort) <input id="stockGiftOn" class="pill" type="date"></label>
+<label class="boerse-gift-yearly"><input id="stockGiftYearly" type="checkbox"> jährlich</label>
+<button type="submit" class="pill">Gutschreiben</button>
+</form>
+<datalist id="stockGiftIdeas"><option value="Frohe Weihnachten"><option value="Alles Gute zum Geburtstag"><option value="Frohes neues Jahr"><option value="Entschädigung"></datalist>
+<p class="boerse-hint">Geht in die gerade gehandelte Season und zählt nicht zum Handelsgewinn. Mit Datum kommt sie am Vorabend gegen 22:30 Uhr.</p>
+<ol id="stockGiftList"></ol>
+</details>
 <section id="stockChartBox" class="boerse-chart-box" hidden><h2>Dein Depot</h2><div id="stockChart" class="boerse-chart"></div></section>
 <section id="stockBetBox" class="boerse-bets" hidden>
 <div class="boerse-bets-head"><h2>Season-Wetten</h2><span id="stockBetBadge" class="boerse-hint"></span><a class="pill" href="season-club.html#wetten">Zum Season Club →</a></div>
