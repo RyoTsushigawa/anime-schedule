@@ -213,6 +213,14 @@
      "title": "TVアニメ『ヒストリエ』PV第1弾",
      "seconds": 103
     },
+    "cardfight!! vanguard veil lift": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "_P7UZTvGkN8",
+     "title": "【PV】TVアニメ「カードファイト!! ヴァンガード ベールリフト」",
+     "seconds": 76
+    },
     "shin samurai-den yaiba 2nd season": {
      "sequelStatus": "sequel"
     },
@@ -254,6 +262,14 @@
      "title": "TVアニメ『電撃デイジー』メインPV第2弾｜2027年1月9日23:30より連続2クールにて放送開始",
      "seconds": 91
     },
+    "hirayasumi": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "UcqvcRTlY8M",
+     "title": "Hirayasumi | Official Trailer | Netflix Anime",
+     "seconds": 129
+    },
     "mashle sanma taisou shinkakusha saishu shiken-hen": {
      "sequelStatus": "sequel"
     },
@@ -279,14 +295,6 @@
     "peropero sparkles": {
      "sequelStatus": "not_sequel",
      "youtubeStatus": "not_found"
-    },
-    "cardfight!! vanguard veil lift": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "_P7UZTvGkN8",
-     "title": "【PV】TVアニメ「カードファイト!! ヴァンガード ベールリフト」",
-     "seconds": 76
     },
     "kaketa tsuki no mercedes": {
      "auto": true,
@@ -399,14 +407,6 @@
      "youtubeId": "IanqpvZsp_s",
      "title": "Sekiro: No Defeat | Official Trailer 2 | Crunchyroll",
      "seconds": 110
-    },
-    "hirayasumi": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "UcqvcRTlY8M",
-     "title": "Hirayasumi | Official Trailer | Netflix Anime",
-     "seconds": 129
     },
     "arcanadea": {
      "auto": true,

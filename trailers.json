@@ -400,6 +400,21 @@
      "seconds": 103
     },
     {
+     "romaji": "CARDFIGHT!! VANGUARD Veil Lift",
+     "english": "CARDFIGHT!! VANGUARD Veil Lift",
+     "anilist": 214537,
+     "skip": null,
+     "video": "_P7UZTvGkN8",
+     "videoTitle": "【PV】TVアニメ「カードファイト!! ヴァンガード ベールリフト」",
+     "seconds": 76,
+     "channel": "ヴァンガードチャンネル【TVアニメ「Divinez 運命星戦編」配信中!】",
+     "caption": false,
+     "officialCheck": true,
+     "subsCheck": true,
+     "searched": "2026-12-07T07:46:24.470Z",
+     "via": "anilist"
+    },
+    {
      "romaji": "Shin Samurai-den YAIBA 2nd Season",
      "english": "YAIBA: Samurai Legend Season 2",
      "anilist": 199337,
@@ -479,6 +494,19 @@
      "seconds": 91
     },
     {
+     "romaji": "Hirayasumi",
+     "english": "Hirayasumi",
+     "anilist": 196333,
+     "skip": null,
+     "video": "UcqvcRTlY8M",
+     "videoTitle": "Hirayasumi | Official Trailer | Netflix Anime",
+     "channel": "Netflix Anime",
+     "subsCheck": true,
+     "caption": false,
+     "searched": "2026-12-07T07:46:26.447Z",
+     "seconds": 129
+    },
+    {
      "romaji": "MASHLE Sanma Taisou Shinkakusha Saishu Shiken-hen",
      "english": "MASHLE: MAGIC AND MUSCLES The Tri-Magicathlon Divine Visionary Final Exam Arc",
      "anilist": null,
@@ -534,21 +562,6 @@
      "channel": "",
      "searched": "2026-12-07T07:46:24.303Z",
      "caption": false
-    },
-    {
-     "romaji": "CARDFIGHT!! VANGUARD Veil Lift",
-     "english": "CARDFIGHT!! VANGUARD Veil Lift",
-     "anilist": 214537,
-     "skip": null,
-     "video": "_P7UZTvGkN8",
-     "videoTitle": "【PV】TVアニメ「カードファイト!! ヴァンガード ベールリフト」",
-     "seconds": 76,
-     "channel": "ヴァンガードチャンネル【TVアニメ「Divinez 運命星戦編」配信中!】",
-     "caption": false,
-     "officialCheck": true,
-     "subsCheck": true,
-     "searched": "2026-12-07T07:46:24.470Z",
-     "via": "anilist"
     },
     {
      "romaji": "Kaketa Tsuki no Mercedes",
@@ -649,12 +662,6 @@
      "video": null,
      "skip": "sequel",
      "searched": "2026-11-11T13:38:12.129Z"
-    },
-    {
-     "romaji": "Genso Suikoden",
-     "english": "Suikoden: The Anime",
-     "video": null,
-     "skip": "carryover"
     },
     {
      "romaji": "Spirit Circle",
@@ -772,19 +779,6 @@
      "seconds": 110
     },
     {
-     "romaji": "Hirayasumi",
-     "english": "Hirayasumi",
-     "anilist": 196333,
-     "skip": null,
-     "video": "UcqvcRTlY8M",
-     "videoTitle": "Hirayasumi | Official Trailer | Netflix Anime",
-     "channel": "Netflix Anime",
-     "subsCheck": true,
-     "caption": false,
-     "searched": "2026-12-07T07:46:26.447Z",
-     "seconds": 129
-    },
-    {
      "romaji": "ARCANADEA",
      "english": "ARCANADEA",
      "anilist": 185697,
@@ -857,8 +851,8 @@
    ],
    "playlist": "PLMKUhokF0XN8",
    "url": "https://www.youtube.com/playlist?list=PLMKUhokF0XN8",
-   "synced": "2026-12-07T07:46:33.491Z"
+   "synced": "2026-12-08T21:28:00.703Z"
   }
  },
- "updated": "2026-12-07T07:46:33.554Z"
+ "updated": "2026-12-08T21:28:00.806Z"
 }
