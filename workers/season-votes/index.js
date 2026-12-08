@@ -718,7 +718,7 @@ async function awardsGet(url,env){
  const season=awardSeason(url.searchParams.get('season'));
  const {meta,ballots,customCategories}=await awardsState(env,season);
  const revealed=meta.revealed===true;
- // U54: voting closes by itself when the next season starts (or Feb 1 for yearly awards); the reveal stays a button
+ // U54: voting closes by itself a week after the next season starts, with the Börse (or Feb 1 for yearly awards); the reveal stays a button
  const closesAt=awardClosesAt(season);
  return {season,revealed,...(revealed&&{revealedAt:meta.revealedAt}),voters:ballots.map(b=>b.person),closesAt,closed:Date.now()>=Date.parse(closesAt),
   ...(customCategories.length&&{customCategories}),
@@ -745,7 +745,7 @@ async function awardsBallot(body,env,request){
  if(skipped.some(c=>!allowed.has(c)))fail(400,'Unbekannte Kategorie.');
  if(skipped.some(c=>picks[c]))fail(400,'Eine ausgelassene Kategorie hat keine Plätze.');
  if(!Object.keys(picks).length&&!skipped.length)fail(400,'Mindestens eine Kategorie wählen.');
- if(Date.now()>=Date.parse(awardClosesAt(season)))fail(409,'Die Abstimmung für diese Season ist geschlossen: die nächste Season hat angefangen.');
+ if(Date.now()>=Date.parse(awardClosesAt(season)))fail(409,'Die Abstimmung für diese Season ist geschlossen: die Season ist seit einer Woche vorbei.');
  const store=awardsStore(env);
  const meta=JSON.parse(await store.get('meta:'+season)||'{}');
  if(meta.revealed)fail(409,'Die Awards dieser Season sind schon aufgelöst.');
@@ -924,7 +924,8 @@ const berlinMonthStart=(year,month)=>{const y=year+Math.floor(month/12),m=month%
 function stockWindow(season,now=Date.now()){
  const [name,year]=season.split(' ');
  const start=berlinMonthStart(Number(year),SEASON_MONTH[name]);
- const from=start-STOCK_DAYS,to=berlinMonthStart(Number(year),SEASON_MONTH[name]+3);
+ // a week after the next season starts, as in boerse-core.mjs (the Awards close then too)
+ const from=start-STOCK_DAYS,to=berlinMonthStart(Number(year),SEASON_MONTH[name]+3)+7*86400000;
  return {from:new Date(from).toISOString(),to:new Date(to).toISOString(),open:now>=from&&now<to,over:now>=to};
 }
 const berlinDay=t=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date(t));
@@ -1093,7 +1094,7 @@ async function stocksCollect(body,env,now,request){
  await store.put(key,JSON.stringify(next));
  return {ok:true,account:settled(next,berlinDay(now))};
 }
-// "Alles verkaufen": every share you hold, except Sammlerstücke and shows halted today, at today's close
+// "Alles verkaufen": every share you hold, except Sammlerstücke, at today's close (halted shows too, without pushing the next close)
 async function stocksSellAll(body,env,now,request){
  const season=stockSeason(body.season),person=await verifiedPerson(request,env,body.person);
  const window=stockWindow(season,now);
@@ -1106,14 +1107,14 @@ async function stocksSellAll(body,env,now,request){
  for(const [title,count] of Object.entries(a.holdings||{})){
   if(count<=0||keep.has(title))continue;
   const show=priced.shows?.[title];
-  if(!show?.closes?.length||show.halted===today){skipped.push(title);continue;}
+  if(!show?.closes?.length){skipped.push(title);continue;}
   const price=show.closes[show.closes.length-1];
-  a=applyTrade(a,{title,qty:-count,price,day:today,prices});sold.push({title,qty:count,price});
+  a=applyTrade(a,{title,qty:-count,price,day:today,prices});sold.push({title,qty:count,price,halted:show.halted===today});
  }
- if(!sold.length)fail(400,skipped.length?'Heute ist nichts verkaufbar (Handel ausgesetzt).':'Nichts zu verkaufen: du hältst nur Sammlerstücke oder gar keine Aktien.');
+ if(!sold.length)fail(400,skipped.length?'Heute ist nichts verkaufbar (keine Kurse).':'Nichts zu verkaufen: du hältst nur Sammlerstücke oder gar keine Aktien.');
  const next={...a,person};
  await store.put(key,JSON.stringify(next));
- for(const t of sold)await noteFlow(store,season,today,t.title,-t.qty).catch(()=>{});
+ for(const t of sold)if(!t.halted)await noteFlow(store,season,today,t.title,-t.qty).catch(()=>{});
  return {ok:true,sold,skipped,account:settled(next,today)};
 }
 function applyTrade(account,{title,qty,price,day,prices,extra={}}){
@@ -1271,13 +1272,15 @@ async function stocksTrade(body,env,now,request){
  const priced=await stockPrices(env,season),show=priced.shows?.[title];
  if(!show?.closes?.length)fail(400,'Diese Serie wird nicht gehandelt.');
  const today=berlinDay(now),price=show.closes[show.closes.length-1];
- if(show.halted===today)fail(409,'Handel ausgesetzt: Kurs heute um 7 % oder mehr gefallen (Circuit Breaker).');
  const store=awardsStore(env),key='stock:'+season+':'+person,bw=betWindow(season,now);
  const {account:a}=catchUp(await openAccount(env,key,await store.get(key),person),priced,window,today,bw);
+ // halted (circuit breaker): only selling shares you own, and it doesn't push the next close
+ const halt=show.halted===today;
+ if(halt&&(qty>0||(a.holdings?.[title]||0)+qty<0))fail(409,'Handel ausgesetzt: Kurs um 7 % oder mehr gefallen (Circuit Breaker). Eigene Aktien verkaufen geht.');
  const next={...applyTrade(a,{title,qty,price,day:today,prices:latest(priced)}),person};
  await store.put(key,JSON.stringify(next));
  // The trade is already committed. A price-statistics failure must not invite a second trade.
- await noteFlow(store,season,today,title,qty).catch(() => console.warn('Börse: trade saved, flow update failed'));
+ if(!halt)await noteFlow(store,season,today,title,qty).catch(() => console.warn('Börse: trade saved, flow update failed'));
  return {ok:true,account:settled(next,today),price};
 }
 // U: the day's net shares per show (orders at the current price), read by the daily close (tools/boerse-prices.mjs):

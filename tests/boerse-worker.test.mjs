@@ -27,9 +27,9 @@ const call=async (e,path,body)=>{
 const season='Winter 2027';
 const get=(e,person)=>call(e,'/stocks?all=1&season='+encodeURIComponent(season)+(person?'&person='+person:''));
 
-test('the whole season is open: from 14 days before the start until the next season',async()=>{
+test('the whole season is open: from 14 days before the start until a week after the next season starts',async()=>{
  const {url}=site({});
- for(const [now,open] of [['2026-12-17T12:00:00Z',false],['2026-12-19T12:00:00Z',true],['2027-03-20T12:00:00Z',true],['2027-04-01T12:00:00Z',false]])
+ for(const [now,open] of [['2026-12-17T12:00:00Z',false],['2026-12-19T12:00:00Z',true],['2027-03-20T12:00:00Z',true],['2027-04-07T12:00:00Z',true],['2027-04-08T12:00:00Z',false]])
   assert.equal((await get(env(url,now))).body.open,open,now);
 });
 
@@ -63,9 +63,17 @@ test('short sales up to 1000 Taler; circuit breaker halts a show for the day; ba
  r=await call(e,'/stocks/trade',{season,person:'Mia',title:'Dandadan',qty:1});
  assert.equal(r.status,409);
  assert.match(r.body.error,/Circuit Breaker/);
+ // halted: your own shares can still be sold (not short), and that doesn't push the next close
+ const store=kv(),h=env(url,'2027-01-04T15:00:00Z',store);
+ store.data.set('stock:'+season+':Rei',JSON.stringify({person:'Rei',cash:500,holdings:{Dandadan:3},trades:[],payouts:[]}));
+ r=await call(h,'/stocks/trade',{season,person:'Rei',title:'Dandadan',qty:-2});
+ assert.equal(r.status,200);
+ assert.deepEqual(r.body.account.holdings,{Dandadan:1});
+ assert.equal((await call(h,'/stocks/trade',{season,person:'Rei',title:'Dandadan',qty:-2})).status,409,'no short sale while halted');
+ assert.equal(store.data.has('flow:'+season+':2027-01-04'),false,'no selling pressure from a halted day');
  for(const body of [{title:'Frieren',qty:0},{title:'Frieren',qty:1.5},{title:'Frieren',qty:51},{title:'Nope',qty:1},{title:'<b>',qty:1}])
   assert.equal((await call(e,'/stocks/trade',{season,person:'Mia',...body})).status,400,JSON.stringify(body));
- assert.equal((await call(env(url,'2027-04-02T12:00:00Z'),'/stocks/trade',{season,person:'Mia',title:'Frieren',qty:1})).status,409,'season over');
+ assert.equal((await call(env(url,'2027-04-09T12:00:00Z'),'/stocks/trade',{season,person:'Mia',title:'Frieren',qty:1})).status,409,'season over');
 });
 
 test('a flow statistics failure does not report a committed trade as failed',async()=>{
@@ -94,7 +102,7 @@ test('after the season everyone sees everyone\'s holdings',async()=>{
  const {url}=site({Frieren:{closes:[100]}});
  const store=kv();
  await call(env(url,'2027-01-04T15:00:00Z',store),'/stocks/trade',{season,person:'Rei',title:'Frieren',qty:2});
- const state=(await get(env(url,'2027-04-02T12:00:00Z',store))).body;
+ const state=(await get(env(url,'2027-04-09T12:00:00Z',store))).body;
  assert.deepEqual(state.portfolios.map(p=>[p.person,p.holdings]),[['Rei',{Frieren:2}]]);
 });
 
@@ -259,10 +267,10 @@ test('season bets (Season Club): one tip each in the first week, the 3-week bet 
   Bleach:{id:44,closes:[100,90],earlyScore:72,startScore:72,score:69},
   'Unscored Show':{id:33,closes:[100,100],score:null},
  }};
- const ended=(await get(env(url,'2027-04-02T12:00:00Z',store),'Rei')).body.account;
+ const ended=(await get(env(url,'2027-04-09T12:00:00Z',store),'Rei')).body.account;
  assert.deepEqual(ended.bets.map(b=>[b.legs[0].title,b.status,b.payout]),[['Frieren','won',95],['Dandadan','won',520],['Unscored Show','void',50],['Frieren','won',80],['Dandadan','won',32],['Unscored Show','void',20]]);
  assert.equal(ended.cash,1000-50-200-50-50-20-20+95+520+50+80+32+20);
- assert.equal((await get(env(url,'2027-04-03T12:00:00Z',store),'Rei')).body.account.cash,ended.cash,'reading again does not pay twice');
+ assert.equal((await get(env(url,'2027-04-10T12:00:00Z',store),'Rei')).body.account.cash,ended.cash,'reading again does not pay twice');
 });
 
 test('bets placed before the change (combos, trends, daily close bets) still settle as placed',async()=>{
@@ -283,7 +291,7 @@ test('bets placed before the change (combos, trends, daily close bets) still set
  file.seasons[season]={days:['2027-01-22','2027-03-31'],shows:{
   Frieren:{id:11,closes:[108,115],earlyScore:76,startScore:76,score:79},
   Dandadan:{id:22,closes:[104,120],earlyScore:78,startScore:78,score:82}}};
- const ended=(await get(env(url,'2027-04-02T12:00:00Z',store),'Rei')).body.account;
+ const ended=(await get(env(url,'2027-04-09T12:00:00Z',store),'Rei')).body.account;
  assert.equal(ended.bets[1].status,'won');
  assert.equal(ended.bets[1].payout,780);
  assert.equal(ended.cash,750+190+780);
@@ -312,12 +320,14 @@ test('multi-season: +1000 a season, a 2-cour moves along, Sammlerstücke stay, t
  store.data.set('stock:Herbst 2026:Rei',JSON.stringify({person:'Rei',cash:600,holdings:{Witch:5,Zombie:-2,Ramparts:3,Blue:4},collect:['Ramparts'],trades:[],payouts:[]}));
  store.data.set('stock:Herbst 2026:Mia',JSON.stringify({person:'Mia',cash:1000,holdings:{},trades:[],payouts:[]}));
  // the finished season, valued as switched for everyone: 600 − 2·110 + 4·45 (bought back) + 3·90 (kept) + 5·120 (goes on) = 1430
- const herbst=(await call(env(url,'2027-01-02T12:00:00Z',store),'/stocks?season='+encodeURIComponent('Herbst 2026'))).body;
+ const herbst=(await call(env(url,'2027-01-09T12:00:00Z',store),'/stocks?season='+encodeURIComponent('Herbst 2026'))).body;
  assert.deepEqual(herbst.ranking.map(r=>[r.person,r.value,r.profit]),[['Rei',1430,430],['Mia',1000,0]]);
  // before the season is over nothing is carried (the new season's account opens 14 days early)
  assert.equal((await get(env(url,'2026-12-20T12:00:00Z',store),'Rei')).body.account.cash,1000);
- // after 1 January: 1000 fresh + at most 500 cash, and the Witch shares, which keep trading
- const e=env(url,'2027-01-02T12:00:00Z',store);
+ // still nothing carried in the extra week Herbst trades after New Year
+ assert.equal((await get(env(url,'2027-01-05T12:00:00Z',store),'Rei')).body.account.cash,1000);
+ // after 8 January: 1000 fresh + at most 500 cash, and the Witch shares, which keep trading
+ const e=env(url,'2027-01-09T12:00:00Z',store);
  const winter=(await get(e,'Rei')).body;
  assert.equal(winter.account.cash,1500);
  assert.deepEqual(winter.account.holdings,{Witch:5});
@@ -343,10 +353,11 @@ test('Sammlerstücke are marked on shares you hold; "Alles verkaufen" sells ever
  assert.deepEqual((await call(e,'/stocks/collect',{season,person:'Rei',title:'Frieren',on:true})).body.account.collect,['Frieren']);
  const r=await call(e,'/stocks/sell-all',{season,person:'Rei'});
  assert.equal(r.status,200);
- assert.deepEqual(r.body.sold.map(x=>[x.title,x.qty,x.price]),[['Dandadan',3,90]]);
- assert.deepEqual(r.body.skipped,['Bleach'],'halted today');
- assert.deepEqual(r.body.account.holdings,{Frieren:2,Bleach:1});
+ assert.deepEqual(r.body.sold.map(x=>[x.title,x.qty,x.price]),[['Dandadan',3,90],['Bleach',1,80]],'halted today, sold all the same');
+ assert.deepEqual(r.body.skipped,[]);
+ assert.deepEqual(r.body.account.holdings,{Frieren:2});
  assert.equal(r.body.account.pending[0].amount,3*90-1,'paid the next day, one fee per show');
+ assert.deepEqual(JSON.parse(store.data.get('flow:'+season+':2027-01-05')),{Dandadan:-3},'the halted sale pushes nothing');
  assert.equal((await call(e,'/stocks/collect',{season,person:'Rei',title:'Frieren',on:false})).body.account.collect.length,0);
 });
 
