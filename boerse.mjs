@@ -140,6 +140,7 @@ function payoutHtml(p) {
   if (p.kind === 'vote') return `Season Preview: ${p.count || 1} ${p.count > 1 ? 'neue Stimmen' : 'neue Stimme'} <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'advent') return `Adventskalender: Türchen ${p.door || '?'} beantwortet <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'troddl') return `Troddl-Review geschrieben <b class="up">+${taler(p.amount)}</b>`;
+  if (p.kind === 'gift') return `Gutschrift von ${esc(p.from || '')}: „${esc(p.text || '')}“ <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'club_jar') return `Season Club: Prediction Jar <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'club_draft') return `Season Club: 4er-Draft <b class="up">+${taler(p.amount)}</b>`;
   const betLabel = p.betType === 'daily' ? 'Tages-Wette' : p.betType === 'early' ? '3-Wochen-Wette' : 'Season-Ende-Wette';
@@ -177,6 +178,7 @@ function draw() {
   $('stockTresorBox').hidden = !(all?.tresor > 0);
   $('stockTresor').textContent = taler(all?.tresor || 0);
   $('stockCarryNote').hidden = !a.carried;
+  drawGifts();
   const moved = Object.entries(a.carriedShares || {});
   $('stockCarryNote').textContent = a.carried ? `Start dieser Season: 1.000 Taler neu + ${taler(a.carriedCash ?? a.carried)} Übertrag aus ${a.carriedFrom}${moved.length ? ` + weiterlaufende Aktien: ${moved.map(([t, c]) => `${c}× ${t}`).join(', ')}` : ''}.` : '';
   // the depot's value from the close before the first trade on; shown once there are two days to compare
@@ -431,6 +433,37 @@ async function loadSeason() {
   } catch { if (turn === request) $('stockStatus').textContent = 'Der Guckplan konnte nicht geladen werden.'; }
 }
 $('stockPerson').onchange = () => loadPerson();
+// Gutschriften: only the owner's verified account gets the planned list (state.gifts), and with it this box
+function drawGifts() {
+  const box = $('stockGiftBox'), gifts = state?.gifts;
+  box.hidden = !Array.isArray(gifts);
+  if (box.hidden) return;
+  const to = $('stockGiftTo'), keep = to.value;
+  to.replaceChildren(new Option('Alle', '*'), ...people.map(p => new Option(p, p)));
+  if (keep) to.value = keep;
+  $('stockGiftList').innerHTML = gifts.map(g => `<li><span>${day(g.on)}${g.yearly ? ' (jährlich)' : ''}: ${g.amount} Taler an ${g.to === '*' ? 'alle' : esc(g.to)}, „${esc(g.text)}“</span><button type="button" class="pill" data-gift="${esc(g.id)}">Löschen</button></li>`).join('');
+}
+async function giftCall(body) {
+  const person = $('stockPerson').value;
+  const r = await call('/stocks/gift', { person, ...body }, person);
+  state = { ...state, gifts: r.gifts };
+  return r;
+}
+$('stockGiftForm').onsubmit = async e => {
+  e.preventDefault();
+  const amount = Math.round(Number($('stockGiftAmount').value)), text = $('stockGiftText').value.trim(), on = $('stockGiftOn').value, to = $('stockGiftTo').value;
+  try {
+    const r = await giftCall({ to, amount, text, on, yearly: $('stockGiftYearly').checked });
+    say(r.paid.length ? `Gutgeschrieben: ${amount} Taler an ${r.paid.join(', ')}.` : `Geplant für den ${day(on)}.`);
+    $('stockGiftText').value = ''; $('stockGiftOn').value = ''; $('stockGiftYearly').checked = false;
+    await loadPerson(false);
+  } catch (err) { say('Nicht gutgeschrieben: ' + err.message); }
+};
+$('stockGiftList').onclick = async e => {
+  const b = e.target.closest('[data-gift]');
+  if (!b) return;
+  try { await giftCall({ action: 'delete', id: b.dataset.gift }); drawGifts(); } catch (err) { say('Nicht gelöscht: ' + err.message); }
+};
 let wasOpen = marketOpen();
 setInterval(() => { if (marketOpen() !== wasOpen) { wasOpen = marketOpen(); draw(); } }, 30000);
 $('stockSeason').onchange = loadSeason;
