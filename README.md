@@ -29,9 +29,9 @@ part, so this section says what runs where and what is still open. Keep it up to
 - The PC holds the original, commented page source; what is on GitHub is the version stripped of comments
   (`tools/slim.mjs`), and all work since 9 Nov was done on that. The PC's page files are out of date: an archive,
   not a source to publish from.
-- Some tools exist only on the PC (marked **PC only** under "Files"). The helper's code was kept there too
-  (`delays-worker.js`) until 9 Dec; since v23 it lives in `workers/schedule-delays/` and is deployed from here, so
-  the PC's weekly check may flag that folder as unexpected. Nobody working from GitHub alone has seen the PC tools: what this README
+- Some tools exist only on the PC (marked **PC only** under "Files"). The Cloudflare helpers are GitHub only:
+  the delays helper's code lives in `workers/schedule-delays/` since 9 Dec (v23); its PC copy (`delays-worker.js`),
+  download (`fetch-helper`, task "Helfer herunterladen") and weekly `delay-check.mjs` are retired. Nobody working from GitHub alone has seen the PC tools: what this README
   says about them comes from earlier sessions and was not re-checked on 10 Nov.
 - The `CACHE` name in `sw.js` decides when visitors are offered the new version. It raises itself after
   page files change on `main` (`cache-version.yml`); nobody has to edit it by hand any more.
@@ -228,9 +228,7 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 | `tools/weekly-alert.mjs` | **PC only.** End of the weekly run: anything that needs a look goes to the bot test channel through the webhook in `tools/alert-webhook.txt` (this PC only; `--test` sends one test line) |
 | `tools/site-health.mjs` | The weekly website check on GitHub (`site-health.yml`, Mondays, also from the helper's morning signal), read-only: every live page has the same security rule as in the repo and loads scripts only from the site itself, no key is in the repo, GitHub Pages shows the newest version. A problem sends a warning to the logs channel. It replaced the PC's `tools/live-check.mjs`, whose own lists went out of date. Since 27 Nov the PC's `tools/weekly-run.mjs` no longer runs `live-check.mjs` (the file is still on the PC, unused) |
 | `tools/discord-daily.mjs` | Posts today's schedule to Discord every day at 09:00 (GitHub run `discord-daily.yml`, started by the Cloudflare helper, see below) |
-| `workers/schedule-delays/` | The Cloudflare helper: saves delays and absences for everyone and starts the daily Discord post and the afternoon LiveChart status (until v22: `tools/delays-worker.js`, PC only) |
-| `tools/fetch-helper.mjs`, `fetch-helper.cmd` | **PC only.** Download the helper as deployed on Cloudflare and overwrite `tools/delays-worker.js` (a copy of `workers/schedule-delays/index.js` since v23) (only when it changed; log in `fetch-helper.log`). Needs `tools/cloudflare-token.txt`: a Cloudflare token with only *Account → Workers Scripts → Read*. Windows runs it at every logon (task "Helfer herunterladen") |
-| `tools/delay-check.mjs` | **PC only.** Weekly, read-only: the helper answers, refuses strangers and is the current version |
+| `workers/schedule-delays/` | The Cloudflare helper: saves delays and absences for everyone and starts the daily Discord post and the afternoon LiveChart status |
 | `tabs.json`, `tools/tab-list.mjs` | (`tab-list.mjs` is **PC only**.) The Guckplan's tab list for first visits (names and tab numbers only), written on publish |
 | `tests/` | The page clicked through in a simulated browser and checks of single functions; `npm ci` there, then `node --test 'tests/*.test.mjs'` (every pull request runs them all) |
 
@@ -296,8 +294,8 @@ Optional, both as **Secret** in the Worker's Variables and Secrets:
   `.env` needs the same value as `DELAYS_KEY`, plus `DELAYS_URL` = the Worker's address.
 
 Safety: the helper takes no links in titles or reasons (they'd land in Discord), nothing over 4 KB,
-and at most 30 changes in 10 minutes from one address (the bot is exempt). The weekly run's
-`tools/delay-check.mjs` says when the code on Cloudflare is older than `tools/delays-worker.js`; `tests/delays-worker.test.mjs` checks the reasons and the timer's signals.
+and at most 30 changes in 10 minutes from one address (the bot is exempt). `tests/delays-worker.test.mjs`
+checks the reasons and the timer's signals.
 
 Each delay stores its planned start (`at`, "20:00"); the bot's status shifts its times by it. Delays
 from the bot are stored by time (`show: "@20:00"`) and count from the first show at or after it.
