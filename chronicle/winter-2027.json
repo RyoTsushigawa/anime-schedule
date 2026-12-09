@@ -310,6 +310,7 @@
     "alt": "Magical Buffs: The Support Caster is Stronger Than He Realized!",
     "start": "2027-01-04",
     "weekday": "mo",
+    "time": "14:00",
     "platform": "C",
     "e": [
      "Default",
@@ -1127,6 +1128,9 @@
    },
    {
     "title": "Spirit Circle",
+    "start": "2026-12-27",
+    "weekday": "so",
+    "time": "10:00",
     "e": [
      "Default",
      "Default",
@@ -1266,6 +1270,9 @@
    {
     "title": "Shin no Seijo de Aru Watashi wa Tsuihou saremashita. Dakara Kono Kuni wa Mou Owari desu",
     "alt": "Because I, the True Saint, was Banished, that Country is Done For!",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "time": "15:00",
     "e": [
      "Default",
      "Default",
