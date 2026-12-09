@@ -102,8 +102,8 @@ export async function openPage(opts = {}) {
     if (query.includes('mediaListEntry { id } } }')) return { Media: { mediaListEntry: list[v.id] ? { id: 900 + Number(v.id) } : null } };
     if (query.includes('mediaListEntry { progress status score } } }'))
       return { Media: { mediaListEntry: list[v.id] ? { progress: list[v.id].progress, status: list[v.id].status, score: list[v.id].score || 0 } : null } };
-    // opts.groupSeen: { accountName: { mediaId: progress } }, the group's AniList progress (seenByAll in app.js)
-    if (query.includes('mediaList(userName: $user, mediaId_in')) return { Page: { mediaList: Object.entries(opts.groupSeen?.[v.user] || {}).map(([id, progress]) => ({ mediaId: Number(id), progress })) } };
+    // opts.groupSeen: { accountName: { mediaId: progress | [progress, updatedAt seconds] } }, the group's AniList progress (seenByAll in app.js)
+    if (query.includes('mediaList(userName: $user, mediaId_in')) return { Page: { mediaList: Object.entries(opts.groupSeen?.[v.user] || {}).map(([id, v]) => ({ mediaId: Number(id), progress: [v].flat()[0], updatedAt: [v].flat()[1] })) } };
     if (query.includes('mediaList(userId: $id')) return opts.accountCheckListUnavailable ? {} : { Page: { mediaList: [] } };
     if (query.includes('MediaListCollection')) {
       // No status filter (Wrapped) → the whole list, like AniList
