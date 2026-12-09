@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T17:12:45.305Z",
+ "updated": "2026-12-09T17:56:13.393Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -138,23 +138,18 @@
    "day": "2026-12-03",
    "time": "21:00",
    "week": "2026-11-30"
+  },
+  {
+   "show": "sekaisaikyounomajohajimemashita",
+   "title": "The World's Strongest Witch",
+   "tag": "",
+   "time": "",
+   "week": "2026-12-07",
+   "skip": true,
+   "keepTime": true
   }
  ],
  "absent": [
-  {
-   "day": "2026-12-07",
-   "people": [
-    "Rei"
-   ],
-   "until": "23:00"
-  },
-  {
-   "day": "2026-12-07",
-   "people": [
-    "MaRyo",
-    "Ceddl"
-   ]
-  },
   {
    "day": "2026-12-08",
    "people": [
