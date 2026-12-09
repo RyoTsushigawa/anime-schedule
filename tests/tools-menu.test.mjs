@@ -15,15 +15,18 @@ test('main header exposes Games, with More and existing Settings (Zeitplan is th
  assert.match(html,/id="miscButton"[^>]*aria-controls="miscMenu"/);
  assert.match(html,/id="settingsButton"/);
 });
-test('More keeps all planning, recap and extra links without duplicating Games',()=>{
+test('More keeps all planning, recap and extra links; Games only as the phone entry',()=>{
  assert.ok(menu,'More menu exists');
  const headings=[...menu.matchAll(/<h3 class="misc-section-title">([^<]+)<\/h3>/g)].map(m=>m[1]);
  assert.deepEqual(headings,['Season','Taler &amp; Profil','Sonstiges']);
  const hrefs=[...menu.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]);
  assert.deepEqual(hrefs,[
-  'season-preview.html','planner.html','awards.html','tierlist.html','wrapped.html','boerse.html','shop.html','profil.html','troddl.html','season-club.html','museum.html','advent.html','scout.html','https://mcdelivery.de/'
+  'games.html','season-preview.html','planner.html','awards.html','tierlist.html','wrapped.html','boerse.html','shop.html','profil.html','troddl.html','season-club.html','museum.html','advent.html','scout.html','https://mcdelivery.de/'
  ]);
- assert.ok(!menu.includes('href="games.html"'));
+ // Games sits in More only for phones (its header icon is hidden there); on desktop the entry is hidden
+ assert.match(menu,/<div class="misc-grid misc-phone-only"><a href="games.html"/);
+ assert.match(css,/\.misc-menu \.misc-phone-only \{ display: none; \}/);
+ assert.match(css,/@media \(max-width: 560px\) \{\s*header \.header-primary \.header-games \{ display: none; \}/);
  assert.ok(!menu.includes('href="ranker/"'));
  assert.equal(new Set(hrefs).size,hrefs.length);
 });

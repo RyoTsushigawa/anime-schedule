@@ -1,7 +1,7 @@
 # Simulcast Schedule
 
 Weekly anime schedule for the Guckplan group: shows the episodes each person watches, on the day they're watched,
-with buttons for the legal streaming services in Germany.
+with a button to where each episode can be watched.
 
 ## Hand-over: read this first (historical state on 12 Nov 2026)
 
