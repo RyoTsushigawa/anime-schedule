@@ -29,7 +29,7 @@ test('without a reason nothing extra is saved; the plan shows a saved reason nex
   try {
     p.$('awayDlg').close();
     await p.settle(300);
-    assert.match(p.$('list').textContent, /Abwesend: Belly \(ab 21:00, Arbeit\)/);
+    assert.match(p.$('list').textContent, /Abwesend: Belly \(weg ab 21:00, Arbeit\)/);
     assert.match(p.$('list').textContent, /Abwesend: Belly(?! \()/);
     // editing the entry brings its reason back into the form
     await p.click(p.$('awayButton'));

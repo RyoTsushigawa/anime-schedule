@@ -6,8 +6,11 @@ const $ = id => document.getElementById(id);
 const storeKey = 'animeCoverQuizV2';   // V2: the shows come from the Guckplan
 let rounds = [], answers = [], position = 0, revealed = false;
 const day = berlinDay();
+let practice = false, practiceSeed = '';
+const newPracticeSeed = () => 'practice:' + Date.now() + ':' + Math.random().toString(36).slice(2);
 function message(text) { $('coverStatus').textContent = text; }
 function persist() {
+  if (practice) return;
   // score and total too, for the overview on the Spiele page
   try { localStorage.setItem(storeKey, JSON.stringify({ day, answers, score: scoreAnswers(rounds, answers), total: rounds.length })); } catch {}
 }
@@ -28,10 +31,15 @@ function imageReady(image) {
 async function start() {
   $('coverRetry').hidden = true;
   $('coverPlay').hidden = true;
+  $('coverResult').hidden = true;
+  $('coverAgain').hidden = !practice;
+  $('coverReward').hidden = true;
+  $('coverModeLabel').textContent = practice ? 'Übungsrunde' : 'Tagesrunde';
+  $('coverMode').textContent = practice ? 'Zur Tagesrunde' : 'Üben';
   message('Cover werden geladen …');
   try {
     // the shows from your Guckplan (streams-de.json: AniList IDs); the fixed list if there are too few
-    const ask = async (filter, ids, page) => (await anilist(`query ($ids: [Int], $page: Int) { Page(page: $page, perPage: 50) { pageInfo { hasNextPage } media(${filter}: $ids, type: ANIME) { idMal title { english romaji } coverImage { large extraLarge } } } }`, { ids, page })).Page || {};
+    const ask = async (filter, ids, page) => (await anilist(`query ($ids: [Int], $page: Int) { Page(page: $page, perPage: 50) { pageInfo { hasNextPage } media(${filter}: $ids, type: ANIME) { idMal title { english romaji } season seasonYear coverImage { large extraLarge } } } }`, { ids, page })).Page || {};
     let catalog = [];
     try {
       const streams = await (await fetch('streams-de.json', { cache: 'no-cache' })).json();
@@ -44,9 +52,9 @@ async function start() {
     } catch {}
     if (catalog.filter(m => m.idMal).length < 8) catalog = (await ask('idMal_in', MAL_IDS, 1)).media || [];
     const available = await Promise.all(catalog.map(async item => (await imageReady(item.coverImage?.extraLarge || item.coverImage?.large)) ? item : null));
-    rounds = buildRounds(available.filter(Boolean), day);
+    rounds = buildRounds(available.filter(Boolean), practice ? practiceSeed : day);
     if (rounds.length < 5) throw new Error('Zu wenige Anime-Cover erreichbar.');
-    answers = loadAnswers();
+    answers = practice ? [] : loadAnswers();
     position = Math.min(answers.length, rounds.length - 1);
     revealed = answers.length > position;
     $('coverPlay').hidden = false;
@@ -69,6 +77,12 @@ function render() {
   $('coverArt').alt = revealed ? 'Anime-Cover: ' + round.target.name : 'Verpixeltes Anime-Cover zum Erraten';
   $('coverArt').classList.toggle('revealed', revealed);
   $('coverArt').style.filter = revealed ? 'none' : 'blur(16px)';
+  $('coverReveal').hidden = !revealed;
+  if (revealed) {
+    const season = { WINTER: 'Winter', SPRING: 'Frühling', SUMMER: 'Sommer', FALL: 'Herbst' }[round.target.season] || '';
+    $('coverReveal').textContent = 'Gesucht: ' + round.target.name +
+      (season && round.target.year ? ' · ' + season + ' ' + round.target.year : '');
+  }
   $('coverChoices').replaceChildren();
   round.options.forEach((choice, i) => {
     const btn = document.createElement('button');
@@ -87,7 +101,7 @@ function render() {
   $('coverNext').hidden = !revealed;
   if (revealed) {
     const won = answers[position] === round.target.id;
-    message(won ? 'Richtig! +100 Punkte' : 'Das war ' + round.target.name + '.');
+    message(won ? (practice ? 'Richtig!' : 'Richtig! +100 Punkte') : 'Auflösung: siehe oben.');
     $('coverNext').textContent = position === rounds.length - 1 ? 'Ergebnis ansehen' : 'Nächstes Cover';
   } else message('Welcher Anime ist das?');
 }
@@ -108,17 +122,26 @@ function next() {
 function finish() {
   $('coverPlay').hidden = true;
   $('coverResult').hidden = false;
+  $('coverResultTitle').textContent = practice ? 'Übungsrunde geschafft' : 'Geschafft!';
+  $('coverAgain').hidden = !practice;
   const correct = answers.filter((id,i) => id === rounds[i]?.target.id).length;
   $('coverFinal').textContent = correct + ' / ' + rounds.length + ' richtig';
   $('coverFinalScore').textContent = scoreAnswers(rounds, answers) + ' Punkte';
-  showGameReward($('coverReward'), 'cover', {day, score:correct});
-  message('Morgen gibt es fünf neue Cover.');
+  if (practice) $('coverReward').hidden = true;
+  else showGameReward($('coverReward'), 'cover', {day, score:correct});
+  message(practice ? 'Übung beendet. Tageswertung und Taler bleiben unverändert.' : 'Morgen gibt es fünf neue Cover.');
 }
 async function share() {
-  const result = 'Anime Cover Quiz · ' + day + '\n' + scoreAnswers(rounds, answers) + ' / ' + (rounds.length * 100) + ' Punkte\n' + answers.map((id,i) => id === rounds[i]?.target.id ? '🟩' : '⬛').join('') + '\n' + location.origin + location.pathname;
+  const result = 'Anime Cover Quiz · ' + (practice ? 'Übung' : day) + '\n' + scoreAnswers(rounds, answers) + ' / ' + (rounds.length * 100) + ' Punkte\n' + answers.map((id,i) => id === rounds[i]?.target.id ? '🟩' : '⬛').join('') + '\n' + location.origin + location.pathname;
   try { await navigator.clipboard.writeText(result); $('coverShare').textContent = 'Kopiert!'; }
   catch { message('Teilen nicht möglich.'); }
 }
+$('coverMode').addEventListener('click', () => {
+  practice = !practice;
+  practiceSeed = practice ? newPracticeSeed() : '';
+  start();
+});
+$('coverAgain').addEventListener('click', () => { practiceSeed = newPracticeSeed(); start(); });
 $('coverRetry').addEventListener('click', start);
 $('coverNext').addEventListener('click', next);
 $('coverShare').addEventListener('click', share);

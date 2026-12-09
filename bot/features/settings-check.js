@@ -1,10 +1,26 @@
-// Read-only checks of this server's saved configuration. Never loads .env.
+// Read-only checks of this server's saved configuration and site integrations. Never exposes .env secrets.
 import { readFileSync } from 'node:fs';
 import { PermissionFlagsBits as Perm, ChannelType, MessageFlags } from 'discord.js';
 import { replyLong } from '../reply.js';
 import { selfRoleProblem } from '../roles.js';
+import { scheduleSyncHealth } from './site-delays.js';
+import { dailySyncHealth } from './site-daily.js';
+import { metadataSyncHealth } from './status-sync.js';
+import { knownPeople, linkedPeople } from './absent.js';
 
-export async function checkSettings(guild, configs, context) {
+const syncSummary = ({ lastSuccess, lastError }) => {
+	if (!lastSuccess) return lastError ? `❌ ${lastError}` : '⏳ waiting';
+	const min = Math.max(0, Math.floor((Date.now() - lastSuccess) / 60000));
+	const age = min < 60 ? `${min} min ago` : `${Math.floor(min / 60)}h ${min % 60}m ago`;
+	return lastError ? `⚠️ ${age} (last attempt failed: ${lastError})` : `✅ ${age}`;
+};
+
+const botVersion = () => {
+	try { return JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version || 'unknown'; }
+	catch { return 'unknown'; }
+};
+
+export async function checkSettings(guild, configs, context, env = process.env) {
 	const issues = [];
 	const add = text => issues.push(`⚠️ ${text}`);
 	const [channels, roles, me] = await Promise.all([
@@ -13,7 +29,8 @@ export async function checkSettings(guild, configs, context) {
 	const permissionNames = {
 		ViewChannel: 'View Channel', SendMessages: 'Send Messages', EmbedLinks: 'Embed Links',
 		ReadMessageHistory: 'Read Message History', AddReactions: 'Add Reactions',
-		AttachFiles: 'Attach Files', ManageChannels: 'Manage Channels', ManageRoles: 'Manage Roles'
+		AttachFiles: 'Attach Files', ManageChannels: 'Manage Channels', ManageRoles: 'Manage Roles',
+		ManageMessages: 'Manage Messages'
 	};
 	function permissions(label, permissions, names) {
 		const missing = names.filter(name => !permissions?.has(Perm[name]));
@@ -73,17 +90,68 @@ export async function checkSettings(guild, configs, context) {
 		if (!tickets.logChannelId) add('Tickets: no log channel is configured. Choose one with /tickets settings to save transcripts.');
 		if (!context.hasMessageContent) add('Ticket transcripts cannot include message text: the host needs to enable Message Content Intent in the Discord Developer Portal and restart the bot.');
 	}
+
+	// Signal channel (SIGNAL_CHANNEL): verify visibility and optional cleanup permission if it belongs to this server.
+	const signalId = env?.SIGNAL_CHANNEL?.trim();
+	if (signalId) {
+		const sig = channels.get(signalId);
+		if (sig) {
+			permissions(`Signal channel (<#${signalId}>)`, sig.permissionsFor(me), ['ViewChannel']);
+			if (!sig.permissionsFor(me)?.has(Perm.ManageMessages)) {
+				add(`Signal channel (<#${signalId}>): missing **Manage Messages** (signals work, but old webhook lines stay in the channel).`);
+			}
+		} else {
+			add(`Signal channel (${signalId}): channel not found in this server or not visible to the bot.`);
+		}
+	}
+
+	// Tracked Schichtpläne: warn if plans exist while Message Content Intent is disabled.
+	const shiftPlans = configs.shifts?.plans ?? [];
+	if (shiftPlans.length && !context.hasMessageContent) {
+		add(`Schichtpläne (${shiftPlans.length} tracked): **Message Content Intent** is off, so live edits and morning checks cannot read updated messages.`);
+	}
+	for (const plan of shiftPlans) {
+		if (plan.channelId && !channels.has(plan.channelId)) {
+			add(`Schichtplan (${plan.person}): channel ${plan.channelId} is no longer accessible.`);
+		}
+	}
+
+	// Delays / absences helper env check (never reveals URL or key).
+	if (Boolean(env?.DELAYS_URL) !== Boolean(env?.DELAYS_KEY)) {
+		add('Schedule helper: only one of `DELAYS_URL` / `DELAYS_KEY` is set in `.env`; both are needed for `/delay` and `/abwesend`.');
+	}
+
 	return [...new Set(issues)];
 }
 
+export function integrationSummary(configs, context, env = process.env) {
+	const helperOn = Boolean(env?.DELAYS_URL && env?.DELAYS_KEY);
+	const signalId = env?.SIGNAL_CHANNEL?.trim();
+	const plans = configs.shifts?.plans ?? [];
+	return [
+		`**Version:** \`v${botVersion()}\` · Message Content Intent: ${context.hasMessageContent ? '✅ on' : '⚠️ off'}`,
+		`**Helper (\`/delay\`, \`/abwesend\`):** ${helperOn ? '✅ configured' : '⏸️ not configured'}`,
+		`**Signal channel:** ${signalId ? `✅ <#${signalId}>` : '⏸️ polling mode (every 10 min)'}`,
+		`**Schichtpläne:** ${plans.length ? `${plans.length} tracked (${plans.map(p => p.person).join(', ')})` : 'none'}`,
+		`**Sync:** moves ${syncSummary(scheduleSyncHealth())} · daily-post ${syncSummary(dailySyncHealth())} · streams/nicks ${syncSummary(metadataSyncHealth())}`
+	].join('\n');
+}
+
+// who the bot still asks "Wer bist du?" (no Discord ID saved; matching by display name may still work)
+export async function namesLine() {
+	const people = await knownPeople(), linked = linkedPeople(), open = people.filter(p => !linked.has(p));
+	if (!people.length) return "**Names:** ⏳ the group's names could not be loaded";
+	return `**Names:** ${people.length - open.length} of ${people.length} linked to a Discord ID${open.length ? ` · not yet: ${open.join(', ')} (right-click member › Apps › Name zuordnen)` : ' ✅'}`;
+}
+
 export default {
-	data: { name: 'check', description: 'Check saved channels, roles and bot permissions' },
+	data: { name: 'check', description: 'Check saved channels, roles, permissions and site integrations' },
 	async execute(interaction, context) {
 		if (!interaction.memberPermissions.has(Perm.ManageGuild))
 			return replyLong(interaction, 'You need Manage Server to check the bot settings.');
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 		const configs = {}, errors = [];
-		for (const name of ['settings', 'schedule', 'rolebuttons', 'tickets']) {
+		for (const name of ['settings', 'schedule', 'rolebuttons', 'tickets', 'shifts']) {
 			try { configs[name] = JSON.parse(readFileSync(new URL(`../${name}.json`, import.meta.url), 'utf8')); }
 			catch (error) {
 				if (error.code !== 'ENOENT') errors.push(`⚠️ Could not read ${name}.json. Ask the host to check this file.`);
@@ -91,7 +159,10 @@ export default {
 		}
 		try {
 			const issues = [...errors, ...await checkSettings(interaction.guild, configs, context)];
-			await replyLong(interaction, '**Settings check**\n' + (issues.length ? issues.join('\n') : '✅ No problems found in the configured channels, roles and permissions.') + '\n\nThis checks saved settings; it does not send test posts or change anything.');
+			const summary = integrationSummary(configs, context) + '\n' + await namesLine();
+			await replyLong(interaction, '**Settings check**\n' + summary + '\n\n' +
+				(issues.length ? issues.join('\n') : '✅ No problems found in the configured channels, roles and permissions.') +
+				'\n\nThis checks saved settings; it does not send test posts or change anything.');
 		} catch {
 			await replyLong(interaction, 'I could not check the server channels, roles or bot membership. Try again; if it persists, ask the host to check the bot connection and permissions.');
 		}

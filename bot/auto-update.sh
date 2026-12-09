@@ -38,12 +38,19 @@ main() {
 		say 'Could not read bot-update.json from GitHub (network or no release yet). Trying again next time.'
 		exit 0
 	fi
-	local wanted sha file installed
-	wanted="$(node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(!/^\d+\.\d+\.\d+$/.test(m.version)||!/^[0-9a-f]{64}$/.test(m.sha256)||!/^bot-update-[\w.-]+\.zip$/.test(m.file))process.exit(1);console.log([m.version,m.sha256,m.file].join(" "))' "$tmp/manifest.json")" \
+	local check wanted sha file installed newer
+	check="$(node -e '
+		const fs = require("fs");
+		const m = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+		if (!/^\d+\.\d+\.\d+$/.test(m.version) || !/^[0-9a-f]{64}$/.test(m.sha256) || !/^bot-update-[\w.-]+\.zip$/.test(m.file)) process.exit(1);
+		const cur = JSON.parse(fs.readFileSync("./package.json", "utf8")).version;
+		const a = m.version.split(".").map(Number), b = cur.split(".").map(Number);
+		let newer = "no";
+		for (let i = 0; i < 3; i++) if (a[i] !== b[i]) { newer = a[i] > b[i] ? "yes" : "no"; break; }
+		console.log([m.version, m.sha256, m.file, cur, newer].join(" "));
+	' "$tmp/manifest.json")" \
 		|| { say 'bot-update.json is not in the expected form. Nothing was changed.'; exit 1; }
-	read -r wanted sha file <<< "$wanted"
-	installed="$(node -p 'require("./package.json").version')"
-	newer="$(node -e 'const [a,b]=process.argv.slice(1).map(v=>v.split(".").map(Number));for(let i=0;i<3;i++)if(a[i]!==b[i]){console.log(a[i]>b[i]?"yes":"no");process.exit(0)}console.log("no")' "$wanted" "$installed")"
+	read -r wanted sha file installed newer <<< "$check"
 	[ "$newer" = yes ] || exit 0
 	if [ -f .auto-update-skip ] && grep -qx "$wanted" .auto-update-skip; then exit 0; fi
 	if [ "$dry" = --dry ]; then say "Would update $installed → $wanted ($file)."; exit 0; fi

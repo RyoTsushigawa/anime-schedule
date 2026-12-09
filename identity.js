@@ -8,8 +8,21 @@ const Identity = (() => {
   // Account names are namespaced: a matching username on MAL and AniList is not proof of identity.
   let byAccount = new Map();
   const keyOf = a => (a.provider === 'mal' ? 'mal' : 'anilist') + ':' + String(a.name || '').toLowerCase();
-  const ready = fetch('wrapped-profiles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(profiles => {
-    for (const [person, accounts] of Object.entries(profiles || {})) for (const a of accounts || []) {
+  const PROFILES_CACHE = 'site.wrappedProfiles.v1', PROFILES_TTL = 10 * 60000;
+  const profiles = (() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(PROFILES_CACHE) || 'null');
+      if (saved && Date.now() - saved.at < PROFILES_TTL && saved.data && typeof saved.data === 'object') return Promise.resolve(saved.data);
+    } catch {}
+    return fetch('wrapped-profiles.json').then(r => r.ok ? r.json() : {}).then(data => {
+      if (data && typeof data === 'object' && Object.keys(data).length) {
+        try { sessionStorage.setItem(PROFILES_CACHE, JSON.stringify({ at: Date.now(), data })); } catch {}
+      }
+      return data || {};
+    }).catch(() => ({}));
+  })();
+  const ready = profiles.then(data => {
+    for (const [person, accounts] of Object.entries(data || {})) for (const a of accounts || []) {
       if (!a?.name || !['anilist', 'mal'].includes(a.provider)) continue;
       const who = ACCOUNT_PERSON[a.name.toLowerCase()] && (a.provider === 'anilist' || a.provider === 'mal') ? ACCOUNT_PERSON[a.name.toLowerCase()] : (SHARED_COLUMN[person] ? null : person);
       if (who) byAccount.set(keyOf(a), who);
@@ -92,5 +105,5 @@ const Identity = (() => {
     form.append(text, input, save);
     box.append(form);
   }
-  return { ready, headers, canAct, myPeople, draw, accountsOf, askGroupCode };
+  return { ready, profiles, headers, canAct, myPeople, draw, accountsOf, askGroupCode };
 })();

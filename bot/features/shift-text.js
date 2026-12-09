@@ -33,14 +33,22 @@ export function readShifts(message, today) {
 		const week = [];
 		for (let d = first; d <= last; d = addDays(d, 1)) { week.push(d); plan.set(d, null); }
 		const body = text.slice(h.index + h[0].length, heads[i + 1]?.index ?? text.length);
-		// clauses: "Montag und Freitag 16:00 Uhr" / "Mittwoch frei" / "… 17:30-20:45 Abendschule"
-		for (const clause of body.split(/[,;\n]|\.(?=\s|$)/)) {
-			const days = WEEKDAYS.flatMap((name, wd) => new RegExp(`(?<![\\p{L}])${name}s?(?![\\p{L}])`, 'iu').test(clause) ? [wd] : []);
-			if (!days.length || /\bfrei\b/i.test(clause) || /\d{1,2}[:.]\d{2}\s*[-–]\s*\d{1,2}[:.]\d{2}/.test(clause)) continue;
-			const t = clause.match(/(?<![\d.])(\d{1,2})(?::(\d{2}))?\s*uhr/i) || clause.match(/(?<![\d.])(\d{1,2}):(\d{2})(?![\d])/);
-			const at = t && clock(t[1], t[2]);
-			if (!at) continue;
-			for (const d of week) if (days.includes(weekdayOf(d))) plan.set(d, at >= LATE_FROM ? at : null);
+		// clauses: "Montag und Freitag 16:00 Uhr" / "Mittwoch frei" / "… 17:30-20:45 Abendschule". A day listed
+		// without its own time ("Donnerstag, Freitag und Samstag 22:00 Uhr") takes the next time, "frei" or span
+		// in the same sentence; a new sentence or line starts fresh.
+		for (const sentence of body.split(/[;\n]|\.(?=\s|$)/)) {
+			let waiting = [];
+			for (const clause of sentence.split(',')) {
+				const days = WEEKDAYS.flatMap((name, wd) => new RegExp(`(?<![\\p{L}])${name}s?(?![\\p{L}])`, 'iu').test(clause) ? [wd] : []);
+				if (!days.length) continue;
+				const all = [...waiting, ...days];
+				if (/\bfrei\b/i.test(clause) || /\d{1,2}[:.]\d{2}\s*[-–]\s*\d{1,2}[:.]\d{2}/.test(clause)) { waiting = []; continue; }
+				const t = clause.match(/(?<![\d.])(\d{1,2})(?::(\d{2}))?\s*uhr/i) || clause.match(/(?<![\d.])(\d{1,2}):(\d{2})(?![\d])/);
+				const at = t && clock(t[1], t[2]);
+				if (!at) { waiting = all; continue; }
+				waiting = [];
+				for (const d of week) if (all.includes(weekdayOf(d))) plan.set(d, at >= LATE_FROM ? at : null);
+			}
 		}
 	});
 	return plan;

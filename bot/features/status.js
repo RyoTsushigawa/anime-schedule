@@ -11,7 +11,8 @@
 import { ActivityType, ApplicationCommandOptionType as Opt, PermissionFlagsBits as Perm, MessageFlags } from 'discord.js';
 import { jsonStore } from '../data.js';
 import { replyBriefly, replyLong } from '../reply.js';
-import { delaysOn, loadDelays, onDelaysChange, allMoves, scheduleSyncHealth, checkEvery } from './site-delays.js';
+import { delaysOn, loadDelays, onDelaysChange, allMoves, scheduleSyncHealth, checkEvery, cleanDelayReason, setExtraReasons, allReasons } from './site-delays.js';
+import { dailyPost, dailyShowsWithDelays, dailyAnchorShows, loadDailyPost, onDailyPostChange, dailySyncHealth, checkDailyEvery } from './site-daily.js';
 import { syncedShows, metadata, loadStatusMetadata, onStatusMetadataChange, metadataSyncHealth } from './status-sync.js';
 import { signalListener } from './site-signal.js';
 
@@ -22,8 +23,24 @@ const MAX_LENGTH = 128;      // Discord's limit for a status
 const IDLE = 'Arbeitszeitbetrug'; // the status when no show is coming up
 
 // enabled: on/off. overrides: { "YYYY-MM-DD": "19:00 Frieren\n19:30 …" } – a changed plan for one date.
-const store = jsonStore('status', { enabled: true, overrides: {} });
+// extraReasons: custom delay reasons remembered via /delay add merken:true.
+const store = jsonStore('status', { enabled: true, overrides: {}, extraReasons: [] });
 const data = store.data;
+if (!Array.isArray(data.extraReasons)) data.extraReasons = [];
+setExtraReasons(data.extraReasons);
+
+export function rememberDelayReason(text) {
+	const cleaned = cleanDelayReason(text);
+	if (!cleaned) return { ok: false, error: 'Der Grund darf höchstens 80 Zeichen lang sein und keine Links oder @everyone/@here enthalten.' };
+	const exists = allReasons().some(r => r.toLowerCase() === cleaned.toLowerCase());
+	if (!exists) {
+		data.extraReasons.push(cleaned);
+		if (data.extraReasons.length > 100) data.extraReasons = data.extraReasons.slice(-100);
+		setExtraReasons(data.extraReasons);
+		store.save();
+	}
+	return { ok: true, reason: cleaned, added: !exists };
+}
 
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
@@ -71,11 +88,13 @@ export function statusText(commands, weekday, minutes, override, delays = []) {
 	return status.length > MAX_LENGTH ? status.slice(0, MAX_LENGTH - 1) + '…' : status;
 }
 
+const nowFmt = new Intl.DateTimeFormat('en-US', {
+	timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+});
+
 // Now in TIMEZONE: { key: "YYYY-MM-DD", weekday, minutes }
 function now() {
-	const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
-		timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
-	}).formatToParts(new Date()).map(x => [x.type, x.value]));
+	const p = Object.fromEntries(nowFmt.formatToParts(new Date()).map(x => [x.type, x.value]));
 	return { key: `${p.year}-${p.month}-${p.day}`, weekday: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), minutes: +p.hour * 60 + +p.minute };
 }
 
@@ -120,7 +139,9 @@ function update() {
 	if (!context) return;
 	const n = now();
 	// Changes for days that are over aren't needed anymore.
-	for (const key of Object.keys(data.overrides)) if (key < n.key) { delete data.overrides[key]; store.save(); }
+	let pruned = false;
+	for (const key of Object.keys(data.overrides)) if (key < n.key) { delete data.overrides[key]; pruned = true; }
+	if (pruned) store.save();
 	const text = data.enabled ? currentStatus(n) || IDLE : '';
 	if (text === shown) return; // only talk to Discord when something changes
 	context.client.user.setPresence({ activities: text ? [{ type: ActivityType.Custom, name: 'Custom Status', state: text }] : [] });
@@ -128,13 +149,25 @@ function update() {
 }
 const refresh = () => { try { update(); } catch (e) { console.error('Updating the status failed:', e.message); } };
 
-// The live status uses the original weekday timetable as a fallback, then applies the
-// website's moves/skips/broadcast breaks and delays. A manual /status edit for a date
-// is deliberate and takes priority over the automatic feed.
+// The live status uses today's resolved daily-post.json when available (so moved-in shows and
+// absence-caused pauses are reflected automatically), falling back to the weekday timetable +
+// moves/breaks before 09:00. A manual /status edit for a date always takes priority.
+export function liveTodaysShows(n = now()) {
+  if (!context) return { source: 'none', shows: [] };
+  const todayDelays = delaysOn(n.key);
+  if (data.overrides[n.key] !== undefined) {
+    return { source: 'override', shows: delayed(showsIn(data.overrides[n.key]), todayDelays) };
+  }
+  const fromDaily = dailyShowsWithDelays(dailyPost(), n.key, todayDelays);
+  if (fromDaily !== null) return { source: 'daily-post', shows: fromDaily };
+  return {
+    source: 'weekday',
+    shows: syncedShows(showsIn(planFor(n.key)), n.key, allMoves(), todayDelays, metadata())
+  };
+}
+
 function currentStatus(n) {
-  if (data.overrides[n.key] !== undefined)
-    return statusText(context.customCommands(), n.weekday, n.minutes, data.overrides[n.key], delaysOn(n.key));
-  const shows = syncedShows(showsIn(planFor(n.key)), n.key, allMoves(), delaysOn(n.key), metadata());
+  const { shows } = liveTodaysShows(n);
   const next = shows.find(s => s.minutes > n.minutes)
     ?? (shows.length && n.minutes < shows.at(-1).minutes + LAST_SHOW_MINUTES ? shows.at(-1) : null);
   if (!next) return '';
@@ -143,15 +176,16 @@ function currentStatus(n) {
 }
 
 // Original planned clock times are needed when sending /delay to the website's
-// helper. Hide skipped shows, but do not feed shifted watch times back as anchors.
+// helper. Prefer today's daily-post.json anchors when present; otherwise fall back
+// to the weekday command with skipped shows hidden.
 export const todaysShows = () => {
   const n = now();
   if (!context) return [];
   if (data.overrides[n.key] !== undefined) return showsIn(planFor(n.key));
+  const fromDaily = dailyAnchorShows(dailyPost(), n.key);
+  if (fromDaily !== null) return fromDaily;
   const base = showsIn(planFor(n.key));
   const visible = syncedShows(base, n.key, allMoves(), [], metadata());
-  // The status converter changes times when gaps close; use the original time
-  // as the stable identity rather than the shifted display clock.
   return base.filter(s => visible.some(v => v.name === s.name && !v.skip));
 };
 export const todayKey = () => now().key;
@@ -202,10 +236,14 @@ const handlers = {
 	async show(interaction) {
 		const n = now();
 		const current = data.enabled ? currentStatus(n) || IDLE : '';
+		const { source } = liveTodaysShows(n);
+		const sourceLabel = { override: 'manual /status edit', 'daily-post': 'daily-post.json', weekday: `/${WEEKDAYS[n.weekday]} (fallback)` }[source] || source;
 		const changes = Object.keys(data.overrides).sort().map(key => `**${showDay(key)}:** ${showsIn(data.overrides[key]).map(s => `${s.time} ${s.name}`).join(' · ') || '*nothing*'}`);
 		await replyLong(interaction, [
 			`**Status:** ${data.enabled ? 'on' : 'off'}`,
 			`**Right now:** ${current || '*(empty)*'}`,
+			`**Source today:** ${sourceLabel}`,
+			`**Daily post:** ${syncAge(dailySyncHealth())}`,
 			`**Website schedule:** ${syncAge(scheduleSyncHealth())}`,
 			`**Breaks & nicknames:** ${syncAge(metadataSyncHealth())}`,
 			changes.length ? `**Changed plans:**\n${changes.join('\n')}` : '**Changed plans:** none'
@@ -249,24 +287,33 @@ export default [{
 		ctx.client.on('shardReady', resend);
 		ctx.client.on('shardResume', resend);
 		onDelaysChange(refresh);
+		onDailyPostChange(refresh);
 		onStatusMetadataChange(refresh);
 		loadDelays(true);
+		loadDailyPost(true);
 		loadStatusMetadata(true);
 		// SIGNAL_CHANNEL: the site says when something changed, so the regular check can be rare
 		const channelId = process.env.SIGNAL_CHANNEL?.trim();
 		if (channelId) {
 			checkEvery(60 * 60 * 1000);
-			ctx.client.on('messageCreate', signalListener({ channelId, now: () => loadDelays(true), later: () => loadStatusMetadata(true) }));
+			checkDailyEvery(60 * 60 * 1000);
+			ctx.client.on('messageCreate', signalListener({
+				channelId,
+				now: () => { loadDelays(true); loadDailyPost(true); },
+				later: () => loadStatusMetadata(true)
+			}));
+			// A new session (not a resume) misses the signals sent while the bot was offline
+			ctx.client.on('shardReady', () => { loadDelays(true); loadDailyPost(true); loadStatusMetadata(true); });
 			console.log('Listening for schedule changes in the signal channel');
 		}
 	},
 	// Called by the bot's shared clock right after the start of every minute. The site's delays
-	// are read at most every ten minutes (hourly with SIGNAL_CHANNEL, see site-signal.js); metadata at most hourly. The minute tick
-	// only recalculates locally (no network unless a refresh is due). Changes from
-	// /delay are also reflected immediately through onDelaysChange.
+	// and daily-post.json are read at most every ten minutes (hourly with SIGNAL_CHANNEL); metadata
+	// at most hourly. The minute tick only recalculates locally unless a refresh is due.
 	everyMinute() {
 		refresh();
 		loadDelays();
+		loadDailyPost();
 		loadStatusMetadata();
 	}
 }];

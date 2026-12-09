@@ -7,13 +7,10 @@ const HealthCore = (() => {
   const JOBS = [
     { file: 'daily-status.yml', name: 'LiveChart-Status', what: 'Pausen, ihre Gründe und nächste Folgen', every: 12 },
     { file: 'sheet-backup.yml', name: 'Guckplan-Sicherung', what: 'die nächtliche Kopie des Google Sheets', every: 24 },
-    { file: 'shift-plan.yml', name: 'Schichtpläne', what: 'Abwesenheiten aus den Schichtplänen in Discord', every: 24 },
-    { file: 'hotseat-cache.yml', name: 'Hot-Seat-Bewertungen', what: 'AniList-Bewertungen für den Hub', every: 24 },
+    { file: 'hotseat-cache.yml', name: 'Hot-Seat-Bewertungen', what: 'AniList-Bewertungen für den Hub', every: 96 },
     { file: 'boerse-prices.yml', name: 'Börsenkurse', what: 'die täglichen Kurse der Anime-Börse', every: 24 },
-    { file: 'trailers.yml', name: 'Trailer-Listen', what: 'die YouTube-Playlists der Season', every: 24 },
-    { file: 'source-health.yml', name: 'Stream-Quellen', what: 'ob AniWorld erreichbar ist', every: 12 },
+    { file: 'trailers.yml', name: 'Trailer-Listen', what: 'die YouTube-Playlists der Season', every: 96 },
     { file: 'scout-data.yml', name: 'Gegner-Scout', what: 'die Spielberichte für den Scout', every: 24 },
-    { file: 'masterset-prices.yml', name: 'Masterset-Preise', what: 'die Kartenpreise des Masterset-Trackers', every: 24 },
     { file: 'season-livechart-refresh.yml', name: 'Season-Katalog', what: 'die Anime der nächsten Season', every: 168 },
     { file: 'site-health.yml', name: 'Website-Check', what: 'die wöchentliche Prüfung der Seiten', every: 168 },
   ];
@@ -48,19 +45,71 @@ const HealthCore = (() => {
   }
   // the site's own data files: how old their stand is
   const DATA = [
-    { id: 'data:livechart', name: 'Pausen & Stream-Status (LiveChart)', file: 'streams-de.json', field: 'statusUpdated', warn: 36, error: 96,
+    // the Sunday PC run refreshes the status too but only stamps "generated": that counts as well (like the Plan reads it)
+    { id: 'data:livechart', name: 'Pausen & Stream-Status (LiveChart)', file: 'streams-de.json', field: 'statusUpdated', fallback: 'generated', warn: 36, error: 96,
       why: 'Pausen und ihre Gründe können fehlen oder veraltet sein.' },
-    { id: 'data:streams', name: 'Stream-Links (wöchentlich vom PC)', file: 'streams-de.json', field: 'generated', warn: 9 * 24, error: 21 * 24,
-      why: 'Neue Serien haben vielleicht noch keine deutschen Stream-Links. Sie kommen vom wöchentlichen Lauf auf dem PC (sonntags).' },
+    { id: 'data:streams', name: 'Stream-Links (wöchentlicher PC-Lauf)', file: 'streams-de.json', field: 'generated', details: 'pcRefresh', warn: 8 * 24, error: 15 * 24,
+      why: 'Der Deutschland-Lauf auf dem PC ist überfällig. Neue deutsche Stream-Links und Anbieter der nächsten Season können fehlen.' },
+    // also: the PC run's own count (streams-de.json pcRefresh), to tell lost data from not yet checked
+    { id: 'data:season-wo', name: 'Deutsche Anbieter (nächste Season)', file: 'seasons.json', also: 'streams-de.json', coverage: 'next-season',
+      why: 'Die Werte kommen vom LiveChart-Lauf auf dem PC in Deutschland. „Ohne genutzten Dienst“ ist ein geprüftes Ergebnis; „ungeprüft“ wartet noch auf den PC-Lauf.' },
     { id: 'data:seasons', name: 'Season-Katalog', file: 'seasons.json', field: 'generated', warn: 9 * 24, error: 21 * 24,
       why: 'Season Preview, Season Club und „Startet bald“ zeigen vielleicht nicht die neuesten Anime.' },
   ];
+  // what dataState needs from a data file: the whole file, or only its stamp field (both callers use this, so they agree)
+  const dataInput = (entry, json, also) => entry.also ? json && { ...json, pcRefresh: also?.pcRefresh } : entry.coverage || entry.details || entry.fallback ? json : json?.[entry.field];
   function dataState(entry, stamp, now = Date.now()) {
-    const t = Date.parse(stamp || '');
+    if (entry.coverage === 'next-season') {
+      const seasonMonth = { winter: 0, spring: 3, summer: 6, fall: 9 };
+      const next = Object.entries(stamp?.seasons || {}).map(([key, shows]) => {
+        const m = /^(winter|spring|summer|fall)-(\d{4})$/.exec(key);
+        return m ? { key, start: Date.UTC(Number(m[2]), seasonMonth[m[1]], 1), shows } : null;
+      }).filter(x => x && x.start > now).sort((a, b) => a.start - b.start)[0];
+      // the next season is only read in the current season's last month (tools/season-window.mjs)
+      if ((!next || !Array.isArray(next.shows)) && new Date(now).getUTCMonth() % 3 !== 2)
+        return { id: entry.id, group: 'data', name: entry.name, level: 'ok', text: 'Kommt im letzten Monat der Season dran', why: '' };
+      if (!next || !Array.isArray(next.shows))
+        return { id: entry.id, group: 'data', name: entry.name, level: 'warn', text: 'Nächste Season nicht im Katalog', why: entry.why };
+      const limit = 35 * 24 * H, supported = new Set(['C', 'N', 'AM', 'D+', 'Y', 'H']);
+      const checked = next.shows.filter(s => {
+        const t = Date.parse(s.woChecked || '');
+        return Number.isFinite(t) && t <= now + 5 * 60000 && now - t <= limit;
+      });
+      const withService = checked.filter(s => supported.has(String(s.wo || '').trim())).length;
+      const noService = checked.length - withService, unchecked = next.shows.length - checked.length;
+      const latest = Math.max(0, ...checked.map(s => Date.parse(s.woChecked || '')).filter(Number.isFinite));
+      const level = unchecked ? 'warn' : 'ok';
+      // the PC run checked more than seasons.json still has: lost when saving, not waiting for the PC
+      const pc = stamp?.pcRefresh?.upcomingSeason, lost = unchecked && pc?.key === next.key && pc.checked > checked.length;
+      const text = next.key.replace('-', ' ') + ': ' + withService + '/' + next.shows.length + ' mit genutztem Dienst · '
+        + noService + ' ohne · ' + unchecked + (lost ? ' fehlen (der PC-Lauf hatte ' + pc.checked + ' geprüft)' : ' ungeprüft')
+        + (latest ? ' · zuletzt geprüft ' + ago(latest, now) : '');
+      const why = lost ? 'Die Anbieter wurden vom PC-Lauf geprüft, fehlen aber in seasons.json: beim Speichern verloren gegangen, nicht ungeprüft. Der nächste PC-Lauf schreibt sie wieder.' : entry.why;
+      return { id: entry.id, group: 'data', name: entry.name, level, text, why: level === 'ok' ? '' : why };
+    }
+    const file = stamp && typeof stamp === 'object' ? stamp : null;
+    const metadata = entry.details && file ? file[entry.details] : null;
+    // with a fallback the newer of the two stamps counts
+    const stamps = file ? [entry.field, entry.fallback].filter(Boolean).map(key => Date.parse(file[key] || '')).filter(Number.isFinite)
+      : [Date.parse(stamp || '')].filter(Number.isFinite);
+    const t = stamps.length ? Math.max(...stamps) : NaN;
     if (!Number.isFinite(t)) return { id: entry.id, group: 'data', name: entry.name, level: 'warn', text: 'Stand unbekannt (Datei nicht lesbar)', why: entry.why };
     const hours = (now - t) / H;
     const level = hours > entry.error ? 'error' : hours > entry.warn ? 'warn' : 'ok';
-    return { id: entry.id, group: 'data', name: entry.name, level, text: 'Stand ' + ago(t, now), why: level === 'ok' ? '' : entry.why };
+    let text = 'Stand ' + ago(t, now);
+    if (metadata) {
+      const count = (value, total) => Number.isFinite(value) && Number.isFinite(total) ? `${value}/${total}` : null;
+      const season = metadata.upcomingSeason;
+      const details = [
+        Number.isFinite(metadata.sheetShows) ? `${metadata.sheetShows} Sheet-Titel` : null,
+        count(metadata.matchedShows, metadata.sheetShows) && `${count(metadata.matchedShows, metadata.sheetShows)} zugeordnet`,
+        Number.isFinite(metadata.withGermanStream) && `${metadata.withGermanStream} mit deutschem Stream`,
+        Number.isFinite(metadata.releaseTimings) && `${metadata.releaseTimings} Zeiten`,
+        season?.key && count(season.checked, season.shows) && `${season.key}: ${count(season.checked, season.shows)} geprüft, ${Number.isFinite(season.withService) ? season.withService : 0} mit Dienst`,
+      ].filter(Boolean);
+      if (details.length) text += ' · ' + details.join(' · ');
+    }
+    return { id: entry.id, group: 'data', name: entry.name, level, text, why: level === 'ok' ? '' : entry.why };
   }
   // the Cloudflare helpers: "health" answers with {ok:true}; "reach" only has to answer at all
   const HELPERS = [
@@ -73,12 +122,37 @@ const HealthCore = (() => {
     return { id: helper.id, group: 'helpers', name: helper.name, what: helper.what, level: result === 'error' ? 'error' : 'ok',
       text: result === 'ok' ? 'erreichbar' : result === 'offline' ? 'nicht geprüft (du bist offline)' : 'antwortet nicht' + (detail ? ' · ' + detail : '') };
   }
+  // the next season's Guckplan tab: the nightly Sheet copy finds it (chronicle/<key>.json, plan.source 'plan');
+  // from the 15th of a season's last month a missing tab is worth a look, before Plan, post and bot run out
+  const SEASON_KEYS = ['winter', 'spring', 'summer', 'fall'];
+  const nextSeasonKey = (now = Date.now()) => { const d = new Date(now), i = Math.floor(d.getUTCMonth() / 3) + 1; return SEASON_KEYS[i % 4] + '-' + (d.getUTCFullYear() + (i > 3 ? 1 : 0)); };
+  function planState(chronicle, now = Date.now()) {
+    const d = new Date(now), name = nextSeasonKey(now).replace('-', ' ');
+    const base = { id: 'plan:next', group: 'data', name: 'Guckplan der nächsten Season', what: 'Plan, Tagespost und Bot ab dem Season-Start' };
+    if (chronicle?.plan?.source === 'plan') return { ...base, level: 'ok', text: name + ': Tab „' + chronicle.plan.tab + '“ da' };
+    if (d.getUTCMonth() % 3 !== 2 || d.getUTCDate() < 15) return { ...base, level: 'ok', text: name + ': wird ab Mitte des letzten Season-Monats geprüft' };
+    return { ...base, level: 'warn', text: name + ': noch kein Guckplan-Tab',
+      why: 'Ab dem Season-Start zeigen Plan, Tagespost und Bot sonst weiter die alte Season. Den Tab im Google Sheet anlegen (z. B. „Guckplan ' + name.replace(/^\w/, c => c.toUpperCase()).replace('Spring', 'Frühling').replace('Summer', 'Sommer').replace('Fall', 'Herbst') + '“); die nächtliche Sicherung findet ihn.' };
+  }
+  // the bot release (bot-latest): the bot PC's auto-update fetches it every 15 minutes, and GitHub counts the
+  // zip's downloads (a new release starts at 0), so still 0 two hours after publishing means the auto-update is stuck
+  const BOT_RELEASE = 'https://github.com/RyoTsushigawa/anime-schedule/releases/tag/bot-latest';
+  function botState(release, now = Date.now()) {
+    const base = { id: 'bot:update', group: 'helpers', name: 'Bot-Update', what: 'ob der Bot-PC die neueste Bot-Version geholt hat' };
+    const zip = release?.assets?.find(a => /^bot-update-[\w.-]+\.zip$/.test(a.name));
+    if (!zip) return { ...base, level: 'ok', text: 'nicht geprüft (Release nicht lesbar)', unchecked: true };
+    const version = 'v' + zip.name.replace(/^bot-update-|\.zip$/g, ''), t = Date.parse(zip.updated_at || zip.created_at);
+    if (zip.download_count > 0) return { ...base, level: 'ok', text: version + ' geholt' };
+    if (!(now - t > 2 * H)) return { ...base, level: 'ok', text: version + ' veröffentlicht ' + ago(t, now) + ', wird gleich geholt' };
+    return { ...base, level: 'warn', text: version + ' noch nicht geholt (veröffentlicht ' + ago(t, now) + ')', url: BOT_RELEASE,
+      why: 'Das Auto-Update auf dem Bot-PC läuft wohl nicht. Dort prüfen: curl und unzip installiert, der Cron-Eintrag alle 15 Minuten; „bash auto-update.sh“ von Hand zeigt den Fehler.' };
+  }
   const rank = { error: 2, warn: 1, ok: 0 };
   const worst = items => items.reduce((w, i) => rank[i.level] > rank[w] ? i.level : w, 'ok');
   const summary = items => {
     const bad = items.filter(i => i.level !== 'ok');
     return bad.length ? (bad.length === 1 ? '1 Sache braucht einen Blick' : bad.length + ' Sachen brauchen einen Blick') : 'Alles in Ordnung';
   };
-  return { JOBS, DATA, HELPERS, overdueAfter, ago, jobState, dataState, helperState, worst, summary };
+  return { JOBS, DATA, HELPERS, overdueAfter, ago, jobState, dataInput, dataState, helperState, nextSeasonKey, planState, botState, worst, summary };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = HealthCore;

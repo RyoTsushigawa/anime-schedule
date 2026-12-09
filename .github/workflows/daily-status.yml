@@ -5,10 +5,13 @@
 name: Daily LiveChart status
 
 on:
+  # the Cloudflare helper's morning signal (the daily post's start): reliable, unlike GitHub's own timer,
+  # which skipped this job for two days at the end of November 2026
+  repository_dispatch:
+    types: [discord-daily]
   schedule:
-    # twice a day: GitHub's timer often starts hours late, and a break announced after one run (with its reason)
-    # should reach the page before the evening it applies to
-    - cron: '30 3 * * *'    # 03:30 UTC = 04:30 in Germany (05:30 in summer)
+    # the second run of the day (the morning one comes from the signal above): a break announced after the
+    # morning run (with its reason) should reach the page before the evening it applies to
     - cron: '30 15 * * *'   # 15:30 UTC = 16:30 in Germany (17:30 in summer)
   workflow_dispatch:
 
@@ -22,6 +25,8 @@ concurrency:
 
 jobs:
   status:
+    # not for the daily post's rehearsal
+    if: github.event_name != 'repository_dispatch' || (github.event.client_payload.dry_run != true && github.event.client_payload.dry_run != 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -38,6 +43,10 @@ jobs:
           git add streams-de.json seasons.json fallback-links.json
           git diff --cached --quiet && exit 0
           git commit -m "Daily LiveChart status"
-          # the PC at home may have published meanwhile; put this commit on top of it
-          git pull --rebase --autostash origin main
-          git push
+          # the PC at home or the other morning-signal jobs may have published meanwhile: put this commit on top
+          # (and again if one lands mid-push)
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash origin main && git push && exit 0
+            sleep $((attempt * 10))
+          done
+          exit 1

@@ -1,5 +1,5 @@
 'use strict';
-// Seasonal Anime Awards: 22 categories like the Crunchyroll Anime Awards, Eurovision points (12, 10, 8 for
+// Seasonal Anime Awards: 23 categories like the Crunchyroll Anime Awards, Eurovision points (12, 10, 8 for
 // three places per category), a Ceddl of the Year from candidates collected over the season. With the votes helper
 // (config.json previewVotesUrl, workers/season-votes) the ballots are shared and stay secret until someone
 // presses "Auflösen"; then everyone sees the winners and voting closes. Without it, the ballot stays in this
@@ -11,27 +11,25 @@
 // songs aren't known), or a Ceddl candidate collected over the season.
 const AWARD_GROUPS = [
   ['Hauptpreise', [['best', 'Anime der Season'], ['new', 'Beste neue Serie', 'new'], ['sequel', 'Beste Fortsetzung', 'sequel'],
-    ['surprise', 'Größte Überraschung'], ['finale', 'Bestes Finale']]],
+    ['surprise', 'Größte Überraschung', 'start'], ['finale', 'Bestes Finale']]],
   ['Genres', [['action', 'Bester Action-Anime', 'genre:Action'], ['comedy', 'Beste Comedy', 'genre:Comedy'], ['romance', 'Beste Romanze', 'genre:Romance'],
     ['drama', 'Bestes Drama', 'genre:Drama'], ['fantasy', 'Bestes Fantasy / Isekai', 'genre:Fantasy'], ['sliceoflife', 'Bestes Slice of Life', 'genre:Slice of Life']]],
   ['Figuren', [['protagonist', 'Beste Hauptfigur', 'char:MAIN'], ['supporting', 'Beste Nebenfigur', 'char:SUPPORTING'],
-    ['villain', 'Bester Bösewicht', 'char'], ['couple', 'Bestes Paar', 'couple']]],
+    ['villain', 'Bester Bösewicht', 'char'], ['couple', 'Bestes Paar', 'couple'], ['waifu', 'Best Waifu', 'char']]],
   ['Handwerk', [['animation', 'Beste Animation'], ['soundtrack', 'Bester Soundtrack'], ['design', 'Bestes Charakterdesign'],
     ['fight', 'Beste Kampfszene'], ['opening', 'Bestes Opening', 'theme:OP'], ['ending', 'Bestes Ending', 'theme:ED']]],
   ['Ceddl of the Year', [['ceddl', 'Ceddl of the Year', 'ceddl']]],
 ];
-const awardCategories = AWARD_GROUPS.flatMap(([, list]) => list);
 // Eurovision style: three places per category
 const POINTS = [12, 10, 8];
-// the show after "Auflösen": the big ones last
-const REVEAL_ORDER = [...awardCategories.filter(([id]) => id !== 'best' && id !== 'ceddl'), ...awardCategories.filter(([id]) => id === 'ceddl'), ...awardCategories.filter(([id]) => id === 'best')];
+const CUSTOM_KIND_LABEL = { show: 'Anime', char: 'Figur', free: 'Freitext' };
 
 const seasonSelect = $('awardsSeason');
 const personSelect = $('awardsPerson');
 const ballotElement = $('awardsBallot');
 const copyButton = $('awardsCopy');
 const awardsStatus = $('awardsStatus');
-let nominees = new Map();
+let nominees = new Map(), extraTitles = new Set(); // extraTitles: AniList season entries outside the Guckplan
 let ballot = {};
 let skipped = new Set(); // U59: categories this voter leaves out on purpose (kept in the draft as _skipped)
 let seasonRequest = 0;
@@ -43,7 +41,8 @@ let voteApi = '';
 // only for yourself: your AniList login or your PIN goes with the ballot (identity.js)
 const ID = typeof Identity === 'undefined' ? null : Identity;
 const drawIdentity = () => { if (ID && $('awardsIdentity')) ID.draw($('awardsIdentity'), revealed() ? '' : personSelect.value, () => drawShared()); };
-let shared = null; // the helper's answer for this season: { revealed, voters, ballots? } or { error }
+let shared = null; // the helper's answer for this season: { revealed, voters, ballots?, customCategories? } or { error }
+let customCategories = []; // [{ id, label, kind: 'show' | 'char' | 'free', by }]
 let showInfo = new Map(); // title → { genres, sequel, chars: [{ name, role }], cover } from AniList, when reachable
 let ceddl = []; // Ceddl of the Year candidates: [{ id, name, anime, by }]
 let myScores = new Map(); // title → this person's own Troddl score (0–100), when they're confirmed: a hint while voting
@@ -53,16 +52,38 @@ function ballotKey() {
   return 'seasonal-awards:' + JSON.stringify([SHEET_ID, seasonSelect.value, personSelect.value]);
 }
 const seasonName = () => seasonSelect.selectedOptions[0]?.textContent || '';
+const isYearly = (name = seasonName()) => /^Jahr 20\d{2}$/.test(name);
 const revealed = () => !!shared?.revealed;
 const picksOf = value => (Array.isArray(value) ? value : value ? [value] : []).map(v => String(v || ''));
+
+function categoriesFor(custom = customCategories, name = seasonName()) {
+  const yearly = isYearly(name);
+  const base = AWARD_GROUPS.map(([group, list]) => [
+    group,
+    list.map(([id, label, kind]) => [id, id === 'best' && yearly ? 'Anime des Jahres' : label, kind]),
+  ]);
+  if (custom?.length) base.push(['Eigene Kategorien', custom.map(c => [c.id, c.name || c.label, c.kind === 'show' ? undefined : c.kind])]);
+  return base;
+}
+const allGroups = () => categoriesFor(customCategories);
+const allCategories = (custom = customCategories, name = seasonName()) => categoriesFor(custom, name).flatMap(([, list]) => list);
+// the show after "Auflösen": the big ones last
+function revealOrder() {
+  const cats = allCategories();
+  return [...cats.filter(([id]) => id !== 'best' && id !== 'ceddl'), ...cats.filter(([id]) => id === 'ceddl'), ...cats.filter(([id]) => id === 'best')];
+}
 
 // what a category offers
 const charLabel = (c, title) => `${c.name} (${title})`;
 const themeLabel = (t, title) => `${title} – ${t.slug} „${t.song}“`;
 const themesOf = (title, type) => (themes.get(title) || []).filter(t => t.type === type);
+// A 2-cour (or longer) show is judged where it ends: in the season it starts only where the start counts
+// (Größte Überraschung, Beste neue Serie, its songs), in the season it ends everywhere else. Yearly Awards: no limit.
+const stageOf = t => isYearly() ? '' : showInfo.get(t)?.stage || '';
 function optionsFor(kind) {
-  const titles = [...nominees.values()];
-  if (!kind) return titles;
+  const titles = [...nominees.values()].filter(t => kind?.startsWith('theme:') || (kind === 'start' || kind === 'new' ? stageOf(t) !== 'end' : stageOf(t) !== 'start'));
+  if (!kind || kind === 'start') return titles;
+  if (kind === 'free') return titles;
   if (kind === 'new' || kind === 'sequel') return titles.filter(t => { const i = showInfo.get(t); return !i || i.sequel === null || i.sequel === (kind === 'sequel'); });
   if (kind.startsWith('genre:')) { const g = kind.slice(6); return titles.filter(t => { const i = showInfo.get(t); return !i?.genres?.length || i.genres.includes(g) || (g === 'Fantasy' && i.genres.includes('Isekai')); }); }
   if (kind.startsWith('char') || kind === 'couple') {
@@ -75,9 +96,11 @@ function optionsFor(kind) {
   return titles;
 }
 // nothing to pick in this category this season (no fitting show, no Ceddl candidate yet): only a hint, and it isn't "offen"
-const noChoice = kind => (kind === 'ceddl' && !ceddl.length) || (!!kind && kind !== 'couple' && !!showInfo.size && !optionsFor(kind).length);
+const noChoice = kind => !!kind && kind !== 'couple' && kind !== 'free' && kind !== 'ceddl' && !!showInfo.size && !optionsFor(kind).length;
 const valid = (kind, value) => {
   if (!value) return true;
+  // Ceddl: free text too (characters without a name), the collected candidates are only suggestions
+  if (kind === 'free' || kind === 'ceddl') return value.length <= 120;
   if (kind === 'couple') { const parts = value.split(' × '); return parts.length === 2 && parts.every(p => optionsFor('char').includes(p) || (!showInfo.size && p.trim())); }
   // characters without AniList: free text is allowed, the voters agree on the spelling themselves
   if (kind?.startsWith('char') && !showInfo.size) return true;
@@ -87,7 +110,7 @@ const valid = (kind, value) => {
 };
 
 function ballotSummary() {
-  return awardCategories.flatMap(([id, label]) => {
+  return allCategories().flatMap(([id, label]) => {
     if (skipped.has(id)) return [label + ': ausgelassen'];
     const list = (ballot[id] || []).map((v, i) => v && `${POINTS[i]} ${v}`).filter(Boolean);
     return list.length ? [label + ': ' + list.join(' · ')] : [];
@@ -95,8 +118,8 @@ function ballotSummary() {
 }
 
 // Points per category: 12 / 10 / 8 by place; ties go to more 12s, then more 10s (as at the Eurovision)
-function awardsResults(ballots) {
-  return awardCategories.map(([id, label]) => {
+function awardsResults(ballots, cats = allCategories()) {
+  return cats.map(([id, label]) => {
     const score = new Map();
     for (const b of ballots || []) picksOf(b.picks?.[id]).forEach((title, i) => {
       if (!title || i >= POINTS.length) return;
@@ -112,17 +135,56 @@ const winnersOf = r => r.ranked.length ? [r.ranked[0][0]] : [];
 function resultsText() {
   const lines = awardsResults(shared?.ballots).filter(r => r.ranked.length).map(r =>
     '**' + r.label + ':** ' + winnersOf(r).join(' / ') + ' (' + r.top + ' Punkte)');
-  return ['🏆 Seasonal Anime Awards · ' + seasonName(), ...lines].join('\n');
+  return [(isYearly() ? '🏆 Jahres-Awards · ' : '🏆 Seasonal Anime Awards · ') + seasonName(), ...lines].join('\n');
+}
+
+// the result as a picture for Discord: one card per category with the winner, its show's cover and the points
+const winnerCover = w => showInfo.get(w)?.cover || showInfo.get(w.match(/\(([^()]+)\)$/)?.[1])?.cover || showInfo.get(w.split(' – ')[0])?.cover || '';
+const loadCover = src => new Promise(done => {
+  if (!src) return done(null);
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.onload = () => done(img); img.onerror = () => done(null); img.src = src;
+});
+async function resultsPicture(rows, heading) {
+  const COLS = 3, CW = 340, CH = 118, GAP = 10, PAD = 16, TOP = 60, COVER_W = 64;
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = PAD * 2 + COLS * CW + (COLS - 1) * GAP;
+  c.height = TOP + Math.ceil(rows.length / COLS) * (CH + GAP) - GAP + PAD;
+  x.fillStyle = '#16171b'; x.fillRect(0, 0, c.width, c.height);
+  x.textBaseline = 'top'; x.fillStyle = '#e8e8ec'; x.font = '700 24px system-ui, sans-serif';
+  x.fillText(heading, PAD, 20, c.width - PAD * 2);
+  const covers = await Promise.all(rows.map(r => loadCover(r.cover)));
+  // at most `max` lines of text in `width`, the last one cut with …
+  const wrap = (text, width, max) => {
+    const lines = [];
+    for (const w of text.split(' ')) { const last = lines.at(-1); if (last !== undefined && x.measureText(last + ' ' + w).width <= width) lines[lines.length - 1] = last + ' ' + w; else lines.push(w); }
+    if (lines.length > max) { lines.length = max; let l = lines[max - 1]; while (l && x.measureText(l + '…').width > width) l = l.slice(0, -1); lines[max - 1] = l + '…'; }
+    return lines;
+  };
+  rows.forEach((r, i) => {
+    const cx = PAD + (i % COLS) * (CW + GAP), cy = TOP + Math.floor(i / COLS) * (CH + GAP);
+    x.fillStyle = '#22242a'; x.beginPath(); x.roundRect(cx, cy, CW, CH, 10); x.fill();
+    const img = covers[i], tx = cx + 12 + (img ? COVER_W + 12 : 0), tw = CW - (tx - cx) - 12;
+    if (img) { x.save(); x.beginPath(); x.roundRect(cx + 10, cy + 10, COVER_W, CH - 20, 6); x.clip(); x.drawImage(img, cx + 10, cy + 10, COVER_W, CH - 20); x.restore(); }
+    x.fillStyle = '#9a9ca6'; x.font = '600 12px system-ui, sans-serif';
+    x.fillText(wrap(r.label.toUpperCase(), tw, 1)[0], tx, cy + 12);
+    x.fillStyle = '#f2f2f5'; x.font = '700 15px system-ui, sans-serif';
+    wrap(r.winner, tw, 3).forEach((l, j) => x.fillText(l, tx, cy + 32 + j * 19));
+    x.fillStyle = '#e2b93b'; x.font = '700 12px system-ui, sans-serif';
+    x.fillText(r.points + ' Punkte', tx, cy + CH - 22);
+  });
+  return new Promise(done => c.toBlob(done, 'image/png'));
 }
 
 function updateAwardsCopy() {
+  const cats = allCategories();
   copyButton.disabled = revealed() ? false : !ballotSummary().length;
   copyButton.textContent = revealed() ? 'Ergebnis für Discord kopieren' : 'Für Discord kopieren';
   $('awardsManual').hidden = true;
   const submit = $('awardsSubmit');
   if (submit) submit.disabled = !ballotSummary().length || (!!ID && !ID.canAct(personSelect.value)) || !!shared?.closed;
-  const filled = awardCategories.filter(([id]) => !skipped.has(id) && (ballot[id] || []).some(Boolean)).length;
-  const remaining = awardCategories.filter(([id, , kind]) => !skipped.has(id) && !(ballot[id] || []).some(Boolean) && !noChoice(kind));
+  const filled = cats.filter(([id]) => !skipped.has(id) && (ballot[id] || []).some(Boolean)).length;
+  const remaining = cats.filter(([id, , kind]) => !skipped.has(id) && !(ballot[id] || []).some(Boolean) && !noChoice(kind));
   const open = remaining.length;
   const next = $('awardsNextOpen');
   if (next) {
@@ -135,7 +197,7 @@ function updateAwardsCopy() {
       target.scrollIntoView({block:'center'});
     };
   }
-  $('awardsProgress').textContent = `${filled} von ${awardCategories.length} Kategorien ausgefüllt` + (skipped.size ? ` · ${skipped.size} ausgelassen` : '') + (open ? ` · ${open} offen` : '');
+  $('awardsProgress').textContent = `${filled} von ${cats.length} Kategorien ausgefüllt` + (skipped.size ? ` · ${skipped.size} ausgelassen` : '') + (open ? ` · ${open} offen` : '');
 }
 function saveDraft() {
   try {
@@ -149,21 +211,24 @@ function saveDraft() {
 // one list of choices per kind, shared by the inputs (typing searches it)
 function drawLists() {
   const box = $('awardsLists');
-  box.replaceChildren(...[...new Set(awardCategories.map(([, , kind]) => kind || 'show'))].map(kind => {
+  box.replaceChildren(...[...new Set(allCategories().map(([, , kind]) => kind || 'show'))].map(kind => {
     const list = document.createElement('datalist');
     list.id = 'awardsList-' + kind.replace(/\W+/g, '-');
-    for (const value of optionsFor(kind === 'show' ? undefined : kind === 'couple' ? 'char' : kind)) list.append(new Option(value));
+    for (const value of optionsFor(kind === 'show' || kind === 'free' ? undefined : kind === 'couple' ? 'char' : kind)) list.append(new Option(value));
     return list;
   }));
 }
 const listId = kind => 'awardsList-' + (kind || 'show').replace(/\W+/g, '-');
 // One place on the ballot: a <select> with the eligible entries (characters grouped by their anime), or a text
-// field with suggestions where there is no fixed list (characters without AniList)
+// field with suggestions where there is no fixed list (characters without AniList or custom free-text awards)
 function choiceField(kind, empty, value) {
-  const freeText = kind?.startsWith('char') && !showInfo.size;
+  const freeText = kind === 'free' || kind === 'ceddl' || (kind?.startsWith('char') && !showInfo.size);
   if (freeText) {
     const input = document.createElement('input');
-    input.className = 'pill'; input.setAttribute('list', listId(kind)); input.placeholder = empty === '— wählen —' ? 'Tippen zum Suchen …' : empty; input.value = value;
+    input.className = 'pill'; input.maxLength = 120;
+    input.setAttribute('list', listId(kind === 'free' ? 'show' : kind));
+    input.placeholder = kind === 'ceddl' ? (empty === '— wählen —' ? 'Kandidat oder Freitext …' : empty) : kind === 'free' ? (empty === '— wählen —' ? 'Freitext eingeben …' : empty) : (empty === '— wählen —' ? 'Tippen zum Suchen …' : empty);
+    input.value = value;
     return input;
   }
   const select = document.createElement('select');
@@ -189,24 +254,30 @@ function choiceField(kind, empty, value) {
       select.append(group);
     }
     if (plain.length) { const group = document.createElement('optgroup'); group.label = themes.size ? 'Ohne Songdaten' : 'Serien'; group.append(...plain.map(t => new Option(t, t))); select.append(group); }
-  } else select.append(...optionsFor(kind).map(t => new Option(myScores.has(t) ? `${t} (du: ${myScores.get(t)})` : t, t)));
+  } else {
+    const option = t => new Option(myScores.has(t) ? `${t} (du: ${myScores.get(t)})` : t, t), list = optionsFor(kind);
+    select.append(...list.filter(t => !extraTitles.has(t)).map(option));
+    const rest = list.filter(t => extraTitles.has(t));
+    if (rest.length) { const group = document.createElement('optgroup'); group.label = 'Weitere aus der Season'; group.append(...rest.map(option)); select.append(group); }
+  }
   // a saved pick that is no longer on the list stays visible (marked by the check), so nothing vanishes silently
   if (value && ![...select.options].some(o => o.value === value)) select.append(new Option(value + ' (nicht mehr in der Auswahl)', value));
   select.value = value;
   return select;
 }
 function renderBallot() {
+  const cats = allCategories();
   let saved;
   try { saved = JSON.parse(localStorage.getItem(ballotKey())); } catch {}
   ballot = {};
-  skipped = new Set((Array.isArray(saved?._skipped) ? saved._skipped : []).filter(id => awardCategories.some(([c]) => c === id)));
-  for (const [id, , kind] of awardCategories) {
+  skipped = new Set((Array.isArray(saved?._skipped) ? saved._skipped : []).filter(id => cats.some(([c]) => c === id)));
+  for (const [id] of cats) {
     const list = picksOf(saved?.[id]).slice(0, 3).map(v => nominees.has(v) ? nominees.get(v) : v);
     if (list.some(Boolean)) ballot[id] = list;
   }
   drawLists();
   ballotElement.replaceChildren();
-  for (const [group, list] of AWARD_GROUPS) {
+  for (const [group, list] of allGroups()) {
     const block = document.createElement('details'); block.className = 'awards-block'; block.open = true;
     const summary = document.createElement('summary'); summary.textContent = group; block.append(summary);
     const grid = document.createElement('div'); grid.className = 'awards-cats';
@@ -220,8 +291,7 @@ function renderBallot() {
       skip.append(skipBox, ' Auslassen'); legend.append(skip); box.append(legend);
       const markSkipped = () => { box.classList.toggle('skipped', skipBox.checked); box.querySelectorAll('.awards-place :is(input, select)').forEach(i => { i.disabled = skipBox.checked; }); };
       skipBox.onchange = () => { if (skipBox.checked) skipped.add(id); else skipped.delete(id); markSkipped(); saveDraft(); };
-      if (kind === 'ceddl' && !ceddl.length) { const p = document.createElement('p'); p.className = 'awards-hint'; p.textContent = 'Noch keine Kandidaten: unten welche sammeln.'; box.append(p); }
-      else if (kind && kind !== 'couple' && showInfo.size && !optionsFor(kind).length) { const p = document.createElement('p'); p.className = 'awards-hint'; p.textContent = 'Diese Season passt laut AniList keine Serie: einfach leer lassen.'; box.append(p); }
+      if (kind && kind !== 'couple' && kind !== 'free' && showInfo.size && !optionsFor(kind).length) { const p = document.createElement('p'); p.className = 'awards-hint'; p.textContent = 'Diese Season passt laut AniList keine Serie: einfach leer lassen.'; box.append(p); }
       if (noChoice(kind) && !ballot[id]) { skip.hidden = true; grid.append(box); continue; }
       POINTS.forEach((points, place) => {
         const row = document.createElement('label'); row.className = 'awards-place';
@@ -249,7 +319,7 @@ function renderBallot() {
           saveDraft();
         };
         // a show pick gets its cover next to it (characters and songs are picked from their show's group already)
-        const thumb = !kind || kind === 'new' || kind === 'sequel' || kind.startsWith('genre:') ? document.createElement('img') : null;
+        const thumb = !kind || kind === 'start' || kind === 'new' || kind === 'sequel' || kind.startsWith('genre:') ? document.createElement('img') : null;
         const showCover = () => { const url = showInfo.get(inputs[0].value)?.cover; if (thumb) { thumb.hidden = !url; if (url) thumb.src = url; } };
         if (thumb) { thumb.className = 'awards-thumb'; thumb.alt = ''; thumb.loading = 'lazy'; thumb.onerror = () => { thumb.hidden = true; }; showCover(); }
         inputs.forEach(i => { i.onchange = () => { update(); showCover(); }; });
@@ -271,33 +341,81 @@ function renderBallot() {
 const SEQUEL_TITLE = /\b(?:season\s*[2-9]\d*|[2-9]\d*(?:st|nd|rd|th)\s+season|part\s*[2-9]|cour\s*[2-9]|s[2-9]|ii|iii|iv|final season)\b/i;
 // the season's shows by AniList id (from the site's streams-de.json): id → Guckplan title
 async function seasonIds() {
-  const streams = await (await fetch('streams-de.json', { cache: 'no-cache' })).json();
+  const res = await fetch('streams-de.json', { cache: 'no-cache' });
+  if (!res.ok) throw new Error('streams-de.json HTTP ' + res.status);
+  const streams = await res.json();
   const ids = new Map();
   for (const [id, s] of Object.entries(streams.status || {})) for (const t of s.titles || []) ids.set(norm(t), Number(id));
   const wanted = new Map();
   for (const [k, title] of nominees) { const id = ids.get(k) || ids.get(norm(title)); if (id) wanted.set(id, title); }
   return { streams, wanted };
 }
-async function loadShowInfo(request) {
-  const key = 'awardsInfo3:' + seasonSelect.value;
+const ANILIST_SEASON = { winter: 'WINTER', frühling: 'SPRING', fruehling: 'SPRING', frühjahr: 'SPRING', spring: 'SPRING', sommer: 'SUMMER', summer: 'SUMMER', herbst: 'FALL', fall: 'FALL', autumn: 'FALL' };
+const anilistSeason = name => { const m = String(name).match(/(winter|frühling|fruehling|frühjahr|spring|sommer|summer|herbst|fall|autumn)\s+(20\d{2})/i); return m && { season: ANILIST_SEASON[m[1].toLowerCase()], year: Number(m[2]) }; };
+// everything AniList lists for the season(s), all formats (movies, ONAs, specials): eligible even when not in the Guckplan
+// shortcut: popularity >= 1000 drops kids' shows and minis (about 85 of 120 entries stay), lower it if something is missing
+async function loadShowInfo(request, tabs) {
+  const key = 'awardsInfo6:' + seasonSelect.value;
   try {
     const kept = JSON.parse(localStorage.getItem(key) || 'null');
-    if (kept && Date.now() - kept.at < 864e5) return new Map(kept.info);
+    if (kept && Date.now() - kept.at < 864e5) return { info: new Map(kept.info), extra: new Map(kept.extra) };
   } catch {}
   const { streams, wanted } = await seasonIds();
-  if (!wanted.size) return new Map();
-  const query = 'query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id coverImage { medium } genres relations { edges { relationType } } characters(sort: [ROLE, RELEVANCE], perPage: 10) { edges { role node { name { full } } } } } } }';
-  const res = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query, variables: { ids: [...wanted.keys()].slice(0, 50) } }) });
-  if (!res.ok) throw new Error('AniList ' + res.status);
-  const info = new Map();
-  for (const m of (await res.json()).data?.Page?.media || []) info.set(wanted.get(m.id), {
-    // AniList's PREQUEL link, or the title says so ("Blue Box Season 2"): new entries often lack the link
-    genres: m.genres || [], sequel: (m.relations?.edges || []).some(e => e.relationType === 'PREQUEL') || SEQUEL_TITLE.test([wanted.get(m.id), ...(streams.status?.[m.id]?.titles || [])].join(' ')),
-    chars: (m.characters?.edges || []).map(e => ({ name: e.node?.name?.full, role: e.role })).filter(c => c.name),
-    cover: m.coverImage?.medium || '',
-  });
-  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), info: [...info] })); } catch {}
-  return info;
+  const fields = 'id title { romaji english } episodes coverImage { medium } genres relations { edges { relationType } } characters(sort: [ROLE, RELEVANCE], perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } } } }';
+  const ask = async (query, variables) => {
+    const res = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query, variables }) });
+    if (!res.ok) throw new Error('AniList ' + res.status);
+    return (await res.json()).data?.Page || {};
+  };
+  const media = [];
+  for (const s of tabs.map(t => anilistSeason(t.name)).filter(Boolean)) {
+    for (let page = 1; page <= 4; page++) {
+      const p = await ask(`query ($season: MediaSeason, $year: Int, $page: Int) { Page(page: $page, perPage: 50) { pageInfo { hasNextPage } media(season: $season, seasonYear: $year, type: ANIME, isAdult: false, popularity_greater: 999, sort: POPULARITY_DESC) { ${fields} } } }`, { ...s, page });
+      media.push(...(p.media || []));
+      if (!p.pageInfo?.hasNextPage) break;
+    }
+  }
+  // Guckplan shows the season list lacks (carried over from an earlier season)
+  const listed = new Set(media.map(m => m.id)), rest = [...wanted.keys()].filter(id => !listed.has(id));
+  for (let i = 0; i < rest.length; i += 50) media.push(...((await ask(`query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { ${fields} } } }`, { ids: rest.slice(i, i + 50) })).media || []));
+  const info = new Map(), extra = new Map(), more = [], titleOf = new Map();
+  const chars = edges => (edges || []).map(e => ({ name: e.node?.name?.full, role: e.role })).filter(c => c.name);
+  for (const m of media) {
+    const names = [m.title?.english, m.title?.romaji].filter(Boolean), seen = names.map(norm).find(k => nominees.has(k));
+    const title = wanted.get(m.id) || (seen ? nominees.get(seen) : names[0]);
+    if (!title || info.has(title)) continue;
+    if (!wanted.has(m.id) && !seen) extra.set(norm(title), title);
+    titleOf.set(m.id, title);
+    info.set(title, {
+      // AniList's PREQUEL link, or the title says so ("Blue Box Season 2"): new entries often lack the link
+      genres: m.genres || [], sequel: (m.relations?.edges || []).some(e => e.relationType === 'PREQUEL') || SEQUEL_TITLE.test([title, ...names, ...(streams.status?.[m.id]?.titles || [])].join(' ')),
+      chars: chars(m.characters?.edges),
+      cover: m.coverImage?.medium || '',
+      // starts here and goes on (20+ episodes) / carried over from an earlier season (ends here)
+      stage: !listed.has(m.id) ? 'end' : m.episodes >= 20 ? 'start' : '',
+    });
+    if (m.characters?.pageInfo?.hasNextPage) more.push(m.id);
+  }
+  // shows with more than 25 characters: the next pages (up to 100 per show), 20 shows per request
+  for (let page = 2; page <= 4 && more.length; page++) {
+    const batch = more.splice(0, more.length), next = [];
+    for (let i = 0; i < batch.length; i += 20) {
+      const part = batch.slice(i, i + 20);
+      const q = `query { ${part.map(id => `m${id}: Media(id: ${id}) { characters(sort: [ROLE, RELEVANCE], page: ${page}, perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } } } } }`).join(' ')} }`;
+      const res = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query: q }) });
+      if (!res.ok) break; // the first 25 per show are already there
+      const data = (await res.json()).data || {};
+      for (const id of part) {
+        const c = data['m' + id]?.characters, entry = info.get(titleOf.get(id));
+        if (!c || !entry) continue;
+        entry.chars.push(...chars(c.edges));
+        if (c.pageInfo?.hasNextPage) next.push(id);
+      }
+    }
+    more.push(...next);
+  }
+  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), info: [...info], extra: [...extra] })); } catch {}
+  return { info, extra };
 }
 
 // Openings and endings from AnimeThemes.moe (by AniList id, one show per request), kept a day per season in this
@@ -394,13 +512,74 @@ $('awardsCeddlAdd').onclick = () => {
   let name = $('awardsCeddlName').value.trim(), anime = $('awardsCeddlAnime').value.trim();
   const picked = name.match(/^(.*) \((.*)\)$/);
   if (picked && !anime) [, name, anime] = picked;
-  if (!name) { $('awardsCeddlMsg').textContent = 'Erst den Namen der Figur eintragen.'; return; }
+  if (!name) { $('awardsCeddlMsg').textContent = 'Erst die Figur eintragen (Name oder Beschreibung).'; return; }
   $('awardsCeddlName').value = $('awardsCeddlAnime').value = '';
   changeCeddl('/awards/ceddl', { name, anime, by: personSelect.value });
 };
 $('awardsCeddlList').addEventListener('click', e => {
   const b = e.target.closest('[data-ceddl-remove]');
   if (b && confirm('Diesen Kandidaten entfernen?')) changeCeddl('/awards/ceddl/remove', { id: b.dataset.ceddlRemove });
+});
+
+// Custom categories: each person can add at most 1 custom award before "Auflösen" (and remove their own to change it)
+function drawCustom() {
+  const box = $('awardsCustom');
+  if (!box) return;
+  box.hidden = !voteApi || revealed() || !!shared?.closed;
+  if (box.hidden) return;
+  const me = personSelect.value;
+  const confirmed = !ID || ID.canAct(me);
+  const own = customCategories.find(c => c.by === me);
+  const nameInput = $('awardsCustomName'), kindSelect = $('awardsCustomKind'), addBtn = $('awardsCustomAdd');
+  if (nameInput) nameInput.disabled = !confirmed || !!own;
+  if (kindSelect) kindSelect.disabled = !confirmed || !!own;
+  if (addBtn) {
+    addBtn.disabled = !confirmed || !!own;
+    addBtn.title = !confirmed ? 'Erst oben bestätigen, dass du ' + me + ' bist'
+      : own ? 'Du hast deine eigene Kategorie bereits angelegt (erst entfernen, um sie zu ändern)'
+      : 'Eigene Kategorie für alle anlegen (1 pro Person)';
+  }
+  const msg = $('awardsCustomMsg');
+  if (msg && !msg.dataset.busy) {
+    msg.textContent = own ? `Deine Kategorie „${own.name || own.label}“ ist angelegt. Entferne sie, falls du sie ändern möchtest.` : '';
+  }
+  const list = $('awardsCustomList');
+  list.replaceChildren(...(customCategories.length ? customCategories.map(c => {
+    const li = document.createElement('li');
+    const name = document.createElement('b'); name.textContent = c.name || c.label;
+    const meta = document.createElement('small');
+    meta.textContent = [CUSTOM_KIND_LABEL[c.kind] || 'Anime', c.by && 'von ' + c.by].filter(Boolean).join(' · ');
+    li.append(name, meta);
+    if (!c.by || c.by === me) {
+      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'pill'; remove.textContent = '✕';
+      remove.title = 'Deine Kategorie entfernen'; remove.dataset.customRemove = c.id; remove.disabled = !confirmed;
+      li.append(remove);
+    }
+    return li;
+  }) : [Object.assign(document.createElement('li'), { className: 'awards-hint', textContent: 'Noch keine eigenen Kategorien angelegt.' })]));
+}
+async function changeCustom(path, body) {
+  const msg = $('awardsCustomMsg');
+  if (msg) { msg.dataset.busy = '1'; msg.textContent = 'Wird gespeichert …'; }
+  try {
+    const data = await awardsCall(path, { season: seasonName(), person: personSelect.value, ...body }, personSelect.value);
+    customCategories = Array.isArray(data.customCategories) ? data.customCategories : [];
+    if (shared && !shared.error) shared.customCategories = customCategories;
+    if (msg) { delete msg.dataset.busy; msg.textContent = data.duplicate ? 'Diese Kategorie gibt es schon.' : ''; }
+    drawCustom(); syncShowPick();
+    if (!ballotElement.hidden) { const open = document.activeElement; renderBallot(); open?.focus?.(); }
+  } catch (e) { if (msg) { delete msg.dataset.busy; msg.textContent = notSaved(e); } }
+}
+if ($('awardsCustomAdd')) $('awardsCustomAdd').onclick = () => {
+  const name = $('awardsCustomName').value.trim();
+  const kind = $('awardsCustomKind').value;
+  if (name.length < 2) { $('awardsCustomMsg').textContent = 'Bitte einen Namen für die Kategorie eingeben (mind. 2 Zeichen).'; return; }
+  $('awardsCustomName').value = '';
+  changeCustom('/awards/custom', { name, kind });
+};
+if ($('awardsCustomList')) $('awardsCustomList').addEventListener('click', e => {
+  const b = e.target.closest('[data-custom-remove]');
+  if (b && confirm('Deine eigene Kategorie entfernen?')) changeCustom('/awards/custom/remove', { id: b.dataset.customRemove });
 });
 
 // The shared part: who has voted, the buttons, and after "Auflösen" the results
@@ -419,7 +598,14 @@ async function loadShared() {
   const season = seasonName(), request = seasonRequest;
   try { const state = await awardsCall('/awards?season=' + encodeURIComponent(season)); if (request === seasonRequest) shared = state; }
   catch (e) { if (request === seasonRequest) shared = { error: e }; }
-  if (request === seasonRequest) drawShared();
+  if (request === seasonRequest) {
+    const nextCustom = Array.isArray(shared?.customCategories) ? shared.customCategories : [];
+    const changed = JSON.stringify(nextCustom) !== JSON.stringify(customCategories);
+    customCategories = nextCustom;
+    syncShowPick();
+    if (changed && !revealed()) renderBallot();
+    drawShared();
+  }
 }
 // "Abstimmen bis Do., 31. Dez." (the last day before the next season), or that it is closed
 function deadlineText(state) {
@@ -436,6 +622,7 @@ function drawShared() {
   if ($('awardsIdentity')) $('awardsIdentity').hidden = revealed() || !voteApi;
   personSelect.closest('label').hidden = revealed();
   drawCeddl();
+  drawCustom();
   if (!voteApi) return;
   box.replaceChildren();
   if (!shared) { box.append(chip('Lade die gemeinsame Abstimmung…', 'muted')); return; }
@@ -446,7 +633,7 @@ function drawShared() {
   for (const name of [...voted]) row.append(chip('✓ ' + name, 'done'));
   if (!revealed()) for (const name of people.filter(p => !voted.has(p))) row.append(chip(name, 'open'));
   box.append(row);
-  // U54: voting closes by itself when the next season starts; "Auflösen" stays a button
+  // U54: voting closes by itself a week after the next season starts (with the Börse); "Auflösen" stays a button
   const deadline = deadlineText(shared);
   if (deadline && !revealed()) box.append(chip(deadline, shared.closed ? 'closed' : 'muted'));
   if (!revealed()) {
@@ -484,14 +671,20 @@ function showSteps(id) {
     return [2, 1, 0].filter(i => picks[i]).map(i => ({ person, points: POINTS[i], pick: picks[i] }));
   });
 }
+function syncShowPick() {
+  const order = revealOrder();
+  $('awardsShowPick').replaceChildren(...order.map(([, label], i) => new Option(label, i)));
+}
 function drawShow() {
-  const [id, label] = REVEAL_ORDER[show.cat];
+  const order = revealOrder();
+  if (show.cat >= order.length) show.cat = 0;
+  const [id, label] = order[show.cat];
   const steps = showSteps(id), done = steps.slice(0, show.step);
   const score = new Map();
   for (const s of done) score.set(s.pick, (score.get(s.pick) || 0) + s.points);
   const board = [...score].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de'));
   const last = done[done.length - 1];
-  $('awardsShowCat').textContent = `${show.cat + 1} / ${REVEAL_ORDER.length} · ${label}`;
+  $('awardsShowCat').textContent = `${show.cat + 1} / ${order.length} · ${label}`;
   $('awardsShowPick').value = String(show.cat);
   $('awardsShowLine').textContent = !steps.length ? 'In dieser Kategorie hat niemand abgestimmt.'
     : !last ? 'Gleich geht es los …'
@@ -514,17 +707,19 @@ function drawShow() {
 }
 // the next category somebody voted in (empty ones are skipped in the show)
 function nextCategory(from) {
-  for (let i = from + 1; i < REVEAL_ORDER.length; i++) if (showSteps(REVEAL_ORDER[i][0]).length) return i;
+  const order = revealOrder();
+  for (let i = from + 1; i < order.length; i++) if (showSteps(order[i][0]).length) return i;
   return null;
 }
 function drawResults() {
-  const box = $('awardsResults');
+  const box = $('awardsResults'), cats = allCategories();
+  syncShowPick();
   if (!show || show.season !== seasonName()) show = { season: seasonName(), cat: nextCategory(-1) ?? 0, step: 0 };
   $('awardsShow').hidden = false;
   drawShow();
   const grid = $('awardsResultGrid');
   grid.replaceChildren();
-  for (const r of awardsResults(shared.ballots)) {
+  for (const r of awardsResults(shared.ballots, cats)) {
     const card = document.createElement('section'); card.className = 'awards-result';
     const title = document.createElement('h3'); title.textContent = r.label; card.append(title);
     if (!r.ranked.length) { card.append(chip('Keine Stimmen', 'muted')); grid.append(card); continue; }
@@ -542,25 +737,26 @@ function drawResults() {
   for (const b of shared.ballots || []) {
     const p = document.createElement('p');
     const who = document.createElement('b'); who.textContent = b.person + ': ';
-    p.append(who, awardCategories.filter(([id]) => picksOf(b.picks?.[id]).some(Boolean)).map(([id, label]) =>
+    p.append(who, cats.filter(([id]) => picksOf(b.picks?.[id]).some(Boolean)).map(([id, label]) =>
       label + ' ' + picksOf(b.picks[id]).map((v, i) => v && `${POINTS[i]} ${v}`).filter(Boolean).join(', ')).join(' · ')
-      + (b.skipped?.length ? ' · ausgelassen: ' + awardCategories.filter(([id]) => b.skipped.includes(id)).map(([, label]) => label).join(', ') : ''));
+      + (b.skipped?.length ? ' · ausgelassen: ' + cats.filter(([id]) => b.skipped.includes(id)).map(([, label]) => label).join(', ') : ''));
     ballots.append(p);
   }
   box.hidden = false;
 }
 $('awardsShowNext').onclick = () => {
-  const steps = showSteps(REVEAL_ORDER[show.cat][0]);
+  const order = revealOrder();
+  const steps = showSteps(order[show.cat][0]);
   if (show.step < steps.length) show.step++;
   else if (nextCategory(show.cat) !== null) { show.cat = nextCategory(show.cat); show.step = 0; }
   drawShow();
 };
-$('awardsShowAll').onclick = () => { show.step = showSteps(REVEAL_ORDER[show.cat][0]).length; drawShow(); };
+$('awardsShowAll').onclick = () => { show.step = showSteps(revealOrder()[show.cat][0]).length; drawShow(); };
 $('awardsShowPick').onchange = () => { show.cat = Number($('awardsShowPick').value); show.step = 0; drawShow(); };
-$('awardsShowPick').replaceChildren(...REVEAL_ORDER.map(([, label], i) => new Option(label, i)));
+syncShowPick();
 
 async function submitBallot() {
-  const picks = Object.fromEntries(awardCategories.flatMap(([id]) => !skipped.has(id) && (ballot[id] || []).some(Boolean) ? [[id, ballot[id]]] : []));
+  const picks = Object.fromEntries(allCategories().flatMap(([id]) => !skipped.has(id) && (ballot[id] || []).some(Boolean) ? [[id, ballot[id]]] : []));
   const button = $('awardsSubmit'); button.disabled = true;
   awardsStatus.textContent = 'Wird abgegeben…';
   try {
@@ -585,17 +781,30 @@ async function loadAwardsSeason(tab) {
   ballotElement.replaceChildren();
   copyButton.disabled = true;
   $('awardsManual').hidden = true;
-  shared = null; showInfo = new Map(); ceddl = []; themes = new Map();
-  awardsStatus.textContent = 'Lade Guckplan…';
+  shared = null; extraTitles = new Set(); customCategories = []; showInfo = new Map(); ceddl = []; themes = new Map();
+  syncShowPick();
+  const h1 = document.querySelector('header h1');
+  if (h1) h1.textContent = tab?.yearTabs ? 'Jahres-Anime-Awards' : 'Seasonal Anime Awards';
+  awardsStatus.textContent = tab?.yearTabs ? 'Lade Guckpläne des Jahres…' : 'Lade Guckplan…';
   try {
-    const plan = await loadPlan(tab);
+    let shows = [], rawPeople = [];
+    if (tab?.yearTabs?.length) {
+      const loaded = (await Promise.allSettled(tab.yearTabs.map(t => loadPlan(t, false, { skipCatalog: true, skipColors: true })))).filter(r => r.status === 'fulfilled').map(r => r.value);
+      if (!loaded.length) throw new Error('Kein Guckplan geladen');
+      shows = loaded.flatMap(p => p.shows || []);
+      rawPeople = [...new Set(loaded.flatMap(p => p.people || []))];
+    } else {
+      const plan = await loadPlan(tab, false, { skipCatalog: true, skipColors: true });
+      shows = plan.shows || [];
+      rawPeople = plan.people || [];
+    }
     if (request !== seasonRequest) return;
-    const titles = plan.shows.filter(show => !show.hidden)
+    const titles = shows.filter(show => !show.hidden || Object.values(show.votes || {}).some(v => v && !/^(nein|default)$/i.test(String(v).trim())))
       .map(show => [norm(show.romaji || show.english), show.english || show.romaji])
       .filter(([key]) => key)
       .sort((a, b) => a[1].localeCompare(b[1], 'de'));
-    nominees = new Map(titles);
-    people = voters(plan.people);
+    nominees = new Map(titles); // hidden rows count when someone watched them (Ja, Allein, …), as in tierlist.js
+    people = [...new Set(voters(rawPeople))];
     personSelect.replaceChildren(...people.map(name => new Option(name, name)));
     if (people.includes(wanted)) personSelect.value = wanted;
     // your own name first when your AniList login is in this browser
@@ -612,7 +821,12 @@ async function loadAwardsSeason(tab) {
     drawShared();
     loadShared();
     // characters, genres and the Ceddl candidates fill in when they arrive
-    Promise.allSettled([loadShowInfo(request).then(info => { if (request === seasonRequest) showInfo = info; }), loadCeddl(), loadMyScores(),
+    Promise.allSettled([loadShowInfo(request, tab?.yearTabs || [tab]).then(({ info, extra }) => {
+      if (request !== seasonRequest) return;
+      showInfo = info;
+      extraTitles = new Set([...extra.values()].sort((a, b) => a.localeCompare(b, 'de')));
+      for (const t of extraTitles) nominees.set(norm(t), t);
+    }), loadCeddl(), loadMyScores(),
       loadThemes().then(found => { if (request === seasonRequest) themes = found; })]).then(() => {
       if (request !== seasonRequest) return;
       drawCeddl();
@@ -633,8 +847,20 @@ personSelect.onchange = () => {
 };
 
 copyButton.onclick = async () => {
+  // after "Auflösen": the result as a picture; if the browser can't copy images, the text as before
+  if (revealed()) {
+    const rows = awardsResults(shared?.ballots).filter(r => r.ranked.length).map(r => { const winner = winnersOf(r).join(' / '); return { label: r.label, winner, points: r.top, cover: winnerCover(winnersOf(r)[0]) }; });
+    if (rows.length) {
+      awardsStatus.textContent = 'Bild wird erstellt …';
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': resultsPicture(rows, (isYearly() ? 'Jahres-Awards · ' : 'Seasonal Anime Awards · ') + seasonName()) })]);
+        awardsStatus.textContent = 'Ergebnis als Bild kopiert. Einfach in Discord einfügen (Strg+V).';
+        return;
+      } catch { awardsStatus.textContent = ''; }
+    }
+  }
   const text = revealed() ? resultsText()
-    : ['Seasonal Anime Awards · ' + seasonName() + ' · ' + personSelect.value, ...ballotSummary()].join('\n');
+    : [(isYearly() ? 'Jahres-Awards · ' : 'Seasonal Anime Awards · ') + seasonName() + ' · ' + personSelect.value, ...ballotSummary()].join('\n');
   const request = seasonRequest;
   const copiedBallot = ballot;
   try {
@@ -650,15 +876,15 @@ copyButton.onclick = async () => {
   }
 };
 
-// N84 Ruhmeshalle: the winners of every revealed season, and who most often picked a winner
+// N84 Ruhmeshalle: the winners of every revealed season (and yearly award shows), and who most often picked a winner
 let hallTabs = [], hallLoaded = false;
 async function drawHall() {
   const body = $('awardsHallBody');
   const seasons = [];
   let failed = 0;
   for (const tab of hallTabs) {
-    const season = tab.name.replace(/^Guckplan\s+/i, '');
-    try { const s = await awardsCall('/awards?season=' + encodeURIComponent(season)); if (s.revealed) seasons.push({ season, ballots: s.ballots || [] }); } catch { failed++; }
+    const season = tabSeason(tab);
+    try { const s = await awardsCall('/awards?season=' + encodeURIComponent(season)); if (s.revealed) seasons.push({ season, ballots: s.ballots || [], custom: s.customCategories || [] }); } catch { failed++; }
   }
   body.replaceChildren();
   if (!seasons.length) {
@@ -669,11 +895,11 @@ async function drawHall() {
     return;
   }
   const hits = new Map();
-  for (const { season, ballots } of seasons) {
+  for (const { season, ballots, custom } of seasons) {
     const section = document.createElement('section'); section.className = 'awards-hall-season';
     const h = document.createElement('h3'); h.textContent = season; section.append(h);
     const list = document.createElement('ul');
-    for (const r of awardsResults(ballots).filter(r => r.ranked.length)) {
+    for (const r of awardsResults(ballots, allCategories(custom, season)).filter(r => r.ranked.length)) {
       const winners = winnersOf(r);
       const li = document.createElement('li');
       const label = document.createElement('span'); label.textContent = r.label;
@@ -690,6 +916,21 @@ async function drawHall() {
     body.prepend(p);
   }
 }
+function buildAwardsOptions(tabs, requestedSeason) {
+  const byYear = new Map();
+  for (const tab of tabs) {
+    const m = tab.name.match(/\b(20\d{2})\b/);
+    if (m) (byYear.get(m[1]) || (byYear.set(m[1], []), byYear.get(m[1]))).push(tab);
+  }
+  const out = [...tabs];
+  const years = [...byYear.entries()].sort((a, b) => Number(b[0]) - Number(a[0]));
+  for (const [year, list] of years) {
+    if (list.length >= 2 || requestedSeason === 'Jahr ' + year) {
+      out.push({ gid: 'year:' + year, name: 'Jahr ' + year, yearTabs: list });
+    }
+  }
+  return out;
+}
 async function startAwards() {
   if (typeof config === 'function') {
     const settings = await config().catch(() => ({}));
@@ -700,16 +941,17 @@ async function startAwards() {
   try { tabs = await guckplanTabs(); } catch { tabs = []; }
   if (!tabs.length) tabs = [FALLBACK_TAB];
   const season = new URLSearchParams(location.search).get('season');
-  const current = tabs.find(tab=>tab.name.replace(/^Guckplan\s+/i,'')===season) || tabFor(tabs, Date.now()) || tabs[0];
-  seasonSelect.replaceChildren(...tabs.map(tab => new Option(
-    tab.name.replace(/^Guckplan\s+/i, ''), tab.gid
+  const options = buildAwardsOptions(tabs, season);
+  const current = options.find(tab => tabSeason(tab) === season) || tabFor(tabs, Date.now()) || options[0];
+  seasonSelect.replaceChildren(...options.map(tab => new Option(
+    tabSeason(tab), tab.gid
   )));
   seasonSelect.value = current.gid;
-  hallTabs = tabs;
+  hallTabs = options;
   $('awardsHall').hidden = !voteApi;
   $('awardsHall').addEventListener('toggle', () => { if ($('awardsHall').open && !hallLoaded) { hallLoaded = true; drawHall(); } });
   seasonSelect.disabled = false;
-  seasonSelect.onchange = () => loadAwardsSeason(tabs[seasonSelect.selectedIndex]);
+  seasonSelect.onchange = () => loadAwardsSeason(options[seasonSelect.selectedIndex]);
   await loadAwardsSeason(current);
 }
 

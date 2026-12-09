@@ -11,6 +11,8 @@ img-src 'self'; connect-src 'self' https://graphql.anilist.co https://anime-seas
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="game-rewards.css">
 <link rel="stylesheet" href="games.css">
+<script defer src="notify-core.js"></script>
+<script defer src="announcements.js"></script>
 </head>
 <body class="games-page">
 <header>
@@ -36,6 +38,7 @@ img-src 'self'; connect-src 'self' https://graphql.anilist.co https://anime-seas
 </div>
 <div id="gameSolveRow" class="game-solve" hidden><button type="button" class="pill" id="gameSolve" title="Wort und Anime zeigen; die Runde zählt als nicht gelöst">Auflösen</button></div>
 <p id="gameMsg" class="game-msg" role="status" aria-live="polite"></p>
+<button type="button" id="gameRetry" class="pill" hidden>Erneut versuchen</button>
 <div id="gameEnd" class="game-end" hidden>
 <p id="gameAnswer" class="game-answer"></p>
 <div class="game-stats" id="gameStats"></div>

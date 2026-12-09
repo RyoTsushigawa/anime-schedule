@@ -22,6 +22,7 @@ saveAccounts(); $('anilistUser').value = account.name; updateConnect();
 const { entries } = await MAL.list(account);
 if (auth !== account) return;
 for (const e of entries) { myProgress.set(e.media.id, e.progress); knownEntries.set(e.media.id, { progress:e.progress, status:e.status, score:e.score }); }
+watchingShows = entries.filter(e => ['CURRENT', 'REPEATING'].includes(e.status)).map(e => e.media);
 rememberPersonalWatching(account, entries);
 await loadToScore();
 return;
@@ -45,10 +46,11 @@ updateConnect();
 }
 const ownEntries = await anilistList(auth.name);
 if (auth !== loadedFor) return;
-for (const { progress, status, media } of ownEntries) {
+for (const { progress, status, score, media } of ownEntries) {
 myProgress.set(media.id, progress);
-knownEntries.set(media.id, { progress, status });
+knownEntries.set(media.id, { progress, status, score });
 }
+watchingShows = ownEntries.map(e => e.media);
 rememberPersonalWatching(loadedFor, ownEntries);
 try {
 const dropped = await anilist(`query ($user: String) { MediaListCollection(userName: $user, type: ANIME, status: DROPPED) {
@@ -66,7 +68,14 @@ saveAccounts();
 await loadToScore();
 }
 const TO_SCORE_DAYS = 60;
-let toScore = [];
+let toScore = [], watchingShows = [];
+const unscoredShows = () => auth?.name ? toScore.filter(t => !knownEntries.get(t.media.id)?.score) : [];
+function setScoreNav() {
+const count = unscoredShows().length;
+$('scoreCount').textContent = count || '';
+$('scoreCount').hidden = !count;
+$('viewScore').title = count ? `${count} beendete ${count === 1 ? 'Serie' : 'Serien'} noch nicht bewertet` : 'Beendete Serien bewerten';
+}
 async function loadToScore() {
 if (!auth?.name) return;
 const loadedFor = auth;
@@ -93,7 +102,7 @@ toScore = entries.filter(e => !e.score && e.completedAt?.year
 && new Date(e.completedAt.year, (e.completedAt.month || 1) - 1, e.completedAt.day || 1) >= since)
 .map(e => ({ media: e.media, completed: new Date(e.completedAt.year, (e.completedAt.month || 1) - 1, e.completedAt.day || 1) }))
 .sort((a, b) => b.completed - a.completed);
-} catch {}
+} catch {} finally { setScoreNav(); }
 }
 const SAVE_PROGRESS = `mutation ($mediaId: Int, $progress: Int, $status: MediaListStatus, $score: Float) {
   SaveMediaListEntry(mediaId: $mediaId, progress: $progress, status: $status, score: $score) { id progress status score }
@@ -242,8 +251,8 @@ try {
 const key = 'list:' + auth.name.toLowerCase();
 const list = JSON.parse(localStorage.getItem(key));
 const entry = list?.entries.find(x => x.media.id === mediaId);
-if (entry && !statusChanged) { entry.progress = progress; localStorage.setItem(key, JSON.stringify(list)); }
-else localStorage.removeItem(key);
+try { if (entry && !statusChanged) { entry.progress = progress; localStorage.setItem(key, JSON.stringify(list)); }
+else localStorage.removeItem(key); } catch {}
 } catch {}
 if (statusChanged) planShowsCache.time = 0;
 }
@@ -324,6 +333,8 @@ function attachPlanDrop(record,context,account){
   }
   record.planDrop.receipt=result.undoReceipt||null;
   record.planDrop.pending=false;
+  if(typeof invalidatePlanCache==='function')invalidatePlanCache();
+  if(typeof sheets!=='undefined')sheets.clear();
   delete record.retryPlanDrop;
   return result;
  };
@@ -405,6 +416,8 @@ while(planLeft.length){
    }
    if(auth!==originalAccount)throw new Error('Konto wurde gewechselt.');
    await planDropRequest(originalAccount,{person:plan.context.person,receipt:plan.receipt,confirmShared:plan.context.confirmShared},true);
+   if(typeof invalidatePlanCache==='function')invalidatePlanCache();
+   if(typeof sheets!=='undefined')sheets.clear();
   }else if(plan.pending&&plan.attempted)throw new Error('Guckplan-Abgleich nicht bestätigt. Bitte zuerst den Guckplan prüfen.');
   planLeft.pop();
  }catch(err){failed=err;break;}
@@ -757,16 +770,51 @@ const values = { POINT_10: 10, POINT_5: 5, POINT_3: 3 }[format] || 10;
 box.innerHTML = Array.from({ length: values }, (_, i) => i + 1).map(v =>
 `<button type="button" class="pill${v === current ? ' primary' : ''}" data-score="${v}">${esc(format === 'POINT_5' ? v + '★' : showScore(v))}</button>`).join('');
 }
+// walking through all unrated shows ("Bewerten" next to Catch-up): "1 von 3" and Überspringen
+$('scoreSkip').hidden = !scoreQueue;
+if (scoreQueue) $('scoreService').textContent = `Bewertung · ${scoreQueue.done + 1} von ${scoreQueue.done + scoreQueue.left.length}`;
 $('scoreDlg').showModal();
 $('scoreValue')?.focus();
 }
+let scoreQueue = null;
+function nextScore() {
+const next = scoreQueue?.left[0];
+if (!next) { scoreQueue = null; if ($('scoreDlg').open) $('scoreDlg').close(); return; }
+if ($('scoreDlg').open) $('scoreDlg').close();
+openScore(next.media.id, showName(next.media));
+}
+// "Bewerten" next to Catch-up: finished shows still without a score, and what you're watching (its score counts at the Börse)
+const showName = m => m.title.english || m.title.romaji;
+function drawRateList() {
+const unscored = unscoredShows(), watching = [...watchingShows].sort((a, b) => showName(a).localeCompare(showName(b)));
+const row = m => `<li><span>${esc(showName(m))}</span>${scoreButton(m.id)}</li>`;
+$('rateList').innerHTML = (unscored.length ? `<h3>Beendet, noch ohne Bewertung${unscored.length > 1 ? ' <button type="button" class="pill" data-rate-all>Nacheinander</button>' : ''}</h3><ul>${unscored.map(t => row(t.media)).join('')}</ul>` : '')
++ (watching.length ? `<h3>Am Schauen</h3><ul>${watching.map(row).join('')}</ul>` : '')
+|| `<p class="muted">Nichts zu bewerten: keine laufende Serie und keine beendete der letzten ${TO_SCORE_DAYS} Tage ohne Bewertung.</p>`;
+}
+$('viewScore').onclick = () => {
+if (!auth?.name) { notice('Zum Bewerten erst ein AniList- oder MAL-Konto verbinden.'); return; }
+drawRateList();
+$('rateDlg').showModal();
+};
+$('rateList').addEventListener('click', e => {
+if (e.target.closest('[data-rate-all]')) { scoreQueue = { done: 0, left: unscoredShows() }; nextScore(); return; }
+const b = e.target.closest('[data-score-media]');
+if (b) openScore(Number(b.dataset.scoreMedia), b.closest('li').firstElementChild.textContent);
+});
+$('scoreSkip').onclick = () => { scoreQueue.left.shift(); scoreQueue.done++; nextScore(); };
+$('scoreLater').onclick = () => { scoreQueue = null; };
+$('scoreDlg').addEventListener('cancel', () => { scoreQueue = null; });
 async function saveScore(score) {
 const { mediaId, title } = scoring;
 $('scoreMsg').textContent = 'Speichert…';
 try {
 const record = await change(mediaId, { score });
-$('scoreDlg').close();
+if (scoreQueue?.left[0]?.media.id === mediaId) { scoreQueue.left.shift(); scoreQueue.done++; }
+if (scoreQueue?.left.length) nextScore(); else { scoreQueue = null; $('scoreDlg').close(); }
 toScore = toScore.filter(t => t.media.id !== mediaId || !score);
+setScoreNav();
+if ($('rateDlg').open) drawRateList();
 remember([record], score ? `${title}: mit ${showScore(record.after.score)} bewertet` : `${title}: Bewertung entfernt`);
 load(true);
 } catch (e) { $('scoreMsg').textContent = notSaved(e); }
@@ -846,13 +894,14 @@ const skipped = new Set();
 const markAllLabel = () => `${catchupTargets.filter(t => !skipped.has(t.mediaId)).length} ✓`;
 $('list').addEventListener('click', e => {
 const b = e.target.closest('[data-select]');
-if (!b) return;
+if (!b || !selecting) return;
 const id = Number(b.dataset.select);
 skipped.has(id) ? skipped.delete(id) : skipped.add(id);
 // A single show can have episodes split across different season groups.
 for (const button of $('list').querySelectorAll('[data-select]'))
  if (Number(button.dataset.select) === id) button.classList.toggle('done', !skipped.has(id));
-$('markAll').textContent = markAllLabel();
+const markAllBtn = $('markAll');
+if (markAllBtn) markAllBtn.textContent = markAllLabel();
 });
 $('list').addEventListener('click', e => {
 if (!e.target.closest('#cancelMark')) return;
@@ -891,6 +940,7 @@ load(true);
 // "Alle gesehen" for one catch-up season. Keep the global bulk action unchanged.
 $('list').addEventListener('click', async e => {
  const b = e.target.closest('[data-mark-season]');
+ if (b?.closest('summary')) e.preventDefault(); // the button sits in the season's heading: don't fold it
  if (!b || !auth || b.disabled || bulkSaving || pendingChanges.size ||
      view !== 'catchup' || friendList.value || !listUser() ||
      auth.name?.toLowerCase() !== listUser().toLowerCase()) return;

@@ -3,7 +3,7 @@ const base = 'https://anime-schedule-mal.shigeruhagano.workers.dev';
 const statuses = { watching: 'CURRENT', completed: 'COMPLETED', on_hold: 'PAUSED', dropped: 'DROPPED', plan_to_watch: 'PLANNING' };
 const reverse = Object.fromEntries(Object.entries(statuses).map(([a, b]) => [b, a]));
 const metadata = new Map(), details = new Map(), flights = new Map();
-let rowsCache = new Map();
+let rowsCache = new Map(), saveQueued = false;
 try { for (const m of fixTitles(JSON.parse(localStorage.getItem('malMediaMap') || '[]'))) if (m.idMal > 0 && m.id > 0) metadata.set(m.idMal, m); } catch {}
 const fields = 'id idMal status episodes duration siteUrl synonyms title { romaji english } coverImage { medium } externalLinks { site url } nextAiringEpisode { episode airingAt } startDate { year month day } endDate { year month day }';
 const cacheKey = account => 'malList:' + account.name.toLowerCase();
@@ -15,7 +15,8 @@ for (const k of ['title','status','episodes','duration','siteUrl','synonyms','co
 if (media[k] !== undefined) clean[k] = media[k];
 if (JSON.stringify(before) === JSON.stringify(clean)) return;
 metadata.set(media.idMal, clean);
-stash.set('malMediaMap', JSON.stringify([...metadata.values()].slice(-3000)));
+// one save after the current loop (seed and list loads call this hundreds of times in a row)
+if (!saveQueued) { saveQueued = true; queueMicrotask(() => { saveQueued = false; stash.set('malMediaMap', JSON.stringify([...metadata.values()].slice(-3000))); }); }
 }
 function seed(index) {
 for (const [id, value] of Object.entries(index?.byAnilist || {})) if (value.malId > 0 && !metadata.has(value.malId))

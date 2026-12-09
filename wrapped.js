@@ -36,9 +36,9 @@ async function wrappedReadProfiles() {
     if(localStorage.getItem('wrappedProfileMappingVersion')!==version){
       const old=local.MaRyo;
       if(defaults.MaRyo&&old?.length===1&&old[0].provider==='anilist'&&old[0].name.toLowerCase()==='ryotsushigawa'){
-        delete local.MaRyo;localStorage.setItem('wrappedProfiles',JSON.stringify(local));
+        delete local.MaRyo;try{localStorage.setItem('wrappedProfiles',JSON.stringify(local));}catch{}
       }
-      localStorage.setItem('wrappedProfileMappingVersion',version);
+      try{localStorage.setItem('wrappedProfileMappingVersion',version);}catch{}
     }
     wrappedProfiles={...defaults,...local};
   }catch{} // Previously linked/local identities remain usable offline.
@@ -228,10 +228,12 @@ async function wrappedGroupCards(season,person,shared){
   const board=stocks?.ranking||[];
   if(board.length){
     const gain=v=>(v>=1000?'+':'−')+Math.abs(Math.round((v/1000-1)*1000)/10).toLocaleString('de-DE')+' %';
+    // the ranking goes by trading profit (Taler from games don't count)
+    const profitOf=r=>r.profit??r.value-1000,profitText=r=>(profitOf(r)<0?'−':'+')+Math.round(Math.abs(profitOf(r))).toLocaleString('de-DE')+' Taler';
     const mine=who?board.map((r,i)=>({...r,place:i+1})).filter(r=>who.includes(r.person)):[];
-    if(!who)cards.push({kicker:season+' · Anime-Börse',title:board[0].person+' hatte das beste Depot.',color:'#94dce0',html:wrappedRank(board.slice(0,5).map(r=>[r.person,Math.round(r.value).toLocaleString('de-DE')+' Taler'])),note:(stocks.over?'Endstand':'Stand heute')+' der Rangliste nach Depotwert. Gestartet sind alle mit 1.000 Taler Spielgeld.'});
+    if(!who)cards.push({kicker:season+' · Anime-Börse',title:board[0].person+' hat am besten gehandelt.',color:'#94dce0',html:wrappedRank(board.slice(0,5).map(r=>[r.person,profitText(r)])),note:(stocks.over?'Endstand':'Stand heute')+' der Rangliste nach Depotwert. Gestartet sind alle mit 1.000 Taler Spielgeld.'});
     else if(mine.length)cards.push({kicker:season+' · Anime-Börse',title:mine.length>1?'Zwei Depots, ein Plan.':mine[0].place===1?'Platz 1 an der Börse.':'Platz '+mine[0].place+' von '+board.length+' an der Börse.',color:'#94dce0',
-      html:mine.length>1?wrappedRank(mine.map(r=>[r.person+' · Platz '+r.place,Math.round(r.value).toLocaleString('de-DE')+' Taler'])):'<div class="big">'+Math.round(mine[0].value).toLocaleString('de-DE')+'</div><p>Taler im Depot, '+gain(mine[0].value)+' gegenüber dem Start.</p>',
+      html:mine.length>1?wrappedRank(mine.map(r=>[r.person+' · Platz '+r.place,profitText(r)])):'<div class="big">'+profitText(mine[0])+'</div><p>Handelsgewinn, '+gain(1000+profitOf(mine[0]))+' auf die 1.000 Start-Taler (Taler aus Spielen zählen nicht).</p>',
       note:(stocks.over?'Endstand':'Stand heute')+' der Anime-Börse. Spielgeld, echte Anime; gestartet sind alle mit 1.000 Taler.'});
   }
   if(awards?.revealed&&awards.ballots?.length){
@@ -268,7 +270,7 @@ async function wrappedGroupCards(season,person,shared){
 async function wrappedRender(fresh=false) {
   if(!wrappedPlan)return;
   const generation=++wrappedGeneration, person=$('person').value, tab=wrappedTab($('season').value);
-  const season=tab.name.replace(/^Guckplan\s+/,'');
+  const season=tabSeason(tab);
   const selected=person?[person]:wrappedPlan.people;
   const stats=WrappedStats.plan(wrappedRecords,wrappedPlan.people,person||null);
   const name=person||'Die ganze Gruppe';
@@ -292,7 +294,7 @@ async function wrappedRender(fresh=false) {
   if(tab.parts){
     // Jahres-Wrapped: shows per season, and the ones that stayed for more than one
     const mineRecords=wrappedRecords.filter(r=>selected.includes(r.person));
-    const perSeason=tab.parts.map(t=>t.name.replace(/^Guckplan\s+/,'')).reverse().map(n=>[n,new Set(mineRecords.filter(r=>r.season===n).map(r=>r.key)).size]);
+    const perSeason=tab.parts.map(t=>tabSeason(t)).reverse().map(n=>[n,new Set(mineRecords.filter(r=>r.season===n).map(r=>r.key)).size]);
     const seasonsOf=new Map();for(const r of mineRecords)seasonsOf.set(r.key,new Set([...(seasonsOf.get(r.key)||[]),r.season]));
     const stayed=[...seasonsOf.values()].filter(x=>x.size>1).length;
     cards.push({kicker:season+' · Season für Season',title:stayed?(stayed===1?'Eine Serie blieb über mehrere Seasons.':stayed+' Serien blieben über mehrere Seasons.'):'Jede Season ein neues Programm.',color:'#ffc764',
@@ -393,7 +395,7 @@ async function wrappedLoad(fresh = false) {
     const plans=await Promise.all(parts.map(wrappedReadPlan)); if(loadGeneration!==wrappedLoadGeneration)return;
     wrappedPlan=plans.length===1?plans[0]:{people:[...new Set(plans.flatMap(p=>p.people))],shows:plans.flatMap(p=>p.shows),colors:Object.assign({},...plans.map(p=>p.colors||{})),catalog:[]};
     wrappedRecords=[];
-    plans.forEach((plan,i)=>{const seasonName=parts[i].name.replace(/^Guckplan\s+/,'');
+    plans.forEach((plan,i)=>{const seasonName=tabSeason(parts[i]);
     for(const person of plan.people)for(const [show,slot] of picks(plan,person))wrappedRecords.push({season:seasonName,person,key:WrappedStats.key(show.romaji||show.english),title:wrappedTitle(show),day:WrappedStats.days?.find(d=>norm(d).slice(0,2)===norm(slot.tag).slice(0,2))||slot.tag,time:parseTime(slot.time)?.join(':')||'',slot:slot.slot});});
     $('person').replaceChildren(new Option('Die ganze Gruppe',''),...wrappedPlan.people.map(p=>new Option(p,p)));
     if(wrappedPlan.people.includes(previous))$('person').value=previous;
@@ -498,10 +500,10 @@ async function wrappedInitialize(fresh = false){
     wrappedTabs=await wrappedReadTabs();
     const years=new Map();for(const t of wrappedTabs){const y=new Date(t.start).getFullYear();years.set(y,[...(years.get(y)||[]),t]);}
     wrappedYears=[...years].sort((a,b)=>b[0]-a[0]).map(([y,parts])=>({gid:'year:'+y,name:'Jahr '+y,start:new Date(y,0,1).getTime(),parts:parts.sort((a,b)=>b.start-a.start)}));
-    const group=(label,list)=>{const g=document.createElement('optgroup');g.label=label;g.append(...list.map(t=>new Option(t.name.replace(/^Guckplan\s+/,''),t.gid)));return g;};
+    const group=(label,list)=>{const g=document.createElement('optgroup');g.label=label;g.append(...list.map(t=>new Option(tabSeason(t),t.gid)));return g;};
     $('season').replaceChildren(group('Season',wrappedTabs),group('Ganzes Jahr',wrappedYears));
     const season = new URLSearchParams(location.search).get('season');
-    const linked = wrappedTabs.find(tab=>tab.name.replace(/^Guckplan\s+/i,'')===season);
+    const linked = wrappedTabs.find(tab=>tabSeason(tab)===season);
     $('season').value=wrappedTab(selectedTab)?selectedTab:(linked || tabFor(wrappedTabs,new Date())).gid;
     await wrappedLoad(fresh);
   }catch(error){$('status').textContent='Wrapped konnte nicht geladen werden: '+error.message;}

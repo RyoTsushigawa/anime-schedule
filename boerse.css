@@ -51,6 +51,12 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 .boerse-have button { min-width: 0; font-size: 12px; padding: .15rem .55rem; }
 @media (max-width: 560px) { .boerse-row { grid-template-columns: minmax(0, 1fr) auto auto; } .boerse-spark { display: none; } .boerse-have { grid-column: 1 / -1; } }
 .boerse-trades { margin: 1rem 0; font-size: 13px; }
+.boerse-gift-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin: .6rem 0 .3rem; }
+.boerse-gift-form label { display: grid; gap: .2rem; font-size: 12px; color: var(--muted); }
+.boerse-gift-form input[type=number] { width: 6rem; }
+.boerse-gift-text input { min-width: 16rem; }
+.boerse-gift-form .boerse-gift-yearly { display: flex; align-items: center; gap: .3rem; padding-bottom: .5rem; }
+.boerse-gift ol li { display: flex; gap: .5rem; align-items: center; }
 .boerse-trades summary { cursor: pointer; }
 .boerse-trades ol { margin: .5rem 0 0; padding-left: 1.2rem; display: grid; gap: .25rem; color: var(--muted); }
 .boerse-trades li span { color: var(--text); }
@@ -95,3 +101,30 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 .boerse-have:empty { display: none; }
 .boerse-price .boerse-entry { white-space: nowrap; }
 .boerse-price .boerse-position-change { white-space: nowrap; }
+/* Wallet with optional 5th tile when bets are open */
+.boerse-wallet:has(> #stockLockedBox:not([hidden])) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 560px) { .boerse-wallet:has(> #stockLockedBox:not([hidden])) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Wettbüro */
+.boerse-bets { margin: 1.2rem 0; display: grid; gap: .7rem; }
+.boerse-bets-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }
+.boerse-bets-head h2 { margin: 0; }
+.boerse-bets-head a.pill { margin-left: auto; font-size: 12px; color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.boerse-my-bets { display: grid; gap: .4rem; }
+.boerse-my-bets h3 { margin: .2rem 0 0; font-size: 14px; }
+.boerse-my-bets ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; font-size: 13px; }
+.boerse-my-bets li { padding: .55rem .75rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); display: grid; gap: .2rem; }
+.boerse-my-bets li.won { border-color: color-mix(in srgb, #4fbf7f 55%, var(--line)); }
+.boerse-my-bets li.lost { opacity: .78; }
+.boerse-bet-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .4rem; }
+.boerse-bet-legs { margin: 0; padding-left: 1rem; color: var(--muted); font-size: 12px; display: grid; gap: .15rem; }
+.boerse-bet-legs b { color: var(--text); font-weight: 600; }
+.boerse-who{color:inherit;text-decoration:none}.boerse-who:hover{text-decoration:underline}
+/* the Tresor (multi-season): a fifth or sixth tile when there is one */
+.boerse-wallet:has(> #stockTresorBox:not([hidden])) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.boerse-wallet:has(> #stockTresorBox:not([hidden])):has(> #stockLockedBox:not([hidden])) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 560px) { .boerse-wallet:has(> #stockTresorBox:not([hidden])) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+#stockCarryNote { margin: -.4rem 0 1rem; }
+.boerse-board li .boerse-hint { grid-column: 1 / -1; margin: 0; }
+.boerse-keep { border: 0; background: none; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.boerse-keep[aria-pressed="true"] { color: #e07a9a; }
+#stockSellAll { margin-left: auto; font-size: 12px; }

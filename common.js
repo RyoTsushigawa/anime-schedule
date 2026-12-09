@@ -2,7 +2,14 @@ const API = 'https://graphql.anilist.co';
 const SHEET = 'https://docs.google.com/spreadsheets/d/' +
 ((new URLSearchParams(location.search).get('sheet') || '').match(/^[\w-]{20,}$/)?.[0] || '1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ');
 const FALLBACK_TAB = { name: 'Guckplan Herbst 2026', gid: '488548700' };
-const SEASON_MONTH = { winter: 0, frühling: 3, fruehling: 3, frühjahr: 3, sommer: 6, herbst: 9 };
+const SEASON_MONTH = { winter: 0, frühling: 3, fruehling: 3, frühjahr: 3, sommer: 6, herbst: 9, spring: 3, summer: 6, fall: 9, autumn: 9 };
+// Guckplan tabs are named in German or English ("Guckplan Summer 2026"); the season everywhere else (Börse, Awards,
+// Club, Wrapped) is the German name. The tab's own name stays for the Sheets API.
+const SEASON_GERMAN = { winter: 'Winter', frühling: 'Frühling', fruehling: 'Frühling', frühjahr: 'Frühling', spring: 'Frühling', sommer: 'Sommer', summer: 'Sommer', herbst: 'Herbst', fall: 'Herbst', autumn: 'Herbst' };
+function tabSeason(tab) {
+const name = String(tab?.name || '').replace(/^Guckplan\s+/i, '').trim(), m = name.match(/^(\S+)\s+(\d{4})\b/);
+return m && SEASON_GERMAN[m[1].toLowerCase()] ? SEASON_GERMAN[m[1].toLowerCase()] + ' ' + m[2] : name;
+}
 const DEFAULT_PERSON = 'MaRyo';
 // the Sheet's tab list (names and gids): one request shared by everything that asks within a minute
 let sheetIndexCache = null;
@@ -43,7 +50,101 @@ if (!saved) return fresh;
 fresh.catch(e => { console.warn(`${key}: kept the saved copy,`, e); onFresh(e); });
 return Promise.resolve(JSON.parse(saved));
 }
-async function guckplanTabs() {
+const PLAN_CACHE_EARLY_MS = 15 * 60000;
+const PLAN_CACHE_SETTLED_MS = 4 * 3600000;
+const PLAN_CACHE_PAST_MS = 7 * 86400000;
+const PLAN_SUB_ACTIVE_MS = 24 * 3600000;
+const PLAN_SUB_EARLY_CATALOG_MS = 6 * 3600000;
+const PLAN_SUB_PAST_MS = 30 * 86400000;
+const TABS_CACHE_TRANSITION_MS = 3600000;
+const TABS_CACHE_SETTLED_MS = 12 * 3600000;
+const QUIET_CHECK_MIN_MS = 2 * 60000;
+const planMemCache = new Map();
+const quietCheckInFlight = new Map();
+function textSig(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return `${text.length}:${(h >>> 0).toString(36)}`;
+}
+function cacheRead(key) {
+  try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch {}
+  try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch {}
+  return null;
+}
+function cacheWrite(key, value) {
+  const json = JSON.stringify(value);
+  try { localStorage.setItem(key, json); return; } catch {}
+  try { sessionStorage.setItem(key, json); } catch {}
+}
+function seasonStartOf(tab) {
+  if (Number.isFinite(tab?.start)) return tab.start;
+  const m = String(tab?.name || '').match(/^Guckplan\s+(\S+)\s+(\d{4})/i);
+  const month = m && SEASON_MONTH[m[1].toLowerCase()];
+  return month !== undefined && month !== null ? new Date(Number(m[2]), month, 1).getTime() : null;
+}
+function planCacheMs(tab, now = Date.now()) {
+  const start = seasonStartOf(tab);
+  if (!Number.isFinite(start)) return PLAN_CACHE_EARLY_MS;
+  const daysIn = (now - start) / 86400000;
+  // Past season (finished + grace window): rarely changes
+  if (daysIn > 110) return PLAN_CACHE_PAST_MS;
+  // Mid/late season (after the 3-episode rule): slots and picks are mostly settled
+  if (daysIn >= 24) return PLAN_CACHE_SETTLED_MS;
+  // Early season or upcoming next season: votes and slots still move often
+  return PLAN_CACHE_EARLY_MS;
+}
+function tabsCacheMs(now = Date.now()) {
+  const d = new Date(now), year = d.getFullYear();
+  const starts = [0, 3, 6, 9].flatMap(m => [
+    new Date(year - 1, m, 1).getTime(),
+    new Date(year, m, 1).getTime(),
+    new Date(year + 1, m, 1).getTime(),
+  ]);
+  const nearBoundary = starts.some(s => now >= s - 21 * 86400000 && now <= s + 14 * 86400000);
+  return nearBoundary ? TABS_CACHE_TRANSITION_MS : TABS_CACHE_SETTLED_MS;
+}
+function planCacheKey(tab) { return `planCache:v1:${SHEET_ID}:${tab?.gid || ''}`; }
+function cachedPlanInfo(tab, requireHiddenMetadata = false, options = {}, now = Date.now()) {
+  if (!tab?.gid || options.fresh) return null;
+  const entry = cacheRead(planCacheKey(tab));
+  if (!entry || !entry.plan || !Number.isFinite(entry.at)) return null;
+  if (now - entry.at >= planCacheMs(tab, now)) return null;
+  if (requireHiddenMetadata && !entry.hasHidden) return null;
+  if (!options.skipCatalog && tab.catalogGid && !entry.hasCatalog) return null;
+  if (!options.skipColors && !entry.hasColors) return null;
+  return entry;
+}
+function invalidatePlanCache(gid = null) {
+  if (gid == null) {
+    planMemCache.clear();
+    quietCheckInFlight.clear();
+    sheetIndexCache = null;
+    try { localStorage.removeItem('guckplanTabs:v1:' + SHEET_ID); } catch {}
+    try { sessionStorage.removeItem('guckplanTabs:' + SHEET_ID); } catch {}
+  } else {
+    for (const k of [...planMemCache.keys()]) if (k.startsWith(gid + ':')) planMemCache.delete(k);
+    quietCheckInFlight.delete(String(gid));
+  }
+  const prefixes = gid == null
+    ? [`planCache:v1:${SHEET_ID}:`, `planColors:v1:${SHEET_ID}:`, `planCatalog:v1:${SHEET_ID}:`]
+    : [`planCache:v1:${SHEET_ID}:${gid}`];
+  for (const store of [() => localStorage, () => sessionStorage]) {
+    try {
+      const s = store();
+      for (let i = s.length - 1; i >= 0; i--) {
+        const k = s.key(i);
+        if (k && prefixes.some(p => gid == null ? k.startsWith(p) : k === p)) s.removeItem(k);
+      }
+    } catch {}
+  }
+}
+async function guckplanTabs(options = {}) {
+const cacheKey = 'guckplanTabs:v1:' + SHEET_ID;
+if (!options.fresh && !sheetIndexCache) {
+  const saved = cacheRead(cacheKey);
+  if (saved && Number.isFinite(saved.at) && Date.now() - saved.at < tabsCacheMs() && Array.isArray(saved.tabs) && saved.tabs.length) return saved.tabs;
+}
+if (options.fresh) sheetIndexCache = null;
 const html = await sheetIndex();
 const all = new Map([...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)].map(([, name, gid]) => [name.trim(), gid]));
 const tabs = [];
@@ -54,7 +155,9 @@ if (month === undefined || month === null) continue;
 const catalogGid = all.get(name.replace(/^Guckplan\s+/i, ''));
 tabs.push({ name, gid, start: new Date(Number(m[2]), month, 1).getTime(), ...(catalogGid && { catalogGid }) });
 }
-return tabs.sort((a, b) => b.start - a.start);
+tabs.sort((a, b) => b.start - a.start);
+if (tabs.length) cacheWrite(cacheKey, { at: Date.now(), tabs });
+return tabs;
 }
 function tabFor(tabs, date) {
 return tabs.find(t => t.start <= date) || tabs[tabs.length - 1] || FALLBACK_TAB;
@@ -64,20 +167,122 @@ const tab = tabFor(tabs, date);
 const i = tabs.indexOf(tab);
 return i < 0 ? [tab] : [tab, tabs[i - 1], tabs[i + 1]].filter(Boolean);
 }
-async function loadPlan(tab, requireHiddenMetadata = false) {
-const rows = sheetRows(tab.gid);
-rows.catch(() => {});
-const [hidden, catalog, colors] = await Promise.all([
-hiddenRows(tab).catch(e => { if (requireHiddenMetadata) throw new Error('Ausgeblendete Serien und Personen konnten nicht geprüft werden: ' + e.message); console.warn('Hidden rows unknown, all rows count:', e.message); return null; }),
-tab.catalogGid ? loadSheet(tab.catalogGid).catch(() => null) : null,
-headerColors(tab).catch(() => ({})),
-]);
-const plan = sheetFromRows(await rows, hidden);
-plan.catalog = (catalog?.shows || []).map(({ romaji, english, wo, tag }) => ({ romaji, english, wo, tag, time: '' }));
-plan.colors = colors;
-return plan;
+async function cachedCatalog(tab, options = {}) {
+  if (!tab?.catalogGid) return null;
+  const key = `planCatalog:v1:${SHEET_ID}:${tab.catalogGid}`;
+  const start = seasonStartOf(tab), daysIn = Number.isFinite(start) ? (Date.now() - start) / 86400000 : 0;
+  const ttl = daysIn > 110 ? PLAN_SUB_PAST_MS : daysIn >= 24 ? PLAN_SUB_ACTIVE_MS : PLAN_SUB_EARLY_CATALOG_MS;
+  if (!options.fresh) {
+    const saved = cacheRead(key);
+    if (saved && Number.isFinite(saved.at) && Date.now() - saved.at < ttl && Array.isArray(saved.shows)) return saved.shows;
+  }
+  const sheet = await loadSheet(tab.catalogGid);
+  const shows = (sheet?.shows || []).map(({ romaji, english, wo, tag }) => ({ romaji, english, wo, tag, time: '' }));
+  cacheWrite(key, { at: Date.now(), shows });
+  return shows;
 }
-async function headerColors(tab) {
+async function loadPlan(tab, requireHiddenMetadata = false, options = {}) {
+const hit = cachedPlanInfo(tab, requireHiddenMetadata, options);
+if (hit) return hit.plan;
+const needCatalog = !options.skipCatalog && !!tab?.catalogGid;
+const needColors = !options.skipColors;
+const memKey = `${tab?.gid || ''}:${requireHiddenMetadata ? 1 : 0}:${needCatalog ? 1 : 0}:${needColors ? 1 : 0}`;
+if (!options.fresh && planMemCache.has(memKey)) return planMemCache.get(memKey);
+const pending = (async () => {
+  const csv = sheetCsv(tab.gid);
+  csv.catch(() => {});
+  const [hidden, catalog, colors] = await Promise.all([
+    hiddenRows(tab).catch(e => { if (requireHiddenMetadata) throw new Error('Ausgeblendete Serien und Personen konnten nicht geprüft werden: ' + e.message); console.warn('Hidden rows unknown, all rows count:', e.message); return null; }),
+    needCatalog ? cachedCatalog(tab, options).catch(() => null) : null,
+    needColors ? headerColors(tab, options).catch(() => ({})) : {},
+  ]);
+  const csvText = await csv;
+  const plan = sheetFromRows(parseCsv(csvText), hidden);
+  plan.catalog = Array.isArray(catalog) ? catalog : [];
+  plan.colors = colors || {};
+  const hasColors = needColors && Object.keys(plan.colors).length > 0;
+  const hasCatalog = needCatalog && Array.isArray(catalog);
+  if (tab?.gid) {
+    // Do not downgrade an existing richer cache entry if this call skipped catalog or colors
+    const prev = cacheRead(planCacheKey(tab));
+    const at = Date.now();
+    const keepCatalog = !needCatalog && prev?.hasCatalog && Array.isArray(prev?.plan?.catalog);
+    const keepColors = !needColors && prev?.hasColors && prev?.plan?.colors && Object.keys(prev.plan.colors).length > 0;
+    const stored = {
+      ...plan,
+      ...(keepCatalog ? { catalog: prev.plan.catalog } : {}),
+      ...(keepColors ? { colors: prev.plan.colors } : {}),
+    };
+    cacheWrite(planCacheKey(tab), {
+      at,
+      csvSig: textSig(csvText),
+      hasHidden: !!hidden,
+      hasCatalog: hasCatalog || keepCatalog,
+      hasColors: hasColors || keepColors,
+      plan: stored,
+    });
+  }
+  return plan;
+})();
+if (!options.fresh) {
+  planMemCache.set(memKey, pending);
+  // (then with both handlers: .finally would pass a failed load on as a second, unhandled rejection)
+  const forget = () => { if (planMemCache.get(memKey) === pending) planMemCache.delete(memKey); };
+  pending.then(forget, forget);
+}
+return pending;
+}
+// Quiet background check for manual Google Sheet edits on active seasons:
+// fetches only the lightweight public CSV (0 Sheets API calls). If unchanged, bumps cache timestamp with zero UI flicker;
+// if changed, rebuilds the plan reusing cached colors/catalog and returns the updated plan.
+async function quietCheckPlan(tab, options = {}) {
+  if (!tab?.gid || navigator.onLine === false || navigator.connection?.saveData) return { checked: false, plan: null };
+  const start = seasonStartOf(tab);
+  const now = options.now ?? Date.now();
+  if (Number.isFinite(start) && (now - start) / 86400000 > 110) return { checked: false, plan: null };
+  const entry = cacheRead(planCacheKey(tab));
+  if (!entry || !entry.plan || !Number.isFinite(entry.at)) return { checked: false, plan: null };
+  if (now - entry.at < QUIET_CHECK_MIN_MS) return { checked: false, plan: null };
+  const gid = String(tab.gid);
+  if (quietCheckInFlight.has(gid)) return quietCheckInFlight.get(gid);
+  const pending = (async () => {
+    const csvText = await sheetCsv(tab.gid);
+    const sig = textSig(csvText);
+    if (entry.csvSig && sig === entry.csvSig) {
+      cacheWrite(planCacheKey(tab), { ...entry, at: Date.now() });
+      return { checked: true, plan: null };
+    }
+    const needCatalog = !options.skipCatalog && !!tab.catalogGid;
+    const needColors = !options.skipColors;
+    const [hidden, catalog, colors] = await Promise.all([
+      hiddenRows(tab).catch(() => null),
+      needCatalog ? cachedCatalog(tab).catch(() => entry.plan.catalog || []) : (entry.plan.catalog || []),
+      needColors ? headerColors(tab).catch(() => entry.plan.colors || {}) : (entry.plan.colors || {}),
+    ]);
+    const plan = sheetFromRows(parseCsv(csvText), hidden);
+    plan.catalog = Array.isArray(catalog) ? catalog : [];
+    plan.colors = colors || {};
+    cacheWrite(planCacheKey(tab), {
+      at: Date.now(),
+      csvSig: sig,
+      hasHidden: !!hidden,
+      hasCatalog: (needCatalog && Array.isArray(catalog)) || !!entry.hasCatalog,
+      hasColors: (needColors && Object.keys(plan.colors).length > 0) || !!entry.hasColors,
+      plan,
+    });
+    return { checked: true, plan };
+  })().finally(() => { quietCheckInFlight.delete(gid); });
+  quietCheckInFlight.set(gid, pending);
+  return pending;
+}
+async function headerColors(tab, options = {}) {
+const key = tab?.gid ? `planColors:v1:${SHEET_ID}:${tab.gid}` : '';
+const start = seasonStartOf(tab), daysIn = Number.isFinite(start) ? (Date.now() - start) / 86400000 : 0;
+const ttl = daysIn > 110 ? PLAN_SUB_PAST_MS : PLAN_SUB_ACTIVE_MS;
+if (key && !options.fresh) {
+  const saved = cacheRead(key);
+  if (saved && Number.isFinite(saved.at) && Date.now() - saved.at < ttl && saved.colors && Object.keys(saved.colors).length) return saved.colors;
+}
 const { sheetsKey } = await config();
 if (!sheetsKey) return {};
 const range = encodeURIComponent(`'${tab.name.replace(/'/g, "''")}'!A1:AZ6`);
@@ -87,8 +292,10 @@ if (!res.ok) throw new Error('Sheets-API antwortet ' + res.status);
 const rows = (await res.json()).sheets?.[0]?.data?.[0]?.rowData || [];
 const header = rows.find(r => (r.values || []).some(v => v.formattedValue?.trim() === 'Anime Titel'))?.values || [];
 const hex = c => '#' + ['red', 'green', 'blue'].map(k => Math.round((c[k] || 0) * 255).toString(16).padStart(2, '0')).join('');
-return Object.fromEntries(header.flatMap(v => v.formattedValue?.trim() && v.effectiveFormat?.backgroundColor
+const colors = Object.fromEntries(header.flatMap(v => v.formattedValue?.trim() && v.effectiveFormat?.backgroundColor
 ? [[v.formattedValue.trim(), hex(v.effectiveFormat.backgroundColor)]] : []));
+if (key && Object.keys(colors).length) cacheWrite(key, { at: Date.now(), colors });
+return colors;
 }
 function accentText(r, g, b) {
 const lin = v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -99,6 +306,8 @@ const personColor = new Map();
 const rememberColors = plans => {
 for (const plan of plans) for (const [name, c] of Object.entries(plan?.colors || {})) personColor.set(name, c);
 };
+// a person's name that leads to their profile card (MaRyo: the profile page asks which of the two)
+const profileLink = p => `<a class="who-link" href="profil.html?p=${encodeURIComponent(p)}" data-return>${esc(p)}</a>`;
 function personStyle(name) {
 const c = personColor.get(name);
 if (!/^#[0-9a-f]{6}$/.test(c || '')) return '';
@@ -126,10 +335,13 @@ rows: new Set((data.rowMetadata || []).flatMap((r, i) => r.hiddenByUser ? [i + 1
 cols: new Set((data.columnMetadata || []).flatMap((c, i) => c.hiddenByUser ? [i] : [])),
 };
 }
-async function sheetRows(gid) {
+async function sheetCsv(gid) {
 const res = await fetch(`${SHEET}/export?format=csv&gid=${gid}`);
 if (!res.ok) throw new Error('Google Sheet antwortet ' + res.status);
-return parseCsv(await res.text());
+return res.text();
+}
+async function sheetRows(gid) {
+return parseCsv(await sheetCsv(gid));
 }
 async function loadSheet(gid, hidden = null) {
 return sheetFromRows(await sheetRows(gid), hidden);
@@ -389,6 +601,8 @@ const stash = {
 const savedGroupCode = () => { try { return sessionStorage.getItem('previewGroupCode') || localStorage.getItem('previewGroupCode') || ''; } catch { return ''; } };
 const rememberGroupCode = code => { try { sessionStorage.setItem('previewGroupCode', code); localStorage.setItem('previewGroupCode', code); } catch {} };
 const forgetGroupCode = () => { try { sessionStorage.removeItem('previewGroupCode'); localStorage.removeItem('previewGroupCode'); } catch {} };
+// "19:30" in the browser's locale; one formatter for all (toLocaleTimeString builds a new one on every call)
+const clockHM = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => esc(/^https:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? u : '#');
 function isSeasonFinalWeek(now = new Date()) {

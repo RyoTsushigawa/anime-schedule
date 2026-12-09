@@ -1,7 +1,7 @@
 name: Check streaming source
+# Only by hand now: the Cloudflare Worker checks AniWorld at most every 2 hours (/source-health), and the site reads that
+# first; source-health.json from here is only its fallback.
 on:
-  schedule:
-    - cron: '7,37 * * * *'
   workflow_dispatch:
 permissions:
   contents: write

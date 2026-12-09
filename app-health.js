@@ -54,8 +54,8 @@ function siteSessionItems() {
     : { level: 'ok', text: week?.time ? 'geladen ' + ago(week.time) : 'unbekannt' };
   const moves = typeof movesUpdated !== 'undefined' && movesUpdated ? 'zuletzt geändert ' + ago(movesUpdated) : 'unbekannt';
   return [
-    { id: 'session:sheet', group: 'session', name: 'Guckplan (Google Sheet)', reload: sheet.level !== 'ok', test: 'sheets', ...sheet },
-    { id: 'session:anilist', group: 'session', name: 'Sendetermine (AniList)', reload: anilist.level !== 'ok', test: 'anilist', ...anilist },
+    { id: 'session:sheet', group: 'session', name: 'Guckplan (Google Sheet)', reload: true, test: 'sheets', ...sheet },
+    { id: 'session:anilist', group: 'session', name: 'Sendetermine (AniList)', reload: true, test: 'anilist', ...anilist },
     { id: 'session:moves', group: 'session', name: 'Verschiebungen & Abwesenheiten', level: 'ok', text: moves },
   ];
 }
@@ -63,35 +63,49 @@ async function checkSiteHealth() {
   if (siteHealthBusy) return siteHealthBusy;
   siteHealthBusy = (async () => {
     const now = Date.now();
-    const [jobs, files, helpers] = await Promise.all([
+    const getJson = (url, options) => siteHealthTimeout(fetch(url, options)).then(r => r.ok ? r.json() : null).catch(() => null);
+    const [jobs, files, helpers, chronicle, release] = await Promise.all([
       Promise.all(HealthCore.JOBS.map(job => siteJobRuns(job.file).then(runs => HealthCore.jobState(job, runs, now),
         e => ({ id: 'job:' + job.file, group: 'jobs', name: job.name, what: job.what, level: 'ok', text: 'nicht geprüft: ' + e.message, unchecked: true })))),
       Promise.all([...new Set(HealthCore.DATA.map(d => d.file))].map(file => fetch(file + '?_=' + Math.floor(now / 600000), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(json => [file, json]))),
       Promise.all(HealthCore.HELPERS.map(siteHelperResult)),
+      getJson(`chronicle/${HealthCore.nextSeasonKey(now)}.json?_=${Math.floor(now / 600000)}`, { cache: 'no-cache' }),
+      getJson(`${REPO_API}/releases/tags/bot-latest`, { headers: siteHealthHeaders(), cache: 'no-store' }),
     ]);
     const byFile = new Map(files);
-    const data = HealthCore.DATA.map(d => HealthCore.dataState(d, byFile.get(d.file)?.[d.field], now));
-    siteHealth = { at: now, items: [...data, ...jobs, ...helpers] };
+    const data = HealthCore.DATA.map(d => HealthCore.dataState(d, HealthCore.dataInput(d, byFile.get(d.file), byFile.get(d.also)), now));
+    siteHealth = { at: now, items: [...data, HealthCore.planState(chronicle, now), ...jobs, ...helpers, HealthCore.botState(release, now)] };
     try { localStorage.setItem(SITE_HEALTH_KEY, JSON.stringify(siteHealth)); } catch {}
     updateMaintenanceAlert();
     return siteHealth;
   })().finally(() => { siteHealthBusy = null; });
   return siteHealthBusy;
 }
+function currentMaintenanceSig() {
+  const items = [...(siteHealth?.items || []), ...siteSessionItems()];
+  const ids = items.filter(i => i.level !== 'ok').map(i => `${i.id}:${i.level}`).sort();
+  const delivery = typeof deliveries !== 'undefined' && deliveries?.attention && !$('deliveryButton').hidden;
+  if (delivery) ids.push('delivery:warn');
+  return ids.join('|');
+}
 // the ⚠ next to Wartung (also for a missed Discord post), and a dot on Mehr for editors, who can fix it
 function updateMaintenanceAlert() {
   const items = [...(siteHealth?.items || []), ...siteSessionItems()];
   const problem = items.some(i => i.level !== 'ok');
   const delivery = typeof deliveries !== 'undefined' && deliveries?.attention && !$('deliveryButton').hidden;
+  const sig = currentMaintenanceSig();
+  const cleared = !!sig && stash.get('miscAlertsCleared') === sig;
   $('maintenanceAlert').textContent = problem || delivery ? '⚠' : '';
-  $('miscButton').classList.toggle('has-alert', !!movesKey && (items.some(i => i.level === 'error' || (i.level === 'warn' && i.restart)) || !!delivery));
+  $('miscButton').closest('.misc-tools')?.classList.toggle('alerts-cleared', cleared);
+  $('miscButton').classList.toggle('has-alert', !cleared && !!movesKey && (items.some(i => i.level === 'error' || (i.level === 'warn' && i.restart)) || !!delivery));
+  if (typeof syncMiscNotifications === 'function') syncMiscNotifications();
 }
 const SITE_HEALTH_GROUPS = [['session', 'In diesem Browser'], ['data', 'Daten'], ['jobs', 'Hintergrund-Jobs (GitHub)'], ['helpers', 'Helfer (Cloudflare)']];
 function siteHealthRow(i) {
   const icon = i.level === 'error' ? '✕' : i.level === 'warn' ? '⚠' : '✓';
   const actions = [
     i.level !== 'ok' && (i.test || i.group === 'helpers' || i.group === 'jobs' || i.group === 'data') ? `<button type="button" class="pill" data-health-test="${esc(i.id)}">${i.group === 'jobs' || i.group === 'data' ? 'Erneut prüfen' : 'Verbindung testen'}</button>` : '',
-    i.reload ? `<button type="button" class="pill" data-health-reload>Neu laden</button>` : '',
+    i.reload ? `<button type="button" class="pill" data-health-reload="${esc(i.id)}">Neu laden</button>` : '',
     i.restart && movesKey ? `<button type="button" class="pill primary" data-health-restart="${esc(i.id)}">Nochmal starten</button>` : '',
     i.url && i.level !== 'ok' ? `<a href="${safeUrl(i.url)}" target="_blank" rel="noopener">Protokoll</a>` : '',
   ].filter(Boolean).join('');
@@ -155,9 +169,10 @@ async function retestItem(id, button) {
       replace(item);note = job.name + ': ' + item.text + (item.level === 'ok' ? '. Alles wieder gut.' : '.');
     } else if (id.startsWith('data:')) {
       const entry = HealthCore.DATA.find(d => d.id === id), res = await fetch(entry.file + '?_=' + Date.now(), { cache: 'no-store' });
-      const item = HealthCore.dataState(entry, res.ok ? (await res.json())[entry.field] : undefined);
+      const json = res.ok ? await res.json() : null, also = entry.also && await fetch(entry.also + '?_=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+      const item = HealthCore.dataState(entry, res.ok ? HealthCore.dataInput(entry, json, also) : undefined);
       replace(item);note = entry.name + ': ' + item.text + (item.level === 'ok' ? '. Wieder aktuell.' : '.');
-    }
+    } else { await checkSiteHealth(); note = 'Neu geprüft.'; } // plan:next, bot:update: cheap, so the whole check
   } catch (e) { note = 'Test nicht möglich: ' + connectionProblem(e) + '.'; }
   updateMaintenanceAlert();drawSiteHealth(note);
 }
@@ -165,7 +180,15 @@ $('maintenanceDlg').addEventListener('click', e => {
   if (e.target.closest('#healthRecheck')) { e.preventDefault(); recheckSiteHealth(); return; }
   const test = e.target.closest('[data-health-test]');
   if (test) { e.preventDefault(); retestItem(test.dataset.healthTest, test); return; }
-  if (e.target.closest('[data-health-reload]')) { e.preventDefault(); $('maintenanceDlg').close(); load(true); return; }
+  const reload = e.target.closest('[data-health-reload]');
+  if (reload) {
+    e.preventDefault();
+    $('maintenanceDlg').close();
+    const id = reload.dataset.healthReload || '';
+    if (typeof forceRefreshSchedule === 'function') forceRefreshSchedule(id === 'session:sheet' ? 'sheet' : id === 'session:anilist' ? 'anilist' : 'all');
+    else load(true);
+    return;
+  }
   const restart = e.target.closest('[data-health-restart]');
   if (restart) { e.preventDefault(); restartSiteJob(restart.dataset.healthRestart, restart); }
 });
@@ -174,9 +197,10 @@ $('maintenanceButton').addEventListener('click', () => {
   // older than 10 minutes: look again while the dialog is open
   if (!siteHealth || Date.now() - siteHealth.at > 10 * 60000) recheckSiteHealth();
 });
-// the quiet background check: shortly after the page is ready, then at most every 3 hours
+// the quiet background check: only for editors (movesKey), so normal visitors don't fire 11 unauthenticated
+// GitHub API requests per session; anyone opening Wartung › Zustand still checks on demand above.
 updateMaintenanceAlert();
-setTimeout(() => { if (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY) checkSiteHealth().catch(() => {}); }, 15000);
+setTimeout(() => { if (movesKey && (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)) checkSiteHealth().catch(() => {}); }, 15000);
 // (and the marker follows what this browser ran into while loading)
-setInterval(updateMaintenanceAlert, 60000);
-setInterval(() => { if (document.visibilityState === 'visible' && (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)) checkSiteHealth().catch(() => {}); }, 30 * 60000);
+setInterval(() => { if (!document.hidden) updateMaintenanceAlert(); }, 60000);
+setInterval(() => { if (movesKey && document.visibilityState === 'visible' && (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)) checkSiteHealth().catch(() => {}); }, 30 * 60000);

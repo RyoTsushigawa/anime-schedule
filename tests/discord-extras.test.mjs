@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { boerseLine, openVotes, previewLine } from '../tools/discord-extras.mjs';
-import { parseCsv } from '../tools/boerse-prices.mjs';
+import { parseCsv } from '../tools/sheet-backup.mjs';
 
 const at = iso => Date.parse(iso);
 test('Börse line: yesterday\'s best and worst show, and what is halted today', () => {

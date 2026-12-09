@@ -1,0 +1,61 @@
+# Shared by the jobs the Cloudflare helper's morning signal starts (the daily post's "discord-daily" event):
+# for them GitHub's own timer is only a backup. Decides whether this run does the work:
+#   - morning signal: yes, except for the post's rehearsal (dry_run) and on days the job doesn't run (days)
+#   - GitHub's timer (the backup, set a few hours after the signal): only when today's signal didn't do the
+#     work, i.e. no run from the signal today where the job itself (not just this check) succeeded
+#   - "Run workflow" or a push: always
+name: Morning signal fallback
+on:
+  workflow_call:
+    inputs:
+      workflow:
+        description: this workflow's file, e.g. sheet-backup.yml
+        type: string
+        required: true
+      job:
+        description: the job that does the work, as GitHub names it in the run
+        type: string
+        required: true
+      days:
+        description: ISO weekdays (1 = Monday) it runs on, comma-separated; empty = every day
+        type: string
+        default: ''
+    outputs:
+      run:
+        description: "'yes' when this run should do the work"
+        value: ${{ jobs.decide.outputs.run }}
+
+jobs:
+  decide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          DRY: ${{ github.event.client_payload.dry_run }}
+          WORKFLOW: ${{ inputs.workflow }}
+          JOB: ${{ inputs.job }}
+          DAYS: ${{ inputs.days }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          answer() { echo "run=$1" >> "$GITHUB_OUTPUT"; echo "$2"; }
+          if [ "$EVENT" = workflow_dispatch ] || [ "$EVENT" = push ]; then answer yes "Started by hand or by a change."; exit 0; fi
+          if [ -n "$DAYS" ] && [[ ",$DAYS," != *",$(TZ=Europe/Berlin date +%u),"* ]]; then answer no "Not on this weekday."; exit 0; fi
+          if [ "$EVENT" = repository_dispatch ] && [ "$DRY" = true ]; then answer no "The daily post's rehearsal."; exit 0; fi
+          if [ "$EVENT" = schedule ]; then
+            since=$(date -u -d "TZ=\"Europe/Berlin\" $(TZ=Europe/Berlin date +%F) 00:00" +%FT%TZ)
+            ids=$(gh api "repos/$REPO/actions/workflows/$WORKFLOW/runs?event=repository_dispatch&created=>=$since&per_page=20" \
+              --jq ".workflow_runs[] | select(.id != $RUN_ID) | .id")
+            for id in $ids; do
+              if gh api "repos/$REPO/actions/runs/$id/jobs" --jq ".jobs[] | select(.name == \"$JOB\" and .conclusion == \"success\") | .id" | grep -q .; then
+                answer no "Today's morning signal already did it."; exit 0
+              fi
+            done
+            echo "No run from today's morning signal did the work: this is the backup."
+          fi
+          answer yes "Running."

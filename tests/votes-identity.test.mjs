@@ -59,7 +59,8 @@ test('Börse: your own account only with your login; orders only for yourself', 
   assert.equal((await order('Ryo',{'X-AniList-Token':'tok-MilkyWay95'})).status,403,'Marvin can\'t buy for Ryo');
   assert.equal((await order('Ryo',{'X-AniList-Token':'tok-RyoTsushigawa'})).status,200);
   const peek=await call(env,'/stocks?season='+encodeURIComponent(stockSeason)+'&person=Ryo',null,{'X-AniList-Token':'tok-MilkyWay95'});
-  assert.equal(peek.status,403,'nobody looks into someone else\'s account');
+  assert.equal(peek.body.account,null,'nobody looks into someone else\'s account');
+  assert.match(peek.body.meError,/nur als Marvin/,'the reason comes back');
   const mine=await call(env,'/stocks?season='+encodeURIComponent(stockSeason)+'&person=Ryo',null,{'X-AniList-Token':'tok-RyoTsushigawa'});
   assert.deepEqual(mine.body.account.holdings,{Frieren:1});
   const open=await call(env,'/stocks?season='+encodeURIComponent(stockSeason));

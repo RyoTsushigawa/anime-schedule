@@ -96,14 +96,27 @@ if(personal)for(const item of Object.values(soloLaterItems())){
 }
 for(const [id,[item]] of deferred)if(!present.has(id))list.push({media:item.media,progress:myProgress.get(id)||0,missing:!knownEntries.has(id)});
 for (const { progress, media: m, missing, updatedAt } of list) {
-const offset = streamsDe?.release?.[m.id]?.offset || 0;
-const next = m.nextAiringEpisode;
+let next = m.nextAiringEpisode;
+// a "next episode" that has aired since comes from saved data (a MAL list keeps AniList's in this browser):
+// move it on with the LiveChart schedule, else a week per episode, so the aired one isn't hidden
+if (next && next.airingAt <= now) {
+ const live = streamsDe?.status?.[m.id]?.next, weeks = Math.floor((now - next.airingAt) / week) + 1;
+ next = live?.episode > next.episode && live.at > now ? { episode: live.episode, airingAt: live.at }
+  : { episode: Math.min(next.episode + weeks, (m.episodes || Infinity) + 1), airingAt: next.airingAt + weeks * week };
+}
 const show = plan?.shows.find(s => titleMatches([s.romaji, s.english], mediaTitles(m)));
 const mine = mySlots.find(([s]) => titleMatches([s.romaji, s.english], mediaTitles(m)));
 const alone = !mine && soloShows.find(s => titleMatches([s.romaji, s.english], mediaTitles(m)));
 const slot = mine?.[1] || show;
+const offset = streamsDe?.release?.[m.id]?.offset || 0;
 const lag = lagOf(m.id);
-const released = ep => next.airingAt - (next.episode - lag - ep) * week + offset;
+const releaseStatus = streamsDe?.status?.[m.id];
+const released = ep => {
+ const known = [...(releaseStatus?.airings || []), ...(releaseStatus?.next ? [releaseStatus.next] : [])]
+  .find(airing => airing.episode === ep && Number.isFinite(airing.at));
+ if (known) return known.at;
+ return next ? next.airingAt - (next.episode - lag - ep) * week + offset : 0;
+};
 let out = next ? next.episode - lag - 1 : m.status === 'FINISHED' ? m.episodes : 0;
 while (next && out > progress) {
  const key=m.id+':'+out, aired=released(out);
@@ -152,9 +165,15 @@ function catchupSeasonGroups(rows) {
  const groups = new Map();
  for (const row of rows) {
   const next = row.m.nextAiringEpisode;
+  const releaseStatus = streamsDe?.status?.[row.m.id];
   const offset = streamsDe?.release?.[row.m.id]?.offset || 0;
   const lag = next ? lagOf(row.m.id) : 0;
-  const at = ep => next ? next.airingAt - (next.episode - lag - ep) * 7 * 86400 + offset : 0;
+  const at = ep => {
+   const known = [...(releaseStatus?.airings || []), ...(releaseStatus?.next ? [releaseStatus.next] : [])]
+    .find(airing => airing.episode === ep && Number.isFinite(airing.at));
+   if (known) return known.at;
+   return next ? next.airingAt - (next.episode - lag - ep) * 7 * 86400 + offset : 0;
+  };
   let part = null;
   for (let ep = row.first; ep <= row.out; ep++) {
    const key = catchupSeasonKey(at(ep), row.m.startDate);
@@ -199,6 +218,18 @@ const m = Math.round(catchupMinutes / 5) * 5;
 if (!m) return '';
 return ' · ≈ ' + (m < 60 ? `${m} Min.` : `${Math.floor(m / 60)} Std.${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`);
 }
+// a line under the summary once the backlog grows: encouraging at 100, increasingly worried after
+const CATCHUP_MOTTOS = [
+  [100, 'Jede Reise beginnt mit einer Folge. Deine hat nur ein paar mehr.'],
+  [150, 'Du schaffst das. Eine Folge nach der anderen.'],
+  [200, 'Kein Druck. Aber vielleicht heute Abend eine Folge mehr?'],
+  [300, 'Das ist kein Rückstand mehr, das ist ein Lebenswerk.'],
+  [400, 'Wir machen uns langsam ein bisschen Sorgen um dich.'],
+  [500, 'Fünfhundert Folgen. Hast du schon mal über Urlaub nachgedacht?'],
+  [750, 'Ehrlich: Brauchst du Hilfe? Wir sind für dich da.'],
+  [1000, 'Tausend Folgen. Die Liste guckt jetzt zurück.'],
+];
+const catchupMotto = n => CATCHUP_MOTTOS.findLast(([at]) => n >= at)?.[1] || '';
 let countingCatchup = null;
 async function updateCatchupCount() {
 const user = $('anilistUser').value.trim();
@@ -266,7 +297,8 @@ if (!user) { $('list').innerHTML = '<div class="status">Kein AniList-Name einget
 // A previously selected person's episode rows must never remain visible while
 // a different/public profile is being checked against updated privacy settings.
 const ownRequestedList = !friend && account?.name?.toLowerCase() === user.toLowerCase();
-if (!ownRequestedList || !document.querySelector('#list .row')) $('list').innerHTML = LOADING_HTML;
+// rows of the week's days ([data-date]) are not a list of yours to keep: coming from the Zeitplan, show the loading line
+if (!ownRequestedList || !document.querySelector('#list .row') || document.querySelector('#list [data-date]')) $('list').innerHTML = LOADING_HTML;
 await ready;
 if (!current()) return;
 let entries;
@@ -373,6 +405,16 @@ const check = (m, ep, missing) => selecting ? selector(m) : local ? localWatchBu
 const single = singleEpisodes;
 const title = m => `<div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener">${esc(m.title.english || m.title.romaji)}</a>${mine ? pinButton(m, pinned.has(m.id)) : ''}</div>`;
 const seen = (progress, m) => m.episodes ? `${progress} von ${m.episodes} gesehen` : `${progress} gesehen`;
+const progressHint = (progress, m) => Number.isSafeInteger(m.episodes) && m.episodes > 0
+  ? `${seen(progress, m)} (${Math.round(Math.max(0, Math.min(progress, m.episodes)) / m.episodes * 100)} %)`
+  : '';
+const seenText = (progress, m, text = seen(progress, m)) => {
+  const hint = progressHint(progress, m);
+  if (!hint) return text;
+  const pct = Math.round(Math.max(0, Math.min(progress, m.episodes)) / m.episodes * 100);
+  const peek = text === seen(progress, m) ? `${pct} %` : `${progress} / ${m.episodes} · ${pct} %`;
+  return `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${esc(hint)}" data-ep-peek="${esc(peek)}">${text}</span>`;
+};
 const progressBar = (progress, m) => Number.isSafeInteger(m.episodes) && m.episodes > 0
   ? (v => `<div class="season-progress" role="progressbar" aria-label="${esc(seen(progress, m))}" aria-valuemin="0" aria-valuemax="${m.episodes}" aria-valuenow="${v}" title="${esc(seen(progress, m))} (${Math.round(v / m.episodes * 100)} %)"><span style="width:${Math.round(v / m.episodes * 100)}%"></span></div>`)(Math.max(0, Math.min(progress, m.episodes)))
   : '';
@@ -382,7 +424,7 @@ const grouped = ({ m, first, out, nextAt, missing, links, progress, idleWeeks, s
       <div class="time"><span class="time-day">Folge</span> ${first}</div>
       <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
       <div class="info">${title(m)}
-        <div class="ep"><span class="catchup-count">${out - first + 1} offen</span> ${seen(progress, m)}${nextHint(nextAt, out)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}</div>${progressBar(progress, m)}
+        <div class="ep"><span class="catchup-count">${out - first + 1} offen</span> ${seenText(progress, m)}${nextHint(nextAt, out)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}</div>${progressBar(progress, m)}
       </div>
       <div class="links">${linkButtons(links, m.id)}</div>
       ${mine ? laterButton({ m, idleWeeks }) + (local ? '' : dropButton(m.id)) + (selecting || (out <= first && local) || (!auth && !local) ? check(m, out, missing) : stepper(m, first, out, missing)) : ''}${planIn(m)}
@@ -401,7 +443,7 @@ if (eps.length === 1) return grouped({ m, first, out, nextAt, missing, links, pr
 return `<div class="shared catchup-show" ${searchKey(...mediaTitles(m))}>
       <div class="row show-head" ${artStyle(m)}>
         <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
-        <div class="info">${title(m)}<div class="ep"><span class="catchup-count">${eps.length} offen</span> Folgen ${first}–${out}${nextHint(nextAt, out)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}</div>${progressBar(progress, m)}</div>
+        <div class="info">${title(m)}<div class="ep"><span class="catchup-count">${eps.length} offen</span> ${seenText(progress, m, `Folgen ${first}–${out}`)}${nextHint(nextAt, out)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}</div>${progressBar(progress, m)}</div>
         <div class="links">${linkButtons(links, m.id)}</div>
         ${mine ? laterButton({ m, idleWeeks }) + (local ? '' : dropButton(m.id)) + (selecting ? selector(m) : '') : ''}${planIn(m)}
       </div>${eps.map(ep => `
@@ -416,7 +458,7 @@ const paced = ({ m, first, out, progress, links }) => `
       <div class="time"><span class="time-day">Folge</span> ${first}</div>
       <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
       <div class="info">${title(m)}
-        <div class="ep">${progress} von ${m.episodes || out} gesehen</div>${progressBar(progress, m)}
+        <div class="ep">${seenText(progress, m, `${progress} von ${m.episodes || out} gesehen`)}</div>${progressBar(progress, m)}
       </div>
       <div class="links">${linkButtons(links, m.id)}</div>
       ${mine ? (local ? '' : dropButton(m.id)) + (selecting ? '<div class="watch-space"></div>' : (out > first || !local) && (auth || local) ? stepper(m, first, out, false, 1) : check(m, first, false)) : ''}
@@ -430,15 +472,16 @@ ownPace.sort(choices.sort === 'behind' ? (a, b) => (b.out - b.first) - (a.out - 
 $('list').innerHTML = ownPace.length ? ownPace.map(paced).join('')
 : '<div class="status">Keine älteren Serien offen auf der Watching-Liste.</div>';
 } else {
-$('markAllStart').hidden = !canBulk || !rows.length || selecting;
 const top = !mine || !rows.length || !selecting ? ''
 : `<div class="catchup-bar"><button id="cancelMark" class="pill">Abbrechen</button><button id="markAll" class="pill sure" title="Als gesehen markieren">${markAllLabel()}</button></div>`;
 const show = single ? perEpisode : grouped;
 const seasonGroups = catchupSeasonGroups(rows);
 catchupSeasonTargets = new Map(seasonGroups.map(g => [g.key, seasonWatchTargets(g.rows)]));
 const hideSeasonHeader = !showCatchupSeasonHeaders(seasonGroups);
+// several seasons each carry their own button: no second, global one in the bar
+$('markAllStart').hidden = !canBulk || !rows.length || selecting || (!hideSeasonHeader && seasonGroups.length > 1);
 const seasonBulkButton = group => seasonGroups.length > 1 && canBulk && !selecting && catchupSeasonTargets.get(group.key)?.length
- ? `<button type="button" class="pill catchup-season-mark" data-mark-season="${group.key}" title="Alle offenen Folgen dieser Season als gesehen markieren">Alle gesehen ✓</button>` : '';
+ ? `<button type="button" class="pill catchup-season-mark" data-mark-season="${group.key}" title="Alle offenen Folgen dieser Season als gesehen markieren">Season gesehen ✓</button>` : '';
 const newestSeason = seasonGroups.find(g => g.key !== 'unknown')?.key || seasonGroups[0]?.key;
 const seasonSection = group => {
  const entries = group.rows;
@@ -458,10 +501,9 @@ const seasonSection = group => {
   (remaining.length && !selecting ? `<details class="catchup-overflow" data-catchup-overflow="${group.key}"><summary>Weitere ${remaining.length} ${remaining.length === 1 ? 'Serie' : 'Serien'} anzeigen<i class="fold" aria-hidden="true"></i></summary>${remaining.map(show).join('')}</details>` : remaining.map(show).join(''));
  const content = listedHtml +
   (notListed.length ? `<details class="day not-listed"${unfolded || selecting || searching() ? ' open' : ''}><summary><h2 title="Noch nicht auf deiner ${listService()}-Liste">Nicht gelistet · ${notListed.length}<i class="fold" aria-hidden="true"></i></h2></summary>${notListed.map(show).join('')}</details>` : '');
- if (hideSeasonHeader) return `<section class="catchup-season-plain" aria-label="Aktuelle Season">${seasonBulkButton(group) ? `<div class="catchup-season-tools">${seasonBulkButton(group)}</div>` : ''}${content}</section>`;
+ if (hideSeasonHeader) return `<section class="day catchup-season-plain" aria-label="Aktuelle Season">${content}</section>`;
  return `<details class="day catchup-season" data-catchup-season="${group.key}"${open ? ' open' : ''}>
-   <summary><h2>${group.label}<i class="fold" aria-hidden="true"></i></h2><span class="catchup-season-count">${seriesCount} ${seriesCount === 1 ? 'Serie' : 'Serien'} · ${episodeCount} ${episodeCount === 1 ? 'Folge' : 'Folgen'}</span></summary>
-   ${seasonBulkButton(group) ? `<div class="catchup-season-tools">${seasonBulkButton(group)}</div>` : ''}
+   <summary><h2>${group.label}<i class="fold" aria-hidden="true"></i></h2><span class="catchup-season-count">${seriesCount} ${seriesCount === 1 ? 'Serie' : 'Serien'} · ${episodeCount} ${episodeCount === 1 ? 'Folge' : 'Folgen'}${seasonBulkButton(group)}</span></summary>
    ${content}
   </details>`;
 };
@@ -475,15 +517,6 @@ $('list').querySelectorAll('.catchup-season').forEach(section => {
 $('list').querySelectorAll('.not-listed > summary').forEach(summary => summary.addEventListener('click', e => {
  stash.set('notListedOpen', e.currentTarget.parentElement.open ? '0' : '1');
 }));
-const unscored = mine ? toScore.filter(t => !knownEntries.get(t.media.id)?.score) : [];
-if (unscored.length) $('list').insertAdjacentHTML('beforeend', `<section class="day toscore"><h2 title="Beendet, noch nicht bewertet">Bewerten</h2>${unscored.map(({ media: m, completed }) => `
-      <div class="row" ${searchKey(...mediaTitles(m))}>
-        <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
-        <div class="info">${title(m)}
-          <div class="ep">Abgeschlossen am ${completed.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}</div>
-        </div>
-        ${scoreButton(m.id)}
-      </div>`).join('')}</section>`);
 }
 $('list').insertAdjacentHTML('afterbegin', notesHtml(['list:' + user.toLowerCase(), 'catchup:plan', 'catchup:missing', 'catchup:local']));
 const listName = local ? person : friend ? friendList.selectedOptions[0].textContent : user;
@@ -500,6 +533,7 @@ $('list').insertAdjacentHTML('afterbegin', `<div class="catchup-summary${friend 
       <div class="friend-view"><strong>${esc(listName)}</strong>${readOnly}${planPerson}${!friend && !local && mine ? `<span class="catchup-count">✓ → ${esc(provider)}</span>` : ''}</div>
       <span>${openEpisodes} ${openEpisodes === 1 ? 'Folge' : 'Folgen'} offen${catchupTime()}${onList ? ` · ${onList} ${onList === 1 ? 'Serie' : 'Serien'}` : ''}${fromPlan ? ` · ${fromPlan} aus dem Guckplan` : ''}${laterCount ? ` · <button type="button" class="inline-later" data-later-open aria-expanded="${catchupLaterOpen}" title="Zeigen, welche Serien auf „Später“ stehen">${laterCount} später</button>` : ''}</span>
       ${laterCount && catchupLaterOpen ? `<div class="later-list"><span class="muted">Auf „Später“:</span>${laterRows.map(r => `<span class="later-item">${esc(r.m.title.english || r.m.title.romaji)} <button type="button" class="pill" data-later-back="${r.m.id}">Zurückholen</button></span>`).join('')}${laterCount > 1 ? '<button type="button" class="pill" data-later-show>Alle zurückholen</button>' : ''}</div>` : ''}
+      ${!friend && catchupMotto(openEpisodes) ? `<p class="catchup-motto">${catchupMotto(openEpisodes)}</p>` : ''}
       ${friend ? '<button type="button" class="pill" data-own-list>Eigene Liste</button>' : canMove() && !local && rows.some(r => !r.missing) ? '<button type="button" class="pill" id="autoPlanOpen" title="Offene Folgen auf die restlichen Abende dieser Woche verteilen">Automatisch einplanen</button>' : ''}
     </div>`);
 } else if (friend) {
@@ -507,8 +541,7 @@ $('list').insertAdjacentHTML('afterbegin', `<div class="friend-view"><strong>${e
 }
 if (local) {
   $('list').insertAdjacentHTML('afterbegin', '<div class="notice">Lokaler Fortschritt für ' + esc(person) + ': nur auf diesem Gerät, nicht synchronisiert.</div>');
-  $('list').insertAdjacentHTML('afterbegin', '<form id="localAnimeAdd" class="local-anime-add"><input type="search" name="anime" required maxlength="160" placeholder="Anime-Titel oder AniList-Link" aria-label="Anime zum lokalen Tracker hinzufügen"><button type="submit" class="pill">Hinzufügen</button></form>');
-  $('list').insertAdjacentHTML('afterbegin', '<div class="local-export-entry"><button id="localExportOpen" type="button" class="pill" title="Lokale Liste als XML oder JSON exportieren">Exportieren</button></div>');
+  $('list').insertAdjacentHTML('afterbegin', '<form id="localAnimeAdd" class="local-anime-add"><input type="search" name="anime" required maxlength="160" placeholder="Anime-Titel oder AniList-Link" aria-label="Anime zum lokalen Tracker hinzufügen"><button type="submit" class="pill">Hinzufügen</button><button id="localExportOpen" type="button" class="pill" title="Lokale Liste als XML oder JSON exportieren">Exportieren</button></form>');
 }
 if (!friend && !mine && !auth && document.querySelector('#list .row')) $('list').insertAdjacentHTML('afterbegin', '<div class="notice">Zum Abhaken und Droppen: <button type="button" class="pill" data-connect>Konto verbinden</button></div>');
 const times = [...document.querySelectorAll('.time')];
@@ -529,7 +562,7 @@ const age = $('listAge');
 age.hidden = !time;
 if (!time) return;
 const d = new Date(time), today = d.toDateString() === new Date().toDateString();
-age.textContent = 'Stand ' + (today ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : savedAt(time));
+age.textContent = 'Stand ' + (today ? clockHM.format(d) : savedAt(time));
 age.title = `Liste zuletzt von ${provider} geladen: ${d.toLocaleString('de-DE')}. Änderungen danach kommen mit ↻.`;
 }
 let planShowsCache = { key: '', time: 0, media: [] };

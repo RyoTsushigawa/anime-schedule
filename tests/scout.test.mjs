@@ -100,12 +100,18 @@ ${row('05.12.2026', '16:00 v', '5', 'A', 'C', 'Eise.')}
   ]);
 });
 
-test('Mehr shows the Gegner-Scout only while Rei\'s AniList account is connected', async t => {
+test('Mehr shows the Gegner-Scout only while Rei\'s or Ryo\'s account is connected', async t => {
   const other = await openPage({ storage: { anilistAccounts: JSON.stringify([{ name: 'Tester', token: 'fixture-only' }]) } });
   t.after(() => other.close());
   assert.equal(other.$('scoutLink').hidden, true);
+  const marvin = await openPage({ storage: { anilistAccounts: JSON.stringify([{ name: 'MilkyWay95', token: 'fixture-only' }]), anilistActive: 'MilkyWay95' } });
+  t.after(() => marvin.close());
+  assert.equal(marvin.$('scoutLink').hidden, true);
   const rei = await openPage({ storage: { anilistAccounts: JSON.stringify([{ name: 'Reidroc', token: 'fixture-only' }]), anilistActive: 'Reidroc' } });
   t.after(() => rei.close());
   assert.equal(rei.$('scoutLink').hidden, false);
   assert.equal(rei.$('scoutLink').getAttribute('href'), 'scout.html');
+  const ryo = await openPage({ storage: { anilistAccounts: JSON.stringify([{ name: 'RyoTsushigawa', token: 'fixture-only' }]), anilistActive: 'RyoTsushigawa' } });
+  t.after(() => ryo.close());
+  assert.equal(ryo.$('scoutLink').hidden, false);
 });

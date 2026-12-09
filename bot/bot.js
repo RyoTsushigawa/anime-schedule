@@ -368,14 +368,24 @@ if (!process.env.TOKEN) {
 // switched on in the Developer Portal makes Discord refuse the login, so check first.
 const MESSAGE_CONTENT_FLAGS = (1 << 18) | (1 << 19);
 // Discord rejects requests without a "DiscordBot" user agent.
-const appFlags = await fetch('https://discord.com/api/v10/applications/@me', {
-	headers: { Authorization: `Bot ${process.env.TOKEN}`, 'User-Agent': 'DiscordBot (https://discord.js.org, 14)' },
-	signal: AbortSignal.timeout(8000),
-	redirect: 'error'
-})
-	.then(res => res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`)))
-	.then(app => app.flags ?? 0)
-	.catch(e => { console.warn(`Couldn't check the bot's intents (${e.message}), assuming Message Content is off.`); return null; });
+// After a reboot the network is often not up yet: wait for it (up to 5 minutes) instead of logging in
+// without Message Content or failing the login, which would make pm2 restart the bot over and over.
+let appFlags = null;
+for (let attempt = 1; ; attempt++) {
+	const res = await fetch('https://discord.com/api/v10/applications/@me', {
+		headers: { Authorization: `Bot ${process.env.TOKEN}`, 'User-Agent': 'DiscordBot (https://discord.js.org, 14)' },
+		signal: AbortSignal.timeout(8000),
+		redirect: 'error'
+	}).catch(e => e);
+	if (res instanceof Response) {
+		if (res.ok) appFlags = await res.json().then(app => app.flags ?? 0).catch(() => null);
+		if (appFlags === null) console.warn(`Couldn't check the bot's intents (HTTP ${res.status}), assuming Message Content is off.`);
+		break;
+	}
+	if (attempt === 20) { console.warn(`Couldn't reach Discord (${res.message}), assuming Message Content is off.`); break; }
+	if (attempt === 1) console.warn(`Discord isn't reachable yet (${res.message}). Trying again every 15 seconds.`);
+	await new Promise(resolve => setTimeout(resolve, 15_000));
+}
 const hasMessageContent = ((appFlags ?? 0) & MESSAGE_CONTENT_FLAGS) !== 0;
 if (appFlags !== null && !hasMessageContent)
 	console.warn('Message Content Intent is off: auto-react word filters will not match. Turn it on in the Developer Portal (Bot page) to use them.');
@@ -387,16 +397,27 @@ const client = new Client({
 		...(hasMessageContent ? [GatewayIntentBits.MessageContent] : [])],
 	partials: [Partials.Message],
 	// The bot reads messages through the API when it needs them, so it doesn't have to keep
-	// many in memory. Small caches keep memory use low on the host.
+	// many in memory. Disabling unused caches and sweeping old entries keeps RAM usage minimal.
 	makeCache: Options.cacheWithLimits({
 		...Options.DefaultMakeCacheSettings,
-		MessageManager: 25,
+		AutoModerationRuleManager: 0,
+		GuildBanManager: 0,
+		GuildInviteManager: 0,
+		GuildMemberManager: { maxSize: 100, keepOverLimit: member => member.id === member.client.user.id },
+		GuildScheduledEventManager: 0,
+		GuildStickerManager: 0,
+		MessageManager: 10,
+		PresenceManager: 0,
 		ReactionManager: 0,
-		GuildMemberManager: { maxSize: 200, keepOverLimit: member => member.id === member.client.user.id }
+		ReactionUserManager: 0,
+		StageInstanceManager: 0,
+		ThreadMemberManager: 0,
+		VoiceStateManager: 0
 	}),
 	sweepers: {
 		...Options.DefaultSweeperSettings,
-		messages: { interval: 3600, lifetime: 1800 }
+		messages: { interval: 900, lifetime: 600 },
+		users: { interval: 3600, filter: () => user => user.id !== user.client.user.id }
 	}
 });
 
@@ -448,9 +469,26 @@ client.once('clientReady', async () => {
 
 client.on('guildCreate', registerCommands);
 
+// Discord drops the connection now and then; discord.js reconnects by itself. Logged so pm2 logs show gaps.
+client.on('shardReconnecting', () => console.log('Connection to Discord lost, reconnecting...'));
+client.on('shardResume', (id, replayed) => console.log(`Reconnected to Discord (${replayed} missed events replayed)`));
+client.on('shardError', error => console.warn('Discord connection error:', error.message));
+// Discord only ends the connection for good when the token or the intents are no longer accepted.
+// discord.js then stays offline without exiting, so pm2 would see a healthy bot: restart instead,
+// which also checks the intents again.
+client.on('shardDisconnect', event => {
+	console.error(`Discord closed the connection for good (code ${event.code}). Restarting.`);
+	process.exit(1);
+});
+
 client.on('messageDelete', message => {
 	if (!message.guildId || !allowedGuild(message.guildId)) return;
 	for (const f of features) f.onMessageDelete?.(message, featureContext);
+});
+
+client.on('messageUpdate', (oldMessage, newMessage) => {
+	if (!newMessage.guildId || !allowedGuild(newMessage.guildId)) return;
+	for (const f of features) f.onMessageUpdate?.(oldMessage, newMessage, featureContext);
 });
 
 client.on('channelDelete', channel => {
@@ -507,7 +545,7 @@ client.on('interactionCreate', async interaction => {
 	// Built-in features: find the one this interaction belongs to and the matching handler.
 	const [feature, handler] =
 		interaction.isChatInputCommand() ? [features.find(f => f.data.name === interaction.commandName), 'execute']
-		: interaction.isMessageContextMenuCommand() ? [features.find(f => f.data.name === interaction.commandName), 'execute']
+		: interaction.isContextMenuCommand() ? [features.find(f => f.data.name === interaction.commandName), 'execute']
 		: interaction.isAutocomplete() ? [features.find(f => f.data.name === interaction.commandName && f.autocomplete), 'autocomplete']
 		: interaction.isModalSubmit() ? [features.find(f => f.modalPrefix && interaction.customId.startsWith(f.modalPrefix)), 'modal']
 		: interaction.isButton() ? [features.find(f => f.buttonPrefix && interaction.customId.startsWith(f.buttonPrefix)), 'button']

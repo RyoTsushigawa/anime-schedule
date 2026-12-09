@@ -31,7 +31,7 @@
 .club-question small{font-size:11px;color:var(--muted);line-height:1.5}
 .club-question select{width:100%;min-width:0}
 .club-standings{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
-.club-team{border-radius:13px;border:1px solid var(--line);padding:13px;background:var(--bg);display:grid;gap:8px}
+.club-team{border-radius:13px;border:1px solid var(--line);padding:13px;background:var(--bg);display:grid;gap:8px;align-content:start}
 .club-team strong{font-size:14px}
 .club-team small{font-size:11px;color:var(--muted)}
 .club-team .club-score{font-size:26px;font-weight:900;color:var(--accent)}
@@ -56,3 +56,45 @@
 .club-draft-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .club-save-hint{margin:9px 0 13px;font-size:12px;line-height:1.5;color:var(--muted);max-width:800px}
 .club-draft-actions .club-button:disabled{opacity:.58}
+.club-rounds{display:grid;gap:7px;margin:0 0 14px}
+.club-round{border:1px solid var(--line);border-radius:11px;background:var(--bg);padding:8px 12px;font-size:12px}
+.club-round summary{cursor:pointer;font-weight:650}
+.club-round ol{margin:7px 0 2px;padding-left:20px;line-height:1.6}
+.club-list-help{margin:-4px 0 8px;font-size:12px;color:var(--muted)}
+.club-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:5px;max-width:640px}
+.club-list-item{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:12.5px}
+.club-list-item b{font-size:11px;color:var(--muted);text-align:center}
+.club-list-item.is-pick{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card))}
+.club-list-item.is-pick b{color:var(--accent)}
+.club-list-tools{display:flex;gap:3px}
+.club-list-tools button{font:inherit;font-size:12px;width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+.club-list-tools button:disabled{opacity:.35;cursor:default}
+.club-list-empty{font-size:12px;color:var(--muted);padding:8px 0}
+.club-take{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 16px;font-size:12.5px}
+.club-take .club-button{padding:3px 11px}
+.club-take b{min-width:16px;text-align:center}
+.club-take small{flex-basis:100%;color:var(--muted);font-size:11.5px}
+.club-draft-choice small{display:block;font-weight:500;color:var(--muted);font-size:10.5px;margin-top:2px}
+.club-bet-show{display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:700;margin:4px 0 12px;max-width:460px}
+.club-bet-show select,.club-bet-row select{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;min-width:0}
+.club-bet-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:6px}
+@media (max-width:640px){.club-bet-cards{grid-template-columns:1fr}}
+.club-bet-card{border:1px solid var(--line);border-radius:13px;background:var(--bg);padding:14px;display:grid;gap:9px;align-content:start}
+.club-bet-card h3{margin:0;font-size:15px}
+.club-bet-card h3 small{font-size:11px;font-weight:500;color:var(--muted);margin-left:6px}
+.club-bet-card p{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
+.club-bet-card[data-phase=end]{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.club-bet-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.club-bet-row select{flex:1 1 12rem}
+.club-bet-row label{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.club-bet-row input{width:5.5rem;border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:var(--card);color:var(--text);font:inherit;font-size:13px}
+.club-bet-card .club-bet-calc{color:var(--text);font-weight:600}
+.club-bet-card button{justify-self:start}
+.club-bet-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px;max-width:720px}
+.club-bet-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:12.5px}
+.club-bet-list li small{color:var(--muted);font-size:11.5px;flex-basis:100%}
+.club-bet-list li.won{border-color:color-mix(in srgb,#4fbf7f 55%,var(--line))}
+.club-bet-list li.lost{opacity:.75}
+.club-bet-list .up{color:#4fbf7f}.club-bet-list .down{color:#e5737a}
+.club-who{color:inherit;text-decoration:none}.club-who:hover{text-decoration:underline}
+.club-roster a{padding:4px 10px;border-radius:99px;background:var(--bg);font-size:12px}

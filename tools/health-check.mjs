@@ -32,9 +32,12 @@ export async function check() {
   const jobs = await Promise.all(HealthCore.JOBS.map(job => runs(job.file).then(r => HealthCore.jobState(job, r, now),
     // here (unlike in a visitor's browser) not being able to look is worth saying
     e => ({ group: 'jobs', name: job.name, level: 'warn', text: 'nicht geprüft: ' + e.message }))));
-  const data = HealthCore.DATA.map(d => HealthCore.dataState(d, json(d.file)?.[d.field], now));
+  // the whole file where the check needs more than one stamp (the next season's providers, the PC run's details)
+  const data = HealthCore.DATA.map(d => HealthCore.dataState(d, HealthCore.dataInput(d, json(d.file), d.also && json(d.also)), now));
   const helpers = await Promise.all(HealthCore.HELPERS.map(h => helper(h).then(([result, why]) => HealthCore.helperState(h, result, why))));
-  return [...data, ...jobs, ...helpers];
+  const plan = HealthCore.planState(json(`chronicle/${HealthCore.nextSeasonKey(now)}.json`), now);
+  const release = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/bot-latest`, { headers, signal: AbortSignal.timeout(20000) }).then(r => r.ok ? r.json() : null).catch(() => null);
+  return [...data, plan, ...jobs, ...helpers, HealthCore.botState(release, now)];
 }
 export function message(items) {
   const bad = items.filter(i => i.level !== 'ok');

@@ -60,15 +60,14 @@ function groupHeaders(body=false){
 async function request(kind,body){
  const season=yearSeason(selectedSeason());
  const url=api+'/club';
- const res=await fetch(body?url:url+'?kind='+encodeURIComponent(kind)+'&season='+encodeURIComponent(season),
+ const res=await fetch(body?url:url+'?kind='+encodeURIComponent(kind)+'&season='+encodeURIComponent(season)+(person&&Identity.canAct(person)?'&person='+encodeURIComponent(person):''),
   body?{method:'POST',headers:groupHeaders(true),body:JSON.stringify({...body,kind,season,person})}:{headers:groupHeaders(),cache:'no-store'});
  return safeError(res);
 }
 function toggleTab(which){
- const jarActive=which==='jar';
- $('jarPanel').hidden=!jarActive;$('draftPanel').hidden=jarActive;
- $('tabJar').setAttribute('aria-selected',String(jarActive));
- $('tabDraft').setAttribute('aria-selected',String(!jarActive));
+ for(const [tab,panel,name] of [['tabJar','jarPanel','jar'],['tabDraft','draftPanel','draft'],['tabBets','betsPanel','bets']]){
+  $(panel).hidden=which!==name;$(tab).setAttribute('aria-selected',String(which===name));
+ }
 }
 function drawJar(){
  const key=selectedSeason(),locked=Date.now()>=seasonStart(key),revealed=Date.now()>=seasonEnd(key);
@@ -125,17 +124,28 @@ async function loadScores(){
  }
  drawDraftStandings();
 }
+// Anime Draft (weekly snake draft): you keep one ranked list. Every Tuesday at midnight the server settles the round
+// in a drawn snake order: the top of your list that is still free becomes your pick; the rest is your fallback wish list.
+// A show can belong to at most two teams. Lists stay secret until the round locks; only the results are shown.
+const berlinDate=(ms,opts)=>new Date(ms).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',...opts});
+const lastDay=ms=>ms-1; // a lock is Berlin midnight: the last day to pick is the day before
+let draftTake=null,draftDirty=false;
+function draftOwners(id){return Number(draft?.owners?.[id])||0;}
+function draftTeam(p=person){return draft?.teams?.[p]||[];}
+function draftAllowed(){
+ if(draft?.mine)return draft.mine.allowed;
+ return Math.max(0,Math.min(draft?.round||0,draft?.teamSize||4)-draftTeam().length);
+}
 function drawDraftStandings(){
  const node=$('draftStandings');node.replaceChildren();
- const teams=Object.entries(draft?.teams||{}).sort(([a,idsA],[b,idsB])=>{
+ const teams=Object.entries(draft?.teams||{}).filter(([,ids])=>ids.length).sort(([a,idsA],[b,idsB])=>{
    const avg=ids=>{const scores=ids.map(id=>scoreCache.get(id)).filter(x=>x>0);return scores.length?scores.reduce((x,y)=>x+y,0)/scores.length:0;};
    return avg(idsB)-avg(idsA)||a.localeCompare(b,'de');
  });
  for(const [owner,ids] of teams){
   const box=document.createElement('article');box.className='club-team';
-  const title=document.createElement('strong');title.textContent='★ '+owner;box.append(title);
-  const start=Date.now()>=seasonStart(selectedSeason());
-  if(start){
+  const title=document.createElement('strong');const who=document.createElement('a');who.href='profil.html?p='+encodeURIComponent(owner);who.className='club-who';who.textContent=owner;title.append('★ ',who);box.append(title);
+  if(Date.now()>=seasonStart(selectedSeason())){
    const score=document.createElement('span');score.className='club-score';
    const values=ids.map(id=>scoreCache.get(id)).filter(x=>x>0);
    score.textContent=values.length?String(Math.round(values.reduce((a,b)=>a+b,0)/values.length)):'–';
@@ -146,127 +156,281 @@ function drawDraftStandings(){
   for(const id of ids){const li=document.createElement('li');li.textContent=label(entries.find(e=>e.id===id));list.append(li);}
   box.append(list);node.append(box);
  }
- if(!node.children.length)node.textContent='Noch keine Teams eingereicht.';
+ if(!node.children.length)node.textContent=draft?.settled?'Noch keine Picks.':'Die Teams erscheinen, sobald die erste Runde am Dienstag feststeht.';
+}
+function drawDraftInfo(){
+ const info=$('draftTimer'),d=draft;
+ if(!d){info.textContent=countdown(selectedSeason(),'draft');return;}
+ if(!d.locks?.length){info.textContent='Der Draft startet, sobald der erste Starttermin der Season feststeht.';return;}
+ const n=d.locks.length,now=Date.now();
+ if(now<d.opens)info.textContent='✦ Der Draft öffnet am '+berlinDate(d.opens,{weekday:'long',day:'numeric',month:'long'})+' · '+n+' Runden, jeden Dienstag eine.';
+ else if(d.open)info.textContent='✦ Runde '+d.round+' von '+n+' · Picks bis '+berlinDate(lastDay(d.locks[d.round-1]),{weekday:'short',day:'numeric',month:'short'})+' 23:59 · Die Runde wird in der Nacht auf Dienstag ausgelost.';
+ else info.textContent='🔒 Draft abgeschlossen · '+d.settled+' von '+n+' Runden ausgewertet.';
+ const people=$('draftJoined');people.replaceChildren();
+ for(const p of d.joined||[]){const pill=document.createElement('a');pill.href='profil.html?p='+encodeURIComponent(p);pill.className='club-who';pill.textContent='✓ '+p;people.append(pill);}
+ const rounds=$('draftRounds');rounds.replaceChildren();
+ for(const r of [...(d.rounds||[])].reverse()){
+  const box=document.createElement('details');box.className='club-round';box.open=r.round===d.settled;
+  const head=document.createElement('summary');head.textContent='Runde '+r.round+' · ausgelost am '+berlinDate(r.lockedAt,{day:'numeric',month:'short'})+' · Reihenfolge: '+r.order.join(' → ');
+  const list=document.createElement('ol');
+  for(const pick of r.picks){const li=document.createElement('li');li.textContent=pick.person+': '+label(entries.find(e=>e.id===pick.id))+(pick.extra?' (nachgeholt)':'');list.append(li);}
+  if(!r.picks.length){const li=document.createElement('li');li.textContent='Keine Picks in dieser Runde.';list.append(li);}
+  box.append(head,list);rounds.append(box);
+ }
 }
 function drawDraft(){
- const key=selectedSeason(),locked=Date.now()>=seasonStart(key);
- const ownerKey=key+':'+person;
- if(draftSelectionOwner!==ownerKey){
-   draftSelectionOwner=ownerKey;draftTakenNote='';
-   selected=[...(draft?.teams?.[person]||[])];
-   try{if(!selected.length)selected=JSON.parse(sessionStorage.getItem('club.draft.draft:'+ownerKey)||'[]');}catch{}
+ const key=selectedSeason(),ownerKey=key+':'+person;
+ if(draftSelectionOwner!==ownerKey||!draftDirty){
+  if(draftSelectionOwner!==ownerKey){draftDirty=false;draftSaveError='';}
+  draftSelectionOwner=ownerKey;
+  selected=[...(draft?.mine?.list||[])];draftTake=draft?.mine?.take??null;
+  try{const local=JSON.parse(sessionStorage.getItem('club.draft.list:'+ownerKey)||'null');
+   if(local&&Array.isArray(local.list)){selected=local.list;draftTake=local.take??null;draftDirty=true;}}catch{}
  }
- selected=selected.filter(id=>entries.some(e=>e.id===id)&&!excludedSequels.has(id));
- // someone else drafted one of your picks in the meantime: it leaves your selection (its button is locked, so you
- // could neither untick it nor save), and the hint says which one
- const picked=new Map(Object.entries(draft?.teams||{}).flatMap(([p,ids])=>ids.map(id=>[id,p])));
- const taken=selected.filter(id=>picked.has(id)&&picked.get(id)!==person);
- if(taken.length){
-  selected=selected.filter(id=>!taken.includes(id));
-  draftTakenNote=taken.map(id=>{const e=entries.find(x=>x.id===id);return (e?label(e):'Ein Anime')+' (jetzt bei '+picked.get(id)+')';}).join(', ');
-  draftSaveError='';
- }
- const saveDraft=()=>{try{sessionStorage.setItem('club.draft.draft:'+ownerKey,JSON.stringify(selected));}catch{}};
- if(taken.length)saveDraft();
- $('draftTimer').textContent=countdown(key,'draft');
- drawDraftStandings();
+ // shows you already have, or that two teams already took, leave the list: the server would skip them anyway
+ const mine=new Set(draftTeam()),max=draft?.maxOwners||2;
+ const gone=selected.filter(id=>!mine.has(id)&&draftOwners(id)>=max);
+ selected=selected.filter(id=>entries.some(e=>e.id===id)&&!excludedSequels.has(id)&&!mine.has(id)&&draftOwners(id)<max);
+ draftTakenNote=gone.map(id=>label(entries.find(e=>e.id===id))).join(', ');
+ drawDraftInfo();drawDraftStandings();
+ const open=!!draft?.open,can=open&&!!person&&Identity.canAct(person)&&clubConnected;
+ // your ranked list
+ const listNode=$('draftList');listNode.replaceChildren();
+ const allowed=draftAllowed(),take=draftTake==null?allowed:Math.min(draftTake,allowed);
+ selected.forEach((id,i)=>{
+  const e=entries.find(x=>x.id===id),li=document.createElement('li');
+  li.className='club-list-item'+(i<take?' is-pick':'');
+  const rank=document.createElement('b');rank.textContent=i<take?'Pick':String(i+1);
+  const name=document.createElement('span');name.textContent=label(e)+(draftOwners(id)?' · 1× vergeben':'');
+  const tools=document.createElement('span');tools.className='club-list-tools';
+  for(const [text,title,fn,off] of [['↑','Nach oben',()=>{[selected[i-1],selected[i]]=[selected[i],selected[i-1]];},i===0],
+   ['↓','Nach unten',()=>{[selected[i+1],selected[i]]=[selected[i],selected[i+1]];},i===selected.length-1],
+   ['✕','Entfernen',()=>{selected.splice(i,1);},false]]){
+   const b=document.createElement('button');b.type='button';b.textContent=text;b.title=title;b.setAttribute('aria-label',title+': '+label(e));b.disabled=off||!can;
+   b.onclick=()=>{fn();draftChanged();};tools.append(b);
+  }
+  li.append(rank,name,tools);listNode.append(li);
+ });
+ if(!selected.length){const li=document.createElement('li');li.className='club-list-empty';li.textContent=open?'Noch leer: unten Anime antippen, um sie in deiner Wunsch-Reihenfolge hinzuzufügen.':'Keine Liste.';listNode.append(li);}
+ // this week's picks: bank them for later rounds with 0
+ $('draftTake').hidden=!open||allowed<1;
+ $('draftTakeValue').textContent=String(take);
+ $('draftTakeMinus').disabled=!can||take<=0;$('draftTakePlus').disabled=!can||take>=allowed;
+ $('draftTakeHint').textContent=allowed>1?'Du hast '+(allowed-1)+' Pick'+(allowed>2?'s':'')+' gespart. Zusätzliche Picks kommen nach den regulären Picks aller anderen.'
+  :take===0?'Diese Woche pausierst du und sparst den Pick für später.':'Mit 0 sparst du den Pick für eine spätere Runde.';
+ // all new shows: tap to add or remove
  const box=$('draftChoices');box.replaceChildren();
  for(const e of entries){
   if(excludedSequels.has(e.id))continue;
-  const owner=picked.get(e.id),mine=owner===person;
-  const btn=document.createElement('button');btn.type='button';btn.className='club-draft-choice';
-  btn.dataset.id=String(e.id);
+  const owned=draftOwners(e.id),full=owned>=max,have=mine.has(e.id);
+  const btn=document.createElement('button');btn.type='button';btn.className='club-draft-choice';btn.dataset.id=String(e.id);
   btn.setAttribute('aria-pressed',String(selected.includes(e.id)));
-  btn.disabled=locked||!!(owner&&!mine)||!Identity.canAct(person);
+  btn.disabled=!can||full||have;
   const picture=cover(e);
   if(picture){const img=document.createElement('img');img.src=picture;img.alt='';img.loading='lazy';btn.append(img);}
-  const text=document.createElement('span');text.textContent=label(e)+(owner&&!mine?' · '+owner:'');btn.append(text);
-  btn.addEventListener('click',()=>{
+  const text=document.createElement('span');text.textContent=label(e);
+  if(owned||have){const tag=document.createElement('small');tag.textContent=have?'in deinem Team':full?'vergeben ('+owned+'/'+max+')':'1× vergeben';text.append(tag);}
+  btn.append(text);
+  btn.onclick=()=>{
    if(selected.includes(e.id))selected=selected.filter(id=>id!==e.id);
-   else if(selected.length<4)selected.push(e.id);
-   else {status('Jedes Team hat höchstens vier Anime.');return;}
-   box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(selected.includes(Number(b.dataset.id)))));
-   saveDraft();draftSaveError='';draftTakenNote='';
-   drawDraftSave(locked);
-  });
+   else if(selected.length<40)selected.push(e.id);
+   else{status('Die Liste hat höchstens 40 Anime.');return;}
+   draftChanged();
+  };
   box.append(btn);
  }
- drawDraftSave(locked);
+ drawDraftSave();
 }
-// the save button and its hint: after every pick too, not only when the list is drawn
-function drawDraftSave(locked){
- const verified=!!person&&Identity.canAct(person);
+function draftChanged(){
+ draftDirty=true;draftSaveError='';
+ try{sessionStorage.setItem('club.draft.list:'+draftSelectionOwner,JSON.stringify({list:selected,take:draftTake}));}catch{}
+ drawDraft();
+}
+function drawDraftSave(){
+ const verified=!!person&&Identity.canAct(person),open=!!draft?.open;
  const hint=$('draftSaveHint'),retry=$('draftRetry');
- const problem=locked?'Der Draft ist seit Season-Beginn geschlossen.'
+ const problem=!api?'Keine Verbindung zum Season-Worker konfiguriert.'
+   : !clubConnected?'Die gemeinsame Speicherung ist gerade nicht erreichbar. '+(clubConnectionError||'Verbindung prüfen.')
+   : draft&&!open&&!draft.meError?(Date.now()<draft.opens?'Der Draft ist noch nicht geöffnet. Deine Liste kannst du ab dem '+berlinDate(draft.opens,{day:'numeric',month:'long'})+' bearbeiten.':'Der Draft ist abgeschlossen.')
    : !person?'Bitte oben zuerst „Du bist“ auswählen.'
    : !verified?'Bitte deine Identität oben bestätigen oder dein verbundenes Konto auf der Hauptseite anmelden.'
-   : !api?'Keine Verbindung zum Season-Worker konfiguriert.'
-   : !clubConnected?'Die gemeinsame Speicherung ist gerade nicht erreichbar. '+(clubConnectionError||'Verbindung prüfen.')
-   : !selected.length?'Wähle bis zu vier neue Anime (keine Fortsetzungen).'
+   : person&&!verified&&draft?.joined?.includes(person)?person+' hat eine gespeicherte Liste: bitte oben deine Identität bestätigen, um sie zu sehen.'
+   : draft?.meError?'Deine gespeicherte Liste konnte nicht geladen werden: '+draft.meError
    : draftSaveError?'Nicht gespeichert: '+draftSaveError
-   : draftTakenNote?'Schon vergeben und aus deiner Auswahl genommen: '+draftTakenNote+'. Wähle stattdessen einen anderen Anime.'
-   : 'Bereit: '+selected.length+' von 4 Anime · Fortsetzungen sind ausgeschlossen.';
- $('draftSave').disabled=locked||!verified||!clubConnected||!selected.length;
- $('draftSave').textContent=locked?'Draft geschlossen':'Team speichern ('+selected.length+'/4)';
+   : draftDirty?'Ungespeicherte Änderungen'+(draftTakenNote?' · Schon zweimal vergeben und entfernt: '+draftTakenNote:'')+'.'
+   : draftTakenNote?'Schon zweimal vergeben und aus deiner Liste genommen: '+draftTakenNote+'.'
+   : draft?.mine?'Gespeichert · nur du siehst deine Liste, bis die Runde ausgelost ist.'
+   : 'Stell deine Liste zusammen: oben steht, was du diese Woche picken willst.';
+ $('draftSave').disabled=!open||!verified||!clubConnected||(!draftDirty&&!draftTakenNote);
+ $('draftSave').textContent=open?'Liste speichern':'Draft geschlossen';
  hint.textContent=problem;
- retry.hidden=locked||!api||clubConnected;
+ retry.hidden=!api||clubConnected;
+}
+
+// Season bets: at the start of the season, one tip each: the big bet on the AniList score at the end of the season,
+// the small one on the score after 3 weeks. Stakes and winnings: the season's Börse account (votes helper /stocks).
+// The targets and odds are the Börse's (boerse-core.mjs BET_TARGET_OPTIONS; a test keeps them equal).
+const BET_TARGETS=[['over',70,1.6],['over',75,1.9],['over',80,2.6],['over',85,4],['under',75,1.6],['under',70,1.8],['under',65,2.2],['under',60,3.4]];
+const BET_LIMITS={end:200,early:50},BET_MIN=10,BET_SHOWS=3;
+let stocks=null,betsError='';
+const taler=n=>(Math.round(Number(n)*100)/100).toLocaleString('de-DE',{maximumFractionDigits:2});
+const targetLabel=(kind,target)=>(kind==='over'?'Mindestens ':'Unter ')+target+' %';
+function betShows(key){
+ const seen=new Map();
+ for(const x of catalog[key]||[]){if(x.short)continue;const title=String(x.english||x.romaji||'').trim(),id=idOf(x);if(title&&!seen.has(title))seen.set(title,{title,id});}
+ return [...seen.values()].sort((a,b)=>a.title.localeCompare(b.title,'de'));
+}
+async function loadBets(){
+ stocks=null;betsError='';
+ if(!api)return;
+ try{
+  const url=api+'/stocks?season='+encodeURIComponent(yearSeason(selectedSeason()))+(person&&Identity.canAct(person)?'&person='+encodeURIComponent(person):'');
+  stocks=await safeError(await fetch(url,{headers:groupHeaders(),cache:'no-store'}));
+ }catch(error){betsError=error.message;}
+}
+function drawBets(){
+ const key=selectedSeason(),b=stocks?.betting,open=!!b?.open,verified=!!person&&Identity.canAct(person),account=stocks?.account;
+ const closeDay=b?new Date(Date.parse(b.close)-1).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'short',day:'numeric',month:'short'}):'';
+ $('betsTimer').textContent=!stocks?'Season-Wetten: Daten werden geladen …'
+  :open?'✦ Wetten offen bis '+closeDay+' (Ende der ersten Season-Woche) · Auswertung nach 3 Wochen und am Season-Ende.'
+  :'🔒 Die Season-Wetten für '+yearSeason(key)+' sind geschlossen. Gewettet wird bis zum Ende der ersten Season-Woche.';
+ const wallet=$('betsWallet');wallet.replaceChildren();
+ const pill=text=>{const x=document.createElement('span');x.textContent=text;wallet.append(x);};
+ if(account)pill('Verfügbar: '+taler(account.cash)+' Taler');
+ const betOn=new Set((account?.bets||[]).filter(x=>x.type==='score'&&x.legs?.length===1).map(x=>x.legs[0].title));
+ if(account)pill('Wetten auf '+betOn.size+' von '+BET_SHOWS+' Anime');
+ if(stocks?.betCount)pill(stocks.betCount+' offene '+(stocks.betCount===1?'Wette':'Wetten')+' in der Gruppe');
+ const shows=betShows(key),select=$('betShow'),prev=select.value;
+ const mine=(account?.bets||[]).filter(x=>x.type==='score');
+ const has=(title,id,phase)=>mine.some(x=>(x.phase==='early')===(phase==='early')&&x.legs?.length===1&&(x.legs[0].title===title||(id&&x.legs[0].mediaId===id)));
+ select.replaceChildren(...shows.map(x=>new Option(x.title+(has(x.title,x.id,'end')||has(x.title,x.id,'early')?' ✓':''),x.title)));
+ if(shows.some(x=>x.title===prev))select.value=prev;
+ const show=shows.find(x=>x.title===select.value);
+ const can=open&&verified&&!!account&&!!show;
+ for(const card of document.querySelectorAll('.club-bet-card')){
+  const phase=card.dataset.phase,pick=card.querySelector('[data-pick]'),stake=card.querySelector('[data-stake]');
+  if(!pick.options.length)pick.replaceChildren(...BET_TARGETS.map(([kind,target,odds])=>new Option(targetLabel(kind,target)+' ('+taler(odds)+'×)',kind+':'+target)));
+  const odds=BET_TARGETS.find(([k,t])=>k+':'+t===pick.value)?.[2]||0,amount=Math.round(Number(stake.value)||0);
+  const done=show&&has(show.title,show.id,phase),max=BET_LIMITS[phase];
+  const full=show&&!has(show.title,show.id,'end')&&!has(show.title,show.id,'early')&&betOn.size>=BET_SHOWS;
+  const problem=done?'Auf diesen Anime hast du diese Wette schon.':full?'Du wettest schon auf '+BET_SHOWS+' Anime: mehr gibt es nicht.':amount<BET_MIN||amount>max?'Einsatz: '+BET_MIN+' bis '+max+' Taler.':account&&amount>account.cash?'Nicht genug verfügbare Taler.':'';
+  card.querySelector('[data-calc]').textContent=problem||('Möglicher Gewinn: '+taler(amount*odds)+' Taler');
+  pick.disabled=stake.disabled=!can||done||full;
+  card.querySelector('[data-place]').disabled=!can||!!problem;
+ }
+ $('betsHint').textContent=betsError?'Season-Wetten nicht erreichbar: '+betsError
+  :!person?'Bitte oben zuerst „Du bist“ auswählen.'
+  :!verified?'Bitte deine Identität oben bestätigen oder dein verbundenes Konto auf der Hauptseite anmelden.'
+  :stocks?.meError?'Dein Konto konnte nicht geladen werden: '+stocks.meError:'';
+ const list=$('betsMine');list.replaceChildren();
+ for(const x of [...mine].reverse()){
+  const li=document.createElement('li');li.className=x.status;
+  const legs=x.legs||[],what=legs.map(l=>l.title+': '+(l.kind==='trend'?'Verlauf':targetLabel(l.kind,l.target))).join(' + ');
+  const head=document.createElement('b');head.textContent=(x.phase==='early'?'⏱ 3 Wochen':'🏁 Season-Ende')+' · '+what;
+  const state=document.createElement('span');
+  state.className=x.status==='won'?'up':x.status==='lost'?'down':'';
+  state.textContent=x.status==='won'?'Gewonnen +'+taler(x.payout)+' Taler':x.status==='lost'?'Verloren (−'+taler(x.stake)+')':x.status==='void'?'Erstattet ('+taler(x.payout)+')':'Offen · möglich '+taler(x.potential)+' Taler';
+  const small=document.createElement('small');
+  const score=legs.length===1?(x.phase==='early'?legs[0].earlyScore:legs[0].endScore):null;
+  small.textContent=taler(x.stake)+' Taler zu '+taler(x.effectiveOdds||x.odds)+'×'+(score!=null?' · Score '+score+' %':'')+' · '+(x.settledDay?'ausgewertet':x.phase==='early'?'Auswertung nach 3 Wochen':'Auswertung am Season-Ende');
+  li.append(head,state,small);list.append(li);
+ }
+ if(!list.children.length){const li=document.createElement('li');li.textContent=verified?'Noch keine Wetten für '+yearSeason(key)+'.':'Bestätige deine Identität, um deine Wetten zu sehen.';list.append(li);}
+}
+async function placeBet(card){
+ const phase=card.dataset.phase,show=betShows(selectedSeason()).find(x=>x.title===$('betShow').value);
+ const [kind,target]=card.querySelector('[data-pick]').value.split(':'),stake=Math.round(Number(card.querySelector('[data-stake]').value)||0);
+ if(!show||!person||!Identity.canAct(person))return;
+ if(!confirm((phase==='early'?'3-Wochen-Wette':'Season-Ende-Wette')+' auf '+show.title+': '+targetLabel(kind,Number(target))+' mit '+stake+' Taler?'))return;
+ card.querySelector('[data-place]').disabled=true;
+ try{
+  const res=await fetch(api+'/stocks/bet',{method:'POST',headers:groupHeaders(true),body:JSON.stringify({season:yearSeason(selectedSeason()),person,type:'score',phase,stake,
+   legs:[{title:show.title,...(show.id&&{mediaId:show.id}),kind,target:Number(target)}]})});
+  const data=await safeError(res);
+  stocks={...stocks,account:data.account,betCount:(stocks?.betCount||0)+1};
+  status('Wette abgegeben: '+show.title+', '+targetLabel(kind,Number(target))+' · möglicher Gewinn '+taler(data.bet.potential)+' Taler.');
+ }catch(error){status('Nicht gewettet: '+error.message);}
+ drawBets();
+}
+for(const card of document.querySelectorAll('.club-bet-card')){
+ card.querySelector('[data-pick]').onchange=card.querySelector('[data-stake]').oninput=()=>drawBets();
+ card.querySelector('[data-place]').onclick=()=>placeBet(card);
 }
 async function load(){
  if(updating)return;updating=true;
  status('Lade Gruppenspiele …');
  clubConnected=false;clubConnectionError='';
- catalogFor(selectedSeason());scoreCache.clear();
- drawDraft();
+ catalogFor(selectedSeason());scoreCache.clear();draft=null;stocks=null;
+ drawDraft();drawBets();
  try{
   if(!api)throw Error('Der Season-Worker ist nicht konfiguriert.');
-  const [j,d]=await Promise.all([request('jar'),request('draft')]);
+  const [j,d]=await Promise.all([request('jar'),request('draft'),$('betsPanel').hidden?null:loadBets()]);
   jar=j;draft=d;clubConnected=true;
-  drawJar();drawDraft();
+  drawJar();drawDraft();drawBets();
   status('Aktueller Gruppenstand geladen · '+yearSeason(selectedSeason()));
   void loadScores();
  }catch(error){
-  clubConnected=false;clubConnectionError=error.message;drawJar();drawDraft();
+  clubConnected=false;clubConnectionError=error.message;drawJar();drawDraft();drawBets();
   if(error.status===401){Identity.askGroupCode($('clubAccess'),()=>load());status('Gruppencode benötigt. Bitte denselben Code wie in Season Preview eingeben.');}
   else status('Gruppenspiele noch nicht erreichbar: '+error.message+(error.status===404?' · Der Worker muss zuerst aktualisiert werden.':''));
   $('jarSave').disabled=true;drawDraft();
  }finally{updating=false;}
 }
-async function setupPeople(){
+async function setupPeople(prefetched){
  await Identity.ready;
- const result=await Promise.allSettled([fetch('wrapped-profiles.json').then(r=>r.json()),fetch('backup/sheet/index.json').then(r=>r.json())]);
- const data=result[0].status==='fulfilled'?result[0].value:{};
- const members=new Set(Object.keys(data).flatMap(p=>p==='MaRyo'?['Ryo','Marvin']:[p]));
- const index=result[1].status==='fulfilled'?result[1].value:null;
+ const [data,index]=prefetched||await Promise.all([
+  (typeof Identity!=='undefined'&&Identity.profiles?Identity.profiles:fetch('wrapped-profiles.json').then(r=>r.json())).catch(()=>({})),
+  fetch('backup/sheet/index.json').then(r=>r.json()).catch(()=>null),
+ ]);
+ const members=new Set(Object.keys(data||{}).flatMap(p=>p==='MaRyo'?['Ryo','Marvin']:[p]));
  for(const tab of index?.tabs||[])if(tab.name.startsWith('Guckplan '))for(const name of Object.keys(tab.colors||{}))
   if(!['Sort','Slot','Anime Titel','Eng Anime Titel','Startdatum','Wo','Tag','Uhrzeit'].includes(name))
    (name==='MaRyo'?['Ryo','Marvin']:[name]).forEach(p=>members.add(p));
  for(const p of [...members].sort((a,b)=>a.localeCompare(b,'de'))) $('clubPerson').add(new Option(p,p));
  const candidates=Identity.myPeople();
- person=candidates[0]||localStorage.getItem('ownPerson')||'';
+ let own='';try{own=localStorage.getItem('ownPerson')||'';}catch{}
+  person=candidates[0]||own;
  if(!members.has(person))person='';
  $('clubPerson').value=person;
  renderIdentity();
 }
 function renderIdentity(){
  person=$('clubPerson').value;
- Identity.draw($('clubIdentity'),person,()=>{drawJar();drawDraft();});
+ Identity.draw($('clubIdentity'),person,()=>load());
 }
 async function start(){
- const [data,sequels]=await Promise.all([fetch('seasons.json',{cache:'no-cache'}).then(r=>r.json()),
-  fetch('season-sequels.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)]);
+ const profilesReq=(async()=>{
+  if(typeof Identity!=='undefined'&&Identity.profiles){
+   const cached=await Identity.profiles;
+   if(cached&&Object.keys(cached).length)return cached;
+  }
+  return fetch('wrapped-profiles.json').then(r=>r.json());
+ })().catch(()=>({}));
+ const [data,sequels,settings,profiles,backupIndex]=await Promise.all([
+  fetch('seasons.json').then(r=>r.json()),
+  fetch('season-sequels.json').then(r=>r.ok?r.json():null).catch(()=>null),
+  config(),
+  profilesReq,
+  fetch('backup/sheet/index.json').then(r=>r.json()).catch(()=>null),
+  Identity.ready,
+ ]);
  catalog=data?.seasons||{};sequelIds=sequels?.seasons||{};
  const now=Date.now();
  const keys=Object.keys(catalog).filter(key=>/^(winter|spring|summer|fall)-\d{4}$/.test(key)).sort((a,b)=>seasonStart(a)-seasonStart(b));
- const next=keys.find(key=>seasonStart(key)>now&&catalog[key]?.length)||keys.findLast(key=>catalog[key]?.length);
+ const next=keys.find(key=>seasonStart(key)+7*86400000>now&&catalog[key]?.length)||keys.findLast(key=>catalog[key]?.length);
  for(const key of keys.filter(key=>catalog[key]?.length))$('clubSeason').add(new Option(yearSeason(key),key));
  $('clubSeason').value=next||'';
- const settings=await config();api=settings.previewVotesUrl||'';
- await setupPeople();
+ api=settings.previewVotesUrl||'';
+ await setupPeople([profiles,backupIndex]);
  await load();
 }
 $('tabJar').onclick=()=>toggleTab('jar');
 $('tabDraft').onclick=()=>toggleTab('draft');
-$('clubPerson').onchange=()=>{renderIdentity();drawJar();drawDraft();};
+// the Börse is asked only once the bets are opened (it is the busiest part of the helper)
+$('tabBets').onclick=async()=>{toggleTab('bets');if(!stocks&&api&&clubConnected){await loadBets();drawBets();}};
+$('betShow').onchange=()=>drawBets();
+if(location.hash==='#wetten')toggleTab('bets');else if(location.hash==='#draft')toggleTab('draft');
+$('clubPerson').onchange=()=>{renderIdentity();load();};
 $('clubSeason').onchange=()=>load();
 $('clubReload').onclick=()=>load();
 $('draftRetry').onclick=()=>load();
@@ -277,20 +441,19 @@ $('jarForm').onsubmit=async event=>{
  if(Object.values(picks).some(v=>!v)){status('Bitte alle vier Fragen beantworten.');return;}
  if(!confirm('Die vier Vorhersagen für '+yearSeason(selectedSeason())+' versiegeln? Änderungen sind nur bis Season-Start möglich.'))return;
  $('jarSave').disabled=true;
- try{jar=await request('jar',{picks});try{localStorage.setItem('club.jar.own:'+selectedSeason()+':'+person,JSON.stringify(picks));}catch{}drawJar();status('Deine Vorhersagen wurden auf dem Server versiegelt.');}
+ try{jar=await request('jar',{picks});try{localStorage.setItem('club.jar.own:'+selectedSeason()+':'+person,JSON.stringify(picks));}catch{}drawJar();status('Deine Vorhersagen wurden auf dem Server versiegelt.'+(jar?.earned>0?` +${jar.earned} Taler für dein Börsenkonto!`:''));}
  catch(error){status('Nicht gespeichert: '+error.message);}finally{drawJar();}
 };
+$('draftTakeMinus').onclick=()=>{draftTake=Math.max(0,(draftTake??draftAllowed())-1);draftChanged();};
+$('draftTakePlus').onclick=()=>{draftTake=Math.min(draftAllowed(),(draftTake??draftAllowed())+1);if(draftTake===draftAllowed())draftTake=null;draftChanged();};
 $('draftSave').onclick=async()=>{
  if(!person||!Identity.canAct(person)){status('Bitte zuerst deine Person bestätigen.');return;}
- if(!selected.length){status('Wähle mindestens einen Anime für dein Team.');return;}
  $('draftSave').disabled=true;
- try{draft=await request('draft',{ids:selected});draftSaveError='';draftTakenNote='';try{sessionStorage.removeItem('club.draft.draft:'+draftSelectionOwner);}catch{}drawDraft();status('Dein Team ist gruppenweit gespeichert.');}
- catch(error){
-  draftSaveError=error.message;
-  // a pick was taken while you chose: fetch the group's teams at once, so it leaves your selection and you can pick again
-  if(error.status===409){try{draft=await request('draft');}catch{}}
-  status('Team nicht gespeichert: '+error.message);
- }
+ try{
+  draft=await request('draft',{list:selected,take:draftTake});
+  draftDirty=false;draftSaveError='';try{sessionStorage.removeItem('club.draft.list:'+draftSelectionOwner);}catch{}
+  status('Deine Liste ist gespeichert und bleibt geheim bis zur Auslosung.'+(draft?.earned>0?` +${draft.earned} Taler für dein Börsen-Konto.`:''));
+ }catch(error){draftSaveError=error.message;status('Liste nicht gespeichert: '+error.message);}
  finally{drawDraft();}
 };
 start().catch(e=>status('Season Club konnte nicht gestartet werden: '+e.message));

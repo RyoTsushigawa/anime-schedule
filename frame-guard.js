@@ -3,6 +3,8 @@
 // Edit, Move or Verspätung without knowing. It tries to open the page on its own instead, which
 // browsers only allow after a click, so it may simply stay blank there. Normal visits never notice.
 (function () {
+  const host = window.location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.run.app')) return;
   let framed;
   try { framed = window.top !== window.self; } catch { framed = true; }
   if (!framed) return;

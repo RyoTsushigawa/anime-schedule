@@ -86,12 +86,27 @@ PYZIP
 	[ -f .env ] && chmod 600 .env
 	[ -f previous-version/.env ] && chmod 600 previous-version/.env
 
-	# "npm install" keeps the packages that are already there, so a failed install
-	# (no network, old npm) can't leave the bot without any packages.
-	if ! npm install --omit=dev --no-audit --no-fund; then
-		echo "Installing the packages failed (see above). The bot was NOT restarted."
-		echo "Fix the problem and run this script again, or go back with: bash rollback.sh"
-		exit 1
+	# Skip npm install on code-only updates when dependencies haven't changed and node_modules is already intact.
+	local need_install=1
+	if [ -n "$archive" ] && [ -d node_modules/discord.js ] && [ -f previous-version/package.json ]; then
+		if node -e '
+			const fs = require("fs");
+			const a = JSON.parse(fs.readFileSync("./package.json", "utf8")).dependencies || {};
+			const b = JSON.parse(fs.readFileSync("./previous-version/package.json", "utf8")).dependencies || {};
+			process.exit(JSON.stringify(a) === JSON.stringify(b) ? 0 : 1);
+		' 2>/dev/null; then
+			need_install=0
+			echo "Dependencies unchanged, skipping npm install"
+		fi
+	fi
+	if [ "$need_install" -eq 1 ]; then
+		# "npm install" keeps the packages that are already there, so a failed install
+		# (no network, old npm) can't leave the bot without any packages.
+		if ! npm install --omit=dev --no-audit --no-fund; then
+			echo "Installing the packages failed (see above). The bot was NOT restarted."
+			echo "Fix the problem and run this script again, or go back with: bash rollback.sh"
+			exit 1
+		fi
 	fi
 
 	if pm2 describe custom-commands > /dev/null 2>&1; then

@@ -3,7 +3,9 @@
 Weekly anime schedule for the Guckplan group: shows the episodes each person watches, on the day they're watched,
 with a button to where each episode can be watched.
 
-## Hand-over: read this first (state on 12 Nov 2026)
+## Hand-over: read this first (historical state on 12 Nov 2026)
+
+> Current outage and recovery notes, reviewed 29 Nov 2026: [docs/OUTAGE_RECOVERY.md](docs/OUTAGE_RECOVERY.md). The deployment and version details below still reflect the 12 Nov hand-over unless noted there.
 
 This project has been worked on in several chats and with several assistants. Each one only knew its own
 part, so this section says what runs where and what is still open. Keep it up to date when that changes.
@@ -13,7 +15,7 @@ part, so this section says what runs where and what is still open. Keep it up to
 | Where | What | Notes |
 |---|---|---|
 | GitHub (this repository, branch `main`) | The site itself (GitHub Pages), `moves.json` and `nicknames.json` written by the page | The copy here is the current one. Changes go in through pull requests. |
-| GitHub Actions | `discord-daily.yml` (daily Discord post), `daily-status.yml` (LiveChart status), `source-health.yml`, `masterset-prices.yml` | GitHub's own timer runs hours late or skips days. The daily post is therefore started from Cloudflare. |
+| GitHub Actions | `discord-daily.yml` (daily Discord post), `daily-status.yml` (LiveChart status), `source-health.yml` | GitHub's own timer runs hours late or skips days. The daily post is therefore started from Cloudflare. |
 | Cloudflare Worker `schedule-delays` | Saves delays and absences for everyone, posts them to Discord, and starts the daily post at 08:50 German time (cron `50 6,7 * * *`) | Deployed: **v20** (13 Nov, N61 Bearbeiter-Zugang: saves `moves` for a trusted member whose editor code matches a hash in `moves.json` `editors`; no new secrets). Before: v19 (13 Nov: weekly absences as rules, `absentRules`; reads the planning channel secret as `DISCORD_WEBHOOK_ABSENCE` or `…_ABSENCES`). Confirmed on 11 Nov with v18: the 09:00 post and absences in the planning channel work. `DISCORD_WEBHOOK` is the schedule channel. The PC downloads the deployed version at logon (task "Helfer herunterladen"). Its code is **not** in this repository (see below). |
 | The owner's PC | `tools/build-streams.mjs` (must run from Germany), `tools/publish.mjs` and the weekly checks, with the tokens | These tools exist only on the PC. Since 10 Nov `publish.mjs` uploads data only (see below). |
 | Discord bot (`bot/`, v8) | `/delay`, `/abwesend` and status | Runs on a friend's server (pm2). Its code is in `bot/`; raising the version in `bot/package.json` publishes an update (`bot-release.yml`, release `bot-latest`), which the host installs by itself within 15 minutes (`bot/auto-update.sh`, health check and rollback). Setup and the VLAN rules: `bot/README.md`. |
@@ -77,7 +79,7 @@ bot test channel with a ping for the owner (Discord user `255387990136848385`), 
 
 The top row has icon buttons for Zeitplan, Abwesend, Spiele and **Mehr**. Mehr holds, under "Anime", the
 Wochenübersicht, Season Preview, Watch planner, Anime Wrapped and the Tier-Liste, and under "Sonstiges" the
-Piplup/Empoleon Masterset Tracker and McRib. Higher / Lower and the Cover Quiz are reached from Spiele. **Settings** holds the display choices and **Hilfe**, the
+McRib. Higher / Lower and the Cover Quiz are reached from Spiele. **Settings** holds the display choices and **Hilfe**, the
 guide (shortcuts at its end); `?` opens it too. Catch-up stream links default on unless disabled.
 Single open episodes use one compact card; several stay grouped chronologically with ✓ at the far right.
 Paused shows keep a smaller card in their slot. MAL avatars come from the connected profile, with an
@@ -184,7 +186,7 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 
 | File | What it is |
 |---|---|
-| `.github/workflows/` | GitHub runs: `discord-daily.yml` (daily Discord post), `daily-status.yml` (LiveChart status and alternative links), `source-health.yml` (AniWorld reachable?), `masterset-prices.yml`, `trailers.yml` (trailer playlists), `season-livechart-refresh.yml`, `season-votes-*.yml` (votes helper: tests, deploy), `sheet-backup.yml` (nightly Sheet copy), `check.yml` (every pull request: the site check and all tests), `visual.yml` (screenshots of the views), `cache-version.yml` (raises the `CACHE` name in `sw.js` by itself), `bot-signal.yml` (tells the Discord bot that the plan changed; secret `DISCORD_WEBHOOK_BOT_SIGNAL`, see the bot's README "Signal from the site"), `shift-plan.yml` (Schichtpläne from Discord as absences, see "Schichtplan" below), `bot-release.yml` (publishes a bot update when the version in `bot/package.json` goes up), `health-check.yml` (daily Wartung check: failed or overdue jobs, old data, helpers not answering; a message in the logs channel only when something needs a look, judged like Mehr › Wartung › Zustand by `health-core.js`) |
+| `.github/workflows/` | GitHub runs: `discord-daily.yml` (daily Discord post), `daily-status.yml` (LiveChart status and alternative links), `source-health.yml` (AniWorld reachable?), `trailers.yml` (trailer playlists), `season-livechart-refresh.yml`, `season-votes-deploy.yml` (deploys the votes helper), `sheet-backup.yml` (nightly Sheet copy), `check.yml` (every pull request, one run: the site check, all tests including the votes helper's and the bot's, and screenshots of the views), `cache-version.yml` (raises the `CACHE` name in `sw.js` by itself), `bot-signal.yml` (tells the Discord bot that the plan changed; secret `DISCORD_WEBHOOK_BOT_SIGNAL`, see the bot's README "Signal from the site"), `bot-release.yml` (publishes a bot update when the version in `bot/package.json` goes up), `health-check.yml` (daily Wartung check: failed or overdue jobs, old data, helpers not answering; a message in the logs channel only when something needs a look, judged like Mehr › Wartung › Zustand by `health-core.js`) |
 | `tools/check-site.mjs` | The pull-request check: loads the live site with the changed files, fails on page errors, views or dialogs that don't open, or a Discord message that doesn't build; `SCREENS=dir` also saves screenshots |
 | `index.html`, `style.css` | The page and its look |
 | `app.js` + `app-*.js`, `common.js`, `mal.js`, `early.js`, `drag-moves.js` | The page's scripts. `app.js` and its parts load in this order and share one scope: `app.js` (loading and drawing the week), `app-local` (local list), `app-accounts` (accounts, menus, settings), `app-progress` (✓, scores, sync), `app-catchup`, `app-moves` (moves, Nachholen, catch-up planner), `app-discord`, `app-absence` (delays, absences), `app-dayedit` (Wochenübersicht, editing a day), `app-start` (start-up, views, help). Plus shared helpers, MyAnimeList, first paint, dragging |
@@ -199,10 +201,10 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 | `tools/trailers.mjs`, `.github/workflows/trailers.yml` | Daily: trailer playlist for each season list still ahead ("Winter 2027"), unlisted, in the list's order; picks and link in `trailers.json` |
 | `trailer-picks.json` | Optional, by hand: `{"Winter 2027": {"<title as in the list>": "<YouTube video ID>"}}` replaces a wrong pick (`""` = no trailer for that show, `"auto"` = a new show although it looks like a sequel: picked automatically; `{"channel": "Team ONIBE"}` = like "auto", and that channel's videos are searched for and preferred) |
 | `tools/youtube-login.mjs` | **PC only.** One-time YouTube login for the trailer playlists (see "Trailer-Playlist") |
-| `tool-theme.js` | For Higher / Lower and the Masterset Tracker: light/dark (and the accent colour) as chosen on the main page |
+| `tool-theme.js` | For Higher / Lower: light/dark (and the accent colour) as chosen on the main page |
 | `chronicle.json`, `tools/chronicle.mjs`, `chronicle-overrides.json` | **Season Chronicle**: the one foundation for the group's history, rebuilt every night after the sheet backup (`sheet-backup.yml`). Per season (spring 2020 on) the **plan** (source `plan`: Guckplan/Aniplan/Wochenplan or the 2022/23 tick tab; `grid`: the 2020/21 weekday grid; `list`: seasons that only had their list with the votes) and the **season list**, kept apart; shows with each person's entry as written (`meanings` says what Ja, Vielleicht, Allein, Default, TRUE … mean), hidden rows = dropped, hidden columns = inactive people. Planned or voted, never "watched". Drafts, copies, the MAG group and unrelated tabs are listed under `excluded` with the reason. `chronicle-overrides.json`: a person's decision per tab (gid → role) instead of a guess |
 | `chronicle/<season>.json`, `tools/chronicle-archive.mjs` | **Season archive**: one file per season with its final plan, its season list and **how the plan changed** (shows added/removed/dropped/back, moved slot/time/weekday, each person's entry from → to, people added/hidden), built every night from the backup's saved versions in git history (the plan tab followed by its gid). Changes are recorded since the backup began (12 Nov 2026). The running season says `laufend`; two weeks after its end a season is frozen (`frozen`) and never written again. Seasons over before the backup began are `abgeschlossen` with their final plan only and follow Chronicle corrections. Never deleted |
-| `ranker/`, `masterset/` | Higher / Lower and the Masterset Tracker. The separate repository `anime-ranker` only forwards here and keeps the ranker's weekly data (`db.json`) |
+| `ranker/` | Higher / Lower. The separate repository `anime-ranker` only forwards here and keeps the ranker's weekly data (`db.json`) |
 | `wrapped.*`, `wrapped-profiles.json` | Anime Wrapped |
 | `scout.html`, `scout.mjs`, `scout.css`, `scout-core.mjs`, `scout-groups.json`, `scout-data.json`, `tools/scout-fetch.mjs` | Gegner-Scout, only in the Mehr menu while Rei's AniList account is connected: handball match reports (nuLiga, HVBerlin) read without a library and written up as text (scorers, line-up, penalties, course of the game). `scout-data.yml` fetches the groups in `scout-groups.json` every morning into `scout-data.json` (games without a report, postponed or scored at the table are kept as such); PDFs added on the page stay in that browser. A new season or league: add a line to `scout-groups.json` (championship and group number from the nuLiga address) |
 | `streams-de.json` | Where each Guckplan show streams in Germany (from LiveChart) |
@@ -211,7 +213,7 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 | `daily-post.json` | Today's Discord post (date, message id, text), written by the daily run so a later change can edit it |
 | `moves.json` | Moves, delays and kept delay reasons (only on GitHub, written by the page and the delay helper) |
 | `tools/build-streams.mjs` | Rebuilds `streams-de.json` (about 7 minutes; must run from Germany); the daily GitHub run uses it for the status part only |
-| `tools/livechart-pages.mjs`, `tools/fallback-links.mjs`, `tools/check-sources.mjs` | Reading LiveChart's pages; the alternative show links; the AniWorld check |
+| `tools/livechart-pages.mjs`, `tools/season-window.mjs`, `tools/fallback-links.mjs`, `tools/check-sources.mjs` | Reading LiveChart's pages; which seasons are read (the current one, the next one in the last month); the alternative show links; the AniWorld check |
 | `tools/publish.mjs` | **PC only.** Runs the tests and the secret guard, then uploads the changed files to GitHub |
 | `tools/secret-scan.mjs` | **PC only.** The secret guard: stops a publish or a bot zip that contains a GitHub key, Discord webhook address or bot token |
 | `tools/mal-check.mjs` | **PC only.** Weekly, read-only: the MyAnimeList helper answers, asks for a login, turns strangers away and is the current version |
@@ -429,18 +431,12 @@ remain possible; no accounts are fetched for Herbst 2026.
 ## Schichtplan (work plans from Discord)
 
 Someone who keeps their work plan in one Discord message that they edit (e.g. Marius: "Woche 1: 16.11-21.11 /
-Dienstag 22:00 Uhr, Mittwoch frei …", the times are when he's available from) gets it entered as absences:
-every morning before the 9:00 post (and on a change to `shift-plan.json`), the GitHub run `shift-plan.yml`
-(`tools/shift-plan.mjs`, reading with `tools/shift-text.mjs`) reads the message with the bot's token and
-enters each day he's only there from 19:00 on as "abwesend bis …" in `moves.json`. Earlier times, "frei"
-and time spans ("17:30-20:45 Abendschule") mean nothing to enter; recurring things ("montags und mittwochs
-erst ab 21 Uhr") are entered once on the site (Abwesend › Wiederkehrend). The run only changes absences it
-entered itself (`applied` in `shift-plan.json`); anything entered by hand stays.
-
-- Which messages: `shift-plan.json` › `plans`: `channelId`, `messageId` (both from the message link
-  `https://discord.com/channels/<server>/<channel>/<message>`), `person` (the name on the site).
-- Needs the secret `DISCORD_BOT_TOKEN` (already there for pinning the daily post) and the bot's
-  **Message Content Intent** (Discord Developer Portal › the bot › Bot); without it the run's log says so.
-- Started like the daily post by the Cloudflare helper's morning event; "Run workflow" under Actions ›
-  Schichtplan reads it right away.
+Dienstag 22:00 Uhr, Mittwoch frei …", the times are when he's available from) gets it entered as absences by
+the Discord bot (`bot/features/shift-plan.js`, reading with `bot/features/shift-text.js`): right-click or
+long-press the message › **Apps › Als Schichtplan merken**. The bot follows edits of the message at once and
+re-reads it every morning at 08:30. Each day he's only there from 19:00 on becomes "abwesend bis …" with the
+reason "Schichtplan" (marked "Schicht" in Abwesend › Woche). Earlier times, "frei" and time spans
+("17:30-20:45 Abendschule") mean nothing to enter; recurring things ("montags und mittwochs erst ab 21 Uhr")
+are entered once on the site (Abwesend › Wiederkehrend). The bot only changes absences it entered itself;
+anything entered by hand stays. Needs the bot's **Message Content Intent** (`/settings check` shows it).
 

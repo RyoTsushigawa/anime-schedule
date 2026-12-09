@@ -11,11 +11,42 @@ import settingsCheck from './settings-check.js';
 
 // guilds: { "<guildId>": { noticeChannelId, enabled } } – the channel is kept while notices are off
 // running: true while the bot runs; still true at startup means it didn't shut down cleanly.
-// version: fingerprint of the code, to notice updates.
-const store = jsonStore('settings', { guilds: {}, running: false, version: null });
+// version: fingerprint of the code, to notice updates. pkgVersion: package.json semver string.
+const store = jsonStore('settings', { guilds: {}, running: false, version: null, pkgVersion: null });
 const { guilds } = store.data;
 
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+
+export function readPackageVersion() {
+	try {
+		const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+		return typeof pkg.version === 'string' && pkg.version.trim() ? pkg.version.trim() : null;
+	} catch {
+		return null;
+	}
+}
+
+export function compareVersions(a, b) {
+	if (!a || !b || !/^\d+\.\d+\.\d+$/.test(a) || !/^\d+\.\d+\.\d+$/.test(b)) return 0;
+	const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
+	for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] > pb[i] ? 1 : -1;
+	return 0;
+}
+
+export function formatRestartNotice({ firstStart, codeChanged, unexpectedStop, prevPkg, nextPkg }) {
+	const tag = nextPkg ? ` (\`v${nextPkg}\`)` : '';
+	if (firstStart) return `✅ **Bot started**${tag}`;
+	if (codeChanged) {
+		if (prevPkg && nextPkg && prevPkg !== nextPkg) {
+			return compareVersions(nextPkg, prevPkg) < 0
+				? `⏪ **Bot rolled back** (\`v${prevPkg}\` → \`v${nextPkg}\`) and restarted`
+				: `🆕 **Bot updated** (\`v${prevPkg}\` → \`v${nextPkg}\`) and restarted`;
+		}
+		return `🆕 **Bot updated**${tag} and restarted`;
+	}
+	if (unexpectedStop) return `⚠️ **Bot restarted after an unexpected stop**${tag} (crash, power loss or the process was killed)`;
+	return `🔄 **Bot restarted**${tag}`;
+}
 
 // A fingerprint of the bot's code files; it changes whenever an update changes the code.
 function codeVersion() {
@@ -64,13 +95,17 @@ export default [{
 	// Posts the restart notice once the bot is ready.
 	async init({ client }) {
 		const version = codeVersion();
+		const pkgVersion = readPackageVersion();
 		const firstStart = store.data.version === null;
-		const message =
-			firstStart ? '✅ **Bot started**'
-			: store.data.version !== version ? '🆕 **Bot updated** and restarted'
-			: store.data.running ? '⚠️ **Bot restarted after an unexpected stop** (crash, power loss or the process was killed)'
-			: '🔄 **Bot restarted**';
+		const message = formatRestartNotice({
+			firstStart,
+			codeChanged: !firstStart && (store.data.version !== version || (pkgVersion && store.data.pkgVersion && store.data.pkgVersion !== pkgVersion)),
+			unexpectedStop: store.data.running,
+			prevPkg: store.data.pkgVersion,
+			nextPkg: pkgVersion
+		});
 		store.data.version = version;
+		if (pkgVersion) store.data.pkgVersion = pkgVersion;
 		store.data.running = true;
 		store.save();
 

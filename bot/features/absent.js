@@ -8,20 +8,33 @@ import { send } from './delay.js';
 import { allAbsent, allAbsentRules, loadDelays, setFile } from './site-delays.js';
 import { parseDay, todayKey } from './status.js';
 import { parseTime } from './schedule.js';
+import { formatTrackedPlans } from './shift-plan.js';
+import { jsonStore } from '../data.js';
 
 const SITE = 'https://ryotsushigawa.github.io/anime-schedule/';
 const MAX_DAYS = 92;
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
-// The group's names: the site's Wrapped profiles (one per plan person), plus anyone already entered.
+// The group's names: the visible columns of the current Guckplan (chronicle/<season>.json, also people
+// without AniList like Matthias), the site's Wrapped profiles, plus anyone already entered.
+const SEASONS = ['winter', 'spring', 'summer', 'fall'];
+export function seasonKeys(day = todayKey()) {
+	const [y, m] = day.split('-').map(Number), i = Math.floor((m - 1) / 3);
+	return [`${SEASONS[i]}-${y}`, i ? `${SEASONS[i - 1]}-${y}` : `fall-${y - 1}`];
+}
+const getJson = async file => {
+	try { const res = await fetch(SITE + file, { signal: AbortSignal.timeout(8000) }); return res.ok ? await res.json() : null; } catch { return null; }
+};
 let people = [], peopleAt = 0;
 export async function knownPeople() {
 	if (Date.now() - peopleAt > 3600_000) {
 		peopleAt = Date.now();
-		try {
-			const res = await fetch(SITE + 'wrapped-profiles.json', { signal: AbortSignal.timeout(8000) });
-			if (res.ok) people = Object.keys(await res.json()).filter(n => typeof n === 'string');
-		} catch {}
+		const profiles = await getJson('wrapped-profiles.json');
+		let plan = null; // the new season's plan may not exist yet in its first days
+		for (const key of seasonKeys()) if (!plan?.people) plan = (await getJson(`chronicle/${key}.json`))?.plan;
+		const hidden = new Set(plan?.hiddenPeople || []);
+		const found = [...Object.keys(profiles || {}), ...(plan?.people || []).filter(n => !hidden.has(n))].filter(n => typeof n === 'string' && n);
+		if (found.length) people = found;
 	}
 	return [...new Set([...people, ...allAbsent().flatMap(x => x.people)])].sort((a, b) => a.localeCompare(b));
 }
@@ -29,7 +42,54 @@ export async function knownPeople() {
 const addDays = (key, n) => { const d = new Date(key + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const label = key => new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(new Date(key + 'T12:00:00Z'));
 const SHORT_DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-const condition = x => x.from ? `ab ${x.from}` : x.until ? `bis ${x.until}` : 'ganztägig';
+const weekdayOf = key => (new Date(key + 'T12:00:00Z').getUTCDay() + 6) % 7; // 0 = Monday
+const condition = x => x.maybe ? 'spontan da' : x.from ? `ab ${x.from}` : x.until ? `bis ${x.until}` : 'ganztägig';
+const sameKind = (a, b) => (a.from ?? null) === (b.from ?? null) && (a.until ?? null) === (b.until ?? null) && !!a.maybe === !!b.maybe;
+const ruleCoversDate = (r, day) => Array.isArray(r.weekdays) && r.weekdays.includes(weekdayOf(day)) && day >= r.start && (!r.end || day <= r.end);
+const ruleActiveOn = (r, day) => ruleCoversDate(r, day) && !(r.skip || []).includes(day);
+const LINKISH = /https?:|www\.|discord\.gg|\]\(|[a-z0-9-]+\.(com|net|org|de|gg|io|ly|me|xyz|ru|co)\b|@(everyone|here)/i;
+
+// The group's name for a Discord member: the same name (nickname, display or user name), else one inside
+// the other ("Rei" in "Reidroc", "Ryo" in "MaRyo"). null when nothing fits or it isn't clear.
+export function personFor(peopleList, names) {
+	const wanted = [...new Set(names.filter(Boolean).map(n => n.toLowerCase().trim()))].filter(n => n.length >= 2);
+	const exact = peopleList.find(p => wanted.includes(p.toLowerCase()));
+	if (exact) return exact;
+	const close = peopleList.filter(p => { const q = p.toLowerCase(); return q.length >= 3 && wanted.some(n => n.includes(q) || q.includes(n)); });
+	return close.length === 1 ? close[0] : null;
+}
+
+// Discord account → the group's name, remembered when someone picks a name for an account once (the buttons
+// "Wer bist du?" / "Wer ist …?", or right-click › Apps › Name zuordnen), so the bot doesn't ask again.
+// people-ids.json on the bot's host only: the repository is public.
+const ids = jsonStore('people-ids', {});
+export function rememberPerson(userId, person) {
+	if (!/^\d{5,25}$/.test(String(userId ?? '')) || !person || ids.data[userId] === person) return;
+	ids.data[userId] = person;
+	ids.save();
+}
+// The person for a Discord user: the remembered pick first, else the name match above
+// for /settings check: which group names have a Discord account saved
+export const linkedPeople = () => new Set(Object.values(ids.data));
+export function whoIs(peopleList, user, member) {
+	const saved = user?.id && ids.data[user.id];
+	if (saved && peopleList.includes(saved)) return saved;
+	return personFor(peopleList, [member?.displayName, user?.globalName, user?.username]);
+}
+
+export function cleanAbsenceReason(text) {
+	if (text == null) return { value: '', error: null };
+	const value = String(text).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+	if (!value) return { value: '', error: null };
+	if (value.length > 60) return { value: '', error: 'Der Grund darf höchstens 60 Zeichen lang sein.' };
+	if (LINKISH.test(value)) return { value: '', error: 'Im Grund sind keine Links oder @everyone/@here-Pings erlaubt.' };
+	return { value, error: null };
+}
+
+function formatRuleSkip(skip, today) {
+	const upcoming = (skip || []).filter(d => d >= today).sort();
+	return upcoming.length ? ` · Ausnahme: ${upcoming.map(d => `${d.slice(8)}.${d.slice(5, 7)}.`).join(', ')}` : '';
+}
 
 // "day" (default heute) to "until_day": the list of days, or an error message.
 function readDays(interaction) {
@@ -45,49 +105,119 @@ function readDays(interaction) {
 }
 
 async function readPerson(interaction) {
-	const typed = interaction.options.getString('person').trim();
+	const typed = interaction.options.getString('person')?.trim() ?? '';
 	const known = await knownPeople();
-	return known.find(p => p.toLowerCase() === typed.toLowerCase()) ?? (known.length ? null : typed);
+	if (typed) {
+		const match = known.find(p => p.toLowerCase() === typed.toLowerCase()) ?? (known.length ? null : typed);
+		return match ? { person: match, error: null } : { person: null, error: "I don't know that name. Pick one from the list." };
+	}
+	const auto = whoIs(known, interaction.user, interaction.member);
+	return auto
+		? { person: auto, error: null }
+		: { person: null, error: 'Ich konnte deinen Namen nicht automatisch zuordnen. Gib bitte `person` an.' };
 }
+
+const normalizeRule = r => {
+	const skip = [...new Set(r.skip || [])].sort();
+	const out = { ...r, weekdays: [...r.weekdays] };
+	if (skip.length) out.skip = skip; else delete out.skip;
+	return out;
+};
 
 // Sends the new absences of these days to the helper (also used by the Schichtplan, shift-plan.js).
-export async function save(days, change) {
+// Only sends `rules` alongside `{ absent, days }` when recurring rules actually changed.
+export async function save(days, change, rulesChange = null) {
 	await loadDelays(true);
+	let rulesPayload = null;
+	if (rulesChange) {
+		const baseRules = allAbsentRules().map(normalizeRule);
+		const cloned = baseRules.map(r => ({ ...r, weekdays: [...r.weekdays], ...(r.skip ? { skip: [...r.skip] } : {}) }));
+		const nextRules = rulesChange(cloned).map(normalizeRule);
+		if (JSON.stringify(nextRules) !== JSON.stringify(baseRules)) rulesPayload = nextRules;
+	}
 	const entries = allAbsent().filter(x => days.includes(x.day)).map(x => ({ ...x, people: [...x.people] }));
 	const next = change(entries).filter(x => x.people.length);
-	setFile(await send({ absent: next, days }));
+	setFile(await send({ absent: next, days, ...(rulesPayload && { rules: rulesPayload }) }));
 }
 
-// Enters someone as away on these days (whole day, or only from / until a time); the new entry replaces
+// Enters someone as away on these days (whole day, from/until a time, or spontan da); the new entry replaces
 // whatever that person had on those days. Also used by "Abwesend eintragen" on a message (absent-message.js).
-export async function markAway(person, days, from = null, until = null) {
-	await save(days, entries => {
-		for (const x of entries) x.people = x.people.filter(p => p !== person);
-		for (const day of days) {
-			const same = entries.find(x => x.day === day && (x.from ?? null) === (from || null) && (x.until ?? null) === (until || null));
-			if (same) same.people.push(person);
-			else entries.push({ day, people: [person], ...(from && { from }), ...(until && { until }) });
+export async function markAway(person, days, from = null, until = null, { maybe = false, reason = '' } = {}) {
+	const targetKind = { from: from || null, until: until || null, maybe: !!maybe };
+	const cleanReason = reason || '';
+	const coveredDays = new Set();
+	await save(
+		days,
+		entries => {
+			for (const x of entries) x.people = x.people.filter(p => p !== person);
+			for (const day of days) {
+				if (coveredDays.has(day)) continue;
+				const same = entries.find(x => x.day === day && sameKind(x, targetKind) && (x.reason ?? '') === cleanReason);
+				if (same) same.people.push(person);
+				else entries.push({
+					day, people: [person],
+					...(from && { from }), ...(until && { until }), ...(maybe && { maybe: true }), ...(cleanReason && { reason: cleanReason })
+				});
+			}
+			return entries;
+		},
+		rules => {
+			for (const r of rules) {
+				if (r.person !== person) continue;
+				for (const day of days) {
+					if (!ruleCoversDate(r, day)) continue;
+					if (!cleanReason && sameKind(r, targetKind)) {
+						r.skip = (r.skip || []).filter(d => d !== day);
+						coveredDays.add(day);
+					} else {
+						r.skip = [...(r.skip || []), day];
+					}
+				}
+			}
+			return rules;
 		}
-		return entries;
-	});
+	);
 }
-export const markBack = (person, days) => save(days, entries => entries.map(x => ({ ...x, people: x.people.filter(p => p !== person) })));
+
+export async function markBack(person, days) {
+	await save(
+		days,
+		entries => entries.map(x => ({ ...x, people: x.people.filter(p => p !== person) })),
+		rules => {
+			for (const r of rules) {
+				if (r.person !== person) continue;
+				for (const day of days) {
+					if (ruleActiveOn(r, day)) r.skip = [...(r.skip || []), day];
+				}
+			}
+			return rules;
+		}
+	);
+}
 
 const handlers = {
 	async add(interaction) {
 		const days = readDays(interaction);
 		if (typeof days === 'string') return interaction.reply(ephemeral(days));
+		const maybe = interaction.options.getBoolean('spontan') ?? false;
 		const fromInput = interaction.options.getString('from_time'), untilInput = interaction.options.getString('until_time');
+		if (maybe && (fromInput || untilInput)) return interaction.reply(ephemeral('`spontan` lässt sich nicht mit einer Uhrzeit kombinieren.'));
 		if (fromInput && untilInput) return interaction.reply(ephemeral('Either a "from" or an "until" time, not both.'));
 		const from = fromInput && parseTime(fromInput), until = untilInput && parseTime(untilInput);
 		if ((fromInput && !from) || (untilInput && !until)) return interaction.reply(ephemeral("I couldn't read that time. Use something like `21:00`."));
+		const reasonCheck = cleanAbsenceReason(interaction.options.getString('grund'));
+		if (reasonCheck.error) return interaction.reply(ephemeral(reasonCheck.error));
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-		const person = await readPerson(interaction);
-		if (!person) return interaction.editReply({ content: "I don't know that name. Pick one from the list.", allowedMentions: { parse: [] } });
+		const { person, error } = await readPerson(interaction);
+		if (!person) return interaction.editReply({ content: error, allowedMentions: { parse: [] } });
 		try {
-			await markAway(person, days, from, until);
+			await markAway(person, days, from, until, { maybe, reason: reasonCheck.value });
 			const when = days.length > 1 ? `${label(days[0])} – ${label(days.at(-1))}` : label(days[0]);
-			await editReplyBriefly(interaction, `🙋 ${person} abwesend: ${when}${from ? ` ab ${from}` : until ? ` bis ${until}` : ''}.`);
+			const reasonPart = reasonCheck.value ? ` (${reasonCheck.value})` : '';
+			const msg = maybe
+				? `🙋 ${person} spontan da: ${when}${reasonPart}.`
+				: `🙋 ${person} abwesend: ${when}${from ? ` ab ${from}` : until ? ` bis ${until}` : ''}${reasonPart}.`;
+			await editReplyBriefly(interaction, msg);
 		} catch (e) {
 			await interaction.editReply({ content: `Not saved: ${e.message}`, allowedMentions: { parse: [] } });
 		}
@@ -96,14 +226,18 @@ const handlers = {
 		const days = readDays(interaction);
 		if (typeof days === 'string') return interaction.reply(ephemeral(days));
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-		const person = await readPerson(interaction);
-		if (!person) return interaction.editReply({ content: "I don't know that name. Pick one from the list.", allowedMentions: { parse: [] } });
+		const { person, error } = await readPerson(interaction);
+		if (!person) return interaction.editReply({ content: error, allowedMentions: { parse: [] } });
 		await loadDelays(true);
-		if (!allAbsent().some(x => days.includes(x.day) && x.people.includes(person)))
+		const hasSingle = allAbsent().some(x => days.includes(x.day) && x.people.includes(person));
+		const hasRule = allAbsentRules().some(r => r.person === person && days.some(d => ruleActiveOn(r, d)));
+		if (!hasSingle && !hasRule)
 			return interaction.editReply({ content: `${person} isn't entered as away then.`, allowedMentions: { parse: [] } });
 		try {
 			await markBack(person, days);
-			await editReplyBriefly(interaction, `↩️ ${person} ist wieder da.`);
+			await editReplyBriefly(interaction, hasRule && !hasSingle
+				? `↩️ ${person} ist wieder da (Ausnahme für wiederkehrende Abwesenheit eingetragen).`
+				: `↩️ ${person} ist wieder da.`);
 		} catch (e) {
 			await interaction.editReply({ content: `Not removed: ${e.message}`, allowedMentions: { parse: [] } });
 		}
@@ -113,12 +247,18 @@ const handlers = {
 		await loadDelays(true);
 		const today = todayKey();
 		const lines = allAbsent().filter(x => x.day >= today).sort((a, b) => a.day.localeCompare(b.day))
-			.map(x => `**${label(x.day)}:** ${x.people.join(', ')} (${condition(x)})`);
-		// recurring ones from the site ("Wiederkehrend"), e.g. "Marius · Mo, Mi · bis 21:00 · bis 13.09.27"
+			.map(x => `**${label(x.day)}:** ${x.people.join(', ')} (${condition(x)}${x.reason ? ` · ${x.reason}` : ''})`);
+		// recurring ones from the site ("Wiederkehrend"), e.g. "Marius: Mo, Mi · bis 21:00 · bis 13.09.27"
 		const rules = allAbsentRules().filter(r => !r.end || r.end >= today)
-			.map(r => `**${r.person}:** ${r.weekdays.map(d => SHORT_DAYS[d]).filter(Boolean).join(', ')} · ${condition(r)}${r.end ? ` · bis ${r.end.slice(8)}.${r.end.slice(5, 7)}.${r.end.slice(2, 4)}` : ''}`);
+			.map(r => `**${r.person}:** ${r.weekdays.map(d => SHORT_DAYS[d]).filter(Boolean).join(', ')} · ${condition(r)}${r.end ? ` · bis ${r.end.slice(8)}.${r.end.slice(5, 7)}.${r.end.slice(2, 4)}` : ''}${formatRuleSkip(r.skip, today)}`);
 		const text = [lines.length && `**Abwesend**\n${lines.join('\n')}`, rules.length && `**Wiederkehrend**\n${rules.join('\n')}`].filter(Boolean).join('\n\n');
 		await replyLong(interaction, text || 'Nobody is entered as away.');
+	},
+	async schichtplan(interaction, context) {
+		await interaction.reply({
+			...formatTrackedPlans(interaction.guildId, context?.hasMessageContent ?? false),
+			flags: MessageFlags.Ephemeral
+		});
 	}
 };
 
@@ -126,22 +266,25 @@ const dayOptions = [
 	{ name: 'day', description: 'heute, morgen or e.g. 24.10. (default: today)', type: Opt.String, max_length: 12 },
 	{ name: 'until_day', description: 'Last day, for several days', type: Opt.String, max_length: 12 }
 ];
-const personOption = { name: 'person', description: 'Who', type: Opt.String, required: true, autocomplete: true, max_length: 40 };
+const personOption = { name: 'person', description: 'Wer (leer = du selbst)', type: Opt.String, required: false, autocomplete: true, max_length: 40 };
 
 export default [{
 	data: {
 		name: 'abwesend', description: 'Planned absences on the schedule site',
 		options: [
 			{
-				name: 'add', description: 'Someone is away', type: Opt.Subcommand, options: [personOption, ...dayOptions,
+				name: 'add', description: 'Someone is away (or spontan da)', type: Opt.Subcommand, options: [personOption, ...dayOptions,
 					{ name: 'from_time', description: 'Only from this time on, e.g. 21:00', type: Opt.String, max_length: 10 },
-					{ name: 'until_time', description: 'Only until this time, e.g. 20:00', type: Opt.String, max_length: 10 }]
+					{ name: 'until_time', description: 'Only until this time, e.g. 20:00', type: Opt.String, max_length: 10 },
+					{ name: 'spontan', description: 'Spontan da (vielleicht, kein fester Ausfall)', type: Opt.Boolean },
+					{ name: 'grund', description: 'Kurzer Grund (optional, max. 60 Zeichen)', type: Opt.String, max_length: 60 }]
 			},
-			{ name: 'remove', description: 'Someone is there after all', type: Opt.Subcommand, options: [personOption, ...dayOptions] },
-			{ name: 'list', description: 'Who is away when', type: Opt.Subcommand }
+			{ name: 'remove', description: 'Someone is there after all (also skips a recurring rule day)', type: Opt.Subcommand, options: [personOption, ...dayOptions] },
+			{ name: 'list', description: 'Who is away when', type: Opt.Subcommand },
+			{ name: 'schichtplan', description: 'Verfolgte Schichtpläne anzeigen oder neu einlesen', type: Opt.Subcommand }
 		]
 	},
-	execute: interaction => handlers[interaction.options.getSubcommand()](interaction),
+	execute: (interaction, context) => handlers[interaction.options.getSubcommand()](interaction, context),
 	async autocomplete(interaction) {
 		const typed = String(interaction.options.getFocused() ?? '').toLowerCase();
 		const names = (await knownPeople()).filter(n => n.toLowerCase().includes(typed));

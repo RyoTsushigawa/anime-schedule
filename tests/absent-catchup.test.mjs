@@ -29,6 +29,6 @@ test('U39: the Abwesend tag on a set-out show explains who is away and why', asy
     assert.equal(box.hidden, true);
     await p.click(tag);
     assert.equal(box.hidden, false);
-    assert.match(box.textContent, /Um 20:00 fehlen: MaRyo \(ab 19:00\)\. Übrig: Belly\./);
+    assert.match(box.textContent, /Um 20:00 fehlen: MaRyo \(weg ab 19:00\)\. Übrig: Belly\./);
   } finally { p.close(); }
 });

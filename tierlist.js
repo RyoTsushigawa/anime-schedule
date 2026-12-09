@@ -1,5 +1,5 @@
 // Tier-Liste: sort a season's shows from the Guckplan into S–D. Personal and kept in this browser
-// (localStorage "tierlist:<tab>:<person>"); "Für Discord kopieren" shares it as text.
+// (localStorage "tierlist:<tab>:<person>"); "Für Discord kopieren" shares it as a picture.
 'use strict';
 const DEFAULT_TIERS = ['S','A','B','C','D'].map(id => ({ id, name:id }));
 const TIER_COLORS = ['#e5484d','#f0883e','#e2b93b','#46a758','#3e8ed0','#9566d9','#c0679d','#188c90','#b97740','#748096','#6b9b53','#8a74bf'];
@@ -62,7 +62,7 @@ function removeTierFromRanking(saved,id) {
 // Keep the sheet show as canonical when titles match, so existing rankings
 // and links don't change. AniList-only shows use stable media IDs.
 function seasonInfo(tab) {
-  const match=tab?.name?.match(/^Guckplan\s+(Winter|Frühling|Fruehling|Frühjahr|Sommer|Herbst)\s+(\d{4})/i);
+  const match=('Guckplan '+tabSeason(tab)).match(/^Guckplan\s+(Winter|Frühling|Fruehling|Frühjahr|Sommer|Herbst)\s+(\d{4})/i);
   if(!match)return null;
   const labels={winter:'WINTER',frühling:'SPRING',fruehling:'SPRING',frühjahr:'SPRING',sommer:'SUMMER',herbst:'FALL'};
   return {season:labels[match[1].toLowerCase()],year:Number(match[2])};
@@ -83,8 +83,11 @@ function seasonalAniMedia(entries, tab) {
     return [media];
   });
 }
+// a hidden row is only tidied out of the group plan: it still counts as watched when someone has more than
+// Nein/Default there (Ja, Allein, …); same rule in awards.js and tierlist.js
+const watchedShow = show => !show.hidden || Object.values(show.votes || {}).some(v => v && !/^(nein|default)$/i.test(String(v).trim()));
 function mergeSeasonalShows(planShows, media) {
-  const combined=planShows.filter(show=>!show.hidden).slice();
+  const combined=planShows.filter(watchedShow).slice();
   const normalized=new Map();
   for(const show of combined) for(const name of [show.romaji,show.english]){
     const key=norm(name);if(key&&!normalized.has(key))normalized.set(key,show);
@@ -113,9 +116,16 @@ function allTierShows() {
 }
 async function tierProfiles(){
   if(profileMappings)return profileMappings;
-  const response=await fetch('wrapped-profiles.json',{cache:'no-cache'});
-  if(!response.ok)throw Error('Gruppen-AniLists konnten nicht geladen werden.');
-  const defaults=await response.json();
+  let defaults=null;
+  if(typeof Identity!=='undefined'&&Identity.profiles){
+    const cached=await Identity.profiles;
+    if(cached&&Object.keys(cached).length)defaults=cached;
+  }
+  if(!defaults){
+    const response=await fetch('wrapped-profiles.json',{cache:'no-cache'});
+    if(!response.ok)throw Error('Gruppen-AniLists konnten nicht geladen werden.');
+    defaults=await response.json();
+  }
   let local={};try{local=JSON.parse(localStorage.getItem('wrappedProfiles')||'{}')||{};}catch{}
   const merged={...defaults,...local};
   profileMappings=Object.fromEntries(Object.entries(merged).map(([person,entries])=>[
@@ -187,13 +197,16 @@ function drawTierEditor(){
 }
 
 async function start() {
-  try { streams = await (await fetch('streams-de.json', { cache: 'no-cache' })).json(); } catch {}
-  try { tabs = await guckplanTabs(); } catch { tabs = []; }
-  if (!tabs.length) tabs = [FALLBACK_TAB];
+  const [streamData, tabList] = await Promise.all([
+    fetch('streams-de.json').then(r => r.ok ? r.json() : null).catch(() => null),
+    guckplanTabs().catch(() => []),
+  ]);
+  if (streamData) streams = streamData;
+  tabs = tabList.length ? tabList : [FALLBACK_TAB];
   const now = Date.now();
   const season = new URLSearchParams(location.search).get('season');
-  const current = tabs.find(tab=>tab.name.replace(/^Guckplan\s+/i,'')===season) || tabFor(tabs, now);
-  $('tierSeason').innerHTML = tabs.map(t => `<option value="${esc(t.gid)}"${t === current ? ' selected' : ''}>${esc(t.name.replace(/^Guckplan\s+/i, ''))}</option>`).join('');
+  const current = tabs.find(tab=>tabSeason(tab)===season) || tabFor(tabs, now);
+  $('tierSeason').innerHTML = tabs.map(t => `<option value="${esc(t.gid)}"${t === current ? ' selected' : ''}>${esc(tabSeason(t))}</option>`).join('');
   $('tierSeason').onchange = loadSeason;
   $('tierPerson').onchange = () => { try { localStorage.setItem('tierPerson', $('tierPerson').value); } catch {} picked=null;loadTiers();loadPersonAni(); };
   $('tierOwn').onchange = draw;
@@ -205,7 +218,7 @@ async function loadSeason() {
   aniExtraShows=[];aniOwnKeys=new Set();
   $('tierAniStatus').textContent='';
   $('tiers').innerHTML = `<div class="status">Lese ${esc(tab.name)}…</div>`;
-  try { sheet = await loadPlan(tab); }
+  try { sheet = await loadPlan(tab, false, { skipCatalog: true }); }
   catch (e) { $('tiers').innerHTML = `<div class="status">Der Guckplan konnte nicht gelesen werden (${esc(e.message)}).</div>`; return; }
   rememberColors([sheet]);
   const wanted = $('tierPerson').value || (() => { try { return localStorage.getItem('tierPerson') || localStorage.getItem('soloPerson'); } catch { return ''; } })() || DEFAULT_PERSON;
@@ -213,7 +226,7 @@ async function loadSeason() {
   picked=null;
   loadTiers();
   draw();
-  loadCovers(sheet.shows.filter(s => !s.hidden)).then(draw, () => {});
+  loadCovers(sheet.shows.filter(watchedShow)).then(draw, () => {});
   loadPersonAni();
 }
 // covers from AniList: known IDs from streams-de.json first, the rest by title search
@@ -238,8 +251,9 @@ async function loadCovers(shows) {
 function shownShows() {
   const visible = allTierShows();
   if (!$('tierOwn').checked) return visible;
-  const own = picks(sheet, $('tierPerson').value);
-  return visible.filter(s => own.has(s) || aniOwnKeys.has(keyOf(s)));
+  const person = $('tierPerson').value, own = picks(sheet, person);
+  // picks() is the group plan; your own Allein shows and hidden rows you watch belong on your list too
+  return visible.filter(s => own.has(s) || /^(ja|allein|vielleicht)$/i.test(String(s.votes?.[person] || '').trim()) || aniOwnKeys.has(keyOf(s)));
 }
 function draw() {
   if (!sheet) return;
@@ -250,7 +264,7 @@ function draw() {
   const tile = key => {
     const s = byKey.get(key), cover = covers.get(key);
     return `<button type="button" class="tier-item${picked === key ? ' picked' : ''}" draggable="true" data-key="${esc(key)}" title="${esc(titleOf(s))}">
-      ${cover ? `<img src="${esc(cover)}" alt="" loading="lazy" draggable="false">` : `<span class="tier-noimg">${esc(titleOf(s).slice(0, 2))}</span>`}
+      ${cover ? `<img src="${esc(cover)}" alt="" loading="lazy" draggable="false" crossorigin="anonymous">` : `<span class="tier-noimg">${esc(titleOf(s).slice(0, 2))}</span>`}
       <span class="tier-title">${esc(titleOf(s))}</span></button>`;
   };
   const row = (id,label,color) => `<section class="tier-row${id===POOL?' tier-pool':''}" data-tier="${esc(id)}" style="--tier:${color}">
@@ -328,15 +342,69 @@ $('tiers').addEventListener('drop', e => {
 $('tiers').addEventListener('dragend', () => { dragged = null; document.querySelectorAll('.tier-row.over, .tier-item.dragging').forEach(el => el.classList.remove('over', 'dragging')); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && picked) { picked = null; draw(); } });
 
+// "Für Discord kopieren": the ranked rows as a picture (covers, tier colours) on the clipboard, ready to paste;
+// where the browser can't put images there, the picture is downloaded instead
+const tierCover = src => new Promise(done => {
+  if (!src) return done(null);
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.onload = () => done(img); img.onerror = () => done(null); img.src = src;
+});
+async function tierPicture(rows, heading) {
+  const LABEL = 110, TILE_W = 76, TILE_H = 108, GAP = 6, PAD = 12, TOP = 52;
+  // at most 10 covers per line; narrower when no row needs that many (no empty space on the right)
+  const perRow = Math.min(10, Math.max(...rows.map(r => r.keys.length)));
+  const W = Math.max(560, PAD * 2 + LABEL + GAP + perRow * (TILE_W + GAP));
+  const heights = rows.map(r => Math.max(1, Math.ceil(r.keys.length / perRow)) * (TILE_H + GAP) + GAP);
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = W; c.height = TOP + heights.reduce((a, b) => a + b, 0) + (rows.length - 1) * 4 + PAD;
+  x.fillStyle = '#16171b'; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = '#e8e8ec'; x.font = '700 22px system-ui, sans-serif'; x.textBaseline = 'middle';
+  x.fillText(heading, PAD, TOP / 2);
+  const images = new Map(await Promise.all(rows.flatMap(r => r.keys).map(async k => [k, await tierCover(covers.get(k))])));
+  let y = TOP;
+  rows.forEach((r, i) => {
+    const h = heights[i];
+    x.fillStyle = '#22242a'; x.fillRect(PAD, y, W - PAD * 2, h);
+    x.fillStyle = r.color; x.fillRect(PAD, y, LABEL, h);
+    x.fillStyle = '#101114'; x.textAlign = 'center'; x.font = `800 ${r.name.length > 3 ? 18 : 34}px system-ui, sans-serif`;
+    x.fillText(r.name.length > 9 ? r.name.slice(0, 8) + '…' : r.name, PAD + LABEL / 2, y + h / 2, LABEL - 10);
+    x.textAlign = 'left';
+    r.keys.forEach((k, n) => {
+      const tx = PAD + LABEL + GAP + (n % perRow) * (TILE_W + GAP), ty = y + GAP + Math.floor(n / perRow) * (TILE_H + GAP), img = images.get(k);
+      if (img) x.drawImage(img, tx, ty, TILE_W, TILE_H);
+      else {
+        x.fillStyle = '#33363e'; x.fillRect(tx, ty, TILE_W, TILE_H);
+        x.fillStyle = '#e8e8ec'; x.font = '600 11px system-ui, sans-serif';
+        const words = r.titles[n].split(' '), lines = [];
+        for (const w of words) { const last = lines.at(-1); if (last && x.measureText(last + ' ' + w).width < TILE_W - 8) lines[lines.length - 1] = last + ' ' + w; else lines.push(w); }
+        lines.slice(0, 6).forEach((l, j) => x.fillText(l, tx + 4, ty + 12 + j * 14, TILE_W - 8));
+      }
+    });
+    y += h + 4;
+  });
+  return new Promise(done => c.toBlob(done, 'image/png'));
+}
 $('tierCopy').onclick = async () => {
   if (!state) return;
   const byKey = new Map(allTierShows().map(s => [keyOf(s), s]));
   const season = $('tierSeason').selectedOptions[0]?.textContent || '';
-  const lines = tiers.filter(t => state[t.id]?.some(k=>byKey.has(k))).map(t => `**${t.name}:** ${state[t.id].filter(k=>byKey.has(k)).map(k => titleOf(byKey.get(k))).join(', ')}`);
-  if (!lines.length) { notice('Noch nichts eingeordnet.'); return; }
-  const text = `Tier-Liste ${season} · ${$('tierPerson').value}\n${lines.join('\n')}`;
-  try { await navigator.clipboard.writeText(text); notice('Kopiert. Einfach in Discord einfügen.'); }
-  catch { notice('Kopieren ging nicht (der Browser hat es nicht erlaubt).'); }
+  const rows = tiers.map((t, i) => ({ name: t.name, color: TIER_COLORS[i], keys: (state[t.id] || []).filter(k => byKey.has(k)) }))
+    .filter(r => r.keys.length).map(r => ({ ...r, titles: r.keys.map(k => titleOf(byKey.get(k))) }));
+  if (!rows.length) { notice('Noch nichts eingeordnet.'); return; }
+  const heading = `Tier-Liste ${season} · ${$('tierPerson').value}`;
+  notice('Bild wird erstellt …');
+  // the promise goes into the ClipboardItem right away: Safari only allows the write within the tap
+  const picture = tierPicture(rows, heading);
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })]);
+    notice('Bild kopiert. Einfach in Discord einfügen (Strg+V).');
+  } catch {
+    const blob = await picture;
+    if (!blob) { notice('Das Bild ließ sich nicht erstellen.'); return; }
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: heading.replace(/[^\w\s.-]+/g, '').trim().replace(/\s+/g, '-') + '.png' });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    notice('Kopieren als Bild ging hier nicht: das Bild wurde heruntergeladen, in Discord einfach hochladen.');
+  }
 };
 let resetArmed = 0;
 $('tierReset').onclick = () => {

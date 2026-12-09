@@ -1,0 +1,111 @@
+'use strict';
+// Benachrichtigungen (the bell): the rules, without the page, so they can be tested. Everything comes from data
+// the site already has; nothing is guessed. Each notification has a stable id, so the dot on the bell only shows
+// what this browser hasn't opened yet. Reminders that should come back (gaps in the Guckplan, deadlines) get a
+// new id each day they are due.
+const NotifyCore = (() => {
+  const DEFAULTS = { on: { news: true, feature: true, gaps: true }, timing: {} };
+  // what can be switched on, in the order of the settings
+  const GROUPS = [
+    ['Allgemein', [['news', 'Ankündigungen'], ['feature', 'Neue Features']]],
+    ['Guckplan', [['gaps', 'Lücken in meiner Spalte (ab Season-Start)'], ['gapsEarly', 'Schon 3 Tage vor Season-Start erinnern']]],
+    ['Fristen', [['dl.draft', 'Anime Draft: Runde schließt'], ['dl.jar', 'Prediction Jar: Einsendeschluss'], ['dl.bets', 'Season-Wetten: Ende der ersten Woche'],
+      ['dl.awards', 'Awards: Abstimmung schließt'], ['dl.preview', 'Season Preview: Stimmen bringen Taler'], ['dl.boerse', 'Börse: Season-Ende (verkaufen oder ♥)']]],
+    ['Ergebnisse', [['draftResult', 'Draft: dein Pick nach jeder Runde'], ['boerse.orders', 'Börse: Limit-Order ausgeführt'], ['boerse.halted', 'Börse: eine deiner Aktien ausgesetzt'],
+      ['boerse.bets', 'Börse: Season-Wette ausgewertet'], ['boerse.season', 'Börse: dein Start in die neue Season'], ['board', 'Pinnwand: neue Notiz'], ['awards', 'Awards: Ergebnis aufgelöst']]],
+  ];
+  const TIMING = [['before', '1 Tag vorher'], ['day', 'am Tag'], ['both', 'beides']];
+  const DAY = 86400000;
+  const berlinDay = t => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date(t));
+  const fmt = t => new Date(t).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: 'numeric', month: 'short' });
+  function merge(saved) {
+    return { on: { ...DEFAULTS.on, ...(saved?.on || {}) }, timing: { ...(saved?.timing || {}) } };
+  }
+  const isOn = (prefs, key) => !!prefs.on[key];
+  // a deadline at an instant (a lock at midnight counts for the day before it): "before" is the day before that day,
+  // "day" is that day itself; nothing once it has passed
+  function due(deadline, timing = 'before', now = Date.now()) {
+    if (!(deadline > now)) return null;
+    const last = berlinDay(deadline - 1), today = berlinDay(now), eve = berlinDay(Date.parse(last + 'T12:00:00Z') - DAY);
+    if (today === last && timing !== 'before') return 'day';
+    if (today === eve && timing !== 'day') return 'before';
+    return null;
+  }
+  // a deadline notification, when it is switched on and due
+  function deadline(prefs, key, at, now, { title, text = '', link = '', id }) {
+    if (!isOn(prefs, key) || !at) return null;
+    const when = due(at, prefs.timing[key] || 'before', now);
+    if (!when) return null;
+    return { id: 'dl:' + id + ':' + berlinDay(now), cat: 'deadline', title, text: (when === 'day' ? 'Heute, ' : 'Morgen, ') + 'bis ' + fmt(at - 1) + ' 23:59.' + (text ? ' ' + text : ''), link };
+  }
+  // empty cells of one column in a plan (no Ja/Nein/Vielleicht/…): the shows still to decide on
+  function gaps(plan, column) {
+    if (!plan?.shows || !column || !(plan.columns || []).some(c => c.name === column && !c.hidden)) return [];
+    // (a bare number in the title column is the sheet's count row, not a show)
+    return plan.shows.filter(s => !s.hidden && !/^\d+$/.test(String(s.romaji).trim()) && !String(s.votes?.[column] ?? '').trim()).map(s => s.english || s.romaji);
+  }
+  function gapItem(prefs, { season, start, missing }, now) {
+    if (!isOn(prefs, 'gaps') || !missing?.length || !start) return null;
+    const from = start - (isOn(prefs, 'gapsEarly') ? 3 * DAY : 0);
+    if (now < from || now > start + 92 * DAY) return null;
+    return { id: 'gaps:' + season + ':' + berlinDay(now), cat: 'gaps', title: `Guckplan ${season}: ${missing.length} ${missing.length === 1 ? 'Serie' : 'Serien'} ohne Antwort`,
+      text: 'In deiner Spalte fehlt noch Ja, Nein oder Vielleicht bei ' + missing.slice(0, 3).join(', ') + (missing.length > 3 ? ' und weiteren.' : '.'), link: './?view=week' };
+  }
+  // all personal notifications from what the page could load (missing data: just fewer notifications)
+  function personal(prefs, d, now = Date.now()) {
+    const out = [], add = x => { if (x) out.push(x); };
+    const recent = (day, days) => day && Date.parse(day + 'T12:00:00Z') >= now - days * DAY;
+    add(gapItem(prefs, d.gaps || {}, now));
+    // deadlines
+    const draft = d.draft;
+    if (draft?.open && draft.locks?.length) {
+      const lock = draft.locks[draft.round - 1];
+      add(deadline(prefs, 'dl.draft', lock, now, { id: 'draft:' + draft.round, title: `Anime Draft: Runde ${draft.round} schließt`, link: 'season-club.html#draft',
+        text: draft.mine?.list?.length ? 'Deine Liste steht, du kannst sie noch ändern.' : 'Du hast noch keine Liste gespeichert.' }));
+    }
+    if (d.jar && d.nextStart && !(d.jar.submitted || []).includes(d.person))
+      add(deadline(prefs, 'dl.jar', d.nextStart, now, { id: 'jar:' + d.next, title: 'Prediction Jar: Einsendeschluss', link: 'season-club.html', text: 'Du hast noch nicht versiegelt.' }));
+    const betting = d.nextStocks?.betting;
+    if (betting?.open) add(deadline(prefs, 'dl.bets', Date.parse(betting.close), now, { id: 'bets:' + d.next, title: 'Season-Wetten schließen', link: 'season-club.html#wetten' }));
+    if (d.awards && !d.awards.closed && !(d.awards.voters || []).includes(d.person))
+      add(deadline(prefs, 'dl.awards', Date.parse(d.awards.closesAt), now, { id: 'awards:' + d.awards.season, title: 'Awards: Abstimmung schließt', link: 'awards.html', text: 'Du hast noch nicht abgestimmt.' }));
+    if (d.previewUntil) add(deadline(prefs, 'dl.preview', d.previewUntil, now, { id: 'preview:' + d.next, title: 'Season Preview: letzte Tage mit Taler', link: 'season-preview.html', text: 'Neue Stimmen bringen danach keine Taler mehr.' }));
+    const acc = d.stocks?.account;
+    if (acc && d.stocks.to) {
+      const keep = new Set(acc.collect || []), open = Object.entries(acc.holdings || {}).filter(([t, c]) => c > 0 && !keep.has(t)).length;
+      if (open) add(deadline(prefs, 'dl.boerse', Date.parse(d.stocks.to), now, { id: 'boerse:' + d.stocks.season, title: `Börse: ${d.stocks.season} endet`, link: 'boerse.html',
+        text: `${open} ${open === 1 ? 'Serie' : 'Serien'} noch im Depot: verkaufen, als ♥ behalten oder −10 % Rückkauf.` }));
+    }
+    // results and events
+    if (isOn(prefs, 'draftResult') && draft?.rounds?.length) {
+      const r = draft.rounds[draft.rounds.length - 1];
+      if (r.lockedAt >= now - 4 * DAY) {
+        const mine = r.picks.filter(p => p.person === d.person).map(p => d.title(p.id));
+        out.push({ id: 'draftres:' + d.next + ':' + r.round, cat: 'result', title: `Draft Runde ${r.round} ist ausgelost`, link: 'season-club.html#draft',
+          text: mine.length ? 'Dein Pick: ' + mine.join(', ') + '.' : 'Diesmal kein Pick für dich (gespart oder nichts mehr frei).' });
+      }
+    }
+    if (acc) {
+      if (isOn(prefs, 'boerse.orders')) for (const o of (acc.orderLog || []).filter(o => o.status === 'filled' && recent(o.day, 3)))
+        out.push({ id: 'order:' + o.id + ':' + o.day, cat: 'result', title: `Limit-Order ausgeführt: ${o.title}`, text: `${Math.abs(o.qty)}× zu ${o.price}.`, link: 'boerse.html' });
+      if (isOn(prefs, 'boerse.halted')) for (const t of (d.halted || []).filter(t => (acc.holdings || {})[t] > 0))
+        out.push({ id: 'halt:' + t + ':' + berlinDay(now), cat: 'result', title: `Börse: ${t} heute ausgesetzt`, text: 'Der Kurs ist um 7 % oder mehr gefallen; heute kein Handel mit dieser Aktie.', link: 'boerse.html' });
+      if (isOn(prefs, 'boerse.bets')) for (const b of (acc.bets || []).filter(b => b.type === 'score' && b.status !== 'open' && recent(b.settledDay, 4)))
+        out.push({ id: 'bet:' + b.id, cat: 'result', title: `Season-Wette ${b.status === 'won' ? 'gewonnen' : b.status === 'lost' ? 'verloren' : 'erstattet'}`,
+          text: (b.legs || []).map(l => l.title).join(', ') + (b.status === 'won' ? ` · +${b.payout} Taler` : ''), link: 'season-club.html#wetten' });
+    }
+    const fresh = d.currentStocks?.account;
+    if (isOn(prefs, 'boerse.season') && fresh?.carriedFrom && d.currentStocks.from && Date.parse(d.currentStocks.from) >= now - 21 * DAY)
+      out.push({ id: 'season:' + d.currentStocks.season, cat: 'result', title: `Börse: willkommen in ${d.currentStocks.season}`, link: 'boerse.html',
+        text: `1.000 Taler neu + ${fresh.carriedCash ?? fresh.carried} Übertrag aus ${fresh.carriedFrom}.` });
+    if (isOn(prefs, 'board')) for (const n of (d.board || []).filter(n => n.person !== d.person && Date.parse(n.at) >= now - 3 * DAY))
+      out.push({ id: 'board:' + n.id, cat: 'social', title: `Pinnwand: ${n.person}`, text: String(n.text || '').slice(0, 140), link: 'hub.html#board' });
+    if (isOn(prefs, 'awards') && d.lastAwards?.revealed && Date.parse(d.lastAwards.revealedAt) >= now - 7 * DAY)
+      out.push({ id: 'awardsres:' + d.lastAwards.season, cat: 'result', title: `Awards ${d.lastAwards.season} sind aufgelöst`, link: 'awards.html' });
+    return out;
+  }
+  // announcements by kind, as the person wants them
+  const curated = (prefs, items, canEdit) => items.filter(a => (a.audience !== 'editors' || canEdit) && isOn(prefs, a.kind === 'feature' ? 'feature' : 'news'));
+  return { DEFAULTS, GROUPS, TIMING, merge, due, gaps, gapItem, personal, curated, berlinDay };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = NotifyCore;

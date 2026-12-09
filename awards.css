@@ -78,6 +78,7 @@
 .awards-ceddl li button { padding: 0 .45rem; min-height: 0; }
 .awards-ceddl-add { display: flex; flex-wrap: wrap; gap: .4rem; }
 .awards-ceddl-add input { flex: 1 1 10rem; min-width: 0; }
+.awards-ceddl-add select { flex: 0 1 12rem; width: auto; min-width: 0; }
 /* the reveal show */
 .awards-show { padding: 1rem; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--card); margin-bottom: 1rem; }
 .awards-show h2 { margin: 0 0 .5rem; }

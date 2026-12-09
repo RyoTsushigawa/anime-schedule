@@ -21,7 +21,7 @@ const isStaff = (member, settings) =>
 function describeSettings(guild, s) {
 	return [
 		`**Staff role:** ${s.staffRoleId ? `<@&${s.staffRoleId}>` : 'none (only admins see tickets)'}`,
-		`**Category:** ${s.categoryId ? `<#${s.categoryId}>` : 'none (tickets go to the top of the channel list)'}`,
+		`**Category:** ${s.categoryId ? `<#${s.categoryId}>` : 'none yet (a "Support" category is used or created with the first ticket)'}`,
 		`**Log channel:** ${s.logChannelId ? `<#${s.logChannelId}>` : 'none (transcripts are not saved)'}`,
 		`**Ask what it's about first:** ${s.askReason === false ? 'no, the channel opens right away' : 'yes'}`
 	].join('\n');
@@ -53,16 +53,37 @@ async function openTicket(interaction, reason, context) {
 	}
 }
 
+// Where tickets go: the category chosen with /tickets settings; without one (or when it was deleted), a category
+// called "Support", found by name or created once, hidden from everyone but staff (each ticket has its own access).
+async function ticketCategory(guild, settings, client) {
+	if (settings.categoryId && guild.channels.cache.has(settings.categoryId)) return settings.categoryId;
+	let category = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name.toLowerCase() === 'support');
+	if (!category) category = await guild.channels.create({
+		name: 'Support',
+		type: ChannelType.GuildCategory,
+		permissionOverwrites: [
+			{ id: guild.id, deny: [Perm.ViewChannel] },
+			...(settings.staffRoleId ? [{ id: settings.staffRoleId, allow: [Perm.ViewChannel] }] : []),
+			{ id: client.user.id, allow: [Perm.ViewChannel, Perm.ManageChannels] }
+		]
+	}).catch(e => { console.error('Could not create the Support category:', e.message); return null; });
+	if (!category) return undefined;
+	settings.categoryId = category.id;
+	store.save();
+	return category.id;
+}
+
 async function createTicket(interaction, reason, { client }) {
 	const guild = interaction.guild;
 	const settings = settingsFor(guild.id);
 	await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+	const parent = await ticketCategory(guild, settings, client);
 
 	const allow = [Perm.ViewChannel, Perm.SendMessages, Perm.ReadMessageHistory, Perm.AttachFiles, Perm.EmbedLinks];
 	const channel = await guild.channels.create({
 		name: channelName(interaction.user.username),
 		type: ChannelType.GuildText,
-		parent: settings.categoryId && guild.channels.cache.has(settings.categoryId) ? settings.categoryId : undefined,
+		parent,
 		topic: `Support ticket for ${interaction.user.username}`,
 		permissionOverwrites: [
 			{ id: guild.id, deny: [Perm.ViewChannel] },

@@ -126,8 +126,7 @@ try {
 const place = JSON.parse(sessionStorage.getItem('resumePlace'));
 sessionStorage.removeItem('resumePlace');
 // U: back from a streaming service after the browser dropped the page: the same week, day and spot again
-const stream = !place && JSON.parse(sessionStorage.getItem('streamReturn'));
-sessionStorage.removeItem('streamReturn');
+let stream = null; try { stream = !place && JSON.parse(sessionStorage.getItem('streamReturn')); sessionStorage.removeItem('streamReturn'); } catch {}
 const back = place || (stream && Date.now() - stream.time < 4 * 3600000 && stream.view === 'week' && stream);
 if (back) { weekOffset = back.weekOffset; setRange(back.range); pickedDay = back.pickedDay; resumeY = back.y; }
 // the show that was opened: highlighted and in view, like a shared link (sharedShowKey)
@@ -227,7 +226,8 @@ const awayAt = (date, person, minute, show = '') => absencesForDay(date).some(x 
 && (!x.from || (minute != null && minute >= clockMinutes(x.from)))
 && (!x.until || (minute != null && minute < clockMinutes(x.until))))
 || (!!show && absentShows.some(x => x.day === date && x.person === person && x.show === show));
-const awayLabel = x => x.maybe ? 'spontan da' : x.from ? `ab ${x.from}` : x.until ? `bis ${x.until}` : 'ganztägig';
+// ab/bis read the wrong way round too easily: "weg ab 20:00" (from) and "da ab 21:00" (until)
+const awayLabel = x => x.maybe ? 'spontan da' : x.from ? `weg ab ${x.from}` : x.until ? `da ab ${x.until}` : 'ganztägig';
 // an absence's kind and its optional reason, e.g. "ganztägig · Urlaub": entries only group and match with the same
 const awayCond = x => [awayLabel(x), x.reason].filter(Boolean).join(' · ');
 // single episodes only: "Belly (teilweise)" (which ones: in the Abwesenheiten dialog)

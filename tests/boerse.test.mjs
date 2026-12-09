@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CASH, marketOpen, tradingWindow, priceOf, dropValue, fairValue, nextClose, noise, halted, trade, settle, accountValue, ranking, demandEffect } from '../boerse-core.mjs';
+import { CASH, marketOpen, tradingWindow, priceOf, dropValue, fairValue, nextClose, noise, halted, trade, settle, accountValue, ranking, demandEffect, betsLockedSum, betWindow, earlyFreezeDay, betLegOdds, betComboOdds, evaluateBetLeg } from '../boerse-core.mjs';
 import { seasonShows, updateSeason, closingDay } from '../tools/boerse-prices.mjs';
 // Anime-Börse: the daily market (prices from AniList and the group), trading rules like Wall Street
 
-test('trading runs from 14 days before the season starts until the next season starts', () => {
+test('trading runs from 14 days before the season starts until a week after the next season starts', () => {
   const at = iso => Date.parse(iso);
   assert.equal(tradingWindow('Winter 2027', at('2026-12-17T12:00:00Z')).open, false);
   assert.equal(tradingWindow('Winter 2027', at('2026-12-19T12:00:00Z')).open, true);
-  assert.equal(tradingWindow('Winter 2027', at('2027-03-30T12:00:00Z')).open, true);
-  assert.equal(tradingWindow('Winter 2027', at('2027-04-01T12:00:00Z')).open, false);
+  assert.equal(tradingWindow('Winter 2027', at('2027-04-07T12:00:00Z')).open, true);
+  assert.equal(tradingWindow('Winter 2027', at('2027-04-08T12:00:00Z')).open, false);
   assert.equal(tradingWindow('Herbst 2026', at('2026-11-13T12:00:00Z')).open, true);
   assert.equal(tradingWindow('Guckplan Herbst 2026'), null);
 });
@@ -57,6 +57,9 @@ test('trades: fee, T+1, short sales up to 1000 Taler, circuit breaker; value and
   assert.equal(a.holdings.B, -20);
   assert.throws(() => trade(a, { title: 'B', qty: -1, price: 50, today: '2027-01-04' }, prices), /1000 Taler/);
   assert.throws(() => trade(a, { title: 'A', qty: 1, price: 100, today: '2027-01-04', halt: true }, prices), /Circuit Breaker/);
+  // halted: selling shares you own still works, a short sale doesn't
+  assert.equal(trade(a, { title: 'A', qty: -1, price: 100, today: '2027-01-04', halt: true }, prices).holdings.A, 1);
+  assert.throws(() => trade(a, { title: 'B', qty: -1, price: 50, today: '2027-01-04', halt: true }, prices), /Circuit Breaker/);
   assert.throws(() => trade(a, { title: 'A', qty: 0, price: 100, today: '2027-01-04' }, prices), /Anzahl/);
   // short B falls to 30: the short gains
   const later = new Map([['A', 100], ['B', 30]]);
@@ -97,13 +100,13 @@ test('opening hours: 8:00 to 24:00 German time, summer and winter time', () => {
 });
 
 test('season borders are midnight German time, in summer time too', () => {
-  // Sommer 2027 starts 1 Jul 00:00 CEST = 30 Jun 22:00 UTC and ends 1 Oct 00:00 CEST
+  // Sommer 2027 starts 1 Jul 00:00 CEST = 30 Jun 22:00 UTC; trading ends a week after 1 Oct 00:00 CEST
   const w = tradingWindow('Sommer 2027', 0);
-  assert.equal(new Date(w.to).toISOString(), '2027-09-30T22:00:00.000Z');
+  assert.equal(new Date(w.to).toISOString(), '2027-10-07T22:00:00.000Z');
   assert.equal(new Date(w.from + 14 * 86400000).toISOString(), '2027-06-30T22:00:00.000Z');
-  // Herbst ends at New Year in winter time; Winter ends 1 Apr in summer time
-  assert.equal(new Date(tradingWindow('Herbst 2026', 0).to).toISOString(), '2026-12-31T23:00:00.000Z');
-  assert.equal(new Date(tradingWindow('Winter 2027', 0).to).toISOString(), '2027-03-31T22:00:00.000Z');
+  // Herbst trades until 8 Jan in winter time; Winter until 8 Apr in summer time
+  assert.equal(new Date(tradingWindow('Herbst 2026', 0).to).toISOString(), '2027-01-07T23:00:00.000Z');
+  assert.equal(new Date(tradingWindow('Winter 2027', 0).to).toISOString(), '2027-04-07T22:00:00.000Z');
 });
 
 test('the Sheet counts below the list ("Amount", services) are not shows; old number entries are removed', async () => {
@@ -159,3 +162,55 @@ test('the daily close applies the day\'s demand per show', async () => {
   assert.ok(Math.abs(ratio('Frieren') - 1.05) < 0.002, 'capped at +5 %');
   assert.ok(Math.abs(ratio('Dandadan') - 0.991) < 0.002, '-3 shares: -0.9 %');
 });
+
+test('betting helpers: both bets in week 1, 3-week freeze, odds, combo cap, leg evaluation, and locked stakes', () => {
+  assert.equal(earlyFreezeDay('Winter 2027'), '2027-01-22');
+  const pre = betWindow('Winter 2027', Date.parse('2026-11-29T12:00:00Z'));
+  assert.equal(pre.earlyOpen, true);
+  assert.equal(pre.open, true);
+  assert.equal(pre.frozen, false);
+  const week2 = betWindow('Winter 2027', Date.parse('2027-01-12T12:00:00Z'));
+  assert.equal(week2.earlyOpen, false);
+  assert.equal(week2.open, false, 'both bets close after the first week');
+  assert.equal(week2.frozen, false);
+  const week4 = betWindow('Winter 2027', Date.parse('2027-01-23T12:00:00Z'));
+  assert.equal(week4.earlyOpen, false);
+  assert.equal(week4.open, false);
+  assert.equal(week4.frozen, true);
+  assert.equal(betLegOdds({ kind: 'trend', pick: 'up_big' }), 3.2);
+  assert.equal(betLegOdds({ kind: 'over', target: 85 }), 4.0);
+  assert.equal(betLegOdds({ kind: 'under', target: 60 }), 3.4);
+  assert.equal(betLegOdds({ kind: 'over', target: 99 }), null);
+  assert.equal(betComboOdds([{ kind: 'trend', pick: 'up' }, { kind: 'over', target: 80 }]), 5.2);
+  assert.equal(betComboOdds([{ kind: 'over', target: 85 }, { kind: 'over', target: 85 }, { kind: 'over', target: 85 }]), 15, 'capped at 15x');
+  assert.equal(evaluateBetLeg({ kind: 'trend', pick: 'up_big' }, { startScore: 70, endScore: 73 }), 'won');
+  assert.equal(evaluateBetLeg({ kind: 'trend', pick: 'up_big' }, { startScore: 70, endScore: 72 }), 'lost');
+  assert.equal(evaluateBetLeg({ kind: 'trend', pick: 'flat' }, { startScore: 70, endScore: 71 }), 'won');
+  assert.equal(evaluateBetLeg({ kind: 'trend', pick: 'down_big' }, { startScore: 70, endScore: 67 }), 'won');
+  assert.equal(evaluateBetLeg({ kind: 'over', target: 80 }, { startScore: null, endScore: 80 }), 'won');
+  assert.equal(evaluateBetLeg({ kind: 'under', target: 70 }, { startScore: null, endScore: 69 }), 'won');
+  assert.equal(evaluateBetLeg({ kind: 'trend', pick: 'up' }, { startScore: null, endScore: 80 }), 'void');
+  assert.equal(evaluateBetLeg({ kind: 'over', target: 80 }, { startScore: 70, endScore: null }), 'void');
+  const acct = { cash: 700, bets: [{ status: 'open', stake: 200 }, { status: 'won', stake: 100 }] };
+  assert.equal(betsLockedSum(acct), 200);
+  assert.equal(accountValue(acct, new Map()), 900);
+});
+
+test('price job freezes earlyScore/startScore after 3 weeks (freezeDay) and keeps last known score', async () => {
+  const shows = [{ title: 'Alpha' }], freezeDay = '2027-01-22';
+  let s = await updateSeason(undefined, shows, '2027-01-05', { media: new Map([['Alpha', { id: 1, averageScore: 70, popularity: 500 }]]), ratings: new Map(), freezeDay });
+  assert.equal(s.shows.Alpha.earlyScore, undefined, 'not frozen before 3 weeks');
+  assert.equal(s.shows.Alpha.score, 70);
+  s = await updateSeason(s, shows, '2027-01-22', { media: new Map([['Alpha', { id: 1, averageScore: 75, popularity: 650 }]]), ratings: new Map(), freezeDay });
+  assert.equal(s.shows.Alpha.earlyScore, 75, 'frozen at 3 weeks');
+  assert.equal(s.shows.Alpha.startScore, 75);
+  assert.equal(s.shows.Alpha.earlyScoreDay, '2027-01-22');
+  assert.equal(s.shows.Alpha.score, 75);
+  s = await updateSeason(s, shows, '2027-02-20', { media: new Map([['Alpha', { id: 1, averageScore: 81, popularity: 800 }]]), ratings: new Map(), freezeDay });
+  assert.equal(s.shows.Alpha.earlyScore, 75, 'frozen 3-week score stays fixed');
+  assert.equal(s.shows.Alpha.startScore, 75);
+  assert.equal(s.shows.Alpha.score, 81);
+  s = await updateSeason(s, shows, '2027-02-21', { media: new Map([['Alpha', { id: 1, averageScore: null, popularity: 800 }]]), ratings: new Map(), freezeDay });
+  assert.equal(s.shows.Alpha.score, 81, 'last known score preserved when AniList omits it');
+});
+

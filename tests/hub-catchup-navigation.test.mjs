@@ -30,7 +30,7 @@ test('unknown query view does not override stored preference', async () => {
 
 test('Hub Catch-up destination requests supported view',()=>{
   const hub=readFileSync(new URL('../hub.js',import.meta.url),'utf8');
-  assert.match(hub,/\['catchup','Catch-up','\.\/\?view=catchup'\]/);
+  assert.match(hub,/header\('Catch-up','Nachholen →','\.\/\?view=catchup','catchup'\)/);
 });
 
 test('all Hub navigation back to the Plan explicitly opens the weekly view', () => {

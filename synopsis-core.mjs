@@ -4,13 +4,15 @@ import { hashSeed, shuffle } from './cover-core.mjs';
 export const BLACK = '▇▇▇';
 const COMMON = new Set(['the', 'and', 'with', 'from', 'season', 'part', 'cour', 'final', 'movie', 'shin', 'that', 'this', 'into', 'your', 'kara', 'wa', 'no', 'ni', 'wo', 'to', 'ga', 'de']);
 
-// Today's show and three other ones as choices, the same for everyone on that day
-export function dailyPuzzle(ids, day) {
+// Today's show and three other ones as choices, the same for everyone on that day. attempt: the next show in the
+// same order, when one has no usable description on AniList yet (everyone skips the same ones, so it stays shared)
+export function dailyPuzzle(ids, day, attempt = 0) {
   const pool = [...new Set(ids.map(Number).filter(n => Number.isInteger(n) && n > 0))].sort((a, b) => a - b);
-  if (pool.length < 4) return null;
-  const target = shuffle(pool, hashSeed(day + ':synopsis'))[0];
-  const decoys = shuffle(pool.filter(id => id !== target), hashSeed(day + ':synopsis:decoys')).slice(0, 3);
-  return { target, options: shuffle([target, ...decoys], hashSeed(day + ':synopsis:options')) };
+  if (pool.length < 4 || attempt >= pool.length) return null;
+  const target = shuffle(pool, hashSeed(day + ':synopsis'))[attempt];
+  const salt = attempt ? ':' + attempt : '';
+  const decoys = shuffle(pool.filter(id => id !== target), hashSeed(day + ':synopsis:decoys' + salt)).slice(0, 3);
+  return { target, options: shuffle([target, ...decoys], hashSeed(day + ':synopsis:options' + salt)) };
 }
 
 // AniList's description as plain text: no tags, no "(Source: …)" or "Note:" lines, at most ~650 characters

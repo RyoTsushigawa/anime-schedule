@@ -21,20 +21,25 @@ try {
 planUnavailable = JSON.parse(localStorage.getItem('planUnavailable')) || planUnavailable;
 planStarts = JSON.parse(localStorage.getItem('planStarts')) || { ...planStarts, standard: localStorage.getItem('planStart') || '19:00' };
 planBusy = JSON.parse(localStorage.getItem('planBusy'));
-planMoves = MOVE_COST[localStorage.getItem('planMoves')] !== undefined ? localStorage.getItem('planMoves') : planMoves;
-planFixed = JSON.parse(localStorage.getItem('planFixed')) || [];
-planBreaks = JSON.parse(localStorage.getItem('planBreaks')) || {};
-planUntil = JSON.parse(localStorage.getItem('planUntil')) || {};
+try {
+  const savedMoves = localStorage.getItem('planMoves');
+  if (MOVE_COST[savedMoves] !== undefined) planMoves = savedMoves;
+  planFixed = JSON.parse(localStorage.getItem('planFixed') || 'null') || [];
+  planBreaks = JSON.parse(localStorage.getItem('planBreaks') || 'null') || {};
+  planUntil = JSON.parse(localStorage.getItem('planUntil') || 'null') || {};
+} catch {}
 } catch {}
 const saveSettings = () => {
 try {
 localStorage.setItem('planUnavailable', JSON.stringify(planUnavailable));
 localStorage.setItem('planStarts', JSON.stringify(planStarts));
 localStorage.setItem('planBusy', JSON.stringify(planBusy || []));
-localStorage.setItem('planMoves', planMoves);
-localStorage.setItem('planFixed', JSON.stringify(planFixed));
-localStorage.setItem('planBreaks', JSON.stringify(planBreaks));
-localStorage.setItem('planUntil', JSON.stringify(planUntil));
+try {
+  localStorage.setItem('planMoves', planMoves);
+  localStorage.setItem('planFixed', JSON.stringify(planFixed));
+  localStorage.setItem('planBreaks', JSON.stringify(planBreaks));
+  localStorage.setItem('planUntil', JSON.stringify(planUntil));
+} catch {}
 } catch {}
 if (typeof markStale === 'function' && !keepFresh) markStale();
 };
@@ -55,11 +60,110 @@ try { planView = localStorage.getItem('planView') || planView; } catch {}
 let tabs = [];
 let streamsDe = null;
 let noticeTimer = null;
-function notice(text) {
-$('noticeText').textContent = text;
-$('notice').hidden = false;
-clearTimeout(noticeTimer);
-noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 3000);
+let noticeAutoHideMs = 0;
+let noticeHoverBound = false;
+function hideNotice() {
+ clearTimeout(noticeTimer);
+ noticeTimer = null;
+ noticeAutoHideMs = 0;
+ if ($('notice')) $('notice').hidden = true;
+ if ($('noticeSpinner')) $('noticeSpinner').hidden = true;
+ if ($('noticeActions')) { $('noticeActions').replaceChildren(); $('noticeActions').hidden = true; }
+}
+function scheduleNoticeHide(ms) {
+ clearTimeout(noticeTimer);
+ noticeAutoHideMs = ms > 0 ? ms : 0;
+ if (ms > 0) noticeTimer = setTimeout(hideNotice, ms);
+}
+function notice(text, ms = 3000, { busy = false, actions = [] } = {}) {
+ const box = $('notice');
+ if (box && !noticeHoverBound) {
+  noticeHoverBound = true;
+  box.addEventListener('pointerenter', () => clearTimeout(noticeTimer));
+  box.addEventListener('focusin', () => clearTimeout(noticeTimer));
+  box.addEventListener('pointerleave', () => { if (noticeAutoHideMs > 0 && !box.hidden) scheduleNoticeHide(Math.min(noticeAutoHideMs, 4000)); });
+ }
+ if ($('noticeSpinner')) $('noticeSpinner').hidden = !busy;
+ if ($('noticeText')) $('noticeText').textContent = text;
+ const actionBox = $('noticeActions');
+ if (actionBox) {
+  actionBox.replaceChildren();
+  for (const act of actions || []) {
+   if (!act?.label) continue;
+   if (act.href) {
+    const url = typeof safeUrl === 'function' ? safeUrl(act.href) : act.href;
+    if (!url || !/^https:\/\//i.test(url)) continue;
+    const link = document.createElement('a');
+    link.className = 'notice-action';
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = act.label;
+    actionBox.append(link);
+   } else if (typeof act.onClick === 'function') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'notice-action';
+    btn.textContent = act.label;
+    btn.onclick = () => { hideNotice(); act.onClick(); };
+    actionBox.append(btn);
+   }
+  }
+  actionBox.hidden = !actionBox.childElementCount;
+ }
+ if (box) box.hidden = false;
+ scheduleNoticeHide(ms);
+}
+function confirmDialog({ title, text, confirmLabel = 'Bestätigen' }) {
+ const dlg = $('planConfirmDlg');
+ if (!dlg || typeof dlg.showModal !== 'function') return Promise.resolve(confirm(`${title}\n\n${text}`));
+ if ($('planConfirmTitle')) $('planConfirmTitle').textContent = title;
+ if ($('planConfirmText')) $('planConfirmText').textContent = text;
+ if ($('planConfirmOk')) $('planConfirmOk').textContent = confirmLabel;
+ return new Promise(resolve => {
+  const onBackdrop = e => { if (e.target === dlg) dlg.close('cancel'); };
+  const onClose = () => {
+   dlg.removeEventListener('click', onBackdrop);
+   resolve(dlg.returnValue === 'ok');
+  };
+  dlg.addEventListener('click', onBackdrop);
+  dlg.addEventListener('close', onClose, { once: true });
+  dlg.returnValue = 'cancel';
+  dlg.showModal();
+ });
+}
+const nextPaint = () => new Promise(r => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => r()) : setTimeout(r, 0)));
+function setPlanActivity(active, text = '', progress = null) {
+ const box = $('planActivity');
+ if (!box) return;
+ if (!active) {
+  box.hidden = true;
+  box.classList.remove('determinate');
+  const bar = $('planActivityBar');
+  if (bar) bar.style.width = '';
+  return;
+ }
+ const label = $('planActivityText');
+ if (label && text) label.textContent = text;
+ const bar = $('planActivityBar');
+ if (typeof progress === 'number' && Number.isFinite(progress)) {
+  const pct = Math.max(0, Math.min(100, Math.round(progress * 100)));
+  box.classList.add('determinate');
+  if (bar) bar.style.width = pct + '%';
+ } else {
+  box.classList.remove('determinate');
+  if (bar) bar.style.width = '';
+ }
+ box.hidden = false;
+}
+function setButtonBusy(ids, busy) {
+ for (const id of ids) {
+  const el = $(id);
+  if (!el) continue;
+  el.disabled = !!busy;
+  if (busy) el.setAttribute('aria-busy', 'true');
+  else el.removeAttribute('aria-busy');
+ }
 }
 async function seasonListTabs() {
 const html = await sheetIndex();
@@ -600,7 +704,8 @@ const tab = tabs.find(t => t.gid === planTabGid) || tabs[0] || FALLBACK_TAB;
 planTabGid = tab.gid;
 if(!sharedPlan)try{sessionStorage.setItem('planner.seasonTab',String(tab.gid));}catch{}
 $('planSetup').innerHTML = '';
-$('planOut').innerHTML = `<div class="status">Lese ${esc(tab.name)} und suche die Release-Zeiten…</div>`;
+$('planOut').innerHTML = `<div class="status plan-busy" role="status" aria-busy="true"><div class="plan-busy-head"><span class="plan-spinner" aria-hidden="true"></span><span>Lese ${esc(tab.name)} und suche die Release-Zeiten…</span></div><span class="plan-indeterminate" aria-hidden="true"></span></div>`;
+setPlanActivity(true, `Lade ${tab.name} und Release-Zeiten …`);
 const appointmentRows = !planBusy ? seasonplanRows().catch(() => []) : null;
 const absenceSnapshot = loadPlannerAbsences();
 let data;
@@ -608,6 +713,7 @@ try {
 data = await plannerData(tab);
 } catch (e) {
 if(active()){
+ setPlanActivity(false);
  $('planOut').innerHTML = `<div class="status">Die Plandaten konnten nicht geladen werden (${esc(e.message)}). <button type="button" id="planRetry" class="pill">Erneut versuchen</button></div>`;
  $('planRetry').onclick=loadPlanner;
 }
@@ -640,7 +746,7 @@ $('planSetup').innerHTML = plannerSetup(data);
 $('tabName').textContent = planTest ? 'Testmodus · ausgedachte Stimmen, am Sheet ändert sich nichts' : 'Nur ein Vorschlag · am Guckplan ändert sich nichts';
 document.body.classList.toggle('plan-testing', planTest);
 bindPlannerSetup(data);
-if (planOutcome?.tab === tab.gid) showPlan(data, planOutcome.plan);
+if (planOutcome?.tab === tab.gid) { setPlanActivity(false); showPlan(data, planOutcome.plan); }
 else generatePlan(data, false, absenceSnapshot);
 }
 let planOpen = { avail: true };
@@ -816,7 +922,11 @@ row.querySelector('.busy-remove').onclick = () => { planBusy.splice(Number(row.d
 bindBusy();
 $('busyAdd').onclick = () => { planBusy.push({ person: EVERYONE, day: 0, from: '', to: '', note: '' }); changed(); redrawBusy(); };
 $('busyReload').onclick = async () => {
-try { planBusy = await seasonplanBusy(data); } catch { notice('Seasonpläne konnte nicht gelesen werden'); return; }
+setButtonBusy(['busyReload'], true);
+setPlanActivity(true, 'Lade Termine aus „Seasonpläne“ …');
+try { planBusy = await seasonplanBusy(data); }
+catch { notice('Seasonpläne konnte nicht gelesen werden'); return; }
+finally { setButtonBusy(['busyReload'], false); setPlanActivity(false); }
 changed();
 redrawBusy();
 notice('Termine aus Seasonpläne übernommen');
@@ -991,13 +1101,23 @@ async function plannerCalendar(data, snapshot) {
 async function generatePlan(data, focusResult = false, snapshot = null) {
 const out = $('planOut');
 if (!out||plannerRun) return;
-if (!data.shows.length) { out.innerHTML = (planTest ? testPanel(data) : '') + '<div class="status">In diesem Tab hat noch niemand eine Serie gewählt.</div>'; if (planTest) bindTestPanel(data); return; }
+if (!data.shows.length) {
+ setPlanActivity(false);
+ const emptyCopy = data.tab.list && !planTest
+  ? `<p class="plan-empty-actions"><button type="button" class="pill plan-go" id="planCreateFromCopyEmpty">Leeren Guckplan-Tab „Guckplan ${esc(tabSeason(data.tab))}“ erstellen (Kopie)</button></p>`
+  : '';
+ out.innerHTML = (planTest ? testPanel(data) : '') + '<div class="status">In diesem Tab hat noch niemand eine Serie gewählt.' + emptyCopy + '</div>';
+ if (planTest) bindTestPanel(data);
+ if ($('planCreateFromCopyEmpty')) $('planCreateFromCopyEmpty').onclick = () => createSheetTab(data, 'copy');
+ return;
+}
 const job={version:plannerLoadVersion,settings:plannerSettingsVersion,cancelled:false};
 const previous=planOutcome?.tab===data.tab.gid ? planOutcome.plan : null;
 const active=()=>plannerRun===job&&job.version===plannerLoadVersion;
 plannerRun=job;
 $('planSetup').inert=true;
-out.innerHTML = '<div class="status plan-busy"><b>Vorschlag wird berechnet</b><progress id="planProgress" aria-label="Planberechnung" max="100" value="0"></progress><button type="button" class="pill" id="planCancel">Abbrechen</button></div>';
+setPlanActivity(true, 'Vorschlag wird berechnet …', 0);
+out.innerHTML = '<div class="status plan-busy" role="status" aria-busy="true"><div class="plan-busy-head"><span class="plan-spinner" aria-hidden="true"></span><b>Vorschlag wird berechnet</b></div><div class="plan-progress-wrap"><progress id="planProgress" aria-label="Planberechnung" max="100" value="0"></progress><span id="planProgressPct" class="plan-progress-pct">0 %</span></div><button type="button" class="pill" id="planCancel">Abbrechen</button></div>';
 $('planCancel').onclick=()=>{job.cancelled=true;};
 if(focusResult)$('planCancel').focus();
 try {
@@ -1010,8 +1130,13 @@ try {
   return;
  }
  const preview={...data,...calendar};
- const plan=await findPlan(planContext(preview),f=>{if(active())$('planProgress').value=Math.round(f*100);},
-  ()=>active()&&!job.cancelled&&job.settings===plannerSettingsVersion);
+ const plan=await findPlan(planContext(preview),f=>{
+  if(!active())return;
+  const pct=Math.round(f*100);
+  if($('planProgress'))$('planProgress').value=pct;
+  if($('planProgressPct'))$('planProgressPct').textContent=pct+' %';
+  setPlanActivity(true,`Vorschlag wird berechnet · ${pct} %`,f);
+ },()=>active()&&!job.cancelled&&job.settings===plannerSettingsVersion);
  if(!active())return;
  if(!plan||job.cancelled||job.settings!==plannerSettingsVersion){
   if(previous)showPlan(data,previous);
@@ -1035,7 +1160,7 @@ try {
   notice('Der Vorschlag konnte nicht berechnet werden.');
  }
 }finally{
- if(active()){plannerRun=null;$('planSetup').inert=false;}
+ if(active()){plannerRun=null;$('planSetup').inert=false;setPlanActivity(false);}
 }
 }
 function showPlan(data, plan, keepDay = null) {
@@ -1050,7 +1175,8 @@ if (!base) compareWith = null;
 const now = base ? variantNow(ctx, decodePlan(data, base.days)) : currentPlan(ctx);
 const nowResult = planCost(now.days.map(day => day.map(slot => slot.shows)),
  { ...ctx, times: now.days.map(day => day.map(slot => slot.at)) }, true);
-const baseName = base ? base.name : 'Aktuell', baseShort = base ? 'Variante' : 'jetzt';
+// a vote list (Abstimmung) has no plan yet: its "now" is only the release times
+const baseName = base ? base.name : data.tab.list ? 'Release' : 'Aktuell', baseShort = base ? 'Variante' : data.tab.list ? 'Release' : 'jetzt';
 const endOf = days => Math.max(0, ...days.filter(Boolean));
 const ends = plan.map((slots, d) => slots.length ? planSlotTime(times[d], slots.length - 1) + SLOT_LENGTH : 0);
 const nowEnds = now.days.map(evening => evening.length ? evening[evening.length - 1].at + SLOT_LENGTH : 0);
@@ -1216,7 +1342,7 @@ const actions = `<div class="plan-actions plan-toolbar">
         <button id="planDense" aria-pressed="${planDense}"><b>Kompakte Ansicht</b><span aria-hidden="true">${planDense ? '✓' : ''}</span></button>
         <details class="plan-season-links"><summary>Diese Season öffnen</summary>${[
          ['wrapped.html','Wrapped'],['awards.html','Awards'],['tierlist.html','Tier-Liste'],['troddl.html','Troddl'],['boerse.html','Börse'],
-        ].map(([url,label])=>`<a href="${url}?season=${encodeURIComponent(data.tab.name.replace(/^Guckplan\s+/i,''))}">${label}</a>`).join('')}</details>
+        ].map(([url,label])=>`<a href="${url}?season=${encodeURIComponent(tabSeason(data.tab))}">${label}</a>`).join('')}</details>
         <div class="plan-menu-label">Varianten${variants.length ? ` · ${variants.length}` : ''}</div>
         <button id="planVariantSave"><b>Diesen Vorschlag speichern</b><small>Als „Variante ${variants.length + 1}“, mit allen Änderungen von Hand</small></button>
         ${base ? '<button data-variant-compare=""><b>Wieder mit dem Guckplan vergleichen</b></button>' : ''}
@@ -1224,6 +1350,8 @@ const actions = `<div class="plan-actions plan-toolbar">
       </div></div>
     ${planTest ? '<button class="pill" disabled title="Im Testmodus gesperrt: die Stimmen sind ausgedacht">Übernehmen gesperrt</button>' : ''}<div class="plan-export"${planTest ? ' hidden' : ''}><button id="planExport" class="pill plan-go" aria-haspopup="true" aria-expanded="false" aria-controls="planExportMenu">Übernehmen <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div id="planExportMenu" class="popover plan-export-menu" hidden>
+        <button id="planCreateFromPlan"><b>Neuen Guckplan-Tab aus Vorschlag erstellen</b><small>Erstellt direkt „Guckplan ${esc(tabSeason(data.tab))}“ im Google Sheet</small></button>
+        <button id="planCreateFromCopy"><b>Leeren Guckplan-Tab erstellen (Kopie)</b><small>Kopiert „${esc(tabSeason(data.tab))}“ 1:1 als neuen Guckplan-Tab</small></button>
         <button id="planSheet"><b>Für den Season-Helfer kopieren</b><small>Im Sheet: Season-Helfer → „3. Watch-Plan einfügen“, dann einfügen</small></button>
         <button id="planXlsx"><b>Als .xlsx herunterladen</b><small>Im Sheet: Datei → Importieren → „Neue Tabellenblätter einfügen“</small></button>
         <button id="planLink"><b>Als Link kopieren</b><small>Wer ihn öffnet, sieht genau diesen Vorschlag (auch die Startzeiten)</small></button>
@@ -1344,6 +1472,8 @@ for (const button of $('planOut').querySelectorAll('[data-plan-fix]'))
 const menu = $('planExportMenu'), toggle = open => { menu.hidden = !open; $('planExport').setAttribute('aria-expanded', open); };
 $('planExport').onclick = () => toggle(menu.hidden);
 menu.onclick = () => toggle(false);
+$('planCreateFromPlan').onclick = () => createSheetTab(data, 'plan', plan, times);
+$('planCreateFromCopy').onclick = () => createSheetTab(data, 'copy');
 $('planCopy').onclick = () => copyPlan(data, plan, times);
 $('planXlsx').onclick = () => downloadXlsx(data, plan, times);
 $('planSheet').onclick = () => copyForSheet(data, plan, times);
@@ -1622,7 +1752,11 @@ if (!placed.has(r)) rows.push({ s: { row: r, mal: '' }, tag: r.tag, time: r.time
 const title = data.tab.list ? `Guckplan ${data.tab.name}` : data.tab.name;
 return { title, columns, people, rows };
 }
-function downloadXlsx(data, plan, times) {
+async function downloadXlsx(data, plan, times) {
+setButtonBusy(['planExport'], true);
+setPlanActivity(true, 'Erstelle .xlsx-Datei …');
+try {
+await nextPaint();
 const { title, columns, people, rows } = guckplanRows(data, plan, times);
 const blob = xlsxBlob({
 name: `${title} Vorschlag`,
@@ -1644,8 +1778,16 @@ a.click();
 a.remove();
 setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 notice('Heruntergeladen. Im Sheet: Datei → Importieren → Hochladen → „Neue Tabellenblätter einfügen“');
+} finally {
+setButtonBusy(['planExport'], false);
+setPlanActivity(false);
+}
 }
 async function copyForSheet(data, plan, times) {
+setButtonBusy(['planExport'], true);
+setPlanActivity(true, 'Bereite Daten für den Season-Helfer vor …');
+try {
+await nextPaint();
 const { title, people, rows } = guckplanRows(data, plan, times);
 const code = 'GUCKPLAN1:' + JSON.stringify({
 name: `${title} Vorschlag`, people,
@@ -1653,12 +1795,130 @@ rows: rows.map(({ s, tag, time, slot, votes, hidden }) => [s.row.sort || '', slo
 s.row.english || s.row.romaji, s.mal || '', s.row.start || '', s.row.wo || '', tag || '', time || '', hidden ? 1 : 0,
 ...people.map(p => votes[p] || '')]),
 });
-try {
 await navigator.clipboard.writeText(code);
 notice('Plan-Code kopiert. Im Sheet: Season-Helfer → „3. Watch-Plan einfügen“ und einfügen');
 } catch {
 notice('Kopieren ging nicht (der Browser hat es nicht erlaubt)');
+} finally {
+setButtonBusy(['planExport'], false);
+setPlanActivity(false);
 }
+}
+let planCreatingTab = false;
+async function createSheetTab(data, mode, plan = null, times = null) {
+ if (planCreatingTab) return;
+ const season = tabSeason(data.tab);
+ if (!/^(Winter|Frühling|Sommer|Herbst)\s+20\d{2}$/i.test(season)) {
+  notice('Für diesen Tab ist keine eindeutige Season erkennbar.', 5000);
+  return;
+ }
+ if (typeof Identity !== 'undefined' && Identity.ready) await Identity.ready;
+ const code = typeof savedGroupCode === 'function' ? savedGroupCode() : '';
+ if (!code) {
+  notice('Gruppencode fehlt auf diesem Gerät (einmal in der Season Preview eingeben).', 6000);
+  return;
+ }
+ if (typeof Identity === 'undefined' || !Identity.canAct('Ryo')) {
+  notice('Nur Ryo kann neue Guckplan-Tabs direkt erstellen (auf der Hauptseite mit AniList/MAL anmelden).', 6000);
+  return;
+ }
+ const api = typeof votesApi === 'function' ? await votesApi() : '';
+ if (!api) {
+  notice('Google-Sheets-Verbindung ist noch nicht eingerichtet.', 5000);
+  return;
+ }
+ const question = mode === 'plan'
+  ? `Neuen Tab „Guckplan ${season}“ aus diesem Vorschlag direkt im Google Sheet erstellen?`
+  : `Neuen Tab „Guckplan ${season}“ als 1:1-Kopie der Liste „${season}“ direkt im Google Sheet erstellen?`;
+ if (!confirm(question)) return;
+ const payload = { mode, season, sourceGid: data.tab.gid, asProposal: false };
+ if (mode === 'plan') {
+  const built = guckplanRows(data, plan, times);
+  payload.people = built.people;
+  payload.rows = built.rows.map(({ s, tag, time, slot, votes, hidden }) => ({
+   sort: s.row.sort || '',
+   slot: slot === '' || slot === null || slot === undefined ? '' : String(slot),
+   romaji: s.row.romaji || s.row.english || '',
+   english: s.row.english || s.row.romaji || '',
+   mal: s.mal || '',
+   start: s.row.start || '',
+   wo: s.row.wo || '',
+   tag: tag || '',
+   time: time || '',
+   hidden: !!hidden,
+   votes,
+  }));
+ }
+ const send = async body => {
+  const res = await fetch(api + '/planner/create-tab', {
+   method: 'POST',
+   headers: { 'Content-Type': 'application/json', 'X-Group-Code': code, ...Identity.headers('Ryo') },
+   body: JSON.stringify(body),
+  });
+  const out = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, out };
+ };
+ planCreatingTab = true;
+ setButtonBusy(['planExport', 'planCreateFromCopyEmpty'], true);
+ setPlanActivity(true, `Synchronisiere „Guckplan ${season}“ mit Google Sheets …`);
+ notice('Erstelle Guckplan-Tab im Google Sheet …', 0, { busy: true });
+ try {
+  let reply = await send(payload);
+  if (reply.status === 409 && reply.out?.exists) {
+   const existingName = reply.out.title || `Guckplan ${season}`;
+   setPlanActivity(false);
+   hideNotice();
+   const proceed = await confirmDialog({
+    title: `„${existingName}“ existiert schon`,
+    text: `Dieser Tab ist im Google Sheet bereits vorhanden. Stattdessen einen neuen Tab „Guckplan ${season} Vorschlag“ erstellen? Der bestehende Guckplan bleibt unverändert.`,
+    confirmLabel: 'Vorschlag-Tab erstellen',
+   });
+   if (!proceed) {
+    notice('Abgebrochen – bestehender Guckplan blieb unverändert.', 4000);
+    return;
+   }
+   setPlanActivity(true, `Erstelle „Guckplan ${season} Vorschlag“ im Google Sheet …`);
+   notice('Erstelle Vorschlag-Tab im Google Sheet …', 0, { busy: true });
+   reply = await send({ ...payload, asProposal: true });
+  }
+  if (!reply.ok) {
+   notice(reply.out?.error || `Guckplan-Tab konnte nicht erstellt werden (HTTP ${reply.status}).`, 6000);
+   return;
+  }
+  setPlanActivity(true, 'Aktualisiere Tab-Liste …');
+  if (typeof invalidatePlanCache === 'function') invalidatePlanCache();
+  sheetCache.clear();
+  try {
+   const [guckplans, lists] = await Promise.all([guckplanTabs({ fresh: true }), seasonListTabs().catch(() => [])]);
+   tabs = [...guckplans, ...lists];
+   const select = $('planTab');
+   if (select) {
+    select.innerHTML = (tabs.length ? tabs : [FALLBACK_TAB]).map(t =>
+     `<option value="${esc(t.gid)}"${t.gid === data.tab.gid ? ' selected' : ''}>${esc(t.name)}${t.list ? ' (Abstimmung)' : ''}</option>`).join('');
+   }
+  } catch {}
+  const createdGid = reply.out?.sheetId != null ? String(reply.out.sheetId) : '';
+  const actions = [];
+  if (reply.out?.url) actions.push({ label: 'Im Sheet öffnen', href: reply.out.url });
+  if (createdGid && tabs.some(t => String(t.gid) === createdGid)) {
+   actions.push({
+    label: 'Im Planer öffnen',
+    onClick: () => {
+     planTabGid = createdGid;
+     try { sessionStorage.setItem('planner.seasonTab', createdGid); } catch {}
+     if ($('planTab')) $('planTab').value = createdGid;
+     loadPlanner();
+    },
+   });
+  }
+  notice(`„${reply.out.title}“ wurde im Google Sheet erstellt.`, actions.length ? 12000 : 7000, { actions });
+ } catch {
+  notice('Google Sheet konnte gerade nicht erreicht werden.', 6000);
+ } finally {
+  planCreatingTab = false;
+  setButtonBusy(['planExport', 'planCreateFromCopyEmpty'], false);
+  setPlanActivity(false);
+ }
 }
 loadPlanner();
 

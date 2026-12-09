@@ -18,10 +18,10 @@ test('main header exposes Games, with More and existing Settings (Zeitplan is th
 test('More keeps all planning, recap and extra links; Games only as the phone entry',()=>{
  assert.ok(menu,'More menu exists');
  const headings=[...menu.matchAll(/<h3 class="misc-section-title">([^<]+)<\/h3>/g)].map(m=>m[1]);
- assert.deepEqual(headings,['Season','Spaß','Sonstiges']);
+ assert.deepEqual(headings,['Season','Taler &amp; Profil','Sonstiges']);
  const hrefs=[...menu.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]);
  assert.deepEqual(hrefs,[
-  'games.html','season-preview.html','planner.html','wrapped.html','awards.html','tierlist.html','boerse.html','troddl.html','advent.html','season-club.html','museum.html','masterset/','scout.html','https://mcdelivery.de/'
+  'games.html','season-preview.html','planner.html','awards.html','tierlist.html','wrapped.html','boerse.html','shop.html','profil.html','troddl.html','season-club.html','museum.html','advent.html','scout.html','https://mcdelivery.de/'
  ]);
  // Games sits in More only for phones (its header icon is hidden there); on desktop the entry is hidden
  assert.match(menu,/<div class="misc-grid misc-phone-only"><a href="games.html"/);
@@ -44,5 +44,10 @@ test('compact navigation preserves mobile controls and accessible menu focus',()
  assert.match(css,/@media\s*\(max-width:\s*560px\)/);
  assert.match(css,/body\.searching \.header-primary\s*\{\s*display:\s*none;?\s*\}/);
  assert.match(css,/\.misc-menu\.site-tools\s*\{[^}]*overflow:\s*auto/);
+ assert.match(css,/\.misc-menu\.site-tools\s*\{[^}]*flex-wrap:\s*nowrap/);
  assert.match(css,/\.misc-menu \.misc-section-title/);
+ assert.match(menu,/id="siteFeatureCount"/);
+ assert.match(menu,/id="miscNotesButton"/);
+ assert.match(menu,/id="clearMiscNotifications"/);
 });
+

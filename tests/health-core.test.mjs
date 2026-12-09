@@ -72,6 +72,55 @@ test('every job in the list exists and can be started by hand', async () => {
   for (const job of HealthCore.JOBS) {
     const yml = readFileSync(new URL('../.github/workflows/' + job.file, import.meta.url), 'utf8');
     assert.match(yml, /workflow_dispatch/, job.file);
-    assert.match(yml, /schedule:/, job.file);
+    // runs on its own: GitHub's timer or the Cloudflare helper's morning signal
+    assert.match(yml, /schedule:|repository_dispatch:/, job.file);
   }
+});
+
+test('data files: the LiveChart status also counts the PC run\'s stamp, and the next season needs the whole catalog', () => {
+  const live = HealthCore.DATA.find(d => d.id === 'data:livechart');
+  const input = json => HealthCore.dataInput(live, json);
+  // the Sunday PC run writes only "generated"; the twice-daily run adds "statusUpdated": the newer one counts
+  assert.equal(HealthCore.dataState(live, input({ generated: at(20) }), NOW).level, 'ok');
+  assert.match(HealthCore.dataState(live, input({ generated: at(100), statusUpdated: at(5) }), NOW).text, /vor 5 Std\./);
+  assert.match(HealthCore.dataState(live, input({ generated: at(5), statusUpdated: at(100) }), NOW).text, /vor 5 Std\./);
+  assert.equal(HealthCore.dataState(live, input(null), NOW).level, 'warn');
+  const wo = HealthCore.DATA.find(d => d.id === 'data:season-wo');
+  const catalog = { generated: at(20), seasons: { 'fall-2026': [], 'winter-2027': [{ wo: 'C', woChecked: at(3) }, {}] } };
+  const s = HealthCore.dataState(wo, HealthCore.dataInput(wo, catalog), NOW);
+  assert.match(s.text, /^winter 2027: 1\/2 mit genutztem Dienst · 0 ohne · 1 ungeprüft/);
+  // the PC run checked both, seasons.json lost one: says "fehlen", not "ungeprüft"
+  const pc = { pcRefresh: { upcomingSeason: { key: 'winter-2027', shows: 2, checked: 2 } } };
+  const lost = HealthCore.dataState(wo, HealthCore.dataInput(wo, catalog, pc), NOW);
+  assert.match(lost.text, /1 fehlen \(der PC-Lauf hatte 2 geprüft\)/);
+  assert.match(lost.why, /beim Speichern verloren/);
+  // the next season is only read in the current season's last month: before that, no list is fine
+  const early = Date.parse('2027-01-10T12:00:00Z'), fallOnly = { generated: at(20), seasons: { 'winter-2027': [] } };
+  assert.equal(HealthCore.dataState(wo, HealthCore.dataInput(wo, fallOnly), early).level, 'ok');
+  assert.equal(HealthCore.dataState(wo, HealthCore.dataInput(wo, fallOnly), Date.parse('2027-03-10T12:00:00Z')).level, 'warn');
+  const seasons = HealthCore.DATA.find(d => d.id === 'data:seasons');
+  assert.equal(HealthCore.dataInput(seasons, catalog), catalog.generated, 'plain entries still get only their stamp');
+});
+
+test('next season Guckplan tab: checked from mid-December, ok once the nightly copy found it', () => {
+  const late = Date.parse('2026-12-20T12:00:00Z');
+  assert.equal(HealthCore.nextSeasonKey(late), 'winter-2027');
+  assert.equal(HealthCore.nextSeasonKey(Date.parse('2026-04-02T12:00:00Z')), 'summer-2026');
+  assert.equal(HealthCore.planState(null, Date.parse('2026-12-03T12:00:00Z')).level, 'ok');
+  const missing = HealthCore.planState({ plan: null }, late);
+  assert.equal(missing.level, 'warn');
+  assert.match(missing.why, /Guckplan Winter 2027/);
+  assert.equal(HealthCore.planState({ plan: { source: 'list', tab: 'Liste Winter 2027' } }, late).level, 'warn', 'the vote list alone is not the plan');
+  assert.equal(HealthCore.planState({ plan: { source: 'plan', tab: 'Guckplan Winter 2027' } }, late).level, 'ok');
+});
+
+test('bot update: warns when the bot PC has not fetched the release two hours after publishing', () => {
+  const now = Date.parse('2026-12-03T12:00:00Z');
+  const release = (count, hours) => ({ assets: [{ name: 'bot-update.json', download_count: 0 }, { name: 'bot-update-8.6.0.zip', download_count: count, updated_at: new Date(now - hours * 3600000).toISOString() }] });
+  assert.equal(HealthCore.botState(release(1, 30), now).text, 'v8.6.0 geholt');
+  assert.equal(HealthCore.botState(release(0, 1), now).level, 'ok');
+  const stuck = HealthCore.botState(release(0, 5), now);
+  assert.equal(stuck.level, 'warn');
+  assert.match(stuck.why, /auto-update\.sh/);
+  assert.equal(HealthCore.botState(null, now).level, 'ok', 'an unreadable release is no alarm');
 });

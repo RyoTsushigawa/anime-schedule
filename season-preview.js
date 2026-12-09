@@ -14,12 +14,28 @@ const pendingVotes = new Map(); // show key → the choice being saved (shown ri
 const checkedNewTitles = new Map();
 const voteFeedback = new Map();
 const voteFeedbackKey = (gid,key,person)=>gid+'|'+key+'|'+person;
+function retryState(msg,retry) {
+ const box=pv('previewStatus');
+ box.replaceChildren(document.createTextNode(msg+' '));
+ const button=document.createElement('button');
+ button.type='button';button.className='pill';button.textContent='Erneut versuchen';
+ button.addEventListener('click',retry,{once:true});
+ box.append(button);box.hidden=false;
+}
 // U42: a vote that didn't reach the Sheet stays on its card as a draft (also after a reload) until it's sent
 const draftKey=(gid,key,person)=>'previewVoteDraft:'+gid+'|'+key+'|'+person;
 const voteDraft=(gid,key,person)=>{try{return localStorage.getItem(draftKey(gid,key,person))||'';}catch{return '';}};
 const setDraft=(gid,key,person,choice)=>{try{choice?localStorage.setItem(draftKey(gid,key,person),choice):localStorage.removeItem(draftKey(gid,key,person));}catch{}};
 // U27: after a vote, a pill to the next show this voter hasn't voted on
 let nextOpen='';
+function retryState(msg,retry) {
+ const box=pv('previewStatus');
+ box.replaceChildren(document.createTextNode(msg+' '));
+ const button=document.createElement('button');
+ button.type='button';button.className='pill';button.textContent='Erneut versuchen';
+ button.addEventListener('click',retry,{once:true});
+ box.append(button);box.hidden=false;
+}
 function state(msg) {pv('previewStatus').textContent=msg;pv('previewStatus').hidden=!msg;}
 function seasonKey(tab){const m=tab?.name.match(PV_SEASONS);if(!m)return '';const name={winter:'winter','frühling':'spring',sommer:'summer',herbst:'fall'}[m[1].toLowerCase()];return name+'-'+m[2];}
 function parseSeasonRows(rows, updatePeople=true){
@@ -268,9 +284,15 @@ async function sequelGraph(tab,items){
  return sequelGraphs.get(tab.gid);
 }
 async function sequelStatuses(person){
- if(!sequelProfiles)sequelProfiles=fetch('wrapped-profiles.json',{cache:'no-cache'})
-  .then(r=>{if(!r.ok)throw Error('Profile nicht verfügbar');return r.json();})
-  .catch(error=>{sequelProfiles=null;throw error;});
+ if(!sequelProfiles)sequelProfiles=(async()=>{
+  if(typeof Identity!=='undefined'&&Identity.profiles){
+   const cached=await Identity.profiles;
+   if(cached&&Object.keys(cached).length)return cached;
+  }
+  const r=await fetch('wrapped-profiles.json',{cache:'no-cache'});
+  if(!r.ok)throw Error('Profile nicht verfügbar');
+  return r.json();
+ })().catch(error=>{sequelProfiles=null;throw error;});
  const profiles=await sequelProfiles;
  const accounts=(Object.entries(profiles).find(([name])=>name.toLowerCase()===person.toLowerCase())?.[1]||[])
   .filter(a=>a.provider==='anilist'&&clean(a.name)).map(a=>a.name);
@@ -354,7 +376,7 @@ async function loadSlotCheck(){
  if(now<begins-SLOT_WINDOW||now>begins+SLOT_WINDOW)return;
  try{
   const plan=(await guckplanTabs()).find(t=>t.name.replace(/^Guckplan\s+/i,'').toLowerCase()===tab.name.toLowerCase());
-  const planned=plan?(await loadPlan(plan)).shows:[];
+  const planned=plan?(await loadPlan(plan,false,{skipCatalog:true,skipColors:true})).shows:[];
   if(current!==tab)return;
   const slots=new Map(planned.flatMap(p=>[[norm(p.romaji),p],...(p.english?[[norm(p.english),p]]:[])]));
   const yes=s=>s.votes.filter(v=>/^ja$/i.test(v.value)).reduce((n,v)=>n+(v.name==='MaRyo'?2:1),0); // MaRyo: two people, one column
@@ -701,7 +723,7 @@ async function selectSeason(gid){
  }catch(e){
   if(request!==seasonRequest)return;
   shows=[];pv('previewList').replaceChildren();
-  state(failText(e,'Season konnte nicht geladen werden'));
+  retryState(failText(e,'Season konnte nicht geladen werden'),()=>selectSeason(gid));
  }
 }
 async function start(){
@@ -732,7 +754,7 @@ async function start(){
   loadSequelSuggestions();
   loadTroddlHints();
   sel.addEventListener('change',()=>selectSeason(sel.value));
- }catch(e){state(failText(e,'Season-Listen sind gerade nicht verfügbar'));}
+ }catch(e){retryState(failText(e,'Season-Listen sind gerade nicht verfügbar'),()=>location.reload());}
 }
 pv('previewSearch').addEventListener('input',()=>{if(current)render();});
 pv('previewStarts').addEventListener('click',e=>{

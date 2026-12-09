@@ -118,6 +118,7 @@ test('canceling a rerun restores the previous proposal and unlocks the settings'
    let plannerRun=null, plannerLoadVersion=1, plannerSettingsVersion=1;
    const planContext=data=>data;
    const plannerCalendar=async()=>({});
+   const setPlanActivity=()=>{};
    function showPlan(data, plan) { globalThis.restored=plan===previous; }
    const findPlan=async (ctx, progress, active)=>{await Promise.resolve(); return active()?[[1]]:null;};
    async ${section('generatePlan', 'showPlan')}
@@ -142,6 +143,7 @@ test('planner starts with one schedule column and keeps rules, comparison, and s
    const parseTime=value=>/^[0-9]{2}:[0-9]{2}$/.test(value)?value.split(':').map(Number):null;
    const fetch=async()=>({json:async()=>({})});
    const guckplanTabs=async()=>[], sheetIndex=async()=>'';
+   const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
    ${source.replace(/\nloadPlanner\(\);\s*$/, '')}
    const fixture={tab:{gid:'1',name:'Guckplan Winter 2027'},people:['Belly','Rei'],shows:[
     {title:'Release',sheetTitle:'Release',people:['Belly'],mask:1,release:{day:1,min:1200},current:{day:2,min:1140,slot:1}},

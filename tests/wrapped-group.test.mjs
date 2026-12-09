@@ -24,15 +24,15 @@ test('Awards winners: points 12/10/8, ties by more 12s',()=>{
 test('group: the Börse ranking and the Anime der Season',async()=>{
  const cards=await load(stocks,{revealed:true,ballots}).cards('Herbst 2026','',false);
  assert.equal(cards.length,2);
- assert.equal(cards[0].title,'Rei hatte das beste Depot.');
- assert.match(cards[0].html,/Rei: 1\.180 Taler/);
+ assert.equal(cards[0].title,'Rei hat am besten gehandelt.');
+ assert.match(cards[0].html,/Rei: \+180 Taler/,'trading profit (older data without profit: value − 1000)');
  assert.equal(cards[1].title,'Frieren');
  assert.match(cards[1].html,/34 Punkten/);
 });
 test('a person: their place and value; their 12-point picks that won',async()=>{
  const cards=await load(stocks,{revealed:true,ballots}).cards('Herbst 2026','Rei',false);
  assert.equal(cards[0].title,'Platz 1 an der Börse.');
- assert.match(cards[0].html,/1\.180.*\+18 %/s);
+ assert.match(cards[0].html,/\+180 Taler.*Handelsgewinn, \+18 %/s);
  assert.equal(cards[1].title,'2 Mal lag die 12 richtig.');
  // MaRyo: both depots, both ballots
  const maryo=await load(stocks,{revealed:true,ballots}).cards('Herbst 2026','MaRyo',true);

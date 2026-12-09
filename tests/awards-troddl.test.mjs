@@ -28,6 +28,7 @@ async function page(t, { confirmed = true } = {}) {
       draw() {}, askGroupCode() {}, accountsOf: () => [] };
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Mia'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }] });
     ${read('awards.js')}
   `);

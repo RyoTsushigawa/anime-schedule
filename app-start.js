@@ -5,10 +5,10 @@ if (localStorage.getItem('tabs')) return;
 const res = await fetch('tabs.json', { signal: AbortSignal.timeout(1500) });
 const list = res.ok ? await res.json() : null;
 if (Array.isArray(list) && list.length && list.every(t => t && /^\d+$/.test(t.gid) && typeof t.name === 'string' && Number.isFinite(t.start)))
-localStorage.setItem('tabs', JSON.stringify(list));
+try { localStorage.setItem('tabs', JSON.stringify(list)); } catch {}
 } catch {}
 }
-const streamsReady = fetch('streams-de.json', { cache: 'no-cache' }).then(r => r.json())
+const streamsReady = fetch('streams-de.json').then(r => r.json())
 .then(json => { streamsDe = json; }, e => {
 console.warn('streams-de.json not loaded:', e);
 setNote('streams', `${unreachable('Die Seite')}: die Stream-Daten wurden nicht geladen, daher kommen die Links von AniList, und Pausen und Rewatches fehlen.`);
@@ -67,8 +67,14 @@ try { sessionStorage.setItem('resumePlace', JSON.stringify({ weekOffset, range, 
 reloadPage();
 };
 // When the newest feature went live: set it with each new feature (the Patch-Notes show the time since)
-const LAST_FEATURE = { at: '2026-11-21T20:00:00Z', name: 'Börse-Taler fürs Quiz und neue Stimmen' };
+const LAST_FEATURE = { at: '2026-11-29T18:00:00Z', name: 'Eigene Awards, Season-Wetten & Taler-Update' };
 const PATCH_NOTES = [
+{ id: '2026-11-29', title: 'Jahres-Awards mit eigenen Kategorien, Season-Wetten & mehr Taler', items: [
+'Awards: Jetzt auch als Jahres-Show („Jahr 20XX“ über alle Seasons des Jahres) und mit eigenen Kategorien (Anime, Figur oder Freitext), die vor dem Auflösen frei hinzugefügt oder entfernt werden können.',
+'Anime-Börse: Neues Wettbüro für Season-Wetten (Start-Score → End-Score, Ziel-Score & Kombi-Wetten bis 15×, auch schon für die nächste Season) sowie Tages-Wetten auf den nächsten Schlusskurs (1,9×).',
+'Mehr Taler verdienen: Höhere Belohnungen bei Quiz, Cover- & Titel-Rätsel, jetzt auch Taler beim Inhalts-Rätsel, bei Troddl-Reviews (+25), im Season Club (+30 für Jar & Draft) und bis zu 300 Taler bei der Season Preview.',
+'Mehr-Menü: Patch-Notes und „Benachrichtigungen entfernen“ direkt im Mehr-Menü; der Funktionen-Button wird nicht mehr abgeschnitten.',
+] },
 { id: '2026-11-18', title: 'Troddl: your own reviews, Metacritic style', items: [
 'New in Mehr › Spaß: Troddl. Everyone picks a pen name of their own (the others only ever see it) and writes real reviews: a score from 0 to 100 and at least 300 characters.',
 'Each show gets a Troddlrating, the average of your scores, once two of you reviewed it. Hover a show’s name in Zeitplan, Catch-up or Other to see it with the latest review; „Alle Reviews“ opens the full page, sorted by season, to read again after the season.',
@@ -143,11 +149,10 @@ return 'vor ' + (short ? parts[0] : parts.filter(Boolean).join(d ? ', ' : ' '));
 }
 function drawFeatureTimer() {
 $('notesTimer').textContent = `Letztes neues Feature (${LAST_FEATURE.name}): ${sinceText(LAST_FEATURE.at)}`;
-$('notesAge').textContent = sinceText(LAST_FEATURE.at, true);
-$('notesButton').title = 'Was sich zuletzt geändert hat · letztes neues Feature ' + sinceText(LAST_FEATURE.at, true);
 }
 drawFeatureTimer();
-setInterval(drawFeatureTimer, 60000);
+setInterval(() => { if (!document.hidden) drawFeatureTimer(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) drawFeatureTimer(); });
 function showNotes(list) {
 drawFeatureTimer();
 $('notesList').innerHTML = list.map(n => `<section class="notes-entry"><h3>${esc(n.title)}<span>${esc(new Date(n.id + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' }))}</span></h3>
@@ -165,7 +170,7 @@ const fresh = PATCH_NOTES.filter(n => !seen || n.id > seen);
 if (fresh.length && !document.querySelector('dialog[open]')) showNotes(fresh);
 }
 // N39 Datenstand: when each source was last updated, and whether a saved copy is in use
-const ago = time => { if (!time) return 'unbekannt'; const d = new Date(time); return `${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`; };
+const ago = time => { if (!time) return 'unbekannt'; const d = new Date(time); return `${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}, ${clockHM.format(d)}`; };
 // Save only these explicit editors; the shortcut never marks episodes or submits other dialogs.
 document.addEventListener('keydown', event => {
 if (event.defaultPrevented || event.repeat || event.isComposing || event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.altKey) return;
@@ -293,7 +298,7 @@ function scheduleInboxEntries(days) {
     const key = norm(row.show.romaji || title);
     const at = row.watchAt ?? row.plannedAt;
     const time = !row.pause && Number.isFinite(at)
-      ? new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '';
+      ? clockHM.format(new Date(at)) : '';
     return [[key, { title, day: isoDay(day.date), time, paused: !!row.pause }]];
   })));
 }
@@ -318,7 +323,7 @@ document.addEventListener('click', async event => {
       activeTabs(tabs, day).map(tab => [tab.gid, tab])));
     const [airings, plans] = await Promise.all([
       Promise.all([downloadAirings(previous), downloadAirings(start)]),
-      Promise.all([...needed.values()].map(async tab => [tab.gid, await loadPlan(tab, true)])),
+      Promise.all([...needed.values()].map(async tab => [tab.gid, await loadPlan(tab, true, { fresh: true })])),
     ]);
     if (!current()) return;
     if (!plans.some(([, plan]) => plan.people.includes(person))) {
@@ -834,10 +839,7 @@ $('episodeCrosswalkButton').onclick = () => {
 $('episodeCrosswalkShow').onchange = drawEpisodeCrosswalk;
 $('episodeCrosswalkNumber').oninput = drawEpisodeCrosswalk;
 $('episodeCrosswalkFrom').onchange = drawEpisodeCrosswalk;
-$('notesButton').onclick = () => {
-showSettings(false);
-showNotes(PATCH_NOTES);
-};
+if ($('miscNotesButton')) $('miscNotesButton').onclick = () => showNotes(PATCH_NOTES);
 setTimeout(newNotes, 1200);
 config().then(c => {
 const url = typeof c.feedbackUrl === 'string' && /^https:\/\/(discord\.com|discord\.gg|ptb\.discord\.com|canary\.discord\.com)\//.test(c.feedbackUrl) ? c.feedbackUrl : '';
@@ -1228,8 +1230,8 @@ notice(enabled ? `Änderungen von hier aktualisieren auch ${partner.name}. Beste
 };
 const updateWrappedBanner = () => { $('seasonWrapped').hidden = !isSeasonFinalWeek(); };
 updateWrappedBanner();
-setInterval(updateWrappedBanner,60000);
-document.addEventListener('visibilitychange',updateWrappedBanner);
+setInterval(() => { if (!document.hidden) updateWrappedBanner(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updateWrappedBanner(); });
 
 
 $('list').addEventListener('click', e => { if (e.target.closest('[data-pick-people]')) { e.stopPropagation(); showPeople(true); $('groupButton').focus({ preventScroll: true }); } });

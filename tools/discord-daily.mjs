@@ -2,7 +2,8 @@
 // button on a day heading writes it. The page itself builds the message (Guckplan, AniList, moves,
 // delays), so this opens the live site in a headless browser instead of copying its logic.
 //
-//   node tools/discord-daily.mjs            posts now to the webhook in DISCORD_WEBHOOK
+//   node tools/discord-daily.mjs            posts now: as the bot (DISCORD_BOT_TOKEN, with a "Heute raus" button) into
+//                                           the channel of DISCORD_WEBHOOK, else through that webhook
 //   node tools/discord-daily.mjs --dry-run  only prints the message
 //   node tools/discord-daily.mjs --update   after a change to the plan (moves.json, nicknames.json): edits
 //                                           today's post so it shows the current plan; no new message, no ping
@@ -20,6 +21,7 @@
 import { chromium } from 'playwright';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { previewLine } from './discord-extras.mjs';
+import { tabsFromHtml } from './sheet-backup.mjs';
 import { seasonStart } from '../boerse-core.mjs';
 
 const SITE = process.env.SITE_URL || 'https://ryotsushigawa.github.io/anime-schedule/';
@@ -41,6 +43,7 @@ const dryRun = process.argv.includes('--dry-run');
 const update = process.argv.includes('--update');
 const webhook = process.env.DISCORD_WEBHOOK || '';
 const POST_FILE = 'daily-post.json';
+const WEEK_FILE = 'week-post.json';
 function readRecordedPost() {
   try { return JSON.parse(readFileSync(POST_FILE, 'utf8')); }
   catch (error) {
@@ -74,6 +77,32 @@ async function pin(channel, id) {
     if (note) await bot('DELETE', `/channels/${channel}/messages/${note.id}`);
     return note ? 'pinned, pin notice removed' : 'pinned (no pin notice found)';
   } catch (e) { return 'not pinned: ' + e.message; }
+}
+// "Heute raus" (and "Später da", "Früher weg") under the post: only a message the bot itself sent can carry a button the bot answers
+// (bot/features/absent-message.js, custom_id absmsg:daily:<day>). The bot posts into the webhook's channel;
+// without its token, or when Discord refuses, the webhook posts as before (without the button).
+// "Später da" / "Früher weg" answer with today's show times to pick from (absmsg:later / absmsg:early).
+const awayButton = day => [{ type: 1, components: [['Heute raus', 'daily'], ['Später da', 'later'], ['Früher weg', 'early']]
+  .map(([label, action]) => ({ type: 2, style: 2, label, custom_id: `absmsg:${action}:${day}` })) }];
+async function botSend(method, path, body) {
+  const res = await fetch(API + path, { method, headers: { Authorization: `Bot ${botToken}`, 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/RyoTsushigawa/anime-schedule, 1)' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(`${method} ${path.replace(/\d{15,}/g, '…')}: Discord answered ${res.status} ${(await res.text()).slice(0, 160)}`);
+  return res.json();
+}
+// Only once the bot host has fetched the current bot release (whose code answers the button) does the post
+// go out as the bot with the button; until then the webhook posts as before. GitHub counts the zip's downloads,
+// and a new release starts again at 0, so an un-updated bot never gets a button it can't answer.
+async function botUpdated() {
+  try {
+    const res = await fetch('https://api.github.com/repos/RyoTsushigawa/anime-schedule/releases/tags/bot-latest', { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'anime-schedule-daily-post', ...(process.env.GITHUB_TOKEN && { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN }) }, signal: AbortSignal.timeout(15000) });
+    const zip = res.ok ? (await res.json()).assets?.find(a => /^bot-update-[\w.-]+\.zip$/.test(a.name)) : null;
+    return { ok: (zip?.download_count || 0) > 0, what: zip ? `${zip.name} downloaded ${zip.download_count}×` : 'no bot release found' };
+  } catch (e) { return { ok: false, what: 'bot release not readable: ' + e.message }; }
+}
+async function webhookChannel() {
+  const res = await fetch(webhook);
+  if (!res.ok) throw new Error('webhook answered ' + res.status);
+  return (await res.json()).channel_id;
 }
 async function unpin(channel, id) {
   if (!botToken || !channel || !id) return '';
@@ -153,15 +182,40 @@ try {
   const today = await page.evaluate(async () => {
     await nicknamesReady;
     const day = discordDay(isoDay(new Date()));
-    return day && { message: discordMessage(day), empty: !day.groups.length };
+    if (!day) return null;
+    const fmt = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const shows = day.groups.map(g => ({
+      time: fmt(g[0].watchAt - (g[0].delay || 0) * 60000),
+      planned: fmt(g[0].plannedAt ?? g[0].watchAt),
+      name: [...new Set(g.map(r => nickOf(r)))].join(' / ')
+    }));
+    return { message: discordMessage(day), empty: !day.groups.length, shows };
   });
   if (!today) throw new Error('Today is missing from the rendered week.');
+  // the whole week too, for the bot's weekday commands (/montag … /sonntag, opt-in there): the same text as the
+  // Discord button, always "Am <Wochentag>" since a command is posted on any day. Written only when it changed.
+  const weekTexts = await page.evaluate(() => {
+    const out = {};
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(lastWeekRender[1]); d.setDate(d.getDate() + i);
+      const day = discordDay(isoDay(d));
+      if (day) out[isoDay(d)] = discordMessage(day).replace(/^(Heute|Morgen)(?= steh)/, 'Am ' + dayName(d));
+    }
+    return out;
+  }).catch(e => { console.log('Week texts skipped: ' + e.message); return null; });
+  const saveWeek = () => {
+    if (!weekTexts || !Object.keys(weekTexts).length) return;
+    let before = null; try { before = JSON.parse(readFileSync(WEEK_FILE, 'utf8')).days; } catch {}
+    if (JSON.stringify(before) === JSON.stringify(weekTexts)) return;
+    writeFileSync(WEEK_FILE, JSON.stringify({ updated: new Date().toISOString(), days: weekTexts }, null, 1) + '\n');
+    console.log('Week texts saved for the bot.');
+  };
   let message = today.message;
   // Explicit opt-in only: see AGENTS.md. New daily-post content needs the user's specific agreement.
   // Before a new season: who still has open Season Preview votes. The Börse stays on the site.
   const extras = [];
   try {
-    const tabs = await page.evaluate(async () => [...(await (await fetch(SHEET + '/htmlview')).text()).matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)].map(([, name, gid]) => ({ name: name.trim(), gid })));
+    const tabs = tabsFromHtml(await page.evaluate(async () => (await fetch(SHEET + '/htmlview')).text()));
     for (const tab of tabs.filter(t => /^(Winter|Frühling|Sommer|Herbst) \d{4}$/.test(t.name))) {
       const days = (seasonStart(tab.name) - Date.now()) / 86400000;
       if (days > 0 && days <= 14) extras.push(previewLine(tab.name, await page.evaluate(gid => sheetRows(gid), tab.gid), Date.now(), SITE));
@@ -187,18 +241,32 @@ try {
     process.exit(0);
   }
 
+  saveWeek();
   if (update) {
-    if (posted.text === message) { console.log('The post is still right; nothing edited.'); process.exit(0); }
+    if (posted.text === message && JSON.stringify(posted.shows || null) === JSON.stringify(today.shows)) {
+      console.log('The post is still right; nothing edited.');
+      process.exit(0);
+    }
     // an edit never pings, so nobody is notified twice
-    await send(editUrl(webhook, posted.id), 'PATCH', message, { parse: [] });
-    writeFileSync(POST_FILE, JSON.stringify({ ...posted, text: message, edited: new Date().toISOString() }, null, 1) + '\n');
-    console.log("Edited today's post.");
+    if (posted.text !== message) {
+      if (posted.via === 'bot') await botSend('PATCH', `/channels/${posted.channel}/messages/${posted.id}`, { content: message, allowed_mentions: { parse: [] } });
+      else await send(editUrl(webhook, posted.id), 'PATCH', message, { parse: [] });
+    }
+    writeFileSync(POST_FILE, JSON.stringify({ ...posted, text: message, shows: today.shows, edited: new Date().toISOString() }, null, 1) + '\n');
+    console.log(posted.text !== message ? "Edited today's post." : "Updated today's schedule metadata.");
     process.exit(0);
   }
 
   // role pings (e.g. Sophie's) go through, @everyone/@here never
-  const sent = await send(webhook + (webhook.includes('?') ? '&' : '?') + 'wait=true', 'POST', message, { parse: ['roles', 'users'] });
-  writeFileSync(POST_FILE, JSON.stringify({ date: todayIso, id: sent.id, channel: sent.channel_id, text: message }, null, 1) + '\n');
+  let sent = null, via = 'webhook';
+  const ready = botToken ? await botUpdated() : { ok: false, what: 'no bot token' };
+  console.log('"Heute raus" button: ' + (ready.ok ? 'on' : 'off') + ' (' + ready.what + ')');
+  if (ready.ok) try {
+    sent = await botSend('POST', `/channels/${await webhookChannel()}/messages`, { content: message, allowed_mentions: { parse: ['roles', 'users'] }, components: awayButton(todayIso) });
+    via = 'bot';
+  } catch (e) { console.log('Bot post failed, the webhook posts instead (no "Heute raus" button): ' + e.message); }
+  sent ||= await send(webhook + (webhook.includes('?') ? '&' : '?') + 'wait=true', 'POST', message, { parse: ['roles', 'users'] });
+  writeFileSync(POST_FILE, JSON.stringify({ date: todayIso, id: sent.id, channel: sent.channel_id, via, text: message, shows: today.shows }, null, 1) + '\n');
   // the new post is pinned, the one from the day before is let go
   const pinned = await pin(sent.channel_id, sent.id);
   console.log('Pin: ' + pinned);

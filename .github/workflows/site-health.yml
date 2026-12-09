@@ -6,43 +6,41 @@ name: Website check
 
 on:
   schedule:
-    - cron: '23 6 * * 1'   # Mondays, 07:23 / 08:23 German time; GitHub may start it late or skip it
-  # The Cloudflare helper's morning signal (the daily Discord post): a second, reliable start, used on Mondays only
+    - cron: '23 11 * * 1'   # Mondays: only the backup when the morning signal didn't come (signal-fallback.yml)
+  # The Cloudflare helper's morning signal (the daily Discord post): the main start, used on Mondays only
   repository_dispatch:
     types: [discord-daily]
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read     # signal-fallback.yml looks at today's runs
 
 concurrency:
   group: site-health
   cancel-in-progress: false
 
 jobs:
+  # does today's run do the work? (signal-fallback.yml: GitHub's timer is only the backup)
+  fallback:
+    uses: ./.github/workflows/signal-fallback.yml
+    with:
+      workflow: site-health.yml
+      job: check
+      days: '1'
   check:
+    needs: fallback
+    if: needs.fallback.outputs.run == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Only on Mondays (from the morning signal), not for its rehearsal
-        id: when
-        run: |
-          if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
-            if [ "${{ github.event.client_payload.dry_run }}" = "true" ] || [ "$(TZ=Europe/Berlin date +%u)" != "1" ]; then
-              echo "run=no" >> "$GITHUB_OUTPUT"; echo "Not today."; exit 0
-            fi
-          fi
-          echo "run=yes" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0, pinned
-        if: steps.when.outputs.run == 'yes'
         with:
           ref: main
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned
-        if: steps.when.outputs.run == 'yes'
         with:
           node-version: 22
       - name: Check the website
-        if: steps.when.outputs.run == 'yes'
         run: node tools/site-health.mjs
       - name: Say that something needs a look
         if: ${{ failure() }}

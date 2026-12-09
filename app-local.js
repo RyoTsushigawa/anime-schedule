@@ -273,7 +273,8 @@ option.hidden = option.disabled = option.value.toLowerCase() === ownName;
 if (option.hidden && option.selected) friendList.value = '';
 }
 }
-const accountProfilesReady = fetch('wrapped-profiles.json').then(r => r.ok ? r.json() : {}).then(profiles => {
+// identity.js already fetches the same file (and keeps it for the session): reuse it instead of a second request
+const accountProfilesReady = (typeof Identity !== 'undefined' ? Identity.profiles : fetch('wrapped-profiles.json').then(r => r.ok ? r.json() : {})).then(profiles => {
 profileList = profiles && typeof profiles === 'object' ? profiles : {};
 updateScoutLink();
 // the group's pictures for the Hub: after the Plan has drawn, so it never slows the first view

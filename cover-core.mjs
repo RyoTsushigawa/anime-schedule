@@ -25,7 +25,9 @@ export function buildRounds(items, day, count = 5) {
     const name = (item.title?.english || item.title?.romaji || '').trim();
     const image = item.coverImage?.extraLarge || item.coverImage?.large;
     if (Number.isInteger(id) && id > 0 && name && /^https:\/\//.test(image || '') && !unique.has(id))
-      unique.set(id, { id, name, image });
+      unique.set(id, { id, name, image,
+        ...(item.season && { season: item.season }),
+        ...(Number.isInteger(Number(item.seasonYear)) && Number(item.seasonYear) > 0 && { year: Number(item.seasonYear) }) });
   }
   const pool = [...unique.values()].sort((a,b) => a.id - b.id);
   if (pool.length < 4) return [];

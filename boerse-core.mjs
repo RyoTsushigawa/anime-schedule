@@ -11,12 +11,13 @@ export function seasonStart(season) {
   if (!(name in SEASON_MONTH) || !/^\d{4}$/.test(year || '')) return null;
   return berlinMonthStart(Number(year), SEASON_MONTH[name]);
 }
-// trading: from 14 days before the season starts (the listing at 100) until the next season starts
+// trading: from 14 days before the season starts (the listing at 100) until a week after the next season starts
+// (ratings of the last episodes still move the price before the buyback; the Awards close then too)
 export function tradingWindow(season, now = Date.now()) {
   const start = seasonStart(season);
   if (start === null) return null;
   const [name, year] = String(season).split(' ');
-  const from = start - DAYS, to = berlinMonthStart(Number(year), SEASON_MONTH[name] + 3);
+  const from = start - DAYS, to = berlinMonthStart(Number(year), SEASON_MONTH[name] + 3) + 7 * 86400000;
   return { from, to, open: now >= from && now < to };
 }
 // opening hours: 8:00 to 24:00 German time, every day; the day's close is set after midnight
@@ -74,8 +75,10 @@ export function nextClose({ prev, fair, popNow = 0, popBefore = 0, trending = 0,
   price *= 1 + noise(seed);
   return Math.max(1, Math.round(price * 100) / 100);
 }
-// circuit breaker: a fall of 7 % or more at a day's close halts trading in that show the next trading day
+// circuit breaker: a fall of 7 % or more at a day's close halts trading in that show the next trading day;
+// selling shares you own still works then (no buying, no short sale), and it doesn't push the next close
 export const halted = (close, prev) => prev > 0 && close <= prev * (1 - HALT);
+export const HALTED = 'Handel ausgesetzt: Kurs um 7 % oder mehr gefallen (Circuit Breaker). Eigene Aktien verkaufen geht.';
 
 // accounts (the votes helper keeps them): unsettled money becomes cash from its day on (T+1)
 export function settle(account, today) {
@@ -83,17 +86,18 @@ export function settle(account, today) {
   return { ...account, cash: Math.round(((account.cash ?? CASH) + ready.reduce((n, p) => n + p.amount, 0)) * 100) / 100, pending: (account.pending || []).filter(p => p.on > today) };
 }
 export const pendingSum = account => (account.pending || []).reduce((n, p) => n + p.amount, 0);
+export const betsLockedSum = account => (account.bets || []).reduce((n, b) => n + (b.status === 'open' ? (b.stake || 0) : 0), 0);
 export const holdingsValue = (holdings, prices) => Object.entries(holdings || {}).reduce((n, [t, c]) => n + c * (prices.get(t) ?? PRICE), 0);
-export const accountValue = (account, prices) => (account.cash ?? CASH) + pendingSum(account) + holdingsValue(account.holdings, prices);
+export const accountValue = (account, prices) => (account.cash ?? CASH) + pendingSum(account) + betsLockedSum(account) + holdingsValue(account.holdings, prices);
 export const shortExposure = (holdings, prices) => Object.entries(holdings || {}).reduce((n, [t, c]) => n + (c < 0 ? -c * (prices.get(t) ?? PRICE) : 0), 0);
 // a trade, checked as the votes helper does: buy (qty > 0) from settled cash plus the fee; sell (qty < 0) gives
 // money the next day minus the fee; selling more than you hold is a short sale, up to 1000 Taler in shorts
 export function trade(account, { title, qty, price, today, halt = false }, prices) {
   if (!Number.isInteger(qty) || qty === 0 || Math.abs(qty) > 50) throw new Error('Ungültige Anzahl.');
-  if (halt) throw new Error('Handel ausgesetzt: Kurs heute um 7 % oder mehr gefallen (Circuit Breaker).');
   const a = settle(account, today);
   const holdings = { ...(a.holdings || {}) };
   const after = (holdings[title] || 0) + qty;
+  if (halt && (qty > 0 || after < 0)) throw new Error(HALTED);
   if (qty > 0) {
     const cost = qty * price + FEE;
     if (cost > a.cash + 1e-9) throw new Error('Nicht genug verfügbare Taler (Verkäufe werden erst am nächsten Tag gutgeschrieben).');
@@ -121,7 +125,88 @@ export function dividendRate(group, count = 1) {
 }
 export const isSunday = day => new Date(day + 'T12:00:00Z').getUTCDay() === 0;
 // the Awards bonus: Taler per category whose winner got your 12 points (paid at "Auflösen")
-export const AWARD_BONUS = 10;
+export const AWARD_BONUS = 20, AWARD_BONUS_CAP = 400;
+
+// Season bets (Season Club), placed at the start of the season, one tip each: the big bet on a show's AniList score
+// at the end of the season and a small one on its score after 3 weeks (frozen then). Bets from before (trend and
+// combo bets, daily close bets) still settle as placed.
+// a small gamble, not a money press: at most 3 shows per person and season, modest stakes
+export const BET_MIN = 10, BET_MAX = 200, BET_EARLY_MAX = 50, BET_SHOWS = 3, BET_LIMIT = 15, BET_COMBO_MAX_LEGS = 3, BET_COMBO_MAX_ODDS = 15;
+export const DAILY_BET_MAX = 150, DAILY_BET_PER_DAY = 3, DAILY_BET_ODDS = 1.9;
+export const BET_EARLY_WINDOW_DAYS = 7, BET_FREEZE_DAYS = 21, BET_WINDOW_DAYS = BET_FREEZE_DAYS;
+export const BET_TRENDS = {
+  up_big: { label: 'Steigt stark (+3 oder mehr)', odds: 3.2 },
+  up: { label: 'Steigt (+1 oder mehr)', odds: 2.0 },
+  flat: { label: 'Bleibt stabil (−1 bis +1)', odds: 2.2 },
+  down: { label: 'Fällt (−1 oder mehr)', odds: 2.0 },
+  down_big: { label: 'Stürzt ab (−3 oder mehr)', odds: 3.2 },
+};
+export const BET_TARGETS = {
+  over: { 70: 1.6, 75: 1.9, 80: 2.6, 85: 4.0 },
+  under: { 60: 3.4, 65: 2.2, 70: 1.8, 75: 1.6 },
+};
+export const BET_TARGET_OPTIONS = [
+  { kind: 'over', target: 70, label: 'Mindestens 70 %', odds: 1.6 },
+  { kind: 'over', target: 75, label: 'Mindestens 75 %', odds: 1.9 },
+  { kind: 'over', target: 80, label: 'Mindestens 80 %', odds: 2.6 },
+  { kind: 'over', target: 85, label: 'Mindestens 85 %', odds: 4.0 },
+  { kind: 'under', target: 75, label: 'Unter 75 %', odds: 1.6 },
+  { kind: 'under', target: 70, label: 'Unter 70 %', odds: 1.8 },
+  { kind: 'under', target: 65, label: 'Unter 65 %', odds: 2.2 },
+  { kind: 'under', target: 60, label: 'Unter 60 %', odds: 3.4 },
+];
+export function earlyFreezeDay(season) {
+  const start = seasonStart(season);
+  return start === null ? null : berlinDay(start + BET_FREEZE_DAYS * 86400000);
+}
+export function betWindow(season, now = Date.now()) {
+  const start = seasonStart(season);
+  if (start === null) return null;
+  const earlyClose = start + BET_EARLY_WINDOW_DAYS * 86400000;
+  const freezeAt = start + BET_FREEZE_DAYS * 86400000;
+  return {
+    start,
+    earlyClose,
+    earlyOpen: now < earlyClose,
+    freezeAt,
+    freezeDay: berlinDay(freezeAt),
+    frozen: now >= freezeAt,
+    // both bets are made in the season's first week
+    close: earlyClose,
+    open: now < earlyClose,
+  };
+}
+export function betLegOdds(leg) {
+  if (!leg || typeof leg !== 'object') return null;
+  if (leg.kind === 'trend') return BET_TRENDS[leg.pick]?.odds ?? null;
+  if (leg.kind === 'over' || leg.kind === 'under') return BET_TARGETS[leg.kind]?.[Number(leg.target)] ?? null;
+  return null;
+}
+export function betComboOdds(legs) {
+  if (!Array.isArray(legs) || !legs.length || legs.length > BET_COMBO_MAX_LEGS) return null;
+  let total = 1;
+  for (const leg of legs) {
+    const o = betLegOdds(leg);
+    if (!o) return null;
+    total *= o;
+  }
+  return Math.min(BET_COMBO_MAX_ODDS, Math.round(total * 100) / 100);
+}
+export function evaluateBetLeg(leg, { startScore, endScore }) {
+  if (!(endScore > 0)) return 'void';
+  if (leg.kind === 'over') return endScore >= Number(leg.target) ? 'won' : 'lost';
+  if (leg.kind === 'under') return endScore < Number(leg.target) ? 'won' : 'lost';
+  if (leg.kind === 'trend') {
+    if (!(startScore > 0)) return 'void';
+    const delta = endScore - startScore;
+    if (leg.pick === 'up_big') return delta >= 3 ? 'won' : 'lost';
+    if (leg.pick === 'up') return delta >= 1 ? 'won' : 'lost';
+    if (leg.pick === 'flat') return Math.abs(delta) <= 1 ? 'won' : 'lost';
+    if (leg.pick === 'down') return delta <= -1 ? 'won' : 'lost';
+    if (leg.pick === 'down_big') return delta <= -3 ? 'won' : 'lost';
+  }
+  return 'void';
+}
 
 
 // Weighted entry price per share for positions still open. A partial exit leaves the

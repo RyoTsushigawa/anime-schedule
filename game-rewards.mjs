@@ -2,10 +2,15 @@ export function gameTaler(kind, result) {
  if (kind === 'quiz' || kind === 'cover') {
   const {score} = result;
   if (!Number.isInteger(score) || score < 0 || score > 5) return null;
-  return score === 5 ? 2 : score >= 3 ? 1 : 0;
+  return score === 5 ? 25 : score >= 3 ? 12 : 0;
  }
  if (kind === 'wordle' && result.mode === 'daily' && result.won === true) {
-  return result.level === 'normal' ? 0 : result.level === 'hard' ? 1 : result.level === 'extreme' ? 2 : null;
+  return result.level === 'normal' ? 10 : result.level === 'hard' ? 20 : result.level === 'extreme' ? 35 : null;
+ }
+ if (kind === 'synopsis') {
+  const {solved, tries} = result;
+  if (typeof solved !== 'boolean' || !Number.isInteger(tries) || tries < 1 || tries > 2) return null;
+  return !solved ? 0 : tries === 1 ? 20 : 12;
  }
  return null;
 }

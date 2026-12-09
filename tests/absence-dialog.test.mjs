@@ -27,7 +27,7 @@ test('weekly series are only in Wiederkehrend, one row for people with the same 
     assert.deepEqual(rows(p, 'awayList'), ['Belly Fr 30. Okt. · ganztägig', 'Sophie So 1. Nov. · ganztägig']);
     await p.click(p.$('awayTabRecurring'));
     assert.equal(p.$('awayCalendarPanel').hidden, true);
-    assert.deepEqual(rows(p, 'repList'), ['Rei Sophie jeden Sa · ganztägig · bis Sa 5. Dez.', 'MaRyo jeden Mo · ab 21:00 · bis Mo 23. Nov.']);
+    assert.deepEqual(rows(p, 'repList'), ['Rei Sophie jeden Sa · ganztägig · bis Sa 5. Dez.', 'MaRyo jeden Mo · weg ab 21:00 · bis Mo 23. Nov.']);
   } finally { p.close(); }
 });
 
@@ -68,7 +68,7 @@ test('the form saves a rule without an end, and the schedule reads it far ahead'
     const { id, ...rule } = file.absentRules[0];
     assert.match(id, /^[a-z0-9]{8}$/);
     assert.deepEqual(rule, { person: 'Belly', weekdays: [1, 3], start: '2026-11-01', from: '22:00' });
-    assert.deepEqual(rows(p, 'repList'), ['Belly jeden Di, Do · ab 22:00 · ab So 1. Nov. · bis auf Weiteres']);
+    assert.deepEqual(rows(p, 'repList'), ['Belly jeden Di, Do · weg ab 22:00 · ab So 1. Nov. · bis auf Weiteres']);
     // a Tuesday next autumn, still there
     assert.equal(p.run("awayAt('2027-10-26', 'Belly', 22 * 60 + 30)"), true);
     assert.equal(p.run("awayAt('2027-10-26', 'Belly', 21 * 60)"), false);
@@ -126,7 +126,7 @@ test('an old series of single days becomes a rule when changed; ✕ ends a rule'
     const file = p.state.movesSaved;
     assert.deepEqual(file.absent, [{ day: '2026-11-05', people: ['Belly'] }]);
     assert.deepEqual(file.absentRules.map(({ id, ...r }) => r), [{ person: 'Belly', weekdays: [1], start: '2026-11-03' }]);
-    p.window.confirm = () => true;
+    await p.click(p.$('repList').querySelector('[data-rule-remove]'));
     await p.click(p.$('repList').querySelector('[data-rule-remove]'), 300);
     assert.equal(p.state.movesSaved.absentRules, undefined);
     assert.deepEqual(p.state.movesSaved.absent, [{ day: '2026-11-05', people: ['Belly'] }]);
@@ -151,7 +151,7 @@ test('without the GitHub key, rules go to the save service, which must give them
       assert.ok(id);
       assert.deepEqual(rule, { person: 'Belly', weekdays: [0], start: '2026-11-16', until: '23:00' });
       if (helper === 'v19') {
-        assert.match(p.$('awayMsg').textContent, /Belly: jeden Mo, bis 23:00, bis auf Weiteres/);
+        assert.match(p.$('awayMsg').textContent, /Belly: jeden Mo, da ab 23:00, bis auf Weiteres/);
         assert.equal(p.run("awayAt('2030-11-18', 'Belly', 22 * 60)"), true);
         assert.equal(p.run("awayAt('2030-11-18', 'Belly', 23 * 60)"), false);
         assert.equal(p.run("awayAt('2030-11-19', 'Belly', 22 * 60)"), false);
@@ -179,7 +179,7 @@ test('daily open-ended absences group matching people and stay active beyond one
   assert.equal(p.run("awayAt('2029-01-01', 'Belly', null)"), true);
   assert.equal(p.run("awayAt('2029-01-02', 'Belly', null)"), true);
   assert.equal(p.run("awayText('2029-01-01').join(', ')"), 'Belly, MaRyo');
-  p.window.confirm = () => true;
+  await p.click(p.$('repList').querySelector('[data-rule-remove]'));
   await p.click(p.$('repList').querySelector('[data-rule-remove]'), 300);
   assert.equal(p.run("awayAt('2029-01-01', 'Belly', null)"), false);
 });
@@ -213,12 +213,12 @@ test('N38: the Woche tab shows everyone for the week: away, partly, spontan da a
     assert.equal(p.$('awayWho').hidden, true);
     const row = name => [...p.$('awayWeek').querySelectorAll('tbody tr')].find(tr => tr.querySelector('th').textContent === name);
     const cells = name => [...row(name).querySelectorAll('td')].map(td => td.textContent);
-    assert.deepEqual(cells('MaRyo'), ['✓', '✕', '✓', 'ab 21:00', '✓', '✓', '✓']);
-    assert.deepEqual(cells('Belly'), ['✓', '✓', '✓', '✓', '✕', '✓', '✓']);
+    assert.deepEqual(cells('MaRyo'), ['', '✕', '', 'weg ab 21:00', '', '', '']);
+    assert.deepEqual(cells('Belly'), ['', '', '', '', '✕', '', '']);
     assert.match(row('Belly').querySelectorAll('td')[4].title, /wiederkehrend/);
-    assert.deepEqual(cells('Rei'), ['✓', '✓', '✓', '✓', '✓', '?', '✓']);
+    assert.deepEqual(cells('Rei'), ['', '', '', '', '', '?', '']);
     await p.click(p.$('awayWeekNext'));
-    assert.deepEqual(cells('MaRyo'), ['✓', '✓', '✓', '✓', '✓', '✓', '✓']);
+    assert.deepEqual(cells('MaRyo'), ['', '', '', '', '', '', '']);
   } finally { p.close(); }
 });
 

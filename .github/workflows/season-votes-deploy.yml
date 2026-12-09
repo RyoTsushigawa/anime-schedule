@@ -1,8 +1,15 @@
 name: Deploy Season Preview voting Worker
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/season-votes/**'
 permissions:
   contents: read
+concurrency:
+  group: season-votes-deploy
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest

@@ -24,7 +24,7 @@ function hub(storage,answers,errors=[]){
 }
 const widgets=ids=>ids.map(id=>({id,visible:true,size:6}));
 const groupAnswers=u=>({ok:true,status:200,json:async()=>
-  /kind=draft/.test(u)?{kind:'draft',locked:false,teams:{Ryo:[22,33],Rei:[44]}}
+  /kind=draft/.test(u)?{kind:'draft',v:2,open:true,locked:false,round:2,opens:Date.now()-8*864e5,locks:[-1,1,8,15].map(i=>Date.now()+i*864e5),teams:{Ryo:[22,33],Rei:[44]},joined:['Rei','Ryo','Terra']}
   :/kind=jar/.test(u)?{kind:'jar',submitted:['Ryo']}
   :/\/stocks/.test(u)?{cash:1000,ranking:[{person:'Rei',value:1184},{person:'Ryo',value:1052.6},{person:'Terra',value:990}]}:{}});
 
@@ -34,10 +34,10 @@ test('Season Club and Börse widgets show the group data for this person (MaRyo 
   try{
     for(let i=0;i<40&&!(doc.querySelector('.hub-boerse-top')&&doc.querySelector('.hub-club-line'));i++)await settled(50);
     const club=doc.querySelector('[data-widget-id="club"]'),boerse=doc.querySelector('[data-widget-id="boerse"]');
-    assert.match(club.textContent,/Winter 2027 · Draft offen bis/);
+    assert.match(club.textContent,/Winter 2027 · Runde 2 von 4 · Picks bis \w+\., \d+\. \w+/);
     assert.deepEqual([...club.querySelectorAll('.hub-strip-title')].map(x=>x.textContent),['Show 22','Show 33']);
     assert.match(club.textContent,/Vorhersagen versiegelt/);
-    assert.match(club.textContent,/2 Teams · 1 versiegelt/);
+    assert.match(club.textContent,/3 im Draft · 1 versiegelt/);
     assert.match(boerse.textContent,/Platz 2/);
     assert.match(boerse.textContent,/\+5,3 %/);
     assert.equal(boerse.querySelector('.is-me')?.textContent.includes('Ryo'),true);

@@ -22,6 +22,20 @@
      "skip": "carryover"
     },
     {
+     "romaji": "Demons' Crest",
+     "english": "Devils' Crest",
+     "anilist": 203275,
+     "skip": null,
+     "video": "z_aHrTag3Ig",
+     "videoTitle": "アニメ 『デモンズ・クレスト』 PV第2弾",
+     "seconds": 130,
+     "channel": "Warner Bros. Japan Anime",
+     "caption": false,
+     "via": "anilist",
+     "subsCheck": true,
+     "searched": "2026-12-07T07:45:19.020Z"
+    },
+    {
      "romaji": "Majutsu wo Kiwamete Tabi ni Deta Tensei Elf, Moteamashita Jumyou de Ikeru Densetsu to Naru",
      "english": "The Reincarnated Elf Left on a Journey to Master His Magic and With His Extra Lifespan Became a Living Legend",
      "anilist": 202503,
@@ -30,10 +44,32 @@
      "videoTitle": "TVアニメ「魔術を極めて旅に出た転生エルフ、持て余した寿命で生ける伝説となる」メインPV | 2027年1月6日(水)より放送開始",
      "channel": "Asmik Ace Anime Channel",
      "subsCheck": true,
-     "caption": false,
-     "searched": "2026-11-24T11:53:06.856Z",
+     "caption": true,
+     "searched": "2026-12-03T16:39:41.719Z",
      "seconds": 88,
      "via": "anilist"
+    },
+    {
+     "romaji": "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
+     "english": "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
+     "anilist": 195448,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-11-11T13:39:20.639Z"
+    },
+    {
+     "romaji": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
+     "english": "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me",
+     "anilist": null,
+     "skip": null,
+     "video": "I7E0YLcYP2M",
+     "videoTitle": "\"The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me\"  TRAILER",
+     "channel": "Anime Odyssey",
+     "officialCheck": true,
+     "caption": false,
+     "subsCheck": true,
+     "searched": "2026-12-07T07:45:19.549Z",
+     "seconds": 105
     },
     {
      "romaji": "Zombie no Afureta Sekai de Ore dake ga Osowarenai",
@@ -46,7 +82,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-24T11:53:07.097Z",
+     "searched": "2026-12-07T07:45:19.699Z",
      "seconds": 93
     },
     {
@@ -65,6 +101,34 @@
      "seconds": 122
     },
     {
+     "romaji": "Doukyo Shiteiru Kensei no Onna Shishou ga Kawaisugite Mainichi Shiawase desu",
+     "english": "My Sword Saint Master Is Too Cute to Live With!",
+     "anilist": 206798,
+     "skip": null,
+     "video": "d5Xox91max8",
+     "videoTitle": "『同居している剣聖の女師匠が可愛すぎて毎日幸せです』メインPV｜2027年1月3日放送開始！",
+     "channel": "デレギュラ【新アニメレーベル】",
+     "subsCheck": true,
+     "caption": false,
+     "searched": "2026-12-07T07:45:19.846Z",
+     "seconds": 171,
+     "via": "anilist"
+    },
+    {
+     "romaji": "Arafoo Kenja no Isekai Seikatsu Nikki",
+     "english": "The Diary of a Middle-Aged Sage's Carefree Life in Another World",
+     "anilist": null,
+     "skip": null,
+     "video": "c5NaiZFSSpY",
+     "videoTitle": "\"The Diary of a Middle-Aged Sage's Carefree Life in Another World\"  Anime Official Trailer ",
+     "channel": "Anime Update 0",
+     "officialCheck": true,
+     "caption": false,
+     "subsCheck": true,
+     "searched": "2026-12-07T07:45:20.358Z",
+     "seconds": 96
+    },
+    {
      "romaji": "Mairimashita! Iruma-kun: If Episode of Mafia",
      "english": "Welcome to Demon School! Iruma-kun: IruMafia Edition",
      "anilist": 207251,
@@ -73,6 +137,21 @@
      "videoTitle": "Welcome to Demon School! Iruma-kun Season 4 Cour 2 | Official Trailer | Crunchyroll",
      "channel": "Crunchyroll",
      "searched": "2026-11-11T13:38:06.418Z"
+    },
+    {
+     "romaji": "Sudachi no Maoujou",
+     "english": "The Fledgling Demon Lord's Starter Shop",
+     "anilist": 213497,
+     "skip": null,
+     "video": "DX_XBDUo1P0",
+     "videoTitle": "The Fledgling Demon Lord's Starter Shop - New Anime Official Trailer (With Eng Subtitles)",
+     "channel": "MiracuStream",
+     "subs": [],
+     "officialCheck": true,
+     "subsCheck": true,
+     "caption": true,
+     "searched": "2026-11-11T18:55:17.510Z",
+     "seconds": 67
     },
     {
      "romaji": "Shin Oishinbo",
@@ -86,7 +165,7 @@
      "caption": false,
      "via": "anilist",
      "subsCheck": true,
-     "searched": "2026-11-24T11:53:07.355Z"
+     "searched": "2026-12-07T07:45:20.622Z"
     },
     {
      "romaji": "Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made: Meiwaku wo Kakenai You ni Shite Kimashita ga, Tsuihou sareta node Suki ni Ikiru Koto ni Shimashita",
@@ -103,15 +182,32 @@
      "romaji": "Mera × Death: Shinigami to Boku no Ijou na Koi",
      "english": "Mera × Death: The Strange Love Between Me and the Reaper",
      "anilist": 217433,
-     "video": "Cu4MFO3yFOE",
-     "videoTitle": "【PV】アニメ「メラ×デス　死神と僕の異常な恋」｜モンスターストライク",
+     "video": "2RWXwvhXWNs",
+     "videoTitle": "【PV第2弾】『メラ×デス 死神と僕の異常な恋」オープニング主題歌　Midnight Grand Orchestra feat.「••••••-」/「Zer0 Grav1ty」",
      "channel": "【モンスト】ストライクワールド公式",
      "officialCheck": true,
      "skip": null,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-24T11:53:07.961Z",
-     "seconds": 38
+     "searched": "2026-12-07T07:45:20.850Z",
+     "seconds": 60,
+     "via": "anilist"
+    },
+    {
+     "romaji": "MARRIAGETOXIN Season 2",
+     "english": "MARRIAGETOXIN Season 2",
+     "anilist": 213752,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-11-11T13:38:13.937Z"
+    },
+    {
+     "romaji": "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
+     "english": "Medaka Kuroiwa is Impervious to My Charms Season 2",
+     "anilist": 188892,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-11-11T13:38:12.205Z"
     },
     {
      "romaji": "Isekai Tensei Soudouki",
@@ -156,6 +252,20 @@
      "seconds": 59
     },
     {
+     "romaji": "Tsugumi Project",
+     "english": "Tsugumi Project",
+     "anilist": 214055,
+     "skip": null,
+     "video": "4q9Li59FBcY",
+     "videoTitle": "TVアニメ『虎鶫　－ＴＳＵＧＵＭＩ　ＰＲＯＪＥＣＴ－』メインPV｜2027年1月7日放送開始！｜OPテーマ：Mili「SHIMA」",
+     "seconds": 89,
+     "channel": "NBCUniversal Anime/Music",
+     "caption": false,
+     "subsCheck": true,
+     "searched": "2026-12-07T07:45:20.993Z",
+     "via": "anilist"
+    },
+    {
      "romaji": "CHARISMA",
      "english": "CHARISMA",
      "anilist": 203116,
@@ -184,6 +294,21 @@
      "seconds": 49
     },
     {
+     "romaji": "Isekai Douraku ni Akitara",
+     "english": "Living It Up in Another World Until I Get Bored",
+     "anilist": 219866,
+     "skip": null,
+     "video": "F4JA84cA5VY",
+     "videoTitle": "【メインPV】TVアニメ「異世界道楽に飽きたら」| 2027年1月7日(木)より放送開始",
+     "channel": "アニプレックス チャンネル",
+     "caption": false,
+     "seconds": 105,
+     "officialCheck": true,
+     "subsCheck": true,
+     "via": "anilist",
+     "searched": "2026-12-07T07:45:21.150Z"
+    },
+    {
      "romaji": "Jirai nan desu ka? Chihara-san",
      "english": "Are You a Landmine, Chihara-san?",
      "anilist": 204579,
@@ -193,7 +318,7 @@
      "channel": "「KING AMUSEMENT CREATIVE」公式チャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-24T11:53:08.760Z",
+     "searched": "2026-12-07T07:45:21.736Z",
      "seconds": 78
     },
     {
@@ -208,7 +333,7 @@
      "caption": false,
      "via": "anilist",
      "subsCheck": true,
-     "searched": "2026-11-24T11:53:09.010Z"
+     "searched": "2026-12-07T07:45:21.854Z"
     },
     {
      "romaji": "Kininatteru Hito ga Otoko ja Nakatta",
@@ -234,7 +359,7 @@
      "via": "anilist",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-24T11:53:09.204Z",
+     "searched": "2026-12-07T07:45:22.001Z",
      "seconds": 92
     },
     {
@@ -250,14 +375,14 @@
      "english": "Now That We Draw",
      "anilist": 202564,
      "skip": null,
-     "video": "u05QQa7wun4",
-     "videoTitle": "【2027年1月放送】TVアニメ「描くなるうえは」第1弾PV",
+     "video": "95LE9JQNpRI",
+     "videoTitle": "TVアニメ「描くなるうえは」メインPV【2027年1月8日より毎週金曜24:30から放送】",
      "channel": "株式会社インフィニット",
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-24T11:53:11.614Z",
-     "seconds": 66
+     "searched": "2026-12-07T07:45:22.120Z",
+     "seconds": 98
     },
     {
      "romaji": "Historie",
@@ -279,14 +404,15 @@
      "english": "CARDFIGHT!! VANGUARD Veil Lift",
      "anilist": 214537,
      "skip": null,
-     "video": "qXpba3slZXQ",
-     "videoTitle": "Cardfight!! Vanguard Veil Lift PV",
-     "seconds": 31,
-     "channel": "Kizuna Toniga Subber",
+     "video": "_P7UZTvGkN8",
+     "videoTitle": "【PV】TVアニメ「カードファイト!! ヴァンガード ベールリフト」",
+     "seconds": 76,
+     "channel": "ヴァンガードチャンネル【TVアニメ「Divinez 運命星戦編」配信中!】",
      "caption": false,
      "officialCheck": true,
      "subsCheck": true,
-     "searched": "2026-11-24T20:13:49.032Z"
+     "searched": "2026-12-07T07:46:24.470Z",
+     "via": "anilist"
     },
     {
      "romaji": "Shin Samurai-den YAIBA 2nd Season",
@@ -310,6 +436,20 @@
      "via": "anilist"
     },
     {
+     "romaji": "MURCIÉLAGO",
+     "english": "MURCIÉLAGO",
+     "anilist": null,
+     "skip": null,
+     "video": "89GKTwYzKuM",
+     "videoTitle": "【MURCIÉLAGO-ムルシエラゴ-】2027年1月放送＆配信開始！",
+     "channel": "NBCUniversal Anime/Music",
+     "officialCheck": true,
+     "caption": false,
+     "subsCheck": true,
+     "searched": "2026-12-07T07:45:22.648Z",
+     "seconds": 50
+    },
+    {
      "romaji": "Kizuguchi to Houtai",
      "english": "Wound & Bandage",
      "anilist": 214049,
@@ -320,8 +460,16 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-24T11:53:09.808Z",
+     "searched": "2026-12-07T07:45:22.806Z",
      "seconds": 111
+    },
+    {
+     "romaji": "One-Punch Man Season 3 Cour 2",
+     "english": "One-Punch Man Season 3 Part 2",
+     "anilist": null,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-11-11T13:38:12.271Z"
     },
     {
      "romaji": "Akane-banashi Season 2",
@@ -330,6 +478,33 @@
      "video": null,
      "skip": "sequel",
      "searched": "2026-11-11T13:39:21.183Z"
+    },
+    {
+     "romaji": "Dengeki Daisy",
+     "english": "Dengeki Daisy",
+     "anilist": 213052,
+     "skip": null,
+     "video": "F-Koz2-ciZI",
+     "videoTitle": "TVアニメ『電撃デイジー』メインPV第2弾｜2027年1月9日23:30より連続2クールにて放送開始",
+     "channel": "アニプレックス チャンネル",
+     "subsCheck": true,
+     "caption": false,
+     "via": "anilist",
+     "searched": "2026-12-07T07:46:23.186Z",
+     "seconds": 91
+    },
+    {
+     "romaji": "Hirayasumi",
+     "english": "Hirayasumi",
+     "anilist": 196333,
+     "skip": null,
+     "video": "UcqvcRTlY8M",
+     "videoTitle": "Hirayasumi | Official Trailer | Netflix Anime",
+     "channel": "Netflix Anime",
+     "subsCheck": true,
+     "caption": false,
+     "searched": "2026-12-07T07:46:26.447Z",
+     "seconds": 129
     },
     {
      "romaji": "MASHLE Sanma Taisou Shinkakusha Saishu Shiken-hen",
@@ -354,13 +529,28 @@
      "english": "A Pen, Handcuffs, and a Common-Law Marriage",
      "anilist": 211070,
      "skip": null,
-     "video": "GpsgYnS0p8I",
-     "videoTitle": "TVアニメ『ペンと手錠と事実婚』2027年1月放送決定！｜ティザーPV",
+     "video": "pLuS4_5FziQ",
+     "videoTitle": "TVアニメ『ペンと手錠と事実婚』2027年1月9日(土)より放送開始！｜メインPV",
      "channel": "「KING AMUSEMENT CREATIVE」公式チャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-24T11:53:10.676Z",
-     "seconds": 77
+     "searched": "2026-12-07T07:46:23.330Z",
+     "seconds": 102,
+     "via": "anilist"
+    },
+    {
+     "romaji": "Game Sekai Tensei \"Dankatsu\": Gamer wa \"Dungeon Shuukatsu no Susume\" wo \"Hajime kara\" Play suru",
+     "english": "Reincarnation in the Game World Dankatsu: Game Addict Plays \"Encouragement for Job Hunting in Dungeons\" from a \"New Game\"",
+     "anilist": 209224,
+     "skip": null,
+     "video": "KXRkR5KP_WA",
+     "videoTitle": "TVアニメ『ダン活』ティザーPV ｜ 2027年1月放送開始！",
+     "channel": "ABC Animation Channel",
+     "subs": [],
+     "subsCheck": true,
+     "caption": false,
+     "searched": "2026-12-07T07:46:23.901Z",
+     "seconds": 44
     },
     {
      "romaji": "Peropero Sparkles",
@@ -370,7 +560,7 @@
      "video": null,
      "videoTitle": "",
      "channel": "",
-     "searched": "2026-11-24T11:53:10.187Z",
+     "searched": "2026-12-07T07:46:24.303Z",
      "caption": false
     },
     {
@@ -378,13 +568,13 @@
      "english": "Mercedes and the Waning Moon",
      "anilist": 197095,
      "skip": null,
-     "video": "BeBqd3yuV9U",
-     "videoTitle": "TVアニメ「欠けた月のメルセデス」PV第2弾｜2027年1月放送開始",
+     "video": "TttLnY4rZ1E",
+     "videoTitle": "TVアニメ「欠けた月のメルセデス」PV第３弾｜2027年1月10日放送開始",
      "channel": "博報堂DY ミュージック&ピクチャーズ【Showgate】ch",
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-24T11:53:10.878Z",
+     "searched": "2026-12-07T07:46:24.604Z",
      "seconds": 91
     },
     {
@@ -394,6 +584,14 @@
      "video": null,
      "skip": "sequel",
      "searched": "2026-11-11T13:38:10.746Z"
+    },
+    {
+     "romaji": "Ramen Akaneko Season 2",
+     "english": "Ramen Akaneko Season 2",
+     "anilist": 185699,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-11-11T17:08:00.820Z"
     },
     {
      "romaji": "Love Live! Hasunosora Jogakuin School Idol Club",
@@ -406,6 +604,56 @@
      "caption": false,
      "fixed": true,
      "seconds": 42
+    },
+    {
+     "romaji": "Kaze wo Tsugu Mono",
+     "english": "Inherit the Winds",
+     "anilist": null,
+     "skip": null,
+     "video": "MKOar69AefY",
+     "videoTitle": "Inherit The Winds New Anime Official Trailer (With Eng Subtitles)",
+     "channel": "MiracuStream",
+     "subs": [],
+     "officialCheck": true,
+     "caption": true,
+     "searched": "2026-11-12T17:38:58.136Z",
+     "seconds": 71
+    },
+    {
+     "romaji": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
+     "english": "Red Riding Hood: A Detective Story",
+     "anilist": 214969,
+     "skip": null,
+     "video": "dRYjeN1IDcA",
+     "videoTitle": "TVアニメ「赤ずきん、旅の途中で死体と出会う。」PV第1弾｜2027年1月TOKYO MX、ＢＳ日テレ、読売テレビにて放送開始！",
+     "channel": "ぽにきゃん-Anime PONY CANYON",
+     "via": "anilist",
+     "subsCheck": true,
+     "caption": true,
+     "searched": "2026-11-12T17:38:58.887Z",
+     "seconds": 74
+    },
+    {
+     "romaji": "Giant Ojou-sama",
+     "english": "GIANT OJOSAMA",
+     "anilist": 187303,
+     "skip": null,
+     "video": "D9EYrJpxqNI",
+     "videoTitle": "Anime 『GIANT OJOSAMA』 – Main Trailer",
+     "channel": "DMM pictures",
+     "subs": [],
+     "subsCheck": true,
+     "caption": true,
+     "searched": "2026-12-03T16:40:48.981Z",
+     "seconds": 105
+    },
+    {
+     "romaji": "Ookami to Koushinryou MERCHANT MEETS THE WISE WOLF 2nd Season",
+     "english": "Spice and Wolf: MERCHANT MEETS THE WISE WOLF Season 2",
+     "anilist": 181951,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-11-20T19:46:59.373Z"
     },
     {
      "romaji": "SAKAMOTO DAYS Season 2",
@@ -426,7 +674,7 @@
      "officialCheck": true,
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-24T11:53:11.447Z",
+     "searched": "2026-12-07T07:46:25.163Z",
      "seconds": 82
     },
     {
@@ -446,22 +694,6 @@
      "searched": "2026-11-11T13:38:12.051Z"
     },
     {
-     "romaji": "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
-     "english": "Medaka Kuroiwa is Impervious to My Charms Season 2",
-     "anilist": 188892,
-     "video": null,
-     "skip": "sequel",
-     "searched": "2026-11-11T13:38:12.205Z"
-    },
-    {
-     "romaji": "One-Punch Man Season 3 Cour 2",
-     "english": "One-Punch Man Season 3 Part 2",
-     "anilist": null,
-     "video": null,
-     "skip": "sequel",
-     "searched": "2026-11-11T13:38:12.271Z"
-    },
-    {
      "romaji": "Isshiki-san wa Koi wo Shiritai.",
      "english": "Isshiki-san Wants to Know About Love",
      "anilist": 200578,
@@ -477,48 +709,12 @@
      "seconds": 91
     },
     {
-     "romaji": "MARRIAGETOXIN Season 2",
-     "english": "MARRIAGETOXIN Season 2",
-     "anilist": 213752,
-     "video": null,
-     "skip": "sequel",
-     "searched": "2026-11-11T13:38:13.937Z"
-    },
-    {
      "romaji": "Futsutsuka na Akujo dewa Gozaimasu ga ~Suuguu Chouso Torikae Den~ Cour 2",
      "english": "Though I Am an Inept Villainess Cour 2",
      "anilist": null,
      "video": null,
      "skip": "sequel",
      "searched": "2026-11-11T13:38:14.639Z"
-    },
-    {
-     "romaji": "Doukyo Shiteiru Kensei no Onna Shishou ga Kawaisugite Mainichi Shiawase desu",
-     "english": "My Sword Saint Master Is Too Cute to Live With!",
-     "anilist": 206798,
-     "skip": null,
-     "video": "Bh4XDVDUZKc",
-     "videoTitle": "『同居している剣聖の女師匠が可愛すぎて毎日幸せです』ティザーPV｜2027年1月放送開始！",
-     "channel": "デレギュラ【新アニメレーベル】",
-     "subsCheck": true,
-     "caption": false,
-     "searched": "2026-11-24T11:54:12.622Z",
-     "seconds": 74
-    },
-    {
-     "romaji": "Sudachi no Maoujou",
-     "english": "The Fledgling Demon Lord's Starter Shop",
-     "anilist": 213497,
-     "skip": null,
-     "video": "DX_XBDUo1P0",
-     "videoTitle": "The Fledgling Demon Lord's Starter Shop - New Anime Official Trailer (With Eng Subtitles)",
-     "channel": "MiracuStream",
-     "subs": [],
-     "officialCheck": true,
-     "subsCheck": true,
-     "caption": true,
-     "searched": "2026-11-11T18:55:17.510Z",
-     "seconds": 67
     },
     {
      "romaji": "Shishite Ikiru SSS-kyuu Hunter",
@@ -531,72 +727,8 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-11-24T11:54:12.836Z",
+     "searched": "2026-12-07T07:46:25.301Z",
      "seconds": 61
-    },
-    {
-     "romaji": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
-     "english": "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me",
-     "anilist": null,
-     "skip": null,
-     "video": "k36ip8-Wn5E",
-     "videoTitle": "The FinalBoss Prince is Somehow Obsessed with the Chubby Villainess Reincarnated Me Official Trailer",
-     "channel": "Anime Update 0",
-     "officialCheck": true,
-     "caption": false,
-     "subsCheck": true,
-     "searched": "2026-11-24T11:54:13.282Z",
-     "seconds": 94
-    },
-    {
-     "romaji": "Game Sekai Tensei \"Dankatsu\": Gamer wa \"Dungeon Shuukatsu no Susume\" wo \"Hajime kara\" Play suru",
-     "english": "Reincarnation in the Game World Dankatsu: Game Addict Plays \"Encouragement for Job Hunting in Dungeons\" from a \"New Game\"",
-     "anilist": 209224,
-     "skip": null,
-     "video": "4BFObPUXf2E",
-     "videoTitle": "TVアニメ『ダン活』スーパーティザーPV ｜ 2027年1月放送開始！",
-     "channel": "ABC Animation Channel",
-     "subs": [],
-     "subsCheck": true,
-     "caption": true,
-     "searched": "2026-11-24T11:54:13.733Z",
-     "seconds": 21
-    },
-    {
-     "romaji": "Giant Ojou-sama",
-     "english": "GIANT OJOSAMA",
-     "anilist": 187303,
-     "skip": null,
-     "video": "yOGfDfMGIO8",
-     "videoTitle": "Anime 『GIANT OJOSAMA』 – Teaser Trailer",
-     "channel": "DMM pictures",
-     "subs": [],
-     "subsCheck": true,
-     "caption": true,
-     "searched": "2026-11-24T11:54:14.262Z",
-     "seconds": 61
-    },
-    {
-     "romaji": "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
-     "english": "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
-     "anilist": 195448,
-     "video": null,
-     "skip": "sequel",
-     "searched": "2026-11-11T13:39:20.639Z"
-    },
-    {
-     "romaji": "Arafoo Kenja no Isekai Seikatsu Nikki",
-     "english": "The Diary of a Middle-Aged Sage's Carefree Life in Another World",
-     "anilist": null,
-     "skip": null,
-     "video": "q_UGyAntkMk",
-     "videoTitle": "PV | Around 40 Kenja no Isekai Seikatsu Nikki - official trailer",
-     "channel": "TR anime",
-     "officialCheck": true,
-     "caption": false,
-     "subsCheck": true,
-     "searched": "2026-11-24T11:54:14.698Z",
-     "seconds": 43
     },
     {
      "romaji": "Golden Kamuy (Saishuushou): Bousou ressha-hen",
@@ -631,7 +763,7 @@
      "channel": "バンダイナムコフィルムワークス チャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-24T11:54:15.238Z",
+     "searched": "2026-12-07T07:46:25.898Z",
      "seconds": 68
     },
     {
@@ -647,33 +779,6 @@
      "seconds": 110
     },
     {
-     "romaji": "Hirayasumi",
-     "english": "Hirayasumi",
-     "anilist": 196333,
-     "skip": null,
-     "video": "ZoVtjJsdyB4",
-     "videoTitle": "TVアニメ「ひらやすみ」ティザーPV",
-     "channel": "ShoProアニメチャンネル",
-     "subsCheck": true,
-     "caption": false,
-     "searched": "2026-11-24T11:54:15.687Z",
-     "seconds": 43
-    },
-    {
-     "romaji": "Dengeki Daisy",
-     "english": "Dengeki Daisy",
-     "anilist": 213052,
-     "skip": null,
-     "video": "9wIJGKQKqZY",
-     "videoTitle": "TVアニメ『電撃デイジー』メインPV第１弾｜2027年1月より連続2クールにて放送開始",
-     "channel": "アニプレックス チャンネル",
-     "subsCheck": true,
-     "caption": false,
-     "via": "anilist",
-     "searched": "2026-11-24T11:54:15.854Z",
-     "seconds": 61
-    },
-    {
      "romaji": "ARCANADEA",
      "english": "ARCANADEA",
      "anilist": 185697,
@@ -687,34 +792,6 @@
      "seconds": 65
     },
     {
-     "romaji": "MURCIÉLAGO",
-     "english": "MURCIÉLAGO",
-     "anilist": null,
-     "skip": null,
-     "video": "BBoZVdbU7fM",
-     "videoTitle": "MURCIÉLAGO - Anime Trailer",
-     "channel": "Geek Realm Hub",
-     "officialCheck": true,
-     "caption": false,
-     "subsCheck": true,
-     "searched": "2026-11-24T11:54:16.297Z",
-     "seconds": 55
-    },
-    {
-     "romaji": "Kaze wo Tsugu Mono",
-     "english": "Inherit the Winds",
-     "anilist": null,
-     "skip": null,
-     "video": "MKOar69AefY",
-     "videoTitle": "Inherit The Winds New Anime Official Trailer (With Eng Subtitles)",
-     "channel": "MiracuStream",
-     "subs": [],
-     "officialCheck": true,
-     "caption": true,
-     "searched": "2026-11-12T17:38:58.136Z",
-     "seconds": 71
-    },
-    {
      "romaji": "Ore to Yu nii!",
      "english": "Ore to Yu nii!",
      "anilist": null,
@@ -725,30 +802,8 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-24T11:54:16.727Z",
+     "searched": "2026-12-07T07:46:26.951Z",
      "seconds": 105
-    },
-    {
-     "romaji": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
-     "english": "Red Riding Hood: A Detective Story",
-     "anilist": 214969,
-     "skip": null,
-     "video": "dRYjeN1IDcA",
-     "videoTitle": "TVアニメ「赤ずきん、旅の途中で死体と出会う。」PV第1弾｜2027年1月TOKYO MX、ＢＳ日テレ、読売テレビにて放送開始！",
-     "channel": "ぽにきゃん-Anime PONY CANYON",
-     "via": "anilist",
-     "subsCheck": true,
-     "caption": true,
-     "searched": "2026-11-12T17:38:58.887Z",
-     "seconds": 74
-    },
-    {
-     "romaji": "Ramen Akaneko Season 2",
-     "english": "Ramen Akaneko Season 2",
-     "anilist": 185699,
-     "video": null,
-     "skip": "sequel",
-     "searched": "2026-11-11T17:08:00.820Z"
     },
     {
      "romaji": "Everyday Host (Sequel)",
@@ -757,19 +812,6 @@
      "video": null,
      "skip": "sequel",
      "searched": "2026-11-11T17:08:00.905Z"
-    },
-    {
-     "romaji": "Tsugumi Project",
-     "english": "Tsugumi Project",
-     "anilist": 214055,
-     "skip": null,
-     "video": "FrnSaLaGH8E",
-     "videoTitle": "TVアニメ 『虎鶫　－ＴＳＵＧＵＭＩ　ＰＲＯＪＥＣＴ－』ボイスコミック第2弾",
-     "seconds": 76,
-     "channel": "NBCUniversal Anime/Music",
-     "caption": false,
-     "subsCheck": true,
-     "searched": "2026-11-24T11:54:17.263Z"
     },
     {
      "romaji": "Nabe ni Dangan wo Ukenagara",
@@ -782,18 +824,7 @@
      "channel": "Asmik Ace Anime Channel",
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-11-24T11:54:17.821Z"
-    },
-    {
-     "romaji": "Isekai Douraku ni Akitara",
-     "english": "Living It Up in Another World Until I Get Bored",
-     "anilist": 219866,
-     "skip": null,
-     "video": null,
-     "videoTitle": "",
-     "channel": "",
-     "caption": false,
-     "searched": "2026-11-24T11:54:18.549Z"
+     "searched": "2026-12-07T07:46:27.618Z"
     },
     {
      "romaji": "Aoharu Once More",
@@ -807,21 +838,21 @@
      "caption": false,
      "officialCheck": true,
      "subsCheck": true,
-     "searched": "2026-11-24T11:54:19.027Z"
+     "searched": "2026-12-07T07:46:28.122Z"
     },
     {
-     "romaji": "Ookami to Koushinryou MERCHANT MEETS THE WISE WOLF 2nd Season",
-     "english": "Spice and Wolf: MERCHANT MEETS THE WISE WOLF Season 2",
-     "anilist": 181951,
+     "romaji": "Neko to Ryuu 2nd Season",
+     "english": "The Cat and the Dragon Season 2",
+     "anilist": 217011,
      "video": null,
      "skip": "sequel",
-     "searched": "2026-11-20T19:46:59.373Z"
+     "searched": "2026-12-02T07:05:01.726Z"
     }
    ],
    "playlist": "PLMKUhokF0XN8",
    "url": "https://www.youtube.com/playlist?list=PLMKUhokF0XN8",
-   "synced": "2026-11-27T19:03:29.368Z"
+   "synced": "2026-12-08T21:28:00.703Z"
   }
  },
- "updated": "2026-11-27T19:03:29.501Z"
+ "updated": "2026-12-08T21:28:00.806Z"
 }

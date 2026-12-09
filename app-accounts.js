@@ -7,7 +7,7 @@ const listLoadedAt = new Map();
    const linked=new Set(accounts.filter(a=>a?.token && (a.provider||'anilist')==='anilist' && a.name)
      .map(a=>a.name.toLowerCase()));
    for(const key of Object.keys(localStorage))
-     if(key.startsWith('list:') && !linked.has(key.slice(5))) localStorage.removeItem(key);
+     if(key.startsWith('list:') && !linked.has(key.slice(5))) { try { localStorage.removeItem(key); } catch {} }
  } catch {}
 
 let catchupSnapshot = null;
@@ -192,7 +192,7 @@ if (pendingChanges.size || bulkSaving || undoing) { notice('Bitte warte, bis die
 auth = account;
 myProgress.clear();
 $('catchupCount').hidden = true; $('catchupCount').textContent = ''; catchupMinutes = 0;
-knownEntries.clear(); notOnList.clear(); toScore = []; planShowsCache.time = 0; selecting = false; $('markAllStart').hidden = true;
+knownEntries.clear(); notOnList.clear(); toScore = []; watchingShows = []; setScoreNav(); planShowsCache.time = 0; selecting = false; $('markAllStart').hidden = true;
 saveAccounts();
 if (auth?.name) {
 $('anilistUser').value = auth.name;
@@ -227,11 +227,15 @@ const loginEnds = account => account?.expires ? new Date(account.expires) : null
 const loginEndingSoon = account => !!account?.expires && account.expires - Date.now() < LOGIN_SOON_MS;
 const loginDate = date => new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short', ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) }).format(date);
 const PERSON_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
-// Gegner-Scout: only in the menu while Rei's AniList account is connected in this browser
+// Gegner-Scout: only in the menu while Rei's or Ryo's account is connected in this browser
 function updateScoutLink() {
-const own = new Set((profileList.Rei || []).filter(a => a?.provider === 'anilist' && a.name).map(a => a.name.toLowerCase()));
+const reiNames = new Set((profileList.Rei || []).filter(a => a?.provider === 'anilist' && a.name).map(a => a.name.toLowerCase()));
 const link = $('scoutLink');
-if (link) link.hidden = !accounts.some(a => a.provider !== 'mal' && a.token && own.has(String(a.name || '').toLowerCase()));
+if (link) link.hidden = !accounts.some(a => {
+  if (!a.token) return false;
+  const name = String(a.name || '').toLowerCase();
+  return name === 'ryotsushigawa' || (a.provider !== 'mal' && reiNames.has(name));
+});
 }
 function updateConnect() {
 updateFriendOptions();
@@ -314,10 +318,21 @@ const allFeatureIds = () => SITE_FEATURES.flatMap(([, items]) => items.map(featu
 let seenFeatures = new Set(stash.json(SEEN_FEATURES, null) || []);
 if (!stash.get(SEEN_FEATURES)) { seenFeatures = new Set(allFeatureIds()); stash.set(SEEN_FEATURES, JSON.stringify([...seenFeatures])); }
 const unseenFeatures = () => allFeatureIds().filter(id => !seenFeatures.has(id)).length;
+const MISC_ALERTS_CLEARED = 'miscAlertsCleared';
+function syncMiscNotifications() {
+  const btn = $('clearMiscNotifications');
+  if (!btn) return;
+  const tools = $('miscButton')?.closest('.misc-tools');
+  const hasDot = $('miscButton').classList.contains('has-new')
+    || $('miscButton').classList.contains('has-alert')
+    || (!!tools && !tools.classList.contains('alerts-cleared') && !!$('maintenanceAlert')?.textContent);
+  btn.classList.toggle('has-any', hasDot);
+}
 function markNewFeatures() {
   const n = unseenFeatures();
   for (const el of [$('miscButton'), featureCount]) el.classList.toggle('has-new', n > 0);
   featureCount.textContent = featureTotal + ' Funktionen · ' + (n ? `${n} neu` : 'alle ansehen');
+  syncMiscNotifications();
 }
 markNewFeatures();
 // "Vorhanden": everything live; "Geplant": approved features and updates still to come
@@ -339,6 +354,18 @@ featureCount.onclick = () => {
   drawFeatures(false); $('featuresDlg').showModal(); $('featuresDlg').scrollTop = 0;
   // seen now: the dot goes, the "Neu" marks stay while the list is open
   seenFeatures = new Set(allFeatureIds()); stash.set(SEEN_FEATURES, JSON.stringify([...seenFeatures])); markNewFeatures();
+};
+if ($('clearMiscNotifications')) $('clearMiscNotifications').onclick = () => {
+  seenFeatures = new Set(allFeatureIds()); stash.set(SEEN_FEATURES, JSON.stringify([...seenFeatures]));
+  if (typeof PATCH_NOTES !== 'undefined' && PATCH_NOTES[0]?.id) {
+    try { localStorage.setItem('notesSeen', PATCH_NOTES[0].id); } catch {}
+  }
+  const sig = typeof currentMaintenanceSig === 'function' ? currentMaintenanceSig() : ($('maintenanceAlert')?.textContent || 'cleared');
+  if (sig) stash.set(MISC_ALERTS_CLEARED, sig);
+  $('miscButton').classList.remove('has-alert');
+  $('miscButton').closest('.misc-tools')?.classList.add('alerts-cleared');
+  markNewFeatures();
+  if (typeof notice === 'function') notice('Benachrichtigungen entfernt.');
 };
 
 $('miscButton').onclick = () => showMenu('miscMenu','miscButton',$('miscMenu').hidden);
@@ -493,12 +520,17 @@ for (const b of document.querySelectorAll('[data-edit-scope]')) b.onclick = () =
 editScope = b.dataset.editScope;
 for (const x of document.querySelectorAll('[data-edit-scope]')) x.setAttribute('aria-pressed', String(x === b));
 };
+let dragMovesLoaded = false;
 function syncMoveEditor() {
 $('editSchedule').hidden = $('moveToggle').hidden;
 const on = $('moveButtons').checked;
 $('editScope').hidden = $('editSchedule').hidden || !on;
 $('editSchedule').textContent = 'Edit';
 $('editSchedule').setAttribute('aria-pressed', String(on));
+if (!$('editSchedule').hidden && on && !dragMovesLoaded && !document.querySelector('script[src="drag-moves.js"]')) {
+  dragMovesLoaded = true;
+  const s = document.createElement('script'); s.src = 'drag-moves.js'; s.defer = true; document.head.append(s);
+}
 }
 $('editSchedule').onclick = () => {
 $('moveButtons').checked = !$('moveButtons').checked;

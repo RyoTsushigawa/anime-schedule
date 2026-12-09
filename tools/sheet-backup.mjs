@@ -11,6 +11,21 @@ const SHEET = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID;
 
 export const fileName = name => name.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '_').trim() + '.csv';
 
+// one CSV export of a tab as rows of cells (quotes, doubled quotes and line breaks inside quotes)
+export function parseCsv(text) {
+  const rows = [[]];
+  let field = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c === '"' && text[i + 1] === '"') { field += '"'; i++; } else if (c === '"') quoted = false; else field += c; }
+    else if (c === '"') quoted = true;
+    else if (c === ',') { rows[rows.length - 1].push(field); field = ''; }
+    else if (c === '\n') { rows[rows.length - 1].push(field.replace(/\r$/, '')); field = ''; rows.push([]); }
+    else field += c;
+  }
+  rows[rows.length - 1].push(field);
+  return rows;
+}
 export function tabsFromHtml(html) {
   const seen = new Map();
   for (const [, raw, gid] of html.matchAll(/\{name: "((?:[^"\\]|\\.)*)", pageUrl: "[^"]*gid=(\d+)/g)) {

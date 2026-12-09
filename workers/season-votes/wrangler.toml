@@ -7,6 +7,10 @@ compatibility_flags = ["global_fetch_strictly_public"]
 workers_dev = true
 # Four private secrets: service account email/key, sheet ID and shared group access code.
 # Restrict CORS to the GitHub Pages origin.
+# 21:30 UTC = 22:30 German time (23:30 in summer): the owner's daily games (scheduled in index.js)
+[triggers]
+crons = ["30 21 * * *"]
+
 [vars]
 SITE_ORIGIN = "https://ryotsushigawa.github.io"
 
