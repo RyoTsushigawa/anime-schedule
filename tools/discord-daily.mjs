@@ -6,7 +6,9 @@
 //                                           the channel of DISCORD_WEBHOOK, else through that webhook
 //   node tools/discord-daily.mjs --dry-run  only prints the message
 //   node tools/discord-daily.mjs --update   after a change to the plan (moves.json, nicknames.json): edits
-//                                           today's post so it shows the current plan; no new message, no ping
+//                                           today's post so it shows the current plan; no ping, except for a big change
+//                                           (the whole evening moved, or two or more shows dropped: tools/day-change.mjs),
+//                                           which gets one short line of its own that pings the weekday role
 //   node tools/discord-daily.mjs --test-edit  posts a test line to DISCORD_WEBHOOK_LOGS and edits it (checks editing works)
 //
 // daily-post.json remembers today's post (date, Discord message id, channel, text), so --update can find it.
@@ -23,6 +25,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { previewLine } from './discord-extras.mjs';
 import { tabsFromHtml } from './sheet-backup.mjs';
 import { seasonStart } from '../boerse-core.mjs';
+import { bigChange } from './day-change.mjs';
 
 const SITE = process.env.SITE_URL || 'https://ryotsushigawa.github.io/anime-schedule/';
 const TZ = 'Europe/Berlin';
@@ -187,6 +190,7 @@ try {
     const shows = day.groups.map(g => ({
       time: fmt(g[0].watchAt - (g[0].delay || 0) * 60000),
       planned: fmt(g[0].plannedAt ?? g[0].watchAt),
+      at: fmt(g[0].watchAt),
       name: [...new Set(g.map(r => nickOf(r)))].join(' / ')
     }));
     return { message: discordMessage(day), empty: !day.groups.length, shows };
@@ -238,6 +242,7 @@ try {
     }));
     console.log('\nThis week (dry run only):\n' + week.join('\n'));
     if (update) console.log(posted.text === message ? '\nUpdate: the post is still right.' : '\nUpdate: the post would be edited.');
+    if (update) { const t = berlin(); console.log('Big change: ' + (bigChange(posted.shows, today.shows, `${t.hour}:${t.minute}`) || 'none')); }
     process.exit(0);
   }
 
@@ -254,6 +259,16 @@ try {
     }
     writeFileSync(POST_FILE, JSON.stringify({ ...posted, text: message, shows: today.shows, edited: new Date().toISOString() }, null, 1) + '\n');
     console.log(posted.text !== message ? "Edited today's post." : "Updated today's schedule metadata.");
+    // a big change gets one short line that pings the weekday role (small ones only edit the post)
+    const t = berlin(), change = role && !today.empty ? bigChange(posted.shows, today.shows, `${t.hour}:${t.minute}`) : null;
+    if (change) {
+      const line = `<@&${role}> ${change}. Der Plan oben ist aktualisiert.`;
+      try {
+        if (posted.via === 'bot') await botSend('POST', `/channels/${posted.channel}/messages`, { content: line, allowed_mentions: { roles: [role] } });
+        else await send(webhook, 'POST', line, { roles: [role] });
+        console.log('Pinged for a big change: ' + change);
+      } catch (e) { console.log('Change ping failed: ' + e.message); }
+    }
     process.exit(0);
   }
 

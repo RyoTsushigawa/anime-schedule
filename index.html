@@ -115,6 +115,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <label class="toggle week-only" title="Persönliche Serien in Solo auf ihrem Release-Tag anzeigen, ohne Gruppenslot. Catch-up bleibt unverändert."><input type="checkbox" id="personalShows">Persönliche Serien</label>
 <label class="toggle" title="Die Personen-Auswahl (Solo) direkt in der Leiste statt im Konto-Menü, zum schnellen Wechseln zwischen den Plänen"><input type="checkbox" id="personInBar">Person schnell wechseln</label>
 <label class="toggle" title="An deinen Serien im Zeitplan ein Knopf „Allein nachholen“: die Folge landet in deinem Catch-up, ohne den Gruppenplan zu ändern"><input type="checkbox" id="soloLaterButtons">Allein nachholen</label>
+<label class="toggle" title="Ein kleines Kästchen mit deiner Bewertung neben dem Stream-Knopf deiner Serien; ein Klick ändert sie (mit verbundener Liste)"><input type="checkbox" id="planScore">Bewertung im Plan</label>
 </div>
 <div class="menu-label">Drop-Button <span class="muted">(mit verbundener Liste)</span></div>
 <div class="segmented" role="group" aria-label="Drop-Button"><button type="button" data-drop-mode="off">Aus</button><button type="button" data-drop-mode="hover" title="Erscheint, wenn die Maus über der Serie ist">Beim Zeigen</button><button type="button" data-drop-mode="always">Immer</button></div>
@@ -462,6 +463,13 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <button type="button" id="scoreSkip" class="pill" hidden>Überspringen</button>
 <button value="cancel" id="scoreLater" class="pill">Später</button>
 </div>
+</form>
+</dialog>
+<dialog id="planScoreAsk" class="dlg">
+<form method="dialog">
+<b>Bewertung im Plan?</b>
+<div class="muted">Ein kleines Kästchen neben dem Stream-Knopf deiner Serien zeigt deine Bewertung, ein Klick ändert sie. Später jederzeit unter Einstellungen › Verhalten.</div>
+<div class="dlg-row"><button value="no" class="pill">Nein danke</button><button value="yes" class="pill primary">Anzeigen</button></div>
 </form>
 </dialog>
 <dialog id="keyDlg" class="dlg">

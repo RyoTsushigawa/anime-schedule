@@ -586,6 +586,7 @@ const EXPORTED_SETTINGS = [
   'hideEmptyDays',
   'personInBar',
   'soloLaterButtons',
+  'planScore',
   'markOnOpen',
   'dropButtons',
   'dropAlways',
