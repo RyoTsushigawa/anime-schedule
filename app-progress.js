@@ -70,10 +70,9 @@ let toScore = [];
 const unscoredShows = () => auth?.name ? toScore.filter(t => !knownEntries.get(t.media.id)?.score) : [];
 function setScoreNav() {
 const count = unscoredShows().length;
-$('viewScore').hidden = !count;
 $('scoreCount').textContent = count || '';
 $('scoreCount').hidden = !count;
-$('viewScore').title = `${count} beendete ${count === 1 ? 'Serie' : 'Serien'} noch nicht bewertet`;
+$('viewScore').title = count ? `${count} beendete ${count === 1 ? 'Serie' : 'Serien'} noch nicht bewertet` : 'Beendete Serien bewerten';
 }
 async function loadToScore() {
 if (!auth?.name) return;
@@ -783,7 +782,8 @@ if ($('scoreDlg').open) $('scoreDlg').close();
 openScore(next.media.id, next.media.title.english || next.media.title.romaji);
 }
 $('viewScore').onclick = () => {
-if (!auth) return;
+if (!auth?.name) { notice('Zum Bewerten erst ein AniList- oder MAL-Konto verbinden.'); return; }
+if (!unscoredShows().length) { notice(`Alles bewertet: keine beendete Serie der letzten ${TO_SCORE_DAYS} Tage ohne Bewertung.`); return; }
 scoreQueue = { done: 0, left: unscoredShows() };
 nextScore();
 };

@@ -7,7 +7,10 @@ test('Bewerten shows the count and walks through every unrated show', async () =
   const p = await openPage({ storage: { anilistAccounts: JSON.stringify([{ name: 'Tester', token: 'x' }]), anilistActive: 'Tester', anilistUser: 'Tester' } });
   try {
     p.run('toScore = []; setScoreNav()');
-    assert.equal(p.$('viewScore').hidden, true);
+    assert.equal(p.$('viewScore').hidden, false, 'always there');
+    assert.equal(p.$('scoreCount').hidden, true);
+    p.$('viewScore').click();
+    assert.equal(p.$('scoreDlg').open, false, 'nothing to rate: a notice, no window');
     p.run(`toScore = [1, 2].map(id => ({ media: { id, title: { english: 'Show ' + id } }, completed: new Date() })); setScoreNav()`);
     assert.equal(p.$('viewScore').hidden, false);
     assert.equal(p.$('scoreCount').textContent, '2');
