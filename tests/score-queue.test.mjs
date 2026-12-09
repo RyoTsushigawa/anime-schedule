@@ -13,33 +13,38 @@ test('Bewerten lists unrated finished shows and running ones, and walks the unra
     assert.equal(p.$('viewScore').hidden, false, 'always there');
     assert.equal(p.$('scoreCount').hidden, true);
     p.$('viewScore').click();
-    assert.match(p.$('rateList').textContent, /Nichts zu bewerten/);
-    p.$('rateDlg').close();
+    assert.equal(p.$('viewScore').getAttribute('aria-pressed'), 'true', 'a view like Catch-up, not a window');
+    assert(p.document.body.classList.contains('score'));
+    assert.match(p.$('list').textContent, /Nichts zu bewerten/);
 
     p.run(`toScore = [1, 2].map(id => ({ media: { id, title: { english: 'Show ' + id } }, completed: new Date() }));
       watchingShows = [{ id: 9, title: { english: 'Running' } }]; knownEntries.set(9, { status: 'CURRENT', score: 7 }); setScoreNav()`);
     assert.equal(p.$('scoreCount').textContent, '2', 'the count is the finished ones without a score');
-    p.$('viewScore').click();
-    const text = p.$('rateList').textContent;
+    await p.run('load()');
+    const text = p.$('list').textContent;
     assert.match(text, /Beendet, noch ohne Bewertung/);
     assert.match(text, /Am Schauen.*Running/s);
-    assert.equal(p.$('rateList').querySelector('[data-score-media="9"]').textContent, '7', 'a running show shows its score');
+    assert.equal(p.$('list').querySelector('[data-score-media="9"]').textContent, '7', 'a running show shows its score');
 
     // one running show opened from the list: no queue
-    p.$('rateList').querySelector('[data-score-media="9"]').click();
+    p.$('list').querySelector('[data-score-media="9"]').click();
     assert.equal(p.$('scoreName').textContent, 'Running');
     assert.equal(p.$('scoreSkip').hidden, true);
     p.$('scoreDlg').close();
 
-    p.$('rateList').querySelector('[data-rate-all]').click();
+    p.$('list').querySelector('[data-rate-all]').click();
     assert.equal(p.$('scoreName').textContent, 'Show 1');
     assert.match(p.$('scoreService').textContent, /1 von 2/);
     p.run("change = async id => ({ before: {}, after: { score: 7 }, mediaId: id }); remember = () => {}; load = () => {}");
     await p.run('saveScore(7)');
     assert.equal(p.$('scoreName').textContent, 'Show 2', 'saving moves on to the next show');
     assert.equal(p.$('scoreCount').textContent, '1');
-    assert.doesNotMatch(p.$('rateList').textContent, /Show 1/, 'the list behind updates');
+    assert.doesNotMatch(p.$('list').textContent, /Show 1/, 'the list behind updates');
     p.$('scoreSkip').click();
     assert.equal(p.$('scoreDlg').open, false, 'past the last one the window closes');
+    p.run("setView('week')");
+    await new Promise(r => setTimeout(r, 0)); // the view switch's load settles before the page closes
+    assert.equal(p.$('viewScore').getAttribute('aria-pressed'), 'false');
+    assert(!p.document.body.classList.contains('score'));
   } finally { p.close(); }
 });
