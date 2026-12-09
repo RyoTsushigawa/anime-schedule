@@ -849,8 +849,15 @@ const noteReason = note =>
       (note.text.match(/recap of episodes?\s+(\d+\s*[–-]\s*\d+)/i)
         ? ` der Folgen ${note.text.match(/recap of episodes?\s+(\d+\s*[–-]\s*\d+)/i)[1].replace(/\s*[–-]\s*/, '–')}`
         : '')
-    : note.text.match(/\b(?:due to|because of)\s+(.+?)\.?$/i)?.[1] ||
-      note.text.replace(/\btoday\b/i, 'am ' + shortDayDate(new Date(note.at * 1000)));
+    : /\bspecial (?:program|broadcast|episode)/i.test(note.text) && !/\b(?:due to|because of)\b/i.test(note.text)
+      ? 'Sonderprogramm'
+      : note.text.match(/\b(?:due to|because of)\s+(.+?)\.?$/i)?.[1] ||
+        // "Today's broadcast is …": the row already sits on that day, so "today's" becomes "the" (a date
+        // in front of an English "'s" read as "am Sa, 28. Nov.'s broadcast")
+        note.text
+          .replace(/\btoday's\b/i, m => (m[0] === 'T' ? 'The' : 'the'))
+          .replace(/\.$/, '')
+          .replace(/\btoday\b/i, 'am ' + shortDayDate(new Date(note.at * 1000)));
 const reasonHtml = (note, news, none) =>
   note
     ? esc(noteReason(note))
@@ -1804,8 +1811,26 @@ $('search').addEventListener('keydown', e => {
     { passive: true }
   );
 }
+// The plan's times are German evening times laid out on this device's clock, so "now" is compared
+// as German wall time: on a device set to another time zone the "Jetzt" line and the faded rows
+// would otherwise be off by the difference. In Germany both are the same.
+const berlinWallClock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Berlin',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric',
+  hourCycle: 'h23'
+});
+function berlinWallNow(at = Date.now()) {
+  const p = Object.fromEntries(berlinWallClock.formatToParts(at).map(({ type, value }) => [type, Number(value)]));
+  return new Date(p.year, p.month - 1, p.day, p.hour, p.minute, p.second).getTime() + (at % 1000);
+}
 function tick() {
-  const now = Date.now();
+  const real = Date.now(),
+    now = berlinWallNow(real);
   for (const r of document.querySelectorAll('.row[data-fade-at]'))
     r.classList.toggle('aired', now >= Number(r.dataset.fadeAt));
   document.querySelector('.now-line')?.remove();
@@ -1813,7 +1838,7 @@ function tick() {
     ...document.querySelectorAll('.day.is-today > .row[data-fade-at], .day.is-today > .shared:has(.row[data-fade-at])')
   ];
   const byRelease = choices.time === 'release';
-  const done = r => (byRelease && r.dataset.at ? now >= Number(r.dataset.at) : r.classList.contains('aired'));
+  const done = r => (byRelease && r.dataset.at ? real >= Number(r.dataset.at) : r.classList.contains('aired'));
   const past = el => [...(el.matches('.row') ? [el] : el.querySelectorAll('.row[data-fade-at]'))].every(done);
   const next = items.findIndex(el => !past(el));
   if (next !== 0 && items.length)

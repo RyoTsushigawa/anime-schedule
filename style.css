@@ -687,7 +687,6 @@ body.dense #list .day .row .ep { margin-top: 2px; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
 
-
 /* Small count for active shared Pinnwand notes on the Hub navigation icon. */
 .header-hub { position:relative; }
 /* Ankündigungen: the bell in the header (announcements.js), a dot when something is new */
