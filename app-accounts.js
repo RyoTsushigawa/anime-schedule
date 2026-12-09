@@ -723,8 +723,13 @@ $('list').addEventListener('click', e => {
   const button = e.target.closest('[data-pause-shift]');
   if (!button) return;
   const date = button.dataset.pauseShift;
-  stash.set('pauseShift:' + date, pauseShiftEnabled(date) ? '0' : '1');
-  load(true);
+  if (!canMove()) return;
+  const off = m => m.show === PAUSES_KEPT && m.day === date;
+  saveMoves(
+    pauseShiftEnabled(date)
+      ? [...moves, { show: PAUSES_KEPT, week: isoDay(weekStart(weekOffset)), day: date }]
+      : moves.filter(m => !off(m))
+  ).catch(() => {});
 });
 let editScope = 'week';
 for (const b of document.querySelectorAll('[data-edit-scope]'))

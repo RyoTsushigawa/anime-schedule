@@ -130,7 +130,7 @@ export function syncedShows(shows, key, moves = [], delays = [], meta = metadata
     const notes = (entry?.notes || []).some(n => inWeek(Number(n.at), monday));
     const nextAfterWeek = Number(entry?.next?.at) && localDate(Number(entry.next.at)) >= shiftDate(monday, 7);
     const pause = recap || (notes && nextAfterWeek);
-    return { ...s, skip: !!move?.skip || !!movedDay || !!pause, keepTime: !!move?.keepTime, pause };
+    return { ...s, skip: !!move?.skip || !!movedDay || !!pause, manual: !!move?.skip || !!movedDay, keepTime: !!move?.keepTime, pause };
   });
   // A free slot exists only when all shows sharing it are skipped/paused and none
   // reserves the time. Never collapse a slot containing a still-running show.
@@ -140,7 +140,11 @@ export function syncedShows(shows, key, moves = [], delays = [], meta = metadata
     group.push(s);
     grouped.set(s.minutes, group);
   }
-  const free = [...grouped].filter(([, group]) => group.every(s => s.skip && !s.keepTime)).map(([at]) => at);
+  // "Pause überspringen" switched off for this day on the site ({ show: '@pauses', day }): a break alone frees no slot
+  const pausesKept = candidates.some(m => m.show === '@pauses' && m.day === key);
+  const free = [...grouped]
+    .filter(([, group]) => group.every(s => s.skip && !s.keepTime) && (!pausesKept || group.some(s => s.manual)))
+    .map(([at]) => at);
   // a skip with "Zeiten beibehalten" frees nothing, but slots freed before it still move the later shows up (as on the site)
   return allShows.filter(s => !s.skip).map(s => {
     const earlier = free.filter(at => at < s.minutes).length * 30;

@@ -1895,14 +1895,7 @@ $('planRemove').onclick = () => {
 let editorSnapshot;
 function editorGroupRows() {
   if (!lastWeekRender || +lastWeekRender[1] !== +weekStart(weekOffset)) return [];
-  const stamp = JSON.stringify([
-    moves,
-    delays,
-    absentDays,
-    absentRules,
-    absentShows,
-    pauseShiftEnabled(isoDay(weekStart(weekOffset)))
-  ]);
+  const stamp = JSON.stringify([moves, delays, absentDays, absentRules, absentShows]);
   if (editorSnapshot?.render === lastWeekRender && editorSnapshot.stamp === stamp) return editorSnapshot.rows;
   const rows = editorRows(lastWeekRender);
   editorSnapshot = { render: lastWeekRender, stamp, rows };

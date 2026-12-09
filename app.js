@@ -1895,9 +1895,11 @@ function delayClock(date, clock) {
   at.setHours(hm[0] + (hm[0] < NIGHT_UNTIL ? 24 : 0), hm[1], 0, 0);
   return at.getTime();
 }
-// Date-specific preference, only used when an actual (non-manual) pause exists.
+// "Pause überspringen" per day, only used when an actual (non-manual) pause exists. Saved for everyone in moves.json
+// as { show: '@pauses', week, day } (off: a recap or break keeps its slot), switched by those who can edit the plan.
+const PAUSES_KEPT = '@pauses';
 function pauseShiftEnabled(date) {
-  return stash.get('pauseShift:' + date) !== '0';
+  return !moves.some(m => m.show === PAUSES_KEPT && m.day === date);
 }
 function applyDelays(day, timeline = day) {
   const list = delaysOf(isoDay(day.date));
@@ -2769,7 +2771,7 @@ function render(
       const hasAutoPause = rows.some(r => !r.slot?.alone && r.pause && !r.skipped && !r.slot?.keepTime);
       const pauseOn = pauseShiftEnabled(isoDay(date));
       const pauseShiftButton = hasAutoPause
-        ? `<button type="button" class="pill pause-shift${pauseOn ? ' on' : ''}" data-pause-shift="${isoDay(date)}" aria-pressed="${pauseOn}" aria-label="Pause überspringen" title="Pause überspringen: ${pauseOn ? 'an · spätere Serien rücken in den freien Slot vor (feste Uhrzeiten bleiben)' : 'aus · alle behalten ihre geplante Zeit'}"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+        ? `<button type="button" class="pill pause-shift${pauseOn ? ' on' : ''}" data-pause-shift="${isoDay(date)}" aria-pressed="${pauseOn}"${canMove() ? '' : ' disabled'} aria-label="Pause überspringen" title="Pause überspringen: ${pauseOn ? 'an · spätere Serien rücken in den freien Slot vor (feste Uhrzeiten bleiben)' : 'aus · alle behalten ihre geplante Zeit'}${canMove() ? '' : ' · umstellen kann, wer den Plan bearbeiten darf'}"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
         : '';
       const checkSpace = auth ? '<div class="drop-space"></div><div class="watch-space"></div>' : '';
       const backLine = (when, note, news) =>
