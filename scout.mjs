@@ -320,7 +320,7 @@ function draw() {
     `Nächstes Spiel: ${dateText(next.date)}${next.time ? ' ' + next.time : ''} ${next.home === mine ? 'gegen' : 'bei'} ${nextOpp}. `,
     nextOpp !== opponent && teams.some(t => t.name === nextOpp) ? el('button', { type: 'button', className: 'pill', textContent: 'Diesen Gegner zeigen', onclick: () => { opponent = nextOpp; write(OPP, opponent); draw(); } }) : '',
   ] : []));
-  $('scoutStand').textContent = site.updated ? `Stand nuLiga: ${new Date(site.updated).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${site.live ? ' (live)' : ''} · ${site.matches.length} Berichte${own.length ? ` · ${own.length} selbst hinzugefügt` : ''}` : own.length ? `${own.length} selbst hinzugefügte Berichte` : '';
+  $('scoutStand').textContent = site.updated ? `Neueste Daten von nuLiga: ${new Date(site.updated).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${site.live ? ' (live)' : ''} · ${site.matches.length} Berichte${own.length ? ` · ${own.length} selbst hinzugefügt` : ''}` : own.length ? `${own.length} selbst hinzugefügte Berichte` : '';
   const body = $('scoutBody');
   if (!matches.length || !opponent) { body.replaceChildren(el('p', { className: 'status', textContent: 'Noch keine Spielberichte.' })); return; }
   const a = analyse(matches, opponent);
