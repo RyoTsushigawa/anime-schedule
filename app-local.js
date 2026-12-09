@@ -354,8 +354,6 @@ const accountProfilesReady = (
   .then(profiles => {
     profileList = profiles && typeof profiles === 'object' ? profiles : {};
     updateScoutLink();
-    // the group's pictures for the Hub: after the Plan has drawn, so it never slows the first view
-    (window.requestIdleCallback || (f => setTimeout(f, 2000)))(() => refreshGroupAvatars());
     if (lastWeekRender && view === 'week') redraw(); // ✓ follows the account's person (accountPerson)
     for (const [person, accounts] of Object.entries(profiles)) {
       const ani = accounts.filter(account => account.provider === 'anilist');

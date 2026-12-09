@@ -6,8 +6,8 @@
 // Only Ryo (confirmed by his AniList/MAL login) sees "+ Neu", edit and delete for Ankündigungen.
 (() => {
   const OWNER = 'Ryo', OWNER_ACCOUNT = 'ryotsushigawa', SHARED = { MaRyo: ['Ryo', 'Marvin'] };
-  // next to the house icon (Plan), before the links (Hub, Profile), else at the end of the header bar (every other page)
-  const home = document.querySelector('.header-hub') || document.querySelector('header .tool-links') || document.querySelector('header .bar');
+  // next to the Pinnwand pin (Plan), before the links (Profile), else at the end of the header bar (every other page)
+  const home = document.querySelector('.header-board') || document.querySelector('header .tool-links') || document.querySelector('header .bar');
   if (!home || typeof NotifyCore === 'undefined') return;
   const N = NotifyCore;
   const get = key => { try { return localStorage.getItem(key); } catch { return null; } };

@@ -45,13 +45,11 @@ jobs:
         run: node tools/games-endless.mjs || echo "Word list not updated"
       - name: Season Chronicle from the copy (tools/chronicle.mjs)
         run: node tools/chronicle.mjs || echo "::warning::Season Chronicle not rebuilt"
-      - name: The Hub's history index from the Chronicle (tools/hub-archive.mjs)
-        run: node tools/hub-archive.mjs || echo "::warning::Hub archive not rebuilt"
       - name: Save the copy
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add backup/sheet games-endless.json chronicle.json chronicle-overrides.json hub-archive.json
+          git add backup/sheet games-endless.json chronicle.json chronicle-overrides.json
           git diff --cached --quiet || git commit -qm "Sheet backup"
           # the seasonal archive (tools/chronicle-archive.mjs) compares the saved versions of each plan in git
           # history, tonight's included: history since 7 months back, then one file per season in chronicle/

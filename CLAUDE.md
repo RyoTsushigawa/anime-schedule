@@ -1,13 +1,12 @@
 # Claude Code: Simulcast-Plan project context
 
-**Read [docs/HUB_DESIGN_PRINCIPLES.md](docs/HUB_DESIGN_PRINCIPLES.md) before changing the Plan or Hub UI.** It captures the product direction, user-approved visual rules, implemented Hub behavior, known limitations and future widget ideas discussed on 23 November 2026.
+**Read [docs/PLAN_DESIGN_PRINCIPLES.md](docs/PLAN_DESIGN_PRINCIPLES.md) before changing the Plan UI.** It captures the product direction, user-approved visual rules and the Pinnwand.
 
 ## Non-negotiable boundaries
-- **The original site URL / `index.html` stays the main Plan**. Never redirect the root to the Hub.
-- `hub.html` is an **optional personal widget screen**, reached from the house icon. Widgets preview or link to features; they do not replace the Plan's scheduling, watched check-off, tracker sync, absences, delays or editing workflows.
+- **The original site URL / `index.html` is the Plan**. The Hub (`hub.html`) was removed on 9 December 2026; don't bring back a separate dashboard page.
 - Preserve the compact, neutral, low-saturation, desktop-first Plan UI; accents are personalized, not universally purple. Only light December snow is an allowed seasonal flourish.
 - Important actions remain available in the Plan. Do not indiscriminately move features out of **Mehr** or add duplicate UI.
-- **Distinguish implemented functionality from proposals**. The Hub daily schedule currently uses a browser-local snapshot, not independently live data, and shared group notes exist only as the Hub's Pinnwand (votes helper `/board`).
+- **Distinguish implemented functionality from proposals**. Shared group notes exist only as the Pinnwand in the Plan (`board.js`, votes helper `/board`).
 - **Keep the votes helper on the Cloudflare free plan** (Workers KV: 1,000 writes and 1,000 lists a day). No polling of the helper; anything a page asks again only on demand or after many minutes.
 - Buttons (now and in future): their content (text, icon or both) is always centred, horizontally and vertically. Use the existing button classes (`.pill`, `.round`, `.icon`, `.club-button`, `.header-nav-link`), which centre by default (style.css); a new kind of button gets the same centring. Pretty and consistent everywhere.
 - Keep parts separate: Plan-only styles go in `plan.css`, never `style.css` (shared by every page); a tool page's styles go in its own CSS file.
