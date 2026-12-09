@@ -2,18 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { APP_SOURCE } from './app-source.mjs';
+// source is matched with its whitespace collapsed, so formatting doesn't break the check
+const flat = s => s.replace(/\s+/g, ' ');
 
 const app = APP_SOURCE;
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('quick Catch-up sort is optional and does not replace the old default', () => {
-  assert.match(html, /data-set="sort" data-value="quick"[^>]*>Schnell<\/button>/);
-  assert.match(app, /sort: 'oldest'/);
-  assert.match(app, /sort: v => \['oldest', 'behind', 'quick', 'next', 'az'\]/);
+  assert.match(flat(html), /data-set="sort" data-value="quick"[^>]*>Schnell<\/button>/);
+  assert.match(flat(app), /sort: 'oldest'/);
+  assert.match(flat(app), /sort: v => \['oldest', 'behind', 'quick', 'next', 'az'\]/);
 });
 
 test('quick sort puts fewer unwatched episodes first, then older releases', () => {
-  const match = app.match(/: choices\.sort === 'quick' \? (\(a, b\) => [^\n]+)/);
+  const match = flat(app).match(/: choices\.sort === 'quick' \? (\(a, b\) => [^?:]+) : /);
   assert.ok(match, 'quick comparator exists');
   const compare = new Function('return ' + match[1])();
   const entries = [
@@ -28,6 +30,6 @@ test('quick sort puts fewer unwatched episodes first, then older releases', () =
 });
 
 test('quick sort also works for Non-seasonal while preserving other choices', () => {
-  assert.match(app, /ownPace\.sort\(choices\.sort === 'behind'/);
-  assert.match(app, /: choices\.sort === 'quick' \? \(a, b\) => \(a\.out - a\.first\) - \(b\.out - b\.first\) \|\| byTitle\(a, b\)/);
+  assert.match(flat(app), /ownPace\.sort\( ?choices\.sort === 'behind'/);
+  assert.match(flat(app), /: choices\.sort === 'quick' \? \(a, b\) => a\.out - a\.first - \(b\.out - b\.first\) \|\| byTitle\(a, b\)/);
 });

@@ -1,54 +1,107 @@
 const API = 'https://graphql.anilist.co';
-const SHEET = 'https://docs.google.com/spreadsheets/d/' +
-((new URLSearchParams(location.search).get('sheet') || '').match(/^[\w-]{20,}$/)?.[0] || '1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ');
+const SHEET =
+  'https://docs.google.com/spreadsheets/d/' +
+  ((new URLSearchParams(location.search).get('sheet') || '').match(/^[\w-]{20,}$/)?.[0] ||
+    '1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ');
 const FALLBACK_TAB = { name: 'Guckplan Herbst 2026', gid: '488548700' };
-const SEASON_MONTH = { winter: 0, frühling: 3, fruehling: 3, frühjahr: 3, sommer: 6, herbst: 9, spring: 3, summer: 6, fall: 9, autumn: 9 };
+const SEASON_MONTH = {
+  winter: 0,
+  frühling: 3,
+  fruehling: 3,
+  frühjahr: 3,
+  sommer: 6,
+  herbst: 9,
+  spring: 3,
+  summer: 6,
+  fall: 9,
+  autumn: 9
+};
 // Guckplan tabs are named in German or English ("Guckplan Summer 2026"); the season everywhere else (Börse, Awards,
 // Club, Wrapped) is the German name. The tab's own name stays for the Sheets API.
-const SEASON_GERMAN = { winter: 'Winter', frühling: 'Frühling', fruehling: 'Frühling', frühjahr: 'Frühling', spring: 'Frühling', sommer: 'Sommer', summer: 'Sommer', herbst: 'Herbst', fall: 'Herbst', autumn: 'Herbst' };
+const SEASON_GERMAN = {
+  winter: 'Winter',
+  frühling: 'Frühling',
+  fruehling: 'Frühling',
+  frühjahr: 'Frühling',
+  spring: 'Frühling',
+  sommer: 'Sommer',
+  summer: 'Sommer',
+  herbst: 'Herbst',
+  fall: 'Herbst',
+  autumn: 'Herbst'
+};
 function tabSeason(tab) {
-const name = String(tab?.name || '').replace(/^Guckplan\s+/i, '').trim(), m = name.match(/^(\S+)\s+(\d{4})\b/);
-return m && SEASON_GERMAN[m[1].toLowerCase()] ? SEASON_GERMAN[m[1].toLowerCase()] + ' ' + m[2] : name;
+  const name = String(tab?.name || '')
+      .replace(/^Guckplan\s+/i, '')
+      .trim(),
+    m = name.match(/^(\S+)\s+(\d{4})\b/);
+  return m && SEASON_GERMAN[m[1].toLowerCase()] ? SEASON_GERMAN[m[1].toLowerCase()] + ' ' + m[2] : name;
 }
 const DEFAULT_PERSON = 'MaRyo';
 // the Sheet's tab list (names and gids): one request shared by everything that asks within a minute
 let sheetIndexCache = null;
 function sheetIndex() {
-if (!sheetIndexCache || Date.now() - sheetIndexCache.at > 60000)
-sheetIndexCache = { at: Date.now(), text: fetch(SHEET + '/htmlview', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('Google Sheet antwortet ' + r.status); return r.text(); }).catch(e => { sheetIndexCache = null; throw e; }) };
-return sheetIndexCache.text;
+  if (!sheetIndexCache || Date.now() - sheetIndexCache.at > 60000)
+    sheetIndexCache = {
+      at: Date.now(),
+      text: fetch(SHEET + '/htmlview', { cache: 'no-cache' })
+        .then(r => {
+          if (!r.ok) throw new Error('Google Sheet antwortet ' + r.status);
+          return r.text();
+        })
+        .catch(e => {
+          sheetIndexCache = null;
+          throw e;
+        })
+    };
+  return sheetIndexCache.text;
 }
 const $ = id => document.getElementById(id);
 function parseCsv(text) {
-const rows = [[]];
-let field = '', quoted = false;
-for (let i = 0; i < text.length; i++) {
-const c = text[i];
-if (quoted) {
-if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
-else if (c === '"') quoted = false;
-else field += c;
-} else if (c === '"') quoted = true;
-else if (c === ',') { rows[rows.length - 1].push(field); field = ''; }
-else if (c === '\n') { rows[rows.length - 1].push(field.replace(/\r$/, '')); field = ''; rows.push([]); }
-else field += c;
-}
-rows[rows.length - 1].push(field);
-return rows;
+  const rows = [[]];
+  let field = '',
+    quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') {
+      rows[rows.length - 1].push(field);
+      field = '';
+    } else if (c === '\n') {
+      rows[rows.length - 1].push(field.replace(/\r$/, ''));
+      field = '';
+      rows.push([]);
+    } else field += c;
+  }
+  rows[rows.length - 1].push(field);
+  return rows;
 }
 function savedOrFresh(key, download, onChange, onFresh = () => {}) {
-let saved = null;
-try { saved = localStorage.getItem(key); } catch {}
-const fresh = download().then(value => {
-const json = JSON.stringify(value);
-try { localStorage.setItem(key, json); } catch {}
-if (saved) onFresh(null);
-if (saved && json !== saved) onChange(value);
-return value;
-});
-if (!saved) return fresh;
-fresh.catch(e => { console.warn(`${key}: kept the saved copy,`, e); onFresh(e); });
-return Promise.resolve(JSON.parse(saved));
+  let saved = null;
+  try {
+    saved = localStorage.getItem(key);
+  } catch {}
+  const fresh = download().then(value => {
+    const json = JSON.stringify(value);
+    try {
+      localStorage.setItem(key, json);
+    } catch {}
+    if (saved) onFresh(null);
+    if (saved && json !== saved) onChange(value);
+    return value;
+  });
+  if (!saved) return fresh;
+  fresh.catch(e => {
+    console.warn(`${key}: kept the saved copy,`, e);
+    onFresh(e);
+  });
+  return Promise.resolve(JSON.parse(saved));
 }
 const PLAN_CACHE_EARLY_MS = 15 * 60000;
 const PLAN_CACHE_SETTLED_MS = 4 * 3600000;
@@ -63,18 +116,30 @@ const planMemCache = new Map();
 const quietCheckInFlight = new Map();
 function textSig(text) {
   let h = 2166136261;
-  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
   return `${text.length}:${(h >>> 0).toString(36)}`;
 }
 function cacheRead(key) {
-  try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch {}
-  try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch {}
+  try {
+    return JSON.parse(localStorage.getItem(key) || 'null');
+  } catch {}
+  try {
+    return JSON.parse(sessionStorage.getItem(key) || 'null');
+  } catch {}
   return null;
 }
 function cacheWrite(key, value) {
   const json = JSON.stringify(value);
-  try { localStorage.setItem(key, json); return; } catch {}
-  try { sessionStorage.setItem(key, json); } catch {}
+  try {
+    localStorage.setItem(key, json);
+    return;
+  } catch {}
+  try {
+    sessionStorage.setItem(key, json);
+  } catch {}
 }
 function seasonStartOf(tab) {
   if (Number.isFinite(tab?.start)) return tab.start;
@@ -94,16 +159,19 @@ function planCacheMs(tab, now = Date.now()) {
   return PLAN_CACHE_EARLY_MS;
 }
 function tabsCacheMs(now = Date.now()) {
-  const d = new Date(now), year = d.getFullYear();
+  const d = new Date(now),
+    year = d.getFullYear();
   const starts = [0, 3, 6, 9].flatMap(m => [
     new Date(year - 1, m, 1).getTime(),
     new Date(year, m, 1).getTime(),
-    new Date(year + 1, m, 1).getTime(),
+    new Date(year + 1, m, 1).getTime()
   ]);
   const nearBoundary = starts.some(s => now >= s - 21 * 86400000 && now <= s + 14 * 86400000);
   return nearBoundary ? TABS_CACHE_TRANSITION_MS : TABS_CACHE_SETTLED_MS;
 }
-function planCacheKey(tab) { return `planCache:v1:${SHEET_ID}:${tab?.gid || ''}`; }
+function planCacheKey(tab) {
+  return `planCache:v1:${SHEET_ID}:${tab?.gid || ''}`;
+}
 function cachedPlanInfo(tab, requireHiddenMetadata = false, options = {}, now = Date.now()) {
   if (!tab?.gid || options.fresh) return null;
   const entry = cacheRead(planCacheKey(tab));
@@ -119,62 +187,78 @@ function invalidatePlanCache(gid = null) {
     planMemCache.clear();
     quietCheckInFlight.clear();
     sheetIndexCache = null;
-    try { localStorage.removeItem('guckplanTabs:v1:' + SHEET_ID); } catch {}
-    try { sessionStorage.removeItem('guckplanTabs:' + SHEET_ID); } catch {}
+    try {
+      localStorage.removeItem('guckplanTabs:v1:' + SHEET_ID);
+    } catch {}
+    try {
+      sessionStorage.removeItem('guckplanTabs:' + SHEET_ID);
+    } catch {}
   } else {
     for (const k of [...planMemCache.keys()]) if (k.startsWith(gid + ':')) planMemCache.delete(k);
     quietCheckInFlight.delete(String(gid));
   }
-  const prefixes = gid == null
-    ? [`planCache:v1:${SHEET_ID}:`, `planColors:v1:${SHEET_ID}:`, `planCatalog:v1:${SHEET_ID}:`]
-    : [`planCache:v1:${SHEET_ID}:${gid}`];
+  const prefixes =
+    gid == null
+      ? [`planCache:v1:${SHEET_ID}:`, `planColors:v1:${SHEET_ID}:`, `planCatalog:v1:${SHEET_ID}:`]
+      : [`planCache:v1:${SHEET_ID}:${gid}`];
   for (const store of [() => localStorage, () => sessionStorage]) {
     try {
       const s = store();
       for (let i = s.length - 1; i >= 0; i--) {
         const k = s.key(i);
-        if (k && prefixes.some(p => gid == null ? k.startsWith(p) : k === p)) s.removeItem(k);
+        if (k && prefixes.some(p => (gid == null ? k.startsWith(p) : k === p))) s.removeItem(k);
       }
     } catch {}
   }
 }
 async function guckplanTabs(options = {}) {
-const cacheKey = 'guckplanTabs:v1:' + SHEET_ID;
-if (!options.fresh && !sheetIndexCache) {
-  const saved = cacheRead(cacheKey);
-  if (saved && Number.isFinite(saved.at) && Date.now() - saved.at < tabsCacheMs() && Array.isArray(saved.tabs) && saved.tabs.length) return saved.tabs;
-}
-if (options.fresh) sheetIndexCache = null;
-const html = await sheetIndex();
-const all = new Map([...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)].map(([, name, gid]) => [name.trim(), gid]));
-const tabs = [];
-for (const [name, gid] of all) {
-const m = name.match(/^Guckplan\s+(\S+)\s+(\d{4})/i);
-const month = m && SEASON_MONTH[m[1].toLowerCase()];
-if (month === undefined || month === null) continue;
-const catalogGid = all.get(name.replace(/^Guckplan\s+/i, ''));
-tabs.push({ name, gid, start: new Date(Number(m[2]), month, 1).getTime(), ...(catalogGid && { catalogGid }) });
-}
-tabs.sort((a, b) => b.start - a.start);
-if (tabs.length) cacheWrite(cacheKey, { at: Date.now(), tabs });
-return tabs;
+  const cacheKey = 'guckplanTabs:v1:' + SHEET_ID;
+  if (!options.fresh && !sheetIndexCache) {
+    const saved = cacheRead(cacheKey);
+    if (
+      saved &&
+      Number.isFinite(saved.at) &&
+      Date.now() - saved.at < tabsCacheMs() &&
+      Array.isArray(saved.tabs) &&
+      saved.tabs.length
+    )
+      return saved.tabs;
+  }
+  if (options.fresh) sheetIndexCache = null;
+  const html = await sheetIndex();
+  const all = new Map(
+    [...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)].map(([, name, gid]) => [name.trim(), gid])
+  );
+  const tabs = [];
+  for (const [name, gid] of all) {
+    const m = name.match(/^Guckplan\s+(\S+)\s+(\d{4})/i);
+    const month = m && SEASON_MONTH[m[1].toLowerCase()];
+    if (month === undefined || month === null) continue;
+    const catalogGid = all.get(name.replace(/^Guckplan\s+/i, ''));
+    tabs.push({ name, gid, start: new Date(Number(m[2]), month, 1).getTime(), ...(catalogGid && { catalogGid }) });
+  }
+  tabs.sort((a, b) => b.start - a.start);
+  if (tabs.length) cacheWrite(cacheKey, { at: Date.now(), tabs });
+  return tabs;
 }
 function tabFor(tabs, date) {
-return tabs.find(t => t.start <= date) || tabs[tabs.length - 1] || FALLBACK_TAB;
+  return tabs.find(t => t.start <= date) || tabs[tabs.length - 1] || FALLBACK_TAB;
 }
 function activeTabs(tabs, date) {
-const tab = tabFor(tabs, date);
-const i = tabs.indexOf(tab);
-return i < 0 ? [tab] : [tab, tabs[i - 1], tabs[i + 1]].filter(Boolean);
+  const tab = tabFor(tabs, date);
+  const i = tabs.indexOf(tab);
+  return i < 0 ? [tab] : [tab, tabs[i - 1], tabs[i + 1]].filter(Boolean);
 }
 async function cachedCatalog(tab, options = {}) {
   if (!tab?.catalogGid) return null;
   const key = `planCatalog:v1:${SHEET_ID}:${tab.catalogGid}`;
-  const start = seasonStartOf(tab), daysIn = Number.isFinite(start) ? (Date.now() - start) / 86400000 : 0;
+  const start = seasonStartOf(tab),
+    daysIn = Number.isFinite(start) ? (Date.now() - start) / 86400000 : 0;
   const ttl = daysIn > 110 ? PLAN_SUB_PAST_MS : daysIn >= 24 ? PLAN_SUB_ACTIVE_MS : PLAN_SUB_EARLY_CATALOG_MS;
   if (!options.fresh) {
     const saved = cacheRead(key);
-    if (saved && Number.isFinite(saved.at) && Date.now() - saved.at < ttl && Array.isArray(saved.shows)) return saved.shows;
+    if (saved && Number.isFinite(saved.at) && Date.now() - saved.at < ttl && Array.isArray(saved.shows))
+      return saved.shows;
   }
   const sheet = await loadSheet(tab.catalogGid);
   const shows = (sheet?.shows || []).map(({ romaji, english, wo, tag }) => ({ romaji, english, wo, tag, time: '' }));
@@ -182,55 +266,63 @@ async function cachedCatalog(tab, options = {}) {
   return shows;
 }
 async function loadPlan(tab, requireHiddenMetadata = false, options = {}) {
-const hit = cachedPlanInfo(tab, requireHiddenMetadata, options);
-if (hit) return hit.plan;
-const needCatalog = !options.skipCatalog && !!tab?.catalogGid;
-const needColors = !options.skipColors;
-const memKey = `${tab?.gid || ''}:${requireHiddenMetadata ? 1 : 0}:${needCatalog ? 1 : 0}:${needColors ? 1 : 0}`;
-if (!options.fresh && planMemCache.has(memKey)) return planMemCache.get(memKey);
-const pending = (async () => {
-  const csv = sheetCsv(tab.gid);
-  csv.catch(() => {});
-  const [hidden, catalog, colors] = await Promise.all([
-    hiddenRows(tab).catch(e => { if (requireHiddenMetadata) throw new Error('Ausgeblendete Serien und Personen konnten nicht geprüft werden: ' + e.message); console.warn('Hidden rows unknown, all rows count:', e.message); return null; }),
-    needCatalog ? cachedCatalog(tab, options).catch(() => null) : null,
-    needColors ? headerColors(tab, options).catch(() => ({})) : {},
-  ]);
-  const csvText = await csv;
-  const plan = sheetFromRows(parseCsv(csvText), hidden);
-  plan.catalog = Array.isArray(catalog) ? catalog : [];
-  plan.colors = colors || {};
-  const hasColors = needColors && Object.keys(plan.colors).length > 0;
-  const hasCatalog = needCatalog && Array.isArray(catalog);
-  if (tab?.gid) {
-    // Do not downgrade an existing richer cache entry if this call skipped catalog or colors
-    const prev = cacheRead(planCacheKey(tab));
-    const at = Date.now();
-    const keepCatalog = !needCatalog && prev?.hasCatalog && Array.isArray(prev?.plan?.catalog);
-    const keepColors = !needColors && prev?.hasColors && prev?.plan?.colors && Object.keys(prev.plan.colors).length > 0;
-    const stored = {
-      ...plan,
-      ...(keepCatalog ? { catalog: prev.plan.catalog } : {}),
-      ...(keepColors ? { colors: prev.plan.colors } : {}),
+  const hit = cachedPlanInfo(tab, requireHiddenMetadata, options);
+  if (hit) return hit.plan;
+  const needCatalog = !options.skipCatalog && !!tab?.catalogGid;
+  const needColors = !options.skipColors;
+  const memKey = `${tab?.gid || ''}:${requireHiddenMetadata ? 1 : 0}:${needCatalog ? 1 : 0}:${needColors ? 1 : 0}`;
+  if (!options.fresh && planMemCache.has(memKey)) return planMemCache.get(memKey);
+  const pending = (async () => {
+    const csv = sheetCsv(tab.gid);
+    csv.catch(() => {});
+    const [hidden, catalog, colors] = await Promise.all([
+      hiddenRows(tab).catch(e => {
+        if (requireHiddenMetadata)
+          throw new Error('Ausgeblendete Serien und Personen konnten nicht geprüft werden: ' + e.message);
+        console.warn('Hidden rows unknown, all rows count:', e.message);
+        return null;
+      }),
+      needCatalog ? cachedCatalog(tab, options).catch(() => null) : null,
+      needColors ? headerColors(tab, options).catch(() => ({})) : {}
+    ]);
+    const csvText = await csv;
+    const plan = sheetFromRows(parseCsv(csvText), hidden);
+    plan.catalog = Array.isArray(catalog) ? catalog : [];
+    plan.colors = colors || {};
+    const hasColors = needColors && Object.keys(plan.colors).length > 0;
+    const hasCatalog = needCatalog && Array.isArray(catalog);
+    if (tab?.gid) {
+      // Do not downgrade an existing richer cache entry if this call skipped catalog or colors
+      const prev = cacheRead(planCacheKey(tab));
+      const at = Date.now();
+      const keepCatalog = !needCatalog && prev?.hasCatalog && Array.isArray(prev?.plan?.catalog);
+      const keepColors =
+        !needColors && prev?.hasColors && prev?.plan?.colors && Object.keys(prev.plan.colors).length > 0;
+      const stored = {
+        ...plan,
+        ...(keepCatalog ? { catalog: prev.plan.catalog } : {}),
+        ...(keepColors ? { colors: prev.plan.colors } : {})
+      };
+      cacheWrite(planCacheKey(tab), {
+        at,
+        csvSig: textSig(csvText),
+        hasHidden: !!hidden,
+        hasCatalog: hasCatalog || keepCatalog,
+        hasColors: hasColors || keepColors,
+        plan: stored
+      });
+    }
+    return plan;
+  })();
+  if (!options.fresh) {
+    planMemCache.set(memKey, pending);
+    // (then with both handlers: .finally would pass a failed load on as a second, unhandled rejection)
+    const forget = () => {
+      if (planMemCache.get(memKey) === pending) planMemCache.delete(memKey);
     };
-    cacheWrite(planCacheKey(tab), {
-      at,
-      csvSig: textSig(csvText),
-      hasHidden: !!hidden,
-      hasCatalog: hasCatalog || keepCatalog,
-      hasColors: hasColors || keepColors,
-      plan: stored,
-    });
+    pending.then(forget, forget);
   }
-  return plan;
-})();
-if (!options.fresh) {
-  planMemCache.set(memKey, pending);
-  // (then with both handlers: .finally would pass a failed load on as a second, unhandled rejection)
-  const forget = () => { if (planMemCache.get(memKey) === pending) planMemCache.delete(memKey); };
-  pending.then(forget, forget);
-}
-return pending;
+  return pending;
 }
 // Quiet background check for manual Google Sheet edits on active seasons:
 // fetches only the lightweight public CSV (0 Sheets API calls). If unchanged, bumps cache timestamp with zero UI flicker;
@@ -256,8 +348,8 @@ async function quietCheckPlan(tab, options = {}) {
     const needColors = !options.skipColors;
     const [hidden, catalog, colors] = await Promise.all([
       hiddenRows(tab).catch(() => null),
-      needCatalog ? cachedCatalog(tab).catch(() => entry.plan.catalog || []) : (entry.plan.catalog || []),
-      needColors ? headerColors(tab).catch(() => entry.plan.colors || {}) : (entry.plan.colors || {}),
+      needCatalog ? cachedCatalog(tab).catch(() => entry.plan.catalog || []) : entry.plan.catalog || [],
+      needColors ? headerColors(tab).catch(() => entry.plan.colors || {}) : entry.plan.colors || {}
     ]);
     const plan = sheetFromRows(parseCsv(csvText), hidden);
     plan.catalog = Array.isArray(catalog) ? catalog : [];
@@ -268,182 +360,235 @@ async function quietCheckPlan(tab, options = {}) {
       hasHidden: !!hidden,
       hasCatalog: (needCatalog && Array.isArray(catalog)) || !!entry.hasCatalog,
       hasColors: (needColors && Object.keys(plan.colors).length > 0) || !!entry.hasColors,
-      plan,
+      plan
     });
     return { checked: true, plan };
-  })().finally(() => { quietCheckInFlight.delete(gid); });
+  })().finally(() => {
+    quietCheckInFlight.delete(gid);
+  });
   quietCheckInFlight.set(gid, pending);
   return pending;
 }
 async function headerColors(tab, options = {}) {
-const key = tab?.gid ? `planColors:v1:${SHEET_ID}:${tab.gid}` : '';
-const start = seasonStartOf(tab), daysIn = Number.isFinite(start) ? (Date.now() - start) / 86400000 : 0;
-const ttl = daysIn > 110 ? PLAN_SUB_PAST_MS : PLAN_SUB_ACTIVE_MS;
-if (key && !options.fresh) {
-  const saved = cacheRead(key);
-  if (saved && Number.isFinite(saved.at) && Date.now() - saved.at < ttl && saved.colors && Object.keys(saved.colors).length) return saved.colors;
-}
-const { sheetsKey } = await config();
-if (!sheetsKey) return {};
-const range = encodeURIComponent(`'${tab.name.replace(/'/g, "''")}'!A1:AZ6`);
-const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}?ranges=${range}` +
-`&fields=sheets(data(rowData(values(formattedValue,effectiveFormat(backgroundColor)))))&key=${encodeURIComponent(sheetsKey)}`);
-if (!res.ok) throw new Error('Sheets-API antwortet ' + res.status);
-const rows = (await res.json()).sheets?.[0]?.data?.[0]?.rowData || [];
-const header = rows.find(r => (r.values || []).some(v => v.formattedValue?.trim() === 'Anime Titel'))?.values || [];
-const hex = c => '#' + ['red', 'green', 'blue'].map(k => Math.round((c[k] || 0) * 255).toString(16).padStart(2, '0')).join('');
-const colors = Object.fromEntries(header.flatMap(v => v.formattedValue?.trim() && v.effectiveFormat?.backgroundColor
-? [[v.formattedValue.trim(), hex(v.effectiveFormat.backgroundColor)]] : []));
-if (key && Object.keys(colors).length) cacheWrite(key, { at: Date.now(), colors });
-return colors;
+  const key = tab?.gid ? `planColors:v1:${SHEET_ID}:${tab.gid}` : '';
+  const start = seasonStartOf(tab),
+    daysIn = Number.isFinite(start) ? (Date.now() - start) / 86400000 : 0;
+  const ttl = daysIn > 110 ? PLAN_SUB_PAST_MS : PLAN_SUB_ACTIVE_MS;
+  if (key && !options.fresh) {
+    const saved = cacheRead(key);
+    if (
+      saved &&
+      Number.isFinite(saved.at) &&
+      Date.now() - saved.at < ttl &&
+      saved.colors &&
+      Object.keys(saved.colors).length
+    )
+      return saved.colors;
+  }
+  const { sheetsKey } = await config();
+  if (!sheetsKey) return {};
+  const range = encodeURIComponent(`'${tab.name.replace(/'/g, "''")}'!A1:AZ6`);
+  const res = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}?ranges=${range}` +
+      `&fields=sheets(data(rowData(values(formattedValue,effectiveFormat(backgroundColor)))))&key=${encodeURIComponent(sheetsKey)}`
+  );
+  if (!res.ok) throw new Error('Sheets-API antwortet ' + res.status);
+  const rows = (await res.json()).sheets?.[0]?.data?.[0]?.rowData || [];
+  const header = rows.find(r => (r.values || []).some(v => v.formattedValue?.trim() === 'Anime Titel'))?.values || [];
+  const hex = c =>
+    '#' +
+    ['red', 'green', 'blue']
+      .map(k =>
+        Math.round((c[k] || 0) * 255)
+          .toString(16)
+          .padStart(2, '0')
+      )
+      .join('');
+  const colors = Object.fromEntries(
+    header.flatMap(v =>
+      v.formattedValue?.trim() && v.effectiveFormat?.backgroundColor
+        ? [[v.formattedValue.trim(), hex(v.effectiveFormat.backgroundColor)]]
+        : []
+    )
+  );
+  if (key && Object.keys(colors).length) cacheWrite(key, { at: Date.now(), colors });
+  return colors;
 }
 function accentText(r, g, b) {
-const lin = v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-const l = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-return (l + 0.05) / 0.0556 > 1.05 / (l + 0.05) ? '#111' : '#fff';
+  const lin = v => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const l = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  return (l + 0.05) / 0.0556 > 1.05 / (l + 0.05) ? '#111' : '#fff';
 }
 const personColor = new Map();
 const rememberColors = plans => {
-for (const plan of plans) for (const [name, c] of Object.entries(plan?.colors || {})) personColor.set(name, c);
+  for (const plan of plans) for (const [name, c] of Object.entries(plan?.colors || {})) personColor.set(name, c);
 };
 // a person's name that leads to their profile card (MaRyo: the profile page asks which of the two)
 const profileLink = p => `<a class="who-link" href="profil.html?p=${encodeURIComponent(p)}" data-return>${esc(p)}</a>`;
 function personStyle(name) {
-const c = personColor.get(name);
-if (!/^#[0-9a-f]{6}$/.test(c || '')) return '';
-const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-const text = accentText(r, g, b);
-return `--person:${c};--person-text:${text}`;
+  const c = personColor.get(name);
+  if (!/^#[0-9a-f]{6}$/.test(c || '')) return '';
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const text = accentText(r, g, b);
+  return `--person:${c};--person-text:${text}`;
 }
 const SHEET_ID = SHEET.split('/d/')[1];
 let configPromise = null;
 // The votes helper's address is fixed: a config.json without it (an older copy uploaded from the PC on 15 Nov)
 // must not switch off the Season Preview, Awards, Börse, Advent and the Wordle-Solver
 const VOTES_URL = 'https://anime-season-preview-votes.shigeruhagano.workers.dev';
-const config = () => configPromise ??= fetch('config.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}))
-  .then(c => ({ ...c, previewVotesUrl: c.previewVotesUrl || VOTES_URL }));
+const config = () =>
+  (configPromise ??= fetch('config.json', { cache: 'no-cache' })
+    .then(r => (r.ok ? r.json() : {}))
+    .catch(() => ({}))
+    .then(c => ({ ...c, previewVotesUrl: c.previewVotesUrl || VOTES_URL })));
 async function hiddenRows(tab) {
-const { sheetsKey } = await config();
-if (!sheetsKey) throw new Error('kein Sheets-API-Schlüssel');
-const range = encodeURIComponent(`'${tab.name.replace(/'/g, "''")}'!A1:AZ300`);
-const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}?ranges=${range}` +
-`&fields=sheets(data(rowMetadata(hiddenByUser),columnMetadata(hiddenByUser)))&key=${encodeURIComponent(sheetsKey)}`);
-if (!res.ok) throw new Error('Sheets-API antwortet ' + res.status);
-const data = (await res.json()).sheets?.[0]?.data?.[0] || {};
-return {
-rows: new Set((data.rowMetadata || []).flatMap((r, i) => r.hiddenByUser ? [i + 1] : [])),
-cols: new Set((data.columnMetadata || []).flatMap((c, i) => c.hiddenByUser ? [i] : [])),
-};
+  const { sheetsKey } = await config();
+  if (!sheetsKey) throw new Error('kein Sheets-API-Schlüssel');
+  const range = encodeURIComponent(`'${tab.name.replace(/'/g, "''")}'!A1:AZ300`);
+  const res = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}?ranges=${range}` +
+      `&fields=sheets(data(rowMetadata(hiddenByUser),columnMetadata(hiddenByUser)))&key=${encodeURIComponent(sheetsKey)}`
+  );
+  if (!res.ok) throw new Error('Sheets-API antwortet ' + res.status);
+  const data = (await res.json()).sheets?.[0]?.data?.[0] || {};
+  return {
+    rows: new Set((data.rowMetadata || []).flatMap((r, i) => (r.hiddenByUser ? [i + 1] : []))),
+    cols: new Set((data.columnMetadata || []).flatMap((c, i) => (c.hiddenByUser ? [i] : [])))
+  };
 }
 async function sheetCsv(gid) {
-const res = await fetch(`${SHEET}/export?format=csv&gid=${gid}`);
-if (!res.ok) throw new Error('Google Sheet antwortet ' + res.status);
-return res.text();
+  const res = await fetch(`${SHEET}/export?format=csv&gid=${gid}`);
+  if (!res.ok) throw new Error('Google Sheet antwortet ' + res.status);
+  return res.text();
 }
 async function sheetRows(gid) {
-return parseCsv(await sheetCsv(gid));
+  return parseCsv(await sheetCsv(gid));
 }
 async function loadSheet(gid, hidden = null) {
-return sheetFromRows(await sheetRows(gid), hidden);
+  return sheetFromRows(await sheetRows(gid), hidden);
 }
 function sheetFromRows(rows, hidden = null) {
-const headerIndex = rows.findIndex(r => r.some(c => c.trim() === 'Anime Titel'));
-const header = rows[headerIndex]?.map(c => c.trim()) || [];
-const col = name => header.indexOf(name);
-for (const name of ['Anime Titel', 'Tag', 'Uhrzeit'])
-if (col(name) < 0) throw new Error(`die Tabelle hat keine Spalte „${name}“ mehr`);
-const columns = header.flatMap((name, i) => i > col('Uhrzeit') && name ? [{ name, hidden: !!hidden?.cols.has(i) }] : []);
-const people = columns.filter(c => !c.hidden).map(c => c.name);
-const shows = [];
-for (const [i, r] of rows.entries()) {
-if (i <= headerIndex) continue;
-const romaji = (r[col('Anime Titel')] || '').trim();
-if (!romaji) break;
-const votes = {};
-for (const { name: p } of columns) votes[p] = (r[header.indexOf(p)] || '').trim().replace(/,$/, '');
-const show = {
-romaji, english: (r[col('Eng Anime Titel')] || '').trim(),
-wo: (r[col('Wo')] || '').trim().toUpperCase(),
-tag: (r[col('Tag')] || '').trim(), time: (r[col('Uhrzeit')] || '').trim(), votes,
-start: (r[col('Startdatum')] || '').trim(), sort: (r[col('Sort')] || '').trim(), slot: (r[col('Slot')] || '').trim(),
-hidden: !!hidden?.rows.has(i + 1),
-};
-const twin = shows.findIndex(s => norm(s.romaji) === norm(romaji));
-if (twin < 0) shows.push(show);
-else if (shows[twin].hidden && !show.hidden) shows[twin] = show;
-}
-return { people, columns, shows };
+  const headerIndex = rows.findIndex(r => r.some(c => c.trim() === 'Anime Titel'));
+  const header = rows[headerIndex]?.map(c => c.trim()) || [];
+  const col = name => header.indexOf(name);
+  for (const name of ['Anime Titel', 'Tag', 'Uhrzeit'])
+    if (col(name) < 0) throw new Error(`die Tabelle hat keine Spalte „${name}“ mehr`);
+  const columns = header.flatMap((name, i) =>
+    i > col('Uhrzeit') && name ? [{ name, hidden: !!hidden?.cols.has(i) }] : []
+  );
+  const people = columns.filter(c => !c.hidden).map(c => c.name);
+  const shows = [];
+  for (const [i, r] of rows.entries()) {
+    if (i <= headerIndex) continue;
+    const romaji = (r[col('Anime Titel')] || '').trim();
+    if (!romaji) break;
+    const votes = {};
+    for (const { name: p } of columns) votes[p] = (r[header.indexOf(p)] || '').trim().replace(/,$/, '');
+    const show = {
+      romaji,
+      english: (r[col('Eng Anime Titel')] || '').trim(),
+      wo: (r[col('Wo')] || '').trim().toUpperCase(),
+      tag: (r[col('Tag')] || '').trim(),
+      time: (r[col('Uhrzeit')] || '').trim(),
+      votes,
+      start: (r[col('Startdatum')] || '').trim(),
+      sort: (r[col('Sort')] || '').trim(),
+      slot: (r[col('Slot')] || '').trim(),
+      hidden: !!hidden?.rows.has(i + 1)
+    };
+    const twin = shows.findIndex(s => norm(s.romaji) === norm(romaji));
+    if (twin < 0) shows.push(show);
+    else if (shows[twin].hidden && !show.hidden) shows[twin] = show;
+  }
+  return { people, columns, shows };
 }
 // Personal, untimed entries are opt-in; group planning and Discord keep using picks().
 function alonePicks(sheet, person) {
-return new Map(sheet.shows.filter(show => !show.hidden && /^allein$/i.test(String(show.votes?.[person] || '').trim()))
-  .map(show => [show, { tag: show.tag, time: '', alone: true }]));
+  return new Map(
+    sheet.shows
+      .filter(show => !show.hidden && /^allein$/i.test(String(show.votes?.[person] || '').trim()))
+      .map(show => [show, { tag: show.tag, time: '', alone: true }])
+  );
 }
 function picks(sheet, person) {
-const result = new Map();
-const add = (show, slot) => { if (!result.get(show)?.time) result.set(show, slot); };
-for (const show of sheet.shows) {
-if (show.hidden) continue;
-const v = show.votes[person] || '';
-if (/^(ja|vielleicht)$|^wenn belly/i.test(v)) add(show, { tag: show.tag, time: show.time, slot: show.slot });
-else if (v && !/^(nein|default|allein)$/i.test(v)) {
-const named = resolveName(sheet, v);
-if (named) add(named, { tag: show.tag || named.tag, time: show.time, slot: show.slot });
-else add(show, { tag: show.tag, time: show.time, slot: show.slot });
-}
-}
-return result;
+  const result = new Map();
+  const add = (show, slot) => {
+    if (!result.get(show)?.time) result.set(show, slot);
+  };
+  for (const show of sheet.shows) {
+    if (show.hidden) continue;
+    const v = show.votes[person] || '';
+    if (/^(ja|vielleicht)$|^wenn belly/i.test(v)) add(show, { tag: show.tag, time: show.time, slot: show.slot });
+    else if (v && !/^(nein|default|allein)$/i.test(v)) {
+      const named = resolveName(sheet, v);
+      if (named) add(named, { tag: show.tag || named.tag, time: show.time, slot: show.slot });
+      else add(show, { tag: show.tag, time: show.time, slot: show.slot });
+    }
+  }
+  return result;
 }
 // Read-only provenance for drop synchronization. Do not change picks() or
 // the displayed schedule: ambiguous or fuzzy selections stay tracker-only.
 function planDropSource(sheet, target, person) {
- if (!sheet.people.includes(person) || !target?.romaji) return null;
- const same = (a,b) => String(a||'').trim().toLowerCase() === String(b||'').trim().toLowerCase();
- const candidates = [];
- for (const source of sheet.shows) {
-  if (source.hidden) continue;
-  const expected = source.votes?.[person] || '';
-  if (!expected || /^(nein|default)$/i.test(expected)) continue;
-  const direct = /^(ja|vielleicht|allein|wenn belly dabei ist)$/i.test(expected);
-  const selected = direct ? source : resolveName(sheet,expected) || source;
-  if (!same(selected.romaji,target.romaji)) continue;
-  candidates.push({source,expected,direct});
- }
- if (candidates.length!==1) return null;
- const {source,expected,direct}=candidates[0];
- if (direct && !['Ja','Vielleicht','Allein','Wenn Belly dabei ist'].includes(expected)) return null;
- if (!direct && ![target.romaji,target.english].some(t=>t&&same(t,expected))) return null;
- if (!direct && source.romaji===target.romaji) return null;
- return {title:target.romaji,expected,...(!direct&&{sourceTitle:source.romaji})};
+  if (!sheet.people.includes(person) || !target?.romaji) return null;
+  const same = (a, b) =>
+    String(a || '')
+      .trim()
+      .toLowerCase() ===
+    String(b || '')
+      .trim()
+      .toLowerCase();
+  const candidates = [];
+  for (const source of sheet.shows) {
+    if (source.hidden) continue;
+    const expected = source.votes?.[person] || '';
+    if (!expected || /^(nein|default)$/i.test(expected)) continue;
+    const direct = /^(ja|vielleicht|allein|wenn belly dabei ist)$/i.test(expected);
+    const selected = direct ? source : resolveName(sheet, expected) || source;
+    if (!same(selected.romaji, target.romaji)) continue;
+    candidates.push({ source, expected, direct });
+  }
+  if (candidates.length !== 1) return null;
+  const { source, expected, direct } = candidates[0];
+  if (direct && !['Ja', 'Vielleicht', 'Allein', 'Wenn Belly dabei ist'].includes(expected)) return null;
+  if (!direct && ![target.romaji, target.english].some(t => t && same(t, expected))) return null;
+  if (!direct && source.romaji === target.romaji) return null;
+  return { title: target.romaji, expected, ...(!direct && { sourceTitle: source.romaji }) };
 }
 function resolveName(sheet, value) {
-const short = norm(value);
-const contains = list => short.length >= 4 && list.find(s => [s.romaji, s.english].some(t => norm(t).includes(short)));
-const inPlan = titles => sheet.shows.find(s => titleMatches([s.romaji, s.english], titles));
-const direct = inPlan([value]);
-if (direct) return direct;
-const catalog = sheet.catalog || [];
-const entry = catalog.find(s => titleMatches([s.romaji, s.english], [value])) || contains(catalog);
-if (entry) return inPlan([entry.romaji, entry.english]) || entry;
-return contains(sheet.shows) || null;
+  const short = norm(value);
+  const contains = list =>
+    short.length >= 4 && list.find(s => [s.romaji, s.english].some(t => norm(t).includes(short)));
+  const inPlan = titles => sheet.shows.find(s => titleMatches([s.romaji, s.english], titles));
+  const direct = inPlan([value]);
+  if (direct) return direct;
+  const catalog = sheet.catalog || [];
+  const entry = catalog.find(s => titleMatches([s.romaji, s.english], [value])) || contains(catalog);
+  if (entry) return inPlan([entry.romaji, entry.english]) || entry;
+  return contains(sheet.shows) || null;
 }
 const normalized = new Map();
 const norm = s => {
-const text = String(s || '');
-let out = normalized.get(text);
-if (out === undefined) {
-out = text.normalize('NFKD').toLowerCase()
-.replace(/½/g, '12').replace(/\b(\d+)(st|nd|rd|th) season\b/g, 'season $1')
-.replace(/\b(\d+)(st|nd|rd|th) cour\b|\bcour (\d+)\b/g, (m, a, b, c) => `part ${a || c}`)
-.replace(/[^a-z0-9]/g, '');
-normalized.set(text, out);
-}
-return out;
+  const text = String(s || '');
+  let out = normalized.get(text);
+  if (out === undefined) {
+    out = text
+      .normalize('NFKD')
+      .toLowerCase()
+      .replace(/½/g, '12')
+      .replace(/\b(\d+)(st|nd|rd|th) season\b/g, 'season $1')
+      .replace(/\b(\d+)(st|nd|rd|th) cour\b|\bcour (\d+)\b/g, (m, a, b, c) => `part ${a || c}`)
+      .replace(/[^a-z0-9]/g, '');
+    normalized.set(text, out);
+  }
+  return out;
 };
 function titleScore(a, b) {
-const A = a.map(norm).filter(Boolean), B = b.map(norm).filter(Boolean);
-if (A.some(x => B.includes(x))) return 2;
-return A.some(x => B.some(y => Math.min(x.length, y.length) >= 8 && (x.startsWith(y) || y.startsWith(x)))) ? 1 : 0;
+  const A = a.map(norm).filter(Boolean),
+    B = b.map(norm).filter(Boolean);
+  if (A.some(x => B.includes(x))) return 2;
+  return A.some(x => B.some(y => Math.min(x.length, y.length) >= 8 && (x.startsWith(y) || y.startsWith(x)))) ? 1 : 0;
 }
 const titleMatches = (a, b) => titleScore(a, b) > 0;
 const mediaTitles = m => [m.title.romaji, m.title.english, ...(m.synonyms || [])];
@@ -453,9 +598,9 @@ const RETRY_WAITS = [4000, 12000, 30000];
 const aniLimit = { limit: 30, remaining: Infinity, sent: [], count: 0, until: 0 };
 let onAniListPause = null;
 function aniMinuteEnd() {
-const now = Date.now();
-aniLimit.sent = aniLimit.sent.filter(item => now - item.at < 60000);
-return (aniLimit.sent[0]?.at || now) + 60000;
+  const now = Date.now();
+  aniLimit.sent = aniLimit.sent.filter(item => now - item.at < 60000);
+  return (aniLimit.sent[0]?.at || now) + 60000;
 }
 function aniQueryCost(query) {
   // Aliases don't reduce the quota. Standard requests without Page cost at least one unit.
@@ -472,170 +617,311 @@ function aniRetryUntil(res) {
   );
 }
 const TITLE_FIXES = {
-209872: 'Ranma ½ (2024) Season 3', 216557: 'Keroro Gunsou☆', 209032: 'Magical Sisters Lulutto Lilly Part 2',
-160803: 'Magical Girl Raising Project: Restart', 179876: 'Dark Machine: The Animation', 199426: 'Hotel Inhumans Season 2',
-203473: 'Horror Collector', 209499: 'Tank Chair', 204650: 'Tougen Anki: Nikko Kegon Falls Arc',
-199594: 'Tetsuryo! Meet with Railroad Girls', 187990: 'Battle Spirits [Re]: Zekkai no Kuu', 187316: 'Suikoden: The Anime',
-207191: 'Hello, I Am a Witch and My Crush Wants Me to Make a Love Potion!', 172192: "A Returner's Magic Should Be Special Season 2",
-213658: 'Ace of Diamond Act II Season 2 Part 2', 198727: 'Chitose Is in the Ramune Bottle Part 2',
+  209872: 'Ranma ½ (2024) Season 3',
+  216557: 'Keroro Gunsou☆',
+  209032: 'Magical Sisters Lulutto Lilly Part 2',
+  160803: 'Magical Girl Raising Project: Restart',
+  179876: 'Dark Machine: The Animation',
+  199426: 'Hotel Inhumans Season 2',
+  203473: 'Horror Collector',
+  209499: 'Tank Chair',
+  204650: 'Tougen Anki: Nikko Kegon Falls Arc',
+  199594: 'Tetsuryo! Meet with Railroad Girls',
+  187990: 'Battle Spirits [Re]: Zekkai no Kuu',
+  187316: 'Suikoden: The Anime',
+  207191: 'Hello, I Am a Witch and My Crush Wants Me to Make a Love Potion!',
+  172192: "A Returner's Magic Should Be Special Season 2",
+  213658: 'Ace of Diamond Act II Season 2 Part 2',
+  198727: 'Chitose Is in the Ramune Bottle Part 2'
 };
 let titleSource = null;
-const SMALL_WORDS = new Set(['a', 'an', 'the', 'and', 'or', 'nor', 'but', 'of', 'in', 'on', 'to', 'with', 'for', 'at', 'by', 'from', 'as', 'is', 'vs', 'via', 'under', 'into', 'over',
-'no', 'wa', 'ga', 'ni', 'wo', 'de', 'mo', 'ka', 'na', 'e', 'to']);
+const SMALL_WORDS = new Set([
+  'a',
+  'an',
+  'the',
+  'and',
+  'or',
+  'nor',
+  'but',
+  'of',
+  'in',
+  'on',
+  'to',
+  'with',
+  'for',
+  'at',
+  'by',
+  'from',
+  'as',
+  'is',
+  'vs',
+  'via',
+  'under',
+  'into',
+  'over',
+  'no',
+  'wa',
+  'ga',
+  'ni',
+  'wo',
+  'de',
+  'mo',
+  'ka',
+  'na',
+  'e',
+  'to'
+]);
 function titleFlaws(title) {
-let flaws = 0;
-for (const word of String(title).split(/\s+/)) {
-if (/^\d/.test(word)) continue;
-const letters = word.replace(/[^\p{L}]/gu, '');
-if (letters.length >= 4 && letters === letters.toUpperCase() && letters !== letters.toLowerCase()) flaws += 10;
-else if (letters.length >= 2 && /^\p{Ll}/u.test(letters) && !SMALL_WORDS.has(letters)) flaws += 1;
-if (/\p{Ll}{3}\p{Lu}/u.test(word)) flaws += 1;
+  let flaws = 0;
+  for (const word of String(title).split(/\s+/)) {
+    if (/^\d/.test(word)) continue;
+    const letters = word.replace(/[^\p{L}]/gu, '');
+    if (letters.length >= 4 && letters === letters.toUpperCase() && letters !== letters.toLowerCase()) flaws += 10;
+    else if (letters.length >= 2 && /^\p{Ll}/u.test(letters) && !SMALL_WORDS.has(letters)) flaws += 1;
+    if (/\p{Ll}{3}\p{Lu}/u.test(word)) flaws += 1;
+  }
+  return flaws;
 }
-return flaws;
-}
-const looseTitle = t => String(t).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const looseTitle = t =>
+  String(t)
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, '');
 function betterTitle(title, candidates) {
-if (!title) return null;
-const flaws = titleFlaws(title);
-return (candidates || []).filter(c => c && c !== title && looseTitle(c) === looseTitle(title) && titleFlaws(c) < flaws)
-.sort((a, b) => titleFlaws(a) - titleFlaws(b))[0] || null;
+  if (!title) return null;
+  const flaws = titleFlaws(title);
+  return (
+    (candidates || [])
+      .filter(c => c && c !== title && looseTitle(c) === looseTitle(title) && titleFlaws(c) < flaws)
+      .sort((a, b) => titleFlaws(a) - titleFlaws(b))[0] || null
+  );
 }
 function fixTitles(data) {
-const seen = new Set();
-const walk = v => {
-if (!v || typeof v !== 'object' || seen.has(v)) return;
-seen.add(v);
-if (Array.isArray(v)) { v.forEach(walk); return; }
-const fix = v.title && typeof v.title === 'object' && (TITLE_FIXES[v.id] || titleSource && betterTitle(v.title.english, titleSource(v.id)));
-if (fix && v.title.english !== fix) {
-if (v.title.english) v.synonyms = [...(v.synonyms || []), v.title.english];
-v.title.english = fix;
-}
-for (const k in v) walk(v[k]);
-};
-walk(data);
-return data;
+  const seen = new Set();
+  const walk = v => {
+    if (!v || typeof v !== 'object' || seen.has(v)) return;
+    seen.add(v);
+    if (Array.isArray(v)) {
+      v.forEach(walk);
+      return;
+    }
+    const fix =
+      v.title &&
+      typeof v.title === 'object' &&
+      (TITLE_FIXES[v.id] || (titleSource && betterTitle(v.title.english, titleSource(v.id))));
+    if (fix && v.title.english !== fix) {
+      if (v.title.english) v.synonyms = [...(v.synonyms || []), v.title.english];
+      v.title.english = fix;
+    }
+    for (const k in v) walk(v[k]);
+  };
+  walk(data);
+  return data;
 }
 async function anilist(query, variables = {}, token, options = {}) {
-const cost = aniQueryCost(query);
-for (let attempt = 0; ; attempt++) {
-  // Recheck after every pause. Several aliased searches can consume more than
-  // one quota unit; a single expired request may not free enough budget.
-  for (;;) {
-    aniMinuteEnd();
-    const budget = Math.min(30, aniLimit.limit || 30);
-    const used = aniLimit.sent.reduce((total, item) => total + item.cost, 0);
-    if (used + cost <= budget && aniLimit.remaining >= cost && aniLimit.until <= Date.now()) break;
-    const waitUntil = Math.max(
-      aniLimit.until,
-      (aniLimit.sent.length && used + cost > budget) ? aniLimit.sent[0].at + 60000 : 0,
-      aniLimit.remaining < cost ? aniMinuteEnd() : 0
-    );
-    onAniListPause?.(waitUntil);
-    await new Promise(r => setTimeout(r, Math.max(50, waitUntil - Date.now())));
-    if (waitUntil <= Date.now()) {
-      // The server's remaining counter resets on a new rate-limit window.
-      aniLimit.remaining = Infinity;
-      if (aniLimit.until <= Date.now()) aniLimit.until = 0;
+  const cost = aniQueryCost(query);
+  for (let attempt = 0; ; attempt++) {
+    // Recheck after every pause. Several aliased searches can consume more than
+    // one quota unit; a single expired request may not free enough budget.
+    for (;;) {
+      aniMinuteEnd();
+      const budget = Math.min(30, aniLimit.limit || 30);
+      const used = aniLimit.sent.reduce((total, item) => total + item.cost, 0);
+      if (used + cost <= budget && aniLimit.remaining >= cost && aniLimit.until <= Date.now()) break;
+      const waitUntil = Math.max(
+        aniLimit.until,
+        aniLimit.sent.length && used + cost > budget ? aniLimit.sent[0].at + 60000 : 0,
+        aniLimit.remaining < cost ? aniMinuteEnd() : 0
+      );
+      onAniListPause?.(waitUntil);
+      await new Promise(r => setTimeout(r, Math.max(50, waitUntil - Date.now())));
+      if (waitUntil <= Date.now()) {
+        // The server's remaining counter resets on a new rate-limit window.
+        aniLimit.remaining = Infinity;
+        if (aniLimit.until <= Date.now()) aniLimit.until = 0;
+      }
     }
+    aniLimit.sent.push({ at: Date.now(), cost });
+    if (Number.isFinite(aniLimit.remaining)) aniLimit.remaining = Math.max(0, aniLimit.remaining - cost);
+    aniLimit.count++;
+    let res = null;
+    try {
+      res = await fetch(API, {
+        signal: AbortSignal.timeout(options.timeout || 12000),
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          ...(token && { Authorization: 'Bearer ' + token })
+        },
+        body: JSON.stringify({ query, variables })
+      });
+    } catch {}
+    const left = res?.headers?.get?.('x-ratelimit-remaining');
+    if (left != null && left !== '') {
+      aniLimit.remaining = Number(left);
+      aniLimit.limit = Number(res.headers.get('x-ratelimit-limit')) || aniLimit.limit;
+      if (aniLimit.remaining <= 0) aniLimit.until = aniMinuteEnd();
+    }
+    if (res && res.status !== 429 && res.status < 500) {
+      if (res.status === 401)
+        throw Object.assign(new Error('AniList-Anmeldung abgelaufen, bitte neu verbinden'), { status: 401 });
+      if (res.status === 403)
+        throw Object.assign(
+          new Error('AniList hat den Zugriff verweigert (z. B. privat, blockiert oder vorübergehend eingeschränkt).'),
+          { status: 403 }
+        );
+      const json = await res.json().catch(() => ({}));
+      if (json.errors?.length) throw Object.assign(new Error(json.errors[0].message), { status: res.status });
+      return fixTitles(json.data);
+    }
+    if (attempt >= (options.retries ?? RETRY_WAITS.length) || (!res && navigator.onLine === false))
+      throw new Error(
+        'AniList antwortet gerade nicht (es begrenzt, wie oft man fragen darf). Versuch es in einer Minute nochmal'
+      );
+    if (res?.status === 429 || (!res && aniLimit.remaining <= cost)) {
+      aniLimit.until = Math.max(aniLimit.until, res?.status === 429 ? aniRetryUntil(res) : aniMinuteEnd());
+      continue;
+    }
+    const status = document.querySelector('#list .status');
+    if (status) status.textContent = 'AniList ist beschäftigt, neuer Versuch…';
+    await new Promise(r => setTimeout(r, RETRY_WAITS[attempt]));
   }
-  aniLimit.sent.push({ at: Date.now(), cost });
-  if (Number.isFinite(aniLimit.remaining)) aniLimit.remaining = Math.max(0, aniLimit.remaining - cost);
-  aniLimit.count++;
-let res = null;
-try {
-res = await fetch(API, {
-signal: AbortSignal.timeout(options.timeout || 12000),
-method: 'POST',
-headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
-body: JSON.stringify({ query, variables }),
-});
-} catch {}
-const left = res?.headers?.get?.('x-ratelimit-remaining');
-if (left != null && left !== '') {
-aniLimit.remaining = Number(left);
-aniLimit.limit = Number(res.headers.get('x-ratelimit-limit')) || aniLimit.limit;
-if (aniLimit.remaining <= 0) aniLimit.until = aniMinuteEnd();
-}
-if (res && res.status !== 429 && res.status < 500) {
-if (res.status === 401) throw Object.assign(new Error('AniList-Anmeldung abgelaufen, bitte neu verbinden'), { status: 401 });
-if (res.status === 403) throw Object.assign(new Error('AniList hat den Zugriff verweigert (z. B. privat, blockiert oder vorübergehend eingeschränkt).'), { status: 403 });
-const json = await res.json().catch(() => ({}));
-if (json.errors?.length) throw Object.assign(new Error(json.errors[0].message), { status: res.status });
-return fixTitles(json.data);
-}
-if (attempt >= (options.retries ?? RETRY_WAITS.length) || (!res && navigator.onLine === false)) throw new Error("AniList antwortet gerade nicht (es begrenzt, wie oft man fragen darf). Versuch es in einer Minute nochmal");
-if (res?.status === 429 || (!res && aniLimit.remaining <= cost)) {
-  aniLimit.until = Math.max(aniLimit.until, res?.status === 429 ? aniRetryUntil(res) : aniMinuteEnd());
-  continue;
-}
-const status = document.querySelector('#list .status');
-if (status) status.textContent = 'AniList ist beschäftigt, neuer Versuch…';
-await new Promise(r => setTimeout(r, RETRY_WAITS[attempt]));
-}
 }
 const WEEKDAYS = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
 const NIGHT_UNTIL = 6;
-const parseTime = time => (time || '').match(/^(\d{1,2})[:.](\d{2})/)?.slice(1).map(Number);
+const parseTime = time =>
+  (time || '')
+    .match(/^(\d{1,2})[:.](\d{2})/)
+    ?.slice(1)
+    .map(Number);
 // the votes helper's address (config.json previewVotesUrl); '' when it isn't set up
-const votesApi = async () => { const url = (await config().catch(() => ({}))).previewVotesUrl; return typeof url === 'string' && /^https:\/\//.test(url) ? url.replace(/\/$/, '') : ''; };
+const votesApi = async () => {
+  const url = (await config().catch(() => ({}))).previewVotesUrl;
+  return typeof url === 'string' && /^https:\/\//.test(url) ? url.replace(/\/$/, '') : '';
+};
 // This browser's storage: private windows or blocked storage throw, and then nothing is kept
 // A message for something that failed ("Nicht gespeichert", "Das Quiz konnte nicht geladen werden"): a passing
 // problem (no connection, the service busy or down, saved at the same moment) says to try again in a minute;
 // anything else keeps its own explanation. notSaved is the same for saves.
-const passing = e => e?.name === 'TypeError' || e?.name === 'TimeoutError' || e?.name === 'AbortError' ||
-  /failed to fetch|networkerror|load failed|antwortet (gerade nicht|5\d\d|429)|gleichzeitig gespeichert|nicht erreichbar/i.test(e?.message || '');
+const passing = e =>
+  e?.name === 'TypeError' ||
+  e?.name === 'TimeoutError' ||
+  e?.name === 'AbortError' ||
+  /failed to fetch|networkerror|load failed|antwortet (gerade nicht|5\d\d|429)|gleichzeitig gespeichert|nicht erreichbar/i.test(
+    e?.message || ''
+  );
 // a passing problem: "try again in a minute" (with the adblocker hint when the service couldn't be reached at all)
-const failText = (e, what) => passing(e) ? `${what}. Versuchs in einer Minute nochmal.${/Adblocker/.test(e?.message || '') ? ' Klappt es dann immer noch nicht, blockt vielleicht ein Adblocker den Speicherdienst.' : ''}`
-  : `${what}: ${String(e?.message || e).replace(/\.$/, '')}.`;
+const failText = (e, what) =>
+  passing(e)
+    ? `${what}. Versuchs in einer Minute nochmal.${/Adblocker/.test(e?.message || '') ? ' Klappt es dann immer noch nicht, blockt vielleicht ein Adblocker den Speicherdienst.' : ''}`
+    : `${what}: ${String(e?.message || e).replace(/\.$/, '')}.`;
 const notSaved = (e, what = 'Nicht gespeichert') => failText(e, what);
 const stash = {
-  get: key => { try { return localStorage.getItem(key); } catch { return null; } },
+  get: key => {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
   // a saved JSON value; broken or missing data gives the fallback
-  json: (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; } },
-  set: (key, value) => { try { localStorage.setItem(key, value); } catch {} },
-  drop: key => { try { localStorage.removeItem(key); } catch {} },
+  json: (key, fallback) => {
+    try {
+      return JSON.parse(localStorage.getItem(key)) || fallback;
+    } catch {
+      return fallback;
+    }
+  },
+  set: (key, value) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch {}
+  },
+  drop: key => {
+    try {
+      localStorage.removeItem(key);
+    } catch {}
+  }
 };
 // The group code of the votes helper (Season Preview, Awards, Börse): entered once, remembered on this device,
 // so pages opened in a new tab have it too. Kept in this browser only, never in scripts or URLs.
-const savedGroupCode = () => { try { return sessionStorage.getItem('previewGroupCode') || localStorage.getItem('previewGroupCode') || ''; } catch { return ''; } };
-const rememberGroupCode = code => { try { sessionStorage.setItem('previewGroupCode', code); localStorage.setItem('previewGroupCode', code); } catch {} };
-const forgetGroupCode = () => { try { sessionStorage.removeItem('previewGroupCode'); localStorage.removeItem('previewGroupCode'); } catch {} };
+const savedGroupCode = () => {
+  try {
+    return sessionStorage.getItem('previewGroupCode') || localStorage.getItem('previewGroupCode') || '';
+  } catch {
+    return '';
+  }
+};
+const rememberGroupCode = code => {
+  try {
+    sessionStorage.setItem('previewGroupCode', code);
+    localStorage.setItem('previewGroupCode', code);
+  } catch {}
+};
+const forgetGroupCode = () => {
+  try {
+    sessionStorage.removeItem('previewGroupCode');
+    localStorage.removeItem('previewGroupCode');
+  } catch {}
+};
 // "19:30" in the browser's locale; one formatter for all (toLocaleTimeString builds a new one on every call)
 const clockHM = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = s =>
+  String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const safeUrl = u => esc(/^https:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? u : '#');
 function isSeasonFinalWeek(now = new Date()) {
-const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(now).filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]));
-const last=new Date(Date.UTC(parts.year,parts.month,0)).getUTCDate();
-return parts.month%3===0 && parts.day>last-7;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric', day: 'numeric' })
+      .formatToParts(now)
+      .filter(p => p.type !== 'literal')
+      .map(p => [p.type, Number(p.value)])
+  );
+  const last = new Date(Date.UTC(parts.year, parts.month, 0)).getUTCDate();
+  return parts.month % 3 === 0 && parts.day > last - 7;
 }
-
-
-
 
 // Shared, site-wide list-account associations. These are user-selected preferences, NOT identity proof.
 // Only account names are stored; OAuth tokens remain in their existing browser-specific storage.
 const AccountLinks = (() => {
   const STORAGE = 'siteAccountLinks:v1';
   const valid = name => typeof name === 'string' && /^[-\w]{1,50}$/.test(name);
-  const key = (provider, name) => (provider === 'mal' ? 'mal' : 'anilist') + ':' + String(name || '').trim().toLowerCase();
+  const key = (provider, name) =>
+    (provider === 'mal' ? 'mal' : 'anilist') +
+    ':' +
+    String(name || '')
+      .trim()
+      .toLowerCase();
   const read = () => {
     try {
       const value = JSON.parse(localStorage.getItem(STORAGE) || '{}');
       return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-    } catch { return {}; }
+    } catch {
+      return {};
+    }
   };
   const get = (provider, name) => {
     if (!valid(name)) return null;
     const value = read()[key(provider, name)];
-    return value && valid(value.name) && ['mal', 'anilist'].includes(value.provider)
-      && value.provider !== (provider === 'mal' ? 'mal' : 'anilist') ? { provider: value.provider, name: value.name } : null;
+    return value &&
+      valid(value.name) &&
+      ['mal', 'anilist'].includes(value.provider) &&
+      value.provider !== (provider === 'mal' ? 'mal' : 'anilist')
+      ? { provider: value.provider, name: value.name }
+      : null;
   };
   const associate = (provider, name, otherProvider, otherName) => {
-    if (!['mal', 'anilist'].includes(provider) || !['mal', 'anilist'].includes(otherProvider)
-        || provider === otherProvider || !valid(name) || !valid(otherName)) return false;
-    const entries = read(), first = key(provider, name), second = key(otherProvider, otherName);
+    if (
+      !['mal', 'anilist'].includes(provider) ||
+      !['mal', 'anilist'].includes(otherProvider) ||
+      provider === otherProvider ||
+      !valid(name) ||
+      !valid(otherName)
+    )
+      return false;
+    const entries = read(),
+      first = key(provider, name),
+      second = key(otherProvider, otherName);
     // One-to-one associations: replacing either end clears its old reverse relationship.
     for (const k of [first, second]) {
       const previous = entries[k];
@@ -643,16 +929,24 @@ const AccountLinks = (() => {
     }
     entries[first] = { provider: otherProvider, name: otherName };
     entries[second] = { provider, name };
-    try { localStorage.setItem(STORAGE, JSON.stringify(entries)); } catch { return false; }
+    try {
+      localStorage.setItem(STORAGE, JSON.stringify(entries));
+    } catch {
+      return false;
+    }
     dispatchEvent(new CustomEvent('site-account-links-changed'));
     return true;
   };
   const unlink = (provider, name) => {
-    const entries = read(), first = key(provider, name), previous = entries[first];
+    const entries = read(),
+      first = key(provider, name),
+      previous = entries[first];
     if (!previous) return;
     delete entries[first];
     if (previous?.provider && previous?.name) delete entries[key(previous.provider, previous.name)];
-    try { localStorage.setItem(STORAGE, JSON.stringify(entries)); } catch {}
+    try {
+      localStorage.setItem(STORAGE, JSON.stringify(entries));
+    } catch {}
     dispatchEvent(new CustomEvent('site-account-links-changed'));
   };
   return { get, associate, unlink };

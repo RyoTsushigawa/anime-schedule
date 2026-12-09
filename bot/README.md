@@ -375,6 +375,10 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
 
+## v8.7.1: weekday commands follow the signal
+
+With `SIGNAL_CHANNEL` set, `/tagesbefehle` reads the week plan when the site's daily-post run says it wrote a new one, instead of every 10 minutes (hourly as a fallback). Edits from the site reach /montag … /sonntag within seconds.
+
 ## v8.7: ping when a day changes, Später da / Früher weg
 
 The daily 09:00 post gets two more buttons next to "Heute raus": **Später da** and **Früher weg**. Each answers privately with today's show times; one click enters you as away until that time or from it on. The post only carries the buttons once the bot PC has fetched this version (as with Heute raus before).
@@ -400,8 +404,8 @@ When the bot can't tell a person from their Discord name, it shows the group's n
 ## Signal from the site (optional)
 
 Without it, the bot reads the site's plan every ten minutes. With it, the site tells the bot when something
-changed (a move, a skip, a delay, an absence, a nickname), the status line follows within seconds, and the
-regular check only runs once an hour as a fallback.
+changed (a move, a skip, a delay, an absence, a nickname, a new week plan for `/tagesbefehle`), the status
+line and the weekday commands follow within seconds, and the regular check only runs once an hour as a fallback.
 
 1. Discord: create a text channel, e.g. `#bot-signal`. Only the bot needs to see it (hide it from everyone
    else). The bot needs **View Channel**, and **Manage Messages** if it should delete the signal lines

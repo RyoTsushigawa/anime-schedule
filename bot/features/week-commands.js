@@ -1,15 +1,17 @@
 // /tagesbefehle: the weekday commands (/montag … /sonntag) follow the site's plan by themselves (opt-in).
 // The site's morning job (and every plan edit) writes week-post.json: each day of this week as the Discord button
-// on the site writes it. The bot reads it at most every 10 minutes (only when it changed, by ETag) and replaces
+// on the site writes it. The bot reads it when that run's signal arrives (SIGNAL_CHANNEL, see site-signal.js), else at
+// most every 10 minutes, hourly with the signal set up (only when it changed, by ETag), and replaces
 // the plan part of each existing weekday command. Everything below a line "---" in a command is your own text and
 // stays as it is. Commands that don't exist are not created. Off by default; the text before the first sync is
 // kept and can be put back with /tagesbefehle aus zurücksetzen:true.
 import { ApplicationCommandOptionType as Opt, ChannelType, PermissionFlagsBits as Perm, MessageFlags } from 'discord.js';
 import { jsonStore } from '../data.js';
 import { readCommands, saveCommand } from '../store.js';
+import { signalListener } from './site-signal.js';
 
 const FILE = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/week-post.json?ref=main';
-const EVERY_MS = 10 * 60 * 1000;
+let EVERY_MS = 10 * 60 * 1000;
 export const WEEKDAYS = ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag', 'sonntag'];
 export const DIVIDER = '---';
 
@@ -160,6 +162,14 @@ export default [{
 		const line = result?.error ? `⚠️ Abgleich fehlgeschlagen: ${result.error}`
 			: result?.changed?.length ? `Aktualisiert: ${result.changed.map(n => '/' + n).join(' ')}.` : 'Alles schon aktuell.';
 		return interaction.editReply({ content: `${sub === 'an' ? '✅ Eingeschaltet. ' : ''}${line}\n\n${statusText()}`, allowedMentions: { parse: [] } });
+	},
+	// With SIGNAL_CHANNEL set, the daily-post run says when it wrote week-post.json, so the regular check is hourly
+	init({ client }) {
+		const channelId = process.env.SIGNAL_CHANNEL?.trim();
+		if (!channelId) return;
+		EVERY_MS = 60 * 60 * 1000;
+		client.on('messageCreate', signalListener({ channelId, later: () => {},
+			now: () => { if (state.enabled) { checked = 0; syncWeek(false, client); } } }));
 	},
 	async everyMinute({ client }) {
 		if (state.enabled) await syncWeek(false, client);

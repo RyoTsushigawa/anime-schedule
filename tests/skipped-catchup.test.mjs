@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { APP_SOURCE } from './app-source.mjs';
+// source is matched with its whitespace collapsed, so formatting doesn't break the check
+const flat = s => s.replace(/\s+/g, ' ');
 
 const source = APP_SOURCE;
 function functionSource(name) {
@@ -32,14 +34,14 @@ test('skipped episodes become due when aired, while ordinary episodes retain the
 
 test('a skipped schedule row retains streaming links and the watched checkmark', () => {
  const pause = source.slice(source.indexOf('const pause = ('), source.indexOf('const rewatch = ('));
- assert.match(pause, /skipped && alId \? linkButtons\(links \|\| \[\], alId, who\)/);
- assert.match(pause, /skipped && alId && episode > 0/);
- assert.match(pause, /watchButton\(alId, episode\)/);
- assert.match(source, /skipped: true, show, slot, when, episode, alId: m\.id, links/);
+ assert.match(flat(pause), /skipped && alId \? linkButtons\(links \|\| \[\], alId, who\)/);
+ assert.match(flat(pause), /skipped && alId && episode > 0/);
+ assert.match(flat(pause), /watchButton\(alId, episode\)/);
+ assert.match(flat(source), /skipped: true, show, slot, when, episode, alId: m\.id, links/);
 });
 
 test('absence skips retain watch links and media ID too', () => {
- assert.match(source, /missing, maybe, alId: r\.m\?\.id, links: r\.links, who: r\.who/);
+ assert.match(flat(source), /missing, maybe, alId: r\.m\?\.id, links: r\.links, who: r\.who/);
 });
 
 test('before 06:00 in Berlin, the watch evening and week still belong to Sunday',()=>{

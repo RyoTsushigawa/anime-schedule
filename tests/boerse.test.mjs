@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CASH, marketOpen, tradingWindow, priceOf, dropValue, fairValue, nextClose, noise, halted, trade, settle, accountValue, ranking, demandEffect, betsLockedSum, betWindow, earlyFreezeDay, betLegOdds, betComboOdds, evaluateBetLeg } from '../boerse-core.mjs';
+import { CASH, marketOpen, tradingWindow, dropValue, fairValue, nextClose, noise, halted, trade, settle, accountValue, ranking, demandEffect, betsLockedSum, betWindow, earlyFreezeDay, betLegOdds, betComboOdds, evaluateBetLeg } from '../boerse-core.mjs';
 import { seasonShows, updateSeason, closingDay } from '../tools/boerse-prices.mjs';
 // Anime-Börse: the daily market (prices from AniList and the group), trading rules like Wall Street
 
@@ -21,8 +21,6 @@ test('drops cost value, the earlier the more; never more than the given score', 
   assert.equal(dropValue(drop(12, 12)), 40);
   assert.equal(dropValue(drop(3, null)), 7, 'unknown length: 12 episodes');
   assert.equal(dropValue(drop(2, 12, 90)), 4, 'a high score does not save a drop');
-  assert.equal(priceOf([{ score: 90 }, { score: 80 }, drop(1, 12)]), 113);
-  assert.equal(priceOf([]), 100);
 });
 
 test('fair value blends AniList (70 = par) with the group (60 = par), the group weighing more with more ratings', () => {

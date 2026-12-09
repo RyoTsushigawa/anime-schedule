@@ -41,7 +41,6 @@ export function groupScore(ratings) {
   return values.length ? { score: values.reduce((a, b) => a + b, 0) / values.length, count: values.length } : { score: null, count: 0 };
 }
 // the group's price alone (score × 2; nobody rated it: 100), as before the daily market
-export const priceOf = ratings => { const g = groupScore(ratings); return g.count ? Math.round(g.score * 2) : PRICE; };
 
 // What a share "should" be worth today: AniList's community score (70 counts as par) blended with the group's
 // own ratings (60 counts as par), the group weighing more the more of you rated it (up to 75 %)
@@ -132,7 +131,6 @@ export const AWARD_BONUS = 20, AWARD_BONUS_CAP = 400;
 // combo bets, daily close bets) still settle as placed.
 // a small gamble, not a money press: at most 3 shows per person and season, modest stakes
 export const BET_MIN = 10, BET_MAX = 200, BET_EARLY_MAX = 50, BET_SHOWS = 3, BET_LIMIT = 15, BET_COMBO_MAX_LEGS = 3, BET_COMBO_MAX_ODDS = 15;
-export const DAILY_BET_MAX = 150, DAILY_BET_PER_DAY = 3, DAILY_BET_ODDS = 1.9;
 export const BET_EARLY_WINDOW_DAYS = 7, BET_FREEZE_DAYS = 21, BET_WINDOW_DAYS = BET_FREEZE_DAYS;
 export const BET_TRENDS = {
   up_big: { label: 'Steigt stark (+3 oder mehr)', odds: 3.2 },

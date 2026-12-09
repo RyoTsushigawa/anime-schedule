@@ -2,16 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { openPage } from './harness.mjs';
+// source is matched with its whitespace collapsed, so formatting doesn't break the check
+const flat = s => s.replace(/\s+/g, ' ');
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../app-catchup.js', import.meta.url), 'utf8');
 const start = readFileSync(new URL('../app-start.js', import.meta.url), 'utf8');
 
 test('time plan, absences and Catch-up remain one-click navigation actions', () => {
-  assert.match(html, /id="awayButton"[^>]*aria-label="Abwesenheiten"/);
-  assert.match(html, /id="viewWeek">Zeitplan<\/button>/);
-  assert.match(html, /id="viewCatchup">Catch-up/);
-  assert.match(html, /id="viewPace"[^>]*>Other<\/button>/);
+  assert.match(flat(html), /id="awayButton"[^>]*aria-label="Abwesenheiten"/);
+  assert.match(flat(html), /id="viewWeek">Zeitplan<\/button>/);
+  assert.match(flat(html), /id="viewCatchup">Catch-up/);
+  assert.match(flat(html), /id="viewPace"[^>]*>Other<\/button>/);
 });
 
 test('Non-seasonal hides when a verified person has no older unwatched shows', async () => {
@@ -52,8 +54,8 @@ test('active Non-seasonal never removes its own navigation while rendering', asy
 });
 
 test('selected profile and slow responses cannot hide another person\'s tab', () => {
-  assert.match(app,/generation === paceNavGeneration && view === 'week'/);
-  assert.match(app,/soloPerson === person && auth === account/);
-  assert.match(app,/friendList\.value === friend && listUser\(\) === user/);
+  assert.match(flat(app),/generation === paceNavGeneration && view === 'week'/);
+  assert.match(flat(app),/soloPerson === person && auth === account/);
+  assert.match(flat(app),/friendList\.value === friend && listUser\(\) === user/);
   assert.match(start,/soloPerson = \$\('soloPerson'\)\.value;\s*syncListToSolo\(\);\s*refreshPaceNav\(\)/);
 });

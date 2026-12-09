@@ -43,6 +43,12 @@ part, so this section says what runs where and what is still open. Keep it up to
 - The Patch-Notes show how long ago the newest feature went live (`LAST_FEATURE` in `app-start.js`). When a new
   feature is merged, set `LAST_FEATURE.at` to its merge time (UTC) and `LAST_FEATURE.name` to its short German name.
   Bug fixes don't reset it.
+- Styles: a rule only the Plan uses goes in `plan.css`; `style.css` is only for what several pages share, so a
+  Plan change can't reach a tool page (`tests/css-separation.test.mjs`).
+- The Plan's scripts (`common.js`, `app*.js`) are formatted with Prettier (`.prettierrc.json`); after editing one,
+  run `npx prettier@3 --write common.js app*.js`. Tests that look at source text collapse its whitespace first.
+- Patch-Notes (`PATCH_NOTES` in `app-start.js`) are for big changes only: a new page, game or tool, or a
+  change everyone notices. Small tweaks and bug fixes get no entry; the notes pop up for returning visitors.
 
 **Done on 9–10 Nov 2026** (pull requests #1–#28)
 
@@ -188,7 +194,8 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 |---|---|
 | `.github/workflows/` | GitHub runs: `discord-daily.yml` (daily Discord post), `daily-status.yml` (LiveChart status and alternative links), `source-health.yml` (AniWorld reachable?), `trailers.yml` (trailer playlists), `season-livechart-refresh.yml`, `season-votes-deploy.yml` (deploys the votes helper), `sheet-backup.yml` (nightly Sheet copy), `check.yml` (every pull request, one run: the site check, all tests including the votes helper's and the bot's, and screenshots of the views), `cache-version.yml` (raises the `CACHE` name in `sw.js` by itself), `bot-signal.yml` (tells the Discord bot that the plan changed; secret `DISCORD_WEBHOOK_BOT_SIGNAL`, see the bot's README "Signal from the site"), `bot-release.yml` (publishes a bot update when the version in `bot/package.json` goes up), `health-check.yml` (daily Wartung check: failed or overdue jobs, old data, helpers not answering; a message in the logs channel only when something needs a look, judged like Mehr › Wartung › Zustand by `health-core.js`) |
 | `tools/check-site.mjs` | The pull-request check: loads the live site with the changed files, fails on page errors, views or dialogs that don't open, or a Discord message that doesn't build; `SCREENS=dir` also saves screenshots |
-| `index.html`, `style.css` | The page and its look |
+| `index.html`, `plan.css` | The Plan and its own look (only `index.html` loads `plan.css`) |
+| `style.css` | What every page shares: colours, header, buttons, dialogs. A change here reaches every page |
 | `app.js` + `app-*.js`, `common.js`, `mal.js`, `early.js`, `drag-moves.js` | The page's scripts. `app.js` and its parts load in this order and share one scope: `app.js` (loading and drawing the week), `app-local` (local list), `app-accounts` (accounts, menus, settings), `app-progress` (✓, scores, sync), `app-catchup`, `app-moves` (moves, Nachholen, catch-up planner), `app-discord`, `app-absence` (delays, absences), `app-dayedit` (Wochenübersicht, editing a day), `app-start` (start-up, views, help). Plus shared helpers, MyAnimeList, first paint, dragging |
 | `sw.js` | Offline copy for the home-screen app; its `CACHE` name changes with every published version |
 | `planner.html`, `planner.js`, `planner.css`, `xlsx.js` | Watch planner (suggestion, editing by hand, Testmodus with made-up votes) |

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import { APP_SOURCE } from './app-source.mjs';
 
 const html = readFileSync(new URL('../index.html',import.meta.url),'utf8');
-const css = readFileSync(new URL('../style.css',import.meta.url),'utf8');
+const css = readFileSync(new URL('../style.css',import.meta.url),'utf8') + readFileSync(new URL('../plan.css',import.meta.url),'utf8');
 const menu = html.match(/<div id="settingsMenu"[^>]*>([\s\S]*?)\n<\/div>\n<\/div>\n<div class="settings">/)?.[1] || '';
 const quick = menu.match(/<div class="settings-primary"[^>]*>([\s\S]*?)<section class="settings-shown[^"]*">/)?.[1] || '';
 

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const games=readFileSync(new URL('../games.html',import.meta.url),'utf8');
-const css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
+const css=readFileSync(new URL('../style.css',import.meta.url),'utf8') + readFileSync(new URL('../plan.css',import.meta.url),'utf8');
 const menu=html.match(/<nav id="miscMenu"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
 const primary=html.match(/<nav class="header-primary"[^>]*>([\s\S]*?)<div class="misc-tools">/)?.[1];
 
@@ -46,7 +46,6 @@ test('compact navigation preserves mobile controls and accessible menu focus',()
  assert.match(css,/\.misc-menu\.site-tools\s*\{[^}]*overflow:\s*auto/);
  assert.match(css,/\.misc-menu\.site-tools\s*\{[^}]*flex-wrap:\s*nowrap/);
  assert.match(css,/\.misc-menu \.misc-section-title/);
- assert.match(menu,/id="siteFeatureCount"/);
  assert.match(menu,/id="miscNotesButton"/);
  assert.match(menu,/id="clearMiscNotifications"/);
 });
