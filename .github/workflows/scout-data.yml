@@ -1,5 +1,6 @@
 # Every morning: the match reports of the groups in scout-groups.json from nuLiga, for the Gegner-Scout
-# (scout.html). Only new reports or ones whose result changed are downloaded. Runs on GitHub, no PC needed.
+# (scout.html). Only new reports or ones whose result changed are downloaded, so a second start the same day
+# changes nothing. Runs on GitHub, no PC needed.
 name: Gegner-Scout reports
 
 on:
@@ -8,20 +9,35 @@ on:
     branches: [main]
     paths:
       - 'scout-refresh-request.txt'
+  # The Cloudflare helper's morning signal (the daily Discord post, and its rehearsal an hour before): the
+  # reliable start. GitHub's own schedule below is only a fallback, it is often late or skipped.
+  repository_dispatch:
+    types: [discord-daily]
   schedule:
+    # the morning one only a backup when the morning signal didn't come (signal-fallback.yml)
     - cron: '47 4 * * *'     # daily 04:47 UTC (commits only when nuLiga has new reports)
     - cron: '47 20 * * 6,0'  # Sat & Sun evening after matchdays
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: read     # signal-fallback.yml looks at today's runs
 
 concurrency:
   group: scout-data
   cancel-in-progress: false
 
 jobs:
+  # does this run do the work? (signal-fallback.yml: GitHub's morning timer is only the backup)
+  fallback:
+    uses: ./.github/workflows/signal-fallback.yml
+    with:
+      workflow: scout-data.yml
+      job: reports
   reports:
+    needs: fallback
+    # the weekend evening run after matchdays is its own start, not a backup of the morning one
+    if: needs.fallback.outputs.run == 'yes' || github.event.schedule == '47 20 * * 6,0'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -43,3 +59,13 @@ jobs:
           # the schedule's own jobs may have pushed meanwhile; put this commit on top
           git pull --rebase --autostash origin main
           git push
+      - name: Say that the reports could not be fetched
+        if: ${{ failure() }}
+        env:
+          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$DISCORD_WEBHOOK_LOGS" ] || exit 0
+          curl -sS -o /dev/null -H 'Content-Type: application/json' \
+            -d "{\"content\":\"<@255387990136848385> 🟡 Gegner-Scout: Spielberichte von nuLiga konnten nicht geladen werden. Die Seite zeigt den letzten Stand. (<$RUN_URL>)\",\"allowed_mentions\":{\"users\":[\"255387990136848385\"]}}" \
+            "$DISCORD_WEBHOOK_LOGS"
