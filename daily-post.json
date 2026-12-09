@@ -8,28 +8,33 @@
   {
    "time": "20:00",
    "planned": "20:00",
+   "at": "20:00",
    "name": "Romelia War Chronicle"
   },
   {
    "time": "20:30",
    "planned": "20:30",
+   "at": "20:30",
    "name": "Super Timid Noble Girl / Detective Is Already Dead"
   },
   {
    "time": "21:00",
    "planned": "21:00",
+   "at": "21:00",
    "name": "Magic Knight Rayearth"
   },
   {
    "time": "21:30",
    "planned": "21:30",
+   "at": "21:30",
    "name": "Red River"
   },
   {
    "time": "22:00",
    "planned": "22:00",
+   "at": "22:00",
    "name": "Beast King War God Dandivine"
   }
  ],
- "edited": "2026-12-09T17:56:40.600Z"
+ "edited": "2026-12-09T18:33:12.663Z"
 }
