@@ -149,6 +149,7 @@ async function loadToScore() {
   } finally {
     setScoreNav();
     drawRateList();
+    askPlanScore();
   }
 }
 const SAVE_PROGRESS = `mutation ($mediaId: Int, $progress: Int, $status: MediaListStatus, $score: Float) {
@@ -1133,6 +1134,28 @@ const scoreButton = mediaId => {
   const score = knownEntries.get(mediaId)?.score;
   return `<button class="score${score ? ' scored' : ''}" data-score-media="${mediaId}" title="${score ? 'Bewertung ändern' : 'Bewerten'} auf ${listService()}">${score ? esc(showScore(score)) : '★ Bewerten'}</button>`;
 };
+// "Bewertung im Plan" (Einstellungen › Verhalten, off unless chosen): your score as a small box next to the stream
+// button of your own shows; a click opens the score window
+const planScoreBox = (mediaId, who) => {
+  if (!mediaId || !auth?.name || !$('planScore').checked || !ownShow(mediaId, who)) return '';
+  const score = knownEntries.get(mediaId)?.score;
+  return `<button type="button" class="plan-score${score ? ' scored' : ''}" data-score-media="${mediaId}" title="${score ? 'Deine Bewertung, ändern' : 'Bewerten'} auf ${listService()}" aria-label="${score ? `Bewertung ${esc(String(showScore(score)))}, ändern` : 'Bewerten'}">${score ? esc(showScore(score)) : '☆'}</button>`;
+};
+$('planScore').checked = stash.get('planScore') === '1';
+$('planScore').onchange = () => {
+  stash.set('planScore', $('planScore').checked ? '1' : '0');
+  if (view === 'week') load(false);
+};
+// asked once, on the first visit with a connected list after the box came out
+function askPlanScore() {
+  if (!auth?.name || stash.get('planScore') !== null || document.querySelector('dialog[open]')) return;
+  $('planScoreAsk').showModal();
+}
+$('planScoreAsk').addEventListener('close', () => {
+  const on = $('planScoreAsk').returnValue === 'yes';
+  $('planScore').checked = on;
+  $('planScore').onchange();
+});
 let scoring = null;
 function openScore(mediaId, title) {
   scoring = { mediaId, title };

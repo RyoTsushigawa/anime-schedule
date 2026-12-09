@@ -1,7 +1,7 @@
 import {mkdir,writeFile} from 'node:fs/promises';
 import {openPage} from '../../tests/harness.mjs';
 await mkdir(new URL('./fixtures/',import.meta.url),{recursive:true});
-const p=await openPage({storage:{movesKey:'fixture-only',anilistAccounts:JSON.stringify([{name:'Tester',token:'fixture-only'}]),anilistActive:'Tester',anilistUser:'Tester',time:'watch',who:'1'},list:{1:{status:'CURRENT',progress:1}}});
+const p=await openPage({storage:{movesKey:'fixture-only',anilistAccounts:JSON.stringify([{name:'Tester',token:'fixture-only'}]),anilistActive:'Tester',anilistUser:'Tester',time:'watch',who:'1',planScore:'0'},list:{1:{status:'CURRENT',progress:1}}});
 async function save(name){
  const copy=p.document.documentElement.cloneNode(true);
  copy.querySelectorAll('script').forEach(e=>e.remove());

@@ -159,6 +159,8 @@ body.searching .daystrip { display: none; }
 .row.aired:not(:hover) .cr:not(:focus-visible) .svc-icon { background: currentColor; }
 .drop-space { flex: none; width: 52px; }
 body.score .weeknav, body.score .week-only, body.score .catchup-only, body.score #soloPerson, body.score .picker { display: none; }
+.links > .plan-score { flex: none; min-width: 36px; height: 36px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: 9px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.links > .plan-score.scored { color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .rate-view { margin: 0 0 13px; padding: 4px 15px 10px; white-space: normal; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
 .rate-view > p { margin: 10px 0; font-size: 13px; }
 .rate-view h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 6px; font-size: 13px; color: var(--muted); }
@@ -1559,15 +1561,24 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
   body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .links {
     grid-area: 2 / 1 / 3 / 3;
     align-self: center;
+    flex-wrap: nowrap;
   }
   body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > :is(.drop, .score) { grid-area: 2 / 3; }
   body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .watch { grid-area: 2 / 4; }
   body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .move { grid-area: 2 / 5; }
+  /* on a narrow phone the stream button shrinks to keep the row on one line: cut short, not broken mid-word */
   body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .links > .cr {
     min-width: 0;
-    white-space: normal;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  body:not(.text-only, .no-drop) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row):has(> .drop):has(> .watch) > .links,
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .links > .cr > :is(.svc-icon, .site-icon) {
+    display: inline-block;
+    vertical-align: -4px;
+    margin-right: 6px;
+  }
   body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row):has(> .bulk-skip-pick, > .bulk-unskip, > .ep-stepper) > .links {
     justify-content: start;
     grid-column: 1 / -1;
