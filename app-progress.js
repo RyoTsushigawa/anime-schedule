@@ -148,6 +148,7 @@ async function loadToScore() {
   } catch {
   } finally {
     setScoreNav();
+    drawRateList();
   }
 }
 const SAVE_PROGRESS = `mutation ($mediaId: Int, $progress: Int, $status: MediaListStatus, $score: Float) {
@@ -1179,27 +1180,32 @@ function nextScore() {
   if ($('scoreDlg').open) $('scoreDlg').close();
   openScore(next.media.id, showName(next.media));
 }
-// "Bewerten" next to Catch-up: finished shows still without a score, and what you're watching (its score counts at the Börse)
+// "Bewerten", a view next to Catch-up: finished shows still without a score, and what you're watching (its score counts
+// at the Börse)
 const showName = m => m.title.english || m.title.romaji;
 function drawRateList() {
+  if (view !== 'score') return;
+  if (!auth?.name) {
+    $('list').innerHTML =
+      '<section class="rate-view"><p class="muted">Zum Bewerten erst ein AniList- oder MAL-Konto verbinden.</p></section>';
+    return;
+  }
   const unscored = unscoredShows(),
     watching = [...watchingShows].sort((a, b) => showName(a).localeCompare(showName(b)));
   const row = m => `<li><span>${esc(showName(m))}</span>${scoreButton(m.id)}</li>`;
-  $('rateList').innerHTML =
-    (unscored.length
-      ? `<h3>Beendet, noch ohne Bewertung${unscored.length > 1 ? ' <button type="button" class="pill" data-rate-all>Nacheinander</button>' : ''}</h3><ul>${unscored.map(t => row(t.media)).join('')}</ul>`
-      : '') + (watching.length ? `<h3>Am Schauen</h3><ul>${watching.map(row).join('')}</ul>` : '') ||
-    `<p class="muted">Nichts zu bewerten: keine laufende Serie und keine beendete der letzten ${TO_SCORE_DAYS} Tage ohne Bewertung.</p>`;
+  $('list').innerHTML =
+    `<section class="rate-view"><p class="muted">Deine Bewertung auf AniList oder MAL. Auf AniList zählt sie auch bei laufenden Serien an der Börse.</p>${
+      (unscored.length
+        ? `<h3>Beendet, noch ohne Bewertung${unscored.length > 1 ? ' <button type="button" class="pill" data-rate-all>Nacheinander</button>' : ''}</h3><ul>${unscored.map(t => row(t.media)).join('')}</ul>`
+        : '') + (watching.length ? `<h3>Am Schauen</h3><ul>${watching.map(row).join('')}</ul>` : '') ||
+      `<p class="muted">Nichts zu bewerten: keine laufende Serie und keine beendete der letzten ${TO_SCORE_DAYS} Tage ohne Bewertung.</p>`
+    }</section>`;
 }
-$('viewScore').onclick = () => {
-  if (!auth?.name) {
-    notice('Zum Bewerten erst ein AniList- oder MAL-Konto verbinden.');
-    return;
-  }
-  drawRateList();
-  $('rateDlg').showModal();
-};
-$('rateList').addEventListener('click', e => {
+$('viewScore').onclick = () => switchView('score');
+// before the plan's own score buttons (registered below), which look for a plan row's title
+$('list').addEventListener('click', e => {
+  if (!e.target.closest('.rate-view')) return;
+  e.stopImmediatePropagation();
   if (e.target.closest('[data-rate-all]')) {
     scoreQueue = { done: 0, left: unscoredShows() };
     nextScore();
@@ -1235,7 +1241,7 @@ async function saveScore(score) {
     }
     toScore = toScore.filter(t => t.media.id !== mediaId || !score);
     setScoreNav();
-    if ($('rateDlg').open) drawRateList();
+    drawRateList();
     remember(
       [record],
       score ? `${title}: mit ${showScore(record.after.score)} bewertet` : `${title}: Bewertung entfernt`

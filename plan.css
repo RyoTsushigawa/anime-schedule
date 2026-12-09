@@ -158,10 +158,13 @@ body.searching .daystrip { display: none; }
 .row.aired:not(:hover) .cr.other:not(:focus-visible) { border-color: transparent; }
 .row.aired:not(:hover) .cr:not(:focus-visible) .svc-icon { background: currentColor; }
 .drop-space { flex: none; width: 52px; }
-.rate-dlg #rateList { max-height: 60vh; overflow-y: auto; }
-.rate-dlg h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 6px; font-size: 13px; color: var(--muted); }
-.rate-dlg ul { margin: 0; padding: 0; list-style: none; }
-.rate-dlg li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
+body.score .weeknav, body.score .week-only, body.score .catchup-only, body.score #soloPerson, body.score .picker { display: none; }
+.rate-view { margin: 0 0 13px; padding: 4px 15px 10px; white-space: normal; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.rate-view > p { margin: 10px 0; font-size: 13px; }
+.rate-view h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 6px; font-size: 13px; color: var(--muted); }
+.rate-view ul { margin: 0; padding: 0; list-style: none; }
+.rate-view li > span { min-width: 0; overflow-wrap: anywhere; }
+.rate-view li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 4px 0; border-top: 1px solid var(--line); }
 #scoreInput input { flex: 0 1 110px; }
 .plan-in { flex: none; width: 30px; height: 30px; border-radius: 8px; color: var(--muted); padding: 0; display: inline-grid; place-items: center; }
 .plan-in:hover { color: var(--accent); }

@@ -230,13 +230,13 @@ const DEFAULT_ANILIST = 'RyoTsushigawa';
 let view = 'week';
 $('anilistUser').value = DEFAULT_ANILIST;
 try {
-  view = ['catchup', 'pace'].includes(localStorage.getItem('view')) ? localStorage.getItem('view') : 'week';
+  view = ['catchup', 'pace', 'score'].includes(localStorage.getItem('view')) ? localStorage.getItem('view') : 'week';
   $('anilistUser').value = localStorage.getItem('anilistUser') ?? DEFAULT_ANILIST;
 } catch {}
 // Explicit navigation from the Hub and Season Preview overrides the last saved view.
 // Unknown query values must not change the user's saved selection.
 const requestedView = new URLSearchParams(location.search).get('view');
-if (['week', 'catchup', 'pace'].includes(requestedView)) view = requestedView;
+if (['week', 'catchup', 'pace', 'score'].includes(requestedView)) view = requestedView;
 let streamsDe = null;
 titleSource = id => streamsDe?.status?.[id]?.titles;
 let fallbackLinks = { byAnilist: {} };

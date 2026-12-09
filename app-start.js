@@ -1410,9 +1410,11 @@ function setView(next) {
   } catch {}
   document.body.classList.toggle('catchup', listView());
   document.body.classList.toggle('pace', view === 'pace');
+  document.body.classList.toggle('score', view === 'score');
   $('viewWeek').setAttribute('aria-pressed', view === 'week');
   $('viewCatchup').setAttribute('aria-pressed', view === 'catchup');
   $('viewPace').setAttribute('aria-pressed', view === 'pace');
+  $('viewScore').setAttribute('aria-pressed', view === 'score');
   stash.set('view', view);
   if (view === 'week') refreshPaceNav();
 }
@@ -1743,6 +1745,7 @@ for (const [id, key, hint] of [
   $(id).setAttribute('aria-keyshortcuts', key);
   $(id).title = hint;
 }
+$('viewScore').setAttribute('aria-keyshortcuts', '4');
 function keyRows() {
   return [...document.querySelectorAll('#list .row:not(.pause):not(.show-head)')].filter(
     r => !r.closest('.hidden-by-search, details:not([open]), [hidden]') && getComputedStyle(r).display !== 'none'
@@ -1875,8 +1878,8 @@ document.addEventListener('keydown', event => {
       }
       todayButton()?.click();
     };
-  else if (['1', '2', '3'].includes(key))
-    action = () => $({ 1: 'viewWeek', 2: 'viewCatchup', 3: 'viewPace' }[key]).click();
+  else if (['1', '2', '3', '4'].includes(key))
+    action = () => $({ 1: 'viewWeek', 2: 'viewCatchup', 3: 'viewPace', 4: 'viewScore' }[key]).click();
   if (!action) return;
   event.preventDefault();
   action();

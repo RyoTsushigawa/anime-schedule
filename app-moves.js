@@ -2,6 +2,7 @@
 let weekLoadGeneration = 0;
 async function loadContent(refresh = false) {
   const generation = ++weekLoadGeneration;
+  if (view === 'score') return drawRateList();
   if (listView()) return loadCatchup(refresh);
   const start = weekStart(weekOffset);
   const end = new Date(start);
