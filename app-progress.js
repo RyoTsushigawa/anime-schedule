@@ -67,6 +67,14 @@ await loadToScore();
 }
 const TO_SCORE_DAYS = 60;
 let toScore = [];
+const unscoredShows = () => auth?.name ? toScore.filter(t => !knownEntries.get(t.media.id)?.score) : [];
+function setScoreNav() {
+const count = unscoredShows().length;
+$('viewScore').hidden = !count;
+$('scoreCount').textContent = count || '';
+$('scoreCount').hidden = !count;
+$('viewScore').title = `${count} beendete ${count === 1 ? 'Serie' : 'Serien'} noch nicht bewertet`;
+}
 async function loadToScore() {
 if (!auth?.name) return;
 const loadedFor = auth;
@@ -93,7 +101,7 @@ toScore = entries.filter(e => !e.score && e.completedAt?.year
 && new Date(e.completedAt.year, (e.completedAt.month || 1) - 1, e.completedAt.day || 1) >= since)
 .map(e => ({ media: e.media, completed: new Date(e.completedAt.year, (e.completedAt.month || 1) - 1, e.completedAt.day || 1) }))
 .sort((a, b) => b.completed - a.completed);
-} catch {}
+} catch {} finally { setScoreNav(); }
 }
 const SAVE_PROGRESS = `mutation ($mediaId: Int, $progress: Int, $status: MediaListStatus, $score: Float) {
   SaveMediaListEntry(mediaId: $mediaId, progress: $progress, status: $status, score: $score) { id progress status score }
@@ -761,16 +769,36 @@ const values = { POINT_10: 10, POINT_5: 5, POINT_3: 3 }[format] || 10;
 box.innerHTML = Array.from({ length: values }, (_, i) => i + 1).map(v =>
 `<button type="button" class="pill${v === current ? ' primary' : ''}" data-score="${v}">${esc(format === 'POINT_5' ? v + '★' : showScore(v))}</button>`).join('');
 }
+// walking through all unrated shows ("Bewerten" next to Catch-up): "1 von 3" and Überspringen
+$('scoreSkip').hidden = !scoreQueue;
+if (scoreQueue) $('scoreService').textContent = `Bewertung · ${scoreQueue.done + 1} von ${scoreQueue.done + scoreQueue.left.length}`;
 $('scoreDlg').showModal();
 $('scoreValue')?.focus();
 }
+let scoreQueue = null;
+function nextScore() {
+const next = scoreQueue?.left[0];
+if (!next) { scoreQueue = null; if ($('scoreDlg').open) $('scoreDlg').close(); return; }
+if ($('scoreDlg').open) $('scoreDlg').close();
+openScore(next.media.id, next.media.title.english || next.media.title.romaji);
+}
+$('viewScore').onclick = () => {
+if (!auth) return;
+scoreQueue = { done: 0, left: unscoredShows() };
+nextScore();
+};
+$('scoreSkip').onclick = () => { scoreQueue.left.shift(); scoreQueue.done++; nextScore(); };
+$('scoreLater').onclick = () => { scoreQueue = null; };
+$('scoreDlg').addEventListener('cancel', () => { scoreQueue = null; });
 async function saveScore(score) {
 const { mediaId, title } = scoring;
 $('scoreMsg').textContent = 'Speichert…';
 try {
 const record = await change(mediaId, { score });
-$('scoreDlg').close();
+if (scoreQueue?.left[0]?.media.id === mediaId) { scoreQueue.left.shift(); scoreQueue.done++; }
+if (scoreQueue?.left.length) nextScore(); else { scoreQueue = null; $('scoreDlg').close(); }
 toScore = toScore.filter(t => t.media.id !== mediaId || !score);
+setScoreNav();
 remember([record], score ? `${title}: mit ${showScore(record.after.score)} bewertet` : `${title}: Bewertung entfernt`);
 load(true);
 } catch (e) { $('scoreMsg').textContent = notSaved(e); }

@@ -517,15 +517,6 @@ $('list').querySelectorAll('.catchup-season').forEach(section => {
 $('list').querySelectorAll('.not-listed > summary').forEach(summary => summary.addEventListener('click', e => {
  stash.set('notListedOpen', e.currentTarget.parentElement.open ? '0' : '1');
 }));
-const unscored = mine ? toScore.filter(t => !knownEntries.get(t.media.id)?.score) : [];
-if (unscored.length) $('list').insertAdjacentHTML('beforeend', `<section class="day toscore"><h2 title="Beendet, noch nicht bewertet">Bewerten</h2>${unscored.map(({ media: m, completed }) => `
-      <div class="row" ${searchKey(...mediaTitles(m))}>
-        <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
-        <div class="info">${title(m)}
-          <div class="ep">Abgeschlossen am ${completed.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}</div>
-        </div>
-        ${scoreButton(m.id)}
-      </div>`).join('')}</section>`);
 }
 $('list').insertAdjacentHTML('afterbegin', notesHtml(['list:' + user.toLowerCase(), 'catchup:plan', 'catchup:missing', 'catchup:local']));
 const listName = local ? person : friend ? friendList.selectedOptions[0].textContent : user;
