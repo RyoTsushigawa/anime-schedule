@@ -5,14 +5,11 @@
 name: Daily LiveChart status
 
 on:
-  # the Cloudflare helper's morning signal (the daily post's start): reliable, unlike GitHub's own timer,
-  # which skipped this job for two days at the end of November 2026
+  # Both runs come from the Cloudflare helper (GitHub's own timer started this 5 to 13 hours late, or skipped it):
+  # discord-daily is its morning signal; livechart-status its 15:30 UTC trigger (16:30 in Germany, 17:30 in
+  # summer), so a break announced after the morning run (with its reason) reaches the page before the evening.
   repository_dispatch:
-    types: [discord-daily]
-  schedule:
-    # the second run of the day (the morning one comes from the signal above): a break announced after the
-    # morning run (with its reason) should reach the page before the evening it applies to
-    - cron: '30 15 * * *'   # 15:30 UTC = 16:30 in Germany (17:30 in summer)
+    types: [discord-daily, livechart-status]
   workflow_dispatch:
 
 permissions:
