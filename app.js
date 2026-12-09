@@ -1900,13 +1900,12 @@ function applyDelays(day, timeline = day) {
   const slots = new Map();
   for (const r of timeline.rows.filter(r => !r.slot?.alone))
     slots.set(planned(r), [...(slots.get(planned(r)) || []), r]);
-  // Automatic breaks may free a slot just like a manually skipped show.
-  // A Keep Time row is an anchor: never move it or pull later shows past it.
+  // Automatic breaks may free a slot just like a manually skipped show. A skip with "Zeiten beibehalten" frees
+  // nothing: its slot stays empty, but slots freed before it still move it and everything after it up.
   const autoMovePauses = pauseShiftEnabled(isoDay(day.date));
   const freed = [...slots]
     .filter(([, rs]) => rs.every(r => r.pause && !r.slot?.keepTime) && rs.some(r => r.skipped || autoMovePauses))
     .map(([at]) => at);
-  const anchors = [...slots].filter(([, rs]) => rs.some(r => r.slot?.keepTime)).map(([at]) => at);
   // A double episode ("Doppelt") or an overlong one ("Lang", LiveChart) needs two slots: later shows move back.
   const twoEpisodes = r => (r.slot?.double || r.double) && r.episodes?.length > 1;
   const extraSlots = r => (!r.pause && !r.extra && (twoEpisodes(r) || r.long) ? 1 : 0);
@@ -1916,13 +1915,9 @@ function applyDelays(day, timeline = day) {
     const shared = timeline.rows.find(other => keyOf(other) === keyOf(r));
     if (shared && timeline !== day) r.watchAt = planned(shared);
     const minutes = day.delayStarts.filter(x => r.watchAt >= x.at).reduce((n, x) => n + x.minutes, 0);
-    const anchor = Math.max(-Infinity, ...anchors.filter(at => at <= r.watchAt));
-    const earlier =
-      r.pause || r.slot?.keepTime ? 0 : freed.filter(at => at < r.watchAt && at > anchor).length * SLOT_MINUTES;
-    const later =
-      r.pause || r.slot?.keepTime
-        ? 0
-        : longs.filter(([at]) => at < r.watchAt && at > anchor).reduce((n, [, k]) => n + k, 0) * SLOT_MINUTES;
+    const fixed = r.pause && !r.slot?.keepTime;
+    const earlier = fixed ? 0 : freed.filter(at => at < r.watchAt).length * SLOT_MINUTES;
+    const later = fixed ? 0 : longs.filter(([at]) => at < r.watchAt).reduce((n, [, k]) => n + k, 0) * SLOT_MINUTES;
     if (minutes || earlier || later)
       Object.assign(r, {
         plannedAt: r.watchAt,

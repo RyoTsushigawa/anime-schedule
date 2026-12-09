@@ -141,10 +141,9 @@ export function syncedShows(shows, key, moves = [], delays = [], meta = metadata
     grouped.set(s.minutes, group);
   }
   const free = [...grouped].filter(([, group]) => group.every(s => s.skip && !s.keepTime)).map(([at]) => at);
-  const anchors = [...grouped].filter(([, group]) => group.some(s => s.keepTime)).map(([at]) => at);
+  // a skip with "Zeiten beibehalten" frees nothing, but slots freed before it still move the later shows up (as on the site)
   return allShows.filter(s => !s.skip).map(s => {
-    const anchor = Math.max(-Infinity, ...anchors.filter(at => at <= s.minutes));
-    const earlier = free.filter(at => at < s.minutes && at > anchor).length * 30;
+    const earlier = free.filter(at => at < s.minutes).length * 30;
     const extra = delays.filter(d => s.minutes >= d.start).reduce((sum, d) => sum + d.minutes, 0);
     const minutes = s.minutes + extra - earlier;
     return { ...s, minutes, time: clock(minutes) };

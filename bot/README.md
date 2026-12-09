@@ -375,6 +375,10 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
 
+## v8.7.2: "Zeiten beibehalten" keeps the shown times
+
+A skip with "Zeiten beibehalten" leaves its own slot empty, but a slot freed earlier that evening still moves the later shows up, as on the site. Before, the later shows went back to their Guckplan times.
+
 ## v8.7.1: weekday commands follow the signal
 
 With `SIGNAL_CHANNEL` set, `/tagesbefehle` reads the week plan when the site's daily-post run says it wrote a new one, instead of every 10 minutes (hourly as a fallback). Edits from the site reach /montag … /sonntag within seconds.
