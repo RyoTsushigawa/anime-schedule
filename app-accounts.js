@@ -192,7 +192,7 @@ if (pendingChanges.size || bulkSaving || undoing) { notice('Bitte warte, bis die
 auth = account;
 myProgress.clear();
 $('catchupCount').hidden = true; $('catchupCount').textContent = ''; catchupMinutes = 0;
-knownEntries.clear(); notOnList.clear(); toScore = []; planShowsCache.time = 0; selecting = false; $('markAllStart').hidden = true;
+knownEntries.clear(); notOnList.clear(); toScore = []; setScoreNav(); planShowsCache.time = 0; selecting = false; $('markAllStart').hidden = true;
 saveAccounts();
 if (auth?.name) {
 $('anilistUser').value = auth.name;

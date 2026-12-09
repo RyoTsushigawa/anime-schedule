@@ -248,7 +248,6 @@ main { padding: 16px; max-width: 1032px; margin: 0 auto; }
 .not-listed[open] .fold { margin-top: -6px; transform: rotate(45deg); }
 @media (hover: hover) { .not-listed > summary:hover h2 { color: var(--text); } }
 header.away ~ main .day h2 { top: 0; }
-.toscore { margin-top: 30px; }
 .day.is-today h2 { color: color-mix(in srgb, var(--accent) 55%, var(--text)); }
 .day.is-today h2 b { color: color-mix(in srgb, var(--accent) 60%, var(--text)); }
 .day.is-today h2::after { background: color-mix(in srgb, var(--accent) 45%, var(--line)); }
