@@ -8,22 +8,24 @@ const css = readFileSync(new URL('../style.css',import.meta.url),'utf8');
 const menu = html.match(/<div id="settingsMenu"[^>]*>([\s\S]*?)\n<\/div>\n<\/div>\n<div class="settings">/)?.[1] || '';
 const quick = menu.match(/<div class="settings-primary"[^>]*>([\s\S]*?)<section class="settings-shown[^"]*">/)?.[1] || '';
 
-test('Settings shows only Time, Density and Design before the extra options',()=>{
+test('Settings shows only Time, Darstellung (density, text size, contrast) and Farben before the extra options',()=>{
  assert.ok(menu,'settings menu found');
  const headings=[...quick.matchAll(/<div class="menu-label">([^<]+)<\/div>/g)].map(m=>m[1]);
- assert.deepEqual(headings,['Zeit','Design','Farben']);
+ assert.deepEqual(headings,['Zeit','Darstellung','Farben']);
+ assert.match(quick,/data-set="textsize"/);
+ assert.match(quick,/data-set="contrast"/);
  assert.match(quick,/data-set="time"/);
  assert.match(quick,/data-set="density"/);
  assert.match(quick,/data-theme-choice="dark"/);
  assert.match(quick,/class="swatches"/);
 });
 
-test('Less-used settings live in native disclosure panels by topic; help, patch notes and feedback stay at the bottom',()=>{
+test('Less-used settings live in native disclosure panels by topic; help and feedback stay at the bottom (patch notes are in Mehr)',()=>{
  const summary=[...menu.matchAll(/<details class="settings-fold"><summary>([^<]+)/g)].map(m=>m[1]);
- assert.deepEqual(summary,['Weitere Optionen','Streaming','Lesbarkeit','Einstellungen sichern']);
+ assert.deepEqual(summary,['Verhalten','Streaming','Einstellungen sichern']);
  // the on/off options are visible right away, not folded
  assert.match(menu,/<section class="settings-shown week-only">\n<div class="menu-label">Anzeigen<\/div>/);
- assert.match(menu,/<div class="settings-footer"><button id="helpButton"[\s\S]*id="notesButton"[\s\S]*id="feedbackLink"/);
+ assert.match(menu,/<div class="settings-footer"><button id="helpButton"[\s\S]*id="feedbackLink"/);
  // the old global "details" margin must not reach the menu, and a fold with no visible tools is not shown
  assert.match(css,/#settingsMenu details \{ margin: 0;/);
  assert.match(css,/#settingsMenu \.settings-fold:not\(:has\(/);
@@ -33,7 +35,7 @@ test('Less-used settings live in native disclosure panels by topic; help, patch 
 });
 
 test('Every existing setting and help action remains available once, with existing IDs',()=>{
- for(const id of ['markOnOpen','who','behind','dropButtons','servicePriority','helpButton','notesButton','settingsExport','settingsImport','settingsFile','feedbackLink']){
+ for(const id of ['markOnOpen','who','behind','dropButtons','servicePriority','helpButton','settingsExport','settingsImport','settingsFile','feedbackLink']){
   const count=[...menu.matchAll(new RegExp('id="'+id+'"','g'))].length;
   assert.equal(count,1,id+' must still exist exactly once');
  }
@@ -44,7 +46,8 @@ test('Every existing setting and help action remains available once, with existi
  for(const id of ['settingsNicknames','maintenanceButton']) assert.match(more,new RegExp('id="'+id+'"'),id);
  // the checks are together in "Wartung"
  const maintenance=html.match(/<dialog id="maintenanceDlg"[\s\S]*?<\/dialog>/)?.[0]||'';
- for(const id of ['planReadinessButton','seriesDataButton','dataButton','episodeCrosswalkButton','deliveryButton','repairButton','movesSetup']) assert.match(maintenance,new RegExp('id="'+id+'"'),id);
+ // (Datenstand is part of Wartung › Zustand now)
+ for(const id of ['planReadinessButton','seriesDataButton','healthStatus','episodeCrosswalkButton','deliveryButton','repairButton','movesSetup']) assert.match(maintenance,new RegExp('id="'+id+'"'),id);
  for(const id of ['accountCheckButton','settingsNicknames','movesSetup','deliveryAlert']){
   const count=[...html.matchAll(new RegExp('id="'+id+'"','g'))].length;
   assert.equal(count,1,id+' must still exist exactly once');

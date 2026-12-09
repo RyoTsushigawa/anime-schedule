@@ -1,4 +1,4 @@
-// For the tool pages (Higher / Lower, Masterset Tracker): light or dark as chosen on the main page
+// For the tool pages (Higher / Lower): light or dark as chosen on the main page
 // ("theme" in this browser; dark until something is chosen, like there; "auto" follows the device).
 // With data-accent on the script tag, the page also takes the main page's accent colour.
 (() => {

@@ -20,21 +20,16 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned
         with:
           node-version: '22'
-      - name: Refresh current, previous, and upcoming season IDs
+      - name: Refresh the current season's IDs (and the next season's in the last month)
         run: node tools/build-streams.mjs --seasons-only
       - name: Validate refreshed season IDs
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
+          import { seasonWindow } from './tools/season-window.mjs';
           const data=JSON.parse(fs.readFileSync('seasons.json','utf8'));
-          const now=new Date();
-          const quarters=['winter','spring','summer','fall'];
-          const q=Math.floor(now.getUTCMonth()/3), year=now.getUTCFullYear();
-          const targets=[
-            quarters[q]+'-'+year,
-            (q===0?'fall-'+(year-1):quarters[q-1]+'-'+year),
-            (q===3?'winter-'+(year+1):quarters[q+1]+'-'+year)
-          ];
+          // the seasons this run reads: the current one, the next one only in the current season's last month
+          const targets=seasonWindow().active;
           for(const key of targets){
             const list=data.seasons?.[key];
             if(!Array.isArray(list)||list.length<30)throw Error(key+' season list incomplete');
@@ -43,11 +38,26 @@ jobs:
             console.log(key+': '+ids+'/'+list.length+' LiveChart IDs');
           }
           NODE
+      - name: Sequels for the Season Club draft (season-sequels.json)
+        # a failure keeps last week's list; the votes helper checks every saved team itself
+        continue-on-error: true
+        run: node tools/season-sequels.mjs
+      - name: Sync upcoming season voting tab in Google Sheets
+        # non-destructive: skips if credentials or upcoming season tab do not exist; only fills rows already there (new shows come via the Season-Helfer)
+        continue-on-error: true
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.SEASON_GOOGLE_REFRESH_TOKEN }}
+          GOOGLE_SERVICE_ACCOUNT_EMAIL: ${{ secrets.SEASON_GOOGLE_SERVICE_ACCOUNT_EMAIL }}
+          GOOGLE_PRIVATE_KEY: ${{ secrets.SEASON_GOOGLE_PRIVATE_KEY }}
+          SHEET_ID: ${{ secrets.SEASON_SHEET_ID || '1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ' }}
+        run: node tools/sync-season-sheet.mjs
       - name: Commit metadata refresh only
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add seasons.json
+          git add seasons.json season-sequels.json
           if ! git diff --cached --quiet; then
             git commit -m "Refresh LiveChart season metadata and direct anime links"
             # other runs push to main too: put this commit on top of theirs (this run's seasons.json wins)

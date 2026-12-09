@@ -7,6 +7,10 @@ globalThis.fetch = async (url, init = {}) => {
   if (/wrapped-profiles\.json/.test(u)) return new Response(JSON.stringify(PROFILES));
   if (/anilist-ids\.json/.test(u)) return new Response(JSON.stringify({ ids: { 101: 'RyoTsushigawa', 102: 'MilkyWay95', 103: 'TerraAni' } }));
   if (u === 'https://graphql.anilist.co') {
+    // like AniList: requests from Cloudflare are turned away, so the helper must not ask it about sequels
+    // (those come from the site's season-sequels.json)
+    const payload = JSON.parse(init.body || '{}');
+    if (payload.query?.includes('relations')) return new Response(JSON.stringify({ errors: [{ message: 'Forbidden' }] }), { status: 403 });
     const auth = String(new Headers(init.headers).get('Authorization') || '');
     const name = auth.startsWith('Bearer tok-') ? auth.slice(11) : null;
     return new Response(JSON.stringify(name ? { data: { Viewer: { name } } } : { errors: [{ message: 'Invalid token' }] }), { status: name ? 200 : 400 });

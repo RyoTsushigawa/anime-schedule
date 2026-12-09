@@ -1,0 +1,596 @@
+// Jeopardy page: the library of boards (IndexedDB, this browser), the editor and the host's game screen.
+// Built for a game night in Discord: the host shares this tab, reads the clue, reveals the answer and
+// gives points. Nothing is sent anywhere; a board travels as an exported .json file.
+import {
+  newGame, normalizeGame, newId, rowCount, clueKey, addCategory, removeCategory, moveCategory, addRow, removeRow, setRowValue,
+  fillState, newPlay, award, mark, undo, resultFor, maxWager, clampWager, remaining, standings, emptyClue,
+} from './jeopardy-core.mjs';
+
+const $ = id => document.getElementById(id);
+const h = (tag, props = {}, ...children) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') el.className = v; else if (k === 'dataset') Object.assign(el.dataset, v);
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...children.flat().filter(c => c != null && c !== false));
+  return el;
+};
+
+// ---------------------------------------------------------------- storage
+const DB = 'jeopardy', STORE = 'games';
+let dbp;
+const db = () => dbp ||= new Promise((resolve, reject) => {
+  const req = indexedDB.open(DB, 1);
+  req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id' });
+  req.onsuccess = () => resolve(req.result);
+  req.onerror = () => reject(req.error);
+});
+const tx = async (mode, fn) => {
+  const d = await db();
+  return new Promise((resolve, reject) => {
+    const t = d.transaction(STORE, mode), store = t.objectStore(STORE), req = fn(store);
+    t.oncomplete = () => resolve(req?.result);
+    t.onerror = t.onabort = () => reject(t.error || new Error('Speichern fehlgeschlagen'));
+  });
+};
+const listGames = async () => ((await tx('readonly', s => s.getAll())) || []).map(normalizeGame).sort((a, b) => b.updated - a.updated);
+const getGame = async id => { const g = await tx('readonly', s => s.get(id)); return g ? normalizeGame(g) : null; };
+const putGame = game => tx('readwrite', s => s.put(game));
+const deleteGame = id => tx('readwrite', s => s.delete(id));
+
+const local = {
+  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} },
+  drop(key) { try { localStorage.removeItem(key); } catch {} },
+};
+const playKey = id => `jeopardyPlay:${id}`;
+
+// ---------------------------------------------------------------- images: scaled down so a board with pictures stays small
+async function imageData(blob) {
+  if (!blob || !/^image\//.test(blob.type)) throw new Error('Das ist kein Bild.');
+  if (blob.type === 'image/gif' && blob.size < 3e6) return readAsDataUrl(blob); // keep animated GIFs
+  const pic = await loadPicture(blob);
+  const scale = pic.vector ? 1200 / Math.max(pic.width, pic.height) : Math.min(1, 1600 / Math.max(pic.width, pic.height));
+  if (scale === 1 && blob.size < 400e3 && /^image\/(png|jpeg|webp)$/.test(blob.type)) { pic.close(); return readAsDataUrl(blob); }
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(pic.width * scale); canvas.height = Math.round(pic.height * scale);
+  canvas.getContext('2d').drawImage(pic.source, 0, 0, canvas.width, canvas.height);
+  pic.close();
+  return canvasData(canvas);
+}
+async function canvasData(canvas) {
+  const out = await new Promise(r => canvas.toBlob(r, 'image/webp', 0.85));
+  if (out && out.type === 'image/webp') return readAsDataUrl(out);
+  return canvas.toDataURL(canvas.width * canvas.height < 1e6 ? 'image/png' : 'image/jpeg', 0.88);
+}
+// A drawable picture: ImageBitmap where the browser can, otherwise an <img> (SVG, some BMPs)
+async function loadPicture(blob) {
+  try {
+    const bitmap = await createImageBitmap(blob);
+    return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close?.() };
+  } catch {
+    const url = URL.createObjectURL(blob), img = new Image();
+    try {
+      img.src = url;
+      await img.decode();
+      const width = img.naturalWidth || 1200, height = img.naturalHeight || 900; // an SVG without a size of its own
+      return { source: img, width, height, vector: /svg/.test(blob.type), close: () => URL.revokeObjectURL(url) };
+    } catch (e) { URL.revokeObjectURL(url); throw e; }
+  }
+}
+// The pictures of one PowerPoint slide (question or answer) as one image, laid out as on the slide and cropped as
+// there. Returns { src, broken } (broken: pictures the browser couldn't read).
+async function slidePicture(parts) {
+  if (parts.length === 1 && !parts[0].crop) {
+    try { return { src: await imageData(new Blob([parts[0].bytes], { type: parts[0].type })), broken: 0 }; } catch { return { src: '', broken: 1 }; }
+  }
+  const loaded = [];
+  let broken = 0;
+  for (const part of parts) {
+    try {
+      const pic = await loadPicture(new Blob([part.bytes], { type: part.type }));
+      const [l, t, r, b] = (part.crop || [0, 0, 0, 0]).map(v => Math.min(0.95, Math.max(0, v)));
+      const sw = Math.max(1, pic.width * (1 - l - r)), sh = Math.max(1, pic.height * (1 - t - b));
+      loaded.push({ pic, sx: pic.width * l, sy: pic.height * t, sw, sh, box: part.box });
+    } catch { broken++; }
+  }
+  if (!loaded.length) return { src: '', broken };
+  // where each goes: its place on the slide, or side by side when PowerPoint didn't say
+  if (loaded.some(x => !x.box)) {
+    let x = 0;
+    for (const p of loaded) { const w = 1000 * p.sw / p.sh; p.box = { x, y: 0, w, h: 1000 }; x += w + 40; }
+  }
+  const minX = Math.min(...loaded.map(p => p.box.x)), minY = Math.min(...loaded.map(p => p.box.y));
+  const W = Math.max(...loaded.map(p => p.box.x + p.box.w)) - minX, H = Math.max(...loaded.map(p => p.box.y + p.box.h)) - minY;
+  // as sharp as the sharpest photo allows (SVGs are sharp at any size)
+  const sharp = loaded.every(p => p.pic.vector) ? Infinity : Math.max(...loaded.filter(p => !p.pic.vector).map(p => p.sw / p.box.w));
+  const scale = Math.min(1600 / Math.max(W, H), sharp);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(W * scale)); canvas.height = Math.max(1, Math.round(H * scale));
+  const ctx = canvas.getContext('2d');
+  for (const p of loaded) {
+    ctx.drawImage(p.pic.source, p.sx, p.sy, p.sw, p.sh, (p.box.x - minX) * scale, (p.box.y - minY) * scale, p.box.w * scale, p.box.h * scale);
+    p.pic.close();
+  }
+  return { src: await canvasData(canvas), broken };
+}
+const readAsDataUrl = blob => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(r.error); r.readAsDataURL(blob); });
+
+function download(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = h('a', { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const fileName = title => `${title.replace(/[^\p{L}\p{N} _-]+/gu, '').trim().replace(/\s+/g, '-') || 'jeopardy'}.jeopardy.json`;
+
+// ---------------------------------------------------------------- routing: #edit=<id>, #play=<id>, otherwise the library
+const views = ['viewLibrary', 'viewEdit', 'viewPlay'];
+const show = id => views.forEach(v => { $(v).hidden = v !== id; });
+async function route() {
+  closeClue(true);
+  const [, mode, id] = location.hash.match(/^#(edit|play)=(.+)$/) || [];
+  const game = id ? await getGame(decodeURIComponent(id)).catch(() => null) : null;
+  if (mode === 'edit' && game) return openEditor(game);
+  if (mode === 'play' && game) return openPlay(game);
+  if (id && !game) history.replaceState(null, '', location.pathname);
+  return openLibrary();
+}
+addEventListener('hashchange', route);
+const go = (mode, id) => { location.hash = mode ? `${mode}=${encodeURIComponent(id)}` : ''; };
+
+// ---------------------------------------------------------------- library
+const libMessage = (text, error = false) => { $('libStatus').textContent = text; $('libStatus').classList.toggle('error', error); };
+async function openLibrary() {
+  show('viewLibrary');
+  document.title = 'Jeopardy · Simulcast-Plan';
+  let games;
+  try { games = await listGames(); } catch { libMessage('Dieser Browser erlaubt keinen Speicher für die Seite (privates Fenster?). Boards können dann nicht gespeichert werden.', true); games = []; }
+  const list = $('libList');
+  if (!games.length) { list.replaceChildren(h('li', { class: 'jeo-empty' }, 'Noch kein Board. Leg eins an oder lies deine PowerPoint ein.')); return; }
+  list.replaceChildren(...games.map(g => {
+    const { total, filled } = fillState(g), saved = local.get(playKey(g.id), null);
+    return h('li', {},
+      h('b', {}, g.title),
+      h('small', {}, `${g.categories.length} Kategorien · ${rowCount(g)} Zeilen · ${filled}/${total} Felder fertig${g.final ? ' · Final Jeopardy' : ''}${saved ? ' · Spiel läuft' : ''}`),
+      h('small', {}, `Geändert ${new Date(g.updated).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}`),
+      h('div', { class: 'jeo-actions' },
+        h('button', { class: 'pill primary', type: 'button', onclick: () => go('play', g.id) }, saved ? 'Weiterspielen' : 'Spielen'),
+        h('button', { class: 'pill', type: 'button', onclick: () => go('edit', g.id) }, 'Bearbeiten'),
+        h('button', { class: 'pill', type: 'button', onclick: async () => { const copy = normalizeGame({ ...structuredClone(g), id: newId(), title: `${g.title} (Kopie)`, updated: Date.now() }); await putGame(copy); openLibrary(); } }, 'Duplizieren'),
+        h('button', { class: 'pill', type: 'button', onclick: () => download(fileName(g.title), JSON.stringify(g)) }, 'Exportieren'),
+        h('button', { class: 'pill danger', type: 'button', onclick: async () => {
+          if (!confirm(`„${g.title}“ löschen? Das kann nicht rückgängig gemacht werden (außer du hast es exportiert).`)) return;
+          await deleteGame(g.id); local.drop(playKey(g.id)); libMessage(`„${g.title}“ gelöscht.`); openLibrary();
+        } }, 'Löschen')));
+  }));
+}
+
+$('libNew').onclick = async () => {
+  const game = newGame();
+  try { await putGame(game); } catch { return libMessage('Speichern geht in diesem Browser nicht.', true); }
+  go('edit', game.id);
+};
+$('libPptx').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
+$('libJson').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
+
+async function importFile(file) {
+  if (/\.pptx$/i.test(file.name) || file.type.includes('presentationml')) return importPptx(file);
+  if (/\.ppt$/i.test(file.name)) return libMessage('Alte .ppt-Dateien gehen nicht: in PowerPoint „Speichern unter“ → .pptx, dann hier einlesen.', true);
+  if (/\.json$/i.test(file.name) || file.type === 'application/json') return importJson(file);
+  libMessage('Bitte eine .pptx- oder .json-Datei wählen.', true);
+}
+
+async function importJson(file) {
+  try {
+    const data = JSON.parse(await file.text());
+    const list = Array.isArray(data) ? data : [data];
+    if (!list.every(g => g && Array.isArray(g.categories))) throw new Error('Das ist keine Board-Datei.');
+    const existing = new Set((await listGames()).map(g => g.id));
+    for (const raw of list) {
+      const g = normalizeGame(raw);
+      if (existing.has(g.id)) g.id = newId(); // never overwrite a board here with a file of the same board
+      g.updated = Date.now();
+      await putGame(g);
+    }
+    libMessage(list.length === 1 ? `„${normalizeGame(list[0]).title}“ geöffnet.` : `${list.length} Boards geöffnet.`);
+    openLibrary();
+  } catch (err) { libMessage(`Die Datei ließ sich nicht öffnen: ${err.message}`, true); }
+}
+
+async function importPptx(file) {
+  libMessage(`„${file.name}“ wird gelesen … (${(file.size / 1e6).toFixed(1)} MB, bleibt auf diesem Gerät)`);
+  try {
+    const { parsePptx } = await import('./jeopardy-pptx.mjs');
+    const result = await parsePptx(await file.arrayBuffer());
+    if (!result.games.length) throw new Error(result.notes[0] || 'Keine Fragen gefunden.');
+    let first = null, broken = 0;
+    for (const raw of result.games) {
+      for (const cat of raw.categories) for (const clue of cat.clues) for (const k of ['qImg', 'aImg']) {
+        const m = clue[k];
+        clue[k] = '';
+        if (m?.parts) { const out = await slidePicture(m.parts); clue[k] = out.src; broken += out.broken; }
+      }
+      if (raw.final) for (const k of ['qImg', 'aImg']) { const m = raw.final[k]; raw.final[k] = ''; if (m?.parts) { const out = await slidePicture(m.parts); raw.final[k] = out.src; broken += out.broken; } }
+      const g = normalizeGame({ ...raw, id: newId(), updated: Date.now() });
+      await putGame(g);
+      first ||= g;
+    }
+    const notes = [...result.notes]; if (broken) notes.push(`${broken} Bild(er) ließen sich nicht lesen.`);
+    local.set('jeopardyImportNote', { id: first.id, text: [`Aus ${result.slides} Folien gelesen. Bitte kurz prüfen: Kategorien, Fragen und Antworten sind geraten.`, ...notes].join('\n') });
+    go('edit', first.id);
+  } catch (err) {
+    libMessage(`Die PowerPoint ließ sich nicht einlesen: ${err.message}`, true);
+  }
+}
+
+// drag & drop anywhere on the library
+let dragDepth = 0;
+addEventListener('dragenter', e => { if ($('viewLibrary').hidden || !e.dataTransfer?.types.includes('Files')) return; dragDepth++; document.body.classList.add('jeo-dragging'); });
+addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('jeo-dragging'); } });
+addEventListener('dragover', e => { if (!$('viewLibrary').hidden && e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+addEventListener('drop', e => {
+  dragDepth = 0; document.body.classList.remove('jeo-dragging');
+  if ($('viewLibrary').hidden || !e.dataTransfer?.files.length) return;
+  e.preventDefault(); importFile(e.dataTransfer.files[0]);
+});
+
+// ---------------------------------------------------------------- editor
+let edit = null, saveTimer = 0;
+const saved = text => { $('editSaved').textContent = text; };
+function changed(redraw = false) {
+  edit.updated = Date.now();
+  saved('Speichert …');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try { await putGame(edit); saved('Gespeichert'); } catch { saved('Nicht gespeichert! Speicher voll? Bilder verkleinern oder exportieren.'); }
+  }, 400);
+  if (redraw) drawEditBoard();
+  editHint();
+}
+addEventListener('beforeunload', () => { if (saveTimer && edit) putGame(edit); });
+
+function openEditor(game) {
+  edit = game;
+  show('viewEdit');
+  document.title = `${game.title} bearbeiten · Jeopardy`;
+  $('editTitle').value = game.title;
+  saved('');
+  drawEditBoard();
+  drawFinalEdit();
+  editHint();
+}
+function editHint() {
+  const { total, filled } = fillState(edit), note = local.get('jeopardyImportNote', null);
+  const parts = [];
+  if (note?.id === edit.id) parts.push(note.text);
+  parts.push(filled === total ? `Alle ${total} Felder haben Frage und Antwort.` : `${filled} von ${total} Feldern fertig. Feld anklicken zum Bearbeiten; leere Felder bleiben im Spiel leer.`);
+  $('editHint').textContent = parts.join('\n');
+  $('editHint').style.whiteSpace = 'pre-line';
+}
+$('editTitle').oninput = e => { edit.title = e.target.value.trim() || 'Jeopardy'; changed(); };
+$('editBack').onclick = () => { local.drop('jeopardyImportNote'); go(); };
+$('editPlay').onclick = async () => { clearTimeout(saveTimer); await putGame(edit); local.drop('jeopardyImportNote'); go('play', edit.id); };
+$('editExport').onclick = () => download(fileName(edit.title), JSON.stringify(edit));
+$('editAddCat').onclick = () => { if (edit.categories.length >= 12) return; addCategory(edit); changed(true); };
+$('editAddRow').onclick = () => { if (rowCount(edit) >= 10) return; addRow(edit); changed(true); };
+
+function drawEditBoard() {
+  const board = $('editBoard'), rows = rowCount(edit), cols = edit.categories.length;
+  board.style.setProperty('--cols', cols);
+  const cells = [h('div', {})];
+  edit.categories.forEach((cat, c) => {
+    const name = h('textarea', { rows: 2, maxlength: 60, 'aria-label': `Name der Kategorie ${c + 1}`, placeholder: 'Kategorie' });
+    name.value = cat.name;
+    name.oninput = () => { cat.name = name.value; changed(); };
+    cells.push(h('div', { class: 'jeo-cat' }, name, h('div', { class: 'jeo-col-tools' },
+      h('button', { type: 'button', title: 'Nach links', 'aria-label': 'Kategorie nach links', disabled: c === 0, onclick: () => { moveCategory(edit, c, -1); changed(true); } }, '◀'),
+      h('button', { type: 'button', title: 'Nach rechts', 'aria-label': 'Kategorie nach rechts', disabled: c === cols - 1, onclick: () => { moveCategory(edit, c, 1); changed(true); } }, '▶'),
+      h('button', { type: 'button', title: 'Kategorie löschen', 'aria-label': 'Kategorie löschen', disabled: cols < 2, onclick: () => {
+        if (cat.clues.some(k => k.q || k.a || k.qImg) && !confirm(`Kategorie „${cat.name}“ mit ihren Fragen löschen?`)) return;
+        removeCategory(edit, c); changed(true);
+      } }, '✕'))));
+  });
+  for (let r = 0; r < rows; r++) {
+    const value = h('input', { type: 'number', step: 50, min: 0, inputmode: 'numeric', 'aria-label': `Punkte in Zeile ${r + 1}` });
+    value.value = edit.categories[0].clues[r].value;
+    value.onchange = () => { setRowValue(edit, r, Math.max(0, Math.round(+value.value || 0))); changed(true); };
+    cells.push(h('div', { class: 'jeo-row-head' }, value, h('div', { class: 'jeo-row-tools' },
+      h('button', { type: 'button', title: 'Zeile löschen', 'aria-label': `Zeile ${r + 1} löschen`, disabled: rows < 2, onclick: () => {
+        if (edit.categories.some(cat => cat.clues[r].q || cat.clues[r].a) && !confirm('Diese Zeile mit allen ihren Fragen löschen?')) return;
+        removeRow(edit, r); changed(true);
+      } }, '✕'))));
+    edit.categories.forEach((cat, c) => {
+      const k = cat.clues[r], done = (k.q || k.qImg) && (k.a || k.aImg), empty = !k.q && !k.a && !k.qImg && !k.aImg;
+      cells.push(h('button', { type: 'button', class: `jeo-tile${empty ? ' empty' : done ? '' : ' half'}`, 'aria-label': `${cat.name || 'Kategorie'} für ${k.value} bearbeiten`, onclick: () => openClueEditor(c, r) },
+        empty ? `+ ${k.value}` : [
+          h('span', { class: 'q' }, k.q || (k.qImg ? '(Bild)' : '— Frage fehlt —')),
+          h('span', { class: 'a' }, k.a || (k.aImg ? '(Bild)' : '— Antwort fehlt —')),
+          (k.dd || k.value !== edit.categories[0].clues[r].value || k.qImg || k.aImg) && h('span', { class: 'tags' }, k.dd && h('span', {}, 'Daily Double'), (k.qImg || k.aImg) && h('span', {}, 'Bild'), k.value !== edit.categories[0].clues[r].value && h('span', {}, `${k.value} Punkte`)),
+        ]));
+    });
+  }
+  board.replaceChildren(...cells);
+}
+
+// One image slot: preview, choose, paste, remove
+function imageField(el, get, set) {
+  const input = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  const status = h('span', {});
+  const draw = () => {
+    const src = get();
+    el.replaceChildren(
+      src ? h('img', { src, alt: '' }) : h('span', {}, 'Kein Bild'),
+      h('label', { class: 'pill' }, src ? 'Anderes Bild' : 'Bild hinzufügen', input),
+      src && h('button', { type: 'button', class: 'pill', onclick: () => { set(''); draw(); } }, 'Bild entfernen'),
+      status);
+  };
+  const take = async blob => { status.textContent = 'Lädt …'; try { set(await imageData(blob)); status.textContent = ''; draw(); } catch (e) { status.textContent = e.message; } };
+  input.onchange = () => { const f = input.files[0]; input.value = ''; if (f) take(f); };
+  el.onpaste = e => { const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/')); if (f) { e.preventDefault(); take(f); } };
+  el.tabIndex = -1;
+  draw();
+  return { draw, take };
+}
+
+let at = null;
+const dlgImages = {
+  qImg: imageField(document.querySelector('#clueDlg [data-img="qImg"]'), () => at && edit.categories[at[0]].clues[at[1]].qImg, v => { edit.categories[at[0]].clues[at[1]].qImg = v; changed(true); }),
+  aImg: imageField(document.querySelector('#clueDlg [data-img="aImg"]'), () => at && edit.categories[at[0]].clues[at[1]].aImg, v => { edit.categories[at[0]].clues[at[1]].aImg = v; changed(true); }),
+};
+// paste a picture straight into the question/answer box
+for (const [id, slot] of [['dlgQ', 'qImg'], ['dlgA', 'aImg']]) $(id).addEventListener('paste', e => {
+  const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+  if (f) { e.preventDefault(); dlgImages[slot].take(f); }
+});
+function openClueEditor(c, r) {
+  at = [c, r];
+  const k = edit.categories[c].clues[r];
+  $('clueDlgHead').textContent = `${edit.categories[c].name || `Kategorie ${c + 1}`} · ${k.value}`;
+  $('dlgQ').value = k.q; $('dlgA').value = k.a; $('dlgValue').value = k.value; $('dlgDD').checked = k.dd;
+  dlgImages.qImg.draw(); dlgImages.aImg.draw();
+  const flat = c * rowCount(edit) + r, last = edit.categories.length * rowCount(edit) - 1;
+  $('dlgPrev').disabled = flat === 0; $('dlgNext').disabled = flat === last;
+  if (!$('clueDlg').open) $('clueDlg').showModal();
+  $('dlgQ').focus();
+}
+const current = () => edit.categories[at[0]].clues[at[1]];
+$('dlgQ').oninput = () => { current().q = $('dlgQ').value; changed(true); };
+$('dlgA').oninput = () => { current().a = $('dlgA').value; changed(true); };
+$('dlgValue').onchange = () => { current().value = Math.max(0, Math.round(+$('dlgValue').value || 0)); changed(true); };
+$('dlgDD').onchange = () => { current().dd = $('dlgDD').checked; changed(true); };
+$('dlgClear').onclick = () => { if (!confirm('Frage, Antwort und Bilder dieses Feldes leeren?')) return; const v = current().value; edit.categories[at[0]].clues[at[1]] = emptyClue(v); changed(true); openClueEditor(...at); };
+const step = by => { const rows = rowCount(edit), flat = at[0] * rows + at[1] + by; if (flat < 0 || flat >= edit.categories.length * rows) return; openClueEditor(Math.floor(flat / rows), flat % rows); };
+$('dlgPrev').onclick = () => step(-1);
+$('dlgNext').onclick = () => step(1);
+$('clueDlg').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); step(1); } });
+
+// Final Jeopardy fields
+const finalImages = {
+  qImg: imageField(document.querySelector('[data-img="finalQImg"]'), () => edit?.final?.qImg, v => { edit.final.qImg = v; changed(); }),
+  aImg: imageField(document.querySelector('[data-img="finalAImg"]'), () => edit?.final?.aImg, v => { edit.final.aImg = v; changed(); }),
+};
+let finalDraft = null; // what was typed before Final Jeopardy was switched off, back when switched on again
+function drawFinalEdit() {
+  $('finalOn').checked = !!edit.final; $('finalFields').hidden = !edit.final;
+  const f = edit.final || { category: '', q: '', a: '' };
+  $('finalCategory').value = f.category; $('finalQ').value = f.q; $('finalA').value = f.a;
+  finalImages.qImg.draw(); finalImages.aImg.draw();
+}
+$('finalOn').onchange = () => {
+  if ($('finalOn').checked) edit.final = finalDraft || { category: '', q: '', a: '', qImg: '', aImg: '' };
+  else { finalDraft = edit.final; edit.final = null; }
+  changed(); drawFinalEdit();
+};
+for (const [id, k] of [['finalCategory', 'category'], ['finalQ', 'q'], ['finalA', 'a']]) $(id).oninput = () => { if (edit.final) { edit.final[k] = $(id).value; changed(); } };
+
+// ---------------------------------------------------------------- play
+let game = null, play = null;
+const savePlay = () => local.set(playKey(game.id), play);
+
+function openPlay(g) {
+  game = g;
+  show('viewPlay');
+  document.title = `${g.title} · Jeopardy`;
+  const saved = local.get(playKey(g.id), null);
+  if (saved?.players?.length && saved.gameId === g.id) play = saved; else play = null;
+  if (play && play.inProgress) return startStage();
+  drawSetup(saved);
+}
+
+function drawSetup(saved) {
+  $('playSetup').hidden = false; $('playStage').hidden = true;
+  $('setupTitle').textContent = game.title;
+  const names = saved?.players?.map(p => p.name) || local.get('jeopardyNames', ['', '']);
+  $('setupPlayers').replaceChildren();
+  (names.length ? names : ['', '']).forEach(addPlayerRow);
+  $('setupNegative').checked = saved ? saved.negative !== false : local.get('jeopardyNegative', true);
+  $('setupResume').hidden = !saved?.players?.length;
+  $('setupPlayers').querySelector('input')?.focus();
+}
+function addPlayerRow(name = '') {
+  const n = $('setupPlayers').children.length + 1;
+  const input = h('input', { type: 'text', maxlength: 30, placeholder: `Spieler ${n}`, 'aria-label': `Name von Spieler ${n}`, value: name });
+  input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('setupStart').click(); } };
+  $('setupPlayers').append(h('div', {}, input, h('button', { type: 'button', 'aria-label': 'Entfernen', title: 'Entfernen', onclick: e => { if ($('setupPlayers').children.length > 1) e.target.closest('div').remove(); } }, '✕')));
+  return input;
+}
+$('setupAdd').onclick = () => { if ($('setupPlayers').children.length < 12) addPlayerRow().focus(); };
+$('setupBack').onclick = () => go();
+$('setupContinue').onclick = () => { play = local.get(playKey(game.id), null); play.inProgress = true; savePlay(); startStage(); };
+$('setupStart').onclick = () => {
+  const names = [...$('setupPlayers').querySelectorAll('input')].map((i, n) => i.value.trim() || `Spieler ${n + 1}`);
+  local.set('jeopardyNames', names);
+  local.set('jeopardyNegative', $('setupNegative').checked);
+  play = newPlay(game, names);
+  play.negative = $('setupNegative').checked;
+  play.inProgress = true;
+  savePlay();
+  startStage();
+};
+
+function startStage() {
+  $('playSetup').hidden = true; $('playStage').hidden = false;
+  $('playTitle').textContent = game.title;
+  drawPlayBoard(); drawScores();
+}
+function drawPlayBoard() {
+  const board = $('playBoard'), rows = rowCount(game);
+  board.style.setProperty('--cols', game.categories.length);
+  board.style.setProperty('--rows', rows);
+  const cells = game.categories.map(cat => h('div', { class: 'jeo-cat' }, cat.name));
+  for (let r = 0; r < rows; r++) game.categories.forEach((cat, c) => {
+    const k = cat.clues[r], key = clueKey(c, r), used = !!play.used[key];
+    cells.push(h('button', { type: 'button', class: `jeo-tile${used ? ' used' : ''}`, 'aria-label': `${cat.name} für ${k.value}${used ? ', schon gespielt' : ''}`, onclick: () => openClue(c, r) }, h('span', {}, k.value)));
+  });
+  board.replaceChildren(...cells);
+  const left = remaining(game, play);
+  $('playLeft').textContent = left ? `${left} Felder offen` : 'Brett leer';
+  $('playFinal').hidden = !game.final;
+  $('playFinal').classList.toggle('primary', !left && !play.final?.done);
+  $('playEnd').classList.toggle('primary', !left && (!game.final || !!play.final?.done));
+  $('playUndo').disabled = !play.log.length;
+}
+function drawScores() {
+  const lead = Math.max(...play.players.map(p => p.score));
+  $('playScores').replaceChildren(...play.players.map((p, i) => {
+    const pts = h('button', { type: 'button', class: `pts${p.score < 0 ? ' neg' : ''}`, title: 'Punkte von Hand ändern' }, p.score.toLocaleString('de-DE'));
+    pts.onclick = () => {
+      const input = h('input', { type: 'number', step: 100, value: p.score, 'aria-label': `Punkte von ${p.name}` });
+      const done = () => { const v = Math.round(+input.value); if (Number.isFinite(v) && v !== p.score) { award(play, 'manual', i, v - p.score, 0); savePlay(); } drawScores(); drawPlayBoard(); };
+      input.onkeydown = e => { if (e.key === 'Enter') input.blur(); if (e.key === 'Escape') { input.value = p.score; input.blur(); } };
+      input.onblur = done;
+      pts.replaceWith(input); input.select();
+    };
+    return h('div', { class: `jeo-score${p.score === lead && p.score > 0 ? ' lead' : ''}` }, h('span', { class: 'name' }, p.name, i < 9 && h('small', {}, ` · ${i + 1}`)), pts);
+  }));
+}
+$('playUndo').onclick = () => { const last = undo(play); if (last) { savePlay(); drawScores(); drawPlayBoard(); } };
+$('playQuit').onclick = () => { if (play) { play.inProgress = false; savePlay(); } if (document.fullscreenElement) document.exitFullscreen?.(); go(); };
+$('playFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else $('playStage').requestFullscreen?.().catch(() => {}); };
+$('playEnd').onclick = showEnd;
+$('playFinal').onclick = openFinal;
+
+// The clue screen. phase: 'wager' (Daily Double / Final), 'q' (question shown), 'a' (answer shown)
+let open = null;
+function openClue(c, r) {
+  const k = game.categories[c].clues[r], key = clueKey(c, r);
+  play.used[key] = true; savePlay();
+  open = { kind: 'clue', key, clue: k, category: game.categories[c].name, value: k.value, phase: k.dd && !play.log.some(e => e.key === key) ? 'wager' : 'q', dd: k.dd, player: null, wager: 0 };
+  // a Daily Double already played: the same person and bet as before
+  if (k.dd && open.phase === 'q') { const e = play.log.find(e => e.key === key); if (e) { open.player = e.player; open.wager = Math.abs(e.delta); } }
+  $('clue').hidden = false;
+  drawClue();
+  drawPlayBoard();
+}
+function openFinal() {
+  if (!game.final) return;
+  play.final ||= { wagers: {}, done: false };
+  open = { kind: 'final', key: 'final', clue: game.final, category: game.final.category, phase: play.final.done ? 'a' : 'wager' };
+  $('clue').hidden = false;
+  drawClue();
+}
+function closeClue(silent) {
+  if ($('clue').hidden) return;
+  $('clue').hidden = true; open = null;
+  if (!silent) { drawPlayBoard(); drawScores(); $('playBoard').querySelector('.jeo-tile:not(.used)')?.focus({ preventScroll: true }); }
+}
+$('clueClose').onclick = () => closeClue();
+$('clueReveal').onclick = () => { if (open?.phase === 'q') { open.phase = 'a'; drawClue(); } };
+
+function drawClue() {
+  const o = open, k = o.clue;
+  $('clueHead').replaceChildren(o.kind === 'final' ? 'Final Jeopardy' : '', o.category && (o.kind === 'final' ? ` · ${o.category}` : o.category), o.kind === 'clue' && h('b', {}, ` · ${o.dd ? `Daily Double${o.wager ? ` (${o.wager})` : ''}` : o.value}`));
+  const wager = o.phase === 'wager';
+  $('clueWager').hidden = !wager; $('clueBody').hidden = wager;
+  $('clueReveal').hidden = o.phase !== 'q';
+  if (wager) return drawWager();
+  $('clueQ').textContent = k.q; $('clueQ').classList.toggle('long', k.q.length > 160);
+  setImg($('clueQImg'), k.qImg);
+  $('clueAWrap').hidden = o.phase !== 'a';
+  $('clueA').textContent = k.a; $('clueA').classList.toggle('long', k.a.length > 160);
+  setImg($('clueAImg'), o.phase === 'a' ? k.aImg : '');
+  drawAward();
+}
+const setImg = (img, src) => { img.hidden = !src; if (src) img.src = src; else img.removeAttribute('src'); };
+
+function drawWager() {
+  const box = $('clueWager'), o = open;
+  if (o.kind === 'clue') {
+    const who = h('select', { 'aria-label': 'Wer setzt?' }, play.players.map((p, i) => h('option', { value: i }, `${p.name} (${p.score})`)));
+    const bet = h('input', { type: 'number', min: 0, step: 100, inputmode: 'numeric', 'aria-label': 'Einsatz' });
+    const limit = h('small', {});
+    const upd = () => { const max = maxWager(play.players[+who.value].score, game); limit.textContent = `0 bis ${max}`; bet.max = max; };
+    who.onchange = upd; upd();
+    const go = () => {
+      const max = maxWager(play.players[+who.value].score, game);
+      o.player = +who.value; o.wager = clampWager(bet.value, max); o.phase = 'q'; drawClue();
+    };
+    bet.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+    box.replaceChildren(h('h3', {}, 'Daily Double!'), h('p', { class: 'jeo-muted' }, 'Wer das Feld gewählt hat, setzt. Nur diese Person antwortet.'),
+      h('div', { class: 'jeo-wager-row' }, h('label', {}, 'Wer ', who), h('label', {}, 'Einsatz ', bet), limit),
+      h('button', { type: 'button', class: 'pill primary', onclick: go }, 'Frage zeigen'));
+    setTimeout(() => bet.focus(), 0);
+  } else {
+    const inputs = play.players.map((p, i) => {
+      const max = maxWager(p.score, game, true);
+      const input = h('input', { type: 'number', min: 0, max, step: 100, inputmode: 'numeric', 'aria-label': `Einsatz von ${p.name}`, value: play.final.wagers[i] ?? '' });
+      return { i, max, input, row: h('label', { class: 'jeo-wager-row' }, h('b', {}, p.name), input, h('small', {}, max ? `0 bis ${max}` : 'keine Punkte zum Setzen')) };
+    });
+    box.replaceChildren(h('h3', {}, 'Final Jeopardy'), game.final.category && h('p', { class: 'jeo-clue-text' }, game.final.category),
+      h('p', { class: 'jeo-muted' }, 'Alle schreiben ihren Einsatz heimlich auf (z. B. per Discord-DM an dich) und du trägst ihn hier ein.'),
+      ...inputs.map(x => x.row),
+      h('button', { type: 'button', class: 'pill primary', onclick: () => {
+        for (const x of inputs) play.final.wagers[x.i] = clampWager(x.input.value, x.max);
+        savePlay(); open.phase = 'q'; drawClue();
+      } }, 'Frage zeigen'));
+  }
+}
+
+function drawAward() {
+  const o = open, box = $('clueAward');
+  if (o.phase !== 'a' && o.kind === 'final') { box.replaceChildren(); return; }
+  const who = o.kind === 'clue' && o.dd && o.player != null ? [o.player] : play.players.map((_, i) => i);
+  box.replaceChildren(...who.map(i => {
+    const p = play.players[i], state = resultFor(play, o.key, i);
+    const amount = o.kind === 'final' ? play.final.wagers[i] || 0 : o.dd ? o.wager : o.value;
+    const negative = play.negative || o.dd || o.kind === 'final';
+    const set = sign => {
+      mark(play, o.key, i, sign, amount, negative);
+      if (o.kind === 'final') play.final.done = play.players.every((_, j) => resultFor(play, 'final', j) !== 0);
+      savePlay(); drawAward(); drawScores();
+    };
+    return h('span', { class: 'jeo-award-p' }, p.name, h('small', {}, ` ${p.score}`),
+      h('button', { type: 'button', class: `ok${state > 0 ? ' on' : ''}`, 'aria-label': `${p.name} richtig (+${amount})`, title: `Richtig: +${amount}`, onclick: () => set(1) }, '✓'),
+      h('button', { type: 'button', class: `no${state < 0 ? ' on' : ''}`, 'aria-label': `${p.name} falsch`, title: negative ? `Falsch: −${amount}` : 'Falsch (kostet nichts)', onclick: () => set(-1) }, '✗'));
+  }));
+}
+
+addEventListener('keydown', e => {
+  if ($('viewPlay').hidden || $('playStage').hidden || e.target.closest?.('input, textarea, select') || $('endDlg').open) return;
+  if (open) {
+    if (e.key === 'Escape') { e.preventDefault(); closeClue(); return; }
+    if ((e.key === ' ' || e.key === 'Enter') && open.phase === 'q' && !e.target.closest?.('button:not(#clueReveal)')) { e.preventDefault(); open.phase = 'a'; drawClue(); return; }
+    const d = e.code?.match(/^(?:Digit|Numpad)([1-9])$/)?.[1];
+    if (d && open.phase !== 'wager' && (open.phase === 'a' || open.kind === 'clue')) {
+      const btns = [...$('clueAward').children], i = +d - 1;
+      const target = open.kind === 'clue' && open.dd ? btns[0] : btns[i];
+      if (target && (!(open.kind === 'clue' && open.dd) || i === open.player)) { e.preventDefault(); target.querySelector(e.shiftKey ? '.no' : '.ok').click(); }
+    }
+  }
+});
+
+function showEnd() {
+  const list = standings(play);
+  $('endList').replaceChildren(...list.map(p => h('li', {}, p.name, h('span', {}, p.score.toLocaleString('de-DE')))));
+  $('endMsg').textContent = '';
+  $('endDlg').showModal();
+}
+$('endCopy').onclick = async () => {
+  const medals = ['🥇', '🥈', '🥉'];
+  const text = `**Jeopardy: ${game.title}**\n` + standings(play).map((p, i) => `${medals[i] || `${i + 1}.`} ${p.name}: ${p.score.toLocaleString('de-DE')}`).join('\n');
+  try { await navigator.clipboard.writeText(text); $('endMsg').textContent = 'Kopiert. Einfach in Discord einfügen.'; } catch { $('endMsg').textContent = text; }
+};
+
+route();

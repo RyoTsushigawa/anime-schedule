@@ -14,7 +14,8 @@ on:
   repository_dispatch:
     types: [discord-daily]
   schedule:
-    - cron: '47 4 * * *'   # 04:47 UTC = 05:47 in Germany (06:47 in summer)
+    - cron: '47 4 * * *'     # daily 04:47 UTC (commits only when nuLiga has new reports)
+    - cron: '47 20 * * 6,0'  # Sat & Sun evening after matchdays
   workflow_dispatch:
 
 permissions:

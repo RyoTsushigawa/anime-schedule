@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('../museum.js',import.meta.url),'utf8');
+const start=source.indexOf('function perspectiveShows('),end=source.indexOf('function museumStats()',start);
+const {perspectiveShows,perspectiveLabels,getShows}=new Function('const norm=s=>s.toLowerCase(); let perspective="";'+source.slice(start,end)+'return {perspectiveShows,perspectiveLabels,getShows};')();
+const tab={shows:[{title:'Together',people:['MaRyo']},{title:'Together',people:['Ryo']},{title:'Separate',people:['Marvin']},{title:'Unknown',people:[]},{title:'Other',people:['Ja: 9']}]};
+test('personal perspective retains exact original shared and historical labels',()=>{
+ assert.deepEqual(perspectiveShows(tab,'MaRyo'),[tab.shows[0]]);
+ assert.deepEqual(perspectiveShows(tab,'Ryo'),[tab.shows[1]]);
+ assert.deepEqual(perspectiveShows(tab,'Marvin'),[tab.shows[2]]);
+ assert.deepEqual(perspectiveShows(tab,'Missing'),[]);
+ assert.equal(perspectiveShows(tab,'').length,5);
+});
+test('filter before deduplication and omit obvious summary columns from picker',()=>{
+ assert.deepEqual(getShows(tab,'Ryo'),[tab.shows[1]]);
+ assert.equal(getShows(tab,'').length,4);
+ assert.deepEqual(perspectiveLabels([tab]),['Marvin','MaRyo','Ryo']);
+ assert.equal(tab.shows.length,5);
+});
+
+const chronicleStart=source.indexOf('const WEEKDAY='),chronicleEnd=source.indexOf('const label=show',chronicleStart);
+const {fromChronicle,currentPeople}=new Function(source.slice(chronicleStart,chronicleEnd)+'return {fromChronicle,currentPeople};')();
+const {planMeanings}=await import('../tools/chronicle.mjs');
+test('finished plans only: no season list, no running season; list seasons keep the shows someone wanted',()=>{
+ const show=(title,e,extra)=>({title,e,...extra});
+ const seasons=fromChronicle({seasons:[
+  {key:'fall-2023',name:'Herbst 2023',start:'2023-10-01',notes:['kein eigener Guckplan'],plan:{gid:'5',source:'list',timed:true,people:['A','B'],shows:[show('Voted',['Nein','Vielleicht']),show('Nobody',['Nein',''])]}},
+  {key:'fall-2025',name:'Herbst 2025',start:'2025-10-01',plan:{gid:'7',source:'plan',timed:true,people:['A','B'],shows:[show('Kept',['Ja','Allein'],{weekday:'mi',time:'19:00',alt:'Kept EN'}),show('Gone',['try','Default'],{dropped:true})]}},
+  {key:'winter-2027',name:'Winter 2027',start:'2027-01-01',plan:null},
+  {key:'fall-2026',name:'Herbst 2026',start:'2026-10-01',plan:{gid:'9',source:'plan',people:[],shows:[show('Now',[])]}},
+ ].map(s=>s.plan?{...s,plan:planMeanings(s.plan)}:s)},Date.UTC(2026,9,1));
+ assert.deepEqual(seasons.map(s=>s.title),['Herbst 2023','Herbst 2025']);
+ assert.deepEqual(seasons[0].shows.map(s=>[s.title,s.people]),[['Voted',['B']]]);
+ assert.equal(seasons[0].legacy,true);assert.deepEqual(seasons[0].notes,['kein eigener Guckplan']);
+ assert.deepEqual(seasons[1].shows[0],{title:'Kept',english:'Kept EN',day:'Mi.',time:'19:00',dropped:false,people:['A','B']});
+ assert.equal(seasons[1].shows[1].dropped,true);assert.deepEqual(seasons[1].shows[1].people,['A']);
+ assert.equal(seasons[1].gid,'7');
+});
+test('the real Chronicle: every finished season from 2020 on, no MAG or draft tab',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const seasons=fromChronicle(JSON.parse(readFileSync(new URL('../chronicle.json',import.meta.url),'utf8')),Date.UTC(2026,9,1));
+ assert.equal(seasons[0].title,'Frühling 2020');assert.equal(seasons.at(-1).title,'Sommer 2026');
+ assert.ok(seasons.some(s=>s.title==='Herbst 2021'));
+});
+test('perspective: the active members of the newest plan, MaRyo with Marvin and Ryo; no past or helper columns',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const people=currentPeople(JSON.parse(readFileSync(new URL('../chronicle.json',import.meta.url),'utf8')));
+ assert.ok(people.includes('MaRyo')&&people.includes('Marvin')&&people.includes('Ryo'));
+ for(const gone of ['Beschreibung','Maria','Sophie','Surfer Boi','Alex'])assert.ok(!people.includes(gone),gone);
+ assert.deepEqual(currentPeople({seasons:[{plan:{people:['A (feat X)','B','MaRyo'],who:['A','B','MaRyo'],hiddenPeople:['B']}},{plan:null}]}),['A','MaRyo','Marvin','Ryo']);
+});
+test('plan history: one line per change, long lists folded, slot changes readable',()=>{
+ const start=source.indexOf('const WEEKDAY='),end=source.indexOf('async function drawHistory',start);
+ const {changeLines}=new Function(source.slice(start,end).replace(/function renderDetails[\s\S]*$/,'')+'return {changeLines};')();
+ const lines=changeLines({dropped:['A','B'],returned:['C'],moved:[{title:'D',from:{weekday:'mi',time:'19:00'},to:{weekday:'do',time:'20:00'}},{title:'E',from:{slot:'1'},to:{slot:'2'}}],
+  entries:[{title:'F',person:'MaRyo',from:'Ja',to:'Vielleicht'}],people:{hidden:['Maria']}},t=>t==='A'?'A EN':t);
+ assert.deepEqual(lines,[{text:'2 Anime gedroppt',more:['A EN','B']},{text:'C wieder im Plan',more:null},{text:'D: Mi. 19:00 → Do. 20:00'},{text:'MaRyo · F: Ja → Vielleicht'},{text:'Maria inaktiv'}]);
+ const many=changeLines({entries:[1,2,3,4].map(i=>({title:'T',person:'P'+i,from:'',to:'Ja'}))},t=>t);
+ assert.equal(many[0].text,'4 Einträge geändert');assert.equal(many[0].more[0],'P1 · T: leer → Ja');
+});

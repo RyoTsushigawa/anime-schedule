@@ -1,0 +1,857 @@
+{
+ "key": "fall-2021",
+ "name": "Herbst 2021",
+ "start": "2021-10-01",
+ "end": "2022-01-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Fall 2021",
+  "gid": "1159062995",
+  "people": [
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei (feat Rene)",
+   "Ceddl"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Heike Monogatari",
+    "start": "15.09",
+    "platform": "W",
+    "e": [
+     "Try",
+     "Try",
+     "Try",
+     "YESSSSS",
+     "Jo. Try",
+     "try",
+     "ne",
+     "?"
+    ],
+    "m": [
+     "try",
+     "try",
+     "try",
+     "yes",
+     "try",
+     "try",
+     "no",
+     "other"
+    ]
+   },
+   {
+    "title": "Megaton-kyuu Musashi",
+    "start": "1.10",
+    "platform": "P",
+    "e": [
+     "Nope",
+     "Nope",
+     "1. Episode",
+     "AOI YUUKI GOOO",
+     "No No, ich bin sauer",
+     "Bah",
+     "neee",
+     "3ep"
+    ],
+    "m": [
+     "no",
+     "no",
+     "other",
+     "other",
+     "other",
+     "other",
+     "no",
+     "other"
+    ]
+   },
+   {
+    "title": "\"Deji\" Meets Girl",
+    "start": "1.10",
+    "platform": "P",
+    "e": [
+     "Guess ye",
+     "Anscheinend",
+     "tell me if gud",
+     "Rei?",
+     "Yay",
+     "Nah, nicht so cool",
+     "belly?",
+     "maybe"
+    ],
+    "m": [
+     "other",
+     "other",
+     "other",
+     "other",
+     "yes",
+     "other",
+     "other",
+     "maybe"
+    ]
+   },
+   {
+    "title": "Yakunara Mug Cup Mo: Niban Kama",
+    "start": "1.10",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Yes",
+     "no",
+     "no",
+     "no",
+     "-",
+     "ja",
+     "pass"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "other",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "SELECTION PROJECT",
+    "start": "1.10",
+    "platform": "W",
+    "e": [
+     "Idol also ja",
+     "yes in idol",
+     "no",
+     "no",
+     "Vielleicht irgendwann",
+     "-",
+     "nö",
+     "pass"
+    ],
+    "m": [
+     "other",
+     "other",
+     "no",
+     "no",
+     "other",
+     "other",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Isekai Shokudou 2",
+    "start": "1.10",
+    "platform": "C",
+    "e": [
+     "Try",
+     "try",
+     "no",
+     "no",
+     "Vielleicht wann anders",
+     "-",
+     "joa",
+     "S1?"
+    ],
+    "m": [
+     "try",
+     "try",
+     "no",
+     "no",
+     "other",
+     "other",
+     "yes",
+     "other"
+    ]
+   },
+   {
+    "title": "86 S2",
+    "start": "2.10",
+    "platform": "C",
+    "e": [
+     "Nope",
+     "No",
+     "Hell yes",
+     "No",
+     "no",
+     "-",
+     "nein",
+     "pass"
+    ],
+    "m": [
+     "no",
+     "no",
+     "other",
+     "no",
+     "no",
+     "other",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Mieruko-chan",
+    "start": "3.10",
+    "platform": "W",
+    "e": [
+     "Yes",
+     ":C",
+     "Schade Ryo",
+     "Unlucky",
+     "Es tut mir Leid",
+     "Trust Ryos Judgement, try - sorry Ryo :/",
+     "ja",
+     "?"
+    ],
+    "m": [
+     "yes",
+     "other",
+     "other",
+     "other",
+     "other",
+     "other",
+     "yes",
+     "other"
+    ]
+   },
+   {
+    "title": "Mushoku Tensei: Isekai Ittara Honki Dasu 2nd Cour",
+    "start": "3.10",
+    "platform": "W",
+    "e": [
+     "Yes",
+     "yes",
+     "Lets go",
+     "YESSSSS",
+     "Ja, auch wenn ich den Anime hassen werde, wenn der Protag sich nicht bessert",
+     "HELL YES",
+     "klar",
+     "yes"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "other",
+     "yes",
+     "other",
+     "other",
+     "other",
+     "yes"
+    ]
+   },
+   {
+    "title": "Sankaku Mado no Sotogawa wa Yoru",
+    "start": "3.10",
+    "platform": "C",
+    "e": [
+     "Nope",
+     "Nope",
+     "Ne",
+     "GAY",
+     "Homiesexuell",
+     "-",
+     "ne",
+     "pass"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "other",
+     "other",
+     "other",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Tsuki to Laika to Nosferatu",
+    "start": "3.10",
+    "platform": "W",
+    "e": [
+     "UWU",
+     "Space Race und Vampire.Shitshow oder Meisterwerk",
+     "try I guess",
+     "Vampire so... yes",
+     "Tryayayayay",
+     "wtf",
+     "no",
+     "?"
+    ],
+    "m": [
+     "other",
+     "other",
+     "try",
+     "other",
+     "other",
+     "other",
+     "no",
+     "other"
+    ]
+   },
+   {
+    "title": "Kyuuketsuki Sugu Shinu",
+    "start": "4.10",
+    "platform": "w",
+    "e": [
+     "UWU+",
+     "Try",
+     "Sagt mal nach erster Episode obs was is",
+     "maybee (vampir yes)",
+     "Try",
+     "meh",
+     "mayyybe",
+     "?"
+    ],
+    "m": [
+     "other",
+     "try",
+     "other",
+     "other",
+     "try",
+     "other",
+     "other",
+     "other"
+    ]
+   },
+   {
+    "title": "Shinka no Mi: Shiranai Uchi ni Kachigumi Jinsei",
+    "start": "4.10",
+    "platform": "C",
+    "e": [
+     "Tell if good",
+     "was marvin sagen tut",
+     "tell if good",
+     "no",
+     "Isekais kommen nicht in NEIN Haus",
+     "-",
+     "try",
+     "pass"
+    ],
+    "m": [
+     "other",
+     "other",
+     "other",
+     "no",
+     "other",
+     "other",
+     "try",
+     "no"
+    ]
+   },
+   {
+    "title": "takt op.Destiny",
+    "start": "5.10",
+    "platform": "C",
+    "e": [
+     "testo",
+     "y e s",
+     "Yes",
+     "YESSSSS",
+     "Absolut",
+     "yes",
+     "yyyyyyeeeesssss",
+     "yes"
+    ],
+    "m": [
+     "try",
+     "other",
+     "yes",
+     "yes",
+     "other",
+     "yes",
+     "other",
+     "yes"
+    ]
+   },
+   {
+    "title": "Shin no Nakama ja Nai to Yuusha no Party wo Oidasareta node, Henkyou de Slow Life suru Koto ni",
+    "start": "6.10",
+    "platform": "W",
+    "e": [
+     "testo",
+     "try aka lets go",
+     "no",
+     "ach fuck it",
+     "Let's try it",
+     "nah",
+     "clearly",
+     "yes"
+    ],
+    "m": [
+     "try",
+     "other",
+     "no",
+     "other",
+     "other",
+     "no",
+     "other",
+     "yes"
+    ]
+   },
+   {
+    "title": "Komi-san wa, Comyushou desu.",
+    "start": "6.10",
+    "platform": "N",
+    "e": [
+     "YES",
+     "YES",
+     "try I guess",
+     "maybe if gud",
+     "YEAH BOI",
+     "yo",
+     "ja okay",
+     "yes"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "try",
+     "other",
+     "other",
+     "yes",
+     "other",
+     "yes"
+    ]
+   },
+   {
+    "title": "Puraore! Pride of Orange",
+    "start": "6.10",
+    "platform": "C",
+    "e": [
+     "YES",
+     "yes",
+     "no",
+     "Mizusawa Ayaka ist geclaimed",
+     "Ayay",
+     "-",
+     "try",
+     "pass"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "other",
+     "other",
+     "other",
+     "try",
+     "no"
+    ]
+   },
+   {
+    "title": "Muv-Luv Alternative",
+    "start": "6.10",
+    "platform": "C",
+    "e": [
+     "UwU",
+     "Yes",
+     "try",
+     "SCHWARZESMARKEN GO BRRR",
+     "Tell if guudo",
+     "-",
+     "ne",
+     "pass"
+    ],
+    "m": [
+     "other",
+     "yes",
+     "try",
+     "other",
+     "other",
+     "other",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru",
+    "start": "6.10",
+    "platform": "C",
+    "e": [
+     "Try",
+     "Try",
+     "Redo of Healer mangaka? Lets see if dumpster fire",
+     "yes",
+     "Kei Isekai for my (Edit: Doch)",
+     "WARUM WAR DIE ERSTE FOLGE GUT - ja",
+     "joa",
+     "pass"
+    ],
+    "m": [
+     "try",
+     "try",
+     "other",
+     "yes",
+     "other",
+     "other",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "SAKUGAN",
+    "start": "7.10",
+    "platform": "c",
+    "e": [
+     "Try",
+     "try",
+     "try",
+     "no",
+     "That's a try 4 me",
+     "no",
+     "good try",
+     "pass"
+    ],
+    "m": [
+     "try",
+     "try",
+     "try",
+     "no",
+     "other",
+     "no",
+     "other",
+     "no"
+    ]
+   },
+   {
+    "title": "Platinum End",
+    "start": "7.10",
+    "platform": "C",
+    "e": [
+     "Try",
+     "try",
+     "try",
+     "yes",
+     "Aye!",
+     "YO, SOWAS VON",
+     "jupp",
+     "fühl ich nich"
+    ],
+    "m": [
+     "try",
+     "try",
+     "try",
+     "yes",
+     "yes",
+     "other",
+     "yes",
+     "other"
+    ]
+   },
+   {
+    "title": "Saihate no Paladin",
+    "start": "9.10",
+    "platform": "C",
+    "e": [
+     "Try",
+     "try",
+     "try",
+     "FARAWYN PALADIN",
+     "Jo",
+     "sagt Bescheid, ob gut",
+     "ja im in",
+     "pass"
+    ],
+    "m": [
+     "try",
+     "try",
+     "try",
+     "other",
+     "yes",
+     "other",
+     "other",
+     "no"
+    ]
+   },
+   {
+    "title": "Senpai ga Urusai Kouhai no Hanashi",
+    "start": "9.10",
+    "platform": "W",
+    "e": [
+     "Absofuckinglute",
+     "Siehe Marvin",
+     "tell me if gud",
+     "tell me if gud",
+     "Looks cute. I'm down",
+     "maybe",
+     "jupp",
+     "yes"
+    ],
+    "m": [
+     "other",
+     "other",
+     "other",
+     "other",
+     "other",
+     "maybe",
+     "yes",
+     "yes"
+    ]
+   },
+   {
+    "title": "Blue Period",
+    "start": "9.10",
+    "platform": "N",
+    "e": [
+     "Yes",
+     "yes",
+     "try",
+     "no",
+     "Ja",
+     "-",
+     "ja",
+     "yes"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "try",
+     "no",
+     "yes",
+     "other",
+     "yes",
+     "yes"
+    ]
+   },
+   {
+    "title": "BUILD-DIVIDE -#000000- CODE BLACK",
+    "start": "9.10",
+    "platform": "C",
+    "e": [
+     "Try",
+     "try",
+     "try",
+     "no",
+     "Try",
+     "nah",
+     "neee",
+     "pass"
+    ],
+    "m": [
+     "try",
+     "try",
+     "try",
+     "no",
+     "try",
+     "no",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Demon Slayer",
+    "start": "10.10",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes",
+     "yo",
+     "",
+     "nope"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "blank",
+     "no"
+    ]
+   },
+   {
+    "title": "Gyakuten Sekai no Denchi Shoujo",
+    "start": "11.10",
+    "platform": "W",
+    "e": [
+     "Sag Bescheid Rei",
+     "was marvin sagt",
+     "No",
+     "MARI (aber nein)",
+     "No",
+     "-",
+     "try",
+     "pass"
+    ],
+    "m": [
+     "other",
+     "other",
+     "no",
+     "other",
+     "no",
+     "other",
+     "try",
+     "no"
+    ]
+   },
+   {
+    "title": "Deep Insanity: The Lost Child",
+    "start": "12.10",
+    "platform": "W",
+    "e": [
+     "Try",
+     "try",
+     "tell me if gud",
+     "no",
+     "Try (Edit: No try)",
+     "tell me",
+     "jaa",
+     "pass"
+    ],
+    "m": [
+     "try",
+     "try",
+     "other",
+     "no",
+     "other",
+     "other",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "Ousama Ranking",
+    "start": "14.10",
+    "platform": "W",
+    "e": [
+     "Try",
+     "try",
+     "tell if good",
+     "Wit studio + seinen yes",
+     "Belly telly if good",
+     "nah",
+     "1 ep",
+     "pass"
+    ],
+    "m": [
+     "try",
+     "try",
+     "other",
+     "other",
+     "other",
+     "no",
+     "other",
+     "no"
+    ]
+   },
+   {
+    "title": "180-byou de Kimi no Mimi wo Shiawase ni Dekiru ka?",
+    "start": "15.10",
+    "platform": "P",
+    "e": [
+     "Try",
+     "Try",
+     "neee",
+     "GO",
+     "Ich bin so ein Sucker für ASMR",
+     "nö",
+     "nee",
+     "no need for ASMR"
+    ],
+    "m": [
+     "try",
+     "try",
+     "no",
+     "other",
+     "other",
+     "no",
+     "no",
+     "other"
+    ]
+   },
+   {
+    "title": "Taishou Otome Otogibanashi",
+    "start": "8.10",
+    "platform": "w",
+    "e": [
+     "Try",
+     "Try",
+     "tell me if gud",
+     "Marius schau mal subaru",
+     "‽‽‽ Erghaxxh",
+     "nah",
+     "try",
+     "3ep?"
+    ],
+    "m": [
+     "try",
+     "try",
+     "other",
+     "other",
+     "other",
+     "no",
+     "try",
+     "other"
+    ]
+   },
+   {
+    "title": "BLADE RUNNER: BLACK LOTUS",
+    "start": "13.11",
+    "platform": "c",
+    "e": [
+     "?",
+     "?",
+     "no",
+     "no",
+     "Jawohl",
+     "?",
+     "ja",
+     "no"
+    ],
+    "m": [
+     "other",
+     "other",
+     "no",
+     "no",
+     "other",
+     "other",
+     "yes",
+     "no"
+    ]
+   }
+  ],
+  "header": [
+   "Uhrzeit",
+   "Crunch/Waka",
+   "Anime Titel",
+   "Tag für Start",
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei (feat Rene)",
+   "Ceddl"
+  ],
+  "source": "list",
+  "timed": false,
+  "who": [
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl"
+  ]
+ },
+ "catalog": null,
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03Z",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}

@@ -1,0 +1,657 @@
+{
+ "key": "spring-2021",
+ "name": "Frühling 2021",
+ "start": "2021-04-01",
+ "end": "2021-07-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Spring 2021",
+  "gid": "2051944018",
+  "people": [],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "To your eternity",
+    "weekday": "mo",
+    "m": []
+   },
+   {
+    "title": "Schleim Diary",
+    "weekday": "di",
+    "m": []
+   },
+   {
+    "title": "Nanatsu",
+    "weekday": "mi",
+    "m": []
+   },
+   {
+    "title": "Shaman King",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Blue Reflection",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "My Hero",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Dragon",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "Koi to Yobu ni wa Kimochi Warui",
+    "weekday": "mo",
+    "m": []
+   },
+   {
+    "title": "Love Comedy",
+    "weekday": "mi",
+    "m": []
+   },
+   {
+    "title": "House Husband",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Kabaddi Basketball",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "Vivy",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Moriarty",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "Hige wo Soru",
+    "weekday": "mo",
+    "m": []
+   },
+   {
+    "title": "Hetalia",
+    "weekday": "mi",
+    "m": []
+   },
+   {
+    "title": "Hetalia",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Mashiro no Oto",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "Max LV Witch",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Hakenshimasu!",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "Fruchtkorb",
+    "weekday": "mo",
+    "m": []
+   },
+   {
+    "title": "Zombieland Saga",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "World Ends with You",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "Nagatoro",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Moriarty",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "Tassen",
+    "weekday": "mo",
+    "m": []
+   },
+   {
+    "title": "Backflip!!",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Spuder",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "Shadows House",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Digimon",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "Tanteidan",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Battle Athletes",
+    "weekday": "sa",
+    "m": []
+   }
+  ],
+  "header": [
+   "Uhrzeit",
+   "Crunch/Waka",
+   "Anime Titel",
+   "Tag für Start",
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Marius:",
+   "Ja: 9"
+  ],
+  "source": "grid",
+  "timed": false,
+  "who": []
+ },
+ "catalog": {
+  "tab": "Spring 2021",
+  "gid": "2051944018",
+  "people": [
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Hero Aca",
+    "time": "10:30",
+    "platform": "C",
+    "e": [
+     "Hm",
+     "SHOTO",
+     "Nejire",
+     "FURU COUNTA",
+     "Jawohl",
+     "Bene is am start"
+    ]
+   },
+   {
+    "title": "Koi to Yobu ni wa Kimochi Warui",
+    "time": "14:45",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "yes",
+     "In",
+     "fuck yeah",
+     "Don't think so",
+     "nah"
+    ]
+   },
+   {
+    "title": "Shaman King",
+    "start": "1.4",
+    "platform": "N",
+    "e": [
+     "Yes",
+     "yes",
+     "yes",
+     "no",
+     "So many things I never could see,\nSo many choices falling on me,\nCould it be my destiny to be shaman king?",
+     "Shaymin King"
+    ]
+   },
+   {
+    "title": "Mashiro no Oto",
+    "start": "3.4",
+    "time": "20:45",
+    "platform": "C",
+    "e": [
+     "Try",
+     "try",
+     "yes",
+     "try",
+     "Nah",
+     "try"
+    ]
+   },
+   {
+    "title": "Vivy: Fluorite Eye's Song",
+    "start": "3.4",
+    "time": "18:00",
+    "platform": "W",
+    "e": [
+     "Maybe?",
+     "I guess?",
+     "Lets go",
+     "gud",
+     "Lass probieren",
+     "why not"
+    ]
+   },
+   {
+    "title": "Shakunetsu Kabaddi",
+    "start": "2.4",
+    "platform": "C",
+    "e": [
+     "Try",
+     "Sport lets go",
+     "Ja",
+     "kabaddi",
+     "Spord 🤮",
+     "ne"
+    ]
+   },
+   {
+    "title": "Dragon, Ie wo Kau.",
+    "start": "4.4",
+    "time": "16:00",
+    "platform": "W",
+    "e": [
+     "Yes",
+     "RyoYes",
+     "Nein",
+     "no",
+     "Nope",
+     "hahaha, nein²"
+    ]
+   },
+   {
+    "title": "Yuukoku no Moriarty 2nd Season",
+    "start": "4.4",
+    "time": "16:00",
+    "platform": "W",
+    "e": [
+     "Negativ",
+     "Wenn bock yes",
+     "After Season",
+     "yes",
+     "No",
+     "no"
+    ]
+   },
+   {
+    "title": "Sentouin, Hakenshimasu!",
+    "start": "4.4",
+    "time": "14:00",
+    "platform": "W",
+    "e": [
+     "Jop",
+     "Shotgun Loli",
+     "Konosuba? Count me in",
+     "auf gehts",
+     "Lieber sterbe ich",
+     "Hahaha, was mach ich mit meinem Leben"
+    ]
+   },
+   {
+    "title": "Sayonara Watashi no Cramer",
+    "start": "4.4",
+    "platform": "C",
+    "e": [
+     "KUMIKO VA UWU",
+     "Mitsimpen lel",
+     "DROP IT LIKE ITS HOT",
+     "eher no",
+     "Nein",
+     "ne"
+    ]
+   },
+   {
+    "title": "Fruits Basket",
+    "start": "5.4",
+    "time": "19:35",
+    "platform": "W",
+    "e": [
+     "AoTY",
+     "heck yes",
+     "Nope",
+     "-",
+     "Schau mit wem anders",
+     "Bin dude und so"
+    ]
+   },
+   {
+    "title": "Hige wo Soru",
+    "start": "5.4",
+    "platform": "C",
+    "e": [
+     "Sayu",
+     "yes",
+     "yes",
+     "evtl",
+     "Ja",
+     "das cute, jaaaa"
+    ]
+   },
+   {
+    "title": "Super Cub",
+    "start": "7.4",
+    "platform": "P",
+    "e": [
+     "Hm",
+     "Yep",
+     "Ne",
+     "probably no",
+     "Nee",
+     "naaaah"
+    ]
+   },
+   {
+    "title": "Zombieland Saga: Revenge",
+    "start": "8.4",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Yes",
+     "No",
+     "no",
+     "Nah",
+     "nah"
+    ]
+   },
+   {
+    "title": "Gokushufudou",
+    "start": "8.4",
+    "platform": "N",
+    "e": [
+     "Yes",
+     "FUCK YEAH",
+     "Planung, ja",
+     "Yes",
+     "Guck ich alleine",
+     "funny, yeah"
+    ]
+   },
+   {
+    "title": "Blue Reflection Rei",
+    "start": "9.4",
+    "time": "19:55",
+    "platform": "W",
+    "e": [
+     "Maybe",
+     "Maybe gay",
+     "Nein",
+     "nope",
+     "Nee",
+     "nay"
+    ]
+   },
+   {
+    "title": "Max Lv Witch",
+    "start": "10.4",
+    "platform": "C",
+    "e": [
+     "Raika",
+     "yes",
+     "Try",
+     "Azusa ist meine",
+     "Auf keinen Fall",
+     "trash, aber why not"
+    ]
+   },
+   {
+    "title": "The world ends with you",
+    "start": "10.4",
+    "platform": "W",
+    "e": [
+     "Yes",
+     "YES",
+     "Try",
+     "bock",
+     "Yes Yes Yes",
+     "ich machs nur kaputt, nah"
+    ]
+   },
+   {
+    "title": "Bishounen Tanteidan",
+    "start": "10.4",
+    "time": "20:30",
+    "platform": "W",
+    "e": [
+     "Try",
+     "Vielleicht was",
+     "Dont think so",
+     "nope",
+     "Nah",
+     "Hahaha, nein"
+    ]
+   },
+   {
+    "title": "Battle Athletes",
+    "start": "11.4",
+    "time": "18:30",
+    "platform": "W",
+    "e": [
+     "Nope",
+     "Not sure",
+     "Bye",
+     "jo",
+     "Nee",
+     "boring"
+    ]
+   },
+   {
+    "title": "Nagatoro San",
+    "start": "11.4",
+    "platform": "C",
+    "e": [
+     "Nagatoro",
+     "YES",
+     "Try",
+     "si",
+     "Ja",
+     "EP1"
+    ]
+   },
+   {
+    "title": "Shadows House",
+    "start": "11.4",
+    "time": "19:00",
+    "platform": "W",
+    "e": [
+     "",
+     "AKARIN",
+     "Try",
+     "",
+     "Jop",
+     ""
+    ]
+   },
+   {
+    "title": "Fumetsu no Anata e",
+    "start": "12.4",
+    "platform": "C",
+    "e": [
+     "Try",
+     "yes",
+     "Jo",
+     "fuck yeah",
+     "Jo",
+     "yoah"
+    ]
+   },
+   {
+    "title": "Osananajimi ga Zettai ni Makenai Love Comedy",
+    "start": "14.4",
+    "platform": "C",
+    "e": [
+     "Maria",
+     "Kachi",
+     "Nein",
+     "Shida",
+     "Sieht cute aus. Let's go",
+     "ne"
+    ]
+   },
+   {
+    "title": "Yakunara Mug Cup mo",
+    "platform": "C",
+    "e": [
+     "Cute girls!",
+     "DOING CUTE THINGS",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Hetalia World★Stars",
+    "start": "1.4",
+    "time": "18:00",
+    "platform": "W",
+    "e": [
+     "Nope",
+     "Y E S",
+     "Nah",
+     "no",
+     "Ryo Dennis Soloprojekt Let's go!",
+     "nope"
+    ]
+   },
+   {
+    "title": "Kaguya OVA",
+    "start": "19.5",
+    "e": [
+     "Obv",
+     "yes",
+     "yes",
+     "plus",
+     "Nah",
+     "-"
+    ]
+   },
+   {
+    "title": "Tomozaki OVA",
+    "start": "7.5",
+    "e": [
+     "Obv",
+     "yes",
+     "yes",
+     "plus",
+     "No",
+     "-"
+    ]
+   },
+   {
+    "title": "Cider no You ni Kotoba ga Wakiagaru",
+    "start": "25.6",
+    "e": [
+     "",
+     "WE Movie",
+     "go",
+     "ULTRA",
+     "Nee",
+     "mh"
+    ]
+   },
+   {
+    "title": "Mittwoch",
+    "start": "Donnerstag",
+    "platform": "Dienstag",
+    "e": [
+     "Freitag",
+     "Samstag",
+     "Sonntag",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Nanatsu",
+    "start": "Shaman King",
+    "platform": "Schleim Diary",
+    "e": [
+     "Blue Reflection",
+     "My Hero",
+     "Dragon",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Love Comedy",
+    "start": "House Husband",
+    "e": [
+     "Kabaddi Basketball",
+     "Vivy",
+     "Moriarty",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Hetalia",
+    "start": "Hetalia",
+    "e": [
+     "Mashiro no Oto",
+     "Max LV Witch",
+     "Hakenshimasu!",
+     "",
+     "",
+     ""
+    ]
+   }
+  ],
+  "header": [
+   "Uhrzeit",
+   "Crunch/Waka",
+   "Anime Titel",
+   "Tag für Start",
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Marius:",
+   "Ja: 9"
+  ],
+  "timed": true
+ },
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03Z",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}

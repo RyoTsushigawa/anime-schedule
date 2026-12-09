@@ -26,7 +26,7 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     if (failLoad) return Promise.reject(new Error('offline'));
     const plan = {
       people: ['Ryo', 'Mia'],
-      shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }, { romaji: 'Hidden', hidden: true }]
+      shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }, { romaji: 'Hidden', hidden: true, votes: { Marvin: 'Nein', Mia: 'Default' } }, { romaji: 'Solo', english: 'Solo EN', hidden: true, votes: { Rei: 'Allein' } }]
     };
     if (tab === tabs[0]) return plan;
     return new Promise(resolve => { completeOldRequest = () => resolve(plan); });
@@ -38,6 +38,7 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
     const tabFor = tabs => tabs[0];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async tab => loadTestPlan(tab);
     ${read('common.js').match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
     ${read('awards.js')}
@@ -49,18 +50,18 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     field.value = value;
     field.dispatchEvent(new window.Event('change'));
   };
-  // 22 categories in groups, three places each; the choices are the visible shows
-  assert.equal(byId('awardsBallot').querySelectorAll('fieldset').length, 22);
+  // 23 categories in groups, three places each; the choices are the visible shows
+  assert.equal(byId('awardsBallot').querySelectorAll('fieldset').length, 23);
   assert.equal(byId('awardsBallot').querySelectorAll('[data-category="best"] .awards-points').length, 3);
-  assert.deepEqual([...byId('awardsList-show').options].map(o => o.value), ['Beta EN', 'The Alpha']);
+  assert.deepEqual([...byId('awardsList-show').options].map(o => o.value), ['Beta EN', 'Solo EN', 'The Alpha'], 'hidden rows someone watched (Allein) count, all-Nein ones not');
   change(place('best'), 'The Alpha');
   // a dropdown of the eligible shows only; a show already on another place is not taken
-  assert.deepEqual([...place('best', 1).options].map(o => o.value), ['', 'Beta EN', 'The Alpha']);
+  assert.deepEqual([...place('best', 1).options].map(o => o.value), ['', 'Beta EN', 'Solo EN', 'The Alpha']);
   change(place('best', 1), 'The Alpha');
   assert.ok(place('best', 1).classList.contains('bad'));
   change(place('best', 1), 'Beta EN');
   assert.ok(!place('best', 1).classList.contains('bad'));
-  assert.match(byId('awardsProgress').textContent, /1 von 22/);
+  assert.match(byId('awardsProgress').textContent, /1 von 23/);
   change(byId('awardsPerson'), 'Mia');
   assert.equal(place('best').value, '');
   change(byId('awardsPerson'), 'Ryo');
@@ -126,6 +127,7 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['MaRyo', 'Mia', 'Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }, { romaji: 'Gamma', english: 'Gamma EN' }] });
     ${read('awards.js')}
   `);
@@ -147,6 +149,11 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
   byId('awardsCeddlAdd').click(); await tick();
   assert.match(byId('awardsCeddlList').textContent, /Anya Forger/);
   assert.deepEqual([...byId('awardsList-ceddl').options].map(o => o.value), ['Anya Forger (Spy x Family)']);
+  // the ballot's Ceddl place is free text with the candidates as suggestions (characters without a name too)
+  const ceddlField = document.querySelector('[data-category="ceddl"] .awards-place input');
+  assert.equal(ceddlField?.getAttribute('list'), 'awardsList-ceddl');
+  ceddlField.value = 'Der Busfahrer aus Folge 3'; ceddlField.dispatchEvent(new window.Event('input', { bubbles: true })); ceddlField.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(ceddlField.classList.contains('bad'), false);
   await vote('Marvin', ['The Alpha', 'Beta EN', 'Gamma EN']);
   await vote('Ryo', ['The Alpha', 'Gamma EN']);
   await vote('Mia', ['Beta EN', 'The Alpha']);
@@ -199,6 +206,7 @@ test('N84 Ruhmeshalle: only revealed seasons, their winners, and who picked winn
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '3', name: 'Guckplan Winter 2027' }, { gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Ryo', 'Mia', 'Rei'], shows: [{ romaji: 'Frieren', english: 'Frieren' }] });
     ${read('awards.js')}
   `);
@@ -239,6 +247,7 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['MaRyo', 'Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
     ${read('identity.js')}
     ${read('awards.js')}
@@ -253,7 +262,7 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
   assert.deepEqual(sent.map(s => [s.person, s.headers['X-AniList-Token']]), [['Ryo', 'ryo-token']]);
   // Marvin's account isn't in this browser: connect AniList, no PIN
   byId('awardsPerson').value = 'Marvin'; byId('awardsPerson').dispatchEvent(new window.Event('change')); await tick();
-  assert.match(byId('awardsIdentity').textContent, /Marvin meldet sich mit AniList an.*milkyway95/);
+  assert.match(byId('awardsIdentity').textContent, /Marvin verbindet ein hinterlegtes AniList- oder MyAnimeList-Konto.*milkyway95/);
   assert.equal(byId('awardsSubmit').disabled, true);
   // Rei has no AniList: a PIN
   byId('awardsPerson').value = 'Rei'; byId('awardsPerson').dispatchEvent(new window.Event('change')); await tick();
@@ -296,6 +305,7 @@ test('group code missing on this device: a field right on the page, remembered, 
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
     ${common.match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
     ${read('identity.js')}
@@ -336,6 +346,7 @@ test('U59 Auslassen and U54 deadline: skipped categories are sent apart; a close
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
     ${read('awards.js')}
   `);
@@ -365,4 +376,30 @@ test('U59 Auslassen and U54 deadline: skipped categories are sent apart; a close
   assert.match(byId('awardsGroup').textContent, /Abstimmung geschlossen seit Fr\., 1\. Jan\./);
   assert.equal(byId('awardsSubmit').disabled, true);
   assert.equal(byId('awardsReveal').disabled, false);
+});
+
+test('a 2-cour show counts where it ends: where it starts only for Überraschung, neue Serie and its songs', async t => {
+  const { window } = new JSDOM(read('awards.html'), { url: 'https://schedule.example/awards.html', runScripts: 'outside-only' });
+  t.after(() => window.close());
+  window.testTabs = [{ gid: '2', name: 'Guckplan Herbst 2026' }];
+  window.eval(`
+    const $ = id => document.getElementById(id);
+    const SHEET_ID = 'test-sheet';
+    const norm = value => value.toLowerCase();
+    const guckplanTabs = async () => testTabs;
+    const tabFor = tabs => tabs[0];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
+    const loadPlan = async () => ({ people: ['Ryo'], shows: [] });
+    ${read('common.js').match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
+    ${read('awards.js')}
+    window.testHook = (titles, info) => { nominees = new Map(titles.map(t => [norm(t), t])); showInfo = new Map(info); return optionsFor; };
+  `);
+  const hook = window.testHook(['Regular', 'Two Cour', 'Carried'], [
+    ['Regular', { stage: '', sequel: false, genres: [] }], ['Two Cour', { stage: 'start', sequel: false, genres: [] }], ['Carried', { stage: 'end', sequel: false, genres: [] }]]);
+  const optionsFor = kind => [...hook(kind)];
+  assert.deepEqual(optionsFor(undefined), ['Regular', 'Carried'], 'Anime der Season, Finale …: not while it goes on');
+  assert.deepEqual(optionsFor('start'), ['Regular', 'Two Cour'], 'Größte Überraschung: where it starts');
+  assert.deepEqual(optionsFor('new'), ['Regular', 'Two Cour'], 'Beste neue Serie: the first part only');
+  assert.deepEqual(optionsFor('genre:Action'), ['Regular', 'Carried']);
+  assert.deepEqual(optionsFor('theme:OP'), ['Regular', 'Two Cour', 'Carried'], 'songs change between the cours: both seasons');
 });

@@ -1,0 +1,75 @@
+# Publishes the Discord bot (bot/) for its automatic updates: when the version in bot/package.json goes up
+# on main, the bot's tests run, the update zip is built and published as the release "bot-vX.Y.Z", and the
+# release "bot-latest" gets the same zip plus bot-update.json (version, file name, SHA-256). The bot's host
+# reads bot-latest every 15 minutes (bot/auto-update.sh) and installs a newer version. A change to bot/
+# without a new version number publishes nothing.
+name: Bot release
+
+on:
+  push:
+    branches: [main]
+    paths: ['bot/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bot-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0, pinned: a moved tag can't change what runs
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned
+        with:
+          node-version: 22
+      - name: Which version
+        id: v
+        run: |
+          version=$(node -p "require('./bot/package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::bot/package.json version '$version' is not X.Y.Z"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "bot-v$version" > /dev/null 2>&1; then
+            echo "Bot v$version is already published: nothing to do (raise the version in bot/package.json to ship an update)."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Bot tests
+        if: steps.v.outputs.published != 'true'
+        working-directory: bot
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+      - name: Build the update zip
+        if: steps.v.outputs.published != 'true'
+        working-directory: bot
+        run: |
+          version='${{ steps.v.outputs.version }}'
+          file="bot-update-$version.zip"
+          # exactly what update.sh accepts: the listed files at the top, .js/.mjs in features/ and tests/
+          zip -X -q "../$file" bot.js store.js web.js env.js data.js reply.js roles.js package.json package-lock.json \
+            start.bat update.sh rollback.sh auto-update.sh README.md .env.example features/*.js tests/*.mjs
+          cd ..
+          sha=$(sha256sum "$file" | cut -d' ' -f1)
+          node -e 'const [version,file,sha256]=process.argv.slice(1);require("fs").writeFileSync("bot-update.json",JSON.stringify({version,file,sha256,commit:process.env.GITHUB_SHA,published:new Date().toISOString()},null,1)+"\n")' "$version" "$file" "$sha"
+          cat bot-update.json
+      - name: Publish
+        if: steps.v.outputs.published != 'true'
+        run: |
+          version='${{ steps.v.outputs.version }}'
+          file="bot-update-$version.zip"
+          gh release create "bot-v$version" "$file" bot-update.json --target "$GITHUB_SHA" --latest=false \
+            --title "Bot v$version" --notes "Discord bot v$version, built from bot/ at $GITHUB_SHA. Installed automatically by bot/auto-update.sh."
+          gh release view bot-latest > /dev/null 2>&1 || gh release create bot-latest --target "$GITHUB_SHA" --latest=false \
+            --title 'Bot: latest version' --notes 'Always the newest bot version. The bot host reads bot-update.json here (bot/auto-update.sh). Do not delete.'
+          # the zip first, then the file that points to it; older zips go afterwards
+          gh release upload bot-latest "$file" --clobber
+          gh release upload bot-latest bot-update.json --clobber
+          gh release view bot-latest --json assets -q '.assets[].name' | grep -E '^bot-update-.+\.zip$' | grep -vxF "$file" \
+            | while read -r old; do gh release delete-asset bot-latest "$old" -y; done
+          echo "Published bot v$version."

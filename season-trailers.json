@@ -6,6 +6,14 @@
    "title": "Winter 2027",
    "youtubePlaylistId": "PLMKUhokF0XN8",
    "trailers": {
+    "demons' crest": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "z_aHrTag3Ig",
+     "title": "アニメ 『デモンズ・クレスト』 PV第2弾",
+     "seconds": 130
+    },
     "majutsu wo kiwamete tabi ni deta tensei elf, moteamashita jumyou de ikeru densetsu to naru": {
      "auto": true,
      "type": "full_trailer",
@@ -14,16 +22,59 @@
      "title": "TVアニメ「魔術を極めて旅に出た転生エルフ、持て余した寿命で生ける伝説となる」メインPV | 2027年1月6日(水)より放送開始",
      "seconds": 88
     },
-    "zatsuyou fuyo jutsushi ga jibun no saikyou ni kizuku made: meiwaku wo kakenai you ni shite kimashita ga, tsuihou sareta node suki ni ikiru koto ni shimashita": {
+    "monogatari series: off & monster season - wazamonogatari: karen ogre": {
+     "sequelStatus": "sequel"
+    },
+    "odebu akujo ni tensei shitara, nazeka last boss oujisama ni shuuchaku sareteimasu": {
      "auto": true,
      "type": "full_trailer",
      "sequelStatus": "not_sequel",
-     "youtubeId": "1wCIF-ypn5g",
-     "title": "Magical Buffs: The Support Caster is Stronger Than He Realized! | Official Trailer | Crunchyroll",
-     "seconds": 112
+     "youtubeId": "I7E0YLcYP2M",
+     "title": "\"The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me\"  TRAILER",
+     "seconds": 105
+    },
+    "zombie no afureta sekai de ore dake ga osowarenai": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "ky1EjKvGMrA",
+     "title": "アニメ『ゾンビのあふれた世界で俺だけが襲われない』メインPV｜2027年1月AT-Xで放送開始！",
+     "seconds": 93
+    },
+    "himekishi-sama no himo": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "yavypPvVcnw",
+     "title": "TVアニメ『姫騎士様のヒモ』メインPV第1弾",
+     "seconds": 122
+    },
+    "doukyo shiteiru kensei no onna shishou ga kawaisugite mainichi shiawase desu": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "d5Xox91max8",
+     "title": "『同居している剣聖の女師匠が可愛すぎて毎日幸せです』メインPV｜2027年1月3日放送開始！",
+     "seconds": 171
+    },
+    "arafoo kenja no isekai seikatsu nikki": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "c5NaiZFSSpY",
+     "title": "\"The Diary of a Middle-Aged Sage's Carefree Life in Another World\"  Anime Official Trailer ",
+     "seconds": 96
     },
     "mairimashita! iruma-kun: if episode of mafia": {
      "sequelStatus": "sequel"
+    },
+    "sudachi no maoujou": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "DX_XBDUo1P0",
+     "title": "The Fledgling Demon Lord's Starter Shop - New Anime Official Trailer (With Eng Subtitles)",
+     "seconds": 67
     },
     "shin oishinbo": {
      "auto": true,
@@ -33,13 +84,27 @@
      "title": "TVアニメ『新 美味しんぼ』メインPV | 美味しんぼ",
      "seconds": 104
     },
+    "zatsuyou fuyo jutsushi ga jibun no saikyou ni kizuku made: meiwaku wo kakenai you ni shite kimashita ga, tsuihou sareta node suki ni ikiru koto ni shimashita": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "1wCIF-ypn5g",
+     "title": "Magical Buffs: The Support Caster is Stronger Than He Realized! | Official Trailer | Crunchyroll",
+     "seconds": 112
+    },
     "mera × death: shinigami to boku no ijou na koi": {
      "auto": true,
      "type": "full_trailer",
      "sequelStatus": "not_sequel",
-     "youtubeId": "Cu4MFO3yFOE",
-     "title": "【PV】アニメ「メラ×デス　死神と僕の異常な恋」｜モンスターストライク",
-     "seconds": 38
+     "youtubeId": "2RWXwvhXWNs",
+     "title": "【PV第2弾】『メラ×デス 死神と僕の異常な恋」オープニング主題歌　Midnight Grand Orchestra feat.「••••••-」/「Zer0 Grav1ty」",
+     "seconds": 60
+    },
+    "marriagetoxin season 2": {
+     "sequelStatus": "sequel"
+    },
+    "kuroiwa medaka ni watashi no kawaii ga tsuujinai season2": {
+     "sequelStatus": "sequel"
     },
     "isekai tensei soudouki": {
      "auto": true,
@@ -49,6 +114,14 @@
      "title": "「異世界転生騒動記」PV第1弾 ｜ 2027年1月から放送開始！",
      "seconds": 75
     },
+    "kekkaishi no ichirinka": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "X6R__ZiTM2Y",
+     "title": "【結界師の一輪華】メインPV｜OP主題歌 なにわ男子『一輪華』",
+     "seconds": 87
+    },
     "gacha wo mawashite nakama wo fuyasu: saikyou no bishoujo gundan wo tsukuriagero": {
      "auto": true,
      "type": "full_trailer",
@@ -56,6 +129,14 @@
      "youtubeId": "HJFvCv3h6ag",
      "title": "Gacha Girls Corps | Official Trailer | Crunchyroll",
      "seconds": 59
+    },
+    "tsugumi project": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "4q9Li59FBcY",
+     "title": "TVアニメ『虎鶫　－ＴＳＵＧＵＭＩ　ＰＲＯＪＥＣＴ－』メインPV｜2027年1月7日放送開始！｜OPテーマ：Mili「SHIMA」",
+     "seconds": 89
     },
     "charisma": {
      "auto": true,
@@ -65,14 +146,6 @@
      "title": "Charisma - New Anime Official Trailer (With Eng Subtitles)",
      "seconds": 89
     },
-    "jirai nan desu ka? chihara-san": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "9MXzPz2cOYk",
-     "title": "TVアニメ「地雷なんですか？地原さん」Teaser PV | 2027年1月より全国同時放送",
-     "seconds": 78
-    },
     "boukensha license wo hakudatsu sareta ossan dakedo, manamusume ga dekita node nonbiri jinsei wo ouka suru": {
      "auto": true,
      "type": "full_trailer",
@@ -80,6 +153,22 @@
      "youtubeId": "4ltv8Jm1j5U",
      "title": "I Lost My Adventurer's License, but It's Fine Because... - New Anime Trailer (With Eng Subtitles)",
      "seconds": 49
+    },
+    "isekai douraku ni akitara": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "F4JA84cA5VY",
+     "title": "【メインPV】TVアニメ「異世界道楽に飽きたら」| 2027年1月7日(木)より放送開始",
+     "seconds": 105
+    },
+    "jirai nan desu ka? chihara-san": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "9MXzPz2cOYk",
+     "title": "TVアニメ「地雷なんですか？地原さん」Teaser PV | 2027年1月より全国同時放送",
+     "seconds": 78
     },
     "isekai munchkin: hp1 no mama de saikyou saisoku dungeon kouryaku": {
      "auto": true,
@@ -108,21 +197,31 @@
     "bang dream! mygo!!!!! // ave mujica": {
      "sequelStatus": "sequel"
     },
-    "shin samurai-den yaiba 2nd season": {
-     "sequelStatus": "sequel"
-    },
-    "kizuguchi to houtai": {
+    "kakunaru ue wa": {
      "auto": true,
      "type": "full_trailer",
      "sequelStatus": "not_sequel",
-     "youtubeId": "DyimnIi9nJk",
-     "title": "TVアニメ『傷口と包帯』本PV",
-     "seconds": 111
+     "youtubeId": "95LE9JQNpRI",
+     "title": "TVアニメ「描くなるうえは」メインPV【2027年1月8日より毎週金曜24:30から放送】",
+     "seconds": 98
     },
-    "the fable 2nd season": {
-     "sequelStatus": "sequel"
+    "historie": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "GM1Y206Unwg",
+     "title": "TVアニメ『ヒストリエ』PV第1弾",
+     "seconds": 103
     },
-    "mashle sanma taisou shinkakusha saishu shiken-hen": {
+    "cardfight!! vanguard veil lift": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "_P7UZTvGkN8",
+     "title": "【PV】TVアニメ「カードファイト!! ヴァンガード ベールリフト」",
+     "seconds": 76
+    },
+    "shin samurai-den yaiba 2nd season": {
      "sequelStatus": "sequel"
     },
     "yuukyuu no gusha asley no, kenja no susume": {
@@ -133,11 +232,82 @@
      "title": "TVアニメ『悠久の愚者アズリーの、賢者のすゝめ』メインPV｜2027年1月9日(土)からTOKYO MX、BS朝日、AT-Xほかにて放送開始！",
      "seconds": 106
     },
+    "murciélago": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "89GKTwYzKuM",
+     "title": "【MURCIÉLAGO-ムルシエラゴ-】2027年1月放送＆配信開始！",
+     "seconds": 50
+    },
+    "kizuguchi to houtai": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "DyimnIi9nJk",
+     "title": "TVアニメ『傷口と包帯』本PV",
+     "seconds": 111
+    },
+    "one-punch man season 3 cour 2": {
+     "sequelStatus": "sequel"
+    },
+    "akane-banashi season 2": {
+     "sequelStatus": "sequel"
+    },
+    "dengeki daisy": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "F-Koz2-ciZI",
+     "title": "TVアニメ『電撃デイジー』メインPV第2弾｜2027年1月9日23:30より連続2クールにて放送開始",
+     "seconds": 91
+    },
+    "hirayasumi": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "UcqvcRTlY8M",
+     "title": "Hirayasumi | Official Trailer | Netflix Anime",
+     "seconds": 129
+    },
+    "mashle sanma taisou shinkakusha saishu shiken-hen": {
+     "sequelStatus": "sequel"
+    },
+    "the fable 2nd season": {
+     "sequelStatus": "sequel"
+    },
+    "pen to wappa to jijitsukon": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "pLuS4_5FziQ",
+     "title": "TVアニメ『ペンと手錠と事実婚』2027年1月9日(土)より放送開始！｜メインPV",
+     "seconds": 102
+    },
+    "game sekai tensei \"dankatsu\": gamer wa \"dungeon shuukatsu no susume\" wo \"hajime kara\" play suru": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "KXRkR5KP_WA",
+     "title": "TVアニメ『ダン活』ティザーPV ｜ 2027年1月放送開始！",
+     "seconds": 44
+    },
     "peropero sparkles": {
      "sequelStatus": "not_sequel",
      "youtubeStatus": "not_found"
     },
+    "kaketa tsuki no mercedes": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "TttLnY4rZ1E",
+     "title": "TVアニメ「欠けた月のメルセデス」PV第３弾｜2027年1月10日放送開始",
+     "seconds": 91
+    },
     "shangri-la frontier 3rd season": {
+     "sequelStatus": "sequel"
+    },
+    "ramen akaneko season 2": {
      "sequelStatus": "sequel"
     },
     "love live! hasunosora jogakuin school idol club": {
@@ -147,6 +317,33 @@
      "youtubeId": "66Wv8mUx4C0",
      "title": "by hand",
      "seconds": 42
+    },
+    "kaze wo tsugu mono": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "MKOar69AefY",
+     "title": "Inherit The Winds New Anime Official Trailer (With Eng Subtitles)",
+     "seconds": 71
+    },
+    "akazukin, tabi no tochuu de shitai to deau.": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "dRYjeN1IDcA",
+     "title": "TVアニメ「赤ずきん、旅の途中で死体と出会う。」PV第1弾｜2027年1月TOKYO MX、ＢＳ日テレ、読売テレビにて放送開始！",
+     "seconds": 74
+    },
+    "giant ojou-sama": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "D9EYrJpxqNI",
+     "title": "Anime 『GIANT OJOSAMA』 – Main Trailer",
+     "seconds": 105
+    },
+    "ookami to koushinryou merchant meets the wise wolf 2nd season": {
+     "sequelStatus": "sequel"
     },
     "sakamoto days season 2": {
      "sequelStatus": "sequel"
@@ -165,28 +362,6 @@
     "isekai de cheat skill wo te ni shita ore wa, genjitsu sekai wo mo musou suru ~level up wa jinsei wo kaeta~ 2nd season": {
      "sequelStatus": "sequel"
     },
-    "kuroiwa medaka ni watashi no kawaii ga tsuujinai season2": {
-     "sequelStatus": "sequel"
-    },
-    "one-punch man season 3 cour 2": {
-     "sequelStatus": "sequel"
-    },
-    "kakunaru ue wa": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "u05QQa7wun4",
-     "title": "【2027年1月放送】TVアニメ「描くなるうえは」第1弾PV",
-     "seconds": 66
-    },
-    "zombie no afureta sekai de ore dake ga osowarenai": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "ky1EjKvGMrA",
-     "title": "アニメ『ゾンビのあふれた世界で俺だけが襲われない』メインPV｜2027年1月AT-Xで放送開始！",
-     "seconds": 93
-    },
     "isshiki-san wa koi wo shiritai.": {
      "auto": true,
      "type": "full_trailer",
@@ -195,51 +370,8 @@
      "title": "TVアニメ『一式さんは恋を知りたい。』本PV | OPテーマ：えなこ「剛よく恋を制す！？」【2027年1月放送開始】",
      "seconds": 91
     },
-    "marriagetoxin season 2": {
-     "sequelStatus": "sequel"
-    },
-    "himekishi-sama no himo": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "yavypPvVcnw",
-     "title": "TVアニメ『姫騎士様のヒモ』メインPV第1弾",
-     "seconds": 122
-    },
     "futsutsuka na akujo dewa gozaimasu ga ~suuguu chouso torikae den~ cour 2": {
      "sequelStatus": "sequel"
-    },
-    "doukyo shiteiru kensei no onna shishou ga kawaisugite mainichi shiawase desu": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "Bh4XDVDUZKc",
-     "title": "『同居している剣聖の女師匠が可愛すぎて毎日幸せです』ティザーPV｜2027年1月放送開始！",
-     "seconds": 74
-    },
-    "kekkaishi no ichirinka": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "QCC-PqpQCCo",
-     "title": "TVアニメ『結界師の一輪華』ティザーPV｜2027年1月放送開始",
-     "seconds": 86
-    },
-    "kaketa tsuki no mercedes": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "BeBqd3yuV9U",
-     "title": "TVアニメ「欠けた月のメルセデス」PV第2弾｜2027年1月放送開始",
-     "seconds": 91
-    },
-    "sudachi no maoujou": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "DX_XBDUo1P0",
-     "title": "The Fledgling Demon Lord's Starter Shop - New Anime Official Trailer (With Eng Subtitles)",
-     "seconds": 67
     },
     "shishite ikiru sss-kyuu hunter": {
      "auto": true,
@@ -248,44 +380,6 @@
      "youtubeId": "C6ecZk2mHqA",
      "title": "TVアニメ『死して生きるSSS級ハンター』第2弾PV｜2027年1月放送",
      "seconds": 61
-    },
-    "odebu akujo ni tensei shitara, nazeka last boss oujisama ni shuuchaku sareteimasu": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "9yZpxr6A2Ws",
-     "title": "Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me🤯(Official Trailer)",
-     "seconds": 94
-    },
-    "game sekai tensei \"dankatsu\": gamer wa \"dungeon shuukatsu no susume\" wo \"hajime kara\" play suru": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "4BFObPUXf2E",
-     "title": "TVアニメ『ダン活』スーパーティザーPV ｜ 2027年1月放送開始！",
-     "seconds": 21
-    },
-    "giant ojou-sama": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "yOGfDfMGIO8",
-     "title": "Anime 『GIANT OJOSAMA』 – Teaser Trailer",
-     "seconds": 61
-    },
-    "monogatari series: off & monster season - wazamonogatari: karen ogre": {
-     "sequelStatus": "sequel"
-    },
-    "arafoo kenja no isekai seikatsu nikki": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "Bl0tc8sZFR0",
-     "title": "The Diary of a Middle-Aged Sage’s Carefree Life in Another World | Official Teaser Trailer ",
-     "seconds": 42
-    },
-    "akane-banashi season 2": {
-     "sequelStatus": "sequel"
     },
     "golden kamuy (saishuushou): bousou ressha-hen": {
      "sequelStatus": "sequel"
@@ -297,14 +391,6 @@
      "youtubeId": "7ja8PqzctBg",
      "title": "TVアニメ『茉莉花官吏伝』メインPV第1弾｜OPテーマ：KANA-BOON「花噺」【2027年1月放送開始】",
      "seconds": 107
-    },
-    "historie": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "GM1Y206Unwg",
-     "title": "TVアニメ『ヒストリエ』PV第1弾",
-     "seconds": 103
     },
     "shin no seijo de aru watashi wa tsuihou saremashita. dakara kono kuni wa mou owari desu": {
      "auto": true,
@@ -322,22 +408,6 @@
      "title": "Sekiro: No Defeat | Official Trailer 2 | Crunchyroll",
      "seconds": 110
     },
-    "hirayasumi": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "ZoVtjJsdyB4",
-     "title": "TVアニメ「ひらやすみ」ティザーPV",
-     "seconds": 43
-    },
-    "dengeki daisy": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "9wIJGKQKqZY",
-     "title": "TVアニメ『電撃デイジー』メインPV第１弾｜2027年1月より連続2クールにて放送開始",
-     "seconds": 61
-    },
     "arcanadea": {
      "auto": true,
      "type": "full_trailer",
@@ -345,30 +415,6 @@
      "youtubeId": "9aF_e6hclTw",
      "title": "\"Arcanadea\" | OFFICIAL TRAILER // New PV | SUBBED",
      "seconds": 65
-    },
-    "murciélago": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "BBoZVdbU7fM",
-     "title": "MURCIÉLAGO - Anime Trailer",
-     "seconds": 55
-    },
-    "pen to wappa to jijitsukon": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "GpsgYnS0p8I",
-     "title": "TVアニメ『ペンと手錠と事実婚』2027年1月放送決定！｜ティザーPV",
-     "seconds": 77
-    },
-    "kaze wo tsugu mono": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "MKOar69AefY",
-     "title": "Inherit The Winds New Anime Official Trailer (With Eng Subtitles)",
-     "seconds": 71
     },
     "ore to yu nii!": {
      "auto": true,
@@ -378,27 +424,8 @@
      "title": "Ore to Yu nii! - Official Trailer",
      "seconds": 105
     },
-    "akazukin, tabi no tochuu de shitai to deau.": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "dRYjeN1IDcA",
-     "title": "TVアニメ「赤ずきん、旅の途中で死体と出会う。」PV第1弾｜2027年1月TOKYO MX、ＢＳ日テレ、読売テレビにて放送開始！",
-     "seconds": 74
-    },
-    "ramen akaneko season 2": {
-     "sequelStatus": "sequel"
-    },
     "everyday host (sequel)": {
      "sequelStatus": "sequel"
-    },
-    "tsugumi project": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "v79n9_MRLrk",
-     "title": "TVアニメ 『虎鶫　－ＴＳＵＧＵＭＩ　ＰＲＯＪＥＣＴ－』 Teaser PV",
-     "seconds": 29
     },
     "nabe ni dangan wo ukenagara": {
      "auto": true,
@@ -408,10 +435,6 @@
      "title": "TVアニメ「鍋に弾丸を受けながら」ティザーPV",
      "seconds": 45
     },
-    "isekai douraku ni akitara": {
-     "sequelStatus": "not_sequel",
-     "youtubeStatus": "not_found"
-    },
     "aoharu once more": {
      "auto": true,
      "type": "full_trailer",
@@ -420,7 +443,7 @@
      "title": "PV | Aoharu Once More - official trailer",
      "seconds": 42
     },
-    "ookami to koushinryou merchant meets the wise wolf 2nd season": {
+    "neko to ryuu 2nd season": {
      "sequelStatus": "sequel"
     }
    }

@@ -64,8 +64,8 @@ test('U51: a removed series comes back with "Rückgängig"', async () => {
   const rule = { id: 'r1', person: 'Rei', weekdays: [4], start: '2026-10-01' };
   const p = await open({ absentRules: [rule] });
   try {
-    p.window.confirm = () => true;
     await p.click(p.$('awayTabRecurring'));
+    await p.click(p.$('repList').querySelector('[data-rule-remove]'));
     await p.click(p.$('repList').querySelector('[data-rule-remove]'), 300);
     assert.equal(p.state.movesSaved.absentRules, undefined, 'removed');
     const undo = [...p.$('awayMsg').querySelectorAll('button')].find(b => b.textContent === 'Rückgängig');

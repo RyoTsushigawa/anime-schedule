@@ -22,6 +22,7 @@
 // limit and the next day's run carries on.
 import { readFile, writeFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import { tabsFromHtml } from './sheet-backup.mjs';
 
 const dry = process.argv.includes('--dry-run');
 // --refresh: search again now for every teaser, missing trailer and trailer without subtitles (not only weekly)
@@ -47,8 +48,7 @@ const fixed = await readJson(PICKS, {});
 let allLists = [];
 async function seasonLists() {
   const html = await (await fetch(SHEET + '/htmlview')).text();
-  allLists = [...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)]
-    .map(([, name, gid]) => ({ name: JSON.parse(`"${name}"`).trim(), gid }))
+  allLists = tabsFromHtml(html)
     .map(t => ({ ...t, m: t.name.match(/^(Winter|Frühling|Sommer|Herbst)\s+(\d{4})$/i) }))
     .filter(t => t.m)
     .map(({ name, gid, m }) => ({ name, gid, start: new Date(Number(m[2]), SEASON_MONTH[m[1].toLowerCase()], 1).getTime() }));

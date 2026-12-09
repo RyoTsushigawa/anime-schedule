@@ -3,8 +3,8 @@
 // is fetched as a whole and offers "Reload" (app.js). Data files still come fresh, with the saved copy
 // standing in when the network is slow or down. AniList, Google and LiveChart requests aren't touched:
 // the page keeps its own copies.
-const CACHE = 'schedule-v623';
-const FILES = ['./', 'index.html', 'season-preview.html', 'season-preview.css', 'season-preview.js', 'season-trailers.json', 'services/crunchyroll.svg', 'services/netflix.svg', 'services/prime-video.svg', 'services/disney.svg', 'services/adn.svg', 'services/youtube.svg', 'services/akiba.svg', 'services/hidive.svg', 'services/aniworld.png', 'services/subsplease.png', 'services/nyaa.png', 'services/0neko.ico', 'style.css', 'frame-guard.js', 'early.js', 'tool-theme.js', 'common.js', 'mal.js', 'app.js', 'app-local.js', 'site-features.js', 'app-accounts.js', 'app-progress.js', 'app-catchup.js', 'app-moves.js', 'app-discord.js', 'app-absence.js', 'app-dayedit.js', 'app-start.js', 'local-export.mjs', 'drag-moves.js', 'streams-de.json', 'fallback-links.json', 'config.json', 'nicknames.json', 'manifest.webmanifest', 'icon-72.png'];
+const CACHE = 'schedule-v769';
+const FILES = ['./', 'index.html', 'hub.html', 'hub.css', 'hub.js', 'hub-sync.js', 'identity.js', 'member-mappings.js', 'return-links.js', 'notify-core.js', 'announcements.js', 'snow.js', 'profil.html', 'profil.css', 'shop.html', 'tarot.html', 'season-preview.html', 'season-preview.css', 'season-preview.js', 'season-trailers.json', 'services/crunchyroll.svg', 'services/netflix.svg', 'services/prime-video.svg', 'services/disney.svg', 'services/adn.svg', 'services/youtube.svg', 'services/akiba.svg', 'services/hidive.svg', 'services/aniworld.png', 'services/subsplease.png', 'services/nyaa.png', 'services/0neko.ico', 'style.css', 'frame-guard.js', 'early.js', 'tool-theme.js', 'common.js', 'mal.js', 'app.js', 'board-indicator.js', 'app-local.js', 'site-features.js', 'app-accounts.js', 'app-progress.js', 'app-catchup.js', 'app-moves.js', 'app-discord.js', 'app-absence.js', 'app-dayedit.js', 'app-start.js', 'local-export.mjs', 'drag-moves.js', 'health-core.js', 'app-health.js', 'troddl-hover.mjs', 'streams-de.json', 'fallback-links.json', 'config.json', 'nicknames.json', 'manifest.webmanifest', 'icon-72.png'];
 
 self.addEventListener('install', event => {
   // 'reload' skips the browser's HTTP cache, so the offline copy is this version and not the one
@@ -35,7 +35,7 @@ self.addEventListener('fetch', event => {
   // dedicated UI assets. Offline users still get the saved version. The games too: their pages import
   // modules, and an older saved copy next to a newer one (or a stale module after a slow answer) stops
   // the game from starting at all, so they always come fresh together.
-  const previewAsset = /\/(?:season-preview\.(?:html|css|js)|(?:games|cover-game|synopsis|trivia|boerse|advent|troddl|scout)\.(?:html|css|js)|game-guard\.js|identity\.js|[\w-]+\.mjs)$/.test(url.pathname);
+  const previewAsset = /\/(?:(?:season-preview|awards|museum|planner|season-club|tierlist|wordle-solver|wrapped|games|cover-game|synopsis|trivia|jeopardy|boerse|advent|troddl|scout)\.(?:html|css|js)|game-guard\.js|identity\.js|[\w-]+\.mjs)$/.test(url.pathname);
   const fresh = () => fetch(request, { cache: pageFile && !previewAsset ? 'default' : 'no-cache' }).then(async response => {
     if (response.ok && !response.redirected) await (await caches.open(CACHE)).put(key, response.clone());
     return response;

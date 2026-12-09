@@ -1,0 +1,2252 @@
+{
+ "key": "summer-2024",
+ "name": "Sommer 2024",
+ "start": "2024-07-01",
+ "end": "2024-10-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Wochenplan Summer 2024",
+  "gid": "991670915",
+  "people": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Ceddl",
+   "Bene",
+   "Surfer Boi"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Maougun Saikyou no Majutsushi wa Ningen datta",
+    "alt": "Sengoku Youko: Senma Konton-hen",
+    "start": "2024-06-26",
+    "weekday": "mi",
+    "time": "15:30",
+    "order": "1",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Sengoku Youko",
+     "Sengoku Youko",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "other",
+     "other",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Katsute Mahou Shoujo to Aku wa Tekitai shiteita.",
+    "alt": "The Magical Girl and the Evil Lieutenant Used to Be Archenemies",
+    "start": "2024-07-09",
+    "weekday": "di",
+    "time": "18:45",
+    "order": "1",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "maybe",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "MAYONAKA PUNCH",
+    "start": "2024-07-08",
+    "weekday": "mo",
+    "time": "15:30",
+    "order": "1",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Isekai Shikkaku",
+    "alt": "No Longer Allowed In Another World",
+    "start": "2024-07-09",
+    "weekday": "di",
+    "time": "19:00",
+    "order": "2",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "VTuber Nanda ga Haishin Kiri Wasuretara Densetsu ni Natteta",
+    "start": "2024-07-07",
+    "weekday": "so",
+    "time": "16:30",
+    "order": "1",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "maybe",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "maybe",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Tokidoki Bosotto Russia-go de Dereru Tonari no Alya-san",
+    "alt": "Alya Sometimes Hides Her Feelings in Russian",
+    "start": "2024-07-03",
+    "weekday": "mi",
+    "time": "16:30",
+    "order": "2",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Vielleicht",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "maybe",
+     "maybe",
+     "default"
+    ]
+   },
+   {
+    "title": "Ramen Akaneko",
+    "alt": "Red Cat Ramen",
+    "start": "2024-07-04",
+    "weekday": "do",
+    "time": "16:56",
+    "order": "1",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Suicide Squad ISEKAI",
+    "start": "2024-06-27",
+    "weekday": "do",
+    "time": "09:00",
+    "order": "2",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Senpai wa Otokonoko",
+    "alt": "Senpai is an Otokonoko",
+    "start": "2024-07-04",
+    "weekday": "do",
+    "time": "17:55",
+    "order": "3",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Tasogare Out Focus",
+    "alt": "Twilight Out of Focus",
+    "start": "2024-07-04",
+    "weekday": "do",
+    "time": "17:30",
+    "order": "5",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Gimai Seikatsu",
+    "alt": "Days with My Stepsister",
+    "start": "2024-07-04",
+    "weekday": "do",
+    "time": "14:00",
+    "order": "4",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "SHY 2nd Season",
+    "start": "2024-07-01",
+    "weekday": "di",
+    "time": "19:30",
+    "order": "3",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Dededede Destruction",
+    "weekday": "fr",
+    "order": "1",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "2.5-jigen no Ririsa",
+    "alt": "2.5 Dimensional Seduction",
+    "start": "2024-07-05",
+    "weekday": "fr",
+    "time": "15:30",
+    "order": "2",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Dungeon no Naka no Hito",
+    "alt": "Dungeon People",
+    "start": "2024-07-05",
+    "weekday": "fr",
+    "time": "18:53",
+    "order": "3",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Tensura",
+    "alt": "Grendizer U",
+    "weekday": "fr",
+    "order": "4",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Grendizer U",
+     "Grendizer U",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "other",
+     "other",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Kono Sekai wa Fukanzen Sugiru",
+    "alt": "Quality Assurance in Another World",
+    "start": "2024-07-05",
+    "weekday": "fr",
+    "time": "19:23",
+    "order": "5",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "maybe",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Make Heroine ga Oosugiru!",
+    "alt": "Too Many Losing Heroines!",
+    "start": "2024-07-13",
+    "weekday": "sa",
+    "time": "17:30",
+    "order": "1",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "no",
+     "yes",
+     "maybe",
+     "yes",
+     "no",
+     "maybe",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Monogatari Series: Off & Monster Season",
+    "alt": "Mob kara Hajimaru Tansaku Eiyuutan",
+    "start": "2024-07-06",
+    "weekday": "sa",
+    "order": "2",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nobodys Way",
+     "Nobodys Way",
+     "Alleine",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "other",
+     "other",
+     "alone",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Madougushi Dahliya wa Utsumukanai: Kyou kara Jiyuu na Shokunin Life",
+    "alt": "Dahlia in Bloom: Crafting a Fresh Start with Magical Tools",
+    "start": "2024-07-06",
+    "weekday": "sa",
+    "time": "14:00",
+    "order": "3",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Shoushimin Series",
+    "alt": "SHOSHIMIN: How to become Ordinary",
+    "start": "2024-07-06",
+    "weekday": "sa",
+    "time": "18:30",
+    "order": "4",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "maybe",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "ATRI -My Dear Moments-",
+    "alt": "ATRI -My Dear Moments",
+    "start": "2024-07-13",
+    "weekday": "sa",
+    "time": "17:00",
+    "order": "5",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "maybe",
+     "no",
+     "yes",
+     "yes",
+     "maybe",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Na Nare Hana Nare",
+    "alt": "Narenare -Cheer for You!-",
+    "start": "2024-07-07",
+    "weekday": "so",
+    "time": "16:45",
+    "order": "2",
+    "platform": "P",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "no",
+     "no",
+     "maybe",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Shikanoko Nokonoko Koshitantan",
+    "alt": "My Deer Friend Nokotan",
+    "start": "2024-07-07",
+    "weekday": "so",
+    "time": "16:30",
+    "order": "3",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Kami no Tou 2nd Season",
+    "start": "2024-07-07",
+    "weekday": "so",
+    "time": "16:00",
+    "order": "4",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Kinnikuman",
+     "Kinnikuman",
+     "Kinnikuman",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "other",
+     "other",
+     "other",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Tsue to Tsurugi no Wistoria",
+    "alt": "Wistoria: Wand and Sword",
+    "start": "2024-07-07",
+    "weekday": "so",
+    "time": "09:30",
+    "order": "5",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Yozakura Family",
+    "weekday": "so",
+    "time": "16:30",
+    "order": "6",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Spice and Wolf",
+    "weekday": "mo",
+    "time": "20:00",
+    "order": "2",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Boku no Tsuma wa Kanjou ga Nai",
+    "alt": "My Wife Has No Emotion",
+    "start": "2024-07-02",
+    "weekday": "di",
+    "time": "20:00",
+    "order": "4",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Ore wa Subete wo \"Parry\" suru: Gyaku Kanchigai no Sekai Saikyou wa Boukensha ni Naritai",
+    "alt": "I Parry Everything",
+    "start": "2024-07-04",
+    "weekday": "di",
+    "time": "20:30",
+    "order": "5",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Delico's Nursery",
+    "start": "2024-08-07",
+    "weekday": "mi",
+    "time": "17:30",
+    "order": "3",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "maybe",
+     "yes",
+     "maybe",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Bye Bye, Earth",
+    "start": "2024-07-12",
+    "weekday": "fr",
+    "time": "16:30",
+    "order": "6",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "My Hero Academia",
+    "weekday": "sa",
+    "time": "16:30",
+    "order": "6",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "default"
+    ]
+   },
+   {
+    "title": "Yatakarasu",
+    "weekday": "sa",
+    "time": "16:30",
+    "order": "7",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Isekai Yururi Kikou ~Kosodateshinagara Boukensha Shimasu~",
+    "alt": "A Journey Through Another World: Raising Kids While Adventuring",
+    "start": "2024-07-07",
+    "weekday": "so",
+    "time": "18:50",
+    "order": "7",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Oshi no Ko S2",
+    "alt": "My Star Season 2",
+    "start": "2024-07-03",
+    "weekday": "mi",
+    "time": "16:00",
+    "order": "4",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Alleine",
+     "Ja",
+     "Alleine",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "alone",
+     "yes",
+     "alone",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Shinmai Ossan Boukensha, Saikyou Party ni Shinu hodo Kitaerarete Muteki ni Naru.",
+    "alt": "The Rookie Middle-Aged Adventurer Was Trained to Death by the Most Powerful Party to Become Invincible",
+    "start": "2024-07-01",
+    "weekday": "mo",
+    "time": "19:00",
+    "order": "3",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Megami no Cafe Terrace 2nd Season",
+    "alt": "The Café Terrace and Its Goddesses Season 2",
+    "start": "05.07",
+    "weekday": "fr",
+    "time": "17:26",
+    "order": "7",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Failure Frame",
+    "start": "2024-07-05",
+    "weekday": "fr",
+    "time": "16:30",
+    "order": "8",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Failure Frame",
+     "Failure Frame",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "other",
+     "other",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Nige Jouzu no Wakagimi",
+    "alt": "The Elusive Samurai",
+    "start": "2024-07-06",
+    "weekday": "sa",
+    "time": "16:30",
+    "order": "8",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Naze Boku no Sekai wo Daremo Oboeteinai no ka?",
+    "alt": "Why Does Nobody Remember Me in This World?",
+    "start": "2024-07-13",
+    "weekday": "sa",
+    "time": "15:30",
+    "order": "9",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "FAIRY TAIL: 100 Years Quest",
+    "start": "2024-07-07",
+    "weekday": "so",
+    "time": "10:30",
+    "order": "8",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Elf-san wa Yaserarenai.",
+    "alt": "Plus-Sized Elf",
+    "start": "2024-07-06",
+    "weekday": "sa",
+    "time": "17:00",
+    "order": "10",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   }
+  ],
+  "header": [
+   "Watchfolge",
+   "Anime Titel",
+   "Eng Anime Titel",
+   "Startdatum",
+   "Platform",
+   "Wochentag",
+   "Uhrzeit",
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Ceddl",
+   "Bene",
+   "Surfer Boi"
+  ],
+  "source": "plan",
+  "timed": true,
+  "who": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Ceddl",
+   "Bene",
+   "Surfer Boi"
+  ]
+ },
+ "catalog": {
+  "tab": "Summer 2024 Plan",
+  "gid": "1516711037",
+  "people": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Ceddl",
+   "Bene",
+   "Surfer Boi"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Maougun Saikyou no Majutsushi wa Ningen datta",
+    "alt": "The Strongest Magician in the Demon Lord's Army was a Human",
+    "start": "2024-06-26",
+    "weekday": "mi",
+    "time": "15:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Suicide Squad ISEKAI",
+    "start": "2024-06-27",
+    "weekday": "do",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "SHY 2nd Season",
+    "start": "2024-07-01",
+    "weekday": "mo",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Shinmai Ossan Boukensha, Saikyou Party ni Shinu hodo Kitaerarete Muteki ni Naru.",
+    "alt": "The Rookie Middle-Aged Adventurer Was Trained to Death by the Most Powerful Party to Become Invincible",
+    "start": "2024-07-01",
+    "weekday": "mo",
+    "time": "19:00",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Boku no Tsuma wa Kanjou ga Nai",
+    "alt": "My Wife Has No Emotion",
+    "start": "2024-07-02",
+    "weekday": "di",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Oshi no Ko S2",
+    "alt": "My Star Season 2",
+    "start": "2024-07-03",
+    "weekday": "mi",
+    "time": "16:00",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Alleine",
+     "Ja",
+     "Alleine",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tokidoki Bosotto Russia-go de Dereru Tonari no Alya-san",
+    "alt": "Alya Sometimes Hides Her Feelings in Russian",
+    "start": "2024-07-03",
+    "weekday": "mi",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Vielleicht",
+     "Default"
+    ]
+   },
+   {
+    "title": "Shikanoko Nokonoko Koshitantan",
+    "alt": "My Deer Friend Nokotan",
+    "start": "2024-07-03",
+    "weekday": "mi",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Gimai Seikatsu",
+    "alt": "Days with My Stepsister",
+    "start": "2024-07-04",
+    "weekday": "do",
+    "time": "14:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Ramen Akaneko",
+    "alt": "Red Cat Ramen",
+    "start": "2024-07-04",
+    "weekday": "do",
+    "time": "16:56",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Ore wa Subete wo \"Parry\" suru: Gyaku Kanchigai no Sekai Saikyou wa Boukensha ni Naritai",
+    "alt": "I Parry Everything",
+    "start": "2024-07-04",
+    "weekday": "do",
+    "time": "17:00",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Megami no Cafe Terrace 2nd Season",
+    "alt": "The Café Terrace and Its Goddesses Season 2",
+    "start": "2024-07-04",
+    "weekday": "do",
+    "time": "17:26",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tasogare Out Focus",
+    "alt": "Twilight Out of Focus",
+    "start": "2024-07-04",
+    "weekday": "do",
+    "time": "17:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Giji Harem",
+    "alt": "Pseudo Harem",
+    "start": "04.07",
+    "weekday": "do",
+    "time": "17:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Senpai wa Otokonoko",
+    "alt": "Senpai is an Otokonoko",
+    "start": "2024-07-04",
+    "weekday": "do",
+    "time": "17:55",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Hazurewaku no \"Joutai Ijou Skill\" de Saikyou ni Natta Ore ga Subete wo Juurin suru made",
+    "alt": "Failure Frame: I Became the Strongest and Annihilated Everything With Low-Level Spells",
+    "start": "2024-07-04",
+    "weekday": "do",
+    "time": "17:59",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "2.5-jigen no Ririsa",
+    "alt": "2.5 Dimensional Seduction",
+    "start": "2024-07-05",
+    "weekday": "fr",
+    "time": "15:30",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "NieR:Automata Ver1.1a Cour 2",
+    "start": "2024-07-05",
+    "weekday": "fr",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Alleine",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Grendizer U",
+    "start": "2024-07-05",
+    "weekday": "fr",
+    "time": "18:23",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Dungeon no Naka no Hito",
+    "alt": "Dungeon People",
+    "start": "2024-07-05",
+    "weekday": "fr",
+    "time": "18:53",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kono Sekai wa Fukanzen Sugiru",
+    "alt": "Quality Assurance in Another World",
+    "start": "2024-07-05",
+    "weekday": "fr",
+    "time": "19:23",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Madougushi Dahliya wa Utsumukanai: Kyou kara Jiyuu na Shokunin Life",
+    "alt": "Dahlia in Bloom: Crafting a Fresh Start with Magical Tools",
+    "start": "2024-07-06",
+    "weekday": "sa",
+    "time": "14:00",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Mob kara Hajimaru Tansaku Eiyuutan",
+    "alt": "A Nobody's Way Up to an Exploration Hero",
+    "start": "2024-07-06",
+    "weekday": "sa",
+    "time": "15:00",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tensui no Sakuna-hime",
+    "alt": "Sakuna: Of Rice and Ruin",
+    "start": "2024-07-06",
+    "weekday": "sa",
+    "time": "16:00",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Ja",
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Default"
+    ]
+   },
+   {
+    "title": "Nige Jouzu no Wakagimi",
+    "alt": "The Elusive Samurai",
+    "start": "2024-07-06",
+    "weekday": "sa",
+    "time": "16:30",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Elf-san wa Yaserarenai.",
+    "alt": "Plus-Sized Elf",
+    "start": "2024-07-06",
+    "weekday": "sa",
+    "time": "17:00",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Shoushimin Series",
+    "alt": "SHOSHIMIN: How to become Ordinary",
+    "start": "2024-07-06",
+    "weekday": "sa",
+    "time": "18:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Monogatari Series: Off & Monster Season",
+    "start": "2024-07-06",
+    "weekday": "sa",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Alleine",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Tsue to Tsurugi no Wistoria",
+    "alt": "Wistoria: Wand and Sword",
+    "start": "2024-07-07",
+    "weekday": "so",
+    "time": "09:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "FAIRY TAIL: 100 Years Quest",
+    "start": "2024-07-07",
+    "weekday": "so",
+    "time": "10:30",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kami no Tou 2nd Season",
+    "alt": "Tower of God 2nd Season",
+    "start": "2024-07-07",
+    "weekday": "so",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Alleine",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "VTuber Nanda ga Haishin Kiri Wasuretara Densetsu ni Natteta",
+    "alt": "VTuber Legend: How I Went Viral after Forgetting to Turn Off My Stream",
+    "start": "2024-07-07",
+    "weekday": "so",
+    "time": "16:30",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Na Nare Hana Nare",
+    "alt": "Narenare -Cheer for You!-",
+    "start": "2024-07-07",
+    "weekday": "so",
+    "time": "16:45",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Isekai Yururi Kikou ~Kosodateshinagara Boukensha Shimasu~",
+    "alt": "A Journey Through Another World: Raising Kids While Adventuring",
+    "start": "2024-07-07",
+    "weekday": "so",
+    "time": "18:50",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "MAYONAKA PUNCH",
+    "start": "2024-07-08",
+    "weekday": "mo",
+    "time": "15:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Katsute Mahou Shoujo to Aku wa Tekitai shiteita.",
+    "alt": "The Magical Girl and the Evil Lieutenant Used to Be Archenemies",
+    "start": "2024-07-09",
+    "weekday": "di",
+    "time": "15:45",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Isekai Shikkaku",
+    "alt": "No Longer Allowed In Another World",
+    "start": "2024-07-09",
+    "weekday": "di",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Koi wa Futago de Warikirenai",
+    "alt": "Love is Indicisible by Twins",
+    "start": "2024-07-10",
+    "weekday": "mi",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Bye Bye, Earth",
+    "start": "2024-07-12",
+    "weekday": "fr",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Naze Boku no Sekai wo Daremo Oboeteinai no ka?",
+    "alt": "Why Does Nobody Remember Me in This World?",
+    "start": "2024-07-13",
+    "weekday": "sa",
+    "time": "15:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "ATRI -My Dear Moments-",
+    "alt": "ATRI -My Dear Moments",
+    "start": "2024-07-13",
+    "weekday": "sa",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Make Heroine ga Oosugiru!",
+    "alt": "Too Many Losing Heroines!",
+    "start": "2024-07-13",
+    "weekday": "sa",
+    "time": "17:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kinnikuman: Perfect Origin-hen",
+    "alt": "Kinnikuman: Perfect Origin Arc",
+    "start": "2024-07-14",
+    "weekday": "so",
+    "time": "16:30",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Sengoku Youko: Senma Konton-hen",
+    "alt": "Sengoku Youko: The Chaos of a Thousand Demons Arc",
+    "start": "2024-07-17",
+    "weekday": "mi",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Delico's Nursery",
+    "start": "2024-08-07",
+    "weekday": "mi",
+    "time": "17:30",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   }
+  ],
+  "header": [
+   "Anime Titel",
+   "Eng Anime Titel",
+   "Startdatum",
+   "Platform",
+   "Wochentag",
+   "Uhrzeit",
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Ceddl",
+   "Bene",
+   "Surfer Boi"
+  ],
+  "timed": true
+ },
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03Z",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}

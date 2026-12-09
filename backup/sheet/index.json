@@ -2,15 +2,242 @@
  "sheet": "https://docs.google.com/spreadsheets/d/1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ",
  "tabs": [
   {
+   "name": "Fall 2022",
+   "gid": "34174128",
+   "hidden": true,
+   "file": "Fall 2022.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Liste Fall 2022",
+   "gid": "972874609",
+   "hidden": true,
+   "file": "Liste Fall 2022.csv",
+   "hiddenRows": [],
+   "hiddenColumns": [
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "name": "Summer 2022",
+   "gid": "1420018988",
+   "hidden": true,
+   "file": "Summer 2022.csv",
+   "hiddenRows": [],
+   "hiddenColumns": [
+    4
+   ]
+  },
+  {
+   "name": "Liste Winter 2023",
+   "gid": "1385528256",
+   "hidden": true,
+   "file": "Liste Winter 2023.csv",
+   "hiddenRows": [],
+   "hiddenColumns": [
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "name": "Spring 2023",
+   "gid": "1318235016",
+   "hidden": true,
+   "file": "Spring 2023.csv",
+   "hiddenRows": [
+    13
+   ],
+   "hiddenColumns": [
+    11,
+    12,
+    18
+   ]
+  },
+  {
+   "name": "Summer 2023",
+   "gid": "1609138682",
+   "hidden": true,
+   "file": "Summer 2023.csv",
+   "hiddenRows": [
+    27,
+    28
+   ],
+   "hiddenColumns": [
+    18
+   ]
+  },
+  {
+   "name": "Wochenplan Fall 2024",
+   "gid": "2008501192",
+   "hidden": true,
+   "file": "Wochenplan Fall 2024.csv",
+   "hiddenRows": [
+    2,
+    4,
+    5,
+    8,
+    16,
+    20,
+    25,
+    29,
+    37,
+    39,
+    41,
+    44,
+    45,
+    46,
+    50
+   ],
+   "hiddenColumns": [
+    16
+   ]
+  },
+  {
+   "name": "Fall 2024",
+   "gid": "186589090",
+   "hidden": true,
+   "file": "Fall 2024.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Seasonpläne0",
+   "gid": "1847618753",
+   "hidden": true,
+   "file": "Seasonpläne0.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Guckplan Spring 2026",
+   "gid": "1397095018",
+   "hidden": true,
+   "file": "Guckplan Spring 2026.csv",
+   "hiddenRows": [
+    4,
+    5,
+    12,
+    15,
+    21,
+    39,
+    40,
+    45,
+    59,
+    62
+   ],
+   "hiddenColumns": [
+    2,
+    13
+   ],
+   "colors": {
+    "Sort": "#434343",
+    "Slot": "#434343",
+    "Anime Titel": "#434343",
+    "Eng Anime Titel": "#434343",
+    "Startdatum": "#434343",
+    "Wo": "#434343",
+    "Tag": "#434343",
+    "Uhrzeit": "#434343",
+    "MaRyo": "#8e7cc3",
+    "Marius": "#b6d7a8",
+    "Belly": "#ee6fa7",
+    "Maria": "#d9d2ee",
+    "Rei": "#0000ff",
+    "Terra": "#9900ff",
+    "Blue": "#a4c2f4",
+    "Quecks": "#ec4399",
+    "Ceddl": "#38761d",
+    "Sophie": "#35dcd2"
+   }
+  },
+  {
+   "name": "Spring 2026",
+   "gid": "777785",
+   "hidden": true,
+   "file": "Spring 2026.csv",
+   "hiddenRows": [],
+   "hiddenColumns": [
+    2,
+    13
+   ]
+  },
+  {
    "name": "Seasonpläne",
    "gid": "1701437129",
+   "hidden": false,
    "file": "Seasonpläne.csv",
    "hiddenRows": [],
    "hiddenColumns": []
   },
   {
+   "name": "Summer 2026",
+   "gid": "1308667308",
+   "hidden": true,
+   "file": "Summer 2026.csv",
+   "hiddenRows": [],
+   "hiddenColumns": [
+    2,
+    13
+   ]
+  },
+  {
+   "name": "Guckplan Summer 2026",
+   "gid": "1308590072",
+   "hidden": true,
+   "file": "Guckplan Summer 2026.csv",
+   "hiddenRows": [
+    12,
+    13,
+    17,
+    23,
+    27,
+    29,
+    38,
+    39,
+    40,
+    42,
+    43,
+    45,
+    48,
+    53,
+    62,
+    63,
+    67,
+    68
+   ],
+   "hiddenColumns": [
+    2,
+    13
+   ],
+   "colors": {
+    "Sort": "#434343",
+    "Slot": "#434343",
+    "Anime Titel": "#434343",
+    "Eng Anime Titel": "#434343",
+    "Startdatum": "#434343",
+    "Wo": "#434343",
+    "Tag": "#434343",
+    "Uhrzeit": "#434343",
+    "MaRyo": "#8e7cc3",
+    "Marius": "#b6d7a8",
+    "Belly": "#ee6fa7",
+    "Maria": "#d9d2ee",
+    "Rei": "#0000ff",
+    "Terra": "#9900ff",
+    "Blue": "#a4c2f4",
+    "Quecks": "#ec4399",
+    "Ceddl": "#38761d",
+    "Sophie": "#35dcd2"
+   }
+  },
+  {
    "name": "Herbst 2026",
    "gid": "77921696",
+   "hidden": false,
    "file": "Herbst 2026.csv",
    "hiddenRows": [
     14
@@ -23,6 +250,7 @@
   {
    "name": "Guckplan Herbst 2026",
    "gid": "488548700",
+   "hidden": false,
    "file": "Guckplan Herbst 2026.csv",
    "hiddenRows": [
     7,
@@ -49,7 +277,8 @@
    ],
    "hiddenColumns": [
     2,
-    13
+    13,
+    20
    ],
    "colors": {
     "Sort": "#434343",
@@ -76,13 +305,330 @@
   {
    "name": "Game Zeug",
    "gid": "1991663581",
+   "hidden": false,
    "file": "Game Zeug.csv",
    "hiddenRows": [],
    "hiddenColumns": []
   },
   {
+   "name": "Kopie von Guckplan Summer 2026",
+   "gid": "1835786202",
+   "hidden": true,
+   "file": "Kopie von Guckplan Summer 2026.csv",
+   "hiddenRows": [
+    17,
+    27,
+    29,
+    39,
+    42,
+    43,
+    45,
+    48,
+    53,
+    60,
+    62,
+    63,
+    64,
+    65
+   ],
+   "hiddenColumns": [
+    2,
+    12,
+    13,
+    16,
+    18
+   ]
+  },
+  {
+   "name": "Aniplan Winter 2026",
+   "gid": "1513121825",
+   "hidden": true,
+   "file": "Aniplan Winter 2026.csv",
+   "hiddenRows": [
+    5,
+    7,
+    17,
+    20,
+    25,
+    39,
+    42,
+    45,
+    50,
+    54,
+    56,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69
+   ],
+   "hiddenColumns": [
+    2,
+    13
+   ]
+  },
+  {
+   "name": "Winter 2026",
+   "gid": "1224468885",
+   "hidden": true,
+   "file": "Winter 2026.csv",
+   "hiddenRows": [
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69
+   ],
+   "hiddenColumns": [
+    2,
+    13
+   ]
+  },
+  {
+   "name": "Aniplan Summer 2025",
+   "gid": "1586630668",
+   "hidden": true,
+   "file": "Aniplan Summer 2025.csv",
+   "hiddenRows": [
+    4,
+    9,
+    11,
+    12,
+    17,
+    27,
+    29,
+    31,
+    32,
+    34,
+    41,
+    43,
+    47,
+    48,
+    57,
+    60
+   ],
+   "hiddenColumns": [
+    2,
+    13
+   ]
+  },
+  {
+   "name": "Summer 2025",
+   "gid": "311194946",
+   "hidden": true,
+   "file": "Summer 2025.csv",
+   "hiddenRows": [],
+   "hiddenColumns": [
+    2,
+    13
+   ]
+  },
+  {
+   "name": "Herbst 2025",
+   "gid": "487280016",
+   "hidden": true,
+   "file": "Herbst 2025.csv",
+   "hiddenRows": [
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70
+   ],
+   "hiddenColumns": [
+    2,
+    13
+   ]
+  },
+  {
+   "name": "Winter 2026 MAG",
+   "gid": "1199143368",
+   "hidden": true,
+   "file": "Winter 2026 MAG.csv",
+   "hiddenRows": [
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69
+   ],
+   "hiddenColumns": [
+    2,
+    13
+   ]
+  },
+  {
+   "name": "Aniplan Herbst 2025 OGs",
+   "gid": "1348027954",
+   "hidden": true,
+   "file": "Aniplan Herbst 2025 OGs.csv",
+   "hiddenRows": [
+    17,
+    20,
+    28,
+    30,
+    31,
+    35,
+    39,
+    43,
+    47,
+    48,
+    49,
+    54,
+    58,
+    59
+   ],
+   "hiddenColumns": [
+    2,
+    13,
+    20,
+    21,
+    22,
+    23
+   ]
+  },
+  {
+   "name": "Scuff Winter 2026 MAG",
+   "gid": "615909201",
+   "hidden": true,
+   "file": "Scuff Winter 2026 MAG.csv",
+   "hiddenRows": [
+    5,
+    7,
+    8,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    19,
+    22,
+    24,
+    25,
+    26,
+    28,
+    29,
+    30,
+    31,
+    32,
+    34,
+    35,
+    36,
+    38,
+    39,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69
+   ],
+   "hiddenColumns": [
+    2,
+    10,
+    13
+   ]
+  },
+  {
+   "name": "Scuff Aniplan Herbst 2025 MAG",
+   "gid": "1179002575",
+   "hidden": true,
+   "file": "Scuff Aniplan Herbst 2025 MAG.csv",
+   "hiddenRows": [],
+   "hiddenColumns": [
+    2,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ]
+  },
+  {
+   "name": "Aniplan Spring 2025",
+   "gid": "251381150",
+   "hidden": true,
+   "file": "Aniplan Spring 2025.csv",
+   "hiddenRows": [
+    5,
+    9,
+    10,
+    18,
+    19,
+    22,
+    32,
+    34,
+    42,
+    46,
+    47,
+    49,
+    50,
+    53
+   ],
+   "hiddenColumns": [
+    11
+   ]
+  },
+  {
    "name": "Rewatches ETC",
    "gid": "1202370950",
+   "hidden": false,
    "file": "Rewatches ETC.csv",
    "hiddenRows": [],
    "hiddenColumns": []
@@ -90,6 +636,7 @@
   {
    "name": "Anime Top 100",
    "gid": "1207899423",
+   "hidden": false,
    "file": "Anime Top 100.csv",
    "hiddenRows": [],
    "hiddenColumns": []
@@ -97,12 +644,341 @@
   {
    "name": "Winter 2027",
    "gid": "966052173",
+   "hidden": false,
    "file": "Winter 2027.csv",
    "hiddenRows": [],
    "hiddenColumns": [
     2,
     13
    ]
+  },
+  {
+   "name": "Spring 2025",
+   "gid": "905527955",
+   "hidden": true,
+   "file": "Spring 2025.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Tabellenblatt63",
+   "gid": "24761470",
+   "hidden": true,
+   "file": "Tabellenblatt63.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Winter 2025",
+   "gid": "1558453965",
+   "hidden": true,
+   "file": "Winter 2025.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Aniplan Winter  2025",
+   "gid": "839003222",
+   "hidden": true,
+   "file": "Aniplan Winter  2025.csv",
+   "hiddenRows": [
+    14,
+    28,
+    46,
+    51
+   ],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Insanity",
+   "gid": "1360045205",
+   "hidden": true,
+   "file": "Insanity.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Wochenplan Summer 2024",
+   "gid": "991670915",
+   "hidden": true,
+   "file": "Wochenplan Summer 2024.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Der Wochenplan",
+   "gid": "311945183",
+   "hidden": true,
+   "file": "Der Wochenplan.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Summer 2024 Plan",
+   "gid": "1516711037",
+   "hidden": true,
+   "file": "Summer 2024 Plan.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Spring 2024",
+   "gid": "1539084358",
+   "hidden": true,
+   "file": "Spring 2024.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Winter 2024",
+   "gid": "1578811572",
+   "hidden": true,
+   "file": "Winter 2024.csv",
+   "hiddenRows": [
+    47
+   ],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Pokemon Pocket TCG Kartenliste",
+   "gid": "1255900151",
+   "hidden": true,
+   "file": "Pokemon Pocket TCG Kartenliste.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Mythical Island",
+   "gid": "1003877416",
+   "hidden": true,
+   "file": "Mythical Island.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Belly Copium",
+   "gid": "306740424",
+   "hidden": true,
+   "file": "Belly Copium.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Fall 2023",
+   "gid": "765964685",
+   "hidden": true,
+   "file": "Fall 2023.csv",
+   "hiddenRows": [
+    15,
+    20,
+    28
+   ],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Nachhol+Maybe Liste",
+   "gid": "636996617",
+   "hidden": true,
+   "file": "Nachhol_Maybe Liste.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Winter 2023",
+   "gid": "691339663",
+   "hidden": true,
+   "file": "Winter 2023.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Spring 2022",
+   "gid": "2084334995",
+   "hidden": true,
+   "file": "Spring 2022.csv",
+   "hiddenRows": [],
+   "hiddenColumns": [
+    5,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24
+   ]
+  },
+  {
+   "name": "Waifu/Husbando Winter 22",
+   "gid": "2134132480",
+   "hidden": true,
+   "file": "Waifu_Husbando Winter 22.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Fall 2021",
+   "gid": "1159062995",
+   "hidden": true,
+   "file": "Fall 2021.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Summer 2021",
+   "gid": "1069656930",
+   "hidden": true,
+   "file": "Summer 2021.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Waifu/Husbando Sommer 21",
+   "gid": "1711962949",
+   "hidden": true,
+   "file": "Waifu_Husbando Sommer 21.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Waifu/Husbando Fall 21",
+   "gid": "1783169853",
+   "hidden": true,
+   "file": "Waifu_Husbando Fall 21.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Waifu/Husbando Spring 22",
+   "gid": "1772874154",
+   "hidden": true,
+   "file": "Waifu_Husbando Spring 22.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Spring 2021",
+   "gid": "2051944018",
+   "hidden": true,
+   "file": "Spring 2021.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Spring Waifus 2021",
+   "gid": "1193648755",
+   "hidden": true,
+   "file": "Spring Waifus 2021.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Winter 2021",
+   "gid": "1233862606",
+   "hidden": true,
+   "file": "Winter 2021.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Winter Waifus 2021",
+   "gid": "603271449",
+   "hidden": true,
+   "file": "Winter Waifus 2021.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Herbst 2020",
+   "gid": "2091833455",
+   "hidden": true,
+   "file": "Herbst 2020.csv",
+   "hiddenRows": [
+    8
+   ],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Waifus Herbst 2020",
+   "gid": "1329539593",
+   "hidden": true,
+   "file": "Waifus Herbst 2020.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Frühling 2020",
+   "gid": "255057669",
+   "hidden": true,
+   "file": "Frühling 2020.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Sommer 2020",
+   "gid": "1337965902",
+   "hidden": true,
+   "file": "Sommer 2020.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "MH Rise",
+   "gid": "1256781468",
+   "hidden": true,
+   "file": "MH Rise.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Waifus Sommer 2020",
+   "gid": "1371016807",
+   "hidden": true,
+   "file": "Waifus Sommer 2020.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "Ami Liga",
+   "gid": "1427678803",
+   "hidden": true,
+   "file": "Ami Liga.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "OST 2021",
+   "gid": "1722324698",
+   "hidden": true,
+   "file": "OST 2021.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "OST Bewertung",
+   "gid": "382703316",
+   "hidden": true,
+   "file": "OST Bewertung.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "datasource_FALL2022",
+   "gid": "1023597480",
+   "hidden": true,
+   "file": "datasource_FALL2022.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
+  },
+  {
+   "name": "datasource_WINTER2023",
+   "gid": "363087092",
+   "hidden": true,
+   "file": "datasource_WINTER2023.csv",
+   "hiddenRows": [],
+   "hiddenColumns": []
   }
  ]
 }

@@ -22,6 +22,7 @@ saveAccounts(); $('anilistUser').value = account.name; updateConnect();
 const { entries } = await MAL.list(account);
 if (auth !== account) return;
 for (const e of entries) { myProgress.set(e.media.id, e.progress); knownEntries.set(e.media.id, { progress:e.progress, status:e.status, score:e.score }); }
+watchingShows = entries.filter(e => ['CURRENT', 'REPEATING'].includes(e.status)).map(e => e.media);
 rememberPersonalWatching(account, entries);
 await loadToScore();
 return;
@@ -45,10 +46,11 @@ updateConnect();
 }
 const ownEntries = await anilistList(auth.name);
 if (auth !== loadedFor) return;
-for (const { progress, status, media } of ownEntries) {
+for (const { progress, status, score, media } of ownEntries) {
 myProgress.set(media.id, progress);
-knownEntries.set(media.id, { progress, status });
+knownEntries.set(media.id, { progress, status, score });
 }
+watchingShows = ownEntries.map(e => e.media);
 rememberPersonalWatching(loadedFor, ownEntries);
 try {
 const dropped = await anilist(`query ($user: String) { MediaListCollection(userName: $user, type: ANIME, status: DROPPED) {
@@ -66,7 +68,14 @@ saveAccounts();
 await loadToScore();
 }
 const TO_SCORE_DAYS = 60;
-let toScore = [];
+let toScore = [], watchingShows = [];
+const unscoredShows = () => auth?.name ? toScore.filter(t => !knownEntries.get(t.media.id)?.score) : [];
+function setScoreNav() {
+const count = unscoredShows().length;
+$('scoreCount').textContent = count || '';
+$('scoreCount').hidden = !count;
+$('viewScore').title = count ? `${count} beendete ${count === 1 ? 'Serie' : 'Serien'} noch nicht bewertet` : 'Beendete Serien bewerten';
+}
 async function loadToScore() {
 if (!auth?.name) return;
 const loadedFor = auth;
@@ -93,7 +102,7 @@ toScore = entries.filter(e => !e.score && e.completedAt?.year
 && new Date(e.completedAt.year, (e.completedAt.month || 1) - 1, e.completedAt.day || 1) >= since)
 .map(e => ({ media: e.media, completed: new Date(e.completedAt.year, (e.completedAt.month || 1) - 1, e.completedAt.day || 1) }))
 .sort((a, b) => b.completed - a.completed);
-} catch {}
+} catch {} finally { setScoreNav(); }
 }
 const SAVE_PROGRESS = `mutation ($mediaId: Int, $progress: Int, $status: MediaListStatus, $score: Float) {
   SaveMediaListEntry(mediaId: $mediaId, progress: $progress, status: $status, score: $score) { id progress status score }
@@ -242,8 +251,8 @@ try {
 const key = 'list:' + auth.name.toLowerCase();
 const list = JSON.parse(localStorage.getItem(key));
 const entry = list?.entries.find(x => x.media.id === mediaId);
-if (entry && !statusChanged) { entry.progress = progress; localStorage.setItem(key, JSON.stringify(list)); }
-else localStorage.removeItem(key);
+try { if (entry && !statusChanged) { entry.progress = progress; localStorage.setItem(key, JSON.stringify(list)); }
+else localStorage.removeItem(key); } catch {}
 } catch {}
 if (statusChanged) planShowsCache.time = 0;
 }
@@ -266,15 +275,92 @@ function finishBulkSave(records, total, unit, error = '', cancelled = false) {
   if (records.length) remember(records, message);
   else notice(message);
 }
+// Drop Sync is opt-out, but only for an exact selection in the current official plan.
+const planDropEnabled = () => stash.get('planDropSync') !== '0';
+function planDropContext(show,plans,person,account,now=new Date()){
+ if(!show||!person||!account?.name||!plans||!planDropEnabled())return null;
+ if(new URLSearchParams(location.search).has('sheet'))return null;
+ const civil=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(now);
+ const year=Number(civil.slice(0,4)),month=Number(civil.slice(5,7));
+ const start=new Date(year,Math.floor((month-1)/3)*3,1).getTime();
+ const current=tabs.filter(t=>t.start===start);
+ if(current.length!==1)return null;
+ const tab=current[0],sheet=plans.get(tab.gid);
+ if(!sheet||![...sheet.shows,...(sheet.catalog||[])].includes(show))return null;
+ const source=planDropSource(sheet,show,person);
+ if(!source)return null;
+ const actor=person==='MaRyo'?({ryotsushigawa:'Ryo',milkyway95:'Marvin'}[account.name.toLowerCase()]):person;
+ if(!actor)return null;
+ return {...source,gid:String(tab.gid),person:actor,shared:person==='MaRyo'};
+}
+async function planDropRequest(account,body,undo=false){
+ // Credentials may only go to the known official Worker, never a config override.
+ const url=VOTES_URL+'/plan/drop'+(undo?'/undo':'');
+ const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',
+  [account.provider==='mal'?'X-MAL-Token':'X-AniList-Token']:account.token,
+  ...(savedGroupCode()&&{'X-Group-Code':savedGroupCode()})},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||data.ok!==true)throw Object.assign(new Error(data.error||data.message||'Guckplan-Abgleich nicht bestätigt'),{status:response.status});
+ return data;
+}
+async function planDropAvailable(){
+ try{
+  const r=await fetch(VOTES_URL+'/plan/drop/status',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+  return r.ok&&(await r.json()).enabled===true;
+ }catch{return false;}
+}
+function confirmPlanDropContext(context,ask=confirm){
+ if(!context?.shared)return context;
+ return ask('MaRyo ist eine gemeinsame Guckplan-Spalte. Auch dort für beide auf Nein setzen?')?{...context,confirmShared:true}:null;
+}
+function attachPlanDrop(record,context,account){
+ if(!context)return;
+ record.planDrop={context,account,receipt:null,pending:true,attempted:false};
+ record.retryPlanDrop=async()=>{
+  if(auth!==account)throw new Error('Konto wurde gewechselt.');
+  const entry=await entryForAccount(account,record.mediaId);
+  if(auth!==account||entry.status!=='DROPPED')throw new Error('Listenstatus wurde inzwischen geändert.');
+  const {shared,...body}=context;
+  if(!await planDropAvailable())throw new Error('Guckplan-Sync nicht verfügbar.');
+  if(auth!==account||!planDropEnabled())throw new Error('Konto oder Sync-Einstellung wurde geändert.');
+  record.planDrop.attempted=true;
+  let result;
+  try{result=await planDropRequest(account,body);}
+  catch(err){
+   // Only authentication/validation rejections are known to precede writes.
+   if([400,401,403,413].includes(err.status))record.planDrop.attempted=false;
+   throw err;
+  }
+  record.planDrop.receipt=result.undoReceipt||null;
+  record.planDrop.pending=false;
+  if(typeof invalidatePlanCache==='function')invalidatePlanCache();
+  if(typeof sheets!=='undefined')sheets.clear();
+  delete record.retryPlanDrop;
+  return result;
+ };
+}
+// Retry only an existing in-memory operation, never replay a stored history entry.
+function recoverablePlanDrops(){
+ if(!auth)return [];
+ const step=undoSteps.at(-1);
+ if(!step||step.token!==auth.token||Date.now()-step.time>UNDO_MS)return [];
+ return step.records.filter(r=>r.retryPlanDrop);
+}
+function logPlanDrop(record,ok,error=''){
+ const p=record.planDrop;
+ if(!p)return;
+ logSync({mediaId:record.mediaId,title:p.context.title,account:p.account.name,kind:'planDrop',ok,
+  ...(ok?{note:'Guckplan: Nein bestätigt'}:{error:String(error).slice(0,300)})});
+}
 function remember(records, text) {
 if (!records.length || !auth) return;
 const messages = [...new Set(records.map(r => r.syncMessage).filter(Boolean))];
 const flattened = records.flatMap(r => [r, ...(r.linked || [])]);
-const step = { records:flattened, time: Date.now(), token: auth.token, name: auth.name || 'dem anderen Konto' };
+const step = { records:flattened, time: Date.now(), token: auth.token, name: auth.name || 'dem anderen Konto', planDrops:records.filter(r=>r.planDrop).map(r=>r.planDrop) };
 undoSteps.push(step);
 if (messages.length) text += ' · ' + messages.join(' · ');
 notice(text, true);
-offerSyncRetry(step, records.filter(r => r.retrySync));
+offerSyncRetry(step, records.filter(r => r.retrySync || r.retryPlanDrop));
 return step;
 }
 function offerSyncRetry(step, records) {
@@ -288,13 +374,16 @@ records.forEach(r => pendingChanges.add(r.mediaId));
 syncSavingButtons();
 try {
 for (const record of records) {
-await record.retrySync();
-if (record.linked) step.records.push(...record.linked);
+if(record.retrySync){await record.retrySync();if(record.linked)step.records.push(...record.linked);}
+if(record.retryPlanDrop){
+ try{await record.retryPlanDrop();logPlanDrop(record,true);}
+ catch(error){logPlanDrop(record,false,error.message);throw error;}
 }
-notice('Listen-Abgleich abgeschlossen.', true);
+}
+notice('Abgleich abgeschlossen.', true);
 } catch (error) {
 notice('Abgleich weiterhin unvollständig: ' + error.message, true);
-offerSyncRetry(step, records.filter(r => r.retrySync));
+offerSyncRetry(step, records.filter(r => r.retrySync || r.retryPlanDrop));
 } finally {
 records.forEach(r => pendingChanges.delete(r.mediaId));
 button.disabled = false;
@@ -315,7 +404,25 @@ undoing = true;
 notice('Wird rückgängig gemacht…');
 const left = [...last.records];
 let done = 0, elsewhere = 0, failed = null;
-while (left.length) {
+const planLeft=[...(last.planDrops||[])];
+while(planLeft.length){
+ const plan=planLeft.at(-1);
+ try{
+  if(plan.receipt){
+   const record=left.find(r=>r.planDrop===plan);
+   if(record){
+    const current=await entryForAccount(originalAccount,record.mediaId);
+    if(!current.onList||current.status!==record.after.status||current.progress!==record.after.progress||current.score!==record.after.score)throw new Error('Listenstatus wurde inzwischen geändert. Guckplan unverändert.');
+   }
+   if(auth!==originalAccount)throw new Error('Konto wurde gewechselt.');
+   await planDropRequest(originalAccount,{person:plan.context.person,receipt:plan.receipt,confirmShared:plan.context.confirmShared},true);
+   if(typeof invalidatePlanCache==='function')invalidatePlanCache();
+   if(typeof sheets!=='undefined')sheets.clear();
+  }else if(plan.pending&&plan.attempted)throw new Error('Guckplan-Abgleich nicht bestätigt. Bitte zuerst den Guckplan prüfen.');
+  planLeft.pop();
+ }catch(err){failed=err;break;}
+}
+while (left.length && !failed) {
 const { mediaId, before, after, entryId, account:originalAccount } = left.at(-1);
 try {
 const account = originalAccount ? accounts.find(a => accountKey(a) === accountKey(originalAccount)) : auth;
@@ -343,11 +450,12 @@ const parts = [];
 if (done) parts.push(last.records.length > 1 ? `Rückgängig für ${done}` : 'Rückgängig gemacht');
 if (elsewhere) parts.push(`${elsewhere === 1 ? (done || failed ? 'eine Serie wurde' : 'Diese Serie wurde') : `${elsewhere} Serien wurden`} inzwischen woanders geändert und so gelassen`);
 if (failed) {
-undoSteps.push({ ...last, records: left });
+undoSteps.push({ ...last, records: left, planDrops:planLeft });
 parts.push(`${left.length === 1 ? 'eine Serie ist' : `${left.length} Serien sind`} noch rückgängig zu machen (${failed.message})`);
 }
 const text = parts.join('; ');
 notice(text.charAt(0).toUpperCase() + text.slice(1) + '.', !!failed);
+if(failed&&planLeft.some(p=>p.pending))offerSyncRetry(undoSteps.at(-1),left.filter(r=>r.retryPlanDrop));
 undoing = false;
 await load(true).catch(()=>{});
 if (view === originalView && auth === originalAccount && !document.querySelector('dialog[open]') &&
@@ -365,16 +473,37 @@ undo();
 });
 let noticeTimer = null;
 let pauseTimer = null;
+let pauseUntil = 0;
+function clearAniListPause() {
+  clearInterval(pauseTimer);
+  pauseTimer = null;
+  pauseUntil = 0;
+}
 onAniListPause = until => {
-if (!pendingChanges.size && !bulkSaving && !undoing) return;
-clearInterval(pauseTimer);
-const show = () => {
-const s = Math.ceil((until - Date.now()) / 1000);
-if (s <= 0) { clearInterval(pauseTimer); return; }
-notice(`AniList-Pause: ✓ geht wieder in ${s} s`);
-};
-show();
-pauseTimer = setInterval(show, 1000);
+  if (!pendingChanges.size && !bulkSaving && !undoing) return;
+  clearAniListPause();
+  pauseUntil = until;
+  const show = () => {
+    // A newer progress/error message must never be overwritten by a stale countdown.
+    if (pauseUntil !== until) return;
+    const text = $('noticeText').textContent;
+    if (text && !text.startsWith('AniList-Pause:') && !text.startsWith('Speichert ')) {
+      clearAniListPause();
+      return;
+    }
+    const s = Math.ceil((until - Date.now()) / 1000);
+    if (s <= 0 || (!pendingChanges.size && !bulkSaving && !undoing)) {
+      clearAniListPause();
+      if ($('noticeText').textContent.startsWith('AniList-Pause:')) {
+        if (bulkSaving) notice('AniList ist wieder bereit · Speichern läuft weiter…');
+        else { clearTimeout(noticeTimer); $('notice').hidden = true; }
+      }
+      return;
+    }
+    notice(`AniList-Pause: ✓ geht wieder in ${s} s`);
+  };
+  show();
+  if (pauseUntil === until) pauseTimer = setInterval(show, 250);
 };
 let requestsPerTick = 2;
 function ticksLeft() {
@@ -383,6 +512,8 @@ const n = Math.floor(aniLimit.remaining / requestsPerTick);
 return n > 5 ? '' : n > 0 ? ` · noch ${n} bis zur Pause` : ' · der nächste ✓ wartet kurz auf AniList';
 }
 function notice(text, withUndo = false) {
+// A subsequent save result or error cancels any active pause message.
+if (!String(text).startsWith('AniList-Pause:') && pauseTimer) clearAniListPause();
 movesUndo = null;
 delayUndo = null;
 $('noticeText').textContent = text;
@@ -485,13 +616,52 @@ $('list').addEventListener('click', e => {
 const step = e.target.closest('[data-step]');
 if (!step) return;
 const box = step.closest('.ep-stepper'), first = Number(box.dataset.first), out = Number(box.dataset.out);
-const count = Math.min(out - first + 1, Math.max(1, Number(box.querySelector('.ep-count').textContent) + Number(step.dataset.step)));
+const least = box.dataset.removable ? 0 : 1;
+const count = Math.min(out - first + 1, Math.max(least, Number(box.querySelector('.ep-count').textContent) + Number(step.dataset.step)));
 box.querySelector('.ep-count').textContent = count;
-box.querySelector('[data-step="-1"]').disabled = count <= 1;
+box.querySelector('[data-step="-1"]').disabled = count <= least;
 box.querySelector('[data-step="1"]').disabled = count >= out - first + 1;
-// the ✓ next to it saves up to this episode
-const watch = box.nextElementSibling;
-if (watch?.classList.contains('watch')) { watch.dataset.ep = first + count - 1; watch.title = `Bis Folge ${first + count - 1} gesehen (${listService()})`; watch.setAttribute('aria-label', watch.title); }
+// the ✓ next to it saves up to this episode; at 0 a ✕ takes its place and removes the show from the list
+const watch = box.parentElement.querySelector(':scope > .watch');
+let remove = box.parentElement.querySelector(':scope > .remove-entry');
+if (count === 0 && watch && !remove) {
+  remove = Object.assign(document.createElement('button'), { type: 'button', className: 'remove-entry', textContent: '✕' });
+  remove.dataset.media = watch.dataset.media;
+  remove.title = `Von deiner ${listService()}-Liste entfernen`;
+  remove.setAttribute('aria-label', remove.title);
+  watch.after(remove);
+}
+if (watch) watch.hidden = count === 0;
+if (remove && count > 0) remove.remove();
+if (watch && count > 0) { watch.dataset.ep = first + count - 1; watch.title = `Bis Folge ${first + count - 1} gesehen (${listService()})`; watch.setAttribute('aria-label', watch.title); }
+});
+// ✕ (episodes set to 0): the show comes off the connected list, progress included, after a "Sicher?"
+async function removeFromList(mediaId) {
+if (auth.provider === 'mal') await MAL.removeMedia(auth, mediaId);
+else {
+  const entry = (await anilistAsMe('query ($id: Int) { Media(id: $id) { mediaListEntry { id } } }', { id: mediaId })).Media?.mediaListEntry;
+  if (entry?.id) await anilistAsMe('mutation ($id: Int) { DeleteMediaListEntry(id: $id) { deleted } }', { id: entry.id });
+}
+knownEntries.delete(mediaId); myProgress.delete(mediaId); notOnList.add(mediaId);
+invalidateAccount(auth);
+}
+$('list').addEventListener('click', async e => {
+const b = e.target.closest('.remove-entry');
+if (!b || !auth || b.disabled) return;
+const mediaId = Number(b.dataset.media), title = rowTitle(b), account = `${listService()} ${auth.name}`;
+if (!confirm(`„${title}“ von deiner ${listService()}-Liste entfernen? Der Eintrag mit deinem Fortschritt wird gelöscht.`)) return;
+b.disabled = true;
+try {
+  await removeFromList(mediaId);
+  logSync({ mediaId, title, account, ok: true, removed: true, from: 'catchup' });
+  notice(`${title} von ${listService()} entfernt.`);
+} catch (err) {
+  b.disabled = false;
+  logSync({ mediaId, title, account, ok: false, error: err.message, note: 'Entfernen' });
+  notice(`${title} nicht entfernt: ${err.message}. Du kannst es nochmal versuchen.`);
+  return;
+}
+load(true);
 });
 // after a tick the card stays a moment with "✓ Gespeichert" before the list changes, and right after it changed
 // a click is ignored briefly: the next show may just have slid under the pointer
@@ -600,16 +770,51 @@ const values = { POINT_10: 10, POINT_5: 5, POINT_3: 3 }[format] || 10;
 box.innerHTML = Array.from({ length: values }, (_, i) => i + 1).map(v =>
 `<button type="button" class="pill${v === current ? ' primary' : ''}" data-score="${v}">${esc(format === 'POINT_5' ? v + '★' : showScore(v))}</button>`).join('');
 }
+// walking through all unrated shows ("Bewerten" next to Catch-up): "1 von 3" and Überspringen
+$('scoreSkip').hidden = !scoreQueue;
+if (scoreQueue) $('scoreService').textContent = `Bewertung · ${scoreQueue.done + 1} von ${scoreQueue.done + scoreQueue.left.length}`;
 $('scoreDlg').showModal();
 $('scoreValue')?.focus();
 }
+let scoreQueue = null;
+function nextScore() {
+const next = scoreQueue?.left[0];
+if (!next) { scoreQueue = null; if ($('scoreDlg').open) $('scoreDlg').close(); return; }
+if ($('scoreDlg').open) $('scoreDlg').close();
+openScore(next.media.id, showName(next.media));
+}
+// "Bewerten" next to Catch-up: finished shows still without a score, and what you're watching (its score counts at the Börse)
+const showName = m => m.title.english || m.title.romaji;
+function drawRateList() {
+const unscored = unscoredShows(), watching = [...watchingShows].sort((a, b) => showName(a).localeCompare(showName(b)));
+const row = m => `<li><span>${esc(showName(m))}</span>${scoreButton(m.id)}</li>`;
+$('rateList').innerHTML = (unscored.length ? `<h3>Beendet, noch ohne Bewertung${unscored.length > 1 ? ' <button type="button" class="pill" data-rate-all>Nacheinander</button>' : ''}</h3><ul>${unscored.map(t => row(t.media)).join('')}</ul>` : '')
++ (watching.length ? `<h3>Am Schauen</h3><ul>${watching.map(row).join('')}</ul>` : '')
+|| `<p class="muted">Nichts zu bewerten: keine laufende Serie und keine beendete der letzten ${TO_SCORE_DAYS} Tage ohne Bewertung.</p>`;
+}
+$('viewScore').onclick = () => {
+if (!auth?.name) { notice('Zum Bewerten erst ein AniList- oder MAL-Konto verbinden.'); return; }
+drawRateList();
+$('rateDlg').showModal();
+};
+$('rateList').addEventListener('click', e => {
+if (e.target.closest('[data-rate-all]')) { scoreQueue = { done: 0, left: unscoredShows() }; nextScore(); return; }
+const b = e.target.closest('[data-score-media]');
+if (b) openScore(Number(b.dataset.scoreMedia), b.closest('li').firstElementChild.textContent);
+});
+$('scoreSkip').onclick = () => { scoreQueue.left.shift(); scoreQueue.done++; nextScore(); };
+$('scoreLater').onclick = () => { scoreQueue = null; };
+$('scoreDlg').addEventListener('cancel', () => { scoreQueue = null; });
 async function saveScore(score) {
 const { mediaId, title } = scoring;
 $('scoreMsg').textContent = 'Speichert…';
 try {
 const record = await change(mediaId, { score });
-$('scoreDlg').close();
+if (scoreQueue?.left[0]?.media.id === mediaId) { scoreQueue.left.shift(); scoreQueue.done++; }
+if (scoreQueue?.left.length) nextScore(); else { scoreQueue = null; $('scoreDlg').close(); }
 toScore = toScore.filter(t => t.media.id !== mediaId || !score);
+setScoreNav();
+if ($('rateDlg').open) drawRateList();
 remember([record], score ? `${title}: mit ${showScore(record.after.score)} bewertet` : `${title}: Bewertung entfernt`);
 load(true);
 } catch (e) { $('scoreMsg').textContent = notSaved(e); }
@@ -631,32 +836,56 @@ saveScore(v);
 };
 $('scoreDlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'scoreValue') { e.preventDefault(); $('scoreSave').click(); } });
 $('scoreClear').onclick = () => saveScore(0);
-const dropButton = mediaId => knownEntries.get(mediaId)?.status === 'DROPPED'
+// a trash can: drops the show from the connected list (asks "Sicher?" first)
+const DROP_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-12M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></svg>';
+const dropButton = (mediaId, context=null) => knownEntries.get(mediaId)?.status === 'DROPPED'
 ? '<span class="drop dropped" title="Auf AniList gedroppt">Gedroppt</span>'
 : knownEntries.get(mediaId)?.status === 'COMPLETED' ? scoreButton(mediaId)
-: `<button class="drop" data-media="${mediaId}" title="Auf ${listService()} droppen">Droppen</button>`;
+: `<button class="drop drop-icon" data-media="${mediaId}"${context ? ` data-plan-drop="${esc(JSON.stringify(context))}"` : ''} title="Auf ${listService()} droppen" aria-label="Droppen">${DROP_ICON}</button>`;
 $('list').addEventListener('click', async e => {
 const b = e.target.closest('.drop');
-if (!b || !auth || b.disabled) return;
+if (!b || !auth || b.disabled || undoing || bulkSaving) return;
 if (!b.dataset.sure) {
 b.dataset.sure = '1';
 b.textContent = 'Sicher?';
-setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.sure; b.textContent = 'Droppen'; } }, 4000);
+setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.sure; b.innerHTML = DROP_ICON; } }, 4000);
 return;
 }
 b.disabled = true;
 const title = rowTitle(b);
 try {
-remember([await change(Number(b.dataset.media), { status: 'DROPPED' })], `${title} gedroppt`);
+const account=auth, mediaId=Number(b.dataset.media);
+let context=null;
+try{if(planDropEnabled()&&b.dataset.planDrop)context=JSON.parse(b.dataset.planDrop);}catch{}
+context=confirmPlanDropContext(context);
+const record=await change(mediaId,{status:'DROPPED'});
+let message=title+' gedroppt';
+if(auth!==account){notice(message+' · Konto gewechselt; Guckplan unverändert.');return;}
+if(context){
+ pendingChanges.add(mediaId);syncSavingButtons();
+ try{
+  attachPlanDrop(record,context,account);
+  const result=await record.retryPlanDrop();
+  logPlanDrop(record,true);
+  message+=result.unchanged?' · Guckplan bereits Nein':' · Guckplan aktualisiert';
+ }catch(err){logPlanDrop(record,false,err.message);message+=' · Guckplan nicht bestätigt: '+err.message;}
+ finally{pendingChanges.delete(mediaId);syncSavingButtons();}
+}
+remember([record],message);
 } catch (err) {
 delete b.dataset.sure;
-b.textContent = 'Droppen';
+b.innerHTML = DROP_ICON;
 b.disabled = false;
 notice(`${title} nicht gedroppt: ${err.message}. Du kannst es nochmal versuchen.`);
 return;
 }
 load(true);
 });
+const planDropSetting=$('planDropSync');
+if(planDropSetting){
+ planDropSetting.checked=planDropEnabled();
+ planDropSetting.onchange=()=>stash.set('planDropSync',planDropSetting.checked?'1':'0');
+}
 let catchupTargets = [];
 let catchupSeasonTargets = new Map();
 let selecting = false;
@@ -665,13 +894,14 @@ const skipped = new Set();
 const markAllLabel = () => `${catchupTargets.filter(t => !skipped.has(t.mediaId)).length} ✓`;
 $('list').addEventListener('click', e => {
 const b = e.target.closest('[data-select]');
-if (!b) return;
+if (!b || !selecting) return;
 const id = Number(b.dataset.select);
 skipped.has(id) ? skipped.delete(id) : skipped.add(id);
 // A single show can have episodes split across different season groups.
 for (const button of $('list').querySelectorAll('[data-select]'))
  if (Number(button.dataset.select) === id) button.classList.toggle('done', !skipped.has(id));
-$('markAll').textContent = markAllLabel();
+const markAllBtn = $('markAll');
+if (markAllBtn) markAllBtn.textContent = markAllLabel();
 });
 $('list').addEventListener('click', e => {
 if (!e.target.closest('#cancelMark')) return;
@@ -710,6 +940,7 @@ load(true);
 // "Alle gesehen" for one catch-up season. Keep the global bulk action unchanged.
 $('list').addEventListener('click', async e => {
  const b = e.target.closest('[data-mark-season]');
+ if (b?.closest('summary')) e.preventDefault(); // the button sits in the season's heading: don't fold it
  if (!b || !auth || b.disabled || bulkSaving || pendingChanges.size ||
      view !== 'catchup' || friendList.value || !listUser() ||
      auth.name?.toLowerCase() !== listUser().toLowerCase()) return;

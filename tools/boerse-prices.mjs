@@ -8,26 +8,13 @@
 //   node tools/boerse-prices.mjs --dry-run  only print today's closes
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { PRICE, tradingWindow, berlinDay, prevDay, nextDay, groupScore, fairValue, nextClose, halted, dividendRate, isSunday } from '../boerse-core.mjs';
+import { parseCsv } from './sheet-backup.mjs';
+import { PRICE, tradingWindow, earlyFreezeDay, berlinDay, prevDay, nextDay, groupScore, fairValue, nextClose, halted, dividendRate, isSunday } from '../boerse-core.mjs';
 
 const root = new URL('../', import.meta.url);
 const path = file => fileURLToPath(new URL(file, root));
 const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
 
-export function parseCsv(text) {
-  const rows = [[]];
-  let field = '', quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) { if (c === '"' && text[i + 1] === '"') { field += '"'; i++; } else if (c === '"') quoted = false; else field += c; }
-    else if (c === '"') quoted = true;
-    else if (c === ',') { rows[rows.length - 1].push(field); field = ''; }
-    else if (c === '\n') { rows[rows.length - 1].push(field.replace(/\r$/, '')); field = ''; rows.push([]); }
-    else field += c;
-  }
-  rows[rows.length - 1].push(field);
-  return rows;
-}
 // the season's shows: rows under the header with an anime title, not hidden (dropped from the plan), up to the
 // first empty row (below it the Sheet has its counts: "Trailer Liste", the services and ",,,Amount,65")
 export function seasonShows(csv, hiddenRows = []) {
@@ -75,7 +62,8 @@ async function anilistIds(shows) {
   return ids;
 }
 
-export async function updateSeason(entry, shows, today, { media, ratings, flow = {}, troddl = new Map() }) {
+// carry: shows that go on from the season before (a 2-cour) start at their last close there instead of the listing price
+export async function updateSeason(entry, shows, today, { media, ratings, flow = {}, troddl = new Map(), freezeDay = null, carry = new Map() }) {
   const season = { days: [], shows: {}, ...entry };
   // the Sheet's "Amount" count was once read as a show ("60", "65"): such entries go
   for (const title of Object.keys(season.shows)) if (/^\d+$/.test(title)) delete season.shows[title];
@@ -84,21 +72,29 @@ export async function updateSeason(entry, shows, today, { media, ratings, flow =
   if (at < 0) season.days.push(today);
   for (const show of shows) {
     const s = season.shows[show.title] ||= { closes: [], pops: [], droppedBy: {} };
-    while (s.closes.length < index) { s.closes.push(s.closes.at(-1) ?? PRICE); s.pops.push(s.pops.at(-1) ?? 0); }
+    const listing = carry.get(show.title) ?? PRICE;
+    while (s.closes.length < index) { s.closes.push(s.closes.at(-1) ?? listing); s.pops.push(s.pops.at(-1) ?? 0); }
     const m = media.get(show.title) || {};
     const list = ratings.get(show.title) || [];
     // a drop counts as new on the day it is first seen
     for (const r of list) if (r.status === 'DROPPED' && !s.droppedBy[r.user]) s.droppedBy[r.user] = today;
     const newDrops = list.filter(r => r.status === 'DROPPED' && s.droppedBy[r.user] === today);
     const g = groupScore(list);
-    const prev = index ? s.closes[index - 1] : PRICE;
+    const prev = index ? s.closes[index - 1] : listing;
     const t = troddl.get(show.title) ?? null;
     const close = index ? nextClose({ prev, fair: fairValue({ community: m.averageScore, group: g.score, groupCount: g.count, troddl: t }),
-      popNow: m.popularity || 0, popBefore: s.pops[index - 1] || 0, trending: m.trending || 0, newDrops, seed: today + ':' + show.title, flow: flow[show.title] || 0 }) : PRICE;
+      popNow: m.popularity || 0, popBefore: s.pops[index - 1] || 0, trending: m.trending || 0, newDrops, seed: today + ':' + show.title, flow: flow[show.title] || 0 }) : listing;
     s.closes[index] = close; s.pops[index] = m.popularity || 0;
     s.closes.length = s.pops.length = index + 1;
-    // a big fall at the close halts the show for the next trading day
-    Object.assign(s, { id: m.id || s.id, score: m.averageScore ?? null, members: m.popularity ?? null, ratings: g.count, group: g.count ? Math.round(g.score) : null, troddl: t,
+    // Freeze the 3-week perception score once freezeDay (3 weeks after season start) is reached
+    const avgScore = m.averageScore ?? null;
+    const currentScore = avgScore ?? s.score ?? null;
+    const canFreeze = !freezeDay || today >= freezeDay;
+    if (canFreeze && currentScore != null && s.earlyScore == null) {
+      s.earlyScore = s.startScore = currentScore;
+      s.earlyScoreDay = s.startScoreDay = today;
+    }
+    Object.assign(s, { id: m.id || s.id, score: currentScore, members: m.popularity ?? null, ratings: g.count, group: g.count ? Math.round(g.score) : null, troddl: t,
       drops: Object.keys(s.droppedBy).length, halted: halted(close, prev) ? nextDay(today) : undefined });
     if (!s.halted) delete s.halted;
   }
@@ -126,19 +122,30 @@ async function dayFlow(season, day) {
   } catch (e) { console.log(`${season}: Nachfrage nicht verfügbar (${e.message}); Schlusskurs ohne Nachfrage.`); return {}; }
 }
 
-// The Troddlrating per show (the group's reviews, from two reviews), by AniList id → title. Same group code as
-// the demand; without it the close is computed without Troddl, as before.
+// The group's review score per show: the average of the reviews the votes helper counts (their author watched the
+// show, see hasWatched), from the first review on (the Troddlrating elsewhere on the site still needs two), by
+// AniList id → title. Same group code as the demand; without it the close is computed without Troddl, as before.
 export function troddlRatings(reviews, byId) {
   const scores = new Map();
   for (const r of reviews || []) if (byId.has(r.mediaId) && Number.isFinite(r.score)) scores.set(byId.get(r.mediaId), [...(scores.get(byId.get(r.mediaId)) || []), r.score]);
-  return new Map([...scores].filter(([, l]) => l.length >= 2).map(([t, l]) => [t, Math.round(l.reduce((a, b) => a + b, 0) / l.length)]));
+  return new Map([...scores].map(([t, l]) => [t, Math.round(l.reduce((a, b) => a + b, 0) / l.length)]));
+}
+// Who watched which show on AniList, for the votes helper: 3 episodes, or finished, rewatching or dropped. Only these
+// people's reviews move the price (the helper reads troddl-watched.json and hands out just those reviews).
+export const WATCHED_EPISODES = 3;
+export const hasWatched = r => (r.progress || 0) >= WATCHED_EPISODES || ['COMPLETED', 'REPEATING', 'DROPPED'].includes(r.status);
+export function watchedUsers(ratings, ids) {
+  const users = {};
+  for (const [title, list] of ratings) for (const r of list) if (ids.has(title) && hasWatched(r)) (users[r.user.toLowerCase()] ||= []).push(ids.get(title));
+  for (const u of Object.keys(users)) users[u] = [...new Set(users[u])].sort((a, b) => a - b);
+  return users;
 }
 async function troddlReviews() {
   try {
     const config = JSON.parse(await readFile(path('config.json'), 'utf8'));
     const api = String(config.previewVotesUrl || 'https://anime-season-preview-votes.shigeruhagano.workers.dev').replace(/\/$/, '');
     const code = process.env.GROUP_CODE || '';
-    const res = await fetch(`${api}/troddl`, { headers: { Origin: 'https://ryotsushigawa.github.io', ...(code && { 'X-Group-Code': code }) } });
+    const res = await fetch(`${api}/troddl/market`, { headers: { Origin: 'https://ryotsushigawa.github.io', ...(code && { 'X-Group-Code': code }) } });
     if (!res.ok) throw new Error('Antwort ' + res.status);
     return (await res.json()).reviews || [];
   } catch (e) { console.log(`Troddl nicht verfügbar (${e.message}); Schlusskurs ohne Troddlrating.`); return []; }
@@ -147,21 +154,27 @@ async function troddlReviews() {
 // Midnight belongs to the new calendar day; the close always belongs to the previous day.
 export const closingDay = (now = Date.now()) => prevDay(berlinDay(now));
 
+// Guckplan tabs are named in German or English; the Börse season is the German name ("Summer 2026" → "Sommer 2026")
+const GERMAN = { spring: 'Frühling', summer: 'Sommer', fall: 'Herbst', autumn: 'Herbst', fruehling: 'Frühling', frühjahr: 'Frühling' };
+const ORDER = ['Winter', 'Frühling', 'Sommer', 'Herbst'];
+const seasonBefore = season => { const [n, y] = season.split(' '), i = ORDER.indexOf(n); return i < 0 ? null : i ? ORDER[i - 1] + ' ' + y : 'Herbst ' + (Number(y) - 1); };
+const germanSeason = name => name.replace(/^(\S+)(?=\s+\d{4})/, w => GERMAN[w.toLowerCase()] || w[0].toUpperCase() + w.slice(1).toLowerCase());
 async function main() {
   const dryRun = process.argv.includes('--dry-run');
   const now = Date.now();
   // Publish the last completed trading day; never overwrite an already published close.
   const today = closingDay(now);
   const index = JSON.parse(await readFile(path('backup/sheet/index.json'), 'utf8'));
-  const tabs = index.tabs.filter(t => /^Guckplan\s+\S+\s+\d{4}$/i.test(t.name)).map(t => ({ ...t, season: t.name.replace(/^Guckplan\s+/i, '') }))
+  const tabs = index.tabs.filter(t => /^Guckplan\s+\S+\s+\d{4}$/i.test(t.name)).map(t => ({ ...t, season: germanSeason(t.name.replace(/^Guckplan\s+/i, '')) }))
     .filter(t => tradingWindow(t.season, Date.parse(today + 'T12:00:00Z'))?.open);
   let file = { seasons: {} };
   try { file = JSON.parse(await readFile(path('boerse-prices.json'), 'utf8')); } catch {}
   const profiles = JSON.parse(await readFile(path('wrapped-profiles.json'), 'utf8'));
   const accounts = [...new Set(Object.values(profiles).flat().filter(a => a?.provider === 'anilist' && /^[\w-]{2,40}$/.test(a.name)).map(a => a.name))];
   const reviews = tabs.length ? await troddlReviews() : [];
+  const watched = {};
   for (const tab of tabs) {
-    if (file.seasons[tab.season]?.days?.includes(today)) { console.log(`${tab.season}: ${today} already closed; prices stay during trading hours.`); continue; }
+    const closed = file.seasons[tab.season]?.days?.includes(today);
     const shows = seasonShows(await readFile(path('backup/sheet/' + tab.file), 'utf8'), tab.hiddenRows);
     const ids = await anilistIds(shows);
     const byId = new Map([...ids].map(([t, id]) => [id, t]));
@@ -176,14 +189,25 @@ async function main() {
         } catch (e) { console.log(`${user}: ${e.message}`); }
       }
     }
+    for (const [user, list] of Object.entries(watchedUsers(ratings, ids))) watched[user] = [...new Set([...(watched[user] || []), ...list])].sort((a, b) => a - b);
+    if (closed) { console.log(`${tab.season}: ${today} already closed; prices stay during trading hours.`); continue; }
     const flow = await dayFlow(tab.season, today);
     const troddl = troddlRatings(reviews, byId);
     if (troddl.size) console.log(`${tab.season}: Troddl ${[...troddl].map(([t, r]) => `${t} ${r}`).join(' · ')}`);
-    file.seasons[tab.season] = await updateSeason(file.seasons[tab.season], shows, today, { media, ratings, flow, troddl });
+    const before = file.seasons[seasonBefore(tab.season)]?.shows || {};
+    const carry = new Map(Object.entries(before).filter(([, x]) => x.closes?.length).map(([t, x]) => [t, x.closes.at(-1)]));
+    file.seasons[tab.season] = await updateSeason(file.seasons[tab.season], shows, today, { media, ratings, flow, troddl, freezeDay: earlyFreezeDay(tab.season), carry });
     console.log(`${tab.season} · ${today}: ` + shows.map(s => `${s.title} ${file.seasons[tab.season].shows[s.title].closes.at(-1)}`).join(' · '));
   }
   file.updated = new Date(now).toISOString();
-  if (!dryRun) await writeFile(path('boerse-prices.json'), JSON.stringify(file) + '\n');
+  if (!dryRun) await save('boerse-prices.json', file);
+  if (!dryRun && tabs.length) await save('troddl-watched.json', { about: 'Written by tools/boerse-prices.mjs, read by the votes helper', updated: file.updated, users: watched });
+}
+// A new "updated" time alone is no change: otherwise every run commits (GitHub flagged the repo for too many commits)
+export const onlyTimeChanged = (old, data) => !!old && JSON.stringify({ ...old, updated: data.updated }) === JSON.stringify(data);
+async function save(name, data) {
+  let old; try { old = JSON.parse(await readFile(path(name), 'utf8')); } catch {}
+  if (!onlyTimeChanged(old, data)) await writeFile(path(name), JSON.stringify(data) + '\n');
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
 

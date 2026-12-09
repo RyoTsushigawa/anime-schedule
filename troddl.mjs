@@ -251,10 +251,11 @@ $('troddlForm').onsubmit = async e => {
   e.preventDefault();
   $('troddlSave').disabled = true; $('troddlFormMsg').textContent = 'Wird veröffentlicht …';
   try {
-    await call('/troddl/review', { person: person(), ...editing, score: Number($('troddlScore').value), text: $('troddlText').value }, person());
+    const saved = await call('/troddl/review', { person: person(), ...editing, score: Number($('troddlScore').value), text: $('troddlText').value }, person());
     try { localStorage.removeItem(draftKey()); } catch {}
     location.hash = 'm=' + editing.mediaId;
     $('troddlDlg').close(); await load();
+    if (saved?.earned > 0) $('troddlStatus').textContent = `Review veröffentlicht · +${saved.earned} Taler für dein Börsenkonto!`;
   } catch (err) { $('troddlFormMsg').textContent = notSaved(err, 'Nicht veröffentlicht'); check(false); }
 };
 $('troddlWrite').onclick = () => openWriter();

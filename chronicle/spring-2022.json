@@ -1,0 +1,1129 @@
+{
+ "key": "spring-2022",
+ "name": "Frühling 2022",
+ "start": "2022-04-01",
+ "end": "2022-07-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Spring 2022",
+  "gid": "2084334995",
+  "people": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei (feat Rene)",
+   "Ceddl",
+   "Terra",
+   "Blue"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Ya Boy Kongming!",
+    "alt": "Paripi Koumei",
+    "start": "31.3",
+    "time": "16:00",
+    "platform": "HiDive",
+    "e": [
+     "YES",
+     "Yes",
+     "try",
+     "Ja",
+     "yeah",
+     "nice",
+     "FUCK YOU PA! Yes",
+     "Ya",
+     "/"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "try",
+     "yes",
+     "yes",
+     "other",
+     "other",
+     "yes",
+     "other"
+    ]
+   },
+   {
+    "title": "The Executioner and Her Way of Life",
+    "alt": "Shokei Shoujo no Virgin Road",
+    "start": "1.4",
+    "time": "17:30",
+    "platform": "HiDive",
+    "e": [
+     "Nope",
+     "Try",
+     "???",
+     "¿¿¿",
+     "???",
+     "try",
+     "Test",
+     "No",
+     "nope"
+    ],
+    "m": [
+     "no",
+     "try",
+     "other",
+     "other",
+     "other",
+     "try",
+     "try",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Science Fell in Love, So I Tried to Prove it. r=1-sinθ",
+    "alt": "Rikei ga Koi ni Ochita no de Shoumei Shite Mita. r=1-sinθ (heart)",
+    "start": "1.4",
+    "time": "18:30",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "no",
+     "no",
+     "",
+     "no",
+     "no",
+     "Yes",
+     "Yes",
+     "nope"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "blank",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "Aharen Is Indecipherable",
+    "alt": "Aharen-san wa Hakarenai",
+    "start": "1.4",
+    "time": "19:25",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "No",
+     "gekauft",
+     "Yes",
+     "no",
+     "yeah",
+     "Ja, Okay",
+     "yes",
+     "ne"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "other",
+     "yes",
+     "no",
+     "yes",
+     "other",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "Love All Play",
+    "start": "2.4",
+    "time": "10:30",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "No",
+     "Nein",
+     "3 Eps",
+     "no",
+     "yo",
+     "SPORT JAAAA",
+     "No",
+     "Si"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "other",
+     "no",
+     "yes",
+     "other",
+     "no",
+     "yes"
+    ]
+   },
+   {
+    "title": "Nijigasaki Season 2",
+    "alt": "Love Live! Nijigasaki Gakuen School Idol Doukoukai 2nd Season",
+    "start": "2.4",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "Jo",
+     "LESS GOOOO",
+     "Aye",
+     "no",
+     "ne",
+     "Nooo",
+     "Hype",
+     "ne"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "other",
+     "no"
+    ]
+   },
+   {
+    "title": "Fanfare of Adolescence",
+    "alt": "Gunjou no Fanfare",
+    "start": "2.4",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Nope",
+     "Muss ich noch mehr sagen?",
+     "sad belly noises",
+     "Jawano",
+     "try?",
+     "try",
+     "Lasagne! Also Ja!",
+     "Hyped since 2021",
+     "Si"
+    ],
+    "m": [
+     "no",
+     "other",
+     "other",
+     "other",
+     "try",
+     "try",
+     "other",
+     "other",
+     "yes"
+    ]
+   },
+   {
+    "title": "Trapped in a Dating Sim: The World of Otome Games is Tough for Mobs",
+    "alt": "Otome Game Sekai wa Mob ni Kibishii Sekai desu",
+    "start": "3.4",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "Try",
+     "schaise muss schauen",
+     "Ich pro🍺",
+     "try?",
+     "try",
+     "Jap! Kauf ich",
+     "Wieso klingt\nder gut",
+     "nope"
+    ],
+    "m": [
+     "yes",
+     "try",
+     "other",
+     "other",
+     "try",
+     "try",
+     "other",
+     "other",
+     "no"
+    ]
+   },
+   {
+    "title": "BLACK★★ROCK SHOOTER: DAWN FALL",
+    "start": "3.4",
+    "time": "16:00",
+    "platform": "P",
+    "e": [
+     "Nope",
+     "On-Hold",
+     "erste folge",
+     "Let's nooooooooo",
+     "naah",
+     "no",
+     "nope",
+     "No",
+     "nope"
+    ],
+    "m": [
+     "no",
+     "other",
+     "other",
+     "other",
+     "other",
+     "no",
+     "no",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Healer Girl",
+    "start": "4.4",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "tell if gud",
+     "tell if gud",
+     "Try",
+     "nah",
+     "try",
+     "Muss nicht wirklich sein...",
+     "Yes",
+     "ne"
+    ],
+    "m": [
+     "yes",
+     "other",
+     "other",
+     "try",
+     "no",
+     "try",
+     "other",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "I'm Quitting Heroing",
+    "alt": "Yuusha, Yamemasu",
+    "start": "5.4",
+    "time": "15:30",
+    "platform": "Prime",
+    "e": [
+     "Muss das sein Ryo?",
+     "Try",
+     "yes",
+     "Nee",
+     "nah",
+     "try",
+     "nope",
+     "No",
+     "nope"
+    ],
+    "m": [
+     "other",
+     "try",
+     "yes",
+     "no",
+     "no",
+     "try",
+     "no",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "BIRDIE WING -Golf Girls' Story-",
+    "start": "5.4",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "YES",
+     "no",
+     "ja scheiße",
+     "Nee denke",
+     "nah",
+     "yes",
+     "Spooooooooooorts!",
+     "YES",
+     "Absolut!"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "other",
+     "other",
+     "no",
+     "yes",
+     "other",
+     "yes",
+     "other"
+    ]
+   },
+   {
+    "title": "Tomodachi Game",
+    "start": "5.4",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "???????",
+     "try",
+     "Danganronpa auf wish bestellt",
+     "Neien",
+     "yeah!",
+     "1ep",
+     "Paaaaaass",
+     "try",
+     "Si"
+    ],
+    "m": [
+     "other",
+     "try",
+     "other",
+     "other",
+     "yes",
+     "other",
+     "other",
+     "try",
+     "yes"
+    ]
+   },
+   {
+    "title": "The Greatest Demon Lord Is Reborn as a Typical Nobody",
+    "alt": "Shijou Saikyou no Daimaou, Murabito A ni Tensei suru",
+    "start": "6.4",
+    "time": "14:00",
+    "platform": "C",
+    "e": [
+     "Nah",
+     "no",
+     "Rei?",
+     "Absolut nicht",
+     "bah",
+     "belly?(?)",
+     "try",
+     "NO",
+     "ne"
+    ],
+    "m": [
+     "no",
+     "no",
+     "other",
+     "other",
+     "other",
+     "other",
+     "try",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "RPG Real Estate",
+    "alt": "RPG Fudousan",
+    "start": "6.4",
+    "time": "14:30",
+    "platform": "C",
+    "e": [
+     "Test",
+     "no",
+     "nee",
+     "Nein.",
+     "nah",
+     "try",
+     "Nein",
+     "No",
+     "ne"
+    ],
+    "m": [
+     "try",
+     "no",
+     "no",
+     "no",
+     "no",
+     "try",
+     "no",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "The Rising of the Shield Hero Season 2",
+    "alt": "Tate no Yuusha no Nariagari Season 2",
+    "start": "6.4",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "Jo",
+     "Yes",
+     "",
+     "no",
+     "yes",
+     "nope",
+     "No",
+     "/"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "blank",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "other"
+    ]
+   },
+   {
+    "title": "Deaimon",
+    "start": "6.4",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Test",
+     "tell if gud",
+     "try",
+     "Jap :3",
+     "try",
+     "try",
+     "yes",
+     "try",
+     "ne"
+    ],
+    "m": [
+     "try",
+     "other",
+     "try",
+     "other",
+     "try",
+     "try",
+     "yes",
+     "try",
+     "no"
+    ]
+   },
+   {
+    "title": "Komi Can't Communicate Season 2",
+    "alt": "Komi-san wa, Comyushou desu. 2nd Season",
+    "start": "6.4",
+    "time": "17:00",
+    "platform": "N",
+    "e": [
+     "Yes",
+     "Jo",
+     "saaafe",
+     "YOOOOOOOO",
+     "I guess yeah",
+     "not yet",
+     "In Komi we Trust!",
+     "Yes",
+     "/"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "other",
+     "other",
+     "other",
+     "other",
+     "other",
+     "yes",
+     "other"
+    ]
+   },
+   {
+    "title": "Ms. Corporate Slave Wants to be Healed by a Loli Spirit",
+    "alt": "Shachiku-san wa Youjo Yuurei ni Iyasaretai.",
+    "start": "7.4",
+    "time": "14:00",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "no",
+     "Did one say...Loli?",
+     "Naja, nicht so Bock. Sagt bescheid wie ist",
+     "god no",
+     "try",
+     "Fuck, she's adorable",
+     "Hell no",
+     "ne"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "other",
+     "other",
+     "other",
+     "try",
+     "other",
+     "other",
+     "no"
+    ]
+   },
+   {
+    "title": "To Become a Real Heroine! The Unpopular Girl and the Secret Task",
+    "alt": "Heroine Tarumono! Kiraware Heroine to Naisho no Oshigoto",
+    "start": "7.4",
+    "time": "15:30",
+    "platform": "C",
+    "e": [
+     "Test",
+     "tell if gud",
+     "INORI MINASEEE",
+     "Test, denke?",
+     "nah",
+     "yes",
+     "Test",
+     "try",
+     "ne"
+    ],
+    "m": [
+     "try",
+     "other",
+     "other",
+     "other",
+     "no",
+     "yes",
+     "try",
+     "try",
+     "no"
+    ]
+   },
+   {
+    "title": "Skeleton Knight in Another World",
+    "alt": "Gaikotsu Kishi-sama, Tadaima Isekai e Odekakechuu",
+    "start": "7.4",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Nope",
+     "try",
+     "Rei?",
+     "Try",
+     "nah",
+     "belly?(?)",
+     "Nope",
+     "Yes",
+     ""
+    ],
+    "m": [
+     "no",
+     "try",
+     "other",
+     "try",
+     "no",
+     "other",
+     "no",
+     "yes",
+     "blank"
+    ]
+   },
+   {
+    "title": "The Demon Girl Next Door 2",
+    "alt": "Machikado Mazoku 2-Chome",
+    "start": "7.4",
+    "time": "18:28",
+    "platform": "HiDive",
+    "e": [
+     "Yes",
+     "no",
+     "no",
+     "",
+     "no",
+     "ne",
+     "nope",
+     "no",
+     "ne"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "blank",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "The Dawn of the Witch",
+    "alt": "Mahoutsukai Reimeiki",
+    "start": "7.4",
+    "time": "18:58",
+    "platform": "C",
+    "e": [
+     "Nope",
+     "try",
+     "try",
+     "Ich... Uuhmm...",
+     "idk",
+     "try",
+     "The lion, the witch, and the audacity of that bitch!",
+     "no",
+     "ne"
+    ],
+    "m": [
+     "no",
+     "try",
+     "try",
+     "other",
+     "other",
+     "try",
+     "other",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Love After World Domination",
+    "alt": "Koi wa Sekai Seifuku no Ato de",
+    "start": "8.4",
+    "time": "14:30",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "try",
+     "tell if gud",
+     "Ich bin horny und ich bin stolz!",
+     "what is happening - try",
+     "ja",
+     "let's give it a try",
+     "try",
+     "ne"
+    ],
+    "m": [
+     "yes",
+     "try",
+     "other",
+     "other",
+     "other",
+     "yes",
+     "other",
+     "try",
+     "no"
+    ]
+   },
+   {
+    "title": "Dance Dance Danseur",
+    "start": "8.4",
+    "time": "18:25",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "no",
+     "ne",
+     "Aufi gehts.",
+     "nah",
+     "try",
+     "Ryo, Dran! Drauf! DRÜBER!",
+     "maybe",
+     "si"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "other",
+     "no",
+     "try",
+     "other",
+     "maybe",
+     "yes"
+    ]
+   },
+   {
+    "title": "Kaguya-sama: Love Is War -Ultra Romantic-",
+    "alt": "Kaguya-sama wa Kokurasetai -Ultra Romantic-",
+    "start": "8.4",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "Jo",
+     "yea",
+     "JOOOOOOOOOOOOO!!!!!!!!!!!",
+     "if I am caught up",
+     "no",
+     "muss erstmal die andere kaguya sachen gucken lol",
+     "Hell yes",
+     "/"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "other",
+     "yes",
+     "other",
+     "no",
+     "other",
+     "other",
+     "other"
+    ]
+   },
+   {
+    "title": "AOASHI",
+    "start": "9.4",
+    "time": "11:25",
+    "platform": "C",
+    "e": [
+     "Try",
+     "Yes",
+     "no",
+     "Urgh Fusbal, aber try",
+     "nah",
+     "Absolutely bc good manga",
+     "Fucking YES",
+     "wenn ich Zeit\nhabe",
+     "si"
+    ],
+    "m": [
+     "try",
+     "yes",
+     "no",
+     "other",
+     "no",
+     "other",
+     "other",
+     "other",
+     "yes"
+    ]
+   },
+   {
+    "title": "SPY x FAMILY",
+    "start": "9.4",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "Jo",
+     "ok fuck yes",
+     "Ja.",
+     "yeah!",
+     "yes",
+     "yes",
+     "Yes",
+     "/"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "other",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "other"
+    ]
+   },
+   {
+    "title": "Kingdom Season 4",
+    "start": "9.4",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Nope",
+     "YEEEEEEEES",
+     "GOD BLESSED US",
+     "",
+     "no",
+     "ne",
+     "no",
+     "Hell Yes",
+     "Definitiv!"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "other",
+     "blank",
+     "no",
+     "no",
+     "no",
+     "other",
+     "other"
+    ]
+   },
+   {
+    "title": "Shikimori's Not Just a Cutie",
+    "alt": "Kawaii dake ja Nai Shikimori-san",
+    "start": "9.4",
+    "time": "19:00",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "Yes",
+     "ja safe lol",
+     "YES! YES! YES! YES!",
+     "try?",
+     "JA",
+     "YES",
+     "YES!!!!!!!!!!!",
+     "/"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "other",
+     "other",
+     "try",
+     "yes",
+     "yes",
+     "yes",
+     "other"
+    ]
+   },
+   {
+    "title": "In the Heart of Kunoichi Tsubaki",
+    "alt": "Kunoichi Tsubaki no Mune no Uchi",
+    "start": "9.4",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "no",
+     "spontan",
+     "nope.",
+     "nah",
+     "Yes",
+     "pass",
+     "Ney",
+     "ne"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "other",
+     "other",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Don't Hurt Me, My Healer!",
+    "alt": "Kono Healer, Mendokusai",
+    "start": "10.4",
+    "time": "14:00",
+    "platform": "C",
+    "e": [
+     "Nope",
+     "No",
+     "Agupon",
+     "Nope",
+     "no",
+     "try",
+     "Lass stecken",
+     "No",
+     "ne"
+    ],
+    "m": [
+     "no",
+     "no",
+     "other",
+     "no",
+     "no",
+     "try",
+     "other",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Ascendance of a Bookworm Part 3",
+    "alt": "Honzuki no Gekokujou: Shisho ni Naru Tame ni wa Shudan wo Erandeiraremasen 3",
+    "start": "11.4",
+    "time": "19:29",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "Maybe",
+     "",
+     "",
+     "no",
+     "no",
+     "nope",
+     "",
+     "ne"
+    ],
+    "m": [
+     "yes",
+     "maybe",
+     "blank",
+     "blank",
+     "no",
+     "no",
+     "no",
+     "blank",
+     "no"
+    ]
+   },
+   {
+    "title": "ONIPAN!",
+    "start": "11.4",
+    "time": "00:05",
+    "platform": "P",
+    "e": [
+     "???????",
+     "tell if gud",
+     "Yes",
+     "MariSUS",
+     "nah",
+     "tell me",
+     "Nope",
+     "try",
+     "ne"
+    ],
+    "m": [
+     "other",
+     "other",
+     "yes",
+     "other",
+     "no",
+     "other",
+     "no",
+     "try",
+     "no"
+    ]
+   },
+   {
+    "title": "Summer Time Rendering",
+    "start": "14.4",
+    "time": "04:24",
+    "platform": "D+ (P)",
+    "e": [
+     "Try",
+     "Yes",
+     "gekauft",
+     "Ja",
+     "try",
+     "ja",
+     "frag mich bei ep 1 noch mal",
+     "3 episodes",
+     "/"
+    ],
+    "m": [
+     "try",
+     "yes",
+     "other",
+     "yes",
+     "try",
+     "yes",
+     "other",
+     "other",
+     "other"
+    ]
+   },
+   {
+    "title": "A Couple of Cuckoos",
+    "alt": "Kakkou no Iinazuke",
+    "start": "23.4",
+    "time": "18:30",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "no",
+     "tell if gud",
+     "¿? Sagt ob gud",
+     "no",
+     "test",
+     "try",
+     "why did I type no",
+     "ne"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "other",
+     "other",
+     "no",
+     "try",
+     "try",
+     "other",
+     "no"
+    ]
+   },
+   {
+    "title": "high school girl & the magic notebook",
+    "alt": "Jyoshikousei to Mahou no Note",
+    "start": "TBA.4",
+    "platform": "No Trailer yet (09.03)",
+    "e": [
+     "???????",
+     "",
+     "",
+     "",
+     "nah",
+     "ne",
+     "dunno man",
+     "ne",
+     "ne"
+    ],
+    "m": [
+     "other",
+     "blank",
+     "blank",
+     "blank",
+     "no",
+     "no",
+     "other",
+     "no",
+     "no"
+    ]
+   }
+  ],
+  "header": [
+   "Uhrzeit",
+   "Crunch/Pirat",
+   "Anime Titel",
+   "Anime Titel JP",
+   "Tag für Start",
+   "MaRyo",
+   "Dropped",
+   "Marius",
+   "Dropped",
+   "Belly",
+   "Dropped",
+   "Dennis",
+   "Dropped",
+   "Bene",
+   "Dropped",
+   "Rei (feat Rene)",
+   "Dropped",
+   "Ceddl",
+   "Dropped",
+   "Terra",
+   "Dropped",
+   "Blue"
+  ],
+  "source": "list",
+  "timed": true,
+  "who": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl",
+   "Terra",
+   "Blue"
+  ]
+ },
+ "catalog": null,
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03Z",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}

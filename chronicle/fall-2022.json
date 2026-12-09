@@ -1,0 +1,1723 @@
+{
+ "key": "fall-2022",
+ "name": "Herbst 2022",
+ "start": "2022-10-01",
+ "end": "2023-01-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Fall 2022",
+  "gid": "34174128",
+  "people": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl",
+   "Terra",
+   "Blue"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Reincarnated as a Sword",
+    "alt": "Tensei Shitara Ken Deshita",
+    "start": "28.9",
+    "e": [
+     "JA",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "My Master has no Tail",
+    "alt": "Uchi no Shishou wa Shippo ga Nai",
+    "start": "30.9",
+    "platform": "HiDive",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "yes"
+    ]
+   },
+   {
+    "title": "My Hero S6",
+    "alt": "Boku no Hero Academia 6th Season",
+    "start": "1.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "yes"
+    ]
+   },
+   {
+    "title": "I've somehow gotten stronger when I improved my Farm-ralated skills",
+    "alt": "Noumin Kanren no Skill Bakka Agetetara Nazeka Tsuyoku Natta.",
+    "start": "1.10",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "SPY X FAMILY",
+    "alt": "Spy x Family",
+    "start": "1.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes"
+    ]
+   },
+   {
+    "title": "Raven of the Inner Palace",
+    "alt": "Kokyu no Karasu",
+    "start": "1.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes"
+    ]
+   },
+   {
+    "title": "I'm the Villainess, So I'm taming the final Boss",
+    "alt": "Akuyaku Reijou nano de Last Boss wo Kattemimashita",
+    "start": "1.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Housing Complex C",
+    "alt": "C Danchi",
+    "start": "2.10",
+    "platform": "4 Episoden",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "Beast Tamer",
+    "alt": "Yuusha Party wo Tsuihou Sareta Beast Tamer, Saikyoushu no Nekomimi Shoujo to Deau",
+    "start": "2.10",
+    "platform": "C",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "Mobile Suit Gundam the Witch from Mercury",
+    "alt": "Mobile Suit Gundam: Suisei no Majo",
+    "start": "2.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "yes"
+    ]
+   },
+   {
+    "title": "Pop Team Epic 2",
+    "alt": "Pop Team Epic 2nd Season",
+    "start": "2.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Golden Kamuy 4",
+    "alt": "Golden Kamuy",
+    "start": "3.10",
+    "platform": "c",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Management of novice Alchemist",
+    "alt": "Shinmai Renkinjutsushi no Tenpo Keiei",
+    "start": "3.10",
+    "platform": "HiDive",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Shinobi no Ittoki",
+    "alt": "SHinobi no Ittoki",
+    "start": "4.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "Conan mit Rem",
+    "start": "4.10",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes"
+    ]
+   },
+   {
+    "title": "Encouragement of Climb 4",
+    "alt": "Yama no Susume: Next Summit",
+    "start": "5.10",
+    "platform": "HiDive",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Futoku no Guild",
+    "start": "5.10",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "The Eminence in Shadow",
+    "alt": "Kage no Jitsuryokusha ni Naritakute!",
+    "start": "5.10",
+    "platform": "HiDive",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "yes"
+    ]
+   },
+   {
+    "title": "Do it Yourself!!",
+    "alt": "Do it yourself!!",
+    "start": "6.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "Mob Psycho 3",
+    "alt": "Mob Psycho 100 III",
+    "start": "6.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "Muv Luv Alternative 2",
+    "alt": "Muv-Luv Alternative 2",
+    "start": "6.10",
+    "platform": "C",
+    "e": [
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Bibliophile Princess",
+    "alt": "Mushikaburi-hime",
+    "start": "6.10",
+    "platform": "HiDive",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "Akiba Maid War",
+    "alt": "Akiba Maid Sensou",
+    "start": "7.10",
+    "platform": "HiDive",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "yes"
+    ]
+   },
+   {
+    "title": "Iruma Kun 3",
+    "alt": "Mairimashita! Iruma Kun 3",
+    "start": "8.10",
+    "platform": "C",
+    "e": [
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes"
+    ]
+   },
+   {
+    "title": "Yowamushi Pedal Limit Break",
+    "start": "9.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "BLUELOCK",
+    "start": "9.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "Bocchi the Rock",
+    "alt": "BOCCHI THE ROCK!",
+    "start": "9.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "More Than a Married Couple, But Not Lovers",
+    "alt": "Fuufu Ijou, Koibito Miman.",
+    "start": "9.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "yes"
+    ]
+   },
+   {
+    "title": "BLEACH: Thousand Year Blood War",
+    "alt": "BLEACH: Sennen Kessen-hen",
+    "start": "11.10",
+    "platform": "D+",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes"
+    ]
+   },
+   {
+    "title": "Chainsaw Man",
+    "start": "12.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "Love Flops",
+    "alt": "Renai Flops",
+    "start": "12.10",
+    "platform": "HiDive",
+    "e": [
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "Aru Asa Dummy Head Mic ni Natteita Ore-kun no Jinsei",
+    "start": "13.10",
+    "platform": "Short",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "URUSEI YATSURA",
+    "alt": "URUSEI YATSURA (2022)",
+    "start": "14.10",
+    "platform": "HiDive",
+    "e": [
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes"
+    ]
+   },
+   {
+    "title": "The Little Lies we all tell",
+    "alt": "4-nin wa Sorezore Uso wo Tsuku",
+    "start": "16.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no"
+    ]
+   },
+   {
+    "title": "To your Eternity 2",
+    "alt": "Fumetsu no Anata e Season 2",
+    "start": "23.10",
+    "platform": "C",
+    "e": [
+     "TRUE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "FALSE",
+     "TRUE",
+     "TRUE",
+     "TRUE",
+     "FALSE"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no"
+    ]
+   }
+  ],
+  "header": [
+   "Crunch/Pirat",
+   "Anime Titel",
+   "Anime Titel JP",
+   "Air Date",
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl",
+   "Terra",
+   "Blue"
+  ],
+  "source": "plan",
+  "timed": false,
+  "who": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl",
+   "Terra",
+   "Blue"
+  ]
+ },
+ "catalog": {
+  "tab": "Liste Fall 2022",
+  "gid": "972874609",
+  "people": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl",
+   "Terra",
+   "Blue"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "KanColle: Itsuka Ano Umi de",
+    "weekday": "mo",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "BLEACH: Sennen Kessen-hen",
+    "weekday": "mo",
+    "time": "18:00",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Uzaki-chan wa Asobitai! ω",
+    "weekday": "mi",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "VAZZROCK THE ANIMATION",
+    "weekday": "do",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Chainsaw Man",
+    "weekday": "di",
+    "time": "18:00",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja"
+    ]
+   },
+   {
+    "title": "IDOLiSH7: Third BEAT! Part 2",
+    "weekday": "sa",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Bocchi the Rock!",
+    "weekday": "sa",
+    "time": "18:30",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kage no Jitsuryokusha ni Naritakute!",
+    "weekday": "fr",
+    "time": "18:00",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Yama no Susume: Next Summit",
+    "weekday": "di",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Do It Yourself!!",
+    "weekday": "fr",
+    "time": "18:00",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Seiken Densetsu: Legend of Mana - The Teardrop Crystal",
+    "weekday": "do",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Uchi no Shishou wa Shippo ga Nai",
+    "weekday": "fr",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Blue Lock",
+    "weekday": "sa",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Fumetsu no Anata e Season 2",
+    "weekday": "so",
+    "time": "14:30",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Mairimashita! Iruma-kun 3",
+    "weekday": "mo",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Kidou Senshi Gundam: Suisei no Majo",
+    "weekday": "so",
+    "time": "11:30",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Shinmai Renkinjutsushi no Tenpo Keiei",
+    "weekday": "mi",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Tensei Shitara Ken Deshita",
+    "weekday": "fr",
+    "time": "18:00",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Boku no Hero Academia 6",
+    "weekday": "sa",
+    "time": "11:30",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Akuyaku Reijou nano de Last Boss wo Kattemimashita",
+    "weekday": "sa",
+    "time": "16:00",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Mob Psycho 100 III",
+    "weekday": "do",
+    "time": "18:00",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Arknights: Reimei Zensou",
+    "weekday": "di",
+    "time": "18:00",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Fuufu Ijou, Koibito Miman.",
+    "weekday": "so",
+    "time": "16:00",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Golden Kamuy 4th Season",
+    "weekday": "mo",
+    "time": "17:00",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Yowamushi Pedal: LIMIT BREAK",
+    "weekday": "do",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Megaton-kyuu Musashi Season 2",
+    "weekday": "fr",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Koukyuu no Karasu",
+    "weekday": "sa",
+    "time": "18:00",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "SPY×FAMILY Part 2",
+    "weekday": "sa",
+    "time": "17:30",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Muv-Luv Alternative 2nd Season",
+    "weekday": "mi",
+    "time": "17:30",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Poputepipikku 2",
+    "weekday": "di",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Urusei Yatsura (2022)",
+    "weekday": "fr",
+    "time": "17:00",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Mushikaburi-hime",
+    "weekday": "do",
+    "time": "15:30",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Shinobi no Ittoki",
+    "weekday": "fr",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Noumin Kanren no Skill Bakka Agetetara Naze ka Tsuyoku Natta.",
+    "weekday": "sa",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Futoku no Guild",
+    "weekday": "fr",
+    "time": "18:30",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "C Danchi",
+    "weekday": "mo",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Renai Flops",
+    "weekday": "fr",
+    "time": "19:00",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "4-nin wa Sorezore Uso wo Tsuku",
+    "weekday": "di",
+    "time": "18:00",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Yuusha Party wo Tsuihou Sareta Beast Tamer, Saikyoushu no Nekomimi Shoujo to Deau",
+    "weekday": "mo",
+    "time": "18:00",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Akiba Meido Sensou",
+    "weekday": "do",
+    "time": "18:00",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Human Bug Daigaku",
+    "weekday": "mi",
+    "time": "16:00",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Berserk: Ougon Jidai-hen - MEMORIAL EDITION",
+    "weekday": "mi",
+    "time": "17:00",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja"
+    ]
+   }
+  ],
+  "header": [
+   "Cover Image",
+   "Anime Titel",
+   "My Anime List ID",
+   "Beschreibung",
+   "Genres",
+   "Studios",
+   "Wochentag",
+   "Uhrzeit",
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Dennis",
+   "Bene",
+   "Rei",
+   "Ceddl",
+   "Terra",
+   "Blue"
+  ],
+  "timed": true
+ },
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03Z",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}

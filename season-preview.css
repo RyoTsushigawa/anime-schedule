@@ -9,20 +9,13 @@
 .preview-page :is(button, select) { cursor: pointer; }
 .preview-page :is(button, select):disabled { opacity: .52; cursor: not-allowed; }
 
-/* Shared top navigation */
-.preview-header { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--line); background: color-mix(in srgb,var(--bg) 90%,transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); padding: 11px 20px; }
-.preview-header-inner { width: min(100%,1040px); margin: auto; display: flex; gap: 14px; align-items: center; }
-.preview-header .logo { width: 32px; height: 32px; flex: none; border-radius: 9px; }
-.preview-view-tabs { max-width: 100%; flex: none; min-width: 0; }
-.preview-view-tabs .view-tab { min-height: 34px; white-space: nowrap; font-size: 12px; padding: 7px 13px; line-height: 1.3; }
-.preview-view-tabs .view-tab:hover:not([aria-current="page"]) { background: color-mix(in srgb,var(--accent) 10%,transparent); color: var(--text); }
 
 /* Page header */
-.preview-shell { width: min(100%,1040px); margin: 0 auto; padding: 25px 20px 45px; }
+.preview-shell { width: min(100%,1032px); margin: 0 auto; padding: 25px 16px 45px; }
 .preview-hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 18px; margin: 2px 0 20px; }
 .preview-hero > div:first-child { min-width: 0; flex: 1 1 340px; }
-.preview-kicker { display: block; color: var(--accent); text-transform: uppercase; letter-spacing: .11em; font-weight: 750; font-size: 10px; margin-bottom: 6px; }
-.preview-hero h1 { font-size: clamp(25px,3.5vw,34px); font-weight: 750; letter-spacing: -.035em; line-height: 1.12; margin: 0 0 7px; }
+.preview-kicker { display: block; color: var(--accent); text-transform: uppercase; letter-spacing: .15em; font-weight: 700; font-size: 11px; margin-bottom: 6px; }
+.preview-hero h1 { font-size: clamp(28px,4vw,46px); letter-spacing: -.04em; line-height: 1.08; margin: 0 0 7px; }
 .preview-hero p { max-width: 570px; margin: 0; color: var(--muted); font-size: 13px; }
 .preview-actions { display: flex; gap: 9px; align-items: end; flex-wrap: wrap; justify-content: flex-end; }
 .preview-actions label { font-size: 12px; color: var(--muted); font-weight: 600; display: grid; gap: 5px; }
@@ -74,7 +67,6 @@
 .preview-empty { border: 1px dashed var(--line); border-radius: 12px; padding: 26px 16px; text-align: center; color: var(--muted); font-size: 13px; }
 
 @media (max-width: 720px) {
- .preview-header { padding: 10px 14px; }
  .preview-shell { padding: 18px 14px 35px; }
  .preview-hero { align-items: stretch; gap: 13px; }
  .preview-actions { justify-content: flex-start; }
@@ -87,10 +79,6 @@
  .preview-item h2 { font-size: 16px; }
 }
 @media (max-width: 480px) {
- .preview-header-inner { gap: 8px; }
- .preview-header .logo { display: none; }
- .preview-view-tabs { width: 100%; }
- .preview-view-tabs .view-tab { flex: 1; min-height: 36px; padding: 7px 10px; }
  .preview-hero h1 { font-size: 28px; }
  .preview-actions { width: 100%; }
  .preview-actions label { flex: 1 1 100%; }

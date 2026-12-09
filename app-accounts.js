@@ -7,7 +7,7 @@ const listLoadedAt = new Map();
    const linked=new Set(accounts.filter(a=>a?.token && (a.provider||'anilist')==='anilist' && a.name)
      .map(a=>a.name.toLowerCase()));
    for(const key of Object.keys(localStorage))
-     if(key.startsWith('list:') && !linked.has(key.slice(5))) localStorage.removeItem(key);
+     if(key.startsWith('list:') && !linked.has(key.slice(5))) { try { localStorage.removeItem(key); } catch {} }
  } catch {}
 
 let catchupSnapshot = null;
@@ -192,7 +192,7 @@ if (pendingChanges.size || bulkSaving || undoing) { notice('Bitte warte, bis die
 auth = account;
 myProgress.clear();
 $('catchupCount').hidden = true; $('catchupCount').textContent = ''; catchupMinutes = 0;
-knownEntries.clear(); notOnList.clear(); toScore = []; planShowsCache.time = 0; selecting = false; $('markAllStart').hidden = true;
+knownEntries.clear(); notOnList.clear(); toScore = []; watchingShows = []; setScoreNav(); planShowsCache.time = 0; selecting = false; $('markAllStart').hidden = true;
 saveAccounts();
 if (auth?.name) {
 $('anilistUser').value = auth.name;
@@ -227,11 +227,15 @@ const loginEnds = account => account?.expires ? new Date(account.expires) : null
 const loginEndingSoon = account => !!account?.expires && account.expires - Date.now() < LOGIN_SOON_MS;
 const loginDate = date => new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short', ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) }).format(date);
 const PERSON_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
-// Gegner-Scout: only in the menu while Rei's AniList account is connected in this browser
+// Gegner-Scout: only in the menu while Rei's or Ryo's account is connected in this browser
 function updateScoutLink() {
-const own = new Set((profileList.Rei || []).filter(a => a?.provider === 'anilist' && a.name).map(a => a.name.toLowerCase()));
+const reiNames = new Set((profileList.Rei || []).filter(a => a?.provider === 'anilist' && a.name).map(a => a.name.toLowerCase()));
 const link = $('scoutLink');
-if (link) link.hidden = !accounts.some(a => a.provider !== 'mal' && a.token && own.has(String(a.name || '').toLowerCase()));
+if (link) link.hidden = !accounts.some(a => {
+  if (!a.token) return false;
+  const name = String(a.name || '').toLowerCase();
+  return name === 'ryotsushigawa' || (a.provider !== 'mal' && reiNames.has(name));
+});
 }
 function updateConnect() {
 updateFriendOptions();
@@ -255,7 +259,8 @@ const provider = account.provider === 'mal' ? 'MAL' : 'AniList';
 const name = document.createElement('span'); name.className = 'account-name'; name.textContent = account.name || 'Konto';
 const badge = document.createElement('span'); badge.className = 'provider-badge'; badge.textContent = provider;
 b.append(avatarOf(account, 'avatar'), name, badge);
-b.title = `${provider}: ${account.name || 'Konto'}${loginEnds(account) ? ` · Login bis ${loginDate(loginEnds(account))}` : ''}`;
+const linked = AccountLinks.get(account.provider || 'anilist', account.name);
+b.title = `${provider}: ${account.name || 'Konto'}${linked ? ` · Verknüpft mit ${linked.provider === 'mal' ? 'MAL' : 'AniList'} ${linked.name} (dieser Browser)` : ''}${loginEnds(account) ? ` · Login bis ${loginDate(loginEnds(account))}` : ''}`;
 b.setAttribute('aria-label', b.title);
 } else b.append(text);
 if (label) { b.setAttribute('aria-label', label); b.title = label; }
@@ -313,10 +318,21 @@ const allFeatureIds = () => SITE_FEATURES.flatMap(([, items]) => items.map(featu
 let seenFeatures = new Set(stash.json(SEEN_FEATURES, null) || []);
 if (!stash.get(SEEN_FEATURES)) { seenFeatures = new Set(allFeatureIds()); stash.set(SEEN_FEATURES, JSON.stringify([...seenFeatures])); }
 const unseenFeatures = () => allFeatureIds().filter(id => !seenFeatures.has(id)).length;
+const MISC_ALERTS_CLEARED = 'miscAlertsCleared';
+function syncMiscNotifications() {
+  const btn = $('clearMiscNotifications');
+  if (!btn) return;
+  const tools = $('miscButton')?.closest('.misc-tools');
+  const hasDot = $('miscButton').classList.contains('has-new')
+    || $('miscButton').classList.contains('has-alert')
+    || (!!tools && !tools.classList.contains('alerts-cleared') && !!$('maintenanceAlert')?.textContent);
+  btn.classList.toggle('has-any', hasDot);
+}
 function markNewFeatures() {
   const n = unseenFeatures();
   for (const el of [$('miscButton'), featureCount]) el.classList.toggle('has-new', n > 0);
   featureCount.textContent = featureTotal + ' Funktionen · ' + (n ? `${n} neu` : 'alle ansehen');
+  syncMiscNotifications();
 }
 markNewFeatures();
 // "Vorhanden": everything live; "Geplant": approved features and updates still to come
@@ -338,6 +354,18 @@ featureCount.onclick = () => {
   drawFeatures(false); $('featuresDlg').showModal(); $('featuresDlg').scrollTop = 0;
   // seen now: the dot goes, the "Neu" marks stay while the list is open
   seenFeatures = new Set(allFeatureIds()); stash.set(SEEN_FEATURES, JSON.stringify([...seenFeatures])); markNewFeatures();
+};
+if ($('clearMiscNotifications')) $('clearMiscNotifications').onclick = () => {
+  seenFeatures = new Set(allFeatureIds()); stash.set(SEEN_FEATURES, JSON.stringify([...seenFeatures]));
+  if (typeof PATCH_NOTES !== 'undefined' && PATCH_NOTES[0]?.id) {
+    try { localStorage.setItem('notesSeen', PATCH_NOTES[0].id); } catch {}
+  }
+  const sig = typeof currentMaintenanceSig === 'function' ? currentMaintenanceSig() : ($('maintenanceAlert')?.textContent || 'cleared');
+  if (sig) stash.set(MISC_ALERTS_CLEARED, sig);
+  $('miscButton').classList.remove('has-alert');
+  $('miscButton').closest('.misc-tools')?.classList.add('alerts-cleared');
+  markNewFeatures();
+  if (typeof notice === 'function') notice('Benachrichtigungen entfernt.');
 };
 
 $('miscButton').onclick = () => showMenu('miscMenu','miscButton',$('miscMenu').hidden);
@@ -424,7 +452,7 @@ if (id === 'moveButtons') syncMoveEditor();
 // Settings export/import: only display choices travel, never logins, the GitHub key or cached data.
 const EXPORTED_SETTINGS = ['theme', 'accent', 'accentNow', 'time', 'sort', 'density', 'textsize', 'contrast', 'servicePriority', 'view', 'mode', 'soloPerson', 'ownPerson', 'people',
   'who', 'personalShows', 'behind', 'hideWatched', 'hideEmptyDays', 'personInBar', 'soloLaterButtons', 'markOnOpen', 'dropButtons', 'dropAlways', 'moveButtons', 'singleEpisodes', 'primeChoices', 'fallbackSources', 'covers',
-  'notListedOpen', 'listProvider', 'anilistUser', 'recentSearches'];
+  'notListedOpen', 'listProvider', 'anilistUser', 'recentSearches', 'planDropSync'];
 {
   const select = $('servicePriority');
   select.replaceChildren(...SERVICES.filter(sv => sv.main).map(sv => new Option(sv.label, sv.label)));
@@ -447,18 +475,36 @@ $('settingsReset').onclick = () => {
   for (const key of DISPLAY_SETTINGS) stash.drop(key);
   location.reload();
 };
+// Restore only known settings. If storage fills up halfway through, undo the
+// applied changes rather than silently leaving a mixture of configurations.
+function restoreSettings(data, storage=localStorage) {
+ if(data?.app!=='anime-schedule'||data.version!==1||!data.settings||typeof data.settings!=='object'||Array.isArray(data.settings))throw new Error('keine unterstützte Einstellungsdatei');
+ const take=Object.entries(data.settings).filter(([k,v])=>EXPORTED_SETTINGS.includes(k)&&typeof v==='string'&&v.length<4000&&(k!=='planDropSync'||['0','1'].includes(v)));
+ if(!take.length)throw new Error('nichts zu übernehmen');
+ const before=new Map(take.map(([k])=>[k,storage.getItem(k)]));
+ const applied=[];
+ try{
+  for(const [k,v] of take){storage.setItem(k,v);applied.push(k);}
+ }catch(error){
+  let rollbackFailed=false;
+  for(const k of applied.reverse()){
+   try{const v=before.get(k);if(v===null)storage.removeItem(k);else storage.setItem(k,v);}catch{rollbackFailed=true;}
+  }
+  if(rollbackFailed)throw new Error('Speicherfehler: Einstellungen teilweise geändert. Bitte erneut prüfen.');
+  throw error;
+ }
+ return take.length;
+}
 $('settingsImport').onclick = () => $('settingsFile').click();
 $('settingsFile').onchange = async () => {
   const file = $('settingsFile').files[0];
   $('settingsFile').value = '';
   if (!file) return;
   try {
+    if(file.size>256*1024)throw new Error('Datei zu groß (maximal 256 KB)');
     const data = JSON.parse(await file.text());
-    if (data?.app !== 'anime-schedule' || typeof data.settings !== 'object') throw new Error('keine Einstellungsdatei');
-    const take = Object.entries(data.settings).filter(([k, v]) => EXPORTED_SETTINGS.includes(k) && typeof v === 'string' && v.length < 4000);
-    if (!take.length) throw new Error('nichts zu übernehmen');
-    for (const [k, v] of take) localStorage.setItem(k, v);
-    notice(`${take.length} Einstellungen übernommen. Die Seite lädt neu …`);
+    const count=restoreSettings(data);
+    notice(`${count} Einstellungen übernommen. Die Seite lädt neu …`);
     setTimeout(() => location.reload(), 900);
   } catch (e) { notice(`Import fehlgeschlagen: ${e.message}.`); }
 };
@@ -474,12 +520,17 @@ for (const b of document.querySelectorAll('[data-edit-scope]')) b.onclick = () =
 editScope = b.dataset.editScope;
 for (const x of document.querySelectorAll('[data-edit-scope]')) x.setAttribute('aria-pressed', String(x === b));
 };
+let dragMovesLoaded = false;
 function syncMoveEditor() {
 $('editSchedule').hidden = $('moveToggle').hidden;
 const on = $('moveButtons').checked;
 $('editScope').hidden = $('editSchedule').hidden || !on;
 $('editSchedule').textContent = 'Edit';
 $('editSchedule').setAttribute('aria-pressed', String(on));
+if (!$('editSchedule').hidden && on && !dragMovesLoaded && !document.querySelector('script[src="drag-moves.js"]')) {
+  dragMovesLoaded = true;
+  const s = document.createElement('script'); s.src = 'drag-moves.js'; s.defer = true; document.head.append(s);
+}
 }
 $('editSchedule').onclick = () => {
 $('moveButtons').checked = !$('moveButtons').checked;

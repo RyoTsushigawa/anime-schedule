@@ -1,14 +1,23 @@
 let setupPromise;
 async function setup(){
  if(!setupPromise)setupPromise=(async()=>{
-  const settings=await config();
+  const profilesPromise=(async()=>{
+   if(typeof Identity!=='undefined'&&Identity.profiles){
+    const cached=await Identity.profiles;
+    if(cached&&Object.keys(cached).length)return cached;
+   }
+   const r=await fetch('wrapped-profiles.json');
+   if(!r.ok)throw Error('Namen konnten nicht geladen werden.');
+   return r.json();
+  })();
+  const planPromise=guckplanTabs()
+   .then(tabs=>loadPlan(tabFor(tabs,Date.now()),false,{skipCatalog:true,skipColors:true}))
+   .catch(()=>null);
+  const [settings,profiles,plan]=await Promise.all([config(),profilesPromise,planPromise,Identity.ready]);
   const api=String(settings.previewVotesUrl||'').replace(/\/$/,'');
   if(new URL(api).origin!=='https://anime-season-preview-votes.shigeruhagano.workers.dev')throw Error('Antworten sind hier noch nicht eingerichtet.');
-  const profiles=await fetch('wrapped-profiles.json').then(r=>{if(!r.ok)throw Error('Namen konnten nicht geladen werden.');return r.json();});
-  let people=Object.keys(profiles);
-  try{const tabs=await guckplanTabs();const plan=await loadPlan(tabFor(tabs,Date.now()));people=[...new Set([...people,...plan.people])];}catch{}
+  let people=[...new Set([...Object.keys(profiles),...(plan?.people||[])])];
   people=people.flatMap(p=>p==='MaRyo'?['Marvin','Ryo']:[p]).sort((a,b)=>a.localeCompare(b,'de'));
-  await Identity.ready;
   return {api,people};
  })().catch(e=>{setupPromise=null;throw e;});
  return setupPromise;
@@ -67,12 +76,14 @@ export async function mountAnswers(host,door,dependencies={}){
     try{storage.removeItem(`advent-draft:2026:${door}:${author}`);}catch{}
     if(!host.isConnected)return;answers=answers.filter(a=>a.person!==author).concat(data.answer).sort((a,b)=>a.person.localeCompare(b.person,'de'));drawList();
     dependencies.onAnswered?.();
-    status.textContent='Gespeichert. Eure Gruppe kann deine Antwort hier lesen – auch morgen.';
+    status.textContent='Gespeichert. Eure Gruppe kann deine Antwort hier lesen – auch morgen.'+(data.earned?` +${data.earned} Taler für die Börse.`:'');
    }catch(e){if(host.isConnected)status.textContent=notSaved(e)+' Dein Entwurf bleibt erhalten.';}
    finally{busy=false;select.disabled=input.disabled=save.disabled=refresh.disabled=false;}
   });
   await load();
-  // the group's answers follow on their own while the door is open (every 20 seconds, not while typing or hidden)
-  const timer=setInterval(()=>{if(!host.isConnected){clearInterval(timer);return;}if(!doc.hidden&&!busy&&doc.activeElement!==input)load();},20000);
+  // no polling: every look lists the door's answers in Cloudflare KV (free plan: 1,000 lists a day for everything).
+  // New answers come with "Antworten aktualisieren", and when you come back to the tab after 10 minutes.
+  let at=Date.now();
+  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden&&host.isConnected&&!busy&&Date.now()-at>600000){at=Date.now();load();}});
  }catch(e){if(host.isConnected){status.textContent=e.message;const retry=element('button','Nochmal versuchen','pill');retry.type='button';retry.onclick=()=>{host.replaceChildren();mountAnswers(host,door,dependencies);};host.append(retry);}}
 }

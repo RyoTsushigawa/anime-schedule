@@ -34,3 +34,17 @@ test('a failed save is listed as failed, with the reason', async () => {
     assert.match(p.$('syncList').querySelector('li.failed').textContent, /✕ Alpha EN.*Nicht gespeichert/s);
   } finally { p.close(); }
 });
+
+test('plan sync history distinguishes tracker success from unconfirmed sheet writes',async()=>{
+ const p=await openPage({storage:auth});
+ try{
+  p.run("logSync({title:'Example',ok:true,status:'DROPPED'});logSync({title:'Example',kind:'planDrop',ok:false,error:'offline'});drawSyncHistory()");
+  assert.match(p.$('syncList').querySelector('li.failed').textContent,/Guckplan nicht bestätigt: offline/);
+  assert.match(p.$('syncList').querySelector('li.ok').textContent,/gedroppt/);
+  assert.equal(p.$('syncPlanRetry').hidden,true,'history alone cannot replay a write');
+  p.run("undoSteps.push({token:auth.token,time:Date.now(),records:[{retryPlanDrop:()=>{}}]});drawSyncHistory()");
+  assert.equal(p.$('syncPlanRetry').hidden,false);
+  p.run("undoSteps.at(-1).time=Date.now()-UNDO_MS-1;drawSyncHistory()");
+  assert.equal(p.$('syncPlanRetry').hidden,true);
+ }finally{p.close();}
+});

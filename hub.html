@@ -2,29 +2,31 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.anilist.co https://cdn.myanimelist.net https://u.livechart.me; connect-src 'self' https://graphql.anilist.co https://sheets.googleapis.com https://schedule-delays.shigeruhagano.workers.dev https://anime-season-preview-votes.shigeruhagano.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Mein Hub · Simulcast-Plan</title>
-<link rel="icon" href="icon-72.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="hub.css">
-<script src="frame-guard.js"></script><script src="tool-theme.js" data-accent></script><script defer src="hub.js"></script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-72.png"><link rel="preconnect" href="https://graphql.anilist.co" crossorigin><link rel="preconnect" href="https://sheets.googleapis.com" crossorigin><link rel="preconnect" href="https://anime-season-preview-votes.shigeruhagano.workers.dev" crossorigin><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="hub.css">
+<script src="frame-guard.js"></script><script defer src="snow.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script><script defer src="member-mappings.js"></script><script defer src="identity.js"></script><script defer src="hub.js"></script><script defer src="hub-sync.js"></script>
+<script defer src="notify-core.js"></script><script defer src="announcements.js"></script>
 </head>
 <body class="hub-page">
-<header class="hub-header">
-  <div class="hub-bar">
-    <div class="hub-identity"><img src="icon-72.png" alt="" width="36" height="36"><div><b>Mein Hub</b><small>Simulcast-Plan</small></div></div>
-    <nav class="hub-header-actions" aria-label="Navigation">
-      <a class="pill hub-plan-link" href="./">Zeitplan öffnen <span aria-hidden="true">↗</span></a>
-    </nav>
+<header>
+  <div class="bar">
+    <a class="tool-back pill hub-plan-link" href="./?view=week" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a>
+    <div class="brand"><h1>Mein Hub</h1></div>
+    <nav class="tool-links" aria-label="Weitere Seiten"><a href="profil.html">Profile</a><a href="museum.html">Museum</a><a href="season-club.html">Season Club</a></nav>
   </div>
 </header>
 <main class="hub-main">
- <div class="hub-intro"><div><p class="hub-eyebrow">DEIN HUB</p><h1>Deine Übersicht</h1><p>Ordne deine Widgets so an, wie sie für dich nützlich sind.</p></div><button class="pill" id="hubCustomize" type="button" aria-expanded="false" aria-controls="hubEditor">Widgets anpassen</button></div>
- <section id="hubEditor" class="hub-editor" hidden aria-label="Widgets anpassen">
-   <div class="hub-section-title"><div><h2>Deine Widgets</h2><p>Ein- oder ausblenden, Größe ändern und Reihenfolge anpassen. Auf dem Desktop lassen sich Widgets auch ziehen.</p></div><button class="pill" id="hubReset" type="button">Zurücksetzen</button></div>
-   <div id="hubChoices" class="hub-choices"></div>
+ <div class="hub-intro"><div class="hub-mast"><h1>Programmheft</h1><p class="hub-issue"><span id="hubIssue">Ausgabe</span> · <span id="hubDate">heute</span></p></div><span class="hub-stamp" aria-hidden="true">Heute</span><div class="hub-intro-actions"><button class="pill" id="hubSync" type="button" aria-expanded="false" aria-controls="hubSyncPanel">Auf anderen Geräten</button><button class="pill" id="hubCustomize" type="button" aria-expanded="false" aria-controls="hubEditor">Widgets anpassen</button></div></div>
+ <section id="hubSyncPanel" class="hub-sync-panel" hidden aria-label="Hub auf anderen Geräten"><div><b>Dein persönlicher Hub</b><p>Widgets, Reihenfolge, Größe und Tagesansicht. Private Notizen bleiben auf diesem Gerät.</p></div><label>Person <select id="hubSyncPerson" class="pill"></select></label><div id="hubSyncIdentity" class="hub-sync-identity"></div><div class="hub-sync-row"><p id="hubSyncStatus" aria-live="polite">Diese Anordnung bleibt lokal, bis du synchronisierst.</p><button class="pill primary" id="hubSyncNow" type="button">Synchronisieren</button><button class="pill" id="hubSyncOff" type="button">Automatik aus</button></div></section>
+ <div id="hubEditBar" class="hub-editbar" hidden><p><b>Anpassen:</b> am <span aria-hidden="true">⠿</span> ziehen zum Verschieben, Kanten ziehen für Breite und Höhe, × blendet aus.</p><button class="pill" id="hubReset" type="button">Zurücksetzen</button><button class="pill primary" id="hubDone" type="button">Fertig</button></div>
+ <div id="hubWidgets" class="hub-widgets" aria-label="Deine Widgets"></div>
+ <section id="hubEditor" class="hub-editor" hidden aria-labelledby="hubMoreTitle">
+   <div class="hub-section-title"><div><h2 id="hubMoreTitle">Weitere Widgets</h2><p>Ausgeblendete Widgets. Hinzugefügte kommen ans Ende deines Hubs.</p></div></div>
+   <div id="hubChoices" class="hub-tray"></div>
    <p class="hub-footnote">Einstellungen und Notizen bleiben nur in diesem Browser. Am Guckplan und an den Trackern wird nichts verändert.</p>
  </section>
- <div id="hubWidgets" class="hub-widgets" aria-label="Deine Widgets"></div>
  <p id="hubEmpty" class="hub-empty" hidden>Keine Widgets aktiviert. Mit „Widgets anpassen“ kannst du welche hinzufügen.</p>
 </main>
 </body>

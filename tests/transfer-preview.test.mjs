@@ -33,7 +33,8 @@ test('without both accounts it says what is needed', async () => {
   try {
     await p.click(p.$('settingsButton'));
     await p.click(p.$('transferButton'), 200);
-    assert.match(p.$('transferIntro').textContent, /AniList- und ein MyAnimeList-Konto/);
+    // the AniList side is a public list by name; MyAnimeList needs its login
+    assert.match(p.$('transferIntro').textContent, /MyAnimeList im Kontomenü verbinden/);
   } finally { p.close(); }
 });
 test('N59: ticked entries are copied to MyAnimeList with AniList status and episode; the rest stays untouched', async () => {
@@ -43,7 +44,8 @@ test('N59: ticked entries are copied to MyAnimeList with AniList status and epis
     p.window.savedToMal = saved;
     p.window.confirm = () => true;
     p.run(`
-      accounts = [{ name: 'Ani', token: 't' }, { name: 'Mali', provider: 'mal' }];
+      accounts = [{ name: 'Ani', token: 't' }, { name: 'Mali', provider: 'mal', token: 'm' }];
+      document.getElementById('transferAniUser').value = 'Ani';
       anilist = async () => ({ MediaListCollection: { lists: [{ entries: [
         { status: 'CURRENT', progress: 5, media: { id: 2, idMal: 102, siteUrl: 'https://anilist.co/anime/2', title: { english: 'Ahead' } } },
         { status: 'COMPLETED', progress: 12, media: { id: 3, idMal: 103, siteUrl: 'https://anilist.co/anime/3', title: { english: 'Only Ani' } } },

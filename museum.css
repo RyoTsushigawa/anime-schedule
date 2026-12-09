@@ -1,0 +1,50 @@
+
+.museum-page{min-height:100vh;background:var(--bg);color:var(--text)}
+.museum-hero{padding:38px 31px;border-radius:22px;background:radial-gradient(circle at 92% 0,color-mix(in srgb,#e6b55d 23%,transparent),transparent 60%),linear-gradient(135deg,var(--card),color-mix(in srgb,var(--accent) 8%,var(--card)));border:1px solid var(--line)}
+.museum-hero h1{font-size:clamp(28px,4vw,46px);max-width:750px;letter-spacing:-.04em;line-height:1.08;margin:10px 0 15px}
+.museum-hero p{max-width:660px;font-size:14px;line-height:1.7;color:var(--muted)}
+.museum-ticket{display:inline-block;padding:9px 13px;border:2px dashed var(--accent);border-radius:8px;rotate:-2deg;font-size:10px;font-weight:900;letter-spacing:.12em;color:var(--accent);margin:12px 0 4px}
+.museum-exhibits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:25px 0}
+.museum-exhibit{border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0;background:var(--card);position:relative;overflow:hidden}
+.museum-exhibit:nth-child(4n+1){background:linear-gradient(145deg,color-mix(in srgb,#f2b968 13%,var(--card)),var(--card))}
+.museum-exhibit:nth-child(4n+2){background:linear-gradient(145deg,color-mix(in srgb,#ab9bfa 13%,var(--card)),var(--card))}
+.museum-exhibit:nth-child(4n+3){background:linear-gradient(145deg,color-mix(in srgb,#80daca 13%,var(--card)),var(--card))}
+.museum-exhibit:nth-child(4n+4){background:linear-gradient(145deg,color-mix(in srgb,#ef96be 13%,var(--card)),var(--card))}
+.museum-exhibit .museum-number{font-size:10px;letter-spacing:.14em;font-weight:850;color:var(--accent)}
+.museum-exhibit h3{margin:9px 0;font-size:18px;line-height:1.2}
+.museum-exhibit .museum-big{display:block;font-weight:900;font-size:36px;letter-spacing:-.04em;margin:8px 0}
+.museum-exhibit p{font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 0}
+.museum-exhibit a{font-size:12px;color:var(--accent)}
+.museum-section-head{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:16px}
+.museum-section-head h2{margin:6px 0 0;font-size:23px;letter-spacing:-.03em}
+.museum-search{font-size:11px;color:var(--muted);display:grid;gap:6px}
+.museum-search input{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;min-width:185px}
+.museum-seasons{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px}
+.museum-season{border:1px solid var(--line);background:var(--card);border-radius:13px;padding:16px;text-align:left;color:var(--text);display:grid;gap:8px;cursor:pointer;font:inherit}
+.museum-season:hover,.museum-season:focus-visible{border-color:var(--accent);transform:translateY(-2px)}
+.museum-season[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+.museum-season span{color:var(--muted);font-size:11px}
+.museum-season strong{font-size:15px}
+.museum-details{padding:20px;margin-top:17px;border:1px solid var(--line);border-radius:15px;background:var(--card)}
+.museum-details h3{margin:0 0 14px}
+.museum-show-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px}
+.museum-show{display:flex;align-items:center;gap:11px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.museum-show img{width:46px;height:64px;object-fit:cover;flex:none;border-radius:6px}
+.museum-show-info{display:grid;gap:4px;min-width:0}
+.museum-show-info strong{font-size:12px;line-height:1.3}
+.museum-show-info small{color:var(--muted);font-size:11px;line-height:1.4}
+.museum-show-info a{font-size:10px;color:var(--accent)}
+@media(max-width:650px){.museum-exhibits{grid-template-columns:1fr}.museum-hero{padding:25px 19px}.museum-section-head{align-items:start;flex-direction:column}.museum-search input{width:min(300px,80vw)}}
+
+.museum-perspective{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:20px 0 8px;padding:13px 16px;border:1px solid var(--line);border-radius:13px;background:var(--card)}
+.museum-perspective label{font-weight:700;font-size:13px}.museum-perspective select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-width:100%}.museum-perspective p{margin:0;color:var(--muted);font-size:12px}
+
+.museum-history{margin:4px 0 16px;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.museum-history h4{margin:4px 0 9px;font-size:13px}
+.museum-history ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.museum-history li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;font-size:12px;line-height:1.45}
+.museum-history li>*{grid-row:1}.museum-history li>:last-child{grid-column:2;margin:0}
+.museum-history time{color:var(--muted);font-variant-numeric:tabular-nums}
+.museum-history summary{cursor:pointer}
+.museum-history details p{margin:4px 0 0;color:var(--muted);font-size:11px}
+.museum-history .club-foot{margin:9px 0 0}

@@ -40,10 +40,22 @@ let profileList = {};
 // U: what each AniList account in "Wer ist wer" has watched of this week's shows (read-only, public lists):
 // an episode that everyone who watches it has already ticked before its slot is skipped like a "Skip"
 let groupSeen = new Map(), groupSeenFor = '', groupSeenAt = 0;
+const GROUP_SEEN_KEY = 'groupSeen:v1', GROUP_SEEN_MS = 10 * 60000;
 async function refreshGroupSeen(ids) {
   const accounts = [...new Set(Object.values(profileList || {}).flat().filter(a => a?.provider === 'anilist' && a.name).map(a => a.name))];
   const key = [...new Set(ids)].sort().join(',');
-  if (!accounts.length || !key || (key === groupSeenFor && Date.now() - groupSeenAt < 5 * 60000)) return false;
+  if (!accounts.length || !key || (key === groupSeenFor && Date.now() - groupSeenAt < GROUP_SEEN_MS)) return false;
+  const acctKey = accounts.join(',');
+  const stamp = m => JSON.stringify([...m].map(([k, v]) => [k, [...v]]).sort());
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(GROUP_SEEN_KEY) || 'null');
+    if (saved && saved.key === key && saved.accounts === acctKey && Number.isFinite(saved.at) && Date.now() - saved.at < GROUP_SEEN_MS && Array.isArray(saved.data)) {
+      const restored = new Map(saved.data.map(([u, entries]) => [u, new Map(entries)]));
+      const changed = stamp(restored) !== stamp(groupSeen);
+      groupSeen = restored; groupSeenFor = key; groupSeenAt = saved.at;
+      return changed;
+    }
+  } catch {}
   groupSeenFor = key; groupSeenAt = Date.now();
   const next = new Map();
   await Promise.all(accounts.map(async user => {
@@ -52,9 +64,9 @@ async function refreshGroupSeen(ids) {
       next.set(user.toLowerCase(), new Map((d.Page?.mediaList || []).map(e => [e.mediaId, e.progress || 0])));
     } catch {}
   }));
-  const stamp = m => JSON.stringify([...m].map(([k, v]) => [k, [...v]]).sort());
   const changed = stamp(next) !== stamp(groupSeen);
   groupSeen = next;
+  try { sessionStorage.setItem(GROUP_SEEN_KEY, JSON.stringify({ at: groupSeenAt, key, accounts: acctKey, data: [...next].map(([u, m]) => [u, [...m]]) })); } catch {}
   return changed;
 }
 // everyone who watches it has an AniList account in "Wer ist wer" and is at this episode or further
@@ -98,7 +110,7 @@ try {
 accounts = JSON.parse(localStorage.getItem('anilistAccounts')) || [];
 const single = JSON.parse(localStorage.getItem('anilistAuth'));
 if (single && !accounts.length) accounts = [single];
-localStorage.removeItem('anilistAuth');
+try { localStorage.removeItem('anilistAuth'); } catch {}
 } catch {}
 try { accounts.push(...(JSON.parse(localStorage.getItem('malAccounts')) || []).filter(a => a.provider === 'mal')); } catch {}
 {
@@ -127,7 +139,7 @@ try {
 localStorage.setItem('anilistAccounts', JSON.stringify(accounts.filter(a => a.provider !== 'mal')));
 localStorage.setItem('malAccounts', JSON.stringify(accounts.filter(a => a.provider === 'mal')));
 localStorage.setItem('listProvider', auth?.provider || 'anilist');
-if (auth) localStorage.setItem(auth.provider === 'mal' ? 'malActive' : 'anilistActive', auth.name || '');
+try { if (auth) localStorage.setItem(auth.provider === 'mal' ? 'malActive' : 'anilistActive', auth.name || ''); } catch {}
 } catch {}
 }
 saveAccounts();
@@ -155,18 +167,35 @@ try {
 view = ['catchup', 'pace'].includes(localStorage.getItem('view')) ? localStorage.getItem('view') : 'week';
 $('anilistUser').value = localStorage.getItem('anilistUser') ?? DEFAULT_ANILIST;
 } catch {}
-// Explicit navigation from Season Preview should open the requested weekly view.
-if (new URLSearchParams(location.search).get('view') === 'week') view = 'week';
+// Explicit navigation from the Hub and Season Preview overrides the last saved view.
+// Unknown query values must not change the user's saved selection.
+const requestedView = new URLSearchParams(location.search).get('view');
+if (['week', 'catchup', 'pace'].includes(requestedView)) view = requestedView;
 let streamsDe = null;
 titleSource = id => streamsDe?.status?.[id]?.titles;
 let fallbackLinks = { byAnilist: {} };
 // N55: link fixes taken over from reports (link-fixes.json), applied on top of the generated links
 let linkFixes = [];
 let sourceHealth = null;
-fetch('source-health.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(data => {
-sourceHealth = data;
-if (aniWorldDown()) load(true);
-}).catch(() => {});
+(() => {
+  const SH_KEY = 'sourceHealth.cache', SH_TTL = 30 * 60000;
+  try {
+    const cached = JSON.parse(localStorage.getItem(SH_KEY) || 'null');
+    if (cached && typeof cached.aniworld === 'string' && Date.now() - Date.parse(cached.checked) < SH_TTL) {
+      sourceHealth = cached;
+      return;
+    }
+  } catch {}
+  (typeof VOTES_URL === 'string'
+    ? fetch(VOTES_URL + '/source-health', { cache: 'no-store', signal: AbortSignal.timeout(5000) }).then(r => r.ok ? r.json() : null).catch(() => null)
+    : Promise.resolve(null))
+  .then(data => data || fetch('source-health.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))
+  .then(data => {
+    sourceHealth = data;
+    if (data && typeof data.aniworld === 'string') { try { localStorage.setItem(SH_KEY, JSON.stringify(data)); } catch {} }
+    if (aniWorldDown()) safeLoad(true);
+  }).catch(() => {});
+})();
 function aniWorldDown() {
 const age = Date.now() - Date.parse(sourceHealth?.checked);
 return sourceHealth?.aniworld === 'down' && age >= 0 && age < 90 * 60000;
@@ -234,7 +263,7 @@ return links;
 }
 async function loadFallbackLinks() {
 try {
-const response = await fetch('fallback-links.json', { cache: 'no-cache' });
+const response = await fetch('fallback-links.json');
 if (!response.ok) return;
 const data = await response.json();
 if (data?.byAnilist && typeof data.byAnilist === 'object') { fallbackLinks = data; MAL.seed(data); }
@@ -262,9 +291,10 @@ const DAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'F
 const dayName = date => DAY_NAMES[date.getDay()];
 const DISCORD_PINGS = { sophie: '<@&1554739610628923452>' };
 const shortDayName = date => dayName(date).slice(0, 2);
-const germanDate = date => new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' }).format(date);
+const GERMAN_DATE = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
+const germanDate = date => GERMAN_DATE.format(date);
 const shortDayDate = date => `${shortDayName(date)}, ${germanDate(date)}`;
-const savedAt = time => `${shortDayName(new Date(time))} ${new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`;
+const savedAt = time => `${shortDayName(new Date(time))} ${clockHM.format(new Date(time))}`;
 function notesHtml(scoped = []) {
 // notes starting with "~" are only information (e.g. the LiveChart stand-in): one quiet line, no warning box
 const all = [...new Set([...dataNotes].filter(([k]) => !k.includes(':') || scoped.includes(k)).map(([, t]) => t))];
@@ -273,17 +303,73 @@ return (loud.length ? `<div class="datanote" role="status">${loud.map(t => `<div
   + (quiet.length ? `<p class="datanote-quiet" role="status">${quiet.map(esc).join(' · ')}</p>` : '');
 }
 const failed = text => `<div class="status">${esc(text)}<br><button class="pill retry">Nochmal versuchen</button></div>`;
+let syncFeedbackCount = 0, syncFeedbackTimer = null;
+function setSyncFeedback(active, label = 'Guckplan wird abgeglichen …') {
+ const el = $('refreshFeedback');
+ if (!el) return;
+ syncFeedbackCount = Math.max(0, syncFeedbackCount + (active ? 1 : -1));
+ if (syncFeedbackCount > 0) {
+  if ($('refreshFeedbackText') && active) $('refreshFeedbackText').textContent = label;
+  if (el.hidden && !syncFeedbackTimer) {
+   syncFeedbackTimer = setTimeout(() => { syncFeedbackTimer = null; if (syncFeedbackCount > 0) el.hidden = false; }, 140);
+  }
+ } else {
+  clearTimeout(syncFeedbackTimer);
+  syncFeedbackTimer = null;
+  el.hidden = true;
+ }
+}
+const safeLoad = (refresh = false) => (typeof load === 'function' ? load(refresh) : Promise.resolve());
 const sheets = new Map();
 const sheetFor = tab => {
 const key = tab.gid + ':' + (tab.catalogGid || '');
 if (!sheets.has(key)) {
-const onChange = fresh => { sheets.set(key, Promise.resolve(fresh)); load(true); };
-const onFresh = e => { if (setNote('sheet ' + tab.gid, e && `${unreachable('Google Sheets')}: „${tab.name}“ wie zuletzt in diesem Browser gespeichert.`)) load(true); };
+const cached = typeof cachedPlanInfo === 'function' ? cachedPlanInfo(tab, false, {}) : null;
+if (cached) {
+dataStamps.set('sheet', Math.max(dataStamps.get('sheet') || 0, cached.at));
+sheets.set(key, Promise.resolve(cached.plan));
+if (typeof quietCheckPlan === 'function') {
+  setSyncFeedback(true, 'Guckplan wird abgeglichen …');
+  quietCheckPlan(tab).then(result => {
+    if (result?.checked) dataStamps.set('sheet', Date.now());
+    if (!result?.plan) return;
+    try { localStorage.setItem('sheet:' + key, JSON.stringify(result.plan)); } catch {}
+    sheets.set(key, Promise.resolve(result.plan));
+    safeLoad(true);
+  }, () => {}).finally(() => setSyncFeedback(false));
+}
+return sheets.get(key);
+}
+const onChange = fresh => { sheets.set(key, Promise.resolve(fresh)); safeLoad(true); };
+const onFresh = e => { if (setNote('sheet ' + tab.gid, e && `${unreachable('Google Sheets')}: „${tab.name}“ wie zuletzt in diesem Browser gespeichert.`)) safeLoad(true); };
 sheets.set(key, savedOrFresh('sheet:' + key, () => loadPlan(tab).then(v => { dataStamps.set('sheet', Date.now()); return v; }), onChange, onFresh)
 .catch(e => { sheets.delete(key); throw e; }));
 }
 return sheets.get(key);
 };
+async function forceRefreshSchedule(which = 'all') {
+setSyncFeedback(true, which === 'anilist' ? 'AniList wird aktualisiert …' : 'Guckplan wird aktualisiert …');
+try {
+if (which === 'all' || which === 'sheet') {
+  if (typeof invalidatePlanCache === 'function') invalidatePlanCache();
+  sheets.clear();
+  try { const list = await guckplanTabs({ fresh: true }); if (list?.length) { tabs = list; try { localStorage.setItem('tabs', JSON.stringify(list)); } catch {} } } catch {}
+}
+if (which === 'all' || which === 'anilist') {
+  groupSeenFor = ''; groupSeenAt = 0;
+  try { sessionStorage.removeItem(GROUP_SEEN_KEY); } catch {}
+  const start = weekStart(weekOffset);
+  const lastWeek = new Date(start); lastWeek.setDate(lastWeek.getDate() - 7);
+  for (const w of [lastWeek, start]) {
+    forgetWeek(w);
+    try { localStorage.removeItem('week:' + w.getTime()); } catch {}
+  }
+}
+return await safeLoad(true);
+} finally {
+setSyncFeedback(false);
+}
+}
 const berlinWatchClock = new Intl.DateTimeFormat('en-GB',{
  timeZone:'Europe/Berlin', year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23',
 });
@@ -298,6 +384,19 @@ return d;
 }
 const WEEK_CACHE_MS = 30 * 60 * 1000;
 const WEEK_KEEP_MS = 7 * 86400 * 1000;
+function weekCacheMs(start, now = Date.now()) {
+  const weekEnd = start.getTime() + 7 * 86400000;
+  // Past weeks already aired and won't change
+  if (now > weekEnd + 86400000) return WEEK_KEEP_MS;
+  // Mid/late season (week 4+, after the 3-episode rule): airtimes are settled
+  const tab = tabs.length ? tabFor(tabs, start) : null;
+  const tabStart = typeof seasonStartOf === 'function' ? seasonStartOf(tab) : tab?.start;
+  if (Number.isFinite(tabStart)) {
+    const daysIn = (now - tabStart) / 86400000;
+    if (daysIn >= 24 && daysIn <= 110) return 3 * 3600000;
+  }
+  return WEEK_CACHE_MS;
+}
 const fallbackWeeks = new Set();
 const lagOf = id => streamsDe?.release?.[id]?.lag || 0;
 async function liveChartWeek(start) {
@@ -313,9 +412,9 @@ const at = airing.at - (streamsDe.release?.[id]?.offset || 0);
 if (!Number.isInteger(airing.episode) || airing.episode < 1 || !Number.isFinite(at) || at * 1000 < start || at * 1000 >= end || seen.has(airing.episode)) continue;
 seen.add(airing.episode);
 items.push({ airingAt: at, episode: airing.episode, media: {
-id: Number(id), idMal: fallbackLinks.byAnilist[id]?.malId, isAdult: false, title: { romaji: status.titles[0], english: status.titles[1] || status.titles[0] },
+id: Number(id), idMal: fallbackLinks.byAnilist[id]?.malId, isAdult: false, episodes: status.airingStatus?.episodes || null, title: { romaji: status.titles[0], english: status.titles[1] || status.titles[0] },
 synonyms: status.titles, siteUrl: status.url || `https://anilist.co/anime/${id}`,
-coverImage: { medium: '' }, externalLinks: [],
+coverImage: { medium: coverFor(id) }, externalLinks: [],
 } });
 }
 }
@@ -390,7 +489,7 @@ async function downloadWeek(start, ids) {
 const storeKey = 'week:' + start.getTime();
 let saved = savedWeek(start);
 if (saved && saved.ids && (!ids || ids.some(id => !saved.ids.includes(id)))) saved = null;
-if (saved && Date.now() - saved.time < WEEK_CACHE_MS) return saved.items;
+if (saved && Date.now() - saved.time < weekCacheMs(start)) return saved.items;
 if (saved) {
   // Keep displaying the cached schedule while a background refresh retries.
   // A temporary AniList rate limit is informational, not a broken watch plan.
@@ -401,10 +500,10 @@ if (saved) {
       const noted = setNote(storeKey, null);
       if (JSON.stringify(items) !== JSON.stringify(saved.items)) {
         cache.set(start.getTime() + (ids ? ':' + ids.join(',') : ''), Promise.resolve(items));
-        load(true);
-      } else if (noted) load(true);
+        safeLoad(true);
+      } else if (noted) safeLoad(true);
     }, () => {
-      if (setNote(storeKey, `~AniList ist gerade beschäftigt · Sendezeiten vom ${savedAt(saved.time)} werden weiter angezeigt; automatischer neuer Versuch.`)) load(true);
+      if (setNote(storeKey, `~AniList ist gerade beschäftigt · Sendezeiten vom ${savedAt(saved.time)} werden weiter angezeigt; automatischer neuer Versuch.`)) safeLoad(true);
       setTimeout(() => {
         // A newer refresh or a different week may already have replaced this cache.
         const latest = savedWeek(start);
@@ -445,7 +544,7 @@ if (!fallbackWeeks.delete(start.getTime())) return;
 storeWeek('week:' + start.getTime(), items, ids);
 setNote('week:' + start.getTime(), null);
 cache.set(start.getTime() + (ids ? ':' + ids.join(',') : ''), Promise.resolve(items));
-load(true);
+safeLoad(true);
 }, () => { if (fallbackWeeks.has(start.getTime())) retryWeek(start, ids, Math.min(wait * 2, 900000)); }), wait);
 }
 function storeWeek(storeKey, items, ids) {
@@ -454,7 +553,7 @@ for (const k of Object.keys(localStorage)) if (k.startsWith('week:') && k !== st
 const t = JSON.parse(localStorage.getItem(k))?.time;
 if (!t || Date.now() - t > WEEK_KEEP_MS) localStorage.removeItem(k);
 }
-localStorage.setItem(storeKey, JSON.stringify({ time: Date.now(), items, ...(ids && { ids }) }));
+try { localStorage.setItem(storeKey, JSON.stringify({ time: Date.now(), items, ...(ids && { ids }) })); } catch {}
 } catch {}
 }
 const PLAN_QUERY = QUERY.replace('$to: Int)', '$to: Int, $ids: [Int])').replace('sort: TIME)', 'mediaId_in: $ids, sort: TIME)');
@@ -478,8 +577,11 @@ const moveButton = (show, slot) => !canMove() || !show ? '' :
 // LiveChart's note in a few words: "Recap der Folgen 1–6", the reason after "due to", otherwise the note itself
 const noteReason = note => /\brecap\b/i.test(note.text)
 ? 'Recap' + (note.text.match(/recap of episodes?\s+(\d+\s*[–-]\s*\d+)/i) ? ` der Folgen ${note.text.match(/recap of episodes?\s+(\d+\s*[–-]\s*\d+)/i)[1].replace(/\s*[–-]\s*/, '–')}` : '')
+: /\bspecial (?:program|broadcast|episode)/i.test(note.text) && !/\b(?:due to|because of)\b/i.test(note.text) ? 'Sonderprogramm'
 : note.text.match(/\b(?:due to|because of)\s+(.+?)\.?$/i)?.[1]
-|| note.text.replace(/\btoday\b/i, 'am ' + shortDayDate(new Date(note.at * 1000)));
+// "Today's broadcast is …": the row already sits on that day, so "today's" becomes "the" (a date
+// in front of an English "'s" read as "am Sa, 28. Nov.'s broadcast")
+|| note.text.replace(/\btoday's\b/i, m => m[0] === 'T' ? 'The' : 'the').replace(/\.$/, '').replace(/\btoday\b/i, 'am ' + shortDayDate(new Date(note.at * 1000)));
 const reasonHtml = (note, news, none) => note
 ? esc(noteReason(note))
 : news?.length ? `<a href="${safeUrl(news[0].url)}" target="_blank" rel="noopener">${esc(news[0].title)}</a>` : none;
@@ -898,6 +1000,14 @@ if (h < 0) return { name, shows: [] };
 const cols = rows[h], title = cols.indexOf('Anime Titel'), english = cols.indexOf('Eng Anime Titel'), startCol = cols.indexOf('Startdatum');
 const reserved = new Set(['Anime Titel', 'Eng Anime Titel', 'Wo', 'Tag', 'Uhrzeit', 'Startdatum', 'Sort', 'Slot', 'Genre', 'Studio', 'Staffel', 'Episode', 'Folgen']);
 const voters = cols.map((n, i) => [n, i]).filter(([n, i]) => i > cols.indexOf('Uhrzeit') && n && !reserved.has(n));
+// a read-only copy of every vote for the optional Hub in this browser (the Sheet stays the only place to vote)
+try {
+  localStorage.setItem('hub.votes.v1', JSON.stringify({ saved: Date.now(), season: name, shows: rows.slice(h + 1).filter(r => r[title]).slice(0, 250).map(r => {
+    const d = (r[startCol] || '').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    return { t: (r[english] || r[title]).slice(0, 180), r: r[title].slice(0, 180), d: d ? `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}` : '',
+      v: Object.fromEntries(voters.map(([n, i]) => [n, (r[i] || '').replace(/,$/, '').trim().slice(0, 40)]).filter(([, v]) => v)) };
+  }) }));
+} catch { /* the Hub copy must never get in the Plan's way */ }
 const shows = rows.slice(h + 1).flatMap(r => {
   const m = (r[startCol] || '').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
   const yes = voters.filter(([, i]) => /^ja,?$/i.test(r[i] || '')).map(([n]) => n);
@@ -945,14 +1055,14 @@ box.className = 'season-matches';
 box.innerHTML = `<h3>Diese Season, nicht in dieser Woche</h3>${[...found.values()].map(({ show, slot, who }) => {
 const mv = moveFor(show, lastWeekRender[1]);
 const when = [mv?.tag || slot?.tag, mv ? mv.time : slot?.time].filter(Boolean).join(' ') || 'ohne festen Tag';
-return `<div class="season-match"><b>${esc(show.english || show.romaji)}</b><span>${esc(when)}</span><span class="who">${[...new Set(who)].map(p => `<span style="${personStyle(p)}">${esc(p)}</span>`).join('')}</span></div>`;
+return `<div class="season-match"><b>${esc(show.english || show.romaji)}</b><span>${esc(when)}</span><span class="who">${[...new Set(who)].map(p => `<span style="${personStyle(p)}">${profileLink(p)}</span>`).join('')}</span></div>`;
 }).join('')}`;
 $('list').append(box);
 }
 const searching = () => !!norm($('search').value);
 let searchedWeek = false;
 function searchChanged() {
-if (view === 'week' && range !== 'week' && searching() !== searchedWeek) load(true);
+if (view === 'week' && range !== 'week' && searching() !== searchedWeek) safeLoad(true);
 else applySearch();
 searchedWeek = searching();
 }
@@ -1015,6 +1125,43 @@ alertsOpen = !alertsOpen;
 chip.setAttribute('aria-expanded', String(alertsOpen));
 $('airingBody').hidden = !alertsOpen;
 });
+let epPeekTimer = null;
+function closeEpPeeks() {
+clearTimeout(epPeekTimer);
+epPeekTimer = null;
+for (const el of document.querySelectorAll('#list .ep-peek')) {
+  el.previousElementSibling?.setAttribute('aria-expanded', 'false');
+  el.remove();
+}
+}
+function toggleEpPeek(trigger) {
+const existing = trigger.nextElementSibling?.classList.contains('ep-peek') ? trigger.nextElementSibling : null;
+closeEpPeeks();
+if (existing) return;
+const text = trigger.dataset.epPeek || trigger.getAttribute('title');
+if (!text) return;
+const chip = document.createElement('span');
+chip.className = 'ep-peek';
+chip.setAttribute('role', 'status');
+chip.textContent = text;
+trigger.setAttribute('aria-expanded', 'true');
+trigger.insertAdjacentElement('afterend', chip);
+epPeekTimer = setTimeout(() => { if (chip.isConnected) closeEpPeeks(); }, 4500);
+}
+$('list').addEventListener('click', e => {
+const trigger = e.target.closest('.ep-num[data-ep-peek]');
+if (!trigger) return;
+e.stopPropagation();
+toggleEpPeek(trigger);
+});
+$('list').addEventListener('keydown', e => {
+if (e.key !== 'Enter' && e.key !== ' ') return;
+const trigger = e.target.closest('.ep-num[data-ep-peek]');
+if (!trigger) return;
+e.preventDefault();
+toggleEpPeek(trigger);
+});
+document.addEventListener('click', e => { if (!e.target.closest('.ep-num[data-ep-peek], .ep-peek')) closeEpPeeks(); });
 function openSearch(open) {
 $('searchBox').classList.toggle('open', open);
 document.body.classList.toggle('searching', open);
@@ -1050,14 +1197,22 @@ else if (y > lastY + 4) header.classList.add('away');
 if (Math.abs(y - lastY) > 4) lastY = y;
 }, { passive: true });
 }
+// The plan's times are German evening times laid out on this device's clock, so "now" is compared
+// as German wall time: on a device set to another time zone the "Jetzt" line and the faded rows
+// would otherwise be off by the difference. In Germany both are the same.
+const berlinWallClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
+function berlinWallNow(at = Date.now()) {
+const p = Object.fromEntries(berlinWallClock.formatToParts(at).map(({ type, value }) => [type, Number(value)]));
+return new Date(p.year, p.month - 1, p.day, p.hour, p.minute, p.second).getTime() + at % 1000;
+}
 function tick() {
-const now = Date.now();
+const real = Date.now(), now = berlinWallNow(real);
 for (const r of document.querySelectorAll('.row[data-fade-at]'))
 r.classList.toggle('aired', now >= Number(r.dataset.fadeAt));
 document.querySelector('.now-line')?.remove();
 const items = [...document.querySelectorAll('.day.is-today > .row[data-fade-at], .day.is-today > .shared:has(.row[data-fade-at])')];
 const byRelease = choices.time === 'release';
-const done = r => byRelease && r.dataset.at ? now >= Number(r.dataset.at) : r.classList.contains('aired');
+const done = r => byRelease && r.dataset.at ? real >= Number(r.dataset.at) : r.classList.contains('aired');
 const past = el => [...el.matches('.row') ? [el] : el.querySelectorAll('.row[data-fade-at]')].every(done);
 const next = items.findIndex(el => !past(el));
 if (next !== 0 && items.length)
@@ -1071,6 +1226,7 @@ const COME_BACK_MS = 30 * 60000;
 let shownDay = watchEvening().toDateString();
 let hiddenAt = 0;
 async function freshen(fetchAgain = false) {
+if (typeof load !== 'function') return;
 if (document.querySelector('dialog[open], #markAll.sure, .drop[data-sure], .move-dragging')) return;
 shownDay = watchEvening().toDateString();
 if (fetchAgain) {
@@ -1078,15 +1234,16 @@ const start = weekStart(weekOffset), lastWeek = new Date(start);
 lastWeek.setDate(lastWeek.getDate() - 7);
 forgetWeek(start); forgetWeek(lastWeek);
 sheets.clear();
-if (auth) await loadMe().catch(() => {});
+if (auth && typeof loadMe === 'function') await loadMe().catch(() => {});
 }
-return load(true);
+return safeLoad(true);
 }
 document.addEventListener('visibilitychange', () => {
 if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
 const away = hiddenAt && Date.now() - hiddenAt >= COME_BACK_MS;
-if (away || watchEvening().toDateString() !== shownDay) freshen(away).finally(restoreOpenedShow);
-else restoreOpenedShow();
+const restore = () => { if (typeof restoreOpenedShow === 'function') restoreOpenedShow(); };
+if (away || watchEvening().toDateString() !== shownDay) freshen(away).finally(restore);
+else restore();
 hiddenAt = 0;
 });
 const FIRST_SLOT = [19, 0];
@@ -1179,12 +1336,32 @@ return label ? `<span class="ep-tag"${why ? ` title="${why}"` : ''}>${label}</sp
 }
 // Airing progress, not the signed-in viewer's watch progress. AniList may not
 // provide a final episode count; in that case do not invent a denominator.
-function seasonProgress(episodes, total) {
+function knownEpisodes(m) {
+ const direct = m?.episodes;
+ if (Number.isSafeInteger(direct) && direct > 0) return direct;
+ const id = m?.id;
+ if (id == null) return null;
+ const fallback = (airingFacts.get(id) || airingFacts.get(String(id)) || streamsDe?.status?.[id]?.airingStatus)?.episodes;
+ return Number.isSafeInteger(fallback) && fallback > 0 ? fallback : null;
+}
+function episodeCountHint(episodes, total) {
  const current = Math.max(...episodes);
  if (!Number.isSafeInteger(total) || total <= 0 ||
      !Number.isSafeInteger(current) || current <= 0 || current > total) return '';
+ return `Staffelverlauf: Folge ${current} von ${total} (${Math.round(current / total * 100)} %)`;
+}
+function episodePeekLabel(episodes, total) {
+ const current = Math.max(...episodes);
+ if (!Number.isSafeInteger(total) || total <= 0 ||
+     !Number.isSafeInteger(current) || current <= 0 || current > total) return '';
+ return `${current} / ${total} · ${Math.round(current / total * 100)} %`;
+}
+function seasonProgress(episodes, total) {
+ const hint = episodeCountHint(episodes, total);
+ if (!hint) return '';
+ const current = Math.max(...episodes);
  const percent = Math.round(current / total * 100);
- return `<div class="season-progress" role="progressbar" aria-label="Staffelverlauf" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${current}" title="Staffelverlauf: Folge ${current} von ${total} (${percent} %)"><span style="width:${percent}%"></span></div>`;
+ return `<div class="season-progress" role="progressbar" aria-label="Staffelverlauf" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${current}" title="${hint}"><span style="width:${percent}%"></span></div>`;
 }
 const artStyle = m => m?.coverImage?.medium ? `style="--art:url(&quot;${safeUrl(m.coverImage.medium)}&quot;)"` : '';
 const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1232,12 +1409,12 @@ glideFrom = null;
 chaseLookups();
 return true;
 }
-const redraw = () => { if (!redrawWeek()) load(true); };
+const redraw = () => { if (!redrawWeek()) safeLoad(true); };
 function chaseLookups() {
-if (pendingRewatch.size) lookUpRewatches().then(() => load(true));
-if (pendingNext.size) lookUpNext().then(() => load(true));
-if (pendingCovers.size) lookUpCovers().then(() => load(true));
-if (pendingSequels.size) lookUpSequels().then(() => load(true));
+if (pendingRewatch.size) lookUpRewatches().then(() => safeLoad(true));
+if (pendingNext.size) lookUpNext().then(() => safeLoad(true));
+if (pendingCovers.size) lookUpCovers().then(() => safeLoad(true));
+if (pendingSequels.size) lookUpSequels().then(() => safeLoad(true));
 }
 function playEnter() {
 playGlide();
@@ -1254,6 +1431,143 @@ window.scrollTo(0, Math.max(0, top));
 }
 const showScores = new WeakMap();
 const renderedDayHtml = new WeakMap();
+const HUB_TODAY_KEY = 'hub.today.v1';
+// The group's AniList profile pictures ("Wer ist wer", public), for the Hub. One request for everyone, at most
+// once a week, only while the Hub is in use in this browser (it leaves hub.seen.v1), and after the Plan has drawn.
+// If AniList refuses the combined request (e.g. a private profile), each person is asked once on their own.
+// Someone whose picture can't be read keeps their initial; if none came back, the next visit tries again.
+const GROUP_AVATARS_KEY = 'groupAvatars.v2';
+const anilistPicture = url => /^https:\/\/s4\.anilist\.co\//.test(url || '') ? String(url).slice(0, 300) : '';
+let groupAvatars = (() => { try { const v = JSON.parse(localStorage.getItem(GROUP_AVATARS_KEY)); return v && typeof v === 'object' ? v : {}; } catch { return {}; } })();
+let groupAvatarsAsked = false;
+async function refreshGroupAvatars() {
+  let hubSeen = 0;
+  try { hubSeen = Number(localStorage.getItem('hub.seen.v1')) || 0; } catch {}
+  if (groupAvatarsAsked || Date.now() - hubSeen > 30 * 86400000 || Date.now() - (Number(groupAvatars._at) || 0) < 7 * 86400000) return;
+  groupAvatarsAsked = true;
+  // MaRyo is one shared schedule column, but two individual AniList accounts.
+  // Fetch both profile pictures and keep their display identities separate in the Hub.
+  const wanted = Object.entries(profileList || {}).flatMap(([person, list]) =>
+    (Array.isArray(list) ? list : []).filter(a => a?.provider === 'anilist' && a.name).map(a => {
+      const account = String(a.name).toLowerCase();
+      const display = person === 'MaRyo'
+        ? account === 'ryotsushigawa' ? 'Ryo' : account === 'milkyway95' ? 'Marvin' : person
+        : person;
+      return [display, a.name];
+    })).filter(([, name]) => name).slice(0, 30);
+  if (!wanted.length) return;
+  const next = { _at: Date.now() };
+  try {
+    const vars = wanted.map((_, i) => `$n${i}: String`).join(', ');
+    const fields = wanted.map((_, i) => `p${i}: User(name: $n${i}) { avatar { medium } }`).join(' ');
+    const d = await anilist(`query (${vars}) { ${fields} }`, Object.fromEntries(wanted.map(([, name], i) => ['n' + i, name])), undefined, { retries: 0, timeout: 8000 });
+    wanted.forEach(([person], i) => { const url = anilistPicture(d?.['p' + i]?.avatar?.medium); if (url) next[person] = url; });
+  } catch {
+    for (const [person, name] of wanted) {
+      try {
+        const d = await anilist('query ($name: String) { User(name: $name) { avatar { medium } } }', { name }, undefined, { retries: 0, timeout: 8000 });
+        const url = anilistPicture(d?.User?.avatar?.medium); if (url) next[person] = url;
+      } catch {}
+    }
+  }
+  if (Object.keys(next).length < 2) return;
+  groupAvatars = next;
+  try { localStorage.setItem(GROUP_AVATARS_KEY, JSON.stringify(next)); } catch {}
+  publishHubToday();
+}
+function publishHubToday() {
+  try {
+    const dayEls = [...document.querySelectorAll('#list .day[data-date]')];
+    const day = dayEls.find(node => node.dataset.date === isoDay(watchEvening()));
+    if (!day) return;
+    const rowsOf = el => [...el.querySelectorAll('.row:not(.pause)')].map(row => {
+      const button = row.querySelector('.watch');
+      const cover = row.querySelector(':scope > img')?.getAttribute('src') || '';
+      return {
+        time: (row.dataset.watchTime || row.querySelector('.time')?.textContent || '').trim().slice(0,16),
+        title: (row.querySelector('.title')?.textContent || '').trim().slice(0,180),
+        // The .ep element also contains member badges. Extract just the episode label.
+        episode: ((row.querySelector('.ep')?.textContent || '').trim().match(/^(?:Folge|Episode|Ep\.?|E)\s*\d+(?:\s*[-–]\s*\d+)?/i)||[])[0] || '',
+        // A pending, queued or failed change must never look like a confirmed tick.
+        done: !!button?.classList.contains('done') &&
+          !button.matches('.queued, .save-failed, [aria-busy="true"]'),
+        cover: cover.slice(0,300)
+      };
+    }).filter(row => row.title).slice(0,30);
+    const entries = rowsOf(day);
+    const date = day.dataset.date;
+    // who is in the group (the sheet's colours) and who is away today, with today's delays
+    // (each part optional: if one is missing, today's programme still reaches the Hub)
+    const awayOf = new Map();
+    if (typeof absencesForDay === 'function') for (const x of absencesForDay(date)) for (const p of x.people || [])
+      awayOf.set(p, { kind: x.maybe ? 'maybe' : x.from || x.until ? 'partly' : 'away', note: typeof awayCond === 'function' ? awayCond(x) : '' });
+    if (typeof showAbsencesFor === 'function') for (const x of showAbsencesFor(date)) if (!awayOf.has(x.person)) awayOf.set(x.person, { kind: 'partly', note: 'teilweise' });
+    const colors = typeof personColor !== 'undefined' ? personColor : new Map();
+    // Sheet headerColors includes ordinary column headings! Only actual watcher columns
+    // from the parsed Guckplan may appear in the Hub's clickable people roster.
+    const headerLabels = new Set(['sort', 'slot', 'anime titel', 'eng anime titel', 'startdatum', 'wo', 'tag', 'uhrzeit']);
+    const planPeople = lastWeekRender?.[2] instanceof Map
+      ? [...new Set([...lastWeekRender[2].values()].filter(Boolean).flatMap(plan => plan.people || []))]
+      : [];
+    const people = planPeople.filter(name => typeof name === 'string' && name.trim() &&
+      !headerLabels.has(name.trim().toLocaleLowerCase('de'))).slice(0, 40)
+      .map(name => ({ name, color: /^#[0-9a-f]{6}$/i.test(colors.get(name) || '') ? colors.get(name) : '',
+        avatar: anilistPicture(groupAvatars?.[name]),
+        ...(name === 'MaRyo' ? { avatars: { Ryo: anilistPicture(groupAvatars?.Ryo), Marvin: anilistPicture(groupAvatars?.Marvin) } } : {}),
+        ...awayOf.get(name) }));
+    const todaysDelays = (typeof delays !== 'undefined' && Array.isArray(delays) ? delays : []).filter(x => x.day === date).slice(0, 8)
+      .map(x => ({ title: String(x.title || x.show || '').slice(0, 120), minutes: Number(x.minutes) || 0, reason: String(x.reason || '').slice(0, 80) }));
+    // Include a small daily coordination summary from the same loaded Plan data.
+    const absent = typeof absencesForDay === 'function' ? absencesForDay(day.dataset.date) : [];
+    const byPerson=new Map();
+    for(const entry of absent) for(const person of entry.people || []) {
+      if(typeof person!=='string'||!person.trim())continue;
+      const label=entry.maybe ? 'Vielleicht' : entry.from ? 'Ab '+entry.from : entry.until ? 'Bis '+entry.until : 'Abwesend';
+      const existing=byPerson.get(person)||[];
+      if(!existing.includes(label))existing.push(label);
+      byPerson.set(person,existing);
+    }
+    const single=typeof showAbsencesFor==='function' ? showAbsencesFor(day.dataset.date) : [];
+    for(const entry of single) if(typeof entry.person==='string'&&entry.person.trim()) {
+      const current=byPerson.get(entry.person)||[];
+      if(!current.includes('Einzelne Folgen'))current.push('Einzelne Folgen');
+      byPerson.set(entry.person,current);
+    }
+    const coordination={
+      people:[...byPerson].map(([name,labels])=>({name:name.slice(0,70),labels:labels.slice(0,4)})).slice(0,40),
+      delays:typeof delaysOf==='function' ? delaysOf(day.dataset.date).map(x=>({minutes:Number(x.minutes)||0,reason:String(x.reason||'').slice(0,80)})).slice(0,12):[]
+    };
+    localStorage.setItem(HUB_TODAY_KEY, JSON.stringify({
+      date, saved: Date.now(), mode,
+      person: mode === 'solo' ? soloPerson : '',
+      viewers: (typeof activePeople === 'function' ? activePeople() : mode === 'solo' && soloPerson ? [soloPerson] : [])
+        .filter(x => typeof x === 'string').slice(0, 40),
+      tracker: typeof auth !== 'undefined' && auth?.name && typeof listService === 'function' ? listService() + ' · ' + auth.name : '',
+      tracking: !!day.querySelector('.watch'),
+      coordination,
+      rows: entries,
+      // the week at a glance (Watch Planner window) and every shown day, so the Hub can page through them
+      week: dayEls.slice(0, 7).map(d => ({ date: d.dataset.date, count: d.querySelectorAll('.row:not(.pause)').length })),
+      days: dayEls.slice(0, 7).map(d => ({ date: d.dataset.date, rows: rowsOf(d) })),
+      people,
+      delays: todaysDelays
+    }));
+  } catch { /* Hub must never interfere with the Plan. */ }
+}
+let hubSnapshotTimer;
+const hubList = $('list');
+if (hubList && typeof MutationObserver !== 'undefined') {
+  // Updating button classes after successful tracker writes may not re-render
+  // the week. Observe only relevant Plan DOM mutations; debounce the snapshot.
+  new MutationObserver(records => {
+    if (!records.some(record =>
+      record.type === 'childList' ||
+      record.target?.classList?.contains('watch'))) return;
+    clearTimeout(hubSnapshotTimer);
+    hubSnapshotTimer = setTimeout(publishHubToday, 150);
+  }).observe(hubList, {subtree:true, childList:true, attributes:true,
+    attributeFilter:['class','aria-busy']});
+}
 function updateWeekMarkup(html, keepDays) {
 const list = $('list');
 if (!keepDays) {
@@ -1333,7 +1647,7 @@ return [s, merged];
 const showWho = $('who').checked;
 const others = who => mode === 'solo' ? who?.filter(p => !activePeople().includes(p)) : who;
 const whoChips = (all, away = [], maybe = []) => { const who = others(all); return showWho && who?.length
-? `<span class="who">${who.map(p => away.includes(p) ? maybe.includes(p) ? `<span class="away maybe" title="Spontan da">${esc(p)}</span>` : `<span class="away" title="Abwesend">${esc(p)}</span>` : `<span style="${personStyle(p)}">${esc(p)}</span>`).join('')}${who.length > 2 ? `<button class="who-more" data-more="+${who.length - 2}" aria-expanded="false" aria-label="Alle anzeigen: ${esc(who.join(', '))}">+${who.length - 2}</button>` : ''}</span>` : ''; };
+? `<span class="who">${who.map(p => away.includes(p) ? maybe.includes(p) ? `<span class="away maybe" title="Spontan da">${profileLink(p)}</span>` : `<span class="away" title="Abwesend">${profileLink(p)}</span>` : `<span style="${personStyle(p)}">${profileLink(p)}</span>`).join('')}${who.length > 2 ? `<button class="who-more" data-more="+${who.length - 2}" aria-expanded="false" aria-label="Alle anzeigen: ${esc(who.join(', '))}">+${who.length - 2}</button>` : ''}</span>` : ''; };
 const found = new Set();
 // per weekday, the people not shown here who have a show with a time then: an empty day can say it is only
 // empty for this view, and offer to show them
@@ -1491,9 +1805,12 @@ found.add(show);
 continue;
 }
 if (status && (!upcoming || upcoming.at * 1000 < days[0].date.getTime())) {
+// Already over: the episode count and the weekly dates put the last episode before this week (no need to ask AniList)
+const count = (airingFacts.get(alId) || status.airingStatus)?.episodes;
+if (upcoming && count >= upcoming.episode && (upcoming.at + (count - upcoming.episode) * 7 * 86400) * 1000 < days[0].date.getTime()) continue;
 const fresh = nextFromAniList(alId);
 if (finishedBy(airingFacts.get(alId), weekEnd)) continue;
-if (fresh === undefined) { unknown.push({ show, why: 'checking AniList…' }); continue; }
+if (fresh === undefined) { unknown.push({ show, why: 'wird bei AniList geprüft …' }); continue; }
 if (fresh === 'failed') { unknown.push({ show, why: busy() }); continue; }
 upcoming = fresh && { episode: fresh.episode, at: fresh.at + (streamsDe?.release?.[alId]?.offset || 0) };
 }
@@ -1511,6 +1828,14 @@ const back = status && [...(status.airings || []), ...(upcoming ? [upcoming] : [
 if (back?.episode - lagOf(alId) <= 1) continue;
 if (!back) { unknown.push({ show }); continue; }
 upcoming = back;
+}
+if (status && upcoming && weekEnd >= Date.now() && upcoming.at * 1000 >= days[0].date.getTime() && upcoming.at * 1000 < weekEnd) {
+// LiveChart still has an episode this week, but AniList's schedule for the week has none: usually a break announced
+// after the last LiveChart refresh. AniList's next date decides, so the row becomes a pause instead of "nicht gefunden".
+const fresh = nextFromAniList(alId);
+if (fresh === undefined) { unknown.push({ show, why: 'wird bei AniList geprüft …' }); continue; }
+if (fresh === 'failed') { unknown.push({ show, why: busy() }); continue; }
+if (fresh) upcoming = { episode: fresh.episode, at: fresh.at + (streamsDe?.release?.[alId]?.offset || 0) };
 }
 const next = upcoming && new Date(upcoming.at * 1000);
 if (next && next >= weekEnd) {
@@ -1535,7 +1860,8 @@ const why = { note: null, news: [] };
 day.rows.push({ pause: true, show, slot, when, episode: media.nextAiringEpisode.episode - lagOf(media.id), alId: media.id, ...why });
 breaks.push({ show, when, episode: media.nextAiringEpisode.episode - lagOf(media.id), ...why });
 found.add(show);
-} else unknown.push({ show, why: media === undefined ? 'Ausstrahlung wird geprüft…'
+} else unknown.push({ show, why: media === false ? 'Folge für diese Woche angekündigt, bei AniList aber nicht im Sendeplan'
+: media === undefined ? 'Ausstrahlung wird geprüft…'
 : media?.status === 'RELEASING' ? 'Läuft noch; kein Folgentermin für diese Woche bestätigt'
 : 'Serie nicht gefunden oder Ausstrahlung nicht bestätigt' });
 }
@@ -1608,7 +1934,7 @@ const checkSpace = auth ? '<div class="drop-space"></div><div class="watch-space
 const backLine = (when, note, news) => [when && Number.isFinite(new Date(when).getTime()) ? `Zurück am ${shortDayDate(when)}` : '', reasonHtml(note, news, '')].filter(Boolean).join(' · ');
 // U39: why a show is set out: who is away (and how), who is left, and that one person isn't enough
 const awayWhy = (day, missing, who, watchAt) => {
-const time = new Date(watchAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const time = clockHM.format(new Date(watchAt));
 const why = missing.map(p => { const x = absencesForDay(day).find(e => e.people?.includes(p)); return `${p} (${x ? [awayLabel(x), x.reason, x.rule ? 'wiederkehrend' : ''].filter(Boolean).join(', ') : showAbsencesFor(day).some(e => e.person === p) ? 'nicht bei dieser Folge' : 'abwesend'})`; });
 const left = (who || []).filter(p => !missing.includes(p));
 return `Um ${time} fehlen: ${why.join(', ')}. ${left.length ? `Übrig: ${left.join(', ')}` : 'Niemand bleibt übrig'}. Eine Serie läuft nur, wenn mindestens zwei Personen dabei sind, also setzt sie an diesem Tag aus.`;
@@ -1619,14 +1945,14 @@ const pause = ({ show, slot, when, episode, note, news, watchAt, skipped, missin
         ${coverFor(alId) ? `<img src="${safeUrl(coverFor(alId))}" alt="" loading="lazy">` : '<span class="no-cover"></span>'}
         <div class="info">
           <div class="title">${esc(show.english || show.romaji)}${skipped && missing?.length && awayDay ? `<button type="button" class="ep-tag away-why-tag" data-away-why aria-expanded="false" title="Warum setzt die Serie aus?">Abwesend</button>` : seen ? `<span class="ep-tag" title="Alle, die die Serie schauen, haben diese Folge auf AniList schon abgehakt">Schon gesehen</span>` : skipped || recap ? `<span class="ep-tag">${skipped ? 'Skip' : 'Recap'}</span>` : ''}</div>
-          <div class="ep">${skipped ? `<s>${new Date(watchAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</s> · ${missing?.length ? missing.every(p => maybe?.includes(p)) ? `${missing.map(esc).join(', ')} spontan da` : `${missing.map(esc).join(', ')} ${missing.length === 1 ? 'fehlt' : 'fehlen'}` : seen ? `Folge ${episode} · alle haben sie schon gesehen` : `Folge ${episode}`}${slot.keepTime ? ' <span class="keep-time-note">Zeiten beibehalten</span>' : ''}` : recap ? 'Keine reguläre Folge' : backLine(when, note, news)}</div>${skipped && missing?.length && awayDay ? `<div class="away-why" hidden>${esc(awayWhy(awayDay, missing, who, watchAt))}</div>` : ''}
+          <div class="ep">${skipped ? `<s>${clockHM.format(new Date(watchAt))}</s> · ${missing?.length ? missing.every(p => maybe?.includes(p)) ? `${missing.map(esc).join(', ')} spontan da` : `${missing.map(esc).join(', ')} ${missing.length === 1 ? 'fehlt' : 'fehlen'}` : seen ? `Folge ${episode} · alle haben sie schon gesehen` : `Folge ${episode}`}${slot.keepTime ? ' <span class="keep-time-note">Zeiten beibehalten</span>' : ''}` : recap ? 'Keine reguläre Folge' : backLine(when, note, news)}</div>${skipped && missing?.length && awayDay ? `<div class="away-why" hidden>${esc(awayWhy(awayDay, missing, who, watchAt))}</div>` : ''}
         </div>
         <div class="links">${skipped && alId ? linkButtons(links || [], alId, who) : ''}</div>
-        ${skipped && alId && episode > 0 && ownShow(alId, who) ? `${auth ? dropButton(alId) : ''}${watchButton(alId, episode)}` : checkSpace}${moveButton(show, slot)}
+        ${skipped && alId && episode > 0 && ownShow(alId, who) ? `${auth ? dropButton(alId, planDropContext(show,plans,accountPerson(),auth)) : ''}${watchButton(alId, episode)}` : checkSpace}${moveButton(show, slot)}
       </div>`;
-const rewatch = ({ m, links, watchAt, who, show, slot }) => `
-      <div class="row" ${artStyle(m)} data-watch-time="${new Date(watchAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}" data-fade-at="${watchAt}" ${searchKey(m.title.english, m.title.romaji)}>
-        <div class="time">Rewatch</div>
+const rewatch = ({ m, links, watchAt, who, show, slot }, sharedTime) => `
+      <div class="row" ${artStyle(m)} data-watch-time="${clockHM.format(new Date(watchAt))}" data-fade-at="${watchAt}" ${searchKey(m.title.english, m.title.romaji)}>
+        ${sharedTime ? '' : '<div class="time">Rewatch</div>'}
         <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
         <div class="info">
           <div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener">${esc(m.title.english || m.title.romaji)}</a></div>
@@ -1635,8 +1961,7 @@ const rewatch = ({ m, links, watchAt, who, show, slot }) => `
         <div class="links">${linkButtons(links, m.id, who)}</div>
         ${checkSpace}${moveButton(show, slot)}
       </div>`;
-const plainRow = r => r.pause ? pause(r) : r.fallback ? fallbackRow(r) : r.rewatch ? rewatch(r) : episodeRow(r);
-const hhmm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const hhmm = t => clockHM.format(new Date(t));
 const hasShift = r => Number.isFinite(r.plannedAt) && (r.delay||r.earlier||r.later);
 const shiftControl = (r,content) => {
 if(!hasShift(r))return content;
@@ -1649,22 +1974,27 @@ const reasons=[
 ].filter(Boolean);
 return '<button type="button" class="shift-time" data-shift-time="'+esc(JSON.stringify({from:hhmm(r.plannedAt),to:hhmm(r.watchAt),reasons}))+'" aria-label="Uhrzeitänderung erklären" title="Warum diese Uhrzeit?">'+content+'</button>';
 };
-const row = r => !hasShift(r) ? plainRow(r) : plainRow(r)
+const row = (r, sharedTime = false) => {
+const html = r.pause ? pause(r) : r.fallback ? fallbackRow(r, sharedTime) : r.rewatch ? rewatch(r, sharedTime) : episodeRow(r, sharedTime);
+const timed = choices.time !== 'release' && !r.pause && !r.rewatch && !r.fallback && (r.extra || parseTime(r.slot?.time));
+const card = timed && !sharedTime ? html.replace('class="row', 'class="row timeline-entry') : html;
+return !hasShift(r) ? card : card
 .replace(/data-watch-time="[^"]*"/, 'data-watch-time="'+hhmm(r.plannedAt)+'"')
 .replace(/<div class="time"(?: title="[^"]*")?>([\s\S]*?)<\/div>/,(_,content)=>
  '<div class="time'+(r.delay||r.later?' late':'')+'">'+shiftControl(r,content)+'</div>');
+};
 const delayNote = g => (rows.length && date ? (days.find(d => d.date === date)?.delayStarts || []) : [])
 .filter(x => {
 const first = Math.min(...rows.map(r => r.plannedAt ?? r.watchAt).filter(at => at >= x.at));
 return g.some(r => (r.plannedAt ?? r.watchAt) === first);
 })
 .map(x => `<div class="delay-note" role="note"><span><b>+${x.minutes} Min.</b> · ${esc(x.reason)}</span>${movesKey || delaysUrl ? `<button class="pill" data-delay-edit="${esc(x.show)}" title="Diese Verspätung ändern">Edit</button>` : ''}</div>`).join('');
-const fallbackRow = ({ show, slot, watchAt, m, links, who }) => `<div class="row" data-watch-time="${new Date(watchAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}" ${searchKey(show.english, show.romaji)}>
-      <div class="time" title="Unser Plan">${parseTime(slot.time) ? new Date(watchAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : esc(slot.tag)}</div>
+const fallbackRow = ({ show, slot, watchAt, m, links, who }, sharedTime) => `<div class="row" data-watch-time="${clockHM.format(new Date(watchAt))}" ${searchKey(show.english, show.romaji)}>
+      ${sharedTime ? '' : `<div class="time" title="Unser Plan">${parseTime(slot.time) ? hm(new Date(watchAt)) : esc(slot.tag)}</div>`}
       ${m.coverImage.medium ? `<img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">` : ''}
       <div class="info"><div class="title">${esc(show.english || show.romaji)}</div><div class="ep">Folge nicht bestätigt${whoChips(who)}</div></div>
       <div class="links">${linkButtons(links, m.id, who)}</div>${checkSpace}${moveButton(show, slot)}</div>`;
-const hm = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const hm = d => clockHM.format(d);
 const timeCell = (when, watchAt) => {
 const weekday = shortDayName(when);
 const release = `${weekday} ${hm(when)}`;
@@ -1674,30 +2004,27 @@ return choices.time === 'watch' ? watch
 : choices.time === 'both' ? `${watch}<small><span class="out">ab </span>${release}</small>` : releaseCell;
 };
 const timeHint = { watch: 'Unser Plan', release: 'Release', both: 'Unser Plan, darunter Release' }[choices.time] || 'Release';
-// the evening at a glance: from the first start to the end of the last slot, and how many episodes
-const daySpan = rows => {
-  const shows = rows.filter(r => !r.pause && r.episodes && Number.isFinite(r.watchAt));
-  if (!shows.length) return '';
-  const slots = r => r.long || ((r.slot?.double || r.double) && r.episodes.length > 1) ? 2 : 1;
-  const from = Math.min(...shows.map(r => r.watchAt)), to = Math.max(...shows.map(r => r.watchAt + slots(r) * SLOT_MINUTES * 60000));
-  const count = shows.reduce((n, r) => n + r.episodes.length, 0);
-  return `<span class="day-span" title="Erster Start bis Ende des letzten Slots">${hm(new Date(from))}–${hm(new Date(to))} · ${count} ${count === 1 ? 'Folge' : 'Folgen'}</span>`;
-};
 // the episode isn't out yet at our watch time (a delay or a move put it before the release)
 const notOutTag = (when, watchAt) => when.getTime() > watchAt + 60000
   ? `<span class="ep-tag not-out" title="Die Folge erscheint erst nach unserer Guckzeit">erst ab ${shortDayName(when)} ${hm(when)}</span>` : '';
-const episodeRow = ({ it, m, links, when, watchAt, episodes, who, slot, show, extra, away, maybe, long, double }) => `
+const episodeRow = ({ it, m, links, when, watchAt, episodes, who, slot, show, extra, away, maybe, long, double }, sharedTime = false) => {
+  const totalEpisodes = knownEpisodes(m);
+  const epLabel = episodes.length > 1 ? `Folgen ${Math.min(...episodes)}–${Math.max(...episodes)}` : `Folge ${episodes[0]}`;
+  const epHint = episodeCountHint(episodes, totalEpisodes);
+  const epPeek = episodePeekLabel(episodes, totalEpisodes);
+  return `
       <div class="row${extra ? ' catchup-planned' : ''}" ${artStyle(m)} data-watch-time="${hm(new Date(watchAt))}" data-at="${when.getTime()}" data-fade-at="${Math.max(when.getTime(), watchAt)}" ${searchKey(...mediaTitles(m))}>
-        <div class="time" title="${extra ? 'Unser Plan (Nachholen)' : timeHint}">${extra ? hm(new Date(watchAt)) : timeCell(when, watchAt)}</div>
+        ${sharedTime ? '' : `<div class="time" title="${extra ? 'Unser Plan (Nachholen)' : timeHint}">${extra ? hm(new Date(watchAt)) : timeCell(when, watchAt)}</div>`}
         ${m.coverImage.medium ? `<img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">` : ''}
         <div class="info">
           <div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(m.title.english || m.title.romaji)}">${esc(m.title.english || m.title.romaji)}</a></div>
-          <div class="ep">${extra ? '<span class="catchup-tag">Nachholen</span> ' : ''}${episodes.length > 1 ? `Folgen ${Math.min(...episodes)}–${Math.max(...episodes)}` : `Folge ${episodes[0]}`}${extra ? '' : behindTag(m, Math.min(...episodes))}${episodeTags(episodes, m.episodes, long, double && episodes.length > 1)}${extra ? '' : notOutTag(when, watchAt)}${extra ? '' : sequelTag(m, episodes)}${whoChips(who, away, maybe)}${!extra && show && auth?.name && $('soloLaterButtons')?.checked && ownShow(m.id, who) ? soloLaterButton(m, episodes, when, show.wo) : ''}</div>
-          ${extra ? '' : seasonProgress(episodes, m.episodes)}
+          <div class="ep">${extra ? '<span class="catchup-tag">Nachholen</span> ' : ''}${epHint ? `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${epHint}" data-ep-peek="${epPeek}">${epLabel}</span>` : epLabel}${sharedTime && choices.time === 'both' ? ` <span class="parallel-release" title="Release">ab ${shortDayName(when)} ${hm(when)}</span>` : ''}${extra ? '' : behindTag(m, Math.min(...episodes))}${episodeTags(episodes, totalEpisodes, long, double && episodes.length > 1)}${extra ? '' : notOutTag(when, watchAt)}${extra ? '' : sequelTag(m, episodes)}${whoChips(who, away, maybe)}${!extra && show && auth?.name && $('soloLaterButtons')?.checked && ownShow(m.id, who) ? soloLaterButton(m, episodes, when, show.wo) : ''}</div>
+          ${extra ? '' : seasonProgress(episodes, totalEpisodes)}
         </div>
         <div class="links">${linkButtons(links, m.id, who)}</div>
-        ${ownShow(m.id, who) ? `${auth ? dropButton(m.id) : ''}${watchButton(m.id, Math.max(...episodes))}` : checkSpace}${extra ? (canMove() ? `<button class="move" data-extra="${esc(extra.show)}" title="Nachholen: Tag, Uhrzeit oder Folgen ändern, oder entfernen" aria-label="Nachholen ändern">${MOVE_ICON}</button>` : '') : moveButton(show, slot)}
+        ${ownShow(m.id, who) ? `${auth ? dropButton(m.id, extra ? null : planDropContext(show,plans,accountPerson(),auth)) : ''}${watchButton(m.id, Math.max(...episodes))}` : checkSpace}${extra ? (canMove() ? `<button class="move" data-extra="${esc(extra.show)}" title="Nachholen: Tag, Uhrzeit oder Folgen ändern, oder entfernen" aria-label="Nachholen ändern">${MOVE_ICON}</button>` : '') : moveButton(show, slot)}
       </div>`;
+};
 const groups = [];
 // Pauses retain their own original slot, even if another show moves into it.
 // Never present a pause and an active episode as a parallel watch slot.
@@ -1709,9 +2036,13 @@ else groups.push([r]);
 }
 const ordered = choices.time === 'release' ? releaseOrder(groups) : groups;
 let body = ordered.length
-? ordered.map(g => delayNote(g) + (g.length > 1
-? `<div class="shared parallel-slot${choices.time === 'watch' ? ' parallel-plan' : ''}">${choices.time !== 'release' && parseTime(g[0].slot?.time) ? `<div class="parallel-heading"><b>${choices.time === 'watch' ? shiftControl(g.find(hasShift)||g[0],hm(new Date(g[0].watchAt))) : hm(new Date(g[0].watchAt))}</b><span>Parallel</span></div>` : ''}${g.map(row).join('')}</div>`
-: row(g[0]))).join('')
+? ordered.map(g => {
+  const note = delayNote(g);
+  if (g.length === 1) return note + row(g[0]);
+  const sharedTime = choices.time !== 'release' && g.some(r => r.extra || parseTime(r.slot?.time));
+  const heading = sharedTime ? `<div class="parallel-heading"><b>${shiftControl(g.find(hasShift) || g[0], hm(new Date(g[0].watchAt)))}</b><span>Parallel</span></div>` : '';
+  return note + `<div class="shared parallel-slot${sharedTime ? ' timeline-entry' : ''}">${heading}${g.map(r => row(r, sharedTime)).join('')}</div>`;
+}).join('')
 : range === 'today' && !searching() ? '<div class="ep empty-day"><button class="pill" data-rest-of-week>Rest der Woche anzeigen</button></div>' : '';
 const isToday = date.toDateString() === today;
 const personalRows = rows.filter(r => r.slot?.alone);
@@ -1722,11 +2053,15 @@ if (personalRows.length) {
     const title = r.show?.english || r.show?.romaji || m?.title?.english || m?.title?.romaji || '';
     const episodes = r.episodes || (r.episode ? [r.episode] : []);
     const label = r.personalUnconfirmed ? 'Folgendaten nicht verfügbar' : r.pause ? 'Pause' : r.rewatch ? 'Rewatch' : episodes.length ? (episodes.length > 1 ? `Folgen ${Math.min(...episodes)}–${Math.max(...episodes)}` : `Folge ${episodes[0]}`) : 'Allein';
+    const totalEpisodes = !r.personalUnconfirmed && !r.pause && !r.rewatch && episodes.length ? knownEpisodes(m) : null;
+    const epHint = totalEpisodes ? episodeCountHint(episodes, totalEpisodes) : '';
+    const epPeek = totalEpisodes ? episodePeekLabel(episodes, totalEpisodes) : '';
     return `<div class="row alone-row" ${m ? artStyle(m) : ''} ${searchKey(title, r.show?.romaji)}>
+      <div class="time alone-time" title="Ohne feste Uhrzeit">–</div>
       ${m?.coverImage?.medium ? `<img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">` : ''}
-      <div class="info"><div class="title">${m?.siteUrl ? `<a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title)}</div><div class="ep">${label}${r.pause && r.when ? ` · ${backLine(r.when, r.note, r.news || [])}` : ''}</div></div>
+      <div class="info"><div class="title">${m?.siteUrl ? `<a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title)}</div><div class="ep">${epHint ? `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${epHint}" data-ep-peek="${epPeek}">${label}</span>` : label}${r.pause && r.when ? ` · ${backLine(r.when, r.note, r.news || [])}` : ''}</div>${epHint ? seasonProgress(episodes, totalEpisodes) : ''}</div>
       <div class="links">${linkButtons(r.links || [], id, r.who)}</div>
-      ${!r.pause && id && episodes.length && ownShow(id, r.who) ? watchButton(id, Math.max(...episodes)) : ''}</div>`;
+      ${!r.pause && id && episodes.length && ownShow(id, r.who) ? `${auth ? dropButton(id, planDropContext(r.show,plans,accountPerson(),auth)) : ''}${watchButton(id, Math.max(...episodes))}` : checkSpace}</div>`;
   };
   body += `<section class="alone-plan" aria-label="Allein ohne feste Uhrzeit"><h3>Allein <span>· ohne feste Uhrzeit</span></h3>${personalRows.map(personal).join('')}</section>`;
 }
@@ -1755,7 +2090,7 @@ const reportButton = reportRows.length
   : '';
 weekDiagnostics.push(...diagnosticRows);
 const watchedButton = openToday ? `<button type="button" class="pill day-absent-button day-watched" data-day-watched title="Alle ${openToday} heutigen Folgen als gesehen markieren" aria-label="Alle heutigen Folgen gesehen"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M2 13l4 4 9-10M11 16l2 1.5L22 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : '';
-return `<section class="day${isToday ? ' is-today' : ''}${range==='day' && isoDay(date)===pickedDay ? ' picked-day' : ''}${ordered.length || personalRows.length ? '' : ' empty'}" data-date="${isoDay(date)}" data-move-day="${['So.','Mo.','Di.','Mi.','Do.','Fr.','Sa.'][date.getDay()]}"><h2${isToday ? ' aria-current="date"' : ''}${nearDayName(date) ? ` title="${esc(fullDate)}"` : ''}><span>${heading}</span>${ordered.length ? daySpan(rows) : `<span class="day-none">${personalRows.length ? '<span class="sep">· </span>ohne Gruppentermin' : forOthers ? `<span class="sep">· </span>${mode === 'solo' ? 'nichts für dich' : 'nichts für die Auswahl'} <button type="button" class="pill day-reveal" data-reveal-group="${esc(others.join(','))}" title="${hidden ? 'Hier liegt eine Serie, die du gedroppt hast. ' : ''}${others.length ? esc(others.join(', ')) + ' schauen an diesem Tag etwas. ' : ''}In der Gruppen-Ansicht zeigen">${mode === 'solo' ? 'Gruppe ansehen' : '+ ' + esc(others.length > 2 ? others.length + ' Personen' : others.join(', '))}</button>` : '<span class="sep">· </span>nichts geplant'}</span>`}${awayText(isoDay(date)).length ? `<button type="button" class="away-note" data-day-absent title="${esc('Abwesend: ' + awayText(isoDay(date)).join(', '))} · Abwesenheiten bearbeiten"><span class="sep">· </span>Abwesend: ${esc(awayText(isoDay(date)).join(', '))}</button>` : ''}${pauseShiftButton}${(movesKey || delaysUrl) && ((isToday && ordered.length) || delays.some(x => x.day === isoDay(date))) ? `<button class="pill day-delay${delays.some(x => x.day === isoDay(date)) ? ' on' : ''}" data-day-delay title="Verspätung" aria-label="Verspätung"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` : ''}${canMove() && ordered.length && isoDay(date) >= isoDay(watchDate) ? `<button type="button" class="pill day-skip" data-day-skip title="Folgen skippen: an jeder Folge erscheint ein Skip-Knopf" aria-label="Folgen skippen" aria-pressed="false"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 6l7 6-7 6zM12 6l7 6-7 6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>` : ''}${watchedButton}${isToday && !awayText(isoDay(date)).length ? `<button class="pill day-absent-button${awayText(isoDay(date)).length ? ' on' : ''}" data-day-absent title="${awayText(isoDay(date)).length ? esc('Abwesend: ' + awayText(isoDay(date)).join(', ')) : 'Abwesend'}" aria-label="Abwesend">${AWAY_ICON}</button>` : ''}${dayMenu(`${copyLinksButton}${reportButton}${movesKey && isoDay(date) >= isoDay(watchDate) ? '<button class="pill day-edit day-discord" data-day-discord title="Als Discord-Nachricht kopieren" aria-label="Discord"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.226-1.994a.076.076 0 0 0-.042-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.1.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg></button>' : ''}${!isToday && isoDay(date) > isoDay(watchDate) ? `<button class="pill day-absent-button${awayText(isoDay(date)).length ? ' on' : ''}" data-day-absent title="${awayText(isoDay(date)).length ? esc('Abwesend: ' + awayText(isoDay(date)).join(', ')) : 'Abwesend'}" aria-label="Abwesend">${AWAY_ICON}</button>` : ''}${canMove() && isoDay(date) >= isoDay(watchDate) ? '<button class="pill day-edit day-pencil" data-day-edit title="Tag als Liste bearbeiten" aria-label="Bearbeiten"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : ''}`)}</h2>${body}</section>`;
+return `<section class="day${choices.time === 'release' ? '' : ' watch-timeline'}${isToday ? ' is-today' : ''}${range==='day' && isoDay(date)===pickedDay ? ' picked-day' : ''}${ordered.length || personalRows.length ? '' : ' empty'}" data-date="${isoDay(date)}" data-move-day="${['So.','Mo.','Di.','Mi.','Do.','Fr.','Sa.'][date.getDay()]}"><h2${isToday ? ' aria-current="date"' : ''}${nearDayName(date) ? ` title="${esc(fullDate)}"` : ''}><span>${heading}</span>${ordered.length ? '' : `<span class="day-none">${personalRows.length ? '<span class="sep">· </span>ohne Gruppentermin' : forOthers ? `<span class="sep">· </span>${mode === 'solo' ? 'nichts für dich' : 'nichts für die Auswahl'} <button type="button" class="pill day-reveal" data-reveal-group="${esc(others.join(','))}" title="${hidden ? 'Hier liegt eine Serie, die du gedroppt hast. ' : ''}${others.length ? esc(others.join(', ')) + ' schauen an diesem Tag etwas. ' : ''}In der Gruppen-Ansicht zeigen">${mode === 'solo' ? 'Gruppe ansehen' : '+ ' + esc(others.length > 2 ? others.length + ' Personen' : others.join(', '))}</button>` : '<span class="sep">· </span>nichts geplant'}</span>`}${awayText(isoDay(date)).length ? `<button type="button" class="away-note" data-day-absent title="${esc('Abwesend: ' + awayText(isoDay(date)).join(', '))} · Abwesenheiten bearbeiten"><span class="sep">· </span>Abwesend: ${esc(awayText(isoDay(date)).join(', '))}</button>` : ''}${pauseShiftButton}${(movesKey || delaysUrl) && ((isToday && ordered.length) || delays.some(x => x.day === isoDay(date))) ? `<button class="pill day-delay${delays.some(x => x.day === isoDay(date)) ? ' on' : ''}" data-day-delay title="Verspätung" aria-label="Verspätung"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` : ''}${canMove() && ordered.length && isoDay(date) >= isoDay(watchDate) ? `<button type="button" class="pill day-skip" data-day-skip title="Folgen skippen: an jeder Folge erscheint ein Skip-Knopf" aria-label="Folgen skippen" aria-pressed="false"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 6l7 6-7 6zM12 6l7 6-7 6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>` : ''}${watchedButton}${isToday && !awayText(isoDay(date)).length ? `<button class="pill day-absent-button${awayText(isoDay(date)).length ? ' on' : ''}" data-day-absent title="${awayText(isoDay(date)).length ? esc('Abwesend: ' + awayText(isoDay(date)).join(', ')) : 'Abwesend'}" aria-label="Abwesend">${AWAY_ICON}</button>` : ''}${dayMenu(`${copyLinksButton}${reportButton}${movesKey && isoDay(date) >= isoDay(watchDate) ? '<button class="pill day-edit day-discord" data-day-discord title="Als Discord-Nachricht kopieren" aria-label="Discord"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.226-1.994a.076.076 0 0 0-.042-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.1.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg></button>' : ''}${!isToday && isoDay(date) > isoDay(watchDate) ? `<button class="pill day-absent-button${awayText(isoDay(date)).length ? ' on' : ''}" data-day-absent title="${awayText(isoDay(date)).length ? esc('Abwesend: ' + awayText(isoDay(date)).join(', ')) : 'Abwesend'}" aria-label="Abwesend">${AWAY_ICON}</button>` : ''}${canMove() && isoDay(date) >= isoDay(watchDate) ? '<button class="pill day-edit day-pencil" data-day-edit title="Tag als Liste bearbeiten" aria-label="Bearbeiten"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : ''}`)}</h2>${body}</section>`;
 }).join('');
 // A day's less frequent actions (all ✓, Discord, edit, absences) sit behind one "⋯" instead of a row of icons
 function dayMenu(items) {
@@ -1801,27 +2136,9 @@ const lastWeek = new Date(start); lastWeek.setDate(lastWeek.getDate() - 7);
 html = notesHtml(['week:' + lastWeek.getTime(), 'week:' + start.getTime(), 'weekPreview:' + start.getTime()]) + html;
 document.body.style.removeProperty('--time-width');
 updateWeekMarkup(html, keepDays);
-// Share a small read-only snapshot with the optional Hub in the same browser.
-// The Plan remains the sole place for tracker writes, delays and editing.
-try {
-  const day = [...document.querySelectorAll('#list .day[data-date]')]
-    .find(el => el.dataset.date === isoDay(watchEvening()));
-  if (day) {
-    const entries = [...day.querySelectorAll('.row:not(.pause)')].map(row => ({
-      time: (row.dataset.watchTime || row.querySelector('.time')?.textContent || '').trim().slice(0, 16),
-      title: (row.querySelector('.title')?.textContent || '').trim().slice(0, 180),
-      episode: (row.querySelector('.ep')?.textContent || '').trim().slice(0, 90),
-      done: !!row.querySelector('.watch.done')
-    })).filter(item => item.title).slice(0, 30);
-    localStorage.setItem('hub.today.v1', JSON.stringify({
-      date: day.dataset.date,
-      saved: Date.now(),
-      mode,
-      person: mode === 'solo' ? soloPerson : '',
-      rows: entries
-    }));
-  }
-} catch { /* Hub snapshots must never interfere with the Plan. */ }
+// The Hub remains read-only. Publish only the rendered Plan's current watch-day
+// and update after checkmark/queue state changes, not merely on full redraws.
+publishHubToday();
 drawStartingSoon(start);
 tick();
 const times = [...document.querySelectorAll('.time')];
@@ -1847,7 +2164,7 @@ playEnter();
 }
 const LIST_QUERY = `query ($user: String) {
   MediaListCollection(userName: $user, type: ANIME, status_in: [CURRENT, REPEATING]) {
-    lists { entries { progress status updatedAt media {
+    lists { entries { progress status score updatedAt media {
       id status episodes duration siteUrl synonyms title { romaji english } coverImage { medium }
       externalLinks { site url } nextAiringEpisode { episode airingAt } startDate { year month day }
     } } }

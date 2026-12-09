@@ -5,10 +5,10 @@ if (localStorage.getItem('tabs')) return;
 const res = await fetch('tabs.json', { signal: AbortSignal.timeout(1500) });
 const list = res.ok ? await res.json() : null;
 if (Array.isArray(list) && list.length && list.every(t => t && /^\d+$/.test(t.gid) && typeof t.name === 'string' && Number.isFinite(t.start)))
-localStorage.setItem('tabs', JSON.stringify(list));
+try { localStorage.setItem('tabs', JSON.stringify(list)); } catch {}
 } catch {}
 }
-const streamsReady = fetch('streams-de.json', { cache: 'no-cache' }).then(r => r.json())
+const streamsReady = fetch('streams-de.json').then(r => r.json())
 .then(json => { streamsDe = json; }, e => {
 console.warn('streams-de.json not loaded:', e);
 setNote('streams', `${unreachable('Die Seite')}: die Stream-Daten wurden nicht geladen, daher kommen die Links von AniList, und Pausen und Rewatches fehlen.`);
@@ -67,8 +67,14 @@ try { sessionStorage.setItem('resumePlace', JSON.stringify({ weekOffset, range, 
 reloadPage();
 };
 // When the newest feature went live: set it with each new feature (the Patch-Notes show the time since)
-const LAST_FEATURE = { at: '2026-11-21T20:00:00Z', name: 'Börse-Taler fürs Quiz und neue Stimmen' };
+const LAST_FEATURE = { at: '2026-11-29T18:00:00Z', name: 'Eigene Awards, Season-Wetten & Taler-Update' };
 const PATCH_NOTES = [
+{ id: '2026-11-29', title: 'Jahres-Awards mit eigenen Kategorien, Season-Wetten & mehr Taler', items: [
+'Awards: Jetzt auch als Jahres-Show („Jahr 20XX“ über alle Seasons des Jahres) und mit eigenen Kategorien (Anime, Figur oder Freitext), die vor dem Auflösen frei hinzugefügt oder entfernt werden können.',
+'Anime-Börse: Neues Wettbüro für Season-Wetten (Start-Score → End-Score, Ziel-Score & Kombi-Wetten bis 15×, auch schon für die nächste Season) sowie Tages-Wetten auf den nächsten Schlusskurs (1,9×).',
+'Mehr Taler verdienen: Höhere Belohnungen bei Quiz, Cover- & Titel-Rätsel, jetzt auch Taler beim Inhalts-Rätsel, bei Troddl-Reviews (+25), im Season Club (+30 für Jar & Draft) und bis zu 300 Taler bei der Season Preview.',
+'Mehr-Menü: Patch-Notes und „Benachrichtigungen entfernen“ direkt im Mehr-Menü; der Funktionen-Button wird nicht mehr abgeschnitten.',
+] },
 { id: '2026-11-18', title: 'Troddl: your own reviews, Metacritic style', items: [
 'New in Mehr › Spaß: Troddl. Everyone picks a pen name of their own (the others only ever see it) and writes real reviews: a score from 0 to 100 and at least 300 characters.',
 'Each show gets a Troddlrating, the average of your scores, once two of you reviewed it. Hover a show’s name in Zeitplan, Catch-up or Other to see it with the latest review; „Alle Reviews“ opens the full page, sorted by season, to read again after the season.',
@@ -143,11 +149,10 @@ return 'vor ' + (short ? parts[0] : parts.filter(Boolean).join(d ? ', ' : ' '));
 }
 function drawFeatureTimer() {
 $('notesTimer').textContent = `Letztes neues Feature (${LAST_FEATURE.name}): ${sinceText(LAST_FEATURE.at)}`;
-$('notesAge').textContent = sinceText(LAST_FEATURE.at, true);
-$('notesButton').title = 'Was sich zuletzt geändert hat · letztes neues Feature ' + sinceText(LAST_FEATURE.at, true);
 }
 drawFeatureTimer();
-setInterval(drawFeatureTimer, 60000);
+setInterval(() => { if (!document.hidden) drawFeatureTimer(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) drawFeatureTimer(); });
 function showNotes(list) {
 drawFeatureTimer();
 $('notesList').innerHTML = list.map(n => `<section class="notes-entry"><h3>${esc(n.title)}<span>${esc(new Date(n.id + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' }))}</span></h3>
@@ -165,7 +170,7 @@ const fresh = PATCH_NOTES.filter(n => !seen || n.id > seen);
 if (fresh.length && !document.querySelector('dialog[open]')) showNotes(fresh);
 }
 // N39 Datenstand: when each source was last updated, and whether a saved copy is in use
-const ago = time => { if (!time) return 'unbekannt'; const d = new Date(time); return `${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`; };
+const ago = time => { if (!time) return 'unbekannt'; const d = new Date(time); return `${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}, ${clockHM.format(d)}`; };
 // Save only these explicit editors; the shortcut never marks episodes or submits other dialogs.
 document.addEventListener('keydown', event => {
 if (event.defaultPrevented || event.repeat || event.isComposing || event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.altKey) return;
@@ -293,7 +298,7 @@ function scheduleInboxEntries(days) {
     const key = norm(row.show.romaji || title);
     const at = row.watchAt ?? row.plannedAt;
     const time = !row.pause && Number.isFinite(at)
-      ? new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '';
+      ? clockHM.format(new Date(at)) : '';
     return [[key, { title, day: isoDay(day.date), time, paused: !!row.pause }]];
   })));
 }
@@ -318,7 +323,7 @@ document.addEventListener('click', async event => {
       activeTabs(tabs, day).map(tab => [tab.gid, tab])));
     const [airings, plans] = await Promise.all([
       Promise.all([downloadAirings(previous), downloadAirings(start)]),
-      Promise.all([...needed.values()].map(async tab => [tab.gid, await loadPlan(tab, true)])),
+      Promise.all([...needed.values()].map(async tab => [tab.gid, await loadPlan(tab, true, { fresh: true })])),
     ]);
     if (!current()) return;
     if (!plans.some(([, plan]) => plan.people.includes(person))) {
@@ -360,32 +365,15 @@ document.addEventListener('click', async event => {
     if (current()) status.textContent = 'Planänderungen konnten gerade nicht geprüft werden. Der letzte Vergleichspunkt bleibt erhalten.';
   }
 });
-async function drawDataStatus() {
-const notes = [...dataNotes.keys()];
-const saved = prefix => notes.some(k => k.startsWith(prefix));
-let week = null; try { week = JSON.parse(localStorage.getItem('week:' + weekStart(weekOffset).getTime()) || 'null'); } catch {}
-const rows = [
-['Guckplan (Google Sheet)', saved('missing ') ? 'nicht geladen · Google Sheets antwortet gerade nicht' : saved('sheet ') ? 'gespeicherte Kopie in diesem Browser · Google Sheets antwortet gerade nicht' : dataStamps.has('sheet') ? 'aktuell · geladen ' + ago(dataStamps.get('sheet')) : 'aus diesem Browser, wird gerade geprüft'],
-['Sendetermine (AniList)', notes.some(k => k.startsWith('week:') && /LiveChart/.test(dataNotes.get(k))) ? 'Ersatz von LiveChart · AniList antwortet nicht' : saved('week:') ? 'gespeicherte Kopie vom ' + ago(week?.time) : week?.time ? 'geladen ' + ago(week.time) : 'unbekannt'],
-['Pausen & Stream-Status (LiveChart)', streamsDe ? 'Stand ' + ago(streamsDe.statusUpdated || streamsDe.generated) : 'nicht geladen'],
-['Verschiebungen & Abwesenheiten', movesUpdated ? 'zuletzt geändert ' + ago(movesUpdated) : 'unbekannt'],
-['Season-Katalog', '…'], ['Trailer-Listen', '…'],
-];
-const draw = () => { $('dataList').innerHTML = rows.map(([name, text]) => `<li><b>${esc(name)}</b><span>${esc(text)}</span></li>`).join(''); };
-draw();
-const catalog = fetch('seasons.json', { cache: 'no-cache' }).then(r => r.json()).then(j => 'Stand ' + ago(j.generated), () => 'nicht erreichbar');
-const trailers = fetch('https://api.github.com/repos/RyoTsushigawa/anime-schedule/commits?path=season-trailers.json&per_page=1', { headers: { Accept: 'application/vnd.github+json' } })
-.then(r => r.ok ? r.json() : Promise.reject()).then(list => 'zuletzt geändert ' + ago(list[0]?.commit?.committer?.date), () => 'unbekannt (GitHub nicht erreichbar)');
-rows[4][1] = await catalog; draw();
-rows[5][1] = await trailers; draw();
-}
 function drawSyncHistory() {
 let list = stash.json(SYNC_LOG, []);
-const what = e => e.removed ? 'Von der Liste genommen (Listen-Check)' : e.ok
+const what = e => e.kind === 'planDrop' ? (e.ok ? 'Guckplan: Nein bestätigt' : 'Guckplan nicht bestätigt: '+e.error) : e.removed ? `Von der Liste genommen (${e.from === 'catchup' ? 'Catch-up' : 'Listen-Check'})` : e.ok
   ? [e.score !== undefined ? `Wertung ${e.score}` : e.status === 'DROPPED' ? 'gedroppt' : e.from !== e.to ? `Folge ${e.from ?? 0} → ${e.to}` : `Folge ${e.to}`, e.note].filter(Boolean).join(' · ')
   : `Nicht gespeichert${e.to != null ? ` (Folge ${e.to})` : ''}: ${e.error}`;
 $('syncList').innerHTML = list.length ? list.map(e => `<li class="${e.ok ? 'ok' : 'failed'}"><b>${e.ok ? '✓' : '✕'} ${esc(e.title)}</b><span>${esc(what(e))}</span><small>${esc(ago(e.at))}${e.account ? ' · ' + esc(e.account) : ''}</small></li>`).join('')
   : '<li class="muted">Noch nichts gespeichert.</li>';
+const retry=$('syncPlanRetry');
+if(retry)retry.hidden=!recoverablePlanDrops().length;
 }
 // N24 Listen-Check: problems in an AniList list, each with a link to fix it there. Only "Nicht in deinem Guckplan"
 // changes something, and only on request: a show on the list as watching although the Guckplan says "Nein" for
@@ -623,16 +611,27 @@ return [['Unterschiedlich', differ], ['Nur auf AniList', onlyAni], ['Nur auf MyA
 }
 let transferItems = [], transferMal = null;
 async function drawTransfer(note = '') {
-const ani = accounts.find(a => (a.provider || 'anilist') === 'anilist'), mal = accounts.find(a => a.provider === 'mal');
-$('transferList').innerHTML = ''; transferItems = []; transferMal = mal; drawTransferCopy();
-if (!ani || !mal) { $('transferIntro').textContent = 'Dafür braucht dieser Browser ein AniList- und ein MyAnimeList-Konto (Kontomenü).'; return; }
-$('transferIntro').textContent = `Vergleiche ${ani.name} (AniList) mit ${mal.name} (MyAnimeList) …`;
+const mal = auth?.provider === 'mal' ? auth : accounts.find(a => a.provider === 'mal');
+const user = $('transferAniUser').value.trim();
+$('transferList').innerHTML = ''; transferItems = []; transferMal = null; drawTransferCopy();
+if (!mal?.token) { $('transferIntro').textContent = 'Zum Übernehmen bitte MyAnimeList im Kontomenü verbinden.'; return; }
+if (!/^[-\w]{1,50}$/.test(user)) { $('transferIntro').textContent = 'Bitte einen gültigen AniList-Benutzernamen eingeben.'; return; }
+$('transferIntro').textContent = `Vergleiche ${user} (AniList, öffentlich) mit ${mal.name} (MyAnimeList) …`;
+$('transferLoad').disabled = true;
 try {
   const [aniEntries, malResult] = await Promise.all([
-    anilist(TRANSFER_QUERY, { user: ani.name }, ani.token).then(d => d.MediaListCollection.lists.flatMap(l => l.entries)),
+    anilist(TRANSFER_QUERY, { user }, undefined).then(d => {
+      if (!Array.isArray(d?.MediaListCollection?.lists)) throw new Error('AniList-Liste ist nicht öffentlich lesbar oder nicht vorhanden.');
+      return d.MediaListCollection.lists.flatMap(l => l.entries);
+    }),
     MAL.list(mal, true)]);
+  transferMal = mal;
+  // A successful public read establishes a remembered source preference, not login authority.
+  if (AccountLinks.associate('mal', mal.name, 'anilist', user)) {
+    // Other pages sharing common.js can now use the same association.
+  }
   const groups = transferPreview(aniEntries, malResult.entries), found = groups.reduce((n, g) => n + g.items.length, 0);
-  $('transferIntro').textContent = (note ? note + ' ' : '') + (found ? `${aniEntries.length} Einträge auf AniList, ${malResult.entries.length} auf MyAnimeList. Angehakte Einträge kannst du unten auf MyAnimeList übernehmen; sonst wird nichts geändert.` : 'Beide Listen stimmen überein ✓');
+  $('transferIntro').textContent = (note ? note + ' ' : '') + (found ? `${aniEntries.length} Einträge auf AniList, ${malResult.entries.length} auf MyAnimeList. Angehakte Einträge kannst du unten sofort auf MyAnimeList übernehmen. Danach überträgt die Seite deine AniList automatisch auf MyAnimeList; an AniList selbst ändert sie nichts.` : 'Beide Listen stimmen überein ✓');
   // N59: a tick per entry that can be copied (AniList's status and episode go to MyAnimeList), and one per section for all
   const row = i => { const n = i.copy ? transferItems.push(i) - 1 : -1;
     return `<li>${n >= 0 ? `<input type="checkbox" class="transfer-pick" data-copy="${n}" aria-label="${esc(i.title)} übernehmen">` : ''}<a href="${safeUrl(i.url)}" target="_blank" rel="noopener"><b>${esc(i.title)}</b></a><span>${esc(i.text)}</span></li>`; };
@@ -640,6 +639,7 @@ try {
     return `<section><h3>${copyable ? '<input type="checkbox" class="transfer-all" aria-label="Alle in diesem Abschnitt auswählen">' : ''}${esc(g.name)} <span>${g.items.length}</span></h3><ul class="data-list">${rows}${g.items.length > 60 ? `<li class="muted">… und ${g.items.length - 60} weitere</li>` : ''}</ul></section>`; }).join('');
   drawTransferCopy();
 } catch (e) { $('transferIntro').textContent = `Die Listen konnten nicht verglichen werden: ${e.message}`; }
+ finally { $('transferLoad').disabled = false; }
 }
 function drawTransferCopy() {
   const n = $('transferList').querySelectorAll('.transfer-pick:checked').length;
@@ -671,10 +671,142 @@ $('transferCopy').onclick = async () => {
   }
   await drawTransfer(`${done} übernommen${failed.length ? ', nicht geklappt: ' + failed.join(', ') : ''}.`);
 };
-$('transferButton').onclick = () => { showSettings(false); $('transferDlg').showModal(); drawTransfer(); };
+$('transferLoad').onclick = () => drawTransfer();
+$('transferAniUser').onkeydown = e => { if (e.key === 'Enter') drawTransfer(); };
+$('transferButton').onclick = () => {
+  showSettings(false);
+  const ani = accounts.find(a => (a.provider || 'anilist') === 'anilist');
+  const mal = auth?.provider === 'mal' ? auth : accounts.find(a => a.provider === 'mal');
+  $('transferAniUser').value = (mal && AccountLinks.get('mal', mal.name)?.name) || ani?.name || mal?.name || '';
+  $('transferDlg').showModal();
+  drawTransfer();
+};
+
+/* Full list reconciliation: this never calls remove/delete and never lowers progress.
+ * Existing nonzero scores are left untouched; conflicting statuses are not overwritten
+ * unless the account with more watched episodes has a clear state to carry forward.
+ */
+const FULL_SYNC_LAST = 'fullListSyncLast:v1';
+let fullSyncRunning = false;
+function linkedSyncAccounts() {
+  const ani = accounts.filter(a => (a.provider || 'anilist') === 'anilist' && a.token && a.name);
+  const mal = accounts.filter(a => a.provider === 'mal' && a.token && a.name);
+  if (ani.length !== 1 || mal.length !== 1) return null;
+  const linked = AccountLinks.get('mal', mal[0].name);
+  let confirmed = linked?.provider === 'anilist' && linked.name.toLowerCase() === ani[0].name.toLowerCase();
+  if (!confirmed) {
+    // Owner-maintained group associations can establish a pair without comparing manually.
+    // MaRyo represents two different people, so only exact username matches are safe there.
+    confirmed = Object.entries(profileList || {}).some(([person, list]) => {
+      if (!Array.isArray(list)) return false;
+      const has = (provider, name) => list.some(a => a.provider === provider && String(a.name || '').toLowerCase() === name.toLowerCase());
+      return (person !== 'MaRyo' || ani[0].name.toLowerCase() === mal[0].name.toLowerCase())
+        && has('anilist', ani[0].name) && has('mal', mal[0].name);
+    });
+    if (confirmed) AccountLinks.associate('mal', mal[0].name, 'anilist', ani[0].name);
+  }
+  if (!confirmed) return null;
+  return { ani:ani[0], mal:mal[0], key:accountKey(ani[0]).toLowerCase()+'|'+accountKey(mal[0]).toLowerCase() };
+}
+function fullSyncMessage(message) {
+  const status = $('fullSyncStatus');
+  if (status) status.textContent = message;
+}
+function syncMergedStatus(source, target) {
+  // On a brand-new entry copy the source status. Existing statuses should
+  // change only when the progress owner is unambiguous, or both are completed.
+  if (!target) return source.status || 'PLANNING';
+  if (!source || source.status === target.status) return null;
+  if ((source.progress || 0) > (target.progress || 0) && source.status === 'COMPLETED') return 'COMPLETED';
+  if (source.status === 'COMPLETED' && target.status === 'PLANNING') return 'COMPLETED';
+  if (source.status === 'CURRENT' && target.status === 'PLANNING' && (source.progress || 0) > 0) return 'CURRENT';
+  return null;
+}
+async function reconcileListPair({ ani, mal, key }) {
+  if (fullSyncRunning || bulkSaving || pendingChanges.size) return;
+  fullSyncRunning = true;
+  bulkSaving = true;
+  syncSavingButtons();
+  $('fullSyncButton').disabled = true;
+  let changed = 0, failed = 0, total = 0;
+  try {
+    fullSyncMessage('Lade beide Listen und vergleiche die Einträge …');
+    const [aniResult, malResult] = await Promise.all([
+      anilist(TRANSFER_QUERY, { user:ani.name }, ani.token),
+      MAL.list(mal, true)
+    ]);
+    const aniEntries = aniResult?.MediaListCollection?.lists?.flatMap(l => l.entries || []);
+    if (!Array.isArray(aniEntries) || !Array.isArray(malResult?.entries) || malResult.stale) throw new Error('Eine Liste konnte nicht aktuell und vollständig gelesen werden.');
+    const aById = new Map(), mById = new Map();
+    for (const e of aniEntries) if (e.media?.idMal > 0 && e.media?.id > 0) aById.set(e.media.idMal, e);
+    for (const e of malResult.entries) if (e.media?.idMal > 0) mById.set(e.media.idMal, e);
+    const ids = [...new Set([...aById.keys(), ...mById.keys()])];
+    total = ids.length;
+    for (const id of ids) {
+      if (!accounts.includes(ani) || !accounts.includes(mal) || !ani.token || !mal.token) throw new Error('Ein verbundenes Konto wurde während des Abgleichs entfernt.');
+      const a = aById.get(id), m = mById.get(id);
+      const tasks = [];
+      // One way only: AniList is the list people keep; MyAnimeList follows it. Nothing is ever written to AniList here,
+      // never deleted, never lowered, and a rewatch on AniList doesn't touch MyAnimeList's completed count.
+      if (a && a.status !== 'REPEATING') {
+        const goal = a.progress || 0;
+        if (!m || (m.progress || 0) < goal) {
+          const vars = { progress:goal };
+          const nextStatus = syncMergedStatus(a, m);
+          if (nextStatus) vars.status = nextStatus;
+          if (!m && a.score > 0) {
+            try { vars.score = await convertSyncScore(a.score, ani, mal); } catch {}
+          }
+          tasks.push([mal, -id, vars, a, 'MAL']);
+        } else if (m) {
+          const nextStatus = syncMergedStatus(a, m);
+          if (nextStatus) tasks.push([mal, -id, {status:nextStatus}, a, 'MAL']);
+        }
+      }
+      for (const [target, mediaId, vars, source, label] of tasks) {
+        try {
+          await saveForAccount(target, mediaId, vars, false);
+          invalidateAccount(target);
+          changed++;
+          logSync({title:source.media?.title?.english || source.media?.title?.romaji || String(id), account:label+' '+target.name, ok:true, to:vars.progress, status:vars.status, note:'Vollabgleich ohne Löschen'});
+        } catch(error) {
+          failed++;
+          logSync({title:source.media?.title?.english || source.media?.title?.romaji || String(id), account:label+' '+target.name, ok:false, error:error.message, note:'Vollabgleich'});
+        }
+      }
+      if ((changed+failed) % 10 === 0) fullSyncMessage(`Abgleich läuft: ${changed} aktualisiert, ${failed} fehlgeschlagen …`);
+    }
+    if (!failed) stash.set(FULL_SYNC_LAST, JSON.stringify({key,at:Date.now()}));
+    fullSyncMessage(`MyAnimeList ist auf dem Stand von AniList: ${changed} Aktualisierungen, ${failed} Fehler. AniList bleibt unverändert, nichts gelöscht.`);
+    if (auth === ani || auth === mal) {
+      myProgress.clear();knownEntries.clear();
+      await loadMe().catch(() => {});
+      if (view !== 'week') loadCatchup(true).catch(() => {});
+    }
+  } catch(error) {
+    fullSyncMessage('Abgleich nicht abgeschlossen: '+error.message);
+  } finally {
+    fullSyncRunning = false;
+    bulkSaving = false;
+    syncSavingButtons();
+    $('fullSyncButton').disabled = false;
+  }
+}
+$('fullSyncButton').onclick = () => {
+  const pair = linkedSyncAccounts();
+  if (!pair) { fullSyncMessage('Verbinde je ein AniList- und MAL-Konto und verknüpfe sie einmal über „AniList ↔ MAL vergleichen“.'); return; }
+  reconcileListPair(pair);
+};
 $('healthButton').onclick = () => { showSettings(false); $('healthDlg').showModal(); drawHealth(); };
 $('syncButton').onclick = () => { showSettings(false); drawSyncHistory(); $('syncDlg').showModal(); };
 $('syncClear').onclick = () => { stash.drop(SYNC_LOG); drawSyncHistory(); };
+$('syncPlanRetry').onclick=()=>{
+ const records=recoverablePlanDrops();
+ if(!records.length||pendingChanges.size||bulkSaving||undoing)return;
+ $('syncDlg').close();
+ offerSyncRetry(undoSteps.at(-1),records);
+ $('noticeRetry').click();
+};
 function drawEpisodeCrosswalk() {
   const show = $('episodeCrosswalkShow').value;
   const input = $('episodeCrosswalkNumber');
@@ -707,11 +839,7 @@ $('episodeCrosswalkButton').onclick = () => {
 $('episodeCrosswalkShow').onchange = drawEpisodeCrosswalk;
 $('episodeCrosswalkNumber').oninput = drawEpisodeCrosswalk;
 $('episodeCrosswalkFrom').onchange = drawEpisodeCrosswalk;
-$('dataButton').onclick = () => { showSettings(false); $('dataDlg').showModal(); drawDataStatus(); };
-$('notesButton').onclick = () => {
-showSettings(false);
-showNotes(PATCH_NOTES);
-};
+if ($('miscNotesButton')) $('miscNotesButton').onclick = () => showNotes(PATCH_NOTES);
 setTimeout(newNotes, 1200);
 config().then(c => {
 const url = typeof c.feedbackUrl === 'string' && /^https:\/\/(discord\.com|discord\.gg|ptb\.discord\.com|canary\.discord\.com)\//.test(c.feedbackUrl) ? c.feedbackUrl : '';
@@ -736,6 +864,9 @@ if ($('search').value === jumpSearch) { $('search').value = ''; openSearch(false
 jumpSearch = '';
 }
 view = next;
+// an address that names a view follows it, so coming back to this page (back button, the Hub's links) opens the
+// view you left instead of the one the page was first opened with
+try { const params = new URLSearchParams(location.search); if (params.has('view') && params.get('view') !== next) { params.set('view', next); history.replaceState(history.state, '', location.pathname + '?' + params + location.hash); } } catch {}
 document.body.classList.toggle('catchup', listView());
 document.body.classList.toggle('pace', view === 'pace');
 $('viewWeek').setAttribute('aria-pressed', view === 'week');
@@ -910,9 +1041,21 @@ $('headerHelp').onclick = () => openHelp();
 // and not for the automatic runs (the daily Discord post, the site check). The help can show it again.
 function fillWelcomeNames() {
   const names = [...$('soloPerson').options].map(o => o.value).filter(Boolean);
-  $('welcomePerson').replaceChildren(...names.map(n => new Option(n, n)));
-  $('welcomePerson').value = soloPerson;
+  // a first visitor picks their own name: nobody starts out as the default person by accident
+  let chosen = '';
+  try { chosen = localStorage.getItem('soloPerson') || ''; } catch {}
+  const pick = $('welcomePerson').value || (names.includes(chosen) ? chosen : '');
+  const placeholder = new Option('Bitte wählen …', '');
+  placeholder.disabled = true;
+  $('welcomePerson').replaceChildren(placeholder, ...names.map(n => new Option(n, n)));
+  $('welcomePerson').value = names.includes(pick) ? pick : '';
   $('welcomePerson').closest('li').hidden = !names.length;
+  welcomeReady();
+}
+function welcomeReady() {
+  const waiting = !$('welcomePerson').closest('li').hidden && !$('welcomePerson').value;
+  $('welcomeDone').disabled = waiting;
+  $('welcomeDone').title = waiting ? 'Erst deinen Namen wählen' : '';
 }
 // the names come with the Guckplan, which can arrive after the welcome opened
 new MutationObserver(() => { if ($('welcomeDlg').open) fillWelcomeNames(); }).observe($('soloPerson'), { childList: true });
@@ -920,7 +1063,7 @@ function openWelcome() {
   fillWelcomeNames();
   $('welcomeDlg').showModal();
 }
-$('welcomePerson').onchange = () => { $('soloPerson').value = $('welcomePerson').value; $('soloPerson').onchange(); if (mode !== 'solo') setMode('solo'); };
+$('welcomePerson').onchange = () => { welcomeReady(); if (!$('welcomePerson').value) return; $('soloPerson').value = $('welcomePerson').value; $('soloPerson').onchange(); if (mode !== 'solo') setMode('solo'); };
 $('welcomeDlg').addEventListener('close', () => { stash.set('welcomeSeen', '1'); });
 $('helpWelcome').onclick = () => { $('helpDialog').close(); openWelcome(); };
 $('welcomeDone').onclick = e => { e.preventDefault(); $('welcomeDlg').close(); };
@@ -1087,8 +1230,8 @@ notice(enabled ? `Änderungen von hier aktualisieren auch ${partner.name}. Beste
 };
 const updateWrappedBanner = () => { $('seasonWrapped').hidden = !isSeasonFinalWeek(); };
 updateWrappedBanner();
-setInterval(updateWrappedBanner,60000);
-document.addEventListener('visibilitychange',updateWrappedBanner);
+setInterval(() => { if (!document.hidden) updateWrappedBanner(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updateWrappedBanner(); });
 
 
 $('list').addEventListener('click', e => { if (e.target.closest('[data-pick-people]')) { e.stopPropagation(); showPeople(true); $('groupButton').focus({ preventScroll: true }); } });

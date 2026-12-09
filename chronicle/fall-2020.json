@@ -1,0 +1,734 @@
+{
+ "key": "fall-2020",
+ "name": "Herbst 2020",
+ "start": "2020-10-01",
+ "end": "2021-01-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Herbst 2020",
+  "gid": "2091833455",
+  "people": [],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Sleepy Princess",
+    "weekday": "mo",
+    "m": []
+   },
+   {
+    "title": "West Gate Park",
+    "weekday": "di",
+    "m": []
+   },
+   {
+    "title": "Kuma Bear",
+    "weekday": "mi",
+    "m": []
+   },
+   {
+    "title": "Higurashi",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Elaina",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "Order a Rabbit",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Digimon",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "Noblesse",
+    "weekday": "mi",
+    "m": []
+   },
+   {
+    "title": "Adachi to Shimamura",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Million Lives",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "Sports Climbing",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Moriarty",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "New World",
+    "weekday": "mi",
+    "m": []
+   },
+   {
+    "title": "Akudama Drive",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Jujutsu Kaisen",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "Irregular at Magic High",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Talentless Nana",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "Haikyuu",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "LOVE LIVE",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Schleimfarmer",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "Tonikaku",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "I became god",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "King's Raid",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "Assault Lily",
+    "weekday": "fr",
+    "m": []
+   }
+  ],
+  "header": [
+   "Crunch/Waka",
+   "Wer?/Was?/Eps",
+   "Uhrzeit für EP",
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Montag",
+   "Dienstag",
+   "Mittwoch",
+   "Donnerstag",
+   "Freitag",
+   "Samstag",
+   "Sonntag"
+  ],
+  "source": "grid",
+  "timed": false,
+  "who": []
+ },
+ "catalog": {
+  "tab": "Herbst 2020",
+  "gid": "2091833455",
+  "people": [
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Montag",
+   "Dienstag",
+   "Mittwoch",
+   "Donnerstag",
+   "Freitag",
+   "Samstag",
+   "Sonntag"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Higurashi",
+    "time": "16:30",
+    "platform": "W",
+    "e": [
+     "Ich hab Bock",
+     "n e i n",
+     "Nooope",
+     "PREMIUM",
+     "Sleepy Princess",
+     "West Gate Park",
+     "Kuma Bear",
+     "Higurashi",
+     "Elaina",
+     "Order a Rabbit",
+     "Digimon"
+    ]
+   },
+   {
+    "title": "Assault Lily",
+    "time": "15:00",
+    "platform": "W",
+    "e": [
+     "Seems fine",
+     "falsche Lily belly",
+     "Not sure",
+     "LILLY",
+     "",
+     "",
+     "Noblesse",
+     "Adachi to Shimamura",
+     "Million Lives",
+     "Sports Climbing",
+     "Moriarty"
+    ]
+   },
+   {
+    "title": "Journey of Elaina",
+    "time": "14:00",
+    "platform": "Aniwatch",
+    "e": [
+     "YESH",
+     "pls be gud",
+     "1. Folge",
+     "jo",
+     "",
+     "",
+     "New World",
+     "Akudama Drive",
+     "Jujutsu Kaisen",
+     "Irregular at Magic High",
+     "Talentless Nana"
+    ]
+   },
+   {
+    "title": "Million Lives",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Hm",
+     "wehe du suckst",
+     "ICH BIN EIN FARMER",
+     "jo",
+     "",
+     "",
+     "",
+     "",
+     "Haikyuu",
+     "LOVE LIVE",
+     "Schleimfarmer"
+    ]
+   },
+   {
+    "title": "Hypnosis Mic",
+    "time": "17:00",
+    "platform": "W",
+    "e": [
+     "Fucking",
+     "Drop It",
+     "Like",
+     "Its Hot",
+     "",
+     "",
+     "",
+     "",
+     "Tonikaku",
+     "I became god",
+     ""
+    ]
+   },
+   {
+    "title": "Tonikaku",
+    "time": "18:05",
+    "platform": "C",
+    "e": [
+     "EVEN MORE YES",
+     "Yes yes",
+     "SoL der Season?",
+     "try",
+     "",
+     "",
+     "",
+     "",
+     "King's Raid",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Jujutsu Kaisen",
+    "time": "18:25",
+    "platform": "C",
+    "e": [
+     "Good",
+     "yes",
+     "Lets see",
+     "ja",
+     "",
+     "",
+     "",
+     "",
+     "Assault Lily",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Haikyuu",
+    "time": "19:25",
+    "platform": "W",
+    "e": [
+     "Nah owo",
+     "YESH",
+     "AUFSCHLAG",
+     "YEA",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Dragon Quest",
+    "time": "14:30",
+    "platform": "C",
+    "e": [
+     "Drop",
+     "ye",
+     "Joa",
+     "",
+     "Filme die Interessant sind:",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Yashahime",
+    "time": "10:30",
+    "platform": "C",
+    "e": [
+     "Nope",
+     "Digimon 2.0?",
+     "Ma gucken",
+     "no",
+     "Heavens Feel III",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Sigrdrifa",
+    "time": "16:30",
+    "platform": "W",
+    "e": [
+     "Nope",
+     "ye?",
+     "Probabbly bad, lets see",
+     "HIER SIND LOLIS",
+     "Burn the Witch",
+     "2.10.2020",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Irregular at Magic High",
+    "time": "17:30",
+    "platform": "Aniwatch",
+    "e": [
+     "Yes",
+     "yep",
+     "Ne",
+     "nachholen",
+     "SAO Ordinal Scale",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Sport Climbing",
+    "time": "19:00",
+    "platform": "C",
+    "e": [
+     "Viel besser als erwartet",
+     "HxEros 2.0",
+     "monkaS",
+     "EROS",
+     "",
+     "TRASH of the season",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Talentless nana",
+    "time": "14:30",
+    "platform": "Aniwatch",
+    "e": [
+     "Looking good",
+     "ye?",
+     "Trash or insane",
+     "on de fence",
+     "Anime of the season",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Grace of Gods",
+    "time": "16:30",
+    "platform": "W",
+    "e": [
+     "Okay",
+     "das studio sagt ja",
+     "I guess",
+     "JAAAAAA",
+     "AOTS:",
+     "BTOTS:",
+     "Best OP:",
+     "Worst OP:",
+     "Best ED:",
+     "Worst ED:",
+     "Best OST:"
+    ]
+   },
+   {
+    "title": "Maesetsu",
+    "time": "16:30",
+    "platform": "W",
+    "e": [
+     "FUCKING YES",
+     "gaming",
+     "Stop it",
+     "LOLIS",
+     "I became God",
+     "Sports Climbing",
+     "Assault Lily",
+     "Kuma Bear",
+     "Shimamura",
+     "Akudama Drive",
+     "Shimamura"
+    ]
+   },
+   {
+    "title": "Noblesse",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Try",
+     "Yes yes",
+     "Le go",
+     ":]",
+     "Adachi",
+     "Sports Climbing",
+     "Tonikaku",
+     "Hypnosis Mic",
+     "Moriarty",
+     "Kuma bear",
+     "Noblesse"
+    ]
+   },
+   {
+    "title": "Sleepy Princess",
+    "time": "19:00",
+    "platform": "Aniwatch",
+    "e": [
+     "Hm",
+     "Dies is amüsant.",
+     "Piss dich alde",
+     "jo",
+     "Ikebukoro WGP",
+     "Hypnosis",
+     "Jujutsu Kaisen",
+     "Hypnosis Mic",
+     "Moriarty",
+     "Kuma Bear",
+     "Noblesse"
+    ]
+   },
+   {
+    "title": "Ikebukoro Westgate Prk",
+    "time": "14:00",
+    "platform": "W",
+    "e": [
+     "Try",
+     "YES",
+     "Gespannt",
+     "aight",
+     "Tonikaku",
+     "Hypnosis",
+     "King's Raid",
+     "Hypnosis Mic",
+     "King's Raid",
+     "Sports",
+     "Higurashi"
+    ]
+   },
+   {
+    "title": "Kuma Bear",
+    "time": "14:00",
+    "platform": "W",
+    "e": [
+     "HM",
+     "yes",
+     "Danke aber nein danke",
+     "jo",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "New World",
+    "time": "16:30",
+    "platform": "W",
+    "e": [
+     "Yes",
+     "ye?",
+     "Kiritsugu wants to know your location",
+     "yes",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Akudama Drive",
+    "time": "17:30",
+    "platform": "Aniwatch",
+    "e": [
+     "Äh",
+     "Yes?",
+     "Lets guck",
+     "POLIZEI",
+     "Elaina/Nana",
+     "Hypnosis",
+     "Lily",
+     "Akudama Drive",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Adachi to Shimamura",
+    "time": "18:58",
+    "platform": "W",
+    "e": [
+     "Yuri",
+     "ist Liebe",
+     "SoL der Season?",
+     "jop",
+     "",
+     "",
+     "",
+     "Hypnosis Mic",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Is the Order a Rabbit?",
+    "time": "14:30",
+    "platform": "Aniwatch",
+    "e": [
+     "Positiv",
+     "Y E S",
+     "Bye have a great time",
+     "no :(",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Moriarty the Patriot",
+    "time": "15:30",
+    "platform": "W",
+    "e": [
+     "Try",
+     "pls don't be trash",
+     "Pls be good",
+     ":)",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Idol Fruit Tart",
+    "time": "14:30",
+    "platform": "Aniwatch",
+    "e": [
+     "2 Idols in one Season",
+     "Musiknote einfügen",
+     "Tschüss",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "I Became God",
+    "time": "17:00",
+    "platform": "Aniwatch",
+    "e": [
+     "KEY + PA WORKS SIGN ME THE FUCK UP RN",
+     "1 folge",
+     "Could be good",
+     "jo",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Love Live",
+    "time": "15:30",
+    "platform": "C",
+    "e": [
+     "*sleepy Kanata noises*",
+     "SETSUNA",
+     "No.",
+     "OYA OYA",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "To your Eternity",
+    "e": [
+     "schreiben",
+     "1 folge",
+     "Gespannt",
+     "jo",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Ex-Arm",
+    "platform": "C",
+    "e": [
+     "ist",
+     "1 folge",
+     "Might be fine",
+     "jo",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   }
+  ],
+  "header": [
+   "Crunch/Waka",
+   "Wer?/Was?/Eps",
+   "Uhrzeit für EP",
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Montag",
+   "Dienstag",
+   "Mittwoch",
+   "Donnerstag",
+   "Freitag",
+   "Samstag",
+   "Sonntag"
+  ],
+  "timed": true
+ },
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03Z",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}

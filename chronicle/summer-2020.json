@@ -1,0 +1,327 @@
+{
+ "key": "summer-2020",
+ "name": "Sommer 2020",
+ "start": "2020-07-01",
+ "end": "2020-10-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Sommer 2020",
+  "gid": "1337965902",
+  "people": [],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "God of Highschool",
+    "weekday": "mo",
+    "m": []
+   },
+   {
+    "title": "Re:Zero",
+    "weekday": "mi",
+    "m": []
+   },
+   {
+    "title": "Oregairu",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Railgun",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "SAO",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Digimon",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "Fruchtkorb",
+    "weekday": "mo",
+    "m": []
+   },
+   {
+    "title": "Fugo Keiji",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Food Wars",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "Demon King",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "HxEros",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "Lapis Relights",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Uzaki chan",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "Rental GF",
+    "weekday": "fr",
+    "m": []
+   }
+  ],
+  "header": [
+   "Crunch/Waka",
+   "Wer?/Was?/Eps",
+   "Uhrzeit für EP",
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Zeitplan"
+  ],
+  "source": "grid",
+  "timed": false,
+  "who": []
+ },
+ "catalog": {
+  "tab": "Sommer 2020",
+  "gid": "1337965902",
+  "people": [
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Zeitplan"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "God of Highschool",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "How did they fuck my boy like this",
+     "Si",
+     "yo",
+     ""
+    ]
+   },
+   {
+    "title": "Re:Zero",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "JA",
+     "Ja",
+     ""
+    ]
+   },
+   {
+    "title": "Railgun",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "Absolut",
+     "-",
+     "Yes",
+     ""
+    ]
+   },
+   {
+    "title": "Demon Lord",
+    "time": "18:00",
+    "platform": "W",
+    "e": [
+     "Joa",
+     "Joa",
+     "Für die memes vielleicht",
+     "Ich sehe Lolis",
+     ""
+    ]
+   },
+   {
+    "title": "SAO",
+    "time": "18:30",
+    "platform": "W",
+    "e": [
+     "YESH",
+     "Ja",
+     "Maybe",
+     "-",
+     ""
+    ]
+   },
+   {
+    "title": "Soma",
+    "time": "18:30",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "Yes",
+     "Yes",
+     "yah",
+     ""
+    ]
+   },
+   {
+    "title": "HxEros",
+    "time": "18:30",
+    "platform": "W",
+    "e": [
+     "YESH",
+     "HELL YES",
+     "Gruppenzwang",
+     "fuck yeah lol",
+     ""
+    ]
+   },
+   {
+    "title": "Fugo Keiji",
+    "time": "18:55",
+    "platform": "W",
+    "e": [
+     "Ye",
+     "Jap",
+     "Yes",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Fruits Basket",
+    "time": "19:30",
+    "platform": "W",
+    "e": [
+     "Y E S",
+     "Y E S",
+     "No",
+     "-",
+     ""
+    ]
+   },
+   {
+    "title": "Feuerwehr S2",
+    "time": "19:55",
+    "platform": "W",
+    "e": [
+     "",
+     "kann man",
+     "Maybe",
+     "-",
+     ""
+    ]
+   },
+   {
+    "title": "Oregairu",
+    "time": "20:30",
+    "platform": "AP",
+    "e": [
+     "Ja",
+     "JA",
+     "Ja",
+     "Ja",
+     ""
+    ]
+   },
+   {
+    "title": "Kanojo, Okarishimasu",
+    "time": "20:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Abwarten",
+     "Ja",
+     ""
+    ]
+   },
+   {
+    "title": "Digimon",
+    "platform": "C",
+    "e": [
+     "Ye",
+     "Yes",
+     "Nah",
+     "-",
+     ""
+    ]
+   },
+   {
+    "title": "Uzaki chan",
+    "time": "15:30",
+    "platform": "W",
+    "e": [
+     "",
+     "",
+     "",
+     "Nur ich lel",
+     ""
+    ]
+   },
+   {
+    "title": "Great Pretender",
+    "platform": "N",
+    "e": [
+     "Ye",
+     "Ye",
+     "Ye",
+     "Schaun wa mal",
+     ""
+    ]
+   },
+   {
+    "title": "HxEros",
+    "platform": "Gute Openings:",
+    "e": [
+     "Unglaublichster Newcomer: No competition but Rental",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "title": "Lapis Relights",
+    "e": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   }
+  ],
+  "header": [
+   "Crunch/Waka",
+   "Wer?/Was?/Eps",
+   "Uhrzeit für EP",
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Zeitplan"
+  ],
+  "timed": true
+ },
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03Z",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}

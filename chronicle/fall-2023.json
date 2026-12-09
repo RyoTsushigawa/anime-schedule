@@ -1,0 +1,1692 @@
+{
+ "key": "fall-2023",
+ "name": "Herbst 2023",
+ "start": "2023-10-01",
+ "end": "2024-01-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Fall 2023",
+  "gid": "765964685",
+  "people": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Ceddl",
+   "Bene",
+   "Surfer Boi"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Tokyo Revengers: Tenjiku-hen",
+    "alt": "Tokyo Revengers: Tenjiku Arc",
+    "start": "3.10",
+    "weekday": "di",
+    "time": "17:00",
+    "platform": "D+",
+    "e": [
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "default",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Paradox Live THE ANIMATION",
+    "start": "3.10",
+    "weekday": "di",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "maybe",
+     "no",
+     "maybe",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Ojou to Banken-kun",
+    "alt": "A Girl and Her Guard Dog",
+    "start": "28.9",
+    "weekday": "do",
+    "time": "17:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "maybe",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Boukensha ni Naritai to Miyako ni Deteitta Musume ga S-Rank ni Natteta",
+    "alt": "My Daughter Left the Nest and Returned an S-Rank Adventurer",
+    "start": "28.9",
+    "weekday": "do",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "maybe",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Yuzuki-san Chi no Yon Kyoudai.",
+    "alt": "The four brothers of Yuzuki",
+    "start": "5.10",
+    "weekday": "do",
+    "time": "16:30",
+    "platform": "P",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "no",
+     "maybe",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Under Ninja",
+    "start": "5.10",
+    "weekday": "do",
+    "time": "18:28",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "maybe",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "BIKKURI-MEN",
+    "start": "5.10",
+    "weekday": "do",
+    "time": "16:30",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "maybe",
+     "maybe",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Dr. STONE NEW WORLD Cour 2",
+    "start": "12.10",
+    "weekday": "do",
+    "time": "15:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "default",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Sousou no Frieren",
+    "alt": "Frieren: Beyond Journey's End",
+    "start": "29.9",
+    "weekday": "fr",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "default",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "GOBLIN SLAYER II",
+    "start": "6.10",
+    "weekday": "fr",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "UNDEAD UNLUCK",
+    "start": "6.10",
+    "weekday": "fr",
+    "time": "18:23",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Hametsu no Oukoku",
+    "alt": "The Kingdoms of Ruin",
+    "start": "6.10",
+    "weekday": "fr",
+    "time": "18:53",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Kanojo mo Kanojo Season 2",
+    "alt": "Girlfriend, Girlfriend Season 2",
+    "start": "6.10",
+    "weekday": "fr",
+    "time": "19:23",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "B-PROJECT Netsuretsu＊Love Call",
+    "start": "2.10",
+    "weekday": "mo",
+    "time": "14:30",
+    "platform": "P",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Tate no Yuusha no Nariagari Season 3",
+    "alt": "The Rising of the Shield Hero Season 3",
+    "start": "6.10",
+    "weekday": "fr",
+    "time": "14:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Keikenzumi na Kimi to, Keiken Zero na Ore ga, Otsukiai suru Hanashi.",
+    "alt": "You Were Experienced, I Was Not: Our Dating Story",
+    "start": "6.10",
+    "weekday": "fr",
+    "time": "15:30",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "maybe",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "BULLBUSTER",
+    "start": "4.10",
+    "weekday": "mi",
+    "time": "14:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Konyaku Haki sareta Reijou wo Hirotta Ore ga, Ikenai Koto wo Oshiekomu",
+    "alt": "I'm Giving the Disgraced Noble Lady I Rescued a Crash Course in Naughtiness",
+    "start": "4.10",
+    "weekday": "mi",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "maybe",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Seijo no Maryoku wa Bannou desu Season 2",
+    "alt": "The Saint's Magic Power is Omnipotent Season 2",
+    "start": "3.10",
+    "weekday": "di",
+    "time": "16:00",
+    "platform": "C",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Kage no Jitsuryokusha ni Naritakute! 2nd Season",
+    "alt": "The Eminence in Shadow 2nd Season",
+    "start": "4.10",
+    "weekday": "mi",
+    "time": "15:30",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Umamusume: Pretty Derby Season 3",
+    "start": "4.10",
+    "weekday": "mi",
+    "time": "17:00",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "16bit Sensation: Another Layer",
+    "start": "4.10",
+    "weekday": "mi",
+    "time": "17:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Seiken Gakuin no Makentsukai",
+    "alt": "The Demon Sword Master of Excalibur Academy",
+    "start": "25.9",
+    "weekday": "mo",
+    "time": "18:30",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Watashi no Oshi wa Akuyaku Reijou",
+    "alt": "I'm in Love with the Villainess",
+    "start": "2.10",
+    "weekday": "mo",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "maybe",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Migi to Dali",
+    "alt": "Migi & Dali",
+    "start": "2.10",
+    "weekday": "mo",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Kamonohashi Ron no Kindan Suiri",
+    "alt": "Ron Kamonohashi: Deranged Detective",
+    "start": "2.10",
+    "weekday": "mo",
+    "time": "15:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "maybe",
+     "maybe",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "KamiErabi",
+    "alt": "KamiErabi GOD.app",
+    "start": "4.10",
+    "weekday": "mi",
+    "time": "17:55",
+    "platform": "C",
+    "dropped": true,
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "SHY",
+    "start": "2.10",
+    "weekday": "mo",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Toaru Ossan no VRMMO Katsudouki",
+    "alt": "A Playthrough of a Certain Dude's VRMMO Life",
+    "start": "2.10",
+    "weekday": "mo",
+    "time": "18:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Hoshikuzu Telepath",
+    "start": "9.10",
+    "weekday": "mo",
+    "time": "14:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Dead Mount Death Play 2nd Cour",
+    "start": "9.10",
+    "weekday": "mo",
+    "time": "17:00",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Kawagoe Boys Sing",
+    "start": "9.10",
+    "weekday": "mo",
+    "time": "16:00",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Megumi no Daigo: Kyuukoku no Orange",
+    "alt": "Firefighter Daigo: Rescuer in Orange",
+    "start": "30.9",
+    "weekday": "sa",
+    "time": "10:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "maybe",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Ragna Crimson",
+    "start": "30.9",
+    "weekday": "sa",
+    "time": "18:00",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Kibo no Chikara ~Otona Precure 23~",
+    "start": "7.10",
+    "weekday": "sa",
+    "time": "11:25",
+    "platform": "P",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Saihate no Paladin: Tetsusabi no Yama no Ou",
+    "alt": "The Faraway Paladin: The Lord of the Rust Mountains",
+    "start": "7.10",
+    "weekday": "sa",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Hikikomari Kyuuketsuki no Monmon",
+    "alt": "The Vexations of a Shut-In Vampire Princess",
+    "start": "7.10",
+    "weekday": "sa",
+    "time": "15:30",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "maybe",
+     "yes",
+     "maybe",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Atarashii Joushi wa Do Tennen",
+    "alt": "My New Boss Is Goofy",
+    "start": "7.10",
+    "weekday": "sa",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "maybe",
+     "maybe",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Kikansha no Mahou wa Tokubetsu desu",
+    "alt": "A Returner's Magic Should Be Special",
+    "start": "7.10",
+    "weekday": "sa",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "maybe",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Buta no Liver wa Kanetsu Shiro",
+    "alt": "Butareba -The Story of a Man Turned into a Pig-",
+    "start": "7.10",
+    "weekday": "sa",
+    "time": "17:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "maybe",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Tearmoon Teikoku Monogatari: Dantoudai kara Hajimaru, Hime no Tensei Gyakuten Story",
+    "alt": "Tearmoon Empire",
+    "start": "7.10",
+    "weekday": "sa",
+    "time": "18:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "maybe",
+     "maybe",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Potion-danomi de Ikinobimasu!",
+    "alt": "I Shall Survive Using Potions!",
+    "start": "7.10",
+    "weekday": "sa",
+    "time": "19:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "SPY x FAMILY Season 2",
+    "start": "7.10",
+    "weekday": "sa",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "default"
+    ]
+   },
+   {
+    "title": "Bokura no Ame-iro Protocol",
+    "alt": "Protocol: Rain",
+    "start": "7.10",
+    "weekday": "sa",
+    "time": "18:30",
+    "platform": "P",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Kusuriya no Hitorigoto",
+    "alt": "The Apothecary Diaries",
+    "start": "21.10",
+    "weekday": "sa",
+    "time": "18:05",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Nein",
+     "Ja",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "default",
+     "no",
+     "yes",
+     "default"
+    ]
+   },
+   {
+    "title": "Shangri-La Frontier",
+    "start": "1.10",
+    "weekday": "so",
+    "time": "10:00",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "yes",
+     "yes",
+     "maybe",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Captain Tsubasa Season 2: Junior Youth-hen",
+    "alt": "Captain Tsubasa Jr. Youth Arc",
+    "start": "1.10",
+    "weekday": "so",
+    "time": "10:30",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "default",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Dekoboko Majo no Oyako Jijou",
+    "alt": "The Family Circumstances of the Mismatched Witches",
+    "start": "1.10",
+    "weekday": "so",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "maybe",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "OVERTAKE!",
+    "start": "01.10",
+    "weekday": "so",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Boushoku no Berserk",
+    "alt": "Berserk of Gluttony",
+    "start": "1.10",
+    "weekday": "so",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "maybe",
+     "maybe",
+     "maybe",
+     "maybe",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "MF GHOST",
+    "start": "1.10",
+    "weekday": "so",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "The iDOLM@STER MILLION LIVE!",
+    "start": "8.10",
+    "weekday": "so",
+    "time": "03:30",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Mokushiroku no Yonkish",
+    "alt": "The Seven Deadly Sins: Four Knights of the Apocalypse",
+    "start": "8.10",
+    "weekday": "so",
+    "time": "09:30",
+    "platform": "N",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Kimi no Koto ga Daidaidaidaidaisuki na 100-nin no Kanojo",
+    "alt": "The 100 Girlfriends Who Really, Really, Really, Really, Really Love You",
+    "start": "8.10",
+    "weekday": "so",
+    "time": "15:30",
+    "platform": "P",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default",
+     "Default",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "yes",
+     "no",
+     "yes",
+     "default",
+     "default",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "DOG SIGNAL",
+    "start": "22.10",
+    "weekday": "so",
+    "time": "10:00",
+    "platform": "P",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   }
+  ],
+  "header": [
+   "Anime Titel",
+   "Eng Anime Titel",
+   "Startdatum",
+   "Platform",
+   "Wochentag",
+   "Uhrzeit",
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Ceddl",
+   "Bene",
+   "Surfer Boi"
+  ],
+  "source": "list",
+  "timed": true,
+  "who": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Ceddl",
+   "Bene",
+   "Surfer Boi"
+  ]
+ },
+ "catalog": null,
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03Z",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}

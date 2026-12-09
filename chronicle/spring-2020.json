@@ -1,0 +1,349 @@
+{
+ "key": "spring-2020",
+ "name": "Frühling 2020",
+ "start": "2020-04-01",
+ "end": "2020-07-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Frühling 2020",
+  "gid": "255057669",
+  "people": [],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Fruits Basket",
+    "weekday": "mo",
+    "m": []
+   },
+   {
+    "title": "ZOCKEN",
+    "weekday": "di",
+    "m": []
+   },
+   {
+    "title": "Tower of God",
+    "weekday": "mi",
+    "m": []
+   },
+   {
+    "title": "Bookworm",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Shironeko Project",
+    "weekday": "mo",
+    "m": []
+   },
+   {
+    "title": "Backlog",
+    "weekday": "di",
+    "m": []
+   },
+   {
+    "title": "Kakushigoto",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Bakarina",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Nisekoi (MR)",
+    "weekday": "di",
+    "m": []
+   },
+   {
+    "title": "Kaguya",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Gleipnir",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "8th Son",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Yesterday",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Arte",
+    "weekday": "sa",
+    "m": []
+   }
+  ],
+  "header": [
+   "Wer?/Was?/Eps",
+   "Uhrzeit für EP",
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Zeitplan"
+  ],
+  "source": "grid",
+  "timed": false,
+  "who": []
+ },
+ "catalog": {
+  "tab": "Frühling 2020",
+  "gid": "255057669",
+  "people": [
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Zeitplan"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Fruits Basket",
+    "time": "19:30",
+    "e": [
+     "6",
+     "6",
+     "Nope",
+     "-",
+     "Fruits Basket"
+    ]
+   },
+   {
+    "title": "Shironeko Project",
+    "time": "16:30",
+    "e": [
+     "6",
+     "6",
+     "6",
+     "6",
+     "Shironeko Project"
+    ]
+   },
+   {
+    "title": "Kakushigoto",
+    "time": "16:30",
+    "e": [
+     "5",
+     "5",
+     "5",
+     "aktuell",
+     ""
+    ]
+   },
+   {
+    "title": "Appare-Ranman",
+    "e": [
+     "0",
+     "0",
+     "0",
+     "0",
+     ""
+    ]
+   },
+   {
+    "title": "Tower of God",
+    "time": "16:30",
+    "e": [
+     "6",
+     "6",
+     "6",
+     "aktuell",
+     ""
+    ]
+   },
+   {
+    "title": "Railgun",
+    "e": [
+     "13",
+     "13",
+     "°J°\"",
+     "13",
+     ""
+    ]
+   },
+   {
+    "title": "Food Wars",
+    "e": [
+     "2",
+     "2",
+     "2",
+     "aktuell",
+     ""
+    ]
+   },
+   {
+    "title": "Radio Girl",
+    "time": "20:25",
+    "e": [
+     "5",
+     "5",
+     "Nope",
+     "-",
+     ""
+    ]
+   },
+   {
+    "title": "Bungou to Alchemist",
+    "e": [
+     "",
+     "",
+     "2",
+     "3",
+     ""
+    ]
+   },
+   {
+    "title": "Bookworm",
+    "time": "20:45",
+    "e": [
+     "18",
+     "18",
+     "-",
+     "-",
+     "Prioritäten:"
+    ]
+   },
+   {
+    "title": "Bakarina",
+    "time": "19:30",
+    "e": [
+     "5",
+     "5",
+     "1 Still not sure",
+     "aktuell",
+     "Hoch"
+    ]
+   },
+   {
+    "title": "Kaguya",
+    "time": "18:00",
+    "e": [
+     "3",
+     "3",
+     "Bald Guys",
+     "aktuell",
+     ""
+    ]
+   },
+   {
+    "title": "SAO",
+    "e": [
+     "Ja",
+     "Ja",
+     "Vllt",
+     "-",
+     "Mittel"
+    ]
+   },
+   {
+    "title": "Yesterday",
+    "time": "20:00",
+    "e": [
+     "5",
+     "5",
+     "-",
+     "-",
+     ""
+    ]
+   },
+   {
+    "title": "Arte",
+    "time": "16:30",
+    "e": [
+     "5",
+     "5",
+     "Evtl",
+     "nachholen",
+     ""
+    ]
+   },
+   {
+    "title": "Digimon",
+    "e": [
+     "3",
+     "3",
+     "3",
+     "3",
+     "Niedrig"
+    ]
+   },
+   {
+    "title": "Kingdom",
+    "e": [
+     "",
+     "sry no",
+     "ouf",
+     "aktuell",
+     ""
+    ]
+   },
+   {
+    "title": "Gleipnir",
+    "time": "17:30",
+    "e": [
+     "",
+     "",
+     "2",
+     "aktuell",
+     ""
+    ]
+   },
+   {
+    "title": "Fugou Keiji",
+    "e": [
+     "2",
+     "2",
+     "2",
+     "2",
+     "Prioritäten:"
+    ]
+   },
+   {
+    "title": "8th Son",
+    "time": "15:00",
+    "e": [
+     "",
+     "nachholen",
+     "",
+     "aktuell",
+     "Hoch"
+    ]
+   },
+   {
+    "title": "Gute Openings:",
+    "e": [
+     "",
+     "Bad Anime",
+     "Sakura Müll \"Animation\"",
+     "",
+     ""
+    ]
+   }
+  ],
+  "header": [
+   "Wer?/Was?/Eps",
+   "Uhrzeit für EP",
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly",
+   "Zeitplan"
+  ],
+  "timed": true
+ },
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03Z",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}

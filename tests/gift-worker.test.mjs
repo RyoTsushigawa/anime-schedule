@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../workers/season-votes/index.js';
+import './votes-identity-stub.mjs';
+// Gutschriften: only Ryo gives Taler with a message, now or on a date (yearly too); the daily timer pays dated ones
+const origin='https://ryotsushigawa.github.io';
+function env(now){
+ const data=new Map();
+ return {data,SITE_ORIGIN:origin,TEST_NOW:String(Date.parse(now)),AWARDS:{get:async k=>data.get(k)??null,put:async (k,v)=>{data.set(k,v);},delete:async k=>{data.delete(k);},
+  list:async ({prefix})=>({keys:[...data.keys()].filter(k=>k.startsWith(prefix)).map(name=>({name})),list_complete:true})}};
+}
+const gift=async (e,body,headers={'X-AniList-Token':'tok-RyoTsushigawa'})=>{
+ const r=await worker.fetch(new Request('https://votes.test/stocks/gift',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...headers},body:JSON.stringify({person:'Ryo',...body})}),e);
+ return {status:r.status,body:await r.json()};
+};
+const wallet=(e,person,season)=>JSON.parse(e.data.get('stock:'+season+':'+person)||'null');
+const at=(e,now)=>{e.TEST_NOW=String(Date.parse(now));return e;};
+
+test('only Ryo gives; now, or on a date; the daily timer pays it the evening before; yearly moves on a year',async()=>{
+ const e=env('2026-12-07T15:00:00Z');
+ assert.equal((await gift(e,{person:'Rei',to:'Mia',amount:5,text:'Hi'},{'X-Person-Pin':'1234'})).status,403);
+ const now=await gift(e,{to:'Terra',amount:93,text:'Entschädigung Tougen Anki'});
+ assert.deepEqual([now.status,now.body.paid],[200,['Terra']]);
+ const terra=wallet(e,'Terra','Herbst 2026');
+ assert.equal(terra.cash,1093);
+ assert.deepEqual(terra.payouts.at(-1),{day:'2026-12-07',kind:'gift',from:'Ryo',text:'Entschädigung Tougen Anki',amount:93});
+ assert.equal(terra.earned,93,'earned outside trading: not trading profit');
+ for(const bad of [{to:'Mia',amount:0,text:'x'},{to:'Mia',amount:1001,text:'x'},{to:'Mia',amount:5,text:''},{to:'Mia',amount:5,text:'x',on:'2026-12-01'},{to:'<b>',amount:5,text:'x'}])
+  assert.equal((await gift(e,bad)).status,400,JSON.stringify(bad));
+ // Rei traded Herbst; Winter opens on 18 Dec: "Alle" on 24 Dec reaches her in Winter 2027 all the same
+ e.data.set('stock:Herbst 2026:Rei',JSON.stringify({person:'Rei',cash:900,holdings:{},trades:[],payouts:[]}));
+ const planned=await gift(e,{to:'*',amount:24,text:'Frohe Weihnachten',on:'2026-12-24',yearly:true});
+ assert.deepEqual(planned.body.paid,[]);
+ await gift(e,{to:'Mia',amount:20,text:'Alles Gute zum Geburtstag',on:'2026-12-08'});
+ assert.equal(JSON.parse(e.data.get('gifts')).length,2);
+ await worker.scheduled({},at(e,'2026-12-07T21:30:00Z'));
+ assert.equal(wallet(e,'Mia','Herbst 2026').cash,1020,'due tomorrow: paid the evening before');
+ assert.deepEqual(JSON.parse(e.data.get('gifts')).map(g=>g.text),['Frohe Weihnachten']);
+ await worker.scheduled({},at(e,'2026-12-22T21:30:00Z'));
+ assert.equal(wallet(e,'Rei','Winter 2027'),null,'not yet');
+ await worker.scheduled({},at(e,'2026-12-23T21:30:00Z'));
+ for(const p of ['Rei','Mia','Terra'])assert.equal(wallet(e,p,'Winter 2027').payouts.at(-1).text,'Frohe Weihnachten',p);
+ assert.deepEqual(JSON.parse(e.data.get('gifts')).map(g=>g.on),['2027-12-24'],'yearly: next year');
+ // deleting a planned one
+ const id=JSON.parse(e.data.get('gifts'))[0].id;
+ assert.deepEqual((await gift(e,{action:'delete',id})).body.gifts,[]);
+});

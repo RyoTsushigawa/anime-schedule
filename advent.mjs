@@ -20,11 +20,11 @@ function el(tag,text,className){const node=document.createElement(tag);if(text)n
 function render(){
  const state=calendarState();
  $('adventDoors').replaceChildren(...doors.map((_,i)=>{
-  const n=i+1,available=preview||n<=state.available,seen=!preview&&opened.has(n)&&available,done=seen&&answered.has(n),b=el('button',null,'advent-door');b.type='button';b.dataset.day=n;
-  b.setAttribute('aria-disabled',String(!available));b.setAttribute('aria-label',`${n}. Dezember · ${available?done?'beantwortet':seen?'schon geöffnet':'Türchen öffnen':'noch geschlossen'}`);
+  const n=i+1,available=preview||n<=state.available,seen=!preview&&opened.has(n)&&available,done=seen&&answered.has(n),missed=!preview&&available&&!done&&n<(state.today||25),b=el('button',null,'advent-door');b.type='button';b.dataset.day=n;
+  b.setAttribute('aria-disabled',String(!available));b.setAttribute('aria-label',`${n}. Dezember · ${available?done?'beantwortet':missed?'nachholen':seen?'schon geöffnet':'Türchen öffnen':'noch geschlossen'}`);
   b.classList.toggle('is-open',seen);b.classList.toggle('is-today',state.today===n);
   const verdict=preview?review.doors?.[n]?.status:'';if(verdict)b.dataset.review=verdict;
-  b.append(el('span',String(n).padStart(2,'0'),'door-number'),el('span',preview?(verdict==='ok'?'✓ Passt':verdict==='change'?'✎ Ändern':'Offen'):done?'✓ Beantwortet':seen?'Geöffnet':state.today===n?'Heute':available?'Öffnen':`${n}. Dezember`,'door-note'));
+  b.append(el('span',String(n).padStart(2,'0'),'door-number'),el('span',preview?(verdict==='ok'?'✓ Passt':verdict==='change'?'✎ Ändern':'Offen'):done?'✓ Beantwortet':missed?'Nachholen':seen?'Geöffnet':state.today===n?'Heute':available?'Öffnen':`${n}. Dezember`,'door-note'));
   b.addEventListener('click',()=>openDoor(n,b));return b;
  }));
  $('adventCount').textContent=`${[...opened].filter(n=>n<=state.available).length} von 24 geöffnet`;
@@ -63,14 +63,9 @@ $('adventDialog').addEventListener('close',()=>{const n=lastTrigger?.dataset.day
 $('adventDialog').addEventListener('click',e=>{if(e.target===$('adventDialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}});
 $('adventSample').addEventListener('click',e=>openDoor(null,e.currentTarget));
 $('adventToday').addEventListener('click',e=>{const today=calendarState().today;if(today)openDoor(today,e.currentTarget);});
-// Only decorative: no requests, no canvas, and no input interception.
-const motion=matchMedia('(prefers-reduced-motion: reduce)');
-let snowEnabled=true;try{snowEnabled=storage.getItem('advent-snow')!=='0';}catch{}
-const snow=el('div',null,'advent-snow');snow.setAttribute('aria-hidden','true');
-for(let i=0;i<18;i++){const flake=el('span','•');flake.style.setProperty('--x',`${(i*37)%100}%`);flake.style.setProperty('--duration',`${14+i%7*2}s`);flake.style.setProperty('--delay',`${-i*3}s`);flake.style.setProperty('--size',`${3+i%3*2}px`);snow.append(flake);}document.body.prepend(snow);
-function updateSnow(){const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',month:'2-digit'}).format(new Date());const season=date==='12';snow.hidden=!season||!snowEnabled||motion.matches;$('adventSnow').hidden=!season;$('adventSnow').setAttribute('aria-pressed',String(snowEnabled));$('adventSnow').textContent=snowEnabled?'Schnee an':'Schnee aus';snow.classList.toggle('paused',document.hidden);}
-$('adventSnow').addEventListener('click',()=>{snowEnabled=!snowEnabled;try{storage.setItem('advent-snow',snowEnabled?'1':'0');}catch{}updateSnow();});
-motion.addEventListener('change',updateSnow);
+// the snow itself is snow.js (also on the Plan and the Hub); this button switches it everywhere in this browser
+function updateSnow(){const snow=window.SiteSnow;const button=$('adventSnow');button.hidden=!snow?.december();if(!snow)return;button.setAttribute('aria-pressed',String(snow.on));button.textContent=snow.on?'Schnee an':'Schnee aus';}
+$('adventSnow').addEventListener('click',()=>{window.SiteSnow?.set(!window.SiteSnow.on);updateSnow();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();else updateSnow();});
 window.addEventListener('storage',e=>{if(e.key==='advent-opened-'+CALENDAR_YEAR){opened=readOpened(storage);render();}});
 // Refresh availability over midnight without interrupting an open door or keyboard focus.

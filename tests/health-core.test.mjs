@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+// Wartung › Zustand: when a background job, a data file or a helper counts as a problem (health-core.js).
+const HealthCore = createRequire(import.meta.url)('../health-core.js');
+const H = 3600000, NOW = Date.parse('2026-11-26T15:00:00Z');
+const at = hoursAgo => new Date(NOW - hoursAgo * H).toISOString();
+const run = (hoursAgo, conclusion, extra = {}) => ({ id: Math.round(hoursAgo * 10), created_at: at(hoursAgo), updated_at: at(hoursAgo), status: conclusion ? 'completed' : 'in_progress', conclusion, html_url: 'https://github.com/x/runs/' + hoursAgo, run_attempt: 1, ...extra });
+const daily = HealthCore.JOBS.find(j => j.file === 'sheet-backup.yml'), weekly = HealthCore.JOBS.find(j => j.file === 'site-health.yml');
+
+test('a job that ran fine recently is ok, also when GitHub started it hours late', () => {
+  const s = HealthCore.jobState(daily, [run(30, 'success'), run(55, 'success')], NOW);
+  assert.equal(s.level, 'ok');
+  assert.equal(s.restart, null);
+  assert.match(s.text, /zuletzt gelaufen vor 30 Std\./);
+});
+
+test('overdue only after twice the interval plus half a day; then a fresh start is offered', () => {
+  assert.equal(HealthCore.jobState(daily, [run(59, 'success')], NOW).level, 'ok');
+  const late = HealthCore.jobState(daily, [run(61, 'success')], NOW);
+  assert.equal(late.level, 'warn');
+  assert.match(late.text, /überfällig · zuletzt erfolgreich vor 3 Tagen/);
+  assert.deepEqual(late.restart, { kind: 'dispatch', file: 'sheet-backup.yml' });
+  assert.equal(HealthCore.jobState(weekly, [run(300, 'success')], NOW).level, 'ok', 'weekly: fine for two weeks and a bit');
+});
+
+test('a failed run after the last success is an error; it can be rerun once', () => {
+  const s = HealthCore.jobState(daily, [run(2, 'failure'), run(26, 'success')], NOW);
+  assert.equal(s.level, 'error');
+  assert.match(s.text, /fehlgeschlagen vor 2 Std\. · zuletzt erfolgreich vor 26 Std\./);
+  assert.deepEqual(s.restart, { kind: 'rerun', run: 20 });
+  assert.equal(s.url, 'https://github.com/x/runs/2');
+  const retried = HealthCore.jobState(daily, [run(1, 'failure', { run_attempt: 2 }), run(26, 'success')], NOW);
+  assert.deepEqual(retried.restart, { kind: 'dispatch', file: 'sheet-backup.yml' }, 'already retried: a fresh start instead');
+  assert.match(HealthCore.jobState(daily, [run(1, 'failure'), run(25, 'failure'), run(49, 'success')], NOW).text, /2× hintereinander/);
+});
+
+test('a failure before the last success no longer counts; cancelled is not a failure', () => {
+  assert.equal(HealthCore.jobState(daily, [run(2, 'success'), run(10, 'failure')], NOW).level, 'ok');
+  assert.equal(HealthCore.jobState(daily, [run(2, 'cancelled'), run(20, 'success')], NOW).level, 'ok');
+});
+
+test('while a run is going nothing is restarted', () => {
+  const s = HealthCore.jobState(daily, [run(0.1, null), run(3, 'failure'), run(30, 'success')], NOW);
+  assert.equal(s.level, 'error');
+  assert.equal(s.restart, null);
+  assert.match(s.text, /läuft gerade/);
+});
+
+test('data files: LiveChart status warns after 36 hours, errors after 4 days; unreadable is a warning', () => {
+  const live = HealthCore.DATA.find(d => d.id === 'data:livechart');
+  assert.equal(HealthCore.dataState(live, at(20), NOW).level, 'ok');
+  const old = HealthCore.dataState(live, at(40), NOW);
+  assert.equal(old.level, 'warn');
+  assert.match(old.why, /Pausen/);
+  assert.equal(HealthCore.dataState(live, at(100), NOW).level, 'error');
+  assert.equal(HealthCore.dataState(live, undefined, NOW).level, 'warn');
+});
+
+test('helpers and the summary line', () => {
+  const votes = HealthCore.HELPERS[0];
+  assert.equal(HealthCore.helperState(votes, 'ok').level, 'ok');
+  assert.equal(HealthCore.helperState(votes, 'error').level, 'error');
+  assert.equal(HealthCore.helperState(votes, 'offline').level, 'ok', 'offline: not the helper\'s fault');
+  assert.equal(HealthCore.summary([{ level: 'ok' }]), 'Alles in Ordnung');
+  assert.equal(HealthCore.summary([{ level: 'warn' }, { level: 'error' }, { level: 'ok' }]), '2 Sachen brauchen einen Blick');
+  assert.equal(HealthCore.worst([{ level: 'warn' }, { level: 'error' }]), 'error');
+});
+
+test('every job in the list exists and can be started by hand', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const job of HealthCore.JOBS) {
+    const yml = readFileSync(new URL('../.github/workflows/' + job.file, import.meta.url), 'utf8');
+    assert.match(yml, /workflow_dispatch/, job.file);
+    // runs on its own: GitHub's timer or the Cloudflare helper's morning signal
+    assert.match(yml, /schedule:|repository_dispatch:/, job.file);
+  }
+});
+
+test('data files: the LiveChart status also counts the PC run\'s stamp, and the next season needs the whole catalog', () => {
+  const live = HealthCore.DATA.find(d => d.id === 'data:livechart');
+  const input = json => HealthCore.dataInput(live, json);
+  // the Sunday PC run writes only "generated"; the twice-daily run adds "statusUpdated": the newer one counts
+  assert.equal(HealthCore.dataState(live, input({ generated: at(20) }), NOW).level, 'ok');
+  assert.match(HealthCore.dataState(live, input({ generated: at(100), statusUpdated: at(5) }), NOW).text, /vor 5 Std\./);
+  assert.match(HealthCore.dataState(live, input({ generated: at(5), statusUpdated: at(100) }), NOW).text, /vor 5 Std\./);
+  assert.equal(HealthCore.dataState(live, input(null), NOW).level, 'warn');
+  const wo = HealthCore.DATA.find(d => d.id === 'data:season-wo');
+  const catalog = { generated: at(20), seasons: { 'fall-2026': [], 'winter-2027': [{ wo: 'C', woChecked: at(3) }, {}] } };
+  const s = HealthCore.dataState(wo, HealthCore.dataInput(wo, catalog), NOW);
+  assert.match(s.text, /^winter 2027: 1\/2 mit genutztem Dienst · 0 ohne · 1 ungeprüft/);
+  // the PC run checked both, seasons.json lost one: says "fehlen", not "ungeprüft"
+  const pc = { pcRefresh: { upcomingSeason: { key: 'winter-2027', shows: 2, checked: 2 } } };
+  const lost = HealthCore.dataState(wo, HealthCore.dataInput(wo, catalog, pc), NOW);
+  assert.match(lost.text, /1 fehlen \(der PC-Lauf hatte 2 geprüft\)/);
+  assert.match(lost.why, /beim Speichern verloren/);
+  // the next season is only read in the current season's last month: before that, no list is fine
+  const early = Date.parse('2027-01-10T12:00:00Z'), fallOnly = { generated: at(20), seasons: { 'winter-2027': [] } };
+  assert.equal(HealthCore.dataState(wo, HealthCore.dataInput(wo, fallOnly), early).level, 'ok');
+  assert.equal(HealthCore.dataState(wo, HealthCore.dataInput(wo, fallOnly), Date.parse('2027-03-10T12:00:00Z')).level, 'warn');
+  const seasons = HealthCore.DATA.find(d => d.id === 'data:seasons');
+  assert.equal(HealthCore.dataInput(seasons, catalog), catalog.generated, 'plain entries still get only their stamp');
+});
+
+test('next season Guckplan tab: checked from mid-December, ok once the nightly copy found it', () => {
+  const late = Date.parse('2026-12-20T12:00:00Z');
+  assert.equal(HealthCore.nextSeasonKey(late), 'winter-2027');
+  assert.equal(HealthCore.nextSeasonKey(Date.parse('2026-04-02T12:00:00Z')), 'summer-2026');
+  assert.equal(HealthCore.planState(null, Date.parse('2026-12-03T12:00:00Z')).level, 'ok');
+  const missing = HealthCore.planState({ plan: null }, late);
+  assert.equal(missing.level, 'warn');
+  assert.match(missing.why, /Guckplan Winter 2027/);
+  assert.equal(HealthCore.planState({ plan: { source: 'list', tab: 'Liste Winter 2027' } }, late).level, 'warn', 'the vote list alone is not the plan');
+  assert.equal(HealthCore.planState({ plan: { source: 'plan', tab: 'Guckplan Winter 2027' } }, late).level, 'ok');
+});
+
+test('bot update: warns when the bot PC has not fetched the release two hours after publishing', () => {
+  const now = Date.parse('2026-12-03T12:00:00Z');
+  const release = (count, hours) => ({ assets: [{ name: 'bot-update.json', download_count: 0 }, { name: 'bot-update-8.6.0.zip', download_count: count, updated_at: new Date(now - hours * 3600000).toISOString() }] });
+  assert.equal(HealthCore.botState(release(1, 30), now).text, 'v8.6.0 geholt');
+  assert.equal(HealthCore.botState(release(0, 1), now).level, 'ok');
+  const stuck = HealthCore.botState(release(0, 5), now);
+  assert.equal(stuck.level, 'warn');
+  assert.match(stuck.why, /auto-update\.sh/);
+  assert.equal(HealthCore.botState(null, now).level, 'ok', 'an unreadable release is no alarm');
+});

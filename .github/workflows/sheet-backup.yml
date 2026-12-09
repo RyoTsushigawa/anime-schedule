@@ -4,22 +4,32 @@ name: Sheet backup
 
 on:
   schedule:
-    - cron: '41 2 * * *'   # 03:41 / 04:41 German time; GitHub may start it late, or skip it (it did on 13 Nov)
-  # The Cloudflare helper starts the daily Discord post with this event every morning (twice, one is a rehearsal):
-  # a second, reliable start for the backup. It only commits when the Sheet changed.
+    # only a backup when the morning signal didn't come (signal-fallback.yml); GitHub may start it late or skip it
+    - cron: '41 11 * * *'
+  # The Cloudflare helper starts the daily Discord post with this event every morning: the backup's main start.
+  # It only commits when the Sheet changed.
   repository_dispatch:
     types: [discord-daily]
   workflow_dispatch:
 
 permissions:
   contents: write   # backup/sheet/
+  actions: read     # signal-fallback.yml looks at today's runs
 
 concurrency:
   group: sheet-backup
   cancel-in-progress: false
 
 jobs:
+  # does today's run do the work? (signal-fallback.yml: GitHub's timer is only the backup)
+  fallback:
+    uses: ./.github/workflows/signal-fallback.yml
+    with:
+      workflow: sheet-backup.yml
+      job: backup
   backup:
+    needs: fallback
+    if: needs.fallback.outputs.run == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 40   # name checks (once per word, ever) and, once a week, all anime on AniList for Extrem
     steps:
@@ -33,13 +43,24 @@ jobs:
         run: node tools/sheet-backup.mjs
       - name: Endless Titel-Rätsel answers from all titles (tools/games-endless.mjs)
         run: node tools/games-endless.mjs || echo "Word list not updated"
+      - name: Season Chronicle from the copy (tools/chronicle.mjs)
+        run: node tools/chronicle.mjs || echo "::warning::Season Chronicle not rebuilt"
+      - name: The Hub's history index from the Chronicle (tools/hub-archive.mjs)
+        run: node tools/hub-archive.mjs || echo "::warning::Hub archive not rebuilt"
       - name: Save the copy
         run: |
-          git add backup/sheet games-endless.json
-          git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git commit -qm "Sheet backup"
+          git add backup/sheet games-endless.json chronicle.json chronicle-overrides.json hub-archive.json
+          git diff --cached --quiet || git commit -qm "Sheet backup"
+          # the seasonal archive (tools/chronicle-archive.mjs) compares the saved versions of each plan in git
+          # history, tonight's included: history since 7 months back, then one file per season in chronicle/
+          git fetch -q --shallow-since="$(date -u -d '-7 months' +%F)" origin main || true
+          node tools/chronicle-archive.mjs || echo "::warning::Season archive not updated"
+          node tools/chronicle-report.mjs || echo "::warning::Chronicle report not updated"
+          git add chronicle
+          git diff --cached --quiet || git commit -qm "Season archive"
+          git log origin/main..HEAD --oneline | grep -q . || exit 0
           git pull --rebase --autostash origin main
           git push
       - name: Say that it failed

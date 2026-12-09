@@ -1,12 +1,6 @@
 {
- "generated": "2026-11-22T19:00:22.216Z",
+ "generated": "2026-12-09T07:51:06.455Z",
  "byAnilist": {
-  "21": {
-   "title": "One Piece",
-   "malId": 21,
-   "subsplease": "https://subsplease.org/shows/one-piece",
-   "aniworld": "https://aniworld.to/anime/stream/one-piece"
-  },
   "235": {
    "title": "Meitantei Conan",
    "malId": 235,
@@ -44,38 +38,6 @@
    "title": "Bonobono (TV 2016)",
    "malId": 32353
   },
-  "101424": {
-   "title": "Puzzle & Dragon",
-   "malId": 37096
-  },
-  "103303": {
-   "title": "Nijuuseiki Denki Mokuroku -Eureka Evrika-",
-   "malId": 62856,
-   "aniworld": "https://aniworld.to/anime/stream/sparks-of-tomorrow"
-  },
-  "108992": {
-   "title": "MEBIUS DUST",
-   "malId": 63802,
-   "subsplease": "https://subsplease.org/shows/mebius-dust",
-   "aniworld": "https://aniworld.to/anime/stream/mebius-dust"
-  },
-  "128757": {
-   "title": "Tai-Ari deshita. ~Ojou-sama wa Kakutou Game Nante Shinai~",
-   "malId": 46488,
-   "subsplease": "https://subsplease.org/shows/tai-ari-deshita-ojousama-wa-kakutou-game-nante-shinai",
-   "aniworld": "https://aniworld.to/anime/stream/young-ladies-dont-play-fighting-games"
-  },
-  "135865": {
-   "title": "Youjo Senki II",
-   "malId": 49233,
-   "subsplease": "https://subsplease.org/shows/youjo-senki-s2",
-   "aniworld": "https://aniworld.to/anime/stream/saga-of-tanya-the-evil/staffel-2"
-  },
-  "140842": {
-   "title": "Chiikawa",
-   "malId": 50250,
-   "subsplease": "https://subsplease.org/shows/chiikawa"
-  },
   "142274": {
    "title": "Ninjala",
    "malId": 50418
@@ -96,12 +58,6 @@
    "subsplease": "https://subsplease.org/shows/tensei-shitara-ken-deshita-s2",
    "aniworld": "https://aniworld.to/anime/stream/reincarnated-as-a-sword/staffel-2"
   },
-  "159309": {
-   "title": "Otome Game Sekai wa Mob ni Kibishii Sekai desu 2",
-   "malId": 54000,
-   "subsplease": "https://subsplease.org/shows/otome-game-sekai-wa-mob-ni-kibishii-sekai-desu-s2",
-   "aniworld": "https://aniworld.to/anime/stream/trapped-in-a-dating-sim-the-world-of-otome-games-is-tough-for-mobs/staffel-2"
-  },
   "160803": {
    "title": "Mahou Shoujo Ikusei Keikaku restart",
    "malId": 54344,
@@ -111,12 +67,6 @@
    "title": "BEYBLADE X",
    "malId": 56566,
    "aniworld": "https://aniworld.to/anime/stream/beyblade-x"
-  },
-  "169080": {
-   "title": "Azur Lane Bisoku Zenshin! Ni!!",
-   "malId": 56613,
-   "subsplease": "https://subsplease.org/shows/azur-lane-bisoku-zenshin-s2",
-   "aniworld": "https://aniworld.to/anime/stream/azur-lane-slow-ahead/staffel-2"
   },
   "169579": {
    "title": "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru Season2",
@@ -128,23 +78,6 @@
    "malId": 56733,
    "subsplease": "https://subsplease.org/shows/magical-explorer",
    "aniworld": "https://aniworld.to/anime/stream/magical-explorer"
-  },
-  "169582": {
-   "title": "Saikyou Degarashi Ouji no Anyaku Teii Arasoi: Munou wo Enjiru SS Rank Ouji wa Koui Keishousen wo Kage kara Shihai suru",
-   "malId": 56736,
-   "subsplease": "https://subsplease.org/shows/saikyou-degarashi-ouji-no-anyaku-teii-arasoi",
-   "aniworld": "https://aniworld.to/anime/stream/the-insipid-princes-furtive-grab-for-the-throne"
-  },
-  "169583": {
-   "title": "Tenkou-saki no Seiso Karen na Bishoujo ga, Mukashi Danshi to Omotte Issho ni Asonda Osananajimi Datta Ken",
-   "malId": 56735,
-   "aniworld": "https://aniworld.to/anime/stream/oh-boy-was-i-wrong-about-her"
-  },
-  "171110": {
-   "title": "Honzuki no Gekokujou ~Shisho ni Naru Tame ni wa Shudan wo Erandeiraremasen~ Ryushu no Youjo",
-   "malId": 57466,
-   "subsplease": "https://subsplease.org/shows/honzuki-no-gekokujou",
-   "aniworld": "https://aniworld.to/anime/stream/ascendance-of-a-bookworm/staffel-4"
   },
   "172192": {
    "title": "Kikansha no Mahou wa Tokubetsu desu 2nd Season",
@@ -165,17 +98,6 @@
    "subsplease": "https://subsplease.org/shows/sasaki-to-pii-chan-s2",
    "aniworld": "https://aniworld.to/anime/stream/sasaki-and-peeps/staffel-2"
   },
-  "177637": {
-   "title": "Sayonara Lara",
-   "malId": 58878,
-   "subsplease": "https://subsplease.org/shows/sayonara-lara",
-   "aniworld": "https://aniworld.to/anime/stream/goodbye-lara"
-  },
-  "177699": {
-   "title": "THE GHOST IN THE SHELL",
-   "malId": 58929,
-   "aniworld": "https://aniworld.to/anime/stream/the-ghost-in-the-shell"
-  },
   "177704": {
    "title": "MASHLE Sanma Taisou Shinkakusha Saishu Shiken-hen",
    "malId": 58934,
@@ -187,11 +109,6 @@
    "malId": 59088,
    "subsplease": "https://subsplease.org/shows/tokyo-revengers",
    "aniworld": "https://aniworld.to/anime/stream/tokyo-revengers"
-  },
-  "178789": {
-   "title": "Mushoku Tensei Ⅲ: Isekai Ittara Honki Dasu",
-   "malId": 59193,
-   "aniworld": "https://aniworld.to/anime/stream/mushoku-tensei-jobless-reincarnation/staffel-3"
   },
   "178868": {
    "title": "Magic Knight Rayearth (2026)",
@@ -223,18 +140,6 @@
    "subsplease": "https://subsplease.org/shows/spice-and-wolf-2024",
    "aniworld": "https://aniworld.to/anime/stream/spice-and-wolf-merchant-meets-the-wise-wolf/staffel-2"
   },
-  "182205": {
-   "title": "Tensei Shitara Slime Datta Ken 4th Season",
-   "malId": 59970,
-   "subsplease": "https://subsplease.org/shows/tensei-shitara-slime-datta-ken-s4",
-   "aniworld": "https://aniworld.to/anime/stream/that-time-i-got-reincarnated-as-a-slime/staffel-4"
-  },
-  "182616": {
-   "title": "Nige Jouzu no Wakagimi 2nd Season",
-   "malId": 60059,
-   "subsplease": "https://subsplease.org/shows/nige-jouzu-no-wakagimi-s2",
-   "aniworld": "https://aniworld.to/anime/stream/the-elusive-samurai/staffel-2"
-  },
   "183231": {
    "title": "RILAKKUMA",
    "malId": 60153,
@@ -245,31 +150,9 @@
    "title": "Isekai Munchkin: HP1 no Mama de Saikyou Saisoku Dungeon Kouryaku",
    "malId": 60253
   },
-  "184356": {
-   "title": "Dogulwang",
-   "malId": 63316,
-   "subsplease": "https://subsplease.org/shows/dogulwang",
-   "aniworld": "https://aniworld.to/anime/stream/tomb-raider-king"
-  },
-  "184492": {
-   "title": "Mairimashita! Iruma-kun 4th Season",
-   "malId": 60310,
-   "subsplease": "https://subsplease.org/shows/mairimashita-iruma-kun-s4",
-   "aniworld": "https://aniworld.to/anime/stream/welcome-to-demon-school-iruma-kun/staffel-4"
-  },
-  "185542": {
-   "title": "Gaikotsu Kishi-sama, Tadaima Isekai e Odekakechuu II",
-   "malId": 60522,
-   "aniworld": "https://aniworld.to/anime/stream/skeleton-knight-in-another-world/staffel-2"
-  },
   "185646": {
    "title": "Koupen Chan",
    "malId": 60534
-  },
-  "185692": {
-   "title": "Kabushikigaisha Magi-Lumière 2nd Season",
-   "malId": 60552,
-   "aniworld": "https://aniworld.to/anime/stream/magilumiere-co-ltd/staffel-2"
   },
   "185697": {
    "title": "ARCANADEA",
@@ -284,17 +167,6 @@
    "title": "Tensei Kizoku, Kantei Skill de Nariagaru 3rd Season",
    "malId": 60601,
    "subsplease": "https://subsplease.org/shows/tensei-kizoku-kantei-skill-de-nariagaru"
-  },
-  "185874": {
-   "title": "BLEACH: Sennen Kessen-hen - Kashin-tan -",
-   "malId": 60636,
-   "aniworld": "https://aniworld.to/anime/stream/bleach"
-  },
-  "185875": {
-   "title": "Mahou Shoujo Lyrical Nanoha EXCEEDS Gun Blaze Vengeance",
-   "malId": 60637,
-   "subsplease": "https://subsplease.org/shows/mahou-shoujo-lyrical-nanoha-exceeds-gun-blaze-vengeance",
-   "aniworld": "https://aniworld.to/anime/stream/magical-girl-lyrical-nanoha-exceeds-gun-blaze-vengeance"
   },
   "186541": {
    "title": "Mezametara Saikyou Soubi to Uchuusenmochi Datta node, Ikkodate Mezashite Youhei toshite Jiyuu ni Ikitai",
@@ -315,22 +187,6 @@
    "title": "Kininatteru Hito ga Otoko ja Nakatta",
    "malId": 61035
   },
-  "186863": {
-   "title": "Neko to Ryuu",
-   "malId": 61048,
-   "subsplease": "https://subsplease.org/shows/neko-to-ryuu",
-   "aniworld": "https://aniworld.to/anime/stream/the-cat-and-the-dragon"
-  },
-  "187166": {
-   "title": "Ganso! Bandori-chan",
-   "malId": 61107
-  },
-  "187260": {
-   "title": "Kimi ga Shinu made Koi wo Shitai",
-   "malId": 61126,
-   "subsplease": "https://subsplease.org/shows/kimi-ga-shinu-made-koi-wo-shitai",
-   "aniworld": "https://aniworld.to/anime/stream/i-want-to-love-you-till-your-dying-day"
-  },
   "187303": {
    "title": "Giant Ojou-sama",
    "malId": 61135
@@ -346,34 +202,10 @@
    "subsplease": "https://subsplease.org/shows/tensei-shita-daiseijo-wa-seijo-de-aru-koto-wo-hitakakusu",
    "aniworld": "https://aniworld.to/anime/stream/a-tale-of-the-secret-saint"
   },
-  "187538": {
-   "title": "BLACK TORCH",
-   "malId": 61169,
-   "subsplease": "https://subsplease.org/shows/black-torch",
-   "aniworld": "https://aniworld.to/anime/stream/black-torch"
-  },
   "187990": {
    "title": "Battle Spirits [Re] ZEKKAI NO KU",
    "malId": 63818,
    "aniworld": "https://aniworld.to/anime/stream/battle-spirits-re-zekkai-no-ku"
-  },
-  "188139": {
-   "title": "Futsutsuka na Akujo dewa Gozaimasu ga: Suuguu Chouso Torikae Den",
-   "malId": 61240,
-   "subsplease": "https://subsplease.org/shows/futsutsuka-na-akujo-dewa-gozaimasu-ga",
-   "aniworld": "https://aniworld.to/anime/stream/though-i-am-an-inept-villainess"
-  },
-  "188388": {
-   "title": "DIGIMON BEATBREAK",
-   "malId": 61269,
-   "subsplease": "https://subsplease.org/shows/digimon-beatbreak",
-   "aniworld": "https://aniworld.to/anime/stream/digimon-beatbreak"
-  },
-  "188525": {
-   "title": "Kore Kaite Shine",
-   "malId": 61280,
-   "subsplease": "https://subsplease.org/shows/kore-kaite-shine",
-   "aniworld": "https://aniworld.to/anime/stream/draw-this-then-die"
   },
   "188546": {
    "title": "Ore to Yu nii!",
@@ -383,11 +215,6 @@
    "title": "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
    "malId": 61304,
    "aniworld": "https://aniworld.to/anime/stream/medaka-kuroiwa-is-impervious-to-my-charms/staffel-2"
-  },
-  "189046": {
-   "title": "Re:Zero kara Hajimeru Isekai Seikatsu 4th season",
-   "malId": 61316,
-   "aniworld": "https://aniworld.to/anime/stream/rezero-starting-life-in-another-world/staffel-4"
   },
   "189121": {
    "title": "BanG Dream! MyGO!!!!! // Ave Mujica",
@@ -409,12 +236,6 @@
    "malId": 61440,
    "aniworld": "https://aniworld.to/anime/stream/my-happy-marriage"
   },
-  "190569": {
-   "title": "Tenmaku no Jaadugar",
-   "malId": 61483,
-   "subsplease": "https://subsplease.org/shows/tenmaku-no-jaadugar",
-   "aniworld": "https://aniworld.to/anime/stream/jaadugar-a-witch-in-mongolia"
-  },
   "191656": {
    "title": "Seitokai ni mo Ana wa Aru!",
    "malId": 61578,
@@ -425,11 +246,6 @@
    "malId": 61603,
    "subsplease": "https://subsplease.org/shows/ao-ashi-s2"
   },
-  "192800": {
-   "title": "Heroine? Seijo? Iie, All-Works Maid desu (Hokori)!",
-   "malId": 61686,
-   "aniworld": "https://aniworld.to/anime/stream/heroine-saint-no-im-an-all-works-maid-and-proud-of-it"
-  },
   "194030": {
    "title": "Gacha wo Mawashite Nakama wo Fuyasu: Saikyou no Bishoujo Gundan wo Tsukuriagero",
    "malId": 61756
@@ -437,17 +253,6 @@
   "194207": {
    "title": "PANDOROBO",
    "malId": 62039
-  },
-  "194219": {
-   "title": "Oni no Hanayome",
-   "malId": 61814,
-   "subsplease": "https://subsplease.org/shows/oni-no-hanayome",
-   "aniworld": "https://aniworld.to/anime/stream/the-ogres-bride"
-  },
-  "194829": {
-   "title": "Katainaka no Ossan, Kensei ni Naru II",
-   "malId": 61897,
-   "aniworld": "https://aniworld.to/anime/stream/from-old-country-bumpkin-to-master-swordsman/staffel-2"
   },
   "195448": {
    "title": "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
@@ -464,73 +269,18 @@
    "subsplease": "https://subsplease.org/shows/shuiro-no-kamen",
    "aniworld": "https://aniworld.to/anime/stream/the-vermilion-mask"
   },
-  "195600": {
-   "title": "Yomi no Tsugai",
-   "malId": 62001,
-   "subsplease": "https://subsplease.org/shows/yomi-no-tsugai",
-   "aniworld": "https://aniworld.to/anime/stream/daemons-of-the-shadow-realm"
-  },
   "195604": {
    "title": "Black Clover 2nd Season",
    "malId": 61967,
    "aniworld": "https://aniworld.to/anime/stream/black-clover/staffel-2"
   },
-  "195833": {
-   "title": "Honoo no Toukyuujo: Dodge Danko",
-   "malId": 62031,
-   "aniworld": "https://aniworld.to/anime/stream/dodgeball-girl-danko"
-  },
-  "196012": {
-   "title": "MAO",
-   "malId": 62048
-  },
-  "196017": {
-   "title": "Grow Up Show ~Himawari no Circus-dan~",
-   "malId": 62051,
-   "subsplease": "https://subsplease.org/shows/grow-up-show-himawari-no-circus-dan",
-   "aniworld": "https://aniworld.to/anime/stream/grow-up-show-sunflower-circus"
-  },
-  "196187": {
-   "title": "Super no Ura de Yani Suu Futari",
-   "malId": 62076,
-   "subsplease": "https://subsplease.org/shows/super-no-ura-de-yani-suu-futari",
-   "aniworld": "https://aniworld.to/anime/stream/smoking-behind-the-supermarket-with-you"
-  },
-  "196218": {
-   "title": "Ryoumin 0-nin Start no Henkyou Ryoushu-sama",
-   "malId": 62078,
-   "subsplease": "https://subsplease.org/shows/ryoumin-0-nin-start-no-henkyou-ryoushu-sama",
-   "aniworld": "https://aniworld.to/anime/stream/the-frontier-lord-begins-with-zero-subjects"
-  },
-  "196219": {
-   "title": "Mujikaku Seijo wa Kyou mo Muishiki ni Chikara wo Tare Nagasu",
-   "malId": 62080,
-   "subsplease": "https://subsplease.org/shows/mujikaku-seijo-wa-kyou-mo-muishiki-ni-chikara-wo-tare-nagasu",
-   "aniworld": "https://aniworld.to/anime/stream/the-oblivious-saint-cant-contain-her-power"
-  },
   "196333": {
    "title": "Hirayasumi",
    "malId": 62100
   },
-  "196356": {
-   "title": "Ibitte Konai Gibo to Gishi",
-   "malId": 62102,
-   "aniworld": "https://aniworld.to/anime/stream/my-stepmother-and-stepsisters-arent-wicked"
-  },
-  "196974": {
-   "title": "Kuroneko to Majo no Kyoushitsu",
-   "malId": 62171,
-   "subsplease": "https://subsplease.org/shows/kuroneko-to-majo-no-kyoushitsu",
-   "aniworld": "https://aniworld.to/anime/stream/the-classroom-of-a-black-cat-and-a-witch"
-  },
   "197095": {
    "title": "Kaketa Tsuki no Mercedes",
    "malId": 62188
-  },
-  "197178": {
-   "title": "ONE PIECE HEROINES",
-   "malId": 62233,
-   "subsplease": "https://subsplease.org/shows/one-piece-novel-heroines"
   },
   "197619": {
    "title": "Kekkaishi no Ichirinka",
@@ -539,36 +289,6 @@
   "197620": {
    "title": "Sekiro: No Defeat (TV)",
    "malId": null
-  },
-  "197715": {
-   "title": "Lv999 no Murabito",
-   "malId": 62322,
-   "subsplease": "https://subsplease.org/shows/lv999-no-murabito",
-   "aniworld": "https://aniworld.to/anime/stream/the-villager-of-level-999"
-  },
-  "197754": {
-   "title": "LIAR GAME",
-   "malId": 62331,
-   "subsplease": "https://subsplease.org/shows/liar-game",
-   "aniworld": "https://aniworld.to/anime/stream/liar-game"
-  },
-  "198376": {
-   "title": "BanG Dream! YUME∞MITA",
-   "malId": 62430,
-   "subsplease": "https://subsplease.org/shows/bang-dream-yumemita",
-   "aniworld": "https://aniworld.to/anime/stream/bang-dream-yumemita"
-  },
-  "198409": {
-   "title": "Sekai Saikyou no Kouei",
-   "malId": 62435,
-   "subsplease": "https://subsplease.org/shows/sekai-saikyou-no-kouei",
-   "aniworld": "https://aniworld.to/anime/stream/the-worlds-strongest-rearguard"
-  },
-  "198709": {
-   "title": "Tefuda ga Oome no Victoria",
-   "malId": 62476,
-   "subsplease": "https://subsplease.org/shows/tefuda-ga-oome-no-victoria",
-   "aniworld": "https://aniworld.to/anime/stream/victoria-of-many-faces"
   },
   "198727": {
    "title": "Chitose-kun wa Ramune Bin no Naka 2nd Cour",
@@ -579,43 +299,20 @@
    "title": "Kaze wo Tsugu Mono",
    "malId": 62483
   },
-  "198946": {
-   "title": "Clevatess Ⅱ -Majuu no Ou to Akago to Shikabane no Yuusha Denshou-",
-   "malId": 62513,
-   "subsplease": "https://subsplease.org/shows/clevatess-s2",
-   "aniworld": "https://aniworld.to/anime/stream/clevatess/staffel-2"
-  },
   "199007": {
    "title": "#Zombie Sagashitemasu",
    "malId": 62524,
    "subsplease": "https://subsplease.org/shows/zombie-sagashitemasu",
    "aniworld": "https://aniworld.to/anime/stream/im-looking-for-a-zombie"
   },
-  "199066": {
-   "title": "Hanaori-san wa Tensei Shite mo Kenka ga Shitai",
-   "malId": 62535,
-   "subsplease": "https://subsplease.org/shows/hanaori-san-wa-tensei-shitemo-kenka-ga-shitai",
-   "aniworld": "https://aniworld.to/anime/stream/hanaori-san-still-wants-to-fight-in-the-next-life"
-  },
   "199068": {
    "title": "Shin Tennis no Ouji-sama: U-17 WORLD CUP Kesshou Member Kettei-sen",
    "malId": 62534
-  },
-  "199111": {
-   "title": "Grand Blue Season 3",
-   "malId": 62542,
-   "subsplease": "https://subsplease.org/shows/grand-blue-s3",
-   "aniworld": "https://aniworld.to/anime/stream/grand-blue-dreaming/staffel-3"
   },
   "199337": {
    "title": "Shin Samurai-den YAIBA 2nd Season",
    "malId": 62580,
    "aniworld": "https://aniworld.to/anime/stream/yaiba-samurai-legend/staffel-2"
-  },
-  "199408": {
-   "title": "Buchigire Reijou wa Houfuku wo Chikaimashita. Madousho no Chikara de Sokoku wo Tatakitsubushimasu",
-   "malId": 62289,
-   "aniworld": "https://aniworld.to/anime/stream/a-livid-ladys-guide-to-getting-even-how-i-crushed-my-homeland-with-my-mighty-grimoires"
   },
   "199426": {
    "title": "HOTEL INHUMANS Season 2",
@@ -632,18 +329,6 @@
    "malId": 62615,
    "aniworld": "https://aniworld.to/anime/stream/tetsuryo-meet-with-tetsudou-musume"
   },
-  "199748": {
-   "title": "Koko wa Ore ni Makasete Saki ni Ike to Itte kara 10-nen ga Tattara Densetsu ni Natteita.",
-   "malId": 62617,
-   "subsplease": "https://subsplease.org/shows/kokoore",
-   "aniworld": "https://aniworld.to/anime/stream/i-became-a-legend-after-my-10-year-long-last-stand"
-  },
-  "200230": {
-   "title": "Let's go KAIKIGUMI",
-   "malId": 62683,
-   "subsplease": "https://subsplease.org/shows/lets-go-kaiki-gumi",
-   "aniworld": "https://aniworld.to/anime/stream/lets-go-kaikigumi"
-  },
   "200294": {
    "title": "Choujun! Choujou-senpai",
    "malId": 62696,
@@ -659,22 +344,6 @@
    "title": "Isshiki-san wa Koi wo Shiritai.",
    "malId": 62808
   },
-  "200637": {
-   "title": "Kimi no Koto ga Daidaidaidaidaisuki na 100-nin no Kanojo 3rd Season",
-   "malId": 62811,
-   "subsplease": "https://subsplease.org/shows/hyakkano",
-   "aniworld": "https://aniworld.to/anime/stream/the-100-girlfriends-who-really-really-really-really-really-love-you/staffel-3"
-  },
-  "201514": {
-   "title": "Saijo no Osewa: Takane no Hanadarake na Meimonkou de, Gakuin Ichi no Ojousama (Seikatsu Nouryoku Kaimu) wo Kagenagara Osewa suru Koto ni Narimashita",
-   "malId": 62876,
-   "subsplease": "https://subsplease.org/shows/saijo-no-osewa",
-   "aniworld": "https://aniworld.to/anime/stream/rich-girl-caretaker-im-secretly-the-caregiver-of-the-most-popular-girl-in-this-rich-kid-school"
-  },
-  "201667": {
-   "title": "Bungo Stray Dogs WAN! 2",
-   "malId": 62883
-  },
   "202079": {
    "title": "Ojisan wa Kawaii Mono ga Osuki.",
    "malId": 62907,
@@ -686,21 +355,9 @@
    "malId": 62922,
    "aniworld": "https://aniworld.to/anime/stream/magic-repo-man-dumped-by-my-party-ill-cash-in-with-a-cute-support-fairy-to-become-the-strongest"
   },
-  "202269": {
-   "title": "Toumei na Yoru ni Kakeru Kimi to, Me ni Mienai Koi wo Shita.",
-   "malId": 62936,
-   "subsplease": "https://subsplease.org/shows/toumei-na-yoru-ni-kakeru-kimi-to-me-ni-mienai-koi-wo-shita",
-   "aniworld": "https://aniworld.to/anime/stream/love-unseen-beneath-the-clear-night-sky"
-  },
   "202503": {
    "title": "Majutsu wo Kiwamete Tabi ni Deta Tensei Elf, Moteamashita Jumyou de Ikeru Densetsu to Naru",
    "malId": 62978
-  },
-  "202508": {
-   "title": "Kami no Shizuku",
-   "malId": 62981,
-   "subsplease": "https://subsplease.org/shows/kami-no-shizuku",
-   "aniworld": "https://aniworld.to/anime/stream/the-drops-of-god"
   },
   "202564": {
    "title": "Kakunaru Ue wa",
@@ -719,6 +376,10 @@
    "title": "Everyday Host (Sequel)",
    "malId": 63035
   },
+  "203275": {
+   "title": "Demons' Crest",
+   "malId": 63045
+  },
   "203473": {
    "title": "Kyoufu Collector",
    "malId": 63053,
@@ -731,23 +392,11 @@
    "subsplease": "https://subsplease.org/shows/uchi-no-otouto-domo-ga-sumimasen",
    "aniworld": "https://aniworld.to/anime/stream/sorry-about-my-little-brothers"
   },
-  "203880": {
-   "title": "Reiwa no Dara-san",
-   "malId": 63082,
-   "subsplease": "https://subsplease.org/shows/reiwa-no-dara-san",
-   "aniworld": "https://aniworld.to/anime/stream/dara-san-of-reiwa"
-  },
   "204011": {
    "title": "PSYREN",
    "malId": 63098,
    "subsplease": "https://subsplease.org/shows/psyren",
    "aniworld": "https://aniworld.to/anime/stream/psyren"
-  },
-  "204060": {
-   "title": "Tetsunabe no Jan!",
-   "malId": 63100,
-   "subsplease": "https://subsplease.org/shows/tetsunabe-no-jan",
-   "aniworld": "https://aniworld.to/anime/stream/iron-wok-jan"
   },
   "204269": {
    "title": "Odekake Kozame Season 2",
@@ -762,12 +411,6 @@
    "title": "Yasei no Last Boss ga Arawareta! 2nd Season",
    "malId": 63140,
    "aniworld": "https://aniworld.to/anime/stream/a-wild-last-boss-appeared/staffel-2"
-  },
-  "204466": {
-   "title": "Otome Kaijuu Caraméliser",
-   "malId": 63150,
-   "subsplease": "https://subsplease.org/shows/otome-kaijuu-carameliser",
-   "aniworld": "https://aniworld.to/anime/stream/kaiju-girl-caramelise"
   },
   "204579": {
    "title": "Jirai nan desu ka? Chihara-san",
@@ -797,10 +440,6 @@
    "title": "Boukensha License wo Hakudatsu sareta Ossan dakedo, Manamusume ga Dekita node Nonbiri Jinsei wo Ouka suru",
    "malId": 63256
   },
-  "205772": {
-   "title": "Candy Caries (TV)",
-   "malId": 63276
-  },
   "205896": {
    "title": "Shinja Zero no Megami-sama to Hajimeru Isekai Kouryaku",
    "malId": 63292,
@@ -813,23 +452,11 @@
    "subsplease": "https://subsplease.org/shows/hotaru-no-yomeiri",
    "aniworld": "https://aniworld.to/anime/stream/firefly-wedding"
   },
-  "206249": {
-   "title": "Iwamoto-senpai no Suisen",
-   "malId": 63324,
-   "subsplease": "https://subsplease.org/shows/iwamoto-senpai-no-suisen",
-   "aniworld": "https://aniworld.to/anime/stream/recommendations-from-iwamoto-senpai"
-  },
   "206401": {
    "title": "FX Senshi Kurumi-chan",
    "malId": 63337,
    "subsplease": "https://subsplease.org/shows/fx-senshi-kurumi-chan",
    "aniworld": "https://aniworld.to/anime/stream/fx-fighter-kurumichan"
-  },
-  "206521": {
-   "title": "World Is Dancing",
-   "malId": 63347,
-   "subsplease": "https://subsplease.org/shows/world-is-dancing",
-   "aniworld": "https://aniworld.to/anime/stream/the-world-is-dancing"
   },
   "206523": {
    "title": "Onegai AIPRI",
@@ -851,15 +478,6 @@
    "subsplease": "https://subsplease.org/shows/kyouran-reijou-nia-liston",
    "aniworld": "https://aniworld.to/anime/stream/nia-liston-the-merciless-maiden"
   },
-  "206950": {
-   "title": "Kumarba Season 3",
-   "malId": 63383
-  },
-  "207141": {
-   "title": "Yani Neko",
-   "malId": 63403,
-   "aniworld": "https://aniworld.to/anime/stream/chainsmoker-cat"
-  },
   "207191": {
    "title": "Doumo, Suki na Hito ni Horegusuri wo Irai sareta Majo desu.",
    "malId": 63409,
@@ -870,11 +488,6 @@
    "title": "Mairimashita! Iruma-kun: If Episode of Mafia",
    "malId": 63419
   },
-  "207254": {
-   "title": "Thunder 3",
-   "malId": 63418,
-   "aniworld": "https://aniworld.to/anime/stream/thunder-3"
-  },
   "207328": {
    "title": "Yuukyuu no Gusha Asley no, Kenja no Susume",
    "malId": 63424
@@ -884,11 +497,6 @@
    "malId": 63431,
    "subsplease": "https://subsplease.org/shows/chii-fuyo",
    "aniworld": "https://aniworld.to/anime/stream/the-laid-off-cheat-granting-mage-enjoys-a-second-lease-on-life"
-  },
-  "207674": {
-   "title": "Ushiro no Shoumen Kamui-san",
-   "malId": 63468,
-   "aniworld": "https://aniworld.to/anime/stream/kamui-hes-behind-you"
   },
   "207782": {
    "title": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
@@ -906,23 +514,9 @@
    "subsplease": "https://subsplease.org/shows/dark-summoner-to-dekiteiru",
    "aniworld": "https://aniworld.to/anime/stream/im-dating-a-dark-summoner"
   },
-  "208044": {
-   "title": "Rakudai Kenja no Gakuin Musou ~Nidome no Tensei, S-Rank Cheat Majutsushi Boukenroku~",
-   "malId": 63508,
-   "aniworld": "https://aniworld.to/anime/stream/from-overshadowed-to-overpowered-second-reincarnation-of-a-talentless-sage"
-  },
-  "208225": {
-   "title": "\"Kimi wo Aisuru Ki wa Nai\" to Itta Jiki Koushaku-sama ga Nazeka Dekiai Shitekimasu",
-   "malId": 63537,
-   "aniworld": "https://aniworld.to/anime/stream/the-dukes-son-claims-he-wont-love-me-yet-showers-me-with-adoration"
-  },
   "208766": {
    "title": "BLESS",
    "malId": 63640
-  },
-  "208824": {
-   "title": "Plannosaurus Gachi Koseibutsu-bu",
-   "malId": 63641
   },
   "209032": {
    "title": "Mahou no Shimai Lulutto Lilly Cour 2",
@@ -958,12 +552,6 @@
    "subsplease": "https://subsplease.org/shows/shiotaiou-no-satou-san-ga-ore-ni-dake-amai",
    "aniworld": "https://aniworld.to/anime/stream/the-cold-sato-san-is-only-sweet-to-me"
   },
-  "209504": {
-   "title": "Suterare Seijo no Isekai Gohan Tabi: Kakure Skill de Camping Car wo Shoukan shimashita",
-   "malId": 63752,
-   "subsplease": "https://subsplease.org/shows/suterare-seijo-no-isekai-gohan-tabi",
-   "aniworld": "https://aniworld.to/anime/stream/the-forsaken-saintess-and-her-foodie-road-trip-in-another-world"
-  },
   "209562": {
    "title": "VERTEX FORCE",
    "malId": 63764,
@@ -974,20 +562,9 @@
    "title": "Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made: Meiwaku wo Kakenai You ni Shite Kimashita ga, Tsuihou sareta node Suki ni Ikiru Koto ni Shimashita",
    "malId": 63763
   },
-  "209669": {
-   "title": "Hanazakari no Kimitachi e 2nd Season",
-   "malId": 63780,
-   "subsplease": "https://subsplease.org/shows/hanazakari-no-kimitachi-e-s2",
-   "aniworld": "https://aniworld.to/anime/stream/hana-kimi/staffel-2"
-  },
   "209709": {
    "title": "Sirotan (TV)",
    "malId": 63901
-  },
-  "209800": {
-   "title": "Yoroi Shin Den Samurai Troopers 2nd Cour",
-   "malId": 63047,
-   "aniworld": "https://aniworld.to/anime/stream/yoroi-shinden-samurai-troopers"
   },
   "209872": {
    "title": "Ranma1/2 3rd Season",
@@ -999,17 +576,6 @@
    "malId": 63822,
    "subsplease": "https://subsplease.org/shows/iseleve",
    "aniworld": "https://aniworld.to/anime/stream/i-got-a-cheat-skill-in-another-world-and-became-unrivaled-in-the-real-world-too/staffel-2"
-  },
-  "209983": {
-   "title": "Hell Mode: Yarikomizuki no Gamer wa Hai Settei no Isekai de Musou suru 2nd Season",
-   "malId": 63817,
-   "subsplease": "https://subsplease.org/shows/hell-mode",
-   "aniworld": "https://aniworld.to/anime/stream/hell-mode-the-hardcore-gamer-dominates-in-another-world-with-garbage-balancing/staffel-2"
-  },
-  "210031": {
-   "title": "Seihantai na Kimi to Boku 2nd Season",
-   "malId": 63832,
-   "aniworld": "https://aniworld.to/anime/stream/you-and-i-are-polar-opposites/staffel-2"
   },
   "210073": {
    "title": "Golden Kamuy (Saishuushou): Bousou ressha-hen",
@@ -1027,11 +593,6 @@
   "210482": {
    "title": "STEEL BALL RUN JoJo no Kimyou na Bouken",
    "malId": 61469
-  },
-  "210687": {
-   "title": "Re:Zero kara Hajimeru Kyuukei Jikan (Break Time) 4th Season",
-   "malId": 63830,
-   "aniworld": "https://aniworld.to/anime/stream/rezero-starting-break-time-from-zero/staffel-4"
   },
   "211070": {
    "title": "Pen to Wappa to Jijitsukon",
@@ -1096,6 +657,11 @@
    "malId": 64435,
    "aniworld": "https://aniworld.to/anime/stream/yamishibai-japanese-ghost-stories/staffel-17"
   },
+  "213360": {
+   "title": "Akane-banashi Season 2",
+   "malId": 64439,
+   "aniworld": "https://aniworld.to/anime/stream/akane-banashi/staffel-2"
+  },
   "213497": {
    "title": "Sudachi no Maoujou",
    "malId": 64467
@@ -1103,10 +669,6 @@
   "213498": {
    "title": "Nabe ni Dangan wo Ukenagara",
    "malId": 64466
-  },
-  "213506": {
-   "title": "Animatica \"Hokuto no Ken: Kenougun Zako-tachi no Banka\" 2nd Cour",
-   "malId": 64378
   },
   "213657": {
    "title": "Yozakura-san Chi no Daisakusen 2nd Season Cour 2",
@@ -1116,15 +678,6 @@
   "213658": {
    "title": "Diamond no Ace act II -Second Season- Cour 2",
    "malId": 64505
-  },
-  "213665": {
-   "title": "Migawari Reijou wo Sukutta no wa Reikoku Mujihi na Koori no Ouji no Ai deshita",
-   "malId": 63878
-  },
-  "213666": {
-   "title": "Perfect Addiction",
-   "malId": 63514,
-   "aniworld": "https://aniworld.to/anime/stream/perfect-addiction"
   },
   "213752": {
    "title": "MARRIAGETOXIN Season 2",
@@ -1158,6 +711,10 @@
    "malId": 63938,
    "subsplease": "https://subsplease.org/shows/cardfight-vanguard-overdress",
    "aniworld": "https://aniworld.to/anime/stream/cardfight-vanguard-overdress"
+  },
+  "214537": {
+   "title": "CARDFIGHT!! VANGUARD VeilLift",
+   "malId": 65644
   },
   "214593": {
    "title": "Yusanchi! from Yu-hachi",
@@ -1240,6 +797,10 @@
   "219866": {
    "title": "Isekai Douraku ni Akitara",
    "malId": 65437
+  },
+  "220004": {
+   "title": "Josemaru",
+   "malId": 64744
   }
  }
 }

@@ -70,10 +70,11 @@ const KEY_TEXT = [
   [/\b1\/\/0[\w-]{30,}/, 'ein Google-Refresh-Token'],
   [/"client_secret"\s*:\s*"[^"]{10,}"/, 'ein Google-Client-Secret'],
 ];
-const TEXT = /\.(m?js|json|html|css|md|txt|ya?ml|csv|toml|cmd|sh|webmanifest)$/i;
+const TEXT = /\.(m?js|json|html|css|md|txt|ya?ml|csv|toml|cmd|sh|webmanifest|example)$/i;
 let keyProblems = 0;
 for (const f of all) {
-  if (KEY_NAMES.test(f) && !f.startsWith('tests/')) { problem(`${f}: sieht nach einer Schlüssel-Datei aus, gehört nicht ins Repo`); keyProblems++; continue; }
+  // a *.example (bot/.env.example) holds placeholders; its text still goes through the key patterns below
+  if (KEY_NAMES.test(f) && !f.startsWith('tests/') && !f.endsWith('.example')) { problem(`${f}: sieht nach einer Schlüssel-Datei aus, gehört nicht ins Repo`); keyProblems++; continue; }
   if (!TEXT.test(f) || statSync(f).size > 5e6) continue;
   const text = readFileSync(f, 'utf8');
   for (const [pattern, what] of KEY_TEXT) if (pattern.test(text)) { problem(`${f}: enthält ${what}`); keyProblems++; break; }

@@ -2,14 +2,16 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://api.github.com https://anime-season-preview-votes.shigeruhagano.workers.dev https://docs.google.com https://*.googleusercontent.com https://sheets.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://graphql.anilist.co https://api.github.com https://anime-season-preview-votes.shigeruhagano.workers.dev https://docs.google.com https://*.googleusercontent.com https://sheets.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Adventskalender · Simulcast-Plan</title>
-<link rel="icon" href="icon-72.png"><script src="frame-guard.js"></script><script src="tool-theme.js" data-accent></script>
+<link rel="icon" href="icon-72.png"><script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="advent.css">
+<script defer src="notify-core.js"></script>
+<script defer src="announcements.js"></script>
 </head>
 <body class="advent-page">
-<header><div class="bar"><a class="tool-back pill" href="./"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><button id="adventSnow" class="pill" type="button" aria-pressed="true" hidden>Schnee an</button><span class="advent-wordmark">Ein Türchen. Eine kleine Anime-Pause.</span></div></header>
+<header><div class="bar"><a class="tool-back pill" href="./" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><button id="adventSnow" class="pill" type="button" aria-pressed="true" hidden>Schnee an</button></div></header>
 <main class="advent-main">
 <aside id="adventReview" class="advent-review" hidden><b>Redaktionsvorschau</b><span>Alle Türchen offen · pro Türchen „✓ Passt“ oder „✎ Ändern …“.</span><span id="adventReviewSummary" role="status"></span><a href="advent.html">Zur normalen Ansicht</a></aside>
 <section class="advent-hero" aria-labelledby="adventTitle">
@@ -23,6 +25,6 @@
 <noscript>Bitte aktiviere JavaScript, um die Türchen zu öffnen.</noscript>
 </main>
 <dialog id="adventDialog" class="advent-dialog" aria-labelledby="adventDoorTitle"><button id="adventClose" class="advent-close" type="button" aria-label="Türchen schließen">✕</button><p id="adventDoorType" class="advent-eyebrow"></p><h2 id="adventDoorTitle"></h2><div id="adventDoorBody"></div><nav id="adventReviewNav" class="advent-answer-actions" aria-label="Türchen durchblättern" hidden><button id="adventPrev" type="button" class="pill">← Vorheriges</button><button id="adventNext" type="button" class="pill">Nächstes →</button></nav><button id="adventDone" class="pill primary" type="button">Zurück zum Kalender</button></dialog>
-<script src="common.js"></script><script src="identity.js"></script><script type="module" src="advent.mjs"></script>
+<script src="common.js"></script><script src="identity.js"></script><script src="snow.js"></script><script type="module" src="advent.mjs"></script>
 </body></html>
 

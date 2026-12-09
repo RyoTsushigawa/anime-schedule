@@ -7,7 +7,8 @@ import { questionsFor, scoreOf, norm, QUESTIONS } from './trivia-core.mjs';
 
 const $ = id => document.getElementById(id);
 const day = berlinDay(), storeKey = 'animeQuizV1';
-let questions = [], answers = [], index = 0;
+let questions = [], answers = [], index = 0, practice = false, practiceSeed = '';
+const newPracticeSeed = () => 'practice:' + Date.now() + ':' + Math.random().toString(36).slice(2);
 const message = text => { $('quizStatus').textContent = text; };
 const QUERY = `query ($ids: [Int], $page: Int) { Page(page: $page, perPage: 50) { pageInfo { hasNextPage }
   media(id_in: $ids, type: ANIME) { id episodes genres title { english romaji } studios(isMain: true) { nodes { name } }
@@ -34,7 +35,7 @@ async function groupPlan() {
   } catch { return null; }
 }
 let people = [];
-const save = () => { try { localStorage.setItem(storeKey, JSON.stringify({ day, answers, total: questions.length, score: scoreOf(questions, answers), done: answers.length >= questions.length })); } catch {} };
+const save = () => { if (practice) return; try { localStorage.setItem(storeKey, JSON.stringify({ day, answers, total: questions.length, score: scoreOf(questions, answers), done: answers.length >= questions.length })); } catch {} };
 function draw() {
   const q = questions[index], answered = answers.length > index;
   $('quizPlay').hidden = false; $('quizEnd').hidden = true;
@@ -52,13 +53,15 @@ function draw() {
 function drawEnd() {
   const score = scoreOf(questions, answers);
   $('quizPlay').hidden = true; $('quizEnd').hidden = false;
-  $('quizResult').textContent = `${score} von ${questions.length} richtig` + (score === questions.length ? ' · perfekt!' : '');
+  $('quizAgain').hidden = !practice;
+  $('quizResult').textContent = `${score} von ${questions.length} richtig` + (score === questions.length ? ' · perfekt!' : '') + (practice ? ' · Übung' : '');
   $('quizReview').replaceChildren(...questions.map((q, i) => {
     const li = document.createElement('li'); li.className = answers[i] === q.answer ? 'right' : 'wrong';
     const b = document.createElement('b'); b.textContent = q.answer;
     li.append(q.prompt + ' ', b); return li;
   }));
-  showGameReward($('quizTaler'), 'quiz', {day, score}, people);
+  if (practice) $('quizTaler').hidden = true;
+  else showGameReward($('quizTaler'), 'quiz', {day, score}, people);
 }
 $('quizChoices').addEventListener('click', e => {
   const b = e.target.closest('[data-option]');
@@ -68,11 +71,16 @@ $('quizChoices').addEventListener('click', e => {
 $('quizNext').onclick = () => { if (index + 1 < questions.length) { index++; draw(); } else drawEnd(); };
 $('quizShare').onclick = async () => {
   const marks = questions.map((q, i) => answers[i] === q.answer ? '🟩' : '🟥').join('');
-  const text = `Anime-Quiz ${new Date(day + 'T12:00').toLocaleDateString('de-DE')} · ${scoreOf(questions, answers)}/${questions.length}\n${marks}\n${location.origin + location.pathname}`;
+  const text = `Anime-Quiz ${practice ? 'Übung' : new Date(day + 'T12:00').toLocaleDateString('de-DE')} · ${scoreOf(questions, answers)}/${questions.length}\n${marks}\n${location.origin + location.pathname}`;
   try { await navigator.clipboard.writeText(text); message('Kopiert. Einfach in Discord einfügen.'); } catch { message(text); }
 };
 async function start() {
   $('quizRetry').hidden = true;
+  $('quizPlay').hidden = true; $('quizEnd').hidden = true;
+  $('quizTaler').hidden = true;
+  $('quizAgain').hidden = !practice;
+  $('quizModeLabel').textContent = practice ? 'Übungsrunde' : 'Tagesrunde';
+  $('quizMode').textContent = practice ? 'Zur Tagesrunde' : 'Üben';
   message('Lädt …');
   try {
     const streams = await (await fetch('streams-de.json', { cache: 'no-cache' })).json();
@@ -80,9 +88,10 @@ async function start() {
     if (ids.length < 4) throw new Error('zu wenige Serien im Guckplan');
     const [media, plan] = await Promise.all([anilistMedia(ids), groupPlan()]);
     people = (plan?.people || []).flatMap(p => p === 'MaRyo' ? ['Marvin', 'Ryo'] : [p]);
-    questions = questionsFor(media, day, plan);
+    questions = questionsFor(media, practice ? practiceSeed : day, plan);
     if (questions.length < QUESTIONS) throw new Error('heute lassen sich nicht genug Fragen bilden');
-    try { const saved = JSON.parse(localStorage.getItem(storeKey) || 'null'); if (saved?.day === day && Array.isArray(saved.answers)) { answers = saved.answers.slice(0, questions.length); } } catch {}
+    answers = [];
+    if (!practice) try { const saved = JSON.parse(localStorage.getItem(storeKey) || 'null'); if (saved?.day === day && Array.isArray(saved.answers)) { answers = saved.answers.slice(0, questions.length); } } catch {}
     message('');
     if (answers.length >= questions.length) drawEnd();
     else { index = answers.length && answers.length < questions.length ? answers.length : 0; draw(); }
@@ -91,5 +100,11 @@ async function start() {
     $('quizRetry').hidden = false;
   }
 }
+$('quizMode').addEventListener('click', () => {
+  practice = !practice;
+  practiceSeed = practice ? newPracticeSeed() : '';
+  start();
+});
+$('quizAgain').addEventListener('click', () => { practiceSeed = newPracticeSeed(); start(); });
 $('quizRetry').onclick = start;
 start();

@@ -1,0 +1,561 @@
+{
+ "key": "winter-2021",
+ "name": "Winter 2021",
+ "start": "2021-01-01",
+ "end": "2021-04-01",
+ "status": "abgeschlossen",
+ "plan": {
+  "tab": "Winter 2021",
+  "gid": "1233862606",
+  "people": [],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Last Dungeon",
+    "weekday": "mo",
+    "m": []
+   },
+   {
+    "title": "Slime",
+    "weekday": "di",
+    "m": []
+   },
+   {
+    "title": "Nanatsu",
+    "weekday": "di",
+    "m": []
+   },
+   {
+    "title": "Heaven's Design",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Bottom-tier Char",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "Cells at Work",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "AoT",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "Otherside Picnic",
+    "weekday": "mo",
+    "m": []
+   },
+   {
+    "title": "Egg",
+    "weekday": "di",
+    "m": []
+   },
+   {
+    "title": "Log Horizon",
+    "weekday": "di",
+    "m": []
+   },
+   {
+    "title": "Neverland",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Spider so what",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "Cells at Work B",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Kemono Jihen",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "Gekidol",
+    "weekday": "di",
+    "m": []
+   },
+   {
+    "title": "Re:Zero",
+    "weekday": "di",
+    "m": []
+   },
+   {
+    "title": "Laid Back Camp",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Hidden Dungeon",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "Horimiya",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Skate Stars",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "Dr.stein",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Jujutsu Kaisen",
+    "weekday": "fr",
+    "m": []
+   },
+   {
+    "title": "Sk8",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Idoly Pride",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "Quintuples",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Dr. Ramune",
+    "weekday": "sa",
+    "m": []
+   },
+   {
+    "title": "Non Non Biyori",
+    "weekday": "so",
+    "m": []
+   },
+   {
+    "title": "Higurashi",
+    "weekday": "do",
+    "m": []
+   },
+   {
+    "title": "Jobless Reincarnation",
+    "weekday": "so",
+    "m": []
+   }
+  ],
+  "header": [
+   "Episoden",
+   "Crunch/Waka",
+   "Wer?/Was?/Eps",
+   "Uhrzeit für EP",
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly"
+  ],
+  "source": "grid",
+  "timed": false,
+  "who": []
+ },
+ "catalog": {
+  "tab": "Winter 2021",
+  "gid": "1233862606",
+  "people": [
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly"
+  ],
+  "hiddenPeople": [],
+  "shows": [
+   {
+    "title": "Otherside Picnic",
+    "time": "16:30",
+    "platform": "A",
+    "e": [
+     "Yes",
+     "gay!",
+     "Ja komm",
+     "evtl"
+    ]
+   },
+   {
+    "title": "Kid from the Last Dungeon",
+    "time": "15:30",
+    "platform": "W",
+    "e": [
+     "maybe",
+     "maybe",
+     "ma gucken",
+     "ma gucken"
+    ]
+   },
+   {
+    "title": "Gekidol",
+    "time": "13:30",
+    "platform": "W",
+    "e": [
+     "Try",
+     "Try",
+     "Ny",
+     "Try"
+    ]
+   },
+   {
+    "title": "Nanatsu",
+    "time": "09:55",
+    "platform": "A",
+    "e": [
+     "Nö",
+     "ab gehts",
+     "YES",
+     "joa"
+    ]
+   },
+   {
+    "title": "Re:Zero",
+    "time": "15:30",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "yes",
+     "GOOOOO",
+     "Yes"
+    ]
+   },
+   {
+    "title": "Hortensia Saga",
+    "time": "18:00",
+    "platform": "W",
+    "e": [
+     "Try",
+     "Try",
+     "Try",
+     "Yes"
+    ]
+   },
+   {
+    "title": "Heaven's Design Team",
+    "time": "15:30",
+    "platform": "C",
+    "e": [
+     "Absolut",
+     "Tier Facts? YES",
+     "Ne",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Laid-Back Camp S2",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "FUCK YES",
+     "Yes",
+     "Nope",
+     "Nope"
+    ]
+   },
+   {
+    "title": "Quintessential Quintuplets",
+    "time": "22:00",
+    "platform": "C",
+    "e": [
+     "Yes",
+     "Yes",
+     "No",
+     "ne"
+    ]
+   },
+   {
+    "title": "So I'm a Spider, So WHAT?",
+    "time": "13:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "yes",
+     "Ja",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Hidden Dungeon only I can Enter",
+    "time": "18:25",
+    "platform": "C",
+    "e": [
+     "-",
+     "-",
+     "Nein",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Neverland",
+    "time": "19:00",
+    "platform": "W",
+    "e": [
+     "Ja",
+     "Jup",
+     "YES YES YES",
+     "JA FUCK MY LIFE ICH WILLS SOFORT"
+    ]
+   },
+   {
+    "title": "Bottom-tier Character Tomozaki",
+    "time": "13:00",
+    "platform": "W",
+    "e": [
+     "Ja",
+     "Pls no doof harem",
+     "Nö",
+     "Ja"
+    ]
+   },
+   {
+    "title": "Scar on the Praeter",
+    "time": "18:55",
+    "platform": "W",
+    "e": [
+     "Ma gucken",
+     "Joa",
+     "maybe",
+     "Joa"
+    ]
+   },
+   {
+    "title": "Back Arrow",
+    "time": "17:30",
+    "platform": "W",
+    "e": [
+     "Nein",
+     "Try(LiSa OP)",
+     "Try",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Dr. Ramune",
+    "platform": "C",
+    "e": [
+     "Try",
+     "Try",
+     "Try",
+     "Try"
+    ]
+   },
+   {
+    "title": "Cells at Work!!",
+    "time": "18:00",
+    "platform": "W",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ]
+   },
+   {
+    "title": "Cells at Work! CODE BLACK",
+    "time": "18:30",
+    "platform": "W",
+    "e": [
+     "Ja",
+     "Ja",
+     "Try",
+     "Try"
+    ]
+   },
+   {
+    "title": "Horimiya",
+    "time": "18:00",
+    "platform": "W",
+    "e": [
+     "Yes",
+     "Yes",
+     "SoL of Season",
+     "Yes"
+    ]
+   },
+   {
+    "title": "Kemono Jihen",
+    "time": "14:00",
+    "platform": "A",
+    "e": [
+     "Maybe",
+     "Maybe",
+     "Maybe",
+     "Maybe"
+    ]
+   },
+   {
+    "title": "Idoly Pride",
+    "time": "15:00",
+    "platform": "A",
+    "e": [
+     "Try",
+     "Try",
+     "Bye",
+     "Wenn nicht zu viel"
+    ]
+   },
+   {
+    "title": "Yatogame-chan Kansatsu Nikki",
+    "platform": "A",
+    "e": [
+     "short",
+     "Short!",
+     "Probably no",
+     "Short"
+    ]
+   },
+   {
+    "title": "EX-ARM",
+    "platform": "C",
+    "e": [
+     "Belly WTF",
+     "No",
+     "Nein.",
+     "Try"
+    ]
+   },
+   {
+    "title": "Reincarnated as a Slime 2 part 1",
+    "time": "15:00",
+    "platform": "A",
+    "e": [
+     "Yes",
+     "Yes",
+     "Probably no",
+     "No"
+    ]
+   },
+   {
+    "title": "Wonder Egg Priority",
+    "time": "16:00",
+    "platform": "W",
+    "e": [
+     "Yes",
+     "Yes",
+     "Probably no",
+     "Folge 1"
+    ]
+   },
+   {
+    "title": "Redo of Healer",
+    "platform": "A",
+    "e": [
+     "Kay",
+     "No",
+     "Ne",
+     "ich schau den"
+    ]
+   },
+   {
+    "title": "Log Horizon",
+    "time": "11:25",
+    "platform": "W",
+    "e": [
+     "Mal gucken",
+     "Yes",
+     "Hell yea",
+     "Ganz viele +"
+    ]
+   },
+   {
+    "title": "Dr. Stone",
+    "time": "16:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "STEINE",
+     "idk"
+    ]
+   },
+   {
+    "title": "Non non Biyori Nonstop",
+    "time": "17:35",
+    "platform": "A",
+    "e": [
+     "Try",
+     "Try",
+     "Nope",
+     "probably no"
+    ]
+   },
+   {
+    "title": "Jobless Reincarnation",
+    "time": "17:00",
+    "platform": "W",
+    "e": [
+     "Try",
+     "hm",
+     "Piss dich alde",
+     "Safe"
+    ]
+   },
+   {
+    "title": "Maiko-san CHi no Makanai-san",
+    "platform": "A",
+    "e": [
+     "Eh",
+     "Eh",
+     "Nope",
+     "no"
+    ]
+   },
+   {
+    "title": "AoT",
+    "time": "16:10",
+    "platform": "W",
+    "e": [
+     "Yes",
+     "Yes",
+     "HELL YEAH",
+     "no"
+    ]
+   },
+   {
+    "title": "Skate8",
+    "time": "19:30",
+    "platform": "W",
+    "e": [
+     "try",
+     "Haikyu on ice yes",
+     "",
+     "no"
+    ]
+   }
+  ],
+  "header": [
+   "Episoden",
+   "Crunch/Waka",
+   "Wer?/Was?/Eps",
+   "Uhrzeit für EP",
+   "Marvin",
+   "Ryo",
+   "Marius",
+   "Belly"
+  ],
+  "timed": true
+ },
+ "history": {
+  "recordedSince": "2026-11-23T18:57:03Z",
+  "versions": 0,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-23); davor ist nur der letzte Stand bekannt."
+ },
+ "changes": []
+}
