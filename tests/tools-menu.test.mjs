@@ -11,7 +11,8 @@ const primary=html.match(/<nav class="header-primary"[^>]*>([\s\S]*?)<div class=
 test('main header exposes Games, with More and existing Settings (Zeitplan is the tab below, not twice)',()=>{
  assert.ok(primary,'primary nav exists');
  const direct=[...primary.matchAll(/<a class="header-nav-link[^"]*" href="([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual(direct,['hub.html','games.html']); // the house icon for the personal Hub (#313), then Games
+ assert.deepEqual(direct,['games.html']);
+ assert.match(primary,/^<button id="boardButton" class="header-nav-link header-board"/); // the Pinnwand pin first, where the Hub's house was
  assert.match(html,/id="miscButton"[^>]*aria-controls="miscMenu"/);
  assert.match(html,/id="settingsButton"/);
 });

@@ -564,8 +564,8 @@ header .brand { overflow: hidden; }
   header > .bar:first-child { column-gap: 4px; }
   header { padding-left: 8px; padding-right: 8px; }
 }
-/* the icon-only header buttons (Hub, bell) the same: no label padding, the icon in the middle of the circle */
-header :is(.header-hub, .header-ann) { width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0; gap: 0; justify-content: center; }
+/* the icon-only header button (bell): no label padding, the icon in the middle of the circle */
+header .header-ann { width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0; gap: 0; justify-content: center; }
 #soloPerson { max-width: 100px; }
 /* the score colours (Troddl page and the hover card), like Metacritic */
 .troddl-score.good { background: #2f9e5a; }
@@ -687,8 +687,6 @@ body.dense #list .day .row .ep { margin-top: 2px; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
 
-/* Small count for active shared Pinnwand notes on the Hub navigation icon. */
-.header-hub { position:relative; }
 /* Ankündigungen: the bell in the header (announcements.js), a dot when something is new */
 .header-ann { position: relative; flex: 0 0 34px; width: 34px; min-width: 34px; height: 34px; display: inline-grid; place-items: center; }
 .header-ann svg { display: block; margin: 0; }

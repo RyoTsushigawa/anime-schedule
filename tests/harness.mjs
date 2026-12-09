@@ -183,6 +183,8 @@ export async function openPage(opts = {}) {
       if(opts.sheetApi && url.includes('properties'))return json({sheets:[{properties:{title:'Guckplan Herbst 2026',sheetId:111}}]});
       return json(opts.sheetMetadata || {sheets:[{data:[{}]}]});
     }
+    // opts.votes(url, init, json): the votes helper (config previewVotesUrl https://votes.test), e.g. the Pinnwand
+    if (opts.votes && url.startsWith('https://votes.test/')) return opts.votes(url, init, json);
     if (url.includes('config.json')) return json(opts.config || (opts.wrapped ? {sheetsKey:'fake-key'} : {}));
     // The site's copy of the tab list (opts.tabsFile, as [[name, gid, catalogGid, start]]); none by default
     if (url.includes('tabs.json')) { state.tabsFileReads = (state.tabsFileReads || 0) + 1; return down('site') || (opts.tabsFile ? json(opts.tabsFile) : json({}, 404)); }

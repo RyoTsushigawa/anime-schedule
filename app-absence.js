@@ -628,41 +628,6 @@ function openAway(date) {
   showAwayTab('calendar');
   $('awayDlg').showModal();
 }
-// Direct entry from the Hub roster: select the person and today, but require Save.
-const awayParams = new URLSearchParams(location.search);
-const requestedAwayPerson = awayParams.get('awayPerson');
-const requestedAwayDate = awayParams.get('awayDate');
-if (requestedAwayPerson) {
-  history.replaceState(
-    null,
-    '',
-    location.pathname +
-      (awayParams.delete('awayPerson'),
-      awayParams.delete('awayDate'),
-      awayParams.size ? '?' + awayParams.toString() : '') +
-      location.hash
-  );
-  // The plan's people may load asynchronously; use the actual person buttons when ready.
-  const startFromHub = () => {
-    if ($('awayDlg').open) return;
-    const allowed = allPeople();
-    const person = allowed.find(p => p.toLocaleLowerCase('de') === requestedAwayPerson.toLocaleLowerCase('de'));
-    if (!person) return;
-    const day =
-      /^\d{4}-\d{2}-\d{2}$/.test(requestedAwayDate || '') && requestedAwayDate >= isoDay(new Date())
-        ? requestedAwayDate
-        : isoDay(new Date());
-    openAway(day);
-    awayCal.me = person;
-    awayCal.extra = [person];
-    drawAwayEditor();
-    $('awayMsg').textContent = `${person} auswählen und unten „Speichern“ drücken, um die Abwesenheit einzutragen.`;
-  };
-  // Load can finish after the scripts initialize; retry once per render via the plan event below.
-  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', startFromHub, { once: true });
-  else startFromHub();
-  addEventListener('load', startFromHub, { once: true });
-}
 function drawAway() {
   setTimeout(refreshAffected);
   const today = isoDay(new Date());
@@ -1825,30 +1790,3 @@ $('awayDlg').addEventListener('click', e => {
     if (ok) offerAwayUndo(before);
   });
 });
-
-// The Hub's "Wer ist heute dabei" opens this dialog for today with a kind already picked:
-// ?abwesend=heute&art=day|from|until|maybe&uhr=HH:MM. Nothing is saved until it's confirmed here,
-// and who is away is still picked by hand, as always. The link is cleared so a reload doesn't reopen it.
-(() => {
-  const q = new URLSearchParams(location.search);
-  if (q.get('abwesend') !== 'heute') return;
-  const kind = ['day', 'from', 'until', 'maybe'].includes(q.get('art')) ? q.get('art') : 'day';
-  const clock = /^\d{2}:\d{2}$/.test(q.get('uhr') || '') ? q.get('uhr') : '';
-  try {
-    history.replaceState(null, '', location.pathname + '?view=week');
-  } catch {}
-  let tries = 0;
-  const open = () => {
-    // wait until the week is drawn, so the dialog knows the group
-    if (!document.querySelector('#list .day[data-date]') && ++tries < 50) return setTimeout(open, 300);
-    openAway(isoDay(watchEvening()));
-    awayCal.mode = kind;
-    // a time given in the link counts as "andere Zeit" (it stays, even if no episode starts then)
-    if (clock) {
-      $('awayClock').value = clock;
-      awayCal.otherTime = true;
-    }
-    drawAwayEditor();
-  };
-  setTimeout(open, 0);
-})();

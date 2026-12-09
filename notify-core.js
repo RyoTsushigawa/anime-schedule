@@ -99,7 +99,7 @@ const NotifyCore = (() => {
       out.push({ id: 'season:' + d.currentStocks.season, cat: 'result', title: `Börse: willkommen in ${d.currentStocks.season}`, link: 'boerse.html',
         text: `1.000 Taler neu + ${fresh.carriedCash ?? fresh.carried} Übertrag aus ${fresh.carriedFrom}.` });
     if (isOn(prefs, 'board')) for (const n of (d.board || []).filter(n => n.person !== d.person && Date.parse(n.at) >= now - 3 * DAY))
-      out.push({ id: 'board:' + n.id, cat: 'social', title: `Pinnwand: ${n.person}`, text: String(n.text || '').slice(0, 140), link: 'hub.html#board' });
+      out.push({ id: 'board:' + n.id, cat: 'social', title: `Pinnwand: ${n.person}`, text: String(n.text || '').slice(0, 140), link: './#board' });
     if (isOn(prefs, 'awards') && d.lastAwards?.revealed && Date.parse(d.lastAwards.revealedAt) >= now - 7 * DAY)
       out.push({ id: 'awardsres:' + d.lastAwards.season, cat: 'result', title: `Awards ${d.lastAwards.season} sind aufgelöst`, link: 'awards.html' });
     return out;

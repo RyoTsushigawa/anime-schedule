@@ -233,7 +233,7 @@ try {
   view = ['catchup', 'pace', 'score'].includes(localStorage.getItem('view')) ? localStorage.getItem('view') : 'week';
   $('anilistUser').value = localStorage.getItem('anilistUser') ?? DEFAULT_ANILIST;
 } catch {}
-// Explicit navigation from the Hub and Season Preview overrides the last saved view.
+// Explicit navigation (Season Preview, ?view= links) overrides the last saved view.
 // Unknown query values must not change the user's saved selection.
 const requestedView = new URLSearchParams(location.search).get('view');
 if (['week', 'catchup', 'pace', 'score'].includes(requestedView)) view = requestedView;
@@ -1510,33 +1510,6 @@ async function loadStartingSoon() {
     'Folgen'
   ]);
   const voters = cols.map((n, i) => [n, i]).filter(([n, i]) => i > cols.indexOf('Uhrzeit') && n && !reserved.has(n));
-  // a read-only copy of every vote for the optional Hub in this browser (the Sheet stays the only place to vote)
-  try {
-    localStorage.setItem(
-      'hub.votes.v1',
-      JSON.stringify({
-        saved: Date.now(),
-        season: name,
-        shows: rows
-          .slice(h + 1)
-          .filter(r => r[title])
-          .slice(0, 250)
-          .map(r => {
-            const d = (r[startCol] || '').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
-            return {
-              t: (r[english] || r[title]).slice(0, 180),
-              r: r[title].slice(0, 180),
-              d: d ? `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}` : '',
-              v: Object.fromEntries(
-                voters.map(([n, i]) => [n, (r[i] || '').replace(/,$/, '').trim().slice(0, 40)]).filter(([, v]) => v)
-              )
-            };
-          })
-      })
-    );
-  } catch {
-    /* the Hub copy must never get in the Plan's way */
-  }
   const shows = rows.slice(h + 1).flatMap(r => {
     const m = (r[startCol] || '').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
     const yes = voters.filter(([, i]) => /^ja,?$/i.test(r[i] || '')).map(([n]) => n);
@@ -2140,249 +2113,6 @@ function scrollToStart() {
 }
 const showScores = new WeakMap();
 const renderedDayHtml = new WeakMap();
-const HUB_TODAY_KEY = 'hub.today.v1';
-// The group's AniList profile pictures ("Wer ist wer", public), for the Hub. One request for everyone, at most
-// once a week, only while the Hub is in use in this browser (it leaves hub.seen.v1), and after the Plan has drawn.
-// If AniList refuses the combined request (e.g. a private profile), each person is asked once on their own.
-// Someone whose picture can't be read keeps their initial; if none came back, the next visit tries again.
-const GROUP_AVATARS_KEY = 'groupAvatars.v2';
-const anilistPicture = url => (/^https:\/\/s4\.anilist\.co\//.test(url || '') ? String(url).slice(0, 300) : '');
-let groupAvatars = (() => {
-  try {
-    const v = JSON.parse(localStorage.getItem(GROUP_AVATARS_KEY));
-    return v && typeof v === 'object' ? v : {};
-  } catch {
-    return {};
-  }
-})();
-let groupAvatarsAsked = false;
-async function refreshGroupAvatars() {
-  let hubSeen = 0;
-  try {
-    hubSeen = Number(localStorage.getItem('hub.seen.v1')) || 0;
-  } catch {}
-  if (
-    groupAvatarsAsked ||
-    Date.now() - hubSeen > 30 * 86400000 ||
-    Date.now() - (Number(groupAvatars._at) || 0) < 7 * 86400000
-  )
-    return;
-  groupAvatarsAsked = true;
-  // MaRyo is one shared schedule column, but two individual AniList accounts.
-  // Fetch both profile pictures and keep their display identities separate in the Hub.
-  const wanted = Object.entries(profileList || {})
-    .flatMap(([person, list]) =>
-      (Array.isArray(list) ? list : [])
-        .filter(a => a?.provider === 'anilist' && a.name)
-        .map(a => {
-          const account = String(a.name).toLowerCase();
-          const display =
-            person === 'MaRyo'
-              ? account === 'ryotsushigawa'
-                ? 'Ryo'
-                : account === 'milkyway95'
-                  ? 'Marvin'
-                  : person
-              : person;
-          return [display, a.name];
-        })
-    )
-    .filter(([, name]) => name)
-    .slice(0, 30);
-  if (!wanted.length) return;
-  const next = { _at: Date.now() };
-  try {
-    const vars = wanted.map((_, i) => `$n${i}: String`).join(', ');
-    const fields = wanted.map((_, i) => `p${i}: User(name: $n${i}) { avatar { medium } }`).join(' ');
-    const d = await anilist(
-      `query (${vars}) { ${fields} }`,
-      Object.fromEntries(wanted.map(([, name], i) => ['n' + i, name])),
-      undefined,
-      { retries: 0, timeout: 8000 }
-    );
-    wanted.forEach(([person], i) => {
-      const url = anilistPicture(d?.['p' + i]?.avatar?.medium);
-      if (url) next[person] = url;
-    });
-  } catch {
-    for (const [person, name] of wanted) {
-      try {
-        const d = await anilist(
-          'query ($name: String) { User(name: $name) { avatar { medium } } }',
-          { name },
-          undefined,
-          { retries: 0, timeout: 8000 }
-        );
-        const url = anilistPicture(d?.User?.avatar?.medium);
-        if (url) next[person] = url;
-      } catch {}
-    }
-  }
-  if (Object.keys(next).length < 2) return;
-  groupAvatars = next;
-  try {
-    localStorage.setItem(GROUP_AVATARS_KEY, JSON.stringify(next));
-  } catch {}
-  publishHubToday();
-}
-function publishHubToday() {
-  try {
-    const dayEls = [...document.querySelectorAll('#list .day[data-date]')];
-    const day = dayEls.find(node => node.dataset.date === isoDay(watchEvening()));
-    if (!day) return;
-    const rowsOf = el =>
-      [...el.querySelectorAll('.row:not(.pause)')]
-        .map(row => {
-          const button = row.querySelector('.watch');
-          const cover = row.querySelector(':scope > img')?.getAttribute('src') || '';
-          return {
-            time: (row.dataset.watchTime || row.querySelector('.time')?.textContent || '').trim().slice(0, 16),
-            title: (row.querySelector('.title')?.textContent || '').trim().slice(0, 180),
-            // The .ep element also contains member badges. Extract just the episode label.
-            episode:
-              ((row.querySelector('.ep')?.textContent || '')
-                .trim()
-                .match(/^(?:Folge|Episode|Ep\.?|E)\s*\d+(?:\s*[-–]\s*\d+)?/i) || [])[0] || '',
-            // A pending, queued or failed change must never look like a confirmed tick.
-            done: !!button?.classList.contains('done') && !button.matches('.queued, .save-failed, [aria-busy="true"]'),
-            cover: cover.slice(0, 300)
-          };
-        })
-        .filter(row => row.title)
-        .slice(0, 30);
-    const entries = rowsOf(day);
-    const date = day.dataset.date;
-    // who is in the group (the sheet's colours) and who is away today, with today's delays
-    // (each part optional: if one is missing, today's programme still reaches the Hub)
-    const awayOf = new Map();
-    if (typeof absencesForDay === 'function')
-      for (const x of absencesForDay(date))
-        for (const p of x.people || [])
-          awayOf.set(p, {
-            kind: x.maybe ? 'maybe' : x.from || x.until ? 'partly' : 'away',
-            note: typeof awayCond === 'function' ? awayCond(x) : ''
-          });
-    if (typeof showAbsencesFor === 'function')
-      for (const x of showAbsencesFor(date))
-        if (!awayOf.has(x.person)) awayOf.set(x.person, { kind: 'partly', note: 'teilweise' });
-    const colors = typeof personColor !== 'undefined' ? personColor : new Map();
-    // Sheet headerColors includes ordinary column headings! Only actual watcher columns
-    // from the parsed Guckplan may appear in the Hub's clickable people roster.
-    const headerLabels = new Set([
-      'sort',
-      'slot',
-      'anime titel',
-      'eng anime titel',
-      'startdatum',
-      'wo',
-      'tag',
-      'uhrzeit'
-    ]);
-    const planPeople =
-      lastWeekRender?.[2] instanceof Map
-        ? [...new Set([...lastWeekRender[2].values()].filter(Boolean).flatMap(plan => plan.people || []))]
-        : [];
-    const people = planPeople
-      .filter(name => typeof name === 'string' && name.trim() && !headerLabels.has(name.trim().toLocaleLowerCase('de')))
-      .slice(0, 40)
-      .map(name => ({
-        name,
-        color: /^#[0-9a-f]{6}$/i.test(colors.get(name) || '') ? colors.get(name) : '',
-        avatar: anilistPicture(groupAvatars?.[name]),
-        ...(name === 'MaRyo'
-          ? { avatars: { Ryo: anilistPicture(groupAvatars?.Ryo), Marvin: anilistPicture(groupAvatars?.Marvin) } }
-          : {}),
-        ...awayOf.get(name)
-      }));
-    const todaysDelays = (typeof delays !== 'undefined' && Array.isArray(delays) ? delays : [])
-      .filter(x => x.day === date)
-      .slice(0, 8)
-      .map(x => ({
-        title: String(x.title || x.show || '').slice(0, 120),
-        minutes: Number(x.minutes) || 0,
-        reason: String(x.reason || '').slice(0, 80)
-      }));
-    // Include a small daily coordination summary from the same loaded Plan data.
-    const absent = typeof absencesForDay === 'function' ? absencesForDay(day.dataset.date) : [];
-    const byPerson = new Map();
-    for (const entry of absent)
-      for (const person of entry.people || []) {
-        if (typeof person !== 'string' || !person.trim()) continue;
-        const label = entry.maybe
-          ? 'Vielleicht'
-          : entry.from
-            ? 'Ab ' + entry.from
-            : entry.until
-              ? 'Bis ' + entry.until
-              : 'Abwesend';
-        const existing = byPerson.get(person) || [];
-        if (!existing.includes(label)) existing.push(label);
-        byPerson.set(person, existing);
-      }
-    const single = typeof showAbsencesFor === 'function' ? showAbsencesFor(day.dataset.date) : [];
-    for (const entry of single)
-      if (typeof entry.person === 'string' && entry.person.trim()) {
-        const current = byPerson.get(entry.person) || [];
-        if (!current.includes('Einzelne Folgen')) current.push('Einzelne Folgen');
-        byPerson.set(entry.person, current);
-      }
-    const coordination = {
-      people: [...byPerson]
-        .map(([name, labels]) => ({ name: name.slice(0, 70), labels: labels.slice(0, 4) }))
-        .slice(0, 40),
-      delays:
-        typeof delaysOf === 'function'
-          ? delaysOf(day.dataset.date)
-              .map(x => ({ minutes: Number(x.minutes) || 0, reason: String(x.reason || '').slice(0, 80) }))
-              .slice(0, 12)
-          : []
-    };
-    localStorage.setItem(
-      HUB_TODAY_KEY,
-      JSON.stringify({
-        date,
-        saved: Date.now(),
-        mode,
-        person: mode === 'solo' ? soloPerson : '',
-        viewers: (typeof activePeople === 'function'
-          ? activePeople()
-          : mode === 'solo' && soloPerson
-            ? [soloPerson]
-            : []
-        )
-          .filter(x => typeof x === 'string')
-          .slice(0, 40),
-        tracker:
-          typeof auth !== 'undefined' && auth?.name && typeof listService === 'function'
-            ? listService() + ' · ' + auth.name
-            : '',
-        tracking: !!day.querySelector('.watch'),
-        coordination,
-        rows: entries,
-        // the week at a glance (Watch Planner window) and every shown day, so the Hub can page through them
-        week: dayEls
-          .slice(0, 7)
-          .map(d => ({ date: d.dataset.date, count: d.querySelectorAll('.row:not(.pause)').length })),
-        days: dayEls.slice(0, 7).map(d => ({ date: d.dataset.date, rows: rowsOf(d) })),
-        people,
-        delays: todaysDelays
-      })
-    );
-  } catch {
-    /* Hub must never interfere with the Plan. */
-  }
-}
-let hubSnapshotTimer;
-const hubList = $('list');
-if (hubList && typeof MutationObserver !== 'undefined') {
-  // Updating button classes after successful tracker writes may not re-render
-  // the week. Observe only relevant Plan DOM mutations; debounce the snapshot.
-  new MutationObserver(records => {
-    if (!records.some(record => record.type === 'childList' || record.target?.classList?.contains('watch'))) return;
-    clearTimeout(hubSnapshotTimer);
-    hubSnapshotTimer = setTimeout(publishHubToday, 150);
-  }).observe(hubList, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-busy'] });
-}
 function updateWeekMarkup(html, keepDays) {
   const list = $('list');
   if (!keepDays) {
@@ -3103,8 +2833,8 @@ function render(
             : r.rewatch
               ? rewatch(r, sharedTime)
               : episodeRow(r, sharedTime);
-        const timed =
-          choices.time !== 'release' && !r.pause && !r.rewatch && !r.fallback && (r.extra || parseTime(r.slot?.time));
+        // an episode row always shows its watch time, also when the sheet's slot has no clock time: on the rail too
+        const timed = choices.time !== 'release' && !r.pause && !r.rewatch && !r.fallback;
         const card = timed && !sharedTime ? html.replace('class="row', 'class="row timeline-entry') : html;
         return !hasShift(r)
           ? card
@@ -3201,7 +2931,7 @@ function render(
             .map(g => {
               const note = delayNote(g);
               if (g.length === 1) return note + row(g[0]);
-              const sharedTime = choices.time !== 'release' && g.some(r => r.extra || parseTime(r.slot?.time));
+              const sharedTime = choices.time !== 'release' && g.some(r => !r.rewatch && !r.fallback);
               const heading = sharedTime
                 ? `<div class="parallel-heading"><b>${shiftControl(g.find(hasShift) || g[0], hm(new Date(g[0].watchAt)))}</b><span>Parallel</span></div>`
                 : '';
@@ -3394,9 +3124,6 @@ function render(
   html = notesHtml(['week:' + lastWeek.getTime(), 'week:' + start.getTime(), 'weekPreview:' + start.getTime()]) + html;
   document.body.style.removeProperty('--time-width');
   updateWeekMarkup(html, keepDays);
-  // The Hub remains read-only. Publish only the rendered Plan's current watch-day
-  // and update after checkmark/queue state changes, not merely on full redraws.
-  publishHubToday();
   drawStartingSoon(start);
   tick();
   const times = [...document.querySelectorAll('.time')];
