@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-09T17:56:13.393Z",
+ "updated": "2026-12-09T18:32:47.261Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -147,6 +147,52 @@
    "week": "2026-12-07",
    "skip": true,
    "keepTime": true
+  },
+  {
+   "show": "extra:211778",
+   "title": "The World's Strongest Witch",
+   "extra": true,
+   "media": {
+    "id": 211778,
+    "title": {
+     "romaji": "Sekai Saikyou no Majo, Hajimemashita",
+     "english": "The World's Strongest Witch"
+    },
+    "coverImage": {
+     "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx211778-0MXK5HqVFBYH.jpg"
+    },
+    "siteUrl": "https://anilist.co/anime/211778",
+    "episodes": null,
+    "duration": 24,
+    "externalLinks": [
+     {
+      "site": "Official Site",
+      "url": "https://sekamajo-anime.com/"
+     },
+     {
+      "site": "Twitter",
+      "url": "https://x.com/sekamajo_anime"
+     },
+     {
+      "site": "Crunchyroll",
+      "url": "https://www.crunchyroll.com/series/GT00384009/the-worlds-strongest-witch"
+     },
+     {
+      "site": "Bilibili TV",
+      "url": "https://www.bilibili.tv/en/media/2432827"
+     },
+     {
+      "site": "YouTube",
+      "url": "https://www.youtube.com/playlist?list=PLLJ_VmZxSJuY"
+     }
+    ]
+   },
+   "first": 10,
+   "last": 10,
+   "out": 10,
+   "day": "2026-12-10",
+   "time": "21:00",
+   "week": "2026-12-07"
   }
  ],
  "absent": [
