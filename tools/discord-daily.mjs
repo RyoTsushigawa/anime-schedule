@@ -8,7 +8,7 @@
 //   node tools/discord-daily.mjs --update   after a change to the plan (moves.json, nicknames.json): edits
 //                                           today's post so it shows the current plan; no ping, except for a big change
 //                                           (the whole evening moved, or two or more shows dropped: tools/day-change.mjs),
-//                                           which gets one short line of its own that pings the weekday role
+//                                           which gets one line, "Plan bearbeitet", that pings the weekday role
 //   node tools/discord-daily.mjs --test-edit  posts a test line to DISCORD_WEBHOOK_LOGS and edits it (checks editing works)
 //
 // daily-post.json remembers today's post (date, Discord message id, channel, text), so --update can find it.
@@ -262,7 +262,7 @@ try {
     // a big change gets one short line that pings the weekday role (small ones only edit the post)
     const t = berlin(), change = role && !today.empty ? bigChange(posted.shows, today.shows, `${t.hour}:${t.minute}`) : null;
     if (change) {
-      const line = `<@&${role}> ${change}. Der Plan oben ist aktualisiert.`;
+      const line = `<@&${role}> Plan bearbeitet`; // the edited post above says what changed
       try {
         if (posted.via === 'bot') await botSend('POST', `/channels/${posted.channel}/messages`, { content: line, allowed_mentions: { roles: [role] } });
         else await send(webhook, 'POST', line, { roles: [role] });
