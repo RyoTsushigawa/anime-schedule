@@ -342,9 +342,10 @@ const absentOn = date =>
   absencesForDay(date)
     .filter(x => !x.from && !x.until && !x.maybe)
     .flatMap(x => x.people || []);
+// minutes after the evening's midnight: like the shows, a time before NIGHT_UNTIL is the night after (00:30 = 1470)
 const clockMinutes = t => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(t || '');
-  return m ? +m[1] * 60 + +m[2] : null;
+  return m ? (+m[1] < NIGHT_UNTIL ? 24 * 60 : 0) + +m[1] * 60 + +m[2] : null;
 };
 // minute: minutes after the day's midnight (after midnight counts on: 00:30 = 1470); null = unknown time
 const awayAt = (date, person, minute, show = '') =>

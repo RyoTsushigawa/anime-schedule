@@ -49,11 +49,12 @@ const listService = () => (auth?.provider === 'mal' ? 'MyAnimeList' : 'AniList')
 // Wrapped and the friend lists); RyoTsushigawa is MaRyo. null when the account isn't listed there.
 let profileList = {};
 // U: what each AniList account in "Wer ist wer" has watched of this week's shows (read-only, public lists):
-// an episode that everyone who watches it has already ticked before its slot is skipped like a "Skip"
+// an episode that everyone who watches it has already ticked before its slot is skipped like a "Skip".
+// Per account: mediaId → [progress, AniList's updatedAt in seconds], so a tick during the slot is told from one before.
 let groupSeen = new Map(),
   groupSeenFor = '',
   groupSeenAt = 0;
-const GROUP_SEEN_KEY = 'groupSeen:v1',
+const GROUP_SEEN_KEY = 'groupSeen:v2',
   GROUP_SEEN_MS = 10 * 60000;
 async function refreshGroupSeen(ids) {
   const accounts = [
@@ -93,10 +94,13 @@ async function refreshGroupSeen(ids) {
     accounts.map(async user => {
       try {
         const d = await anilist(
-          'query ($user: String, $ids: [Int]) { Page(perPage: 50) { mediaList(userName: $user, mediaId_in: $ids, type: ANIME) { mediaId progress } } }',
+          'query ($user: String, $ids: [Int]) { Page(perPage: 50) { mediaList(userName: $user, mediaId_in: $ids, type: ANIME) { mediaId progress updatedAt } } }',
           { user, ids: key.split(',').map(Number) }
         );
-        next.set(user.toLowerCase(), new Map((d.Page?.mediaList || []).map(e => [e.mediaId, e.progress || 0])));
+        next.set(
+          user.toLowerCase(),
+          new Map((d.Page?.mediaList || []).map(e => [e.mediaId, [e.progress || 0, e.updatedAt || 0]]))
+        );
       } catch {}
     })
   );
@@ -111,12 +115,20 @@ async function refreshGroupSeen(ids) {
   return changed;
 }
 // everyone who watches it has an AniList account in "Wer ist wer" and is at this episode or further
-// (MaRyo: both accounts); one person without a readable list and it stays in the plan
-function seenByAll(who, mediaId, episode) {
-  if (!who?.length || !mediaId || !groupSeen.size) return false;
+// (MaRyo: both accounts), ticked before at (the slot's start); one person without a readable list and it stays in
+// the plan. A tick during the evening never turns that show into a skip, and one before stays a skip after the slot.
+function seenByAll(who, mediaId, episode, at) {
+  if (!who?.length || !mediaId || !groupSeen.size || at == null) return false;
   return who.every(p => {
     const accounts = (profileList?.[p] || []).filter(a => a?.provider === 'anilist' && a.name);
-    return accounts.length && accounts.every(a => (groupSeen.get(a.name.toLowerCase())?.get(mediaId) || 0) >= episode);
+    return (
+      accounts.length &&
+      accounts.every(a => {
+        const [progress = 0, updated = 0] = groupSeen.get(a.name.toLowerCase())?.get(mediaId) || [];
+        // no update time known: only before the slot, as before
+        return progress >= episode && (updated ? updated * 1000 < at : at > Date.now());
+      })
+    );
   });
 }
 function accountPerson() {
@@ -1906,6 +1918,8 @@ function applyDelays(day, timeline = day) {
   const freed = [...slots]
     .filter(([, rs]) => rs.every(r => r.pause && !r.slot?.keepTime) && rs.some(r => r.skipped || autoMovePauses))
     .map(([at]) => at);
+  // an anchored show (it waits for someone, see decide in render): slots freed before it move neither it nor later shows
+  const anchors = [...slots].filter(([, rs]) => rs.some(r => r.anchor)).map(([at]) => at);
   // A double episode ("Doppelt") or an overlong one ("Lang", LiveChart) needs two slots: later shows move back.
   const twoEpisodes = r => (r.slot?.double || r.double) && r.episodes?.length > 1;
   const extraSlots = r => (!r.pause && !r.extra && (twoEpisodes(r) || r.long) ? 1 : 0);
@@ -1916,7 +1930,8 @@ function applyDelays(day, timeline = day) {
     if (shared && timeline !== day) r.watchAt = planned(shared);
     const minutes = day.delayStarts.filter(x => r.watchAt >= x.at).reduce((n, x) => n + x.minutes, 0);
     const fixed = r.pause && !r.slot?.keepTime;
-    const earlier = fixed ? 0 : freed.filter(at => at < r.watchAt).length * SLOT_MINUTES;
+    const anchor = Math.max(-Infinity, ...anchors.filter(at => at <= r.watchAt));
+    const earlier = fixed ? 0 : freed.filter(at => at < r.watchAt && at > anchor).length * SLOT_MINUTES;
     const later = fixed ? 0 : longs.filter(([at]) => at < r.watchAt).reduce((n, [, k]) => n + k, 0) * SLOT_MINUTES;
     if (minutes || earlier || later)
       Object.assign(r, {
@@ -2146,8 +2161,7 @@ function updateWeekMarkup(html, keepDays) {
     cursor = next;
   }
 }
-// shifted: the group's final times from a first pass (delays, Lang/Doppelt), so "ab 21:00" absences
-// are checked at the time a show is really watched
+// shifted: no longer used (shows are decided in time order, see decide below); kept for the argument order
 // readiness: return the Plan-Check issues instead of days; snapshotPerson: one person's plan (Planänderungen)
 function render(
   items,
@@ -2399,31 +2413,46 @@ function render(
       ? render(items, start, plans, true)
       : null;
   const showKey = (day, r) => isoDay(day.date) + '|' + norm(r.show?.romaji || r.show?.english || '');
+  // the group's final times (a skipped show: the time it was skipped at), so one person's plan decides the same
   const finalAt =
-    shifted ||
-    (fullDays &&
-      new Map(
-        fullDays.flatMap(d => d.rows.filter(r => !r.pause && r.watchAt != null).map(r => [showKey(d, r), r.watchAt]))
-      ));
+    fullDays &&
+    new Map(
+      fullDays.flatMap(d =>
+        d.rows
+          .filter(r => r.decidedAt != null || (!r.pause && r.watchAt != null))
+          .map(r => [showKey(d, r), r.decidedAt ?? r.watchAt])
+      )
+    );
   for (const day of days) {
     // planned times first, so "ab 21:00" / "bis 20:00" know when each show is (assigned again below)
     assignWatchTimes(day);
     const dayStart = new Date(day.date).setHours(0, 0, 0, 0);
-    day.rows = day.rows.map(r => {
+    // A show is decided at the time it really gets: in time order, after the skips before it have moved it up
+    // (and delays, Lang/Doppelt moved it on). The group's plan decides; one person's plan takes its times.
+    // anchor: the time it gets if skips before it don't move it (nor the shows after it) up
+    const timeOf = (i, anchor = false) => {
+      if (finalAt) return finalAt.get(showKey(day, day.rows[i])) ?? day.rows[i].watchAt;
+      const trial = { date: day.date, rows: day.rows.map(x => ({ ...x })) };
+      if (anchor) trial.rows[i].anchor = true;
+      applyDelays(trial);
+      return trial.rows[i].watchAt;
+    };
+    const decide = (r, i) => {
       if (r.slot?.alone || r.pause || !r.episodes) return r;
       if (r.slot?.double) {
         const first = Math.min(...r.episodes);
         if (first > 1 && !r.episodes.includes(first - 1)) r.episodes.unshift(first - 1);
       }
-      const at = finalAt?.get(showKey(day, r)) ?? r.watchAt;
-      const minute = at == null ? null : Math.round((at - dayStart) / 60000);
+      let at = timeOf(i);
       // everyone has already seen this episode before its slot: it is skipped, later shows move up
       const newest = Math.max(...r.episodes);
-      if (r.m?.id && at != null && at > Date.now() && seenByAll(r.who, r.m.id, newest))
+      if (r.m?.id && seenByAll(r.who, r.m.id, newest, at))
         return {
           pause: true,
           skipped: true,
           seen: true,
+          decidedAt: at,
+          watchAt: r.watchAt,
           show: r.show,
           slot: r.slot,
           when: r.when,
@@ -2432,9 +2461,28 @@ function render(
           links: r.links,
           who: r.who
         };
-      const isAway = p => awayAt(isoDay(day.date), p, minute, norm(r.show?.romaji || r.show?.english || ''));
-      const missing = (r.who || []).filter(isAway);
-      const left = (r.who || []).filter(p => !isAway(p)).reduce((n, p) => n + heads(p), 0);
+      const absent = t => {
+        const minute = t == null ? null : Math.round((t - dayStart) / 60000);
+        const isAway = p => awayAt(isoDay(day.date), p, minute, norm(r.show?.romaji || r.show?.english || ''));
+        return {
+          missing: (r.who || []).filter(isAway),
+          left: (r.who || []).filter(p => !isAway(p)).reduce((n, p) => n + heads(p), 0)
+        };
+      };
+      let { missing, left } = absent(at);
+      // moved up into someone's absence by an earlier skip, but watchable at its own time: it keeps that time
+      // (the group waits) instead of being skipped too
+      let anchor = false;
+      if (missing.length && left <= 1 && !finalAt) {
+        const own = timeOf(i, true);
+        const there = own !== at && absent(own);
+        if (there && (!there.missing.length || there.left > 1)) {
+          ({ missing, left } = there);
+          at = own;
+          anchor = true;
+        }
+      }
+      if (anchor) r = { ...r, anchor };
       if (!missing.length) return r;
       const maybe = missing.filter(p => absencesForDay(isoDay(day.date)).some(x => x.maybe && x.people?.includes(p)));
       if (left > 1) return { ...r, away: missing, maybe };
@@ -2450,9 +2498,12 @@ function render(
         alId: r.m?.id,
         links: r.links,
         who: r.who,
-        awayDay: isoDay(day.date)
+        awayDay: isoDay(day.date),
+        decidedAt: at,
+        watchAt: r.watchAt
       };
-    });
+    };
+    for (let i = 0; i < day.rows.length; i++) day.rows[i] = decide(day.rows[i], i);
   }
   const weekTabs = new Set(days.map(d => tabFor(tabs, d.date).gid));
   const weekEnd = days[6].date.getTime() + 86400000;
@@ -2668,24 +2719,6 @@ function render(
     applyDelays(d, fullDays?.find(full => isoDay(full.date) === isoDay(d.date)) || d);
     for (const r of d.rows) if (r.extra) r.when = new Date(r.watchAt);
   }
-  if (
-    everyone &&
-    !snapshotPerson &&
-    !shifted &&
-    [...absentDays, ...absentRules].some(x => x.from || x.until) &&
-    days.some(d => d.rows.some(r => r.plannedAt != null && r.plannedAt !== r.watchAt))
-  )
-    return render(
-      items,
-      start,
-      plans,
-      true,
-      keepDays,
-      new Map(
-        days.flatMap(d => d.rows.filter(r => !r.pause && r.watchAt != null).map(r => [showKey(d, r), r.watchAt]))
-      ),
-      readiness
-    );
   if (readiness) {
     const issues = [];
     const add = (show, slot, date, reason) => issues.push({ show, slot, date: date && isoDay(date), reason });
