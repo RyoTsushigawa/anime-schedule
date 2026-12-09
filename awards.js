@@ -11,7 +11,7 @@
 // songs aren't known), or a Ceddl candidate collected over the season.
 const AWARD_GROUPS = [
   ['Hauptpreise', [['best', 'Anime der Season'], ['new', 'Beste neue Serie', 'new'], ['sequel', 'Beste Fortsetzung', 'sequel'],
-    ['surprise', 'Größte Überraschung'], ['finale', 'Bestes Finale']]],
+    ['surprise', 'Größte Überraschung', 'start'], ['finale', 'Bestes Finale']]],
   ['Genres', [['action', 'Bester Action-Anime', 'genre:Action'], ['comedy', 'Beste Comedy', 'genre:Comedy'], ['romance', 'Beste Romanze', 'genre:Romance'],
     ['drama', 'Bestes Drama', 'genre:Drama'], ['fantasy', 'Bestes Fantasy / Isekai', 'genre:Fantasy'], ['sliceoflife', 'Bestes Slice of Life', 'genre:Slice of Life']]],
   ['Figuren', [['protagonist', 'Beste Hauptfigur', 'char:MAIN'], ['supporting', 'Beste Nebenfigur', 'char:SUPPORTING'],
@@ -77,9 +77,12 @@ function revealOrder() {
 const charLabel = (c, title) => `${c.name} (${title})`;
 const themeLabel = (t, title) => `${title} – ${t.slug} „${t.song}“`;
 const themesOf = (title, type) => (themes.get(title) || []).filter(t => t.type === type);
+// A 2-cour (or longer) show is judged where it ends: in the season it starts only where the start counts
+// (Größte Überraschung, Beste neue Serie, its songs), in the season it ends everywhere else. Yearly Awards: no limit.
+const stageOf = t => isYearly() ? '' : showInfo.get(t)?.stage || '';
 function optionsFor(kind) {
-  const titles = [...nominees.values()];
-  if (!kind) return titles;
+  const titles = [...nominees.values()].filter(t => kind?.startsWith('theme:') || (kind === 'start' || kind === 'new' ? stageOf(t) !== 'end' : stageOf(t) !== 'start'));
+  if (!kind || kind === 'start') return titles;
   if (kind === 'free') return titles;
   if (kind === 'new' || kind === 'sequel') return titles.filter(t => { const i = showInfo.get(t); return !i || i.sequel === null || i.sequel === (kind === 'sequel'); });
   if (kind.startsWith('genre:')) { const g = kind.slice(6); return titles.filter(t => { const i = showInfo.get(t); return !i?.genres?.length || i.genres.includes(g) || (g === 'Fantasy' && i.genres.includes('Isekai')); }); }
@@ -316,7 +319,7 @@ function renderBallot() {
           saveDraft();
         };
         // a show pick gets its cover next to it (characters and songs are picked from their show's group already)
-        const thumb = !kind || kind === 'new' || kind === 'sequel' || kind.startsWith('genre:') ? document.createElement('img') : null;
+        const thumb = !kind || kind === 'start' || kind === 'new' || kind === 'sequel' || kind.startsWith('genre:') ? document.createElement('img') : null;
         const showCover = () => { const url = showInfo.get(inputs[0].value)?.cover; if (thumb) { thumb.hidden = !url; if (url) thumb.src = url; } };
         if (thumb) { thumb.className = 'awards-thumb'; thumb.alt = ''; thumb.loading = 'lazy'; thumb.onerror = () => { thumb.hidden = true; }; showCover(); }
         inputs.forEach(i => { i.onchange = () => { update(); showCover(); }; });
@@ -352,13 +355,13 @@ const anilistSeason = name => { const m = String(name).match(/(winter|frühling|
 // everything AniList lists for the season(s), all formats (movies, ONAs, specials): eligible even when not in the Guckplan
 // shortcut: popularity >= 1000 drops kids' shows and minis (about 85 of 120 entries stay), lower it if something is missing
 async function loadShowInfo(request, tabs) {
-  const key = 'awardsInfo5:' + seasonSelect.value;
+  const key = 'awardsInfo6:' + seasonSelect.value;
   try {
     const kept = JSON.parse(localStorage.getItem(key) || 'null');
     if (kept && Date.now() - kept.at < 864e5) return { info: new Map(kept.info), extra: new Map(kept.extra) };
   } catch {}
   const { streams, wanted } = await seasonIds();
-  const fields = 'id title { romaji english } coverImage { medium } genres relations { edges { relationType } } characters(sort: [ROLE, RELEVANCE], perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } } } }';
+  const fields = 'id title { romaji english } episodes coverImage { medium } genres relations { edges { relationType } } characters(sort: [ROLE, RELEVANCE], perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } } } }';
   const ask = async (query, variables) => {
     const res = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query, variables }) });
     if (!res.ok) throw new Error('AniList ' + res.status);
@@ -388,6 +391,8 @@ async function loadShowInfo(request, tabs) {
       genres: m.genres || [], sequel: (m.relations?.edges || []).some(e => e.relationType === 'PREQUEL') || SEQUEL_TITLE.test([title, ...names, ...(streams.status?.[m.id]?.titles || [])].join(' ')),
       chars: chars(m.characters?.edges),
       cover: m.coverImage?.medium || '',
+      // starts here and goes on (20+ episodes) / carried over from an earlier season (ends here)
+      stage: !listed.has(m.id) ? 'end' : m.episodes >= 20 ? 'start' : '',
     });
     if (m.characters?.pageInfo?.hasNextPage) more.push(m.id);
   }
@@ -628,7 +633,7 @@ function drawShared() {
   for (const name of [...voted]) row.append(chip('✓ ' + name, 'done'));
   if (!revealed()) for (const name of people.filter(p => !voted.has(p))) row.append(chip(name, 'open'));
   box.append(row);
-  // U54: voting closes by itself when the next season starts; "Auflösen" stays a button
+  // U54: voting closes by itself a week after the next season starts (with the Börse); "Auflösen" stays a button
   const deadline = deadlineText(shared);
   if (deadline && !revealed()) box.append(chip(deadline, shared.closed ? 'closed' : 'muted'));
   if (!revealed()) {

@@ -260,6 +260,8 @@ function useAccount(account) {
   knownEntries.clear();
   notOnList.clear();
   toScore = [];
+  watchingShows = [];
+  setScoreNav();
   planShowsCache.time = 0;
   selecting = false;
   $('markAllStart').hidden = true;

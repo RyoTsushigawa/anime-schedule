@@ -314,6 +314,18 @@ function catchupTime() {
     (m < 60 ? `${m} Min.` : `${Math.floor(m / 60)} Std.${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`)
   );
 }
+// a line under the summary once the backlog grows: encouraging at 100, increasingly worried after
+const CATCHUP_MOTTOS = [
+  [100, 'Jede Reise beginnt mit einer Folge. Deine hat nur ein paar mehr.'],
+  [150, 'Du schaffst das. Eine Folge nach der anderen.'],
+  [200, 'Kein Druck. Aber vielleicht heute Abend eine Folge mehr?'],
+  [300, 'Das ist kein Rückstand mehr, das ist ein Lebenswerk.'],
+  [400, 'Wir machen uns langsam ein bisschen Sorgen um dich.'],
+  [500, 'Fünfhundert Folgen. Hast du schon mal über Urlaub nachgedacht?'],
+  [750, 'Ehrlich: Brauchst du Hilfe? Wir sind für dich da.'],
+  [1000, 'Tausend Folgen. Die Liste guckt jetzt zurück.']
+];
+const catchupMotto = n => CATCHUP_MOTTOS.findLast(([at]) => n >= at)?.[1] || '';
 let countingCatchup = null;
 async function updateCatchupCount() {
   const user = $('anilistUser').value.trim();
@@ -736,23 +748,6 @@ async function loadCatchupContent(refresh = false) {
           stash.set('notListedOpen', e.currentTarget.parentElement.open ? '0' : '1');
         })
       );
-    const unscored = mine ? toScore.filter(t => !knownEntries.get(t.media.id)?.score) : [];
-    if (unscored.length)
-      $('list').insertAdjacentHTML(
-        'beforeend',
-        `<section class="day toscore"><h2 title="Beendet, noch nicht bewertet">Bewerten</h2>${unscored
-          .map(
-            ({ media: m, completed }) => `
-      <div class="row" ${searchKey(...mediaTitles(m))}>
-        <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
-        <div class="info">${title(m)}
-          <div class="ep">Abgeschlossen am ${completed.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}</div>
-        </div>
-        ${scoreButton(m.id)}
-      </div>`
-          )
-          .join('')}</section>`
-      );
   }
   $('list').insertAdjacentHTML(
     'afterbegin',
@@ -796,6 +791,7 @@ async function loadCatchupContent(refresh = false) {
       <div class="friend-view"><strong>${esc(listName)}</strong>${readOnly}${planPerson}${!friend && !local && mine ? `<span class="catchup-count">✓ → ${esc(provider)}</span>` : ''}</div>
       <span>${openEpisodes} ${openEpisodes === 1 ? 'Folge' : 'Folgen'} offen${catchupTime()}${onList ? ` · ${onList} ${onList === 1 ? 'Serie' : 'Serien'}` : ''}${fromPlan ? ` · ${fromPlan} aus dem Guckplan` : ''}${laterCount ? ` · <button type="button" class="inline-later" data-later-open aria-expanded="${catchupLaterOpen}" title="Zeigen, welche Serien auf „Später“ stehen">${laterCount} später</button>` : ''}</span>
       ${laterCount && catchupLaterOpen ? `<div class="later-list"><span class="muted">Auf „Später“:</span>${laterRows.map(r => `<span class="later-item">${esc(r.m.title.english || r.m.title.romaji)} <button type="button" class="pill" data-later-back="${r.m.id}">Zurückholen</button></span>`).join('')}${laterCount > 1 ? '<button type="button" class="pill" data-later-show>Alle zurückholen</button>' : ''}</div>` : ''}
+      ${!friend && catchupMotto(openEpisodes) ? `<p class="catchup-motto">${catchupMotto(openEpisodes)}</p>` : ''}
       ${friend ? '<button type="button" class="pill" data-own-list>Eigene Liste</button>' : canMove() && !local && rows.some(r => !r.missing) ? '<button type="button" class="pill" id="autoPlanOpen" title="Offene Folgen auf die restlichen Abende dieser Woche verteilen">Automatisch einplanen</button>' : ''}
     </div>`
     );

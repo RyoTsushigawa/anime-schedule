@@ -59,3 +59,8 @@ test('tier editor is compact; the Discord picture uses custom tier labels, and r
   assert.doesNotMatch(js,/localStorage\.removeItem\(layoutKey\(\)\)/);
   assert.match(js,/tiers\.length\s*<=\s*1/);
 });
+
+test('shown covers load with CORS, so the Discord picture can reuse them from the cache', () => {
+  // a plain <img> caches the cover without CORS headers and the export's crossOrigin load then fails
+  assert.match(js, /<img src="\$\{esc\(cover\)\}"[^>]*crossorigin="anonymous"/);
+});

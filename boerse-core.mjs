@@ -11,12 +11,13 @@ export function seasonStart(season) {
   if (!(name in SEASON_MONTH) || !/^\d{4}$/.test(year || '')) return null;
   return berlinMonthStart(Number(year), SEASON_MONTH[name]);
 }
-// trading: from 14 days before the season starts (the listing at 100) until the next season starts
+// trading: from 14 days before the season starts (the listing at 100) until a week after the next season starts
+// (ratings of the last episodes still move the price before the buyback; the Awards close then too)
 export function tradingWindow(season, now = Date.now()) {
   const start = seasonStart(season);
   if (start === null) return null;
   const [name, year] = String(season).split(' ');
-  const from = start - DAYS, to = berlinMonthStart(Number(year), SEASON_MONTH[name] + 3);
+  const from = start - DAYS, to = berlinMonthStart(Number(year), SEASON_MONTH[name] + 3) + 7 * 86400000;
   return { from, to, open: now >= from && now < to };
 }
 // opening hours: 8:00 to 24:00 German time, every day; the day's close is set after midnight
@@ -73,8 +74,10 @@ export function nextClose({ prev, fair, popNow = 0, popBefore = 0, trending = 0,
   price *= 1 + noise(seed);
   return Math.max(1, Math.round(price * 100) / 100);
 }
-// circuit breaker: a fall of 7 % or more at a day's close halts trading in that show the next trading day
+// circuit breaker: a fall of 7 % or more at a day's close halts trading in that show the next trading day;
+// selling shares you own still works then (no buying, no short sale), and it doesn't push the next close
 export const halted = (close, prev) => prev > 0 && close <= prev * (1 - HALT);
+export const HALTED = 'Handel ausgesetzt: Kurs um 7 % oder mehr gefallen (Circuit Breaker). Eigene Aktien verkaufen geht.';
 
 // accounts (the votes helper keeps them): unsettled money becomes cash from its day on (T+1)
 export function settle(account, today) {
@@ -90,10 +93,10 @@ export const shortExposure = (holdings, prices) => Object.entries(holdings || {}
 // money the next day minus the fee; selling more than you hold is a short sale, up to 1000 Taler in shorts
 export function trade(account, { title, qty, price, today, halt = false }, prices) {
   if (!Number.isInteger(qty) || qty === 0 || Math.abs(qty) > 50) throw new Error('Ungültige Anzahl.');
-  if (halt) throw new Error('Handel ausgesetzt: Kurs heute um 7 % oder mehr gefallen (Circuit Breaker).');
   const a = settle(account, today);
   const holdings = { ...(a.holdings || {}) };
   const after = (holdings[title] || 0) + qty;
+  if (halt && (qty > 0 || after < 0)) throw new Error(HALTED);
   if (qty > 0) {
     const cost = qty * price + FEE;
     if (cost > a.cash + 1e-9) throw new Error('Nicht genug verfügbare Taler (Verkäufe werden erst am nächsten Tag gutgeschrieben).');

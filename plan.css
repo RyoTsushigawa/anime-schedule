@@ -85,8 +85,7 @@ white-space: nowrap;
 }
 .catchup-bar .pill { white-space: nowrap; }
 @media (pointer: coarse) {
-.sync-row select { min-height: 40px; font-size: 16px; }
-}
+.sync-row select { min-height: 40px; font-size: 16px; }}
 @media (max-width: 560px) {
 .title-long { display: none; }
 .top-actions { gap: 6px; }
@@ -100,16 +99,12 @@ body:not(.catchup) .week-sub { display: block; white-space: nowrap; overflow: hi
 #groupButton { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .weeknav .icon { height: 34px; width: 30px; }
 .weeknav .range { margin-left: 0; }
-body.searching .brand { display: none; }
-}
+body.searching .brand { display: none; }}
 .not-listed > summary { list-style: none; cursor: pointer; }
 .not-listed > summary::-webkit-details-marker { display: none; }
 .not-listed .fold { width: 7px; height: 7px; margin: -4px 0 0 -4px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .15s ease; }
 .not-listed[open] .fold { margin-top: -6px; transform: rotate(45deg); }
-@media (hover: hover) {
-.not-listed > summary:hover h2 { color: var(--text); }
-}
-.toscore { margin-top: 30px; }
+@media (hover: hover) { .not-listed > summary:hover h2 { color: var(--text); } }
 .day h2 .day-none { color: var(--muted); font-size: 14px; font-weight: 400; white-space: nowrap; }
 .empty-day {
 display: flex;
@@ -146,12 +141,8 @@ background: color-mix(in srgb, var(--accent) 18%, transparent); color: color-mix
 .daystrip .past, .daystrip .free { opacity: .55; }
 .daystrip .today { opacity: 1; font-weight: 700; background: color-mix(in srgb, var(--accent) 38%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text); }
 .daystrip .picked { opacity: 1; font-weight: 600; background: var(--accent); color: var(--accent-text); }
-@media (hover: hover) {
-.daystrip button:not(.picked):hover { color: var(--text); opacity: 1; }
-}
-@media (pointer: coarse) {
-.daystrip button { min-height: 30px; }
-}
+@media (hover: hover) { .daystrip button:not(.picked):hover { color: var(--text); opacity: 1; } }
+@media (pointer: coarse) { .daystrip button { min-height: 30px; } }
 body.searching .daystrip { display: none; }
 .weekline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 6px; }
 .weekline > .daystrip { flex: 1 1 340px; min-width: 0; margin: 0; }
@@ -162,14 +153,15 @@ body.searching .daystrip { display: none; }
 .cr { --svc: var(--accent); flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid transparent; background: color-mix(in srgb, var(--svc) 8%, transparent); color: color-mix(in srgb, color-mix(in srgb, var(--svc) var(--svc-ink), #000), #fff calc(var(--text-lift, 0%) * var(--lift-on))); text-decoration: none; font-weight: 600; line-height: 1.2; border-radius: 99px; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 1px 3px rgba(0, 0, 0, .22); }
 .row .cr .site-icon, .row.compact .cr .site-icon { display: block; flex: none; width: 18px; height: 18px; margin-left: -3px; border-radius: 4px; object-fit: contain; background: none; box-shadow: none; }
 .svc-icon { flex: none; width: 18px; height: 18px; margin-left: -3px; background: color-mix(in srgb, var(--svc) var(--svc-ink), #000); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
-@media (hover: hover) {
-.cr:not(.other, .news):hover { background: color-mix(in srgb, var(--svc) 15%, transparent); }
-.cr.other:hover { background: color-mix(in srgb, var(--svc) 8%, transparent); }
-}
+@media (hover: hover) { .cr:not(.other, .news):hover { background: color-mix(in srgb, var(--svc) 15%, transparent); } .cr.other:hover { background: color-mix(in srgb, var(--svc) 8%, transparent); } }
 .cr.other { background: transparent; border: 1px solid color-mix(in srgb, var(--svc) 40%, transparent); box-shadow: none; }
 .row.aired:not(:hover) .cr.other:not(:focus-visible) { border-color: transparent; }
 .row.aired:not(:hover) .cr:not(:focus-visible) .svc-icon { background: currentColor; }
 .drop-space { flex: none; width: 52px; }
+.rate-dlg #rateList { max-height: 60vh; overflow-y: auto; }
+.rate-dlg h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 6px; font-size: 13px; color: var(--muted); }
+.rate-dlg ul { margin: 0; padding: 0; list-style: none; }
+.rate-dlg li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
 #scoreInput input { flex: 0 1 110px; }
 .plan-in { flex: none; width: 30px; height: 30px; border-radius: 8px; color: var(--muted); padding: 0; display: inline-grid; place-items: center; }
 .plan-in:hover { color: var(--accent); }
@@ -190,9 +182,7 @@ border-left: 2px solid var(--late); border-radius: 5px; background: color-mix(in
 .delay-note b { color: var(--late); font-weight: 600; }
 .delay-note .pill { flex: none; padding: 1px 10px; font-size: 12px; opacity: 0; transition: opacity .15s; }
 .delay-note:hover .pill, .delay-note .pill:focus-visible { opacity: 1; }
-@media (hover: none) {
-.delay-note .pill { opacity: 1; }
-}
+@media (hover: none) { .delay-note .pill { opacity: 1; } }
 .dlg .delay-custom { flex: 0 0 64px; }
 #delayDlg { width: min(440px, 92vw); overflow-x: hidden; }
 #delayDlg form { grid-template-columns: minmax(0, 1fr); }
@@ -227,14 +217,10 @@ padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background
 .drop-ghost.beside { margin-left: 28px; }
 .drop-ghost-time { padding: 1px 8px; border-radius: 99px; background: var(--accent); color: var(--accent-text); font-size: 11.5px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .drop-ghost b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) {
-.drop-ghost { animation: none; }
-}
+@media (prefers-reduced-motion: reduce) { .drop-ghost { animation: none; } }
 .drag-hint { position: fixed; z-index: 58; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
 max-width: calc(100vw - 24px); width: max-content; padding: 9px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--accent); color: var(--text); font-size: 13px; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
-@media (hover: none) {
-#helpKeys { display: none; }
-}
+@media (hover: none) { #helpKeys { display: none; } }
 .keyboard-guide { margin: 6px 0 0; display: grid; gap: 12px; font-size: 13px; }
 .keyboard-guide > div { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 10px; align-items: center; }
 .keyboard-guide dt { white-space: nowrap; }
@@ -264,28 +250,21 @@ a.menu-item { color: inherit; text-decoration: none; box-sizing: border-box; }
 #list:has(> .skeleton) { min-height: 100vh; }
 .skeleton i { display: block; height: 88px; border-radius: 12px; border: 1px solid var(--line); animation: breathe 1.3s ease-in-out infinite alternate;
 background: linear-gradient(var(--line), var(--line)) 8px 8px / 50px 70px no-repeat, linear-gradient(var(--line), var(--line)) 72px 24px / min(46%, 280px) 12px no-repeat, linear-gradient(var(--line), var(--line)) 72px 46px / min(22%, 120px) 10px no-repeat, var(--card); }
-.skeleton i:nth-child(2) { animation-delay: .1s; }
-.skeleton i:nth-child(3) { animation-delay: .2s; }
-.skeleton i:nth-child(4) { animation-delay: .3s; }
-.skeleton i:nth-child(5) { animation-delay: .4s; }
-@media (hover: hover) {
-.cr:hover { filter: brightness(1.08); }
-}
+.skeleton i:nth-child(2) { animation-delay: .1s; } .skeleton i:nth-child(3) { animation-delay: .2s; } .skeleton i:nth-child(4) { animation-delay: .3s; } .skeleton i:nth-child(5) { animation-delay: .4s; }
+@media (hover: hover) { .cr:hover { filter: brightness(1.08); }}
 .alerts { color: var(--muted); margin: 0 0 8px; padding: 0 2px; font-size: 13px; display: grid; gap: 4px; }
 .alerts b { color: var(--text); font-weight: 500; }
 .alerts a { color: inherit; text-decoration: underline dotted; }
 .alerts .why { color: var(--muted); }
 .alerts-chip { cursor: pointer; flex: none; width: max-content; max-width: 100%; box-sizing: border-box; min-height: 30px; color: var(--text); background: color-mix(in srgb, var(--accent) 22%, transparent); border: 0; box-shadow: inset 0 0 0 1px var(--accent); border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; padding: 4px 12px; display: flex; align-items: center; }
-@media (hover: hover) {
-.alerts-chip:hover { background: color-mix(in srgb, var(--accent) 34%, transparent); }
-}
+@media (hover: hover) { .alerts-chip:hover { background: color-mix(in srgb, var(--accent) 34%, transparent); } }
 .alerts-chip::after { content: ''; width: 7px; height: 7px; margin: -3px 2px 0 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .15s ease; }
 .alerts-chip[aria-expanded="true"]::after { margin-top: 3px; transform: rotate(-135deg); }
 .alerts .notice-count { white-space: nowrap; }
 .alerts-body { display: grid; gap: 6px; margin: 8px 0 6px; }
 @media (min-width: 561px) {
 .links > .cr { min-width: 138px; }
-.links > .cr:has(> .svc-icon, > .site-icon) {
+  .links > .cr:has(> .svc-icon, > .site-icon) {
     display: inline-grid;
     grid-template-columns: 18px minmax(0, 1fr) 18px;
     align-items: center;
@@ -293,9 +272,8 @@ background: linear-gradient(var(--line), var(--line)) 8px 8px / 50px 70px no-rep
     padding-inline: 9px;
     text-align: center;
   }
-.links > .cr > .svc-icon, .row .links > .cr > .site-icon { margin: 0; }
-.links > .cr:has(> .svc-icon, > .site-icon)::after { content: ""; }
-}
+  .links > .cr > .svc-icon, .row .links > .cr > .site-icon { margin: 0; }
+  .links > .cr:has(> .svc-icon, > .site-icon)::after { content: ""; }}
 @media (max-width: 560px) {
 .row:not(.compact) > .links > .cr { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
 .catchup-single > img, .catchup-show .show-head > img { width: 44px; height: 62px; }
@@ -303,40 +281,21 @@ background: linear-gradient(var(--line), var(--line)) 8px 8px / 50px 70px no-rep
 .row .who:not(.open):has(> .who-more) > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who-more { position: relative; display: inline-block; flex: none; padding: 0 6px; border-radius: 99px; border-color: var(--line); background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; line-height: inherit; }
 .who-more::after { content: ''; position: absolute; inset: -9px -6px; }
-.cr { padding: 7px 9px; }
-}
+.cr { padding: 7px 9px; }}
 @media (pointer: coarse) {
 .cr { min-height: 36px; }
-.watch-space { width: 36px; }
-}
+.watch-space { width: 36px; }}
 .fallback-prime { margin-top: 6px; }
-.season-wrapped { display: flex; align-items: center; justify-content: center; gap: 16px; max-width: 920px; margin: 14px auto 0; padding: 14px 20px; border: 1px solid var(--accent); border-radius: 16px; background: var(--today); color: var(--text); text-decoration: none; }
-.season-wrapped[hidden] { display: none; }
-.season-wrapped span:first-child { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); }
-@media (max-width: 600px) {
-.season-wrapped { margin: 12px 16px 0; gap: 10px; font-size: 13px; }
-.season-wrapped span:first-child { display: none; }
-}
-.misc-tools { position: relative; }
-.misc-trigger[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); background: var(--today); }
+.season-wrapped { display: flex; align-items: center; justify-content: center; gap: 16px; max-width: 920px; margin: 14px auto 0; padding: 14px 20px; border: 1px solid var(--accent); border-radius: 16px; background: var(--today); color: var(--text); text-decoration: none; }.season-wrapped[hidden] { display: none; }.season-wrapped span:first-child { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); }@media (max-width: 600px) {.season-wrapped { margin: 12px 16px 0; gap: 10px; font-size: 13px; }.season-wrapped span:first-child { display: none; }}
+.misc-tools { position: relative; }.misc-trigger[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); background: var(--today); }
 .misc-menu.site-tools { position: absolute; top: calc(100% + 9px); right: -74px; left: auto; max-width: calc(100vw - 32px); max-height: calc(100dvh - 100px); overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; margin: 0; border: 1px solid var(--line); background: var(--card); color: var(--text); box-shadow: 0 16px 50px #0004; z-index: 50; }
 .misc-menu.site-tools > * { flex-shrink: 0; }
 .misc-menu .misc-section-title { margin: 7px 4px 1px; padding: 10px 7px 3px; border-top: 1px solid var(--line); font-size: 10px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); line-height: 1.5; }
 .misc-menu[hidden] { display: none !important; }
 .misc-menu a, .misc-menu button { display: flex; align-items: center; gap: 11px; min-height: 58px; width: 100%; padding: 10px; text-align: left; box-sizing: border-box; cursor: pointer; }
-.misc-menu a:hover, .misc-menu button:hover { background: var(--today); color: var(--text); text-decoration: none; }
-.misc-menu a:focus-visible, .misc-menu button:focus-visible { outline: 2px solid var(--accent); }
-.misc-icon { flex: none; display: grid; place-items: center; width: 32px; height: 34px; background: var(--today); color: var(--accent); border-radius: 8px; font-size: 21px; }
-.misc-text { flex: 1; min-width: 0; }
-.misc-text b { display: block; font-size: 13px; font-weight: 600; }
-.misc-text small { display: block; font-size: 11px; color: var(--muted); margin-top: 3px; }
-.misc-menu a > span:last-child:not(.misc-text) { font-size: 12px; color: var(--muted); }
-@media (max-width: 560px) {
-.misc-tools { position: static; }
-.round.misc-trigger { width: 34px; padding: 0; }
-.misc-trigger > span { display: none; }
-.misc-menu.site-tools { top: calc(100% + 8px); right: 0; }
-}
+.misc-menu a:hover, .misc-menu button:hover { background: var(--today); color: var(--text); text-decoration: none; }.misc-menu a:focus-visible, .misc-menu button:focus-visible { outline: 2px solid var(--accent); }
+.misc-icon { flex: none; display: grid; place-items: center; width: 32px; height: 34px; background: var(--today); color: var(--accent); border-radius: 8px; font-size: 21px; }.misc-text { flex: 1; min-width: 0; }.misc-text b { display: block; font-size: 13px; font-weight: 600; }.misc-text small { display: block; font-size: 11px; color: var(--muted); margin-top: 3px; }.misc-menu a > span:last-child:not(.misc-text) { font-size: 12px; color: var(--muted); }
+@media (max-width: 560px) {.misc-tools { position: static; }.round.misc-trigger { width: 34px; padding: 0; }.misc-trigger > span { display: none; }.misc-menu.site-tools { top: calc(100% + 8px); right: 0; }}
 .fallback-prime [data-prime-choice="prime"] { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .prime-mark { flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: url(services/prime-video.svg) center / contain no-repeat; mask: url(services/prime-video.svg) center / contain no-repeat; }
 .daystrip {
@@ -427,6 +386,7 @@ font-size: 14px;
 .catchup-summary::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .catchup-summary > .pill { order: 1; }
 .catchup-summary > .later-list { order: 2; }
+.catchup-summary > .catchup-motto { order: 2; flex-basis: 100%; margin: 0; font-size: 13px; font-style: italic; }
 .catchup-summary .friend-view { margin: 0; }
 .catchup-summary .friend-view strong { font-size: 17px; letter-spacing: -.02em; }
 .controls-left > .segmented:first-child { border-radius: 12px; }
@@ -435,17 +395,13 @@ font-size: 14px;
 .list-controls > select { min-width: 0; max-width: min(42vw, 215px); }
 .list-controls > button { flex: none; }
 /* on a phone the list picker has the row to itself: it uses the width instead of cutting the name off */
-@media (max-width: 560px) {
-.list-controls { display: flex; width: 100%; }
-.list-controls > select { flex: 1; max-width: none; }
-}
+@media (max-width: 560px) { .list-controls { display: flex; width: 100%; } .list-controls > select { flex: 1; max-width: none; } }
 .day .row > .links > .cr { min-height: 34px; }
 @media (max-width: 920px) {
 body:not(.catchup) .controls-left { display: contents; }
 body:not(.catchup) .controls-left > .segmented:first-child { flex: 1 1 100%; }
 body:not(.catchup) .controls-left > .segmented:first-child button { flex: 1; }
-body:not(.catchup) .weeknav { margin-left: auto; }
-}
+body:not(.catchup) .weeknav { margin-left: auto; }}
 @media (max-width: 560px) {
 .weeknav { padding: 0; border: 0; background: transparent; }
 }
@@ -458,8 +414,7 @@ box-shadow: 0 8px 24px rgba(0,0,0,.3); font-size: 14px; max-width: calc(100vw - 
 .crash-note .crash-reload { background: var(--accent); color: var(--accent-text, #fff); border-color: transparent; }
 .crash-note .crash-close { background: none; border: 0; color: var(--muted); padding: 4px 8px; }
 .help-topics [aria-pressed="true"] { background: var(--today); border-color: var(--accent); }
-.help-steps { flex-wrap: wrap; align-items: center; }
-.help-steps span { color: var(--muted); font-size: 12px; }
+.help-steps { flex-wrap: wrap; align-items: center; } .help-steps span { color: var(--muted); font-size: 12px; }
 .settings-caption { padding: 2px 8px 0; color: var(--muted); font-size: 11px; }
 #accountSection > .pill-row > button { border-radius: 8px; }
 #accountSection .account-choice.current .avatar { outline: 1px solid var(--accent); outline-offset: 2px; }
@@ -479,8 +434,7 @@ background: var(--card);
 header.away ~ main .friend-summary { top: 0; }
 .watch.save-failed { border-color: var(--late); color: var(--late); }
 @media (min-width: 720px) {
-.day .row:not(.compact) > .time :is(.time-day, small) { color: var(--muted); }
-}
+.day .row:not(.compact) > .time :is(.time-day, small) { color: var(--muted); }}
 .catchup-show .row.compact { padding-inline: 14px 12px; }
 .catchup-show .row.compact > .time { color: var(--text); }
 .day h2 .day-absent-button { order: 1; display: inline-grid; place-items: center; padding: 3px 9px; }
@@ -517,6 +471,7 @@ header.away ~ main .friend-summary { top: 0; }
 #moveTime[hidden], #moveDouble[hidden], #moveLong[hidden] { display: none; }
 .episode-kind { display: inline-flex; gap: 6px; }
 #moveDouble[aria-pressed="true"], #moveLong[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+
 /* Compact Discord composer: preview and nickname editor share one viewport-sized dialog. */
 #discordDlg { box-sizing: border-box; width: min(760px, calc(100vw - 24px)); max-width: 760px; max-height: min(680px, calc(100dvh - 24px)); overflow: hidden; padding: 0; }
 #discordDlg form { display: flex; flex-direction: column; gap: 0; min-height: 0; max-height: min(680px, calc(100dvh - 24px)); }
@@ -550,21 +505,23 @@ header.away ~ main .friend-summary { top: 0; }
 #discordMsg { margin: 0; min-width: 0; }
 .discord-footer .dlg-row { flex: none; }
 @media (max-width: 600px) {
-#discordDlg { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); }
-#discordDlg form { max-height: calc(100dvh - 20px); }
-.discord-head { padding: 13px 14px; }
-.discord-layout { grid-template-columns: 1fr; grid-template-rows: minmax(135px, .65fr) minmax(0, 1fr); }
-.discord-preview, #discordDlg .discord-nicks { padding: 12px 14px; }
-.discord-preview { border-right: none; border-bottom: 1px solid var(--line); }
-#discordText { min-height: 85px; }
-.discord-footer { padding: 10px 14px; flex-wrap: wrap; }
-.discord-footer .dlg-row { margin-left: auto; }
+ #discordDlg { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); }
+ #discordDlg form { max-height: calc(100dvh - 20px); }
+ .discord-head { padding: 13px 14px; }
+ .discord-layout { grid-template-columns: 1fr; grid-template-rows: minmax(135px, .65fr) minmax(0, 1fr); }
+ .discord-preview, #discordDlg .discord-nicks { padding: 12px 14px; }
+ .discord-preview { border-right: none; border-bottom: 1px solid var(--line); }
+ #discordText { min-height: 85px; }
+ .discord-footer { padding: 10px 14px; flex-wrap: wrap; }
+ .discord-footer .dlg-row { margin-left: auto; }
 }
+
 /* Season-wide nickname editor search. */
 .discord-nick-filter { display: flex; align-items: center; gap: 10px; min-width: 0; }
 #discordNickSearch { flex: 1 1 auto; min-width: 0; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
 #discordNickCount { flex: none; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 #discordNickList .nick-item[hidden] { display: none; }
+
 /* Season nickname setup: weekday chips filter existing inputs without discarding edits. */
 .discord-nick-days { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
 .discord-nick-days .pill { padding: 4px 9px; font-size: 11px; }
@@ -575,8 +532,8 @@ header.away ~ main .friend-summary { top: 0; }
 #discordDlg.nickname-setup #discordNickToggle, #discordDlg.nickname-setup #discordCopy { display: none; }
 #discordDlg.nickname-setup { width: min(580px, calc(100vw - 24px)); }
 @media (max-width: 600px) {
-#discordDlg.nickname-setup .discord-layout { grid-template-rows: minmax(0, 1fr); }
-#discordDlg.nickname-setup .discord-nicks { padding: 12px 14px; }
+  #discordDlg.nickname-setup .discord-layout { grid-template-rows: minmax(0, 1fr); }
+  #discordDlg.nickname-setup .discord-nicks { padding: 12px 14px; }
 }
 .day-suggest { border-radius: var(--ui-radius); }
 .day-suggest button { border-radius: 9px; }
@@ -607,12 +564,12 @@ header.away ~ main .friend-summary { top: 0; }
 .misc-menu a, .misc-menu button { border-radius: var(--ui-radius); }
 .misc-menu a:focus-visible, .misc-menu button:focus-visible { outline-offset: -2px; }
 @media (max-width: 560px) {
-#discordDlg .discord-footer { align-items: center; }
-#discordDlg .discord-footer .dlg-row { justify-content: flex-end; }
-}
+  #discordDlg .discord-footer { align-items: center; }
+  #discordDlg .discord-footer .dlg-row { justify-content: flex-end; }}
 @media (prefers-reduced-motion: reduce) {
-:where(button, select, .toggle, .cr) { transition: none; }
-}
+  :where(button, select, .toggle, .cr) { transition: none; }}
+
+
 /* Absence dialog: two tabs (Kalender, Wiederkehrend), a compact calendar and short lists. */
 .away-dlg form { gap: 12px; }
 .away-head { gap: 12px; }
@@ -675,56 +632,57 @@ header.away ~ main .friend-summary { top: 0; }
 .rep-open input { margin: 0; accent-color: var(--accent); }
 #repUntilBox[hidden] { display: none; }
 @media (max-width: 420px) {
-.away-day { min-height: 42px; padding: 4px 1px; }
-.away-grid { gap: 3px; }
-.away-mode button { padding-inline: 4px; font-size: 12px; }
-.rep-field { grid-template-columns: 1fr; gap: 5px; }
+ .away-day { min-height: 42px; padding: 4px 1px; }
+ .away-grid { gap: 3px; }
+ .away-mode button { padding-inline: 4px; font-size: 12px; }
+ .rep-field { grid-template-columns: 1fr; gap: 5px; }
 }
+
 /* Clarity pass: keep action labels readable on narrow screens. */
 #editSchedule, #editScope button, #moveWeek, #moveAlways { white-space: nowrap; }
 #editScope, #settingsMenu .segmented, .move-actions { min-width: 0; }
 #settingsMenu .menu-item, #accountMenu .menu-item { text-align: left; }
 @media (max-width: 560px) {
-#editScope button { padding-inline: 9px; font-size: 11px; }
-#editSchedule { padding-inline: 11px; }
-#settingsMenu { max-height: min(78dvh, 680px); overflow-y: auto; overscroll-behavior: contain; }
+  #editScope button { padding-inline: 9px; font-size: 11px; }
+  #editSchedule { padding-inline: 11px; }
+  #settingsMenu { max-height: min(78dvh, 680px); overflow-y: auto; overscroll-behavior: contain; }
 }
+
 /* Compact return-to-today action, including small screens. */
 .weeknav .jump-today { min-height: 32px; padding: 5px 10px; white-space: nowrap; font-size: 12px; }
 .weeknav .jump-today[aria-current="date"] { border-color: var(--accent); color: var(--accent); font-weight: 650; }
-@media (max-width: 560px) {
-.weeknav .jump-today { padding-inline: 8px; font-size: 11px; }
-}
+@media (max-width: 560px) { .weeknav .jump-today { padding-inline: 8px; font-size: 11px; } }
+
 /* Absence editor: compact actions and safe scrolling on mobile. */
 .away-entry-actions { display: inline-flex; align-items: center; gap: 5px; flex: none; margin-left: auto; }
 .away-entry-actions .pill { white-space: nowrap; }
 @media (max-width: 420px) {
-.away-nav { gap: 5px; }
+  .away-nav { gap: 5px; }
 }
-@media (prefers-reduced-motion: reduce) {
-.away-dlg { scroll-behavior: auto; }
-}
+@media (prefers-reduced-motion: reduce) { .away-dlg { scroll-behavior: auto; } }
 @media (max-width: 560px) {
-.top-actions:has(#editScope:not([hidden])) { flex-wrap: wrap; justify-content: flex-end; }
-.top-actions #editScope { order: 9; flex: 1 1 100%; }
-.top-actions #editScope button { flex: 1; }
+  .top-actions:has(#editScope:not([hidden])) { flex-wrap: wrap; justify-content: flex-end; }
+  .top-actions #editScope { order: 9; flex: 1 1 100%; }
+  .top-actions #editScope button { flex: 1; }
 }
+
 @media (min-width: 561px) {
-.links > .cr:has(> .svc-icon[style*="services/crunchyroll.svg"]),
+  .links > .cr:has(> .svc-icon[style*="services/crunchyroll.svg"]),
   .links > .cr:has(> .site-icon[src$="/aniworld.png"]),
   .links > .cr:has(> .site-icon[src$="/subsplease.png"]),
   .links > .cr:has(> .site-icon[src$="/nyaa.png"]),
   .links > .cr:has(> .svc-icon[style*="services/disney.svg"]) { grid-template-columns: 22px minmax(0, 1fr) 14px; }
 }
+
 @media (min-width: 800px) {
-.day .parallel-slot > .row > .time { grid-area: 1 / 1; }
-.day .parallel-slot > .row > img { grid-area: 1 / 2; }
-.day .parallel-slot > .row > .info { grid-area: 1 / 3 / 2 / -1; min-width: 0; }
-.day .parallel-slot > .row > .links { grid-area: 2 / 1 / 3 / 4; justify-content: flex-start; min-width: 0; }
-.day .parallel-slot > .row > :is(.drop, .drop-space, .score) { grid-area: 2 / 4; }
-.day .parallel-slot > .row > :is(.watch, .watch-space) { grid-area: 2 / 5; }
-.day .parallel-slot > .row > .move { grid-area: 2 / 6; }
-.day .parallel-slot > .row > :is(.links, .watch, .drop, .score, .move) { align-self: end; }
+  .day .parallel-slot > .row > .time { grid-area: 1 / 1; }
+  .day .parallel-slot > .row > img { grid-area: 1 / 2; }
+  .day .parallel-slot > .row > .info { grid-area: 1 / 3 / 2 / -1; min-width: 0; }
+  .day .parallel-slot > .row > .links { grid-area: 2 / 1 / 3 / 4; justify-content: flex-start; min-width: 0; }
+  .day .parallel-slot > .row > :is(.drop, .drop-space, .score) { grid-area: 2 / 4; }
+  .day .parallel-slot > .row > :is(.watch, .watch-space) { grid-area: 2 / 5; }
+  .day .parallel-slot > .row > .move { grid-area: 2 / 6; }
+  .day .parallel-slot > .row > :is(.links, .watch, .drop, .score, .move) { align-self: end; }
 }
 .keep-time-note {
   display: inline-block;
@@ -736,6 +694,7 @@ header.away ~ main .friend-summary { top: 0; }
   white-space: nowrap;
 }
 #list .watch.save-failed { border-style: dashed; }
+
 /* Shared editor rhythm and quiet background-refresh status. */
 :is(#moveDlg, #planDlg, #delayDlg, #dayDlg, #scoreDlg) { box-sizing: border-box; padding: 20px; max-height: calc(100dvh - 24px); overflow-y: auto; }
 :is(#moveDlg, #planDlg, #delayDlg, #dayDlg, #scoreDlg) form { gap: 12px; }
@@ -744,14 +703,12 @@ header.away ~ main .friend-summary { top: 0; }
 #refreshFeedback { position: fixed; z-index: 65; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--muted); font-size: 12px; pointer-events: none; box-shadow: 0 4px 14px color-mix(in srgb, var(--bg) 55%, transparent); }
 #refreshFeedback[hidden] { display: none; }
 .sync-spinner { flex: none; display: inline-block; width: 11px; height: 11px; border: 1.8px solid color-mix(in srgb, var(--muted) 35%, transparent); border-top-color: var(--accent); border-radius: 50%; animation: saving-turn .8s linear infinite; }
-@media (prefers-reduced-motion: reduce) {
-.sync-spinner { animation: none; border-style: dotted; }
-}
+@media (prefers-reduced-motion: reduce) { .sync-spinner { animation: none; border-style: dotted; } }
 body:has(#notice:not([hidden])) #refreshFeedback { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 .status .empty-action { display: block; margin: 12px auto 0; }
 @media (max-width: 560px) {
-:is(#moveDlg, #planDlg, #delayDlg, #dayDlg, #scoreDlg) { padding: 16px; }
-}
+ :is(#moveDlg, #planDlg, #delayDlg, #dayDlg, #scoreDlg) { padding: 16px; }}
+
 /* Visual audit: consistent controls without changing the service-button alignment. */
 :is(#moveDlg, #planDlg, #delayDlg, #dayDlg, #scoreDlg) .dlg-row > .pill {
  min-height: 36px; display: inline-flex; align-items: center; justify-content: center; line-height: 1.25;
@@ -764,11 +721,11 @@ body:has(#notice:not([hidden])) #refreshFeedback { bottom: calc(86px + env(safe-
  min-width: 34px; min-height: 30px; line-height: 1; border-radius: 999px;
 }
 @media (max-width: 560px) {
-:is(#moveDlg, #planDlg, #delayDlg, #dayDlg, #scoreDlg) .dlg-row > .pill,
+ :is(#moveDlg, #planDlg, #delayDlg, #dayDlg, #scoreDlg) .dlg-row > .pill,
  #delayDlg #delayMinutes button { min-height: 44px; }
-#delayDlg #delayDice { flex-basis: 44px; }
-.day h2 :is(.day-delay, .day-absent-button, .pause-shift, .day-discord, .day-edit) { min-width: 44px; min-height: 44px; }
-}
+ #delayDlg #delayDice { flex-basis: 44px; }
+ .day h2 :is(.day-delay, .day-absent-button, .pause-shift, .day-discord, .day-edit) { min-width: 44px; min-height: 44px; }}
+
 /* Wochenübersicht */
 .overview-dlg .away-head select { margin-left: auto; }
 .overview-list { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
@@ -778,6 +735,8 @@ body:has(#notice:not([hidden])) #refreshFeedback { bottom: calc(86px + env(safe-
 .overview-time { flex: none; width: 40px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .overview-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .overview-who { flex: none; font-size: 11px; color: var(--muted); }
+
+
 /* Catch-up backlog grouped by airing season. The newest season opens by default. */
 body.catchup #list > .catchup-season { margin: 0 0 13px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); overflow: clip; }
 body.catchup #list > .catchup-season > summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; cursor: pointer; list-style: none; padding: 12px 15px; background: color-mix(in srgb,var(--card) 75%,var(--bg)); }
@@ -792,11 +751,12 @@ body.catchup #list > .catchup-season > .shared { margin: 8px 10px; }
 body.catchup #list > .catchup-season > .not-listed { margin: 9px 10px; padding: 0 8px 4px; border-top: 1px solid var(--line); }
 body.catchup #list > .catchup-season > .not-listed > summary h2 { position: static; }
 @media (max-width: 560px) {
-body.catchup #list > .catchup-season > summary { padding: 12px; }
-body.catchup #list > .catchup-season > summary h2 { font-size: 15px; }
-body.catchup #list > .catchup-season > .row,
+ body.catchup #list > .catchup-season > summary { padding: 12px; }
+ body.catchup #list > .catchup-season > summary h2 { font-size: 15px; }
+ body.catchup #list > .catchup-season > .row,
  body.catchup #list > .catchup-season > .shared { margin: 7px; }
 }
+
 /* "Alle gesehen" sits next to the season's counter (while the season is open; only with several seasons).
    The latest-only view omits its redundant season heading and border. */
 body.catchup #list .catchup-season-mark { min-height: 32px; font-size: 12px; font-weight: 650; border-color: color-mix(in srgb,var(--accent) 45%,var(--line)); color: var(--text); background: var(--today); }
@@ -807,12 +767,14 @@ body.catchup #list .catchup-season-plain > .shared { margin-bottom: 10px; }
 body.catchup #list .catchup-season-plain > .not-listed { margin-top: 12px; }
 body.catchup #list > .catchup-season:not([open]) .catchup-season-mark { display: none; }
 @media (max-width: 560px) {
-body.catchup #list .catchup-season-mark { min-height: 44px; }
+ body.catchup #list .catchup-season-mark { min-height: 44px; }
 }
+
 /* one streaming button; other services behind "+N" */
 .stream-more { flex: none; min-height: 30px; padding: 0 9px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
 .stream-more:hover, .stream-more[aria-expanded="true"] { color: var(--text); border-color: var(--accent); }
 .stream-alternatives:not([hidden]) { display: contents; }
+
 /* Catch-up: − N + next to the ✓ chooses how many open episodes to mark */
 .ep-stepper { display: inline-flex; align-items: center; flex: none; border: 1px solid var(--line); border-radius: 99px; background: var(--card); }
 .ep-stepper button { width: 26px; height: 28px; padding: 0; display: inline-grid; place-items: center; line-height: 1; border: 0; background: none; color: var(--muted); font: inherit; font-size: 15px; cursor: pointer; border-radius: 99px; }
@@ -821,9 +783,9 @@ body.catchup #list .catchup-season-mark { min-height: 44px; }
 .ep-count { min-width: 16px; text-align: center; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
 /* episodes set to 0: ✕ instead of ✓ takes the show off the list */
 .remove-entry { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 9px; border: 1px solid color-mix(in srgb, #e5484d 55%, var(--line)); background: color-mix(in srgb, #e5484d 12%, var(--card)); color: #e5484d; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-@media (hover: hover) {
-.remove-entry:hover:not(:disabled) { background: color-mix(in srgb, #e5484d 22%, var(--card)); }
-}
+@media (hover: hover) { .remove-entry:hover:not(:disabled) { background: color-mix(in srgb, #e5484d 22%, var(--card)); } }
+
+
 /* Header: Zeitplan, Abwesend, Spiele and Mehr as icon buttons (the name is in title / aria-label) */
 .header-primary { display: flex; align-items: center; gap: 4px; min-width: 0; position: relative; }
 .header-primary .header-hub { flex: 0 0 34px; width: 34px; min-width: 34px; height: 34px; }
@@ -835,14 +797,12 @@ body.catchup #list .catchup-season-mark { min-height: 44px; }
 .header-primary .misc-menu .misc-action:hover { background: var(--today); }
 .header-primary .misc-menu .misc-action:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .header-primary .misc-menu .misc-section-title { margin-block: 7px 2px; }
-@media (max-width: 800px) {
-.header-primary { gap: 0; }
-}
+@media (max-width: 800px) {.header-primary { gap: 0; }}
 @media (max-width: 560px) {
-.header-primary { flex: none; }
-.header-primary .misc-menu.site-tools { max-width: calc(100vw - 24px); }
-body.searching .header-primary { display: none; }
-}
+ .header-primary { flex: none; }
+ .header-primary .misc-menu.site-tools { max-width: calc(100vw - 24px); }
+ body.searching .header-primary { display: none; }}
+
 /* "Mehr" menu: built like the settings menu (same width, labels and spacing), one short list */
 .misc-menu.site-tools { box-sizing: border-box; width: min(290px, calc(100vw - 24px)); padding: 10px; gap: 2px; border-radius: 16px; }
 .misc-menu .misc-section-title, .header-primary .misc-menu .misc-section-title { margin: 6px 0 0; padding: 10px 6px 6px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; line-height: 1.3; }
@@ -875,6 +835,7 @@ body.searching .header-primary { display: none; }
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .misc-menu.site-tools .misc-text small { margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 /* ---- Cleaner lists ---- */
 /* day headings: pause shift and the delay clock stay, everything else behind "⋯" */
 .day-more { position: relative; display: inline-flex; order: 2; }
@@ -893,13 +854,16 @@ body.searching .header-primary { display: none; }
 .cr { min-height: 30px; padding: 5px 11px; font-size: 12.5px; }
 .day h2 .day-menu > button svg { flex: none; width: 15px; height: 15px; }
 .day h2:has(.day-menu:not([hidden])) { z-index: 20; }
+
 /* Settings: three immediately useful controls; less-used options are discoverable
    in native, keyboard-accessible disclosure groups. */
+
 /* A group can have different preferences for different people.
    Never mark opposite options as selected at the same time. */
 #settingsMenu .settings-mixed-note { display: block; margin: 0 6px 9px; color: var(--muted); font-size: 11px; line-height: 1.3; }
 #settingsMenu .settings-mixed-note[hidden] { display: none; }
 #settingsMenu [data-mixed="true"] { border-style: dashed; }
+
 /* Season progress: visually a thin 2px line along the card's bottom edge, with an 8px hover target so the episode-count tooltip stays reachable */
 #list .row .season-progress { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 8px; margin: 0; display: flex; align-items: flex-end; border-radius: 0 0 11px 11px; background: transparent; z-index: 1; }
 body.dense #list .row .season-progress { height: 5px; }
@@ -909,26 +873,26 @@ body.dense #list .row .season-progress { height: 5px; }
 .ep-num[data-ep-peek]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ep-peek { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 99px; font-size: 11px; font-weight: 600; line-height: 17px; font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--accent) 14%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line)); color: var(--text); vertical-align: baseline; animation: ep-peek-in .14s ease-out; }
 @media (hover: hover) {
-#list .row .season-progress:hover > span { height: 4px; background: var(--accent); }
-.ep-num[title]:hover { color: var(--text); text-decoration: underline dotted color-mix(in srgb, var(--accent) 70%, currentColor); text-underline-offset: 3px; }
+  #list .row .season-progress:hover > span { height: 4px; background: var(--accent); }
+  .ep-num[title]:hover { color: var(--text); text-decoration: underline dotted color-mix(in srgb, var(--accent) 70%, currentColor); text-underline-offset: 3px; }
 }
 @media (pointer: coarse) {
-.ep-num[data-ep-peek] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--accent) 55%, currentColor); text-underline-offset: 3px; }
+  .ep-num[data-ep-peek] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--accent) 55%, currentColor); text-underline-offset: 3px; }
 }
 @media (prefers-reduced-motion: reduce) {
-#list .row .season-progress > span { transition: none; }
-.ep-peek { animation: none; }
+  #list .row .season-progress > span { transition: none; }
+  .ep-peek { animation: none; }
 }
+
+
 /* Account-free Catch-up: a quiet, one-line addition field. */
 .local-anime-add { display: flex; align-items: center; gap: 8px; width: 100%; margin: 6px 0 10px; }
 .local-anime-add input { flex: 1; min-width: 0; min-height: 38px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-size: 13px; }
 .local-anime-add input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .local-anime-add button { min-height: 38px; flex: none; border: 1px solid var(--line); }
-@media (max-width: 480px) {
-.local-anime-add { gap: 6px; flex-wrap: wrap; }
-.local-anime-add input { flex-basis: 100%; font-size: 12px; padding-inline: 10px; }
-.local-anime-add button { padding-inline: 10px; }
-}
+@media (max-width: 480px) {.local-anime-add { gap: 6px; flex-wrap: wrap; }.local-anime-add input { flex-basis: 100%; font-size: 12px; padding-inline: 10px; }.local-anime-add button { padding-inline: 10px; }}
+
+
 /* Browser-local anime list export: one entry point, two clear file choices. */
 .local-export-dialog { box-sizing: border-box; width: min(400px,calc(100vw - 28px)); max-height: min(85dvh,650px); padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--text); box-shadow: 0 12px 55px rgba(0,0,0,.35); }
 .local-export-dialog::backdrop { background: rgba(0,0,0,.52); }
@@ -941,15 +905,16 @@ body.dense #list .row .season-progress { height: 5px; }
 .local-export-dialog #localExportStatus { min-height: 18px; margin: 8px 0; color: var(--text); font-size: 12px; line-height: 1.5; }
 .local-export-dialog .local-export-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 50%; background: var(--bg); color: var(--text); font: inherit; font-size: 23px; cursor: pointer; }
 .local-export-dialog .local-export-close:hover, .local-export-dialog .local-export-close:focus-visible { border-color: var(--accent); }
-@media (max-width: 480px) {
-.local-export-dialog { padding: 18px; }
-}
+@media (max-width: 480px) {.local-export-dialog { padding: 18px; }}
+
+
 /* Browser-local restore: keep the choice compact and require a clear preview. */
 .local-import-preview { padding: 12px; margin: 10px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
 .local-import-preview p { margin: 0 0 12px; font-size: 12px; line-height: 1.5; color: var(--text); }
 .local-import-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 .local-import-buttons .pill { min-height: 36px; border: 1px solid var(--line); }
 .local-import-buttons #localImportConfirm { border-color: var(--accent); }
+
 /* Catch-up: Nachholen automatisch einplanen */
 #autoPlanDlg { box-sizing: border-box; width: min(460px, calc(100vw - 24px)); padding: 20px; max-height: calc(100dvh - 24px); overflow-y: auto; }
 #autoPlanDlg form { display: grid; gap: 12px; }
@@ -963,6 +928,7 @@ body.dense #list .row .season-progress { height: 5px; }
 .auto-plan-budget { font-size: 12px; padding: 2px 4px; }
 .auto-plan-time { display: inline-block; margin-top: 2px; }
 .auto-plan-day small { color: var(--muted); }
+
 /* Long Catch-up seasons: keep the first eight shows visible, expand the rest on demand. */
 body.catchup #list .catchup-overflow { margin: 6px 0 12px; border: 1px dashed var(--line); border-radius: 10px; overflow: hidden; }
 body.catchup #list .catchup-overflow > summary { padding: 11px 14px; display: flex; align-items: center; justify-content: center; gap: 9px; cursor: pointer; list-style: none; color: var(--muted); font-size: 13px; font-weight: 650; background: color-mix(in srgb,var(--card) 70%,var(--bg)); }
@@ -974,26 +940,29 @@ body.catchup #list .catchup-overflow[open] .fold { transform: rotate(225deg); }
 body.catchup #list .catchup-overflow > .row,
 body.catchup #list .catchup-overflow > .shared { margin: 9px 9px 0; }
 body.catchup #list .catchup-overflow > :last-child { margin-bottom: 9px; }
+
 /* Phones */
 @media (max-width: 560px) {
-/* the streaming button may shrink ("Crunchy…") instead of running into "Droppen" next to it */
-.row:not(.compact) > .links > .cr { min-width: 0; justify-content: flex-start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Catch-up: the − N + counter sits top right, so it doesn't widen the button columns */
-.row:not(.compact):has(> .ep-stepper) > .info { grid-column: 2 / 3; }
-.row:not(.compact) > .ep-stepper { grid-column: 3 / span 3; grid-row: 1; justify-self: end; align-self: start; }
-.row:not(.compact) > .links > .cr > :is(.svc-icon, .site-icon) { flex: none; }
+  /* the streaming button may shrink ("Crunchy…") instead of running into "Droppen" next to it */
+  .row:not(.compact) > .links > .cr { min-width: 0; justify-content: flex-start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Catch-up: the − N + counter sits top right, so it doesn't widen the button columns */
+  .row:not(.compact):has(> .ep-stepper) > .info { grid-column: 2 / 3; }
+  .row:not(.compact) > .ep-stepper { grid-column: 3 / span 3; grid-row: 1; justify-self: end; align-self: start; }
+  .row:not(.compact) > .links > .cr > :is(.svc-icon, .site-icon) { flex: none; }
 }
 @media (max-width: 480px) {
-header .logo + .brand :is(h1, #tabName, #weekSub) { display: none; }
-header .logo ~ .top-actions { margin-left: auto; gap: 4px; }
-header .logo + .brand .brand-help { width: 26px; height: 26px; }
-}
+  header .logo + .brand :is(h1, #tabName, #weekSub) { display: none; }
+  header .logo ~ .top-actions { margin-left: auto; gap: 4px; }
+  header .logo + .brand .brand-help { width: 26px; height: 26px; }}
+
 /* Fortsetzung angekündigt (next to "Finale"): a quiet link to the sequel on AniList */
 .ep-tag.sequel-tag { background: transparent; border: 1px dashed color-mix(in srgb, var(--accent) 70%, transparent); color: var(--accent); text-decoration: none; }
 .ep-tag.sequel-tag:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
 /* Catch-up: a show not continued for three weeks (idea 113) */
 .idle-tag { margin-left: 6px; font-size: 11.5px; color: color-mix(in srgb, #c9a227 85%, var(--text)); }
 .catchup-summary .inline-later { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
 /* Suche: matching shows of the season that aren't on this week */
 .season-matches { margin: 18px 0 8px; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 12px; }
 .season-matches h3 { margin: 0 0 6px; font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
@@ -1002,28 +971,34 @@ header .logo + .brand .brand-help { width: 26px; height: 26px; }
 .season-match > span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .starting-soon .season-match { align-items: center; }
 .soon-cover { width: 22px; height: 31px; object-fit: cover; border-radius: 4px; flex: none; }
+
 /* U34: Normal / Kurz for the Discord message */
 .discord-format { margin-left: auto; }
 .discord-format button { padding: 2px 10px; font-size: 11px; text-transform: none; letter-spacing: 0; }
+
 /* U32: "Nur Text" layout: no covers, times, episodes and controls stay */
 body.text-only #list .row > img, body.text-only #list .show-head > img { display: none; }
 body.text-only #list .row:not(.compact) > .time { position: static !important; transform: none !important; align-self: center !important; justify-self: start !important; margin: 0 !important; padding: 0 0 0 4px !important; width: 60px !important; min-height: 0 !important; color: var(--text) !important; text-align: left !important; }
 body.text-only #list .row:not(.compact) > .time::before { display: none; }
 body.text-only #list .row:not(.compact) > .time .time-day, body.text-only #list .row:not(.compact) > .time small { color: var(--muted) !important; }
 body.text-only #list .row:not(.compact) { min-height: 0 !important; }
+
 /* U39: the explanation under a show set out by absences */
 .away-why-tag { cursor: pointer; font: inherit; }
 .away-why-tag[aria-expanded="true"] { border-color: var(--accent); color: var(--text); }
 .away-why { margin-top: 4px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+
 /* N39 Datenstand */
 .data-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
 .data-list li { display: grid; gap: 2px; font-size: 13px; }
 .data-list span { color: var(--muted); }
+
 /* U25: pin a show to the top of Catch-up */
 .pin-show { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); vertical-align: -4px; cursor: pointer; opacity: .55; }
 .pin-show:hover, .pin-show:focus-visible { opacity: 1; color: var(--text); }
 .pin-show.on { opacity: 1; color: var(--accent); }
 .pin-show.on svg path { fill: currentColor; }
+
 /* N38: the group's week */
 .away-week-scroll { overflow-x: auto; }
 .away-week { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 12px; }
@@ -1037,6 +1012,7 @@ body.text-only #list .row:not(.compact) { min-height: 0 !important; }
 .away-week td.aw-part { background: color-mix(in srgb, var(--accent) 16%, var(--bg)); color: var(--text); font-size: 11px; }
 .away-week td.aw-maybe { border: 1px dashed var(--muted); }
 .away-legend b { font-weight: 700; }
+
 /* N44 Sync-Verlauf */
 .sync-intro { margin: 4px 0 0; font-size: 12.5px; }
 .sync-list { max-height: min(60dvh, 460px); overflow-y: auto; }
@@ -1049,6 +1025,7 @@ body.text-only #list .row:not(.compact) { min-height: 0 !important; }
 .repair-list small.ok { color: #6cc28a; }
 .repair-list small.warn { color: #e5b45c; }
 .repair-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+
 /* N35 Nachschlagen */
 .title-lookup .lookup-match { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .title-lookup .lookup-match > div { min-width: 0; }
@@ -1058,6 +1035,7 @@ body.text-only #list .row:not(.compact) { min-height: 0 !important; }
 .lookup-links { display: flex; gap: 6px; flex: none; }
 .lookup-links a { font-size: 12px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 99px; color: var(--text); text-decoration: none; }
 .lookup-links a:hover { border-color: var(--accent); }
+
 /* N24 Listen-Check */
 .health-list { display: grid; gap: 14px; margin-top: 10px; max-height: min(62dvh, 520px); overflow-y: auto; }
 .health-list h3 { margin: 0 0 2px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); display: flex; gap: 8px; align-items: baseline; }
@@ -1070,6 +1048,7 @@ body.text-only #list .row:not(.compact) { min-height: 0 !important; }
 .health-list a { color: var(--text); text-decoration: none; }
 .health-list a:hover b { text-decoration: underline; }
 :root[data-textsize] .top-actions { flex-wrap: wrap; row-gap: 6px; }
+
 /* U43 Gesehene ausblenden: only in your own Solo view; U53 Leere Tage ausblenden: today and days with absences stay */
 body.solo.hide-watched #list .day .row:has(.watch.done) { display: none; }
 /* an absence on a day without episodes changes nothing in the plan: such days go too (U: recurring absences kept
@@ -1079,6 +1058,7 @@ body.hide-empty-days #list .day.empty:not(.is-today):not(.picked-day) { display:
 .later-list { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; }
 .later-item { display: inline-flex; align-items: center; gap: 6px; }
 .later-item .pill, .later-list > .pill { font-size: 12px; padding: 2px 8px; }
+
 /* U61 / U63: warnings in the move dialog (the move still works) */
 .move-warn { color: #e5b45c; font-size: 13px; }
 .move-warn:empty { display: none; }
@@ -1086,6 +1066,7 @@ body.hide-empty-days #list .day.empty:not(.is-today):not(.picked-day) { display:
 /* U62: shows an absence affects, before saving */
 .away-affected { font-size: 13px; color: #e5b45c; margin: 6px 0 0; }
 .away-affected:empty { display: none; }
+
 /* Settings menu: one block. Quick choices on top; below, folds as plain rows (no boxes, no gaps), switches
    for on/off options, tools grouped by topic, and help, patch notes and feedback always at the bottom. */
 #settingsMenu { box-sizing: border-box; width: min(300px, calc(100vw - 24px)); padding: 6px 8px 8px; border-radius: 16px; }
@@ -1114,6 +1095,7 @@ body.hide-empty-days #list .day.empty:not(.is-today):not(.picked-day) { display:
 /* a fold whose tools are all hidden (no key in this browser) isn't shown */
 #settingsMenu .settings-fold:not(:has(.settings-fold-content :is(.menu-item, label, select, .segmented):not([hidden]))) { display: none; }
 /* on/off options: a row each, with a switch */
+
 #settingsMenu .settings-options .toggle { display: flex; align-items: center; gap: 10px; background: none; color: var(--text); text-align: left; }
 #settingsMenu .settings-options .toggle:hover { background: var(--today); }
 #settingsMenu .settings-options .toggle input { position: absolute; opacity: 0; pointer-events: none; }
@@ -1131,12 +1113,8 @@ body.hide-empty-days #list .day.empty:not(.is-today):not(.picked-day) { display:
 #settingsMenu .settings-footer .menu-item { flex: 1; justify-content: center; gap: 6px; min-height: 34px; padding: 0 6px; font-size: 12px; color: var(--muted); }
 #settingsMenu .settings-footer .menu-item:hover { color: var(--text); }
 #settingsMenu .settings-footer .menu-item[hidden] { display: none; }
-@media (pointer: coarse) {
-#settingsMenu .segmented button, #settingsMenu .settings-options .toggle, #settingsMenu .menu-item { min-height: 44px; }
-}
-@media (prefers-reduced-motion: reduce) {
-#settingsMenu .settings-fold-arrow { transition: none; }
-}
+@media (pointer: coarse) { #settingsMenu .segmented button, #settingsMenu .settings-options .toggle, #settingsMenu .menu-item { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { #settingsMenu .settings-fold-arrow { transition: none; } }
 /* the on/off options are shown right away, under the quick settings */
 #settingsMenu .settings-shown, #settingsMenu .settings-primary + .catchup-only, #settingsMenu .settings-shown + .catchup-only { border-top: 1px solid var(--line); padding-bottom: 6px; }
 #settingsMenu .settings-shown + .catchup-only { border-top: 0; }
@@ -1153,9 +1131,7 @@ body.hide-empty-days #list .day.empty:not(.is-today):not(.picked-day) { display:
 /* "?" next to the site name: help is always one click away */
 .brand-help { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; line-height: 1; cursor: pointer; }
 .brand-help:hover, .brand-help:focus-visible { color: var(--accent); border-color: var(--accent); }
-@media (pointer: coarse) {
-.brand-help { width: 28px; height: 28px; }
-}
+@media (pointer: coarse) { .brand-help { width: 28px; height: 28px; } }
 /* first visit: three short steps */
 .welcome-dlg { max-width: min(420px, calc(100vw - 32px)); }
 .welcome-dlg h2 { margin: 0 0 6px; font-size: 18px; }
@@ -1169,19 +1145,17 @@ body.hide-empty-days #list .day.empty:not(.is-today):not(.picked-day) { display:
 .welcome-person { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 .welcome-person select { max-width: 220px; }
 .welcome-dlg .welcome-help { margin-top: 14px !important; padding: 8px 10px; border-radius: 10px; background: var(--today); font-size: 12.5px; }
-/* wide screens: the header links say what they are (Zeitplan, Abwesend, Spiele, Mehr); phones keep the icons */
 @media (min-width: 900px) {
-.header-primary .round.misc-trigger { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 12px 0 10px; font-size: 12px; font-weight: 650; }
-}
+  .header-primary .round.misc-trigger { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 12px 0 10px; font-size: 12px; font-weight: 650; }}
 /* U: the day's buttons are icons (Verspätung, Skip, Alle gesehen, Abwesend, Pause überspringen); the title names them */
 .day h2 .day-skip { order: 1; display: inline-grid; place-items: center; padding: 3px 9px; }
 .day h2 .day-skip[aria-pressed="true"] { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
 /* phones: the three tabs get the whole row, the person filter goes under them */
 @media (max-width: 560px) {
-.away-tabbar { flex-wrap: wrap; }
-.away-tabbar .away-tabs { flex: 1 1 100%; }
-.away-tabbar > select { flex: 1 1 100%; }
-.away-tabs [role="tab"] { padding-inline: 6px; }
+  .away-tabbar { flex-wrap: wrap; }
+  .away-tabbar .away-tabs { flex: 1 1 100%; }
+  .away-tabbar > select { flex: 1 1 100%; }
+  .away-tabs [role="tab"] { padding-inline: 6px; }
 }
 /* an episode that isn't out yet at our watch time */
 .ep-tag.not-out { color: var(--late); border-color: color-mix(in srgb, var(--late) 45%, transparent); }
@@ -1192,6 +1166,7 @@ body.drop-always .drop:not(.dropped), body.drop-always .row .drop { opacity: 1; 
 .away-reason { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
 .away-reason small { color: var(--muted); font-size: 12px; }
 .away-reason select { min-width: 0; max-width: 60%; }
+
 /* Help has its own flex item: it never competes with a wrapping title. */
 .top-actions > .brand-help { position: static; flex: 0 0 28px; width: 28px; height: 28px; align-self: center; }
 .bulk-skip-bar { max-width: 1000px; margin: 12px auto 0; padding: 0 16px; }
@@ -1215,12 +1190,10 @@ header .brand-title h1 { white-space: nowrap; overflow: hidden; text-overflow: e
 #saveState.failed { color: var(--text); border-color: #e5737a; }
 #saveState .pill { font-size: 12px; padding: 3px 10px; }
 body:has(#notice:not([hidden])) #saveState { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
-/* narrow phones (360–400 px): slightly smaller header icons, so the account button stays on screen */
 @media (max-width: 400px) {
-header .logo ~ .top-actions, header .header-primary { gap: 2px; }
-header #editSchedule { padding-inline: 7px; }
-header .top-actions > .brand-help { flex-basis: 26px; width: 26px; height: 26px; }
-}
+  header .logo ~ .top-actions, header .header-primary { gap: 2px; }
+  header #editSchedule { padding-inline: 7px; }
+  header .top-actions > .brand-help { flex-basis: 26px; width: 26px; height: 26px; }}
 /* U: Wartung — the checks in one dialog, in the look of the Mehr menu */
 .maintenance-dlg { width: min(460px, calc(100vw - 32px)); }
 .maintenance-list { display: grid; gap: 2px; margin: 10px 0 4px; }
@@ -1240,7 +1213,7 @@ header .top-actions > .brand-help { flex-basis: 26px; width: 26px; height: 26px;
 .misc-menu .misc-grid .misc-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .misc-menu .misc-grid > [hidden] { display: none; }
 @media (max-width: 560px) {
-.misc-menu.site-tools, .header-primary .misc-menu.site-tools { position: fixed; top: 58px; left: 12px; right: 12px; width: auto; max-width: none; }
+  .misc-menu.site-tools, .header-primary .misc-menu.site-tools { position: fixed; top: 58px; left: 12px; right: 12px; width: auto; max-width: none; }
 }
 /* U: the Season Preview's turn on the plan, two weeks before the next season */
 .weekline > .preview-call { order: 1; color: var(--accent); border-color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
@@ -1261,22 +1234,20 @@ header .header-primary { gap: inherit; }
 #settingsMenu .settings-options .toggle:has(input:checked) { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 #settingsMenu .settings-options .toggle:has(input:checked):hover { background: var(--accent); }
 #settingsMenu .settings-options .pill { grid-column: 1 / -1; justify-self: start; margin: 0; }
-@media (pointer: coarse) {
-#settingsMenu .settings-options .toggle { min-height: 36px; }
-}
+@media (pointer: coarse) { #settingsMenu .settings-options .toggle { min-height: 36px; } }
 /* Keep the top navigation stable across edit and view changes.
    Continue the existing icon-first design without widening Spiele or Mehr. */
 header .header-primary { flex: 0 0 auto; }
 header .header-primary .header-games,
 header .header-primary .round.misc-trigger { flex: 0 0 34px; }
 @media (min-width: 900px) {
-header .header-primary .header-away {
+  header .header-primary .header-away {
     width: 112px;
     min-width: 112px;
     justify-content: center;
     padding-inline: 10px;
   }
-header .header-primary .header-games,
+  header .header-primary .header-games,
   header .header-primary .round.misc-trigger {
     width: 34px;
     min-width: 34px;
@@ -1284,7 +1255,7 @@ header .header-primary .header-games,
   }
 }
 @media (max-width: 899px) {
-header .header-primary .header-away { flex: 0 0 34px; }
+  header .header-primary .header-away { flex: 0 0 34px; }
 }
 /* U: the second row stays in one line with person picker and Edit: a little tighter */
 .controls-left { gap: 6px; }
@@ -1294,6 +1265,7 @@ header .header-primary .header-away { flex: 0 0 34px; }
 .weeknav #prev, .weeknav #next { display: none; }
 .weekline > .strip-step { flex: none; align-self: center; }
 #editScope button { min-width: 34px; font-size: 14px; }
+
 /* Troddl: the group's review score on hover of a show's name (troddl-hover.mjs) */
 .troddl-card { position: fixed; z-index: 70; width: min(300px, calc(100vw - 24px)); padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); box-shadow: 0 10px 30px rgba(0,0,0,.28); font-size: 12px; display: grid; gap: 7px; }
 .troddl-card[hidden] { display: none; }
@@ -1306,36 +1278,32 @@ header .header-primary .header-away { flex: 0 0 34px; }
 .troddl-card-links { display: flex; justify-content: flex-end; gap: 16px; }
 .troddl-card .troddl-score { display: inline-grid; place-items: center; min-width: 34px; height: 34px; border-radius: 7px; font-weight: 800; font-size: 15px; color: #fff; }
 .troddl-card .troddl-score.tbd { font-size: 11px; }
-/* U: phone layout pass – the week arrows stay on the strip's line, a day's buttons are one size,
-   Skip / ↺ take the drop button's place in the row and the selection bar is one compact line */
 @media (max-width: 560px) {
-.weekline { column-gap: 6px; }
-.weekline > .daystrip { flex: 1 1 calc(100% - 84px); }
-.weekline > .strip-step { width: 34px; min-width: 34px; height: 44px; padding: 0; display: inline-grid; place-items: center; }
-.day h2 :is(.day-delay, .day-absent-button, .pause-shift, .day-discord, .day-edit, .day-skip, .day-more-btn) { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: 99px; }
-.row:has(> .bulk-skip-pick, > .bulk-unskip) > :is(.drop, .drop-space) { display: none; }
-.row > :is(.bulk-skip-pick, .bulk-unskip) { grid-area: 2 / 3; align-self: center; justify-self: end; }
-.row > .bulk-skip-pick { padding: 6px 12px; min-height: 36px; }
-.row > .bulk-unskip { width: 40px; height: 40px; }
-.bulk-skip-options { gap: 8px; padding: 8px 10px; }
-.bulk-skip-options [data-bulk-count] { flex: 1 1 100%; }
-.bulk-skip-options .toggle { font-size: 12px; }
-.bulk-skip-options .pill { padding: 6px 12px; font-size: 13px; min-height: 36px; }
-.bulk-skip-options [data-bulk-save] { margin-inline-start: auto; }
-.bulk-skip-options [data-bulk-cancel] { width: 36px; min-width: 36px; padding: 0; font-size: 0; display: inline-grid; place-items: center; }
-.bulk-skip-options [data-bulk-cancel]::before { content: '✕'; font-size: 14px; }
-#settingsMenu { width: calc(100vw - 24px); }
-body:not(.no-move) .row:has(> .move):has(> :is(.bulk-unskip, .bulk-skip-pick)) > .links > .cr { font-size: 0; gap: 0; padding-inline: 10px; grid-template-columns: auto; }
-#settingsMenu .settings-options .toggle { font-size: 12px; padding-inline: 6px; }
-}
+ .weekline { column-gap: 6px; }
+ .weekline > .daystrip { flex: 1 1 calc(100% - 84px); }
+ .weekline > .strip-step { width: 34px; min-width: 34px; height: 44px; padding: 0; display: inline-grid; place-items: center; }
+ .day h2 :is(.day-delay, .day-absent-button, .pause-shift, .day-discord, .day-edit, .day-skip, .day-more-btn) { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: 99px; }
+ .row:has(> .bulk-skip-pick, > .bulk-unskip) > :is(.drop, .drop-space) { display: none; }
+ .row > :is(.bulk-skip-pick, .bulk-unskip) { grid-area: 2 / 3; align-self: center; justify-self: end; }
+ .row > .bulk-skip-pick { padding: 6px 12px; min-height: 36px; }
+ .row > .bulk-unskip { width: 40px; height: 40px; }
+ .bulk-skip-options { gap: 8px; padding: 8px 10px; }
+ .bulk-skip-options [data-bulk-count] { flex: 1 1 100%; }
+ .bulk-skip-options .toggle { font-size: 12px; }
+ .bulk-skip-options .pill { padding: 6px 12px; font-size: 13px; min-height: 36px; }
+ .bulk-skip-options [data-bulk-save] { margin-inline-start: auto; }
+ .bulk-skip-options [data-bulk-cancel] { width: 36px; min-width: 36px; padding: 0; font-size: 0; display: inline-grid; place-items: center; }
+ .bulk-skip-options [data-bulk-cancel]::before { content: '✕'; font-size: 14px; }
+ #settingsMenu { width: calc(100vw - 24px); }
+ body:not(.no-move) .row:has(> .move):has(> :is(.bulk-unskip, .bulk-skip-pick)) > .links > .cr { font-size: 0; gap: 0; padding-inline: 10px; grid-template-columns: auto; }
+ #settingsMenu .settings-options .toggle { font-size: 12px; padding-inline: 6px; }}
 @media (max-width: 400px) {
-.row > .links > .cr { padding-inline: 8px; column-gap: 5px; }
-.row:has(> .ep-stepper) > .links > .cr { font-size: 0; column-gap: 0; padding-inline: 10px; }
-}
+ .row > .links > .cr { padding-inline: 8px; column-gap: 5px; }
+ .row:has(> .ep-stepper) > .links > .cr { font-size: 0; column-gap: 0; padding-inline: 10px; }}
 /* Desktop day headings: keep long absence summaries from pushing day actions out of place.
    The full names remain available via the button tooltip and calendar dialog. */
 @media (min-width: 561px) {
-.day h2 .away-note {
+  .day h2 .away-note {
     flex: 0 1 auto;
     max-width: min(38ch, 32%);
     overflow: hidden;
@@ -1343,21 +1311,22 @@ body:not(.no-move) .row:has(> .move):has(> :is(.bulk-unskip, .bulk-skip-pick)) >
     white-space: nowrap;
     text-align: left;
   }
-.day h2 .day-none { flex: 0 0 auto; }
-.day h2 .day-more { flex: 0 0 auto; }
+  .day h2 .day-none { flex: 0 0 auto; }
+  .day h2 .day-more { flex: 0 0 auto; }
 }
-/* U: on a phone a day's absence note goes on its own line under the date, so the day's buttons stay together */
 @media (max-width: 560px) {
-.day h2 .away-note { order: 10; flex-basis: 100%; white-space: normal; margin-top: -4px; }
-/* lines of their own (absences) or at the end of the date line: no "·" in front */
-.day h2 :is(.away-note, .day-none) > .sep { display: none; }
-}
+ .day h2 .away-note { order: 10; flex-basis: 100%; white-space: normal; margin-top: -4px; }
+ /* lines of their own (absences) or at the end of the date line: no "·" in front */
+ .day h2 :is(.away-note, .day-none) > .sep { display: none; }}
+
 /* finished a show: the score dialog also offers a Troddl review (opens the writer with the show picked) */
 .score-troddl { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 4px; color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: none; }
 .score-troddl img { border-radius: 50%; }
 .score-troddl:hover { text-decoration: underline; }
+
 /* an absence the bot entered from someone's Schichtplan (reason "Schichtplan") */
 .aw-shift small { display: block; font-size: 9px; font-weight: 600; letter-spacing: .03em; opacity: .75; }
+
 .alone-plan { margin-top: 14px; }
 .alone-plan > h3 { margin: 0 0 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .alone-plan > h3 span { font-weight: 400; }
@@ -1384,6 +1353,7 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 .season-end { margin: -2px 0 12px; color: var(--muted); font-size: 13px; }
 .season-end a { color: var(--text); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); text-underline-offset: 3px; }
 .season-end a:hover { color: var(--accent); }
+
 /* Compact time adjustment, kept inside the existing move dialog. */
 .move-time-stepper { display:flex; align-items:center; gap:6px; flex:1; min-width:0; }
 .move-time-stepper input { min-width:0; width:7em; flex:1; text-align:center; }
@@ -1404,15 +1374,15 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 .move-more > summary:hover { color: var(--text); }
 .move-more > .dlg-row { margin-top: 10px; }
 .move-more .move-swap, .move-more .move-skip { border-top: 0; padding-top: 0; }
-@media (prefers-reduced-motion: reduce) {
-.move-more > summary::after { transition: none; }
-}
+@media (prefers-reduced-motion: reduce) { .move-more > summary::after { transition: none; } }
 .away-shows { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
 .away-shows[hidden] { display: none; }
 .away-shows .pill[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .away-shows-kind { flex-basis: 100%; width: max-content; margin-bottom: 2px; }
+
 .move-swap { flex-wrap: wrap; }
 .move-swap select { flex: 1 1 12rem; }
+
 /* Before and after, kept inside the editor until confirmed. */
 .edit-draft { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px; border:1px solid var(--line); border-radius:var(--ui-radius); font-size:13px; }
 .edit-draft[hidden], #editPreviewWarnings[hidden] { display:none; }
@@ -1421,6 +1391,7 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 .edit-preview-changes li { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:3px 12px; padding:8px 10px; border:1px solid var(--line); border-radius:var(--ui-radius); }
 .edit-preview-changes li span { color:var(--muted); font-size:13px; }
 #editPreviewWarnings { padding-inline-start:20px; }
+
 .shift-time { color:inherit; background:transparent; border:0; padding:2px; font:inherit; line-height:inherit; text-decoration:underline dotted; text-underline-offset:3px; }
 .shift-time:hover, .shift-time:focus-visible { background:var(--today); }
 #shiftInfoTimes { font-weight:650; font-variant-numeric:tabular-nums; }
@@ -1433,13 +1404,12 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 75%, transparent);
 }
 .daystrip .picked { box-shadow: 0 2px 7px rgb(0 0 0 / .14); }
+
 /* Visual refresh (Nov 2026) */
 /* Drop as a trash can, the same size as ✓; red on hover and while it asks "Sicher?" */
 .drop.drop-icon { min-width: 30px; width: 30px; padding: 0; display: inline-grid; place-items: center; border-radius: 99px; }
 .drop.drop-icon[data-sure] { width: auto; padding: 0 10px; font-size: 12px; font-weight: 600; }
-@media (hover: hover) {
-.drop.drop-icon:hover { color: #e5484d; border-color: color-mix(in srgb, #e5484d 40%, var(--line)); }
-}
+@media (hover: hover) { .drop.drop-icon:hover { color: #e5484d; border-color: color-mix(in srgb, #e5484d 40%, var(--line)); } }
 .drop-space { width: 30px; }
 /* Warnings (a source that doesn't answer): one amber bar with a ⚠; quiet notes stay one muted line */
 .datanote { position: relative; padding: 9px 14px 9px 38px; border-radius: 14px; border-color: color-mix(in srgb, var(--late) 45%, var(--line)); background: color-mix(in srgb, var(--late) 9%, var(--card)); }
@@ -1448,12 +1418,13 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 /* Parallel shows: the stream buttons stay in the bottom-left corner of each show, ✓ in the bottom-right,
    however long the title runs */
 @media (min-width: 800px) {
-.day .parallel-slot > .row { grid-template-rows: 1fr auto; }
-.day .parallel-slot > .row > .links { align-self: end; justify-self: start; justify-content: flex-start; }
-.day .parallel-slot > .row > :is(.watch, .watch-space, .drop, .drop-space, .score, .move) { align-self: end; }
+  .day .parallel-slot > .row { grid-template-rows: 1fr auto; }
+  .day .parallel-slot > .row > .links { align-self: end; justify-self: start; justify-content: flex-start; }
+  .day .parallel-slot > .row > :is(.watch, .watch-space, .drop, .drop-space, .score, .move) { align-self: end; }
 }
 /* "Allein · ohne feste Uhrzeit": a muted dash where the time would be, so cover and title line up with the rows above */
 .alone-row > .alone-time { color: var(--muted); font-weight: 500; text-align: center; }
+
 /* The plan uses a single time rail. A parallel group only has one stop. */
 #list > .watch-timeline {
   --rail-width: 86px;
@@ -1545,28 +1516,29 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
   background: color-mix(in srgb, var(--card) 60%, var(--bg));
 }
 @media (min-width: 900px) {
-#list > .watch-timeline > .parallel-slot.timeline-entry {
+  #list > .watch-timeline > .parallel-slot.timeline-entry {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
   }
 }
 @media (max-width: 899px) {
-#list > .watch-timeline > .parallel-slot.timeline-entry { grid-template-columns: minmax(0, 1fr); }
-body:not(.text-only) #list > .watch-timeline > .parallel-slot.timeline-entry > .parallel-heading { top: 46px; }
+  #list > .watch-timeline > .parallel-slot.timeline-entry { grid-template-columns: minmax(0, 1fr); }
+  body:not(.text-only) #list > .watch-timeline > .parallel-slot.timeline-entry > .parallel-heading { top: 46px; }
 }
 @media (max-width: 560px) {
-#list > .watch-timeline { --rail-width: 53px; }
-body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .parallel-heading) { font-size: 11px; }
-#list > .watch-timeline .timeline-entry :is(.parallel-heading > span, .time small) { font-size: 9px; }
-#list > .watch-timeline .timeline-entry .parallel-heading > span { overflow-wrap: anywhere; }
+  #list > .watch-timeline { --rail-width: 53px; }
+  body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .parallel-heading) { font-size: 11px; }
+  #list > .watch-timeline .timeline-entry :is(.parallel-heading > span, .time small) { font-size: 9px; }
+  #list > .watch-timeline .timeline-entry .parallel-heading > span { overflow-wrap: anywhere; }
 }
+
 @media (max-width: 560px) {
-body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) {
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) {
     grid-template-columns: 40px minmax(0, 1fr) repeat(3, auto);
     grid-template-rows: auto auto;
     gap: 5px;
     padding: 7px;
   }
-body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > img {
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > img {
     grid-area: 1 / 1;
     width: 40px;
     height: 56px;
@@ -1574,29 +1546,30 @@ body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-en
     contain: none;
     align-self: start;
   }
-body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .info {
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .info {
     display: block;
     grid-area: 1 / 2 / 2 / -1;
   }
-body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row):not(:has(> img)) > .info { grid-column: 1 / -1; }
-body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .links {
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row):not(:has(> img)) > .info { grid-column: 1 / -1; }
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .links {
     grid-area: 2 / 1 / 3 / 3;
     align-self: center;
   }
-body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > :is(.drop, .score) { grid-area: 2 / 3; }
-body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .watch { grid-area: 2 / 4; }
-body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .move { grid-area: 2 / 5; }
-body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .links > .cr {
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > :is(.drop, .score) { grid-area: 2 / 3; }
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .watch { grid-area: 2 / 4; }
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .move { grid-area: 2 / 5; }
+  body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row) > .links > .cr {
     min-width: 0;
     white-space: normal;
   }
-body:not(.text-only, .no-drop) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row):has(> .drop):has(> .watch) > .links,
+  body:not(.text-only, .no-drop) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row):has(> .drop):has(> .watch) > .links,
   body:not(.text-only) #list .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row):has(> .bulk-skip-pick, > .bulk-unskip, > .ep-stepper) > .links {
     justify-content: start;
     grid-column: 1 / -1;
     grid-row: 3;
   }
 }
+
 /* Wartung › Zustand (app-health.js): problems first, with their fix; what is fine folded away */
 .health-status { margin:4px 0 12px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--bg); }
 .health-status.is-warn { border-color:color-mix(in srgb,#e0a000 45%,var(--line)); }
@@ -1675,20 +1648,20 @@ body:not(.text-only, .no-drop) #list .watch-timeline :is(.timeline-entry.row, .t
 .away-day-clear { flex: none; width: 26px; height: 26px; min-height: 0; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; font-size: 12px; }
 .away-entry-actions .pill[data-away-sure] { width: auto; padding: 0 10px !important; border-radius: 99px; border-color: #e5484d; color: #e5484d; background: color-mix(in srgb, #e5484d 12%, transparent); font-size: 11.5px; font-weight: 650; }
 @media (prefers-reduced-motion: reduce) {
-.away-dots i { transition: none; }
-.away-dots i.match { transform: none; }
+  .away-dots i { transition: none; }
+  .away-dots i.match { transform: none; }
 }
 #awayWeekTip { flex-basis: 100%; justify-content: center; white-space: normal !important; }
 /* the Wiederkehrend tab: its short name on phones */
 .away-short { display: none; }
 @media (max-width: 560px) {
-.away-long { display: none; }
-.away-short { display: inline; }
-/* tabs and the person filter in one row */
-.away-tabbar { flex-wrap: nowrap; }
-.away-tabbar .away-tabs { flex: 1 1 auto; }
-.away-tabbar > select { flex: 0 0 auto; max-width: 104px; }
-.away-dots i { width: 8px; height: 8px; }
+  .away-long { display: none; }
+  .away-short { display: inline; }
+  /* tabs and the person filter in one row */
+  .away-tabbar { flex-wrap: nowrap; }
+  .away-tabbar .away-tabs { flex: 1 1 auto; }
+  .away-tabbar > select { flex: 0 0 auto; max-width: 104px; }
+  .away-dots i { width: 8px; height: 8px; }
 }
 /* Abwesenheiten: what a weekly rule gives is fainter than a one-off (the filter's dimming still wins) */
 .away-dots i.rec { opacity: .5; }
@@ -1706,12 +1679,12 @@ body:not(.text-only, .no-drop) #list .watch-timeline :is(.timeline-entry.row, .t
 .away-week td.aw-open { box-shadow: inset 0 0 0 2px var(--accent); }
 /* Phones: the ways to be away in two roomy rows instead of one squeezed strip; reason and "Jede Woche" once someone is chosen */
 @media (max-width: 600px) {
-.away-mode { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; border-radius: 14px; padding: 3px; }
-.away-mode button { grid-column: span 2; min-height: 36px; padding: 6px 4px; border-radius: 11px; font-size: 12.5px; }
-.away-mode button:nth-child(n+4) { grid-column: span 3; }
-#repMode { grid-template-columns: repeat(2, 1fr); }
-#repMode button { grid-column: auto; }
-.away-editor.no-who :is(.away-reason, .away-reasons, .away-weekly) { display: none; }
+  .away-mode { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; border-radius: 14px; padding: 3px; }
+  .away-mode button { grid-column: span 2; min-height: 36px; padding: 6px 4px; border-radius: 11px; font-size: 12.5px; }
+  .away-mode button:nth-child(n+4) { grid-column: span 3; }
+  #repMode { grid-template-columns: repeat(2, 1fr); }
+  #repMode button { grid-column: auto; }
+  .away-editor.no-who :is(.away-reason, .away-reasons, .away-weekly) { display: none; }
 }
 /* Schnee: a snowflake next to the accent colours (December only) */
 .snow-swatch { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 4px; border-radius: 50%; border: 1px solid var(--line); color: var(--muted); cursor: pointer; }

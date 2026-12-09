@@ -1395,7 +1395,7 @@ function moveSeries(key, week) {
   const first = moves.find(m => m.show === key && m.week === week && !m.skip && !m.extra);
   if (!first) return [];
   const out = [first];
-  for (let d = new Date(week + 'T12:00:00'); ;) {
+  for (let d = new Date(week + 'T12:00:00'); ; ) {
     d.setDate(d.getDate() + 7);
     const next = moves.find(
       m =>

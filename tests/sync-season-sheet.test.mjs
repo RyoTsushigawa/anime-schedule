@@ -67,7 +67,7 @@ test('resolveStreamCode uses entry.wo first and falls back to streams-de.json', 
   assert.equal(resolveStreamCode({ wo: '', livechartId: '13126' }, streams), 'D+');
 });
 
-test('buildSeasonSyncPlan updates empty/rough metadata, never touches votes or carryovers, and inserts new non-shorts above footer', () => {
+test('buildSeasonSyncPlan updates empty/rough metadata, never touches votes or carryovers, and never inserts shows', () => {
   const entries = [
     // Existing 2-cour carryover: keep its 06.10.2026 Startdatum/Tag/Uhrzeit, only fill empty Wo
     {
@@ -137,24 +137,16 @@ test('buildSeasonSyncPlan updates empty/rough metadata, never touches votes or c
   }
   // Dankatsu matched despite missing quotes: metadata updated, not inserted as new row
   assert.equal(byRange.get("'Winter 2027'!G5"), 'N');
-  assert.equal(plan.newRows.length, 1);
-  assert.equal(plan.newRows[0].title, 'Brand New Show');
-  // Inserted right at index 5 (above buffer row & Trailer Liste) with inheritFromBefore: true
-  assert.deepEqual(plan.insertRequest.insertDimension, {
-    range: { sheetId: 42, dimension: 'ROWS', startIndex: 5, endIndex: 6 },
-    inheritFromBefore: true,
-  });
-  assert.equal(plan.appendRange, "'Winter 2027'!A6:L6");
-  assert.deepEqual(plan.appendValues[0], [
-    '', '', '', 'Brand New Show', 'Brand New Show English', '10.01.2027', 'C', 'So.', '09:00', 'Default', 'Default', 'Default',
-  ]);
-  assert.equal(plan.linkRequests.length, 2);
+  // New shows are never inserted: only the Season-Helfer adds them (asks first, no specials or declined ones)
+  assert.ok(!plan.metadataUpdates.some(u => u.title === 'Brand New Show' || u.value === 'Brand New Show English'));
+  assert.equal(plan.newRows, undefined);
 });
 
 test('syncUpcomingSeasonSheet skips without credentials, supports dry-run, and writes with RAW option', async () => {
   const seasonsData = {
     seasons: {
       'winter-2027': [
+        { romaji: 'MASHLE Sanma Taisou', english: 'MASHLE Final', premiere: 1799506800, precision: 4, short: false },
         { romaji: 'New Winter Show', english: 'New Winter Show Eng', premiere: 1799568000, precision: 4, wo: 'C', mal: 'https://myanimelist.net/anime/77777', short: false },
       ],
     },
@@ -178,16 +170,12 @@ test('syncUpcomingSeasonSheet skips without credentials, supports dry-run, and w
 
   const dry = await syncUpcomingSeasonSheet({ env, seasonKey: 'winter-2027', dryRun: true, seasonsData, fetchImpl: mockFetch });
   assert.equal(dry.skipped, false);
-  assert.equal(dry.insertedRows, 1);
+  assert.ok(dry.updatedCells > 0);
   assert.equal(calls.length, 0);
 
   const live = await syncUpcomingSeasonSheet({ env, seasonKey: 'winter-2027', dryRun: false, seasonsData, fetchImpl: mockFetch });
   assert.equal(live.skipped, false);
-  assert.equal(live.insertedRows, 1);
-  assert.equal(calls[0].kind, 'sheetBatch');
-  assert.ok(calls[0].body.requests[0].insertDimension);
-  assert.equal(calls[1].kind, 'put');
-  assert.ok(calls[1].url.includes('valueInputOption=RAW'));
-  assert.equal(calls[2].kind, 'sheetBatch');
-  assert.ok(calls[2].body.requests[0].updateCells);
+  assert.deepEqual(calls.map(c => c.kind), ['valuesBatch']);
+  assert.equal(calls[0].body.valueInputOption, 'RAW');
+  assert.ok(!JSON.stringify(calls).includes('New Winter Show'));
 });

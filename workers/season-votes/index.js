@@ -718,7 +718,7 @@ async function awardsGet(url,env){
  const season=awardSeason(url.searchParams.get('season'));
  const {meta,ballots,customCategories}=await awardsState(env,season);
  const revealed=meta.revealed===true;
- // U54: voting closes by itself when the next season starts (or Feb 1 for yearly awards); the reveal stays a button
+ // U54: voting closes by itself a week after the next season starts, with the Börse (or Feb 1 for yearly awards); the reveal stays a button
  const closesAt=awardClosesAt(season);
  return {season,revealed,...(revealed&&{revealedAt:meta.revealedAt}),voters:ballots.map(b=>b.person),closesAt,closed:Date.now()>=Date.parse(closesAt),
   ...(customCategories.length&&{customCategories}),
@@ -745,7 +745,7 @@ async function awardsBallot(body,env,request){
  if(skipped.some(c=>!allowed.has(c)))fail(400,'Unbekannte Kategorie.');
  if(skipped.some(c=>picks[c]))fail(400,'Eine ausgelassene Kategorie hat keine Plätze.');
  if(!Object.keys(picks).length&&!skipped.length)fail(400,'Mindestens eine Kategorie wählen.');
- if(Date.now()>=Date.parse(awardClosesAt(season)))fail(409,'Die Abstimmung für diese Season ist geschlossen: die nächste Season hat angefangen.');
+ if(Date.now()>=Date.parse(awardClosesAt(season)))fail(409,'Die Abstimmung für diese Season ist geschlossen: die Season ist seit einer Woche vorbei.');
  const store=awardsStore(env);
  const meta=JSON.parse(await store.get('meta:'+season)||'{}');
  if(meta.revealed)fail(409,'Die Awards dieser Season sind schon aufgelöst.');
@@ -851,6 +851,50 @@ function earnSeason(now){
  for(const y of [year-1,year,year+1])for(const name of Object.keys(SEASON_MONTH)){const w=stockWindow(name+' '+y,now);if(w.open)open.push([Date.parse(w.from),name+' '+y]);}
  return open.sort((a,b)=>b[0]-a[0])[0]?.[1]||null;
 }
+// Gutschriften: Ryo (BOARD_OWNER) gives Taler with a message ("Frohe Weihnachten"), to one person or everyone
+// trading the season, now or on a date (yearly too, e.g. a birthday). The daily timer (21:30 UTC) pays the dated
+// ones the evening before, so they are there in the morning. Planned ones: one storage record, "gifts".
+const GIFT_MAX=1000,GIFT_TEXT=80,GIFT_PLANNED=40;
+const giftsPlanned=async env=>JSON.parse(await awardsStore(env).get('gifts')||'[]');
+async function payGift(env,now,{to,amount,text},day=berlinDay(now)){
+ const season=earnSeason(now),store=awardsStore(env);
+ if(!season)fail(409,'Gerade wird an der Börse keine Season gehandelt.');
+ // everyone: who trades this season or traded the one before (a new season's accounts open one by one)
+ const before=seasonBefore(season);
+ const people=to==='*'?[...new Set([...await stockAccounts(env,season),...(before?await stockAccounts(env,before):[])].map(a=>a.person))]:[to];
+ for(const person of people){
+  const walletKey='stock:'+season+':'+person;
+  const account=await openAccount(env,walletKey,await store.get(walletKey),person);
+  await store.put(walletKey,JSON.stringify(creditWallet(account,{day,kind:'gift',from:BOARD_OWNER,text,amount})));
+ }
+ return people;
+}
+async function stocksGift(body,env,now,request){
+ if(await verifiedPerson(request,env,body.person)!==BOARD_OWNER)fail(403,'Gutschriften gibt nur '+BOARD_OWNER+'.');
+ const store=awardsStore(env),today=berlinDay(now);let list=await giftsPlanned(env);
+ if(body.action==='delete'){list=list.filter(g=>g.id!==str(body.id));await store.put('gifts',JSON.stringify(list));return {ok:true,gifts:list};}
+ const to=str(body.to),amount=body.amount,text=str(body.text).slice(0,GIFT_TEXT),on=str(body.on);
+ if(to!=='*'&&!AWARD_NAME.test(to))fail(400,'Ungültiger Name.');
+ if(!Number.isInteger(amount)||amount<1||amount>GIFT_MAX)fail(400,'Betrag: 1 bis '+GIFT_MAX+' Taler.');
+ if(!text)fail(400,'Bitte eine Nachricht.');
+ if(on&&(!/^\d{4}-\d{2}-\d{2}$/.test(on)||on<today||on>berlinDay(now+400*86400000)))fail(400,'Ungültiges Datum.');
+ if(!on||on===today)return {ok:true,paid:await payGift(env,now,{to,amount,text}),gifts:list};
+ if(list.length>=GIFT_PLANNED)fail(429,'Höchstens '+GIFT_PLANNED+' geplante Gutschriften.');
+ list=[...list,{id:crypto.randomUUID().slice(0,10),to,amount,text,on,...(body.yearly&&{yearly:true})}].sort((a,b)=>a.on.localeCompare(b.on));
+ await store.put('gifts',JSON.stringify(list));
+ return {ok:true,paid:[],gifts:list};
+}
+// the daily timer: dated gifts due by tomorrow (Berlin) are paid; a yearly one moves on a year
+async function payPlannedGifts(env,now){
+ const list=await giftsPlanned(env),due=berlinDay(now+12*3600000),keep=[];let paid=0;
+ for(const g of list){
+  if(g.on>due){keep.push(g);continue;}
+  try{paid+=(await payGift(env,now,g,g.on)).length;}catch{keep.push(g);continue;} // no season traded: try again tomorrow
+  if(g.yearly)keep.push({...g,on:(Number(g.on.slice(0,4))+1)+g.on.slice(4)});
+ }
+ if(keep.length!==list.length||paid)await awardsStore(env).put('gifts',JSON.stringify(keep.sort((a,b)=>a.on.localeCompare(b.on))));
+ return paid;
+}
 // only the preview of the coming season (until four weeks into it): an old preview pays nothing
 function earnsVotes(tabTitle,now){
  const m=String(tabTitle).match(/(Winter|Frühling|Sommer|Herbst) (20\d{2})/);
@@ -924,7 +968,8 @@ const berlinMonthStart=(year,month)=>{const y=year+Math.floor(month/12),m=month%
 function stockWindow(season,now=Date.now()){
  const [name,year]=season.split(' ');
  const start=berlinMonthStart(Number(year),SEASON_MONTH[name]);
- const from=start-STOCK_DAYS,to=berlinMonthStart(Number(year),SEASON_MONTH[name]+3);
+ // a week after the next season starts, as in boerse-core.mjs (the Awards close then too)
+ const from=start-STOCK_DAYS,to=berlinMonthStart(Number(year),SEASON_MONTH[name]+3)+7*86400000;
  return {from:new Date(from).toISOString(),to:new Date(to).toISOString(),open:now>=from&&now<to,over:now>=to};
 }
 const berlinDay=t=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date(t));
@@ -1076,7 +1121,7 @@ async function stocksGet(url,env,now,request){
  return {season,...window,today,market:marketOpen(now),cash:STOCK_CASH,fee:STOCK_FEE,shortLimit:STOCK_SHORT,
   betting:{open:bw.open,close:new Date(bw.close).toISOString(),earlyOpen:bw.earlyOpen,earlyClose:new Date(bw.earlyClose).toISOString(),freezeDay:bw.freezeDay,frozen:bw.frozen},
   betCount,ranking,...(url.searchParams.get('all')==='1'&&{allTime:await allTimeCached(env,now)}),...(meError&&{meError}),
-  account:mine?settled(mine,today):null,
+  account:mine?settled(mine,today):null,owner:BOARD_OWNER,...(me===BOARD_OWNER&&{gifts:await giftsPlanned(env)}),
   ...(window.over&&{portfolios:accounts.map(a=>({person:a.person,holdings:a.holdings||{},trades:a.trades||[],...(a.bets?.length&&{bets:a.bets})}))})};
 }
 // one trade on an account (settled for that day): buy from cash plus the fee, a sale's money the next day,
@@ -1093,7 +1138,7 @@ async function stocksCollect(body,env,now,request){
  await store.put(key,JSON.stringify(next));
  return {ok:true,account:settled(next,berlinDay(now))};
 }
-// "Alles verkaufen": every share you hold, except Sammlerstücke and shows halted today, at today's close
+// "Alles verkaufen": every share you hold, except Sammlerstücke, at today's close (halted shows too, without pushing the next close)
 async function stocksSellAll(body,env,now,request){
  const season=stockSeason(body.season),person=await verifiedPerson(request,env,body.person);
  const window=stockWindow(season,now);
@@ -1106,14 +1151,14 @@ async function stocksSellAll(body,env,now,request){
  for(const [title,count] of Object.entries(a.holdings||{})){
   if(count<=0||keep.has(title))continue;
   const show=priced.shows?.[title];
-  if(!show?.closes?.length||show.halted===today){skipped.push(title);continue;}
+  if(!show?.closes?.length){skipped.push(title);continue;}
   const price=show.closes[show.closes.length-1];
-  a=applyTrade(a,{title,qty:-count,price,day:today,prices});sold.push({title,qty:count,price});
+  a=applyTrade(a,{title,qty:-count,price,day:today,prices});sold.push({title,qty:count,price,halted:show.halted===today});
  }
- if(!sold.length)fail(400,skipped.length?'Heute ist nichts verkaufbar (Handel ausgesetzt).':'Nichts zu verkaufen: du hältst nur Sammlerstücke oder gar keine Aktien.');
+ if(!sold.length)fail(400,skipped.length?'Heute ist nichts verkaufbar (keine Kurse).':'Nichts zu verkaufen: du hältst nur Sammlerstücke oder gar keine Aktien.');
  const next={...a,person};
  await store.put(key,JSON.stringify(next));
- for(const t of sold)await noteFlow(store,season,today,t.title,-t.qty).catch(()=>{});
+ for(const t of sold)if(!t.halted)await noteFlow(store,season,today,t.title,-t.qty).catch(()=>{});
  return {ok:true,sold,skipped,account:settled(next,today)};
 }
 function applyTrade(account,{title,qty,price,day,prices,extra={}}){
@@ -1271,13 +1316,15 @@ async function stocksTrade(body,env,now,request){
  const priced=await stockPrices(env,season),show=priced.shows?.[title];
  if(!show?.closes?.length)fail(400,'Diese Serie wird nicht gehandelt.');
  const today=berlinDay(now),price=show.closes[show.closes.length-1];
- if(show.halted===today)fail(409,'Handel ausgesetzt: Kurs heute um 7 % oder mehr gefallen (Circuit Breaker).');
  const store=awardsStore(env),key='stock:'+season+':'+person,bw=betWindow(season,now);
  const {account:a}=catchUp(await openAccount(env,key,await store.get(key),person),priced,window,today,bw);
+ // halted (circuit breaker): only selling shares you own, and it doesn't push the next close
+ const halt=show.halted===today;
+ if(halt&&(qty>0||(a.holdings?.[title]||0)+qty<0))fail(409,'Handel ausgesetzt: Kurs um 7 % oder mehr gefallen (Circuit Breaker). Eigene Aktien verkaufen geht.');
  const next={...applyTrade(a,{title,qty,price,day:today,prices:latest(priced)}),person};
  await store.put(key,JSON.stringify(next));
  // The trade is already committed. A price-statistics failure must not invite a second trade.
- await noteFlow(store,season,today,title,qty).catch(() => console.warn('Börse: trade saved, flow update failed'));
+ if(!halt)await noteFlow(store,season,today,title,qty).catch(() => console.warn('Börse: trade saved, flow update failed'));
  return {ok:true,account:settled(next,today),price};
 }
 // U: the day's net shares per show (orders at the current price), read by the daily close (tools/boerse-prices.mjs):
@@ -2365,7 +2412,7 @@ const handler = {
     return json(await voteEarn(body,env),200,cors);
    }
    // only the daily timer reaches this: the public entry refuses /internal/ (export default below)
-   if(request.method==='POST'&&path==='/internal/owner-games'){const now=Number(env.TEST_NOW)||Date.now();return json({...await creditOwnerGames(env,now),advent:await creditAdventAll(env,now)},200,cors);}
+   if(request.method==='POST'&&path==='/internal/owner-games'){const now=Number(env.TEST_NOW)||Date.now();return json({...await creditOwnerGames(env,now),advent:await creditAdventAll(env,now),gifts:await payPlannedGifts(env,now)},200,cors);}
    const earnKind=path.match(/^\/stocks\/earn\/(quiz|cover|wordle|synopsis)$/)?.[1];
    if(request.method==='POST'&&earnKind){
     if(Number(request.headers.get('Content-Length')||0)>1024)fail(413,'Anfrage zu groß.');
@@ -2382,13 +2429,13 @@ const handler = {
     await authorized(request,env);
     return json(await stocksGet(new URL(request.url),env,Number(env.TEST_NOW)||Date.now(),request),200,cors);
    }
-   if(request.method==='POST'&&(path==='/stocks/trade'||path==='/stocks/order'||path==='/stocks/order/cancel'||path==='/stocks/bet'||path==='/stocks/collect'||path==='/stocks/sell-all')){
+   if(request.method==='POST'&&(path==='/stocks/trade'||path==='/stocks/order'||path==='/stocks/order/cancel'||path==='/stocks/bet'||path==='/stocks/collect'||path==='/stocks/sell-all'||path==='/stocks/gift')){
     if(Number(request.headers.get('Content-Length')||0)>4096)fail(413,'Anfrage zu groß.');
     await authorized(request,env);
     const body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     const now=Number(env.TEST_NOW)||Date.now();
-    return json(path==='/stocks/trade'?await stocksTrade(body,env,now,request):path==='/stocks/bet'?await stocksBet(body,env,now,request):path==='/stocks/collect'?await stocksCollect(body,env,now,request):path==='/stocks/sell-all'?await stocksSellAll(body,env,now,request):await stocksOrder(body,env,now,request,path==='/stocks/order/cancel'),200,cors);
+    return json(path==='/stocks/trade'?await stocksTrade(body,env,now,request):path==='/stocks/bet'?await stocksBet(body,env,now,request):path==='/stocks/collect'?await stocksCollect(body,env,now,request):path==='/stocks/sell-all'?await stocksSellAll(body,env,now,request):path==='/stocks/gift'?await stocksGift(body,env,now,request):await stocksOrder(body,env,now,request,path==='/stocks/order/cancel'),200,cors);
    }
    if(request.method==='GET'&&path==='/reports'){
     await authorized(request,env);
@@ -2418,7 +2465,7 @@ const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/ima
  '/identity','/identity/check','/identity/pin-reset',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
  '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/reset','/health/kv']);
-const ledgerRecord = key => key==='announcements'||/^(stock|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|hub-preferences|pin|login|profile|shop|tarot):/.test(key);
+const ledgerRecord = key => key==='announcements'||key==='gifts'||/^(stock|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|hub-preferences|pin|login|profile|shop|tarot):/.test(key);
 
 export class WalletLedger {
  constructor(state, env) {

@@ -377,3 +377,29 @@ test('U59 Auslassen and U54 deadline: skipped categories are sent apart; a close
   assert.equal(byId('awardsSubmit').disabled, true);
   assert.equal(byId('awardsReveal').disabled, false);
 });
+
+test('a 2-cour show counts where it ends: where it starts only for Überraschung, neue Serie and its songs', async t => {
+  const { window } = new JSDOM(read('awards.html'), { url: 'https://schedule.example/awards.html', runScripts: 'outside-only' });
+  t.after(() => window.close());
+  window.testTabs = [{ gid: '2', name: 'Guckplan Herbst 2026' }];
+  window.eval(`
+    const $ = id => document.getElementById(id);
+    const SHEET_ID = 'test-sheet';
+    const norm = value => value.toLowerCase();
+    const guckplanTabs = async () => testTabs;
+    const tabFor = tabs => tabs[0];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
+    const loadPlan = async () => ({ people: ['Ryo'], shows: [] });
+    ${read('common.js').match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
+    ${read('awards.js')}
+    window.testHook = (titles, info) => { nominees = new Map(titles.map(t => [norm(t), t])); showInfo = new Map(info); return optionsFor; };
+  `);
+  const hook = window.testHook(['Regular', 'Two Cour', 'Carried'], [
+    ['Regular', { stage: '', sequel: false, genres: [] }], ['Two Cour', { stage: 'start', sequel: false, genres: [] }], ['Carried', { stage: 'end', sequel: false, genres: [] }]]);
+  const optionsFor = kind => [...hook(kind)];
+  assert.deepEqual(optionsFor(undefined), ['Regular', 'Carried'], 'Anime der Season, Finale …: not while it goes on');
+  assert.deepEqual(optionsFor('start'), ['Regular', 'Two Cour'], 'Größte Überraschung: where it starts');
+  assert.deepEqual(optionsFor('new'), ['Regular', 'Two Cour'], 'Beste neue Serie: the first part only');
+  assert.deepEqual(optionsFor('genre:Action'), ['Regular', 'Carried']);
+  assert.deepEqual(optionsFor('theme:OP'), ['Regular', 'Two Cour', 'Carried'], 'songs change between the cours: both seasons');
+});
