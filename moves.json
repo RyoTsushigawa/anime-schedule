@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-09T18:32:47.261Z",
+ "updated": "2026-12-09T19:18:47.425Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -192,6 +192,20 @@
    "out": 10,
    "day": "2026-12-10",
    "time": "21:00",
+   "week": "2026-12-07"
+  },
+  {
+   "show": "magicknightrayearth2026",
+   "title": "Magic Knight Rayearth (2026)",
+   "tag": "Mi.",
+   "time": "21:30",
+   "week": "2026-12-07"
+  },
+  {
+   "show": "sorawaakaikawanohotori",
+   "title": "Sora wa Akai Kawa no Hotori",
+   "tag": "Mi.",
+   "time": "22:00",
    "week": "2026-12-07"
   }
  ],
