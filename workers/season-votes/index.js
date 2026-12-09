@@ -617,8 +617,6 @@ async function identityInfo(url,env){
  const accounts=[...people].filter(([,p])=>p===person).map(([a])=>a);
  return {person,anilist:accounts.filter(a=>a.startsWith('anilist:')).map(a=>a.slice(8)),mal:accounts.filter(a=>a.startsWith('mal:')).map(a=>a.slice(4)),pinSet:!accounts.length&&!!(await awardsStore(env).get('pin:'+person))};
 }
-// A Hub layout contains only widget arrangement and shortcut choices; no private notes or tracker data.
-const HUB_WIDGET_IDS=new Set(['today','board','availability','catchup','season','spotlight','games','club','boerse','advent','weekpulse','roulette','hotseat','timemachine','onthisday','note','shortcuts']);
 // Benachrichtigungen (the bell): what each person wants, the same on all their devices. Only known switches;
 // a missing one keeps its default (notify-core.js NOTIFY_DEFAULTS).
 const NOTIFY_KEYS=new Set(['news','feature','gaps','gapsEarly','dl.draft','dl.jar','dl.bets','dl.awards','dl.preview','dl.boerse',
@@ -630,20 +628,6 @@ function cleanNotifyPrefs(value){
  for(const [k,v] of Object.entries(value.on||{}))if(NOTIFY_KEYS.has(k)&&typeof v==='boolean')on[k]=v;
  for(const [k,v] of Object.entries(value.timing||{}))if(NOTIFY_KEYS.has(k)&&k.startsWith('dl.')&&NOTIFY_TIMING.has(v))timing[k]=v;
  return {version:1,on,timing};
-}
-function cleanHubPreferences(value){
- if(!value||typeof value!=='object'||Array.isArray(value)||value.version!==1)fail(400,'Ungültige Hub-Einstellungen.');
- if(!Array.isArray(value.widgets)||value.widgets.length>24)fail(400,'Ungültige Widget-Auswahl.');
- const seen=new Set(),widgets=[];
- for(const item of value.widgets){
-  if(!item||typeof item!=='object'||!HUB_WIDGET_IDS.has(item.id)||seen.has(item.id)||typeof item.visible!=='boolean')fail(400,'Ungültige Widget-Auswahl.');
-  const size=Number(item.size),height=item.height==null?null:Number(item.height);
-  if(!Number.isFinite(size)||size<4||size>12||!Number.isFinite(size*2)||!Number.isInteger(size*2))fail(400,'Ungültige Widget-Größe.');
-  if(height!==null&&(!Number.isInteger(height)||height<100||height>1600||height%10))fail(400,'Ungültige Widget-Höhe.');
-  seen.add(item.id);widgets.push({id:item.id,visible:item.visible,size,...(height!==null&&{height})});
- }
- if(typeof value.fullDay!=='boolean')fail(400,'Ungültige Tagesansicht.');
- return {version:1,widgets,fullDay:value.fullDay};
 }
 // Seasonal Anime Awards (awards.html): one secret ballot per person and season in KV (binding AWARDS),
 // "ballot:<season>:<person>" = { person, picks: { category: [12 points, 10 points, 8 points] }, at } (a pick from
@@ -2219,22 +2203,6 @@ const handler = {
     await awardsStore(env).put('notify:'+person,JSON.stringify(prefs));
     return json({ok:true,person,prefs},200,cors);
    }
-   if(request.method==='GET'&&path==='/hub-preferences'){
-    const person=await verifiedPerson(request,env,new URL(request.url).searchParams.get('person'));
-    const raw=await awardsStore(env).get('hub-preferences:'+person);
-    let preferences=null;try{preferences=raw?JSON.parse(raw):null;}catch{}
-    return json({person,preferences},200,cors);
-   }
-   if(request.method==='POST'&&path==='/hub-preferences'){
-    const raw=await request.text();if(raw.length>8192)fail(413,'Anfrage zu groß.');
-    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
-    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
-    const person=await verifiedPerson(request,env,body.person);
-    const preferences=cleanHubPreferences(body.preferences);
-    preferences.updatedAt=new Date().toISOString();
-    await awardsStore(env).put('hub-preferences:'+person,JSON.stringify(preferences));
-    return json({ok:true,person,preferences},200,cors);
-   }
 
    if(request.method==='GET'&&path==='/announcements'){
     await authorized(request,env);
@@ -2461,11 +2429,11 @@ const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/ima
  '/club','/vote','/vote/earn','/planner/create-tab','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
  '/awards/custom','/awards/custom/remove',
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
- '/announcements','/notify-prefs','/hub-preferences','/board','/board/delete','/advent/answers',
+ '/announcements','/notify-prefs','/board','/board/delete','/advent/answers',
  '/identity','/identity/check','/identity/pin-reset',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
  '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/reset','/health/kv']);
-const ledgerRecord = key => key==='announcements'||key==='gifts'||/^(stock|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|hub-preferences|pin|login|profile|shop|tarot):/.test(key);
+const ledgerRecord = key => key==='announcements'||key==='gifts'||/^(stock|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|tarot):/.test(key);
 
 export class WalletLedger {
  constructor(state, env) {
