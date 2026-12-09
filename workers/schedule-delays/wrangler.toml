@@ -1,0 +1,15 @@
+# "Verspätungen für alle" (README): saves delays, absences and moves to moves.json and starts the daily post.
+# Its secrets (GITHUB_TOKEN, DISCORD_WEBHOOK, DISCORD_WEBHOOK_ABSENCE, DISCORD_TEST_WEBHOOK, BOT_KEY) are set on
+# Cloudflare only; a deploy keeps them.
+name = "schedule-delays"
+main = "index.js"
+compatibility_date = "2026-11-06"
+workers_dev = true
+
+# 06:50 and 07:50 UTC: the daily post at 08:50 German time (the other one is a rehearsal);
+# 15:30 UTC: the afternoon LiveChart status (16:30 German time, 17:30 in summer)
+[triggers]
+crons = ["50 6,7 * * *", "30 15 * * *"]
+
+[observability]
+enabled = true

@@ -1,0 +1,28 @@
+name: Deploy delays helper
+# The Cloudflare helper "Verspätungen für alle" (workers/schedule-delays): deployed when it changes on main.
+# Its own secrets stay on Cloudflare; this only needs the repository's Cloudflare token.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/schedule-delays/**'
+permissions:
+  contents: read
+concurrency:
+  group: schedule-delays-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0, pinned
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned
+        with:
+          node-version: '22'
+      - name: Deploy
+        run: npx --yes wrangler@4 deploy --config workers/schedule-delays/wrangler.toml

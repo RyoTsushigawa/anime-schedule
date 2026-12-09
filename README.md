@@ -16,7 +16,7 @@ part, so this section says what runs where and what is still open. Keep it up to
 |---|---|---|
 | GitHub (this repository, branch `main`) | The site itself (GitHub Pages), `moves.json` and `nicknames.json` written by the page | The copy here is the current one. Changes go in through pull requests. |
 | GitHub Actions | `discord-daily.yml` (daily Discord post), `daily-status.yml` (LiveChart status), `source-health.yml` | GitHub's own timer runs hours late or skips days. The daily post is therefore started from Cloudflare. |
-| Cloudflare Worker `schedule-delays` | Saves delays and absences for everyone, posts them to Discord, and starts the daily post at 08:50 German time (cron `50 6,7 * * *`) and the afternoon LiveChart status (cron `30 15 * * *`) | Deployed: **v23** (9 Dec: the rehearsal is sent as `discord-daily-rehearsal`, so only the daily post starts for it; the `30 15 * * *` trigger sends `livechart-status`). Before: v22 (single-episode absences, `absentShows`), v20 (13 Nov, N61 Bearbeiter-Zugang: saves `moves` for a trusted member whose editor code matches a hash in `moves.json` `editors`; no new secrets). Before: v19 (13 Nov: weekly absences as rules, `absentRules`; reads the planning channel secret as `DISCORD_WEBHOOK_ABSENCE` or `…_ABSENCES`). Confirmed on 11 Nov with v18: the 09:00 post and absences in the planning channel work. `DISCORD_WEBHOOK` is the schedule channel. The PC downloads the deployed version at logon (task "Helfer herunterladen"). Its code is **not** in this repository (see below). |
+| Cloudflare Worker `schedule-delays` | Saves delays and absences for everyone, posts them to Discord, and starts the daily post at 08:50 German time (cron `50 6,7 * * *`) and the afternoon LiveChart status (cron `30 15 * * *`) | Deployed: **v23** (9 Dec: the rehearsal is sent as `discord-daily-rehearsal`, so only the daily post starts for it; the `30 15 * * *` trigger sends `livechart-status`). Before: v22 (single-episode absences, `absentShows`), v20 (13 Nov, N61 Bearbeiter-Zugang: saves `moves` for a trusted member whose editor code matches a hash in `moves.json` `editors`; no new secrets). Before: v19 (13 Nov: weekly absences as rules, `absentRules`; reads the planning channel secret as `DISCORD_WEBHOOK_ABSENCE` or `…_ABSENCES`). Confirmed on 11 Nov with v18: the 09:00 post and absences in the planning channel work. `DISCORD_WEBHOOK` is the schedule channel. Code: `workers/schedule-delays/` (since v23), deployed by `schedule-delays-deploy.yml` when it changes on `main`; its secrets stay on Cloudflare. |
 | The owner's PC | `tools/build-streams.mjs` (must run from Germany), `tools/publish.mjs` and the weekly checks, with the tokens | These tools exist only on the PC. Since 10 Nov `publish.mjs` uploads data only (see below). |
 | Discord bot (`bot/`, v8) | `/delay`, `/abwesend` and status | Runs on a friend's server (pm2). Its code is in `bot/`; raising the version in `bot/package.json` publishes an update (`bot-release.yml`, release `bot-latest`), which the host installs by itself within 15 minutes (`bot/auto-update.sh`, health check and rollback). Setup and the VLAN rules: `bot/README.md`. |
 
@@ -29,9 +29,9 @@ part, so this section says what runs where and what is still open. Keep it up to
 - The PC holds the original, commented page source; what is on GitHub is the version stripped of comments
   (`tools/slim.mjs`), and all work since 9 Nov was done on that. The PC's page files are out of date: an archive,
   not a source to publish from.
-- Some tools exist only on the PC (marked **PC only** under "Files"), among them the helper's code
-  (`delays-worker.js`). The PC's weekly check flags unexpected files in this repository, so the helper code
-  was deliberately not added here. Nobody working from GitHub alone has seen the PC tools: what this README
+- Some tools exist only on the PC (marked **PC only** under "Files"). The helper's code was kept there too
+  (`delays-worker.js`) until 9 Dec; since v23 it lives in `workers/schedule-delays/` and is deployed from here, so
+  the PC's weekly check may flag that folder as unexpected. Nobody working from GitHub alone has seen the PC tools: what this README
   says about them comes from earlier sessions and was not re-checked on 10 Nov.
 - The `CACHE` name in `sw.js` decides when visitors are offered the new version. It raises itself after
   page files change on `main` (`cache-version.yml`); nobody has to edit it by hand any more.
@@ -192,7 +192,7 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 
 | File | What it is |
 |---|---|
-| `.github/workflows/` | GitHub runs: `discord-daily.yml` (daily Discord post), `daily-status.yml` (LiveChart status and alternative links), `source-health.yml` (AniWorld reachable?), `trailers.yml` (trailer playlists), `season-livechart-refresh.yml`, `season-votes-deploy.yml` (deploys the votes helper), `sheet-backup.yml` (nightly Sheet copy), `check.yml` (every pull request, one run: the site check, all tests including the votes helper's and the bot's, and screenshots of the views), `cache-version.yml` (raises the `CACHE` name in `sw.js` by itself), `bot-signal.yml` (tells the Discord bot that the plan changed; secret `DISCORD_WEBHOOK_BOT_SIGNAL`, see the bot's README "Signal from the site"), `bot-release.yml` (publishes a bot update when the version in `bot/package.json` goes up), `health-check.yml` (daily Wartung check: failed or overdue jobs, old data, helpers not answering; a message in the logs channel only when something needs a look, judged like Mehr › Wartung › Zustand by `health-core.js`) |
+| `.github/workflows/` | GitHub runs: `discord-daily.yml` (daily Discord post), `daily-status.yml` (LiveChart status and alternative links), `source-health.yml` (AniWorld reachable?), `trailers.yml` (trailer playlists), `season-livechart-refresh.yml`, `season-votes-deploy.yml` (deploys the votes helper), `schedule-delays-deploy.yml` (deploys the delays helper), `sheet-backup.yml` (nightly Sheet copy), `check.yml` (every pull request, one run: the site check, all tests including the votes helper's and the bot's, and screenshots of the views), `cache-version.yml` (raises the `CACHE` name in `sw.js` by itself), `bot-signal.yml` (tells the Discord bot that the plan changed; secret `DISCORD_WEBHOOK_BOT_SIGNAL`, see the bot's README "Signal from the site"), `bot-release.yml` (publishes a bot update when the version in `bot/package.json` goes up), `health-check.yml` (daily Wartung check: failed or overdue jobs, old data, helpers not answering; a message in the logs channel only when something needs a look, judged like Mehr › Wartung › Zustand by `health-core.js`) |
 | `tools/check-site.mjs` | The pull-request check: loads the live site with the changed files, fails on page errors, views or dialogs that don't open, or a Discord message that doesn't build; `SCREENS=dir` also saves screenshots |
 | `index.html`, `plan.css` | The Plan and its own look (only `index.html` loads `plan.css`) |
 | `style.css` | What every page shares: colours, header, buttons, dialogs. A change here reaches every page |
@@ -228,8 +228,8 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 | `tools/weekly-alert.mjs` | **PC only.** End of the weekly run: anything that needs a look goes to the bot test channel through the webhook in `tools/alert-webhook.txt` (this PC only; `--test` sends one test line) |
 | `tools/site-health.mjs` | The weekly website check on GitHub (`site-health.yml`, Mondays, also from the helper's morning signal), read-only: every live page has the same security rule as in the repo and loads scripts only from the site itself, no key is in the repo, GitHub Pages shows the newest version. A problem sends a warning to the logs channel. It replaced the PC's `tools/live-check.mjs`, whose own lists went out of date. Since 27 Nov the PC's `tools/weekly-run.mjs` no longer runs `live-check.mjs` (the file is still on the PC, unused) |
 | `tools/discord-daily.mjs` | Posts today's schedule to Discord every day at 09:00 (GitHub run `discord-daily.yml`, started by the Cloudflare helper, see below) |
-| `tools/delays-worker.js` | **PC only.** The Cloudflare helper: saves delays and absences for everyone and starts the daily Discord post |
-| `tools/fetch-helper.mjs`, `fetch-helper.cmd` | **PC only.** Download the helper as deployed on Cloudflare and overwrite `tools/delays-worker.js` (only when it changed; log in `fetch-helper.log`). Needs `tools/cloudflare-token.txt`: a Cloudflare token with only *Account → Workers Scripts → Read*. Windows runs it at every logon (task "Helfer herunterladen") |
+| `workers/schedule-delays/` | The Cloudflare helper: saves delays and absences for everyone and starts the daily Discord post and the afternoon LiveChart status (until v22: `tools/delays-worker.js`, PC only) |
+| `tools/fetch-helper.mjs`, `fetch-helper.cmd` | **PC only.** Download the helper as deployed on Cloudflare and overwrite `tools/delays-worker.js` (a copy of `workers/schedule-delays/index.js` since v23) (only when it changed; log in `fetch-helper.log`). Needs `tools/cloudflare-token.txt`: a Cloudflare token with only *Account → Workers Scripts → Read*. Windows runs it at every logon (task "Helfer herunterladen") |
 | `tools/delay-check.mjs` | **PC only.** Weekly, read-only: the helper answers, refuses strangers and is the current version |
 | `tabs.json`, `tools/tab-list.mjs` | (`tab-list.mjs` is **PC only**.) The Guckplan's tab list for first visits (names and tab numbers only), written on publish |
 | `tests/` | The page clicked through in a simulated browser and checks of single functions; `npm ci` there, then `node --test 'tests/*.test.mjs'` (every pull request runs them all) |
@@ -271,8 +271,9 @@ a small helper on Cloudflare saves it: it holds its own GitHub token and only ch
 The same helper starts the daily Discord post (see "Täglich auf Discord").
 
 1. Make a free account at <https://dash.cloudflare.com>, then **Workers & Pages → Create → Worker**.
-   Name it e.g. `schedule-delays`, **Deploy**, then **Edit code**: replace everything with
-   `tools/delays-worker.js` and **Deploy** again.
+   Name it `schedule-delays`. From then on `schedule-delays-deploy.yml` deploys `workers/schedule-delays/`
+   (code and cron triggers) whenever it changes on `main`, with the repository secrets `CLOUDFLARE_API_TOKEN` and
+   `CLOUDFLARE_ACCOUNT_ID` (the same as the votes helper's).
 2. On GitHub make a fine-grained token (Settings → Developer settings → Fine-grained tokens):
    only the repository `anime-schedule`, permission **Contents: Read and write**.
 3. In the Worker: **Settings → Variables and Secrets → Add**, type **Secret**, name `GITHUB_TOKEN`,
@@ -296,7 +297,7 @@ Optional, both as **Secret** in the Worker's Variables and Secrets:
 
 Safety: the helper takes no links in titles or reasons (they'd land in Discord), nothing over 4 KB,
 and at most 30 changes in 10 minutes from one address (the bot is exempt). The weekly run's
-`tools/delay-check.mjs` says when the code on Cloudflare is older than `tools/delays-worker.js`.
+`tools/delay-check.mjs` says when the code on Cloudflare is older than `tools/delays-worker.js`; `tests/delays-worker.test.mjs` checks the reasons and the timer's signals.
 
 Each delay stores its planned start (`at`, "20:00"); the bot's status shifts its times by it. Delays
 from the bot are stored by time (`show: "@20:00"`) and count from the first show at or after it.
@@ -350,10 +351,10 @@ from "Verspätungen für alle" starts this run (the run then waits for 09:00):
 
 4. GitHub: the helper's token (Settings → Developer settings → Fine-grained tokens) already has
    **Contents: Read and write**; that is all it needs.
-5. Cloudflare: the Worker → **Settings → Trigger events → Add → Cron Triggers**, enter `50 6,7 * * *`
-   and save, and a second one, `30 15 * * *` (helper v23: starts the afternoon LiveChart status). (Cloudflare counts in UTC: one of the two is 08:50 in Germany, summer or winter. Helper v10
-   ignores the other one; from v11 on it starts a rehearsal, a run that only writes the message into its log.)
-   To test at any time (helper v11 or later): add a second cron trigger a few minutes ahead (e.g. `*/5 * * * *`),
+5. Cloudflare: the cron triggers `50 6,7 * * *` and `30 15 * * *` are in `workers/schedule-delays/wrangler.toml`; a deploy
+   sets them (one added in the dashboard is gone after the next deploy). Cloudflare counts in UTC: one of the first two
+   is 08:50 in Germany, summer or winter; the other starts a rehearsal, a run that only writes the message into its log.
+   To test at any time: add a cron trigger a few minutes ahead in the dashboard (e.g. `*/5 * * * *`),
    wait for a "Daily Discord schedule" run under Actions (it posts nothing), then remove that trigger again.
 
 ## Trailer-Playlist (one time)
