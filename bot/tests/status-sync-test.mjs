@@ -28,6 +28,12 @@ test('manual skip closes one slot, while Keep Time preserves the gap', () => {
   assert.equal(syncedShows(shows, tuesday, [skip], [], { status: {}, names: {} })[1].time, '20:30');
   assert.equal(syncedShows(shows, tuesday, [{ ...skip, keepTime: true }], [], { status: {}, names: {} })[1].time, '21:00');
 });
+test('Keep Time does not undo a slot freed before it', () => {
+  const recap = syncedShows(shows, tuesday, [], [], meta).map(s => s.time);
+  const kept = { show: 'chitose', title: 'Chitose', skip: true, keepTime: true, week: monday };
+  // the recap's slot still pulls the show after the kept gap up
+  assert.equal(syncedShows(shows, tuesday, [kept], [], meta).at(-1).time, recap.at(-1));
+});
 test('later delays add to shifted time based on original slots', () => {
   const result = syncedShows(shows, tuesday, [], [{ start: 1260, minutes: 15 }], meta);
   assert.deepEqual(result.map(s => s.time), ['20:00', '20:45', '21:15']);
