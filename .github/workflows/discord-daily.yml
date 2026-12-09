@@ -14,8 +14,7 @@ on:
   repository_dispatch:
     types: [discord-daily, discord-daily-rehearsal]
   # A change to the plan after the post is out (a delay, an absence, a move, a nickname): today's post is
-  # edited so it stays right, without a ping. Only a big change (the whole evening moved, or two or more shows dropped)
-  # gets one short line of its own that pings the weekday role (tools/day-change.mjs). Before the post it does nothing.
+  # edited so it stays right. No new message, no ping. Before the post it does nothing.
   push:
     branches: [main]
     paths: [moves.json, nicknames.json]
