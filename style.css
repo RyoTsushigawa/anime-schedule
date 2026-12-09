@@ -344,6 +344,10 @@ body.searching .daystrip { display: none; }
 .drop-space { flex: none; width: 52px; }
 .score { flex: none; min-width: 52px; height: 30px; padding: 0 8px; border-radius: 8px; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .score.scored { color: var(--accent); border-color: var(--accent); font-weight: 600; }
+.rate-dlg #rateList { max-height: 60vh; overflow-y: auto; }
+.rate-dlg h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 6px; font-size: 13px; color: var(--muted); }
+.rate-dlg ul { margin: 0; padding: 0; list-style: none; }
+.rate-dlg li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
 #scoreInput input { flex: 0 1 110px; }
 .move { flex: none; width: 30px; height: 30px; border-radius: 8px; color: var(--muted); font-size: 14px; padding: 0; touch-action: none; cursor: grab; }
 .plan-in { flex: none; width: 30px; height: 30px; border-radius: 8px; color: var(--muted); padding: 0; display: inline-grid; place-items: center; }

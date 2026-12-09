@@ -172,7 +172,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <div class="bar controls">
 <div class="controls-left">
 <div class="segmented" role="group" aria-label="Ansicht">
-<button id="viewWeek">Zeitplan</button><button id="viewCatchup">Catch-up<span id="catchupCount" class="count" hidden></span></button><button id="viewPace" title="Ältere Serien, die du in deinem eigenen Tempo schaust">Other</button><button id="viewScore" hidden>Bewerten<span id="scoreCount" class="count"></span></button>
+<button id="viewWeek">Zeitplan</button><button id="viewCatchup">Catch-up<span id="catchupCount" class="count" hidden></span></button><button id="viewPace" title="Ältere Serien, die du in deinem eigenen Tempo schaust">Other</button><button id="viewScore">Bewerten<span id="scoreCount" class="count"></span></button>
 </div>
 <div class="segmented soft week-only" role="group" aria-label="Modus">
 <button id="modeSolo">Solo</button><button id="modeGroup">Gruppe</button>
@@ -463,6 +463,14 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <button type="button" id="scoreSkip" class="pill" hidden>Überspringen</button>
 <button value="cancel" id="scoreLater" class="pill">Später</button>
 </div>
+</form>
+</dialog>
+<dialog id="rateDlg" class="dlg rate-dlg">
+<form method="dialog">
+<b>Bewerten</b>
+<div class="muted">Deine Bewertung auf AniList oder MAL. Auf AniList zählt sie auch bei laufenden Serien an der Börse.</div>
+<div id="rateList"></div>
+<div class="dlg-row"><button value="cancel" class="pill">Schließen</button></div>
 </form>
 </dialog>
 <dialog id="keyDlg" class="dlg">
