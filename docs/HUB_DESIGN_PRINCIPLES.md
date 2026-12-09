@@ -66,14 +66,14 @@ The user's actual **23 Nov 2026 Plan screenshot** is the reference: a compact tw
 - An active Pinnwand count appears on the Plan's Hub icon when the group code is already available in that browser; opening it jumps to the notes without changing saved widget visibility.
 - 26 Nov 2026: **Pinnwand** (shared group notes, idea 6), on by default right after "Heute im Programm". Stored by the votes helper (`workers/season-votes`, `/board`, readable with the group code); each note is its own record that expires at its "Gilt bis" (heute Abend, bis morgen, eine Woche, einen Monat). Posting needs the person confirmed by AniList/MAL login or PIN (`identity.js`); the author and Ryo can delete. At most 5 notes per person, 280 characters each. Hub only: no Discord posts.
 
-### Ideas explicitly discussed but **NOT implemented**
-1. **Group Availability widget:** quick overview of who is absent, late or uncertain tonight, linking to the existing controls (not replacing them).
-2. **Catch-up Progress widget:** genuine open-episode count / next useful item and jump to Catch-up, if accurately grounded in user data.
+### Ideas discussed (status checked 9 Dec 2026; struck-through ones exist)
+1. ~~**Group Availability widget**~~ **Exists as "Wer ist heute dabei"** (today's absences and delays).
+2. ~~**Catch-up Progress widget**~~ **Exists as "Catch-up"** (the last loaded open episodes).
 3. **Season Voting widget:** relevant active votes and whether the person participated; don't fake participation indicators.
-4. **Upcoming Schedule widget:** tomorrow's shows or next shared session, distinct from today's compact overview.
+4. **Upcoming Schedule widget:** tomorrow's shows or next shared session, distinct from today's compact overview. (Related but different: "Startet bald" lists new series, "Wochenradar" the busiest and quietest night.)
 5. **More refined Minigames widget:** optionally show relevant daily-game progress when supported by real data.
 6. ~~**Shared Group Bulletin widget**~~ **Implemented 26 Nov 2026 as the Pinnwand** (see above). Possible later: show it in the Plan too, or edit a note instead of deleting and re-posting.
-7. **Replace or de-emphasize private Notes:** User questioned the value of a note nobody else can read. Consider making it optional/non-default, or replacing its default placement with a useful shared group message feature *once that feature is real*.
+7. ~~**Replace or de-emphasize private Notes**~~ **Done: "Notizzettel" is off by default.** Original note: User questioned the value of a note nobody else can read. Consider making it optional/non-default, or replacing its default placement with a useful shared group message feature *once that feature is real*.
 8. Optional modular secondary tool widgets could eventually unclutter Mehr, but only after working navigation/access is confirmed.
 
 ### What a “Schnellzugriff” widget would mean

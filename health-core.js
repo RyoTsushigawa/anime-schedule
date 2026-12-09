@@ -3,7 +3,8 @@
 // the same way. Only reads: GitHub's run list, the site's own data files, the helpers' addresses.
 const HealthCore = (() => {
   const H = 3600000;
-  // the scheduled background jobs (.github/workflows), how often they should run (hours) and what they keep fresh
+  // the background jobs (.github/workflows), how often they should run (hours) and what they keep fresh;
+  // every: 0 runs only on a change (the helpers' deploys): only a failure counts, never "overdue"
   const JOBS = [
     { file: 'daily-status.yml', name: 'LiveChart-Status', what: 'Pausen, ihre Gründe und nächste Folgen', every: 12 },
     { file: 'sheet-backup.yml', name: 'Guckplan-Sicherung', what: 'die nächtliche Kopie des Google Sheets', every: 24 },
@@ -13,6 +14,8 @@ const HealthCore = (() => {
     { file: 'scout-data.yml', name: 'Gegner-Scout', what: 'die Spielberichte für den Scout', every: 24 },
     { file: 'season-livechart-refresh.yml', name: 'Season-Katalog', what: 'die Anime der nächsten Season', every: 168 },
     { file: 'site-health.yml', name: 'Website-Check', what: 'die wöchentliche Prüfung der Seiten', every: 168 },
+    { file: 'schedule-delays-deploy.yml', name: 'Speicher-Helfer veröffentlichen', what: 'der Speicher-Helfer auf Cloudflare nach einer Änderung', every: 0 },
+    { file: 'season-votes-deploy.yml', name: 'Abstimmungs-Helfer veröffentlichen', what: 'der Abstimmungs-Helfer auf Cloudflare nach einer Änderung', every: 0 },
   ];
   // GitHub often starts scheduled jobs hours late or skips a turn: overdue only after twice the interval plus half a day
   const overdueAfter = job => (job.every * 2 + 12) * H;
@@ -33,9 +36,9 @@ const HealthCore = (() => {
     const failedSince = done.filter(r => FAILED.includes(r.conclusion) && (!lastOk || Date.parse(r.created_at) > Date.parse(lastOk.created_at)));
     const busy = runs.some(r => r.status !== 'completed');
     const last = done[0];
-    let level = 'ok', text = lastOk ? 'zuletzt gelaufen ' + ago(okAt, now) : 'noch kein Lauf bekannt';
+    let level = 'ok', text = lastOk ? 'zuletzt gelaufen ' + ago(okAt, now) : job.every ? 'noch kein Lauf bekannt' : 'läuft bei der nächsten Änderung';
     if (failedSince.length) { level = 'error'; text = 'fehlgeschlagen ' + ago(Date.parse(failedSince[0].created_at), now) + (failedSince.length > 1 ? ' (' + failedSince.length + '× hintereinander)' : '') + (lastOk ? ' · zuletzt erfolgreich ' + ago(okAt, now) : ''); }
-    else if (!lastOk || now - okAt > overdueAfter(job)) { level = 'warn'; text = lastOk ? 'überfällig · zuletzt erfolgreich ' + ago(okAt, now) : 'noch nie erfolgreich gelaufen'; }
+    else if (job.every && (!lastOk || now - okAt > overdueAfter(job))) { level = 'warn'; text = lastOk ? 'überfällig · zuletzt erfolgreich ' + ago(okAt, now) : 'noch nie erfolgreich gelaufen'; }
     if (busy) text += ' · läuft gerade';
     // one restart: the failed run once more (not already retried), or a fresh start when it is overdue
     const restart = level === 'ok' || busy ? null

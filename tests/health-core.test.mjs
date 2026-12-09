@@ -72,8 +72,8 @@ test('every job in the list exists and can be started by hand', async () => {
   for (const job of HealthCore.JOBS) {
     const yml = readFileSync(new URL('../.github/workflows/' + job.file, import.meta.url), 'utf8');
     assert.match(yml, /workflow_dispatch/, job.file);
-    // runs on its own: GitHub's timer or the Cloudflare helper's morning signal
-    assert.match(yml, /schedule:|repository_dispatch:/, job.file);
+    // runs on its own: GitHub's timer or the Cloudflare helper's signal; a deploy (every: 0) on a change on main
+    assert.match(yml, job.every ? /schedule:|repository_dispatch:/ : /push:/, job.file);
   }
 });
 
@@ -123,4 +123,12 @@ test('bot update: warns when the bot PC has not fetched the release two hours af
   assert.equal(stuck.level, 'warn');
   assert.match(stuck.why, /auto-update\.sh/);
   assert.equal(HealthCore.botState(null, now).level, 'ok', 'an unreadable release is no alarm');
+});
+
+test('a deploy job: never overdue, only a failure counts', () => {
+  const deploy = HealthCore.JOBS.find(j => j.file === 'schedule-delays-deploy.yml');
+  const run = (hours, conclusion) => ({ status: 'completed', conclusion, created_at: at(hours), updated_at: at(hours) });
+  assert.equal(HealthCore.jobState(deploy, [run(24 * 90, 'success')], NOW).level, 'ok', 'months without a change');
+  assert.equal(HealthCore.jobState(deploy, [], NOW).level, 'ok');
+  assert.equal(HealthCore.jobState(deploy, [run(2, 'failure'), run(24 * 90, 'success')], NOW).level, 'error');
 });
