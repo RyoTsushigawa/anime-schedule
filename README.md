@@ -177,7 +177,8 @@ Navigation shortcuts ignore typing, open menus/dialogs, held keys and browser mo
 - Shows without an episode that week appear as a **Pause** row (back date + announcement) when LiveChart has a
   later episode; a recap week gets the tag **Recap**, a skipped show **Skip**, a show set out by absences
   **Abwesend**. The arrow icon on the day heading ("Pause überspringen") decides whether later shows move up
-  into the free slot. The evening is decided in time order: an absence counts at the time a show really gets
+  into the free slot; it is saved for everyone in moves.json (`{ "show": "@pauses", "day": ... }` = off) and
+  switched by those who can edit the plan. The evening is decided in time order: an absence counts at the time a show really gets
   after earlier skips; a show that a move-up would pull into someone's absence keeps its own time instead (the
   group waits). "Schon gesehen" (everyone ticked it on AniList before its slot) holds all evening; a tick during
   the slot never turns a show into a skip. Absence times before 06:00 are the night after. Older shows in the plan that AniList lists as finished appear as **Rewatch** in their slot.

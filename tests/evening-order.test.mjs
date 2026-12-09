@@ -52,3 +52,12 @@ test('absence times after midnight: "weg ab 00:30" keeps the evening, "da ab 00:
   p = await open(away([{ day: '2026-10-28', people: ['MaRyo'], until: '00:30' }]));
   try { assert.deepEqual(evening(p), ['skip Alpha', 'skip Beta', 'skip Gamma']); } finally { p.close(); }
 });
+
+test('the delay dialog names the time on screen after a skip, with the Guckplan time beside it', async () => {
+  const p = await open(away([], [skipAlpha]));
+  try {
+    p.run(`openDelay('2026-10-28')`);
+    const options = [...p.$('delayFrom').options].map(o => o.textContent);
+    assert.deepEqual(options, ['ab 20:00 Beta EN (Guckplan 20:30)', 'ab 20:30 Gamma EN (Guckplan 21:00)']);
+  } finally { p.close(); }
+});

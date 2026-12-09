@@ -106,7 +106,9 @@ function openDelay(date, show) {
       key: keyOf(r),
       title: r.show.english || r.show.romaji,
       at: r.plannedAt ?? r.watchAt,
-      now: r.watchAt
+      now: r.watchAt,
+      // the time on screen before any delay (after skips moved it up): the list names that one
+      shown: r.watchAt - (r.delay || 0) * 60000
     }))
   };
   delayDay.keyFor = x => {
@@ -124,7 +126,7 @@ function openDelay(date, show) {
   $('delayFrom').innerHTML = delayDay.rows
     .map(
       r =>
-        `<option value="${esc(r.key)}"${r === from ? ' selected' : ''}>ab ${hhmmOf(r.at)} ${esc(r.title)}${has.get(r.key) ? ` · +${has.get(r.key).minutes}` : ''}</option>`
+        `<option value="${esc(r.key)}"${r === from ? ' selected' : ''}>ab ${hhmmOf(r.shown)} ${esc(r.title)}${r.shown !== r.at ? ` (Guckplan ${hhmmOf(r.at)})` : ''}${has.get(r.key) ? ` · +${has.get(r.key).minutes}` : ''}</option>`
     )
     .join('');
   $('delayMsg').textContent = delayDay.rows.length ? '' : 'An diesem Tag steht nichts an.';

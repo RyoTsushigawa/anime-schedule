@@ -34,6 +34,11 @@ test('Keep Time does not undo a slot freed before it', () => {
   // the recap's slot still pulls the show after the kept gap up
   assert.equal(syncedShows(shows, tuesday, [kept], [], meta).at(-1).time, recap.at(-1));
 });
+test('"Pause überspringen" off on the site: a recap keeps its slot that day only', () => {
+  const kept = { show: '@pauses', week: monday, day: tuesday };
+  assert.deepEqual(syncedShows(shows, tuesday, [kept], [], meta).map(s => s.time), ['20:00', '21:00', '21:30']);
+  assert.equal(syncedShows(shows, tuesday, [{ ...kept, day: '2026-11-11' }], [], meta)[1].time, '20:30');
+});
 test('later delays add to shifted time based on original slots', () => {
   const result = syncedShows(shows, tuesday, [], [{ start: 1260, minutes: 15 }], meta);
   assert.deepEqual(result.map(s => s.time), ['20:00', '20:45', '21:15']);
