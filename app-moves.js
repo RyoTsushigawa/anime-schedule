@@ -1719,8 +1719,7 @@ $('planSave').onclick = () => {
     out,
     day,
     time,
-    week,
-    person: soloPerson
+    week
   };
   const next = moves.filter(x => !(x.show === key && x.week === week) && x !== old).concat(entry);
   const label = new Date(day + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short' });
@@ -1751,7 +1750,7 @@ function autoCatchupPlan(rows, days, max, week, existing = [], budgets = null) {
   const load = new Map(days.map(d => [d, 0])),
     minutes = new Map(days.map(d => [d, 0]));
   for (const x of existing)
-    if (x.extra && x.week === week && (!x.person || x.person === soloPerson) && !ids.has(x.show) && load.has(x.day)) {
+    if (x.extra && x.week === week && !ids.has(x.show) && load.has(x.day)) {
       load.set(x.day, load.get(x.day) + x.last - x.first + 1);
       minutes.set(x.day, minutes.get(x.day) + (x.last - x.first + 1) * episodeMinutes(x.media));
     }
@@ -1787,8 +1786,7 @@ function autoCatchupPlan(rows, days, max, week, existing = [], budgets = null) {
       out: r.out,
       day: pick,
       time: '',
-      week,
-      person: soloPerson
+      week
     });
   }
   return { entries, left, minutes: Object.fromEntries(minutes) };
