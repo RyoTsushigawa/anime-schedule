@@ -2388,7 +2388,8 @@ function render(
   }
   for (const x of moves.filter(m => m.extra && m.week === isoDay(start) && m.media?.id)) {
     const day = days.find(d => isoDay(d.date) === x.day);
-    if (!day) continue;
+    // a catch-up belongs to the person who planned it (older entries name no one: group view only)
+    if (!day || (x.person ? !people.includes(x.person) : mode === 'solo')) continue;
     const m = { ...x.media, coverImage: x.media.coverImage || { medium: '' }, title: x.media.title || {} };
     const name = m.title.english || m.title.romaji || x.title;
     const episodes = Array.from({ length: Math.max(1, x.last - x.first + 1) }, (_, i) => x.first + i);
@@ -2398,7 +2399,7 @@ function render(
       links: streamLinks(m, undefined, name),
       when: new Date(day.date),
       episodes,
-      who: [],
+      who: x.person ? [x.person] : [],
       slot: { tag: DAY_TAGS[(day.date.getDay() + 6) % 7], time: x.time || '' },
       show: { romaji: `${m.title.romaji || name} · Nachholen`, english: `${name} · Nachholen` }
     });

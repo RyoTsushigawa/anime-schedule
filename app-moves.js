@@ -1709,7 +1709,19 @@ $('planSave').onclick = () => {
     key = `extra:${m.id}`,
     last = first + Number($('planCount').value || 1) - 1;
   const name = m.title.english || m.title.romaji;
-  const entry = { show: key, title: name, extra: true, media: m, first, last, out, day, time, week };
+  const entry = {
+    show: key,
+    title: name,
+    extra: true,
+    media: m,
+    first,
+    last,
+    out,
+    day,
+    time,
+    week,
+    person: soloPerson
+  };
   const next = moves.filter(x => !(x.show === key && x.week === week) && x !== old).concat(entry);
   const label = new Date(day + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short' });
   storeMoves(
@@ -1739,7 +1751,7 @@ function autoCatchupPlan(rows, days, max, week, existing = [], budgets = null) {
   const load = new Map(days.map(d => [d, 0])),
     minutes = new Map(days.map(d => [d, 0]));
   for (const x of existing)
-    if (x.extra && x.week === week && !ids.has(x.show) && load.has(x.day)) {
+    if (x.extra && x.week === week && (!x.person || x.person === soloPerson) && !ids.has(x.show) && load.has(x.day)) {
       load.set(x.day, load.get(x.day) + x.last - x.first + 1);
       minutes.set(x.day, minutes.get(x.day) + (x.last - x.first + 1) * episodeMinutes(x.media));
     }
@@ -1775,7 +1787,8 @@ function autoCatchupPlan(rows, days, max, week, existing = [], budgets = null) {
       out: r.out,
       day: pick,
       time: '',
-      week
+      week,
+      person: soloPerson
     });
   }
   return { entries, left, minutes: Object.fromEntries(minutes) };
