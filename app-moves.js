@@ -1719,8 +1719,7 @@ $('planSave').onclick = () => {
     out,
     day,
     time,
-    week,
-    person: soloPerson
+    week
   };
   const next = moves.filter(x => !(x.show === key && x.week === week) && x !== old).concat(entry);
   const label = new Date(day + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short' });
@@ -1787,8 +1786,7 @@ function autoCatchupPlan(rows, days, max, week, existing = [], budgets = null) {
       out: r.out,
       day: pick,
       time: '',
-      week,
-      person: soloPerson
+      week
     });
   }
   return { entries, left, minutes: Object.fromEntries(minutes) };

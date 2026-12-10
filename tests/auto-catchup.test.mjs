@@ -15,7 +15,7 @@ function extract(name) {
 }
 const slim = source.match(/const slimMedia = [\s\S]*?\n\}\);\n/)[0];
 const minutesOf = source.match(/const episodeMinutes = .*\n/)[0];
-const plan = new Function('rows', 'days', 'max', 'week', 'existing', 'budgets', `const soloPerson = 'MaRyo';${slim}${minutesOf}${extract('autoCatchupPlan')}\nreturn autoCatchupPlan(rows, days, max, week, existing, budgets);`);
+const plan = new Function('rows', 'days', 'max', 'week', 'existing', 'budgets', `${slim}${minutesOf}${extract('autoCatchupPlan')}\nreturn autoCatchupPlan(rows, days, max, week, existing, budgets);`);
 const at = day => Date.parse(day + 'T20:00:00Z') / 1000;
 const row = (id, first, out, next = 0, missing = false) => ({ m: { id, title: { english: 'Show ' + id }, coverImage: {} }, first, out, nextAt: next, missing });
 const days = ['2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15'];

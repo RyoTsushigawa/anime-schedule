@@ -2389,11 +2389,11 @@ function render(
   for (const x of moves.filter(m => m.extra && m.week === isoDay(start) && m.media?.id)) {
     const day = days.find(d => isoDay(d.date) === x.day);
     const m = { ...x.media, coverImage: x.media.coverImage || { medium: '' }, title: x.media.title || {} };
-    // a catch-up moves the show for those who watch it in the Guckplan (a show not in it: the person who planned it)
+    // a catch-up is the group moving the show: it's there for those who watch it in the Guckplan
     const who =
       [...whoBySheet.values()]
         .flatMap(w => [...w])
-        .find(([show]) => titleMatches([show.romaji, show.english], mediaTitles(m)))?.[1] || (x.person ? [x.person] : []);
+        .find(([show]) => titleMatches([show.romaji, show.english], mediaTitles(m)))?.[1] || [];
     if (!day || (who.length ? !who.some(p => people.includes(p)) : mode === 'solo')) continue;
     const name = m.title.english || m.title.romaji || x.title;
     const episodes = Array.from({ length: Math.max(1, x.last - x.first + 1) }, (_, i) => x.first + i);
