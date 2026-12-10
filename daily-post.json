@@ -3,7 +3,7 @@
  "id": "1580494292806275105",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454380063260714>\n\nHeute stehen an:\n\n19:00 Magical Girl Raising Project\n19:30 Reincarnated as a Sword\n20:00 Ramparts of Ice\n20:30 FX Fighter Kurumi-chan\n21:00 The World's Strongest Witch · Nachholen\n\nPasst?\n\nAbwesend: Rei (weg ab 20:00)",
+ "text": "<@&1093454380063260714>\n\nHeute stehen an:\n\n19:00 Magical Girl Raising Project\n19:30 Reincarnated as a Sword\n20:00 Ramparts of Ice\n20:30 FX Fighter Kurumi-chan\n21:00 The World's Strongest Witch · Nachholen\n\nPasst?\n\nAbwesend: Rei (da ab 19:30)",
  "shows": [
   {
    "time": "19:00",
@@ -30,5 +30,6 @@
    "planned": "21:00",
    "name": "The World's Strongest Witch · Nachholen"
   }
- ]
+ ],
+ "edited": "2026-12-10T17:44:25.735Z"
 }
