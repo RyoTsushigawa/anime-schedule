@@ -1700,9 +1700,9 @@
      "Nein",
      "Default",
      "Nein",
-     "Okinawa 3",
      "Nein",
-     "Okinawa 3",
+     "Nein",
+     "Nein",
      "Nein",
      "Nein",
      "Nein"
@@ -1713,9 +1713,9 @@
      "no",
      "default",
      "no",
-     "group",
      "no",
-     "group",
+     "no",
+     "no",
      "no",
      "no",
      "no"
@@ -3590,7 +3590,7 @@
  },
  "history": {
   "recordedSince": "2026-11-12T07:46:31Z",
-  "versions": 4,
+  "versions": 5,
   "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-12); davor ist nur der letzte Stand bekannt."
  },
  "changes": [
@@ -3642,6 +3642,23 @@
      "Sophie"
     ]
    }
+  },
+  {
+   "at": "2026-12-10T01:48:14Z",
+   "entries": [
+    {
+     "title": "Jyu-Oh Mujin DANDIVINE",
+     "person": "Terra",
+     "from": "Okinawa 3",
+     "to": "Nein"
+    },
+    {
+     "title": "Jyu-Oh Mujin DANDIVINE",
+     "person": "Quecks",
+     "from": "Okinawa 3",
+     "to": "Nein"
+    }
+   ]
   }
  ]
 }
