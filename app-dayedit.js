@@ -367,8 +367,7 @@ $('daySave').onclick = () => {
   let active = false,
     busy = false,
     selectedWeek = '',
-    selected = new Map(),
-    skipMode = false;
+    selected = new Map();
   const keepBox = bar.querySelector('[data-bulk-keep]'),
     preview = bar.querySelector('[data-bulk-preview]');
   // the list as it would be saved: the selected shows skipped this week
@@ -470,8 +469,7 @@ $('daySave').onclick = () => {
     const allowed = canMove() && view === 'week';
     // U: skipping is part of Edit: while Edit is on, every upcoming show has its own "Skip" button; the bar with
     // the preview and "Auswahl skippen" opens under the day strip once something is picked
-    const editing = !!$('moveButtons')?.checked || skipMode;
-    if (!allowed) skipMode = false;
+    const editing = !!$('moveButtons')?.checked;
     if (!allowed || !editing) {
       active = false;
       selected.clear();
@@ -612,7 +610,6 @@ $('daySave').onclick = () => {
       await saveMoves(next);
       active = false;
       selected.clear();
-      skipMode = false;
       notice(
         `${shows.length} Einträge diese Woche geskippt. ${keep ? 'Die übrigen Zeiten bleiben gleich.' : 'Spätere Slots rücken vor.'}`,
         true
@@ -623,7 +620,11 @@ $('daySave').onclick = () => {
         {
           after: () => {
             if (view !== 'week' || isoDay(weekStart(weekOffset)) !== week) return;
-            if (!$('moveButtons')?.checked) skipMode = true;
+            // the Skip buttons come with Edit, so the picks show again with Edit on
+            if ($('moveButtons') && !$('moveButtons').checked) {
+              $('moveButtons').checked = true;
+              $('moveButtons').dispatchEvent(new Event('change'));
+            }
             selectedWeek = week;
             selected = new Map(shows.map(s => [s.key, s]));
             keepBox.checked = keep;
