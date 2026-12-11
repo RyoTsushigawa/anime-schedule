@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-11T19:10:05.215Z",
+ "updated": "2026-12-11T19:30:11.168Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -553,5 +553,16 @@
   "Zuschauer im falschen Discord-Kanal",
   "Ein Zuschauer muss noch „nur kurz“ etwas erledigen",
   "Escanor"
+ ],
+ "delays": [
+  {
+   "id": "dgvyqwma",
+   "day": "2026-12-11",
+   "show": "tsuihousaretatenseijuukishiwagamechishikidemusousuru",
+   "title": "The Exiled Heavy Knight Knows How to Game the System",
+   "minutes": 30,
+   "reason": "Ein Truck-kun ist auf der Strecke liegen geblieben",
+   "at": "20:30"
+  }
  ]
 }
