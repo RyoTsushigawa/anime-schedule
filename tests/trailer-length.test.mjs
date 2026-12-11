@@ -26,3 +26,10 @@ test('U52: the trailer tool stores the length and fills it in for older picks',(
  assert.ok(tool.indexOf('const noLength')<tool.indexOf('await writeFile(STATE'),'lengths are filled before the state is saved');
  assert.match(source,/YouTube <\/span>Playlist'\+\(total\?' · '/);
 });
+test('AniList\'s trailer skips the search only with German or English subtitles',()=>{
+ const a=tool.indexOf("if (alTrailer && !show.channelPref)"),b=tool.indexOf("const found = await yt('search'",a);
+ assert.match(tool.slice(a,b),/hasSubs\(\{ channel: v\.snippet\.channelTitle, videoTitle: t, caption: v\.contentDetails\.caption === 'true' \}\)/);
+});
+test('a re-search without a result keeps the existing trailer',()=>{
+ assert.match(tool,/Object\.assign\(s, !next\.video && !next\.skip && s\.video \? \{ searched: next\.searched \} : next\)/);
+});

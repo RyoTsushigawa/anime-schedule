@@ -193,13 +193,15 @@ async function pick(show, start) {
   const titles = [show.romaji, show.english, al?.title?.romaji, al?.title?.english, ...(al?.synonyms || [])];
   const alTrailer = al?.trailer?.site === 'youtube' ? al.trailer.id : '';
   const name = al?.title?.english || show.english || al?.title?.romaji || show.romaji;
-  // AniList's own trailer is enough when it is clearly a full official trailer: no search needed
+  // AniList's own trailer is enough when it is clearly a full official trailer with subtitles: no search needed
   // (a video lookup costs 1 unit and doesn't count toward the daily search limit)
   if (alTrailer && !show.channelPref) {
     const [v] = (await videos([alTrailer])).filter(playable);
     const t = v?.snippet.title || '';
     if (v && !show.notSequel && SEQUEL_VIDEO.test(t)) return { anilist: al?.id || null, video: null, skip: 'sequel', videoTitle: t, searched: new Date().toISOString() };
-    if (v && score(v, titles, true, start) >= 9 && !/teaser|ティザー|特報|announcement/i.test(t))
+    // only with German or English subtitles: otherwise the weekly re-search would get this same video back every time
+    if (v && score(v, titles, true, start) >= 9 && !/teaser|ティザー|特報|announcement/i.test(t)
+      && hasSubs({ channel: v.snippet.channelTitle, videoTitle: t, caption: v.contentDetails.caption === 'true' }))
       return { anilist: al?.id || null, skip: null, video: v.id, videoTitle: t, seconds: seconds(v.contentDetails.duration), channel: v.snippet.channelTitle, caption: v.contentDetails.caption === 'true', via: 'anilist', searched: new Date().toISOString() };
   }
   const found = await yt('search', { part: 'snippet', type: 'video', maxResults: 10, q: `${name} ${show.channelPref || 'anime'} trailer`, relevanceLanguage: 'en' }, 100);
@@ -350,7 +352,11 @@ try { for (const tab of lists) {
         && (!s.video || /teaser|ティザー|特報|super ?teaser|announcement/i.test(s.videoTitle || '') || !hasSubs(s));
       if (!s.fixed && !s.notSequel && s.video && (SEQUEL_VIDEO.test(s.videoTitle || '') || SEQUEL_TITLE.test(`${s.romaji} ${s.english}`))) { Object.assign(s, { video: null, skip: 'sequel' }); log(`  ${s.english || s.romaji}: title or trailer names a later season or an arc, counted as a sequel now`); continue; }
       if ((s.searched && !again) || s.skip === 'carryover' || searchBlocked) continue;
-      try { Object.assign(s, await pick(s, tab.start)); }
+      try {
+        const next = await pick(s, tab.start);
+        // a re-search that finds nothing keeps the trailer the show already has, so it stays represented
+        Object.assign(s, !next.video && !next.skip && s.video ? { searched: next.searched } : next);
+      }
       catch (e) { if (!(e instanceof SearchQuota)) throw e; searchBlocked = e.message; log(`  ${e.message}; the remaining shows follow tomorrow.`); continue; }
       log(`  ${s.english || s.romaji}: ${s.skip === 'sequel' ? 'sequel, no trailer' : s.video ? `${s.videoTitle} · ${s.channel}${s.subs?.length ? ' · subs ' + s.subs.join('/') : ''}` : 'no trailer found'}`);
     }
