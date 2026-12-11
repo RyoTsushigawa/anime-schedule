@@ -2772,7 +2772,7 @@ function render(
       const others = [...(othersDays.get(DAY_TAGS[(date.getDay() + 6) % 7]) || [])],
         forOthers = hidden || others.length;
       const fullDate = `${dayName(date)}, ${germanDate(date)}`;
-      const heading = `<b>${esc(nearDayName(date) || dayName(date))}</b>, ${esc(germanDate(date))}`;
+      const heading = `<b>${esc(nearDayName(date) || dayName(date))}</b><span class="day-date">, ${esc(germanDate(date))}</span>`;
       const hasAutoPause = rows.some(r => !r.slot?.alone && r.pause && !r.skipped && !r.slot?.keepTime);
       const pauseOn = pauseShiftEnabled(isoDay(date));
       const pauseShiftButton = hasAutoPause
