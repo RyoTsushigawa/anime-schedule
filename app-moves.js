@@ -1245,25 +1245,30 @@ function focusMoveControl({ key, tag }, origin) {
     : [...document.querySelectorAll('#list [data-day-edit]')].find(b => b.closest('.day')?.dataset.moveDay === tag);
   (button || $('editSchedule'))?.focus();
 }
-async function placeByDrag(b, to) {
-  const key = norm(b.dataset.moveTitle),
-    thisWeek = isoDay(weekStart(weekOffset)),
+// others: the shows that move one slot on after it ({ title, fromTag, fromTime, to }), saved and undone together
+async function placeByDrag(b, to, others = []) {
+  const thisWeek = isoDay(weekStart(weekOffset)),
     before = moves;
   const week = editScope === 'week' ? thisWeek : '';
-  const home = to.tag === b.dataset.fromTag && to.time === clockOf(b.dataset.fromTime);
-  const was = week ? moves.find(m => m.show === key && m.week === thisWeek) : null;
-  const double = !!(was?.double || was?.long);
-  let next = moves.filter(m => !(m.show === key && (m.week === week || (!week && m.week === thisWeek))));
-  if (!home || double || (week && next.some(m => m.show === key && !m.week)))
-    next = next.concat({
-      show: key,
-      title: b.dataset.moveTitle,
-      tag: to.tag,
-      time: to.time,
-      week,
-      ...(was?.double && { double: true }),
-      ...(was?.long && { long: true })
-    });
+  let next = moves;
+  const self = { title: b.dataset.moveTitle, fromTag: b.dataset.fromTag, fromTime: b.dataset.fromTime, to };
+  for (const { title, fromTag, fromTime, to: place } of [self, ...others]) {
+    const key = norm(title);
+    const home = place.tag === fromTag && place.time === clockOf(fromTime);
+    const was = week ? next.find(m => m.show === key && m.week === thisWeek) : null;
+    const double = !!(was?.double || was?.long);
+    next = next.filter(m => !(m.show === key && (m.week === week || (!week && m.week === thisWeek))));
+    if (!home || double || (week && next.some(m => m.show === key && !m.week)))
+      next = next.concat({
+        show: key,
+        title,
+        tag: place.tag,
+        time: place.time,
+        week,
+        ...(was?.double && { double: true }),
+        ...(was?.long && { long: true })
+      });
+  }
   try {
     await saveMoves(next);
   } catch (e) {
@@ -1271,11 +1276,12 @@ async function placeByDrag(b, to) {
     return;
   }
   notice(
-    `${b.dataset.moveName}: ${slotLabel(to)}${to.parallel ? ' (daneben)' : ''}, ${week ? 'diese Woche' : 'ab jetzt'}.`,
+    `${b.dataset.moveName}: ${slotLabel(to)}${to.parallel ? ' (daneben)' : ''}, ${week ? 'diese Woche' : 'ab jetzt'}.` +
+      (others.length ? ` ${others.length === 1 ? '1 Serie rückt' : others.length + ' Serien rücken'} einen Slot weiter.` : ''),
     true
   );
   movesUndo = before;
-  lastMoveFocus = { key };
+  lastMoveFocus = { key: norm(b.dataset.moveTitle) };
   load(true);
 }
 // movesUndo: the whole list before, or a function that undoes only its own entries on the newest list
