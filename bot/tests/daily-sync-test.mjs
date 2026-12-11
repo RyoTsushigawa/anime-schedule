@@ -74,7 +74,7 @@ test('formatTodayMessage renders live shows, active delays, absences and skips',
     source: 'daily-post'
   });
   assert.match(msg, /\*\*19:00\*\* Blue Box/);
-  assert.match(msg, /\+15 Min\. ab 20:00 \(Ao Ashi · Essen\)/);
+  assert.match(msg, /\+15 Min\. ab Ao Ashi \(Slot 20:00\) · Essen/);
   assert.match(msg, /Abwesend:\*\* Rei, Marius \(bis 21:00\)/);
   assert.match(msg, /Fällt aus:\*\*\nHorror Collector – Skip/);
 });

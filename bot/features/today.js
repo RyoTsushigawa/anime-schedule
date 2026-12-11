@@ -46,7 +46,7 @@ export function formatTodayMessage({ key, shows, delays, absent, skipped, source
 	}
 	if (delays.length) {
 		const delayLines = delays.map(d =>
-			`• +${d.minutes} Min.${d.at ? ` ab ${d.at}` : ''} (${d.title}${d.reason ? ` · ${d.reason}` : ''})`
+			`• +${d.minutes} Min. ab ${d.title}${d.at ? ` (Slot ${d.at})` : ''}${d.reason ? ` · ${d.reason}` : ''}`
 		);
 		lines.push('', `⏰ **Verspätungen:**\n${delayLines.join('\n')}`);
 	}
