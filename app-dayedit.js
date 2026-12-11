@@ -80,22 +80,24 @@ const clockOf = time => {
   const hm = parseTime(time);
   return hm ? `${String(hm[0]).padStart(2, '0')}:${String(hm[1]).padStart(2, '0')}` : '';
 };
-function weekShows() {
+// built from the whole group's plan, not the DOM, so a solo view still edits everyone's day
+function weekShows(days) {
   const shows = new Map();
-  for (const b of document.querySelectorAll('#list .move')) {
-    const key = norm(b.dataset.moveTitle);
-    if (!shows.has(key))
-      shows.set(key, {
-        key,
-        title: b.dataset.moveTitle,
-        name: b.dataset.moveName,
-        tag: b.dataset.tag,
-        time: clockOf(b.dataset.time),
-        fromTag: b.dataset.fromTag,
-        fromTime: clockOf(b.dataset.fromTime),
-        skip: !!b.dataset.skip,
-        keepTime: !!b.dataset.keepTime
-      });
+  for (const r of days.flatMap(d => d.rows)) {
+    const key = norm(r.show?.romaji || r.show?.english || '');
+    if (!key || r.extra || !r.slot || shows.has(key)) continue;
+    const from = r.slot.from || r.slot;
+    shows.set(key, {
+      key,
+      title: r.show.romaji || r.show.english,
+      name: r.show.english || r.show.romaji,
+      tag: r.slot.tag || '',
+      time: clockOf(r.slot.time || ''),
+      fromTag: from.tag || '',
+      fromTime: clockOf(from.time || ''),
+      skip: !!r.slot.skip,
+      keepTime: !!r.slot.keepTime
+    });
   }
   return [...shows.values()];
 }
@@ -110,8 +112,11 @@ $('list').addEventListener('click', e => {
   const b = e.target.closest('[data-day-edit]');
   if (!b || !canMove()) return;
   const section = b.closest('.day');
-  const all = weekShows();
-  const keys = new Set([...section.querySelectorAll('.move:not([data-extra])')].map(m => norm(m.dataset.moveTitle)));
+  const days = render(...lastWeekRender, true);
+  const all = weekShows(days);
+  const keys = new Set(
+    (days.find(d => isoDay(d.date) === section.dataset.date)?.rows || []).map(r => norm(r.show?.romaji || r.show?.english || ''))
+  );
   const order = s => {
     const hm = parseTime(s.time);
     return hm ? (hm[0] < NIGHT_UNTIL ? hm[0] + 24 : hm[0]) * 60 + hm[1] : Infinity;
