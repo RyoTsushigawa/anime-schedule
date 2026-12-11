@@ -1,35 +1,39 @@
 {
- "date": "2026-12-10",
- "id": "1580494292806275105",
+ "date": "2026-12-11",
+ "id": "1580856675714465944",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454380063260714>\n\nHeute stehen an:\n\n19:00 Magical Girl Raising Project\n19:30 Reincarnated as a Sword\n20:00 Ramparts of Ice\n20:30 FX Fighter Kurumi-chan\n21:00 The World's Strongest Witch · Nachholen\n\nPasst?\n\nAbwesend: Rei (da ab 19:30)",
+ "text": "<@&1093454416016842833>\n\nHeute stehen an:\n\n19:00 Sasaki & Peeps\n19:30 Exciled Heavy Goat Hands\n20:00 Firefly Wedding\n20:30 Apotheke / Tougen Anki\n21:00 Welsh & Shedar\n21:30 Excuse my little Bro\n\nPasst?\n\nFällt aus:\nCertain Dark Side's Item – Pause",
  "shows": [
   {
    "time": "19:00",
-   "planned": "19:00",
-   "name": "Magical Girl Raising Project"
+   "planned": "19:30",
+   "name": "Sasaki & Peeps"
   },
   {
    "time": "19:30",
-   "planned": "19:30",
-   "name": "Reincarnated as a Sword"
+   "planned": "20:00",
+   "name": "Exciled Heavy Goat Hands"
   },
   {
    "time": "20:00",
-   "planned": "20:00",
-   "name": "Ramparts of Ice"
+   "planned": "20:30",
+   "name": "Firefly Wedding"
   },
   {
    "time": "20:30",
-   "planned": "20:30",
-   "name": "FX Fighter Kurumi-chan"
+   "planned": "21:00",
+   "name": "Apotheke / Tougen Anki"
   },
   {
    "time": "21:00",
-   "planned": "21:00",
-   "name": "The World's Strongest Witch · Nachholen"
+   "planned": "21:30",
+   "name": "Welsh & Shedar"
+  },
+  {
+   "time": "21:30",
+   "planned": "22:00",
+   "name": "Excuse my little Bro"
   }
- ],
- "edited": "2026-12-10T17:44:25.735Z"
+ ]
 }
