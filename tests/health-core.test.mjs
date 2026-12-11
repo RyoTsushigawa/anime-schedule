@@ -89,6 +89,9 @@ test('data files: the LiveChart status also counts the PC run\'s stamp, and the 
   const catalog = { generated: at(20), seasons: { 'fall-2026': [], 'winter-2027': [{ wo: 'C', woChecked: at(3) }, {}] } };
   const s = HealthCore.dataState(wo, HealthCore.dataInput(wo, catalog), NOW);
   assert.match(s.text, /^winter 2027: 1\/2 mit genutztem Dienst · 0 ohne · 1 ungeprüft/);
+  // short-form anime don't count: an unchecked short is no warning
+  const shorts = { generated: at(20), seasons: { 'winter-2027': [{ wo: 'C', woChecked: at(3) }, { short: true }] } };
+  assert.match(HealthCore.dataState(wo, HealthCore.dataInput(wo, shorts), NOW).text, /^winter 2027: 1\/1 mit genutztem Dienst · 0 ohne · 0 ungeprüft/);
   // the PC run checked both, seasons.json lost one: says "fehlen", not "ungeprüft"
   const pc = { pcRefresh: { upcomingSeason: { key: 'winter-2027', shows: 2, checked: 2 } } };
   const lost = HealthCore.dataState(wo, HealthCore.dataInput(wo, catalog, pc), NOW);
