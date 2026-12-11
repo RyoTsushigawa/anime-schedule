@@ -1324,7 +1324,9 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
 @media (max-width: 560px) {
  .day h2 .away-note { order: 10; flex-basis: 100%; white-space: normal; margin-top: -4px; }
  /* lines of their own (absences) or at the end of the date line: no "·" in front */
- .day h2 :is(.away-note, .day-none) > .sep { display: none; }}
+ .day h2 :is(.away-note, .day-none) > .sep { display: none; }
+ /* today: the date is in the day strip, so Verspätung, Alle gesehen and ⋯ fit on the heading line */
+ .day h2[aria-current=date] .day-date { display: none; }}
 
 /* finished a show: the score dialog also offers a Troddl review (opens the writer with the show picked) */
 .score-troddl { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 4px; color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: none; }
