@@ -35,3 +35,11 @@ test('the workflows listen to the signals the helper sends', () => {
   assert.match(on('discord-daily.yml'), /types: \[discord-daily, discord-daily-rehearsal\]/);
   assert.match(on('daily-status.yml'), /types: \[discord-daily, livechart-status\]/);
 });
+
+test('the Discord line says only how many minutes, no show or time', () => {
+  const src = readFileSync(new URL('../workers/schedule-delays/index.js', import.meta.url), 'utf8');
+  const a = src.indexOf('const berlinDay = ()'), b = src.indexOf('// Posts one line');
+  const line = Function(src.slice(a, b) + '\nreturn discordLine;')();
+  assert.equal(line({ day: '2020-01-01', at: '20:30', minutes: 30, title: 'Heavy Knight' }, false, null).replace(/ \(.*?\)/, ''),
+    '⏰ Verspätung: **30 Minuten**. Wir bitten um Entschuldigung.');
+});

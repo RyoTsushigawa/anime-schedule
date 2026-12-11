@@ -44,11 +44,11 @@ export function formatTodayMessage({ key, shows, delays, absent, skipped, source
 	} else {
 		lines.push('', '*Heute steht nichts an.*');
 	}
+	// the times above already include the delays; only how much later, and why
 	if (delays.length) {
-		const delayLines = delays.map(d =>
-			`• +${d.minutes} Min.${d.at ? ` ab ${d.at}` : ''} (${d.title}${d.reason ? ` · ${d.reason}` : ''})`
-		);
-		lines.push('', `⏰ **Verspätungen:**\n${delayLines.join('\n')}`);
+		const total = delays.reduce((sum, d) => sum + (Number(d.minutes) || 0), 0);
+		const why = [...new Set(delays.map(d => d.reason).filter(Boolean))].join(', ');
+		lines.push('', `⏰ **Verspätung:** +${total} Min. (Zeiten oben schon angepasst)${why ? ` · ${why}` : ''}`);
 	}
 	if (absent) lines.push('', `🙋 **Abwesend:** ${absent}`);
 	if (skipped.length) lines.push('', `⏭️ **Fällt aus:**\n${skipped.join('\n')}`);

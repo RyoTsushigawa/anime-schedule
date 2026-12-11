@@ -89,9 +89,9 @@ const handlers = {
 		const entry = newDelay(todayKey(), show, minutes, reason);
 		try {
 			setFile(await send({ add: entry }));
-			const shownAt = show.displayTime && show.displayTime !== show.time ? `${show.displayTime} (geplant ${show.time})` : show.time;
+			// no "ab 20:30": it read like the new start time
 			await interaction.editReply({
-				content: `⏰ **+${minutes} Min.** ab ${shownAt} ${show.name} gespeichert · *${reason}*${rememberedNote}`,
+				content: `⏰ Verspätung gespeichert: **${minutes} Minuten** ab ${show.name} · *${reason}*${rememberedNote}`,
 				components: undoRow(entry.id),
 				allowedMentions: { parse: [] }
 			});
@@ -117,7 +117,7 @@ const handlers = {
 		const list = allDelaysOn(todayKey());
 		if (!list.length) return interaction.editReply({ content: 'Heute sind keine Verspätungen eingetragen.', allowedMentions: { parse: [] } });
 		const total = list.reduce((sum, d) => sum + (d.minutes || 0), 0);
-		const lines = list.map(d => `• **+${d.minutes} Min.**${d.at ? ` ab ${d.at}` : ''} ${d.title}${d.reason ? ` · *${d.reason}*` : ''}`);
+		const lines = list.map(d => `• **+${d.minutes} Min.** ab ${d.title}${d.at ? ` (Slot ${d.at})` : ''}${d.reason ? ` · *${d.reason}*` : ''}`);
 		await interaction.editReply({
 			content: `⏰ **Heutige Verspätungen** (gesamt max. +${total} Min.)\n${lines.join('\n')}`,
 			allowedMentions: { parse: [] }
