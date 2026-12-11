@@ -352,7 +352,11 @@ try { for (const tab of lists) {
         && (!s.video || /teaser|ティザー|特報|super ?teaser|announcement/i.test(s.videoTitle || '') || !hasSubs(s));
       if (!s.fixed && !s.notSequel && s.video && (SEQUEL_VIDEO.test(s.videoTitle || '') || SEQUEL_TITLE.test(`${s.romaji} ${s.english}`))) { Object.assign(s, { video: null, skip: 'sequel' }); log(`  ${s.english || s.romaji}: title or trailer names a later season or an arc, counted as a sequel now`); continue; }
       if ((s.searched && !again) || s.skip === 'carryover' || searchBlocked) continue;
-      try { Object.assign(s, await pick(s, tab.start)); }
+      try {
+        const next = await pick(s, tab.start);
+        // a re-search that finds nothing keeps the trailer the show already has, so it stays represented
+        Object.assign(s, !next.video && !next.skip && s.video ? { searched: next.searched } : next);
+      }
       catch (e) { if (!(e instanceof SearchQuota)) throw e; searchBlocked = e.message; log(`  ${e.message}; the remaining shows follow tomorrow.`); continue; }
       log(`  ${s.english || s.romaji}: ${s.skip === 'sequel' ? 'sequel, no trailer' : s.video ? `${s.videoTitle} · ${s.channel}${s.subs?.length ? ' · subs ' + s.subs.join('/') : ''}` : 'no trailer found'}`);
     }

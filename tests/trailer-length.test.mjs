@@ -30,3 +30,6 @@ test('AniList\'s trailer skips the search only with German or English subtitles'
  const a=tool.indexOf("if (alTrailer && !show.channelPref)"),b=tool.indexOf("const found = await yt('search'",a);
  assert.match(tool.slice(a,b),/hasSubs\(\{ channel: v\.snippet\.channelTitle, videoTitle: t, caption: v\.contentDetails\.caption === 'true' \}\)/);
 });
+test('a re-search without a result keeps the existing trailer',()=>{
+ assert.match(tool,/Object\.assign\(s, !next\.video && !next\.skip && s\.video \? \{ searched: next\.searched \} : next\)/);
+});
