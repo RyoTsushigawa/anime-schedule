@@ -30,7 +30,7 @@ const kv=()=>{
 const season='Winter 2027';
 const env=(now)=>{
  const e={SITE_ORIGIN:origin,SITE_URL:base,AWARDS:kv(),TEST_NOW:Date.parse(now)};
- bindLedger(e);
+ e.ledgerRecords=bindLedger(e).records;
  return e;
 };
 const call=async(e,kind,body,who='Terra',asMe=false)=>{
@@ -122,7 +122,7 @@ test('draft: closed after the last lock; sequels, leftovers and unknown anime ar
 });
 test('draft: teams saved in the first-come draft become the start of the list',async()=>{
  const e=env('2026-12-02T12:00:00Z');
- await e.AWARDS.put('club:draft:'+season,JSON.stringify({entries:{Terra:[22,33]},updated:'2026-11-25T10:00:00Z'}));
+ e.ledgerRecords.set('club:draft:'+season,JSON.stringify({entries:{Terra:[22,33]},updated:'2026-11-25T10:00:00Z'}));
  assert.deepEqual((await call(e,'draft',null,'Terra',true)).body.mine.list,[22,33]);
  e.TEST_NOW=lock(1)+60000;
  assert.deepEqual((await call(e,'draft')).body.teams.Terra,[22]);
