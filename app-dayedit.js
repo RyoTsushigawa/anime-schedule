@@ -222,6 +222,20 @@ function pickSuggest(i) {
   t.setSelectionRange(end, end);
   closeSuggest();
 }
+// "Alle Zeiten − / + 30 min": every time in the list one slot earlier or later (past midnight wraps)
+const shiftDayTimes = (text, slots) =>
+  text.replace(/^(\s*)(\d{1,2}[:.]\d{2})(?=\s)/gm, (all, lead, time) => {
+    const hm = parseTime(time);
+    if (!hm) return all;
+    const n = (((hm[0] * 60 + hm[1] + slots * SLOT_MINUTES) % 1440) + 1440) % 1440;
+    return `${lead}${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+  });
+for (const b of document.querySelectorAll('[data-day-shift]'))
+  b.onclick = () => {
+    $('dayText').value = shiftDayTimes($('dayText').value, Number(b.dataset.dayShift));
+    $('dayText').dispatchEvent(new Event('input'));
+    closeSuggest();
+  };
 $('dayText').addEventListener('input', updateSuggest);
 $('dayText').addEventListener('click', updateSuggest);
 $('dayText').addEventListener('keydown', e => {

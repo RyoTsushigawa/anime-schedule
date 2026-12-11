@@ -40,7 +40,7 @@ return element?.closest?.('#list .row')?.querySelector('button.move:not([data-ex
 }
 function clean(suppress = false) {
 clearTimeout(holdTimer); holdTimer = null; cardTouch = null; unbindCardTouch();
-ghost.remove(); ghostAt = '';
+ghost.remove(); ghostAt = ''; markShift();
 document.querySelectorAll('.drop-day,.drop-slot,.drop-before,.drop-after,.move-dragging').forEach(el=>el.classList.remove('drop-day','drop-slot','drop-before','drop-after','move-dragging'));
 document.body.classList.remove('dnd-moving'); hint.hidden = true;
 source = null; target = null; touch = null;
@@ -48,13 +48,44 @@ if (suppress) { document.body.dataset.suppressMoveClick = '1'; setTimeout(()=>de
 }
 function begin(button) {
 if (!allowed() || button.disabled || !button.isConnected) return false;
-source = button; dragWeek = weekOffset;
+source = button; dragWeek = weekOffset; planDays = null;
 button.closest('.row')?.classList.add('move-dragging');
 document.body.classList.add('dnd-moving');
 return true;
 }
 const minutes = row => { const hm = parseTime(row?.dataset.watchTime); return hm ? (hm[0] < NIGHT_UNTIL ? hm[0]+24 : hm[0])*60+hm[1] : null; };
 const clock = n => n === null || n < 0 || n >= 30*60 ? '' : `${String(Math.floor(n/60)%24).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
+const slots = row => (Number(row?.dataset.len) || 1) * SLOT_MINUTES;
+// the whole group's plan for the dragged week (also the shows a solo view hides), read once per drag
+let planDays = null;
+function planRows(day) {
+planDays ||= render(...lastWeekRender, true);
+return (planDays.find(d => isoDay(d.date) === day.dataset.date)?.rows || [])
+.filter(r => r.show && !r.extra && !r.pause && !r.skipped && Number.isFinite(r.watchAt))
+.map(r => ({ key: norm(r.show.romaji || r.show.english), title: r.show.romaji || r.show.english, from: r.slot?.from || r.slot || {},
+at: minutes({ dataset: { watchTime: clockHM.format(new Date(r.watchAt)) } }), len: (r.episodes?.length > 1 || r.long ? 2 : 1) * SLOT_MINUTES }));
+}
+// the shows from `at` on that would overlap move one after another until a free slot takes up the push
+function pushed(day, at, length) {
+const out = [], items = planRows(day).filter(x => x.key !== norm(source.dataset.moveTitle) && x.at !== null);
+let next = at + length;
+for (const time of [...new Set(items.map(x => x.at))].filter(t => t >= at).sort((a, b) => a - b)) {
+if (time >= next) break;
+const group = items.filter(x => x.at === time);
+for (const x of group) out.push({ title: x.title, fromTag: x.from.tag || '', fromTime: x.from.time || '', time: clock(next) });
+next += Math.max(SLOT_MINUTES, ...group.map(x => x.len));
+}
+return out;
+}
+function markShift(to) {
+for (const t of document.querySelectorAll('#list .time[data-drop-was]')) { t.innerHTML = t.dataset.dropWas; delete t.dataset.dropWas; }
+for (const {title, time} of to?.shift || []) {
+const t = [...to.day.querySelectorAll('.row')].find(r => norm(r.querySelector('button.move:not([data-extra])')?.dataset.moveTitle || '') === norm(title))?.querySelector('.time');
+if (!t) continue;
+t.dataset.dropWas = t.innerHTML;
+t.innerHTML = `<s>${esc(t.closest('.row').dataset.watchTime)}</s> ${esc(time)}`;
+}
+}
 const between = (a, b, before) => a === null && b === null ? 19*60 : before ? (b ?? a+60)-30 : (a ?? b+60)+30;
 function destination(element, y) {
 const day = element?.closest?.('#list .day[data-move-day]');
@@ -66,10 +97,11 @@ if (row?.contains(source)) return null;
 if (row) {
 const box = row.getBoundingClientRect(), f = box.height && y !== undefined ? (y-box.top)/box.height : .5;
 if (f > .25 && f < .75) return {day,row,tag,time:row.dataset.watchTime,parallel:true,mark:'drop-slot'};
-const i = rows.indexOf(row), before = f <= .25;
-const at = before ? between(minutes(rows[i-1]), minutes(row), true) : between(minutes(row), minutes(rows[i+1]), false);
-const time = clock(at), shared = rows.some(r => minutes(r) === at);
-return {day,row,tag,time,parallel:shared,mark:before ? 'drop-before' : 'drop-after'};
+const before = f <= .25, here = minutes(row);
+if (here === null) return {day,row,tag,time:'',parallel:false,mark:before ? 'drop-before' : 'drop-after'};
+// before a show: its slot; after it: the slot after it (a shared slot counts as one, its longest show decides)
+const at = before ? here : here + Math.max(slots(row), ...planRows(day).filter(x => x.at === here).map(x => x.len));
+return {day,row,tag,time:clock(at),parallel:false,mark:before ? 'drop-before' : 'drop-after',shift:pushed(day, at, slots(source.closest('.row')))};
 }
 const times = rows.map(minutes).filter(n=>n!==null);
 return {day,row:null,tag,time:clock(between(times.length ? Math.max(...times) : null, null, false)),parallel:false,mark:'drop-day'};
@@ -80,12 +112,14 @@ document.querySelectorAll('.drop-day,.drop-slot,.drop-before,.drop-after').forEa
 target = destination(element, y);
 if (target?.mark === 'drop-slot') target.row.classList.add('drop-slot');
 placeGhost(target);
+markShift(target);
 }
 function drop() {
 const button = source, to = target;
 const valid = allowed() && weekOffset === dragWeek && button?.isConnected && to?.day.isConnected;
 clean(true);
-if (valid && button && to) placeByDrag(button,{tag:to.tag,time:to.time,parallel:to.parallel});
+if (valid && button && to) placeByDrag(button,{tag:to.tag,time:to.time,parallel:to.parallel},
+(to.shift || []).map(({title, fromTag, fromTime, time}) => ({title, fromTag, fromTime, to: {tag: to.tag, time}})));
 }
 $('list').addEventListener('dragstart',event=>{
 const button = cardSource(event.target);

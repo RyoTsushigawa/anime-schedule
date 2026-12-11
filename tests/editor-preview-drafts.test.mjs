@@ -92,3 +92,15 @@ test('day editor lists the whole group plan in a solo view',async()=>{
   assert.equal(p.$('dayText').value,'Beta EN\n');
  }finally{p.close();}
 });
+test('day editor: "Alle Zeiten" moves every time one slot, past midnight too',async()=>{
+ const p=await open();
+ try{
+  await p.click(p.document.querySelector('.day[data-date="2026-10-28"] [data-day-edit]'));
+  input(p,'dayText','20:00 Alpha EN\n23:30 Gamma EN\nBeta EN\n');
+  await p.click(p.document.querySelector('[data-day-shift="1"]'));
+  assert.equal(p.$('dayText').value,'20:30 Alpha EN\n00:00 Gamma EN\nBeta EN\n');
+  await p.click(p.document.querySelector('[data-day-shift="-1"]'));
+  await p.click(p.document.querySelector('[data-day-shift="-1"]'));
+  assert.equal(p.$('dayText').value,'19:30 Alpha EN\n23:00 Gamma EN\nBeta EN\n');
+ }finally{p.close();}
+});
