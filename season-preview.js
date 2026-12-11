@@ -193,6 +193,11 @@ function withoutCarryovers(items,previous,tab,priorTab){
   return !catalogIds(tab,item).some(id=>oldIds.has(id));
  });
 }
+// a show that started more than a month before the season (Startdatum) runs on from an earlier season
+function runsOn(tab,start){
+ const m=tab?.name.match(PV_SEASONS);
+ return !!(m&&start&&start<new Date(+m[2],PV_MONTHS[m[1].toLowerCase()],1)-30*864e5);
+}
 async function prepareShows(tab){
  const oldTab=previousTab(tab);
  const [items,previous]=await Promise.all([
@@ -203,12 +208,13 @@ async function prepareShows(tab){
   }):Promise.resolve(null)
  ]);
  // without the previous season's list nothing is hidden: that isn't proof a show is new or old
- const eligible=previous?withoutCarryovers(items,previous,tab,oldTab):items;
+ const fresh=items.filter(item=>!runsOn(tab,item.start));
+ const eligible=previous?withoutCarryovers(fresh,previous,tab,oldTab):fresh;
  const excluded=items.length-eligible.length;
  if(previous)checkedNewTitles.set(tab.gid,new Set(eligible.map(item=>item.key)));
  else checkedNewTitles.delete(tab.gid);
  carryoverNotice=previous===null?'vorherige Season nicht abgeglichen':
-  excluded?excluded+' aus '+oldTab.name+' ausgeblendet':'';
+  excluded?excluded+' weiterlaufende ausgeblendet':'';
  return eligible.map((show,i)=>({...show,order:i+1}));
 }
 function detailsFor(show){

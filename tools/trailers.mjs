@@ -64,7 +64,7 @@ const SEQUEL_VIDEO = /\b(?:season\s*[2-9]\d*|[2-9]\d*(?:nd|rd|th)\s+season|cour\
 async function listShows(gid) {
   const res = await fetch(`${SHEET}/export?format=csv&gid=${gid}`);
   if (!res.ok) throw new Error('Google Sheet answered ' + res.status);
-  return sheetFromRows(parseCsv(await res.text())).shows.filter(s => !s.hidden).map(s => ({ romaji: s.romaji, english: s.english }));
+  return sheetFromRows(parseCsv(await res.text())).shows.filter(s => !s.hidden).map(s => ({ romaji: s.romaji, english: s.english, start: s.start }));
 }
 
 // ---- YouTube
@@ -328,10 +328,13 @@ try { for (const tab of lists) {
   const prev = previousList(tab);
   const before = prev ? new Set((await listShows(prev.gid)).flatMap(s => [s.romaji, s.english]).filter(Boolean).map(norm)) : null;
   for (const s of season.shows) {
-    if (before && [s.romaji, s.english].filter(Boolean).some(t => before.has(norm(t)))) Object.assign(s, { video: null, skip: 'carryover' });
+    // also a show that started more than a month before the season (Startdatum, DD.MM.YYYY): it runs on from an earlier season
+    const d = String(s.start || '').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/), started = d ? new Date(+d[3], d[2] - 1, +d[1]).getTime() : NaN;
+    delete s.start;
+    if ((before && [s.romaji, s.english].filter(Boolean).some(t => before.has(norm(t)))) || started < tab.start - 30 * DAY) Object.assign(s, { video: null, skip: 'carryover' });
     else if (s.skip === 'carryover') { delete s.skip; delete s.searched; }
   }
-  log(`${tab.name}: ${season.shows.length} shows in the list${prev ? `, ${season.shows.filter(s => s.skip === 'carryover').length} already in ${prev.name}` : ' (no previous list to compare)'}.`);
+  log(`${tab.name}: ${season.shows.length} shows in the list${prev ? `, ${season.shows.filter(s => s.skip === 'carryover').length} running on (in ${prev.name} or started over a month earlier)` : ' (no previous list to compare)'}.`);
   try {
     for (const s of season.shows) {
       const key = norm(s.romaji || s.english);
