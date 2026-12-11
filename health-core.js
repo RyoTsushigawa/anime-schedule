@@ -72,17 +72,19 @@ const HealthCore = (() => {
       if (!next || !Array.isArray(next.shows))
         return { id: entry.id, group: 'data', name: entry.name, level: 'warn', text: 'Nächste Season nicht im Katalog', why: entry.why };
       const limit = 35 * 24 * H, supported = new Set(['C', 'N', 'AM', 'D+', 'Y', 'H']);
-      const checked = next.shows.filter(s => {
+      const isChecked = s => {
         const t = Date.parse(s.woChecked || '');
         return Number.isFinite(t) && t <= now + 5 * 60000 && now - t <= limit;
-      });
+      };
+      // short-form anime never go into the plan, so they don't count here
+      const shows = next.shows.filter(s => !s.short), checked = shows.filter(isChecked);
       const withService = checked.filter(s => supported.has(String(s.wo || '').trim())).length;
-      const noService = checked.length - withService, unchecked = next.shows.length - checked.length;
+      const noService = checked.length - withService, unchecked = shows.length - checked.length;
       const latest = Math.max(0, ...checked.map(s => Date.parse(s.woChecked || '')).filter(Number.isFinite));
       const level = unchecked ? 'warn' : 'ok';
       // the PC run checked more than seasons.json still has: lost when saving, not waiting for the PC
-      const pc = stamp?.pcRefresh?.upcomingSeason, lost = unchecked && pc?.key === next.key && pc.checked > checked.length;
-      const text = next.key.replace('-', ' ') + ': ' + withService + '/' + next.shows.length + ' mit genutztem Dienst · '
+      const pc = stamp?.pcRefresh?.upcomingSeason, lost = unchecked && pc?.key === next.key && pc.checked > next.shows.filter(isChecked).length;
+      const text = next.key.replace('-', ' ') + ': ' + withService + '/' + shows.length + ' mit genutztem Dienst · '
         + noService + ' ohne · ' + unchecked + (lost ? ' fehlen (der PC-Lauf hatte ' + pc.checked + ' geprüft)' : ' ungeprüft')
         + (latest ? ' · zuletzt geprüft ' + ago(latest, now) : '');
       const why = lost ? 'Die Anbieter wurden vom PC-Lauf geprüft, fehlen aber in seasons.json: beim Speichern verloren gegangen, nicht ungeprüft. Der nächste PC-Lauf schreibt sie wieder.' : entry.why;
