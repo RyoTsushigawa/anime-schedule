@@ -19,7 +19,7 @@ const { addCovers } = await import('./season-covers.mjs').catch(() => {
   console.log('Covers: season-covers.mjs is missing here; keeping the covers already known');
   return { addCovers: async (cards, old = {}) => { for (const c of cards) if (old[c.list.livechartId]) c.list.cover = old[c.list.livechartId]; } };
 });
-import { parseSeason, parseStreams, parseSchedules, parseHeadlines, parseTimetableNotes, norm, titleScore, searchVariants, pickCard, parseYouTube, episodeStem, newestEpisode } from './livechart-pages.mjs';
+import { parseSeason, firstPremieres, parseStreams, parseSchedules, parseHeadlines, parseTimetableNotes, norm, titleScore, searchVariants, pickCard, parseYouTube, episodeStem, newestEpisode } from './livechart-pages.mjs';
 
 const SHEET = 'https://docs.google.com/spreadsheets/d/1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
 const FALLBACK_TAB = { name: 'Guckplan Herbst 2026', gid: '488548700' };
@@ -179,6 +179,7 @@ async function writeSeasons(bySeason) {
       lists[season] = cards.map(c => c.list);
     }
   }
+  firstPremieres(lists);
   await writeFile(SEASONS_OUT, JSON.stringify({ generated: new Date().toISOString(), seasons: lists }) + '\n');
   console.log(`Wrote ${Object.keys(bySeason).join(', ')} to seasons.json`);
 }

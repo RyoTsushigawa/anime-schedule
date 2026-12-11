@@ -83,6 +83,18 @@ export function parseSeason(html) {
 // A show's streams (/anime/1/streams), for the visitor's region: each with its service name and
 // link, plus `extra` when LiveChart notes an add-on subscription (e.g. Prime Video titles that
 // need the "aniverse" channel).
+// A show that runs on into the next season is listed there again, often with that season's first day as its
+// premiere (Devils' Crest: 1 Jan 2027 instead of 6 Nov 2026). Every listing gets the earliest real date.
+export function firstPremieres(lists) {
+  const first = {};
+  for (const e of Object.values(lists).flat())
+    if (e?.livechartId && e.precision >= 3 && e.premiere && !(first[e.livechartId]?.premiere <= e.premiere)) first[e.livechartId] = e;
+  for (const e of Object.values(lists).flat()) {
+    const f = first[e?.livechartId];
+    if (f && f.premiere < e.premiere) Object.assign(e, { premiere: f.premiere, precision: f.precision, rough: f.rough || '' });
+  }
+  return lists;
+}
 export function parseStreams(html) {
   const out = [];
   for (const [item] of html.matchAll(/<div class="lc-stream-list-item[\s\S]*?(?=<div class="lc-stream-list-item|\/edit"|$)/g)) {
