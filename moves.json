@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-11T20:20:57.727Z",
+ "updated": "2026-12-11T20:21:18.329Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -30,13 +30,6 @@
    "week": ""
   },
   {
-   "show": "uchinootoutodomogasumimasen",
-   "title": "Uchi no Otouto-domo ga Sumimasen",
-   "tag": "Fr.",
-   "time": "22:00",
-   "week": ""
-  },
-  {
    "show": "sasakitopiichanseason2",
    "title": "Sasaki to Pii-chan Season 2",
    "tag": "Fr.",
@@ -60,13 +53,6 @@
   {
    "show": "kusuriyanohitorigotoseason3",
    "title": "Kusuriya no Hitorigoto 3rd Season",
-   "tag": "Fr.",
-   "time": "21:00",
-   "week": ""
-  },
-  {
-   "show": "tougenankinikkokegonnotakihen",
-   "title": "TOUGEN ANKI ~Nikko Kegon no Taki-hen~",
    "tag": "Fr.",
    "time": "21:00",
    "week": ""
@@ -242,24 +228,10 @@
    "week": "2026-12-07"
   },
   {
-   "show": "tougenankinikkokegonnotakihen",
-   "title": "TOUGEN ANKI ~Nikko Kegon no Taki-hen~",
-   "tag": "Fr.",
-   "time": "22:30",
-   "week": "2026-12-07"
-  },
-  {
    "show": "aokidenshouwelshshedar",
    "title": "Aoki Denshou: Welsh & Shedar",
    "tag": "Fr.",
    "time": "21:30",
-   "week": "2026-12-07"
-  },
-  {
-   "show": "uchinootoutodomogasumimasen",
-   "title": "Uchi no Otouto-domo ga Sumimasen",
-   "tag": "Fr.",
-   "time": "22:30",
    "week": "2026-12-07"
   },
   {
