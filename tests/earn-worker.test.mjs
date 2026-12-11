@@ -162,12 +162,12 @@ test('both halves of MaRyo get the vote reward once after a failed commit',async
  });
 });
 
-test('resetting a wallet does not reopen a paid quiz claim, including legacy wallet receipts',async()=>{
- for(const priorWallet of ['new','ledger','legacy']){
+test('resetting a wallet does not reopen a paid quiz claim',async()=>{
+ for(const priorWallet of ['new','ledger']){
   const e={...env(),BOERSE_RESET_KEY:'reset-fixture'},ledger=bindLedger(e);
   const claim=()=>call(e,'/stocks/earn/quiz',{person:'Rei',day:'2026-11-25',score:3});
   if(priorWallet==='new')assert.equal((await claim()).status,200);
-  else (priorWallet==='ledger'?ledger.records:e.AWARDS.data).set('stock:Herbst 2026:Rei',JSON.stringify({person:'Rei',cash:1012,lastQuizDay:'2026-11-25'}));
+  else ledger.records.set('stock:Herbst 2026:Rei',JSON.stringify({person:'Rei',cash:1012,lastQuizDay:'2026-11-25'}));
   const reset=await worker.fetch(new Request('https://votes.test/stocks/reset',{method:'POST',
    headers:{Origin:origin,'Content-Type':'application/json','X-Borse-Reset-Key':'reset-fixture'},body:JSON.stringify({season:'Herbst 2026'})}),e);
   assert.equal(reset.status,200);

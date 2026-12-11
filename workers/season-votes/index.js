@@ -2424,7 +2424,6 @@ const handler = {
 };
 
 // Keep all persistent group state in one ordered, strongly consistent SQLite Durable Object.
-// Existing KV records migrate lazily on first read/list; after that, legacy KV is never queried again.
 const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/image','/scout/nuliga',
  '/club','/vote','/vote/earn','/planner/create-tab','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
  '/awards/custom','/awards/custom/remove',
@@ -2432,7 +2431,7 @@ const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/ima
  '/announcements','/notify-prefs','/board','/board/delete','/advent/answers',
  '/identity','/identity/check','/identity/pin-reset',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
- '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/reset','/health/kv']);
+ '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/reset']);
 const ledgerRecord = key => key==='announcements'||key==='gifts'||/^(stock|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|tarot):/.test(key);
 
 export class WalletLedger {
@@ -2447,10 +2446,9 @@ export class WalletLedger {
   return job;
  }
  async handle(request) {
-  const storage = this.storage, legacy = this.env.AWARDS, staged = new Map(), deleted = new Set();
+  const storage = this.storage, kv = this.env.AWARDS, staged = new Map(), deleted = new Set();
   let mutated = false;
   const nowSec = Math.floor((Number(this.env.TEST_NOW)||Date.now())/1000);
-  const isReset = key => key.startsWith('stock:') && storage.get('reset:'+key.split(':')[1]);
   const unpack = raw => {
    if(raw===undefined||raw===null)return null;
    if(typeof raw==='object'&&raw.__kv===1){
@@ -2459,119 +2457,29 @@ export class WalletLedger {
    }
    return {value:raw,metadata:null};
   };
-  const hasMarker = async name => staged.get(name)===true || !!(await storage.get(name));
-  const prefixAlreadyMigrated = async prefix => {
-   if(await hasMarker('migrated:'+prefix))return true;
-   const firstColon = prefix.indexOf(':');
-   if(firstColon>0 && firstColon<prefix.length-1 && await hasMarker('migrated:'+prefix.slice(0,firstColon+1)))return true;
-   return false;
-  };
-  const keyAlreadyMigrated = async key => {
-   if(await hasMarker('migrated-key:'+key))return true;
-   if(key.startsWith('tarot:'))return false;
-   const lastColon = key.lastIndexOf(':');
-   if(lastColon>0 && await prefixAlreadyMigrated(key.slice(0,lastColon+1)))return true;
-   return false;
-  };
-  const ensurePrefixMigrated = async prefix => {
-   if(!legacy)return;
-   if(prefix==='tarot:'){
-    if(await hasMarker('migrated:tarot-meta:'))return;
-    const existing = await storage.list({prefix:'tarot-meta:'});
-    let cursor;
-    try{
-     do {
-      const page = await legacy.list({prefix:'tarot:',...(cursor&&{cursor})});
-      for(const entry of page.keys||[]){
-       const name = entry.name, metaKey = 'tarot-meta:'+name.slice(6);
-       if(deleted.has(name)||deleted.has(metaKey)||staged.has(metaKey)||existing.has(metaKey)||await hasMarker('migrated-key:'+name))continue;
-       if(entry.metadata&&typeof entry.metadata==='object'){
-        staged.set(metaKey,{__kv:1,value:'1',metadata:entry.metadata,expiration:null});
-       }
-      }
-      cursor = page.list_complete ? undefined : page.cursor;
-     }while(cursor);
-     staged.set('migrated:tarot-meta:',true);
-    }catch{}
-    return;
-   }
-   if(await isReset(prefix) || await prefixAlreadyMigrated(prefix))return;
-   const existing = await storage.list({prefix});
-   let cursor;
-   try{
-    do {
-     const page = await legacy.list({prefix,...(cursor&&{cursor})});
-     for(const entry of page.keys||[]){
-      const name = entry.name;
-      if(deleted.has(name)||staged.has(name)||existing.has(name)||await isReset(name)||await hasMarker('migrated-key:'+name))continue;
-      if(name.startsWith('shop:')){
-       const value = await legacy.get(name);
-       if(value!==null&&value!==undefined){
-        staged.set(name,{__kv:1,value,metadata:entry.metadata??null,expiration:null});
-       }
-      }else if(entry.metadata!==undefined||name.startsWith('board:')||name.startsWith('profile:')){
-       const meta = entry.metadata??null;
-       const exp = entry.expiration??(name.startsWith('board:')&&meta?.until?Math.ceil(Date.parse(meta.until)/1000):null);
-       if(meta&&(!exp||exp>nowSec))staged.set(name,{__kv:1,value:'1',metadata:meta,expiration:exp});
-      }else{
-       const value = await legacy.get(name);
-       if(value!==null&&value!==undefined)staged.set(name,value);
-      }
-     }
-     cursor = page.list_complete ? undefined : page.cursor;
-    }while(cursor);
-    staged.set('migrated:'+prefix,true);
-   }catch{}
-  };
-  const readRecord = async (key, withMeta, opts) => {
+  // ledger records live only in this Durable Object's storage (the old KV copy was moved over by December 2026)
+  const readRecord = async key => {
    if(deleted.has(key))return null;
    if(staged.has(key))return unpack(staged.get(key));
    const local = await storage.get(key);
-   if(local!==undefined){
-    const u = unpack(local);
-    if(!u)deleted.add(key);
-    return u;
-   }
-   if(!legacy || await isReset(key) || await keyAlreadyMigrated(key))return null;
-   const wantsMeta = withMeta||key.startsWith('board:')||key.startsWith('profile:')||key.startsWith('shop:')||key.startsWith('tarot:');
-   try{
-    if(wantsMeta){
-     const found = legacy.getWithMetadata
-      ? await (opts ? legacy.getWithMetadata(key,opts) : legacy.getWithMetadata(key))
-      : {value:await (opts ? legacy.get(key,opts) : legacy.get(key)),metadata:null};
-     staged.set('migrated-key:'+key,true);
-     if(found?.value===null||found?.value===undefined)return null;
-     const exp = key.startsWith('board:')&&found.metadata?.until ? Math.ceil(Date.parse(found.metadata.until)/1000) : null;
-     const packed = {__kv:1,value:found.value,metadata:found.metadata??null,expiration:exp};
-     const u = unpack(packed);
-     if(u){
-      staged.set(key,packed);
-      if(key.startsWith('tarot:')&&found.metadata)staged.set('tarot-meta:'+key.slice(6),{__kv:1,value:'1',metadata:found.metadata,expiration:null});
-     }
-     return u;
-    }
-    const value = await (opts ? legacy.get(key,opts) : legacy.get(key));
-    staged.set('migrated-key:'+key,true);
-    if(value===null||value===undefined)return null;
-    staged.set(key,value);
-    return {value,metadata:null};
-   }catch{
-    return null;
-   }
+   if(local===undefined)return null;
+   const u = unpack(local);
+   if(!u)deleted.add(key);
+   return u;
   };
   const store = {
    async get(key,opts) {
-    if(!ledgerRecord(key))return opts?legacy.get(key,opts):legacy.get(key);
-    const u = await readRecord(key,false,opts);
+    if(!ledgerRecord(key))return opts?kv.get(key,opts):kv.get(key);
+    const u = await readRecord(key);
     return u ? u.value : null;
    },
    async getWithMetadata(key,opts) {
-    if(!ledgerRecord(key))return legacy.getWithMetadata ? (opts?legacy.getWithMetadata(key,opts):legacy.getWithMetadata(key)) : {value:await (opts?legacy.get(key,opts):legacy.get(key)),metadata:null};
-    const u = await readRecord(key,true,opts);
+    if(!ledgerRecord(key))return kv.getWithMetadata ? (opts?kv.getWithMetadata(key,opts):kv.getWithMetadata(key)) : {value:await (opts?kv.get(key,opts):kv.get(key)),metadata:null};
+    const u = await readRecord(key);
     return u ? {value:u.value,metadata:u.metadata} : {value:null,metadata:null};
    },
    async put(key,value,options) {
-    if(!ledgerRecord(key)){await legacy.put(key,value,options);return;}
+    if(!ledgerRecord(key)){await kv.put(key,value,options);return;}
     mutated = true;
     deleted.delete(key);
     const exp = options?.expiration!=null ? Number(options.expiration) : (options?.expirationTtl!=null ? nowSec+Number(options.expirationTtl) : null);
@@ -2580,7 +2488,6 @@ export class WalletLedger {
      deleted.delete(metaKey);
      staged.set(key,{__kv:1,value,metadata:options?.metadata??null,expiration:exp});
      staged.set(metaKey,{__kv:1,value:'1',metadata:options?.metadata??null,expiration:exp});
-     staged.set('migrated-key:'+key,true);
      return;
     }
     if(options?.metadata!==undefined||exp!==null){
@@ -2590,11 +2497,10 @@ export class WalletLedger {
     }
    },
    async delete(key) {
-    if(!ledgerRecord(key)){if(legacy?.delete)await legacy.delete(key);return;}
+    if(!ledgerRecord(key)){if(kv?.delete)await kv.delete(key);return;}
     mutated = true;
     staged.delete(key);
     deleted.add(key);
-    staged.set('migrated-key:'+key,true);
     if(key.startsWith('tarot:')){
      const metaKey = 'tarot-meta:'+key.slice(6);
      staged.delete(metaKey);
@@ -2603,8 +2509,7 @@ export class WalletLedger {
    },
    async list(options) {
     const {prefix}=options;
-    if(!ledgerRecord(prefix))return legacy.list(options);
-    await ensurePrefixMigrated(prefix);
+    if(!ledgerRecord(prefix))return kv.list(options);
     const scanPrefix = prefix==='tarot:' ? 'tarot-meta:' : prefix;
     const combined = new Map();
     for(const [key,raw] of await storage.list({prefix:scanPrefix})){
@@ -2625,7 +2530,6 @@ export class WalletLedger {
    }
   };
   const resetWallets = async season => {
-   // A reset marker also hides wallets in the legacy KV fallback.
    const prefix='stock:'+season+':',today=berlinDay(Number(this.env.TEST_NOW)||Date.now());
    const {keys}=await store.list({prefix});
    const wallets=await Promise.all(keys.map(({name})=>store.get(name).then(value=>JSON.parse(value||'null'))));
@@ -2634,8 +2538,6 @@ export class WalletLedger {
     for(const wallet of wallets)if(wallet?.lastQuizDay===today)await txn.put('quiz-last:'+wallet.person,today);
     const localKeys=[...(await txn.list({prefix})).keys()];
     for(let i=0;i<localKeys.length;i+=128)await txn.delete(localKeys.slice(i,i+128));
-    await txn.put('reset:'+season,true);
-    await txn.put('migrated:'+prefix,true);
    });
   };
   const walletBatch=async action=>{
@@ -2649,28 +2551,7 @@ export class WalletLedger {
    }
   };
   const path=new URL(request.url).pathname.replace(/\/$/,'');
-  // shortcut: one-off sweep before the lazy KV fallback goes; delete it together with that fallback
-  if(path==='/health/kv')return json({kv:await storage.get('kv-sweep')||null},200,{...originHeaders(request.headers.get('Origin')||'',this.env),'Cache-Control':'no-store'});
-  if(path==='/internal/kv-sweep'){
-   const done=await storage.get('kv-sweep');
-   if(!legacy||done?.left===0)return json(done||{},200,{});
-   // copies every ledger record that was never read since the move (the daily timer, 300 reads a run)
-   let cursor,imported=0,left=0,seen=0;
-   do{
-    const page=await legacy.list({...(cursor&&{cursor})});
-    for(const {name} of page.keys||[]){
-     if(!ledgerRecord(name))continue;
-     seen++;
-     if(await storage.get(name)!==undefined)continue;
-     if(imported>=300){left++;continue;}
-     if(await keyAlreadyMigrated(name))continue; // read or listed before: what's missing was deleted on purpose
-     await readRecord(name,true);imported++;
-    }
-    cursor=page.list_complete?undefined:page.cursor;
-   }while(cursor);
-   staged.set('kv-sweep',{at:new Date(nowSec*1000).toISOString(),seen,imported:(done?.imported||0)+imported,left});
-  }
-  const response=path==='/internal/kv-sweep'?json(staged.get('kv-sweep'),200,{}):await handler.fetch(request,{...this.env,AWARDS:store,resetWallets,walletBatch});
+  const response=await handler.fetch(request,{...this.env,AWARDS:store,resetWallets,walletBatch});
   if(response.ok&&(staged.size||deleted.size)){
    try{await storage.transaction(async txn=>{
     if(deleted.size){
@@ -2717,7 +2598,6 @@ export default {
   const request=new Request('https://votes.internal/internal/owner-games',{method:'POST',headers:{Origin:String(env.SITE_ORIGIN||DEFAULT_ORIGIN).split(',')[0].trim()}});
   const res=env.WALLET_LEDGER?await ledger(env).fetch(request):await handler.fetch(request,{...env,AWARDS:memoKV(env.AWARDS)});
   if(!res.ok)throw new Error('Owner games: '+res.status+' '+await res.text());
-  if(env.WALLET_LEDGER)await ledger(env).fetch(new Request('https://votes.internal/internal/kv-sweep',{method:'POST'}));
  }
 };
 

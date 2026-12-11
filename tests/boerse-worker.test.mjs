@@ -187,8 +187,8 @@ test('simultaneous trades both persist and inherit the existing balance',async()
  const {url}=site({Frieren:{closes:[100]},Dandadan:{closes:[120]}});
  const e=env(url),wallet='stock:'+season+':Rei';
  const trade=title=>call(e,'/stocks/trade',{season,person:'Rei',title,qty:1});
- assert.equal((await trade('Frieren')).status,200);
  const ledger=bindLedger(e);
+ assert.equal((await trade('Frieren')).status,200);
  const replies=await Promise.all([trade('Frieren'),trade('Dandadan')]);
  assert.deepEqual(replies.map(r=>r.status),[200,200]);
  const result=JSON.parse(ledger.records.get(wallet));
