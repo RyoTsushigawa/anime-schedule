@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T17:43:59.991Z",
+ "updated": "2026-12-11T08:35:35.422Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -491,5 +491,12 @@
   "Zuschauer im falschen Discord-Kanal",
   "Ein Zuschauer muss noch „nur kurz“ etwas erledigen",
   "Escanor"
+ ],
+ "editors": [
+  {
+   "name": "Ryo",
+   "hash": "3154d22ddf69b8b3af39f7550caaec0ae56075b46055851a2b571c99ffec1715",
+   "at": "2026-12-11T08:35:35.422Z"
+  }
  ]
 }
