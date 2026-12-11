@@ -33,7 +33,22 @@
      "caption": false,
      "via": "anilist",
      "subsCheck": true,
-     "searched": "2026-12-07T07:45:19.020Z"
+     "searched": "2026-12-11T10:00:17.512Z"
+    },
+    {
+     "romaji": "Spirit Circle",
+     "english": "Spirit Circle",
+     "anilist": 219548,
+     "skip": null,
+     "video": "gpmQFJ8Rvh8",
+     "videoTitle": "TVアニメ『スピリットサークル』第2弾PV｜2026年12月27日18:00より第1話～第7話を一挙放送・配信　第8話以降は2027年1月より順次放送・配信",
+     "channel": "TWIN ENGINE",
+     "officialCheck": true,
+     "subsCheck": true,
+     "caption": true,
+     "searched": "2026-12-11T10:00:18.230Z",
+     "seconds": 78,
+     "subs": []
     },
     {
      "romaji": "Majutsu wo Kiwamete Tabi ni Deta Tensei Elf, Moteamashita Jumyou de Ikeru Densetsu to Naru",
@@ -62,14 +77,14 @@
      "english": "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me",
      "anilist": null,
      "skip": null,
-     "video": "I7E0YLcYP2M",
-     "videoTitle": "\"The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me\"  TRAILER",
-     "channel": "Anime Odyssey",
+     "video": "5M1x7jCT14U",
+     "videoTitle": "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me - Trailer",
+     "channel": "Geek Realm Hub",
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-07T07:45:19.549Z",
-     "seconds": 105
+     "searched": "2026-12-11T10:00:18.735Z",
+     "seconds": 94
     },
     {
      "romaji": "Zombie no Afureta Sekai de Ore dake ga Osowarenai",
@@ -82,7 +97,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-12-07T07:45:19.699Z",
+     "searched": "2026-12-11T10:00:18.904Z",
      "seconds": 93
     },
     {
@@ -110,7 +125,7 @@
      "channel": "デレギュラ【新アニメレーベル】",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-07T07:45:19.846Z",
+     "searched": "2026-12-11T10:00:19.041Z",
      "seconds": 171,
      "via": "anilist"
     },
@@ -119,14 +134,25 @@
      "english": "The Diary of a Middle-Aged Sage's Carefree Life in Another World",
      "anilist": null,
      "skip": null,
-     "video": "c5NaiZFSSpY",
-     "videoTitle": "\"The Diary of a Middle-Aged Sage's Carefree Life in Another World\"  Anime Official Trailer ",
-     "channel": "Anime Update 0",
+     "video": "1Je6LUm7sIs",
+     "videoTitle": "The Diary of a Middle-Aged Sage’s Carefree Life in Another World | Official Trailer ",
+     "channel": "A-Ronin",
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-07T07:45:20.358Z",
-     "seconds": 96
+     "searched": "2026-12-11T10:00:19.522Z",
+     "seconds": 103
+    },
+    {
+     "romaji": "Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made: Meiwaku wo Kakenai You ni Shite Kimashita ga, Tsuihou sareta node Suki ni Ikiru Koto ni Shimashita",
+     "english": "Magical Buffs: The Support Caster is Stronger Than He Realized!",
+     "anilist": null,
+     "skip": null,
+     "video": "1wCIF-ypn5g",
+     "videoTitle": "Magical Buffs: The Support Caster is Stronger Than He Realized! | Official Trailer | Crunchyroll",
+     "channel": "Crunchyroll",
+     "searched": "2026-11-11T13:38:05.879Z",
+     "seconds": 112
     },
     {
      "romaji": "Mairimashita! Iruma-kun: If Episode of Mafia",
@@ -165,31 +191,20 @@
      "caption": false,
      "via": "anilist",
      "subsCheck": true,
-     "searched": "2026-12-07T07:45:20.622Z"
-    },
-    {
-     "romaji": "Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made: Meiwaku wo Kakenai You ni Shite Kimashita ga, Tsuihou sareta node Suki ni Ikiru Koto ni Shimashita",
-     "english": "Magical Buffs: The Support Caster is Stronger Than He Realized!",
-     "anilist": null,
-     "skip": null,
-     "video": "1wCIF-ypn5g",
-     "videoTitle": "Magical Buffs: The Support Caster is Stronger Than He Realized! | Official Trailer | Crunchyroll",
-     "channel": "Crunchyroll",
-     "searched": "2026-11-11T13:38:05.879Z",
-     "seconds": 112
+     "searched": "2026-12-11T10:00:19.645Z"
     },
     {
      "romaji": "Mera × Death: Shinigami to Boku no Ijou na Koi",
      "english": "Mera × Death: The Strange Love Between Me and the Reaper",
      "anilist": 217433,
      "video": "2RWXwvhXWNs",
-     "videoTitle": "【PV第2弾】『メラ×デス 死神と僕の異常な恋」オープニング主題歌　Midnight Grand Orchestra feat.「••••••-」/「Zer0 Grav1ty」",
+     "videoTitle": "【PV第2弾】「メラ×デス 死神と僕の異常な恋」オープニング主題歌　Midnight Grand Orchestra feat.「••••••-」/「Zer0 Grav1ty」",
      "channel": "【モンスト】ストライクワールド公式",
      "officialCheck": true,
      "skip": null,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-07T07:45:20.850Z",
+     "searched": "2026-12-11T10:00:19.774Z",
      "seconds": 60,
      "via": "anilist"
     },
@@ -208,6 +223,20 @@
      "video": null,
      "skip": "sequel",
      "searched": "2026-11-11T13:38:12.205Z"
+    },
+    {
+     "romaji": "Nabe ni Dangan wo Ukenagara",
+     "english": "Getting Shots on a Frying Pan",
+     "anilist": 213498,
+     "skip": null,
+     "video": "r3LJQQ7y_w0",
+     "videoTitle": "TVアニメ「鍋に弾丸を受けながら」メインPV",
+     "seconds": 105,
+     "channel": "Asmik Ace Anime Channel",
+     "caption": false,
+     "subsCheck": true,
+     "searched": "2026-12-11T10:00:19.897Z",
+     "via": "anilist"
     },
     {
      "romaji": "Isekai Tensei Soudouki",
@@ -240,6 +269,20 @@
      "via": "anilist"
     },
     {
+     "romaji": "Shishite Ikiru SSS-kyuu Hunter",
+     "english": "SSS-Class Revival Hunter",
+     "anilist": 216624,
+     "skip": null,
+     "video": "C6ecZk2mHqA",
+     "videoTitle": "TVアニメ『死して生きるSSS級ハンター』第2弾PV｜2027年1月放送",
+     "channel": "HAYATE Inc.チャンネル",
+     "subsCheck": true,
+     "caption": false,
+     "via": "anilist",
+     "searched": "2026-12-11T10:00:20.021Z",
+     "seconds": 61
+    },
+    {
      "romaji": "Gacha wo Mawashite Nakama wo Fuyasu: Saikyou no Bishoujo Gundan wo Tsukuriagero",
      "english": "Gacha Girls Corps",
      "anilist": 194030,
@@ -262,7 +305,7 @@
      "channel": "NBCUniversal Anime/Music",
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-07T07:45:20.993Z",
+     "searched": "2026-12-11T10:00:20.168Z",
      "via": "anilist"
     },
     {
@@ -299,27 +342,28 @@
      "anilist": 219866,
      "skip": null,
      "video": "F4JA84cA5VY",
-     "videoTitle": "【メインPV】TVアニメ「異世界道楽に飽きたら」| 2027年1月7日(木)より放送開始",
+     "videoTitle": "【ライトアニメ】TVアニメ「異世界道楽に飽きたら」 メインPV | 2027年1月7日(木)より放送開始",
      "channel": "アニプレックス チャンネル",
      "caption": false,
      "seconds": 105,
      "officialCheck": true,
      "subsCheck": true,
      "via": "anilist",
-     "searched": "2026-12-07T07:45:21.150Z"
+     "searched": "2026-12-11T10:00:20.290Z"
     },
     {
      "romaji": "Jirai nan desu ka? Chihara-san",
      "english": "Are You a Landmine, Chihara-san?",
      "anilist": 204579,
      "skip": null,
-     "video": "9MXzPz2cOYk",
-     "videoTitle": "TVアニメ「地雷なんですか？地原さん」Teaser PV | 2027年1月より全国同時放送",
+     "video": "7E3wnk_UAy0",
+     "videoTitle": "TVアニメ「地雷なんですか？地原さん』」Main PV | 2027.01.07 MBS/TBS系28局にて全国同時放送",
      "channel": "「KING AMUSEMENT CREATIVE」公式チャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-07T07:45:21.736Z",
-     "seconds": 78
+     "searched": "2026-12-11T10:00:20.412Z",
+     "seconds": 107,
+     "via": "anilist"
     },
     {
      "romaji": "Isekai Munchkin: HP1 no Mama de Saikyou Saisoku Dungeon Kouryaku",
@@ -333,7 +377,7 @@
      "caption": false,
      "via": "anilist",
      "subsCheck": true,
-     "searched": "2026-12-07T07:45:21.854Z"
+     "searched": "2026-12-11T10:00:20.520Z"
     },
     {
      "romaji": "Kininatteru Hito ga Otoko ja Nakatta",
@@ -351,16 +395,16 @@
      "english": "BLESS",
      "anilist": 208766,
      "skip": null,
-     "video": "1IcjukAV03Q",
-     "videoTitle": "『ブレス』PV第1弾｜27年1月8日より毎週金曜23時30分から全国フジテレビ系“ノイタミナ”にて放送",
+     "video": "P1819uxciP8",
+     "videoTitle": "TVアニメ『ブレス』PV第2弾｜OPテーマ：tuki.「ぶんしゃからか」",
      "channel": "アニプレックス チャンネル",
      "subs": [],
      "officialCheck": true,
      "via": "anilist",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-07T07:45:22.001Z",
-     "seconds": 92
+     "searched": "2026-12-11T10:00:20.650Z",
+     "seconds": 95
     },
     {
      "romaji": "BanG Dream! MyGO!!!!! // Ave Mujica",
@@ -381,7 +425,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-12-07T07:45:22.120Z",
+     "searched": "2026-12-11T10:01:20.919Z",
      "seconds": 98
     },
     {
@@ -411,7 +455,7 @@
      "caption": false,
      "officialCheck": true,
      "subsCheck": true,
-     "searched": "2026-12-07T07:46:24.470Z",
+     "searched": "2026-12-11T10:01:21.082Z",
      "via": "anilist"
     },
     {
@@ -440,14 +484,14 @@
      "english": "MURCIÉLAGO",
      "anilist": null,
      "skip": null,
-     "video": "89GKTwYzKuM",
-     "videoTitle": "【MURCIÉLAGO-ムルシエラゴ-】2027年1月放送＆配信開始！",
+     "video": "CJSnuR0ZxyU",
+     "videoTitle": "MURCIÉLAGO-ムルシエラゴ-｜メインPV解禁｜2027年1月9日(土)より放送開始！",
      "channel": "NBCUniversal Anime/Music",
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-07T07:45:22.648Z",
-     "seconds": 50
+     "searched": "2026-12-11T10:01:21.523Z",
+     "seconds": 94
     },
     {
      "romaji": "Kizuguchi to Houtai",
@@ -460,7 +504,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-12-07T07:45:22.806Z",
+     "searched": "2026-12-11T10:01:21.618Z",
      "seconds": 111
     },
     {
@@ -490,7 +534,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-12-07T07:46:23.186Z",
+     "searched": "2026-12-11T10:01:21.779Z",
      "seconds": 91
     },
     {
@@ -534,7 +578,7 @@
      "channel": "「KING AMUSEMENT CREATIVE」公式チャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-07T07:46:23.330Z",
+     "searched": "2026-12-11T10:01:21.914Z",
      "seconds": 102,
      "via": "anilist"
     },
@@ -549,7 +593,7 @@
      "subs": [],
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-07T07:46:23.901Z",
+     "searched": "2026-12-11T10:01:22.401Z",
      "seconds": 44
     },
     {
@@ -560,7 +604,7 @@
      "video": null,
      "videoTitle": "",
      "channel": "",
-     "searched": "2026-12-07T07:46:24.303Z",
+     "searched": "2026-12-11T10:01:22.842Z",
      "caption": false
     },
     {
@@ -574,7 +618,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-12-07T07:46:24.604Z",
+     "searched": "2026-12-11T10:01:22.924Z",
      "seconds": 91
     },
     {
@@ -606,6 +650,20 @@
      "seconds": 42
     },
     {
+     "romaji": "Shin no Seijo de Aru Watashi wa Tsuihou saremashita. Dakara Kono Kuni wa Mou Owari desu",
+     "english": "Because I, the True Saint, was Banished, that Country is Done For!",
+     "anilist": 214461,
+     "skip": null,
+     "video": "ohwH_V7nhqE",
+     "videoTitle": "【メインPV】27年1月10日放送開始！｜TVアニメ『真の聖女である私は追放されました。だからこの国はもう終わりです』",
+     "channel": "バンダイナムコフィルムワークス チャンネル",
+     "subsCheck": true,
+     "caption": false,
+     "searched": "2026-12-11T10:01:23.021Z",
+     "seconds": 98,
+     "via": "anilist"
+    },
+    {
      "romaji": "Kaze wo Tsugu Mono",
      "english": "Inherit the Winds",
      "anilist": null,
@@ -618,6 +676,14 @@
      "caption": true,
      "searched": "2026-11-12T17:38:58.136Z",
      "seconds": 71
+    },
+    {
+     "romaji": "Futsutsuka na Akujo dewa Gozaimasu ga ~Suuguu Chouso Torikae Den~ Cour 2",
+     "english": "Though I Am an Inept Villainess Cour 2",
+     "anilist": null,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-11-11T13:38:14.639Z"
     },
     {
      "romaji": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
@@ -664,20 +730,6 @@
      "searched": "2026-11-11T13:38:12.129Z"
     },
     {
-     "romaji": "Spirit Circle",
-     "english": "Spirit Circle",
-     "anilist": 219548,
-     "skip": null,
-     "video": "JRfCKFnvtOE",
-     "videoTitle": "SPIRIT CIRCLE — OFFICIAL TRAILER「4K」",
-     "channel": "Anime Tenkai",
-     "officialCheck": true,
-     "subsCheck": true,
-     "caption": false,
-     "searched": "2026-12-07T07:46:25.163Z",
-     "seconds": 82
-    },
-    {
      "romaji": "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru Season2",
      "english": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat Season2",
      "anilist": 169579,
@@ -709,28 +761,6 @@
      "seconds": 91
     },
     {
-     "romaji": "Futsutsuka na Akujo dewa Gozaimasu ga ~Suuguu Chouso Torikae Den~ Cour 2",
-     "english": "Though I Am an Inept Villainess Cour 2",
-     "anilist": null,
-     "video": null,
-     "skip": "sequel",
-     "searched": "2026-11-11T13:38:14.639Z"
-    },
-    {
-     "romaji": "Shishite Ikiru SSS-kyuu Hunter",
-     "english": "SSS-Class Revival Hunter",
-     "anilist": 216624,
-     "skip": null,
-     "video": "C6ecZk2mHqA",
-     "videoTitle": "TVアニメ『死して生きるSSS級ハンター』第2弾PV｜2027年1月放送",
-     "channel": "HAYATE Inc.チャンネル",
-     "subsCheck": true,
-     "caption": false,
-     "via": "anilist",
-     "searched": "2026-12-07T07:46:25.301Z",
-     "seconds": 61
-    },
-    {
      "romaji": "Golden Kamuy (Saishuushou): Bousou ressha-hen",
      "english": "Golden Kamuy Final Season: Runaway Train Arc",
      "anilist": 210073,
@@ -752,19 +782,6 @@
      "via": "anilist",
      "searched": "2026-11-12T17:38:54.047Z",
      "seconds": 107
-    },
-    {
-     "romaji": "Shin no Seijo de Aru Watashi wa Tsuihou saremashita. Dakara Kono Kuni wa Mou Owari desu",
-     "english": "Because I, the True Saint, was Banished, that Country is Done For!",
-     "anilist": 214461,
-     "skip": null,
-     "video": "AgwEj6-rVdw",
-     "videoTitle": "【ティザーPV】TVアニメ『真の聖女である私は追放されました。だからこの国はもう終わりです』｜2027年1月放送開始！",
-     "channel": "バンダイナムコフィルムワークス チャンネル",
-     "subsCheck": true,
-     "caption": false,
-     "searched": "2026-12-07T07:46:25.898Z",
-     "seconds": 68
     },
     {
      "romaji": "Sekiro: No Defeat (TV)",
@@ -802,7 +819,7 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-07T07:46:26.951Z",
+     "searched": "2026-12-11T10:01:23.513Z",
      "seconds": 105
     },
     {
@@ -812,19 +829,6 @@
      "video": null,
      "skip": "sequel",
      "searched": "2026-11-11T17:08:00.905Z"
-    },
-    {
-     "romaji": "Nabe ni Dangan wo Ukenagara",
-     "english": "Getting Shots on a Frying Pan",
-     "anilist": 213498,
-     "skip": null,
-     "video": "fmafMZNXeHw",
-     "videoTitle": "TVアニメ「鍋に弾丸を受けながら」ティザーPV",
-     "seconds": 45,
-     "channel": "Asmik Ace Anime Channel",
-     "caption": false,
-     "subsCheck": true,
-     "searched": "2026-12-07T07:46:27.618Z"
     },
     {
      "romaji": "Aoharu Once More",
@@ -838,7 +842,7 @@
      "caption": false,
      "officialCheck": true,
      "subsCheck": true,
-     "searched": "2026-12-07T07:46:28.122Z"
+     "searched": "2026-12-11T10:01:24.016Z"
     },
     {
      "romaji": "Neko to Ryuu 2nd Season",
@@ -851,8 +855,8 @@
    ],
    "playlist": "PLMKUhokF0XN8",
    "url": "https://www.youtube.com/playlist?list=PLMKUhokF0XN8",
-   "synced": "2026-12-08T21:28:00.703Z"
+   "synced": "2026-12-11T10:01:32.207Z"
   }
  },
- "updated": "2026-12-08T21:28:00.806Z"
+ "updated": "2026-12-11T10:01:32.260Z"
 }
