@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-11T19:30:11.168Z",
+ "updated": "2026-12-11T20:20:42.598Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -238,21 +238,21 @@
    "show": "hotarunoyomeiri",
    "title": "Hotaru no Yomeiri",
    "tag": "Fr.",
-   "time": "21:00",
+   "time": "22:00",
    "week": "2026-12-07"
   },
   {
    "show": "tougenankinikkokegonnotakihen",
    "title": "TOUGEN ANKI ~Nikko Kegon no Taki-hen~",
    "tag": "Fr.",
-   "time": "21:30",
+   "time": "22:30",
    "week": "2026-12-07"
   },
   {
    "show": "aokidenshouwelshshedar",
    "title": "Aoki Denshou: Welsh & Shedar",
    "tag": "Fr.",
-   "time": "22:00",
+   "time": "21:30",
    "week": "2026-12-07"
   },
   {
@@ -268,6 +268,17 @@
    "tag": "So.",
    "time": "21:30",
    "week": "2026-12-07"
+  }
+ ],
+ "delays": [
+  {
+   "id": "dgvyqwma",
+   "day": "2026-12-11",
+   "show": "tsuihousaretatenseijuukishiwagamechishikidemusousuru",
+   "title": "The Exiled Heavy Knight Knows How to Game the System",
+   "minutes": 30,
+   "reason": "Ein Truck-kun ist auf der Strecke liegen geblieben",
+   "at": "20:30"
   }
  ],
  "absent": [
@@ -553,16 +564,5 @@
   "Zuschauer im falschen Discord-Kanal",
   "Ein Zuschauer muss noch „nur kurz“ etwas erledigen",
   "Escanor"
- ],
- "delays": [
-  {
-   "id": "dgvyqwma",
-   "day": "2026-12-11",
-   "show": "tsuihousaretatenseijuukishiwagamechishikidemusousuru",
-   "title": "The Exiled Heavy Knight Knows How to Game the System",
-   "minutes": 30,
-   "reason": "Ein Truck-kun ist auf der Strecke liegen geblieben",
-   "at": "20:30"
-  }
  ]
 }
