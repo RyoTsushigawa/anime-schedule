@@ -30,7 +30,9 @@ test('one click undoes the whole bulk skip and reopens the same selection',async
   const back=p.w.movesUndo(now);
   assert.equal(back.filter(x=>x.skip).length,0);
   assert.ok(back.some(x=>x.show==='delta'));assert.ok(back.some(x=>x.show==='other'));
+  const edit=p.w.document.getElementById('moveButtons');edit.checked=false;edit.dispatchEvent(new p.w.Event('change'));
   p.w.movesUndo.after();
+  assert.equal(edit.checked,true,'the Skip buttons come back with Edit, which can be switched off again');
   assert.equal(p.all('.bulk-skip-pick[aria-pressed="true"]').length,2);
  }finally{p.dom.window.close();}
 });
