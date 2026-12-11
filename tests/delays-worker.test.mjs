@@ -42,4 +42,5 @@ test('the Discord line says only how many minutes, no show or time', () => {
   const line = Function(src.slice(a, b) + '\nreturn discordLine;')();
   assert.equal(line({ day: '2020-01-01', at: '20:30', minutes: 30, title: 'Heavy Knight' }, false, null).replace(/ \(.*?\)/, ''),
     '⏰ Verspätung: **30 Minuten**. Wir bitten um Entschuldigung.');
+  assert.equal(line(null, false, { day: '2020-01-01', title: 'Heavy Knight' }).replace(/ \(.*?\)/, ''), '✅ Verspätung aufgehoben.');
 });

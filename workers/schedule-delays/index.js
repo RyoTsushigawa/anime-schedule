@@ -258,10 +258,9 @@ const escapeText = s => String(s || '').replace(/[\\*_~`|>#@]/g, c => '\\' + c);
 const berlinDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date());
 const dayLabel = d => d === berlinDay() ? '' : ` (${new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'))})`;
 function discordLine(add, replaced, removed) {
-  const escape = s => String(s || '').replace(/[\\*_~`|>#@]/g, c => '\\' + c);
   // Only how much later, no show or time ("ab 20:30" read like the new start). The reason stays on the site.
   if (add) return `⏰ Verspätung${replaced ? ' geändert' : ''}${dayLabel(add.day)}: **${add.minutes} Minuten**. Wir bitten um Entschuldigung.`;
-  return `✅ Verspätung entfernt${dayLabel(removed.day)}: ${escape(removed.title)}${removed.at ? ` (ab ${removed.at})` : ''}`;
+  return `✅ Verspätung aufgehoben${dayLabel(removed.day)}.`;
 }
 // Posts one line; says how it went ("sent", "no webhook", "not a webhook address", "Discord 404", …),
 // which a test request gets back (never the address itself). The delay is saved either way.

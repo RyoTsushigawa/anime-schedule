@@ -6,7 +6,7 @@ const HealthCore = createRequire(import.meta.url)('../health-core.js');
 const H = 3600000, NOW = Date.parse('2026-11-26T15:00:00Z');
 const at = hoursAgo => new Date(NOW - hoursAgo * H).toISOString();
 const run = (hoursAgo, conclusion, extra = {}) => ({ id: Math.round(hoursAgo * 10), created_at: at(hoursAgo), updated_at: at(hoursAgo), status: conclusion ? 'completed' : 'in_progress', conclusion, html_url: 'https://github.com/x/runs/' + hoursAgo, run_attempt: 1, ...extra });
-const daily = HealthCore.JOBS.find(j => j.file === 'sheet-backup.yml'), weekly = HealthCore.JOBS.find(j => j.file === 'site-health.yml');
+const daily = HealthCore.JOBS.find(j => j.file === 'sheet-backup.yml'), weekly = HealthCore.JOBS.find(j => j.file === 'season-livechart-refresh.yml');
 
 test('a job that ran fine recently is ok, also when GitHub started it hours late', () => {
   const s = HealthCore.jobState(daily, [run(30, 'success'), run(55, 'success')], NOW);
