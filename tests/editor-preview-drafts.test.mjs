@@ -84,3 +84,11 @@ test('typing a new time reuses the same group snapshot until the plan changes',a
   assert.notEqual(p.run('editorGroupRows()'),first);
  }finally{p.close();}
 });
+test('day editor lists the whole group plan in a solo view',async()=>{
+ const p=await open({storage:{mode:'solo',soloPerson:'Belly'}});
+ try{
+  assert.equal(p.document.querySelector('.day[data-date="2026-10-31"] .move'),null);
+  await p.click(p.document.querySelector('.day[data-date="2026-10-31"] [data-day-edit]'));
+  assert.equal(p.$('dayText').value,'Beta EN\n');
+ }finally{p.close();}
+});

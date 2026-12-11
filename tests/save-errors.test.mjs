@@ -16,7 +16,7 @@ test('save errors: retry hint, adblocker hint, refusal code', async () => {
 test('the delays helper unreachable: the absence dialog names the adblocker', async () => {
   const p = await openPage({ storage: { mode: 'group', people: JSON.stringify(['MaRyo', 'Belly']) }, config: { delaysUrl: 'https://delays.test/' }, delaysDown: true });
   try {
-    await p.click(p.$('list').querySelector('.day[data-date="2026-10-28"] [data-day-absent]'));
+    p.run("openAway('2026-10-28')");
     for (const b of p.$('awayPeople').querySelectorAll('[data-away]')) if (b.dataset.away === 'Belly' && b.getAttribute('aria-pressed') !== 'true') await p.click(b);
     await p.click(p.$('awaySave'), 2500);
     assert.match(p.$('awayMsg').textContent, /Adblocker/);

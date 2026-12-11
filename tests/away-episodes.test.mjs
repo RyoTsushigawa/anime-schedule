@@ -7,7 +7,7 @@ const wednesday = '2026-10-28';
 const saved = p => p.state.movesSaved;
 
 async function pickEpisodes(p, people, shows) {
-  await p.click(p.$('list').querySelector(`.day[data-date="${wednesday}"] [data-day-absent]`));
+  p.run(`openAway('${wednesday}')`);
   await p.click(p.$('awayMode').querySelector('[data-mode="shows"]'));
   for (const b of p.$('awayPeople').querySelectorAll('[data-away]'))
     if ((b.getAttribute('aria-pressed') === 'true') !== people.includes(b.dataset.away)) await p.click(b);
@@ -19,7 +19,7 @@ async function pickEpisodes(p, people, shows) {
 test('"Nur Folgen" lists the day\'s shows and saves only those, per person', async () => {
   const p = await openPage({ storage: { movesKey: 'k', mode: 'group', people: JSON.stringify(['MaRyo', 'Belly']) } });
   try {
-    await p.click(p.$('list').querySelector(`.day[data-date="${wednesday}"] [data-day-absent]`));
+    p.run(`openAway('${wednesday}')`);
     const mode = p.$('awayMode').querySelector('[data-mode="shows"]');
     assert.equal(mode.hidden, false, 'offered for a single day');
     await p.click(mode);
@@ -43,7 +43,7 @@ test('in the plan: away for that episode only; with one person left the show is 
     assert.match(day.querySelector('h2').textContent, /MaRyo \(teilweise\)/);
     assert.ok(day.querySelector('.row.pause'), 'Alpha is set out: only Belly would be left');
     // ✕ in the list takes it back
-    await p.click(p.$('list').querySelector(`.day[data-date="${wednesday}"] [data-day-absent]`));
+    p.run(`openAway('${wednesday}')`);
     const remove = p.$('awayList').querySelector('[data-away-shows-remove]');
     assert.ok(remove, 'listed under Eingetragen');
     await p.click(remove, 300);
@@ -55,7 +55,7 @@ test('"Nur dabei bei" saves the person\'s other shows of that day as missed', as
   const csv = ['Anime Titel,Eng Anime Titel,Wo,Tag,Uhrzeit,MaRyo,Belly', 'Show Alpha,Alpha EN,C,Mi.,20:00,Ja,Ja', 'Show Beta,Beta EN,C,Mi.,22:00,Ja,Ja'].join('\n');
   const p = await openPage({ storage: { movesKey: 'k', mode: 'group', people: JSON.stringify(['MaRyo', 'Belly']) }, sheets: { csv: { 111: csv, 222: csv } } });
   try {
-    await p.click(p.$('list').querySelector(`.day[data-date="${wednesday}"] [data-day-absent]`));
+    p.run(`openAway('${wednesday}')`);
     await p.click(p.$('awayMode').querySelector('[data-mode="shows"]'));
     for (const b of p.$('awayPeople').querySelectorAll('[data-away]'))
       if ((b.getAttribute('aria-pressed') === 'true') !== (b.dataset.away === 'Belly')) await p.click(b);
@@ -83,7 +83,7 @@ test('single episodes: "Belly (teilweise)" in the heading, which ones (short tit
   const csv = ['Anime Titel,Eng Anime Titel,Wo,Tag,Uhrzeit,MaRyo,Belly', 'Show Alpha,Alpha EN: A Very Long Subtitle Here,C,Mi.,20:00,Ja,Ja', 'Show Beta,Beta EN Season 2,C,Mi.,21:00,Ja,Ja', 'Show Gamma,Gamma EN,C,Mi.,22:00,Ja,Ja'].join('\n');
   const p = await openPage({ storage: { movesKey: 'k', mode: 'group', people: JSON.stringify(['MaRyo', 'Belly']) }, sheets: { csv: { 111: csv, 222: csv } } });
   try {
-    await p.click(p.$('list').querySelector(`.day[data-date="${wednesday}"] [data-day-absent]`));
+    p.run(`openAway('${wednesday}')`);
     await p.click(p.$('awayMode').querySelector('[data-mode="shows"]'));
     for (const b of p.$('awayPeople').querySelectorAll('[data-away]'))
       if ((b.getAttribute('aria-pressed') === 'true') !== (b.dataset.away === 'Belly')) await p.click(b);
@@ -103,7 +103,7 @@ test('the pencil on a single-episode entry opens it in "Nur Folgen", person and 
   try {
     await pickEpisodes(p, ['Belly'], ['Alpha EN']);
     p.$('awayDlg').close(); await p.settle();
-    await p.click(p.$('list').querySelector(`.day[data-date="${wednesday}"] [data-day-absent]`));
+    p.run(`openAway('${wednesday}')`);
     await p.click(p.$('awayList').querySelector('[data-away-shows-edit]'));
     assert.equal(p.$('awayShows').hidden, false);
     assert.deepEqual([...p.$('awayPeople').querySelectorAll('[aria-pressed="true"]')].map(b => b.dataset.away), ['Belly']);
@@ -115,7 +115,7 @@ test('the pencil on a single-episode entry opens it in "Nur Folgen", person and 
 test('"Nur Folgen" with several days: stays in place, greyed, says why', async () => {
   const p = await openPage({ storage: { movesKey: 'k', mode: 'group', people: JSON.stringify(['MaRyo', 'Belly']) } });
   try {
-    await p.click(p.$('list').querySelector(`.day[data-date="${wednesday}"] [data-day-absent]`));
+    p.run(`openAway('${wednesday}')`);
     await p.click(p.$('awayGrid').querySelector('[data-away-day="2026-10-30"]'));
     const b = p.$('awayMode').querySelector('[data-mode="shows"]');
     assert.equal(b.hidden, false);
