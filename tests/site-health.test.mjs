@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-// The weekly website check (tools/site-health.mjs) against a small fake site: a changed security rule,
+// The website check (tools/site-health.mjs) against a small fake site: a changed security rule,
 // a key in the repo and an older sw.js are each reported; a matching site is "Alles in Ordnung".
 const tool = new URL('../tools/site-health.mjs', import.meta.url).pathname;
 const page = rule => `<!doctype html><meta http-equiv="Content-Security-Policy" content="${rule}"><title>x</title>`;

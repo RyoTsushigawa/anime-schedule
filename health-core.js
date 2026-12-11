@@ -12,7 +12,6 @@ const HealthCore = (() => {
     { file: 'trailers.yml', name: 'Trailer-Listen', what: 'die YouTube-Playlists der Season', every: 96 },
     { file: 'scout-data.yml', name: 'Gegner-Scout', what: 'die Spielberichte für den Scout', every: 24 },
     { file: 'season-livechart-refresh.yml', name: 'Season-Katalog', what: 'die Anime der nächsten Season', every: 168 },
-    { file: 'site-health.yml', name: 'Website-Check', what: 'die wöchentliche Prüfung der Seiten', every: 168 },
     { file: 'schedule-delays-deploy.yml', name: 'Speicher-Helfer veröffentlichen', what: 'der Speicher-Helfer auf Cloudflare nach einer Änderung', every: 0 },
     { file: 'season-votes-deploy.yml', name: 'Abstimmungs-Helfer veröffentlichen', what: 'der Abstimmungs-Helfer auf Cloudflare nach einer Änderung', every: 0 },
   ];

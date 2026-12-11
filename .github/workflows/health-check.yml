@@ -1,5 +1,6 @@
 # The daily Wartung check (tools/health-check.mjs, the same judging as Wartung › Zustand on the site): background
-# jobs failed or overdue, data too old, a Cloudflare helper not answering. Read-only. When something needs a look,
+# jobs failed or overdue, data too old, a Cloudflare helper not answering. In the same run the website check
+# (tools/site-health.mjs): security rules, no keys in the repo, GitHub Pages current. Read-only. When something needs a look,
 # one short message goes to the logs channel (secret DISCORD_WEBHOOK_LOGS); nothing when all is fine. Never the
 # schedule channel or the daily post.
 name: Wartung check
@@ -24,7 +25,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Once a day (not for the daily post's rehearsal)
         id: when
@@ -54,6 +55,21 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node tools/health-check.mjs
+      - name: Check the website
+        id: site
+        if: steps.when.outputs.run == 'yes'
+        continue-on-error: true   # its own message below; the Wartung message still goes out
+        run: node tools/site-health.mjs
+      - name: Say when the website needs a look
+        if: steps.site.outcome == 'failure'
+        env:
+          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$DISCORD_WEBHOOK_LOGS" ] || exit 0
+          curl -sS -o /dev/null -H 'Content-Type: application/json' \
+            -d "{\"content\":\"<@255387990136848385> 🟡 Website-Check: etwas braucht einen Blick. Die Seite läuft weiter. (<$RUN_URL>)\",\"allowed_mentions\":{\"users\":[\"255387990136848385\"]}}" \
+            "$DISCORD_WEBHOOK_LOGS"
       - name: Tell the logs channel when something needs a look
         if: steps.when.outputs.run == 'yes'
         env:

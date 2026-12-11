@@ -1,4 +1,4 @@
-// The weekly website check (.github/workflows/site-health.yml), read-only. It replaces the PC's live-check:
+// The website check, daily in the Wartung check (.github/workflows/health-check.yml), read-only. It replaces the PC's live-check:
 // on GitHub it always checks against the newest code, so there is no list of its own to keep up to date.
 //
 //   node tools/site-health.mjs     prints what needs a look; exit code 1 when something does
