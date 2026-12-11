@@ -445,7 +445,6 @@ header.away ~ main .friend-summary { top: 0; }
 .day h2 .day-absent-button { order: 1; display: inline-grid; place-items: center; padding: 3px 9px; }
 .day h2 .day-absent-button.on { border-color: var(--accent); color: var(--accent); }
 .day h2 .pause-shift { order: 1; display: inline-grid; place-items: center; padding: 3px 9px; }
-.day h2 .pause-shift.on { border-color: var(--accent); color: var(--accent); }
 .day-absent { display: flex; flex-wrap: wrap; gap: 6px; }
 .day-absent .pill[aria-pressed="mixed"] { border-color: var(--accent); border-style: dashed; }
 .away-note { display: block; width: 100%; margin: 0 0 6px; padding: 2px 0 2px 10px; border: 0; border-left: 2px solid var(--accent); background: none; color: var(--muted); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
@@ -1154,9 +1153,7 @@ body.hide-empty-days #list .day.empty:not(.is-today):not(.picked-day) { display:
 .welcome-dlg .welcome-help { margin-top: 14px !important; padding: 8px 10px; border-radius: 10px; background: var(--today); font-size: 12.5px; }
 @media (min-width: 900px) {
   .header-primary .round.misc-trigger { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 12px 0 10px; font-size: 12px; font-weight: 650; }}
-/* U: the day's buttons are icons (Verspätung, Skip, Alle gesehen, Abwesend, Pause überspringen); the title names them */
-.day h2 .day-skip { order: 1; display: inline-grid; place-items: center; padding: 3px 9px; }
-.day h2 .day-skip[aria-pressed="true"] { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+/* U: the day's actions are text buttons (Verspätung, Alle gesehen, Zeiten behalten / Pause überspringen); rarer ones sit behind ⋯ */
 /* phones: the three tabs get the whole row, the person filter goes under them */
 @media (max-width: 560px) {
   .away-tabbar { flex-wrap: wrap; }
@@ -1289,7 +1286,8 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
  .weekline { column-gap: 6px; }
  .weekline > .daystrip { flex: 1 1 calc(100% - 84px); }
  .weekline > .strip-step { width: 34px; min-width: 34px; height: 44px; padding: 0; display: inline-grid; place-items: center; }
- .day h2 :is(.day-delay, .day-absent-button, .pause-shift, .day-discord, .day-edit, .day-skip, .day-more-btn) { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: 99px; }
+ .day h2 > :is(.day-delay, .pause-shift, .day-watched) { min-height: 40px; padding: 0 12px; }
+ .day h2 :is(.day-absent-button:not(.day-watched), .day-discord, .day-edit, .day-more-btn) { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: 99px; }
  .row:has(> .bulk-skip-pick, > .bulk-unskip) > :is(.drop, .drop-space) { display: none; }
  .row > :is(.bulk-skip-pick, .bulk-unskip) { grid-area: 2 / 3; align-self: center; justify-self: end; }
  .row > .bulk-skip-pick { padding: 6px 12px; min-height: 36px; }

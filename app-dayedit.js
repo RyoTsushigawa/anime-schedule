@@ -470,11 +470,8 @@ $('daySave').onclick = () => {
     const allowed = canMove() && view === 'week';
     // U: skipping is part of Edit: while Edit is on, every upcoming show has its own "Skip" button; the bar with
     // the preview and "Auswahl skippen" opens under the day strip once something is picked
-    // (or the Skip icon next to Verspätung, without the rest of Edit)
     const editing = !!$('moveButtons')?.checked || skipMode;
     if (!allowed) skipMode = false;
-    for (const b of $('list').querySelectorAll('[data-day-skip]'))
-      b.setAttribute('aria-pressed', String(allowed && editing));
     if (!allowed || !editing) {
       active = false;
       selected.clear();
@@ -558,19 +555,6 @@ $('daySave').onclick = () => {
     if (!busy) drawPreview();
   }
   $('moveButtons')?.addEventListener('change', () => {
-    error.textContent = '';
-    previewFor = '';
-    sync();
-  });
-  // the Skip icon in a day heading switches the Skip buttons on and off
-  $('list').addEventListener('click', e => {
-    if (!e.target.closest('[data-day-skip]') || busy) return;
-    const on = !(skipMode || $('moveButtons')?.checked);
-    skipMode = on;
-    if (!on && $('moveButtons')?.checked) {
-      $('moveButtons').checked = false;
-      $('moveButtons').dispatchEvent(new Event('change'));
-    }
     error.textContent = '';
     previewFor = '';
     sync();
