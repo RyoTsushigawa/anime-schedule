@@ -35,3 +35,15 @@ test('the workflows listen to the signals the helper sends', () => {
   assert.match(on('discord-daily.yml'), /types: \[discord-daily, discord-daily-rehearsal\]/);
   assert.match(on('daily-status.yml'), /types: \[discord-daily, livechart-status\]/);
 });
+
+test('the Discord line names the real new start, counting earlier delays of that evening', () => {
+  const src = readFileSync(new URL('../workers/schedule-delays/index.js', import.meta.url), 'utf8');
+  const a = src.indexOf('const berlinDay = ()'), b = src.indexOf('// Posts one line');
+  const line = Function(src.slice(a, b) + '\nreturn discordLine;')();
+  const day = '2020-01-01';
+  const add = { day, at: '20:30', minutes: 30, title: 'Heavy Knight' };
+  assert.match(line(add, false, null, [add]), /\*\*\+30 Min\.\*\* · Heavy Knight startet um \*\*21:00\*\* statt 20:30, alles danach entsprechend später$/);
+  const late = { day, at: '23:45', minutes: 15, title: 'Late' };
+  assert.match(line(late, false, null, [add, late]), /Late startet um \*\*00:30\*\* statt 23:45/);
+  assert.match(line({ day, minutes: 10, title: 'X' }, false, null, []), /\*\*\+10 Min\.\*\* ab X$/);
+});

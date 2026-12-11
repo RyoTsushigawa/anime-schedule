@@ -257,10 +257,21 @@ const escapeText = s => String(s || '').replace(/[\\*_~`|>#@]/g, c => '\\' + c);
 // One line in the Discord channel. Mentions are switched off, so a title or reason can't ping anyone.
 const berlinDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date());
 const dayLabel = d => d === berlinDay() ? '' : ` (${new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'))})`;
-function discordLine(add, replaced, removed) {
+// "20:30" as minutes after the evening starts; times after midnight count as late evening
+const eveningMinutes = at => { const [h, m] = String(at).split(':').map(Number); return (h < 6 ? h + 24 : h) * 60 + m; };
+function discordLine(add, replaced, removed, delays = []) {
   const escape = s => String(s || '').replace(/[\\*_~`|>#@]/g, c => '\\' + c);
-  // Only the facts: how much later, from which show on. The reason stays on the site.
-  if (add) return `⏰ Verspätung${replaced ? ' geändert' : ''}${dayLabel(add.day)}: **+${add.minutes} Min.** ab ${add.at ? add.at + ' ' : ''}${escape(add.title)}`;
+  // Only the facts: how much later, which show, and when it really starts (its slot plus every delay up to it,
+  // "ab 20:30" read like the new start). The reason stays on the site.
+  if (add) {
+    const head = `⏰ Verspätung${replaced ? ' geändert' : ''}${dayLabel(add.day)}: **+${add.minutes} Min.**`;
+    if (!/^\d{1,2}:\d{2}$/.test(add.at || '')) return `${head} ab ${escape(add.title)}`;
+    const slot = eveningMinutes(add.at);
+    const total = delays.filter(d => d.day === add.day && /^\d{1,2}:\d{2}$/.test(d.at || '') && eveningMinutes(d.at) <= slot)
+      .reduce((sum, d) => sum + (Number(d.minutes) || 0), 0) || Number(add.minutes) || 0;
+    const start = slot + total, clock = `${String(Math.floor(start / 60) % 24).padStart(2, '0')}:${String(start % 60).padStart(2, '0')}`;
+    return `${head} · ${escape(add.title)} startet um **${clock}** statt ${add.at}, alles danach entsprechend später`;
+  }
   return `✅ Verspätung entfernt${dayLabel(removed.day)}: ${escape(removed.title)}${removed.at ? ` (ab ${removed.at})` : ''}`;
 }
 // Posts one line; says how it went ("sent", "no webhook", "not a webhook address", "Discord 404", …),
@@ -448,11 +459,11 @@ export default {
         const quiet = repeat || (removed && delays.some(d => d.day === removed.day && d.show === removed.show)) || (!add && !removed);
         if (!quiet && op.test === true) {
           // A test waits for its post and says how it went
-          const outcome = await tellDiscord(env, discordLine(add, replaced, removed), true);
+          const outcome = await tellDiscord(env, discordLine(add, replaced, removed, delays), true);
           return new Response(JSON.stringify(next), { status: 200, headers: { ...cors, 'X-Helper-Version': HELPER_VERSION, 'X-Test-Post': outcome, 'Content-Type': 'application/json; charset=utf-8' } });
         }
         if (!quiet) {
-          const post = tellDiscord(env, discordLine(add, replaced, removed));
+          const post = tellDiscord(env, discordLine(add, replaced, removed, delays));
           if (ctx?.waitUntil) ctx.waitUntil(post); else await post;
         }
         return reply(200, next);
