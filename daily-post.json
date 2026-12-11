@@ -3,7 +3,7 @@
  "id": "1580856675714465944",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454416016842833>\n\nHeute stehen an:\n\n19:30 Apotheke\n20:00 Sasaki & Peeps\n21:00 Exciled Heavy Goat Hands\n22:00 Welsh & Shedar\n22:30 Firefly Wedding\n23:00 Tougen Anki / Excuse my little Bro\n\nPasst?\n\nAbwesend: Ceddl\n\nFällt aus:\nCertain Dark Side's Item – Pause",
+ "text": "<@&1093454416016842833>\n\nHeute stehen an:\n\n19:30 Apotheke\n20:00 Sasaki & Peeps\n21:00 Exciled Heavy Goat Hands\n21:30 Firefly Wedding\n22:00 Tougen Anki\n22:30 Welsh & Shedar\n23:00 Excuse my little Bro\n\nPasst?\n\nAbwesend: Ceddl\n\nFällt aus:\nCertain Dark Side's Item – Pause",
  "shows": [
   {
    "time": "19:30",
@@ -21,20 +21,25 @@
    "name": "Exciled Heavy Goat Hands"
   },
   {
+   "time": "21:00",
+   "planned": "21:00",
+   "name": "Firefly Wedding"
+  },
+  {
    "time": "21:30",
    "planned": "21:30",
-   "name": "Welsh & Shedar"
+   "name": "Tougen Anki"
   },
   {
    "time": "22:00",
    "planned": "22:00",
-   "name": "Firefly Wedding"
+   "name": "Welsh & Shedar"
   },
   {
    "time": "22:30",
    "planned": "22:30",
-   "name": "Tougen Anki / Excuse my little Bro"
+   "name": "Excuse my little Bro"
   }
  ],
- "edited": "2026-12-11T20:21:03.950Z"
+ "edited": "2026-12-11T20:22:02.362Z"
 }
