@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-11T08:35:35.422Z",
+ "updated": "2026-12-11T08:38:04.578Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -207,21 +207,14 @@
    "tag": "Mi.",
    "time": "22:00",
    "week": "2026-12-07"
+  },
+  {
+   "show": "@pauses",
+   "week": "2026-12-07",
+   "day": "2026-12-11"
   }
  ],
  "absent": [
-  {
-   "day": "2026-12-09",
-   "people": [
-    "Rei"
-   ]
-  },
-  {
-   "day": "2026-12-09",
-   "people": [
-    "Belly"
-   ]
-  },
   {
    "day": "2026-12-10",
    "people": [
@@ -422,6 +415,13 @@
    "until": "21:00"
   }
  ],
+ "editors": [
+  {
+   "name": "Ryo",
+   "hash": "3154d22ddf69b8b3af39f7550caaec0ae56075b46055851a2b571c99ffec1715",
+   "at": "2026-12-11T08:35:35.422Z"
+  }
+ ],
  "reasons": [
   "Verzögerungen im Betriebsablauf",
   "Verspätung eines vorausfahrenden Zuschauers",
@@ -491,12 +491,5 @@
   "Zuschauer im falschen Discord-Kanal",
   "Ein Zuschauer muss noch „nur kurz“ etwas erledigen",
   "Escanor"
- ],
- "editors": [
-  {
-   "name": "Ryo",
-   "hash": "3154d22ddf69b8b3af39f7550caaec0ae56075b46055851a2b571c99ffec1715",
-   "at": "2026-12-11T08:35:35.422Z"
-  }
  ]
 }
