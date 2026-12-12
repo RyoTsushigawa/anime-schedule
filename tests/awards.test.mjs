@@ -378,7 +378,7 @@ test('U59 Auslassen and U54 deadline: skipped categories are sent apart; a close
   assert.equal(byId('awardsReveal').disabled, false);
 });
 
-test('a 2-cour show counts where it ends: where it starts only for Überraschung, neue Serie and its songs', async t => {
+test('a 2-cour show counts in both seasons, like a split one: only Überraschung and neue Serie where it starts, Finale where it ends', async t => {
   const { window } = new JSDOM(read('awards.html'), { url: 'https://schedule.example/awards.html', runScripts: 'outside-only' });
   t.after(() => window.close());
   window.testTabs = [{ gid: '2', name: 'Guckplan Herbst 2026' }];
@@ -395,11 +395,13 @@ test('a 2-cour show counts where it ends: where it starts only for Überraschung
     window.testHook = (titles, info) => { nominees = new Map(titles.map(t => [norm(t), t])); showInfo = new Map(info); return optionsFor; };
   `);
   const hook = window.testHook(['Regular', 'Two Cour', 'Carried'], [
-    ['Regular', { stage: '', sequel: false, genres: [] }], ['Two Cour', { stage: 'start', sequel: false, genres: [] }], ['Carried', { stage: 'end', sequel: false, genres: [] }]]);
+    ['Regular', { stage: '', sequel: false, genres: [] }], ['Two Cour', { stage: 'start', sequel: true, genres: [] }], ['Carried', { stage: 'end', sequel: true, genres: [] }]]);
   const optionsFor = kind => [...hook(kind)];
-  assert.deepEqual(optionsFor(undefined), ['Regular', 'Carried'], 'Anime der Season, Finale …: not while it goes on');
+  assert.deepEqual(optionsFor(undefined), ['Regular', 'Two Cour', 'Carried'], 'Anime der Season, Animation …: both seasons');
+  assert.deepEqual(optionsFor('end'), ['Regular', 'Carried'], 'Bestes Finale: where it ends');
   assert.deepEqual(optionsFor('start'), ['Regular', 'Two Cour'], 'Größte Überraschung: where it starts');
-  assert.deepEqual(optionsFor('new'), ['Regular', 'Two Cour'], 'Beste neue Serie: the first part only');
-  assert.deepEqual(optionsFor('genre:Action'), ['Regular', 'Carried']);
+  assert.deepEqual(optionsFor('new'), ['Regular'], 'Beste neue Serie: the first part only, and no sequels');
+  assert.deepEqual(optionsFor('sequel'), ['Two Cour', 'Carried'], 'Beste Fortsetzung: both seasons');
+  assert.deepEqual(optionsFor('genre:Action'), ['Regular', 'Two Cour', 'Carried']);
   assert.deepEqual(optionsFor('theme:OP'), ['Regular', 'Two Cour', 'Carried'], 'songs change between the cours: both seasons');
 });

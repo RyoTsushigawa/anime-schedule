@@ -11,7 +11,7 @@
 // songs aren't known), or a Ceddl candidate collected over the season.
 const AWARD_GROUPS = [
   ['Hauptpreise', [['best', 'Anime der Season'], ['new', 'Beste neue Serie', 'new'], ['sequel', 'Beste Fortsetzung', 'sequel'],
-    ['surprise', 'Größte Überraschung', 'start'], ['finale', 'Bestes Finale']]],
+    ['surprise', 'Größte Überraschung', 'start'], ['finale', 'Bestes Finale', 'end']]],
   ['Genres', [['action', 'Bester Action-Anime', 'genre:Action'], ['comedy', 'Beste Comedy', 'genre:Comedy'], ['romance', 'Beste Romanze', 'genre:Romance'],
     ['drama', 'Bestes Drama', 'genre:Drama'], ['fantasy', 'Bestes Fantasy / Isekai', 'genre:Fantasy'], ['sliceoflife', 'Bestes Slice of Life', 'genre:Slice of Life']]],
   ['Figuren', [['protagonist', 'Beste Hauptfigur', 'char:MAIN'], ['supporting', 'Beste Nebenfigur', 'char:SUPPORTING'],
@@ -77,12 +77,12 @@ function revealOrder() {
 const charLabel = (c, title) => `${c.name} (${title})`;
 const themeLabel = (t, title) => `${title} – ${t.slug} „${t.song}“`;
 const themesOf = (title, type) => (themes.get(title) || []).filter(t => t.type === type);
-// A 2-cour (or longer) show is judged where it ends: in the season it starts only where the start counts
-// (Größte Überraschung, Beste neue Serie, its songs), in the season it ends everywhere else. Yearly Awards: no limit.
+// A 2-cour (or longer) show counts in both its seasons, like a show split into two seasons does; only
+// Größte Überraschung and Beste neue Serie stay where it starts, Bestes Finale where it ends. Yearly Awards: no limit.
 const stageOf = t => isYearly() ? '' : showInfo.get(t)?.stage || '';
 function optionsFor(kind) {
-  const titles = [...nominees.values()].filter(t => kind?.startsWith('theme:') || (kind === 'start' || kind === 'new' ? stageOf(t) !== 'end' : stageOf(t) !== 'start'));
-  if (!kind || kind === 'start') return titles;
+  const titles = [...nominees.values()].filter(t => kind === 'start' || kind === 'new' ? stageOf(t) !== 'end' : kind !== 'end' || stageOf(t) !== 'start');
+  if (!kind || kind === 'start' || kind === 'end') return titles;
   if (kind === 'free') return titles;
   if (kind === 'new' || kind === 'sequel') return titles.filter(t => { const i = showInfo.get(t); return !i || i.sequel === null || i.sequel === (kind === 'sequel'); });
   if (kind.startsWith('genre:')) { const g = kind.slice(6); return titles.filter(t => { const i = showInfo.get(t); return !i?.genres?.length || i.genres.includes(g) || (g === 'Fantasy' && i.genres.includes('Isekai')); }); }
@@ -319,7 +319,7 @@ function renderBallot() {
           saveDraft();
         };
         // a show pick gets its cover next to it (characters and songs are picked from their show's group already)
-        const thumb = !kind || kind === 'start' || kind === 'new' || kind === 'sequel' || kind.startsWith('genre:') ? document.createElement('img') : null;
+        const thumb = !kind || kind === 'start' || kind === 'end' || kind === 'new' || kind === 'sequel' || kind.startsWith('genre:') ? document.createElement('img') : null;
         const showCover = () => { const url = showInfo.get(inputs[0].value)?.cover; if (thumb) { thumb.hidden = !url; if (url) thumb.src = url; } };
         if (thumb) { thumb.className = 'awards-thumb'; thumb.alt = ''; thumb.loading = 'lazy'; thumb.onerror = () => { thumb.hidden = true; }; showCover(); }
         inputs.forEach(i => { i.onchange = () => { update(); showCover(); }; });
