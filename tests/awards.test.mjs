@@ -253,6 +253,7 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
     const tabFor = tabs => tabs[0];
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['MaRyo', 'Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
+    const discordLogin = () => null;
     ${read('identity.js')}
     const memberHeaders = (own = {}) => own;
     ${read('awards.js')}
@@ -320,9 +321,9 @@ test('signed out: the page says how to sign in; name and PIN are remembered, the
   await tick();
   const [name, pin] = byId('awardsIdentity').querySelectorAll('.sign-in input');
   assert.ok(pin, byId('awardsIdentity').textContent);
-  assert.match(byId('awardsIdentity').textContent, /Nicht angemeldet: auf der Hauptseite AniList oder MyAnimeList verbinden/);
+  assert.match(byId('awardsIdentity').textContent, /Nicht angemeldet: mit Discord, auf der Hauptseite AniList oder MyAnimeList verbinden/);
   name.value = 'Rei'; pin.value = 'rei-pin';
-  byId('awardsIdentity').querySelector('.sign-in button').click();
+  byId('awardsIdentity').querySelector('.sign-in button.primary').click();
   await tick();
   assert.equal(window.localStorage.getItem('personPin:Rei'), 'rei-pin', 'remembered on this device');
   assert.match(byId('awardsGroup').textContent, /✓ Rei/);

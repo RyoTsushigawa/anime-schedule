@@ -25,10 +25,12 @@
 // LiveChart status). "50 6,7 * * *": At 08:50 German time it starts
 // the daily Discord post on GitHub (GitHub's own timer is hours late or skips days). Uses GITHUB_TOKEN.
 // At any other time it only starts a rehearsal that posts nothing (for testing: add a cron a few minutes ahead).
+//   DISCORD_LINK_KEY  signs the bot's Discord list on its way to the votes helper; set by the deploy workflow,
+//                    derived from the Cloudflare token like the votes helper's copy (optional)
 //   BOT_KEY         a long random password (16+ characters, 32+ is better) the Discord bot signs its /delay requests
 //                    with; the key itself never travels (optional)
 // Raised with every change; the weekly delay check compares it with this file to spot an old copy on Cloudflare
-const HELPER_VERSION = '23';
+const HELPER_VERSION = '24';
 const REPO = 'RyoTsushigawa/anime-schedule';
 const ORIGIN = 'https://ryotsushigawa.github.io';
 const DAY = 86400000;
@@ -337,6 +339,20 @@ export default {
     if (!fromBot && tooMany(request.headers.get('CF-Connecting-IP'))) return reply(429, { error: 'zu viele Änderungen, bitte später nochmal' });
     let op;
     try { op = JSON.parse(text); } catch { return reply(400, { error: 'kein JSON' }); }
+    // the bot's "who is who on Discord" (people-ids.json on its host), for the site's Discord login: passed on to the
+    // votes helper over the service binding VOTES, signed with DISCORD_LINK_KEY (both deploys derive it)
+    if (op?.discordPeople !== undefined) {
+      if (!fromBot) return reply(403, { error: 'nur vom Bot' });
+      if (!env.VOTES || !env.DISCORD_LINK_KEY) return reply(503, { error: 'Weitergabe an den Abstimmungs-Helper ist nicht eingerichtet' });
+      const body = JSON.stringify({ ids: op.discordPeople }), time = String(Date.now());
+      try {
+        const res = await env.VOTES.fetch('https://votes.internal/discord/people', { method: 'POST', body,
+          headers: { 'Content-Type': 'application/json', 'X-Link-Time': time, 'X-Link-Signature': await hmacHex(env.DISCORD_LINK_KEY, `${time}.${body}`) } });
+        return reply(res.status, await res.json().catch(() => ({})));
+      } catch {
+        return reply(502, { error: 'Abstimmungs-Helper antwortet nicht' });
+      }
+    }
     // N61: moves from a trusted member, with their editor code
     if (op?.editor !== undefined) {
       const list = checkedMoves(op.moves);

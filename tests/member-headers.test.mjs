@@ -23,6 +23,10 @@ test('a list login goes along (AniList first), else the PIN person; an own login
   assert.deepEqual(b.memberHeaders(), { 'X-MAL-Token': 'mal' }, 'an expired login is skipped');
   b = browser({ 'personPin:Matthias': '1234', previewGroupCode: 'group-code-1234567890' });
   assert.deepEqual(b.memberHeaders(), { 'X-Group-Code': 'group-code-1234567890', 'X-Person': 'Matthias', 'X-Person-Pin': '1234' });
+  const discord = JSON.stringify({ token: 'dc', person: 'Matthias', name: 'matthias', expires: later });
+  assert.deepEqual(browser({ discordLogin: discord, 'personPin:Matthias': '1234' }).memberHeaders(), { 'X-Discord-Token': 'dc' }, 'Discord before the PIN');
+  assert.deepEqual(browser({ discordLogin: discord }).memberHeaders({ 'X-Person-Pin': '1234' }), { 'X-Person-Pin': '1234' });
+  assert.deepEqual(browser({ discordLogin: JSON.stringify({ token: 'dc', person: 'Matthias', expires: 1 }) }).memberHeaders(), {}, 'an expired Discord login');
   assert.equal(browser({}).isMember(), false);
   assert.deepEqual(browser({}).memberHeaders(), {});
 });

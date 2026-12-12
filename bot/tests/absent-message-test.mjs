@@ -128,3 +128,9 @@ test('"Später da" / "Früher weg": today\'s show times without the first, then 
   await feature.button(stranger);
   assert.match(stranger.replies.at(-1).content, /Wer bist du\? Für heute ab 21:00 weg/);
 });
+test('the saved Discord names go to the site (Discord login) through the helper', async () => {
+  const { rememberPerson, shareIds } = await import('../features/absent.js');
+  rememberPerson('223456789012', 'Belly');
+  await shareIds();
+  assert.equal(saved.at(-1).discordPeople['223456789012'], 'Belly');
+});

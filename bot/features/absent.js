@@ -67,6 +67,16 @@ export function rememberPerson(userId, person) {
 	if (!/^\d{5,25}$/.test(String(userId ?? '')) || !person || ids.data[userId] === person) return;
 	ids.data[userId] = person;
 	ids.save();
+	clearTimeout(shareTimer);
+	shareTimer = setTimeout(shareIds, 5000);
+	shareTimer.unref?.();
+}
+// The same list for the site's Discord login: through the schedule's helper to the votes helper (it keeps only
+// this list). Sent when the bot starts and a few seconds after a new pick; a failure waits for the next one.
+let shareTimer;
+export async function shareIds() {
+	if (!process.env.DELAYS_URL || !process.env.DELAYS_KEY) return;
+	try { await send({ discordPeople: ids.data }); } catch (e) { console.warn('Discord names not passed to the site:', e.message); }
 }
 // The person for a Discord user: the remembered pick first, else the name match above
 // for /settings check: which group names have a Discord account saved
@@ -269,6 +279,7 @@ const dayOptions = [
 const personOption = { name: 'person', description: 'Wer (leer = du selbst)', type: Opt.String, required: false, autocomplete: true, max_length: 40 };
 
 export default [{
+	init: () => { shareIds(); },
 	data: {
 		name: 'abwesend', description: 'Planned absences on the schedule site',
 		options: [

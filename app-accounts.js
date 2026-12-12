@@ -336,6 +336,7 @@ function updateScoutLink() {
     });
 }
 function updateConnect() {
+  const discord = discordLogin();
   updateFriendOptions();
   updateScoutLink();
   const button = $('accountButton');
@@ -389,7 +390,13 @@ function updateConnect() {
     ),
     row(
       item('+ AniList', connect, { muted: true, label: 'AniList verbinden' }),
-      item('+ MAL', MAL.connect, { muted: true, label: 'MyAnimeList verbinden' })
+      item('+ MAL', MAL.connect, { muted: true, label: 'MyAnimeList verbinden' }),
+      // the Discord login confirms who you are for votes, Awards and Börse (identity.js); it is no list
+      discord
+        ? item('Discord', () => confirm(`Von Discord (${discord.name}) abmelden?`) && (Identity.discordSignOut(), updateConnect()), {
+            label: `Mit Discord als ${discord.person} angemeldet (${discord.name}); klicken zum Abmelden`
+          })
+        : item('+ Discord', Identity.discordSignIn, { muted: true, label: 'Mit Discord anmelden' })
     ),
     ...(auth ? [row(item('Abmelden', disconnect, { muted: true }))] : []),
     ...accounts.filter(loginEndingSoon).map(a => {

@@ -22,7 +22,7 @@ Google login (the same OAuth client as the trailer playlists, but a separate key
 ## What the Worker enforces
 
 - Every request needs a group member: an AniList or MAL login (`X-AniList-Token` / `X-MAL-Token`) of an account in
-  "Wer ist wer", or, for the Guckplan's visible columns without a list account (read from the site's `chronicle/<season>.json`, so a
+  "Wer ist wer", a Discord login (`X-Discord-Token`, see below), or, for the Guckplan's visible columns without a list account (read from the site's `chronicle/<season>.json`, so a
   new member needs no code change), `X-Person` with their PIN (`X-Person-Pin`).
   The shared code in `X-Group-Code` still counts as well: the GitHub jobs use it, and browsers that saved it
   earlier still send it (the pages no longer ask for it; a new `SEASON_GROUP_ACCESS_CODE` shuts those out).
@@ -91,3 +91,15 @@ newest Börse season that is trading (`earnvote:<gid>:<column>`, `earnquiz:<pers
 GET /advent/answers?year=2026&door=0 and POST /advent/answers ({year, door, person, text}) require the existing group code. Door 0 is the sample; 1–24 unlock at midnight Europe/Berlin in December 2026. POST also verifies the author through the existing AniList/PIN identity. Text is limited to 1000 characters. Each author has a separate KV key per door (advent:2026:<door>:<person>); resubmitting replaces only that author's answer. Responses are visible to the group immediately and remain available later. KV propagation can take a short time across locations; clients render a successful save from the response and expose manual refresh. No Google Sheet or bot changes.
 
 The static calendar's ?preview=1 view opens all doors for editorial review without writes or opened-door progress. It is a convenience preview, not an access-control boundary; normal API unlock dates still apply.
+
+## Discord login
+
+- The site sends people to Discord (the bot's application, scope `identify`), Discord sends them back to the main
+  page with a code, and `POST /discord/login` turns it into the helper's own token (180 days, signed with a key
+  from `DISCORD_CLIENT_SECRET`). Nothing is written for a login.
+- Who is who: the bot's `people-ids.json` (only on its host) goes through `schedule-delays` (service binding
+  `VOTES`) to `POST /discord/people`, signed with `DISCORD_LINK_KEY`, which both deploy workflows derive from the
+  Cloudflare token. Kept in KV `discord:people`, written only when it changes. Every request looks the person up
+  again, so taking someone out of the bot's list ends their login. MaRyo's two accounts: the Discord username.
+- Secrets: `DISCORD_CLIENT_SECRET` (GitHub secret of the same name); the redirect address
+  `https://ryotsushigawa.github.io/anime-schedule/` must be set in the Discord application.
