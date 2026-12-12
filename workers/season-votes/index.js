@@ -912,18 +912,20 @@ async function creditGame(kind,body,person,env,now){
  const season=earnSeason(now);
  if(!season)fail(409,'Gerade wird an der Börse keine Season gehandelt.');
  const store=awardsStore(env),walletKey='stock:'+season+':'+person;
- const quiz=kind==='quiz', game=kind==='wordle'?'wordle-'+body.level:kind;
+ const quiz=kind==='quiz', game=kind==='wordle'?'wordle-'+body.level:kind==='coin'?'coin-'+body.ending:kind;
+ // Münzwurf endings pay once per trading season, the other games once a day
+ const once=kind==='coin'?season:day;
  const claimKey=quiz?'quiz-last:'+person:'game-last:'+game+':'+person;
  const [stored,legacyClaim,lastClaim]=await Promise.all([
   store.get(walletKey),quiz?store.get('earnquiz:'+person+':'+day):null,store.get(claimKey)
  ]);
  const account=await openAccount(env,walletKey,stored,person);
  const walletDay=quiz?account.lastQuizDay:account.lastGameDays?.[game];
- if(legacyClaim!==null||lastClaim===day||walletDay===day)fail(409,'Das heutige Ergebnis ist schon gutgeschrieben.');
- const next=creditWallet(account,{day,kind,amount:earned,...(kind==='wordle'?{level:body.level}:kind==='synopsis'?{tries:body.tries}:kind==='coin'?{flips:body.flips}:{score:body.score})});
+ if(legacyClaim!==null||lastClaim===once||walletDay===once)fail(409,kind==='coin'?'Dieses Ende ist in dieser Season schon gutgeschrieben.':'Das heutige Ergebnis ist schon gutgeschrieben.');
+ const next=creditWallet(account,{day,kind,amount:earned,...(kind==='wordle'?{level:body.level}:kind==='synopsis'?{tries:body.tries}:kind==='coin'?{ending:body.ending}:{score:body.score})});
  await store.put(walletKey,JSON.stringify(quiz?{...next,lastQuizDay:day}
-  :{...next,lastGameDays:{...account.lastGameDays,[game]:day}}));
- await store.put(claimKey,day);
+  :{...next,lastGameDays:{...account.lastGameDays,[game]:once}}));
+ await store.put(claimKey,once);
  return {ok:true,person,earned};
 }
 // The owner's daily games at their best result, credited by the Worker's daily timer (scheduled below; the

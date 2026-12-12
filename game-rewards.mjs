@@ -1,3 +1,4 @@
+import { coinTaler } from './coin-core.mjs';
 export function gameTaler(kind, result) {
  if (kind === 'quiz' || kind === 'cover') {
   const {score} = result;
@@ -12,8 +13,8 @@ export function gameTaler(kind, result) {
   if (typeof solved !== 'boolean' || !Number.isInteger(tries) || tries < 1 || tries > 2) return null;
   return !solved ? 0 : tries === 1 ? 20 : 12;
  }
- // Münzwurf: 10 heads in a row, once a day
- if (kind === 'coin') return result.won === true && Number.isInteger(result.flips) && result.flips >= 10 ? 15 : null;
+ // Münzwurf: an ending of this season, each once per season (coin-core.mjs)
+ if (kind === 'coin') return typeof result.ending === 'string' && /^\d{4}-\d\d-\d\d$/.test(String(result.day)) ? coinTaler(result.ending, result.day) : null;
  return null;
 }
 
