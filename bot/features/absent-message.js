@@ -4,7 +4,7 @@
 // The answer is only for the one who clicked, with "↩ Rückgängig" and a quick today/tomorrow switch.
 // When the writer's Discord name doesn't match a name of the group, the group's names come as buttons.
 import { ApplicationCommandType, ButtonStyle, ComponentType, MessageFlags, PermissionFlagsBits } from 'discord.js';
-import { knownPeople, markAway, markBack, personFor, rememberPerson, whoIs } from './absent.js';
+import { knownPeople, markAway, markBack, personFor, rememberPerson, savedPerson, whoIs } from './absent.js';
 import { parseDay, todayKey, todaysShows } from './status.js';
 
 export { personFor };
@@ -233,7 +233,7 @@ export default [{
 		const people = await knownPeople(), target = interaction.targetUser;
 		if (!people.length) return interaction.editReply({ ...quiet, content: 'Die Namen der Gruppe ließen sich gerade nicht laden. Gleich nochmal versuchen.' });
 		const now = whoIs(people, target, interaction.targetMember);
-		return interaction.editReply({ ...quiet, content: `Wer ist ${target}?${now ? ` Gerade: **${now}**.` : ''}`,
+		return interaction.editReply({ ...quiet, content: `Wer ist ${target}?${now ? ` Gerade${savedPerson(target.id) === now ? '' : ' (am Namen erkannt, noch nicht gespeichert)'}: **${now}**.` : ''}`,
 			components: buttons(people.slice(0, 25).map(p => button(`whois:${target.id}:${p}`, p, p === now ? ButtonStyle.Primary : ButtonStyle.Secondary))) });
 	},
 	async button(interaction) {
