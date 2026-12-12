@@ -235,8 +235,9 @@ async function loadCovers(shows) {
   const want = shows.filter(s => !covers.has(keyOf(s)));
   const ids = want.map(idOf).map(Number);
   const known = [...new Set(ids.filter(Boolean))];
-  if (known.length) {
-    const data = await anilist('query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id coverImage { medium } } } }', { ids: known });
+  // AniList answers at most 50 per page: more known shows (a full season has ~60) go in several requests
+  for (let at = 0; at < known.length; at += 50) {
+    const data = await anilist('query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id coverImage { medium } } } }', { ids: known.slice(at, at + 50) });
     for (const m of data.Page.media) want.forEach((s, i) => { if (ids[i] === m.id) covers.set(keyOf(s), m.coverImage?.medium || ''); });
   }
   const missing = want.filter((s, i) => !ids[i]);

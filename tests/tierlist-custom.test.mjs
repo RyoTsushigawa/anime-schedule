@@ -65,3 +65,16 @@ test('shown covers are plain images; the Discord picture loads its own CORS copy
   assert.doesNotMatch(js, /<img src="\$\{esc\(cover\)\}"[^>]*crossorigin/);
   assert.match(js, /img\.crossOrigin = 'anonymous'[\s\S]{0,400}'cors'/);
 });
+
+test('covers for more than 50 known shows: AniList is asked in pages of 50, so none is left without a cover', async () => {
+  const start = js.indexOf('async function loadCovers('), end = js.indexOf('function shownShows(');
+  const shows = Array.from({ length: 60 }, (_, i) => ({ romaji: 'Show ' + i }));
+  const streams = { status: Object.fromEntries(shows.map((s, i) => [String(1000 + i), { titles: [s.romaji] }])) };
+  const covers = new Map(), asked = [];
+  const anilist = async (query, { ids }) => { asked.push(ids.length); return { Page: { media: ids.slice(0, 50).map(id => ({ id, coverImage: { medium: 'c' + id } })) } }; };
+  const loadCovers = Function('streams', 'covers', 'anilist', 'keyOf', 'titleMatches', js.slice(start, end) + '\nreturn loadCovers;')(
+    streams, covers, anilist, s => s.romaji, (names, titles) => titles.includes(names[0]));
+  await loadCovers(shows);
+  assert.deepEqual(asked, [50, 10]);
+  assert.equal(shows.filter(s => covers.get(s.romaji)).length, 60);
+});
