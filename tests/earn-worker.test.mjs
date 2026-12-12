@@ -100,19 +100,6 @@ test('the newest trading season gets it (Winter 2027 from 18 Dec)',async()=>{
  assert.equal(cash(e,'Rei','Winter 2027'),1012);
 });
 
-test('Münzwurf: each ending of the season pays once per season, not daily', async () => {
- const e = env(), ledger = bindLedger(e);
- const award = (ending, day='2026-11-25') => call(e, '/stocks/earn/coin', {person:'Rei', day, ending});
- assert.equal((await award('isekai')).body.earned,10);
- assert.equal((await award('isekai')).status,409);
- assert.equal((await award('heads')).body.earned,35);
- assert.equal((await award('festival')).body.earned,15, 'the autumn ending counts in November');
- assert.equal((await award('kotatsu')).status,400, 'a winter ending does not count in November');
- assert.equal((await award('nope')).status,400);
- const wallet = JSON.parse(ledger.records.get('stock:Herbst 2026:Rei'));
- assert.deepEqual(wallet.payouts.map(p=>[p.kind,p.ending,p.amount]),[['coin','isekai',10],['coin','heads',35],['coin','festival',15]]);
-});
-
 test('daily game rewards match difficulty and score, including synopsis, with separate receipts', async () => {
  const e = env(), ledger = bindLedger(e);
  const base = {person:'Rei', day:'2026-11-25'};

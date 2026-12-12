@@ -7,8 +7,6 @@ import {
   BET_TRENDS,
   tradingWindow, betWindow, berlinDay, marketOpen, latestPrices, pendingSum, betsLockedSum, accountValue, entryPrices,
 } from './boerse-core.mjs';
-import { ENDINGS, SEASONAL } from './coin-core.mjs';
-const COIN_NAMES = Object.fromEntries([...ENDINGS, ...SEASONAL].map(e => [e.id, e.name]));
 
 const BALLOT_PEOPLE = { MaRyo: ['Marvin', 'Ryo'] };
 const voters = names => names.flatMap(name => BALLOT_PEOPLE[name] || [name]);
@@ -139,7 +137,7 @@ function payoutHtml(p) {
   if (p.kind === 'cover') return `Cover-Rätsel: ${p.score} von 5 richtig <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'wordle') return `Daily Wordle (${p.level === 'extreme' ? 'Extrem' : p.level === 'hard' ? 'Schwer' : 'Normal'}) <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'synopsis') return `Inhalts-Rätsel (${p.tries === 1 ? '1. Versuch' : `${p.tries || '?'} Versuche`}) <b class="up">+${taler(p.amount)}</b>`;
-  if (p.kind === 'coin') return `Münzwurf: Ende „${esc(COIN_NAMES[p.ending] || p.ending || '?')}“ <b class="up">+${taler(p.amount)}</b>`;
+  if (p.kind === 'coin') return `Münzwurf: 10× Kopf nach ${p.flips || '?'} Würfen <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'vote') return `Season Preview: ${p.count || 1} ${p.count > 1 ? 'neue Stimmen' : 'neue Stimme'} <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'advent') return `Adventskalender: Türchen ${p.door || '?'} beantwortet <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'troddl') return `Troddl-Review geschrieben <b class="up">+${taler(p.amount)}</b>`;

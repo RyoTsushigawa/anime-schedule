@@ -15,17 +15,20 @@
 /* thickness: stacked discs between the two faces show the rim while the coin turns */
 .coin-layer { position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(90deg, #7a4e06, #c48d1a 30%, #e8b93c 50%, #a56f0e 75%, #6e4505); }
 .coin-face { position: absolute; inset: 0; border-radius: 50%; backface-visibility: hidden;
-  background: radial-gradient(circle at 35% 30%, #f6d873, #e0ac34 50%, #b98318 85%, #8f6108);
-  box-shadow: inset -4px -6px 12px rgba(80,45,0,.45), inset 3px 4px 8px rgba(255,246,200,.5), 0 0 22px 4px rgba(255,214,110,.35); }
+  background: none;
+  box-shadow: 0 0 26px 6px rgba(255,214,110,.45); }
 .coin-face.heads { transform: translateZ(7px); }
 .coin-face.tails { transform: rotateX(180deg) translateZ(7px); }
 .coin-face svg { width: 100%; height: 100%; display: block; }
-/* struck gold: the motif is a height map, the lighting filter (#relief) lights its edges like a minted coin */
-.c-relief { fill: #000; stroke: none; }
-.c-relief .c-cut { fill: none; stroke: #000; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
-.c-relief .c-bone { fill: none; stroke: #000; stroke-width: 4.6; stroke-linecap: round; }
-.c-relief .c-gap { fill: none; stroke: #000; stroke-width: .9; opacity: .2; }
-.c-relief .c-low { opacity: .55; }
+/* drawn like an anime cel: flat gold, dark brown ink lines, a lighter rim */
+.c-rim { fill: #f6d466; } .c-base { fill: #e3ac2c; }
+.c-line { fill: none; stroke: #7a4a06; stroke-width: .9; }
+.c-runes { font: 700 6.4px/1 Georgia, serif; letter-spacing: .6px; fill: #7a4a06; }
+.c-art .c-fill { fill: #f2c445; } .c-art .c-shade { fill: #c98f16; }
+.c-art .c-ink { fill: none; stroke: #6b3f04; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.c-art .c-fill.c-ink { fill: #f2c445; }
+.c-art .c-hi { fill: none; stroke: #fff1b0; stroke-width: 1.6; stroke-linecap: round; }
+.c-num { font: 900 24px/1 Georgia, serif; text-anchor: middle; fill: #f2c445; stroke: #6b3f04; stroke-width: 1.1; paint-order: stroke; }
 .coin-shadow { position: absolute; bottom: 18px; width: 150px; height: 16px; border-radius: 50%; background: rgba(0,0,0,.45); filter: blur(4px); }
 .coin-pop { position: absolute; top: 8px; font: 800 22px/1 Georgia, serif; color: #f3c94f; opacity: 0; pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
 .coin-pop.show { animation: coin-pop .9s ease-out; }
@@ -56,42 +59,3 @@
 .coin-log li:first-child { outline: 2px solid color-mix(in srgb, var(--text) 40%, transparent); }
 .coin-again { min-height: 40px; }
 .coin-reward-note { margin: 0; font-size: 12px; color: var(--muted); }
-/* looks the endings give the next run (body[data-skin]); filters on the parts, a filter on .coin3d would flatten it */
-body[data-skin=sakura] :is(.coin-face, .coin-layer) { filter: hue-rotate(-75deg) saturate(1.25) brightness(1.05); }
-body[data-skin=isekai] :is(.coin-face, .coin-layer) { filter: grayscale(.85) brightness(1.15) contrast(1.05); }
-body[data-skin=legend] .coin-face { box-shadow: 0 0 34px 12px rgba(255,214,110,.7); }
-.c-whale { display: none; }
-body[data-skin=whale] .c-whale { display: inline; }
-body[data-skin=whale] .c-hero { display: none; }
-/* the ending */
-.coin-end { display: grid; justify-items: center; gap: 8px; padding: 12px 14px; border-radius: 14px; background: rgba(10,14,30,.6); border: 1px solid rgba(255,214,110,.45); }
-.coin-end h2 { margin: 0; font-size: 20px; color: #f3c94f; }
-.coin-end p { margin: 0; font-size: 13px; line-height: 1.45; }
-.coin-book { padding: 10px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 13px; }
-.coin-book > span { color: var(--muted); }
-.coin-book ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
-.coin-book li { padding: 4px 9px; border-radius: 99px; font-size: 12px; color: var(--muted); background: color-mix(in srgb, var(--muted) 14%, transparent); }
-.coin-book li.got { color: #5a3a02; background: #f0c44c; font-weight: 700; cursor: help; }
-.coin-book li span { margin-left: 6px; font-weight: 500; opacity: .75; }
-/* ending effects over the coin */
-.coin-fx { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
-.coin-stage:has(.coin-fx.go:not(.dream, .heads, .rival, .cancelled)) .coin3d { animation: coin-gone 1.2s .5s forwards; }
-@keyframes coin-gone { to { opacity: 0; transform: scale(.4); } }
-.coin-fx.isekai.go::before { content: ''; position: absolute; left: -60%; bottom: 40px; width: 110px; height: 60px; border-radius: 6px 18px 4px 4px;
-  background: linear-gradient(90deg, #d9dde6 0 62%, #3f6fd8 62%); box-shadow: 18px 52px 0 -22px #222, 88px 52px 0 -22px #222; animation: coin-truck 1s ease-in forwards; }
-@keyframes coin-truck { to { left: 130%; } }
-.coin-fx.isekai.go::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, #fff 0 20%, transparent 60%); opacity: 0; animation: coin-flash .8s .45s; }
-@keyframes coin-flash { 30% { opacity: 1; } }
-.coin-fx.sakura.go { background: radial-gradient(4px 6px at 20% 10%, #f6a6c8, transparent), radial-gradient(4px 6px at 70% 0%, #f6a6c8, transparent), radial-gradient(4px 6px at 45% 20%, #f9c3da, transparent), radial-gradient(4px 6px at 85% 15%, #f6a6c8, transparent), radial-gradient(4px 6px at 30% 30%, #f9c3da, transparent), radial-gradient(4px 6px at 60% 35%, #f6a6c8, transparent); animation: coin-petals 2s ease-in forwards; }
-@keyframes coin-petals { from { background-position: 0 -120px; opacity: 1; } to { background-position: 20px 200px; opacity: 0; } }
-.coin-fx.whale.go::before { content: ''; position: absolute; right: -70%; top: 70px; width: 90px; height: 90px; background: url(icon-72.png) center / contain no-repeat; animation: coin-whale 1.6s ease-in-out forwards; }
-@keyframes coin-whale { 50% { right: 30%; top: 80px; } to { right: 140%; top: 40px; } }
-.coin-table:has(.coin-fx.dream.go) { animation: coin-dream 1.6s; }
-@keyframes coin-dream { 30%, 70% { filter: blur(3px) saturate(.3); } }
-.coin-fx.cancelled.go::after { content: 'ABGESETZT'; position: absolute; left: 50%; top: 45%; padding: 6px 12px; border: 4px solid #d9483b; border-radius: 6px; color: #d9483b; font: 900 26px/1 Georgia, serif; letter-spacing: .08em; transform: translate(-50%, -50%) rotate(-14deg) scale(2); opacity: 0; animation: coin-stamp .35s .2s forwards; }
-@keyframes coin-stamp { to { opacity: .95; transform: translate(-50%, -50%) rotate(-14deg) scale(1); } }
-.coin-fx.rival.go::after { content: 'Hmpf!'; position: absolute; right: -8px; top: 30px; padding: 8px 12px; border-radius: 14px; background: #fff; color: #222; font-weight: 800; transform: scale(0); animation: coin-bubble .3s .2s forwards; }
-@keyframes coin-bubble { to { transform: scale(1); } }
-.coin-fx.heads.go::after, .coin-fx.kotatsu.go::after, .coin-fx.hanami.go::after, .coin-fx.beach.go::after, .coin-fx.festival.go::after { content: ''; position: absolute; inset: -20px; background: radial-gradient(circle, rgba(255,226,140,.65), transparent 60%); animation: coin-shine 1.4s ease-out; opacity: 0; }
-@keyframes coin-shine { 20% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .coin-fx, .coin-fx::before, .coin-fx::after, .coin-table, .coin3d { animation: none !important; } }
