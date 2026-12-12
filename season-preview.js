@@ -35,13 +35,13 @@ function seasonKey(tab){const m=tab?.name.match(PV_SEASONS);if(!m)return '';cons
 function parseSeasonRows(rows, updatePeople=true){
   const h = rows.findIndex(r=>r.some(c=>clean(c)==='Anime Titel'));
   if(h<0)throw Error('Die Season-Liste enthält keine Spalte „Anime Titel“.');
-  const cols=rows[h].map(clean), title=cols.indexOf('Anime Titel'), english=cols.indexOf('Eng Anime Titel'), startCol=cols.indexOf('Startdatum');
+  const cols=rows[h].map(clean), title=cols.indexOf('Anime Titel'), english=cols.indexOf('Eng Anime Titel'), startCol=cols.indexOf('Startdatum'),woCol=cols.indexOf('Wo');
   const reserved=new Set(['Anime Titel','Eng Anime Titel','Wo','Tag','Uhrzeit','Startdatum','Sort','Slot','Genre','Studio','Staffel','Episode','Folgen']);
   const firstPerson=cols.indexOf('Uhrzeit')+1;
   const voters=cols.map((name,i)=>({name,i})).filter(x=>x.i>=firstPerson&&x.name&&!reserved.has(x.name));
   if(updatePeople){people=voters.map(v=>v.name);voterCols=voters;}
   return rows.slice(h+1).filter(r=>{const name=clean(r[title]);return name && !(name.toLowerCase()==='amount'&&/^\d+$/.test(clean(r[english])));}).map((r,i)=>({
-    key:clean(r[title]).toLocaleLowerCase(),title:clean(r[title]),english:english<0?'':clean(r[english]),order:i+1,start:startCol<0?null:startDate(r[startCol]),
+    key:clean(r[title]).toLocaleLowerCase(),title:clean(r[title]),english:english<0?'':clean(r[english]),order:i+1,start:startCol<0?null:startDate(r[startCol]),wo:woCol<0?'':clean(r[woCol]),
     votes:voters.flatMap(({name,i})=>clean(r[i])?[{name,value:clean(r[i]).replace(/,$/,'')}]:[])
   }));
 }
@@ -489,6 +489,15 @@ function overviewHtml(list,shown=null){
    counts.filter(c=>c.kind).map(c=>'<i class="'+c.kind+'" style="width:'+(100*c.n/list.length)+'%"></i>').join('')+'</span></li>';
  }).join('')+'</ul>';
 }
+// the old sheet's service tally: per service in "Wo" its share of all shows (count on hover), the most first
+const SERVICES=[['C','Crunchyroll'],['P','Pirate'],['N','Netflix'],['AM','Amazon'],['Y','YouTube'],['D+','Disney+']];
+function servicesHtml(list){
+ const rows=SERVICES.map(([code,name])=>({name,n:list.filter(s=>s.wo===code).length})).filter(r=>r.n).sort((a,b)=>b.n-a.n);
+ if(!rows.length)return '';
+ return '<ul class="preview-overview-list ov-services">'+rows.map(({name,n})=>'<li><span class="ov-name">'+name+'</span><b>'+
+  (Math.round(1000*n/list.length)/10).toLocaleString('de-DE')+'\u00a0%</b><span class="ov-meter" role="img" title="'+n+(n===1?' Serie':' Serien')+'" aria-label="'+n+(n===1?' Serie':' Serien')+'">'+
+  '<i class="ov-yes" style="width:'+(100*n/list.length)+'%"></i></span></li>').join('')+'</ul>';
+}
 // the group's votes from the sheet, counted ("3 Ja · 1 Vielleicht"), names on hover
 function voteSummary(show){
  const counts=new Map();
@@ -636,7 +645,7 @@ function render(){
  playlist.title=total?(lengths.length<trailers?'Länge von '+lengths.length+' der '+trailers+' Trailer: ':'Alle Trailer zusammen: ')+trailerLength(total):'';
  let ghKey='';try{ghKey=localStorage.getItem('movesKey')||'';}catch{}
  pv('previewTrailerRefresh').hidden=playlist.hidden||!ghKey;
- const overview=overviewHtml(shows,shownPeople);pv('previewOverview').hidden=!overview;pv('previewOverviewTable').innerHTML=overview;
+ const overview=overviewHtml(shows,shownPeople)+servicesHtml(shows);pv('previewOverview').hidden=!overview;pv('previewOverviewTable').innerHTML=overview;
  drawStarts();
  const inWeek=s=>!startFilter||(startFilter==='none'?!s.start:!!s.start&&weekKey(s.start)===startFilter);
  const shown=shows.filter(s=>inWeek(s)&&(!q||(s.title+' '+s.english).toLocaleLowerCase().includes(q))&&
