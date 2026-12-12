@@ -16,7 +16,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let busy = false, angle = 0;
 for (let z = -6; z <= 6; z += 1.5) $('coin').insertAdjacentHTML('afterbegin', `<i class="coin-layer" style="transform:translateZ(${z}px)"></i>`);
-for (const g of document.querySelectorAll('.c-dots')) g.innerHTML = Array.from({ length: 48 }, (_, i) => { const a = i / 48 * 2 * Math.PI; return `<circle cx="${50 + 40.6 * Math.cos(a)}" cy="${50 + 40.6 * Math.sin(a)}" r=".8"/>`; }).join('');
+for (const g of document.querySelectorAll('.c-dots, nothing')) g.innerHTML = Array.from({ length: 48 }, (_, i) => { const a = i / 48 * 2 * Math.PI; return `<circle cx="${50 + 40.6 * Math.cos(a)}" cy="${50 + 40.6 * Math.sin(a)}" r=".8"/>`; }).join('');
 function draw() {
   $('coinPips').innerHTML = Array.from({ length: GOAL }, (_, i) => `<i${i < s.streak ? ' class="on"' : ''}></i>`).join('');
   $('coinStreak').textContent = s.done ? `Geschafft nach ${s.done} Würfen!` : `Serie: ${s.streak} / ${GOAL}`;

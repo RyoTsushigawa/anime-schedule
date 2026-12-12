@@ -21,56 +21,30 @@
   <div class="coin-stage">
    <div id="coin" class="coin3d" aria-hidden="true">
     <div class="coin-face heads"><svg viewBox="0 0 100 100" aria-hidden="true">
-     <defs><filter id="relief" x="-5%" y="-5%" width="110%" height="110%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation=".7" result="b"/>
-      <feDiffuseLighting in="b" surfaceScale="2.6" diffuseConstant="1.15" lighting-color="#f4cb55" result="d"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting>
-      <feSpecularLighting in="b" surfaceScale="2.6" specularConstant=".9" specularExponent="16" lighting-color="#fff6d0" result="s"><feDistantLight azimuth="225" elevation="48"/></feSpecularLighting>
-      <feComposite in="d" in2="s" operator="arithmetic" k2="1" k3=".8" result="m"/>
-      <feComposite in="m" in2="SourceAlpha" operator="in"/>
-     </filter></defs>
-     <g class="c-relief" filter="url(#relief)">
-      <circle cx="50" cy="50" r="44" fill="none" stroke-width="2.2"/>
-      <g class="c-dots"></g>
-      <!-- clouds -->
-      <path d="M12 70 q4-8 12-5 q3-9 13-5 q6-5 11 2 q-4 6-12 5 q-5 7-13 3 q-6 4-11 0z"/>
-      <path d="M58 82 q5-6 12-3 q5-7 12-1 q-3 6-10 5 q-6 5-14-1z"/>
-      <path d="M17 30 q3-5 9-3 q3-5 9 0 q-3 4-8 3 q-5 4-10 0z"/>
-      <!-- tower and skyline -->
-      <path d="M70 30 h4 v-9 h-2 l3-5 l3 5 h-2 v9 h4 v12 h-10z"/>
-      <path d="M78 46 h8 v18 h-8z M80 49 h1.4 v2 h-1.4z M83.5 49 h1.4 v2 h-1.4z M80 54 h1.4 v2 h-1.4z M83.5 54 h1.4 v2 h-1.4z" fill-rule="evenodd"/>
-      <!-- the hero: wild hair, grin, scarf, a fist up -->
-      <path d="M33 40 l-6-9 l9 3 l-2-11 l8 7 l2-12 l5 10 l5-9 l1 11 l8-6 l-3 10 l9-2 l-6 8 l7 3 l-8 3 z"/>
-      <path d="M37 41 q0 17 13 19 q13-2 13-19 q-5 4-13 3 q-8 1-13-3z"/>
-      <path d="M41 44 q3-2 6 0 M53 44 q3-2 6 0" fill="none" stroke-width="1.6" class="c-cut"/>
-      <path d="M43 51 q7 5 14 0 q-7 2-14 0z" class="c-cut"/>
-      <path d="M36 60 q14 7 28 0 l4 10 q-18 8-36 0z"/>
-      <path d="M33 66 q-10 10-8 28 l50 0 q2-18-8-28 q-17 9-34 0z"/>
-      <path d="M66 64 l10-14 l-3-4 l4-5 l6 3 l-1 6 l-4 2 l-8 15z"/>
+     <defs><path id="ringText" d="M50 50 m-38 0 a38 38 0 1 1 76 0 a38 38 0 1 1 -76 0"/></defs>
+     <circle cx="50" cy="50" r="46" class="c-rim"/><circle cx="50" cy="50" r="43" class="c-base"/>
+     <circle cx="50" cy="50" r="42.5" class="c-line"/><circle cx="50" cy="50" r="33.5" class="c-line"/>
+     <text class="c-runes"><textPath href="#ringText" textLength="236">SIMULCAST · PLAN · SIMULCAST · PLAN ·</textPath></text>
+     <g class="c-art">
+      <!-- helmet with a fin, over a face in profile looking left -->
+      <path class="c-shade" d="M40 37 Q46 22 62 25 Q75 29 76 46 Q77 58 70 66 L64 64 Q69 55 66 45 Q60 36 50 38 Z"/>
+      <path class="c-fill" d="M52 25 Q58 12 70 14 Q63 18 62 25 Z"/>
+      <path class="c-fill" d="M36 44 Q37 39 41 37 Q49 34 56 37 Q63 41 64 50 Q65 58 61 64 Q57 70 50 71 L49 76 L58 79 L43 79 L42 71 Q39 69 38 65 L35 63 Q35 60 37 59 L35 57 Q35 55 37 54 L33 51 Z"/>
+      <path class="c-ink" d="M36 44 Q37 39 41 37 Q49 34 56 37 Q63 41 64 50 Q65 58 61 64 Q57 70 50 71 L49 76 M42 71 Q39 69 38 65 L35 63 Q35 60 37 59 L35 57 Q35 55 37 54 L33 51 L36 44"/>
+      <path class="c-ink" d="M40 37 Q46 22 62 25 Q75 29 76 46 Q77 58 70 66 L64 64 M52 25 Q58 12 70 14 Q63 18 62 25"/>
+      <path class="c-ink" d="M41 47 Q44 45 47 47 M42 49 Q44 50 46 49"/>
+      <path class="c-ink" d="M66 64 Q70 72 73 78 M62 66 Q64 73 65 79"/>
+      <path class="c-hi" d="M46 28 Q54 25 61 27"/>
      </g>
-     <text x="50" y="13" class="c-label">KOPF</text>
     </svg></div>
     <div class="coin-face tails"><svg viewBox="0 0 100 100" aria-hidden="true">
-     <g class="c-relief" filter="url(#relief)">
-      <circle cx="50" cy="50" r="44" fill="none" stroke-width="2.2"/>
-      <g class="c-dots"></g>
-      <!-- compass rose -->
-      <g fill="none" stroke-width=".8"><circle cx="72" cy="30" r="14"/><circle cx="72" cy="30" r="9"/><path d="M72 12 v36 M54 30 h36 M60 18 l24 24 M84 18 l-24 24"/></g>
-      <path d="M72 18 l2.5 12 l-2.5 12 l-2.5-12z M60 30 l12-2.5 l12 2.5 l-12 2.5z"/>
-      <!-- the ship -->
-      <path d="M26 24 v38 M44 20 v42" fill="none" stroke-width="1.8"/>
-      <path d="M27 26 q11 8 0 30 q-9-14 0-30z"/>
-      <path d="M45 22 q15 9 0 34 q-12-16 0-34z"/>
-      <path d="M44 20 l9 3 l-9 3z"/>
-      <path d="M14 62 h56 l-6 10 q-22 4-44 0z"/>
-      <path d="M22 66 h3 v3 h-3z M30 66 h3 v3 h-3z M38 66 h3 v3 h-3z M46 66 h3 v3 h-3z M54 66 h3 v3 h-3z" class="c-cut"/>
-      <!-- waves -->
-      <path d="M10 76 q6-5 12 0 q6-5 12 0 q6-5 12 0 q6-5 12 0 q6-5 12 0 v4 q-6-5-12 0 q-6-5-12 0 q-6-5-12 0 q-6-5-12 0 q-6-5-12 0z"/>
-      <!-- value -->
-      <text x="70" y="70" class="c-num">10</text>
-      <text x="70" y="79" class="c-small">TALER</text>
-      <text x="22" y="90" class="c-small">2026</text>
+     <circle cx="50" cy="50" r="46" class="c-rim"/><circle cx="50" cy="50" r="43" class="c-base"/>
+     <circle cx="50" cy="50" r="42.5" class="c-line"/><circle cx="50" cy="50" r="33.5" class="c-line"/>
+     <text class="c-runes"><textPath href="#ringText" textLength="236">SIMULCAST · PLAN · SIMULCAST · PLAN ·</textPath></text>
+     <g class="c-art">
+      <path class="c-fill c-ink" d="M50 26 l3.2 9.8 h10.3 l-8.3 6 l3.2 9.8 l-8.4-6.1 l-8.4 6.1 l3.2-9.8 l-8.3-6 h10.3z"/>
+      <text x="50" y="74" class="c-num">10</text>
      </g>
-     <text x="50" y="13" class="c-label">ZAHL</text>
     </svg></div>
    </div>
    <div class="coin-shadow" id="coinShadow"></div>
