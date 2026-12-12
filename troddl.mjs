@@ -12,7 +12,7 @@ async function call(path, body, as = '') {
   const res = await fetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store',
     headers: memberHeaders({ ...(as && Identity.headers(as)), ...(body && { 'Content-Type': 'application/json' }) }), ...(body && { body: JSON.stringify(body) }) });
   const out = await res.json().catch(() => ({}));
-  if (res.status === 401 && /Gruppencode/.test(out.error || '')) { Identity.askGroupCode($('troddlIdentity'), load); throw new Error('Gruppencode fehlt: oben einmal eingeben.'); }
+  if (res.status === 401 && /Nicht angemeldet/.test(out.error || '')) { Identity.askSignIn($('troddlIdentity'), load); throw new Error('Nicht angemeldet: oben anmelden.'); }
   if (!res.ok) throw new Error(out.error || 'Fehler ' + res.status);
   try { sessionStorage.removeItem('troddlCache'); } catch {}
   return out;

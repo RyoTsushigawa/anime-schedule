@@ -74,7 +74,7 @@ async function start() {
   const [settings] = await Promise.all([config(), Identity.ready]);
   api = (settings.previewVotesUrl || '').replace(/\/$/, '');
   if (!api) { $('shStatus').textContent = 'Der Votes-Helfer ist nicht eingerichtet.'; return; }
-  if (!hasCode && !isMember()) { Identity.askGroupCode($('shWho'), start); $('shStatus').textContent = ''; return; }
+  if (!hasCode && !isMember()) { Identity.askSignIn($('shWho'), start); $('shStatus').textContent = ''; return; }
   let own = ''; try { own = localStorage.getItem('ownPerson') || ''; } catch {}
   person = urlPerson || Identity.myPeople()[0] || (SHARED_COLUMNS[own] ? '' : own);
   if (!person) {

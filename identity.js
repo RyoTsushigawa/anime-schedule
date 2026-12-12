@@ -91,19 +91,28 @@ const Identity = (() => {
       box.append(reset);
     }
   }
-  // neither a list login nor the group code on this device: say how to sign in; the code field stays while it is phased out
-  function askGroupCode(box, retry) {
-    if (!box || box.querySelector('.group-code')) return;
+  // signed out on this device: connect AniList/MAL on the main page, or (without a list account) name and PIN
+  function askSignIn(box, retry) {
+    if (!box || box.querySelector('.sign-in')) return;
     box.className = 'identity-box need';
     box.replaceChildren();
-    const form = Object.assign(document.createElement('span'), { className: 'group-code' });
-    const text = Object.assign(document.createElement('span'), { textContent: 'Nicht angemeldet: auf der Hauptseite AniList oder MyAnimeList verbinden, oder bis dahin den Gruppencode eingeben:' });
-    const input = Object.assign(document.createElement('input'), { type: 'password', className: 'pill', placeholder: 'Gruppencode', autocomplete: 'off' });
-    input.setAttribute('aria-label', 'Gruppencode');
-    const save = Object.assign(document.createElement('button'), { type: 'button', className: 'pill primary', textContent: 'Speichern' });
-    save.onclick = () => { const code = input.value.trim(); if (code.length < 16) { text.textContent = 'Der Gruppencode ist mindestens 16 Zeichen lang.'; return; } rememberGroupCode(code); box.replaceChildren(); retry?.(); };
-    form.append(text, input, save);
+    const form = Object.assign(document.createElement('span'), { className: 'sign-in' });
+    const home = Object.assign(document.createElement('a'), { href: './', textContent: 'auf der Hauptseite AniList oder MyAnimeList verbinden', target: '_blank', rel: 'noopener' });
+    const field = (placeholder, type) => { const i = Object.assign(document.createElement('input'), { type, className: 'pill', placeholder, autocomplete: 'off' }); i.setAttribute('aria-label', placeholder); return i; };
+    const name = field('Name', 'text'), pin = field('PIN', 'password');
+    const save = Object.assign(document.createElement('button'), { type: 'button', className: 'pill primary', textContent: 'Anmelden' });
+    save.onclick = () => {
+      if (!name.value.trim() || !/^\S{4,32}$/.test(pin.value)) { text.replaceChildren('Name und PIN (mindestens 4 Zeichen) angeben, oder ', home, '.'); return; }
+      // one PIN person per browser: a mistyped name must not stay the one that goes along (common.js memberLogin)
+      try { for (const k of Object.keys(localStorage)) if (k.startsWith('personPin:')) localStorage.removeItem(k); localStorage.setItem(pinKey(name.value.trim()), pin.value); } catch {}
+      box.replaceChildren(); retry?.();
+    };
+    pin.onkeydown = e => { if (e.key === 'Enter') save.click(); };
+    // one text line (the link inside it), then the fields: the pages lay out .sign-in > span as a whole line
+    const text = document.createElement('span');
+    text.append('Nicht angemeldet: ', home, ', oder ohne Listen-Konto mit Name und PIN:');
+    form.append(text, name, pin, save);
     box.append(form);
   }
-  return { ready, profiles, headers, canAct, myPeople, draw, accountsOf, askGroupCode };
+  return { ready, profiles, headers, canAct, myPeople, draw, accountsOf, askSignIn };
 })();

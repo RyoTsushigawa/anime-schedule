@@ -60,7 +60,7 @@ export function showGameReward(box, kind, result, knownPeople = []) {
   if (!api) { box.hidden = true; return; }
   if (!isMember()) {
    claim.hidden = true;
-   Identity.askGroupCode(identity, () => draw(auto));
+   Identity.askSignIn(identity, () => draw(auto));
    return;
   }
   await Identity.ready;

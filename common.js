@@ -844,8 +844,8 @@ const stash = {
     } catch {}
   }
 };
-// The group code of the votes helper (Season Preview, Awards, Börse): entered once, remembered on this device,
-// so pages opened in a new tab have it too. Kept in this browser only, never in scripts or URLs.
+// The old group code of the votes helper, if one is still saved here: it still goes along (the helper keeps it for
+// the GitHub jobs), but nothing asks for it any more. Members sign in with their list login or PIN (memberHeaders).
 const savedGroupCode = () => {
   try {
     return sessionStorage.getItem('previewGroupCode') || localStorage.getItem('previewGroupCode') || '';
@@ -853,21 +853,9 @@ const savedGroupCode = () => {
     return '';
   }
 };
-const rememberGroupCode = code => {
-  try {
-    sessionStorage.setItem('previewGroupCode', code);
-    localStorage.setItem('previewGroupCode', code);
-  } catch {}
-};
-const forgetGroupCode = () => {
-  try {
-    sessionStorage.removeItem('previewGroupCode');
-    localStorage.removeItem('previewGroupCode');
-  } catch {}
-};
 // Who this browser is for the votes helper: its list login (AniList first, as Identity does), else the person who
 // saved a PIN here (identity.js, personPin:<name>). The helper lets any member read; acting for one person adds
-// Identity.headers(person), which then decides. The group code still goes along while it is phased out.
+// Identity.headers(person), which then decides.
 const memberLogin = () => {
   for (const key of ['anilistAccounts', 'malAccounts'])
     try {

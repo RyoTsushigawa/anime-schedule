@@ -53,11 +53,11 @@ test('posting sends the note as the logged-in person with their login and shows 
   } finally { p.close(); }
 });
 
-test('without the group code the dialog asks for it, and nothing is fetched', async () => {
+test('signed out, the dialog says how to sign in, and nothing is fetched', async () => {
   const p = await openPage({ config: { previewVotesUrl: 'https://votes.test' }, votes: () => { throw new Error('no fetch without a code'); } });
   try {
     await p.click(p.$('boardButton'));
-    assert.ok(p.$('boardBody').querySelector('.group-code input'));
+    assert.ok(p.$('boardBody').querySelector('.sign-in a[href="./"]'));
     assert.equal(p.$('boardButton').querySelector('.header-board-badge'), null);
   } finally { p.close(); }
 });

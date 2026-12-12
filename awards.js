@@ -588,7 +588,7 @@ async function awardsCall(path, body, person = '') {
     headers: memberHeaders({ ...(person && ID && ID.headers(person)), ...(body && { 'Content-Type': 'application/json' }) }),
     ...(body && { body: JSON.stringify(body) }) });
   const data = await response.json().catch(() => ({}));
-  if (response.status === 401 && /Gruppencode/.test(data.error || '') && ID) ID.askGroupCode($('awardsIdentity'), () => loadAwardsSeason(hallTabs[seasonSelect.selectedIndex]));
+  if (response.status === 401 && /Nicht angemeldet/.test(data.error || '') && ID) ID.askSignIn($('awardsIdentity'), () => loadAwardsSeason(hallTabs[seasonSelect.selectedIndex]));
   if (!response.ok) throw new Error(data.error || 'Fehler ' + response.status);
   return data;
 }

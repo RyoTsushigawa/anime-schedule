@@ -30,7 +30,7 @@ async function call(path, body, person = '') {
   const res = await fetch(voteApi + path, { method: body ? 'POST' : 'GET', cache: 'no-store',
     headers: memberHeaders({ ...(person && Identity.headers(person)), ...(body && { 'Content-Type': 'application/json' }) }), ...(body && { body: JSON.stringify(body) }) });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && /Gruppencode/.test(data.error || '')) { Identity.askGroupCode($('stockIdentity'), () => loadSeason()); throw new Error('Gruppencode fehlt: oben einmal eingeben.'); }
+  if (res.status === 401 && /Nicht angemeldet/.test(data.error || '')) { Identity.askSignIn($('stockIdentity'), () => loadSeason()); throw new Error('Nicht angemeldet: oben anmelden.'); }
   if (!res.ok) throw new Error(data.error || 'Fehler ' + res.status);
   return data;
 }

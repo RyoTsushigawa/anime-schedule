@@ -27,7 +27,7 @@ test('a list login goes along (AniList first), else the PIN person; an own login
   assert.deepEqual(browser({}).memberHeaders(), {});
 });
 const preview = readFileSync(new URL('../season-preview.js', import.meta.url), 'utf8');
-const signed = preview.slice(preview.indexOf('function signedColumn('), preview.indexOf('// without one (only the group code)'));
+const signed = preview.slice(preview.indexOf('function signedColumn('), preview.indexOf('// without one ('));
 const columnFor = (people, me, pinPerson = '') => new Function('people', 'Identity', 'memberLogin', `${signed}; return signedColumn();`)(
   people, { myPeople: () => me }, () => (pinPerson ? { 'X-Person': pinPerson } : null));
 test('the Season Preview votes in the signed-in column: Ryo and Marvin in MaRyo, a PIN person in their own', () => {

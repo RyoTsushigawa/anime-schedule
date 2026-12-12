@@ -18,7 +18,7 @@ Its one shared feature, the **Pinnwand**, moved into the Plan (below). Widget id
 ## Pinnwand (board.js)
 
 - The pin in the Plan header (where the house was) shows how many notes are up and opens a dialog with the notes and the form to post one.
-- Stored by the votes helper (`workers/season-votes`, `/board`), readable for a signed-in member (AniList/MAL login, or PIN; `memberHeaders` in common.js); signed out, the dialog says how to sign in (`Identity.askGroupCode`, which still takes the group code while it is phased out).
+- Stored by the votes helper (`workers/season-votes`, `/board`), readable for a signed-in member (AniList/MAL login, or PIN; `memberHeaders` in common.js); signed out, the dialog says how to sign in (`Identity.askSignIn`: the main page for AniList/MAL, or name and PIN).
 - Each note expires at its "Gilt bis" (heute Abend, bis morgen, eine Woche, einen Monat). Posting needs the person confirmed by AniList/MAL login or PIN (`identity.js`); the author and Ryo can delete. At most 5 notes per person, 280 characters each. No Discord posts.
 - Requests: on opening the dialog, else at most every five minutes (shared through `board.cache`) when the page loads or becomes visible. No polling: the helper runs on the Cloudflare free plan.
 - Notifications link to `./#board`, which opens the dialog.

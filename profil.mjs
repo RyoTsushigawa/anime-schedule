@@ -313,7 +313,7 @@ async function renderView(want, { push = false } = {}) {
       <small>${behind} ${behind === 1 ? 'Folge' : 'Folgen'} offen · ${ani.watching} Anime am Schauen (AniList)</small>`
     : `<b>Fortschritt</b><small>${mal ? 'MyAnimeList-Listen sind nicht öffentlich lesbar.' : 'Kein AniList-Konto verknüpft.'} Hier erscheint der Rückstand, sobald AniList verbunden ist.</small>`;
   const tiles = [
-    ['📈', 'Börse', mine ? 'Platz ' + (rank + 1) : '–', mine ? ((mine.profit ?? 0) < 0 ? '−' : '+') + taler(mine.profit ?? 0) + ' Taler gehandelt' : noGroup ? 'Gruppencode fehlt' : 'noch nicht gehandelt'],
+    ['📈', 'Börse', mine ? 'Platz ' + (rank + 1) : '–', mine ? ((mine.profit ?? 0) < 0 ? '−' : '+') + taler(mine.profit ?? 0) + ' Taler gehandelt' : noGroup ? 'nicht angemeldet' : 'noch nicht gehandelt'],
     ['🎯', 'Draft', team.length ? team.length + ' Anime' : joined ? 'Liste ✓' : '–', next ? 'Draft ' + next : ''],
     ['🎲', 'Wetten', bets ? bets + ' offen' : '–', next ? 'Season-Wetten ' + next : ''],
     ['🫙', 'Jar', (jar?.submitted || []).includes(person) ? 'versiegelt' : '–', next ? 'Prediction Jar ' + next : ''],
@@ -380,7 +380,7 @@ async function renderView(want, { push = false } = {}) {
   });
   const ownerLink = $('pfTarotLink');
   if (ownerLink) ownerLink.hidden = !(api && me.includes(choices?.owner || tarots?.owner));
-  $('pfStatus').textContent = noGroup ? 'Ohne Gruppencode auf diesem Gerät fehlen Börse, Club und Stempel (Code wie in der Season Preview).' : '';
+  $('pfStatus').textContent = noGroup ? 'Nicht angemeldet: Börse, Club und Stempel fehlen (auf der Hauptseite AniList oder MyAnimeList verbinden).' : '';
 }
 // the dialog for one's own card: title (earned ones), one line, favourite of the season, colour
 function editDialog({ person, choice, metrics, shows, covers, colour, auto, send, onSaved }) {

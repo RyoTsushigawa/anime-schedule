@@ -19,7 +19,7 @@
 .preview-hero p { max-width: 570px; margin: 0; color: var(--muted); font-size: 13px; }
 .preview-actions { display: flex; gap: 9px; align-items: end; flex-wrap: wrap; justify-content: flex-end; }
 .preview-actions label { font-size: 12px; color: var(--muted); font-weight: 600; display: grid; gap: 5px; }
-.preview-actions select, .preview-toolbar input, .preview-toolbar select, .preview-member select, .preview-access input { min-height: 40px; max-width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; }
+.preview-actions select, .preview-toolbar input, .preview-toolbar select, .preview-member select { min-height: 40px; max-width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; }
 .preview-actions select { min-width: 158px; }
 .preview-actions a, .preview-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; background: var(--card); border: 1px solid var(--line); color: var(--text); text-decoration: none; white-space: nowrap; }
 .preview-actions a:hover, .preview-actions button:hover:not(:disabled) { border-color: var(--accent); }
@@ -34,9 +34,6 @@
 /* Group access */
 .preview-member { border-left: 3px solid var(--accent); }
 #previewVotingInfo { flex: 1 1 240px; color: var(--muted); line-height: 1.55; }
-.preview-access { flex-wrap: wrap; display: flex; align-items: center; gap: 8px; flex: 0 1 auto; }
-.preview-access label { min-width: 0; font-weight: 600; }
-.preview-access input { min-width: 0; }
 .preview-member > #previewPersonLabel { display: flex; align-items: center; gap: 9px; color: var(--text); font-weight: 650; }
 .preview-member > #previewPersonLabel select { min-width: 155px; }
 .preview-member button { white-space: normal; }
@@ -84,8 +81,6 @@
  .preview-actions label { flex: 1 1 100%; }
  .preview-actions a { flex: 1 1 100%; }
  .preview-member { padding: 12px; gap: 10px; }
- .preview-access { width: 100%; }
- .preview-access label, .preview-access button { flex: 1 1 100%; }
  .preview-member > #previewPersonLabel { width: 100%; justify-content: space-between; }
  .preview-member > #previewPersonLabel select { min-width: 0; flex: 1 1 auto; }
  .preview-toolbar { padding: 10px; }
@@ -102,10 +97,6 @@
 /* voting: one line on top, small buttons on each card */
 .preview-member { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); font-size: 13px; border-left-width: 1px; justify-content: flex-start; margin-bottom: 12px; }
 .preview-member:empty, #previewVotingInfo:empty { display: none; }
-.preview-access label { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; color: var(--text); font-size: 13px; }
-.preview-access input { width: 220px; min-height: 34px; padding: 4px 10px; }
-.preview-access button, .preview-member > #previewLock { min-height: 34px; white-space: nowrap; }
-.preview-member > #previewLock { margin-left: auto; }
 .preview-member > #previewPersonLabel select { min-height: 34px; padding: 4px 10px; }
 .preview-side { display: flex; align-items: center; gap: 10px; justify-self: end; white-space: nowrap; }
 .preview-tally { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
@@ -193,13 +184,6 @@
  .preview-actions select { flex: 1 1 auto; width: auto; min-width: 0; }
  .preview-actions a { flex: 0 0 auto; }
  .preview-yt { display: none; }
-}
-/* phones: code field and "Freischalten" side by side (the field's placeholder says what goes in) */
-@media (max-width: 480px) {
- .preview-access { flex-wrap: nowrap; }
- .preview-access label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
- .preview-access input { flex: 1 1 auto; min-width: 0; }
- .preview-access button { flex: 0 0 auto; }
 }
 /* touch: the small "?" keeps its look but gets a thumb-sized tap area */
 @media (pointer: coarse) { .preview-help { position: relative; } .preview-help::after { content: ''; position: absolute; inset: -11px; } }

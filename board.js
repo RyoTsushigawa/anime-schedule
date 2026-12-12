@@ -55,7 +55,7 @@
   async function request(path, body, person) {
     if (!isMember()) {
       board.noCode = true;
-      throw new Error('Gruppencode fehlt');
+      throw new Error('Nicht angemeldet');
     }
     const base = String((await config()).previewVotesUrl).replace(/\/$/, '');
     const res = await fetch(base + path, {
@@ -73,7 +73,7 @@
     const data = await res.json().catch(() => ({}));
     if (res.status === 401 && !body) {
       board.noCode = true;
-      throw new Error('Gruppencode fehlt');
+      throw new Error('Nicht angemeldet');
     }
     if (!res.ok) throw new Error(data.error || 'gerade nicht erreichbar');
     return data;
@@ -162,7 +162,7 @@
     if (board.noCode) {
       const box = el('div');
       body.append(box);
-      if (typeof Identity !== 'undefined') Identity.askGroupCode(box, () => load(true));
+      if (typeof Identity !== 'undefined') Identity.askSignIn(box, () => load(true));
       return;
     }
     const me = person();
@@ -231,7 +231,7 @@
       el(
         'p',
         'muted board-foot',
-        'Für alle mit eurem Gruppencode sichtbar · Notizen verschwinden nach „Gilt bis“ von selbst.'
+        'Für die ganze Gruppe sichtbar · Notizen verschwinden nach „Gilt bis“ von selbst.'
       )
     );
     if (typing) body.querySelector('.board-input')?.focus();

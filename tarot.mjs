@@ -85,7 +85,7 @@ async function start() {
   const [settings] = await Promise.all([config(), Identity.ready]);
   api = (settings.previewVotesUrl || '').replace(/\/$/, '');
   if (!api) { $('tcStatus').textContent = 'Der Votes-Helfer ist nicht eingerichtet.'; return; }
-  if (!isMember()) { Identity.askGroupCode($('tcWho'), start); $('tcStatus').textContent = ''; return; }
+  if (!isMember()) { Identity.askSignIn($('tcWho'), start); $('tcStatus').textContent = ''; return; }
   const planPromise = guckplanTabs().catch(() => [])
     .then(tabs => loadPlan(tabFor(tabs.length ? tabs : [FALLBACK_TAB], Date.now()), false, { skipCatalog: true, skipColors: true }).catch(() => ({ columns: [] })));
   const profilesPromise = Identity.profiles || fetch('wrapped-profiles.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));

@@ -8,7 +8,7 @@ const pv = id => document.getElementById(id);
 const clean = s => String(s || '').trim();
 const safeText = s => clean(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let seasonTabs = [], seasonIndex = {seasons:{}}, animeIndex = {seasons:{}}, current = null, shows = [], people = [];
-let voteApi = '', member = null, memberError = '', groupCode = '', saving = new Set();
+let voteApi = '', member = null, memberError = '', saving = new Set();
 let carryoverNotice = '', seasonRequest = 0;
 const pendingVotes = new Map(); // show key → the choice being saved (shown right away)
 const checkedNewTitles = new Map();
@@ -403,25 +403,19 @@ function validChoices(person){
  return PV_OPTIONS.filter(option=>option!=='Okinawa 3'||['quecks','rei','terra'].includes(person.toLowerCase()));
 }
 function currentVoter(){return pv('previewPerson').value||member?.person||'';}
-// A shared code unlocks group voting, without pretending to identify individual voters.
-// Keep the code in this browser (common.js savedGroupCode), not in public scripts or URLs.
-function storedGroupCode(){
- return savedGroupCode();
-}
 // the column this browser votes in, from its list login (Ryo and Marvin vote in MaRyo) or its PIN person; then
 // there is nothing to choose
 function signedColumn(){
  const who=[...(typeof Identity!=='undefined'?Identity.myPeople():[]),memberLogin()?.['X-Person']].filter(Boolean);
  return people.find(c=>who.some(p=>c===p||(c==='MaRyo'&&(p==='Ryo'||p==='Marvin'))))||'';
 }
-// without one (only the group code): the name chosen here before, else the person from the schedule's Solo view
+// without one (an old group code, or open voting): the name chosen here before, else the person from the schedule's Solo view
 function selectedGroupPerson(){
  try{return localStorage.getItem('previewVotePerson')||localStorage.getItem('ownPerson')||localStorage.getItem('soloPerson')||'';}catch{return '';}
 }
 function updateMemberUI(){
  const info=pv('previewVotingInfo'),selector=pv('previewPerson'),label=pv('previewPersonLabel');
- const form=pv('previewAccessForm'),lock=pv('previewLock');
- // open voting (no group code on the service) or unlocked with the code
+ // signed in (or open voting, or an old group code)
  const unlocked=!!member;
  const fixed=unlocked?signedColumn():'';
  const previous=fixed||selector.value||selectedGroupPerson();
@@ -430,8 +424,6 @@ function updateMemberUI(){
  if(available.includes(previous))selector.value=previous;
  else if(available.length)selector.value=available[0];
  label.hidden=selector.hidden=!available.length||!!fixed;
- form.hidden=!voteApi||unlocked;
- lock.hidden=!unlocked||!groupCode;
  const filter=pv('previewVoteFilter');
  filter.hidden=!unlocked;
  if(!unlocked)pv('previewVoteFilter').value='all';
@@ -441,25 +433,20 @@ function updateMemberUI(){
  info.textContent='';
  if(memberError&&!unlocked)info.textContent=memberError;
 }
-// with a code just typed in, only that; else this browser's login (or the code saved before)
-async function checkGroupAccess(code){
- const response=await fetch(voteApi+'/access',{headers:code?{'X-Group-Code':code}:memberHeaders(),cache:'no-store'});
- if(!response.ok)throw Error(response.status===401?'Gruppencode ungültig.':response.status===503?'Gruppenzugang noch nicht eingerichtet.':'Verbindung fehlgeschlagen (HTTP '+response.status+').');
+async function checkAccess(){
+ const response=await fetch(voteApi+'/access',{headers:memberHeaders(),cache:'no-store'});
+ if(!response.ok)throw Error(response.status===401?'Zum Abstimmen auf der Hauptseite AniList oder MyAnimeList verbinden.':response.status===503?'Gruppenzugang noch nicht eingerichtet.':'Verbindung fehlgeschlagen (HTTP '+response.status+').');
  return true;
 }
 async function configureVoting(){
  const settings=await config();
  voteApi=typeof settings.previewVotesUrl==='string' && /^https:\/\//.test(settings.previewVotesUrl)?
   settings.previewVotesUrl.replace(/\/$/,''):'';
- groupCode=voteApi?storedGroupCode():'';
  member=null;memberError='';
  if(voteApi){
   if(typeof Identity!=='undefined')await Identity.ready;
-  // signed in (or the code saved before); if the service has no code, voting is open right away
-  try{await checkGroupAccess();member={account:'Gruppe'};}
-  catch(error){
-   if(groupCode){groupCode='';forgetGroupCode();memberError=error.message;}
-  }
+  try{await checkAccess();member={account:'Gruppe'};}
+  catch(error){memberError=error.message;}
  }
  updateMemberUI();
  if(current)render();
@@ -517,7 +504,7 @@ async function saveVote(show,choice){
    body:JSON.stringify({gid,title:show.title,person,choice,expected:old})
   });
   const data=await response.json().catch(()=>({}));
-  if(!response.ok){conflict=response.status===409;if(response.status===401){groupCode='';member=null;forgetGroupCode();updateMemberUI();}throw new Error(data.error||('Speichern fehlgeschlagen (HTTP '+response.status+')'));}
+  if(!response.ok){conflict=response.status===409;if(response.status===401){member=null;updateMemberUI();}throw new Error(data.error||('Speichern fehlgeschlagen (HTTP '+response.status+')'));}
   if(current?.gid===gid){
    const existing=show.votes.find(v=>v.name===person);
    if(existing)existing.value=choice;else show.votes.push({name:person,value:choice});
@@ -597,31 +584,6 @@ pv('previewList').addEventListener('click',event=>{
 pv('previewPerson').addEventListener('change',()=>{
  try{localStorage.setItem('previewVotePerson',pv('previewPerson').value);}catch{}
  render();loadSequelSuggestions();collectVoteTaler();
-});
-pv('previewAccessForm').addEventListener('submit',async event=>{
- event.preventDefault();
- if(!voteApi)return;
- const form=pv('previewAccessForm'),code=pv('previewGroupCode').value.trim();
- const button=form.querySelector('button[type="submit"]');
- if(!code||button.disabled)return;
- button.disabled=true;
- memberError='';
- try{
-  await checkGroupAccess(code);
-  groupCode=code;
-  member={account:'Gruppe'};
-  rememberGroupCode(code);
-  pv('previewGroupCode').value='';
-  state('Gruppenabstimmung freigeschaltet.');
- }catch(error){memberError=error.message;state('Nicht freigeschaltet: '+error.message);}
- finally{button.disabled=false;updateMemberUI();if(current){render();loadSequelSuggestions();}}
-});
-pv('previewLock').addEventListener('click',()=>{
- if(saving.size)return;
- groupCode='';member=null;voteFeedback.clear();
- forgetGroupCode();
- updateMemberUI();if(current)render();
- state('Gruppenzugang für diese Browser-Sitzung geschlossen.');
 });
 pv('previewVoteFilter').addEventListener('change',()=>{
  try{localStorage.setItem('previewVoteFilter',pv('previewVoteFilter').value);}catch{}

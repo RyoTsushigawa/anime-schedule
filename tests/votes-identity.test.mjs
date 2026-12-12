@@ -119,7 +119,8 @@ test('without the group code a member gets in by login, or by PIN when named in 
  assert.equal((await call(env,'/access',null,{'X-Person':'Sophie','X-Person-Pin':'1234'})).status,401,'a made-up name gets no PIN');
  assert.ok(!env.AWARDS.data.has('pin:Sophie'));
  assert.equal((await call(env,'/access',null,{'X-Person':'Matthias','X-Person-Pin':'1234'})).status,200,'a PIN person');
- assert.equal((await call(env,'/access',null,{'X-Person':'Matthias','X-Person-Pin':'4321'})).status,403,'with the wrong PIN');
+ const wrong=await call(env,'/access',null,{'X-Person':'Matthias','X-Person-Pin':'4321'});
+ assert.equal(wrong.status,401,'with the wrong PIN: asked again');assert.match(wrong.body.error,/Nicht angemeldet: Falsche PIN/);
  const vote=(person,headers)=>call(env,'/vote',{gid:'17',title:'Example',person,choice:'Ja'},headers);
  const r=await vote('Rei',{'X-AniList-Token':'tok-RyoTsushigawa'});
  assert.equal(r.status,403);assert.match(r.body.error,/nur als Ryo/);

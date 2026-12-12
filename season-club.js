@@ -371,7 +371,7 @@ async function load(){
   void loadScores();
  }catch(error){
   clubConnected=false;clubConnectionError=error.message;drawJar();drawDraft();drawBets();
-  if(error.status===401){Identity.askGroupCode($('clubAccess'),()=>load());status('Gruppencode benötigt. Bitte denselben Code wie in Season Preview eingeben.');}
+  if(error.status===401){Identity.askSignIn($('clubAccess'),()=>load());status('Nicht angemeldet: oben anmelden.');}
   else status('Gruppenspiele noch nicht erreichbar: '+error.message+(error.status===404?' · Der Worker muss zuerst aktualisiert werden.':''));
   $('jarSave').disabled=true;drawDraft();
  }finally{updating=false;}

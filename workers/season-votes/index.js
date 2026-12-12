@@ -18,8 +18,9 @@ function originHeaders(origin,env){
   'Access-Control-Allow-Headers':'X-Group-Code, X-AniList-Token, X-MAL-Token, X-Person, X-Person-Pin, X-Owner-Key, Content-Type','Vary':'Origin'};
 }
 // Who may use the helper: a member of the group, proven by their AniList/MAL login (an account in "Wer ist wer")
-// or, without one, by name (X-Person) and PIN; or, while it is phased out, the shared group code (a group-level
-// permission, NOT individual identity; the GitHub jobs keep it). Gives the member's name, or true for the code.
+// or, without one, by name (X-Person) and PIN; or the shared group code (a group-level permission, NOT individual
+// identity), which only the GitHub jobs and browsers that saved it earlier still send. Gives the member's name, or
+// true for the code.
 // Never expose GROUP_ACCESS_CODE or Google service-account credentials to the static site.
 // The people without a list account who sign in with a PIN; a new one is added here.
 const PIN_PEOPLE=['Matthias'];
@@ -41,8 +42,9 @@ async function authorized(request,env){
  const who=await loginPerson(request,env);
  if(who)return who;
  const named=str(request.headers.get('X-Person'));
- if(PIN_PEOPLE.includes(named))return verifiedPerson(request,env,named);
- fail(401,'Anmeldung fehlt: auf der Hauptseite AniList oder MyAnimeList verbinden (oder den Gruppencode eingeben).');
+ // a wrong or missing PIN is "not signed in" too, so the page asks again (identity.js askSignIn)
+ if(PIN_PEOPLE.includes(named))return verifiedPerson(request,env,named).catch(e=>fail(e.status===429?429:401,'Nicht angemeldet: '+e.message));
+ fail(401,'Nicht angemeldet: auf der Hauptseite AniList oder MyAnimeList verbinden.');
 }
 // a member may vote only in their own column; MaRyo's column belongs to Ryo and Marvin
 function ownColumn(who,column){
