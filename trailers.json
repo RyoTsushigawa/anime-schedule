@@ -520,11 +520,12 @@
      "subsCheck": true,
      "caption": true,
      "via": "anilist",
-     "searched": "2026-12-11T20:01:04.639Z",
      "seconds": 61,
      "subs": [
       "en"
-     ]
+     ],
+     "officialCheck": true,
+     "searched": "2026-12-12T02:38:46.450Z"
     },
     {
      "romaji": "Hirayasumi",
@@ -844,8 +845,8 @@
    ],
    "playlist": "PLMKUhokF0XN8",
    "url": "https://www.youtube.com/playlist?list=PLMKUhokF0XN8",
-   "synced": "2026-12-11T20:01:11.240Z"
+   "synced": "2026-12-12T02:38:46.691Z"
   }
  },
- "updated": "2026-12-11T20:01:11.335Z"
+ "updated": "2026-12-12T02:38:46.761Z"
 }
