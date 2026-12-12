@@ -19,9 +19,13 @@
   box-shadow: inset -4px -6px 12px rgba(80,45,0,.45), inset 3px 4px 8px rgba(255,246,200,.5), 0 0 22px 4px rgba(255,214,110,.35); }
 .coin-face.heads { transform: translateZ(7px); }
 .coin-face.tails { transform: rotateX(180deg) translateZ(7px); }
-.coin-face img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-/* the lighting sits above the photo so the coin still reads as round metal */
-.coin-face::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset -4px -6px 12px rgba(80,45,0,.45), inset 3px 4px 8px rgba(255,246,200,.5); pointer-events: none; }
+.coin-face svg { width: 100%; height: 100%; display: block; }
+/* struck gold: the motif is a height map, the lighting filter (#relief) lights its edges like a minted coin */
+.c-relief { fill: #000; stroke: none; }
+.c-relief .c-cut { fill: none; stroke: #000; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+.c-relief .c-bone { fill: none; stroke: #000; stroke-width: 4.6; stroke-linecap: round; }
+.c-relief .c-gap { fill: none; stroke: #000; stroke-width: .9; opacity: .2; }
+.c-relief .c-low { opacity: .55; }
 .coin-shadow { position: absolute; bottom: 18px; width: 150px; height: 16px; border-radius: 50%; background: rgba(0,0,0,.45); filter: blur(4px); }
 .coin-pop { position: absolute; top: 8px; font: 800 22px/1 Georgia, serif; color: #f3c94f; opacity: 0; pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
 .coin-pop.show { animation: coin-pop .9s ease-out; }
@@ -56,8 +60,9 @@
 body[data-skin=sakura] :is(.coin-face, .coin-layer) { filter: hue-rotate(-75deg) saturate(1.25) brightness(1.05); }
 body[data-skin=isekai] :is(.coin-face, .coin-layer) { filter: grayscale(.85) brightness(1.15) contrast(1.05); }
 body[data-skin=legend] .coin-face { box-shadow: 0 0 34px 12px rgba(255,214,110,.7); }
-.coin-face .c-whale { display: none; inset: 27%; width: 46%; height: 46%; border-radius: 50%; background: #e0ac34; box-shadow: 0 0 0 4px #b98318; }
-body[data-skin=whale] .coin-face .c-whale { display: block; }
+.c-whale { display: none; }
+body[data-skin=whale] .c-whale { display: inline; }
+body[data-skin=whale] .c-hero { display: none; }
 /* the ending */
 .coin-end { display: grid; justify-items: center; gap: 8px; padding: 12px 14px; border-radius: 14px; background: rgba(10,14,30,.6); border: 1px solid rgba(255,214,110,.45); }
 .coin-end h2 { margin: 0; font-size: 20px; color: #f3c94f; }
