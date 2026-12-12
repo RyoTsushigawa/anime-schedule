@@ -27,3 +27,12 @@ test('with the Sheet\'s visible columns: everyone in them, also without a vote',
 test('nobody voted yet: no overview',()=>{
  assert.equal(overview(['Ryo'],[show({Ryo:'Default'})]),'');
 });
+
+const services=new Function('list',"const clean=x=>String(x||'').trim();\n"+src.slice(src.indexOf('const SERVICES'),src.indexOf('// the group\'s votes from the sheet'))+'\nreturn servicesHtml(list);');
+test('services: share of all shows as in the old sheet, the most first, count on hover, empty ones left out',()=>{
+ const list=['C','C','N','','P','C','x'].map(wo=>({wo}));
+ const html=services(list);
+ assert.deepEqual([...html.matchAll(/<span class="ov-name">([^<]*)<\/span><b>([^<]*)<\/b><span class="ov-meter" role="img" title="([^"]*)"/g)].map(m=>m.slice(1)),
+  [['Crunchyroll','42,9\u00a0%','3 Serien'],['Pirate','14,3\u00a0%','1 Serie'],['Netflix','14,3\u00a0%','1 Serie']]);
+ assert.equal(services([{wo:''}]),'');
+});
