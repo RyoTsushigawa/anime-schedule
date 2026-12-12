@@ -22,6 +22,7 @@ self.addEventListener('activate', event => {
 
 const SLOW_NETWORK_MS = 1500;
 const SCOPE = new URL('./', location);
+const TOOL_FILE = /\/(?:(?:season-preview|awards|museum|planner|season-club|tierlist|wordle-solver|wrapped|games|cover-game|synopsis|trivia|jeopardy|boerse|advent|troddl|scout|profil|shop|tarot)\.(?:html|css|js)|game-guard\.js|identity\.js|[\w-]+\.mjs)$/;
 const isPageFile = (request, url) => request.mode === 'navigate' || /\.(html|css|js|webmanifest|png)$/.test(url.pathname);
 
 self.addEventListener('fetch', event => {
@@ -34,8 +35,11 @@ self.addEventListener('fetch', event => {
   // Season Preview changes frequently; prefer the network for the page and its
   // dedicated UI assets. Offline users still get the saved version. The games too: their pages import
   // modules, and an older saved copy next to a newer one (or a stale module after a slow answer) stops
-  // the game from starting at all, so they always come fresh together.
-  const previewAsset = /\/(?:(?:season-preview|awards|museum|planner|season-club|tierlist|wordle-solver|wrapped|games|cover-game|synopsis|trivia|jeopardy|boerse|advent|troddl|scout)\.(?:html|css|js)|game-guard\.js|identity\.js|[\w-]+\.mjs)$/.test(url.pathname);
+  // the game from starting at all, so they always come fresh together. So does everything such a page
+  // loads (common.js too, known by the referrer): a fresh page script next to an older shared one breaks.
+  let from = '';
+  try { from = new URL(request.referrer).pathname; } catch {}
+  const previewAsset = TOOL_FILE.test(url.pathname) || TOOL_FILE.test(from);
   const fresh = () => fetch(request, { cache: pageFile && !previewAsset ? 'default' : 'no-cache' }).then(async response => {
     if (response.ok && !response.redirected) await (await caches.open(CACHE)).put(key, response.clone());
     return response;
