@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-11T20:21:32.133Z",
+ "updated": "2026-12-12T12:01:41.005Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -227,13 +227,6 @@
  ],
  "absent": [
   {
-   "day": "2026-12-10",
-   "people": [
-    "Rei"
-   ],
-   "until": "19:30"
-  },
-  {
    "day": "2026-12-11",
    "people": [
     "Ceddl"
@@ -246,6 +239,12 @@
    ],
    "until": "22:00",
    "reason": "Schichtplan"
+  },
+  {
+   "day": "2026-12-12",
+   "people": [
+    "Quecks"
+   ]
   },
   {
    "day": "2026-12-14",
