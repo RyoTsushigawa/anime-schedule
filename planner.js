@@ -1813,9 +1813,8 @@ async function createSheetTab(data, mode, plan = null, times = null) {
   return;
  }
  if (typeof Identity !== 'undefined' && Identity.ready) await Identity.ready;
- const code = typeof savedGroupCode === 'function' ? savedGroupCode() : '';
- if (!code) {
-  notice('Gruppencode fehlt auf diesem Gerät (einmal in der Season Preview eingeben).', 6000);
+ if (!isMember()) {
+  notice('Nicht angemeldet: auf der Hauptseite AniList oder MyAnimeList verbinden.', 6000);
   return;
  }
  if (typeof Identity === 'undefined' || !Identity.canAct('Ryo')) {
@@ -1852,7 +1851,7 @@ async function createSheetTab(data, mode, plan = null, times = null) {
  const send = async body => {
   const res = await fetch(api + '/planner/create-tab', {
    method: 'POST',
-   headers: { 'Content-Type': 'application/json', 'X-Group-Code': code, ...Identity.headers('Ryo') },
+   headers: memberHeaders({ 'Content-Type': 'application/json', ...Identity.headers('Ryo') }),
    body: JSON.stringify(body),
   });
   const out = await res.json().catch(() => ({}));

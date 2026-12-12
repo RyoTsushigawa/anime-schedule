@@ -2,22 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-// the old sheet's tally on the Season Preview: per person, "Dabei" = (Ja + Vielleicht + Allein) / all shows
+// the old sheet's tally on the Season Preview: per person "Dabei" = (Ja + Vielleicht + Allein) / all shows, a bar of
+// the answers, the counts on hover
 const src=readFileSync(fileURLToPath(new URL('../season-preview.js',import.meta.url)),'utf8');
 const block=src.slice(src.indexOf('const OVERVIEW_ROWS'),src.indexOf('// the group\'s votes from the sheet'));
 const voteValue=src.slice(src.indexOf('function voteValue('),src.indexOf('function validChoices('));
-const overview=new Function('people','list',"const clean=x=>String(x||'').trim();const safeText=clean;\n"+voteValue+block+'\nreturn overviewHtml(list);');
+const overview=new Function('people','list','shown',"const clean=x=>String(x||'').trim();const safeText=clean;\n"+voteValue+block+'\nreturn overviewHtml(list,shown);');
 const show=votes=>({votes:Object.entries(votes).map(([name,value])=>({name,value}))});
+const rows=html=>[...html.matchAll(/<span class="ov-name">([^<]*)<\/span><b>([^<]*)<\/b><span class="ov-meter" role="img" title="([^"]*)"[^>]*>(.*?)<\/span>/g)]
+ .map(([,name,dabei,title,bar])=>({name,dabei,title,bar:[...bar.matchAll(/class="(ov-\w+)" style="width:([\d.]+)%"/g)].map(m=>m[1]+' '+Math.round(m[2]))}));
+const list=[show({Ryo:'Ja',Rei:'Nein',Maria:'Default'}),show({Ryo:'Vielleicht',Rei:'Wenn Belly dabei ist'}),show({Ryo:'Nein',Rei:'Allein'})];
 
-test('counts per person, Dabei as in the old sheet, people without any vote left out',()=>{
- const list=[show({Ryo:'Ja',Rei:'Nein',Maria:'Default'}),show({Ryo:'Vielleicht',Rei:'Wenn Belly dabei ist'}),show({Ryo:'Nein',Rei:'Allein'})];
- const html=overview(['Ryo','Rei','Maria','Sophie'],list);
- const cells=label=>[...html.matchAll(new RegExp('<th scope="row">'+label+'</th>(.*?)</tr>','g'))][0][1].match(/<td[^>]*>([^<]*)</g).map(x=>x.replace(/<td[^>]*>/,'').slice(0,-1));
- assert.match(html,/<th scope="col">Ryo<\/th><th scope="col">Rei<\/th><\/tr>/,'Maria (only Default) and Sophie (no column value) stay out');
- assert.deepEqual(cells('Dabei'),['66,7 %','33,3 %']);
- assert.deepEqual(cells('Ja'),['1','0']);
- assert.deepEqual(cells('Belly'),['0','1']);
- assert.deepEqual(cells('Offen'),['0','0']);
+test('Dabei as in the old sheet, a bar in answer order, the counts on hover; without the Sheet\'s answer only who voted',()=>{
+ assert.deepEqual(rows(overview(['Ryo','Rei','Maria','Sophie'],list)),[
+  {name:'Ryo',dabei:'66,7 %',title:'1 Ja · 1 Vielleicht · 1 Nein',bar:['ov-yes 33','ov-maybe 33','ov-no 33']},
+  {name:'Rei',dabei:'33,3 %',title:'1 Allein · 1 Nein · 1 Belly',bar:['ov-alone 33','ov-no 33','ov-other 33']},
+ ]);
+});
+test('with the Sheet\'s visible columns: everyone in them, also without a vote',()=>{
+ const r=rows(overview(['Ryo','Rei','Maria','Sophie'],list,['Ryo','Maria']));
+ assert.deepEqual(r.map(x=>x.name),['Ryo','Maria']);
+ assert.deepEqual(r[1],{name:'Maria',dabei:'0 %',title:'3 offen',bar:[]});
 });
 test('nobody voted yet: no overview',()=>{
  assert.equal(overview(['Ryo'],[show({Ryo:'Default'})]),'');

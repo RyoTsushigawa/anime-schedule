@@ -8,7 +8,7 @@ const end=source.indexOf('async function wrappedRender(',start);
 assert.ok(start>=0&&end>start,'Wrapped Börse/Awards helpers exist');
 const load=(stocks,awards)=>new Function('stocks','awards',`
  ${mappings}
- const wrappedSafe=String, savedGroupCode=()=>'', config=async()=>({previewVotesUrl:'https://votes.test'});
+ const wrappedSafe=String, savedGroupCode=()=>'',memberHeaders=()=>({}), config=async()=>({previewVotesUrl:'https://votes.test'});
  const wrappedRank=items=>items.map(([a,b])=>a+': '+b).join(' | '), wrappedMetrics=items=>items.map(([a,b])=>a+' '+b).join(' | ');
  const fetch=async url=>({ok:true,json:async()=>url.includes('/stocks')?stocks:awards});
  ${source.slice(start,end)}

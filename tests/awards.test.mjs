@@ -41,6 +41,8 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async tab => loadTestPlan(tab);
     ${read('common.js').match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
+    ${read('common.js').match(/^const memberLogin = [\s\S]*?^const isMember = .*$/m)[0]}
+    const savedGroupCode = () => '';
     ${read('awards.js')}
   `);
   const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -129,6 +131,7 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
     const tabFor = tabs => tabs[0];
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['MaRyo', 'Mia', 'Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }, { romaji: 'Gamma', english: 'Gamma EN' }] });
+    const memberHeaders = (own = {}) => own;
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
@@ -208,6 +211,7 @@ test('N84 Ruhmeshalle: only revealed seasons, their winners, and who picked winn
     const tabFor = tabs => tabs[0];
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Ryo', 'Mia', 'Rei'], shows: [{ romaji: 'Frieren', english: 'Frieren' }] });
+    const memberHeaders = (own = {}) => own;
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
@@ -250,6 +254,7 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['MaRyo', 'Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
     ${read('identity.js')}
+    const memberHeaders = (own = {}) => own;
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 10; i++) await new Promise(r => setImmediate(r)); };
@@ -272,7 +277,7 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
   b2.value = 'The Alpha'; b2.dispatchEvent(new window.Event('change'));
   assert.equal(byId('awardsSubmit').disabled, true, 'not before the PIN');
   pin.value = 'rei-pin'; byId('awardsIdentity').querySelector('button').click(); await tick();
-  assert.match(byId('awardsIdentity').textContent, /PIN für Rei ist für diese Sitzung gemerkt/);
+  assert.match(byId('awardsIdentity').textContent, /PIN für Rei ist in diesem Browser gemerkt/);
   assert.equal(byId('awardsSubmit').disabled, false);
   byId('awardsSubmit').click(); await tick();
   assert.deepEqual(sent.at(-1), { person: 'Rei', headers: sent.at(-1).headers });
@@ -280,7 +285,7 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
   assert.equal(sent.at(-1).headers['X-AniList-Token'], undefined);
 });
 
-test('group code missing on this device: a field right on the page, remembered, then it loads again', async t => {
+test('signed out: the page says how to sign in; name and PIN are remembered, then it loads again', async t => {
   const dom = new JSDOM(read('awards.html'), { url: 'https://schedule.example/awards.html', runScripts: 'outside-only' });
   const { window } = dom;
   t.after(() => window.close());
@@ -291,14 +296,14 @@ test('group code missing on this device: a field right on the page, remembered, 
     const reply = (data, status = 200) => ({ ok: status === 200, status, json: async () => data });
     if (u.pathname.endsWith('wrapped-profiles.json')) return reply({});
     if (u.host !== 'votes.test') return reply({}, 404);
-    codes.push(options.headers?.['X-Group-Code'] || '');
-    if (options.headers?.['X-Group-Code'] !== 'the-group-code-1234') return reply({ error: 'Gruppencode fehlt oder ist ungültig.' }, 401);
+    codes.push(options.headers?.['X-Person-Pin'] || '');
+    if (options.headers?.['X-Person-Pin'] !== 'rei-pin') return reply({ error: 'Nicht angemeldet: auf der Hauptseite AniList oder MyAnimeList verbinden.' }, 401);
     if (u.pathname === '/awards/ceddl') return reply({ candidates: [] });
     return reply({ revealed: false, voters: ['Rei'] });
   };
   const common = read('common.js');
   window.eval(`
-    ${common.slice(common.indexOf('// The group code of the votes helper'), common.indexOf('const esc = s =>'))}
+    ${common.slice(common.indexOf('// The old group code of the votes helper'), common.indexOf('const esc = s =>'))}
     const $ = id => document.getElementById(id);
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
@@ -313,14 +318,15 @@ test('group code missing on this device: a field right on the page, remembered, 
   `);
   const tick = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); };
   await tick();
-  const field = byId('awardsIdentity').querySelector('.group-code input');
-  assert.ok(field, byId('awardsIdentity').textContent);
-  field.value = 'the-group-code-1234';
-  byId('awardsIdentity').querySelector('.group-code button').click();
+  const [name, pin] = byId('awardsIdentity').querySelectorAll('.sign-in input');
+  assert.ok(pin, byId('awardsIdentity').textContent);
+  assert.match(byId('awardsIdentity').textContent, /Nicht angemeldet: auf der Hauptseite AniList oder MyAnimeList verbinden/);
+  name.value = 'Rei'; pin.value = 'rei-pin';
+  byId('awardsIdentity').querySelector('.sign-in button').click();
   await tick();
-  assert.equal(window.localStorage.getItem('previewGroupCode'), 'the-group-code-1234', 'remembered on this device');
+  assert.equal(window.localStorage.getItem('personPin:Rei'), 'rei-pin', 'remembered on this device');
   assert.match(byId('awardsGroup').textContent, /✓ Rei/);
-  assert.equal(codes.at(-1), 'the-group-code-1234');
+  assert.equal(codes.at(-1), 'rei-pin');
 });
 
 test('U59 Auslassen and U54 deadline: skipped categories are sent apart; a closed vote disables Abgeben', async t => {
@@ -348,6 +354,7 @@ test('U59 Auslassen and U54 deadline: skipped categories are sent apart; a close
     const tabFor = tabs => tabs[0];
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
+    const memberHeaders = (own = {}) => own;
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
@@ -391,6 +398,8 @@ test('a 2-cour show counts in both seasons, like a split one: only Überraschung
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Ryo'], shows: [] });
     ${read('common.js').match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
+    ${read('common.js').match(/^const memberLogin = [\s\S]*?^const isMember = .*$/m)[0]}
+    const savedGroupCode = () => '';
     ${read('awards.js')}
     window.testHook = (titles, info) => { nominees = new Map(titles.map(t => [norm(t), t])); showInfo = new Map(info); return optionsFor; };
   `);

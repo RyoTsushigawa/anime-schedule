@@ -8,7 +8,9 @@ const pv = id => document.getElementById(id);
 const clean = s => String(s || '').trim();
 const safeText = s => clean(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let seasonTabs = [], seasonIndex = {seasons:{}}, animeIndex = {seasons:{}}, current = null, shows = [], people = [];
-let voteApi = '', member = null, memberError = '', groupCode = '', saving = new Set();
+// the vote columns not hidden in the Sheet (null when the Sheets API can't say): all of them go in the overview
+let voterCols = [], shownPeople = null;
+let voteApi = '', member = null, memberError = '', saving = new Set();
 let carryoverNotice = '', seasonRequest = 0;
 const pendingVotes = new Map(); // show key → the choice being saved (shown right away)
 const checkedNewTitles = new Map();
@@ -37,7 +39,7 @@ function parseSeasonRows(rows, updatePeople=true){
   const reserved=new Set(['Anime Titel','Eng Anime Titel','Wo','Tag','Uhrzeit','Startdatum','Sort','Slot','Genre','Studio','Staffel','Episode','Folgen']);
   const firstPerson=cols.indexOf('Uhrzeit')+1;
   const voters=cols.map((name,i)=>({name,i})).filter(x=>x.i>=firstPerson&&x.name&&!reserved.has(x.name));
-  if(updatePeople)people=voters.map(v=>v.name);
+  if(updatePeople){people=voters.map(v=>v.name);voterCols=voters;}
   return rows.slice(h+1).filter(r=>{const name=clean(r[title]);return name && !(name.toLowerCase()==='amount'&&/^\d+$/.test(clean(r[english])));}).map((r,i)=>({
     key:clean(r[title]).toLocaleLowerCase(),title:clean(r[title]),english:english<0?'':clean(r[english]),order:i+1,start:startCol<0?null:startDate(r[startCol]),
     votes:voters.flatMap(({name,i})=>clean(r[i])?[{name,value:clean(r[i]).replace(/,$/,'')}]:[])
@@ -192,13 +194,15 @@ function runsOn(tab,start){
 }
 async function prepareShows(tab){
  const oldTab=previousTab(tab);
- const [items,previous]=await Promise.all([
+ const [items,previous,hidden]=await Promise.all([
   sheetRows(tab.gid).then(parseSeasonRows),
   oldTab?sheetRows(oldTab.gid).then(rows=>parseSeasonRows(rows,false)).catch(error=>{
    console.warn('Previous season list unavailable:',error);
    return null;
-  }):Promise.resolve(null)
+  }):Promise.resolve(null),
+  hiddenRows(tab).catch(()=>null)
  ]);
+ shownPeople=hidden?voterCols.filter(v=>!hidden.cols.has(v.i)).map(v=>v.name):null;
  // without the previous season's list nothing is hidden: that isn't proof a show is new or old
  const fresh=items.filter(item=>!runsOn(tab,item.start));
  const eligible=previous?withoutCarryovers(fresh,previous,tab,oldTab):fresh;
@@ -333,13 +337,13 @@ async function loadSequelSuggestions(){
  }catch(error){console.warn('Sequel-Vorschläge nicht verfügbar:',error);}
 }
 // Troddl (the group's reviews): a sequel shows the Troddlrating of the season before it, from the same AniList
-// prequel links as the vote suggestion, with the group code. A link to those reviews.
+// prequel links as the vote suggestion, for a signed-in member. A link to those reviews.
 let troddlHints=new Map(),troddlRequest=0;
 async function loadTroddlHints(){
- const tab=current,request=++troddlRequest,code=storedGroupCode();
- if(!tab||!voteApi||!code)return;
+ const tab=current,request=++troddlRequest;
+ if(!tab||!voteApi||!isMember())return;
  try{
-  const [graph,res]=await Promise.all([sequelGraph(tab,shows),fetch(voteApi+'/troddl',{cache:'no-store',headers:{'X-Group-Code':code}})]);
+  const [graph,res]=await Promise.all([sequelGraph(tab,shows),fetch(voteApi+'/troddl',{cache:'no-store',headers:memberHeaders()})]);
   if(!res.ok)return;
   const scores=new Map();
   for(const r of (await res.json()).reviews||[])if(Number.isSafeInteger(r.mediaId)&&Number.isFinite(r.score))scores.set(r.mediaId,[...(scores.get(r.mediaId)||[]),r.score]);
@@ -403,28 +407,27 @@ function validChoices(person){
  return PV_OPTIONS.filter(option=>option!=='Okinawa 3'||['quecks','rei','terra'].includes(person.toLowerCase()));
 }
 function currentVoter(){return pv('previewPerson').value||member?.person||'';}
-// A shared code unlocks group voting, without pretending to identify individual voters.
-// Keep the code in this browser (common.js savedGroupCode), not in public scripts or URLs.
-function storedGroupCode(){
- return savedGroupCode();
+// the column this browser votes in, from its list login (Ryo and Marvin vote in MaRyo) or its PIN person; then
+// there is nothing to choose
+function signedColumn(){
+ const who=[...(typeof Identity!=='undefined'?Identity.myPeople():[]),memberLogin()?.['X-Person']].filter(Boolean);
+ return people.find(c=>who.some(p=>c===p||(c==='MaRyo'&&(p==='Ryo'||p==='Marvin'))))||'';
 }
-// the name chosen here before, else the person from the schedule's Solo view
+// without one (an old group code, or open voting): the name chosen here before, else the person from the schedule's Solo view
 function selectedGroupPerson(){
  try{return localStorage.getItem('previewVotePerson')||localStorage.getItem('ownPerson')||localStorage.getItem('soloPerson')||'';}catch{return '';}
 }
 function updateMemberUI(){
  const info=pv('previewVotingInfo'),selector=pv('previewPerson'),label=pv('previewPersonLabel');
- const form=pv('previewAccessForm'),lock=pv('previewLock');
- // open voting (no group code on the service) or unlocked with the code
+ // signed in (or open voting, or an old group code)
  const unlocked=!!member;
- const previous=selector.value||selectedGroupPerson();
- const available=unlocked?people:[];
+ const fixed=unlocked?signedColumn():'';
+ const previous=fixed||selector.value||selectedGroupPerson();
+ const available=fixed?[fixed]:unlocked?people:[];
  selector.replaceChildren(...available.map(p=>new Option(p,p)));
  if(available.includes(previous))selector.value=previous;
  else if(available.length)selector.value=available[0];
- label.hidden=selector.hidden=!available.length;
- form.hidden=!voteApi||unlocked;
- lock.hidden=!unlocked||!groupCode;
+ label.hidden=selector.hidden=!available.length||!!fixed;
  const filter=pv('previewVoteFilter');
  filter.hidden=!unlocked;
  if(!unlocked)pv('previewVoteFilter').value='all';
@@ -434,23 +437,20 @@ function updateMemberUI(){
  info.textContent='';
  if(memberError&&!unlocked)info.textContent=memberError;
 }
-async function checkGroupAccess(code){
- const response=await fetch(voteApi+'/access',{headers:{'X-Group-Code':code},cache:'no-store'});
- if(!response.ok)throw Error(response.status===401?'Gruppencode ungültig.':response.status===503?'Gruppenzugang noch nicht eingerichtet.':'Verbindung fehlgeschlagen (HTTP '+response.status+').');
+async function checkAccess(){
+ const response=await fetch(voteApi+'/access',{headers:memberHeaders(),cache:'no-store'});
+ if(!response.ok)throw Error(response.status===401?'Zum Abstimmen auf der Hauptseite AniList oder MyAnimeList verbinden.':response.status===503?'Gruppenzugang noch nicht eingerichtet.':'Verbindung fehlgeschlagen (HTTP '+response.status+').');
  return true;
 }
 async function configureVoting(){
  const settings=await config();
  voteApi=typeof settings.previewVotesUrl==='string' && /^https:\/\//.test(settings.previewVotesUrl)?
   settings.previewVotesUrl.replace(/\/$/,''):'';
- groupCode=voteApi?storedGroupCode():'';
  member=null;memberError='';
  if(voteApi){
-  // first without a code: if the service has none, voting is open right away
-  try{await checkGroupAccess(groupCode);member={account:'Gruppe'};}
-  catch(error){
-   if(groupCode){groupCode='';forgetGroupCode();memberError=error.message;}
-  }
+  if(typeof Identity!=='undefined')await Identity.ready;
+  try{await checkAccess();member={account:'Gruppe'};}
+  catch(error){memberError=error.message;}
  }
  updateMemberUI();
  if(current)render();
@@ -472,17 +472,22 @@ function votingControls(show){
   quick.filter(c=>allChoices.includes(c)).map(c=>button(c)).join('')+
   '<span class="preview-more"><button type="button" class="'+(moreOn?'on':'')+'" data-more aria-expanded="false" title="Weitere Optionen"'+(disabled?' disabled':'')+'>'+(moreOn?safeText(picked):'…')+'</button><span class="preview-more-menu" hidden>'+more.map(c=>button(c)).join('')+(picked!=='Default'?button('Default','Zurücksetzen'):'')+'</span></span></div>';
 }
-// the old sheet's tally: per person how many of each answer, and "Dabei" = (Ja + Vielleicht + Allein) / all shows
-const OVERVIEW_ROWS=[['Ja',['ja']],['Viel.',['vielleicht']],['Allein',['allein']],['Nein',['nein']],['Belly',['wenn belly dabei ist']],['Sonst',['demons','okinawa 3']],['Offen',['default']]];
-function overviewHtml(list){
- // only who has voted at all this season: hidden or absent columns (all Default) stay out
- const who=people.filter(name=>list.some(s=>voteValue(s,name)!=='Default'));
+// the old sheet's tally, one line per person: "Dabei" = (Ja + Vielleicht + Allein) / all shows, and a bar of the
+// answers (in this order; "offen" is the empty rest) that names the counts on hover
+const OVERVIEW_ROWS=[['Ja',['ja'],'ov-yes'],['Vielleicht',['vielleicht'],'ov-maybe'],['Allein',['allein'],'ov-alone'],['Nein',['nein'],'ov-no'],
+ ['Belly',['wenn belly dabei ist'],'ov-other'],['Sonst',['demons','okinawa 3'],'ov-other'],['offen',['default'],'']];
+function overviewHtml(list,shown=null){
+ // every column not hidden in the Sheet; without that answer, who has voted at all this season
+ const who=shown||people.filter(name=>list.some(s=>voteValue(s,name)!=='Default'));
  if(!who.length||!list.length)return '';
  const count=(name,keys)=>list.filter(s=>keys.includes(voteValue(s,name).toLowerCase())).length;
- const percent=name=>(Math.round(1000*count(name,['ja','vielleicht','allein'])/list.length)/10).toLocaleString('de-DE')+'\u00a0%';
- return '<table><thead><tr><th></th>'+who.map(n=>'<th scope="col">'+safeText(n)+'</th>').join('')+'</tr></thead><tbody>'+
-  '<tr class="dabei"><th scope="row">Dabei</th>'+who.map(n=>'<td>'+percent(n)+'</td>').join('')+'</tr>'+
-  OVERVIEW_ROWS.map(([label,keys])=>'<tr><th scope="row">'+label+'</th>'+who.map(n=>{const c=count(n,keys);return '<td'+(c?'':' class="zero"')+'>'+c+'</td>';}).join('')+'</tr>').join('')+'</tbody></table>';
+ return '<ul class="preview-overview-list">'+who.map(name=>{
+  const counts=OVERVIEW_ROWS.map(([label,keys,kind])=>({label,kind,n:count(name,keys)})).filter(c=>c.n);
+  const dabei=(Math.round(1000*count(name,['ja','vielleicht','allein'])/list.length)/10).toLocaleString('de-DE')+'\u00a0%';
+  const text=counts.map(c=>c.n+' '+c.label).join(' · ');
+  return '<li><span class="ov-name">'+safeText(name)+'</span><b>'+dabei+'</b><span class="ov-meter" role="img" title="'+text+'" aria-label="'+text+'">'+
+   counts.filter(c=>c.kind).map(c=>'<i class="'+c.kind+'" style="width:'+(100*c.n/list.length)+'%"></i>').join('')+'</span></li>';
+ }).join('')+'</ul>';
 }
 // the group's votes from the sheet, counted ("3 Ja · 1 Vielleicht"), names on hover
 function voteSummary(show){
@@ -516,11 +521,11 @@ async function saveVote(show,choice){
  let conflict=false;
  try{
   const response=await fetch(voteApi+'/vote',{
-   method:'POST',headers:{'Content-Type':'application/json','X-Group-Code':groupCode},
+   method:'POST',headers:memberHeaders({'Content-Type':'application/json'}),
    body:JSON.stringify({gid,title:show.title,person,choice,expected:old})
   });
   const data=await response.json().catch(()=>({}));
-  if(!response.ok){conflict=response.status===409;if(response.status===401){groupCode='';member=null;forgetGroupCode();updateMemberUI();}throw new Error(data.error||('Speichern fehlgeschlagen (HTTP '+response.status+')'));}
+  if(!response.ok){conflict=response.status===409;if(response.status===401){member=null;updateMemberUI();}throw new Error(data.error||('Speichern fehlgeschlagen (HTTP '+response.status+')'));}
   if(current?.gid===gid){
    const existing=show.votes.find(v=>v.name===person);
    if(existing)existing.value=choice;else show.votes.push({name:person,value:choice});
@@ -601,31 +606,6 @@ pv('previewPerson').addEventListener('change',()=>{
  try{localStorage.setItem('previewVotePerson',pv('previewPerson').value);}catch{}
  render();loadSequelSuggestions();collectVoteTaler();
 });
-pv('previewAccessForm').addEventListener('submit',async event=>{
- event.preventDefault();
- if(!voteApi)return;
- const form=pv('previewAccessForm'),code=pv('previewGroupCode').value.trim();
- const button=form.querySelector('button[type="submit"]');
- if(!code||button.disabled)return;
- button.disabled=true;
- memberError='';
- try{
-  await checkGroupAccess(code);
-  groupCode=code;
-  member={account:'Gruppe'};
-  rememberGroupCode(code);
-  pv('previewGroupCode').value='';
-  state('Gruppenabstimmung freigeschaltet.');
- }catch(error){memberError=error.message;state('Nicht freigeschaltet: '+error.message);}
- finally{button.disabled=false;updateMemberUI();if(current){render();loadSequelSuggestions();}}
-});
-pv('previewLock').addEventListener('click',()=>{
- if(saving.size)return;
- groupCode='';member=null;voteFeedback.clear();
- forgetGroupCode();
- updateMemberUI();if(current)render();
- state('Gruppenzugang für diese Browser-Sitzung geschlossen.');
-});
 pv('previewVoteFilter').addEventListener('change',()=>{
  try{localStorage.setItem('previewVoteFilter',pv('previewVoteFilter').value);}catch{}
  if(current)render();
@@ -656,7 +636,7 @@ function render(){
  playlist.title=total?(lengths.length<trailers?'Länge von '+lengths.length+' der '+trailers+' Trailer: ':'Alle Trailer zusammen: ')+trailerLength(total):'';
  let ghKey='';try{ghKey=localStorage.getItem('movesKey')||'';}catch{}
  pv('previewTrailerRefresh').hidden=playlist.hidden||!ghKey;
- const overview=overviewHtml(shows);pv('previewOverview').hidden=!overview;pv('previewOverviewTable').innerHTML=overview;
+ const overview=overviewHtml(shows,shownPeople);pv('previewOverview').hidden=!overview;pv('previewOverviewTable').innerHTML=overview;
  drawStarts();
  const inWeek=s=>!startFilter||(startFilter==='none'?!s.start:!!s.start&&weekKey(s.start)===startFilter);
  const shown=shows.filter(s=>inWeek(s)&&(!q||(s.title+' '+s.english).toLocaleLowerCase().includes(q))&&
@@ -705,7 +685,7 @@ async function collectVoteTaler(){
  const person=currentVoter(),gid=current?.gid,key='voteTaler:'+gid+':'+person;
  if(!member||!voteApi||!person||!gid||stash.get(key))return;
  try{
-  const res=await fetch(voteApi+'/vote/earn',{method:'POST',headers:{'Content-Type':'application/json','X-Group-Code':groupCode},body:JSON.stringify({gid,person})});
+  const res=await fetch(voteApi+'/vote/earn',{method:'POST',headers:memberHeaders({'Content-Type':'application/json'}),body:JSON.stringify({gid,person})});
   const data=await res.json().catch(()=>({}));
   if(!res.ok)return;
   stash.set(key,'1');

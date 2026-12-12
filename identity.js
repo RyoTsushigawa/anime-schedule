@@ -1,7 +1,7 @@
 // Who is acting on the Awards and the Börse: the votes helper checks it (workers/season-votes, verifiedPerson).
 // A person with an AniList account in "Wer ist wer" (wrapped-profiles.json) is confirmed by their AniList login in
 // this browser (connected on the main page); a person without one uses a PIN, set the first time and kept for
-// this browser session only. MaRyo's two accounts are two people.
+// this browser (like the group code was). MaRyo's two accounts are two people.
 const Identity = (() => {
   const ACCOUNT_PERSON = { ryotsushigawa: 'Ryo', milkyway95: 'Marvin' };
   const SHARED_COLUMN = { MaRyo: ['Marvin', 'Ryo'] };
@@ -38,7 +38,7 @@ const Identity = (() => {
   const loginFor = person => logins().find(a => byAccount.get(keyOf(a)) === person) || null;
   const myPeople = () => [...new Set(logins().map(a => byAccount.get(keyOf(a))).filter(Boolean))];
   const pinKey = person => 'personPin:' + person;
-  const pinOf = person => { try { return sessionStorage.getItem(pinKey(person)) || ''; } catch { return ''; } };
+  const pinOf = person => { try { return localStorage.getItem(pinKey(person)) || ''; } catch { return ''; } };
   function headers(person) {
     const login = loginFor(person);
     if (login) return { [login.provider === 'mal' ? 'X-MAL-Token' : 'X-AniList-Token']: login.token };
@@ -70,11 +70,11 @@ const Identity = (() => {
     save.onclick = () => {
       if (input.hidden) { input.hidden = false; save.textContent = 'PIN merken'; input.focus(); return; }
       if (!/^\S{4,32}$/.test(input.value)) { hint.textContent = 'Mindestens 4 Zeichen, ohne Leerzeichen.'; return; }
-      try { sessionStorage.setItem(pinKey(person), input.value); } catch {}
+      try { localStorage.setItem(pinKey(person), input.value); } catch {}
       input.value = ''; draw(box, person, onChange); onChange?.();
     };
     input.onkeydown = e => { if (e.key === 'Enter') save.click(); };
-    const hint = line(has ? `✓ PIN für ${person} ist für diese Sitzung gemerkt.` : `${person} hat kein zugeordnetes Listen-Konto: mit einer PIN bestätigen. Beim ersten Mal legst du sie fest; vergessen? Ryo kann sie zurücksetzen.`);
+    const hint = line(has ? `✓ PIN für ${person} ist in diesem Browser gemerkt.` : `${person} hat kein zugeordnetes Listen-Konto: mit einer PIN bestätigen. Beim ersten Mal legst du sie fest; vergessen? Ryo kann sie zurücksetzen.`);
     box.append(hint, input, save);
     // the owner (the browser with the site's GitHub key) resets a forgotten PIN
     let key = ''; try { key = localStorage.getItem('movesKey') || ''; } catch {}
@@ -91,19 +91,28 @@ const Identity = (() => {
       box.append(reset);
     }
   }
-  // the group code is missing on this device: one field to enter it, then the page loads again
-  function askGroupCode(box, retry) {
-    if (!box || box.querySelector('.group-code')) return;
+  // signed out on this device: connect AniList/MAL on the main page, or (without a list account) name and PIN
+  function askSignIn(box, retry) {
+    if (!box || box.querySelector('.sign-in')) return;
     box.className = 'identity-box need';
     box.replaceChildren();
-    const form = Object.assign(document.createElement('span'), { className: 'group-code' });
-    const text = Object.assign(document.createElement('span'), { textContent: 'Der Gruppencode fehlt auf diesem Gerät (derselbe wie in der Season Preview):' });
-    const input = Object.assign(document.createElement('input'), { type: 'password', className: 'pill', placeholder: 'Gruppencode', autocomplete: 'off' });
-    input.setAttribute('aria-label', 'Gruppencode');
-    const save = Object.assign(document.createElement('button'), { type: 'button', className: 'pill primary', textContent: 'Speichern' });
-    save.onclick = () => { const code = input.value.trim(); if (code.length < 16) { text.textContent = 'Der Gruppencode ist mindestens 16 Zeichen lang.'; return; } rememberGroupCode(code); box.replaceChildren(); retry?.(); };
-    form.append(text, input, save);
+    const form = Object.assign(document.createElement('span'), { className: 'sign-in' });
+    const home = Object.assign(document.createElement('a'), { href: './', textContent: 'auf der Hauptseite AniList oder MyAnimeList verbinden', target: '_blank', rel: 'noopener' });
+    const field = (placeholder, type) => { const i = Object.assign(document.createElement('input'), { type, className: 'pill', placeholder, autocomplete: 'off' }); i.setAttribute('aria-label', placeholder); return i; };
+    const name = field('Name', 'text'), pin = field('PIN', 'password');
+    const save = Object.assign(document.createElement('button'), { type: 'button', className: 'pill primary', textContent: 'Anmelden' });
+    save.onclick = () => {
+      if (!name.value.trim() || !/^\S{4,32}$/.test(pin.value)) { text.replaceChildren('Name und PIN (mindestens 4 Zeichen) angeben, oder ', home, '.'); return; }
+      // one PIN person per browser: a mistyped name must not stay the one that goes along (common.js memberLogin)
+      try { for (const k of Object.keys(localStorage)) if (k.startsWith('personPin:')) localStorage.removeItem(k); localStorage.setItem(pinKey(name.value.trim()), pin.value); } catch {}
+      box.replaceChildren(); retry?.();
+    };
+    pin.onkeydown = e => { if (e.key === 'Enter') save.click(); };
+    // one text line (the link inside it), then the fields: the pages lay out .sign-in > span as a whole line
+    const text = document.createElement('span');
+    text.append('Nicht angemeldet: ', home, ', oder ohne Listen-Konto mit Name und PIN:');
+    form.append(text, name, pin, save);
     box.append(form);
   }
-  return { ready, profiles, headers, canAct, myPeople, draw, accountsOf, askGroupCode };
+  return { ready, profiles, headers, canAct, myPeople, draw, accountsOf, askSignIn };
 })();

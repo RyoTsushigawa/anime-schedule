@@ -190,8 +190,7 @@ async function wrappedHelper(path){
   const settings=await config();
   const base=typeof settings.previewVotesUrl==='string'&&/^https:\/\//.test(settings.previewVotesUrl)?settings.previewVotesUrl.replace(/\/$/,''):'';
   if(!base)return null;
-  const code=savedGroupCode();
-  const res=await fetch(base+path,{cache:'no-store',headers:code?{'X-Group-Code':code}:{}});
+  const res=await fetch(base+path,{cache:'no-store',headers:memberHeaders()});
   return res.ok?res.json():null;
 }
 // the winner per category: most points (12/10/8), ties by more 12s, then 10s, as on the Awards page

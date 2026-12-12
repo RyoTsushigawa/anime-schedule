@@ -11,7 +11,7 @@ const BUILT_IN = { Ryo: 'tarot/star-shadow/04.jpg', Marvin: 'tarot/matcha/18.jpg
 
 async function request(path, body) {
   const res = await fetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store',
-    headers: { 'X-Group-Code': savedGroupCode(), ...(body && { 'Content-Type': 'application/json', ...Identity.headers(owner) }) },
+    headers: memberHeaders({ ...(body && { 'Content-Type': 'application/json', ...Identity.headers(owner) }) }),
     ...(body && { body: JSON.stringify({ person: owner, ...body }) }) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
@@ -85,7 +85,7 @@ async function start() {
   const [settings] = await Promise.all([config(), Identity.ready]);
   api = (settings.previewVotesUrl || '').replace(/\/$/, '');
   if (!api) { $('tcStatus').textContent = 'Der Votes-Helfer ist nicht eingerichtet.'; return; }
-  if (!savedGroupCode()) { Identity.askGroupCode($('tcWho'), start); $('tcStatus').textContent = ''; return; }
+  if (!isMember()) { Identity.askSignIn($('tcWho'), start); $('tcStatus').textContent = ''; return; }
   const planPromise = guckplanTabs().catch(() => [])
     .then(tabs => loadPlan(tabFor(tabs.length ? tabs : [FALLBACK_TAB], Date.now()), false, { skipCatalog: true, skipColors: true }).catch(() => ({ columns: [] })));
   const profilesPromise = Identity.profiles || fetch('wrapped-profiles.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));

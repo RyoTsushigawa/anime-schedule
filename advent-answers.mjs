@@ -58,9 +58,9 @@ export async function mountAnswers(host,door,dependencies={}){
    input.value=readDraft()??answers.find(a=>a.person===person)?.text??'';count.textContent=`${input.value.length} / 1000`;
   }
   async function call(method,body){
-   const response=await request(api+'/advent/answers'+(method==='GET'?`?year=2026&door=${door}`:''),{method,cache:'no-store',headers:{'X-Group-Code':savedGroupCode(),...(body?{'Content-Type':'application/json',...identity.headers(body.person)}:{})},...(body?{body:JSON.stringify(body)}:{})});
+   const response=await request(api+'/advent/answers'+(method==='GET'?`?year=2026&door=${door}`:''),{method,cache:'no-store',headers:memberHeaders({...(body?{'Content-Type':'application/json',...identity.headers(body.person)}:{})}),...(body?{body:JSON.stringify(body)}:{})});
    const data=await response.json();
-   if(!response.ok){if(response.status===401&&/Gruppencode/.test(data.error||''))identity.askGroupCode(groupBox,()=>load());throw Error(data.error||'Antworten konnten nicht geladen werden.');}
+   if(!response.ok){if(response.status===401&&/Nicht angemeldet/.test(data.error||''))identity.askSignIn(groupBox,()=>load());throw Error(data.error||'Antworten konnten nicht geladen werden.');}
    return data;
   }
   async function load(){if(busy)return;const id=++requestId;refresh.disabled=true;status.textContent='Antworten werden geladen …';

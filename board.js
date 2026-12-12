@@ -33,7 +33,6 @@
     if (text != null) e.textContent = text;
     return e;
   };
-  const code = () => (typeof savedGroupCode === 'function' ? savedGroupCode() : '');
   const readCache = () => {
     try {
       const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
@@ -54,29 +53,27 @@
   } catch {}
 
   async function request(path, body, person) {
-    const group = code();
-    if (!group) {
+    if (!isMember()) {
       board.noCode = true;
-      throw new Error('Gruppencode fehlt');
+      throw new Error('Nicht angemeldet');
     }
     const base = String((await config()).previewVotesUrl).replace(/\/$/, '');
     const res = await fetch(base + path, {
       method: body ? 'POST' : 'GET',
       cache: 'no-store',
       signal: AbortSignal.timeout(12000),
-      headers: {
-        'X-Group-Code': group,
+      headers: memberHeaders({
         ...(body && {
           'Content-Type': 'application/json',
           ...(person && typeof Identity !== 'undefined' ? Identity.headers(person) : {})
         })
-      },
+      }),
       ...(body && { body: JSON.stringify({ ...body, person }) })
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401 && !body) {
       board.noCode = true;
-      throw new Error('Gruppencode fehlt');
+      throw new Error('Nicht angemeldet');
     }
     if (!res.ok) throw new Error(data.error || 'gerade nicht erreichbar');
     return data;
@@ -106,7 +103,7 @@
   }
   function load(force) {
     if (board.loading) return;
-    if (!code()) {
+    if (!isMember()) {
       board.noCode = true;
       board.data = null;
       badge();
@@ -165,7 +162,7 @@
     if (board.noCode) {
       const box = el('div');
       body.append(box);
-      if (typeof Identity !== 'undefined') Identity.askGroupCode(box, () => load(true));
+      if (typeof Identity !== 'undefined') Identity.askSignIn(box, () => load(true));
       return;
     }
     const me = person();
@@ -234,7 +231,7 @@
       el(
         'p',
         'muted board-foot',
-        'Für alle mit eurem Gruppencode sichtbar · Notizen verschwinden nach „Gilt bis“ von selbst.'
+        'Für die ganze Gruppe sichtbar · Notizen verschwinden nach „Gilt bis“ von selbst.'
       )
     );
     if (typing) body.querySelector('.board-input')?.focus();

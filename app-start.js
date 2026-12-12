@@ -815,10 +815,7 @@ function checkSuggestion(report) {
     ? { ok: true, text: 'Passt zu ' + report.service + ' (' + host + ')' }
     : { ok: false, text: 'Andere Seite als ' + report.service + ': ' + host };
 }
-const groupHeaders = () => {
-  const code = savedGroupCode();
-  return code ? { 'X-Group-Code': code } : {};
-};
+const groupHeaders = () => memberHeaders();
 let repairReports = [];
 async function loadRepairQueue() {
   const list = $('repairList');

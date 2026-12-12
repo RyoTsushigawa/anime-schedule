@@ -111,3 +111,20 @@ test('AniList blocks the helper: the user ID in the login decides, via anilist-i
  assert.equal(r.status,401);
  assert.match(r.body.error,/abgelaufen/);
 });
+test('without the group code a member gets in by login, or by PIN when named in PIN_PEOPLE; a vote only in their own column', async()=>{
+ const env={SITE_ORIGIN:origin,GROUP_ACCESS_CODE:'group-code-1234567890',AWARDS:kv()};
+ assert.equal((await call(env,'/access')).status,401,'nothing at all');
+ assert.equal((await call(env,'/access',null,{'X-AniList-Token':'tok-RyoTsushigawa'})).status,200,'a login');
+ assert.equal((await call(env,'/access',null,{'X-AniList-Token':'tok-Stranger'})).status,403,'an account not in "Wer ist wer"');
+ assert.equal((await call(env,'/access',null,{'X-Person':'Sophie','X-Person-Pin':'1234'})).status,401,'a made-up name gets no PIN');
+ assert.ok(!env.AWARDS.data.has('pin:Sophie'));
+ assert.equal((await call(env,'/access',null,{'X-Person':'Matthias','X-Person-Pin':'1234'})).status,200,'a PIN person');
+ const wrong=await call(env,'/access',null,{'X-Person':'Matthias','X-Person-Pin':'4321'});
+ assert.equal(wrong.status,401,'with the wrong PIN: asked again');assert.match(wrong.body.error,/Nicht angemeldet: Falsche PIN/);
+ const vote=(person,headers)=>call(env,'/vote',{gid:'17',title:'Example',person,choice:'Ja'},headers);
+ const r=await vote('Rei',{'X-AniList-Token':'tok-RyoTsushigawa'});
+ assert.equal(r.status,403);assert.match(r.body.error,/nur als Ryo/);
+ for(const [column,token] of [['MaRyo','tok-RyoTsushigawa'],['MaRyo','tok-MilkyWay95'],['Terra','tok-TerraAni']])
+  assert.notEqual((await vote(column,{'X-AniList-Token':token})).status,403,column+' with '+token);
+ assert.equal((await call(env,'/vote/earn',{gid:'17',person:'Rei'},{'X-Person':'Matthias','X-Person-Pin':'1234'})).status,403);
+});

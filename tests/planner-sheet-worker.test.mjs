@@ -173,9 +173,9 @@ async function mockCreateTab(run, { actor = 'RyoTsushigawa', tabs = sampleTabs, 
   }
 }
 
-test('POST /planner/create-tab enforces group code and owner identity', async () => {
+test('POST /planner/create-tab needs a member (code or login) and the owner', async () => {
   await mockCreateTab(async (send, calls) => {
-    const badCode = await send({ mode: 'copy', season: 'Winter 2027' }, { 'X-Group-Code': 'wrong-code-1234567890' });
+    const badCode = await send({ mode: 'copy', season: 'Winter 2027' }, { 'X-Group-Code': 'wrong-code-1234567890', 'X-AniList-Token': '' });
     assert.equal(badCode.status, 401);
     assert.equal(calls.length, 0);
   });

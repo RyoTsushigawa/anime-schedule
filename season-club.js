@@ -55,7 +55,7 @@ function catalogFor(key){
  for(const id of sequelIds[key]||[])excludedSequels.add(id);
 }
 function groupHeaders(body=false){
- return {'X-Group-Code':savedGroupCode(),...(body&&{'Content-Type':'application/json'}),...(person&&Identity.headers(person))};
+ return memberHeaders({...(body&&{'Content-Type':'application/json'}),...(person&&Identity.headers(person))});
 }
 async function request(kind,body){
  const season=yearSeason(selectedSeason());
@@ -371,7 +371,7 @@ async function load(){
   void loadScores();
  }catch(error){
   clubConnected=false;clubConnectionError=error.message;drawJar();drawDraft();drawBets();
-  if(error.status===401){Identity.askGroupCode($('clubAccess'),()=>load());status('Gruppencode benötigt. Bitte denselben Code wie in Season Preview eingeben.');}
+  if(error.status===401){Identity.askSignIn($('clubAccess'),()=>load());status('Nicht angemeldet: oben anmelden.');}
   else status('Gruppenspiele noch nicht erreichbar: '+error.message+(error.status===404?' · Der Worker muss zuerst aktualisiert werden.':''));
   $('jarSave').disabled=true;drawDraft();
  }finally{updating=false;}

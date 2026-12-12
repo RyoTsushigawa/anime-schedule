@@ -4,14 +4,14 @@ import { readFileSync } from 'node:fs';
 // Season Preview: a sequel shows the Troddlrating of the season before it (AniList prequel → the group's reviews)
 const source = readFileSync(new URL('../season-preview.js', import.meta.url), 'utf8');
 const part = source.slice(source.indexOf('let troddlHints='), source.indexOf('function draftButton('));
-const make = new Function('env', `let {current,voteApi,shows,storedGroupCode,sequelGraph,catalogIds,render,fetch}=env;
+const make = new Function('env', `let {current,voteApi,shows,isMember,memberHeaders,sequelGraph,catalogIds,render,fetch}=env;
  ${part}
  return { load: loadTroddlHints, chip: troddlChip };`);
 const reviews = [{ mediaId: 201, score: 90 }, { mediaId: 201, score: 70 }, { mediaId: 301, score: 40 }];
 function page({ code = 'group-code-1234567890' } = {}) {
   let rendered = 0;
   const tab = { gid: 'w27' };
-  const env = { current: tab, voteApi: 'https://votes.test', storedGroupCode: () => code,
+  const env = { current: tab, voteApi: 'https://votes.test', isMember: () => !!code, memberHeaders: () => ({ 'X-Group-Code': code }),
     shows: [{ key: 'a', mal: 1 }, { key: 'b', mal: 2 }, { key: 'c', mal: 3 }],
     catalogIds: (t, s) => [String(s.mal)],
     sequelGraph: async () => new Map([[1, [201]], [2, [301]], [3, [999]]]),

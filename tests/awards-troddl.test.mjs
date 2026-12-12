@@ -24,8 +24,9 @@ async function page(t, { confirmed = true } = {}) {
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const savedGroupCode = () => 'group-code-1234567890';
+    const memberHeaders = (own = {}) => ({ 'X-Group-Code': savedGroupCode(), ...own });
     const Identity = { ready: Promise.resolve(), canAct: () => ${confirmed}, headers: () => ({ 'X-AniList-Token': 'tok' }), myPeople: () => ['Mia'],
-      draw() {}, askGroupCode() {}, accountsOf: () => [] };
+      draw() {}, askSignIn() {}, accountsOf: () => [] };
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
