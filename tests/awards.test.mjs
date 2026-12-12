@@ -404,4 +404,9 @@ test('a 2-cour show counts in both seasons, like a split one: only Überraschung
   assert.deepEqual(optionsFor('sequel'), ['Two Cour', 'Carried'], 'Beste Fortsetzung: both seasons');
   assert.deepEqual(optionsFor('genre:Action'), ['Regular', 'Two Cour', 'Carried']);
   assert.deepEqual(optionsFor('theme:OP'), ['Regular', 'Two Cour', 'Carried'], 'songs change between the cours: both seasons');
+  const chars = window.testHook(['Show'], [['Show', { stage: '', genres: [], chars: [
+    { name: 'Hero', role: 'MAIN', gender: 'Male' }, { name: 'Heroine', role: 'MAIN', gender: 'Female' }, { name: 'Unknown', role: 'SUPPORTING' }] }]]);
+  assert.deepEqual([...chars('char:Female')], ['Heroine (Show)', 'Unknown (Show)'], 'Best Waifu: everyone but AniList\'s "Male"');
+  assert.deepEqual([...chars('char:MAIN')], ['Hero (Show)', 'Heroine (Show)']);
+  assert.equal(chars('char').length, 3, 'Bester Bösewicht: every character');
 });

@@ -15,7 +15,7 @@ const AWARD_GROUPS = [
   ['Genres', [['action', 'Bester Action-Anime', 'genre:Action'], ['comedy', 'Beste Comedy', 'genre:Comedy'], ['romance', 'Beste Romanze', 'genre:Romance'],
     ['drama', 'Bestes Drama', 'genre:Drama'], ['fantasy', 'Bestes Fantasy / Isekai', 'genre:Fantasy'], ['sliceoflife', 'Bestes Slice of Life', 'genre:Slice of Life']]],
   ['Figuren', [['protagonist', 'Beste Hauptfigur', 'char:MAIN'], ['supporting', 'Beste Nebenfigur', 'char:SUPPORTING'],
-    ['villain', 'Bester Bösewicht', 'char'], ['couple', 'Bestes Paar', 'couple'], ['waifu', 'Best Waifu', 'char']]],
+    ['villain', 'Bester Bösewicht', 'char'], ['couple', 'Bestes Paar', 'couple'], ['waifu', 'Best Waifu', 'char:Female']]],
   ['Handwerk', [['animation', 'Beste Animation'], ['soundtrack', 'Bester Soundtrack'], ['design', 'Bestes Charakterdesign'],
     ['fight', 'Beste Kampfszene'], ['opening', 'Bestes Opening', 'theme:OP'], ['ending', 'Bestes Ending', 'theme:ED']]],
   ['Ceddl of the Year', [['ceddl', 'Ceddl of the Year', 'ceddl']]],
@@ -75,6 +75,8 @@ function revealOrder() {
 
 // what a category offers
 const charLabel = (c, title) => `${c.name} (${title})`;
+// char:MAIN / char:SUPPORTING by AniList role, char:Female by gender (only AniList's "Male" is left out, no gender stays in)
+const charFits = (c, kind) => { const want = kind.split(':')[1]; return !want || c.role === want || (want === 'Female' && c.gender !== 'Male'); };
 const themeLabel = (t, title) => `${title} – ${t.slug} „${t.song}“`;
 const themesOf = (title, type) => (themes.get(title) || []).filter(t => t.type === type);
 // A 2-cour (or longer) show counts in both its seasons, like a show split into two seasons does; only
@@ -87,8 +89,7 @@ function optionsFor(kind) {
   if (kind === 'new' || kind === 'sequel') return titles.filter(t => { const i = showInfo.get(t); return !i || i.sequel === null || i.sequel === (kind === 'sequel'); });
   if (kind.startsWith('genre:')) { const g = kind.slice(6); return titles.filter(t => { const i = showInfo.get(t); return !i?.genres?.length || i.genres.includes(g) || (g === 'Fantasy' && i.genres.includes('Isekai')); }); }
   if (kind.startsWith('char') || kind === 'couple') {
-    const role = kind.split(':')[1];
-    return titles.flatMap(t => (showInfo.get(t)?.chars || []).filter(c => !role || c.role === role).map(c => charLabel(c, t)));
+    return titles.flatMap(t => (showInfo.get(t)?.chars || []).filter(c => charFits(c, kind)).map(c => charLabel(c, t)));
   }
   if (kind === 'ceddl') return ceddl.map(c => c.anime ? `${c.name} (${c.anime})` : c.name);
   // a show's openings / endings; a show whose songs aren't known is picked by its title
@@ -235,9 +236,8 @@ function choiceField(kind, empty, value) {
   select.className = 'pill';
   select.append(new Option(empty, ''));
   if (kind?.startsWith('char')) {
-    const role = kind.split(':')[1];
     for (const t of [...nominees.values()]) {
-      const chars = (showInfo.get(t)?.chars || []).filter(c => !role || c.role === role);
+      const chars = (showInfo.get(t)?.chars || []).filter(c => charFits(c, kind));
       if (!chars.length) continue;
       const group = document.createElement('optgroup'); group.label = t;
       group.append(...chars.map(c => new Option(c.name, charLabel(c, t))));
@@ -355,13 +355,13 @@ const anilistSeason = name => { const m = String(name).match(/(winter|frühling|
 // everything AniList lists for the season(s), all formats (movies, ONAs, specials): eligible even when not in the Guckplan
 // shortcut: popularity >= 1000 drops kids' shows and minis (about 85 of 120 entries stay), lower it if something is missing
 async function loadShowInfo(request, tabs) {
-  const key = 'awardsInfo6:' + seasonSelect.value;
+  const key = 'awardsInfo7:' + seasonSelect.value;
   try {
     const kept = JSON.parse(localStorage.getItem(key) || 'null');
     if (kept && Date.now() - kept.at < 864e5) return { info: new Map(kept.info), extra: new Map(kept.extra) };
   } catch {}
   const { streams, wanted } = await seasonIds();
-  const fields = 'id title { romaji english } episodes coverImage { medium } genres relations { edges { relationType } } characters(sort: [ROLE, RELEVANCE], perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } } } }';
+  const fields = 'id title { romaji english } episodes coverImage { medium } genres relations { edges { relationType } } characters(sort: [ROLE, RELEVANCE], perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } gender } } }';
   const ask = async (query, variables) => {
     const res = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query, variables }) });
     if (!res.ok) throw new Error('AniList ' + res.status);
@@ -379,7 +379,7 @@ async function loadShowInfo(request, tabs) {
   const listed = new Set(media.map(m => m.id)), rest = [...wanted.keys()].filter(id => !listed.has(id));
   for (let i = 0; i < rest.length; i += 50) media.push(...((await ask(`query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { ${fields} } } }`, { ids: rest.slice(i, i + 50) })).media || []));
   const info = new Map(), extra = new Map(), more = [], titleOf = new Map();
-  const chars = edges => (edges || []).map(e => ({ name: e.node?.name?.full, role: e.role })).filter(c => c.name);
+  const chars = edges => (edges || []).map(e => ({ name: e.node?.name?.full, role: e.role, gender: e.node?.gender })).filter(c => c.name);
   for (const m of media) {
     const names = [m.title?.english, m.title?.romaji].filter(Boolean), seen = names.map(norm).find(k => nominees.has(k));
     const title = wanted.get(m.id) || (seen ? nominees.get(seen) : names[0]);
@@ -401,7 +401,7 @@ async function loadShowInfo(request, tabs) {
     const batch = more.splice(0, more.length), next = [];
     for (let i = 0; i < batch.length; i += 20) {
       const part = batch.slice(i, i + 20);
-      const q = `query { ${part.map(id => `m${id}: Media(id: ${id}) { characters(sort: [ROLE, RELEVANCE], page: ${page}, perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } } } } }`).join(' ')} }`;
+      const q = `query { ${part.map(id => `m${id}: Media(id: ${id}) { characters(sort: [ROLE, RELEVANCE], page: ${page}, perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } gender } } } }`).join(' ')} }`;
       const res = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query: q }) });
       if (!res.ok) break; // the first 25 per show are already there
       const data = (await res.json()).data || {};
