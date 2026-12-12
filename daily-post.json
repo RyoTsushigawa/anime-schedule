@@ -1,45 +1,54 @@
 {
- "date": "2026-12-11",
- "id": "1580856675714465944",
+ "date": "2026-12-12",
+ "id": "1581219069036728422",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454416016842833>\n\nHeute stehen an:\n\n19:30 Apotheke\n20:00 Sasaki & Peeps\n21:00 Exciled Heavy Goat Hands\n21:30 Firefly Wedding\n22:00 Tougen Anki\n22:30 Welsh & Shedar\n23:00 Excuse my little Bro\n\nPasst?\n\nAbwesend: Ceddl\n\nFällt aus:\nCertain Dark Side's Item – Pause",
+ "text": "<@&1093454437680427100>\n\nHeute stehen an:\n\n19:00 #I'm Looking For a Zombie\n19:30 Ranma ½\n20:00 Secret Saint\n20:30 Seven Knights of Marronnier / VERTEX FORCE\n21:00 Magical Explorer\n21:30 Student Council\n22:00 Iceblade Sorcerer / Sgt. Frog\n22:30 A Wild Last Boss\n23:00 The Vermilion Mask\n\nPasst?\n\nAbwesend: Marius (da ab 22:00, Schichtplan)",
  "shows": [
+  {
+   "time": "19:00",
+   "planned": "19:00",
+   "name": "#I'm Looking For a Zombie"
+  },
   {
    "time": "19:30",
    "planned": "19:30",
-   "name": "Apotheke"
+   "name": "Ranma ½"
   },
   {
    "time": "20:00",
    "planned": "20:00",
-   "name": "Sasaki & Peeps"
+   "name": "Secret Saint"
   },
   {
    "time": "20:30",
    "planned": "20:30",
-   "name": "Exciled Heavy Goat Hands"
+   "name": "Seven Knights of Marronnier / VERTEX FORCE"
   },
   {
    "time": "21:00",
    "planned": "21:00",
-   "name": "Firefly Wedding"
+   "name": "Magical Explorer"
   },
   {
    "time": "21:30",
    "planned": "21:30",
-   "name": "Tougen Anki"
+   "name": "Student Council"
   },
   {
    "time": "22:00",
    "planned": "22:00",
-   "name": "Welsh & Shedar"
+   "name": "Iceblade Sorcerer / Sgt. Frog"
   },
   {
    "time": "22:30",
    "planned": "22:30",
-   "name": "Excuse my little Bro"
+   "name": "A Wild Last Boss"
+  },
+  {
+   "time": "23:00",
+   "planned": "23:00",
+   "name": "The Vermilion Mask"
   }
- ],
- "edited": "2026-12-11T20:22:02.362Z"
+ ]
 }
