@@ -22,7 +22,8 @@ Google login (the same OAuth client as the trailer playlists, but a separate key
 ## What the Worker enforces
 
 - Every request needs a group member: an AniList or MAL login (`X-AniList-Token` / `X-MAL-Token`) of an account in
-  "Wer ist wer", or, for the people in `PIN_PEOPLE` (no list account), `X-Person` with their PIN (`X-Person-Pin`).
+  "Wer ist wer", or, for the Guckplan's visible columns without a list account (read from the site's `chronicle/<season>.json`, so a
+  new member needs no code change), `X-Person` with their PIN (`X-Person-Pin`).
   The shared code in `X-Group-Code` still counts as well: the GitHub jobs use it, and browsers that saved it
   earlier still send it (the pages no longer ask for it; a new `SEASON_GROUP_ACCESS_CODE` shuts those out).
   `GET /access` only checks this; `POST /vote` checks it on **every** request, and a signed-in member votes only in

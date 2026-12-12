@@ -22,8 +22,22 @@ function originHeaders(origin,env){
 // identity), which only the GitHub jobs and browsers that saved it earlier still send. Gives the member's name, or
 // true for the code.
 // Never expose GROUP_ACCESS_CODE or Google service-account credentials to the static site.
-// The people without a list account who sign in with a PIN; a new one is added here.
-const PIN_PEOPLE=['Matthias'];
+// The people who sign in with a PIN: the Guckplan's visible columns (chronicle/<season>.json on the site, this
+// season's or else the last one's, as the bot reads it) without a list account in "Wer ist wer".
+let pinCache=null;
+async function pinPeople(env){
+ if(pinCache&&Date.now()-pinCache.at<=300000)return pinCache.list;
+ const site=env.SITE_URL||'https://ryotsushigawa.github.io/anime-schedule/',d=new Date(),y=d.getUTCFullYear(),i=Math.floor(d.getUTCMonth()/3);
+ const names=['winter','spring','summer','fall'];
+ let plan=null;
+ for(const key of [names[i]+'-'+y,i?names[i-1]+'-'+y:'fall-'+(y-1)])if(!plan?.people)
+  try{const res=await fetch(site+'chronicle/'+key+'.json',{signal:AbortSignal.timeout(10000)});if(res.ok)plan=(await res.json().catch(()=>null))?.plan;}catch{}
+ const hidden=new Set(plan?.hiddenPeople||[]),accounts=[...(await accountPeople(env)).values()];
+ const list=(Array.isArray(plan?.people)?plan.people:[]).filter(n=>typeof n==='string'&&!hidden.has(n)&&!accounts.includes(n)&&!SHARED_COLUMN[n]);
+ // keeps the last good list when the site is briefly unreachable
+ if(list.length||!pinCache)pinCache={at:Date.now(),list};
+ return pinCache.list;
+}
 async function authorized(request,env){
  const expected=str(env.GROUP_ACCESS_CODE);
  // No code set: voting is open (the owner's choice for a small friend group). Writes stay limited to the
@@ -43,7 +57,7 @@ async function authorized(request,env){
  if(who)return who;
  const named=str(request.headers.get('X-Person'));
  // a wrong or missing PIN is "not signed in" too, so the page asks again (identity.js askSignIn)
- if(PIN_PEOPLE.includes(named))return verifiedPerson(request,env,named).catch(e=>fail(e.status===429?429:401,'Nicht angemeldet: '+e.message));
+ if(named&&(await pinPeople(env)).includes(named))return verifiedPerson(request,env,named).catch(e=>fail(e.status===429?429:401,'Nicht angemeldet: '+e.message));
  fail(401,'Nicht angemeldet: auf der Hauptseite AniList oder MyAnimeList verbinden.');
 }
 // a member may vote only in their own column; MaRyo's column belongs to Ryo and Marvin
