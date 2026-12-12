@@ -920,7 +920,7 @@ async function creditGame(kind,body,person,env,now){
  const account=await openAccount(env,walletKey,stored,person);
  const walletDay=quiz?account.lastQuizDay:account.lastGameDays?.[game];
  if(legacyClaim!==null||lastClaim===day||walletDay===day)fail(409,'Das heutige Ergebnis ist schon gutgeschrieben.');
- const next=creditWallet(account,{day,kind,amount:earned,...(kind==='wordle'?{level:body.level}:kind==='synopsis'?{tries:body.tries}:{score:body.score})});
+ const next=creditWallet(account,{day,kind,amount:earned,...(kind==='wordle'?{level:body.level}:kind==='synopsis'?{tries:body.tries}:kind==='coin'?{flips:body.flips}:{score:body.score})});
  await store.put(walletKey,JSON.stringify(quiz?{...next,lastQuizDay:day}
   :{...next,lastGameDays:{...account.lastGameDays,[game]:day}}));
  await store.put(claimKey,day);
@@ -2381,7 +2381,7 @@ const handler = {
    }
    // only the daily timer reaches this: the public entry refuses /internal/ (export default below)
    if(request.method==='POST'&&path==='/internal/owner-games'){const now=Number(env.TEST_NOW)||Date.now();return json({...await creditOwnerGames(env,now),advent:await creditAdventAll(env,now),gifts:await payPlannedGifts(env,now)},200,cors);}
-   const earnKind=path.match(/^\/stocks\/earn\/(quiz|cover|wordle|synopsis)$/)?.[1];
+   const earnKind=path.match(/^\/stocks\/earn\/(quiz|cover|wordle|synopsis|coin)$/)?.[1];
    if(request.method==='POST'&&earnKind){
     if(Number(request.headers.get('Content-Length')||0)>1024)fail(413,'Anfrage zu groß.');
     await authorized(request,env);
@@ -2431,7 +2431,7 @@ const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/ima
  '/announcements','/notify-prefs','/board','/board/delete','/advent/answers',
  '/identity','/identity/check','/identity/pin-reset',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
- '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/reset']);
+ '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/earn/coin','/stocks/reset']);
 const ledgerRecord = key => key==='announcements'||key==='gifts'||/^(stock|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|tarot):/.test(key);
 
 export class WalletLedger {

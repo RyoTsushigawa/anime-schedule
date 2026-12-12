@@ -1,0 +1,59 @@
+/* Münzwurf (coin.html) */
+.coin-main { max-width: 860px; margin: 24px auto 40px; padding: 0 16px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 720px) { .coin-main { grid-template-columns: minmax(0, 1fr); } }
+.coin-table { display: grid; justify-items: center; gap: 12px; padding: 22px 16px 20px; border-radius: 20px; text-align: center;
+  background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, #2f8f5b 34%, var(--card)), var(--card) 72%); border: 1px solid var(--line); box-shadow: inset 0 0 40px rgba(0,0,0,.35); }
+.coin-goal { margin: 0; color: var(--muted); font-size: 14px; }
+.coin-goal b { color: var(--text); }
+.coin-pips { display: flex; gap: 6px; }
+.coin-pips i { width: 14px; height: 14px; border-radius: 50%; background: color-mix(in srgb, var(--muted) 30%, transparent); transition: background .2s, transform .2s; }
+.coin-pips i.on { background: radial-gradient(circle at 35% 30%, #fff6cf, #f0c44c 50%, #9c6a0e); transform: scale(1.15); }
+.coin-pips.lost i { animation: coin-shake .35s; }
+@keyframes coin-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.coin-stage { position: relative; width: 230px; height: 270px; perspective: 600px; display: grid; justify-items: center; align-items: end; }
+.coin3d { position: absolute; bottom: 34px; width: 190px; height: 190px; transform-style: preserve-3d; }
+/* thickness: stacked discs between the two faces show the rim while the coin turns */
+.coin-layer { position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(90deg, #7a4e06, #c48d1a 30%, #e8b93c 50%, #a56f0e 75%, #6e4505); }
+.coin-face { position: absolute; inset: 0; border-radius: 50%; backface-visibility: hidden;
+  background: radial-gradient(circle at 32% 26%, #f8dc84, #e2b23a 45%, #c08914 80%, #8a5a08 100%);
+  box-shadow: inset 0 0 0 5px #b07812, inset 0 0 0 7px #f7d878, inset -6px -10px 18px rgba(70,38,0,.35), inset 6px 8px 14px rgba(255,246,200,.3); }
+.coin-face.heads { transform: translateZ(7px); }
+.coin-face.tails { transform: rotateX(180deg) translateZ(7px); }
+.coin-face svg { width: 100%; height: 100%; display: block; }
+/* the motif is drawn as a height map: the lighting filter (#relief) turns it into struck, shiny gold */
+.c-relief { fill: #000; stroke: #000; }
+.c-relief .c-cut { fill: none; stroke: #000; stroke-width: 1.2; }
+.c-dots circle { stroke: none; }
+.c-num { font: 900 22px/1 Georgia, serif; text-anchor: middle; stroke: none; }
+.c-small { font: 800 6px/1 Georgia, serif; letter-spacing: 1px; text-anchor: middle; stroke: none; }
+.c-label { font: 800 6px/1 Georgia, serif; letter-spacing: 1.6px; text-anchor: middle; fill: #7e5005; }
+.coin-shadow { position: absolute; bottom: 18px; width: 150px; height: 16px; border-radius: 50%; background: rgba(0,0,0,.45); filter: blur(4px); }
+.coin-pop { position: absolute; top: 8px; font: 800 22px/1 Georgia, serif; color: #f3c94f; opacity: 0; pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.coin-pop.show { animation: coin-pop .9s ease-out; }
+@keyframes coin-pop { from { opacity: 1; transform: translateY(20px); } to { opacity: 0; transform: translateY(-20px); } }
+.coin-streak { margin: 0; font-size: 18px; font-weight: 750; }
+.coin-streak.won { color: #f3c94f; }
+.coin-flip { min-width: 180px; min-height: 48px; font-size: 17px; font-weight: 700; }
+.coin-hint { margin: -6px 0 0; font-size: 12px; color: var(--muted); }
+@media (hover: none) { .coin-hint { display: none; } }
+.coin-hud { display: grid; gap: 10px; }
+.coin-stats { display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.coin-stats span { display: inline-flex; align-items: center; gap: 6px; }
+.coin-stats b { font-size: 18px; color: var(--text); }
+.coin-mini { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6cf, #f0c44c 45%, #9c6a0e); }
+.coin-shop { display: grid; gap: 8px; }
+.coin-shop .pill { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; width: 100%; min-height: 0; padding: 10px 14px; border-radius: 14px; text-align: left; }
+.coin-shop .pill b { font-size: 14px; }
+.coin-shop .pill em { font-style: normal; font-size: 12px; color: #f3c94f; white-space: nowrap; }
+.coin-shop .pill:disabled em { color: var(--muted); }
+.coin-shop .lv { grid-column: 1 / -1; display: flex; gap: 3px; }
+.coin-shop .lv i { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 28%, transparent); }
+.coin-shop .lv i.on { background: var(--accent); }
+.coin-reset { justify-self: center; color: var(--muted); }
+.coin-log { margin: 0; padding: 8px 14px; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); min-height: 40px; align-items: center; }
+.coin-log:empty::before { content: 'Noch keine Würfe'; font-size: 12px; color: var(--muted); }
+.coin-log li { padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: color-mix(in srgb, var(--muted) 16%, transparent); }
+.coin-log li.h { color: #5a3a02; background: #f0c44c; }
+.coin-log li:first-child { outline: 2px solid color-mix(in srgb, var(--text) 40%, transparent); }
+.coin-again { min-height: 40px; }
+.coin-reward-note { margin: 0; font-size: 12px; color: var(--muted); }
