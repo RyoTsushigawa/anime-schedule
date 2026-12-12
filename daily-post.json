@@ -3,7 +3,7 @@
  "id": "1581219069036728422",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454437680427100>\n\nHeute stehen an:\n\n19:00 #I'm Looking For a Zombie\n19:30 Ranma ½\n20:00 Secret Saint\n20:30 Seven Knights of Marronnier / VERTEX FORCE\n21:00 Magical Explorer\n21:30 Student Council\n22:00 Iceblade Sorcerer / Sgt. Frog\n22:30 A Wild Last Boss\n23:00 The Vermilion Mask\n\nPasst?\n\nAbwesend: Marius (da ab 22:00, Schichtplan)",
+ "text": "<@&1093454437680427100>\n\nHeute stehen an:\n\n19:00 #I'm Looking For a Zombie\n19:30 Ranma ½\n20:00 Secret Saint\n20:30 VERTEX FORCE\n21:00 Magical Explorer\n21:30 Student Council\n22:00 Iceblade Sorcerer / Sgt. Frog\n22:30 A Wild Last Boss\n\nPasst?\n\nAbwesend: Marius (da ab 22:00, Schichtplan), Quecks\n\nFällt aus:\nSeven Knights of Marronnier – Skip\nThe Vermilion Mask – Skip",
  "shows": [
   {
    "time": "19:00",
@@ -23,7 +23,7 @@
   {
    "time": "20:30",
    "planned": "20:30",
-   "name": "Seven Knights of Marronnier / VERTEX FORCE"
+   "name": "VERTEX FORCE"
   },
   {
    "time": "21:00",
@@ -44,11 +44,7 @@
    "time": "22:30",
    "planned": "22:30",
    "name": "A Wild Last Boss"
-  },
-  {
-   "time": "23:00",
-   "planned": "23:00",
-   "name": "The Vermilion Mask"
   }
- ]
+ ],
+ "edited": "2026-12-12T12:02:09.726Z"
 }
