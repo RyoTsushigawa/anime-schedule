@@ -47,17 +47,18 @@
 .preview-overview { margin: 0 0 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
 .preview-overview summary { cursor: pointer; font-size: 14px; font-weight: 700; }
 .preview-overview summary span { font-weight: 400; color: var(--muted); }
-.preview-overview p { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
-/* phones: the table scrolls sideways, the answer labels stay put */
-.preview-overview-table { overflow-x: auto; margin-top: 8px; }
-.preview-overview table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.preview-overview :is(th, td) { padding: 5px 8px; text-align: center; white-space: nowrap; }
-.preview-overview tbody :is(th, td) { border-top: 1px solid var(--line); }
-.preview-overview tbody th { position: sticky; left: 0; text-align: left; font-weight: 500; color: var(--muted); background: var(--card); }
-.preview-overview :is(summary, td) { color: var(--text); }
-.preview-overview .zero { color: var(--muted); }
-.preview-overview .dabei :is(th, td) { font-weight: 800; color: var(--accent); }
-.preview-overview .dabei th { color: var(--text); }
+/* one line per person: name, Dabei, a bar of the answers (the counts on hover) */
+.preview-overview-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: max-content max-content minmax(90px, 1fr); gap: 7px 12px; align-items: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.preview-overview-list li { display: contents; }
+.preview-overview-list .ov-name { font-weight: 600; color: var(--text); }
+.preview-overview-list b { font-weight: 800; color: var(--accent); text-align: right; }
+.preview-overview-list .ov-meter { display: flex; height: 8px; cursor: help; border-radius: 4px; overflow: hidden; background: var(--line); }
+.preview-overview-list .ov-meter i { height: 100%; }
+.preview-overview-list .ov-yes { background: var(--accent); }
+.preview-overview-list .ov-maybe { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.preview-overview-list .ov-alone { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.preview-overview-list .ov-no { background: color-mix(in srgb, var(--muted) 55%, transparent); }
+.preview-overview-list .ov-other { background: color-mix(in srgb, var(--muted) 25%, transparent); }
 .preview-results { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12px; padding: 0 3px; min-height: 0; margin: 0 0 8px; }
 .preview-results button { min-height: 30px; padding: 4px 10px; font-size: 12px; }
 

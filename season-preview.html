@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#121216">
 <title>Season Preview · Simulcast-Plan</title><link rel="icon" type="image/png" href="icon-72.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="season-preview.css?v=20261125-intro">
 <script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script>
-<script defer src="common.js"></script><script defer src="season-preview.js?v=20261212-signin"></script>
+<script defer src="common.js"></script><script defer src="season-preview.js?v=20261212-overview"></script>
 <script defer src="identity.js"></script>
 <script defer src="notify-core.js"></script>
 <script defer src="announcements.js"></script>
@@ -19,7 +19,7 @@
 <div id="previewStatus" class="preview-status" role="status" aria-live="polite">Season-Listen werden geladen …</div>
 
 <div class="preview-toolbar"><div class="preview-member" id="previewMember" aria-label="Abstimmung" hidden><div id="previewVotingInfo" role="status" aria-live="polite"></div><label id="previewPersonLabel" for="previewPerson" hidden>Abstimmen als <select id="previewPerson" hidden></select></label></div><span id="previewOpen" class="preview-open" hidden></span><input id="previewSearch" class="pill preview-search" type="search" placeholder="Serien suchen …" aria-label="Serien suchen" autocomplete="off"><select id="previewVoteFilter" class="pill" aria-label="Meine Stimmen" hidden><option value="all">Alle Serien</option><option value="open">Noch offen</option><option value="voted">Abgestimmt</option></select><button type="button" id="previewRefresh" class="pill preview-icon" aria-label="Aktualisieren" title="Season-Liste aus Google Sheets neu laden"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>
-<details id="previewOverview" class="preview-overview" hidden><summary>Übersicht <span>· wer ist bei wie viel dabei</span></summary><div id="previewOverviewTable" class="preview-overview-table"></div><p>Dabei = Ja + Vielleicht + Allein, geteilt durch alle Serien, wie in der alten Tabelle. Nur wer schon abgestimmt hat.</p></details>
+<details id="previewOverview" class="preview-overview" hidden><summary>Übersicht <span>· wer ist bei wie viel dabei</span></summary><div id="previewOverviewTable" class="preview-overview-table"></div></details>
 <div id="previewStarts" class="preview-starts" role="group" aria-label="Start nach Wochen" hidden></div>
 <p id="previewSlots" class="preview-slots" role="status" hidden></p>
 <div class="preview-results"><span id="previewResults" role="status" aria-live="polite"></span><button id="previewClear" type="button" class="pill" hidden>Filter zurücksetzen</button></div>

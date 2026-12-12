@@ -8,6 +8,8 @@ const pv = id => document.getElementById(id);
 const clean = s => String(s || '').trim();
 const safeText = s => clean(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let seasonTabs = [], seasonIndex = {seasons:{}}, animeIndex = {seasons:{}}, current = null, shows = [], people = [];
+// the vote columns not hidden in the Sheet (null when the Sheets API can't say): all of them go in the overview
+let voterCols = [], shownPeople = null;
 let voteApi = '', member = null, memberError = '', saving = new Set();
 let carryoverNotice = '', seasonRequest = 0;
 const pendingVotes = new Map(); // show key → the choice being saved (shown right away)
@@ -37,7 +39,7 @@ function parseSeasonRows(rows, updatePeople=true){
   const reserved=new Set(['Anime Titel','Eng Anime Titel','Wo','Tag','Uhrzeit','Startdatum','Sort','Slot','Genre','Studio','Staffel','Episode','Folgen']);
   const firstPerson=cols.indexOf('Uhrzeit')+1;
   const voters=cols.map((name,i)=>({name,i})).filter(x=>x.i>=firstPerson&&x.name&&!reserved.has(x.name));
-  if(updatePeople)people=voters.map(v=>v.name);
+  if(updatePeople){people=voters.map(v=>v.name);voterCols=voters;}
   return rows.slice(h+1).filter(r=>{const name=clean(r[title]);return name && !(name.toLowerCase()==='amount'&&/^\d+$/.test(clean(r[english])));}).map((r,i)=>({
     key:clean(r[title]).toLocaleLowerCase(),title:clean(r[title]),english:english<0?'':clean(r[english]),order:i+1,start:startCol<0?null:startDate(r[startCol]),
     votes:voters.flatMap(({name,i})=>clean(r[i])?[{name,value:clean(r[i]).replace(/,$/,'')}]:[])
@@ -192,13 +194,15 @@ function runsOn(tab,start){
 }
 async function prepareShows(tab){
  const oldTab=previousTab(tab);
- const [items,previous]=await Promise.all([
+ const [items,previous,hidden]=await Promise.all([
   sheetRows(tab.gid).then(parseSeasonRows),
   oldTab?sheetRows(oldTab.gid).then(rows=>parseSeasonRows(rows,false)).catch(error=>{
    console.warn('Previous season list unavailable:',error);
    return null;
-  }):Promise.resolve(null)
+  }):Promise.resolve(null),
+  hiddenRows(tab).catch(()=>null)
  ]);
+ shownPeople=hidden?voterCols.filter(v=>!hidden.cols.has(v.i)).map(v=>v.name):null;
  // without the previous season's list nothing is hidden: that isn't proof a show is new or old
  const fresh=items.filter(item=>!runsOn(tab,item.start));
  const eligible=previous?withoutCarryovers(fresh,previous,tab,oldTab):fresh;
@@ -468,17 +472,22 @@ function votingControls(show){
   quick.filter(c=>allChoices.includes(c)).map(c=>button(c)).join('')+
   '<span class="preview-more"><button type="button" class="'+(moreOn?'on':'')+'" data-more aria-expanded="false" title="Weitere Optionen"'+(disabled?' disabled':'')+'>'+(moreOn?safeText(picked):'…')+'</button><span class="preview-more-menu" hidden>'+more.map(c=>button(c)).join('')+(picked!=='Default'?button('Default','Zurücksetzen'):'')+'</span></span></div>';
 }
-// the old sheet's tally: per person how many of each answer, and "Dabei" = (Ja + Vielleicht + Allein) / all shows
-const OVERVIEW_ROWS=[['Ja',['ja']],['Viel.',['vielleicht']],['Allein',['allein']],['Nein',['nein']],['Belly',['wenn belly dabei ist']],['Sonst',['demons','okinawa 3']],['Offen',['default']]];
-function overviewHtml(list){
- // only who has voted at all this season: hidden or absent columns (all Default) stay out
- const who=people.filter(name=>list.some(s=>voteValue(s,name)!=='Default'));
+// the old sheet's tally, one line per person: "Dabei" = (Ja + Vielleicht + Allein) / all shows, and a bar of the
+// answers (in this order; "offen" is the empty rest) that names the counts on hover
+const OVERVIEW_ROWS=[['Ja',['ja'],'ov-yes'],['Vielleicht',['vielleicht'],'ov-maybe'],['Allein',['allein'],'ov-alone'],['Nein',['nein'],'ov-no'],
+ ['Belly',['wenn belly dabei ist'],'ov-other'],['Sonst',['demons','okinawa 3'],'ov-other'],['offen',['default'],'']];
+function overviewHtml(list,shown=null){
+ // every column not hidden in the Sheet; without that answer, who has voted at all this season
+ const who=shown||people.filter(name=>list.some(s=>voteValue(s,name)!=='Default'));
  if(!who.length||!list.length)return '';
  const count=(name,keys)=>list.filter(s=>keys.includes(voteValue(s,name).toLowerCase())).length;
- const percent=name=>(Math.round(1000*count(name,['ja','vielleicht','allein'])/list.length)/10).toLocaleString('de-DE')+'\u00a0%';
- return '<table><thead><tr><th></th>'+who.map(n=>'<th scope="col">'+safeText(n)+'</th>').join('')+'</tr></thead><tbody>'+
-  '<tr class="dabei"><th scope="row">Dabei</th>'+who.map(n=>'<td>'+percent(n)+'</td>').join('')+'</tr>'+
-  OVERVIEW_ROWS.map(([label,keys])=>'<tr><th scope="row">'+label+'</th>'+who.map(n=>{const c=count(n,keys);return '<td'+(c?'':' class="zero"')+'>'+c+'</td>';}).join('')+'</tr>').join('')+'</tbody></table>';
+ return '<ul class="preview-overview-list">'+who.map(name=>{
+  const counts=OVERVIEW_ROWS.map(([label,keys,kind])=>({label,kind,n:count(name,keys)})).filter(c=>c.n);
+  const dabei=(Math.round(1000*count(name,['ja','vielleicht','allein'])/list.length)/10).toLocaleString('de-DE')+'\u00a0%';
+  const text=counts.map(c=>c.n+' '+c.label).join(' · ');
+  return '<li><span class="ov-name">'+safeText(name)+'</span><b>'+dabei+'</b><span class="ov-meter" role="img" title="'+text+'" aria-label="'+text+'">'+
+   counts.filter(c=>c.kind).map(c=>'<i class="'+c.kind+'" style="width:'+(100*c.n/list.length)+'%"></i>').join('')+'</span></li>';
+ }).join('')+'</ul>';
 }
 // the group's votes from the sheet, counted ("3 Ja · 1 Vielleicht"), names on hover
 function voteSummary(show){
@@ -627,7 +636,7 @@ function render(){
  playlist.title=total?(lengths.length<trailers?'Länge von '+lengths.length+' der '+trailers+' Trailer: ':'Alle Trailer zusammen: ')+trailerLength(total):'';
  let ghKey='';try{ghKey=localStorage.getItem('movesKey')||'';}catch{}
  pv('previewTrailerRefresh').hidden=playlist.hidden||!ghKey;
- const overview=overviewHtml(shows);pv('previewOverview').hidden=!overview;pv('previewOverviewTable').innerHTML=overview;
+ const overview=overviewHtml(shows,shownPeople);pv('previewOverview').hidden=!overview;pv('previewOverviewTable').innerHTML=overview;
  drawStarts();
  const inWeek=s=>!startFilter||(startFilter==='none'?!s.start:!!s.start&&weekKey(s.start)===startFilter);
  const shown=shows.filter(s=>inWeek(s)&&(!q||(s.title+' '+s.english).toLocaleLowerCase().includes(q))&&
