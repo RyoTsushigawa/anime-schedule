@@ -87,19 +87,17 @@
     ]
    },
    {
-    "title": "Demons' Crest",
-    "alt": "Devils' Crest",
-    "start": "2026-11-06",
-    "weekday": "fr",
-    "time": "13:00",
-    "platform": "AM",
+    "title": "Spirit Circle",
+    "start": "2026-12-27",
+    "weekday": "so",
+    "time": "10:00",
     "e": [
-     "Allein",
      "Default",
      "Default",
      "Default",
-     "Nein",
-     "Allein",
+     "Default",
+     "Ja",
+     "Ja",
      "Default",
      "Default",
      "Default",
@@ -247,6 +245,27 @@
     ]
    },
    {
+    "title": "Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made: Meiwaku wo Kakenai You ni Shite Kimashita ga, Tsuihou sareta node Suki ni Ikiru Koto ni Shimashita",
+    "alt": "Magical Buffs: The Support Caster is Stronger Than He Realized!",
+    "start": "2027-01-04",
+    "weekday": "mo",
+    "time": "14:00",
+    "platform": "C",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Wenn Belly dabei ist",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Mairimashita! Iruma-kun: If Episode of Mafia",
     "alt": "Welcome to Demon School! Iruma-kun: IruMafia Edition",
     "start": "2027-01-04",
@@ -298,27 +317,6 @@
      "Default",
      "Nein",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made: Meiwaku wo Kakenai You ni Shite Kimashita ga, Tsuihou sareta node Suki ni Ikiru Koto ni Shimashita",
-    "alt": "Magical Buffs: The Support Caster is Stronger Than He Realized!",
-    "start": "2027-01-04",
-    "weekday": "mo",
-    "time": "14:00",
-    "platform": "C",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Wenn Belly dabei ist",
-     "Wenn Belly dabei ist",
      "Default",
      "Default",
      "Default",
@@ -387,6 +385,26 @@
     ]
    },
    {
+    "title": "Nabe ni Dangan wo Ukenagara",
+    "alt": "Getting Shots on a Frying Pan",
+    "start": "2027-01-05",
+    "weekday": "di",
+    "time": "17:29",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Isekai Tensei Soudouki",
     "alt": "Multi-mind Mayhem",
     "start": "2027-01-06",
@@ -420,6 +438,27 @@
      "Default",
      "Ja",
      "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Shishite Ikiru SSS-kyuu Hunter",
+    "alt": "SSS-Class Revival Hunter",
+    "start": "2027-01-06",
+    "weekday": "mi",
+    "time": "16:45",
+    "platform": "C",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Nein",
      "Default",
      "Default",
      "Default",
@@ -612,7 +651,7 @@
     "title": "BanG Dream! MyGO!!!!! // Ave Mujica",
     "start": "2027-01-08",
     "weekday": "fr",
-    "time": "15:30",
+    "time": "16:15",
     "e": [
      "Ja",
      "Default",
@@ -1025,6 +1064,26 @@
     ]
    },
    {
+    "title": "Shin no Seijo de Aru Watashi wa Tsuihou saremashita. Dakara Kono Kuni wa Mou Owari desu",
+    "alt": "Because I, the True Saint, was Banished, that Country is Done For!",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "time": "15:00",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Kaze wo Tsugu Mono",
     "alt": "Inherit the Winds",
     "start": "2027-01-10",
@@ -1036,6 +1095,27 @@
      "Default",
      "Default",
      "Vielleicht",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Futsutsuka na Akujo dewa Gozaimasu ga ~Suuguu Chouso Torikae Den~ Cour 2",
+    "alt": "Though I Am an Inept Villainess Cour 2",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "time": "15:45",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
      "Ja",
      "Default",
      "Default",
@@ -1127,25 +1207,6 @@
     ]
    },
    {
-    "title": "Spirit Circle",
-    "start": "2026-12-27",
-    "weekday": "so",
-    "time": "10:00",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Ja",
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
     "title": "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru Season2",
     "alt": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat Season2",
     "platform": "C",
@@ -1198,42 +1259,6 @@
     ]
    },
    {
-    "title": "Futsutsuka na Akujo dewa Gozaimasu ga ~Suuguu Chouso Torikae Den~ Cour 2",
-    "alt": "Though I Am an Inept Villainess Cour 2",
-    "platform": "C",
-    "e": [
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Ja",
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Shishite Ikiru SSS-kyuu Hunter",
-    "alt": "SSS-Class Revival Hunter",
-    "platform": "C",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Ja",
-     "Nein",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
     "title": "Golden Kamuy (Saishuushou): Bousou ressha-hen",
     "alt": "Golden Kamuy Final Season: Runaway Train Arc",
     "e": [
@@ -1259,26 +1284,6 @@
      "Default",
      "Default",
      "Vielleicht",
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Shin no Seijo de Aru Watashi wa Tsuihou saremashita. Dakara Kono Kuni wa Mou Owari desu",
-    "alt": "Because I, the True Saint, was Banished, that Country is Done For!",
-    "start": "2027-01-10",
-    "weekday": "so",
-    "time": "15:00",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Ja",
      "Ja",
      "Default",
      "Default",
@@ -1346,23 +1351,6 @@
      "Default",
      "Nein",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Nabe ni Dangan wo Ukenagara",
-    "alt": "Getting Shots on a Frying Pan",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Ja",
-     "Ja",
      "Default",
      "Default",
      "Default",
