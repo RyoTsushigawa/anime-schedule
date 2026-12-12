@@ -43,6 +43,7 @@ const ID = typeof Identity === 'undefined' ? null : Identity;
 const drawIdentity = () => { if (ID && $('awardsIdentity')) ID.draw($('awardsIdentity'), revealed() ? '' : personSelect.value, () => drawShared()); };
 let shared = null; // the helper's answer for this season: { revealed, voters, ballots?, customCategories? } or { error }
 let customCategories = []; // [{ id, label, kind: 'show' | 'char' | 'free', by }]
+let infoReady = false; // AniList's answer (or its failure) is in: only then is a pick checked against the choices
 let showInfo = new Map(); // title → { genres, sequel, chars: [{ name, role }], cover } from AniList, when reachable
 let ceddl = []; // Ceddl of the Year candidates: [{ id, name, anime, by }]
 let myScores = new Map(); // title → this person's own Troddl score (0–100), when they're confirmed: a hint while voting
@@ -198,7 +199,13 @@ function updateAwardsCopy() {
       target.scrollIntoView({block:'center'});
     };
   }
-  $('awardsProgress').textContent = `${filled} von ${cats.length} Kategorien ausgefüllt` + (skipped.size ? ` · ${skipped.size} ausgelassen` : '') + (open ? ` · ${open} offen` : '');
+  const bad = [...ballotElement.querySelectorAll('.awards-cat:not(.skipped) .awards-place.bad')];
+  const nextBad = $('awardsNextBad');
+  if (nextBad) {
+    nextBad.hidden = !bad.length || revealed() || !!shared?.closed;
+    nextBad.onclick = () => { bad[0].closest('details').open = true; bad[0].querySelector('input, select')?.focus(); bad[0].scrollIntoView({ block: 'center' }); };
+  }
+  $('awardsProgress').textContent = `${filled} von ${cats.length} Kategorien ausgefüllt` + (skipped.size ? ` · ${skipped.size} ausgelassen` : '') + (open ? ` · ${open} offen` : '') + (bad.length ? ` · ${bad.length} ungültig` : '');
 }
 function saveDraft() {
   try {
@@ -307,11 +314,16 @@ function renderBallot() {
           field.setAttribute('aria-label', label);
           return field;
         });
+        // an invalid pick is marked in its row (with the reason) and counted above the ballot
+        const mark = bad => {
+          inputs.forEach(i => { i.classList.toggle('bad', !!bad); i.title = bad; i.setAttribute('aria-invalid', !!bad); });
+          row.classList.toggle('bad', !!bad); note.textContent = bad; note.hidden = !bad;
+        };
+        const problem = value => !valid(kind, value) ? 'Nicht in der Auswahl' : value && (ballot[id] || []).some((v, i) => i !== place && v === value) ? 'Schon auf einem anderen Platz' : '';
         const update = () => {
           const value = kind === 'couple' ? (inputs.every(i => i.value.trim()) ? inputs.map(i => i.value.trim()).sort((a, b) => a.localeCompare(b, 'de')).join(' × ') : '') : inputs[0].value.trim();
-          const others = (ballot[id] || []).filter((v, i) => i !== place);
-          const bad = !valid(kind, value) ? 'Nicht in der Auswahl' : value && others.includes(value) ? 'Schon auf einem anderen Platz' : '';
-          inputs.forEach(i => { i.classList.toggle('bad', !!bad); i.title = bad; i.setAttribute('aria-invalid', !!bad); });
+          const bad = problem(value);
+          mark(bad);
           const next = [...(ballot[id] || ['', '', ''])];
           while (next.length < 3) next.push('');
           next[place] = bad ? '' : value;
@@ -326,7 +338,10 @@ function renderBallot() {
         if (kind === 'couple') { const x = document.createElement('span'); x.className = 'awards-x'; x.textContent = '×'; row.append(inputs[0], x, inputs[1]); }
         else row.append(inputs[0]);
         if (thumb) row.append(thumb);
-        box.append(row);
+        const note = Object.assign(document.createElement('small'), { className: 'awards-bad', hidden: true });
+        box.append(row, note);
+        // without AniList nothing outside the Guckplan can be checked: not marked then
+        if (infoReady && showInfo.size) mark(problem(current));
       });
       markSkipped();
       grid.append(box);
@@ -356,10 +371,16 @@ const anilistSeason = name => { const m = String(name).match(/(winter|frühling|
 // shortcut: popularity >= 1000 drops kids' shows and minis (about 85 of 120 entries stay), lower it if something is missing
 async function loadShowInfo(request, tabs) {
   const key = 'awardsInfo7:' + seasonSelect.value;
-  try {
-    const kept = JSON.parse(localStorage.getItem(key) || 'null');
-    if (kept && Date.now() - kept.at < 864e5) return { info: new Map(kept.info), extra: new Map(kept.extra) };
-  } catch {}
+  let kept = null;
+  try { kept = JSON.parse(localStorage.getItem(key) || 'null'); } catch {}
+  if (kept && Date.now() - kept.at < 864e5) return { info: new Map(kept.info), extra: new Map(kept.extra) };
+  // AniList allows 30 requests a minute and a year's Awards take about 25: when it says no, the last answer stays
+  try { return await freshShowInfo(key, tabs); } catch (e) {
+    if (kept?.info) return { info: new Map(kept.info), extra: new Map(kept.extra) };
+    throw e;
+  }
+}
+async function freshShowInfo(key, tabs) {
   const { streams, wanted } = await seasonIds();
   const fields = 'id title { romaji english } episodes coverImage { medium } genres relations { edges { relationType } } characters(sort: [ROLE, RELEVANCE], perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } gender } } }';
   const ask = async (query, variables) => {
@@ -780,7 +801,7 @@ async function loadAwardsSeason(tab) {
   ballotElement.replaceChildren();
   copyButton.disabled = true;
   $('awardsManual').hidden = true;
-  shared = null; extraTitles = new Set(); customCategories = []; showInfo = new Map(); ceddl = []; themes = new Map();
+  shared = null; extraTitles = new Set(); customCategories = []; showInfo = new Map(); infoReady = false; ceddl = []; themes = new Map();
   syncShowPick();
   const h1 = document.querySelector('header h1');
   if (h1) h1.textContent = tab?.yearTabs ? 'Jahres-Anime-Awards' : 'Seasonal Anime Awards';
@@ -825,9 +846,10 @@ async function loadAwardsSeason(tab) {
       showInfo = info;
       extraTitles = new Set([...extra.values()].sort((a, b) => a.localeCompare(b, 'de')));
       for (const t of extraTitles) nominees.set(norm(t), t);
-    }), loadCeddl(), loadMyScores(),
+    }).catch(() => { if (request === seasonRequest) awardsStatus.textContent = 'AniList ist gerade nicht erreichbar: Titel außerhalb des Guckplans und Figuren fehlen. Später neu laden.'; }), loadCeddl(), loadMyScores(),
       loadThemes().then(found => { if (request === seasonRequest) themes = found; })]).then(() => {
       if (request !== seasonRequest) return;
+      infoReady = true;
       drawCeddl();
       drawListen();
       if (!revealed()) renderBallot(); else drawLists();
