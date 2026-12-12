@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-12T12:01:41.005Z",
+ "updated": "2026-12-12T16:56:49.603Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -234,16 +234,23 @@
   },
   {
    "day": "2026-12-12",
+   "until": "22:00",
+   "reason": "Schichtplan",
    "people": [
     "Marius"
-   ],
-   "until": "22:00",
-   "reason": "Schichtplan"
+   ]
   },
   {
    "day": "2026-12-12",
    "people": [
     "Quecks"
+   ]
+  },
+  {
+   "day": "2026-12-12",
+   "until": "20:00",
+   "people": [
+    "Belly"
    ]
   },
   {
