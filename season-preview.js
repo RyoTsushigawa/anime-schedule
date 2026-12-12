@@ -472,6 +472,18 @@ function votingControls(show){
   quick.filter(c=>allChoices.includes(c)).map(c=>button(c)).join('')+
   '<span class="preview-more"><button type="button" class="'+(moreOn?'on':'')+'" data-more aria-expanded="false" title="Weitere Optionen"'+(disabled?' disabled':'')+'>'+(moreOn?safeText(picked):'…')+'</button><span class="preview-more-menu" hidden>'+more.map(c=>button(c)).join('')+(picked!=='Default'?button('Default','Zurücksetzen'):'')+'</span></span></div>';
 }
+// the old sheet's tally: per person how many of each answer, and "Dabei" = (Ja + Vielleicht + Allein) / all shows
+const OVERVIEW_ROWS=[['Ja',['ja']],['Viel.',['vielleicht']],['Allein',['allein']],['Nein',['nein']],['Belly',['wenn belly dabei ist']],['Sonst',['demons','okinawa 3']],['Offen',['default']]];
+function overviewHtml(list){
+ // only who has voted at all this season: hidden or absent columns (all Default) stay out
+ const who=people.filter(name=>list.some(s=>voteValue(s,name)!=='Default'));
+ if(!who.length||!list.length)return '';
+ const count=(name,keys)=>list.filter(s=>keys.includes(voteValue(s,name).toLowerCase())).length;
+ const percent=name=>(Math.round(1000*count(name,['ja','vielleicht','allein'])/list.length)/10).toLocaleString('de-DE')+'\u00a0%';
+ return '<table><thead><tr><th></th>'+who.map(n=>'<th scope="col">'+safeText(n)+'</th>').join('')+'</tr></thead><tbody>'+
+  '<tr class="dabei"><th scope="row">Dabei</th>'+who.map(n=>'<td>'+percent(n)+'</td>').join('')+'</tr>'+
+  OVERVIEW_ROWS.map(([label,keys])=>'<tr><th scope="row">'+label+'</th>'+who.map(n=>{const c=count(n,keys);return '<td'+(c?'':' class="zero"')+'>'+c+'</td>';}).join('')+'</tr>').join('')+'</tbody></table>';
+}
 // the group's votes from the sheet, counted ("3 Ja · 1 Vielleicht"), names on hover
 function voteSummary(show){
  const counts=new Map();
@@ -644,6 +656,7 @@ function render(){
  playlist.title=total?(lengths.length<trailers?'Länge von '+lengths.length+' der '+trailers+' Trailer: ':'Alle Trailer zusammen: ')+trailerLength(total):'';
  let ghKey='';try{ghKey=localStorage.getItem('movesKey')||'';}catch{}
  pv('previewTrailerRefresh').hidden=playlist.hidden||!ghKey;
+ const overview=overviewHtml(shows);pv('previewOverview').hidden=!overview;pv('previewOverviewTable').innerHTML=overview;
  drawStarts();
  const inWeek=s=>!startFilter||(startFilter==='none'?!s.start:!!s.start&&weekKey(s.start)===startFilter);
  const shown=shows.filter(s=>inWeek(s)&&(!q||(s.title+' '+s.english).toLocaleLowerCase().includes(q))&&
