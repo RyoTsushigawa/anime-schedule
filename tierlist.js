@@ -264,7 +264,7 @@ function draw() {
   const tile = key => {
     const s = byKey.get(key), cover = covers.get(key);
     return `<button type="button" class="tier-item${picked === key ? ' picked' : ''}" draggable="true" data-key="${esc(key)}" title="${esc(titleOf(s))}">
-      ${cover ? `<img src="${esc(cover)}" alt="" loading="lazy" draggable="false" crossorigin="anonymous">` : `<span class="tier-noimg">${esc(titleOf(s).slice(0, 2))}</span>`}
+      ${cover ? `<img src="${esc(cover)}" alt="" loading="lazy" draggable="false">` : `<span class="tier-noimg">${esc(titleOf(s).slice(0, 2))}</span>`}
       <span class="tier-title">${esc(titleOf(s))}</span></button>`;
   };
   const row = (id,label,color) => `<section class="tier-row${id===POOL?' tier-pool':''}" data-tier="${esc(id)}" style="--tier:${color}">
@@ -347,7 +347,9 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && picked) { picked = 
 const tierCover = src => new Promise(done => {
   if (!src) return done(null);
   const img = new Image(); img.crossOrigin = 'anonymous';
-  img.onload = () => done(img); img.onerror = () => done(null); img.src = src;
+  // its own address: the browser may hold this cover without CORS headers (shown on the Plan or here), and a
+  // CORS load must not get that copy; AniList's CDN serves the same image for it
+  img.onload = () => done(img); img.onerror = () => done(null); img.src = src + (src.includes('?') ? '&' : '?') + 'cors';
 });
 async function tierPicture(rows, heading) {
   const LABEL = 110, TILE_W = 76, TILE_H = 108, GAP = 6, PAD = 12, TOP = 52;
