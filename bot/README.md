@@ -375,6 +375,10 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
 
+## v8.8.1: "Name zuordnen" says when a name is only guessed
+
+When no name is saved for an account yet, **Apps › Name zuordnen** says "Gerade (am Namen erkannt, noch nicht gespeichert)": the name only comes from the display name until a button is picked, and only saved names count for the site's Discord login.
+
 ## v8.8: Discord login on the site
 
 The names saved for Discord accounts ("Wer bist du?", **Apps › Name zuordnen**) go to the site, so everyone can sign in there with Discord. The bot sends them through the schedule's helper (`DELAYS_URL` and `DELAYS_KEY`, nothing new in the `.env`) when it starts and a few seconds after a new pick. Only the list of Discord IDs and names leaves this PC; `people-ids.json` stays here.

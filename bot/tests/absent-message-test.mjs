@@ -106,6 +106,13 @@ test('right-click a member › Name zuordnen: the picked name is bound to their 
   await feature.execute(msg);
   assert.match(msg.replies[0].content, /Belly\*\* ist abwesend/);
 });
+test('Name zuordnen says when the name is only guessed from the display name', async () => {
+  const whois = (await import('../features/absent-message.js')).default.find(f => f.data.name === 'Name zuordnen');
+  const target = { id: '323456789012345678', username: 'pseudo', toString: () => '<@3>' };
+  const i = { ...interaction(), targetUser: target, targetMember: { displayName: 'Pseudoghost | Terra' } };
+  await whois.execute(i);
+  assert.match(i.replies[0].content, /Gerade \(am Namen erkannt, noch nicht gespeichert\): \*\*Terra\*\*/);
+});
 test('/settings check names line: who has no Discord ID saved yet', async () => {
   const { namesLine } = await import('../features/settings-check.js');
   const { rememberPerson } = await import('../features/absent.js');

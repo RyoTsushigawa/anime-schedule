@@ -81,6 +81,8 @@ export async function shareIds() {
 // The person for a Discord user: the remembered pick first, else the name match above
 // for /settings check: which group names have a Discord account saved
 export const linkedPeople = () => new Set(Object.values(ids.data));
+// the name saved for this Discord account, or '' (then whoIs only guesses from the display name)
+export const savedPerson = userId => ids.data[userId] || '';
 export function whoIs(peopleList, user, member) {
 	const saved = user?.id && ids.data[user.id];
 	if (saved && peopleList.includes(saved)) return saved;
