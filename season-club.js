@@ -55,7 +55,7 @@ function catalogFor(key){
  for(const id of sequelIds[key]||[])excludedSequels.add(id);
 }
 function groupHeaders(body=false){
- return {'X-Group-Code':savedGroupCode(),...(body&&{'Content-Type':'application/json'}),...(person&&Identity.headers(person))};
+ return memberHeaders({...(body&&{'Content-Type':'application/json'}),...(person&&Identity.headers(person))});
 }
 async function request(kind,body){
  const season=yearSeason(selectedSeason());

@@ -7,7 +7,7 @@ const mappings=readFileSync(new URL('../member-mappings.js',import.meta.url),'ut
 const part=source.slice(source.indexOf('const wrappedParticipants='),source.indexOf('async function wrappedRender('));
 const load=troddl=>new Function('troddl',`
  ${mappings}
- const wrappedSafe=String, savedGroupCode=()=>'', config=async()=>({previewVotesUrl:'https://votes.test'});
+ const wrappedSafe=String, savedGroupCode=()=>'',memberHeaders=()=>({}), config=async()=>({previewVotesUrl:'https://votes.test'});
  const wrappedRank=items=>items.map(([a,b])=>a+': '+b).join(' | '), wrappedMetrics=items=>items.map(([a,b])=>a+' '+b).join(' | ');
  const asked=[]; const fetch=async url=>{asked.push(url);return {ok:true,json:async()=>url.includes('/troddl')?troddl:{}};};
  ${part}

@@ -12,7 +12,6 @@
   const N = NotifyCore;
   const get = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const put = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
-  const code = () => { try { return sessionStorage.getItem('previewGroupCode') || localStorage.getItem('previewGroupCode') || ''; } catch { return ''; } };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const seen = () => { try { return new Set(JSON.parse(get('ann.seen') || '[]')); } catch { return new Set(); } };
   const editor = () => !!(get('movesKey') || get('editorCode'));
@@ -55,7 +54,7 @@
     bell.hidden = !visible().length && !owner && !person;
   }
   async function helper(path, extra = {}) {
-    const res = await fetch(api + path, { headers: { 'X-Group-Code': code(), ...extra }, cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    const res = await fetch(api + path, { headers: memberHeaders(extra), cache: 'no-store', signal: AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.json();
   }
@@ -128,7 +127,7 @@
   // what the bell found is kept 20 minutes in this browser: opening pages doesn't ask the helper again and again
   const CACHE = 'notify.cache', FRESH = 20 * 60000;
   async function load(force = false) {
-    if (!code()) { bell.hidden = true; return; }
+    if (!isMember()) { bell.hidden = true; return; }
     if (typeof Identity !== 'undefined') await Identity.ready.catch(() => {});
     if (!force) {
       let c = null; try { c = JSON.parse(get(CACHE) || 'null'); } catch {}
@@ -222,7 +221,7 @@
     else editing = null;
   }
   async function send(body) {
-    const res = await fetch(api + '/announcements', { method: 'POST', headers: { 'X-Group-Code': code(), 'Content-Type': 'application/json', ...(owner || {}) }, body: JSON.stringify({ person: OWNER, ...body }) });
+    const res = await fetch(api + '/announcements', { method: 'POST', headers: memberHeaders({ 'Content-Type': 'application/json', ...(owner || {}) }), body: JSON.stringify({ person: OWNER, ...body }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
     announcements = data.items || announcements;
@@ -253,7 +252,7 @@
       const f = new FormData(e.target), next = { on: {}, timing: {} };
       for (const [, list] of N.GROUPS) for (const [key] of list) { next.on[key] = f.has(key); if (key.startsWith('dl.')) next.timing[key] = String(f.get('t:' + key) || prefs.timing[key] || 'before'); }
       try {
-        const res = await fetch(api + '/notify-prefs', { method: 'POST', headers: { 'X-Group-Code': code(), 'Content-Type': 'application/json', ...headersFor(person) }, body: JSON.stringify({ person, prefs: next }) });
+        const res = await fetch(api + '/notify-prefs', { method: 'POST', headers: memberHeaders({ 'Content-Type': 'application/json', ...headersFor(person) }), body: JSON.stringify({ person, prefs: next }) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
         prefs = N.merge(data.prefs); savedPrefs = true; message = 'Gespeichert.'; view = 'list';

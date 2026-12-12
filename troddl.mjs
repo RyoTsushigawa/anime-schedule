@@ -9,9 +9,8 @@ const date = v => new Date(v).toLocaleDateString('de-DE', { day: 'numeric', mont
 const badge = (n, big) => `<span class="troddl-score ${scoreClass(n)}${big ? ' big' : ''}" title="${n == null ? 'Troddlrating ab 2 Reviews' : 'Troddlrating ' + n}">${n == null ? 'tbd' : n}</span>`;
 
 async function call(path, body, as = '') {
-  const code = savedGroupCode();
   const res = await fetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store',
-    headers: { ...(code && { 'X-Group-Code': code }), ...(as && Identity.headers(as)), ...(body && { 'Content-Type': 'application/json' }) }, ...(body && { body: JSON.stringify(body) }) });
+    headers: memberHeaders({ ...(as && Identity.headers(as)), ...(body && { 'Content-Type': 'application/json' }) }), ...(body && { body: JSON.stringify(body) }) });
   const out = await res.json().catch(() => ({}));
   if (res.status === 401 && /Gruppencode/.test(out.error || '')) { Identity.askGroupCode($('troddlIdentity'), load); throw new Error('Gruppencode fehlt: oben einmal eingeben.'); }
   if (!res.ok) throw new Error(out.error || 'Fehler ' + res.status);

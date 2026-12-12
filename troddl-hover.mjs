@@ -8,10 +8,9 @@ let shows = null, loading = null, card = null, showTimer = 0, hideTimer = 0, cur
 
 async function load() {
   try { const c = JSON.parse(sessionStorage.getItem(CACHE) || 'null'); if (c && Date.now() - c.at < FRESH) return summarize(c.reviews); } catch {}
-  const code = globalThis.savedGroupCode?.();
   const api = (await globalThis.config?.())?.previewVotesUrl;
-  if (!code || typeof api !== 'string' || !/^https:\/\//.test(api)) return new Map();
-  const res = await fetch(api.replace(/\/$/, '') + '/troddl', { cache: 'no-store', headers: { 'X-Group-Code': code } });
+  if (!globalThis.isMember?.() || typeof api !== 'string' || !/^https:\/\//.test(api)) return new Map();
+  const res = await fetch(api.replace(/\/$/, '') + '/troddl', { cache: 'no-store', headers: memberHeaders() });
   if (!res.ok) return new Map();
   const { reviews = [] } = await res.json();
   try { sessionStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), reviews })); } catch {}

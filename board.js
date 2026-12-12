@@ -33,7 +33,6 @@
     if (text != null) e.textContent = text;
     return e;
   };
-  const code = () => (typeof savedGroupCode === 'function' ? savedGroupCode() : '');
   const readCache = () => {
     try {
       const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
@@ -54,8 +53,7 @@
   } catch {}
 
   async function request(path, body, person) {
-    const group = code();
-    if (!group) {
+    if (!isMember()) {
       board.noCode = true;
       throw new Error('Gruppencode fehlt');
     }
@@ -64,13 +62,12 @@
       method: body ? 'POST' : 'GET',
       cache: 'no-store',
       signal: AbortSignal.timeout(12000),
-      headers: {
-        'X-Group-Code': group,
+      headers: memberHeaders({
         ...(body && {
           'Content-Type': 'application/json',
           ...(person && typeof Identity !== 'undefined' ? Identity.headers(person) : {})
         })
-      },
+      }),
       ...(body && { body: JSON.stringify({ ...body, person }) })
     });
     const data = await res.json().catch(() => ({}));
@@ -106,7 +103,7 @@
   }
   function load(force) {
     if (board.loading) return;
-    if (!code()) {
+    if (!isMember()) {
       board.noCode = true;
       board.data = null;
       badge();

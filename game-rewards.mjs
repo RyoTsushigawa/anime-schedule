@@ -58,7 +58,7 @@ export function showGameReward(box, kind, result, knownPeople = []) {
   const api = await votesApi();
   if (!form.isConnected) return;
   if (!api) { box.hidden = true; return; }
-  if (!savedGroupCode()) {
+  if (!isMember()) {
    claim.hidden = true;
    Identity.askGroupCode(identity, () => draw(auto));
    return;
@@ -88,7 +88,7 @@ export function showGameReward(box, kind, result, knownPeople = []) {
    const api = await votesApi();
    const response = await fetch(api + '/stocks/earn/' + kind, {
     method:'POST', cache:'no-store',
-    headers:{'Content-Type':'application/json','X-Group-Code':savedGroupCode(),...Identity.headers(person)},
+    headers:memberHeaders({'Content-Type':'application/json',...Identity.headers(person)}),
     body:JSON.stringify({...result,person}),
    });
    const data = await response.json().catch(() => ({}));

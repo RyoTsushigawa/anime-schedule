@@ -333,13 +333,13 @@ async function loadSequelSuggestions(){
  }catch(error){console.warn('Sequel-Vorschläge nicht verfügbar:',error);}
 }
 // Troddl (the group's reviews): a sequel shows the Troddlrating of the season before it, from the same AniList
-// prequel links as the vote suggestion, with the group code. A link to those reviews.
+// prequel links as the vote suggestion, for a signed-in member. A link to those reviews.
 let troddlHints=new Map(),troddlRequest=0;
 async function loadTroddlHints(){
- const tab=current,request=++troddlRequest,code=storedGroupCode();
- if(!tab||!voteApi||!code)return;
+ const tab=current,request=++troddlRequest;
+ if(!tab||!voteApi||!isMember())return;
  try{
-  const [graph,res]=await Promise.all([sequelGraph(tab,shows),fetch(voteApi+'/troddl',{cache:'no-store',headers:{'X-Group-Code':code}})]);
+  const [graph,res]=await Promise.all([sequelGraph(tab,shows),fetch(voteApi+'/troddl',{cache:'no-store',headers:memberHeaders()})]);
   if(!res.ok)return;
   const scores=new Map();
   for(const r of (await res.json()).reviews||[])if(Number.isSafeInteger(r.mediaId)&&Number.isFinite(r.score))scores.set(r.mediaId,[...(scores.get(r.mediaId)||[]),r.score]);
@@ -408,7 +408,13 @@ function currentVoter(){return pv('previewPerson').value||member?.person||'';}
 function storedGroupCode(){
  return savedGroupCode();
 }
-// the name chosen here before, else the person from the schedule's Solo view
+// the column this browser votes in, from its list login (Ryo and Marvin vote in MaRyo) or its PIN person; then
+// there is nothing to choose
+function signedColumn(){
+ const who=[...(typeof Identity!=='undefined'?Identity.myPeople():[]),memberLogin()?.['X-Person']].filter(Boolean);
+ return people.find(c=>who.some(p=>c===p||(c==='MaRyo'&&(p==='Ryo'||p==='Marvin'))))||'';
+}
+// without one (only the group code): the name chosen here before, else the person from the schedule's Solo view
 function selectedGroupPerson(){
  try{return localStorage.getItem('previewVotePerson')||localStorage.getItem('ownPerson')||localStorage.getItem('soloPerson')||'';}catch{return '';}
 }
@@ -417,12 +423,13 @@ function updateMemberUI(){
  const form=pv('previewAccessForm'),lock=pv('previewLock');
  // open voting (no group code on the service) or unlocked with the code
  const unlocked=!!member;
- const previous=selector.value||selectedGroupPerson();
- const available=unlocked?people:[];
+ const fixed=unlocked?signedColumn():'';
+ const previous=fixed||selector.value||selectedGroupPerson();
+ const available=fixed?[fixed]:unlocked?people:[];
  selector.replaceChildren(...available.map(p=>new Option(p,p)));
  if(available.includes(previous))selector.value=previous;
  else if(available.length)selector.value=available[0];
- label.hidden=selector.hidden=!available.length;
+ label.hidden=selector.hidden=!available.length||!!fixed;
  form.hidden=!voteApi||unlocked;
  lock.hidden=!unlocked||!groupCode;
  const filter=pv('previewVoteFilter');
@@ -434,8 +441,9 @@ function updateMemberUI(){
  info.textContent='';
  if(memberError&&!unlocked)info.textContent=memberError;
 }
+// with a code just typed in, only that; else this browser's login (or the code saved before)
 async function checkGroupAccess(code){
- const response=await fetch(voteApi+'/access',{headers:{'X-Group-Code':code},cache:'no-store'});
+ const response=await fetch(voteApi+'/access',{headers:code?{'X-Group-Code':code}:memberHeaders(),cache:'no-store'});
  if(!response.ok)throw Error(response.status===401?'Gruppencode ungültig.':response.status===503?'Gruppenzugang noch nicht eingerichtet.':'Verbindung fehlgeschlagen (HTTP '+response.status+').');
  return true;
 }
@@ -446,8 +454,9 @@ async function configureVoting(){
  groupCode=voteApi?storedGroupCode():'';
  member=null;memberError='';
  if(voteApi){
-  // first without a code: if the service has none, voting is open right away
-  try{await checkGroupAccess(groupCode);member={account:'Gruppe'};}
+  if(typeof Identity!=='undefined')await Identity.ready;
+  // signed in (or the code saved before); if the service has no code, voting is open right away
+  try{await checkGroupAccess();member={account:'Gruppe'};}
   catch(error){
    if(groupCode){groupCode='';forgetGroupCode();memberError=error.message;}
   }
@@ -504,7 +513,7 @@ async function saveVote(show,choice){
  let conflict=false;
  try{
   const response=await fetch(voteApi+'/vote',{
-   method:'POST',headers:{'Content-Type':'application/json','X-Group-Code':groupCode},
+   method:'POST',headers:memberHeaders({'Content-Type':'application/json'}),
    body:JSON.stringify({gid,title:show.title,person,choice,expected:old})
   });
   const data=await response.json().catch(()=>({}));
@@ -692,7 +701,7 @@ async function collectVoteTaler(){
  const person=currentVoter(),gid=current?.gid,key='voteTaler:'+gid+':'+person;
  if(!member||!voteApi||!person||!gid||stash.get(key))return;
  try{
-  const res=await fetch(voteApi+'/vote/earn',{method:'POST',headers:{'Content-Type':'application/json','X-Group-Code':groupCode},body:JSON.stringify({gid,person})});
+  const res=await fetch(voteApi+'/vote/earn',{method:'POST',headers:memberHeaders({'Content-Type':'application/json'}),body:JSON.stringify({gid,person})});
   const data=await res.json().catch(()=>({}));
   if(!res.ok)return;
   stash.set(key,'1');

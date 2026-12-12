@@ -15,10 +15,14 @@ function originHeaders(origin,env){
  const allowed=String(env.SITE_ORIGIN||DEFAULT_ORIGIN).split(',').map(s=>s.trim()).filter(Boolean);
  if(!origin||!allowed.includes(origin))return null;
  return {'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers':'X-Group-Code, X-AniList-Token, X-MAL-Token, X-Person-Pin, X-Owner-Key, Content-Type','Vary':'Origin'};
+  'Access-Control-Allow-Headers':'X-Group-Code, X-AniList-Token, X-MAL-Token, X-Person, X-Person-Pin, X-Owner-Key, Content-Type','Vary':'Origin'};
 }
-// Shared access code is a group-level permission, NOT verified individual identity.
+// Who may use the helper: a member of the group, proven by their AniList/MAL login (an account in "Wer ist wer")
+// or, without one, by name (X-Person) and PIN; or, while it is phased out, the shared group code (a group-level
+// permission, NOT individual identity; the GitHub jobs keep it). Gives the member's name, or true for the code.
 // Never expose GROUP_ACCESS_CODE or Google service-account credentials to the static site.
+// The people without a list account who sign in with a PIN; a new one is added here.
+const PIN_PEOPLE=['Matthias'];
 async function authorized(request,env){
  const expected=str(env.GROUP_ACCESS_CODE);
  // No code set: voting is open (the owner's choice for a small friend group). Writes stay limited to the
@@ -26,14 +30,23 @@ async function authorized(request,env){
  if(!expected)return true;
  if(expected.length<16)fail(503,'Gruppenzugang wurde noch nicht eingerichtet.');
  const supplied=str(request.headers.get('X-Group-Code'));
- if(supplied.length<16||supplied.length>256)fail(401,'Gruppencode fehlt oder ist ungültig.');
- const bytes=new TextEncoder();
- const [a,b]=await Promise.all([expected,supplied].map(s=>crypto.subtle.digest('SHA-256',bytes.encode(s))));
- const left=new Uint8Array(a),right=new Uint8Array(b);
- let diff=0;
- for(let i=0;i<left.length;i++)diff|=left[i]^right[i];
- if(diff!==0)fail(401,'Gruppencode fehlt oder ist ungültig.');
- return true;
+ if(supplied.length>=16&&supplied.length<=256){
+  const bytes=new TextEncoder();
+  const [a,b]=await Promise.all([expected,supplied].map(s=>crypto.subtle.digest('SHA-256',bytes.encode(s))));
+  const left=new Uint8Array(a),right=new Uint8Array(b);
+  let diff=0;
+  for(let i=0;i<left.length;i++)diff|=left[i]^right[i];
+  if(diff===0)return true;
+ }
+ const who=await loginPerson(request,env);
+ if(who)return who;
+ const named=str(request.headers.get('X-Person'));
+ if(PIN_PEOPLE.includes(named))return verifiedPerson(request,env,named);
+ fail(401,'Anmeldung fehlt: auf der Hauptseite AniList oder MyAnimeList verbinden (oder den Gruppencode eingeben).');
+}
+// a member may vote only in their own column; MaRyo's column belongs to Ryo and Marvin
+function ownColumn(who,column){
+ if(typeof who==='string'&&who!==column&&!SHARED_COLUMN[column]?.includes(who))fail(403,'Du kannst nur als '+who+' abstimmen.');
 }
 function base64url(data){
  const bytes=data instanceof Uint8Array?data:new TextEncoder().encode(data);
@@ -562,25 +575,30 @@ async function malViewer(token,env={}){
  if(!profile?.name||typeof profile.name!=='string')fail(503,'MyAnimeList hat keine Kontoidentität geliefert.');
  return profile.name;
 }
+// the person behind the AniList or MAL login of this request ('' without one)
+async function loginPerson(request,env){
+ const token=str(request.headers.get('X-AniList-Token'));
+ const malToken=str(request.headers.get('X-MAL-Token'));
+ if(!token&&!malToken)return '';
+ if(token&&malToken)fail(400,'Nur eine Kontoanmeldung pro Anfrage.');
+ const provider=malToken?'mal':'anilist';
+ const selected=malToken||token;
+ if(selected.length>4000)fail(400,'Ungültige Anmeldung.');
+ const name=provider==='mal'?await malViewer(selected,env):await aniListViewer(env,selected);
+ const who=(await accountPeople(env)).get(provider+':'+name.toLowerCase());
+ if(!who)fail(403,'Das '+(provider==='mal'?'MyAnimeList':'AniList')+'-Konto '+name+' steht nicht in „Wer ist wer“.');
+ return who;
+}
 async function verifiedPerson(request,env,claimed){
  const person=str(claimed);
  if(!AWARD_NAME.test(person))fail(400,'Ungültiger Name.');
- const token=str(request.headers.get('X-AniList-Token'));
- const malToken=str(request.headers.get('X-MAL-Token'));
- const people=await accountPeople(env);
- const hasAccount=[...people.values()].includes(person);
- if(token||malToken){
-  if(token&&malToken)fail(400,'Nur eine Kontoanmeldung pro Anfrage.');
-  const provider=malToken?'mal':'anilist';
-  const selected=malToken||token;
-  if(selected.length>4000)fail(400,'Ungültige Anmeldung.');
-  const name=provider==='mal'?await malViewer(selected,env):await aniListViewer(env,selected);
-  const who=people.get(provider+':'+name.toLowerCase());
-  if(!who)fail(403,'Das '+(provider==='mal'?'MyAnimeList':'AniList')+'-Konto '+name+' steht nicht in „Wer ist wer“.');
-  if(who!==person)fail(403,'Mit dem Konto '+name+' kannst du nur als '+who+' handeln.');
+ const who=await loginPerson(request,env);
+ if(who){
+  if(who!==person)fail(403,'Mit deinem Konto kannst du nur als '+who+' handeln.');
   return person;
  }
- if(hasAccount)fail(403,person+' verbindet ein hinterlegtes AniList- oder MyAnimeList-Konto auf der Hauptseite.');
+ const people=await accountPeople(env);
+ if([...people.values()].includes(person))fail(403,person+' verbindet ein hinterlegtes AniList- oder MyAnimeList-Konto auf der Hauptseite.');
  const pin=str(request.headers.get('X-Person-Pin'));
  if(!/^\S{4,32}$/.test(pin))fail(401,'PIN nötig (4 bis 32 Zeichen).');
  const store=awardsStore(env),key='pin:'+person;
@@ -2110,14 +2128,8 @@ async function checkAniWorld(env){
 }
 const NULIGA_BASE='https://hvberlin-handball.liga.nu/cgi-bin/WebObjects/';
 async function scoutPerson(request,env){
- const token=str(request.headers.get('X-AniList-Token')),malToken=str(request.headers.get('X-MAL-Token'));
- if(!token&&!malToken)fail(401,'Verbundenes AniList- oder MyAnimeList-Konto erforderlich.');
- if(token&&malToken)fail(400,'Nur eine Kontoanmeldung pro Anfrage.');
- const provider=malToken?'mal':'anilist',selected=malToken||token;
- if(selected.length>4000)fail(400,'Ungültige Anmeldung.');
- const people=await accountPeople(env);
- const name=provider==='mal'?await malViewer(selected,env):await aniListViewer(env,selected);
- const who=people.get(provider+':'+name.toLowerCase());
+ const who=await loginPerson(request,env);
+ if(!who)fail(401,'Verbundenes AniList- oder MyAnimeList-Konto erforderlich.');
  if(who!=='Rei'&&who!=='Ryo')fail(403,'Gegner-Scout ist nur für Rei und Ryo freigeschaltet.');
  return who;
 }
@@ -2301,9 +2313,10 @@ const handler = {
    }
    if(request.method==='POST'&&path==='/vote'){
     if(Number(request.headers.get('Content-Length')||0)>2048)fail(413,'Anfrage zu groß.');
-    await authorized(request,env);
+    const who=await authorized(request,env);
     const body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    ownColumn(who,str(body.person));
     return json(await saveVote(body,env),200,cors);
    }
    if(request.method==='GET'&&path==='/awards'){
@@ -2374,9 +2387,10 @@ const handler = {
    }
    if(request.method==='POST'&&path==='/vote/earn'){
     if(Number(request.headers.get('Content-Length')||0)>1024)fail(413,'Anfrage zu groß.');
-    await authorized(request,env);
+    const who=await authorized(request,env);
     const body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    ownColumn(who,str(body.person));
     return json(await voteEarn(body,env),200,cors);
    }
    // only the daily timer reaches this: the public entry refuses /internal/ (export default below)

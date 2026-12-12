@@ -12,7 +12,7 @@ test('sample answers persist separately for Ryo and Marvin, edits replace only t
  const r=await call(e);assert.equal(r.answers.length,2);assert.equal(r.answers.find(a=>a.person==='Ryo').text,'Snacks und Getränke!');assert.ok([...e.data.keys()].includes('advent:2026:0:Marvin'));
 });
 test('group access and verified author enforced; unopened doors cannot be read or written',async()=>{const e=environment(),body={year:2026,door:0,person:'Marvin',text:'Nope'};
- assert.equal((await call(e,body)).status,403);assert.equal((await call(e,null,undefined,{'X-Group-Code':''})).status,401);
+ assert.equal((await call(e,body)).status,403);assert.equal((await call(e,null,undefined,{'X-Group-Code':'','X-AniList-Token':''})).status,401);assert.equal((await call(e,null,undefined,{'X-Group-Code':''})).status,200,'a login is enough');
  assert.equal((await call(e,{...body,person:'Ryo',door:1})).status,403);assert.equal((await call(e,null,'?year=2026&door=1')).status,403);
  assert.equal((await call(e,{...body,person:'Ryo',text:' '})).status,400);assert.equal((await call(e,{...body,person:'Ryo',text:'x'.repeat(1001)})).status,400);
  assert.equal((await call(e,null,'?year=2026&door=25')).status,400);

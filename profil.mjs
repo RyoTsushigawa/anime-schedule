@@ -18,7 +18,7 @@ const ANI_TTL = 10 * 60000, PAST_KEY = 'profil.past.v1';
 const aniMemo = new Map();
 
 async function helper(api, path) {
-  const res = await fetch(api + path, { headers: { 'X-Group-Code': savedGroupCode() }, cache: 'no-store' });
+  const res = await fetch(api + path, { headers: memberHeaders(), cache: 'no-store' });
   if (!res.ok) throw Object.assign(new Error('HTTP ' + res.status), { status: res.status });
   return res.json();
 }
@@ -278,7 +278,7 @@ async function renderView(want, { push = false } = {}) {
   const column = columnOf(person, columns), partners = partnersOf(person).filter(() => column !== person);
   const shows = plan.shows.filter(s => !s.hidden && /^(ja|allein)$/i.test(String(s.votes?.[column] || '').trim()));
   const strip = shows.map(s => ({ title: s.english || s.romaji, cover: covers.get(norm(s.english)) || covers.get(norm(s.romaji)) })).filter(s => s.cover);
-  const noGroup = api && !stocks && !draft && !savedGroupCode();
+  const noGroup = api && !stocks && !draft && !isMember();
 
   const rank = (stocks?.ranking || []).findIndex(r => r.person === person), mine = stocks?.ranking?.[rank];
   const bets = nextStocks?.ranking?.find(r => r.person === person)?.bets;
@@ -358,7 +358,7 @@ async function renderView(want, { push = false } = {}) {
     </section></div>
   </article>`;
   const send = async body => {
-    const res = await fetch(api + '/profile', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Group-Code': savedGroupCode(), ...Identity.headers(person) }, body: JSON.stringify({ person, ...body }) });
+    const res = await fetch(api + '/profile', { method: 'POST', cache: 'no-store', headers: memberHeaders({ 'Content-Type': 'application/json', ...Identity.headers(person) }), body: JSON.stringify({ person, ...body }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
     return data;
@@ -371,7 +371,7 @@ async function renderView(want, { push = false } = {}) {
   document.querySelector('.pf-line-x')?.addEventListener('click', async () => {
     if (!confirm(`Den Satz von ${person} entfernen?`)) return;
     const who = choices.owner;
-    const res = await fetch(api + '/profile', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Group-Code': savedGroupCode(), ...Identity.headers(who) },
+    const res = await fetch(api + '/profile', { method: 'POST', cache: 'no-store', headers: memberHeaders({ 'Content-Type': 'application/json', ...Identity.headers(who) }),
       body: JSON.stringify({ person: who, action: 'clear-line', target: person }) });
     if (res.ok) {
       ctx.choices.profiles = { ...(ctx.choices.profiles || {}), [person]: { ...(ctx.choices.profiles?.[person] || {}), line: '' } };

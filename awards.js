@@ -584,9 +584,8 @@ if ($('awardsCustomList')) $('awardsCustomList').addEventListener('click', e => 
 
 // The shared part: who has voted, the buttons, and after "Auflösen" the results
 async function awardsCall(path, body, person = '') {
-  const code = typeof savedGroupCode === 'function' ? savedGroupCode() : '';
   const response = await fetch(voteApi + path, { method: body ? 'POST' : 'GET', cache: 'no-store',
-    headers: { ...(code && { 'X-Group-Code': code }), ...(person && ID && ID.headers(person)), ...(body && { 'Content-Type': 'application/json' }) },
+    headers: memberHeaders({ ...(person && ID && ID.headers(person)), ...(body && { 'Content-Type': 'application/json' }) }),
     ...(body && { body: JSON.stringify(body) }) });
   const data = await response.json().catch(() => ({}));
   if (response.status === 401 && /Gruppencode/.test(data.error || '') && ID) ID.askGroupCode($('awardsIdentity'), () => loadAwardsSeason(hallTabs[seasonSelect.selectedIndex]));

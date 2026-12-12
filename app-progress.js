@@ -446,8 +446,7 @@ async function planDropRequest(account, body, undo = false) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      [account.provider === 'mal' ? 'X-MAL-Token' : 'X-AniList-Token']: account.token,
-      ...(savedGroupCode() && { 'X-Group-Code': savedGroupCode() })
+      ...memberHeaders({ [account.provider === 'mal' ? 'X-MAL-Token' : 'X-AniList-Token']: account.token })
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(15000)

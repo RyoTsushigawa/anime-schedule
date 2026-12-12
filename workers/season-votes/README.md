@@ -21,7 +21,12 @@ Google login (the same OAuth client as the trailer playlists, but a separate key
 
 ## What the Worker enforces
 
-- `GET /access` checks the private code in the `X-Group-Code` header. `POST /vote` verifies the code on **every** request.
+- Every request needs a group member: an AniList or MAL login (`X-AniList-Token` / `X-MAL-Token`) of an account in
+  "Wer ist wer", or, for the people in `PIN_PEOPLE` (no list account), `X-Person` with their PIN (`X-Person-Pin`).
+  While it is phased out, the shared code in `X-Group-Code` still counts as well (the GitHub jobs keep using it).
+  `GET /access` only checks this; `POST /vote` checks it on **every** request, and a signed-in member votes only in
+  their own column (Ryo and Marvin in MaRyo). Reading needs a member too: several reads list KV keys, and the
+  free plan allows 1,000 lists a day.
 - Only the existing spreadsheet and its standalone `Winter YYYY`, `Frühling YYYY`, `Sommer YYYY`, or `Herbst YYYY` tabs are writable. Active `Guckplan` tabs are blocked.
 - Only exact person column headers after `Uhrzeit` are allowed. `Default` remains a reset state, not an ordinary vote option.
 - `Okinawa 3` is allowed only for `Quecks`, `Rei` and `Terra`, even if another name is supplied.

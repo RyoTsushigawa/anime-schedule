@@ -9,7 +9,7 @@ function fixture({enabled=true,query='',available=true,status='DROPPED',provider
  const tab={gid:'17',start:new Date(2026,9,1).getTime()};
  const requests=[];
  const state={account,status,available,enabled};
- const build=new Function('state','show','sheet','tab','requests','query', 'const stash={get:()=>state.enabled?"1":"0"},location={search:query},tabs=[tab],VOTES_URL="https://official.invalid",savedGroupCode=()=>"",planDropSource=()=>({title:"Example",expected:"Ja"});let auth=state.account;const entryForAccount=async()=>({status:state.status});const fetch=async(url,opts)=>{requests.push({url,opts});return {ok:true,json:async()=>url.endsWith("/status")?{enabled:state.available}:{ok:true,undoReceipt:{data:"receipt"}}}};'+segment+'return {planDropContext,attachPlanDrop,confirmPlanDropContext,setAuth:a=>auth=a};');
+ const build=new Function('state','show','sheet','tab','requests','query', 'const stash={get:()=>state.enabled?"1":"0"},location={search:query},tabs=[tab],VOTES_URL="https://official.invalid",savedGroupCode=()=>"",memberHeaders=own=>own,planDropSource=()=>({title:"Example",expected:"Ja"});let auth=state.account;const entryForAccount=async()=>({status:state.status});const fetch=async(url,opts)=>{requests.push({url,opts});return {ok:true,json:async()=>url.endsWith("/status")?{enabled:state.available}:{ok:true,undoReceipt:{data:"receipt"}}}};'+segment+'return {planDropContext,attachPlanDrop,confirmPlanDropContext,setAuth:a=>auth=a};');
  const api=build(state,show,sheet,tab,requests,query);
  return {api,account,show,sheet,requests,state,context:()=>api.planDropContext(show,new Map([['17',sheet]]),'Rei',account,new Date('2026-11-26T12:00:00Z'))};
 }

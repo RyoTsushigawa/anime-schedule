@@ -10,7 +10,7 @@ let api = '', person = '', state = null;
 
 async function request(path, body) {
   const res = await fetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store',
-    headers: { 'X-Group-Code': savedGroupCode(), ...(body && { 'Content-Type': 'application/json', ...Identity.headers(person) }) },
+    headers: memberHeaders({ ...(body && { 'Content-Type': 'application/json', ...Identity.headers(person) }) }),
     ...(body && { body: JSON.stringify({ person, ...body }) }) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
@@ -70,11 +70,11 @@ document.addEventListener('submit', e => {
 
 async function start() {
   const urlPerson = new URLSearchParams(location.search).get('p') || '';
-  const hasCode = !!savedGroupCode();
+  const hasCode = isMember();
   const [settings] = await Promise.all([config(), Identity.ready]);
   api = (settings.previewVotesUrl || '').replace(/\/$/, '');
   if (!api) { $('shStatus').textContent = 'Der Votes-Helfer ist nicht eingerichtet.'; return; }
-  if (!hasCode && !savedGroupCode()) { Identity.askGroupCode($('shWho'), start); $('shStatus').textContent = ''; return; }
+  if (!hasCode && !isMember()) { Identity.askGroupCode($('shWho'), start); $('shStatus').textContent = ''; return; }
   let own = ''; try { own = localStorage.getItem('ownPerson') || ''; } catch {}
   person = urlPerson || Identity.myPeople()[0] || (SHARED_COLUMNS[own] ? '' : own);
   if (!person) {
