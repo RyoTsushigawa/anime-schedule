@@ -15,7 +15,7 @@ function originHeaders(origin,env){
  const allowed=String(env.SITE_ORIGIN||DEFAULT_ORIGIN).split(',').map(s=>s.trim()).filter(Boolean);
  if(!origin||!allowed.includes(origin))return null;
  return {'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers':'X-Group-Code, X-AniList-Token, X-MAL-Token, X-Person, X-Person-Pin, X-Owner-Key, Content-Type','Vary':'Origin'};
+  'Access-Control-Allow-Headers':'X-Group-Code, X-AniList-Token, X-MAL-Token, X-Person, X-Person-Pin, X-Discord-Token, X-Owner-Key, Content-Type','Vary':'Origin'};
 }
 // Who may use the helper: a member of the group, proven by their AniList/MAL login (an account in "Wer ist wer")
 // or, without one, by name (X-Person) and PIN; or the shared group code (a group-level permission, NOT individual
@@ -592,9 +592,92 @@ async function malViewer(token,env={}){
  return profile.name;
 }
 // the person behind the AniList or MAL login of this request ('' without one)
+// Discord login (identity.js): the bot's "who is who on Discord" (people-ids.json, only on its host) arrives through
+// schedule-delays, signed with DISCORD_LINK_KEY (both deploys derive it from the Cloudflare token), and is kept in
+// "discord:people", written only when it changes. Discord confirms a login once; then the helper's own token (signed
+// with a key from the client secret) stands for it, and every request looks the person up again, so taking someone
+// out of the bot's list ends their login. MaRyo's two accounts are told apart by the Discord username.
+const DISCORD_CLIENT_ID='1556008897955762296';
+const DISCORD_REDIRECT='https://ryotsushigawa.github.io/anime-schedule/';
+const DISCORD_DAYS=180;
+let discordCache=null;
+async function discordPeople(env){
+ if(!discordCache||Date.now()-discordCache.at>300000){
+  let saved=null;try{saved=JSON.parse(await awardsStore(env).get('discord:people')||'null');}catch{}
+  discordCache={at:Date.now(),saved:saved&&typeof saved.ids==='object'?saved:{at:0,ids:{}}};
+ }
+ return discordCache.saved;
+}
+const discordPersonOf=(column,username)=>SHARED_COLUMN[column]
+ ?(SHARED_COLUMN[column].includes(ACCOUNT_PERSON[username])?ACCOUNT_PERSON[username]:''):(column||'');
+async function hmacHex(secret,text){
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ return undoHex(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(text)));
+}
+function sameText(a,b){
+ if(a.length!==b.length)return false;
+ let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);
+ return diff===0;
+}
+const discordSessionSecret=env=>{
+ if(!str(env.DISCORD_CLIENT_SECRET))fail(503,'Discord-Anmeldung ist noch nicht eingerichtet.');
+ return 'discord-session-v1:'+env.DISCORD_CLIENT_SECRET;
+};
+// from schedule-delays, for the bot: {"ids":{"<discord id>":"<person>"}}; an older list than the saved one is ignored
+async function discordPeopleSave(request,text,env){
+ const key=str(env.DISCORD_LINK_KEY),time=str(request.headers.get('X-Link-Time')),signature=str(request.headers.get('X-Link-Signature'));
+ if(key.length<16||!/^\d{13}$/.test(time)||Math.abs(Date.now()-Number(time))>300000||!/^[0-9a-f]{64}$/.test(signature)
+  ||!sameText(signature,await hmacHex(key,time+'.'+text)))fail(403,'Nicht vom Bot.');
+ let body;try{body=JSON.parse(text);}catch{fail(400,'Ungültige Eingabe.');}
+ const ids=body?.ids;
+ if(!ids||typeof ids!=='object'||Array.isArray(ids)||Object.keys(ids).length>200)fail(400,'Ungültige Zuordnung.');
+ const clean={};
+ for(const [id,person] of Object.entries(ids))if(/^\d{5,25}$/.test(id)&&AWARD_NAME.test(str(person)))clean[id]=str(person);
+ const saved=await discordPeople(env);
+ if(Number(time)<=saved.at)return {ok:true,count:Object.keys(saved.ids).length};
+ const next={at:Number(time),ids:clean};
+ if(JSON.stringify(clean)!==JSON.stringify(saved.ids))await awardsStore(env).put('discord:people',JSON.stringify(next));
+ discordCache={at:Date.now(),saved:next};
+ return {ok:true,count:Object.keys(clean).length};
+}
+// the code Discord sent back to the site: who it is, and the helper's token for them
+async function discordLogin(body,env){
+ const code=str(body?.code),secret=discordSessionSecret(env);
+ if(!/^[\w-]{10,200}$/.test(code))fail(400,'Ungültige Discord-Anmeldung.');
+ let res;
+ try{res=await fetch('https://discord.com/api/v10/oauth2/token',{method:'POST',signal:AbortSignal.timeout(10000),
+  headers:{'Content-Type':'application/x-www-form-urlencoded'},
+  body:new URLSearchParams({client_id:DISCORD_CLIENT_ID,client_secret:env.DISCORD_CLIENT_SECRET,grant_type:'authorization_code',code,redirect_uri:DISCORD_REDIRECT})});}
+ catch{fail(503,'Discord antwortet gerade nicht.');}
+ const grant=await res.json().catch(()=>({}));
+ if(!res.ok||typeof grant.access_token!=='string')fail(401,'Discord hat die Anmeldung nicht bestätigt. Bitte nochmal.');
+ try{res=await fetch('https://discord.com/api/v10/users/@me',{headers:{Authorization:'Bearer '+grant.access_token},signal:AbortSignal.timeout(10000)});}
+ catch{fail(503,'Discord antwortet gerade nicht.');}
+ const user=await res.json().catch(()=>({})),id=String(user?.id||''),name=String(user?.username||'').toLowerCase();
+ if(!res.ok||!/^\d{5,25}$/.test(id))fail(502,'Discord antwortet unerwartet.');
+ const person=discordPersonOf((await discordPeople(env)).ids[id],name);
+ if(!person)fail(403,'Dein Discord-Konto ist beim Bot noch keiner Person zugeordnet: im Discord bei „Wer bist du?“ deinen Namen wählen oder Ryo fragen.');
+ const expires=Date.now()+DISCORD_DAYS*86400000,data=base64url(JSON.stringify({id,u:name,exp:expires}));
+ return {token:data+'.'+await hmacHex(secret,data),person,name:user.username,expires};
+}
+async function discordPerson(token,env){
+ const [data,signature='']=token.split('.');
+ if(token.length>600||!/^[0-9a-f]{64}$/.test(signature)||!sameText(signature,await hmacHex(discordSessionSecret(env),data)))
+  fail(401,'Nicht angemeldet: Discord-Anmeldung ungültig, bitte neu anmelden.');
+ let claims;try{claims=JSON.parse(atob(data.replace(/-/g,'+').replace(/_/g,'/')));}catch{}
+ if(!(claims?.exp>Date.now()))fail(401,'Nicht angemeldet: Discord-Anmeldung abgelaufen, bitte neu anmelden.');
+ const person=discordPersonOf((await discordPeople(env)).ids[claims.id],claims.u);
+ if(!person)fail(401,'Nicht angemeldet: dieses Discord-Konto ist keiner Person mehr zugeordnet.');
+ return person;
+}
 async function loginPerson(request,env){
  const token=str(request.headers.get('X-AniList-Token'));
  const malToken=str(request.headers.get('X-MAL-Token'));
+ const discord=str(request.headers.get('X-Discord-Token'));
+ if(discord){
+  if(token||malToken)fail(400,'Nur eine Kontoanmeldung pro Anfrage.');
+  return discordPerson(discord,env);
+ }
  if(!token&&!malToken)return '';
  if(token&&malToken)fail(400,'Nur eine Kontoanmeldung pro Anfrage.');
  const provider=malToken?'mal':'anilist';
@@ -2177,6 +2260,11 @@ const handler = {
   // a tarot picture: loaded by an <img>, which sends no Origin; public, cached by its version (?v=)
   const at=new URL(request.url);
   if(request.method==='GET'&&at.pathname.replace(/\/$/,'')==='/tarot/image')return tarotImage(at.searchParams.get('p'),env);
+  // the bot's Discord list, passed on by schedule-delays (server to server, no Origin; its signature is the check)
+  if(request.method==='POST'&&at.pathname.replace(/\/$/,'')==='/discord/people'){
+   try{const text=await request.text();if(text.length>20000)fail(413,'Anfrage zu groß.');return json(await discordPeopleSave(request,text,env));}
+   catch(e){return json({error:e.status?e.message:'Fehler.'},e.status||500);}
+  }
   const origin=request.headers.get('Origin')||'';
   const cors=originHeaders(origin,env);
   if(!cors)return json({error:'Origin nicht zugelassen.'},403);
@@ -2306,6 +2394,10 @@ const handler = {
     const season=awardSeason((await request.json())?.season);
     await env.resetWallets(season);
     return json({ok:true,season},200,cors);
+   }
+   if(request.method==='POST'&&path==='/discord/login'){
+    if(Number(request.headers.get('Content-Length')||0)>1024)fail(413,'Anfrage zu groß.');
+    return json(await discordLogin(await request.json().catch(()=>null),env),200,cors);
    }
    if(request.method==='GET'&&path==='/access'){
     await authorized(request,env);

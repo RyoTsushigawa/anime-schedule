@@ -853,15 +853,26 @@ const savedGroupCode = () => {
     return '';
   }
 };
-// Who this browser is for the votes helper: its list login (AniList first, as Identity does), else the person who
-// saved a PIN here (identity.js, personPin:<name>). The helper lets any member read; acting for one person adds
+// Who this browser is for the votes helper: its list login (AniList first, as Identity does), else its Discord
+// login, else the person who saved a PIN here (identity.js, personPin:<name>). The helper lets any member read; acting for one person adds
 // Identity.headers(person), which then decides.
+// the Discord login (identity.js): the votes helper's own token for this browser's person
+const discordLogin = () => {
+  try {
+    const d = JSON.parse(localStorage.getItem('discordLogin'));
+    return d?.token && d.person && d.expires > Date.now() ? d : null;
+  } catch {
+    return null;
+  }
+};
 const memberLogin = () => {
   for (const key of ['anilistAccounts', 'malAccounts'])
     try {
       const a = (JSON.parse(localStorage.getItem(key)) || []).find(a => a?.token && a?.name && (!a.expires || a.expires > Date.now()));
       if (a) return { [a.provider === 'mal' ? 'X-MAL-Token' : 'X-AniList-Token']: a.token };
     } catch {}
+  const discord = discordLogin();
+  if (discord) return { 'X-Discord-Token': discord.token };
   try {
     const key = Object.keys(localStorage).find(k => k.startsWith('personPin:') && localStorage.getItem(k));
     if (key) return { 'X-Person': key.slice(10), 'X-Person-Pin': localStorage.getItem(key) };
@@ -870,7 +881,7 @@ const memberLogin = () => {
 };
 const memberHeaders = (own = {}) => {
   const code = savedGroupCode(),
-    signed = ['X-AniList-Token', 'X-MAL-Token', 'X-Person-Pin'].some(h => own[h]);
+    signed = ['X-AniList-Token', 'X-MAL-Token', 'X-Discord-Token', 'X-Person-Pin'].some(h => own[h]);
   return { ...(code && { 'X-Group-Code': code }), ...(!signed && memberLogin()), ...own };
 };
 // signed in, or (still) holding the group code: the helper will answer

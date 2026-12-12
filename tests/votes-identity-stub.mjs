@@ -8,6 +8,15 @@ globalThis.fetch = async (url, init = {}) => {
   // the Guckplan: Matthias has no list account, Sophie's column is hidden
   if (/chronicle\/[a-z]+-\d{4}\.json/.test(u)) return new Response(JSON.stringify({ plan: { people: ['MaRyo', 'Terra', 'Matthias', 'Sophie'], hiddenPeople: ['Sophie'] } }));
   if (/anilist-ids\.json/.test(u)) return new Response(JSON.stringify({ ids: { 101: 'RyoTsushigawa', 102: 'MilkyWay95', 103: 'TerraAni' } }));
+  // Discord: the code "code-<id>-<username>" is that account's login
+  if (u === 'https://discord.com/api/v10/oauth2/token') {
+    const code = new URLSearchParams(String(init.body)).get('code') || '';
+    return code.startsWith('code-') ? new Response(JSON.stringify({ access_token: 'dc-' + code.slice(5) })) : new Response(JSON.stringify({ error: 'invalid_grant' }), { status: 400 });
+  }
+  if (u === 'https://discord.com/api/v10/users/@me') {
+    const [id, username] = String(new Headers(init.headers).get('Authorization')).slice(10).split('-');
+    return new Response(JSON.stringify({ id, username }));
+  }
   if (u === 'https://graphql.anilist.co') {
     // like AniList: requests from Cloudflare are turned away, so the helper must not ask it about sequels
     // (those come from the site's season-sequels.json)

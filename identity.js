@@ -36,16 +36,48 @@ const Identity = (() => {
   };
   const accountsOf = person => [...byAccount].filter(([, p]) => p === person).map(([a]) => a);
   const loginFor = person => logins().find(a => byAccount.get(keyOf(a)) === person) || null;
-  const myPeople = () => [...new Set(logins().map(a => byAccount.get(keyOf(a))).filter(Boolean))];
+  const myPeople = () => [...new Set([...logins().map(a => byAccount.get(keyOf(a))), discordLogin()?.person].filter(Boolean))];
+  // Discord login: Discord sends the browser back to the main page (the address set in the bot's Discord
+  // application) with a code; the votes helper turns it into its own token (workers/season-votes discordLogin)
+  const DISCORD_URL = 'https://discord.com/oauth2/authorize?client_id=1556008897955762296&response_type=code&scope=identify&prompt=none&redirect_uri=' +
+    encodeURIComponent('https://ryotsushigawa.github.io/anime-schedule/');
+  function discordSignIn() {
+    const state = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+    try { sessionStorage.setItem('discordState', JSON.stringify({ state, back: location.href })); } catch {}
+    location.assign(DISCORD_URL + '&state=' + state);
+  }
+  const discordSignOut = () => stash.drop('discordLogin');
+  const discordButton = () => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'pill', textContent: 'Mit Discord anmelden' });
+    b.onclick = discordSignIn;
+    return b;
+  };
+  (async () => {
+    const params = new URLSearchParams(location.search), saved = (() => { try { return JSON.parse(sessionStorage.getItem('discordState')); } catch { return null; } })();
+    if (!params.has('state') || !saved || params.get('state') !== saved.state) return;
+    try { sessionStorage.removeItem('discordState'); } catch {}
+    history.replaceState(null, '', location.pathname + location.hash);
+    if (!params.get('code')) return; // cancelled on Discord
+    try {
+      const api = (await config()).previewVotesUrl.replace(/\/$/, '');
+      const res = await fetch(api + '/discord/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: params.get('code') }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.token) throw new Error(data.error || 'HTTP ' + res.status);
+      stash.set('discordLogin', JSON.stringify({ token: data.token, person: data.person, name: data.name, expires: data.expires }));
+      location.replace(String(saved.back || '').startsWith(location.origin) ? saved.back : location.href);
+    } catch (e) { alert('Discord-Anmeldung fehlgeschlagen: ' + e.message); }
+  })();
   const pinKey = person => 'personPin:' + person;
   const pinOf = person => { try { return localStorage.getItem(pinKey(person)) || ''; } catch { return ''; } };
   function headers(person) {
     const login = loginFor(person);
     if (login) return { [login.provider === 'mal' ? 'X-MAL-Token' : 'X-AniList-Token']: login.token };
+    const discord = discordLogin();
+    if (discord?.person === person) return { 'X-Discord-Token': discord.token };
     const pin = !accountsOf(person).length && pinOf(person);
     return pin ? { 'X-Person-Pin': pin } : {};
   }
-  const canAct = person => !!(loginFor(person) || (!accountsOf(person).length && pinOf(person)));
+  const canAct = person => !!(loginFor(person) || discordLogin()?.person === person || (!accountsOf(person).length && pinOf(person)));
   // the line under the person choice: confirmed, connect AniList, or the PIN field
   function draw(box, person, onChange) {
     box.replaceChildren();
@@ -53,11 +85,13 @@ const Identity = (() => {
     const login = loginFor(person), accounts = accountsOf(person);
     const line = text => Object.assign(document.createElement('span'), { textContent: text });
     if (login) { box.className = 'identity-box ok'; box.append(line(`✓ ${person}, bestätigt über ${login.provider === 'mal' ? 'MyAnimeList' : 'AniList'} (${login.name})`)); return; }
+    const discord = discordLogin();
+    if (discord?.person === person) { box.className = 'identity-box ok'; box.append(line(`✓ ${person}, bestätigt über Discord (${discord.name})`)); return; }
     if (accounts.length) {
       box.className = 'identity-box need';
       box.append(line(`${person} verbindet ein hinterlegtes AniList- oder MyAnimeList-Konto. `));
       const a = Object.assign(document.createElement('a'), { href: './', textContent: 'Auf der Hauptseite das Konto verbinden', target: '_blank', rel: 'noopener' });
-      box.append(a, line(` (${accounts.join(', ')}), dann diese Seite neu laden.`));
+      box.append(a, line(` (${accounts.join(', ')}), dann diese Seite neu laden, oder `), discordButton());
       return;
     }
     box.className = 'identity-box pin';
@@ -75,7 +109,7 @@ const Identity = (() => {
     };
     input.onkeydown = e => { if (e.key === 'Enter') save.click(); };
     const hint = line(has ? `✓ PIN für ${person} ist in diesem Browser gemerkt.` : `${person} hat kein zugeordnetes Listen-Konto: mit einer PIN bestätigen. Beim ersten Mal legst du sie fest; vergessen? Ryo kann sie zurücksetzen.`);
-    box.append(hint, input, save);
+    box.append(hint, input, save, discordButton());
     // the owner (the browser with the site's GitHub key) resets a forgotten PIN
     let key = ''; try { key = localStorage.getItem('movesKey') || ''; } catch {}
     if (key) {
@@ -110,9 +144,9 @@ const Identity = (() => {
     pin.onkeydown = e => { if (e.key === 'Enter') save.click(); };
     // one text line (the link inside it), then the fields: the pages lay out .sign-in > span as a whole line
     const text = document.createElement('span');
-    text.append('Nicht angemeldet: ', home, ', oder ohne Listen-Konto mit Name und PIN:');
-    form.append(text, name, pin, save);
+    text.append('Nicht angemeldet: mit Discord, ', home, ', oder ohne Listen-Konto mit Name und PIN.');
+    form.append(text, discordButton(), name, pin, save);
     box.append(form);
   }
-  return { ready, profiles, headers, canAct, myPeople, draw, accountsOf, askSignIn };
+  return { ready, profiles, headers, canAct, myPeople, draw, accountsOf, askSignIn, discordSignIn, discordSignOut };
 })();

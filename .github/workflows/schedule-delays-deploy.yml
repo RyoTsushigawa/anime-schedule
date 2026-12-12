@@ -26,3 +26,7 @@ jobs:
           node-version: '22'
       - name: Deploy
         run: npx --yes wrangler@4 deploy --config workers/schedule-delays/wrangler.toml
+      # signs the bot's Discord list for the votes helper; the same value as there (season-votes-deploy.yml)
+      - name: Discord link key
+        run: |
+          node -e 'process.stdout.write(require("node:crypto").createHmac("sha256",process.env.CLOUDFLARE_API_TOKEN).update("discord-link-v1").digest("hex"))' | npx --yes wrangler@4 secret put DISCORD_LINK_KEY --config workers/schedule-delays/wrangler.toml
