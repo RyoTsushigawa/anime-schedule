@@ -423,7 +423,8 @@ function updateMemberUI(){
  const unlocked=!!member;
  const fixed=unlocked?signedColumn():'';
  const previous=fixed||selector.value||selectedGroupPerson();
- const available=fixed?[fixed]:unlocked?people:[];
+ // columns hidden in the Sheet are left out, as in the overview
+ const available=fixed?[fixed]:unlocked?shownPeople||people:[];
  selector.replaceChildren(...available.map(p=>new Option(p,p)));
  if(available.includes(previous))selector.value=previous;
  else if(available.length)selector.value=available[0];

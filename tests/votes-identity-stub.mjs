@@ -5,6 +5,8 @@ const real = globalThis.fetch;
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url);
   if (/wrapped-profiles\.json/.test(u)) return new Response(JSON.stringify(PROFILES));
+  // the Guckplan: Matthias has no list account, Sophie's column is hidden
+  if (/chronicle\/[a-z]+-\d{4}\.json/.test(u)) return new Response(JSON.stringify({ plan: { people: ['MaRyo', 'Terra', 'Matthias', 'Sophie'], hiddenPeople: ['Sophie'] } }));
   if (/anilist-ids\.json/.test(u)) return new Response(JSON.stringify({ ids: { 101: 'RyoTsushigawa', 102: 'MilkyWay95', 103: 'TerraAni' } }));
   if (u === 'https://graphql.anilist.co') {
     // like AniList: requests from Cloudflare are turned away, so the helper must not ask it about sequels
