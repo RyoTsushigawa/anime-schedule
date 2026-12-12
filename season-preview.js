@@ -481,22 +481,24 @@ function overviewHtml(list,shown=null){
  const who=shown||people.filter(name=>list.some(s=>voteValue(s,name)!=='Default'));
  if(!who.length||!list.length)return '';
  const count=(name,keys)=>list.filter(s=>keys.includes(voteValue(s,name).toLowerCase())).length;
- return '<ul class="preview-overview-list">'+who.map(name=>{
+ return who.map(name=>{
   const counts=OVERVIEW_ROWS.map(([label,keys,kind])=>({label,kind,n:count(name,keys)})).filter(c=>c.n);
   const dabei=(Math.round(1000*count(name,['ja','vielleicht','allein'])/list.length)/10).toLocaleString('de-DE')+'\u00a0%';
   const text=counts.map(c=>c.n+' '+c.label).join(' · ');
   return '<li><span class="ov-name">'+safeText(name)+'</span><b>'+dabei+'</b><span class="ov-meter" role="img" title="'+text+'" aria-label="'+text+'">'+
    counts.filter(c=>c.kind).map(c=>'<i class="'+c.kind+'" style="width:'+(100*c.n/list.length)+'%"></i>').join('')+'</span></li>';
- }).join('')+'</ul>';
+ }).join('');
 }
-// the old sheet's service tally: per service in "Wo" its share of all shows (count on hover), the most first
-const SERVICES=[['C','Crunchyroll'],['P','Pirate'],['N','Netflix'],['AM','Amazon'],['Y','YouTube'],['D+','Disney+']];
+// the old sheet's service tally as one more line: a bar split by service ("Wo"), in the plan's service colours,
+// each part its share of all shows (shows without "Wo" are the empty rest); service and count on hover
+const SERVICES=[['C','Crunchyroll','#ff5e00'],['N','Netflix','#e50914'],['AM','Amazon','#0578ff'],['Y','YouTube','#ff0000'],
+ ['D+','Disney+','var(--disney)'],['P','Pirate','var(--muted)']];
 function servicesHtml(list){
- const rows=SERVICES.map(([code,name])=>({name,n:list.filter(s=>s.wo===code).length})).filter(r=>r.n).sort((a,b)=>b.n-a.n);
- if(!rows.length)return '';
- return '<ul class="preview-overview-list ov-services">'+rows.map(({name,n})=>'<li><span class="ov-name">'+name+'</span><b>'+
-  (Math.round(1000*n/list.length)/10).toLocaleString('de-DE')+'\u00a0%</b><span class="ov-meter" role="img" title="'+n+(n===1?' Serie':' Serien')+'" aria-label="'+n+(n===1?' Serie':' Serien')+'">'+
-  '<i class="ov-yes" style="width:'+(100*n/list.length)+'%"></i></span></li>').join('')+'</ul>';
+ const parts=SERVICES.map(([code,name,color])=>({name,color,n:list.filter(s=>s.wo===code).length})).filter(p=>p.n).sort((a,b)=>b.n-a.n);
+ if(!parts.length)return '';
+ const text=parts.map(p=>p.name+' '+p.n).join(' · ');
+ return '<li><span class="ov-name">Dienste</span><b></b><span class="ov-meter" role="img" title="'+text+'" aria-label="'+text+'">'+
+  parts.map(p=>'<i style="width:'+(100*p.n/list.length)+'%;background:'+p.color+'" title="'+p.name+': '+p.n+(p.n===1?' Serie':' Serien')+'"></i>').join('')+'</span></li>';
 }
 // the group's votes from the sheet, counted ("3 Ja · 1 Vielleicht"), names on hover
 function voteSummary(show){
@@ -645,7 +647,7 @@ function render(){
  playlist.title=total?(lengths.length<trailers?'Länge von '+lengths.length+' der '+trailers+' Trailer: ':'Alle Trailer zusammen: ')+trailerLength(total):'';
  let ghKey='';try{ghKey=localStorage.getItem('movesKey')||'';}catch{}
  pv('previewTrailerRefresh').hidden=playlist.hidden||!ghKey;
- const overview=overviewHtml(shows,shownPeople)+servicesHtml(shows);pv('previewOverview').hidden=!overview;pv('previewOverviewTable').innerHTML=overview;
+ const rows=overviewHtml(shows,shownPeople)+servicesHtml(shows),overview=rows&&'<ul class="preview-overview-list">'+rows+'</ul>';pv('previewOverview').hidden=!overview;pv('previewOverviewTable').innerHTML=overview;
  drawStarts();
  const inWeek=s=>!startFilter||(startFilter==='none'?!s.start:!!s.start&&weekKey(s.start)===startFilter);
  const shown=shows.filter(s=>inWeek(s)&&(!q||(s.title+' '+s.english).toLocaleLowerCase().includes(q))&&

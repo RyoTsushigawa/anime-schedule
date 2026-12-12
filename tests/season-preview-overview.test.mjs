@@ -29,10 +29,10 @@ test('nobody voted yet: no overview',()=>{
 });
 
 const services=new Function('list',"const clean=x=>String(x||'').trim();\n"+src.slice(src.indexOf('const SERVICES'),src.indexOf('// the group\'s votes from the sheet'))+'\nreturn servicesHtml(list);');
-test('services: share of all shows as in the old sheet, the most first, count on hover, empty ones left out',()=>{
- const list=['C','C','N','','P','C','x'].map(wo=>({wo}));
- const html=services(list);
- assert.deepEqual([...html.matchAll(/<span class="ov-name">([^<]*)<\/span><b>([^<]*)<\/b><span class="ov-meter" role="img" title="([^"]*)"/g)].map(m=>m.slice(1)),
-  [['Crunchyroll','42,9\u00a0%','3 Serien'],['Pirate','14,3\u00a0%','1 Serie'],['Netflix','14,3\u00a0%','1 Serie']]);
+test('services: one bar split by service, the most first, in the plan\'s colours; without "Wo" the empty rest',()=>{
+ const html=services(['C','C','N','','P','C','x'].map(wo=>({wo})));
+ assert.match(html,/<span class="ov-name">Dienste<\/span><b><\/b><span class="ov-meter" role="img" title="Crunchyroll 3 · Netflix 1 · Pirate 1"/);
+ assert.deepEqual([...html.matchAll(/<i style="width:([\d.]+)%;background:([^"]+)" title="([^"]+)"/g)].map(m=>[Math.round(m[1]),m[2],m[3]]),
+  [[43,'#ff5e00','Crunchyroll: 3 Serien'],[14,'#e50914','Netflix: 1 Serie'],[14,'var(--muted)','Pirate: 1 Serie']]);
  assert.equal(services([{wo:''}]),'');
 });
