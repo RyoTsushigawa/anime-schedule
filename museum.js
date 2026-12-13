@@ -1,4 +1,5 @@
 'use strict';
+{ // own scope: common.js (loaded for the bell) declares $ and norm as well
 // Museum exhibit claims come exclusively from the group's own Guckpläne, read from the Season Chronicle.
 // A plan is evidence of a planned watch, never proof that people finished it.
 const $=id=>document.getElementById(id);
@@ -214,3 +215,4 @@ $('museumPerson').onchange=()=>{
  museumStats();renderSeasons();
 };
 Promise.all([loadArchive(),loadCovers()]).catch(e=>museumStatus('Museum nicht vollständig verfügbar: '+e.message));
+}

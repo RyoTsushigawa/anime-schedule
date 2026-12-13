@@ -59,8 +59,12 @@ jobs:
           git add chronicle
           git diff --cached --quiet || git commit -qm "Season archive"
           git log origin/main..HEAD --oneline | grep -q . || exit 0
-          git pull --rebase --autostash origin main
-          git push
+          # the morning signal starts other jobs that push at the same moment: on top again, up to three times
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash origin main && git push && break
+            [ $attempt = 3 ] && exit 1
+            sleep $((attempt * 10))
+          done
       - name: Say that it failed
         if: ${{ failure() }}
         env:
