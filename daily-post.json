@@ -1,50 +1,59 @@
 {
- "date": "2026-12-12",
- "id": "1581219069036728422",
+ "date": "2026-12-13",
+ "id": "1581581458815066255",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454437680427100>\n\nHeute stehen an:\n\n19:00 #I'm Looking For a Zombie\n19:30 Ranma ½\n20:00 Secret Saint\n20:30 VERTEX FORCE\n21:00 Magical Explorer\n21:30 Student Council\n22:00 Iceblade Sorcerer / Sgt. Frog\n22:30 A Wild Last Boss (Finale)\n\nPasst?\n\nAbwesend: Marius (da ab 22:00, Schichtplan), Quecks, Belly (da ab 20:00)\n\nFällt aus:\nSeven Knights of Marronnier – Recap\nThe Vermilion Mask – Skip",
+ "text": "<@&1093454458316402788>\n\nHeute stehen an:\n\n18:45 Blue Box\n19:15 Dark Summoner\n19:30 Full Clearing another World / Kanata kara\n20:00 Reborn as a Space Mercenary / Uncles Obsession\n20:30 Horror Collector / Ao Ashi\n21:30 TANK CHAIR / Appraisal Skill (Finale)\n22:00 Ace of Diamond / Lulutto Lilly\n22:30 Hotel Inhumans\n23:00 Yozakura Family\n23:30 Overgeared (Finale)\n\nPasst?",
  "shows": [
   {
-   "time": "19:00",
-   "planned": "19:00",
-   "name": "#I'm Looking For a Zombie"
+   "time": "18:45",
+   "planned": "18:45",
+   "name": "Blue Box"
+  },
+  {
+   "time": "19:15",
+   "planned": "19:15",
+   "name": "Dark Summoner"
   },
   {
    "time": "19:30",
    "planned": "19:30",
-   "name": "Ranma ½"
+   "name": "Full Clearing another World / Kanata kara"
   },
   {
    "time": "20:00",
    "planned": "20:00",
-   "name": "Secret Saint"
+   "name": "Reborn as a Space Mercenary / Uncles Obsession"
   },
   {
    "time": "20:30",
    "planned": "20:30",
-   "name": "VERTEX FORCE"
-  },
-  {
-   "time": "21:00",
-   "planned": "21:00",
-   "name": "Magical Explorer"
+   "name": "Horror Collector / Ao Ashi"
   },
   {
    "time": "21:30",
    "planned": "21:30",
-   "name": "Student Council"
+   "name": "TANK CHAIR / Appraisal Skill"
   },
   {
    "time": "22:00",
    "planned": "22:00",
-   "name": "Iceblade Sorcerer / Sgt. Frog"
+   "name": "Ace of Diamond / Lulutto Lilly"
   },
   {
    "time": "22:30",
    "planned": "22:30",
-   "name": "A Wild Last Boss"
+   "name": "Hotel Inhumans"
+  },
+  {
+   "time": "23:00",
+   "planned": "23:00",
+   "name": "Yozakura Family"
+  },
+  {
+   "time": "23:30",
+   "planned": "23:30",
+   "name": "Overgeared"
   }
- ],
- "edited": "2026-12-12T16:57:18.275Z"
+ ]
 }
