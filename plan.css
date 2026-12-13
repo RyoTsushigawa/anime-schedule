@@ -975,8 +975,13 @@ body.catchup #list .catchup-overflow > :last-child { margin-bottom: 9px; }
 .season-match { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 5px 0; font-size: 13.5px; border-top: 1px solid var(--line); }
 .season-match:first-of-type { border-top: 0; }
 .season-match > span { color: var(--muted); font-variant-numeric: tabular-nums; }
-.starting-soon .season-match { align-items: center; }
-.soon-cover { width: 22px; height: 31px; object-fit: cover; border-radius: 4px; flex: none; }
+.soon-day { margin: 0; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.soon-day:first-of-type { border-top: 0; }
+.soon-day summary { cursor: pointer; color: var(--muted); font-variant-numeric: tabular-nums; }
+.soon-date { color: var(--text); }
+.soon-pieces { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 6px 0 2px; }
+.soon-piece { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.soon-piece em { font-style: normal; color: var(--muted); font-size: 12px; }
 
 /* U34: Normal / Kurz for the Discord message */
 .discord-format { margin-left: auto; }

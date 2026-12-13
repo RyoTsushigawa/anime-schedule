@@ -1562,7 +1562,16 @@ async function drawStartingSoon(start) {
   const box = document.createElement('section');
   box.id = 'startingSoon';
   box.className = 'season-matches starting-soon';
-  box.innerHTML = `<h3>Startet bald · ${esc(data.name)}</h3>${soon.map(s => `<div class="season-match">${s.cover ? `<img class="soon-cover" src="${esc(s.cover)}" alt="" loading="lazy">` : ''}<b>${esc(s.title)}</b><span>${esc(shortDayDate(new Date(s.date + 'T12:00:00')))}</span><span class="who" title="${esc(s.yes.join(', '))}">${s.yes.length}× Ja</span></div>`).join('')}`;
+  // a new season can bring 60 premieres: one line per day, each opened on its own (folded at first), most Ja first
+  const days = [...new Set(soon.map(s => s.date))];
+  box.innerHTML = `<h3>Startet bald · ${esc(data.name)} · ${soon.length} ${soon.length === 1 ? 'Serie' : 'Serien'}</h3>${days
+    .map(d => {
+      const list = soon.filter(s => s.date === d);
+      return `<details class="soon-day"><summary><span class="soon-date">${esc(shortDayDate(new Date(d + 'T12:00:00')))}</span> · ${list.length} ${list.length === 1 ? 'Serie' : 'Serien'}</summary><div class="soon-pieces">${list
+        .map(s => `<span class="soon-piece" title="${esc(s.yes.join(', '))}">${esc(s.title)} <em>${s.yes.length}× Ja</em></span>`)
+        .join('')}</div></details>`;
+    })
+    .join('')}`;
   $('list').querySelector('.weekline')?.after(box);
 }
 // Suche über die ganze Season (idea 132): in the Zeitplan, shows of the shown week's Guckplan that match but
