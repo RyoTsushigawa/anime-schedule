@@ -100,6 +100,6 @@ The static calendar's ?preview=1 view opens all doors for editorial review witho
 - Who is who: the bot's `people-ids.json` (only on its host) goes through `schedule-delays` (service binding
   `VOTES`) to `POST /discord/people`, signed with `DISCORD_LINK_KEY`, which both deploy workflows derive from the
   Cloudflare token. Kept in KV `discord:people`, written only when it changes. Every request looks the person up
-  again, so taking someone out of the bot's list ends their login. MaRyo's two accounts: the Discord username.
+  again, so taking someone out of the bot's list ends their login. MaRyo's two accounts: Ryo's Discord ID, the other one is Marvin.
 - Secrets: `DISCORD_CLIENT_SECRET` (GitHub secret of the same name); the redirect address
   `https://ryotsushigawa.github.io/anime-schedule/` must be set in the Discord application.
