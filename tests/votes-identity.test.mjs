@@ -141,6 +141,8 @@ test('Discord: the bot\'s list (signed, through schedule-delays) decides the per
  assert.equal(await people({11111:'Matthias'},'wrong-key-1234567890'),403,'not signed with the link key');
  assert.equal(await people({11111:'Matthias','255387990136848385':'MaRyo',33333:'MaRyo'}),200);
  const login=code=>call(env,'/discord/login',{code});
+ const pin=await call(env,'/access',null,{'X-Person':'Matthias','X-Person-Pin':'1234'});
+ assert.equal(pin.status,401,'linked to Discord: no PIN any more');assert.match(pin.body.error,/mit Discord/);
  let r=await login('code-11111-matthias_x');
  assert.equal(r.status,200);assert.equal(r.body.person,'Matthias');
  const token=r.body.token;

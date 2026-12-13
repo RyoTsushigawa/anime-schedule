@@ -126,9 +126,11 @@ jobs:
         run: |
           parts=$(echo "$FAILED" | tr -s ' ' | sed 's/^ //; s/,\s*$//; s/,\([^ ]\)/, \1/g')
           echo "::error::Morgenlauf: nicht geklappt: $parts"
+          # a failed push saved nothing at all
+          case "$parts" in *Speichern*) rest='Nichts davon ist gespeichert, die Seite zeigt den letzten Stand.' ;; *) rest='Der Rest ist gespeichert, die Seite zeigt dafür den letzten Stand.' ;; esac
           if [ -n "$DISCORD_WEBHOOK_LOGS" ]; then
             curl -sS -o /dev/null -H 'Content-Type: application/json' \
-              -d "{\"content\":\"<@255387990136848385> ⚠️ Morgenlauf: nicht geklappt: $parts. Der Rest ist gespeichert, die Seite zeigt dafür den letzten Stand. (<$RUN_URL>)\",\"allowed_mentions\":{\"users\":[\"255387990136848385\"]}}" \
+              -d "{\"content\":\"<@255387990136848385> ⚠️ Morgenlauf: nicht geklappt: $parts. $rest (<$RUN_URL>)\",\"allowed_mentions\":{\"users\":[\"255387990136848385\"]}}" \
               "$DISCORD_WEBHOOK_LOGS"
           fi
           # the run ends as failed, so the Wartung check sees it

@@ -699,6 +699,8 @@ async function verifiedPerson(request,env,claimed){
  }
  const people=await accountPeople(env);
  if([...people.values()].includes(person))fail(403,person+' verbindet ein hinterlegtes AniList- oder MyAnimeList-Konto auf der Hauptseite.');
+ // linked to a Discord account in the bot: the PIN is over, Discord takes its place
+ if(Object.values((await discordPeople(env)).ids).includes(person))fail(403,person+' meldet sich jetzt mit Discord an.');
  const pin=str(request.headers.get('X-Person-Pin'));
  if(!/^\S{4,32}$/.test(pin))fail(401,'PIN nötig (4 bis 32 Zeichen).');
  const store=awardsStore(env),key='pin:'+person;
