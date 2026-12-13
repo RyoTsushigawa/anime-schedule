@@ -37,6 +37,7 @@ test('the last episode ticked saves the show as Completed, also while AniList st
     await p.run('changeNow(1, { progress: 12 })');
     const save = p.calls.filter(c => c.query.includes('SaveMediaListEntry')).at(-1);
     assert.equal(save.variables.status, 'COMPLETED');
+    assert.ok(save.variables.completedAt?.year, 'with the completion date, for "Bewerten"');
     await p.run('changeNow(2, { progress: 3 })');
     assert.equal(p.calls.filter(c => c.query.includes('SaveMediaListEntry')).at(-1).variables.status, 'CURRENT', 'not the last one: stays Watching');
   } finally { p.close(); }
