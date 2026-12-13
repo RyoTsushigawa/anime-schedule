@@ -6,11 +6,16 @@
 const CACHE = 'schedule-v776';
 const FILES = ['./', 'index.html', 'identity.js', 'member-mappings.js', 'return-links.js', 'notify-core.js', 'announcements.js', 'snow.js', 'profil.html', 'profil.css', 'shop.html', 'tarot.html', 'season-preview.html', 'season-preview.css', 'season-preview.js', 'season-trailers.json', 'services/crunchyroll.svg', 'services/netflix.svg', 'services/prime-video.svg', 'services/disney.svg', 'services/adn.svg', 'services/youtube.svg', 'services/akiba.svg', 'services/hidive.svg', 'services/aniworld.png', 'services/subsplease.png', 'services/nyaa.png', 'services/0neko.ico', 'style.css', 'plan.css', 'frame-guard.js', 'early.js', 'tool-theme.js', 'common.js', 'mal.js', 'app.js', 'board-indicator.js', 'app-local.js', 'app-accounts.js', 'app-progress.js', 'app-catchup.js', 'app-moves.js', 'app-discord.js', 'app-absence.js', 'app-dayedit.js', 'app-start.js', 'local-export.mjs', 'drag-moves.js', 'health-core.js', 'app-health.js', 'troddl-hover.mjs', 'streams-de.json', 'fallback-links.json', 'config.json', 'nicknames.json', 'manifest.webmanifest', 'icon-72.png'];
 
+// GitHub Pages once served style.css, plan.css and early.js as empty 200s after a deploy: an empty answer is never
+// saved, and a saved copy stands in for it, so one bad deploy can't stick in the offline copy
+const empty = async response => response.ok && (await response.clone().blob()).size === 0;
+
 self.addEventListener('install', event => {
   // 'reload' skips the browser's HTTP cache, so the offline copy is this version and not the one
   // before; each file on its own, so one that fails doesn't leave the app without any offline copy.
   event.waitUntil(caches.open(CACHE).then(cache =>
-    Promise.all(FILES.map(f => cache.add(new Request(f, { cache: 'reload' })).catch(() => {})))));
+    Promise.all(FILES.map(f => fetch(new Request(f, { cache: 'reload' }))
+      .then(async response => { if (response.ok && !(await empty(response))) await cache.put(f, response); }).catch(() => {})))));
   self.skipWaiting();
 });
 
@@ -41,6 +46,7 @@ self.addEventListener('fetch', event => {
   try { from = new URL(request.referrer).pathname; } catch {}
   const previewAsset = TOOL_FILE.test(url.pathname) || TOOL_FILE.test(from);
   const fresh = () => fetch(request, { cache: pageFile && !previewAsset ? 'default' : 'no-cache' }).then(async response => {
+    if (await empty(response)) throw new Error('empty answer: the saved copy stands in');
     if (response.ok && !response.redirected) await (await caches.open(CACHE)).put(key, response.clone());
     return response;
   });

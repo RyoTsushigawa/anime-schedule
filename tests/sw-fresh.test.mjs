@@ -22,3 +22,10 @@ test('every page but the plan is a tool page', () => {
   for (const p of pages) assert.equal(fresh(B + p + '.html'), true, p);
   assert.equal(fresh(B + 'index.html'), false);
 });
+test('an empty answer is never saved (a broken Pages deploy once served empty CSS)', async () => {
+  const empty = new Function('return ' + src.match(/const empty = (async response => .*);/)[1])();
+  assert.equal(await empty(new Response('')), true);
+  assert.equal(await empty(new Response('body{}')), false);
+  assert.equal(await empty(new Response('', { status: 404 })), false);
+  assert.match(src, /if \(await empty\(response\)\) throw/);
+});
