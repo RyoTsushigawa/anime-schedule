@@ -681,7 +681,7 @@ body.dense #list .day .row .ep { margin-top: 2px; }
   #list .day .row .ep { margin-top: 3px; font-size: 12px; }
 }
 
-/* Page changes within the site (Plan, Hub, Museum, Season Club …) fade into each other instead of flashing;
+/* Page changes within the site (Plan, Museum, Season Club …) fade into each other instead of flashing;
    browsers without cross-page view transitions simply switch as before */
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }

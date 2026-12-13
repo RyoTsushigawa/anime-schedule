@@ -1,5 +1,5 @@
 'use strict';
-// The bell in the header of the Plan and the Hub: Ankündigungen (curated by Ryo, votes helper /announcements) and
+// The bell in the Plan's header: Ankündigungen (curated by Ryo, votes helper /announcements) and
 // personal Benachrichtigungen (gaps in your Guckplan column, deadlines you switched on, results). What each person
 // gets is up to them: ⚙ in the panel, saved per person (/notify-prefs), so it is the same on all their devices.
 // The rules: notify-core.js. A dot on the bell when there is something this browser hasn't opened yet.
@@ -68,7 +68,7 @@
     const [nn, ny] = next.split(' ');
     return { cur, next, prev, nextStart: monthStart(nn, Number(ny)) };
   }
-  // the Guckplan gaps: worked out where the Plan is loaded (common.js), remembered for the Hub
+  // the Guckplan gaps: worked out where the Plan is loaded (common.js), remembered here
   async function loadGaps(who) {
     const key = 'notify.gaps:' + who;
     // the Guckplan is big: worked out at most every 6 hours (the Plan has it loaded anyway)

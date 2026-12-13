@@ -12,7 +12,7 @@ This note records what is confirmed today and what still needs setup. It does no
 | Backup site | [troddl-schedule.page.gd](https://troddl-schedule.page.gd/index.html) is a separate InfinityFree upload. | It can still serve the files last uploaded there, but it is not synced automatically and may be behind. |
 | Shared moves and absences | Cloudflare Worker `schedule-delays`. The hand-over notes say its source is downloaded to the owner's PC and is not in this repository. | The already deployed Worker may continue to respond, but its source is not safely recoverable from this repository. Do not redeploy an old PC copy as if it were current; first fetch and compare the deployed version. |
 | Daily Discord post | The Cloudflare schedule trigger starts the GitHub Actions workflow `discord-daily.yml`; Actions runs the posting script. | The trigger still depends on GitHub. If GitHub Actions or its API is unavailable, the automatic post cannot run. Use the page's Discord message builder and post manually if needed. |
-| Google Sheet backup | `sheet-backup.yml` saves CSV and metadata under `backup/sheet/` in this repository. | The Google Sheet remains separate, but its saved history is stored in the same GitHub account. It is not an independent backup. |
+| Google Sheet backup | The Morgenlauf (`morning.yml`) saves CSV and metadata under `backup/sheet/` in this repository. | The Google Sheet remains separate, but its saved history is stored in the same GitHub account. It is not an independent backup. |
 
 The detailed version notes near the top of the main README are an older hand-over from 12 November. Check the deployed service before using those version numbers for a restore.
 

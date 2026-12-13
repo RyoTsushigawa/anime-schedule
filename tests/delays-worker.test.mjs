@@ -33,7 +33,8 @@ test('timer: 08:50 starts the post, other hours a rehearsal of its own, 15:30 UT
 test('the workflows listen to the signals the helper sends', () => {
   const on = file => readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), 'utf8');
   assert.match(on('discord-daily.yml'), /types: \[discord-daily, discord-daily-rehearsal\]/);
-  assert.match(on('daily-status.yml'), /types: \[discord-daily, livechart-status\]/);
+  assert.match(on('daily-status.yml'), /types: \[livechart-status\]/);
+  assert.match(on('morning.yml'), /types: \[discord-daily\]/);
 });
 
 test('the Discord line says only how many minutes, no show or time', () => {
