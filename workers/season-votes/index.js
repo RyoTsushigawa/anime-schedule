@@ -596,7 +596,7 @@ async function malViewer(token,env={}){
 // schedule-delays, signed with DISCORD_LINK_KEY (both deploys derive it from the Cloudflare token), and is kept in
 // "discord:people", written only when it changes. Discord confirms a login once; then the helper's own token (signed
 // with a key from the client secret) stands for it, and every request looks the person up again, so taking someone
-// out of the bot's list ends their login. MaRyo's two accounts are told apart by the Discord username.
+// out of the bot's list ends their login. MaRyo's two accounts are told apart by Ryo's Discord ID.
 const DISCORD_CLIENT_ID='1556008897955762296';
 const DISCORD_REDIRECT='https://ryotsushigawa.github.io/anime-schedule/';
 const DISCORD_DAYS=180;
@@ -608,8 +608,9 @@ async function discordPeople(env){
  }
  return discordCache.saved;
 }
-const discordPersonOf=(column,username)=>SHARED_COLUMN[column]
- ?(SHARED_COLUMN[column].includes(ACCOUNT_PERSON[username])?ACCOUNT_PERSON[username]:''):(column||'');
+// MaRyo's two accounts: Ryo's Discord ID (the same one the delays helper pings), the other one is Marvin
+const DISCORD_RYO='255387990136848385';
+const discordPersonOf=(column,id)=>SHARED_COLUMN[column]?(id===DISCORD_RYO?'Ryo':'Marvin'):(column||'');
 async function hmacHex(secret,text){
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  return undoHex(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(text)));
@@ -655,9 +656,9 @@ async function discordLogin(body,env){
  catch{fail(503,'Discord antwortet gerade nicht.');}
  const user=await res.json().catch(()=>({})),id=String(user?.id||''),name=String(user?.username||'').toLowerCase();
  if(!res.ok||!/^\d{5,25}$/.test(id))fail(502,'Discord antwortet unerwartet.');
- const person=discordPersonOf((await discordPeople(env)).ids[id],name);
+ const person=discordPersonOf((await discordPeople(env)).ids[id],id);
  if(!person)fail(403,'Dein Discord-Konto ist beim Bot noch keiner Person zugeordnet: im Discord bei „Wer bist du?“ deinen Namen wählen oder Ryo fragen.');
- const expires=Date.now()+DISCORD_DAYS*86400000,data=base64url(JSON.stringify({id,u:name,exp:expires}));
+ const expires=Date.now()+DISCORD_DAYS*86400000,data=base64url(JSON.stringify({id,exp:expires}));
  return {token:data+'.'+await hmacHex(secret,data),person,name:user.username,expires};
 }
 async function discordPerson(token,env){
@@ -666,7 +667,7 @@ async function discordPerson(token,env){
   fail(401,'Nicht angemeldet: Discord-Anmeldung ungültig, bitte neu anmelden.');
  let claims;try{claims=JSON.parse(atob(data.replace(/-/g,'+').replace(/_/g,'/')));}catch{}
  if(!(claims?.exp>Date.now()))fail(401,'Nicht angemeldet: Discord-Anmeldung abgelaufen, bitte neu anmelden.');
- const person=discordPersonOf((await discordPeople(env)).ids[claims.id],claims.u);
+ const person=discordPersonOf((await discordPeople(env)).ids[claims.id],claims.id);
  if(!person)fail(401,'Nicht angemeldet: dieses Discord-Konto ist keiner Person mehr zugeordnet.');
  return person;
 }

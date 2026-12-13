@@ -130,7 +130,7 @@ test('without the group code a member gets in by login, or by PIN for a visible 
   assert.notEqual((await vote(column,{'X-AniList-Token':token})).status,403,column+' with '+token);
  assert.equal((await call(env,'/vote/earn',{gid:'17',person:'Rei'},{'X-Person':'Matthias','X-Person-Pin':'1234'})).status,403);
 });
-test('Discord: the bot\'s list (signed, through schedule-delays) decides the person; MaRyo by username; leaving the list ends the login', async()=>{
+test('Discord: the bot\'s list (signed, through schedule-delays) decides the person; MaRyo by Ryo\'s ID; leaving the list ends the login', async()=>{
  const {createHmac}=await import('node:crypto');
  const env={SITE_ORIGIN:origin,GROUP_ACCESS_CODE:'group-code-1234567890',AWARDS:kv(),DISCORD_LINK_KEY:'link-key-1234567890',DISCORD_CLIENT_SECRET:'client-secret'};
  const people=async (ids,key=env.DISCORD_LINK_KEY,time=String(Date.now()))=>{
@@ -139,7 +139,7 @@ test('Discord: the bot\'s list (signed, through schedule-delays) decides the per
   return res.status;
  };
  assert.equal(await people({11111:'Matthias'},'wrong-key-1234567890'),403,'not signed with the link key');
- assert.equal(await people({11111:'Matthias',22222:'MaRyo',33333:'MaRyo'}),200);
+ assert.equal(await people({11111:'Matthias','255387990136848385':'MaRyo',33333:'MaRyo'}),200);
  const login=code=>call(env,'/discord/login',{code});
  let r=await login('code-11111-matthias_x');
  assert.equal(r.status,200);assert.equal(r.body.person,'Matthias');
@@ -148,14 +148,13 @@ test('Discord: the bot\'s list (signed, through schedule-delays) decides the per
  assert.equal((await ballot('Matthias',{'X-Discord-Token':token},env)).status,200);
  assert.equal((await ballot('Rei',{'X-Discord-Token':token},env)).status,403);
  assert.equal((await call(env,'/access',null,{'X-Discord-Token':token.slice(0,-1)+(token.endsWith('0')?'1':'0')})).status,401,'a changed token');
- assert.equal((await login('code-22222-ryotsushigawa')).body.person,'Ryo');
+ assert.equal((await login('code-255387990136848385-anyname')).body.person,'Ryo','whatever the username');
  assert.equal((await login('code-33333-milkyway95')).body.person,'Marvin');
- assert.equal((await login('code-33333-someoneelse')).status,403,'MaRyo with an unknown username');
  assert.equal((await login('code-99999-stranger')).status,403,'not in the bot\'s list');
  assert.equal((await login('bad')).status,400);
- assert.equal(await people({22222:'MaRyo'},env.DISCORD_LINK_KEY,String(Date.now()-60000)),200,'an older list is ignored');
+ assert.equal(await people({33333:'MaRyo'},env.DISCORD_LINK_KEY,String(Date.now()-60000)),200,'an older list is ignored');
  assert.equal((await call(env,'/access',null,{'X-Discord-Token':token})).status,200);
- assert.equal(await people({22222:'MaRyo'}),200);
+ assert.equal(await people({33333:'MaRyo'}),200);
  r=await call(env,'/access',null,{'X-Discord-Token':token});
  assert.equal(r.status,401);assert.match(r.body.error,/Nicht angemeldet/);
 });
