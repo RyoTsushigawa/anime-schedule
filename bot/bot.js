@@ -55,8 +55,11 @@ const manageDefinition = {
 	dm_permission: false,
 	options: [
 		{ name: 'add', description: 'New command', type: ApplicationCommandOptionType.Subcommand },
-		{ name: 'edit', description: 'Edit command', type: ApplicationCommandOptionType.Subcommand, options: [commandNameOption('Command')] },
-		{ name: 'embed', description: 'Edit embed', type: ApplicationCommandOptionType.Subcommand, options: [commandNameOption('Command or new name')] },
+		// one form can't hold both (Discord: five fields), so `part` picks; by default the embed if there is one
+		{ name: 'edit', description: 'Edit command', type: ApplicationCommandOptionType.Subcommand, options: [commandNameOption('Command (a new name with part Embed creates one)'), {
+			name: 'part', description: 'Which part (default: the embed if it has one)', type: ApplicationCommandOptionType.String,
+			choices: [{ name: 'Embed (title, text, colour, images, footer)', value: 'embed' }, { name: 'Message, reactions, name', value: 'text' }]
+		}] },
 		{ name: 'delete', description: 'Delete command', type: ApplicationCommandOptionType.Subcommand, options: [commandNameOption('Command')] }
 	]
 };
@@ -119,7 +122,7 @@ const editorModal = existing => ({
 	title: existing ? `Edit /${existing.name}` : 'New command',
 	components: [
 		textInput('name', 'Command name', 1, 32, 'rules', existing?.name),
-		textInput('text', 'Message', 2, 2000, existing?.embed ? 'Optional, this command has an embed' : 'What the bot should post', existing?.text),
+		textInput('text', 'Message', 2, 2000, existing?.embed ? 'Optional: text above the embed' : 'What the bot should post', existing?.text),
 		textInput('reactions', 'Reactions (optional)', 1, 200, 'e.g. ✅ ❌', existing?.reactions?.join(' ')),
 		textInput('description', 'Description in the command list (optional)', 1, 100, 'Default: the command name', existing?.description)
 	]
@@ -183,7 +186,8 @@ async function handleManageCommand(interaction) {
 	// Read the file itself, so the pop-up never shows an outdated version.
 	const existing = readCommands().find(c => c.name === name);
 
-	if (sub === 'embed') {
+	const part = sub === 'edit' && (interaction.options.getString('part') ?? (existing?.embed ? 'embed' : 'text'));
+	if (part === 'embed') {
 		const nameError = existing ? null : validateName(name);
 		if (nameError) return interaction.reply(ephemeral(nameError));
 		return interaction.showModal(embedModal(name, existing?.embed));

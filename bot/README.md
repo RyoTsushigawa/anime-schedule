@@ -9,7 +9,7 @@ open ports.
 
 | Command | What it does | Who can use it (default) |
 |---|---|---|
-| `/customcommand add / edit / embed / delete` | Custom slash commands with text, embeds and reactions | Manage Server |
+| `/customcommand add / edit / delete` | Custom slash commands with text, embeds and reactions. `edit` opens the embed when the command has one, else the message; `part` picks the other (Discord forms hold five fields) | Manage Server |
 | `/schedule add / toggle / remove / on / off / list` | Post custom commands automatically on chosen days and times | Manage Server |
 | `/autoreact add / remove / list` | React automatically to messages in a channel, filtered by sender and words | Manage Server |
 | `/rolebuttons create / add / remove / edit / delete` | Panels with buttons members click to get or remove roles | Manage Roles |
@@ -376,6 +376,10 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
 
+## v8.12: one edit command
+
+`/customcommand embed` is gone: `/customcommand edit` opens the embed form when the command has an embed, else the message form. The option `part` opens the other one (the reactions of an embed command, or a first embed for a text command; with `part: Embed` a new name creates an embed command, as `embed` did).
+
 ## v8.11: updates arrive right away
 
 When a new version is published, the release workflow posts one line as "bot-update" through the site's signal webhook (the hidden `SIGNAL_CHANNEL`, nothing new to set up). The bot then runs `auto-update.sh` at once, so an update lands within a minute or two instead of at the next timer run. The timer (`*/15` in cron) stays as the fallback. Only on Linux hosts with `auto-update.sh` and a `SIGNAL_CHANNEL`.
@@ -388,7 +392,7 @@ Also: before publishing, the release now unpacks its own zip and starts the bot 
 
 ## v8.10: Als Befehl übernehmen
 
-Right-click (or long-press) a message › **Apps › Als Befehl übernehmen**, enter a name (e.g. `regeln`), and the bot saves the message as a custom command and posts it right there. Its first embed is copied with title, text, colour, both images, author and footer; embed fields go into the text. Edit it afterwards with `/customcommand embed regeln`: the bot's post changes with it (v8.9). Then delete the old webhook post. An image that was uploaded as a file to the old post has a Discord link that runs out after a while; the bot says so, replace it with a lasting link.
+Right-click (or long-press) a message › **Apps › Als Befehl übernehmen**, enter a name (e.g. `regeln`), and the bot saves the message as a custom command and posts it right there. Its first embed is copied with title, text, colour, both images, author and footer; embed fields go into the text. Edit it afterwards with `/customcommand edit regeln`: the bot's post changes with it (v8.9). Then delete the old webhook post. An image that was uploaded as a file to the old post has a Discord link that runs out after a while; the bot says so, replace it with a lasting link.
 
 ## v8.9.1: the small image top right
 
