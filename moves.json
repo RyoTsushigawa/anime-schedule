@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-13T18:19:34.805Z",
+ "updated": "2026-12-13T20:03:41.655Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -207,13 +207,6 @@
    "week": "2026-12-07"
   },
   {
-   "show": "tankchair",
-   "title": "TANK CHAIR",
-   "tag": "So.",
-   "time": "21:30",
-   "week": "2026-12-07"
-  },
-  {
    "show": "tenseikizokukanteiskilldenariagaruseason3",
    "title": "Tensei Kizoku, Kantei Skill de Nariagaru 3rd Season",
    "tag": "So.",
@@ -254,17 +247,6 @@
    "tag": "So.",
    "time": "23:30",
    "week": "2026-12-07"
-  }
- ],
- "delays": [
-  {
-   "id": "dgvyqwma",
-   "day": "2026-12-11",
-   "show": "tsuihousaretatenseijuukishiwagamechishikidemusousuru",
-   "title": "The Exiled Heavy Knight Knows How to Game the System",
-   "minutes": 30,
-   "reason": "Ein Truck-kun ist auf der Strecke liegen geblieben",
-   "at": "20:30"
   }
  ],
  "absent": [
