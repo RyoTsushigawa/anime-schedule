@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-13T20:04:24.282Z",
+ "updated": "2026-12-13T20:06:21.106Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -205,6 +205,13 @@
    "tag": "Fr.",
    "time": "20:30",
    "week": "2026-12-07"
+  },
+  {
+   "show": "hotarunoyomeiri",
+   "title": "Hotaru no Yomeiri",
+   "tag": "Fr.",
+   "time": "20:30",
+   "week": "2026-12-14"
   }
  ],
  "absent": [
