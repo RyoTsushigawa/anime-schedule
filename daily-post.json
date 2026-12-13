@@ -3,7 +3,7 @@
  "id": "1581581458815066255",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454458316402788>\n\nHeute stehen an:\n\n18:45 Blue Box\n19:15 Dark Summoner\n19:30 Full Clearing another World / Kanata kara\n20:00 Reborn as a Space Mercenary / Uncles Obsession\n20:30 Horror Collector / Ao Ashi\n21:30 TANK CHAIR / Appraisal Skill (Finale)\n22:00 Ace of Diamond / Lulutto Lilly\n22:30 Hotel Inhumans\n23:00 Yozakura Family\n23:30 Overgeared (Finale)\n\nPasst?",
+ "text": "<@&1093454458316402788>\n\nHeute stehen an:\n\n18:45 Blue Box\n19:15 Dark Summoner\n19:30 Full Clearing another World / Kanata kara\n20:00 Reborn as a Space Mercenary / Uncles Obsession\n20:30 Horror Collector / Ao Ashi\n21:00 TANK CHAIR / Appraisal Skill (Finale)\n22:00 Ace of Diamond / Lulutto Lilly\n22:30 Hotel Inhumans\n23:00 Yozakura Family\n23:30 Overgeared (Finale)\n\nPasst?",
  "shows": [
   {
    "time": "18:45",
@@ -31,8 +31,8 @@
    "name": "Horror Collector / Ao Ashi"
   },
   {
-   "time": "21:30",
-   "planned": "21:30",
+   "time": "21:00",
+   "planned": "21:00",
    "name": "TANK CHAIR / Appraisal Skill"
   },
   {
@@ -55,5 +55,6 @@
    "planned": "23:30",
    "name": "Overgeared"
   }
- ]
+ ],
+ "edited": "2026-12-13T20:04:09.948Z"
 }
