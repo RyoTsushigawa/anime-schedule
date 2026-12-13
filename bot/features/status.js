@@ -15,6 +15,7 @@ import { delaysOn, loadDelays, onDelaysChange, allMoves, scheduleSyncHealth, che
 import { dailyPost, dailyShowsWithDelays, dailyAnchorShows, loadDailyPost, onDailyPostChange, dailySyncHealth, checkDailyEvery } from './site-daily.js';
 import { syncedShows, metadata, loadStatusMetadata, onStatusMetadataChange, metadataSyncHealth } from './status-sync.js';
 import { signalListener } from './site-signal.js';
+import { listenForUpdates } from './self-update.js';
 
 const TIMEZONE = process.env.TIMEZONE || 'Europe/Berlin';
 const WEEKDAYS = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
@@ -304,6 +305,7 @@ export default [{
 			}));
 			// A new session (not a resume) misses the signals sent while the bot was offline
 			ctx.client.on('shardReady', () => { loadDelays(true); loadDailyPost(true); loadStatusMetadata(true); });
+			listenForUpdates(ctx.client, channelId);
 			console.log('Listening for schedule changes in the signal channel');
 		}
 	},

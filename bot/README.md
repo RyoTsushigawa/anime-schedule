@@ -376,6 +376,12 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
 
+## v8.11: updates arrive right away
+
+When a new version is published, the release workflow posts one line as "bot-update" through the site's signal webhook (the hidden `SIGNAL_CHANNEL`, nothing new to set up). The bot then runs `auto-update.sh` at once, so an update lands within a minute or two instead of at the next timer run. The timer (`*/15` in cron) stays as the fallback. Only on Linux hosts with `auto-update.sh` and a `SIGNAL_CHANNEL`.
+
+Also: before publishing, the release now unpacks its own zip and starts the bot from it (without a token, so it only loads every file); a missing file stops the release instead of the bot.
+
 ## v8.10.1: the update zip has everything again
 
 8.9.0 to 8.10.0 never started on the host: a new file sat outside `features/`, so the update zip left it out, the bot stopped at once and `auto-update.sh` rolled back (and skips those versions for good). The file is in `features/` now, and a test checks that every file the bot imports goes into the zip.
