@@ -69,15 +69,14 @@ async function loadMe() {
   }
   watchingShows = ownEntries.map(e => e.media);
   rememberPersonalWatching(loadedFor, ownEntries);
+  // dropped and completed in one request (the completed ones feed "Bewerten" below)
+  let completed;
   try {
-    const dropped = await anilist(
-      `query ($user: String) { MediaListCollection(userName: $user, type: ANIME, status: DROPPED) {
-      lists { entries { progress status media { id } } } } }`,
-      { user: auth.name }
-    );
+    const other = (await anilist(OTHER_ENTRIES_QUERY, { user: auth.name })).MediaListCollection.lists.flatMap(l => l.entries);
     if (auth !== loadedFor) return;
-    for (const { progress, status, media } of dropped.MediaListCollection.lists.flatMap(l => l.entries))
-      if (!knownEntries.has(media.id)) knownEntries.set(media.id, { progress, status });
+    for (const { progress, status, media } of other)
+      if (status === 'DROPPED' && !knownEntries.has(media.id)) knownEntries.set(media.id, { progress, status });
+    completed = other.filter(e => e.status === 'COMPLETED');
   } catch {}
   if (!auth.scoreFormat) {
     try {
@@ -87,8 +86,11 @@ async function loadMe() {
       saveAccounts();
     } catch {}
   }
-  await loadToScore();
+  await loadToScore(completed);
 }
+const OTHER_ENTRIES_QUERY = `query ($user: String) { MediaListCollection(userName: $user, type: ANIME, status_in: [DROPPED, COMPLETED]) {
+  lists { entries { progress status score completedAt { year month day }
+    media { id siteUrl synonyms title { romaji english } coverImage { medium } } } } } }`;
 const TO_SCORE_DAYS = 60;
 let toScore = [],
   watchingShows = [];
@@ -101,7 +103,7 @@ function setScoreNav() {
     ? `${count} beendete ${count === 1 ? 'Serie' : 'Serien'} noch nicht bewertet`
     : 'Beendete Serien bewerten';
 }
-async function loadToScore() {
+async function loadToScore(prefetched) {
   if (!auth?.name) return;
   const loadedFor = auth;
   try {
@@ -121,13 +123,11 @@ async function loadToScore() {
         .sort((a, b) => b.completed - a.completed);
       return;
     }
-    const done = await anilist(
-      `query ($user: String) { MediaListCollection(userName: $user, type: ANIME, status: COMPLETED) {
-      lists { entries { progress status score completedAt { year month day }
-        media { id siteUrl synonyms title { romaji english } coverImage { medium } } } } } }`,
-      { user: auth.name }
-    );
-    const entries = done.MediaListCollection.lists.flatMap(l => l.entries);
+    const entries =
+      prefetched ||
+      (
+        await anilist(OTHER_ENTRIES_QUERY.replace('status_in: [DROPPED, COMPLETED]', 'status: COMPLETED'), { user: auth.name })
+      ).MediaListCollection.lists.flatMap(l => l.entries);
     if (auth !== loadedFor) return;
     for (const { progress, status, score, media } of entries)
       if (!knownEntries.has(media.id) || knownEntries.get(media.id).status === 'COMPLETED')
@@ -200,7 +200,16 @@ async function convertSyncScore(score, source, target) {
     ? Math.max(0.1, Math.round(value * 10) / 10)
     : Math.max(1, Math.round(value));
 }
-const entryBefore = entryNow;
+// The entry before a save (for Undo and the status) comes from the list loaded at most 30 minutes ago or
+// from this page's own last save, instead of asking AniList first: one request per tick instead of two
+const savedHere = new Set();
+async function entryBefore(mediaId) {
+  const known = knownEntries.get(mediaId);
+  const listAge = Date.now() - (listLoadedAt.get(auth?.name?.toLowerCase()) ?? -Infinity);
+  if (auth?.provider !== 'mal' && known && (savedHere.has(mediaId) || listAge < 30 * 60000))
+    return { onList: true, progress: known.progress, status: known.status, score: known.score };
+  return entryNow(mediaId);
+}
 const ON_WATCHING_LIST = ['CURRENT', 'REPEATING'];
 const pendingChanges = new Set();
 let bulkSaving = false;
@@ -311,6 +320,7 @@ async function changeNow(mediaId, vars) {
         ? await MAL.save(auth, mediaId, { ...vars, status }, true)
         : (await anilistAsMe(SAVE_PROGRESS, { mediaId, ...vars, status })).SaveMediaListEntry;
     knownEntries.set(mediaId, { progress: saved.progress, status: saved.status, score: saved.score });
+    savedHere.add(mediaId);
     notOnList.delete(mediaId);
     myProgress.set(mediaId, saved.progress);
     listChanged(mediaId, saved.progress, !!status);
