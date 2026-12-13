@@ -313,6 +313,10 @@ async function changeNow(mediaId, vars) {
     const sourceAccount = auth,
       targetAccount = syncTargetFor(auth);
     const before = await entryBefore(mediaId);
+    // the last episode ticked makes it Completed here: AniList itself doesn't while the show still counts as airing
+    const total = vars.progress !== undefined && knownEpisodes(watchingShows.find(m => m.id === mediaId) || { id: mediaId });
+    if (total && vars.progress >= total && (!vars.status || ON_WATCHING_LIST.includes(vars.status)))
+      vars = { ...vars, status: 'COMPLETED' };
     const status =
       vars.status || (vars.progress !== undefined && !ON_WATCHING_LIST.includes(before.status) ? 'CURRENT' : undefined);
     const saved =
