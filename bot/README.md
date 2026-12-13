@@ -26,6 +26,7 @@ open ports.
 | **Abwesend eintragen** (right-click or long-press a message › Apps) | Enters whoever wrote the message as away (or `spontan da`), reading simple cues like `morgen`, weekdays, `erst ab 21 Uhr`, `ab 20:30 weg` or `spontan`/`vielleicht`. Private reply with **↩ Rückgängig** and a today/tomorrow switch | Everyone |
 | **Heute raus** (button under the daily 09:00 post, sent by the bot) | Enters whoever clicks as away today, whole day. Private reply with **↩ Rückgängig**; an older day's post only says so | Everyone |
 | **Später da** / **Früher weg** (buttons next to Heute raus) | Private reply with today's show times ("ab 20:30 da" / "ab 21:00 weg"; the first show is left out, that's Heute raus). The picked time enters whoever clicks as away until / from then, with **↩ Rückgängig** | Everyone |
+| **Als Befehl übernehmen** (right-click or long-press a message › Apps) | Copies a message (e.g. a webhook's rules embed: text, colour, images, footer) into a custom command and posts it in the same channel as the bot. That post follows later edits of the command; the old one can be deleted | Manage Server |
 | **Als Schichtplan merken** (right-click or long-press a message › Apps) | Follows someone's edited work plan message live on every edit (`messageUpdate`) plus a daily 08:30 safety check. Only changes absences it entered itself | Everyone |
 | `/info user / role / server` | Information about members, roles, the server | Everyone |
 | `/tools clear / slowmode / echo` | Delete messages, set slowmode, send a message as the bot | Manage Messages |
@@ -374,6 +375,10 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - The site's own daily Schichtplan job on GitHub is gone; the bot is the one place that reads work plans. It reads them with the site job's newer text reader (a day listed without its own time takes the next time in the sentence).
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
+
+## v8.10: Als Befehl übernehmen
+
+Right-click (or long-press) a message › **Apps › Als Befehl übernehmen**, enter a name (e.g. `regeln`), and the bot saves the message as a custom command and posts it right there. Its first embed is copied with title, text, colour, both images, author and footer; embed fields go into the text. Edit it afterwards with `/customcommand embed regeln`: the bot's post changes with it (v8.9). Then delete the old webhook post. An image that was uploaded as a file to the old post has a Discord link that runs out after a while; the bot says so, replace it with a lasting link.
 
 ## v8.9.1: the small image top right
 

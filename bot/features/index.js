@@ -10,7 +10,7 @@
 //   everyMinute     (optional) runs right after the start of every minute (one shared clock)
 //   onShutdown      (optional) runs when the bot is stopped cleanly
 //   onMessageDelete / onChannelDelete (optional) cleanup hooks
-// Handlers get (interaction, { client, checkEmojis, hasMessageContent, postCustomCommand, customCommands, customMessage }).
+// Handlers get (interaction, { client, checkEmojis, hasMessageContent, postCustomCommand, rememberPost, reloadCommands, customCommands, customMessage }).
 import info from './info.js';
 import utility from './utility.js';
 import rolebuttons from './rolebuttons.js';
@@ -27,5 +27,6 @@ import absentMessage from './absent-message.js';
 import shiftPlan from './shift-plan.js';
 import settings from './settings.js';
 import weekCommands from './week-commands.js';
+import copyPost from './copy-post.js';
 
-export default [...info, ...utility, ...rolebuttons, ...tickets, ...wheel, ...post, ...schedule, ...status, ...today, ...anime, ...delay, ...absent, ...absentMessage, ...shiftPlan, ...settings, ...weekCommands];
+export default [...info, ...utility, ...rolebuttons, ...tickets, ...wheel, ...post, ...schedule, ...status, ...today, ...anime, ...delay, ...absent, ...absentMessage, ...shiftPlan, ...settings, ...weekCommands, ...copyPost];
