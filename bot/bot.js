@@ -12,7 +12,7 @@ import {
 } from './store.js';
 import features from './features/index.js';
 import { jsonStore } from './data.js';
-import { postedMessages } from './posted.js';
+import { postedMessages } from './features/posted.js';
 import { replyBriefly, replyLong, removeLater } from './reply.js';
 import { selfRoleProblem, roleChangeError } from './roles.js';
 
@@ -428,7 +428,7 @@ const client = new Client({
 });
 
 // Handed to every feature handler as its second argument.
-// /post's newest copy of each command is edited when the command changes (posted.js)
+// /post's newest copy of each command is edited when the command changes (features/posted.js)
 const posted = postedMessages(jsonStore('posted', {}), c => buildMessage(c),
 	async (channelId, messageId) => (await client.channels.fetch(channelId)).messages.fetch(messageId));
 const rememberPost = (name, message) => posted.remember(commands.find(c => c.name === name), message);

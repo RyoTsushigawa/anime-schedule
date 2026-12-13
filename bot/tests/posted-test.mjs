@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { postedMessages } from '../posted.js';
+import { postedMessages } from '../features/posted.js';
 
 const build = c => c.embed ? { embeds: [c.embed] } : { content: c.text };
 const setup = () => {
