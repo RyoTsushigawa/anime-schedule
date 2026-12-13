@@ -26,6 +26,21 @@ async function helper(h) {
     return res.ok && (await res.json().catch(() => ({}))).ok ? ['ok'] : ['error', 'antwortet mit Fehler ' + res.status];
   } catch (e) { return ['error', e?.name === 'TimeoutError' ? 'Zeitüberschreitung nach 15 s' : 'keine Verbindung']; }
 }
+// What the PC's weekly mal-check did, now daily here: the MyAnimeList helper wants a login, turns other sites away
+// and runs the version in workers/mal-helper (a deploy that didn't happen would leave an old copy answering)
+export async function malHelper(get = fetch, local = readFileSync(new URL('workers/mal-helper/index.js', ROOT), 'utf8')) {
+  const url = HealthCore.HELPERS.find(h => h.id === 'helper:mal').url + 'me';
+  const base = { group: 'helpers', name: 'MyAnimeList-Helfer: Schutz und Version' };
+  try {
+    const own = await get(url, { headers: { Origin: ORIGIN }, signal: AbortSignal.timeout(15000) });
+    const stranger = await get(url, { headers: { Origin: 'https://example.com' }, signal: AbortSignal.timeout(15000) });
+    const want = local.match(/HELPER_VERSION = '([^']+)'/)?.[1], live = own.headers.get('X-Helper-Version');
+    const wrong = [own.status !== 401 && 'fragt nicht nach einer Anmeldung (' + own.status + ')',
+      stranger.status !== 403 && 'lässt fremde Seiten zu (' + stranger.status + ')',
+      want && live !== want && `läuft in Version ${live || '?'} statt ${want}`].filter(Boolean);
+    return wrong.length ? { ...base, level: 'error', text: wrong.join(' · ') } : { ...base, level: 'ok', text: 'Anmeldung nötig, fremde Seiten abgewiesen, Version ' + want };
+  } catch (e) { return { ...base, level: 'warn', text: 'nicht geprüft: ' + (e?.name === 'TimeoutError' ? 'Zeitüberschreitung' : 'keine Verbindung') }; }
+}
 const json = file => { try { return JSON.parse(readFileSync(new URL(file, ROOT), 'utf8')); } catch { return null; } };
 
 export async function check() {
@@ -37,7 +52,7 @@ export async function check() {
   const helpers = await Promise.all(HealthCore.HELPERS.map(h => helper(h).then(([result, why]) => HealthCore.helperState(h, result, why))));
   const plan = HealthCore.planState(json(`chronicle/${HealthCore.nextSeasonKey(now)}.json`), now);
   const release = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/bot-latest`, { headers, signal: AbortSignal.timeout(20000) }).then(r => r.ok ? r.json() : null).catch(() => null);
-  return [...data, plan, ...jobs, ...helpers, HealthCore.botState(release, now)];
+  return [...data, plan, ...jobs, ...helpers, await malHelper(), HealthCore.botState(release, now)];
 }
 export function message(items) {
   const bad = items.filter(i => i.level !== 'ok');

@@ -160,6 +160,8 @@ export async function openPage(opts = {}) {
       if (url.includes('/htmlview')) return text(tabs.map(([name, gid]) => `{name: "${name}", pageUrl: "x?gid=${gid}"}`).join(' '));
       return text(opts.sheets?.csv?.[url.match(/gid=(\d+)/)?.[1]] ?? CSV);
     }
+    // the morning's saved airing times (tools/airings.mjs): opts.airingsFile, none by default
+    if (url.includes('airings.json')) return down('site') || (opts.airingsFile ? json(opts.airingsFile) : json({}, 404));
     if (url.includes('streams-de.json')) return down('streams') || down('site') || json(opts.streams || STREAMS);
     // opts.profiles: a different "Wer ist wer" list (person → accounts) instead of the real wrapped-profiles.json
     if (url.includes('wrapped-profiles.json')) return json(opts.profiles || JSON.parse(read('wrapped-profiles.json')));

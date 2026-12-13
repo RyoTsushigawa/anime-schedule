@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 for(const view of ['week','settings','delay','catchup'])test(view,async({page})=>{
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  await page.goto('/'+view+'.html');await page.evaluate(()=>document.fonts.ready);
@@ -60,4 +61,16 @@ for(const view of ['week.html','settings.html','catchup.html','boerse.html','sea
    if((dx>1&&c.width<r.width-4)||(dy>(text?1.5:1)&&c.height<r.height-4))res.push((el.id||el.className||el.textContent).toString().slice(0,40)+` (${dx.toFixed(1)}, ${dy.toFixed(1)})`);
   }return res;});
  expect(off).toEqual([]);
+});
+
+// Accessibility (axe-core, WCAG 2 A/AA): labels, names, roles, keyboard use fail the check. Contrast is only listed
+// for now: the dimmed day strip and a few muted texts sit below 4.5:1, and changing them is a design decision.
+for(const view of ['week.html','settings.html','catchup.html','delay.html','boerse.html','season-club.html','games.html','profil.html'])test('accessible: '+view,async({page})=>{
+ await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await page.addInitScript(()=>{try{localStorage.setItem('previewGroupCode','visual');}catch{}});
+ await page.goto('/'+view);await page.waitForTimeout(400);
+ const {violations}=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze();
+ const contrast=violations.filter(v=>v.id==='color-contrast').flatMap(v=>v.nodes.map(n=>n.target.join(' ')));
+ if(contrast.length)test.info().annotations.push({type:'contrast',description:contrast.length+' below 4.5:1: '+contrast.slice(0,5).join(', ')});
+ expect(violations.filter(v=>v.id!=='color-contrast').map(v=>`${v.id} (${v.impact}): ${v.nodes.slice(0,3).map(n=>n.target.join(' ')).join(', ')}`)).toEqual([]);
 });

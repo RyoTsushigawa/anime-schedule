@@ -832,11 +832,33 @@ const PLAN_QUERY = QUERY.replace('$to: Int)', '$to: Int, $ids: [Int])').replace(
   'sort: TIME)',
   'mediaId_in: $ids, sort: TIME)'
 );
+// The Guckplan shows' airing times, saved each morning (tools/airings.mjs): read from the site, so AniList is
+// asked only for what the file lacks (personal shows, weeks outside it). Older than a day and a half: not used.
+let sharedAiringsFile;
+const sharedAirings = () =>
+  (sharedAiringsFile ??= fetch('airings.json')
+    .then(r => (r.ok ? r.json() : null))
+    .then(f => (f && Date.now() - f.generated < 36 * 3600000 && Array.isArray(f.airings) ? f : null))
+    .catch(() => null));
 async function downloadAirings(start, ids) {
   const end = new Date(start);
   end.setDate(end.getDate() + 7);
   const from = Math.floor(start / 1000) - 1;
   const to = Math.floor(end / 1000);
+  const shared = ids && (await sharedAirings());
+  if (shared && from >= shared.from && to <= shared.to) {
+    const wanted = new Set(ids),
+      known = new Set(shared.ids);
+    const items = shared.airings
+      .filter(([id, at]) => wanted.has(id) && at > from && at < to && shared.media[id])
+      .map(([id, airingAt, episode]) => ({ airingAt, episode, media: structuredClone(shared.media[id]) }));
+    const rest = ids.filter(id => !known.has(id));
+    if (rest.length) items.push(...(await askAniListAirings(from, to, rest)));
+    return items.sort((a, b) => a.airingAt - b.airingAt);
+  }
+  return askAniListAirings(from, to, ids);
+}
+async function askAniListAirings(from, to, ids) {
   const items = [];
   for (let page = 1; ; page++) {
     const data = await anilist(ids ? PLAN_QUERY : QUERY, { page, from, to, ...(ids && { ids }) }, undefined, {
