@@ -30,3 +30,14 @@ test('dropped and completed entries arrive in one request', async () => {
     assert.equal(p.run('knownEntries.get(4)?.status'), 'DROPPED');
   } finally { p.close(); }
 });
+
+test('the last episode ticked saves the show as Completed, also while AniList still lists it as airing', async () => {
+  const p = await openPage({ storage: auth, list: { 1: { status: 'CURRENT', progress: 11 } } });
+  try {
+    await p.run('changeNow(1, { progress: 12 })');
+    const save = p.calls.filter(c => c.query.includes('SaveMediaListEntry')).at(-1);
+    assert.equal(save.variables.status, 'COMPLETED');
+    await p.run('changeNow(2, { progress: 3 })');
+    assert.equal(p.calls.filter(c => c.query.includes('SaveMediaListEntry')).at(-1).variables.status, 'CURRENT', 'not the last one: stays Watching');
+  } finally { p.close(); }
+});
