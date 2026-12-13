@@ -1,0 +1,15 @@
+# The MyAnimeList login helper (README "MyAnimeList accounts"): OAuth and the MAL list calls, so MAL
+# credentials stay off GitHub. Its secrets (MAL_CLIENT_ID, MAL_CLIENT_SECRET) are set on Cloudflare only; a
+# deploy keeps them. Taken from the live Worker on 13 Dec 2026 (helper version 2).
+name = "anime-schedule-mal"
+main = "index.js"
+compatibility_date = "2026-10-29"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "2f426216c8a544f68bcd2c7514dfce2c"
+
+[observability.logs]
+enabled = true
+invocation_logs = true

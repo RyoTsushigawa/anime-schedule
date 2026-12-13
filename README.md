@@ -31,7 +31,7 @@ part, so this section says what runs where and what is still open. Keep it up to
   not a source to publish from.
 - Some tools exist only on the PC (marked **PC only** under "Files"). The Cloudflare helpers are GitHub only:
   the delays helper's code lives in `workers/schedule-delays/` since 9 Dec (v23); its PC copy (`delays-worker.js`),
-  download (`fetch-helper`, task "Helfer herunterladen") and weekly `delay-check.mjs` are retired. Nobody working from GitHub alone has seen the PC tools: what this README
+  download (`fetch-helper`, task "Helfer herunterladen") and weekly `delay-check.mjs` are retired. The MyAnimeList helper (`anime-schedule-mal`) lives in `workers/mal-helper/` since 13 Dec (taken from the live Worker, version 2) and deploys with `mal-helper-deploy.yml`. Nobody working from GitHub alone has seen the PC tools: what this README
   says about them comes from earlier sessions and was not re-checked on 10 Nov.
 - The `CACHE` name in `sw.js` decides when visitors are offered the new version. It raises itself after
   page files change on `main` (`cache-version.yml`); nobody has to edit it by hand any more.
@@ -219,6 +219,7 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 | `wrapped.*`, `wrapped-profiles.json` | Anime Wrapped |
 | `scout.html`, `scout.mjs`, `scout.css`, `scout-core.mjs`, `scout-groups.json`, `scout-data.json`, `tools/scout-fetch.mjs` | Gegner-Scout, only in the Mehr menu while Rei's AniList account is connected: handball match reports (nuLiga, HVBerlin) read without a library and written up as text (scorers, line-up, penalties, course of the game). `scout-data.yml` fetches the groups in `scout-groups.json` every morning into `scout-data.json` (started by the Cloudflare helper's morning signal, GitHub's own schedule as fallback; a failure is reported in the logs channel) (games without a report, postponed or scored at the table are kept as such); PDFs added on the page stay in that browser. A new season or league: add a line to `scout-groups.json` (championship and group number from the nuLiga address) |
 | `streams-de.json` | Where each Guckplan show streams in Germany (from LiveChart) |
+| `airings.json`, `tools/airings.mjs` | The Guckplan shows' AniList airing times from two weeks back to four ahead, saved by the Morgenlauf; the Plan reads them instead of asking AniList (only personal shows and other weeks are asked; a file older than 36 hours is ignored) |
 | `seasons.json`, `fallback-links.json` | Season index and the alternative show links (daily GitHub run) |
 | `nicknames.json` | Short show names for the Discord message (written from the Discord dialog) |
 | `daily-post.json` | Today's Discord post (date, message id, text), written by the daily run so a later change can edit it |
@@ -227,7 +228,7 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 | `tools/livechart-pages.mjs`, `tools/season-window.mjs`, `tools/fallback-links.mjs`, `tools/check-sources.mjs` | Reading LiveChart's pages; which seasons are read (the current one, the next one in the last month); the alternative show links; the AniWorld check |
 | `tools/publish.mjs` | **PC only.** Runs the tests and the secret guard, then uploads the changed files to GitHub |
 | `tools/secret-scan.mjs` | **PC only.** The secret guard: stops a publish or a bot zip that contains a GitHub key, Discord webhook address or bot token |
-| `tools/mal-check.mjs` | **PC only.** Weekly, read-only: the MyAnimeList helper answers, asks for a login, turns strangers away and is the current version |
+| `tools/mal-check.mjs` | **PC only, retired 13 Dec.** Its checks (the MyAnimeList helper answers, asks for a login, turns strangers away, runs the version in `workers/mal-helper/`) run daily in the Wartung check (`tools/health-check.mjs`) |
 | `tools/key-check.mjs` | **PC only.** Weekly, read-only: warns three weeks before the publish key (`tools/github-token.txt`) runs out |
 | `tools/weekly-alert.mjs` | **PC only.** End of the weekly run: anything that needs a look goes to the bot test channel through the webhook in `tools/alert-webhook.txt` (this PC only; `--test` sends one test line) |
 | `tools/site-health.mjs` | The website check on GitHub, daily in the Wartung check (`health-check.yml`), read-only: every live page has the same security rule as in the repo and loads scripts only from the site itself, no key is in the repo, GitHub Pages shows the newest version. A problem sends a warning to the logs channel. It replaced the PC's `tools/live-check.mjs`, whose own lists went out of date. Since 27 Nov the PC's `tools/weekly-run.mjs` no longer runs `live-check.mjs` (the file is still on the PC, unused) |

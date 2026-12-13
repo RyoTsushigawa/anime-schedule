@@ -428,3 +428,47 @@ test('a 2-cour show counts in both seasons, like a split one: only Überraschung
   assert.deepEqual([...chars('char:MAIN')], ['Hero (Show)', 'Heroine (Show)']);
   assert.equal(chars('char').length, 3, 'Bester Bösewicht: every character');
 });
+
+test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until the end of January and sends its own ballot', async t => {
+  const dom = new JSDOM(read('awards.html'), { url: 'https://schedule.example/awards.html', runScripts: 'outside-only' });
+  const { window } = dom;
+  t.after(() => window.close());
+  const { document } = window;
+  const byId = id => document.getElementById(id);
+  let sent = null;
+  window.fetch = async (url, options = {}) => {
+    const u = new URL(url, 'https://schedule.example/');
+    const reply = data => ({ ok: true, status: 200, json: async () => data });
+    if (u.host !== 'votes.test') return { ok: false, status: 404, json: async () => ({}) };
+    if (u.pathname === '/awards') return reply({ season: u.searchParams.get('season'), revealed: false, voters: [], closesAt: '2027-01-31T23:00:00.000Z', closed: false });
+    if (u.pathname === '/awards/ceddl') return reply({ candidates: [] });
+    if (u.pathname === '/awards/ballot') { sent = JSON.parse(options.body); return reply({ ok: true }); }
+    throw Error('unexpected ' + url);
+  };
+  window.eval(`
+    const $ = id => document.getElementById(id);
+    const SHEET_ID = 'test-sheet';
+    const norm = value => value.toLowerCase();
+    const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
+    const guckplanTabs = async () => ['Winter', 'Frühling', 'Sommer', 'Herbst'].map((s, i) => ({ gid: String(i + 1), name: 'Guckplan ' + s + ' 2026' }));
+    const tabFor = tabs => tabs[3];
+    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
+    const loadPlan = async tab => ({ people: ['Rei'], shows: [{ romaji: 'Show ' + tab.gid, english: 'Show ' + tab.gid + ' EN' }] });
+    const memberHeaders = (own = {}) => own;
+    ${read('awards.js')}
+  `);
+  const tick = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); };
+  await tick();
+  const season = byId('awardsSeason');
+  assert.ok([...season.options].some(o => o.textContent === 'Jahr 2026'), 'the year is offered');
+  season.value = 'year:2026'; season.dispatchEvent(new window.Event('change')); await tick();
+  assert.equal(document.querySelector('h1').textContent, 'Jahres-Anime-Awards');
+  assert.match(byId('awardsGroup').textContent, /Abstimmen bis So\., 31\. Jan\./);
+  assert.deepEqual([...byId('awardsList-show').options].map(o => o.value).sort(), ['Show 1 EN', 'Show 2 EN', 'Show 3 EN', 'Show 4 EN'], 'every season of the year');
+  const best = byId('awardsBallot').querySelector('[data-category="best"] .awards-place :is(input, select)');
+  best.value = 'Show 2 EN'; best.dispatchEvent(new window.Event('change'));
+  assert.equal(byId('awardsSubmit').disabled, false);
+  byId('awardsSubmit').click(); await tick();
+  assert.equal(sent.season, 'Jahr 2026');
+  assert.deepEqual(sent.picks, { best: ['Show 2 EN'] });
+});

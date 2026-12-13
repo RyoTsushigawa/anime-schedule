@@ -102,6 +102,14 @@ jobs:
           git add streams-de.json seasons.json fallback-links.json
           git diff --cached --quiet || git commit -qm "Daily LiveChart status"
 
+      - id: airings
+        name: The Guckplan shows' airing times for the Plan (instead of every visitor asking AniList)
+        continue-on-error: true
+        run: |
+          node tools/airings.mjs
+          git add airings.json
+          git diff --cached --quiet || git commit -qm "Airing times"
+
       - id: save
         name: Save everything (one push)
         run: |
@@ -114,7 +122,7 @@ jobs:
           done
 
       - name: Say which part failed
-        if: ${{ always() && (steps.scout.outcome == 'failure' || steps.sheet.outcome == 'failure' || steps.boerse.outcome == 'failure' || steps.live.outcome == 'failure' || failure()) }}
+        if: ${{ always() && (steps.scout.outcome == 'failure' || steps.sheet.outcome == 'failure' || steps.boerse.outcome == 'failure' || steps.live.outcome == 'failure' || steps.airings.outcome == 'failure' || failure()) }}
         env:
           DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -123,6 +131,7 @@ jobs:
             ${{ steps.scout.outcome == 'failure' && 'Spielberichte von nuLiga,' || '' }}
             ${{ steps.boerse.outcome == 'failure' && 'Börsenkurse,' || '' }}
             ${{ steps.live.outcome == 'failure' && 'LiveChart-Status,' || '' }}
+            ${{ steps.airings.outcome == 'failure' && 'Sendezeiten,' || '' }}
             ${{ steps.save.outcome == 'failure' && 'Speichern,' || '' }}
         run: |
           parts=$(echo "$FAILED" | tr -s ' ' | sed 's/^ //; s/,\s*$//; s/,\([^ ]\)/, \1/g')
