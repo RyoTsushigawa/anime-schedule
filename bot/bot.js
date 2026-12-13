@@ -132,7 +132,8 @@ const embedModal = (name, embed) => ({
 		textInput('title', 'Title', 1, 256, 'Optional', embed?.title),
 		textInput('description', 'Description', 2, 4000, 'Supports **bold**, links, mentions...', embed?.description),
 		textInput('color', 'Colour (hex)', 1, 7, '#dbad11', embed?.color && '#' + embed.color),
-		textInput('image', 'Image link', 1, 500, 'https://...', embed?.image),
+		// two lines in one field (a modal holds only five): the big image, then the small one top right
+		textInput('image', 'Images: big one, 2nd line small top right', 2, 1000, 'https://... (a GIF needs its direct .gif link)\nhttps://... (optional, top right)', (embed?.image || embed?.thumbnail) && [embed.image || '', embed.thumbnail || ''].join('\n')),
 		textInput('footer', 'Footer', 1, 1000, 'Small text at the bottom', embed?.footer?.text)
 	]
 });
@@ -221,19 +222,20 @@ async function handleEmbedSubmit(interaction) {
 	const name = interaction.customId.slice('cc-embed:'.length);
 	const existing = readCommands().find(c => c.name === name);
 	const get = id => interaction.fields.getTextInputValue(id).trim();
-	const [title, description, color, image, footer] = ['title', 'description', 'color', 'image', 'footer'].map(get);
+	const [title, description, color, footer] = ['title', 'description', 'color', 'footer'].map(get);
+	const [image = '', thumbnail = ''] = interaction.fields.getTextInputValue('image').split('\n').map(l => l.trim());
 
 	if (color && !/^#?[0-9a-f]{6}$/i.test(color)) return interaction.reply(ephemeral(`"${color}" isn't a colour. Use a hex code like #dbad11.`));
-	if (image && !/^https?:\/\/\S+$/.test(image)) return interaction.reply(ephemeral('The image has to be a link starting with https://'));
+	if ([image, thumbnail].some(l => l && !/^https?:\/\/\S+$/.test(l))) return interaction.reply(ephemeral('Each image has to be a link starting with https://, one per line.'));
 
-	// All fields empty removes the embed. Author, thumbnail and footer icon (only settable
-	// in commands.json) are kept.
-	const embed = [title, description, image, footer].some(Boolean) ? {
+	// All fields empty removes the embed. Author and footer icon (only settable in commands.json) are kept.
+	const embed = [title, description, image, thumbnail, footer].some(Boolean) ? {
 		...existing?.embed,
 		title: title || undefined,
 		description: description || undefined,
 		color: color ? color.replace('#', '').toLowerCase() : undefined,
 		image: image || undefined,
+		thumbnail: thumbnail || undefined,
 		footer: footer ? { ...existing?.embed?.footer, text: footer } : undefined
 	} : null;
 

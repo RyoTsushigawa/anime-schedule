@@ -375,6 +375,10 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
 
+## v8.9.1: the small image top right
+
+The embed form's image field takes two lines: the big image, then the small one top right (the thumbnail, before only in `commands.json`). Both can be GIFs: use the direct `.gif` link (on Tenor or Giphy: right-click the GIF › copy image address), since a link to the GIF's page doesn't show inside an embed. The footer is the form's last field.
+
 ## v8.9: posted messages stay editable
 
 `/post` remembers the newest message it posted for each custom command in each channel (in `posted.json`). Change the command later (`/customcommand edit` or `embed`, the web editor, or `commands.json` by hand, e.g. for a thumbnail) and the bot edits those messages within seconds, so a rules post can be kept up to date without a webhook or a new post. Delete the message by hand and the bot forgets it; posting it again in the same channel makes the new copy the one kept up to date.
