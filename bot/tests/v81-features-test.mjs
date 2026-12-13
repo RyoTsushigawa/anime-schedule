@@ -247,6 +247,10 @@ test('formatRestartNotice shows versions and flags updates vs rollbacks', () => 
     /Bot updated.*v8\.0\.0.*v8\.1\.0/
   );
   assert.match(
+    formatRestartNotice({ firstStart: false, codeChanged: true, unexpectedStop: false, prevPkg: '8.12.0', nextPkg: '8.12.1', bySignal: true }),
+    /Bot updated.*v8\.12\.1.*and restarted right after the release$/
+  );
+  assert.match(
     formatRestartNotice({ firstStart: false, codeChanged: true, unexpectedStop: false, prevPkg: '8.1.0', nextPkg: '8.0.0' }),
     /Bot rolled back.*v8\.1\.0.*v8\.0\.0/
   );

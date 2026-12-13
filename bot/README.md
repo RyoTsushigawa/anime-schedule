@@ -376,6 +376,10 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
 
+## v8.12.1: the restart notice tells a signalled update
+
+An update that came by the release signal (v8.11) says so: "Bot updated (…) and restarted right after the release". Without that ending it came by the timer, so the signal didn't arrive (check `SIGNAL_CHANNEL`). Also: `package-lock.json` carries the bot's version again (it still said 8.1.0).
+
 ## v8.12: one edit command
 
 `/customcommand embed` is gone: `/customcommand edit` opens the embed form when the command has an embed, else the message form. The option `part` opens the other one (the reactions of an embed command, or a first embed for a text command; with `part: Embed` a new name creates an embed command, as `embed` did).

@@ -3,11 +3,12 @@
 // updated, restarted normally, or came back after an unexpected stop.
 import { ApplicationCommandOptionType as Opt, PermissionFlagsBits as Perm, ChannelType, MessageFlags } from 'discord.js';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, rmSync } from 'node:fs';
 import { jsonStore } from '../data.js';
 import { replyBriefly } from '../reply.js';
 import { group } from './group.js';
 import settingsCheck from './settings-check.js';
+import { SIGNAL_MARK } from './self-update.js';
 
 // guilds: { "<guildId>": { noticeChannelId, enabled } } – the channel is kept while notices are off
 // running: true while the bot runs; still true at startup means it didn't shut down cleanly.
@@ -33,14 +34,14 @@ export function compareVersions(a, b) {
 	return 0;
 }
 
-export function formatRestartNotice({ firstStart, codeChanged, unexpectedStop, prevPkg, nextPkg }) {
+export function formatRestartNotice({ firstStart, codeChanged, unexpectedStop, prevPkg, nextPkg, bySignal }) {
 	const tag = nextPkg ? ` (\`v${nextPkg}\`)` : '';
 	if (firstStart) return `✅ **Bot started**${tag}`;
 	if (codeChanged) {
 		if (prevPkg && nextPkg && prevPkg !== nextPkg) {
 			return compareVersions(nextPkg, prevPkg) < 0
 				? `⏪ **Bot rolled back** (\`v${prevPkg}\` → \`v${nextPkg}\`) and restarted`
-				: `🆕 **Bot updated** (\`v${prevPkg}\` → \`v${nextPkg}\`) and restarted`;
+				: `🆕 **Bot updated** (\`v${prevPkg}\` → \`v${nextPkg}\`) and restarted${bySignal ? ' right after the release' : ''}`;
 		}
 		return `🆕 **Bot updated**${tag} and restarted`;
 	}
@@ -55,6 +56,16 @@ function codeVersion() {
 	const hash = createHash('sha1');
 	for (const file of files) { try { hash.update(file).update(readFileSync(new URL(file, root))); } catch {} }
 	return hash.digest('hex').slice(0, 12);
+}
+
+// The update signal (self-update.js) came within the last 15 minutes: the update didn't wait for the timer.
+// Read once at start and removed, so a later restart doesn't claim it.
+function signalledLately() {
+	try {
+		const at = Date.parse(readFileSync(SIGNAL_MARK, 'utf8'));
+		rmSync(SIGNAL_MARK, { force: true });
+		return Date.now() - at < 15 * 60_000;
+	} catch { return false; }
 }
 
 const restartNotice = {
@@ -102,7 +113,8 @@ export default [{
 			codeChanged: !firstStart && (store.data.version !== version || (pkgVersion && store.data.pkgVersion && store.data.pkgVersion !== pkgVersion)),
 			unexpectedStop: store.data.running,
 			prevPkg: store.data.pkgVersion,
-			nextPkg: pkgVersion
+			nextPkg: pkgVersion,
+			bySignal: signalledLately()
 		});
 		store.data.version = version;
 		if (pkgVersion) store.data.pkgVersion = pkgVersion;
