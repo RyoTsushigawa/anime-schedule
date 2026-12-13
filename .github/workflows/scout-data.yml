@@ -45,7 +45,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned
         with:
           node-version: 22
-      - run: node tools/scout-fetch.mjs
+      - id: fetch
+        run: node tools/scout-fetch.mjs
       - name: Find extra team appearances across configured nuLiga leagues
         continue-on-error: true # Never block the main Scout refresh if a secondary league is unavailable
         run: node tools/scout-cross-fetch.mjs
@@ -56,16 +57,20 @@ jobs:
           git add scout-data.json scout-cross-data.json
           git diff --cached --quiet && exit 0
           git commit -m "Gegner-Scout: new match reports"
-          # the schedule's own jobs may have pushed meanwhile; put this commit on top
-          git pull --rebase --autostash origin main
-          git push
-      - name: Say that the reports could not be fetched
+          # the schedule's own jobs may push at the same moment: on top again, up to three times
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash origin main && git push && break
+            [ $attempt = 3 ] && exit 1
+            sleep $((attempt * 10))
+          done
+      - name: Say that the reports could not be fetched or saved
         if: ${{ failure() }}
         env:
+          WHAT: ${{ steps.fetch.outcome == 'failure' && 'Spielberichte von nuLiga konnten nicht geladen werden' || 'die Spielberichte konnten nicht gespeichert werden' }}
           DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           [ -n "$DISCORD_WEBHOOK_LOGS" ] || exit 0
           curl -sS -o /dev/null -H 'Content-Type: application/json' \
-            -d "{\"content\":\"<@255387990136848385> 🟡 Gegner-Scout: Spielberichte von nuLiga konnten nicht geladen werden. Die Seite zeigt den letzten Stand. (<$RUN_URL>)\",\"allowed_mentions\":{\"users\":[\"255387990136848385\"]}}" \
+            -d "{\"content\":\"<@255387990136848385> 🟡 Gegner-Scout: $WHAT. Die Seite zeigt den letzten Stand. (<$RUN_URL>)\",\"allowed_mentions\":{\"users\":[\"255387990136848385\"]}}" \
             "$DISCORD_WEBHOOK_LOGS"
