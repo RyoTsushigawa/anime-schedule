@@ -41,3 +41,13 @@ test('the last episode ticked saves the show as Completed, also while AniList st
     assert.equal(p.calls.filter(c => c.query.includes('SaveMediaListEntry')).at(-1).variables.status, 'CURRENT', 'not the last one: stays Watching');
   } finally { p.close(); }
 });
+
+test('the finale our plan knows completes the show even when AniList has no episode count', async () => {
+  const p = await openPage({ storage: auth, list: { 1: { status: 'CURRENT', progress: 9 } } });
+  try {
+    p.run('watchingShows.find(m => m.id === 1).episodes = null; streamsDe = { ...streamsDe, status: { ...streamsDe?.status, 1: { airingStatus: { episodes: 10 } } } }');
+    assert.equal(p.run('knownEpisodes({ id: 1 })'), 10, 'the plan would tag episode 10 as Finale');
+    await p.run('changeNow(1, { progress: 10 })');
+    assert.equal(p.calls.filter(c => c.query.includes('SaveMediaListEntry')).at(-1).variables.status, 'COMPLETED');
+  } finally { p.close(); }
+});
