@@ -10,6 +10,8 @@ const SEASON_TAB = /^(Winter|Frühling|Sommer|Herbst) (20\d{2})$/i;
 const DEFAULT_ORIGIN='https://ryotsushigawa.github.io';
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers}});
 const str=v=>typeof v==='string'?v.trim():'';
+// light novel titles run past 230 characters
+const TITLE_MAX=400;
 const fail=(status,error)=>{throw Object.assign(new Error(error),{status});};
 function originHeaders(origin,env){
  const allowed=String(env.SITE_ORIGIN||DEFAULT_ORIGIN).split(',').map(s=>s.trim()).filter(Boolean);
@@ -130,7 +132,7 @@ export function dropCell(rows,body,column){
  const title=str(body.title),expected=str(body.expected),sourceTitle=str(body.sourceTitle);
  const alternate=!!sourceTitle;
  const ordinary=['Ja','Vielleicht','Wenn Belly dabei ist','Allein','Nein'];
- if(!title||title.length>250||!expected||expected.length>250||sourceTitle.length>250||
+ if(!title||title.length>TITLE_MAX||!expected||expected.length>TITLE_MAX||sourceTitle.length>TITLE_MAX||
     (alternate?(ordinary.includes(expected)||/^(default|nein|ja|vielleicht|allein|wenn belly)/i.test(expected)||sourceTitle===title):!ordinary.includes(expected)))fail(400,'Nicht eindeutige Auswahl: bitte im Guckplan prüfen.');
  const headers=rows.map((r,i)=>({r,i})).filter(({r})=>r.some(v=>str(v)==='Anime Titel')&&r.some(v=>str(v)==='Uhrzeit'));
  if(headers.length!==1)fail(409,'Guckplan-Spalten nicht eindeutig.');
@@ -439,7 +441,7 @@ async function plannerCreateTab(body,request,env){
 }
 async function saveVote(body,env){
  const gid=str(body.gid),title=str(body.title),person=str(body.person),choice=str(body.choice);
- if(!/^\d{1,12}$/.test(gid)||!title||title.length>250||!person||person.length>100||
+ if(!/^\d{1,12}$/.test(gid)||!title||title.length>TITLE_MAX||!person||person.length>100||
     !OPTIONS.includes(choice)||!['string','undefined'].includes(typeof body.expected))
   fail(400,'Ungültige Abstimmung.');
  if(title.toLowerCase()==='amount')fail(403,'Die Summenzeile ist keine Anime-Abstimmung.');
@@ -828,7 +830,7 @@ async function awardsGet(url,env){
   ...(customCategories.length&&{customCategories}),
   ...(revealed&&{ballots:ballots.map(b=>({person:b.person,picks:b.picks,...(b.skipped?.length&&{skipped:b.skipped})}))})};
 }
-const awardTitle=v=>{const t=str(v);if(t.length>200||/[<>]/.test(t))fail(400,'Ungültiger Anime-Titel.');return t;};
+const awardTitle=v=>{const t=str(v);if(t.length>TITLE_MAX||/[<>]/.test(t))fail(400,'Ungültiger Anime-Titel.');return t;};
 async function awardsBallot(body,env,request){
  const season=awardSeason(body.season),person=await verifiedPerson(request,env,body.person);
  const custom=await customAwardsList(env,season);
@@ -839,8 +841,8 @@ async function awardsBallot(body,env,request){
   if(!allowed.has(category))fail(400,'Unbekannte Kategorie.');
   // 12, 10 and 8 points: up to three different picks in order (an empty place stays empty)
   // picks are only ever shown as text (escaped), so a song like "Love <3" may stay; only the length is limited
-  // (a character or a couple carries its show's title, and light novel titles run long)
-  const list=(Array.isArray(value)?value:[value]).map(v=>{const t=str(v);if(t.length>600)fail(400,'Zu langer Titel: '+t.slice(0,60)+'…');return t;});
+  // (a character carries its show's title, a couple two of them; the same 1000 as in awards.js)
+  const list=(Array.isArray(value)?value:[value]).map(v=>{const t=str(v);if(t.length>1000)fail(400,'Zu langer Titel: '+t.slice(0,60)+'…');return t;});
   if(list.length>AWARD_PLACES)fail(400,'Höchstens drei Plätze pro Kategorie.');
   const set=list.filter(Boolean);
   if(new Set(set).size!==set.length)fail(400,'Ein Anime kann pro Kategorie nur einmal Punkte bekommen.');
@@ -1530,7 +1532,7 @@ async function reportAdd(body,env){
  const anilistId=Number(body.anilistId);
  if(!Number.isSafeInteger(anilistId)||anilistId<=0)fail(400,'Ungültige Serie.');
  const report={id:crypto.randomUUID().slice(0,12),at:new Date().toISOString(),status:'pending',anilistId,
-  title:shortText(body.title,200,'Titel'),service:shortText(body.service,40,'Dienst'),url:httpsUrl(body.url)};
+  title:shortText(body.title,TITLE_MAX,'Titel'),service:shortText(body.service,40,'Dienst'),url:httpsUrl(body.url)};
  if(!report.title||!report.service||!report.url)fail(400,'Serie, Dienst und Link angeben.');
  const suggestion=httpsUrl(body.suggestion),note=shortText(body.note,300,'Notiz');
  if(suggestion)report.suggestion=suggestion;if(note)report.note=note;
@@ -1688,7 +1690,7 @@ async function troddlSave(body,env,request,now,remove){
  const record=await troddlRecord(env,person),reviews=(record.reviews||[]).filter(r=>r.mediaId!==mediaId);
  if(remove){await awardsStore(env).put('troddl:'+person,JSON.stringify({...record,reviews}));return {ok:true};}
  if(!record.pen)fail(400,'Leg zuerst deinen Kritiker-Namen fest.');
- const score=Number(body.score),text=typeof body.text==='string'?body.text.trim():'',title=str(body.title).slice(0,200),season=str(body.season).slice(0,30);
+ const score=Number(body.score),text=typeof body.text==='string'?body.text.trim():'',title=str(body.title).slice(0,TITLE_MAX),season=str(body.season).slice(0,30);
  if(!Number.isInteger(score)||score<0||score>100)fail(400,'Die Wertung ist eine ganze Zahl von 0 bis 100.');
  if(text.length<REVIEW_MIN)fail(400,'Eine richtige Review hat mindestens '+REVIEW_MIN+' Zeichen.');
  if(text.length>REVIEW_MAX)fail(400,'Höchstens '+REVIEW_MAX+' Zeichen.');

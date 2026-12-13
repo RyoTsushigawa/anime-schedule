@@ -323,7 +323,7 @@ function renderBallot() {
           inputs.forEach(i => { i.classList.toggle('bad', !!bad); i.title = bad; i.setAttribute('aria-invalid', !!bad); });
           row.classList.toggle('bad', !!bad); note.textContent = bad; note.hidden = !bad;
         };
-        const problem = value => !valid(kind, value) ? 'Nicht in der Auswahl' : value && (ballot[id] || []).some((v, i) => i !== place && v === value) ? 'Schon auf einem anderen Platz' : '';
+        const problem = value => value.length > 1000 ? 'Zu lang (höchstens 1000 Zeichen)' : !valid(kind, value) ? 'Nicht in der Auswahl' : value && (ballot[id] || []).some((v, i) => i !== place && v === value) ? 'Schon auf einem anderen Platz' : '';
         const update = () => {
           const value = kind === 'couple' ? (inputs.every(i => i.value.trim()) ? inputs.map(i => i.value.trim()).sort((a, b) => a.localeCompare(b, 'de')).join(' × ') : '') : inputs[0].value.trim();
           const bad = problem(value);
