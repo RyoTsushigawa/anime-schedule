@@ -22,7 +22,8 @@
    "Sophie"
   ],
   "hiddenPeople": [
-   "Maria"
+   "Maria",
+   "Sophie"
   ],
   "shows": [
    {
@@ -177,6 +178,48 @@
      "Default",
      "Vielleicht",
      "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Neko to Ryuu 2nd Season",
+    "alt": "The Cat and the Dragon Season 2",
+    "start": "2027-01-02",
+    "weekday": "sa",
+    "time": "13:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Yuukyuu no Gusha Asley no, Kenja no Susume",
+    "alt": "The Eternal Fool's Words of Wisdom: A Pawsitively Fantastic Adventure",
+    "start": "2027-01-03",
+    "weekday": "so",
+    "time": "14:00",
+    "platform": "C",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Wenn Belly dabei ist",
      "Default",
      "Default",
      "Default",
@@ -746,51 +789,10 @@
     ]
    },
    {
-    "title": "Yuukyuu no Gusha Asley no, Kenja no Susume",
-    "alt": "The Eternal Fool's Words of Wisdom: A Pawsitively Fantastic Adventure",
-    "start": "2027-01-09",
-    "weekday": "sa",
-    "time": "14:00",
-    "platform": "C",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Wenn Belly dabei ist",
-     "Wenn Belly dabei ist",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
     "title": "MURCIÉLAGO",
     "start": "2027-01-09",
     "weekday": "sa",
     "time": "14:30",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Vielleicht",
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Kizuguchi to Houtai",
-    "alt": "Wound & Bandage",
-    "start": "2027-01-09",
-    "weekday": "sa",
-    "time": "15:00",
     "e": [
      "Default",
      "Default",
@@ -946,6 +948,45 @@
     ]
    },
    {
+    "title": "ARCANADEA",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "17:30",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kizuguchi to Houtai",
+    "alt": "Wound & Bandage",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "18:00",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Game Sekai Tensei \"Dankatsu\": Gamer wa \"Dungeon Shuukatsu no Susume\" wo \"Hajime kara\" Play suru",
     "alt": "Reincarnation in the Game World Dankatsu: Game Addict Plays \"Encouragement for Job Hunting in Dungeons\" from a \"New Game\"",
     "start": "2027-01-09",
@@ -1037,6 +1078,25 @@
      "Default",
      "Nein",
      "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
+    "title": "Ore to Yu nii!",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "time": "14:00",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Vielleicht",
      "Default",
      "Default",
      "Default",
@@ -1146,6 +1206,26 @@
     ]
    },
    {
+    "title": "Isekai de Cheat Skill wo Te ni Shita Ore wa, Genjitsu Sekai wo mo Musou Suru ~Level Up wa Jinsei wo Kaeta~ 2nd Season",
+    "alt": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too Season 2",
+    "start": "2027-01-11",
+    "weekday": "mo",
+    "time": "16:30",
+    "e": [
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Demons",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Giant Ojou-sama",
     "alt": "GIANT OJOSAMA",
     "start": "2027-01-11",
@@ -1225,23 +1305,6 @@
     ]
    },
    {
-    "title": "Isekai de Cheat Skill wo Te ni Shita Ore wa, Genjitsu Sekai wo mo Musou Suru ~Level Up wa Jinsei wo Kaeta~ 2nd Season",
-    "alt": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too Season 2",
-    "e": [
-     "Nein",
-     "Default",
-     "Default",
-     "Default",
-     "Ja",
-     "Demons",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
     "title": "Isshiki-san wa Koi wo Shiritai.",
     "alt": "Isshiki-san Wants to Know About Love",
     "e": [
@@ -1310,38 +1373,6 @@
     ]
    },
    {
-    "title": "ARCANADEA",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Nein",
-     "Nein",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Ore to Yu nii!",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Nein",
-     "Vielleicht",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
     "title": "Everyday Host (Sequel)",
     "alt": "Everyday HOST CLUB (Sequel)",
     "e": [
@@ -1366,24 +1397,6 @@
      "Default",
      "Default",
      "Nein",
-     "Nein",
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Neko to Ryuu 2nd Season",
-    "alt": "The Cat and the Dragon Season 2",
-    "platform": "C",
-    "e": [
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Ja",
      "Nein",
      "Default",
      "Default",
