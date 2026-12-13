@@ -1,4 +1,4 @@
-// Links back (data-return: the Plan ↔ Hub, Museum and Season Club → Hub or Plan): when they lead to the page you
+// Links back (data-return: Museum, Season Club and the other pages → the Plan): when they lead to the page you
 // just came from, the browser steps back instead of loading that page again, so it is there at once and as you left
 // it (scroll position, view, open sections). Otherwise, or with a modifier key (new tab), the link works as usual.
 // Only when the entry just before this one is that page: a jump inside the page (Troddl's #m=… after publishing a

@@ -6,7 +6,7 @@ const HealthCore = createRequire(import.meta.url)('../health-core.js');
 const H = 3600000, NOW = Date.parse('2026-11-26T15:00:00Z');
 const at = hoursAgo => new Date(NOW - hoursAgo * H).toISOString();
 const run = (hoursAgo, conclusion, extra = {}) => ({ id: Math.round(hoursAgo * 10), created_at: at(hoursAgo), updated_at: at(hoursAgo), status: conclusion ? 'completed' : 'in_progress', conclusion, html_url: 'https://github.com/x/runs/' + hoursAgo, run_attempt: 1, ...extra });
-const daily = HealthCore.JOBS.find(j => j.file === 'sheet-backup.yml'), weekly = HealthCore.JOBS.find(j => j.file === 'season-livechart-refresh.yml');
+const daily = HealthCore.JOBS.find(j => j.file === 'morning.yml'), weekly = HealthCore.JOBS.find(j => j.file === 'season-livechart-refresh.yml');
 
 test('a job that ran fine recently is ok, also when GitHub started it hours late', () => {
   const s = HealthCore.jobState(daily, [run(30, 'success'), run(55, 'success')], NOW);
@@ -20,7 +20,7 @@ test('overdue only after twice the interval plus half a day; then a fresh start 
   const late = HealthCore.jobState(daily, [run(61, 'success')], NOW);
   assert.equal(late.level, 'warn');
   assert.match(late.text, /überfällig · zuletzt erfolgreich vor 3 Tagen/);
-  assert.deepEqual(late.restart, { kind: 'dispatch', file: 'sheet-backup.yml' });
+  assert.deepEqual(late.restart, { kind: 'dispatch', file: 'morning.yml' });
   assert.equal(HealthCore.jobState(weekly, [run(300, 'success')], NOW).level, 'ok', 'weekly: fine for two weeks and a bit');
 });
 
@@ -31,7 +31,7 @@ test('a failed run after the last success is an error; it can be rerun once', ()
   assert.deepEqual(s.restart, { kind: 'rerun', run: 20 });
   assert.equal(s.url, 'https://github.com/x/runs/2');
   const retried = HealthCore.jobState(daily, [run(1, 'failure', { run_attempt: 2 }), run(26, 'success')], NOW);
-  assert.deepEqual(retried.restart, { kind: 'dispatch', file: 'sheet-backup.yml' }, 'already retried: a fresh start instead');
+  assert.deepEqual(retried.restart, { kind: 'dispatch', file: 'morning.yml' }, 'already retried: a fresh start instead');
   assert.match(HealthCore.jobState(daily, [run(1, 'failure'), run(25, 'failure'), run(49, 'success')], NOW).text, /2× hintereinander/);
 });
 

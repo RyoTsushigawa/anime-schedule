@@ -9,7 +9,7 @@ on:
   workflow_call:
     inputs:
       workflow:
-        description: this workflow's file, e.g. sheet-backup.yml
+        description: this workflow's file, e.g. morning.yml
         type: string
         required: true
       job:

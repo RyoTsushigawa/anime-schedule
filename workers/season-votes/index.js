@@ -1929,7 +1929,7 @@ async function draftWrite(body,env,now,season,person,catalog){
  return {...draftPublic(season,now,state,person),ok:true,...(earned&&{earned})};
 }
 
-// Pinnwand (Hub): short notes the whole group reads. Each note is its own storage record that expires on its own at
+// Pinnwand (the Plan, board.js): short notes the whole group reads. Each note is its own storage record that expires on its own at
 // its "Gilt bis" time, so two people posting at once never overwrite each other; the note travels in the record's
 // metadata, so one list read shows the whole board. Anyone verified can post; the author and Ryo (the owner) delete.
 const BOARD_UNTIL=['evening','tomorrow','week','month'],BOARD_MAX_TEXT=280,BOARD_MAX_OWN=5,BOARD_MAX=40,BOARD_OWNER='Ryo';
@@ -1944,7 +1944,7 @@ function berlinDayEnd(now,days){
 function boardUntil(choice,now){
  return choice==='evening'?berlinDayEnd(now,0):choice==='tomorrow'?berlinDayEnd(now,1):choice==='week'?berlinDayEnd(now,7):berlinDayEnd(now,30);
 }
-// Ankündigungen (the bell in the Plan's and the Hub's header): a short list the owner (BOARD_OWNER) curates by
+// Ankündigungen (the bell in the Plan's header): a short list the owner (BOARD_OWNER) curates by
 // hand: title, text, an optional start and end day (Berlin), an optional link on the site and who it is for
 // ("all", or "editors": only shown in browsers with Guckplan editing rights; a display filter, nothing secret).
 // One record in KV ("announcements"); an item is shown from its start day until its end day.

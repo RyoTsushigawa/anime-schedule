@@ -6,11 +6,11 @@ const HealthCore = (() => {
   // the background jobs (.github/workflows), how often they should run (hours) and what they keep fresh;
   // every: 0 runs only on a change (the helpers' deploys): only a failure counts, never "overdue"
   const JOBS = [
-    { file: 'daily-status.yml', name: 'LiveChart-Status', what: 'Pausen, ihre Gründe und nächste Folgen', every: 12 },
-    { file: 'sheet-backup.yml', name: 'Guckplan-Sicherung', what: 'die nächtliche Kopie des Google Sheets', every: 24 },
+    { file: 'morning.yml', name: 'Morgenlauf', what: 'Guckplan-Sicherung, Spielberichte, Börsenkurse und LiveChart-Status am Morgen', every: 24 },
+    { file: 'daily-status.yml', name: 'LiveChart-Status', what: 'Pausen, ihre Gründe und nächste Folgen am Nachmittag', every: 24 },
     { file: 'boerse-prices.yml', name: 'Börsenkurse', what: 'die täglichen Kurse der Anime-Börse', every: 24 },
     { file: 'trailers.yml', name: 'Trailer-Listen', what: 'die YouTube-Playlists der Season', every: 96 },
-    { file: 'scout-data.yml', name: 'Gegner-Scout', what: 'die Spielberichte für den Scout', every: 24 },
+    { file: 'scout-data.yml', name: 'Gegner-Scout', what: 'die Spielberichte am Wochenende abends', every: 168 },
     { file: 'season-livechart-refresh.yml', name: 'Season-Katalog', what: 'die Anime der nächsten Season', every: 168 },
     { file: 'schedule-delays-deploy.yml', name: 'Speicher-Helfer veröffentlichen', what: 'der Speicher-Helfer auf Cloudflare nach einer Änderung', every: 0 },
     { file: 'season-votes-deploy.yml', name: 'Abstimmungs-Helfer veröffentlichen', what: 'der Abstimmungs-Helfer auf Cloudflare nach einer Änderung', every: 0 },
