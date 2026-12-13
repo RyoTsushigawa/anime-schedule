@@ -463,7 +463,7 @@ function shutdown() {
 }
 
 const featureContext = {
-	client, checkEmojis, hasMessageContent, postCustomCommand, rememberPost,
+	client, checkEmojis, hasMessageContent, postCustomCommand, rememberPost, reloadCommands: () => reloadNow(),
 	customCommands: () => commands,
 	// The message a custom command posts, without sending it (null if it doesn't exist).
 	customMessage: name => { const c = commands.find(c => c.name === name); return c ? buildMessage(c) : null; }
