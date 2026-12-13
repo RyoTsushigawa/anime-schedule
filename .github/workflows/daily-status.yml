@@ -1,15 +1,15 @@
-# Twice a day: breaks and their reasons, next episodes and the season lists from LiveChart
+# Twice a day (mornings in the Morgenlauf, morning.yml; afternoons here): breaks and their reasons, next episodes and the season lists from LiveChart
 # (tools/build-streams.mjs --status-only), so the page stays current even when the PC at home is
 # off. The German stream links can only come from Germany: those stay as the weekly run from home
 # (Sunday 20:00, Windows task) left them.
 name: Daily LiveChart status
 
 on:
-  # Both runs come from the Cloudflare helper (GitHub's own timer started this 5 to 13 hours late, or skipped it):
-  # discord-daily is its morning signal; livechart-status its 15:30 UTC trigger (16:30 in Germany, 17:30 in
-  # summer), so a break announced after the morning run (with its reason) reaches the page before the evening.
+  # The morning run is part of the Morgenlauf (morning.yml). This one comes from the Cloudflare helper's 15:30 UTC
+  # trigger (16:30 in Germany, 17:30 in summer; GitHub's own timer started it 5 to 13 hours late, or skipped it),
+  # so a break announced after the morning run (with its reason) reaches the page before the evening.
   repository_dispatch:
-    types: [discord-daily, livechart-status]
+    types: [livechart-status]
   workflow_dispatch:
 
 permissions:
@@ -22,8 +22,6 @@ concurrency:
 
 jobs:
   status:
-    # not for the daily post's rehearsal
-    if: github.event_name != 'repository_dispatch' || (github.event.client_payload.dry_run != true && github.event.client_payload.dry_run != 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

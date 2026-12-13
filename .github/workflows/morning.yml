@@ -1,0 +1,134 @@
+# Morgenlauf: the morning signal's jobs in one run with one push. Before, five runs started at once and pushed at
+# the same moment (13 December 2026: the Scout's push was lost). Here: the LiveChart status in its own copy in the
+# background (the long part), meanwhile Gegner-Scout, the Sheet copy with the Season Chronicle and the Anime-Börse
+# closes one after another, then one push. A part that fails doesn't stop the others; the run then ends as failed
+# (the Wartung check sees it) and says which part in the logs channel.
+# The daily post (discord-daily.yml) stays apart: it posts and saves at 09:00 sharp.
+name: Morgenlauf
+
+on:
+  # the Cloudflare helper's morning signal (08:50 German time), the main start
+  repository_dispatch:
+    types: [discord-daily]
+  schedule:
+    # only a backup when the morning signal didn't come (signal-fallback.yml); GitHub may start it late or skip it
+    - cron: '41 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read     # signal-fallback.yml looks at today's runs
+
+concurrency:
+  group: morning
+  cancel-in-progress: false
+
+jobs:
+  # does this run do the work? (signal-fallback.yml: GitHub's timer is only the backup)
+  fallback:
+    uses: ./.github/workflows/signal-fallback.yml
+    with:
+      workflow: morning.yml
+      job: morning
+  morning:
+    needs: fallback
+    if: needs.fallback.outputs.run == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60   # the Sheet part checks names (once per word, ever) and, once a week, all anime on AniList
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0, pinned: a moved tag can't change what runs
+        with:
+          ref: main
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned
+        with:
+          node-version: 22
+      - name: LiveChart status in the background, in its own copy (one request every 5 seconds, about 10 minutes)
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          # its own copy: the Börse and the Endless answers read streams-de.json / seasons.json meanwhile
+          git worktree add -q --detach ../live HEAD
+          (cd ../live && node tools/build-streams.mjs --status-only > ../live.log 2>&1; echo $? > ../live.exit) &
+
+      - id: scout
+        name: Gegner-Scout reports from nuLiga
+        continue-on-error: true
+        run: |
+          node tools/scout-fetch.mjs
+          # extra team appearances across the configured leagues: never blocks the reports
+          node tools/scout-cross-fetch.mjs || echo "::warning::Other leagues not read"
+          git add scout-data.json scout-cross-data.json
+          git diff --cached --quiet || git commit -qm "Gegner-Scout: new match reports"
+
+      - id: sheet
+        name: Copy the Sheet, Endless answers, Season Chronicle
+        continue-on-error: true
+        run: |
+          node tools/sheet-backup.mjs
+          node tools/games-endless.mjs || echo "Word list not updated"
+          node tools/chronicle.mjs || echo "::warning::Season Chronicle not rebuilt"
+          git add backup/sheet games-endless.json chronicle.json chronicle-overrides.json
+          git diff --cached --quiet || git commit -qm "Sheet backup"
+          # the seasonal archive (tools/chronicle-archive.mjs) compares the saved versions of each plan in git
+          # history, this morning's included: history since 7 months back, then one file per season in chronicle/
+          git fetch -q --shallow-since="$(date -u -d '-7 months' +%F)" origin main || true
+          node tools/chronicle-archive.mjs || echo "::warning::Season archive not updated"
+          node tools/chronicle-report.mjs || echo "::warning::Chronicle report not updated"
+          git add chronicle
+          git diff --cached --quiet || git commit -qm "Season archive"
+
+      - id: boerse
+        name: Anime-Börse closes (from the Sheet copy above), AniList IDs of the group's accounts
+        continue-on-error: true
+        env:
+          GROUP_CODE: ${{ secrets.SEASON_GROUP_ACCESS_CODE }}   # reads the day's net trades from the votes helper
+        run: |
+          node tools/boerse-prices.mjs
+          # the votes helper reads them; AniList blocks Cloudflare
+          node tools/anilist-ids.mjs || echo "AniList IDs not updated"
+          git add boerse-prices.json anilist-ids.json troddl-watched.json
+          git diff --cached --quiet || git commit -qm "Anime-Börse prices"
+
+      - id: live
+        name: The LiveChart status
+        continue-on-error: true
+        timeout-minutes: 45
+        run: |
+          while [ ! -f ../live.exit ]; do sleep 10; done
+          cat ../live.log
+          [ "$(cat ../live.exit)" = 0 ]
+          cp ../live/streams-de.json ../live/seasons.json ../live/fallback-links.json .
+          git add streams-de.json seasons.json fallback-links.json
+          git diff --cached --quiet || git commit -qm "Daily LiveChart status"
+
+      - name: Save everything (one push)
+        run: |
+          git log origin/main..HEAD --oneline | grep -q . || exit 0
+          # the daily post saves at 09:00: on top again if it lands at the same moment
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash origin main && git push && break
+            [ $attempt = 3 ] && exit 1
+            sleep $((attempt * 10))
+          done
+
+      - name: Say which part failed
+        if: ${{ always() && (steps.scout.outcome == 'failure' || steps.sheet.outcome == 'failure' || steps.boerse.outcome == 'failure' || steps.live.outcome == 'failure' || failure()) }}
+        env:
+          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FAILED: >-
+            ${{ steps.sheet.outcome == 'failure' && 'Sicherung des Sheets,' || '' }}
+            ${{ steps.scout.outcome == 'failure' && 'Spielberichte von nuLiga,' || '' }}
+            ${{ steps.boerse.outcome == 'failure' && 'Börsenkurse,' || '' }}
+            ${{ steps.live.outcome == 'failure' && 'LiveChart-Status,' || '' }}
+            ${{ failure() && 'Speichern,' || '' }}
+        run: |
+          parts=$(echo "$FAILED" | tr -s ' ' | sed 's/^ //; s/,\s*$//; s/,\([^ ]\)/, \1/g')
+          echo "::error::Morgenlauf: nicht geklappt: $parts"
+          if [ -n "$DISCORD_WEBHOOK_LOGS" ]; then
+            curl -sS -o /dev/null -H 'Content-Type: application/json' \
+              -d "{\"content\":\"<@255387990136848385> ⚠️ Morgenlauf: nicht geklappt: $parts. Der Rest ist gespeichert, die Seite zeigt dafür den letzten Stand. (<$RUN_URL>)\",\"allowed_mentions\":{\"users\":[\"255387990136848385\"]}}" \
+              "$DISCORD_WEBHOOK_LOGS"
+          fi
+          # the run ends as failed, so the Wartung check sees it
+          exit 1
