@@ -283,7 +283,15 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
   byId('awardsSubmit').click(); await tick();
   assert.deepEqual(sent.at(-1), { person: 'Rei', headers: sent.at(-1).headers });
   assert.equal(sent.at(-1).headers['X-Person-Pin'], 'rei-pin');
-  assert.equal(sent.at(-1).headers['X-AniList-Token'], undefined);
+  assert.equal(sent.at(-1).headers['X-AniList-Token'], undefined);  // an invalid pick (here the same show on a second place) is marked and holds back "Stimme abgeben" until changed
+  const second = byId('awardsBallot').querySelectorAll('[data-category="best"] .awards-place :is(input, select)')[1];
+  second.value = 'The Alpha'; second.dispatchEvent(new window.Event('change'));
+  assert.match(byId('awardsBallot').querySelector('[data-category="best"] .awards-bad:not([hidden])')?.textContent, /Schon auf einem anderen Platz/);
+  assert.match(byId('awardsProgress').textContent, /1 ungültig/);
+  assert.equal(byId('awardsSubmit').disabled, true);
+  assert.equal(byId('awardsNextBad').hidden, false);
+  second.value = ''; second.dispatchEvent(new window.Event('change'));
+  assert.equal(byId('awardsSubmit').disabled, false);
 });
 
 test('signed out: the page says how to sign in; name and PIN are remembered, then it loads again', async t => {

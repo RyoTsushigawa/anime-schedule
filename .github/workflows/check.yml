@@ -29,6 +29,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned
         with:
           node-version: 22
+      # the workflows themselves: a wrong expression only shows up when GitHub starts the run (13 December: failure() in
+      # env broke the Morgenlauf). Built from source with Go's checksum database; shellcheck's style notes left out
+      - name: Check the workflows (actionlint)
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck= -pyflakes=
       - name: Install the headless browser
         run: |
           npm install --no-save --no-package-lock playwright@1.49.1

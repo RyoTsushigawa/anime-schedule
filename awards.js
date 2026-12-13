@@ -178,13 +178,15 @@ async function resultsPicture(rows, heading) {
   return new Promise(done => c.toBlob(done, 'image/png'));
 }
 
+// picks marked as not (or no longer) among the choices: they hold back "Stimme abgeben" until changed
+const badPicks = () => [...ballotElement.querySelectorAll('.awards-cat:not(.skipped) .awards-place.bad')];
 function updateAwardsCopy() {
   const cats = allCategories();
   copyButton.disabled = revealed() ? false : !ballotSummary().length;
   copyButton.textContent = revealed() ? 'Ergebnis für Discord kopieren' : 'Für Discord kopieren';
   $('awardsManual').hidden = true;
   const submit = $('awardsSubmit');
-  if (submit) submit.disabled = !ballotSummary().length || (!!ID && !ID.canAct(personSelect.value)) || !!shared?.closed;
+  if (submit) submit.disabled = !ballotSummary().length || (!!ID && !ID.canAct(personSelect.value)) || !!shared?.closed || !!badPicks().length;
   const filled = cats.filter(([id]) => !skipped.has(id) && (ballot[id] || []).some(Boolean)).length;
   const remaining = cats.filter(([id, , kind]) => !skipped.has(id) && !(ballot[id] || []).some(Boolean) && !noChoice(kind));
   const open = remaining.length;
@@ -199,7 +201,9 @@ function updateAwardsCopy() {
       target.scrollIntoView({block:'center'});
     };
   }
-  const bad = [...ballotElement.querySelectorAll('.awards-cat:not(.skipped) .awards-place.bad')];
+  const bad = badPicks();
+  if (submit && bad.length && !submit.title) submit.title = 'Erst die ungültigen Einträge ändern oder leeren';
+  if (submit && !bad.length && submit.title.startsWith('Erst die ungültigen')) submit.title = '';
   const nextBad = $('awardsNextBad');
   if (nextBad) {
     nextBad.hidden = !bad.length || revealed() || !!shared?.closed;
@@ -661,9 +665,10 @@ function drawShared() {
     const submit = document.createElement('button'); submit.type = 'button'; submit.id = 'awardsSubmit'; submit.className = 'pill primary';
     submit.textContent = voted.has(personSelect.value) ? 'Stimme ändern' : 'Stimme abgeben';
     const confirmed = !ID || ID.canAct(personSelect.value);
-    submit.disabled = !ballotSummary().length || !confirmed || !!shared.closed;
+    submit.disabled = !ballotSummary().length || !confirmed || !!shared.closed || !!badPicks().length;
     if (shared.closed) submit.title = 'Die Abstimmung ist geschlossen';
     else if (!confirmed) submit.title = 'Erst oben bestätigen, dass du ' + personSelect.value + ' bist';
+    else if (badPicks().length) submit.title = 'Erst die ungültigen Einträge ändern oder leeren';
     submit.onclick = submitBallot;
     const reveal = document.createElement('button'); reveal.type = 'button'; reveal.id = 'awardsReveal'; reveal.className = 'pill';
     reveal.textContent = 'Auflösen'; reveal.disabled = !voted.size;
