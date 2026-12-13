@@ -1,0 +1,11 @@
+# Keeps the pinned GitHub Actions (checkout, setup-node, upload-artifact) current, e.g. off Node 20 before
+# GitHub retires it. Once a month and all in one PR, to keep GitHub light.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

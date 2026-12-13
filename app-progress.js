@@ -152,8 +152,8 @@ async function loadToScore(prefetched) {
     askPlanScore();
   }
 }
-const SAVE_PROGRESS = `mutation ($mediaId: Int, $progress: Int, $status: MediaListStatus, $score: Float) {
-  SaveMediaListEntry(mediaId: $mediaId, progress: $progress, status: $status, score: $score) { id progress status score }
+const SAVE_PROGRESS = `mutation ($mediaId: Int, $progress: Int, $status: MediaListStatus, $score: Float, $completedAt: FuzzyDateInput) {
+  SaveMediaListEntry(mediaId: $mediaId, progress: $progress, status: $status, score: $score, completedAt: $completedAt) { id progress status score }
 }`;
 const knownEntries = new Map();
 const notOnList = new Set();
@@ -315,8 +315,11 @@ async function changeNow(mediaId, vars) {
     const before = await entryBefore(mediaId);
     // the last episode ticked makes it Completed here: AniList itself doesn't while the show still counts as airing
     const total = vars.progress !== undefined && knownEpisodes(watchingShows.find(m => m.id === mediaId) || { id: mediaId });
-    if (total && vars.progress >= total && (!vars.status || ON_WATCHING_LIST.includes(vars.status)))
-      vars = { ...vars, status: 'COMPLETED' };
+    if (total && vars.progress >= total && (!vars.status || ON_WATCHING_LIST.includes(vars.status))) {
+      const today = new Date();
+      // with the date, so it shows up under "Bewerten" (which lists recent completions by date)
+      vars = { ...vars, status: 'COMPLETED', ...(before.status !== 'COMPLETED' && { completedAt: { year: today.getFullYear(), month: today.getMonth() + 1, day: today.getDate() } }) };
+    }
     const status =
       vars.status || (vars.progress !== undefined && !ON_WATCHING_LIST.includes(before.status) ? 'CURRENT' : undefined);
     const saved =
@@ -777,7 +780,8 @@ onAniListPause = until => {
       }
       return;
     }
-    notice(`AniList-Pause: ✓ geht wieder in ${s} s`);
+    const waiting = pendingChanges.size > 1 ? ` · ${pendingChanges.size} ✓ warten` : '';
+    notice(`AniList-Pause: ✓ geht wieder in ${s} s${waiting}`);
   };
   show();
   if (pauseUntil === until) pauseTimer = setInterval(show, 250);
