@@ -58,6 +58,18 @@ jobs:
           sha=$(sha256sum "$file" | cut -d' ' -f1)
           node -e 'const [version,file,sha256]=process.argv.slice(1);require("fs").writeFileSync("bot-update.json",JSON.stringify({version,file,sha256,commit:process.env.GITHUB_SHA,published:new Date().toISOString()},null,1)+"\n")' "$version" "$file" "$sha"
           cat bot-update.json
+      - name: Start the bot from the zip, as the host gets it
+        if: steps.v.outputs.published != 'true'
+        run: |
+          # 8.9.0 to 8.10.0 never started on the host: a file the bot imports was left out of the zip. Unpacked
+          # on its own, without a token, the bot loads every module and stops with "No TOKEN found"; anything
+          # else (a missing file above all) stops the release.
+          file="bot-update-${{ steps.v.outputs.version }}.zip"
+          mkdir ../zip-check && unzip -q "$file" -d ../zip-check && cp -r bot/node_modules ../zip-check/
+          out=$(cd ../zip-check && TOKEN= node bot.js 2>&1 || true)
+          echo "$out"
+          grep -q 'No TOKEN found' <<< "$out" || { echo "::error::The bot from the update zip doesn't start: $out"; exit 1; }
+          (cd ../zip-check && node -e "import('./web.js')") || { echo "::error::web.js from the update zip doesn't load"; exit 1; }
       - name: Publish
         if: steps.v.outputs.published != 'true'
         run: |
