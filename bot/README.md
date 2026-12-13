@@ -15,7 +15,7 @@ open ports.
 | `/rolebuttons create / add / remove / edit / delete` | Panels with buttons members click to get or remove roles | Manage Roles |
 | `/tickets setup / settings` | Panel with a button that opens a private `support-<name>` channel, in a hidden "Support" category (created with the first ticket unless one is set) | Manage Server |
 | `/ticket close / add / remove` | Used inside a ticket | Ticket owner / staff |
-| `/post` | Posts several custom commands at once, e.g. `montag dienstag` | Everyone |
+| `/post` | Posts several custom commands at once, e.g. `montag dienstag`; the newest post of each follows later edits of the command | Everyone |
 | `/wheel spin / edit / list / editors` | A wheel that picks something at random with **🔄 Nochmal drehen** and **🗑️ Gewinner entfernen** buttons. One group wheel per server (admins and chosen editors edit it), plus a personal wheel for everyone | Everyone; editing the group wheel: admins and editors |
 | `/status on / off / edit / reset / show` | The bot's status shows today's next show, using today's `daily-post.json` (with weekday commands + site skips/recaps/delays as fallback before 09:00). A manual day edit takes priority | Manage Server |
 | `/heute [public]` | On-demand view of today's live schedule, active delays, absences and skipped shows (private by default) | Everyone |
@@ -374,6 +374,10 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - The site's own daily Schichtplan job on GitHub is gone; the bot is the one place that reads work plans. It reads them with the site job's newer text reader (a day listed without its own time takes the next time in the sentence).
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
+
+## v8.9: posted messages stay editable
+
+`/post` remembers the newest message it posted for each custom command in each channel (in `posted.json`). Change the command later (`/customcommand edit` or `embed`, the web editor, or `commands.json` by hand, e.g. for a thumbnail) and the bot edits those messages within seconds, so a rules post can be kept up to date without a webhook or a new post. Delete the message by hand and the bot forgets it; posting it again in the same channel makes the new copy the one kept up to date.
 
 ## v8.8.1: "Name zuordnen" says when a name is only guessed
 

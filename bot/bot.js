@@ -11,6 +11,8 @@ import {
 	parseEmojis, listAutoReact, getAutoReactRules, addAutoReactRule, removeAutoReactRules, parseWords, reactionsFor, reserveNames
 } from './store.js';
 import features from './features/index.js';
+import { jsonStore } from './data.js';
+import { postedMessages } from './posted.js';
 import { replyBriefly, replyLong, removeLater } from './reply.js';
 import { selfRoleProblem, roleChangeError } from './roles.js';
 
@@ -206,6 +208,7 @@ async function handleEditorSubmit(interaction) {
 	const description = interaction.fields.getTextInputValue('description').trim();
 	const error = saveCommand(original, { name, text, reactions: reactions.emojis, description });
 	if (error) return interaction.reply(ephemeral(`Couldn't save: ${error}` + keepText));
+	if (original) posted.rename(original, name);
 	reloadNow();
 
 	await replyBriefly(interaction, original
@@ -298,6 +301,7 @@ const allowedGuild = guildId => !process.env.ONLY_GUILD || guildId === process.e
 let loadedList = null;
 function reloadNow() {
 	if (!loadCommands()) return;
+	posted.update(commands);
 	const list = JSON.stringify(commands);
 	if (list === loadedList) return;
 	loadedList = list;
@@ -422,6 +426,11 @@ const client = new Client({
 });
 
 // Handed to every feature handler as its second argument.
+// /post's newest copy of each command is edited when the command changes (posted.js)
+const posted = postedMessages(jsonStore('posted', {}), c => buildMessage(c),
+	async (channelId, messageId) => (await client.channels.fetch(channelId)).messages.fetch(messageId));
+const rememberPost = (name, message) => posted.remember(commands.find(c => c.name === name), message);
+
 // Posts a custom command into a channel, like a member using it would, then adds reactions
 // (the given ones, or the command's own). Returns false if the command doesn't exist.
 async function postCustomCommand(channel, name, reactions) {
@@ -429,7 +438,7 @@ async function postCustomCommand(channel, name, reactions) {
 	if (!c) return false;
 	const sent = await channel.send(buildMessage(c));
 	await reactAll(sent, reactions ?? c.reactions ?? []);
-	return true;
+	return sent;
 }
 
 // One shared clock for everything that runs on time (schedule, status): it wakes up
@@ -452,7 +461,7 @@ function shutdown() {
 }
 
 const featureContext = {
-	client, checkEmojis, hasMessageContent, postCustomCommand,
+	client, checkEmojis, hasMessageContent, postCustomCommand, rememberPost,
 	customCommands: () => commands,
 	// The message a custom command posts, without sending it (null if it doesn't exist).
 	customMessage: name => { const c = commands.find(c => c.name === name); return c ? buildMessage(c) : null; }
