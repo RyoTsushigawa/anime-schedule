@@ -107,7 +107,7 @@ export async function openPage(opts = {}) {
     if (query.includes('mediaList(userId: $id')) return opts.accountCheckListUnavailable ? {} : { Page: { mediaList: [] } };
     if (query.includes('MediaListCollection')) {
       // No status filter (Wrapped) → the whole list, like AniList
-      const wanted = query.includes('DROPPED') ? ['DROPPED'] : query.includes('COMPLETED') ? ['COMPLETED'] : query.includes('CURRENT') ? ['CURRENT', 'REPEATING'] : ['CURRENT', 'REPEATING', 'COMPLETED', 'DROPPED', 'PAUSED', 'PLANNING'];
+      const wanted = query.includes('DROPPED, COMPLETED') ? ['DROPPED', 'COMPLETED'] : query.includes('DROPPED') ? ['DROPPED'] : query.includes('COMPLETED') ? ['COMPLETED'] : query.includes('CURRENT') ? ['CURRENT', 'REPEATING'] : ['CURRENT', 'REPEATING', 'COMPLETED', 'DROPPED', 'PAUSED', 'PLANNING'];
       const entries = Object.entries(list).filter(([, e]) => wanted.includes(e.status))
         .map(([id, e]) => ({ score: 0, ...e, media: { ...MEDIA[id], ...opts.media?.[id], nextAiringEpisode: opts.listNext?.[id] === null ? null : opts.listNext?.[id] || { episode: 5, airingAt: sec(2026, 10, 4, 14) } } }));
       return { MediaListCollection: { lists: [{ entries }] } };
