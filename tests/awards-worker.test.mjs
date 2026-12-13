@@ -48,9 +48,10 @@ test('bad input, empty seasons and a missing store are refused',async()=>{
   {season,person:'<b>Rei</b>',picks:{best:'X'}},
   {season,person:'Rei',picks:{worst:'X'}},
   {season,person:'Rei',picks:{best:''}},
-  {season,person:'Rei',picks:{best:'<script>'}},
+  {season,person:'Rei',picks:{best:'x'.repeat(201)}},
   {season,person:'Rei',picks:['X']},
  ])assert.equal((await call(env,'/awards/ballot',body)).status,400,JSON.stringify(body));
+ assert.equal((await call({SITE_ORIGIN:origin,AWARDS:kv()},'/awards/ballot',{season,person:'Rei',picks:{opening:'Show – OP1 „Love <3“'}})).status,200,'a song with < or > may be picked');
  assert.equal((await call(env,'/awards/reveal',{season})).status,409);
  assert.equal((await call({SITE_ORIGIN:origin},'/awards?season='+encodeURIComponent(season))).status,503);
  const foreign=await worker.fetch(new Request('https://votes.test/awards?season=Herbst%202026',{headers:{Origin:'https://evil.test'}}),env);
@@ -66,7 +67,7 @@ test('points: up to three different picks per category in order; an old single p
  const env={SITE_ORIGIN:origin,AWARDS:kv()};
  assert.equal((await call(env,'/awards/ballot',{season,person:'Rei',picks:{best:['Frieren','Dandadan','Gachiakuta'],villain:['Sukuna (JJK)'],comedy:['','Spy x Family']}})).status,200);
  assert.equal((await call(env,'/awards/ballot',{season,person:'Mia',picks:{best:'Frieren'}})).status,200);
- for(const picks of [{best:['A','B','C','D']},{best:['A','A']},{best:['<b>']},{nope:['A']}])
+ for(const picks of [{best:['A','B','C','D']},{best:['A','A']},{best:['x'.repeat(201)]},{nope:['A']}])
   assert.equal((await call(env,'/awards/ballot',{season,person:'Bad',picks})).status,400,JSON.stringify(picks));
  await call(env,'/awards/reveal',{season});
  const state=(await call(env,'/awards?season='+encodeURIComponent(season))).body;
