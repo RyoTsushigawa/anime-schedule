@@ -85,3 +85,14 @@ jobs:
           gh release view bot-latest --json assets -q '.assets[].name' | grep -E '^bot-update-.+\.zip$' | grep -vxF "$file" \
             | while read -r old; do gh release delete-asset bot-latest "$old" -y; done
           echo "Published bot v$version."
+      - name: Tell the bot to update now
+        if: steps.v.outputs.published != 'true'
+        env:
+          HOOK: ${{ secrets.DISCORD_WEBHOOK_BOT_SIGNAL }}
+        run: |
+          # the site's signal webhook, sent as "bot-update": the bot runs auto-update.sh at once (features/self-update.js);
+          # its timer stays the fallback, so a lost signal only means the usual wait
+          if [ -z "$HOOK" ]; then echo "No DISCORD_WEBHOOK_BOT_SIGNAL secret: the bot finds the update on its own."; exit 0; fi
+          body=$(printf '{"content":"update %s","username":"bot-update","allowed_mentions":{"parse":[]}}' '${{ steps.v.outputs.version }}')
+          curl -sS --fail --max-time 20 -o /dev/null -H 'Content-Type: application/json' -d "$body" "$HOOK" && echo "Update signal sent." \
+            || echo "::warning::The update signal could not be sent; the bot finds the update on its next timer run."
