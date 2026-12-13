@@ -1,5 +1,6 @@
 // /post: posts several custom commands in one go, e.g. "montag dienstag".
-// Each one is its own message, with its own reactions and buttons, in the order given.
+// Each one is its own message, with its own reactions and buttons, in the order given. The newest
+// copy of each is remembered: editing the command later edits that message (bot.js).
 import { ApplicationCommandOptionType as Opt, MessageFlags } from 'discord.js';
 import { editReplyBriefly, replyLong } from '../reply.js';
 
@@ -20,7 +21,7 @@ export default [{
 		]
 	},
 
-	async execute(interaction, { customCommands, postCustomCommand, customMessage }) {
+	async execute(interaction, { customCommands, postCustomCommand, customMessage, rememberPost }) {
 		const names = splitNames(interaction.options.getString('commands'));
 		const known = customCommands().map(c => c.name);
 		const unknown = names.filter(n => !known.includes(n));
@@ -39,7 +40,8 @@ export default [{
 		const failed = [];
 		for (const name of names) {
 			try {
-				await postCustomCommand(interaction.channel, name);
+				// the newest copy stays editable: changing the command later edits it
+				rememberPost(name, await postCustomCommand(interaction.channel, name));
 			} catch (e) {
 				failed.push(`/${name} (${e.message})`);
 			}
