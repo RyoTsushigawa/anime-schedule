@@ -1,5 +1,5 @@
 // Apps › Als Befehl übernehmen: copies a message (a webhook's rules post, say) into a custom command and posts
-// that in the same channel. The bot's copy follows later edits of the command (posted.js); the old post can go.
+// that in the same channel. The bot's copy follows later edits of the command (features/posted.js); the old post can go.
 import { ApplicationCommandType, MessageFlags, PermissionFlagsBits as Perm } from 'discord.js';
 import { saveCommand } from '../store.js';
 
