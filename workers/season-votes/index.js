@@ -839,7 +839,8 @@ async function awardsBallot(body,env,request){
   if(!allowed.has(category))fail(400,'Unbekannte Kategorie.');
   // 12, 10 and 8 points: up to three different picks in order (an empty place stays empty)
   // picks are only ever shown as text (escaped), so a song like "Love <3" may stay; only the length is limited
-  const list=(Array.isArray(value)?value:[value]).map(v=>{const t=str(v);if(t.length>200)fail(400,'Zu langer Titel: '+t.slice(0,60)+'…');return t;});
+  // (a character or a couple carries its show's title, and light novel titles run long)
+  const list=(Array.isArray(value)?value:[value]).map(v=>{const t=str(v);if(t.length>600)fail(400,'Zu langer Titel: '+t.slice(0,60)+'…');return t;});
   if(list.length>AWARD_PLACES)fail(400,'Höchstens drei Plätze pro Kategorie.');
   const set=list.filter(Boolean);
   if(new Set(set).size!==set.length)fail(400,'Ein Anime kann pro Kategorie nur einmal Punkte bekommen.');
