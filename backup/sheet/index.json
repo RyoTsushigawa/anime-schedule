@@ -235,6 +235,18 @@
    }
   },
   {
+   "name": "Winter 2027",
+   "gid": "966052173",
+   "hidden": false,
+   "file": "Winter 2027.csv",
+   "hiddenRows": [],
+   "hiddenColumns": [
+    2,
+    13,
+    20
+   ]
+  },
+  {
    "name": "Herbst 2026",
    "gid": "77921696",
    "hidden": false,
@@ -640,18 +652,6 @@
    "file": "Anime Top 100.csv",
    "hiddenRows": [],
    "hiddenColumns": []
-  },
-  {
-   "name": "Winter 2027",
-   "gid": "966052173",
-   "hidden": false,
-   "file": "Winter 2027.csv",
-   "hiddenRows": [],
-   "hiddenColumns": [
-    2,
-    13,
-    20
-   ]
   },
   {
    "name": "Spring 2025",
