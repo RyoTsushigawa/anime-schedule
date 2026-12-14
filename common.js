@@ -868,7 +868,9 @@ const discordLogin = () => {
 const memberLogin = () => {
   for (const key of ['anilistAccounts', 'malAccounts'])
     try {
-      const a = (JSON.parse(localStorage.getItem(key)) || []).find(a => a?.token && a?.name && (!a.expires || a.expires > Date.now()));
+      const a = (JSON.parse(localStorage.getItem(key)) || []).find(
+        a => a?.token && a?.name && (!a.expires || a.expires > Date.now())
+      );
       if (a) return { [a.provider === 'mal' ? 'X-MAL-Token' : 'X-AniList-Token']: a.token };
     } catch {}
   const discord = discordLogin();

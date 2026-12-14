@@ -42,6 +42,20 @@ try {
     saved.filter(p => typeof p === 'string').forEach(p => selectedPeople.add(p));
   }
 } catch {}
+// a first visitor is nobody yet: until they pick a name they see the whole group, and no one's progress or Catch-up
+// (not for the automatic runs: the daily post and the site check read the default person's plan)
+let guest = false;
+try {
+  guest =
+    !navigator.webdriver &&
+    !localStorage.getItem('soloPerson') &&
+    (localStorage.getItem('guest') === '1' || !returningVisitor);
+  if (guest) {
+    localStorage.setItem('guest', '1');
+    mode = 'group';
+    selectedPeople.clear();
+  }
+} catch {}
 const malLoginCode = new URLSearchParams(location.hash.slice(1)).get('mal_login');
 if (malLoginCode) history.replaceState(null, '', location.pathname + location.search);
 const listService = () => (auth?.provider === 'mal' ? 'MyAnimeList' : 'AniList');
@@ -156,11 +170,16 @@ function ownPerson() {
 // ✓ and Droppen write to the connected list: only for shows its person watches in the Guckplan, or that are on
 // that list already (in the group view or another person's Solo plan you also see shows you don't watch).
 // An account not in "Wer ist wer": ✓ only in the Solo view (and for shows on its list).
+// one name per show on screen (cards, Verspätung, day editor): AniList's, the Guckplan's only without it.
+// Saved moves and the Discord text keep the Guckplan's name.
+const cardTitle = (show, m) => m?.title?.english || m?.title?.romaji || show?.english || show?.romaji || '';
 const ownShow = (id, who) => {
   if (!who?.length || myProgress.has(Number(id)) || knownEntries.has(Number(id))) return true;
   const person = accountPerson();
   return person ? who.includes(person) : mode === 'solo' && who.includes(soloPerson);
 };
+// while editing, every show of the group is on screen: a move changes the group's slots, hidden ones included
+const editingAll = () => !!$('moveButtons')?.checked && typeof canMove === 'function' && canMove();
 const activePeople = () => (mode === 'solo' ? [soloPerson].filter(Boolean) : [...selectedPeople]);
 const ANILIST_CLIENT_ID = 54702;
 let accounts = [];
@@ -1590,7 +1609,10 @@ async function drawStartingSoon(start) {
     .map(d => {
       const list = soon.filter(s => s.date === d);
       return `<details class="soon-day"><summary><span class="soon-date">${esc(shortDayDate(new Date(d + 'T12:00:00')))}</span> · ${list.length} ${list.length === 1 ? 'Serie' : 'Serien'}</summary><div class="soon-pieces">${list
-        .map(s => `<span class="soon-piece" title="${esc(s.yes.join(', '))}">${esc(s.title)} <em>${s.yes.length}× Ja</em></span>`)
+        .map(
+          s =>
+            `<span class="soon-piece" title="${esc(s.yes.join(', '))}">${esc(s.title)} <em>${s.yes.length}× Ja</em></span>`
+        )
         .join('')}</div></details>`;
     })
     .join('')}`;
@@ -2064,16 +2086,14 @@ function rememberPlaces() {
     const key = glideKey(el);
     if (!glideFrom.has(key)) glideFrom.set(key, []);
     const { left, top, bottom } = el.getBoundingClientRect();
-    glideFrom
-      .get(key)
-      .push({
-        left,
-        top,
-        bottom,
-        time: el.querySelector('.time')?.textContent,
-        img: innerLeft(el, 'img'),
-        info: innerLeft(el, '.info')
-      });
+    glideFrom.get(key).push({
+      left,
+      top,
+      bottom,
+      time: el.querySelector('.time')?.textContent,
+      img: innerLeft(el, 'img'),
+      info: innerLeft(el, '.info')
+    });
   }
 }
 function playGlide() {
@@ -2212,7 +2232,7 @@ function render(
   const fallback = fallbackWeeks.has(start.getTime());
   const people = snapshotPerson
     ? [snapshotPerson]
-    : everyone
+    : everyone || editingAll()
       ? [...new Set([...plans.values()].flatMap(s => s.people))]
       : activePeople();
   if (!people.length) {
@@ -2856,11 +2876,11 @@ function render(
         ${skipped && alId && episode > 0 && ownShow(alId, who) ? `${auth ? dropButton(alId, planDropContext(show, plans, accountPerson(), auth)) : ''}${watchButton(alId, episode)}` : checkSpace}${moveButton(show, slot)}
       </div>`;
       const rewatch = ({ m, links, watchAt, who, show, slot }, sharedTime) => `
-      <div class="row" ${artStyle(m)} data-watch-time="${clockHM.format(new Date(watchAt))}" data-fade-at="${watchAt}" ${searchKey(m.title.english, m.title.romaji)}>
+      <div class="row" ${artStyle(m)} data-watch-time="${clockHM.format(new Date(watchAt))}" data-fade-at="${watchAt}" ${searchKey(m.title.english, m.title.romaji, show?.english, show?.romaji)}>
         ${sharedTime ? '' : '<div class="time">Rewatch</div>'}
         <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
         <div class="info">
-          <div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener">${esc(m.title.english || m.title.romaji)}</a></div>
+          <div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener">${esc(cardTitle(show, m))}</a></div>
           <div class="ep">Rewatch</div>
         </div>
         <div class="links">${linkButtons(links, m.id, who)}</div>
@@ -2960,11 +2980,11 @@ function render(
         const epHint = episodeCountHint(episodes, totalEpisodes);
         const epPeek = episodePeekLabel(episodes, totalEpisodes);
         return `
-      <div class="row${extra ? ' catchup-planned' : ''}" ${artStyle(m)} data-watch-time="${hm(new Date(watchAt))}"${episodes.length > 1 || long ? ' data-len="2"' : ''} data-at="${when.getTime()}" data-fade-at="${Math.max(when.getTime(), watchAt)}" ${searchKey(...mediaTitles(m))}>
+      <div class="row${extra ? ' catchup-planned' : ''}" ${artStyle(m)} data-watch-time="${hm(new Date(watchAt))}"${episodes.length > 1 || long ? ' data-len="2"' : ''} data-at="${when.getTime()}" data-fade-at="${Math.max(when.getTime(), watchAt)}" ${searchKey(...mediaTitles(m), show?.english, show?.romaji)}>
         ${sharedTime ? '' : `<div class="time" title="${extra ? 'Unser Plan (Nachholen)' : timeHint}">${extra ? hm(new Date(watchAt)) : timeCell(when, watchAt)}</div>`}
         ${m.coverImage.medium ? `<img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">` : ''}
         <div class="info">
-          <div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(m.title.english || m.title.romaji)}">${esc(m.title.english || m.title.romaji)}</a></div>
+          <div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(cardTitle(show, m))}">${esc(cardTitle(show, m))}</a></div>
           <div class="ep">${extra ? '<span class="catchup-tag">Nachholen</span> ' : ''}${epHint ? `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${epHint}" data-ep-peek="${epPeek}">${epLabel}</span>` : epLabel}${sharedTime && choices.time === 'both' ? ` <span class="parallel-release" title="Release">ab ${shortDayName(when)} ${hm(when)}</span>` : ''}${extra ? '' : behindTag(m, Math.min(...episodes))}${episodeTags(episodes, totalEpisodes, long, double && episodes.length > 1)}${extra ? '' : notOutTag(when, watchAt)}${extra ? '' : sequelTag(m, episodes)}${whoChips(who, away, maybe)}${!extra && show && auth?.name && $('soloLaterButtons')?.checked && ownShow(m.id, who) ? soloLaterButton(m, episodes, when, show.wo) : ''}</div>
           ${extra ? '' : seasonProgress(episodes, totalEpisodes)}
         </div>
@@ -3017,7 +3037,7 @@ function render(
         const personal = r => {
           const m = r.m,
             id = m?.id || r.alId;
-          const title = r.show?.english || r.show?.romaji || m?.title?.english || m?.title?.romaji || '';
+          const title = cardTitle(r.show, m);
           const episodes = r.episodes || (r.episode ? [r.episode] : []);
           const label = r.personalUnconfirmed
             ? 'Folgendaten nicht verfügbar'

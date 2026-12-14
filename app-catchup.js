@@ -300,8 +300,9 @@ function showCatchupCount(rows) {
   catchupMinutes = rows
     .filter(r => !r.missing)
     .reduce((sum, r) => sum + (r.out - r.first + 1) * (r.m.duration || 24), 0);
+  // a guest's count would be the default person's: no badge until they pick a name or connect a list
   $('catchupCount').textContent = count || '';
-  $('catchupCount').hidden = !count;
+  $('catchupCount').hidden = !count || (guest && !auth);
   $('catchupCount').title = count ? `${count} ${count === 1 ? 'Folge' : 'Folgen'} für Catch-up` : '';
   return count;
 }
@@ -351,12 +352,15 @@ async function updateCatchupCount() {
     if (countingCatchup === job) countingCatchup = null;
   }
 }
-// Hide Non-seasonal only once this person's list has actually been checked.
-// Unknown/unavailable lists keep the navigation visible rather than falsely
-// suggesting there is nothing to watch.
+// Non-seasonal looks empty only once this person's list has actually been checked. It never leaves the row
+// (the tabs must not jump between people or Solo/Gruppe); unknown/unavailable lists keep it looking normal.
 let paceNavGeneration = 0;
 function setPaceNav(count) {
-  $('viewPace').hidden = count === 0 && view !== 'pace';
+  const empty = count === 0 && view !== 'pace';
+  $('viewPace').classList.toggle('empty', empty);
+  $('viewPace').title = empty
+    ? 'Other: keine älteren Serien offen'
+    : 'Ältere Serien, die du in deinem eigenen Tempo schaust';
 }
 async function refreshPaceNav() {
   const generation = ++paceNavGeneration;
@@ -373,7 +377,7 @@ async function refreshPaceNav() {
     auth === account &&
     friendList.value === friend &&
     listUser() === user;
-  $('viewPace').hidden = false; // Loading or missing information is not "empty".
+  setPaceNav(-1); // Loading or missing information is not "empty".
   if (!user || (!friend && account?.name?.toLowerCase() !== user.toLowerCase())) return;
   try {
     await ready;
@@ -390,7 +394,7 @@ async function refreshPaceNav() {
     if (!current()) return;
     setPaceNav(catchupRows(entries, [], plan, person).ownPace.length);
   } catch {
-    if (current()) $('viewPace').hidden = false;
+    if (current()) setPaceNav(-1);
   }
 }
 let catchupGeneration = 0;

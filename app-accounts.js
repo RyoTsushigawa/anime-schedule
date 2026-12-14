@@ -346,8 +346,8 @@ function updateConnect() {
   button.classList.toggle('expiring', loginEndingSoon(auth));
   button.title = auth?.name
     ? `${listService()}: ${auth.name}${loginEndingSoon(auth) ? ' · Login läuft bald ab' : ''}`
-    : 'Listen-Konten';
-  button.setAttribute('aria-label', 'Listen-Konten');
+    : 'Person und Konten';
+  button.setAttribute('aria-label', 'Person und Konten');
   $('anilistUser').readOnly = auth?.provider === 'mal';
   $('anilistUser').placeholder = auth?.provider === 'mal' ? 'MyAnimeList-Konto' : 'AniList-Name';
   const item = (text, onclick, { account = null, muted = false, current = false, label = null } = {}) => {
@@ -393,9 +393,13 @@ function updateConnect() {
       item('+ MAL', MAL.connect, { muted: true, label: 'MyAnimeList verbinden' }),
       // the Discord login confirms who you are for votes, Awards and Börse (identity.js); it is no list
       discord
-        ? item('Discord', () => confirm(`Von Discord (${discord.name}) abmelden?`) && (Identity.discordSignOut(), updateConnect()), {
-            label: `Mit Discord als ${discord.person} angemeldet (${discord.name}); klicken zum Abmelden`
-          })
+        ? item(
+            'Discord',
+            () => confirm(`Von Discord (${discord.name}) abmelden?`) && (Identity.discordSignOut(), updateConnect()),
+            {
+              label: `Mit Discord als ${discord.person} angemeldet (${discord.name}); klicken zum Abmelden`
+            }
+          )
         : item('+ Discord', Identity.discordSignIn, { muted: true, label: 'Mit Discord anmelden' })
     ),
     ...(auth ? [row(item('Abmelden', disconnect, { muted: true }))] : []),
@@ -562,12 +566,17 @@ for (const [id, cls] of [
   ['dropButtons', 'no-drop'],
   ['moveButtons', 'no-move']
 ]) {
-  $(id).checked = id === 'moveButtons' ? stash.get(id) === '1' : stash.get(id) !== '0';
+  // Edit starts off on every load: a drag saves for everyone at once, so it must never be on by surprise
+  $(id).checked = id === 'moveButtons' ? false : stash.get(id) !== '0';
   document.body.classList.toggle(cls, !$(id).checked);
   $(id).onchange = () => {
-    stash.set(id, $(id).checked ? '1' : '0');
+    if (id !== 'moveButtons') stash.set(id, $(id).checked ? '1' : '0');
     document.body.classList.toggle(cls, !$(id).checked);
-    if (id === 'moveButtons') syncMoveEditor();
+    if (id === 'moveButtons') {
+      syncMoveEditor();
+      // Edit shows the whole group's plan (see render): redraw for and after it
+      if (lastWeekRender && view === 'week') render(...lastWeekRender, false, true);
+    }
   };
 }
 // Settings export/import: only display choices travel, never logins, the GitHub key or cached data.
