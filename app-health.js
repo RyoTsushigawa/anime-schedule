@@ -21,7 +21,7 @@ const siteHealthTimeout = (promise, ms = 10000) =>
   Promise.race([promise, new Promise((_, no) => setTimeout(() => no(new Error('Zeitüberschreitung')), ms))]);
 async function siteJobRuns(file) {
   const res = await siteHealthTimeout(
-    fetch(`${REPO_API}/actions/workflows/${file}/runs?per_page=8&exclude_pull_requests=true&_=${Date.now()}`, {
+    fetch(`${REPO_API}/actions/workflows/${file}/runs?branch=main&per_page=8&exclude_pull_requests=true&_=${Date.now()}`, {
       headers: siteHealthHeaders(),
       cache: 'no-store'
     })
