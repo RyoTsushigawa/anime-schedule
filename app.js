@@ -598,6 +598,37 @@ function weekCacheMs(start, now = Date.now()) {
 }
 const fallbackWeeks = new Set();
 const lagOf = id => streamsDe?.release?.[id]?.lag || 0;
+// An AniList-like show from LiveChart's status (streams-de.json)
+const statusMedia = (id, status) => ({
+  id: Number(id),
+  idMal: fallbackLinks.byAnilist[id]?.malId,
+  isAdult: false,
+  episodes: status.airingStatus?.episodes || null,
+  title: { romaji: status.titles[0], english: status.titles[1] || status.titles[0] },
+  synonyms: status.titles,
+  siteUrl: status.url || `https://anilist.co/anime/${id}`,
+  coverImage: { medium: coverFor(id) },
+  externalLinks: []
+});
+// A show weeks behind Japan still has episodes after the Japanese finale, which AniList has no dates for (its
+// numbers there are past the episode count): LiveChart's dates stand in, as Japanese times like AniList's.
+function lagTail(start) {
+  const end = +start + 7 * 86400000,
+    items = [];
+  for (const [id, r] of Object.entries(streamsDe?.release || {})) {
+    const status = streamsDe.status?.[id],
+      total = status?.airingStatus?.episodes,
+      seen = new Set();
+    if (!r.lag || !total || !status.titles?.length) continue;
+    for (const a of [...(status.airings || []), ...(status.next ? [status.next] : [])]) {
+      const at = a.at - (r.offset || 0);
+      if (a.episode <= total || a.episode > total + r.lag || seen.has(a.episode) || at * 1000 < start || at * 1000 >= end) continue;
+      seen.add(a.episode);
+      items.push({ airingAt: at, episode: a.episode, media: statusMedia(id, status) });
+    }
+  }
+  return items;
+}
 async function liveChartWeek(start) {
   await streamsReady;
   if (!Object.keys(streamsDe?.status || {}).length) return null;
@@ -619,21 +650,7 @@ async function liveChartWeek(start) {
       )
         continue;
       seen.add(airing.episode);
-      items.push({
-        airingAt: at,
-        episode: airing.episode,
-        media: {
-          id: Number(id),
-          idMal: fallbackLinks.byAnilist[id]?.malId,
-          isAdult: false,
-          episodes: status.airingStatus?.episodes || null,
-          title: { romaji: status.titles[0], english: status.titles[1] || status.titles[0] },
-          synonyms: status.titles,
-          siteUrl: status.url || `https://anilist.co/anime/${id}`,
-          coverImage: { medium: coverFor(id) },
-          externalLinks: []
-        }
-      });
+      items.push({ airingAt: at, episode: airing.episode, media: statusMedia(id, status) });
     }
   }
   fallbackWeeks.add(start.getTime());
@@ -2303,6 +2320,7 @@ function render(
     if (value === undefined) known.set(m.id, (value = titleScore([s.romaji, s.english], mediaTitles(m))));
     return value;
   };
+  if (!fallback) items = [...items, ...lagTail(start)];
   const best = new Map();
   const showsOf = sheet =>
     sheet ? [...sheet.shows, ...[...chosen.get(sheet).keys()].filter(s => !sheet.shows.includes(s))] : [];

@@ -212,7 +212,7 @@ function drawToday() {
   // each card says in a few words what the game is, then today's state
   const card = (href, name, about, [state, text], extra = '') => `<a class="games-card ${state}" href="${href}"><b>${name}</b><em>${about}</em><span>${text}</span>${extra}</a>`;
   $('gamesToday').innerHTML = `<div class="games-today-head"><b>Heute</b><span>${played} von 4 gespielt</span>${continueAction}</div><div class="games-cards">`
-    + `<div class="games-card"><b>Daily Wordle</b><div class="wordle-today">${wordle}</div></div>`
+    + `<div class="games-card${wordleDone ? ' won' : ''}"><b>Daily Wordle</b><div class="wordle-today">${wordle}</div></div>`
     + card('cover-game.html', 'Cover-Rätsel', 'Den Anime am Cover erkennen', c, coverReward ? `<small>${coverReward}</small>` : '') + card('synopsis.html', 'Inhalts-Rätsel', 'Den Anime an der Handlung erkennen', y, synReward ? `<small>${synReward}</small>` : '')
     + card('trivia.html', 'Anime-Quiz', 'Fünf Fragen zu eurem Guckplan', q, quizReward ? `<small>${quizReward}</small>` : '') + '</div>';
 }

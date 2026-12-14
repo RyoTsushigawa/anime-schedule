@@ -60,8 +60,8 @@
 .games-card span { font-size: 12.5px; color: var(--muted); }
 .games-card small { font-size: 11.5px; color: var(--muted); }
 .games-card.won { border-color: color-mix(in srgb, #2f9e57 55%, var(--line)); }
-.games-card.won span { color: #2f9e57; }
-.games-card.lost span { color: #c45a5a; }
+.games-card.won > span { color: #2f9e57; }
+.games-card.lost > span { color: #c45a5a; }
 @media (max-width: 380px) { .games-cards { grid-template-columns: 1fr; } .games-continue,.games-done { margin-left: 0; } }
 
 /* Extrem: name the anime after finding the word */

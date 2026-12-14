@@ -9,6 +9,7 @@
 // release offsets, which stay as the last run from home left them: next episodes, break news and
 // timetable notes, and seasons.json.
 import { seasonWindow } from './season-window.mjs';
+import { derivedLag } from './release-lag.mjs';
 import { parseCsv, tabsFromHtml } from './sheet-backup.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -363,6 +364,7 @@ const byAnilist = {};
 const release = {};
 // Per show, for marking breaks on the page: its sheet titles, next episode and break news.
 const status = {};
+const liveChartNext = {}, aniListNext = {};
 const unmatched = [];
 // At the end of the log, one per line: these shows are missing from the page until fixed
 // (a typo in the sheet, or a show LiveChart lists under another season).
@@ -388,6 +390,8 @@ for (const t of titles) {
   byAnilist[card.anilist] = statusOnly ? [] : await streams(card.id);
   const { release: offset, next } = await schedules(card.id, (statusOnly ? previous?.byAnilist?.[card.anilist] || [] : byAnilist[card.anilist]).map(s => s.name));
   if (offset && !statusOnly) release[card.anilist] = offset;
+  // A lag LiveChart shows itself (a Japanese schedule next to the later one) needs nothing more
+  liveChartNext[card.anilist] = next && !offset?.lag && { ...next };
   // From outside Germany the next episode keeps the offset found from home (not a foreign service's)
   if (statusOnly && next) next.at += (previous?.release?.[card.anilist]?.offset || 0) - (offset?.offset || 0);
   const news = await breakNews(card.id);
@@ -447,15 +451,32 @@ for (let i = 0; i < statusIds.length; i += 50) {
   try {
     const res = await fetch('https://graphql.anilist.co', {
       method: 'POST', signal: AbortSignal.timeout(8000), headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: 'query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids) { id status episodes startDate { year month day } endDate { year month day } } } }', variables: { ids: ids.map(Number) } }),
+      body: JSON.stringify({ query: 'query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids) { id status episodes nextAiringEpisode { episode airingAt } startDate { year month day } endDate { year month day } } } }', variables: { ids: ids.map(Number) } }),
     });
     if (!res.ok) throw new Error('Status API unavailable');
     const data = await res.json();
     if (!Array.isArray(data.data?.Page?.media)) throw new Error('Status response incomplete');
+    for (const m of data.data.Page.media) if (m.nextAiringEpisode) aniListNext[m.id] = m.nextAiringEpisode;
     for (const m of data.data.Page.media) if (status[m.id] && m.status) status[m.id].airingStatus = { status: m.status,
       startDate: m.startDate, endDate: m.endDate, ...(m.episodes && { episodes: m.episodes }), checked: new Date().toISOString() };
   } catch { console.log('Airing status lookup unavailable; kept previously confirmed status.'); }
 }
+
+// LiveChart numbering a later release on its own (release-lag.mjs): the lag comes from comparing it with
+// AniList, and after the Japanese finale (no AniList date any more) the last one found stays. The next
+// episode then counts in Japanese numbers like any lagged show's, at LiveChart's time.
+const lagged = {};
+for (const [id, s] of Object.entries(status)) {
+  const raw = liveChartNext[id], before = previous?.release?.[id];
+  const found = derivedLag(raw, aniListNext[id]) || (raw && !aniListNext[id] && before?.lag && before);
+  if (!found) continue;
+  lagged[id] = { offset: found.offset, service: release[id]?.service || before?.service || 'YouTube', lag: found.lag };
+  s.next = { episode: raw.episode + found.lag, at: raw.at };
+  // Earlier dates were in LiveChart's numbers when the lag is new: keep only the converted one.
+  s.airings = before?.lag === found.lag ? [...s.airings.filter(a => a.episode !== s.next.episode && !(a.episode === raw.episode && Math.abs(a.at - raw.at) < 3 * 86400)), s.next] : [s.next];
+  console.log(`${s.titles[1] || s.titles[0]}: ${lagged[id].service} ${found.lag} weeks behind (LiveChart episode ${raw.episode} = AniList ${s.next.episode})`);
+}
+Object.assign(release, lagged);
 
 // Status only: the streams and offsets (and their date) stay as they were
 if (statusOnly) {
@@ -463,7 +484,7 @@ if (statusOnly) {
     console.log(`\nWARNING: only ${Object.keys(status).length} shows found (last time ${Object.keys(previous.status).length}); streams-de.json was NOT updated.`);
     process.exit(1);
   }
-  await writeFile(OUT, JSON.stringify({ generated: previous?.generated || null, byAnilist: previous?.byAnilist || {}, release: previous?.release || {},
+  await writeFile(OUT, JSON.stringify({ generated: previous?.generated || null, byAnilist: previous?.byAnilist || {}, release: { ...previous?.release, ...lagged },
     pcRefresh: previous?.pcRefresh, status, statusUpdated: new Date().toISOString() }, null, 1) + '\n');
   console.log(`\nWrote the status of ${Object.keys(status).length} shows to streams-de.json (streams unchanged)`);
   reportUnmatched();
