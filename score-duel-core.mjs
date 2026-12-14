@@ -2,6 +2,9 @@
 import { hashSeed, shuffle } from './cover-core.mjs';
 export { berlinDay } from './cover-core.mjs';
 export const ROUNDS = 10;
+// The shows: all of AniList, from 4 pages of 50 out of its 2,000 most popular anime (deeper ones nobody knows)
+export const PAGES = 40;
+export const dayPages = (day, count = 4) => shuffle(Array.from({ length: PAGES }, (_, i) => i + 1), hashSeed(day + ':pages')).slice(0, count);
 const MIN_GAP = 3; // AniList scores are whole numbers out of 100: closer pairs feel like coin flips
 
 // items: AniList media with id, title, coverImage, averageScore. Rounds get closer: big gaps first, small ones last.

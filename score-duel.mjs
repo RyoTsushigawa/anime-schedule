@@ -1,39 +1,34 @@
 import { anilist, BLOCKED } from './game-data.mjs';
-import { MAL_IDS } from './cover-core.mjs';
-import { berlinDay, buildPairs, isRight, shareText } from './score-duel-core.mjs';
+import { berlinDay, buildPairs, dayPages, isRight, shareText } from './score-duel-core.mjs';
 const $ = id => document.getElementById(id);
 const day = berlinDay(), KEY = 'scoreDuel:' + day;
 let pairs = [], picks = [], position = 0;
 const message = text => { $('duelStatus').textContent = text; };
-const load = () => { try { const p = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(p) ? p : []; } catch { return []; } };
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch {} };
+// The day's pairs are kept with the picks: AniList's popularity order shifts a little during the day.
+const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return Array.isArray(s?.pairs) && Array.isArray(s.picks) ? s : null; } catch { return null; } };
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ pairs, picks })); } catch {} };
 const right = () => pairs.filter((p, i) => isRight(p, picks[i])).length;
 
 async function start() {
   $('duelRetry').hidden = true;
-  message('Serien werden geladen …');
+  message('Anime werden geladen …');
   try {
-    // the Guckplan's shows (streams-de.json: AniList IDs); a fixed list of well-known shows if that fails
-    const ask = async (filter, ids, page) => (await anilist(`query ($ids: [Int], $page: Int) { Page(page: $page, perPage: 50) { pageInfo { hasNextPage } media(${filter}: $ids, type: ANIME) { id averageScore title { english romaji } coverImage { large extraLarge } } } }`, { ids, page })).Page || {};
-    let catalog = [];
-    try {
-      const streams = await (await fetch('streams-de.json', { cache: 'no-cache' })).json();
-      const ids = Object.keys(streams.status || {}).map(Number).filter(Boolean);
-      for (let page = 1; ids.length && page <= 4; page++) {
-        const part = await ask('id_in', ids, page);
-        catalog.push(...(part.media || []));
-        if (!part.pageInfo?.hasNextPage) break;
-      }
-    } catch {}
-    if (catalog.filter(m => m.averageScore).length < 20) catalog = (await ask('idMal_in', MAL_IDS, 1)).media || [];
-    pairs = buildPairs(catalog, day);
+    const saved = load();
+    if (saved) pairs = saved.pairs;
+    else {
+      // shortcut: two players on one day can get slightly different pairs if AniList's popularity order shifts between their visits
+      const catalog = [];
+      for (const page of dayPages(day))
+        catalog.push(...((await anilist('query ($page: Int) { Page(page: $page, perPage: 50) { media(type: ANIME, sort: POPULARITY_DESC, isAdult: false, format_in: [TV, MOVIE, ONA, OVA]) { id averageScore title { english romaji } coverImage { large extraLarge } } } }', { page })).Page?.media || []));
+      pairs = buildPairs(catalog, day);
+    }
     if (pairs.length < 5) throw new Error('few');
-    picks = load().slice(0, pairs.length);
+    picks = saved?.picks.slice(0, pairs.length) || [];
     position = Math.min(picks.length, pairs.length - 1);
     message('');
     if (picks.length >= pairs.length) finish(); else { $('duelPlay').hidden = false; render(); }
   } catch (error) {
-    message(error?.message === BLOCKED ? BLOCKED : 'Die Serien konnten nicht geladen werden. Bitte erneut versuchen.');
+    message(error?.message === BLOCKED ? BLOCKED : 'Die Anime konnten nicht geladen werden. Bitte erneut versuchen.');
     $('duelRetry').hidden = false;
     console.warn('Score-Duell:', error);
   }

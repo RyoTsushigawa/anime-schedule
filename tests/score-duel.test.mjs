@@ -24,3 +24,12 @@ test('right answer and the Discord line', () => {
   assert.equal(isRight(pair, 1), false);
   assert.equal(shareText([pair, pair], [2, 1], '2026-12-14'), 'Score-Duell 14.12.2026: 1/2\n🟩🟥');
 });
+
+test('four different popularity pages a day, the same for everyone', async () => {
+  const { dayPages, PAGES } = await import('../score-duel-core.mjs');
+  const pages = dayPages('2026-12-14');
+  assert.deepEqual(pages, dayPages('2026-12-14'));
+  assert.equal(new Set(pages).size, 4);
+  assert.ok(pages.every(p => p >= 1 && p <= PAGES));
+  assert.notDeepEqual(pages, dayPages('2026-12-15'));
+});
