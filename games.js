@@ -187,7 +187,7 @@ function drawToday() {
     : cover.total && cover.answers.length < cover.total ? ['open', `${cover.answers.length} von ${cover.total} Covern`]
     : ['won', Number.isFinite(cover.score) ? `${cover.score} / ${(cover.total || 5) * 100} Punkte` : 'Gespielt'];
   const y = syn?.day !== today || !syn.tries?.length ? ['open', 'Noch offen'] : !syn.done ? ['open', '1 Versuch übrig']
-    : syn.solved ? ['won', syn.tries.length === 1 ? 'Gelöst im 1. Versuch' : 'Gelöst im 2. Versuch'] : ['lost', 'Nicht gelöst'];
+    : syn.solved ? ['won', syn.tries.length === 1 ? 'Gelöst im 1. Versuch' : 'Gelöst im 2. Versuch'] : ['won lost', 'Nicht gelöst'];
   const q = quiz?.day !== today || !quiz.answers?.length ? ['open', 'Noch offen']
     : !quiz.done ? ['open', `${quiz.answers.length} von ${quiz.total || 5} Fragen`] : ['won', `${quiz.score} / ${quiz.total || 5} richtig`];
   const d = !duelPicks ? ['open', 'Noch offen'] : duelPicks < duelTotal ? ['open', `${duelPicks} von ${duelTotal} Duellen`] : ['won', `${duelRight} / ${duelTotal} richtig`];
