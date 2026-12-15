@@ -441,8 +441,17 @@ function drawGifts() {
   const to = $('stockGiftTo'), keep = to.value;
   to.replaceChildren(new Option('Alle', '*'), ...people.map(p => new Option(p, p)));
   if (keep) to.value = keep;
-  $('stockGiftList').innerHTML = gifts.map(g => `<li><span>${day(g.on)}${g.yearly ? ' (jährlich)' : ''}: ${g.amount} Taler an ${g.to === '*' ? 'alle' : esc(g.to)}, „${esc(g.text)}“</span><button type="button" class="pill" data-gift="${esc(g.id)}">Löschen</button></li>`).join('');
+  $('stockGiftList').innerHTML = gifts.map(g => `<li><span>${day(g.on)}${g.yearly ? ' (jährlich)' : ''}: ${g.amount} Taler an ${g.to === '*' ? 'alle' : esc(g.to)}, „${esc(g.text)}“</span><button type="button" class="pill" data-edit="${esc(g.id)}">Bearbeiten</button><button type="button" class="pill" data-gift="${esc(g.id)}">Löschen</button></li>`).join('');
 }
+// editing a planned gift: the form takes its values, "Speichern" replaces it (same id)
+let giftEdit = '';
+function giftEditing(g) {
+  giftEdit = g?.id || '';
+  $('stockGiftTo').value = g?.to || '*'; $('stockGiftAmount').value = g?.amount ?? 50; $('stockGiftText').value = g?.text || '';
+  $('stockGiftOn').value = g?.on || ''; $('stockGiftOn').required = !!g; $('stockGiftYearly').checked = !!g?.yearly;
+  $('stockGiftSubmit').textContent = g ? 'Speichern' : 'Gutschreiben'; $('stockGiftCancel').hidden = !g;
+}
+$('stockGiftCancel').onclick = () => giftEditing(null);
 async function giftCall(body) {
   const person = $('stockPerson').value;
   const r = await call('/stocks/gift', { person, ...body }, person);
@@ -453,15 +462,18 @@ $('stockGiftForm').onsubmit = async e => {
   e.preventDefault();
   const amount = Math.round(Number($('stockGiftAmount').value)), text = $('stockGiftText').value.trim(), on = $('stockGiftOn').value, to = $('stockGiftTo').value;
   try {
-    const r = await giftCall({ to, amount, text, on, yearly: $('stockGiftYearly').checked });
-    say(r.paid.length ? `Gutgeschrieben: ${amount} Taler an ${r.paid.join(', ')}.` : `Geplant für den ${day(on)}.`);
-    $('stockGiftText').value = ''; $('stockGiftOn').value = ''; $('stockGiftYearly').checked = false;
+    const r = await giftCall({ to, amount, text, on, yearly: $('stockGiftYearly').checked, ...(giftEdit && { id: giftEdit }) });
+    say(r.paid.length ? `Gutgeschrieben: ${amount} Taler an ${r.paid.join(', ')}.` : `${giftEdit ? 'Geändert' : 'Geplant'} für den ${day(on)}.`);
+    giftEditing(null);
     await loadPerson(false);
   } catch (err) { say('Nicht gutgeschrieben: ' + err.message); }
 };
 $('stockGiftList').onclick = async e => {
+  const edit = e.target.closest('[data-edit]');
+  if (edit) { giftEditing(state.gifts.find(g => g.id === edit.dataset.edit)); $('stockGiftText').focus(); return; }
   const b = e.target.closest('[data-gift]');
   if (!b) return;
+  if (b.dataset.gift === giftEdit) giftEditing(null);
   try { await giftCall({ action: 'delete', id: b.dataset.gift }); drawGifts(); } catch (err) { say('Nicht gelöscht: ' + err.message); }
 };
 let wasOpen = marketOpen();

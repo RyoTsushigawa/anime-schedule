@@ -59,7 +59,8 @@
 <label class="boerse-gift-text">Nachricht <input id="stockGiftText" class="pill" maxlength="80" list="stockGiftIdeas" required></label>
 <label>Am (leer: sofort) <input id="stockGiftOn" class="pill" type="date"></label>
 <label class="boerse-gift-yearly"><input id="stockGiftYearly" type="checkbox"> jährlich</label>
-<button type="submit" class="pill">Gutschreiben</button>
+<button id="stockGiftSubmit" type="submit" class="pill">Gutschreiben</button>
+<button id="stockGiftCancel" type="button" class="pill" hidden>Abbrechen</button>
 </form>
 <datalist id="stockGiftIdeas"><option value="Frohe Weihnachten"><option value="Alles Gute zum Geburtstag"><option value="Frohes neues Jahr"><option value="Entschädigung"></datalist>
 <p class="boerse-hint">Geht in die gerade gehandelte Season und zählt nicht zum Handelsgewinn. Mit Datum kommt sie am Vorabend gegen 22:30 Uhr.</p>
