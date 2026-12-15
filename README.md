@@ -3,76 +3,49 @@
 Weekly anime schedule for the Guckplan group: shows the episodes each person watches, on the day they're watched,
 with a button to where each episode can be watched.
 
-## Hand-over: read this first (historical state on 12 Nov 2026)
+## Hand-over: read this first (current state, kept up to date)
 
-> Current outage and recovery notes, reviewed 29 Nov 2026: [docs/OUTAGE_RECOVERY.md](docs/OUTAGE_RECOVERY.md). The deployment and version details below still reflect the 12 Nov hand-over unless noted there.
+Several chats and assistants work on this project. This section says what runs where and what bites; whoever changes
+one of those (a new job, helper version, bot version, a tool moving between the PC and GitHub) updates it in the same
+pull request. Recovery after an outage: [docs/OUTAGE_RECOVERY.md](docs/OUTAGE_RECOVERY.md).
 
-This project has been worked on in several chats and with several assistants. Each one only knew its own
-part, so this section says what runs where and what is still open. Keep it up to date when that changes.
-
-**What runs where**
+**What runs where** (checked 15 Dec 2026)
 
 | Where | What | Notes |
 |---|---|---|
-| GitHub (this repository, branch `main`) | The site itself (GitHub Pages), `moves.json` and `nicknames.json` written by the page | The copy here is the current one. Changes go in through pull requests. |
-| GitHub Actions | `discord-daily.yml` (daily Discord post), `daily-status.yml` (LiveChart status), `source-health.yml` | GitHub's own timer runs hours late or skips days. The daily post is therefore started from Cloudflare. |
-| Cloudflare Worker `schedule-delays` | Saves delays and absences for everyone, posts them to Discord, and starts the daily post at 08:50 German time (cron `50 6,7 * * *`) and the afternoon LiveChart status (cron `30 15 * * *`) | Deployed: **v23** (9 Dec: the rehearsal is sent as `discord-daily-rehearsal`, so only the daily post starts for it; the `30 15 * * *` trigger sends `livechart-status`). Before: v22 (single-episode absences, `absentShows`), v20 (13 Nov, N61 Bearbeiter-Zugang: saves `moves` for a trusted member whose editor code matches a hash in `moves.json` `editors`; no new secrets). Before: v19 (13 Nov: weekly absences as rules, `absentRules`; reads the planning channel secret as `DISCORD_WEBHOOK_ABSENCE` or `…_ABSENCES`). Confirmed on 11 Nov with v18: the 09:00 post and absences in the planning channel work. `DISCORD_WEBHOOK` is the schedule channel. Code: `workers/schedule-delays/` (since v23), deployed by `schedule-delays-deploy.yml` when it changes on `main`; its secrets stay on Cloudflare. |
-| The owner's PC | `tools/build-streams.mjs` (must run from Germany), `tools/publish.mjs` and the weekly checks, with the tokens | These tools exist only on the PC. Since 10 Nov `publish.mjs` uploads data only (see below). |
-| Discord bot (`bot/`, v8) | `/delay`, `/abwesend` and status | Runs on a friend's server (pm2). Its code is in `bot/`; raising the version in `bot/package.json` publishes an update (`bot-release.yml`, release `bot-latest`), which the host installs by itself within 15 minutes (`bot/auto-update.sh`, health check and rollback). Setup and the VLAN rules: `bot/README.md`. |
+| GitHub (this repository, branch `main`) | The site (GitHub Pages) and its data: `moves.json`, `nicknames.json`, `streams-de.json`, `seasons.json`, `fallback-links.json`, `tabs.json`, `config.json` | The copy here is the current one for code and tools. Changes go in through pull requests. |
+| GitHub Actions | The daily Discord post (`discord-daily.yml`), the LiveChart status (`daily-status.yml`), the Morgenlauf (`morning.yml`, Sheet backup), the Wartung check (`health-check.yml`), the helper and bot releases | GitHub's own timer runs late or skips: the daily jobs are started by the delays helper; `signal-fallback.yml` is the backup timer. |
+| Cloudflare Worker `schedule-delays` (**v27**) | Delays, absences, editor moves, the bot's signed requests (incl. the backup German data, `germanData`); starts the daily post at 08:50 German time and the LiveChart status at 15:30 UTC | Code in `workers/schedule-delays/`, deployed by `schedule-delays-deploy.yml` on `main`; secrets stay on Cloudflare. |
+| Cloudflare Workers `season-votes` and `anime-schedule-mal` (v2) | Votes, Pinnwand, sign-in (`/identity`); the MyAnimeList login | Code in `workers/season-votes/` and `workers/mal-helper/`, each with its deploy workflow. Free plan: no polling. |
+| The owner's PC (Windows) | The weekly German stream run: task **Anime Schedule - German streams**, daily at 05:00, runs `tools/weekly-run.mjs` (does the work once the data is 6 days old) | All its tools are in this repository and update themselves on the PC before each run. Only the key files (`github-token.txt`, `alert-webhook.txt`, the YouTube files), `weekly-alert.mjs` and `youtube-login.mjs` live only there. See "Weekly refresh". |
+| Discord bot (`bot/`, **v8.13**) | `/delay`, `/abwesend`, status, weekday commands, and (opt-in, `GERMAN_BACKUP=on`) the backup German run | Runs on a friend's server in Germany (pm2) and updates itself from the `bot-latest` release (`bot/auto-update.sh`). Setup and VLAN rules: `bot/README.md`. |
 
 **Things that bite**
 
-- `tools/publish.mjs` on the PC was changed on 10 Nov: it uploads only data (`streams-de.json`, `seasons.json`,
-  `fallback-links.json`, `tabs.json`, `config.json`) and first fetches the build tools from GitHub. It no
-  longer uploads the page's code. `--code` is the old behaviour and overwrites GitHub's page files: don't use it
-  unless the PC's files are known to be newer.
-- The PC holds the original, commented page source; what is on GitHub is the version stripped of comments
-  (`tools/slim.mjs`), and all work since 9 Nov was done on that. The PC's page files are out of date: an archive,
-  not a source to publish from.
-- Some tools exist only on the PC (marked **PC only** under "Files"). The Cloudflare helpers are GitHub only:
-  the delays helper's code lives in `workers/schedule-delays/` since 9 Dec (v23); its PC copy (`delays-worker.js`),
-  download (`fetch-helper`, task "Helfer herunterladen") and weekly `delay-check.mjs` are retired. The MyAnimeList helper (`anime-schedule-mal`) lives in `workers/mal-helper/` since 13 Dec (taken from the live Worker, version 2) and deploys with `mal-helper-deploy.yml`. Nobody working from GitHub alone has seen the PC tools: what this README
-  says about them comes from earlier sessions and was not re-checked on 10 Nov.
-- The `CACHE` name in `sw.js` decides when visitors are offered the new version. It raises itself after
-  page files change on `main` (`cache-version.yml`); nobody has to edit it by hand any more.
-- Every pull request is checked by `check.yml` (`tools/check-site.mjs`). A red check means: don't merge.
-- The sandbox of a cloud chat cannot load the site's data (Google Sheet, AniList, github.io). For a look at
-  real data, run `SCREENS=screens node tools/check-site.mjs` in a temporary workflow on a branch and remove
-  it again afterwards.
+- `tools/publish.mjs` uploads only data and takes GitHub's newer copy first. `--code` uploads the PC's page files over
+  GitHub's: don't use it, the PC's page files are an old archive.
+- What is on GitHub is the page without comments (`tools/slim.mjs`); all work since 9 Nov is done on that.
+- The `CACHE` name in `sw.js` raises itself after page files change on `main` (`cache-version.yml`).
+- Every pull request is checked (`check.yml`, `visual`). A red check means: don't merge.
+- A cloud chat's sandbox may not reach the site's data (Google Sheet, AniList, github.io, the helpers); some checks can
+  only run on GitHub.
 - A parallel session may edit the same files: fetch `main` before every change.
-- The Patch-Notes show how long ago the newest feature went live (`LAST_FEATURE` in `app-start.js`). When a new
-  feature is merged, set `LAST_FEATURE.at` to its merge time (UTC) and `LAST_FEATURE.name` to its short German name.
-  Bug fixes don't reset it.
-- Styles: a rule only the Plan uses goes in `plan.css`; `style.css` is only for what several pages share, so a
-  Plan change can't reach a tool page (`tests/css-separation.test.mjs`).
-- The Plan's scripts (`common.js`, `app*.js`) are formatted with Prettier (`.prettierrc.json`); after editing one,
-  run `npx prettier@3 --write common.js app*.js`. Tests that look at source text collapse its whitespace first.
-- Patch-Notes (`PATCH_NOTES` in `app-start.js`) are for big changes only: a new page, game or tool, or a
-  change everyone notices. Small tweaks and bug fixes get no entry; the notes pop up for returning visitors.
-
-**Done on 9–10 Nov 2026** (pull requests #1–#28)
-
-Daily Discord post with weekday role ping, nicknames, emotes and the "Fällt aus" list (Skip / Recap /
-Pause); absence calendar with "ab"/"bis" times; Doppelt and the new Lang (two slots, "(x2)" in the post);
-LiveChart "double-length" notes; partial absences checked at the real watch time; Recap weeks detected;
-icon buttons on the day heading; regrouped move dialog; pause rows with reason tags; help sections and
-patch notes; this README brought in line with the site.
-
-**Done on 11–12 Nov 2026** (pull requests #29–#121)
-
-Spontan da in the absence calendar; Wochenübersicht; trailer playlists for the season lists ahead (YouTube,
-automatic, new shows only) with "Trailer neu suchen"; Season Preview voting through the votes helper (open,
-no group code); Catch-up: absence-skipped shows right away, − N + counter, "Automatisch einplanen"; Spiele
-(Titel-Rätsel); header with icon buttons (Zeitplan, Abwesend, Spiele, Mehr); declutter of the lists; the Watch
-planner rebuilt (German, sidebar, change list, drag / tap to move, breaks, earlier/later start, Kompakt,
-Testmodus); Tier-Liste; Wrapped watch time and season comparison; nightly Sheet backup; stylesheet cleanup,
-app.js split into parts, phone fixes.
+- The Patch-Notes show how long ago the newest feature went live (`LAST_FEATURE` in `app-start.js`): set its `at` (UTC)
+  and `name` when a new feature is merged; bug fixes don't reset it. Patch-Notes (`PATCH_NOTES`) are for big changes only.
+- Styles: a rule only the Plan uses goes in `plan.css`; `style.css` is for what several pages share
+  (`tests/css-separation.test.mjs`).
+- The Plan's scripts (`common.js`, `app*.js`) are formatted with Prettier (`.prettierrc.json`):
+  `npx prettier@3 --write common.js app*.js` after editing; CI checks it.
+- The delays helper's `HELPER_VERSION` goes up with every change to it (the Wartung check compares it with the live one).
 
 **Still open**
 
-- The bot host still has to switch on automatic updates once (install v8 by hand, add the cron line: `bot/README.md`, "Automatic updates"). Until then it runs whatever was installed by hand.
+- The PC's `weekly-alert.mjs` and `youtube-login.mjs` are not in this repository yet.
+- `tools/backup-run.mjs` (the German run on a small server in Germany, e.g. Oracle's free tier) is ready but not set up.
 - Known limits: a long finale is only recognised once AniList knows the episode count; a "double-length
   premiere" is matched to episode 1 (a Part 2 that keeps counting needs **Lang** by hand).
+
+History: the pull requests on GitHub (#1 onward) and `git log`.
 
 **House rules the owner has set**
 
@@ -243,20 +216,21 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 | `tools/build-streams.mjs` | Rebuilds `streams-de.json` (about 7 minutes; must run from Germany); the daily GitHub run uses it for the status part only |
 | `tools/livechart-pages.mjs`, `tools/season-window.mjs`, `tools/fallback-links.mjs`, `tools/check-sources.mjs` | Reading LiveChart's pages; which seasons are read (the current one, the next one in the last month); the alternative show links; the AniWorld check |
 | `tools/weekly-run.mjs` | The weekly German run on the PC (see "Weekly refresh"): takes the stream tools from GitHub, then builds, checks and publishes. Copied to the PC; updates itself from here |
-| `tools/publish.mjs` | **PC only.** Runs the tests and the secret guard, then uploads the changed files to GitHub |
-| `tools/secret-scan.mjs` | **PC only.** The secret guard: stops a publish or a bot zip that contains a GitHub key, Discord webhook address or bot token |
+| `tools/publish.mjs` | Runs on the PC (needs `tools/github-token.txt`): takes the newer data from GitHub first, runs the secret guard, then uploads the changed data files (`--code`: the page too, after the tests) |
+| `tools/secret-scan.mjs` | The secret guard: stops a publish or a bot zip that contains a GitHub key, Discord webhook address or bot token |
 | `tools/mal-check.mjs` | **PC only, retired 13 Dec.** Its checks (the MyAnimeList helper answers, asks for a login, turns strangers away, runs the version in `workers/mal-helper/`) run daily in the Wartung check (`tools/health-check.mjs`) |
-| `tools/key-check.mjs` | **PC only.** Weekly, read-only: warns three weeks before the publish key (`tools/github-token.txt`) runs out |
+| `tools/title-check.mjs` | Weekly on the PC, read-only: lists Guckplan shows whose AniList title looks off, for `TITLE_FIXES` / `TITLE_KEEP` in `common.js` |
+| `tools/key-check.mjs` | Weekly on the PC, read-only: warns three weeks before the publish key (`tools/github-token.txt`) runs out |
 | `tools/weekly-alert.mjs` | **PC only.** End of the weekly run: anything that needs a look goes to the bot test channel through the webhook in `tools/alert-webhook.txt` (this PC only; `--test` sends one test line) |
 | `tools/site-health.mjs` | The website check on GitHub, daily in the Wartung check (`health-check.yml`), read-only: every live page has the same security rule as in the repo and loads scripts only from the site itself, no key is in the repo, GitHub Pages shows the newest version. A problem sends a warning to the logs channel. It replaced the PC's `tools/live-check.mjs`, whose own lists went out of date. Since 27 Nov the PC's `tools/weekly-run.mjs` no longer runs `live-check.mjs` (the file is still on the PC, unused) |
 | `tools/discord-daily.mjs` | Posts today's schedule to Discord every day at 09:00 (GitHub run `discord-daily.yml`, started by the Cloudflare helper, see below) |
 | `workers/schedule-delays/` | The Cloudflare helper: saves delays and absences for everyone and starts the daily Discord post and the afternoon LiveChart status |
-| `tabs.json`, `tools/tab-list.mjs` | (`tab-list.mjs` is **PC only**.) The Guckplan's tab list for first visits (names and tab numbers only), written on publish |
+| `tabs.json`, `tools/tab-list.mjs` | The Guckplan's tab list for first visits (names and tab numbers only), written on publish |
 | `tests/` | The page clicked through in a simulated browser and checks of single functions; `npm ci` there, then `node --test 'tests/*.test.mjs'` (every pull request runs them all) |
 
 ## Weekly refresh
 
-(Everything in this section runs on the owner's PC. `tools/weekly-run.mjs` is in this repository; the other tools it starts are **PC only**.)
+(Everything in this section runs on the owner's PC. Its tools are in this repository; only `weekly-alert.mjs` and the key files are **PC only**.)
 
 A Windows scheduled task, **Anime Schedule - German streams**, runs `tools/weekly-run.mjs` every day at 05:00
 (and, when the PC was off then, as soon as it is on) without opening a window. It only does the work when the site's
@@ -282,8 +256,7 @@ delays helper (`germanData`, signed with the bot's key), which saves them only w
 
 **New PC (or a second one):**
 1. Install Node.js (LTS) and download this repository (`git clone` or "Download ZIP"), then `npm ci` in `tests/`.
-2. Copy the **PC only** tools from the old PC into `tools/` (`publish.mjs`, `secret-scan.mjs`, `tab-list.mjs`,
-   `title-check.mjs`, `key-check.mjs`, `weekly-alert.mjs`) and the private files that stay on the PC
+2. Copy `weekly-alert.mjs` from the old PC into `tools/`, and the private files that stay on the PC
    (`github-token.txt`, `alert-webhook.txt`, the YouTube files). A new GitHub key works too (see "Putting it online").
 3. Register the task once, in PowerShell in the repository folder:
    ```powershell

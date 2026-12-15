@@ -13,7 +13,7 @@
 - Check every style edit on its own, in the part it belongs to: a `plan.css` change on the Plan (its views, menus and dialogs), a tool page's CSS on that page, and a `style.css` change on every page that loads it, since it reaches all of them. A style edit is not done until each affected part has been looked at and nothing else changed.
 - For substantive appearance changes, show accurate component-level before/after mockups grounded in the actual UI before implementation.
 
-See [README.md](README.md) for deployment and infrastructure details. Make changes on branches, validate appropriately and use PRs.
+See [README.md](README.md) for deployment and infrastructure details. Its "Hand-over" section is the current state: update it in the same PR when what runs where changes (a job, a helper or bot version, a tool moving between the PC and GitHub). Make changes on branches, validate appropriately and use PRs.
 
 ## Keep GitHub light
 GitHub flagged the repository as spam for two days at the end of November 2026, after very many automated PRs, pushes and runs.
