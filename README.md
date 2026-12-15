@@ -258,9 +258,9 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 
 (Everything in this section runs on the owner's PC. `tools/weekly-run.mjs` is in this repository; the other tools it starts are **PC only**.)
 
-A Windows scheduled task, **Anime Schedule - German streams**, runs `tools/weekly-run.mjs` every evening at 20:00
-(or as soon as the PC is on after a missed start) without opening a window. It only does the work when the site's
-`streams-de.json` is older than 6 days (the daily GitHub run keeps its date), so it stays weekly and any evening the
+A Windows scheduled task, **Anime Schedule - German streams**, runs `tools/weekly-run.mjs` every day at 05:00
+(and, when the PC was off then, as soon as it is on) without opening a window. It only does the work when the site's
+`streams-de.json` is older than 6 days (the daily GitHub run keeps its date), so it stays weekly and any day the
 PC is on makes up a missed week; `--force` runs regardless. A run first takes `build-streams.mjs`, the tools it loads
 and `weekly-run.mjs` itself from GitHub (a file GitHub doesn't answer for keeps the PC's copy), then runs
 `build-streams.mjs`, the checks and `publish.mjs`. The output is in `tools/last-run.log`.
@@ -288,7 +288,7 @@ delays helper (`germanData`, signed with the bot's key), which saves them only w
 3. Register the task once, in PowerShell in the repository folder:
    ```powershell
    $a = New-ScheduledTaskAction -Execute (Get-Command node).Source -Argument "`"$PWD\tools\weekly-run.mjs`"" -WorkingDirectory "$PWD"
-   $t = New-ScheduledTaskTrigger -Daily -At 20:00
+   $t = New-ScheduledTaskTrigger -Daily -At 05:00
    $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable
    Register-ScheduledTask -TaskName 'Anime Schedule - German streams' -Action $a -Trigger $t -Settings $s
    ```

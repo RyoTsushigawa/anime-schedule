@@ -18,7 +18,7 @@ const DATA = ['streams-de.json', 'seasons.json', 'config.json'];
 // The PC's run goes ahead after 6 days and any evening it is on; two more days leave it room first
 export const STALE_DAYS = 8;
 const TIMEZONE = process.env.TIMEZONE || 'Europe/Berlin';
-// 03:17 at night: away from the PC's 20:00, and the host's network is quiet
+// 03:17 at night: before the PC's 05:00, and the host's network is quiet
 const AT = { hour: 3, minute: 17 };
 
 export const isOn = (env = process.env) => /^(on|true|yes|1)$/i.test(String(env.GERMAN_BACKUP || '').trim());

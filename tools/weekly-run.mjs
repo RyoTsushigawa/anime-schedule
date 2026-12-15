@@ -1,7 +1,7 @@
-// The weekly LiveChart run from home (Windows task "Anime Schedule - German streams", every evening at 20:00,
-// started later when the PC was off): German streams + seasons.json (build-streams.mjs), the checks, then the
+// The weekly LiveChart run from home (Windows task "Anime Schedule - German streams", every day at 05:00,
+// started later when the PC was off then): German streams + seasons.json (build-streams.mjs), the checks, then the
 // upload (publish.mjs, which runs the tests first). It only does the work when the site's stream data is
-// older than FRESH_DAYS, so it stays weekly and any evening the PC is on makes up a missed week.
+// older than FRESH_DAYS, so it stays weekly and any day the PC is on makes up a missed week.
 // --force runs regardless. The output goes to tools/last-run.log.
 // Before the build it takes the GitHub-maintained tools (and this file, for the next run) from GitHub,
 // so a change there works from the next run on. A tool GitHub doesn't answer for keeps the PC's copy.
