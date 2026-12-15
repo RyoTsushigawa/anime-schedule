@@ -1286,6 +1286,27 @@
     ]
    },
    {
+    "title": "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru Season2",
+    "alt": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat Season2",
+    "start": "2027-01-13",
+    "weekday": "mi",
+    "time": "14:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Ookami to Koushinryou MERCHANT MEETS THE WISE WOLF 2nd Season",
     "alt": "Spice and Wolf: MERCHANT MEETS THE WISE WOLF Season 2",
     "start": "2027-01-13",
@@ -1323,24 +1344,6 @@
      "Default",
      "Default",
      "Ja",
-     "Default"
-    ]
-   },
-   {
-    "title": "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru Season2",
-    "alt": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat Season2",
-    "platform": "C",
-    "e": [
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Nein",
-     "Ja",
-     "Nein",
-     "Default",
-     "Default",
-     "Default",
      "Default"
     ]
    },
