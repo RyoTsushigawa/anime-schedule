@@ -379,7 +379,7 @@ background: var(--card);
 .help-topics { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .help-sections section:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .friend-view { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--text); }
-/* Catch-up's summary reads like a day heading of the Plan: name, counts, a line, the action on the right */
+/* Catch-up's summary reads like a day heading of the Plan: name, counts, the action on the right */
 .catchup-summary {
 display: flex;
 align-items: center;
@@ -391,12 +391,20 @@ background: var(--bg);
 color: var(--muted);
 font-size: 14px;
 }
-.catchup-summary::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+/* no line: an empty space keeps the action on the right */
+.catchup-summary::after { content: ''; flex: 1; }
 .catchup-summary > .pill { order: 1; }
 .catchup-summary > .later-list { order: 2; }
 .catchup-summary > .catchup-motto { order: 2; flex-basis: 100%; margin: 0; font-size: 13px; font-style: italic; }
 .catchup-summary .friend-view { margin: 0; }
 .catchup-summary .friend-view strong { font-size: 17px; letter-spacing: -.02em; }
+/* phone: name and action share the first line, the counts go under them */
+@media (max-width: 560px) {
+  .catchup-summary > .friend-view { order: -2; flex: 1 1 auto; }
+  .catchup-summary > .pill { order: -1; }
+  .catchup-summary > span { flex-basis: 100%; }
+  .catchup-summary::after { display: none; }
+}
 .controls-left > .segmented:first-child { border-radius: 12px; }
 .controls-left > .segmented:first-child button { border-radius: 9px; }
 .list-controls { display: inline-flex; align-items: center; min-width: 0; gap: 6px; }
@@ -1788,3 +1796,25 @@ header .bar.controls { min-height: 40px; }
 /* a guest ("Nur ansehen", no name) only looks: nothing to enter, the absence note is only text */
 body.guest :is(#awayButton, .day-delay, .day-absent-button, [data-delay-edit]) { display: none; }
 body.guest .away-note { pointer-events: none; }
+/* the stream buttons stay in one column: where some rows have "+N" (more services), the others keep its place */
+.stream-more { box-sizing: border-box; width: 38px; padding: 0; }
+#list:has(.stream-more) .row:not(.compact) > .links:has(> .cr):not(:has(> .stream-more))::after { content: ''; flex: none; width: 38px; }
+/* Plan: the snow falls behind the cards and buttons (not over titles), and in light mode pale blue, not grey dust */
+.site-snow { z-index: -1; }
+.site-snow i { background: light-dark(#c3d3ef, color-mix(in srgb, var(--text) 22%, #dfe9ff)); box-shadow: light-dark(none, 0 0 5px color-mix(in srgb, #fff 50%, transparent)); }
+/* phone: a long title takes at most two lines (the full one is its tooltip and on AniList); a tag after it goes below */
+@media (max-width: 560px) { #list .row .title > a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; } }
+/* the absences under a day: on a phone just the names in one line (times in the tooltip and the dialog) */
+.away-note .away-names { display: none; }
+@media (max-width: 560px) {
+  .day h2 .away-note { white-space: nowrap; }
+  .day h2 .away-note .away-full { display: none; }
+  .day h2 .away-note .away-names { display: inline; }
+}
+/* phone, Catch-up and Other: the episode sits on the cover, so it stays light (accent blue was hard to read there),
+   and a row with one service keeps its button on the left like the rows with "+N" */
+@media (max-width: 560px) {
+  body.catchup #list .day .row:not(.compact):has(> img) > .time,
+  body.catchup #list .day .row:not(.compact):has(> img) > .time :is(.time-day, small) { color: #e8e8e8; }
+  body.catchup #list:has(.stream-more) .row:not(.compact):not(:has(> .watch, > .drop, > .score, > .move)):has(> .links > :only-child) > .links { grid-column: 2 / -1; grid-row: 2; justify-content: flex-start; align-self: end; }
+}

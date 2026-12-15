@@ -1240,7 +1240,7 @@ function drawRateList() {
   if (view !== 'score') return;
   if (!auth?.name) {
     $('list').innerHTML =
-      '<section class="rate-view"><p class="muted">Zum Bewerten erst ein AniList- oder MAL-Konto verbinden.</p></section>';
+      '<div class="status">Bewerten geht mit deinem AniList- oder MyAnimeList-Konto.<div class="status-actions"><button type="button" class="pill" data-connect>Konto verbinden</button></div></div>';
     return;
   }
   const unscored = unscoredShows(),
