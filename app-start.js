@@ -53,6 +53,16 @@ const ready = Promise.all([
   loadFallbackLinks().then(() => {
     if (lastWeekRender && view === 'week') redraw();
   }),
+  // Trailer watch (set on the Season Preview): a row on its day
+  fetch('trailer-watch.json')
+    .then(r => (r.ok ? r.json() : null))
+    .then(
+      v => {
+        trailerWatch = v;
+        if (lastWeekRender && view === 'week') redraw();
+      },
+      () => {}
+    ),
   loadLinkFixes().then(() => {
     if (linkFixes.length && lastWeekRender && view === 'week') redraw();
   }),

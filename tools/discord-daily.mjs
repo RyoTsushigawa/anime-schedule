@@ -20,7 +20,7 @@
 // waits for 09:00. GitHub's own timer was too unreliable (hours late, or not at all).
 import { chromium } from 'playwright';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { previewLine } from './discord-extras.mjs';
+import { previewLine, trailerWatchLine } from './discord-extras.mjs';
 import { tabsFromHtml } from './sheet-backup.mjs';
 import { seasonStart } from '../boerse-core.mjs';
 
@@ -221,6 +221,8 @@ try {
       if (days > 0 && days <= 14) extras.push(previewLine(tab.name, await page.evaluate(gid => sheetRows(gid), tab.gid), Date.now(), SITE));
     }
   } catch (e) { console.log('Season Preview line skipped: ' + e.message); }
+  // Trailer watch: only on its day (the user asked for this line)
+  try { extras.push(trailerWatchLine(JSON.parse(readFileSync('trailer-watch.json', 'utf8')), Date.now(), SITE)); } catch (e) { console.log('Trailer watch line skipped: ' + e.message); }
   const extra = extras.filter(Boolean).join('\n');
   // Discord takes 2000 characters; the schedule always comes first
   if (extra && message.length + extra.length < 1900) message += '\n\n' + extra;
