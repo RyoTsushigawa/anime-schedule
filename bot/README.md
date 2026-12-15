@@ -153,7 +153,7 @@ The bot only makes outgoing HTTPS connections (port 443) and needs no open ports
 | `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` | automatic updates (release downloads redirect there) |
 | `registry.npmjs.org` | installing packages during an update |
 | `schedule-delays.shigeruhagano.workers.dev` | `/delay` and `/abwesend` (`DELAYS_URL`) |
-| `www.livechart.me`, `docs.google.com`, `sheets.googleapis.com`, `graphql.anilist.co`, `www.youtube.com` | only with `GERMAN_BACKUP=on`: the backup German stream run (v8.13) |
+| `www.livechart.me`, `docs.google.com`, `sheets.googleapis.com`, `graphql.anilist.co`, `www.youtube.com` | the backup German stream run (v8.13; not with `GERMAN_BACKUP=off`) |
 
 Discord and GitHub use changing addresses behind content delivery networks, so rules by IP address
 don't hold; use names, or simply allow 443 out and block the home network.
@@ -377,15 +377,15 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
 
-## v8.13: backup for the site's German stream run (opt-in)
+## v8.13: backup for the site's German stream run
 
 The site's German stream links come from a weekly run on the owner's PC (LiveChart shows the streams for the
-visitor's country). When that PC stays off, e.g. on a trip, the bot can stand in: with `GERMAN_BACKUP=on` in the
-`.env` it looks at the site's stream data once a night at 03:17. Only when that is more than 8 days old does it take
+visitor's country). When that PC stays off, e.g. on a trip, the bot stands in: it looks at the site's stream data once a night at 03:17. Only when that is more than 8 days old does it take
 the stream tools from the site, run them in a temporary folder (about 15 minutes, one request every 5 seconds, a few
 MB of memory) and send the result through the schedule's helper (`DELAYS_URL` and `DELAYS_KEY`, as for `/delay`).
 No GitHub key is needed here. The helper only saves it while the PC's data is still over a week old, so the PC
-always wins. While the PC runs normally the bot does nothing but that one nightly check. Off by default; the log
+always wins. While the PC runs normally the bot does nothing but that one nightly check. On by default
+(`GERMAN_BACKUP=off` in the `.env` turns it off); the log
 says `German backup run: …` when it ran. It needs this host to be in Germany. Extra hosts it reaches (see "Network
 isolation"): `www.livechart.me`, `docs.google.com`, `sheets.googleapis.com`, `graphql.anilist.co`, `www.youtube.com`.
 

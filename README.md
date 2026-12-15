@@ -275,7 +275,7 @@ region setting), and GitHub's servers are in the US.
 season catalogue still come from the daily GitHub runs. Only new German stream links and the next season's services
 wait, and Wartung shows them as overdue (stream links after 8 days, the next season's services after 8 days from the
 15th of a season's last month). Any computer in Germany with the tools below can do the run meanwhile.
-The Discord bot's host (also in Germany) is the backup for trips: with `GERMAN_BACKUP=on` in its `.env` the bot runs
+The Discord bot's host (also in Germany) is the backup for trips (on unless `GERMAN_BACKUP=off` in its `.env`): the bot runs
 `build-streams.mjs` itself when the site's stream data is more than 8 days old, and sends the two files through the
 delays helper (`germanData`, signed with the bot's key), which saves them only while the PC's data is over a week old
 (bot v8.13, helper v27; `bot/README.md`).
