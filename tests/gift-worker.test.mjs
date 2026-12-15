@@ -45,3 +45,15 @@ test('only Ryo gives; now, or on a date; the daily timer pays it the evening bef
  const id=JSON.parse(e.data.get('gifts'))[0].id;
  assert.deepEqual((await gift(e,{action:'delete',id})).body.gifts,[]);
 });
+
+test('a planned gift can be edited in place: same id, new values, yearly kept or dropped; it needs a date',async()=>{
+ const e=env('2026-12-07T15:00:00Z');
+ const first=await gift(e,{to:'Mia',amount:20,text:'Alles Gute zum Geburtstag',on:'2027-03-04',yearly:true});
+ const id=first.body.gifts[0].id;
+ const edited=await gift(e,{id,to:'Mia',amount:30,text:'Alles Gute, Mia',on:'2027-03-05',yearly:true});
+ assert.deepEqual(edited.body.gifts,[{id,to:'Mia',amount:30,text:'Alles Gute, Mia',on:'2027-03-05',yearly:true}]);
+ assert.deepEqual(edited.body.paid,[],'still planned, not paid');
+ assert.equal((await gift(e,{id,to:'Mia',amount:30,text:'x'})).status,400,'no date');
+ assert.equal((await gift(e,{id:'gone',to:'Mia',amount:30,text:'x',on:'2027-03-05'})).status,404);
+ assert.equal((await gift(e,{id,to:'Mia',amount:30,text:'x',on:'2027-03-05'})).body.gifts[0].yearly,undefined,'yearly unticked');
+});

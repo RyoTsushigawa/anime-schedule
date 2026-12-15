@@ -986,9 +986,13 @@ async function stocksGift(body,env,now,request){
  if(!Number.isInteger(amount)||amount<1||amount>GIFT_MAX)fail(400,'Betrag: 1 bis '+GIFT_MAX+' Taler.');
  if(!text)fail(400,'Bitte eine Nachricht.');
  if(on&&(!/^\d{4}-\d{2}-\d{2}$/.test(on)||on<today||on>berlinDay(now+400*86400000)))fail(400,'Ungültiges Datum.');
- if(!on||on===today)return {ok:true,paid:await payGift(env,now,{to,amount,text}),gifts:list};
- if(list.length>=GIFT_PLANNED)fail(429,'Höchstens '+GIFT_PLANNED+' geplante Gutschriften.');
- list=[...list,{id:crypto.randomUUID().slice(0,10),to,amount,text,on,...(body.yearly&&{yearly:true})}].sort((a,b)=>a.on.localeCompare(b.on));
+ // editing a planned one: it keeps its id and stays planned (a date is needed)
+ const id=body.id==null?'':str(body.id);
+ if(id&&!list.some(g=>g.id===id))fail(404,'Diese Gutschrift ist nicht mehr geplant.');
+ if(id&&!on)fail(400,'Eine geplante Gutschrift braucht ein Datum.');
+ if(!on||(on===today&&!id))return {ok:true,paid:await payGift(env,now,{to,amount,text}),gifts:list};
+ if(!id&&list.length>=GIFT_PLANNED)fail(429,'Höchstens '+GIFT_PLANNED+' geplante Gutschriften.');
+ list=[...list.filter(g=>g.id!==id),{id:id||crypto.randomUUID().slice(0,10),to,amount,text,on,...(body.yearly&&{yearly:true})}].sort((a,b)=>a.on.localeCompare(b.on));
  await store.put('gifts',JSON.stringify(list));
  return {ok:true,paid:[],gifts:list};
 }
