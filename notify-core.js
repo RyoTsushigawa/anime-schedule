@@ -4,10 +4,10 @@
 // what this browser hasn't opened yet. Reminders that should come back (gaps in the Guckplan, deadlines) get a
 // new id each day they are due.
 const NotifyCore = (() => {
-  const DEFAULTS = { on: { news: true, feature: true, gaps: true }, timing: {} };
+  const DEFAULTS = { on: { news: true, feature: true, gaps: true, trailer: true }, timing: {} };
   // what can be switched on, in the order of the settings
   const GROUPS = [
-    ['Allgemein', [['news', 'Ankündigungen'], ['feature', 'Neue Features']]],
+    ['Allgemein', [['news', 'Ankündigungen'], ['feature', 'Neue Features'], ['trailer', 'Trailer watch: am Tag davor und am Tag']]],
     ['Guckplan', [['gaps', 'Lücken in meiner Spalte (ab Season-Start)'], ['gapsEarly', 'Schon 3 Tage vor Season-Start erinnern']]],
     ['Fristen', [['dl.draft', 'Anime Draft: Runde schließt'], ['dl.jar', 'Prediction Jar: Einsendeschluss'], ['dl.bets', 'Season-Wetten: Ende der ersten Woche'],
       ['dl.awards', 'Awards: Abstimmung schließt'], ['dl.preview', 'Season Preview: Stimmen bringen Taler'], ['dl.boerse', 'Börse: Season-Ende (verkaufen oder ♥)']]],
@@ -22,6 +22,25 @@ const NotifyCore = (() => {
     return { on: { ...DEFAULTS.on, ...(saved?.on || {}) }, timing: { ...(saved?.timing || {}) } };
   }
   const isOn = (prefs, key) => !!prefs.on[key];
+  // Trailer watch (trailer-watch.json): { season, day: 'YYYY-MM-DD', time: 'HH:MM', or '' while the time is open }
+  const watchValid = tw => /^\d{4}-\d{2}-\d{2}$/.test(tw?.day || '') && /^(\d{2}:\d{2})?$/.test(tw.time || '') && !!tw.season;
+  const watchWhen = tw => fmt(Date.parse(tw.day + 'T12:00:00Z')) + ', ' + (tw.time || 'Uhrzeit tba');
+  // a Berlin wall-clock time as an instant
+  function berlinAt(day, time) {
+    const guess = Date.parse(day + 'T' + time + ':00Z');
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      .formatToParts(guess).map(x => [x.type, x.value]));
+    return 2 * guess - Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`);
+  }
+  // the day before and the day itself (until three hours after the start, when the time is known)
+  function watchItem(prefs, tw, now) {
+    if (!isOn(prefs, 'trailer') || !watchValid(tw)) return null;
+    const today = berlinDay(now), eve = berlinDay(Date.parse(tw.day + 'T12:00:00Z') - DAY);
+    if (today !== tw.day && today !== eve) return null;
+    if (today === tw.day && tw.time && now > berlinAt(tw.day, tw.time) + 3 * 3600000) return null;
+    return { id: 'tw:' + tw.day + ':' + tw.time + ':' + today, cat: 'event', title: 'Trailer watch ' + tw.season, link: 'season-preview.html',
+      text: (today === tw.day ? 'Heute' : 'Morgen') + (tw.time ? ' um ' + tw.time : ', Uhrzeit tba') + '. Die Auswahl: Ja, Nein oder Vielleicht in der Season Preview.' };
+  }
   // a deadline at an instant (a lock at midnight counts for the day before it): "before" is the day before that day,
   // "day" is that day itself; nothing once it has passed
   function due(deadline, timing = 'before', now = Date.now()) {
@@ -56,6 +75,7 @@ const NotifyCore = (() => {
     const out = [], add = x => { if (x) out.push(x); };
     const recent = (day, days) => day && Date.parse(day + 'T12:00:00Z') >= now - days * DAY;
     add(gapItem(prefs, d.gaps || {}, now));
+    add(watchItem(prefs, d.trailerWatch, now));
     // deadlines
     const draft = d.draft;
     if (draft?.open && draft.locks?.length) {
@@ -106,6 +126,6 @@ const NotifyCore = (() => {
   }
   // announcements by kind, as the person wants them
   const curated = (prefs, items, canEdit) => items.filter(a => (a.audience !== 'editors' || canEdit) && isOn(prefs, a.kind === 'feature' ? 'feature' : 'news'));
-  return { DEFAULTS, GROUPS, TIMING, merge, due, gaps, gapItem, personal, curated, berlinDay };
+  return { DEFAULTS, GROUPS, TIMING, merge, due, gaps, gapItem, personal, curated, berlinDay, watchValid, watchWhen, berlinAt, watchItem };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = NotifyCore;

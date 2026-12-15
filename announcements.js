@@ -99,7 +99,7 @@
       if (c && typeof c.at === 'number' && now - c.at < 5 * 60000 && Array.isArray(c.data?.notes)) return Promise.resolve(c.data);
       return opt(helper('/board').then(data => { if (Array.isArray(data?.notes)) put('board.cache', JSON.stringify({ at: Date.now(), data })); return data; }));
     };
-    const [gaps, draft, jar, nextStocks, awards, stocks, board, lastAwards, prices] = await Promise.all([
+    const [gaps, draft, jar, nextStocks, awards, stocks, board, lastAwards, prices, trailerWatch] = await Promise.all([
       on('gaps') ? loadGaps(person) : null,
       want.draft ? opt(helper('/club?kind=draft&season=' + q(s.next) + '&person=' + q(person), hdr)) : null,
       want.jar ? opt(helper('/club?kind=jar&season=' + q(s.next))) : null,
@@ -109,6 +109,7 @@
       want.board ? readBoardCached() : null,
       want.lastAwards ? opt(helper('/awards?season=' + q(s.prev))) : null,
       on('boerse.halted') ? opt(fetch('boerse-prices.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)) : null,
+      on('trailer') ? opt(fetch('trailer-watch.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)) : null,
     ]);
     const today = N.berlinDay(now), catalog = new Map();
     const halted = Object.entries(prices?.seasons?.[s.cur]?.shows || {}).filter(([, x]) => x.halted === today).map(([t]) => t);
@@ -118,7 +119,7 @@
     }
     // the bets of the coming season are in its account: they count for "Season-Wette ausgewertet" too
     const stocksForBets = nextStocks?.account?.bets?.length ? { ...stocks, account: { ...(stocks?.account || {}), bets: [...(stocks?.account?.bets || []), ...nextStocks.account.bets] } } : stocks;
-    personal = N.personal(prefs, { person, gaps, draft, jar, next: s.next, nextStart: s.nextStart, nextStocks, awards,
+    personal = N.personal(prefs, { person, gaps, trailerWatch, draft, jar, next: s.next, nextStart: s.nextStart, nextStocks, awards,
       // the Season Preview pays Taler for votes until 4 weeks into a season: the next such end
       previewUntil: on('dl.preview') ? [monthStart(...s.cur.split(' ').map((v, i) => i ? Number(v) : v)) + 28 * 86400000, s.nextStart + 28 * 86400000].find(t => t > now) : 0,
       stocks: stocksForBets && { ...stocksForBets, season: s.cur }, currentStocks: stocks && { ...stocks, season: s.cur }, halted, board: board?.notes || [], lastAwards,
@@ -189,7 +190,7 @@
         <select name="kind" aria-label="Art"><option value="news">Ankündigung</option><option value="feature"${editing.kind === 'feature' ? ' selected' : ''}>Neues Feature</option></select>
         <select name="audience" aria-label="Für wen"><option value="all">für alle</option><option value="editors"${editing.audience === 'editors' ? ' selected' : ''}>nur Guckplan-Bearbeiter</option></select></div>
       <div class="ann-row"><button type="button" class="pill" data-cancel>Abbrechen</button><button class="pill primary">Speichern</button></div></form>` : '';
-    const label = a => a.cat === 'deadline' ? 'Frist' : a.cat === 'gaps' ? 'Guckplan' : a.cat === 'result' ? 'Ergebnis' : a.cat === 'social' ? 'Pinnwand' : a.kind === 'feature' ? 'Neues Feature' : '';
+    const label = a => a.cat === 'deadline' ? 'Frist' : a.cat === 'event' ? 'Termin' : a.cat === 'gaps' ? 'Guckplan' : a.cat === 'result' ? 'Ergebnis' : a.cat === 'social' ? 'Pinnwand' : a.kind === 'feature' ? 'Neues Feature' : '';
     return `${form}${items.map(a => `<article class="ann-item${old.has(a.id) ? '' : ' new'}">
         ${label(a) ? `<small class="ann-kind">${label(a)}</small>` : ''}<b>${esc(a.title)}</b>${a.text ? `<p>${esc(a.text)}</p>` : ''}
         <div class="ann-meta">${a.audience === 'editors' ? '<span class="ann-tag">nur Guckplan-Bearbeiter</span>' : ''}${a.from || a.until ? `<span>${[a.from && 'ab ' + day(a.from), a.until && 'bis ' + day(a.until)].filter(Boolean).join(' · ')}</span>` : ''}${a.link ? `<a href="${esc(a.link)}">Öffnen →</a>` : ''}

@@ -648,6 +648,7 @@ function render(){
  playlist.title=total?(lengths.length<trailers?'Länge von '+lengths.length+' der '+trailers+' Trailer: ':'Alle Trailer zusammen: ')+trailerLength(total):'';
  let ghKey='';try{ghKey=localStorage.getItem('movesKey')||'';}catch{}
  pv('previewTrailerRefresh').hidden=playlist.hidden||!ghKey;
+ drawWatch(ghKey);
  const rows=overviewHtml(shows,shownPeople)+servicesHtml(shows),overview=rows&&'<ul class="preview-overview-list">'+rows+'</ul>';pv('previewOverview').hidden=!overview;pv('previewOverviewTable').innerHTML=overview;
  drawStarts();
  const inWeek=s=>!startFilter||(startFilter==='none'?!s.start:!!s.start&&weekKey(s.start)===startFilter);
@@ -775,6 +776,48 @@ pv('previewClear').addEventListener('click',()=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSheet(true);});
 setInterval(()=>{if(!document.hidden)refreshSheet(true);},90000);
 start();
+
+// Trailer watch (trailer-watch.json): everyone sees the day and time (or "Uhrzeit tba"); with the site's
+// GitHub key the pill opens a form that writes the file (the Plan, the bell and the daily post read it)
+let trailerWatch=null;
+fetch('trailer-watch.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(v=>{trailerWatch=v;if(current)render();}).catch(()=>{});
+function drawWatch(ghKey){
+ const button=pv('previewWatch'),tw=trailerWatch,set=NotifyCore.watchValid(tw)&&tw.season===current?.name;
+ button.hidden=!set&&!ghKey;
+ button.querySelector('span').textContent=set?'Trailer watch · '+NotifyCore.watchWhen(tw):'Trailer watch festlegen';
+ button.toggleAttribute('data-readonly',!ghKey);
+ button.title=ghKey?'Tag und Uhrzeit des Trailer watch festlegen':'Trailer watch '+(current?.name||'');
+ if(!ghKey)pv('previewWatchForm').hidden=true;
+}
+pv('previewWatch').addEventListener('click',()=>{
+ if(pv('previewWatch').hasAttribute('data-readonly'))return;
+ const form=pv('previewWatchForm'),tw=trailerWatch;
+ form.hidden=!form.hidden;
+ if(!form.hidden){pv('previewWatchDay').value=tw?.season===current?.name?tw.day||'':'';pv('previewWatchTime').value=tw?.season===current?.name?tw.time||'':'';pv('previewWatchDay').focus();}
+});
+async function saveWatch(value){
+ let key='';try{key=localStorage.getItem('movesKey')||'';}catch{}
+ if(!key)return;
+ const api='https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/trailer-watch.json';
+ const headers={Authorization:'Bearer '+key,Accept:'application/vnd.github+json'};
+ const text=JSON.stringify(value||{})+'\n',content=btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+ const form=pv('previewWatchForm');form.querySelectorAll('button').forEach(b=>b.disabled=true);
+ try{
+  const old=await fetch(api+'?ref=main&_='+Date.now(),{headers,cache:'no-store'});
+  const sha=old.ok?(await old.json()).sha:undefined;
+  const res=await fetch(api,{method:'PUT',headers,body:JSON.stringify({message:value?'Trailer watch '+value.season+': '+value.day+' '+(value.time||'tba'):'Trailer watch removed',branch:'main',content,...(sha&&{sha})})});
+  if(!res.ok)throw new Error('GitHub '+res.status);
+  trailerWatch=value;form.hidden=true;render();
+  state(value?'Trailer watch gespeichert. Plan, Glocke und Tagespost haben es in ein paar Minuten.':'Trailer watch entfernt.');
+ }catch(error){state('Trailer watch konnte nicht gespeichert werden: '+error.message);}
+ form.querySelectorAll('button').forEach(b=>b.disabled=false);
+}
+pv('previewWatchForm').addEventListener('submit',event=>{
+ event.preventDefault();
+ const day=pv('previewWatchDay').value,time=pv('previewWatchTime').value;
+ if(current&&/^\d{4}-\d{2}-\d{2}$/.test(day))saveWatch({season:current.name,day,time:/^\d{2}:\d{2}$/.test(time)?time:''});
+});
+pv('previewWatchClear').addEventListener('click',()=>saveWatch(null));
 
 // "Trailer neu suchen" (only with the site's GitHub key): writing .github/trailer-refresh.txt starts the
 // trailer workflow with refresh (the key may change files, not start workflows directly)

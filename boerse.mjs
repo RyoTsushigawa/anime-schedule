@@ -135,6 +135,7 @@ function payoutHtml(p) {
   if (p.kind === 'quiz') return `Anime-Quiz: ${p.score} von 5 richtig <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'cover') return `Cover-Rätsel: ${p.score} von 5 richtig <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'wordle') return `Daily Wordle (${p.level === 'extreme' ? 'Extrem' : p.level === 'hard' ? 'Schwer' : 'Normal'}) <b class="up">+${taler(p.amount)}</b>`;
+  if (p.kind === 'duel') return `Score-Duell: ${p.score} von 10 richtig <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'synopsis') return `Inhalts-Rätsel (${p.tries === 1 ? '1. Versuch' : `${p.tries || '?'} Versuche`}) <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'vote') return `Season Preview: ${p.count || 1} ${p.count > 1 ? 'neue Stimmen' : 'neue Stimme'} <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'advent') return `Adventskalender: Türchen ${p.door || '?'} beantwortet <b class="up">+${taler(p.amount)}</b>`;

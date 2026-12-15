@@ -7,6 +7,12 @@ export function gameTaler(kind, result) {
  if (kind === 'wordle' && result.mode === 'daily' && result.won === true) {
   return result.level === 'normal' ? 10 : result.level === 'hard' ? 20 : result.level === 'extreme' ? 35 : null;
  }
+ // Score-Duell: 10 pairs
+ if (kind === 'duel') {
+  const {score} = result;
+  if (!Number.isInteger(score) || score < 0 || score > 10) return null;
+  return score === 10 ? 25 : score >= 6 ? 12 : 0;
+ }
  if (kind === 'synopsis') {
   const {solved, tries} = result;
   if (typeof solved !== 'boolean' || !Number.isInteger(tries) || tries < 1 || tries > 2) return null;

@@ -202,3 +202,9 @@
 }
 /* touch: the small "?" keeps its look but gets a thumb-sized tap area */
 @media (pointer: coarse) { .preview-help { position: relative; } .preview-help::after { content: ''; position: absolute; inset: -11px; } }
+/* Trailer watch: the pill (read-only without the GitHub key) and its form on its own line */
+.preview-actions button[data-readonly] { cursor: default; }
+.preview-actions button[data-readonly]:hover { border-color: var(--line); }
+.preview-watch-form { flex-basis: 100%; display: flex; gap: 9px; align-items: end; justify-content: flex-end; flex-wrap: wrap; }
+.preview-watch-form[hidden] { display: none; }
+.preview-watch-form input { min-height: 40px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; font: inherit; }
