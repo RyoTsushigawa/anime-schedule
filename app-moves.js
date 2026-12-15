@@ -447,6 +447,7 @@ async function loadMoves() {
     site = res.status === 404 ? { moves: [] } : await res.json();
     stash.set('movesSiteSnapshot', JSON.stringify(site));
     setNote('moves', null);
+    announceLive(site);
   } catch {
     setNote(
       'moves',
@@ -463,6 +464,18 @@ async function loadMoves() {
         : 'Dieser Bearbeiter-Link gilt nicht (mehr). Frag nach einem neuen.'
     );
   }
+}
+// A save is on GitHub at once, on the site (moves.json, what everyone loads) a minute or two later: the 30 s
+// follow (followMoves) says when the site has it
+let liveWaiting = 0;
+function keepOwnSave(file) {
+  stash.set('movesOwn', JSON.stringify(file));
+  liveWaiting = Date.parse(file?.updated) || 0;
+}
+function announceLive(site) {
+  if (!liveWaiting || !(Date.parse(site?.updated) >= liveWaiting) || !$('noticeUndo').hidden) return;
+  liveWaiting = 0;
+  notice('Jetzt bei allen sichtbar.');
 }
 function applyMovesSnapshot(site) {
   const own = stash.json('movesOwn', null);
@@ -787,7 +800,7 @@ async function saveMovesNow(next, changeDelays, reasons, absentNext, start) {
       delays = nextDelays;
       reasonList = file.reasons;
       movesSeen = movesStamp();
-      stash.set('movesOwn', JSON.stringify(file));
+      keepOwnSave(file);
       return;
     }
     if (res.status !== 409 && res.status !== 422)
@@ -846,7 +859,7 @@ async function saveMovesAsEditor(next, other, start) {
   noteWrite(base, file.moves || []);
   delays = file.delays || [];
   movesSeen = movesStamp();
-  stash.set('movesOwn', JSON.stringify(file));
+  keepOwnSave(file);
 }
 const movesStamp = () => JSON.stringify([moves, delays, absentDays, absentRules]);
 let movesSeen = '';
@@ -1208,6 +1221,8 @@ function openMoveDialog(b, destination = null) {
     : mv
       ? `Verschoben ${!mv.week ? 'ab jetzt immer' : until ? 'bis ' + until : 'für diese Woche'}; „Zurücksetzen“ setzt sie ${until ? 'ab dieser Woche ' : ''}in den Guckplan-Slot zurück.`
       : `Guckplan: ${slotLabel({ tag: b.dataset.tag, time: b.dataset.time })}`;
+  if ((thisWeek?.skip ? thisWeek : mv)?.by)
+    $('moveFrom').textContent += ` Zuletzt geändert von ${(thisWeek?.skip ? thisWeek : mv).by}.`;
   $('moveTag').value = b.dataset.tag || 'Mo.';
   $('moveTime').value = b.dataset.time || '';
   setMoveScope(mv && !mv.week ? 'always' : 'week');
@@ -1320,6 +1335,30 @@ async function undoMove() {
   }
 }
 
+// An Esc by accident must not throw away what was picked (the Edit dialog and the day editor keep drafts instead,
+// openEditorDraft): with changes, the first Esc only says so, a second one (within 4 s) closes. Changes = values and pressed buttons differ from when the dialog opened.
+function keepOnEsc(dialogId, messageId) {
+  const dialog = $(dialogId),
+    state = () =>
+      JSON.stringify([
+        ...[...dialog.querySelectorAll('input, select, textarea')].map(el =>
+          el.type === 'checkbox' ? el.checked : el.value
+        ),
+        ...[...dialog.querySelectorAll('[aria-pressed]')].map(el => el.getAttribute('aria-pressed'))
+      ]);
+  let opened = '',
+    warned = 0;
+  new MutationObserver(() => {
+    if (dialog.open) ((opened = state()), (warned = 0));
+  }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+  dialog.addEventListener('cancel', e => {
+    if (e.defaultPrevented || state() === opened || Date.now() - warned < 4000) return;
+    e.preventDefault();
+    warned = Date.now();
+    $(messageId).textContent = 'Nicht gespeichert. Noch einmal Esc verwirft die Änderungen.';
+  });
+}
+keepOnEsc('delayDlg', 'delayMsg');
 // Keep a pending save attached to the editor that started it.
 function beginEditorSave(dialogId, messageId) {
   const dialog = $(dialogId),

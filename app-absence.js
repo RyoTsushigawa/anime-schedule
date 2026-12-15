@@ -131,20 +131,33 @@ function openDelay(date, show) {
     .join('');
   $('delayMsg').textContent = delayDay.rows.length ? '' : 'An diesem Tag steht nichts an.';
   // a delay moves the evening for everyone: only for someone signed in (as for the Pinnwand) or an editor
-  const signedIn = delaySignedIn();
-  $('delaySignIn').hidden = signedIn;
-  $('delaySignIn').replaceChildren();
-  if (!signedIn && typeof Identity !== 'undefined')
-    Identity.askSignIn($('delaySignIn'), () => {
-      $('delayDlg').close();
-      openDelay(date, show);
-    });
+  const signedIn = !askDialogSignIn($('delaySignIn'), signedInDelay);
   $('delaySave').disabled = !delayDay.rows.length || !signedIn;
   fillDelay();
   $('delayDlg').showModal();
 }
-// the delays helper checks a sign-in or an editor code; the owner's key only saves directly (no helper)
-const delaySignedIn = () => !!memberLogin() || !!editorName || (!!movesKey && !delaysUrl);
+// not signed in, or the helper refused the sign-in (wrong PIN, account not linked): the sign-in in the dialog,
+// as on the Pinnwand; `then` runs once signed in. Returns whether it asked.
+function askDialogSignIn(box, then, err = null) {
+  if (err ? err.status !== 401 && err.status !== 403 : delaySignedIn()) {
+    box.hidden = true;
+    return false;
+  }
+  box.hidden = false;
+  box.replaceChildren();
+  if (typeof Identity !== 'undefined')
+    Identity.askSignIn(box, () => {
+      box.hidden = true;
+      then();
+    });
+  return true;
+}
+// the delays helper checks a sign-in or an editor code; the owner's key saves absences directly (a delay through the helper still asks)
+const delaySignedIn = () => !!memberLogin() || !!editorName || !!movesKey;
+function signedInDelay() {
+  $('delaySave').disabled = !delayDay?.rows.length;
+  fillDelay();
+}
 function fillDelay() {
   const current = (delayDay && delaysOf(delayDay.date).find(x => delayDay.keyFor(x) === $('delayFrom').value)) || null;
   delayDay.current = current;
@@ -221,19 +234,20 @@ $('reasonsSave').onclick = async () => {
     $('reasonsSave').disabled = false;
   }
 };
-// who saves a Verspätung: the helper has the votes helper check this sign-in (or the editor code)
+// who saves a Verspätung or absence: the helper has the votes helper check this sign-in (or the editor code)
 const delaySigner = () => {
   const login = memberLogin() || {};
   const by = login['X-Person'] || (typeof Identity !== 'undefined' && Identity.myPeople()[0]) || discordLogin()?.person;
   return { headers: { ...memberHeaders(), ...(editorName && editorCode && { 'X-Editor-Code': editorCode }) }, by };
 };
-async function postDelay(op, signer = null) {
-  if (signer?.by) op = { ...op, by: signer.by };
+async function postDelay(op) {
+  const signer = delaySigner();
+  if (signer.by) op = { ...op, by: signer.by };
   const send = async () => {
     for (let attempt = 0; ; attempt++) {
       const response = await fetch(delaysUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...signer?.headers },
+        headers: { 'Content-Type': 'application/json', ...signer.headers },
         body: JSON.stringify(op)
       });
       if (response.status !== 409 || attempt >= 3) return response;
@@ -254,7 +268,10 @@ async function postDelay(op, signer = null) {
     }
   }
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || `der Speicherdienst hat es abgelehnt (Fehler ${res.status})`);
+  if (!res.ok)
+    throw Object.assign(new Error(body.error || `der Speicherdienst hat es abgelehnt (Fehler ${res.status})`), {
+      status: res.status
+    });
   moves = body.moves || moves;
   if (Array.isArray(body.moves)) movesBase = body.moves;
   delays = body.delays || [];
@@ -266,7 +283,7 @@ async function postDelay(op, signer = null) {
   }
   if (body.reasons) reasonList = goodReasons(body.reasons);
   movesSeen = movesStamp();
-  stash.set('movesOwn', JSON.stringify(body));
+  keepOwnSave(body);
   return body;
 }
 async function changeDelays(day, show, add, oldShow = show) {
@@ -277,9 +294,8 @@ async function changeDelays(day, show, add, oldShow = show) {
     return;
   }
   if (!delaysUrl) throw new Error('Speichern für alle ist noch nicht eingerichtet');
-  const signer = delaySigner();
-  if (add) await postDelay({ add }, signer);
-  for (const x of old) await postDelay({ remove: x.id }, signer);
+  if (add) await postDelay({ add });
+  for (const x of old) await postDelay({ remove: x.id });
 }
 async function undoDelay() {
   const { day, show, add } = delayUndo;
@@ -304,6 +320,7 @@ async function storeDelay(add, done, undo = null) {
     if (lastWeekRender) render(...lastWeekRender);
   } catch (e) {
     editor.failed(e);
+    askDialogSignIn($('delaySignIn'), signedInDelay, e);
   } finally {
     editor.finish();
   }
@@ -647,6 +664,7 @@ function openAway(date) {
   resetRepeat();
   drawAwayWho();
   showAwayTab('calendar');
+  askDialogSignIn($('awaySignIn'), () => ($('awayMsg').textContent = ''));
   $('awayDlg').showModal();
 }
 function drawAway() {
@@ -1166,6 +1184,10 @@ function offerAwayUndo(before) {
   $('awayMsg').append(' ', b);
 }
 async function storeAway(next, days, done) {
+  if (askDialogSignIn($('awaySignIn'), () => ($('awayMsg').textContent = ''))) {
+    $('awayMsg').textContent = 'Zum Eintragen bitte oben anmelden.';
+    return false;
+  }
   $('awayMsg').textContent = 'Speichert…';
   const disabled = [...$('awayDlg').querySelectorAll('button')].filter(b => !b.disabled);
   for (const b of disabled) b.disabled = true;
@@ -1173,6 +1195,7 @@ async function storeAway(next, days, done) {
     await saveAway(next, days);
   } catch (e) {
     $('awayMsg').textContent = notSaved(e);
+    askDialogSignIn($('awaySignIn'), () => ($('awayMsg').textContent = ''), e);
     return false;
   } finally {
     for (const b of disabled) b.disabled = false;

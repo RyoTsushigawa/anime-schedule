@@ -56,6 +56,8 @@ try {
     selectedPeople.clear();
   }
 } catch {}
+// a guest only looks: no Abwesend or Verspätung to enter (plan.css body.guest)
+document.body.classList.toggle('guest', guest);
 const malLoginCode = new URLSearchParams(location.hash.slice(1)).get('mal_login');
 if (malLoginCode) history.replaceState(null, '', location.pathname + location.search);
 const listService = () => (auth?.provider === 'mal' ? 'MyAnimeList' : 'AniList');
@@ -919,7 +921,7 @@ const moveButton = (show, slot) =>
     ? ''
     : `<button class="move" data-move-title="${esc(show.romaji || show.english)}" data-move-name="${esc(show.english || show.romaji)}"
     data-tag="${esc(slot?.tag || '')}" data-time="${esc(slot?.time || '')}" data-moved="${slot?.from ? 1 : ''}" data-skip="${slot?.skip ? 1 : ''}" data-keep-time="${slot?.keepTime ? 1 : ''}"
-    data-from-tag="${esc((slot?.from || slot)?.tag || '')}" data-from-time="${esc((slot?.from || slot)?.time || '')}" draggable="true" title="Auf einen Tag oder Slot ziehen, oder klicken, um ein Ziel einzugeben" aria-label="Verschieben">${MOVE_ICON}</button>`;
+    data-from-tag="${esc((slot?.from || slot)?.tag || '')}" data-from-time="${esc((slot?.from || slot)?.time || '')}" draggable="true" title="${slot?.by ? `Zuletzt geändert von ${esc(slot.by)}. ` : ''}Auf einen Tag oder Slot ziehen, oder klicken, um ein Ziel einzugeben" aria-label="Verschieben">${MOVE_ICON}</button>`;
 // LiveChart's note in a few words: "Recap der Folgen 1–6", the reason after "due to", otherwise the note itself
 const noteReason = note =>
   /\brecap\b/i.test(note.text)
@@ -2283,7 +2285,8 @@ function render(
             ...(mv.tag && { tag: mv.tag, time: mv.time }),
             skip: true,
             keepTime: !!mv.keepTime,
-            from: slot
+            from: slot,
+            ...(mv.by && { by: mv.by })
           });
         else if (mv)
           merged.set(show, {
@@ -2291,6 +2294,7 @@ function render(
             tag: mv.tag,
             time: mv.time,
             from: slot,
+            ...(mv.by && { by: mv.by }),
             ...(mv.double && { double: true }),
             ...(mv.long && { long: true })
           });

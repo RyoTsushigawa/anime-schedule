@@ -71,3 +71,22 @@ test('a Verspätung from the page needs a sign-in the votes helper confirms, or 
   const pre = await worker.fetch(new Request('https://delays.test/', { method: 'OPTIONS', headers: { Origin: origin } }), env);
   assert.match(pre.headers.get('Access-Control-Allow-Headers'), /X-Person-Pin.*|X-Editor-Code/);
 });
+
+test('an absence from the page needs a sign-in too; editor moves keep who last changed them', async t => {
+  const origin = 'https://ryotsushigawa.github.io', code = 'another-valid-editor-code-1', tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const file = { moves: [{ show: 'Old', tag: 'Mo.', time: '20:00', by: 'Ryo' }], editors: [{ name: 'Edi', hash }] };
+  let put = null;
+  t.mock.method(globalThis, 'fetch', async (url, o = {}) => {
+    if (o.method === 'PUT') { put = JSON.parse(Buffer.from(JSON.parse(o.body).content, 'base64').toString()); return new Response('{}', { status: 200 }); }
+    return new Response(JSON.stringify({ sha: 's', content: Buffer.from(JSON.stringify(file)).toString('base64') }), { status: 200 });
+  });
+  const env = { GITHUB_TOKEN: 'x', VOTES: { fetch: async () => new Response('{"error":"Nicht angemeldet"}', { status: 401 }) } };
+  const post = (headers, body) => worker.fetch(new Request('https://delays.test/', { method: 'POST',
+    headers: { Origin: origin, 'CF-Connecting-IP': String(Math.random()), ...headers }, body: JSON.stringify(body) }), env, { waitUntil() {} });
+  assert.equal((await post({}, { absent: [{ day: tomorrow, people: ['Belly'] }], days: [tomorrow] })).status, 401);
+  assert.equal(put, null);
+  const moved = [{ show: 'Old', tag: 'Mo.', time: '20:00', by: 'Fake' }, { show: 'New', tag: 'Di.', time: '21:00', by: 'Fake' }];
+  assert.equal((await post({}, { editor: code, moves: moved })).status, 200);
+  assert.deepEqual(put.moves.map(m => m.by), ['Ryo', 'Edi']);
+});

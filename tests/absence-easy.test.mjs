@@ -4,7 +4,7 @@ import { openPage } from './harness.mjs';
 // Abwesenheiten, easier to enter (Dec 2026): "Früher weg" / "Komme später" instead of "Ab" / "Bis", the day's
 // episodes instead of typing a time, "Jede Woche" right in the form, and a tap in your own row of the Woche tab.
 // "Today" in the harness is Wed 28 Oct 2026.
-const page = (storage = {}) => openPage({ storage, config: { delaysUrl: 'https://helper.test/' }, movesFile: { moves: [] },
+const page = (storage = {}) => openPage({ storage: { 'personPin:MaRyo': '1234', ...storage }, config: { delaysUrl: 'https://helper.test/' }, movesFile: { moves: [] },
   delaysReply: op => ({ moves: [], absent: op.absent || [], ...(op.rules && { absentRules: op.rules }) }) });
 
 test('Komme später: the day\'s episodes give the time, and the button says what is saved', async () => {

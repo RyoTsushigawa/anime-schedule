@@ -57,7 +57,7 @@ test('calendar save only removes explicitly deselected people', () => {
 test('successful save keeps service response instead of stale requested snapshot', async () => {
   const source = absence.slice(absence.indexOf('async function storeAway('),absence.indexOf("$('awayButton').onclick"));
   const sandbox=vm.createContext({$:()=>({textContent:'',querySelectorAll:()=>[]}),awayCal:{tab:'calendar'},
-    saveAway:async()=>vm.runInContext("absentDays = ['remote', 'mine']",sandbox),drawAway:()=>{},lastWeekRender:null});
+    askDialogSignIn:()=>false,saveAway:async()=>vm.runInContext("absentDays = ['remote', 'mine']",sandbox),drawAway:()=>{},lastWeekRender:null});
   vm.runInContext("let absentDays = [];"+source,sandbox);
   await sandbox.storeAway({days:['mine'],rules:[]},[],'Saved');
   assert.deepEqual(copy(vm.runInContext('absentDays',sandbox)),['remote','mine']);

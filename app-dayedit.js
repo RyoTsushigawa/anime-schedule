@@ -149,6 +149,7 @@ $('list').addEventListener('click', e => {
   const t = $('dayText');
   t.focus();
   t.setSelectionRange(t.value.length, t.value.length);
+  t.scrollTop = 0; // the whole day from its first line (a phone showed only the last ones)
 });
 const skipMark = keepTime => (keepTime ? '(Skip · Zeiten beibehalten)' : '(Skip)');
 const skipSuffix = /\s*\(skip( · zeiten beibehalten)?\)\s*$/i;
