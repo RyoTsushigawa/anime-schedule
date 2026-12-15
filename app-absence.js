@@ -143,7 +143,8 @@ function openDelay(date, show) {
   fillDelay();
   $('delayDlg').showModal();
 }
-const delaySignedIn = () => !!memberLogin() || canMove();
+// the delays helper checks a sign-in or an editor code; the owner's key only saves directly (no helper)
+const delaySignedIn = () => !!memberLogin() || !!editorName || (!!movesKey && !delaysUrl);
 function fillDelay() {
   const current = (delayDay && delaysOf(delayDay.date).find(x => delayDay.keyFor(x) === $('delayFrom').value)) || null;
   delayDay.current = current;
@@ -220,12 +221,19 @@ $('reasonsSave').onclick = async () => {
     $('reasonsSave').disabled = false;
   }
 };
-async function postDelay(op) {
+// who saves a Verspätung: the helper has the votes helper check this sign-in (or the editor code)
+const delaySigner = () => {
+  const login = memberLogin() || {};
+  const by = login['X-Person'] || (typeof Identity !== 'undefined' && Identity.myPeople()[0]) || discordLogin()?.person;
+  return { headers: { ...memberHeaders(), ...(editorName && editorCode && { 'X-Editor-Code': editorCode }) }, by };
+};
+async function postDelay(op, signer = null) {
+  if (signer?.by) op = { ...op, by: signer.by };
   const send = async () => {
     for (let attempt = 0; ; attempt++) {
       const response = await fetch(delaysUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...signer?.headers },
         body: JSON.stringify(op)
       });
       if (response.status !== 409 || attempt >= 3) return response;
@@ -269,8 +277,9 @@ async function changeDelays(day, show, add, oldShow = show) {
     return;
   }
   if (!delaysUrl) throw new Error('Speichern für alle ist noch nicht eingerichtet');
-  if (add) await postDelay({ add });
-  for (const x of old) await postDelay({ remove: x.id });
+  const signer = delaySigner();
+  if (add) await postDelay({ add }, signer);
+  for (const x of old) await postDelay({ remove: x.id }, signer);
 }
 async function undoDelay() {
   const { day, show, add } = delayUndo;

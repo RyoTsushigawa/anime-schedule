@@ -33,6 +33,9 @@ jobs:
       # env broke the Morgenlauf). Built from source with Go's checksum database; shellcheck's style notes left out
       - name: Check the workflows (actionlint)
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck= -pyflakes=
+      # the Plan's scripts stay in one layout (README: Prettier after editing), so a diff shows only real changes
+      - name: Check the formatting (Prettier)
+        run: npx -y prettier@3.8.1 --check common.js 'app*.js'
       - name: Install the headless browser
         run: |
           npm install --no-save --no-package-lock playwright@1.49.1

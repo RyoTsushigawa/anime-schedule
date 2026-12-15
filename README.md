@@ -91,7 +91,10 @@ Adventskalender, Gegner-Scout, McRib); all with line icons, no emoji. The person
 the whole group's plan, no Catch-up badge, until they pick a name or press **Nur ansehen** in the welcome.
 Signed out, every own show has a faint ✓ that opens Person und Konten. Cards, Verspätung, the day editor and the
 move dialog show AniList's title; moves and the Discord text keep the Guckplan's name. **Verspätung** needs a
-sign-in (AniList/MAL, Discord or name and PIN, as for the Pinnwand) or editing rights; the helper itself doesn't check this. Higher / Lower and the Cover Quiz are reached from Spiele. **Settings** holds the display choices and **Hilfe**, the
+sign-in (AniList/MAL, Discord or name and PIN, as for the Pinnwand) or editing rights. The delays helper (**v25**)
+checks it too: it asks the votes helper (`/identity/check`, over the `VOTES` service binding) or checks the editor code
+against `moves.json`; the bot's signed requests need neither. A guest's Catch-up and Other ask for a name or an account
+instead of showing the first person's list. Editors see their access under Person und Konten. Higher / Lower and the Cover Quiz are reached from Spiele. **Settings** holds the display choices and **Hilfe**, the
 guide (shortcuts at its end); `?` opens it too. Catch-up stream links default on unless disabled.
 Single open episodes use one compact card; several stay grouped chronologically with ✓ at the far right.
 Paused shows keep a smaller card in their slot. MAL avatars come from the connected profile, with an

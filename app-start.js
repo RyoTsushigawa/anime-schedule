@@ -47,22 +47,32 @@ const tabsReady = firstTabs()
       );
     }
   );
+// Trailer watch (set on the Season Preview): a row on its day. A static file of the site: read again when the tab
+// comes back after a few minutes, so a time set meanwhile shows without a reload (no helper call)
+let trailerWatchAt = 0;
+function loadTrailerWatch() {
+  trailerWatchAt = Date.now();
+  return fetch('trailer-watch.json')
+    .then(r => (r.ok ? r.json() : null))
+    .then(
+      v => {
+        const changed = JSON.stringify(v) !== JSON.stringify(trailerWatch);
+        trailerWatch = v;
+        if (changed && lastWeekRender && view === 'week') redraw();
+      },
+      () => {}
+    );
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && Date.now() - trailerWatchAt > 300000) loadTrailerWatch();
+});
 const ready = Promise.all([
   tabsReady,
   streamsReady,
   loadFallbackLinks().then(() => {
     if (lastWeekRender && view === 'week') redraw();
   }),
-  // Trailer watch (set on the Season Preview): a row on its day
-  fetch('trailer-watch.json')
-    .then(r => (r.ok ? r.json() : null))
-    .then(
-      v => {
-        trailerWatch = v;
-        if (lastWeekRender && view === 'week') redraw();
-      },
-      () => {}
-    ),
+  loadTrailerWatch(),
   loadLinkFixes().then(() => {
     if (linkFixes.length && lastWeekRender && view === 'week') redraw();
   }),
@@ -1471,7 +1481,8 @@ $('anilistUser').onchange = () => {
   stash.set('anilistUser', $('anilistUser').value.trim());
   load();
 };
-friendList.onchange = () => {
+friendList.onchange = e => {
+  if (e) guestPickedList = !!friendList.value;
   refreshPaceNav();
   selecting = false;
   catchupTargets = [];
