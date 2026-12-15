@@ -30,7 +30,7 @@
 //   BOT_KEY         a long random password (16+ characters, 32+ is better) the Discord bot signs its /delay requests
 //                    with; the key itself never travels (optional)
 // Raised with every change; the weekly delay check compares it with this file to spot an old copy on Cloudflare
-const HELPER_VERSION = '25';
+const HELPER_VERSION = '26';
 const REPO = 'RyoTsushigawa/anime-schedule';
 const ORIGIN = 'https://ryotsushigawa.github.io';
 const DAY = 86400000;
@@ -315,7 +315,7 @@ async function signedIn(request, env, person) {
   const headers = { 'Content-Type': 'application/json', Origin: ORIGIN };
   for (const h of SIGN_IN_HEADERS) if (request.headers.get(h)) headers[h] = request.headers.get(h);
   if (!headers['X-AniList-Token'] && !headers['X-MAL-Token'] && !headers['X-Discord-Token'] && !headers['X-Person-Pin'])
-    return { status: 401, error: 'Für Verspätungen bitte anmelden' };
+    return { status: 401, error: 'Zum Eintragen bitte anmelden' };
   try {
     const res = await env.VOTES.fetch('https://votes.internal/identity/check', { method: 'POST', headers, body: JSON.stringify({ person: String(person || '') }) });
     if (res.ok) return null;
@@ -324,6 +324,16 @@ async function signedIn(request, env, person) {
   } catch {
     return { status: 502, error: 'Anmeldeprüfung antwortet nicht' };
   }
+}
+// who last changed a move (shown on the Plan): a move as it was keeps its name, a new or changed one gets this
+// editor's. The page's own "by" is never trusted.
+function stampMoves(list, old, name) {
+  const key = m => { const { by, ...rest } = m; return JSON.stringify(rest); };
+  const before = new Map((Array.isArray(old) ? old : []).filter(m => m && typeof m === 'object').map(m => [key(m), m.by]));
+  return list.map(m => {
+    const { by, ...rest } = m, kept = before.has(key(m)) ? before.get(key(m)) : String(name || 'Bearbeiter').slice(0, 40);
+    return kept ? { ...rest, by: kept } : rest;
+  });
 }
 async function editorFor(file, code) {
   if (typeof code !== 'string' || code.length < 20 || code.length > 100) return null;
@@ -383,7 +393,7 @@ export default {
         const file = JSON.parse(fromBase64(meta.content));
         const editor = await editorFor(file, op.editor);
         if (!editor) return reply(403, { error: 'Bearbeiter-Code ungültig oder zurückgezogen' });
-        const next = { ...file, updated: new Date().toISOString(), moves: list };
+        const next = { ...file, updated: new Date().toISOString(), moves: stampMoves(list, file.moves, editor.name) };
         const put = await fetch(api, { method: 'PUT', headers, body: JSON.stringify({
           message: 'Move shows (' + String(editor.name || 'Bearbeiter').slice(0, 40) + ')', content: toBase64(JSON.stringify(next, null, 1) + '\n'), branch: 'main', sha: meta.sha }) });
         if (put.ok) return reply(200, next);
@@ -399,9 +409,10 @@ export default {
     const add = !away && !showsAway && op?.add ? checked(op.add) : null;
     if (typeof add === 'string') return reply(400, { error: add });
     if (!away && !showsAway && !add && typeof op?.remove !== 'string') return reply(400, { error: 'nichts zu tun' });
-    // Verspätung from the page: an editor code (checked against moves.json below) or a sign-in
-    const editorCode = !fromBot && !away && !showsAway ? String(request.headers.get('X-Editor-Code') || '') : '';
-    if (!fromBot && !away && !showsAway && !editorCode) {
+    // Verspätung or Abwesend from the page: an editor code (checked against moves.json below) or a sign-in. A signed-in
+    // person may enter absences for others too (not everyone in the group does it themselves)
+    const editorCode = !fromBot ? String(request.headers.get('X-Editor-Code') || '') : '';
+    if (!fromBot && !editorCode) {
       const refused = await signedIn(request, env, op.by);
       if (refused) return reply(refused.status, { error: refused.error });
     }
@@ -414,6 +425,7 @@ export default {
       if (!current.ok && current.status !== 404) return reply(502, { error: `GitHub antwortet ${current.status}` });
       const meta = current.ok ? await current.json() : null;
       const file = meta ? JSON.parse(fromBase64(meta.content)) : { moves: [] };
+      if (editorCode && !(await editorFor(file, editorCode))) return reply(403, { error: 'Bearbeiter-Code ungültig oder zurückgezogen' });
       if (showsAway) {
         const list = (Array.isArray(file.absentShows) ? file.absentShows : [])
           .filter(x => x && Date.parse(x.day) > Date.now() - 2 * DAY && !(x.day === showsAway.day && x.person === showsAway.person))
@@ -460,7 +472,6 @@ export default {
         await new Promise(resolve => setTimeout(resolve, 150 * (attempt + 1)));
         continue;
       }
-      if (editorCode && !(await editorFor(file, editorCode))) return reply(403, { error: 'Bearbeiter-Code ungültig oder zurückgezogen' });
       if (add && !reasonsIn(file).includes(add.reason)) return reply(400, { error: 'Grund nicht auf der Liste' });
       let delays = (file.delays || []).filter(d => Date.parse(d.day) > Date.now() - 2 * DAY);
       let replaced = false, removed = null;

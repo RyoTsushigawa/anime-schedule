@@ -135,7 +135,7 @@ test('an old series of single days becomes a rule when changed; ✕ ends a rule'
 
 test('without the GitHub key, rules go to the save service, which must give them back', async () => {
   for (const helper of ['v19', 'v18']) {
-    const p = await openPage({ config: { delaysUrl: 'https://helper.test/' }, movesFile: { moves: [] },
+    const p = await openPage({ storage: { 'personPin:MaRyo': '1234' }, config: { delaysUrl: 'https://helper.test/' }, movesFile: { moves: [] },
       delaysReply: op => ({ moves: [], ...(op.absent.length && { absent: op.absent }), ...(helper === 'v19' && op.rules?.length && { absentRules: op.rules }) }) });
     try {
       p.window.Element.prototype.scrollIntoView = () => {};

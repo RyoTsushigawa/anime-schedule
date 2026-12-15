@@ -1584,6 +1584,7 @@ $('soloPerson').onchange = () => {
   refreshPaceNav();
   guest = false;
   stash.drop('guest');
+  document.body.classList.remove('guest');
   colorSolo();
   stash.set('soloPerson', soloPerson);
   redraw();
@@ -1725,6 +1726,7 @@ $('welcomeGuest').onclick = () => {
   if (guest) return;
   guest = true;
   stash.set('guest', '1');
+  document.body.classList.add('guest');
   stash.drop('soloPerson');
   for (const o of $('soloPerson').options) if (o.value) selectedPeople.add(o.value);
   setMode('group');
@@ -1737,6 +1739,15 @@ ready.then(() => {
   } catch {}
   if (!seen && !returningVisitor && !navigator.webdriver && !document.querySelector('dialog[open]')) openWelcome();
   else stash.set('welcomeSeen', '1');
+  // a guest sees the welcome once more on their third day here: a name is what makes the Plan theirs
+  if (!guest || navigator.webdriver || stash.get('guestReminded')) return;
+  const days = [
+    ...new Set([...[stash.json('guestDays', [])].flat().filter(d => typeof d === 'string'), isoDay(new Date())])
+  ].slice(-3);
+  stash.set('guestDays', JSON.stringify(days));
+  if (days.length < 3 || document.querySelector('dialog[open]')) return;
+  stash.set('guestReminded', '1');
+  openWelcome();
 });
 $('helpClose').onclick = () => $('helpDialog').close();
 const helpTopics = [...$('helpDialog').querySelectorAll('[data-help-topic]')];
