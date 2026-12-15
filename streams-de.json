@@ -1,5 +1,17 @@
 {
  "generated": "2026-12-15T11:38:22.398Z",
+ "pcRefresh": {
+  "sheetShows": 65,
+  "matchedShows": 63,
+  "withGermanStream": 61,
+  "releaseTimings": 55,
+  "upcomingSeason": {
+   "key": "winter-2027",
+   "shows": 88,
+   "checked": 88,
+   "withService": 29
+  }
+ },
  "byAnilist": {
   "152677": [
    {
@@ -630,18 +642,6 @@
    "offset": -62700,
    "service": "YouTube",
    "lag": 4
-  }
- },
- "pcRefresh": {
-  "sheetShows": 65,
-  "matchedShows": 63,
-  "withGermanStream": 61,
-  "releaseTimings": 55,
-  "upcomingSeason": {
-   "key": "winter-2027",
-   "shows": 88,
-   "checked": 88,
-   "withService": 29
   }
  },
  "status": {
