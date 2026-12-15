@@ -1,0 +1,64 @@
+// The weekly LiveChart run from home (Windows task "Anime Schedule - German streams", every evening at 20:00,
+// started later when the PC was off): German streams + seasons.json (build-streams.mjs), the checks, then the
+// upload (publish.mjs, which runs the tests first). It only does the work when the site's stream data is
+// older than FRESH_DAYS, so it stays weekly and any evening the PC is on makes up a missed week.
+// --force runs regardless. The output goes to tools/last-run.log.
+// Before the build it takes the GitHub-maintained tools (and this file, for the next run) from GitHub,
+// so a change there works from the next run on. A tool GitHub doesn't answer for keeps the PC's copy.
+import { spawnSync } from 'node:child_process';
+import { appendFileSync, openSync, closeSync, writeFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const here = path => fileURLToPath(new URL(path, import.meta.url));
+const LOG = here('last-run.log');
+const SITE = 'https://ryotsushigawa.github.io/anime-schedule/streams-de.json';
+const RAW = 'https://raw.githubusercontent.com/RyoTsushigawa/anime-schedule/main/';
+// build-streams.mjs and everything it loads; weekly-run.mjs itself takes effect on the next run
+const FROM_GITHUB = ['build-streams.mjs', 'livechart-pages.mjs', 'fallback-links.mjs', 'check-sources.mjs', 'season-window.mjs',
+  'release-lag.mjs', 'sheet-backup.mjs', 'season-covers.mjs', 'weekly-run.mjs'];
+// 6, not 7: a run that starts a little earlier than last week's still counts the week as due
+const FRESH_DAYS = 6;
+const stamp = () => new Date().toISOString();
+
+if (!process.argv.includes('--force')) {
+  try {
+    const live = await (await fetch(`${SITE}?t=${Date.now()}`, { cache: 'no-store' })).json();
+    const days = (Date.now() - Date.parse(live.generated)) / 86400000;
+    if (days < FRESH_DAYS) {
+      // Kept short and appended, so the log of the run that did the work stays readable
+      appendFileSync(LOG, `[${stamp()}] Skipped: the site's stream data is ${days.toFixed(1)} days old.\n`);
+      process.exit(0);
+    }
+  } catch (e) {
+    // Can't tell how old it is (site not answering): better run once too often
+  }
+}
+
+writeFileSync(LOG, `[${stamp()}] Weekly run\n`);
+const updated = [];
+for (const name of FROM_GITHUB) {
+  try {
+    const res = await fetch(RAW + 'tools/' + name + '?t=' + Date.now(), { signal: AbortSignal.timeout(20000) });
+    const text = res.ok ? await res.text() : '';
+    // a whole file only: an error page or a cut-off download must not replace a working tool
+    if (text.length > 200 && /\n$/.test(text)) { writeFileSync(here(name), text); updated.push(name); }
+    else appendFileSync(LOG, `Kept the PC's ${name} (GitHub answered ${res.status}).\n`);
+  } catch (e) {
+    appendFileSync(LOG, `Kept the PC's ${name} (${e.message}).\n`);
+  }
+}
+appendFileSync(LOG, `From GitHub: ${updated.join(', ') || 'nothing'}\n`);
+
+const out = openSync(LOG, 'a');
+let status = 0;
+for (const script of ['build-streams.mjs', 'title-check.mjs', 'mal-check.mjs', 'key-check.mjs', 'publish.mjs']) {
+  // a retired check that was deleted from the PC is skipped, not a reason to stop before the upload
+  if (!existsSync(here(script))) continue;
+  status = spawnSync(process.execPath, [here(script)], { cwd: here('..'), stdio: ['ignore', out, out] }).status ?? 1;
+  if (status !== 0) break;
+}
+appendFileSync(LOG, `[${stamp()}] ${status === 0 ? 'Done' : `Stopped (exit ${status})`}\n`);
+// Anything above that needs a look goes to the bot test channel (tools/weekly-alert.mjs); all fine sends nothing
+if (existsSync(here('weekly-alert.mjs'))) spawnSync(process.execPath, [here('weekly-alert.mjs')], { cwd: here('..'), stdio: ['ignore', out, out] });
+closeSync(out);
+process.exit(status);

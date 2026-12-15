@@ -242,6 +242,7 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 | `moves.json` | Moves, delays and kept delay reasons (only on GitHub, written by the page and the delay helper) |
 | `tools/build-streams.mjs` | Rebuilds `streams-de.json` (about 7 minutes; must run from Germany); the daily GitHub run uses it for the status part only |
 | `tools/livechart-pages.mjs`, `tools/season-window.mjs`, `tools/fallback-links.mjs`, `tools/check-sources.mjs` | Reading LiveChart's pages; which seasons are read (the current one, the next one in the last month); the alternative show links; the AniWorld check |
+| `tools/weekly-run.mjs` | The weekly German run on the PC (see "Weekly refresh"): takes the stream tools from GitHub, then builds, checks and publishes. Copied to the PC; updates itself from here |
 | `tools/publish.mjs` | **PC only.** Runs the tests and the secret guard, then uploads the changed files to GitHub |
 | `tools/secret-scan.mjs` | **PC only.** The secret guard: stops a publish or a bot zip that contains a GitHub key, Discord webhook address or bot token |
 | `tools/mal-check.mjs` | **PC only, retired 13 Dec.** Its checks (the MyAnimeList helper answers, asks for a login, turns strangers away, runs the version in `workers/mal-helper/`) run daily in the Wartung check (`tools/health-check.mjs`) |
@@ -255,17 +256,41 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 
 ## Weekly refresh
 
-(Everything in this section runs on the owner's PC with tools that are **PC only**.)
+(Everything in this section runs on the owner's PC. `tools/weekly-run.mjs` is in this repository; the other tools it starts are **PC only**.)
 
-A Windows scheduled task, **Anime Schedule - German streams**, runs `tools/weekly-run.mjs` every Sunday at 20:00
-and again Monday at 19:00 without opening a window: `build-streams.mjs`, the checks, then `publish.mjs`. It only does the
-work when the site's `streams-de.json` is older than 30 hours (the daily GitHub run keeps its date), so Monday is a second
-try for a Sunday that didn't work out; `--force` runs regardless. The output is in `tools/last-run.log`.
+A Windows scheduled task, **Anime Schedule - German streams**, runs `tools/weekly-run.mjs` every evening at 20:00
+(or as soon as the PC is on after a missed start) without opening a window. It only does the work when the site's
+`streams-de.json` is older than 6 days (the daily GitHub run keeps its date), so it stays weekly and any evening the
+PC is on makes up a missed week; `--force` runs regardless. A run first takes `build-streams.mjs`, the tools it loads
+and `weekly-run.mjs` itself from GitHub (a file GitHub doesn't answer for keeps the PC's copy), then runs
+`build-streams.mjs`, the checks and `publish.mjs`. The output is in `tools/last-run.log`.
 It reads where the upcoming season's shows stream (the `wo` column of `seasons.json`) every 28 days, and in
 every weekly run from the 15th of a season's last month (mid December for winter, mid March, mid June, mid September),
-when Crunchyroll and the others announce their lineups.
-It runs on this PC rather than on GitHub because LiveChart shows the streams for the visitor's country,
-and GitHub's servers are in the US.
+when Crunchyroll and the others announce their lineups. Wartung › Zustand warns when that weekly check is more than
+8 days old.
+It runs on this PC rather than on GitHub because LiveChart shows the streams for the visitor's country (there is no
+region setting), and GitHub's servers are in the US.
+
+**When the PC is off for a while:** the Plan keeps working with the last German data; breaks, next episodes and the
+season catalogue still come from the daily GitHub runs. Only new German stream links and the next season's services
+wait, and Wartung shows them as overdue (stream links after 8 days, the next season's services after 8 days from the
+15th of a season's last month). Any computer in Germany with the tools below can do the run meanwhile.
+
+**New PC (or a second one):**
+1. Install Node.js (LTS) and download this repository (`git clone` or "Download ZIP"), then `npm ci` in `tests/`.
+2. Copy the **PC only** tools from the old PC into `tools/` (`publish.mjs`, `secret-scan.mjs`, `tab-list.mjs`,
+   `title-check.mjs`, `key-check.mjs`, `weekly-alert.mjs`) and the private files that stay on the PC
+   (`github-token.txt`, `alert-webhook.txt`, the YouTube files). A new GitHub key works too (see "Putting it online").
+3. Register the task once, in PowerShell in the repository folder:
+   ```powershell
+   $a = New-ScheduledTaskAction -Execute (Get-Command node).Source -Argument "`"$PWD\tools\weekly-run.mjs`"" -WorkingDirectory "$PWD"
+   $t = New-ScheduledTaskTrigger -Daily -At 20:00
+   $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable
+   Register-ScheduledTask -TaskName 'Anime Schedule - German streams' -Action $a -Trigger $t -Settings $s
+   ```
+   Started like this the task opens a console window while it runs; in Task Scheduler, "Run whether user is logged
+   on or not" hides it.
+4. Try it with `node tools/weekly-run.mjs --force` and read `tools/last-run.log`.
 
 **Titles:** where LiveChart writes a show's title with the same letters but more cleanly ("TANK CHAIR" →
 "Tank Chair"), the page uses LiveChart's by itself. Word changes ("KERORO☆" → "Keroro Gunsou☆") go into

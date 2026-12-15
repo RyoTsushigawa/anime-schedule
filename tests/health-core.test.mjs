@@ -101,6 +101,15 @@ test('data files: the LiveChart status also counts the PC run\'s stamp, and the 
   const early = Date.parse('2027-01-10T12:00:00Z'), fallOnly = { generated: at(20), seasons: { 'winter-2027': [] } };
   assert.equal(HealthCore.dataState(wo, HealthCore.dataInput(wo, fallOnly), early).level, 'ok');
   assert.equal(HealthCore.dataState(wo, HealthCore.dataInput(wo, fallOnly), Date.parse('2027-03-10T12:00:00Z')).level, 'warn');
+  // from the 15th of the last month a check older than 8 days counts as unchecked (weekly before the start)
+  const midDec = Date.parse('2026-12-20T12:00:00Z'), checkedAt = days => new Date(midDec - days * 24 * H).toISOString();
+  const weekOld = { generated: checkedAt(1), seasons: { 'winter-2027': [{ wo: 'C', woChecked: checkedAt(7) }] } };
+  assert.equal(HealthCore.dataState(wo, HealthCore.dataInput(wo, weekOld), midDec).level, 'ok');
+  const stale = { generated: checkedAt(1), seasons: { 'winter-2027': [{ wo: 'C', woChecked: checkedAt(10) }] } };
+  const late = HealthCore.dataState(wo, HealthCore.dataInput(wo, stale), midDec);
+  assert.equal(late.level, 'warn');
+  assert.match(late.why, /jede Woche/);
+  assert.equal(HealthCore.dataState(wo, HealthCore.dataInput(wo, stale), Date.parse('2026-12-10T12:00:00Z')).level, 'ok', 'before the 15th: 35 days');
   const seasons = HealthCore.DATA.find(d => d.id === 'data:seasons');
   assert.equal(HealthCore.dataInput(seasons, catalog), catalog.generated, 'plain entries still get only their stamp');
 });
