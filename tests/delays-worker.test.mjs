@@ -90,3 +90,45 @@ test('an absence from the page needs a sign-in too; editor moves keep who last c
   assert.equal((await post({}, { editor: code, moves: moved })).status, 200);
   assert.deepEqual(put.moves.map(m => m.by), ['Ryo', 'Edi']);
 });
+
+test('the bot\'s backup German run: saved only when the PC\'s data is over a week old', async t => {
+  const { createHmac } = await import('node:crypto');
+  const KEY = 'k'.repeat(32), DAY = 86400000, now = Date.now();
+  const iso = ago => new Date(now - ago).toISOString();
+  const streams = n => ({ generated: iso(0), byAnilist: Object.fromEntries([...Array(n)].map((_, i) => [i, [{ name: 'Crunchyroll' }]])), release: {}, status: {} });
+  const seasons = { generated: iso(0), seasons: { 'winter-2027': [{ romaji: 'X' }] } };
+  const signed = op => {
+    const body = JSON.stringify(op), time = String(Date.now());
+    return new Request('https://helper.test/', { method: 'POST', body,
+      headers: { 'X-Bot-Time': time, 'X-Bot-Signature': createHmac('sha256', KEY).update(`${time}.${body}`).digest('hex') } });
+  };
+  const github = (onGithub, puts) => async (url, o) => {
+    if (o?.method === 'PUT') { puts.push([String(url).split('/contents/')[1], JSON.parse(o.body).message]); return { ok: true, status: 200 }; }
+    const name = String(url).split('/contents/')[1].split('?')[0];
+    return { ok: true, json: async () => ({ sha: 's', content: Buffer.from(JSON.stringify(onGithub[name])).toString('base64') }) };
+  };
+  const env = { GITHUB_TOKEN: 'x', BOT_KEY: KEY };
+  const send = async (onGithub, data) => {
+    const puts = [];
+    t.mock.method(globalThis, 'fetch', github(onGithub, puts));
+    const res = await worker.fetch(signed({ germanData: data }), env, {});
+    t.mock.restoreAll();
+    return { status: res.status, body: await res.json(), puts };
+  };
+  const old = { 'streams-de.json': { ...streams(10), generated: iso(9 * DAY) }, 'seasons.json': seasons };
+  const ok = await send(old, { 'streams-de.json': streams(10), 'seasons.json': seasons });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(ok.puts.map(p => p[0]), ['streams-de.json', 'seasons.json']);
+  // the PC ran this week: nothing is replaced
+  const fresh = await send({ ...old, 'streams-de.json': { ...streams(10), generated: iso(2 * DAY) } }, { 'streams-de.json': streams(10), 'seasons.json': seasons });
+  assert.equal(fresh.status, 409);
+  assert.equal(fresh.puts.length, 0);
+  // much thinner than before (LiveChart changed its pages): refused
+  assert.equal((await send(old, { 'streams-de.json': streams(3), 'seasons.json': seasons })).status, 400);
+  // old or malformed data: refused
+  assert.equal((await send(old, { 'streams-de.json': { ...streams(10), generated: iso(3 * DAY) }, 'seasons.json': seasons })).status, 400);
+  assert.equal((await send(old, { 'streams-de.json': streams(10) })).status, 400);
+  // not from the bot: refused before GitHub is asked
+  const res = await worker.fetch(new Request('https://helper.test/', { method: 'POST', body: JSON.stringify({ germanData: {} }), headers: { Origin: 'https://ryotsushigawa.github.io' } }), env, {});
+  assert.equal(res.status, 403);
+});

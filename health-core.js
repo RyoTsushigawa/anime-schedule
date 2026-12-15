@@ -71,7 +71,9 @@ const HealthCore = (() => {
         return { id: entry.id, group: 'data', name: entry.name, level: 'ok', text: 'Kommt im letzten Monat der Season dran', why: '' };
       if (!next || !Array.isArray(next.shows))
         return { id: entry.id, group: 'data', name: entry.name, level: 'warn', text: 'Nächste Season nicht im Katalog', why: entry.why };
-      const limit = 35 * 24 * H, supported = new Set(['C', 'N', 'AM', 'D+', 'Y', 'H']);
+      // from the 15th of the season's last month the PC run reads them every week (tools/build-streams.mjs)
+      const weekly = new Date(now).getUTCMonth() % 3 === 2 && new Date(now).getUTCDate() >= 15;
+      const limit = (weekly ? 8 : 35) * 24 * H, supported = new Set(['C', 'N', 'AM', 'D+', 'Y', 'H']);
       const isChecked = s => {
         const t = Date.parse(s.woChecked || '');
         return Number.isFinite(t) && t <= now + 5 * 60000 && now - t <= limit;
@@ -87,7 +89,8 @@ const HealthCore = (() => {
       const text = next.key.replace('-', ' ') + ': ' + withService + '/' + shows.length + ' mit genutztem Dienst · '
         + noService + ' ohne · ' + unchecked + (lost ? ' fehlen (der PC-Lauf hatte ' + pc.checked + ' geprüft)' : ' ungeprüft')
         + (latest ? ' · zuletzt geprüft ' + ago(latest, now) : '');
-      const why = lost ? 'Die Anbieter wurden vom PC-Lauf geprüft, fehlen aber in seasons.json: beim Speichern verloren gegangen, nicht ungeprüft. Der nächste PC-Lauf schreibt sie wieder.' : entry.why;
+      const why = lost ? 'Die Anbieter wurden vom PC-Lauf geprüft, fehlen aber in seasons.json: beim Speichern verloren gegangen, nicht ungeprüft. Der nächste PC-Lauf schreibt sie wieder.'
+        : weekly ? 'Vor dem Season-Start prüft der PC-Lauf jede Woche, und seit über 8 Tagen ist das nicht passiert: PC aus, Lauf fehlgeschlagen oder ein altes tools/build-streams.mjs auf dem PC.' : entry.why;
       return { id: entry.id, group: 'data', name: entry.name, level, text, why: level === 'ok' ? '' : why };
     }
     const file = stamp && typeof stamp === 'object' ? stamp : null;

@@ -30,7 +30,7 @@
 //   BOT_KEY         a long random password (16+ characters, 32+ is better) the Discord bot signs its /delay requests
 //                    with; the key itself never travels (optional)
 // Raised with every change; the weekly delay check compares it with this file to spot an old copy on Cloudflare
-const HELPER_VERSION = '26';
+const HELPER_VERSION = '27';
 const REPO = 'RyoTsushigawa/anime-schedule';
 const ORIGIN = 'https://ryotsushigawa.github.io';
 const DAY = 86400000;
@@ -48,6 +48,10 @@ const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 const LINK = /https?:|www\.|discord\.gg|\]\(|[a-z0-9-]+\.(com|net|org|de|gg|io|ly|me|xyz|ru|co)\b/i;
 // Room for a few weeks of absences at once; a delay is far smaller
 const MAX_BODY = 65536;
+// The bot's backup German run sends streams-de.json and seasons.json (together about 200 KB)
+const MAX_BOT_BODY = 1500000;
+// The backup run only replaces the PC's German data when that is older than this (the PC runs weekly)
+const GERMAN_FRESH = 7 * DAY;
 // The default reasons. Keep it the same as DELAY_REASONS in app.js (a test checks).
 const REASONS = ['Verzögerungen im Betriebsablauf', 'Verspätung eines vorausfahrenden Zuschauers',
   'Reparatur am Gaming-Stuhl', 'Personen im Gleis (Küche)', 'Warten auf Anschlussreisende', 'Technische Störung am Monitor',
@@ -340,6 +344,17 @@ async function editorFor(file, code) {
   const hash = await sha256(code);
   return (Array.isArray(file.editors) ? file.editors : []).find(e => e && e.hash === hash) || null;
 }
+// The backup German run's two files, as build-streams.mjs writes them; null when one doesn't look like that
+function checkedGermanData(data, now = Date.now()) {
+  const streams = data?.['streams-de.json'], seasons = data?.['seasons.json'];
+  const isObject = x => x && typeof x === 'object' && !Array.isArray(x);
+  const recent = t => Number.isFinite(Date.parse(t)) && Math.abs(now - Date.parse(t)) < DAY;
+  if (!isObject(streams) || !recent(streams.generated) || !isObject(streams.byAnilist) || !isObject(streams.release)) return null;
+  if (!isObject(seasons) || !recent(seasons.generated) || !isObject(seasons.seasons)) return null;
+  if (!Object.values(seasons.seasons).every(Array.isArray)) return null;
+  return { streams, seasons };
+}
+const withStreams = file => Object.values(file?.byAnilist || {}).filter(s => Array.isArray(s) && s.length).length;
 function checkedMoves(list) {
   if (!Array.isArray(list) || list.length > 400) return 'ungültige Verschiebungen';
   for (const m of list) {
@@ -360,8 +375,9 @@ export default {
     if (request.method !== 'POST') return reply(405, { error: 'nur POST' });
     let text;
     try { text = await request.text(); } catch { return reply(400, { error: 'kein JSON' }); }
-    if (text.length > MAX_BODY) return reply(413, { error: 'zu groß' });
+    if (text.length > MAX_BOT_BODY) return reply(413, { error: 'zu groß' });
     const fromBot = await signedByBot(request, text, env.BOT_KEY);
+    if (!fromBot && text.length > MAX_BODY) return reply(413, { error: 'zu groß' });
     if (!fromBot && request.headers.get('Origin') !== ORIGIN) return reply(403, { error: 'nur von der Seite aus' });
     if (!fromBot && tooMany(request.headers.get('CF-Connecting-IP'))) return reply(429, { error: 'zu viele Änderungen, bitte später nochmal' });
     let op;
@@ -379,6 +395,30 @@ export default {
       } catch {
         return reply(502, { error: 'Abstimmungs-Helper antwortet nicht' });
       }
+    }
+    // The bot's backup German run (bot/features/german-run.js), while the PC at home is off: only when the PC's data is
+    // over a week old and the new data isn't much thinner (as build-streams.mjs itself guards)
+    if (op?.germanData !== undefined) {
+      if (!fromBot) return reply(403, { error: 'nur vom Bot' });
+      const data = checkedGermanData(op.germanData);
+      if (!data) return reply(400, { error: 'ungültige Stream-Daten' });
+      const headers = { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'anime-schedule-delays' };
+      const saved = [];
+      for (const [name, json] of [['streams-de.json', data.streams], ['seasons.json', data.seasons]]) {
+        const api = `https://api.github.com/repos/${REPO}/contents/${name}`;
+        const current = await fetch(`${api}?ref=main&_=${Date.now()}`, { headers, cache: 'no-store' });
+        if (!current.ok) return reply(502, { error: `GitHub antwortet ${current.status}`, saved });
+        const meta = await current.json(), file = JSON.parse(fromBase64(meta.content));
+        if (name === 'streams-de.json') {
+          if (Date.now() - Date.parse(file.generated || 0) < GERMAN_FRESH) return reply(409, { error: 'die Daten vom PC sind noch aktuell', saved });
+          if (withStreams(json) < withStreams(file) / 2) return reply(400, { error: 'zu wenige Streams, nichts gespeichert', saved });
+        }
+        const put = await fetch(api, { method: 'PUT', headers, body: JSON.stringify({
+          message: `${name} (Ersatzlauf vom Bot)`, content: toBase64(JSON.stringify(json, null, name === 'streams-de.json' ? 1 : 0) + '\n'), branch: 'main', sha: meta.sha }) });
+        if (!put.ok) return reply(502, { error: `GitHub antwortet ${put.status}`, saved });
+        saved.push(name);
+      }
+      return reply(200, { saved });
     }
     // N61: moves from a trusted member, with their editor code
     if (op?.editor !== undefined) {
