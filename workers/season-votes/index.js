@@ -1052,7 +1052,7 @@ async function creditGame(kind,body,person,env,now){
 }
 // The owner's daily games at their best result, credited by the Worker's daily timer (scheduled below; the
 // owner's choice). A game already claimed today, or no season trading, is skipped (409).
-const OWNER_GAMES=[['quiz',{score:5}],['cover',{score:5}],['synopsis',{solved:true,tries:1}],
+const OWNER_GAMES=[['quiz',{score:5}],['cover',{score:5}],['synopsis',{solved:true,tries:1}],['duel',{score:10}],
  ...['normal','hard','extreme'].map(level=>['wordle',{mode:'daily',won:true,level}])];
 async function creditOwnerGames(env,now){
  let earned=0;
@@ -2510,7 +2510,7 @@ const handler = {
    }
    // only the daily timer reaches this: the public entry refuses /internal/ (export default below)
    if(request.method==='POST'&&path==='/internal/owner-games'){const now=Number(env.TEST_NOW)||Date.now();return json({...await creditOwnerGames(env,now),advent:await creditAdventAll(env,now),gifts:await payPlannedGifts(env,now)},200,cors);}
-   const earnKind=path.match(/^\/stocks\/earn\/(quiz|cover|wordle|synopsis)$/)?.[1];
+   const earnKind=path.match(/^\/stocks\/earn\/(quiz|cover|wordle|synopsis|duel)$/)?.[1];
    if(request.method==='POST'&&earnKind){
     if(Number(request.headers.get('Content-Length')||0)>1024)fail(413,'Anfrage zu groß.');
     await authorized(request,env);
@@ -2560,7 +2560,7 @@ const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/ima
  '/announcements','/notify-prefs','/board','/board/delete','/advent/answers',
  '/identity','/identity/check','/identity/pin-reset',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
- '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/reset']);
+ '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/earn/duel','/stocks/reset']);
 const ledgerRecord = key => key==='announcements'||key==='gifts'||/^(stock|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|tarot):/.test(key);
 
 export class WalletLedger {
