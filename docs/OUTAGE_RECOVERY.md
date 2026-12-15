@@ -14,7 +14,7 @@ This note records what is confirmed today and what still needs setup. It does no
 | Daily Discord post | The Cloudflare schedule trigger starts the GitHub Actions workflow `discord-daily.yml`; Actions runs the posting script. | The trigger still depends on GitHub. If GitHub Actions or its API is unavailable, the automatic post cannot run. Use the page's Discord message builder and post manually if needed. |
 | Google Sheet backup | The Morgenlauf (`morning.yml`) saves CSV and metadata under `backup/sheet/` in this repository. | The Google Sheet remains separate, but its saved history is stored in the same GitHub account. It is not an independent backup. |
 
-The detailed version notes near the top of the main README are an older hand-over from 12 November. Check the deployed service before using those version numbers for a restore.
+The README's hand-over section lists the current versions and what runs where; check the deployed service before using a version number for a restore.
 
 A failed Pages publish (for example during a GitHub incident) is tried once more after ten minutes by `pages-retry.yml`; after that the next push to main, at the latest the nightly cache bump, publishes again. The site keeps showing the last good version meanwhile.
 
