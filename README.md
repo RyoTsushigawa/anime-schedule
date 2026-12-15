@@ -257,8 +257,10 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 
 (Everything in this section runs on the owner's PC with tools that are **PC only**.)
 
-A Windows scheduled task, **Anime Schedule - German streams**, runs both scripts every Monday at 05:00
-(or the next time the PC is on) without opening a window. The output is in `tools/last-run.log`.
+A Windows scheduled task, **Anime Schedule - German streams**, runs `tools/weekly-run.mjs` every Sunday at 20:00
+and again Monday at 19:00 without opening a window: `build-streams.mjs`, the checks, then `publish.mjs`. It only does the
+work when the site's `streams-de.json` is older than 30 hours (the daily GitHub run keeps its date), so Monday is a second
+try for a Sunday that didn't work out; `--force` runs regardless. The output is in `tools/last-run.log`.
 It reads where the upcoming season's shows stream (the `wo` column of `seasons.json`) every 28 days, and in
 every weekly run from the 15th of a season's last month (mid December for winter, mid March, mid June, mid September),
 when Crunchyroll and the others announce their lineups.
