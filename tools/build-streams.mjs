@@ -270,7 +270,9 @@ async function timetableNotes() {
 const seasonsOnly = process.argv.includes('--seasons-only');
 const statusOnly = process.argv.includes('--status-only');
 const fallbackOnly = process.argv.includes('--fallback-links-only');
-process.argv = process.argv.filter(a => !['--seasons-only', '--status-only', '--fallback-links-only'].includes(a));
+// --no-fallback-links: the backup run on the bot's host leaves the SubsPlease/AniWorld links to the daily GitHub run
+const noFallback = process.argv.includes('--no-fallback-links');
+process.argv = process.argv.filter(a => !['--seasons-only', '--status-only', '--fallback-links-only', '--no-fallback-links'].includes(a));
 
 const cards = [];
 const bySeason = {};
@@ -282,7 +284,7 @@ for (const season of seasons()) {
 }
 await writeSeasons(bySeason);
 if (seasonsOnly) process.exit(0);
-try {
+if (!noFallback) try {
   const res = await fetch('https://subsplease.org/shows/', { headers: HEADERS, signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`Show index returned ${res.status}`);
   const index = parseSubsPlease(await res.text());
