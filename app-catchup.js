@@ -329,15 +329,17 @@ const CATCHUP_MOTTOS = [
 const catchupMotto = n => CATCHUP_MOTTOS.findLast(([at]) => n >= at)?.[1] || '';
 let countingCatchup = null;
 async function updateCatchupCount() {
-  const user = $('anilistUser').value.trim();
+  // the same list Catch-up opens with (the person's, listUser), so the badge and the view agree
+  const who = () => (isLocalList() ? $('anilistUser').value.trim() : listUser());
+  const user = who();
   if (!user || (countingCatchup?.user === user && countingCatchup.account === auth)) return;
   const job = { user, account: auth };
   countingCatchup = job;
   try {
     const entries = await anilistList(user);
-    if (countingCatchup !== job || auth !== job.account || $('anilistUser').value.trim() !== user) return;
+    if (countingCatchup !== job || auth !== job.account || who() !== user) return;
     const plan = await sheetFor(tabFor(tabs, watchEvening()));
-    if (countingCatchup !== job || auth !== job.account || $('anilistUser').value.trim() !== user) return;
+    if (countingCatchup !== job || auth !== job.account || who() !== user) return;
     const { rows } = catchupRows(
       entries,
       await missingPlanShows(plan, entries),
@@ -345,8 +347,7 @@ async function updateCatchupCount() {
       soloPerson,
       auth?.name?.toLowerCase() === user.toLowerCase()
     );
-    if (countingCatchup === job && auth === job.account && $('anilistUser').value.trim() === user)
-      showCatchupCount(rows);
+    if (countingCatchup === job && auth === job.account && who() === user) showCatchupCount(rows);
   } catch {
   } finally {
     if (countingCatchup === job) countingCatchup = null;
@@ -575,7 +576,7 @@ async function loadCatchupContent(refresh = false) {
     selecting ? selector(m) : local ? localWatchButton(m.id, ep) : watchButton(m.id, ep, missing);
   const single = singleEpisodes;
   const title = m =>
-    `<div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener">${esc(m.title.english || m.title.romaji)}</a>${mine ? pinButton(m, pinned.has(m.id)) : ''}</div>`;
+    `<div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(m.title.english || m.title.romaji)}">${esc(m.title.english || m.title.romaji)}</a>${mine ? pinButton(m, pinned.has(m.id)) : ''}</div>`;
   const seen = (progress, m) => (m.episodes ? `${progress} von ${m.episodes} gesehen` : `${progress} gesehen`);
   const progressHint = (progress, m) =>
     Number.isSafeInteger(m.episodes) && m.episodes > 0
@@ -655,8 +656,9 @@ async function loadCatchupContent(refresh = false) {
           ? (a, b) => a.out - a.first - (b.out - b.first) || byTitle(a, b)
           : byTitle
     );
+    // in a section like Catch-up's: the episode in its own column, not over the cover
     $('list').innerHTML = ownPace.length
-      ? ownPace.map(paced).join('')
+      ? `<section class="day catchup-season-plain" aria-label="Other">${ownPace.map(paced).join('')}</section>`
       : '<div class="status">Keine älteren Serien offen auf der Watching-Liste.</div>';
   } else {
     const top =

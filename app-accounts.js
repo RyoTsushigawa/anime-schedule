@@ -915,9 +915,12 @@ function preserveListPosition() {
       : d.dataset.catchupOverflow
         ? 'overflow:' + d.dataset.catchupOverflow
         : d.id || d.querySelector('summary')?.textContent;
-  const expanded = new Set([...document.querySelectorAll('#list details[open]')].map(detailsKey));
+  const expanded = new Set([...document.querySelectorAll('#list details[open]')].map(detailsKey)),
+    known = new Set([...document.querySelectorAll('#list details')].map(detailsKey));
   return () => {
-    for (const d of document.querySelectorAll('#list details')) d.open = expanded.has(detailsKey(d));
+    // only sections that were on screen keep their state: new ones (coming from the Zeitplan) open as rendered
+    for (const d of document.querySelectorAll('#list details'))
+      if (known.has(detailsKey(d))) d.open = expanded.has(detailsKey(d));
     if (focusStream && !focused.isConnected && !document.querySelector('dialog[open]')) {
       const next = [...document.querySelectorAll('#list .row[data-search] a.cr')].find(
         link =>
