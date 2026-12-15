@@ -80,6 +80,22 @@ export function parseSeason(html) {
   return cards;
 }
 
+// The shows a season's "All" list has beyond its TV list that are worth asking about (the Season-Helfer's tick list):
+// web series and TV series filed elsewhere, never movies, OVAs, specials or short-form. Checked twice: not on
+// LiveChart's movie list, and AniList calls it TV or ONA (no AniList entry: left out). A show with earlier parts
+// (sequel, remake, spin-off) only when someone in the group has one of them on their list (not just planned).
+//   all, tv, movies: parseSeason cards; media: AniList by id { format, related: [anime ids] }; watched: Set of ids
+export function seasonExtras(all, tv, movies, media, watched) {
+  const skip = new Set([...tv, ...movies].map(c => c.id));
+  return all.filter(c => !skip.has(c.id) && !c.list.short).flatMap(c => {
+    const m = media[c.anilist];
+    if (!m || !['TV', 'ONA'].includes(m.format)) return [];
+    const related = m.related || [];
+    if (related.length && !related.some(id => watched.has(id))) return [];
+    return [{ ...c.list, anilist: c.anilist, format: m.format, ...(related.length && { sequel: true }) }];
+  });
+}
+
 // A show's streams (/anime/1/streams), for the visitor's region: each with its service name and
 // link, plus `extra` when LiveChart notes an add-on subscription (e.g. Prime Video titles that
 // need the "aniverse" channel).

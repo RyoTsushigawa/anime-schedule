@@ -20,7 +20,7 @@ const { addCovers } = await import('./season-covers.mjs').catch(() => {
   console.log('Covers: season-covers.mjs is missing here; keeping the covers already known');
   return { addCovers: async (cards, old = {}) => { for (const c of cards) if (old[c.list.livechartId]) c.list.cover = old[c.list.livechartId]; } };
 });
-import { parseSeason, firstPremieres, parseStreams, parseSchedules, parseHeadlines, parseTimetableNotes, norm, titleScore, searchVariants, pickCard, parseYouTube, episodeStem, newestEpisode } from './livechart-pages.mjs';
+import { parseSeason, seasonExtras, firstPremieres, parseStreams, parseSchedules, parseHeadlines, parseTimetableNotes, norm, titleScore, searchVariants, pickCard, parseYouTube, episodeStem, newestEpisode } from './livechart-pages.mjs';
 
 const SHEET = 'https://docs.google.com/spreadsheets/d/1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
 const FALLBACK_TAB = { name: 'Guckplan Herbst 2026', gid: '488548700' };
@@ -126,6 +126,31 @@ async function sheetTitles() {
 // list in the sheet reads part of each card from seasons.json, since LiveChart doesn't answer Google's servers.
 const seasonCards = async season => parseSeason(await livechart(`/${season}/tv`));
 
+// The Season-Helfer's tick list (seasonExtras in livechart-pages.mjs): the season's "All" and movie lists from LiveChart,
+// AniList's format and related anime, and what the group has on its AniList lists (wrapped-profiles.json).
+const ANILIST = (query, variables) => fetch('https://graphql.anilist.co', { method: 'POST', signal: AbortSignal.timeout(20000),
+  headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query, variables }) })
+  .then(r => { if (!r.ok) throw new Error(`AniList answered ${r.status}`); return r.json(); }).then(j => j.data);
+const NOT_RELATED = new Set(['CHARACTER', 'OTHER']);
+async function extraCards(season, tv) {
+  const all = parseSeason(await livechart(`/${season}/all`)), movies = parseSeason(await livechart(`/${season}/movies`));
+  const tvIds = new Set(tv.map(c => c.id)), movieIds = new Set(movies.map(c => c.id));
+  const ids = all.filter(c => c.anilist && !tvIds.has(c.id) && !movieIds.has(c.id) && !c.list.short).map(c => Number(c.anilist));
+  if (!ids.length) return [];
+  const media = {};
+  for (const m of (await ANILIST('query($ids:[Int]){Page(perPage:50){media(id_in:$ids){id format relations{edges{relationType node{id type}}}}}}', { ids })).Page.media)
+    media[m.id] = { format: m.format, related: m.relations.edges.filter(e => e.node.type === 'ANIME' && !NOT_RELATED.has(e.relationType)).map(e => e.node.id) };
+  const relatedIds = [...new Set(Object.values(media).flatMap(m => m.related))], watched = new Set();
+  const profiles = JSON.parse(await readFile(new URL('../wrapped-profiles.json', import.meta.url), 'utf8'));
+  const users = Object.values(profiles).flat().filter(a => a?.provider === 'anilist' && a.name).map(a => a.name);
+  for (const user of users) for (let i = 0; i < relatedIds.length; i += 50) {
+    const list = (await ANILIST('query($u:String,$ids:[Int]){Page(perPage:50){mediaList(userName:$u,mediaId_in:$ids){mediaId status}}}', { u: user, ids: relatedIds.slice(i, i + 50) })).Page.mediaList;
+    for (const e of list) if (e.status !== 'PLANNING') watched.add(e.mediaId);
+    await sleep(700);
+  }
+  return seasonExtras(all, tv, movies, media, watched);
+}
+
 const SEASONS_OUT = fileURLToPath(new URL('../seasons.json', import.meta.url));
 // A season LiveChart now lists with less than half the shows of last time (empty during its
 // maintenance, a changed page) keeps last time's list, as streams-de.json does.
@@ -133,7 +158,19 @@ async function writeSeasons(bySeason) {
   let old = {};
   try { old = JSON.parse(await readFile(SEASONS_OUT, 'utf8')).seasons || {}; } catch {}
   // (not "seasons": that is the function that lists which seasons to read)
-  const lists = {};
+  const lists = {}, extras = {};
+  // the tick list keeps last time's when this run couldn't read it
+  let oldExtras = {};
+  try { oldExtras = JSON.parse(await readFile(SEASONS_OUT, 'utf8')).extras || {}; } catch {}
+  for (const season of Object.keys(bySeason)) {
+    try {
+      extras[season] = await extraCards(season, bySeason[season]);
+      console.log(`${season}: ${extras[season].length} more shows to ask about (${extras[season].map(e => e.english || e.romaji).join(', ') || 'none'})`);
+    } catch (error) {
+      console.log(`${season}: shows beyond the TV list not read (${error.message})`);
+      if (oldExtras[season]) extras[season] = oldExtras[season];
+    }
+  }
   // seasons not read this time (the previous one, the next one before its month) keep their last list
   for (const season of seasonWindow().kept) if (!bySeason[season] && Array.isArray(old[season])) lists[season] = old[season];
   // covers already found: this copy's and the published one's (a PC copy without covers must not drop them)
@@ -184,7 +221,7 @@ async function writeSeasons(bySeason) {
     }
   }
   firstPremieres(lists);
-  await writeFile(SEASONS_OUT, JSON.stringify({ generated: new Date().toISOString(), seasons: lists }) + '\n');
+  await writeFile(SEASONS_OUT, JSON.stringify({ generated: new Date().toISOString(), seasons: lists, extras }) + '\n');
   console.log(`Wrote ${Object.keys(bySeason).join(', ')} to seasons.json`);
 }
 

@@ -14,7 +14,7 @@ import { send } from './delay.js';
 const SITE = 'https://ryotsushigawa.github.io/anime-schedule/';
 // build-streams.mjs and what it loads, and the data it starts from
 const TOOLS = ['build-streams.mjs', 'livechart-pages.mjs', 'fallback-links.mjs', 'season-window.mjs', 'release-lag.mjs', 'sheet-backup.mjs', 'season-covers.mjs'];
-const DATA = ['streams-de.json', 'seasons.json', 'config.json'];
+const DATA = ['streams-de.json', 'seasons.json', 'config.json', 'wrapped-profiles.json'];
 // The PC's run goes ahead after 6 days and any evening it is on; two more days leave it room first
 export const STALE_DAYS = 8;
 const TIMEZONE = process.env.TIMEZONE || 'Europe/Berlin';
