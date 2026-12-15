@@ -3018,7 +3018,7 @@ function render(
           : null;
       const twAt = tw?.time ? NotifyCore.berlinAt(tw.day, tw.time) : null;
       const twRow = tw
-        ? `<a class="row trailer-watch-row${twAt && choices.time !== 'release' ? ' timeline-entry' : ''}" href="season-preview.html"${twAt ? ` data-watch-time="${tw.time}"` : ''} title="Trailer watch ${esc(tw.season)}: Ja, Nein oder Vielleicht in der Season Preview"><div class="time">${twAt ? tw.time : 'tba'}</div><div class="info"><div class="title">Trailer watch</div><div class="ep">Klicke hier für die Auswahl</div></div></a>`
+        ? `<a class="row trailer-watch-row${twAt && choices.time !== 'release' ? ' timeline-entry' : ''}" href="season-preview.html"${twAt ? ` data-watch-time="${tw.time}"` : ''} title="Trailer watch ${esc(tw.season)}: Ja, Nein oder Vielleicht in der Season Preview"><div class="time">${twAt ? tw.time : 'tba'}</div><img src="icon-192.png" alt="" loading="lazy"><div class="info"><div class="title">Trailer watch</div><div class="ep">Klicke hier für die Auswahl</div></div></a>`
         : '';
       const busy = ordered.length + (tw ? 1 : 0);
       const twIndex = twAt ? ordered.findIndex(g => g[0].watchAt > twAt) : 0;
