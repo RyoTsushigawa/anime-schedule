@@ -104,7 +104,7 @@ function openDelay(date, show) {
     date,
     rows: [...new Map(rows.map(r => [keyOf(r), r])).values()].map(r => ({
       key: keyOf(r),
-      title: r.show.english || r.show.romaji,
+      title: cardTitle(r.show, r.m),
       at: r.plannedAt ?? r.watchAt,
       now: r.watchAt,
       // the time on screen before any delay (after skips moved it up): the list names that one
@@ -130,10 +130,20 @@ function openDelay(date, show) {
     )
     .join('');
   $('delayMsg').textContent = delayDay.rows.length ? '' : 'An diesem Tag steht nichts an.';
-  $('delaySave').disabled = !delayDay.rows.length;
+  // a delay moves the evening for everyone: only for someone signed in (as for the Pinnwand) or an editor
+  const signedIn = delaySignedIn();
+  $('delaySignIn').hidden = signedIn;
+  $('delaySignIn').replaceChildren();
+  if (!signedIn && typeof Identity !== 'undefined')
+    Identity.askSignIn($('delaySignIn'), () => {
+      $('delayDlg').close();
+      openDelay(date, show);
+    });
+  $('delaySave').disabled = !delayDay.rows.length || !signedIn;
   fillDelay();
   $('delayDlg').showModal();
 }
+const delaySignedIn = () => !!memberLogin() || canMove();
 function fillDelay() {
   const current = (delayDay && delaysOf(delayDay.date).find(x => delayDay.keyFor(x) === $('delayFrom').value)) || null;
   delayDay.current = current;
@@ -143,7 +153,7 @@ function fillDelay() {
   $('delayCustom').value = chip ? '' : minutes;
   fillReasons();
   $('delayReason').value = reasonPool().includes(current?.reason) ? current.reason : randomReason();
-  $('delayRemove').hidden = !current;
+  $('delayRemove').hidden = !current || !delaySignedIn();
   $('delayList').hidden = !movesKey;
 }
 for (const id of ['delayReason', 'delayCustom'])
@@ -273,7 +283,7 @@ async function undoDelay() {
   }
 }
 async function storeDelay(add, done, undo = null) {
-  if ($('delayDlg').saveToken) return;
+  if ($('delayDlg').saveToken || !delaySignedIn()) return;
   const editor = beginEditorSave('delayDlg', 'delayMsg');
   $('delayMsg').textContent = 'Speichert…';
   $('delaySave').disabled = $('delayRemove').disabled = true;

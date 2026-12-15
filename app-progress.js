@@ -72,7 +72,9 @@ async function loadMe() {
   // dropped and completed in one request (the completed ones feed "Bewerten" below)
   let completed;
   try {
-    const other = (await anilist(OTHER_ENTRIES_QUERY, { user: auth.name })).MediaListCollection.lists.flatMap(l => l.entries);
+    const other = (await anilist(OTHER_ENTRIES_QUERY, { user: auth.name })).MediaListCollection.lists.flatMap(
+      l => l.entries
+    );
     if (auth !== loadedFor) return;
     for (const { progress, status, media } of other)
       if (status === 'DROPPED' && !knownEntries.has(media.id)) knownEntries.set(media.id, { progress, status });
@@ -126,7 +128,9 @@ async function loadToScore(prefetched) {
     const entries =
       prefetched ||
       (
-        await anilist(OTHER_ENTRIES_QUERY.replace('status_in: [DROPPED, COMPLETED]', 'status: COMPLETED'), { user: auth.name })
+        await anilist(OTHER_ENTRIES_QUERY.replace('status_in: [DROPPED, COMPLETED]', 'status: COMPLETED'), {
+          user: auth.name
+        })
       ).MediaListCollection.lists.flatMap(l => l.entries);
     if (auth !== loadedFor) return;
     for (const { progress, status, score, media } of entries)
@@ -314,11 +318,18 @@ async function changeNow(mediaId, vars) {
       targetAccount = syncTargetFor(auth);
     const before = await entryBefore(mediaId);
     // the last episode ticked makes it Completed here: AniList itself doesn't while the show still counts as airing
-    const total = vars.progress !== undefined && knownEpisodes(watchingShows.find(m => m.id === mediaId) || { id: mediaId });
+    const total =
+      vars.progress !== undefined && knownEpisodes(watchingShows.find(m => m.id === mediaId) || { id: mediaId });
     if (total && vars.progress >= total && (!vars.status || ON_WATCHING_LIST.includes(vars.status))) {
       const today = new Date();
       // with the date, so it shows up under "Bewerten" (which lists recent completions by date)
-      vars = { ...vars, status: 'COMPLETED', ...(before.status !== 'COMPLETED' && { completedAt: { year: today.getFullYear(), month: today.getMonth() + 1, day: today.getDate() } }) };
+      vars = {
+        ...vars,
+        status: 'COMPLETED',
+        ...(before.status !== 'COMPLETED' && {
+          completedAt: { year: today.getFullYear(), month: today.getMonth() + 1, day: today.getDate() }
+        })
+      };
     }
     const status =
       vars.status || (vars.progress !== undefined && !ON_WATCHING_LIST.includes(before.status) ? 'CURRENT' : undefined);
@@ -931,7 +942,9 @@ $('list').addEventListener('click', e => {
   }
 });
 const watchButton = (mediaId, episode, add = false) => {
-  if (!auth) return '';
+  // signed out: a faint ✓ says that ticking exists and opens the account menu to connect a list
+  if (!auth)
+    return '<button type="button" class="watch ghost" data-connect title="Zum Abhaken AniList oder MyAnimeList verbinden" aria-label="Zum Abhaken AniList oder MyAnimeList verbinden">✓</button>';
   const failed = failedTicks.has(tickKey(mediaId, episode)),
     queued = queuedTick(mediaId);
   const state = queued ? ' queued' : failed ? ' save-failed' : (myProgress.get(mediaId) || 0) >= episode ? ' done' : '';

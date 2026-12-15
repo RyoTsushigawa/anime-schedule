@@ -67,6 +67,18 @@ const Identity = (() => {
       location.replace(String(saved.back || '').startsWith(location.origin) ? saved.back : location.href);
     } catch (e) { alert('Discord-Anmeldung fehlgeschlagen: ' + e.message); }
   })();
+  // where to connect a list: on the Plan its own account menu (closing the dialog in the way), elsewhere the Plan
+  const connectLink = (planText, otherText) => {
+    const account = document.getElementById('accountButton');
+    const a = Object.assign(document.createElement('a'), { href: './', textContent: account ? planText : otherText });
+    if (account) a.onclick = e => {
+      e.preventDefault();
+      a.closest('dialog')?.close();
+      setTimeout(() => account.click()); // after this click, which would close the menu again
+    };
+    else Object.assign(a, { target: '_blank', rel: 'noopener' });
+    return a;
+  };
   const pinKey = person => 'personPin:' + person;
   const pinOf = person => { try { return localStorage.getItem(pinKey(person)) || ''; } catch { return ''; } };
   function headers(person) {
@@ -90,7 +102,7 @@ const Identity = (() => {
     if (accounts.length) {
       box.className = 'identity-box need';
       box.append(line(`${person} verbindet ein hinterlegtes AniList- oder MyAnimeList-Konto. `));
-      const a = Object.assign(document.createElement('a'), { href: './', textContent: 'Auf der Hauptseite das Konto verbinden', target: '_blank', rel: 'noopener' });
+      const a = connectLink('Oben rechts unter „Person und Konten“ das Konto verbinden', 'Auf der Hauptseite das Konto verbinden');
       box.append(a, line(` (${accounts.join(', ')}), dann diese Seite neu laden, oder `), discordButton());
       return;
     }
@@ -131,7 +143,7 @@ const Identity = (() => {
     box.className = 'identity-box need';
     box.replaceChildren();
     const form = Object.assign(document.createElement('span'), { className: 'sign-in' });
-    const home = Object.assign(document.createElement('a'), { href: './', textContent: 'auf der Hauptseite AniList oder MyAnimeList verbinden', target: '_blank', rel: 'noopener' });
+    const home = connectLink('oben rechts unter „Person und Konten“ AniList oder MyAnimeList verbinden', 'auf der Hauptseite AniList oder MyAnimeList verbinden');
     const field = (placeholder, type) => { const i = Object.assign(document.createElement('input'), { type, className: 'pill', placeholder, autocomplete: 'off' }); i.setAttribute('aria-label', placeholder); return i; };
     const name = field('Name', 'text'), pin = field('PIN', 'password');
     const save = Object.assign(document.createElement('button'), { type: 'button', className: 'pill primary', textContent: 'Anmelden' });

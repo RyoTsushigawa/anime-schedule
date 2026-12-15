@@ -143,6 +143,16 @@ $('updateReload').onclick = () => {
 const LAST_FEATURE = { at: '2026-11-29T18:00:00Z', name: 'Eigene Awards, Season-Wetten & Taler-Update' };
 const PATCH_NOTES = [
   {
+    id: '2026-12-14',
+    title: 'Klarere Wege durch den Plan',
+    items: [
+      'Neu hier: Ohne gewählten Namen zeigt der Plan die ganze Gruppe; im Willkommen gibt es „Nur ansehen“.',
+      'Verspätungen eintragen braucht jetzt eine Anmeldung (AniList/MAL, Discord oder Name und PIN), wie die Pinnwand.',
+      'Mehr ist nach Plan, Season, Taler & Profil und Sonstiges sortiert. Das Personen-Symbol heißt „Person und Konten“.',
+      'Bearbeiten: Edit ist nach dem Neuladen aus, zeigt beim Bearbeiten alle Serien und sagt nach dem Öffnen eines Bearbeiter-Links, ob er gilt. Skip ist ein Kästchen, gespeichert wird mit „Auswahl skippen“.'
+    ]
+  },
+  {
     id: '2026-11-29',
     title: 'Jahres-Awards mit eigenen Kategorien, Season-Wetten & mehr Taler',
     items: [
@@ -1561,6 +1571,8 @@ $('soloPerson').onchange = () => {
   soloPerson = $('soloPerson').value;
   syncListToSolo();
   refreshPaceNav();
+  guest = false;
+  stash.drop('guest');
   colorSolo();
   stash.set('soloPerson', soloPerson);
   redraw();
@@ -1576,6 +1588,7 @@ function colorSolo() {
 }
 function fillPeople(people) {
   localPlanPeople = people.slice();
+  if (guest) for (const p of people) selectedPeople.add(p);
   updateLocalListOptions();
   const select = $('soloPerson');
   if ([...select.options].map(o => o.value).join() !== people.join()) {
@@ -1695,6 +1708,16 @@ $('helpWelcome').onclick = () => {
 $('welcomeDone').onclick = e => {
   e.preventDefault();
   $('welcomeDlg').close();
+};
+// "Nur ansehen": not in the list (or just looking): the whole group, as before a name was picked
+$('welcomeGuest').onclick = () => {
+  if (guest) return;
+  guest = true;
+  stash.set('guest', '1');
+  stash.drop('soloPerson');
+  for (const o of $('soloPerson').options) if (o.value) selectedPeople.add(o.value);
+  setMode('group');
+  redraw();
 };
 ready.then(() => {
   let seen = true;

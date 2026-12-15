@@ -91,6 +91,8 @@ function weekShows(days) {
       key,
       title: r.show.romaji || r.show.english,
       name: r.show.english || r.show.romaji,
+      // what the cards call it; typing either name works (findShow)
+      label: cardTitle(r.show, r.m),
       tag: r.slot.tag || '',
       time: clockOf(r.slot.time || ''),
       fromTag: from.tag || '',
@@ -115,7 +117,9 @@ $('list').addEventListener('click', e => {
   const days = render(...lastWeekRender, true);
   const all = weekShows(days);
   const keys = new Set(
-    (days.find(d => isoDay(d.date) === section.dataset.date)?.rows || []).map(r => norm(r.show?.romaji || r.show?.english || ''))
+    (days.find(d => isoDay(d.date) === section.dataset.date)?.rows || []).map(r =>
+      norm(r.show?.romaji || r.show?.english || '')
+    )
   );
   const order = s => {
     const hm = parseTime(s.time);
@@ -132,7 +136,7 @@ $('list').addEventListener('click', e => {
   };
   $('dayName').textContent = dayEdit.label;
   $('dayText').value =
-    shows.map(s => `${s.time ? s.time + ' ' : ''}${s.name}${s.skip ? ' ' + skipMark(s.keepTime) : ''}`).join('\n') +
+    shows.map(s => `${s.time ? s.time + ' ' : ''}${s.label}${s.skip ? ' ' + skipMark(s.keepTime) : ''}`).join('\n') +
     '\n';
   $('dayMissing').hidden = true;
   $('dayMissing').innerHTML = '';
@@ -175,7 +179,7 @@ $('daySkip').onclick = () => toggleDaySkip($('dayKeepTime').checked);
 function findShow(text) {
   const q = norm(text);
   if (!q) return { none: true };
-  const names = s => [s.name, s.title].map(norm);
+  const names = s => [s.name, s.title, s.label].map(norm);
   const exact = dayEdit.all.filter(s => names(s).includes(q));
   if (exact.length) return { show: exact[0] };
   const part = dayEdit.all.filter(s => names(s).some(n => n.includes(q)));
@@ -198,13 +202,15 @@ function updateSuggest() {
   const items =
     q.length < 2
       ? []
-      : dayEdit.all.filter(s => [s.name, s.title].some(n => norm(n).includes(q)) && norm(s.name) !== q).slice(0, 6);
+      : dayEdit.all
+          .filter(s => [s.name, s.title, s.label].some(n => norm(n).includes(q)) && norm(s.label) !== q)
+          .slice(0, 6);
   if (!items.length) return closeSuggest();
   suggest = { items, active: 0, line: index };
   $('daySuggest').innerHTML = items
     .map(
       (s, i) =>
-        `<button type="button" role="option" data-pick="${i}" aria-selected="${i === 0}">${esc(s.name)}<span>${esc(slotLabel(s))}</span></button>`
+        `<button type="button" role="option" data-pick="${i}" aria-selected="${i === 0}">${esc(s.label)}<span>${esc(slotLabel(s))}</span></button>`
     )
     .join('');
   $('daySuggest').hidden = false;
@@ -215,7 +221,7 @@ function pickSuggest(i) {
   const t = $('dayText'),
     lines = t.value.split('\n');
   const { time, skip, keepTime } = parseLine(lines[suggest.line]);
-  lines[suggest.line] = `${time ? time + ' ' : ''}${s.name}${skip ? ' ' + skipMark(keepTime) : ''}`;
+  lines[suggest.line] = `${time ? time + ' ' : ''}${s.label}${skip ? ' ' + skipMark(keepTime) : ''}`;
   t.value = lines.join('\n');
   const end = lines.slice(0, suggest.line + 1).join('\n').length;
   t.focus();
@@ -306,7 +312,7 @@ $('daySave').onclick = () => {
       ? `<div class="muted" title="Nicht mehr in der Liste">Wohin?</div>${missing
           .map(
             s => `
-      <div class="dlg-row day-missing" data-key="${esc(s.key)}"><span>${esc(s.name)}</span>
+      <div class="dlg-row day-missing" data-key="${esc(s.key)}"><span>${esc(s.label)}</span>
         <select aria-label="Tag">${DAY_TAGS.map(t => `<option value="${t}"${t === dayEdit.tag ? ' selected' : ''}>${t.slice(0, 2)}</option>`).join('')}</select>
         <input value="${esc(s.time)}" placeholder="Uhrzeit" inputmode="numeric" maxlength="5" aria-label="Uhrzeit"></div>`
           )
@@ -346,7 +352,7 @@ $('daySave').onclick = () => {
     const s = dayEdit.all.find(x => x.key === row.dataset.key);
     const time = row.querySelector('input').value.trim();
     if (time && !parseTime(time)) {
-      $('dayMsg').textContent = `${s.name}: Uhrzeit wie 21:00, oder leer.`;
+      $('dayMsg').textContent = `${s.label}: Uhrzeit wie 21:00, oder leer.`;
       return;
     }
     next = withMove(next, s, row.querySelector('select').value, clockOf(time));
@@ -455,7 +461,7 @@ $('daySave').onclick = () => {
         parts.push(
           moved
             .slice(0, 3)
-            .map(([r, was]) => `${r.show.english || r.show.romaji} ${clock(was.watchAt)} → ${clock(r.watchAt)}`)
+            .map(([r, was]) => `${cardTitle(r.show, r.m)} ${clock(was.watchAt)} → ${clock(r.watchAt)}`)
             .join(', ') + (moved.length > 3 ? ` +${moved.length - 3}` : '')
         );
       // a skipped show with another one in the same slot: the slot stays, nothing moves up for it
@@ -547,6 +553,7 @@ $('daySave').onclick = () => {
         pick.className = 'bulk-skip-pick';
         pick.textContent = 'Skip';
         pick.setAttribute('aria-label', 'Zum Skip auswählen: ' + move.dataset.moveName);
+        pick.title = 'Auswählen; gespeichert wird erst mit „Auswahl skippen“';
         pick.onclick = e => {
           e.stopPropagation();
           if (busy) return;

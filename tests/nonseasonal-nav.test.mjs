@@ -16,14 +16,15 @@ test('time plan, absences and Catch-up remain one-click navigation actions', () 
   assert.match(flat(html), /id="viewPace"[^>]*>Other<\/button>/);
 });
 
-test('Non-seasonal hides when a verified person has no older unwatched shows', async () => {
+test('Non-seasonal stays in place but looks empty when a verified person has no older unwatched shows', async () => {
   const p = await openPage({ storage: {
     anilistAccounts: JSON.stringify([{name:'Tester',token:'fixture-only'}]),
     anilistActive:'Tester', anilistUser:'Tester'
   }, list: { 1: { status:'CURRENT', progress:0 } } });
   try {
     await p.run('refreshPaceNav()');
-    assert.equal(p.$('viewPace').hidden, true);
+    assert.equal(p.$('viewPace').hidden, false);
+    assert.equal(p.$('viewPace').classList.contains('empty'), true);
     assert.equal(p.$('viewCatchup').hidden, false);
     assert.equal(p.$('viewWeek').hidden, false);
     assert.equal(p.$('awayButton').hidden, false);
@@ -38,7 +39,7 @@ test('Non-seasonal remains reachable when an older series has open episodes', as
   media:{4:{status:'FINISHED',episodes:12,startDate:{year:2019,month:4,day:1}}} });
   try {
     await p.run('refreshPaceNav()');
-    assert.equal(p.$('viewPace').hidden,false);
+    assert.equal(p.$('viewPace').classList.contains('empty'),false);
   } finally { p.close(); }
 });
 
@@ -46,10 +47,11 @@ test('active Non-seasonal never removes its own navigation while rendering', asy
   const p = await openPage();
   try {
     p.run("setView('pace'); setPaceNav(0)");
-    assert.equal(p.$('viewPace').hidden,false);
+    assert.equal(p.$('viewPace').classList.contains('empty'),false);
     await p.run("setView('week'); setPaceNav(0); refreshPaceNav()");
     p.run('setPaceNav(0)');
-    assert.equal(p.$('viewPace').hidden,true);
+    assert.equal(p.$('viewPace').hidden,false);
+    assert.equal(p.$('viewPace').classList.contains('empty'),true);
   } finally { p.close(); }
 });
 

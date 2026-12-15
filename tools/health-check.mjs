@@ -14,7 +14,7 @@ const now = Date.now();
 const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'anime-schedule-health-check', ...(process.env.GITHUB_TOKEN && { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN }) };
 
 async function runs(file) {
-  const res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${file}/runs?per_page=8&exclude_pull_requests=true`, { headers, signal: AbortSignal.timeout(20000) });
+  const res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${file}/runs?branch=main&per_page=8&exclude_pull_requests=true`, { headers, signal: AbortSignal.timeout(20000) });
   if (!res.ok) throw new Error('GitHub antwortet ' + res.status);
   return (await res.json()).workflow_runs || [];
 }

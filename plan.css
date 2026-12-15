@@ -66,7 +66,7 @@ justify-content: center; align-items: center; gap: 8px 20px; font-size: 12px; co
 .site-tools a, .site-tools button { color: inherit; text-decoration: none; font: inherit; background: none; border: 0; padding: 6px 0; }
 .site-tools a:hover, .site-tools button:hover { color: var(--text); text-decoration: underline; }
 .edit-schedule { color: var(--muted); }
-.edit-schedule[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--today); }
+.edit-schedule[aria-pressed="true"] { color: var(--accent-text); border-color: var(--accent); background: var(--accent); }
 .catchup-single img, .catchup-show .show-head img { width: 36px; height: 50px; }
 .row.catchup-single, .shared.catchup-show { border-radius: 14px; }
 .row.catchup-single, .catchup-show .row.show-head { padding: 10px 12px 10px 8px; }
@@ -1268,12 +1268,11 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
 }
 /* U: the second row stays in one line with person picker and Edit: a little tighter */
 .controls-left { gap: 6px; }
-#editScope button { padding-inline: 10px; }
 #editSchedule { padding-inline: 11px; }
 /* U: the week arrows at the ends of the day strip; the controls row keeps date, Heute and Woche */
 .weeknav #prev, .weeknav #next { display: none; }
 .weekline > .strip-step { flex: none; align-self: center; }
-#editScope button { min-width: 34px; font-size: 14px; }
+#editScope button { min-width: 34px; font-size: 12px; padding-inline: 6px; }
 
 /* Troddl: the group's review score on hover of a show's name (troddl-hover.mjs) */
 .troddl-card { position: fixed; z-index: 70; width: min(300px, calc(100vw - 24px)); padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); box-shadow: 0 10px 30px rgba(0,0,0,.28); font-size: 12px; display: grid; gap: 7px; }
@@ -1764,6 +1763,17 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 .board-dlg .board-text { margin: 0; font-size: 13.5px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
 .board-del { margin-left: auto; border: 0; background: none; padding: 0; color: var(--muted); font: inherit; font-size: 11.5px; cursor: pointer; }
 .board-del:hover, .board-del:focus-visible { color: var(--text); }
+/* Other with nothing open: stays in the row, only quieter */
+#viewPace.empty:not([aria-pressed="true"]) { opacity: .55; }
+/* the ✓ without a connected list: faint until pointed at, opens Person und Konten */
+#list .watch.ghost { opacity: .35; }
+#list .watch.ghost:is(:hover, :focus-visible) { opacity: 1; }
+/* Skip under Edit only selects (saved with „Auswahl skippen“): it looks like a checkbox, not a one-click action */
+.row > .bulk-skip-pick { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.row > .bulk-skip-pick::before { content: ''; display: grid; place-items: center; width: 12px; height: 12px; border: 1.5px solid currentColor; border-radius: 3px; font-size: 10px; line-height: 1; }
+.row > .bulk-skip-pick[aria-pressed="true"]::before { content: '✓'; }
+/* the tab row keeps its place when a view hides the week controls (Catch-up, Other, Bewerten): as tall as with them */
+header .bar.controls { min-height: 40px; }
 /* Trailer watch (trailer-watch.json): a row that opens the Season Preview's voting */
 .row.trailer-watch-row { color: inherit; text-decoration: none; }
 .row.trailer-watch-row:hover { border-color: var(--accent); }

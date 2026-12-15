@@ -400,7 +400,10 @@ let editorCode = '',
   editorName = '',
   editorList = [];
 editorCode = stash.get('editorCode') || '';
+// a just-opened editor link says once whether it works (the address loses it at once)
+let editorLinkNew = false;
 if (location.hash.startsWith('#editor=')) {
+  editorLinkNew = true;
   editorCode = decodeURIComponent(location.hash.slice(8)).trim();
   stash.set('editorCode', editorCode);
   history.replaceState(null, '', location.pathname + location.search);
@@ -448,6 +451,15 @@ async function loadMoves() {
     );
   }
   applyMovesSnapshot(site);
+  if (editorLinkNew && site && !movesKey) {
+    editorLinkNew = false;
+    await refreshEditor();
+    notice(
+      editorName
+        ? `Bearbeiter-Zugang aktiv: du darfst als ${editorName} den Plan bearbeiten. Dafür oben „Edit“ einschalten.`
+        : 'Dieser Bearbeiter-Link gilt nicht (mehr). Frag nach einem neuen.'
+    );
+  }
 }
 function applyMovesSnapshot(site) {
   const own = stash.json('movesOwn', null);
@@ -876,6 +888,8 @@ $('movesSetup').onclick = openKeyDialog;
 function drawEditorBoxes() {
   $('editorAdmin').hidden = !movesKey;
   $('editorSelf').hidden = !!movesKey || !editorCode;
+  // an editor needs no GitHub key: the owner's key form would only suggest otherwise
+  $('keyOwner').hidden = !movesKey && !!editorCode;
   $('editorSelfText').textContent = editorName
     ? `Du darfst als ${editorName} Serien verschieben.` +
       (delaysUrl ? '' : ' Der Speicher-Dienst ist gerade nicht erreichbar.')
@@ -1174,7 +1188,8 @@ function openMoveDialog(b, destination = null) {
   const week = isoDay(weekStart(weekOffset));
   const mv =
     moves.find(m => m.show === moving.key && m.week === week) || moves.find(m => m.show === moving.key && !m.week);
-  $('moveName').textContent = moving.name;
+  // the name on the card (AniList's), not the Guckplan's that the move is saved under
+  $('moveName').textContent = b.closest('.row')?.querySelector('.title a')?.textContent.trim() || moving.name;
   const thisWeek = moves.find(m => m.show === moving.key && m.week === week);
   const series = mv?.week ? moveSeries(moving.key, week) : [];
   const until =
@@ -1277,7 +1292,9 @@ async function placeByDrag(b, to, others = []) {
   }
   notice(
     `${b.dataset.moveName}: ${slotLabel(to)}${to.parallel ? ' (daneben)' : ''}, ${week ? 'diese Woche' : 'ab jetzt'}.` +
-      (others.length ? ` ${others.length === 1 ? '1 Serie rückt' : others.length + ' Serien rücken'} einen Slot weiter.` : ''),
+      (others.length
+        ? ` ${others.length === 1 ? '1 Serie rückt' : others.length + ' Serien rücken'} einen Slot weiter.`
+        : ''),
     true
   );
   movesUndo = before;

@@ -83,21 +83,30 @@ for everyone, the calendar is for short-term absences. The "Pause" chip above th
 changes users will notice, not for small fixes or work behind the scenes. Warnings go to the
 bot test channel with a ping for the owner (Discord user `255387990136848385`), never to the schedule channel.
 
-The top row has icon buttons for Zeitplan, Abwesend, Spiele and **Mehr**. Mehr holds, under "Anime", the
-Wochenübersicht, Season Preview, Watch planner, Anime Wrapped and the Tier-Liste, and under "Sonstiges" the
-McRib. Higher / Lower and the Cover Quiz are reached from Spiele. **Settings** holds the display choices and **Hilfe**, the
+The top row has icon buttons for Zeitplan, Abwesend, Spiele and **Mehr**. Mehr is grouped by topic (since 14 Dec 2026):
+**Plan** (Watch-Planer, Wochenübersicht, Planänderungen, Spitznamen, Wartung), **Season** (Season Preview, Season Club,
+Awards, Tier-Liste, Wrapped), **Taler & Profil** (Börse, Taler-Shop, Profile, Troddl) and **Sonstiges** (Museum,
+Adventskalender, Gegner-Scout, McRib); all with line icons, no emoji. The person icon is **Person und Konten**
+(the Solo person and the list accounts). A first visitor with no name chosen is a guest (`guest` in localStorage):
+the whole group's plan, no Catch-up badge, until they pick a name or press **Nur ansehen** in the welcome.
+Signed out, every own show has a faint ✓ that opens Person und Konten. Cards, Verspätung, the day editor and the
+move dialog show AniList's title; moves and the Discord text keep the Guckplan's name. **Verspätung** needs a
+sign-in (AniList/MAL, Discord or name and PIN, as for the Pinnwand) or editing rights; the helper itself doesn't check this. Higher / Lower and the Cover Quiz are reached from Spiele. **Settings** holds the display choices and **Hilfe**, the
 guide (shortcuts at its end); `?` opens it too. Catch-up stream links default on unless disabled.
 Single open episodes use one compact card; several stay grouped chronologically with ✓ at the far right.
 Paused shows keep a smaller card in their slot. MAL avatars come from the connected profile, with an
 initial if unavailable.
 
-**Moving shows** (with the GitHub key in this browser): **Edit** in the top row turns on moving.
+**Moving shows** (with the GitHub key in this browser, or an editor link): **Edit** in the top row turns on moving.
+Edit is off after every reload and, while on, shows every show of the group (also in Solo). Opening an editor link
+says in a notice whether it is valid; editors don't see the owner's GitHub key form.
 Drag a card onto the middle of another show to share its slot, or onto its top or bottom edge to go
 before or after; it saves at once for everyone, and **Rückgängig** in the notice undoes it. **Diese Woche** or
 **Dauerhaft** sets how long a move lasts. On phones, hold the card 300 ms first; normal swipes still scroll.
 ⇄ opens the move dialog for one show: day and time, **Diese Woche / Dauerhaft**, **Doppelt** (last week's
 episode comes along) or **Lang** (an overlong episode); both take two slots, so later shows move back
-30 minutes, and both only apply to the current week. **Skip** drops the show for the week. The pencil on a
+30 minutes, and both only apply to the current week. Its **Vorschau** shows the change before it is saved.
+Under Edit each upcoming episode has a **Skip** checkbox; ticked ones are saved together with „Auswahl skippen“. The pencil on a
 day heading rewrites the day as a list, and the Discord icon turns the day into the message for the server.
 
 **Long episodes** are also found by themselves: LiveChart's card note ("Double-length premiere", or a note
