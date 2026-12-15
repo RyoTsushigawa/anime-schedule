@@ -275,7 +275,7 @@ region setting), and GitHub's servers are in the US.
 season catalogue still come from the daily GitHub runs. Only new German stream links and the next season's services
 wait, and Wartung shows them as overdue (stream links after 8 days, the next season's services after 8 days from the
 15th of a season's last month). Any computer in Germany with the tools below can do the run meanwhile.
-The Discord bot's host (also in Germany) is the backup for trips (on unless `GERMAN_BACKUP=off` in its `.env`): the bot runs
+The Discord bot's host (also in Germany) is the backup for trips: with `GERMAN_BACKUP=on` in its `.env` the bot runs
 `build-streams.mjs` itself when the site's stream data is more than 8 days old, and sends the two files through the
 delays helper (`germanData`, signed with the bot's key), which saves them only while the PC's data is over a week old
 (bot v8.13, helper v27; `bot/README.md`).
@@ -295,6 +295,32 @@ delays helper (`germanData`, signed with the bot's key), which saves them only w
    Started like this the task opens a console window while it runs; in Task Scheduler, "Run whether user is logged
    on or not" hides it.
 4. Try it with `node tools/weekly-run.mjs --force` and read `tools/last-run.log`.
+
+**Backup server (no PC needed):** a small Linux server in Germany does the same run with `tools/backup-run.mjs`
+whenever the site's stream data is more than 8 days old (so the PC goes first), and pushes `streams-de.json` and
+`seasons.json` with its own GitHub key. `STALE_DAYS=6` in front of the command makes it the main runner instead.
+Set up once, for example on Oracle Cloud's free tier:
+1. Sign up for Oracle Cloud Free Tier with **Germany Central (Frankfurt)** as the home region (free servers only run
+   there, and it can't be changed later).
+2. Compute › Instances › Create instance: an Ubuntu image, an "Always Free eligible" shape (for example
+   `VM.Standard.E2.1.Micro`), and save the SSH key it offers. No ports need opening.
+3. A GitHub key for the server: Settings › Developer settings › Fine-grained tokens, only `anime-schedule`,
+   Contents: Read and write.
+4. On the server (`ssh -i <key file> ubuntu@<address>`):
+   ```sh
+   curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt-get install -y nodejs git
+   git clone --depth 1 https://github.com/RyoTsushigawa/anime-schedule.git ~/anime-schedule
+   cd ~/anime-schedule && git config user.name 'Guckplan backup' && git config user.email 'RyoTsushigawa@users.noreply.github.com'
+   git config credential.helper store && printf 'https://RyoTsushigawa:%s@github.com\n' '<the GitHub key>' > ~/.git-credentials && chmod 600 ~/.git-credentials
+   node tools/backup-run.mjs --force
+   ```
+   The last line is a first run (about 15 minutes); it should end with "Pushed streams-de.json and seasons.json."
+5. `crontab -e` and add (every night at 03:17 server time):
+   ```
+   17 3 * * * cd ~/anime-schedule && node tools/backup-run.mjs >> ~/backup-run.log 2>&1
+   ```
+Oracle may reclaim an Always Free server that stays nearly idle for a week; upgrading the account to
+"Pay As You Go" keeps the free resources free and avoids that. Wartung › Zustand shows when the data stops coming.
 
 **Titles:** where LiveChart writes a show's title with the same letters but more cleanly ("TANK CHAIR" →
 "Tank Chair"), the page uses LiveChart's by itself. Word changes ("KERORO☆" → "Keroro Gunsou☆") go into
