@@ -1,6 +1,8 @@
 .controls-left { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
 .brand-title { display: flex; align-items: center; gap: 7px; }
 .brand-title h1 { min-width: 0; }
+/* one line at every width (the phone already had it): a long "Catch-up · Name · AniList · Nur lesen" moved the tab row down */
+#tabName { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menu-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px;
 background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .menu-item:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
@@ -143,7 +145,8 @@ background: color-mix(in srgb, var(--accent) 18%, transparent); color: color-mix
 .daystrip .picked { opacity: 1; font-weight: 600; background: var(--accent); color: var(--accent-text); }
 @media (hover: hover) { .daystrip button:not(.picked):hover { color: var(--text); opacity: 1; } }
 @media (pointer: coarse) { .daystrip button { min-height: 30px; } }
-body.searching .daystrip { display: none; }
+/* only once something is typed: just opening the search keeps the strip (no jump) */
+body.searching:has(#search:not(:placeholder-shown)) .daystrip { display: none; }
 .weekline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 6px; }
 .weekline > .daystrip { flex: 1 1 340px; min-width: 0; margin: 0; }
 .weekline > .alerts-chip { order: 1; margin-left: auto; }
@@ -712,6 +715,7 @@ header.away ~ main .friend-summary { top: 0; }
 @media (prefers-reduced-motion: reduce) { .sync-spinner { animation: none; border-style: dotted; } }
 body:has(#notice:not([hidden])) #refreshFeedback { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 .status .empty-action { display: block; margin: 12px auto 0; }
+.status .status-actions { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
 @media (max-width: 560px) {
  :is(#moveDlg, #planDlg, #delayDlg, #dayDlg, #scoreDlg) { padding: 16px; }}
 
@@ -1084,6 +1088,7 @@ body.hide-empty-days #list .day.empty:not(.is-today):not(.picked-day) { display:
 #settingsMenu section { min-width: 0; }
 #settingsMenu details { margin: 0; color: var(--text); font-size: inherit; }
 #settingsMenu .menu-label { padding: 10px 6px 6px; font-size: 10.5px; line-height: 1.2; }
+#settingsMenu .menu-hint { color: var(--muted); font-size: 11.5px; line-height: 1.35; padding: 6px 6px 0; }
 #settingsMenu .segmented { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 3px; border-radius: 999px; }
 #settingsMenu .segmented button { min-width: 0; min-height: 32px; padding: 5px 8px; border-radius: 999px; font-size: 12px; line-height: 1.2; }
 #settingsMenu .segmented + .segmented { margin-top: 6px; }
@@ -1774,6 +1779,8 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 .row > .bulk-skip-pick[aria-pressed="true"]::before { content: '✓'; }
 /* the tab row keeps its place when a view hides the week controls (Catch-up, Other, Bewerten): as tall as with them */
 header .bar.controls { min-height: 40px; }
+/* phone and tablet: the tab row has a line of its own, so a taller bar only moved it down in Other and Bewerten */
+@media (max-width: 920px) { header .bar.controls { min-height: 0; } }
 /* Trailer watch (trailer-watch.json): a row that opens the Season Preview's voting */
 .row.trailer-watch-row { color: inherit; text-decoration: none; }
 .row.trailer-watch-row:hover { border-color: var(--accent); }

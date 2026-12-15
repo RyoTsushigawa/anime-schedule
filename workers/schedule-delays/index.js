@@ -30,7 +30,7 @@
 //   BOT_KEY         a long random password (16+ characters, 32+ is better) the Discord bot signs its /delay requests
 //                    with; the key itself never travels (optional)
 // Raised with every change; the weekly delay check compares it with this file to spot an old copy on Cloudflare
-const HELPER_VERSION = '24';
+const HELPER_VERSION = '25';
 const REPO = 'RyoTsushigawa/anime-schedule';
 const ORIGIN = 'https://ryotsushigawa.github.io';
 const DAY = 86400000;
@@ -308,6 +308,23 @@ async function startDailyPost(env, cron = '') {
 // N61: an editor code is checked against the hashes in moves.json "editors"; the moves list itself is
 // checked for shape and size only (the same entries the site writes with the GitHub key)
 const sha256 = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
+// A Verspätung from the page needs a sign-in: the votes helper checks it (AniList/MAL/Discord token or name + PIN)
+const SIGN_IN_HEADERS = ['X-Group-Code', 'X-AniList-Token', 'X-MAL-Token', 'X-Discord-Token', 'X-Person', 'X-Person-Pin'];
+async function signedIn(request, env, person) {
+  if (!env.VOTES) return { status: 503, error: 'Anmeldeprüfung ist nicht eingerichtet' };
+  const headers = { 'Content-Type': 'application/json', Origin: ORIGIN };
+  for (const h of SIGN_IN_HEADERS) if (request.headers.get(h)) headers[h] = request.headers.get(h);
+  if (!headers['X-AniList-Token'] && !headers['X-MAL-Token'] && !headers['X-Discord-Token'] && !headers['X-Person-Pin'])
+    return { status: 401, error: 'Für Verspätungen bitte anmelden' };
+  try {
+    const res = await env.VOTES.fetch('https://votes.internal/identity/check', { method: 'POST', headers, body: JSON.stringify({ person: String(person || '') }) });
+    if (res.ok) return null;
+    const body = await res.json().catch(() => ({}));
+    return { status: res.status >= 500 ? 502 : res.status === 400 ? 401 : res.status, error: body.error || 'Anmeldung nicht bestätigt' };
+  } catch {
+    return { status: 502, error: 'Anmeldeprüfung antwortet nicht' };
+  }
+}
 async function editorFor(file, code) {
   if (typeof code !== 'string' || code.length < 20 || code.length > 100) return null;
   const hash = await sha256(code);
@@ -327,7 +344,7 @@ export default {
     ctx.waitUntil(startDailyPost(env, event.cron));
   },
   async fetch(request, env, ctx) {
-    const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' };
+    const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': ['Content-Type', 'X-Editor-Code', ...SIGN_IN_HEADERS].join(', ') };
     const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'X-Helper-Version': HELPER_VERSION, 'Content-Type': 'application/json; charset=utf-8' } });
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (request.method !== 'POST') return reply(405, { error: 'nur POST' });
@@ -382,6 +399,12 @@ export default {
     const add = !away && !showsAway && op?.add ? checked(op.add) : null;
     if (typeof add === 'string') return reply(400, { error: add });
     if (!away && !showsAway && !add && typeof op?.remove !== 'string') return reply(400, { error: 'nichts zu tun' });
+    // Verspätung from the page: an editor code (checked against moves.json below) or a sign-in
+    const editorCode = !fromBot && !away && !showsAway ? String(request.headers.get('X-Editor-Code') || '') : '';
+    if (!fromBot && !away && !showsAway && !editorCode) {
+      const refused = await signedIn(request, env, op.by);
+      if (refused) return reply(refused.status, { error: refused.error });
+    }
 
     const api = `https://api.github.com/repos/${REPO}/contents/moves.json`;
     const headers = { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'anime-schedule-delays' };
@@ -437,6 +460,7 @@ export default {
         await new Promise(resolve => setTimeout(resolve, 150 * (attempt + 1)));
         continue;
       }
+      if (editorCode && !(await editorFor(file, editorCode))) return reply(403, { error: 'Bearbeiter-Code ungültig oder zurückgezogen' });
       if (add && !reasonsIn(file).includes(add.reason)) return reply(400, { error: 'Grund nicht auf der Liste' });
       let delays = (file.delays || []).filter(d => Date.parse(d.day) > Date.now() - 2 * DAY);
       let replaced = false, removed = null;

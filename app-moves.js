@@ -9,7 +9,8 @@ async function loadContent(refresh = false) {
   end.setDate(end.getDate() + 6);
   const currentWeek = () =>
     generation === weekLoadGeneration && view === 'week' && start.getTime() === weekStart(weekOffset).getTime();
-  const year = start.getFullYear() !== end.getFullYear() || start.getFullYear() !== new Date().getFullYear();
+  // the year only for weeks far away: "28. Dez. – 3. Jan." is clear around New Year and keeps the bar on one line
+  const year = Math.abs(start - weekStart(0)) > 56 * 864e5;
   const fmt = d => d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', ...(year && { year: 'numeric' }) });
   // "9. – 15. Nov." within a month, "26. Okt. – 1. Nov." across two
   const dates =
@@ -425,6 +426,8 @@ async function refreshEditor() {
   editorName = name;
   $('moveToggle').hidden = !canMove();
   $('movesSetup').hidden = !movesKey && !editorCode;
+  $('editorAccess').hidden = !canMove();
+  $('editorAccessButton').textContent = movesKey ? 'Eigentümer-Schlüssel aktiv' : 'Aktiv als ' + editorName;
   syncMoveEditor();
   if (before !== canMove() && lastWeekRender && view === 'week') render(...lastWeekRender, false, true);
 }
@@ -883,7 +886,7 @@ function openKeyDialog() {
   drawEditorBoxes();
   $('keyDlg').showModal();
 }
-$('movesSetup').onclick = openKeyDialog;
+$('movesSetup').onclick = $('editorAccessButton').onclick = openKeyDialog;
 // N61: the owner's list of editors (name, date); an editor sees their own access
 function drawEditorBoxes() {
   $('editorAdmin').hidden = !movesKey;

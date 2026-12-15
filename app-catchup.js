@@ -397,7 +397,8 @@ async function refreshPaceNav() {
     if (current()) setPaceNav(-1);
   }
 }
-let catchupGeneration = 0;
+let catchupGeneration = 0,
+  guestPickedList = false;
 async function loadCatchupContent(refresh = false) {
   const generation = ++catchupGeneration,
     account = auth;
@@ -414,6 +415,21 @@ async function loadCatchupContent(refresh = false) {
   }
   const user = listUser(),
     friend = friendList.value;
+  // a guest ("Nur ansehen") has no list yet: not MaRyo's (the first person) by default, only one they picked above
+  if (guest && !auth && !guestPickedList) {
+    friendList.value = '';
+    $('tabName').textContent = view === 'pace' ? 'Other' : 'Catch-up';
+    $('list').innerHTML =
+      '<div class="status">Hier steht deine eigene Liste. Wähle zuerst deinen Namen oder verbinde ein Konto.<div class="status-actions"><button type="button" class="pill" id="guestPickName">Namen wählen</button><button type="button" class="pill" data-connect>Konto verbinden</button></div></div>';
+    $('guestPickName').onclick = () => {
+      // after this click: the menu closes on a click outside it
+      setTimeout(() => {
+        if ($('accountMenu').contains($('soloPerson')) && $('accountMenu').hidden) $('accountButton').click();
+        $('soloPerson').focus();
+      });
+    };
+    return;
+  }
   const local = isLocalList(),
     person = local ? localListPerson() : soloPerson;
   const provider = local ? 'Lokal' : friend ? 'AniList' : listService();

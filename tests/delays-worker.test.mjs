@@ -45,3 +45,29 @@ test('the Discord line says only how many minutes, no show or time', () => {
     '⏰ Verspätung: **30 Minuten**. Wir bitten um Entschuldigung.');
   assert.equal(line(null, false, { day: '2020-01-01', title: 'Heavy Knight' }).replace(/ \(.*?\)/, ''), '✅ Verspätung aufgehoben.');
 });
+
+test('a Verspätung from the page needs a sign-in the votes helper confirms, or a valid editor code', async t => {
+  const origin = 'https://ryotsushigawa.github.io', checks = [];
+  const file = { moves: [], editors: [{ name: 'Edi', hash: await (async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join(''))('a-valid-editor-code-123') }] };
+  let puts = 0;
+  t.mock.method(globalThis, 'fetch', async (url, o = {}) => {
+    if (o.method === 'PUT') { puts++; return new Response('{}', { status: 200 }); }
+    return new Response(JSON.stringify({ sha: 's', content: Buffer.from(JSON.stringify(file)).toString('base64') }), { status: 200 });
+  });
+  const env = { GITHUB_TOKEN: 'x', VOTES: { fetch: async (url, o) => {
+    checks.push({ url, person: JSON.parse(o.body).person, pin: o.headers['X-Person-Pin'] });
+    return o.headers['X-Person-Pin'] === '1234' ? new Response('{"ok":true}') : new Response('{"error":"Falsche PIN."}', { status: 403 });
+  } } };
+  const post = (headers, body = { remove: 'x1' }) => worker.fetch(new Request('https://delays.test/', { method: 'POST',
+    headers: { Origin: origin, 'CF-Connecting-IP': String(Math.random()), ...headers }, body: JSON.stringify(body) }), env, { waitUntil() {} });
+  assert.equal((await post({})).status, 401);
+  assert.equal((await post({ 'X-Person': 'Ryo', 'X-Person-Pin': '9999' }, { remove: 'x1', by: 'Ryo' })).status, 403);
+  assert.equal(puts, 0);
+  assert.equal((await post({ 'X-Person': 'Ryo', 'X-Person-Pin': '1234' }, { remove: 'x1', by: 'Ryo' })).status, 200);
+  assert.deepEqual(checks.at(-1), { url: 'https://votes.internal/identity/check', person: 'Ryo', pin: '1234' });
+  assert.equal((await post({ 'X-Editor-Code': 'not-a-valid-editor-code' })).status, 403);
+  assert.equal((await post({ 'X-Editor-Code': 'a-valid-editor-code-123' })).status, 200);
+  assert.equal(puts, 2);
+  const pre = await worker.fetch(new Request('https://delays.test/', { method: 'OPTIONS', headers: { Origin: origin } }), env);
+  assert.match(pre.headers.get('Access-Control-Allow-Headers'), /X-Person-Pin.*|X-Editor-Code/);
+});
