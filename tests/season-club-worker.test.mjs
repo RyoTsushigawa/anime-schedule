@@ -29,7 +29,7 @@ const kv=()=>{
 };
 const season='Winter 2027';
 const env=(now)=>{
- const e={SITE_ORIGIN:origin,SITE_URL:base,AWARDS:kv(),TEST_NOW:Date.parse(now)};
+ const e={SITE_ORIGIN:origin,SITE_URL:base,AWARDS:kv(),TEST_NOW:Date.parse(now),DRAFT_GRANTS:{}};
  e.ledgerRecords=bindLedger(e).records;
  return e;
 };
@@ -111,6 +111,18 @@ test('draft: picks not made are banked and come after everyone\'s regular pick, 
  assert.equal(r.picks.filter(x=>x.extra).map(x=>x.person).join(),'Ryo','the banked pick comes in the second pass');
  assert.equal(r.picks.at(-1).person,'Ryo','after everyone\'s regular pick');
  assert.ok(Object.values(two.owners).every(n=>n<=2));
+});
+test('draft: a pick granted by hand joins the team once a round is settled, even past two teams',async()=>{
+ const e=env('2026-12-02T12:00:00Z');e.DRAFT_GRANTS={[season]:[{person:'Marvin',id:11}]};
+ for(const who of ['Terra','Ryo'])assert.equal((await call(e,'draft',{list:[11]},who)).status,200);
+ assert.deepEqual((await call(e,'draft')).body.teams,{},'nothing before the first Tuesday');
+ e.TEST_NOW=lock(1)+60000;
+ const one=(await call(e,'draft')).body;
+ assert.deepEqual(one.teams,{Terra:[11],Ryo:[11],Marvin:[11]});assert.equal(one.owners[11],3);
+ assert.ok(one.rounds[0].picks.some(x=>x.person==='Marvin'&&x.granted));
+ assert.equal((await call(e,'draft',null,'Marvin',true)).body.mine?.allowed??0,0,'it uses his round-1 pick');
+ e.TEST_NOW=lock(2)+60000;
+ assert.deepEqual((await call(e,'draft')).body.teams.Marvin,[11],'granted once');
 });
 test('draft: closed after the last lock; sequels, leftovers and unknown anime are refused',async()=>{
  const e=env('2026-12-02T12:00:00Z');

@@ -1790,6 +1790,9 @@ async function clubCatalog(env,season){
 // one per person per pass, from what is still free. A pick that is no longer free falls back to the next anime on
 // the person's ranked list. Each anime can be on at most two teams; a team has four anime.
 const DRAFT_TEAM=4,DRAFT_MAX_OWNERS=2,WEEK=7*86400000;
+// picks the group agreed to add by hand, past the two-team limit: Marvin's first list was not saved and a banked
+// extra pick took his anime (The Guy She Was Interested In Wasn't a Guy At All) in the Winter 2027 draft
+const DRAFT_GRANTS={'Winter 2027':[{person:'Marvin',id:186822}]};
 const berlinMidnight=(y,m,d)=>{
  const guess=Date.UTC(y,m,d);
  const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'}).format(new Date(guess)));
@@ -1854,6 +1857,11 @@ async function draftLoad(env,season,now){
  let changed=state!==raw;
  if(!state.cal){const first=await draftFirstStart(env,season).catch(()=>null);state.cal=draftCalendar(first);changed=changed||!!state.cal;}
  if(await draftSettle(state,season,now))changed=true;
+ for(const g of (env.DRAFT_GRANTS??DRAFT_GRANTS)[season]||[]){
+  const last=state.rounds.at(-1);
+  if(!last||state.teams[g.person]?.includes(g.id))continue;
+  (state.teams[g.person]||=[]).push(g.id);last.picks.push({person:g.person,id:g.id,extra:false,granted:true});changed=true;
+ }
  if(changed)await awardsStore(env).put(clubKey('draft',season),JSON.stringify(state));
  return state;
 }
