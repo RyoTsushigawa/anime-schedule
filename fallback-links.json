@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-14T02:39:02.434Z",
+ "generated": "2026-12-15T07:51:16.085Z",
  "byAnilist": {
   "235": {
    "title": "Meitantei Conan",
@@ -288,7 +288,7 @@
   },
   "197620": {
    "title": "Sekiro: No Defeat (TV)",
-   "malId": null
+   "malId": 65066
   },
   "198727": {
    "title": "Chitose-kun wa Ramune Bin no Naka 2nd Cour",
@@ -709,7 +709,7 @@
    "aniworld": "https://aniworld.to/anime/stream/cardfight-vanguard-overdress"
   },
   "214537": {
-   "title": "CARDFIGHT!! VANGUARD VeilLift",
+   "title": "CARDFIGHT!! Vanguard VeilLift",
    "malId": 65644
   },
   "214593": {
@@ -723,6 +723,10 @@
   "214969": {
    "title": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
    "malId": 64782
+  },
+  "215695": {
+   "title": "Komadori Mofmof Parade",
+   "malId": 64746
   },
   "216404": {
    "title": "Aoharu Once More",

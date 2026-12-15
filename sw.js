@@ -27,7 +27,7 @@ self.addEventListener('activate', event => {
 
 const SLOW_NETWORK_MS = 1500;
 const SCOPE = new URL('./', location);
-const TOOL_FILE = /\/(?:(?:season-preview|awards|museum|planner|season-club|tierlist|wordle-solver|wrapped|games|cover-game|synopsis|trivia|jeopardy|boerse|advent|troddl|scout|profil|shop|tarot)\.(?:html|css|js)|game-guard\.js|identity\.js|[\w-]+\.mjs)$/;
+const TOOL_FILE = /\/(?:(?:season-preview|awards|museum|planner|season-club|tierlist|wordle-solver|wrapped|games|cover-game|score-duel|synopsis|trivia|jeopardy|boerse|advent|troddl|scout|profil|shop|tarot)\.(?:html|css|js)|game-guard\.js|identity\.js|[\w-]+\.mjs)$/;
 const isPageFile = (request, url) => request.mode === 'navigate' || /\.(html|css|js|webmanifest|png)$/.test(url.pathname);
 
 self.addEventListener('fetch', event => {

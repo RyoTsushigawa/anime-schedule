@@ -1774,3 +1774,7 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 .row > .bulk-skip-pick[aria-pressed="true"]::before { content: '✓'; }
 /* the tab row keeps its place when a view hides the week controls (Catch-up, Other, Bewerten): as tall as with them */
 header .bar.controls { min-height: 40px; }
+/* Trailer watch (trailer-watch.json): a row that opens the Season Preview's voting */
+.row.trailer-watch-row { color: inherit; text-decoration: none; }
+.row.trailer-watch-row:hover { border-color: var(--accent); }
+.row.trailer-watch-row .ep { color: var(--muted); }

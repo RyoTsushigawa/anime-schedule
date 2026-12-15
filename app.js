@@ -617,6 +617,45 @@ function weekCacheMs(start, now = Date.now()) {
 }
 const fallbackWeeks = new Set();
 const lagOf = id => streamsDe?.release?.[id]?.lag || 0;
+let trailerWatch = null;
+// An AniList-like show from LiveChart's status (streams-de.json)
+const statusMedia = (id, status) => ({
+  id: Number(id),
+  idMal: fallbackLinks.byAnilist[id]?.malId,
+  isAdult: false,
+  episodes: status.airingStatus?.episodes || null,
+  title: { romaji: status.titles[0], english: status.titles[1] || status.titles[0] },
+  synonyms: status.titles,
+  siteUrl: status.url || `https://anilist.co/anime/${id}`,
+  coverImage: { medium: coverFor(id) },
+  externalLinks: []
+});
+// A show weeks behind Japan still has episodes after the Japanese finale, which AniList has no dates for (its
+// numbers there are past the episode count): LiveChart's dates stand in, as Japanese times like AniList's.
+function lagTail(start) {
+  const end = +start + 7 * 86400000,
+    items = [];
+  for (const [id, r] of Object.entries(streamsDe?.release || {})) {
+    const status = streamsDe.status?.[id],
+      total = status?.airingStatus?.episodes,
+      seen = new Set();
+    if (!r.lag || !total || !status.titles?.length) continue;
+    for (const a of [...(status.airings || []), ...(status.next ? [status.next] : [])]) {
+      const at = a.at - (r.offset || 0);
+      if (
+        a.episode <= total ||
+        a.episode > total + r.lag ||
+        seen.has(a.episode) ||
+        at * 1000 < start ||
+        at * 1000 >= end
+      )
+        continue;
+      seen.add(a.episode);
+      items.push({ airingAt: at, episode: a.episode, media: statusMedia(id, status) });
+    }
+  }
+  return items;
+}
 async function liveChartWeek(start) {
   await streamsReady;
   if (!Object.keys(streamsDe?.status || {}).length) return null;
@@ -638,21 +677,7 @@ async function liveChartWeek(start) {
       )
         continue;
       seen.add(airing.episode);
-      items.push({
-        airingAt: at,
-        episode: airing.episode,
-        media: {
-          id: Number(id),
-          idMal: fallbackLinks.byAnilist[id]?.malId,
-          isAdult: false,
-          episodes: status.airingStatus?.episodes || null,
-          title: { romaji: status.titles[0], english: status.titles[1] || status.titles[0] },
-          synonyms: status.titles,
-          siteUrl: status.url || `https://anilist.co/anime/${id}`,
-          coverImage: { medium: coverFor(id) },
-          externalLinks: []
-        }
-      });
+      items.push({ airingAt: at, episode: airing.episode, media: statusMedia(id, status) });
     }
   }
   fallbackWeeks.add(start.getTime());
@@ -2323,6 +2348,7 @@ function render(
     if (value === undefined) known.set(m.id, (value = titleScore([s.romaji, s.english], mediaTitles(m))));
     return value;
   };
+  if (!fallback) items = [...items, ...lagTail(start)];
   const best = new Map();
   const showsOf = sheet =>
     sheet ? [...sheet.shows, ...[...chosen.get(sheet).keys()].filter(s => !sheet.shows.includes(s))] : [];
@@ -3012,9 +3038,25 @@ function render(
         else groups.push([r]);
       }
       const ordered = choices.time === 'release' ? releaseOrder(groups) : groups;
-      let body = ordered.length
-        ? ordered
+      // Trailer watch (trailer-watch.json) at its time, or first in the day while the time is tba: to the voting
+      const tw =
+        typeof NotifyCore !== 'undefined' && NotifyCore.watchValid(trailerWatch) && trailerWatch.day === isoDay(date)
+          ? trailerWatch
+          : null;
+      const twAt = tw?.time ? NotifyCore.berlinAt(tw.day, tw.time) : null;
+      const twRow = tw
+        ? `<a class="row trailer-watch-row${choices.time !== 'release' ? ' timeline-entry' : ''}" href="season-preview.html"${twAt ? ` data-watch-time="${tw.time}"` : ''} title="Trailer watch ${esc(tw.season)}: Ja, Nein oder Vielleicht in der Season Preview"><div class="time">${twAt ? tw.time : 'tba'}</div><img src="icon-192.png" alt="" loading="lazy"><div class="info"><div class="title">Trailer watch</div><div class="ep">Klicke hier für die Auswahl</div></div></a>`
+        : '';
+      const busy = ordered.length + (tw ? 1 : 0);
+      const twIndex = twAt ? ordered.findIndex(g => g[0].watchAt > twAt) : 0;
+      let body = busy
+        ? [
+            ...ordered.slice(0, twIndex < 0 ? ordered.length : twIndex),
+            'tw',
+            ...ordered.slice(twIndex < 0 ? ordered.length : twIndex)
+          ]
             .map(g => {
+              if (g === 'tw') return twRow;
               const note = delayNote(g);
               if (g.length === 1) return note + row(g[0]);
               const sharedTime = choices.time !== 'release' && g.some(r => !r.rewatch && !r.fallback);
@@ -3033,7 +3075,7 @@ function render(
       const isToday = date.toDateString() === today;
       const personalRows = rows.filter(r => r.slot?.alone);
       if (personalRows.length) {
-        if (!ordered.length) body = '';
+        if (!busy) body = '';
         const personal = r => {
           const m = r.m,
             id = m?.id || r.alId;
@@ -3118,7 +3160,7 @@ function render(
       const watchedButton = openToday
         ? `<button type="button" class="pill day-absent-button day-watched" data-day-watched title="Alle ${openToday} heutigen Folgen als gesehen markieren">Alle gesehen</button>`
         : '';
-      return `<section class="day${choices.time === 'release' ? '' : ' watch-timeline'}${isToday ? ' is-today' : ''}${range === 'day' && isoDay(date) === pickedDay ? ' picked-day' : ''}${ordered.length || personalRows.length ? '' : ' empty'}" data-date="${isoDay(date)}" data-move-day="${['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'][date.getDay()]}"><h2${isToday ? ' aria-current="date"' : ''}${nearDayName(date) ? ` title="${esc(fullDate)}"` : ''}><span>${heading}</span>${ordered.length ? '' : `<span class="day-none">${personalRows.length ? '<span class="sep">· </span>ohne Gruppentermin' : forOthers ? `<span class="sep">· </span>${mode === 'solo' ? 'nichts für dich' : 'nichts für die Auswahl'} <button type="button" class="pill day-reveal" data-reveal-group="${esc(others.join(','))}" title="${hidden ? 'Hier liegt eine Serie, die du gedroppt hast. ' : ''}${others.length ? esc(others.join(', ')) + ' schauen an diesem Tag etwas. ' : ''}In der Gruppen-Ansicht zeigen">${mode === 'solo' ? 'Gruppe ansehen' : '+ ' + esc(others.length > 2 ? others.length + ' Personen' : others.join(', '))}</button>` : '<span class="sep">· </span>nichts geplant'}</span>`}${awayText(isoDay(date)).length ? `<button type="button" class="away-note" data-day-absent title="${esc('Abwesend: ' + awayText(isoDay(date)).join(', '))} · Abwesenheiten bearbeiten"><span class="sep">· </span>Abwesend: ${esc(awayText(isoDay(date)).join(', '))}</button>` : ''}${pauseShiftButton}${(movesKey || delaysUrl) && ((isToday && ordered.length) || delays.some(x => x.day === isoDay(date))) ? `<button class="pill day-delay${delays.some(x => x.day === isoDay(date)) ? ' on' : ''}" data-day-delay title="Verspätung">Verspätung</button>` : ''}${watchedButton}${dayMenu(`${copyLinksButton}${reportButton}${movesKey && isoDay(date) >= isoDay(watchDate) ? '<button class="pill day-edit day-discord" data-day-discord title="Als Discord-Nachricht kopieren" aria-label="Discord"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.226-1.994a.076.076 0 0 0-.042-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.1.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg></button>' : ''}${!isToday && isoDay(date) > isoDay(watchDate) ? `<button class="pill day-absent-button${awayText(isoDay(date)).length ? ' on' : ''}" data-day-absent title="${awayText(isoDay(date)).length ? esc('Abwesend: ' + awayText(isoDay(date)).join(', ')) : 'Abwesend'}" aria-label="Abwesend">${AWAY_ICON}</button>` : ''}${canMove() && isoDay(date) >= isoDay(watchDate) ? '<button class="pill day-edit day-pencil" data-day-edit title="Tag als Liste bearbeiten" aria-label="Bearbeiten"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : ''}`)}</h2>${body}</section>`;
+      return `<section class="day${choices.time === 'release' ? '' : ' watch-timeline'}${isToday ? ' is-today' : ''}${range === 'day' && isoDay(date) === pickedDay ? ' picked-day' : ''}${busy || personalRows.length ? '' : ' empty'}" data-date="${isoDay(date)}" data-move-day="${['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'][date.getDay()]}"><h2${isToday ? ' aria-current="date"' : ''}${nearDayName(date) ? ` title="${esc(fullDate)}"` : ''}><span>${heading}</span>${busy ? '' : `<span class="day-none">${personalRows.length ? '<span class="sep">· </span>ohne Gruppentermin' : forOthers ? `<span class="sep">· </span>${mode === 'solo' ? 'nichts für dich' : 'nichts für die Auswahl'} <button type="button" class="pill day-reveal" data-reveal-group="${esc(others.join(','))}" title="${hidden ? 'Hier liegt eine Serie, die du gedroppt hast. ' : ''}${others.length ? esc(others.join(', ')) + ' schauen an diesem Tag etwas. ' : ''}In der Gruppen-Ansicht zeigen">${mode === 'solo' ? 'Gruppe ansehen' : '+ ' + esc(others.length > 2 ? others.length + ' Personen' : others.join(', '))}</button>` : '<span class="sep">· </span>nichts geplant'}</span>`}${awayText(isoDay(date)).length ? `<button type="button" class="away-note" data-day-absent title="${esc('Abwesend: ' + awayText(isoDay(date)).join(', '))} · Abwesenheiten bearbeiten"><span class="sep">· </span>Abwesend: ${esc(awayText(isoDay(date)).join(', '))}</button>` : ''}${pauseShiftButton}${(movesKey || delaysUrl) && ((isToday && ordered.length) || delays.some(x => x.day === isoDay(date))) ? `<button class="pill day-delay${delays.some(x => x.day === isoDay(date)) ? ' on' : ''}" data-day-delay title="Verspätung">Verspätung</button>` : ''}${watchedButton}${dayMenu(`${copyLinksButton}${reportButton}${movesKey && isoDay(date) >= isoDay(watchDate) ? '<button class="pill day-edit day-discord" data-day-discord title="Als Discord-Nachricht kopieren" aria-label="Discord"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.226-1.994a.076.076 0 0 0-.042-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.1.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg></button>' : ''}${!isToday && isoDay(date) > isoDay(watchDate) ? `<button class="pill day-absent-button${awayText(isoDay(date)).length ? ' on' : ''}" data-day-absent title="${awayText(isoDay(date)).length ? esc('Abwesend: ' + awayText(isoDay(date)).join(', ')) : 'Abwesend'}" aria-label="Abwesend">${AWAY_ICON}</button>` : ''}${canMove() && isoDay(date) >= isoDay(watchDate) ? '<button class="pill day-edit day-pencil" data-day-edit title="Tag als Liste bearbeiten" aria-label="Bearbeiten"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : ''}`)}</h2>${body}</section>`;
     })
     .join('');
   // A day's less frequent actions (all ✓, Discord, edit, absences) sit behind one "⋯" instead of a row of icons
