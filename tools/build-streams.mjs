@@ -141,14 +141,17 @@ async function writeSeasons(bySeason) {
   try { published = (await (await fetch('https://ryotsushigawa.github.io/anime-schedule/seasons.json?' + Date.now(), { signal: AbortSignal.timeout(20000) })).json()).seasons || {}; } catch {}
   const known = Object.fromEntries([...Object.values(published), ...Object.values(old)].flat().filter(x => x?.cover).map(x => [x.livechartId, x.cover]));
   // Preserve German provider choices across GitHub runs (which may run outside Germany).
-  // The home-PC run refreshes the upcoming season at most once every 28 days.
+  // The home-PC run refreshes the upcoming season at most once every 28 days, and from the 15th of a season's
+  // last month (mid Dec, Mar, Jun, Sep) every weekly run, since the services announce their lineups then.
   const knownById = Object.fromEntries([...Object.values(old), ...Object.values(published)].flat()
     .filter(x => x?.livechartId).map(x => [String(x.livechartId), x]));
   // German providers: for the next season, once it is being planned (or the last season named on the command line)
   const win = seasonWindow();
   const providerSeason = process.argv.length > 2 ? seasons().at(-1) : win.nextActive ? win.next : null;
   const refreshProviders = !seasonsOnly && !statusOnly && !fallbackOnly;
-  const checkedBefore = Date.now() - 28 * 86400 * 1000;
+  // 6, not 7: a weekly run that starts a little earlier than last week's still reads them again
+  const recheckDays = win.nextActive && new Date().getUTCDate() >= 15 ? 6 : 28;
+  const checkedBefore = Date.now() - recheckDays * 86400 * 1000;
   const all = Object.values(bySeason).flat();
   await addCovers(all, known);
   const bare = all.filter(c => !c.list.cover).map(c => c.list.english || c.list.romaji);
@@ -160,7 +163,7 @@ async function writeSeasons(bySeason) {
       lists[season] = old[season];
     } else {
       // Every season keeps the provider data already published (a --seasons-only run on GitHub included);
-      // only a full home-PC run reads the upcoming season's providers again, at most once every 28 days.
+      // only a full home-PC run reads the upcoming season's providers again (every 28 days, weekly from mid-month).
       for (const card of cards) {
         const prior = knownById[String(card.list.livechartId)];
         if (prior && Object.hasOwn(prior, 'wo')) {

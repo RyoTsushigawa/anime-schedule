@@ -259,6 +259,9 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 
 A Windows scheduled task, **Anime Schedule - German streams**, runs both scripts every Monday at 05:00
 (or the next time the PC is on) without opening a window. The output is in `tools/last-run.log`.
+It reads where the upcoming season's shows stream (the `wo` column of `seasons.json`) every 28 days, and in
+every weekly run from the 15th of a season's last month (mid December for winter, mid March, mid June, mid September),
+when Crunchyroll and the others announce their lineups.
 It runs on this PC rather than on GitHub because LiveChart shows the streams for the visitor's country,
 and GitHub's servers are in the US.
 
