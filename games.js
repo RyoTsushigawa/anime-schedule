@@ -174,6 +174,8 @@ function drawToday() {
   const daily = level => load('titleGame:v2:' + level + ':daily:' + level + ':daily:' + today, null);
   const levels = [['normal','Einfach'],['hard','Schwer'],['extreme','Extrem']];
   const cover = load('animeCoverQuizV2', null), syn = load('synopsisPuzzleV1', null), quiz = load('animeQuizV1', null);
+  const duel = load('scoreDuel:' + today, null), duelPicks = Array.isArray(duel?.picks) ? duel.picks.length : 0, duelTotal = duel?.pairs?.length || 10;
+  const duelRight = duelPicks ? duel.pairs.filter((p, i) => Math.max(p[0].score, p[1].score) === p.find(x => x.id === duel.picks[i])?.score).length : 0;
   const wordle = levels.map(([level,label]) => {
     const title = daily(level);
     const status = !title ? 'Offen' : !title.done ? `${title.guesses.length}/${TRIES} Versuche`
@@ -188,7 +190,8 @@ function drawToday() {
     : syn.solved ? ['won', syn.tries.length === 1 ? 'Gelöst im 1. Versuch' : 'Gelöst im 2. Versuch'] : ['lost', 'Nicht gelöst'];
   const q = quiz?.day !== today || !quiz.answers?.length ? ['open', 'Noch offen']
     : !quiz.done ? ['open', `${quiz.answers.length} von ${quiz.total || 5} Fragen`] : ['won', `${quiz.score} / ${quiz.total || 5} richtig`];
-  const played = Number(levels.some(([level]) => daily(level)?.guesses?.length)) + [c,y,q].filter(([, text]) => text !== 'Noch offen').length;
+  const d = !duelPicks ? ['open', 'Noch offen'] : duelPicks < duelTotal ? ['open', `${duelPicks} von ${duelTotal} Duellen`] : ['won', `${duelRight} / ${duelTotal} richtig`];
+  const played = Number(levels.some(([level]) => daily(level)?.guesses?.length)) + [c,y,q,d].filter(([, text]) => text !== 'Noch offen').length;
   const wordleInProgress = levels.find(([level]) => {
     const game = daily(level); return game?.guesses?.length && !game.done;
   });
@@ -196,25 +199,29 @@ function drawToday() {
   const coverDone = cover?.day === today && cover.answers?.length >= (Number(cover.total) || 5);
   const synDone = syn?.day === today && syn.done === true;
   const quizDone = quiz?.day === today && quiz.done === true;
+  const duelDone = duelPicks >= duelTotal;
   const next = wordleInProgress
     ? { href: `?daily=${wordleInProgress[0]}#board`, label: 'Titel-Rätsel', resume: true, detail: `${daily(wordleInProgress[0]).guesses.length}/${TRIES} Versuche` }
     : !wordleDone ? { href: '?daily=normal#board', label: 'Titel-Rätsel', resume: false }
     : !coverDone ? { href: 'cover-game.html', label: 'Cover-Rätsel', resume: !!cover?.answers?.length }
     : !synDone ? { href: 'synopsis.html', label: 'Inhalts-Rätsel', resume: !!syn?.tries?.length }
     : !quizDone ? { href: 'trivia.html', label: 'Anime-Quiz', resume: !!quiz?.answers?.length }
+    : !duelDone ? { href: 'score-duel.html', label: 'Score-Duell', resume: !!duelPicks }
     : null;
   const continueAction = next
     ? `<a class="games-continue pill primary" href="${next.href}">${next.resume ? 'Weiter' : 'Jetzt spielen'}: ${next.label}${next.detail ? ` · ${next.detail}` : ''} →</a>`
-    : '<span class="games-done" role="status">Alle vier Tagesrunden gespielt ✓</span>';
+    : '<span class="games-done" role="status">Alle fünf Tagesrunden gespielt ✓</span>';
   const coverReward = cover?.day===today && cover.answers?.length===5 ? rewardStatus('cover',{day:today,score:cover.score/100}) : '';
   const synReward = syn?.day===today && syn.done && syn.solved ? rewardStatus('synopsis',{day:today,solved:true,tries:syn.tries?.length}) : '';
   const quizReward = quiz?.day===today && quiz.done ? rewardStatus('quiz',{day:today,score:quiz.score}) : '';
+  const duelReward = duelDone ? rewardStatus('duel',{day:today,score:duelRight}) : '';
   // each card says in a few words what the game is, then today's state
   const card = (href, name, about, [state, text], extra = '') => `<a class="games-card ${state}" href="${href}"><b>${name}</b><em>${about}</em><span>${text}</span>${extra}</a>`;
-  $('gamesToday').innerHTML = `<div class="games-today-head"><b>Heute</b><span>${played} von 4 gespielt</span>${continueAction}</div><div class="games-cards">`
+  $('gamesToday').innerHTML = `<div class="games-today-head"><b>Heute</b><span>${played} von 5 gespielt</span>${continueAction}</div><div class="games-cards">`
     + `<div class="games-card${wordleDone ? ' won' : ''}"><b>Daily Wordle</b><div class="wordle-today">${wordle}</div></div>`
     + card('cover-game.html', 'Cover-Rätsel', 'Den Anime am Cover erkennen', c, coverReward ? `<small>${coverReward}</small>` : '') + card('synopsis.html', 'Inhalts-Rätsel', 'Den Anime an der Handlung erkennen', y, synReward ? `<small>${synReward}</small>` : '')
-    + card('trivia.html', 'Anime-Quiz', 'Fünf Fragen zu eurem Guckplan', q, quizReward ? `<small>${quizReward}</small>` : '') + '</div>';
+    + card('trivia.html', 'Anime-Quiz', 'Fünf Fragen zu eurem Guckplan', q, quizReward ? `<small>${quizReward}</small>` : '')
+    + card('score-duel.html', 'Score-Duell', 'Welcher Anime ist besser bewertet?', d, duelReward ? `<small>${duelReward}</small>` : '') + '</div>';
 }
 window.addEventListener('game-reward-confirmed',drawToday);
 if (typeof Identity !== 'undefined') Identity.ready.then(drawToday);
