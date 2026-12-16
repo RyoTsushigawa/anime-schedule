@@ -3,6 +3,7 @@
 import { berlinDay } from './cover-core.mjs';
 import { anilist } from './game-data.mjs';
 import { showGameReward } from './game-rewards.mjs';
+import { showNextGame } from './next-game.mjs';
 import { dailyPuzzle, cleanDescription, giveaways, blackOut, BLACK, synopsisStats } from './synopsis-core.mjs';
 
 const $ = id => document.getElementById(id);
@@ -28,6 +29,7 @@ function draw() {
     $('synFull').textContent = cleanDescription(target.description);
     if (target.coverImage?.large) { $('synCover').src = target.coverImage.large; $('synCover').hidden = false; }
     const s = synopsisStats(history(), today);
+    showNextGame($('synNextGame'));
     $('synStats').textContent = `Gespielt ${s.played} · gelöst ${s.rate} % · im 1. Versuch ${s.firstTry} · Serie ${s.streak}`;
     const rewardBox = $('synReward');
     if (rewardBox) {

@@ -1,6 +1,7 @@
 // Anime-Quiz: five questions a day about the shows in your Guckplan (AniList ids from streams-de.json,
 // who watches what from the Guckplan sheet). One answer per question; the result stays in this browser.
 import { showGameReward } from './game-rewards.mjs';
+import { showNextGame } from './next-game.mjs';
 import { berlinDay } from './cover-core.mjs';
 import { anilist } from './game-data.mjs';
 import { questionsFor, scoreOf, norm, QUESTIONS } from './trivia-core.mjs';
@@ -54,6 +55,7 @@ function drawEnd() {
   const score = scoreOf(questions, answers);
   $('quizPlay').hidden = true; $('quizEnd').hidden = false;
   $('quizAgain').hidden = !practice;
+  showNextGame($('quizNextGame'));
   $('quizResult').textContent = `${score} von ${questions.length} richtig` + (score === questions.length ? ' · perfekt!' : '') + (practice ? ' · Übung' : '');
   $('quizReview').replaceChildren(...questions.map((q, i) => {
     const li = document.createElement('li'); li.className = answers[i] === q.answer ? 'right' : 'wrong';
