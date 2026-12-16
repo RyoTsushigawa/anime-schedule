@@ -3,7 +3,7 @@
  "id": "1582668618343256129",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454347901349949>\n\nHeute stehen an:\n\n19:00 The World's Strongest Witch\n19:30 Romelia War Chronicle\n20:00 Super Timid Noble Girl / Detective Is Already Dead\n20:30 Red River (Finale)\n\nPasst?\n\nAbwesend: Rei, Belly (spontan da), Marius (da ab 21:00)\n\nFällt aus:\nReturner's Magic – Skip\nMagic Knight Rayearth – Pause",
+ "text": "<@&1093454347901349949>\n\nHeute stehen an:\n\n19:00 The World's Strongest Witch\n19:30 Romelia War Chronicle\n20:00 Super Timid Noble Girl / Detective Is Already Dead\n20:30 Red River (Finale)\n\nPasst?\n\nAbwesend: Rei, Quecks, Belly (spontan da), Marius (da ab 21:00)\n\nFällt aus:\nReturner's Magic – Skip\nMagic Knight Rayearth – Pause",
  "shows": [
   {
    "time": "19:00",
@@ -25,5 +25,6 @@
    "planned": "21:30",
    "name": "Red River"
   }
- ]
+ ],
+ "edited": "2026-12-16T17:40:41.790Z"
 }
