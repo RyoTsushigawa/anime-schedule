@@ -192,12 +192,13 @@
  .preview-toolbar .preview-search { flex: 1 1 0; max-width: none; margin-left: 0; }
  .preview-toolbar > button.preview-icon { order: 5; flex: none; width: 34px; }
 }
-/* phones: season picker and playlist share one row; the heading already names the season */
+/* phones: season picker and playlist share one row, buttons (Trailer watch) get their own; the heading already names the season */
 @media (max-width: 480px) {
- .preview-actions { flex-wrap: nowrap; align-items: stretch; }
+ .preview-actions { align-items: stretch; }
  .preview-actions label[for="previewSeason"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
- .preview-actions select { flex: 1 1 auto; width: auto; min-width: 0; }
+ .preview-actions select { flex: 1 1 0; width: auto; min-width: 0; }
  .preview-actions a { flex: 0 0 auto; }
+ .preview-actions > button { flex: 1 1 100%; }
  .preview-yt { display: none; }
 }
 /* touch: the small "?" keeps its look but gets a thumb-sized tap area */
