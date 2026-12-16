@@ -442,6 +442,10 @@ function drawGifts() {
   to.replaceChildren(new Option('Alle', '*'), ...people.map(p => new Option(p, p)));
   if (keep) to.value = keep;
   $('stockGiftList').innerHTML = gifts.map(g => `<li><span>${day(g.on)}${g.yearly ? ' (jährlich)' : ''}: ${g.amount} Taler an ${g.to === '*' ? 'alle' : esc(g.to)}, „${esc(g.text)}“</span><button type="button" class="pill" data-edit="${esc(g.id)}">Bearbeiten</button><button type="button" class="pill" data-gift="${esc(g.id)}">Löschen</button></li>`).join('');
+  const paid = state.giftsPaid || [];
+  $('stockGiftPlannedHead').hidden = !gifts.length;
+  $('stockGiftPaidHead').hidden = !paid.length;
+  $('stockGiftPaid').innerHTML = paid.map(g => `<li><span>${day(g.day)}: ${g.amount} Taler an ${g.to === '*' ? `alle (${g.people})` : esc(g.to)}, „${esc(g.text)}“</span></li>`).join('');
 }
 // editing a planned gift: the form takes its values, "Speichern" replaces it (same id)
 let giftEdit = '';
@@ -455,7 +459,7 @@ $('stockGiftCancel').onclick = () => giftEditing(null);
 async function giftCall(body) {
   const person = $('stockPerson').value;
   const r = await call('/stocks/gift', { person, ...body }, person);
-  state = { ...state, gifts: r.gifts };
+  state = { ...state, gifts: r.gifts, ...(r.giftsPaid && { giftsPaid: r.giftsPaid }) };
   return r;
 }
 $('stockGiftForm').onsubmit = async e => {

@@ -1904,13 +1904,14 @@ function draftPublic(season,now,state,me=''){
  const mine=me&&state.entries[me]?{list:state.entries[me].list,take:state.entries[me].take,allowed:cal?draftAllowed(state.teams,me,round):0}:null;
  return {kind:'draft',season,v:2,opens:cal?.opens??null,locks:cal?.locks||[],firstStart:cal?.firstStart??null,round,settled,
   open:!!cal&&now>=cal.opens&&!closed,locked:closed&&!!cal&&now>=cal.opens,teams:state.teams,owners,rounds:state.rounds,
-  joined,teamSize:DRAFT_TEAM,maxOwners:DRAFT_MAX_OWNERS,...(mine&&{mine}),updated:state.updated||null};
+  joined,teamSize:DRAFT_TEAM,maxOwners:DRAFT_MAX_OWNERS,owner:BOARD_OWNER,...(mine&&{mine}),updated:state.updated||null};
 }
 async function clubWrite(body,request,env,now){
  if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
  const kind=str(body.kind);
  if(!['jar','draft'].includes(kind))fail(400,'Unbekanntes Gruppenspiel.');
  const {season,start}=clubSeason(body.season);
+ if(kind==='draft'&&body.action==='grant')return draftGrant(body,request,env,now,season);
  if(now>=start)fail(409,'Diese Season hat bereits begonnen. Beiträge sind gesperrt.');
  const person=await verifiedPerson(request,env,body.person);
  const catalog=await clubCatalog(env,season);
@@ -1943,6 +1944,23 @@ async function clubWrite(body,request,env,now){
  return {...clubPublic(kind,season,now,state),ok:true,...(earned&&{earned})};
 }
 
+// "Pick nachtragen": the owner adds a pick by hand to a settled round (a lost list, an agreed exception). It counts as
+// one of the person's four and may go past the two-team limit; shown as "(nachgetragen)"
+async function draftGrant(body,request,env,now,season){
+ if(await verifiedPerson(request,env,body.person)!==BOARD_OWNER)fail(403,'Picks trägt nur '+BOARD_OWNER+' nach.');
+ const to=str(body.to),id=Number(body.id),round=Number(body.round);
+ if(!AWARD_NAME.test(to))fail(400,'Ungültiger Name.');
+ if(!Number.isSafeInteger(id)||!(await clubCatalog(env,season)).has(id))fail(400,'Diesen Anime gibt es in dieser Season nicht.');
+ const state=await draftLoad(env,season,now),r=state.rounds.find(x=>x.round===round);
+ if(!r)fail(409,'Diese Runde ist noch nicht ausgelost.');
+ const team=state.teams[to]||[];
+ if(team.includes(id))fail(409,to+' hat diesen Anime schon.');
+ if(team.length>=DRAFT_TEAM)fail(409,to+' hat schon '+DRAFT_TEAM+' Picks.');
+ (state.teams[to]||=[]).push(id);r.picks.push({person:to,id,extra:false,granted:true});
+ state.updated=new Date(now).toISOString();
+ await awardsStore(env).put(clubKey('draft',season),JSON.stringify(state));
+ return draftPublic(season,now,state,BOARD_OWNER);
+}
 async function draftWrite(body,env,now,season,person,catalog){
  const state=await draftLoad(env,season,now),cal=state.cal;
  if(!cal)fail(409,'Für diese Season ist noch kein Startdatum bekannt.');
