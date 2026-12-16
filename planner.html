@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
 img-src 'self' https://*.anilist.co; connect-src 'self' https://graphql.anilist.co https://docs.google.com
-https://*.googleusercontent.com https://sheets.googleapis.com https://anime-season-preview-votes.shigeruhagano.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
+https://*.googleusercontent.com https://sheets.googleapis.com https://api.github.com https://anime-season-preview-votes.shigeruhagano.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin"><script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script>
 <title>Watch-Planer · Simulcast-Plan</title>
 <link rel="icon" type="image/png" href="icon-72.png">
@@ -39,6 +39,14 @@ https://*.googleusercontent.com https://sheets.googleapis.com https://anime-seas
 <div id="planSlotOptions" class="plan-slot-options" role="group" aria-label="Vorgeschlagene Zeiten"></div>
 <div id="planSlotReview" class="plan-slot-review" aria-live="polite"></div>
 <div class="dlg-row dlg-foot"><button class="pill" value="cancel">Schließen</button><button type="button" class="pill primary" id="planSlotApply" disabled>In Vorschlag übernehmen</button></div>
+</form>
+</dialog>
+<dialog id="planTableMove" class="dlg" aria-labelledby="planTableMoveTitle">
+<form method="dialog">
+<h2 id="planTableMoveTitle">Verschieben</h2>
+<label class="plan-slot-choice">Tag <select id="planTableMoveDay"></select></label>
+<div id="planTableMoveOptions" class="plan-move-options" role="group" aria-label="Wohin"></div>
+<div class="dlg-row dlg-foot"><button class="pill" value="cancel">Abbrechen</button></div>
 </form>
 </dialog>
 <dialog id="planConfirmDlg" class="dlg" aria-labelledby="planConfirmTitle">

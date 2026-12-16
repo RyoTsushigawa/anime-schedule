@@ -211,6 +211,32 @@ function invalidatePlanCache(gid = null) {
     } catch {}
   }
 }
+// every tab of the Sheet (name as the tab list writes it → gid); the morning's copy when Google does not answer
+async function sheetTabs() {
+  try {
+    const html = await sheetIndex();
+    const all = new Map(
+      [...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)].map(([, name, gid]) => [name.trim(), gid])
+    );
+    return { all, fromBackup: false };
+  } catch (e) {
+    const index = await sheetBackup().catch(() => null);
+    if (!index?.tabs?.length) throw e;
+    return { all: new Map(index.tabs.map(t => [t.name.trim(), String(t.gid)])), fromBackup: true };
+  }
+}
+// one tab as CSV, from the morning's copy when Google does not answer
+async function sheetCsvOrBackup(gid) {
+  try {
+    return await sheetCsv(gid);
+  } catch (e) {
+    const entry = await backupTab({ gid });
+    if (!entry) throw e;
+    const res = await fetch('backup/sheet/' + encodeURIComponent(entry.file), { cache: 'no-cache' });
+    if (!res.ok) throw e;
+    return res.text();
+  }
+}
 async function guckplanTabs(options = {}) {
   const cacheKey = 'guckplanTabs:v1:' + SHEET_ID;
   if (!options.fresh && !sheetIndexCache) {
@@ -225,19 +251,7 @@ async function guckplanTabs(options = {}) {
       return saved.tabs;
   }
   if (options.fresh) sheetIndexCache = null;
-  let all,
-    fromBackup = false;
-  try {
-    const html = await sheetIndex();
-    all = new Map(
-      [...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)].map(([, name, gid]) => [name.trim(), gid])
-    );
-  } catch (e) {
-    const index = await sheetBackup().catch(() => null);
-    if (!index?.tabs?.length) throw e;
-    all = new Map(index.tabs.map(t => [t.name.trim(), String(t.gid)]));
-    fromBackup = true;
-  }
+  const { all, fromBackup } = await sheetTabs();
   const tabs = [];
   for (const [name, gid] of all) {
     const m = name.match(/^Guckplan\s+(\S+)\s+(\d{4})/i);
@@ -262,6 +276,25 @@ const sheetBackup = () =>
       sheetBackupIndex = null;
       throw e;
     }));
+const backupSeenKey = tab => 'sheetBackupSeen:' + tab?.gid;
+const showWhen = s => [norm(s.romaji), s.tag + ' ' + s.time];
+// shows added or moved in the Sheet since the backup was on screen; asked once, then forgotten
+function sinceBackup(tab, plan) {
+  let seen;
+  try {
+    seen = JSON.parse(localStorage.getItem(backupSeenKey(tab)) || 'null');
+    localStorage.removeItem(backupSeenKey(tab));
+  } catch {}
+  if (!Array.isArray(seen)) return null;
+  const before = new Map(seen);
+  let added = 0,
+    changed = 0;
+  for (const [title, when] of plan.shows.map(showWhen)) {
+    if (!before.has(title)) added++;
+    else if (before.get(title) !== when) changed++;
+  }
+  return added || changed ? { added, changed } : null;
+}
 const backupTab = async tab =>
   (await sheetBackup().catch(() => null))?.tabs?.find(t => String(t.gid) === String(tab?.gid)) || null;
 async function backupPlanSource(tab) {
@@ -350,12 +383,17 @@ async function loadPlan(tab, requireHiddenMetadata = false, options = {}) {
       plan.catalog = Array.isArray(catalog) ? catalog : [];
       plan.colors = colors && Object.keys(colors).length ? colors : copy.colors;
       plan.backup = { at: copy.at };
+      // what the backup showed, to say once what is new when Google answers again
+      try {
+        localStorage.setItem(backupSeenKey(tab), JSON.stringify(plan.shows.map(showWhen)));
+      } catch {}
       return plan;
     }
     const csvText = await csv;
     const plan = sheetFromRows(parseCsv(csvText), hidden);
     plan.catalog = Array.isArray(catalog) ? catalog : [];
     plan.colors = colors || {};
+    plan.sinceBackup = sinceBackup(tab, plan);
     // colors from the morning's copy are not cached as Sheet colors: the next load asks the Sheets API again
     const hasColors = needColors && !colorsFromBackup && Object.keys(plan.colors).length > 0;
     const hasCatalog = needCatalog && Array.isArray(catalog);
@@ -368,6 +406,7 @@ async function loadPlan(tab, requireHiddenMetadata = false, options = {}) {
         !needColors && prev?.hasColors && prev?.plan?.colors && Object.keys(prev.plan.colors).length > 0;
       const stored = {
         ...plan,
+        sinceBackup: undefined,
         ...(keepCatalog ? { catalog: prev.plan.catalog } : {}),
         ...(keepColors ? { colors: prev.plan.colors } : {})
       };
