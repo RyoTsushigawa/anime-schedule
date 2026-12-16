@@ -54,6 +54,9 @@ jobs:
         if: steps.when.outputs.run == 'yes'
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # only to read yesterday's KV use (Cloudflare analytics)
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node tools/health-check.mjs
       - name: Check the website
         id: site
