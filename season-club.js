@@ -173,11 +173,30 @@ function drawDraftInfo(){
   const box=document.createElement('details');box.className='club-round';box.open=r.round===d.settled;
   const head=document.createElement('summary');head.textContent='Runde '+r.round+' · ausgelost am '+berlinDate(r.lockedAt,{day:'numeric',month:'short'})+' · Reihenfolge: '+r.order.join(' → ');
   const list=document.createElement('ol');
-  for(const pick of r.picks){const li=document.createElement('li');li.textContent=pick.person+': '+label(entries.find(e=>e.id===pick.id))+(pick.extra?' (nachgeholt)':'');list.append(li);}
+  for(const pick of r.picks){const li=document.createElement('li');li.textContent=pick.person+': '+label(entries.find(e=>e.id===pick.id))+(pick.granted?' (nachgetragen)':pick.extra?' (nachgeholt)':'');list.append(li);}
   if(!r.picks.length){const li=document.createElement('li');li.textContent='Keine Picks in dieser Runde.';list.append(li);}
   box.append(head,list);rounds.append(box);
  }
 }
+// "Pick nachtragen": only the owner (confirmed), once a round is settled; the helper checks it again
+function drawDraftGrant(){
+ const box=$('draftGrantBox'),d=draft;
+ box.hidden=!(d?.owner&&person===d.owner&&Identity.canAct(person)&&clubConnected&&d.rounds?.length);
+ if(box.hidden)return;
+ const fill=(id,options)=>{const sel=$(id),keep=sel.value;sel.replaceChildren(...options.map(([v,t])=>new Option(t,String(v))));if(keep&&options.some(([v])=>String(v)===keep))sel.value=keep;};
+ fill('draftGrantTo',[...$('clubPerson').options].map(o=>[o.value,o.textContent]).filter(([v])=>v));
+ fill('draftGrantAnime',entries.map(e=>[e.id,label(e)]));
+ fill('draftGrantRound',d.rounds.map(r=>[r.round,String(r.round)]));
+}
+$('draftGrant').onsubmit=async event=>{
+ event.preventDefault();
+ const to=$('draftGrantTo').value,id=Number($('draftGrantAnime').value),round=Number($('draftGrantRound').value);
+ try{
+  draft=await request('draft',{action:'grant',to,id,round});
+  status('Nachgetragen: '+label(entries.find(e=>e.id===id))+' für '+to+' in Runde '+round+'.');
+ }catch(error){status('Nicht nachgetragen: '+error.message);}
+ finally{drawDraft();}
+};
 function drawDraft(){
  const key=selectedSeason(),ownerKey=key+':'+person;
  if(draftSelectionOwner!==ownerKey||!draftDirty){
@@ -192,7 +211,7 @@ function drawDraft(){
  const gone=selected.filter(id=>!mine.has(id)&&draftOwners(id)>=max);
  selected=selected.filter(id=>entries.some(e=>e.id===id)&&!excludedSequels.has(id)&&!mine.has(id)&&draftOwners(id)<max);
  draftTakenNote=gone.map(id=>label(entries.find(e=>e.id===id))).join(', ');
- drawDraftInfo();drawDraftStandings();
+ drawDraftInfo();drawDraftStandings();drawDraftGrant();
  const open=!!draft?.open,can=open&&!!person&&Identity.canAct(person)&&clubConnected;
  // your ranked list
  const listNode=$('draftList');listNode.replaceChildren();

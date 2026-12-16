@@ -126,6 +126,21 @@ test('draft: a pick granted by hand joins the team once a round is settled, even
  assert.deepEqual(two.teams.Marvin,[11],'granted once');
  assert.equal(two.rounds[1].picks.some(x=>x.granted),false,'it stays in round 1');
 });
+test('draft: Ryo adds a pick by hand to a settled round, past two teams; nobody else can',async()=>{
+ const e=env('2026-12-02T12:00:00Z');
+ for(const who of ['Terra','Ryo'])assert.equal((await call(e,'draft',{list:[11]},who)).status,200);
+ const grant=(by,body)=>call(e,'draft',{action:'grant',...body},by);
+ assert.equal((await grant('Ryo',{to:'Marvin',id:11,round:1})).status,409,'round 1 not settled yet');
+ e.TEST_NOW=lock(1)+60000;
+ assert.equal((await grant('Terra',{to:'Marvin',id:11,round:1})).status,403);
+ assert.equal((await grant('Ryo',{to:'Marvin',id:999,round:1})).status,400);
+ const ok=await grant('Ryo',{to:'Marvin',id:11,round:1});
+ assert.equal(ok.status,200);
+ assert.deepEqual(ok.body.teams.Marvin,[11]);assert.equal(ok.body.owners[11],3);
+ assert.ok(ok.body.rounds[0].picks.some(x=>x.person==='Marvin'&&x.granted));
+ assert.equal((await grant('Ryo',{to:'Marvin',id:11,round:1})).status,409,'only once');
+ assert.equal((await call(e,'draft')).body.owner,'Ryo');
+});
 test('draft: closed after the last lock; sequels, leftovers and unknown anime are refused',async()=>{
  const e=env('2026-12-02T12:00:00Z');
  assert.equal((await call(e,'draft',{list:[44]})).status,400,'confirmed sequel');
