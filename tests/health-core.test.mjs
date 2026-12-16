@@ -121,7 +121,7 @@ test('next season Guckplan tab: checked from mid-December, ok once the nightly c
   assert.equal(HealthCore.planState(null, Date.parse('2026-12-03T12:00:00Z')).level, 'ok');
   const missing = HealthCore.planState({ plan: null }, late);
   assert.equal(missing.level, 'warn');
-  assert.match(missing.why, /Guckplan Winter 2027/);
+  assert.match(missing.fix, /Guckplan Winter 2027/);
   assert.equal(HealthCore.planState({ plan: { source: 'list', tab: 'Liste Winter 2027' } }, late).level, 'warn', 'the vote list alone is not the plan');
   assert.equal(HealthCore.planState({ plan: { source: 'plan', tab: 'Guckplan Winter 2027' } }, late).level, 'ok');
 });
@@ -142,7 +142,7 @@ test('bot update: warns when the bot PC has not fetched the release two hours af
   assert.equal(HealthCore.botState(release(0, 1), now).level, 'ok');
   const stuck = HealthCore.botState(release(0, 5), now);
   assert.equal(stuck.level, 'warn');
-  assert.match(stuck.why, /auto-update\.sh/);
+  assert.match(stuck.fix, /auto-update\.sh/);
   assert.equal(HealthCore.botState(null, now).level, 'ok', 'an unreadable release is no alarm');
 });
 
@@ -152,4 +152,27 @@ test('a deploy job: never overdue, only a failure counts', () => {
   assert.equal(HealthCore.jobState(deploy, [run(24 * 90, 'success')], NOW).level, 'ok', 'months without a change');
   assert.equal(HealthCore.jobState(deploy, [], NOW).level, 'ok');
   assert.equal(HealthCore.jobState(deploy, [run(2, 'failure'), run(24 * 90, 'success')], NOW).level, 'error');
+});
+
+test('PC run: last report from the votes helper, next due date, a stop warns with the fix', () => {
+  const now = Date.parse('2026-12-16T09:00:00Z'), gen = '2026-12-15T11:38:22Z';
+  const none = HealthCore.pcRunState(null, gen, now);
+  assert.equal(none.level, 'ok');
+  assert.match(none.text, /noch kein Bericht vom PC · nächster Lauf ab Mo\.?, 21\.12\./);
+  const skipped = HealthCore.pcRunState({ at: '2026-12-16T04:01:00Z', status: 'skipped', note: 'Daten 0,7 Tage alt' }, gen, now);
+  assert.match(skipped.text, /^zuletzt vor 5 Std\.: übersprungen \(Daten 0,7 Tage alt\)/);
+  const stopped = HealthCore.pcRunState({ at: '2026-12-16T04:20:00Z', status: 'stopped', note: 'publish.mjs brach ab (exit 1)' }, gen, now);
+  assert.equal(stopped.level, 'warn');
+  assert.match(stopped.fix, /weekly-run\.mjs --force/);
+  assert.match(HealthCore.pcRunState({ at: '2026-12-10T04:00:00Z', status: 'done' }, '2026-12-10T04:30:00Z', now).text, /seitdem kein Bericht \(PC aus\?\) · nächster Lauf: fällig/);
+});
+
+test('every warning that needs a person says how to fix it', () => {
+  const now = Date.parse('2026-12-21T12:00:00Z');
+  for (const entry of HealthCore.DATA) {
+    const s = HealthCore.dataState(entry, null, now);
+    if (s.level !== 'ok') assert.ok(s.fix, entry.id);
+  }
+  assert.ok(HealthCore.planState({ plan: null }, now).fix);
+  assert.ok(HealthCore.helperState(HealthCore.HELPERS[0], 'error').fix);
 });

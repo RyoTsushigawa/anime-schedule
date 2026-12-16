@@ -58,9 +58,15 @@ async function probe(url, options = {}, judge = res => res.ok) {
   }
 }
 // "reach": any answer counts (those helpers have no status address; no-cors only says whether they answer)
+// the votes helper's /health also carries the PC run's last report (HealthCore.pcRunState)
+let votesPcRun = null;
 const probeHelper = helper =>
   helper.how === 'health'
-    ? probe(helper.url, {}, async res => res.ok && (await res.json().catch(() => ({}))).ok)
+    ? probe(helper.url, {}, async res => {
+        const body = await res.json().catch(() => ({}));
+        if (helper.id === 'helper:votes') votesPcRun = body.pcRun || null;
+        return res.ok && body.ok;
+      })
     : probe(helper.url, { mode: 'no-cors' }, () => true);
 async function siteHelperResult(helper) {
   const r = await probeHelper(helper);
@@ -181,6 +187,7 @@ async function checkSiteHealth() {
       items: [
         ...data,
         HealthCore.planState(chronicle, now, trailer),
+        HealthCore.pcRunState(votesPcRun, byFile.get('streams-de.json')?.generated, now),
         ...jobs,
         ...helpers,
         HealthCore.botState(release, now)
@@ -244,6 +251,7 @@ function siteHealthRow(i) {
   return (
     `<li class="health-item is-${i.level}"><span class="health-icon" aria-hidden="true">${icon}</span><span class="health-text"><b>${esc(i.name)}</b>` +
     `<span>${esc(i.text)}</span>${i.level !== 'ok' && (i.why || i.what) ? `<small>${esc(i.why || 'Betrifft: ' + i.what)}</small>` : ''}` +
+    `${i.level !== 'ok' && i.fix ? `<small>So behebst du es: ${esc(i.fix)}</small>` : ''}` +
     `${i.restart && !movesKey && i.level !== 'ok' ? '<small>Neu starten kann, wer den Bearbeitungszugang hat.</small>' : ''}</span>` +
     (actions ? `<span class="health-actions">${actions}</span>` : '') +
     '</li>'

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../workers/season-votes/index.js';
 import './votes-identity-stub.mjs';
+import {bindLedger} from './wallet-ledger-stub.mjs';
 // Gutschriften: only Ryo gives Taler with a message, now or on a date (yearly too); the daily timer pays dated ones
 const origin='https://ryotsushigawa.github.io';
 function env(now){
@@ -56,4 +57,27 @@ test('a planned gift can be edited in place: same id, new values, yearly kept or
  assert.equal((await gift(e,{id,to:'Mia',amount:30,text:'x'})).status,400,'no date');
  assert.equal((await gift(e,{id:'gone',to:'Mia',amount:30,text:'x',on:'2027-03-05'})).status,404);
  assert.equal((await gift(e,{id,to:'Mia',amount:30,text:'x',on:'2027-03-05'})).body.gifts[0].yearly,undefined,'yearly unticked');
+});
+
+test('through the ledger: planned gifts saved to KV earlier come back; the Börse sees what the form wrote', async()=>{
+ const e=env('2026-12-16T09:00:00Z');
+ const old=[{id:'a0ac7a85-2',to:'*',amount:150,text:'Frohe Weihnachten',on:'2026-12-24',yearly:true}];
+ e.data.set('gifts',JSON.stringify(old));
+ const ledger=bindLedger(e);
+ const stocks=async()=>{const r=await worker.fetch(new Request('https://votes.test/stocks?season=Winter%202027&person=Ryo',{headers:{Origin:origin,'X-AniList-Token':'tok-RyoTsushigawa'}}),e);return r.json();};
+ assert.deepEqual((await stocks()).gifts,old,'the KV copy is read');
+ const added=await gift(e,{to:'Mia',amount:20,text:'Alles Gute',on:'2027-01-23',yearly:true});
+ assert.equal(added.body.gifts.length,2);
+ assert.ok(ledger.records.has('gifts'),'written to the ledger, not KV');
+ assert.deepEqual((await stocks()).gifts.map(g=>g.text),['Frohe Weihnachten','Alles Gute']);
+});
+
+test('yearly from today: paid now and planned for next year; paid ones are kept for the owner', async()=>{
+ const e=env('2026-12-07T15:00:00Z');
+ const r=await gift(e,{to:'Terra',amount:30,text:'Alles Gute zum Geburtstag',on:'2026-12-07',yearly:true});
+ assert.deepEqual(r.body.paid,['Terra']);
+ assert.deepEqual(r.body.gifts.map(g=>[g.on,g.yearly]),[['2027-12-07',true]]);
+ assert.deepEqual(r.body.giftsPaid,[{day:'2026-12-07',to:'Terra',amount:30,text:'Alles Gute zum Geburtstag',people:1}]);
+ await gift(e,{to:'Terra',amount:5,text:'Danke'});
+ assert.deepEqual((await gift(e,{action:'delete',id:'none'})).body.giftsPaid.map(g=>g.text),['Danke','Alles Gute zum Geburtstag'],'newest first');
 });

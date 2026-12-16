@@ -240,6 +240,8 @@ month, when more than half of the next season's shows in `seasons.json` were las
 (`providersDue` in `tools/season-window.mjs`), so it stays weekly and any day the PC is on makes up a missed week; `--force` runs regardless. A run first takes `build-streams.mjs`, the tools it loads
 and `weekly-run.mjs` itself from GitHub (a file GitHub doesn't answer for keeps the PC's copy), then runs
 `build-streams.mjs`, the checks and `publish.mjs`. The output is in `tools/last-run.log`.
+Each run, a skipped one too, reports how it went to the votes helper (`POST /pc-run` with the site's GitHub key from
+`tools/github-token.txt`, one KV write a day); Mehr › Wartung shows it as "PC-Lauf (Deutschland)" with the next due date.
 It reads where the upcoming season's shows stream (the `wo` column of `seasons.json`) every 28 days, and in
 every weekly run from the 15th of a season's last month (mid December for winter, mid March, mid June, mid September),
 when Crunchyroll and the others announce their lineups. Wartung › Zustand warns when that weekly check is more than
