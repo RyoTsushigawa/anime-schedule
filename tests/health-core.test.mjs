@@ -176,3 +176,20 @@ test('every warning that needs a person says how to fix it', () => {
   assert.ok(HealthCore.planState({ plan: null }, now).fix);
   assert.ok(HealthCore.helperState(HealthCore.HELPERS[0], 'error').fix);
 });
+
+test('Season-Start: only in the last month before a season; the Trailer watch as its first step', () => {
+  const at = s => Date.parse(s);
+  assert.equal(HealthCore.seasonStart(at('2026-11-30T12:00:00Z')), null);
+  assert.deepEqual(HealthCore.seasonStart(at('2026-12-16T12:00:00Z')), { name: 'Winter 2027', month: 'Januar' });
+  assert.deepEqual(HealthCore.seasonStart(at('2027-03-02T12:00:00Z')), { name: 'Frühling 2027', month: 'April' });
+  assert.equal(HealthCore.seasonStart(at('2027-09-20T12:00:00Z')).month, 'Oktober');
+  const trailer = { season: 'Winter 2027', day: '2026-12-20', time: '16:00' };
+  const before = HealthCore.trailerState(trailer, at('2026-12-16T12:00:00Z'));
+  assert.equal(before.pending, true);
+  assert.match(before.text, /20\.12\., 16:00 \(in 4 Tagen\)/);
+  assert.match(HealthCore.trailerState(trailer, at('2026-12-19T22:00:00Z')).text, /\(morgen\)/);
+  const after = HealthCore.trailerState(trailer, at('2026-12-21T09:00:00Z'));
+  assert.deepEqual([after.pending, after.text.startsWith('war am ')], [undefined, true]);
+  assert.equal(HealthCore.trailerState({ season: 'Herbst 2026', day: '2026-09-20' }, at('2026-12-16T12:00:00Z')).text, 'noch kein Termin');
+  assert.equal(HealthCore.planState(null, at('2026-12-16T12:00:00Z'), trailer).pending, true, 'waiting, not done');
+});

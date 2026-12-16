@@ -1606,6 +1606,102 @@ async function loadStartingSoon() {
   });
   return { name, shows };
 }
+// A new season's Guckplan: once per season, offer to put the person's Ja and Allein shows that are not on their
+// list yet onto it as "Geplant" (AniList or MyAnimeList). From a month before the start to two weeks after it.
+let planOffer = null;
+async function loadPlanOffer() {
+  const person = accountPerson();
+  if (!person) return null;
+  const now = Date.now();
+  for (const key of new Set([HealthCore.nextSeasonKey(now), HealthCore.nextSeasonKey(now - 92 * 864e5)])) {
+    if (stash.get('planOffer:' + key)) continue;
+    const season = await fetch(`chronicle/${key}.json`, { cache: 'no-cache' })
+      .then(r => (r.ok ? r.json() : null))
+      .catch(() => null);
+    const start = Date.parse(season?.start || '');
+    if (season?.plan?.source !== 'plan' || !(start - now < 31 * 864e5 && now - start < 14 * 864e5)) continue;
+    const col = season.plan.people.indexOf(person);
+    if (col < 0) return null;
+    const catalog = await fetch('seasons.json', { cache: 'no-cache' })
+      .then(r => r.json())
+      .catch(() => ({}));
+    const malIds = new Map(
+      (catalog.seasons?.[key] || []).flatMap(e => {
+        const id = Number(String(e.mal || '').match(/anime\/(\d+)/)?.[1]);
+        return id ? [e.romaji, e.english].filter(Boolean).map(t => [norm(t), id]) : [];
+      })
+    );
+    const wanted = [
+      ...new Set(
+        season.plan.shows
+          .filter(s => ['yes', 'alone'].includes(s.m?.[col]))
+          .map(s => malIds.get(norm(s.title)) || malIds.get(norm(s.alt || '')))
+          .filter(Boolean)
+      )
+    ];
+    if (!wanted.length) return null;
+    let missing;
+    if (auth.provider === 'mal') {
+      const listed = new Set((await MAL.list(auth)).entries.map(e => e.media.idMal));
+      missing = wanted.filter(id => !listed.has(id)).map(id => -id);
+    } else {
+      const found = [];
+      for (let i = 0; i < wanted.length; i += 50)
+        found.push(
+          ...(
+            await anilistAsMe(
+              'query ($ids: [Int]) { Page(perPage: 50) { media(idMal_in: $ids, type: ANIME) { id mediaListEntry { status } } } }',
+              { ids: wanted.slice(i, i + 50) }
+            )
+          ).Page.media
+        );
+      missing = found.filter(m => !m.mediaListEntry).map(m => m.id);
+    }
+    return missing.length ? { key, account: auth, missing } : null;
+  }
+  return null;
+}
+async function drawPlanOffer() {
+  if (view !== 'week' || !auth?.token) return;
+  if (planOffer?.account !== auth) planOffer = { account: auth, data: loadPlanOffer().catch(() => null) };
+  const data = await planOffer.data;
+  if (!data || data.account !== auth || stash.get('planOffer:' + data.key) || view !== 'week' || $('planOffer')) return;
+  const n = data.missing.length;
+  $('list').insertAdjacentHTML(
+    'afterbegin',
+    `<div class="notice" id="planOffer">Neue Season: ${n} ${n === 1 ? 'Serie' : 'Serien'} aus deinem Guckplan ${n === 1 ? 'steht' : 'stehen'} noch nicht auf deiner ${auth.provider === 'mal' ? 'MyAnimeList' : 'AniList'}. <button type="button" class="pill" data-plan-offer="save">Als „Geplant“ eintragen</button><button type="button" class="pill" data-plan-offer="later">Nicht jetzt</button></div>`
+  );
+}
+document.addEventListener('click', async e => {
+  const button = e.target.closest('[data-plan-offer]');
+  const data = button && (await planOffer?.data);
+  if (!data) return;
+  const done = () => {
+    stash.set('planOffer:' + data.key, '1');
+    $('planOffer')?.remove();
+  };
+  if (button.dataset.planOffer === 'later') return done();
+  for (const b of $('planOffer').querySelectorAll('button')) b.disabled = true;
+  let saved = 0;
+  try {
+    for (const id of data.missing) {
+      if (data.account.provider === 'mal') await MAL.save(data.account, id, { status: 'PLANNING' });
+      else
+        await anilistAsMe(
+          'mutation ($id: Int) { SaveMediaListEntry(mediaId: $id, status: PLANNING) { id } }',
+          { id },
+          data.account
+        );
+      saved++;
+    }
+    done();
+    notice(`${saved} ${saved === 1 ? 'Serie' : 'Serien'} als „Geplant“ eingetragen.`);
+  } catch (err) {
+    data.missing = data.missing.slice(saved);
+    for (const b of $('planOffer')?.querySelectorAll('button') || []) b.disabled = false;
+    notice(failText(err, saved ? `${saved} eingetragen, dann ging es nicht weiter` : 'Nicht eingetragen'));
+  }
+});
 async function drawStartingSoon(start) {
   document.getElementById('startingSoon')?.remove();
   if (view !== 'week') return;
@@ -3265,6 +3361,7 @@ function render(
   document.body.style.removeProperty('--time-width');
   updateWeekMarkup(html, keepDays);
   drawStartingSoon(start);
+  drawPlanOffer();
   tick();
   const times = [...document.querySelectorAll('.time')];
   document.body.style.setProperty('--time-width', Math.max(0, ...times.map(t => t.scrollWidth)) + 'px');
