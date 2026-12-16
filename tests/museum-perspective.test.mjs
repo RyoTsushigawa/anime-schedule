@@ -33,7 +33,7 @@ test('finished plans only: no season list, no running season; list seasons keep 
  assert.deepEqual(seasons.map(s=>s.title),['Herbst 2023','Herbst 2025']);
  assert.deepEqual(seasons[0].shows.map(s=>[s.title,s.people]),[['Voted',['B']]]);
  assert.equal(seasons[0].legacy,true);assert.deepEqual(seasons[0].notes,['kein eigener Guckplan']);
- assert.deepEqual(seasons[1].shows[0],{title:'Kept',english:'Kept EN',day:'Mi.',time:'19:00',dropped:false,people:['A','B']});
+ assert.deepEqual(seasons[1].shows[0],{title:'Kept',english:'Kept EN',day:'Mi.',weekday:'mi',start:'',time:'19:00',dropped:false,people:['A','B']});
  assert.equal(seasons[1].shows[1].dropped,true);assert.deepEqual(seasons[1].shows[1].people,['A']);
  assert.equal(seasons[1].gid,'7');
 });
@@ -58,4 +58,17 @@ test('plan history: one line per change, long lists folded, slot changes readabl
  assert.deepEqual(lines,[{text:'2 Anime gedroppt',more:['A EN','B']},{text:'C wieder im Plan',more:null},{text:'D: Mi. 19:00 → Do. 20:00'},{text:'MaRyo · F: Ja → Vielleicht'},{text:'Maria inaktiv'}]);
  const many=changeLines({entries:[1,2,3,4].map(i=>({title:'T',person:'P'+i,from:'',to:'Ja'}))},t=>t);
  assert.equal(many[0].text,'4 Einträge geändert');assert.equal(many[0].more[0],'P1 · T: leer → Ja');
+});
+
+test('Zeitmaschine: the same weekday 52 weeks back, from that season, shows with people only, by time',()=>{
+ const zs=source.indexOf('const DAY_KEYS='),ze=source.indexOf('function renderTimeMachine',zs);
+ const tab={start:Date.UTC(2025,9,1),shows:[
+  {title:'Late',weekday:'mi',time:'21:00',people:['A']},{title:'Early',weekday:'mi',time:'19:00',people:['B']},
+  {title:'Empty',weekday:'mi',time:'20:00',people:[]},{title:'Other day',weekday:'do',time:'19:00',people:['A']},
+  {title:'Starts later',weekday:'mi',time:'20:30',start:'2026-01-07',people:['A']}]};
+ const {timeMachineDay}=new Function('archive','const norm=s=>s.toLowerCase(); let perspective="";'+source.slice(source.indexOf('function perspectiveShows('),source.indexOf('function museumStats()'))+source.slice(zs,ze)+'return {timeMachineDay};')([tab]);
+ const day=timeMachineDay(1,new Date(2026,11,16));
+ assert.equal(day.date.toISOString().slice(0,10),'2025-12-17');
+ assert.deepEqual(day.shows.map(s=>s.title),['Early','Late']);
+ assert.equal(timeMachineDay(2,new Date(2026,11,16)),null);
 });

@@ -568,6 +568,16 @@ Dateien der Seite ändern darf: einen Fine-grained Token für <b>anime-schedule<
 <div class="dlg-row dlg-foot"><button type="button" id="linkReportSend" class="pill primary">Melden</button><button value="cancel" class="pill">Abbrechen</button></div>
 </form>
 </dialog>
+<dialog id="awardsNoteDlg" class="dlg notes-dlg awards-note-dlg" aria-labelledby="awardsNoteTitle">
+<form method="dialog">
+<b id="awardsNoteTitle">Für die Awards merken</b>
+<p class="muted sync-intro">Steht zum Ende der Season <span id="awardsNoteSeason"></span> über deinem Stimmzettel. Nur in diesem Browser.</p>
+<p><label>Serie <select id="awardsNoteShow" class="pill"></select></label></p>
+<p><label>Wofür (optional) <input id="awardsNoteText" class="pill" maxlength="120" placeholder="z. B. bester Kampf, tolles Ending"></label></p>
+<p id="awardsNoteStatus" class="muted" role="status"></p>
+<div class="dlg-row dlg-foot"><button type="button" id="awardsNoteSave" class="pill primary">Merken</button><button value="cancel" class="pill">Abbrechen</button></div>
+</form>
+</dialog>
 <dialog id="planDiagnosticDlg" class="dlg notes-dlg" aria-labelledby="planDiagnosticTitle">
 <form method="dialog">
 <b id="planDiagnosticTitle">Seriendaten prüfen</b>

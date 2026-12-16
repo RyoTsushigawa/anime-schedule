@@ -150,7 +150,10 @@ $('updateReload').onclick = () => {
   reloadPage();
 };
 // When the newest feature went live: set it with each new feature (the Patch-Notes show the time since)
-const LAST_FEATURE = { at: '2026-11-29T18:00:00Z', name: 'Eigene Awards, Season-Wetten & Taler-Update' };
+const LAST_FEATURE = {
+  at: '2026-12-16T22:00:00Z',
+  name: 'Awards-Merkzettel, Börsen-Kursbausteine & Museums-Zeitmaschine'
+};
 const PATCH_NOTES = [
   {
     id: '2026-12-14',
@@ -757,6 +760,35 @@ $('list').addEventListener('click', async event => {
   } catch {
     prompt('Zum Kopieren markieren:', text);
   }
+});
+// Awards-Merkzettel: a show or episode noted for the season's Awards (localStorage "awards-notes", this browser
+// only; awards.html lists them above the ballot). The season is the one the day belongs to.
+$('list').addEventListener('click', event => {
+  const button = event.target.closest('[data-awards-note]');
+  if (!button) return;
+  const { day, shows } = JSON.parse(button.dataset.awardsNote);
+  const [year, month] = day.split('-').map(Number);
+  const season = ['Winter', 'Frühling', 'Sommer', 'Herbst'][Math.floor((month - 1) / 3)] + ' ' + year;
+  $('awardsNoteShow').replaceChildren(...shows.map(([title, ep], i) => new Option(`${title} · Folge ${ep}`, i)));
+  $('awardsNoteText').value = '';
+  $('awardsNoteStatus').textContent = '';
+  $('awardsNoteSeason').textContent = season;
+  $('awardsNoteSave').onclick = () => {
+    const [title, ep] = shows[$('awardsNoteShow').selectedIndex];
+    let notes = [];
+    try {
+      notes = JSON.parse(localStorage.getItem('awards-notes')) || [];
+      if (!Array.isArray(notes)) notes = [];
+      notes.push({ season, title, ep, note: $('awardsNoteText').value.trim().slice(0, 120), at: Date.now() });
+      localStorage.setItem('awards-notes', JSON.stringify(notes.slice(-200)));
+    } catch {
+      $('awardsNoteStatus').textContent = 'Speichern ist in diesem Browser gerade nicht möglich.';
+      return;
+    }
+    $('awardsNoteDlg').close();
+    notice('Gemerkt: steht bei den Awards über dem Stimmzettel');
+  };
+  $('awardsNoteDlg').showModal();
 });
 // U45 Falschen Link melden: to the votes helper (workers/season-votes, POST /reports), for the repair queue
 $('list').addEventListener('click', event => {
