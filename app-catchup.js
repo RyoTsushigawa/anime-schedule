@@ -155,14 +155,15 @@ function catchupRows(entries, planShows, plan, person = soloPerson, personal = f
       list.push({ media: item.media, progress: myProgress.get(id) || 0, missing: !knownEntries.has(id) });
   for (const { progress, media: m, missing, updatedAt } of list) {
     let next = m.nextAiringEpisode;
+    const offset = streamsDe?.release?.[m.id]?.offset || 0;
     // a "next episode" that has aired since comes from saved data (a MAL list keeps AniList's in this browser):
-    // move it on with the LiveChart schedule, else a week per episode, so the aired one isn't hidden
+    // move it on with the LiveChart schedule (also the same episode, later: a break), else a week per episode
     if (next && next.airingAt <= now) {
       const live = streamsDe?.status?.[m.id]?.next,
         weeks = Math.floor((now - next.airingAt) / week) + 1;
       next =
-        live?.episode > next.episode && live.at > now
-          ? { episode: live.episode, airingAt: live.at }
+        live?.episode >= next.episode && live.at > now
+          ? { episode: live.episode, airingAt: live.at - offset }
           : {
               episode: Math.min(next.episode + weeks, (m.episodes || Infinity) + 1),
               airingAt: next.airingAt + weeks * week
@@ -172,19 +173,33 @@ function catchupRows(entries, planShows, plan, person = soloPerson, personal = f
     const mine = mySlots.find(([s]) => titleMatches([s.romaji, s.english], mediaTitles(m)));
     const alone = !mine && soloShows.find(s => titleMatches([s.romaji, s.english], mediaTitles(m)));
     const slot = mine?.[1] || show;
-    const offset = streamsDe?.release?.[m.id]?.offset || 0;
     const lag = lagOf(m.id);
     const releaseStatus = streamsDe?.status?.[m.id];
+    // LiveChart's dates are German release times under Japanese episode numbers (German episode + lag)
+    const known = [...(releaseStatus?.airings || []), ...(releaseStatus?.next ? [releaseStatus.next] : [])].filter(
+      airing => Number.isInteger(airing.episode) && Number.isFinite(airing.at)
+    );
+    const latest = known.reduce((a, b) => (b.episode > (a?.episode ?? -Infinity) ? b : a), null);
     const released = ep => {
-      const known = [...(releaseStatus?.airings || []), ...(releaseStatus?.next ? [releaseStatus.next] : [])].find(
-        airing => airing.episode === ep && Number.isFinite(airing.at)
-      );
-      if (known) return known.at;
-      return next ? next.airingAt - (next.episode - lag - ep) * week + offset : 0;
+      const date = known.find(airing => airing.episode === ep + lag);
+      if (date) return date.at;
+      if (next) return next.airingAt - (next.episode - lag - ep) * week + offset;
+      // no next date (finale, break): a week per episode from the latest one LiveChart knows
+      return latest ? latest.at + (ep + lag - latest.episode) * week : 0;
     };
-    let out = next ? next.episode - lag - 1 : m.status === 'FINISHED' ? m.episodes : 0;
-    // a finished show's last episodes wait for their watch slot too (the finale has no next episode to count back from)
-    while ((next || m.status === 'FINISHED') && out > progress) {
+    // without a next date: a finished show up to its last episode, one still running (AniList says FINISHED
+    // only days after the finale) or on a break up to the latest episode out in Germany
+    const outInGermany = Math.max(0, ...known.filter(airing => airing.at <= now).map(airing => airing.episode - lag));
+    let out = next
+      ? next.episode - lag - 1
+      : m.status === 'FINISHED'
+        ? m.episodes
+        : m.episodes > 0
+          ? Math.min(outInGermany, m.episodes)
+          : outInGermany;
+    // aired episodes wait for their watch slot; after the Japanese finale a show behind Japan still waits for
+    // its German release dates
+    while (out > progress) {
       const key = m.id + ':' + out,
         aired = released(out);
       const due =
@@ -258,10 +273,10 @@ function catchupSeasonGroups(rows) {
     const next = row.m.nextAiringEpisode;
     const releaseStatus = streamsDe?.status?.[row.m.id];
     const offset = streamsDe?.release?.[row.m.id]?.offset || 0;
-    const lag = next ? lagOf(row.m.id) : 0;
+    const lag = lagOf(row.m.id);
     const at = ep => {
       const known = [...(releaseStatus?.airings || []), ...(releaseStatus?.next ? [releaseStatus.next] : [])].find(
-        airing => airing.episode === ep && Number.isFinite(airing.at)
+        airing => airing.episode === ep + lag && Number.isFinite(airing.at)
       );
       if (known) return known.at;
       return next ? next.airingAt - (next.episode - lag - ep) * 7 * 86400 + offset : 0;
