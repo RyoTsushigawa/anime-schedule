@@ -15,11 +15,11 @@
 .preview-hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 18px; margin: 2px 0 20px; }
 .preview-hero > div:first-child { min-width: 0; flex: 1 1 340px; }
 .preview-kicker { display: block; color: var(--accent); text-transform: uppercase; letter-spacing: .15em; font-weight: 700; font-size: 11px; margin-bottom: 6px; }
-.preview-hero h1 { font-size: clamp(28px,4vw,46px); letter-spacing: -.04em; line-height: 1.08; margin: 0 0 7px; }
+.preview-hero h2 { font-size: clamp(28px,4vw,46px); letter-spacing: -.04em; line-height: 1.08; margin: 0 0 7px; }
 .preview-hero p { max-width: 570px; margin: 0; color: var(--muted); font-size: 13px; }
 .preview-actions { display: flex; gap: 9px; align-items: end; flex-wrap: wrap; justify-content: flex-end; }
 .preview-actions label { font-size: 12px; color: var(--muted); font-weight: 600; display: grid; gap: 5px; }
-.preview-actions select, .preview-toolbar input, .preview-toolbar select, .preview-member select { min-height: 40px; max-width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; }
+.preview-actions select, .preview-toolbar input, .preview-toolbar select, .preview-member select { min-height: 40px; max-width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; }
 .preview-actions select { min-width: 158px; }
 .preview-actions a, .preview-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; background: var(--card); border: 1px solid var(--line); color: var(--text); text-decoration: none; white-space: nowrap; }
 .preview-actions a:hover, .preview-actions button:hover:not(:disabled) { border-color: var(--accent); }
@@ -28,7 +28,7 @@
 .preview-actions button:disabled { opacity: .6; cursor: default; }
 
 /* Status, overview */
-.preview-status { margin: 0 0 16px; border: 1px solid var(--line); background: color-mix(in srgb,var(--card) 80%,transparent); border-radius: 9px; padding: 9px 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.preview-status { margin: 0 0 16px; border: 1px solid var(--line); background: color-mix(in srgb,var(--card) 80%,transparent); border-radius: 8px; padding: 9px 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .preview-status:empty { display: none; }
 
 /* Group access */
@@ -44,7 +44,7 @@
 .preview-toolbar input, .preview-toolbar select { width: 100%; }
 .preview-toolbar > button { order: 4; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 7px 13px; }
 .preview-toolbar > button svg { flex: none; }
-.preview-overview { margin: 0 0 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.preview-overview { margin: 0 0 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 .preview-overview summary { cursor: pointer; font-size: 14px; font-weight: 700; }
 .preview-overview summary span { font-weight: 400; color: var(--muted); }
 /* one line per person: name, Dabei, a bar of the answers (the counts on hover) */
@@ -64,10 +64,10 @@
 
 /* Anime cards */
 .preview-list { display: grid; gap: 8px; }
-.preview-item { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; align-items: center; gap: 13px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 13px; background: var(--card); min-width: 0; }
+.preview-item { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; align-items: center; gap: 13px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); min-width: 0; }
 .preview-item:hover { border-color: color-mix(in srgb,var(--accent) 27%,var(--line)); }
 .preview-item > div:nth-child(2) { min-width: 0; }
-.preview-order { height: 36px; width: 36px; display: grid; place-items: center; background: var(--bg); border-radius: 9px; font-size: 12px; font-weight: 750; color: var(--muted); font-variant-numeric: tabular-nums; }
+.preview-order { height: 36px; width: 36px; display: grid; place-items: center; background: var(--bg); border-radius: 8px; font-size: 12px; font-weight: 750; color: var(--muted); font-variant-numeric: tabular-nums; }
 .preview-item h2 { line-height: 1.3; font-size: 17px; font-weight: 750; letter-spacing: -.015em; overflow-wrap: anywhere; margin: 0; }
 .preview-title-link { color: var(--text); text-decoration: none; text-underline-offset: 3px; }
 .preview-title-link:hover { color: var(--accent); text-decoration: underline; }
@@ -91,7 +91,7 @@
  .preview-item h2 { font-size: 16px; }
 }
 @media (max-width: 480px) {
- .preview-hero h1 { font-size: 28px; }
+ .preview-hero h2 { font-size: 28px; }
  .preview-actions { width: 100%; }
  .preview-actions label { flex: 1 1 100%; }
  .preview-actions a { flex: 1 1 100%; }
@@ -110,7 +110,7 @@
 .preview-none { display: block; margin-bottom: 1px; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 
 /* voting: one line on top, small buttons on each card */
-.preview-member { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); font-size: 13px; border-left-width: 1px; justify-content: flex-start; margin-bottom: 12px; }
+.preview-member { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 13px; border-left-width: 1px; justify-content: flex-start; margin-bottom: 12px; }
 .preview-member:empty, #previewVotingInfo:empty { display: none; }
 .preview-member > #previewPersonLabel select { min-height: 34px; padding: 4px 10px; }
 .preview-side { display: flex; align-items: center; gap: 10px; justify-self: end; white-space: nowrap; }
@@ -122,8 +122,8 @@
 .preview-vote button.on { background: var(--accent); color: var(--accent-text,#111); }  /* no bold: the width stays the same */
 .preview-more { position: relative; display: flex; }
 .preview-more-menu[hidden] { display: none !important; }
-.preview-more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; display: grid; gap: 2px; min-width: 170px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); box-shadow: 0 8px 24px rgba(0,0,0,.3); }
-.preview-more-menu button { justify-content: flex-start; border-radius: 7px; }
+.preview-more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; display: grid; gap: 2px; min-width: 170px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+.preview-more-menu button { justify-content: flex-start; border-radius: 8px; }
 
 /* one slim toolbar: voting name + progress on the left, search, my-votes filter and refresh on the right */
 .preview-toolbar { align-items: center; gap: 8px; padding: 7px 8px; border-radius: 12px; }
@@ -184,7 +184,7 @@
 .preview-troddl .troddl-score { display: inline-grid; place-items: center; min-width: 26px; height: 20px; padding: 0 4px; border-radius: 5px; font-size: 11px; font-weight: 800; color: #fff; }
 .preview-troddl .troddl-score.tbd { font-size: 10px; }
 /* season start check: shows with enough "Ja" but no day/time in the Guckplan yet */
-.preview-slots { margin: 0 0 12px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 11px; background: var(--card); font-size: 13px; line-height: 1.5; }
+.preview-slots { margin: 0 0 12px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 12px; background: var(--card); font-size: 13px; line-height: 1.5; }
 .preview-slots[hidden] { display: none; }
 .preview-slots small { color: var(--muted); }
 /* phones: the search takes the row, ↻ stays a small round button next to it (two older rules made it full width) */
@@ -208,4 +208,6 @@
 .preview-actions button[data-readonly]:hover { border-color: var(--line); }
 .preview-watch-form { flex-basis: 100%; display: flex; gap: 9px; align-items: end; justify-content: flex-end; flex-wrap: wrap; }
 .preview-watch-form[hidden] { display: none; }
-.preview-watch-form input { min-height: 40px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; font: inherit; }
+.preview-watch-form input { min-height: 40px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; font: inherit; }
+.preview-hero h2:empty { display: none; }
+.preview-hero h2:empty { display: none; }

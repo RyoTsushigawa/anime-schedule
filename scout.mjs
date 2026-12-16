@@ -378,5 +378,5 @@ if (await allowed()) {
 } else {
   const box = $('scoutLocked');
   box.hidden = false;
-  box.append('Diese Seite ist nur für Rei und Ryo. ', el('a', { href: './', textContent: 'Auf der Hauptseite mit AniList oder MyAnimeList anmelden' }), ', dann hier neu laden.');
+  box.append('Nicht angemeldet: Gegner-Scout ist nur für Rei und Ryo. ', el('a', { href: './', textContent: 'Auf der Hauptseite AniList oder MyAnimeList verbinden' }), ', dann diese Seite neu laden.');
 }

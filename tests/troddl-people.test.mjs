@@ -12,5 +12,5 @@ test('Troddl offers the Guckplan people too, and may load the Guckplan', () => {
   for (const host of ['https://docs.google.com', 'https://sheets.googleapis.com']) assert.ok(csp.includes(host), host);
 });
 test('the Adventskalender headline wraps instead of being cut off on phones', () => {
-  assert.match(read('advent.css'), /\.advent-hero h1 \{[^}]*white-space:normal;overflow:visible;/);
+  assert.match(read('advent.css'), /\.advent-hero h2 \{[^}]*white-space:normal;overflow:visible;/);
 });

@@ -26,10 +26,16 @@ async function open(storage) {
 test('the pin counts the active notes; opening shows them, Ryo (the owner) may delete both', async () => {
   const { p } = await open({ anilistAccounts: JSON.stringify([{ provider: 'anilist', name: 'RyoTsushigawa', token: 'tok' }]) });
   try {
-    assert.equal(p.$('boardButton').querySelector('.header-board-badge').textContent, '2');
+    // Marius's note is new to this browser, Ryo's own is not
+    const badge = () => p.$('boardButton').querySelector('.header-board-badge');
+    assert.equal(badge().textContent, '1 neu');
+    assert.ok(!badge().classList.contains('read'));
     await p.click(p.$('boardButton'));
     for (let i = 0; i < 20 && !p.document.querySelector('.board-note'); i++) await settled();
     assert.ok(p.$('boardDlg').open);
+    // seen in the open dialog: the plain count, no longer coloured
+    assert.equal(badge().textContent, '2');
+    assert.ok(badge().classList.contains('read'));
     assert.deepEqual([...p.document.querySelectorAll('.board-note b')].map(b => b.textContent), ['Marius', 'Ryo']);
     assert.equal(p.document.querySelectorAll('.board-del').length, 2);
   } finally { p.close(); }
