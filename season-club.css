@@ -60,6 +60,7 @@
 .club-grant{display:flex;flex-wrap:wrap;gap:.5rem;align-items:end;margin:.5rem 0}
 .club-grant label{display:grid;gap:.2rem;font-size:12px}
 .club-grant select{max-width:22rem}
+.club-ungrant{min-height:0;padding:1px 8px;font-size:11px}
 .club-round{border:1px solid var(--line);border-radius:11px;background:var(--bg);padding:8px 12px;font-size:12px}
 .club-round summary{cursor:pointer;font-weight:650}
 .club-round ol{margin:7px 0 2px;padding-left:20px;line-height:1.6}

@@ -140,6 +140,14 @@ test('draft: Ryo adds a pick by hand to a settled round, past two teams; nobody 
  assert.ok(ok.body.rounds[0].picks.some(x=>x.person==='Marvin'&&x.granted));
  assert.equal((await grant('Ryo',{to:'Marvin',id:11,round:1})).status,409,'only once');
  assert.equal((await call(e,'draft')).body.owner,'Ryo');
+ // undo: only Ryo, only a pick added by hand
+ assert.equal((await grant('Terra',{action:'ungrant',to:'Marvin',id:11})).status,403);
+ assert.equal((await grant('Ryo',{action:'ungrant',to:'Terra',id:11})).status,404,'a drawn pick stays');
+ const off=await grant('Ryo',{action:'ungrant',to:'Marvin',id:11});
+ assert.equal(off.status,200);
+ assert.deepEqual(off.body.teams.Marvin,[]);assert.equal(off.body.owners[11],2);
+ assert.equal(off.body.rounds[0].picks.some(x=>x.granted),false);
+ assert.match((await call(e,'draft',null,'Terra',true)).body.mine.at,/^2026-12-02T12:00:00/,'when the list was saved');
 });
 test('draft: closed after the last lock; sequels, leftovers and unknown anime are refused',async()=>{
  const e=env('2026-12-02T12:00:00Z');

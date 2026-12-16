@@ -1901,7 +1901,7 @@ function draftPublic(season,now,state,me=''){
  const closed=!cal||settled>=cal.locks.length||now>=cal.firstStart;
  const owners={};for(const t of Object.values(state.teams))for(const id of t)owners[id]=(owners[id]||0)+1;
  const joined=Object.keys(state.entries).filter(p=>state.entries[p].list?.length).sort((a,b)=>a.localeCompare(b,'de'));
- const mine=me&&state.entries[me]?{list:state.entries[me].list,take:state.entries[me].take,allowed:cal?draftAllowed(state.teams,me,round):0}:null;
+ const mine=me&&state.entries[me]?{list:state.entries[me].list,take:state.entries[me].take,at:state.entries[me].at||null,allowed:cal?draftAllowed(state.teams,me,round):0}:null;
  return {kind:'draft',season,v:2,opens:cal?.opens??null,locks:cal?.locks||[],firstStart:cal?.firstStart??null,round,settled,
   open:!!cal&&now>=cal.opens&&!closed,locked:closed&&!!cal&&now>=cal.opens,teams:state.teams,owners,rounds:state.rounds,
   joined,teamSize:DRAFT_TEAM,maxOwners:DRAFT_MAX_OWNERS,owner:BOARD_OWNER,...(mine&&{mine}),updated:state.updated||null};
@@ -1911,7 +1911,7 @@ async function clubWrite(body,request,env,now){
  const kind=str(body.kind);
  if(!['jar','draft'].includes(kind))fail(400,'Unbekanntes Gruppenspiel.');
  const {season,start}=clubSeason(body.season);
- if(kind==='draft'&&body.action==='grant')return draftGrant(body,request,env,now,season);
+ if(kind==='draft'&&(body.action==='grant'||body.action==='ungrant'))return draftGrant(body,request,env,now,season);
  if(now>=start)fail(409,'Diese Season hat bereits begonnen. Beiträge sind gesperrt.');
  const person=await verifiedPerson(request,env,body.person);
  const catalog=await clubCatalog(env,season);
@@ -1950,6 +1950,16 @@ async function draftGrant(body,request,env,now,season){
  if(await verifiedPerson(request,env,body.person)!==BOARD_OWNER)fail(403,'Picks trägt nur '+BOARD_OWNER+' nach.');
  const to=str(body.to),id=Number(body.id),round=Number(body.round);
  if(!AWARD_NAME.test(to))fail(400,'Ungültiger Name.');
+ if(body.action==='ungrant'){
+  // only a pick added by hand comes off again (a drawn one stays)
+  const state=await draftLoad(env,season,now),r=state.rounds.find(x=>x.picks.some(p=>p.person===to&&p.id===id&&p.granted));
+  if(!r)fail(404,'Diesen nachgetragenen Pick gibt es nicht.');
+  r.picks=r.picks.filter(p=>!(p.person===to&&p.id===id&&p.granted));
+  state.teams[to]=(state.teams[to]||[]).filter(x=>x!==id);
+  state.updated=new Date(now).toISOString();
+  await awardsStore(env).put(clubKey('draft',season),JSON.stringify(state));
+  return draftPublic(season,now,state,BOARD_OWNER);
+ }
  if(!Number.isSafeInteger(id)||!(await clubCatalog(env,season)).has(id))fail(400,'Diesen Anime gibt es in dieser Season nicht.');
  const state=await draftLoad(env,season,now),r=state.rounds.find(x=>x.round===round);
  if(!r)fail(409,'Diese Runde ist noch nicht ausgelost.');

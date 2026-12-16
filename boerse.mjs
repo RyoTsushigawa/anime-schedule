@@ -441,7 +441,7 @@ function drawGifts() {
   const to = $('stockGiftTo'), keep = to.value;
   to.replaceChildren(new Option('Alle', '*'), ...people.map(p => new Option(p, p)));
   if (keep) to.value = keep;
-  $('stockGiftList').innerHTML = gifts.map(g => `<li><span>${day(g.on)}${g.yearly ? ' (jährlich)' : ''}: ${g.amount} Taler an ${g.to === '*' ? 'alle' : esc(g.to)}, „${esc(g.text)}“</span><button type="button" class="pill" data-edit="${esc(g.id)}">Bearbeiten</button><button type="button" class="pill" data-gift="${esc(g.id)}">Löschen</button></li>`).join('');
+  $('stockGiftList').innerHTML = gifts.map(g => `<li><span>${new Date(g.on + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' })}${g.yearly ? ' (jährlich)' : ''}: ${g.amount} Taler an ${g.to === '*' ? 'alle' : esc(g.to)}, „${esc(g.text)}“</span><button type="button" class="pill" data-edit="${esc(g.id)}">Bearbeiten</button><button type="button" class="pill" data-gift="${esc(g.id)}">Löschen</button></li>`).join('');
   const paid = state.giftsPaid || [];
   $('stockGiftPlannedHead').hidden = !gifts.length;
   $('stockGiftPaidHead').hidden = !paid.length;
