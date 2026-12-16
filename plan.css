@@ -1294,6 +1294,7 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
  .weekline > .strip-step { width: 34px; min-width: 34px; height: 44px; padding: 0; display: inline-grid; place-items: center; }
  /* narrower text buttons (same 40px height), so Zeiten behalten, Verspätung and ⋯ share the heading line on a 390px phone */
  .day h2 > :is(.day-delay, .pause-shift, .day-watched) { min-height: 40px; padding: 0 8px; font-size: 12px; }
+ @media (max-width: 380px) { .day h2 { column-gap: 4px; } .day h2 > :is(.day-delay, .pause-shift, .day-watched) { padding: 0 6px; font-size: 11.5px; }}
  .day h2 :is(.day-absent-button:not(.day-watched), .day-discord, .day-edit, .day-more-btn) { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: 99px; }
  .row:has(> .bulk-skip-pick, > .bulk-unskip) > :is(.drop, .drop-space) { display: none; }
  .row > :is(.bulk-skip-pick, .bulk-unskip) { grid-area: 2 / 3; align-self: center; justify-self: end; }
