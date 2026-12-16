@@ -11,3 +11,13 @@ export function seasonWindow(now = new Date()) {
   const nextActive = now.getUTCMonth() % 3 === 2;
   return { current, prev, next, nextActive, active: nextActive ? [current, next] : [current], kept: [prev, current, next] };
 }
+// From the 15th of a season's last month the next season's German services are read every week
+// (tools/build-streams.mjs): due when more than half of its shows were last read `days` ago or never
+// (half, so a few new or unreadable shows don't start a run every day).
+export function providersDue(catalog, days, now = new Date()) {
+  const w = seasonWindow(now);
+  if (!w.nextActive || now.getUTCDate() < 15) return false;
+  const shows = (catalog?.seasons?.[w.next] || []).filter(s => !s.short);
+  const stale = shows.filter(s => !(now - Date.parse(s.woChecked || '') < days * 86400000)).length;
+  return !shows.length || stale * 2 > shows.length;
+}
