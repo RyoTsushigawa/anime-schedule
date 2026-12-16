@@ -49,7 +49,7 @@ padding: 8px;
 border-radius: 16px;
 }
 .menu .menu-label { padding: 8px 8px 5px; }
-#accountSection .account-choice { border-radius: 10px; }
+#accountSection .account-choice { border-radius: 8px; }
 #accountSection { gap: 6px; }
 #accountSection .account-choice { display: flex; justify-content: flex-start; gap: 8px; padding: 8px 10px; min-width: 0; min-height: 38px; }
 #accountSection .account-choice.current {
@@ -70,7 +70,7 @@ justify-content: center; align-items: center; gap: 8px 20px; font-size: 12px; co
 .edit-schedule { color: var(--muted); }
 .edit-schedule[aria-pressed="true"] { color: var(--accent-text); border-color: var(--accent); background: var(--accent); }
 .catchup-single img, .catchup-show .show-head img { width: 36px; height: 50px; }
-.row.catchup-single, .shared.catchup-show { border-radius: 14px; }
+.row.catchup-single, .shared.catchup-show { border-radius: 12px; }
 .row.catchup-single, .catchup-show .row.show-head { padding: 10px 12px 10px 8px; }
 .catchup-show .row.compact { padding: 6px 12px 6px 14px; gap: 10px; border-top-style: solid; background: color-mix(in srgb, var(--bg) 45%, var(--card)); }
 .catchup-show .row.compact .time { width: auto; color: var(--muted); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -162,9 +162,9 @@ body.searching:has(#search:not(:placeholder-shown)) .daystrip { display: none; }
 .row.aired:not(:hover) .cr:not(:focus-visible) .svc-icon { background: currentColor; }
 .drop-space { flex: none; width: 52px; }
 body.score .weeknav, body.score .week-only, body.score .catchup-only, body.score #soloPerson, body.score .picker { display: none; }
-.links > .plan-score { flex: none; min-width: 36px; height: 36px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: 9px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.links > .plan-score { flex: none; min-width: 36px; height: 36px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: 8px; color: var(--muted); font-size: 13px; font-weight: 700; }
 .links > .plan-score.scored { color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
-.rate-view { margin: 0 0 13px; padding: 4px 15px 10px; white-space: normal; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.rate-view { margin: 0 0 13px; padding: 4px 15px 10px; white-space: normal; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .rate-view > p { margin: 10px 0; font-size: 13px; }
 .rate-view h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 6px; font-size: 13px; color: var(--muted); }
 .rate-view ul { margin: 0; padding: 0; list-style: none; }
@@ -192,7 +192,7 @@ border-left: 2px solid var(--late); border-radius: 5px; background: color-mix(in
 .delay-note:hover .pill, .delay-note .pill:focus-visible { opacity: 1; }
 @media (hover: none) { .delay-note .pill { opacity: 1; } }
 .dlg .delay-custom { flex: 0 0 64px; }
-#delayDlg { width: min(440px, 92vw); overflow-x: hidden; }
+#delayDlg { width: min(520px, 92vw); overflow-x: hidden; }
 #delayDlg form { grid-template-columns: minmax(0, 1fr); }
 #delayDlg form > * { min-width: 0; }
 #delayDlg select { width: 100%; }
@@ -227,7 +227,7 @@ padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background
 .drop-ghost b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .drop-ghost { animation: none; } }
 .drag-hint { position: fixed; z-index: 58; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
-max-width: calc(100vw - 24px); width: max-content; padding: 9px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--accent); color: var(--text); font-size: 13px; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+max-width: calc(100vw - 24px); width: max-content; padding: 9px 14px; border-radius: 8px; background: var(--card); border: 1px solid var(--accent); color: var(--text); font-size: 13px; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
 @media (hover: none) { #helpKeys { display: none; } }
 .keyboard-guide { margin: 6px 0 0; display: grid; gap: 12px; font-size: 13px; }
 .keyboard-guide > div { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 10px; align-items: center; }
@@ -239,7 +239,7 @@ max-width: calc(100vw - 24px); width: max-content; padding: 9px 14px; border-rad
 .move-skip > .toggle { margin-left: auto; }
 #moveDlg { width: min(430px, 92vw); }
 #settingsButton { position: relative; }
-.datanote { color: var(--text); font-size: 13px; margin: 0 0 14px; padding: 8px 12px; border-radius: 10px; display: grid; gap: 4px;
+.datanote { color: var(--text); font-size: 13px; margin: 0 0 14px; padding: 8px 12px; border-radius: 8px; display: grid; gap: 4px;
 border: 1px solid #d9a400; background: color-mix(in srgb, #d9a400 12%, transparent); }
 .datanote-quiet { margin: -4px 0 12px; font-size: 12px; color: var(--muted); }
 #updateReload { flex: none; border-color: var(--accent); color: var(--accent); font-weight: 600; }
@@ -310,7 +310,7 @@ background: linear-gradient(var(--line), var(--line)) 8px 8px / 50px 70px no-rep
 gap: 4px;
 padding: 4px;
 border: 1px solid var(--line);
-border-radius: 14px;
+border-radius: 12px;
 background: var(--card);
 }
 .daystrip button {
@@ -319,7 +319,7 @@ align-items: center;
 justify-content: center;
 gap: 5px;
 min-height: 34px;
-border-radius: 9px;
+border-radius: 8px;
 }
 .daystrip button:hover:not(.picked) { background: var(--today); }
 .daystrip button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -330,7 +330,7 @@ border-radius: 9px;
 .daystrip button span { font-size: 11px; }
 }
 .day .parallel-slot {
-border-radius: 14px;
+border-radius: 12px;
 border-color: color-mix(in srgb, var(--accent) 20%, var(--line));
 }
 .day .parallel-slot > .row + .row { border-top-style: solid; }
@@ -406,7 +406,7 @@ font-size: 14px;
   .catchup-summary::after { display: none; }
 }
 .controls-left > .segmented:first-child { border-radius: 12px; }
-.controls-left > .segmented:first-child button { border-radius: 9px; }
+.controls-left > .segmented:first-child button { border-radius: 8px; }
 .list-controls { display: inline-flex; align-items: center; min-width: 0; gap: 6px; }
 .list-controls > select { min-width: 0; max-width: min(42vw, 215px); }
 .list-controls > button { flex: none; }
@@ -551,7 +551,7 @@ header.away ~ main .friend-summary { top: 0; }
   #discordDlg.nickname-setup .discord-nicks { padding: 12px 14px; }
 }
 .day-suggest { border-radius: var(--ui-radius); }
-.day-suggest button { border-radius: 9px; }
+.day-suggest button { border-radius: 8px; }
 #delayDlg, #reasonsDlg, #dayDlg, #planDlg {
   box-sizing: border-box;
   max-width: calc(100vw - 24px);
@@ -608,13 +608,13 @@ header.away ~ main .friend-summary { top: 0; }
 .away-legend-dot { background: var(--muted); }
 .away-legend-part { border: 1.5px solid var(--muted); }
 .away-legend-maybe { border: 1.5px dashed var(--muted); }
-.away-day { min-width: 0; min-height: 48px; padding: 5px 1px; border-radius: 11px; gap: 5px; }
+.away-day { min-width: 0; min-height: 48px; padding: 5px 1px; border-radius: 12px; gap: 5px; }
 .away-day:disabled { opacity: .4; }
 .away-day.today { border: 2px solid var(--accent); }
 .away-day.today.sel { outline: 2px solid var(--accent-text); outline-offset: -4px; }
 .away-dots { min-height: 8px; align-items: center; }
 .away-dots i { width: 8px; height: 8px; }
-.away-hint { margin: 0; padding: 4px 8px; border-radius: 9px; background: var(--bg); color: var(--muted); font-size: 11px; line-height: 1.5; text-align: center; }
+.away-hint { margin: 0; padding: 4px 8px; border-radius: 8px; background: var(--bg); color: var(--muted); font-size: 11px; line-height: 1.5; text-align: center; }
 .away-editor { padding: 12px; border-radius: 12px; gap: 10px; }
 #awayRange, #repFormTitle { font-size: 13px; }
 .away-mode { width: 100%; }
@@ -638,7 +638,7 @@ header.away ~ main .friend-summary { top: 0; }
 #repDaily { margin-bottom: 6px; }
 #repDaily[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .rep-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.rep-weekdays button { min-height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.rep-weekdays button { min-height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .rep-weekdays button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .rep-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .rep-dates label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); min-width: 0; }
@@ -756,7 +756,7 @@ body:has(#notice:not([hidden])) #refreshFeedback { bottom: calc(86px + env(safe-
 
 
 /* Catch-up backlog grouped by airing season. The newest season opens by default. */
-body.catchup #list > .catchup-season { margin: 0 0 13px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); overflow: clip; }
+body.catchup #list > .catchup-season { margin: 0 0 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: clip; }
 body.catchup #list > .catchup-season > summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; cursor: pointer; list-style: none; padding: 12px 15px; background: color-mix(in srgb,var(--card) 75%,var(--bg)); }
 body.catchup #list > .catchup-season > summary::-webkit-details-marker { display: none; }
 body.catchup #list > .catchup-season > summary h2 { position: static; margin: 0; padding: 0; display: flex; gap: 10px; align-items: center; background: transparent; font-weight: 750; font-size: 16px; color: var(--text); }
@@ -800,7 +800,7 @@ body.catchup #list > .catchup-season:not([open]) .catchup-season-mark { display:
 .ep-stepper button:disabled { opacity: .35; cursor: default; }
 .ep-count { min-width: 16px; text-align: center; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
 /* episodes set to 0: ✕ instead of ✓ takes the show off the list */
-.remove-entry { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 9px; border: 1px solid color-mix(in srgb, #e5484d 55%, var(--line)); background: color-mix(in srgb, #e5484d 12%, var(--card)); color: #e5484d; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.remove-entry { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 8px; border: 1px solid color-mix(in srgb, #e5484d 55%, var(--line)); background: color-mix(in srgb, #e5484d 12%, var(--card)); color: #e5484d; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 @media (hover: hover) { .remove-entry:hover:not(:disabled) { background: color-mix(in srgb, #e5484d 22%, var(--card)); } }
 
 
@@ -828,30 +828,19 @@ body.catchup #list > .catchup-season:not([open]) .catchup-season-mark { display:
 .misc-menu.site-tools > a, .header-primary .misc-menu.site-tools > .misc-action { min-height: 46px; padding: 6px 8px; gap: 10px; font-size: inherit; }
 .misc-menu.site-tools .misc-icon { width: 30px; height: 30px; }
 .misc-menu.site-tools > a { color: var(--text); }
-.misc-menu .misc-footer {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
-  margin: 6px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line);
-}
+.misc-menu .misc-footer { display: flex; flex-direction: column; gap: 2px; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid var(--line); }
+/* Patch-Notes and Benachrichtigungen entfernen: rows like the tools above them (icon, bold name) */
 .misc-menu .misc-footer-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  width: auto; min-height: 30px; margin: 0; padding: 4px 8px;
+  display: flex; align-items: center; gap: 9px;
+  width: 100%; min-height: 46px; margin: 0; padding: 5px 8px;
   background: none; border: 0; border-radius: 8px;
-  color: var(--muted); font: inherit; font-size: 12px; line-height: 1.3;
-  text-align: left; cursor: pointer;
+  color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
-.misc-menu .misc-footer-btn { flex: none; white-space: nowrap; }
-.misc-menu .misc-footer-btn:hover { background: var(--today); color: var(--text); }
-.misc-menu .misc-clear-notifications {
-  flex: 1 1 100%; justify-content: center;
-  margin-top: 2px; border: 1px solid var(--line); color: var(--muted);
-}
-.misc-menu .misc-clear-notifications.has-any {
-  color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-}
-.misc-menu .misc-clear-notifications.has-any:hover {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-}
+.misc-menu .misc-footer-btn:hover { background: var(--today); }
+.misc-menu .misc-footer .misc-icon { width: 28px; height: 28px; }
+.misc-menu .misc-clear-notifications:not(.has-any) { color: var(--muted); }
+.misc-menu .misc-clear-notifications.has-any { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.misc-menu .misc-clear-notifications.has-any:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .misc-menu.site-tools .misc-text small { margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---- Cleaner lists ---- */
@@ -883,7 +872,7 @@ body.catchup #list > .catchup-season:not([open]) .catchup-season-mark { display:
 #settingsMenu [data-mixed="true"] { border-style: dashed; }
 
 /* Season progress: visually a thin 2px line along the card's bottom edge, with an 8px hover target so the episode-count tooltip stays reachable */
-#list .row .season-progress { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 8px; margin: 0; display: flex; align-items: flex-end; border-radius: 0 0 11px 11px; background: transparent; z-index: 1; }
+#list .row .season-progress { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 8px; margin: 0; display: flex; align-items: flex-end; border-radius: 0 0 12px 12px; background: transparent; z-index: 1; }
 body.dense #list .row .season-progress { height: 5px; }
 #list .row .season-progress > span { height: 2px; border-radius: 0 2px 2px 0; background: color-mix(in srgb, var(--accent) 75%, transparent); transition: height .15s ease, background-color .15s ease; }
 #list .row > :is(.links, .watch, .drop, .move, .score, .ep-stepper, .plan-in, .later) { position: relative; z-index: 2; }
@@ -912,7 +901,7 @@ body.dense #list .row .season-progress { height: 5px; }
 
 
 /* Browser-local anime list export: one entry point, two clear file choices. */
-.local-export-dialog { box-sizing: border-box; width: min(400px,calc(100vw - 28px)); max-height: min(85dvh,650px); padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--text); box-shadow: 0 12px 55px rgba(0,0,0,.35); }
+.local-export-dialog { box-sizing: border-box; width: min(400px,calc(100vw - 28px)); max-height: min(85dvh,650px); padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); box-shadow: 0 12px 55px rgba(0,0,0,.35); }
 .local-export-dialog::backdrop { background: rgba(0,0,0,.52); }
 .local-export-dialog h2 { margin: 0 28px 10px 0; font-size: 19px; }
 .local-export-dialog .local-export-explain { font-size: 12px; line-height: 1.55; color: var(--muted); margin: 10px 0 0; }
@@ -948,7 +937,7 @@ body.dense #list .row .season-progress { height: 5px; }
 .auto-plan-day small { color: var(--muted); }
 
 /* Long Catch-up seasons: keep the first eight shows visible, expand the rest on demand. */
-body.catchup #list .catchup-overflow { margin: 6px 0 12px; border: 1px dashed var(--line); border-radius: 10px; overflow: hidden; }
+body.catchup #list .catchup-overflow { margin: 6px 0 12px; border: 1px dashed var(--line); border-radius: 8px; overflow: hidden; }
 body.catchup #list .catchup-overflow > summary { padding: 11px 14px; display: flex; align-items: center; justify-content: center; gap: 9px; cursor: pointer; list-style: none; color: var(--muted); font-size: 13px; font-weight: 650; background: color-mix(in srgb,var(--card) 70%,var(--bg)); }
 body.catchup #list .catchup-overflow > summary::-webkit-details-marker { display: none; }
 body.catchup #list .catchup-overflow > summary:hover { color: var(--text); background: var(--today); }
@@ -1029,7 +1018,7 @@ body.text-only #list .row:not(.compact) { min-height: 0 !important; }
 .away-week thead th small { display: block; font-weight: 500; }
 .away-week thead th.aw-today { color: var(--accent); }
 .away-week tbody th { text-align: left; white-space: nowrap; }
-.away-week td { text-align: center; padding: 6px 2px; border-radius: 7px; background: var(--bg); min-width: 34px; white-space: nowrap; }
+.away-week td { text-align: center; padding: 6px 2px; border-radius: 8px; background: var(--bg); min-width: 34px; white-space: nowrap; }
 .away-week .aw-free, .away-legend .aw-free { color: var(--green, #5cc285); }
 .away-week td.aw-off { background: color-mix(in srgb, #b45555 22%, var(--bg)); color: var(--text); }
 .away-week td.aw-part { background: color-mix(in srgb, var(--accent) 16%, var(--bg)); color: var(--text); font-size: 11px; }
@@ -1168,7 +1157,7 @@ body.hide-empty-days #list .day.empty:not(.is-today):not(.picked-day) { display:
 .welcome-steps li[hidden] { display: none; }
 .welcome-person { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 .welcome-person select { max-width: 220px; }
-.welcome-dlg .welcome-help { margin-top: 14px !important; padding: 8px 10px; border-radius: 10px; background: var(--today); font-size: 12.5px; }
+.welcome-dlg .welcome-help { margin-top: 14px !important; padding: 8px 10px; border-radius: 8px; background: var(--today); font-size: 12.5px; }
 @media (min-width: 900px) {
   .header-primary .round.misc-trigger { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 12px 0 10px; font-size: 12px; font-weight: 650; }}
 /* U: the day's actions are text buttons (Verspätung, Alle gesehen, Zeiten behalten / Pause überspringen); rarer ones sit behind ⋯ */
@@ -1207,7 +1196,7 @@ header .brand-title h1 { white-space: nowrap; overflow: hidden; text-overflow: e
 .row > .bulk-skip-pick[aria-pressed="true"] { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
 .row.bulk-skip-selected { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* U: save status of a plan change (app-moves.js saveState) */
-#saveState { position: fixed; z-index: 66; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); max-width: min(560px, calc(100vw - 32px)); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--muted); font-size: 12px; box-shadow: 0 4px 16px rgb(0 0 0 / .18); }
+#saveState { position: fixed; z-index: 66; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); max-width: min(560px, calc(100vw - 32px)); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--muted); font-size: 12px; box-shadow: 0 4px 16px rgb(0 0 0 / .18); }
 #saveState.ok { color: #4fbf7f; }
 #saveState.failed { color: var(--text); border-color: #e5737a; }
 #saveState .pill { font-size: 12px; padding: 3px 10px; }
@@ -1249,7 +1238,7 @@ header .header-primary { gap: inherit; }
 .controls-left > .edit-schedule, .controls-left > .edit-scope { flex: none; }
 /* the person in the account menu: always there (also in Gruppe and Catch-up), full width */
 #personSlot #soloPerson { display: block !important; width: 100%; max-width: none; }
-#accountMenu .person-home { padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+#accountMenu .person-home { padding-bottom: 6px; }
 /* U: Anzeigen as pairs of equal chips (two per row, related ones side by side): on = filled */
 #settingsMenu .settings-options { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 2px 0 4px; }
 #settingsMenu .settings-options .toggle { min-width: 0; min-height: 0; padding: 5px 4px; border: 1px solid var(--line); border-radius: 99px; font-size: 11.5px; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
@@ -1297,13 +1286,15 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
 .troddl-card q { display: block; color: var(--text); line-height: 1.4; quotes: "„" "“"; }
 .troddl-card a { color: var(--accent); font-weight: 650; text-decoration: none; }
 .troddl-card-links { display: flex; justify-content: flex-end; gap: 16px; }
-.troddl-card .troddl-score { display: inline-grid; place-items: center; min-width: 34px; height: 34px; border-radius: 7px; font-weight: 800; font-size: 15px; color: #fff; }
+.troddl-card .troddl-score { display: inline-grid; place-items: center; min-width: 34px; height: 34px; border-radius: 8px; font-weight: 800; font-size: 15px; color: #fff; }
 .troddl-card .troddl-score.tbd { font-size: 11px; }
 @media (max-width: 560px) {
  .weekline { column-gap: 6px; }
  .weekline > .daystrip { flex: 1 1 calc(100% - 84px); }
  .weekline > .strip-step { width: 34px; min-width: 34px; height: 44px; padding: 0; display: inline-grid; place-items: center; }
- .day h2 > :is(.day-delay, .pause-shift, .day-watched) { min-height: 40px; padding: 0 12px; }
+ /* narrower text buttons (same 40px height), so Zeiten behalten, Verspätung and ⋯ share the heading line on a 390px phone */
+ .day h2 > :is(.day-delay, .pause-shift, .day-watched) { min-height: 40px; padding: 0 8px; font-size: 12px; }
+ @media (max-width: 380px) { .day h2 { column-gap: 4px; } .day h2 > :is(.day-delay, .pause-shift, .day-watched) { padding: 0 6px; font-size: 11.5px; }}
  .day h2 :is(.day-absent-button:not(.day-watched), .day-discord, .day-edit, .day-more-btn) { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: 99px; }
  .row:has(> .bulk-skip-pick, > .bulk-unskip) > :is(.drop, .drop-space) { display: none; }
  .row > :is(.bulk-skip-pick, .bulk-unskip) { grid-area: 2 / 3; align-self: center; justify-self: end; }
@@ -1369,7 +1360,7 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 .alone-row:has(.watch.done)::before { opacity: calc(var(--art-strength) * .35) !important; }
 .alone-row:has(.watch.done) .title, .alone-row:has(.watch.done) .title a, .alone-row:has(.watch.done) .ep { color: var(--muted); }
 .alone-row:has(.watch.done) img { opacity: .7; }
-.tick-undo { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 9px; color: var(--muted); background: transparent; border-color: var(--line); font-size: 15px; line-height: 1; animation: ghost-in .12s ease-out; }
+.tick-undo { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 8px; color: var(--muted); background: transparent; border-color: var(--line); font-size: 15px; line-height: 1; animation: ghost-in .12s ease-out; }
 .tick-undo:hover { color: var(--text); border-color: var(--muted); }
 .tick-gone { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; padding: 6px 8px 6px 12px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: 13px; animation: ghost-in .12s ease-out; }
 /* the open search bar holds everything about search, also clearing the recent searches */
@@ -1438,7 +1429,7 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 @media (hover: hover) { .drop.drop-icon:hover { color: #e5484d; border-color: color-mix(in srgb, #e5484d 40%, var(--line)); } }
 .drop-space { width: 30px; }
 /* Warnings (a source that doesn't answer): one amber bar with a ⚠; quiet notes stay one muted line */
-.datanote { position: relative; padding: 9px 14px 9px 38px; border-radius: 14px; border-color: color-mix(in srgb, var(--late) 45%, var(--line)); background: color-mix(in srgb, var(--late) 9%, var(--card)); }
+.datanote { position: relative; padding: 9px 14px 9px 38px; border-radius: 12px; border-color: color-mix(in srgb, var(--late) 45%, var(--line)); background: color-mix(in srgb, var(--late) 9%, var(--card)); }
 .datanote::before { content: "⚠"; position: absolute; left: 14px; top: 8px; color: var(--late); }
 .datanote-quiet { text-align: center; }
 /* Parallel shows: the stream buttons stay in the bottom-left corner of each show, ✓ in the bottom-right,
@@ -1535,7 +1526,7 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 }
 #list > .watch-timeline > .parallel-slot.timeline-entry > .row {
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 8px;
   background: var(--card);
 }
 #list > .watch-timeline > .parallel-slot.timeline-entry > .row.aired {
@@ -1658,6 +1649,7 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
   #list > .watch-timeline .timeline-entry :is(.parallel-heading > span, .time small) { font-size: 10px; }
 }
 .header-primary .header-board > .header-board-badge { position:absolute; inset-block-start:-6px; inset-inline-end:-7px; min-width:10px; height:14px; padding:0 3px; display:grid; place-items:center; border-radius:99px; background:var(--accent); color:var(--accent-text); border:2px solid var(--bg); font-size:9px; font-weight:800; line-height:1; box-sizing:content-box; }
+.header-primary .header-board > .header-board-badge.read { background: var(--line); color: var(--muted); }
 /* Abwesenheiten (December 2026): the dots: full = the whole day,
    half = "komme später" / "früher weg", faint with a dashed ring = "spontan da" */
 .away-dots { gap: 3px; }
@@ -1694,7 +1686,7 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 .away-week tr.aw-mine th .away-who { outline: 2px solid var(--accent); outline-offset: 2px; }
 .away-week td[data-aw-tap] { cursor: pointer; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
 .away-week td[data-aw-tap]:hover, .away-week td[data-aw-tap]:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); outline: none; }
-.away-week .aw-day-jump { width: 100%; padding: 3px 2px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.away-week .aw-day-jump { width: 100%; padding: 3px 2px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
 .away-week .aw-day-jump:hover, .away-week .aw-day-jump:focus-visible { background: var(--today); color: var(--text); outline: none; }
 .away-week td.aw-shows { font-size: 10.5px; }
 .away-dots i { transition: opacity .15s, transform .15s; }
@@ -1702,7 +1694,7 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 .away-dots i.match { transform: scale(1.22); }
 .away-day-details { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 .away-day-details[hidden] { display: none !important; }
-.away-day-details li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); font-size: 12px; }
+.away-day-details li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 12px; }
 .away-day-details .away-what { flex: 1 1 auto; min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
 .away-day-clear { flex: none; width: 26px; height: 26px; min-height: 0; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; font-size: 12px; }
 .away-entry-actions .pill[data-away-sure] { width: auto; padding: 0 10px !important; border-radius: 99px; border-color: #e5484d; color: #e5484d; background: color-mix(in srgb, #e5484d 12%, transparent); font-size: 11.5px; font-weight: 650; }
@@ -1728,7 +1720,7 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 .away-dots i.rec.dim { opacity: .22; }
 /* Woche: the menu of a day in your own row (stays inside the panel, above the cell where there is no room below) */
 #awayWeekPanel { position: relative; }
-.aw-menu { position: absolute; z-index: 5; width: min(270px, 100%); box-sizing: border-box; display: grid; gap: 7px; padding: 11px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 40px rgba(0, 0, 0, .45); }
+.aw-menu { position: absolute; z-index: 5; width: min(270px, 100%); box-sizing: border-box; display: grid; gap: 7px; padding: 11px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 40px rgba(0, 0, 0, .45); }
 .aw-menu b { font-size: 13px; }
 .aw-menu small { color: var(--muted); font-size: 11.5px; }
 .aw-menu-row { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1738,8 +1730,8 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 .away-week td.aw-open { box-shadow: inset 0 0 0 2px var(--accent); }
 /* Phones: the ways to be away in two roomy rows instead of one squeezed strip; reason and "Jede Woche" once someone is chosen */
 @media (max-width: 600px) {
-  .away-mode { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; border-radius: 14px; padding: 3px; }
-  .away-mode button { grid-column: span 2; min-height: 36px; padding: 6px 4px; border-radius: 11px; font-size: 12.5px; }
+  .away-mode { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; border-radius: 12px; padding: 3px; }
+  .away-mode button { grid-column: span 2; min-height: 36px; padding: 6px 4px; border-radius: 12px; font-size: 12.5px; }
   .away-mode button:nth-child(n+4) { grid-column: span 3; }
   #repMode { grid-template-columns: repeat(2, 1fr); }
   #repMode button { grid-column: auto; }
@@ -1757,7 +1749,7 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 /* Pinnwand (board.js): the group's short notes in a dialog from the pin in the header */
 .board-dlg .board-sub { margin: 2px 0 10px; font-size: 12px; }
 #boardBody { display: grid; gap: 10px; margin-bottom: 12px; max-height: min(60vh, 520px); overflow-y: auto; }
-.board-compose { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.board-compose { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 .board-input { box-sizing: border-box; width: 100%; min-height: 52px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); padding: 8px; font: inherit; font-size: 13.5px; }
 .board-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 .board-row select { font-size: 12px; padding: 4px 8px; }
@@ -1768,7 +1760,7 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 .board-identity:not(:empty) { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .board-dlg :is(.board-status, .board-empty, .board-foot, .board-compose p) { margin: 0; font-size: 12px; }
 .board-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.board-note { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 3px 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.board-note { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 3px 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 .board-avatar { --p: var(--accent); grid-row: span 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--p); color: #fff; font-size: 12px; font-weight: 800; }
 .board-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; font-size: 12px; color: var(--muted); }
 .board-meta b { color: var(--text); font-size: 13px; }
@@ -1821,3 +1813,13 @@ body.guest .away-note { pointer-events: none; }
 /* Wartung: the last month before a season, its steps on top */
 .health-season { margin:10px 0 0; font-size:13px; }
 .health-season small { color:var(--muted); font-weight:400; font-size:12px; }
+/* Google down: the backup notice as one compact line, the full explanation in its tooltip */
+.notice .stale-chip { display: inline-block; max-width: 100%; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); font-size: 12px; line-height: 22px; }
+.notice .stale-chip::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 99px; background: var(--late); vertical-align: 1px; }
+.notice .stale-chip .pill { margin: 0 0 0 6px; padding: 2px 10px; }
+/* account menu: an empty status line takes no room; the on/off setting among the tools is a menu row with a small switch */
+#fullSyncStatus:empty { display: none; }
+#accountMenu .list-tools .toggle { display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 0; padding: 7px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font-size: 13px; font-weight: inherit; text-align: left; }
+#accountMenu .list-tools .toggle:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+#accountMenu .list-tools .toggle::after { content: ''; flex: none; width: 30px; height: 18px; border-radius: 99px; background: radial-gradient(circle at 9px 50%, var(--muted) 6px, transparent 6.5px), var(--line); }
+#accountMenu .list-tools .toggle:has(input:checked)::after { background: radial-gradient(circle at 21px 50%, var(--accent-text) 6px, transparent 6.5px), var(--accent); }

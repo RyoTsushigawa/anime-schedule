@@ -4,7 +4,7 @@
 .duel-title h2{margin:0 0 5px;font-size:22px}
 .duel-title p,.duel-footnote,.duel-status{margin:0;color:var(--muted);font-size:13px}
 .duel-daily{flex:none;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font-size:12px}
-.duel-play,.duel-result{padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--card);display:flex;flex-direction:column;align-items:center;gap:17px}
+.duel-play,.duel-result{padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--card);display:flex;flex-direction:column;align-items:center;gap:17px}
 .duel-top{width:100%;display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted)}
 .duel-top b{color:var(--text)}
 .duel-pair{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:14px}

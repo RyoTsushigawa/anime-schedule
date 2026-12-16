@@ -20,7 +20,7 @@ test('failed season loads offer a one-time retry in the status message',()=>{
  assert.equal(status.hidden,false);
  assert.equal(status.firstChild.textContent,'Season konnte nicht geladen werden ');
  const button=status.querySelector('button');
- assert.equal(button.textContent,'Erneut versuchen');
+ assert.equal(button.textContent,'Nochmal versuchen');
  button.click();button.click();
  assert.equal(attempts,1);
 });
