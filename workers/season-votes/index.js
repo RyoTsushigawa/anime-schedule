@@ -727,6 +727,9 @@ async function ownerKey(request){
  if(!key)fail(401,'Nur mit dem GitHub-Schlüssel der Seite.');
  const res=await fetch('https://api.github.com/repos/RyoTsushigawa/anime-schedule',{headers:{Authorization:'Bearer '+key,Accept:'application/vnd.github+json','User-Agent':'anime-season-preview-votes'}});
  if(!res.ok||!(await res.json().catch(()=>({})))?.permissions?.push)fail(403,'Dieser Schlüssel darf die Seite nicht ändern.');
+ // GitHub says when a key with an end date runs out ("2027-01-15 00:00:00 UTC"); none: it never does
+ const ends=Date.parse(String(res.headers.get('github-authentication-token-expiration')||'').replace(' UTC','Z').replace(' ','T'));
+ return Number.isFinite(ends)?new Date(ends).toISOString():'';
 }
 async function pinReset(request,body,env){
  await ownerKey(request);
@@ -739,10 +742,10 @@ async function pinReset(request,body,env){
 // stopped; /health hands it on to Wartung. One KV write a day, outside the ledger (key "pc-run")
 const PC_RUN_STATUS=['done','skipped','stopped'];
 async function pcRunReport(request,body,env){
- await ownerKey(request);
+ const keyEnds=await ownerKey(request);
  const status=str(body.status),note=str(body.note).slice(0,200);
  if(!PC_RUN_STATUS.includes(status))fail(400,'Unbekannter Stand.');
- const run={at:new Date(Number(env.TEST_NOW)||Date.now()).toISOString(),status,...(note&&{note})};
+ const run={at:new Date(Number(env.TEST_NOW)||Date.now()).toISOString(),status,...(note&&{note}),...(keyEnds&&{keyEnds})};
  await awardsStore(env).put('pc-run',JSON.stringify(run));
  return {ok:true,run};
 }
@@ -2635,7 +2638,7 @@ const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/ima
  // they read login records (pin:, login:), which live only in the ledger
  '/plan/drop','/plan/drop/undo',
  // owner-only copy of everything the ledger holds (GitHub key)
- '/ledger/export']);
+ '/ledger/export','/ledger/restore']);
 // The ledger's whole storage as JSON. Binary values (tarot images) go as {b64}; if that would not fit one KV value
 // (25 MB), the images are left out (they can be uploaded again)
 async function ledgerSnapshot(storage,now){
@@ -2648,6 +2651,23 @@ async function ledgerSnapshot(storage,now){
   text=JSON.stringify({at:new Date(now).toISOString(),images:'weggelassen',records},replacer);
  }
  return text;
+}
+// The owner puts a weekly copy back (POST /ledger/restore {day}): everything the ledger holds is replaced by it.
+// The state just before goes to "ledger-backup:before-restore" first, so a wrong day can be undone with that name.
+async function ledgerRestore(storage,kv,day,now){
+ if(!/^(\d{4}-\d{2}-\d{2}|before-restore)$/.test(day))fail(400,'Welcher Tag? Zum Beispiel 2026-12-20.');
+ const text=await kv.get('ledger-backup:'+day);
+ if(!text)fail(404,'Keine Sicherung vom '+day+'.');
+ const bytes=b64=>Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer;
+ const {records}=JSON.parse(text,(k,v)=>v&&typeof v==='object'&&Object.keys(v).length===1&&typeof v.b64==='string'?bytes(v.b64):v);
+ if(!records||typeof records!=='object')fail(400,'Die Sicherung ist unlesbar.');
+ await kv.put('ledger-backup:before-restore',await ledgerSnapshot(storage,now));
+ await storage.transaction(async txn=>{
+  const keys=[...(await txn.list()).keys()];
+  for(let i=0;i<keys.length;i+=128)await txn.delete(keys.slice(i,i+128));
+  for(const [key,value] of Object.entries(records))await txn.put(key,value);
+ });
+ return {ok:true,day,records:Object.keys(records).length};
 }
 // Sundays (with the daily timer): a copy into KV "ledger-backup:<day>", the newest LEDGER_BACKUPS kept.
 // One write, one list and at most one delete a week
@@ -2783,6 +2803,14 @@ export class WalletLedger {
   };
   const path=new URL(request.url).pathname.replace(/\/$/,'');
   const now=Number(this.env.TEST_NOW)||Date.now();
+  if(path==='/ledger/restore'){
+   if(request.method!=='POST')return json({error:'Nicht gefunden.'},404);
+   try{
+    await ownerKey(request);
+    const body=await request.json().catch(()=>null);
+    return json(await ledgerRestore(storage,kv,str(body?.day),now));
+   }catch(error){return json({error:error?.status?error.message:'Zurückholen hat nicht geklappt.'},error?.status||500);}
+  }
   if(path==='/ledger/export'){
    if(request.method!=='GET')return json({error:'Nicht gefunden.'},404);
    try{await ownerKey(request);}catch(error){return json({error:error.message},error.status||500);}

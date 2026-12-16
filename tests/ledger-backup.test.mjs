@@ -40,3 +40,24 @@ test('Sunday timer: a copy in KV, the newest 4 kept; other days none', async()=>
   ['ledger-backup:2026-11-29','ledger-backup:2026-12-06','ledger-backup:2026-12-13','ledger-backup:2026-12-20']);
  assert.equal(JSON.parse(e.data.get('ledger-backup:2026-12-20')).records['pin:Mia'],'{"salt":"s","hash":"h"}');
 });
+
+test('restore: owner only; a weekly copy replaces the ledger, the state before is kept to undo it', async()=>{
+ const e=env('2026-12-20T21:30:00Z');
+ const ledger=bindLedger(e);
+ ledger.records.set('board:1','{"text":"alt"}');
+ ledger.records.set('tarot:Mia',{__kv:1,value:new Uint8Array([1,2,3]).buffer,metadata:null,expiration:null});
+ await worker.scheduled({},e);
+ ledger.records.delete('board:1');
+ ledger.records.set('board:2','{"text":"neu"}');
+ const restore=(body,headers={'X-Owner-Key':'owner-key'})=>worker.fetch(new Request('https://votes.test/ledger/restore',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...headers},body:JSON.stringify(body)}),e);
+ assert.equal((await restore({day:'2026-12-20'},{})).status,401);
+ assert.equal((await restore({day:'2026-12-13'})).status,404);
+ assert.equal((await restore({day:'../x'})).status,400);
+ const r=await restore({day:'2026-12-20'});
+ const body=await r.json();
+ assert.deepEqual([body.ok,body.day,body.records],[true,'2026-12-20',ledger.records.size]);
+ assert.ok(ledger.records.has('board:1')&&!ledger.records.has('board:2'));
+ assert.deepEqual([...new Uint8Array(ledger.records.get('tarot:Mia').value)],[1,2,3],'images come back as bytes');
+ await restore({day:'before-restore'});
+ assert.ok(ledger.records.has('board:2')&&!ledger.records.has('board:1')&&ledger.records.has('tarot:Mia'),'undone');
+});

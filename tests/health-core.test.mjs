@@ -97,6 +97,12 @@ test('data files: the LiveChart status also counts the PC run\'s stamp, and the 
   const lost = HealthCore.dataState(wo, HealthCore.dataInput(wo, catalog, pc), NOW);
   assert.match(lost.text, /1 fehlen \(der PC-Lauf hatte 2 geprüft\)/);
   assert.match(lost.why, /beim Speichern verloren/);
+  // weekly from the 15th: checks from two weeks ago that an old PC script skipped are stale, not lost
+  const weekly = Date.parse('2026-12-16T12:00:00Z'), old = new Date(weekly - 15 * 24 * H).toISOString();
+  const staleCat = { generated: at(20), seasons: { 'winter-2027': [{ wo: 'C', woChecked: old }, { wo: '', woChecked: old }] } };
+  const skipped = HealthCore.dataState(wo, HealthCore.dataInput(wo, staleCat, pc), weekly);
+  assert.match(skipped.text, /2 ungeprüft/);
+  assert.match(skipped.why, /altes tools\/build-streams\.mjs/);
   // the next season is only read in the current season's last month: before that, no list is fine
   const early = Date.parse('2027-01-10T12:00:00Z'), fallOnly = { generated: at(20), seasons: { 'winter-2027': [] } };
   assert.equal(HealthCore.dataState(wo, HealthCore.dataInput(wo, fallOnly), early).level, 'ok');
@@ -192,4 +198,14 @@ test('Season-Start: only in the last month before a season; the Trailer watch as
   assert.deepEqual([after.pending, after.text.startsWith('war am ')], [undefined, true]);
   assert.equal(HealthCore.trailerState({ season: 'Herbst 2026', day: '2026-09-20' }, at('2026-12-16T12:00:00Z')).text, 'noch kein Termin');
   assert.equal(HealthCore.planState(null, at('2026-12-16T12:00:00Z'), trailer).pending, true, 'waiting, not done');
+});
+
+test('the PC key: warned two weeks before it runs out, an error once it has', () => {
+  const now = Date.parse('2026-12-16T12:00:00Z'), run = { at: '2026-12-16T05:00:00Z', status: 'done' };
+  assert.equal(HealthCore.pcRunState({ ...run, keyEnds: '2027-02-01T00:00:00Z' }, '2026-12-15T11:00:00Z', now).level, 'ok');
+  const soon = HealthCore.pcRunState({ ...run, keyEnds: '2026-12-25T00:00:00Z' }, '2026-12-15T11:00:00Z', now);
+  assert.equal(soon.level, 'warn');
+  assert.match(soon.text, /GitHub-Schlüssel des PCs läuft ab am 25\.12\.2026/);
+  assert.match(soon.fix, /github-token\.txt/);
+  assert.equal(HealthCore.pcRunState({ ...run, keyEnds: '2026-12-10T00:00:00Z' }, '2026-12-15T11:00:00Z', now).level, 'error');
 });
