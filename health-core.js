@@ -143,11 +143,30 @@ const HealthCore = (() => {
     const base = { id: 'plan:next', group: 'data', name: 'Guckplan der nächsten Season', what: 'Plan, Tagespost und Bot ab dem Season-Start' };
     if (chronicle?.plan?.source === 'plan') return { ...base, level: 'ok', text: name + ': Tab „' + chronicle.plan.tab + '“ da' };
     const watch = trailer?.season === german && /^\d{4}-\d{2}-\d{2}$/.test(trailer.day || '') ? trailer.day : '';
-    if (watch && now < Date.parse(watch + 'T23:00:00Z')) return { ...base, level: 'ok', text: name + ': wird nach dem Trailer watch (' + watch.slice(8) + '.' + watch.slice(5, 7) + '.) geprüft' };
-    if (!watch && (d.getUTCMonth() % 3 !== 2 || d.getUTCDate() < 15)) return { ...base, level: 'ok', text: name + ': wird ab Mitte des letzten Season-Monats geprüft' };
+    if (watch && now < Date.parse(watch + 'T23:00:00Z')) return { ...base, level: 'ok', pending: true, text: name + ': wird nach dem Trailer watch (' + watch.slice(8) + '.' + watch.slice(5, 7) + '.) geprüft' };
+    if (!watch && (d.getUTCMonth() % 3 !== 2 || d.getUTCDate() < 15)) return { ...base, level: 'ok', pending: true, text: name + ': wird ab Mitte des letzten Season-Monats geprüft' };
     return { ...base, level: 'warn', text: name + ': noch kein Guckplan-Tab',
       why: 'Ab dem Season-Start zeigen Plan, Tagespost und Bot sonst weiter die alte Season.',
       fix: 'Im Google Sheet den Tab „Guckplan ' + german + '“ anlegen (Season-Helfer); die nächtliche Sicherung findet ihn.' };
+  }
+  // the last month before a season: Wartung gathers what the new season needs (Season-Start), with the Trailer watch
+  // (trailer-watch.json) as its first step
+  function seasonStart(now = Date.now()) {
+    const d = new Date(now);
+    if (d.getUTCMonth() % 3 !== 2) return null;
+    const name = nextSeasonKey(now).replace('-', ' ');
+    return { name: name.replace(/^\w/, c => c.toUpperCase()).replace('Spring', 'Frühling').replace('Summer', 'Sommer').replace('Fall', 'Herbst'),
+      month: ['Januar', 'April', 'Juli', 'Oktober'][(d.getUTCMonth() + 1) % 12 / 3] };
+  }
+  function trailerState(trailer, now = Date.now()) {
+    const base = { id: 'season:trailer', group: 'data', name: 'Trailer watch', level: 'ok' };
+    const start = seasonStart(now);
+    if (!start || trailer?.season !== start.name || !/^\d{4}-\d{2}-\d{2}$/.test(trailer.day || '')) return { ...base, pending: true, text: 'noch kein Termin' };
+    const at = new Date(trailer.day + 'T12:00:00Z');
+    const day = at.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }) + (trailer.time ? ', ' + trailer.time : '');
+    const days = Math.round((Date.parse(trailer.day + 'T12:00:00Z') - Date.parse(new Date(now).toISOString().slice(0, 10) + 'T12:00:00Z')) / (24 * H));
+    if (days < 0) return { ...base, text: 'war am ' + day };
+    return { ...base, pending: true, text: day + (days === 0 ? ' (heute)' : days === 1 ? ' (morgen)' : ' (in ' + days + ' Tagen)') };
   }
   // the PC's German run, as it reported to the votes helper (/health pcRun; tools/weekly-run.mjs): done, skipped or
   // stopped, and from when the next one does the work (the site's stream data 6 days old; from mid-month earlier)
@@ -184,6 +203,6 @@ const HealthCore = (() => {
     const bad = items.filter(i => i.level !== 'ok');
     return bad.length ? (bad.length === 1 ? '1 Sache braucht einen Blick' : bad.length + ' Sachen brauchen einen Blick') : 'Alles in Ordnung';
   };
-  return { JOBS, DATA, HELPERS, overdueAfter, ago, jobState, dataInput, dataState, helperState, nextSeasonKey, planState, pcRunState, botState, worst, summary };
+  return { JOBS, DATA, HELPERS, overdueAfter, ago, jobState, dataInput, dataState, helperState, nextSeasonKey, planState, seasonStart, trailerState, pcRunState, botState, worst, summary };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = HealthCore;

@@ -140,6 +140,16 @@ function siteSessionItems() {
     { id: 'session:moves', group: 'session', name: 'Verschiebungen & Abwesenheiten', level: 'ok', text: moves }
   ];
 }
+// the next season's Guckplan tab in the Sheet ("Guckplan Winter 2027", also Aniplan or the English season name)
+async function sheetPlanTab(seasonName) {
+  const [season, year] = seasonName.split(' ');
+  const words = { Winter: 'winter', Frühling: 'frühling|spring', Sommer: 'sommer|summer', Herbst: 'herbst|fall' }[
+    season
+  ];
+  const wanted = new RegExp(`^(guckplan|aniplan)\\s+(${words})\\s+${year}$`, 'i');
+  const html = await sheetIndex();
+  return [...html.matchAll(/\{name: "([^"]+)", pageUrl: /g)].map(m => m[1].trim()).find(n => wanted.test(n)) || '';
+}
 async function checkSiteHealth() {
   if (siteHealthBusy) return siteHealthBusy;
   siteHealthBusy = (async () => {
@@ -179,6 +189,21 @@ async function checkSiteHealth() {
       getJson(`trailer-watch.json?_=${Math.floor(now / 600000)}`, { cache: 'no-cache' })
     ]);
     const byFile = new Map(files);
+    let plan = HealthCore.planState(chronicle, now, trailer);
+    const season = HealthCore.seasonStart(now);
+    if (season && chronicle?.plan?.source !== 'plan') {
+      const tab = await sheetPlanTab(season.name).catch(() => '');
+      if (tab)
+        plan = {
+          ...plan,
+          level: 'warn',
+          pending: false,
+          text: '„' + tab + '“ ist im Sheet, im Plan aber erst nach dem nächsten Morgenlauf (morgen früh)',
+          why: 'Plan, Tagespost und Bot sehen den neuen Guckplan erst, wenn der Morgenlauf ihn übernommen hat.',
+          fix: '',
+          takeover: true
+        };
+    }
     const data = HealthCore.DATA.map(d =>
       HealthCore.dataState(d, HealthCore.dataInput(d, byFile.get(d.file), byFile.get(d.also)), now)
     );
@@ -186,7 +211,8 @@ async function checkSiteHealth() {
       at: now,
       items: [
         ...data,
-        HealthCore.planState(chronicle, now, trailer),
+        plan,
+        ...(season ? [HealthCore.trailerState(trailer, now)] : []),
         HealthCore.pcRunState(votesPcRun, byFile.get('streams-de.json')?.generated, now),
         ...jobs,
         ...helpers,
@@ -228,6 +254,13 @@ function updateMaintenanceAlert() {
   );
   if (typeof syncMiscNotifications === 'function') syncMiscNotifications();
 }
+// the last month before a season: these on top, in this order, under the names they have there
+const SEASON_STEPS = [
+  ['season:trailer', 'Trailer watch'],
+  ['data:season-wo', 'Deutsche Anbieter (nächste Season)'],
+  ['plan:next', 'Guckplan-Tab'],
+  ['pc:run', 'PC-Lauf (Deutschland)']
+];
 const SITE_HEALTH_GROUPS = [
   ['session', 'In diesem Browser'],
   ['data', 'Daten'],
@@ -235,7 +268,7 @@ const SITE_HEALTH_GROUPS = [
   ['helpers', 'Helfer (Cloudflare)']
 ];
 function siteHealthRow(i) {
-  const icon = i.level === 'error' ? '✕' : i.level === 'warn' ? '⚠' : '✓';
+  const icon = i.level === 'error' ? '✕' : i.level === 'warn' ? '⚠' : i.pending ? '○' : '✓';
   const actions = [
     i.level !== 'ok' && (i.test || i.group === 'helpers' || i.group === 'jobs' || i.group === 'data')
       ? `<button type="button" class="pill" data-health-test="${esc(i.id)}">${i.group === 'jobs' || i.group === 'data' ? 'Erneut prüfen' : 'Verbindung testen'}</button>`
@@ -243,6 +276,9 @@ function siteHealthRow(i) {
     i.reload ? `<button type="button" class="pill" data-health-reload="${esc(i.id)}">Neu laden</button>` : '',
     i.restart && movesKey
       ? `<button type="button" class="pill primary" data-health-restart="${esc(i.id)}">Nochmal starten</button>`
+      : '',
+    i.takeover && movesKey
+      ? `<button type="button" class="pill primary" data-health-takeover="${esc(i.id)}">Jetzt übernehmen</button>`
       : '',
     i.url && i.level !== 'ok' ? `<a href="${safeUrl(i.url)}" target="_blank" rel="noopener">Protokoll</a>` : ''
   ]
@@ -252,7 +288,8 @@ function siteHealthRow(i) {
     `<li class="health-item is-${i.level}"><span class="health-icon" aria-hidden="true">${icon}</span><span class="health-text"><b>${esc(i.name)}</b>` +
     `<span>${esc(i.text)}</span>${i.level !== 'ok' && (i.why || i.what) ? `<small>${esc(i.why || 'Betrifft: ' + i.what)}</small>` : ''}` +
     `${i.level !== 'ok' && i.fix ? `<small>So behebst du es: ${esc(i.fix)}</small>` : ''}` +
-    `${i.restart && !movesKey && i.level !== 'ok' ? '<small>Neu starten kann, wer den Bearbeitungszugang hat.</small>' : ''}</span>` +
+    `${i.restart && !movesKey && i.level !== 'ok' ? '<small>Neu starten kann, wer den Bearbeitungszugang hat.</small>' : ''}` +
+    `${i.takeover && !movesKey ? '<small>Sofort übernehmen kann, wer den Bearbeitungszugang hat.</small>' : ''}</span>` +
     (actions ? `<span class="health-actions">${actions}</span>` : '') +
     '</li>'
   );
@@ -261,14 +298,27 @@ function drawSiteHealth(note = '') {
   const box = $('healthStatus');
   if (!box) return;
   const items = [...siteSessionItems(), ...(siteHealth?.items || [])];
-  const bad = items.filter(i => i.level !== 'ok'),
-    good = items.filter(i => i.level === 'ok');
+  const season = siteHealth && HealthCore.seasonStart(siteHealth.at);
+  const steps = season
+    ? SEASON_STEPS.map(([id, name]) => {
+        const i = items.find(x => x.id === id);
+        return i && { ...i, name };
+      }).filter(Boolean)
+    : [];
+  const rest = items.filter(i => !steps.some(s => s.id === i.id));
+  const bad = rest.filter(i => i.level !== 'ok'),
+    good = rest.filter(i => i.level === 'ok');
+  const done = steps.filter(i => i.level === 'ok' && !i.pending).length;
   const overall = HealthCore.worst(items);
   box.className = 'health-status is-' + overall;
   box.innerHTML =
     `<div class="health-head"><b>${overall === 'ok' ? '✓' : '⚠'} ${esc(siteHealth ? HealthCore.summary(items) : 'Noch nicht geprüft')}</b>` +
     `<small>${siteHealth ? 'geprüft ' + esc(HealthCore.ago(siteHealth.at)) : ''}</small><button type="button" class="pill" id="healthRecheck">Neu prüfen</button></div>` +
     (note ? `<p class="health-note" role="status">${esc(note)}</p>` : '') +
+    (steps.length
+      ? `<h4 class="health-season">Season-Start ${esc(season.name)} <small>· ${done} von ${steps.length} erledigt · Start im ${season.month}</small></h4>` +
+        `<ul class="health-list">${steps.map(siteHealthRow).join('')}</ul>`
+      : '') +
     (bad.length ? `<ul class="health-list">${bad.map(siteHealthRow).join('')}</ul>` : '') +
     (good.length
       ? `<details class="health-more"><summary>${good.length} ${good.length === 1 ? 'Punkt' : 'Punkte'} in Ordnung</summary>` +
@@ -320,6 +370,32 @@ async function restartSiteJob(id, button) {
     await recheckSiteHealth(job.name + ' wurde gestartet. Das dauert ein paar Minuten; danach „Neu prüfen“.');
   } catch (e) {
     drawSiteHealth(failText(e, job.name + ' nicht gestartet'));
+  }
+}
+async function takeOverPlan(button) {
+  const job = HealthCore.JOBS.find(j => j.file === 'morning.yml');
+  if (!job || !movesKey) return;
+  button.disabled = true;
+  try {
+    const runs = await siteJobRuns(job.file);
+    const busy = runs.some(
+      r =>
+        r.status !== 'completed' ||
+        (r.event === 'workflow_dispatch' && Date.now() - Date.parse(r.created_at) < 2 * 3600000)
+    );
+    if (busy) {
+      await recheckSiteHealth('Der Morgenlauf läuft schon oder wurde eben gestartet; danach „Neu prüfen“.');
+      return;
+    }
+    const res = await fetch(`${REPO_API}/actions/workflows/${job.file}/dispatches`, {
+      method: 'POST',
+      headers: { ...siteHealthHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: 'main' })
+    });
+    if (!res.ok) throw new Error(actionsError(res.status));
+    drawSiteHealth('Der Morgenlauf wurde gestartet. Das dauert ein paar Minuten; danach „Neu prüfen“.');
+  } catch (e) {
+    drawSiteHealth(failText(e, 'Morgenlauf nicht gestartet'));
   }
 }
 // "Verbindung testen": only this source again, and say in plain words what happened
@@ -390,6 +466,12 @@ $('maintenanceDlg').addEventListener('click', e => {
     if (typeof forceRefreshSchedule === 'function')
       forceRefreshSchedule(id === 'session:sheet' ? 'sheet' : id === 'session:anilist' ? 'anilist' : 'all');
     else load(true);
+    return;
+  }
+  const takeover = e.target.closest('[data-health-takeover]');
+  if (takeover) {
+    e.preventDefault();
+    takeOverPlan(takeover);
     return;
   }
   const restart = e.target.closest('[data-health-restart]');

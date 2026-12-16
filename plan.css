@@ -1818,3 +1818,6 @@ body.guest .away-note { pointer-events: none; }
   body.catchup #list .day .row:not(.compact):has(> img) > .time :is(.time-day, small) { color: #e8e8e8; }
   body.catchup #list:has(.stream-more) .row:not(.compact):not(:has(> .watch, > .drop, > .score, > .move)):has(> .links > :only-child) > .links { grid-column: 2 / -1; grid-row: 2; justify-content: flex-start; align-self: end; }
 }
+/* Wartung: the last month before a season, its steps on top */
+.health-season { margin:10px 0 0; font-size:13px; }
+.health-season small { color:var(--muted); font-weight:400; font-size:12px; }
