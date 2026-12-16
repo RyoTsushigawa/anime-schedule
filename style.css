@@ -120,7 +120,7 @@ img.avatar { object-fit: cover; }
 header { padding: 10px 12px; background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; transition: transform .2s ease; }
 .bar:first-child { flex-wrap: nowrap; gap: 8px; position: relative; }
 .brand { flex: 1 1 auto; }
-h1, #tabName { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header h1, #tabName { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .round { width: 34px; height: 34px; }
 .logo { width: 34px; height: 34px; }
 .settings { position: static; }
