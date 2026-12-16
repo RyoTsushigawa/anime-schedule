@@ -27,11 +27,25 @@ Its one shared feature, the **Pinnwand**, moved into the Plan (below). Widget id
 
 One language on the Plan and every tool page. Keep to it when adding or changing UI.
 
+**Colour and type**
+- Colours come from the variables in `style.css` (`--bg`, `--card`, `--text`, `--muted`, `--line`, `--accent`, `--accent-text`), never a fixed hex for page chrome. Tool pages take the member's accent with `<script src="tool-theme.js" data-accent>`.
+- Every page loads `style.css` and works in dark, light and high-contrast mode, Wrapped included.
+- Ticks and options (checkboxes, radio buttons) use the accent (`style.css`), never the browser's blue.
+- Fixed colours only where they are the content: tier colours, the Profile's collector card, Wrapped's story cards, game boards.
+- One font, the system UI font. Display fonts (Georgia, handwriting, monospace) only on the Profile's collector card.
+- Symbols are line icons (inline SVG, as in Mehr) or text glyphs that belong to the UI (✓ ✕ ⚠ ★ ♡ ✦). No colour emoji as icons in headings, tabs, cards or labels; they are fine where they are the content (🟩🟥 results copied to Discord, Troddl reactions, rating smileys, Jeopardy medals).
+
 **Shapes and sizes**
 - Corner radii: 8 px (small controls, menu rows, inputs), 12 px (`--ui-radius`: cards, boxes, notices), 16 px (`--ui-dialog-radius`: dialogs, large panels, menus), 99 px for pills and round buttons. Under 7 px only for tiny details (bars, ticks). No other values. Wrapped's story cards are the one exception.
 - Content widths in three steps: 740, 1032 or 1180 px.
 - Pills are 36 px high on desktop and 44 px under 600 px. `.pill.primary` (the main action) is filled with the accent on every page.
-- Status and error lines on tool pages use the shared `.status-box` (style.css).
+- Status and error lines on tool pages use the shared `.status-box` (style.css). Plain explanations and game feedback ("Richtig!") stay plain text.
+- A retry is a normal, centred pill, never a full-width bar.
+
+**Dialogs**
+- Footer: the main action first, then "Abbrechen" (or "Zurück"), both at the right (`.dlg-foot`, style.css).
+- A dialog that only informs closes with "OK". "Schließen" only as the second button next to a main action (Discord: Kopieren, Schließen).
+- A ✕ at the top right only on large dialogs with several areas (Abwesenheiten, Wochenübersicht, Lokale Liste exportieren).
 - Touch targets on phones stay at least 40 px high; make text buttons narrower (padding, 12 px or 11.5 px text) rather than lower so a heading's actions share one line.
 
 **Page frame**
@@ -47,6 +61,11 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 - A status that is not an error (e.g. the Plan running on the Sheet backup) is one compact line with a small coloured dot and its action button; the long explanation goes into the tooltip.
 - Menus are lists of rows (`.menu-item`, or in Mehr: icon, bold name, optional small line). An on/off setting inside such a list is a row with a small switch on the right, not a filled pill. Secondary entries at the end of a menu (Patch-Notes, Benachrichtigungen entfernen) are rows like the others.
 - A section divider appears once: no border on both sides of a gap, no empty status lines taking room (hide them with `:empty`).
+
+**Shared behaviour on tool pages**
+- Ctrl/⌘ + Enter in a field presses the nearest `.pill.primary`, as in the Plan's dialogs (`tool-theme.js`).
+- When the connection comes back, a visible "Nochmal versuchen" is pressed by itself (`tool-theme.js`).
+- Season pickers (Awards, Börse, Season Club, Wrapped, Tier-Liste) call `pickSeason(select)` (common.js): the season last chosen on any of them comes back for 12 hours; a `?season=` link wins.
 
 **Plan details**
 - The "Jetzt" line also says when the next slot starts ("nächste in 25 Min.", from an hour on "um 21:30"); the browser tab and the installed app's badge show tonight's open episodes and the next show.

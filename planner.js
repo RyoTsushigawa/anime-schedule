@@ -1254,7 +1254,7 @@ if (delay) notes.push(`<span class="plan-moved">+${delay} ${delay === 1 ? 'Tag' 
 if (s.short) notes.push('kurz');
 if (s.start && s.start > Date.now()) notes.push(`startet ${new Date(s.start).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}`);
 if (ctx.fixed[i]?.dayOnly) notes.push('nur Tag');
-else if (ctx.fixed[i]) notes.push('📌 festgelegt');
+else if (ctx.fixed[i]) notes.push('festgelegt');
 if (mark && changedSet.has(i)) notes.push(`<span class="plan-was">vorher ${when(was.get(i))}</span>`);
 const drag = mark && !ctx.fixed[i]?.dayOnly ? ` draggable="true" data-show="${i}" tabindex="-1" title="Ziehen: auf eine Lücke = eigener Slot, auf eine Serie = parallel"` : '';
 return `<div class="info"${drag}><div class="title">${esc(s.title)}</div><div class="ep">${notes.join(' · ')}${chips(s.people)}</div></div>`;

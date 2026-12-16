@@ -19,7 +19,7 @@
  <div id="clubIdentity" class="identity-box" role="group" aria-label="Identitätsbestätigung"></div>
  <div id="clubAccess" class="identity-box" role="group"></div>
  <div id="clubStatus" class="status-box club-status" role="status" aria-live="polite">Lade die Season …</div>
- <div class="club-tabs" role="tablist" aria-label="Spiel"><button type="button" id="tabJar" role="tab" aria-controls="jarPanel" aria-selected="true">🔮 Prediction Jar</button><button type="button" id="tabDraft" role="tab" aria-controls="draftPanel" aria-selected="false">🏆 Anime Draft</button><button type="button" id="tabBets" role="tab" aria-controls="betsPanel" aria-selected="false">🎲 Season-Wetten</button></div>
+ <div class="club-tabs" role="tablist" aria-label="Spiel"><button type="button" id="tabJar" role="tab" aria-controls="jarPanel" aria-selected="true">Prediction Jar</button><button type="button" id="tabDraft" role="tab" aria-controls="draftPanel" aria-selected="false">Anime Draft</button><button type="button" id="tabBets" role="tab" aria-controls="betsPanel" aria-selected="false">Season-Wetten</button></div>
  <section id="jarPanel" role="tabpanel" class="club-panel">
    <div class="club-panel-head"><div><span class="club-eyebrow">VERSIEGELTE PROGNOSEN</span><h2>Prediction Jar</h2><p>Vier Vorhersagen für die Season – auch zu Fortsetzungen. Vor dem Start einreichen, bis zum Ende der Season verschlossen.</p></div><div class="club-seal" aria-hidden="true">✧</div></div>
    <div class="club-countdown" id="jarTimer"></div><div class="club-roster" id="jarRoster"></div>
@@ -49,7 +49,7 @@
    <div id="betsTimer" class="club-countdown"></div><div class="club-roster" id="betsWallet"></div>
    <label class="club-bet-show">Anime <select id="betShow"></select></label>
    <div class="club-bet-cards">
-    <article class="club-bet-card" data-phase="end"><h3>🏁 Season-Ende <small>große Wette · bis 200 Taler</small></h3><p>Welchen AniList-Score hat der Anime am Ende der Season?</p>
+    <article class="club-bet-card" data-phase="end"><h3>Season-Ende <small>große Wette · bis 200 Taler</small></h3><p>Welchen AniList-Score hat der Anime am Ende der Season?</p>
      <div class="club-bet-row"><select data-pick aria-label="Tipp Season-Ende"></select><label>Einsatz <input data-stake type="number" min="10" max="200" step="10" value="50" inputmode="numeric"></label></div>
      <p class="club-bet-calc" data-calc></p><button type="button" class="club-button club-button-primary" data-place>Wette abgeben</button></article>
     <article class="club-bet-card" data-phase="early"><h3>⏱ Nach 3 Wochen <small>kleine Wette · bis 50 Taler</small></h3><p>Welchen AniList-Score hat er nach 3 Wochen? Danach wird die Wette sofort ausgewertet.</p>

@@ -203,6 +203,11 @@ kbd { display: inline-block; min-width: 23px; padding: 2px 5px; border: 1px soli
 .dlg .muted { color: var(--muted); font-size: 13px; }
 .dlg-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .dlg-foot > button[value="cancel"] { margin-left: auto; }
+/* main action first, then Abbrechen: both together at the right */
+.dlg-foot > .pill.primary:first-child:has(+ button[value="cancel"]) { margin-left: auto; }
+.dlg-foot > .pill.primary + button[value="cancel"] { margin-left: 0; }
+/* ticks and options in the accent, never the browser's blue */
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 .dlg select, .dlg input { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
 .dlg input { flex: 1; min-width: 0; }
 /* the main action of a page or dialog: marked .pill.primary in the HTML, filled with the accent everywhere */

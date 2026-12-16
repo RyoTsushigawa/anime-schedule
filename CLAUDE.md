@@ -12,7 +12,7 @@
 - Keep parts separate: Plan-only styles go in `plan.css`, never `style.css` (shared by every page); a tool page's styles go in its own CSS file.
 - Check every style edit on its own, in the part it belongs to: a `plan.css` change on the Plan (its views, menus and dialogs), a tool page's CSS on that page, and a `style.css` change on every page that loads it, since it reaches all of them. A style edit is not done until each affected part has been looked at and nothing else changed.
 - For substantive appearance changes, show accurate component-level before/after mockups grounded in the actual UI before implementation.
-- Follow the **Visual language** section of the design principles (radii 8/12/16/round, tool page header, German wording and sign-in texts, compact notices, menu rows and switches, cover placeholder) on every page.
+- Follow the **Visual language** section of the design principles (colours and light mode, line icons instead of emoji, radii 8/12/16/round, widths, buttons, dialog buttons, tool page header, German wording and sign-in texts, compact notices, menu rows and switches, cover placeholder, shared tool-page keys) on every page.
 
 See [README.md](README.md) for deployment and infrastructure details. Its "Hand-over" section is the current state: update it in the same PR when what runs where changes (a job, a helper or bot version, a tool moving between the PC and GitHub). Make changes on branches, validate appropriately and use PRs.
 

@@ -973,12 +973,13 @@ async function startAwards() {
     tabSeason(tab), tab.gid
   )));
   seasonSelect.value = current.gid;
+  pickSeason(seasonSelect);
   hallTabs = options;
   $('awardsHall').hidden = !voteApi;
   $('awardsHall').addEventListener('toggle', () => { if ($('awardsHall').open && !hallLoaded) { hallLoaded = true; drawHall(); } });
   seasonSelect.disabled = false;
   seasonSelect.onchange = () => loadAwardsSeason(options[seasonSelect.selectedIndex]);
-  await loadAwardsSeason(current);
+  await loadAwardsSeason(options[seasonSelect.selectedIndex]);
 }
 
 startAwards();

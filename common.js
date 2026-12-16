@@ -318,6 +318,27 @@ const backupTime = () =>
     .then(r => (r.ok ? r.json() : []))
     .then(list => Date.parse(list?.[0]?.commit?.committer?.date) || 0)
     .catch(() => 0));
+// Season pickers on the tool pages (Awards, Börse, Season Club, Wrapped, Tier-Liste): the season last
+// chosen on any of them comes back for 12 hours, by name; a ?season= link still wins
+const SEASON_PICK_MS = 12 * 3600 * 1000;
+function pickSeason(select, now = Date.now()) {
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem('seasonPick'));
+  } catch {}
+  const hit = saved && now - saved.at < SEASON_PICK_MS && [...select.options].find(o => o.textContent === saved.name);
+  if (hit && !new URLSearchParams(location.search).has('season')) select.value = hit.value;
+  if (select.dataset.pickSeason) return;
+  select.dataset.pickSeason = '1';
+  select.addEventListener('change', () => {
+    try {
+      localStorage.setItem(
+        'seasonPick',
+        JSON.stringify({ name: select.selectedOptions[0]?.textContent || '', at: Date.now() })
+      );
+    } catch {}
+  });
+}
 function tabFor(tabs, date) {
   return tabs.find(t => t.start <= date) || tabs[tabs.length - 1] || FALLBACK_TAB;
 }
