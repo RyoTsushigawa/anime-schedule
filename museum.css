@@ -48,3 +48,9 @@
 .museum-history summary{cursor:pointer}
 .museum-history details p{margin:4px 0 0;color:var(--muted);font-size:11px}
 .museum-history .club-foot{margin:9px 0 0}
+
+.museum-awards{margin:4px 0 16px;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.museum-awards h4{margin:2px 0 8px;font-size:13px}
+.museum-awards ol{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
+.museum-awards li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;font-size:12px}
+.museum-awards li span{color:var(--muted)}.museum-awards a{font-size:12px;color:var(--accent)}

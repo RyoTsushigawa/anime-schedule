@@ -184,3 +184,7 @@
 /* "Wie du guckst": up to three small tags under the title */
 .pf-types{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:12px}
 .pf-types span{font:600 11.5px/1 system-ui,sans-serif;padding:5px 9px;border-radius:99px;border:1px solid color-mix(in srgb,var(--pc) 55%,transparent);color:var(--text);background:color-mix(in srgb,var(--pc) 14%,transparent);display:inline-flex;align-items:center;justify-content:center}
+.pf-match{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--pc) 6%,var(--card));box-sizing:border-box}
+.pf-match h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0 0 6px;font-size:13px}.pf-match h3 small{font-weight:500;color:var(--muted);font-size:11px}
+.pf-match-big{margin:0 0 8px;color:var(--muted);font-size:12px}.pf-match-big b{font-size:26px;color:var(--text);margin-right:6px}
+.pf-match dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;font-size:12px}.pf-match dt{color:var(--muted)}.pf-match dd{margin:0}

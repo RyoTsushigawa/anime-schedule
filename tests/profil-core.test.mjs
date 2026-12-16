@@ -148,3 +148,16 @@ test('the seasons before, by the Börse and Awards names', () => {
   assert.deepEqual(seasonsBefore('Winter 2027', 2), ['Herbst 2026', 'Sommer 2026']);
   assert.deepEqual(seasonsBefore('Summer 2026', 1), ['Frühling 2026']);
 });
+
+test('Geschmacks-Match: shared ratings only, 5 or more, closest and furthest pair', async () => {
+  const { tasteMatch } = await import('../profil-core.mjs');
+  const a = [10, 20, 30, 40, 50].map((id, i) => ({ id, title: 'T' + id, score: 80 - i }));
+  const b = [{ id: 10, title: 'T10', score: 80 }, { id: 20, title: 'T20', score: 40 }, { id: 30, title: 'T30', score: 78 }, { id: 40, title: 'T40', score: 77 }, { id: 50, title: 'T50', score: 0 }, { id: 60, title: 'T60', score: 70 }, { id: 99, title: 'X', score: 90 }];
+  assert.equal(tasteMatch(a, b), null, 'only 4 shared ratings (a 0 is no rating)');
+  b[4].score = 76;
+  const m = tasteMatch(a, b);
+  assert.equal(m.count, 5);
+  assert.equal(m.percent, 92);
+  assert.equal(m.disagree.title, 'T20');
+  assert.equal(m.agree.title, 'T10');
+});

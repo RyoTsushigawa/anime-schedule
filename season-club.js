@@ -84,14 +84,23 @@ function drawJar(){
   const list=document.createElement('div');list.className='club-reveal';
   for(const [p,picks] of Object.entries(jar?.entries||{})){
    const card=document.createElement('article'),heading=document.createElement('b');heading.textContent='✦ '+p;card.append(heading);
+   // decided at the Awards' Auflösen (votes helper): ✓ for a hit, the right answer after a miss
+   const result=jar?.result;
    for(const [id,title] of questions){
     const line=document.createElement('p');
-    line.textContent=title+' — '+label(entries.find(e=>e.id===picks[id]));card.append(line);
+    line.textContent=title+' — '+label(entries.find(e=>e.id===picks[id]));
+    if(result?.[id]){const mark=document.createElement('b');const hit=picks[id]===result[id];mark.className=hit?'club-hit':'club-miss';
+     mark.textContent=hit?' ✓':' ✕ richtig: '+label(entries.find(e=>e.id===result[id]));line.append(mark);}
+    card.append(line);
    }
+   if(result?.hits&&p in result.hits){const sum=document.createElement('small');sum.textContent=result.hits[p]+' von 4 richtig'+(result.hits[p]?' · +'+result.hits[p]*result.paid+' Taler':'');card.append(sum);}
    list.append(card);
   }
   if(!list.children.length){const empty=document.createElement('p');empty.textContent='Keine eingereichten Vorhersagen.';list.append(empty);}
-  $('jarResults').append(list);
+  const how=document.createElement('p');how.className='club-foot';
+  how.textContent=jar?.result?'Entschieden beim Auflösen der Awards: Liebling = Anime der Season, Überraschung = Größte Überraschung, Enttäuschung = eure schwächste Wertung, Geheimtipp = eure beste Wertung unter den weniger bekannten Anime. Jeder Treffer bringt '+jar.result.paid+' Taler.'
+   :'Wer richtig lag, entscheidet sich beim Auflösen der Awards dieser Season.';
+  $('jarResults').append(list,how);
   return;
  }
  for(const [id,title,description] of questions){
