@@ -3306,6 +3306,14 @@ function render(
     staleNotice = `<div class="notice">Die LiveChart-Daten wurden vor ${statusAge} Tagen zuletzt aktualisiert.</div>`;
   else if (linksAge >= 14)
     staleNotice = `<div class="notice">Die Stream-Links wurden vor ${linksAge} Tagen zuletzt aktualisiert.</div>`;
+  const since = [...plans.values()].find(s => s.sinceBackup)?.sinceBackup;
+  if (since)
+    staleNotice += `<p class="datanote-quiet">Seit der Sicherung im Sheet: ${[
+      since.added && `${since.added} ${since.added === 1 ? 'Serie' : 'Serien'} neu`,
+      since.changed && `${since.changed} ${since.changed === 1 ? 'Zeit' : 'Zeiten'} geändert`
+    ]
+      .filter(Boolean)
+      .join(', ')}</p>`;
   const copy = [...plans.values()].find(s => s.backup)?.backup;
   if (copy)
     staleNotice =

@@ -166,9 +166,9 @@ function setButtonBusy(ids, busy) {
  }
 }
 async function seasonListTabs() {
-const html = await sheetIndex();
-return [...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)]
-.map(([, name, gid]) => ({ name: JSON.parse(`"${name}"`).trim(), gid }))
+const { all } = await sheetTabs();
+return [...all]
+.map(([name, gid]) => ({ name: JSON.parse(`"${name.replace(/"/g, '\\"')}"`).trim(), gid }))
 .map(t => ({ ...t, season: t.name.match(/^(Winter|Frühling|Sommer|Herbst)\s+(\d{4})$/i) }))
 .filter(t => t.season)
 .map(({ name, gid, season }) => ({ name, gid, list: true, start: new Date(Number(season[2]), SEASON_MONTH[season[1].toLowerCase()], 1).getTime() }))
@@ -339,12 +339,11 @@ return published.map((saved, i) => {
 });
 }
 async function seasonplanRows() {
-const html = await sheetIndex();
-const gid = html.match(/\{name: "Seasonpl(?:ä|\\u00e4)ne", pageUrl: "[^"]*gid=(\d+)/)?.[1];
+const { all } = await sheetTabs();
+const gid = [...all].find(([name]) => /^Seasonpl(?:ä|\\u00e4)ne$/.test(name))?.[1];
 if (!gid) return [];
-const res = await fetch(`${SHEET}/export?format=csv&gid=${gid}`, { signal: AbortSignal.timeout(4000) });
-if (!res.ok) return [];
-return parseCsv(await res.text()).map(r => r.map(c => c.trim()));
+const text = await Promise.race([sheetCsvOrBackup(gid).catch(() => ''), new Promise(r => setTimeout(() => r(''), 6000))]);
+return parseCsv(text).map(r => r.map(c => c.trim()));
 }
 async function seasonplanBusy(data, rows = seasonplanRows()) {
 const v = await rows;
@@ -1363,9 +1362,9 @@ const count = planView === 'now' ? was.size + now.unplaced.length : will.size;
 const overview = `<div class="plan-overview"><h2 id="planResultTitle" tabindex="-1">Wochenplan</h2><span>${count} ${count === 1 ? 'Serie' : 'Serien'}</span></div>`;
 const tableMode = planView === 'table', tableScroll = document.querySelector('.plan-table-wrap')?.scrollTop;
 document.querySelector('main.planner')?.classList.toggle('plan-table-mode', tableMode);
-$('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + (tableMode ? '' : dayNavigation) + '</div>' + problems +
+$('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + (tableMode ? '' : dayNavigation) + '</div>' + backupNote(data) + problems +
  (tableMode ? planTableShell(data) : breaks + calendarInfo + changeList + '</div></details>' + days + unplaced);
-if (tableMode) { drawPlanTable(data, plan, ctx); if (tableScroll) document.querySelector('.plan-table-wrap').scrollTop = tableScroll; }
+if (tableMode) { drawPlanTable(data, plan, ctx, { was, changedSet, when }); if (tableScroll) document.querySelector('.plan-table-wrap').scrollTop = tableScroll; }
 if (onlyChanges && !days && !unplaced)
  $('planOut').insertAdjacentHTML('beforeend','<p class="status">Die beiden Pläne haben dieselben Slots.</p>');
 if ($('planOnlyChanges')) $('planOnlyChanges').onclick=()=>{
@@ -1491,8 +1490,25 @@ if (Number.isFinite(anchorTop) && $(anchorId)) {
  if (delta) window.scrollBy(0, delta);
 }
 }
+// Google did not answer: the votes are the morning's copy (backup/sheet)
+const backupNote = data => {
+ const copy = data.real?.backup;
+ if (!copy) return '';
+ const at = copy.at ? ` von ${new Date(copy.at).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} Uhr` : '';
+ return `<p class="warning">Google antwortet gerade nicht: die Stimmen sind die Sicherung${esc(at)}. Änderungen im Sheet seit der Sicherung fehlen noch.</p>`;
+};
 // Tabelle: the suggestion laid out like the Guckplan sheet, to filter and drag as a second way to place shows
-const planTable = { q: '', person: '', answer: 'jv', day: '', onlyPlan: true, sort: '', dir: 1, open: new Set() };
+const planTable = { gid: null, q: '', person: '', answer: 'jv', day: '', onlyPlan: true, sort: '', dir: 1, open: new Set() };
+const TABLE_KEEP = ['q', 'person', 'answer', 'day', 'onlyPlan', 'sort', 'dir'];
+// filters and sort stay per season tab across reloads
+function loadPlanTable(gid) {
+ if (planTable.gid === gid) return;
+ let saved = {};
+ try { saved = JSON.parse(localStorage.getItem('planTable:' + gid)) || {}; } catch {}
+ Object.assign(planTable, { q: '', person: '', answer: 'jv', day: '', onlyPlan: true, sort: '', dir: 1 },
+  Object.fromEntries(TABLE_KEEP.filter(k => k in saved).map(k => [k, saved[k]])), { gid, open: new Set() });
+}
+const savePlanTable = () => { try { localStorage.setItem('planTable:' + planTable.gid, JSON.stringify(Object.fromEntries(TABLE_KEEP.map(k => [k, planTable[k]])))); } catch {} };
 const voteKind = (v, people) => {
  const who = /^wenn\s+(\S+)/i.exec(v)?.[1];
  const named = who && people.find(p => p.toLowerCase() === who.toLowerCase());
@@ -1505,18 +1521,19 @@ const voteKind = (v, people) => {
 };
 const shortTitle = s => (s.row?.english || s.title || '').replace(/[:(].*$/, '').trim() || s.title;
 function planTableShell(data) {
+ loadPlanTable(data.tab.gid);
  const opt = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`;
  if (planTable.person && !data.people.includes(planTable.person)) planTable.person = '';
  return `<div class="plan-table-bar">
   <input type="search" id="planTableQ" placeholder="Serie suchen" aria-label="Serie suchen" value="${esc(planTable.q)}">
   <select id="planTablePerson" aria-label="Person">${opt('', 'Alle Personen', planTable.person)}${data.people.map(p => opt(p, p, planTable.person)).join('')}</select>
-  <select id="planTableAnswer" aria-label="Antwort">${[['jv', 'Ja oder Vielleicht'], ['ja', 'Nur Ja'], ['all', 'Alle Antworten']].map(([v, l]) => opt(v, l, planTable.answer)).join('')}</select>
+  <select id="planTableAnswer" aria-label="Antwort">${[['jv', 'Ja oder Vielleicht'], ['ja', 'Nur Ja'], ['open', 'Noch offen'], ['all', 'Alle Antworten']].map(([v, l]) => opt(v, l, planTable.answer)).join('')}</select>
   <select id="planTableDay" aria-label="Tag">${opt('', 'Alle Tage', planTable.day)}${PLAN_DAYS.map((d, i) => opt(String(i), d, planTable.day)).join('')}</select>
   <label class="plan-table-check"><input type="checkbox" id="planTableOnly"${planTable.onlyPlan ? ' checked' : ''}> Nur Serien im Vorschlag</label>
-  <span class="plan-table-hint">Ziehen am ⠿: zwischen Zeilen = eigener Slot, auf eine Serie = parallel</span></div>
+  <span class="plan-table-hint">⠿ ziehen oder anklicken: zwischen Zeilen = eigener Slot, auf eine Serie = parallel</span></div>
   <div class="plan-table-wrap"><table class="plan-table" id="planTable"></table></div>`;
 }
-function drawPlanTable(data, plan, ctx) {
+function drawPlanTable(data, plan, ctx, changes = null) {
  const { shows, times } = ctx, people = data.people;
  // every row: the show (index or null when it is not in the planner), where it sits now and the slot it shares
  const rows = [], placed = new Set();
@@ -1530,12 +1547,12 @@ function drawPlanTable(data, plan, ctx) {
    rows.push({ i: i < 0 ? null : i, row, d: null, k: null, at: null, slot: [], n: 0 });
   }
  const vote = (r, p) => (r.row.votes?.[p] || '').trim();
- const fits = v => planTable.answer === 'all' ? true : planTable.answer === 'ja' ? /^ja/i.test(v) : /^(ja|vielleicht|maybe|wenn)/i.test(v);
+ const fits = v => planTable.answer === 'all' ? true : planTable.answer === 'open' ? !v : planTable.answer === 'ja' ? /^ja/i.test(v) : /^(ja|vielleicht|maybe|wenn)/i.test(v);
  const q = norm(planTable.q);
  const keep = r => (!q || norm(r.row.romaji).includes(q) || norm(r.row.english).includes(q)) &&
   (planTable.day === '' || r.d === Number(planTable.day)) &&
   // without a person: planned rows always count, the others only when someone answered that way
-  (planTable.person ? fits(vote(r, planTable.person)) : planTable.answer === 'all' || r.d !== null || people.some(p => fits(vote(r, p))));
+  (planTable.person ? fits(vote(r, planTable.person)) : planTable.answer === 'all' || r.d !== null && planTable.answer !== 'open' || people.some(p => fits(vote(r, p))));
  let list = rows.filter(keep);
  const sorted = !!planTable.sort;
  const yesCount = r => people.filter(p => /^ja/i.test(vote(r, p))).length;
@@ -1555,26 +1572,36 @@ function drawPlanTable(data, plan, ctx) {
  const head = [['', ''], ['slot', 'Slot'], ['title', 'Anime Titel'], ['eng', 'Eng Anime Titel'], ['start', 'Startdatum'], ['wo', 'Wo'], ['day', 'Tag'], ['time', 'Uhrzeit']];
  const th = (key, label, extra = '') => key ? `<th${extra} aria-sort="${planTable.sort === key ? planTable.dir > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" class="pt-sort" data-pt-sort="${esc(key)}">${label}</button></th>` : '<th></th>';
  const cols = head.length + people.length + 1;
+ // the time cell of a show that sits elsewhere than in the plan it is compared with: a dot, the old place on hover
+ const moved = r => {
+  const time = r.at === null ? '' : clock(r.at);
+  if (r.i === null || r.d === null || !changes?.changedSet.has(r.i)) return `<td>${time}</td>`;
+  const before = 'vorher ' + changes.when(changes.was.get(r.i));
+  return `<td class="pt-changed" title="${esc(before)}">${time || '–'}<span class="pt-vh"> (${esc(before)})</span></td>`;
+ };
+ const empty = p => data.sheet.shows.filter(row => !row.hidden && !(row.votes?.[p] || '').trim()).length;
  let body = '', lastDay;
+ const firstShown = new Set(list.filter(r => !r.n).map(r => `${r.d}:${r.k}`));
  for (const r of list) {
   const day = r.d === null ? 'none' : r.d;
   if (!sorted && day !== lastDay) {
    lastDay = day;
    body += `<tr class="pt-day"${r.d === null ? '' : ` data-day="${r.d}" data-at="0"`}><th colspan="${cols}">${r.d === null ? 'Nicht im Vorschlag' : PLAN_DAYS[r.d]}</th></tr>`;
   }
-  const key = `${r.d}:${r.k}`, pair = r.slot.length > 1, open = sorted || planTable.open.has(key);
+  // a folded row stays visible when the filters dropped the first show of its slot
+  const key = `${r.d}:${r.k}`, pair = r.slot.length > 1, open = sorted || planTable.open.has(key) || !firstShown.has(key);
   const drag = r.i !== null && r.d !== null && !ctx.fixed[r.i]?.dayOnly;
   const s = r.i === null ? null : shows[r.i];
   body += `<tr class="${pair ? 'pt-pair' : ''}${r.n ? ' pt-pair-more' : ''}"${r.n && !open ? ' hidden' : ''}${r.d !== null && r.k !== null ? ` data-day="${r.d}" data-slot="${r.k}"` : ''}${r.i !== null ? ` data-row="${r.i}"` : ''}>
-   <td class="pt-grip"${drag ? ` draggable="true" data-show="${r.i}" title="Ziehen: zwischen Zeilen = eigener Slot, auf eine Serie = parallel"` : ''}>${drag ? '⠿' : ''}</td>
+   <td class="pt-grip"${drag ? ` draggable="true" data-show="${r.i}"` : ''}>${drag ? `<button type="button" class="pt-grip-btn" data-pt-move="${r.i}" title="Ziehen oder anklicken zum Verschieben" aria-label="${esc(s.title)} verschieben">⠿</button>` : ''}</td>
    <td class="pt-slot">${r.k === null || r.n && !sorted ? '' : r.k + 1}${pair && !r.n && !sorted ? ` <button type="button" class="pt-more" data-pt-open="${key}" aria-expanded="${open}" title="${open ? 'Weitere Serien im Slot ausblenden' : 'Weitere Serien im Slot zeigen'}">+${r.slot.length - 1}</button>` : ''}</td>
    <th><div>${esc(r.row.romaji)}</div></th><td class="pt-eng"><div>${esc(r.row.english)}</div></td>
-   <td>${esc(r.row.start)}</td><td>${esc(r.row.wo)}</td><td>${r.d === null ? '' : SHEET_DAYS[r.d]}</td><td>${r.at === null ? '' : clock(r.at)}</td>
+   <td>${esc(r.row.start)}</td><td>${esc(r.row.wo)}</td><td>${r.d === null ? '' : SHEET_DAYS[r.d]}</td>${moved(r)}
    ${people.map(p => cell(r, p)).join('')}<td class="pt-count">${yesCount(r)}</td></tr>`;
  }
- $('planTable').innerHTML = `<thead><tr>${head.map(([k, l]) => th(k, l)).join('')}${people.map(p => `<th class="pt-person" style="${personStyle(p)}" aria-sort="${planTable.sort === p ? planTable.dir > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" class="pt-sort" data-pt-sort="${esc(p)}">${esc(p)}</button></th>`).join('')}${th('count', 'Ja')}</tr></thead>
+ $('planTable').innerHTML = `<thead><tr>${head.map(([k, l]) => th(k, l)).join('')}${people.map(p => `<th class="pt-person" style="${personStyle(p)}" aria-sort="${planTable.sort === p ? planTable.dir > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" class="pt-sort" data-pt-sort="${esc(p)}">${esc(p)}</button>${empty(p) ? `<button type="button" class="pt-empty-count" data-pt-empty="${esc(p)}" title="Serien ohne Antwort von ${esc(p)} zeigen">${empty(p)} leer</button>` : ''}</th>`).join('')}${th('count', 'Ja')}</tr></thead>
   <tbody>${body || `<tr><td colspan="${cols}" class="pt-empty">Keine Serie passt zu den Filtern.</td></tr>`}</tbody>`;
- const redraw = () => drawPlanTable(data, plan, ctx);
+ const redraw = () => { savePlanTable(); drawPlanTable(data, plan, ctx, changes); };
  $('planTableQ').oninput = e => { planTable.q = e.target.value; redraw(); };
  $('planTablePerson').onchange = e => { planTable.person = e.target.value; redraw(); };
  $('planTableAnswer').onchange = e => { planTable.answer = e.target.value; redraw(); };
@@ -1587,12 +1614,73 @@ function drawPlanTable(data, plan, ctx) {
   redraw();
   $('planTable').querySelector(`[data-pt-sort="${CSS.escape(k)}"]`)?.focus();
  };
+ for (const b of $('planTable').querySelectorAll('[data-pt-empty]')) b.onclick = () => {
+  Object.assign(planTable, { person: b.dataset.ptEmpty, answer: 'open', onlyPlan: false, sort: '' });
+  $('planTablePerson').value = planTable.person; $('planTableAnswer').value = 'open'; $('planTableOnly').checked = false;
+  redraw();
+ };
+ for (const b of $('planTable').querySelectorAll('[data-pt-move]')) b.onclick = () => openTableMove(data, plan, ctx, Number(b.dataset.ptMove), b);
  for (const b of $('planTable').querySelectorAll('[data-pt-open]')) b.onclick = () => {
   const k = b.dataset.ptOpen;
   planTable.open.has(k) ? planTable.open.delete(k) : planTable.open.add(k);
   redraw();
   $('planTable').querySelector(`[data-pt-open="${k}"]`)?.focus();
  };
+}
+// without dragging: pick a day, then a gap (own slot) or a show (side by side); clashes can't be picked
+function openTableMove(data, plan, ctx, i, opener) {
+ const dialog = $('planTableMove'), daySel = $('planTableMoveDay'), options = $('planTableMoveOptions');
+ const from = plannerPositions(plan, ctx.times).get(i);
+ $('planTableMoveTitle').textContent = `„${data.shows[i].title}“ verschieben`;
+ daySel.replaceChildren(...PLAN_DAYS.map((d, n) => new Option(d, String(n))));
+ daySel.value = String(from?.d ?? 0);
+ let moved = false;
+ dialog.onclose = () => { if (!moved) opener?.focus({ preventScroll: true }); };
+ const draw = () => {
+  const d = Number(daySel.value), slots = plan[d];
+  const apply = run => {
+   const next = run();
+   if (!next || next.error) { if (next?.error) notice(next.error); return; }
+   moved = true; dialog.close();
+   commitPlannerEdit(data, plan, next, null);
+   document.querySelector(`#planTable [data-pt-move="${i}"]`)?.focus({ preventScroll: true });
+  };
+  const button = (label, run, aria, disabled = false) => {
+   const b = document.createElement('button');
+   b.type = 'button'; b.className = 'pill'; b.textContent = label; b.disabled = disabled;
+   b.setAttribute('aria-label', aria);
+   b.onclick = () => apply(run);
+   return b;
+  };
+  // one line per slot of the day: its time and shows, "Davor" = own slot before it, "Parallel" = side by side
+  const line = (time, text, hint, buttons) => {
+   const row = document.createElement('div');
+   row.className = 'plan-move-row';
+   const t = document.createElement('span'), what = document.createElement('span');
+   t.className = 'plan-move-time'; t.textContent = time;
+   what.className = 'plan-move-what'; what.textContent = text;
+   if (hint) { const h = document.createElement('small'); h.textContent = hint; what.append(h); }
+   const acts = document.createElement('span'); acts.className = 'plan-move-acts'; acts.append(...buttons);
+   row.append(t, what, acts);
+   options.append(row);
+  };
+  options.replaceChildren();
+  const at = k => clock(planSlotTime(ctx.times[d], k));
+  slots.forEach((slot, k) => {
+   const self = slot.includes(i);
+   const names = slot.length ? slot.map(j => data.shows[j].title).join(' ‖ ') : 'Pause';
+   const both = self ? [] : data.shows[i].people.filter(p => slot.some(j => data.shows[j].people.includes(p)));
+   const buttons = [];
+   if (!(slot.length === 1 && self)) buttons.push(button('Davor', () => movedPlan(plan, data.shows, i, d, k), `Eigener Slot vor Slot ${k + 1}`));
+   if (slot.length && !self) buttons.push(button('Parallel', () => movedPlan(plan, data.shows, i, d, k, slot[0]), `Parallel zu ${names}`, both.length > 0));
+   line(at(k), names, self ? 'hier ist die Serie jetzt' : both.length ? `${both.join(', ')} ${both.length === 1 ? 'guckt' : 'gucken'} beide` : '', buttons);
+  });
+  line(slots.length ? at(slots.length) : at(0), slots.length ? 'Nach dem letzten Slot' : 'Noch nichts geplant', '',
+   [button('Hier', () => movedPlan(plan, data.shows, i, d, slots.length), 'Neuer Slot am Ende des Tages')]);
+ };
+ daySel.onchange = draw;
+ draw();
+ dialog.showModal();
 }
 // where a drag over the table would put the show: between rows = own slot, onto a row = side by side
 function tableDropTarget(e) {
