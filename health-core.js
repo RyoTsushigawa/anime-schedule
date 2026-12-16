@@ -88,7 +88,9 @@ const HealthCore = (() => {
       const latest = Math.max(0, ...checked.map(s => Date.parse(s.woChecked || '')).filter(Number.isFinite));
       const level = unchecked ? 'warn' : 'ok';
       // the PC run checked more than seasons.json still has: lost when saving, not waiting for the PC
-      const pc = stamp?.pcRefresh?.upcomingSeason, lost = unchecked && pc?.key === next.key && pc.checked > next.shows.filter(isChecked).length;
+      // compared in the PC's own 28-day window: an old check it skipped (weekly here) is stale, not lost (Dec 2026)
+      const inPcWindow = s => { const t = Date.parse(s.woChecked || ''); return Number.isFinite(t) && t <= now + 5 * 60000 && now - t <= 28 * 24 * H; };
+      const pc = stamp?.pcRefresh?.upcomingSeason, lost = unchecked && pc?.key === next.key && pc.checked > next.shows.filter(inPcWindow).length;
       const text = next.key.replace('-', ' ') + ': ' + withService + '/' + shows.length + ' mit genutztem Dienst · '
         + noService + ' ohne · ' + unchecked + (lost ? ' fehlen (der PC-Lauf hatte ' + pc.checked + ' geprüft)' : ' ungeprüft')
         + (latest ? ' · zuletzt geprüft ' + ago(latest, now) : '');
@@ -180,6 +182,14 @@ const HealthCore = (() => {
     if (!Number.isFinite(t)) return { ...base, level: 'ok', text: ['noch kein Bericht vom PC', next].filter(Boolean).join(' · ') };
     const what = run.status === 'done' ? 'erledigt' : run.status === 'skipped' ? 'übersprungen' + (run.note ? ' (' + run.note + ')' : '') : 'abgebrochen' + (run.note ? ': ' + run.note : '');
     const text = ['zuletzt ' + ago(t, now) + ': ' + what, now - t > 3 * 24 * H ? 'seitdem kein Bericht (PC aus?)' : '', next].filter(Boolean).join(' · ');
+    // the PC's GitHub key (tools/github-token.txt), as GitHub told the votes helper: warn two weeks ahead
+    const ends = Date.parse(run.keyEnds || '');
+    if (Number.isFinite(ends) && ends - now < 14 * 24 * H) {
+      const day = new Date(ends).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'Europe/Berlin' });
+      return { ...base, level: ends <= now ? 'error' : 'warn', text: text + ' · GitHub-Schlüssel des PCs ' + (ends <= now ? 'abgelaufen am ' : 'läuft ab am ') + day,
+        why: 'Ohne gültigen Schlüssel kann der PC-Lauf weder hochladen noch berichten.',
+        fix: 'Auf github.com: Settings › Developer settings › Personal access tokens, den Schlüssel verlängern oder neu anlegen (mit Schreibrecht für anime-schedule) und in tools\\github-token.txt auf dem PC speichern.' };
+    }
     if (run.status !== 'stopped') return { ...base, level: 'ok', text };
     return { ...base, level: 'warn', text, why: 'Neue deutsche Stream-Links und Anbieter kommen erst mit einem Lauf, der durchläuft.', fix: PC_FIX };
   }

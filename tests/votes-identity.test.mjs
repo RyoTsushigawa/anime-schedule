@@ -169,4 +169,7 @@ test('the PC run reports with the site key; /health hands the last report on', a
  assert.equal((await call(env,'/pc-run',{status:'odd'},{'X-Owner-Key':'owner-key'})).status,400);
  assert.equal((await call(env,'/pc-run',{status:'skipped',note:'Daten 1.2 Tage alt'},{'X-Owner-Key':'owner-key'})).status,200);
  assert.deepEqual((await call(env,'/health')).body,{ok:true,pcRun:{at:'2026-12-16T05:01:00.000Z',status:'skipped',note:'Daten 1.2 Tage alt'}});
+ // a key with an end date: GitHub's date goes with the report, for Wartung
+ await call(env,'/pc-run',{status:'done'},{'X-Owner-Key':'owner-key-ends'});
+ assert.equal((await call(env,'/health')).body.pcRun.keyEnds,'2026-12-25T00:00:00.000Z');
 });

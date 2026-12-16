@@ -27,8 +27,10 @@ globalThis.fetch = async (url, init = {}) => {
     return new Response(JSON.stringify(name ? { data: { Viewer: { name } } } : { errors: [{ message: 'Invalid token' }] }), { status: name ? 200 : 400 });
   }
   if (u === 'https://api.github.com/repos/RyoTsushigawa/anime-schedule') {
-    const ok = String(new Headers(init.headers).get('Authorization')) === 'Bearer owner-key';
-    return new Response(JSON.stringify(ok ? { permissions: { push: true } } : {}), { status: ok ? 200 : 401 });
+    // "owner-key-ends": a key with an end date, which GitHub names in a header
+    const key = String(new Headers(init.headers).get('Authorization')), ok = key === 'Bearer owner-key' || key === 'Bearer owner-key-ends';
+    return new Response(JSON.stringify(ok ? { permissions: { push: true } } : {}), { status: ok ? 200 : 401,
+      headers: key === 'Bearer owner-key-ends' ? { 'github-authentication-token-expiration': '2026-12-25 00:00:00 UTC' } : {} });
   }
   return real(url, init);
 };
