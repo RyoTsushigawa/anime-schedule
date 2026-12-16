@@ -6,7 +6,7 @@ export function bindLedger(env) {
   get:async key=>map.get(key),
   put:async(key,value)=>{map.set(key,value);},
   delete:async keys=>{for(const key of keys)map.delete(key);},
-  list:async({prefix})=>new Map([...map].filter(([key])=>key.startsWith(prefix)))
+  list:async({prefix=""}={})=>new Map([...map].filter(([key])=>key.startsWith(prefix)))
  });
  const controls={records,failNext:false};
  const storage={...access(records),async transaction(action){

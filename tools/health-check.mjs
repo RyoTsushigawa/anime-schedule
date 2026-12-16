@@ -69,6 +69,28 @@ export async function malHelper(get = fetch, local = readFileSync(new URL('worke
     return wrong.length ? { ...base, level: 'error', text: wrong.join(' · ') } : { ...base, level: 'ok', text: 'Anmeldung nötig, fremde Seiten abgewiesen, Version ' + want };
   } catch (e) { return { ...base, level: 'warn', text: 'nicht geprüft: ' + (e?.name === 'TimeoutError' ? 'Zeitüberschreitung' : 'keine Verbindung') }; }
 }
+// The helpers' answers, not only that they answer: the shape the site reads, the login and Origin guards, the
+// Speicher-Helfer's deployed version. Reads only (no KV writes); a few requests a day
+export async function helperShapes(get = fetch, local = readFileSync(new URL('workers/schedule-delays/index.js', ROOT), 'utf8')) {
+  const votes = HealthCore.HELPERS.find(h => h.id === 'helper:votes').url.replace(/health$/, '');
+  const delays = HealthCore.HELPERS.find(h => h.id === 'helper:delays').url;
+  const base = { group: 'helpers', name: 'Helfer-Antworten' };
+  const ask = (url, origin = ORIGIN) => get(url, { headers: { Origin: origin }, signal: AbortSignal.timeout(15000) })
+    .then(async r => ({ status: r.status, version: r.headers.get('X-Helper-Version'), body: await r.json().catch(() => null) }));
+  const want = local.match(/HELPER_VERSION = '([^']+)'/)?.[1];
+  try {
+    const [health, source, drop, guest, stranger, store] = await Promise.all([ask(votes + 'health'), ask(votes + 'source-health'),
+      ask(votes + 'plan/drop/status'), ask(votes + 'board'), ask(votes + 'board', 'https://example.com'), ask(delays)]);
+    const wrong = [
+      !(health.body?.ok === true && 'pcRun' in health.body) && '/health ohne ok und pcRun',
+      typeof source.body?.checked !== 'string' && '/source-health ohne Prüfzeit',
+      typeof drop.body?.enabled !== 'boolean' && '/plan/drop/status ohne enabled',
+      !(guest.status === 401 && typeof guest.body?.error === 'string') && 'Pinnwand ohne Anmeldung offen (' + guest.status + ')',
+      stranger.status !== 403 && 'lässt fremde Seiten zu (' + stranger.status + ')',
+      want && store.version !== want && `Speicher-Helfer läuft in Version ${store.version || '?'} statt ${want}`].filter(Boolean);
+    return wrong.length ? { ...base, level: 'error', text: wrong.join(' · ') } : { ...base, level: 'ok', text: 'Antworten wie erwartet, Anmeldung nötig, Speicher-Helfer Version ' + want };
+  } catch (e) { return { ...base, level: 'warn', text: 'nicht geprüft: ' + (e?.name === 'TimeoutError' ? 'Zeitüberschreitung' : 'keine Verbindung') }; }
+}
 const json = file => { try { return JSON.parse(readFileSync(new URL(file, ROOT), 'utf8')); } catch { return null; } };
 
 export async function check() {
@@ -80,7 +102,7 @@ export async function check() {
   const helpers = await Promise.all(HealthCore.HELPERS.map(h => helper(h).then(([result, why]) => HealthCore.helperState(h, result, why))));
   const plan = HealthCore.planState(json(`chronicle/${HealthCore.nextSeasonKey(now)}.json`), now, json('trailer-watch.json'));
   const release = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/bot-latest`, { headers, signal: AbortSignal.timeout(20000) }).then(r => r.ok ? r.json() : null).catch(() => null);
-  return [...data, plan, HealthCore.pcRunState(pcRun, json('streams-de.json')?.generated, now), ...jobs, ...helpers, await malHelper(), await kvUsage(), HealthCore.botState(release, now)];
+  return [...data, plan, HealthCore.pcRunState(pcRun, json('streams-de.json')?.generated, now), ...jobs, ...helpers, await malHelper(), await helperShapes(), await kvUsage(), HealthCore.botState(release, now)];
 }
 export function message(items) {
   const bad = items.filter(i => i.level !== 'ok');

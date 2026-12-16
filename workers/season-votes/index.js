@@ -2633,7 +2633,34 @@ const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/ima
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
  '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/earn/duel','/stocks/reset','/stocks/gift',
  // they read login records (pin:, login:), which live only in the ledger
- '/plan/drop','/plan/drop/undo']);
+ '/plan/drop','/plan/drop/undo',
+ // owner-only copy of everything the ledger holds (GitHub key)
+ '/ledger/export']);
+// The ledger's whole storage as JSON. Binary values (tarot images) go as {b64}; if that would not fit one KV value
+// (25 MB), the images are left out (they can be uploaded again)
+async function ledgerSnapshot(storage,now){
+ const b64=v=>{const bytes=new Uint8Array(v.buffer||v,v.byteOffset||0,v.byteLength);let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return {b64:btoa(s)};};
+ const replacer=(k,v)=>v instanceof ArrayBuffer||ArrayBuffer.isView(v)?b64(v):v;
+ const records=Object.fromEntries(await storage.list());
+ let text=JSON.stringify({at:new Date(now).toISOString(),records},replacer);
+ if(text.length>24e6){
+  for(const key of Object.keys(records))if(key.startsWith('tarot:'))delete records[key];
+  text=JSON.stringify({at:new Date(now).toISOString(),images:'weggelassen',records},replacer);
+ }
+ return text;
+}
+// Sundays (with the daily timer): a copy into KV "ledger-backup:<day>", the newest LEDGER_BACKUPS kept.
+// One write, one list and at most one delete a week
+const LEDGER_BACKUPS=4;
+async function ledgerBackup(storage,kv,now){
+ const day=berlinDay(now);
+ if(new Date(day+'T12:00:00Z').getUTCDay()!==0)return null;
+ await kv.put('ledger-backup:'+day,await ledgerSnapshot(storage,now));
+ const {keys}=await kv.list({prefix:'ledger-backup:'});
+ const old=keys.map(k=>k.name).sort().slice(0,-LEDGER_BACKUPS);
+ for(const name of old)await kv.delete(name);
+ return day;
+}
 const ledgerRecord = key => key==='announcements'||key==='gifts'||key==='gifts-paid'||/^(stock|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|tarot):/.test(key);
 
 export class WalletLedger {
@@ -2755,6 +2782,12 @@ export class WalletLedger {
    }
   };
   const path=new URL(request.url).pathname.replace(/\/$/,'');
+  const now=Number(this.env.TEST_NOW)||Date.now();
+  if(path==='/ledger/export'){
+   if(request.method!=='GET')return json({error:'Nicht gefunden.'},404);
+   try{await ownerKey(request);}catch(error){return json({error:error.message},error.status||500);}
+   return new Response(await ledgerSnapshot(storage,now),{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}});
+  }
   const response=await handler.fetch(request,{...this.env,AWARDS:store,resetWallets,walletBatch});
   if(response.ok&&(staged.size||deleted.size)){
    try{await storage.transaction(async txn=>{
@@ -2774,6 +2807,8 @@ export class WalletLedger {
     return json({error:'Die Börsenänderung konnte nicht gespeichert werden. Bitte erneut versuchen.'},503,headers);
    }
   }
+  // after the timer's changes are saved, so the copy has them
+  if(path==='/internal/owner-games'&&response.ok&&kv)await ledgerBackup(storage,kv,now).catch(error=>console.log('ledger backup:',error?.message));
   return response;
  }
 }
