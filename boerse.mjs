@@ -521,6 +521,7 @@ $('stockSellAll').onclick = async () => {
   if (pick < 0) { const active = tabFor(tabs, now); pick = entries.findIndex(e => e.tab === active); }
   $('stockSeason').replaceChildren(...names.map((n, i) => new Option(n, String(i))));
   $('stockSeason').selectedIndex = Math.max(0, pick);
+  pickSeason($('stockSeason'));
   $('stockSeason').disabled = false;
   loadSeason();
 })();

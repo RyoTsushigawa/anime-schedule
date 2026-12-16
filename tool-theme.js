@@ -21,3 +21,16 @@
     root.style.setProperty('--today', `color-mix(in srgb, ${c} 14%, var(--bg))`);
   } catch {}
 })();
+
+// Back online after an error: press the page's own "Nochmal versuchen", as the person would
+addEventListener('online', () => {
+  for (const b of document.querySelectorAll('button')) if (b.offsetParent && !b.disabled && b.textContent.trim() === 'Nochmal versuchen') b.click();
+});
+// Ctrl/⌘ + Enter in a field: the main action (.pill.primary) of the nearest part around it, like the Plan's dialogs
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.defaultPrevented || !e.target.closest?.('input, textarea, select')) return;
+  for (let el = e.target.parentElement; el; el = el.parentElement) {
+    const go = [...el.querySelectorAll('.pill.primary')].find(b => b.offsetParent && !b.disabled);
+    if (go) { e.preventDefault(); go.click(); return; }
+  }
+});

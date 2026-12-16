@@ -504,6 +504,7 @@ async function wrappedInitialize(fresh = false){
     const season = new URLSearchParams(location.search).get('season');
     const linked = wrappedTabs.find(tab=>tabSeason(tab)===season);
     $('season').value=wrappedTab(selectedTab)?selectedTab:(linked || tabFor(wrappedTabs,new Date())).gid;
+    if(!selectedTab)pickSeason($('season'));
     await wrappedLoad(fresh);
   }catch(error){$('status').textContent='Wrapped konnte nicht geladen werden: '+error.message;}
   finally{$('refresh').disabled=false;}

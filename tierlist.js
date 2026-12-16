@@ -207,6 +207,7 @@ async function start() {
   const season = new URLSearchParams(location.search).get('season');
   const current = tabs.find(tab=>tabSeason(tab)===season) || tabFor(tabs, now);
   $('tierSeason').innerHTML = tabs.map(t => `<option value="${esc(t.gid)}"${t === current ? ' selected' : ''}>${esc(tabSeason(t))}</option>`).join('');
+  pickSeason($('tierSeason'));
   $('tierSeason').onchange = loadSeason;
   $('tierPerson').onchange = () => { try { localStorage.setItem('tierPerson', $('tierPerson').value); } catch {} picked=null;loadTiers();loadPersonAni(); };
   $('tierOwn').onchange = draw;
