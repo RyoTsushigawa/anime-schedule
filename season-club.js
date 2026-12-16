@@ -173,7 +173,12 @@ function drawDraftInfo(){
   const box=document.createElement('details');box.className='club-round';box.open=r.round===d.settled;
   const head=document.createElement('summary');head.textContent='Runde '+r.round+' · ausgelost am '+berlinDate(r.lockedAt,{day:'numeric',month:'short'})+' · Reihenfolge: '+r.order.join(' → ');
   const list=document.createElement('ol');
-  for(const pick of r.picks){const li=document.createElement('li');li.textContent=pick.person+': '+label(entries.find(e=>e.id===pick.id))+(pick.granted?' (nachgetragen)':pick.extra?' (nachgeholt)':'');list.append(li);}
+  for(const pick of r.picks){const li=document.createElement('li');li.textContent=pick.person+': '+label(entries.find(e=>e.id===pick.id))+(pick.granted?' (nachgetragen)':pick.extra?' (nachgeholt)':'');
+   // the owner can take a pick added by hand off again
+   if(pick.granted&&d.owner&&person===d.owner&&Identity.canAct(person)&&clubConnected){const b=document.createElement('button');b.type='button';b.className='club-button club-ungrant';b.textContent='Entfernen';
+    b.onclick=async()=>{if(!confirm(label(entries.find(e=>e.id===pick.id))+' bei '+pick.person+' wieder entfernen?'))return;
+     try{draft=await request('draft',{action:'ungrant',to:pick.person,id:pick.id});status('Entfernt.');}catch(error){status('Nicht entfernt: '+error.message);}finally{drawDraft();}};li.append(' ',b);}
+   list.append(li);}
   if(!r.picks.length){const li=document.createElement('li');li.textContent='Keine Picks in dieser Runde.';list.append(li);}
   box.append(head,list);rounds.append(box);
  }
@@ -188,6 +193,8 @@ function drawDraftGrant(){
  fill('draftGrantAnime',entries.map(e=>[e.id,label(e)]));
  fill('draftGrantRound',d.rounds.map(r=>[r.round,String(r.round)]));
 }
+// leaving with a list that was changed but not saved: the browser asks first (Marvin's lost list, Dec 2026)
+addEventListener('beforeunload',event=>{if(draftDirty&&draft?.open&&Identity.canAct(person)){event.preventDefault();event.returnValue='';}});
 $('draftGrant').onsubmit=async event=>{
  event.preventDefault();
  const to=$('draftGrantTo').value,id=Number($('draftGrantAnime').value),round=Number($('draftGrantRound').value);
@@ -278,7 +285,7 @@ function drawDraftSave(){
    : draftSaveError?'Nicht gespeichert: '+draftSaveError
    : draftDirty?'Ungespeicherte Änderungen'+(draftTakenNote?' · Schon zweimal vergeben und entfernt: '+draftTakenNote:'')+'.'
    : draftTakenNote?'Schon zweimal vergeben und aus deiner Liste genommen: '+draftTakenNote+'.'
-   : draft?.mine?'Gespeichert · nur du siehst deine Liste, bis die Runde ausgelost ist.'
+   : draft?.mine?'Gespeichert'+(draft.mine.at?' am '+berlinDate(Date.parse(draft.mine.at),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' Uhr':'')+' · nur du siehst deine Liste, bis die Runde ausgelost ist.'
    : 'Stell deine Liste zusammen: oben steht, was du diese Woche picken willst.';
  $('draftSave').disabled=!open||!verified||!clubConnected||(!draftDirty&&!draftTakenNote);
  $('draftSave').textContent=open?'Liste speichern':'Draft geschlossen';
