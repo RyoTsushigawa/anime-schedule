@@ -9,7 +9,9 @@ import {
 } from '../games-logic.mjs';
 
 const game=readFileSync(new URL('../games.js',import.meta.url),'utf8')
-  .replace(/^import .* from '\.\/(?:games-logic|game-rewards)\.mjs';\s*/gm, '');
+  .replace(/^import .* from '\.\/(?:games-logic|game-rewards|next-game)\.mjs';\s*/gm, '');
+const nextGameCode=readFileSync(new URL('../next-game.mjs',import.meta.url),'utf8').replace(/^export /gm,'');
+const nextGameModule=`var {nextGame,showNextGame}=(()=>{${nextGameCode}\nreturn {nextGame,showNextGame};})();`;
 const html=readFileSync(new URL('../games.html',import.meta.url),'utf8');
 const daily=JSON.parse(readFileSync(new URL('../games-words.json',import.meta.url),'utf8'));
 const guesses=JSON.parse(readFileSync(new URL('../games-guesses.json',import.meta.url),'utf8'));
@@ -68,7 +70,7 @@ async function openGame({mode='daily',difficulty='normal',accounts=['Belly'],ani
     if(result.errors?.length)throw new Error(result.errors[0].message);
     return result.data;
   };
-  vm.runInContext(game,ctx,{filename:'games.js'});
+  vm.runInContext(nextGameModule+game,ctx,{filename:'games.js'});
   const ready=async()=>{
     for(let i=0;i<40;i++){
       await new Promise(resolve=>setTimeout(resolve,5));
@@ -345,5 +347,29 @@ test('anime loanwords the English list lacks (TANUKIS, NINJA, SENSEI) count as g
     page.run("typing='TANUKIS'; press('Enter')");
     assert.equal(page.run('state.guesses.length'), 1, 'the guess counted');
     assert.equal(page.run("extremePool.some(e=>e.word==='TANUKIS')"), false, 'only an answer where a title has it');
+  } finally { page.close(); }
+});
+
+test('the next-puzzle link follows what is finished today and redraws on return',async()=>{
+  const page=await openGame();
+  try {
+    const link=page.window.document.createElement('a');
+    page.window.document.body.append(link);
+    page.run(`var testLink=document.body.lastElementChild;showNextGame(testLink);`);
+    assert.match(link.textContent,/Zum nächsten Rätsel: Titel-Rätsel/);
+    page.run(`const d=berlinDay();
+      save('titleGame:v2:normal:daily:normal:daily:'+d,{guesses:['FIRST'],done:true,won:true});
+      save('animeCoverQuizV2',{day:d,answers:[1,2,3,4,5],total:5,score:300});`);
+    page.window.dispatchEvent(new page.window.Event('focus'));
+    assert.match(link.textContent,/Inhalts-Rätsel/);
+    assert.equal(link.getAttribute('href'),'synopsis.html');
+    assert.match(page.window.document.querySelector('.games-continue').textContent,/Inhalts-Rätsel/);
+    page.run(`const d2=berlinDay();
+      save('synopsisPuzzleV1',{day:d2,tries:[1],solved:true,done:true});
+      save('animeQuizV1',{day:d2,answers:[1,2,3,4,5],done:true});
+      save('scoreDuel:'+d2,{pairs:new Array(10).fill(0),picks:new Array(10).fill(0)});`);
+    page.window.dispatchEvent(new page.window.Event('focus'));
+    assert.match(link.textContent,/Zur Übersicht/);
+    assert.equal(link.getAttribute('href'),'games.html');
   } finally { page.close(); }
 });

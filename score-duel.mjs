@@ -1,6 +1,7 @@
 import { anilist, BLOCKED } from './game-data.mjs';
 import { berlinDay, buildPairs, dayPages, isRight, shareText } from './score-duel-core.mjs';
 import { showGameReward } from './game-rewards.mjs';
+import { showNextGame } from './next-game.mjs';
 const $ = id => document.getElementById(id);
 const day = berlinDay(), KEY = 'scoreDuel:' + day;
 let pairs = [], picks = [], position = 0;
@@ -73,6 +74,7 @@ function finish() {
   $('duelRow').textContent = shareText(pairs, picks, day).split('\n')[1];
   message('Morgen gibt es zehn neue Duelle.');
   showGameReward($('duelTaler'), 'duel', { day, score: right() });
+  showNextGame($('duelNextGame'));
 }
 $('duelRetry').addEventListener('click', start);
 $('duelNext').addEventListener('click', next);

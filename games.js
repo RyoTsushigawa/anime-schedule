@@ -2,6 +2,7 @@
 // in Hard mode. Daily puzzles are independent of endlessly replayable rounds.
 import {englishTitleWords,titleEntries,approvedDailyEntries,scoreGuess,hardHintError,hashWord,pickEntry,pickFreshEntry,pickEndlessEntry,ANIME_WORDS} from './games-logic.mjs';
 import { rewardStatus, showGameReward } from './game-rewards.mjs';
+import { nextGame, showNextGame } from './next-game.mjs';
 
 const $ = id => document.getElementById(id);
 const TRIES = 6;
@@ -192,22 +193,9 @@ function drawToday() {
     : !quiz.done ? ['open', `${quiz.answers.length} von ${quiz.total || 5} Fragen`] : ['won', `${quiz.score} / ${quiz.total || 5} richtig`];
   const d = !duelPicks ? ['open', 'Noch offen'] : duelPicks < duelTotal ? ['open', `${duelPicks} von ${duelTotal} Duellen`] : ['won', `${duelRight} / ${duelTotal} richtig`];
   const played = Number(levels.some(([level]) => daily(level)?.guesses?.length)) + [c,y,q,d].filter(([, text]) => text !== 'Noch offen').length;
-  const wordleInProgress = levels.find(([level]) => {
-    const game = daily(level); return game?.guesses?.length && !game.done;
-  });
   const wordleDone = levels.some(([level]) => daily(level)?.done);
-  const coverDone = cover?.day === today && cover.answers?.length >= (Number(cover.total) || 5);
-  const synDone = syn?.day === today && syn.done === true;
-  const quizDone = quiz?.day === today && quiz.done === true;
   const duelDone = duelPicks >= duelTotal;
-  const next = wordleInProgress
-    ? { href: `?daily=${wordleInProgress[0]}#board`, label: 'Titel-Rätsel', resume: true, detail: `${daily(wordleInProgress[0]).guesses.length}/${TRIES} Versuche` }
-    : !wordleDone ? { href: '?daily=normal#board', label: 'Titel-Rätsel', resume: false }
-    : !coverDone ? { href: 'cover-game.html', label: 'Cover-Rätsel', resume: !!cover?.answers?.length }
-    : !synDone ? { href: 'synopsis.html', label: 'Inhalts-Rätsel', resume: !!syn?.tries?.length }
-    : !quizDone ? { href: 'trivia.html', label: 'Anime-Quiz', resume: !!quiz?.answers?.length }
-    : !duelDone ? { href: 'score-duel.html', label: 'Score-Duell', resume: !!duelPicks }
-    : null;
+  const next = nextGame();
   const continueAction = next
     ? `<a class="games-continue pill primary" href="${next.href}">${next.resume ? 'Weiter' : 'Jetzt spielen'}: ${next.label}${next.detail ? ` · ${next.detail}` : ''} →</a>`
     : '<span class="games-done" role="status">Alle fünf Tagesrunden gespielt ✓</span>';
@@ -224,6 +212,8 @@ function drawToday() {
     + card('score-duel.html', 'Score-Duell', 'Welcher Anime ist besser bewertet?', d, duelReward ? `<small>${duelReward}</small>` : '') + '</div>';
 }
 window.addEventListener('game-reward-confirmed',drawToday);
+// back from another game (tab switch or the back button): redraw today's state without a manual reload
+for (const event of ['pageshow','focus','storage']) window.addEventListener(event,drawToday);
 if (typeof Identity !== 'undefined') Identity.ready.then(drawToday);
 async function start() {
   const turn=++generation;
@@ -443,6 +433,7 @@ function finish(fresh){
     .map(([label,value])=>'<span><b>'+value+'</b>'+label+'</span>').join('');
   $('gameNext').textContent=puzzle.mode==='daily'?'Morgen gibt es ein neues Wort.':'Noch eine Runde?';
   $('gameNextRound').hidden=puzzle.mode!=='endless';
+  if(puzzle.mode==='daily')showNextGame($('gameNextGame'));else $('gameNextGame').hidden=true;
   showGameReward($('wordleReward'), 'wordle', {day:puzzle.day, mode:puzzle.mode, level:puzzle.level, won:state.won});
   drawToday();
 }
