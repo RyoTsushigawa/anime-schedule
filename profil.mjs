@@ -380,7 +380,7 @@ async function renderView(want, { push = false } = {}) {
   });
   const ownerLink = $('pfTarotLink');
   if (ownerLink) ownerLink.hidden = !(api && me.includes(choices?.owner || tarots?.owner));
-  $('pfStatus').textContent = noGroup ? 'Nicht angemeldet: Börse, Club und Stempel fehlen (auf der Hauptseite AniList oder MyAnimeList verbinden).' : '';
+  $('pfStatus').textContent = noGroup ? 'Nicht angemeldet: Börse, Club und Stempel fehlen. Auf der Hauptseite AniList oder MyAnimeList verbinden, dann diese Seite neu laden.' : '';
 }
 // the dialog for one's own card: title (earned ones), one line, favourite of the season, colour
 function editDialog({ person, choice, metrics, shows, covers, colour, auto, send, onSaved }) {

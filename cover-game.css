@@ -8,14 +8,14 @@
 .cover-mode-actions{display:flex;align-items:center;gap:7px;flex:none}
 .cover-reveal{margin:-7px 0 0;color:var(--text);font-size:14px;font-weight:600;text-align:center}
 .cover-result-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.cover-play,.cover-result{padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--card);display:flex;flex-direction:column;align-items:center;gap:17px}
+.cover-play,.cover-result{padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--card);display:flex;flex-direction:column;align-items:center;gap:17px}
 .cover-top{width:100%;display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted)}
 .cover-top b{color:var(--text)}
 .cover-art-frame{position:relative;isolation:isolate;overflow:hidden;width:220px;max-width:100%;aspect-ratio:5/7;border-radius:16px;background:var(--bg);border:1px solid var(--line)}
 .cover-art-frame img{width:100%;height:100%;object-fit:cover;transform:scale(1.13);transition:filter .28s ease,transform .28s ease;user-select:none}
 .cover-art-frame img.revealed{transform:scale(1)}
 .cover-choices{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.cover-choice{display:flex;align-items:center;justify-content:center;min-height:54px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;font-weight:600;line-height:1.35;text-align:center;cursor:pointer}
+.cover-choice{display:flex;align-items:center;justify-content:center;min-height:54px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;font-weight:600;line-height:1.35;text-align:center;cursor:pointer}
 .cover-choice:hover:not(:disabled),.cover-choice:focus-visible{border-color:var(--accent);background:var(--today);outline-offset:2px}
 .cover-choice.right{border-color:var(--green);background:color-mix(in srgb,var(--green) 13%,var(--card))}
 .cover-choice.wrong{border-color:#b45555;background:color-mix(in srgb,#b45555 13%,var(--card))}

@@ -58,7 +58,7 @@
 
 /* 22 categories, 12 / 10 / 8 points each */
 .awards-ballot { display: grid; gap: .75rem; margin-bottom: 1rem; }
-.awards-block { border: 1px solid var(--line); border-radius: 14px; padding: .4rem .9rem .9rem; background: var(--card); }
+.awards-block { border: 1px solid var(--line); border-radius: 12px; padding: .4rem .9rem .9rem; background: var(--card); }
 .awards-block > summary { cursor: pointer; font-weight: 650; padding: .5rem 0; }
 .awards-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .9rem; }
 .awards-cat { border: 0; margin: 0; padding: 0; display: grid; gap: .35rem; min-width: 0; }
@@ -71,7 +71,7 @@
 .awards-x { color: var(--muted); }
 .awards-hint, .awards-progress { color: var(--muted); font-size: 12px; margin: 0; }
 /* Ceddl of the Year candidates */
-.awards-ceddl { margin: 1rem 0; padding: .9rem; border: 1px dashed color-mix(in srgb, var(--accent) 50%, var(--line)); border-radius: 14px; }
+.awards-ceddl { margin: 1rem 0; padding: .9rem; border: 1px dashed color-mix(in srgb, var(--accent) 50%, var(--line)); border-radius: 12px; }
 .awards-ceddl h2 { margin: 0 0 .3rem; font-size: 1rem; }
 .awards-ceddl ul { list-style: none; padding: 0; margin: .6rem 0; display: flex; flex-wrap: wrap; gap: .4rem; }
 .awards-ceddl li { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .3rem .2rem .7rem; border: 1px solid var(--line); border-radius: 99px; font-size: 13px; }

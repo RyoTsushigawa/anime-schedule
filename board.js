@@ -79,8 +79,28 @@
     return data;
   }
   const active = data => (data?.notes || []).filter(n => Date.parse(n?.until) > Date.now());
+  // notes this browser has seen in the open dialog: the count is coloured only while there are others ("1 neu")
+  const SEEN_KEY = 'board.seen';
+  const seenIds = () => {
+    try {
+      const ids = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]');
+      return Array.isArray(ids) ? ids : [];
+    } catch {
+      return [];
+    }
+  };
+  function markSeen() {
+    if (!board.data) return;
+    try {
+      localStorage.setItem(SEEN_KEY, JSON.stringify(active(board.data).map(n => n.id)));
+    } catch {}
+  }
   function badge() {
-    const count = active(board.data).length;
+    const notes = active(board.data);
+    const count = notes.length;
+    const seen = seenIds();
+    const me = mine().concat(person() || []);
+    const fresh = notes.filter(n => !seen.includes(n.id) && !me.includes(n.person)).length;
     let b = button.querySelector('.header-board-badge');
     if (!count) b?.remove();
     else {
@@ -89,15 +109,19 @@
         b.setAttribute('aria-hidden', 'true');
         button.append(b);
       }
-      b.textContent = count > 9 ? '9+' : String(count);
+      b.textContent = fresh ? (fresh > 9 ? '9+' : fresh) + ' neu' : count > 9 ? '9+' : String(count);
+      b.classList.toggle('read', !fresh);
     }
-    button.title = !count ? 'Pinnwand' : count === 1 ? 'Pinnwand: 1 Notiz' : 'Pinnwand: ' + count + ' Notizen';
+    button.title =
+      (!count ? 'Pinnwand' : count === 1 ? 'Pinnwand: 1 Notiz' : 'Pinnwand: ' + count + ' Notizen') +
+      (fresh ? `, ${fresh} neu` : '');
     button.setAttribute('aria-label', button.title);
   }
   function show(data) {
     board.data = data;
     board.error = '';
     board.noCode = false;
+    if (dlg.open) markSeen();
     badge();
     if (dlg.open) draw();
   }
@@ -162,7 +186,7 @@
     if (board.noCode) {
       const box = el('div');
       body.append(box);
-      if (typeof Identity !== 'undefined') Identity.askSignIn(box, () => load(true));
+      if (typeof Identity !== 'undefined') Identity.askSignIn(box, () => load(true), true);
       return;
     }
     const me = person();
@@ -319,6 +343,8 @@
     board.confirm = '';
     draw();
     dlg.showModal();
+    markSeen();
+    badge();
     load(true);
   }
   button.onclick = open;
@@ -330,6 +356,7 @@
   load(false);
   addEventListener('storage', e => {
     if (e.key === 'previewGroupCode') load(true);
+    else if (e.key === SEEN_KEY) badge();
     else if (e.key === CACHE_KEY) {
       const c = readCache();
       if (c) show(c.data);

@@ -20,7 +20,7 @@ function retryState(msg,retry) {
  const box=pv('previewStatus');
  box.replaceChildren(document.createTextNode(msg+' '));
  const button=document.createElement('button');
- button.type='button';button.className='pill';button.textContent='Erneut versuchen';
+ button.type='button';button.className='pill';button.textContent='Nochmal versuchen';
  button.addEventListener('click',retry,{once:true});
  box.append(button);box.hidden=false;
 }
@@ -70,7 +70,7 @@ function drawStarts(){
  }).join('')+(none?pill('none','ohne Termin',none,none+' Serien ohne Startdatum in der Liste'):'');
 }
 async function listSeasonTabs(){
- const html=await sheetIndex().catch(()=>{throw Error('Season-Listen konnten nicht geladen werden.');});
+ const html=await sheetIndex().catch(()=>{throw Error('Google antwortet gerade nicht');});
  const raw=[...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)];
  return raw.map(([,name,gid])=>({name:clean(name),gid})).filter(x=>PV_SEASONS.test(x.name))
  .sort((a,b)=>{const ma=a.name.match(PV_SEASONS),mb=b.name.match(PV_SEASONS);return (+mb[2]*12+PV_MONTHS[mb[1].toLowerCase()])-(+ma[2]*12+PV_MONTHS[ma[1].toLowerCase()]);});
@@ -628,7 +628,7 @@ function render(){
  const voter=member?currentVoter():'';
  const voteFilter=voter?pv('previewVoteFilter').value:'all';
  const data=seasonIndex.seasons?.[seasonKey(current)]||{}, trailers=shows.filter(x=>trailerFor(x)).length;
- pv('previewTitle').textContent=current?.name||'Season Preview';
+ pv('previewTitle').textContent=current?.name||'';
  // sequels get no trailer on purpose; the rest without one is what is really missing
  const sequels=shows.filter(s=>!trailerFor(s)&&(detailsFor(s)?.sequelStatus==='sequel')).length;
  // one line: counts, carry-overs, and a "?" with how the trailers are picked

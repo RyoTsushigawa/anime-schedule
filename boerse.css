@@ -62,7 +62,7 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 .boerse-trades li span { color: var(--text); }
 .boerse-dlg { width: min(640px, calc(100vw - 32px)); }
 .boerse-facts { list-style: none; padding: 0; margin: .8rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .5rem; }
-.boerse-facts li { display: grid; gap: .1rem; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 10px; }
+.boerse-facts li { display: grid; gap: .1rem; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 8px; }
 .boerse-facts small { color: var(--muted); font-size: 11px; }
 /* Limit-Orders */
 .boerse-orders { margin: 1rem 0; }
@@ -87,7 +87,7 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
  .boerse-toolbar { grid-template-columns: 1fr 1fr; gap: .6rem; }
  .boerse-page label { font-size: 13px; gap: .25rem; }
  .boerse-wallet { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; }
- .boerse-wallet div { padding: .45rem .5rem; border-radius: 10px; }
+ .boerse-wallet div { padding: .45rem .5rem; border-radius: 8px; }
  .boerse-wallet small { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
  .boerse-wallet b { font-size: 1rem; }
  .boerse-long { display: none; }

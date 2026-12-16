@@ -922,22 +922,39 @@ const moveButton = (show, slot) =>
     : `<button class="move" data-move-title="${esc(show.romaji || show.english)}" data-move-name="${esc(show.english || show.romaji)}"
     data-tag="${esc(slot?.tag || '')}" data-time="${esc(slot?.time || '')}" data-moved="${slot?.from ? 1 : ''}" data-skip="${slot?.skip ? 1 : ''}" data-keep-time="${slot?.keepTime ? 1 : ''}"
     data-from-tag="${esc((slot?.from || slot)?.tag || '')}" data-from-time="${esc((slot?.from || slot)?.time || '')}" draggable="true" title="${slot?.by ? `Zuletzt geändert von ${esc(slot.by)}. ` : ''}Auf einen Tag oder Slot ziehen, oder klicken, um ein Ziel einzugeben" aria-label="Verschieben">${MOVE_ICON}</button>`;
-// LiveChart's note in a few words: "Recap der Folgen 1–6", the reason after "due to", otherwise the note itself
-const noteReason = note =>
-  /\brecap\b/i.test(note.text)
-    ? 'Recap' +
-      (note.text.match(/recap of episodes?\s+(\d+\s*[–-]\s*\d+)/i)
-        ? ` der Folgen ${note.text.match(/recap of episodes?\s+(\d+\s*[–-]\s*\d+)/i)[1].replace(/\s*[–-]\s*/, '–')}`
-        : '')
-    : /\bspecial (?:program|broadcast|episode)/i.test(note.text) && !/\b(?:due to|because of)\b/i.test(note.text)
-      ? 'Sonderprogramm'
-      : note.text.match(/\b(?:due to|because of)\s+(.+?)\.?$/i)?.[1] ||
-        // "Today's broadcast is …": the row already sits on that day, so "today's" becomes "the" (a date
-        // in front of an English "'s" read as "am Sa, 28. Nov.'s broadcast")
-        note.text
-          .replace(/\btoday's\b/i, m => (m[0] === 'T' ? 'The' : 'the'))
-          .replace(/\.$/, '')
-          .replace(/\btoday\b/i, 'am ' + shortDayDate(new Date(note.at * 1000)));
+// LiveChart's note in a few words and in German: "Recap der Folgen 1–6", "3 Wochen keine Folge", the reason after
+// "due to" (common ones translated), otherwise the note itself
+const NOTE_REASONS = [
+  [/sports?\b/i, 'Sportübertragung'],
+  [/election/i, 'Wahlberichterstattung'],
+  [/news|breaking/i, 'Nachrichten'],
+  [/special program/i, 'Sonderprogramm'],
+  [/production|circumstances/i, 'Produktionsgründe'],
+  [/holiday|new year|break/i, 'Feiertagspause']
+];
+const noteReason = note => {
+  const text = note.text;
+  if (/\brecap\b/i.test(text)) {
+    const range = text.match(/recap of episodes?\s+(\d+\s*[–-]\s*\d+)/i);
+    return 'Recap' + (range ? ` der Folgen ${range[1].replace(/\s*[–-]\s*/, '–')}` : '');
+  }
+  const why = text.match(/\b(?:due to|because of)\s+(.+?)\.?$/i)?.[1];
+  const reason = why && (NOTE_REASONS.find(([re]) => re.test(why))?.[1] || why);
+  // "There will be no episode today, next week, or the following week": the weeks it names
+  if (/\bno (?:episode|broadcast)\b/i.test(text)) {
+    const weeks =
+      /\btoday\b|\bthis week\b/i.test(text) + /\bnext week\b/i.test(text) + /\bfollowing week\b/i.test(text);
+    return [weeks > 1 ? `${weeks} Wochen keine Folge` : 'diese Woche keine Folge', reason].filter(Boolean).join(': ');
+  }
+  if (reason) return reason;
+  if (/\bspecial\b/i.test(text)) return 'Sonderprogramm';
+  // "Today's broadcast is …": the row already sits on that day, so "today's" becomes "the" (a date
+  // in front of an English "'s" read as "am Sa, 28. Nov.'s broadcast")
+  return text
+    .replace(/\btoday's\b/i, m => (m[0] === 'T' ? 'The' : 'the'))
+    .replace(/\.$/, '')
+    .replace(/\btoday\b/i, 'am ' + shortDayDate(new Date(note.at * 1000)));
+};
 const reasonHtml = (note, news, none) =>
   note
     ? esc(noteReason(note))
@@ -2002,15 +2019,35 @@ function tick() {
   const done = r => (byRelease && r.dataset.at ? real >= Number(r.dataset.at) : r.classList.contains('aired'));
   const past = el => [...(el.matches('.row') ? [el] : el.querySelectorAll('.row[data-fade-at]'))].every(done);
   const next = items.findIndex(el => !past(el));
+  // before the next slot, the line also says when it starts: "Jetzt · nächste in 25 Min." (from an hour on: "um 21:30")
+  const nextRow =
+    next > 0 &&
+    !byRelease &&
+    (items[next].matches('.row') ? items[next] : items[next].querySelector('.row[data-fade-at]'));
+  const wait = nextRow ? Math.ceil((Number(nextRow.dataset.fadeAt) - now) / 60000) : 0;
+  const when = wait <= 0 ? '' : wait < 60 ? ` · nächste in ${wait} Min.` : ` · nächste um ${nextRow.dataset.watchTime}`;
   if (next !== 0 && items.length)
     (next > 0 ? items[next] : items.at(-1)).insertAdjacentHTML(
       next > 0 ? 'beforebegin' : 'afterend',
-      '<div class="now-line" aria-hidden="true"><span>Jetzt</span></div>'
+      `<div class="now-line" aria-hidden="true"><span>Jetzt${when}</span></div>`
     );
   document.querySelector('.next-watch-slot')?.classList.remove('next-watch-slot');
   if (!byRelease && next >= 0) items[next].classList.add('next-watch-slot');
+  tabTitle(next >= 0 ? items[next] : null);
   if (document.visibilityState !== 'hidden' && watchEvening().toDateString() !== shownDay) freshen();
 }
+// the browser tab (and the installed app's badge) shows tonight: "(3) 19:00 The World's Stro… · Plan"
+function tabTitle(nextSlot) {
+  const open = document.querySelectorAll('.day.is-today .row .watch:not(.done, .ghost)').length;
+  const row = nextSlot && (nextSlot.matches('.row') ? nextSlot : nextSlot.querySelector('.row[data-fade-at]'));
+  const time = row?.querySelector('.time')?.firstChild?.textContent.trim();
+  const name = row?.querySelector('.title')?.textContent.trim() || '';
+  const show =
+    time && /^\d/.test(time) && name ? `${time} ${name.length > 22 ? name.slice(0, 21) + '…' : name} · ` : '';
+  document.title = (open ? `(${open}) ` : '') + (show ? show + 'Plan' : 'Simulcast-Plan');
+  if (navigator.setAppBadge) (open ? navigator.setAppBadge(open) : navigator.clearAppBadge()).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => document.hidden && tick());
 setInterval(tick, 30000);
 const COME_BACK_MS = 30 * 60000;
 let shownDay = watchEvening().toDateString();
@@ -3317,8 +3354,8 @@ function render(
   const copy = [...plans.values()].find(s => s.backup)?.backup;
   if (copy)
     staleNotice =
-      `<div class="notice">Google antwortet gerade nicht: das ist die Sicherung${copy.at ? ` von ${esc(savedAt(copy.at))} Uhr` : ''}. ` +
-      `Verschiebungen sind aktuell, Änderungen im Sheet seit der Sicherung fehlen noch. <button type="button" class="pill retry">Nochmal versuchen</button></div>` +
+      `<div class="notice"><span class="stale-chip" title="Google antwortet gerade nicht: das ist die Sicherung${copy.at ? ` von ${esc(savedAt(copy.at))} Uhr` : ''}. Verschiebungen sind aktuell, Änderungen im Sheet seit der Sicherung fehlen noch.">` +
+      `Offline-Kopie${copy.at ? ` von ${esc(savedAt(copy.at))}` : ''} · Sheet-Änderungen seitdem fehlen <button type="button" class="pill retry">Nochmal versuchen</button></span></div>` +
       staleNotice;
   // shows whose last episode is this week: the overview names them too
   const finales = days.flatMap(d =>

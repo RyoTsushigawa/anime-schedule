@@ -146,10 +146,14 @@ function askDialogSignIn(box, then, err = null) {
   box.hidden = false;
   box.replaceChildren();
   if (typeof Identity !== 'undefined')
-    Identity.askSignIn(box, () => {
-      box.hidden = true;
-      then();
-    });
+    Identity.askSignIn(
+      box,
+      () => {
+        box.hidden = true;
+        then();
+      },
+      true
+    );
   return true;
 }
 // the delays helper checks a sign-in or an editor code; the owner's key saves absences directly (a delay through the helper still asks)
