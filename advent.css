@@ -8,7 +8,8 @@
 .advent-intro {max-width:610px;color:var(--muted);line-height:1.65;font-size:15px;}
 .advent-spark {position:absolute;right:5%;top:35px;font-size:86px;color:var(--advent-gold);opacity:.4;pointer-events:none;}
 .advent-actions {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px;}
-.advent-actions button,.advent-dialog .pill {min-height:44px;}
+.advent-actions button,.advent-dialog .pill {min-height:36px;}
+@media(max-width:600px){.advent-actions button,.advent-dialog .pill {min-height:44px;}}
 #adventStatus {font-size:13px;color:var(--muted);}
 .advent-progress {display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;padding:0 0 14px;}
 .advent-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;}
@@ -49,7 +50,7 @@
 .advent-door[data-review="ok"]{box-shadow:inset 0 0 0 2px #4fbf7f;}.advent-door[data-review="change"]{box-shadow:inset 0 0 0 2px #e5b45c;}
 .advent-review-row{display:flex;flex-wrap:wrap;gap:8px;}.advent-review-form{display:grid;gap:8px;margin-top:10px;}.advent-review-form textarea{box-sizing:border-box;width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);}
 #adventReviewSummary{font-weight:600;}
-.advent-review-row .pill[aria-pressed="true"],.advent-review-form .pill.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent);}
+.advent-review-row .pill[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent);}
 .advent-chain-text{font-size:15px;line-height:1.6;margin:8px 0 4px;}
 /* narrow phones: Zum Plan, title and Schnee do not fit one line; the hero right below names the page */
 @media (max-width: 420px) { header .brand { display: none; } }

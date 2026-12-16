@@ -1,5 +1,5 @@
 # Simulcast-Plan: product principles
-_Last updated: 9 December 2026. For future contributors and assistants (including Claude Code)._
+_Last updated: 16 December 2026. For future contributors and assistants (including Claude Code)._
 
 ## Read this first
 
@@ -17,11 +17,40 @@ Its one shared feature, the **Pinnwand**, moved into the Plan (below). Widget id
 
 ## Pinnwand (board.js)
 
-- The pin in the Plan header (where the house was) shows how many notes are up and opens a dialog with the notes and the form to post one.
-- Stored by the votes helper (`workers/season-votes`, `/board`), readable for a signed-in member (AniList/MAL login, or PIN; `memberHeaders` in common.js); signed out, the dialog says how to sign in (`Identity.askSignIn`: the main page for AniList/MAL, or name and PIN).
+- The pin in the Plan header (where the house was) shows how many notes are up and opens a dialog with the notes and the form to post one. The count is in the accent only while there are notes this browser has not seen in the open dialog ("1 neu", ids in `board.seen`); otherwise it is grey. Own notes never count as new.
+- Stored by the votes helper (`workers/season-votes`, `/board`), readable for a signed-in member (AniList/MAL login, or PIN; `memberHeaders` in common.js); signed out, the dialog shows one line "Nicht angemeldet. [Anmelden]" whose button unfolds the sign-in form (`Identity.askSignIn(box, retry, true)`: the main page for AniList/MAL, or name and PIN).
 - Each note expires at its "Gilt bis" (heute Abend, bis morgen, eine Woche, einen Monat). Posting needs the person confirmed by AniList/MAL login or PIN (`identity.js`); the author and Ryo can delete. At most 5 notes per person, 280 characters each. No Discord posts.
 - Requests: on opening the dialog, else at most every five minutes (shared through `board.cache`) when the page loads or becomes visible. No polling: the helper runs on the Cloudflare free plan.
 - Notifications link to `./#board`, which opens the dialog.
+
+## Visual language (agreed with Ryo, 16 December 2026)
+
+One language on the Plan and every tool page. Keep to it when adding or changing UI.
+
+**Shapes and sizes**
+- Corner radii: 8 px (small controls, menu rows, inputs), 12 px (`--ui-radius`: cards, boxes, notices), 16 px (`--ui-dialog-radius`: dialogs, large panels, menus), 99 px for pills and round buttons. Under 7 px only for tiny details (bars, ticks). No other values. Wrapped's story cards are the one exception.
+- Content widths in three steps: 740, 1032 or 1180 px.
+- Pills are 36 px high on desktop and 44 px under 600 px. `.pill.primary` (the main action) is filled with the accent on every page.
+- Status and error lines on tool pages use the shared `.status-box` (style.css).
+- Touch targets on phones stay at least 40 px high; make text buttons narrower (padding, 12 px or 11.5 px text) rather than lower so a heading's actions share one line.
+
+**Page frame**
+- Every tool page has the same header: back pill ("Zum Plan" or the parent page, e.g. "Spiele") and the page title as `h1` in `.brand` next to it. A hero below it may be large, but its heading is an `h2` and never repeats the page title (Season Preview shows the season name, the Adventskalender its headline). Where the header row does not fit a phone, hide the header title there (the hero names the page), not the back pill.
+
+**Wording**
+- German everywhere, also for data from English sources (LiveChart notes are translated in `noteReason`, app.js: "3 Wochen keine Folge", "Sportübertragung").
+- Retry buttons say "Nochmal versuchen"; "Neu laden" only where the page itself reloads.
+- Signed out: start with "Nicht angemeldet:" and point to "auf der Hauptseite AniList oder MyAnimeList verbinden"; use `Identity.askSignIn` wherever PIN or Discord also work. In the Plan's dialogs (Abwesend, Verspätung, Pinnwand) use its short form, one line and a button.
+- An error says what is missing, once ("Season-Listen sind gerade nicht verfügbar: Google antwortet gerade nicht").
+
+**Notices and menus**
+- A status that is not an error (e.g. the Plan running on the Sheet backup) is one compact line with a small coloured dot and its action button; the long explanation goes into the tooltip.
+- Menus are lists of rows (`.menu-item`, or in Mehr: icon, bold name, optional small line). An on/off setting inside such a list is a row with a small switch on the right, not a filled pill. Secondary entries at the end of a menu (Patch-Notes, Benachrichtigungen entfernen) are rows like the others.
+- A section divider appears once: no border on both sides of a gap, no empty status lines taking room (hide them with `:empty`).
+
+**Plan details**
+- The "Jetzt" line also says when the next slot starts ("nächste in 25 Min.", from an hour on "um 21:30"); the browser tab and the installed app's badge show tonight's open episodes and the next show.
+- A cover that does not load shows `cover-fallback.svg` (common.js, every page), never the browser's broken-image sign. The pages' CSP has no `data:` in `img-src`; keep it that way and use files in the repository for such pictures.
 
 ## Agreed user requirements: preserve these
 
