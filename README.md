@@ -17,7 +17,7 @@ pull request. Recovery after an outage: [docs/OUTAGE_RECOVERY.md](docs/OUTAGE_RE
 | GitHub Actions | The daily Discord post (`discord-daily.yml`), the LiveChart status (`daily-status.yml`), the Morgenlauf (`morning.yml`, Sheet backup), the Wartung check (`health-check.yml`), the helper and bot releases | GitHub's own timer runs late or skips: the daily jobs are started by the delays helper; `signal-fallback.yml` is the backup timer. |
 | Cloudflare Worker `schedule-delays` (**v27**) | Delays, absences, editor moves, the bot's signed requests (incl. the backup German data, `germanData`); starts the daily post at 08:50 German time and the LiveChart status at 15:30 UTC | Code in `workers/schedule-delays/`, deployed by `schedule-delays-deploy.yml` on `main`; secrets stay on Cloudflare. |
 | Cloudflare Workers `season-votes` and `anime-schedule-mal` (v2) | Votes, Pinnwand, sign-in (`/identity`); the MyAnimeList login | Code in `workers/season-votes/` and `workers/mal-helper/`, each with its deploy workflow. Free plan: no polling. |
-| The owner's PC (Windows) | The weekly German stream run: task **Anime Schedule - German streams**, daily at 05:00, runs `tools/weekly-run.mjs` (does the work once the data is 6 days old) | All its tools are in this repository and update themselves on the PC before each run. Only the key files (`github-token.txt`, `alert-webhook.txt`, the YouTube files), `weekly-alert.mjs` and `youtube-login.mjs` live only there. See "Weekly refresh". |
+| The owner's PC (Windows) | The weekly German stream run: task **Anime Schedule - German streams**, daily at 05:00, runs `tools/weekly-run.mjs` (does the work once the data is 6 days old, or from mid-month when most of the next season's services were read 6 days ago) | All its tools are in this repository and update themselves on the PC before each run. Only the key files (`github-token.txt`, `alert-webhook.txt`, the YouTube files), `weekly-alert.mjs` and `youtube-login.mjs` live only there. See "Weekly refresh". |
 | Discord bot (`bot/`, **v8.13**) | `/delay`, `/abwesend`, status, weekday commands, and (opt-in, `GERMAN_BACKUP=on`) the backup German run | Runs on a friend's server in Germany (pm2) and updates itself from the `bot-latest` release (`bot/auto-update.sh`). Setup and VLAN rules: `bot/README.md`. |
 
 **Things that bite**
@@ -235,8 +235,9 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 
 A Windows scheduled task, **Anime Schedule - German streams**, runs `tools/weekly-run.mjs` every day at 05:00
 (and, when the PC was off then, as soon as it is on) without opening a window. It only does the work when the site's
-`streams-de.json` is older than 6 days (the daily GitHub run keeps its date), so it stays weekly and any day the
-PC is on makes up a missed week; `--force` runs regardless. A run first takes `build-streams.mjs`, the tools it loads
+`streams-de.json` is older than 6 days (the daily GitHub run keeps its date), or, from the 15th of a season's last
+month, when more than half of the next season's shows in `seasons.json` were last read 6 days ago or never
+(`providersDue` in `tools/season-window.mjs`), so it stays weekly and any day the PC is on makes up a missed week; `--force` runs regardless. A run first takes `build-streams.mjs`, the tools it loads
 and `weekly-run.mjs` itself from GitHub (a file GitHub doesn't answer for keeps the PC's copy), then runs
 `build-streams.mjs`, the checks and `publish.mjs`. The output is in `tools/last-run.log`.
 It reads where the upcoming season's shows stream (the `wo` column of `seasons.json`) every 28 days, and in
