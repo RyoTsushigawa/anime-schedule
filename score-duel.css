@@ -19,6 +19,7 @@
 .duel-next{min-height:38px;padding-inline:20px}
 .duel-status{min-height:22px;text-align:center}
 #duelRetry{align-self:center}
+.duel-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .duel-result h2{margin:0;font-size:22px}
 .duel-result #duelFinal{font-size:26px}
 .duel-row{font-size:20px;letter-spacing:2px}
