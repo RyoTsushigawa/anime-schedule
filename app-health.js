@@ -142,7 +142,7 @@ async function checkSiteHealth() {
       siteHealthTimeout(fetch(url, options))
         .then(r => (r.ok ? r.json() : null))
         .catch(() => null);
-    const [jobs, files, helpers, chronicle, release] = await Promise.all([
+    const [jobs, files, helpers, chronicle, release, trailer] = await Promise.all([
       Promise.all(
         HealthCore.JOBS.map(job =>
           siteJobRuns(job.file).then(
@@ -169,7 +169,8 @@ async function checkSiteHealth() {
       ),
       Promise.all(HealthCore.HELPERS.map(siteHelperResult)),
       getJson(`chronicle/${HealthCore.nextSeasonKey(now)}.json?_=${Math.floor(now / 600000)}`, { cache: 'no-cache' }),
-      getJson(`${REPO_API}/releases/tags/bot-latest`, { headers: siteHealthHeaders(), cache: 'no-store' })
+      getJson(`${REPO_API}/releases/tags/bot-latest`, { headers: siteHealthHeaders(), cache: 'no-store' }),
+      getJson(`trailer-watch.json?_=${Math.floor(now / 600000)}`, { cache: 'no-cache' })
     ]);
     const byFile = new Map(files);
     const data = HealthCore.DATA.map(d =>
@@ -177,7 +178,13 @@ async function checkSiteHealth() {
     );
     siteHealth = {
       at: now,
-      items: [...data, HealthCore.planState(chronicle, now), ...jobs, ...helpers, HealthCore.botState(release, now)]
+      items: [
+        ...data,
+        HealthCore.planState(chronicle, now, trailer),
+        ...jobs,
+        ...helpers,
+        HealthCore.botState(release, now)
+      ]
     };
     try {
       localStorage.setItem(SITE_HEALTH_KEY, JSON.stringify(siteHealth));

@@ -126,6 +126,15 @@ test('next season Guckplan tab: checked from mid-December, ok once the nightly c
   assert.equal(HealthCore.planState({ plan: { source: 'plan', tab: 'Guckplan Winter 2027' } }, late).level, 'ok');
 });
 
+test('next season Guckplan tab: with a Trailer watch date, only checked from the day after it', () => {
+  const tw = { season: 'Winter 2027', day: '2026-12-20', time: '16:00' };
+  assert.equal(HealthCore.planState({ plan: null }, Date.parse('2026-12-16T06:00:00Z'), tw).level, 'ok', 'before the watch');
+  assert.match(HealthCore.planState({ plan: null }, Date.parse('2026-12-16T06:00:00Z'), tw).text, /nach dem Trailer watch \(20\.12\.\)/);
+  assert.equal(HealthCore.planState({ plan: null }, Date.parse('2026-12-20T20:00:00Z'), tw).level, 'ok', 'the evening of the watch');
+  assert.equal(HealthCore.planState({ plan: null }, Date.parse('2026-12-21T06:00:00Z'), tw).level, 'warn', 'the day after');
+  assert.equal(HealthCore.planState({ plan: null }, Date.parse('2026-12-16T06:00:00Z'), { ...tw, season: 'Herbst 2026' }).level, 'warn', 'an old watch: mid-month rule');
+});
+
 test('bot update: warns when the bot PC has not fetched the release two hours after publishing', () => {
   const now = Date.parse('2026-12-03T12:00:00Z');
   const release = (count, hours) => ({ assets: [{ name: 'bot-update.json', download_count: 0 }, { name: 'bot-update-8.6.0.zip', download_count: count, updated_at: new Date(now - hours * 3600000).toISOString() }] });
