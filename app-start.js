@@ -151,7 +151,7 @@ $('updateReload').onclick = () => {
 };
 // When the newest feature went live: set it with each new feature (the Patch-Notes show the time since)
 const LAST_FEATURE = {
-  at: '2026-12-16T21:00:00Z',
+  at: '2026-12-16T22:00:00Z',
   name: 'Awards-Merkzettel, Börsen-Kursbausteine & Museums-Zeitmaschine'
 };
 const PATCH_NOTES = [
