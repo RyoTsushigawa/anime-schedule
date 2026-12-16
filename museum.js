@@ -19,7 +19,7 @@ function fromChronicle(chronicle,currentSeason){
  for(const s of chronicle.seasons||[]){
   const plan=s.plan,start=Date.parse(s.start+'T00:00:00Z');
   if(!plan||!(start<currentSeason))continue;
-  const shows=plan.shows.map(x=>({title:x.title,english:x.alt||'',day:WEEKDAY[x.weekday]||'',time:x.time||'',dropped:!!x.dropped,
+  const shows=plan.shows.map(x=>({title:x.title,english:x.alt||'',day:WEEKDAY[x.weekday]||'',weekday:x.weekday||'',start:x.start||'',time:x.time||'',dropped:!!x.dropped,
    people:[...new Set((x.m||[]).flatMap((m,i)=>['yes','alone','try','group','maybe'].includes(m)?[(plan.who||plan.people)[i]]:[]))]}))
    .filter(x=>plan.source!=='list'||x.people.length);
   if(shows.length)seasons.push({key:s.key,title:s.name,gid:plan.gid,start,source:plan.source,timed:plan.timed,notes:s.notes||[],legacy:plan.source!=='plan',shows});
@@ -116,6 +116,46 @@ function renderSeasons(){
  }
  if(!$('museumSeasons').children.length)$('museumSeasons').textContent='Keine passenden Archiveinträge gefunden.';
 }
+// Zeitmaschine: the same weekday in this calendar week 1, 2, 3 … years ago (52 weeks back each, so the weekday stays),
+// from that season's plan. Planned, not proof of a watched episode; shows that only started later that season are left out.
+const DAY_KEYS=['so','mo','di','mi','do','fr','sa'];
+let timeYears=1;
+function timeMachineDay(yearsBack,now=new Date()){
+ const date=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()-364*yearsBack));
+ const iso=date.toISOString().slice(0,10);
+ const tab=[...archive].reverse().find(t=>t.start<=date.getTime());
+ if(!tab||date.getTime()-tab.start>92*864e5)return null;
+ const key=DAY_KEYS[date.getUTCDay()],seen=new Set(),named=tab.shows.some(x=>x.people.length);
+ const shows=getShows(tab).filter(x=>x.weekday===key&&(!named||x.people.length)&&!(x.start&&x.start>iso)&&!seen.has(norm(x.title))&&seen.add(norm(x.title)))
+  .sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+ return shows.length?{date,tab,shows}:null;
+}
+function renderTimeMachine(){
+ const box=$('museumTime');box.replaceChildren();
+ const years=[1,2,3,4,5,6].filter(n=>timeMachineDay(n));
+ box.hidden=!years.length;if(!years.length)return;
+ if(!years.includes(timeYears))timeYears=years[0];
+ const day=timeMachineDay(timeYears);
+ const eyebrow=document.createElement('span');eyebrow.className='club-eyebrow';eyebrow.textContent='ZEITMASCHINE';
+ const h=document.createElement('h2');h.textContent='Ein '+day.date.toLocaleDateString('de-DE',{weekday:'long',timeZone:'UTC'})+' im '+day.date.toLocaleDateString('de-DE',{month:'long',timeZone:'UTC'});
+ const picks=document.createElement('div');picks.className='museum-time-years';picks.setAttribute('role','group');picks.setAttribute('aria-label','Jahre zurück');
+ for(const n of years){
+  const b=document.createElement('button');b.type='button';b.className='pill';b.textContent=String(timeMachineDay(n).date.getUTCFullYear());
+  b.setAttribute('aria-pressed',String(n===timeYears));b.onclick=()=>{timeYears=n;renderTimeMachine();};picks.append(b);
+ }
+ const list=document.createElement('ol');list.className='museum-time-list';
+ for(const show of day.shows){
+  const li=document.createElement('li');
+  const time=document.createElement('time');time.textContent=show.time||'–';
+  const info=document.createElement('div');
+  const name=document.createElement('strong');name.textContent=label(show);
+  const who=document.createElement('small');who.textContent=[show.people.join(', '),show.dropped&&'später gedroppt'].filter(Boolean).join(' · ')||'Keine Zusagen eingetragen';
+  info.append(name,who);li.append(time,info);list.append(li);
+ }
+ const foot=document.createElement('p');foot.className='club-foot';
+ foot.append(day.date.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})+' laut '+stripSeason(day.tab.title)+'. Geplant, kein Beleg fürs Gesehene. ',link(day.tab.legacy?'Historischer Plan ↗':'Original-Guckplan ↗',linkTo(day.tab)));
+ box.append(eyebrow,h,picks,list,foot);
+}
 // "Wie sich der Plan entwickelt hat": the season's changes from its archive file (chronicle/<season>.json, built
 // nightly from the sheet backup's history). Only seasons whose running time was recorded have any.
 const historyCache=new Map();
@@ -192,7 +232,7 @@ async function loadArchive(){
  archive=fromChronicle(chronicle,currentSeason);regulars=currentPeople(chronicle);allLoaded=true;
  if(!archive.length)throw Error('Keine abgeschlossenen Guckplan-Seasons in der Chronik.');
  museumStatus(archive.length+' Guckplan-Seasons · '+archive.reduce((n,t)=>n+getShows(t).length,0)+' archivierte Anime-Einträge · aus der Season-Chronik.');
- setupPerspective();museumStats();renderSeasons();
+ setupPerspective();renderTimeMachine();museumStats();renderSeasons();
 }
 async function loadCovers(){
  try{
@@ -212,7 +252,7 @@ $('museumPerson').onchange=()=>{
  perspective=$('museumPerson').value;
  selected=null;$('museumDetails').hidden=true;$('museumDetails').replaceChildren();
  $('museumPerspectiveNote').textContent=perspective?'Mein Museum · exakter historischer Planeintrag. Gemeinsame Namen bleiben gemeinsame Einträge.':'Die Original-Guckpläne bleiben unverändert.';
- museumStats();renderSeasons();
+ renderTimeMachine();museumStats();renderSeasons();
 };
 Promise.all([loadArchive(),loadCovers()]).catch(e=>museumStatus('Museum nicht vollständig verfügbar: '+e.message));
 }

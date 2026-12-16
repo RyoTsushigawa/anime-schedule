@@ -9,7 +9,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseCsv } from './sheet-backup.mjs';
-import { PRICE, tradingWindow, earlyFreezeDay, berlinDay, prevDay, nextDay, groupScore, fairValue, nextClose, halted, dividendRate, isSunday } from '../boerse-core.mjs';
+import { PRICE, tradingWindow, earlyFreezeDay, berlinDay, prevDay, nextDay, groupScore, fairValue, closeParts, halted, dividendRate, isSunday } from '../boerse-core.mjs';
 
 const root = new URL('../', import.meta.url);
 const path = file => fileURLToPath(new URL(file, root));
@@ -82,8 +82,11 @@ export async function updateSeason(entry, shows, today, { media, ratings, flow =
     const g = groupScore(list);
     const prev = index ? s.closes[index - 1] : listing;
     const t = troddl.get(show.title) ?? null;
-    const close = index ? nextClose({ prev, fair: fairValue({ community: m.averageScore, group: g.score, groupCount: g.count, troddl: t }),
-      popNow: m.popularity || 0, popBefore: s.pops[index - 1] || 0, trending: m.trending || 0, newDrops, seed: today + ':' + show.title, flow: flow[show.title] || 0 }) : listing;
+    const day = index ? closeParts({ prev, fair: fairValue({ community: m.averageScore, group: g.score, groupCount: g.count, troddl: t }),
+      popNow: m.popularity || 0, popBefore: s.pops[index - 1] || 0, trending: m.trending || 0, newDrops, seed: today + ':' + show.title, flow: flow[show.title] || 0 }) : null;
+    const close = day ? day.close : listing;
+    // why: the last close's parts for the Börse page (only the newest day is kept)
+    if (day) s.why = { day: today, ...day.parts, newDrops: newDrops.map(r => r.user) }; else delete s.why;
     s.closes[index] = close; s.pops[index] = m.popularity || 0;
     s.closes.length = s.pops.length = index + 1;
     // Freeze the 3-week perception score once freezeDay (3 weeks after season start) is reached

@@ -65,14 +65,24 @@ export function noise(seed) {
 // demand: the day's net shares bought (minus sold) at the current price, 0.3 % each, at most ±5 % a day
 export const DEMAND_STEP = 0.003, DEMAND_MAX = 0.05;
 export const demandEffect = flow => Math.max(-DEMAND_MAX, Math.min(DEMAND_MAX, (Number(flow) || 0) * DEMAND_STEP));
-export function nextClose({ prev, fair, popNow = 0, popBefore = 0, trending = 0, newDrops = [], seed = '', flow = 0 }) {
+export function nextClose(args) { return closeParts(args).close; }
+// The same close split into what moved it, in Taler from the day before (the Börse shows it under the graph):
+// pull towards the fair value, AniList momentum, new drops, demand, noise (which also takes the rounding)
+export function closeParts({ prev, fair, popNow = 0, popBefore = 0, trending = 0, newDrops = [], seed = '', flow = 0 }) {
   const growth = popBefore > 0 ? popNow / popBefore - 1 : 0;
   const momentum = Math.max(-0.03, Math.min(0.03, growth * 3 + Math.min(trending, 200) / 10000));
-  let price = prev + (fair * (1 + momentum) - prev) / 3;
+  const toFair = (fair - prev) / 3, push = fair * momentum / 3;
+  let price = prev + toFair + push;
+  const beforeDrops = price;
   for (const d of newDrops) price *= 1 - (0.06 + 0.14 * (1 - watchedShare(d)));
-  price *= 1 + demandEffect(flow);
+  const drops = price - beforeDrops, demand = price * demandEffect(flow);
+  price += demand;
   price *= 1 + noise(seed);
-  return Math.max(1, Math.round(price * 100) / 100);
+  const close = Math.max(1, Math.round(price * 100) / 100);
+  const r = v => Math.round(v * 100) / 100;
+  const parts = { fair: r(fair), toFair: r(toFair), momentum: r(push), drops: r(drops), demand: r(demand) };
+  parts.noise = r(close - prev - parts.toFair - parts.momentum - parts.drops - parts.demand);
+  return { close, parts };
 }
 // circuit breaker: a fall of 7 % or more at a day's close halts trading in that show the next trading day;
 // selling shares you own still works then (no buying, no short sale), and it doesn't push the next close

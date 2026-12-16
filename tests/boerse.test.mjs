@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CASH, marketOpen, tradingWindow, dropValue, fairValue, nextClose, noise, halted, trade, settle, accountValue, ranking, demandEffect, betsLockedSum, betWindow, earlyFreezeDay, betLegOdds, betComboOdds, evaluateBetLeg } from '../boerse-core.mjs';
+import { CASH, marketOpen, tradingWindow, dropValue, fairValue, nextClose, closeParts, noise, halted, trade, settle, accountValue, ranking, demandEffect, betsLockedSum, betWindow, earlyFreezeDay, betLegOdds, betComboOdds, evaluateBetLeg } from '../boerse-core.mjs';
 import { seasonShows, updateSeason, closingDay } from '../tools/boerse-prices.mjs';
 // Anime-Börse: the daily market (prices from AniList and the group), trading rules like Wall Street
 
@@ -212,3 +212,12 @@ test('price job freezes earlyScore/startScore after 3 weeks (freezeDay) and keep
   assert.equal(s.shows.Alpha.score, 81, 'last known score preserved when AniList omits it');
 });
 
+
+test('a close splits into parts that add up to the change from the day before', () => {
+  const args = { prev: 90, fair: 110, popNow: 1100, popBefore: 1000, trending: 50, newDrops: [{ progress: 2, episodes: 12 }], seed: '2026-12-15:X', flow: 4 };
+  const { close, parts } = closeParts(args);
+  assert.equal(close, nextClose(args));
+  const sum = parts.toFair + parts.momentum + parts.drops + parts.demand + parts.noise;
+  assert.ok(Math.abs(sum - (close - 90)) < 0.005);
+  assert.ok(parts.toFair > 0 && parts.drops < 0 && parts.demand > 0);
+});

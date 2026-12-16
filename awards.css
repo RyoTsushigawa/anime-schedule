@@ -120,3 +120,6 @@
  .awards-page .awards-skip { font-size: 13px; padding: 6px 0 6px 8px; }
  .awards-skip input { width: 18px; height: 18px; accent-color: var(--accent); }
 }
+.awards-noted { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 12px 14px; margin: 12px 0; display: grid; gap: 6px; }
+.awards-noted ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.awards-noted li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
