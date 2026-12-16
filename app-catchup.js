@@ -183,7 +183,8 @@ function catchupRows(entries, planShows, plan, person = soloPerson, personal = f
       return next ? next.airingAt - (next.episode - lag - ep) * week + offset : 0;
     };
     let out = next ? next.episode - lag - 1 : m.status === 'FINISHED' ? m.episodes : 0;
-    while (next && out > progress) {
+    // a finished show's last episodes wait for their watch slot too (the finale has no next episode to count back from)
+    while ((next || m.status === 'FINISHED') && out > progress) {
       const key = m.id + ':' + out,
         aired = released(out);
       const due =

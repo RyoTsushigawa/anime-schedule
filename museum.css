@@ -54,3 +54,14 @@
 .museum-awards ol{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
 .museum-awards li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;font-size:12px}
 .museum-awards li span{color:var(--muted)}.museum-awards a{font-size:12px;color:var(--accent)}
+.museum-time{margin:20px 0 0;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.museum-time h2{margin:6px 0 12px;font-size:20px;letter-spacing:-.02em}
+.museum-time-years{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.museum-time-years .pill[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.museum-time-list{list-style:none;margin:0;padding:0}
+.museum-time-list li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.museum-time-list li:last-child{border-bottom:0}
+.museum-time-list time{color:var(--muted);font-variant-numeric:tabular-nums}
+.museum-time-list div{display:grid;gap:2px;min-width:0}
+.museum-time-list strong{font-size:13px}.museum-time-list small{color:var(--muted);font-size:12px}
+.museum-time .club-foot{margin:10px 0 0}.museum-time .club-foot a{color:var(--accent)}

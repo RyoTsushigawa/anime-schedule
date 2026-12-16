@@ -128,3 +128,8 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 .boerse-keep { border: 0; background: none; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; padding: 0 2px; }
 .boerse-keep[aria-pressed="true"] { color: #e07a9a; }
 #stockSellAll { margin-left: auto; font-size: 12px; }
+.boerse-why h3 { font-size: 13px; margin: .4rem 0 .4rem; }
+.boerse-why table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.boerse-why td { padding: .3rem .2rem; border-bottom: 1px solid var(--line); }
+.boerse-why td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.boerse-why tr.sum td { border-bottom: 0; font-weight: 600; }

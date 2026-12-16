@@ -256,6 +256,22 @@ function draw() {
     <small class="boerse-hint">${r.seasons} ${r.seasons === 1 ? 'Season' : 'Seasons'}${r.tresor > 0 ? ` · Tresor ${taler(r.tresor)}` : ''}</small></li>`).join('');
 }
 
+// What moved the last close (tools/boerse-prices.mjs keeps its parts as `why`, closeParts in boerse-core.mjs)
+function whyHtml(s, closes) {
+  const w = s.why;
+  if (!w || w.day !== priced.days.at(-1) || closes.length < 2) return '';
+  const signed = n => `<b class="${cls(n)}">${n > 0 ? '+' : n < 0 ? '−' : '±'}${taler(Math.abs(n))}</b>`;
+  const rows = [
+    [`Richtung fairer Wert (${taler(w.fair)})`, w.toFair, 'AniList-Wertung, eure Bewertungen und Troddl; der Kurs geht jeden Tag ein Drittel des Weges dorthin'],
+    ['AniList-Schwung', w.momentum, 'neue Mitglieder und Trending, höchstens ±3 %'],
+    [w.newDrops?.length ? 'Drop: ' + w.newDrops.join(', ') : 'Neue Drops', w.drops, 'je früher gedroppt, desto stärker'],
+    ['Nachfrage', w.demand, 'gekaufte minus verkaufte Aktien des Tages, 0,3 % je Aktie, höchstens ±5 %'],
+    ['Zufall', w.noise, '±1,5 % für alle gleich, mit Rundung'],
+  ];
+  const change = closes.at(-1) - closes.at(-2);
+  return `<h3>Was den Kurs am ${day(w.day)} bewegt hat</h3><table>${rows.map(([k, v, tip]) => `<tr title="${esc(tip)}"><td>${esc(k)}</td><td>${signed(v)}</td></tr>`).join('')}<tr class="sum"><td>Zusammen</td><td>${signed(Math.round(change * 100) / 100)}</td></tr></table>`;
+}
+
 function openChart(title) {
   const s = priced.shows[title] || {};
   $('stockDlgTitle').textContent = title;
@@ -269,6 +285,7 @@ function openChart(title) {
     ['AniList-Mitglieder', s.members ? s.members.toLocaleString('de-DE') : '–'],
     ['Eure Bewertungen', s.ratings || 0], ['Drops', s.drops || 0],
   ].map(([k, v]) => `<li><small>${k}</small><b>${esc(String(v))}</b></li>`).join('');
+  $('stockDlgWhy').innerHTML = whyHtml(s, closes);
   $('stockDlg').showModal();
 }
 

@@ -276,7 +276,53 @@ function choiceField(kind, empty, value) {
   select.value = value;
   return select;
 }
+// Merkzettel: shows noted in the Plan's day menu (Für die Awards merken, localStorage "awards-notes", this browser)
+// and the top row of this person's Tier-Liste (tierlist.js keeps its rows in order), above the ballot as a reminder
+function awardNotes() {
+  try { const v = JSON.parse(localStorage.getItem('awards-notes')); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+function topTier() {
+  const owners = [personSelect.value, ...Object.keys(BALLOT_PEOPLE).filter(k => BALLOT_PEOPLE[k].includes(personSelect.value))];
+  for (const person of owners) {
+    let saved, layout;
+    try { saved = JSON.parse(localStorage.getItem(`tierlist:${seasonName()}:${person}`)); } catch {}
+    const first = saved && Object.entries(saved).find(([id, keys]) => id !== 'pool' && Array.isArray(keys));
+    if (!first) continue;
+    try { layout = JSON.parse(localStorage.getItem(`tierlist:${seasonName()}:${person}:rows`)); } catch {}
+    const name = (Array.isArray(layout) && layout.find(t => t?.id === first[0])?.name) || first[0];
+    return { name, titles: first[1].map(k => nominees.get(norm(String(k))) || k) };
+  }
+  return null;
+}
+function drawNoted() {
+  const box = $('awardsNoted');
+  if (!box) return;
+  const year = seasonName().replace(/^Jahr /, '');
+  const notes = awardNotes().filter(n => isYearly() ? String(n.season).endsWith(' ' + year) : n.season === seasonName());
+  const tier = topTier();
+  box.replaceChildren();
+  box.hidden = revealed() || (!notes.length && !tier?.titles.length);
+  if (box.hidden) return;
+  const head = document.createElement('b'); head.textContent = 'Dein Merkzettel'; box.append(head);
+  if (notes.length) {
+    const list = document.createElement('ul');
+    for (const n of notes) {
+      const li = document.createElement('li');
+      li.append(`${n.title}${n.ep ? ' · Folge ' + n.ep : ''}${n.note ? ': ' + n.note : ''}`);
+      const forget = document.createElement('button'); forget.type = 'button'; forget.className = 'round awards-forget'; forget.textContent = '✕';
+      forget.setAttribute('aria-label', 'Vergessen'); forget.title = 'Vom Merkzettel nehmen';
+      forget.onclick = () => { try { localStorage.setItem('awards-notes', JSON.stringify(awardNotes().filter(x => x.at !== n.at))); } catch {} drawNoted(); };
+      li.append(forget); list.append(li);
+    }
+    box.append(list);
+  }
+  if (tier?.titles.length) { const p = document.createElement('p'); p.className = 'awards-hint'; p.textContent = `Aus deiner Tier-Liste (${tier.name}): ${tier.titles.join(', ')}`; box.append(p); }
+  const hint = document.createElement('p'); hint.className = 'awards-hint';
+  hint.textContent = notes.length ? 'Gemerkt im Plan über das Tag-Menü (⋯ › Für die Awards merken), nur in diesem Browser.' : 'Im Plan merkst du dir Folgen über das Tag-Menü (⋯ › Für die Awards merken).';
+  box.append(hint);
+}
 function renderBallot() {
+  drawNoted();
   const cats = allCategories();
   let saved;
   try { saved = JSON.parse(localStorage.getItem(ballotKey())); } catch {}
@@ -643,6 +689,7 @@ function drawShared() {
   const box = $('awardsGroup'), results = $('awardsResults');
   box.hidden = !voteApi; results.hidden = !revealed();
   ballotElement.hidden = $('awardsIntro').hidden = $('awardsProgress').hidden = revealed();
+  if (revealed() && $('awardsNoted')) $('awardsNoted').hidden = true;
   if ($('awardsIdentity')) $('awardsIdentity').hidden = revealed() || !voteApi;
   personSelect.closest('label').hidden = revealed();
   drawCeddl();
