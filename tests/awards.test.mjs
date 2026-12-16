@@ -38,6 +38,7 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
     const tabFor = tabs => tabs[0];
+    const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async tab => loadTestPlan(tab);
     ${read('common.js').match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
@@ -129,6 +130,7 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['MaRyo', 'Mia', 'Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }, { romaji: 'Gamma', english: 'Gamma EN' }] });
     const memberHeaders = (own = {}) => own;
@@ -209,6 +211,7 @@ test('N84 Ruhmeshalle: only revealed seasons, their winners, and who picked winn
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '3', name: 'Guckplan Winter 2027' }, { gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Ryo', 'Mia', 'Rei'], shows: [{ romaji: 'Frieren', english: 'Frieren' }] });
     const memberHeaders = (own = {}) => own;
@@ -251,6 +254,7 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['MaRyo', 'Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
     const discordLogin = () => null;
@@ -319,6 +323,7 @@ test('signed out: the page says how to sign in; name and PIN are remembered, the
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
     ${common.match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
@@ -361,6 +366,7 @@ test('U59 Auslassen and U54 deadline: skipped categories are sent apart; a close
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     const tabFor = tabs => tabs[0];
+    const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
     const memberHeaders = (own = {}) => own;
@@ -404,6 +410,7 @@ test('a 2-cour show counts in both seasons, like a split one: only Überraschung
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
     const tabFor = tabs => tabs[0];
+    const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Ryo'], shows: [] });
     ${read('common.js').match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
@@ -452,6 +459,7 @@ test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until the
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => ['Winter', 'Frühling', 'Sommer', 'Herbst'].map((s, i) => ({ gid: String(i + 1), name: 'Guckplan ' + s + ' 2026' }));
     const tabFor = tabs => tabs[3];
+    const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async tab => ({ people: ['Rei'], shows: [{ romaji: 'Show ' + tab.gid, english: 'Show ' + tab.gid + ' EN' }] });
     const memberHeaders = (own = {}) => own;

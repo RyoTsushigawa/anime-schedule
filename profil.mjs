@@ -313,10 +313,10 @@ async function renderView(want, { push = false } = {}) {
       <small>${behind} ${behind === 1 ? 'Folge' : 'Folgen'} offen · ${ani.watching} Anime am Schauen (AniList)</small>`
     : `<b>Fortschritt</b><small>${mal ? 'MyAnimeList-Listen sind nicht öffentlich lesbar.' : 'Kein AniList-Konto verknüpft.'} Hier erscheint der Rückstand, sobald AniList verbunden ist.</small>`;
   const tiles = [
-    ['📈', 'Börse', mine ? 'Platz ' + (rank + 1) : '–', mine ? ((mine.profit ?? 0) < 0 ? '−' : '+') + taler(mine.profit ?? 0) + ' Taler gehandelt' : noGroup ? 'nicht angemeldet' : 'noch nicht gehandelt'],
-    ['🎯', 'Draft', team.length ? team.length + ' Anime' : joined ? 'Liste ✓' : '–', next ? 'Draft ' + next : ''],
-    ['🎲', 'Wetten', bets ? bets + ' offen' : '–', next ? 'Season-Wetten ' + next : ''],
-    ['🫙', 'Jar', (jar?.submitted || []).includes(person) ? 'versiegelt' : '–', next ? 'Prediction Jar ' + next : ''],
+    ['Börse', mine ? 'Platz ' + (rank + 1) : '–', mine ? ((mine.profit ?? 0) < 0 ? '−' : '+') + taler(mine.profit ?? 0) + ' Taler gehandelt' : noGroup ? 'nicht angemeldet' : 'noch nicht gehandelt'],
+    ['Draft', team.length ? team.length + ' Anime' : joined ? 'Liste ✓' : '–', next ? 'Draft ' + next : ''],
+    ['Wetten', bets ? bets + ' offen' : '–', next ? 'Season-Wetten ' + next : ''],
+    ['Jar', (jar?.submitted || []).includes(person) ? 'versiegelt' : '–', next ? 'Prediction Jar ' + next : ''],
   ];
   const slots = [...stamps.slice(0, 5).map((s, i) => `<li class="pf-st" style="--r:${[-8, 5, -3, 6, -5][i]}deg">${stampSvg(s[0], s[1], s[2], i)}</li>`),
     ...Array.from({ length: Math.max(0, 4 - stamps.length) }, () => '<li class="pf-st free" title="Noch frei: Börse Top 3 oder Award-Treffer">＋</li>')].join('');
@@ -350,7 +350,7 @@ async function renderView(want, { push = false } = {}) {
         ${fav ? `<figure class="pf-polaroid"><img src="${esc(fav.cover)}" alt="" decoding="async"><figcaption>${fav.picked ? 'Liebling der Season' : 'Höchste Wertung · ' + fav.score}<br><b>${esc(fav.title)}</b></figcaption></figure>`
           : `<div class="pf-polaroid empty"><span>♡</span><small>${anilistName ? 'Noch nichts aus ' + esc(current) + ' bewertet' : 'Favorit der Season'}</small></div>`}
         <div class="pf-stack"><div class="pf-meter">${progress}</div>${facts.length ? `<div class="pf-notes">${facts.map(f => `<span>${esc(f)}</span>`).join('')}</div>` : ''}
-          <ul class="pf-tix">${tiles.map(([i, a, b, c]) => `<li><small><span aria-hidden="true">${i}</span> ${a}</small><b>${esc(b)}</b><span>${esc(c)}</span></li>`).join('')}</ul></div>
+          <ul class="pf-tix">${tiles.map(([a, b, c]) => `<li><small>${a}</small><b>${esc(b)}</b><span>${esc(c)}</span></li>`).join('')}</ul></div>
       </div>
       ${kept.length ? `<div class="pf-kept"><h3>Sammlerstücke <small>aus der Börse</small></h3><ul>${kept.map(k => `<li title="${esc(k.title)} · ${esc(k.season)}">${k.cover ? `<img src="${esc(k.cover)}" alt="" loading="lazy" decoding="async">` : `<span>${esc(k.title)}</span>`}<b>${k.count}×</b><small>${esc(short(k.season))}</small></li>`).join('')}</ul></div>` : ''}
       <div class="pf-bottom"><ul class="pf-stamps" aria-label="Stempelheft">${slots}</ul>

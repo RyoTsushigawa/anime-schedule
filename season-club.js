@@ -5,10 +5,10 @@
 const seasons={winter:'Winter',spring:'Frühling',summer:'Sommer',fall:'Herbst'};
 const months={winter:0,spring:3,summer:6,fall:9};
 const questions=[
- ['favorite','🏆 Wer wird euer Liebling?','Tippe auf den zukünftigen Season-Favoriten.'],
- ['surprise','✨ Die große Überraschung','Welcher Anime wird besser als erwartet?'],
- ['disappointment','🌧 Die Enttäuschung','Welcher Hype hält am Ende nicht stand?'],
- ['underdog','💎 Geheimtipp','Welchen Anime werden andere übersehen?']
+ ['favorite','Wer wird euer Liebling?','Tippe auf den zukünftigen Season-Favoriten.'],
+ ['surprise','Die große Überraschung','Welcher Anime wird besser als erwartet?'],
+ ['disappointment','Die Enttäuschung','Welcher Hype hält am Ende nicht stand?'],
+ ['underdog','Geheimtipp','Welchen Anime werden andere übersehen?']
 ];
 let catalog={},entries=[],jar=null,draft=null,api='',selected=[],person='',updating=false,clubConnected=false,clubConnectionError='',draftSelectionOwner='',sequelIds={};
 const sequelTitle=title=>/(?:\b(?:season|staffel|part|cour|saison)\s*(?:[2-9]|1[0-9])\b|\b(?:[2-9](?:nd|rd|th)?|1[0-9](?:th)?)\s*(?:season|part|cour)\b|\b(?:second|third|fourth|fifth)\s+season\b|\b(?:II|III|IV|V)\s*$)/i.test(String(title||''));
@@ -28,7 +28,7 @@ function seasonEnd(key){const [s,y]=key.split('-');return Date.UTC(Number(y),mon
 function countdown(key,kind){
  const now=Date.now(),start=seasonStart(key),end=seasonEnd(key);
  if(now>=end)return kind==='jar'?'✦ Die Jar ist geöffnet – eure Vorhersagen sind sichtbar!':'Die Season ist abgeschlossen · endgültiger Punktestand hängt von den AniList-Wertungen ab.';
- if(now>=start)return kind==='jar'?'🔒 Versiegelt bis zum Ende der Season.':'🔒 Draft geschlossen · echte AniList-Wertungen laufen ein.';
+ if(now>=start)return kind==='jar'?'Versiegelt bis zum Ende der Season.':'Draft geschlossen · echte AniList-Wertungen laufen ein.';
  return '✦ Einsendeschluss vor Season-Start: '+new Date(start).toLocaleDateString('de-DE',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
 }
 function status(text){$('clubStatus').textContent=text;}
@@ -165,7 +165,7 @@ function drawDraftInfo(){
  const n=d.locks.length,now=Date.now();
  if(now<d.opens)info.textContent='✦ Der Draft öffnet am '+berlinDate(d.opens,{weekday:'long',day:'numeric',month:'long'})+' · '+n+' Runden, jeden Dienstag eine.';
  else if(d.open)info.textContent='✦ Runde '+d.round+' von '+n+' · Picks bis '+berlinDate(lastDay(d.locks[d.round-1]),{weekday:'short',day:'numeric',month:'short'})+' 23:59 · Die Runde wird in der Nacht auf Dienstag ausgelost.';
- else info.textContent='🔒 Draft abgeschlossen · '+d.settled+' von '+n+' Runden ausgewertet.';
+ else info.textContent='Draft abgeschlossen · '+d.settled+' von '+n+' Runden ausgewertet.';
  const people=$('draftJoined');people.replaceChildren();
  for(const p of d.joined||[]){const pill=document.createElement('a');pill.href='profil.html?p='+encodeURIComponent(p);pill.className='club-who';pill.textContent='✓ '+p;people.append(pill);}
  const rounds=$('draftRounds');rounds.replaceChildren();
@@ -338,7 +338,7 @@ function drawBets(){
  const closeDay=b?new Date(Date.parse(b.close)-1).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'short',day:'numeric',month:'short'}):'';
  $('betsTimer').textContent=!stocks?'Season-Wetten: Daten werden geladen …'
   :open?'✦ Wetten offen bis '+closeDay+' (Ende der ersten Season-Woche) · Auswertung nach 3 Wochen und am Season-Ende.'
-  :'🔒 Die Season-Wetten für '+yearSeason(key)+' sind geschlossen. Gewettet wird bis zum Ende der ersten Season-Woche.';
+  :'Die Season-Wetten für '+yearSeason(key)+' sind geschlossen. Gewettet wird bis zum Ende der ersten Season-Woche.';
  const wallet=$('betsWallet');wallet.replaceChildren();
  const pill=text=>{const x=document.createElement('span');x.textContent=text;wallet.append(x);};
  if(account)pill('Verfügbar: '+taler(account.cash)+' Taler');
@@ -371,7 +371,7 @@ function drawBets(){
  for(const x of [...mine].reverse()){
   const li=document.createElement('li');li.className=x.status;
   const legs=x.legs||[],what=legs.map(l=>l.title+': '+(l.kind==='trend'?'Verlauf':targetLabel(l.kind,l.target))).join(' + ');
-  const head=document.createElement('b');head.textContent=(x.phase==='early'?'⏱ 3 Wochen':'🏁 Season-Ende')+' · '+what;
+  const head=document.createElement('b');head.textContent=(x.phase==='early'?'3 Wochen':'Season-Ende')+' · '+what;
   const state=document.createElement('span');
   state.className=x.status==='won'?'up':x.status==='lost'?'down':'';
   state.textContent=x.status==='won'?'Gewonnen +'+taler(x.payout)+' Taler':x.status==='lost'?'Verloren (−'+taler(x.stake)+')':x.status==='void'?'Erstattet ('+taler(x.payout)+')':'Offen · möglich '+taler(x.potential)+' Taler';
@@ -464,7 +464,7 @@ async function start(){
  const keys=Object.keys(catalog).filter(key=>/^(winter|spring|summer|fall)-\d{4}$/.test(key)).sort((a,b)=>seasonStart(a)-seasonStart(b));
  const next=keys.find(key=>seasonStart(key)+7*86400000>now&&catalog[key]?.length)||keys.findLast(key=>catalog[key]?.length);
  for(const key of keys.filter(key=>catalog[key]?.length))$('clubSeason').add(new Option(yearSeason(key),key));
- $('clubSeason').value=next||'';
+ $('clubSeason').value=next||'';pickSeason($('clubSeason'));
  api=settings.previewVotesUrl||'';
  await setupPeople([profiles,backupIndex]);
  await load();
