@@ -2631,7 +2631,9 @@ const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/ima
  '/announcements','/notify-prefs','/board','/board/delete','/advent/answers',
  '/identity','/identity/check','/identity/pin-reset',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
- '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/earn/duel','/stocks/reset','/stocks/gift']);
+ '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/earn/duel','/stocks/reset','/stocks/gift',
+ // they read login records (pin:, login:), which live only in the ledger
+ '/plan/drop','/plan/drop/undo']);
 const ledgerRecord = key => key==='announcements'||key==='gifts'||key==='gifts-paid'||/^(stock|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|tarot):/.test(key);
 
 export class WalletLedger {

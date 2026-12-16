@@ -29,6 +29,31 @@ async function helper(h) {
     return res.ok && body.ok ? ['ok'] : ['error', 'antwortet mit Fehler ' + res.status];
   } catch (e) { return ['error', e?.name === 'TimeoutError' ? 'Zeitüberschreitung nach 15 s' : 'keine Verbindung']; }
 }
+// The free Cloudflare plan's daily KV limits (account-wide, reset 00:00 UTC): yesterday's use, from Cloudflare's
+// analytics with the deploy key. Only here: the site has no key. A key without analytics access: not checked.
+const KV_LIMITS = { write: 1000, list: 1000, delete: 1000, read: 100000 };
+const KV_NAMES = { write: 'Schreiben', list: 'Listen', delete: 'Löschen', read: 'Lesen' };
+export async function kvUsage(get = fetch, env = process.env, now = Date.now()) {
+  const base = { group: 'helpers', name: 'Cloudflare-Gratis-Limits (gestern)', what: 'Workers KV: 1.000 Schreib-, Lösch- und Listenzugriffe am Tag' };
+  if (!env.CLOUDFLARE_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) return { ...base, level: 'ok', text: 'nicht geprüft (kein Cloudflare-Schlüssel)', unchecked: true };
+  const day = new Date(now - 86400000).toISOString().slice(0, 10);
+  try {
+    const res = await get('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', signal: AbortSignal.timeout(20000),
+      headers: { Authorization: 'Bearer ' + env.CLOUDFLARE_API_TOKEN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: 'query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){kvOperationsAdaptiveGroups(limit:100,filter:{date:$d}){sum{requests} dimensions{actionType}}}}}',
+        variables: { a: env.CLOUDFLARE_ACCOUNT_ID, d: day } }) });
+    const body = await res.json().catch(() => ({}));
+    const groups = body?.data?.viewer?.accounts?.[0]?.kvOperationsAdaptiveGroups;
+    if (!res.ok || body.errors?.length || !Array.isArray(groups)) return { ...base, level: 'ok', text: 'nicht geprüft (der Schlüssel darf die Nutzung nicht lesen)', unchecked: true };
+    const used = {};
+    for (const g of groups) used[g.dimensions.actionType] = (used[g.dimensions.actionType] || 0) + g.sum.requests;
+    const share = Math.max(...Object.entries(KV_LIMITS).map(([k, max]) => (used[k] || 0) / max));
+    const level = share >= 1 ? 'error' : share >= 0.8 ? 'warn' : 'ok';
+    const text = Object.entries(KV_LIMITS).map(([k, max]) => `${KV_NAMES[k]} ${used[k] || 0}/${max.toLocaleString('de-DE')}`).join(' · ');
+    return { ...base, level, text, ...(level !== 'ok' && { why: 'Über dem Limit lehnt Cloudflare weitere Zugriffe bis 1 Uhr nachts ab: Stimmen, Börse und Verspätungen speichern dann nicht.',
+      fix: 'Im Cloudflare-Dashboard (Workers KV, Metriken) nachsehen, welcher Helfer so viel schreibt; meist fragt eine Seite zu oft.' }) };
+  } catch (e) { return { ...base, level: 'ok', text: 'nicht geprüft: ' + (e?.name === 'TimeoutError' ? 'Zeitüberschreitung' : 'keine Verbindung'), unchecked: true }; }
+}
 // What the PC's weekly mal-check did, now daily here: the MyAnimeList helper wants a login, turns other sites away
 // and runs the version in workers/mal-helper (a deploy that didn't happen would leave an old copy answering)
 export async function malHelper(get = fetch, local = readFileSync(new URL('workers/mal-helper/index.js', ROOT), 'utf8')) {
@@ -55,7 +80,7 @@ export async function check() {
   const helpers = await Promise.all(HealthCore.HELPERS.map(h => helper(h).then(([result, why]) => HealthCore.helperState(h, result, why))));
   const plan = HealthCore.planState(json(`chronicle/${HealthCore.nextSeasonKey(now)}.json`), now, json('trailer-watch.json'));
   const release = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/bot-latest`, { headers, signal: AbortSignal.timeout(20000) }).then(r => r.ok ? r.json() : null).catch(() => null);
-  return [...data, plan, HealthCore.pcRunState(pcRun, json('streams-de.json')?.generated, now), ...jobs, ...helpers, await malHelper(), HealthCore.botState(release, now)];
+  return [...data, plan, HealthCore.pcRunState(pcRun, json('streams-de.json')?.generated, now), ...jobs, ...helpers, await malHelper(), await kvUsage(), HealthCore.botState(release, now)];
 }
 export function message(items) {
   const bad = items.filter(i => i.level !== 'ok');
