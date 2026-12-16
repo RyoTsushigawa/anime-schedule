@@ -2,7 +2,7 @@
 // Rules (people, MaRyo, backlog, Awards, facts, tarot cards, stats, titles): profil-core.mjs. The only thing written is a
 // person's own choice (title, one line, how they watch, favourite, colour) on the votes helper (/profile).
 import { SHARED_COLUMNS, OG, PALETTE, peopleOf, columnOf, partnersOf, accountsOf, behindOf, moodOf, awardHits, favouriteDay, funFacts, colourOf, memberNo, memberOrder, seasonsBefore,
-  careerOf, seasonalOf, recordsOf, assignTarot, statsOf, STATS, RESERVED, titlesFor, autoTitle, WATCH_TYPES, TYPES_MAX, cleanTypes } from './profil-core.mjs';
+  careerOf, seasonalOf, recordsOf, assignTarot, statsOf, STATS, RESERVED, titlesFor, autoTitle, WATCH_TYPES, TYPES_MAX, cleanTypes, tasteMatch } from './profil-core.mjs';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const SLUG = { winter: 'winter', frühling: 'spring', fruehling: 'spring', spring: 'spring', sommer: 'summer', summer: 'summer', herbst: 'fall', fall: 'fall' };
@@ -353,10 +353,12 @@ async function renderView(want, { push = false } = {}) {
           <ul class="pf-tix">${tiles.map(([a, b, c]) => `<li><small>${a}</small><b>${esc(b)}</b><span>${esc(c)}</span></li>`).join('')}</ul></div>
       </div>
       ${kept.length ? `<div class="pf-kept"><h3>Sammlerstücke <small>aus der Börse</small></h3><ul>${kept.map(k => `<li title="${esc(k.title)} · ${esc(k.season)}">${k.cover ? `<img src="${esc(k.cover)}" alt="" loading="lazy" decoding="async">` : `<span>${esc(k.title)}</span>`}<b>${k.count}×</b><small>${esc(short(k.season))}</small></li>`).join('')}</ul></div>` : ''}
+      <div id="pfMatch" class="pf-match" hidden></div>
       <div class="pf-bottom"><ul class="pf-stamps" aria-label="Stempelheft">${slots}</ul>
         <div class="pf-barcode" title="${esc(person.toUpperCase())}-${no} · gültig solange Anime laufen"><span aria-hidden="true">${bars}</span><small>${esc(person.toUpperCase())}-${no}</small></div></div>
     </section></div>
   </article>`;
+  drawMatch(person, me.find(p => people.includes(p)) || (people.includes(own) ? own : ''), profiles, seq);
   const send = async body => {
     const res = await fetch(api + '/profile', { method: 'POST', cache: 'no-store', headers: memberHeaders({ 'Content-Type': 'application/json', ...Identity.headers(person) }), body: JSON.stringify({ person, ...body }) });
     const data = await res.json().catch(() => ({}));
@@ -381,6 +383,31 @@ async function renderView(want, { push = false } = {}) {
   const ownerLink = $('pfTarotLink');
   if (ownerLink) ownerLink.hidden = !(api && me.includes(choices?.owner || tarots?.owner));
   $('pfStatus').textContent = noGroup ? 'Nicht angemeldet: Börse, Club und Stempel fehlen. Auf der Hauptseite AniList oder MyAnimeList verbinden, dann diese Seite neu laden.' : '';
+}
+// Geschmacks-Match (tasteMatch, profil-core.mjs): the viewer's AniList scores against this person's, on another's card
+async function ratedList(name) {
+  const key = 'profil.rated.v1:' + name;
+  try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && Date.now() - c.at < ANI_TTL) return c.list; } catch {}
+  const query = 'query($n:String){MediaListCollection(userName:$n,type:ANIME,status_in:[COMPLETED,CURRENT,REPEATING,PAUSED,DROPPED]){lists{entries{score(format:POINT_100) media{id title{english romaji}}}}}}';
+  const res = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables: { n: name } }) });
+  if (!res.ok) throw new Error('AniList ' + res.status);
+  const list = ((await res.json()).data?.MediaListCollection?.lists || []).flatMap(l => l.entries || [])
+    .filter(e => e.score > 0).map(e => ({ id: e.media.id, score: e.score, title: e.media.title.english || e.media.title.romaji }));
+  try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), list })); } catch {}
+  return list;
+}
+async function drawMatch(person, viewer, profiles, seq) {
+  const box = $('pfMatch'), nameOf = p => accountsOf(p, profiles).find(a => a.provider === 'anilist')?.name;
+  const mine = viewer && viewer !== person && nameOf(viewer), theirs = nameOf(person);
+  if (!box || !mine || !theirs || mine === theirs) return;
+  const match = await Promise.all([ratedList(mine), ratedList(theirs)]).then(([a, b]) => tasteMatch(a, b)).catch(() => null);
+  if (!match || seq !== renderSeq) return;
+  const pair = x => `${esc(x.title)} · du ${Math.round(x.a / 10)}, ${esc(person)} ${Math.round(x.b / 10)}`;
+  box.innerHTML = `<h3>Du und ${esc(person)} <small>Geschmacks-Match aus AniList</small></h3>
+    <p class="pf-match-big"><b>${match.percent} %</b> einig bei ${match.count} gemeinsam bewerteten Anime</p>
+    <div class="pf-bar" aria-hidden="true"><i style="width:${Math.max(4, match.percent)}%"></i></div>
+    <dl><dt>Einig</dt><dd>${pair(match.agree)}</dd><dt>Streitfall</dt><dd>${pair(match.disagree)}</dd></dl>`;
+  box.hidden = false;
 }
 // the dialog for one's own card: title (earned ones), one line, favourite of the season, colour
 function editDialog({ person, choice, metrics, shows, covers, colour, auto, send, onSaved }) {

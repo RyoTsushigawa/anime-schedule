@@ -141,6 +141,8 @@ function payoutHtml(p) {
   if (p.kind === 'advent') return `Adventskalender: Türchen ${p.door || '?'} beantwortet <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'troddl') return `Troddl-Review geschrieben <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'gift') return `Gutschrift von ${esc(p.from || '')}: „${esc(p.text || '')}“ <b class="up">+${taler(p.amount)}</b>`;
+  if (p.kind === 'award_dividend') return `Award-Dividende: ${esc((p.titles || []).join(', '))} <b class="up">+${taler(p.amount)}</b>`;
+  if (p.kind === 'club_jar_hits') return `Prediction Jar: ${p.hits} von 4 richtig <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'club_jar') return `Season Club: Prediction Jar <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'club_draft') return `Season Club: 4er-Draft <b class="up">+${taler(p.amount)}</b>`;
   const betLabel = p.betType === 'daily' ? 'Tages-Wette' : p.betType === 'early' ? '3-Wochen-Wette' : 'Season-Ende-Wette';

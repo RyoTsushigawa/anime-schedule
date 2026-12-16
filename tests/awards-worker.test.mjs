@@ -201,3 +201,31 @@ test('yearly award show (Jahr 20XX) and custom award categories work end-to-end'
  assert.equal(after.revealed,true);
 });
 
+
+test('Auflösen pays the Award-Dividende to holders of main prize winners and decides the Prediction Jar', async () => {
+ const url='https://site.test/';
+ const file={seasons:{[season]:{days:[],shows:{
+  Frieren:{id:1,ratings:1,group:90,members:1000},Dandadan:{id:2,ratings:2,group:50,members:5000},
+  Low:{id:3,ratings:2,group:30,members:4000},Gem:{id:4,ratings:2,group:85,members:100}}}}};
+ const real=globalThis.fetch;
+ globalThis.fetch=async (u,init)=>String(u).startsWith(url+'boerse-prices.json')?new Response(JSON.stringify(file)):real(u,init);
+ try{
+  const env={SITE_ORIGIN:origin,AWARDS:kv(),SITE_URL:url};
+  env.AWARDS.data.set('stock:'+season+':Rei',JSON.stringify({person:'Rei',cash:500,carriedFrom:0,holdings:{Frieren:10,Dandadan:3,Low:-4}}));
+  env.AWARDS.data.set('stock:'+season+':Mia',JSON.stringify({person:'Mia',cash:500,carriedFrom:0,holdings:{},
+   closed:{buyback:[{title:'Frieren',qty:-2}],collectibles:[{title:'Dandadan',count:1}],moved:{}}}));
+  env.AWARDS.data.set('club:jar:'+season,JSON.stringify({entries:{Rei:{favorite:1,surprise:2,disappointment:3,underdog:4},Belly:{favorite:2,surprise:2,disappointment:2,underdog:2}}}));
+  await call(env,'/awards/ballot',{season,person:'Rei',picks:{best:['Frieren'],surprise:['Dandadan']}});
+  await call(env,'/awards/ballot',{season,person:'Belly',picks:{best:['Frieren']}});
+  const r=(await call(env,'/awards/reveal',{season})).body;
+  // Rei: 10 Frieren × 2 + 3 Dandadan × 1 (the short in Low pays nothing); Mia: 2 bought back × 2 + 1 collectible × 1
+  assert.deepEqual(r.dividends,{Rei:23,Mia:5});
+  assert.deepEqual(r.jarHits,{Rei:4,Belly:1});
+  const rei=JSON.parse(env.AWARDS.data.get('stock:'+season+':Rei'));
+  assert.equal(rei.cash,500+40+23+60);
+  const jar=JSON.parse(env.AWARDS.data.get('club:jar:'+season)).result;
+  assert.deepEqual(jar,{favorite:1,surprise:2,disappointment:3,underdog:4,hits:{Rei:4,Belly:1},paid:15});
+  // a second Auflösen pays nothing again
+  assert.deepEqual((await call(env,'/awards/reveal',{season})).body,{ok:true,season,revealed:true});
+ }finally{globalThis.fetch=real;}
+});

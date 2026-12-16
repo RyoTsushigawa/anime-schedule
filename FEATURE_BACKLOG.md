@@ -8,6 +8,9 @@ The feature challenge has **24 of 50 approved standalone features**. This file j
 | --- | --- | --- |
 | N1 | Seasonal Anime Awards | Merged in [PR #161](https://github.com/RyoTsushigawa/anime-schedule/pull/161). |
 | N24 | Anime List Health Check | Merged in [PR #172](https://github.com/RyoTsushigawa/anime-schedule/pull/172): Settings › Listen-Check. |
+| N88 | Museum · Award Winners | Done: a season's details in the Museum show its main Awards (Anime der Season, Beste neue Serie, Ceddl of the Year) once revealed. |
+| N89 | Prediction Jar · Decided by the Awards | Done: at the Awards' Auflösen the Jar is decided (Liebling = Anime der Season, Überraschung = Größte Überraschung, Enttäuschung and Geheimtipp from the group's ratings); 15 Taler per hit. |
+| N90 | Profile · Taste Match | Done: on another person's profile, how close your AniList scores are, with the closest pair and the biggest disagreement. |
 | N35 | Anime Title Lookup | Merged in [PR #169](https://github.com/RyoTsushigawa/anime-schedule/pull/169). Search by English, romaji, Japanese title, or group nickname and show matching Guckplan, AniList, and MyAnimeList entries. |
 | N38 | Group Availability Grid | Merged in [PR #168](https://github.com/RyoTsushigawa/anime-schedule/pull/168). Show the whole group's weekly availability, including all-day, partial, and recurring absences. |
 | N39 | Schedule Data Status | Merged in [PR #167](https://github.com/RyoTsushigawa/anime-schedule/pull/167). Show when the Guckplan, airing data, and trailer lists last updated and flag saved copies. |
@@ -34,6 +37,7 @@ The feature challenge has **24 of 50 approved standalone features**. This file j
 | --- | --- | --- |
 | | Catch-up Progress Bar | Merged in [PR #151](https://github.com/RyoTsushigawa/anime-schedule/pull/151). |
 | U21 | Synopsis Quiz Daily Archive | Merged in [PR #168](https://github.com/RyoTsushigawa/anime-schedule/pull/168). |
+| U76 | Anime-Börse · Award Dividend | Done: at the Awards' Auflösen, holders of a main prize winner get 2 (Anime der Season) or 1 Taler per share, at most 200. |
 | U23 | Synopsis Quiz Statistics | Merged in [PR #168](https://github.com/RyoTsushigawa/anime-schedule/pull/168). |
 | U25 | Catch-up Pinned Anime | Merged in [PR #168](https://github.com/RyoTsushigawa/anime-schedule/pull/168). |
 | U27 | Season Preview · Next Unvoted Show | Merged in [PR #166](https://github.com/RyoTsushigawa/anime-schedule/pull/166). After a vote saves, offer to jump to the next unvoted show for the selected voter and show how many are left. |

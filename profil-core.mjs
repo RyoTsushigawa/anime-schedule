@@ -358,3 +358,16 @@ export function seasonsBefore(name, count = 4) {
   while (out.length < count) { i--; if (i < 0) { i = 3; year--; } out.push(ORDER[i] + ' ' + year); }
   return out;
 }
+
+// Geschmacks-Match: two people's AniList scores (0–100) on the anime both rated. 100 % = always the same score;
+// every point apart on average takes one off. The pair with the biggest gap is the "Streitfall", the closest of the
+// highest-rated ones "Einig". Fewer than 5 shared ratings say too little: null.
+export function tasteMatch(a = [], b = []) {
+  const other = new Map(b.filter(e => e.score > 0).map(e => [e.id, e.score]));
+  const shared = a.filter(e => e.score > 0 && other.has(e.id)).map(e => ({ title: e.title, a: e.score, b: other.get(e.id), gap: Math.abs(e.score - other.get(e.id)) }));
+  if (shared.length < 5) return null;
+  const percent = Math.round(100 - shared.reduce((n, x) => n + x.gap, 0) / shared.length);
+  const disagree = [...shared].sort((x, y) => y.gap - x.gap || x.title.localeCompare(y.title, 'de'))[0];
+  const agree = [...shared].sort((x, y) => x.gap - y.gap || y.a + y.b - x.a - x.b || x.title.localeCompare(y.title, 'de'))[0];
+  return { count: shared.length, percent, agree, disagree };
+}

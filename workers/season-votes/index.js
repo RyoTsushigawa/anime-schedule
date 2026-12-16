@@ -942,7 +942,7 @@ function awardWinners(ballots,extraIds=[]){
 }
 // Taler from outside trading (games, votes, reviews, the Club, the Awards bonus): counted in "earned", so the
 // ranking can show what trading made. Accounts from before the counter add up their (last 60) payouts once.
-const TRADE_PAYOUTS=new Set(['dividend','bet','bet_refund']);
+const TRADE_PAYOUTS=new Set(['dividend','award_dividend','bet','bet_refund']);
 const earnedOf=a=>a.earned??cents((a.payouts||[]).filter(p=>!TRADE_PAYOUTS.has(p.kind)).reduce((n,p)=>n+(Number(p.amount)||0),0));
 function creditWallet(account, payout) {
  const payouts=[...(account.payouts||[])];
@@ -967,7 +967,67 @@ async function awardsReveal(body,env){
   await store.put(key,JSON.stringify(creditWallet(a,{day,kind:'awards',hits,amount})));
   bonus[b.person]=amount;
  }
- return {ok:true,season,revealed:true,bonus};
+ const extra=walletSeason?await awardExtras(env,season,walletSeason,won,day):{};
+ return {ok:true,season,revealed:true,bonus,...extra};
+}
+// Also at Auflösen, for a Börse season: (1) Award-Dividende: Taler per share for everyone holding a main prize
+// winner at the season's close (the shares bought back, kept as collectibles or moved on), long positions only;
+// (2) the Season Club's Prediction Jar is decided: Liebling = Anime der Season, Überraschung = Größte Überraschung,
+// Enttäuschung = your lowest group rating, Geheimtipp = your best-rated show of the less popular half on AniList
+// (both from boerse-prices.json, at least 2 ratings); each hit pays JAR_HIT. Prices unreachable: the Jar waits.
+const AWARD_DIVIDEND={best:2,new:1,sequel:1,surprise:1,finale:1},AWARD_DIVIDEND_CAP=200,JAR_HIT=15;
+function heldAtClose(a){
+ if(!a.closed)return {...(a.holdings||{})};
+ const held={...(a.closed.moved||{})};
+ for(const b of a.closed.buyback||[])held[b.title]=(held[b.title]||0)-b.qty;
+ for(const c of a.closed.collectibles||[])held[c.title]=(held[c.title]||0)+c.count;
+ return held;
+}
+function jarAnswers(priced,won){
+ const shows=Object.entries(priced.shows||{}),idOf=t=>Number(priced.shows?.[t]?.id)||null;
+ const rated=shows.filter(([,x])=>x.ratings>=2&&Number.isFinite(x.group));
+ const members=shows.map(([,x])=>x.members).filter(n=>n>0).sort((a,b)=>a-b),median=members[Math.floor(members.length/2)]??Infinity;
+ const lowest=[...rated].sort((a,b)=>a[1].group-b[1].group||a[0].localeCompare(b[0],'de'))[0];
+ const hidden=rated.filter(([,x])=>x.members>0&&x.members<median).sort((a,b)=>b[1].group-a[1].group||a[0].localeCompare(b[0],'de'))[0];
+ return {favorite:idOf(won.get('best')),surprise:idOf(won.get('surprise')),disappointment:lowest?Number(lowest[1].id)||null:null,underdog:hidden?Number(hidden[1].id)||null:null};
+}
+async function awardExtras(env,season,walletSeason,won,day){
+ const store=awardsStore(env),pay={};
+ const credit=async(person,payout)=>{
+  const key='stock:'+walletSeason+':'+person;
+  const a=await openAccount(env,key,await store.get(key),person);
+  await store.put(key,JSON.stringify(creditWallet(a,payout)));
+  pay[person]=cents((pay[person]||0)+payout.amount);
+ };
+ const dividends={};
+ if(STOCK_SEASON.test(season)){
+  let cursor;const keys=[];
+  do{const page=await store.list({prefix:'stock:'+season+':',cursor});keys.push(...page.keys.map(k=>k.name));cursor=page.list_complete?undefined:page.cursor;}while(cursor);
+  for(const key of keys){
+   let a;try{a=JSON.parse(await store.get(key)||'null');}catch{}
+   if(!a?.person)continue;
+   const held=heldAtClose(a),titles=[];let amount=0;
+   for(const [id,rate] of Object.entries(AWARD_DIVIDEND)){const t=won.get(id),n=t&&held[t];if(n>0){amount+=n*rate;titles.push(t);}}
+   amount=Math.min(AWARD_DIVIDEND_CAP,cents(amount));
+   if(amount){await credit(a.person,{day,kind:'award_dividend',titles:[...new Set(titles)],amount});dividends[a.person]=amount;}
+  }
+ }
+ const jarHits={};
+ const jar=CLUB_SEASON.test(season)?await clubState(env,'jar',season):null;
+ if(jar&&Object.keys(jar.entries||{}).length&&!jar.result){
+  const priced=await stockPrices(env,season).catch(()=>null);
+  if(priced&&Object.keys(priced.shows||{}).length){
+   const answers=jarAnswers(priced,won),hits={};
+   for(const [person,picks] of Object.entries(jar.entries)){
+    const n=CLUB_CATEGORIES.filter(c=>answers[c]&&picks[c]===answers[c]).length;
+    hits[person]=n;
+    if(n){await credit(person,{day,kind:'club_jar_hits',season,hits:n,amount:n*JAR_HIT});jarHits[person]=n;}
+   }
+   jar.result={...answers,hits,paid:JAR_HIT};
+   await store.put(clubKey('jar',season),JSON.stringify(jar));
+  }
+ }
+ return {...(Object.keys(dividends).length&&{dividends}),...(Object.keys(jarHits).length&&{jarHits})};
 }
 // Daily game rewards, Troddl reviews, Season Club and Season Preview votes go into the active Börse season.
 // Each vote pays 3 Taler the first time a cell is filled (each show once per person, up to 100 shows = 300 Taler).
@@ -1781,7 +1841,7 @@ function clubPublic(kind,season,now,state){
  if(kind==='jar'){
   const submitted=Object.keys(state.entries||{}).sort((a,b)=>a.localeCompare(b,'de'));
   return {kind,season,opensAt:info.end,locked:now>=info.start,revealed:now>=info.end,
-   submitted,entries:now>=info.end?state.entries:{},updated:state.updated||null};
+   submitted,entries:now>=info.end?state.entries:{},...(now>=info.end&&state.result&&{result:state.result}),updated:state.updated||null};
  }
  return draftPublic(season,now,state);
 }

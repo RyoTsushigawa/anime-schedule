@@ -201,6 +201,31 @@ async function drawHistory(tab,container,before){
  section.append(eyebrow,h,ol,foot);
  container.insertBefore(section,before);
 }
+// The season's main Awards (awards.html), once revealed: one request to the votes helper when a season is opened.
+// Winner as on the Awards page: most points (12/10/8), ties by more 12s, then 10s.
+const MUSEUM_AWARDS=[['best','Anime der Season'],['new','Beste neue Serie'],['ceddl','Ceddl of the Year']];
+function awardWinner(ballots,id){
+ const score=new Map();
+ for(const b of ballots)(Array.isArray(b.picks?.[id])?b.picks[id]:b.picks?.[id]?[b.picks[id]]:[]).forEach((t,i)=>{if(!t||i>2)return;const x=score.get(t)||{p:0,c:[0,0,0]};x.p+=[12,10,8][i];x.c[i]++;score.set(t,x);});
+ return [...score].sort((a,b)=>b[1].p-a[1].p||b[1].c[0]-a[1].c[0]||b[1].c[1]-a[1].c[1]||a[0].localeCompare(b[0],'de'))[0]?.[0]||'';
+}
+const awardsCache=new Map();
+async function drawAwards(tab,box){
+ const season=stripSeason(tab.title);
+ if(!awardsCache.has(season))awardsCache.set(season,(async()=>{
+  const api=await votesApi();if(!api)return null;
+  const res=await fetch(api+'/awards?season='+encodeURIComponent(season),{cache:'no-store',headers:memberHeaders()});
+  return res.ok?res.json():null;
+ })().catch(()=>null));
+ const data=await awardsCache.get(season);
+ const rows=data?.revealed?MUSEUM_AWARDS.map(([id,name])=>[name,awardWinner(data.ballots||[],id)]).filter(([,w])=>w):[];
+ if(!rows.length||selected!==tab.gid)return;
+ const h=document.createElement('h4');h.textContent='Awards dieser Season';
+ const list=document.createElement('ol');
+ for(const [name,winner] of rows){const li=document.createElement('li');const k=document.createElement('span');k.textContent=name;const v=document.createElement('strong');v.textContent=winner;li.append(k,v);list.append(li);}
+ box.append(h,list,link('Alle Kategorien auf der Awards-Seite ↗','awards.html?season='+encodeURIComponent(season)));
+ box.hidden=false;
+}
 function renderDetails(tab){
  const container=$('museumDetails');container.hidden=false;container.replaceChildren();
  const title=document.createElement('h3');title.textContent='◈ '+stripSeason(tab.title);
@@ -208,6 +233,7 @@ function renderDetails(tab){
  const hint=document.createElement('p');hint.className='club-foot';hint.textContent=perspective?'Auswahl für '+perspective+' anhand der exakten Originalspalte. Gemeinsame und historische Namen bleiben getrennt. Eintragungen belegen keine tatsächliche Teilnahme.':'Der originale Season-Plan: Zusagen, Wochentag und Uhrzeit. Eintragungen belegen keine tatsächliche Teilnahme.';
  container.append(hint);
  for(const text of tab.notes||[]){const note=document.createElement('p');note.className='club-foot';note.textContent=text[0].toUpperCase()+text.slice(1)+'.';container.append(note);}
+ const awards=document.createElement('section');awards.className='museum-awards';awards.hidden=true;container.append(awards);drawAwards(tab,awards);
  const grid=document.createElement('div');grid.className='museum-show-grid';
  for(const show of getShows(tab)){
   const card=document.createElement('article');card.className='museum-show';
