@@ -7,7 +7,7 @@ main.tier-page { max-width: 1180px; display: grid; gap: 12px; }
 .tier-spacer { flex: 1; }
 .tier-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 650; }
 .tier-editor { position: relative; margin: 0; }
-.tier-editor > summary { list-style: none; display: inline-flex; align-items: center; min-height: 34px; cursor: pointer; }
+.tier-editor > summary { list-style: none; display: inline-flex; align-items: center; min-height: 36px; cursor: pointer; }
 .tier-editor > summary::-webkit-details-marker { display: none; }
 .tier-editor[open] > summary { border-color: var(--accent); color: var(--accent); }
 .tier-editor-body { position: absolute; z-index: 15; right: 0; top: calc(100% + 6px); width: min(310px, calc(100vw - 32px)); padding: 12px; display: grid; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 32px #0004; }

@@ -205,7 +205,11 @@ kbd { display: inline-block; min-width: 23px; padding: 2px 5px; border: 1px soli
 .dlg-foot > button[value="cancel"] { margin-left: auto; }
 .dlg select, .dlg input { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
 .dlg input { flex: 1; min-width: 0; }
-.dlg .pill.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+/* the main action of a page or dialog: marked .pill.primary in the HTML, filled with the accent everywhere */
+.pill.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+/* status and error lines of the tool pages, in the box Season Preview introduced */
+.status-box:not(:empty) { border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 80%, transparent); border-radius: 8px; padding: 9px 12px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.status-box a { color: var(--accent); }
 .drop[data-sure] { color: #e5484d; border-color: #e5484d; }
 .drop.dropped { display: inline-grid; place-items: center; border: 1px dashed var(--line); color: var(--muted); font-size: 11px; }
 .status .retry { margin-top: 12px; }

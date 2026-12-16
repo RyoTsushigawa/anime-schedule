@@ -1,6 +1,6 @@
 /* Profiles: a collectible club card per person (redesign A, approved 1 Dec 2026): a shimmering frame, the person on the
    left (photo, OG seal, title, line, tarot card), the season on the right (covers, favourite, stat wheel, games, stamps). */
-.pf-main{max-width:1000px}
+.pf-main{max-width:1032px}
 .pf-people{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 4px}
 .pf-people a{font-size:12.5px;padding:4px 11px;border-radius:99px;border:1px solid var(--line);color:var(--text);text-decoration:none;background:var(--card)}
 .pf-people a[aria-current=page]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--card));font-weight:600}
@@ -136,7 +136,7 @@
  .pf-edit{position:static;justify-self:end;margin:12px 12px -8px 0}}
 @media (prefers-reduced-motion:reduce){.pf,.pf-spark{animation:none}.pf-fan img{transition:none}}
 /* the tarot page (tarot.html): one row per person */
-.tc-main{max-width:820px}
+.tc-main{max-width:740px}
 .tc-intro{color:var(--muted);font-size:13px;margin:4px 0 12px}
 .tc-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .tc-row{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
@@ -156,7 +156,7 @@
 .pf.frame-midnight{padding:5px;animation:none;background:radial-gradient(circle,#fff6 1px,transparent 1.6px) 0 0/18px 18px,linear-gradient(160deg,#2a3b7a,#0b1028)}
 .pf h2.pf-glow{background:linear-gradient(90deg,#ffe08a,#f2a7d8,#8fe3cf,#5aa9e6);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
 /* the shop page (shop.html) */
-.sh-main{max-width:960px}
+.sh-main{max-width:1032px}
 .sh-coin{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font:900 10px/1 Georgia,serif;color:#5a3a02;background:radial-gradient(circle at 35% 30%,#fff6cf,#f0c44c 45%,#9c6a0e)}
 .sh-coin.big{width:52px;height:52px;font-size:22px;box-shadow:0 6px 14px rgba(0,0,0,.4),inset 0 0 0 3px rgba(255,255,255,.35);flex:none}
 .sh-top{display:flex;align-items:center;gap:16px;padding:18px 22px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 18%,var(--card)),var(--card))}
