@@ -186,7 +186,7 @@
     if (board.noCode) {
       const box = el('div');
       body.append(box);
-      if (typeof Identity !== 'undefined') Identity.askSignIn(box, () => load(true));
+      if (typeof Identity !== 'undefined') Identity.askSignIn(box, () => load(true), true);
       return;
     }
     const me = person();

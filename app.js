@@ -2019,10 +2019,17 @@ function tick() {
   const done = r => (byRelease && r.dataset.at ? real >= Number(r.dataset.at) : r.classList.contains('aired'));
   const past = el => [...(el.matches('.row') ? [el] : el.querySelectorAll('.row[data-fade-at]'))].every(done);
   const next = items.findIndex(el => !past(el));
+  // before the next slot, the line also says when it starts: "Jetzt · nächste in 25 Min." (from an hour on: "um 21:30")
+  const nextRow =
+    next > 0 &&
+    !byRelease &&
+    (items[next].matches('.row') ? items[next] : items[next].querySelector('.row[data-fade-at]'));
+  const wait = nextRow ? Math.ceil((Number(nextRow.dataset.fadeAt) - now) / 60000) : 0;
+  const when = wait <= 0 ? '' : wait < 60 ? ` · nächste in ${wait} Min.` : ` · nächste um ${nextRow.dataset.watchTime}`;
   if (next !== 0 && items.length)
     (next > 0 ? items[next] : items.at(-1)).insertAdjacentHTML(
       next > 0 ? 'beforebegin' : 'afterend',
-      '<div class="now-line" aria-hidden="true"><span>Jetzt</span></div>'
+      `<div class="now-line" aria-hidden="true"><span>Jetzt${when}</span></div>`
     );
   document.querySelector('.next-watch-slot')?.classList.remove('next-watch-slot');
   if (!byRelease && next >= 0) items[next].classList.add('next-watch-slot');

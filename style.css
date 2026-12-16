@@ -554,6 +554,7 @@ button.header-nav-link { font-family: inherit; cursor: pointer; }
 /* signed out (identity.js askSignIn): the sentence on its own line, then Discord, name, PIN, Anmelden */
 .identity-box .sign-in { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
 .identity-box .sign-in > span { flex-basis: 100%; }
+.identity-box .sign-in-short { display: inline-flex; align-items: center; gap: .6rem; }
 /* wide screens: the header links say what they are (Zeitplan, Abwesend, Spiele, Mehr); phones keep the icons */
 @media (min-width: 900px) {
   .header-nav-link, .header-primary .misc-trigger { width: auto; padding: 0 12px 0 10px; border-radius: 999px; }

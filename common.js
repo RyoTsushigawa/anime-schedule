@@ -1081,3 +1081,18 @@ const AccountLinks = (() => {
   };
   return { get, associate, unlink };
 })();
+// a cover that does not load (AniList slow, an ad blocker): a quiet placeholder tile instead of the browser's
+// broken-image sign, on every page (the picture keeps its place and size; the title stays in its tooltip;
+// no document when tests load this file in Node)
+globalThis.document?.addEventListener?.(
+  'error',
+  e => {
+    const img = e.target;
+    if (img?.tagName !== 'IMG' || img.dataset.coverFallback) return;
+    img.dataset.coverFallback = '1';
+    img.title ||= img.alt || img.closest('.row, li, figure, a')?.querySelector('.title')?.textContent.trim() || '';
+    img.alt = '';
+    img.src = new URL('cover-fallback.svg', document.baseURI).href;
+  },
+  true
+);

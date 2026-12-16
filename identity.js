@@ -138,10 +138,19 @@ const Identity = (() => {
     }
   }
   // signed out on this device: connect AniList/MAL on the main page, or (without a list account) name and PIN
-  function askSignIn(box, retry) {
+  // short: one line and a button that unfolds the form (the Plan's dialogs, where it would crowd out the dialog itself)
+  function askSignIn(box, retry, short) {
     if (!box || box.querySelector('.sign-in')) return;
     box.className = 'identity-box need';
     box.replaceChildren();
+    if (short) {
+      const line = Object.assign(document.createElement('span'), { className: 'sign-in-short', textContent: 'Nicht angemeldet.' });
+      const open = Object.assign(document.createElement('button'), { type: 'button', className: 'pill', textContent: 'Anmelden' });
+      open.onclick = () => { box.replaceChildren(); askSignIn(box, retry); box.querySelector('input, button')?.focus(); };
+      line.append(open);
+      box.append(line);
+      return;
+    }
     const form = Object.assign(document.createElement('span'), { className: 'sign-in' });
     const home = connectLink('oben rechts unter „Person und Konten“ AniList oder MyAnimeList verbinden', 'auf der Hauptseite AniList oder MyAnimeList verbinden');
     const field = (placeholder, type) => { const i = Object.assign(document.createElement('input'), { type, className: 'pill', placeholder, autocomplete: 'off' }); i.setAttribute('aria-label', placeholder); return i; };

@@ -63,6 +63,9 @@ test('signed out, the dialog says how to sign in, and nothing is fetched', async
   const p = await openPage({ config: { previewVotesUrl: 'https://votes.test' }, votes: () => { throw new Error('no fetch without a code'); } });
   try {
     await p.click(p.$('boardButton'));
+    // one short line first; its button unfolds the sign-in form
+    assert.ok(!p.$('boardBody').querySelector('.sign-in'));
+    await p.click(p.$('boardBody').querySelector('.sign-in-short button'));
     assert.ok(p.$('boardBody').querySelector('.sign-in a[href="./"]'));
     assert.equal(p.$('boardButton').querySelector('.header-board-badge'), null);
   } finally { p.close(); }
