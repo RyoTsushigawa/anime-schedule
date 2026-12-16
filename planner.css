@@ -279,3 +279,49 @@ details.plan-test { margin: 0; color: var(--text); font-size: inherit; backgroun
 @media (max-width: 560px) {
   #notice { flex-wrap: wrap; max-width: calc(100vw - 24px); }
 }
+
+/* Tabelle: the suggestion laid out like the Guckplan sheet (full width, the settings hidden) */
+main.planner.plan-table-mode { max-width: none; grid-template-columns: minmax(0, 1fr); }
+main.planner.plan-table-mode .plan-setup { display: none; }
+.plan-table-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 10px; }
+.plan-table-bar input[type="search"], .plan-table-bar select { padding: 5px 9px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 12.5px; }
+.plan-table-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.plan-table-hint { margin-left: auto; font-size: 12px; color: var(--muted); }
+.plan-table-wrap { overflow: auto; max-height: 72vh; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.plan-table { width: max-content; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-size: 12px; }
+.plan-table thead th { position: sticky; top: 0; z-index: 2; padding: 4px 2px; background: var(--card); text-align: left; }
+.plan-table .pt-sort { display: flex; align-items: center; justify-content: center; width: 100%; padding: 3px 6px; background: none; border: 0; border-radius: 6px; color: var(--muted); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.plan-table .pt-sort:hover { color: var(--text); }
+.plan-table th[aria-sort="ascending"] .pt-sort::after { content: ' ↑'; }
+.plan-table th[aria-sort="descending"] .pt-sort::after { content: ' ↓'; }
+.plan-table .pt-person .pt-sort { background: color-mix(in srgb, var(--person, var(--today)) 38%, var(--card)); color: var(--text); font-size: 11.5px; }
+.plan-table tbody th { position: sticky; left: 0; z-index: 1; background: var(--card); font-weight: 500; }
+.plan-table tbody th, .plan-table td.pt-eng { width: 200px; text-align: left; line-height: 1.25; }
+.plan-table tbody th > div, .plan-table td.pt-eng > div { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.plan-table td.pt-eng { color: var(--muted); }
+.plan-table td, .plan-table tbody th { padding: 5px 6px; border-radius: 5px; vertical-align: middle; }
+.plan-table td.pt-v { width: 72px; max-width: 72px; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
+.plan-table .pt-yes { background: color-mix(in srgb, #6aa84f 26%, var(--card)); color: #b9e0a8; }
+.plan-table .pt-no { background: color-mix(in srgb, #e06666 22%, var(--card)); color: #f2b3b3; }
+.plan-table .pt-maybe { background: color-mix(in srgb, #f1c232 24%, var(--card)); color: #f3dc8f; }
+.plan-table .pt-if { background: color-mix(in srgb, var(--person, #f1c232) 30%, var(--card)); color: var(--text); }
+.plan-table .pt-group { background: color-mix(in srgb, #6fa8dc 26%, var(--card)); color: #bcd8f2; }
+.plan-table .pt-other { color: var(--text); }
+.plan-table .pt-grip { width: 12px; color: var(--muted); }
+.plan-table .pt-grip[draggable="true"] { cursor: grab; }
+.plan-table .pt-slot { white-space: nowrap; }
+.plan-table .pt-count { font-weight: 600; text-align: center; }
+.plan-table .pt-day th { position: static; padding: 10px 4px 2px; background: none; color: var(--text); font-size: 12.5px; text-align: left; }
+.plan-table .pt-empty { padding: 18px; color: var(--muted); text-align: center; }
+.plan-table tr.pt-pair td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.plan-table tr.pt-pair-more td, .plan-table tr.pt-pair-more th { opacity: .85; }
+.plan-table .pt-more { display: inline-flex; align-items: center; justify-content: center; margin-left: 2px; padding: 0 5px; background: var(--bg); border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font: inherit; font-size: 10.5px; cursor: pointer; }
+/* while dragging: a line between rows = own slot, an outline = side by side, red = the same people */
+.plan-table tr.pt-before > * { box-shadow: inset 0 2px 0 var(--accent); }
+.plan-table tr.pt-after > * { box-shadow: inset 0 -2px 0 var(--accent); }
+.plan-table tr.pt-onto > * { outline: 1px dashed var(--accent); outline-offset: -1px; }
+.plan-table tr.pt-clash > th { outline: 1px solid #e06666; outline-offset: -1px; }
+.plan-table td.pt-clash-cell { box-shadow: inset 0 0 0 2px #e06666; background: color-mix(in srgb, #e06666 30%, var(--card)); color: #f2b3b3; }
+.plan-table th[data-drop-label] > div { -webkit-line-clamp: 1; }
+.plan-table th[data-drop-label]::after { content: attr(data-drop-label); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); font-size: 10.5px; font-weight: 600; }
+.plan-table tr.pt-clash th[data-drop-label]::after { color: #f2b3b3; }

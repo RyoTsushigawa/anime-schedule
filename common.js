@@ -225,10 +225,19 @@ async function guckplanTabs(options = {}) {
       return saved.tabs;
   }
   if (options.fresh) sheetIndexCache = null;
-  const html = await sheetIndex();
-  const all = new Map(
-    [...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)].map(([, name, gid]) => [name.trim(), gid])
-  );
+  let all,
+    fromBackup = false;
+  try {
+    const html = await sheetIndex();
+    all = new Map(
+      [...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)].map(([, name, gid]) => [name.trim(), gid])
+    );
+  } catch (e) {
+    const index = await sheetBackup().catch(() => null);
+    if (!index?.tabs?.length) throw e;
+    all = new Map(index.tabs.map(t => [t.name.trim(), String(t.gid)]));
+    fromBackup = true;
+  }
   const tabs = [];
   for (const [name, gid] of all) {
     const m = name.match(/^Guckplan\s+(\S+)\s+(\d{4})/i);
@@ -238,9 +247,44 @@ async function guckplanTabs(options = {}) {
     tabs.push({ name, gid, start: new Date(Number(m[2]), month, 1).getTime(), ...(catalogGid && { catalogGid }) });
   }
   tabs.sort((a, b) => b.start - a.start);
-  if (tabs.length) cacheWrite(cacheKey, { at: Date.now(), tabs });
+  if (tabs.length && !fromBackup) cacheWrite(cacheKey, { at: Date.now(), tabs });
   return tabs;
 }
+// the copy of the Sheet the morning job saves (tools/sheet-backup.mjs): hidden rows 1-based, columns 1-based
+let sheetBackupIndex = null;
+const sheetBackup = () =>
+  (sheetBackupIndex ??= fetch('backup/sheet/index.json', { cache: 'no-cache' })
+    .then(r => {
+      if (!r.ok) throw new Error('Sicherung antwortet ' + r.status);
+      return r.json();
+    })
+    .catch(e => {
+      sheetBackupIndex = null;
+      throw e;
+    }));
+const backupTab = async tab =>
+  (await sheetBackup().catch(() => null))?.tabs?.find(t => String(t.gid) === String(tab?.gid)) || null;
+async function backupPlanSource(tab) {
+  const entry = await backupTab(tab);
+  if (!entry) throw new Error('keine Sicherung für ' + tab?.name);
+  const res = await fetch('backup/sheet/' + encodeURIComponent(entry.file), { cache: 'no-cache' });
+  if (!res.ok) throw new Error('Sicherung antwortet ' + res.status);
+  return {
+    csvText: await res.text(),
+    at: await backupTime(),
+    hidden: { rows: new Set(entry.hiddenRows || []), cols: new Set((entry.hiddenColumns || []).map(c => c - 1)) },
+    colors: entry.colors || {}
+  };
+}
+// when the copy was saved: Pages' Last-Modified is the last deploy, so ask GitHub once (only while Google is down)
+let backupTimePromise = null;
+const backupTime = () =>
+  (backupTimePromise ??= fetch(
+    'https://api.github.com/repos/RyoTsushigawa/anime-schedule/commits?path=backup/sheet&per_page=1'
+  )
+    .then(r => (r.ok ? r.json() : []))
+    .then(list => Date.parse(list?.[0]?.commit?.committer?.date) || 0)
+    .catch(() => 0));
 function tabFor(tabs, date) {
   return tabs.find(t => t.start <= date) || tabs[tabs.length - 1] || FALLBACK_TAB;
 }
@@ -274,22 +318,46 @@ async function loadPlan(tab, requireHiddenMetadata = false, options = {}) {
   if (!options.fresh && planMemCache.has(memKey)) return planMemCache.get(memKey);
   const pending = (async () => {
     const csv = sheetCsv(tab.gid);
-    csv.catch(() => {});
+    // Google does not answer: the morning's copy in backup/sheet stands in (never cached, the next load asks Google again)
+    let colorsFromBackup = false;
+    const backup = csv.then(
+      () => null,
+      e => backupPlanSource(tab).catch(() => Promise.reject(e))
+    );
+    backup.catch(() => {});
     const [hidden, catalog, colors] = await Promise.all([
-      hiddenRows(tab).catch(e => {
+      hiddenRows(tab).catch(async e => {
+        if (await backup.catch(() => null)) return null;
         if (requireHiddenMetadata)
           throw new Error('Ausgeblendete Serien und Personen konnten nicht geprüft werden: ' + e.message);
         console.warn('Hidden rows unknown, all rows count:', e.message);
-        return null;
+        // hidden people from the morning's copy (columns rarely change; rows might, so all rows count)
+        const cols = (await backupTab(tab))?.hiddenColumns;
+        return cols?.length ? { rows: new Set(), cols: new Set(cols.map(c => c - 1)), partial: true } : null;
       }),
       needCatalog ? cachedCatalog(tab, options).catch(() => null) : null,
-      needColors ? headerColors(tab, options).catch(() => ({})) : {}
+      needColors
+        ? headerColors(tab, options).catch(async () => {
+            const colors = (await backupTab(tab))?.colors;
+            colorsFromBackup = !!colors;
+            return colors || {};
+          })
+        : {}
     ]);
+    const copy = await backup;
+    if (copy) {
+      const plan = sheetFromRows(parseCsv(copy.csvText), copy.hidden);
+      plan.catalog = Array.isArray(catalog) ? catalog : [];
+      plan.colors = colors && Object.keys(colors).length ? colors : copy.colors;
+      plan.backup = { at: copy.at };
+      return plan;
+    }
     const csvText = await csv;
     const plan = sheetFromRows(parseCsv(csvText), hidden);
     plan.catalog = Array.isArray(catalog) ? catalog : [];
     plan.colors = colors || {};
-    const hasColors = needColors && Object.keys(plan.colors).length > 0;
+    // colors from the morning's copy are not cached as Sheet colors: the next load asks the Sheets API again
+    const hasColors = needColors && !colorsFromBackup && Object.keys(plan.colors).length > 0;
     const hasCatalog = needCatalog && Array.isArray(catalog);
     if (tab?.gid) {
       // Do not downgrade an existing richer cache entry if this call skipped catalog or colors
@@ -306,7 +374,7 @@ async function loadPlan(tab, requireHiddenMetadata = false, options = {}) {
       cacheWrite(planCacheKey(tab), {
         at,
         csvSig: textSig(csvText),
-        hasHidden: !!hidden,
+        hasHidden: !!hidden && !hidden.partial,
         hasCatalog: hasCatalog || keepCatalog,
         hasColors: hasColors || keepColors,
         plan: stored
