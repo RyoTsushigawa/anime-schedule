@@ -3306,6 +3306,12 @@ function render(
     staleNotice = `<div class="notice">Die LiveChart-Daten wurden vor ${statusAge} Tagen zuletzt aktualisiert.</div>`;
   else if (linksAge >= 14)
     staleNotice = `<div class="notice">Die Stream-Links wurden vor ${linksAge} Tagen zuletzt aktualisiert.</div>`;
+  const copy = [...plans.values()].find(s => s.backup)?.backup;
+  if (copy)
+    staleNotice =
+      `<div class="notice">Google antwortet gerade nicht: das ist die Sicherung${copy.at ? ` von ${esc(savedAt(copy.at))} Uhr` : ''}. ` +
+      `Verschiebungen sind aktuell, Änderungen im Sheet seit der Sicherung fehlen noch. <button type="button" class="pill retry">Nochmal versuchen</button></div>` +
+      staleNotice;
   // shows whose last episode is this week: the overview names them too
   const finales = days.flatMap(d =>
     d.rows

@@ -129,7 +129,7 @@ async function loadScores(){
 // A show can belong to at most two teams. Lists stay secret until the round locks; only the results are shown.
 const berlinDate=(ms,opts)=>new Date(ms).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',...opts});
 const lastDay=ms=>ms-1; // a lock is Berlin midnight: the last day to pick is the day before
-let draftTake=null,draftDirty=false;
+let draftTake=null,draftDirty=false,draftTimer=0,draftSaving=false;
 function draftOwners(id){return Number(draft?.owners?.[id])||0;}
 function draftTeam(p=person){return draft?.teams?.[p]||[];}
 function draftAllowed(){
@@ -210,8 +210,10 @@ function drawDraft(){
   if(draftSelectionOwner!==ownerKey){draftDirty=false;draftSaveError='';}
   draftSelectionOwner=ownerKey;
   selected=[...(draft?.mine?.list||[])];draftTake=draft?.mine?.take??null;
-  try{const local=JSON.parse(sessionStorage.getItem('club.draft.list:'+ownerKey)||'null');
-   if(local&&Array.isArray(local.list)){selected=local.list;draftTake=local.take??null;draftDirty=true;}}catch{}
+  // a list not sent yet (closed tab, no connection) comes back, unless the server has a newer one (another device)
+  try{const local=JSON.parse(localStorage.getItem('club.draft.list:'+ownerKey)||'null');
+   if(local&&Array.isArray(local.list)&&draft?.open&&!(Date.parse(draft?.mine?.at||0)>=(local.at||0))){selected=local.list;draftTake=local.take??null;draftDirty=true;queueDraftSave(1000);}
+   else if(local)localStorage.removeItem('club.draft.list:'+ownerKey);}catch{}
  }
  // shows you already have, or that two teams already took, leave the list: the server would skip them anyway
  const mine=new Set(draftTeam()),max=draft?.maxOwners||2;
@@ -269,8 +271,24 @@ function drawDraft(){
 }
 function draftChanged(){
  draftDirty=true;draftSaveError='';
- try{sessionStorage.setItem('club.draft.list:'+draftSelectionOwner,JSON.stringify({list:selected,take:draftTake}));}catch{}
+ try{localStorage.setItem('club.draft.list:'+draftSelectionOwner,JSON.stringify({list:selected,take:draftTake,at:Date.now()}));}catch{}
  drawDraft();
+ queueDraftSave(3000);
+}
+// saved by itself a few seconds after the last change; a failed send is tried again every 30 s while the page is open
+
+function queueDraftSave(ms){clearTimeout(draftTimer);draftTimer=setTimeout(()=>saveDraft(true),ms);}
+async function saveDraft(auto){
+ const ready=draft?.open&&person&&Identity.canAct(person)&&clubConnected&&(draftDirty||draftTakenNote);
+ if(!ready||draftSaving)return;
+ draftSaving=true;$('draftSave').disabled=true;
+ const owner=draftSelectionOwner;
+ try{
+  draft=await request('draft',{list:selected,take:draftTake});
+  draftDirty=false;draftSaveError='';try{localStorage.removeItem('club.draft.list:'+owner);}catch{}
+  if(!auto||draft?.earned>0)status('Deine Liste ist gespeichert und bleibt geheim bis zur Auslosung.'+(draft?.earned>0?` +${draft.earned} Taler für dein Börsen-Konto.`:''));
+ }catch(error){draftSaveError=error.message;if(!auto)status('Liste nicht gespeichert: '+error.message);queueDraftSave(30000);}
+ finally{draftSaving=false;drawDraft();}
 }
 function drawDraftSave(){
  const verified=!!person&&Identity.canAct(person),open=!!draft?.open;
@@ -282,13 +300,14 @@ function drawDraftSave(){
    : !verified?'Bitte deine Identität oben bestätigen oder dein verbundenes Konto auf der Hauptseite anmelden.'
    : person&&!verified&&draft?.joined?.includes(person)?person+' hat eine gespeicherte Liste: bitte oben deine Identität bestätigen, um sie zu sehen.'
    : draft?.meError?'Deine gespeicherte Liste konnte nicht geladen werden: '+draft.meError
-   : draftSaveError?'Nicht gespeichert: '+draftSaveError
-   : draftDirty?'Ungespeicherte Änderungen'+(draftTakenNote?' · Schon zweimal vergeben und entfernt: '+draftTakenNote:'')+'.'
+   : draftSaveError?'Nicht gespeichert: '+draftSaveError+' Deine Liste bleibt in diesem Browser (auch nach dem Schließen) und wird in 30 s erneut gesendet.'
+   : draftSaving?'Wird gespeichert …'
+   : draftDirty?'Wird gleich gespeichert'+(draftTakenNote?' · Schon zweimal vergeben und entfernt: '+draftTakenNote:'')+'.'
    : draftTakenNote?'Schon zweimal vergeben und aus deiner Liste genommen: '+draftTakenNote+'.'
-   : draft?.mine?'Gespeichert'+(draft.mine.at?' am '+berlinDate(Date.parse(draft.mine.at),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' Uhr':'')+' · nur du siehst deine Liste, bis die Runde ausgelost ist.'
+   : draft?.mine?'Automatisch gespeichert'+(draft.mine.at?' am '+berlinDate(Date.parse(draft.mine.at),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' Uhr':'')+' · nur du siehst deine Liste, bis die Runde ausgelost ist.'
    : 'Stell deine Liste zusammen: oben steht, was du diese Woche picken willst.';
- $('draftSave').disabled=!open||!verified||!clubConnected||(!draftDirty&&!draftTakenNote);
- $('draftSave').textContent=open?'Liste speichern':'Draft geschlossen';
+ $('draftSave').disabled=draftSaving||!open||!verified||!clubConnected||(!draftDirty&&!draftTakenNote);
+ $('draftSave').textContent=!open?'Draft geschlossen':draftSaveError?'Jetzt erneut senden':'Liste speichern';
  hint.textContent=problem;
  retry.hidden=!api||clubConnected;
 }
@@ -472,14 +491,8 @@ $('jarForm').onsubmit=async event=>{
 };
 $('draftTakeMinus').onclick=()=>{draftTake=Math.max(0,(draftTake??draftAllowed())-1);draftChanged();};
 $('draftTakePlus').onclick=()=>{draftTake=Math.min(draftAllowed(),(draftTake??draftAllowed())+1);if(draftTake===draftAllowed())draftTake=null;draftChanged();};
-$('draftSave').onclick=async()=>{
+$('draftSave').onclick=()=>{
  if(!person||!Identity.canAct(person)){status('Bitte zuerst deine Person bestätigen.');return;}
- $('draftSave').disabled=true;
- try{
-  draft=await request('draft',{list:selected,take:draftTake});
-  draftDirty=false;draftSaveError='';try{sessionStorage.removeItem('club.draft.list:'+draftSelectionOwner);}catch{}
-  status('Deine Liste ist gespeichert und bleibt geheim bis zur Auslosung.'+(draft?.earned>0?` +${draft.earned} Taler für dein Börsen-Konto.`:''));
- }catch(error){draftSaveError=error.message;status('Liste nicht gespeichert: '+error.message);}
- finally{drawDraft();}
+ clearTimeout(draftTimer);saveDraft(false);
 };
 start().catch(e=>status('Season Club konnte nicht gestartet werden: '+e.message));
