@@ -722,16 +722,31 @@ async function verifiedPerson(request,env,claimed){
  return person;
 }
 // the owner (the site's GitHub key, checked with GitHub) resets a forgotten PIN
-async function pinReset(request,body,env){
+async function ownerKey(request){
  const key=str(request.headers.get('X-Owner-Key'));
  if(!key)fail(401,'Nur mit dem GitHub-Schlüssel der Seite.');
  const res=await fetch('https://api.github.com/repos/RyoTsushigawa/anime-schedule',{headers:{Authorization:'Bearer '+key,Accept:'application/vnd.github+json','User-Agent':'anime-season-preview-votes'}});
  if(!res.ok||!(await res.json().catch(()=>({})))?.permissions?.push)fail(403,'Dieser Schlüssel darf die Seite nicht ändern.');
+}
+async function pinReset(request,body,env){
+ await ownerKey(request);
  const person=str(body.person);
  if(!AWARD_NAME.test(person))fail(400,'Ungültiger Name.');
  await awardsStore(env).delete?.('pin:'+person);
  return {ok:true,person};
 }
+// the PC's German run reports each day (tools/weekly-run.mjs, with the site's GitHub key): done, skipped (why) or
+// stopped; /health hands it on to Wartung. One KV write a day, outside the ledger (key "pc-run")
+const PC_RUN_STATUS=['done','skipped','stopped'];
+async function pcRunReport(request,body,env){
+ await ownerKey(request);
+ const status=str(body.status),note=str(body.note).slice(0,200);
+ if(!PC_RUN_STATUS.includes(status))fail(400,'Unbekannter Stand.');
+ const run={at:new Date(Number(env.TEST_NOW)||Date.now()).toISOString(),status,...(note&&{note})};
+ await awardsStore(env).put('pc-run',JSON.stringify(run));
+ return {ok:true,run};
+}
+async function pcRunLast(env){try{return JSON.parse(await env.AWARDS?.get('pc-run')||'null');}catch{return null;}}
 // who needs what: AniList (with the account) or a PIN (and whether one is set)
 async function identityInfo(url,env){
  const people=await accountPeople(env),person=str(url.searchParams.get('person'));
@@ -964,6 +979,9 @@ function earnSeason(now){
 // ones the evening before, so they are there in the morning. Planned ones: one storage record, "gifts".
 const GIFT_MAX=1000,GIFT_TEXT=80,GIFT_PLANNED=40;
 const giftsPlanned=async env=>JSON.parse(await awardsStore(env).get('gifts')||'[]');
+// the last paid ones, for the owner's Gutschrift box: {day,to,amount,text,people}
+const GIFT_HISTORY=20;
+const giftsPaid=async env=>JSON.parse(await awardsStore(env).get('gifts-paid')||'[]');
 async function payGift(env,now,{to,amount,text},day=berlinDay(now)){
  const season=earnSeason(now),store=awardsStore(env);
  if(!season)fail(409,'Gerade wird an der Börse keine Season gehandelt.');
@@ -975,12 +993,13 @@ async function payGift(env,now,{to,amount,text},day=berlinDay(now)){
   const account=await openAccount(env,walletKey,await store.get(walletKey),person);
   await store.put(walletKey,JSON.stringify(creditWallet(account,{day,kind:'gift',from:BOARD_OWNER,text,amount})));
  }
+ await store.put('gifts-paid',JSON.stringify([{day,to,amount,text,people:people.length},...await giftsPaid(env)].slice(0,GIFT_HISTORY)));
  return people;
 }
 async function stocksGift(body,env,now,request){
  if(await verifiedPerson(request,env,body.person)!==BOARD_OWNER)fail(403,'Gutschriften gibt nur '+BOARD_OWNER+'.');
  const store=awardsStore(env),today=berlinDay(now);let list=await giftsPlanned(env);
- if(body.action==='delete'){list=list.filter(g=>g.id!==str(body.id));await store.put('gifts',JSON.stringify(list));return {ok:true,gifts:list};}
+ if(body.action==='delete'){list=list.filter(g=>g.id!==str(body.id));await store.put('gifts',JSON.stringify(list));return {ok:true,gifts:list,giftsPaid:await giftsPaid(env)};}
  const to=str(body.to),amount=body.amount,text=str(body.text).slice(0,GIFT_TEXT),on=str(body.on);
  if(to!=='*'&&!AWARD_NAME.test(to))fail(400,'Ungültiger Name.');
  if(!Number.isInteger(amount)||amount<1||amount>GIFT_MAX)fail(400,'Betrag: 1 bis '+GIFT_MAX+' Taler.');
@@ -990,11 +1009,17 @@ async function stocksGift(body,env,now,request){
  const id=body.id==null?'':str(body.id);
  if(id&&!list.some(g=>g.id===id))fail(404,'Diese Gutschrift ist nicht mehr geplant.');
  if(id&&!on)fail(400,'Eine geplante Gutschrift braucht ein Datum.');
- if(!on||(on===today&&!id))return {ok:true,paid:await payGift(env,now,{to,amount,text}),gifts:list};
+ const nextYear=d=>(Number(d.slice(0,4))+1)+d.slice(4);
+ if(!on||(on===today&&!id)){
+  const paid=await payGift(env,now,{to,amount,text});
+  // yearly from today: paid now, and planned again for next year
+  if(on&&body.yearly&&list.length<GIFT_PLANNED){list=[...list,{id:crypto.randomUUID().slice(0,10),to,amount,text,on:nextYear(on),yearly:true}].sort((a,b)=>a.on.localeCompare(b.on));await store.put('gifts',JSON.stringify(list));}
+  return {ok:true,paid,gifts:list,giftsPaid:await giftsPaid(env)};
+ }
  if(!id&&list.length>=GIFT_PLANNED)fail(429,'Höchstens '+GIFT_PLANNED+' geplante Gutschriften.');
  list=[...list.filter(g=>g.id!==id),{id:id||crypto.randomUUID().slice(0,10),to,amount,text,on,...(body.yearly&&{yearly:true})}].sort((a,b)=>a.on.localeCompare(b.on));
  await store.put('gifts',JSON.stringify(list));
- return {ok:true,paid:[],gifts:list};
+ return {ok:true,paid:[],gifts:list,giftsPaid:await giftsPaid(env)};
 }
 // the daily timer: dated gifts due by tomorrow (Berlin) are paid; a yearly one moves on a year
 async function payPlannedGifts(env,now){
@@ -1233,7 +1258,7 @@ async function stocksGet(url,env,now,request){
  return {season,...window,today,market:marketOpen(now),cash:STOCK_CASH,fee:STOCK_FEE,shortLimit:STOCK_SHORT,
   betting:{open:bw.open,close:new Date(bw.close).toISOString(),earlyOpen:bw.earlyOpen,earlyClose:new Date(bw.earlyClose).toISOString(),freezeDay:bw.freezeDay,frozen:bw.frozen},
   betCount,ranking,...(url.searchParams.get('all')==='1'&&{allTime:await allTimeCached(env,now)}),...(meError&&{meError}),
-  account:mine?settled(mine,today):null,owner:BOARD_OWNER,...(me===BOARD_OWNER&&{gifts:await giftsPlanned(env)}),
+  account:mine?settled(mine,today):null,owner:BOARD_OWNER,...(me===BOARD_OWNER&&{gifts:await giftsPlanned(env),giftsPaid:await giftsPaid(env)}),
   ...(window.over&&{portfolios:accounts.map(a=>({person:a.person,holdings:a.holdings||{},trades:a.trades||[],...(a.bets?.length&&{bets:a.bets})}))})};
 }
 // one trade on an account (settled for that day): buy from cash plus the fee, a sale's money the next day,
@@ -2297,7 +2322,7 @@ const handler = {
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Eingabe.');}
     return json(await solveWordle(body,env),200,cors);
    }
-   if(request.method==='GET'&&path==='/health')return json({ok:true},200,cors);
+   if(request.method==='GET'&&path==='/health')return json({ok:true,pcRun:await pcRunLast(env)},200,cors);
    if(request.method==='GET'&&path==='/source-health')return json(await checkAniWorld(env),200,cors);
    if(request.method==='GET'&&path==='/scout/nuliga')return await scoutNuLiga(request,env,cors);
    if(request.method==='GET'&&path==='/club'){
@@ -2479,6 +2504,12 @@ const handler = {
     await authorized(request,env);
     return json(await identityInfo(new URL(request.url),env),200,cors);
    }
+   if(request.method==='POST'&&path==='/pc-run'){
+    if(Number(request.headers.get('Content-Length')||0)>1024)fail(413,'Anfrage zu groß.');
+    const body=await request.json().catch(()=>null);
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(await pcRunReport(request,body,env),200,cors);
+   }
    if(request.method==='POST'&&(path==='/identity/check'||path==='/identity/pin-reset')){
     if(Number(request.headers.get('Content-Length')||0)>1024)fail(413,'Anfrage zu groß.');
     await authorized(request,env);
@@ -2572,8 +2603,8 @@ const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/ima
  '/announcements','/notify-prefs','/board','/board/delete','/advent/answers',
  '/identity','/identity/check','/identity/pin-reset',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
- '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/earn/duel','/stocks/reset']);
-const ledgerRecord = key => key==='announcements'||key==='gifts'||/^(stock|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|tarot):/.test(key);
+ '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/earn/duel','/stocks/reset','/stocks/gift']);
+const ledgerRecord = key => key==='announcements'||key==='gifts'||key==='gifts-paid'||/^(stock|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|tarot):/.test(key);
 
 export class WalletLedger {
  constructor(state, env) {
@@ -2603,6 +2634,8 @@ export class WalletLedger {
    if(deleted.has(key))return null;
    if(staged.has(key))return unpack(staged.get(key));
    const local = await storage.get(key);
+   // planned gifts were saved to KV while /stocks/gift went past the ledger (until 16 Dec 2026): read that copy once
+   if(local===undefined&&key==='gifts'){const old=await kv.get(key);return old==null?null:{value:old,metadata:null};}
    if(local===undefined)return null;
    const u = unpack(local);
    if(!u)deleted.add(key);

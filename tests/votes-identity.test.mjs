@@ -160,3 +160,13 @@ test('Discord: the bot\'s list (signed, through schedule-delays) decides the per
  r=await call(env,'/access',null,{'X-Discord-Token':token});
  assert.equal(r.status,401);assert.match(r.body.error,/Nicht angemeldet/);
 });
+
+test('the PC run reports with the site key; /health hands the last report on', async()=>{
+ const env={SITE_ORIGIN:origin,AWARDS:kv(),TEST_NOW:String(Date.parse('2026-12-16T05:01:00Z'))};
+ assert.equal((await call(env,'/health')).body.pcRun,null);
+ assert.equal((await call(env,'/pc-run',{status:'done'})).status,401);
+ assert.equal((await call(env,'/pc-run',{status:'done'},{'X-Owner-Key':'nope'})).status,403);
+ assert.equal((await call(env,'/pc-run',{status:'odd'},{'X-Owner-Key':'owner-key'})).status,400);
+ assert.equal((await call(env,'/pc-run',{status:'skipped',note:'Daten 1.2 Tage alt'},{'X-Owner-Key':'owner-key'})).status,200);
+ assert.deepEqual((await call(env,'/health')).body,{ok:true,pcRun:{at:'2026-12-16T05:01:00.000Z',status:'skipped',note:'Daten 1.2 Tage alt'}});
+});

@@ -19,11 +19,14 @@ async function runs(file) {
   return (await res.json()).workflow_runs || [];
 }
 // → [result, why]: "reach": any answer counts; "health": it must say ok
+let pcRun = null; // the votes helper's /health carries the PC run's last report
 async function helper(h) {
   try {
     const res = await fetch(h.url, { headers: { Origin: ORIGIN }, signal: AbortSignal.timeout(15000) });
     if (h.how !== 'health') return ['ok'];
-    return res.ok && (await res.json().catch(() => ({}))).ok ? ['ok'] : ['error', 'antwortet mit Fehler ' + res.status];
+    const body = await res.json().catch(() => ({}));
+    if (h.id === 'helper:votes') pcRun = body.pcRun || null;
+    return res.ok && body.ok ? ['ok'] : ['error', 'antwortet mit Fehler ' + res.status];
   } catch (e) { return ['error', e?.name === 'TimeoutError' ? 'Zeitüberschreitung nach 15 s' : 'keine Verbindung']; }
 }
 // What the PC's weekly mal-check did, now daily here: the MyAnimeList helper wants a login, turns other sites away
@@ -52,14 +55,14 @@ export async function check() {
   const helpers = await Promise.all(HealthCore.HELPERS.map(h => helper(h).then(([result, why]) => HealthCore.helperState(h, result, why))));
   const plan = HealthCore.planState(json(`chronicle/${HealthCore.nextSeasonKey(now)}.json`), now, json('trailer-watch.json'));
   const release = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/bot-latest`, { headers, signal: AbortSignal.timeout(20000) }).then(r => r.ok ? r.json() : null).catch(() => null);
-  return [...data, plan, ...jobs, ...helpers, await malHelper(), HealthCore.botState(release, now)];
+  return [...data, plan, HealthCore.pcRunState(pcRun, json('streams-de.json')?.generated, now), ...jobs, ...helpers, await malHelper(), HealthCore.botState(release, now)];
 }
 export function message(items) {
   const bad = items.filter(i => i.level !== 'ok');
   if (!bad.length) return '';
   const icon = i => (i.level === 'error' ? '🔴' : '🟡');
   return [`Wartung: ${HealthCore.summary(items)}.`,
-    ...bad.map(i => `${icon(i)} ${i.name}: ${i.text}${i.url ? ` (<${i.url}>)` : ''}`),
+    ...bad.map(i => `${icon(i)} ${i.name}: ${i.text}${i.url ? ` (<${i.url}>)` : ''}${i.fix ? `\n   → ${i.fix}` : ''}`),
     'Details und „Nochmal starten“: Mehr › Wartung auf der Seite.'].join('\n');
 }
 
