@@ -451,7 +451,7 @@ async function configureVoting(){
  if(voteApi){
   if(typeof Identity!=='undefined')await Identity.ready;
   try{await checkAccess();member={account:'Gruppe'};}
-  catch(error){memberError=error.message;}
+  catch(error){memberError=failText(error,'Abstimmen gerade nicht möglich');}
  }
  updateMemberUI();
  if(current)render();
@@ -519,7 +519,7 @@ async function refreshSheet(silent=false){
   shows=latest;
   if(!silent)state('Google Sheets aktualisiert.');
   updateMemberUI();render();
- }catch(error){if(!silent)state('Aktualisierung fehlgeschlagen: '+error.message);}
+ }catch(error){if(!silent)state(failText(error,'Aktualisierung fehlgeschlagen'));}
 }
 async function saveVote(show,choice){
  if(!member||!voteApi||saving.has(show.key))return;
@@ -809,7 +809,7 @@ async function saveWatch(value){
   if(!res.ok)throw new Error('GitHub '+res.status);
   trailerWatch=value;form.hidden=true;render();
   state(value?'Trailer watch gespeichert. Plan, Glocke und Tagespost haben es in ein paar Minuten.':'Trailer watch entfernt.');
- }catch(error){state('Trailer watch konnte nicht gespeichert werden: '+error.message);}
+ }catch(error){state(failText(error,'Trailer watch konnte nicht gespeichert werden'));}
  form.querySelectorAll('button').forEach(b=>b.disabled=false);
 }
 pv('previewWatchForm').addEventListener('submit',event=>{
@@ -833,5 +833,5 @@ pv('previewTrailerRefresh').addEventListener('click',async()=>{
   const res=await fetch(api,{method:'PUT',headers,body:JSON.stringify({message:'Search trailers again',branch:'main',content:btoa(new Date().toISOString()+'\n'),...(sha&&{sha})})});
   if(!res.ok)throw new Error('GitHub '+res.status);
   state('Trailer werden neu gesucht. Die Playlist ist in ein paar Minuten aktuell.');
- }catch(error){state('Trailer-Suche konnte nicht gestartet werden: '+error.message);button.disabled=false;}
+ }catch(error){state(failText(error,'Trailer-Suche konnte nicht gestartet werden'));button.disabled=false;}
 });

@@ -177,7 +177,7 @@ function drawDraftInfo(){
    // the owner can take a pick added by hand off again
    if(pick.granted&&d.owner&&person===d.owner&&Identity.canAct(person)&&clubConnected){const b=document.createElement('button');b.type='button';b.className='club-button club-ungrant';b.textContent='Entfernen';
     b.onclick=async()=>{if(!confirm(label(entries.find(e=>e.id===pick.id))+' bei '+pick.person+' wieder entfernen?'))return;
-     try{draft=await request('draft',{action:'ungrant',to:pick.person,id:pick.id});status('Entfernt.');}catch(error){status('Nicht entfernt: '+error.message);}finally{drawDraft();}};li.append(' ',b);}
+     try{draft=await request('draft',{action:'ungrant',to:pick.person,id:pick.id});status('Entfernt.');}catch(error){status(failText(error,'Nicht entfernt'));}finally{drawDraft();}};li.append(' ',b);}
    list.append(li);}
   if(!r.picks.length){const li=document.createElement('li');li.textContent='Keine Picks in dieser Runde.';list.append(li);}
   box.append(head,list);rounds.append(box);
@@ -201,7 +201,7 @@ $('draftGrant').onsubmit=async event=>{
  try{
   draft=await request('draft',{action:'grant',to,id,round});
   status('Nachgetragen: '+label(entries.find(e=>e.id===id))+' für '+to+' in Runde '+round+'.');
- }catch(error){status('Nicht nachgetragen: '+error.message);}
+ }catch(error){status(failText(error,'Nicht nachgetragen'));}
  finally{drawDraft();}
 };
 function drawDraft(){
@@ -287,7 +287,7 @@ async function saveDraft(auto){
   draft=await request('draft',{list:selected,take:draftTake});
   draftDirty=false;draftSaveError='';try{localStorage.removeItem('club.draft.list:'+owner);}catch{}
   if(!auto||draft?.earned>0)status('Deine Liste ist gespeichert und bleibt geheim bis zur Auslosung.'+(draft?.earned>0?` +${draft.earned} Taler für dein Börsen-Konto.`:''));
- }catch(error){draftSaveError=error.message;if(!auto)status('Liste nicht gespeichert: '+error.message);queueDraftSave(30000);}
+ }catch(error){draftSaveError=failText(error,'Nicht gespeichert');if(!auto)status(failText(error,'Liste nicht gespeichert'));queueDraftSave(30000);}
  finally{draftSaving=false;drawDraft();}
 }
 function drawDraftSave(){
@@ -300,7 +300,7 @@ function drawDraftSave(){
    : !verified?'Bitte deine Identität oben bestätigen oder dein verbundenes Konto auf der Hauptseite anmelden.'
    : person&&!verified&&draft?.joined?.includes(person)?person+' hat eine gespeicherte Liste: bitte oben deine Identität bestätigen, um sie zu sehen.'
    : draft?.meError?'Deine gespeicherte Liste konnte nicht geladen werden: '+draft.meError
-   : draftSaveError?'Nicht gespeichert: '+draftSaveError+' Deine Liste bleibt in diesem Browser (auch nach dem Schließen) und wird in 30 s erneut gesendet.'
+   : draftSaveError?draftSaveError+' Deine Liste bleibt in diesem Browser (auch nach dem Schließen) und wird in 30 s erneut gesendet.'
    : draftSaving?'Wird gespeichert …'
    : draftDirty?'Wird gleich gespeichert'+(draftTakenNote?' · Schon zweimal vergeben und entfernt: '+draftTakenNote:'')+'.'
    : draftTakenNote?'Schon zweimal vergeben und aus deiner Liste genommen: '+draftTakenNote+'.'
@@ -331,7 +331,7 @@ async function loadBets(){
  try{
   const url=api+'/stocks?season='+encodeURIComponent(yearSeason(selectedSeason()))+(person&&Identity.canAct(person)?'&person='+encodeURIComponent(person):'');
   stocks=await safeError(await fetch(url,{headers:groupHeaders(),cache:'no-store'}));
- }catch(error){betsError=error.message;}
+ }catch(error){betsError=failText(error,'Season-Wetten nicht erreichbar');}
 }
 function drawBets(){
  const key=selectedSeason(),b=stocks?.betting,open=!!b?.open,verified=!!person&&Identity.canAct(person),account=stocks?.account;
@@ -363,7 +363,7 @@ function drawBets(){
   pick.disabled=stake.disabled=!can||done||full;
   card.querySelector('[data-place]').disabled=!can||!!problem;
  }
- $('betsHint').textContent=betsError?'Season-Wetten nicht erreichbar: '+betsError
+ $('betsHint').textContent=betsError?betsError
   :!person?'Bitte oben zuerst „Du bist“ auswählen.'
   :!verified?'Bitte deine Identität oben bestätigen oder dein verbundenes Konto auf der Hauptseite anmelden.'
   :stocks?.meError?'Dein Konto konnte nicht geladen werden: '+stocks.meError:'';
@@ -394,7 +394,7 @@ async function placeBet(card){
   const data=await safeError(res);
   stocks={...stocks,account:data.account,betCount:(stocks?.betCount||0)+1};
   status('Wette abgegeben: '+show.title+', '+targetLabel(kind,Number(target))+' · möglicher Gewinn '+taler(data.bet.potential)+' Taler.');
- }catch(error){status('Nicht gewettet: '+error.message);}
+ }catch(error){status(failText(error,'Nicht gewettet'));}
  drawBets();
 }
 for(const card of document.querySelectorAll('.club-bet-card')){
@@ -415,9 +415,9 @@ async function load(){
   status('Aktueller Gruppenstand geladen · '+yearSeason(selectedSeason()));
   void loadScores();
  }catch(error){
-  clubConnected=false;clubConnectionError=error.message;drawJar();drawDraft();drawBets();
+  clubConnected=false;clubConnectionError=passing(error)?'Versuchs in einer Minute nochmal.':error.message;drawJar();drawDraft();drawBets();
   if(error.status===401){Identity.askSignIn($('clubAccess'),()=>load());status('Nicht angemeldet: oben anmelden.');}
-  else status('Gruppenspiele noch nicht erreichbar: '+error.message+(error.status===404?' · Der Worker muss zuerst aktualisiert werden.':''));
+  else status(failText(error,'Gruppenspiele noch nicht erreichbar')+(error.status===404?' · Der Worker muss zuerst aktualisiert werden.':''));
   $('jarSave').disabled=true;drawDraft();
  }finally{updating=false;}
 }
@@ -487,7 +487,7 @@ $('jarForm').onsubmit=async event=>{
  if(!confirm('Die vier Vorhersagen für '+yearSeason(selectedSeason())+' versiegeln? Änderungen sind nur bis Season-Start möglich.'))return;
  $('jarSave').disabled=true;
  try{jar=await request('jar',{picks});try{localStorage.setItem('club.jar.own:'+selectedSeason()+':'+person,JSON.stringify(picks));}catch{}drawJar();status('Deine Vorhersagen wurden auf dem Server versiegelt.'+(jar?.earned>0?` +${jar.earned} Taler für dein Börsenkonto!`:''));}
- catch(error){status('Nicht gespeichert: '+error.message);}finally{drawJar();}
+ catch(error){status(failText(error,'Nicht gespeichert'));}finally{drawJar();}
 };
 $('draftTakeMinus').onclick=()=>{draftTake=Math.max(0,(draftTake??draftAllowed())-1);draftChanged();};
 $('draftTakePlus').onclick=()=>{draftTake=Math.min(draftAllowed(),(draftTake??draftAllowed())+1);if(draftTake===draftAllowed())draftTake=null;draftChanged();};
@@ -495,4 +495,4 @@ $('draftSave').onclick=()=>{
  if(!person||!Identity.canAct(person)){status('Bitte zuerst deine Person bestätigen.');return;}
  clearTimeout(draftTimer);saveDraft(false);
 };
-start().catch(e=>status('Season Club konnte nicht gestartet werden: '+e.message));
+start().catch(e=>status(failText(e,'Season Club konnte nicht gestartet werden')));
