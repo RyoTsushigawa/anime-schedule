@@ -132,13 +132,17 @@ const HealthCore = (() => {
   // from the 15th of a season's last month a missing tab is worth a look, before Plan, post and bot run out
   const SEASON_KEYS = ['winter', 'spring', 'summer', 'fall'];
   const nextSeasonKey = (now = Date.now()) => { const d = new Date(now), i = Math.floor(d.getUTCMonth() / 3) + 1; return SEASON_KEYS[i % 4] + '-' + (d.getUTCFullYear() + (i > 3 ? 1 : 0)); };
-  function planState(chronicle, now = Date.now()) {
+  // trailer (trailer-watch.json): the tab is made after the Trailer watch, so with its date known the warning waits until the day after
+  function planState(chronicle, now = Date.now(), trailer = null) {
     const d = new Date(now), name = nextSeasonKey(now).replace('-', ' ');
+    const german = name.replace(/^\w/, c => c.toUpperCase()).replace('Spring', 'Frühling').replace('Summer', 'Sommer').replace('Fall', 'Herbst');
     const base = { id: 'plan:next', group: 'data', name: 'Guckplan der nächsten Season', what: 'Plan, Tagespost und Bot ab dem Season-Start' };
     if (chronicle?.plan?.source === 'plan') return { ...base, level: 'ok', text: name + ': Tab „' + chronicle.plan.tab + '“ da' };
-    if (d.getUTCMonth() % 3 !== 2 || d.getUTCDate() < 15) return { ...base, level: 'ok', text: name + ': wird ab Mitte des letzten Season-Monats geprüft' };
+    const watch = trailer?.season === german && /^\d{4}-\d{2}-\d{2}$/.test(trailer.day || '') ? trailer.day : '';
+    if (watch && now < Date.parse(watch + 'T23:00:00Z')) return { ...base, level: 'ok', text: name + ': wird nach dem Trailer watch (' + watch.slice(8) + '.' + watch.slice(5, 7) + '.) geprüft' };
+    if (!watch && (d.getUTCMonth() % 3 !== 2 || d.getUTCDate() < 15)) return { ...base, level: 'ok', text: name + ': wird ab Mitte des letzten Season-Monats geprüft' };
     return { ...base, level: 'warn', text: name + ': noch kein Guckplan-Tab',
-      why: 'Ab dem Season-Start zeigen Plan, Tagespost und Bot sonst weiter die alte Season. Den Tab im Google Sheet anlegen (z. B. „Guckplan ' + name.replace(/^\w/, c => c.toUpperCase()).replace('Spring', 'Frühling').replace('Summer', 'Sommer').replace('Fall', 'Herbst') + '“); die nächtliche Sicherung findet ihn.' };
+      why: 'Ab dem Season-Start zeigen Plan, Tagespost und Bot sonst weiter die alte Season. Den Tab im Google Sheet anlegen (z. B. „Guckplan ' + german + '“); die nächtliche Sicherung findet ihn.' };
   }
   // the bot release (bot-latest): the bot PC's auto-update fetches it every 15 minutes, and GitHub counts the
   // zip's downloads (a new release starts at 0), so still 0 two hours after publishing means the auto-update is stuck
