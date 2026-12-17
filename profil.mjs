@@ -267,7 +267,7 @@ async function renderView(want, { push = false } = {}) {
   if (shopLink) shopLink.href = person ? 'shop.html?p=' + encodeURIComponent(person) : 'shop.html';
   if (sharedCol) { $('pfCard').innerHTML = ''; $('pfStatus').textContent = `${want} sind zwei Leute: ${sharedCol.join(' und ')}. Wähle oben, wessen Profil du sehen willst.`; return; }
   if (!person) { $('pfCard').innerHTML = ''; $('pfStatus').textContent = 'Keine Personen gefunden.'; return; }
-  document.title = person + ' · Profile';
+  document.title = person + ' · Profile · Simulcast-Plan';
 
   const accounts = accountsOf(person, profiles), anilistName = accounts.find(a => a.provider === 'anilist')?.name, mal = accounts.some(a => a.provider === 'mal');
   const [season, year] = [slug.split('-')[0]?.toUpperCase(), Number(slug.split('-')[1])];
@@ -371,7 +371,7 @@ async function renderView(want, { push = false } = {}) {
     renderView(person);
   } }));
   document.querySelector('.pf-line-x')?.addEventListener('click', async () => {
-    if (!confirm(`Den Satz von ${person} entfernen?`)) return;
+    if (!(await askConfirm(`Den Satz von ${person} entfernen?`, 'Entfernen'))) return;
     const who = choices.owner;
     const res = await fetch(api + '/profile', { method: 'POST', cache: 'no-store', headers: memberHeaders({ 'Content-Type': 'application/json', ...Identity.headers(who) }),
       body: JSON.stringify({ person: who, action: 'clear-line', target: person }) });

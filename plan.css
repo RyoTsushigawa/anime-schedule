@@ -142,9 +142,9 @@ font-weight: 650;
 .ep-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 99px; font-size: 11px; font-weight: 600; line-height: 16px;
 background: color-mix(in srgb, var(--accent) 18%, transparent); color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
 .daystrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0 0 6px; }
-.daystrip button { padding: 3px 0; border: 0; background: transparent; font-size: 12px; line-height: 18px; white-space: nowrap; color: var(--muted); position: relative; }
+.daystrip button { padding: 3px 0; border: 0; background: transparent; font-size: 12px; line-height: 18px; white-space: nowrap; color: var(--text); position: relative; }
 .daystrip b { font-weight: 600; font-variant-numeric: tabular-nums; }
-.daystrip .past, .daystrip .free { opacity: .55; }
+.daystrip .past, .daystrip .free { color: var(--muted); }
 .daystrip .today { opacity: 1; font-weight: 700; background: color-mix(in srgb, var(--accent) 38%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text); }
 .daystrip .picked { opacity: 1; font-weight: 600; background: var(--accent); color: var(--accent-text); }
 @media (hover: hover) { .daystrip button:not(.picked):hover { color: var(--text); opacity: 1; } }
@@ -300,7 +300,7 @@ background: linear-gradient(var(--line), var(--line)) 8px 8px / 50px 70px no-rep
 .cr { min-height: 36px; }
 .watch-space { width: 36px; }}
 .fallback-prime { margin-top: 6px; }
-.season-wrapped { display: flex; align-items: center; justify-content: center; gap: 16px; max-width: 920px; margin: 14px auto 0; padding: 14px 20px; border: 1px solid var(--accent); border-radius: 16px; background: var(--today); color: var(--text); text-decoration: none; }.season-wrapped[hidden] { display: none; }.season-wrapped span:first-child { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); }@media (max-width: 600px) {.season-wrapped { margin: 12px 16px 0; gap: 10px; font-size: 13px; }.season-wrapped span:first-child { display: none; }}
+.season-wrapped { display: flex; align-items: center; justify-content: center; gap: 16px; max-width: 1000px; margin: 14px auto 0; padding: 14px 20px; border: 1px solid var(--accent); border-radius: 16px; background: var(--today); color: var(--text); text-decoration: none; }.season-wrapped[hidden] { display: none; }.season-wrapped span:first-child { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); }@media (max-width: 600px) {.season-wrapped { margin: 12px 16px 0; gap: 10px; font-size: 13px; }.season-wrapped span:first-child { display: none; }}
 .misc-tools { position: relative; }.misc-trigger[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); background: var(--today); }
 .misc-menu.site-tools { position: absolute; top: calc(100% + 9px); right: -74px; left: auto; max-width: calc(100vw - 32px); max-height: calc(100dvh - 100px); overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; margin: 0; border: 1px solid var(--line); background: var(--card); color: var(--text); box-shadow: 0 16px 50px #0004; z-index: 50; }
 .misc-menu.site-tools > * { flex-shrink: 0; }
@@ -1345,8 +1345,7 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
  .day h2 .away-note { order: 10; flex-basis: 100%; white-space: normal; margin-top: -4px; }
  /* lines of their own (absences) or at the end of the date line: no "·" in front */
  .day h2 :is(.away-note, .day-none) > .sep { display: none; }
- /* today: the date is in the day strip, so Verspätung, Alle gesehen and ⋯ fit on the heading line */
- .day h2[aria-current=date] .day-date { display: none; }}
+}
 
 /* finished a show: the score dialog also offers a Troddl review (opens the writer with the show picked) */
 .score-troddl { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 4px; color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: none; }
@@ -1463,14 +1462,17 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 }
 #list > .watch-timeline:not(.empty) > h2 {
   border: 1px solid var(--rail-color);
-  border-inline-start: 4px solid var(--accent);
+  border-inline-start: 4px solid color-mix(in srgb, var(--accent) 45%, var(--line));
   border-radius: 12px;
   padding: 8px 10px;
-  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  background: var(--card);
 }
+/* only today's heading is tinted, so it stands out among the other days */
 #list > .watch-timeline.is-today > h2 {
+  border-inline-start-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 19%, var(--bg));
 }
+#list > .watch-timeline.is-today > h2 .day-date { color: color-mix(in srgb, var(--muted) 55%, var(--text)); }
 #list > .watch-timeline > h2::after { background: none; }
 #list .weekline .daystrip .today:not(.picked) { background: transparent; }
 #list .weekline .daystrip .picked { box-shadow: none; }
@@ -1780,7 +1782,6 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 .board-del { margin-left: auto; border: 0; background: none; padding: 0; color: var(--muted); font: inherit; font-size: 11.5px; cursor: pointer; }
 .board-del:hover, .board-del:focus-visible { color: var(--text); }
 /* Other with nothing open: stays in the row, only quieter */
-#viewPace.empty:not([aria-pressed="true"]) { opacity: .55; }
 /* the ✓ without a connected list: faint until pointed at, opens Person und Konten */
 #list .watch.ghost { opacity: .35; }
 #list .watch.ghost:is(:hover, :focus-visible) { opacity: 1; }

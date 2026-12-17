@@ -23,13 +23,12 @@ img-src 'self'; connect-src 'self' https://graphql.anilist.co https://anime-seas
 </div>
 </header>
 <main class="game">
-<section id="gamesToday" class="games-today" aria-label="Heute"><div class="games-cards"><a class="games-card" href="#board"><b>Daily Wordle</b></a><a class="games-card" href="cover-game.html"><b>Cover-Rätsel</b></a><a class="games-card" href="synopsis.html"><b>Inhalts-Rätsel</b></a><a class="games-card" href="trivia.html"><b>Anime-Quiz</b></a><a class="games-card" href="score-duel.html"><b>Score-Duell</b></a></div></section>
-<section class="games-today games-more" aria-label="Weitere Spiele"><div class="games-today-head"><b>Weitere Spiele</b></div><div class="games-cards"><a class="games-card" href="ranker/"><b>Higher / Lower</b><em>Die eigene Liste neu bewerten, Serie gegen Serie</em></a><a class="games-card" href="jeopardy.html"><b>Jeopardy</b><em>Eure Spielshow für den gemeinsamen Abend</em></a><a id="privateSolverLink" class="games-card" href="wordle-solver.html" hidden><b>Wordle-Solver</b><em>Privat, nur für dich</em></a></div></section>
+<section id="gamesToday" class="games-today" aria-label="Heute"><div class="games-cards"><a class="games-card" href="#board"><b>Titel-Rätsel</b></a><a class="games-card" href="cover-game.html"><b>Cover-Rätsel</b></a><a class="games-card" href="synopsis.html"><b>Inhalts-Rätsel</b></a><a class="games-card" href="trivia.html"><b>Anime-Quiz</b></a><a class="games-card" href="score-duel.html"><b>Score-Duell</b></a></div></section>
+<div class="game-head"><b id="gameNumber">Titel-Rätsel</b><span id="gameHint" class="game-hint"></span><button type="button" id="gameHelp" class="game-help" aria-label="So geht's" title="6 Versuche. Gesucht wird ein englisches Wort aus einem Anime-Titel: im Normalmodus aus dem Guckplan, im schweren Modus aus einer Gruppen-AniList oder den Top 500, im extremen aus allen Anime auf AniList. Raten darfst du mit jedem gängigen englischen Wort. Schwer und Extrem: nutze alle gelben/grünen Hinweise. Extrem: danach auch den richtigen Anime wählen. Endlos: nach jedem Rätsel weiterspielen.">?</button></div>
 <div class="game-options" aria-label="Rätsel-Modus">
 <label>Spielmodus <select id="gameMode" aria-label="Spielmodus"><option value="daily">Täglich</option><option value="endless">Endlos</option></select></label>
 <label>Schwierigkeit <select id="gameDifficulty" aria-label="Schwierigkeit"><option value="normal">Normal · Guckplan</option><option value="hard">Schwer · Gruppen-AniLists</option><option value="extreme">Extrem · alle Anime auf AniList</option></select></label>
 </div>
-<div class="game-head"><b id="gameNumber">Titel-Rätsel</b><span id="gameHint" class="game-hint"></span><button type="button" id="gameHelp" class="game-help" aria-label="So geht's" title="6 Versuche. Gesucht wird ein englisches Wort aus einem Anime-Titel: im Normalmodus aus dem Guckplan, im schweren Modus aus einer Gruppen-AniList oder den Top 500, im extremen aus allen Anime auf AniList. Raten darfst du mit jedem gängigen englischen Wort. Schwer und Extrem: nutze alle gelben/grünen Hinweise. Extrem: danach auch den richtigen Anime wählen. Endlos: nach jedem Rätsel weiterspielen.">?</button></div>
 <div id="board" class="board" role="grid" aria-label="Spielfeld"></div>
 <div id="gameTitlePick" class="game-title-pick" hidden><p>Gefunden! Aus welchem Anime ist <b id="gameTitleWord"></b>?</p><div id="gameTitleChoices" class="game-title-choices"></div></div>
 <div id="gameHardHints" class="game-hard-hints" hidden>
@@ -47,6 +46,7 @@ img-src 'self'; connect-src 'self' https://graphql.anilist.co https://anime-seas
 <div id="wordleReward" class="game-reward" hidden></div>
 </div>
 <div id="keyboard" class="keyboard" aria-label="Tastatur"></div>
+<section class="games-today games-more" aria-label="Weitere Spiele"><div class="games-today-head"><b>Weitere Spiele</b></div><div class="games-cards"><a class="games-card" href="ranker/"><b>Higher / Lower</b><em>Die eigene Liste neu bewerten, Serie gegen Serie</em></a><a class="games-card" href="jeopardy.html"><b>Jeopardy</b><em>Eure Spielshow für den gemeinsamen Abend</em></a><a id="privateSolverLink" class="games-card" href="wordle-solver.html" hidden><b>Wordle-Solver</b><em>Privat, nur für dich</em></a></div></section>
 </main>
 <script src="common.js"></script>
 <script src="identity.js"></script>

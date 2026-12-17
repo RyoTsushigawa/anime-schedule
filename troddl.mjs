@@ -294,7 +294,7 @@ $('troddlList').onclick = async e => {
   if (!id) return;
   const show = summarize(data.reviews).get(id);
   if (e.target.closest('[data-delete]')) {
-    if (!confirm(`Deine Review zu „${show.title}“ löschen?`)) return;
+    if (!(await askConfirm(`Deine Review zu „${show.title}“ löschen?`, 'Löschen'))) return;
     try { await call('/troddl/review/delete', { person: person(), mediaId: id }, person()); await load(); }
     catch (err) { $('troddlStatus').textContent = 'Nicht gelöscht: ' + err.message; }
     return;

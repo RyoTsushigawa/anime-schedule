@@ -26,7 +26,7 @@ test('the games overview reports each daily Wordle difficulty independently',asy
     const card = level => page.window.document.querySelector(`[href="?daily=${level}#board"]`);
     assert.match(card('normal').textContent,/1\/6 Versuche/);
     assert.match(card('hard').textContent,/Gelöst/);
-    assert.match(card('extreme').textContent,/Offen/);
+    assert.match(card('extreme').textContent,/Noch offen/);
   } finally { page.close(); }
 });
 
@@ -320,7 +320,9 @@ test('Extrem: four hints (two letters, then the title with the answer blanked) a
     // Auflösen
     assert.equal($('gameSolveRow').hidden, false);
     page.window.confirm = () => true;
+    page.window.askConfirm = async () => true;
     $('gameSolve').click();
+    await new Promise(r => setTimeout(r));
     assert.equal(page.run('state.done'), true);
     assert.equal(page.run('state.won'), false);
     assert.match($('gameAnswer').textContent, new RegExp('^Aufgelöst\\. Gesucht war ' + word));

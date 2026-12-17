@@ -271,7 +271,7 @@ function siteHealthRow(i) {
   const icon = i.level === 'error' ? '✕' : i.level === 'warn' ? '⚠' : i.pending ? '○' : '✓';
   const actions = [
     i.level !== 'ok' && (i.test || i.group === 'helpers' || i.group === 'jobs' || i.group === 'data')
-      ? `<button type="button" class="pill" data-health-test="${esc(i.id)}">${i.group === 'jobs' || i.group === 'data' ? 'Erneut prüfen' : 'Verbindung testen'}</button>`
+      ? `<button type="button" class="pill" data-health-test="${esc(i.id)}">${i.group === 'jobs' || i.group === 'data' ? 'Nochmal prüfen' : 'Verbindung testen'}</button>`
       : '',
     i.reload ? `<button type="button" class="pill" data-health-reload="${esc(i.id)}">Neu laden</button>` : '',
     i.restart && movesKey

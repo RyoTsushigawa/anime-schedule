@@ -51,11 +51,11 @@ async function act(body, done) {
   catch (e) { draw('Nicht geklappt: ' + e.message); }
   finally { busy = false; }
 }
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const buy = e.target.closest('[data-buy]'), wear = e.target.closest('[data-wear]');
   if (buy && !busy) {
     const item = ITEMS.find(i => i.id === buy.dataset.buy);
-    if (confirm(`${item.name} für ${taler(item.price)} Taler kaufen?`)) act({ action: 'buy', item: item.id }, `${item.name} gekauft.`);
+    if (await askConfirm(`${item.name} für ${taler(item.price)} Taler kaufen?`, 'Kaufen')) act({ action: 'buy', item: item.id }, `${item.name} gekauft.`);
   }
   if (wear && !busy) {
     const item = ITEMS.find(i => i.id === wear.dataset.wear), on = wear.classList.contains('on');

@@ -161,7 +161,7 @@ async function openLibrary() {
         h('button', { class: 'pill', type: 'button', onclick: async () => { const copy = normalizeGame({ ...structuredClone(g), id: newId(), title: `${g.title} (Kopie)`, updated: Date.now() }); await putGame(copy); openLibrary(); } }, 'Duplizieren'),
         h('button', { class: 'pill', type: 'button', onclick: () => download(fileName(g.title), JSON.stringify(g)) }, 'Exportieren'),
         h('button', { class: 'pill danger', type: 'button', onclick: async () => {
-          if (!confirm(`„${g.title}“ löschen? Das kann nicht rückgängig gemacht werden (außer du hast es exportiert).`)) return;
+          if (!(await askConfirm(`„${g.title}“ löschen? Das kann nicht rückgängig gemacht werden (außer du hast es exportiert).`, 'Löschen'))) return;
           await deleteGame(g.id); local.drop(playKey(g.id)); libMessage(`„${g.title}“ gelöscht.`); openLibrary();
         } }, 'Löschen')));
   }));
@@ -287,8 +287,8 @@ function drawEditBoard() {
     cells.push(h('div', { class: 'jeo-cat' }, name, h('div', { class: 'jeo-col-tools' },
       h('button', { type: 'button', title: 'Nach links', 'aria-label': 'Kategorie nach links', disabled: c === 0, onclick: () => { moveCategory(edit, c, -1); changed(true); } }, '◀'),
       h('button', { type: 'button', title: 'Nach rechts', 'aria-label': 'Kategorie nach rechts', disabled: c === cols - 1, onclick: () => { moveCategory(edit, c, 1); changed(true); } }, '▶'),
-      h('button', { type: 'button', title: 'Kategorie löschen', 'aria-label': 'Kategorie löschen', disabled: cols < 2, onclick: () => {
-        if (cat.clues.some(k => k.q || k.a || k.qImg) && !confirm(`Kategorie „${cat.name}“ mit ihren Fragen löschen?`)) return;
+      h('button', { type: 'button', title: 'Kategorie löschen', 'aria-label': 'Kategorie löschen', disabled: cols < 2, onclick: async () => {
+        if (cat.clues.some(k => k.q || k.a || k.qImg) && !(await askConfirm(`Kategorie „${cat.name}“ mit ihren Fragen löschen?`, 'Löschen'))) return;
         removeCategory(edit, c); changed(true);
       } }, '✕'))));
   });
@@ -297,8 +297,8 @@ function drawEditBoard() {
     value.value = edit.categories[0].clues[r].value;
     value.onchange = () => { setRowValue(edit, r, Math.max(0, Math.round(+value.value || 0))); changed(true); };
     cells.push(h('div', { class: 'jeo-row-head' }, value, h('div', { class: 'jeo-row-tools' },
-      h('button', { type: 'button', title: 'Zeile löschen', 'aria-label': `Zeile ${r + 1} löschen`, disabled: rows < 2, onclick: () => {
-        if (edit.categories.some(cat => cat.clues[r].q || cat.clues[r].a) && !confirm('Diese Zeile mit allen ihren Fragen löschen?')) return;
+      h('button', { type: 'button', title: 'Zeile löschen', 'aria-label': `Zeile ${r + 1} löschen`, disabled: rows < 2, onclick: async () => {
+        if (edit.categories.some(cat => cat.clues[r].q || cat.clues[r].a) && !(await askConfirm('Diese Zeile mit allen ihren Fragen löschen?', 'Löschen'))) return;
         removeRow(edit, r); changed(true);
       } }, '✕'))));
     edit.categories.forEach((cat, c) => {
@@ -360,7 +360,7 @@ $('dlgQ').oninput = () => { current().q = $('dlgQ').value; changed(true); };
 $('dlgA').oninput = () => { current().a = $('dlgA').value; changed(true); };
 $('dlgValue').onchange = () => { current().value = Math.max(0, Math.round(+$('dlgValue').value || 0)); changed(true); };
 $('dlgDD').onchange = () => { current().dd = $('dlgDD').checked; changed(true); };
-$('dlgClear').onclick = () => { if (!confirm('Frage, Antwort und Bilder dieses Feldes leeren?')) return; const v = current().value; edit.categories[at[0]].clues[at[1]] = emptyClue(v); changed(true); openClueEditor(...at); };
+$('dlgClear').onclick = async () => { if (!(await askConfirm('Frage, Antwort und Bilder dieses Feldes leeren?', 'Leeren'))) return; const v = current().value; edit.categories[at[0]].clues[at[1]] = emptyClue(v); changed(true); openClueEditor(...at); };
 const step = by => { const rows = rowCount(edit), flat = at[0] * rows + at[1] + by; if (flat < 0 || flat >= edit.categories.length * rows) return; openClueEditor(Math.floor(flat / rows), flat % rows); };
 $('dlgPrev').onclick = () => step(-1);
 $('dlgNext').onclick = () => step(1);

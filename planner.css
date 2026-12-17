@@ -239,7 +239,7 @@ details.plan-test { margin: 0; color: var(--text); font-size: inherit; backgroun
 .plan-calendar-items { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .plan-calendar-date { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted); font-size: 12px; }
 .plan-calendar-date input { font: inherit; }
-.plan-slot-warnings { display: grid; gap: 4px; margin: 0 0 6px; padding: 4px 8px; list-style: none; font-size: 12px; background: color-mix(in srgb, var(--late, #db9018) 10%, transparent); border-inline-start: 2px solid var(--late, #db9018); border-radius: 6px; }
+.plan-slot-warnings { display: grid; gap: 4px; margin: 0 0 6px; padding: 4px 8px; list-style: none; font-size: 12px; background: color-mix(in srgb, var(--late, #db9018) 10%, transparent); border-inline-start: 2px solid var(--late, #db9018); border-radius: 8px; }
 .plan-slot-warnings li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
 .plan-slot-warnings .pill { padding: 3px 8px; font-size: 11px; }
 .plan-slot [data-show] { scroll-margin-top: 90px; }
@@ -306,11 +306,11 @@ main.planner.plan-table-mode .plan-setup { display: none; }
 .plan-table td.pt-eng { color: var(--muted); }
 .plan-table td, .plan-table tbody th { padding: 5px 6px; border-radius: 5px; vertical-align: middle; }
 .plan-table td.pt-v { width: 72px; max-width: 72px; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
-.plan-table .pt-yes { background: color-mix(in srgb, #6aa84f 26%, var(--card)); color: #b9e0a8; }
-.plan-table .pt-no { background: color-mix(in srgb, #e06666 22%, var(--card)); color: #f2b3b3; }
-.plan-table .pt-maybe { background: color-mix(in srgb, #f1c232 24%, var(--card)); color: #f3dc8f; }
+.plan-table .pt-yes { background: color-mix(in srgb, #6aa84f 26%, var(--card)); color: color-mix(in srgb, #6aa84f 45%, var(--text)); }
+.plan-table .pt-no { background: color-mix(in srgb, #e06666 22%, var(--card)); color: color-mix(in srgb, #e06666 45%, var(--text)); }
+.plan-table .pt-maybe { background: color-mix(in srgb, #f1c232 24%, var(--card)); color: color-mix(in srgb, #f1c232 45%, var(--text)); }
 .plan-table .pt-if { background: color-mix(in srgb, var(--person, #f1c232) 30%, var(--card)); color: var(--text); }
-.plan-table .pt-group { background: color-mix(in srgb, #6fa8dc 26%, var(--card)); color: #bcd8f2; }
+.plan-table .pt-group { background: color-mix(in srgb, #6fa8dc 26%, var(--card)); color: color-mix(in srgb, #6fa8dc 45%, var(--text)); }
 .plan-table .pt-other { color: var(--text); }
 .plan-table .pt-grip { width: 12px; color: var(--muted); }
 .plan-table .pt-grip[draggable="true"] { cursor: grab; }
@@ -326,10 +326,10 @@ main.planner.plan-table-mode .plan-setup { display: none; }
 .plan-table tr.pt-after > * { box-shadow: inset 0 -2px 0 var(--accent); }
 .plan-table tr.pt-onto > * { outline: 1px dashed var(--accent); outline-offset: -1px; }
 .plan-table tr.pt-clash > th { outline: 1px solid #e06666; outline-offset: -1px; }
-.plan-table td.pt-clash-cell { box-shadow: inset 0 0 0 2px #e06666; background: color-mix(in srgb, #e06666 30%, var(--card)); color: #f2b3b3; }
+.plan-table td.pt-clash-cell { box-shadow: inset 0 0 0 2px #e06666; background: color-mix(in srgb, #e06666 30%, var(--card)); color: color-mix(in srgb, #e06666 45%, var(--text)); }
 .plan-table th[data-drop-label] > div { -webkit-line-clamp: 1; }
 .plan-table th[data-drop-label]::after { content: attr(data-drop-label); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); font-size: 10.5px; font-weight: 600; }
-.plan-table tr.pt-clash th[data-drop-label]::after { color: #f2b3b3; }
+.plan-table tr.pt-clash th[data-drop-label]::after { color: color-mix(in srgb, #e06666 45%, var(--text)); }
 .plan-table .pt-grip-btn { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 22px; padding: 0; background: none; border: 0; border-radius: 4px; color: var(--muted); font: inherit; cursor: grab; }
 .plan-table .pt-grip-btn:hover, .plan-table .pt-grip-btn:focus-visible { color: var(--text); background: var(--bg); }
 .plan-table .pt-person .pt-empty-count { display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 2px; padding: 0 4px; background: none; border: 0; border-radius: 4px; color: var(--muted); font: inherit; font-size: 10.5px; font-weight: 500; cursor: pointer; }
@@ -345,3 +345,17 @@ main.planner.plan-table-mode .plan-setup { display: none; }
 .plan-move-acts { display: flex; gap: 6px; }
 .plan-move-acts .pill { min-width: 72px; padding: 4px 10px; font-size: 12px; }
 #planTableMove { width: min(580px, 94vw); }
+/* header and content share one width (main.planner is 1180 px with 16 px padding) */
+header .bar { max-width: 1148px; }
+/* the result area shows its own progress while a suggestion is calculated: no second bar on top */
+body:has(#planOut > .plan-busy) #planActivity { display: none; }
+/* the settings panel waits while a suggestion is calculated */
+.plan-setup[inert] { opacity: .55; }
+@media (max-width: 560px) { header #tabName { white-space: normal; } }
+/* touch screens: the availability grid, busy times and break choices are tapped, so give them room for a finger */
+@media (pointer: coarse) {
+.plan-setup .avail-day, .plan-setup .avail-start { min-height: 40px; }
+.plan-setup :is(select.pill, input.pill, .break-pref, button.pill) { min-height: 40px; }
+.plan-setup input[type="date"] { min-height: 40px; }
+.plan-setup button.round, .plan-setup .plan-break-prefs button { min-width: 40px; min-height: 40px; }
+}

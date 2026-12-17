@@ -43,6 +43,7 @@ test('N59: ticked entries are copied to MyAnimeList with AniList status and epis
     const saved = [];
     p.window.savedToMal = saved;
     p.window.confirm = () => true;
+    p.window.askConfirm = async () => true;
     p.run(`
       accounts = [{ name: 'Ani', token: 't' }, { name: 'Mali', provider: 'mal', token: 'm' }];
       document.getElementById('transferAniUser').value = 'Ani';

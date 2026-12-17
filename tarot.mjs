@@ -60,7 +60,7 @@ function row(person) {
     const act = e.target.closest('button')?.dataset.act;
     if (!act || saving) return;
     if (!Identity.canAct(owner)) { msg.textContent = 'Erst oben als ' + owner + ' bestätigen.'; return; }
-    if (act === 'remove' && !confirm(`Die eigene Karte von ${person} entfernen? Dann bestimmt die Seite sie wieder aus den Daten.`)) return;
+    if (act === 'remove' && !(await askConfirm(`Die eigene Karte von ${person} entfernen? Dann bestimmt die Seite sie wieder aus den Daten.`, 'Entfernen'))) return;
     const buttons = [...li.querySelectorAll('.tc-actions button')];
     saving = true;
     buttons.forEach(b => { b.disabled = true; });

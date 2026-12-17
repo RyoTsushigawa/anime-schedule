@@ -63,14 +63,11 @@ for(const view of ['week.html','settings.html','catchup.html','boerse.html','sea
  expect(off).toEqual([]);
 });
 
-// Accessibility (axe-core, WCAG 2 A/AA): labels, names, roles, keyboard use fail the check. Contrast is only listed
-// for now: the dimmed day strip and a few muted texts sit below 4.5:1, and changing them is a design decision.
+// Accessibility (axe-core, WCAG 2 A/AA): labels, names, roles, keyboard use and text contrast below 4.5:1 fail the check.
 for(const view of ['week.html','settings.html','catchup.html','delay.html','boerse.html','season-club.html','games.html','profil.html'])test('accessible: '+view,async({page})=>{
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  await page.addInitScript(()=>{try{localStorage.setItem('previewGroupCode','visual');}catch{}});
  await page.goto('/'+view);await page.waitForTimeout(400);
  const {violations}=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze();
- const contrast=violations.filter(v=>v.id==='color-contrast').flatMap(v=>v.nodes.map(n=>n.target.join(' ')));
- if(contrast.length)test.info().annotations.push({type:'contrast',description:contrast.length+' below 4.5:1: '+contrast.slice(0,5).join(', ')});
- expect(violations.filter(v=>v.id!=='color-contrast').map(v=>`${v.id} (${v.impact}): ${v.nodes.slice(0,3).map(n=>n.target.join(' ')).join(', ')}`)).toEqual([]);
+ expect(violations.map(v=>`${v.id} (${v.impact}): ${v.nodes.slice(0,3).map(n=>n.target.join(' ')).join(', ')}`)).toEqual([]);
 });

@@ -193,9 +193,9 @@ async function importOwn(file) {
     draw();
   } catch (e) { msg('Nicht geladen: ' + e.message); }
 }
-function removeOwn(id) {
+async function removeOwn(id) {
   const m = own.find(x => x.id === id);
-  if (!m || !confirm(`Spiel ${m.home.name} – ${m.away.name} (${dateText(m.date)}) entfernen?`)) return;
+  if (!m || !(await askConfirm(`Spiel ${m.home.name} – ${m.away.name} (${dateText(m.date)}) entfernen?`, 'Entfernen'))) return;
   own = own.filter(x => x.id !== id);
   write(OWN, own); draw();
 }
