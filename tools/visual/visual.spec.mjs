@@ -41,7 +41,9 @@ test('the Anime Cover Quiz plays through five rounds without overflow',async({pa
 
 // Buttons: their content always in the middle (CLAUDE.md). Icon-only buttons are measured against their edge,
 // text buttons against their padding box; text may sit up to 1.5 px off vertically (the font's own ascent/descent).
-for(const view of ['week.html','settings.html','catchup.html','boerse.html','season-club.html','games.html','profil.html'])test('buttons are centred: '+view,async({page})=>{
+// V53/V54: every tool page too, with the site's own data files (outside hosts are cut off, so they show their offline state)
+const TOOL_PAGES=['awards.html','tierlist.html','troddl.html','shop.html','museum.html','jeopardy.html','scout.html','tarot.html','trivia.html','synopsis.html','score-duel.html','cover-game.html','season-preview.html','planner.html','wrapped.html','advent.html','wordle-solver.html'];
+for(const view of ['week.html','settings.html','catchup.html','boerse.html','season-club.html','games.html','profil.html',...TOOL_PAGES])test('buttons are centred: '+view,async({page})=>{
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  await page.addInitScript(()=>{try{localStorage.setItem('previewGroupCode','visual');}catch{}});
  await page.goto('/'+view);await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(400);
@@ -64,10 +66,19 @@ for(const view of ['week.html','settings.html','catchup.html','boerse.html','sea
 });
 
 // Accessibility (axe-core, WCAG 2 A/AA): labels, names, roles, keyboard use and text contrast below 4.5:1 fail the check.
-for(const view of ['week.html','settings.html','catchup.html','delay.html','boerse.html','season-club.html','games.html','profil.html'])test('accessible: '+view,async({page})=>{
+for(const view of ['week.html','settings.html','catchup.html','delay.html','boerse.html','season-club.html','games.html','profil.html',...TOOL_PAGES])test('accessible: '+view,async({page})=>{
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  await page.addInitScript(()=>{try{localStorage.setItem('previewGroupCode','visual');}catch{}});
  await page.goto('/'+view);await page.waitForTimeout(400);
  const {violations}=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze();
  expect(violations.map(v=>`${v.id} (${v.impact}): ${v.nodes.slice(0,3).map(n=>n.target.join(' ')).join(', ')}`)).toEqual([]);
+});
+
+// V53: no tool page scrolls sideways, and each keeps a screenshot for review
+for(const view of ['boerse.html','season-club.html','games.html','profil.html',...TOOL_PAGES])test('fits the width: '+view,async({page})=>{
+ await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await page.addInitScript(()=>{try{localStorage.setItem('previewGroupCode','visual');}catch{}});
+ await page.goto('/'+view);await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(400);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.screenshot({path:test.info().outputPath(view.replace('.html','.png')),fullPage:true});
 });

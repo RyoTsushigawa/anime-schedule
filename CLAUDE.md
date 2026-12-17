@@ -14,7 +14,7 @@
 - For substantive appearance changes, show accurate component-level before/after mockups grounded in the actual UI before implementation.
 - Follow the **Visual language** section of the design principles (colours and light mode, line icons instead of emoji, radii 8/12/16/round, widths, buttons, dialog buttons, tool page header, German wording and sign-in texts, compact notices, menu rows and switches, cover placeholder, shared tool-page keys) on every page.
 
-See [README.md](README.md) for deployment and infrastructure details. Its "Hand-over" section is the current state: update it in the same PR when what runs where changes (a job, a helper or bot version, a tool moving between the PC and GitHub). Make changes on branches, validate appropriately and use PRs.
+See [README.md](README.md) for deployment and infrastructure details (one-time setup steps in [docs/SETUP.md](docs/SETUP.md)). Its "Hand-over" section is the current state: update it in the same PR when what runs where changes (a job, a helper or bot version, a tool moving between the PC and GitHub). Make changes on branches, validate appropriately and use PRs.
 
 ## Keep GitHub light
 GitHub flagged the repository as spam for two days at the end of November 2026, after very many automated PRs, pushes and runs.

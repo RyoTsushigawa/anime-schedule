@@ -1,0 +1,11 @@
+# Not formatted yet: their tests read the source text and cut it at exact strings (e.g. "const WEEKDAY=").
+# Format one together with its test when the file is changed anyway.
+museum.js
+season-preview.js
+scout.mjs
+season-club.js
+planner.js
+sw.js
+tierlist.js
+games.js
+wrapped.js

@@ -252,11 +252,7 @@
     }
     if (notes.length) body.append(list);
     body.append(
-      el(
-        'p',
-        'muted board-foot',
-        'Für die ganze Gruppe sichtbar · Notizen verschwinden nach „Gilt bis“ von selbst.'
-      )
+      el('p', 'muted board-foot', 'Für die ganze Gruppe sichtbar · Notizen verschwinden nach „Gilt bis“ von selbst.')
     );
     if (typing) body.querySelector('.board-input')?.focus();
   }

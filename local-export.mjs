@@ -3,10 +3,14 @@
 // Never substitute an AniList ID for a MyAnimeList ID.
 const validId = id => Number.isSafeInteger(Number(id)) && Number(id) > 0;
 const validProgress = count => Number.isSafeInteger(Number(count)) && Number(count) >= 0;
-const escapeXml = text => String(text ?? '')
-  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+const escapeXml = text =>
+  String(text ?? '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
 
 export function exportRows(media, progress = {}) {
   const rows = new Map();
@@ -18,7 +22,7 @@ export function exportRows(media, progress = {}) {
     rows.set(id, {
       id,
       idMal: validId(anime.idMal) ? Number(anime.idMal) : null,
-      title: String(anime.title?.romaji || anime.title?.english || ('AniList ' + id)),
+      title: String(anime.title?.romaji || anime.title?.english || 'AniList ' + id),
       episodes: validProgress(total) ? total : 0,
       format: String(anime.format || 'TV'),
       progress: validProgress(watched) ? watched : 0
@@ -35,7 +39,12 @@ export function malImportXml(rows, person) {
     const fields = [
       ['series_animedb_id', row.idMal],
       ['series_title', row.title],
-      ['series_type', ({TV:'TV',TV_SHORT:'TV',MOVIE:'Movie',OVA:'OVA',ONA:'ONA',SPECIAL:'Special',MUSIC:'Music'})[row.format] || 'TV'],
+      [
+        'series_type',
+        { TV: 'TV', TV_SHORT: 'TV', MOVIE: 'Movie', OVA: 'OVA', ONA: 'ONA', SPECIAL: 'Special', MUSIC: 'Music' }[
+          row.format
+        ] || 'TV'
+      ],
       ['series_episodes', row.episodes],
       ['my_id', 0],
       ['my_watched_episodes', row.progress],
@@ -50,8 +59,13 @@ export function malImportXml(rows, person) {
     ];
     return '  <anime>\n' + fields.map(([tag, value]) => '    ' + tags(tag, value)).join('\n') + '\n  </anime>';
   });
-  return '<?xml version="1.0" encoding="UTF-8"?>\n<myanimelist>\n  <myinfo>\n    ' +
-    tags('user_name', person) + '\n  </myinfo>\n' + entries.join('\n') + '\n</myanimelist>\n';
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>\n<myanimelist>\n  <myinfo>\n    ' +
+    tags('user_name', person) +
+    '\n  </myinfo>\n' +
+    entries.join('\n') +
+    '\n</myanimelist>\n'
+  );
 }
 
 export function localBackup(person, showIds, progress, rows) {
@@ -80,14 +94,24 @@ export const malImportInfo = rows => ({
  */
 export function parseLocalBackup(input) {
   const backup = typeof input === 'string' ? JSON.parse(input) : input;
-  if (!backup || typeof backup !== 'object' || Array.isArray(backup) ||
-      backup.format !== 'anime-schedule-local-tracker' || backup.version !== 1)
+  if (
+    !backup ||
+    typeof backup !== 'object' ||
+    Array.isArray(backup) ||
+    backup.format !== 'anime-schedule-local-tracker' ||
+    backup.version !== 1
+  )
     throw new Error('Keine unterstützte Anime-Schedule-Backup-Datei.');
   if (typeof backup.person !== 'string' || !backup.person.trim() || backup.person.length > 120)
     throw new Error('Im Backup fehlt die Person.');
-  if (!Array.isArray(backup.shows) || backup.shows.length > 500 ||
-      !backup.progress || typeof backup.progress !== 'object' || Array.isArray(backup.progress) ||
-      Object.keys(backup.progress).length > 5000)
+  if (
+    !Array.isArray(backup.shows) ||
+    backup.shows.length > 500 ||
+    !backup.progress ||
+    typeof backup.progress !== 'object' ||
+    Array.isArray(backup.progress) ||
+    Object.keys(backup.progress).length > 5000
+  )
     throw new Error('Das Backup enthält ungültige oder zu viele Einträge.');
   const shows = [];
   for (const id of backup.shows) {
@@ -98,8 +122,14 @@ export function parseLocalBackup(input) {
   const progress = Object.create(null);
   for (const [id, count] of Object.entries(backup.progress)) {
     const numberId = Number(id);
-    if (!/^[1-9][0-9]*$/.test(id) || !Number.isSafeInteger(numberId) ||
-        typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0 || count > 10000)
+    if (
+      !/^[1-9][0-9]*$/.test(id) ||
+      !Number.isSafeInteger(numberId) ||
+      typeof count !== 'number' ||
+      !Number.isSafeInteger(count) ||
+      count < 0 ||
+      count > 10000
+    )
       throw new Error('Ungültiger Episodenstand im Backup.');
     progress[id] = count;
   }
@@ -112,19 +142,27 @@ export function mergeLocalBackup(current, backup, targetPerson) {
     throw new Error('Das Backup gehört zu ' + backup.person + ', nicht zu ' + targetPerson + '.');
   const existing = [...new Set((current.shows || []).filter(id => typeof id === 'number' && validId(id)))];
   const shows = [...new Set([...existing, ...backup.shows])];
-  if (shows.length > 500)
-    throw new Error('Zusammen wären es mehr als 500 manuell hinzugefügte Serien.');
+  if (shows.length > 500) throw new Error('Zusammen wären es mehr als 500 manuell hinzugefügte Serien.');
   const progress = Object.create(null);
   for (const [id, count] of Object.entries(current.progress || {})) {
     if (/^[1-9][0-9]*$/.test(id) && validProgress(count)) progress[id] = Number(count);
   }
-  let added = 0, advanced = 0;
+  let added = 0,
+    advanced = 0;
   for (const [id, count] of Object.entries(backup.progress)) {
-    if (!(id in progress)) { progress[id] = count; added++; }
-    else if (count > progress[id]) { progress[id] = count; advanced++; }
+    if (!(id in progress)) {
+      progress[id] = count;
+      added++;
+    } else if (count > progress[id]) {
+      progress[id] = count;
+      advanced++;
+    }
   }
   return {
-    shows, progress, addedShows: shows.length - existing.length,
-    addedProgress: added, advancedProgress: advanced
+    shows,
+    progress,
+    addedShows: shows.length - existing.length,
+    addedProgress: added,
+    advancedProgress: advanced
   };
 }
