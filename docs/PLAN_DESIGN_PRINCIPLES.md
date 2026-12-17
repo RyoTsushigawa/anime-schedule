@@ -50,11 +50,14 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 
 **Page frame**
 - Every tool page has the same header: back pill ("Zum Plan" or the parent page, e.g. "Spiele") and the page title as `h1` in `.brand` next to it. A hero below it may be large, but its heading is an `h2` and never repeats the page title (Season Preview shows the season name, the Adventskalender its headline). Where the header row does not fit a phone, hide the header title there (the hero names the page), not the back pill.
+- The page title in the header is never hidden or cut off. Links or buttons beside it (Season Club, Taler-Shop, Schnee) move to a line of their own on a phone instead.
+- A hero is open, without a box: an accent eyebrow, the large `h2` and a muted line (Season Preview, Adventskalender, Museum, Season Club, Wrapped). No gradients, tinted panels or stamps behind it.
+- Status, sign-in and search parts that need loaded data stay hidden until it is there; no empty select or heading without content (Season Preview).
 
 **Wording**
 - German everywhere, also for data from English sources (LiveChart notes are translated in `noteReason`, app.js: "3 Wochen keine Folge", "Sportübertragung").
 - Retry buttons say "Nochmal versuchen"; "Neu laden" only where the page itself reloads.
-- Signed out: start with "Nicht angemeldet:" and point to "auf der Hauptseite AniList oder MyAnimeList verbinden"; use `Identity.askSignIn` wherever PIN or Discord also work. In the Plan's dialogs (Abwesend, Verspätung, Pinnwand) use its short form, one line and a button.
+- Signed out: start with "Nicht angemeldet:" (also when the chosen person has a list linked: "Nicht angemeldet: Marvin hat AniList milkyway95 hinterlegt, auf der Hauptseite verbinden, dann hier neu laden." plus the Discord button) and point to "auf der Hauptseite AniList oder MyAnimeList verbinden"; use `Identity.askSignIn` wherever PIN or Discord also work. In the Plan's dialogs (Abwesend, Verspätung, Pinnwand) use its short form, one line and a button.
 - An error says what is missing, once ("Season-Listen sind gerade nicht verfügbar: Google antwortet gerade nicht").
 
 **Notices and menus**

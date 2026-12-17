@@ -52,5 +52,7 @@
 #adventReviewSummary{font-weight:600;}
 .advent-review-row .pill[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent);}
 .advent-chain-text{font-size:15px;line-height:1.6;margin:8px 0 4px;}
-/* narrow phones: Zum Plan, title and Schnee do not fit one line; the hero right below names the page */
-@media (max-width: 420px) { header .brand { display: none; } }
+/* narrow phones: the title stays whole and Schnee moves to a line of its own when they do not fit */
+header .bar:first-child { flex-wrap: wrap; }
+header .brand { flex: 1 0 auto; }
+#adventSnow { flex: none; margin-left: auto; }

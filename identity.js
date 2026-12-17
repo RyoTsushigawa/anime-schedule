@@ -101,9 +101,12 @@ const Identity = (() => {
     if (discord?.person === person) { box.className = 'identity-box ok'; box.append(line(`✓ ${person}, bestätigt über Discord (${discord.name})`)); return; }
     if (accounts.length) {
       box.className = 'identity-box need';
-      box.append(line(`${person} verbindet ein hinterlegtes AniList- oder MyAnimeList-Konto. `));
-      const a = connectLink('Oben rechts unter „Person und Konten“ das Konto verbinden', 'Auf der Hauptseite das Konto verbinden');
-      box.append(a, line(` (${accounts.join(', ')}), dann diese Seite neu laden, oder `), discordButton());
+      // one short line (Visual language, signed out): who, which list, where to connect; Discord as the button
+      const names = accounts.map(k => (k.startsWith('mal:') ? 'MyAnimeList ' : 'AniList ') + k.replace(/^\w+:/, '')).join(', ');
+      const a = connectLink('oben rechts unter „Person und Konten“ verbinden', 'auf der Hauptseite verbinden');
+      const text = line(`Nicht angemeldet: ${person} hat ${names} hinterlegt, `);
+      text.append(a, ', dann hier neu laden.');
+      box.append(text, discordButton());
       return;
     }
     box.className = 'identity-box pin';
