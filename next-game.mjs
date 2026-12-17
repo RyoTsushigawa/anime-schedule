@@ -22,12 +22,35 @@ export function nextGame() {
 
 // Fills a link with the next puzzle (or the way back to the overview) and keeps it current:
 // coming back to the tab, or another tab finishing a game, redraws it without a manual reload.
-export function showNextGame(link) {
+// Q34: each finished daily game leaves its result text here (share, game), so after the last one all of today's
+// results can be copied at once for Discord
+const SHARES = 'dailyShares';
+const ORDER = ['wordle-normal', 'wordle-hard', 'wordle-extreme', 'cover', 'synopsis', 'quiz', 'duel'];
+export function todaysResults() {
+  const saved = read(SHARES);
+  if (saved?.day !== berlinDay()) return '';
+  return ORDER.map(game => saved.texts?.[game]).filter(Boolean).join('\n\n');
+}
+export function showNextGame(link, share = '', game = '') {
+  if (share && game) {
+    const saved = read(SHARES), day = berlinDay();
+    const texts = saved?.day === day ? saved.texts || {} : {};
+    try { localStorage.setItem(SHARES, JSON.stringify({ day, texts: { ...texts, [game]: share } })); } catch {}
+  }
   const draw = () => {
     const next = nextGame();
     link.href = next ? next.href : 'games.html';
     link.textContent = next ? `Zum nächsten Rätsel: ${next.label} →` : 'Alle fünf gespielt ✓ · Zur Übersicht';
     link.hidden = false;
+    let copy = link.nextElementSibling?.matches('.next-game-copy') ? link.nextElementSibling : null;
+    if (!next && todaysResults() && !copy) {
+      copy = Object.assign(document.createElement('button'), { type: 'button', className: 'pill next-game-copy', textContent: 'Alle Ergebnisse kopieren' });
+      copy.onclick = async () => {
+        try { await navigator.clipboard.writeText(todaysResults()); if (typeof flashCopied === 'function') flashCopied(copy); } catch {}
+      };
+      link.after(copy);
+    }
+    if (copy) copy.hidden = !!next || !todaysResults();
   };
   draw();
   if (link.dataset.live) return;

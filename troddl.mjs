@@ -47,7 +47,9 @@ const reactBar = r => !r.id ? '' : `<div class="troddl-react">${REACTIONS.map(e 
   const n = r.reactions?.[e] || 0, on = !!r.myReactions?.includes(e);
   return `<button type="button" class="troddl-react-btn${on ? ' on' : ''}" data-react="${e}" data-review="${r.id}" aria-pressed="${on}"${r.mine ? ' disabled title="Deine eigene Review"' : ''} aria-label="${e}: ${n}">${e}${n ? `<span>${n}</span>` : ''}</button>`;
 }).join('')}</div>`;
-let linkedSeason = new URLSearchParams(location.search).get('season');
+// Q33: sort and season stay as last chosen in this browser (a ?season= link wins)
+let linkedSeason = new URLSearchParams(location.search).get('season') || (() => { try { return localStorage.getItem('troddlSeason'); } catch { return null; } })();
+try { const sort = localStorage.getItem('troddlSort'); if ([...$('troddlSort').options].some(o => o.value === sort)) $('troddlSort').value = sort; } catch {}
 function drawList() {
   const season = $('troddlSeason').value, sort = $('troddlSort').value;
   const shows = [...summarize(data.reviews).values()];
@@ -301,8 +303,8 @@ $('troddlList').onclick = async e => {
   }
   openWriter({ mediaId: id, title: show.title, cover: show.cover, season: show.season });
 };
-$('troddlSeason').onchange = drawList;
-$('troddlSort').onchange = drawList;
+for (const id of ['troddlSeason', 'troddlSort'])
+  $(id).onchange = () => { try { localStorage.setItem(id, $(id).value); } catch {} drawList(); };
 $('troddlPerson').onchange = () => load();
 
 // who you are: the person picked in Solo on the plan, like the other pages (MaRyo: whichever of Ryo and Marvin

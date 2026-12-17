@@ -837,3 +837,22 @@ pv('previewTrailerRefresh').addEventListener('click',async()=>{
   state('Trailer werden neu gesucht. Die Playlist ist in ein paar Minuten aktuell.');
  }catch(error){state(failText(error,'Trailer-Suche konnte nicht gestartet werden'));button.disabled=false;}
 });
+// Q22: J / V / N vote Ja, Vielleicht or Nein for the show in focus (or in the middle of the screen), then the
+// next show without a vote comes into view
+document.addEventListener('keydown',e=>{
+ const choice={j:'Ja',v:'Vielleicht',n:'Nein'}[e.key];
+ if(!choice||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea,select'))return;
+ const cards=[...document.querySelectorAll('#previewList article')];
+ const mid=innerHeight/2;
+ const card=document.activeElement?.closest?.('#previewList article')||cards.find(a=>{const r=a.getBoundingClientRect();return r.top<=mid&&r.bottom>=mid;});
+ const vote=card?.querySelector('.preview-vote button[data-vote="'+choice+'"]:not(:disabled)');
+ if(!vote)return;
+ e.preventDefault();
+ const nextKey=cards.slice(cards.indexOf(card)+1).find(a=>a.querySelector('.preview-vote')&&!a.querySelector('.preview-vote button.on'))?.dataset.show;
+ vote.click();
+ // the list may be drawn anew by the vote: look the card up again
+ setTimeout(()=>{
+  const next=[...document.querySelectorAll('#previewList article')].find(a=>a.dataset.show===nextKey);
+  if(next){next.scrollIntoView({behavior:'smooth',block:'center'});next.tabIndex=-1;next.focus({preventScroll:true});}
+ });
+});

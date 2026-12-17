@@ -130,12 +130,15 @@ function finish() {
   $('coverFinalScore').textContent = scoreAnswers(rounds, answers) + ' Punkte';
   if (practice) $('coverReward').hidden = true;
   else showGameReward($('coverReward'), 'cover', {day, score:correct});
-  showNextGame($('coverNextGame'));
+  showNextGame($('coverNextGame'), practice ? '' : shareText(), 'cover');
   message(practice ? 'Übung beendet. Tageswertung und Taler bleiben unverändert.' : 'Morgen gibt es fünf neue Cover.');
 }
+function shareText() {
+  return 'Cover-Rätsel · ' + (practice ? 'Übung' : day) + '\n' + scoreAnswers(rounds, answers) + ' / ' + (rounds.length * 100) + ' Punkte\n' + answers.map((id,i) => id === rounds[i]?.target.id ? '🟩' : '⬛').join('') + '\n' + location.origin + location.pathname;
+}
 async function share() {
-  const result = 'Cover-Rätsel · ' + (practice ? 'Übung' : day) + '\n' + scoreAnswers(rounds, answers) + ' / ' + (rounds.length * 100) + ' Punkte\n' + answers.map((id,i) => id === rounds[i]?.target.id ? '🟩' : '⬛').join('') + '\n' + location.origin + location.pathname;
-  try { await navigator.clipboard.writeText(result); $('coverShare').textContent = 'Kopiert!'; }
+  const result = shareText();
+  try { await navigator.clipboard.writeText(result); flashCopied($('coverShare')); }
   catch { message('Teilen nicht möglich.'); }
 }
 $('coverMode').addEventListener('click', () => {

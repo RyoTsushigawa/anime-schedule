@@ -374,6 +374,7 @@ document.addEventListener('click', event => {
     const text = report.value;
     try {
       await navigator.clipboard.writeText(text);
+      flashCopied($('planDiagnosticCopy'));
       if (dialog.open && report.value === text) status.textContent = 'Bericht kopiert.';
     } catch {
       if (!dialog.open || report.value !== text) return;
@@ -1798,6 +1799,15 @@ ready.then(() => {
   openWelcome();
 });
 $('helpClose').onclick = () => $('helpDialog').close();
+// Q41: the last errors of this browser as text, for "bei mir geht X nicht" in Discord
+$('helpErrors').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(errorReport());
+    flashCopied($('helpErrors'));
+  } catch {
+    notice('Kopieren ging nicht (der Browser hat es nicht erlaubt).');
+  }
+};
 const helpTopics = [...$('helpDialog').querySelectorAll('[data-help-topic]')];
 let helpStep = -1;
 function showHelpStep(index) {

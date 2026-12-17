@@ -433,8 +433,19 @@ $('setupStart').onclick = () => {
 function startStage() {
   $('playSetup').hidden = true; $('playStage').hidden = false;
   $('playTitle').textContent = game.title;
-  drawPlayBoard(); drawScores();
+  drawPlayBoard(); drawScores(); keepAwake();
 }
+// Q35: the screen stays on while a board is played (it goes off by itself when the tab is hidden)
+let wake = null;
+async function keepAwake() {
+  const on = !$('viewPlay').hidden && !$('playStage').hidden && document.visibilityState === 'visible';
+  if (on && !wake && navigator.wakeLock) {
+    wake = await navigator.wakeLock.request('screen').catch(() => null);
+    if (wake) wake.onrelease = () => { wake = null; };
+  } else if (!on && wake) wake.release().catch(() => {});
+}
+document.addEventListener('visibilitychange', keepAwake);
+addEventListener('hashchange', () => setTimeout(keepAwake));
 function drawPlayBoard() {
   const board = $('playBoard'), rows = rowCount(game);
   board.style.setProperty('--cols', game.categories.length);
@@ -578,6 +589,15 @@ addEventListener('keydown', e => {
       const target = open.kind === 'clue' && open.dd ? btns[0] : btns[i];
       if (target && (!(open.kind === 'clue' && open.dd) || i === open.player)) { e.preventDefault(); target.querySelector(e.shiftKey ? '.no' : '.ok').click(); }
     }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  // Q36: F full screen; + and - change the points of the team that was scored last, by 100
+  if (e.key === 'f' || e.key === 'F') { e.preventDefault(); $('playFull').click(); }
+  else if ((e.key === '+' || e.key === '-') && play?.players?.length) {
+    e.preventDefault();
+    award(play, 'manual', play.log.at(-1)?.player ?? 0, e.key === '+' ? 100 : -100, 0);
+    savePlay(); drawScores(); drawPlayBoard();
   }
 });
 
@@ -590,7 +610,7 @@ function showEnd() {
 $('endCopy').onclick = async () => {
   const medals = ['🥇', '🥈', '🥉'];
   const text = `**Jeopardy: ${game.title}**\n` + standings(play).map((p, i) => `${medals[i] || `${i + 1}.`} ${p.name}: ${p.score.toLocaleString('de-DE')}`).join('\n');
-  try { await navigator.clipboard.writeText(text); $('endMsg').textContent = 'Kopiert. Einfach in Discord einfügen.'; } catch { $('endMsg').textContent = text; }
+  try { await navigator.clipboard.writeText(text); flashCopied($('endCopy')); $('endMsg').textContent = 'Kopiert. Einfach in Discord einfügen.'; } catch { $('endMsg').textContent = text; }
 };
 
 route();

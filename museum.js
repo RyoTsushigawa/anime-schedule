@@ -274,6 +274,11 @@ async function loadCovers(){
  }catch{}
 }
 $('museumSearch').oninput=renderSeasons;
+// Q37: a random old season from the hall, opened like a click on it
+$('museumRandom').onclick=()=>{
+ const buttons=[...$('museumSeasons').querySelectorAll('.museum-season[aria-pressed="false"]')];
+ buttons[Math.floor(Math.random()*buttons.length)]?.click();
+};
 $('museumPerson').onchange=()=>{
  perspective=$('museumPerson').value;
  selected=null;$('museumDetails').hidden=true;$('museumDetails').replaceChildren();

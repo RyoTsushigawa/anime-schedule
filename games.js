@@ -434,7 +434,7 @@ function finish(fresh){
     .map(([label,value])=>'<span><b>'+value+'</b>'+label+'</span>').join('');
   $('gameNext').textContent=puzzle.mode==='daily'?'Morgen gibt es ein neues Wort.':'Noch eine Runde?';
   $('gameNextRound').hidden=puzzle.mode!=='endless';
-  if(puzzle.mode==='daily')showNextGame($('gameNextGame'));else $('gameNextGame').hidden=true;
+  if(puzzle.mode==='daily')showNextGame($('gameNextGame'),shareText(),'wordle-'+puzzle.level);else $('gameNextGame').hidden=true;
   showGameReward($('wordleReward'), 'wordle', {day:puzzle.day, mode:puzzle.mode, level:puzzle.level, won:state.won});
   drawToday();
 }
@@ -443,8 +443,7 @@ $('gameNextRound').onclick=()=>{
   save(currentKey()+':index',roundNumber()+1);
   start();
 };
-$('gameShare').onclick=async()=>{
-  if(!puzzle||!state)return;
+function shareText(){
   const grid=state.guesses.map(g=>scoreGuess(g,puzzle.word).map(mark=>({
     hit:'🟩',near:'🟨',miss:'⬛'
   })[mark]).join('')).join('\n');
@@ -452,7 +451,12 @@ $('gameShare').onclick=async()=>{
   const text='Titel-Rätsel '+label+' '+(puzzle.mode==='endless'?'Endlos ':'#')+
     puzzle.number+' · '+(state.won||state.wordFound?state.guesses.length:'X')+'/'+TRIES+
     (puzzle.level==='extreme'?' · Anime '+(state.won?'✓':state.wordFound?'✗':'–'):'')+'\n'+grid;
-  try{await navigator.clipboard.writeText(text);message('Kopiert. Einfach in Discord einfügen.');}
+  return text;
+}
+$('gameShare').onclick=async()=>{
+  if(!puzzle||!state)return;
+  const text=shareText();
+  try{await navigator.clipboard.writeText(text);flashCopied($('gameShare'));message('Kopiert. Einfach in Discord einfügen.');}
   catch{message(text);}
 };
 $('keyboard').addEventListener('click',event=>{

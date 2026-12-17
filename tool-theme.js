@@ -34,3 +34,18 @@ document.addEventListener('keydown', e => {
     if (go) { e.preventDefault(); go.click(); return; }
   }
 });
+// Q38: "?" shows this page's keys, which the page lists in <template id="toolKeys"> as <div><dt>…</dt><dd>…</dd></div>
+document.addEventListener('keydown', e => {
+  const keys = document.getElementById('toolKeys');
+  if (e.key !== '?' || !keys || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+  e.preventDefault();
+  const dlg = document.createElement('dialog');
+  dlg.className = 'dlg tool-keys-dlg';
+  dlg.innerHTML = '<form method="dialog"><h2>Tastenkürzel</h2><dl class="tool-keys"></dl><div class="dlg-row dlg-foot"><button class="pill primary">OK</button></div></form>';
+  dlg.querySelector('dl').append(keys.content.cloneNode(true));
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.addEventListener('click', ev => ev.target === dlg && dlg.close());
+  document.body.append(dlg);
+  dlg.showModal();
+});

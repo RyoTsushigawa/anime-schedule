@@ -55,7 +55,7 @@ function drawEnd() {
   const score = scoreOf(questions, answers);
   $('quizPlay').hidden = true; $('quizEnd').hidden = false;
   $('quizAgain').hidden = !practice;
-  showNextGame($('quizNextGame'));
+  showNextGame($('quizNextGame'), practice ? '' : shareText(), 'quiz');
   $('quizResult').textContent = `${score} von ${questions.length} richtig` + (score === questions.length ? ' · perfekt!' : '') + (practice ? ' · Übung' : '');
   $('quizReview').replaceChildren(...questions.map((q, i) => {
     const li = document.createElement('li'); li.className = answers[i] === q.answer ? 'right' : 'wrong';
@@ -71,10 +71,14 @@ $('quizChoices').addEventListener('click', e => {
   answers[index] = b.dataset.option; save(); draw();
 });
 $('quizNext').onclick = () => { if (index + 1 < questions.length) { index++; draw(); } else drawEnd(); };
-$('quizShare').onclick = async () => {
+function shareText() {
   const marks = questions.map((q, i) => answers[i] === q.answer ? '🟩' : '🟥').join('');
   const text = `Anime-Quiz ${practice ? 'Übung' : new Date(day + 'T12:00').toLocaleDateString('de-DE')} · ${scoreOf(questions, answers)}/${questions.length}\n${marks}\n${location.origin + location.pathname}`;
-  try { await navigator.clipboard.writeText(text); message('Kopiert. Einfach in Discord einfügen.'); } catch { message(text); }
+  return text;
+};
+$('quizShare').onclick = async () => {
+  const text = shareText();
+  try { await navigator.clipboard.writeText(text); flashCopied($('quizShare')); message('Kopiert. Einfach in Discord einfügen.'); } catch { message(text); }
 };
 async function start() {
   $('quizRetry').hidden = true;

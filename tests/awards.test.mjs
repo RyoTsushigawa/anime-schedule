@@ -34,6 +34,9 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
   window.testTabs = tabs;
   window.eval(`
     const $ = id => document.getElementById(id);
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
@@ -126,6 +129,9 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
   window.askConfirm = async () => true;
   window.eval(`
     const $ = id => document.getElementById(id);
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
@@ -207,6 +213,9 @@ test('N84 Ruhmeshalle: only revealed seasons, their winners, and who picked winn
   window.fetch = async url => ({ ok: true, status: 200, json: async () => data[new URL(url).searchParams.get('season')] || { revealed: false, voters: [] } });
   window.eval(`
     const $ = id => document.getElementById(id);
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
@@ -250,6 +259,9 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
   };
   window.eval(`
     const $ = id => document.getElementById(id);
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
@@ -319,6 +331,9 @@ test('signed out: the page says how to sign in; name and PIN are remembered, the
   window.eval(`
     ${common.slice(common.indexOf('// The old group code of the votes helper'), common.indexOf('const esc = s =>'))}
     const $ = id => document.getElementById(id);
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
@@ -362,6 +377,9 @@ test('U59 Auslassen and U54 deadline: skipped categories are sent apart; a close
   };
   window.eval(`
     const $ = id => document.getElementById(id);
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
@@ -407,6 +425,9 @@ test('a 2-cour show counts in both seasons, like a split one: only Überraschung
   window.testTabs = [{ gid: '2', name: 'Guckplan Herbst 2026' }];
   window.eval(`
     const $ = id => document.getElementById(id);
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
@@ -455,6 +476,9 @@ test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until the
   };
   window.eval(`
     const $ = id => document.getElementById(id);
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });

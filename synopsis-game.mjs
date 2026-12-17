@@ -29,7 +29,7 @@ function draw() {
     $('synFull').textContent = cleanDescription(target.description);
     if (target.coverImage?.large) { $('synCover').src = target.coverImage.large; $('synCover').hidden = false; }
     const s = synopsisStats(history(), today);
-    showNextGame($('synNextGame'));
+    showNextGame($('synNextGame'), day === today ? shareText() : '', 'synopsis');
     $('synStats').textContent = `Gespielt ${s.played} · gelöst ${s.rate} % · im 1. Versuch ${s.firstTry} · Serie ${s.streak}`;
     const rewardBox = $('synReward');
     if (rewardBox) {
@@ -94,10 +94,13 @@ async function start() {
 $('synChoices').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) guess(Number(b.dataset.id)); });
 $('synRetry').onclick = start;
 $('synDay').onchange = () => { day = $('synDay').value; message(''); start(); };
-$('synShare').onclick = async () => {
+function shareText() {
   const marks = tries.map(id => id === target.id ? '🟩' : '🟥').join('');
-  const text = `Inhalts-Rätsel ${new Date(day + 'T12:00').toLocaleDateString('de-DE')} · ${solved() ? tries.length : 'X'}/${TRIES}\n${marks}\n${location.origin + location.pathname}`;
-  try { await navigator.clipboard.writeText(text); message('Kopiert. Einfach in Discord einfügen.'); }
+  return `Inhalts-Rätsel ${new Date(day + 'T12:00').toLocaleDateString('de-DE')} · ${solved() ? tries.length : 'X'}/${TRIES}\n${marks}\n${location.origin + location.pathname}`;
+};
+$('synShare').onclick = async () => {
+  const text = shareText();
+  try { await navigator.clipboard.writeText(text); flashCopied($('synShare')); message('Kopiert. Einfach in Discord einfügen.'); }
   catch { message(text); }
 };
 start();

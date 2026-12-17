@@ -18,6 +18,7 @@
 .museum-exhibit a{font-size:12px;color:var(--accent)}
 .museum-section-head{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:16px}
 .museum-section-head h2{margin:6px 0 0;font-size:23px;letter-spacing:-.03em}
+.museum-random{margin-left:auto;align-self:end}
 .museum-search{font-size:11px;color:var(--muted);display:grid;gap:6px}
 .museum-search input{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;min-width:185px}
 .museum-seasons{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px}
