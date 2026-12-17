@@ -121,6 +121,19 @@ $('list').addEventListener('click', event => {
   updateCatchupCount();
 });
 
+// The Plan Catch-up reads: this season's, and in its first three weeks also last season's shows that are not in it
+// (their last episodes are still watched then, like in the week view, which shows both plans)
+async function catchupPlan(at = watchEvening()) {
+  const tab = tabFor(tabs, at),
+    plan = await sheetFor(tab);
+  const before = tabs[tabs.indexOf(tab) + 1];
+  if (!plan?.shows || !before || at - tab.start > 21 * 86400000) return plan;
+  const old = await sheetFor(before).catch(() => null);
+  const kept = (old?.shows || []).filter(
+    s => !plan.shows.some(n => titleMatches([n.romaji, n.english], [s.romaji, s.english]))
+  );
+  return kept.length ? { ...plan, shows: [...plan.shows, ...kept] } : plan;
+}
 function catchupRows(entries, planShows, plan, person = soloPerson, personal = false) {
   const now = Date.now() / 1000;
   const { away, watch } = catchupWeekTiming(plan);
@@ -357,7 +370,7 @@ async function updateCatchupCount() {
   try {
     const entries = await anilistList(user);
     if (countingCatchup !== job || auth !== job.account || who() !== user) return;
-    const plan = await sheetFor(tabFor(tabs, watchEvening()));
+    const plan = await catchupPlan();
     if (countingCatchup !== job || auth !== job.account || who() !== user) return;
     const { rows } = catchupRows(
       entries,
@@ -410,7 +423,7 @@ async function refreshPaceNav() {
         }))
       : await anilistList(user, false, !!friend);
     if (!current()) return;
-    const plan = await sheetFor(tabFor(tabs, watchEvening()));
+    const plan = await catchupPlan();
     if (!current()) return;
     setPaceNav(catchupRows(entries, [], plan, person).ownPace.length);
   } catch {
@@ -508,7 +521,7 @@ async function loadCatchupContent(refresh = false) {
   if (!current()) return;
   let plan = null;
   try {
-    plan = await sheetFor(tabFor(tabs, watchEvening()));
+    plan = await catchupPlan();
     if (!current()) return;
     setNote('catchup:plan', null);
   } catch (e) {
