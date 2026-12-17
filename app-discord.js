@@ -69,10 +69,12 @@ const forDiscord = text => {
 // why a planned show isn't on the list, so nobody wonders where it went
 const skipReason = r => (r.skipped ? 'Skip' : r.recap ? 'Recap' : 'Pause');
 function discordMessage({ date, groups, skipped = [] }) {
-  const tomorrow = new Date();
+  // the plan's days are German days: today in Germany, also on a device elsewhere
+  const today = new Date(berlinWallNow()),
+    tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
   const when =
-    date.toDateString() === new Date().toDateString()
+    date.toDateString() === today.toDateString()
       ? 'Heute'
       : date.toDateString() === tomorrow.toDateString()
         ? 'Morgen'

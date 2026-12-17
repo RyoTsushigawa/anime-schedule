@@ -199,16 +199,17 @@ function catchupRows(entries, planShows, plan, person = soloPerson, personal = f
           : outInGermany;
     // aired episodes wait for their watch slot; after the Japanese finale a show behind Japan still waits for
     // its German release dates
+    // slots are German times on this device's clock: compare as German wall time, also on a device elsewhere
     while (out > progress) {
       const key = m.id + ':' + out,
-        aired = released(out);
+        aired = berlinWallNow(released(out) * 1000) / 1000;
       const due =
         alone || away.has(key)
           ? aired
           : watch.has(key)
             ? Math.max(aired, watch.get(key))
             : dueAt(aired, slot, mine?.[0] || show);
-      if (due <= now) break;
+      if (due <= berlinWallNow() / 1000) break;
       out--;
     }
     const marked = (deferred.get(m.id) || [])
