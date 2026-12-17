@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17T17:07:34.223Z",
+ "updated": "2026-12-17T18:47:19.074Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -161,18 +161,32 @@
   },
   {
    "show": "mahoushoujoikuseikeikakurestart",
-   "title": "Magical Girl Raising Project: Restart",
+   "title": "Mahou Shoujo Ikusei Keikaku restart",
    "tag": "Do.",
-   "time": "19:00",
+   "time": "19:30",
    "week": "2026-12-14",
    "skip": true,
    "keepTime": true
   },
   {
    "show": "tenseishitarakendeshitaii",
-   "title": "Reincarnated as a Sword Season 2",
+   "title": "Tensei Shitara Ken Deshita II",
    "tag": "Do.",
-   "time": "21:30",
+   "time": "22:00",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "koorinojouhekiseason2",
+   "title": "Koori no Jouheki 2nd Season",
+   "tag": "Do.",
+   "time": "20:30",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "fxsenshikurumichan",
+   "title": "FX Senshi Kurumi-chan",
+   "tag": "Do.",
+   "time": "21:00",
    "week": "2026-12-14"
   }
  ],
