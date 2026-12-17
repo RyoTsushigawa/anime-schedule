@@ -6,8 +6,16 @@
   const host = window.location.hostname;
   if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.run.app')) return;
   let framed;
-  try { framed = window.top !== window.self; } catch { framed = true; }
+  try {
+    framed = window.top !== window.self;
+  } catch {
+    framed = true;
+  }
   if (!framed) return;
   document.documentElement.style.setProperty('display', 'none', 'important');
-  try { window.top.location.replace(window.location.href); } catch { /* the other site doesn't allow it */ }
+  try {
+    window.top.location.replace(window.location.href);
+  } catch {
+    /* the other site doesn't allow it */
+  }
 })();

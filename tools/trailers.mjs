@@ -8,7 +8,7 @@
 //   node tools/trailers.mjs --dry-run   only print the picks (still uses search quota, writes nothing)
 //   node tools/trailers.mjs --refresh   also search again now for teasers, missing trailers and trailers without subtitles
 //
-// Secrets (GitHub): YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_REFRESH_TOKEN (README, "Trailer-Playlist").
+// Secrets (GitHub): YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_REFRESH_TOKEN (docs/SETUP.md, "Trailer-Playlist").
 // Without them the run says so and stops without an error.
 //
 // Picking: AniList's trailer plus a YouTube search per show. Full trailers ("Trailer", "Main Trailer", "PV 2")
@@ -281,7 +281,7 @@ async function sync(name, season) {
 const lists = await seasonLists();
 if (!lists.length) { log('No season list that is still ahead; nothing to do.'); process.exit(0); }
 if (!process.env.YOUTUBE_REFRESH_TOKEN || !process.env.YOUTUBE_CLIENT_ID || !process.env.YOUTUBE_CLIENT_SECRET) {
-  log(`Lists ahead: ${lists.map(t => t.name).join(', ')}. The YouTube secrets are not set yet (README, "Trailer-Playlist"); nothing done.`);
+  log(`Lists ahead: ${lists.map(t => t.name).join(', ')}. The YouTube secrets are not set yet (docs/SETUP.md, "Trailer-Playlist"); nothing done.`);
   process.exit(0);
 }
 await login();

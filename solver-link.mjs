@@ -2,7 +2,11 @@
 // arbitrary editor keys: ask the same owner-only Worker endpoint as the solver.
 const link = document.getElementById('privateSolverLink');
 const key = (() => {
-  try { return localStorage.getItem('movesKey') || ''; } catch { return ''; }
+  try {
+    return localStorage.getItem('movesKey') || '';
+  } catch {
+    return '';
+  }
 })();
 if (link && key) {
   try {
@@ -10,9 +14,10 @@ if (link && key) {
       if (!r.ok) throw Error('Config unavailable');
       return r.json();
     });
-    const api = new URL(String(config.previewVotesUrl || 'https://anime-season-preview-votes.shigeruhagano.workers.dev'));
-    if (api.origin === 'https://anime-season-preview-votes.shigeruhagano.workers.dev' &&
-        api.pathname === '/') {
+    const api = new URL(
+      String(config.previewVotesUrl || 'https://anime-season-preview-votes.shigeruhagano.workers.dev')
+    );
+    if (api.origin === 'https://anime-season-preview-votes.shigeruhagano.workers.dev' && api.pathname === '/') {
       const response = await fetch(api.origin + '/wordle-solver/access', {
         headers: { 'X-Owner-Key': key },
         cache: 'no-store',
@@ -22,5 +27,7 @@ if (link && key) {
       // changed while the check was running.
       if (response.ok && localStorage.getItem('movesKey') === key) link.hidden = false;
     }
-  } catch { /* Keep hidden on any failure. */ }
+  } catch {
+    /* Keep hidden on any failure. */
+  }
 }

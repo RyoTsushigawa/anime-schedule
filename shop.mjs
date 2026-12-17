@@ -3,36 +3,59 @@
 import { ITEMS, TITLE_MAX } from './shop-core.mjs';
 import { SHARED_COLUMNS, peopleOf } from './profil-core.mjs';
 
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const esc = s =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+  );
 const taler = n => Math.floor(n).toLocaleString('de-DE');
 const coin = '<span class="sh-coin" aria-hidden="true">T</span>';
-let api = '', person = '', state = null;
+let api = '',
+  person = '',
+  state = null;
 
 async function request(path, body) {
-  const res = await fetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store', ...(!body && { signal: AbortSignal.timeout(15000) }),
+  const res = await fetch(api + path, {
+    method: body ? 'POST' : 'GET',
+    cache: 'no-store',
+    ...(!body && { signal: AbortSignal.timeout(15000) }),
     headers: memberHeaders({ ...(body && { 'Content-Type': 'application/json', ...Identity.headers(person) }) }),
-    ...(body && { body: JSON.stringify({ person, ...body }) }) });
+    ...(body && { body: JSON.stringify({ person, ...body }) })
+  });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
   return data;
 }
-const preview = item => item.kind === 'frame' ? `<div class="sh-frame ${item.id}"><i></i></div>`
-  : item.kind === 'title' ? `<span class="sh-banner">${esc(state.wearing.title || 'Dein Titel')}</span>`
-  : `<span class="sh-glow">${esc(person || 'Dein Name')}</span>`;
+const preview = item =>
+  item.kind === 'frame'
+    ? `<div class="sh-frame ${item.id}"><i></i></div>`
+    : item.kind === 'title'
+      ? `<span class="sh-banner">${esc(state.wearing.title || 'Dein Titel')}</span>`
+      : `<span class="sh-glow">${esc(person || 'Dein Name')}</span>`;
 
 function draw(message = '') {
-  const own = id => state.owned.includes(id), w = state.wearing;
+  const own = id => state.owned.includes(id),
+    w = state.wearing;
   const card = item => {
-    const has = own(item.id), worn = item.kind === 'frame' ? w.frame === item.id : item.kind === 'name' ? w.gradient : !!w.title;
+    const has = own(item.id),
+      worn = item.kind === 'frame' ? w.frame === item.id : item.kind === 'name' ? w.gradient : !!w.title;
     let action;
-    if (!has) action = `<button type="button" class="pill sh-buy" data-buy="${item.id}"${state.balance < item.price ? ' disabled' : ''}>${coin}${taler(item.price)}</button>`;
-    else if (item.kind === 'title') action = `<form class="sh-title" data-title><input name="t" maxlength="${TITLE_MAX}" value="${esc(w.title || '')}" placeholder="z. B. Isekai-Truck-Fahrer" aria-label="Eigener Titel"><button class="pill" type="submit">Tragen</button></form>`;
-    else action = `<button type="button" class="pill sh-wear${worn ? ' on' : ''}" data-wear="${item.id}">${worn ? '✓ Getragen' : 'Tragen'}</button>`;
+    if (!has)
+      action = `<button type="button" class="pill sh-buy" data-buy="${item.id}"${state.balance < item.price ? ' disabled' : ''}>${coin}${taler(item.price)}</button>`;
+    else if (item.kind === 'title')
+      action = `<form class="sh-title" data-title><input name="t" maxlength="${TITLE_MAX}" value="${esc(w.title || '')}" placeholder="z. B. Isekai-Truck-Fahrer" aria-label="Eigener Titel"><button class="pill" type="submit">Tragen</button></form>`;
+    else
+      action = `<button type="button" class="pill sh-wear${worn ? ' on' : ''}" data-wear="${item.id}">${worn ? '✓ Getragen' : 'Tragen'}</button>`;
     return `<li class="sh-item${has ? ' owned' : ''}"><div class="sh-prev">${preview(item)}</div><b>${esc(item.name)}</b><small>${esc(item.text)}</small>${action}</li>`;
   };
-  const group = (kind, head, sub) => `<h2 class="sh-h">${head} <small>${sub}</small></h2><ul class="sh-grid">${ITEMS.filter(i => i.kind === kind).map(card).join('')}</ul>`;
+  const group = (kind, head, sub) =>
+    `<h2 class="sh-h">${head} <small>${sub}</small></h2><ul class="sh-grid">${ITEMS.filter(i => i.kind === kind)
+      .map(card)
+      .join('')}</ul>`;
   // V47: signed out, the offer shows too; buying waits for the sign-in above
-  const top = state.guest ? '<p class="sh-msg">Das ist das Angebot. Kaufen und Tragen gehen, sobald du oben angemeldet bist.</p>' : `<div class="sh-top"><span class="sh-coin big" aria-hidden="true">T</span><div><b>${taler(state.balance)} Taler</b>
+  const top = state.guest
+    ? '<p class="sh-msg">Das ist das Angebot. Kaufen und Tragen gehen, sobald du oben angemeldet bist.</p>'
+    : `<div class="sh-top"><span class="sh-coin big" aria-hidden="true">T</span><div><b>${taler(state.balance)} Taler</b>
       <small>${esc(person)} · verdient mit Spielen, Guckplan-Stimmen, Troddl, Club und Awards (${taler(state.earned)}), davon ausgegeben ${taler(state.spent)}. Die Börse bleibt davon unberührt.</small></div>
       <a class="pill" href="profil.html?p=${encodeURIComponent(person)}">Zum Profil</a></div>`;
   $('shShop').innerHTML = `${top}
@@ -46,22 +69,37 @@ function draw(message = '') {
 let busy = false;
 async function act(body, done) {
   if (busy) return;
-  if (!Identity.canAct(person)) { Identity.draw($('shWho'), person, () => start()); draw('Erst oben bestätigen, dass du ' + person + ' bist.'); return; }
+  if (!Identity.canAct(person)) {
+    Identity.draw($('shWho'), person, () => start());
+    draw('Erst oben bestätigen, dass du ' + person + ' bist.');
+    return;
+  }
   busy = true;
   for (const b of $('shShop').querySelectorAll('button')) b.disabled = true;
-  try { state = { ...state, ...await request('/shop', body) }; draw(done); }
-  catch (e) { draw('Nicht geklappt: ' + e.message); }
-  finally { busy = false; }
+  try {
+    state = { ...state, ...(await request('/shop', body)) };
+    draw(done);
+  } catch (e) {
+    draw('Nicht geklappt: ' + e.message);
+  } finally {
+    busy = false;
+  }
 }
 document.addEventListener('click', async e => {
-  const buy = e.target.closest('[data-buy]'), wear = e.target.closest('[data-wear]');
+  const buy = e.target.closest('[data-buy]'),
+    wear = e.target.closest('[data-wear]');
   if (buy && !busy) {
     const item = ITEMS.find(i => i.id === buy.dataset.buy);
-    if (await askConfirm(`${item.name} für ${taler(item.price)} Taler kaufen?`, 'Kaufen')) act({ action: 'buy', item: item.id }, `${item.name} gekauft.`);
+    if (await askConfirm(`${item.name} für ${taler(item.price)} Taler kaufen?`, 'Kaufen'))
+      act({ action: 'buy', item: item.id }, `${item.name} gekauft.`);
   }
   if (wear && !busy) {
-    const item = ITEMS.find(i => i.id === wear.dataset.wear), on = wear.classList.contains('on');
-    act(item.kind === 'frame' ? { action: 'wear', frame: on ? null : item.id } : { action: 'wear', gradient: !on }, on ? 'Abgelegt.' : 'Wird jetzt getragen.');
+    const item = ITEMS.find(i => i.id === wear.dataset.wear),
+      on = wear.classList.contains('on');
+    act(
+      item.kind === 'frame' ? { action: 'wear', frame: on ? null : item.id } : { action: 'wear', gradient: !on },
+      on ? 'Abgelegt.' : 'Wird jetzt getragen.'
+    );
   }
 });
 document.addEventListener('submit', e => {
@@ -75,7 +113,10 @@ async function start() {
   const hasCode = isMember();
   const [settings] = await Promise.all([config(), Identity.ready]);
   api = (settings.previewVotesUrl || '').replace(/\/$/, '');
-  if (!api) { $('shStatus').textContent = 'Der Votes-Helfer ist nicht eingerichtet.'; return; }
+  if (!api) {
+    $('shStatus').textContent = 'Der Votes-Helfer ist nicht eingerichtet.';
+    return;
+  }
   if (!hasCode && !isMember()) {
     Identity.askSignIn($('shWho'), start);
     $('shStatus').textContent = '';
@@ -83,12 +124,21 @@ async function start() {
     draw();
     return;
   }
-  let own = ''; try { own = localStorage.getItem('ownPerson') || ''; } catch {}
+  let own = '';
+  try {
+    own = localStorage.getItem('ownPerson') || '';
+  } catch {}
   person = urlPerson || Identity.myPeople()[0] || (SHARED_COLUMNS[own] ? '' : own);
   if (!person) {
-    const profiles = Identity.profiles ? await Identity.profiles : await fetch('wrapped-profiles.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const profiles = Identity.profiles
+      ? await Identity.profiles
+      : await fetch('wrapped-profiles.json')
+          .then(r => (r.ok ? r.json() : {}))
+          .catch(() => ({}));
     const people = peopleOf(Object.keys(profiles), profiles);
-    $('shStatus').innerHTML = 'Für wen? ' + people.map(p => `<a class="pill" href="shop.html?p=${encodeURIComponent(p)}">${esc(p)}</a>`).join(' ');
+    $('shStatus').innerHTML =
+      'Für wen? ' +
+      people.map(p => `<a class="pill" href="shop.html?p=${encodeURIComponent(p)}">${esc(p)}</a>`).join(' ');
     return;
   }
   const back = document.querySelector('header .tool-back');
@@ -98,4 +148,6 @@ async function start() {
   $('shStatus').textContent = '';
   draw();
 }
-start().catch(e => { $('shStatus').textContent = 'Konnte nicht laden: ' + e.message; });
+start().catch(e => {
+  $('shStatus').textContent = 'Konnte nicht laden: ' + e.message;
+});

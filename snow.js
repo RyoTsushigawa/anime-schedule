@@ -4,7 +4,13 @@
 // (remembered in this browser). With "reduce motion" in the system settings the flakes stay still instead of falling.
 (() => {
   const KEY = 'advent-snow';
-  const read = () => { try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } };
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY) !== '0';
+    } catch {
+      return true;
+    }
+  };
   const monthFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', month: '2-digit' });
   const december = () => monthFmt.format(new Date()) === '12';
   let layer = null;
@@ -23,7 +29,8 @@
   };
   let on = read();
   const syncToggle = () => {
-    const box = document.getElementById('snowToggleBox'), cb = document.getElementById('snowToggle');
+    const box = document.getElementById('snowToggleBox'),
+      cb = document.getElementById('snowToggle');
     if (!box || !cb) return;
     box.hidden = !december();
     cb.checked = on;
@@ -40,9 +47,29 @@
     layer.hidden = !active;
     layer.classList.toggle('paused', document.hidden);
   };
-  if (document.body) update(); else document.addEventListener('DOMContentLoaded', update, { once: true });
+  if (document.body) update();
+  else document.addEventListener('DOMContentLoaded', update, { once: true });
   document.addEventListener('visibilitychange', update);
-  addEventListener('storage', e => { if (e.key === KEY) { on = read(); update(); } });
-  setInterval(() => { if (!document.hidden) update(); }, 10 * 60000);
-  window.SiteSnow = { december, get on() { return on; }, set(value) { on = !!value; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch {} update(); } };
+  addEventListener('storage', e => {
+    if (e.key === KEY) {
+      on = read();
+      update();
+    }
+  });
+  setInterval(() => {
+    if (!document.hidden) update();
+  }, 10 * 60000);
+  window.SiteSnow = {
+    december,
+    get on() {
+      return on;
+    },
+    set(value) {
+      on = !!value;
+      try {
+        localStorage.setItem(KEY, on ? '1' : '0');
+      } catch {}
+      update();
+    }
+  };
 })();
