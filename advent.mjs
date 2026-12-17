@@ -189,7 +189,10 @@ function updateSnow() {
   button.hidden = !snow?.december();
   if (!snow) return;
   button.setAttribute('aria-pressed', String(snow.on));
-  button.textContent = snow.on ? 'Schnee an' : 'Schnee aus';
+  const label = snow.on ? 'Schnee an' : 'Schnee aus';
+  button.querySelector('span').textContent = label;
+  button.setAttribute('aria-label', label);
+  button.title = label;
 }
 $('adventSnow').addEventListener('click', () => {
   window.SiteSnow?.set(!window.SiteSnow.on);

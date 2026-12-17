@@ -16,13 +16,11 @@ const pendingVotes = new Map(); // show key → the choice being saved (shown ri
 const checkedNewTitles = new Map();
 const voteFeedback = new Map();
 const voteFeedbackKey = (gid,key,person)=>gid+'|'+key+'|'+person;
+// W13: the shared retry (tries again by itself after a minute, "Neuer Versuch in einer Minute")
 function retryState(msg,retry) {
  const box=pv('previewStatus');
- box.replaceChildren(document.createTextNode(msg+' '));
- const button=document.createElement('button');
- button.type='button';button.className='pill';button.textContent='Nochmal versuchen';
- button.addEventListener('click',retry,{once:true});
- box.append(button);box.hidden=false;
+ box.replaceChildren(document.createTextNode(msg));
+ retrySoon(box,retry);box.hidden=false;
 }
 // U42: a vote that didn't reach the Sheet stays on its card as a draft (also after a reload) until it's sent
 const draftKey=(gid,key,person)=>'previewVoteDraft:'+gid+'|'+key+'|'+person;

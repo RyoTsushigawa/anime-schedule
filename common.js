@@ -1171,6 +1171,7 @@ function retrySoon(box, load) {
   button.textContent = 'Nochmal versuchen';
   const go = () => {
     clearTimeout(timer);
+    button.onclick = null;
     button.remove();
     load();
   };

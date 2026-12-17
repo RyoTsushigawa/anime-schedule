@@ -156,8 +156,9 @@ async function start() {
   $('quizEnd').hidden = true;
   $('quizTaler').hidden = true;
   $('quizAgain').hidden = !practice;
-  $('quizModeLabel').textContent = practice ? 'Übungsrunde' : 'Tagesrunde';
-  $('quizMode').textContent = practice ? 'Zur Tagesrunde' : 'Üben';
+  // W26: one switch, Tagesrunde | Üben, like the Plan's segmented controls
+  $('quizModeLabel').setAttribute('aria-pressed', String(!practice));
+  $('quizMode').setAttribute('aria-pressed', String(practice));
   message('Lädt …');
   try {
     const streams = await (await fetch('streams-de.json', { cache: 'no-cache' })).json();
@@ -184,12 +185,20 @@ async function start() {
       draw();
     }
   } catch (e) {
-    message(failText(e, 'Das Quiz konnte nicht geladen werden'));
+    message(failText(e, 'Das Quiz konnte nicht geladen werden').replace(' Versuchs in einer Minute nochmal.', ''));
     $('quizRetry').hidden = false;
   }
 }
+const pickMode = want => {
+  if (practice === want) return;
+  practice = want;
+  practiceSeed = practice ? newPracticeSeed() : '';
+  start();
+};
+$('quizModeLabel').addEventListener('click', () => pickMode(false));
 $('quizMode').addEventListener('click', () => {
-  practice = !practice;
+  if (practice) return;
+  practice = true;
   practiceSeed = practice ? newPracticeSeed() : '';
   start();
 });

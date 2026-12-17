@@ -14,6 +14,8 @@ body.pace .seasonal-only { display: none; }
 .row.show-head { padding-bottom: 10px; }
 body.catchup .controls-left { flex: 1 1 auto; }
 #markAllStart { margin-left: auto; min-height: 30px; }
+/* W20: on phones "Alle gesehen" sits in the Serien/Folgen row instead of a row of its own */
+@media (max-width: 560px) { .list-controls { order: 1; } }
 .catchup-bar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 12px; }
 #markAll.sure { border-color: var(--green); color: var(--green); font-weight: 600; }
 .watch-space { flex: none; width: 30px; }
@@ -1844,3 +1846,10 @@ body.guest .away-note { pointer-events: none; }
 [data-set="accent"][data-value="#3d7fe6"] { --swatch: #3d7fe6; }
 [data-set="accent"][data-value="#159c8c"] { --swatch: #159c8c; }
 .misc-icon .round-img { border-radius: 50%; }
+/* W21: a catch-up card on a phone: the pin stays next to the title and "1 von 12 gesehen" on one line */
+@media (max-width: 560px) {
+ .row.catchup-single .title:has(> .pin-show) { display: flex; align-items: center; min-width: 0; }
+ .row.catchup-single .title:has(> .pin-show) > a { min-width: 0; }
+ .row.catchup-single .title > .pin-show { flex: none; vertical-align: 0; }
+ .row.catchup-single .ep-num { white-space: nowrap; }
+}

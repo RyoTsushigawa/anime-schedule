@@ -73,3 +73,11 @@
 .wordle-today .pill span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wordle-today .pill:has(> small) { flex-wrap: wrap; }
 .wordle-today small { width: 100%; color: var(--muted); }
+/* W23: the Titel-Rätsel card runs across the top with its three levels side by side, the other four below in two pairs */
+#gamesToday .games-cards > .games-card:first-child { grid-column: 1 / -1; }
+#gamesToday .games-cards > .games-card:first-child .wordle-today { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* W24: on phones "Jetzt spielen" spans the width under the heading instead of standing alone on the right */
+@media (max-width: 560px) {
+ #gamesToday .games-continue { flex-basis: 100%; margin-left: 0; justify-content: center; }
+}
+@media (max-width: 560px) { #gamesToday .games-cards > .games-card:first-child .wordle-today { grid-template-columns: 1fr; } }

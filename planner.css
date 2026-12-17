@@ -351,7 +351,7 @@ header .bar { max-width: 1148px; }
 body:has(#planOut > .plan-busy) #planActivity { display: none; }
 /* the settings panel waits while a suggestion is calculated */
 .plan-setup[inert] { opacity: .55; }
-@media (max-width: 560px) { header #tabName { white-space: normal; } }
+@media (max-width: 560px) { header #tabName .tab-more { display: none; } }
 /* touch screens: the availability grid, busy times and break choices are tapped, so give them room for a finger */
 @media (pointer: coarse) {
 .plan-setup .avail-day, .plan-setup .avail-start { min-height: 40px; }
@@ -359,3 +359,6 @@ body:has(#planOut > .plan-busy) #planActivity { display: none; }
 .plan-setup input[type="date"] { min-height: 40px; }
 .plan-setup button.round, .plan-setup .plan-break-prefs button { min-width: 40px; min-height: 40px; }
 }
+/* W18: while a plan is calculated the button is plainly off (grey), not a faded accent */
+.plan-setup[inert] .plan-go, .plan-go:disabled { background: var(--card); border-color: var(--line); color: var(--muted); opacity: 1; filter: none; box-shadow: none; }
+.plan-go:disabled::before { border-color: color-mix(in srgb, var(--muted) 35%, transparent); border-top-color: var(--muted); }

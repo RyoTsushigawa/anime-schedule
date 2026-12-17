@@ -136,9 +136,11 @@ async function start() {
           .then(r => (r.ok ? r.json() : {}))
           .catch(() => ({}));
     const people = peopleOf(Object.keys(profiles), profiles);
+    // W6/W16: the same name pills as on Profile, with a line that says what they are for
     $('shStatus').innerHTML =
-      'Für wen? ' +
-      people.map(p => `<a class="pill" href="shop.html?p=${encodeURIComponent(p)}">${esc(p)}</a>`).join(' ');
+      'Für wen kaufst du ein?<nav class="person-pills" aria-label="Person">' +
+      people.map(p => `<a href="shop.html?p=${encodeURIComponent(p)}">${esc(p)}</a>`).join('') +
+      '</nav>';
     return;
   }
   const back = document.querySelector('header .tool-back');
@@ -148,6 +150,9 @@ async function start() {
   $('shStatus').textContent = '';
   draw();
 }
-start().catch(e => {
-  $('shStatus').textContent = 'Konnte nicht laden: ' + e.message;
-});
+// W12: a load error in the page's words, with the shared retry
+const failed = e => {
+  $('shStatus').textContent = failText(e, 'Der Taler-Shop konnte nicht geladen werden');
+  retrySoon($('shStatus'), () => start().catch(failed));
+};
+start().catch(failed);

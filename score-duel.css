@@ -24,4 +24,4 @@
 .duel-result #duelFinal{font-size:26px}
 .duel-row{font-size:20px;letter-spacing:2px}
 .duel-footnote{text-align:center}
-@media(max-width:520px){.duel-layout{margin-top:18px}.duel-title h2{font-size:19px}.duel-play,.duel-result{padding:14px}.duel-pair{gap:9px}.duel-pick{padding:8px}.duel-pick span{font-size:13px}}
+@media(max-width:520px){.duel-title{flex-direction:column;align-items:flex-start;gap:10px}.duel-layout{margin-top:18px}.duel-title h2{font-size:19px}.duel-play,.duel-result{padding:14px}.duel-pair{gap:9px}.duel-pick{padding:8px}.duel-pick span{font-size:13px}}

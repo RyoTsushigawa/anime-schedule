@@ -719,11 +719,11 @@ async function renderView(want, { push = false } = {}) {
             : `<div class="pf-polaroid empty"><span>♡</span><small>${anilistName ? 'Noch nichts aus ' + esc(current) + ' bewertet' : 'Favorit der Season'}</small></div>`
         }
         <div class="pf-stack"><div class="pf-meter">${progress}</div>${facts.length ? `<div class="pf-notes">${facts.map(f => `<span>${esc(f)}</span>`).join('')}</div>` : ''}
-          <ul class="pf-tix">${tiles.map(([a, b, c]) => `<li><small>${a}</small><b>${esc(b)}</b><span>${esc(c)}</span></li>`).join('')}</ul></div>
+          <ul class="pf-tix">${tiles.map(([a, b, c]) => `<li${b === '–' ? ' class="none"' : ''}><small>${a}</small><b>${esc(b)}</b><span>${esc(c)}</span></li>`).join('')}</ul></div>
       </div>
       ${kept.length ? `<div class="pf-kept"><h3>Sammlerstücke <small>aus der Börse</small></h3><ul>${kept.map(k => `<li title="${esc(k.title)} · ${esc(k.season)}">${k.cover ? `<img src="${esc(k.cover)}" alt="" loading="lazy" decoding="async">` : `<span>${esc(k.title)}</span>`}<b>${k.count}×</b><small>${esc(short(k.season))}</small></li>`).join('')}</ul></div>` : ''}
       <div id="pfMatch" class="pf-match" hidden></div>
-      <div class="pf-bottom"><ul class="pf-stamps" aria-label="Stempelheft">${slots}</ul>
+      <div class="pf-bottom"><div class="pf-stampbook"><ul class="pf-stamps" aria-label="Stempelheft">${slots}</ul>${stamps.length < 4 ? '<small class="pf-stamps-hint">Stempelheft · Stempel gibt es für Börse Top 3 und Award-Treffer</small>' : ''}</div>
         <div class="pf-barcode" title="${esc(person.toUpperCase())}-${no} · gültig solange Anime laufen"><span aria-hidden="true">${bars}</span><small>${esc(person.toUpperCase())}-${no}</small></div></div>
     </section></div>
   </article>`;

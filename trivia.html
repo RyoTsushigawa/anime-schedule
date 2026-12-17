@@ -20,8 +20,8 @@
 <a class="tool-back pill" href="games.html" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a>
 <div class="brand"><h1>Anime-Quiz</h1></div>
 </div></header>
-<main class="cover-layout">
-<div class="cover-title"><div><h2>Wie gut kennt ihr eure Season?</h2><p>Fragen zu den Serien aus eurem Guckplan: Genres, Studios, Figuren, Folgen und wer was schaut.</p></div><div class="cover-mode-actions"><span id="quizModeLabel" class="cover-daily">Tagesrunde</span><button id="quizMode" class="pill" type="button">Üben</button></div></div>
+<main class="cover-layout page-narrow">
+<div class="cover-title"><div><h2>Wie gut kennt ihr eure Season?</h2><p>Fragen zu den Serien aus eurem Guckplan: Genres, Studios, Figuren, Folgen und wer was schaut.</p></div><div class="cover-mode-actions segmented" role="group" aria-label="Runde"><button id="quizModeLabel" type="button" aria-pressed="true">Tagesrunde</button><button id="quizMode" type="button" aria-pressed="false">Üben</button></div></div>
 <div id="quizPlay" class="cover-play" hidden>
   <div class="cover-top"><b id="quizProgress"></b><span id="quizScore"></span></div>
   <h3 id="quizPrompt" class="quiz-prompt"></h3>
@@ -35,8 +35,7 @@
   <div class="cover-result-actions"><a id="quizNextGame" class="pill primary" hidden></a><button id="quizShare" class="pill" type="button">Ergebnis kopieren</button><button id="quizAgain" class="pill" type="button" hidden>Neue Übungsrunde</button></div>
   <div id="quizTaler" class="game-reward" hidden></div>
 </div>
-<p id="quizStatus" class="cover-status" role="status" aria-live="polite">Lädt …</p>
-<button id="quizRetry" class="pill" type="button" hidden>Nochmal versuchen</button>
+<div class="game-status"><p id="quizStatus" class="cover-status" role="status" aria-live="polite">Lädt …</p><button id="quizRetry" class="pill" type="button" hidden>Nochmal versuchen</button></div>
 <p class="cover-footnote">Daten von AniList und aus eurem Guckplan. Die Tagesrunde wird in diesem Browser gespeichert; Übungsrunden verändern weder Tageswertung noch Taler.</p>
 </main>
 <script src="common.js"></script>

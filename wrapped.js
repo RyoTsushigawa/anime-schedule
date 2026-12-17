@@ -388,7 +388,7 @@ async function wrappedRender(fresh=false) {
 async function wrappedLoad(fresh = false) {
   const loadGeneration=++wrappedLoadGeneration; ++wrappedGeneration;
   const previous=$('person').value;
-  $('status').textContent='Guckplan wird geladen…';$('refresh').disabled=true;
+  $('status').className='wrap-note';$('status').textContent='Guckplan wird geladen…';$('refresh').disabled=true;
   try {
     const tab=wrappedTab($('season').value);
     // a year: every season's Guckplan, people and records together (each record knows its season)
@@ -402,7 +402,7 @@ async function wrappedLoad(fresh = false) {
     if(wrappedPlan.people.includes(previous))$('person').value=previous;
     $('profilePerson').replaceChildren(...wrappedPlan.people.map(p=>new Option(p,p)));
     await wrappedRender(fresh);
-  }catch(error){if(loadGeneration!==wrappedLoadGeneration)return;$('status').textContent='Wrapped konnte nicht geladen werden: '+error.message;$('stories').hidden=$('actions').hidden=true;}
+  }catch(error){if(loadGeneration!==wrappedLoadGeneration)return;$('status').className='status-box';$('status').textContent='Wrapped konnte nicht geladen werden: '+error.message;$('stories').hidden=$('actions').hidden=true;}
   finally{if(loadGeneration===wrappedLoadGeneration)$('refresh').disabled=false;}
 }
 function wrappedFillProfiles() {
@@ -508,7 +508,7 @@ async function wrappedInitialize(fresh = false){
     $('season').value=wrappedTab(selectedTab)?selectedTab:(linked || tabFor(wrappedTabs,new Date())).gid;
     if(!selectedTab)pickSeason($('season'));
     await wrappedLoad(fresh);
-  }catch(error){$('status').textContent='Wrapped konnte nicht geladen werden: '+error.message;}
+  }catch(error){$('status').className='status-box';$('status').textContent='Wrapped konnte nicht geladen werden: '+error.message;}
   finally{$('refresh').disabled=false;}
 }
 wrappedInitialize();

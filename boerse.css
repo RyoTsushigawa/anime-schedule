@@ -1,5 +1,6 @@
-.boerse-page { width: min(100% - 2rem, 46rem); margin: 2rem auto; }
+.boerse-page { width: min(100% - 2rem, 740px); margin: 2rem auto; }
 .boerse-page [hidden] { display: none !important; }
+.boerse-toolbar label { color: var(--muted); font-size: 12px; font-weight: 600; }
 .boerse-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; margin-bottom: .8rem; }
 .boerse-page label { display: grid; gap: .4rem; min-width: 0; }
 .boerse-page select { width: 100%; min-width: 0; }
@@ -86,6 +87,7 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 @media (max-width: 560px) {
  .boerse-toolbar { grid-template-columns: 1fr 1fr; gap: .6rem; }
  .boerse-page label { font-size: 13px; gap: .25rem; }
+ .boerse-toolbar label { font-size: 12px; }
  .boerse-wallet { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; }
  .boerse-wallet div { padding: .45rem .5rem; border-radius: 8px; }
  .boerse-wallet small { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
