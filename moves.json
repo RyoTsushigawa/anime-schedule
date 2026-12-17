@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17T17:07:10.597Z",
+ "updated": "2026-12-17T17:07:34.223Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -167,6 +167,13 @@
    "week": "2026-12-14",
    "skip": true,
    "keepTime": true
+  },
+  {
+   "show": "tenseishitarakendeshitaii",
+   "title": "Reincarnated as a Sword Season 2",
+   "tag": "Do.",
+   "time": "21:30",
+   "week": "2026-12-14"
   }
  ],
  "absent": [
