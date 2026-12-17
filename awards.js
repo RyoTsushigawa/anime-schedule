@@ -190,6 +190,14 @@ function updateAwardsCopy() {
   const filled = cats.filter(([id]) => !skipped.has(id) && (ballot[id] || []).some(Boolean)).length;
   const remaining = cats.filter(([id, , kind]) => !skipped.has(id) && !(ballot[id] || []).some(Boolean) && !noChoice(kind));
   const open = remaining.length;
+  // Q23: "Hauptpreise · 3 von 5" in each group's heading (left out counts as done)
+  for (const block of ballotElement.querySelectorAll('.awards-block')) {
+    const ids = [...block.querySelectorAll('.awards-cat')].map(b => b.dataset.category);
+    const done = ids.filter(id => !remaining.some(([r]) => r === id)).length;
+    const summary = block.querySelector('summary');
+    summary.textContent = `${summary.dataset.group} · ${done} von ${ids.length}`;
+    if (done === ids.length) block.dataset.done = '1'; else delete block.dataset.done;
+  }
   const next = $('awardsNextOpen');
   if (next) {
     next.hidden = !open || revealed() || !!shared?.closed;
@@ -312,7 +320,26 @@ function drawNoted() {
       const forget = document.createElement('button'); forget.type = 'button'; forget.className = 'round awards-forget'; forget.textContent = '✕';
       forget.setAttribute('aria-label', 'Vergessen'); forget.title = 'Vom Merkzettel nehmen';
       forget.onclick = () => { try { localStorage.setItem('awards-notes', JSON.stringify(awardNotes().filter(x => x.at !== n.at))); } catch {} drawNoted(); };
-      li.append(forget); list.append(li);
+      // Q25: put the noted show straight into the first free place of a category that offers it
+      const show = nominees.get(norm(String(n.title))) || n.title;
+      const into = document.createElement('select'); into.className = 'pill awards-into';
+      into.setAttribute('aria-label', `${n.title} in eine Kategorie eintragen`);
+      const fill = () => {
+        const free = [...ballotElement.querySelectorAll('.awards-cat:not(.skipped)')].filter(box =>
+          [...box.querySelectorAll('.awards-place select option')].some(o => o.value === show) &&
+          [...box.querySelectorAll('.awards-place select')].some(s => !s.value) &&
+          ![...box.querySelectorAll('.awards-place select')].some(s => s.value === show));
+        into.replaceChildren(new Option('Eintragen in …', ''), ...free.map(box => new Option(box.querySelector('legend').firstChild.textContent, box.dataset.category)));
+      };
+      into.onfocus = into.onpointerdown = fill;
+      fill();
+      into.onchange = () => {
+        const box = [...ballotElement.querySelectorAll('.awards-cat')].find(b => b.dataset.category === into.value);
+        const field = [...(box?.querySelectorAll('.awards-place select') || [])].find(s => !s.value);
+        if (field) { field.value = show; field.dispatchEvent(new Event('change')); field.closest('details').open = true; field.scrollIntoView({ block: 'center' }); }
+        fill();
+      };
+      li.append(into, forget); list.append(li);
     }
     box.append(list);
   }
@@ -336,7 +363,7 @@ function renderBallot() {
   ballotElement.replaceChildren();
   for (const [group, list] of allGroups()) {
     const block = document.createElement('details'); block.className = 'awards-block'; block.open = true;
-    const summary = document.createElement('summary'); summary.textContent = group; block.append(summary);
+    const summary = document.createElement('summary'); summary.textContent = group; summary.dataset.group = group; block.append(summary);
     const grid = document.createElement('div'); grid.className = 'awards-cats';
     for (const [id, name, kind] of list) {
       const box = document.createElement('fieldset'); box.className = 'awards-cat'; box.dataset.category = id;
@@ -399,6 +426,9 @@ function renderBallot() {
     block.append(grid); ballotElement.append(block);
   }
   updateAwardsCopy();
+  // Q24: groups already done start folded; the one with the next open category stays open
+  const blocks = [...ballotElement.querySelectorAll('.awards-block')];
+  if (blocks.some(b => !b.dataset.done)) for (const block of blocks) block.open = !block.dataset.done;
 }
 
 // AniList (optional): genres, whether a show is a sequel, and its characters, for the filters and the character
@@ -697,7 +727,11 @@ function drawShared() {
   if (!voteApi) return;
   box.replaceChildren();
   if (!shared) { box.append(chip('Lade die gemeinsame Abstimmung…', 'muted')); return; }
-  if (shared.error) { box.append(chip(failText(shared.error, 'Gemeinsame Abstimmung gerade nicht erreichbar'), 'muted')); return; }
+  if (shared.error) {
+    box.append(chip(failText(shared.error, 'Gemeinsame Abstimmung gerade nicht erreichbar'), 'muted'));
+    if (passing(shared.error)) retrySoon(box.lastElementChild, () => loadShared());
+    return;
+  }
   const voted = new Set(shared.voters || []);
   const row = document.createElement('div'); row.className = 'awards-voters';
   row.append(chip(revealed() ? 'Abgestimmt haben' : voted.size ? 'Abgestimmt' : 'Noch hat niemand abgestimmt', 'label'));
@@ -880,7 +914,7 @@ async function loadAwardsSeason(tab) {
     personSelect.replaceChildren(...people.map(name => new Option(name, name)));
     if (people.includes(wanted)) personSelect.value = wanted;
     // your own name first when your AniList login is in this browser
-    else if (ID) { await ID.ready; const mine = ID.myPeople().find(p => people.includes(p)); if (mine) personSelect.value = mine; }
+    else { if (ID) await ID.ready; const mine = ownPersonIn(people); if (mine) personSelect.value = mine; }
     if (!nominees.size || !people.length) {
       awardsStatus.textContent = 'Für diese Season ist kein Stimmzettel verfügbar.';
       return;
@@ -938,6 +972,7 @@ copyButton.onclick = async () => {
   const copiedBallot = ballot;
   try {
     await navigator.clipboard.writeText(text);
+    flashCopied(copyButton);
     if (request === seasonRequest && copiedBallot === ballot) awardsStatus.textContent = revealed() ? 'Ergebnis kopiert.' : 'Stimmzettel kopiert.';
   } catch {
     if (request !== seasonRequest || copiedBallot !== ballot) return;

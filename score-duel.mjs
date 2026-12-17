@@ -74,12 +74,12 @@ function finish() {
   $('duelRow').textContent = shareText(pairs, picks, day).split('\n')[1];
   message('Morgen gibt es zehn neue Duelle.');
   showGameReward($('duelTaler'), 'duel', { day, score: right() });
-  showNextGame($('duelNextGame'));
+  showNextGame($('duelNextGame'), shareText(pairs, picks, day), 'duel');
 }
 $('duelRetry').addEventListener('click', start);
 $('duelNext').addEventListener('click', next);
 $('duelShare').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(shareText(pairs, picks, day)); $('duelShare').textContent = 'Kopiert!'; }
+  try { await navigator.clipboard.writeText(shareText(pairs, picks, day)); flashCopied($('duelShare')); }
   catch { message('Kopieren nicht möglich.'); }
 });
 document.addEventListener('keydown', e => {

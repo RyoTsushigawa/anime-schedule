@@ -1138,3 +1138,79 @@ function askConfirm(text, okLabel = 'OK', cancel = true) {
     dlg.querySelector('[value=ok]').focus();
   });
 }
+// Q20/Q21: the person a tool page starts with: your sign-in first, else the person you use in the Plan
+// (a shared column like MaRyo stays out, it is two people)
+function ownPersonIn(people) {
+  const mine = typeof Identity !== 'undefined' ? Identity.myPeople() : [];
+  return [...mine, stash.get('ownPerson'), stash.get('soloPerson')].find(p => p && people.includes(p)) || '';
+}
+// Q42: a copy button says "Kopiert ✓" for a moment, the same on every page
+function flashCopied(button) {
+  if (!button) return;
+  clearTimeout(button.copiedTimer);
+  if (button.dataset.copyLabel === undefined) button.dataset.copyLabel = button.innerHTML;
+  button.textContent = 'Kopiert ✓';
+  button.copiedTimer = setTimeout(() => {
+    button.innerHTML = button.dataset.copyLabel;
+    delete button.dataset.copyLabel;
+  }, 1600);
+}
+// Q40: a part of a page that couldn't be reached tries once more by itself after a minute, and offers the button
+// at once ("Versuchs in einer Minute nochmal" becomes "Neuer Versuch in einer Minute")
+function retrySoon(box, load) {
+  if (!box || box.querySelector('.retry-soon')) return;
+  for (const node of box.childNodes)
+    if (node.nodeType === 3)
+      node.textContent = node.textContent.replace(
+        'Versuchs in einer Minute nochmal.',
+        'Neuer Versuch in einer Minute.'
+      );
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'pill retry-soon';
+  button.textContent = 'Nochmal versuchen';
+  const go = () => {
+    clearTimeout(timer);
+    button.remove();
+    load();
+  };
+  const timer = setTimeout(go, 60000);
+  button.onclick = go;
+  box.append(' ', button);
+}
+// Q41: the last script errors of this browser (page, time, message), for "Fehlerbericht kopieren" in the Plan's help.
+// Long token-like strings and anything after token=, code= or key= are cut out before anything is kept.
+const ERROR_LOG = 'errorLog';
+const cleanError = text =>
+  String(text || '')
+    .replace(/((?:token|code|key|secret|pin)=)[^&\s]+/gi, '$1…')
+    .replace(/[A-Za-z0-9_\-.]{32,}/g, '…')
+    .slice(0, 300);
+function logError(message) {
+  try {
+    const list = JSON.parse(localStorage.getItem(ERROR_LOG) || '[]').slice(-19);
+    list.push({
+      at: new Date().toISOString(),
+      page: location.pathname.split('/').pop() || 'index.html',
+      message: cleanError(message)
+    });
+    localStorage.setItem(ERROR_LOG, JSON.stringify(list));
+  } catch {}
+}
+if (typeof addEventListener === 'function') {
+  addEventListener(
+    'error',
+    e => e.message && logError(`${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`)
+  );
+  addEventListener('unhandledrejection', e => logError('Promise: ' + (e.reason?.message || e.reason)));
+}
+function errorReport() {
+  let list = [];
+  try {
+    list = JSON.parse(localStorage.getItem(ERROR_LOG) || '[]');
+  } catch {}
+  return [
+    `Fehlerbericht · ${new Date().toLocaleString('de-DE')} · ${navigator.userAgent}`,
+    ...(list.length ? list.map(x => `${x.at} ${x.page}: ${x.message}`) : ['Keine Fehler gespeichert.'])
+  ].join('\n');
+}

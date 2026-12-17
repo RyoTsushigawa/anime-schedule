@@ -205,11 +205,18 @@ function draw() {
   } else {
     const holdings = a.holdings || {};
     const entriesByTitle = entryPrices(holdings, a.trades || []);
-    const sorted = [...titles].sort((x, y) => Math.abs(holdings[y] || 0) - Math.abs(holdings[x] || 0) || (prices.get(y) ?? PRICE) - (prices.get(x) ?? PRICE) || x.localeCompare(y, 'de'));
+    // Q28: sorted by holding (default), price, today's change or name; "Nur meine" keeps your shows only
+    const by = $('stockSort').value;
+    const order = by === 'price' ? (x, y) => (prices.get(y) ?? PRICE) - (prices.get(x) ?? PRICE)
+      : by === 'change' ? (x, y) => change(y) - change(x)
+      : by === 'name' ? () => 0
+      : (x, y) => Math.abs(holdings[y] || 0) - Math.abs(holdings[x] || 0) || (prices.get(y) ?? PRICE) - (prices.get(x) ?? PRICE);
+    const sorted = [...titles].sort((x, y) => order(x, y) || x.localeCompare(y, 'de'));
     const q = $('stockSearch').value.trim().toLocaleLowerCase('de');
     const mine = t => holdings[t] || (a.orders || []).some(o => o.title === t);
-    const listed = q ? sorted.filter(t => t.toLocaleLowerCase('de').includes(q)) : showAll ? sorted : [...sorted.filter(mine), ...sorted.filter(t => !mine(t)).slice(0, LIST_TOP)];
-    $('stockMore').hidden = !!q || sorted.length <= LIST_TOP + sorted.filter(mine).length;
+    const onlyMine = $('stockMine').getAttribute('aria-pressed') === 'true';
+    const listed = q ? sorted.filter(t => t.toLocaleLowerCase('de').includes(q)) : onlyMine ? sorted.filter(mine) : showAll || by ? sorted.slice(0, showAll ? Infinity : LIST_TOP + sorted.filter(mine).length) : [...sorted.filter(mine), ...sorted.filter(t => !mine(t)).slice(0, LIST_TOP)];
+    $('stockMore').hidden = !!q || onlyMine || sorted.length <= LIST_TOP + sorted.filter(mine).length;
     $('stockMore').textContent = showAll ? 'Weniger zeigen' : `Alle ${sorted.length} Kurse zeigen`;
     $('stockSearch').hidden = sorted.length <= LIST_TOP;
     $('stockList').innerHTML = listed.map(title => {
@@ -312,8 +319,12 @@ $('stockList').addEventListener('click', async e => {
   const b = e.target.closest('[data-trade]');
   if (!b || !state?.open) return;
   if (b.dataset.trade === 'limit') { openOrder(title); return; }
-  const qty = Math.max(1, Math.min(50, Math.round(Number($('stockQty').value) || 1))) * (b.dataset.trade === 'sell' ? -1 : 1);
   const price = prices.get(title) ?? PRICE;
+  // Q29: Max buys what the cash allows with the fee, and sells everything held
+  const max = $('stockMax').getAttribute('aria-pressed') === 'true';
+  const most = b.dataset.trade === 'sell' ? Math.max(0, state.account?.holdings?.[title] || 0) : Math.floor(((state.account?.cash ?? CASH) - FEE) / price);
+  if (max && most < 1) { say(b.dataset.trade === 'sell' ? `Du hältst keine ${title}.` : 'Dein Bargeld reicht für keine Aktie.'); return; }
+  const qty = Math.max(1, Math.min(50, max ? most : Math.round(Number($('stockQty').value) || 1))) * (b.dataset.trade === 'sell' ? -1 : 1);
   const short = qty < 0 && (state.account?.holdings?.[title] || 0) + qty < 0;
   if (short && !(await askConfirm(`Leerverkauf: Du verkaufst ${-qty}× ${title}, die du nicht (alle) hast. Fällt der Kurs, gewinnst du; steigt er, verlierst du. Weiter?`, 'Leerverkaufen'))) return;
   row.querySelectorAll('button[data-trade]').forEach(x => { x.disabled = true; });
@@ -410,6 +421,7 @@ async function loadPerson(clear = true) {
     if (!current()) return;
     state = publicState;
     $('stockStatus').textContent = mine && !passing(err) ? 'Nicht bestätigt: ' + err.message : failText(err, 'Die Börse ist gerade nicht erreichbar');
+    if (passing(err)) retrySoon($('stockStatus'), () => loadPerson(false));
   }
   if (clear) say('');
   draw();
@@ -451,7 +463,7 @@ async function loadSeason() {
     $('stockPerson').replaceChildren(...people.map(p => new Option(p, p)));
     await Identity.ready;
     if (people.includes(wanted)) $('stockPerson').value = wanted;
-    else { const me = Identity.myPeople().find(p => people.includes(p)); if (me) $('stockPerson').value = me; }
+    else { const me = ownPersonIn(people); if (me) $('stockPerson').value = me; }
     $('stockPerson').disabled = false;
     await loadPerson();
   } catch { if (turn === request) $('stockStatus').textContent = 'Der Guckplan konnte nicht geladen werden.'; }
@@ -508,6 +520,14 @@ let wasOpen = marketOpen();
 setInterval(() => { if (marketOpen() !== wasOpen) { wasOpen = marketOpen(); draw(); } }, 30000);
 $('stockSeason').onchange = loadSeason;
 $('stockSearch').oninput = () => draw();
+try { $('stockSort').value = localStorage.getItem('boerseSort') || ''; } catch {}
+$('stockSort').onchange = () => { try { localStorage.setItem('boerseSort', $('stockSort').value); } catch {} draw(); };
+$('stockMine').onclick = () => { $('stockMine').setAttribute('aria-pressed', String($('stockMine').getAttribute('aria-pressed') !== 'true')); draw(); };
+$('stockMax').onclick = () => {
+  const on = $('stockMax').getAttribute('aria-pressed') !== 'true';
+  $('stockMax').setAttribute('aria-pressed', String(on));
+  $('stockQty').disabled = on;
+};
 $('stockMore').onclick = () => { showAll = !showAll; draw(); };
 // "Alles verkaufen": at the turn of the season, or whenever; Sammlerstücke stay
 $('stockSellAll').onclick = async () => {

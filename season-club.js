@@ -426,7 +426,7 @@ async function load(){
  }catch(error){
   clubConnected=false;clubConnectionError=passing(error)?'Versuchs in einer Minute nochmal.':error.message;drawJar();drawDraft();drawBets();
   if(error.status===401){Identity.askSignIn($('clubAccess'),()=>load());status('Nicht angemeldet: oben anmelden.');}
-  else status(failText(error,'Gruppenspiele noch nicht erreichbar')+(error.status===404?' · Der Worker muss zuerst aktualisiert werden.':''));
+  else{status(failText(error,'Gruppenspiele noch nicht erreichbar')+(error.status===404?' · Der Worker muss zuerst aktualisiert werden.':''));if(passing(error))retrySoon($('clubStatus'),()=>load());}
   $('jarSave').disabled=true;drawDraft();
  }finally{updating=false;}
 }
@@ -441,9 +441,7 @@ async function setupPeople(prefetched){
   if(!['Sort','Slot','Anime Titel','Eng Anime Titel','Startdatum','Wo','Tag','Uhrzeit'].includes(name))
    (name==='MaRyo'?['Ryo','Marvin']:[name]).forEach(p=>members.add(p));
  for(const p of [...members].sort((a,b)=>a.localeCompare(b,'de'))) $('clubPerson').add(new Option(p,p));
- const candidates=Identity.myPeople();
- let own='';try{own=localStorage.getItem('ownPerson')||'';}catch{}
-  person=candidates[0]||own;
+ person=ownPersonIn([...members]);
  if(!members.has(person))person='';
  $('clubPerson').value=person;
  renderIdentity();

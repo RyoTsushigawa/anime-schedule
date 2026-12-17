@@ -25,6 +25,9 @@ async function page(t) {
   };
   window.eval(`
     const $ = id => document.getElementById(id);
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({});

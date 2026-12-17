@@ -171,6 +171,7 @@ function wrappedShow(index) {
   for(const [i,dot] of [...$('dots').children].entries()) dot.setAttribute('aria-current',String(i===wrappedIndex));
   $('previous').disabled=wrappedIndex===0;
   $('next').disabled=wrappedIndex===wrappedCards.length-1;
+  history.replaceState(history.state,'',location.pathname+location.search+'#karte-'+(wrappedIndex+1));
 }
 function wrappedDraw(cards) {
   if(wrappedTab($('season').value)?.parts)cards=cards.map(c=>({...c,kicker:wrappedYearText(c.kicker),title:wrappedYearText(c.title),html:wrappedYearText(c.html),note:wrappedYearText(c.note)}));
@@ -180,7 +181,8 @@ function wrappedDraw(cards) {
     const b=document.createElement('button');b.className='dot';b.setAttribute('aria-label',`Karte ${i+1}: ${c.title}`);b.onclick=()=>wrappedShow(i);return b;
   }));
   $('stories').hidden=$('actions').hidden=false;
-  wrappedShow(0);
+  // Q27: #karte-5 opens that card, so a link to it can be shared
+  wrappedShow(Number(location.hash.match(/^#karte-(\d+)$/)?.[1]||1)-1);
 }
 // Börse and Awards from the votes helper (only what everyone may see: the ranking, and the ballots after "Auflösen").
 // MaRyo is one plan for two people, who trade and vote each on their own.

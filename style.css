@@ -765,3 +765,8 @@ button.icon > svg, .round > svg { display: block; }
 :is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades)[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
 .ask-dlg .ask-text { margin: 0 0 4px; white-space: pre-line; line-height: 1.45; }
 .ask-dlg textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; }
+/* Q38: the "?" list of a tool page's keys (tool-theme.js) */
+.tool-keys { display: grid; gap: 8px; margin: 0; font-size: 14px; }
+.tool-keys > div { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
+.tool-keys dt { display: flex; flex-wrap: wrap; gap: 3px; }
+.tool-keys dd { margin: 0; }
