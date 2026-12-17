@@ -233,6 +233,7 @@
     "start": "2027-01-03",
     "weekday": "so",
     "time": "15:30",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
