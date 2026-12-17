@@ -256,7 +256,8 @@ wait, and Wartung shows them as overdue (stream links after 8 days, the next sea
 The Discord bot's host (also in Germany) is the backup for trips: unless its `.env` says `GERMAN_BACKUP=off`, the bot runs
 `build-streams.mjs` itself when the site's stream data is more than 8 days old, and sends the two files through the
 delays helper (`germanData`, signed with the bot's key), which saves them only while the PC's data is over a week old
-(bot v8.13, on by default since v8.14; helper v27; `bot/README.md`).
+(bot v8.13, on by default since v8.14; helper v27; `bot/README.md`). A failed backup run switches it off until the next
+bot version and says so in the bot's restart-notice channel.
 
 **New PC (or a second one):**
 1. Install Node.js (LTS) and download this repository (`git clone` or "Download ZIP"), then `npm ci` in `tests/`.

@@ -382,8 +382,12 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 The backup German stream run (v8.13, below) now runs without a setting, so it arrives with the automatic update
 and needs no change to the `.env`. It still does nothing while the PC's data is fresh: one look at the site's
 stream data at 03:17, and the run only when that is more than 8 days old. `GERMAN_BACKUP=off` in the `.env`
-switches it off. If the VLAN allows only listed hosts, add the five under "Network isolation"; without them the
-backup run fails and logs `German backup run failed: …`, and nothing else changes.
+switches it off. If the VLAN allows only listed hosts, add the five under "Network isolation".
+
+**When it fails it switches itself off:** a failed backup run (a blocked host, the helper refusing, a broken tool)
+logs `German backup run failed: …`, stays off for this bot version (`german-run.json`) and posts that in the
+restart-notice channel (`/settings restart-notice`). The next bot version tries once more. An update that breaks the
+bot itself is rolled back by `auto-update.sh` as before, and the older version has the backup off.
 
 ## v8.13: backup for the site's German stream run (opt-in)
 
