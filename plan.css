@@ -421,8 +421,9 @@ font-size: 14px;
 .list-controls { display: inline-flex; align-items: center; min-width: 0; gap: 6px; }
 .list-controls > select { min-width: 0; max-width: min(42vw, 215px); }
 .list-controls > button { flex: none; }
+#catchupSort { flex: none; }
 /* on a phone the list picker has the row to itself: it uses the width instead of cutting the name off */
-@media (max-width: 560px) { .list-controls { display: flex; width: 100%; } .list-controls > select { flex: 1; max-width: none; } }
+@media (max-width: 560px) { .list-controls { display: flex; width: 100%; } .list-controls > select { flex: 1; max-width: none; } .list-controls > #catchupSort { flex: none; } }
 .day .row > .links > .cr { min-height: 34px; }
 @media (max-width: 920px) {
 body:not(.catchup) .controls-left { display: contents; }
@@ -860,9 +861,9 @@ body.catchup #list > .catchup-season:not([open]) .catchup-season-mark { display:
 .day h2 .day-more-btn { display: inline-grid; place-items: center; padding: 3px 10px; font-size: 15px; line-height: 1; letter-spacing: 1px; }
 .day-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 21; display: grid; gap: 2px; min-width: 250px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 10px 30px #0005; }
 .day-menu[hidden] { display: none; }
-.day h2 .day-menu > button { order: 0; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 13px; font-weight: 500; text-align: left; white-space: nowrap; justify-content: flex-start; min-width: 0; }
-.day h2 .day-menu > button::after { content: attr(aria-label); }
-.day h2 .day-menu > button:hover { background: var(--today); }
+.day h2 .day-menu > :is(button, a) { order: 0; text-decoration: none; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 13px; font-weight: 500; text-align: left; white-space: nowrap; justify-content: flex-start; min-width: 0; }
+.day h2 .day-menu > :is(button, a)::after { content: attr(aria-label); }
+.day h2 .day-menu > :is(button, a):hover { background: var(--today); }
 .day h2 .day-menu > button.on { color: var(--accent); }
 /* who is away: a short note in the heading instead of its own line */
 .day h2 .away-note { display: inline; width: auto; margin: 0; padding: 0; border: 0; color: var(--muted); font-size: 13px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -870,7 +871,7 @@ body.catchup #list > .catchup-season:not([open]) .catchup-season-mark { display:
 /* slimmer streaming buttons */
 .links > .cr { min-width: 118px; }
 .cr { min-height: 30px; padding: 5px 11px; font-size: 12.5px; }
-.day h2 .day-menu > button svg { flex: none; width: 15px; height: 15px; }
+.day h2 .day-menu > :is(button, a) svg { flex: none; width: 15px; height: 15px; }
 .day h2:has(.day-menu:not([hidden])) { z-index: 20; }
 
 /* Settings: three immediately useful controls; less-used options are discoverable

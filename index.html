@@ -184,6 +184,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 </div>
 <div class="catchup-only list-controls" role="group" aria-label="Aufhol-Liste">
 <select id="friendList" class="pill" aria-label="Aufhol-Liste auswählen"><option value="">Eigene Liste</option></select>
+<select id="catchupSort" class="pill" aria-label="Reihenfolge beim Catch-up" title="Reihenfolge beim Catch-up"><option value="oldest">Älteste</option><option value="behind">Backlog</option><option value="quick">Schnell</option><option value="next">Nächste</option><option value="az">A–Z</option></select>
 <button id="refreshCatchup" type="button" class="pill" title="Liste jetzt von AniList / MyAnimeList aktualisieren" aria-label="Liste jetzt aktualisieren"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <span id="listAge" class="list-age" hidden></span>
 </div>
@@ -651,6 +652,7 @@ Dateien der Seite ändern darf: einen Fine-grained Token für <b>anime-schedule<
 <button class="pill" data-help-topic="helpIcons">Symbole</button>
 <button class="pill" data-help-topic="helpAway">Abwesend</button>
 <button class="pill" data-help-topic="helpPauses">Pausen</button>
+<button class="pill" data-help-topic="helpKeys">Kürzel</button>
 </nav>
 <div class="help-sections">
 <section><h3>Plan wählen</h3><p><b>Solo</b> zeigt den Plan einer Person (MaRyo sind zwei Leute mit einem Plan). <b>Gruppe</b> übernimmt die Person aus Solo, und du wählst, wer noch mitschaut. Wählst du niemanden, wird nichts angezeigt. Deine Person wählst du oben rechts unter <b>Person und Konten</b>; mit <b>Person schnell wechseln</b> (Zahnrad) steht sie direkt in der Leiste. Solange du keinen Namen gewählt hast (<b>Nur ansehen</b>), siehst du den Plan der ganzen Gruppe und trägst nichts ein.</p></section>
@@ -664,13 +666,17 @@ Dateien der Seite ändern darf: einen Fine-grained Token für <b>anime-schedule<
 <section id="helpIcons" tabindex="-1"><h3>Symbole am Tag</h3><p>Rechts an jedem Tag steht, was man täglich braucht: <b>Verspätung</b>, <b>Alle gesehen</b> und bei einer Pause <b>Zeiten behalten</b> (alle bleiben auf ihrer geplanten Uhrzeit) oder <b>Pause überspringen</b> (spätere Serien rücken vor). Hinter <b>⋯</b> liegen <b>Links kopieren</b> und <b>Link melden</b>, mit Bearbeitungszugang auch <b>Bearbeiten</b>. Skippen: unter <b>Edit</b> hat jede kommende Folge ein Kästchen <b>Skip</b>; eine oder mehrere ankreuzen, gespeichert wird erst mit „Auswahl skippen“. Eine geskippte Folge holt <b>↺</b> zurück. Was sich am Plan geändert hat, steht unter <b>Mehr › Planänderungen</b>, alle Prüfungen (Plan-Check, Seriendaten, Datenstand …) unter <b>Mehr › Wartung</b>.</p></section>
 <section id="helpAway" tabindex="-1"><h3>Abwesenheiten</h3><p>Über <b>Abwesend</b> trägt jeder ein, wann er fehlt: ein Tag, ein Zeitraum oder wöchentlich, auf Wunsch erst <b>ab</b> oder nur <b>bis</b> zu einer Uhrzeit. Bleibt bei einer Serie höchstens eine Person übrig, setzt sie an dem Tag aus und die späteren rücken vor. Läuft sie trotzdem, ist der Name der fehlenden Person durchgestrichen.</p></section>
 <section id="helpPauses" tabindex="-1"><h3>Pausen und lange Folgen</h3><p><b>Pause</b> heißt: diese Woche keine Folge, <b>Recap</b>: nur eine Zusammenfassung. Der Pfeil am Tag bestimmt, ob die späteren Serien in den freien Slot vorrücken. Eine <b>lange</b> oder <b>doppelte</b> Folge braucht zwei Slots, die späteren rücken 30 Min. nach; ihre Uhrzeit ist dann farbig. <b>Schon gesehen</b>: Haben alle, die eine Serie schauen, die Folge vorher auf AniList abgehakt, wird sie übersprungen.</p></section>
-<section id="helpKeys"><h3>Tastenkürzel</h3>
+<section id="helpKeys" tabindex="-1"><h3>Tastenkürzel</h3>
 <dl class="keyboard-guide">
 <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Vorherige / nächste Woche, oder Tag, wenn nur ein Tag angezeigt wird</dd></div>
 <div><dt><kbd>T</kbd></dt><dd>Heute anzeigen</dd></div>
 <div><dt><kbd>V</kbd></dt><dd>Verspätung für heute eintragen</dd></div>
 <div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></dt><dd>Zeitplan / Catch-up / Other / Bewerten</dd></div>
 <div><dt><kbd>G</kbd></dt><dd>Solo / Gruppe</dd></div>
+<div><dt><kbd>E</kbd></dt><dd>Edit an / aus (mit Bearbeitungszugang)</dd></div>
+<div><dt><kbd>A</kbd></dt><dd>Abwesend eintragen</dd></div>
+<div><dt><kbd>P</kbd></dt><dd>Pinnwand</dd></div>
+<div><dt><kbd>S</kbd></dt><dd>Einstellungen</dd></div>
 <div><dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Nächste / vorherige Serie</dd></div>
 <div><dt><kbd>Enter</kbd></dt><dd>In der Suche: zum ersten Treffer. Bei gewählter Serie: Stream öffnen</dd></div>
 <div><dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd></dt><dd>Vorschau im Verschieben- oder Tageseditor öffnen</dd></div>
