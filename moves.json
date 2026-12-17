@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-16T17:40:14.484Z",
+ "updated": "2026-12-17T16:40:12.797Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -216,28 +216,6 @@
  ],
  "absent": [
   {
-   "day": "2026-12-15",
-   "people": [
-    "Belly"
-   ],
-   "maybe": true
-  },
-  {
-   "day": "2026-12-15",
-   "people": [
-    "Quecks",
-    "Marius"
-   ],
-   "from": "21:00"
-  },
-  {
-   "day": "2026-12-15",
-   "people": [
-    "Rei"
-   ],
-   "until": "20:00"
-  },
-  {
    "day": "2026-12-16",
    "people": [
     "Rei",
@@ -253,10 +231,17 @@
   },
   {
    "day": "2026-12-17",
-   "reason": "Mitgliederversammlung Handball",
    "people": [
     "Rei"
-   ]
+   ],
+   "reason": "Mitgliederversammlung Handball"
+  },
+  {
+   "day": "2026-12-17",
+   "people": [
+    "Terra"
+   ],
+   "until": "20:00"
   },
   {
    "day": "2026-12-19",
