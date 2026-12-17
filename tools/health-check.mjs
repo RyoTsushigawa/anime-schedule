@@ -19,13 +19,13 @@ async function runs(file) {
   return (await res.json()).workflow_runs || [];
 }
 // → [result, why]: "reach": any answer counts; "health": it must say ok
-let pcRun = null; // the votes helper's /health carries the PC run's last report
+let pcRun = null, ledgerCheck = null; // the votes helper's /health carries the PC run's last report and the restore rehearsal (V64)
 async function helper(h) {
   try {
     const res = await fetch(h.url, { headers: { Origin: ORIGIN }, signal: AbortSignal.timeout(15000) });
     if (h.how !== 'health') return ['ok'];
     const body = await res.json().catch(() => ({}));
-    if (h.id === 'helper:votes') pcRun = body.pcRun || null;
+    if (h.id === 'helper:votes') { pcRun = body.pcRun || null; ledgerCheck = body.ledgerCheck || null; }
     return res.ok && body.ok ? ['ok'] : ['error', 'antwortet mit Fehler ' + res.status];
   } catch (e) { return ['error', e?.name === 'TimeoutError' ? 'Zeitüberschreitung nach 15 s' : 'keine Verbindung']; }
 }
@@ -102,7 +102,7 @@ export async function check() {
   const helpers = await Promise.all(HealthCore.HELPERS.map(h => helper(h).then(([result, why]) => HealthCore.helperState(h, result, why))));
   const plan = HealthCore.planState(json(`chronicle/${HealthCore.nextSeasonKey(now)}.json`), now, json('trailer-watch.json'));
   const release = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/bot-latest`, { headers, signal: AbortSignal.timeout(20000) }).then(r => r.ok ? r.json() : null).catch(() => null);
-  return [...data, plan, HealthCore.pcRunState(pcRun, json('streams-de.json')?.generated, now), ...jobs, ...helpers, await malHelper(), await helperShapes(), await kvUsage(), HealthCore.botState(release, now)];
+  return [...data, plan, HealthCore.pcRunState(pcRun, json('streams-de.json')?.generated, now), ...jobs, ...helpers, await malHelper(), await helperShapes(), await kvUsage(), HealthCore.ledgerCheckState(ledgerCheck, now), HealthCore.botState(release, now)];
 }
 export function message(items) {
   const bad = items.filter(i => i.level !== 'ok');

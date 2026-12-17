@@ -17,7 +17,7 @@ const RAW = 'https://raw.githubusercontent.com/RyoTsushigawa/anime-schedule/main
 // build-streams.mjs and everything it loads, the checks and the upload; weekly-run.mjs itself takes effect on the next run
 const FROM_GITHUB = ['build-streams.mjs', 'livechart-pages.mjs', 'fallback-links.mjs', 'check-sources.mjs', 'season-window.mjs',
   'release-lag.mjs', 'sheet-backup.mjs', 'season-covers.mjs', 'title-check.mjs', 'key-check.mjs', 'publish.mjs', 'secret-scan.mjs',
-  'slim.mjs', 'tab-list.mjs', 'weekly-run.mjs'];
+  'slim.mjs', 'tab-list.mjs', 'weekly-alert.mjs', 'weekly-run.mjs'];
 // 6, not 7: a run that starts a little earlier than last week's still counts the week as due
 const FRESH_DAYS = 6;
 const stamp = () => new Date().toISOString();

@@ -209,3 +209,12 @@ test('the PC key: warned two weeks before it runs out, an error once it has', ()
   assert.match(soon.fix, /github-token\.txt/);
   assert.equal(HealthCore.pcRunState({ ...run, keyEnds: '2026-12-10T00:00:00Z' }, '2026-12-15T11:00:00Z', now).level, 'error');
 });
+
+test('V64 restore rehearsal: none yet is fine, a fresh good one is fine, a failed or stale one needs a look', () => {
+ const now = Date.parse('2026-12-20T12:00:00Z');
+ assert.equal(HealthCore.ledgerCheckState(null, now).level, 'ok');
+ assert.equal(HealthCore.ledgerCheckState({ at: '2026-12-07T21:30:00Z', day: '2026-12-06', ok: true, records: 120, differ: [] }, now).level, 'ok');
+ assert.equal(HealthCore.ledgerCheckState({ at: '2026-10-05T21:30:00Z', day: '2026-10-04', ok: true, records: 120, differ: [] }, now).level, 'warn');
+ const bad = HealthCore.ledgerCheckState({ at: '2026-12-07T21:30:00Z', day: '2026-12-06', ok: false, records: 120, differ: ['board:1'] }, now);
+ assert.deepEqual([bad.level, /board:1/.test(bad.text)], ['warn', true]);
+});

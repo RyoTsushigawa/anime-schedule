@@ -59,12 +59,16 @@ async function probe(url, options = {}, judge = res => res.ok) {
 }
 // "reach": any answer counts (those helpers have no status address; no-cors only says whether they answer)
 // the votes helper's /health also carries the PC run's last report (HealthCore.pcRunState)
-let votesPcRun = null;
+let votesPcRun = null,
+  votesLedgerCheck = null;
 const probeHelper = helper =>
   helper.how === 'health'
     ? probe(helper.url, {}, async res => {
         const body = await res.json().catch(() => ({}));
-        if (helper.id === 'helper:votes') votesPcRun = body.pcRun || null;
+        if (helper.id === 'helper:votes') {
+          votesPcRun = body.pcRun || null;
+          votesLedgerCheck = body.ledgerCheck || null;
+        }
         return res.ok && body.ok;
       })
     : probe(helper.url, { mode: 'no-cors' }, () => true);
@@ -216,6 +220,7 @@ async function checkSiteHealth() {
         HealthCore.pcRunState(votesPcRun, byFile.get('streams-de.json')?.generated, now),
         ...jobs,
         ...helpers,
+        HealthCore.ledgerCheckState(votesLedgerCheck, now),
         HealthCore.botState(release, now)
       ]
     };
