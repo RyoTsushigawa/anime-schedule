@@ -98,7 +98,11 @@ body:not(.catchup) #tabName:has(+ .week-sub) { display: none; }
 body:not(.catchup) .week-sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .weeknav { margin-left: auto; flex: none; gap: 3px; }
 .controls-left > .segmented:not(:first-child) button { padding-left: 7px; padding-right: 7px; }
-#groupButton { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#groupButton { position: relative; max-width: 132px; padding-right: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#groupButton::after { position: absolute; right: 10px; top: 50%; margin: -4px 0 0; }
+/* the pause chip (moved here by app.js) fills the empty start of the Heute/Woche row */
+.weeknav:has(> .alerts-chip) { flex: 1 1 100%; }
+.weeknav > .alerts-chip { margin-right: auto; }
 .weeknav .icon { height: 34px; width: 30px; }
 .weeknav .range { margin-left: 0; }
 body.searching .brand { display: none; }}
@@ -161,7 +165,7 @@ body.searching:has(#search:not(:placeholder-shown)) .daystrip { display: none; }
 .row.aired:not(:hover) .cr.other:not(:focus-visible) { border-color: transparent; }
 .row.aired:not(:hover) .cr:not(:focus-visible) .svc-icon { background: currentColor; }
 .drop-space { flex: none; width: 52px; }
-body.score .weeknav, body.score .week-only, body.score .catchup-only, body.score #soloPerson, body.score .picker { display: none; }
+body.pace .weeknav > .alerts-chip, body.score .weeknav, body.score .week-only, body.score .catchup-only, body.score #soloPerson, body.score .picker { display: none; }
 .links > .plan-score { flex: none; min-width: 36px; height: 36px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: 8px; color: var(--muted); font-size: 13px; font-weight: 700; }
 .links > .plan-score.scored { color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .rate-view { margin: 0 0 13px; padding: 4px 15px 10px; white-space: normal; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
@@ -327,6 +331,11 @@ border-radius: 8px;
 .daystrip button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .daystrip b { font-size: 14px; }
 .daystrip .late::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--late); }
+/* a past day or today with an episode still to tick (tick() in app.js); next to the delay dot when both */
+.daystrip .open::before { content: ''; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent); }
+.daystrip .picked.open::before { background: currentColor; }
+.daystrip .late.open::before { margin-left: -6.5px; }
+.daystrip .late.open::after { margin-left: 1.5px; }
 @media (max-width: 560px) {
 .daystrip button { flex-direction: column; gap: 0; min-height: 44px; line-height: 1.15; }
 .daystrip button span { font-size: 11px; }
@@ -1241,13 +1250,14 @@ header .header-primary { gap: inherit; }
 /* the person in the account menu: always there (also in Gruppe and Catch-up), full width */
 #personSlot #soloPerson { display: block !important; width: 100%; max-width: none; }
 #accountMenu .person-home { padding-bottom: 6px; }
-/* U: Anzeigen as pairs of equal chips (two per row, related ones side by side): on = filled */
-#settingsMenu .settings-options { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 2px 0 4px; }
-#settingsMenu .settings-options .toggle { min-width: 0; min-height: 0; padding: 5px 4px; border: 1px solid var(--line); border-radius: 99px; font-size: 11.5px; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-#settingsMenu .settings-options .toggle:has(input:checked) { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-#settingsMenu .settings-options .toggle:has(input:checked):hover { background: var(--accent); }
-#settingsMenu .settings-options .pill { grid-column: 1 / -1; justify-self: start; margin: 0; }
-@media (pointer: coarse) { #settingsMenu .settings-options .toggle { min-height: 36px; } }
+/* Anzeigen: on/off rows with a small switch on the right (Visual language: menus and switches) */
+#settingsMenu .settings-options { display: grid; gap: 0; padding: 2px 0 4px; }
+#settingsMenu .settings-options .toggle { justify-content: space-between; gap: 12px; width: 100%; min-width: 0; min-height: 0; padding: 7px 8px; border: 0; border-radius: 8px; font-size: 13px; text-align: left; cursor: pointer; }
+#settingsMenu .settings-options .toggle::after { content: ''; flex: none; width: 30px; height: 18px; border-radius: 99px; background: radial-gradient(circle at 9px 50%, var(--muted) 6px, transparent 6.5px), var(--line); }
+#settingsMenu .settings-options .toggle:has(input:checked)::after { background: radial-gradient(circle at 21px 50%, var(--accent-text) 6px, transparent 6.5px), var(--accent); }
+#settingsMenu .settings-options .pill { justify-self: start; margin: 4px 0 0; }
+@media (pointer: coarse) { #settingsMenu .settings-options .toggle { min-height: 40px; } }
+#settingsMenu .menu-sublabel { color: var(--muted); font-size: 11px; padding: 6px 6px 3px; }
 /* Keep the top navigation stable across edit and view changes.
    Continue the existing icon-first design without widening Spiele or Mehr. */
 header .header-primary { flex: 0 0 auto; }
@@ -1311,7 +1321,7 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
  .bulk-skip-options [data-bulk-cancel]::before { content: '✕'; font-size: 14px; }
  #settingsMenu { width: calc(100vw - 24px); }
  body:not(.no-move) .row:has(> .move):has(> :is(.bulk-unskip, .bulk-skip-pick)) > .links > .cr { font-size: 0; gap: 0; padding-inline: 10px; grid-template-columns: auto; }
- #settingsMenu .settings-options .toggle { font-size: 12px; padding-inline: 6px; }}
+ }
 @media (max-width: 400px) {
  .row > .links > .cr { padding-inline: 8px; column-gap: 5px; }
  .row:has(> .ep-stepper) > .links > .cr { font-size: 0; column-gap: 0; padding-inline: 10px; }}
@@ -1368,7 +1378,6 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 /* the open search bar holds everything about search, also clearing the recent searches */
 .search-history-clear { display: none; flex: none; color: var(--muted); }
 .search.open .search-history-clear:not([hidden]) { display: inline-grid; place-items: center; }
-#settingsMenu .settings-options .toggle:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; }
 .season-end { margin: -2px 0 12px; color: var(--muted); font-size: 13px; }
 .season-end a { color: var(--text); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); text-underline-offset: 3px; }
 .season-end a:hover { color: var(--accent); }

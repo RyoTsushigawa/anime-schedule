@@ -1895,7 +1895,7 @@ $('list').addEventListener('click', e => {
   others.hidden = !others.hidden;
   more.setAttribute('aria-expanded', String(!others.hidden));
 });
-$('list').addEventListener('click', e => {
+document.addEventListener('click', e => {
   const chip = e.target.closest('#airingWarnings');
   if (!chip) return;
   alertsOpen = !alertsOpen;
@@ -2039,6 +2039,11 @@ function tick() {
 // the browser tab (and the installed app's badge) shows tonight: "(3) 19:00 The World's Stro… · Plan"
 function tabTitle(nextSlot) {
   const open = document.querySelectorAll('.day.is-today .row .watch:not(.done, .ghost)').length;
+  for (const b of document.querySelectorAll('.daystrip [data-jump]:is(.past, .today)'))
+    b.classList.toggle(
+      'open',
+      !!document.querySelector(`.day[data-date="${b.dataset.jump}"] .row .watch:not(.done, .ghost)`)
+    );
   const row = nextSlot && (nextSlot.matches('.row') ? nextSlot : nextSlot.querySelector('.row[data-fade-at]'));
   const time = row?.querySelector('.time')?.firstChild?.textContent.trim();
   const name = row?.querySelector('.title')?.textContent.trim() || '';
@@ -3435,6 +3440,10 @@ function render(
   html = notesHtml(['week:' + lastWeek.getTime(), 'week:' + start.getTime(), 'weekPreview:' + start.getTime()]) + html;
   document.body.style.removeProperty('--time-width');
   updateWeekMarkup(html, keepDays);
+  // phone: the pause chip goes into the Heute/Woche row instead of a row of its own
+  document.querySelector('.weeknav > #airingWarnings')?.remove();
+  if ($('airingWarnings') && matchMedia('(max-width: 560px)').matches)
+    document.querySelector('.weeknav').prepend($('airingWarnings'));
   drawStartingSoon(start);
   drawPlanOffer();
   tick();
