@@ -1219,6 +1219,11 @@ async function storeAway(next, days, done) {
   return true;
 }
 $('awayButton').onclick = () => openAway();
+// Q19: the installed app's "Abwesend" shortcut
+if (location.hash === '#abwesend') {
+  history.replaceState(null, '', location.pathname + location.search);
+  openAway();
+}
 // U39: the "Abwesend" tag on a set-out show opens why
 $('list').addEventListener('click', e => {
   const tag = e.target.closest('[data-away-why]');

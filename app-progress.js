@@ -403,7 +403,27 @@ async function changeNow(mediaId, vars) {
     syncSavingButtons();
   }
 }
+// Q15: a ✓ in one Plan tab shows in the others of this browser too (no network, same account only)
+const listChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('plan-list') : null;
+let listChannelRedraw = 0;
+if (listChannel)
+  listChannel.onmessage = ({ data }) => {
+    if (!auth || data?.account !== `${auth.provider}:${auth.name}`) return;
+    if (data.progress != null) myProgress.set(data.mediaId, data.progress);
+    if (data.entry) knownEntries.set(data.mediaId, data.entry);
+    if (auth.provider === 'mal') MAL.invalidate(auth);
+    if (data.statusChanged) planShowsCache.time = 0;
+    clearTimeout(listChannelRedraw);
+    listChannelRedraw = setTimeout(() => safeLoad(true), 300);
+  };
 function listChanged(mediaId, progress, statusChanged) {
+  listChannel?.postMessage({
+    account: `${auth?.provider}:${auth?.name}`,
+    mediaId,
+    progress,
+    statusChanged,
+    entry: knownEntries.get(mediaId)
+  });
   if (auth?.provider === 'mal') {
     MAL.invalidate(auth);
     planShowsCache.time = 0;
@@ -1328,6 +1348,12 @@ $('scoreDlg').addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'scoreValue') {
     e.preventDefault();
     $('scoreSave').click();
+  }
+  // Q6: with score buttons (10, 5 or 3 steps) a digit picks one, 0 stands for 10
+  const pick = /^\d$/.test(e.key) && $('scoreInput').querySelector(`[data-score="${e.key === '0' ? 10 : e.key}"]`);
+  if (pick && !e.target.closest('input, textarea')) {
+    e.preventDefault();
+    pick.click();
   }
 });
 $('scoreClear').onclick = () => saveScore(0);

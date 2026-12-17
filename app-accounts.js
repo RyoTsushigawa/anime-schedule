@@ -526,6 +526,7 @@ function setChoice(name, value) {
   choices[name] = value;
   for (const b of document.querySelectorAll(`[data-set="${name}"]`))
     b.setAttribute('aria-pressed', b.dataset.value === value);
+  if (name === 'sort') $('catchupSort').value = value;
   stash.set(name, value);
   if (name === 'accent') applyAccent();
   // N85 Lesbarkeit: text size and contrast, also read by tool-theme.js on the other pages
@@ -564,6 +565,19 @@ for (const b of document.querySelectorAll('[data-set]'))
     if (b.dataset.set === 'time') redraw();
     else if (!['accent', 'density', 'textsize', 'contrast'].includes(b.dataset.set)) load(true);
   };
+// Q3: the same choice right in the Catch-up bar
+$('catchupSort').onchange = () => {
+  setChoice('sort', $('catchupSort').value);
+  load(true);
+};
+// Q14: a setting changed in another tab of the Plan applies here too, without reloading
+addEventListener('storage', e => {
+  if (e.key === 'theme' && e.newValue) setTheme(e.newValue);
+  if (!(e.key in choices) || !CHOICE_OK[e.key](e.newValue) || choices[e.key] === e.newValue) return;
+  setChoice(e.key, e.newValue);
+  if (e.key === 'time') redraw();
+  else if (e.key === 'sort') load(true);
+});
 for (const [id, cls] of [
   ['dropButtons', 'no-drop'],
   ['moveButtons', 'no-move']
@@ -581,6 +595,17 @@ for (const [id, cls] of [
     }
   };
 }
+// Q16: Edit turns itself off after 10 minutes without anything done, so a tab left open can't be dragged by surprise
+let editTouched = 0;
+for (const type of ['pointerdown', 'keydown', 'dragstart'])
+  addEventListener(type, () => (editTouched = Date.now()), true);
+setInterval(() => {
+  if (!$('moveButtons').checked || Date.now() - editTouched < 600000) return;
+  if (document.querySelector('dialog[open], .move-dragging')) return;
+  $('moveButtons').checked = false;
+  $('moveButtons').dispatchEvent(new Event('change'));
+  notice('Edit nach 10 Minuten ohne Änderung ausgeschaltet.');
+}, 60000);
 // Settings export/import: only display choices travel, never logins, the GitHub key or cached data.
 const EXPORTED_SETTINGS = [
   'theme',

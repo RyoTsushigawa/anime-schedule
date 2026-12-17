@@ -1978,6 +1978,10 @@ document.addEventListener('keydown', event => {
       }
       todayButton()?.click();
     };
+  else if (key === 'e' && !$('editSchedule').hidden && view === 'week') action = () => $('editSchedule').click();
+  else if (key === 'a') action = () => $('awayButton').click();
+  else if (key === 'p' && !$('boardButton').hidden) action = () => $('boardButton').click();
+  else if (key === 's') action = () => $('settingsButton').click();
   else if (['1', '2', '3', '4'].includes(key))
     action = () => $({ 1: 'viewWeek', 2: 'viewCatchup', 3: 'viewPace', 4: 'viewScore' }[key]).click();
   if (!action) return;
