@@ -121,16 +121,23 @@ $('list').addEventListener('click', event => {
   updateCatchupCount();
 });
 
-// The Plan Catch-up reads: this season's, and in its first three weeks also last season's shows that are not in it
-// (their last episodes are still watched then, like in the week view, which shows both plans)
+// The Plan Catch-up reads: this season's, and from last season's plan each show that is not in it but still has
+// episodes in the old season's last week or after it (a late finale, a show running on): those keep their old slot
 async function catchupPlan(at = watchEvening()) {
   const tab = tabFor(tabs, at),
     plan = await sheetFor(tab);
   const before = tabs[tabs.indexOf(tab) + 1];
-  if (!plan?.shows || !before || at - tab.start > 21 * 86400000) return plan;
-  const old = await sheetFor(before).catch(() => null);
+  if (!plan?.shows || !before) return plan;
+  await streamsReady;
+  const from = (tab.start - 7 * 86400000) / 1000;
+  const late = Object.values(streamsDe?.status || {}).filter(status =>
+    [...(status.airings || []), ...(status.next ? [status.next] : [])].some(airing => airing.at >= from)
+  );
+  const old = late.length ? await sheetFor(before).catch(() => null) : null;
   const kept = (old?.shows || []).filter(
-    s => !plan.shows.some(n => titleMatches([n.romaji, n.english], [s.romaji, s.english]))
+    s =>
+      late.some(status => titleMatches([s.romaji, s.english], status.titles || [])) &&
+      !plan.shows.some(n => titleMatches([n.romaji, n.english], [s.romaji, s.english]))
   );
   return kept.length ? { ...plan, shows: [...plan.shows, ...kept] } : plan;
 }
