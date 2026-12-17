@@ -3,13 +3,8 @@
  "id": "1583031013263544462",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454380063260714>\n\nHeute stehen an:\n\n19:30 Reincarnated as a Sword (Finale)\n20:00 Ramparts of Ice\n20:30 FX Fighter Kurumi-chan (Finale)\n\nPasst?\n\nAbwesend: Rei (Mitgliederversammlung Handball), Terra (da ab 20:00)\n\nFällt aus:\nMagical Girl Raising Project – Skip",
+ "text": "<@&1093454380063260714>\n\nHeute stehen an:\n\n20:00 Ramparts of Ice\n20:30 FX Fighter Kurumi-chan (Finale)\n21:30 Reincarnated as a Sword (Finale)\n\nPasst?\n\nAbwesend: Rei (Mitgliederversammlung Handball), Terra (da ab 20:00)\n\nFällt aus:\nMagical Girl Raising Project – Skip",
  "shows": [
-  {
-   "time": "19:30",
-   "planned": "19:30",
-   "name": "Reincarnated as a Sword"
-  },
   {
    "time": "20:00",
    "planned": "20:00",
@@ -19,7 +14,12 @@
    "time": "20:30",
    "planned": "20:30",
    "name": "FX Fighter Kurumi-chan"
+  },
+  {
+   "time": "21:30",
+   "planned": "21:30",
+   "name": "Reincarnated as a Sword"
   }
  ],
- "edited": "2026-12-17T17:07:36.490Z"
+ "edited": "2026-12-17T17:08:01.205Z"
 }
