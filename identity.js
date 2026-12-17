@@ -65,7 +65,7 @@ const Identity = (() => {
       if (!res.ok || !data.token) throw new Error(data.error || 'HTTP ' + res.status);
       stash.set('discordLogin', JSON.stringify({ token: data.token, person: data.person, name: data.name, expires: data.expires }));
       location.replace(String(saved.back || '').startsWith(location.origin) ? saved.back : location.href);
-    } catch (e) { alert('Discord-Anmeldung fehlgeschlagen: ' + e.message); }
+    } catch (e) { askConfirm('Discord-Anmeldung fehlgeschlagen: ' + e.message, 'OK', false); }
   })();
   // where to connect a list: on the Plan its own account menu (closing the dialog in the way), elsewhere the Plan
   const connectLink = (planText, otherText) => {
@@ -130,7 +130,7 @@ const Identity = (() => {
     if (key) {
       const reset = Object.assign(document.createElement('button'), { type: 'button', className: 'pill', textContent: 'PIN zurücksetzen' });
       reset.onclick = async () => {
-        if (!confirm(`Die PIN von ${person} zurücksetzen? Die nächste PIN legt ${person} dann neu fest.`)) return;
+        if (!(await askConfirm(`Die PIN von ${person} zurücksetzen? Die nächste PIN legt ${person} dann neu fest.`, 'Zurücksetzen'))) return;
         try {
           const api = (await config()).previewVotesUrl.replace(/\/$/, '');
           const res = await fetch(api + '/identity/pin-reset', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Owner-Key': key }, body: JSON.stringify({ person }) });

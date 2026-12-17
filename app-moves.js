@@ -733,7 +733,7 @@ async function saveMovesNow(next, changeDelays, reasons, absentNext, start) {
     if (attempt) await new Promise(r => setTimeout(r, 800 * attempt));
     const current = await fetch(MOVES_API + '?ref=main&_=' + Date.now(), { headers, cache: 'no-store' });
     if (absentNext && !current.ok)
-      throw new Error('Der aktuelle Kalender konnte nicht geladen werden. Bitte erneut versuchen.');
+      throw new Error('Der aktuelle Kalender konnte nicht geladen werden. Bitte nochmal versuchen.');
     let meta = current.ok ? await current.json() : null;
     let remote = {};
     try {

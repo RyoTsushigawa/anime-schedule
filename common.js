@@ -1117,3 +1117,24 @@ globalThis.document?.addEventListener?.(
   },
   true
 );
+// A yes/no question in the site's own dialog (light/dark, accent, main action first) instead of the browser's
+// confirm() (cancel false: a plain notice with one button, like alert()): resolves true when the main action is pressed, false for Abbrechen, Esc or a click beside it.
+function askConfirm(text, okLabel = 'OK', cancel = true) {
+  if (typeof document === 'undefined' || typeof HTMLDialogElement?.prototype.showModal !== 'function')
+    return Promise.resolve(confirm(text));
+  const dlg = document.createElement('dialog');
+  dlg.className = 'dlg ask-dlg';
+  dlg.innerHTML =
+    '<form method="dialog"><p class="ask-text"></p><div class="dlg-row dlg-foot"><button value="ok" class="pill primary"></button><button value="cancel" class="pill">Abbrechen</button></div></form>';
+  dlg.querySelector('.ask-text').textContent = text;
+  dlg.querySelector('[value=ok]').textContent = okLabel;
+  if (!cancel) dlg.querySelector('[value=cancel]').remove();
+  document.body.append(dlg);
+  return new Promise(resolve => {
+    dlg.addEventListener('click', e => e.target === dlg && dlg.close('cancel'));
+    dlg.addEventListener('close', () => (resolve(dlg.returnValue === 'ok'), dlg.remove()), { once: true });
+    dlg.returnValue = 'cancel';
+    dlg.showModal();
+    dlg.querySelector('[value=ok]').focus();
+  });
+}

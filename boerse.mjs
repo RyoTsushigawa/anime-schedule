@@ -95,6 +95,11 @@ function drawBets() {
   $('stockBetNote').textContent = clubOpen
     ? `Season-Wetten für ${clubOpen.name} gibt es im Season Club, bis ${day(betWindow(clubOpen.name).close - 1).replace(/\.$/, '')}. Der Einsatz kommt von deinem Börsen-Konto.`
     : 'Season-Wetten werden in der ersten Woche jeder Season im Season Club abgegeben.';
+  // without own bets the box is just a pointer to the Season Club: one line
+  const compact = !myBets.length;
+  $('stockBetBox').classList.toggle('compact', compact);
+  $('stockBetNote').hidden = compact;
+  if (compact) $('stockBetBadge').textContent = [$('stockBetNote').textContent, $('stockBetBadge').textContent].filter(Boolean).join(' · ');
 
   // My bets list
   $('stockMyBetsBox').hidden = !myBets.length;
@@ -134,7 +139,7 @@ function payoutHtml(p) {
   if (p.kind === 'awards') return `Awards-Bonus: ${p.hits} Treffer mit deinen 12 Punkten <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'quiz') return `Anime-Quiz: ${p.score} von 5 richtig <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'cover') return `Cover-Rätsel: ${p.score} von 5 richtig <b class="up">+${taler(p.amount)}</b>`;
-  if (p.kind === 'wordle') return `Daily Wordle (${p.level === 'extreme' ? 'Extrem' : p.level === 'hard' ? 'Schwer' : 'Normal'}) <b class="up">+${taler(p.amount)}</b>`;
+  if (p.kind === 'wordle') return `Titel-Rätsel (${p.level === 'extreme' ? 'Extrem' : p.level === 'hard' ? 'Schwer' : 'Normal'}) <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'duel') return `Score-Duell: ${p.score} von 10 richtig <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'synopsis') return `Inhalts-Rätsel (${p.tries === 1 ? '1. Versuch' : `${p.tries || '?'} Versuche`}) <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'vote') return `Season Preview: ${p.count || 1} ${p.count > 1 ? 'neue Stimmen' : 'neue Stimme'} <b class="up">+${taler(p.amount)}</b>`;
@@ -214,7 +219,7 @@ function draw() {
       const gainPct = entryP > 0 ? Math.round(gain / (entryP * Math.abs(have)) * 1000) / 10 : null;
       const meta = [s.ratings ? `${s.ratings} ${s.ratings === 1 ? 'Bewertung' : 'Bewertungen'}` : '', s.drops ? `<b class="down">${s.drops}× gedroppt</b>` : ''].filter(Boolean).join(' · ');
       return `<div class="boerse-row${have ? ' owned' : ''}${have < 0 ? ' short' : ''}" data-title="${esc(title)}">
-        <button type="button" class="boerse-title" data-chart>${esc(title)}${meta || halt ? `<small>${meta}${halt ? (meta ? ' · ' : '') + '<b class="down">ausgesetzt</b>' : ''}</small>` : ''}</button>
+        <button type="button" class="boerse-title" data-chart title="${esc(title)}"><span class="boerse-name">${esc(title)}</span>${meta || halt ? `<small>${meta}${halt ? (meta ? ' · ' : '') + '<b class="down">ausgesetzt</b>' : ''}</small>` : ''}</button>
         <span class="boerse-spark" data-chart>${chart(s.closes || [PRICE], { width: 90, height: 28, spark: true })}</span>
         <span class="boerse-price">${taler(price)}<small class="${cls(ch)}">${pct(Math.round(ch * 10) / 10)}</small>${entryP != null ? `<small class="boerse-entry" title="Durchschnittlicher Einstiegskurs je Aktie, ohne Gebühren">Ø ${have < 0 ? 'Short' : 'Kauf'} ${taler(entryP)}</small><small class="boerse-position-change ${cls(gain)}" title="Wertentwicklung deiner Position, ohne Gebühren">${gain > 0 ? '+' : ''}${taler(gain)} Taler${gainPct == null ? '' : ` · ${pct(gainPct)}`}</small>` : ''}</span>
         <span class="boerse-have">${have > 0 && state?.open ? `<button type="button" class="boerse-keep" data-keep aria-pressed="${collect.has(title)}" title="${collect.has(title) ? 'Sammlerstück: bleibt am Season-Ende als Andenken (Klick: wieder normal)' : 'Als Sammlerstück behalten: am Season-Ende nicht zurückgekauft, sondern auf deinem Profil'}">${collect.has(title) ? '♥' : '♡'}</button>` : ''}${have ? `<b title="${have < 0 ? 'Leerverkauf' : 'Deine Aktien'}">${have}</b>` : ''}${open ? `<button type="button" class="pill" data-trade="buy"${halt ? ' disabled' : ''}>Kaufen</button><button type="button" class="pill" data-trade="sell"${halt && have <= 0 ? ' disabled' : ''} title="${have > 0 ? 'Verkaufen' : 'Leerverkauf: auf fallenden Kurs setzen'}">Verkaufen</button>` : ''}${ordering ? `<button type="button" class="pill" data-trade="limit" title="Kaufen oder verkaufen, sobald ein Schlusskurs dein Limit erreicht">Limit</button>` : ''}</span>
@@ -310,7 +315,7 @@ $('stockList').addEventListener('click', async e => {
   const qty = Math.max(1, Math.min(50, Math.round(Number($('stockQty').value) || 1))) * (b.dataset.trade === 'sell' ? -1 : 1);
   const price = prices.get(title) ?? PRICE;
   const short = qty < 0 && (state.account?.holdings?.[title] || 0) + qty < 0;
-  if (short && !confirm(`Leerverkauf: Du verkaufst ${-qty}× ${title}, die du nicht (alle) hast. Fällt der Kurs, gewinnst du; steigt er, verlierst du. Weiter?`)) return;
+  if (short && !(await askConfirm(`Leerverkauf: Du verkaufst ${-qty}× ${title}, die du nicht (alle) hast. Fällt der Kurs, gewinnst du; steigt er, verlierst du. Weiter?`, 'Leerverkaufen'))) return;
   row.querySelectorAll('button[data-trade]').forEach(x => { x.disabled = true; });
   say('Order wird ausgeführt …', true);
   const turn = request, personTurn = personRequest;
@@ -508,7 +513,7 @@ $('stockMore').onclick = () => { showAll = !showAll; draw(); };
 $('stockSellAll').onclick = async () => {
   const keep = state?.account?.collect || [];
   const list = Object.entries(state?.account?.holdings || {}).filter(([t, c]) => c > 0 && !keep.includes(t));
-  if (!list.length || !confirm(`Alle ${list.length} Serien zum heutigen Schlusskurs verkaufen (${list.length} Taler Gebühr)?${keep.length ? ` Deine Sammlerstücke (${keep.length}) bleiben.` : ''}`)) return;
+  if (!list.length || !(await askConfirm(`Alle ${list.length} Serien zum heutigen Schlusskurs verkaufen (${list.length} Taler Gebühr)?${keep.length ? ` Deine Sammlerstücke (${keep.length}) bleiben.` : ''}`, 'Alles verkaufen'))) return;
   $('stockSellAll').disabled = true;
   try {
     const r = await call('/stocks/sell-all', { season: seasonName(), person: $('stockPerson').value }, $('stockPerson').value);

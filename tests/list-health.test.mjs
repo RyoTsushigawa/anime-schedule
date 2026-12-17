@@ -62,6 +62,7 @@ test('Nicht in deinem Guckplan: a show on the list as watching although the Guck
       return fetch0(url, options);
     };
     p.window.confirm = () => true;
+    p.window.askConfirm = async () => true;
     const list = p.$('healthList');
     list.innerHTML = '<ul><li data-stray="501" data-media="11"><a><b>Welsh EN</b></a><span class="repair-actions"><button type="button" data-stray-remove>x</button></span></li></ul>';
     await p.click(list.querySelector('[data-stray-remove]'), 200);

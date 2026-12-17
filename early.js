@@ -24,7 +24,7 @@ const put = () => {
 const note = document.createElement('div');
 note.className = 'crash-note';
 note.setAttribute('role', 'alert');
-note.innerHTML = '<span>Hier ist etwas schiefgelaufen.</span><button type="button" class="crash-reload">Neuladen</button><button type="button" class="crash-close" aria-label="Schließen" title="Schließen">✕</button>';
+note.innerHTML = '<span>Hier ist etwas schiefgelaufen.</span><button type="button" class="crash-reload">Neu laden</button><button type="button" class="crash-close" aria-label="Schließen" title="Schließen">✕</button>';
 note.querySelector('.crash-reload').addEventListener('click', () => location.reload());
 note.querySelector('.crash-close').addEventListener('click', () => note.remove());
 document.body.append(note);

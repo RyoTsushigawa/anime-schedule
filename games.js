@@ -179,7 +179,7 @@ function drawToday() {
   const duelRight = duelPicks ? duel.pairs.filter((p, i) => Math.max(p[0].score, p[1].score) === p.find(x => x.id === duel.picks[i])?.score).length : 0;
   const wordle = levels.map(([level,label]) => {
     const title = daily(level);
-    const status = !title ? 'Offen' : !title.done ? `${title.guesses.length}/${TRIES} Versuche`
+    const status = !title ? 'Noch offen' : !title.done ? `${title.guesses.length}/${TRIES} Versuche`
       : title.won ? `Gelöst · ${title.guesses.length}/${TRIES}` : 'Nicht gelöst';
     const reward = rewardStatus('wordle',{day:today,mode:'daily',level,won:title?.won});
     return `<a class="pill" href="?daily=${level}#board"><b>${label}</b><span>${status}</span>${reward ? `<small>${reward}</small>` : ''}</a>`;
@@ -206,7 +206,7 @@ function drawToday() {
   // each card says in a few words what the game is, then today's state
   const card = (href, name, about, [state, text], extra = '') => `<a class="games-card ${state}" href="${href}"><b>${name}</b><em>${about}</em><span>${text}</span>${extra}</a>`;
   $('gamesToday').innerHTML = `<div class="games-today-head"><b>Heute</b><span>${played} von 5 gespielt</span>${continueAction}</div><div class="games-cards">`
-    + `<div class="games-card${wordleDone ? ' won' : ''}"><b>Daily Wordle</b><div class="wordle-today">${wordle}</div></div>`
+    + `<div class="games-card${wordleDone ? ' won' : ''}"><b>Titel-Rätsel</b><div class="wordle-today">${wordle}</div></div>`
     + card('cover-game.html', 'Cover-Rätsel', 'Den Anime am Cover erkennen', c, coverReward ? `<small>${coverReward}</small>` : '') + card('synopsis.html', 'Inhalts-Rätsel', 'Den Anime an der Handlung erkennen', y, synReward ? `<small>${synReward}</small>` : '')
     + card('trivia.html', 'Anime-Quiz', 'Fünf Fragen zu eurem Guckplan', q, quizReward ? `<small>${quizReward}</small>` : '')
     + card('score-duel.html', 'Score-Duell', 'Welcher Anime ist besser bewertet?', d, duelReward ? `<small>${duelReward}</small>` : '') + '</div>';
@@ -275,7 +275,7 @@ async function start() {
     state.hints = Math.max(0,Math.min(maxHints(level),Number(state.hints)||0));
     $('gameNumber').textContent=(level==='hard'?'Schwer · ':level==='extreme'?'Extrem · ':'')+
       (mode==='daily'?'Titel-Rätsel #':'Endlos #')+puzzle.number;
-    $('gameHint').textContent=puzzle.word.length+' Buchstaben · '+allowed.size+' gültige Wörter';
+    $('gameHint').textContent=puzzle.word.length+' Buchstaben';
     draw();
     refreshHardHints();
     drawTitlePick();
@@ -325,9 +325,10 @@ $('gameHintButton').onclick=()=>{
   save(currentKey()+':'+puzzle.id,state);
   refreshHardHints();
 };
-$('gameSolve').onclick=()=>{
+$('gameSolve').onclick=async()=>{
   if(!puzzle||!state||state.done||puzzle.level!=='extreme')return;
-  if(!confirm('Auflösen? Du siehst Wort und Anime, die Runde zählt als nicht gelöst.'))return;
+  if(!(await askConfirm('Auflösen? Du siehst Wort und Anime, die Runde zählt als nicht gelöst.','Auflösen')))return;
+  if(state.done)return;
   state.gaveUp=true;state.done=true;state.won=false;typing='';
   save(currentKey()+':'+puzzle.id,state);draw();refreshHardHints();drawTitlePick();
   if(puzzle.mode==='endless')rememberAnswer(puzzle.word);

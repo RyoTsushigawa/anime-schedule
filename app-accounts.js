@@ -395,7 +395,9 @@ function updateConnect() {
       discord
         ? item(
             'Discord',
-            () => confirm(`Von Discord (${discord.name}) abmelden?`) && (Identity.discordSignOut(), updateConnect()),
+            async () =>
+              (await askConfirm(`Von Discord (${discord.name}) abmelden?`, 'Abmelden')) &&
+              (Identity.discordSignOut(), updateConnect()),
             {
               label: `Mit Discord als ${discord.person} angemeldet (${discord.name}); klicken zum Abmelden`
             }
@@ -672,8 +674,13 @@ const DISPLAY_SETTINGS = [
   'notListedOpen',
   'personalShows'
 ];
-$('settingsReset').onclick = () => {
-  if (!confirm('Anzeige auf den Anfang zurücksetzen? Konten, Fortschritt, Personen und Planänderungen bleiben.'))
+$('settingsReset').onclick = async () => {
+  if (
+    !(await askConfirm(
+      'Anzeige auf den Anfang zurücksetzen? Konten, Fortschritt, Personen und Planänderungen bleiben.',
+      'Zurücksetzen'
+    ))
+  )
     return;
   for (const key of DISPLAY_SETTINGS) stash.drop(key);
   location.reload();

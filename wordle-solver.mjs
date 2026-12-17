@@ -14,7 +14,7 @@ async function authenticate(){
   const config=await fetch('config.json',{cache:'no-cache'}).then(r=>r.json());api=String(config.previewVotesUrl||'https://anime-season-preview-votes.shigeruhagano.workers.dev').replace(/\/$/,'');
   if(new URL(api).origin!=='https://anime-season-preview-votes.shigeruhagano.workers.dev')throw Error('Der private Zugang ist nicht eingerichtet.');
   await request('/wordle-solver/access');$('solverAccess').hidden=true;$('solverApp').hidden=false;if(!rows.length)addRow();
- }catch(e){lock(e.name==='TimeoutError'?'Die Zugangsprüfung dauert zu lange. Bitte erneut versuchen.':e.message);}finally{$('solverRetry').disabled=false;}
+ }catch(e){lock(e.name==='TimeoutError'?'Die Zugangsprüfung dauert zu lange. Bitte nochmal versuchen.':e.message);}finally{$('solverRetry').disabled=false;}
 }
 function changed(){version++;$('solverResults').replaceChildren();$('solverStatus').textContent='';}
 function updateTiles(row){
@@ -29,8 +29,8 @@ function addRow(){
  input.addEventListener('input',()=>{const value=input.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,length);for(let i=0;i<length;i++)if(value[i]!==row.word[i])row.marks[i]='miss';row.word=value;input.value=value;changed();updateTiles(row);});
  box.append(head,tiles);$('solverRows').append(box);rows.push(row);updateTiles(row);$('solverAdd').disabled=rows.length>=12;
 }
-function reset(){if(rows.some(r=>r.word)&&!confirm('Alle eingegebenen Versuche leeren?'))return false;rows=[];$('solverRows').replaceChildren();addRow();return true;}
-let length='5';$('solverLength').onchange=()=>{if(reset())length=$('solverLength').value;else $('solverLength').value=length;};
+async function reset(){if(rows.some(r=>r.word)&&!(await askConfirm('Alle eingegebenen Versuche leeren?','Leeren')))return false;rows=[];$('solverRows').replaceChildren();addRow();return true;}
+let length='5';$('solverLength').onchange=async()=>{if(await reset())length=$('solverLength').value;else $('solverLength').value=length;};
 $('solverReset').onclick=reset;$('solverAdd').onclick=addRow;$('solverSource').onchange=changed;$('solverRetry').onclick=authenticate;
 $('solverFind').onclick=async()=>{
  const length=Number($('solverLength').value),used=rows.filter(r=>r.word);
@@ -39,7 +39,7 @@ $('solverFind').onclick=async()=>{
  try{const data=await request('/wordle-solver/solve',{length,source:$('solverSource').value,rows:used.map(r=>({word:r.word,marks:r.marks}))});if(turn!==version)return;
   $('solverResults').replaceChildren();$('solverStatus').textContent=data.total?`${data.total} mögliche ${data.total===1?'Antwort':'Antworten'}${data.total>200?' · die ersten 200 werden angezeigt':''}.`:'Keine Treffer in dieser Liste. Prüfe die Farben, besonders bei doppelten Buchstaben, oder wechsle zum Wörterbuch.';
   const list=node('ul');for(const item of data.candidates){const li=node('li');li.append(node('b',item.word));if(item.title)li.append(node('small',item.title));list.append(li);}$('solverResults').append(list);
- }catch(e){if(turn===version)$('solverStatus').textContent=e.name==='TimeoutError'?'Die Suche dauert zu lange. Bitte erneut versuchen.':e.message;}finally{busy=false;$('solverFind').disabled=false;rows.forEach(updateTiles);}
+ }catch(e){if(turn===version)$('solverStatus').textContent=e.name==='TimeoutError'?'Die Suche dauert zu lange. Bitte nochmal versuchen.':e.message;}finally{busy=false;$('solverFind').disabled=false;rows.forEach(updateTiles);}
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden){$('solverResults').replaceChildren();}else if(!key())lock('Bitte deinen Bearbeitungszugang erneut einrichten.');});
 window.addEventListener('storage',e=>{if(e.key==='movesKey'){version++;rows=[];$('solverRows').replaceChildren();lock('Zugang geändert. Bitte erneut prüfen.');}});

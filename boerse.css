@@ -133,3 +133,6 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 .boerse-why td { padding: .3rem .2rem; border-bottom: 1px solid var(--line); }
 .boerse-why td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .boerse-why tr.sum td { border-bottom: 0; font-weight: 600; }
+.boerse-bets.compact { margin: .6rem 0; }
+.boerse-bets.compact .boerse-bets-head h2 { display: none; }
+.boerse-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

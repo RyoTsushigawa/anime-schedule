@@ -1153,7 +1153,7 @@ try {
 }catch(error){
  if(active()){
   if(previous)showPlan(data,previous);
-  else out.innerHTML='<div class="status">Der Vorschlag konnte nicht berechnet werden. Bitte erneut versuchen.</div>';
+  else out.innerHTML='<div class="status">Der Vorschlag konnte nicht berechnet werden. Bitte nochmal versuchen.</div>';
   notice('Der Vorschlag konnte nicht berechnet werden.');
  }
 }finally{
@@ -1233,7 +1233,7 @@ const slotWarnings = (d,k) => {
    ${title && ctx.active.includes(show) ? `<button type="button" class="pill" data-plan-fix="${show}" aria-label="Passende Zeiten für ${esc(title)}">Passende Zeiten</button>` : ''}</li>`;
  }).join('')}</ul>`;
 };
-const calendarInfo = data.calendarError ? '<p class="warning">Abwesenheiten konnten nicht aktualisiert werden. Mit „Neu erstellen“ erneut versuchen.</p>'
+const calendarInfo = data.calendarError ? '<p class="warning">Abwesenheiten konnten nicht aktualisiert werden. Mit „Neu erstellen“ nochmal versuchen.</p>'
  : data.calendarBusy?.length ? `<details class="plan-changes"><summary><span>Abwesenheiten <span class="plan-count">${data.calendarBusy.length}</span></span></summary>
  <p class="ep">Woche ab ${esc(data.calendarWeek.split('-').reverse().join('.'))}</p>
  <div class="plan-calendar-items">${data.calendarBusy.map(e => `<div>${PLAN_DAYS_SHORT[e.day]} · ${esc(e.person)} · ${e.note.includes('wiederkehrend') ? 'wöchentlich' : 'einmalig'}${e.from && e.to==='05:59' ? ' · ab '+esc(e.from) : e.to ? ' · bis '+esc(e.to) : ' · ganztägig'}</div>`).join('')}</div></details>` : '';
@@ -2070,7 +2070,7 @@ async function createSheetTab(data, mode, plan = null, times = null) {
  const question = mode === 'plan'
   ? `Neuen Tab „Guckplan ${season}“ aus diesem Vorschlag direkt im Google Sheet erstellen?`
   : `Neuen Tab „Guckplan ${season}“ als 1:1-Kopie der Liste „${season}“ direkt im Google Sheet erstellen?`;
- if (!confirm(question)) return;
+ if (!(await askConfirm(question, 'Erstellen'))) return;
  const payload = { mode, season, sourceGid: data.tab.gid, asProposal: false };
  if (mode === 'plan') {
   const built = guckplanRows(data, plan, times);

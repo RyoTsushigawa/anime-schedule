@@ -717,7 +717,13 @@ $('healthList').addEventListener('click', async event => {
   if (!button) return;
   const row = button.closest('[data-stray]'),
     title = row.querySelector('b').textContent;
-  if (!confirm(`„${title}“ von deiner AniList-Liste nehmen? Der Eintrag mit deinem Fortschritt wird gelöscht.`)) return;
+  if (
+    !(await askConfirm(
+      `„${title}“ von deiner AniList-Liste nehmen? Der Eintrag mit deinem Fortschritt wird gelöscht.`,
+      'Entfernen'
+    ))
+  )
+    return;
   button.disabled = true;
   try {
     await anilistAsMe('mutation ($id: Int) { DeleteMediaListEntry(id: $id) { deleted } }', {
@@ -758,7 +764,16 @@ $('list').addEventListener('click', async event => {
     await navigator.clipboard.writeText(text);
     notice(rows.length === 1 ? 'Stream-Link kopiert' : `${rows.length} Stream-Links kopiert`);
   } catch {
-    prompt('Zum Kopieren markieren:', text);
+    // no clipboard access: show the links selected in the site's dialog to copy by hand
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dlg ask-dlg';
+    dlg.innerHTML =
+      '<form method="dialog"><p class="ask-text">Zum Kopieren markieren:</p><textarea readonly rows="6"></textarea><div class="dlg-row dlg-foot"><button class="pill primary">Fertig</button></div></form>';
+    dlg.querySelector('textarea').value = text;
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
+    dlg.querySelector('textarea').select();
   }
 });
 // Awards-Merkzettel: a show or episode noted for the season's Awards (localStorage "awards-notes", this browser
@@ -954,7 +969,7 @@ async function saveLinkFix(report) {
     }
     if (res.status !== 409 && res.status !== 422) throw new Error('GitHub antwortet ' + res.status);
   }
-  throw new Error('GitHub: die Datei wurde gleichzeitig geändert, bitte erneut versuchen');
+  throw new Error('GitHub: die Datei wurde gleichzeitig geändert, bitte nochmal versuchen');
 }
 async function resolveReports(reports, status, resolution) {
   const api = await votesApi();
@@ -1170,9 +1185,10 @@ $('transferCopy').onclick = async () => {
     .filter(Boolean);
   if (!picks.length || !transferMal) return;
   if (
-    !confirm(
-      `${picks.length} ${picks.length === 1 ? 'Eintrag' : 'Einträge'} auf MyAnimeList (${transferMal.name}) mit Status und Folge von AniList überschreiben?`
-    )
+    !(await askConfirm(
+      `${picks.length} ${picks.length === 1 ? 'Eintrag' : 'Einträge'} auf MyAnimeList (${transferMal.name}) mit Status und Folge von AniList überschreiben?`,
+      'Überschreiben'
+    ))
   )
     return;
   const button = $('transferCopy');

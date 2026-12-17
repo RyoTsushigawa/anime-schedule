@@ -63,7 +63,7 @@ async function start() {
     if (answers.length >= rounds.length) finish();
     else render();
   } catch (error) {
-    message(error?.message === BLOCKED ? BLOCKED : /zu viele/.test(error?.message) ? error.message : 'Die Cover konnten nicht geladen werden. Bitte erneut versuchen.');
+    message(error?.message === BLOCKED ? BLOCKED : /zu viele/.test(error?.message) ? error.message : 'Die Cover konnten nicht geladen werden. Bitte nochmal versuchen.');
     $('coverRetry').hidden = false;
     console.warn('Anime Cover Quiz:', error);
   }

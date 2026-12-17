@@ -1,5 +1,5 @@
 :root {
---disney: #01147c; --svc-ink: 78%; --lift-on: 0; --bg: #f6f6f8; --card: #ffffff; --text: #1b1b1f; --muted: #6b6b75; --line: #e3e3e8;
+--disney: #01147c; --svc-ink: 70%; --lift-on: 0; --bg: #f6f6f8; --card: #ffffff; --text: #1b1b1f; --muted: #6b6b75; --line: #e3e3e8;
 --accent: #f47521; --accent-text: #111111; --today: #fff4ec; --green: #1f9d55;
 --raise: 0 1px 3px rgba(30, 30, 60, .07); --art-strength: .13;
 color-scheme: light; --late: #f08c00; --ui-radius: 12px; --ui-dialog-radius: 16px; --ui-gap: 8px;
@@ -126,7 +126,7 @@ header h1, #tabName { white-space: nowrap; overflow: hidden; text-overflow: elli
 .settings { position: static; }
 .popover.menu { left: auto; right: 0; top: calc(100% + 8px); margin: 0; }
 .controls { justify-content: flex-start; margin-top: 8px; gap: 8px 6px; }
-#week { display: none; }
+#week { min-width: 0; font-size: 12px; margin-right: 4px; }
 .segmented button { padding: 4px 8px; font-size: 12px; min-height: 30px; }
 #soloPerson, #groupButton { padding: 5px 8px; font-size: 12px; max-width: 96px; }
 body.searching .top-actions, .search.open { flex: 1; min-width: 0; }
@@ -143,8 +143,8 @@ main { padding: 16px; max-width: 1032px; margin: 0 auto; }
 .day h2 b { font-weight: 700; color: var(--text); }
 .day h2::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 header.away ~ main .day h2 { top: 0; }
-.day.is-today h2 { color: color-mix(in srgb, var(--accent) 55%, var(--text)); }
-.day.is-today h2 b { color: color-mix(in srgb, var(--accent) 60%, var(--text)); }
+.day.is-today h2 { color: color-mix(in srgb, var(--accent) 45%, var(--text)); }
+.day.is-today h2 b { color: color-mix(in srgb, var(--accent) 48%, var(--text)); }
 .day.is-today h2::after { background: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .row { position: relative; isolation: isolate; overflow: hidden; display: flex; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 8px 8px; margin-bottom: 8px;
 box-shadow: var(--raise); transition: border-color .15s ease; }
@@ -402,9 +402,9 @@ background-color: color-mix(in srgb, var(--card) 94%, var(--accent)); }
 .tool-back img { border-radius: 5px; }
 header .brand h1 + div { color: var(--muted); font-size: 12px; }
 .tool-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.tool-links a { padding: 7px 10px; border: 1px solid transparent; border-radius: 99px; color: var(--muted); font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.tool-links a:hover, .tool-links a:focus-visible { border-color: var(--line); color: var(--accent); text-decoration: none; }
-@media (max-width: 560px) { .tool-links { flex-wrap: nowrap; gap: 0; } .tool-links a { padding: 6px; font-size: 11px; } }
+.tool-links a { padding: 7px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--text); font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.tool-links a:hover, .tool-links a:focus-visible { border-color: var(--accent); color: var(--text); text-decoration: none; }
+@media (max-width: 560px) { .tool-links { flex-wrap: nowrap; gap: 4px; } .tool-links a { padding: 6px 9px; font-size: 11px; } }
 /* the page title is never cut: links next to it move to a line of their own when both do not fit (Museum on a phone) */
 header .bar:first-child:has(> .tool-links) { flex-wrap: wrap; }
 header .bar:has(> .tool-links) > .brand { flex: 1 0 auto; }
@@ -758,3 +758,10 @@ button.icon > svg, .round > svg { display: block; }
 .ann-bar-text b { font-size: 14px; } .ann-bar-text span { color: var(--muted); font-size: 13px; }
 .ann-bar .pill { white-space: nowrap; }
 @media (max-width: 560px) { .ann-bar > div { flex-wrap: wrap; } .ann-bar .ann-kind { order: -2; } .ann-bar-text { flex-basis: 100%; order: -1; } }
+/* tool pages: the Plan's chevron instead of the browser's triangle on folding sections */
+:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades) > summary { list-style: none; display: flex; align-items: center; gap: 8px; }
+:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades) > summary::-webkit-details-marker { display: none; }
+:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades) > summary::after { content: ''; flex: none; width: 6px; height: 6px; margin-top: -3px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); transition: transform .15s ease; }
+:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades)[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
+.ask-dlg .ask-text { margin: 0 0 4px; white-space: pre-line; line-height: 1.45; }
+.ask-dlg textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; }

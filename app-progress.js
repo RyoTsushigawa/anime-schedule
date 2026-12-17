@@ -1015,9 +1015,10 @@ $('list').addEventListener('click', async e => {
     title = rowTitle(b),
     account = `${listService()} ${auth.name}`;
   if (
-    !confirm(
-      `„${title}“ von deiner ${listService()}-Liste entfernen? Der Eintrag mit deinem Fortschritt wird gelöscht.`
-    )
+    !(await askConfirm(
+      `„${title}“ von deiner ${listService()}-Liste entfernen? Der Eintrag mit deinem Fortschritt wird gelöscht.`,
+      'Entfernen'
+    ))
   )
     return;
   b.disabled = true;

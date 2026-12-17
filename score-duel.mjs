@@ -30,7 +30,7 @@ async function start() {
     message('');
     if (picks.length >= pairs.length) finish(); else { $('duelPlay').hidden = false; render(); }
   } catch (error) {
-    message(error?.message === BLOCKED ? BLOCKED : 'Die Anime konnten nicht geladen werden. Bitte erneut versuchen.');
+    message(error?.message === BLOCKED ? BLOCKED : 'Die Anime konnten nicht geladen werden. Bitte nochmal versuchen.');
     $('duelRetry').hidden = false;
     console.warn('Score-Duell:', error);
   }

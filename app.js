@@ -3002,7 +3002,7 @@ function render(
       const hasAutoPause = rows.some(r => !r.slot?.alone && r.pause && !r.skipped && !r.slot?.keepTime);
       const pauseOn = pauseShiftEnabled(isoDay(date));
       const pauseShiftButton = hasAutoPause
-        ? `<button type="button" class="pill pause-shift" data-pause-shift="${isoDay(date)}"${canMove() ? '' : ' disabled'} title="${pauseOn ? 'Spätere Serien rücken gerade in den freien Slot vor. Klicken, damit alle ihre geplante Zeit behalten' : 'Alle behalten gerade ihre geplante Zeit. Klicken, damit spätere Serien in den freien Slot vorrücken'}${canMove() ? '' : ' · umstellen kann, wer den Plan bearbeiten darf'}">${pauseOn ? 'Zeiten behalten' : 'Pause überspringen'}</button>`
+        ? `<button type="button" class="pill pause-shift" data-pause-shift="${isoDay(date)}"${canMove() ? '' : ' disabled'} title="${pauseOn ? 'Spätere Serien rücken gerade in den freien Slot vor. Klicken, damit alle ihre geplante Zeit behalten' : 'Alle behalten gerade ihre geplante Zeit. Klicken, damit spätere Serien in den freien Slot vorrücken'}${canMove() ? '' : ' · umstellen kann, wer den Plan bearbeiten darf'}">${pauseOn ? 'Zeiten beibehalten' : 'Pause überspringen'}</button>`
         : '';
       const checkSpace = auth ? '<div class="drop-space"></div><div class="watch-space"></div>' : '';
       const backLine = (when, note, news) =>

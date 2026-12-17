@@ -242,7 +242,7 @@
     else if (t.dataset.new !== undefined) { editing = { audience: 'all', kind: 'news' }; draw(); pop.querySelector('[name=title]').focus(); }
     else if (t.dataset.cancel !== undefined) { editing = null; draw(); }
     else if (t.dataset.edit) { editing = { ...announcements.find(a => a.id === t.dataset.edit) }; draw(); }
-    else if (t.dataset.del && confirm('Diese Ankündigung löschen?')) {
+    else if (t.dataset.del && await askConfirm('Diese Ankündigung löschen?', 'Löschen')) {
       try { await send({ action: 'delete', id: t.dataset.del }); message = 'Gelöscht.'; } catch (err) { message = 'Nicht gelöscht: ' + err.message; }
       draw();
     }

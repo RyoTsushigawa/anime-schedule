@@ -123,6 +123,7 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
     throw Error('unexpected ' + url);
   };
   window.confirm = () => true;
+  window.askConfirm = async () => true;
   window.eval(`
     const $ = id => document.getElementById(id);
     const SHEET_ID = 'test-sheet';

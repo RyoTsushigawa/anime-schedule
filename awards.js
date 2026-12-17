@@ -239,7 +239,7 @@ function choiceField(kind, empty, value) {
     const input = document.createElement('input');
     input.className = 'pill'; input.maxLength = 120;
     input.setAttribute('list', listId(kind === 'free' ? 'show' : kind));
-    input.placeholder = kind === 'ceddl' ? (empty === '— wählen —' ? 'Kandidat oder Freitext …' : empty) : kind === 'free' ? (empty === '— wählen —' ? 'Freitext eingeben …' : empty) : (empty === '— wählen —' ? 'Tippen zum Suchen …' : empty);
+    input.placeholder = kind === 'ceddl' ? (empty.endsWith(' an …') ? 'Kandidat oder Freitext …' : empty) : kind === 'free' ? (empty.endsWith(' an …') ? 'Freitext eingeben …' : empty) : (empty.endsWith(' an …') ? 'Tippen zum Suchen …' : empty);
     input.value = value;
     return input;
   }
@@ -360,7 +360,7 @@ function renderBallot() {
           const value = kind === 'couple' ? (current.split(' × ')[part] || '') : current;
           // a dropdown of only the eligible entries (also a reminder of what there is); free text only for
           // characters while AniList can't be reached
-          const field = choiceField(kind === 'couple' ? 'char' : kind, kind === 'couple' ? (part ? 'und …' : 'Figur …') : place ? 'optional' : '— wählen —', value);
+          const field = choiceField(kind === 'couple' ? 'char' : kind, kind === 'couple' ? (part ? 'und …' : 'Figur …') : place ? `${points} Punkte (optional)` : `${points} Punkte an …`, value);
           field.setAttribute('aria-label', label);
           return field;
         });
@@ -587,9 +587,9 @@ $('awardsCeddlAdd').onclick = () => {
   $('awardsCeddlName').value = $('awardsCeddlAnime').value = '';
   changeCeddl('/awards/ceddl', { name, anime, by: personSelect.value });
 };
-$('awardsCeddlList').addEventListener('click', e => {
+$('awardsCeddlList').addEventListener('click', async e => {
   const b = e.target.closest('[data-ceddl-remove]');
-  if (b && confirm('Diesen Kandidaten entfernen?')) changeCeddl('/awards/ceddl/remove', { id: b.dataset.ceddlRemove });
+  if (b && await askConfirm('Diesen Kandidaten entfernen?', 'Entfernen')) changeCeddl('/awards/ceddl/remove', { id: b.dataset.ceddlRemove });
 });
 
 // Custom categories: each person can add at most 1 custom award before "Auflösen" (and remove their own to change it)
@@ -648,9 +648,9 @@ if ($('awardsCustomAdd')) $('awardsCustomAdd').onclick = () => {
   $('awardsCustomName').value = '';
   changeCustom('/awards/custom', { name, kind });
 };
-if ($('awardsCustomList')) $('awardsCustomList').addEventListener('click', e => {
+if ($('awardsCustomList')) $('awardsCustomList').addEventListener('click', async e => {
   const b = e.target.closest('[data-custom-remove]');
-  if (b && confirm('Deine eigene Kategorie entfernen?')) changeCustom('/awards/custom/remove', { id: b.dataset.customRemove });
+  if (b && await askConfirm('Deine eigene Kategorie entfernen?', 'Entfernen')) changeCustom('/awards/custom/remove', { id: b.dataset.customRemove });
 });
 
 // The shared part: who has voted, the buttons, and after "Auflösen" the results
@@ -840,7 +840,7 @@ async function submitBallot() {
 }
 async function revealAwards() {
   const missing = people.filter(p => !(shared?.voters || []).includes(p));
-  if (!confirm('Jetzt auflösen? Alle sehen dann die Gewinner, und niemand kann mehr abstimmen.' + (missing.length ? '\n\nNoch nicht abgestimmt: ' + missing.join(', ') : ''))) return;
+  if (!(await askConfirm('Jetzt auflösen? Alle sehen dann die Gewinner, und niemand kann mehr abstimmen.' + (missing.length ? '\n\nNoch nicht abgestimmt: ' + missing.join(', ') : ''), 'Auflösen'))) return;
   awardsStatus.textContent = 'Wird aufgelöst…';
   try { await awardsCall('/awards/reveal', { season: seasonName() }); awardsStatus.textContent = ''; await loadShared(); }
   catch (e) { awardsStatus.textContent = failText(e, 'Nicht aufgelöst'); }

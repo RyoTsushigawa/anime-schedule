@@ -185,7 +185,7 @@ function drawDraftInfo(){
   for(const pick of r.picks){const li=document.createElement('li');li.textContent=pick.person+': '+label(entries.find(e=>e.id===pick.id))+(pick.granted?' (nachgetragen)':pick.extra?' (nachgeholt)':'');
    // the owner can take a pick added by hand off again
    if(pick.granted&&d.owner&&person===d.owner&&Identity.canAct(person)&&clubConnected){const b=document.createElement('button');b.type='button';b.className='club-button club-ungrant';b.textContent='Entfernen';
-    b.onclick=async()=>{if(!confirm(label(entries.find(e=>e.id===pick.id))+' bei '+pick.person+' wieder entfernen?'))return;
+    b.onclick=async()=>{if(!(await askConfirm(label(entries.find(e=>e.id===pick.id))+' bei '+pick.person+' wieder entfernen?','Entfernen')))return;
      try{draft=await request('draft',{action:'ungrant',to:pick.person,id:pick.id});status('Entfernt.');}catch(error){status(failText(error,'Nicht entfernt'));}finally{drawDraft();}};li.append(' ',b);}
    list.append(li);}
   if(!r.picks.length){const li=document.createElement('li');li.textContent='Keine Picks in dieser Runde.';list.append(li);}
@@ -395,7 +395,7 @@ async function placeBet(card){
  const phase=card.dataset.phase,show=betShows(selectedSeason()).find(x=>x.title===$('betShow').value);
  const [kind,target]=card.querySelector('[data-pick]').value.split(':'),stake=Math.round(Number(card.querySelector('[data-stake]').value)||0);
  if(!show||!person||!Identity.canAct(person))return;
- if(!confirm((phase==='early'?'3-Wochen-Wette':'Season-Ende-Wette')+' auf '+show.title+': '+targetLabel(kind,Number(target))+' mit '+stake+' Taler?'))return;
+ if(!(await askConfirm((phase==='early'?'3-Wochen-Wette':'Season-Ende-Wette')+' auf '+show.title+': '+targetLabel(kind,Number(target))+' mit '+stake+' Taler?','Wetten')))return;
  card.querySelector('[data-place]').disabled=true;
  try{
   const res=await fetch(api+'/stocks/bet',{method:'POST',headers:groupHeaders(true),body:JSON.stringify({season:yearSeason(selectedSeason()),person,type:'score',phase,stake,
@@ -493,7 +493,7 @@ $('jarForm').onsubmit=async event=>{
  if(!person||!Identity.canAct(person)){status('Bitte zuerst deine Person bestätigen.');return;}
  const picks=Object.fromEntries([...$('jarQuestions').querySelectorAll('select')].map(s=>[s.dataset.category,Number(s.value)]));
  if(Object.values(picks).some(v=>!v)){status('Bitte alle vier Fragen beantworten.');return;}
- if(!confirm('Die vier Vorhersagen für '+yearSeason(selectedSeason())+' versiegeln? Änderungen sind nur bis Season-Start möglich.'))return;
+ if(!(await askConfirm('Die vier Vorhersagen für '+yearSeason(selectedSeason())+' versiegeln? Änderungen sind nur bis Season-Start möglich.','Versiegeln')))return;
  $('jarSave').disabled=true;
  try{jar=await request('jar',{picks});try{localStorage.setItem('club.jar.own:'+selectedSeason()+':'+person,JSON.stringify(picks));}catch{}drawJar();status('Deine Vorhersagen wurden auf dem Server versiegelt.'+(jar?.earned>0?` +${jar.earned} Taler für dein Börsenkonto!`:''));}
  catch(error){status(failText(error,'Nicht gespeichert'));}finally{drawJar();}
