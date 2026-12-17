@@ -2040,7 +2040,10 @@ function tick() {
 function tabTitle(nextSlot) {
   const open = document.querySelectorAll('.day.is-today .row .watch:not(.done, .ghost)').length;
   for (const b of document.querySelectorAll('.daystrip [data-jump]:is(.past, .today)'))
-    b.classList.toggle('open', !!document.querySelector(`.day[data-date="${b.dataset.jump}"] .row .watch:not(.done, .ghost)`));
+    b.classList.toggle(
+      'open',
+      !!document.querySelector(`.day[data-date="${b.dataset.jump}"] .row .watch:not(.done, .ghost)`)
+    );
   const row = nextSlot && (nextSlot.matches('.row') ? nextSlot : nextSlot.querySelector('.row[data-fade-at]'));
   const time = row?.querySelector('.time')?.firstChild?.textContent.trim();
   const name = row?.querySelector('.title')?.textContent.trim() || '';
