@@ -685,7 +685,7 @@ if ($('awardsCustomList')) $('awardsCustomList').addEventListener('click', async
 
 // The shared part: who has voted, the buttons, and after "Auflösen" the results
 async function awardsCall(path, body, person = '') {
-  const response = await fetch(voteApi + path, { method: body ? 'POST' : 'GET', cache: 'no-store',
+  const response = await fetch(voteApi + path, { method: body ? 'POST' : 'GET', cache: 'no-store', ...(!body && { signal: AbortSignal.timeout(15000) }),
     headers: memberHeaders({ ...(person && ID && ID.headers(person)), ...(body && { 'Content-Type': 'application/json' }) }),
     ...(body && { body: JSON.stringify(body) }) });
   const data = await response.json().catch(() => ({}));

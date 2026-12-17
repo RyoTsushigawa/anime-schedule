@@ -67,7 +67,7 @@ jobs:
           node tools/sheet-backup.mjs
           node tools/games-endless.mjs || echo "Word list not updated"
           node tools/chronicle.mjs || echo "::warning::Season Chronicle not rebuilt"
-          git add backup/sheet games-endless.json chronicle.json chronicle-overrides.json
+          git add backup/sheet games-endless.json chronicle.json chronicle-lite.json chronicle-overrides.json
           git diff --cached --quiet || git commit -qm "Sheet backup"
           # the seasonal archive (tools/chronicle-archive.mjs) compares the saved versions of each plan in git
           # history, this morning's included: history since 7 months back, then one file per season in chronicle/

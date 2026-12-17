@@ -770,3 +770,5 @@ button.icon > svg, .round > svg { display: block; }
 .tool-keys > div { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
 .tool-keys dt { display: flex; flex-wrap: wrap; gap: 3px; }
 .tool-keys dd { margin: 0; }
+/* V52: the offline line on tool pages (tool-theme.js) */
+.offline-note { position: sticky; top: 0; z-index: 50; margin: 0; padding: 6px 12px; background: color-mix(in srgb, var(--accent) 16%, var(--card)); border-bottom: 1px solid var(--line); color: var(--text); font-size: 13px; text-align: center; }

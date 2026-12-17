@@ -9,7 +9,7 @@ const coin = '<span class="sh-coin" aria-hidden="true">T</span>';
 let api = '', person = '', state = null;
 
 async function request(path, body) {
-  const res = await fetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store',
+  const res = await fetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store', ...(!body && { signal: AbortSignal.timeout(15000) }),
     headers: memberHeaders({ ...(body && { 'Content-Type': 'application/json', ...Identity.headers(person) }) }),
     ...(body && { body: JSON.stringify({ person, ...body }) }) });
   const data = await res.json().catch(() => ({}));
@@ -18,7 +18,7 @@ async function request(path, body) {
 }
 const preview = item => item.kind === 'frame' ? `<div class="sh-frame ${item.id}"><i></i></div>`
   : item.kind === 'title' ? `<span class="sh-banner">${esc(state.wearing.title || 'Dein Titel')}</span>`
-  : `<span class="sh-glow">${esc(person)}</span>`;
+  : `<span class="sh-glow">${esc(person || 'Dein Name')}</span>`;
 
 function draw(message = '') {
   const own = id => state.owned.includes(id), w = state.wearing;
@@ -31,9 +31,11 @@ function draw(message = '') {
     return `<li class="sh-item${has ? ' owned' : ''}"><div class="sh-prev">${preview(item)}</div><b>${esc(item.name)}</b><small>${esc(item.text)}</small>${action}</li>`;
   };
   const group = (kind, head, sub) => `<h2 class="sh-h">${head} <small>${sub}</small></h2><ul class="sh-grid">${ITEMS.filter(i => i.kind === kind).map(card).join('')}</ul>`;
-  $('shShop').innerHTML = `<div class="sh-top"><span class="sh-coin big" aria-hidden="true">T</span><div><b>${taler(state.balance)} Taler</b>
+  // V47: signed out, the offer shows too; buying waits for the sign-in above
+  const top = state.guest ? '<p class="sh-msg">Das ist das Angebot. Kaufen und Tragen gehen, sobald du oben angemeldet bist.</p>' : `<div class="sh-top"><span class="sh-coin big" aria-hidden="true">T</span><div><b>${taler(state.balance)} Taler</b>
       <small>${esc(person)} · verdient mit Spielen, Guckplan-Stimmen, Troddl, Club und Awards (${taler(state.earned)}), davon ausgegeben ${taler(state.spent)}. Die Börse bleibt davon unberührt.</small></div>
-      <a class="pill" href="profil.html?p=${encodeURIComponent(person)}">Zum Profil</a></div>
+      <a class="pill" href="profil.html?p=${encodeURIComponent(person)}">Zum Profil</a></div>`;
+  $('shShop').innerHTML = `${top}
     ${message ? `<p class="sh-msg" role="status">${esc(message)}</p>` : ''}
     ${group('frame', 'Kartenrahmen', 'um deine Profilkarte; ohne Rahmen bleibt der Holo-Rand')}
     ${group('title', 'Eigener Titel', 'statt eines Titels aus der Liste')}
@@ -74,7 +76,13 @@ async function start() {
   const [settings] = await Promise.all([config(), Identity.ready]);
   api = (settings.previewVotesUrl || '').replace(/\/$/, '');
   if (!api) { $('shStatus').textContent = 'Der Votes-Helfer ist nicht eingerichtet.'; return; }
-  if (!hasCode && !isMember()) { Identity.askSignIn($('shWho'), start); $('shStatus').textContent = ''; return; }
+  if (!hasCode && !isMember()) {
+    Identity.askSignIn($('shWho'), start);
+    $('shStatus').textContent = '';
+    state = { guest: true, owned: [], wearing: {}, balance: 0, earned: 0, spent: 0 };
+    draw();
+    return;
+  }
   let own = ''; try { own = localStorage.getItem('ownPerson') || ''; } catch {}
   person = urlPerson || Identity.myPeople()[0] || (SHARED_COLUMNS[own] ? '' : own);
   if (!person) {
