@@ -18,7 +18,7 @@ pull request. Recovery after an outage: [docs/OUTAGE_RECOVERY.md](docs/OUTAGE_RE
 | Cloudflare Worker `schedule-delays` (**v27**) | Delays, absences, editor moves, the bot's signed requests (incl. the backup German data, `germanData`); starts the daily post at 08:50 German time and the LiveChart status at 15:30 UTC | Code in `workers/schedule-delays/`, deployed by `schedule-delays-deploy.yml` on `main`; secrets stay on Cloudflare. |
 | Cloudflare Workers `season-votes` and `anime-schedule-mal` (v2) | Votes, Pinnwand, sign-in (`/identity`); the MyAnimeList login | Code in `workers/season-votes/` and `workers/mal-helper/`, each with its deploy workflow. Free plan: no polling. The votes helper's ledger (Durable Object: wallets, drafts, ballots, Pinnwand, PINs) is copied each Sunday night into KV `ledger-backup:<day>` (newest 4 kept); the owner gets the live copy with `GET /ledger/export` and header `X-Owner-Key` (the site's GitHub key). `POST /ledger/restore` with `{"day":"2026-12-20"}` and the same header puts a copy back (everything the ledger holds is replaced; the state before goes to `ledger-backup:before-restore`, so `{"day":"before-restore"}` undoes it). The copies hold PIN hashes: never into the repo. |
 | The owner's PC (Windows) | The weekly German stream run: task **Anime Schedule - German streams**, daily at 05:00, runs `tools/weekly-run.mjs` (does the work once the data is 6 days old, or from mid-month when most of the next season's services were read 6 days ago) | All its tools are in this repository and update themselves on the PC before each run. Only the key files (`github-token.txt`, `alert-webhook.txt`, the YouTube files), `weekly-alert.mjs` and `youtube-login.mjs` live only there. See "Weekly refresh". |
-| Discord bot (`bot/`, **v8.13**) | `/delay`, `/abwesend`, status, weekday commands, and (opt-in, `GERMAN_BACKUP=on`) the backup German run | Runs on a friend's server in Germany (pm2) and updates itself from the `bot-latest` release (`bot/auto-update.sh`). Setup and VLAN rules: `bot/README.md`. |
+| Discord bot (`bot/`, **v8.14**) | `/delay`, `/abwesend`, status, weekday commands, and the backup German run (on by default, `GERMAN_BACKUP=off` stops it) | Runs on a friend's server in Germany (pm2) and updates itself from the `bot-latest` release (`bot/auto-update.sh`). Setup and VLAN rules: `bot/README.md`. |
 
 **Things that bite**
 
@@ -253,10 +253,11 @@ region setting), and GitHub's servers are in the US.
 season catalogue still come from the daily GitHub runs. Only new German stream links and the next season's services
 wait, and Wartung shows them as overdue (stream links after 8 days, the next season's services after 8 days from the
 15th of a season's last month). Any computer in Germany with the tools below can do the run meanwhile.
-The Discord bot's host (also in Germany) is the backup for trips: with `GERMAN_BACKUP=on` in its `.env` the bot runs
+The Discord bot's host (also in Germany) is the backup for trips: unless its `.env` says `GERMAN_BACKUP=off`, the bot runs
 `build-streams.mjs` itself when the site's stream data is more than 8 days old, and sends the two files through the
 delays helper (`germanData`, signed with the bot's key), which saves them only while the PC's data is over a week old
-(bot v8.13, helper v27; `bot/README.md`).
+(bot v8.13, on by default since v8.14; helper v27; `bot/README.md`). A failed backup run switches it off until the next
+bot version and says so in the bot's restart-notice channel.
 
 **New PC (or a second one):**
 1. Install Node.js (LTS) and download this repository (`git clone` or "Download ZIP"), then `npm ci` in `tests/`.

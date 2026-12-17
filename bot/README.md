@@ -153,7 +153,7 @@ The bot only makes outgoing HTTPS connections (port 443) and needs no open ports
 | `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` | automatic updates (release downloads redirect there) |
 | `registry.npmjs.org` | installing packages during an update |
 | `schedule-delays.shigeruhagano.workers.dev` | `/delay` and `/abwesend` (`DELAYS_URL`) |
-| `www.livechart.me`, `docs.google.com`, `sheets.googleapis.com`, `graphql.anilist.co`, `www.youtube.com` | only with `GERMAN_BACKUP=on`: the backup German stream run (v8.13) |
+| `www.livechart.me`, `docs.google.com`, `sheets.googleapis.com`, `graphql.anilist.co`, `www.youtube.com` | the backup German stream run (v8.13, on by default since v8.14; not needed with `GERMAN_BACKUP=off`) |
 
 Discord and GitHub use changing addresses behind content delivery networks, so rules by IP address
 don't hold; use names, or simply allow 443 out and block the home network.
@@ -376,6 +376,18 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - The site's own daily Schichtplan job on GitHub is gone; the bot is the one place that reads work plans. It reads them with the site job's newer text reader (a day listed without its own time takes the next time in the sentence).
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
+
+## v8.14: the German backup run is on by default
+
+The backup German stream run (v8.13, below) now runs without a setting, so it arrives with the automatic update
+and needs no change to the `.env`. It still does nothing while the PC's data is fresh: one look at the site's
+stream data at 03:17, and the run only when that is more than 8 days old. `GERMAN_BACKUP=off` in the `.env`
+switches it off. If the VLAN allows only listed hosts, add the five under "Network isolation".
+
+**When it fails it switches itself off:** a failed backup run (a blocked host, the helper refusing, a broken tool)
+logs `German backup run failed: …`, stays off for this bot version (`german-run.json`) and posts that in the
+restart-notice channel (`/settings restart-notice`). The next bot version tries once more. An update that breaks the
+bot itself is rolled back by `auto-update.sh` as before, and the older version has the backup off.
 
 ## v8.13: backup for the site's German stream run (opt-in)
 

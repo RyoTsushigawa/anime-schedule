@@ -18,6 +18,16 @@ const { guilds } = store.data;
 
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
+// Posts in every restart-notice channel (also used by the German backup run to say it switched itself off)
+export async function postNotice(client, message) {
+	for (const [guildId, settings] of Object.entries(guilds)) {
+		if (settings.enabled === false || !settings.noticeChannelId || !client.guilds.cache.has(guildId)) continue;
+		const channel = await client.channels.fetch(settings.noticeChannelId).catch(() => null);
+		await channel?.send({ content: `${message} · <t:${Math.floor(Date.now() / 1000)}:f>`, allowedMentions: { parse: [] } })
+			.catch(e => console.error('Restart notice failed:', e.message));
+	}
+}
+
 export function readPackageVersion() {
 	try {
 		const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -121,12 +131,7 @@ export default [{
 		store.data.running = true;
 		store.save();
 
-		for (const [guildId, settings] of Object.entries(guilds)) {
-			if (settings.enabled === false || !settings.noticeChannelId || !client.guilds.cache.has(guildId)) continue;
-			const channel = await client.channels.fetch(settings.noticeChannelId).catch(() => null);
-			await channel?.send({ content: `${message} · <t:${Math.floor(Date.now() / 1000)}:f>`, allowedMentions: { parse: [] } })
-				.catch(e => console.error('Restart notice failed:', e.message));
-		}
+		await postNotice(client, message);
 	},
 
 	// Called on a clean shutdown, so the next start isn't reported as unexpected.
