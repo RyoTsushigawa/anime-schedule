@@ -2169,8 +2169,12 @@ function editorPreviewWarnings(before, projected, changed, assignments) {
     if (day && !assignment.day) day.setDate(day.getDate() + DAY_TAGS.indexOf(assignment.tag));
     const intended = day && assignment.time ? delayClock(day, assignment.time) : null;
     const at = entry?.row.watchAt ?? intended;
-    if (when && at != null && at < when)
-      warnings.add(prior.name + ' · Die aktuelle Folge erscheint erst nach diesem Termin.');
+    // the time asked for, not where the Plan then puts it (a move for one week before the release stays on that day)
+    const asked = intended ?? at;
+    if (when && asked != null && asked < when)
+      warnings.add(
+        `${prior.name} · Die aktuelle Folge erscheint erst ${shortDayName(new Date(when))} ${clockHM.format(new Date(when))}.`
+      );
     if (entry?.row.missing?.length) warnings.add(entry.name + ' · Abwesend: ' + entry.row.missing.join(', ') + '.');
     if (!entry || entry.paused) continue;
     const who = new Set(entry.row.who || []);

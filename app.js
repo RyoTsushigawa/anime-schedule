@@ -2427,6 +2427,7 @@ function render(
             tag: mv.tag,
             time: mv.time,
             from: slot,
+            ...(mv.week && { thisWeek: true }),
             ...(mv.by && { by: mv.by }),
             ...(mv.double && { double: true }),
             ...(mv.long && { long: true })
@@ -2533,7 +2534,13 @@ function render(
     }
     rememberCover(m);
     const links = streamLinks(m, show.wo, m.title.english || m.title.romaji);
-    const day = days.find(d => d.date.toDateString() === watchDay(when, slot.tag, slot.time).toDateString());
+    const dayOf = date => days.find(d => d.date.toDateString() === date.toDateString());
+    let day = dayOf(watchDay(when, slot.tag, slot.time));
+    // moved for this week only, to a day before the episode is out: it stays in this week, on its release day,
+    // and last week's episode (watched in its usual slot) doesn't come back
+    if (slot.thisWeek && dayOf(watchDay(when, slot.from.tag, slot.from.time)))
+      day ||= dayOf(watchDay(when, '', slot.time));
+    else if (slot.thisWeek) day = null;
     if (!day) continue;
     found.add(show);
     if (droppedByMe(m.id)) {

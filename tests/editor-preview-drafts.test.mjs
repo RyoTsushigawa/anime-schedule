@@ -17,7 +17,7 @@ test('swap previews both shows and a release warning before saving',async()=>{
   assert.equal(p.state.movesSaved,undefined);
   assert.match(p.$('editPreviewScope').textContent,/nur diese Woche/);
   assert.match(p.$('editPreviewChanges').textContent,/Alpha EN.*Mi\. 20:00.*Sa\. 19:00/s);
-  assert.match(p.$('editPreviewChanges').textContent,/Beta EN.*Sa\. 19:00.*Mi\. 20:00/s);
+  assert.match(p.$('editPreviewChanges').textContent,/Beta EN.*Sa\. 19:00.*Fr\. 20:00/s);
   assert.match(p.$('editPreviewWarnings').textContent,/Beta EN.*erscheint erst/);
   p.$('editPreview').close();
   assert.equal(p.document.activeElement,p.$('moveSwapSave'));
