@@ -8,7 +8,9 @@ function dueAt(released, slot, show) {
   // must not delay them. Already-watched episodes are filtered by progress.
   if (mv?.skip) return released;
   if (mv) slot = { tag: mv.tag, time: mv.time };
-  const day = watchDay(new Date(released * 1000), slot?.tag, slot?.time);
+  let day = watchDay(new Date(released * 1000), slot?.tag, slot?.time);
+  // moved for that week only, to a day before the release: watched on the release day (as in the Plan)
+  if (mv?.week && day - monday >= 7 * 86400000) day = watchDay(new Date(released * 1000), '', slot?.time);
   const hm = parseTime(slot?.time);
   if (hm) day.setHours(hm[0] < NIGHT_UNTIL ? hm[0] + 24 : hm[0], hm[1], 0, 0);
   else day.setDate(day.getDate() + 1);
