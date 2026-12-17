@@ -69,6 +69,7 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 
 **Plan details**
 - The "Jetzt" line also says when the next slot starts ("nächste in 25 Min.", from an hour on "um 21:30"); the browser tab and the installed app's badge show tonight's open episodes and the next show.
+- The day strip marks a past day or today that still has an episode to tick with a small accent dot. On phones the pause chip sits in the Heute/Woche row, not in a row of its own.
 - A cover that does not load shows `cover-fallback.svg` (common.js, every page), never the browser's broken-image sign. The pages' CSP has no `data:` in `img-src`; keep it that way and use files in the repository for such pictures.
 
 ## Agreed user requirements: preserve these
