@@ -2049,23 +2049,18 @@ function tick() {
     );
   document.querySelector('.next-watch-slot')?.classList.remove('next-watch-slot');
   if (!byRelease && next >= 0) items[next].classList.add('next-watch-slot');
-  tabTitle(next >= 0 ? items[next] : null);
+  tabTitle();
   if (document.visibilityState !== 'hidden' && watchEvening().toDateString() !== shownDay) freshen();
 }
-// the browser tab (and the installed app's badge) shows tonight: "(3) 19:00 The World's Stro… · Plan"
-function tabTitle(nextSlot) {
+// the browser tab shows the site's name only (Ryo, 17.12.); the installed app's badge counts tonight's open episodes
+function tabTitle() {
   const open = document.querySelectorAll('.day.is-today .row .watch:not(.done, .ghost)').length;
   for (const b of document.querySelectorAll('.daystrip [data-jump]:is(.past, .today)'))
     b.classList.toggle(
       'open',
       !!document.querySelector(`.day[data-date="${b.dataset.jump}"] .row .watch:not(.done, .ghost)`)
     );
-  const row = nextSlot && (nextSlot.matches('.row') ? nextSlot : nextSlot.querySelector('.row[data-fade-at]'));
-  const time = row?.querySelector('.time')?.firstChild?.textContent.trim();
-  const name = row?.querySelector('.title')?.textContent.trim() || '';
-  const show =
-    time && /^\d/.test(time) && name ? `${time} ${name.length > 22 ? name.slice(0, 21) + '…' : name} · ` : '';
-  document.title = (open ? `(${open}) ` : '') + (show ? show + 'Plan' : 'Simulcast-Plan');
+  document.title = 'Simulcast-Plan';
   if (navigator.setAppBadge) (open ? navigator.setAppBadge(open) : navigator.clearAppBadge()).catch(() => {});
 }
 document.addEventListener('visibilitychange', () => document.hidden && tick());
