@@ -4,7 +4,8 @@
 // tools/build-streams.mjs from the site, run it in a temporary folder (about 15 minutes, LiveChart asks for 5 seconds
 // between requests) and send streams-de.json and seasons.json to the schedule's helper, signed like /delay. The helper
 // saves them only while the PC's data is still over a week old, so the PC always wins.
-//   GERMAN_BACKUP=on  in the .env turns it on (off by default); it also needs DELAYS_URL and DELAYS_KEY
+//   on by default since v8.14 (it only acts when the PC's data is old); GERMAN_BACKUP=off in the .env turns it off.
+//   It needs DELAYS_URL and DELAYS_KEY
 import { spawn } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -21,7 +22,7 @@ const TIMEZONE = process.env.TIMEZONE || 'Europe/Berlin';
 // 03:17 at night: before the PC's 05:00, and the host's network is quiet
 const AT = { hour: 3, minute: 17 };
 
-export const isOn = (env = process.env) => /^(on|true|yes|1)$/i.test(String(env.GERMAN_BACKUP || '').trim());
+export const isOn = (env = process.env) => !/^(off|false|no|0)$/i.test(String(env.GERMAN_BACKUP || '').trim());
 export const isStale = (generated, now = Date.now()) => !(now - Date.parse(generated) < STALE_DAYS * 86400000);
 export function isTime(now = new Date()) {
 	const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
