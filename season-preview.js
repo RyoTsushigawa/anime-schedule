@@ -747,6 +747,8 @@ async function start(){
   animeIndex=animeData&&typeof animeData==='object'?animeData:{seasons:{}};
   const sel=pv('previewSeason');
   if(!tabs.length){state('Noch keine eigenständige Season-Liste gefunden. Sobald z. B. „Winter 2027“ im Google Sheet angelegt wird, erscheint sie hier.');return;}
+  // the season head and search only once there is a season to show (empty select and kicker before that)
+  document.querySelector('.preview-hero').hidden=document.querySelector('.preview-toolbar').hidden=false;
   for(const t of tabs){const opt=document.createElement('option');opt.value=t.gid;opt.textContent=t.name;sel.append(opt);}
   const future=tabs.filter(t=>{const m=t.name.match(PV_SEASONS);return m&&(+m[2]*12+PV_MONTHS[m[1].toLowerCase()])>=(new Date().getFullYear()*12+new Date().getMonth());});
   let remembered='';

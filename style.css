@@ -405,6 +405,10 @@ header .brand h1 + div { color: var(--muted); font-size: 12px; }
 .tool-links a { padding: 7px 10px; border: 1px solid transparent; border-radius: 99px; color: var(--muted); font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .tool-links a:hover, .tool-links a:focus-visible { border-color: var(--line); color: var(--accent); text-decoration: none; }
 @media (max-width: 560px) { .tool-links { flex-wrap: nowrap; gap: 0; } .tool-links a { padding: 6px; font-size: 11px; } }
+/* the page title is never cut: links next to it move to a line of their own when both do not fit (Museum on a phone) */
+header .bar:first-child:has(> .tool-links) { flex-wrap: wrap; }
+header .bar:has(> .tool-links) > .brand { flex: 1 0 auto; }
+header .bar > .tool-links { margin-left: auto; }
 .busy-remove, #busyReload { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .day .row:not(.pause) > .info > .ep { line-height: 1.45; }
 .day .row > .watch { flex: none; }

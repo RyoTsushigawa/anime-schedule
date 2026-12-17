@@ -134,7 +134,7 @@ function finish() {
   message(practice ? 'Übung beendet. Tageswertung und Taler bleiben unverändert.' : 'Morgen gibt es fünf neue Cover.');
 }
 async function share() {
-  const result = 'Anime Cover Quiz · ' + (practice ? 'Übung' : day) + '\n' + scoreAnswers(rounds, answers) + ' / ' + (rounds.length * 100) + ' Punkte\n' + answers.map((id,i) => id === rounds[i]?.target.id ? '🟩' : '⬛').join('') + '\n' + location.origin + location.pathname;
+  const result = 'Cover-Rätsel · ' + (practice ? 'Übung' : day) + '\n' + scoreAnswers(rounds, answers) + ' / ' + (rounds.length * 100) + ' Punkte\n' + answers.map((id,i) => id === rounds[i]?.target.id ? '🟩' : '⬛').join('') + '\n' + location.origin + location.pathname;
   try { await navigator.clipboard.writeText(result); $('coverShare').textContent = 'Kopiert!'; }
   catch { message('Teilen nicht möglich.'); }
 }
