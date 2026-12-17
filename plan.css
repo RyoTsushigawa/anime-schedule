@@ -1836,3 +1836,11 @@ body.guest .away-note { pointer-events: none; }
 #accountMenu .list-tools .toggle:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
 #accountMenu .list-tools .toggle::after { content: ''; flex: none; width: 30px; height: 18px; border-radius: 99px; background: radial-gradient(circle at 9px 50%, var(--muted) 6px, transparent 6.5px), var(--line); }
 #accountMenu .list-tools .toggle:has(input:checked)::after { background: radial-gradient(circle at 21px 50%, var(--accent-text) 6px, transparent 6.5px), var(--accent); }
+/* V67: the accent swatches and the Troddl icon without inline styles (the CSP allows none) */
+[data-set="accent"][data-value="#f47521"] { --swatch: #f47521; }
+[data-set="accent"][data-value="#e5484d"] { --swatch: #e5484d; }
+[data-set="accent"][data-value="#e0459b"] { --swatch: #e0459b; }
+[data-set="accent"][data-value="#8e5cf0"] { --swatch: #8e5cf0; }
+[data-set="accent"][data-value="#3d7fe6"] { --swatch: #3d7fe6; }
+[data-set="accent"][data-value="#159c8c"] { --swatch: #159c8c; }
+.misc-icon .round-img { border-radius: 50%; }

@@ -188,3 +188,6 @@
 .pf-match h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0 0 6px;font-size:13px}.pf-match h3 small{font-weight:500;color:var(--muted);font-size:11px}
 .pf-match-big{margin:0 0 8px;color:var(--muted);font-size:12px}.pf-match-big b{font-size:26px;color:var(--text);margin-right:6px}
 .pf-match dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;font-size:12px}.pf-match dt{color:var(--muted)}.pf-match dd{margin:0}
+
+/* V67: the hidden SVG filter definitions, without an inline style */
+.pf-defs { position: absolute; }

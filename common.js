@@ -1214,3 +1214,28 @@ function errorReport() {
     ...(list.length ? list.map(x => `${x.at} ${x.page}: ${x.message}`) : ['Keine Fehler gespeichert.'])
   ].join('\n');
 }
+// V67: the pages' CSP allows no inline styles, so markup carries its dynamic styles (a person's colour, a width) as
+// data-css="…" and this sets them through the style object, which the CSP permits. Runs for what the page
+// starts with and for everything added later, before the browser draws it.
+function applyCss(root) {
+  if (root.nodeType !== 1) return;
+  for (const el of [root, ...root.querySelectorAll('[data-css]')])
+    if (el.hasAttribute?.('data-css')) {
+      el.style.cssText = el.getAttribute('data-css');
+      el.removeAttribute('data-css');
+    }
+}
+if (typeof document !== 'undefined' && typeof MutationObserver === 'function') {
+  new MutationObserver(list => {
+    for (const m of list) {
+      if (m.type === 'attributes') applyCss(m.target);
+      else for (const node of m.addedNodes) applyCss(node);
+    }
+  }).observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['data-css']
+  });
+  if (document.documentElement) applyCss(document.documentElement);
+}

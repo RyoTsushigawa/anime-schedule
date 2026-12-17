@@ -1279,7 +1279,7 @@ const SERVICE_ICONS = [
 const serviceIcon = label => {
   const icon = SERVICE_ICONS.find(([match]) => match.test(label))?.[1];
   return icon
-    ? `<span class="svc-icon" style="-webkit-mask-image:url(services/${icon}.svg);mask-image:url(services/${icon}.svg)"></span>`
+    ? `<span class="svc-icon" data-css="-webkit-mask-image:url(services/${icon}.svg);mask-image:url(services/${icon}.svg)"></span>`
     : '';
 };
 const ALTERNATIVE_LOOK = [
@@ -1290,7 +1290,7 @@ const ALTERNATIVE_LOOK = [
 ];
 function alternativeButton(l) {
   const [, icon, color] = ALTERNATIVE_LOOK.find(([match]) => match.test(l.label));
-  return `<a class="cr none" style="${serviceStyle(color)}" href="${safeUrl(l.url)}" target="_blank" rel="noopener" title="Alternative Quelle${l.label.endsWith('Suche') ? ': keine genaue Serienseite gefunden' : ''}">${icon ? `<img class="site-icon" src="services/${icon}" alt="" width="18" height="18">` : ''}${esc(l.label)}</a>`;
+  return `<a class="cr none" data-css="${serviceStyle(color)}" href="${safeUrl(l.url)}" target="_blank" rel="noopener" title="Alternative Quelle${l.label.endsWith('Suche') ? ': keine genaue Serienseite gefunden' : ''}">${icon ? `<img class="site-icon" src="services/${icon}" alt="" width="18" height="18">` : ''}${esc(l.label)}</a>`;
 }
 const TEXT_LIFT = {
   '#e50914': '30%',
@@ -1304,8 +1304,8 @@ const serviceStyle = color => `--svc:${color}${TEXT_LIFT[color] ? ';--text-lift:
 function linkButtons(links, mediaId, watchers) {
   const button = l =>
     l.main
-      ? `<a class="cr" style="${serviceStyle(l.color)}" href="${safeUrl(l.url)}" target="_blank" rel="noopener">${serviceIcon(l.label)}${esc(l.label)}</a>`
-      : `<a class="cr other" style="${serviceStyle(l.color)}" href="${safeUrl(l.url)}" target="_blank" rel="noopener" title="Verfügbar, aber kein Dienst, den wir haben">${serviceIcon(l.label)}${esc(l.label)}</a>`;
+      ? `<a class="cr" data-css="${serviceStyle(l.color)}" href="${safeUrl(l.url)}" target="_blank" rel="noopener">${serviceIcon(l.label)}${esc(l.label)}</a>`
+      : `<a class="cr other" data-css="${serviceStyle(l.color)}" href="${safeUrl(l.url)}" target="_blank" rel="noopener" title="Verfügbar, aber kein Dienst, den wir haben">${serviceIcon(l.label)}${esc(l.label)}</a>`;
   const listed = links.filter(l => l.main);
   const people = watchers ? activePeople().filter(p => watchers.includes(p)) : activePeople();
   const isPrime = l => l.main && /^Prime\b/.test(l.label);
@@ -1789,7 +1789,7 @@ function seasonMatches(q) {
     .map(({ show, slot, who }) => {
       const mv = moveFor(show, lastWeekRender[1]);
       const when = [mv?.tag || slot?.tag, mv ? mv.time : slot?.time].filter(Boolean).join(' ') || 'ohne festen Tag';
-      return `<div class="season-match"><b>${esc(show.english || show.romaji)}</b><span>${esc(when)}</span><span class="who">${[...new Set(who)].map(p => `<span style="${personStyle(p)}">${profileLink(p)}</span>`).join('')}</span></div>`;
+      return `<div class="season-match"><b>${esc(show.english || show.romaji)}</b><span>${esc(when)}</span><span class="who">${[...new Set(who)].map(p => `<span data-css="${personStyle(p)}">${profileLink(p)}</span>`).join('')}</span></div>`;
     })
     .join('')}`;
   $('list').append(box);
@@ -2246,9 +2246,10 @@ function seasonProgress(episodes, total) {
   if (!hint) return '';
   const current = Math.max(...episodes);
   const percent = Math.round((current / total) * 100);
-  return `<div class="season-progress" role="progressbar" aria-label="Staffelverlauf" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${current}" title="${hint}"><span style="width:${percent}%"></span></div>`;
+  return `<div class="season-progress" role="progressbar" aria-label="Staffelverlauf" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${current}" title="${hint}"><span data-css="width:${percent}%"></span></div>`;
 }
-const artStyle = m => (m?.coverImage?.medium ? `style="--art:url(&quot;${safeUrl(m.coverImage.medium)}&quot;)"` : '');
+const artStyle = m =>
+  m?.coverImage?.medium ? `data-css="--art:url(&quot;${safeUrl(m.coverImage.medium)}&quot;)"` : '';
 const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 var lastWeekRender = null;
 var glideFrom = null;
@@ -2466,7 +2467,7 @@ function render(
   const whoChips = (all, away = [], maybe = []) => {
     const who = others(all);
     return showWho && who?.length
-      ? `<span class="who">${who.map(p => (away.includes(p) ? (maybe.includes(p) ? `<span class="away maybe" title="Spontan da">${profileLink(p)}</span>` : `<span class="away" title="Abwesend">${profileLink(p)}</span>`) : `<span style="${personStyle(p)}">${profileLink(p)}</span>`)).join('')}${who.length > 2 ? `<button class="who-more" data-more="+${who.length - 2}" aria-expanded="false" aria-label="Alle anzeigen: ${esc(who.join(', '))}">+${who.length - 2}</button>` : ''}</span>`
+      ? `<span class="who">${who.map(p => (away.includes(p) ? (maybe.includes(p) ? `<span class="away maybe" title="Spontan da">${profileLink(p)}</span>` : `<span class="away" title="Abwesend">${profileLink(p)}</span>`) : `<span data-css="${personStyle(p)}">${profileLink(p)}</span>`)).join('')}${who.length > 2 ? `<button class="who-more" data-more="+${who.length - 2}" aria-expanded="false" aria-label="Alle anzeigen: ${esc(who.join(', '))}">+${who.length - 2}</button>` : ''}</span>`
       : '';
   };
   const found = new Set();

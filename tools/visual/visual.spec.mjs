@@ -69,7 +69,10 @@ for(const view of ['week.html','settings.html','catchup.html','boerse.html','sea
 for(const view of ['week.html','settings.html','catchup.html','delay.html','boerse.html','season-club.html','games.html','profil.html',...TOOL_PAGES])test('accessible: '+view,async({page})=>{
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  await page.addInitScript(()=>{try{localStorage.setItem('previewGroupCode','visual');}catch{}});
+ const blocked=[];page.on('console',m=>{if(/Content Security Policy/.test(m.text()))blocked.push(m.text());});
  await page.goto('/'+view);await page.waitForTimeout(400);
+ // V67: style-src has no 'unsafe-inline'; the Plan fixtures are scriptless DOM snapshots, their style attributes come from CSSOM
+ if(!['week.html','settings.html','catchup.html','delay.html'].includes(view))expect(blocked).toEqual([]);
  const {violations}=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze();
  expect(violations.map(v=>`${v.id} (${v.impact}): ${v.nodes.slice(0,3).map(n=>n.target.join(' ')).join(', ')}`)).toEqual([]);
 });
