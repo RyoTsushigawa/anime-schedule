@@ -19,8 +19,8 @@
 <a class="tool-back pill" href="games.html" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a>
 <div class="brand"><h1>Cover-Rätsel</h1></div>
 </div></header>
-<main class="cover-layout">
-<div class="cover-title"><div><h2>Errate das Anime-Cover</h2><p>Das Bild ist verschwommen. Wähle den richtigen Titel.</p></div><div class="cover-mode-actions"><span id="coverModeLabel" class="cover-daily">Tagesrunde</span><button id="coverMode" class="pill" type="button">Üben</button></div></div>
+<main class="cover-layout page-narrow">
+<div class="cover-title"><div><h2>Errate das Anime-Cover</h2><p>Das Bild ist verschwommen. Wähle den richtigen Titel.</p></div><div class="cover-mode-actions segmented" role="group" aria-label="Runde"><button id="coverModeLabel" type="button" aria-pressed="true">Tagesrunde</button><button id="coverMode" type="button" aria-pressed="false">Üben</button></div></div>
 <div id="coverPlay" class="cover-play" hidden>
   <div class="cover-top"><b id="coverProgress"></b><span id="coverScore"></span></div>
   <div class="cover-art-frame"><img id="coverArt" alt="Verpixeltes Anime-Cover zum Erraten" width="250" height="350" draggable="false"></div>
@@ -33,8 +33,7 @@
 <div class="cover-result-actions"><a id="coverNextGame" class="pill primary" hidden></a><button id="coverShare" class="pill" type="button">Ergebnis kopieren</button><button id="coverAgain" class="pill" type="button" hidden>Neue Übungsrunde</button></div>
 <div id="coverReward" class="game-reward" hidden></div>
 </div>
-<p id="coverStatus" class="cover-status" role="status" aria-live="polite">Cover werden geladen …</p>
-<button id="coverRetry" class="pill" type="button" hidden>Nochmal versuchen</button>
+<div class="game-status"><p id="coverStatus" class="cover-status" role="status" aria-live="polite">Cover werden geladen …</p><button id="coverRetry" class="pill" type="button" hidden>Nochmal versuchen</button></div>
 <p class="cover-footnote">Die Cover kommen aus eurem Guckplan. Die Tagesrunde ist für alle gleich und wird in diesem Browser gespeichert. Übungsrunden verändern weder Tageswertung noch Taler.</p>
 </main>
 <template id="toolKeys"><div><dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Antwort wählen</dd></div><div><dt><kbd>Enter</kbd></dt><dd>Weiter</dd></div><div><dt><kbd>?</kbd></dt><dd>Diese Liste</dd></div></template>

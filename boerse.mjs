@@ -75,7 +75,7 @@ async function call(path, body, person = '') {
 }
 
 // a line chart as SVG (the area under it), with the dates and the low and high underneath as text
-export function chart(values, { width = 600, height = 170, labels = [], spark = false } = {}) {
+export function chart(values, { width = 600, height = 170, labels = [], spark = false, change } = {}) {
   if (!values.length) return '<p class="boerse-hint">Noch keine Kurse.</p>';
   const v = values.length === 1 ? [values[0], values[0]] : values;
   const min = Math.min(...v),
@@ -85,7 +85,8 @@ export function chart(values, { width = 600, height = 170, labels = [], spark = 
   const x = i => pad + (i * (width - 2 * pad)) / (v.length - 1),
     y = n => height - pad - ((n - min) * (height - 2 * pad)) / span;
   const line = v.map((n, i) => `${x(i).toFixed(1)},${y(n).toFixed(1)}`).join(' ');
-  const trend = cls(v[v.length - 1] - v[0]) || 'flat';
+  // W31: a row's small curve takes the colour of the day's change shown next to it
+  const trend = cls(change ?? v[v.length - 1] - v[0]) || 'flat';
   const svg = `<svg class="boerse-svg ${trend}${spark ? ' spark' : ''}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="Verlauf von ${taler(v[0])} auf ${taler(v[v.length - 1])}">
     <polygon points="${x(0)},${height} ${line} ${x(v.length - 1)},${height}" class="area"/><polyline points="${line}" class="line"/></svg>`;
   if (spark) return svg;
@@ -357,7 +358,7 @@ function draw() {
             .join(' · ');
           return `<div class="boerse-row${have ? ' owned' : ''}${have < 0 ? ' short' : ''}" data-title="${esc(title)}">
         <button type="button" class="boerse-title" data-chart title="${esc(title)}"><span class="boerse-name">${esc(title)}</span>${meta || halt ? `<small>${meta}${halt ? (meta ? ' · ' : '') + '<b class="down">ausgesetzt</b>' : ''}</small>` : ''}</button>
-        <span class="boerse-spark" data-chart>${chart(s.closes || [PRICE], { width: 90, height: 28, spark: true })}</span>
+        <span class="boerse-spark" data-chart>${chart(s.closes || [PRICE], { width: 90, height: 28, spark: true, change: Math.round(ch * 10) / 10 })}</span>
         <span class="boerse-price">${taler(price)}<small class="${cls(ch)}">${pct(Math.round(ch * 10) / 10)}</small>${entryP != null ? `<small class="boerse-entry" title="Durchschnittlicher Einstiegskurs je Aktie, ohne Gebühren">Ø ${have < 0 ? 'Short' : 'Kauf'} ${taler(entryP)}</small><small class="boerse-position-change ${cls(gain)}" title="Wertentwicklung deiner Position, ohne Gebühren">${gain > 0 ? '+' : ''}${taler(gain)} Taler${gainPct == null ? '' : ` · ${pct(gainPct)}`}</small>` : ''}</span>
         <span class="boerse-have">${have > 0 && state?.open ? `<button type="button" class="boerse-keep" data-keep aria-pressed="${collect.has(title)}" title="${collect.has(title) ? 'Sammlerstück: bleibt am Season-Ende als Andenken (Klick: wieder normal)' : 'Als Sammlerstück behalten: am Season-Ende nicht zurückgekauft, sondern auf deinem Profil'}">${collect.has(title) ? '♥' : '♡'}</button>` : ''}${have ? `<b title="${have < 0 ? 'Leerverkauf' : 'Deine Aktien'}">${have}</b>` : ''}${open ? `<button type="button" class="pill" data-trade="buy"${halt ? ' disabled' : ''}>Kaufen</button><button type="button" class="pill" data-trade="sell"${halt && have <= 0 ? ' disabled' : ''} title="${have > 0 ? 'Verkaufen' : 'Leerverkauf: auf fallenden Kurs setzen'}">Verkaufen</button>` : ''}${ordering ? `<button type="button" class="pill" data-trade="limit" title="Kaufen oder verkaufen, sobald ein Schlusskurs dein Limit erreicht">Limit</button>` : ''}</span>
       </div>`;

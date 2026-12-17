@@ -39,7 +39,10 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 - Corner radii: 8 px (small controls, menu rows, inputs), 12 px (`--ui-radius`: cards, boxes, notices), 16 px (`--ui-dialog-radius`: dialogs, large panels, menus), 99 px for pills and round buttons. Under 7 px only for tiny details (bars, ticks). No other values. Wrapped's story cards are the one exception.
 - Content widths in three steps: 740, 1032 or 1180 px.
 - Pills are 36 px high on desktop and 44 px under 600 px. `.pill.primary` (the main action) is filled with the accent on every page.
-- Status and error lines on tool pages use the shared `.status-box` (style.css). Plain explanations and game feedback ("Richtig!") stay plain text.
+- Status and error lines on tool pages use the shared `.status-box` (style.css). Plain explanations and game feedback ("Richtig!") stay plain text. A game's status line and its retry sit in `.game-status`, which turns into the same box while the retry shows.
+- A part that could not load says so in the page's words (never a raw "Failed to fetch") and gets `retrySoon(box, load)` (common.js): "Neuer Versuch in einer Minute." with a "Nochmal versuchen" button, shown as one centred block.
+- Season and person pickers at the top of a tool page: label above the field, 12 px, semibold, muted; side by side on phones. The person field is called "Du bist". Pages about one person (Profile, Taler-Shop) use the name pills `.person-pills` instead.
+- A switch between two modes (Tagesrunde | Üben) is a `.segmented` control, not a label next to a button.
 - A retry is a normal, centred pill, never a full-width bar.
 
 **Dialogs**
@@ -50,7 +53,9 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 
 **Page frame**
 - Every tool page has the same header: back pill ("Zum Plan" or the parent page, e.g. "Spiele") and the page title as `h1` in `.brand` next to it. A hero below it may be large, but its heading is an `h2` and never repeats the page title (Season Preview shows the season name, the Adventskalender its headline). Where the header row does not fit a phone, hide the header title there (the hero names the page), not the back pill.
-- The page title in the header is never hidden or cut off. Links or buttons beside it (Season Club, Taler-Shop, Schnee) move to a line of their own on a phone instead.
+- The page title in the header is never hidden or cut off. Links or buttons beside it (Season Club, Taler-Shop, Schnee) carry a line icon and shrink to it on a phone (the name stays in `aria-label` and the tooltip), so the header stays one row.
+- The header row lines up with the content: a 740 px page sets `class="page-narrow"` on its `main`, a 1180 px page `page-wide` (style.css); 1032 px is the default.
+- Headings inside a page: a hero `h2` only on the pages with a hero; games and Jeopardy have one `h2` at 22 px (19 px on phones) with their switch under it on phones; other tool pages start with their controls, no extra heading.
 - A hero is open, without a box: an accent eyebrow, the large `h2` and a muted line (Season Preview, Adventskalender, Season Club, Wrapped). No gradients, tinted panels or stamps behind it. Exception: the Museum keeps its playful entrance, a card with a warm glow and the tilted "Eintritt frei" ticket (Ryo, 17 Dec).
 - Status, sign-in and search parts that need loaded data stay hidden until it is there; no empty select or heading without content (Season Preview).
 

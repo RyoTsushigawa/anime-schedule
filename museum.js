@@ -108,6 +108,8 @@ function renderSeasons(){
   if(needle&&!norm(tab.title+' '+(perspective?shows:tab.shows).map(x=>label(x)+' '+x.people.join(' ')).join(' ')).includes(needle))continue;
   const button=document.createElement('button');button.type='button';button.className='museum-season';
   button.setAttribute('aria-pressed',String(selected===tab.gid));
+  // W35: a soft tint per season of the year (Frühling, Sommer, Herbst, Winter)
+  button.dataset.season=((stripSeason(tab.title).match(/Frühling|Sommer|Herbst|Winter/)||[''])[0]).toLowerCase();
   const title=document.createElement('strong');title.textContent=stripSeason(tab.title);
   const meta=document.createElement('span');meta.textContent=shows.length+' Anime · '+(perspective?'Auswahl im Plan':new Set(tab.shows.flatMap(s=>s.people)).size+' Einträge');
   button.append(title,meta);

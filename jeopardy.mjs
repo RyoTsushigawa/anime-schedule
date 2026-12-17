@@ -260,10 +260,13 @@ async function openLibrary() {
     games = [];
   }
   const list = $('libList');
+  // W27: with no board yet, the drop area is the empty state (one dashed box instead of two)
+  $('libDrop').textContent = games.length
+    ? 'Oder eine .pptx- bzw. Board-Datei hierher ziehen'
+    : 'Noch kein Board. Leg eins an, lies deine PowerPoint ein oder zieh eine .pptx- bzw. Board-Datei hierher.';
+  $('libDrop').classList.toggle('jeo-drop-empty', !games.length);
   if (!games.length) {
-    list.replaceChildren(
-      h('li', { class: 'jeo-empty' }, 'Noch kein Board. Leg eins an oder lies deine PowerPoint ein.')
-    );
+    list.replaceChildren();
     return;
   }
   list.replaceChildren(

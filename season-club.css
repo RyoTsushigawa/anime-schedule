@@ -6,7 +6,10 @@
 .club-mast p{margin:0;color:var(--muted);font-size:14px;line-height:1.6;max-width:620px}
 .club-eyebrow{font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--accent)}
 .club-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:19px 0 10px}
-.club-toolbar label{display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:700}
+/* W8: "Du bist" stays hidden until the names are there; W9: refresh is the round icon button used on Wrapped and in Catch-up */
+.club-toolbar label:has(select:empty){display:none}
+.club-button.club-reload{width:36px;height:36px;padding:0;display:inline-grid;place-items:center;color:var(--muted)}
+.club-toolbar label{display:grid;gap:5px;color:var(--muted);font-size:12px;font-weight:600}
 .club-toolbar select,.club-questions select{max-width:100%;min-width:155px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--card);color:var(--text);font:inherit;font-size:14px;font-weight:400}
 .club-button{border:1px solid var(--line);background:var(--card);color:var(--text);padding:7px 14px;border-radius:99px;cursor:pointer;font:inherit;font-size:13px;font-weight:500}
 .club-button:hover:not(:disabled){border-color:var(--accent)}
@@ -104,3 +107,5 @@
 .club-reveal .club-hit{color:var(--green)}.club-reveal .club-miss{color:var(--muted);font-weight:500}
 .club-reveal article small{display:block;color:var(--muted);margin-top:6px}
 label:has(> #clubPerson:empty) { display: none; }
+/* W9: on phones Season, "Du bist" and the refresh button share one row */
+@media(max-width:600px){.club-toolbar{flex-wrap:nowrap}.club-toolbar label{flex:1 1 0;min-width:0}.club-toolbar select{min-width:0;width:100%}}

@@ -2,7 +2,7 @@
 .cover-layout{max-width:740px;margin:24px auto 52px;padding:0 16px;display:flex;flex-direction:column;align-items:stretch;gap:16px}
 .cover-title{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
 .cover-title h2{margin:0 0 5px;font-size:22px}
-.cover-mode-actions .pill{min-height:30px;padding:3px 10px;font-size:12px}
+.cover-mode-actions button{min-height:30px;font-size:12px}
 .cover-title p,.cover-footnote{margin:0;color:var(--muted);font-size:13px}
 .cover-daily{flex:none;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font-size:12px}
 .cover-mode-actions{display:flex;align-items:center;gap:7px;flex:none}
@@ -27,5 +27,6 @@
 .cover-result #coverFinal{font-size:26px}
 .cover-result p{margin:0;color:var(--muted)}
 .cover-footnote{text-align:center}
-@media(max-width:520px){.cover-layout{margin-top:18px}.cover-title h2{font-size:19px}.cover-play,.cover-result{padding:16px}.cover-choices{grid-template-columns:1fr}.cover-choice{min-height:46px}.cover-art-frame{width:190px}.cover-daily{font-size:11px}}
+/* W25: on phones the switch goes under the title, so the title keeps the width */
+@media(max-width:520px){.cover-title{flex-direction:column;gap:10px}.cover-layout{margin-top:18px}.cover-title h2{font-size:19px}.cover-play,.cover-result{padding:16px}.cover-choices{grid-template-columns:1fr}.cover-choice{min-height:46px}.cover-art-frame{width:190px}.cover-daily{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.cover-art-frame img{transition:none}}

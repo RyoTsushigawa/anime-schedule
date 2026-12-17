@@ -48,8 +48,9 @@ async function start() {
   $('coverResult').hidden = true;
   $('coverAgain').hidden = !practice;
   $('coverReward').hidden = true;
-  $('coverModeLabel').textContent = practice ? 'Übungsrunde' : 'Tagesrunde';
-  $('coverMode').textContent = practice ? 'Zur Tagesrunde' : 'Üben';
+  // W26: one switch, Tagesrunde | Üben, like the Plan's segmented controls
+  $('coverModeLabel').setAttribute('aria-pressed', String(!practice));
+  $('coverMode').setAttribute('aria-pressed', String(practice));
   message('Cover werden geladen …');
   try {
     // the shows from your Guckplan (streams-de.json: AniList IDs); the fixed list if there are too few
@@ -189,8 +190,16 @@ async function share() {
     message('Teilen nicht möglich.');
   }
 }
+const pickMode = want => {
+  if (practice === want) return;
+  practice = want;
+  practiceSeed = practice ? newPracticeSeed() : '';
+  start();
+};
+$('coverModeLabel').addEventListener('click', () => pickMode(false));
 $('coverMode').addEventListener('click', () => {
-  practice = !practice;
+  if (practice) return;
+  practice = true;
   practiceSeed = practice ? newPracticeSeed() : '';
   start();
 });

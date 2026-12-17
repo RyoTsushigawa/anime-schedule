@@ -202,6 +202,9 @@ async function start() {
       ? ''
       : `Nur ${owner} kann hier Karten vergeben (oben bestätigen).`;
 }
-start().catch(e => {
-  $('tcStatus').textContent = 'Konnte nicht laden: ' + e.message;
-});
+// W12: a load error in the page's words, with the shared retry
+const failed = e => {
+  $('tcStatus').textContent = failText(e, 'Die Tarotkarten konnten nicht geladen werden');
+  retrySoon($('tcStatus'), () => start().catch(failed));
+};
+start().catch(failed);

@@ -740,7 +740,8 @@ sharedPlan = null;
 history.replaceState(null, '', location.pathname + location.search);
 }
 $('planSetup').innerHTML = plannerSetup(data);
-$('tabName').textContent = planTest ? 'Testmodus · ausgedachte Stimmen, am Sheet ändert sich nichts' : 'Nur ein Vorschlag · am Guckplan ändert sich nichts';
+// W2: the second half is left out on phones, so the line stays one line and the title isn't pushed out
+$('tabName').innerHTML = planTest ? 'Testmodus<span class="tab-more"> · ausgedachte Stimmen, am Sheet ändert sich nichts</span>' : 'Nur ein Vorschlag<span class="tab-more"> · am Guckplan ändert sich nichts</span>';
 document.body.classList.toggle('plan-testing', planTest);
 bindPlannerSetup(data);
 if (planOutcome?.tab === tab.gid) { setPlanActivity(false); showPlan(data, planOutcome.plan); }

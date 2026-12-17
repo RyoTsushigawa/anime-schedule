@@ -23,8 +23,10 @@
 .museum-search input{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;min-width:185px}
 .museum-seasons{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px}
 .museum-season{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:16px;text-align:left;color:var(--text);display:grid;gap:8px;cursor:pointer;font:inherit}
+.museum-season[data-season="frühling"]{--season:#5fb86a}.museum-season[data-season="sommer"]{--season:#e2b23a}.museum-season[data-season="herbst"]{--season:#d9772f}.museum-season[data-season="winter"]{--season:#6aa3d8}
+.museum-season[data-season]:not([data-season=""]){background:linear-gradient(160deg,color-mix(in srgb,var(--season) 13%,var(--card)),var(--card) 65%);box-shadow:inset 0 3px 0 color-mix(in srgb,var(--season) 65%,transparent)}
 .museum-season:hover,.museum-season:focus-visible{border-color:var(--accent);transform:translateY(-2px)}
-.museum-season[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+.museum-seasons .museum-season[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card))}
 .museum-season span{color:var(--muted);font-size:11px}
 .museum-season strong{font-size:15px}
 .museum-details{padding:20px;margin-top:17px;border:1px solid var(--line);border-radius:16px;background:var(--card)}

@@ -1,9 +1,6 @@
 /* Profiles: a collectible club card per person (redesign A, approved 1 Dec 2026): a shimmering frame, the person on the
    left (photo, OG seal, title, line, tarot card), the season on the right (covers, favourite, stat wheel, games, stamps). */
 .pf-main{max-width:1032px}
-.pf-people{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 4px}
-.pf-people a{font-size:12.5px;padding:4px 11px;border-radius:99px;border:1px solid var(--line);color:var(--text);text-decoration:none;background:var(--card)}
-.pf-people a[aria-current=page]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--card));font-weight:600}
 /* the frame: a slowly turning foil border in the person's colour */
 @property --pf-a{syntax:'<angle>';inherits:false;initial-value:0deg}
 .pf{--gold:#f3dc9a;--gold-dark:#8c6a2a;position:relative;border-radius:16px;padding:3px;background:conic-gradient(from var(--pf-a),var(--pc),#f2a7d8,#ffe08a,#8fe3cf,var(--pc));animation:pf-spin 10s linear infinite}
@@ -87,7 +84,11 @@
 /* the club games as ticket stubs */
 .pf-tix{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .pf-tix li{position:relative;padding:10px 10px 10px 16px;border-radius:8px;background:var(--bg);border:1px solid var(--line);display:grid;gap:2px}
-.pf-tix li::before{content:"";position:absolute;left:-7px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--card);border-right:1px solid var(--line)}
+/* W32: the ticket notch is cut out of the ticket (shows the card behind it) instead of a dot laid on top */
+.pf-tix li{-webkit-mask:radial-gradient(circle 6px at 0 50%,#0000 5.5px,#000 6px);mask:radial-gradient(circle 6px at 0 50%,#0000 5.5px,#000 6px)}
+.pf-tix li.none b{color:var(--muted);font-weight:500}
+.pf-stampbook{display:grid;gap:8px}
+.pf-stamps-hint{font-size:11px;color:var(--muted)}
 .pf-tix small,.pf-tix span{font-size:10.5px;color:var(--muted)}.pf-tix b{font-size:16px}
 /* stamps and barcode */
 .pf-bottom{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}

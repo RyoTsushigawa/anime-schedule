@@ -698,6 +698,7 @@ function renderBallot() {
           if (next.some(Boolean)) ballot[id] = next.slice(0, next.findLastIndex(Boolean) + 1);
           else delete ballot[id];
           saveDraft();
+          followFirst();
         };
         // a show pick gets its cover next to it (characters and songs are picked from their show's group already)
         const thumb =
@@ -743,6 +744,14 @@ function renderBallot() {
         // without AniList nothing outside the Guckplan can be checked: not marked then
         if (infoReady && showInfo.size) mark(problem(current));
       });
+      // W11: 10 and 8 points show up once the 12 are given (or when they already hold a pick)
+      const followFirst = () => {
+        const picks = ballot[id] || [];
+        box.querySelectorAll('.awards-place').forEach((row, place) => {
+          if (place) row.hidden = !picks[0] && !picks[place];
+        });
+      };
+      followFirst();
       markSkipped();
       grid.append(box);
     }
@@ -1620,7 +1629,7 @@ async function loadAwardsSeason(tab) {
         .catch(() => {
           if (request === seasonRequest)
             awardsStatus.textContent =
-              'AniList ist gerade nicht erreichbar: Titel außerhalb des Guckplans und Figuren fehlen. Später neu laden.';
+              'AniList ist gerade nicht erreichbar: Titel außerhalb des Guckplans und Figuren fehlen.';
         }),
       loadCeddl(),
       loadMyScores(),

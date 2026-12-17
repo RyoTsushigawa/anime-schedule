@@ -215,6 +215,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 /* status and error lines of the tool pages, in the box Season Preview introduced */
 .status-box:not(:empty) { border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 80%, transparent); border-radius: 8px; padding: 9px 12px; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .status-box a { color: var(--accent); }
+/* W6: choosing a person by name (Profile, Taler-Shop): neutral pills, the chosen one in the accent */
+.person-pills { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0 4px; }
+.person-pills a { font-size: 12.5px; padding: 4px 11px; border-radius: 99px; border: 1px solid var(--line); color: var(--text); text-decoration: none; background: var(--card); }
+.person-pills a:hover, .person-pills a:focus-visible { border-color: var(--accent); text-decoration: none; }
+.person-pills a[aria-current=page] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card)); font-weight: 600; }
+/* W15: a part that couldn't load (with the shared retry) shows as one centred block: line, then button */
+.status-box:has(> .retry-soon) { display: grid; justify-items: center; gap: 8px; padding: 16px 14px; text-align: center; }
+/* W14: a game's status line becomes the same box while it shows an error with its retry */
+.game-status { display: grid; justify-items: center; gap: 10px; }
+.game-status:has(> button:not([hidden])) { border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 80%, transparent); border-radius: 8px; padding: 12px; }
 .drop[data-sure] { color: #e5484d; border-color: #e5484d; }
 .drop.dropped { display: inline-grid; place-items: center; border: 1px dashed var(--line); color: var(--muted); font-size: 11px; }
 .status .retry { margin-top: 12px; }
@@ -404,11 +414,21 @@ header .brand h1 + div { color: var(--muted); font-size: 12px; }
 .tool-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .tool-links a { padding: 7px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--text); font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .tool-links a:hover, .tool-links a:focus-visible { border-color: var(--accent); color: var(--text); text-decoration: none; }
-@media (max-width: 560px) { .tool-links { flex-wrap: nowrap; gap: 4px; } .tool-links a { padding: 6px 9px; font-size: 11px; } }
+.tool-links a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+/* W1: on phones the links beside the title shrink to their line icon (name in the tooltip), so the header stays one row */
+@media (max-width: 560px) {
+ .tool-links { flex-wrap: nowrap; gap: 4px; }
+ .tool-links a { width: 36px; height: 36px; padding: 0; }
+ .tool-links a span { display: none; }
+ header .bar:first-child:has(> .tool-links) { flex-wrap: nowrap; }
+}
 /* the page title is never cut: links next to it move to a line of their own when both do not fit (Museum on a phone) */
 header .bar:first-child:has(> .tool-links) { flex-wrap: wrap; }
 header .bar:has(> .tool-links) > .brand { flex: 1 0 auto; }
 header .bar > .tool-links { margin-left: auto; }
+/* W3: the header row lines up with the page's content (740 or 1180 px pages; 1032 is the default) */
+body:has(main.page-narrow) header .bar { max-width: 708px; }
+body:has(main.page-wide) header .bar { max-width: 1148px; }
 .busy-remove, #busyReload { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .day .row:not(.pause) > .info > .ep { line-height: 1.45; }
 .day .row > .watch { flex: none; }
@@ -743,10 +763,10 @@ button.icon > svg, .round > svg { display: block; }
 /* small symbol buttons (✎ ✕ ♡ ⚙): the glyph in the optical middle */
 .ann-own button, .ann-gear, .boerse-keep { display: inline-grid; place-items: center; padding: 0; line-height: 1; }
 .ann-gear { width: 30px; height: 30px; }
-/* light December snow (snow.js): above the page, below dialogs; clicks go through */
-.site-snow { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; }
+/* light December snow (snow.js): W34 behind the page's text and cards (only the open background shows it); clicks go through */
+.site-snow { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .site-snow i { position: absolute; top: -12px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; opacity: var(--o);
-  background: color-mix(in srgb, var(--text) 22%, #dfe9ff); box-shadow: 0 0 5px color-mix(in srgb, #fff 50%, transparent); animation: site-snow var(--d) var(--w) linear infinite; }
+  background: color-mix(in srgb, var(--text) 8%, #c8d8f4); box-shadow: 0 0 5px color-mix(in srgb, #fff 50%, transparent); animation: site-snow var(--d) var(--w) linear infinite; }
 .site-snow.paused i { animation-play-state: paused; }
 @keyframes site-snow { 50% { transform: translate(18px, 50vh); } to { transform: translate(-6px, calc(100vh + 24px)); } }
 @media (prefers-reduced-motion: reduce) { .site-snow i { animation: none; top: var(--y); } }

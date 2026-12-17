@@ -193,6 +193,7 @@ async function load() {
     if (mine === turn) {
       unreachable = true;
       $('troddlStatus').textContent = failText(e, 'Troddl ist gerade nicht erreichbar');
+      if (passing(e)) retrySoon($('troddlStatus'), load);
     }
   }
   drawPen();

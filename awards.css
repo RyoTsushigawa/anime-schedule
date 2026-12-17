@@ -1,8 +1,10 @@
 .awards-page {
-  width: min(100% - 2rem, 52rem);
+  width: min(100% - 2rem, 1000px);
   margin: 2rem auto;
 }
 
+/* W7: same picker row as Börse, Season Club, Tier-Liste, Troddl and Wrapped */
+.awards-toolbar label { color: var(--muted); font-size: 12px; font-weight: 600; }
 .awards-toolbar {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
@@ -10,6 +12,7 @@
   margin-bottom: 1rem;
 }
 
+@media (max-width: 560px) { .awards-toolbar { grid-template-columns: 1fr 1fr; gap: .6rem; } }
 .awards-page label {
   display: grid;
   gap: .4rem;
@@ -63,6 +66,8 @@
 .awards-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .9rem; }
 .awards-cat { border: 0; margin: 0; padding: 0; display: grid; gap: .35rem; min-width: 0; }
 .awards-cat legend { font-size: 13px; font-weight: 650; padding: 0 0 .3rem; }
+.awards-page .awards-place[hidden] { display: none; }
+#awardsIntro { margin: .2rem 0 .6rem; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .awards-page .awards-place { display: flex; align-items: center; gap: .4rem; }
 .awards-place :is(input, select) { flex: 1; min-width: 0; font-size: 13px; }
 .awards-place :is(input, select).bad { border-color: #e5737a; box-shadow: 0 0 0 1px #e5737a; }

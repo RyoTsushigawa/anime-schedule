@@ -1,9 +1,10 @@
-.troddl-page { width: min(100% - 2rem, 50rem); margin: 1.5rem auto 3rem; }
+.troddl-page { width: min(100% - 2rem, 740px); margin: 1.5rem auto 3rem; }
 .troddl-page [hidden] { display: none !important; }
 .troddl-brand { display: flex; align-items: center; gap: .7rem; }
 .troddl-brand img { border-radius: 50%; flex: none; }
 .troddl-me { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-bottom: .8rem; }
 .troddl-me label, .troddl-toolbar label { display: inline-flex; align-items: center; gap: .45rem; font-size: 13px; color: var(--muted); }
+.troddl-me label { display: grid; gap: 5px; font-size: 12px; font-weight: 600; }
 .troddl-pen { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-size: 13px; color: var(--muted); }
 .troddl-pen b { color: var(--text); font-size: 14px; }
 .troddl-pen input { width: 14rem; }
@@ -98,3 +99,4 @@
 .troddl-critic-list img, .troddl-critic-list .troddl-nocover { width: 32px; height: 45px; object-fit: cover; border-radius: 5px; flex: none; }
 .troddl-critic-text { flex: 1; min-width: 0; display: grid; }
 .troddl-critic-list small { color: var(--muted); font-size: 12px; }
+.troddl-write { display: inline-flex; align-items: center; gap: 6px; }

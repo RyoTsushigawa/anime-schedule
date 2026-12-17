@@ -18,7 +18,7 @@
 <a class="tool-back pill" href="games.html" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a>
 <div class="brand"><h1>Score-Duell</h1></div>
 </div></header>
-<main class="duel-layout">
+<main class="duel-layout page-narrow">
 <div class="duel-title"><div><h2>Welcher Anime ist besser bewertet?</h2><p>Zwei Anime von AniList: tippe den mit dem höheren Score.</p></div><span class="duel-daily">Tagesrunde</span></div>
 <div id="duelPlay" class="duel-play" hidden>
   <div class="duel-top"><b id="duelProgress"></b><span id="duelScore"></span></div>
@@ -30,8 +30,7 @@
 <div id="duelTaler" class="game-reward" hidden></div>
 <div class="duel-actions"><a id="duelNextGame" class="pill primary" hidden></a><button id="duelShare" class="pill" type="button">Ergebnis kopieren</button></div>
 </div>
-<p id="duelStatus" class="duel-status" role="status" aria-live="polite">Anime werden geladen …</p>
-<button id="duelRetry" class="pill" type="button" hidden>Nochmal versuchen</button>
+<div class="game-status"><p id="duelStatus" class="duel-status" role="status" aria-live="polite">Anime werden geladen …</p><button id="duelRetry" class="pill" type="button" hidden>Nochmal versuchen</button></div>
 <p class="duel-footnote">Die Anime kommen aus den 2.000 beliebtesten bei AniList, die Scores sind der Durchschnitt aller Bewertungen dort. Die Tagesrunde ist für alle gleich und wird in diesem Browser gespeichert.</p>
 </main>
 <template id="toolKeys"><div><dt><kbd>1</kbd> <kbd>2</kbd></dt><dd>Linke oder rechte Serie wählen</dd></div><div><dt><kbd>Enter</kbd></dt><dd>Weiter</dd></div><div><dt><kbd>?</kbd></dt><dd>Diese Liste</dd></div></template>

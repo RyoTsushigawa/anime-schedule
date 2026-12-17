@@ -2,6 +2,8 @@
 :root[data-theme="dark"] .advent-page {--advent-gold:#e9c48b;}
 .advent-main {max-width:1032px;margin:0 auto;padding:0 16px 32px;}
 .advent-hero {position:relative;padding:54px 0 36px;}
+/* W34: the snow falls behind the page; heading and intro keep a calm background so no flake sits in the text */
+.advent-hero :is(h2, .advent-intro) {width:fit-content;max-width:100%;background:var(--bg);}
 .advent-eyebrow {font-size:11px;font-weight:700;letter-spacing:.15em;color:var(--advent-gold);text-transform:uppercase;}
 .advent-hero h2 {font-size:clamp(28px,4vw,46px);line-height:1.08;letter-spacing:-.04em;margin:16px 0;max-width:850px;white-space:normal;overflow:visible;}
 .advent-hero em {font-style:normal;color:var(--accent);}
@@ -55,4 +57,5 @@
 /* narrow phones: the title stays whole and Schnee moves to a line of its own when they do not fit */
 header .bar:first-child { flex-wrap: wrap; }
 header .brand { flex: 1 0 auto; }
-#adventSnow { flex: none; margin-left: auto; }
+#adventSnow { flex: none; margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+@media (max-width: 560px) { #adventSnow { width: 36px; height: 36px; min-height: 36px; padding: 0; } #adventSnow span { display: none; } }

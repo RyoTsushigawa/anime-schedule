@@ -443,6 +443,8 @@ async function setupPeople(prefetched){
  for(const p of [...members].sort((a,b)=>a.localeCompare(b,'de'))) $('clubPerson').add(new Option(p,p));
  person=ownPersonIn([...members]);
  if(!members.has(person))person='';
+ // W8: nobody picked yet: a placeholder instead of an empty field
+ if(!person&&!$('clubPerson').querySelector('option[value=""]'))$('clubPerson').add(new Option('Wählen …',''),0);
  $('clubPerson').value=person;
  renderIdentity();
 }
