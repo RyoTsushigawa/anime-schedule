@@ -634,7 +634,7 @@ async function renderView(want, { push = false } = {}) {
     : ani?.favourite;
   const behind = ani ? ani.behind : null;
   const progress = ani
-    ? `<b>${esc(moodOf(behind))}</b><div class="pf-bar" aria-hidden="true"><i style="width:${Math.max(6, 100 - Math.min(behind, 25) * 4)}%"></i></div>
+    ? `<b>${esc(moodOf(behind))}</b><div class="pf-bar" aria-hidden="true"><i data-css="width:${Math.max(6, 100 - Math.min(behind, 25) * 4)}%"></i></div>
       <small>${behind} ${behind === 1 ? 'Folge' : 'Folgen'} offen · ${ani.watching} Anime am Schauen (AniList)</small>`
     : `<b>Fortschritt</b><small>${mal ? 'MyAnimeList-Listen sind nicht öffentlich lesbar.' : 'Kein AniList-Konto verknüpft.'} Hier erscheint der Rückstand, sobald AniList verbunden ist.</small>`;
   const tiles = [
@@ -654,7 +654,9 @@ async function renderView(want, { push = false } = {}) {
   const slots = [
     ...stamps
       .slice(0, 5)
-      .map((s, i) => `<li class="pf-st" style="--r:${[-8, 5, -3, 6, -5][i]}deg">${stampSvg(s[0], s[1], s[2], i)}</li>`),
+      .map(
+        (s, i) => `<li class="pf-st" data-css="--r:${[-8, 5, -3, 6, -5][i]}deg">${stampSvg(s[0], s[1], s[2], i)}</li>`
+      ),
     ...Array.from(
       { length: Math.max(0, 4 - stamps.length) },
       () => '<li class="pf-st free" title="Noch frei: Börse Top 3 oder Award-Treffer">＋</li>'
@@ -662,7 +664,7 @@ async function renderView(want, { push = false } = {}) {
   ].join('');
   const bars = Array.from(
     { length: 34 },
-    (_, i) => `<i style="width:${((i * 7 + no.charCodeAt(2)) % 3) + 1}px"></i>`
+    (_, i) => `<i data-css="width:${((i * 7 + no.charCodeAt(2)) % 3) + 1}px"></i>`
   ).join('');
   const total = shows.length;
   const sharedLine =
@@ -675,9 +677,9 @@ async function renderView(want, { push = false } = {}) {
   const canClear = !!api && me.includes(choices?.owner) && choices?.owner !== person;
 
   const sparks =
-    '<span class="pf-spark" style="top:16px;left:18px">✦</span><span class="pf-spark" style="top:300px;left:50%;animation-delay:1s">✧</span><span class="pf-spark" style="bottom:20px;right:28px;animation-delay:2s">✦</span>';
+    '<span class="pf-spark" data-css="top:16px;left:18px">✦</span><span class="pf-spark" data-css="top:300px;left:50%;animation-delay:1s">✧</span><span class="pf-spark" data-css="bottom:20px;right:28px;animation-delay:2s">✦</span>';
   $('pfCard').innerHTML =
-    `<article class="pf${/^frame-[a-z]+$/.test(worn.frame || '') ? ' ' + worn.frame : ''}" style="--pc:${colour}"><div class="pf-in">${sparks}
+    `<article class="pf${/^frame-[a-z]+$/.test(worn.frame || '') ? ' ' + worn.frame : ''}" data-css="--pc:${colour}"><div class="pf-in">${sparks}
     ${ownCard ? '<button type="button" class="pill pf-edit" id="pfEdit"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Bearbeiten</button>' : ''}
     <header class="pf-hero">
       <div class="pf-who">
@@ -814,7 +816,7 @@ async function drawMatch(person, viewer, profiles, seq) {
   const pair = x => `${esc(x.title)} · du ${Math.round(x.a / 10)}, ${esc(person)} ${Math.round(x.b / 10)}`;
   box.innerHTML = `<h3>Du und ${esc(person)} <small>Geschmacks-Match aus AniList</small></h3>
     <p class="pf-match-big"><b>${match.percent} %</b> einig bei ${match.count} gemeinsam bewerteten Anime</p>
-    <div class="pf-bar" aria-hidden="true"><i style="width:${Math.max(4, match.percent)}%"></i></div>
+    <div class="pf-bar" aria-hidden="true"><i data-css="width:${Math.max(4, match.percent)}%"></i></div>
     <dl><dt>Einig</dt><dd>${pair(match.agree)}</dd><dt>Streitfall</dt><dd>${pair(match.disagree)}</dd></dl>`;
   box.hidden = false;
 }
@@ -851,7 +853,7 @@ function editDialog({ person, choice, metrics, shows, covers, colour, auto, send
       ${favs.map(f => `<button type="button" class="pfe-fav${pick.fav === f.title ? ' on' : ''}" data-v="${esc(f.title)}" title="${esc(f.title)}">${f.cover ? `<img src="${esc(f.cover)}" alt="${esc(f.title)}" loading="lazy" decoding="async">` : `<span>${esc(f.title)}</span>`}</button>`).join('')}</div></fieldset>
     <fieldset><legend>Farbe</legend><div class="pfe-colours" data-k="colour">
       ${chip('', 'Automatisch', !pick.colour)}
-      ${PALETTE.map(c => `<button type="button" class="pfe-colour${pick.colour === c ? ' on' : ''}" data-v="${c}" style="--c:${c}" aria-label="Farbe ${c}"></button>`).join('')}</div></fieldset>
+      ${PALETTE.map(c => `<button type="button" class="pfe-colour${pick.colour === c ? ' on' : ''}" data-v="${c}" data-css="--c:${c}" aria-label="Farbe ${c}"></button>`).join('')}</div></fieldset>
     <p class="pfe-note">Deine Tarotkarte und die Stats bestimmt die Seite aus Guckplan und AniList: jede Karte hat nur eine Person, und ihr Rang wächst von E bis S.</p>
     <div class="identity-box" id="pfeWho"></div>
     <div class="pfe-row"><span class="pfe-msg" role="status"></span><button type="button" class="club-button pfe-cancel">Abbrechen</button><button type="submit" class="club-button club-button-primary">Speichern</button></div>

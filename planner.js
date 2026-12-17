@@ -764,7 +764,7 @@ const starts = `<span class="avail-name everyone" title="Startzeit pro Tag (leer
 `<input class="avail-start" data-day="${d}" value="${esc(planStarts.days[d] || '')}" placeholder="${esc(planStarts.standard)}"
       inputmode="numeric" maxlength="5" aria-label="Start am ${day}" title="Start am ${day} (leer = Standard)">`).join('')}<span></span>`;
 const grid = [EVERYONE, ...data.people].map(p => `
-    <span class="avail-name${p === EVERYONE ? ' everyone' : ''}${data.idle?.has(p) ? ' idle' : ''}" style="${p === EVERYONE ? '' : personStyle(p)}"${data.idle?.has(p) ? ' title="Hat in diesem Tab noch keine Serie gewählt"' : ''}>${p === EVERYONE ? 'Alle' : esc(p)}</span>${PLAN_DAYS_SHORT.map((day, d) =>
+    <span class="avail-name${p === EVERYONE ? ' everyone' : ''}${data.idle?.has(p) ? ' idle' : ''}" data-css="${p === EVERYONE ? '' : personStyle(p)}"${data.idle?.has(p) ? ' title="Hat in diesem Tab noch keine Serie gewählt"' : ''}>${p === EVERYONE ? 'Alle' : esc(p)}</span>${PLAN_DAYS_SHORT.map((day, d) =>
 `<button class="avail-day" data-person="${esc(p)}" data-day="${d}" aria-pressed="${(planUnavailable[p] || []).includes(d)}"
         title="${p === EVERYONE ? 'Niemand guckt' : esc(p) + ' kann nicht'} am ${PLAN_DAYS[d]}">${day}</button>`).join('')}
       <input class="avail-start avail-until" data-person="${esc(p)}" value="${esc(planUntil[p] || '')}" placeholder="–" inputmode="numeric" maxlength="5"
@@ -808,7 +808,7 @@ return `<div class="plan-setup-head">
 }
 const breakChip = p => {
 const pref = planBreaks[p] || 'normal';
-return `<button class="break-pref ${pref}" data-break-person="${esc(p)}" style="${personStyle(p)}"
+return `<button class="break-pref ${pref}" data-break-person="${esc(p)}" data-css="${personStyle(p)}"
     title="Pausen für ${esc(p)}: ${pref === 'protect' ? 'möglichst vermeiden' : pref === 'fine' ? 'gehen zuerst an sie' : 'normal'}">${BREAK_LABEL[pref] ? `${BREAK_LABEL[pref]} ` : ''}${esc(p)}</button>`;
 };
 const selectOptions = (list, value) => list.map(([v, label]) => `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(label)}</option>`).join('');
@@ -1029,7 +1029,7 @@ try { open = localStorage.getItem('planTestOpen') !== 'false'; } catch {}
 return `<details class="plan-test" id="planTestPanel"${open ? ' open' : ''}><summary><h2>Test-Stimmen <span class="plan-count" id="planTestCount">${changed ? `${changed} geändert` : 'wie im Sheet'}</span></h2></summary>
     <p class="plan-hint">Zelle antippen: ✓ Ja → ? Vielleicht → ✕ Nein → · Default. Danach „Neu erstellen“.</p>
     <div class="plan-actions plan-test-actions"><button type="button" class="pill" data-test-fill="random">Zufällig füllen</button><button type="button" class="pill" data-test-fill="no">Alle auf Nein</button><button type="button" class="pill" data-test-fill="sheet">Wie im Sheet</button></div>
-    <div class="plan-test-scroll"><table class="plan-test-table"><thead><tr><th></th>${real.people.map(p => `<th><span style="${personStyle(p)}">${esc(p)}</span></th>`).join('')}</tr></thead>
+    <div class="plan-test-scroll"><table class="plan-test-table"><thead><tr><th></th>${real.people.map(p => `<th><span data-css="${personStyle(p)}">${esc(p)}</span></th>`).join('')}</tr></thead>
     <tbody>${shows.map((s, i) => `<tr><th title="${esc(s.english || s.romaji)}">${esc(s.english || s.romaji)}</th>${real.people.map(p => {
       const value = override[showKey(s)]?.[p] ?? s.votes[p] ?? '';
       const [mark, cls] = testCell(value);
@@ -1237,7 +1237,7 @@ const calendarInfo = data.calendarError ? '<p class="warning">Abwesenheiten konn
  : data.calendarBusy?.length ? `<details class="plan-changes"><summary><span>Abwesenheiten <span class="plan-count">${data.calendarBusy.length}</span></span></summary>
  <p class="ep">Woche ab ${esc(data.calendarWeek.split('-').reverse().join('.'))}</p>
  <div class="plan-calendar-items">${data.calendarBusy.map(e => `<div>${PLAN_DAYS_SHORT[e.day]} · ${esc(e.person)} · ${e.note.includes('wiederkehrend') ? 'wöchentlich' : 'einmalig'}${e.from && e.to==='05:59' ? ' · ab '+esc(e.from) : e.to ? ' · bis '+esc(e.to) : ' · ganztägig'}</div>`).join('')}</div></details>` : '';
-const chips = people => `<span class="who">${people.map(p => `<span style="${personStyle(p)}">${esc(p)}</span>`).join('')}</span>`;
+const chips = people => `<span class="who">${people.map(p => `<span data-css="${personStyle(p)}">${esc(p)}</span>`).join('')}</span>`;
 const changesOpen = (() => { try { return localStorage.getItem('planChangesOpen') === 'true'; } catch { return false; } })();
 const changeList = `<details class="plan-changes" id="planChanges"${changesOpen ? ' open' : ''}><summary><span>Auswertung <span class="plan-count">${changes.length} ${changes.length === 1 ? 'Änderung' : 'Änderungen'}</span></span></summary><div class="plan-review">${stats}<h3>${base ? `Unterschied zu ${esc(base.name)}` : 'Was sich ändert'}</h3>${changes.length
 ? `<ul>${changes.map(([i, w]) => { const o = was.get(i), otherDay = !o || o.d !== w.d;
@@ -1567,7 +1567,7 @@ function drawPlanTable(data, plan, ctx, changes = null) {
   const other = r.i !== null && !/^ja/i.test(own) && r.slot.find(j => j !== r.i && shows[j].people.includes(p));
   const v = other !== undefined && other !== false ? shortTitle(shows[other]) : own;
   const { kind, who } = other !== undefined && other !== false ? { kind: 'other' } : voteKind(v, people);
-  return `<td class="pt-v pt-${kind}" data-p="${esc(p)}"${who ? ` style="${personStyle(who)}"` : ''} title="${esc(p + ': ' + (v || 'leer'))}">${kind === 'none' ? '' : esc(v)}</td>`;
+  return `<td class="pt-v pt-${kind}" data-p="${esc(p)}"${who ? ` data-css="${personStyle(who)}"` : ''} title="${esc(p + ': ' + (v || 'leer'))}">${kind === 'none' ? '' : esc(v)}</td>`;
  };
  const head = [['', ''], ['slot', 'Slot'], ['title', 'Anime Titel'], ['eng', 'Eng Anime Titel'], ['start', 'Startdatum'], ['wo', 'Wo'], ['day', 'Tag'], ['time', 'Uhrzeit']];
  const th = (key, label, extra = '') => key ? `<th${extra} aria-sort="${planTable.sort === key ? planTable.dir > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" class="pt-sort" data-pt-sort="${esc(key)}">${label}</button></th>` : '<th></th>';
@@ -1599,7 +1599,7 @@ function drawPlanTable(data, plan, ctx, changes = null) {
    <td>${esc(r.row.start)}</td><td>${esc(r.row.wo)}</td><td>${r.d === null ? '' : SHEET_DAYS[r.d]}</td>${moved(r)}
    ${people.map(p => cell(r, p)).join('')}<td class="pt-count">${yesCount(r)}</td></tr>`;
  }
- $('planTable').innerHTML = `<thead><tr>${head.map(([k, l]) => th(k, l)).join('')}${people.map(p => `<th class="pt-person" style="${personStyle(p)}" aria-sort="${planTable.sort === p ? planTable.dir > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" class="pt-sort" data-pt-sort="${esc(p)}">${esc(p)}</button>${empty(p) ? `<button type="button" class="pt-empty-count" data-pt-empty="${esc(p)}" title="Serien ohne Antwort von ${esc(p)} zeigen">${empty(p)} leer</button>` : ''}</th>`).join('')}${th('count', 'Ja')}</tr></thead>
+ $('planTable').innerHTML = `<thead><tr>${head.map(([k, l]) => th(k, l)).join('')}${people.map(p => `<th class="pt-person" data-css="${personStyle(p)}" aria-sort="${planTable.sort === p ? planTable.dir > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" class="pt-sort" data-pt-sort="${esc(p)}">${esc(p)}</button>${empty(p) ? `<button type="button" class="pt-empty-count" data-pt-empty="${esc(p)}" title="Serien ohne Antwort von ${esc(p)} zeigen">${empty(p)} leer</button>` : ''}</th>`).join('')}${th('count', 'Ja')}</tr></thead>
   <tbody>${body || `<tr><td colspan="${cols}" class="pt-empty">Keine Serie passt zu den Filtern.</td></tr>`}</tbody>`;
  const redraw = () => { savePlanTable(); drawPlanTable(data, plan, ctx, changes); };
  $('planTableQ').oninput = e => { planTable.q = e.target.value; redraw(); };

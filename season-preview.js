@@ -487,7 +487,7 @@ function overviewHtml(list,shown=null){
   const dabei=(Math.round(1000*count(name,['ja','vielleicht','allein'])/list.length)/10).toLocaleString('de-DE')+'\u00a0%';
   const text=counts.map(c=>c.n+' '+c.label).join(' · ');
   return '<li><span class="ov-name">'+safeText(name)+'</span><b>'+dabei+'</b><span class="ov-meter" role="img" title="'+text+'" aria-label="'+text+'">'+
-   counts.filter(c=>c.kind).map(c=>'<i class="'+c.kind+'" style="width:'+(100*c.n/list.length)+'%"></i>').join('')+'</span></li>';
+   counts.filter(c=>c.kind).map(c=>'<i class="'+c.kind+'" data-css="width:'+(100*c.n/list.length)+'%"></i>').join('')+'</span></li>';
  }).join('');
 }
 // the old sheet's service tally as one more line: a bar split by service ("Wo"), in the plan's service colours,
@@ -499,7 +499,7 @@ function servicesHtml(list){
  if(!parts.length)return '';
  const text=parts.map(p=>p.name+' '+p.n).join(' · ');
  return '<li><span class="ov-name">Dienste</span><b></b><span class="ov-meter" role="img" title="'+text+'" aria-label="'+text+'">'+
-  parts.map(p=>'<i style="width:'+(100*p.n/list.length)+'%;background:'+p.color+'" title="'+p.name+': '+p.n+(p.n===1?' Serie':' Serien')+'"></i>').join('')+'</span></li>';
+  parts.map(p=>'<i data-css="width:'+(100*p.n/list.length)+'%;background:'+p.color+'" title="'+p.name+': '+p.n+(p.n===1?' Serie':' Serien')+'"></i>').join('')+'</span></li>';
 }
 // the group's votes from the sheet, counted ("3 Ja · 1 Vielleicht"), names on hover
 function voteSummary(show){

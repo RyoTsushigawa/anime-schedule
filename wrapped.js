@@ -176,7 +176,7 @@ function wrappedShow(index) {
 function wrappedDraw(cards) {
   if(wrappedTab($('season').value)?.parts)cards=cards.map(c=>({...c,kicker:wrappedYearText(c.kicker),title:wrappedYearText(c.title),html:wrappedYearText(c.html),note:wrappedYearText(c.note)}));
   wrappedCards=cards;
-  $('stories').innerHTML=cards.map((c,i)=>`<article class="story" style="--card:${c.color};--ink:${c.ink||'#20201c'}" aria-label="${i+1} von ${cards.length}"><p class="kicker">${wrappedSafe(c.kicker)}</p><h2>${wrappedSafe(c.title)}</h2>${c.html}<p class="caption">${wrappedSafe(c.note||'')}</p></article>`).join('');
+  $('stories').innerHTML=cards.map((c,i)=>`<article class="story" data-css="--card:${c.color};--ink:${c.ink||'#20201c'}" aria-label="${i+1} von ${cards.length}"><p class="kicker">${wrappedSafe(c.kicker)}</p><h2>${wrappedSafe(c.title)}</h2>${c.html}<p class="caption">${wrappedSafe(c.note||'')}</p></article>`).join('');
   $('dots').replaceChildren(...cards.map((c,i)=>{
     const b=document.createElement('button');b.className='dot';b.setAttribute('aria-label',`Karte ${i+1}: ${c.title}`);b.onclick=()=>wrappedShow(i);return b;
   }));
@@ -302,7 +302,7 @@ async function wrappedRender(fresh=false) {
       html:wrappedRank(perSeason.map(([n,c])=>[n,c+' Serien'])),note:'Aus den Guckplänen der Seasons dieses Jahres. Eine Serie, die in mehreren Guckplänen steht, zählt im Jahr einmal.'});
   }
   if(stats.shows)cards.push({kicker:person?(shared?'Eure Woche':'Deine Woche'):'Eure Woche',title:'Am '+biggestDay+' war am meisten geplant.',color:'#c8a6ff',
-    html:'<p>'+stats.busiest[1]+' Slots, also ungefähr '+wrappedHours(stats.busiest[1]*30)+' Stunden Anime. '+(stats.busiest[1]>=5?'Da konnte man es sich ruhig etwas länger gemütlich machen.':'Ein guter Anlass, es sich zusammen gemütlich zu machen.')+'</p><div class="bars">'+stats.days.map(([d,n])=>'<div class="bar-item"><b>'+n+'</b><div class="bar-fill" style="--height:'+Math.round(n/max*100)+'px"></div>'+d+'</div>').join('')+'</div>',
+    html:'<p>'+stats.busiest[1]+' Slots, also ungefähr '+wrappedHours(stats.busiest[1]*30)+' Stunden Anime. '+(stats.busiest[1]>=5?'Da konnte man es sich ruhig etwas länger gemütlich machen.':'Ein guter Anlass, es sich zusammen gemütlich zu machen.')+'</p><div class="bars">'+stats.days.map(([d,n])=>'<div class="bar-item"><b>'+n+'</b><div class="bar-fill" data-css="--height:'+Math.round(n/max*100)+'px"></div>'+d+'</div>').join('')+'</div>',
     note:'Geplante Slots pro Woche. Das sagt nichts darüber aus, wie viele Folgen tatsächlich geschaut wurden.'});
   if(stats.partner)cards.push({kicker:person?(shared?'Oft an eurer Seite':'Oft an deiner Seite'):'Besonders viel gemeinsam',title:stats.partner[0],color:'#ffb78d',
     html:'<div class="big">'+stats.partner[1]+'</div><p>gemeinsame Serien im Plan. '+(person?'Da gab es einige Gelegenheiten für ein „Schauen wir die zusammen?“':'Diese beiden Pläne lagen oft auf derselben Wellenlänge. Gute Voraussetzungen für gemeinsame Anime-Abende.')+'</p>',note:'Verglichen werden Serien in den Plänen, keine Anwesenheitslisten. MaRyo ist hier ein gemeinsamer Plan für zwei Menschen.'});

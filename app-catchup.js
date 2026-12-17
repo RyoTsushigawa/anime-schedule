@@ -631,7 +631,7 @@ async function loadCatchupContent(refresh = false) {
   const progressBar = (progress, m) =>
     Number.isSafeInteger(m.episodes) && m.episodes > 0
       ? (v =>
-          `<div class="season-progress" role="progressbar" aria-label="${esc(seen(progress, m))}" aria-valuemin="0" aria-valuemax="${m.episodes}" aria-valuenow="${v}" title="${esc(seen(progress, m))} (${Math.round((v / m.episodes) * 100)} %)"><span style="width:${Math.round((v / m.episodes) * 100)}%"></span></div>`)(
+          `<div class="season-progress" role="progressbar" aria-label="${esc(seen(progress, m))}" aria-valuemin="0" aria-valuemax="${m.episodes}" aria-valuenow="${v}" title="${esc(seen(progress, m))} (${Math.round((v / m.episodes) * 100)} %)"><span data-css="width:${Math.round((v / m.episodes) * 100)}%"></span></div>`)(
           Math.max(0, Math.min(progress, m.episodes))
         )
       : '';

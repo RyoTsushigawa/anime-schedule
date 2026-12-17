@@ -639,7 +639,7 @@ function drawAwayWeek() {
     `<tbody>${people
       .map(
         p =>
-          `<tr${p === mine ? ' class="aw-mine"' : ''}><th><span class="away-who" style="${personStyle(p)}">${esc(p)}</span></th>${days
+          `<tr${p === mine ? ' class="aw-mine"' : ''}><th><span class="away-who" data-css="${personStyle(p)}">${esc(p)}</span></th>${days
             .map(d => {
               const html = cell(p, d);
               // your own row: a tap opens the day's menu; past days, the shift plan's and "Folgen" days stay as they are
@@ -708,12 +708,12 @@ function drawAway() {
       ...entries.flatMap(x =>
         (x.people || []).map(p => ({
           p,
-          html: `<i style="${personStyle(p)}" title="${esc(p)} ${awayLabel(x)}${x.reason ? ` (${esc(x.reason)})` : ''}${x.rule ? ' (wiederkehrend)' : ''}" class="${x.maybe ? 'maybe' : x.from || x.until ? 'part' : ''}${x.rule ? ' rec' : ''}${dotFilter(p)}"></i>`
+          html: `<i data-css="${personStyle(p)}" title="${esc(p)} ${awayLabel(x)}${x.reason ? ` (${esc(x.reason)})` : ''}${x.rule ? ' (wiederkehrend)' : ''}" class="${x.maybe ? 'maybe' : x.from || x.until ? 'part' : ''}${x.rule ? ' rec' : ''}${dotFilter(p)}"></i>`
         }))
       ),
       ...[...new Set(showAbsencesFor(iso).map(x => x.person))].map(p => ({
         p,
-        html: `<i style="${personStyle(p)}" title="${esc(p)} nur bei einzelnen Folgen" class="part${dotFilter(p)}"></i>`
+        html: `<i data-css="${personStyle(p)}" title="${esc(p)} nur bei einzelnen Folgen" class="part${dotFilter(p)}"></i>`
       }))
     ]
       .sort((a, b) => placeOf(a.p) - placeOf(b.p) || a.p.localeCompare(b.p, 'de'))
@@ -756,7 +756,7 @@ function drawAwayDayDetails(days) {
         ? `<button type="button" class="pill away-day-clear" data-away-edit="${esc(JSON.stringify(run))}" title="Ganzen Zeitraum ändern: ${esc(shortDate(run.from))} – ${esc(shortDate(run.to))}" aria-label="Ganzen Zeitraum ändern: ${esc(p)}">${pencil}</button>`
         : '';
       rows.push(
-        `<li><span class="away-who" style="${personStyle(p)}">${esc(p)}</span><span class="away-what">${esc(parts.join(' · '))}</span>${pen}<button type="button" class="pill away-day-clear" data-away-day-clear="${esc(JSON.stringify({ day: iso, person: p }))}" title="${tip}" aria-label="${esc(tip)}: ${esc(p)}">✕</button></li>`
+        `<li><span class="away-who" data-css="${personStyle(p)}">${esc(p)}</span><span class="away-what">${esc(parts.join(' · '))}</span>${pen}<button type="button" class="pill away-day-clear" data-away-day-clear="${esc(JSON.stringify({ day: iso, person: p }))}" title="${tip}" aria-label="${esc(tip)}: ${esc(p)}">✕</button></li>`
       );
     }
   }
@@ -764,7 +764,7 @@ function drawAwayDayDetails(days) {
   for (const p of showPeople) {
     const tip = 'Für diesen Tag wieder bei allen Folgen dabei';
     rows.push(
-      `<li><span class="away-who" style="${personStyle(p)}">${esc(p)}</span><span class="away-what">${esc(showAwayLine(iso, p))}</span><button type="button" class="pill away-day-clear" data-away-shows-remove="${esc(JSON.stringify({ day: iso, person: p }))}" title="${tip}" aria-label="${esc(tip)}: ${esc(p)}">✕</button></li>`
+      `<li><span class="away-who" data-css="${personStyle(p)}">${esc(p)}</span><span class="away-what">${esc(showAwayLine(iso, p))}</span><button type="button" class="pill away-day-clear" data-away-shows-remove="${esc(JSON.stringify({ day: iso, person: p }))}" title="${tip}" aria-label="${esc(tip)}: ${esc(p)}">✕</button></li>`
     );
   }
   box.innerHTML = rows.join('');
@@ -804,7 +804,7 @@ function drawAwayEditor() {
     .map(p => {
       const on = awayCal.mode === 'day' ? days.filter(d => absentOn(d).includes(p)).length : 0;
       const state = on === days.length && on ? 'true' : on ? 'mixed' : p === awayCal.me ? 'true' : 'false';
-      return `<button type="button" class="pill" data-away="${esc(p)}" data-away-original="${on === days.length && on ? 'true' : 'false'}" aria-pressed="${state}" style="${personStyle(p)}">${esc(p)}</button>`;
+      return `<button type="button" class="pill" data-away="${esc(p)}" data-away-original="${on === days.length && on ? 'true' : 'false'}" aria-pressed="${state}" data-css="${personStyle(p)}">${esc(p)}</button>`;
     })
     .join('');
   drawAwayShows(days[0]);
@@ -914,7 +914,7 @@ function drawAwayShows(iso) {
 const pencil =
   '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const awayRow = (who, label, edit, remove, action) =>
-  `<li><span class="away-whos">${who.map(p => `<span class="away-who" style="${personStyle(p)}">${esc(p)}</span>`).join('')}</span><span class="away-what">${esc(label)}</span><span class="away-entry-actions"><button type="button" class="pill" ${edit} aria-label="Bearbeiten: ${esc(who.join(', '))}, ${esc(label)}" title="Bearbeiten">${pencil}</button><button type="button" class="pill" ${remove} aria-label="${action}: ${esc(who.join(', '))}, ${esc(label)}" title="${action}">✕</button></span></li>`;
+  `<li><span class="away-whos">${who.map(p => `<span class="away-who" data-css="${personStyle(p)}">${esc(p)}</span>`).join('')}</span><span class="away-what">${esc(label)}</span><span class="away-entry-actions"><button type="button" class="pill" ${edit} aria-label="Bearbeiten: ${esc(who.join(', '))}, ${esc(label)}" title="Bearbeiten">${pencil}</button><button type="button" class="pill" ${remove} aria-label="${action}: ${esc(who.join(', '))}, ${esc(label)}" title="${action}">✕</button></span></li>`;
 const runRow = (r, label) => {
   const payload = esc(JSON.stringify(r));
   return awayRow(
@@ -1027,7 +1027,7 @@ function drawRepeat() {
   $('repPeople').innerHTML = [...new Set([...activePlanPeople(), ...awayRep.people])]
     .map(
       p =>
-        `<button type="button" class="pill" data-rep-person="${esc(p)}" aria-pressed="${awayRep.people.includes(p)}" style="${personStyle(p)}">${esc(p)}</button>`
+        `<button type="button" class="pill" data-rep-person="${esc(p)}" aria-pressed="${awayRep.people.includes(p)}" data-css="${personStyle(p)}">${esc(p)}</button>`
     )
     .join('');
   $('repWeekdays').innerHTML = AWAY_WEEKDAYS.map(
