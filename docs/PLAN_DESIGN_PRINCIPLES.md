@@ -51,7 +51,7 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 **Page frame**
 - Every tool page has the same header: back pill ("Zum Plan" or the parent page, e.g. "Spiele") and the page title as `h1` in `.brand` next to it. A hero below it may be large, but its heading is an `h2` and never repeats the page title (Season Preview shows the season name, the Adventskalender its headline). Where the header row does not fit a phone, hide the header title there (the hero names the page), not the back pill.
 - The page title in the header is never hidden or cut off. Links or buttons beside it (Season Club, Taler-Shop, Schnee) move to a line of their own on a phone instead.
-- A hero is open, without a box: an accent eyebrow, the large `h2` and a muted line (Season Preview, Adventskalender, Museum, Season Club, Wrapped). No gradients, tinted panels or stamps behind it.
+- A hero is open, without a box: an accent eyebrow, the large `h2` and a muted line (Season Preview, Adventskalender, Season Club, Wrapped). No gradients, tinted panels or stamps behind it. Exception: the Museum keeps its playful entrance, a card with a warm glow and the tilted "Eintritt frei" ticket (Ryo, 17 Dec).
 - Status, sign-in and search parts that need loaded data stay hidden until it is there; no empty select or heading without content (Season Preview).
 
 **Wording**
