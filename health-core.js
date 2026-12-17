@@ -494,6 +494,35 @@ const HealthCore = (() => {
       fix: 'Auf dem Bot-Server „bash auto-update.sh“ von Hand starten: die Meldung zeigt den Grund (curl, unzip, Cron-Eintrag alle 15 Minuten).'
     };
   }
+  // V64: the votes helper's monthly restore rehearsal (/health ledgerCheck), the newest weekly copy put back into a test ledger
+  function ledgerCheckState(check, now = Date.now()) {
+    const base = {
+      id: 'ledger:check',
+      group: 'helpers',
+      name: 'Sicherung (Probe)',
+      what: 'ob die wöchentliche Kopie von Börse, Pinnwand und Anmeldungen sich zurückspielen lässt'
+    };
+    const t = Date.parse(check?.at || '');
+    if (!Number.isFinite(t)) return { ...base, level: 'ok', text: 'noch keine Probe (am ersten Montag im Monat)' };
+    if (check.ok && now - t < 40 * 24 * H)
+      return {
+        ...base,
+        level: 'ok',
+        text: check.records + ' Einträge vom ' + check.day + ' zurückgespielt, ' + ago(t, now)
+      };
+    return {
+      ...base,
+      level: 'warn',
+      text: check.ok
+        ? 'letzte Probe ' + ago(t, now) + ', seitdem keine'
+        : 'Probe ' +
+          ago(t, now) +
+          ' fehlgeschlagen: ' +
+          (check.error || 'Unterschiede bei ' + (check.differ || []).join(', ')),
+      why: 'Die Sonntags-Kopie liesse sich im Notfall vielleicht nicht zurückspielen.',
+      fix: 'Nach Hilfe fragen und diese Meldung nennen; die echten Daten sind davon nicht betroffen.'
+    };
+  }
   const rank = { error: 2, warn: 1, ok: 0 };
   const worst = items => items.reduce((w, i) => (rank[i.level] > rank[w] ? i.level : w), 'ok');
   const summary = items => {
@@ -519,6 +548,7 @@ const HealthCore = (() => {
     seasonStart,
     trailerState,
     pcRunState,
+    ledgerCheckState,
     botState,
     worst,
     summary

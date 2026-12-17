@@ -61,3 +61,29 @@ test('restore: owner only; a weekly copy replaces the ledger, the state before i
  await restore({day:'before-restore'});
  assert.ok(ledger.records.has('board:2')&&!ledger.records.has('board:1')&&ledger.records.has('tarot:Mia'),'undone');
 });
+
+test('V64 restore rehearsal: first Monday of a month the newest copy goes into a test ledger, compared, emptied again', async()=>{
+ const e=env('2026-12-06T21:30:00Z');
+ const ledger=bindLedger(e);
+ ledger.records.set('board:1','{"text":"Hallo"}');
+ ledger.records.set('tarot:Mia',{__kv:1,value:new Uint8Array([1,2,3]).buffer,metadata:null,expiration:null});
+ await worker.scheduled({},e);
+ e.TEST_NOW=String(Date.parse('2026-12-07T21:30:00Z'));
+ await worker.scheduled({},e);
+ const check=JSON.parse(e.data.get('ledger-restore-check'));
+ assert.deepEqual([check.ok,check.day,check.differ],[true,'2026-12-06',[]]);
+ assert.ok(check.records>=2);
+ assert.equal(ledger.of('restore-test').size,0,'test ledger emptied');
+ assert.ok(ledger.records.has('board:1'),'real ledger untouched');
+ e.data.set('ledger-backup:2026-12-06','{"records":"kaputt"}');
+ e.data.delete('ledger-restore-check');
+ e.TEST_NOW=String(Date.parse('2026-12-14T21:30:00Z'));
+ await worker.scheduled({},e);
+ assert.equal(e.data.get('ledger-restore-check'),undefined,'only the first Monday');
+ e.TEST_NOW=String(Date.parse('2027-01-04T21:30:00Z'));
+ await worker.scheduled({},e);
+ const bad=JSON.parse(e.data.get('ledger-restore-check'));
+ assert.equal(bad.ok,false);
+ const health=await (await worker.fetch(new Request('https://votes.test/health',{headers:{Origin:origin}}),e)).json();
+ assert.equal(health.ledgerCheck.ok,false);
+});

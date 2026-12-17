@@ -749,6 +749,7 @@ async function pcRunReport(request,body,env){
  await awardsStore(env).put('pc-run',JSON.stringify(run));
  return {ok:true,run};
 }
+async function ledgerCheckLast(env){try{return JSON.parse(await env.AWARDS?.get('ledger-restore-check')||'null');}catch{return null;}}
 async function pcRunLast(env){try{return JSON.parse(await env.AWARDS?.get('pc-run')||'null');}catch{return null;}}
 // who needs what: AniList (with the account) or a PIN (and whether one is set)
 async function identityInfo(url,env){
@@ -2413,7 +2414,7 @@ const handler = {
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Eingabe.');}
     return json(await solveWordle(body,env),200,cors);
    }
-   if(request.method==='GET'&&path==='/health')return json({ok:true,pcRun:await pcRunLast(env)},200,cors);
+   if(request.method==='GET'&&path==='/health')return json({ok:true,pcRun:await pcRunLast(env),ledgerCheck:await ledgerCheckLast(env)},200,cors);
    if(request.method==='GET'&&path==='/source-health')return json(await checkAniWorld(env),200,cors);
    if(request.method==='GET'&&path==='/scout/nuliga')return await scoutNuLiga(request,env,cors);
    if(request.method==='GET'&&path==='/club'){
@@ -2715,19 +2716,46 @@ async function ledgerSnapshot(storage,now){
 // The owner puts a weekly copy back (POST /ledger/restore {day}): everything the ledger holds is replaced by it.
 // The state just before goes to "ledger-backup:before-restore" first, so a wrong day can be undone with that name.
 async function ledgerRestore(storage,kv,day,now){
+ const records=await ledgerBackupRecords(kv,day);
+ await kv.put('ledger-backup:before-restore',await ledgerSnapshot(storage,now));
+ await ledgerReplace(storage,records);
+ return {ok:true,day,records:Object.keys(records).length};
+}
+async function ledgerBackupRecords(kv,day){
  if(!/^(\d{4}-\d{2}-\d{2}|before-restore)$/.test(day))fail(400,'Welcher Tag? Zum Beispiel 2026-12-20.');
  const text=await kv.get('ledger-backup:'+day);
  if(!text)fail(404,'Keine Sicherung vom '+day+'.');
  const bytes=b64=>Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer;
  const {records}=JSON.parse(text,(k,v)=>v&&typeof v==='object'&&Object.keys(v).length===1&&typeof v.b64==='string'?bytes(v.b64):v);
  if(!records||typeof records!=='object')fail(400,'Die Sicherung ist unlesbar.');
- await kv.put('ledger-backup:before-restore',await ledgerSnapshot(storage,now));
+ return records;
+}
+async function ledgerReplace(storage,records){
  await storage.transaction(async txn=>{
   const keys=[...(await txn.list()).keys()];
   for(let i=0;i<keys.length;i+=128)await txn.delete(keys.slice(i,i+128));
   for(const [key,value] of Object.entries(records))await txn.put(key,value);
  });
- return {ok:true,day,records:Object.keys(records).length};
+}
+// V64, a restore rehearsal: the first Monday of a month, the newest weekly copy goes into a second, empty ledger
+// ("restore-test"), is read back and compared, and the test ledger is emptied again. The result (one KV write a
+// month) shows in /health and Wartung. Runs inside the test ledger, so the real one is never touched
+async function ledgerRestoreCheck(storage,kv,now){
+ const day=(await kv.list({prefix:'ledger-backup:'})).keys.map(k=>k.name.slice(14)).filter(d=>/^\d{4}-/.test(d)).sort().pop();
+ const result={at:new Date(now).toISOString(),day:day||null,ok:false,records:0,differ:[]};
+ try{
+  if(!day)throw new Error('keine Sicherung');
+  const records=await ledgerBackupRecords(kv,day);
+  await ledgerReplace(storage,records);
+  const back=JSON.parse(await ledgerSnapshot(storage,now)).records;
+  const want=JSON.parse(await kv.get('ledger-backup:'+day)).records;
+  for(const key of new Set([...Object.keys(want),...Object.keys(back)]))if(JSON.stringify(want[key])!==JSON.stringify(back[key]))result.differ.push(key);
+  result.records=Object.keys(want).length;
+  result.differ=result.differ.slice(0,5);
+  result.ok=!result.differ.length;
+ }catch(error){result.error=String(error?.message||error).slice(0,200);}
+ await ledgerReplace(storage,{}).catch(()=>{});
+ return result;
 }
 // Sundays (with the daily timer): a copy into KV "ledger-backup:<day>", the newest LEDGER_BACKUPS kept.
 // One write, one list and at most one delete a week
@@ -2871,6 +2899,7 @@ export class WalletLedger {
     return json(await ledgerRestore(storage,kv,str(body?.day),now));
    }catch(error){return json({error:error?.status?error.message:'Zurückholen hat nicht geklappt.'},error?.status||500);}
   }
+  if(path==='/internal/restore-check')return json(await ledgerRestoreCheck(storage,kv,now));
   if(path==='/ledger/export'){
    if(request.method!=='GET')return json({error:'Nicht gefunden.'},404);
    try{await ownerKey(request);}catch(error){return json({error:error.message},error.status||500);}
@@ -2897,6 +2926,14 @@ export class WalletLedger {
   }
   // after the timer's changes are saved, so the copy has them
   if(path==='/internal/owner-games'&&response.ok&&kv)await ledgerBackup(storage,kv,now).catch(error=>console.log('ledger backup:',error?.message));
+  if(path==='/internal/owner-games'&&response.ok&&kv&&this.env.WALLET_LEDGER){
+   const day=berlinDay(now),date=new Date(day+'T12:00:00Z');
+   if(date.getUTCDay()===1&&date.getUTCDate()<=7){
+    const test=this.env.WALLET_LEDGER.get(this.env.WALLET_LEDGER.idFromName('restore-test'));
+    const check=await test.fetch(new Request('https://votes.internal/internal/restore-check',{method:'POST'})).then(r=>r.json()).catch(error=>({at:new Date(now).toISOString(),ok:false,error:String(error?.message||error)}));
+    await kv.put('ledger-restore-check',JSON.stringify(check)).catch(error=>console.log('restore check:',error?.message));
+   }
+  }
   return response;
  }
 }

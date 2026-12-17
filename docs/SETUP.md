@@ -4,7 +4,7 @@ Moved out of the README on 17 December 2026; the README keeps the hand-over and 
 
 ## Weekly refresh
 
-(Everything in this section runs on the owner's PC. Its tools are in this repository; only `weekly-alert.mjs` and the key files are **PC only**.)
+(Everything in this section runs on the owner's PC. Its tools are in this repository; only the key files are **PC only**.)
 
 A Windows scheduled task, **Anime Schedule - German streams**, runs `tools/weekly-run.mjs` every day at 05:00
 (and, when the PC was off then, as soon as it is on) without opening a window. It only does the work when the site's
@@ -33,7 +33,7 @@ delays helper (`germanData`, signed with the bot's key), which saves them only w
 
 **New PC (or a second one):**
 1. Install Node.js (LTS) and download this repository (`git clone` or "Download ZIP"), then `npm ci` in `tests/`.
-2. Copy `weekly-alert.mjs` from the old PC into `tools/`, and the private files that stay on the PC
+2. Copy the private files that stay on the PC from the old PC into `tools/`
    (`github-token.txt`, `alert-webhook.txt`, the YouTube files). A new GitHub key works too (see "Putting it online").
 3. Register the task once, in PowerShell in the repository folder:
    ```powershell
