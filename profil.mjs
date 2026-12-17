@@ -18,7 +18,7 @@ const ANI_TTL = 10 * 60000, PAST_KEY = 'profil.past.v1';
 const aniMemo = new Map();
 
 async function helper(api, path) {
-  const res = await fetch(api + path, { headers: memberHeaders(), cache: 'no-store' });
+  const res = await fetch(api + path, { headers: memberHeaders(), cache: 'no-store', signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw Object.assign(new Error('HTTP ' + res.status), { status: res.status });
   return res.json();
 }
@@ -153,7 +153,7 @@ async function loadShared() {
     const settingsPromise = config();
     const tabsPromise = guckplanTabs().catch(() => []);
     const catalogPromise = json('seasons.json');
-    const chroniclePromise = json('chronicle.json');
+    const chroniclePromise = json('chronicle-lite.json'); // V42: only what the profile reads
     const identityReady = typeof Identity !== 'undefined' ? Identity.ready.catch(() => {}) : Promise.resolve();
 
     // Kick off independent Worker requests as soon as config resolves, in parallel with Google Sheets & JSONs.

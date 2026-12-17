@@ -61,7 +61,7 @@ async function request(kind,body){
  const season=yearSeason(selectedSeason());
  const url=api+'/club';
  const res=await fetch(body?url:url+'?kind='+encodeURIComponent(kind)+'&season='+encodeURIComponent(season)+(person&&Identity.canAct(person)?'&person='+encodeURIComponent(person):''),
-  body?{method:'POST',headers:groupHeaders(true),body:JSON.stringify({...body,kind,season,person})}:{headers:groupHeaders(),cache:'no-store'});
+  body?{method:'POST',headers:groupHeaders(true),body:JSON.stringify({...body,kind,season,person})}:{headers:groupHeaders(),cache:'no-store',signal:AbortSignal.timeout(15000)});
  return safeError(res);
 }
 function toggleTab(which){
@@ -339,7 +339,7 @@ async function loadBets(){
  if(!api)return;
  try{
   const url=api+'/stocks?season='+encodeURIComponent(yearSeason(selectedSeason()))+(person&&Identity.canAct(person)?'&person='+encodeURIComponent(person):'');
-  stocks=await safeError(await fetch(url,{headers:groupHeaders(),cache:'no-store'}));
+  stocks=await safeError(await fetch(url,{headers:groupHeaders(),cache:'no-store',signal:AbortSignal.timeout(15000)}));
  }catch(error){betsError=failText(error,'Season-Wetten nicht erreichbar');}
 }
 function drawBets(){

@@ -9,7 +9,7 @@ const date = v => new Date(v).toLocaleDateString('de-DE', { day: 'numeric', mont
 const badge = (n, big) => `<span class="troddl-score ${scoreClass(n)}${big ? ' big' : ''}" title="${n == null ? 'Troddlrating ab 2 Reviews' : 'Troddlrating ' + n}">${n == null ? 'tbd' : n}</span>`;
 
 async function call(path, body, as = '') {
-  const res = await fetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store',
+  const res = await fetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store', ...(!body && { signal: AbortSignal.timeout(15000) }),
     headers: memberHeaders({ ...(as && Identity.headers(as)), ...(body && { 'Content-Type': 'application/json' }) }), ...(body && { body: JSON.stringify(body) }) });
   const out = await res.json().catch(() => ({}));
   if (res.status === 401 && /Nicht angemeldet/.test(out.error || '')) { Identity.askSignIn($('troddlIdentity'), load); throw new Error('Nicht angemeldet: oben anmelden.'); }

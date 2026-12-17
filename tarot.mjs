@@ -10,7 +10,7 @@ let api = '', owner = 'Ryo', cards = {};
 const BUILT_IN = { Ryo: 'tarot/star-shadow/04.jpg', Marvin: 'tarot/matcha/18.jpg' };
 
 async function request(path, body) {
-  const res = await fetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store',
+  const res = await fetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store', ...(!body && { signal: AbortSignal.timeout(15000) }),
     headers: memberHeaders({ ...(body && { 'Content-Type': 'application/json', ...Identity.headers(owner) }) }),
     ...(body && { body: JSON.stringify({ person: owner, ...body }) }) });
   const data = await res.json().catch(() => ({}));

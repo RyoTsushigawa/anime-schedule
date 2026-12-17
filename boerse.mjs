@@ -26,8 +26,9 @@ const coverMediaId = cover => { const m = String(cover || '').match(/\/bx?(\d+)-
 const seasonFromSlug = slug => { const m = String(slug || '').match(/^(winter|spring|summer|fall)-(20\d{2})$/); return m ? `${SLUG_SEASON[m[1]]} ${m[2]}` : ''; };
 
 // only for yourself: your AniList login or your PIN goes along (identity.js)
+// V51: a read gives up after 15 seconds; a write is left alone (one that timed out may still have been saved)
 async function call(path, body, person = '') {
-  const res = await fetch(voteApi + path, { method: body ? 'POST' : 'GET', cache: 'no-store',
+  const res = await fetch(voteApi + path, { method: body ? 'POST' : 'GET', cache: 'no-store', ...(!body && { signal: AbortSignal.timeout(15000) }),
     headers: memberHeaders({ ...(person && Identity.headers(person)), ...(body && { 'Content-Type': 'application/json' }) }), ...(body && { body: JSON.stringify(body) }) });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && /Nicht angemeldet/.test(data.error || '')) { Identity.askSignIn($('stockIdentity'), () => loadSeason()); throw new Error('Nicht angemeldet: oben anmelden.'); }

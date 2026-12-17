@@ -49,3 +49,15 @@ document.addEventListener('keydown', e => {
   document.body.append(dlg);
   dlg.showModal();
 });
+// V52: offline, a tool page says so in one line instead of only showing load errors; it goes when the network is back
+const offlineNote = () => {
+  let note = document.getElementById('offlineNote');
+  if (navigator.onLine !== false) { note?.remove(); return; }
+  if (note || !document.body) return;
+  note = Object.assign(document.createElement('p'), { id: 'offlineNote', className: 'offline-note', textContent: 'Du bist offline. Neues lädt, sobald du wieder online bist.' });
+  note.setAttribute('role', 'status');
+  document.body.prepend(note);
+};
+addEventListener('offline', offlineNote);
+addEventListener('online', offlineNote);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', offlineNote); else offlineNote();

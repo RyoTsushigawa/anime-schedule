@@ -214,7 +214,7 @@ async function drawAwards(tab,box){
  const season=stripSeason(tab.title);
  if(!awardsCache.has(season))awardsCache.set(season,(async()=>{
   const api=await votesApi();if(!api)return null;
-  const res=await fetch(api+'/awards?season='+encodeURIComponent(season),{cache:'no-store',headers:memberHeaders()});
+  const res=await fetch(api+'/awards?season='+encodeURIComponent(season),{cache:'no-store',headers:memberHeaders(),signal:AbortSignal.timeout(15000)});
   return res.ok?res.json():null;
  })().catch(()=>null));
  const data=await awardsCache.get(season);
@@ -251,7 +251,7 @@ function renderDetails(tab){
 }
 async function loadArchive(){
  museumStatus('Lade das Archiv …');
- const res=await fetch('chronicle.json',{cache:'no-cache'});
+ const res=await fetch('chronicle-lite.json',{cache:'no-cache'});
  if(!res.ok)throw Error('Season-Chronik nicht erreichbar (HTTP '+res.status+').');
  const now=new Date(),currentSeason=Date.UTC(now.getFullYear(),Math.floor(now.getMonth()/3)*3,1);
  const chronicle=await res.json();
