@@ -20,9 +20,7 @@
 // waits for 09:00. GitHub's own timer was too unreliable (hours late, or not at all).
 import { chromium } from 'playwright';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { previewLine, trailerWatchLine } from './discord-extras.mjs';
-import { tabsFromHtml } from './sheet-backup.mjs';
-import { seasonStart } from '../boerse-core.mjs';
+import { trailerWatchLine } from './discord-extras.mjs';
 
 const SITE = process.env.SITE_URL || 'https://ryotsushigawa.github.io/anime-schedule/';
 const TZ = 'Europe/Berlin';
@@ -212,15 +210,8 @@ try {
   };
   let message = today.message;
   // Explicit opt-in only: see AGENTS.md. New daily-post content needs the user's specific agreement.
-  // Before a new season: who still has open Season Preview votes. The Börse stays on the site.
+  // No Season Preview reminder here: Ryo asked to keep it out of the daily post (18 Dec).
   const extras = [];
-  try {
-    const tabs = tabsFromHtml(await page.evaluate(async () => (await fetch(SHEET + '/htmlview')).text()));
-    for (const tab of tabs.filter(t => /^(Winter|Frühling|Sommer|Herbst) \d{4}$/.test(t.name))) {
-      const days = (seasonStart(tab.name) - Date.now()) / 86400000;
-      if (days > 0 && days <= 14) extras.push(previewLine(tab.name, await page.evaluate(gid => sheetRows(gid), tab.gid), Date.now(), SITE));
-    }
-  } catch (e) { console.log('Season Preview line skipped: ' + e.message); }
   // Trailer watch: only on its day (the user asked for this line)
   try { extras.push(trailerWatchLine(JSON.parse(readFileSync('trailer-watch.json', 'utf8')), Date.now(), SITE)); } catch (e) { console.log('Trailer watch line skipped: ' + e.message); }
   const extra = extras.filter(Boolean).join('\n');
