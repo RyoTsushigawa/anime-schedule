@@ -1,4 +1,4 @@
-import { anilist, BLOCKED } from './game-data.mjs';
+import { anilist, BLOCKED, blockedTitle } from './game-data.mjs';
 import { berlinDay, buildPairs, dayPages, isRight, shareText } from './score-duel-core.mjs';
 import { showGameReward } from './game-rewards.mjs';
 import { showNextGame } from './next-game.mjs';
@@ -9,6 +9,7 @@ let pairs = [],
   position = 0;
 const message = text => {
   $('duelStatus').textContent = text;
+  $('duelStatus').title = blockedTitle(text);
 };
 // The day's pairs are kept with the picks: AniList's popularity order shifts a little during the day.
 const load = () => {

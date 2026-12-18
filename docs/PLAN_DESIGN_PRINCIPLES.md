@@ -37,6 +37,7 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 
 **Shapes and sizes**
 - Corner radii: 8 px (small controls, menu rows, inputs), 12 px (`--ui-radius`: cards, boxes, notices), 16 px (`--ui-dialog-radius`: dialogs, large panels, menus), 99 px for pills and round buttons. Under 7 px only for tiny details (bars, ticks). No other values. Wrapped's story cards are the one exception.
+- Radii as variables (style.css, 18 Dec): `--r-xs` 5 px (keys, small covers, badges), `--r-sm` 8 px, `--ui-radius` 12 px, `--ui-dialog-radius` 16 px, `--r-pill` 99 px. Dialog backdrops are `rgba(0, 0, 0, .55)` (Advent keeps its blur).
 - Content widths in three steps: 740, 1032 or 1180 px.
 - Steps in `style.css` (18 December 2026): text `--fs-xs` 11 to `--fs-xl` 19 px (11, 12, 13, 14, 16, 19), gaps `--sp-1` 4 to `--sp-6` 32 px (4, 8, 12, 16, 24, 32; 2, 6, 10 and 14 px stay as half steps), shadows `--shadow-card`, `--shadow-menu`, `--shadow-dialog`, motion `--t-fast` (hover) and `--t-open` (opening). New CSS uses them; display sizes above 20 px and tiny 9 to 10 px badges stay literal.
 - Breakpoints: 360, 420, 560 and 899/900 px (`min-width: 561px` pairs with 560). Only the header's fit for the page name keeps its own widths (340, 361, 470).
@@ -45,7 +46,7 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 - Pills are 36 px high on desktop and 44 px under 600 px. `.pill.primary` (the main action) is filled with the accent on every page.
 - Status and error lines on tool pages use the shared `.status-box` (style.css). Plain explanations and game feedback ("Richtig!") stay plain text. A game's status line and its retry sit in `.game-status`, which turns into the same box while the retry shows.
 - A part that could not load says so in the page's words (never a raw "Failed to fetch") and gets `retrySoon(box, load)` (common.js): "Neuer Versuch in einer Minute." with a "Nochmal versuchen" button, shown as one centred block.
-- Season and person pickers at the top of a tool page: label above the field, 12 px, semibold, muted; side by side on phones. The person field is called "Du bist". Pages about one person (Profile, Taler-Shop) use the name pills `.person-pills` instead.
+- Season and person pickers at the top of a tool page: label above the field, 12 px, semibold, muted; side by side on phones. The person field is called "Du bist". On desktop each picker is 13rem wide; on phones the two share the row. Pages about one person (Profile, Taler-Shop) use the name pills `.person-pills` instead.
 - A switch between two modes (Tagesrunde | Üben) is a `.segmented` control, not a label next to a button.
 - A retry is a normal, centred pill, never a full-width bar.
 
@@ -66,7 +67,7 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 **Wording**
 - German everywhere, also for data from English sources (LiveChart notes are translated in `noteReason`, app.js: "3 Wochen keine Folge", "Sportübertragung").
 - Retry buttons say "Nochmal versuchen"; "Neu laden" only where the page itself reloads.
-- Signed out: start with "Nicht angemeldet:" (also when the chosen person has a list linked: "Nicht angemeldet: Marvin hat AniList milkyway95 hinterlegt, auf der Hauptseite verbinden, dann hier neu laden." plus the Discord button) and point to "auf der Hauptseite AniList oder MyAnimeList verbinden"; use `Identity.askSignIn` wherever PIN or Discord also work. In the Plan's dialogs (Abwesend, Verspätung, Pinnwand) use its short form, one line and a button.
+- Signed out: start with "Nicht angemeldet:" (also when the chosen person has a list linked: "Nicht angemeldet: Marvin hat AniList milkyway95 hinterlegt, auf der Hauptseite verbinden." The page reloads by itself once the login arrives from the Plan in the same browser; plus the Discord button) and point to "auf der Hauptseite AniList oder MyAnimeList verbinden"; use `Identity.askSignIn` wherever PIN or Discord also work. In the Plan's dialogs (Abwesend, Verspätung, Pinnwand) use its short form, one line and a button.
 - An error says what is missing, once ("Season-Listen sind gerade nicht verfügbar: Google antwortet gerade nicht").
 
 **Notices and menus**
@@ -77,6 +78,8 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 **Shared behaviour on tool pages**
 - Ctrl/⌘ + Enter in a field presses the nearest `.pill.primary`, as in the Plan's dialogs (`tool-theme.js`).
 - When the connection comes back, a visible "Nochmal versuchen" is pressed by itself (`tool-theme.js`).
+- Pages whose data changes during the day (Börse, Awards, Season Club, Troddl, Tier-Liste, Profil, Shop) carry `data-refresh` on their `tool-theme.js` tag: back after an hour or on a new day, they load again (not while a dialog is open, a field has the focus or the Season Club has an unsaved draft).
+- Buttons and links styled as buttons shrink a little and darken while pressed (style.css); with reduced motion they only darken. Between tool pages the header keeps its place (`view-transition-name: tool-header`), only the content fades.
 - The phone's address bar takes the page's background (`tool-theme.js` sets `theme-color` after load); `data-own` on a page's `theme-color` tag keeps its own colour (Wrapped).
 - Every page carries a German `description` and the `og:` tags (title without " · Simulcast-Plan", the same sentence, `icon-512.png` as image), so a link posted in Discord shows a preview. A new page gets them too.
 - A part that loads shows grey placeholder shapes of what comes, not "Lädt …": `showLoading(box, shape, text)` (common.js, shapes `boerse`, `cards`, `tiles`, `quiz`, styles `.sk` in style.css). The next text the page writes into the box replaces them.

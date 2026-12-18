@@ -18,7 +18,7 @@
 .preview-hero p { max-width: 570px; margin: 0; color: var(--muted); font-size: var(--fs-md); }
 .preview-actions { display: flex; gap: var(--sp-2); align-items: end; flex-wrap: wrap; justify-content: flex-end; }
 .preview-actions label { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; display: grid; gap: var(--sp-1); }
-.preview-actions select, .preview-toolbar input, .preview-toolbar select, .preview-member select { min-height: 40px; max-width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; }
+.preview-actions select, .preview-toolbar input, .preview-toolbar select, .preview-member select { min-height: 40px; max-width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 11px; }
 .preview-actions select { min-width: 158px; }
 .preview-actions a, .preview-actions button { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 40px; background: var(--card); border: 1px solid var(--line); color: var(--text); text-decoration: none; white-space: nowrap; }
 .preview-actions a:hover, .preview-actions button:hover:not(:disabled) { border-color: var(--accent); }
@@ -27,7 +27,7 @@
 .preview-actions button:disabled { opacity: .6; cursor: default; }
 
 /* Status, overview */
-.preview-status { margin: 0 0 16px; border: 1px solid var(--line); background: color-mix(in srgb,var(--card) 80%,transparent); border-radius: 8px; padding: 9px 12px; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
+.preview-status { margin: 0 0 16px; border: 1px solid var(--line); background: color-mix(in srgb,var(--card) 80%,transparent); border-radius: var(--r-sm); padding: 9px 12px; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
 .preview-status:empty { display: none; }
 
 /* Group access */
@@ -43,7 +43,7 @@
 .preview-toolbar input, .preview-toolbar select { width: 100%; }
 .preview-toolbar > button { order: 4; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 7px 13px; }
 .preview-toolbar > button svg { flex: none; }
-.preview-overview { margin: 0 0 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.preview-overview { margin: 0 0 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--ui-radius); }
 .preview-overview summary { cursor: pointer; font-size: var(--fs-base); font-weight: 700; }
 .preview-overview summary span { font-weight: 400; color: var(--muted); }
 /* one line per person: name, Dabei, a bar of the answers (the counts on hover) */
@@ -63,10 +63,10 @@
 
 /* Anime cards */
 .preview-list { display: grid; gap: var(--sp-2); }
-.preview-item { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; align-items: center; gap: var(--sp-3); padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); min-width: 0; }
+.preview-item { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; align-items: center; gap: var(--sp-3); padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); min-width: 0; }
 .preview-item:hover { border-color: color-mix(in srgb,var(--accent) 27%,var(--line)); }
 .preview-item > div:nth-child(2) { min-width: 0; }
-.preview-order { height: 36px; width: 36px; display: grid; place-items: center; background: var(--bg); border-radius: 8px; font-size: var(--fs-sm); font-weight: 750; color: var(--muted); font-variant-numeric: tabular-nums; }
+.preview-order { height: 36px; width: 36px; display: grid; place-items: center; background: var(--bg); border-radius: var(--r-sm); font-size: var(--fs-sm); font-weight: 750; color: var(--muted); font-variant-numeric: tabular-nums; }
 .preview-item h2 { line-height: 1.3; font-size: var(--fs-lg); font-weight: 750; letter-spacing: -.015em; overflow-wrap: anywhere; margin: 0; }
 .preview-title-link { color: var(--text); text-decoration: none; text-underline-offset: 3px; }
 .preview-title-link:hover { color: var(--accent); text-decoration: underline; }
@@ -75,7 +75,7 @@
 /* Voting is the important action; give it a quiet distinct surface. */
 
 /* Optional secondary trailer actions remain behind details */
-.preview-empty { border: 1px dashed var(--line); border-radius: 12px; padding: 26px 16px; text-align: center; color: var(--muted); font-size: var(--fs-md); }
+.preview-empty { border: 1px dashed var(--line); border-radius: var(--ui-radius); padding: 26px 16px; text-align: center; color: var(--muted); font-size: var(--fs-md); }
 
 @media (max-width: 899px) {
  .preview-shell { padding: 18px 14px 35px; }
@@ -106,25 +106,25 @@
 @media (prefers-reduced-motion: reduce) {.preview-page * { scroll-behavior: auto; }}
 
 /* compact cards: a short note on the right when a show has no trailer */
-.preview-none { display: block; margin-bottom: 1px; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.preview-none { display: block; margin-bottom: 1px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 
 /* voting: one line on top, small buttons on each card */
-.preview-member { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: var(--fs-md); border-left-width: 1px; justify-content: flex-start; margin-bottom: 12px; }
+.preview-member { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); font-size: var(--fs-md); border-left-width: 1px; justify-content: flex-start; margin-bottom: 12px; }
 .preview-member:empty, #previewVotingInfo:empty { display: none; }
 .preview-member > #previewPersonLabel select { min-height: 36px; padding: 4px 10px; }
 .preview-side { display: flex; align-items: center; gap: 10px; justify-self: end; white-space: nowrap; }
 .preview-tally { margin: 3px 0 0; font-size: var(--fs-sm); color: var(--muted); }
 .preview-tally span { cursor: default; }
-.preview-vote { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); }
-.preview-vote button { font: inherit; font-size: var(--fs-sm); min-height: 28px; padding: 0 10px; border: 0; border-radius: 99px; background: none; color: var(--muted); cursor: pointer; list-style: none; display: flex; align-items: center; }
+.preview-vote { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--bg); }
+.preview-vote button { font: inherit; font-size: var(--fs-sm); min-height: 28px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); cursor: pointer; list-style: none; display: flex; align-items: center; }
 .preview-vote button:hover { color: var(--text); }
 .preview-vote button.on { background: var(--accent); color: var(--accent-text,#111); }  /* no bold: the width stays the same */
 .preview-more { position: relative; display: flex; }
-.preview-more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; display: grid; gap: 2px; min-width: 170px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); box-shadow: var(--shadow-menu); }
-.preview-more-menu button { justify-content: flex-start; border-radius: 8px; }
+.preview-more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; display: grid; gap: 2px; min-width: 170px; padding: 4px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); box-shadow: var(--shadow-menu); }
+.preview-more-menu button { justify-content: flex-start; border-radius: var(--r-sm); }
 
 /* one slim toolbar: voting name + progress on the left, search, my-votes filter and refresh on the right */
-.preview-toolbar { align-items: center; gap: var(--sp-2); padding: 7px 8px; border-radius: 12px; }
+.preview-toolbar { align-items: center; gap: var(--sp-2); padding: 7px 8px; border-radius: var(--ui-radius); }
 .preview-toolbar .preview-member { display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: 0; border: 0; background: none; flex: 0 1 auto; }
 .preview-toolbar .preview-member > #previewPersonLabel { font-size: var(--fs-md); font-weight: 600; color: var(--text); }
 .preview-toolbar input, .preview-toolbar select { min-height: 36px; padding: 4px 10px; font-size: var(--fs-md); }
@@ -151,7 +151,7 @@
 .preview-starts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
 .preview-starts[hidden] { display: none; }
 .preview-starts-label { margin-right: 4px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
-.preview-start-week { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.preview-start-week { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 11px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--card); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 .preview-start-week b { font-variant-numeric: tabular-nums; }
 .preview-start-week span { color: var(--muted); }
 .preview-start-week:hover { border-color: var(--accent); }
@@ -167,11 +167,11 @@
 @media (max-width: 560px) { .preview-item:has(> .has-cover) { grid-template-columns: 36px minmax(0,1fr) auto; } .preview-order.has-cover { width: 36px; height: 52px; } }
 
 /* A vote suggestion from the person's AniList (completed or dropped direct prequel); tap saves it */
-.preview-side .preview-auto{flex:none;border:1px dashed color-mix(in srgb,var(--accent) 60%,var(--line));border-radius:99px;background:transparent;color:var(--text);min-height:28px;padding:3px 10px;font:inherit;font-size:var(--fs-sm);line-height:1.2;cursor:pointer}
+.preview-side .preview-auto{flex:none;border:1px dashed color-mix(in srgb,var(--accent) 60%,var(--line));border-radius:var(--r-pill);background:transparent;color:var(--text);min-height:28px;padding:3px 10px;font:inherit;font-size:var(--fs-sm);line-height:1.2;cursor:pointer}
 .preview-side .preview-auto:hover{border-style:solid;border-color:var(--accent)}
 @media(max-width:899px){.preview-side{flex-wrap:wrap;justify-content:flex-end}}
 /* U27: jump to the next show still to vote on; U42: a vote that wasn't sent */
-.preview-next{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:var(--z-menu);border:1px solid var(--accent);border-radius:99px;background:var(--card);color:var(--text);padding:9px 16px;font:inherit;font-size:var(--fs-md);font-weight:650;box-shadow:var(--shadow-menu);cursor:pointer;white-space:nowrap}
+.preview-next{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:var(--z-menu);border:1px solid var(--accent);border-radius:var(--r-pill);background:var(--card);color:var(--text);padding:9px 16px;font:inherit;font-size:var(--fs-md);font-weight:650;box-shadow:var(--shadow-menu);cursor:pointer;white-space:nowrap}
 .preview-next[hidden]{display:none}
 .preview-item.preview-flash{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
 .preview-side .preview-draft{border-style:solid;border-color:#b45555;color:var(--text)}
@@ -179,10 +179,10 @@
 /* Troddl: the season before's Troddlrating on a sequel */
 .preview-troddl { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 2px; color: var(--muted); font-size: var(--fs-sm); text-decoration: none; }
 .preview-troddl:hover { color: var(--text); }
-.preview-troddl .troddl-score { display: inline-grid; place-items: center; min-width: 26px; height: 20px; padding: 0 4px; border-radius: 5px; font-size: var(--fs-xs); font-weight: 800; color: #fff; }
-.preview-troddl .troddl-score.tbd { font-size: 10px; }
+.preview-troddl .troddl-score { display: inline-grid; place-items: center; min-width: 26px; height: 20px; padding: 0 4px; border-radius: var(--r-xs); font-size: var(--fs-xs); font-weight: 800; color: #fff; }
+.preview-troddl .troddl-score.tbd { font-size: var(--fs-xs); }
 /* season start check: shows with enough "Ja" but no day/time in the Guckplan yet */
-.preview-slots { margin: 0 0 12px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 12px; background: var(--card); font-size: var(--fs-md); line-height: 1.5; }
+.preview-slots { margin: 0 0 12px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: var(--ui-radius); background: var(--card); font-size: var(--fs-md); line-height: 1.5; }
 .preview-slots[hidden] { display: none; }
 .preview-slots small { color: var(--muted); }
 /* phones: the search takes the row, ↻ stays a small round button next to it (two older rules made it full width) */
@@ -204,6 +204,6 @@
 .preview-actions button[data-readonly]:hover { border-color: var(--line); }
 .preview-watch-form { flex-basis: 100%; display: flex; gap: var(--sp-2); align-items: end; justify-content: flex-end; flex-wrap: wrap; }
 .preview-watch-form[hidden] { display: none; }
-.preview-watch-form input { min-height: 40px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; font: inherit; }
+.preview-watch-form input { min-height: 40px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 11px; font: inherit; }
 .preview-hero h2:empty { display: none; }
 .preview-hero h2:empty { display: none; }

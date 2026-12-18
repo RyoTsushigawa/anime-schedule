@@ -6,7 +6,8 @@ const Identity = (() => {
   const ACCOUNT_PERSON = { ryotsushigawa: 'Ryo', milkyway95: 'Marvin' };
   const SHARED_COLUMN = { MaRyo: ['Marvin', 'Ryo'] };
   // Account names are namespaced: a matching username on MAL and AniList is not proof of identity.
-  let byAccount = new Map();
+  let byAccount = new Map(),
+    reloadOnLogin = false;
   const keyOf = a => (a.provider === 'mal' ? 'mal' : 'anilist') + ':' + String(a.name || '').toLowerCase();
   const PROFILES_CACHE = 'site.wrappedProfiles.v1',
     PROFILES_TTL = 10 * 60000;
@@ -170,8 +171,15 @@ const Identity = (() => {
         .join(', ');
       const a = connectLink('oben rechts unter „Person und Konten“ verbinden', 'auf der Hauptseite verbinden');
       const text = line(`Nicht angemeldet: ${person} hat ${names} hinterlegt, `);
-      text.append(a, ', dann hier neu laden.');
+      text.append(a, '.');
       box.append(text, discordButton());
+      // A2: a login in the Plan's tab (same browser) shows up here as a storage event: reload once by itself
+      if (!reloadOnLogin) {
+        reloadOnLogin = true;
+        addEventListener('storage', e => {
+          if (e.key === 'anilistAccounts' || e.key === 'malAccounts') location.reload();
+        });
+      }
       return;
     }
     box.className = 'identity-box pin';

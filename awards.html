@@ -9,7 +9,7 @@
 <meta name="description" content="Die Seasonal Anime Awards der Gruppe: abstimmen mit 12, 10 und 8 Punkten pro Kategorie."><meta property="og:type" content="website"><meta property="og:site_name" content="Simulcast-Plan"><meta property="og:title" content="Seasonal Anime Awards"><meta property="og:description" content="Die Seasonal Anime Awards der Gruppe: abstimmen mit 12, 10 und 8 Punkten pro Kategorie."><meta property="og:image" content="https://ryotsushigawa.github.io/anime-schedule/icon-512.png">
 <link rel="icon" type="image/png" href="icon-72.png">
 <script src="frame-guard.js"></script><script defer src="return-links.js"></script>
-<script src="tool-theme.js" data-accent></script>
+<script src="tool-theme.js" data-accent data-refresh></script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="awards.css">
 <script defer src="notify-core.js"></script>
@@ -31,7 +31,7 @@
 <p id="awardsProgress" class="awards-progress"></p>
 <button id="awardsNextOpen" type="button" class="pill" hidden>Nächste offene Kategorie</button>
 <button id="awardsNextBad" type="button" class="pill" hidden>Zum ungültigen Eintrag</button>
-<p id="awardsStatus" class="status-box" role="status">Lade Guckplan…</p>
+<p id="awardsStatus" class="status-box" role="status" data-loading="cards">Lade Guckplan…</p>
 <details id="awardsListen" class="awards-listen" hidden><summary>♫ Openings &amp; Endings anhören</summary>
 <div class="awards-listen-head"><button type="button" class="pill" data-listen="OP" aria-pressed="true">Openings</button><button type="button" class="pill" data-listen="ED" aria-pressed="false">Endings</button><audio id="awardsAudio" controls preload="none"></audio></div>
 <ol id="awardsTracks" class="awards-tracks"></ol>

@@ -1,6 +1,6 @@
 .boerse-page { width: min(100% - 2rem, 740px); margin: 2rem auto; }
 .boerse-toolbar label { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
-.boerse-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; margin-bottom: .8rem; }
+.boerse-toolbar { display: grid; grid-template-columns: repeat(2, 13rem); /* O2 */ gap: 1rem; margin-bottom: .8rem; }
 .boerse-page label { display: grid; gap: .4rem; min-width: 0; }
 .boerse-page select { width: 100%; min-width: 0; }
 .boerse-window { font-weight: 650; margin: .2rem 0 .6rem; }
@@ -8,13 +8,13 @@
 .boerse-rules summary { cursor: pointer; color: var(--text); }
 .boerse-rules ul { margin: .5rem 0 0; padding-left: 1.2rem; display: grid; gap: .3rem; }
 .boerse-wallet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin: 0 0 1rem; }
-.boerse-wallet div { padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); display: grid; gap: .2rem; }
+.boerse-wallet div { padding: .7rem .8rem; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); display: grid; gap: .2rem; }
 .boerse-wallet small { color: var(--muted); font-size: var(--fs-xs); }
 .boerse-wallet b { font-size: 1.25rem; }
 .boerse-page .up { color: #4fbf7f; }
 .boerse-page .down { color: #e5737a; }
 .boerse-list { display: grid; gap: .35rem; }
-.boerse-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .8rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.boerse-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .8rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
 .boerse-row.owned { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
 .boerse-title { display: grid; gap: .1rem; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-base); }
 .boerse-title small, .boerse-price small, .boerse-hint { color: var(--muted); font-size: var(--fs-xs); }
@@ -32,7 +32,7 @@
 @media (max-width: 560px) { .boerse-wallet { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .boerse-page h2 { font-size: 1rem; margin: 1.2rem 0 .5rem; }
 .boerse-chart-box { margin-bottom: .5rem; }
-.boerse-chart { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: .4rem; }
+.boerse-chart { border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); padding: .4rem; }
 .boerse-svg { display: block; width: 100%; height: 170px; }
 .boerse-svg.spark { height: 28px; width: 90px; }
 .boerse-svg .line { fill: none; stroke: var(--muted); stroke-width: 2; vector-effect: non-scaling-stroke; }
@@ -62,7 +62,7 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 .boerse-trades li span { color: var(--text); }
 .boerse-dlg { width: min(640px, calc(100vw - 32px)); }
 .boerse-facts { list-style: none; padding: 0; margin: .8rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .5rem; }
-.boerse-facts li { display: grid; gap: .1rem; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 8px; }
+.boerse-facts li { display: grid; gap: .1rem; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .boerse-facts small { color: var(--muted); font-size: var(--fs-xs); }
 /* Limit-Orders */
 .boerse-orders { margin: 1rem 0; }
@@ -75,7 +75,7 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 .boerse-order-fields label { display: grid; gap: .25rem; font-size: var(--fs-sm); color: var(--muted); }
 /* the result of an order: a notice at the bottom edge of the screen */
 #stockMsg:not(:empty) { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: var(--z-overlay); box-sizing: border-box; width: max-content; max-width: min(560px, calc(100vw - 32px));
-  margin: 0; padding: 10px 16px; border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line)); border-radius: 12px; background: var(--card); color: var(--text); font-size: var(--fs-md); box-shadow: var(--shadow-menu); }
+  margin: 0; padding: 10px 16px; border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line)); border-radius: var(--ui-radius); background: var(--card); color: var(--text); font-size: var(--fs-md); box-shadow: var(--shadow-menu); }
 #stockMsg.failed:not(:empty) { border-color: #e5737a; }
 /* a shorter list: search and "Alle … zeigen" */
 .boerse-list-head { flex-wrap: wrap; }
@@ -88,7 +88,7 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
  .boerse-page label { font-size: var(--fs-md); gap: .25rem; }
  .boerse-toolbar label { font-size: var(--fs-sm); }
  .boerse-wallet { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; }
- .boerse-wallet div { padding: .45rem .5rem; border-radius: 8px; }
+ .boerse-wallet div { padding: .45rem .5rem; border-radius: var(--r-sm); }
  .boerse-wallet small { font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
  .boerse-wallet b { font-size: 1rem; }
  .boerse-long { display: none; }
@@ -113,7 +113,7 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 .boerse-my-bets { display: grid; gap: .4rem; }
 .boerse-my-bets h3 { margin: .2rem 0 0; font-size: var(--fs-base); }
 .boerse-my-bets ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; font-size: var(--fs-md); }
-.boerse-my-bets li { padding: .55rem .75rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); display: grid; gap: .2rem; }
+.boerse-my-bets li { padding: .55rem .75rem; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); display: grid; gap: .2rem; }
 .boerse-my-bets li.won { border-color: color-mix(in srgb, #4fbf7f 55%, var(--line)); }
 .boerse-my-bets li.lost { opacity: .78; }
 .boerse-bet-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .4rem; }

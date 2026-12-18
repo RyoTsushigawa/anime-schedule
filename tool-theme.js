@@ -24,6 +24,28 @@
   } catch {}
 })();
 
+// A3: pages with data-refresh (Börse, Awards, Season Club, Troddl, Tier-Liste, Profil, Shop) load again when the tab
+// comes back after an hour or on a new day (Berlin), so a tab left open overnight doesn't show yesterday's prices.
+// Not while a dialog is open, a field has the focus or the Season Club has an unsaved draft.
+if (document.currentScript?.hasAttribute('data-refresh')) {
+  const day = () => new Date().toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
+  let hiddenAt = 0,
+    hiddenDay = '';
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      hiddenAt = Date.now();
+      hiddenDay = day();
+      return;
+    }
+    if (!hiddenAt || (Date.now() - hiddenAt < 3600000 && day() === hiddenDay)) return;
+    const busy =
+      document.querySelector('dialog[open]') ||
+      document.activeElement?.matches?.('input, textarea, select, [contenteditable]') ||
+      (typeof draftDirty !== 'undefined' && draftDirty); // season-club.js
+    if (!busy) location.reload();
+  });
+}
+
 // W5 (18 Dec): the phone's address bar in the page's own background, light or dark (data-own on the tag keeps a page's own, as Wrapped does)
 const paintBar = () => {
   const bg = [document.body, document.documentElement]

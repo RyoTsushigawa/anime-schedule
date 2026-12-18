@@ -543,7 +543,7 @@ async function renderView(want, { push = false } = {}) {
     anilistName = accounts.find(a => a.provider === 'anilist')?.name,
     mal = accounts.some(a => a.provider === 'mal');
   const [season, year] = [slug.split('-')[0]?.toUpperCase(), Number(slug.split('-')[1])];
-  if (anilistName && $('pfCard').innerHTML) $('pfStatus').textContent = 'Lade Profil …';
+  if (anilistName && $('pfCard').innerHTML) showLoading($('pfStatus'), 'cards', 'Lade Profil …');
   const ani = anilistName ? await aniList(anilistName, season, year).catch(() => null) : null;
   if (seq !== renderSeq) return;
 

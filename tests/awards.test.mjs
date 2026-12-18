@@ -38,6 +38,7 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
     const flashCopied = () => {};
     const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
@@ -135,6 +136,7 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
     const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
     const flashCopied = () => {};
     const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
@@ -221,6 +223,7 @@ test('N84 Ruhmeshalle: only revealed seasons, their winners, and who picked winn
     const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
     const flashCopied = () => {};
     const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
@@ -269,6 +272,7 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
     const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
     const flashCopied = () => {};
     const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
@@ -343,6 +347,7 @@ test('signed out: the page says how to sign in; name and PIN are remembered, the
     const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
     const flashCopied = () => {};
     const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
@@ -391,6 +396,7 @@ test('U59 Auslassen and U54 deadline: skipped categories are sent apart; a close
     const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
     const flashCopied = () => {};
     const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
@@ -441,6 +447,7 @@ test('a 2-cour show counts in both seasons, like a split one: only Überraschung
     const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
     const flashCopied = () => {};
     const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
@@ -494,6 +501,7 @@ test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until the
     const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
     const flashCopied = () => {};
     const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });

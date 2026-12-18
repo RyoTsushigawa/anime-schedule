@@ -24,6 +24,7 @@ async function page(t, { confirmed = true } = {}) {
     const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
     const flashCopied = () => {};
     const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });

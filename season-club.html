@@ -7,7 +7,7 @@
 <title>Season Club · Simulcast-Plan</title>
 <meta name="description" content="Eine Season, drei Spiele: Vorhersagen, Anime-Draft und Score-Wetten."><meta property="og:type" content="website"><meta property="og:site_name" content="Simulcast-Plan"><meta property="og:title" content="Season Club"><meta property="og:description" content="Eine Season, drei Spiele: Vorhersagen, Anime-Draft und Score-Wetten."><meta property="og:image" content="https://ryotsushigawa.github.io/anime-schedule/icon-512.png">
 <link rel="icon" href="icon-72.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="season-club.css">
-<script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script>
+<script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent data-refresh></script>
 <script defer src="common.js"></script><script defer src="identity.js"></script><script defer src="season-club.js"></script>
 <script defer src="notify-core.js"></script>
 <script defer src="announcements.js"></script>
@@ -19,7 +19,7 @@
  <div class="club-toolbar"><label>Season <select id="clubSeason"></select></label><label>Du bist <select id="clubPerson"></select></label><button id="clubReload" class="club-button club-reload" type="button" aria-label="Aktualisieren" title="Aktualisieren"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#refresh"/></svg></button></div>
  <div id="clubIdentity" class="identity-box" role="group" aria-label="Identitätsbestätigung"></div>
  <div id="clubAccess" class="identity-box" role="group"></div>
- <div id="clubStatus" class="status-box club-status" role="status" aria-live="polite">Lade die Season …</div>
+ <div id="clubStatus" class="status-box club-status" role="status" aria-live="polite" data-loading="cards">Lade die Season …</div>
  <div class="club-tabs" role="tablist" aria-label="Spiel"><button type="button" id="tabJar" role="tab" aria-controls="jarPanel" aria-selected="true">Prediction Jar</button><button type="button" id="tabDraft" role="tab" aria-controls="draftPanel" aria-selected="false">Anime Draft</button><button type="button" id="tabBets" role="tab" aria-controls="betsPanel" aria-selected="false">Season-Wetten</button></div>
  <section id="jarPanel" role="tabpanel" class="club-panel">
    <div class="club-panel-head"><div><span class="club-eyebrow">VERSIEGELTE PROGNOSEN</span><h2>Prediction Jar</h2><p>Vier Vorhersagen für die Season – auch zu Fortsetzungen. Vor dem Start einreichen, bis zum Ende der Season verschlossen.</p></div><div class="club-seal" aria-hidden="true">✧</div></div>
