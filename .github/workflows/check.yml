@@ -25,8 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.4.0, pinned: a moved tag can't change what runs
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0, pinned
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, pinned: a moved tag can't change what runs
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0, pinned
         with:
           node-version: 22
       # the workflows themselves: a wrong expression only shows up when GitHub starts the run (13 December: failure() in
@@ -46,6 +46,9 @@ jobs:
       # V61: a page that loads more than 50 KB above tools/page-sizes.json gets a warning (not a failure)
       - name: Page sizes
         run: node tools/page-sizes.mjs
+      # K2: no new font size, radius or breakpoint outside the steps of the visual language (tools/design-lint.json)
+      - name: Design rules
+        run: node tools/design-lint.mjs
       - name: Install the headless browser
         run: |
           npm install --no-save --no-package-lock playwright@1.49.1
@@ -64,7 +67,7 @@ jobs:
           'tests/*.test.mjs' 'tests/*.test.cjs'
       - name: Keep the test coverage
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, pinned
         with:
           name: test-coverage
           retention-days: 14
@@ -88,8 +91,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.4.0, pinned
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0, pinned
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, pinned
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0, pinned
         with:
           node-version: 22
       - name: Install fixed test dependencies
@@ -103,7 +106,7 @@ jobs:
         run: npm test
       - name: Keep review images and differences
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, pinned
         with:
           name: visual-review
           retention-days: 14

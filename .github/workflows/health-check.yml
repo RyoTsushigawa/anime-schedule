@@ -42,11 +42,11 @@ jobs:
             if [ "${done:-0}" -gt 0 ]; then echo "run=no" >> "$GITHUB_OUTPUT"; echo "Already checked today."; exit 0; fi
           fi
           echo "run=yes" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.4.0, pinned: a moved tag can't change what runs
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, pinned: a moved tag can't change what runs
         if: steps.when.outputs.run == 'yes'
         with:
           ref: main
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0, pinned
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0, pinned
         if: steps.when.outputs.run == 'yes'
         with:
           node-version: 22

@@ -10,7 +10,7 @@ main() {
 	cd "$(dirname "$0")"
 	[ -d previous-version ] || { echo "No previous-version/ found, nothing to roll back to."; exit 1; }
 
-	data='commands.json autoreact.json rolebuttons.json tickets.json wheels.json birthdays.json status.json bill.json schedule.json settings.json shifts.json .env auto-update.log .auto-update-skip .auto-update.lock .no-auto-update'
+	data='backups commands.json autoreact.json rolebuttons.json tickets.json wheels.json birthdays.json status.json bill.json schedule.json settings.json shifts.json .env auto-update.log .auto-update-skip .auto-update.lock .no-auto-update'
 	for item in previous-version/* previous-version/.[!.]*; do
 		[ -e "$item" ] || continue
 		name=$(basename "$item")
