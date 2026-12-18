@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18T16:37:39.411Z",
+ "updated": "2026-12-18T19:38:23.743Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -482,5 +482,16 @@
   "Zuschauer im falschen Discord-Kanal",
   "Ein Zuschauer muss noch „nur kurz“ etwas erledigen",
   "Escanor"
+ ],
+ "delays": [
+  {
+   "id": "va048k1s",
+   "day": "2026-12-18",
+   "show": "kusuriyanohitorigotoseason3",
+   "title": "The Apothecary Diaries Season 3",
+   "minutes": 15,
+   "reason": "Buffering im Gegenverkehr",
+   "at": "21:00"
+  }
  ]
 }
