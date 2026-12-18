@@ -456,7 +456,7 @@ function shareText(){
 $('gameShare').onclick=async()=>{
   if(!puzzle||!state)return;
   const text=shareText();
-  try{await navigator.clipboard.writeText(text);flashCopied($('gameShare'));message('Kopiert. Einfach in Discord einfügen.');}
+  try{if(await shareOrCopy(text)==='copied'){flashCopied($('gameShare'));message('Kopiert. Einfach in Discord einfügen.');}}
   catch{message(text);}
 };
 $('keyboard').addEventListener('click',event=>{

@@ -25,6 +25,7 @@ async function page(t) {
   };
   window.eval(`
     const $ = id => document.getElementById(id);
+    const markSeasonDone = () => {};
     const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
     const flashCopied = () => {};
     const retrySoon = () => {};

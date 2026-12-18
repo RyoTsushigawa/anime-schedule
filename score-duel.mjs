@@ -120,8 +120,7 @@ $('duelRetry').addEventListener('click', start);
 $('duelNext').addEventListener('click', next);
 $('duelShare').addEventListener('click', async () => {
   try {
-    await navigator.clipboard.writeText(shareText(pairs, picks, day));
-    flashCopied($('duelShare'));
+    if ((await shareOrCopy(shareText(pairs, picks, day))) === 'copied') flashCopied($('duelShare'));
   } catch {
     message('Kopieren nicht möglich.');
   }

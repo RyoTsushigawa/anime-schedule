@@ -143,7 +143,7 @@ function shareText() {
 $('quizShare').onclick = async () => {
   const text = shareText();
   try {
-    await navigator.clipboard.writeText(text);
+    if ((await shareOrCopy(text)) !== 'copied') return;
     flashCopied($('quizShare'));
     message('Kopiert. Einfach in Discord einfügen.');
   } catch {

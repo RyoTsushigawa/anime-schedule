@@ -1354,6 +1354,7 @@ const actions = `<div class="plan-actions plan-toolbar">
         <button id="planXlsx"><b>Als .xlsx herunterladen</b><small>Im Sheet: Datei → Importieren → „Neue Tabellenblätter einfügen“</small></button>
         <button id="planLink"><b>Als Link kopieren</b><small>Wer ihn öffnet, sieht genau diesen Vorschlag (auch die Startzeiten)</small></button>
         <button id="planCopy"><b>Als Tabelle kopieren</b><small>Titel, Tag, Uhrzeit, Slot: zum Einfügen irgendwo</small></button>
+        <button id="planDiscord"><b>Als Discord-Text kopieren</b><small>Pro Tag eine Zeile mit Uhrzeit und Titeln, zum Einfügen in Discord</small></button>
       </div></div></div></div>`;
 $('planOut').classList.toggle('dense', planDense);
 const dayLinks = PLAN_DAYS.map((day,d) => !visibleDays[d] ? ''
@@ -1416,7 +1417,7 @@ showPlan(data, plan);
 };
 $('planLink').onclick = async () => {
 const url = location.origin + location.pathname + '#vorschlag=' + toLink({ v: 1, tab: data.tab.gid, w: planWeek, s: planStarts, d: encodePlan(data, plan) });
-try { await navigator.clipboard.writeText(url); notice('Link kopiert'); }
+try { if ((await shareOrCopy(url)) === 'copied') notice('Link kopiert'); }
 catch { notice('Kopieren ging nicht (der Browser hat es nicht erlaubt)'); }
 };
 if (planTest) bindTestPanel(data);
@@ -1477,6 +1478,7 @@ menu.onclick = () => toggle(false);
 $('planCreateFromPlan').onclick = () => createSheetTab(data, 'plan', plan, times);
 $('planCreateFromCopy').onclick = () => createSheetTab(data, 'copy');
 $('planCopy').onclick = () => copyPlan(data, plan, times);
+$('planDiscord').onclick = () => copyPlanDiscord(data, plan, times);
 $('planXlsx').onclick = () => downloadXlsx(data, plan, times);
 $('planSheet').onclick = () => copyForSheet(data, plan, times);
 for (const b of document.querySelectorAll('[data-plan-view]'))
@@ -1943,6 +1945,22 @@ addEventListener('keydown', e => {
   }
  }
 });
+// S9: the suggestion as Discord text, one line per day: "**Mo.** 20:00 Titel · 20:30 Titel + Titel"
+function planDiscordText(data, plan, times) {
+const { dayOnly } = planContext(data);
+return plan.map((slots, d) => {
+const parts = slots.map((slot, k) => slot.length ? clock(planSlotTime(times[d], k)) + ' ' + slot.map(i => data.shows[i].sheetTitle).join(' + ') : '').filter(Boolean);
+for (const i of dayOnly[d]) parts.push(data.shows[i].sheetTitle);
+return parts.length ? `**${SHEET_DAYS[d]}** ${parts.join(' · ')}` : '';
+}).filter(Boolean).join('\n');
+}
+async function copyPlanDiscord(data, plan, times) {
+try {
+if ((await shareOrCopy(planDiscordText(data, plan, times))) === 'copied') notice('Plan als Discord-Text kopiert');
+} catch {
+notice('Kopieren ging nicht (der Browser hat es nicht erlaubt)');
+}
+}
 async function copyPlan(data, plan, times) {
 const lines = [['Anime Titel', 'Tag', 'Uhrzeit', 'Slot', 'Parallel mit'].join('\t')];
 const { dayOnly } = planContext(data);

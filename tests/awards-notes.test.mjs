@@ -20,6 +20,7 @@ test('the Merkzettel lists this season\'s notes and the top tier, and forgets a 
   window.loadTestPlan = async () => ({ people: ['Ryo'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }] });
   window.eval(`
     const $ = id => document.getElementById(id);
+    const markSeasonDone = () => {};
     const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
     const flashCopied = () => {};
     const retrySoon = () => {};

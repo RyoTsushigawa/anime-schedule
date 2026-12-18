@@ -1808,6 +1808,23 @@ $('helpErrors').onclick = async () => {
     notice('Kopieren ging nicht (der Browser hat es nicht erlaubt).');
   }
 };
+// S5: "App installieren" when the browser offers it (Chrome, Edge, Android); on an iPhone a short how-to, since Safari has no button for it
+let installPrompt = null;
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+$('helpInstall').hidden = standalone || !iPhone;
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  $('helpInstall').hidden = false;
+});
+addEventListener('appinstalled', () => ($('helpInstall').hidden = true));
+$('helpInstall').onclick = async () => {
+  if (!installPrompt) return askConfirm('In Safari unten auf Teilen tippen, dann „Zum Home-Bildschirm“.', 'OK', false);
+  installPrompt.prompt();
+  if ((await installPrompt.userChoice).outcome === 'accepted') $('helpInstall').hidden = true;
+  installPrompt = null;
+};
 const helpTopics = [...$('helpDialog').querySelectorAll('[data-help-topic]')];
 let helpStep = -1;
 function showHelpStep(index) {
@@ -2045,6 +2062,24 @@ $('syncBoth').onchange = () => {
 };
 const updateWrappedBanner = () => {
   $('seasonWrapped').hidden = !isSeasonFinalWeek();
+  // S7: in the season's last 3 days, what this browser has not done yet before the season ends (Awards, Jar)
+  const now = new Date(),
+    after3 = seasonQuarter(new Date(now.getTime() + 3 * 86400000)) !== seasonQuarter(now),
+    open = [
+      ['awards', 'Awards abstimmen', 'awards.html'],
+      ['jar', 'Jar versiegeln', 'season-club.html']
+    ].filter(([what]) => stash.get(what + 'Done') !== seasonQuarter(now));
+  $('seasonDeadline').hidden = !after3 || !open.length;
+  if ($('seasonDeadline').hidden) return;
+  const [y, q] = seasonQuarter(now).split('-').map(Number);
+  const last = new Intl.DateTimeFormat('de-DE', {
+    timeZone: 'UTC',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short'
+  }).format(Date.UTC(y, q * 3, 0));
+  $('seasonDeadlineText').textContent = `Noch bis ${last}: ${open.map(o => o[1]).join(' · ')}`;
+  $('seasonDeadline').href = open[0][2];
 };
 updateWrappedBanner();
 setInterval(() => {

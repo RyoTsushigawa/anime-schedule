@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self';
 img-src 'self' https://*.anilist.co https://cdn.myanimelist.net https://u.livechart.me; connect-src 'self' https://graphql.anilist.co https://docs.google.com
@@ -207,6 +207,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 </div>
 </header>
 <a id="seasonWrapped" class="season-wrapped" href="wrapped.html" hidden><span>Season-Finale</span><b>Dein Anime Wrapped ist da</b><span aria-hidden="true">→</span></a>
+<a id="seasonDeadline" class="season-wrapped" href="awards.html" hidden><span>Frist</span><b id="seasonDeadlineText"></b><span aria-hidden="true">→</span></a>
 <main id="list"><div class="status loading">Lädt …</div><div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></main>
 <span id="moveToggle" hidden><input type="checkbox" id="moveButtons" hidden></span>
 <dialog id="moveDlg" class="dlg">
@@ -695,7 +696,7 @@ Dateien der Seite ändern darf: einen Fine-grained Token für <b>anime-schedule<
 <span id="helpProgress" aria-live="polite"></span>
 <button id="helpNext" class="pill">Weiter</button>
 </div>
-<div class="dlg-row"><button type="button" id="helpWelcome" class="pill">Erste Schritte</button><button type="button" id="helpErrors" class="pill" title="Die letzten Fehler dieses Browsers als Text für Discord (ohne Logins und Schlüssel)">Fehlerbericht kopieren</button><button id="helpClose" class="pill">Schließen</button></div>
+<div class="dlg-row"><button type="button" id="helpWelcome" class="pill">Erste Schritte</button><button type="button" id="helpErrors" class="pill" title="Die letzten Fehler dieses Browsers als Text für Discord (ohne Logins und Schlüssel)">Fehlerbericht kopieren</button><button type="button" id="helpInstall" class="pill" hidden>App installieren</button><button id="helpClose" class="pill">Schließen</button></div>
 </dialog>
 <dialog id="welcomeDlg" class="dlg welcome-dlg" aria-labelledby="welcomeTitle">
 <form method="dialog">

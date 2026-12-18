@@ -1515,6 +1515,7 @@ async function submitBallot() {
       { season: seasonName(), person: personSelect.value, picks, skipped: [...skipped] },
       personSelect.value
     );
+    markSeasonDone('awards');
     awardsStatus.textContent = 'Stimme von ' + personSelect.value + ' abgegeben. Bis zum Auflösen sieht sie niemand.';
     shared = { ...shared, voters: [...new Set([...(shared?.voters || []), personSelect.value])] };
     drawShared();
