@@ -24,6 +24,19 @@
   } catch {}
 })();
 
+// W5 (18 Dec): the phone's address bar in the page's own background, light or dark (data-own on the tag keeps a page's own, as Wrapped does)
+const paintBar = () => {
+  const bg = [document.body, document.documentElement]
+    .map(el => el && getComputedStyle(el).backgroundColor)
+    .find(c => c && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(c));
+  if (!bg) return;
+  let meta = document.querySelector('meta[name="theme-color"]');
+  if (meta?.hasAttribute('data-own')) return;
+  if (!meta) document.head.append((meta = Object.assign(document.createElement('meta'), { name: 'theme-color' })));
+  meta.content = bg;
+};
+addEventListener('load', paintBar);
+window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', paintBar);
 // Back online after an error: press the page's own "Nochmal versuchen", as the person would
 addEventListener('online', () => {
   for (const b of document.querySelectorAll('button'))

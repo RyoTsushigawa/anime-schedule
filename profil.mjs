@@ -105,13 +105,7 @@ async function aniList(name, season, year) {
     const query = `query($n:String){User(name:$n){avatar{large} statistics{anime{minutesWatched}}}
       now:MediaListCollection(userName:$n,type:ANIME,status_in:[CURRENT,REPEATING]){lists{entries{progress media{status episodes nextAiringEpisode{episode}}}}}
       rated:MediaListCollection(userName:$n,type:ANIME,status_in:[CURRENT,COMPLETED,REPEATING]){lists{entries{score(format:POINT_100) media{season seasonYear title{english romaji} coverImage{large}}}}}}`;
-    const res = await fetch('https://graphql.anilist.co', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query, variables: { n: name } })
-    });
-    if (!res.ok) throw new Error('AniList ' + res.status);
-    const d = (await res.json()).data || {};
+    const d = (await anilist(query, { n: name })) || {};
     const entries = list => (list?.lists || []).flatMap(l => l.entries || []);
     const fav = entries(d.rated)
       .filter(e => e.score > 0 && e.media?.season === season && e.media?.seasonYear === year)
@@ -158,13 +152,7 @@ async function aniStats(names) {
       )
       .join(' ') +
     '}';
-  const res = await fetch('https://graphql.anilist.co', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query })
-  });
-  if (!res.ok) throw new Error('AniList ' + res.status);
-  const data = (await res.json()).data || {},
+  const data = (await anilist(query)) || {},
     stats = {};
   list.forEach((n, i) => {
     const a = data['u' + i]?.statistics?.anime;
@@ -788,13 +776,7 @@ async function ratedList(name) {
   } catch {}
   const query =
     'query($n:String){MediaListCollection(userName:$n,type:ANIME,status_in:[COMPLETED,CURRENT,REPEATING,PAUSED,DROPPED]){lists{entries{score(format:POINT_100) media{id title{english romaji}}}}}}';
-  const res = await fetch('https://graphql.anilist.co', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, variables: { n: name } })
-  });
-  if (!res.ok) throw new Error('AniList ' + res.status);
-  const list = ((await res.json()).data?.MediaListCollection?.lists || [])
+  const list = ((await anilist(query, { n: name }))?.MediaListCollection?.lists || [])
     .flatMap(l => l.entries || [])
     .filter(e => e.score > 0)
     .map(e => ({ id: e.media.id, score: e.score, title: e.media.title.english || e.media.title.romaji }));

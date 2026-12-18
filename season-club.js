@@ -124,10 +124,7 @@ async function loadScores(){
  const query='query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids,type:ANIME){ id averageScore } } }';
  for(let i=0;i<missing.length;i+=50){
   try{
-   const res=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({query,variables:{ids:missing.slice(i,i+50)}})});
-   if(!res.ok)continue;
-   const data=(await res.json()).data?.Page?.media||[];
+   const data=(await anilist(query,{ids:missing.slice(i,i+50)}))?.Page?.media||[];
    for(const e of data)scoreCache.set(e.id,Number(e.averageScore)||0);
   }catch{}
  }

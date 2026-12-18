@@ -822,15 +822,7 @@ async function freshShowInfo(key, tabs) {
   const { streams, wanted } = await seasonIds();
   const fields =
     'id title { romaji english } episodes coverImage { medium } genres relations { edges { relationType } } characters(sort: [ROLE, RELEVANCE], perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } gender } } }';
-  const ask = async (query, variables) => {
-    const res = await fetch('https://graphql.anilist.co', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ query, variables })
-    });
-    if (!res.ok) throw new Error('AniList ' + res.status);
-    return (await res.json()).data?.Page || {};
-  };
+  const ask = async (query, variables) => (await anilist(query, variables))?.Page || {};
   const media = [];
   for (const s of tabs.map(t => anilistSeason(t.name)).filter(Boolean)) {
     for (let page = 1; page <= 4; page++) {
@@ -886,13 +878,12 @@ async function freshShowInfo(key, tabs) {
     for (let i = 0; i < batch.length; i += 20) {
       const part = batch.slice(i, i + 20);
       const q = `query { ${part.map(id => `m${id}: Media(id: ${id}) { characters(sort: [ROLE, RELEVANCE], page: ${page}, perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } gender } } } }`).join(' ')} }`;
-      const res = await fetch('https://graphql.anilist.co', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ query: q })
-      });
-      if (!res.ok) break; // the first 25 per show are already there
-      const data = (await res.json()).data || {};
+      let data;
+      try {
+        data = (await anilist(q)) || {};
+      } catch {
+        break; // the first 25 per show are already there
+      }
       for (const id of part) {
         const c = data['m' + id]?.characters,
           entry = info.get(titleOf.get(id));
