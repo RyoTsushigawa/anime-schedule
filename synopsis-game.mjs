@@ -89,7 +89,7 @@ function guess(id) {
 function drawArchive() {
   const h = history(),
     fmt = d =>
-      new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+      new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
   const days = Array.from({ length: ARCHIVE_DAYS }, (_, i) => dayBefore(today, i));
   $('synDay').replaceChildren(
     ...days.map((d, i) => new Option((i ? fmt(d) : 'Heute') + (h[d]?.done ? (h[d].solved ? ' ✓' : ' ✗') : ''), d))

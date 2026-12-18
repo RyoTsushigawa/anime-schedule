@@ -1361,3 +1361,44 @@ if (typeof document !== 'undefined' && typeof HTMLDialogElement === 'function') 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addSkipLink);
   else addSkipLink();
 }
+
+// H14: with a mouse, a button's title shows as a short hint in the page's style instead of the browser's late,
+// small box. The title moves to data-tip while shown (so the browser's own doesn't appear too) and comes back after.
+if (typeof document !== 'undefined' && globalThis.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
+  const tip = document.createElement('div');
+  tip.className = 'tip';
+  tip.setAttribute('role', 'tooltip');
+  let tipFor = null,
+    tipTimer = 0;
+  const hideTip = () => {
+    clearTimeout(tipTimer);
+    tip.remove();
+    if (tipFor) {
+      if (!tipFor.hasAttribute('title')) tipFor.title = tipFor.dataset.tip;
+      delete tipFor.dataset.tip;
+      tipFor = null;
+    }
+  };
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest?.('[title], [data-tip]');
+    if (el === tipFor) return;
+    hideTip();
+    if (!el?.title.trim() || el.matches('svg *, iframe, img')) return;
+    tipFor = el;
+    el.dataset.tip = el.title;
+    if (!el.hasAttribute('aria-label') && !el.textContent.trim()) el.setAttribute('aria-label', el.title);
+    el.removeAttribute('title');
+    tipTimer = setTimeout(() => {
+      if (tipFor !== el || !el.isConnected) return;
+      tip.textContent = el.dataset.tip;
+      (el.closest('dialog[open], [popover]') || document.body).append(tip);
+      const r = el.getBoundingClientRect(),
+        t = tip.getBoundingClientRect();
+      const below = r.bottom + 6 + t.height <= innerHeight;
+      tip.style.top = (below ? r.bottom + 6 : r.top - 6 - t.height) + 'px';
+      tip.style.left = Math.max(6, Math.min(innerWidth - t.width - 6, r.left + r.width / 2 - t.width / 2)) + 'px';
+    }, 350);
+  });
+  document.addEventListener('mouseout', e => tipFor && !tipFor.contains(e.relatedTarget) && hideTip());
+  for (const type of ['mousedown', 'keydown', 'scroll', 'blur']) addEventListener(type, hideTip, true);
+}

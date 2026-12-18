@@ -3,109 +3,109 @@
 .club-main{max-width:1032px;margin:auto;padding:20px 16px 70px}
 .club-mast{padding:30px 0 18px}
 .club-mast h2{margin:8px 0 12px;font-size:clamp(28px,4vw,46px);letter-spacing:-.04em;line-height:1.08}
-.club-mast p{margin:0;color:var(--muted);font-size:14px;line-height:1.6;max-width:620px}
-.club-eyebrow{font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--accent)}
-.club-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:19px 0 10px}
+.club-mast p{margin:0;color:var(--muted);font-size:var(--fs-base);line-height:1.6;max-width:620px}
+.club-eyebrow{font-size:var(--fs-xs);font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--accent)}
+.club-toolbar{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:end;margin:19px 0 10px}
 /* W8: "Du bist" stays hidden until the names are there; W9: refresh is the round icon button used on Wrapped and in Catch-up */
 .club-toolbar label:has(select:empty){display:none}
 .club-button.club-reload{width:36px;height:36px;padding:0;display:inline-grid;place-items:center;color:var(--muted)}
-.club-toolbar label{display:grid;gap:5px;color:var(--muted);font-size:12px;font-weight:600}
-.club-toolbar select,.club-questions select{max-width:100%;min-width:155px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--card);color:var(--text);font:inherit;font-size:14px;font-weight:400}
-.club-button{border:1px solid var(--line);background:var(--card);color:var(--text);padding:7px 14px;border-radius:99px;cursor:pointer;font:inherit;font-size:13px;font-weight:500}
+.club-toolbar label{display:grid;gap:var(--sp-1);color:var(--muted);font-size:var(--fs-sm);font-weight:600}
+.club-toolbar select,.club-questions select{max-width:100%;min-width:155px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--card);color:var(--text);font:inherit;font-size:var(--fs-base);font-weight:400}
+.club-button{border:1px solid var(--line);background:var(--card);color:var(--text);padding:7px 14px;border-radius:99px;cursor:pointer;font:inherit;font-size:var(--fs-md);font-weight:500}
 .club-button:hover:not(:disabled){border-color:var(--accent)}
 .club-button:disabled{opacity:.5;cursor:not-allowed}
 .club-button-primary{background:color-mix(in srgb,var(--accent) 20%,var(--card));border-color:var(--accent)}
-.club-status{font-size:12px;color:var(--muted);min-height:20px;margin:11px 0}
+.club-status{font-size:var(--fs-sm);color:var(--muted);min-height:20px;margin:11px 0}
 /* the site's segmented control, not folder tabs */
 .club-tabs{display:inline-flex;gap:0;margin:22px 0 12px;padding:2px;border:1px solid var(--line);border-radius:99px;background:var(--card)}
-.club-tabs button{border:0;background:transparent;color:var(--muted);border-radius:99px;padding:4px 14px;font:inherit;font-size:13px;cursor:pointer}
-.club-tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.22)}
+.club-tabs button{border:0;background:transparent;color:var(--muted);border-radius:99px;padding:4px 14px;font:inherit;font-size:var(--fs-md);cursor:pointer}
+.club-tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-text);font-weight:600;box-shadow:var(--shadow-card)}
 .club-panel{border:1px solid var(--line);border-radius:16px;padding:24px;background:var(--card)}
 .club-panel-head{display:flex;justify-content:space-between;gap:20px}
 .club-panel-head h2{font-size:27px;letter-spacing:-.03em;margin:5px 0}
-.club-panel-head p{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 14px;max-width:620px}
+.club-panel-head p{font-size:var(--fs-md);color:var(--muted);line-height:1.6;margin:0 0 14px;max-width:620px}
 .club-seal{width:74px;height:74px;display:grid;place-items:center;flex:none;font-size:43px;border:2px dashed color-mix(in srgb,var(--accent) 60%,var(--line));color:var(--accent);border-radius:100%;rotate:-12deg}
-.club-countdown{padding:11px 14px;border:1px dashed color-mix(in srgb,var(--accent) 48%,var(--line));border-radius:12px;font-size:12px;font-weight:700;color:var(--accent);margin:12px 0}
-.club-roster{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:15px}
-.club-roster span{padding:4px 10px;border-radius:99px;background:var(--bg);font-size:12px}
-.club-questions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:16px 0}
-.club-question{padding:15px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;gap:11px}
-.club-question strong{font-size:13px}
-.club-question small{font-size:11px;color:var(--muted);line-height:1.5}
+.club-countdown{padding:11px 14px;border:1px dashed color-mix(in srgb,var(--accent) 48%,var(--line));border-radius:12px;font-size:var(--fs-sm);font-weight:700;color:var(--accent);margin:12px 0}
+.club-roster{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:15px}
+.club-roster span{padding:4px 10px;border-radius:99px;background:var(--bg);font-size:var(--fs-sm)}
+.club-questions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3);margin:16px 0}
+.club-question{padding:15px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;gap:var(--sp-3)}
+.club-question strong{font-size:var(--fs-md)}
+.club-question small{font-size:var(--fs-xs);color:var(--muted);line-height:1.5}
 .club-question select{width:100%;min-width:0}
 .club-standings{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
-.club-team{border-radius:12px;border:1px solid var(--line);padding:13px;background:var(--bg);display:grid;gap:8px;align-content:start}
-.club-team strong{font-size:14px}
-.club-team small{font-size:11px;color:var(--muted)}
+.club-team{border-radius:12px;border:1px solid var(--line);padding:13px;background:var(--bg);display:grid;gap:var(--sp-2);align-content:start}
+.club-team strong{font-size:var(--fs-base)}
+.club-team small{font-size:var(--fs-xs);color:var(--muted)}
 .club-team .club-score{font-size:26px;font-weight:900;color:var(--accent)}
-.club-team ul{font-size:11px;line-height:1.5;margin:0;padding-left:17px}
-.club-draft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:9px;margin:12px 0 18px;max-height:440px;overflow:auto}
-.club-draft-choice{display:flex;align-items:center;gap:9px;text-align:left;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:7px;cursor:pointer;min-height:73px}
+.club-team ul{font-size:var(--fs-xs);line-height:1.5;margin:0;padding-left:17px}
+.club-draft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:var(--sp-2);margin:12px 0 18px;max-height:440px;overflow:auto}
+.club-draft-choice{display:flex;align-items:center;gap:var(--sp-2);text-align:left;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:7px;cursor:pointer;min-height:73px}
 .club-draft-choice[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card))}
 .club-draft-choice:disabled{opacity:.5;cursor:not-allowed}
 .club-draft-choice img{width:40px;height:57px;object-fit:cover;border-radius:5px;flex:none}
-.club-draft-choice span{font-size:11px;line-height:1.35;font-weight:650;overflow-wrap:anywhere}
-.club-foot{color:var(--muted);font-size:11px;line-height:1.6;margin:15px 0}
-.club-reveal{display:grid;gap:12px;margin:12px 0}
+.club-draft-choice span{font-size:var(--fs-xs);line-height:1.35;font-weight:650;overflow-wrap:anywhere}
+.club-foot{color:var(--muted);font-size:var(--fs-xs);line-height:1.6;margin:15px 0}
+.club-reveal{display:grid;gap:var(--sp-3);margin:12px 0}
 .club-reveal article{border:1px solid var(--line);border-radius:12px;padding:13px;background:var(--bg)}
-.club-reveal b{font-size:13px}
-.club-reveal p{margin:7px 0 0;font-size:12px;line-height:1.7}
-.identity-box{margin:5px 0;font-size:12px}
+.club-reveal b{font-size:var(--fs-md)}
+.club-reveal p{margin:7px 0 0;font-size:var(--fs-sm);line-height:1.7}
+.identity-box{margin:5px 0;font-size:var(--fs-sm)}
 
-@media(max-width:600px){.club-main{padding:10px 13px 50px}.club-mast{padding:20px 0 12px}.club-panel{padding:15px}.club-questions{grid-template-columns:1fr}.club-seal{width:50px;height:50px;font-size:29px}.club-tabs button{padding:4px 11px;font-size:12px}}
+@media(max-width:560px){.club-main{padding:10px 13px 50px}.club-mast{padding:20px 0 12px}.club-panel{padding:15px}.club-questions{grid-template-columns:1fr}.club-seal{width:50px;height:50px;font-size:29px}.club-tabs button{padding:4px 11px;font-size:var(--fs-sm)}}
 
 /* Keep save blockers alongside the action, never hidden in the masthead. */
-.club-draft-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.club-save-hint{margin:9px 0 13px;font-size:12px;line-height:1.5;color:var(--muted);max-width:800px}
+.club-draft-actions{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.club-save-hint{margin:9px 0 13px;font-size:var(--fs-sm);line-height:1.5;color:var(--muted);max-width:800px}
 .club-draft-actions .club-button:disabled{opacity:.58}
-.club-rounds{display:grid;gap:7px;margin:0 0 14px}
+.club-rounds{display:grid;gap:var(--sp-2);margin:0 0 14px}
 .club-grant{display:flex;flex-wrap:wrap;gap:.5rem;align-items:end;margin:.5rem 0}
-.club-grant label{display:grid;gap:.2rem;font-size:12px}
+.club-grant label{display:grid;gap:.2rem;font-size:var(--fs-sm)}
 .club-grant select{max-width:22rem}
-.club-ungrant{min-height:0;padding:1px 8px;font-size:11px}
-.club-round{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px;font-size:12px}
+.club-ungrant{min-height:0;padding:1px 8px;font-size:var(--fs-xs)}
+.club-round{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px;font-size:var(--fs-sm)}
 .club-round summary{cursor:pointer;font-weight:650}
 .club-round ol{margin:7px 0 2px;padding-left:20px;line-height:1.6}
-.club-list-help{margin:-4px 0 8px;font-size:12px;color:var(--muted)}
-.club-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:5px;max-width:640px}
-.club-list-item{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:12.5px}
-.club-list-item b{font-size:11px;color:var(--muted);text-align:center}
+.club-list-help{margin:-4px 0 8px;font-size:var(--fs-sm);color:var(--muted)}
+.club-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:var(--sp-1);max-width:640px}
+.club-list-item{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:var(--sp-2);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:var(--fs-sm)}
+.club-list-item b{font-size:var(--fs-xs);color:var(--muted);text-align:center}
 .club-list-item.is-pick{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card))}
 .club-list-item.is-pick b{color:var(--accent)}
-.club-list-tools{display:flex;gap:3px}
-.club-list-tools button{font:inherit;font-size:12px;width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+.club-list-tools{display:flex;gap:var(--sp-1)}
+.club-list-tools button{font:inherit;font-size:var(--fs-sm);width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
 .club-list-tools button:disabled{opacity:.35;cursor:default}
-.club-list-empty{font-size:12px;color:var(--muted);padding:8px 0}
-.club-take{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 16px;font-size:12.5px}
+.club-list-empty{font-size:var(--fs-sm);color:var(--muted);padding:8px 0}
+.club-take{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2);margin:0 0 16px;font-size:var(--fs-sm)}
 .club-take .club-button{padding:3px 11px}
 .club-take b{min-width:16px;text-align:center}
-.club-take small{flex-basis:100%;color:var(--muted);font-size:11.5px}
-.club-draft-choice small{display:block;font-weight:500;color:var(--muted);font-size:10.5px;margin-top:2px}
-.club-bet-show{display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:700;margin:4px 0 12px;max-width:460px}
-.club-bet-show select,.club-bet-row select{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;min-width:0}
-.club-bet-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:6px}
-@media (max-width:640px){.club-bet-cards{grid-template-columns:1fr}}
-.club-bet-card{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:14px;display:grid;gap:9px;align-content:start}
-.club-bet-card h3{margin:0;font-size:15px}
-.club-bet-card h3 small{font-size:11px;font-weight:500;color:var(--muted);margin-left:6px}
-.club-bet-card p{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
+.club-take small{flex-basis:100%;color:var(--muted);font-size:var(--fs-xs)}
+.club-draft-choice small{display:block;font-weight:500;color:var(--muted);font-size:var(--fs-xs);margin-top:2px}
+.club-bet-show{display:grid;gap:var(--sp-1);color:var(--muted);font-size:var(--fs-xs);font-weight:700;margin:4px 0 12px;max-width:460px}
+.club-bet-show select,.club-bet-row select{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg);color:var(--text);font:inherit;font-size:var(--fs-md);min-width:0}
+.club-bet-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3);margin-bottom:6px}
+@media (max-width:560px){.club-bet-cards{grid-template-columns:1fr}}
+.club-bet-card{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:14px;display:grid;gap:var(--sp-2);align-content:start}
+.club-bet-card h3{margin:0;font-size:var(--fs-lg)}
+.club-bet-card h3 small{font-size:var(--fs-xs);font-weight:500;color:var(--muted);margin-left:6px}
+.club-bet-card p{margin:0;font-size:var(--fs-sm);color:var(--muted);line-height:1.5}
 .club-bet-card[data-phase=end]{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
-.club-bet-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.club-bet-row{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
 .club-bet-row select{flex:1 1 12rem}
-.club-bet-row label{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
-.club-bet-row input{width:5.5rem;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--card);color:var(--text);font:inherit;font-size:13px}
+.club-bet-row label{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--muted)}
+.club-bet-row input{width:5.5rem;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--card);color:var(--text);font:inherit;font-size:var(--fs-md)}
 .club-bet-card .club-bet-calc{color:var(--text);font-weight:600}
 .club-bet-card button{justify-self:start}
 .club-bet-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px;max-width:720px}
-.club-bet-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:12.5px}
-.club-bet-list li small{color:var(--muted);font-size:11.5px;flex-basis:100%}
+.club-bet-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:var(--fs-sm)}
+.club-bet-list li small{color:var(--muted);font-size:var(--fs-xs);flex-basis:100%}
 .club-bet-list li.won{border-color:color-mix(in srgb,#4fbf7f 55%,var(--line))}
 .club-bet-list li.lost{opacity:.75}
 .club-bet-list .up{color:#4fbf7f}.club-bet-list .down{color:#e5737a}
 .club-who{color:inherit;text-decoration:none}.club-who:hover{text-decoration:underline}
-.club-roster a{padding:4px 10px;border-radius:99px;background:var(--bg);font-size:12px}
+.club-roster a{padding:4px 10px;border-radius:99px;background:var(--bg);font-size:var(--fs-sm)}
 .club-reveal .club-hit{color:var(--green)}.club-reveal .club-miss{color:var(--muted);font-weight:500}
 .club-reveal article small{display:block;color:var(--muted);margin-top:6px}
 label:has(> #clubPerson:empty) { display: none; }
 /* W9: on phones Season, "Du bist" and the refresh button share one row */
-@media(max-width:600px){.club-toolbar{flex-wrap:nowrap}.club-toolbar label{flex:1 1 0;min-width:0}.club-toolbar select{min-width:0;width:100%}}
+@media(max-width:560px){.club-toolbar{flex-wrap:nowrap}.club-toolbar label{flex:1 1 0;min-width:0}.club-toolbar select{min-width:0;width:100%}}

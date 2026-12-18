@@ -155,7 +155,7 @@ function renderTimeMachine(){
   info.append(name,who);li.append(time,info);list.append(li);
  }
  const foot=document.createElement('p');foot.className='club-foot';
- foot.append(day.date.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})+' laut '+stripSeason(day.tab.title)+'. Geplant, kein Beleg fürs Gesehene. ',link(day.tab.legacy?'Historischer Plan ↗':'Original-Guckplan ↗',linkTo(day.tab)));
+ foot.append(day.date.toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+' laut '+stripSeason(day.tab.title)+'. Geplant, kein Beleg fürs Gesehene. ',link(day.tab.legacy?'Historischer Plan ↗':'Original-Guckplan ↗',linkTo(day.tab)));
  box.append(eyebrow,h,picks,list,foot);
 }
 // "Wie sich der Plan entwickelt hat": the season's changes from its archive file (chronicle/<season>.json, built

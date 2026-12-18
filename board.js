@@ -165,7 +165,7 @@
       );
     if (diff === 1) return 'gestern';
     if (diff < 7) return t.toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' });
-    return t.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', timeZone: 'Europe/Berlin' });
+    return t.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', timeZone: 'Europe/Berlin' });
   }
   function untilLabel(iso) {
     const t = new Date(iso);
@@ -174,7 +174,7 @@
     if (diff <= 0) return 'heute Abend';
     if (diff === 1) return 'bis morgen';
     if (diff < 7) return 'bis ' + t.toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' });
-    return 'bis ' + t.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', timeZone: 'Europe/Berlin' });
+    return 'bis ' + t.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', timeZone: 'Europe/Berlin' });
   }
   function draw() {
     const typing = document.activeElement?.classList?.contains('board-input');

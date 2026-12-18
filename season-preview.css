@@ -11,43 +11,43 @@
 
 /* Page header */
 .preview-shell { width: min(100%,1032px); margin: 0 auto; padding: 25px 16px 45px; }
-.preview-hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 18px; margin: 2px 0 20px; }
+.preview-hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--sp-4); margin: 2px 0 20px; }
 .preview-hero > div:first-child { min-width: 0; flex: 1 1 340px; }
-.preview-kicker { display: block; color: var(--accent); text-transform: uppercase; letter-spacing: .15em; font-weight: 700; font-size: 11px; margin-bottom: 6px; }
+.preview-kicker { display: block; color: var(--accent); text-transform: uppercase; letter-spacing: .15em; font-weight: 700; font-size: var(--fs-xs); margin-bottom: 6px; }
 .preview-hero h2 { font-size: clamp(28px,4vw,46px); letter-spacing: -.04em; line-height: 1.08; margin: 0 0 7px; }
-.preview-hero p { max-width: 570px; margin: 0; color: var(--muted); font-size: 13px; }
-.preview-actions { display: flex; gap: 9px; align-items: end; flex-wrap: wrap; justify-content: flex-end; }
-.preview-actions label { font-size: 12px; color: var(--muted); font-weight: 600; display: grid; gap: 5px; }
+.preview-hero p { max-width: 570px; margin: 0; color: var(--muted); font-size: var(--fs-md); }
+.preview-actions { display: flex; gap: var(--sp-2); align-items: end; flex-wrap: wrap; justify-content: flex-end; }
+.preview-actions label { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; display: grid; gap: var(--sp-1); }
 .preview-actions select, .preview-toolbar input, .preview-toolbar select, .preview-member select { min-height: 40px; max-width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; }
 .preview-actions select { min-width: 158px; }
-.preview-actions a, .preview-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; background: var(--card); border: 1px solid var(--line); color: var(--text); text-decoration: none; white-space: nowrap; }
+.preview-actions a, .preview-actions button { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 40px; background: var(--card); border: 1px solid var(--line); color: var(--text); text-decoration: none; white-space: nowrap; }
 .preview-actions a:hover, .preview-actions button:hover:not(:disabled) { border-color: var(--accent); }
 .preview-actions a svg, .preview-actions button svg { flex: none; }
-.preview-actions button { font: inherit; font-size: 13px; padding: 5px 14px; cursor: pointer; }
+.preview-actions button { font: inherit; font-size: var(--fs-md); padding: 5px 14px; cursor: pointer; }
 .preview-actions button:disabled { opacity: .6; cursor: default; }
 
 /* Status, overview */
-.preview-status { margin: 0 0 16px; border: 1px solid var(--line); background: color-mix(in srgb,var(--card) 80%,transparent); border-radius: 8px; padding: 9px 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.preview-status { margin: 0 0 16px; border: 1px solid var(--line); background: color-mix(in srgb,var(--card) 80%,transparent); border-radius: 8px; padding: 9px 12px; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
 .preview-status:empty { display: none; }
 
 /* Group access */
 .preview-member { border-left: 3px solid var(--accent); }
 #previewVotingInfo { flex: 1 1 240px; color: var(--muted); line-height: 1.55; }
-.preview-member > #previewPersonLabel { display: flex; align-items: center; gap: 9px; color: var(--text); font-weight: 650; }
+.preview-member > #previewPersonLabel { display: flex; align-items: center; gap: var(--sp-2); color: var(--text); font-weight: 650; }
 .preview-member > #previewPersonLabel select { min-width: 155px; }
 .preview-member button { white-space: normal; }
 
 /* Compact tools and results */
 .preview-toolbar { display: flex; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); margin-bottom: 10px; }
-.preview-toolbar label { display: grid; gap: 5px; min-width: 0; color: var(--muted); font-size: 11px; font-weight: 650; }
+.preview-toolbar label { display: grid; gap: var(--sp-1); min-width: 0; color: var(--muted); font-size: var(--fs-xs); font-weight: 650; }
 .preview-toolbar input, .preview-toolbar select { width: 100%; }
 .preview-toolbar > button { order: 4; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 7px 13px; }
 .preview-toolbar > button svg { flex: none; }
 .preview-overview { margin: 0 0 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
-.preview-overview summary { cursor: pointer; font-size: 14px; font-weight: 700; }
+.preview-overview summary { cursor: pointer; font-size: var(--fs-base); font-weight: 700; }
 .preview-overview summary span { font-weight: 400; color: var(--muted); }
 /* one line per person: name, Dabei, a bar of the answers (the counts on hover) */
-.preview-overview-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: 7.5em 4.5em minmax(90px, 1fr); /* fixed, so both lists' bars line up */ gap: 7px 12px; align-items: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.preview-overview-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: 7.5em 4.5em minmax(90px, 1fr); /* fixed, so both lists' bars line up */ gap: 7px 12px; align-items: center; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
 .preview-overview-list li { display: contents; }
 .preview-overview-list .ov-name { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preview-overview-list b { font-weight: 800; color: var(--accent); text-align: right; }
@@ -58,38 +58,38 @@
 .preview-overview-list .ov-alone { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 .preview-overview-list .ov-no { background: color-mix(in srgb, var(--muted) 55%, transparent); }
 .preview-overview-list .ov-other { background: color-mix(in srgb, var(--muted) 25%, transparent); }
-.preview-results { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12px; padding: 0 3px; min-height: 0; margin: 0 0 8px; }
-.preview-results button { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+.preview-results { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: var(--fs-sm); padding: 0 3px; min-height: 0; margin: 0 0 8px; }
+.preview-results button { min-height: 30px; padding: 4px 10px; font-size: var(--fs-sm); }
 
 /* Anime cards */
-.preview-list { display: grid; gap: 8px; }
-.preview-item { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; align-items: center; gap: 13px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); min-width: 0; }
+.preview-list { display: grid; gap: var(--sp-2); }
+.preview-item { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; align-items: center; gap: var(--sp-3); padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); min-width: 0; }
 .preview-item:hover { border-color: color-mix(in srgb,var(--accent) 27%,var(--line)); }
 .preview-item > div:nth-child(2) { min-width: 0; }
-.preview-order { height: 36px; width: 36px; display: grid; place-items: center; background: var(--bg); border-radius: 8px; font-size: 12px; font-weight: 750; color: var(--muted); font-variant-numeric: tabular-nums; }
-.preview-item h2 { line-height: 1.3; font-size: 17px; font-weight: 750; letter-spacing: -.015em; overflow-wrap: anywhere; margin: 0; }
+.preview-order { height: 36px; width: 36px; display: grid; place-items: center; background: var(--bg); border-radius: 8px; font-size: var(--fs-sm); font-weight: 750; color: var(--muted); font-variant-numeric: tabular-nums; }
+.preview-item h2 { line-height: 1.3; font-size: var(--fs-lg); font-weight: 750; letter-spacing: -.015em; overflow-wrap: anywhere; margin: 0; }
 .preview-title-link { color: var(--text); text-decoration: none; text-underline-offset: 3px; }
 .preview-title-link:hover { color: var(--accent); text-decoration: underline; }
-.preview-eng { color: var(--muted); font-size: 12px; line-height: 1.4; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preview-eng { color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Voting is the important action; give it a quiet distinct surface. */
 
 /* Optional secondary trailer actions remain behind details */
-.preview-empty { border: 1px dashed var(--line); border-radius: 12px; padding: 26px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+.preview-empty { border: 1px dashed var(--line); border-radius: 12px; padding: 26px 16px; text-align: center; color: var(--muted); font-size: var(--fs-md); }
 
-@media (max-width: 720px) {
+@media (max-width: 899px) {
  .preview-shell { padding: 18px 14px 35px; }
- .preview-hero { align-items: stretch; gap: 13px; }
+ .preview-hero { align-items: stretch; gap: var(--sp-3); }
  .preview-actions { justify-content: flex-start; }
  .preview-actions label { flex: 1 1 180px; }
  .preview-actions select { width: 100%; }
- .preview-toolbar { gap: 9px; }
+ .preview-toolbar { gap: var(--sp-2); }
  .preview-toolbar .preview-search { flex: 1 1 100%; }
  .preview-item { padding: 11px 12px; grid-template-columns: 32px minmax(0,1fr) auto; gap: 10px; }
  .preview-order { width: 32px; height: 32px; }
- .preview-item h2 { font-size: 16px; }
+ .preview-item h2 { font-size: var(--fs-lg); }
 }
-@media (max-width: 480px) {
+@media (max-width: 560px) {
  .preview-hero h2 { font-size: 28px; }
  .preview-actions { width: 100%; }
  .preview-actions label { flex: 1 1 100%; }
@@ -99,9 +99,9 @@
  .preview-member > #previewPersonLabel select { min-width: 0; flex: 1 1 auto; }
  .preview-toolbar { padding: 10px; }
  .preview-toolbar > button { order: 0; flex: 1 1 100%; }
- .preview-item { padding: 10px; grid-template-columns: 26px minmax(0,1fr) auto; gap: 9px; }
- .preview-order { width: 26px; height: 28px; font-size: 11px; }
- .preview-item h2 { font-size: 15px; }
+ .preview-item { padding: 10px; grid-template-columns: 26px minmax(0,1fr) auto; gap: var(--sp-2); }
+ .preview-order { width: 26px; height: 28px; font-size: var(--fs-xs); }
+ .preview-item h2 { font-size: var(--fs-lg); }
 }
 @media (prefers-reduced-motion: reduce) {.preview-page * { scroll-behavior: auto; }}
 
@@ -109,35 +109,35 @@
 .preview-none { display: block; margin-bottom: 1px; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 
 /* voting: one line on top, small buttons on each card */
-.preview-member { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 13px; border-left-width: 1px; justify-content: flex-start; margin-bottom: 12px; }
+.preview-member { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: var(--fs-md); border-left-width: 1px; justify-content: flex-start; margin-bottom: 12px; }
 .preview-member:empty, #previewVotingInfo:empty { display: none; }
 .preview-member > #previewPersonLabel select { min-height: 36px; padding: 4px 10px; }
 .preview-side { display: flex; align-items: center; gap: 10px; justify-self: end; white-space: nowrap; }
-.preview-tally { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+.preview-tally { margin: 3px 0 0; font-size: var(--fs-sm); color: var(--muted); }
 .preview-tally span { cursor: default; }
 .preview-vote { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); }
-.preview-vote button { font: inherit; font-size: 12px; min-height: 28px; padding: 0 10px; border: 0; border-radius: 99px; background: none; color: var(--muted); cursor: pointer; list-style: none; display: flex; align-items: center; }
+.preview-vote button { font: inherit; font-size: var(--fs-sm); min-height: 28px; padding: 0 10px; border: 0; border-radius: 99px; background: none; color: var(--muted); cursor: pointer; list-style: none; display: flex; align-items: center; }
 .preview-vote button:hover { color: var(--text); }
 .preview-vote button.on { background: var(--accent); color: var(--accent-text,#111); }  /* no bold: the width stays the same */
 .preview-more { position: relative; display: flex; }
-.preview-more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; display: grid; gap: 2px; min-width: 170px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+.preview-more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; display: grid; gap: 2px; min-width: 170px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); box-shadow: var(--shadow-menu); }
 .preview-more-menu button { justify-content: flex-start; border-radius: 8px; }
 
 /* one slim toolbar: voting name + progress on the left, search, my-votes filter and refresh on the right */
-.preview-toolbar { align-items: center; gap: 8px; padding: 7px 8px; border-radius: 12px; }
-.preview-toolbar .preview-member { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: none; flex: 0 1 auto; }
-.preview-toolbar .preview-member > #previewPersonLabel { font-size: 13px; font-weight: 600; color: var(--text); }
-.preview-toolbar input, .preview-toolbar select { min-height: 36px; padding: 4px 10px; font-size: 13px; }
+.preview-toolbar { align-items: center; gap: var(--sp-2); padding: 7px 8px; border-radius: 12px; }
+.preview-toolbar .preview-member { display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: 0; border: 0; background: none; flex: 0 1 auto; }
+.preview-toolbar .preview-member > #previewPersonLabel { font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+.preview-toolbar input, .preview-toolbar select { min-height: 36px; padding: 4px 10px; font-size: var(--fs-md); }
 .preview-toolbar select { width: auto; }
 .preview-toolbar .preview-member > #previewPersonLabel select { min-width: 130px; }
 .preview-toolbar .preview-search { flex: 1 1 180px; width: auto; margin-left: auto; max-width: 300px; }
-.preview-open { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.preview-open { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
 .preview-toolbar > button.preview-icon { order: 0; min-height: 36px; width: 36px; padding: 0; }
 .preview-results[hidden] { display: none; }
 /* one summary line under the title */
 .preview-summary { display: block; line-height: 1.6; }
 .preview-summary .preview-help { vertical-align: 1px; margin-left: 2px; }
-.preview-help { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 11px; font-weight: 700; cursor: help; }
+.preview-help { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: var(--fs-xs); font-weight: 700; cursor: help; }
 .preview-help:hover { color: var(--text); border-color: var(--accent); }
 /* cards the chosen name hasn't voted on yet */
 .preview-item.open { box-shadow: inset 3px 0 0 color-mix(in srgb,var(--accent) 70%,transparent); }
@@ -150,8 +150,8 @@
 /* Start-Leiste: one pill per start week, a pill filters the list */
 .preview-starts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
 .preview-starts[hidden] { display: none; }
-.preview-starts-label { margin-right: 4px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
-.preview-start-week { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
+.preview-starts-label { margin-right: 4px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.preview-start-week { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 .preview-start-week b { font-variant-numeric: tabular-nums; }
 .preview-start-week span { color: var(--muted); }
 .preview-start-week:hover { border-color: var(--accent); }
@@ -163,31 +163,31 @@
 .preview-item:has(> .has-cover) { grid-template-columns: 44px minmax(0,1fr) auto; }
 .preview-order.has-cover { position: relative; width: 44px; height: 62px; padding: 0; overflow: hidden; background: var(--bg); }
 .preview-order.has-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.preview-order.has-cover span { position: absolute; left: 3px; bottom: 3px; min-width: 18px; padding: 1px 4px; border-radius: 6px; background: color-mix(in srgb, var(--bg) 82%, transparent); color: var(--text); font-size: 10.5px; line-height: 1.4; text-align: center; }
+.preview-order.has-cover span { position: absolute; left: 3px; bottom: 3px; min-width: 18px; padding: 1px 4px; border-radius: 6px; background: color-mix(in srgb, var(--bg) 82%, transparent); color: var(--text); font-size: var(--fs-xs); line-height: 1.4; text-align: center; }
 @media (max-width: 560px) { .preview-item:has(> .has-cover) { grid-template-columns: 36px minmax(0,1fr) auto; } .preview-order.has-cover { width: 36px; height: 52px; } }
 
 /* A vote suggestion from the person's AniList (completed or dropped direct prequel); tap saves it */
-.preview-side .preview-auto{flex:none;border:1px dashed color-mix(in srgb,var(--accent) 60%,var(--line));border-radius:99px;background:transparent;color:var(--text);min-height:28px;padding:3px 10px;font:inherit;font-size:12px;line-height:1.2;cursor:pointer}
+.preview-side .preview-auto{flex:none;border:1px dashed color-mix(in srgb,var(--accent) 60%,var(--line));border-radius:99px;background:transparent;color:var(--text);min-height:28px;padding:3px 10px;font:inherit;font-size:var(--fs-sm);line-height:1.2;cursor:pointer}
 .preview-side .preview-auto:hover{border-style:solid;border-color:var(--accent)}
-@media(max-width:800px){.preview-side{flex-wrap:wrap;justify-content:flex-end}}
+@media(max-width:899px){.preview-side{flex-wrap:wrap;justify-content:flex-end}}
 /* U27: jump to the next show still to vote on; U42: a vote that wasn't sent */
-.preview-next{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:var(--z-menu);border:1px solid var(--accent);border-radius:99px;background:var(--card);color:var(--text);padding:9px 16px;font:inherit;font-size:13px;font-weight:650;box-shadow:0 8px 28px #0006;cursor:pointer;white-space:nowrap}
+.preview-next{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:var(--z-menu);border:1px solid var(--accent);border-radius:99px;background:var(--card);color:var(--text);padding:9px 16px;font:inherit;font-size:var(--fs-md);font-weight:650;box-shadow:var(--shadow-menu);cursor:pointer;white-space:nowrap}
 .preview-next[hidden]{display:none}
 .preview-item.preview-flash{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
 .preview-side .preview-draft{border-style:solid;border-color:#b45555;color:var(--text)}
 
 /* Troddl: the season before's Troddlrating on a sequel */
-.preview-troddl { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 2px; color: var(--muted); font-size: 12px; text-decoration: none; }
+.preview-troddl { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 2px; color: var(--muted); font-size: var(--fs-sm); text-decoration: none; }
 .preview-troddl:hover { color: var(--text); }
-.preview-troddl .troddl-score { display: inline-grid; place-items: center; min-width: 26px; height: 20px; padding: 0 4px; border-radius: 5px; font-size: 11px; font-weight: 800; color: #fff; }
+.preview-troddl .troddl-score { display: inline-grid; place-items: center; min-width: 26px; height: 20px; padding: 0 4px; border-radius: 5px; font-size: var(--fs-xs); font-weight: 800; color: #fff; }
 .preview-troddl .troddl-score.tbd { font-size: 10px; }
 /* season start check: shows with enough "Ja" but no day/time in the Guckplan yet */
-.preview-slots { margin: 0 0 12px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 12px; background: var(--card); font-size: 13px; line-height: 1.5; }
+.preview-slots { margin: 0 0 12px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 12px; background: var(--card); font-size: var(--fs-md); line-height: 1.5; }
 .preview-slots[hidden] { display: none; }
 .preview-slots small { color: var(--muted); }
 /* phones: the search takes the row, ↻ stays a small round button next to it (two older rules made it full width) */
 /* phones: season picker and playlist share one row, buttons (Trailer watch) get their own; the heading already names the season */
-@media (max-width: 480px) {
+@media (max-width: 560px) {
  .preview-toolbar .preview-search { flex: 1 1 0; max-width: none; margin-left: 0; }
  .preview-toolbar > button.preview-icon { order: 5; flex: none; width: 34px; }
 .preview-actions { align-items: stretch; }
@@ -202,7 +202,7 @@
 /* Trailer watch: the pill (read-only without the GitHub key) and its form on its own line */
 .preview-actions button[data-readonly] { cursor: default; }
 .preview-actions button[data-readonly]:hover { border-color: var(--line); }
-.preview-watch-form { flex-basis: 100%; display: flex; gap: 9px; align-items: end; justify-content: flex-end; flex-wrap: wrap; }
+.preview-watch-form { flex-basis: 100%; display: flex; gap: var(--sp-2); align-items: end; justify-content: flex-end; flex-wrap: wrap; }
 .preview-watch-form[hidden] { display: none; }
 .preview-watch-form input { min-height: 40px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; font: inherit; }
 .preview-hero h2:empty { display: none; }

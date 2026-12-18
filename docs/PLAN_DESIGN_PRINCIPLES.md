@@ -38,6 +38,10 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 **Shapes and sizes**
 - Corner radii: 8 px (small controls, menu rows, inputs), 12 px (`--ui-radius`: cards, boxes, notices), 16 px (`--ui-dialog-radius`: dialogs, large panels, menus), 99 px for pills and round buttons. Under 7 px only for tiny details (bars, ticks). No other values. Wrapped's story cards are the one exception.
 - Content widths in three steps: 740, 1032 or 1180 px.
+- Steps in `style.css` (18 December 2026): text `--fs-xs` 11 to `--fs-xl` 19 px (11, 12, 13, 14, 16, 19), gaps `--sp-1` 4 to `--sp-6` 32 px (4, 8, 12, 16, 24, 32; 2, 6, 10 and 14 px stay as half steps), shadows `--shadow-card`, `--shadow-menu`, `--shadow-dialog`, motion `--t-fast` (hover) and `--t-open` (opening). New CSS uses them; display sizes above 20 px and tiny 9 to 10 px badges stay literal.
+- Breakpoints: 360, 420, 560 and 899/900 px (`min-width: 561px` pairs with 560). Only the header's fit for the page name keeps its own widths (340, 361, 470).
+- Dates in running text as "Do., 31. Dez." or "31. Dez." (`germanDate`, common.js); "31.12." only in compact tables and share texts.
+- With a mouse, a `title` shows as the page's own hint (`.tip`, common.js); keep writing `title` for icon buttons.
 - Pills are 36 px high on desktop and 44 px under 600 px. `.pill.primary` (the main action) is filled with the accent on every page.
 - Status and error lines on tool pages use the shared `.status-box` (style.css). Plain explanations and game feedback ("Richtig!") stay plain text. A game's status line and its retry sit in `.game-status`, which turns into the same box while the retry shows.
 - A part that could not load says so in the page's words (never a raw "Failed to fetch") and gets `retrySoon(box, load)` (common.js): "Neuer Versuch in einer Minute." with a "Nochmal versuchen" button, shown as one centred block.
