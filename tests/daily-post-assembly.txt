@@ -1,0 +1,14 @@
+let message = today.message;
+  // Explicit opt-in only: see AGENTS.md. New daily-post content needs the user's specific agreement.
+  // No Season Preview reminder here: Ryo asked to keep it out of the daily post (18 Dec).
+  const extras = [];
+  // Trailer watch: only on its day (the user asked for this line)
+  try { extras.push(trailerWatchLine(JSON.parse(readFileSync('trailer-watch.json', 'utf8')), Date.now(), SITE)); } catch (e) { console.log('Trailer watch line skipped: ' + e.message); }
+  const extra = extras.filter(Boolean).join('\n');
+  // Discord takes 2000 characters; the schedule always comes first
+  if (extra && message.length + extra.length < 1900) message += '\n\n' + extra;
+  const weekday = new Intl.DateTimeFormat('de-DE', { timeZone: TZ, weekday: 'long' }).format(new Date());
+  const role = DAY_ROLES[weekday];
+  // nothing planned: the note goes out, but nobody is pinged for it
+  if (role && !today.empty) message = `<@&${role}>\n\n${message}`;
+  

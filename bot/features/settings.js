@@ -4,12 +4,13 @@
 import { ApplicationCommandOptionType as Opt, PermissionFlagsBits as Perm, ChannelType, MessageFlags } from 'discord.js';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, rmSync } from 'node:fs';
-import { jsonStore } from '../data.js';
+import { backupData, jsonStore } from '../data.js';
 import { replyBriefly } from '../reply.js';
 import { group } from './group.js';
 import settingsCheck from './settings-check.js';
 import { SIGNAL_MARK } from './self-update.js';
 import { morningCheck } from './watchdog.js';
+import { now } from './status.js';
 
 // guilds: { "<guildId>": { noticeChannelId, enabled } } – the channel is kept while notices are off
 // running: true while the bot runs; still true at startup means it didn't shut down cleanly.
@@ -158,8 +159,16 @@ export default [
 			}
 		},
 
-		// B17: the morning check (Daily Post out, votes helper healthy) writes here only when something is wrong
-		everyMinute: ({ client }) => morningCheck(client, noticeChannelIds(client)),
+		// B17: the morning check (Daily Post out, votes helper healthy) writes here only when something is wrong;
+		// D1: the daily copy of the data files
+		everyMinute: ({ client }) => {
+			try {
+				backupData(now().key);
+			} catch (e) {
+				console.error('Data backup failed:', e.message);
+			}
+			return morningCheck(client, noticeChannelIds(client));
+		},
 
 		// Called on a clean shutdown, so the next start isn't reported as unexpected.
 		onShutdown() {

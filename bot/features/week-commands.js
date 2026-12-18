@@ -23,6 +23,7 @@ const store = jsonStore('week-commands', {
 	etag: null,
 	lastSync: null,
 	lastError: null,
+	errorSince: null,
 	updated: null,
 	plans: {},
 	pingChannelId: null
@@ -32,6 +33,8 @@ let checked = 0,
 	inFlight = null;
 
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+// D4: the failing sync (since when, why) while the weekday commands are on, for the watchdog's notice
+export const syncTrouble = () => (state.enabled && state.errorSince ? { since: state.errorSince, error: state.lastError } : null);
 export const weekdayOf = iso => WEEKDAYS[(new Date(iso + 'T12:00:00Z').getUTCDay() + 6) % 7];
 
 // The plan from the site on top, your own text (below the first line that is only "---") kept underneath.
@@ -99,7 +102,7 @@ export async function syncWeek(force = false, client = null) {
 			if (state.etag && !force) headers['If-None-Match'] = state.etag;
 			const res = await fetch(FILE, { headers, signal: AbortSignal.timeout(10000) });
 			if (res.status === 304) {
-				state.lastError = null;
+				state.lastError = state.errorSince = null;
 				return { changed: [] };
 			}
 			if (res.status === 404) throw Error('week-post.json gibt es noch nicht (der 9-Uhr-Post schreibt sie)');
@@ -117,10 +120,11 @@ export async function syncWeek(force = false, client = null) {
 			state.etag = res.headers?.get?.('etag') || null;
 			state.updated = body?.updated || null;
 			state.lastSync = new Date().toISOString();
-			state.lastError = null;
+			state.lastError = state.errorSince = null;
 			return { changed: Object.keys(updates) };
 		} catch (e) {
 			state.lastError = e.message;
+			state.errorSince ??= new Date().toISOString();
 			console.error('Weekday commands sync failed:', e.message);
 			return { error: e.message };
 		} finally {

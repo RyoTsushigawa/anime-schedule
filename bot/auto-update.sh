@@ -30,6 +30,9 @@ main() {
 	for tool in curl node sha256sum unzip pm2; do
 		command -v "$tool" > /dev/null || { say "Missing $tool: no automatic update."; exit 1; }
 	done
+	# D2: the bot needs Node 22; on an older one nothing is unpacked
+	node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 22 ? 1 : 0)' \
+		|| { say "Node $(node --version) is older than 22: no automatic update until Node 22 is installed."; exit 1; }
 
 	local tmp; tmp="$(mktemp -d)"
 	trap 'rm -rf "$tmp"; trim_log' EXIT

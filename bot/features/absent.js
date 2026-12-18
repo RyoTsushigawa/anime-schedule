@@ -359,9 +359,19 @@ const handlers = {
 };
 
 const dayOptions = [
-	{ name: 'day', description: 'heute, morgen or e.g. 24.10. (default: today)', type: Opt.String, max_length: 12 },
-	{ name: 'until_day', description: 'Last day, for several days', type: Opt.String, max_length: 12 }
+	{ name: 'day', description: 'heute, morgen or e.g. 24.10. (default: today)', type: Opt.String, max_length: 12, autocomplete: true },
+	{ name: 'until_day', description: 'Last day, for several days', type: Opt.String, max_length: 12, autocomplete: true }
 ];
+// The next seven days to pick from; typing a date by hand still works.
+export function nextDays(today, typed = '') {
+	const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
+	const name = (key, i) => `${label(key)}${i === 0 ? ' (heute)' : i === 1 ? ' (morgen)' : ''}`;
+	const value = key => `${key.slice(8)}.${key.slice(5, 7)}.${key.slice(0, 4)}`;
+	const t = typed.trim().toLowerCase();
+	return days
+		.map((key, i) => ({ name: name(key, i), value: value(key) }))
+		.filter(o => o.name.toLowerCase().includes(t) || o.value.startsWith(t));
+}
 const personOption = {
 	name: 'person',
 	description: 'Wer (leer = du selbst)',
@@ -411,7 +421,9 @@ export default [
 		},
 		execute: (interaction, context) => handlers[interaction.options.getSubcommand()](interaction, context),
 		async autocomplete(interaction) {
-			const typed = String(interaction.options.getFocused() ?? '').toLowerCase();
+			const focused = interaction.options.getFocused(true);
+			if (focused.name !== 'person') return interaction.respond(nextDays(todayKey(), String(focused.value ?? '')));
+			const typed = String(focused.value ?? '').toLowerCase();
 			const names = (await knownPeople()).filter(n => n.toLowerCase().includes(typed));
 			return interaction.respond(names.slice(0, 25).map(n => ({ name: n, value: n })));
 		}

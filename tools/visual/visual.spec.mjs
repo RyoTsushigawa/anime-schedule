@@ -85,3 +85,59 @@ for(const view of ['boerse.html','season-club.html','games.html','profil.html',.
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:test.info().outputPath(view.replace('.html','.png')),fullPage:true});
 });
+
+// K6: the three everyday flows in a real browser (layout, real clicks, dialogs), with the same fake AniList,
+// Sheet, helper and site files as the jsdom tests (tests/fake-site.mjs): tick an episode until it is saved,
+// enter an absence, move a show for this week.
+import {fakeSite,NOW} from '../../tests/fake-site.mjs';
+async function fakeServices(page,opts){
+ const site=fakeSite(opts);
+ await page.clock.setFixedTime(NOW);
+ await page.addInitScript(storage=>{if(sessionStorage.getItem('k6'))return;sessionStorage.setItem('k6','1');
+  localStorage.setItem('welcomeSeen','1');localStorage.setItem('planScore','0');for(const [k,v] of Object.entries(storage))localStorage.setItem(k,v);},opts.storage||{});
+ await page.route('**/*',async route=>{
+  const req=route.request(),url=req.url(),local=new URL(url).hostname==='127.0.0.1';
+  // the page's own code and styles from the server; data and outside services from the fake
+  if(local&&!/\.json(\?|$)/.test(url))return route.continue();
+  let res;
+  try{res=await site.fetch(url,{method:req.method(),body:req.postData()??undefined,headers:req.headers()});}
+  catch{return local?route.continue():route.abort();}
+  return route.fulfill({status:res.status,contentType:'application/json',body:await res.text()});
+ });
+ return site;
+}
+const coreFlow=(name,fn)=>test('core flow: '+name,async({page},info)=>{
+ test.skip(info.project.name==='phone-light','dark phone and desktop are enough');
+ await fn(page);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+coreFlow('tick an episode until it is saved',async page=>{
+ const anilist=[{name:'Tester',token:'fixture-only'}];
+ const site=await fakeServices(page,{storage:{anilistAccounts:JSON.stringify(anilist),anilistActive:'Tester',anilistUser:'Tester',soloPerson:'MaRyo'},list:{1:{status:'CURRENT',progress:3}}});
+ await page.goto('/index.html');
+ const watch=page.locator('#list .row',{hasText:'Alpha EN'}).locator('.watch');
+ await watch.click();
+ await expect(watch).toHaveClass(/done/);
+ expect(site.list[1].progress).toBe(4);
+});
+coreFlow('enter an absence',async page=>{
+ const site=await fakeServices(page,{storage:{'personPin:MaRyo':'1234'},config:{delaysUrl:'https://schedule-delays.shigeruhagano.workers.dev/'},movesFile:{moves:[]},
+  delaysReply:op=>({moves:[],absent:op.absent||[],...(op.rules&&{absentRules:op.rules})})});
+ await page.goto('/index.html');
+ await page.locator('#awayButton').click();
+ await page.locator('#awayGrid [data-away-day="2026-10-29"]').click();
+ await page.locator('#awayPeople [data-away="Belly"]').click();
+ await page.locator('#awaySave').click();
+ await expect.poll(()=>site.state.delayPosts?.at(-1)?.absent?.find(x=>x.day==='2026-10-29')?.people).toEqual(['Belly']);
+});
+coreFlow('move a show for this week',async page=>{
+ const site=await fakeServices(page,{storage:{movesKey:'k'},movesFile:{moves:[]}});
+ await page.goto('/index.html');
+ await page.locator('#editSchedule').click();
+ await page.locator('#list button.move[data-move-name="Alpha EN"]').click();
+ await page.locator('#moveTag').selectOption('Do.');
+ await page.locator('#moveTime').fill('21:00');
+ await page.locator('#moveSave').click();
+ await page.locator('#editPreviewSave').click();
+ await expect.poll(()=>site.state.movesSaved?.moves?.some(m=>m.tag==='Do.'&&m.time==='21:00')).toBe(true);
+});

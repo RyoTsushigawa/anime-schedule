@@ -26,6 +26,8 @@ const botVersion = () => {
 export async function checkSettings(guild, configs, context, env = process.env) {
 	const issues = [];
 	const add = text => issues.push(`⚠️ ${text}`);
+	if (Number(process.versions.node.split('.')[0]) < 22)
+		add(`Node.js ${process.version} is older than 22: automatic updates wait until Node 22 is installed (README: What you need).`);
 	const [channels, roles, me] = await Promise.all([guild.channels.fetch(), guild.roles.fetch(), guild.members.fetchMe()]);
 	const permissionNames = {
 		ViewChannel: 'View Channel',

@@ -29,7 +29,7 @@ main() {
 import sys, zipfile, pathlib
 with zipfile.ZipFile(sys.argv[1]) as archive:
     members = archive.infolist()
-    forbidden = {'.env', 'previous-version', 'node_modules', 'commands.json',
+    forbidden = {'.env', 'previous-version', 'backups', 'node_modules', 'commands.json',
                  'autoreact.json', 'rolebuttons.json', 'tickets.json', 'wheels.json',
                  'birthdays.json', 'status.json', 'bill.json', 'schedule.json', 'settings.json', 'shifts.json'}
     allowed = {'bot.js', 'store.js', 'web.js', 'env.js', 'data.js', 'reply.js', 'roles.js',
@@ -56,7 +56,7 @@ PYZIP
 		# Keep exactly one copy: the version that is running now.
 		rm -rf previous-version
 		mkdir previous-version
-		find . -mindepth 1 -maxdepth 1 ! -name previous-version ! -name node_modules ! -name '*.zip' \
+		find . -mindepth 1 -maxdepth 1 ! -name previous-version ! -name backups ! -name node_modules ! -name '*.zip' \
 			-exec cp -r {} previous-version/ \;
 		echo "Current version saved in previous-version/"
 
@@ -66,7 +66,7 @@ PYZIP
 		if ! output="$(unzip -o -q "$archive" -d . -x '.env' '*/.env' \
 			'commands.json' 'autoreact.json' 'rolebuttons.json' 'tickets.json' 'wheels.json' \
 			'birthdays.json' 'status.json' 'bill.json' 'schedule.json' 'settings.json' 'shifts.json' \
-			'node_modules/*' 'previous-version/*' 2>&1)"; then
+			'node_modules/*' 'previous-version/*' 'backups/*' 2>&1)"; then
 			printf '%s\n' "$output"
 			echo "Unpacking failed. The previous version is in previous-version/; go back with: bash rollback.sh"
 			exit 1
