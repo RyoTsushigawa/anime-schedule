@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'workers/season-votes/**'
+      # The Worker imports the shared reward rules from the repository root.
+      - 'game-rewards.mjs'
 permissions:
   contents: read
 concurrency:
