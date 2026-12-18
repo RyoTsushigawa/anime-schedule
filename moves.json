@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18T15:03:37.103Z",
+ "updated": "2026-12-18T16:37:39.411Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -187,6 +187,27 @@
    "title": "FX Senshi Kurumi-chan",
    "tag": "Do.",
    "time": "21:00",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "tougenankinikkokegonnotakihen",
+   "title": "TOUGEN ANKI ~Nikko Kegon no Taki-hen~",
+   "tag": "Fr.",
+   "time": "21:00",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "aokidenshouwelshshedar",
+   "title": "Aoki Denshou: Welsh & Shedar",
+   "tag": "Fr.",
+   "time": "21:30",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "uchinootoutodomogasumimasen",
+   "title": "Uchi no Otouto-domo ga Sumimasen",
+   "tag": "Fr.",
+   "time": "22:00",
    "week": "2026-12-14"
   }
  ],
