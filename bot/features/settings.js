@@ -9,12 +9,19 @@ import { replyBriefly } from '../reply.js';
 import { group } from './group.js';
 import settingsCheck from './settings-check.js';
 import { SIGNAL_MARK } from './self-update.js';
+import { morningCheck } from './watchdog.js';
 
 // guilds: { "<guildId>": { noticeChannelId, enabled } } – the channel is kept while notices are off
 // running: true while the bot runs; still true at startup means it didn't shut down cleanly.
 // version: fingerprint of the code, to notice updates. pkgVersion: package.json semver string.
 const store = jsonStore('settings', { guilds: {}, running: false, version: null, pkgVersion: null });
 const { guilds } = store.data;
+
+// B17: the channels restart notices go to, for other messages meant for the admins (watchdog.js)
+const noticeChannelIds = client =>
+	Object.entries(guilds)
+		.filter(([guildId, s]) => s.enabled !== false && s.noticeChannelId && client.guilds.cache.has(guildId))
+		.map(([, s]) => s.noticeChannelId);
 
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
@@ -150,6 +157,9 @@ export default [
 					.catch(e => console.error('Restart notice failed:', e.message));
 			}
 		},
+
+		// B17: the morning check (Daily Post out, votes helper healthy) writes here only when something is wrong
+		everyMinute: ({ client }) => morningCheck(client, noticeChannelIds(client)),
 
 		// Called on a clean shutdown, so the next start isn't reported as unexpected.
 		onShutdown() {

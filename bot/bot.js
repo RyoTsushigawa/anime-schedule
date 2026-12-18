@@ -167,19 +167,22 @@ const slashDefinitions = () => [
 	manageDefinition,
 	autoReactDefinition,
 	...features.map(f => ({ dm_permission: false, ...f.data })),
-	...commands.map(c => ({
-		name: c.name,
-		description: c.description || c.name,
-		options: [
-			{
-				name: 'private',
-				type: ApplicationCommandOptionType.Boolean,
-				description: 'Only for you',
-				required: false
-			}
-		],
-		dm_permission: false
-	}))
+	// a custom command named like a built-in one (e.g. made before /woche or /hilfe existed) would make Discord refuse the whole list
+	...commands
+		.filter(c => !features.some(f => f.data.name === c.name))
+		.map(c => ({
+			name: c.name,
+			description: c.description || c.name,
+			options: [
+				{
+					name: 'private',
+					type: ApplicationCommandOptionType.Boolean,
+					description: 'Only for you',
+					required: false
+				}
+			],
+			dm_permission: false
+		}))
 ];
 
 // Discord rejects empty "value"s in modals, so only set them when there is something to prefill.
