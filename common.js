@@ -1021,6 +1021,15 @@ const clockHM = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit'
 const esc = s =>
   String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const safeUrl = u => esc(/^https:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? u : '#');
+// S7: the season (quarter) a date falls in, Berlin time, e.g. "2026-4"; awards ballots and Jar seals note it here
+const seasonQuarter = (now = new Date()) => {
+  const [y, m] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric' })
+    .format(now)
+    .split('-')
+    .map(Number);
+  return `${y}-${Math.ceil(m / 3)}`;
+};
+const markSeasonDone = what => stash.set(what + 'Done', seasonQuarter());
 function isSeasonFinalWeek(now = new Date()) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric', day: 'numeric' })
@@ -1239,4 +1248,68 @@ if (typeof document !== 'undefined' && typeof MutationObserver === 'function') {
     attributeFilter: ['data-css']
   });
   if (document.documentElement) applyCss(document.documentElement);
+}
+// S4: on a phone, sharing opens the system's share sheet (Discord and the like); elsewhere it copies.
+// Returns 'shared', 'copied' or 'cancelled' (the sheet was closed without picking anything).
+async function shareOrCopy(text) {
+  if (navigator.share && matchMedia('(pointer: coarse)').matches)
+    try {
+      await navigator.share({ text });
+      return 'shared';
+    } catch (e) {
+      if (e?.name === 'AbortError') return 'cancelled';
+    }
+  await navigator.clipboard.writeText(text);
+  return 'copied';
+}
+if (typeof document !== 'undefined' && typeof HTMLDialogElement === 'function') {
+  // S6: the back gesture (or button) closes the open dialog instead of leaving the page. Opening one adds a
+  // history entry; closing it any other way takes that entry back out, so back works as before afterwards.
+  const openDialogs = [];
+  let ownBack = 0;
+  addEventListener('popstate', () => {
+    if (ownBack) return void ownBack--;
+    const top = openDialogs.at(-1);
+    if (!top) return;
+    top.closedByBack = true;
+    top.close();
+  });
+  const showModal = HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal = function () {
+    showModal.call(this);
+    if (!this.open || openDialogs.includes(this)) return;
+    openDialogs.push(this);
+    history.pushState({ ...history.state, dialog: openDialogs.length }, '');
+    this.addEventListener(
+      'close',
+      () => {
+        openDialogs.splice(openDialogs.indexOf(this), 1);
+        if (this.closedByBack) delete this.closedByBack;
+        else if (history.state?.dialog) {
+          ownBack++;
+          history.back();
+        }
+      },
+      { once: true }
+    );
+  };
+  // S17: "Zum Inhalt springen" as the first stop for the keyboard, visible only while it has focus
+  const addSkipLink = () => {
+    const main = document.querySelector('main');
+    if (!main || document.querySelector('.skip-link')) return;
+    if (!main.id) main.id = 'inhalt';
+    main.tabIndex = -1;
+    const link = Object.assign(document.createElement('a'), {
+      className: 'skip-link',
+      href: '#' + main.id,
+      textContent: 'Zum Inhalt springen'
+    });
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      main.focus();
+    });
+    document.body.prepend(link);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addSkipLink);
+  else addSkipLink();
 }

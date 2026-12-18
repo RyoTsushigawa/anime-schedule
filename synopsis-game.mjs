@@ -168,7 +168,7 @@ function shareText() {
 $('synShare').onclick = async () => {
   const text = shareText();
   try {
-    await navigator.clipboard.writeText(text);
+    if ((await shareOrCopy(text)) !== 'copied') return;
     flashCopied($('synShare'));
     message('Kopiert. Einfach in Discord einfügen.');
   } catch {

@@ -980,7 +980,13 @@ const repeatLabel = days => (days.length === AWAY_WEEKDAYS.length ? 'täglich' :
 function ruleLabel(g) {
   const today = isoDay(new Date());
   const span = g.start > today ? `ab ${shortDate(g.start)}` : '';
-  const end = g.end ? `bis ${shortDate(g.end)}` : 'bis auf Weiteres';
+  // S14: an open-ended rule that has run for 8 weeks or more says since when, so a forgotten one stands out
+  const weeks = g.start <= today ? Math.floor((Date.parse(today) - Date.parse(g.start)) / (7 * 86400000)) : 0;
+  const end = g.end
+    ? `bis ${shortDate(g.end)}`
+    : weeks >= 8
+      ? `seit ${weeks} Wochen, bis auf Weiteres`
+      : 'bis auf Weiteres';
   return [repeatLabel(g.weekdays), g.cond, span, end].filter(Boolean).join(' · ');
 }
 function resetRepeat() {

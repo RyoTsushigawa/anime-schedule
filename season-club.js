@@ -492,7 +492,7 @@ $('jarForm').onsubmit=async event=>{
  if(Object.values(picks).some(v=>!v)){status('Bitte alle vier Fragen beantworten.');return;}
  if(!(await askConfirm('Die vier Vorhersagen für '+yearSeason(selectedSeason())+' versiegeln? Änderungen sind nur bis Season-Start möglich.','Versiegeln')))return;
  $('jarSave').disabled=true;
- try{jar=await request('jar',{picks});try{localStorage.setItem('club.jar.own:'+selectedSeason()+':'+person,JSON.stringify(picks));}catch{}drawJar();status('Deine Vorhersagen wurden auf dem Server versiegelt.'+(jar?.earned>0?` +${jar.earned} Taler für dein Börsenkonto!`:''));}
+ try{jar=await request('jar',{picks});markSeasonDone('jar');try{localStorage.setItem('club.jar.own:'+selectedSeason()+':'+person,JSON.stringify(picks));}catch{}drawJar();status('Deine Vorhersagen wurden auf dem Server versiegelt.'+(jar?.earned>0?` +${jar.earned} Taler für dein Börsenkonto!`:''));}
  catch(error){status(failText(error,'Nicht gespeichert'));}finally{drawJar();}
 };
 $('draftTakeMinus').onclick=()=>{draftTake=Math.max(0,(draftTake??draftAllowed())-1);draftChanged();};

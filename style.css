@@ -794,5 +794,10 @@ button.icon > svg, .round > svg { display: block; }
 .tool-keys > div { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
 .tool-keys dt { display: flex; flex-wrap: wrap; gap: 3px; }
 .tool-keys dd { margin: 0; }
+.tool-keys-report { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 0; font-size: 13px; }
 /* V52: the offline line on tool pages (tool-theme.js) */
 .offline-note { position: sticky; top: 0; z-index: 50; margin: 0; padding: 6px 12px; background: color-mix(in srgb, var(--accent) 16%, var(--card)); border-bottom: 1px solid var(--line); color: var(--text); font-size: 13px; text-align: center; }
+/* S17: skip link, off screen until the keyboard reaches it */
+.skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 8px 14px; border-radius: 99px; background: var(--accent); color: var(--accent-text); font-weight: 600; text-decoration: none; }
+.skip-link:focus { top: 8px; }
+main:focus { outline: none; }

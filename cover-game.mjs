@@ -184,8 +184,7 @@ function shareText() {
 async function share() {
   const result = shareText();
   try {
-    await navigator.clipboard.writeText(result);
-    flashCopied($('coverShare'));
+    if ((await shareOrCopy(result)) === 'copied') flashCopied($('coverShare'));
   } catch {
     message('Teilen nicht möglich.');
   }

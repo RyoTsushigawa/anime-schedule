@@ -71,6 +71,22 @@ document.addEventListener('keydown', e => {
   dlg.innerHTML =
     '<form method="dialog"><h2>Tastenkürzel</h2><dl class="tool-keys"></dl><div class="dlg-row dlg-foot"><button class="pill primary">OK</button></div></form>';
   dlg.querySelector('dl').append(keys.content.cloneNode(true));
+  // S16: the error report from the Plan's help, here too
+  if (typeof errorReport === 'function') {
+    const row = Object.assign(document.createElement('p'), { className: 'tool-keys-report muted' });
+    const copy = Object.assign(document.createElement('button'), {
+      type: 'button',
+      className: 'pill',
+      textContent: 'Fehlerbericht kopieren'
+    });
+    copy.onclick = () =>
+      navigator.clipboard.writeText(errorReport()).then(
+        () => flashCopied(copy),
+        () => {}
+      );
+    row.append('Läuft etwas nicht? ', copy);
+    dlg.querySelector('dl').after(row);
+  }
   dlg.addEventListener('close', () => dlg.remove());
   dlg.addEventListener('click', ev => ev.target === dlg && dlg.close());
   document.body.append(dlg);

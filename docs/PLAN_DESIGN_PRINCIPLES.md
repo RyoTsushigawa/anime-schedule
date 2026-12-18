@@ -76,6 +76,9 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 - The phone's address bar takes the page's background (`tool-theme.js` sets `theme-color` after load); `data-own` on a page's `theme-color` tag keeps its own colour (Wrapped).
 - Every page carries a German `description` and the `og:` tags (title without " · Simulcast-Plan", the same sentence, `icon-512.png` as image), so a link posted in Discord shows a preview. A new page gets them too.
 - A tool page opened offline before it was ever saved shows the service worker's short note (`offlinePage` in sw.js) with "Nochmal versuchen" and "Zum Plan", never the browser's error page.
+- Every page carries `<meta name="robots" content="noindex">`; a new page gets it too.
+- `common.js` gives every page a "Zum Inhalt springen" link (first Tab stop) and lets the back gesture close an open modal dialog (`showModal` adds a history entry; closing it otherwise takes the entry back out).
+- Sharing a result or link goes through `shareOrCopy(text)` (common.js): the system share sheet on phones, copying elsewhere; show "Kopiert" only when it returns `'copied'`.
 - AniList requests go through `anilist()` (common.js), which keeps to the rate limit and waits after a 429; no page fetches graphql.anilist.co on its own (the games' `game-data.mjs` excepted, which has its own retry).
 - Season pickers (Awards, Börse, Season Club, Wrapped, Tier-Liste) call `pickSeason(select)` (common.js): the season last chosen on any of them comes back for 12 hours; a `?season=` link wins.
 
