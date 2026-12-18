@@ -79,7 +79,7 @@ Tests: `node --test tests/votes-identity.test.mjs`.
 
 ## Börse-Taler from the quiz and Season Preview votes
 
-`POST /stocks/earn/quiz` `{ person, day, score }` (AniList login or PIN): today's quiz only, once a day, 1 Taler per right answer (0–5).
+`POST /stocks/earn/{quiz,cover,wordle,synopsis,duel}` credits one daily result per game and person: quiz/cover 25 Taler for 5/5 or 12 for 3–4/5; Wordle 10/20/35 for a daily win on normal/hard/extreme; synopsis 20 for a first-try solve or 12 for a second-try solve; Score-Duell 25 for 10/10 or 12 for 6–9/10. Wordle levels each have a separate daily claim.
 Season Preview votes pay 1 Taler once per show and person (MaRyo's column pays Marvin and Ryo), only for the coming season's preview
 (until four weeks into that season): a vote (`POST /vote`) pays for every filled-in show not paid yet, earlier votes too, and opening
 the preview (`POST /vote/earn` `{ gid, person }`) collects it without voting. Changes and resets pay nothing; at most 100 per preview
