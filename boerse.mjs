@@ -711,7 +711,7 @@ async function loadPerson(clear = true) {
 async function loadSeason() {
   const turn = ++request;
   const entry = currentEntry();
-  $('stockStatus').textContent = entry?.upcoming ? 'Lade nächste Season …' : 'Lade Kurse …';
+  showLoading($('stockStatus'), 'boerse', entry?.upcoming ? 'Lade nächste Season …' : 'Lade Kurse …');
   $('stockPerson').disabled = true;
   state = null;
   titles = [];
@@ -920,6 +920,7 @@ $('stockSellAll').onclick = async () => {
 };
 
 (async () => {
+  showLoading($('stockStatus'), 'boerse');
   voteApi = await votesApi();
   if (!voteApi) {
     $('stockStatus').textContent = 'Die Börse ist hier nicht eingerichtet.';

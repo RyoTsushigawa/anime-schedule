@@ -619,6 +619,7 @@ function defaultPerson() {
   return mine.find(p => people.includes(p)) || '';
 }
 (async () => {
+  showLoading($('troddlStatus'), 'cards');
   // everyone in "Wer ist wer" and everyone in this season's Guckplan (people without AniList review with a PIN)
   const planPeople = guckplanTabs()
     .then(tabs => loadPlan(tabFor(tabs, Date.now()) || tabs[0]))

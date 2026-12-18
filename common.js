@@ -1155,6 +1155,21 @@ function flashCopied(button) {
     delete button.dataset.copyLabel;
   }, 1600);
 }
+// Ladeplatzhalter (18 Dec): while a part loads, its status box shows grey shapes of what comes instead of
+// "Lädt …". The words stay for screen readers; the next text the page writes into the box replaces both.
+const LOADING_SHAPES = {
+  boerse: '<span class="sk-tiles">' + '<i></i>'.repeat(3) + '</span>' + '<i class="sk-row"></i>'.repeat(5),
+  cards:
+    '<span class="sk-card"><b class="sk-cover"></b><span><b class="sk-t"></b><b></b><b class="sk-s"></b></span></span>'.repeat(
+      3
+    ),
+  tiles: '<span class="sk-grid">' + '<i></i>'.repeat(6) + '</span>',
+  quiz: '<i class="sk-q"></i>' + '<i class="sk-a"></i>'.repeat(4)
+};
+function showLoading(box, shape, text = 'Lädt …') {
+  if (box)
+    box.innerHTML = `<span class="sk-label">${esc(text)}</span><span class="sk" aria-hidden="true">${LOADING_SHAPES[shape]}</span>`;
+}
 // Q40: a part of a page that couldn't be reached tries once more by itself after a minute, and offers the button
 // at once ("Versuchs in einer Minute nochmal" becomes "Neuer Versuch in einer Minute")
 function retrySoon(box, load) {

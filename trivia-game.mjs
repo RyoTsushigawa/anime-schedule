@@ -159,7 +159,7 @@ async function start() {
   // W26: one switch, Tagesrunde | Üben, like the Plan's segmented controls
   $('quizModeLabel').setAttribute('aria-pressed', String(!practice));
   $('quizMode').setAttribute('aria-pressed', String(practice));
-  message('Lädt …');
+  showLoading($('quizStatus'), 'quiz');
   try {
     const streams = await (await fetch('streams-de.json', { cache: 'no-cache' })).json();
     const ids = Object.keys(streams.status || {})
