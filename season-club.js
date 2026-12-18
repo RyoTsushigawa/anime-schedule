@@ -409,7 +409,7 @@ for(const card of document.querySelectorAll('.club-bet-card')){
 }
 async function load(){
  if(updating)return;updating=true;
- status('Lade Gruppenspiele …');
+ showLoading($('clubStatus'),'cards','Lade Gruppenspiele …');
  clubConnected=false;clubConnectionError='';
  catalogFor(selectedSeason());scoreCache.clear();draft=null;stocks=null;
  drawDraft();drawBets();

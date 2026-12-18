@@ -1553,7 +1553,7 @@ async function loadAwardsSeason(tab) {
   syncShowPick();
   const h1 = document.querySelector('header h1');
   if (h1) h1.textContent = tab?.yearTabs ? 'Jahres-Anime-Awards' : 'Seasonal Anime Awards';
-  awardsStatus.textContent = tab?.yearTabs ? 'Lade Guckpläne des Jahres…' : 'Lade Guckplan…';
+  showLoading(awardsStatus, 'cards', tab?.yearTabs ? 'Lade Guckpläne des Jahres …' : 'Lade Guckplan …');
   try {
     let shows = [],
       rawPeople = [];

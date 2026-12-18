@@ -1,5 +1,5 @@
 import { MAL_IDS, berlinDay, buildRounds, scoreAnswers } from './cover-core.mjs';
-import { anilist, BLOCKED } from './game-data.mjs';
+import { anilist, BLOCKED, blockedTitle } from './game-data.mjs';
 import { showGameReward } from './game-rewards.mjs';
 import { showNextGame } from './next-game.mjs';
 
@@ -14,6 +14,7 @@ let practice = false,
 const newPracticeSeed = () => 'practice:' + Date.now() + ':' + Math.random().toString(36).slice(2);
 function message(text) {
   $('coverStatus').textContent = text;
+  $('coverStatus').title = blockedTitle(text);
 }
 function persist() {
   if (practice) return;

@@ -252,7 +252,7 @@ function renderDetails(tab){
  container.append(link('Original-Tabelle für '+stripSeason(tab.title)+' öffnen ↗',linkTo(tab)));
 }
 async function loadArchive(){
- museumStatus('Lade das Archiv …');
+ showLoading($('museumStatus'),'tiles','Lade das Archiv …');
  const res=await fetch('chronicle-lite.json',{cache:'no-cache'});
  if(!res.ok)throw Error('Season-Chronik nicht erreichbar (HTTP '+res.status+').');
  const now=new Date(),currentSeason=Date.UTC(now.getFullYear(),Math.floor(now.getMonth()/3)*3,1);

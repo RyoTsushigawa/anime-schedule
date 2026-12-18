@@ -2,7 +2,7 @@
 .syn-text { margin: 0; width: 100%; font-size: var(--fs-lg); line-height: 1.65; color: var(--text); }
 .syn-end { width: 100%; display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
 .syn-end:has(#synCover[hidden]) { grid-template-columns: minmax(0, 1fr); }
-.syn-end img { width: 120px; height: auto; border-radius: 12px; border: 1px solid var(--line); }
+.syn-end img { width: 120px; height: auto; border-radius: var(--ui-radius); border: 1px solid var(--line); }
 .syn-end > div { display: grid; gap: 10px; justify-items: start; min-width: 0; }
 .syn-answer { margin: 0; font-size: var(--fs-lg); }
 .syn-answer a { color: var(--accent); }

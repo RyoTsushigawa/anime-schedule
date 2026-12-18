@@ -5,8 +5,10 @@
 const PREFIX = 'anilistCache:',
   DAY = 24 * 60 * 60 * 1000,
   KEEP = 4 * DAY;
-export const BLOCKED =
-  'AniList ist von diesem Browser aus nicht erreichbar. Meist ist ein Werbeblocker oder der Tracking-Schutz schuld: graphql.anilist.co und anilist.co erlauben, dann neu laden.';
+// O7: one short line on the page; what to allow goes in its tooltip (blockedTitle)
+export const BLOCKED = 'AniList ist von diesem Browser aus nicht erreichbar (Werbeblocker oder Tracking-Schutz?).';
+const BLOCKED_HELP = 'graphql.anilist.co und anilist.co im Werbeblocker oder Tracking-Schutz erlauben, dann neu laden.';
+export const blockedTitle = text => (String(text).includes(BLOCKED) ? BLOCKED_HELP : '');
 
 const hash = text => {
   let h = 2166136261;

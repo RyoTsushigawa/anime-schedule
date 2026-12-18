@@ -4,15 +4,12 @@
 // (the Sheet's own tab for that season, e.g. "Winter 2027", with its Startdatum), for the shown week and the one after
 const SOON_SEASONS = ['Winter', 'Frühling', 'Sommer', 'Herbst'];
 let soonData = null;
-function nextSeasonName(date = new Date()) {
-  const q = Math.floor(date.getMonth() / 3) + 1;
-  return `${SOON_SEASONS[q % 4]} ${date.getFullYear() + (q === 4 ? 1 : 0)}`;
-}
 // the next season starts on the 1st of January, April, July or October; from 14 days before, voting is due
 function previewCall(now = new Date()) {
   const start = new Date(now.getFullYear(), (Math.floor(now.getMonth() / 3) + 1) * 3, 1);
   const days = Math.ceil((start - now) / 864e5);
-  if (days < 1 || days > 14) return '';
+  // A1: gone once this browser has voted on every show of that list (season-preview.js notes it)
+  if (days < 1 || days > 14 || stash.get('previewDone') === seasonQuarter(now)) return '';
   return `<a class="pill preview-call" href="season-preview.html" title="Trailer ansehen und abstimmen, welche Serien wir schauen">Season Preview ${esc(nextSeasonName(now))} · ${days === 1 ? 'morgen' : `noch ${days} Tage`}</a>`;
 }
 // the last two weeks of a season: what belongs to its end, in one quiet line (no countdown)

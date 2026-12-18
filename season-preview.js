@@ -68,9 +68,9 @@ function drawStarts(){
  }).join('')+(none?pill('none','ohne Termin',none,none+' Serien ohne Startdatum in der Liste'):'');
 }
 async function listSeasonTabs(){
- const html=await sheetIndex().catch(()=>{throw Error('Google antwortet gerade nicht');});
- const raw=[...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)];
- return raw.map(([,name,gid])=>({name:clean(name),gid})).filter(x=>PV_SEASONS.test(x.name))
+ // A4: the tab list and the lists come from the morning's copy (backup/sheet) when Google does not answer, as in the Plan
+ const {all}=await sheetTabs().catch(()=>{throw Error('Google antwortet gerade nicht');});
+ return [...all].map(([name,gid])=>({name:clean(name),gid})).filter(x=>PV_SEASONS.test(x.name))
  .sort((a,b)=>{const ma=a.name.match(PV_SEASONS),mb=b.name.match(PV_SEASONS);return (+mb[2]*12+PV_MONTHS[mb[1].toLowerCase()])-(+ma[2]*12+PV_MONTHS[ma[1].toLowerCase()]);});
 }
 // Trailers are picked automatically by tools/trailers.mjs (auto: true) and only for new shows (no sequels).
@@ -193,8 +193,8 @@ function runsOn(tab,start){
 async function prepareShows(tab){
  const oldTab=previousTab(tab);
  const [items,previous,hidden]=await Promise.all([
-  sheetRows(tab.gid).then(parseSeasonRows),
-  oldTab?sheetRows(oldTab.gid).then(rows=>parseSeasonRows(rows,false)).catch(error=>{
+  sheetCsvOrBackup(tab.gid).then(parseCsv).then(parseSeasonRows),
+  oldTab?sheetCsvOrBackup(oldTab.gid).then(parseCsv).then(rows=>parseSeasonRows(rows,false)).catch(error=>{
    console.warn('Previous season list unavailable:',error);
    return null;
   }):Promise.resolve(null),
@@ -637,6 +637,8 @@ function render(){
  const open=voter?shows.filter(x=>voteValue(x,voter)==='Default').length:0;
  pv('previewOpen').hidden=!voter;
  pv('previewOpen').textContent=open?'noch '+open+' offen':'alles abgestimmt ✓';
+ // A1: everything voted for the next season: the Plan's Season-Preview pill goes away
+ if(voter&&!open&&shows.length&&current?.name===nextSeasonName())markSeasonDone('preview');
  const playlistId=clean(data.youtubePlaylistId),playlist=pv('previewPlaylist');
  playlist.hidden=!/^[\w-]{10,}$/.test(playlistId);
  if(!playlist.hidden)playlist.href='https://www.youtube.com/playlist?list='+encodeURIComponent(playlistId);
@@ -709,7 +711,7 @@ async function selectSeason(gid){
  try{sessionStorage.setItem('preview.seasonTab',String(next.gid));}catch{}
  startFilter='';
  const request=++seasonRequest;
- state('Lade '+next.name+' …');
+ state(' ');showLoading(pv('previewStatus'),'cards','Lade '+next.name+' …');
  try{
   const latest=await prepareShows(next);
   if(request!==seasonRequest||current?.gid!==gid)return;

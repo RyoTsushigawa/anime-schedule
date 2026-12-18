@@ -1041,6 +1041,11 @@ const seasonQuarter = (now = new Date()) => {
   return `${y}-${Math.ceil(m / 3)}`;
 };
 const markSeasonDone = what => stash.set(what + 'Done', seasonQuarter());
+// the Season Preview list of the season after `now`'s, e.g. "Winter 2027" during Herbst 2026 (Plan and Season Preview)
+const nextSeasonName = (now = new Date()) => {
+  const [y, q] = seasonQuarter(now).split('-').map(Number);
+  return ['Winter', 'Frühling', 'Sommer', 'Herbst'][q % 4] + ' ' + (q === 4 ? y + 1 : y);
+};
 function isSeasonFinalWeek(now = new Date()) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric', day: 'numeric' })
@@ -1212,6 +1217,10 @@ function showLoading(box, shape, text = 'Lädt …') {
   if (box)
     box.innerHTML = `<span class="sk-label">${esc(text)}</span><span class="sk" aria-hidden="true">${LOADING_SHAPES[shape]}</span>`;
 }
+// O1: a status box written into the page as data-loading="cards" shows the shapes from the start (common.js runs
+// before the page's own script, which then replaces them as usual)
+for (const box of globalThis.document?.querySelectorAll?.('[data-loading]') || [])
+  showLoading(box, box.dataset.loading, box.textContent.trim());
 // Q40: a part of a page that couldn't be reached tries once more by itself after a minute, and offers the button
 // at once ("Versuchs in einer Minute nochmal" becomes "Neuer Versuch in einer Minute")
 function retrySoon(box, load) {

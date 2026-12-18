@@ -1,7 +1,7 @@
 // Inhalts-Rätsel: every day the description of one of your shows (from the Guckplan, via streams-de.json),
 // names and title words blacked out; four choices, two tries. Result kept in this browser for the day.
 import { berlinDay } from './cover-core.mjs';
-import { anilist } from './game-data.mjs';
+import { anilist, blockedTitle } from './game-data.mjs';
 import { showGameReward } from './game-rewards.mjs';
 import { showNextGame } from './next-game.mjs';
 import { dailyPuzzle, cleanDescription, giveaways, blackOut, BLACK, synopsisStats } from './synopsis-core.mjs';
@@ -34,6 +34,7 @@ const esc = s =>
   String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const message = text => {
   $('synStatus').textContent = text;
+  $('synStatus').title = blockedTitle(text);
 };
 const solved = () => tries.includes(target.id),
   done = () => solved() || tries.length >= TRIES;
