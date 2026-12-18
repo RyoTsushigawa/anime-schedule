@@ -222,6 +222,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 .person-pills a[aria-current=page] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card)); font-weight: 600; }
 /* W15: a part that couldn't load (with the shared retry) shows as one centred block: line, then button */
 .status-box:has(> .retry-soon) { display: grid; justify-items: center; gap: 8px; padding: 16px 14px; text-align: center; }
+/* the service worker's note for a tool page opened offline before it was ever saved (sw.js offlinePage) */
+.offline-page { max-width: 740px; margin: 64px auto; padding: 0 16px; }
+.offline-page .pill { color: var(--text); text-decoration: none; }
+.offline-page .pill.primary { color: var(--accent-text); }
 /* W14: a game's status line becomes the same box while it shows an error with its retry */
 .game-status { display: grid; justify-items: center; gap: 10px; }
 .game-status:has(> button:not([hidden])) { border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 80%, transparent); border-radius: 8px; padding: 12px; }

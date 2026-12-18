@@ -26,6 +26,10 @@ self.addEventListener('activate', event => {
 });
 
 const SLOW_NETWORK_MS = 1500;
+// A tool page with no saved copy (none survives a new version) while offline: a short note instead of the
+// browser's error page. style.css and tool-theme.js are in FILES, so it looks like the other pages.
+const offlinePage = () => new Response(`<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · Simulcast-Plan</title><link rel="icon" href="icon-72.png"><link rel="stylesheet" href="style.css"><script src="tool-theme.js" data-accent></script></head>
+<body><main class="offline-page"><div class="status-box">Gerade offline. Diese Seite braucht eine Verbindung, der Plan geht auch ohne. <a class="pill primary retry-soon" href="">Nochmal versuchen</a> <a class="pill" href="./">Zum Plan</a></div></main></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 const SCOPE = new URL('./', location);
 const TOOL_FILE = /\/(?:(?:season-preview|awards|museum|planner|season-club|tierlist|wordle-solver|wrapped|games|cover-game|score-duel|synopsis|trivia|jeopardy|boerse|advent|troddl|scout|profil|shop|tarot)\.(?:html|css|js)|game-guard\.js|identity\.js|[\w-]+\.mjs)$/;
 const isPageFile = (request, url) => request.mode === 'navigate' || /\.(html|css|js|webmanifest|png)$/.test(url.pathname);
@@ -54,7 +58,7 @@ self.addEventListener('fetch', event => {
   const network = fresh();
   event.waitUntil(network.catch(() => {})); // finishes saving even after the page has its answer
   if (previewAsset) {
-    event.respondWith(network.catch(async () => (await saved) || Response.error()));
+    event.respondWith(network.catch(async () => (await saved) || (request.mode === 'navigate' ? offlinePage() : Response.error())));
     return;
   }
   event.respondWith(saved.then(cached => {
