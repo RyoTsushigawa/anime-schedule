@@ -2100,3 +2100,5 @@ $('maintenanceButton').onclick = () => $('maintenanceDlg').showModal();
 $('maintenanceDlg').addEventListener('click', e => {
   if (e.target.closest('.maintenance-list button')) $('maintenanceDlg').close();
 });
+// H8: a cover that finishes loading fades in (plan.css); load doesn't bubble, so it is caught on the way down
+$('list').addEventListener('load', e => e.target.tagName === 'IMG' && e.target.classList.add('loaded'), true);

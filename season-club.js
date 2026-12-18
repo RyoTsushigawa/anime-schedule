@@ -29,7 +29,7 @@ function countdown(key,kind){
  const now=Date.now(),start=seasonStart(key),end=seasonEnd(key);
  if(now>=end)return kind==='jar'?'✦ Die Jar ist geöffnet – eure Vorhersagen sind sichtbar!':'Die Season ist abgeschlossen · endgültiger Punktestand hängt von den AniList-Wertungen ab.';
  if(now>=start)return kind==='jar'?'Versiegelt bis zum Ende der Season.':'Draft geschlossen · echte AniList-Wertungen laufen ein.';
- return '✦ Einsendeschluss vor Season-Start: '+new Date(start).toLocaleDateString('de-DE',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
+ return '✦ Einsendeschluss vor Season-Start: '+new Date(start).toLocaleDateString('de-DE',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
 }
 function status(text){$('clubStatus').textContent=text;}
 function options(select,value=''){

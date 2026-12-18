@@ -1,15 +1,15 @@
 /* Spiele: Titel-Rätsel */
 .game { max-width: 740px; margin: 18px auto 40px; padding: 0 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; justify-items: center; }
 .game-options {display:flex;align-items:end;gap:10px;flex-wrap:wrap;width:100%;justify-content:center;}
-.game-options label {display:grid;gap:5px;font-size:12px;color:var(--muted);min-width:0;flex:1 1 175px;}
-.game-options select {font:inherit;font-size:13px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px;min-height:38px;width:100%;}
+.game-options label {display:grid;gap:var(--sp-1);font-size:var(--fs-sm);color:var(--muted);min-width:0;flex:1 1 175px;}
+.game-options select {font:inherit;font-size:var(--fs-md);color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px;min-height:38px;width:100%;}
 .game-options select:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
-.game-finish-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;}
+.game-finish-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-2);}
 .game-help {flex:none;}
 .game-head { display: flex; align-items: center; gap: 10px; width: 100%; }
-.game-head b { font-size: 18px; }
-.game-hint { color: var(--muted); font-size: 13px; }
-.game-help { flex: none; margin-left: auto; display: grid; place-items: center; box-sizing: border-box; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 700; line-height: 1; cursor: help; }
+.game-head b { font-size: var(--fs-xl); }
+.game-hint { color: var(--muted); font-size: var(--fs-md); }
+.game-help { flex: none; margin-left: auto; display: grid; place-items: center; box-sizing: border-box; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: var(--fs-base); font-weight: 700; line-height: 1; cursor: help; }
 .board { display: grid; gap: 6px; width:min(100%, 480px); }
 .board-row { display: grid; grid-template-columns: repeat(var(--len), minmax(0, 1fr)); gap: 6px; }
 .tile { min-height: 0; aspect-ratio: 1; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 8px; font-size: 24px; font-weight: 750; text-transform: uppercase; color: var(--text); background: var(--card); }
@@ -17,53 +17,53 @@
 .tile.hit, .key.hit { background: #2f9e57; border-color: #2f9e57; color: #fff; }
 .tile.near, .key.near { background: #c9a227; border-color: #c9a227; color: #fff; }
 .tile.miss, .key.miss { background: color-mix(in srgb, var(--muted) 45%, var(--bg)); border-color: transparent; color: #fff; }
-.game-hard-hints {width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--muted);text-align:center;}
-.game-hard-hints button {min-height:36px;font-size:12px;}
+.game-hard-hints {width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--sp-2);font-size:var(--fs-md);color:var(--muted);text-align:center;}
+.game-hard-hints button {min-height:36px;font-size:var(--fs-sm);}
 .game-hard-hints span {line-height:1.5;overflow-wrap:anywhere;}
 .game-solve {width:100%;display:flex;justify-content:center;}
-.game-solve button {min-height:32px;font-size:12px;color:var(--muted);border-color:transparent;background:none;text-decoration:underline;text-underline-offset:3px;}
+.game-solve button {min-height:32px;font-size:var(--fs-sm);color:var(--muted);border-color:transparent;background:none;text-decoration:underline;text-underline-offset:3px;}
 .game-solve button:hover {color:var(--text);}
-.game-msg { min-height: 20px; margin: 0; color: var(--muted); font-size: 13px; text-align: center; white-space: pre-line; }
-.game-end { display: grid; gap: 12px; justify-items: center; text-align: center; }
-.game-answer { margin: 0; font-size: 15px; }
-.game-stats { display: flex; gap: 18px; }
-.game-stats span { display: grid; font-size: 12px; color: var(--muted); }
-.game-stats b { font-size: 20px; color: var(--text); }
-.game-next { margin: 0; font-size: 12px; color: var(--muted); }
+.game-msg { min-height: 20px; margin: 0; color: var(--muted); font-size: var(--fs-md); text-align: center; white-space: pre-line; }
+.game-end { display: grid; gap: var(--sp-3); justify-items: center; text-align: center; }
+.game-answer { margin: 0; font-size: var(--fs-lg); }
+.game-stats { display: flex; gap: var(--sp-4); }
+.game-stats span { display: grid; font-size: var(--fs-sm); color: var(--muted); }
+.game-stats b { font-size: var(--fs-xl); color: var(--text); }
+.game-next { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
 .keyboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; width: 100%; }
-.key-row { display: flex; justify-content: center; gap: 5px; }
-.key { flex: 0 1 42px; min-width: 0; height: 48px; padding: 0; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; }
-.key.wide { flex-basis: 66px; font-size: 13px; }
+.key-row { display: flex; justify-content: center; gap: var(--sp-1); }
+.key { flex: 0 1 42px; min-width: 0; height: 48px; padding: 0; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; font-size: var(--fs-lg); font-weight: 650; cursor: pointer; }
+.key.wide { flex-basis: 66px; font-size: var(--fs-md); }
 .key:hover { border-color: var(--accent); }
 /* Keep game shortcuts in one tidy, wrapping row. */
-@media (max-width: 480px) { .board {width:100%;} .board-row {gap:4px;} .tile {font-size:clamp(14px,5vw,20px);} .key-row { gap: 4px; } .key.wide { flex: 0 0 50px; font-size: 12px; } }
+@media (max-width: 560px) { .board {width:100%;} .board-row {gap:var(--sp-1);} .tile {font-size:clamp(14px,5vw,20px);} .key-row { gap: var(--sp-1); } .key.wide { flex: 0 0 50px; font-size: var(--fs-sm); } }
 
 /* Spiele-Übersicht: today's state of the three daily games */
-.games-today { width: 100%; display: grid; gap: 8px; }
+.games-today { width: 100%; display: grid; gap: var(--sp-2); }
 .games-today-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
 .games-continue { margin-left: auto; white-space: nowrap; text-decoration: none; }
-.games-done { margin-left: auto; color: var(--muted); font-size: 12px; }
-.games-today-head span { color: var(--muted); font-size: 13px; }
-.games-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.games-done { margin-left: auto; color: var(--muted); font-size: var(--fs-sm); }
+.games-today-head span { color: var(--muted); font-size: var(--fs-md); }
+.games-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
 .games-card { display: grid; align-content: start; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); text-decoration: none; }
 .games-card:hover { border-color: var(--accent); text-decoration: none; }
-.games-card b { font-size: 13.5px; }
-.games-card em { font-style: normal; font-size: 11.5px; line-height: 1.35; color: var(--muted); margin-bottom: 4px; }
+.games-card b { font-size: var(--fs-md); }
+.games-card em { font-style: normal; font-size: var(--fs-xs); line-height: 1.35; color: var(--muted); margin-bottom: 4px; }
 .games-card span { font-weight: 600; color: var(--text); }
-.games-card span { font-size: 12.5px; color: var(--muted); }
-.games-card small { font-size: 11.5px; color: var(--muted); }
+.games-card span { font-size: var(--fs-sm); color: var(--muted); }
+.games-card small { font-size: var(--fs-xs); color: var(--muted); }
 .games-card.won { border-color: color-mix(in srgb, #2f9e57 55%, var(--line)); }
 .games-card.won > span { color: #2f9e57; }
 .games-card.lost > span { color: #c45a5a; }
-@media (max-width: 380px) { .games-cards { grid-template-columns: 1fr; } .games-continue,.games-done { margin-left: 0; } }
+@media (max-width: 360px) { .games-cards { grid-template-columns: 1fr; } .games-continue,.games-done { margin-left: 0; } }
 
 /* Extrem: name the anime after finding the word */
 .game-title-pick { width: 100%; text-align: center; }
 .game-title-pick p { margin: 0 0 .6rem; }
 .game-title-choices { display: grid; gap: .45rem; }
 .game-title-choices .pill { white-space: normal; text-align: center; line-height: 1.3; padding: .5rem .8rem; }
-.wordle-today { display: grid; gap: 4px; }
-.wordle-today .pill { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: baseline; gap: 2px 8px; text-decoration: none; font-size: 12px; }
+.wordle-today { display: grid; gap: var(--sp-1); }
+.wordle-today .pill { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: baseline; gap: 2px 8px; text-decoration: none; font-size: var(--fs-sm); }
 .wordle-today .pill b { font-size: inherit; }
 .wordle-today .pill span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wordle-today .pill:has(> small) { flex-wrap: wrap; }

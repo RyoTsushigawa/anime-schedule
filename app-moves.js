@@ -673,7 +673,7 @@ class MovesConflict extends Error {
         ? 'dauerhaft'
         : w === isoDay(weekStart(0))
           ? 'diese Woche'
-          : 'Woche ab ' + new Date(w + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+          : 'Woche ab ' + germanDate(new Date(w + 'T12:00:00'));
     const lines = conflicts.map(c => {
       const [, w] = c.key.split('|');
       const title = (c.theirs[0] || c.mine[0] || c.before[0])?.title || c.key.split('|')[0];
@@ -914,7 +914,7 @@ function drawEditorBoxes() {
     ? editorList
         .map(
           e =>
-            `<li><b>${esc(e.name)}</b><span>seit ${esc(new Date(e.at).toLocaleDateString('de-DE'))} <button type="button" class="pill" data-editor-remove="${esc(e.hash)}">Entfernen</button></span></li>`
+            `<li><b>${esc(e.name)}</b><span>seit ${esc(germanDate(new Date(e.at)))} <button type="button" class="pill" data-editor-remove="${esc(e.hash)}">Entfernen</button></span></li>`
         )
         .join('')
     : '<li class="muted">Noch niemand.</li>';
@@ -1893,7 +1893,7 @@ function drawAutoPlan() {
     : byDay
         .map(
           ([d, list]) =>
-            `<div class="auto-plan-day"><b>${esc(new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }))}</b><span>${
+            `<div class="auto-plan-day"><b>${esc(new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }))}</b><span>${
               list.length
                 ? list
                     .map(e => `${esc(e.title)} <small>${e.last > e.first ? `${e.first}–${e.last}` : e.first}</small>`)
