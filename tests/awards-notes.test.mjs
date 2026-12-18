@@ -36,6 +36,7 @@ test('the Merkzettel lists this season\'s notes and the top tier, and forgets a 
     ${read('common.js').match(/^const memberLogin = [\s\S]*?^const isMember = .*$/m)[0]}
     const savedGroupCode = () => '';
     ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
+    ${read('awards-core.js')}
     ${read('awards.js')}
   `);
   await new Promise(resolve => setImmediate(resolve));

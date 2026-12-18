@@ -2,35 +2,11 @@
 // Shared Season Club. The server owns predictions, deadlines and draft uniqueness.
 // This browser is never the source of truth for a group submission.
 // The shared common.js already provides the $() element helper.
-const seasons={winter:'Winter',spring:'Frühling',summer:'Sommer',fall:'Herbst'};
-const months={winter:0,spring:3,summer:6,fall:9};
-const questions=[
- ['favorite','Wer wird euer Liebling?','Tippe auf den zukünftigen Season-Favoriten.'],
- ['surprise','Die große Überraschung','Welcher Anime wird besser als erwartet?'],
- ['disappointment','Die Enttäuschung','Welcher Hype hält am Ende nicht stand?'],
- ['underdog','Geheimtipp','Welchen Anime werden andere übersehen?']
-];
 let catalog={},entries=[],jar=null,draft=null,api='',selected=[],person='',updating=false,clubConnected=false,clubConnectionError='',draftSelectionOwner='',sequelIds={};
-const sequelTitle=title=>/(?:\b(?:season|staffel|part|cour|saison)\s*(?:[2-9]|1[0-9])\b|\b(?:[2-9](?:nd|rd|th)?|1[0-9](?:th)?)\s*(?:season|part|cour)\b|\b(?:second|third|fourth|fifth)\s+season\b|\b(?:II|III|IV|V)\s*$)/i.test(String(title||''));
 const excludedSequels=new Set();
 // sequels per season (AniList PREQUEL), worked out on GitHub: season-sequels.json; the helper checks again on save
 let draftSaveError='',draftTakenNote='';
-const idOf=x=>Number(String(x.cover||'').match(/\/cover\/(?:small|medium|large)\/bx?(\d+)-/)?.[1])||0;
-const cover=x=>/^https:\/\/s4\.anilist\.co\//.test(x?.cover||'')?x.cover:'';
-const label=x=>x?.english||x?.romaji||'Unbekannt';
 const safeError=async res=>{const data=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(new Error(data.error||'HTTP '+res.status),{status:res.status});return data;};
-function yearSeason(key){
- const [s,y]=key.split('-');
- return seasons[s]+' '+y;
-}
-function seasonStart(key){const [s,y]=key.split('-');return Date.UTC(Number(y),months[s],1);}
-function seasonEnd(key){const [s,y]=key.split('-');return Date.UTC(Number(y),months[s]+3,1);}
-function countdown(key,kind){
- const now=Date.now(),start=seasonStart(key),end=seasonEnd(key);
- if(now>=end)return kind==='jar'?'✦ Die Jar ist geöffnet – eure Vorhersagen sind sichtbar!':'Die Season ist abgeschlossen · endgültiger Punktestand hängt von den AniList-Wertungen ab.';
- if(now>=start)return kind==='jar'?'Versiegelt bis zum Ende der Season.':'Draft geschlossen · echte AniList-Wertungen laufen ein.';
- return '✦ Einsendeschluss vor Season-Start: '+new Date(start).toLocaleDateString('de-DE',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
-}
 function status(text){$('clubStatus').textContent=text;}
 function options(select,value=''){
  select.replaceChildren(new Option('Anime wählen',''));
@@ -38,36 +14,10 @@ function options(select,value=''){
  select.value=value;
 }
 function selectedSeason(){return $('clubSeason').value;}
-// a show only counts as started before the season when that is certain: LiveChart's precision 2 is just the month
-// ("December 2026" is stored as 1 December, so the end of the month counts), 1 only the year or season
-const startedBefore=(item,limit)=>{const p=Number(item?.premiere)*1000,precision=Number(item?.precision);
- if(!(p>0)||precision===1)return false;
- if(precision===2){const d=new Date(p+12*3600000);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)<=limit;}
- return p<limit;};
 function catalogFor(key){
- // leftovers from the season before (second cours, shows that started in the autumn) don't count
- const [name,year]=key.split('-'),order=['winter','spring','summer','fall'],i=order.indexOf(name);
- const before=new Set((catalog[i?order[i-1]+'-'+year:'fall-'+(Number(year)-1)]||[]).map(idOf).filter(Boolean));
- const early=seasonStart(key)-14*86400000;
- entries=(catalog[key]||[]).map(x=>({...x,id:idOf(x)})).filter(x=>x.id&&!before.has(x.id)&&!startedBefore(x,early));
- entries=[...new Map(entries.map(x=>[x.id,x])).values()].sort((a,b)=>label(a).localeCompare(label(b),'de'));
- for(const x of entries)if(sequelTitle(x.english)||sequelTitle(x.romaji))excludedSequels.add(x.id);
- for(const id of sequelIds[key]||[])excludedSequels.add(id);
-}
-function groupHeaders(body=false){
- return memberHeaders({...(body&&{'Content-Type':'application/json'}),...(person&&Identity.headers(person))});
-}
-async function request(kind,body){
- const season=yearSeason(selectedSeason());
- const url=api+'/club';
- const res=await fetch(body?url:url+'?kind='+encodeURIComponent(kind)+'&season='+encodeURIComponent(season)+(person&&Identity.canAct(person)?'&person='+encodeURIComponent(person):''),
-  body?{method:'POST',headers:groupHeaders(true),body:JSON.stringify({...body,kind,season,person})}:{headers:groupHeaders(),cache:'no-store',signal:AbortSignal.timeout(15000)});
- return safeError(res);
-}
-function toggleTab(which){
- for(const [tab,panel,name] of [['tabJar','jarPanel','jar'],['tabDraft','draftPanel','draft'],['tabBets','betsPanel','bets']]){
-  $(panel).hidden=which!==name;$(tab).setAttribute('aria-selected',String(which===name));
- }
+ const club=clubEntries(catalog,key,sequelIds);
+ entries=club.entries;
+ for(const id of club.sequels)excludedSequels.add(id);
 }
 function drawJar(){
  const key=selectedSeason(),locked=Date.now()>=seasonStart(key),revealed=Date.now()>=seasonEnd(key);
@@ -145,17 +95,16 @@ function draftAllowed(){
 function drawDraftStandings(){
  const node=$('draftStandings');node.replaceChildren();
  const teams=Object.entries(draft?.teams||{}).filter(([,ids])=>ids.length).sort(([a,idsA],[b,idsB])=>{
-   const avg=ids=>{const scores=ids.map(id=>scoreCache.get(id)).filter(x=>x>0);return scores.length?scores.reduce((x,y)=>x+y,0)/scores.length:0;};
-   return avg(idsB)-avg(idsA)||a.localeCompare(b,'de');
+   return teamScore(idsB,scoreCache).avg-teamScore(idsA,scoreCache).avg||a.localeCompare(b,'de');
  });
  for(const [owner,ids] of teams){
   const box=document.createElement('article');box.className='club-team';
   const title=document.createElement('strong');const who=document.createElement('a');who.href='profil.html?p='+encodeURIComponent(owner);who.className='club-who';who.textContent=owner;title.append('★ ',who);box.append(title);
   if(Date.now()>=seasonStart(selectedSeason())){
    const score=document.createElement('span');score.className='club-score';
-   const values=ids.map(id=>scoreCache.get(id)).filter(x=>x>0);
-   score.textContent=values.length?String(Math.round(values.reduce((a,b)=>a+b,0)/values.length)):'–';
-   const small=document.createElement('small');small.textContent=values.length?'Ø AniList Score aus '+values.length+' bewerteten Picks':'Noch kein AniList-Score verfügbar';
+   const team=teamScore(ids,scoreCache);
+   score.textContent=team.count?String(Math.round(team.avg)):'–';
+   const small=document.createElement('small');small.textContent=team.count?'Ø AniList Score aus '+team.count+' bewerteten Picks':'Noch kein AniList-Score verfügbar';
    box.append(score,small);
   }
   const list=document.createElement('ul');
@@ -320,17 +269,8 @@ function drawDraftSave(){
 
 // Season bets: at the start of the season, one tip each: the big bet on the AniList score at the end of the season,
 // the small one on the score after 3 weeks. Stakes and winnings: the season's Börse account (votes helper /stocks).
-// The targets and odds are the Börse's (boerse-core.mjs BET_TARGET_OPTIONS; a test keeps them equal).
-const BET_TARGETS=[['over',70,1.6],['over',75,1.9],['over',80,2.6],['over',85,4],['under',75,1.6],['under',70,1.8],['under',65,2.2],['under',60,3.4]];
-const BET_LIMITS={end:200,early:50},BET_MIN=10,BET_SHOWS=3;
 let stocks=null,betsError='';
-const taler=n=>(Math.round(Number(n)*100)/100).toLocaleString('de-DE',{maximumFractionDigits:2});
-const targetLabel=(kind,target)=>(kind==='over'?'Mindestens ':'Unter ')+target+' %';
-function betShows(key){
- const seen=new Map();
- for(const x of catalog[key]||[]){if(x.short)continue;const title=String(x.english||x.romaji||'').trim(),id=idOf(x);if(title&&!seen.has(title))seen.set(title,{title,id});}
- return [...seen.values()].sort((a,b)=>a.title.localeCompare(b.title,'de'));
-}
+const betShows=key=>betShowsOf(catalog[key]);
 async function loadBets(){
  stocks=null;betsError='';
  if(!api)return;
