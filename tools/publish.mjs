@@ -22,7 +22,7 @@ import { scanFiles } from './secret-scan.mjs';
 
 const REPO = 'RyoTsushigawa/anime-schedule';
 const BRANCH = 'main';
-const CODE_FILES = ['wrapped-profiles.json', 'wrapped.html', 'wrapped.css', 'wrapped-data.js', 'wrapped.js', 'index.html', 'frame-guard.js', 'style.css', 'early.js', 'common.js', 'mal.js', 'app.js', 'drag-moves.js', 'planner.html', 'planner.js', 'xlsx.js', 'README.md',
+const CODE_FILES = ['wrapped-profiles.json', 'wrapped.html', 'wrapped.css', 'wrapped-data.js', 'wrapped.js', 'index.html', 'frame-guard.js', 'style.css', 'early.js', 'common.js', 'mal.js', 'app.js', 'drag-moves.js', 'planner.html', 'planner-core.js', 'planner.js', 'xlsx.js', 'README.md',
   'manifest.webmanifest', 'sw.js', 'services/crunchyroll.svg', 'services/netflix.svg', 'services/prime-video.svg', 'services/disney.svg', 'services/adn.svg', 'services/youtube.svg', 'services/akiba.svg', 'services/hidive.svg', 'services/aniworld.png', 'services/subsplease.png', 'services/nyaa.png', 'services/0neko.ico', 'icon-72.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'ranker/index.html', 'ranker/ranker.js', 'ranker/sample-pool.json',
   // the daily GitHub run (status only; the German streams still come from home)
   'tools/check-sources.mjs', '.github/workflows/source-health.yml', 'tools/build-streams.mjs', 'tools/livechart-pages.mjs', 'tools/fallback-links.mjs', '.github/workflows/daily-status.yml'];

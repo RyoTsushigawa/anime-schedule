@@ -12,7 +12,7 @@ test('S7 seasonQuarter follows Berlin time', () => {
   assert.equal(seasonQuarter(new Date('2027-04-01T10:00:00Z')), '2027-2');
 });
 // S9: the Watch planner's suggestion as Discord text, one line per day
-const planner = readFileSync(new URL('../planner.js', import.meta.url), 'utf8');
+const planner = readFileSync(new URL('../planner-core.js', import.meta.url), 'utf8') + readFileSync(new URL('../planner.js', import.meta.url), 'utf8');
 const body = planner.slice(planner.indexOf('function planDiscordText'), planner.indexOf('async function copyPlanDiscord'));
 test('S9 planDiscordText: a line per day, shows of one slot joined with +', () => {
   const planDiscordText = new Function(

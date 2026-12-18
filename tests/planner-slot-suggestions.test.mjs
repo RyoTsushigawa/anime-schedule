@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
 
-const source=readFileSync(new URL('../planner.js',import.meta.url),'utf8');
+const source=readFileSync(new URL('../planner-core.js', import.meta.url), 'utf8') + readFileSync(new URL('../planner.js', import.meta.url), 'utf8');
 function fixture(){
  const html=readFileSync(new URL('../planner.html',import.meta.url),'utf8');
  const window=new JSDOM(html,{runScripts:'outside-only'}).window;
