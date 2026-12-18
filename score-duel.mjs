@@ -105,11 +105,41 @@ function next() {
   position++;
   render();
 }
+function renderReview() {
+  const list = $('duelReviewList');
+  list.replaceChildren();
+  pairs.forEach((pair, i) => {
+    const picked = pair.find(show => show.id === picks[i]);
+    const winner = pair.reduce((best, show) => show.score > best.score ? show : best, pair[0]);
+    const card = document.createElement('article');
+    card.className = 'duel-review-pair';
+    const heading = document.createElement('b');
+    heading.textContent = 'Runde ' + (i + 1);
+    const choices = document.createElement('div');
+    choices.className = 'duel-review-choices';
+    pair.forEach(show => {
+      const item = document.createElement('div');
+      item.className = 'duel-review-choice' + (show.id === picked?.id ? ' picked' : '') + (show.id === winner.id ? ' higher' : '');
+      const img = Object.assign(document.createElement('img'), { src: show.image, alt: '', loading: 'lazy' });
+      const name = Object.assign(document.createElement('span'), { textContent: show.name });
+      const score = Object.assign(document.createElement('b'), { textContent: show.score + ' %' });
+      const note = Object.assign(document.createElement('small'), {
+        textContent: show.id === picked?.id ? (isRight(pair, picks[i]) ? 'Dein Tipp · richtig' : 'Dein Tipp') :
+          show.id === winner.id ? 'Höherer Score' : ''
+      });
+      item.append(img, name, score, note);
+      choices.append(item);
+    });
+    card.append(heading, choices);
+    list.append(card);
+  });
+}
 function finish() {
   $('duelPlay').hidden = true;
   $('duelResult').hidden = false;
   $('duelFinal').textContent = right() + ' / ' + pairs.length + ' richtig';
   $('duelRow').textContent = shareText(pairs, picks, day).split('\n')[1];
+  renderReview();
   message('Morgen gibt es zehn neue Duelle.');
   showGameReward($('duelTaler'), 'duel', { day, score: right() });
   showNextGame($('duelNextGame'), shareText(pairs, picks, day), 'duel');
