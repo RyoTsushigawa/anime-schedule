@@ -249,7 +249,7 @@ details.plan-test { margin: 0; color: var(--text); font-size: inherit; backgroun
 .plan-season-links a { display: block; padding: 4px 10px; }
 
 /* Subtle progress rail & spinner for Plan generation, Season-Helfer and Guckplan sync */
-.plan-activity { position: sticky; top: 0; z-index: 35; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+.plan-activity { position: sticky; top: 0; z-index: calc(var(--z-header) - 5); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
 .plan-activity[hidden] { display: none; }
 .plan-activity-track { position: relative; height: 2.5px; width: 100%; overflow: hidden; background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .plan-activity-bar { height: 100%; width: 34%; border-radius: 99px; background: var(--accent); transform: translateX(-100%); animation: plan-slide 1.25s ease-in-out infinite; transition: width .16s ease-out; }

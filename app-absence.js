@@ -88,7 +88,7 @@ const randomReason = () => {
 };
 const fillReasons = () => {
   $('delayReason').innerHTML = reasonPool()
-    .map(r => `<option>${esc(r)}</option>`)
+    .map(r => html`<option>${r}</option>`)
     .join('');
 };
 fillReasons();
@@ -621,7 +621,7 @@ function drawAwayWeek() {
       return '<td class="aw-free" title="da"></td>';
     }
     if (x.maybe) return `<td class="aw-maybe" title="${esc(`spontan da${why}${rec}`)}">?</td>`;
-    if (x.from) return `<td class="aw-part" title="${esc(`ab ${x.from} weg${why}${rec}`)}">weg ab ${esc(x.from)}</td>`;
+    if (x.from) return `<td class="aw-part" title="${esc(`ab ${x.from} weg${why}${rec}html`)}">weg ab ${x.from}</td>`;
     if (x.until)
       return fromShift(x)
         ? `<td class="aw-part aw-shift" title="${esc(`erst ab ${x.until} da · aus dem Schichtplan`)}">da ab ${esc(x.until)}<small>Schicht</small></td>`

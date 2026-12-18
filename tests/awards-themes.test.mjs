@@ -37,6 +37,7 @@ async function page(t) {
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Mia'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }] });
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
     ${read('awards.js')}
   `);
   for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));

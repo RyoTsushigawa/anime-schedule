@@ -417,8 +417,7 @@ $('daySave').onclick = () => {
   // U: before saving, what the skips do to each evening (the group's plan, parallel slots included):
   // "Mi 28.: endet 22:00 statt 23:00 · Beta 21:00 → 20:30"
   let previewFor = '';
-  const clock = at =>
-    new Date(at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const clock = at => clockHM.format(new Date(at));
   const rowKey = r => norm(r.show?.romaji || r.show?.english || '');
   const slotsOf = r => (((r.slot?.double || r.double) && r.episodes?.length > 1) || r.long ? 2 : 1);
   const endOf = day => {

@@ -2,6 +2,10 @@
 // to <name>.json next to the bot on every save().
 import { readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 
+// C19: the group's schedule site, and a request to it that gives up after `ms` (a hanging site must not hold a command)
+export const SITE = 'https://ryotsushigawa.github.io/anime-schedule/';
+export const fetchSite = (file, ms = 8000, options = {}) => fetch(SITE + file, { signal: AbortSignal.timeout(ms), ...options });
+
 export function jsonStore(name, fallback) {
 	const file = new URL(`./${name}.json`, import.meta.url);
 	const data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : structuredClone(fallback);

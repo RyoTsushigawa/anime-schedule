@@ -190,9 +190,7 @@ try {
   accounts = JSON.parse(localStorage.getItem('anilistAccounts')) || [];
   const single = JSON.parse(localStorage.getItem('anilistAuth'));
   if (single && !accounts.length) accounts = [single];
-  try {
-    localStorage.removeItem('anilistAuth');
-  } catch {}
+  stash.drop('anilistAuth');
 } catch {}
 try {
   accounts.push(...(JSON.parse(localStorage.getItem('malAccounts')) || []).filter(a => a.provider === 'mal'));
@@ -302,9 +300,7 @@ let sourceHealth = null;
     .then(data => {
       sourceHealth = data;
       if (data && typeof data.aniworld === 'string') {
-        try {
-          localStorage.setItem(SH_KEY, JSON.stringify(data));
-        } catch {}
+        stash.set(SH_KEY, JSON.stringify(data));
       }
       if (aniWorldDown()) safeLoad(true);
     })
@@ -452,8 +448,6 @@ const DAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'F
 const dayName = date => DAY_NAMES[date.getDay()];
 const DISCORD_PINGS = { sophie: '<@&1554739610628923452>' };
 const shortDayName = date => dayName(date).slice(0, 2);
-const GERMAN_DATE = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
-const germanDate = date => GERMAN_DATE.format(date);
 const shortDayDate = date => `${shortDayName(date)}, ${germanDate(date)}`;
 const savedAt = time => `${shortDayName(new Date(time))} ${clockHM.format(new Date(time))}`;
 function notesHtml(scoped = []) {
@@ -467,7 +461,7 @@ function notesHtml(scoped = []) {
   );
 }
 const failed = text =>
-  `<div class="status">${esc(text)}<br><button class="pill retry">Nochmal versuchen</button></div>`;
+  html`<div class="status">${text}<br /><button class="pill retry">Nochmal versuchen</button></div>`;
 let syncFeedbackCount = 0,
   syncFeedbackTimer = null;
 function setSyncFeedback(active, label = 'Guckplan wird abgeglichen …') {
@@ -504,9 +498,7 @@ const sheetFor = tab => {
             result => {
               if (result?.checked) dataStamps.set('sheet', Date.now());
               if (!result?.plan) return;
-              try {
-                localStorage.setItem('sheet:' + key, JSON.stringify(result.plan));
-              } catch {}
+              stash.set('sheet:' + key, JSON.stringify(result.plan));
               sheets.set(key, Promise.resolve(result.plan));
               safeLoad(true);
             },
@@ -558,9 +550,7 @@ async function forceRefreshSchedule(which = 'all') {
         const list = await guckplanTabs({ fresh: true });
         if (list?.length) {
           tabs = list;
-          try {
-            localStorage.setItem('tabs', JSON.stringify(list));
-          } catch {}
+          stash.set('tabs', JSON.stringify(list));
         }
       } catch {}
     }
@@ -575,9 +565,7 @@ async function forceRefreshSchedule(which = 'all') {
       lastWeek.setDate(lastWeek.getDate() - 7);
       for (const w of [lastWeek, start]) {
         forgetWeek(w);
-        try {
-          localStorage.removeItem('week:' + w.getTime());
-        } catch {}
+        stash.drop('week:' + w.getTime());
       }
     }
     return await safeLoad(true);
@@ -869,9 +857,7 @@ function storeWeek(storeKey, items, ids) {
         const t = JSON.parse(localStorage.getItem(k))?.time;
         if (!t || Date.now() - t > WEEK_KEEP_MS) localStorage.removeItem(k);
       }
-    try {
-      localStorage.setItem(storeKey, JSON.stringify({ time: Date.now(), items, ...(ids && { ids }) }));
-    } catch {}
+    stash.set(storeKey, JSON.stringify({ time: Date.now(), items, ...(ids && { ids }) }));
   } catch {}
 }
 const PLAN_QUERY = QUERY.replace('$to: Int)', '$to: Int, $ids: [Int])').replace(
@@ -1290,7 +1276,7 @@ const ALTERNATIVE_LOOK = [
 ];
 function alternativeButton(l) {
   const [, icon, color] = ALTERNATIVE_LOOK.find(([match]) => match.test(l.label));
-  return `<a class="cr none" data-css="${serviceStyle(color)}" href="${safeUrl(l.url)}" target="_blank" rel="noopener" title="Alternative Quelle${l.label.endsWith('Suche') ? ': keine genaue Serienseite gefunden' : ''}">${icon ? `<img class="site-icon" src="services/${icon}" alt="" width="18" height="18">` : ''}${esc(l.label)}</a>`;
+  return `<a class="cr none" data-css="${serviceStyle(color)}" href="${safeUrl(l.url)}" target="_blank" rel="noopener" title="Alternative Quelle${l.label.endsWith('Suche') ? ': keine genaue Serienseite gefunden' : ''}">${icon ? `<img class="site-icon" src="services/${icon}" alt="" width="18" height="18">html` : ''}${l.label}</a>`;
 }
 const TEXT_LIFT = {
   '#e50914': '30%',
@@ -1533,7 +1519,7 @@ function drawLookup(q, media) {
         .filter(Boolean)
         .join(' · ');
       return (
-        `<div class="season-match lookup-match"><div><b>${esc(m.title.english || m.title.romaji)}</b>${nick ? ` <span class="lookup-chip" title="Spitzname">„${esc(nick)}“</span>` : ''}${inPlan ? ' <span class="lookup-chip on">im Guckplan</span>' : ''}<small>${esc(sub)}</small></div>` +
+        `<div class="season-match lookup-match"><div><b>${esc(m.title.english || m.title.romaji)}</b>${nick ? html` <span class="lookup-chip" title="Spitzname">„${nick}“</span>` : ''}${inPlan ? ' <span class="lookup-chip on">im Guckplan</span>' : ''}<small>${esc(sub)}</small></div>` +
         `<span class="lookup-links"><a href="${safeUrl(m.siteUrl || 'https://anilist.co/anime/' + m.id)}" target="_blank" rel="noopener">AniList</a>${m.idMal ? `<a href="https://myanimelist.net/anime/${m.idMal}" target="_blank" rel="noopener">MAL</a>` : ''}</span></div>`
       );
     })
@@ -3445,9 +3431,9 @@ function render(
   $('miscMenu').querySelector('a[href="season-preview.html"]')?.toggleAttribute('hidden', !!preview);
   // U: the week arrows sit at both ends of the day strip, not in the controls row
   const stepPrev =
-      '<button type="button" class="icon strip-step" data-week-step="-1" aria-label="Vorherige Woche" title="Vorherige Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>',
+      '<button type="button" class="icon strip-step" data-week-step="-1" aria-label="Vorherige Woche" title="Vorherige Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="icons.svg#back"/></svg></button>',
     stepNext =
-      '<button type="button" class="icon strip-step" data-week-step="1" aria-label="Nächste Woche" title="Nächste Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+      '<button type="button" class="icon strip-step" data-week-step="1" aria-label="Nächste Woche" title="Nächste Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="icons.svg#next"/></svg></button>';
   html =
     `${staleNotice}<div class="weekline">${stepPrev}${strip}${stepNext}${alerts}${preview}${alertsBody}</div>${seasonEndLine()}` +
     html;

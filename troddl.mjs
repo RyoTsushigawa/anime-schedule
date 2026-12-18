@@ -25,19 +25,10 @@ const badge = (n, big) =>
   `<span class="troddl-score ${scoreClass(n)}${big ? ' big' : ''}" title="${n == null ? 'Troddlrating ab 2 Reviews' : 'Troddlrating ' + n}">${n == null ? 'tbd' : n}</span>`;
 
 async function call(path, body, as = '') {
-  const res = await fetch(api + path, {
-    method: body ? 'POST' : 'GET',
-    cache: 'no-store',
-    ...(!body && { signal: AbortSignal.timeout(15000) }),
-    headers: memberHeaders({ ...(as && Identity.headers(as)), ...(body && { 'Content-Type': 'application/json' }) }),
-    ...(body && { body: JSON.stringify(body) })
-  });
-  const out = await res.json().catch(() => ({}));
-  if (res.status === 401 && /Nicht angemeldet/.test(out.error || '')) {
+  const out = await helperCall(api, path, body, as ? Identity.headers(as) : {}, () => {
     Identity.askSignIn($('troddlIdentity'), load);
-    throw new Error('Nicht angemeldet: oben anmelden.');
-  }
-  if (!res.ok) throw new Error(out.error || 'Fehler ' + res.status);
+    return 'Nicht angemeldet: oben anmelden.';
+  });
   try {
     sessionStorage.removeItem('troddlCache');
   } catch {}
@@ -370,11 +361,9 @@ function pick(show) {
   const note = $('troddlDraft');
   note.hidden = !draft?.text;
   if (draft?.text) {
-    note.innerHTML = `Dein Entwurf${draft.at ? ' vom ' + new Date(draft.at).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) : ''} ist wieder da. <button type="button" class="troddl-link" data-drop-draft>Verwerfen</button>`;
+    note.innerHTML = `Dein Entwurf${draft.at ? ' vom ' + germanDate(new Date(draft.at)) : ''} ist wieder da. <button type="button" class="troddl-link" data-drop-draft>Verwerfen</button>`;
     note.querySelector('[data-drop-draft]').onclick = () => {
-      try {
-        localStorage.removeItem(draftKey());
-      } catch {}
+      stash.drop(draftKey());
       $('troddlText').value = own?.text || '';
       scoreTo(own?.score ?? 70);
       note.hidden = true;
@@ -514,9 +503,7 @@ $('troddlForm').onsubmit = async e => {
       { person: person(), ...editing, score: Number($('troddlScore').value), text: $('troddlText').value },
       person()
     );
-    try {
-      localStorage.removeItem(draftKey());
-    } catch {}
+    stash.drop(draftKey());
     location.hash = 'm=' + editing.mediaId;
     $('troddlDlg').close();
     await load();
@@ -599,9 +586,7 @@ $('troddlList').onclick = async e => {
 };
 for (const id of ['troddlSeason', 'troddlSort'])
   $(id).onchange = () => {
-    try {
-      localStorage.setItem(id, $(id).value);
-    } catch {}
+    stash.set(id, $(id).value);
     drawList();
   };
 $('troddlPerson').onchange = () => load();

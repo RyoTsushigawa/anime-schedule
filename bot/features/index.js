@@ -29,4 +29,22 @@ import settings from './settings.js';
 import weekCommands from './week-commands.js';
 import copyPost from './copy-post.js';
 
-export default [...info, ...utility, ...rolebuttons, ...tickets, ...wheel, ...post, ...schedule, ...status, ...today, ...anime, ...delay, ...absent, ...absentMessage, ...shiftPlan, ...settings, ...weekCommands, ...copyPost];
+export default [
+	...info,
+	...utility,
+	...rolebuttons,
+	...tickets,
+	...wheel,
+	...post,
+	...schedule,
+	...status,
+	...today,
+	...anime,
+	...delay,
+	...absent,
+	...absentMessage,
+	...shiftPlan,
+	...settings,
+	...weekCommands,
+	...copyPost
+];

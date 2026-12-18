@@ -90,9 +90,7 @@ function writePastCache(cache) {
     const entries = Object.entries(obj || {});
     return entries.length > 12 ? Object.fromEntries(entries.slice(-12)) : obj;
   };
-  try {
-    localStorage.setItem(PAST_KEY, JSON.stringify({ stocks: trim(cache.stocks), awards: trim(cache.awards) }));
-  } catch {}
+  stash.set(PAST_KEY, JSON.stringify({ stocks: trim(cache.stocks), awards: trim(cache.awards) }));
 }
 async function aniList(name, season, year) {
   const key = `profil.ani.v1:${name}:${season}:${year}`;
@@ -167,9 +165,7 @@ async function aniStats(names) {
         }
       : null;
   });
-  try {
-    localStorage.setItem(key, JSON.stringify({ at: Date.now(), stats }));
-  } catch {}
+  stash.set(key, JSON.stringify({ at: Date.now(), stats }));
   return stats;
 }
 // the tarot decks: whose art, and where it comes from (shown on the card)
@@ -668,7 +664,7 @@ async function renderView(want, { push = false } = {}) {
     '<span class="pf-spark" data-css="top:16px;left:18px">✦</span><span class="pf-spark" data-css="top:300px;left:50%;animation-delay:1s">✧</span><span class="pf-spark" data-css="bottom:20px;right:28px;animation-delay:2s">✦</span>';
   $('pfCard').innerHTML =
     `<article class="pf${/^frame-[a-z]+$/.test(worn.frame || '') ? ' ' + worn.frame : ''}" data-css="--pc:${colour}"><div class="pf-in">${sparks}
-    ${ownCard ? '<button type="button" class="pill pf-edit" id="pfEdit"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Bearbeiten</button>' : ''}
+    ${ownCard ? '<button type="button" class="pill pf-edit" id="pfEdit"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><use href="icons.svg#pen"/></svg>Bearbeiten</button>' : ''}
     <header class="pf-hero">
       <div class="pf-who">
         <div class="pf-no">SIMULCAST-CLUB · Nr. ${no}</div>

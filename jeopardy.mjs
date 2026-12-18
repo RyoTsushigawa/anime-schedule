@@ -26,7 +26,6 @@ import {
   emptyClue
 } from './jeopardy-core.mjs';
 
-const $ = id => document.getElementById(id);
 const h = (tag, props = {}, ...children) => {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -79,14 +78,10 @@ const local = {
     }
   },
   set(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {}
+    stash.set(key, JSON.stringify(value));
   },
   drop(key) {
-    try {
-      localStorage.removeItem(key);
-    } catch {}
+    stash.drop(key);
   }
 };
 const playKey = id => `jeopardyPlay:${id}`;
@@ -1324,13 +1319,7 @@ function drawAward() {
 }
 
 addEventListener('keydown', e => {
-  if (
-    $('viewPlay').hidden ||
-    $('playStage').hidden ||
-    e.target.closest?.('input, textarea, select') ||
-    $('endDlg').open
-  )
-    return;
+  if ($('viewPlay').hidden || $('playStage').hidden || typingIn(e) || $('endDlg').open) return;
   if (open) {
     if (e.key === 'Escape') {
       e.preventDefault();

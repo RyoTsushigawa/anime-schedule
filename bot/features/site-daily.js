@@ -4,7 +4,9 @@
 // Before 09:00 (or if daily-post.json is unavailable), callers fall back to the weekday commands.
 const FILE = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/daily-post.json?ref=main';
 let EVERY_MS = 10 * 60 * 1000;
-export const checkDailyEvery = ms => { EVERY_MS = ms; };
+export const checkDailyEvery = ms => {
+	EVERY_MS = ms;
+};
 
 let current = null;
 let checked = 0;
@@ -56,7 +58,9 @@ export async function loadDailyPost(force = false) {
 			console.error('Reading daily-post.json failed:', e.message);
 		}
 		return current;
-	})().finally(() => { inFlight = null; });
+	})().finally(() => {
+		inFlight = null;
+	});
 	return inFlight;
 }
 
@@ -67,13 +71,14 @@ const clockMinutes = text => {
 const formatClock = minutes => `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
 // Same cleanup as status.js: strips Discord mentions, custom emotes and bracketed notes like (Finale).
-const cleanTitle = text => String(text ?? '')
-	.replace(/<(@[!&]?|#)\d+>|<a?:\w+:\d+>/g, '')
-	.replace(/\([^)]*\)|\[[^\]]*\]/g, '')
-	.replace(/\s*\/\s*/g, ' / ')
-	.replace(/\s+/g, ' ')
-	.replace(/^[\s/]+|[\s/,.:;-]+$/g, '')
-	.trim();
+const cleanTitle = text =>
+	String(text ?? '')
+		.replace(/<(@[!&]?|#)\d+>|<a?:\w+:\d+>/g, '')
+		.replace(/\([^)]*\)|\[[^\]]*\]/g, '')
+		.replace(/\s*\/\s*/g, ' / ')
+		.replace(/\s+/g, ' ')
+		.replace(/^[\s/]+|[\s/,.:;-]+$/g, '')
+		.trim();
 
 // Extracts structured sections from daily-post.json's text.
 export function parseDailyPost(post) {
@@ -87,16 +92,25 @@ export function parseDailyPost(post) {
 	for (const raw of lines) {
 		const line = raw.trim();
 		if (!line) continue;
-		if (/^passt\??$/i.test(line)) { section = 'after'; continue; }
+		if (/^passt\??$/i.test(line)) {
+			section = 'after';
+			continue;
+		}
 		if (/^abwesend:\s*/i.test(line)) {
 			absent = line.replace(/^abwesend:\s*/i, '').trim();
 			section = 'after';
 			continue;
 		}
-		if (/^fällt aus:?$/i.test(line)) { section = 'skipped'; continue; }
+		if (/^fällt aus:?$/i.test(line)) {
+			section = 'skipped';
+			continue;
+		}
 		if (section === 'skipped') {
 			// Stop if an optional extra block (e.g. Season Preview link) follows after a blank line.
-			if (/^https?:\/\//i.test(line) || /season preview/i.test(line)) { section = 'other'; continue; }
+			if (/^https?:\/\//i.test(line) || /season preview/i.test(line)) {
+				section = 'other';
+				continue;
+			}
 			skipped.push(line);
 			continue;
 		}

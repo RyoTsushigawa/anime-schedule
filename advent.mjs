@@ -2,7 +2,6 @@ import { CALENDAR_YEAR, calendarState, readOpened, writeOpened } from './advent-
 import { doors, sample } from './advent-content.mjs';
 import { mountAnswers } from './advent-answers.mjs';
 import { review, loadReview, mountReview, summary } from './advent-review.mjs';
-const $ = id => document.getElementById(id);
 const preview = new URLSearchParams(location.search).get('preview') === '1';
 let currentDoor = 0;
 let storage;

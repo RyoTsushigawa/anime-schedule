@@ -10,10 +10,18 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { send } from './delay.js';
+import { fetchSite } from '../data.js';
 
-const SITE = 'https://ryotsushigawa.github.io/anime-schedule/';
 // build-streams.mjs and what it loads, and the data it starts from
-const TOOLS = ['build-streams.mjs', 'livechart-pages.mjs', 'fallback-links.mjs', 'season-window.mjs', 'release-lag.mjs', 'sheet-backup.mjs', 'season-covers.mjs'];
+const TOOLS = [
+	'build-streams.mjs',
+	'livechart-pages.mjs',
+	'fallback-links.mjs',
+	'season-window.mjs',
+	'release-lag.mjs',
+	'sheet-backup.mjs',
+	'season-covers.mjs'
+];
 const DATA = ['streams-de.json', 'seasons.json', 'config.json', 'wrapped-profiles.json'];
 // The PC's run goes ahead after 6 days and any evening it is on; two more days leave it room first
 export const STALE_DAYS = 8;
@@ -24,22 +32,30 @@ const AT = { hour: 3, minute: 17 };
 export const isOn = (env = process.env) => /^(on|true|yes|1)$/i.test(String(env.GERMAN_BACKUP || '').trim());
 export const isStale = (generated, now = Date.now()) => !(now - Date.parse(generated) < STALE_DAYS * 86400000);
 export function isTime(now = new Date()) {
-	const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-		.formatToParts(now).map(p => [p.type, Number(p.value)]));
+	const parts = Object.fromEntries(
+		new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+			.formatToParts(now)
+			.map(p => [p.type, Number(p.value)])
+	);
 	return parts.hour === AT.hour && parts.minute === AT.minute;
 }
 
 async function download(name) {
-	const res = await fetch(`${SITE}${name}?t=${Date.now()}`, { signal: AbortSignal.timeout(30000) });
+	const res = await fetchSite(`${name}?t=${Date.now()}`, 30000);
 	if (!res.ok) throw new Error(`${name}: the site answered ${res.status}`);
 	return res.text();
 }
 
 function build(dir) {
 	return new Promise((resolve, reject) => {
-		const child = spawn(process.execPath, [join(dir, 'tools', 'build-streams.mjs'), '--no-fallback-links'], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
+		const child = spawn(process.execPath, [join(dir, 'tools', 'build-streams.mjs'), '--no-fallback-links'], {
+			cwd: dir,
+			stdio: ['ignore', 'pipe', 'pipe']
+		});
 		let tail = '';
-		const keep = chunk => { tail = (tail + chunk).slice(-2000); };
+		const keep = chunk => {
+			tail = (tail + chunk).slice(-2000);
+		};
 		child.stdout.on('data', keep);
 		child.stderr.on('data', keep);
 		const timer = setTimeout(() => child.kill(), 60 * 60000);
@@ -65,7 +81,8 @@ export async function runIfStale() {
 	return `saved ${(answer.saved || []).join(', ') || 'nothing'}`;
 }
 
-let running = false, lastRun = '';
+let running = false,
+	lastRun = '';
 // Called every minute (with /delay's clock); the run itself goes on in the background
 export function germanRunTick(now = new Date()) {
 	if (!isOn() || running || !isTime(now)) return;
@@ -76,5 +93,7 @@ export function germanRunTick(now = new Date()) {
 	runIfStale()
 		.then(result => console.log(`German backup run: ${result}`))
 		.catch(error => console.error(`German backup run failed: ${error.message}`))
-		.finally(() => { running = false; });
+		.finally(() => {
+			running = false;
+		});
 }

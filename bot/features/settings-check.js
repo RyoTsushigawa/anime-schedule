@@ -16,20 +16,26 @@ const syncSummary = ({ lastSuccess, lastError }) => {
 };
 
 const botVersion = () => {
-	try { return JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version || 'unknown'; }
-	catch { return 'unknown'; }
+	try {
+		return JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version || 'unknown';
+	} catch {
+		return 'unknown';
+	}
 };
 
 export async function checkSettings(guild, configs, context, env = process.env) {
 	const issues = [];
 	const add = text => issues.push(`⚠️ ${text}`);
-	const [channels, roles, me] = await Promise.all([
-		guild.channels.fetch(), guild.roles.fetch(), guild.members.fetchMe()
-	]);
+	const [channels, roles, me] = await Promise.all([guild.channels.fetch(), guild.roles.fetch(), guild.members.fetchMe()]);
 	const permissionNames = {
-		ViewChannel: 'View Channel', SendMessages: 'Send Messages', EmbedLinks: 'Embed Links',
-		ReadMessageHistory: 'Read Message History', AddReactions: 'Add Reactions',
-		AttachFiles: 'Attach Files', ManageChannels: 'Manage Channels', ManageRoles: 'Manage Roles',
+		ViewChannel: 'View Channel',
+		SendMessages: 'Send Messages',
+		EmbedLinks: 'Embed Links',
+		ReadMessageHistory: 'Read Message History',
+		AddReactions: 'Add Reactions',
+		AttachFiles: 'Attach Files',
+		ManageChannels: 'Manage Channels',
+		ManageRoles: 'Manage Roles',
 		ManageMessages: 'Manage Messages'
 	};
 	function permissions(label, permissions, names) {
@@ -39,7 +45,10 @@ export async function checkSettings(guild, configs, context, env = process.env) 
 	function channel(id, label, names, type) {
 		if (!id) return;
 		const c = channels.get(id);
-		if (!c) { add(`${label}: channel ${id} was deleted or is unavailable. Choose a new channel.`); return; }
+		if (!c) {
+			add(`${label}: channel ${id} was deleted or is unavailable. Choose a new channel.`);
+			return;
+		}
 		if (type !== undefined ? c.type !== type : !c.isTextBased() || c.isThread()) {
 			add(`${label}: channel ${id} has an unsupported type. Choose a new channel.`);
 			return;
@@ -49,7 +58,10 @@ export async function checkSettings(guild, configs, context, env = process.env) 
 	function role(id, label, assignable = false, selfRole = false) {
 		if (!id) return;
 		const r = roles.get(id);
-		if (!r) { add(`${label}: role ${id} was deleted. Choose a new role.`); return; }
+		if (!r) {
+			add(`${label}: role ${id} was deleted. Choose a new role.`);
+			return;
+		}
 		if (!assignable) return;
 		if (selfRole) {
 			const problem = selfRoleProblem(guild, r, me);
@@ -68,9 +80,11 @@ export async function checkSettings(guild, configs, context, env = process.env) 
 		const label = `Schedule #${entry.id} — /schedule remove`;
 		const command = context.customCommands().find(c => c.name === entry.command);
 		if (!command) add(`${label}: /${entry.command} no longer exists. Remove and recreate this entry.`);
-		channel(entry.channelId, label, [...send,
+		channel(entry.channelId, label, [
+			...send,
 			...(command?.embed ? ['EmbedLinks'] : []),
-			...((entry.reactions ?? command?.reactions)?.length ? ['AddReactions', 'ReadMessageHistory'] : [])]);
+			...((entry.reactions ?? command?.reactions)?.length ? ['AddReactions', 'ReadMessageHistory'] : [])
+		]);
 	}
 	for (const [id, panel] of Object.entries(configs.rolebuttons ?? {})) {
 		if (panel.guildId !== guild.id) continue;
@@ -84,11 +98,19 @@ export async function checkSettings(guild, configs, context, env = process.env) 
 	const tickets = configs.tickets?.guilds?.[guild.id];
 	if (tickets) {
 		permissions('Tickets — /tickets settings', me.permissions, ['ManageChannels', 'ManageRoles']);
-		channel(tickets.categoryId, 'Ticket category — /tickets settings', ['ViewChannel', 'ManageChannels', 'ManageRoles'], ChannelType.GuildCategory);
+		channel(
+			tickets.categoryId,
+			'Ticket category — /tickets settings',
+			['ViewChannel', 'ManageChannels', 'ManageRoles'],
+			ChannelType.GuildCategory
+		);
 		channel(tickets.logChannelId, 'Ticket log — /tickets settings', [...send, 'EmbedLinks', 'AttachFiles']);
 		role(tickets.staffRoleId, 'Ticket staff — /tickets settings');
 		if (!tickets.logChannelId) add('Tickets: no log channel is configured. Choose one with /tickets settings to save transcripts.');
-		if (!context.hasMessageContent) add('Ticket transcripts cannot include message text: the host needs to enable Message Content Intent in the Discord Developer Portal and restart the bot.');
+		if (!context.hasMessageContent)
+			add(
+				'Ticket transcripts cannot include message text: the host needs to enable Message Content Intent in the Discord Developer Portal and restart the bot.'
+			);
 	}
 
 	// Signal channel (SIGNAL_CHANNEL): verify visibility and optional cleanup permission if it belongs to this server.
@@ -108,7 +130,9 @@ export async function checkSettings(guild, configs, context, env = process.env) 
 	// Tracked Schichtpläne: warn if plans exist while Message Content Intent is disabled.
 	const shiftPlans = configs.shifts?.plans ?? [];
 	if (shiftPlans.length && !context.hasMessageContent) {
-		add(`Schichtpläne (${shiftPlans.length} tracked): **Message Content Intent** is off, so live edits and morning checks cannot read updated messages.`);
+		add(
+			`Schichtpläne (${shiftPlans.length} tracked): **Message Content Intent** is off, so live edits and morning checks cannot read updated messages.`
+		);
 	}
 	for (const plan of shiftPlans) {
 		if (plan.channelId && !channels.has(plan.channelId)) {
@@ -139,7 +163,9 @@ export function integrationSummary(configs, context, env = process.env) {
 
 // who the bot still asks "Wer bist du?" (no Discord ID saved; matching by display name may still work)
 export async function namesLine() {
-	const people = await knownPeople(), linked = linkedPeople(), open = people.filter(p => !linked.has(p));
+	const people = await knownPeople(),
+		linked = linkedPeople(),
+		open = people.filter(p => !linked.has(p));
 	if (!people.length) return "**Names:** ⏳ the group's names could not be loaded";
 	return `**Names:** ${people.length - open.length} of ${people.length} linked to a Discord ID${open.length ? ` · not yet: ${open.join(', ')} (right-click member › Apps › Name zuordnen)` : ' ✅'}`;
 }
@@ -150,21 +176,31 @@ export default {
 		if (!interaction.memberPermissions.has(Perm.ManageGuild))
 			return replyLong(interaction, 'You need Manage Server to check the bot settings.');
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-		const configs = {}, errors = [];
+		const configs = {},
+			errors = [];
 		for (const name of ['settings', 'schedule', 'rolebuttons', 'tickets', 'shifts']) {
-			try { configs[name] = JSON.parse(readFileSync(new URL(`../${name}.json`, import.meta.url), 'utf8')); }
-			catch (error) {
+			try {
+				configs[name] = JSON.parse(readFileSync(new URL(`../${name}.json`, import.meta.url), 'utf8'));
+			} catch (error) {
 				if (error.code !== 'ENOENT') errors.push(`⚠️ Could not read ${name}.json. Ask the host to check this file.`);
 			}
 		}
 		try {
-			const issues = [...errors, ...await checkSettings(interaction.guild, configs, context)];
-			const summary = integrationSummary(configs, context) + '\n' + await namesLine();
-			await replyLong(interaction, '**Settings check**\n' + summary + '\n\n' +
-				(issues.length ? issues.join('\n') : '✅ No problems found in the configured channels, roles and permissions.') +
-				'\n\nThis checks saved settings; it does not send test posts or change anything.');
+			const issues = [...errors, ...(await checkSettings(interaction.guild, configs, context))];
+			const summary = integrationSummary(configs, context) + '\n' + (await namesLine());
+			await replyLong(
+				interaction,
+				'**Settings check**\n' +
+					summary +
+					'\n\n' +
+					(issues.length ? issues.join('\n') : '✅ No problems found in the configured channels, roles and permissions.') +
+					'\n\nThis checks saved settings; it does not send test posts or change anything.'
+			);
 		} catch {
-			await replyLong(interaction, 'I could not check the server channels, roles or bot membership. Try again; if it persists, ask the host to check the bot connection and permissions.');
+			await replyLong(
+				interaction,
+				'I could not check the server channels, roles or bot membership. Try again; if it persists, ask the host to check the bot connection and permissions.'
+			);
 		}
 	}
 };

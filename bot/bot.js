@@ -5,10 +5,33 @@
 // are picked up automatically too.
 import './env.js'; // must stay first: loads .env before the other files read their settings
 import { watch } from 'node:fs';
-import { Client, GatewayIntentBits, Partials, Options, MessageFlags, ApplicationCommandOptionType, PermissionFlagsBits, ChannelType } from 'discord.js';
 import {
-	COMMANDS_FILE, MANAGE_COMMAND, AUTOREACT_COMMAND, readCommands, saveCommand, deleteCommand, validateName, validateCommand,
-	parseEmojis, listAutoReact, getAutoReactRules, addAutoReactRule, removeAutoReactRules, parseWords, reactionsFor, reserveNames
+	Client,
+	GatewayIntentBits,
+	Partials,
+	Options,
+	MessageFlags,
+	ApplicationCommandOptionType,
+	PermissionFlagsBits,
+	ChannelType
+} from 'discord.js';
+import {
+	COMMANDS_FILE,
+	MANAGE_COMMAND,
+	AUTOREACT_COMMAND,
+	readCommands,
+	saveCommand,
+	deleteCommand,
+	validateName,
+	validateCommand,
+	parseEmojis,
+	listAutoReact,
+	getAutoReactRules,
+	addAutoReactRule,
+	removeAutoReactRules,
+	parseWords,
+	reactionsFor,
+	reserveNames
 } from './store.js';
 import features from './features/index.js';
 import { jsonStore } from './data.js';
@@ -28,8 +51,10 @@ function loadCommands() {
 		// so one bad command can't stop the whole bot from starting.
 		const seen = new Set();
 		commands = parsed.filter(c => {
-			const problem = validateCommand(c) ?? (seen.has(c.name) ? 'duplicate name' : null)
-				?? (seen.size + features.length + 2 >= 100 ? 'Discord allows 100 slash commands total' : null);
+			const problem =
+				validateCommand(c) ??
+				(seen.has(c.name) ? 'duplicate name' : null) ??
+				(seen.size + features.length + 2 >= 100 ? 'Discord allows 100 slash commands total' : null);
 			if (problem) console.warn(`Skipping custom command "${c?.name ?? '?'}": ${problem}`);
 			else seen.add(c.name);
 			return !problem;
@@ -43,7 +68,11 @@ function loadCommands() {
 }
 
 const commandNameOption = description => ({
-	name: 'name', description, type: ApplicationCommandOptionType.String, required: true, autocomplete: true
+	name: 'name',
+	description,
+	type: ApplicationCommandOptionType.String,
+	required: true,
+	autocomplete: true
 });
 
 // The management commands are for members with Manage Server by default;
@@ -56,11 +85,29 @@ const manageDefinition = {
 	options: [
 		{ name: 'add', description: 'New command', type: ApplicationCommandOptionType.Subcommand },
 		// one form can't hold both (Discord: five fields), so `part` picks; by default the embed if there is one
-		{ name: 'edit', description: 'Edit command', type: ApplicationCommandOptionType.Subcommand, options: [commandNameOption('Command (a new name with part Embed creates one)'), {
-			name: 'part', description: 'Which part (default: the embed if it has one)', type: ApplicationCommandOptionType.String,
-			choices: [{ name: 'Embed (title, text, colour, images, footer)', value: 'embed' }, { name: 'Message, reactions, name', value: 'text' }]
-		}] },
-		{ name: 'delete', description: 'Delete command', type: ApplicationCommandOptionType.Subcommand, options: [commandNameOption('Command')] }
+		{
+			name: 'edit',
+			description: 'Edit command',
+			type: ApplicationCommandOptionType.Subcommand,
+			options: [
+				commandNameOption('Command (a new name with part Embed creates one)'),
+				{
+					name: 'part',
+					description: 'Which part (default: the embed if it has one)',
+					type: ApplicationCommandOptionType.String,
+					choices: [
+						{ name: 'Embed (title, text, colour, images, footer)', value: 'embed' },
+						{ name: 'Message, reactions, name', value: 'text' }
+					]
+				}
+			]
+		},
+		{
+			name: 'delete',
+			description: 'Delete command',
+			type: ApplicationCommandOptionType.Subcommand,
+			options: [commandNameOption('Command')]
+		}
 	]
 };
 
@@ -71,12 +118,26 @@ const autoReactDefinition = {
 	dm_permission: false,
 	options: [
 		{
-			name: 'add', description: 'Add a rule', type: ApplicationCommandOptionType.Subcommand, options: [
-				{ name: 'channel', description: 'Channel', type: ApplicationCommandOptionType.Channel, required: true, channel_types: [ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.GuildVoice] },
+			name: 'add',
+			description: 'Add a rule',
+			type: ApplicationCommandOptionType.Subcommand,
+			options: [
+				{
+					name: 'channel',
+					description: 'Channel',
+					type: ApplicationCommandOptionType.Channel,
+					required: true,
+					channel_types: [ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.GuildVoice]
+				},
 				{ name: 'emojis', description: 'Emojis', type: ApplicationCommandOptionType.String, required: true },
 				{
-					name: 'from', description: 'Whose messages', type: ApplicationCommandOptionType.String, choices: [
-						{ name: 'Only people', value: 'humans' }, { name: 'Only bots', value: 'bots' }, { name: 'Everyone', value: 'everyone' }
+					name: 'from',
+					description: 'Whose messages',
+					type: ApplicationCommandOptionType.String,
+					choices: [
+						{ name: 'Only people', value: 'humans' },
+						{ name: 'Only bots', value: 'bots' },
+						{ name: 'Everyone', value: 'everyone' }
 					]
 				},
 				{ name: 'user', description: 'Only from', type: ApplicationCommandOptionType.User },
@@ -84,7 +145,10 @@ const autoReactDefinition = {
 			]
 		},
 		{
-			name: 'remove', description: 'Remove rules', type: ApplicationCommandOptionType.Subcommand, options: [
+			name: 'remove',
+			description: 'Remove rules',
+			type: ApplicationCommandOptionType.Subcommand,
+			options: [
 				{ name: 'channel', description: 'Channel', type: ApplicationCommandOptionType.Channel, required: true },
 				{ name: 'rule', description: 'Rule (empty = all)', type: ApplicationCommandOptionType.Integer, min_value: 1, autocomplete: true }
 			]
@@ -99,21 +163,30 @@ const describeRule = rule => {
 	return `${rule.emojis.join(' ')}  ·  from ${from}  ·  ${words}`;
 };
 
-const slashDefinitions = () => [manageDefinition, autoReactDefinition, ...features.map(f => ({ dm_permission: false, ...f.data })), ...commands.map(c => ({
-	name: c.name,
-	description: c.description || c.name,
-	options: [{
-		name: 'private',
-		type: ApplicationCommandOptionType.Boolean,
-		description: 'Only for you',
-		required: false
-	}],
-	dm_permission: false
-}))];
+const slashDefinitions = () => [
+	manageDefinition,
+	autoReactDefinition,
+	...features.map(f => ({ dm_permission: false, ...f.data })),
+	...commands.map(c => ({
+		name: c.name,
+		description: c.description || c.name,
+		options: [
+			{
+				name: 'private',
+				type: ApplicationCommandOptionType.Boolean,
+				description: 'Only for you',
+				required: false
+			}
+		],
+		dm_permission: false
+	}))
+];
 
 // Discord rejects empty "value"s in modals, so only set them when there is something to prefill.
-const textInput = (custom_id, label, style, max_length, placeholder, value) =>
-	({ type: 1, components: [{ type: 4, custom_id, label, style, max_length, required: custom_id === 'name', placeholder, ...(value ? { value } : {}) }] });
+const textInput = (custom_id, label, style, max_length, placeholder, value) => ({
+	type: 1,
+	components: [{ type: 4, custom_id, label, style, max_length, required: custom_id === 'name', placeholder, ...(value ? { value } : {}) }]
+});
 
 // Pop-up with name, message and reactions, prefilled when editing.
 // The original name rides along in the custom_id so a rename knows what to replace.
@@ -136,7 +209,14 @@ const embedModal = (name, embed) => ({
 		textInput('description', 'Description', 2, 4000, 'Supports **bold**, links, mentions...', embed?.description),
 		textInput('color', 'Colour (hex)', 1, 7, '#dbad11', embed?.color && '#' + embed.color),
 		// two lines in one field (a modal holds only five): the big image, then the small one top right
-		textInput('image', 'Images: big one, 2nd line small top right', 2, 1000, 'https://... (a GIF needs its direct .gif link)\nhttps://... (optional, top right)', (embed?.image || embed?.thumbnail) && [embed.image || '', embed.thumbnail || ''].join('\n')),
+		textInput(
+			'image',
+			'Images: big one, 2nd line small top right',
+			2,
+			1000,
+			'https://... (a GIF needs its direct .gif link)\nhttps://... (optional, top right)',
+			(embed?.image || embed?.thumbnail) && [embed.image || '', embed.thumbnail || ''].join('\n')
+		),
 		textInput('footer', 'Footer', 1, 1000, 'Small text at the bottom', embed?.footer?.text)
 	]
 });
@@ -171,7 +251,8 @@ async function sendPreview(interaction, name) {
 	if (!c) return;
 	const preview = await interaction.followUp({
 		...buildMessage(c),
-		content: [c.text, c.reactions?.length && `-# Reactions: ${c.reactions.join(' ')}`].filter(Boolean).join('\n').slice(0, 2000) || undefined,
+		content:
+			[c.text, c.reactions?.length && `-# Reactions: ${c.reactions.join(' ')}`].filter(Boolean).join('\n').slice(0, 2000) || undefined,
 		allowedMentions: { parse: [] },
 		flags: MessageFlags.Ephemeral
 	});
@@ -216,9 +297,12 @@ async function handleEditorSubmit(interaction) {
 	if (original) posted.rename(original, name);
 	reloadNow();
 
-	await replyBriefly(interaction, original
-		? `Saved /${name}${original !== name ? ` (renamed from /${original})` : ''}. It updates in a few seconds. Preview:`
-		: `Created /${name}. It shows up in a few seconds. Preview:`);
+	await replyBriefly(
+		interaction,
+		original
+			? `Saved /${name}${original !== name ? ` (renamed from /${original})` : ''}. It updates in a few seconds. Preview:`
+			: `Created /${name}. It shows up in a few seconds. Preview:`
+	);
 	await sendPreview(interaction, name);
 }
 
@@ -227,29 +311,42 @@ async function handleEmbedSubmit(interaction) {
 	const existing = readCommands().find(c => c.name === name);
 	const get = id => interaction.fields.getTextInputValue(id).trim();
 	const [title, description, color, footer] = ['title', 'description', 'color', 'footer'].map(get);
-	const [image = '', thumbnail = ''] = interaction.fields.getTextInputValue('image').split('\n').map(l => l.trim());
+	const [image = '', thumbnail = ''] = interaction.fields
+		.getTextInputValue('image')
+		.split('\n')
+		.map(l => l.trim());
 
-	if (color && !/^#?[0-9a-f]{6}$/i.test(color)) return interaction.reply(ephemeral(`"${color}" isn't a colour. Use a hex code like #dbad11.`));
-	if ([image, thumbnail].some(l => l && !/^https?:\/\/\S+$/.test(l))) return interaction.reply(ephemeral('Each image has to be a link starting with https://, one per line.'));
+	if (color && !/^#?[0-9a-f]{6}$/i.test(color))
+		return interaction.reply(ephemeral(`"${color}" isn't a colour. Use a hex code like #dbad11.`));
+	if ([image, thumbnail].some(l => l && !/^https?:\/\/\S+$/.test(l)))
+		return interaction.reply(ephemeral('Each image has to be a link starting with https://, one per line.'));
 
 	// All fields empty removes the embed. Author and footer icon (only settable in commands.json) are kept.
-	const embed = [title, description, image, thumbnail, footer].some(Boolean) ? {
-		...existing?.embed,
-		title: title || undefined,
-		description: description || undefined,
-		color: color ? color.replace('#', '').toLowerCase() : undefined,
-		image: image || undefined,
-		thumbnail: thumbnail || undefined,
-		footer: footer ? { ...existing?.embed?.footer, text: footer } : undefined
-	} : null;
+	const embed = [title, description, image, thumbnail, footer].some(Boolean)
+		? {
+				...existing?.embed,
+				title: title || undefined,
+				description: description || undefined,
+				color: color ? color.replace('#', '').toLowerCase() : undefined,
+				image: image || undefined,
+				thumbnail: thumbnail || undefined,
+				footer: footer ? { ...existing?.embed?.footer, text: footer } : undefined
+			}
+		: null;
 
 	const error = saveCommand(existing ? name : null, existing ? { embed } : { name, embed });
-	if (error) return interaction.reply(ephemeral(`Couldn't save: ${error}` + (description ? `\nHere's your description:\n${asCodeBlock(description)}` : '')));
+	if (error)
+		return interaction.reply(
+			ephemeral(`Couldn't save: ${error}` + (description ? `\nHere's your description:\n${asCodeBlock(description)}` : ''))
+		);
 	reloadNow();
 
-	await replyBriefly(interaction, embed
-		? `${existing ? 'Saved the embed of' : 'Created'} /${name}. It updates in a few seconds. Preview:`
-		: `Removed the embed from /${name}. Preview:`);
+	await replyBriefly(
+		interaction,
+		embed
+			? `${existing ? 'Saved the embed of' : 'Created'} /${name}. It updates in a few seconds. Preview:`
+			: `Removed the embed from /${name}. Preview:`
+	);
 	await sendPreview(interaction, name);
 }
 
@@ -268,10 +365,14 @@ async function handleAutoReactCommand(interaction) {
 	if (sub === 'remove') {
 		const number = interaction.options.getInteger('rule');
 		const removed = removeAutoReactRules(channel.id, number);
-		if (!removed) return interaction.reply(ephemeral(number
-			? `${channel} has no rule ${number}. See \`/autoreact list\`.`
-			: `There are no auto-react rules in ${channel}.`));
-		return replyBriefly(interaction, number ? `Removed rule ${number} from ${channel}.` : `Removed all ${removed} rule${removed === 1 ? '' : 's'} from ${channel}.`);
+		if (!removed)
+			return interaction.reply(
+				ephemeral(number ? `${channel} has no rule ${number}. See \`/autoreact list\`.` : `There are no auto-react rules in ${channel}.`)
+			);
+		return replyBriefly(
+			interaction,
+			number ? `Removed rule ${number} from ${channel}.` : `Removed all ${removed} rule${removed === 1 ? '' : 's'} from ${channel}.`
+		);
 	}
 
 	const { emojis, error } = checkEmojis(interaction.options.getString('emojis'), interaction.guild);
@@ -285,11 +386,15 @@ async function handleAutoReactCommand(interaction) {
 	};
 	const number = addAutoReactRule(channel.id, rule);
 
-	const missing = channel.permissionsFor(interaction.guild.members.me)
-		?.missing([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.AddReactions, PermissionFlagsBits.ReadMessageHistory]) ?? [];
+	const missing =
+		channel
+			.permissionsFor(interaction.guild.members.me)
+			?.missing([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.AddReactions, PermissionFlagsBits.ReadMessageHistory]) ?? [];
 	const warnings = [
 		missing.length && `⚠️ The bot is missing these permissions in that channel: ${missing.join(', ')}`,
-		rule.words.length && !hasMessageContent && '⚠️ The bot can\'t read message text yet, so word filters won\'t match. Turn on **Message Content Intent** for the bot in the Discord Developer Portal, then restart the bot.'
+		rule.words.length &&
+			!hasMessageContent &&
+			"⚠️ The bot can't read message text yet, so word filters won't match. Turn on **Message Content Intent** for the bot in the Discord Developer Portal, then restart the bot."
 	].filter(Boolean);
 	const summary = `Added rule ${number} in ${channel}: ${describeRule(rule)}`;
 	// Warnings need reading, so only a clean confirmation removes itself.
@@ -317,9 +422,13 @@ function reloadNow() {
 // Sends the command list to Discord for every server, one update at a time. If another change
 // comes in meanwhile, one more round runs afterwards with the newest list, so an older list can
 // never arrive after a newer one and undo it.
-let registering = null, registerAgain = false;
+let registering = null,
+	registerAgain = false;
 function registerAll() {
-	if (registering) { registerAgain = true; return registering; }
+	if (registering) {
+		registerAgain = true;
+		return registering;
+	}
 	registering = (async () => {
 		do {
 			registerAgain = false;
@@ -359,7 +468,8 @@ function buildMessage(c) {
 	if (c.embed && c.text) message.content = c.text;
 
 	if (c.roleButtons?.length) {
-		const buttons = [...c.roleButtons], rows = [];
+		const buttons = [...c.roleButtons],
+			rows = [];
 		while (buttons.length) rows.push(buttons.splice(0, 5));
 		message.components = rows.slice(0, 5).map(row => ({
 			type: 1,
@@ -388,23 +498,36 @@ for (let attempt = 1; ; attempt++) {
 		redirect: 'error'
 	}).catch(e => e);
 	if (res instanceof Response) {
-		if (res.ok) appFlags = await res.json().then(app => app.flags ?? 0).catch(() => null);
+		if (res.ok)
+			appFlags = await res
+				.json()
+				.then(app => app.flags ?? 0)
+				.catch(() => null);
 		if (appFlags === null) console.warn(`Couldn't check the bot's intents (HTTP ${res.status}), assuming Message Content is off.`);
 		break;
 	}
-	if (attempt === 20) { console.warn(`Couldn't reach Discord (${res.message}), assuming Message Content is off.`); break; }
+	if (attempt === 20) {
+		console.warn(`Couldn't reach Discord (${res.message}), assuming Message Content is off.`);
+		break;
+	}
 	if (attempt === 1) console.warn(`Discord isn't reachable yet (${res.message}). Trying again every 15 seconds.`);
 	await new Promise(resolve => setTimeout(resolve, 15_000));
 }
 const hasMessageContent = ((appFlags ?? 0) & MESSAGE_CONTENT_FLAGS) !== 0;
 if (appFlags !== null && !hasMessageContent)
-	console.warn('Message Content Intent is off: auto-react word filters will not match. Turn it on in the Developer Portal (Bot page) to use them.');
+	console.warn(
+		'Message Content Intent is off: auto-react word filters will not match. Turn it on in the Developer Portal (Bot page) to use them.'
+	);
 
 // GuildExpressions keeps the server emoji list up to date when emojis are added or renamed.
 // Partial messages let features hear about deletions of messages sent before the bot started.
 const client = new Client({
-	intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildExpressions,
-		...(hasMessageContent ? [GatewayIntentBits.MessageContent] : [])],
+	intents: [
+		GatewayIntentBits.Guilds,
+		GatewayIntentBits.GuildMessages,
+		GatewayIntentBits.GuildExpressions,
+		...(hasMessageContent ? [GatewayIntentBits.MessageContent] : [])
+	],
 	partials: [Partials.Message],
 	// The bot reads messages through the API when it needs them, so it doesn't have to keep
 	// many in memory. Disabling unused caches and sweeping old entries keeps RAM usage minimal.
@@ -433,9 +556,16 @@ const client = new Client({
 
 // Handed to every feature handler as its second argument.
 // /post's newest copy of each command is edited when the command changes (features/posted.js)
-const posted = postedMessages(jsonStore('posted', {}), c => buildMessage(c),
-	async (channelId, messageId) => (await client.channels.fetch(channelId)).messages.fetch(messageId));
-const rememberPost = (name, message) => posted.remember(commands.find(c => c.name === name), message);
+const posted = postedMessages(
+	jsonStore('posted', {}),
+	c => buildMessage(c),
+	async (channelId, messageId) => (await client.channels.fetch(channelId)).messages.fetch(messageId)
+);
+const rememberPost = (name, message) =>
+	posted.remember(
+		commands.find(c => c.name === name),
+		message
+	);
 
 // Posts a custom command into a channel, like a member using it would, then adds reactions
 // (the given ones, or the command's own). Returns false if the command doesn't exist.
@@ -453,7 +583,11 @@ function startClock() {
 	const tick = async () => {
 		for (const f of features) {
 			if (!f.everyMinute) continue;
-			try { await f.everyMinute(featureContext); } catch (e) { console.error(`${f.data.name} (every minute) failed:`, e.message); }
+			try {
+				await f.everyMinute(featureContext);
+			} catch (e) {
+				console.error(`${f.data.name} (every minute) failed:`, e.message);
+			}
 		}
 		setTimeout(tick, 60_000 - (Date.now() % 60_000) + 1000);
 	};
@@ -462,15 +596,27 @@ function startClock() {
 
 // Logs out cleanly when pm2 or Ctrl+C stops the bot.
 function shutdown() {
-	for (const f of features) { try { f.onShutdown?.(); } catch {} }
+	for (const f of features) {
+		try {
+			f.onShutdown?.();
+		} catch {}
+	}
 	client.destroy().finally(() => process.exit(0));
 }
 
 const featureContext = {
-	client, checkEmojis, hasMessageContent, postCustomCommand, rememberPost, reloadCommands: () => reloadNow(),
+	client,
+	checkEmojis,
+	hasMessageContent,
+	postCustomCommand,
+	rememberPost,
+	reloadCommands: () => reloadNow(),
 	customCommands: () => commands,
 	// The message a custom command posts, without sending it (null if it doesn't exist).
-	customMessage: name => { const c = commands.find(c => c.name === name); return c ? buildMessage(c) : null; }
+	customMessage: name => {
+		const c = commands.find(c => c.name === name);
+		return c ? buildMessage(c) : null;
+	}
 };
 
 client.once('clientReady', async () => {
@@ -516,14 +662,19 @@ client.on('messageCreate', async message => {
 	if (!getAutoReactRules(message.channelId).length) return;
 
 	// Bot messages often put their text in embeds, so those count too.
-	const embedText = message.embeds.flatMap(e => [e.title, e.description, e.author?.name, e.footer?.text, ...e.fields.flatMap(f => [f.name, f.value])]);
+	const embedText = message.embeds.flatMap(e => [
+		e.title,
+		e.description,
+		e.author?.name,
+		e.footer?.text,
+		...e.fields.flatMap(f => [f.name, f.value])
+	]);
 	const emojis = reactionsFor(message.channelId, {
 		authorId: message.author.id,
 		isBot: message.author.bot,
 		text: [message.content, ...embedText].filter(Boolean).join('\n')
 	});
-	if (emojis.length)
-		await reactAll(message, emojis).catch(e => console.error(`Auto-react in #${message.channel.name} failed:`, e.message));
+	if (emojis.length) await reactAll(message, emojis).catch(e => console.error(`Auto-react in #${message.channel.name} failed:`, e.message));
 });
 
 client.on('interactionCreate', async interaction => {
@@ -531,18 +682,26 @@ client.on('interactionCreate', async interaction => {
 
 	if (interaction.isAutocomplete() && interaction.commandName === AUTOREACT_COMMAND) {
 		const rules = getAutoReactRules(interaction.options.get('channel')?.value);
-		return interaction.respond(rules.slice(0, 25).map((rule, i) => ({
-			name: `${i + 1}. ${describeRule(rule)}`.slice(0, 100), value: i + 1
-		}))).catch(() => {});
+		return interaction
+			.respond(
+				rules.slice(0, 25).map((rule, i) => ({
+					name: `${i + 1}. ${describeRule(rule)}`.slice(0, 100),
+					value: i + 1
+				}))
+			)
+			.catch(() => {});
 	}
 
 	if (interaction.isAutocomplete() && interaction.commandName === MANAGE_COMMAND) {
 		const typed = interaction.options.getFocused().toLowerCase();
-		return interaction.respond(commands
-			.filter(c => c.name.includes(typed))
-			.slice(0, 25)
-			.map(c => ({ name: '/' + c.name, value: c.name }))
-		).catch(() => {});
+		return interaction
+			.respond(
+				commands
+					.filter(c => c.name.includes(typed))
+					.slice(0, 25)
+					.map(c => ({ name: '/' + c.name, value: c.name }))
+			)
+			.catch(() => {});
 	}
 
 	if (interaction.isModalSubmit() && interaction.customId.startsWith('cc-modal:'))
@@ -558,24 +717,32 @@ client.on('interactionCreate', async interaction => {
 		return handleAutoReactCommand(interaction).catch(e => console.error(`/${AUTOREACT_COMMAND} failed:`, e.message));
 
 	// Built-in features: find the one this interaction belongs to and the matching handler.
-	const [feature, handler] =
-		interaction.isChatInputCommand() ? [features.find(f => f.data.name === interaction.commandName), 'execute']
-		: interaction.isContextMenuCommand() ? [features.find(f => f.data.name === interaction.commandName), 'execute']
-		: interaction.isAutocomplete() ? [features.find(f => f.data.name === interaction.commandName && f.autocomplete), 'autocomplete']
-		: interaction.isModalSubmit() ? [features.find(f => f.modalPrefix && interaction.customId.startsWith(f.modalPrefix)), 'modal']
-		: interaction.isButton() ? [features.find(f => f.buttonPrefix && interaction.customId.startsWith(f.buttonPrefix)), 'button']
-		: [];
+	const [feature, handler] = interaction.isChatInputCommand()
+		? [features.find(f => f.data.name === interaction.commandName), 'execute']
+		: interaction.isContextMenuCommand()
+			? [features.find(f => f.data.name === interaction.commandName), 'execute']
+			: interaction.isAutocomplete()
+				? [features.find(f => f.data.name === interaction.commandName && f.autocomplete), 'autocomplete']
+				: interaction.isModalSubmit()
+					? [features.find(f => f.modalPrefix && interaction.customId.startsWith(f.modalPrefix)), 'modal']
+					: interaction.isButton()
+						? [features.find(f => f.buttonPrefix && interaction.customId.startsWith(f.buttonPrefix)), 'button']
+						: [];
 	if (feature) {
 		const run = feature[handler].bind(feature);
 		if (handler === 'autocomplete') return run(interaction, featureContext).catch(() => {});
 		return run(interaction, featureContext).catch(async e => {
 			console.error(`${feature.data.name} (${handler}) failed:`, e.message);
-			const message = ephemeral(e.code === 50013
-				? "The bot doesn't have the permissions it needs for that here."
-				: `Something went wrong: ${e.message}`);
-			await (interaction.replied ? interaction.followUp(message)
-				: interaction.deferred ? interaction.editReply(message.content)
-				: interaction.reply(message)).catch(() => {});
+			const message = ephemeral(
+				e.code === 50013 ? "The bot doesn't have the permissions it needs for that here." : `Something went wrong: ${e.message}`
+			);
+			await (
+				interaction.replied
+					? interaction.followUp(message)
+					: interaction.deferred
+						? interaction.editReply(message.content)
+						: interaction.reply(message)
+			).catch(() => {});
 		});
 	}
 
@@ -592,13 +759,17 @@ client.on('interactionCreate', async interaction => {
 				const sent = await interaction.channel.send(message);
 				await replyBriefly(interaction, 'Successfully sent');
 				if (c.reactions?.length)
-					await reactAll(sent, c.reactions).catch(e => interaction.followUp(ephemeral(
-						`Sent, but couldn't add the reactions (${e.message}). The bot needs **Add Reactions** and **Read Message History** here.`)));
+					await reactAll(sent, c.reactions).catch(e =>
+						interaction.followUp(
+							ephemeral(
+								`Sent, but couldn't add the reactions (${e.message}). The bot needs **Add Reactions** and **Read Message History** here.`
+							)
+						)
+					);
 			}
 		} catch (e) {
 			console.error(`/${c.name} failed:`, e.message);
-			if (!interaction.replied)
-				await replyLong(interaction, `Failed: ${e.message}`).catch(() => {});
+			if (!interaction.replied) await replyLong(interaction, `Failed: ${e.message}`).catch(() => {});
 		}
 		return;
 	}

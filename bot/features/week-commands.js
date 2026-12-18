@@ -17,9 +17,19 @@ export const DIVIDER = '---';
 
 // enabled: the switch; backup: each command's text before the first sync; etag/lastSync/lastError: the last read;
 // plans: the site's text per date at the last read; pingChannelId: where "@Montag bearbeitet" goes (null = no ping)
-const store = jsonStore('week-commands', { enabled: false, backup: {}, etag: null, lastSync: null, lastError: null, updated: null, plans: {}, pingChannelId: null });
+const store = jsonStore('week-commands', {
+	enabled: false,
+	backup: {},
+	etag: null,
+	lastSync: null,
+	lastError: null,
+	updated: null,
+	plans: {},
+	pingChannelId: null
+});
 const state = store.data;
-let checked = 0, inFlight = null;
+let checked = 0,
+	inFlight = null;
 
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 export const weekdayOf = iso => WEEKDAYS[(new Date(iso + 'T12:00:00Z').getUTCDay() + 6) % 7];
@@ -28,7 +38,11 @@ export const weekdayOf = iso => WEEKDAYS[(new Date(iso + 'T12:00:00Z').getUTCDay
 // null when the two together don't fit Discord's 2000 characters (then the command stays as it is).
 export function mergeText(current, plan) {
 	const match = /^---[ \t]*$/m.exec(String(current ?? ''));
-	const own = match ? String(current).slice(match.index + match[0].length).trim() : '';
+	const own = match
+		? String(current)
+				.slice(match.index + match[0].length)
+				.trim()
+		: '';
 	const text = own ? `${String(plan).trim()}\n\n${DIVIDER}\n${own}` : String(plan).trim();
 	return text.length <= 2000 ? text : null;
 }
@@ -38,7 +52,8 @@ export function planUpdates(days, commands) {
 	const updates = {};
 	for (const [iso, plan] of Object.entries(days || {})) {
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || typeof plan !== 'string' || !plan.trim()) continue;
-		const name = weekdayOf(iso), command = commands.find(c => c.name === name);
+		const name = weekdayOf(iso),
+			command = commands.find(c => c.name === name);
 		if (!command) continue;
 		const next = mergeText(command.text, plan);
 		if (next !== null && next !== command.text) updates[name] = next;
@@ -49,11 +64,16 @@ export function planUpdates(days, commands) {
 const berlinDay = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date());
 
 // The shows of a day's text ("19:00 Name" lines): absences and other notes don't count as a change.
-const showLines = text => String(text ?? '').split('\n').filter(line => /^\d{1,2}:\d{2}\s/.test(line.trim())).join('\n');
+const showLines = text =>
+	String(text ?? '')
+		.split('\n')
+		.filter(line => /^\d{1,2}:\d{2}\s/.test(line.trim()))
+		.join('\n');
 
 // Today's weekday if its shows changed since the last read (a first read compares nothing); otherwise none.
 export function editedDays(previous, days, today) {
-	const before = previous?.[today], after = days?.[today];
+	const before = previous?.[today],
+		after = days?.[today];
 	return typeof before === 'string' && typeof after === 'string' && showLines(before) !== showLines(after) ? [weekdayOf(today)] : [];
 }
 
@@ -63,8 +83,9 @@ async function pingEdited(client, names) {
 	const channel = await client.channels.fetch(state.pingChannelId).catch(() => null);
 	if (!channel?.isTextBased?.()) return console.error('Weekday ping: channel not found');
 	const roles = names.map(n => channel.guild?.roles.cache.find(r => r.name.toLowerCase() === n));
-	const tags = names.map((n, i) => roles[i] ? `<@&${roles[i].id}>` : n[0].toUpperCase() + n.slice(1));
-	await channel.send({ content: `${tags.join(' ')} bearbeitet`, allowedMentions: { roles: roles.filter(Boolean).map(r => r.id) } })
+	const tags = names.map((n, i) => (roles[i] ? `<@&${roles[i].id}>` : n[0].toUpperCase() + n.slice(1)));
+	await channel
+		.send({ content: `${tags.join(' ')} bearbeitet`, allowedMentions: { roles: roles.filter(Boolean).map(r => r.id) } })
 		.catch(e => console.error('Weekday ping failed:', e.message));
 }
 
@@ -77,7 +98,10 @@ export async function syncWeek(force = false, client = null) {
 			const headers = { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'custom-commands-bot' };
 			if (state.etag && !force) headers['If-None-Match'] = state.etag;
 			const res = await fetch(FILE, { headers, signal: AbortSignal.timeout(10000) });
-			if (res.status === 304) { state.lastError = null; return { changed: [] }; }
+			if (res.status === 304) {
+				state.lastError = null;
+				return { changed: [] };
+			}
 			if (res.status === 404) throw Error('week-post.json gibt es noch nicht (der 9-Uhr-Post schreibt sie)');
 			if (!res.ok) throw Error(`GitHub HTTP ${res.status}`);
 			const body = await res.json();
@@ -102,76 +126,128 @@ export async function syncWeek(force = false, client = null) {
 		} finally {
 			store.save();
 		}
-	})().finally(() => { inFlight = null; });
+	})().finally(() => {
+		inFlight = null;
+	});
 	return inFlight;
 }
 
-const fmt = iso => iso ? new Date(iso).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' }) : '–';
+const fmt = iso =>
+	iso ? new Date(iso).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' }) : '–';
 export function statusText() {
 	const names = readCommands().map(c => c.name);
 	const present = WEEKDAYS.filter(d => names.includes(d));
 	return [
 		state.enabled ? '✅ **Tagesbefehle folgen dem Plan der Seite.**' : '⏸️ **Tagesbefehle werden von Hand gepflegt.**',
-		`Befehle: ${present.length ? present.map(d => '/' + d).join(' ') : 'keine'}${present.length < 7 ? ` (fehlend: ${WEEKDAYS.filter(d => !present.includes(d)).map(d => '/' + d).join(' ')}, werden nicht angelegt)` : ''}`,
+		`Befehle: ${present.length ? present.map(d => '/' + d).join(' ') : 'keine'}${
+			present.length < 7
+				? ` (fehlend: ${WEEKDAYS.filter(d => !present.includes(d))
+						.map(d => '/' + d)
+						.join(' ')}, werden nicht angelegt)`
+				: ''
+		}`,
 		`Zuletzt abgeglichen: ${fmt(state.lastSync)}${state.lastError ? ` · ⚠️ ${state.lastError}` : ''}`,
 		`Ping bei Änderung: ${state.pingChannelId ? `<#${state.pingChannelId}> (Rollen mit dem Namen des Tages, z. B. @Montag)` : 'aus'}`,
 		`Eigener Text: alles unter einer Zeile \`${DIVIDER}\` in einem Befehl bleibt bei jedem Abgleich erhalten.`
 	].join('\n');
 }
 
-export default [{
-	data: {
-		name: 'tagesbefehle',
-		description: '/montag … /sonntag automatisch aus dem Plan der Seite',
-		default_member_permissions: String(Perm.ManageGuild),
-		dm_permission: false,
-		options: [
-			{ name: 'an', description: 'Automatisch aktualisieren (eigener Text unter --- bleibt)', type: Opt.Subcommand },
-			{ name: 'aus', description: 'Wieder von Hand pflegen', type: Opt.Subcommand, options: [
-				{ name: 'zuruecksetzen', description: 'Den Text von vor dem ersten Abgleich wiederherstellen', type: Opt.Boolean }] },
-			{ name: 'jetzt', description: 'Sofort abgleichen', type: Opt.Subcommand },
-			{ name: 'status', description: 'Wie es gerade steht', type: Opt.Subcommand },
-			{ name: 'ping', description: 'Ändert sich der heutige Plan, kurz @Tag pingen (ohne Kanal: aus)', type: Opt.Subcommand, options: [
-				{ name: 'kanal', description: 'Wohin die Nachricht geht', type: Opt.Channel, channel_types: [ChannelType.GuildText, ChannelType.GuildAnnouncement] }] }
-		]
-	},
-	async execute(interaction) {
-		const sub = interaction.options.getSubcommand();
-		if (sub === 'status') return interaction.reply(ephemeral(statusText()));
-		if (sub === 'ping') {
-			state.pingChannelId = interaction.options.getChannel('kanal')?.id ?? null;
-			store.save();
-			return interaction.reply(ephemeral(state.pingChannelId
-				? `Geänderte Tage werden in <#${state.pingChannelId}> gepingt. Der Ping kommt nur an, wenn die Rolle erwähnbar ist oder der Bot "Alle erwähnen" darf.`
-				: 'Ping bei Änderung ist aus.'));
-		}
-		if (sub === 'aus') {
-			state.enabled = false;
-			let restored = [];
-			if (interaction.options.getBoolean('zuruecksetzen')) {
-				for (const [name, text] of Object.entries(state.backup)) if (text && !saveCommand(name, { text })) restored.push('/' + name);
-				state.backup = {};
+export default [
+	{
+		data: {
+			name: 'tagesbefehle',
+			description: '/montag … /sonntag automatisch aus dem Plan der Seite',
+			default_member_permissions: String(Perm.ManageGuild),
+			dm_permission: false,
+			options: [
+				{ name: 'an', description: 'Automatisch aktualisieren (eigener Text unter --- bleibt)', type: Opt.Subcommand },
+				{
+					name: 'aus',
+					description: 'Wieder von Hand pflegen',
+					type: Opt.Subcommand,
+					options: [{ name: 'zuruecksetzen', description: 'Den Text von vor dem ersten Abgleich wiederherstellen', type: Opt.Boolean }]
+				},
+				{ name: 'jetzt', description: 'Sofort abgleichen', type: Opt.Subcommand },
+				{ name: 'status', description: 'Wie es gerade steht', type: Opt.Subcommand },
+				{
+					name: 'ping',
+					description: 'Ändert sich der heutige Plan, kurz @Tag pingen (ohne Kanal: aus)',
+					type: Opt.Subcommand,
+					options: [
+						{
+							name: 'kanal',
+							description: 'Wohin die Nachricht geht',
+							type: Opt.Channel,
+							channel_types: [ChannelType.GuildText, ChannelType.GuildAnnouncement]
+						}
+					]
+				}
+			]
+		},
+		async execute(interaction) {
+			const sub = interaction.options.getSubcommand();
+			if (sub === 'status') return interaction.reply(ephemeral(statusText()));
+			if (sub === 'ping') {
+				state.pingChannelId = interaction.options.getChannel('kanal')?.id ?? null;
+				store.save();
+				return interaction.reply(
+					ephemeral(
+						state.pingChannelId
+							? `Geänderte Tage werden in <#${state.pingChannelId}> gepingt. Der Ping kommt nur an, wenn die Rolle erwähnbar ist oder der Bot "Alle erwähnen" darf.`
+							: 'Ping bei Änderung ist aus.'
+					)
+				);
 			}
-			store.save();
-			return interaction.reply(ephemeral('⏸️ Tagesbefehle werden wieder von Hand gepflegt.' + (restored.length ? ` Zurückgesetzt: ${restored.join(' ')}.` : '')));
+			if (sub === 'aus') {
+				state.enabled = false;
+				let restored = [];
+				if (interaction.options.getBoolean('zuruecksetzen')) {
+					for (const [name, text] of Object.entries(state.backup)) if (text && !saveCommand(name, { text })) restored.push('/' + name);
+					state.backup = {};
+				}
+				store.save();
+				return interaction.reply(
+					ephemeral('⏸️ Tagesbefehle werden wieder von Hand gepflegt.' + (restored.length ? ` Zurückgesetzt: ${restored.join(' ')}.` : ''))
+				);
+			}
+			await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+			if (sub === 'an') {
+				state.enabled = true;
+				store.save();
+			}
+			if (!state.enabled) return interaction.editReply('Erst mit `/tagesbefehle an` einschalten.');
+			const result = await syncWeek(true, interaction.client);
+			const line = result?.error
+				? `⚠️ Abgleich fehlgeschlagen: ${result.error}`
+				: result?.changed?.length
+					? `Aktualisiert: ${result.changed.map(n => '/' + n).join(' ')}.`
+					: 'Alles schon aktuell.';
+			return interaction.editReply({
+				content: `${sub === 'an' ? '✅ Eingeschaltet. ' : ''}${line}\n\n${statusText()}`,
+				allowedMentions: { parse: [] }
+			});
+		},
+		// With SIGNAL_CHANNEL set, the daily-post run says when it wrote week-post.json, so the regular check is hourly
+		init({ client }) {
+			const channelId = process.env.SIGNAL_CHANNEL?.trim();
+			if (!channelId) return;
+			EVERY_MS = 60 * 60 * 1000;
+			client.on(
+				'messageCreate',
+				signalListener({
+					channelId,
+					later: () => {},
+					now: () => {
+						if (state.enabled) {
+							checked = 0;
+							syncWeek(false, client);
+						}
+					}
+				})
+			);
+		},
+		async everyMinute({ client }) {
+			if (state.enabled) await syncWeek(false, client);
 		}
-		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-		if (sub === 'an') { state.enabled = true; store.save(); }
-		if (!state.enabled) return interaction.editReply('Erst mit `/tagesbefehle an` einschalten.');
-		const result = await syncWeek(true, interaction.client);
-		const line = result?.error ? `⚠️ Abgleich fehlgeschlagen: ${result.error}`
-			: result?.changed?.length ? `Aktualisiert: ${result.changed.map(n => '/' + n).join(' ')}.` : 'Alles schon aktuell.';
-		return interaction.editReply({ content: `${sub === 'an' ? '✅ Eingeschaltet. ' : ''}${line}\n\n${statusText()}`, allowedMentions: { parse: [] } });
-	},
-	// With SIGNAL_CHANNEL set, the daily-post run says when it wrote week-post.json, so the regular check is hourly
-	init({ client }) {
-		const channelId = process.env.SIGNAL_CHANNEL?.trim();
-		if (!channelId) return;
-		EVERY_MS = 60 * 60 * 1000;
-		client.on('messageCreate', signalListener({ channelId, later: () => {},
-			now: () => { if (state.enabled) { checked = 0; syncWeek(false, client); } } }));
-	},
-	async everyMinute({ client }) {
-		if (state.enabled) await syncWeek(false, client);
 	}
-}];
+];

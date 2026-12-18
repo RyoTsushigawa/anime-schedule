@@ -3,7 +3,6 @@ import { anilist, BLOCKED } from './game-data.mjs';
 import { showGameReward } from './game-rewards.mjs';
 import { showNextGame } from './next-game.mjs';
 
-const $ = id => document.getElementById(id);
 const storeKey = 'animeCoverQuizV2'; // V2: the shows come from the Guckplan
 let rounds = [],
   answers = [],

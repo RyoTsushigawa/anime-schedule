@@ -42,9 +42,7 @@
     }
   };
   const writeCache = data => {
-    try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data }));
-    } catch {}
+    stash.set(CACHE_KEY, JSON.stringify({ at: Date.now(), data }));
   };
   // the Hub (removed December 2026) kept its copies here; they only take space now
   try {
@@ -91,9 +89,7 @@
   };
   function markSeen() {
     if (!board.data) return;
-    try {
-      localStorage.setItem(SEEN_KEY, JSON.stringify(active(board.data).map(n => n.id)));
-    } catch {}
+    stash.set(SEEN_KEY, JSON.stringify(active(board.data).map(n => n.id)));
   }
   function badge() {
     const notes = active(board.data);

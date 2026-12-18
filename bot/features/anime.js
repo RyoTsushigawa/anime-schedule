@@ -3,8 +3,13 @@
 import { ApplicationCommandOptionType as Opt, MessageFlags, escapeMarkdown } from 'discord.js';
 import { loadStatusMetadata, metadata } from './status-sync.js';
 
-const norm = v => String(v || '').replace(/<a?:\w+:\d+>|:\w{2,32}:/g, '').normalize('NFKD').toLowerCase()
-	.replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, '');
+const norm = v =>
+	String(v || '')
+		.replace(/<a?:\w+:\d+>|:\w{2,32}:/g, '')
+		.normalize('NFKD')
+		.toLowerCase()
+		.replace(/\p{M}/gu, '')
+		.replace(/[^a-z0-9]/g, '');
 
 const catalogCache = new WeakMap();
 
@@ -20,7 +25,9 @@ export function animeCatalog(meta = metadata()) {
 		if (!/^\d+$/.test(id)) continue;
 		const entry = status[id] || {};
 		const titles = Array.isArray(entry.titles) ? entry.titles.filter(Boolean) : [];
-		const nick = (names[id] || titles.map(t => names['t:' + t.toLowerCase()]).find(Boolean) || '').replace(/<a?:\w+:\d+>|:\w{2,32}:/g, '').trim();
+		const nick = (names[id] || titles.map(t => names['t:' + t.toLowerCase()]).find(Boolean) || '')
+			.replace(/<a?:\w+:\d+>|:\w{2,32}:/g, '')
+			.trim();
 		const primary = nick || titles[1] || titles[0];
 		if (!primary) continue;
 		const aliases = [...new Set([nick, ...titles].filter(Boolean))];
@@ -52,9 +59,13 @@ export function searchAnime(query, meta = metadata()) {
 	if (!q) return list;
 	return list
 		.map(item => {
-			const exact = item.aliases.some(a => norm(a) === q) ? 3
-				: item.aliases.some(a => norm(a).startsWith(q)) ? 2
-				: item.searchKey.includes(q) ? 1 : 0;
+			const exact = item.aliases.some(a => norm(a) === q)
+				? 3
+				: item.aliases.some(a => norm(a).startsWith(q))
+					? 2
+					: item.searchKey.includes(q)
+						? 1
+						: 0;
 			return { item, score: exact };
 		})
 		.filter(x => x.score > 0)
@@ -71,9 +82,10 @@ const STATUS_LABEL = {
 };
 
 export function formatAnimeCard(item, nowSec = Math.floor(Date.now() / 1000)) {
-	const heading = item.nick && item.titles.length && norm(item.nick) !== norm(item.titles[item.titles.length - 1])
-		? `🎬 **${escapeMarkdown(item.nick)}** *(${escapeMarkdown(item.titles[item.titles.length - 1])})*`
-		: `🎬 **${escapeMarkdown(item.primary)}**`;
+	const heading =
+		item.nick && item.titles.length && norm(item.nick) !== norm(item.titles[item.titles.length - 1])
+			? `🎬 **${escapeMarkdown(item.nick)}** *(${escapeMarkdown(item.titles[item.titles.length - 1])})*`
+			: `🎬 **${escapeMarkdown(item.primary)}**`;
 	const lines = [heading];
 
 	const airing = item.entry?.airingStatus;
@@ -114,33 +126,47 @@ export function formatAnimeCard(item, nowSec = Math.floor(Date.now() / 1000)) {
 	return lines.join('\n').slice(0, 2000);
 }
 
-export default [{
-	data: {
-		name: 'anime',
-		description: 'Streaming-Links und nächste Folge eines Anime nachschlagen',
-		options: [
-			{ name: 'titel', description: 'Titel oder Gruppen-Spitzname', type: Opt.String, required: true, autocomplete: true, max_length: 100 },
-			{ name: 'public', description: 'Im Channel für alle posten (Standard: nur für dich)', type: Opt.Boolean }
-		]
-	},
-	async execute(interaction) {
-		const isPublic = interaction.options.getBoolean('public') ?? false;
-		await interaction.deferReply(isPublic ? {} : { flags: MessageFlags.Ephemeral });
-		await loadStatusMetadata();
-		const query = interaction.options.getString('titel');
-		const matches = searchAnime(query);
-		if (!matches.length) {
-			return interaction.editReply({ content: `Keinen Eintrag für „${escapeMarkdown(query)}“ gefunden.`, allowedMentions: { parse: [] } });
+export default [
+	{
+		data: {
+			name: 'anime',
+			description: 'Streaming-Links und nächste Folge eines Anime nachschlagen',
+			options: [
+				{
+					name: 'titel',
+					description: 'Titel oder Gruppen-Spitzname',
+					type: Opt.String,
+					required: true,
+					autocomplete: true,
+					max_length: 100
+				},
+				{ name: 'public', description: 'Im Channel für alle posten (Standard: nur für dich)', type: Opt.Boolean }
+			]
+		},
+		async execute(interaction) {
+			const isPublic = interaction.options.getBoolean('public') ?? false;
+			await interaction.deferReply(isPublic ? {} : { flags: MessageFlags.Ephemeral });
+			await loadStatusMetadata();
+			const query = interaction.options.getString('titel');
+			const matches = searchAnime(query);
+			if (!matches.length) {
+				return interaction.editReply({
+					content: `Keinen Eintrag für „${escapeMarkdown(query)}“ gefunden.`,
+					allowedMentions: { parse: [] }
+				});
+			}
+			await interaction.editReply({ content: formatAnimeCard(matches[0]), allowedMentions: { parse: [] } });
+		},
+		async autocomplete(interaction) {
+			await loadStatusMetadata();
+			const typed = String(interaction.options.getFocused() ?? '');
+			const matches = searchAnime(typed).slice(0, 25);
+			return interaction.respond(
+				matches.map(item => {
+					const alt = item.nick && item.titles[0] && norm(item.nick) !== norm(item.titles[0]) ? ` (${item.titles[0]})` : '';
+					return { name: `${item.primary}${alt}`.slice(0, 100), value: item.id };
+				})
+			);
 		}
-		await interaction.editReply({ content: formatAnimeCard(matches[0]), allowedMentions: { parse: [] } });
-	},
-	async autocomplete(interaction) {
-		await loadStatusMetadata();
-		const typed = String(interaction.options.getFocused() ?? '');
-		const matches = searchAnime(typed).slice(0, 25);
-		return interaction.respond(matches.map(item => {
-			const alt = item.nick && item.titles[0] && norm(item.nick) !== norm(item.titles[0]) ? ` (${item.titles[0]})` : '';
-			return { name: `${item.primary}${alt}`.slice(0, 100), value: item.id };
-		}));
 	}
-}];
+];

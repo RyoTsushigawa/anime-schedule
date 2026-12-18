@@ -39,16 +39,7 @@ let api = '',
 const BUILT_IN = { Ryo: 'tarot/star-shadow/04.jpg', Marvin: 'tarot/matcha/18.jpg' };
 
 async function request(path, body) {
-  const res = await fetch(api + path, {
-    method: body ? 'POST' : 'GET',
-    cache: 'no-store',
-    ...(!body && { signal: AbortSignal.timeout(15000) }),
-    headers: memberHeaders({ ...(body && { 'Content-Type': 'application/json', ...Identity.headers(owner) }) }),
-    ...(body && { body: JSON.stringify({ person: owner, ...body }) })
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
-  return data;
+  return helperCall(api, path, body && { person: owner, ...body }, body ? Identity.headers(owner) : {});
 }
 // a picture, at most 600 px wide, as compact WebP (supports transparency; falls back to PNG/JPEG)
 function shrink(file) {

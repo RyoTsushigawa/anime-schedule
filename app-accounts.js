@@ -9,9 +9,7 @@ try {
   );
   for (const key of Object.keys(localStorage))
     if (key.startsWith('list:') && !linked.has(key.slice(5))) {
-      try {
-        localStorage.removeItem(key);
-      } catch {}
+      stash.drop(key);
     }
 } catch {}
 
@@ -154,7 +152,7 @@ $('refreshCatchup').onclick = async () => {
     button.disabled = false;
     button.removeAttribute('aria-busy');
     button.innerHTML =
-      '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#refresh"/></svg>';
   }
 };
 async function anilistAsMe(query, variables = {}, account = auth) {
@@ -321,7 +319,7 @@ const loginDate = date =>
     ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' })
   }).format(date);
 const PERSON_ICON =
-  '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+  '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><use href="icons.svg#person"/></svg>';
 // Gegner-Scout: only in the menu while Rei's or Ryo's account is connected in this browser
 function updateScoutLink() {
   const reiNames = new Set(
@@ -452,9 +450,7 @@ function syncMiscNotifications() {
 if ($('clearMiscNotifications'))
   $('clearMiscNotifications').onclick = () => {
     if (typeof PATCH_NOTES !== 'undefined' && PATCH_NOTES[0]?.id) {
-      try {
-        localStorage.setItem('notesSeen', PATCH_NOTES[0].id);
-      } catch {}
+      stash.set('notesSeen', PATCH_NOTES[0].id);
     }
     const sig =
       typeof currentMaintenanceSig === 'function'
@@ -866,7 +862,13 @@ function behindTag(m, episode) {
   if (!auth || !$('behind').checked || !myProgress.has(m.id)) return '';
   const n = episode - 1 - myProgress.get(m.id);
   return n > 0
-    ? `<button class="behind" data-behind="${esc(m.title.english || m.title.romaji)}" title="${n === 1 ? 'Eine frühere Folge' : `${n} frühere Folgen`} noch nicht gesehen: im Catch-up zeigen">${n} behind</button>`
+    ? html`<button
+        class="behind"
+        data-behind="${m.title.english || m.title.romaji}"
+        title="${n === 1 ? 'Eine frühere Folge' : `${n} frühere Folgen`} noch nicht gesehen: im Catch-up zeigen"
+      >
+        ${n} behind
+      </button>`
     : '';
 }
 $('list').addEventListener('click', e => {

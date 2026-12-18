@@ -118,7 +118,7 @@ async function wrappedList(profile, fresh) {
       entries=[...new Map(data.MediaListCollection.lists.flatMap(l=>l.entries).map(e=>[e.media.id,e])).values()];
     }
     const snapshot={time:Date.now(),entries};
-    try { localStorage.setItem(key,JSON.stringify(snapshot)); } catch {}
+    stash.set(key,JSON.stringify(snapshot));
     return {...snapshot,stale:false};
   } catch(error) {
     if (cached) return {...cached,stale:true};

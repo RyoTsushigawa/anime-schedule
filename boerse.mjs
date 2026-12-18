@@ -38,8 +38,7 @@ let priced = { days: [], shows: {} },
 
 const currentEntry = () => seasonEntries[$('stockSeason').selectedIndex] || null;
 const seasonName = () => $('stockSeason').selectedOptions[0]?.textContent || '';
-const day = v =>
-  new Date(typeof v === 'string' ? v + 'T12:00:00' : v).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+const day = v => germanDate(new Date(typeof v === 'string' ? v + 'T12:00:00' : v));
 const taler = n => (Math.round(n * 100) / 100).toLocaleString('de-DE', { maximumFractionDigits: 2 });
 const pct = n => (n > 0 ? '+' : '') + n.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %';
 const cls = n => (n > 0 ? 'up' : n < 0 ? 'down' : '');
@@ -55,23 +54,10 @@ const seasonFromSlug = slug => {
 // only for yourself: your AniList login or your PIN goes along (identity.js)
 // V51: a read gives up after 15 seconds; a write is left alone (one that timed out may still have been saved)
 async function call(path, body, person = '') {
-  const res = await fetch(voteApi + path, {
-    method: body ? 'POST' : 'GET',
-    cache: 'no-store',
-    ...(!body && { signal: AbortSignal.timeout(15000) }),
-    headers: memberHeaders({
-      ...(person && Identity.headers(person)),
-      ...(body && { 'Content-Type': 'application/json' })
-    }),
-    ...(body && { body: JSON.stringify(body) })
-  });
-  const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && /Nicht angemeldet/.test(data.error || '')) {
+  return helperCall(voteApi, path, body, person ? Identity.headers(person) : {}, () => {
     Identity.askSignIn($('stockIdentity'), () => loadSeason());
-    throw new Error('Nicht angemeldet: oben anmelden.');
-  }
-  if (!res.ok) throw new Error(data.error || 'Fehler ' + res.status);
-  return data;
+    return 'Nicht angemeldet: oben anmelden.';
+  });
 }
 
 // a line chart as SVG (the area under it), with the dates and the low and high underneath as text
@@ -869,9 +855,7 @@ try {
   $('stockSort').value = localStorage.getItem('boerseSort') || '';
 } catch {}
 $('stockSort').onchange = () => {
-  try {
-    localStorage.setItem('boerseSort', $('stockSort').value);
-  } catch {}
+  stash.set('boerseSort', $('stockSort').value);
   draw();
 };
 $('stockMine').onclick = () => {

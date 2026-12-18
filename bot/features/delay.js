@@ -23,7 +23,8 @@ export async function send(op, { url = process.env.DELAYS_URL, key = process.env
 	if (!/^https:\/\//i.test(url)) throw new Error('DELAYS_URL in the .env must start with https://');
 	// The key itself is never sent: the request is signed with it (HMAC-SHA256 of "<time>.<body>"),
 	// and the helper takes each signature once, for 5 minutes
-	const body = JSON.stringify(op), time = String(Date.now());
+	const body = JSON.stringify(op),
+		time = String(Date.now());
 	const signature = createHmac('sha256', key).update(`${time}.${body}`).digest('hex');
 	let res;
 	try {
@@ -38,8 +39,10 @@ export async function send(op, { url = process.env.DELAYS_URL, key = process.env
 		throw new Error("the schedule's helper didn't answer. Try again in a moment");
 	}
 	const answer = await res.json().catch(() => ({}));
-	if (res.status === 403) throw new Error("the schedule's helper doesn't accept the bot's key: DELAYS_KEY in the .env must be exactly the helper's BOT_KEY");
-	if (!res.ok) throw new Error(answer.error ? `the schedule's helper says: ${answer.error}` : `the schedule's helper answered ${res.status}`);
+	if (res.status === 403)
+		throw new Error("the schedule's helper doesn't accept the bot's key: DELAYS_KEY in the .env must be exactly the helper's BOT_KEY");
+	if (!res.ok)
+		throw new Error(answer.error ? `the schedule's helper says: ${answer.error}` : `the schedule's helper answered ${res.status}`);
 	return answer;
 }
 
@@ -56,14 +59,24 @@ export async function keyProblem(options) {
 
 // The new delay for a show of today's plan ("20:00 Frieren").
 export function newDelay(day, show, minutes, reason) {
-	return { id: Math.random().toString(36).slice(2, 10).padEnd(8, '0'), day, show: `@${show.time}`, at: show.time, title: show.name, minutes, reason };
+	return {
+		id: Math.random().toString(36).slice(2, 10).padEnd(8, '0'),
+		day,
+		show: `@${show.time}`,
+		at: show.time,
+		title: show.name,
+		minutes,
+		reason
+	};
 }
 
 const PREFIX = 'delay:';
-const undoRow = id => [{
-	type: ComponentType.ActionRow,
-	components: [{ type: ComponentType.Button, custom_id: `${PREFIX}undo:${id}`, label: '↩ Rückgängig', style: ButtonStyle.Secondary }]
-}];
+const undoRow = id => [
+	{
+		type: ComponentType.ActionRow,
+		components: [{ type: ComponentType.Button, custom_id: `${PREFIX}undo:${id}`, label: '↩ Rückgängig', style: ButtonStyle.Secondary }]
+	}
+];
 
 const handlers = {
 	async add(interaction) {
@@ -82,7 +95,8 @@ const handlers = {
 				rememberedNote = '\n-# Hinweis: „merken“ funktioniert nur mit einem eigenen Grund.';
 			} else {
 				const savedReason = rememberDelayReason(customReason);
-				if (!savedReason.ok) return interaction.editReply({ content: `Nicht gespeichert: ${savedReason.error}`, allowedMentions: { parse: [] } });
+				if (!savedReason.ok)
+					return interaction.editReply({ content: `Nicht gespeichert: ${savedReason.error}`, allowedMentions: { parse: [] } });
 				reason = savedReason.reason;
 				rememberedNote = savedReason.added ? '\n-# 💾 Grund für den Zufalls-Pool gemerkt.' : '\n-# 💾 Grund war schon im Zufalls-Pool.';
 			}
@@ -103,8 +117,13 @@ const handlers = {
 	async remove(interaction) {
 		const id = interaction.options.getString('delay');
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-		const delay = allDelaysOn(todayKey()).find(d => d.id === id) ?? (await loadDelays(true), allDelaysOn(todayKey()).find(d => d.id === id));
-		if (!delay) return interaction.editReply({ content: "That delay isn't there (anymore). Pick one from the list.", allowedMentions: { parse: [] } });
+		const delay =
+			allDelaysOn(todayKey()).find(d => d.id === id) ?? (await loadDelays(true), allDelaysOn(todayKey()).find(d => d.id === id));
+		if (!delay)
+			return interaction.editReply({
+				content: "That delay isn't there (anymore). Pick one from the list.",
+				allowedMentions: { parse: [] }
+			});
 		try {
 			setFile(await send({ remove: delay.id }));
 			await editReplyBriefly(interaction, `Delay removed: ${delay.title}.`);
@@ -116,9 +135,12 @@ const handlers = {
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 		await loadDelays(true);
 		const list = allDelaysOn(todayKey());
-		if (!list.length) return interaction.editReply({ content: 'Heute sind keine Verspätungen eingetragen.', allowedMentions: { parse: [] } });
+		if (!list.length)
+			return interaction.editReply({ content: 'Heute sind keine Verspätungen eingetragen.', allowedMentions: { parse: [] } });
 		const total = list.reduce((sum, d) => sum + (d.minutes || 0), 0);
-		const lines = list.map(d => `• **+${d.minutes} Min.** ab ${d.title}${d.at ? ` (Slot ${d.at})` : ''}${d.reason ? ` · *${d.reason}*` : ''}`);
+		const lines = list.map(
+			d => `• **+${d.minutes} Min.** ab ${d.title}${d.at ? ` (Slot ${d.at})` : ''}${d.reason ? ` · *${d.reason}*` : ''}`
+		);
 		await interaction.editReply({
 			content: `⏰ **Heutige Verspätungen** (gesamt max. +${total} Min.)\n${lines.join('\n')}`,
 			allowedMentions: { parse: [] }
@@ -128,59 +150,79 @@ const handlers = {
 
 const label = d => `${d.at ? `from ${d.at} ` : ''}${d.title} +${d.minutes} · ${d.reason}`.slice(0, 100);
 
-export default [{
-	// the backup German run for the site (german-run.js, off unless GERMAN_BACKUP=on) uses this command's clock
-	everyMinute: () => germanRunTick(),
-	data: {
-		name: 'delay', description: "Today's delay on the schedule site (Verspätung)",
-		options: [
-			{
-				name: 'add', description: 'Everything from one show on comes later', type: Opt.Subcommand, options: [
-					{ name: 'from', description: 'The first show that comes later', type: Opt.String, required: true, autocomplete: true, max_length: 100 },
-					{ name: 'minutes', description: 'How many minutes later', type: Opt.Integer, required: true, min_value: 1, max_value: 600 },
-					{ name: 'reason', description: 'Why (empty = one of the group\'s saved reasons)', type: Opt.String, max_length: 80 },
-					{ name: 'merken', description: 'Save this custom reason into the random pool', type: Opt.Boolean }
-				]
-			},
-			{
-				name: 'remove', description: "Take back one of today's delays", type: Opt.Subcommand, options: [
-					{ name: 'delay', description: 'Which one', type: Opt.String, required: true, autocomplete: true, max_length: 20 }
-				]
-			},
-			{ name: 'list', description: "Show today's active delays", type: Opt.Subcommand }
-		]
-	},
-	buttonPrefix: PREFIX,
-	execute: interaction => handlers[interaction.options.getSubcommand()](interaction),
-	async button(interaction) {
-		const [, action, id] = interaction.customId.split(':');
-		if (action !== 'undo' || !id) return;
-		await interaction.deferUpdate();
-		try {
-			setFile(await send({ remove: id }));
-			await interaction.editReply({ content: '↩️ Verspätung zurückgenommen.', components: [], allowedMentions: { parse: [] } });
-		} catch (e) {
-			await interaction.editReply({ content: `Konnte nicht zurückgenommen werden: ${e.message}`, components: [], allowedMentions: { parse: [] } });
+export default [
+	{
+		// the backup German run for the site (german-run.js, off unless GERMAN_BACKUP=on) uses this command's clock
+		everyMinute: () => germanRunTick(),
+		data: {
+			name: 'delay',
+			description: "Today's delay on the schedule site (Verspätung)",
+			options: [
+				{
+					name: 'add',
+					description: 'Everything from one show on comes later',
+					type: Opt.Subcommand,
+					options: [
+						{
+							name: 'from',
+							description: 'The first show that comes later',
+							type: Opt.String,
+							required: true,
+							autocomplete: true,
+							max_length: 100
+						},
+						{ name: 'minutes', description: 'How many minutes later', type: Opt.Integer, required: true, min_value: 1, max_value: 600 },
+						{ name: 'reason', description: "Why (empty = one of the group's saved reasons)", type: Opt.String, max_length: 80 },
+						{ name: 'merken', description: 'Save this custom reason into the random pool', type: Opt.Boolean }
+					]
+				},
+				{
+					name: 'remove',
+					description: "Take back one of today's delays",
+					type: Opt.Subcommand,
+					options: [{ name: 'delay', description: 'Which one', type: Opt.String, required: true, autocomplete: true, max_length: 20 }]
+				},
+				{ name: 'list', description: "Show today's active delays", type: Opt.Subcommand }
+			]
+		},
+		buttonPrefix: PREFIX,
+		execute: interaction => handlers[interaction.options.getSubcommand()](interaction),
+		async button(interaction) {
+			const [, action, id] = interaction.customId.split(':');
+			if (action !== 'undo' || !id) return;
+			await interaction.deferUpdate();
+			try {
+				setFile(await send({ remove: id }));
+				await interaction.editReply({ content: '↩️ Verspätung zurückgenommen.', components: [], allowedMentions: { parse: [] } });
+			} catch (e) {
+				await interaction.editReply({
+					content: `Konnte nicht zurückgenommen werden: ${e.message}`,
+					components: [],
+					allowedMentions: { parse: [] }
+				});
+			}
+		},
+		// Once at start, when /delay is set up: one empty request tells the host's log whether the key works
+		init() {
+			if (!process.env.DELAYS_URL || !process.env.DELAYS_KEY) return;
+			keyProblem().then(problem =>
+				problem ? console.error(`/delay: ${problem}`) : console.log("/delay: the schedule helper accepts the bot's key")
+			);
+		},
+		async autocomplete(interaction) {
+			const typed = String(interaction.options.getFocused() ?? '').toLowerCase();
+			if (interaction.options.getSubcommand() === 'add') {
+				const shows = todaysShows().filter(s => `${s.displayTime ?? s.time} ${s.time} ${s.name}`.toLowerCase().includes(typed));
+				return interaction.respond(
+					shows.slice(0, 25).map(s => ({
+						name: `${s.displayTime ?? s.time} ${s.name}`.slice(0, 100),
+						value: s.time
+					}))
+				);
+			}
+			await loadDelays();
+			const delays = allDelaysOn(todayKey()).filter(d => label(d).toLowerCase().includes(typed));
+			return interaction.respond(delays.slice(0, 25).map(d => ({ name: label(d), value: d.id })));
 		}
-	},
-	// Once at start, when /delay is set up: one empty request tells the host's log whether the key works
-	init() {
-		if (!process.env.DELAYS_URL || !process.env.DELAYS_KEY) return;
-		keyProblem().then(problem => problem
-			? console.error(`/delay: ${problem}`)
-			: console.log('/delay: the schedule helper accepts the bot\'s key'));
-	},
-	async autocomplete(interaction) {
-		const typed = String(interaction.options.getFocused() ?? '').toLowerCase();
-		if (interaction.options.getSubcommand() === 'add') {
-			const shows = todaysShows().filter(s => `${s.displayTime ?? s.time} ${s.time} ${s.name}`.toLowerCase().includes(typed));
-			return interaction.respond(shows.slice(0, 25).map(s => ({
-				name: `${s.displayTime ?? s.time} ${s.name}`.slice(0, 100),
-				value: s.time
-			})));
-		}
-		await loadDelays();
-		const delays = allDelaysOn(todayKey()).filter(d => label(d).toLowerCase().includes(typed));
-		return interaction.respond(delays.slice(0, 25).map(d => ({ name: label(d), value: d.id })));
 	}
-}];
+];

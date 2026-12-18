@@ -16,8 +16,7 @@ async function setup() {
         .catch(() => null);
       const [settings, profiles, plan] = await Promise.all([config(), profilesPromise, planPromise, Identity.ready]);
       const api = String(settings.previewVotesUrl || '').replace(/\/$/, '');
-      if (new URL(api).origin !== 'https://anime-season-preview-votes.shigeruhagano.workers.dev')
-        throw Error('Antworten sind hier noch nicht eingerichtet.');
+      if (new URL(api).origin !== VOTES_URL) throw Error('Antworten sind hier noch nicht eingerichtet.');
       let people = [...new Set([...Object.keys(profiles), ...(plan?.people || [])])];
       people = people.flatMap(p => (p === 'MaRyo' ? ['Marvin', 'Ryo'] : [p])).sort((a, b) => a.localeCompare(b, 'de'));
       return { api, people };

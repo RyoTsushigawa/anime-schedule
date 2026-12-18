@@ -1,5 +1,4 @@
-const $ = id => document.getElementById(id),
-  marks = ['miss', 'near', 'hit'],
+const marks = ['miss', 'near', 'hit'],
   names = ['grau · nicht enthalten', 'gelb · andere Stelle', 'grün · richtige Stelle'],
   symbols = ['−', '↔', '✓'];
 let api = '',
@@ -48,12 +47,8 @@ async function authenticate() {
     }
     $('solverAuthStatus').textContent = 'Dein Zugang wird geprüft …';
     const config = await fetch('config.json', { cache: 'no-cache' }).then(r => r.json());
-    api = String(config.previewVotesUrl || 'https://anime-season-preview-votes.shigeruhagano.workers.dev').replace(
-      /\/$/,
-      ''
-    );
-    if (new URL(api).origin !== 'https://anime-season-preview-votes.shigeruhagano.workers.dev')
-      throw Error('Der private Zugang ist nicht eingerichtet.');
+    api = String(config.previewVotesUrl || VOTES_URL).replace(/\/$/, '');
+    if (new URL(api).origin !== VOTES_URL) throw Error('Der private Zugang ist nicht eingerichtet.');
     await request('/wordle-solver/access');
     $('solverAccess').hidden = true;
     $('solverApp').hidden = false;
