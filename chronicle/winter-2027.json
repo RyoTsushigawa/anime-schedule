@@ -92,6 +92,7 @@
     "start": "2026-12-27",
     "weekday": "so",
     "time": "10:00",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -112,6 +113,7 @@
     "start": "2026-12-30",
     "weekday": "mi",
     "time": "16:00",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -151,6 +153,7 @@
     "start": "2027-01-01",
     "weekday": "fr",
     "time": "14:30",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -228,6 +231,27 @@
     ]
    },
    {
+    "title": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
+    "alt": "Red Riding Hood: A Detective Story",
+    "start": "2027-01-03",
+    "weekday": "so",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Himekishi-sama no Himo",
     "alt": "The Kept Man of the Princess Knight",
     "start": "2027-01-03",
@@ -254,6 +278,7 @@
     "start": "2027-01-03",
     "weekday": "so",
     "time": "17:05",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -274,6 +299,7 @@
     "start": "2027-01-04",
     "weekday": "mo",
     "time": "13:30",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -315,6 +341,7 @@
     "start": "2027-01-04",
     "weekday": "mo",
     "time": "15:00",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -335,6 +362,7 @@
     "start": "2027-01-04",
     "weekday": "mo",
     "time": "15:30",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -354,6 +382,7 @@
     "start": "2027-01-04",
     "weekday": "mo",
     "time": "18:00",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -394,6 +423,7 @@
     "start": "2027-01-05",
     "weekday": "di",
     "time": "14:30",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -413,6 +443,7 @@
     "start": "2027-01-05",
     "weekday": "di",
     "time": "15:00",
+    "platform": "C",
     "e": [
      "Ja",
      "Default",
@@ -474,6 +505,7 @@
     "start": "2027-01-06",
     "weekday": "mi",
     "time": "14:30",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -531,6 +563,26 @@
     ]
    },
    {
+    "title": "Sekiro: No Defeat (TV)",
+    "start": "2027-01-06",
+    "weekday": "mi",
+    "time": "17:00",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "Gacha wo Mawashite Nakama wo Fuyasu: Saikyou no Bishoujo Gundan wo Tsukuriagero",
     "alt": "Gacha Girls Corps",
     "start": "2027-01-07",
@@ -557,6 +609,7 @@
     "start": "2027-01-07",
     "weekday": "do",
     "time": "13:30",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -615,6 +668,7 @@
     "start": "2027-01-07",
     "weekday": "do",
     "time": "16:00",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -655,6 +709,7 @@
     "start": "2027-01-07",
     "weekday": "do",
     "time": "16:26",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -756,6 +811,7 @@
     "start": "2027-01-08",
     "weekday": "fr",
     "time": "16:30",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -854,6 +910,7 @@
     "start": "2027-01-09",
     "weekday": "sa",
     "time": "15:00",
+    "platform": "C",
     "e": [
      "Nein",
      "Default",
@@ -954,6 +1011,7 @@
     "start": "2027-01-09",
     "weekday": "sa",
     "time": "16:55",
+    "platform": "D+",
     "e": [
      "Nein",
      "Default",
@@ -993,6 +1051,7 @@
     "start": "2027-01-09",
     "weekday": "sa",
     "time": "17:30",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -1013,6 +1072,7 @@
     "start": "2027-01-09",
     "weekday": "sa",
     "time": "18:00",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -1033,6 +1093,7 @@
     "start": "2027-01-09",
     "weekday": "sa",
     "time": "18:30",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -1072,6 +1133,7 @@
     "start": "2027-01-10",
     "weekday": "so",
     "time": "08:30",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -1170,6 +1232,7 @@
     "start": "2027-01-10",
     "weekday": "so",
     "time": "15:00",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -1190,6 +1253,7 @@
     "start": "2027-01-10",
     "weekday": "so",
     "time": "15:30",
+    "platform": "C",
     "e": [
      "Default",
      "Default",
@@ -1226,32 +1290,12 @@
     ]
    },
    {
-    "title": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
-    "alt": "Red Riding Hood: A Detective Story",
-    "start": "2027-01-11",
-    "weekday": "mo",
-    "time": "15:00",
-    "platform": "C",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Vielleicht",
-     "Vielleicht",
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
     "title": "Isekai de Cheat Skill wo Te ni Shita Ore wa, Genjitsu Sekai wo mo Musou Suru ~Level Up wa Jinsei wo Kaeta~ 2nd Season",
     "alt": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too Season 2",
     "start": "2027-01-11",
     "weekday": "mo",
     "time": "16:30",
+    "platform": "C",
     "e": [
      "Nein",
      "Default",
@@ -1345,23 +1389,6 @@
      "Default",
      "Default",
      "Ja",
-     "Default"
-    ]
-   },
-   {
-    "title": "Sekiro: No Defeat (TV)",
-    "platform": "C",
-    "e": [
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Vielleicht",
-     "Nein",
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
      "Default"
     ]
    },
