@@ -28,6 +28,39 @@ import shiftPlan from './shift-plan.js';
 import settings from './settings.js';
 import weekCommands from './week-commands.js';
 import copyPost from './copy-post.js';
+import week from './week.js';
+import { ApplicationCommandType, ApplicationCommandOptionType as Opt, MessageFlags } from 'discord.js';
+import { replyLong } from '../reply.js';
+
+// B14 /hilfe: every command of this server (the built-in ones and your own) with its one-line description, only for you
+export function formatHelp(commands) {
+	const lines = [];
+	for (const c of commands) {
+		if (c.type === ApplicationCommandType.User || c.type === ApplicationCommandType.Message) {
+			lines.push(`**${c.name}** (Rechtsklick › Apps)`);
+			continue;
+		}
+		const subs = (c.options ?? []).flatMap(o =>
+			o.type === Opt.SubcommandGroup
+				? (o.options ?? []).map(s => [`${o.name} ${s.name}`, s.description])
+				: o.type === Opt.Subcommand
+					? [[o.name, o.description]]
+					: []
+		);
+		if (subs.length) lines.push(...subs.map(([name, d]) => `\`/${c.name} ${name}\` ${d}`));
+		else lines.push(`\`/${c.name}\` ${c.description}`);
+	}
+	return ['**Befehle**', ...lines.sort((a, b) => a.localeCompare(b, 'de'))].join('\n');
+}
+
+const help = {
+	data: { name: 'hilfe', description: 'Alle Befehle kurz erklärt (nur für dich)' },
+	async execute(interaction) {
+		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+		const commands = await interaction.guild.commands.fetch();
+		await replyLong(interaction, formatHelp([...commands.values()]));
+	}
+};
 
 export default [
 	...info,
@@ -46,5 +79,7 @@ export default [
 	...shiftPlan,
 	...settings,
 	...weekCommands,
-	...copyPost
+	...copyPost,
+	...week,
+	help
 ];

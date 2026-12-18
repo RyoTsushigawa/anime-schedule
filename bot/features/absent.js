@@ -10,6 +10,7 @@ import { parseDay, todayKey } from './status.js';
 import { parseTime } from './schedule.js';
 import { formatTrackedPlans } from './shift-plan.js';
 import { fetchSite, jsonStore } from '../data.js';
+import { absentEntriesFor } from './today.js';
 
 const MAX_DAYS = 92;
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
@@ -238,7 +239,39 @@ export async function markBack(person, days) {
 	);
 }
 
+// B21: a month at a glance: a calendar with * on the days someone is away, then who on which day
+const MONTH = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+export function formatMonth(year, month, absentFor) {
+	const first = new Date(Date.UTC(year, month - 1, 1));
+	const length = new Date(Date.UTC(year, month, 0)).getUTCDate();
+	const key = d => `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+	const cells = Array((first.getUTCDay() + 6) % 7).fill('   ');
+	const list = [];
+	for (let d = 1; d <= length; d++) {
+		const away = absentFor(key(d));
+		cells.push(String(d).padStart(2) + (away.length ? '*' : ' '));
+		if (away.length) list.push(`**${SHORT_DAYS[(cells.length - 1) % 7]} ${d}.** ${away.map(e => e.text).join(', ')}`);
+	}
+	const rows = [];
+	for (let i = 0; i < cells.length; i += 7)
+		rows.push(
+			cells
+				.slice(i, i + 7)
+				.join(' ')
+				.trimEnd()
+		);
+	const grid = ['Mo  Di  Mi  Do  Fr  Sa  So', ...rows].join('\n');
+	return `**${MONTH.format(first)}**\n\`\`\`\n${grid}\n\`\`\`\n${list.length ? list.join('\n') : 'Niemand ist eingetragen.'}`;
+}
+
 const handlers = {
+	async kalender(interaction) {
+		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+		await loadDelays();
+		const [year, current] = todayKey().split('-').map(Number);
+		const month = interaction.options.getInteger('monat') ?? current;
+		await replyLong(interaction, formatMonth(month < current ? year + 1 : year, month, absentEntriesFor));
+	},
 	async add(interaction) {
 		const days = readDays(interaction);
 		if (typeof days === 'string') return interaction.reply(ephemeral(days));
@@ -367,6 +400,12 @@ export default [
 					options: [personOption, ...dayOptions]
 				},
 				{ name: 'list', description: 'Who is away when', type: Opt.Subcommand },
+				{
+					name: 'kalender',
+					description: 'Monatsübersicht: wer wann weg ist (nur für dich)',
+					type: Opt.Subcommand,
+					options: [{ name: 'monat', description: 'Monat 1-12 (Standard: dieser)', type: Opt.Integer, min_value: 1, max_value: 12 }]
+				},
 				{ name: 'schichtplan', description: 'Verfolgte Schichtpläne anzeigen oder neu einlesen', type: Opt.Subcommand }
 			]
 		},

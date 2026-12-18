@@ -122,7 +122,7 @@ const nowFmt = new Intl.DateTimeFormat('en-US', {
 });
 
 // Now in TIMEZONE: { key: "YYYY-MM-DD", weekday, minutes }
-function now() {
+export function now() {
 	const p = Object.fromEntries(nowFmt.formatToParts(new Date()).map(x => [x.type, x.value]));
 	return {
 		key: `${p.year}-${p.month}-${p.day}`,

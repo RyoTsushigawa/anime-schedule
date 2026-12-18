@@ -15,7 +15,8 @@ const labelDate = key =>
 
 const weekdayIndex = key => (new Date(key + 'T12:00:00Z').getUTCDay() + 6) % 7; // 0 = Monday
 
-export function absentTextFor(key, parsedDaily) {
+// Who is away on a day: one-off entries first, then recurring rules; [{ person, text }]
+export function absentEntriesFor(key) {
 	const entries = [];
 	const seen = new Set();
 	for (const x of allAbsent().filter(e => e.day === key)) {
@@ -23,7 +24,7 @@ export function absentTextFor(key, parsedDaily) {
 		const detail = [base, x.reason].filter(Boolean).join(', ');
 		for (const p of x.people || []) {
 			seen.add(p);
-			entries.push(detail ? `${p} (${detail})` : p);
+			entries.push({ person: p, text: detail ? `${p} (${detail})` : p });
 		}
 	}
 	const wd = weekdayIndex(key);
@@ -35,9 +36,14 @@ export function absentTextFor(key, parsedDaily) {
 		if (seen.has(r.person)) continue;
 		seen.add(r.person);
 		const cond = r.maybe ? 'spontan da' : r.from ? `ab ${r.from}` : r.until ? `bis ${r.until}` : '';
-		entries.push(cond ? `${r.person} (${cond})` : r.person);
+		entries.push({ person: r.person, text: cond ? `${r.person} (${cond})` : r.person });
 	}
-	if (entries.length) return entries.join(', ');
+	return entries;
+}
+
+export function absentTextFor(key, parsedDaily) {
+	const entries = absentEntriesFor(key);
+	if (entries.length) return entries.map(e => e.text).join(', ');
 	return parsedDaily?.absent || '';
 }
 

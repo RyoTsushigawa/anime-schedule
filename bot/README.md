@@ -18,6 +18,8 @@ open ports.
 | `/post` | Posts several custom commands at once, e.g. `montag dienstag`; the newest post of each follows later edits of the command | Everyone |
 | `/wheel spin / edit / list / editors` | A wheel that picks something at random with **🔄 Nochmal drehen** and **🗑️ Gewinner entfernen** buttons. One group wheel per server (admins and chosen editors edit it), plus a personal wheel for everyone | Everyone; editing the group wheel: admins and editors |
 | `/status on / off / edit / reset / show` | The bot's status shows today's next show, using today's `daily-post.json` (with weekday commands + site skips/recaps/delays as fallback before 09:00). A manual day edit takes priority | Manage Server |
+| `/woche [person]` | This week's plan from the site's `week-post.json`, one block per day with who is away; with a person only that person's absences. Only for you | Everyone |
+| `/hilfe` | Every command of the server with its one-line description. Only for you | Everyone |
 | `/heute [public]` | On-demand view of today's live schedule, active delays, absences and skipped shows (private by default) | Everyone |
 | `/tagesbefehle an · aus · jetzt · status · ping` | `/montag` … `/sonntag` follow the site's plan by themselves (opt-in, off by default): the morning job writes `week-post.json`, the bot checks it every 10 minutes and replaces each existing weekday command's plan part. Your own text below a line `---` in a command stays. `aus zuruecksetzen:true` puts back the text from before the first sync. `ping kanal:#…` posts a short "@Montag bearbeitet" there when today's shows change (`ping` without a channel: off). | Manage Server |
 | `/anime <titel> [public]` | Quick lookup of German streaming links, group nickname and next episode time (`streams-de.json` + `nicknames.json`) | Everyone |
@@ -153,6 +155,7 @@ The bot only makes outgoing HTTPS connections (port 443) and needs no open ports
 | `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` | automatic updates (release downloads redirect there) |
 | `registry.npmjs.org` | installing packages during an update |
 | `schedule-delays.shigeruhagano.workers.dev` | `/delay` and `/abwesend` (`DELAYS_URL`) |
+| `anime-season-preview-votes.shigeruhagano.workers.dev` | the 09:10 morning check (`/health`, once a day) |
 | `www.livechart.me`, `docs.google.com`, `sheets.googleapis.com`, `graphql.anilist.co`, `www.youtube.com` | only with `GERMAN_BACKUP=on`: the backup German stream run (v8.13) |
 
 Discord and GitHub use changing addresses behind content delivery networks, so rules by IP address
@@ -376,6 +379,12 @@ A complete update like v7 (install it with `bash update.sh bot-update.zip`, noth
 - The site's own daily Schichtplan job on GitHub is gone; the bot is the one place that reads work plans. It reads them with the site job's newer text reader (a day listed without its own time takes the next time in the sentence).
 - Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
 - v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
+
+## v8.14: /woche, /hilfe, /abwesend kalender, morning check
+
+- `/woche [person]` and `/hilfe` (see the table). `/abwesend kalender [monat]` shows a month as a small calendar with `*` on the days someone is away, then who on which day.
+- Morning check: at 09:10 (Berlin) the bot looks once whether today's Daily Post went out (`daily-post.json` carries today's date) and whether the votes helper's `/health` answers fine. Only if not, it writes "Morgen-Check" to the restart notice channel (`/settings restart-notice`). It only reads; the Daily Post is not changed. One request to the helper a day.
+- A custom command named like a built-in one (`woche`, `hilfe`) is left out of Discord's list instead of making the whole list fail; rename it with `/customcommand`.
 
 ## v8.13: backup for the site's German stream run (opt-in)
 
