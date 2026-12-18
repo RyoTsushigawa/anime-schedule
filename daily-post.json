@@ -1,25 +1,49 @@
 {
- "date": "2026-12-17",
- "id": "1583031013263544462",
+ "date": "2026-12-18",
+ "id": "1583393397471973498",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454380063260714>\n\nHeute stehen an:\n\n20:30 The Ramparts of Ice Season 2\n21:00 FX Fighter Kurumi-chan (Finale)\n22:00 Reincarnated as a Sword Season 2 (Finale)\n\nPasst?\n\nAbwesend: Rei (Mitgliederversammlung Handball), Terra (da ab 20:00)\n\nFällt aus:\nMagical Girl Raising Project: Restart – Skip",
+ "text": "<@&1093454416016842833>\n\nHeute stehen an:\n\n19:00 Certain Dark Side's Item\n19:30 Sasaki & Peeps\n20:00 Exciled Heavy Goat Hands\n20:30 Firefly Wedding\n21:00 Apotheke (Finale)\n21:30 Tougen Anki (Finale)\n22:00 Welsh & Shedar\n22:30 Excuse my little Bro (Finale)\n\nPasst?\n\n🗳️ **Season Preview Winter 2027** startet in 14 Tagen · noch offen: MaRyo (45), Marius (66), Belly (66), Maria (69), Quecks (66), Ceddl (66), Matthias (61), Sophie (66)\n<https://ryotsushigawa.github.io/anime-schedule/season-preview.html>",
  "shows": [
+  {
+   "time": "19:00",
+   "planned": "19:00",
+   "name": "Certain Dark Side's Item"
+  },
+  {
+   "time": "19:30",
+   "planned": "19:30",
+   "name": "Sasaki & Peeps"
+  },
+  {
+   "time": "20:00",
+   "planned": "20:00",
+   "name": "Exciled Heavy Goat Hands"
+  },
   {
    "time": "20:30",
    "planned": "20:30",
-   "name": "The Ramparts of Ice Season 2"
+   "name": "Firefly Wedding"
   },
   {
    "time": "21:00",
    "planned": "21:00",
-   "name": "FX Fighter Kurumi-chan"
+   "name": "Apotheke"
+  },
+  {
+   "time": "21:30",
+   "planned": "21:30",
+   "name": "Tougen Anki"
   },
   {
    "time": "22:00",
    "planned": "22:00",
-   "name": "Reincarnated as a Sword Season 2"
+   "name": "Welsh & Shedar"
+  },
+  {
+   "time": "22:30",
+   "planned": "22:30",
+   "name": "Excuse my little Bro"
   }
- ],
- "edited": "2026-12-17T18:47:44.679Z"
+ ]
 }
