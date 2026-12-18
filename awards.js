@@ -5,59 +5,6 @@
 // presses "Auflösen"; then everyone sees the winners and voting closes. Without it, the ballot stays in this
 // browser and can be copied for Discord. Each person's picks are also kept locally as a draft.
 
-// Categories like the Crunchyroll Anime Awards, in groups. The kind decides what can be picked: a show from
-// the Guckplan (genre or new/sequel filters when AniList knows the show), a character of the season's shows
-// ("Name (Anime)"), a couple of two characters, an opening or ending (AnimeThemes; the show itself while its
-// songs aren't known), or a Ceddl candidate collected over the season.
-const AWARD_GROUPS = [
-  [
-    'Hauptpreise',
-    [
-      ['best', 'Anime der Season'],
-      ['new', 'Beste neue Serie', 'new'],
-      ['sequel', 'Beste Fortsetzung', 'sequel'],
-      ['surprise', 'Größte Überraschung', 'start'],
-      ['finale', 'Bestes Finale', 'end']
-    ]
-  ],
-  [
-    'Genres',
-    [
-      ['action', 'Bester Action-Anime', 'genre:Action'],
-      ['comedy', 'Beste Comedy', 'genre:Comedy'],
-      ['romance', 'Beste Romanze', 'genre:Romance'],
-      ['drama', 'Bestes Drama', 'genre:Drama'],
-      ['fantasy', 'Bestes Fantasy / Isekai', 'genre:Fantasy'],
-      ['sliceoflife', 'Bestes Slice of Life', 'genre:Slice of Life']
-    ]
-  ],
-  [
-    'Figuren',
-    [
-      ['protagonist', 'Beste Hauptfigur', 'char:MAIN'],
-      ['supporting', 'Beste Nebenfigur', 'char:SUPPORTING'],
-      ['villain', 'Bester Bösewicht', 'char'],
-      ['couple', 'Bestes Paar', 'couple'],
-      ['waifu', 'Best Waifu', 'char:Female']
-    ]
-  ],
-  [
-    'Handwerk',
-    [
-      ['animation', 'Beste Animation'],
-      ['soundtrack', 'Bester Soundtrack'],
-      ['design', 'Bestes Charakterdesign'],
-      ['fight', 'Beste Kampfszene'],
-      ['opening', 'Bestes Opening', 'theme:OP'],
-      ['ending', 'Bestes Ending', 'theme:ED']
-    ]
-  ],
-  ['Ceddl of the Year', [['ceddl', 'Ceddl of the Year', 'ceddl']]]
-];
-// Eurovision style: three places per category
-const POINTS = [12, 10, 8];
-const CUSTOM_KIND_LABEL = { show: 'Anime', char: 'Figur', free: 'Freitext' };
-
 const seasonSelect = $('awardsSeason');
 const personSelect = $('awardsPerson');
 const ballotElement = $('awardsBallot');
@@ -69,9 +16,6 @@ let ballot = {};
 let skipped = new Set(); // U59: categories this voter leaves out on purpose (kept in the draft as _skipped)
 let seasonRequest = 0;
 let people = [];
-// A Guckplan column shared by two people still gives each of them a ballot of their own
-const BALLOT_PEOPLE = { MaRyo: ['Marvin', 'Ryo'] };
-const voters = names => names.flatMap(name => BALLOT_PEOPLE[name] || [name]);
 let voteApi = '';
 // only for yourself: your AniList login or your PIN goes with the ballot (identity.js)
 const ID = typeof Identity === 'undefined' ? null : Identity;
@@ -90,35 +34,15 @@ function ballotKey() {
   return 'seasonal-awards:' + JSON.stringify([SHEET_ID, seasonSelect.value, personSelect.value]);
 }
 const seasonName = () => seasonSelect.selectedOptions[0]?.textContent || '';
-const isYearly = (name = seasonName()) => /^Jahr 20\d{2}$/.test(name);
+const isYearly = (name = seasonName()) => yearlySeason(name);
 const revealed = () => !!shared?.revealed;
-const picksOf = value => (Array.isArray(value) ? value : value ? [value] : []).map(v => String(v || ''));
 
-function categoriesFor(custom = customCategories, name = seasonName()) {
-  const yearly = isYearly(name);
-  const base = AWARD_GROUPS.map(([group, list]) => [
-    group,
-    list.map(([id, label, kind]) => [id, id === 'best' && yearly ? 'Anime des Jahres' : label, kind])
-  ]);
-  if (custom?.length)
-    base.push([
-      'Eigene Kategorien',
-      custom.map(c => [c.id, c.name || c.label, c.kind === 'show' ? undefined : c.kind])
-    ]);
-  return base;
-}
+const categoriesFor = (custom = customCategories, name = seasonName()) => awardCategories(custom, isYearly(name));
 const allGroups = () => categoriesFor(customCategories);
 const allCategories = (custom = customCategories, name = seasonName()) =>
   categoriesFor(custom, name).flatMap(([, list]) => list);
 // the show after "Auflösen": the big ones last
-function revealOrder() {
-  const cats = allCategories();
-  return [
-    ...cats.filter(([id]) => id !== 'best' && id !== 'ceddl'),
-    ...cats.filter(([id]) => id === 'ceddl'),
-    ...cats.filter(([id]) => id === 'best')
-  ];
-}
+const revealOrder = () => revealOrderOf(allCategories());
 
 // what a category offers
 const charLabel = (c, title) => `${c.name} (${title})`;
@@ -188,33 +112,8 @@ function ballotSummary() {
   });
 }
 
-// Points per category: 12 / 10 / 8 by place; ties go to more 12s, then more 10s (as at the Eurovision)
-function awardsResults(ballots, cats = allCategories()) {
-  return cats.map(([id, label]) => {
-    const score = new Map();
-    for (const b of ballots || [])
-      picksOf(b.picks?.[id]).forEach((title, i) => {
-        if (!title || i >= POINTS.length) return;
-        const s = score.get(title) || { points: 0, places: [0, 0, 0] };
-        s.points += POINTS[i];
-        s.places[i]++;
-        score.set(title, s);
-      });
-    const ranked = [...score]
-      .sort(
-        (a, b) =>
-          b[1].points - a[1].points ||
-          b[1].places[0] - a[1].places[0] ||
-          b[1].places[1] - a[1].places[1] ||
-          a[0].localeCompare(b[0], 'de')
-      )
-      .map(([title, s]) => [title, s.points]);
-    return { id, label, ranked, top: ranked[0]?.[1] || 0 };
-  });
-}
-const winnersOf = r => (r.ranked.length ? [r.ranked[0][0]] : []);
 function resultsText() {
-  const lines = awardsResults(shared?.ballots)
+  const lines = awardsResults(shared?.ballots, allCategories())
     .filter(r => r.ranked.length)
     .map(r => '**' + r.label + ':** ' + winnersOf(r).join(' / ') + ' (' + r.top + ' Punkte)');
   return [(isYearly() ? '🏆 Jahres-Awards · ' : '🏆 Seasonal Anime Awards · ') + seasonName(), ...lines].join('\n');
@@ -1248,19 +1147,6 @@ async function loadShared() {
   }
 }
 // "Abstimmen bis Do., 31. Dez." (the last day before the next season), or that it is closed
-function deadlineText(state) {
-  const at = Date.parse(state?.closesAt || '');
-  if (!at) return '';
-  const day = new Intl.DateTimeFormat('de-DE', {
-    timeZone: 'Europe/Berlin',
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short'
-  });
-  return state.closed
-    ? 'Abstimmung geschlossen seit ' + day.format(at) + ' · Auflösen geht weiter'
-    : 'Abstimmen bis ' + day.format(at - 1);
-}
 const chip = (text, cls) => {
   const s = document.createElement('span');
   s.className = 'awards-chip' + (cls ? ' ' + cls : '');
@@ -1333,18 +1219,6 @@ function drawShared() {
 // After "Auflösen": the show, Eurovision style. One category at a time, voter by voter: 8, 10, then
 // „… und unsere 12 Punkte gehen an …“, with the scoreboard sorting itself. Below, every result at once.
 let show = null;
-function seededOrder(names, seed) {
-  let h = 2166136261;
-  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  return names
-    .map(n => {
-      let x = h;
-      for (const c of n) x = Math.imul(x ^ c.charCodeAt(0), 16777619);
-      return [x >>> 0, n];
-    })
-    .sort((a, b) => a[0] - b[0])
-    .map(([, n]) => n);
-}
 function showSteps(id) {
   const ballots = shared?.ballots || [];
   const order = seededOrder(
@@ -1646,7 +1520,7 @@ personSelect.onchange = () => {
 copyButton.onclick = async () => {
   // after "Auflösen": the result as a picture; if the browser can't copy images, the text as before
   if (revealed()) {
-    const rows = awardsResults(shared?.ballots)
+    const rows = awardsResults(shared?.ballots, allCategories())
       .filter(r => r.ranked.length)
       .map(r => {
         const winner = winnersOf(r).join(' / ');
