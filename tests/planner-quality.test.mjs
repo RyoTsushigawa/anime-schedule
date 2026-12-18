@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { JSDOM } from 'jsdom';
 
-const source = readFileSync(new URL('../planner.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../planner-core.js', import.meta.url), 'utf8') + readFileSync(new URL('../planner.js', import.meta.url), 'utf8');
 const section = (from, to) => source.slice(source.indexOf('function ' + from + '('), source.indexOf('function ' + to + '(')).replace(/async $/, '');
 
 function publishedMetadata(anilist, setTimer = setTimeout) {

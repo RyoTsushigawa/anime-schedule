@@ -5,6 +5,7 @@ season-preview.js
 scout.mjs
 season-club.js
 planner.js
+planner-core.js
 sw.js
 tierlist.js
 games.js
