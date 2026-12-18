@@ -52,6 +52,14 @@
      "title": "TVアニメ『悠久の愚者アズリーの、賢者のすゝめ』メインPV｜2027年1月9日(土)からTOKYO MX、BS朝日、AT-Xほかにて放送開始！",
      "seconds": 106
     },
+    "akazukin, tabi no tochuu de shitai to deau.": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "dRYjeN1IDcA",
+     "title": "TVアニメ「赤ずきん、旅の途中で死体と出会う。」PV第1弾｜2027年1月TOKYO MX、ＢＳ日テレ、読売テレビにて放送開始！",
+     "seconds": 74
+    },
     "himekishi-sama no himo": {
      "auto": true,
      "type": "full_trailer",
@@ -157,6 +165,14 @@
      "youtubeId": "AcUK2UCwxrk",
      "title": "TVアニメ『死して生きるSSS級ハンター』本PV｜2027年1月6日放送開始",
      "seconds": 68
+    },
+    "sekiro: no defeat (tv)": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "IanqpvZsp_s",
+     "title": "Sekiro: No Defeat | Official Trailer 2 | Crunchyroll",
+     "seconds": 110
     },
     "gacha wo mawashite nakama wo fuyasu: saikyou no bishoujo gundan wo tsukuriagero": {
      "auto": true,
@@ -392,14 +408,6 @@
     "futsutsuka na akujo dewa gozaimasu ga ~suuguu chouso torikae den~ cour 2": {
      "sequelStatus": "sequel"
     },
-    "akazukin, tabi no tochuu de shitai to deau.": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "dRYjeN1IDcA",
-     "title": "TVアニメ「赤ずきん、旅の途中で死体と出会う。」PV第1弾｜2027年1月TOKYO MX、ＢＳ日テレ、読売テレビにて放送開始！",
-     "seconds": 74
-    },
     "isekai de cheat skill wo te ni shita ore wa, genjitsu sekai wo mo musou suru ~level up wa jinsei wo kaeta~ 2nd season": {
      "sequelStatus": "sequel"
     },
@@ -419,14 +427,6 @@
     },
     "sakamoto days season 2": {
      "sequelStatus": "sequel"
-    },
-    "sekiro: no defeat (tv)": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "IanqpvZsp_s",
-     "title": "Sekiro: No Defeat | Official Trailer 2 | Crunchyroll",
-     "seconds": 110
     },
     "everyday host (sequel)": {
      "sequelStatus": "sequel"

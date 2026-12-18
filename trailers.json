@@ -108,6 +108,20 @@
      "via": "anilist"
     },
     {
+     "romaji": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
+     "english": "Red Riding Hood: A Detective Story",
+     "anilist": 214969,
+     "skip": null,
+     "video": "dRYjeN1IDcA",
+     "videoTitle": "TVアニメ「赤ずきん、旅の途中で死体と出会う。」PV第1弾｜2027年1月TOKYO MX、ＢＳ日テレ、読売テレビにて放送開始！",
+     "channel": "ぽにきゃん-Anime PONY CANYON",
+     "via": "anilist",
+     "subsCheck": true,
+     "caption": true,
+     "searched": "2026-11-12T17:38:58.887Z",
+     "seconds": 74
+    },
+    {
      "romaji": "Himekishi-sama no Himo",
      "english": "The Kept Man of the Princess Knight",
      "anilist": 186741,
@@ -306,6 +320,18 @@
      "via": "anilist",
      "searched": "2026-12-16T14:47:43.937Z",
      "seconds": 68
+    },
+    {
+     "romaji": "Sekiro: No Defeat (TV)",
+     "english": "Sekiro: No Defeat (TV)",
+     "anilist": null,
+     "skip": null,
+     "video": "IanqpvZsp_s",
+     "videoTitle": "Sekiro: No Defeat | Official Trailer 2 | Crunchyroll",
+     "channel": "Crunchyroll",
+     "subs": [],
+     "searched": "2026-11-11T13:40:23.491Z",
+     "seconds": 110
     },
     {
      "romaji": "Gacha wo Mawashite Nakama wo Fuyasu: Saikyou no Bishoujo Gundan wo Tsukuriagero",
@@ -750,20 +776,6 @@
      "searched": "2026-11-11T13:38:14.639Z"
     },
     {
-     "romaji": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
-     "english": "Red Riding Hood: A Detective Story",
-     "anilist": 214969,
-     "skip": null,
-     "video": "dRYjeN1IDcA",
-     "videoTitle": "TVアニメ「赤ずきん、旅の途中で死体と出会う。」PV第1弾｜2027年1月TOKYO MX、ＢＳ日テレ、読売テレビにて放送開始！",
-     "channel": "ぽにきゃん-Anime PONY CANYON",
-     "via": "anilist",
-     "subsCheck": true,
-     "caption": true,
-     "searched": "2026-11-12T17:38:58.887Z",
-     "seconds": 74
-    },
-    {
      "romaji": "Isekai de Cheat Skill wo Te ni Shita Ore wa, Genjitsu Sekai wo mo Musou Suru ~Level Up wa Jinsei wo Kaeta~ 2nd Season",
      "english": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too Season 2",
      "anilist": 209980,
@@ -810,18 +822,6 @@
      "searched": "2026-11-11T13:38:12.129Z"
     },
     {
-     "romaji": "Sekiro: No Defeat (TV)",
-     "english": "Sekiro: No Defeat (TV)",
-     "anilist": null,
-     "skip": null,
-     "video": "IanqpvZsp_s",
-     "videoTitle": "Sekiro: No Defeat | Official Trailer 2 | Crunchyroll",
-     "channel": "Crunchyroll",
-     "subs": [],
-     "searched": "2026-11-11T13:40:23.491Z",
-     "seconds": 110
-    },
-    {
      "romaji": "Everyday Host (Sequel)",
      "english": "Everyday HOST CLUB (Sequel)",
      "anilist": null,
@@ -846,8 +846,8 @@
    ],
    "playlist": "PLMKUhokF0XN8",
    "url": "https://www.youtube.com/playlist?list=PLMKUhokF0XN8",
-   "synced": "2026-12-16T14:48:54.489Z"
+   "synced": "2026-12-18T15:51:50.251Z"
   }
  },
- "updated": "2026-12-16T14:48:54.575Z"
+ "updated": "2026-12-18T15:51:50.343Z"
 }
