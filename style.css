@@ -222,6 +222,26 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 .person-pills a[aria-current=page] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card)); font-weight: 600; }
 /* W15: a part that couldn't load (with the shared retry) shows as one centred block: line, then button */
 .status-box:has(> .retry-soon) { display: grid; justify-items: center; gap: 8px; padding: 16px 14px; text-align: center; }
+/* Ladeplatzhalter (showLoading, common.js): grey shapes of what comes, breathing like the Plan's; the words only for screen readers */
+@keyframes sk-breathe { from { opacity: .45; } to { opacity: .9; } }
+.status-box:has(> .sk), .cover-status:has(> .sk) { border: 0; background: none; padding: 0; width: 100%; }
+.sk-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sk { display: grid; gap: 8px; margin-top: 4px; }
+.sk i, .sk b { display: block; background: color-mix(in srgb, var(--text) 7%, var(--card)); border-radius: 8px; animation: sk-breathe 1.3s ease-in-out infinite alternate; }
+.sk i { border: 1px solid var(--line); }
+.sk .sk-row { height: 52px; }
+.sk-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sk-tiles i { height: 58px; border-radius: 12px; }
+.sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.sk-grid i { height: 150px; border-radius: 12px; }
+.sk-card { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.sk-card .sk-cover { width: 56px; height: 80px; flex: none; }
+.sk-card > span { flex: 1; display: grid; gap: 8px; align-content: start; }
+.sk-card > span b { height: 12px; }
+.sk-card .sk-t { height: 15px; width: 70%; }
+.sk-card .sk-s { width: 40%; }
+.sk .sk-q { height: 150px; border-radius: 12px; }
+.sk .sk-a { height: 44px; border-radius: 99px; }
 /* the service worker's note for a tool page opened offline before it was ever saved (sw.js offlinePage) */
 .offline-page { max-width: 740px; margin: 64px auto; padding: 0 16px; }
 .offline-page .pill { color: var(--text); text-decoration: none; }

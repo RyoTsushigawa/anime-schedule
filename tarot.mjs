@@ -207,4 +207,5 @@ const failed = e => {
   $('tcStatus').textContent = failText(e, 'Die Tarotkarten konnten nicht geladen werden');
   retrySoon($('tcStatus'), () => start().catch(failed));
 };
+showLoading($('tcStatus'), 'cards');
 start().catch(failed);

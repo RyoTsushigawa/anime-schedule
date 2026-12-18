@@ -107,7 +107,7 @@ async function start() {
   $('synEnd').hidden = true;
   $('synCover').hidden = true;
   drawArchive();
-  message('Lädt …');
+  showLoading($('synStatus'), 'quiz');
   try {
     streamIds ??= Object.keys((await (await fetch('streams-de.json', { cache: 'no-cache' })).json()).status || {}).map(
       Number

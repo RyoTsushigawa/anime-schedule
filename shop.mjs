@@ -155,4 +155,5 @@ const failed = e => {
   $('shStatus').textContent = failText(e, 'Der Taler-Shop konnte nicht geladen werden');
   retrySoon($('shStatus'), () => start().catch(failed));
 };
+showLoading($('shStatus'), 'tiles');
 start().catch(failed);
