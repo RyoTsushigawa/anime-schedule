@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18T19:38:23.743Z",
+ "updated": "2026-12-18T19:39:38.253Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -492,6 +492,15 @@
    "minutes": 15,
    "reason": "Buffering im Gegenverkehr",
    "at": "21:00"
+  },
+  {
+   "id": "j1dodz9q",
+   "day": "2026-12-18",
+   "show": "hotarunoyomeiri",
+   "title": "Firefly Wedding",
+   "minutes": 15,
+   "reason": "Geänderte Wagenreihung",
+   "at": "20:30"
   }
  ]
 }
