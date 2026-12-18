@@ -712,15 +712,19 @@ function withRiders(before, next, sheets) {
   // where a show is in a week: its own week entry, else its "Immer" entry, else (null) the Guckplan slot
   const at = (list, key, week) => place(entry(list, key, week) || (week ? entry(list, key, '') : null));
   for (const [host, riders] of slotRiders(sheets)) {
-    const weeks = new Set(
-      [...before, ...next].filter(m => plain(m) && m.show === host).map(m => m.week || '')
-    );
+    const weeks = new Set([...before, ...next].filter(m => plain(m) && m.show === host).map(m => m.week || ''));
     for (const week of weeks) {
       const was = entry(before, host, week),
         now = entry(next, host, week);
       if (place(was) === place(now) || was?.skip || now?.skip) continue;
       for (const { key, title } of riders) {
-        const own = list => canonJson(list.filter(m => plain(m) && m.show === key).map(canonJson).sort());
+        const own = list =>
+          canonJson(
+            list
+              .filter(m => plain(m) && m.show === key)
+              .map(canonJson)
+              .sort()
+          );
         if (own(before) !== own(next) || at(before, key, week) !== at(before, host, week)) continue;
         next = next.filter(m => !(plain(m) && m.show === key && (m.week || '') === week));
         if (now) next = next.concat({ show: key, title, tag: now.tag, time: now.time, week });
@@ -737,7 +741,8 @@ function withRiders(before, next, sheets) {
 }
 function saveMoves(next, changeDelays = null, reasons = null, absentNext = null, start = null) {
   next = next.filter(m => !m.week || Date.parse(m.week) > Date.now() - 14 * 86400000);
-  if (!changeDelays && lastWeekRender) next = withRiders(moves, next, [...new Set(lastWeekRender[2].values())].filter(Boolean));
+  if (!changeDelays && lastWeekRender)
+    next = withRiders(moves, next, [...new Set(lastWeekRender[2].values())].filter(Boolean));
   const before = { moves, absentDays, absentRules };
   if (!changeDelays) {
     moves = next;
