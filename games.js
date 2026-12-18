@@ -4,7 +4,6 @@ import {englishTitleWords,titleEntries,approvedDailyEntries,scoreGuess,hardHintE
 import { rewardStatus, showGameReward } from './game-rewards.mjs';
 import { nextGame, showNextGame } from './next-game.mjs';
 
-const $ = id => document.getElementById(id);
 const TRIES = 6;
 const ROWS = ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
 const SHEET_ID = '1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';

@@ -10,18 +10,29 @@ export function startWebUI(port, onChange = () => {}) {
 		res.end(type === 'application/json' ? JSON.stringify(body) : body);
 	};
 
-	const readBody = req => new Promise((resolve, reject) => {
-		let data = '', bytes = 0;
-		req.setEncoding('utf8');
-		req.on('data', chunk => {
-			bytes += Buffer.byteLength(chunk);
-			if (bytes > 128 * 1024) { reject(Object.assign(new Error('Request is too large'), { status: 413 })); return; }
-			data += chunk;
+	const readBody = req =>
+		new Promise((resolve, reject) => {
+			let data = '',
+				bytes = 0;
+			req.setEncoding('utf8');
+			req.on('data', chunk => {
+				bytes += Buffer.byteLength(chunk);
+				if (bytes > 128 * 1024) {
+					reject(Object.assign(new Error('Request is too large'), { status: 413 }));
+					return;
+				}
+				data += chunk;
+			});
+			req.on('error', reject);
+			req.on('aborted', () => reject(new Error('Request was interrupted')));
+			req.on('end', () => {
+				try {
+					resolve(JSON.parse(data || '{}'));
+				} catch (e) {
+					reject(e);
+				}
+			});
 		});
-		req.on('error', reject);
-		req.on('aborted', () => reject(new Error('Request was interrupted')));
-		req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch (e) { reject(e); } });
-	});
 
 	return createServer(async (req, res) => {
 		// Block other websites from talking to this server (DNS rebinding / CSRF).

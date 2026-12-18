@@ -48,6 +48,7 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     ${read('common.js').match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
     ${read('common.js').match(/^const memberLogin = [\s\S]*?^const isMember = .*$/m)[0]}
     const savedGroupCode = () => '';
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
     ${read('awards.js')}
   `);
   const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -143,6 +144,7 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['MaRyo', 'Mia', 'Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }, { romaji: 'Gamma', english: 'Gamma EN' }] });
     const memberHeaders = (own = {}) => own;
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
@@ -228,6 +230,7 @@ test('N84 Ruhmeshalle: only revealed seasons, their winners, and who picked winn
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Ryo', 'Mia', 'Rei'], shows: [{ romaji: 'Frieren', english: 'Frieren' }] });
     const memberHeaders = (own = {}) => own;
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
@@ -277,6 +280,7 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
     const discordLogin = () => null;
     ${read('identity.js')}
     const memberHeaders = (own = {}) => own;
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 10; i++) await new Promise(r => setImmediate(r)); };
@@ -349,6 +353,7 @@ test('signed out: the page says how to sign in; name and PIN are remembered, the
     const loadPlan = async () => ({ people: ['Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
     ${common.match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
     ${read('identity.js')}
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); };
@@ -395,6 +400,7 @@ test('U59 Auslassen and U54 deadline: skipped categories are sent apart; a close
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
     const memberHeaders = (own = {}) => own;
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
@@ -445,6 +451,7 @@ test('a 2-cour show counts in both seasons, like a split one: only Überraschung
     ${read('common.js').match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
     ${read('common.js').match(/^const memberLogin = [\s\S]*?^const isMember = .*$/m)[0]}
     const savedGroupCode = () => '';
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
     ${read('awards.js')}
     window.testHook = (titles, info) => { nominees = new Map(titles.map(t => [norm(t), t])); showInfo = new Map(info); return optionsFor; };
   `);
@@ -496,6 +503,7 @@ test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until the
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async tab => ({ people: ['Rei'], shows: [{ romaji: 'Show ' + tab.gid, english: 'Show ' + tab.gid + ' EN' }] });
     const memberHeaders = (own = {}) => own;
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); };

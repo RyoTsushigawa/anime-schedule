@@ -6,7 +6,6 @@ import { showGameReward } from './game-rewards.mjs';
 import { showNextGame } from './next-game.mjs';
 import { dailyPuzzle, cleanDescription, giveaways, blackOut, BLACK, synopsisStats } from './synopsis-core.mjs';
 
-const $ = id => document.getElementById(id);
 const today = berlinDay(),
   storeKey = 'synopsisPuzzleV1',
   historyKey = 'synopsisHistoryV1',

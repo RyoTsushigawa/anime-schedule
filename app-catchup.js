@@ -806,7 +806,7 @@ async function loadCatchupContent(refresh = false) {
     $('list').insertAdjacentHTML(
       'afterbegin',
       `<div class="catchup-summary${friend ? ' friend-summary' : ''}">
-      <div class="friend-view"><strong>${esc(listName)}</strong>${readOnly}${planPerson}${!friend && !local && mine ? `<span class="catchup-count">✓ → ${esc(provider)}</span>` : ''}</div>
+      <div class="friend-view"><strong>${esc(listName)}</strong>${readOnly}${planPerson}${!friend && !local && mine ? html`<span class="catchup-count">✓ → ${provider}</span>` : ''}</div>
       <span>${openEpisodes} ${openEpisodes === 1 ? 'Folge' : 'Folgen'} offen${catchupTime()}${onList ? ` · ${onList} ${onList === 1 ? 'Serie' : 'Serien'}` : ''}${fromPlan ? ` · ${fromPlan} aus dem Guckplan` : ''}${laterCount ? ` · <button type="button" class="inline-later" data-later-open aria-expanded="${catchupLaterOpen}" title="Zeigen, welche Serien auf „Später“ stehen">${laterCount} später</button>` : ''}</span>
       ${laterCount && catchupLaterOpen ? `<div class="later-list"><span class="muted">Auf „Später“:</span>${laterRows.map(r => `<span class="later-item">${esc(r.m.title.english || r.m.title.romaji)} <button type="button" class="pill" data-later-back="${r.m.id}">Zurückholen</button></span>`).join('')}${laterCount > 1 ? '<button type="button" class="pill" data-later-show>Alle zurückholen</button>' : ''}</div>` : ''}
       ${!friend && catchupMotto(openEpisodes) ? `<p class="catchup-motto">${catchupMotto(openEpisodes)}</p>` : ''}

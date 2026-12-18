@@ -224,9 +224,7 @@ async function checkSiteHealth() {
         HealthCore.botState(release, now)
       ]
     };
-    try {
-      localStorage.setItem(SITE_HEALTH_KEY, JSON.stringify(siteHealth));
-    } catch {}
+    stash.set(SITE_HEALTH_KEY, JSON.stringify(siteHealth));
     updateMaintenanceAlert();
     return siteHealth;
   })().finally(() => {
@@ -278,12 +276,12 @@ function siteHealthRow(i) {
     i.level !== 'ok' && (i.test || i.group === 'helpers' || i.group === 'jobs' || i.group === 'data')
       ? `<button type="button" class="pill" data-health-test="${esc(i.id)}">${i.group === 'jobs' || i.group === 'data' ? 'Nochmal prüfen' : 'Verbindung testen'}</button>`
       : '',
-    i.reload ? `<button type="button" class="pill" data-health-reload="${esc(i.id)}">Neu laden</button>` : '',
+    i.reload ? html`<button type="button" class="pill" data-health-reload="${i.id}">Neu laden</button>` : '',
     i.restart && movesKey
-      ? `<button type="button" class="pill primary" data-health-restart="${esc(i.id)}">Nochmal starten</button>`
+      ? html`<button type="button" class="pill primary" data-health-restart="${i.id}">Nochmal starten</button>`
       : '',
     i.takeover && movesKey
-      ? `<button type="button" class="pill primary" data-health-takeover="${esc(i.id)}">Jetzt übernehmen</button>`
+      ? html`<button type="button" class="pill primary" data-health-takeover="${i.id}">Jetzt übernehmen</button>`
       : '',
     i.url && i.level !== 'ok' ? `<a href="${safeUrl(i.url)}" target="_blank" rel="noopener">Protokoll</a>` : ''
   ]
@@ -319,7 +317,7 @@ function drawSiteHealth(note = '') {
   box.innerHTML =
     `<div class="health-head"><b>${overall === 'ok' ? '✓' : '⚠'} ${esc(siteHealth ? HealthCore.summary(items) : 'Noch nicht geprüft')}</b>` +
     `<small>${siteHealth ? 'geprüft ' + esc(HealthCore.ago(siteHealth.at)) : ''}</small><button type="button" class="pill" id="healthRecheck">Neu prüfen</button></div>` +
-    (note ? `<p class="health-note" role="status">${esc(note)}</p>` : '') +
+    (note ? html`<p class="health-note" role="status">${note}</p>` : '') +
     (steps.length
       ? `<h4 class="health-season">Season-Start ${esc(season.name)} <small>· ${done} von ${steps.length} erledigt · Start im ${season.month}</small></h4>` +
         `<ul class="health-list">${steps.map(siteHealthRow).join('')}</ul>`
@@ -409,9 +407,7 @@ async function retestItem(id, button) {
   button.textContent = 'Prüfe …';
   const replace = item => {
     if (siteHealth) siteHealth.items = siteHealth.items.map(i => (i.id === id ? item : i));
-    try {
-      localStorage.setItem(SITE_HEALTH_KEY, JSON.stringify(siteHealth));
-    } catch {}
+    stash.set(SITE_HEALTH_KEY, JSON.stringify(siteHealth));
   };
   let note;
   try {

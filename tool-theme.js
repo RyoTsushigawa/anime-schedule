@@ -64,7 +64,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
   const keys = document.getElementById('toolKeys');
   if (e.key !== '?' || !keys || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+  if (typingIn(e)) return;
   e.preventDefault();
   const dlg = document.createElement('dialog');
   dlg.className = 'dlg tool-keys-dlg';

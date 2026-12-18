@@ -2,7 +2,6 @@ import { anilist, BLOCKED } from './game-data.mjs';
 import { berlinDay, buildPairs, dayPages, isRight, shareText } from './score-duel-core.mjs';
 import { showGameReward } from './game-rewards.mjs';
 import { showNextGame } from './next-game.mjs';
-const $ = id => document.getElementById(id);
 const day = berlinDay(),
   KEY = 'scoreDuel:' + day;
 let pairs = [],
@@ -21,9 +20,7 @@ const load = () => {
   }
 };
 const persist = () => {
-  try {
-    localStorage.setItem(KEY, JSON.stringify({ pairs, picks }));
-  } catch {}
+  stash.set(KEY, JSON.stringify({ pairs, picks }));
 };
 const right = () => pairs.filter((p, i) => isRight(p, picks[i])).length;
 

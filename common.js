@@ -1018,8 +1018,19 @@ const memberHeaders = (own = {}) => {
 const isMember = () => !!(savedGroupCode() || memberLogin());
 // "19:30" in the browser's locale; one formatter for all (toLocaleTimeString builds a new one on every call)
 const clockHM = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+// C3: the shared date formats, one formatter each: "18. Dez." and the Berlin day as "2026-12-18"
+const GERMAN_DATE = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
+const germanDate = date => GERMAN_DATE.format(date);
+const BERLIN_DAY = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
+const berlinIso = (d = new Date()) => BERLIN_DAY.format(d);
 const esc = s =>
   String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// C12: html`<b>${name}</b>` escapes every value with esc(); an html`` result, or a list of them, goes in as it is
+const SAFE_HTML = Symbol('safe html');
+function html(strings, ...values) {
+  const part = v => (v?.[SAFE_HTML] ? String(v) : Array.isArray(v) ? v.map(part).join('') : esc(v));
+  return Object.assign(new String(strings.reduce((out, s, i) => out + part(values[i - 1]) + s)), { [SAFE_HTML]: true });
+}
 const safeUrl = u => esc(/^https:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? u : '#');
 // S7: the season (quarter) a date falls in, Berlin time, e.g. "2026-4"; awards ballots and Jar seals note it here
 const seasonQuarter = (now = new Date()) => {
@@ -1146,6 +1157,28 @@ function askConfirm(text, okLabel = 'OK', cancel = true) {
     dlg.showModal();
     dlg.querySelector('[value=ok]').focus();
   });
+}
+// C13: whether a key press goes into a text field (shortcuts then stay out of the way), the same test everywhere
+const TYPING_FIELDS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]';
+const typingIn = e => !!e.target?.closest?.(TYPING_FIELDS);
+// C10: a call to the votes helper as the tool pages make it. A read gives up after 15 seconds; a write is left
+// alone (one that timed out may still have been saved). Signed out (401 "Nicht angemeldet"), signedOut() runs,
+// and a text it returns becomes the error. Returns the answer's JSON, else throws with the helper's own error.
+async function helperCall(base, path, body, headers = {}, signedOut) {
+  const res = await fetch(base + path, {
+    method: body ? 'POST' : 'GET',
+    cache: 'no-store',
+    ...(!body && { signal: AbortSignal.timeout(15000) }),
+    headers: memberHeaders({ ...headers, ...(body && { 'Content-Type': 'application/json' }) }),
+    ...(body && { body: JSON.stringify(body) })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && /Nicht angemeldet/.test(data.error || '') && signedOut) {
+    const text = signedOut();
+    if (typeof text === 'string') throw new Error(text);
+  }
+  if (!res.ok) throw new Error(data.error || 'Fehler ' + res.status);
+  return data;
 }
 // Q20/Q21: the person a tool page starts with: your sign-in first, else the person you use in the Plan
 // (a shared column like MaRyo stays out, it is two people)

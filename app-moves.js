@@ -1068,10 +1068,7 @@ const setMoveScope = scope => {
         const monday = weekStart(weekOffset + n),
           sunday = new Date(monday);
         sunday.setDate(monday.getDate() + 6);
-        return new Option(
-          `bis ${sunday.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })} (${n + 1} Wochen)`,
-          String(n)
-        );
+        return new Option(`bis ${germanDate(sunday)} (${n + 1} Wochen)`, String(n));
       })
     );
   if (moving?.schedule) refreshWholeSlotActions();
@@ -1213,7 +1210,7 @@ function openMoveDialog(b, destination = null) {
       ? (() => {
           const d = new Date(series.at(-1).week + 'T12:00:00');
           d.setDate(d.getDate() + 6);
-          return d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+          return germanDate(d);
         })()
       : '';
   $('moveFrom').textContent = thisWeek?.skip
@@ -1503,7 +1500,7 @@ const moveShows = shows => {
     last.setDate(last.getDate() + 6);
     reviewEditorMoves(
       next,
-      `${namesOf(shows)} auf ${slotLabel({ tag: $('moveTag').value, time })} bis ${last.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}.`
+      `${namesOf(shows)} auf ${slotLabel({ tag: $('moveTag').value, time })} bis ${germanDate(last)}.`
     );
     return;
   }
@@ -1543,7 +1540,7 @@ function slotEntries(rows) {
       {
         key,
         tag: DAY_TAGS[(row.date.getDay() + 6) % 7],
-        time: date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+        time: clockHM.format(date),
         name: row.show?.english || row.show?.romaji || row.extra?.title || row.m?.title?.english || key,
         fromTag: from?.tag,
         fromTime: from?.time,
@@ -1862,8 +1859,7 @@ const AUTO_BUDGETS = [0, 30, 45, 60, 90, 120, 180];
 let autoBudgets = {};
 autoBudgets = stash.json('autoPlanBudgets', {});
 const budgetWeekday = d => (new Date(d + 'T12:00').getDay() + 6) % 7;
-const planClock = ms =>
-  new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const planClock = ms => clockHM.format(new Date(ms));
 // when the evening's own plan ends: the last regular slot (not catch-up) plus one slot
 function eveningEnd(day) {
   const found = typeof discordDay === 'function' ? discordDay(day) : null;
@@ -2150,9 +2146,7 @@ addEventListener('pagehide', () => {
 function reviewedSlot(entry) {
   if (!entry) return 'Nicht im Wochenplan';
   const time = entry.row.watchAt;
-  const clock = Number.isFinite(time)
-    ? new Date(time).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-    : entry.time;
+  const clock = Number.isFinite(time) ? clockHM.format(new Date(time)) : entry.time;
   return [entry.tag, clock, entry.row.skipped ? 'übersprungen' : entry.paused ? 'Pause' : ''].filter(Boolean).join(' ');
 }
 function editorPreviewWarnings(before, projected, changed, assignments) {
@@ -2259,8 +2253,7 @@ function reviewEditorMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoabl
       '<li><b>' + esc(names.join(' + ')) + '</b><span>' + esc(label + (direct ? '' : ' · rückt mit')) + '</span></li>'
   );
   const dates = [...scopes].filter(Boolean).sort();
-  const weekLabel = date =>
-    new Date(date + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+  const weekLabel = date => germanDate(new Date(date + 'T12:00:00'));
   const scope = [
     scopes.has('') ? 'jede Woche' : '',
     dates.length === 1

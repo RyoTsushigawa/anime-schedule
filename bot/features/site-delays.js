@@ -9,7 +9,9 @@
 const FILE = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/moves.json?ref=main';
 // every ten minutes; hourly when the site nudges the bot on every change (site-signal.js, SIGNAL_CHANNEL)
 let EVERY_MS = 10 * 60 * 1000;
-export const checkEvery = ms => { EVERY_MS = ms; };
+export const checkEvery = ms => {
+	EVERY_MS = ms;
+};
 
 let delays = [];
 let moves = [];
@@ -27,7 +29,10 @@ let extraReasons = []; // custom delay reasons saved via /delay add merken:true
 const LINKISH = /https?:|www\.|discord\.gg|\]\(|[a-z0-9-]+\.(com|net|org|de|gg|io|ly|me|xyz|ru|co)\b|@(everyone|here)/i;
 
 export function cleanDelayReason(text) {
-	const value = String(text ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+	const value = String(text ?? '')
+		.replace(/[<>]/g, '')
+		.replace(/\s+/g, ' ')
+		.trim();
 	if (!value || value.length > 80 || LINKISH.test(value)) return null;
 	return value;
 }
@@ -44,7 +49,9 @@ export function allReasons() {
 export function setFile(file) {
 	if (Array.isArray(file?.reasons)) reasons = file.reasons.filter(r => typeof r === 'string' && r.trim());
 	absent = Array.isArray(file?.absent) ? file.absent.filter(x => x && typeof x.day === 'string' && Array.isArray(x.people)) : [];
-	absentRules = Array.isArray(file?.absentRules) ? file.absentRules.filter(r => r && typeof r.person === 'string' && Array.isArray(r.weekdays) && typeof r.start === 'string') : [];
+	absentRules = Array.isArray(file?.absentRules)
+		? file.absentRules.filter(r => r && typeof r.person === 'string' && Array.isArray(r.weekdays) && typeof r.start === 'string')
+		: [];
 	setDelays(file?.delays);
 	setMoves(file?.moves);
 }
@@ -79,34 +86,37 @@ export async function loadDelays(force = false) {
 	if (!force && Date.now() - checked < EVERY_MS) return delays;
 	checked = Date.now();
 	inFlight = (async () => {
-	try {
-		const headers = { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'custom-commands-bot' };
-		if (etag) headers['If-None-Match'] = etag;
-		const res = await fetch(FILE, {
-			headers,
-			signal: AbortSignal.timeout(10000)
-		});
-		if (res.status === 304) {
-			lastSuccess = Date.now();
-			lastError = null;
-		} else if (res.ok) {
-			const body = await res.json();
-			// No delays saved means no "delays" list at all (the helper leaves it out), so only moves is required
-			if (!body || !Array.isArray(body.moves) || (body.delays !== undefined && !Array.isArray(body.delays))) throw Error('Invalid schedule response');
-			const nextEtag = res.headers?.get?.('etag');
-			if (nextEtag) etag = nextEtag;
-			setFile(body);
-			lastSuccess = Date.now();
-			lastError = null;
-		} else if (res.status === 404) {
-			lastError = 'moves.json not found';
-		} else throw Error(`Website schedule HTTP ${res.status}`);
-	} catch (e) {
-		lastError = e.message;
-		console.error('Reading the schedule delays failed:', e.message);
-	}
-	return delays;
-	})().finally(() => { inFlight = null; });
+		try {
+			const headers = { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'custom-commands-bot' };
+			if (etag) headers['If-None-Match'] = etag;
+			const res = await fetch(FILE, {
+				headers,
+				signal: AbortSignal.timeout(10000)
+			});
+			if (res.status === 304) {
+				lastSuccess = Date.now();
+				lastError = null;
+			} else if (res.ok) {
+				const body = await res.json();
+				// No delays saved means no "delays" list at all (the helper leaves it out), so only moves is required
+				if (!body || !Array.isArray(body.moves) || (body.delays !== undefined && !Array.isArray(body.delays)))
+					throw Error('Invalid schedule response');
+				const nextEtag = res.headers?.get?.('etag');
+				if (nextEtag) etag = nextEtag;
+				setFile(body);
+				lastSuccess = Date.now();
+				lastError = null;
+			} else if (res.status === 404) {
+				lastError = 'moves.json not found';
+			} else throw Error(`Website schedule HTTP ${res.status}`);
+		} catch (e) {
+			lastError = e.message;
+			console.error('Reading the schedule delays failed:', e.message);
+		}
+		return delays;
+	})().finally(() => {
+		inFlight = null;
+	});
 	return inFlight;
 }
 

@@ -14,10 +14,8 @@ if (link && key) {
       if (!r.ok) throw Error('Config unavailable');
       return r.json();
     });
-    const api = new URL(
-      String(config.previewVotesUrl || 'https://anime-season-preview-votes.shigeruhagano.workers.dev')
-    );
-    if (api.origin === 'https://anime-season-preview-votes.shigeruhagano.workers.dev' && api.pathname === '/') {
+    const api = new URL(String(config.previewVotesUrl || VOTES_URL));
+    if (api.origin === VOTES_URL && api.pathname === '/') {
       const response = await fetch(api.origin + '/wordle-solver/access', {
         headers: { 'X-Owner-Key': key },
         cache: 'no-store',

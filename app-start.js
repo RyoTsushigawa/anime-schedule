@@ -9,9 +9,7 @@ async function firstTabs() {
       list.length &&
       list.every(t => t && /^\d+$/.test(t.gid) && typeof t.name === 'string' && Number.isFinite(t.start))
     )
-      try {
-        localStorage.setItem('tabs', JSON.stringify(list));
-      } catch {}
+      stash.set('tabs', JSON.stringify(list));
   } catch {}
 }
 const streamsReady = fetch('streams-de.json')
@@ -320,7 +318,7 @@ function newNotes() {
 const ago = time => {
   if (!time) return 'unbekannt';
   const d = new Date(time);
-  return `${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}, ${clockHM.format(d)}`;
+  return `${germanDate(d)}, ${clockHM.format(d)}`;
 };
 // Save only these explicit editors; the shortcut never marks episodes or submits other dialogs.
 document.addEventListener('keydown', event => {
@@ -910,7 +908,7 @@ async function loadRepairQueue() {
     repairReports = data.reports || [];
     drawRepairQueue();
   } catch (e) {
-    list.innerHTML = `<li class="muted">Nicht geladen: ${esc(e.message)}</li>`;
+    list.innerHTML = html`<li class="muted">Nicht geladen: ${e.message}</li>`;
   }
 }
 function drawRepairQueue() {
@@ -1961,12 +1959,7 @@ document.addEventListener('keydown', event => {
     event.altKey
   )
     return;
-  if (
-    event.target.closest?.(
-      'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]'
-    )
-  )
-    return;
+  if (typingIn(event)) return;
   if (document.body.classList.contains('dnd-moving') || document.querySelector('dialog[open], .popover:not([hidden])'))
     return;
   const key = event.key.toLowerCase();

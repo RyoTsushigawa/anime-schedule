@@ -1,5 +1,4 @@
 .troddl-page { width: min(100% - 2rem, 740px); margin: 1.5rem auto 3rem; }
-.troddl-page [hidden] { display: none !important; }
 .troddl-brand { display: flex; align-items: center; gap: .7rem; }
 .troddl-brand img { border-radius: 50%; flex: none; }
 .troddl-me { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-bottom: .8rem; }

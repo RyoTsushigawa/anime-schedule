@@ -5,9 +5,13 @@ import { allAbsent, allAbsentRules, allDelaysOn, loadDelays } from './site-delay
 import { dailyPost, loadDailyPost, parseDailyPost } from './site-daily.js';
 import { liveTodaysShows, todayKey } from './status.js';
 
-const labelDate = key => new Intl.DateTimeFormat('de-DE', {
-	weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'UTC'
-}).format(new Date(key + 'T12:00:00Z'));
+const labelDate = key =>
+	new Intl.DateTimeFormat('de-DE', {
+		weekday: 'long',
+		day: '2-digit',
+		month: '2-digit',
+		timeZone: 'UTC'
+	}).format(new Date(key + 'T12:00:00Z'));
 
 const weekdayIndex = key => (new Date(key + 'T12:00:00Z').getUTCDay() + 6) % 7; // 0 = Monday
 
@@ -56,26 +60,26 @@ export function formatTodayMessage({ key, shows, delays, absent, skipped, source
 	return lines.join('\n').slice(0, 2000);
 }
 
-export default [{
-	data: {
-		name: 'heute',
-		description: 'Heutiger Live-Plan inkl. Verspätungen, Pausen und Abwesenheiten',
-		options: [
-			{ name: 'public', description: 'Im Channel für alle posten (Standard: nur für dich)', type: Opt.Boolean }
-		]
-	},
-	async execute(interaction) {
-		const isPublic = interaction.options.getBoolean('public') ?? false;
-		await interaction.deferReply(isPublic ? {} : { flags: MessageFlags.Ephemeral });
-		await Promise.all([loadDelays(), loadDailyPost()]);
-		const key = todayKey();
-		const post = dailyPost();
-		const parsedDaily = post?.date === key ? parseDailyPost(post) : null;
-		const { shows, source } = liveTodaysShows();
-		const delays = allDelaysOn(key);
-		const absent = absentTextFor(key, parsedDaily);
-		const skipped = parsedDaily?.skipped ?? [];
-		const content = formatTodayMessage({ key, shows, delays, absent, skipped, source });
-		await interaction.editReply({ content, allowedMentions: { parse: [] } });
+export default [
+	{
+		data: {
+			name: 'heute',
+			description: 'Heutiger Live-Plan inkl. Verspätungen, Pausen und Abwesenheiten',
+			options: [{ name: 'public', description: 'Im Channel für alle posten (Standard: nur für dich)', type: Opt.Boolean }]
+		},
+		async execute(interaction) {
+			const isPublic = interaction.options.getBoolean('public') ?? false;
+			await interaction.deferReply(isPublic ? {} : { flags: MessageFlags.Ephemeral });
+			await Promise.all([loadDelays(), loadDailyPost()]);
+			const key = todayKey();
+			const post = dailyPost();
+			const parsedDaily = post?.date === key ? parseDailyPost(post) : null;
+			const { shows, source } = liveTodaysShows();
+			const delays = allDelaysOn(key);
+			const absent = absentTextFor(key, parsedDaily);
+			const skipped = parsedDaily?.skipped ?? [];
+			const content = formatTodayMessage({ key, shows, delays, absent, skipped, source });
+			await interaction.editReply({ content, allowedMentions: { parse: [] } });
+		}
 	}
-}];
+];

@@ -21,9 +21,12 @@ export async function replyLong(interaction, content, seconds) {
 	const chunks = splitReply(content);
 	for (let i = 0; i < chunks.length; i++) {
 		const payload = { content: chunks[i], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } };
-		const message = i === 0
-			? interaction.deferred ? await interaction.editReply({ content: chunks[i], allowedMentions: { parse: [] } }) : await interaction.reply(payload)
-			: await interaction.followUp(payload);
+		const message =
+			i === 0
+				? interaction.deferred
+					? await interaction.editReply({ content: chunks[i], allowedMentions: { parse: [] } })
+					: await interaction.reply(payload)
+				: await interaction.followUp(payload);
 		if (seconds !== undefined) removeLater(interaction, i === 0 ? '@original' : message.id, seconds);
 	}
 }

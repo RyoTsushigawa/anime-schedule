@@ -6,7 +6,6 @@ import { berlinDay } from './cover-core.mjs';
 import { anilist } from './game-data.mjs';
 import { questionsFor, scoreOf, norm, QUESTIONS } from './trivia-core.mjs';
 
-const $ = id => document.getElementById(id);
 const day = berlinDay(),
   storeKey = 'animeQuizV1';
 let questions = [],

@@ -37,26 +37,45 @@ export function validateCommand(command) {
 	const nameError = validateName(command.name);
 	if (nameError) return nameError;
 	if (command.text !== undefined && typeof command.text !== 'string') return 'text must be a string';
-	if (command.text?.length > 2000) return 'Text exceeds Discord\'s 2000-character limit';
+	if (command.text?.length > 2000) return "Text exceeds Discord's 2000-character limit";
 	if (!command.text?.trim() && !command.embed) return 'The command needs a message or an embed';
-	if (command.description !== undefined && (typeof command.description !== 'string' || command.description.length > 100)) return 'Description must be at most 100 characters';
-	if (command.reactions !== undefined && (!Array.isArray(command.reactions) || command.reactions.length > 20 || command.reactions.some(e => typeof e !== 'string' || !e.trim()))) return 'Reactions must be a list of at most 20 emojis';
-	if (command.roleButtons !== undefined && (!Array.isArray(command.roleButtons) || command.roleButtons.length > 25 || command.roleButtons.some(b => !b || !/^\d{17,20}$/.test(b.roleId) || typeof b.label !== 'string' || !b.label.trim() || b.label.length > 80))) return 'Role buttons need a role ID and a label of 1-80 characters (at most 25 buttons)';
+	if (command.description !== undefined && (typeof command.description !== 'string' || command.description.length > 100))
+		return 'Description must be at most 100 characters';
+	if (
+		command.reactions !== undefined &&
+		(!Array.isArray(command.reactions) || command.reactions.length > 20 || command.reactions.some(e => typeof e !== 'string' || !e.trim()))
+	)
+		return 'Reactions must be a list of at most 20 emojis';
+	if (
+		command.roleButtons !== undefined &&
+		(!Array.isArray(command.roleButtons) ||
+			command.roleButtons.length > 25 ||
+			command.roleButtons.some(
+				b => !b || !/^\d{17,20}$/.test(b.roleId) || typeof b.label !== 'string' || !b.label.trim() || b.label.length > 80
+			))
+	)
+		return 'Role buttons need a role ID and a label of 1-80 characters (at most 25 buttons)';
 	if (!command.embed) return null;
 	const e = command.embed;
 	if (typeof e !== 'object' || Array.isArray(e)) return 'Embed must be an object';
 	let total = 0;
-	for (const [label, value, max] of [['title', e.title, 256], ['description', e.description, 4096], ['footer', e.footer?.text, 2048], ['author', e.author?.name, 256]]) {
+	for (const [label, value, max] of [
+		['title', e.title, 256],
+		['description', e.description, 4096],
+		['footer', e.footer?.text, 2048],
+		['author', e.author?.name, 256]
+	]) {
 		if (value === undefined) continue;
 		if (typeof value !== 'string' || value.length > max) return `Embed ${label} must be at most ${max} characters`;
 		total += value.length;
 	}
-	if (total > 6000) return 'Embed text exceeds Discord\'s 6000-character total limit';
+	if (total > 6000) return "Embed text exceeds Discord's 6000-character total limit";
 	if (e.color && (typeof e.color !== 'string' || !/^[0-9a-f]{6}$/i.test(e.color))) return 'Embed colour must be a six-digit hex code';
 	for (const link of [e.image, e.thumbnail, e.author?.icon, e.footer?.icon]) {
 		if (link && (typeof link !== 'string' || !/^https?:\/\/\S+$/.test(link))) return 'Embed images must be http or https links';
 	}
-	if (!e.title?.trim() && !e.description?.trim() && !e.image && !e.thumbnail && !e.author?.name?.trim() && !e.footer?.text?.trim()) return 'The embed needs text or an image';
+	if (!e.title?.trim() && !e.description?.trim() && !e.image && !e.thumbnail && !e.author?.name?.trim() && !e.footer?.text?.trim())
+		return 'The embed needs text or an image';
 	return null;
 }
 
@@ -68,9 +87,12 @@ const EMOJI_NAMES = { ...activity, ...flags, ...food, ...nature, ...objects, ...
 // `findServerEmoji(name)` turns a server emoji's name into its <:name:id> form (or null).
 // Server emojis win over Discord's own names, like in the Discord client.
 export function parseEmojis(input, findServerEmoji = () => null) {
-	const emojis = [], invalid = [];
-	const expanded = String(input || '').replace(/<a?:\w+:\d+>|:([\w+-]+):/g, (match, name) =>
-		` ${name ? findServerEmoji(name) ?? EMOJI_NAMES[name] ?? match : match} `);
+	const emojis = [],
+		invalid = [];
+	const expanded = String(input || '').replace(
+		/<a?:\w+:\d+>|:([\w+-]+):/g,
+		(match, name) => ` ${name ? (findServerEmoji(name) ?? EMOJI_NAMES[name] ?? match) : match} `
+	);
 	for (const part of expanded.split(/[\s,]+/).filter(Boolean)) {
 		if (/^<a?:\w{1,32}:\d{17,20}>$/.test(part) || /\p{Extended_Pictographic}|\p{Regional_Indicator}|⃣/u.test(part))
 			emojis.includes(part) || emojis.push(part);
@@ -89,7 +111,10 @@ export function saveCommand(original, fields) {
 	if (original && index < 0) return `/${original} no longer exists`;
 
 	const updated = { ...(list[index] || {}) };
-	if ('name' in fields) updated.name = String(fields.name || '').trim().toLowerCase();
+	if ('name' in fields)
+		updated.name = String(fields.name || '')
+			.trim()
+			.toLowerCase();
 	if ('text' in fields) updated.text = String(fields.text || '') || undefined;
 	if ('reactions' in fields) updated.reactions = fields.reactions?.length ? fields.reactions : undefined;
 	if ('embed' in fields) updated.embed = fields.embed || undefined;
@@ -97,10 +122,12 @@ export function saveCommand(original, fields) {
 
 	const problem = validateCommand(updated);
 	if (problem) return problem;
-	if (index < 0 && list.length + new Set(RESERVED).size >= 100) return 'Discord allows at most 100 slash commands, including built-in commands';
+	if (index < 0 && list.length + new Set(RESERVED).size >= 100)
+		return 'Discord allows at most 100 slash commands, including built-in commands';
 	if (list.some((c, i) => c.name === updated.name && i !== index)) return `/${updated.name} already exists`;
 
-	if (index < 0) list.push(updated); else list[index] = updated;
+	if (index < 0) list.push(updated);
+	else list[index] = updated;
 	writeCommands(list);
 	return null;
 }
@@ -153,7 +180,14 @@ export function removeAutoReactRules(channelId, number = null) {
 }
 
 // "passt, heute abend" → ["passt", "heute abend"]
-export const parseWords = input => [...new Set(String(input || '').split(',').map(w => w.trim().toLowerCase()).filter(Boolean))];
+export const parseWords = input => [
+	...new Set(
+		String(input || '')
+			.split(',')
+			.map(w => w.trim().toLowerCase())
+			.filter(Boolean)
+	)
+];
 
 // Whole-word, case-insensitive match, so "passt" matches "Passt?" but not "verpasst".
 const escapeRegex = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -164,7 +198,9 @@ export const containsWord = (text, word) => new RegExp(`(?<![\\p{L}\\p{N}])${esc
 export function reactionsFor(channelId, message) {
 	const emojis = new Set();
 	for (const rule of getAutoReactRules(channelId)) {
-		const fromOk = rule.from === 'everyone' || (rule.from === 'bots' ? message.isBot : rule.from === 'humans' ? !message.isBot : rule.from === message.authorId);
+		const fromOk =
+			rule.from === 'everyone' ||
+			(rule.from === 'bots' ? message.isBot : rule.from === 'humans' ? !message.isBot : rule.from === message.authorId);
 		const wordsOk = !rule.words?.length || rule.words.some(w => containsWord(message.text, w));
 		if (fromOk && wordsOk) rule.emojis.forEach(e => emojis.add(e));
 	}

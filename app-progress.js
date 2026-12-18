@@ -471,7 +471,7 @@ const planDropEnabled = () => stash.get('planDropSync') !== '0';
 function planDropContext(show, plans, person, account, now = new Date()) {
   if (!show || !person || !account?.name || !plans || !planDropEnabled()) return null;
   if (new URLSearchParams(location.search).has('sheet')) return null;
-  const civil = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(now);
+  const civil = berlinIso(now);
   const year = Number(civil.slice(0, 4)),
     month = Number(civil.slice(5, 7));
   const start = new Date(year, Math.floor((month - 1) / 3) * 3, 1).getTime();
@@ -769,13 +769,7 @@ async function undo() {
 }
 document.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
-  if (
-    e.isComposing ||
-    e.altKey ||
-    document.querySelector('dialog[open]') ||
-    e.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')
-  )
-    return;
+  if (e.isComposing || e.altKey || document.querySelector('dialog[open]') || typingIn(e)) return;
   e.preventDefault();
   undo();
 });
@@ -1167,7 +1161,8 @@ $('list').addEventListener('click', async e => {
   ) {
     const line = document.createElement('div');
     line.className = 'tick-gone';
-    line.innerHTML = `<span>✓ ${esc(lastTick.title)}: ${esc(lastTick.result)}</span><button type="button" class="pill" data-tick-undo>↩ Rückgängig</button>`;
+    line.innerHTML = html`<span>✓ ${lastTick.title}: ${lastTick.result}</span
+      ><button type="button" class="pill" data-tick-undo>↩ Rückgängig</button>`;
     const spot = document.querySelectorAll('#list .row')[lastTick.at];
     spot ? (spot.closest('.shared') || spot).before(line) : $('list').append(line);
   }

@@ -3,9 +3,7 @@
 import { readReport, analyse, teamsByCount, league, report, shortName, signed } from './scout-core.mjs';
 import { standings, weightedScouting, otherTeamAppearances, clubName } from './scout-context.mjs';
 
-const $ = id => document.getElementById(id);
 const OWN = 'scoutMatches', LIVE = 'scoutLive', OPP = 'scoutTeam', MINE = 'scoutMyTeam';
-const DEFAULT_VOTES_URL = 'https://anime-season-preview-votes.shigeruhagano.workers.dev';
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
 let own = Array.isArray(read(OWN, [])) ? read(OWN, []) : [];
@@ -91,7 +89,7 @@ async function refreshFromNuLiga() {
       fetch('scout-groups.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null),
     ]);
     if (!Array.isArray(groupsCfg) || !groupsCfg.length) throw new Error('Staffel-Konfiguration nicht gefunden.');
-    const base = (typeof cfg?.previewVotesUrl === 'string' && /^https:\/\//.test(cfg.previewVotesUrl) ? cfg.previewVotesUrl : DEFAULT_VOTES_URL).replace(/\/$/, '');
+    const base = (typeof cfg?.previewVotesUrl === 'string' && /^https:\/\//.test(cfg.previewVotesUrl) ? cfg.previewVotesUrl : VOTES_URL).replace(/\/$/, '');
     const headers = { [scoutAuth.header]: scoutAuth.token };
     const known = new Map(site.matches.map(m => [m.meeting || m.id, m]));
     const newGroups = [], fetched = [], failed = [];

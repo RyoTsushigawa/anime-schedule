@@ -25,7 +25,7 @@ const HealthCore = (() => {
     {
       file: 'schedule-delays-deploy.yml',
       name: 'Speicher-Helfer veröffentlichen',
-      what: 'der Speicher-Helfer auf Cloudflare nach einer Änderung',
+      what: 'Speicher- und MyAnimeList-Helfer auf Cloudflare nach einer Änderung',
       every: 0
     },
     {

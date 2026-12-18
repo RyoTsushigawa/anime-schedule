@@ -68,7 +68,7 @@
 .jeo-resume { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--today); font-size: 13px; }
 
 /* The clue, full screen */
-.jeo-clue { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; gap: 16px; padding: max(18px, env(safe-area-inset-top)) 22px max(18px, env(safe-area-inset-bottom)); background: var(--bg); overflow: auto; }
+.jeo-clue { position: fixed; inset: 0; z-index: var(--z-overlay); display: flex; flex-direction: column; gap: 16px; padding: max(18px, env(safe-area-inset-top)) 22px max(18px, env(safe-area-inset-bottom)); background: var(--bg); overflow: auto; }
 .jeo-clue-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .jeo-clue-head b { color: var(--accent); }
 .jeo-clue-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }

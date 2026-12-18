@@ -241,7 +241,14 @@ function showNickFields() {
       const chips = nicknameSuggestions(title)
         .map(
           name =>
-            `<button type="button" class="nick-suggestion" data-nick-suggest="${esc(name)}" title="Vorschlag übernehmen (noch nicht speichern)">${esc(name)}</button>`
+            html`<button
+              type="button"
+              class="nick-suggestion"
+              data-nick-suggest="${name}"
+              title="Vorschlag übernehmen (noch nicht speichern)"
+            >
+              ${name}
+            </button>`
         )
         .join('');
       return `<div class="nick-item" data-days="${[...r.nickDays].join(',')}" data-title="${esc([title, r.show.romaji].filter(Boolean).join(' '))}"><label class="nick-row"><span title="${esc(title)}">${esc(title)}</span><input data-nick="${esc(nickKey(r))}" data-nick-title="${esc(titleKey(r))}" value="${esc(savedNick(r))}" placeholder="Eigener Kurzname" maxlength="80" autocomplete="off" aria-label="Spitzname für ${esc(title)}"></label>${chips ? `<div class="nick-suggestions"><span>Vorschläge</span>${chips}</div>` : ''}</div>`;
@@ -402,7 +409,6 @@ $('discordCopy').onclick = async () => {
 // (daily-post.json), so a retry can't post twice.
 const REPO_API = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule';
 const DELIVERY_KINDS = ['Tagespost', 'Tagespost (erneut)', 'Aktualisierung'];
-const berlinIso = (d = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(d);
 // runs from before the workflow named them: an edit is a push, the daily post the helper's start between 08:30 and 09:59
 function deliveryKind(r) {
   if (DELIVERY_KINDS.includes(r.display_title) || r.display_title === 'Probe') return r.display_title;
@@ -498,7 +504,6 @@ function drawDeliveries() {
 }
 const DELIVERY_CACHE = 'deliveries.v1',
   DELIVERY_TTL = 30 * 60000;
-const deliveryDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date());
 async function refreshDeliveries(showErrors = true, force = false) {
   if (!movesKey) return;
   if (!force) {
@@ -506,7 +511,7 @@ async function refreshDeliveries(showErrors = true, force = false) {
       const saved = JSON.parse(localStorage.getItem(DELIVERY_CACHE) || 'null');
       if (
         saved &&
-        saved.day === deliveryDay() &&
+        saved.day === berlinIso() &&
         saved.data &&
         ((saved.data.postedToday && !saved.data.attention) || Date.now() - saved.at < DELIVERY_TTL)
       ) {
@@ -518,9 +523,7 @@ async function refreshDeliveries(showErrors = true, force = false) {
   }
   try {
     deliveries = await loadDeliveries();
-    try {
-      localStorage.setItem(DELIVERY_CACHE, JSON.stringify({ at: Date.now(), day: deliveryDay(), data: deliveries }));
-    } catch {}
+    stash.set(DELIVERY_CACHE, JSON.stringify({ at: Date.now(), day: berlinIso(), data: deliveries }));
     drawDeliveries();
   } catch (e) {
     if (showErrors) $('deliveryList').innerHTML = `<li class="muted">Nicht geladen: ${esc(e.message)}</li>`;

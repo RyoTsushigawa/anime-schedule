@@ -48,7 +48,6 @@
 .awards-result small { white-space: nowrap; }
 .awards-ballots { margin: 1rem 0; font-size: 13px; color: var(--muted); }
 .awards-ballots summary { cursor: pointer; color: var(--text); }
-.awards-page [hidden] { display: none !important; }
 
 /* N84 Ruhmeshalle */
 .awards-hall { margin: 1.5rem 0 1rem; border-top: 1px solid var(--line); padding-top: 1rem; }

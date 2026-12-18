@@ -40,6 +40,9 @@ jobs:
       # V56: the Plan's scripts share one scope; a name nobody defines (a typo) fails here instead of on a click
       - name: Check the Plan for undefined names (ESLint no-undef)
         run: node tools/lint-plan.mjs
+      # C18: functions no script, page or test names (a report, never fails)
+      - name: Unused functions
+        run: node tools/js-unused.mjs
       # V61: a page that loads more than 50 KB above tools/page-sizes.json gets a warning (not a failure)
       - name: Page sizes
         run: node tools/page-sizes.mjs
@@ -73,6 +76,12 @@ jobs:
         run: |
           npm ci --no-audit --no-fund --ignore-scripts
           npm test
+      # C20: the bot's own formatting (tabs, bot/.prettierrc.json) and names nobody defines
+      - name: Bot formatting and undefined names
+        working-directory: bot
+        run: |
+          npx -y prettier@3.8.1 --check '*.js' 'features/*.js' 'tests/*.mjs'
+          npx -y eslint@10.17.0 --no-config-lookup -c eslint.config.mjs .
 
   # each view renders without errors or sideways scrolling; the pictures are kept for review, not compared
   visual:

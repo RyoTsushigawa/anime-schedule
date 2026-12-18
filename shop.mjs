@@ -15,16 +15,7 @@ let api = '',
   state = null;
 
 async function request(path, body) {
-  const res = await fetch(api + path, {
-    method: body ? 'POST' : 'GET',
-    cache: 'no-store',
-    ...(!body && { signal: AbortSignal.timeout(15000) }),
-    headers: memberHeaders({ ...(body && { 'Content-Type': 'application/json', ...Identity.headers(person) }) }),
-    ...(body && { body: JSON.stringify({ person, ...body }) })
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
-  return data;
+  return helperCall(api, path, body && { person, ...body }, body ? Identity.headers(person) : {});
 }
 const preview = item =>
   item.kind === 'frame'
