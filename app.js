@@ -3212,9 +3212,7 @@ function render(
       staleNotice;
   // shows whose last episode is this week: the overview names them too
   const finales = days.flatMap(d =>
-    d.rows
-      .filter(r => !r.pause && !r.extra && isFinale(r.m, r.episodes))
-      .map(r => ({ r, date: d.date }))
+    d.rows.filter(r => !r.pause && !r.extra && isFinale(r.m, r.episodes)).map(r => ({ r, date: d.date }))
   );
   const lines = [
     ...finales.map(
