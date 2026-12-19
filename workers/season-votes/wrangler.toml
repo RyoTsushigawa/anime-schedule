@@ -13,6 +13,8 @@ crons = ["30 21 * * *"]
 
 [vars]
 SITE_ORIGIN = "https://ryotsushigawa.github.io"
+# One-off December 18/19 group catch-up, idempotent inside the stock ledger.
+DAILY_GAME_REPAIR = "2026-12-18/19"
 
 [[durable_objects.bindings]]
 name = "WALLET_LEDGER"

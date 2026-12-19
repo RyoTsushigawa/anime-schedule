@@ -110,7 +110,7 @@ function renderReview() {
   list.replaceChildren();
   pairs.forEach((pair, i) => {
     const picked = pair.find(show => show.id === picks[i]);
-    const winner = pair.reduce((best, show) => show.score > best.score ? show : best, pair[0]);
+    const winner = pair.reduce((best, show) => (show.score > best.score ? show : best), pair[0]);
     const card = document.createElement('article');
     card.className = 'duel-review-pair';
     const heading = document.createElement('b');
@@ -119,14 +119,15 @@ function renderReview() {
     choices.className = 'duel-review-choices';
     pair.forEach(show => {
       const item = document.createElement('div');
-      item.className = 'duel-review-choice' + (show.id === picked?.id ? ' picked' : '') + (show.id === winner.id ? ' higher' : '');
+      item.className =
+        'duel-review-choice' + (show.id === picked?.id ? ' picked' : '') + (show.id === winner.id ? ' higher' : '');
       const img = Object.assign(document.createElement('img'), { src: show.image, alt: '', loading: 'lazy' });
       const name = Object.assign(document.createElement('span'), { textContent: show.name });
       const score = Object.assign(document.createElement('b'), { textContent: show.score + ' %' });
-      const note = Object.assign(document.createElement('small'), {
-        textContent: show.id === picked?.id ? (isRight(pair, picks[i]) ? 'Dein Tipp · richtig' : 'Dein Tipp') :
-          show.id === winner.id ? 'Höherer Score' : ''
-      });
+      let noteText = '';
+      if (show.id === picked?.id) noteText = isRight(pair, picks[i]) ? 'Dein Tipp · richtig' : 'Dein Tipp';
+      else if (show.id === winner.id) noteText = 'Höherer Score';
+      const note = Object.assign(document.createElement('small'), { textContent: noteText });
       item.append(img, name, score, note);
       choices.append(item);
     });

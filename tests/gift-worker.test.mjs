@@ -14,7 +14,7 @@ const gift=async (e,body,headers={'X-AniList-Token':'tok-RyoTsushigawa'})=>{
  const r=await worker.fetch(new Request('https://votes.test/stocks/gift',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...headers},body:JSON.stringify({person:'Ryo',...body})}),e);
  return {status:r.status,body:await r.json()};
 };
-const wallet=(e,person,season)=>JSON.parse(e.data.get('stock:'+season+':'+person)||'null');
+const wallet=(e,person,season)=>JSON.parse(e.data.get('market:'+season+':'+person)||'null');
 const at=(e,now)=>{e.TEST_NOW=String(Date.parse(now));return e;};
 
 test('only Ryo gives; now, or on a date; the daily timer pays it the evening before; yearly moves on a year',async()=>{
@@ -29,7 +29,7 @@ test('only Ryo gives; now, or on a date; the daily timer pays it the evening bef
  for(const bad of [{to:'Mia',amount:0,text:'x'},{to:'Mia',amount:1001,text:'x'},{to:'Mia',amount:5,text:''},{to:'Mia',amount:5,text:'x',on:'2026-12-01'},{to:'<b>',amount:5,text:'x'}])
   assert.equal((await gift(e,bad)).status,400,JSON.stringify(bad));
  // Rei traded Herbst; Winter opens on 18 Dec: "Alle" on 24 Dec reaches her in Winter 2027 all the same
- e.data.set('stock:Herbst 2026:Rei',JSON.stringify({person:'Rei',cash:900,holdings:{},trades:[],payouts:[]}));
+ e.data.set('market:Herbst 2026:Rei',JSON.stringify({person:'Rei',cash:900,holdings:{},trades:[],payouts:[]}));
  const planned=await gift(e,{to:'*',amount:24,text:'Frohe Weihnachten',on:'2026-12-24',yearly:true});
  assert.deepEqual(planned.body.paid,[]);
  await gift(e,{to:'Mia',amount:20,text:'Alles Gute zum Geburtstag',on:'2026-12-08'});

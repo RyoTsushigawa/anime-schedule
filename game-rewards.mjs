@@ -106,7 +106,8 @@ export function showGameReward(box, kind, result, knownPeople = []) {
     const choices = knownPeople.length ? knownPeople : signedIn.length && auto ? signedIn : await rewardPeople();
     if (!form.isConnected) return;
     const people = [...new Set([...choices, ...signedIn])];
-    const me = signedIn.find(person => people.includes(person));
+    const confirmed = people.filter(person => Identity.canAct(person));
+    const me = signedIn.find(person => people.includes(person)) || (confirmed.length === 1 ? confirmed[0] : null);
     if (!people.length) {
       unavailable('Börsenkonten konnten nicht geladen werden.', auto);
       return;
@@ -116,8 +117,8 @@ export function showGameReward(box, kind, result, knownPeople = []) {
     else if (me) select.value = me;
     select.closest('label').hidden = people.length < 2;
     claim.hidden = false;
-    Identity.draw(identity, select.value, () => draw());
-    if (auto && me && Identity.canAct(me)) claim.click();
+    Identity.draw(identity, select.value, () => draw(auto));
+    if (auto && me && select.value === me && Identity.canAct(me)) claim.click();
   }
   claim.onclick = async () => {
     if (!select.value) {
@@ -132,12 +133,14 @@ export function showGameReward(box, kind, result, knownPeople = []) {
       const response = await fetch(api + '/stocks/earn/' + kind, {
         method: 'POST',
         cache: 'no-store',
-        headers: memberHeaders({ 'Content-Type': 'application/json', ...Identity.headers(person) }),
+        headers: memberHeaders({ 'Content-Type': 'application/json', 'X-Person': person, ...Identity.headers(person) }),
         body: JSON.stringify({ ...result, person })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok && !(response.status === 409 && /schon gutgeschrieben/.test(data.error || '')))
         throw new Error(data.error || 'Fehler ' + response.status);
+      if (response.ok && (!Number.isFinite(data.earned) || data.earned < 0))
+        throw new Error('Ungültige Bestätigung der Gutschrift.');
       form.querySelector('label').hidden = claim.hidden = true;
       identity.replaceChildren();
       try {
