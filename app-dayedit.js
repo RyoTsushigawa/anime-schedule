@@ -379,7 +379,7 @@ $('daySave').onclick = () => {
   bar.hidden = true;
   bar.setAttribute('aria-label', 'Mehrere Folgen skippen');
   bar.innerHTML =
-    '<div class="bulk-skip-options" hidden><span data-bulk-count role="status"></span><label class="toggle"><input type="checkbox" data-bulk-keep>Zeiten beibehalten</label><button type="button" class="pill primary" data-bulk-save disabled>Auswahl skippen</button><button type="button" class="pill" data-bulk-cancel title="Auswahl aufheben" aria-label="Abbrechen">Abbrechen</button><span data-bulk-error role="alert"></span><ul class="bulk-skip-preview" data-bulk-preview aria-live="polite"></ul></div>';
+    '<div class="bulk-skip-options" hidden><span data-bulk-count role="status"></span><label class="toggle"><input type="checkbox" data-bulk-keep>Auswahl: Zeiten beibehalten</label><button type="button" class="pill primary" data-bulk-save disabled>Auswahl skippen</button><button type="button" class="pill" data-bulk-cancel title="Auswahl aufheben" aria-label="Abbrechen">Abbrechen</button><span data-bulk-error role="alert"></span><ul class="bulk-skip-preview" data-bulk-preview aria-live="polite"></ul></div>';
   $('list').before(bar);
   const options = bar.querySelector('.bulk-skip-options');
   const save = bar.querySelector('[data-bulk-save]'),
@@ -426,7 +426,7 @@ $('daySave').onclick = () => {
   };
   function drawPreview() {
     const keep = keepBox.checked,
-      sig = [...selected.keys()].sort().join('|') + keep + selectedWeek;
+      sig = [...selected.keys()].sort().join('|') + keep + selectedWeek + JSON.stringify(moves);
     if (sig === previewFor) return;
     previewFor = sig;
     preview.replaceChildren();
