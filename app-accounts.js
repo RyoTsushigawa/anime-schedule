@@ -525,12 +525,25 @@ for (const name of Object.keys(choices))
     const v = localStorage.getItem(name);
     if (CHOICE_OK[name](v)) choices[name] = v;
   } catch {}
-function setChoice(name, value) {
+// The former global density is the fallback until a particular view gets its own choice.
+let defaultDensity = choices.density;
+const densityKeys = { week: 'densityWeek', catchup: 'densityCatchup', pace: 'densityPace', score: 'densityScore' };
+const densityNames = { week: 'Zeitplan', catchup: 'Catch-up', pace: 'Other', score: 'Bewerten' };
+function densityKey() {
+  return densityKeys[view] || densityKeys.week;
+}
+function applyViewDensity() {
+  const saved = stash.get(densityKey());
+  setChoice('density', CHOICE_OK.density(saved) ? saved : defaultDensity, false);
+  $('densityScope').textContent = 'Kartendichte · ' + (densityNames[view] || densityNames.week);
+  $('densityScope').nextElementSibling.setAttribute('aria-label', $('densityScope').textContent);
+}
+function setChoice(name, value, persist = true) {
   choices[name] = value;
   for (const b of document.querySelectorAll(`[data-set="${name}"]`))
     b.setAttribute('aria-pressed', b.dataset.value === value);
   if (name === 'sort') $('catchupSort').value = value;
-  stash.set(name, value);
+  if (persist) stash.set(name === 'density' ? densityKey() : name, value);
   if (name === 'accent') applyAccent();
   // N85 Lesbarkeit: text size and contrast, also read by tool-theme.js on the other pages
   if (name === 'textsize')
@@ -561,7 +574,8 @@ function applyAccent() {
   root.setProperty('--accent-text', accentText(r, g, b));
   root.setProperty('--today', `color-mix(in srgb, ${c} 14%, var(--bg))`);
 }
-for (const name of Object.keys(choices)) setChoice(name, choices[name]);
+for (const name of Object.keys(choices)) if (name !== 'density') setChoice(name, choices[name]);
+applyViewDensity();
 for (const b of document.querySelectorAll('[data-set]'))
   b.onclick = () => {
     setChoice(b.dataset.set, b.dataset.value);
@@ -576,6 +590,15 @@ $('catchupSort').onchange = () => {
 // Q14: a setting changed in another tab of the Plan applies here too, without reloading
 addEventListener('storage', e => {
   if (e.key === 'theme' && e.newValue) setTheme(e.newValue);
+  if (e.key === 'density') {
+    defaultDensity = CHOICE_OK.density(e.newValue) ? e.newValue : 'comfortable';
+    applyViewDensity();
+    return;
+  }
+  if (e.key === densityKey()) {
+    applyViewDensity();
+    return;
+  }
   if (!(e.key in choices) || !CHOICE_OK[e.key](e.newValue) || choices[e.key] === e.newValue) return;
   setChoice(e.key, e.newValue);
   if (e.key === 'time') redraw();
@@ -617,6 +640,10 @@ const EXPORTED_SETTINGS = [
   'time',
   'sort',
   'density',
+  'densityWeek',
+  'densityCatchup',
+  'densityPace',
+  'densityScore',
   'textsize',
   'contrast',
   'servicePriority',
@@ -687,6 +714,10 @@ const DISPLAY_SETTINGS = [
   'time',
   'sort',
   'density',
+  'densityWeek',
+  'densityCatchup',
+  'densityPace',
+  'densityScore',
   'textsize',
   'contrast',
   'who',
@@ -731,7 +762,8 @@ function restoreSettings(data, storage = localStorage) {
       EXPORTED_SETTINGS.includes(k) &&
       typeof v === 'string' &&
       v.length < 4000 &&
-      (k !== 'planDropSync' || ['0', '1'].includes(v))
+      (k !== 'planDropSync' || ['0', '1'].includes(v)) &&
+      (!/^density(?:Week|Catchup|Pace|Score)?$/.test(k) || ['comfortable', 'compact', 'text'].includes(v))
   );
   if (!take.length) throw new Error('nichts zu übernehmen');
   const before = new Map(take.map(([k]) => [k, storage.getItem(k)]));
