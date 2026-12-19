@@ -1360,6 +1360,18 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
 .score-troddl { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 4px; color: var(--accent); font-size: var(--fs-md); font-weight: 600; text-decoration: none; }
 .score-troddl img { border-radius: 50%; }
 .score-troddl:hover { text-decoration: underline; }
+/* Confirmed tracker saves: a temporary, accessible state instead of a permanent score on completed rows. */
+#scoreMsg[data-state="pending"] { display: flex; align-items: center; gap: var(--sp-2); color: var(--text); }
+#scoreMsg[data-state="pending"]::before, #list button[data-score-media][aria-busy="true"]::before {
+  content: ""; display: inline-block; flex: none; width: 13px; height: 13px; box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, var(--muted) 35%, transparent); border-top-color: var(--accent);
+  border-radius: 50%; animation: saving-turn .8s linear infinite;
+}
+#list button[data-score-media][aria-busy="true"] { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+#scoreMsg[data-state="error"] { color: var(--text); border-left: 2px solid var(--accent); padding-inline-start: var(--sp-2); }
+@media (prefers-reduced-motion: reduce) {
+  #scoreMsg[data-state="pending"]::before, #list button[data-score-media][aria-busy="true"]::before { animation: none; }
+}
 
 /* an absence the bot entered from someone's Schichtplan (reason "Schichtplan") */
 .aw-shift small { display: block; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .03em; opacity: .75; }

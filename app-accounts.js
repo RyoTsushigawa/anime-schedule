@@ -84,11 +84,16 @@ async function anilistList(user, fresh = false, publicOnly = false) {
     return fixTitles(saved.entries);
   }
   try {
+    const readVersion = scoreVersion;
+    const loadedFor = auth;
     const data = await anilist(LIST_QUERY, { user }, own ? auth.token : undefined);
     if (!Array.isArray(data?.MediaListCollection?.lists))
       throw new Error('AniList-Liste nicht verfügbar (möglicherweise privat oder blockiert).');
     const entries = data.MediaListCollection.lists.flatMap(l => l.entries || []);
-    if (own) stash.set(key, JSON.stringify({ time: Date.now(), entries }));
+    if (own && auth === loadedFor) {
+      for (const entry of entries) entry.score = readScore(entry.media.id, entry.score, readVersion);
+      stash.set(key, JSON.stringify({ time: Date.now(), entries }));
+    }
     setNote(key, null);
     listLoadedAt.set(user.toLowerCase(), Date.now());
     return entries;
@@ -155,10 +160,10 @@ $('refreshCatchup').onclick = async () => {
       '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#refresh"/></svg>';
   }
 };
-async function anilistAsMe(query, variables = {}, account = auth) {
+async function anilistAsMe(query, variables = {}, account = auth, options = {}) {
   if (!account || account.provider === 'mal') throw new Error('Dafür brauchst du ein AniList-Konto.');
   try {
-    return await anilist(query, variables, account.token);
+    return await anilist(query, variables, account.token, options);
   } catch (e) {
     if (e.status === 401 && auth === account) disconnect();
     throw e;
@@ -237,7 +242,7 @@ async function checkListConnection() {
   }
 }
 function disconnect() {
-  if (pendingChanges.size || bulkSaving || undoing) {
+  if (pendingChanges.size || scoreSaving || bulkSaving || undoing) {
     notice('Bitte warte, bis die aktuelle Listenänderung fertig ist.');
     return;
   }
@@ -246,7 +251,7 @@ function disconnect() {
   useAccount(accounts[0] || null);
 }
 function useAccount(account) {
-  if (pendingChanges.size || bulkSaving || undoing) {
+  if (pendingChanges.size || scoreSaving || bulkSaving || undoing) {
     notice('Bitte warte, bis die aktuelle Listenänderung fertig ist.');
     return;
   }
@@ -256,6 +261,8 @@ function useAccount(account) {
   $('catchupCount').textContent = '';
   catchupMinutes = 0;
   knownEntries.clear();
+  scoreWrites.clear();
+  savedHere.clear();
   notOnList.clear();
   toScore = [];
   watchingShows = [];

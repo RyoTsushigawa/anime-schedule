@@ -862,6 +862,7 @@ async function anilist(query, variables = {}, token, options = {}) {
         aniLimit.remaining < cost ? aniMinuteEnd() : 0
       );
       onAniListPause?.(waitUntil);
+      options.onPhase?.('limit');
       await new Promise(r => setTimeout(r, Math.max(50, waitUntil - Date.now())));
       if (waitUntil <= Date.now()) {
         // The server's remaining counter resets on a new rate-limit window.
@@ -872,6 +873,7 @@ async function anilist(query, variables = {}, token, options = {}) {
     aniLimit.sent.push({ at: Date.now(), cost });
     if (Number.isFinite(aniLimit.remaining)) aniLimit.remaining = Math.max(0, aniLimit.remaining - cost);
     aniLimit.count++;
+    options.onPhase?.('saving');
     let res = null;
     try {
       res = await fetch(API, {
@@ -913,6 +915,7 @@ async function anilist(query, variables = {}, token, options = {}) {
     }
     const status = document.querySelector('#list .status');
     if (status) status.textContent = 'AniList ist beschäftigt, neuer Versuch…';
+    options.onPhase?.('retry');
     await new Promise(r => setTimeout(r, RETRY_WAITS[attempt]));
   }
 }
