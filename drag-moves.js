@@ -27,7 +27,8 @@
     ghostAt = key;
     const beside = to.mark === 'drop-slot';
     ghost.classList.toggle('beside', beside);
-    const label = members.length > 1 ? members.length + ' Serien · ganzer Slot' : source.dataset.moveTitle;
+    const name = source.dataset.moveName || source.dataset.moveTitle;
+    const label = members.length > 1 ? members.length + ' Serien · ganzer Slot' : name;
     const action = to.parallel ? 'Parallel' : to.mark === 'drop-before' ? 'Davor' : 'Danach';
     ghost.innerHTML = `<span class="drop-ghost-time">${esc(to.time || 'frei')}${to.parallel ? ' · daneben' : ''}</span><b>${esc(label)}</b><span class="drop-ghost-action">${action}</span>`;
     // before/after a show of a shared slot: before/after the whole group; "daneben": inside it, after that show
