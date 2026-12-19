@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19T10:19:48.874Z",
+ "updated": "2026-12-19T10:25:35.763Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -237,17 +237,23 @@
   },
   {
    "day": "2026-12-19",
-   "maybe": true,
-   "reason": "Weihnachtsfeier",
    "people": [
     "Rei"
-   ]
+   ],
+   "maybe": true,
+   "reason": "Weihnachtsfeier"
   },
   {
    "day": "2026-12-19",
-   "maybe": true,
    "people": [
     "Marius"
+   ],
+   "maybe": true
+  },
+  {
+   "day": "2026-12-19",
+   "people": [
+    "Ceddl"
    ]
   },
   {
