@@ -174,10 +174,14 @@ test('automatic and manual pauses close only fully empty slots, unless the day k
       moves = [...moves, { show: PAUSES_KEPT, day: isoDay(date), week: '2026-10-26' }];
       const second = { date, rows: testRows() };
       applyDelays(second);
-      return [first, second].map(d => d.rows.map(r => clockHM.format(new Date(r.watchAt))));
+      const long = { date, rows: testRows() };
+      long.rows[2].long = true;
+      applyDelays(long);
+      return [first, second, long].map(d => d.rows.map(r => clockHM.format(new Date(r.watchAt))));
     })()`);
     assert.deepEqual(JSON.parse(JSON.stringify(times)), [
       ['19:00', '19:30', '19:00', '19:30'],
+      ['19:00', '19:30', '19:30', '20:00'],
       ['19:00', '19:30', '19:30', '20:00']
     ]);
   } finally { p.close(); }
