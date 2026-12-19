@@ -80,7 +80,7 @@ function discordMessage({ date, groups, skipped = [] }) {
         ? 'Morgen'
         : `Am ${dayName(date)}`;
   const lines = groups.map(g => {
-    const finale = r => r.m?.episodes > 1 && r.episodes?.length && Math.max(...r.episodes) === r.m.episodes;
+    const finale = r => isFinale(r.m, r.episodes);
     const names = [
       ...new Set(
         g.map(

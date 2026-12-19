@@ -1061,23 +1061,44 @@ async function lookUpNext() {
 // Fortsetzung angekündigt: for a show whose finale is in the shown week, whether AniList already knows a
 // sequel (TV, film, ONA) that hasn't finished yet. Looked up only for those shows, kept for three days.
 const sequelOf = new Map(),
-  pendingSequels = new Set();
+  pendingSequels = new Set(),
+  checkingSequels = new Set();
 const SEQUEL_KEEP_MS = 3 * 86400000;
+const NO_SEQUEL_KEEP_MS = 15 * 60000;
+// Sourced reports from sequel-reports.json are kept distinct from confirmed AniList relations.
+let reportedSequels = {};
+let sequelReportsRequest;
+function loadSequelReports() {
+  return (sequelReportsRequest ??= fetch('sequel-reports.json', { cache: 'no-cache' })
+    .then(r => (r.ok ? r.json() : {}))
+    .then(data => {
+      reportedSequels = data?.reports || {};
+    })
+    .catch(() => {}));
+}
+function reportedSequelTag(id) {
+  if (!sequelReportsRequest) loadSequelReports().then(() => safeLoad(true));
+  const report = reportedSequels[id];
+  return report
+    ? ` <a class="ep-tag sequel-tag" href="${safeUrl(report.url)}" target="_blank" rel="noopener" title="${esc(report.title)}">Fortsetzung gemeldet</a>`
+    : '';
+}
 function sequelTag(m, episodes) {
-  if (!(m?.episodes > 1) || Math.max(...episodes) !== m.episodes) return '';
-  if (!sequelOf.has(m.id)) {
-    let saved = null;
+  if (!isFinale(m, episodes)) return '';
+  let saved = sequelOf.get(m.id);
+  if (!saved) {
     try {
       saved = JSON.parse(localStorage.getItem('sequel:' + m.id));
     } catch {}
-    if (saved && Date.now() - saved.time < SEQUEL_KEEP_MS) sequelOf.set(m.id, saved.sequel);
-    else {
-      pendingSequels.add(m.id);
-      return '';
-    }
   }
-  const s = sequelOf.get(m.id);
-  if (!s) return '';
+  if (saved && Date.now() - saved.time < (saved.sequel ? SEQUEL_KEEP_MS : NO_SEQUEL_KEEP_MS)) {
+    sequelOf.set(m.id, saved);
+  } else {
+    if (!checkingSequels.has(m.id)) pendingSequels.add(m.id);
+    return reportedSequelTag(m.id);
+  }
+  const s = saved.sequel;
+  if (!s) return reportedSequelTag(m.id);
   const when = s.start?.year
     ? s.start.month
       ? new Date(s.start.year, s.start.month - 1).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
@@ -1088,6 +1109,7 @@ function sequelTag(m, episodes) {
 async function lookUpSequels() {
   const ids = [...pendingSequels];
   pendingSequels.clear();
+  ids.forEach(id => checkingSequels.add(id));
   let media = [];
   try {
     for (let i = 0; i < ids.length; i += 25)
@@ -1103,10 +1125,15 @@ async function lookUpSequels() {
         ).Page.media
       );
   } catch {
-    for (const id of ids) sequelOf.set(id, null);
+    // Don't persist failed network requests as "no sequel"; retry after a short cooldown.
+    for (const id of ids) {
+      sequelOf.set(id, { time: Date.now() - NO_SEQUEL_KEEP_MS + 60000, sequel: null });
+      checkingSequels.delete(id);
+    }
     return;
   }
   for (const id of ids) {
+    checkingSequels.delete(id);
     const edges = media.find(m => String(m.id) === String(id))?.relations?.edges || [];
     const next = edges
       .map(e =>
@@ -1126,8 +1153,9 @@ async function lookUpSequels() {
           start: next.startDate
         }
       : null;
-    sequelOf.set(id, sequel);
-    stash.set('sequel:' + id, JSON.stringify({ time: Date.now(), sequel }));
+    const saved = { time: Date.now(), sequel };
+    sequelOf.set(id, saved);
+    stash.set('sequel:' + id, JSON.stringify(saved));
   }
 }
 const rewatchMedia = new Map();
@@ -1990,16 +2018,20 @@ function episodeTags(episodes, total, long = false, double = false) {
       : '';
   return label ? `<span class="ep-tag"${why ? ` title="${why}"` : ''}>${label}</span>` : '';
 }
-// Airing progress, not the signed-in viewer's watch progress. AniList may not
-// provide a final episode count; in that case do not invent a denominator.
+// Confirmed episode counts used only when the schedule providers have not supplied one yet.
+// Secret Saint: TVmaze lists 13 ordered episodes; episode 13 was released on 19 December 2026.
+const confirmedEpisodeCounts = { 187402: 13 };
+// Airing progress, not the signed-in viewer's watch progress. Never invent a denominator.
 function knownEpisodes(m) {
-  const direct = m?.episodes;
-  if (Number.isSafeInteger(direct) && direct > 0) return direct;
   const id = m?.id;
-  if (id == null) return null;
-  const fallback = (airingFacts.get(id) || airingFacts.get(String(id)) || streamsDe?.status?.[id]?.airingStatus)
-    ?.episodes;
-  return Number.isSafeInteger(fallback) && fallback > 0 ? fallback : null;
+  const facts = airingFacts.get(id) || airingFacts.get(String(id));
+  const live = streamsDe?.status?.[id]?.airingStatus?.episodes;
+  const counts = [m?.episodes, facts?.episodes, live, confirmedEpisodeCounts[id]];
+  return counts.find(n => Number.isSafeInteger(n) && n > 0) || null;
+}
+function isFinale(m, episodes) {
+  const total = knownEpisodes(m);
+  return total > 1 && episodes?.length > 0 && Math.max(...episodes) === total;
 }
 function episodeCountHint(episodes, total) {
   const current = Math.max(...episodes);
@@ -2360,7 +2392,8 @@ function render(
     const sameBroadcast = r => r.episode === it.episode && (!r.at || Math.abs(r.at - it.airingAt) < 2 * 86400);
     const recap = (status?.recaps || []).find(sameBroadcast);
     const broadcastBreak = (status?.broadcastBreaks || []).find(sameBroadcast);
-    const long = slot.long || (status?.long || []).some(r => (r.finale ? it.episode === m.episodes : sameBroadcast(r)));
+    const total = knownEpisodes(m);
+    const long = slot.long || (status?.long || []).some(r => (r.finale ? episode === total : sameBroadcast(r)));
     if (recap || broadcastBreak) {
       if (!day.rows.some(r => r.show === show))
         day.rows.push({
@@ -2591,8 +2624,8 @@ function render(
       }
       upcoming = fresh && { episode: fresh.episode, at: fresh.at + (streamsDe?.release?.[alId]?.offset || 0) };
     }
-    if (status && endedBefore(airingFacts.get(alId) || status.airingStatus, status, days[0].date.getTime(), upcoming))
-      continue;
+    const facts = { ...(airingFacts.get(alId) || status?.airingStatus), episodes: knownEpisodes({ id: alId }) };
+    if (status && endedBefore(facts, status, days[0].date.getTime(), upcoming)) continue;
     if (status && !upcoming) {
       unknown.push({
         show,
@@ -2934,6 +2967,8 @@ function render(
         sharedTime = false
       ) => {
         const totalEpisodes = knownEpisodes(m);
+        // The shared schedule is generated in the morning. Recheck missing metadata on the current week.
+        if (!totalEpisodes && !extra && weekOffset === 0) nextFromAniList(String(m.id));
         const epLabel =
           episodes.length > 1 ? `Folgen ${Math.min(...episodes)}–${Math.max(...episodes)}` : `Folge ${episodes[0]}`;
         const epHint = episodeCountHint(episodes, totalEpisodes);
@@ -3177,11 +3212,7 @@ function render(
       staleNotice;
   // shows whose last episode is this week: the overview names them too
   const finales = days.flatMap(d =>
-    d.rows
-      .filter(
-        r => !r.pause && !r.extra && r.m?.episodes > 1 && r.episodes?.length && Math.max(...r.episodes) === r.m.episodes
-      )
-      .map(r => ({ r, date: d.date }))
+    d.rows.filter(r => !r.pause && !r.extra && isFinale(r.m, r.episodes)).map(r => ({ r, date: d.date }))
   );
   const lines = [
     ...finales.map(
