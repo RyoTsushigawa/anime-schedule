@@ -70,5 +70,13 @@ jobs:
           if [ -n "$DISCORD_CLIENT_SECRET" ]; then printf '%s' "$DISCORD_CLIENT_SECRET" | npx --yes wrangler@4 secret put DISCORD_CLIENT_SECRET --config workers/season-votes/wrangler.toml; fi
           # checks the bot's Discord list from schedule-delays, which derives the same value (schedule-delays-deploy.yml)
           node -e 'process.stdout.write(require("node:crypto").createHmac("sha256",process.env.CLOUDFLARE_API_TOKEN).update("discord-link-v1").digest("hex"))' | npx --yes wrangler@4 secret put DISCORD_LINK_KEY --config workers/season-votes/wrangler.toml
+      - name: Initialize the stock-only ledger and one-time reward catch-up
+        run: |
+          url=$(node -p "require('./config.json').previewVotesUrl")
+          url="${url%/}"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 \
+            -H "Origin: https://ryotsushigawa.github.io" \
+            -H "X-Group-Code: $GROUP_ACCESS_CODE" \
+            -o /dev/null "$url/profiles"
       - name: Deployment instructions
         run: echo "After deployment, add the worker's URL to config.json as previewVotesUrl. Do not put secrets in config.json."
