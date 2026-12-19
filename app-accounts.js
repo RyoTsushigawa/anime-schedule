@@ -629,6 +629,7 @@ const EXPORTED_SETTINGS = [
   'personalShows',
   'behind',
   'hideWatched',
+  'watchAwareDimming',
   'hideEmptyDays',
   'personInBar',
   'soloLaterButtons',
@@ -691,6 +692,7 @@ const DISPLAY_SETTINGS = [
   'who',
   'behind',
   'hideWatched',
+  'watchAwareDimming',
   'hideEmptyDays',
   'personInBar',
   'soloLaterButtons',
@@ -828,6 +830,7 @@ $('editSchedule').onclick = () => {
 // U43 Gesehene ausblenden (own Solo view) and U53 Leere Tage ausblenden: body classes, the CSS hides the rows / days
 for (const [id, cls] of [
   ['hideWatched', 'hide-watched'],
+  ['watchAwareDimming', 'watch-aware-dimming'],
   ['hideEmptyDays', 'hide-empty-days'],
   ['dropAlways', 'drop-always']
 ]) {
