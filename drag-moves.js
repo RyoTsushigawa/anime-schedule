@@ -385,7 +385,8 @@
   document.addEventListener(
     'click',
     event => {
-      if (document.body.dataset.suppressMoveClick && event.target.closest?.('#list .row, #list .parallel-drag-handle')) {
+      const moveControl = event.target.closest?.('#list .row, #list .parallel-drag-handle');
+      if (document.body.dataset.suppressMoveClick && moveControl) {
         event.preventDefault();
         event.stopPropagation();
       }
