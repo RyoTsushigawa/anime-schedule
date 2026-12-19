@@ -142,6 +142,7 @@ export function fakeSite(opts = {}) {
     }
     // the morning's saved airing times (tools/airings.mjs): opts.airingsFile, none by default
     if (url.includes('airings.json')) return down('site') || (opts.airingsFile ? json(opts.airingsFile) : json({}, 404));
+    if (url.includes('sequel-reports.json')) return down('site') || json(JSON.parse(read('sequel-reports.json')));
     if (url.includes('streams-de.json')) return down('streams') || down('site') || json(opts.streams || STREAMS);
     // opts.profiles: a different "Wer ist wer" list (person → accounts) instead of the real wrapped-profiles.json
     if (url.includes('wrapped-profiles.json')) return json(opts.profiles || JSON.parse(read('wrapped-profiles.json')));
