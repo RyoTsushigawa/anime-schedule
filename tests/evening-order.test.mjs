@@ -22,11 +22,11 @@ test('"Schon gesehen" stays a skip after its slot time: the shows after it keep 
   const before = sec(2026, 9, 28, 6); // everyone ticked it in the morning
   const p = await open({ groupSeen: { ryo: { 1: [4, before] }, marvin: { 1: [4, before] }, belly: { 1: [4, before] } } });
   try {
-    assert.deepEqual(evening(p), ['skip Alpha', '20:00 Beta', '20:30 Gamma']);
+    assert.deepEqual(evening(p), ['20:00 Beta', '20:30 Gamma', 'skip Alpha']);
     p.advance(8 * 3600000 + 2 * 60000); // 20:02
     p.run('redraw()');
     await p.settle(300);
-    assert.deepEqual(evening(p), ['skip Alpha', '20:00 Beta', '20:30 Gamma']);
+    assert.deepEqual(evening(p), ['20:00 Beta', '20:30 Gamma', 'skip Alpha']);
   } finally { p.close(); }
 });
 
@@ -38,12 +38,12 @@ test('ticked during its own slot: it stays in the plan', async () => {
 
 test('"da ab 20:30": the group waits instead of moving the next show into the absence', async () => {
   const p = await open(away([{ day: '2026-10-28', people: ['MaRyo'], until: '20:30' }]));
-  try { assert.deepEqual(evening(p), ['skip Alpha', '20:30 Beta', '21:00 Gamma']); } finally { p.close(); }
+  try { assert.deepEqual(evening(p), ['20:30 Beta', '21:00 Gamma', 'skip Alpha']); } finally { p.close(); }
 });
 
 test('"weg ab 20:30" after a skip: the show moved up to 20:00 runs while MaRyo is still there', async () => {
   const p = await open(away([{ day: '2026-10-28', people: ['MaRyo'], from: '20:30' }], [skipAlpha]));
-  try { assert.deepEqual(evening(p), ['skip Alpha', '20:00 Beta', 'skip Gamma']); } finally { p.close(); }
+  try { assert.deepEqual(evening(p), ['20:00 Beta', 'skip Alpha', 'skip Gamma']); } finally { p.close(); }
 });
 
 test('absence times after midnight: "weg ab 00:30" keeps the evening, "da ab 00:30" is away all evening', async () => {
@@ -59,5 +59,40 @@ test('the delay dialog names the time on screen after a skip, with the Guckplan 
     p.run(`openDelay('2026-10-28')`);
     const options = [...p.$('delayFrom').options].map(o => o.textContent);
     assert.deepEqual(options, ['ab 20:00 Beta EN (Guckplan 20:30)', 'ab 20:30 Gamma EN (Guckplan 21:00)']);
+  } finally { p.close(); }
+});
+
+test('one remaining viewer: auto skip moves later shows up by default; the day toggle keeps their original times', async () => {
+  const p = await open({
+    storage: { movesKey: 'k' },
+    movesFile: { moves: [], absentShows: [{ day: '2026-10-28', person: 'MaRyo', show: 'showalpha', title: 'Show Alpha' }] }
+  });
+  try {
+    assert.deepEqual(evening(p), ['20:00 Beta', '20:30 Gamma', 'skip Alpha']);
+    await p.click(p.$('editSchedule'));
+    await p.click(p.document.querySelector('[data-pause-shift="2026-10-28"]'), 300);
+    assert.deepEqual(evening(p), ['20:30 Beta', '21:00 Gamma', 'skip Alpha']);
+    const pause = p.document.querySelector('.day[data-date="2026-10-28"] .row.pause');
+    assert.match(pause.querySelector('.time').textContent, /Pause20:00/);
+  } finally { p.close(); }
+});
+
+test('moving a newly formed parallel slot saves both shows together and one undo restores the group', async () => {
+  const p = await open({ storage: { movesKey: 'k' } });
+  try {
+    await p.click(p.$('editSchedule'));
+    await p.run(`placeByDrag(document.querySelector('[data-move-title="Show Beta"]'), { tag: 'Mi.', time: '20:00', parallel: true })`);
+    await p.settle(400);
+    const group = p.document.querySelector('.day[data-date="2026-10-28"] .parallel-slot');
+    assert.equal(group.querySelectorAll('button.move').length, 2);
+    await p.run(`(() => {
+      const buttons = [...document.querySelectorAll('.day[data-date="2026-10-28"] .parallel-slot button.move')];
+      return placeByDrag(buttons[0], { tag: 'Do.', time: '21:00' }, [], buttons);
+    })()`);
+    await p.settle(400);
+    const saved = () => p.state.movesSaved.moves.map(m => [m.show, m.tag, m.time]).sort();
+    assert.deepEqual(saved(), [['showalpha', 'Do.', '21:00'], ['showbeta', 'Do.', '21:00']]);
+    await p.click(p.$('noticeUndo'), 300);
+    assert.deepEqual(saved(), [['showbeta', 'Mi.', '20:00']]);
   } finally { p.close(); }
 });

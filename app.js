@@ -1892,8 +1892,8 @@ function delayClock(date, clock) {
   at.setHours(hm[0] + (hm[0] < NIGHT_UNTIL ? 24 : 0), hm[1], 0, 0);
   return at.getTime();
 }
-// "Pause überspringen" per day, only used when an actual (non-manual) pause exists. Saved for everyone in moves.json
-// as { show: '@pauses', week, day } (off: a recap or break keeps its slot), switched by those who can edit the plan.
+// "Zeiten beibehalten" per day. Saved for everyone in moves.json as { show: '@pauses', week, day }.
+// With the setting on, neither automatic pauses nor manually skipped shows free their slots.
 const PAUSES_KEPT = '@pauses';
 function pauseShiftEnabled(date) {
   return !moves.some(m => m.show === PAUSES_KEPT && m.day === date);
@@ -1913,16 +1913,20 @@ function applyDelays(day, timeline = day) {
     slots.set(planned(r), [...(slots.get(planned(r)) || []), r]);
   // Automatic breaks may free a slot just like a manually skipped show. A skip with "Zeiten beibehalten" frees
   // nothing: its slot stays empty, but slots freed before it still move it and everything after it up.
-  const autoMovePauses = pauseShiftEnabled(isoDay(day.date));
-  const freed = [...slots]
-    .filter(([, rs]) => rs.every(r => r.pause && !r.slot?.keepTime) && rs.some(r => r.skipped || autoMovePauses))
-    .map(([at]) => at);
+  const shiftTimes = pauseShiftEnabled(isoDay(day.date));
+  const freed = shiftTimes
+    ? [...slots].filter(([, rs]) => rs.every(r => r.pause && !r.slot?.keepTime)).map(([at]) => at)
+    : [];
   // an anchored show (it waits for someone, see decide in render): slots freed before it move neither it nor later shows
   const anchors = [...slots].filter(([, rs]) => rs.some(r => r.anchor)).map(([at]) => at);
   // A double episode ("Doppelt") or an overlong one ("Lang", LiveChart) needs two slots: later shows move back.
   const twoEpisodes = r => (r.slot?.double || r.double) && r.episodes?.length > 1;
   const extraSlots = r => (!r.pause && !r.extra && (twoEpisodes(r) || r.long) ? 1 : 0);
-  const longs = [...slots].map(([at, rs]) => [at, Math.max(0, ...rs.map(extraSlots))]).filter(([, n]) => n);
+  // Fixed days retain their original start times even when a long or double episode is dragged to a new slot.
+  // Explicit delays still apply, but automatic padding (like automatic pause collapse) is disabled.
+  const longs = shiftTimes
+    ? [...slots].map(([at, rs]) => [at, Math.max(0, ...rs.map(extraSlots))]).filter(([, n]) => n)
+    : [];
   for (const r of day.rows) {
     if (r.slot?.alone) continue;
     const shared = timeline.rows.find(other => keyOf(other) === keyOf(r));
@@ -2779,10 +2783,9 @@ function render(
         forOthers = hidden || others.length;
       const fullDate = `${dayName(date)}, ${germanDate(date)}`;
       const heading = `<b>${esc(nearDayName(date) || dayName(date))}</b><span class="day-date">, ${esc(germanDate(date))}</span>`;
-      const hasAutoPause = rows.some(r => !r.slot?.alone && r.pause && !r.skipped && !r.slot?.keepTime);
-      const pauseOn = pauseShiftEnabled(isoDay(date));
-      const pauseShiftButton = hasAutoPause
-        ? `<button type="button" class="pill pause-shift" data-pause-shift="${isoDay(date)}"${canMove() ? '' : ' disabled'} title="${pauseOn ? 'Spätere Serien rücken gerade in den freien Slot vor. Klicken, damit alle ihre geplante Zeit behalten' : 'Alle behalten gerade ihre geplante Zeit. Klicken, damit spätere Serien in den freien Slot vorrücken'}${canMove() ? '' : ' · umstellen kann, wer den Plan bearbeiten darf'}">${pauseOn ? 'Zeiten beibehalten' : 'Pause überspringen'}</button>`
+      const keepTimes = !pauseShiftEnabled(isoDay(date));
+      const pauseShiftButton = editingAll()
+        ? `<button type="button" class="pill pause-shift" data-pause-shift="${isoDay(date)}" aria-pressed="${keepTimes}" title="${keepTimes ? 'Aktiv: Pausen und Skips lassen ihre Slots frei; beim Ziehen bleiben andere Zeiten erhalten' : 'Inaktiv: Pausen und Skips rücken spätere Serien vor; beim Ziehen dürfen Slots weiterrücken'}">Zeiten beibehalten</button>`
         : '';
       const checkSpace = auth ? '<div class="drop-space"></div><div class="watch-space"></div>' : '';
       const backLine = (when, note, news) =>
@@ -2810,6 +2813,7 @@ function render(
         note,
         news,
         watchAt,
+        plannedAt,
         skipped,
         missing,
         maybe,
@@ -2821,11 +2825,11 @@ function render(
         seen
       }) => `
       <div class="row pause${skipped ? ' skipped' : ''}" ${searchKey(show.english, show.romaji)}>
-        <div class="time">Pause</div>
+        <div class="time" title="Ursprüngliche Planzeit">Pause<small>${clockHM.format(new Date(plannedAt ?? watchAt))}</small></div>
         ${coverFor(alId) ? `<img src="${safeUrl(coverFor(alId))}" alt="" loading="lazy">` : '<span class="no-cover"></span>'}
         <div class="info">
           <div class="title">${alId ? `<a href="${safeUrl(`https://anilist.co/anime/${alId}`)}" target="_blank" rel="noopener" title="${esc(show.english || show.romaji)}">${esc(show.english || show.romaji)}</a>` : esc(show.english || show.romaji)}${skipped && missing?.length && awayDay ? `<button type="button" class="ep-tag away-why-tag" data-away-why aria-expanded="false" title="Warum setzt die Serie aus?">Abwesend</button>` : seen ? `<span class="ep-tag" title="Alle, die die Serie schauen, haben diese Folge auf AniList schon abgehakt">Schon gesehen</span>` : skipped || recap ? `<span class="ep-tag">${skipped ? 'Skip' : 'Recap'}</span>` : ''}</div>
-          <div class="ep">${skipped ? `<s>${clockHM.format(new Date(watchAt))}</s> · ${missing?.length ? (missing.every(p => maybe?.includes(p)) ? `${missing.map(esc).join(', ')} spontan da` : `${missing.map(esc).join(', ')} ${missing.length === 1 ? 'fehlt' : 'fehlen'}`) : seen ? `Folge ${episode} · alle haben sie schon gesehen` : `Folge ${episode}`}${slot.keepTime ? ' <span class="keep-time-note">Zeiten beibehalten</span>' : ''}` : recap ? 'Keine reguläre Folge' : backLine(when, note, news)}</div>${skipped && missing?.length && awayDay ? `<div class="away-why" hidden>${esc(awayWhy(awayDay, missing, who, watchAt))}</div>` : ''}
+          <div class="ep">${skipped ? `${missing?.length ? (missing.every(p => maybe?.includes(p)) ? `${missing.map(esc).join(', ')} spontan da` : `${missing.map(esc).join(', ')} ${missing.length === 1 ? 'fehlt' : 'fehlen'}`) : seen ? `Folge ${episode} · alle haben sie schon gesehen` : `Folge ${episode}`}${slot.keepTime ? ' <span class="keep-time-note">Zeiten beibehalten</span>' : ''}` : recap ? 'Keine reguläre Folge' : backLine(when, note, news)}</div>${skipped && missing?.length && awayDay ? `<div class="away-why" hidden>${esc(awayWhy(awayDay, missing, who, watchAt))}</div>` : ''}
         </div>
         <div class="links">${skipped && alId ? linkButtons(links || [], alId, who) : ''}</div>
         ${skipped && alId && episode > 0 && ownShow(alId, who) ? `${auth ? dropButton(alId, planDropContext(show, plans, accountPerson(), auth)) : ''}${watchButton(alId, episode)}` : checkSpace}${moveButton(show, slot)}
@@ -2948,12 +2952,12 @@ function render(
       </div>`;
       };
       const groups = [];
-      // Pauses retain their own original slot, even if another show moves into it.
-      // Never present a pause and an active episode as a parallel watch slot.
-      const displayRows = rows
-        .filter(r => !r.slot?.alone)
-        .sort((a, b) => a.watchAt - b.watchAt || Number(!!b.pause) - Number(!!a.pause));
-      for (const r of displayRows) {
+      // Keep pauses out of the active timeline, but retain them for reports and other day actions.
+      const displayRows = rows.filter(r => !r.slot?.alone).sort((a, b) => a.watchAt - b.watchAt);
+      const paused = displayRows
+        .filter(r => r.pause)
+        .sort((a, b) => (a.plannedAt ?? a.watchAt) - (b.plannedAt ?? b.watchAt));
+      for (const r of displayRows.filter(r => !r.pause)) {
         const previous = groups.at(-1)?.[0];
         if (
           !r.pause &&
@@ -2976,7 +2980,7 @@ function render(
       const twRow = tw
         ? `<a class="row trailer-watch-row${choices.time !== 'release' ? ' timeline-entry' : ''}" href="season-preview.html"${twAt ? ` data-watch-time="${tw.time}"` : ''} title="Trailer watch ${esc(tw.season)}: Ja, Nein oder Vielleicht in der Season Preview"><div class="time">${twAt ? tw.time : 'tba'}</div><img src="icon-192.png" alt="" loading="lazy"><div class="info"><div class="title">Trailer watch</div><div class="ep">Klicke hier für die Auswahl</div></div></a>`
         : '';
-      const busy = ordered.length + (tw ? 1 : 0);
+      const busy = ordered.length + paused.length + (tw ? 1 : 0);
       const twIndex = twAt ? ordered.findIndex(g => g[0].watchAt > twAt) : 0;
       let body = busy
         ? [
@@ -3034,6 +3038,7 @@ function render(
         };
         body += `<section class="alone-plan" aria-label="Allein ohne feste Uhrzeit"><h3>Allein <span>· ohne feste Uhrzeit</span></h3>${personalRows.map(personal).join('')}</section>`;
       }
+      if (paused.length) body += paused.map(r => delayNote([r]) + row(r)).join('');
       // today, with a connected list: one button ticks every episode of the day that isn't ticked yet
       // (only shows this account's person watches, or that are on its list: see ownShow)
       const openToday =

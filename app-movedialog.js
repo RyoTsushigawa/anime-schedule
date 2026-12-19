@@ -200,13 +200,18 @@ function focusMoveControl({ key, tag }, origin) {
   (button || $('editSchedule'))?.focus();
 }
 // others: the shows that move one slot on after it ({ title, fromTag, fromTime, to }), saved and undone together
-async function placeByDrag(b, to, others = []) {
+async function placeByDrag(b, to, others = [], members = [b]) {
   const thisWeek = isoDay(weekStart(weekOffset)),
     before = moves;
   const week = editScope === 'week' ? thisWeek : '';
   let next = moves;
-  const self = { title: b.dataset.moveTitle, fromTag: b.dataset.fromTag, fromTime: b.dataset.fromTime, to };
-  for (const { title, fromTag, fromTime, to: place } of [self, ...others]) {
+  const group = members.map(({ dataset: d }) => ({
+    title: d.moveTitle,
+    fromTag: d.fromTag,
+    fromTime: d.fromTime,
+    to
+  }));
+  for (const { title, fromTag, fromTime, to: place } of [...group, ...others]) {
     const key = norm(title);
     const home = place.tag === fromTag && place.time === clockOf(fromTime);
     const was = week ? next.find(m => m.show === key && m.week === thisWeek) : null;
@@ -230,7 +235,7 @@ async function placeByDrag(b, to, others = []) {
     return;
   }
   notice(
-    `${b.dataset.moveName}: ${slotLabel(to)}${to.parallel ? ' (daneben)' : ''}, ${week ? 'diese Woche' : 'ab jetzt'}.` +
+    `${members.length > 1 ? members.length + ' Serien (ganzer Slot)' : b.dataset.moveName}: ${slotLabel(to)}${to.parallel ? ' (daneben)' : ''}, ${week ? 'diese Woche' : 'ab jetzt'}.` +
       (others.length
         ? ` ${others.length === 1 ? '1 Serie rückt' : others.length + ' Serien rücken'} einen Slot weiter.`
         : ''),
