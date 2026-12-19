@@ -109,6 +109,7 @@ const inTheMiddleOfSomething = () =>
   selecting ||
   bulkSaving ||
   pendingChanges.size > 0 ||
+  !!scoreSaving ||
   $('moveButtons').checked ||
   (!$('notice').hidden && !$('noticeUndo').hidden);
 function reloadWhenAway() {

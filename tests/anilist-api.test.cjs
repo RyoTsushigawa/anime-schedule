@@ -95,7 +95,8 @@ function ownListScenario({stored,auth,publicOnly=false,fresh=false,status=null})
     if(status)throw Object.assign(new Error(status===403?'Private':'Unavailable'),{status});
     return {MediaListCollection:{lists:[{entries:[{media:{id:99},progress:0}]}]}};
   };
-  const fn=new Function(...Object.keys(mocks),'anilist',src+'return anilistList;')(
+  const scores=between(read('app-progress.js'),'let scoreVersion = 0;', 'const notOnList');
+  const fn=new Function(...Object.keys(mocks),'anilist',scores+src+'return anilistList;')(
     ...Object.values(mocks),anilist);
   return {run:()=>fn('example',fresh,publicOnly),cache,erased,
     get requests(){return requests;},get token(){return token;}};
