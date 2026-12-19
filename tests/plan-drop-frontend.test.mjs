@@ -109,6 +109,7 @@ test('shared column requires an explicit affirmative confirmation; cancel is tra
   );
   assert.equal(asked, 2);
 });
+const scoreSegment = source.slice(source.indexOf('let scoreVersion = 0;'), source.indexOf('const notOnList'));
 const undoSegment = source.slice(
   source.indexOf('let undoing = false;'),
   source.indexOf("document.addEventListener('keydown'", source.indexOf('let undoing = false;'))
@@ -139,6 +140,7 @@ function undoFixture({
     'events',
     'undoSteps',
     'let auth=account;const accounts=[account],view="week",bulkSaving=false,pendingChanges=new Set(),UNDO_MS=600000,document={activeElement:null,body:{},querySelector:()=>null},accountKey=a=>a.name,entryForAccount=async()=>state.current,planDropRequest=async()=>{events.push("plan");if(state.planFails)throw Error("plan conflict");},saveForAccount=async()=>{events.push("tracker");if(state.trackerFails)throw Error("tracker failed");},knownEntries=new Map(),myProgress=new Map(),invalidateAccount=()=>{},listChanged=()=>{},notice=(text)=>events.push(text),offerSyncRetry=()=>{},load=async()=>{},listView=()=>false,$=()=>null;' +
+      scoreSegment +
       undoSegment +
       'return undo;'
   );
