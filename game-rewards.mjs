@@ -149,7 +149,7 @@ export function showGameReward(box, kind, result, knownPeople = []) {
       } catch {}
       window.dispatchEvent(new Event('game-reward-confirmed'));
       message.textContent = response.ok
-        ? `+${data.earned} Taler auf dem Börsenkonto von ${person}.`
+        ? `+${data.earned} Taler auf dem Börsenkonto von ${person}${data.season ? ` (${data.season})` : ''}.`
         : `Heute schon gutgeschrieben (${person}).`;
     } catch (error) {
       message.textContent = failure(error, 'Nicht gutgeschrieben');
