@@ -3,7 +3,7 @@
  "id": "1583755776311165029",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454437680427100>\n\nHeute stehen an:\n\n19:00 #I'm Looking For a Zombie\n19:30 Ranma ½ (Finale)\n20:00 Secret Saint\n20:30 Student Council\n21:00 Sgt. Frog\n21:30 The Vermilion Mask / VERTEX FORCE (Finale)\n\nPasst?\n\nAbwesend: Rei (spontan da, Weihnachtsfeier), Marius (spontan da), Belly\n\nFällt aus:\nIceblade Sorcerer – Skip\nSeven Knights of Marronnier – Skip",
+ "text": "<@&1093454437680427100>\n\nHeute stehen an:\n\n19:00 #I'm Looking For a Zombie\n19:30 Ranma ½ (Finale)\n20:00 Secret Saint\n20:30 Student Council\n21:00 Sgt. Frog\n21:30 VERTEX FORCE (Finale)\n\nPasst?\n\nAbwesend: Rei (spontan da, Weihnachtsfeier), Marius (spontan da), Belly, Blue\n\nFällt aus:\nThe Vermilion Mask – Skip\nIceblade Sorcerer – Skip\nSeven Knights of Marronnier – Skip",
  "shows": [
   {
    "time": "19:00",
@@ -33,8 +33,8 @@
   {
    "time": "21:30",
    "planned": "21:30",
-   "name": "The Vermilion Mask / VERTEX FORCE"
+   "name": "VERTEX FORCE"
   }
  ],
- "edited": "2026-12-19T11:48:55.111Z"
+ "edited": "2026-12-19T15:33:54.032Z"
 }
