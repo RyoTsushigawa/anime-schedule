@@ -1913,7 +1913,8 @@ function applyDelays(day, timeline = day) {
     slots.set(planned(r), [...(slots.get(planned(r)) || []), r]);
   // Automatic breaks may free a slot just like a manually skipped show. A skip with "Zeiten beibehalten" frees
   // nothing: its slot stays empty, but slots freed before it still move it and everything after it up.
-  const freed = pauseShiftEnabled(isoDay(day.date))
+  const shiftTimes = pauseShiftEnabled(isoDay(day.date));
+  const freed = shiftTimes
     ? [...slots].filter(([, rs]) => rs.every(r => r.pause && !r.slot?.keepTime)).map(([at]) => at)
     : [];
   // an anchored show (it waits for someone, see decide in render): slots freed before it move neither it nor later shows
@@ -1921,7 +1922,11 @@ function applyDelays(day, timeline = day) {
   // A double episode ("Doppelt") or an overlong one ("Lang", LiveChart) needs two slots: later shows move back.
   const twoEpisodes = r => (r.slot?.double || r.double) && r.episodes?.length > 1;
   const extraSlots = r => (!r.pause && !r.extra && (twoEpisodes(r) || r.long) ? 1 : 0);
-  const longs = [...slots].map(([at, rs]) => [at, Math.max(0, ...rs.map(extraSlots))]).filter(([, n]) => n);
+  // Fixed days retain their original start times even when a long or double episode is dragged to a new slot.
+  // Explicit delays still apply, but automatic padding (like automatic pause collapse) is disabled.
+  const longs = shiftTimes
+    ? [...slots].map(([at, rs]) => [at, Math.max(0, ...rs.map(extraSlots))]).filter(([, n]) => n)
+    : [];
   for (const r of day.rows) {
     if (r.slot?.alone) continue;
     const shared = timeline.rows.find(other => keyOf(other) === keyOf(r));
