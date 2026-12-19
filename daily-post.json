@@ -3,7 +3,7 @@
  "id": "1583755776311165029",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454437680427100>\n\nHeute stehen an:\n\n19:00 #I'm Looking For a Zombie\n19:30 Ranma ½ (2024) Season 3 (Finale)\n20:00 A Tale of the Secret Saint\n20:30 VERTEX FORCE (Finale)\n21:00 Magical Explorer: Reborn as a Side Character in a Fantasy Dating Sim, I'll Live Freely With My Eroge Knowledge. (Finale)\n21:30 Even the Student Council Has Its Holes!\n22:00 Keroro Gunsou☆\n22:30 The Vermilion Mask\n\nPasst?\n\nAbwesend: Rei (spontan da, Weihnachtsfeier), Marius (spontan da)\n\nFällt aus:\nThe Seven Knights of the Marronnier Kingdom – Skip\nThe Iceblade Sorcerer Shall Rule the World II – Skip",
+ "text": "<@&1093454437680427100>\n\nHeute stehen an:\n\n19:00 #I'm Looking For a Zombie\n19:30 Ranma ½ (Finale)\n20:00 Secret Saint\n20:30 VERTEX FORCE (Finale)\n21:00 The Vermilion Mask\n21:30 Student Council\n22:00 Sgt. Frog\n\nPasst?\n\nAbwesend: Rei (spontan da, Weihnachtsfeier), Marius (spontan da)\n\nFällt aus:\nSeven Knights of Marronnier – Skip\nIceblade Sorcerer – Skip",
  "shows": [
   {
    "time": "19:00",
@@ -13,12 +13,12 @@
   {
    "time": "19:30",
    "planned": "19:30",
-   "name": "Ranma ½ (2024) Season 3"
+   "name": "Ranma ½"
   },
   {
    "time": "20:00",
    "planned": "20:00",
-   "name": "A Tale of the Secret Saint"
+   "name": "Secret Saint"
   },
   {
    "time": "20:30",
@@ -28,23 +28,18 @@
   {
    "time": "21:00",
    "planned": "21:00",
-   "name": "Magical Explorer: Reborn as a Side Character in a Fantasy Dating Sim, I'll Live Freely With My Eroge Knowledge."
+   "name": "The Vermilion Mask"
   },
   {
    "time": "21:30",
    "planned": "21:30",
-   "name": "Even the Student Council Has Its Holes!"
+   "name": "Student Council"
   },
   {
    "time": "22:00",
    "planned": "22:00",
-   "name": "Keroro Gunsou☆"
-  },
-  {
-   "time": "22:30",
-   "planned": "22:30",
-   "name": "The Vermilion Mask"
+   "name": "Sgt. Frog"
   }
  ],
- "edited": "2026-12-19T10:26:29.281Z"
+ "edited": "2026-12-19T11:37:37.022Z"
 }
