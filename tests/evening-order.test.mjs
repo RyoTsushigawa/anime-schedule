@@ -9,8 +9,13 @@ const CSV = ['Anime Titel,Eng Anime Titel,Wo,Tag,Uhrzeit,MaRyo,Belly',
   'Show Alpha,Alpha EN,C,Mi.,20:00,Ja,Ja', 'Show Beta,Beta EN,C,Mi.,20:30,Ja,Ja', 'Show Gamma,Gamma EN,C,Mi.,21:00,Ja,Ja'].join('\n');
 const airings = [1, 2, 3].map(id => ({ airingAt: sec(2026, 9, 28, 10), episode: 4, media: MEDIA[id] }));
 const skipAlpha = { show: 'showalpha', title: 'Show Alpha', tag: 'Mi.', time: '20:00', week: '2026-10-26', skip: true };
+const actualTime = row => {
+  const time = row.querySelector(':scope > .time')?.cloneNode(true);
+  time?.querySelector('.original-watch-time')?.remove();
+  return time?.textContent.trim();
+};
 const evening = p => [...p.$('list').querySelectorAll('.day[data-date="2026-10-28"] .row')].map(r =>
-  (r.classList.contains('skipped') ? 'skip' : r.querySelector(':scope > .time')?.textContent.trim()) + ' ' + r.querySelector('.title').textContent.trim().split(' ')[0]);
+  (r.classList.contains('skipped') ? 'skip' : actualTime(r)) + ' ' + r.querySelector('.title').textContent.trim().split(' ')[0]);
 async function open(opts = {}) {
   const p = await openPage({ profiles, airings, sheets: { tabs: [['Guckplan Herbst 2026', 111], ['Herbst 2026', 222]], csv: { 111: CSV } }, ...opts, storage: { time: 'watch', ...opts.storage } });
   await p.settle(400);
@@ -94,5 +99,40 @@ test('moving a newly formed parallel slot saves both shows together and one undo
     assert.deepEqual(saved(), [['showalpha', 'Do.', '21:00'], ['showbeta', 'Do.', '21:00']]);
     await p.click(p.$('noticeUndo'), 300);
     assert.deepEqual(saved(), [['showbeta', 'Mi.', '20:00']]);
+  } finally { p.close(); }
+});
+
+test('pause section remembers a collapsed day and temporarily opens on a search match', async () => {
+  const p = await open(away([], [skipAlpha]));
+  try {
+    const fold = () => p.document.querySelector('.day[data-date="2026-10-28"] details.paused-section');
+    assert.ok(fold().open);
+    assert.match(fold().querySelector('summary').textContent, /Pausen \(1\)/);
+    assert.ok(fold().querySelector('.row.pause'));
+    fold().open = false;
+    fold().dispatchEvent(new p.window.Event('toggle'));
+    p.run('redraw()');
+    await p.settle(300);
+    assert.equal(fold().open, false);
+    p.$('search').value = 'Alpha';
+    p.run('applySearch()');
+    assert.equal(fold().open, true);
+    assert.ok(!fold().classList.contains('hidden-by-search'));
+    p.$('search').value = '';
+    p.run('applySearch()');
+    assert.equal(fold().open, false);
+  } finally { p.close(); }
+});
+
+test('adjusted watch times display the original time without changing the schedule', async () => {
+  const p = await open(away([], [skipAlpha]));
+  try {
+    const day = p.document.querySelector('.day[data-date="2026-10-28"]');
+    const card = name => [...day.querySelectorAll('.row')].find(row => row.querySelector('.title').textContent.includes(name));
+    assert.equal(actualTime(card('Beta')), '20:00');
+    assert.equal(card('Beta').querySelector('.original-watch-time').textContent, 'vorher 20:30');
+    assert.equal(actualTime(card('Gamma')), '20:30');
+    assert.equal(card('Gamma').querySelector('.original-watch-time').textContent, 'vorher 21:00');
+    assert.equal(card('Alpha').querySelector('.time').textContent, 'Pause20:00');
   } finally { p.close(); }
 });
