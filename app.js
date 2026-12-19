@@ -1084,17 +1084,16 @@ function reportedSequelTag(id) {
     : '';
 }
 function sequelTag(m, episodes) {
-  const total = knownEpisodes(m);
-  if (!(total > 1) || Math.max(...episodes) !== total) return '';
+  if (!isFinale(m, episodes)) return '';
   let saved = sequelOf.get(m.id);
   if (!saved) {
     try {
       saved = JSON.parse(localStorage.getItem('sequel:' + m.id));
     } catch {}
   }
-  if (saved && Date.now() - saved.time < (saved.sequel ? SEQUEL_KEEP_MS : NO_SEQUEL_KEEP_MS))
+  if (saved && Date.now() - saved.time < (saved.sequel ? SEQUEL_KEEP_MS : NO_SEQUEL_KEEP_MS)) {
     sequelOf.set(m.id, saved);
-  else {
+  } else {
     if (!checkingSequels.has(m.id)) pendingSequels.add(m.id);
     return reportedSequelTag(m.id);
   }
@@ -2026,11 +2025,13 @@ const confirmedEpisodeCounts = { 187402: 13 };
 function knownEpisodes(m) {
   const id = m?.id;
   const facts = airingFacts.get(id) || airingFacts.get(String(id));
-  return (
-    [m?.episodes, facts?.episodes, streamsDe?.status?.[id]?.airingStatus?.episodes, confirmedEpisodeCounts[id]].find(
-      n => Number.isSafeInteger(n) && n > 0
-    ) || null
-  );
+  const live = streamsDe?.status?.[id]?.airingStatus?.episodes;
+  const counts = [m?.episodes, facts?.episodes, live, confirmedEpisodeCounts[id]];
+  return counts.find(n => Number.isSafeInteger(n) && n > 0) || null;
+}
+function isFinale(m, episodes) {
+  const total = knownEpisodes(m);
+  return total > 1 && episodes?.length > 0 && Math.max(...episodes) === total;
 }
 function episodeCountHint(episodes, total) {
   const current = Math.max(...episodes);
@@ -2391,8 +2392,8 @@ function render(
     const sameBroadcast = r => r.episode === it.episode && (!r.at || Math.abs(r.at - it.airingAt) < 2 * 86400);
     const recap = (status?.recaps || []).find(sameBroadcast);
     const broadcastBreak = (status?.broadcastBreaks || []).find(sameBroadcast);
-    const long =
-      slot.long || (status?.long || []).some(r => (r.finale ? episode === knownEpisodes(m) : sameBroadcast(r)));
+    const total = knownEpisodes(m);
+    const long = slot.long || (status?.long || []).some(r => (r.finale ? episode === total : sameBroadcast(r)));
     if (recap || broadcastBreak) {
       if (!day.rows.some(r => r.show === show))
         day.rows.push({
@@ -2623,16 +2624,8 @@ function render(
       }
       upcoming = fresh && { episode: fresh.episode, at: fresh.at + (streamsDe?.release?.[alId]?.offset || 0) };
     }
-    if (
-      status &&
-      endedBefore(
-        { ...(airingFacts.get(alId) || status.airingStatus), episodes: knownEpisodes({ id: alId }) },
-        status,
-        days[0].date.getTime(),
-        upcoming
-      )
-    )
-      continue;
+    const facts = { ...(airingFacts.get(alId) || status?.airingStatus), episodes: knownEpisodes({ id: alId }) };
+    if (status && endedBefore(facts, status, days[0].date.getTime(), upcoming)) continue;
     if (status && !upcoming) {
       unknown.push({
         show,
@@ -3220,14 +3213,7 @@ function render(
   // shows whose last episode is this week: the overview names them too
   const finales = days.flatMap(d =>
     d.rows
-      .filter(
-        r =>
-          !r.pause &&
-          !r.extra &&
-          knownEpisodes(r.m) > 1 &&
-          r.episodes?.length &&
-          Math.max(...r.episodes) === knownEpisodes(r.m)
-      )
+      .filter(r => !r.pause && !r.extra && isFinale(r.m, r.episodes))
       .map(r => ({ r, date: d.date }))
   );
   const lines = [
