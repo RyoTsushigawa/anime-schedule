@@ -3,7 +3,7 @@
  "id": "1583755776311165029",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454437680427100>\n\nHeute stehen an:\n\n19:00 #I'm Looking For a Zombie\n19:30 Ranma ½ (Finale)\n20:00 Secret Saint\n20:30 VERTEX FORCE (Finale)\n21:00 Magical Explorer (Finale)\n21:30 Student Council\n22:00 Sgt. Frog\n22:30 The Vermilion Mask\n\nPasst?\n\nAbwesend: Rei (spontan da, Weihnachtsfeier), Marius (spontan da)\n\nFällt aus:\nSeven Knights of Marronnier – Skip\nIceblade Sorcerer – Skip",
+ "text": "<@&1093454437680427100>\n\nHeute stehen an:\n\n19:00 #I'm Looking For a Zombie\n19:30 Ranma ½ (2024) Season 3 (Finale)\n20:00 A Tale of the Secret Saint\n20:30 VERTEX FORCE (Finale)\n21:00 Magical Explorer: Reborn as a Side Character in a Fantasy Dating Sim, I'll Live Freely With My Eroge Knowledge. (Finale)\n21:30 Even the Student Council Has Its Holes!\n22:00 Keroro Gunsou☆\n22:30 The Vermilion Mask\n\nPasst?\n\nAbwesend: Rei (spontan da, Weihnachtsfeier), Marius (spontan da)\n\nFällt aus:\nThe Seven Knights of the Marronnier Kingdom – Skip\nThe Iceblade Sorcerer Shall Rule the World II – Skip",
  "shows": [
   {
    "time": "19:00",
@@ -13,12 +13,12 @@
   {
    "time": "19:30",
    "planned": "19:30",
-   "name": "Ranma ½"
+   "name": "Ranma ½ (2024) Season 3"
   },
   {
    "time": "20:00",
    "planned": "20:00",
-   "name": "Secret Saint"
+   "name": "A Tale of the Secret Saint"
   },
   {
    "time": "20:30",
@@ -28,17 +28,17 @@
   {
    "time": "21:00",
    "planned": "21:00",
-   "name": "Magical Explorer"
+   "name": "Magical Explorer: Reborn as a Side Character in a Fantasy Dating Sim, I'll Live Freely With My Eroge Knowledge."
   },
   {
    "time": "21:30",
    "planned": "21:30",
-   "name": "Student Council"
+   "name": "Even the Student Council Has Its Holes!"
   },
   {
    "time": "22:00",
    "planned": "22:00",
-   "name": "Sgt. Frog"
+   "name": "Keroro Gunsou☆"
   },
   {
    "time": "22:30",
@@ -46,5 +46,5 @@
    "name": "The Vermilion Mask"
   }
  ],
- "edited": "2026-12-19T10:20:06.592Z"
+ "edited": "2026-12-19T10:26:29.281Z"
 }
