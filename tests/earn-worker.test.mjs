@@ -18,7 +18,7 @@ const call=async (e,path,body,pin=true)=>{
  const res=await worker.fetch(new Request('https://votes.test'+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...(pin&&{'X-Person-Pin':'1234'})},body:JSON.stringify(body)}),e);
  return {status:res.status,body:await res.json()};
 };
-const cash=(e,person,season='Herbst 2026')=>JSON.parse(e.AWARDS.data.get('stock:'+season+':'+person)||'null')?.cash;
+const cash=(e,person,season='Herbst 2026')=>JSON.parse(e.AWARDS.data.get('market:'+season+':'+person)||'null')?.cash;
 // a Sheet with many shows; cells start as given
 async function withSheet(cells,run,tab='Winter 2027'){
  const real=globalThis.fetch,rows=[['Anime Titel','Uhrzeit','Rei','MaRyo'],...Object.keys(cells).map(t=>[t,'',cells[t],'Default'])];
@@ -122,7 +122,7 @@ test('daily game rewards match difficulty and score, including synopsis, with se
  assert.equal((await award('duel',{score:7})).body.earned,12);
  assert.equal((await award('duel',{score:10})).status,409);
  assert.equal((await award('unknown',{score:5})).status,404);
- const wallet = JSON.parse(ledger.records.get('stock:Herbst 2026:Rei'));
+ const wallet = JSON.parse(ledger.records.get('market:Herbst 2026:Rei'));
  assert.equal(wallet.cash,1000+25+12+10+20+35+20+12);
  assert.deepEqual(wallet.payouts.map(p=>[p.kind,p.amount]),[['quiz',25],['cover',12],['wordle',10],['wordle',20],['wordle',35],['synopsis',20],['duel',12]]);
 });
@@ -130,7 +130,7 @@ test('daily game rewards match difficulty and score, including synopsis, with se
 test('a failed wallet write leaves the quiz retryable and credits it once',async()=>{
  const e=env(), put=e.AWARDS.put;
  const claim=()=>call(e,'/stocks/earn/quiz',{person:'Rei',day:'2026-11-25',score:3});
- e.AWARDS.put=async(key,value)=>{if(key.startsWith('stock:'))throw Error('wallet unavailable');return put(key,value);};
+ e.AWARDS.put=async(key,value)=>{if(key.startsWith('market:'))throw Error('wallet unavailable');return put(key,value);};
  assert.equal((await claim()).status,500);
  assert.equal(cash(e,'Rei'),undefined);
  e.AWARDS.put=put;
@@ -143,7 +143,7 @@ test('a day\'s votes are one history entry',async()=>{
  const e=env();
  await withSheet({A:'Default',B:'Default',C:'Default'},async()=>{
   for(const t of ['A','B','C'])await vote(e,t,'Ja');
-  const payouts=JSON.parse(e.AWARDS.data.get('stock:Herbst 2026:Rei')).payouts;
+  const payouts=JSON.parse(e.AWARDS.data.get('market:Herbst 2026:Rei')).payouts;
   assert.deepEqual(payouts,[{day:'2026-11-25',kind:'vote',amount:9,count:3}]);
  });
 });
@@ -152,16 +152,17 @@ import {bindLedger} from './wallet-ledger-stub.mjs';
 
 test('both halves of MaRyo get the vote reward once after a failed commit',async()=>{
  const e=env(),ledger=bindLedger(e);
+ ledger.records.set('market-migration:v1','1');
  await withSheet({A:'Default'},async()=>{
   ledger.failNext=true;
   const saved=await vote(e,'A','Ja','MaRyo');
   assert.equal(saved.status,200);
   assert.equal(saved.body.earned,undefined);
-  assert.equal(ledger.records.size,0);
+  assert.equal(ledger.records.size,1,'only the market migration marker');
   const claim=()=>call(e,'/vote/earn',{gid:'17',person:'MaRyo'},false);
   assert.equal((await claim()).body.earned,6);
   assert.equal((await claim()).body.earned,0);
-  for(const person of ['Marvin','Ryo'])assert.equal(JSON.parse(ledger.records.get('stock:Herbst 2026:'+person)).cash,1003);
+  for(const person of ['Marvin','Ryo'])assert.equal(JSON.parse(ledger.records.get('market:Herbst 2026:'+person)).cash,1003);
  });
 });
 
@@ -170,12 +171,12 @@ test('resetting a wallet does not reopen a paid quiz claim',async()=>{
   const e={...env(),BOERSE_RESET_KEY:'reset-fixture'},ledger=bindLedger(e);
   const claim=()=>call(e,'/stocks/earn/quiz',{person:'Rei',day:'2026-11-25',score:3});
   if(priorWallet==='new')assert.equal((await claim()).status,200);
-  else ledger.records.set('stock:Herbst 2026:Rei',JSON.stringify({person:'Rei',cash:1012,lastQuizDay:'2026-11-25'}));
+  else {ledger.records.set('market-migration:v1','1');ledger.records.set('market:Herbst 2026:Rei',JSON.stringify({person:'Rei',cash:1012,lastQuizDay:'2026-11-25'}));}
   const reset=await worker.fetch(new Request('https://votes.test/stocks/reset',{method:'POST',
    headers:{Origin:origin,'Content-Type':'application/json','X-Borse-Reset-Key':'reset-fixture'},body:JSON.stringify({season:'Herbst 2026'})}),e);
   assert.equal(reset.status,200);
   assert.equal((await claim()).status,409);
-  assert.equal(ledger.records.has('stock:Herbst 2026:Rei'),false);
+  assert.equal(ledger.records.has('market:Herbst 2026:Rei'),false);
  }
 });
 
