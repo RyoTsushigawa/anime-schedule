@@ -119,7 +119,8 @@ function renderReview() {
     choices.className = 'duel-review-choices';
     pair.forEach(show => {
       const item = document.createElement('div');
-      item.className = 'duel-review-choice' + (show.id === picked?.id ? ' picked' : '') + (show.id === winner.id ? ' higher' : '');
+      item.className =
+        'duel-review-choice' + (show.id === picked?.id ? ' picked' : '') + (show.id === winner.id ? ' higher' : '');
       const img = Object.assign(document.createElement('img'), { src: show.image, alt: '', loading: 'lazy' });
       const name = Object.assign(document.createElement('span'), { textContent: show.name });
       const score = Object.assign(document.createElement('b'), { textContent: show.score + ' %' });
