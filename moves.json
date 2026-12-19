@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18T19:39:43.106Z",
+ "updated": "2026-12-19T10:19:48.874Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -211,25 +211,27 @@
    "week": "2026-12-14"
   }
  ],
+ "delays": [
+  {
+   "id": "j1dodz9q",
+   "day": "2026-12-18",
+   "show": "hotarunoyomeiri",
+   "title": "Firefly Wedding",
+   "minutes": 15,
+   "reason": "Geänderte Wagenreihung",
+   "at": "20:30"
+  }
+ ],
  "absent": [
   {
-   "day": "2026-12-17",
+   "day": "2026-12-18",
    "people": [
-    "Rei"
-   ],
-   "reason": "Mitgliederversammlung Handball"
-  },
-  {
-   "day": "2026-12-17",
-   "people": [
-    "Terra"
-   ],
-   "until": "20:00"
+    "Blue"
+   ]
   },
   {
    "day": "2026-12-18",
    "people": [
-    "Blue",
     "Ceddl"
    ]
   },
@@ -239,6 +241,13 @@
    "reason": "Weihnachtsfeier",
    "people": [
     "Rei"
+   ]
+  },
+  {
+   "day": "2026-12-19",
+   "maybe": true,
+   "people": [
+    "Marius"
    ]
   },
   {
@@ -482,16 +491,5 @@
   "Zuschauer im falschen Discord-Kanal",
   "Ein Zuschauer muss noch „nur kurz“ etwas erledigen",
   "Escanor"
- ],
- "delays": [
-  {
-   "id": "j1dodz9q",
-   "day": "2026-12-18",
-   "show": "hotarunoyomeiri",
-   "title": "Firefly Wedding",
-   "minutes": 15,
-   "reason": "Geänderte Wagenreihung",
-   "at": "20:30"
-  }
  ]
 }
