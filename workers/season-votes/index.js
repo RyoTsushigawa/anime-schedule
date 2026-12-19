@@ -1033,10 +1033,11 @@ async function awardExtras(env,season,walletSeason,won,day){
 // Daily game rewards, Troddl reviews, Season Club and Season Preview votes go into the active Börse season.
 // Each vote pays 3 Taler the first time a cell is filled (each show once per person, up to 100 shows = 300 Taler).
 const EARN_VOTE=3,EARN_VOTE_CAP=100,EARN_TRODDL=25,EARN_CLUB=30,EARN_ADVENT=10;
+// Participation rewards belong to the actual Berlin calendar season, not the next season's early trading window.
 function earnSeason(now){
- const year=Number(berlinDay(now).slice(0,4)),open=[];
- for(const y of [year-1,year,year+1])for(const name of Object.keys(SEASON_MONTH)){const w=stockWindow(name+' '+y,now);if(w.open)open.push([Date.parse(w.from),name+' '+y]);}
- return open.sort((a,b)=>b[0]-a[0])[0]?.[1]||null;
+ const [year,month]=berlinDay(now).split('-').map(Number);
+ const season=STOCK_ORDER[Math.floor((month-1)/3)]+' '+year;
+ return stockWindow(season,now).open?season:null;
 }
 // Gutschriften: Ryo (BOARD_OWNER) gives Taler with a message ("Frohe Weihnachten"), to one person or everyone
 // trading the season, now or on a date (yearly too, e.g. a birthday). The daily timer (21:30 UTC) pays the dated
@@ -1141,7 +1142,7 @@ async function creditGame(kind,body,person,env,now){
  await store.put(walletKey,JSON.stringify(quiz?{...next,lastQuizDay:day}
   :{...next,lastGameDays:{...account.lastGameDays,[game]:day}}));
  await store.put(claimKey,day);
- return {ok:true,person,earned};
+ return {ok:true,person,earned,season};
 }
 // The owner's daily games at their best result, credited by the Worker's daily timer (scheduled below; the
 // owner's choice). A game already claimed today, or no season trading, is skipped (409).
@@ -2839,6 +2840,66 @@ async function makeGoodDailyGames(storage,now){
  });
 }
 
+// Existing December daily-game and Advent credits from the early Winter trading window belong in Herbst.
+// Move cash and its corresponding reward history together, never debit more than the source can cover.
+// Preserve all holdings, pending sale proceeds, and any reward cash already spent in the other season.
+async function repairDecemberRewardSeason(storage,now){
+ const marker='market-migration:calendar-rewards-dec2026';
+ if(berlinDay(now)<'2026-12-18'||await storage.get(marker))return;
+ await storage.transaction(async txn=>{
+  if(await txn.get(marker))return;
+  const sourcePrefix='market:Winter 2027:';
+  for(const [key,raw] of await txn.list({prefix:sourcePrefix})){
+   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+   const source=JSON.parse(value);
+   if(!source?.person||!Array.isArray(source.payouts))continue;
+   let available=Math.max(0,source.cash??STOCK_CASH),moved=0;
+   const remaining=[],transferred=[];
+   for(const p of source.payouts){
+    const eligible=p.day>='2026-12-18'&&p.day<'2027-01-01'&&
+     (DAILY_GAME_KINDS.has(p.kind)||p.kind==='game_compensation'||p.kind==='advent');
+    if(!eligible||!(p.amount>0)||available<=0){remaining.push(p);continue;}
+    const amount=cents(Math.min(available,p.amount));
+    available=cents(available-amount);moved=cents(moved+amount);
+    transferred.push({...p,amount});
+    if(amount<p.amount)remaining.push({...p,amount:cents(p.amount-amount)});
+   }
+   if(!moved)continue;
+   const targetKey='market:Herbst 2026:'+source.person,targetRaw=await txn.get(targetKey);
+   const targetValue=typeof targetRaw==='object'&&targetRaw?.__kv===1?targetRaw.value:targetRaw;
+   let target=JSON.parse(targetValue||'null')||newAccount(source.person);
+   for(const payout of transferred)target=creditWallet(target,payout);
+   await txn.put(targetKey,JSON.stringify(target));
+   await txn.put(key,JSON.stringify({...source,cash:cents((source.cash??STOCK_CASH)-moved),earned:cents(Math.max(0,earnedOf(source)-moved)),payouts:remaining}));
+  }
+  // Pay saved Advent answers that never received a receipt. Existing door credits count even if
+  // an old answer record is missing its paid marker, so the repair cannot award the same door twice.
+  const adventPaid=new Set();
+  for(const [,raw] of await txn.list({prefix:'market:'})){
+   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+   const account=JSON.parse(value);
+   for(const p of account?.payouts||[])if(p.kind==='advent'&&p.day?.startsWith('2026-12-'))
+    adventPaid.add(account.person+':'+p.door);
+  }
+  for(const [key,raw] of await txn.list({prefix:'advent:2026:'})){
+   const [,,doorText,person]=key.split(':'),door=Number(doorText);
+   if(!Number.isInteger(door)||door<1||door>24||!AWARD_NAME.test(person||''))continue;
+   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+   let answer;try{answer=JSON.parse(value);}catch{continue;}
+   if(!answer||answer.paid||!str(answer.text))continue;
+   if(!adventPaid.has(person+':'+door)){
+    const targetKey='market:Herbst 2026:'+person,targetRaw=await txn.get(targetKey);
+    const targetValue=typeof targetRaw==='object'&&targetRaw?.__kv===1?targetRaw.value:targetRaw;
+    const target=JSON.parse(targetValue||'null')||newAccount(person);
+    await txn.put(targetKey,JSON.stringify(creditWallet(target,{day:berlinDay(now),kind:'advent',door,amount:EARN_ADVENT})));
+    adventPaid.add(person+':'+door);
+   }
+   await txn.put(key,JSON.stringify({...answer,paid:berlinDay(now)}));
+  }
+  await txn.put(marker,'1');
+ });
+}
+
 export class WalletLedger {
  constructor(state, env) {
   this.storage = state.storage;
@@ -2856,7 +2917,11 @@ export class WalletLedger {
   // Never block recovery/export tools if a record cannot be migrated.
   try{if(!path.startsWith('/ledger/')&&path!=='/internal/restore-check'){
    await migrateMarketWallets(storage);
-   if(this.env.DAILY_GAME_REPAIR==='2026-12-18/19')await makeGoodDailyGames(storage,Number(this.env.TEST_NOW)||Date.now());
+   if(this.env.DAILY_GAME_REPAIR==='2026-12-18/19'){
+    const now=Number(this.env.TEST_NOW)||Date.now();
+    await makeGoodDailyGames(storage,now);
+    await repairDecemberRewardSeason(storage,now);
+   }
   }}catch(error){
    console.error('Stock account migration failed:',error?.message);
    return json({error:'Börsenkonto konnte nicht geladen werden. Bitte erneut versuchen.'},503,originHeaders(request.headers.get('Origin')||'',this.env)||{});
