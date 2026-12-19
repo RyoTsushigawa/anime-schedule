@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19T11:40:51.151Z",
+ "updated": "2026-12-19T11:40:56.256Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -220,6 +220,13 @@
   {
    "show": "shuironokamen",
    "title": "Shuiro no Kamen",
+   "tag": "Sa.",
+   "time": "22:30",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "vertexforce",
+   "title": "VERTEX FORCE",
    "tag": "Sa.",
    "time": "22:30",
    "week": "2026-12-14"
