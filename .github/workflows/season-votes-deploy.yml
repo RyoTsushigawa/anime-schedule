@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'workers/season-votes/**'
+      - '.github/workflows/season-votes-deploy.yml'
+      - 'config.json'
       # The Worker imports the shared reward rules from the repository root.
       - 'game-rewards.mjs'
 permissions:
@@ -72,7 +74,7 @@ jobs:
           node -e 'process.stdout.write(require("node:crypto").createHmac("sha256",process.env.CLOUDFLARE_API_TOKEN).update("discord-link-v1").digest("hex"))' | npx --yes wrangler@4 secret put DISCORD_LINK_KEY --config workers/season-votes/wrangler.toml
       - name: Initialize the stock-only ledger and one-time reward catch-up
         run: |
-          url=$(node -p "require('./config.json').previewVotesUrl")
+          url=$(node -p "require('./config.json').previewVotesUrl || 'https://anime-season-preview-votes.shigeruhagano.workers.dev'")
           url="${url%/}"
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 \
             -H "Origin: https://ryotsushigawa.github.io" \
