@@ -28,7 +28,7 @@ test('only Ryo gives; now, or on a date; the daily timer pays it the evening bef
  assert.equal(terra.earned,93,'earned outside trading: not trading profit');
  for(const bad of [{to:'Mia',amount:0,text:'x'},{to:'Mia',amount:1001,text:'x'},{to:'Mia',amount:5,text:''},{to:'Mia',amount:5,text:'x',on:'2026-12-01'},{to:'<b>',amount:5,text:'x'}])
   assert.equal((await gift(e,bad)).status,400,JSON.stringify(bad));
- // Rei traded Herbst; Winter opens on 18 Dec: "Alle" on 24 Dec reaches her in Winter 2027 all the same
+ // Rei traded Herbst; Christmas gifts still go to Herbst even though Winter trading opens earlier.
  e.data.set('market:Herbst 2026:Rei',JSON.stringify({person:'Rei',cash:900,holdings:{},trades:[],payouts:[]}));
  const planned=await gift(e,{to:'*',amount:24,text:'Frohe Weihnachten',on:'2026-12-24',yearly:true});
  assert.deepEqual(planned.body.paid,[]);
@@ -38,9 +38,9 @@ test('only Ryo gives; now, or on a date; the daily timer pays it the evening bef
  assert.equal(wallet(e,'Mia','Herbst 2026').cash,1020,'due tomorrow: paid the evening before');
  assert.deepEqual(JSON.parse(e.data.get('gifts')).map(g=>g.text),['Frohe Weihnachten']);
  await worker.scheduled({},at(e,'2026-12-22T21:30:00Z'));
- assert.equal(wallet(e,'Rei','Winter 2027'),null,'not yet');
+ assert.equal(wallet(e,'Rei','Herbst 2026').cash,900,'not yet');
  await worker.scheduled({},at(e,'2026-12-23T21:30:00Z'));
- for(const p of ['Rei','Mia','Terra'])assert.equal(wallet(e,p,'Winter 2027').payouts.at(-1).text,'Frohe Weihnachten',p);
+ for(const p of ['Rei','Mia','Terra'])assert.equal(wallet(e,p,'Herbst 2026').payouts.at(-1).text,'Frohe Weihnachten',p);
  assert.deepEqual(JSON.parse(e.data.get('gifts')).map(g=>g.on),['2027-12-24'],'yearly: next year');
  // deleting a planned one
  const id=JSON.parse(e.data.get('gifts'))[0].id;
