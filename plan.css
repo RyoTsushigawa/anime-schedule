@@ -135,7 +135,7 @@ color: color-mix(in srgb, var(--accent) 45%, var(--text));
 font-size: var(--fs-xs);
 font-weight: 650;
 }
-.row.aired:not(:hover) .cr:not(:focus-visible) { background: transparent !important; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); filter: none; }
+.row:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))):not(:hover) .cr:not(:focus-visible) { background: transparent !important; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); filter: none; }
 .row.pause > .no-cover { display: none; }
 .cr.news { background: transparent; color: var(--text); border: 1px solid var(--line); }
 /* Airing progress; unknown totals deliberately have no bar. */
@@ -164,8 +164,8 @@ body.searching:has(#search:not(:placeholder-shown)) .daystrip { display: none; }
 .svc-icon { flex: none; width: 18px; height: 18px; margin-left: -3px; background: color-mix(in srgb, var(--svc) var(--svc-ink), #000); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 @media (hover: hover) { .cr:not(.other, .news):hover { background: color-mix(in srgb, var(--svc) 15%, transparent); } .cr.other:hover { background: color-mix(in srgb, var(--svc) 8%, transparent); } }
 .cr.other { background: transparent; border: 1px solid color-mix(in srgb, var(--svc) 40%, transparent); box-shadow: none; }
-.row.aired:not(:hover) .cr.other:not(:focus-visible) { border-color: transparent; }
-.row.aired:not(:hover) .cr:not(:focus-visible) .svc-icon { background: currentColor; }
+.row:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))):not(:hover) .cr.other:not(:focus-visible) { border-color: transparent; }
+.row:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))):not(:hover) .cr:not(:focus-visible) .svc-icon { background: currentColor; }
 .drop-space { flex: none; width: 52px; }
 body.pace .weeknav > .alerts-chip, body.score .weeknav, body.score .week-only, body.score .catchup-only, body.score #soloPerson, body.score .picker { display: none; }
 .links > .plan-score { flex: none; min-width: 36px; height: 36px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: var(--r-sm); color: var(--muted); font-size: var(--fs-md); font-weight: 700; }
@@ -384,7 +384,7 @@ min-width: 0;
     column-gap: var(--sp-2);
     row-gap: 6px;
 }
-.day .parallel-slot > .row:is(.aired, .pause) { background: var(--bg); }
+.day .parallel-slot > .row:is(:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))), .pause) { background: var(--bg); }
 .parallel-slot > .row > .info { min-width: 100px; }
 .parallel-slot > .row > .links { max-width: 100%; }
 }
@@ -1563,7 +1563,7 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
   border-radius: var(--r-sm);
   background: var(--card);
 }
-#list > .watch-timeline > .parallel-slot.timeline-entry > .row.aired {
+#list > .watch-timeline > .parallel-slot.timeline-entry > .row:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))) {
   background: color-mix(in srgb, var(--card) 60%, var(--bg));
 }
 @media (min-width: 900px) {
@@ -1877,3 +1877,7 @@ body.guest .away-note { pointer-events: none; }
   @keyframes cover-in { from { opacity: 0; } }
   #list .row > img.loaded { animation: cover-in var(--t-open); }
 }
+
+/* A3: visual watch status is independent of the actual time used by tick() and the Jetzt line. */
+.overdue-watch-status { display: none; }
+body.watch-aware-dimming .row.aired:not(.pause):has(.watch:not(.done, .ghost, .queued, .save-failed)) .overdue-watch-status { display: inline; color: var(--late); font-weight: 600; }
