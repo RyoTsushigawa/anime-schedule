@@ -94,10 +94,16 @@ test('the quiz: today only, once a day, with the daily reward tiers, with the pe
  assert.equal((await call(e,'/stocks/earn/quiz',{person:'Rei',day:'2026-11-25',score:5})).status,409,'once a day');
 });
 
-test('the newest trading season gets it (Winter 2027 from 18 Dec)',async()=>{
+test('rewards follow the Berlin calendar season, not the next season’s early trading window',async()=>{
  const e=env('2026-12-20T15:00:00Z');
- await call(e,'/stocks/earn/quiz',{person:'Rei',day:'2026-12-20',score:3});
- assert.equal(cash(e,'Rei','Winter 2027'),1012);
+ const result=await call(e,'/stocks/earn/quiz',{person:'Rei',day:'2026-12-20',score:3});
+ assert.equal(result.body.season,'Herbst 2026');
+ assert.equal(cash(e,'Rei','Herbst 2026'),1012);
+ assert.equal(cash(e,'Rei','Winter 2027'),undefined);
+ const next=env('2026-12-31T23:00:00Z');
+ const jan=await call(next,'/stocks/earn/quiz',{person:'Rei',day:'2027-01-01',score:3});
+ assert.equal(jan.body.season,'Winter 2027');
+ assert.equal(cash(next,'Rei','Winter 2027'),1012);
 });
 
 test('daily game rewards match difficulty and score, including synopsis, with separate receipts', async () => {
