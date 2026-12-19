@@ -773,7 +773,7 @@ $('list').addEventListener('click', e => {
     pauseShiftEnabled(date)
       ? [...moves, { show: PAUSES_KEPT, week: isoDay(weekStart(weekOffset)), day: date }]
       : moves.filter(m => !off(m))
-  ).catch(() => {});
+  ).catch(e => notice(notSaved(e, 'Zeiten nicht geändert')));
 });
 let editScope = 'week';
 for (const b of document.querySelectorAll('[data-edit-scope]'))
