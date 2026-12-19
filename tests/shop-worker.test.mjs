@@ -25,9 +25,9 @@ async function call(env, path, body, token = 'tok-RyoTsushigawa', extra = {}) {
 }
 
 const wallets = e => {
-  e.data.set('stock:Herbst 2026:Ryo', { value: JSON.stringify({ person: 'Ryo', cash: 300, earned: 900 }) });
-  e.data.set('stock:Sommer 2026:Ryo', { value: JSON.stringify({ person: 'Ryo', cash: 5000, earned: 700 }) });
-  e.data.set('stock:Herbst 2026:Marvin', { value: JSON.stringify({ person: 'Marvin', cash: 1000, earned: 50 }) });
+  e.data.set('market:Herbst 2026:Ryo', { value: JSON.stringify({ person: 'Ryo', cash: 300, earned: 900 }) });
+  e.data.set('market:Sommer 2026:Ryo', { value: JSON.stringify({ person: 'Ryo', cash: 5000, earned: 700 }) });
+  e.data.set('market:Herbst 2026:Marvin', { value: JSON.stringify({ person: 'Marvin', cash: 1000, earned: 50 }) });
 };
 test('the balance is what was earned over all seasons, not the Börse cash', async () => {
   const e = environment(); wallets(e);
@@ -41,7 +41,7 @@ test('buying takes from the shop balance only, wearing needs ownership', async (
   assert.equal(gold.status, 200);
   assert.equal(gold.balance, 1200);
   assert.equal(gold.wearing.frame, 'frame-gold', 'a bought frame is worn at once');
-  assert.equal(JSON.parse(e.data.get('stock:Herbst 2026:Ryo').value).cash, 300, 'the Börse wallet is untouched');
+  assert.equal(JSON.parse(e.data.get('market:Herbst 2026:Ryo').value).cash, 300, 'the Börse wallet is untouched');
   assert.equal((await call(e, '/shop', { person: 'Ryo', action: 'buy', item: 'frame-gold' })).status, 409, 'not twice');
   assert.equal((await call(e, '/shop', { person: 'Ryo', action: 'buy', item: 'title' })).balance, 200);
   const poor = await call(e, '/shop', { person: 'Ryo', action: 'buy', item: 'gradient' });
