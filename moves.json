@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19T11:41:52.191Z",
+ "updated": "2026-12-19T11:41:57.136Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -236,6 +236,13 @@
    "title": "Seitokai ni mo Ana wa Aru!",
    "tag": "Sa.",
    "time": "20:30",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "kerorogunsou",
+   "title": "Keroro Gunsou☆",
+   "tag": "Sa.",
+   "time": "21:00",
    "week": "2026-12-14"
   }
  ],
