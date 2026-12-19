@@ -75,7 +75,7 @@ test('with member access enabled, the chosen PIN identity can receive its daily 
 
 test('the 18/19 December one-time catch-up pays every roster member up to 320 stock Taler, net of earlier earnings',async()=>{
  const e={...env(),DAILY_GAME_REPAIR:'2026-12-18/19',TEST_NOW:String(Date.parse('2026-12-19T15:00:00Z'))},ledger=bindLedger(e);
- const winter='Winter 2027',key='market:'+winter+':Rei';
+ const winter='Winter 2027',autumn='Herbst 2026',key='market:'+autumn+':Rei';
  ledger.records.set('stock:'+winter+':Rei',JSON.stringify({person:'Rei',cash:1037,earned:37,holdings:{},pending:[],trades:[],payouts:[
   {day:'2026-12-18',kind:'quiz',amount:25},{day:'2026-12-19',kind:'cover',amount:12}
  ]}));
@@ -85,8 +85,62 @@ test('the 18/19 December one-time catch-up pays every roster member up to 320 st
  assert.equal(wallet.cash,1320);
  assert.deepEqual(wallet.payouts.filter(p=>p.kind==='game_compensation').map(p=>p.amount),[135,148]);
  for(const name of ['Ryo','Marvin','Marius','Belly','Maria','Terra','Blue','Quecks','Ceddl','Matthias','Sophie'])
-  assert.equal(JSON.parse(ledger.records.get('market:'+winter+':'+name)).cash,1320,name);
+  assert.equal(JSON.parse(ledger.records.get('market:'+autumn+':'+name)).cash,1320,name);
  assert.equal(JSON.parse(ledger.records.get('stock:'+winter+':Rei')).cash,0);
+ assert.equal(JSON.parse(ledger.records.get('market:'+winter+':Rei')).cash,1000);
  assert.equal((await requestToday()).status,409);
  assert.equal(JSON.parse(ledger.records.get(key)).cash,1320,'no duplicate catch-up');
+});
+
+test('previously credited December rewards move from Winter to Herbst; unpaid Advent answers are backfilled once',async()=>{
+ const e={...env(),DAILY_GAME_REPAIR:'2026-12-18/19',TEST_NOW:String(Date.parse('2026-12-19T15:00:00Z'))},ledger=bindLedger(e);
+ const autumn='market:Herbst 2026:Rei',winter='market:Winter 2027:Rei';
+ ledger.records.set('market-migration:v1','1');
+ ledger.records.set('market-migration:daily-repair-2026-12-18-19','1');
+ ledger.records.set('quiz-last:Rei','2026-12-19');
+ ledger.records.set(autumn,JSON.stringify({person,cash:650,earned:100,holdings:{A:3},pending:[],payouts:[{day:'2026-12-17',kind:'quiz',amount:25}]}));
+ ledger.records.set(winter,JSON.stringify({person,cash:1330,earned:330,holdings:{},pending:[],payouts:[
+  {day:'2026-12-18',kind:'game_compensation',amount:160},
+  {day:'2026-12-19',kind:'game_compensation',amount:160},
+  {day:'2026-12-18',kind:'advent',door:18,amount:10}
+ ]}));
+ ledger.records.set('advent:2026:18:Rei',JSON.stringify({person,text:'Antwort',paid:'2026-12-18'}));
+ ledger.records.set('advent:2026:19:Rei',JSON.stringify({person,text:'Antwort heute'}));
+ const claim=()=>request(e,'/stocks/earn/quiz',{person,day:'2026-12-19',score:5});
+ assert.equal((await claim()).status,409);
+ const a=JSON.parse(ledger.records.get(autumn)),w=JSON.parse(ledger.records.get(winter));
+ assert.equal(a.cash,990,'320 compensation plus 10 earlier Advent plus 10 newly backfilled Advent');
+ assert.equal(a.earned,440);
+ assert.deepEqual(a.holdings,{A:3});
+ assert.equal(w.cash,1000);
+ assert.equal(w.earned,0);
+ assert.deepEqual(w.payouts,[]);
+ assert.equal(JSON.parse(ledger.records.get('advent:2026:19:Rei')).paid,'2026-12-19');
+ assert.equal((await claim()).status,409);
+ assert.equal(JSON.parse(ledger.records.get(autumn)).cash,990);
+});
+
+test('moving an earlier reward does not debit stocks or spend more than the Winter cash available',async()=>{
+ const e={...env(),DAILY_GAME_REPAIR:'2026-12-18/19',TEST_NOW:String(Date.parse('2026-12-19T15:00:00Z'))},ledger=bindLedger(e);
+ const autumn='market:Herbst 2026:Rei',winter='market:Winter 2027:Rei';
+ ledger.records.set('market-migration:v1','1');
+ ledger.records.set('market-migration:daily-repair-2026-12-18-19','1');
+ ledger.records.set('quiz-last:Rei','2026-12-19');
+ ledger.records.set(winter,JSON.stringify({person,cash:50,earned:160,holdings:{A:9},pending:[],payouts:[{day:'2026-12-18',kind:'game_compensation',amount:160}]}));
+ await request(e,'/stocks/earn/quiz',{person,day:'2026-12-19',score:5});
+ const a=JSON.parse(ledger.records.get(autumn)),w=JSON.parse(ledger.records.get(winter));
+ assert.equal(a.cash,1050);
+ assert.equal(w.cash,0);
+ assert.equal(w.earned,110);
+ assert.deepEqual(w.holdings,{A:9});
+ assert.equal(w.payouts[0].amount,110);
+});
+
+test('a newly answered Advent door during the early trading window pays into Herbst',async()=>{
+ const e={...env(),TEST_NOW:String(Date.parse('2026-12-19T15:00:00Z'))},ledger=bindLedger(e);
+ const result=await request(e,'/advent/answers',{person,year:2026,door:19,text:'Antwort'});
+ assert.equal(result.status,200,JSON.stringify(result.body));
+ assert.equal(result.body.earned,10);
+ assert.equal(JSON.parse(ledger.records.get('market:Herbst 2026:Rei')).cash,1010);
+ assert.equal(ledger.records.has('market:Winter 2027:Rei'),false);
 });
