@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { derivedLag, applyConfirmedReleaseLag } from '../tools/release-lag.mjs';
+import { derivedLag, applyConfirmedReleaseLag, lagAfterFinal, reconcileRegionalLag } from '../tools/release-lag.mjs';
 
 // Welsh & Shedar, December 2026: LiveChart lists only the YouTube release (episode 8, Thursday 19:00 UTC),
 // AniList the Japanese one (episode 12, the finale, Friday 12:25 UTC).
@@ -39,4 +39,44 @@ test('Lulutto Lilly keeps the German finale one episode behind Japan across stat
   assert.deepEqual(applyConfirmedReleaseLag(209032, status), release);
   assert.equal(status.airings.at(-1).episode, 13);
   assert.equal(applyConfirmedReleaseLag(12345, status), null);
+});
+
+test('a separate regional schedule can reveal a lag even after the Japanese finale', () => {
+  const final = {episode:12, airingAt:1797596700};
+  assert.deepEqual(lagAfterFinal({episode:12, at:final.airingAt+7*86400}, final, 12), {lag:1,offset:0});
+  assert.deepEqual(lagAfterFinal({episode:9, at:1798138800}, final, 12), {lag:4,offset:-62700});
+  assert.equal(lagAfterFinal({episode:12, at:final.airingAt}, final, 12), null);
+  assert.equal(lagAfterFinal({episode:13, at:final.airingAt+7*86400}, final, 12), null);
+  assert.equal(lagAfterFinal({episode:10, at:final.airingAt+7*86400}, {...final,episode:11}, 12), null);
+});
+
+test('Welsh & Shedar retains canonical history and four-week lag over empty or repeated refreshes', () => {
+  const previousRelease = {lag:4,offset:-62700,service:'YouTube'};
+  const previousStatus = {airings:[{episode:12,at:1797534000}],next:{episode:13,at:1798138800}};
+  const local = {episode:10,at:1798743600,service:'YouTube'};
+  const status = {airingStatus:{episodes:12}, airings:[local],next:local};
+  const now = 1798200000*1000;
+  assert.deepEqual(reconcileRegionalLag({status,previousStatus,previousRelease,local,now}), previousRelease);
+  assert.deepEqual(status.airings.map(a=>a.episode), [12,13,14]);
+  assert.equal(status.next.episode - previousRelease.lag,10);
+  const empty = {airingStatus:{episodes:12}};
+  assert.deepEqual(reconcileRegionalLag({status:empty,previousStatus:status,previousRelease,now}), previousRelease);
+  assert.equal(empty.next,null);
+  assert.deepEqual(empty.airings,status.airings);
+  const refreshed = {airingStatus:{episodes:12}};
+  assert.deepEqual(reconcileRegionalLag({status:refreshed,previousStatus:empty,previousRelease,local,now}), previousRelease);
+  assert.deepEqual(refreshed.airings,status.airings);
+});
+
+test('new lag requires observed regional dates; explicit lag survives both refresh modes', () => {
+  const status = {airingStatus:{episodes:12}};
+  const japanFinal = {episode:12,airingAt:1797596700};
+  assert.equal(reconcileRegionalLag({status,japanFinal,now:1798200000*1000}), null);
+  const local = {episode:12,at:japanFinal.airingAt+7*86400,service:'YouTube'};
+  assert.deepEqual(reconcileRegionalLag({status,japanFinal,local,now:1798200000*1000}), {lag:1,offset:0,service:'YouTube'});
+  assert.equal(status.next.episode,13);
+  const explicit = {lag:2,offset:0,service:'Crunchyroll'};
+  const direct = {airingStatus:{episodes:12}};
+  assert.deepEqual(reconcileRegionalLag({status:direct,reported:explicit,local:{episode:8,at:1798138800,service:'Crunchyroll'},now:1798200000*1000}),explicit);
+  assert.equal(direct.next.episode,10);
 });

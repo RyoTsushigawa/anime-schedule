@@ -36,3 +36,47 @@ export function applyConfirmedReleaseLag(id, status) {
   status.airings = [...new Map(airings.map(a => [a.episode, a])).values()].sort((a, b) => a.at - b.at);
   return {offset, service, lag};
 }
+
+// A final Japanese airing is useful even after AniList stops returning a next
+// episode. Only use it with a separately identified regional service release;
+// a bare episode-number mismatch during a cour is not evidence of a delay.
+export function lagAfterFinal(local, final, total) {
+  if (!local || !final || !Number.isSafeInteger(total) || final.episode !== total ||
+      !Number.isSafeInteger(local.episode) || local.episode < 1 || local.episode > total ||
+      local.at <= final.airingAt) return null;
+  const weeks = Math.round((local.at - final.airingAt) / WEEK);
+  const lag = total + weeks - local.episode;
+  const offset = local.at - final.airingAt - weeks * WEEK;
+  return lag >= 1 && lag <= 12 && weeks >= 0 && Math.abs(offset) < 3 * 86400
+    ? {lag, offset} : null;
+}
+
+// Once a regional delay is confirmed, preserve its numbering across empty
+// responses and after Japan's finale. Convert only a new, truly local
+// observation; previous observations are ALREADY in the plan's numbering.
+export function reconcileRegionalLag({status, previousStatus, previousRelease, local, reported, japanNext, japanFinal, now = Date.now()}) {
+  const valid = value => Number.isSafeInteger(value?.lag) && value.lag >= 1 && value.lag <= 12;
+  const found = valid(reported) ? reported : valid(previousRelease) ? previousRelease
+    : local && (derivedLag(local, japanNext) || (!japanNext && lagAfterFinal(local, japanFinal, status.airingStatus?.episodes)));
+  if (!valid(found)) return null;
+  const release = {offset: found.offset || 0, service: found.service || local?.service, lag: found.lag};
+  if (!release.service) return null;
+  const total = status.airingStatus?.episodes;
+  const usable = local && String(local.service).toLowerCase() === String(release.service).toLowerCase() && Number.isSafeInteger(local.episode) && local.episode > 0 &&
+    (!total || local.episode <= total) && Number.isFinite(local.at);
+  const next = usable ? {episode: local.episode + release.lag, at: local.at} : null;
+  const history = previousRelease?.lag === release.lag
+    ? [...(previousStatus?.airings || []), ...(previousStatus?.next ? [previousStatus.next] : [])]
+    : [];
+  if (next) history.push(next);
+  status.next = next;
+  status.airings = [...new Map(history
+    .filter(a => Number.isSafeInteger(a.episode) && a.at > now / 1000 - 42 * 86400)
+    .map(a => [a.episode, a])).values()].sort((a, b) => a.at - b.at).slice(-200);
+  if (next) for (const field of ['recaps', 'broadcastBreaks', 'long']) {
+    for (const mark of status[field] || []) {
+      if (mark.episode === local.episode && mark.at === local.at) mark.episode = next.episode;
+    }
+  }
+  return release;
+}
