@@ -246,7 +246,7 @@ async function undoMove() {
   const origin = document.activeElement,
     target = lastMoveFocus;
   try {
-    await saveMoves(typeof before === 'function' ? before(moves) : before);
+    await saveMoves(typeof before === 'function' ? before(moves) : before, null, null, null, null, true);
     notice('Rückgängig gemacht.');
     before.after?.();
     await load(true).catch(() => {});

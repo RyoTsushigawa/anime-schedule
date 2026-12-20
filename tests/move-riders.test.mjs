@@ -12,7 +12,7 @@ const short = list => list.map(m => [m.show.replace('show', ''), m.tag, m.time, 
 
 async function save(p, before, next) {
   p.run(`moves = ${JSON.stringify(before)}`);
-  await p.run(`saveMoves(${JSON.stringify(next)})`);
+  await p.run(`saveMoves(${JSON.stringify(next)}, null, null, null, null, true)`);
   await p.settle(300);
   return short(saved(p));
 }
@@ -48,5 +48,41 @@ test('Beta has no rider: its moves are saved as they are', async () => {
   const p = await openPage({ storage: { movesKey: 'k' }, sheets });
   try {
     assert.deepEqual(await save(p, [], [mv('showbeta', 'So.', '19:00')]), [['beta', 'So.', '19:00', '']]);
+  } finally { p.close(); }
+});
+
+// Ryo 18.12.: an "Immer" entry is not deleted or overwritten silently, the Plan asks first (Abbrechen saves nothing)
+test('deleting or changing an "Immer" entry asks first; Abbrechen saves nothing', async () => {
+  const p = await openPage({ storage: { movesKey: 'k' }, sheets });
+  try {
+    const before = [mv('showbeta', 'So.', '19:00')];
+    p.run(`moves = ${JSON.stringify(before)}`);
+    p.run(`window.__saved = saveMoves([]).then(() => 'ok', e => e.message)`);
+    await p.settle(100);
+    const ask = p.document.querySelector('.ask-dlg');
+    assert.ok(ask?.open, 'a question is open');
+    assert.match(ask.textContent, /showbeta: So\. 19:00 → Guckplan-Slot/);
+    ask.close('cancel');
+    assert.match(await p.run('window.__saved'), /Abgebrochen/);
+    assert.equal(p.state.movesSaved, undefined);
+    p.run(`window.__saved = saveMoves([${JSON.stringify(mv('showbeta', 'Mo.', '20:00'))}]).then(() => 'ok', e => e.message)`);
+    await p.settle(100);
+    const again = p.document.querySelector('.ask-dlg');
+    assert.match(again.textContent, /So\. 19:00 → Mo\. 20:00/);
+    again.returnValue = 'ok'; again.close('ok');
+    assert.equal(await p.run('window.__saved'), 'ok');
+    await p.settle(300);
+    assert.deepEqual(short(saved(p)), [['beta', 'Mo.', '20:00', '']]);
+  } finally { p.close(); }
+});
+
+test('a new "Immer" or a week move saves without a question', async () => {
+  const p = await openPage({ storage: { movesKey: 'k' }, sheets });
+  try {
+    p.run(`moves = ${JSON.stringify([mv('showbeta', 'So.', '19:00')])}`);
+    await p.run(`saveMoves(${JSON.stringify([mv('showbeta', 'So.', '19:00'), mv('showbeta', 'Mo.', '20:00', '2026-10-26')])})`);
+    await p.settle(300);
+    assert.equal(p.document.querySelector('.ask-dlg'), null);
+    assert.equal(saved(p).length, 2);
   } finally { p.close(); }
 });

@@ -739,10 +739,34 @@ function withRiders(before, next, sheets) {
   }
   return next;
 }
-function saveMoves(next, changeDelays = null, reasons = null, absentNext = null, start = null) {
+// "Immer" entries a save deletes or changes, as lines for the question before saving
+function changedAlways(before, next) {
+  const plain = m => !m.extra && m.show[0] !== '@' && !m.week;
+  const slot = m => (m.skip ? 'geskippt' : [m.tag, m.time].filter(Boolean).join(' ') || 'kein Tag');
+  return before.filter(plain).flatMap(m => {
+    const now = next.find(n => plain(n) && n.show === m.show);
+    if (now && slot(now) === slot(m)) return [];
+    return [`${m.title || m.show}: ${slot(m)} → ${now ? slot(now) : 'Guckplan-Slot'}`];
+  });
+}
+// confirmed: no question (an undo, or a retry of a save already asked about)
+function saveMoves(next, changeDelays = null, reasons = null, absentNext = null, start = null, confirmed = false) {
   next = next.filter(m => !m.week || Date.parse(m.week) > Date.now() - 14 * 86400000);
   if (!changeDelays && lastWeekRender)
     next = withRiders(moves, next, [...new Set(lastWeekRender[2].values())].filter(Boolean));
+  // an "Immer" entry is meant to last: deleting or overwriting one (also by a show that moves along) is asked first
+  const lost = changeDelays || start || confirmed ? [] : changedAlways(moves, next);
+  if (lost.length)
+    return askConfirm(
+      `${lost.length === 1 ? 'Dieser Immer-Eintrag ändert sich' : 'Diese Immer-Einträge ändern sich'}: ${lost.join(' · ')}. Trotzdem speichern?`,
+      'Speichern'
+    ).then(ok => {
+      if (!ok) throw new Error('Abgebrochen, nichts geändert.');
+      return saveMovesChecked(next, changeDelays, reasons, absentNext, start);
+    });
+  return saveMovesChecked(next, changeDelays, reasons, absentNext, start);
+}
+function saveMovesChecked(next, changeDelays, reasons, absentNext, start) {
   const before = { moves, absentDays, absentRules };
   if (!changeDelays) {
     moves = next;
