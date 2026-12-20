@@ -1275,7 +1275,11 @@ $('awayWeekNext').onclick = () => {
 let attendanceConfirming = false;
 function attendanceConfirmButton(day) {
   const me = ownPerson();
-  return !guest && me && delaySignedIn() && (movesKey || delaysUrl) && day >= isoDay(watchEvening()) &&
+  return !guest &&
+    me &&
+    delaySignedIn() &&
+    (movesKey || delaysUrl) &&
+    day >= isoDay(watchEvening()) &&
     absencesForDay(day).some(x => x.maybe && x.people.includes(me))
     ? `<button type="button" class="pill day-absent-button" data-confirm-attendance title="Eigene spontane Teilnahme für diesen Tag bestätigen"${attendanceConfirming ? ' disabled' : ''}>Bin da ✓</button>`
     : '';
@@ -1285,7 +1289,7 @@ async function confirmAttendance(day) {
   if (attendanceConfirming || !attendanceConfirmButton(day)) return;
   const list = absencesForDay(day);
   const next = list
-    .map(x => x.maybe ? { ...x, people: x.people.filter(p => p !== me) } : x)
+    .map(x => (x.maybe ? { ...x, people: x.people.filter(p => p !== me) } : x))
     .filter(x => x.people.length);
   attendanceConfirming = true;
   for (const b of $('list').querySelectorAll('[data-confirm-attendance]')) b.disabled = true;
