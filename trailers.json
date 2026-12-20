@@ -69,7 +69,7 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-16T14:47:39.598Z",
+     "searched": "2026-12-20T15:01:17.171Z",
      "seconds": 105
     },
     {
@@ -83,7 +83,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-12-16T14:47:40.188Z",
+     "searched": "2026-12-20T15:01:17.856Z",
      "seconds": 93
     },
     {
@@ -215,7 +215,7 @@
      "caption": false,
      "via": "anilist",
      "subsCheck": true,
-     "searched": "2026-12-16T14:47:42.144Z"
+     "searched": "2026-12-20T15:01:18.420Z"
     },
     {
      "romaji": "Mera × Death: Shinigami to Boku no Ijou na Koi",
@@ -228,7 +228,7 @@
      "skip": null,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-16T14:47:42.695Z",
+     "searched": "2026-12-20T15:01:19.049Z",
      "seconds": 60,
      "via": "anilist"
     },
@@ -274,7 +274,7 @@
      "channel": "Asmik Ace Anime Channel",
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-16T14:47:43.280Z",
+     "searched": "2026-12-20T15:01:19.698Z",
      "via": "anilist"
     },
     {
@@ -318,7 +318,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-12-16T14:47:43.937Z",
+     "searched": "2026-12-20T15:01:20.268Z",
      "seconds": 68
     },
     {
@@ -371,7 +371,7 @@
      "channel": "NBCUniversal Anime/Music",
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-16T14:47:44.459Z",
+     "searched": "2026-12-20T15:01:20.897Z",
      "via": "anilist"
     },
     {
@@ -415,7 +415,7 @@
      "officialCheck": true,
      "subsCheck": true,
      "via": "anilist",
-     "searched": "2026-12-16T14:47:45.150Z"
+     "searched": "2026-12-20T15:01:21.539Z"
     },
     {
      "romaji": "Jirai nan desu ka? Chihara-san",
@@ -427,7 +427,7 @@
      "channel": "「KING AMUSEMENT CREATIVE」公式チャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-16T14:47:45.667Z",
+     "searched": "2026-12-20T15:01:22.068Z",
      "seconds": 107,
      "via": "anilist"
     },
@@ -443,7 +443,7 @@
      "caption": false,
      "via": "anilist",
      "subsCheck": true,
-     "searched": "2026-12-16T14:47:46.262Z"
+     "searched": "2026-12-20T15:01:22.733Z"
     },
     {
      "romaji": "Kininatteru Hito ga Otoko ja Nakatta",
@@ -524,7 +524,7 @@
      "caption": false,
      "officialCheck": true,
      "subsCheck": true,
-     "searched": "2026-12-16T14:47:47.386Z",
+     "searched": "2026-12-20T15:01:23.264Z",
      "via": "anilist"
     },
     {
@@ -546,7 +546,7 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-16T14:47:47.846Z",
+     "searched": "2026-12-20T15:01:23.685Z",
      "seconds": 94
     },
     {
@@ -624,7 +624,7 @@
      "channel": "「KING AMUSEMENT CREATIVE」公式チャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-16T14:48:48.569Z",
+     "searched": "2026-12-20T15:01:24.267Z",
      "seconds": 102,
      "via": "anilist"
     },
@@ -669,7 +669,7 @@
      "subs": [],
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-16T14:48:49.751Z",
+     "searched": "2026-12-20T15:01:24.916Z",
      "seconds": 44
     },
     {
@@ -680,7 +680,7 @@
      "video": null,
      "videoTitle": "",
      "channel": "",
-     "searched": "2026-12-16T14:48:50.178Z",
+     "searched": "2026-12-20T15:01:25.366Z",
      "caption": false
     },
     {
@@ -694,7 +694,7 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-12-16T14:48:50.749Z",
+     "searched": "2026-12-20T15:02:26.261Z",
      "seconds": 91
     },
     {
@@ -724,7 +724,7 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-16T14:48:51.246Z",
+     "searched": "2026-12-20T15:02:26.749Z",
      "seconds": 105
     },
     {
@@ -814,20 +814,20 @@
      "searched": "2026-11-20T19:46:59.373Z"
     },
     {
-     "romaji": "SAKAMOTO DAYS Season 2",
-     "english": "SAKAMOTO DAYS Season 2",
-     "anilist": 204363,
-     "video": null,
-     "skip": "sequel",
-     "searched": "2026-11-11T13:38:12.129Z"
-    },
-    {
      "romaji": "Everyday Host (Sequel)",
      "english": "Everyday HOST CLUB (Sequel)",
      "anilist": null,
      "video": null,
      "skip": "sequel",
      "searched": "2026-11-11T17:08:00.905Z"
+    },
+    {
+     "romaji": "SAKAMOTO DAYS Season 2",
+     "english": "SAKAMOTO DAYS Season 2",
+     "anilist": 204363,
+     "video": null,
+     "skip": "sequel",
+     "searched": "2026-11-11T13:38:12.129Z"
     },
     {
      "romaji": "Aoharu Once More",
@@ -841,13 +841,13 @@
      "caption": false,
      "officialCheck": true,
      "subsCheck": true,
-     "searched": "2026-12-16T14:48:52.016Z"
+     "searched": "2026-12-20T15:02:27.296Z"
     }
    ],
    "playlist": "PLMKUhokF0XN8",
    "url": "https://www.youtube.com/playlist?list=PLMKUhokF0XN8",
-   "synced": "2026-12-18T15:51:50.251Z"
+   "synced": "2026-12-20T15:02:27.544Z"
   }
  },
- "updated": "2026-12-18T15:51:50.343Z"
+ "updated": "2026-12-20T15:02:27.634Z"
 }
