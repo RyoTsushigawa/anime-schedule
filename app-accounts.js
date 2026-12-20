@@ -506,7 +506,7 @@ systemDark.addEventListener('change', () => setTheme(theme));
 for (const b of document.querySelectorAll('[data-theme-choice]')) b.onclick = () => setTheme(b.dataset.themeChoice);
 const choices = {
   time: 'release',
-  sort: 'oldest',
+  sort: 'group',
   accent: 'person',
   density: 'comfortable',
   textsize: 'normal',
@@ -514,7 +514,7 @@ const choices = {
 };
 const CHOICE_OK = {
   time: v => ['release', 'watch', 'both'].includes(v),
-  sort: v => ['oldest', 'behind', 'quick', 'next', 'az'].includes(v),
+  sort: v => ['group', 'oldest', 'behind', 'quick', 'next', 'az'].includes(v),
   accent: v => v === 'person' || /^#[0-9a-f]{6}$/i.test(v),
   density: v => ['comfortable', 'compact', 'text'].includes(v),
   textsize: v => ['normal', 'large', 'xl'].includes(v),

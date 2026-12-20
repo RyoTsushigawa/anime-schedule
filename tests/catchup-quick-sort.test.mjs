@@ -8,10 +8,10 @@ const flat = s => s.replace(/\s+/g, ' ');
 const app = APP_SOURCE;
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
-test('quick Catch-up sort is optional and does not replace the old default', () => {
+test('quick Catch-up sort remains optional alongside the new Guckplan default', () => {
   assert.match(flat(html), /data-set="sort" data-value="quick"[^>]*>Schnell<\/button>/);
-  assert.match(flat(app), /sort: 'oldest'/);
-  assert.match(flat(app), /sort: v => \['oldest', 'behind', 'quick', 'next', 'az'\]/);
+  assert.match(flat(app), /sort: 'group'/);
+  assert.match(flat(app), /sort: v => \['group', 'oldest', 'behind', 'quick', 'next', 'az'\]/);
 });
 
 test('quick sort puts fewer unwatched episodes first, then older releases', () => {
