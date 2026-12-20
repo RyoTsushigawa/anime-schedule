@@ -23,6 +23,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { tabsFromHtml } from './sheet-backup.mjs';
+import { subtitleEvidence, verifiedLanguages, subtitleBonus } from './trailer-subtitles.mjs';
 
 const dry = process.argv.includes('--dry-run');
 // --refresh: search again now for every teaser, missing trailer and trailer without subtitles (not only weekly)
@@ -82,11 +83,11 @@ async function login() {
   if (!res.ok || !json.access_token) throw new Error(`Google login failed (${res.status} ${json.error || ''} ${json.error_description || ''}). Is the consent screen "In production"? Otherwise the key expires after 7 days.`);
   access = json.access_token;
 }
-async function yt(path, params, cost, method = 'GET', body = null) {
+async function yt(path, params, cost, method = 'GET', body = null, apiKey = '') {
   if (units + cost > BUDGET) throw new Quota('own budget reached');
   units += cost;
-  const url = `https://www.googleapis.com/youtube/v3/${path}?${new URLSearchParams(params)}`;
-  const res = await fetch(url, { method, headers: { Authorization: `Bearer ${access}`, ...(body && { 'Content-Type': 'application/json' }) }, ...(body && { body: JSON.stringify(body) }) });
+  const url = `https://www.googleapis.com/youtube/v3/${path}?${new URLSearchParams({ ...params, ...(apiKey && { key: apiKey }) })}`;
+  const res = await fetch(url, { method, headers: { ...(!apiKey && { Authorization: `Bearer ${access}` }), ...(body && { 'Content-Type': 'application/json' }) }, ...(body && { body: JSON.stringify(body) }) });
   if (res.status === 204) return {};
   const json = await res.json().catch(() => ({}));
   if ((res.status === 403 || res.status === 429) && /quota/i.test(JSON.stringify(json.error || '')))
@@ -165,25 +166,44 @@ const playable = v => v && v.status?.embeddable !== false && v.status?.privacySt
   && !(v.contentDetails?.regionRestriction?.blocked || []).includes('DE')
   && !(v.contentDetails?.regionRestriction?.allowed && !v.contentDetails.regionRestriction.allowed.includes('DE'));
 
-// English or German subtitles: an official English-language channel, the title says so, or a subtitle track
+// Channel origin and generic CC flags are not language verification.
 const SUBS_TITLE = /eng(lish)?[ .-]?sub|english subtitles?|\bsubbed\b|\bsub(titles)?\b.*\b(en|eng|english|de|deutsch|german)\b|untertitel|\[eng?\]/i;
-const hasSubs = s => ENGLISH_OFFICIAL.test((s.channel || '').trim()) || SUBS_TITLE.test(s.videoTitle || '') || s.caption === true
-  || (s.subs || []).some(l => l === 'en' || l === 'de');
+const hasSubs = s => verifiedLanguages(s.subtitleEvidence).length > 0;
 async function videos(ids) {
   const out = [];
   for (let i = 0; i < ids.length; i += 50)
     out.push(...(await yt('videos', { part: 'snippet,contentDetails,status', id: ids.slice(i, i + 50).join(',') }, 1)).items || []);
   return out;
 }
-// Reading subtitle tracks needs the login's "youtube.force-ssl" permission; without it this check is skipped
-// (then only YouTube's "has subtitles" flag and titles like "English Subtitles" count).
-let captionsAllowed = true;
-async function subtitleLanguages(id) {
-  if (!captionsAllowed) return [];
-  let res;
-  try { res = await yt('captions', { part: 'snippet', videoId: id }, 50); }
-  catch (e) { if (!/insufficient authentication scopes|insufficientPermissions/i.test(e.message)) throw e; captionsAllowed = false; log('  (subtitle languages not readable with this login; using the subtitle flag only)'); return []; }
-  return [...new Set((res.items || []).filter(c => c.snippet.trackKind !== 'asr').map(c => c.snippet.language.slice(0, 2)))];
+// Read each selected video's caption list once per run; public API key is optional.
+const captionCache = new Map();
+let captionsBlocked = false;
+async function inspectSubtitles(v, previous) {
+  if (!captionCache.has(v.id) && !captionsBlocked && units + 50 <= BUDGET - 500) {
+    try {
+      const params = { part: 'snippet', videoId: v.id };
+      let result;
+      if (process.env.YOUTUBE_API_KEY) {
+        try { result = await yt('captions', params, 50, 'GET', null, process.env.YOUTUBE_API_KEY); }
+        catch (e) { if (e instanceof Quota) throw e; result = await yt('captions', params, 50); }
+      } else result = await yt('captions', params, 50);
+      captionCache.set(v.id, Array.isArray(result.items) ? result.items : null);
+    } catch (e) {
+      if (e instanceof Quota) captionsBlocked = true;
+      if (/insufficient authentication scopes|insufficientPermissions/i.test(e.message)) captionsBlocked = true;
+      log(`  (caption list unavailable for ${v.id}: ${e.message})`);
+      captionCache.set(v.id, null);
+    }
+  }
+  const evidence = subtitleEvidence(v, captionCache.get(v.id), previous);
+  // A transient failure must never erase a recent successful result for the same video.
+  if (evidence.status === 'unavailable' && previous?.videoId === v.id && previous.status === 'checked') return previous;
+  return evidence;
+}
+function withEvidence(v, evidence) {
+  return { video: v.id, videoTitle: v.snippet.title, seconds: seconds(v.contentDetails.duration),
+    channel: v.snippet.channelTitle, caption: v.contentDetails.caption === 'true',
+    subs: verifiedLanguages(evidence), subtitleEvidence: evidence };
 }
 async function pick(show, start) {
   const al = await anilist(show, start);
@@ -199,28 +219,31 @@ async function pick(show, start) {
     const [v] = (await videos([alTrailer])).filter(playable);
     const t = v?.snippet.title || '';
     if (v && !show.notSequel && SEQUEL_VIDEO.test(t)) return { anilist: al?.id || null, video: null, skip: 'sequel', videoTitle: t, searched: new Date().toISOString() };
-    // only with German or English subtitles: otherwise the weekly re-search would get this same video back every time
-    if (v && score(v, titles, true, start) >= 9 && !/teaser|ティザー|特報|announcement/i.test(t)
-      && hasSubs({ channel: v.snippet.channelTitle, videoTitle: t, caption: v.contentDetails.caption === 'true' }))
-      return { anilist: al?.id || null, skip: null, video: v.id, videoTitle: t, seconds: seconds(v.contentDetails.duration), channel: v.snippet.channelTitle, caption: v.contentDetails.caption === 'true', via: 'anilist', searched: new Date().toISOString() };
+    if (v && score(v, titles, true, start) >= 9 && !/teaser|ティザー|特報|announcement/i.test(t)) {
+      const evidence = await inspectSubtitles(v, show.subtitleEvidence);
+      if (verifiedLanguages(evidence).length)
+        return { anilist: al?.id || null, skip: null, ...withEvidence(v, evidence), via: 'anilist', searched: new Date().toISOString() };
+    }
   }
   const found = await yt('search', { part: 'snippet', type: 'video', maxResults: 10, q: `${name} ${show.channelPref || 'anime'} trailer`, relevanceLanguage: 'en' }, 100);
   const ids = [...new Set([alTrailer, ...(found.items || []).map(i => i.id.videoId)].filter(Boolean))];
   const all = await videos(ids);
   const ranked = all.filter(playable).map(v => ({ v, s: score(v, titles, v.id === alTrailer, start, show.channelPref) })).filter(x => x.s > -10).sort((a, b) => b.s - a.s);
-  // subtitles in German or English decide among the best few
-  // (at most two checks, 50 units each, and only for candidates close to the best)
-  for (const x of ranked.slice(0, 2)) if (x.v.contentDetails.caption === 'true' && x.s >= ranked[0].s - 4) {
-    x.subs = await subtitleLanguages(x.v.id);
-    if (x.subs.some(l => l === 'de' || l === 'en')) { x.s += 4; break; }
+  // Check close candidates, with a bounded cost; the final selection is always inspected.
+  const topScore = ranked[0]?.s;
+  for (const x of ranked.slice(0, 3)) if (x.s >= topScore - 7) {
+    x.evidence = await inspectSubtitles(x.v, show.subtitleEvidence);
+    x.s += subtitleBonus(x.evidence);
   }
   ranked.sort((a, b) => b.s - a.s);
   const best = ranked[0];
   if (!best && show.channelPref) for (const v of all) log(`    candidate: ${v.snippet.title} · ${v.snippet.channelTitle} (${score(v, titles, v.id === alTrailer, start, show.channelPref)})`);
   if (best && !show.notSequel && SEQUEL_VIDEO.test(best.v.snippet.title))
     return { anilist: al?.id || null, video: null, skip: 'sequel', videoTitle: best.v.snippet.title, searched: new Date().toISOString() };
-  return { anilist: al?.id || null, skip: null, video: best?.v.id || null, videoTitle: best?.v.snippet.title || '', ...(best && { seconds: seconds(best.v.contentDetails.duration) }), channel: best?.v.snippet.channelTitle || '', caption: best?.v.contentDetails.caption === 'true',
-    ...(best?.subs && { subs: best.subs }), searched: new Date().toISOString() };
+  return { anilist: al?.id || null, skip: null,
+    ...(best ? withEvidence(best.v, best.evidence || await inspectSubtitles(best.v, show.subtitleEvidence))
+      : { video: null, videoTitle: '', channel: '', caption: false, subs: [], subtitleEvidence: null }),
+    searched: new Date().toISOString() };
 }
 
 // ---- the playlist, in the list's order
@@ -310,7 +333,8 @@ const save = async () => {
       if (!key || s.skip === 'carryover') continue;
       if (s.skip === 'sequel') trailers[key] = { sequelStatus: 'sequel' };
       else if (s.video) trailers[key] = { auto: true, type: 'full_trailer', sequelStatus: 'not_sequel', youtubeId: s.video, title: s.videoTitle || '', ...(s.seconds && { seconds: s.seconds }),
-        ...(s.subs?.includes('de') ? { subtitles: 'de' } : s.subs?.includes('en') ? { subtitles: 'en' } : {}) };
+        ...(s.subtitleEvidence?.videoId === s.video && { subtitleEvidence: s.subtitleEvidence }),
+        ...(s.subtitleEvidence?.videoId === s.video && (s.subs?.includes('de') ? { subtitles: 'de' } : s.subs?.includes('en') ? { subtitles: 'en' } : {})) };
       else if (s.searched || s.fixed) trailers[key] = { sequelStatus: 'not_sequel', youtubeStatus: 'not_found' };
     }
     page.seasons[id] = { title: name, ...(season.playlist && { youtubePlaylistId: season.playlist }), trailers };
@@ -344,13 +368,25 @@ try { for (const tab of lists) {
         // counted as new by hand: forget an earlier "sequel" (or another preferred channel) and pick normally
         if (!s.notSequel || s.channelPref !== channel) { delete s.skip; delete s.searched; delete s.fixed; s.notSequel = true; s.channelPref = channel; }
       } else if (s.notSequel) { delete s.notSequel; delete s.channelPref; delete s.searched; }
-      if (key in own && !auto) { Object.assign(s, { video: own[key] || null, videoTitle: own[key] ? 'by hand' : '', channel: '', fixed: true, skip: null }); delete s.subs; delete s.seconds; continue; }
+      if (key in own && !auto) {
+        if (s.video !== own[key] || !s.fixed) { delete s.subs; delete s.seconds; delete s.subtitleEvidence; s.videoTitle = own[key] ? 'by hand' : ''; s.channel = ''; }
+        Object.assign(s, { video: own[key] || null, fixed: true, skip: null });
+        if (s.video && (!s.subtitleEvidence || Date.now() - Date.parse(s.subtitleEvidence.checkedAt) > 7 * DAY || s.subtitleEvidence.status !== 'checked')) {
+          const [v] = await videos([s.video]);
+          if (v) Object.assign(s, withEvidence(v, await inspectSubtitles(v, s.subtitleEvidence)));
+        }
+        continue;
+      }
       if (s.fixed) { delete s.fixed; delete s.searched; }
       // picked from a re-upload channel before official channels ranked first: search once more
       if (s.video && !s.fixed && !s.channelPref && s.searched && !s.officialCheck && !official(s.channel || '')) { delete s.searched; s.officialCheck = true; }
+      if (s.video && !s.skip && (s.subtitleEvidence?.videoId !== s.video || s.subtitleEvidence.status !== 'checked' || Date.now() - Date.parse(s.subtitleEvidence.checkedAt) > 7 * DAY)) {
+        const [v] = await videos([s.video]);
+        if (v) Object.assign(s, withEvidence(v, await inspectSubtitles(v, s.subtitleEvidence)));
+      }
       // a teaser or nothing yet: look again once a week until the season starts (main trailers come later)
       // and the same for trailers without English or German subtitles, so a subtitled version can replace them
-      if (s.video && !s.fixed && !s.channelPref && s.searched && !s.subsCheck && !hasSubs(s)) { delete s.searched; s.subsCheck = true; }
+      if (s.video && !s.fixed && !s.channelPref && s.searched && !s.subsCheck && s.subtitleEvidence?.status === 'checked' && !hasSubs(s)) { delete s.searched; s.subsCheck = true; }
       const again = s.searched && s.skip !== 'sequel' && !s.fixed && (refresh || (Date.now() - Date.parse(s.searched) > 7 * DAY && Date.now() < tab.start))
         && (!s.video || /teaser|ティザー|特報|super ?teaser|announcement/i.test(s.videoTitle || '') || !hasSubs(s));
       if (!s.fixed && !s.notSequel && s.video && (SEQUEL_VIDEO.test(s.videoTitle || '') || SEQUEL_TITLE.test(`${s.romaji} ${s.english}`))) { Object.assign(s, { video: null, skip: 'sequel' }); log(`  ${s.english || s.romaji}: title or trailer names a later season or an arc, counted as a sequel now`); continue; }

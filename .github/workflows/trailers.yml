@@ -9,7 +9,7 @@ on:
     - cron: '23 9 * * 2,5'   # Tue & Fri after YouTube's daily quota reset (plus manual / .github/trailer-refresh.txt)
   push:   # "Trailer neu suchen" on the Season Preview (GitHub key holders) writes this file to ask for a refresh
     branches: [main]
-    paths: [.github/trailer-refresh.txt]
+    paths: [.github/trailer-refresh.txt, tools/trailers.mjs, tools/trailer-subtitles.mjs]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -44,6 +44,7 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: node tools/trailers.mjs ${{ inputs.dry_run && '--dry-run' || '' }} ${{ (inputs.refresh || github.event_name == 'push') && '--refresh' || '' }}
       - name: Save the picks
         if: ${{ always() && !inputs.dry_run }}
