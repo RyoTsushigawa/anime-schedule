@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { derivedLag, applyConfirmedReleaseLag, lagAfterFinal, reconcileRegionalLag } from '../tools/release-lag.mjs';
+import { derivedLag, applyConfirmedReleaseLag, lagAfterFinal, reconcileRegionalLag, isDubOnly } from '../tools/release-lag.mjs';
 
 // Welsh & Shedar, December 2026: LiveChart lists only the YouTube release (episode 8, Thursday 19:00 UTC),
 // AniList the Japanese one (episode 12, the finale, Friday 12:25 UTC).
@@ -102,4 +102,9 @@ test('Beerus sub simulcast cannot inherit the falsely inferred delayed dub numbe
   assert.equal(release.lag,undefined);
   assert.equal(status.next.episode,12);
   assert.deepEqual(status.airings,[{episode:11,at:1797782400},{episode:12,at:1798387200}]);
+});
+
+test('a dubbed countdown is not evidence for the subtitled regional lag', () => {
+  for (const title of ['Streaming (Dubbed)', 'Simulcast (Dub)', 'Streaming (German Dub)']) assert.equal(isDubOnly({title}),true);
+  for (const title of ['Streaming (Subbed)', 'Streaming', 'Simulcast (Sub & Dub)']) assert.equal(isDubOnly({title}),false);
 });

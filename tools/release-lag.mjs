@@ -5,6 +5,13 @@
 // up on the same week first. Up to 12 weeks behind; the times at least an hour apart (the same time is a
 // numbering difference, e.g. a second cour counted from 1) and less than three days.
 const WEEK = 7 * 86400;
+// Do not infer the original/subtitled schedule from an explicitly dubbed
+// countdown on the same streaming provider.
+export function isDubOnly(schedule) {
+  const title = String(schedule?.title || '');
+  return /\b(?:dubbed|dub|synchronisiert|synchronfassung)\b/i.test(title) &&
+    !/\b(?:subbed|subtitled|sub|untertitelt)\b/i.test(title);
+}
 export function derivedLag(liveChartNext, aniListNext) {
   if (!liveChartNext || !aniListNext) return null;
   const weeks = Math.round((liveChartNext.at - aniListNext.airingAt) / WEEK);

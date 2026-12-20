@@ -9,7 +9,7 @@
 // release offsets, which stay as the last run from home left them: next episodes, break news and
 // timetable notes, and seasons.json.
 import { seasonWindow } from './season-window.mjs';
-import { reconcileRegionalLag, applyConfirmedReleaseLag } from './release-lag.mjs';
+import { reconcileRegionalLag, applyConfirmedReleaseLag, isDubOnly } from './release-lag.mjs';
 import { parseCsv, tabsFromHtml } from './sheet-backup.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -245,7 +245,7 @@ async function schedules(livechartId, services = []) {
   // Prefer an explicitly Japanese broadcast/stream over a regional service.
   // Some pages only retain the regional schedule after Japan has finished.
   const ours = all.filter(s => /^(streaming|simulcast)\b/i.test(s.title) &&
-    !/\bJapan\b/i.test(s.title) && OUR_SERVICES.test(s.service) &&
+    !/\bJapan\b/i.test(s.title) && !isDubOnly(s) && OUR_SERVICES.test(s.service) &&
     services.some(n => norm(n) === norm(s.service)));
   const japan = all.find(s => /^(broadcast|streaming)\b/i.test(s.title) && /\bJapan\b/i.test(s.title)) ||
     all.find(s => /^broadcast$/i.test(s.title.trim()) && !ours.includes(s));
@@ -265,7 +265,7 @@ async function schedules(livechartId, services = []) {
 function pickRelease(schedules, japan, services = []) {
   // Both count down to their own next episode; line them up on the same episode (weekly).
   const offsetOf = s => s.time - japan.time - (s.episode - japan.episode) * 7 * 86400;
-  const ours = schedules.filter(s => /simulcast/i.test(s.title) && OUR_SERVICES.test(s.service))
+  const ours = schedules.filter(s => /simulcast/i.test(s.title) && !isDubOnly(s) && OUR_SERVICES.test(s.service))
     // Up to a day early (pre-streaming) or three days late; anything else means the episode
     // numbers don't line up, and the Japanese time is the better guess.
     .map(s => ({ ...s, offset: offsetOf(s) })).filter(s => s.offset > -86400 && s.offset < 3 * 86400)
@@ -273,7 +273,7 @@ function pickRelease(schedules, japan, services = []) {
   const pick = ours.find(s => /subbed/i.test(s.title) && s.readable) || ours.find(s => /subbed/i.test(s.title)) || ours[0];
   if (pick) return { offset: pick.offset, service: pick.service, local: {episode: pick.episode, at: pick.time, service: pick.service} };
   // No simulcast: a later release on a German service of this show, up to 12 weeks behind.
-  const later = schedules.filter(s => s !== japan && !/\bJapan\b/i.test(s.title) && /^streaming\b/i.test(s.title) && OUR_SERVICES.test(s.service)
+  const later = schedules.filter(s => s !== japan && !/\bJapan\b/i.test(s.title) && /^streaming\b/i.test(s.title) && !isDubOnly(s) && OUR_SERVICES.test(s.service)
       && services.some(n => norm(n) === norm(s.service)))
     .map(s => { const all = offsetOf(s), lag = Math.floor((all + 86400) / (7 * 86400)); return { ...s, lag, offset: all - lag * 7 * 86400 }; })
     .filter(s => s.lag >= 0 && s.lag <= 12 && s.offset < 3 * 86400)
