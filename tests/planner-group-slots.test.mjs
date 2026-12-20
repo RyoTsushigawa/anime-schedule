@@ -70,7 +70,7 @@ test('collapsed table consistently shows the most-selected anime first, regardle
  const { window } = new JSDOM(html,{url:'https://example.test/planner.html',runScripts:'outside-only'});
  try {
   window.eval(`const $=id=>document.getElementById(id);
-   const esc=String,personStyle=()=>'',NIGHT_UNTIL=6,norm=s=>String(s||'').toLowerCase();
+   const esc=String,personStyle=()=>'',NIGHT_UNTIL=6,norm=s=>String(s||'').toLowerCase(),germanDate=d=>d.toLocaleDateString('de-DE');
    const parseTime=value=>/^[0-9]{2}:[0-9]{2}$/.test(value)?value.split(':').map(Number):null;
    const fetch=async()=>({json:async()=>({})});
    const guckplanTabs=async()=>[],sheetIndex=async()=>'';
@@ -87,11 +87,23 @@ test('collapsed table consistently shows the most-selected anime first, regardle
   assert.match(mainRow().textContent,/Large/);
   assert.equal(table().querySelector('tr.pt-pair-more').hidden,true);
   assert.doesNotMatch(table().querySelector('tbody').textContent,/Solo|Special/);
-  assert.match(window.document.getElementById('planOut').textContent,/Einmalige Specials.*Special.*1 Folge/s);
+  assert.match(window.document.getElementById('planOut').textContent,/Specials · nur in der Release-Woche.*Special.*1 Folge/s);
   window.draw([1,0]);
   assert.match(mainRow().textContent,/Large/);
   table().querySelector('[data-pt-open]').click();
   assert.equal(table().querySelector('tr.pt-pair-more').hidden,false);
   assert.match(table().querySelector('tr.pt-pair-more').textContent,/Small/);
  } finally {window.close();}
+});
+
+test('a confirmed single episode is scheduled only in its actual release week', () => {
+ const weekTools=runInNewContext(section('let planWeek =','function plannerPublishedMedia(')+'\n({startWeeks, forWeek:(data,w)=>{planWeek=w;return forWeek(data);}})');
+ const one={title:'One-off',episodes:1,releaseAt:Date.parse('2026-12-31T12:00:00Z')/1000};
+ const weekly={title:'Weekly',episodes:12,start:Date.parse('2026-12-24T12:00:00Z')};
+ const data={shows:[weekly],specials:[one]};
+ assert.ok(weekTools.startWeeks(data).some(w=>w.week==='2026-12-28'));
+ assert.deepEqual(json(weekTools.forWeek(data,'').shows.map(s=>s.title)),['Weekly']);
+ assert.deepEqual(json(weekTools.forWeek(data,'2026-12-28').shows.map(s=>s.title)),['Weekly','One-off']);
+ assert.deepEqual(json(weekTools.forWeek(data,'2027-01-04').shows.map(s=>s.title)),['Weekly']);
+ assert.deepEqual(json(weekTools.forWeek(data,'2026-12-21').shows.map(s=>s.title)),['Weekly']);
 });

@@ -97,6 +97,10 @@ if (details) {
 }
 }
 if (s.release) {
+if (s.episodes === 1 && d < s.release.day) {
+ cost += PLAN_COST.hard;
+ if (details) conflict(d,k,i,`Special erst am ${PLAN_DAYS_SHORT[s.release.day]} verfügbar`,`${s.title}: Special erst am ${PLAN_DAYS_SHORT[s.release.day]} verfügbar`);
+}
 const delay = (d - s.release.day + 7) % 7;
 if (delay === 0 && start < s.release.min) {
 cost += PLAN_COST.hard;

@@ -98,6 +98,17 @@ test('planner seed preserves release-day availability and the exact slot for pin
  assert.equal(solver.planSlotTime(ctx.times[0], 5), 1290);
 });
 
+test('one-off specials cannot wrap to an earlier day of their release week', () => {
+ const planCost=runInNewContext(section('planCost','startPlan')+'\nplanCost',{
+  SLOT_LENGTH:30,MAX_SLOTS:5,MAX_SIDE_BY_SIDE:3,LATE_FROM:1380,
+  PLAN_COST:{slot:4,late:10,hard:10000000,delay:12,keep:2,gap:60,gapSquared:10,weekGap:8},
+  PLAN_DAYS_SHORT:['Mo.','Di.','Mi.','Do.','Fr.','Sa.','So.'],clock:String,
+ });
+ const ctx={shows:[{title:'Special',episodes:1,mask:1,release:{day:3,min:1140}}],people:['A'],fixed:[null],breakWeight:[1],moveCost:0,
+ times:Array.from({length:7},()=>[1140]),busy:Array.from({length:7},()=>[0])};
+ assert.match(planCost([[[0]],[],[],[],[],[],[]],ctx,true).problems.join(' '),/Special erst am Do/);
+ assert.equal(planCost([[],[],[],[[0]],[],[],[]],ctx,true).problems.length,0);
+});
 test('planner counts real waiting time and spreads equivalent breaks across the group', () => {
  const planCost = runInNewContext(section('planCost', 'startPlan') + '\nplanCost', {
   SLOT_LENGTH:30, MAX_SLOTS:5, MAX_SIDE_BY_SIDE:3, LATE_FROM:1380,
