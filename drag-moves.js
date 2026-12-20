@@ -29,11 +29,18 @@
     ghost.classList.toggle('beside', beside);
     const name = source.dataset.moveName || source.dataset.moveTitle;
     const label = members.length > 1 ? members.length + ' Serien · ganzer Slot' : name;
-    const action = to.parallel ? 'Parallel' : to.mark === 'drop-before' ? 'Davor' : 'Danach';
+    const action = to.empty
+      ? 'Freier Planplatz'
+      : to.parallel
+        ? 'Parallel'
+        : to.mark === 'drop-before'
+          ? 'Davor'
+          : 'Danach';
     ghost.innerHTML = `<span class="drop-ghost-time">${esc(to.time || 'frei')}${to.parallel ? ' · daneben' : ''}</span><b>${esc(label)}</b><span class="drop-ghost-action">${action}</span>`;
     // before/after a show of a shared slot: before/after the whole group; "daneben": inside it, after that show
     const anchor = to.row && !beside ? to.row.closest('.shared') || to.row : to.row;
-    if (to.mark === 'drop-before') anchor.before(ghost);
+    if (to.empty) to.empty.after(ghost);
+    else if (to.mark === 'drop-before') anchor.before(ghost);
     else if (anchor) anchor.after(ghost);
     else {
       const rows = activeRows(to.day),
@@ -94,6 +101,7 @@
     unbindCardTouch();
     ghost.remove();
     ghostAt = '';
+    document.querySelectorAll('#list .drop-empty-slot').forEach(el => el.remove());
     markShift();
     document
       .querySelectorAll('.drop-day,.drop-slot,.drop-before,.drop-after,.move-dragging')
@@ -122,6 +130,7 @@
     planDays = null;
     (group || source.closest('.row'))?.classList.add('move-dragging');
     document.body.classList.add('dnd-moving');
+    prepareEmptyTargets();
     hint.textContent = 'Oben: davor · Mitte: parallel · Unten: danach';
     hint.hidden = false;
     return true;
@@ -154,6 +163,39 @@
     const keys = new Set(members.map(b => norm(b.dataset.moveTitle)));
     return planRows(day).filter(x => !keys.has(x.key) && x.at !== null);
   };
+  // Offer only real gaps in the whole group's original plan, including shows hidden by Solo.
+  // The target length is the longest show in the dragged slot; a double episode never fits a half-hour gap.
+  function prepareEmptyTargets() {
+    for (const day of document.querySelectorAll('#list .day[data-move-day]:not(.hidden-by-search)')) {
+      const items = planRows(day).filter(x => x.at !== null);
+      const starts = [...new Set(items.map(x => x.at))].sort((a, b) => a - b);
+      let end = starts[0] ?? 19 * 60;
+      const length = sourceLength();
+      const candidates = [];
+      for (const start of starts) {
+        for (let at = end; at + length <= start; at += SLOT_MINUTES) candidates.push(at);
+        end = Math.max(end, start + Math.max(...items.filter(x => x.at === start).map(x => x.len)));
+      }
+      // One explicit end-of-evening target (or the default start on a free day).
+      candidates.push(end);
+      for (const at of candidates) {
+        if (!clock(at) || at + length > 30 * 60) continue;
+        const el = document.createElement('div');
+        el.className = 'drop-empty-slot';
+        el.dataset.emptyTime = clock(at);
+        el.setAttribute('aria-hidden', 'true');
+        el.textContent = clock(at) + ' · Freier Planplatz';
+        const rows = [...day.querySelectorAll('.row[data-watch-time]:not(.hidden-by-search)')];
+        const anchor = rows.find(row => minutes(row) >= at);
+        if (anchor) (groupOf(anchor) || anchor).before(el);
+        else {
+          const last = rows.at(-1);
+          if (last) (groupOf(last) || last).after(el);
+          else day.querySelector('h2').after(el);
+        }
+      }
+    }
+  }
   // the shows from `at` on that would overlap move one after another until a free slot takes up the push
   function pushed(day, at, length) {
     const out = [],
@@ -195,6 +237,12 @@
     if (sourceContains(row)) return null;
     const items = otherShows(day);
     const lengthAt = at => Math.max(SLOT_MINUTES, ...items.filter(x => x.at === at).map(x => x.len));
+    const empty = element.closest('.drop-empty-slot');
+    if (empty) {
+      const at = minutes({ dataset: { watchTime: empty.dataset.emptyTime } });
+      if (at === null || items.some(x => x.at < at + sourceLength() && x.at + x.len > at)) return null;
+      return { day, row: null, empty, tag, time: clock(at), parallel: false, mark: 'drop-empty', keep, shift: [] };
+    }
     const beside = (row, at) => ({ day, row, tag, time: clock(at), parallel: true, mark: 'drop-slot', keep });
     if (row) {
       // The entire parallel slot is one target, not two independent vertical drop zones.
@@ -244,7 +292,7 @@
     placeGhost(target);
     markShift(target);
     hint.textContent = target
-      ? `${target.time} · ${target.parallel ? 'Parallel' : target.mark === 'drop-before' ? 'Davor' : 'Danach'}${target.keep ? ' · Zeiten bleiben' : target.shift?.length ? ' · ' + target.shift.length + ' Serien rücken weiter' : ''}`
+      ? `${target.time} · ${target.empty ? 'Freier Planplatz' : target.parallel ? 'Parallel' : target.mark === 'drop-before' ? 'Davor' : 'Danach'}${target.keep ? ' · Zeiten bleiben' : target.shift?.length ? ' · ' + target.shift.length + ' Serien rücken weiter' : ''}`
       : 'Oben: davor · Mitte: parallel · Unten: danach';
   }
   function drop() {
