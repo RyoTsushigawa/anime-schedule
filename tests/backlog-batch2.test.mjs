@@ -24,7 +24,9 @@ test('U32: "Nur Text" is a third layout and hides covers via a body class', asyn
     await p.click(b);
     assert.ok(p.document.body.classList.contains('text-only'));
     assert.ok(p.document.body.classList.contains('dense'));
-    assert.equal(p.window.localStorage.getItem('density'), 'text');
+    assert.equal(p.window.localStorage.getItem('densityWeek'), 'text');
+    assert.notEqual(p.window.localStorage.getItem('densityCatchup'), 'text');
+    assert.notEqual(p.window.localStorage.getItem('densityPace'), 'text');
   } finally { p.close(); }
 });
 
