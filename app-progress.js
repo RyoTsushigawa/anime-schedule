@@ -511,7 +511,12 @@ async function changeNow(mediaId, vars, onPhase) {
       };
       try {
         await sync();
-        if (recoverKey) clearMalRecovery(recoverKey);
+        if (recoverKey) {
+          const earlier = recoverableMalSyncs().find(q => q.key === recoverKey);
+          if (earlier && Object.keys(earlier.vars).every(key => vars[key] !== undefined)) {
+            clearMalRecovery(recoverKey, earlier.at);
+          }
+        }
       } catch (error) {
         if (recoverKey) {
           record.malRecoveryKey = recoverKey;

@@ -70,3 +70,21 @@ test('a MAL write with a lost response is accepted as already saved, without a s
     assert.ok(!p.calls.some(c=>c.query.includes('SaveMediaListEntry')));
   } finally { p.close(); }
 });
+
+test('a later successful score synchronization does not silently remove outstanding progress recovery', async () => {
+  const job = {
+    key:JSON.stringify(['anilist:Tester','mal:MALTester',1]),at:1,source:'anilist:Tester',target:'mal:MALTester',mediaId:1,title:'Alpha',
+    after:{progress:2,status:'CURRENT',score:0},beforeProgress:1,vars:{progress:2},
+    targetBefore:{onList:true,progress:1,status:'CURRENT',score:0}
+  };
+  const p = await openPage({
+    storage:{...storage,malSyncRecoveryV1:JSON.stringify([job])},
+    list:{1:{progress:2,status:'CURRENT'}},malList:{1:{progress:1,status:'watching'}}
+  });
+  try {
+    await p.run('change(1,{score:8})');
+    assert.equal(p.malList[1].score,8);
+    assert.equal(p.malList[1].progress,1);
+    assert.equal(p.run('recoverableMalSyncs().length'),1);
+  } finally { p.close(); }
+});
