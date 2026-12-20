@@ -1932,3 +1932,19 @@ body.watch-aware-dimming .row.aired:not(.pause):has(.watch:not(.done, .ghost, .q
     max-width: 100%;
   }
 }
+
+/* B3: explicit empty targets appear only for the current drag. */
+.drop-empty-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  margin-block: var(--sp-1);
+  border: 1px dashed var(--line);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  background: var(--bg);
+}
+.drop-empty-slot:hover { color: var(--text); border-color: var(--accent); background: var(--today); }
+body:not(.text-only) #list > .watch-timeline > .drop-empty-slot { margin-inline-start: var(--rail-width); }

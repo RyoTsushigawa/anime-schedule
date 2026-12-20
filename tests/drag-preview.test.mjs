@@ -34,7 +34,7 @@ function page(monday, hidden = [], kept = []) {
   const fire = (type, el, y) => { const e = new w.Event(type, { bubbles: true, cancelable: true }); Object.assign(e, { clientY: y, dataTransfer: { setData() {} } }); el.dispatchEvent(e); };
   const byTitle = t => [...w.document.querySelectorAll('.row')].find(r => r.textContent.includes(t));
   const ghost = () => w.document.querySelector('.drop-ghost');
-  const order = day => [...w.document.querySelector(`[data-move-day="${day}"]`).children].map(e => e.matches('.drop-ghost') ? 'GHOST' : e.querySelector('span')?.textContent).slice(1);
+  const order = day => [...w.document.querySelector(`[data-move-day="${day}"]`).children].filter(e => !e.matches('.drop-empty-slot')).map(e => e.matches('.drop-ghost') ? 'GHOST' : e.querySelector('span')?.textContent).slice(1);
   return { w, fire, byTitle, ghost, order, saved };
 }
 const yOf = (p, el, f) => el.getBoundingClientRect().top + 40 * f;
@@ -224,4 +224,25 @@ test('each editing day has a persistent keep-times toggle; skipped rows show the
     assert.equal(button().getAttribute('aria-pressed'), 'false');
     assert.match(card('Delta').querySelector('.time').textContent, /19:30/);
   } finally { p.close(); }
+});
+
+test('direct free-slot targets preserve a gap and disappear after a drop', () => {
+  const p = page(row('Alpha', '19:30') + row('Beta', '21:00'));
+  p.fire('dragstart', p.byTitle('Delta'));
+  const targets = [...p.w.document.querySelectorAll('[data-move-day="Mo"] .drop-empty-slot')];
+  assert.deepEqual(targets.map(e => e.dataset.emptyTime), ['20:00', '20:30', '21:30']);
+  const target = targets.find(e => e.dataset.emptyTime === '20:30');
+  p.fire('dragover', target, 0);
+  assert.match(p.ghost().textContent, /20:30.*Freier Planplatz/);
+  p.fire('drop', target, 0);
+  assert.deepEqual(p.saved.map(([title, to]) => [title, to.time]), [['Delta', '20:30']]);
+  assert.equal(p.w.document.querySelectorAll('.drop-empty-slot').length, 0);
+});
+test('hidden group members and double episodes do not create fake free slots', () => {
+  const p = page(row('Alpha', '19:30', 2) + row('Beta', '21:30'), [{ day: 'Mo', title: 'Hidden', time: '21:00' }]);
+  p.fire('dragstart', p.byTitle('Delta'));
+  const times = [...p.w.document.querySelectorAll('[data-move-day="Mo"] .drop-empty-slot')].map(e => e.dataset.emptyTime);
+  assert.deepEqual(times, ['20:30', '22:00']);
+  p.w.document.dispatchEvent(new p.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(p.w.document.querySelectorAll('.drop-empty-slot').length, 0);
 });
