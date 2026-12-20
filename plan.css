@@ -179,7 +179,7 @@ body.pace .weeknav > .alerts-chip, body.score .weeknav, body.score .week-only, b
 #scoreInput input { flex: 0 1 110px; }
 .plan-in { flex: none; width: 30px; height: 30px; border-radius: var(--r-sm); color: var(--muted); padding: 0; display: inline-grid; place-items: center; }
 .plan-in:hover { color: var(--accent); }
-.catchup-tag { color: var(--accent); font-weight: 600; }
+.catchup-tag { color: color-mix(in srgb, var(--accent) 45%, var(--text)); font-weight: 600; }
 body.no-drop .drop, body.no-drop .drop-space, body.no-move .move, body.no-move .day-edit { display: none; }
 .day h2 .day-edit { order: 1; padding: 3px 10px; font-size: var(--fs-sm); }
 .day h2 .day-discord, .day h2 .day-pencil { display: inline-grid; place-items: center; padding: 3px 9px; }
@@ -1956,3 +1956,10 @@ body:not(.text-only) #list > .watch-timeline > .drop-empty-slot { margin-inline-
   box-sizing: border-box;
 }
 .away-exception-detail .away-what { font-style: italic; }
+
+/* Show both resulting and original Plan time when they differ, also on narrow screens. */
+.drop-ghost.has-projection { flex-wrap: wrap; }
+.drop-ghost.has-projection .drop-ghost-time { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+
+/* Only visible while selecting a consecutive range in Edit. */
+.row.multi-slot-picked, .parallel-slot.multi-slot-picked { outline: 2px solid var(--accent); outline-offset: -2px; }
