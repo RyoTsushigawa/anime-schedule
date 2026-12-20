@@ -184,3 +184,23 @@ test('day keep-times toggle participates in edit undo history', async () => {
     assert.equal(p.$('scheduleUndoHistory').hidden, true);
   } finally { p.close(); }
 });
+
+test('drag into an absence asks for review before saving, cancel writes nothing', async () => {
+  const p = await open({
+    storage: { movesKey: 'k' },
+    movesFile: { moves: [], absent: [{day:'2026-10-29',people:['MaRyo'],from:'20:00'}] }
+  });
+  try {
+    await p.click(p.$('editSchedule'));
+    await p.run(`placeByDrag(document.querySelector('[data-move-title="Show Alpha"]'), {tag:'Do.',time:'21:00'})`);
+    assert.equal(p.$('editPreview').open, true);
+    assert.match(p.$('editPreviewWarnings').textContent, /Abwesend: MaRyo/);
+    assert.equal(p.state.movesSaved, undefined);
+    p.$('editPreview').close();
+    await p.settle(200);
+    assert.equal(p.state.movesSaved, undefined);
+    await p.run(`placeByDrag(document.querySelector('[data-move-title="Show Alpha"]'), {tag:'Do.',time:'21:00'})`);
+    await p.click(p.$('editPreviewSave'), 300);
+    assert.deepEqual(p.state.movesSaved.moves.map(m=>[m.show,m.tag,m.time]), [['showalpha','Do.','21:00']]);
+  } finally { p.close(); }
+});

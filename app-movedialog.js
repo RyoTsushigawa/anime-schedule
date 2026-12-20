@@ -279,29 +279,32 @@ async function placeByDrag(b, to, others = [], members = [b]) {
         ...(was?.long && { long: true })
       });
   }
-  try {
-    await saveMoves(next);
-  } catch (e) {
-    notice(notSaved(e, 'Nicht verschoben'));
-    return;
-  }
-  notice(
-    `${members.length > 1 ? members.length + ' Serien (ganzer Slot)' : b.dataset.moveName}: ${slotLabel(to)}${to.parallel ? ' (daneben)' : ''}, ${week ? 'diese Woche' : 'ab jetzt'}.` +
-      (to.swap
-        ? ' Slots getauscht.'
-        : others.length
-          ? ` ${others.length === 1 ? '1 Serie rückt' : others.length + ' Serien rücken'} einen Slot weiter.`
-          : ''),
-    true
-  );
-  lastMoveFocus = { key: norm(b.dataset.moveTitle) };
-  rememberScheduleEdit(
-    before,
-    next,
-    `${members.length > 1 ? members.length + ' Serien' : b.dataset.moveName}: ${slotLabel(to)}`,
-    lastMoveFocus
-  );
-  load(true);
+  const commit = async () => {
+    try {
+      await saveMoves(next);
+    } catch (e) {
+      notice(notSaved(e, 'Nicht verschoben'));
+      return;
+    }
+    notice(
+      `${members.length > 1 ? members.length + ' Serien (ganzer Slot)' : b.dataset.moveName}: ${slotLabel(to)}${to.parallel ? ' (daneben)' : ''}, ${week ? 'diese Woche' : 'ab jetzt'}.` +
+        (to.swap
+          ? ' Slots getauscht.'
+          : others.length
+            ? ` ${others.length === 1 ? '1 Serie rückt' : others.length + ' Serien rücken'} einen Slot weiter.`
+            : ''),
+      true
+    );
+    lastMoveFocus = { key: norm(b.dataset.moveTitle) };
+    rememberScheduleEdit(
+      before,
+      next,
+      `${members.length > 1 ? members.length + ' Serien' : b.dataset.moveName}: ${slotLabel(to)}`,
+      lastMoveFocus
+    );
+    load(true);
+  };
+  return reviewEditorMoves(next, 'Verschieben durch Ziehen', null, null, true, commit);
 }
 // Notice undo and the edit-mode history use the same conflict-checked transaction.
 async function undoMove(entry = movesUndo) {
@@ -1138,13 +1141,13 @@ function reviewedSlot(entry) {
   const clock = Number.isFinite(time) ? clockHM.format(new Date(time)) : entry.time;
   return [entry.tag, clock, entry.row.skipped ? 'übersprungen' : entry.paused ? 'Pause' : ''].filter(Boolean).join(' ');
 }
-function editorPreviewWarnings(before, projected, changed, assignments) {
+function editorPreviewWarnings(before, projected, changed, assignments, includePaused = false) {
   const warnings = new Set();
   const duration = r => (r.long || (r.double && r.episodes?.length > 1) ? 60 : 30);
   for (const key of changed) {
     const prior = before.get(key),
       entry = projected.get(key);
-    if (!prior || prior.paused) continue;
+    if (!prior || (prior.paused && !includePaused)) continue;
     const when = prior.row.when && +new Date(prior.row.when);
     const assignment = assignments.get(key);
     const day =
@@ -1185,8 +1188,8 @@ function editorPreviewWarnings(before, projected, changed, assignments) {
   return [...warnings];
 }
 let pendingEditorPreview = null;
-function reviewEditorMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoable = false) {
-  if ($(dlg).saveToken || $('editPreview').open) return;
+function reviewEditorMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoable = false, dragCommit = null) {
+  if ((dlg && $(dlg).saveToken) || $('editPreview').open) return;
   const existing = groupMoves(moves),
     proposed = groupMoves(next),
     assignments = new Map(),
@@ -1201,7 +1204,7 @@ function reviewEditorMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoabl
     if (!assignments.has(entry.show) || entry.week === week) assignments.set(entry.show, entry);
   }
   if (!changed.size) {
-    $(msg).textContent = 'Der Plan bleibt unverändert.';
+    if (msg) $(msg).textContent = 'Der Plan bleibt unverändert.';
     return;
   }
   const before = new Map(groupSlotEntries().map(entry => [entry.key, entry]));
@@ -1255,7 +1258,10 @@ function reviewEditorMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoabl
   ]
     .filter(Boolean)
     .join(' und ');
-  const warnings = editorPreviewWarnings(before, after, changed, assignments);
+  const warnings = editorPreviewWarnings(before, after, dragCommit ? effects : changed, assignments, !!dragCommit);
+  // Dragging stays one action unless the resulting schedule puts someone in an absence.
+  // Show the existing review dialog instead of silently saving that conflict.
+  if (dragCommit && !warnings.some(w => w.includes(' · Abwesend: '))) return dragCommit();
   $('editPreviewSummary').textContent = done;
   $('editPreviewScope').textContent = 'Gilt für: ' + scope;
   $('editPreviewChanges').innerHTML = rows.join('');
@@ -1263,7 +1269,16 @@ function reviewEditorMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoabl
   $('editPreviewWarnings').hidden = !warnings.length;
   $('editPreviewStatus').hidden = true;
   $('editPreviewSave').disabled = false;
-  pendingEditorPreview = { next, done, dlg, msg, undoable, revision: editorRevision(), opener: document.activeElement };
+  pendingEditorPreview = {
+    next,
+    done,
+    dlg,
+    msg,
+    undoable,
+    dragCommit,
+    revision: editorRevision(),
+    opener: document.activeElement
+  };
   $('editPreview').showModal();
 }
 $('editPreviewSave').onclick = () => {
@@ -1277,7 +1292,8 @@ $('editPreviewSave').onclick = () => {
   }
   pendingEditorPreview = null;
   $('editPreview').close();
-  storeMoves(edit.next, edit.done, edit.dlg, edit.msg, edit.undoable);
+  if (edit.dragCommit) edit.dragCommit();
+  else storeMoves(edit.next, edit.done, edit.dlg, edit.msg, edit.undoable);
 };
 $('editPreview').addEventListener('close', () => {
   if ($('editPreview').open) return;
