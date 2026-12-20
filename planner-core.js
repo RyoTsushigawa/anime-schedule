@@ -44,9 +44,15 @@ if (f.slot === 'none' && day !== null) return { day, slot: null, dayOnly: true }
 return day === null && slot === null ? null : { day, slot };
 });
 const active = data.shows.map((s, i) => i).filter(i => !fixed[i]?.dayOnly);
-const dayOnly = PLAN_DAYS.map((day, d) => data.shows.map((s, i) => i).filter(i => fixed[i]?.dayOnly && fixed[i].day === d));
+const maxDelayDays = planMoves==='never' ? 0 : planMaxDelayDays;
+const limits = {maxDelayDays,keepReleaseDay:planMoves==='never'};
+const dayOnly = PLAN_DAYS.map((day,d)=>data.shows.map((s,i)=>i).filter(i=>{
+ const f=fixed[i],s=data.shows[i];
+ if(!f?.dayOnly)return false;
+ return (releaseDayAllowed(s,f.day,limits) ? f.day : s.release.day)===d;
+}));
 const breakWeight = data.people.map(p => BREAK_WEIGHT[planBreaks[p]] ?? 1);
-return { shows: data.shows, people: data.people, times, busy: busyMask, fixed, active, dayOnly, breakWeight, moveCost: MOVE_COST[planMoves], keepReleaseDay:planMoves==='never' };
+return { shows: data.shows, people: data.people, times, busy: busyMask, fixed, active, dayOnly, breakWeight, moveCost: MOVE_COST[planMoves], keepReleaseDay:planMoves==='never', maxDelayDays };
 }
 function planCost(plan, ctx, details = false) {
 const { shows, times, people, busy, fixed, moveCost, breakWeight, keepReleaseDay } = ctx;
@@ -108,15 +114,24 @@ if (details) conflict(d,k,i,`Release erst um ${clock(s.release.min)}`,`${s.title
 }
 if (delay) {
  cost += PLAN_COST.delay * delay + moveCost; moved++;
- if(details&&keepReleaseDay)conflict(d,k,i,`Release am ${PLAN_DAYS_SHORT[s.release.day]} · „Nie verschieben“`,
-  `${s.title}: ${PLAN_DAYS_SHORT[d]} vorgeschlagen, obwohl „Nie verschieben“ gewählt ist`);
+ if (delay > maxReleaseDelay(ctx)) {
+  cost += PLAN_COST.hard;
+  if (details) {
+   const reason = keepReleaseDay ? `Release am ${PLAN_DAYS_SHORT[s.release.day]} · „Nie verschieben“`
+    : `${delay} Tage nach Release · maximal ${maxReleaseDelay(ctx)} erlaubt`;
+   conflict(d,k,i,reason,`${s.title}: ${reason}`);
+  }
+ }
 }
 }
 if (s.current && s.current.day !== d) cost += PLAN_COST.keep;
 const f = fixed[i];
 if (f && f.day !== null && f.day !== d) {
 cost += PLAN_COST.hard;
-if (details) conflict(d,k,i,`Auf ${PLAN_DAYS_SHORT[f.day]} festgelegt`,`${s.title}: auf ${PLAN_DAYS_SHORT[f.day]} festgelegt`);
+if (details) {
+ const reason = `Auf ${PLAN_DAYS_SHORT[f.day]} festgelegt` + (!releaseDayAllowed(s,f.day,ctx) ? ' · außerhalb der erlaubten Release-Tage' : '');
+ conflict(d,k,i,reason,`${s.title}: ${reason}`);
+}
 }
 if (f && f.slot !== null && f.slot !== k) {
 cost += PLAN_COST.hard;
@@ -137,6 +152,12 @@ for (let viewers = inSlot; viewers; viewers &= viewers - 1) {
 }
 }
 }
+// An explicitly fixed, untimed show must also report an incompatible release day.
+for (const [d, list] of (ctx.dayOnly || []).entries()) for (const i of list) {
+ if (releaseDayAllowed(shows[i],d,ctx) && fixed[i]?.day===d) continue;
+ cost += PLAN_COST.hard;
+ if (details) conflict(d,null,i,'Festgelegter Tag außerhalb der erlaubten Release-Tage',`${shows[i].title}: Festgelegter Tag außerhalb der erlaubten Release-Tage`);
+}
 // Concentrating the same amount of waiting on one person costs more.
 for (let p = 0; p < people.length; p++) cost += PLAN_COST.weekGap * weeklyWait[p] ** 2 * breakWeight[p];
 return details ? { cost, breakMinutes, moved, personBreaks, problems, conflicts } : cost;
@@ -145,6 +166,14 @@ function planSlotTime(dayTimes, slot) {
  const last = dayTimes.length - 1;
  return dayTimes[Math.min(slot, last)] + SLOT_LENGTH * Math.max(0, slot - last);
 }
+function maxReleaseDelay(ctx) {
+ return ctx.keepReleaseDay ? 0 : ctx.maxDelayDays ?? 3;
+}
+function releaseDayAllowed(show, day, ctx) {
+ if (!show.release) return true;
+ if (show.episodes === 1 && day < show.release.day) return false;
+ return (day - show.release.day + 7) % 7 <= maxReleaseDelay(ctx);
+}
 function startPlan(ctx, shuffle) {
 const plan = [[], [], [], [], [], [], []];
 const order = ctx.active.slice();
@@ -152,7 +181,7 @@ if (shuffle) order.sort(() => Math.random() - 0.5);
 for (const i of order) {
 const s = ctx.shows[i];
 let d = s.release ? s.release.day : s.current ? s.current.day : Math.floor(Math.random() * 7);
-if (ctx.fixed[i]?.day != null) d = ctx.fixed[i].day;
+if (ctx.fixed[i]?.day != null && releaseDayAllowed(s,ctx.fixed[i].day,ctx)) d = ctx.fixed[i].day;
 plan[d].push([i]);
 }
 for (const day of plan) day.sort((a, b) => (ctx.shows[a[0]].release?.min ?? 0) - (ctx.shows[b[0]].release?.min ?? 0));
@@ -201,8 +230,12 @@ next[d][k].splice(next[d][k].indexOf(i), 1);
 if (!next[d][k].length) next[d].splice(k, 1);
 const s = shows[i];
 const pick = Math.random();
-const to = ctx.fixed[i]?.day != null ? ctx.fixed[i].day
+let to = ctx.fixed[i]?.day != null && releaseDayAllowed(s,ctx.fixed[i].day,ctx) ? ctx.fixed[i].day
 : pick < 0.5 ? d : pick < 0.8 && s.release ? (s.release.day + Math.floor(Math.random() * 2)) % 7 : Math.floor(Math.random() * 7);
+if (!releaseDayAllowed(s,to,ctx)) {
+ const days = [0,1,2,3,4,5,6].filter(day=>releaseDayAllowed(s,day,ctx));
+ to = days[Math.floor(Math.random()*days.length)];
+}
 const partners = next[to].flatMap((slot, j) => fits(slot, i) ? [j] : []);
 if (partners.length && Math.random() < 0.45) next[to][partners[Math.floor(Math.random() * partners.length)]].push(i);
 else next[to].splice(Math.floor(Math.random() * (next[to].length + 1)), 0, [i]);
@@ -216,6 +249,7 @@ if (a === b) return null;
 const a = pickShow(), b = pickShow();
 const [da, ka] = where(a), [db, kb] = where(b);
 if (da === db && ka === kb) return null;
+if (!releaseDayAllowed(shows[a],db,ctx) || !releaseDayAllowed(shows[b],da,ctx)) return null;
 const sa = next[da][ka], sb = next[db][kb];
 sa[sa.indexOf(a)] = b;
 sb[sb.indexOf(b)] = a;
@@ -242,7 +276,8 @@ for (let round = 0; improved && round < 20; round++) {
   const k0 = base[d0].findIndex(slot => slot.includes(i));
   base[d0][k0].splice(base[d0][k0].indexOf(i), 1);
   if (!base[d0][k0].length) base[d0].splice(k0, 1);
-  const days = ctx.fixed[i]?.day != null ? [ctx.fixed[i].day] : [0, 1, 2, 3, 4, 5, 6];
+  const pin=ctx.fixed[i]?.day;
+  const days = pin!=null && releaseDayAllowed(shows[i],pin,ctx) ? [pin] : [0,1,2,3,4,5,6].filter(day=>releaseDayAllowed(shows[i],day,ctx));
   for (const d of days) for (let k = 0; k <= base[d].length; k++) {
    const own = copy(base); own[d].splice(k, 0, [i]);
    const c = planCost(own, ctx);
@@ -262,11 +297,11 @@ for (let round = 0; improved && round < 20; round++) {
 }
 return best;
 }
-// the current Guckplan as a starting point (only when it places every show), so the proposal is never worse
+// Use the current Guckplan as a starting point only when every show is placed within the release-day limit.
 function seedFromNow(ctx) {
 const plan = currentPlan(ctx).plan.map(day => day.map(slot => slot.filter(i => ctx.active.includes(i))).filter(slot => slot.length));
 const placed = new Set(plan.flat(2));
-return ctx.active.every(i => placed.has(i)) ? plan : null;
+return ctx.active.every(i => placed.has(i)) && plan.every((day,d)=>day.every(slot=>slot.every(i=>releaseDayAllowed(ctx.shows[i],d,ctx)))) ? plan : null;
 }
 async function findPlan(ctx, onProgress, isCurrent = () => true) {
 // six searches from different starts; each one's best plan is polished, the cheapest wins (then the current
