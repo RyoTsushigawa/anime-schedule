@@ -178,6 +178,12 @@ return hm ? (hm[0] < NIGHT_UNTIL ? hm[0] + 24 : hm[0]) * 60 + hm[1] : null;
 const clock = min => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 const dayIndex = tag => WEEKDAYS.indexOf(norm(tag).slice(0, 2));
 const bits = mask => { let n = 0; for (; mask; mask &= mask - 1) n++; return n; };
+// Use the actual assigned viewers, including votes pointing to a parallel show,
+// so the collapsed table, proposal and sheet export all have the same main row.
+function mainFirst(slot, shows) {
+ const yes = i => shows[i].people.filter(p => /^ja$/i.test((shows[i].row?.votes?.[p] || '').trim())).length;
+ return slot.slice().sort((a,b) => shows[b].people.length - shows[a].people.length || yes(b) - yes(a));
+}
 // Test mode: made-up votes per show and person, only in this browser ("planTestVotes:<tab>"); the Sheet
 // is never written and the export is locked, so everything can be tried before real voting.
 let planTest = false;
@@ -200,7 +206,9 @@ entry.people.push(person);
 if (!entry.slot?.tag && slot.tag) entry.slot = slot;
 byShow.set(show, entry);
 }
-const entries = [...byShow.values()];
+// A show selected by just one person is a personal watch, not a group slot.
+const soloRows = new Set([...byShow.values()].filter(e => e.people.length === 1).map(e => e.show));
+const entries = [...byShow.values()].filter(e => e.people.length >= 2);
 const unknown = entries.map(e => e.show).filter(s => !mediaCache.has(showKey(s)));
 if (unknown.length) (await plannerMedia(unknown, await plannerAssets))
  .forEach((m, i) => { if (m) mediaCache.set(showKey(unknown[i]), m); });
@@ -230,7 +238,7 @@ current: day >= 0 ? { day, min: minutesOf(e.slot.time), slot: Number(e.slot.slot
 start: showStart(e.show, m),
 };
 });
-return { tab, people, idle, shows, sheet, real };
+return { tab, people, idle, shows, sheet, real, soloRows };
 }
 // When a show starts (ms): the list's Startdatum, else AniList's start date, else its first episode's airing
 function showStart(row, m) {
@@ -839,6 +847,7 @@ const anchorId = keepDay === null ? null : 'planDay' + keepDay;
 const anchorTop = anchorId && $(anchorId)?.getBoundingClientRect().top;
 const ctx = planContext(data);
 const { shows, times } = ctx;
+plan = plan.map(day => day.map(slot => mainFirst(slot, shows)));
 const result = planCost(plan, ctx, true);
 const variants = loadVariants()[data.tab.gid] || [];
 const base = variants.find(v => v.id === compareWith) || null;
@@ -1034,7 +1043,7 @@ const dayLinks = PLAN_DAYS.map((day,d) => !visibleDays[d] ? ''
  : `<button type="button" class="pill" data-plan-jump="${d}" aria-label="${day}">${PLAN_DAYS_SHORT[d]}</button>`).join('');
 const dayNavigation = dayLinks ? `<nav class="plan-day-nav" aria-label="Zu einem Wochentag springen">${dayLinks}</nav>` : '';
 const count = planView === 'now' ? was.size + now.unplaced.length : will.size;
-const overview = `<div class="plan-overview"><h2 id="planResultTitle" tabindex="-1">Wochenplan</h2><span>${count} ${count === 1 ? 'Serie' : 'Serien'}</span></div>`;
+const overview = `<div class="plan-overview"><h2 id="planResultTitle" tabindex="-1">Wochenplan</h2><span>${count} ${count === 1 ? 'Serie' : 'Serien'}${data.soloRows?.size ? ' · ' + data.soloRows.size + ' einzeln' : ''}</span></div>`;
 const tableMode = planView === 'table', tableScroll = document.querySelector('.plan-table-wrap')?.scrollTop;
 document.querySelector('main.planner')?.classList.toggle('plan-table-mode', tableMode);
 $('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + (tableMode ? '' : dayNavigation) + '</div>' + backupNote(data) + problems +
@@ -1667,7 +1676,7 @@ const { dayOnly } = planContext(data);
 plan.forEach((slots, d) => {
 slots.forEach((slot, k) => {
 if (!slot.length) return;
-const [main, ...others] = slot.map(i => shows[i]).sort((a, b) => b.people.length - a.people.length);
+const [main, ...others] = mainFirst(slot, shows).map(i => shows[i]);
 const when = { tag: SHEET_DAYS[d], time: clock(planSlotTime(times[d], k)), slot: k + 1 };
 const votes = ownVotes(main);
 for (const o of others) for (const p of o.people) votes[p] = o.row.english || o.row.romaji;
@@ -1681,7 +1690,10 @@ placed.add(shows[i].row);
 }
 });
 for (const r of sheet.shows)
-if (!placed.has(r)) rows.push({ s: { row: r, mal: '' }, tag: r.tag, time: r.time, slot: '', votes: { ...r.votes }, hidden: r.hidden });
+if (!placed.has(r)) {
+  const solo = data.soloRows?.has(r);
+  rows.push({ s: { row: r, mal: '' }, tag: solo ? '' : r.tag, time: solo ? '' : r.time, slot: '', votes: { ...r.votes }, hidden: !!solo || r.hidden });
+ }
 const title = data.tab.list ? `Guckplan ${data.tab.name}` : data.tab.name;
 return { title, columns, people, rows };
 }
