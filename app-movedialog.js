@@ -199,6 +199,7 @@ scheduleUndoButton.className = 'pill week-only';
 scheduleUndoButton.hidden = true;
 $('editScope').after(scheduleUndoButton);
 function syncScheduleUndo() {
+  if (!globalThis.document?.documentElement) return;
   const count = scheduleUndoHistory.length;
   scheduleUndoButton.hidden = $('editScope').hidden || view !== 'week' || !count;
   scheduleUndoButton.disabled = scheduleUndoBusy || !count;
@@ -251,9 +252,8 @@ function focusMoveControl({ key, tag }, origin) {
   (button || $('editSchedule'))?.focus();
 }
 // others: the shows that move one slot on after it ({ title, fromTag, fromTime, to }), saved and undone together
-async function placeByDrag(b, to, others = [], members = [b]) {
-  const thisWeek = isoDay(weekStart(weekOffset)),
-    before = moves;
+function dragMoveCandidate(to, others, members) {
+  const thisWeek = isoDay(weekStart(weekOffset));
   const week = editScope === 'week' ? thisWeek : '';
   let next = moves;
   const group = members.map(({ dataset: d }) => ({
@@ -279,6 +279,43 @@ async function placeByDrag(b, to, others = [], members = [b]) {
         ...(was?.long && { long: true })
       });
   }
+  return next;
+}
+// Reuse the save candidate and the real group scheduler for a read-only hover projection.
+function projectDragMove(to, others, members) {
+  if (!lastWeekRender || +lastWeekRender[1] !== +weekStart(weekOffset)) return null;
+  const previous = moves;
+  const describe = row => ({
+    tag: DAY_TAGS[(row.date.getDay() + 6) % 7],
+    time: Number.isFinite(row.watchAt) ? clockHM.format(new Date(row.watchAt)) : '',
+    paused: !!row.pause,
+    missing: row.missing || []
+  });
+  const entries = rows => new Map(slotEntries(rows).map(e => [e.key, describe(e.row)]));
+  const before = entries(editorGroupRows());
+  try {
+    moves = dragMoveCandidate(to, others, members);
+    const after = entries(editorRows(lastWeekRender));
+    const affected = new Map();
+    for (const [key, prior] of before) {
+      const current = after.get(key);
+      if (!current || prior.tag !== current.tag || prior.time !== current.time || prior.paused !== current.paused)
+        affected.set(key, current || null);
+    }
+    const dragged = members.map(b => ({
+      key: norm(b.dataset.moveTitle),
+      name: b.dataset.moveName || b.dataset.moveTitle,
+      result: after.get(norm(b.dataset.moveTitle)) || null
+    }));
+    return { affected, dragged, before };
+  } finally {
+    moves = previous;
+  }
+}
+async function placeByDrag(b, to, others = [], members = [b]) {
+  const before = moves;
+  const week = editScope === 'week' ? isoDay(weekStart(weekOffset)) : '';
+  const next = dragMoveCandidate(to, others, members);
   const commit = async () => {
     try {
       await saveMoves(next);

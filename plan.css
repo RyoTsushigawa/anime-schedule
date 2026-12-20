@@ -1956,3 +1956,7 @@ body:not(.text-only) #list > .watch-timeline > .drop-empty-slot { margin-inline-
   box-sizing: border-box;
 }
 .away-exception-detail .away-what { font-style: italic; }
+
+/* Show both resulting and original Plan time when they differ, also on narrow screens. */
+.drop-ghost.has-projection { flex-wrap: wrap; }
+.drop-ghost.has-projection .drop-ghost-time { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }

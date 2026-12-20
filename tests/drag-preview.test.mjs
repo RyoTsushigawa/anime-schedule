@@ -341,3 +341,59 @@ test('swap drag saves both destinations together and undo restores the original 
     assert.deepEqual(p.state.movesSaved.moves, []);
   } finally { p.close(); }
 });
+
+test('live drag projection uses planned destinations and shows actual times after delays', async () => {
+  const csv = [
+    'Anime Titel,Eng Anime Titel,Wo,Tag,Uhrzeit,MaRyo,Belly',
+    'Show Alpha,Alpha EN,C,Mi.,19:30,Ja,Ja',
+    'Show Beta,Beta EN,C,Sa.,20:00,Ja,Ja'
+  ].join('\n');
+  const p = await openPage({
+    storage: { movesKey: 'k', time: 'watch' },
+    sheets: { tabs: [['Guckplan Herbst 2026', 111]], csv: { 111: csv } },
+    airings: [
+      { airingAt: sec(2026, 9, 28, 14), episode: 4, media: MEDIA[1] },
+      { airingAt: sec(2026, 9, 30, 16), episode: 2, media: MEDIA[2] }
+    ],
+    movesFile: { moves: [], delays: [{day:'2026-10-31',show:'@19:00',minutes:30}] }
+  });
+  try {
+    await p.click(p.$('editSchedule'));
+    p.run(script);
+    const fire = (type, row) => {
+      const e = new p.window.Event(type, {bubbles:true,cancelable:true});
+      Object.assign(e, {clientY:20, dataTransfer:{setData(){}}});
+      row.dispatchEvent(e);
+    };
+    const row = name => p.document.querySelector(`[data-move-title="${name}"]`).closest('.row');
+    assert.match(row('Show Beta').querySelector('.time').textContent, /20:30/);
+    fire('dragstart', row('Show Alpha'));
+    fire('dragover', row('Show Beta'));
+    assert.match(p.document.querySelector('.drop-ghost-time').textContent, /20:30 · Plan 20:00/);
+    assert.equal(p.state.movesSaved, undefined, 'hover is read-only');
+    assert.equal(p.run('moves.length'), 0, 'projection restores the schedule state');
+    fire('drop', row('Show Beta'));
+    await p.settle(500);
+    assert.equal(p.state.movesSaved.moves.find(m=>m.show==='showalpha').time, '20:00');
+    assert.match(row('Show Alpha').closest('.parallel-slot').querySelector('.parallel-heading').textContent, /20:30/);
+  } finally { p.close(); }
+});
+
+test('drag projection previews an absence pause without saving or changing the current plan', async () => {
+  const p = await openPage({
+    storage: { movesKey: 'k', time: 'watch' },
+    movesFile: { moves: [], absent: [{day:'2026-10-29',people:['MaRyo']}] }
+  });
+  try {
+    const result = p.run(`(() => {
+      const b = document.querySelector('[data-move-title="Show Alpha"]');
+      const original = moves;
+      const preview = projectDragMove({tag:'Do.',time:'21:00'}, [], [b]);
+      return { result:preview.dragged[0].result, unchanged:moves===original };
+    })()`);
+    assert.equal(result.result.paused, true);
+    assert.ok(result.result.missing.includes('MaRyo'));
+    assert.ok(result.unchanged);
+    assert.equal(p.state.movesSaved, undefined);
+  } finally { p.close(); }
+});

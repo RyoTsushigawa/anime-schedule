@@ -19,6 +19,7 @@
   let swapMode = false;
   scope?.after(swapButton);
   function syncSwapMode() {
+    if (!globalThis.document?.documentElement) return;
     swapButton.hidden = !scope || scope.hidden || !allowed();
     if (swapButton.hidden) {
       swapMode = false;
@@ -38,15 +39,53 @@
   ghost.className = 'drop-ghost';
   ghost.setAttribute('aria-hidden', 'true');
   let ghostAt = '';
+  let projections = new Map();
+  function dragPayload(to) {
+    return [
+      { tag: to.tag, time: to.time, parallel: to.parallel, ...(to.swap && { swap: true }) },
+      (to.shift || []).map(({ title, fromTag, fromTime, time, tag }) => ({
+        title,
+        fromTag,
+        fromTime,
+        to: { tag: tag || to.tag, time }
+      }))
+    ];
+  }
+  function previewProjection(to) {
+    if (!to || typeof projectDragMove !== 'function') return;
+    const [placement, shifts] = dragPayload(to);
+    const key = JSON.stringify([placement, shifts]);
+    if (!projections.has(key)) {
+      try {
+        projections.set(key, projectDragMove(placement, shifts, members));
+      } catch {
+        projections.set(key, null);
+      }
+    }
+    to.projection = projections.get(key);
+  }
+  const actualLabel = (result, tag) =>
+    !result
+      ? 'Nicht im Plan'
+      : [result.tag !== tag ? result.tag : '', result.time, result.paused ? 'Pause' : ''].filter(Boolean).join(' ');
+  function projectedSource(to) {
+    if (!to.projection) return '';
+    const values = [...new Set(to.projection.dragged.map(x => actualLabel(x.result, to.tag)))];
+    return values.join(' / ');
+  }
   function placeGhost(to) {
     if (!to) {
       ghost.remove();
       ghostAt = '';
       return;
     }
-    const key = [to.tag, to.mark, to.time, to.row ? [...to.day.querySelectorAll('.row')].indexOf(to.row) : -1].join(
-      '|'
-    );
+    const key = [
+      to.tag,
+      to.mark,
+      to.time,
+      projectedSource(to),
+      to.row ? [...to.day.querySelectorAll('.row')].indexOf(to.row) : -1
+    ].join('|');
     if (key === ghostAt && ghost.isConnected) return;
     ghostAt = key;
     const beside = to.mark === 'drop-slot' && !to.swap;
@@ -62,7 +101,10 @@
           : to.mark === 'drop-before'
             ? 'Davor'
             : 'Danach';
-    ghost.innerHTML = `<span class="drop-ghost-time">${esc(to.time || 'frei')}${to.parallel ? ' · daneben' : ''}</span><b>${esc(label)}</b><span class="drop-ghost-action">${action}</span>`;
+    const actual = projectedSource(to);
+    ghost.classList.toggle('has-projection', !!actual && actual !== to.time);
+    const display = actual && actual !== to.time ? actual + ' · Plan ' + to.time : to.time || 'frei';
+    ghost.innerHTML = `<span class="drop-ghost-time">${esc(display)}${to.parallel ? ' · daneben' : ''}</span><b>${esc(label)}</b><span class="drop-ghost-action">${action}</span>`;
     // before/after a show of a shared slot: before/after the whole group; "daneben": inside it, after that show
     const anchor = to.row && !beside ? to.row.closest('.shared') || to.row : to.row;
     if (to.empty) to.empty.after(ghost);
@@ -155,6 +197,7 @@
     sourceGroup = group;
     dragWeek = weekOffset;
     planDays = null;
+    projections = new Map();
     (group || source.closest('.row'))?.classList.add('move-dragging');
     document.body.classList.add('dnd-moving');
     if (!swapMode) prepareEmptyTargets();
@@ -186,6 +229,10 @@
         len: (r.episodes?.length > 1 || r.long ? 2 : 1) * SLOT_MINUTES
       }));
   }
+  function plannedMinute(day, row) {
+    const key = norm(row?.querySelector('button.move:not([data-extra])')?.dataset.moveTitle || '');
+    return planRows(day).find(x => x.key === key)?.at ?? minutes(row);
+  }
   const otherShows = day => {
     const keys = new Set(members.map(b => norm(b.dataset.moveTitle)));
     return planRows(day).filter(x => !keys.has(x.key) && x.at !== null);
@@ -213,7 +260,7 @@
         el.setAttribute('aria-hidden', 'true');
         el.textContent = clock(at) + ' · Freier Planplatz';
         const rows = [...day.querySelectorAll('.row[data-watch-time]:not(.hidden-by-search)')];
-        const anchor = rows.find(row => minutes(row) >= at);
+        const anchor = rows.find(row => plannedMinute(day, row) >= at);
         if (anchor) (groupOf(anchor) || anchor).before(el);
         else {
           const last = rows.at(-1);
@@ -241,6 +288,26 @@
     for (const t of document.querySelectorAll('#list [data-drop-was]')) {
       t.innerHTML = t.dataset.dropWas;
       delete t.dataset.dropWas;
+    }
+    if (to?.projection) {
+      const annotations = new Map();
+      for (const row of $('list').querySelectorAll('.row[data-watch-time]')) {
+        if (sourceContains(row)) continue;
+        const key = norm(row.querySelector('button.move:not([data-extra])')?.dataset.moveTitle || '');
+        if (!to.projection.affected.has(key)) continue;
+        const t = row.querySelector('.time') || groupOf(row)?.querySelector('.parallel-heading b');
+        if (!t) continue;
+        const result = to.projection.affected.get(key);
+        const label = actualLabel(result, row.closest('.day')?.dataset.moveDay);
+        if (!annotations.has(t))
+          annotations.set(t, { old: to.projection.before.get(key)?.time || row.dataset.watchTime, labels: new Set() });
+        annotations.get(t).labels.add(label);
+      }
+      for (const [t, { old, labels }] of annotations) {
+        t.dataset.dropWas = t.innerHTML;
+        t.innerHTML = `<s>${esc(old)}</s> ${esc([...labels].join(' / '))}`;
+      }
+      return;
     }
     for (const { title, time } of to?.shift || []) {
       const row = [...(to.swap ? $('list') : to.day).querySelectorAll('.row')].find(
@@ -321,7 +388,7 @@
       // The entire parallel slot is one target, not two independent vertical drop zones.
       const box = (group || row).getBoundingClientRect();
       const f = box.height && y !== undefined ? (y - box.top) / box.height : 0.5;
-      const here = minutes(row);
+      const here = plannedMinute(day, row);
       if (here === null) return null;
       if (f > 0.25 && f < 0.75) return beside(row, here);
       const before = f <= 0.25;
@@ -335,7 +402,7 @@
       }
       if (keep && !before) {
         const occupied = items.find(x => x.at <= at && x.at + x.len > at);
-        if (occupied) return beside(rows.find(r => minutes(r) === occupied.at) || row, occupied.at);
+        if (occupied) return beside(rows.find(r => plannedMinute(day, r) === occupied.at) || row, occupied.at);
       }
       return {
         day,
@@ -349,7 +416,7 @@
       };
     }
     // Empty space (including the list of pauses) means the end of the last active slot.
-    const times = [...rows.map(minutes), ...items.map(x => x.at)].filter(n => n !== null);
+    const times = [...rows.map(r => plannedMinute(day, r)), ...items.map(x => x.at)].filter(n => n !== null);
     const last = times.length ? Math.max(...times) : null;
     const at = last === null ? 19 * 60 : last + lengthAt(last);
     return { day, row: null, tag, time: clock(at), parallel: false, mark: 'drop-day', keep };
@@ -362,6 +429,7 @@
     target = destination(element, y);
     if (target && !target.time) target = null;
     if (target?.row) (groupOf(target.row) || target.row).classList.add(target.mark);
+    previewProjection(target);
     placeGhost(target);
     markShift(target);
     hint.textContent = target
@@ -369,6 +437,8 @@
         ? `${target.tag} ${target.time} ↔ ${target.swapTag} ${target.swapTime} · Slots tauschen`
         : `${target.time} · ${target.empty ? 'Freier Planplatz' : target.parallel ? 'Parallel' : target.mark === 'drop-before' ? 'Davor' : 'Danach'}${target.keep ? ' · Zeiten bleiben' : target.shift?.length ? ' · ' + target.shift.length + ' Serien rücken weiter' : ''}`
       : dragInstructions();
+    const actual = target && projectedSource(target);
+    if (actual && actual !== target.time) hint.textContent += ' · Tatsächlich: ' + actual;
   }
   function drop() {
     const button = source,
@@ -376,18 +446,7 @@
       group = members;
     const valid = allowed() && weekOffset === dragWeek && group.every(b => b.isConnected) && to?.day.isConnected;
     clean(true);
-    if (valid && button && to)
-      placeByDrag(
-        button,
-        { tag: to.tag, time: to.time, parallel: to.parallel, ...(to.swap && { swap: true }) },
-        (to.shift || []).map(({ title, fromTag, fromTime, time, tag }) => ({
-          title,
-          fromTag,
-          fromTime,
-          to: { tag: tag || to.tag, time }
-        })),
-        group
-      );
+    if (valid && button && to) placeByDrag(button, ...dragPayload(to), group);
   }
   $('list').addEventListener('dragstart', event => {
     const button = cardSource(event.target);
