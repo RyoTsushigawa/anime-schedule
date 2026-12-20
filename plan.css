@@ -1500,7 +1500,7 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 body:not(.text-only) #list > .watch-timeline:has(> .timeline-entry:not(.hidden-by-search)) {
   background: linear-gradient(var(--rail-color), var(--rail-color)) calc(var(--rail-width) - 12px) 0 / 2px 100% no-repeat;
 }
-body:not(.text-only) #list > .watch-timeline:has(> .timeline-entry:not(.hidden-by-search)) > :is(.row, .shared, .now-line, .delay-note, .alone-plan) {
+body:not(.text-only) #list > .watch-timeline:has(> .timeline-entry:not(.hidden-by-search)) > :is(.row, .shared, .now-line, .delay-note, .alone-plan, .paused-section) {
   margin-inline-start: var(--rail-width);
 }
 #list > .watch-timeline > .timeline-entry {
@@ -1553,15 +1553,19 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 #list > .watch-timeline .timeline-entry .parallel-release { margin-inline-start: 6px; white-space: nowrap; }
 #list > .watch-timeline > .parallel-slot.timeline-entry {
   display: grid;
-  gap: 6px;
-  padding: 6px;
+  gap: 1px;
+  padding: var(--sp-1);
   border-color: var(--rail-color);
-  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+  background: color-mix(in srgb, var(--accent) 18%, var(--line));
 }
 #list > .watch-timeline > .parallel-slot.timeline-entry > .row {
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-xs);
   background: var(--card);
+}
+#list > .watch-timeline > .parallel-slot.timeline-entry > .row:is(:hover, :focus-within) {
+  border-color: var(--accent);
 }
 #list > .watch-timeline > .parallel-slot.timeline-entry > .row:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))) {
   background: color-mix(in srgb, var(--card) 60%, var(--bg));
@@ -1881,3 +1885,50 @@ body.guest .away-note { pointer-events: none; }
 /* A3: visual watch status is independent of the actual time used by tick() and the Jetzt line. */
 .overdue-watch-status { display: none; }
 body.watch-aware-dimming .row.aired:not(.pause):has(.watch:not(.done, .ghost, .queued, .save-failed)) .overdue-watch-status { display: inline; color: var(--late); font-weight: 600; }
+
+/* A2/A4/A5/A6: the time rail stays unchanged; only the cards and their presentation are refined. */
+.paused-section { margin: var(--sp-2) 0; }
+.paused-section > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: fit-content;
+  min-height: 32px;
+  padding: 0 var(--sp-2);
+  margin-bottom: var(--sp-1);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--r-sm);
+}
+.paused-section > summary::-webkit-details-marker { display: none; }
+.paused-section > summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+.paused-section[open] > summary::before { transform: rotate(45deg); }
+.paused-section > summary:is(:hover, :focus-visible) { color: var(--text); background: var(--today); }
+.paused-section .pause-count { font-weight: 400; }
+@media (pointer: coarse) { .paused-section > summary { min-height: 40px; } }
+.original-watch-time {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  line-height: 1.2;
+}
+.parallel-heading:has(.original-watch-time) > b { color: var(--text); }
+@media (min-width: 900px) {
+  #list > .watch-timeline > .row.timeline-entry:not(.trailer-watch-row) > .links > .cr {
+    width: 138px;
+    max-width: 100%;
+  }
+}

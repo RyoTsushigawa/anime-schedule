@@ -1399,17 +1399,29 @@ function searchOutsideSelection() {
   );
   return [...new Set(people.filter(person => !selected.includes(person)))];
 }
+// Pause folds are per day and survive re-rendering during this visit. Searching temporarily opens them.
+const collapsedPauseDays = new Set();
+$('list').addEventListener(
+  'toggle',
+  e => {
+    const fold = e.target;
+    if (!fold.matches?.('details.paused-section') || fold.dataset.searchOpened || !fold.isConnected) return;
+    if (fold.open) collapsedPauseDays.delete(fold.dataset.pauseDay);
+    else collapsedPauseDays.add(fold.dataset.pauseDay);
+  },
+  true
+);
 function applySearch() {
   const q = norm($('search').value);
   const items = [...document.querySelectorAll('#list [data-search]')];
   for (const el of items) el.classList.toggle('hidden-by-search', !!q && !matchesSearch(el.dataset.search));
   for (const day of document.querySelectorAll('#list .day'))
     day.classList.toggle('hidden-by-search', !!q && !day.querySelector('[data-search]:not(.hidden-by-search)'));
-  for (const box of document.querySelectorAll('#list .shared:not([data-search])'))
+  for (const box of document.querySelectorAll('#list .shared:not([data-search]), #list .paused-section'))
     box.classList.toggle('hidden-by-search', !!q && !box.querySelector('[data-search]:not(.hidden-by-search)'));
   if (q)
     for (const fold of document.querySelectorAll(
-      '#list details.not-listed:not([open]), #list details.catchup-overflow:not([open]), #list details.catchup-season:not([open])'
+      '#list details.not-listed:not([open]), #list details.catchup-overflow:not([open]), #list details.catchup-season:not([open]), #list details.paused-section:not([open])'
     ))
       if (fold.querySelector('[data-search]:not(.hidden-by-search)')) {
         fold.open = true;
@@ -2900,6 +2912,9 @@ function render(
           esc(JSON.stringify({ from: hhmm(r.plannedAt), to: hhmm(r.watchAt), reasons })) +
           '" aria-label="Uhrzeitänderung erklären" title="Warum diese Uhrzeit?">' +
           content +
+          (choices.time !== 'release' && r.plannedAt !== r.watchAt
+            ? '<small class="original-watch-time">vorher ' + hhmm(r.plannedAt) + '</small>'
+            : '') +
           '</button>'
         );
       };
@@ -2940,7 +2955,7 @@ function render(
         sharedTime
       ) => `<div class="row" data-watch-time="${clockHM.format(new Date(watchAt))}" ${searchKey(show.english, show.romaji)}>
       ${sharedTime ? '' : `<div class="time" title="Unser Plan">${parseTime(slot.time) ? hm(new Date(watchAt)) : esc(slot.tag)}</div>`}
-      ${m.coverImage.medium ? `<img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">` : ''}
+      <img src="${m.coverImage?.medium ? safeUrl(m.coverImage.medium) : 'cover-fallback.svg'}" alt="" loading="lazy">
       <div class="info"><div class="title">${esc(show.english || show.romaji)}</div><div class="ep">Folge nicht bestätigt${whoChips(who)}</div></div>
       <div class="links">${linkButtons(links, m.id, who)}</div>${checkSpace}${moveButton(show, slot)}</div>`;
       const hm = d => clockHM.format(d);
@@ -2976,7 +2991,7 @@ function render(
         return `
       <div class="row${extra ? ' catchup-planned' : ''}" ${artStyle(m)} data-watch-time="${hm(new Date(watchAt))}"${episodes.length > 1 || long ? ' data-len="2"' : ''} data-at="${when.getTime()}" data-fade-at="${Math.max(when.getTime(), watchAt)}" ${searchKey(...mediaTitles(m), show?.english, show?.romaji)}>
         ${sharedTime ? '' : `<div class="time" title="${extra ? 'Unser Plan (Nachholen)' : timeHint}">${extra ? hm(new Date(watchAt)) : timeCell(when, watchAt)}</div>`}
-        ${m.coverImage.medium ? `<img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">` : ''}
+        <img src="${m.coverImage?.medium ? safeUrl(m.coverImage.medium) : 'cover-fallback.svg'}" alt="" loading="lazy">
         <div class="info">
           <div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(cardTitle(show, m))}">${esc(cardTitle(show, m))}</a></div>
           <div class="ep">${extra ? '<span class="catchup-tag">Nachholen</span> ' : ''}${epHint ? `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${epHint}" data-ep-peek="${epPeek}">${epLabel}</span>` : epLabel}${sharedTime && choices.time === 'both' ? ` <span class="parallel-release" title="Release">ab ${shortDayName(when)} ${hm(when)}</span>` : ''}${extra ? '' : behindTag(m, Math.min(...episodes))}${episodeTags(episodes, totalEpisodes, long, double && episodes.length > 1)}${extra ? '' : notOutTag(when, watchAt)}${extra ? '' : sequelTag(m, episodes)}${whoChips(who, away, maybe)}${ownShow(m.id, who) && auth ? ' <span class="overdue-watch-status">· Noch offen</span>' : ''}${!extra && show && auth?.name && $('soloLaterButtons')?.checked && ownShow(m.id, who) ? soloLaterButton(m, episodes, when, show.wo) : ''}</div>
@@ -3073,7 +3088,11 @@ function render(
         };
         body += `<section class="alone-plan" aria-label="Allein ohne feste Uhrzeit"><h3>Allein <span>· ohne feste Uhrzeit</span></h3>${personalRows.map(personal).join('')}</section>`;
       }
-      if (paused.length) body += paused.map(r => delayNote([r]) + row(r)).join('');
+      if (paused.length) {
+        const day = isoDay(date);
+        const open = !collapsedPauseDays.has(day);
+        body += `<details class="paused-section" data-pause-day="${day}"${open ? ' open' : ''}><summary>Pausen <span class="pause-count">(${paused.length})</span></summary>${paused.map(r => delayNote([r]) + row(r)).join('')}</details>`;
+      }
       // today, with a connected list: one button ticks every episode of the day that isn't ticked yet
       // (only shows this account's person watches, or that are on its list: see ownShow)
       const openToday =
