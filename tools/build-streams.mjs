@@ -248,7 +248,7 @@ async function schedules(livechartId, services = []) {
     !/\bJapan\b/i.test(s.title) && OUR_SERVICES.test(s.service) &&
     services.some(n => norm(n) === norm(s.service)));
   const japan = all.find(s => /^(broadcast|streaming)\b/i.test(s.title) && /\bJapan\b/i.test(s.title)) ||
-    all.find(s => /^(broadcast|streaming)\b/i.test(s.title) && !ours.includes(s));
+    all.find(s => /^broadcast$/i.test(s.title.trim()) && !ours.includes(s));
   if (!japan) {
     const first = [...ours].sort((a, b) => a.time - b.time)[0] || all.sort((a, b) => a.time - b.time)[0];
     const next = first ? { episode: first.episode, at: first.time } : null;
@@ -256,7 +256,9 @@ async function schedules(livechartId, services = []) {
   }
   const picked = pickRelease(all, japan, services);
   const {local, ...release} = picked || {};
-  const regional = local && services.some(n => norm(n) === norm(local.service)) ? local : null;
+  const alternative = [...ours].sort((a, b) => a.time - b.time)[0];
+  const regional = local && services.some(n => norm(n) === norm(local.service)) ? local :
+    alternative ? {episode: alternative.episode, at: alternative.time, service: alternative.service} : null;
   return { release: picked ? release : null, next: { episode: japan.episode, at: japan.time + (release.offset || 0) }, local: regional };
 }
 
