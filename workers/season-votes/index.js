@@ -963,7 +963,7 @@ async function awardsReveal(body,env){
  if(walletSeason)for(const b of ballots){
   const hits=[...won].filter(([id,title])=>(Array.isArray(b.picks?.[id])?b.picks[id][0]:b.picks?.[id])===title).length;
   if(!hits)continue;
-  const key='stock:'+walletSeason+':'+b.person,store=awardsStore(env);
+  const key='market:'+walletSeason+':'+b.person,store=awardsStore(env);
   const a=await openAccount(env,key,await store.get(key),b.person),amount=Math.min(AWARD_BONUS_CAP,hits*AWARD_BONUS);
   await store.put(key,JSON.stringify(creditWallet(a,{day,kind:'awards',hits,amount})));
   bonus[b.person]=amount;
@@ -995,7 +995,7 @@ function jarAnswers(priced,won){
 async function awardExtras(env,season,walletSeason,won,day){
  const store=awardsStore(env),pay={};
  const credit=async(person,payout)=>{
-  const key='stock:'+walletSeason+':'+person;
+  const key='market:'+walletSeason+':'+person;
   const a=await openAccount(env,key,await store.get(key),person);
   await store.put(key,JSON.stringify(creditWallet(a,payout)));
   pay[person]=cents((pay[person]||0)+payout.amount);
@@ -1003,7 +1003,7 @@ async function awardExtras(env,season,walletSeason,won,day){
  const dividends={};
  if(STOCK_SEASON.test(season)){
   let cursor;const keys=[];
-  do{const page=await store.list({prefix:'stock:'+season+':',cursor});keys.push(...page.keys.map(k=>k.name));cursor=page.list_complete?undefined:page.cursor;}while(cursor);
+  do{const page=await store.list({prefix:'market:'+season+':',cursor});keys.push(...page.keys.map(k=>k.name));cursor=page.list_complete?undefined:page.cursor;}while(cursor);
   for(const key of keys){
    let a;try{a=JSON.parse(await store.get(key)||'null');}catch{}
    if(!a?.person)continue;
@@ -1033,10 +1033,11 @@ async function awardExtras(env,season,walletSeason,won,day){
 // Daily game rewards, Troddl reviews, Season Club and Season Preview votes go into the active Börse season.
 // Each vote pays 3 Taler the first time a cell is filled (each show once per person, up to 100 shows = 300 Taler).
 const EARN_VOTE=3,EARN_VOTE_CAP=100,EARN_TRODDL=25,EARN_CLUB=30,EARN_ADVENT=10;
+// Participation rewards belong to the actual Berlin calendar season, not the next season's early trading window.
 function earnSeason(now){
- const year=Number(berlinDay(now).slice(0,4)),open=[];
- for(const y of [year-1,year,year+1])for(const name of Object.keys(SEASON_MONTH)){const w=stockWindow(name+' '+y,now);if(w.open)open.push([Date.parse(w.from),name+' '+y]);}
- return open.sort((a,b)=>b[0]-a[0])[0]?.[1]||null;
+ const [year,month]=berlinDay(now).split('-').map(Number);
+ const season=STOCK_ORDER[Math.floor((month-1)/3)]+' '+year;
+ return stockWindow(season,now).open?season:null;
 }
 // Gutschriften: Ryo (BOARD_OWNER) gives Taler with a message ("Frohe Weihnachten"), to one person or everyone
 // trading the season, now or on a date (yearly too, e.g. a birthday). The daily timer (21:30 UTC) pays the dated
@@ -1053,7 +1054,7 @@ async function payGift(env,now,{to,amount,text},day=berlinDay(now)){
  const before=seasonBefore(season);
  const people=to==='*'?[...new Set([...await stockAccounts(env,season),...(before?await stockAccounts(env,before):[])].map(a=>a.person))]:[to];
  for(const person of people){
-  const walletKey='stock:'+season+':'+person;
+  const walletKey='market:'+season+':'+person;
   const account=await openAccount(env,walletKey,await store.get(walletKey),person);
   await store.put(walletKey,JSON.stringify(creditWallet(account,{day,kind:'gift',from:BOARD_OWNER,text,amount})));
  }
@@ -1113,7 +1114,7 @@ async function earnVotes(env,gid,tabTitle,titles,column){
  const people=(SHARED_COLUMN[column]||[column]).filter(person=>AWARD_NAME.test(person));
  const payout={day:berlinDay(now),kind:'vote',amount:fresh.length*EARN_VOTE,count:fresh.length};
  for(const person of people){
-  const walletKey='stock:'+season+':'+person;
+  const walletKey='market:'+season+':'+person;
   const account=await openAccount(env,walletKey,await store.get(walletKey),person);
   await store.put(walletKey,JSON.stringify(creditWallet(account,payout)));
  }
@@ -1128,7 +1129,7 @@ async function creditGame(kind,body,person,env,now){
  const day=berlinDay(now),earned=gameTaler(kind,body);
  const season=earnSeason(now);
  if(!season)fail(409,'Gerade wird an der Börse keine Season gehandelt.');
- const store=awardsStore(env),walletKey='stock:'+season+':'+person;
+ const store=awardsStore(env),walletKey='market:'+season+':'+person;
  const quiz=kind==='quiz', game=kind==='wordle'?'wordle-'+body.level:kind;
  const claimKey=quiz?'quiz-last:'+person:'game-last:'+game+':'+person;
  const [stored,legacyClaim,lastClaim]=await Promise.all([
@@ -1141,7 +1142,7 @@ async function creditGame(kind,body,person,env,now){
  await store.put(walletKey,JSON.stringify(quiz?{...next,lastQuizDay:day}
   :{...next,lastGameDays:{...account.lastGameDays,[game]:day}}));
  await store.put(claimKey,day);
- return {ok:true,person,earned};
+ return {ok:true,person,earned,season};
 }
 // The owner's daily games at their best result, credited by the Worker's daily timer (scheduled below; the
 // owner's choice). A game already claimed today, or no season trading, is skipped (409).
@@ -1159,7 +1160,7 @@ async function creditOwnerGames(env,now){
 // (boerse-prices.json on the site, written daily by tools/boerse-prices.mjs; rules as in boerse-core.mjs).
 // Open from 8 to 24 German time. Everyone starts with 1000 Taler; a trade costs a 1-Taler fee; a sale's money arrives the next day (T+1);
 // selling more than you hold is a short sale, up to 1000 Taler in shorts; a show whose price fell 7 % or more
-// today is halted for the day (circuit breaker). "stock:<season>:<person>" = { person, cash, pending: [{ amount,
+// today is halted for the day (circuit breaker). "market:<season>:<person>" = { person, cash, pending: [{ amount,
 // on }], holdings: { title: shares }, trades: [...] }. Holdings stay private until the season is over; the
 // ranking by value is open to all.
 const STOCK_CASH=1000,STOCK_FEE=1,STOCK_SHORT=1000,STOCK_DAYS=14*86400000;
@@ -1226,11 +1227,11 @@ function closeSeason(account,prices,today,going=new Set()){
  return {...a,cash,holdings:{},orders:[],closed:{day:today,buyback,collectibles,moved,movedValue}};
 }
 const collectValue=a=>cents((a.closed?.collectibles||[]).reduce((n,c)=>n+c.count*c.price,0));
-async function carryIn(env,season,account){
+async function carryIn(env,season,account,namespace='market'){
  if(!account||account.carriedFrom!==undefined)return account;
  const now=Number(env.TEST_NOW)||Date.now(),prev=seasonBefore(season);
  if(!prev||!stockWindow(prev,now).over)return account;
- const store=awardsStore(env),key='stock:'+prev+':'+account.person;
+ const store=awardsStore(env),key=namespace+':'+prev+':'+account.person;
  let old=JSON.parse(await store.get(key)||'null');
  if(!old)return {...account,carriedFrom:null};
  if(!old.closed){
@@ -1247,7 +1248,7 @@ async function carryIn(env,season,account){
 }
 async function openAccount(env,key,raw,person){
  const season=key.split(':')[1];
- return carryIn(env,season,JSON.parse(raw||'null')||newAccount(person));
+ return carryIn(env,season,JSON.parse(raw||'null')||newAccount(person),key.split(':')[0]);
 }
 // the value of an account; once its season is over, as if switched already (the same for everyone, whether or not
 // they opened the next season yet): bought back, collectibles and shares that go on at their last close
@@ -1268,7 +1269,7 @@ async function allTimeCached(env,now){
 }
 async function allTimeBoard(env,now){
  const store=awardsStore(env),rows=new Map(),going=new Map();let cursor;
- do{const page=await store.list({prefix:'stock:',cursor});
+ do{const page=await store.list({prefix:'market:',cursor});
   for(const {name} of page.keys){
    const [,season,person]=name.split(':');if(!STOCK_SEASON.test(season||'')||!person)continue;
    const a=JSON.parse(await store.get(name)||'null');if(!a)continue;
@@ -1288,7 +1289,7 @@ async function allTimeBoard(env,now){
 }
 async function stockAccounts(env,season){
  const store=awardsStore(env),list=[];let cursor;
- do{const page=await store.list({prefix:'stock:'+season+':',cursor});
+ do{const page=await store.list({prefix:'market:'+season+':',cursor});
   for(const key of page.keys){try{const p=JSON.parse(await store.get(key.name)||'null');if(p?.person)list.push(p);}catch{}}
   cursor=page.list_complete?undefined:page.cursor;}while(cursor);
  return list;
@@ -1300,10 +1301,10 @@ async function stocksGet(url,env,now,request){
  // after the season before ended, everyone who played it moves along (with their carry), not only who comes back first
  const prev=seasonBefore(season);
  if(prev&&stockWindow(prev,now).over)for(const old of await stockAccounts(env,prev))
-  if(!stored.some(a=>a.person===old.person)){const a=await carryIn(env,season,newAccount(old.person));await awardsStore(env).put('stock:'+season+':'+a.person,JSON.stringify(a));stored.push(a);}
+  if(!stored.some(a=>a.person===old.person)){const a=await carryIn(env,season,newAccount(old.person));await awardsStore(env).put('market:'+season+':'+a.person,JSON.stringify(a));stored.push(a);}
  // limit orders reached by a new close, Sunday dividends, and due bets are settled now for everyone
  const accounts=await Promise.all(stored.map(async a=>{const carried=await carryIn(env,season,a),r=catchUp(carried,priced,window,today,bw);
-  if(r.changed||carried!==a)await awardsStore(env).put('stock:'+season+':'+a.person,JSON.stringify(r.account));return r.account;}));
+  if(r.changed||carried!==a)await awardsStore(env).put('market:'+season+':'+a.person,JSON.stringify(r.account));return r.account;}));
  const prices=latest(priced),person=str(url.searchParams.get('person'));
  // ranked by trading profit: the account's value minus the start money and the Taler earned outside trading
  // with the split everyone sees: shares at today's close (shorts count negative) and the rest (cash, money due
@@ -1331,7 +1332,7 @@ async function stocksGet(url,env,now,request){
 async function stocksCollect(body,env,now,request){
  const season=stockSeason(body.season),title=awardTitle(body.title),person=await verifiedPerson(request,env,body.person);
  if(!stockWindow(season,now).open)fail(409,'Für diese Season wird gerade nicht gehandelt.');
- const store=awardsStore(env),key='stock:'+season+':'+person;
+ const store=awardsStore(env),key='market:'+season+':'+person;
  const a=await openAccount(env,key,await store.get(key),person);
  if(body.on&&!((a.holdings||{})[title]>0))fail(400,'Sammlerstücke gehen nur mit Aktien, die du hältst.');
  const collect=new Set(a.collect||[]);if(body.on)collect.add(title);else collect.delete(title);
@@ -1346,7 +1347,7 @@ async function stocksSellAll(body,env,now,request){
  if(!window.open)fail(409,'Für diese Season wird gerade nicht gehandelt.');
  if(!marketOpen(now))fail(409,'Die Börse ist geschlossen: gehandelt wird von 8 bis 24 Uhr.');
  const priced=await stockPrices(env,season),today=berlinDay(now),prices=latest(priced);
- const store=awardsStore(env),key='stock:'+season+':'+person;
+ const store=awardsStore(env),key='market:'+season+':'+person;
  let {account:a}=catchUp(await openAccount(env,key,await store.get(key),person),priced,window,today,betWindow(season,now));
  const keep=new Set(a.collect||[]),sold=[],skipped=[];
  for(const [title,count] of Object.entries(a.holdings||{})){
@@ -1517,7 +1518,7 @@ async function stocksTrade(body,env,now,request){
  const priced=await stockPrices(env,season),show=priced.shows?.[title];
  if(!show?.closes?.length)fail(400,'Diese Serie wird nicht gehandelt.');
  const today=berlinDay(now),price=show.closes[show.closes.length-1];
- const store=awardsStore(env),key='stock:'+season+':'+person,bw=betWindow(season,now);
+ const store=awardsStore(env),key='market:'+season+':'+person,bw=betWindow(season,now);
  const {account:a}=catchUp(await openAccount(env,key,await store.get(key),person),priced,window,today,bw);
  // halted (circuit breaker): only selling shares you own, and it doesn't push the next close
  const halt=show.halted===today;
@@ -1543,7 +1544,7 @@ async function stocksFlow(url,env){
 // a limit order: placed any time while the season is traded (also outside opening hours), at most 10 open
 async function stocksOrder(body,env,now,request,cancel){
  const season=stockSeason(body.season),person=await verifiedPerson(request,env,body.person);
- const store=awardsStore(env),key='stock:'+season+':'+person,today=berlinDay(now),window=stockWindow(season,now),bw=betWindow(season,now);
+ const store=awardsStore(env),key='market:'+season+':'+person,today=berlinDay(now),window=stockWindow(season,now),bw=betWindow(season,now);
  const priced=await stockPrices(env,season);
  let {account:a}=catchUp(await openAccount(env,key,await store.get(key),person),priced,window,today,bw);
  if(cancel){
@@ -1666,7 +1667,7 @@ async function adventGet(url,env,now){
 async function creditAdvent(env,now,person,door){
  const season=earnSeason(now),store=awardsStore(env);
  if(!season||!door)return 0;
- const walletKey='stock:'+season+':'+person;
+ const walletKey='market:'+season+':'+person;
  const account=await openAccount(env,walletKey,await store.get(walletKey),person);
  await store.put(walletKey,JSON.stringify(creditWallet(account,{day:berlinDay(now),kind:'advent',door,amount:EARN_ADVENT})));
  return EARN_ADVENT;
@@ -1795,7 +1796,7 @@ async function troddlSave(body,env,request,now,remove){
  let earned=0;
  const activeSeason=earnSeason(now),receiptKey='earntroddl:'+person+':'+mediaId;
  if(activeSeason&&!(await awardsStore(env).get(receiptKey))){
-  const walletKey='stock:'+activeSeason+':'+person;
+  const walletKey='market:'+activeSeason+':'+person;
   const account=await openAccount(env,walletKey,await awardsStore(env).get(walletKey),person);
   await awardsStore(env).put(walletKey,JSON.stringify(creditWallet(account,{day:berlinDay(now),kind:'troddl',title:title.slice(0,80),amount:EARN_TRODDL})));
   await awardsStore(env).put(receiptKey,berlinDay(now));
@@ -1999,7 +2000,7 @@ async function clubWrite(body,request,env,now){
  const eligible=kind==='jar';
  const activeSeason=earnSeason(now),receiptKey='earnclub:'+kind+':'+season+':'+person;
  if(eligible&&activeSeason&&!(await awardsStore(env).get(receiptKey))){
-  const walletKey='stock:'+activeSeason+':'+person;
+  const walletKey='market:'+activeSeason+':'+person;
   const account=await openAccount(env,walletKey,await awardsStore(env).get(walletKey),person);
   await awardsStore(env).put(walletKey,JSON.stringify(creditWallet(account,{day:berlinDay(now),kind:'club_'+kind,season,amount:EARN_CLUB})));
   await awardsStore(env).put(receiptKey,berlinDay(now));
@@ -2056,7 +2057,7 @@ async function draftWrite(body,env,now,season,person,catalog){
  let earned=0;
  const activeSeason=earnSeason(now),receiptKey='earnclub:draft:'+season+':'+person;
  if(first&&activeSeason&&!(await awardsStore(env).get(receiptKey))){
-  const walletKey='stock:'+activeSeason+':'+person;
+  const walletKey='market:'+activeSeason+':'+person;
   const account=await openAccount(env,walletKey,await awardsStore(env).get(walletKey),person);
   await awardsStore(env).put(walletKey,JSON.stringify(creditWallet(account,{day:berlinDay(now),kind:'club_draft',season,amount:EARN_CLUB})));
   await awardsStore(env).put(receiptKey,berlinDay(now));
@@ -2250,7 +2251,7 @@ async function tarotPost(body,request,env,now){
 async function shopEarned(env,person){
  const store=awardsStore(env),keys=[];let cursor;
  do{
-  const page=await store.list({prefix:'stock:',...(cursor&&{cursor})});
+  const page=await store.list({prefix:'market:',...(cursor&&{cursor})});
   for(const k of page.keys||[])if(k.name.endsWith(':'+person))keys.push(k.name);
   cursor=page.list_complete?null:page.cursor;
  }while(cursor);
@@ -2769,7 +2770,135 @@ async function ledgerBackup(storage,kv,now){
  for(const name of old)await kv.delete(name);
  return day;
 }
-const ledgerRecord = key => key==='announcements'||key==='gifts'||key==='gifts-paid'||/^(stock|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|tarot):/.test(key);
+const ledgerRecord = key => key==='announcements'||key==='gifts'||key==='gifts-paid'||/^(stock|market|market-legacy|market-migration|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|tarot):/.test(key);
+
+// Move the existing stock portfolio to its own ledger namespace exactly once. Keep an unmodified backup
+// of each old mixed record, so the migration can be checked without discarding history.
+async function migrateMarketWallets(storage){
+ const marker='market-migration:v1';
+ if(await storage.get(marker))return;
+ await storage.transaction(async txn=>{
+  if(await txn.get(marker))return;
+  for(const [key,raw] of await txn.list({prefix:'stock:'})){
+   const suffix=key.slice('stock:'.length),marketKey='market:'+suffix;
+   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+   const old=JSON.parse(value);
+   if(!old?.person)throw new Error('Ungültiges früheres Börsenkonto: '+suffix);
+   if(await txn.get(marketKey)!==undefined)throw new Error('Börsenkonto bereits vorhanden: '+suffix);
+   const {bets,...market}=old;
+   market.payouts=(market.payouts||[]).filter(p=>p.kind!=='bet'&&p.kind!=='bet_refund');
+   // The available cash, stock holdings, pending sale proceeds, orders and reward history move together.
+   // Nothing can be spent twice: the former shared record no longer holds the transferred assets.
+   await txn.put('market-legacy:'+suffix,raw);
+   await txn.put(marketKey,JSON.stringify(market));
+   await txn.put(key,JSON.stringify({person:old.person,cash:0,pending:[],holdings:{},trades:[],carriedFrom:null,
+    ...(bets&&{bets})}));
+  }
+  await txn.put(marker,'1');
+ });
+}
+
+// One-time make-good for the daily-game outage on 18 and 19 December 2026.
+// Snapshot of the group's fall-2026 Guckplan roster (including its two hidden columns).
+const DAILY_REPAIR_DAYS=['2026-12-18','2026-12-19'];
+const DAILY_REPAIR_PEOPLE=['Ryo','Marvin','Marius','Belly','Maria','Rei','Terra','Blue','Quecks','Ceddl','Matthias','Sophie'];
+const DAILY_REPAIR_CAP=160;
+const DAILY_GAME_KINDS=new Set(['quiz','cover','wordle','synopsis','duel']);
+async function makeGoodDailyGames(storage,now){
+ const marker='market-migration:daily-repair-2026-12-18-19';
+ if(berlinDay(now)<DAILY_REPAIR_DAYS[1]||await storage.get(marker))return;
+ const season=earnSeason(now);
+ if(!season)throw new Error('Keine aktive Börsen-Season für die Gutschrift.');
+ await storage.transaction(async txn=>{
+  if(await txn.get(marker))return;
+  const paid=new Map();
+  for(const [,raw] of await txn.list({prefix:'market:'})){
+   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+   const account=JSON.parse(value);
+   for(const p of account?.payouts||[])if(DAILY_REPAIR_DAYS.includes(p.day)&&DAILY_GAME_KINDS.has(p.kind)){
+    const key=account.person+':'+p.day;
+    paid.set(key,(paid.get(key)||0)+Math.max(0,Number(p.amount)||0));
+   }
+  }
+  for(const person of DAILY_REPAIR_PEOPLE){
+   const key='market:'+season+':'+person,raw=await txn.get(key);
+   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+   let account=JSON.parse(value||'null')||newAccount(person);
+   for(const day of DAILY_REPAIR_DAYS){
+    const amount=cents(Math.max(0,DAILY_REPAIR_CAP-(paid.get(person+':'+day)||0)));
+    if(amount)account=creditWallet(account,{day,kind:'game_compensation',amount});
+   }
+   await txn.put(key,JSON.stringify(account));
+   // Today's make-good replaces ordinary game claims for this date. Never replace a newer claim.
+   const last=DAILY_REPAIR_DAYS[1];
+   for(const claim of ['quiz-last:'+person,...['cover','duel','synopsis','wordle-normal','wordle-hard','wordle-extreme'].map(game=>'game-last:'+game+':'+person)]){
+    const prev=await txn.get(claim);
+    if(!prev||prev<last)await txn.put(claim,last);
+   }
+  }
+  await txn.put(marker,'1');
+ });
+}
+
+// Existing December daily-game and Advent credits from the early Winter trading window belong in Herbst.
+// Move cash and its corresponding reward history together, never debit more than the source can cover.
+// Preserve all holdings, pending sale proceeds, and any reward cash already spent in the other season.
+async function repairDecemberRewardSeason(storage,now){
+ const marker='market-migration:calendar-rewards-dec2026';
+ if(berlinDay(now)<'2026-12-18'||await storage.get(marker))return;
+ await storage.transaction(async txn=>{
+  if(await txn.get(marker))return;
+  const sourcePrefix='market:Winter 2027:';
+  for(const [key,raw] of await txn.list({prefix:sourcePrefix})){
+   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+   const source=JSON.parse(value);
+   if(!source?.person||!Array.isArray(source.payouts))continue;
+   let available=Math.max(0,source.cash??STOCK_CASH),moved=0;
+   const remaining=[],transferred=[];
+   for(const p of source.payouts){
+    const eligible=p.day>='2026-12-18'&&p.day<'2027-01-01'&&
+     (DAILY_GAME_KINDS.has(p.kind)||p.kind==='game_compensation'||p.kind==='advent');
+    if(!eligible||!(p.amount>0)||available<=0){remaining.push(p);continue;}
+    const amount=cents(Math.min(available,p.amount));
+    available=cents(available-amount);moved=cents(moved+amount);
+    transferred.push({...p,amount});
+    if(amount<p.amount)remaining.push({...p,amount:cents(p.amount-amount)});
+   }
+   if(!moved)continue;
+   const targetKey='market:Herbst 2026:'+source.person,targetRaw=await txn.get(targetKey);
+   const targetValue=typeof targetRaw==='object'&&targetRaw?.__kv===1?targetRaw.value:targetRaw;
+   let target=JSON.parse(targetValue||'null')||newAccount(source.person);
+   for(const payout of transferred)target=creditWallet(target,payout);
+   await txn.put(targetKey,JSON.stringify(target));
+   await txn.put(key,JSON.stringify({...source,cash:cents((source.cash??STOCK_CASH)-moved),earned:cents(Math.max(0,earnedOf(source)-moved)),payouts:remaining}));
+  }
+  // Pay saved Advent answers that never received a receipt. Existing door credits count even if
+  // an old answer record is missing its paid marker, so the repair cannot award the same door twice.
+  const adventPaid=new Set();
+  for(const [,raw] of await txn.list({prefix:'market:'})){
+   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+   const account=JSON.parse(value);
+   for(const p of account?.payouts||[])if(p.kind==='advent'&&p.day?.startsWith('2026-12-'))
+    adventPaid.add(account.person+':'+p.door);
+  }
+  for(const [key,raw] of await txn.list({prefix:'advent:2026:'})){
+   const [,,doorText,person]=key.split(':'),door=Number(doorText);
+   if(!Number.isInteger(door)||door<1||door>24||!AWARD_NAME.test(person||''))continue;
+   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+   let answer;try{answer=JSON.parse(value);}catch{continue;}
+   if(!answer||answer.paid||!str(answer.text))continue;
+   if(!adventPaid.has(person+':'+door)){
+    const targetKey='market:Herbst 2026:'+person,targetRaw=await txn.get(targetKey);
+    const targetValue=typeof targetRaw==='object'&&targetRaw?.__kv===1?targetRaw.value:targetRaw;
+    const target=JSON.parse(targetValue||'null')||newAccount(person);
+    await txn.put(targetKey,JSON.stringify(creditWallet(target,{day:berlinDay(now),kind:'advent',door,amount:EARN_ADVENT})));
+    adventPaid.add(person+':'+door);
+   }
+   await txn.put(key,JSON.stringify({...answer,paid:berlinDay(now)}));
+  }
+  await txn.put(marker,'1');
+ });
+}
 
 export class WalletLedger {
  constructor(state, env) {
@@ -2784,6 +2913,19 @@ export class WalletLedger {
  }
  async handle(request) {
   const storage = this.storage, kv = this.env.AWARDS, staged = new Map(), deleted = new Set();
+  const path=new URL(request.url).pathname.replace(/\/$/,'');
+  // Never block recovery/export tools if a record cannot be migrated.
+  try{if(!path.startsWith('/ledger/')&&path!=='/internal/restore-check'){
+   await migrateMarketWallets(storage);
+   if(this.env.DAILY_GAME_REPAIR==='2026-12-18/19'){
+    const now=Number(this.env.TEST_NOW)||Date.now();
+    await makeGoodDailyGames(storage,now);
+    await repairDecemberRewardSeason(storage,now);
+   }
+  }}catch(error){
+   console.error('Stock account migration failed:',error?.message);
+   return json({error:'Börsenkonto konnte nicht geladen werden. Bitte erneut versuchen.'},503,originHeaders(request.headers.get('Origin')||'',this.env)||{});
+  }
   let mutated = false;
   const nowSec = Math.floor((Number(this.env.TEST_NOW)||Date.now())/1000);
   const unpack = raw => {
@@ -2869,7 +3011,7 @@ export class WalletLedger {
    }
   };
   const resetWallets = async season => {
-   const prefix='stock:'+season+':',today=berlinDay(Number(this.env.TEST_NOW)||Date.now());
+   const prefix='market:'+season+':',today=berlinDay(Number(this.env.TEST_NOW)||Date.now());
    const {keys}=await store.list({prefix});
    const wallets=await Promise.all(keys.map(({name})=>store.get(name).then(value=>JSON.parse(value||'null'))));
    for(const key of [...staged.keys()])if(key.startsWith(prefix))staged.delete(key);
@@ -2889,7 +3031,6 @@ export class WalletLedger {
     throw error;
    }
   };
-  const path=new URL(request.url).pathname.replace(/\/$/,'');
   const now=Number(this.env.TEST_NOW)||Date.now();
   if(path==='/ledger/restore'){
    if(request.method!=='POST')return json({error:'Nicht gefunden.'},404);

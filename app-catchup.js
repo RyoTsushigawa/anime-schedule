@@ -19,30 +19,45 @@ function dueAt(released, slot, show) {
 // Shows the group sets out this week because too few watchers are there (Abwesend): like a manual skip,
 // their episode belongs in Catch-up as soon as it airs. Read from the shown week's group schedule.
 function catchupWeekTiming(plan) {
-  const timing = { away: new Set(), watch: new Map() };
-  const start = weekStart(0);
-  let snapshot = lastWeekRender && +lastWeekRender[1] === +start ? lastWeekRender : null;
-  if (!snapshot && plan) {
-    const saved = savedWeek(start),
-      previous = new Date(start);
-    previous.setDate(previous.getDate() - 7);
-    if (saved)
-      snapshot = [
-        [...(savedWeek(previous)?.items || []), ...saved.items],
-        start,
-        new Map([[tabFor(tabs, watchEvening()).gid, plan]])
-      ];
+  const timing = { away: new Set(), watch: new Map(), group: new Map() };
+  const currentTab = tabFor(tabs, watchEvening());
+  // Read next week's real rendered schedule too when its airings are already cached.
+  // Never extrapolate a deadline from a release or reuse the wrong season's sheet.
+  for (const offset of [0, 1]) {
+    const start = weekStart(offset);
+    let snapshot = lastWeekRender && +lastWeekRender[1] === +start ? lastWeekRender : null;
+    if (!snapshot && plan && (!offset || tabFor(tabs, start)?.gid === currentTab?.gid)) {
+      const saved = savedWeek(start),
+        previous = new Date(start);
+      previous.setDate(previous.getDate() - 7);
+      if (saved && currentTab)
+        snapshot = [[...(savedWeek(previous)?.items || []), ...saved.items], start, new Map([[currentTab.gid, plan]])];
+    }
+    if (!snapshot) continue;
+    try {
+      for (const day of render(...snapshot, true))
+        for (const r of day.rows) {
+          if (!offset && r.pause && r.skipped && r.missing?.length && r.alId) timing.away.add(r.alId + ':' + r.episode);
+          if (!r.pause && !r.slot?.alone && r.m?.id && Number.isFinite(r.watchAt))
+            for (const ep of r.episodes || []) {
+              const key = r.m.id + ':' + ep,
+                at = r.watchAt / 1000;
+              if (!offset) timing.watch.set(key, at);
+              if (!timing.group.has(key)) timing.group.set(key, at);
+            }
+        }
+    } catch {}
   }
-  if (!snapshot) return timing;
-  try {
-    for (const day of render(...snapshot, true))
-      for (const r of day.rows) {
-        if (r.pause && r.skipped && r.missing?.length && r.alId) timing.away.add(r.alId + ':' + r.episode);
-        if (!r.pause && !r.slot?.alone && r.m?.id && Number.isFinite(r.watchAt))
-          for (const ep of r.episodes || []) timing.watch.set(r.m.id + ':' + ep, r.watchAt / 1000);
-      }
-  } catch {}
   return timing;
+}
+// A deadline is a real upcoming group slot, not the next episode's release date.
+function catchupGroupDeadline(watch, id, out, now) {
+  let earliest = 0;
+  for (const [key, time] of watch) {
+    const [media, episode] = key.split(':').map(Number);
+    if (media === id && episode > out && time > now && (!earliest || time < earliest)) earliest = time;
+  }
+  return earliest;
 }
 // "Später": a sleeping show out of Catch-up for two weeks (this browser)
 const IDLE_WEEKS = 3,
@@ -143,7 +158,7 @@ async function catchupPlan(at = watchEvening()) {
 }
 function catchupRows(entries, planShows, plan, person = soloPerson, personal = false) {
   const now = Date.now() / 1000;
-  const { away, watch } = catchupWeekTiming(plan);
+  const { away, watch, group = watch } = catchupWeekTiming(plan);
   const week = 7 * 86400;
   const mySlots = plan && person ? [...picks(plan, person)] : [];
   const soloShows = plan?.shows.filter(show => watchesAlone(show, person)) || [];
@@ -257,6 +272,7 @@ function catchupRows(entries, planShows, plan, person = soloPerson, personal = f
       out,
       since,
       nextAt,
+      groupDue: mine ? catchupGroupDeadline(group, m.id, out, berlinWallNow() / 1000) : 0,
       missing,
       progress,
       idleWeeks,
@@ -584,16 +600,19 @@ async function loadCatchupContent(refresh = false) {
   for (let i = rows.length - 1; i >= 0; i--) if (later[rows[i].m.id] && !rows[i].soloLater) rows.splice(i, 1);
   const byTitle = (a, b) =>
     (a.m.title.english || a.m.title.romaji).localeCompare(b.m.title.english || b.m.title.romaji);
+  const byGroupDeadline = (a, b) => (a.groupDue || Infinity) - (b.groupDue || Infinity) || a.since - b.since;
   rows.sort(
-    choices.sort === 'az'
-      ? byTitle
-      : choices.sort === 'behind'
-        ? (a, b) => b.out - b.first - (a.out - a.first) || a.since - b.since
-        : choices.sort === 'quick'
-          ? (a, b) => a.out - a.first - (b.out - b.first) || a.since - b.since
-          : choices.sort === 'next'
-            ? (a, b) => (a.nextAt || Infinity) - (b.nextAt || Infinity) || a.since - b.since
-            : (a, b) => a.since - b.since
+    choices.sort === 'group'
+      ? byGroupDeadline
+      : choices.sort === 'az'
+        ? byTitle
+        : choices.sort === 'behind'
+          ? (a, b) => b.out - b.first - (a.out - a.first) || a.since - b.since
+          : choices.sort === 'quick'
+            ? (a, b) => a.out - a.first - (b.out - b.first) || a.since - b.since
+            : choices.sort === 'next'
+              ? (a, b) => (a.nextAt || Infinity) - (b.nextAt || Infinity) || a.since - b.since
+              : (a, b) => a.since - b.since
   );
   const pinned = !friend ? catchupPinned() : new Set();
   if (pinned.size) rows.sort((a, b) => pinned.has(b.m.id) - pinned.has(a.m.id));
@@ -601,6 +620,10 @@ async function loadCatchupContent(refresh = false) {
     choices.sort !== 'next' || !nextAt
       ? ''
       : `<span class="next-hint"> · ${nextAt * 1000 <= Date.now() ? `Folge ${out + 1} schon da` : 'neu ' + (new Date(nextAt * 1000).toDateString() === new Date().toDateString() ? 'heute' + savedAt(nextAt * 1000).slice(2) : savedAt(nextAt * 1000))}</span>`;
+  const deadlineHint = groupDue =>
+    groupDue
+      ? ` <span class="catchup-tag" title="Offene Folgen vor dem nächsten geplanten Gruppentermin nachholen">Guckplan: ${esc(new Date(groupDue * 1000).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>`
+      : '';
   const mine = local || (!friend && auth?.name && user.toLowerCase() === auth.name.toLowerCase());
   const canBulk = mine && !local;
   catchupTargets = canBulk && shown === 'catchup' ? seasonWatchTargets(rows) : [];
@@ -609,10 +632,12 @@ async function loadCatchupContent(refresh = false) {
     canMove() && !selecting
       ? `<button class="plan-in" data-plan="${m.id}" title="Einplanen: diese Woche in den Plan" aria-label="Einplanen"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`
       : '';
-  const selector = m => `<button class="watch${skipped.has(m.id) ? '' : ' done'}" data-select="${m.id}"
-    title="Bei „Alle ✓“ mitnehmen">✓</button>`;
+  const selector = (m, ep) => {
+    const checked = (catchupSelected.get(m.id) || 0) >= ep;
+    return `<button class="watch${checked ? ' done' : ''}" data-select="${m.id}" data-select-ep="${ep}" aria-pressed="${checked}" aria-label="Bis Folge ${ep} auswählen" title="Bis Folge ${ep} auswählen (einschließlich früherer offener Folgen)">✓</button>`;
+  };
   const check = (m, ep, missing) =>
-    selecting ? selector(m) : local ? localWatchButton(m.id, ep) : watchButton(m.id, ep, missing);
+    selecting ? selector(m, ep) : local ? localWatchButton(m.id, ep) : watchButton(m.id, ep, missing);
   const single = singleEpisodes;
   const title = m =>
     `<div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(m.title.english || m.title.romaji)}">${esc(m.title.english || m.title.romaji)}</a>${mine ? pinButton(m, pinned.has(m.id)) : ''}</div>`;
@@ -636,12 +661,12 @@ async function loadCatchupContent(refresh = false) {
         )
       : '';
   const soloTag = active => (active ? ' <span class="catchup-tag">Allein nachholen</span>' : '');
-  const grouped = ({ m, first, out, nextAt, missing, links, progress, idleWeeks, soloLater }) => `
+  const grouped = ({ m, first, out, nextAt, missing, links, progress, idleWeeks, soloLater, groupDue }) => `
     <div class="row catchup-single" ${artStyle(m)} ${searchKey(...mediaTitles(m))}>
       <div class="time"><span class="time-day">Folge</span> ${first}</div>
       <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
       <div class="info">${title(m)}
-        <div class="ep"><span class="catchup-count">${out - first + 1} offen</span> ${seenText(progress, m)}${nextHint(nextAt, out)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}</div>${progressBar(progress, m)}
+        <div class="ep"><span class="catchup-count">${out - first + 1} offen</span> ${seenText(progress, m)}${nextHint(nextAt, out)}${deadlineHint(groupDue)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}
       </div>
       <div class="links">${linkButtons(links, m.id)}</div>
       ${mine ? laterButton({ m, idleWeeks }) + (local ? '' : dropButton(m.id)) + (selecting || (out <= first && local) || (!auth && !local) ? check(m, out, missing) : stepper(m, first, out, missing)) : ''}${planIn(m)}
@@ -655,22 +680,23 @@ async function loadCatchupContent(refresh = false) {
     `<button type="button" data-step="-1" aria-label="Eine Folge weniger" title="Eine Folge weniger"${count <= (removable ? 0 : 1) ? ' disabled' : ''}>−</button>` +
     `<span class="ep-count" title="So viele Folgen markiert ✓ als gesehen">${count}</span>` +
     `<button type="button" data-step="1" aria-label="Eine Folge mehr" title="Eine Folge mehr"${count >= out - first + 1 ? ' disabled' : ''}>+</button></span>${check(m, first + count - 1, missing)}`;
-  const perEpisode = ({ m, first, out, nextAt, missing, links, progress, idleWeeks, soloLater }) => {
+  const perEpisode = ({ m, first, out, nextAt, missing, links, progress, idleWeeks, soloLater, groupDue }) => {
     const eps = Array.from({ length: out - first + 1 }, (_, i) => first + i);
-    if (eps.length === 1) return grouped({ m, first, out, nextAt, missing, links, progress, idleWeeks, soloLater });
+    if (eps.length === 1)
+      return grouped({ m, first, out, nextAt, missing, links, progress, idleWeeks, soloLater, groupDue });
     return `<div class="shared catchup-show" ${searchKey(...mediaTitles(m))}>
       <div class="row show-head" ${artStyle(m)}>
         <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
-        <div class="info">${title(m)}<div class="ep"><span class="catchup-count">${eps.length} offen</span> ${seenText(progress, m, `Folgen ${first}–${out}`)}${nextHint(nextAt, out)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}</div>${progressBar(progress, m)}</div>
+        <div class="info">${title(m)}<div class="ep"><span class="catchup-count">${eps.length} offen</span> ${seenText(progress, m, `Folgen ${first}–${out}`)}${nextHint(nextAt, out)}${deadlineHint(groupDue)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}</div>
         <div class="links">${linkButtons(links, m.id)}</div>
-        ${mine ? laterButton({ m, idleWeeks }) + (local ? '' : dropButton(m.id)) + (selecting ? selector(m) : '') : ''}${planIn(m)}
+        ${mine ? laterButton({ m, idleWeeks }) + (local ? '' : dropButton(m.id)) : ''}${planIn(m)}
       </div>${eps
         .map(
           ep => `
       <div class="row compact">
         <div class="time">Folge ${ep}</div>
         <div class="info"></div>
-        ${mine ? (selecting ? '<div class="watch-space"></div>' : check(m, ep, missing)) : ''}
+        ${mine ? check(m, ep, missing) : ''}
       </div>`
         )
         .join('')}</div>`;
@@ -680,7 +706,7 @@ async function loadCatchupContent(refresh = false) {
       <div class="time"><span class="time-day">Folge</span> ${first}</div>
       <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
       <div class="info">${title(m)}
-        <div class="ep">${seenText(progress, m, `${progress} von ${m.episodes || out} gesehen`)}</div>${progressBar(progress, m)}
+        <div class="ep">${seenText(progress, m, `${progress} von ${m.episodes || out} gesehen`)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}
       </div>
       <div class="links">${linkButtons(links, m.id)}</div>
       ${mine ? (local ? '' : dropButton(m.id)) + (selecting ? '<div class="watch-space"></div>' : (out > first || !local) && (auth || local) ? stepper(m, first, out, false, 1) : check(m, first, false)) : ''}
@@ -703,13 +729,17 @@ async function loadCatchupContent(refresh = false) {
     const top =
       !mine || !rows.length || !selecting
         ? ''
-        : `<div class="catchup-bar"><button id="cancelMark" class="pill">Abbrechen</button><button id="markAll" class="pill sure" title="Als gesehen markieren">${markAllLabel()}</button></div>`;
-    const show = single ? perEpisode : grouped;
+        : `<div class="catchup-bar"><button id="cancelMark" class="pill">Abbrechen</button><button id="selectAllCatchup" class="pill">Alle auswählen</button><button id="markAll" class="pill sure" title="Als gesehen markieren"${selectedCatchupTargets().length ? '' : ' disabled'}>${markAllLabel()}</button></div>`;
+    const show = single || selecting ? perEpisode : grouped;
     const seasonGroups = catchupSeasonGroups(rows);
+    if (choices.sort === 'group') {
+      const firstDue = group => Math.min(Infinity, ...group.rows.map(r => r.groupDue || Infinity));
+      seasonGroups.sort((a, b) => firstDue(a) - firstDue(b));
+    }
     catchupSeasonTargets = new Map(seasonGroups.map(g => [g.key, seasonWatchTargets(g.rows)]));
     const hideSeasonHeader = !showCatchupSeasonHeaders(seasonGroups);
-    // several seasons each carry their own button: no second, global one in the bar
-    $('markAllStart').hidden = !canBulk || !rows.length || selecting || (!hideSeasonHeader && seasonGroups.length > 1);
+    // Per-season shortcuts remain; episode selection can span seasons.
+    $('markAllStart').hidden = !canBulk || !rows.length || selecting;
     const seasonBulkButton = group =>
       seasonGroups.length > 1 && canBulk && !selecting && catchupSeasonTargets.get(group.key)?.length
         ? `<button type="button" class="pill catchup-season-mark" data-mark-season="${group.key}" title="Alle offenen Folgen dieser Season als gesehen markieren">Season gesehen ✓</button>`
@@ -727,7 +757,9 @@ async function loadCatchupContent(refresh = false) {
         unfolded = localStorage.getItem('notListedOpen') === '1';
         savedOpen = localStorage.getItem('catchupSeasonOpen:' + group.key);
       } catch {}
-      const open = selecting || searching() || (savedOpen === null ? group.key === newestSeason : savedOpen === '1');
+      const urgent = choices.sort === 'group' && entries.some(r => r.groupDue);
+      const open =
+        selecting || searching() || (savedOpen === null ? group.key === newestSeason || urgent : savedOpen === '1');
       // Keep busy seasons immediately scannable: display eight shows first.
       // The remaining cards, their watch buttons and bulk targets stay in the DOM.
       const visible = listed.slice(0, 8),
@@ -843,6 +875,7 @@ async function loadCatchupContent(refresh = false) {
   restore();
   showListAge(local ? null : listLoadedAt.get(String(user || '').toLowerCase()), provider);
   resumeScroll();
+  if (selecting) refreshCatchupSelection();
   if (revealMarkBar) {
     revealMarkBar = false;
     window.scrollTo({ top: 0 });

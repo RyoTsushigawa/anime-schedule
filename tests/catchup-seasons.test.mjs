@@ -102,7 +102,7 @@ test('only the current season has no header; older or multiple seasons retain he
 test('per-season action and ungrouped view retain watched controls',()=>{
  assert.match(flat(source),/data-mark-season=/);
  assert.match(flat(source),/>Season gesehen ✓</);
- assert.match(flat(source),/selecting \|\| \(!hideSeasonHeader && seasonGroups\.length > 1\)/);
+ assert.match(flat(source),/markAllStart'\)\.hidden = !canBulk \|\| !rows\.length \|\| selecting/);
  assert.match(flat(source),/seasonWatchTargets\(g\.rows\)/);
  assert.match(flat(source),/if \(hideSeasonHeader\) return/);
  assert.match(flat(source),/const content = listedHtml \+/);

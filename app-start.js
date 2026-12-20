@@ -109,6 +109,7 @@ const inTheMiddleOfSomething = () =>
   selecting ||
   bulkSaving ||
   pendingChanges.size > 0 ||
+  !!scoreSaving ||
   $('moveButtons').checked ||
   (!$('notice').hidden && !$('noticeUndo').hidden);
 function reloadWhenAway() {
@@ -557,7 +558,39 @@ document.addEventListener('click', async event => {
         'Planänderungen konnten gerade nicht geprüft werden. Der letzte Vergleichspunkt bleibt erhalten.';
   }
 });
+function drawMalSyncRecoveries() {
+  const el = (tag, properties) => Object.assign(document.createElement(tag), properties);
+  const jobs = recoverableMalSyncs().filter(q => q.source === accountKey(auth));
+  $('malSyncRecoveries').hidden = !jobs.length && !$('malSyncRecoveryStatus').textContent;
+  $('malSyncRecoveryList').replaceChildren(
+    ...jobs.map(job => {
+      const li = el('li', { className: 'failed' });
+      li.append(el('b', { textContent: job.title }), el('small', { textContent: job.target }));
+      const retry = el('button', { type: 'button', className: 'pill', textContent: 'MAL-Abgleich wiederholen' });
+      retry.onclick = async () => {
+        retry.disabled = discard.disabled = true;
+        $('malSyncRecoveryStatus').textContent = 'Prüft beide Listen…';
+        try {
+          await recoverMalSync(job);
+          $('malSyncRecoveryStatus').textContent = 'MAL-Abgleich abgeschlossen.';
+        } catch (e) {
+          $('malSyncRecoveryStatus').textContent = notSaved(e);
+        }
+        drawSyncHistory();
+      };
+      const discard = el('button', { type: 'button', className: 'pill', textContent: 'Verwerfen' });
+      discard.onclick = () => {
+        clearMalRecovery(job.key, job.at);
+        $('malSyncRecoveryStatus').textContent = '';
+        drawSyncHistory();
+      };
+      li.append(retry, discard);
+      return li;
+    })
+  );
+}
 function drawSyncHistory() {
+  drawMalSyncRecoveries();
   let list = stash.json(SYNC_LOG, []);
   const what = e =>
     e.kind === 'planDrop'

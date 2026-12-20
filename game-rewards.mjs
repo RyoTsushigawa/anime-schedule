@@ -59,22 +59,42 @@ export function showGameReward(box, kind, result, knownPeople = []) {
   const form = document.createElement('div');
   form.innerHTML =
     '<label hidden>Börsenkonto <select class="pill"></select></label> ' +
-    '<button type="button" class="pill"></button><span role="status"></span><div class="identity-box"></div>';
+    '<button type="button" class="pill"></button> <button type="button" class="pill retry" hidden>Erneut versuchen</button>' +
+    '<span role="status"></span><div class="identity-box"></div>';
   box.append(form);
   const select = form.querySelector('select'),
-    claim = form.querySelector('button');
+    claim = form.querySelector('button'),
+    retry = form.querySelector('.retry');
   const message = form.querySelector('[role=status]'),
     identity = form.querySelector('.identity-box');
   claim.hidden = true;
   claim.textContent = `+${amount} Taler gutschreiben`;
+  // The reward box stays visible when the helper can't be reached: say what failed and offer another try
+  const unavailable = (text, auto = false) => {
+    message.textContent = text;
+    claim.hidden = true;
+    retry.hidden = false;
+    retry.onclick = () => {
+      retry.hidden = true;
+      message.textContent = '';
+      draw(auto).catch(error => unavailable(failure(error, 'Börsenkonto nicht verfügbar'), auto));
+    };
+  };
+  // notSaved turns passing problems into "try again in a minute"; keep the real error next to it
+  const failure = (error, what) => {
+    const text = notSaved(error, what);
+    const detail = String(error?.message || error);
+    return text.includes(detail) ? text : `${text} (${detail})`;
+  };
   async function draw(auto = false) {
     if (!form.isConnected) return;
     const api = await votesApi();
     if (!form.isConnected) return;
     if (!api) {
-      box.hidden = true;
+      unavailable('Der Belohnungsdienst ist gerade nicht erreichbar.', auto);
       return;
     }
+    retry.hidden = true;
     if (!isMember()) {
       claim.hidden = true;
       Identity.askSignIn(identity, () => draw(auto));
@@ -86,9 +106,10 @@ export function showGameReward(box, kind, result, knownPeople = []) {
     const choices = knownPeople.length ? knownPeople : signedIn.length && auto ? signedIn : await rewardPeople();
     if (!form.isConnected) return;
     const people = [...new Set([...choices, ...signedIn])];
-    const me = signedIn.find(person => people.includes(person));
+    const confirmed = people.filter(person => Identity.canAct(person));
+    const me = signedIn.find(person => people.includes(person)) || (confirmed.length === 1 ? confirmed[0] : null);
     if (!people.length) {
-      message.textContent = 'Börsenkonten konnten nicht geladen werden.';
+      unavailable('Börsenkonten konnten nicht geladen werden.', auto);
       return;
     }
     select.replaceChildren(...people.map(person => new Option(person, person)));
@@ -96,8 +117,8 @@ export function showGameReward(box, kind, result, knownPeople = []) {
     else if (me) select.value = me;
     select.closest('label').hidden = people.length < 2;
     claim.hidden = false;
-    Identity.draw(identity, select.value, () => draw());
-    if (auto && me && Identity.canAct(me)) claim.click();
+    Identity.draw(identity, select.value, () => draw(auto));
+    if (auto && me && select.value === me && Identity.canAct(me)) claim.click();
   }
   claim.onclick = async () => {
     if (!select.value) {
@@ -112,12 +133,14 @@ export function showGameReward(box, kind, result, knownPeople = []) {
       const response = await fetch(api + '/stocks/earn/' + kind, {
         method: 'POST',
         cache: 'no-store',
-        headers: memberHeaders({ 'Content-Type': 'application/json', ...Identity.headers(person) }),
+        headers: memberHeaders({ 'Content-Type': 'application/json', 'X-Person': person, ...Identity.headers(person) }),
         body: JSON.stringify({ ...result, person })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok && !(response.status === 409 && /schon gutgeschrieben/.test(data.error || '')))
         throw new Error(data.error || 'Fehler ' + response.status);
+      if (response.ok && (!Number.isFinite(data.earned) || data.earned < 0))
+        throw new Error('Ungültige Bestätigung der Gutschrift.');
       form.querySelector('label').hidden = claim.hidden = true;
       identity.replaceChildren();
       try {
@@ -126,10 +149,10 @@ export function showGameReward(box, kind, result, knownPeople = []) {
       } catch {}
       window.dispatchEvent(new Event('game-reward-confirmed'));
       message.textContent = response.ok
-        ? `+${data.earned} Taler auf dem Börsenkonto von ${person}.`
+        ? `+${data.earned} Taler auf dem Börsenkonto von ${person}${data.season ? ` (${data.season})` : ''}.`
         : `Heute schon gutgeschrieben (${person}).`;
     } catch (error) {
-      message.textContent = notSaved(error, 'Nicht gutgeschrieben');
+      message.textContent = failure(error, 'Nicht gutgeschrieben');
     } finally {
       claim.disabled = select.disabled = false;
     }
@@ -138,7 +161,5 @@ export function showGameReward(box, kind, result, knownPeople = []) {
     message.textContent = '';
     draw();
   };
-  draw(true).catch(error => {
-    message.textContent = notSaved(error, 'Börsenkonto nicht verfügbar');
-  });
+  draw(true).catch(error => unavailable(failure(error, 'Börsenkonto nicht verfügbar'), true));
 }

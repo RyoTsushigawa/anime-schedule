@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { JSDOM } from 'jsdom';
 const src = fs.readFileSync(new URL('../app-dayedit.js', import.meta.url), 'utf8').split('// Quick multi-skip:')[1];
+const mergeSrc = fs.readFileSync(new URL('../app-moves.js', import.meta.url), 'utf8');
+const undoSrc = fs.readFileSync(new URL('../app-movedialog.js', import.meta.url), 'utf8');
 function page(allowed = true) {
   const dom = new JSDOM(
     '<body><input type="checkbox" id="moveButtons"><main id="list"><section class="day" data-date="2099-01-01">' +
@@ -33,6 +35,7 @@ function page(allowed = true) {
     saveMoves: async x => {
       if (fail) throw Error('offline');
       saved = x;
+      w.movesBase = x;
     },
     notice: () => {},
     notSaved: e => 'Nicht gespeichert: ' + e.message,
@@ -43,7 +46,18 @@ function page(allowed = true) {
     shortDayName: d => 'Mi',
     render: () => []
   });
-  w.eval('// Quick multi-skip:' + src);
+  w.movesBase = w.moves;
+  w.scheduleUndoHistory = [];
+  w.syncScheduleUndo = () => {};
+  w.eval(
+    mergeSrc.slice(mergeSrc.indexOf('const moveGroup ='), mergeSrc.indexOf('// the base a save started from')) +
+      undoSrc.slice(
+        undoSrc.indexOf('function rememberScheduleEdit('),
+        undoSrc.indexOf('syncScheduleUndo();\nfunction focusMoveControl')
+      ) +
+      '\n// Quick multi-skip:' +
+      src
+  );
   const edit = () => {
     const b = w.document.getElementById('moveButtons');
     b.checked = true;

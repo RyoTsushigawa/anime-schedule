@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18T15:03:37.103Z",
+ "updated": "2026-12-20T17:25:43.905Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -188,30 +188,72 @@
    "tag": "Do.",
    "time": "21:00",
    "week": "2026-12-14"
+  },
+  {
+   "show": "tougenankinikkokegonnotakihen",
+   "title": "TOUGEN ANKI ~Nikko Kegon no Taki-hen~",
+   "tag": "Fr.",
+   "time": "21:00",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "aokidenshouwelshshedar",
+   "title": "Aoki Denshou: Welsh & Shedar",
+   "tag": "Fr.",
+   "time": "21:30",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "uchinootoutodomogasumimasen",
+   "title": "Uchi no Otouto-domo ga Sumimasen",
+   "tag": "Fr.",
+   "time": "22:00",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "magicalexplorer",
+   "title": "Magical★Explorer",
+   "tag": "So.",
+   "time": "21:00",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "shuironokamen",
+   "title": "Shuiro no Kamen",
+   "tag": "Sa.",
+   "time": "21:30",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "vertexforce",
+   "title": "VERTEX FORCE",
+   "tag": "Sa.",
+   "time": "21:30",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "seitokainimoanawaaru",
+   "title": "Seitokai ni mo Ana wa Aru!",
+   "tag": "Sa.",
+   "time": "20:30",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "kerorogunsou",
+   "title": "Keroro Gunsou☆",
+   "tag": "Sa.",
+   "time": "21:00",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "marronnieroukokunoshichininnokishi",
+   "title": "Marronnier Oukoku no Shichinin no Kishi",
+   "tag": "Sa.",
+   "time": "22:00",
+   "week": "2026-12-14"
   }
  ],
  "absent": [
-  {
-   "day": "2026-12-17",
-   "people": [
-    "Rei"
-   ],
-   "reason": "Mitgliederversammlung Handball"
-  },
-  {
-   "day": "2026-12-17",
-   "people": [
-    "Terra"
-   ],
-   "until": "20:00"
-  },
-  {
-   "day": "2026-12-18",
-   "people": [
-    "Blue",
-    "Ceddl"
-   ]
-  },
   {
    "day": "2026-12-19",
    "maybe": true,
@@ -219,6 +261,32 @@
    "people": [
     "Rei"
    ]
+  },
+  {
+   "day": "2026-12-19",
+   "maybe": true,
+   "people": [
+    "Marius"
+   ]
+  },
+  {
+   "day": "2026-12-19",
+   "people": [
+    "Belly"
+   ]
+  },
+  {
+   "day": "2026-12-19",
+   "people": [
+    "Blue"
+   ]
+  },
+  {
+   "day": "2026-12-20",
+   "people": [
+    "Quecks"
+   ],
+   "from": "20:30"
   },
   {
    "day": "2026-12-21",

@@ -435,6 +435,7 @@ function setView(next) {
     jumpSearch = '';
   }
   view = next;
+  applyViewDensity();
   // an address that names a view follows it, so coming back to this page (back button, links from other pages) opens the
   // view you left instead of the one the page was first opened with
   try {

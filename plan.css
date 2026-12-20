@@ -16,7 +16,7 @@ body.catchup .controls-left { flex: 1 1 auto; }
 #markAllStart { margin-left: auto; min-height: 30px; }
 /* W20: on phones "Alle gesehen" sits in the Serien/Folgen row instead of a row of its own */
 @media (max-width: 560px) { .list-controls { order: 1; } }
-.catchup-bar { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-2); margin-bottom: 12px; }
+.catchup-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--sp-2); margin-bottom: 12px; }
 #markAll.sure { border-color: var(--green); color: var(--green); font-weight: 600; }
 .watch-space { flex: none; width: 30px; }
 .hidden-by-search { display: none !important; }
@@ -135,7 +135,7 @@ color: color-mix(in srgb, var(--accent) 45%, var(--text));
 font-size: var(--fs-xs);
 font-weight: 650;
 }
-.row.aired:not(:hover) .cr:not(:focus-visible) { background: transparent !important; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); filter: none; }
+.row:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))):not(:hover) .cr:not(:focus-visible) { background: transparent !important; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); filter: none; }
 .row.pause > .no-cover { display: none; }
 .cr.news { background: transparent; color: var(--text); border: 1px solid var(--line); }
 /* Airing progress; unknown totals deliberately have no bar. */
@@ -164,8 +164,8 @@ body.searching:has(#search:not(:placeholder-shown)) .daystrip { display: none; }
 .svc-icon { flex: none; width: 18px; height: 18px; margin-left: -3px; background: color-mix(in srgb, var(--svc) var(--svc-ink), #000); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 @media (hover: hover) { .cr:not(.other, .news):hover { background: color-mix(in srgb, var(--svc) 15%, transparent); } .cr.other:hover { background: color-mix(in srgb, var(--svc) 8%, transparent); } }
 .cr.other { background: transparent; border: 1px solid color-mix(in srgb, var(--svc) 40%, transparent); box-shadow: none; }
-.row.aired:not(:hover) .cr.other:not(:focus-visible) { border-color: transparent; }
-.row.aired:not(:hover) .cr:not(:focus-visible) .svc-icon { background: currentColor; }
+.row:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))):not(:hover) .cr.other:not(:focus-visible) { border-color: transparent; }
+.row:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))):not(:hover) .cr:not(:focus-visible) .svc-icon { background: currentColor; }
 .drop-space { flex: none; width: 52px; }
 body.pace .weeknav > .alerts-chip, body.score .weeknav, body.score .week-only, body.score .catchup-only, body.score #soloPerson, body.score .picker { display: none; }
 .links > .plan-score { flex: none; min-width: 36px; height: 36px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: var(--r-sm); color: var(--muted); font-size: var(--fs-md); font-weight: 700; }
@@ -179,7 +179,7 @@ body.pace .weeknav > .alerts-chip, body.score .weeknav, body.score .week-only, b
 #scoreInput input { flex: 0 1 110px; }
 .plan-in { flex: none; width: 30px; height: 30px; border-radius: var(--r-sm); color: var(--muted); padding: 0; display: inline-grid; place-items: center; }
 .plan-in:hover { color: var(--accent); }
-.catchup-tag { color: var(--accent); font-weight: 600; }
+.catchup-tag { color: color-mix(in srgb, var(--accent) 45%, var(--text)); font-weight: 600; }
 body.no-drop .drop, body.no-drop .drop-space, body.no-move .move, body.no-move .day-edit { display: none; }
 .day h2 .day-edit { order: 1; padding: 3px 10px; font-size: var(--fs-sm); }
 .day h2 .day-discord, .day h2 .day-pencil { display: inline-grid; place-items: center; padding: 3px 9px; }
@@ -226,9 +226,17 @@ padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); ba
 .move-card:active { cursor: grabbing; }
 .move-card a, .move-card button { cursor: pointer; }
 .move-dragging { opacity: .55; }
-.row.drop-slot { border-color: var(--accent); background: var(--today); outline: 2px solid var(--accent); outline-offset: -1px; }
+.row.drop-slot, .parallel-slot.drop-slot { border-color: var(--accent); background: var(--today); outline: 2px solid var(--accent); outline-offset: -1px; }
+.drop-before { box-shadow: 0 -3px 0 var(--accent); }
+.drop-after { box-shadow: 0 3px 0 var(--accent); }
+.parallel-drag-handle { grid-column: 1 / -1; display: block; width: 100%; padding: 6px 12px; color: var(--muted); font: inherit; font-size: var(--fs-sm); text-align: center; background: var(--card); border: 1px dashed var(--line); border-radius: var(--r-sm); cursor: grab; touch-action: none; }
+.parallel-drag-handle:hover, .parallel-drag-handle:focus-visible { color: var(--text); border-color: var(--accent); background: var(--today); }
+.parallel-drag-handle:active { cursor: grabbing; }
+body.no-move .parallel-drag-handle { display: none; }
 .drop-ghost { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding: 10px 12px; border: 2px dashed var(--accent); border-radius: var(--ui-radius); background: color-mix(in srgb, var(--accent) 10%, var(--card)); color: var(--text); font-size: var(--fs-base); pointer-events: auto; animation: ghost-in .12s ease-out; }
 .drop-ghost.beside { margin-left: 28px; }
+.parallel-slot > .drop-ghost { grid-column: 1 / -1; margin: 0; }
+.drop-ghost-action { margin-inline-start: auto; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
 .drop-ghost-time { padding: 1px 8px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-text); font-size: var(--fs-xs); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .drop-ghost b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .drop-ghost { animation: none; } }
@@ -376,7 +384,7 @@ min-width: 0;
     column-gap: var(--sp-2);
     row-gap: 6px;
 }
-.day .parallel-slot > .row:is(.aired, .pause) { background: var(--bg); }
+.day .parallel-slot > .row:is(:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))), .pause) { background: var(--bg); }
 .parallel-slot > .row > .info { min-width: 100px; }
 .parallel-slot > .row > .links { max-width: 100%; }
 }
@@ -468,6 +476,8 @@ header.away ~ main .friend-summary { top: 0; }
 .day h2 .day-absent-button { order: 1; display: inline-grid; place-items: center; padding: 3px 9px; }
 .day h2 .day-absent-button.on { border-color: var(--accent); color: var(--accent); }
 .day h2 .pause-shift { order: 1; display: inline-grid; place-items: center; padding: 3px 9px; }
+.day h2 .pause-shift[aria-pressed="true"] { border-color: var(--accent); background: var(--today); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
+.day .row.pause .time small { display: block; color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 .day-absent { display: flex; flex-wrap: wrap; gap: 6px; }
 .day-absent .pill[aria-pressed="mixed"] { border-color: var(--accent); border-style: dashed; }
 .away-note { display: block; width: 100%; margin: 0 0 6px; padding: 2px 0 2px 10px; border: 0; border-left: 2px solid var(--accent); background: none; color: var(--muted); font: inherit; font-size: var(--fs-md); text-align: left; cursor: pointer; }
@@ -1072,7 +1082,7 @@ body.text-only #list .row:not(.compact) { min-height: 0 !important; }
 :root[data-textsize] .top-actions { flex-wrap: wrap; row-gap: 6px; }
 
 /* U43 Gesehene ausblenden: only in your own Solo view; U53 Leere Tage ausblenden: today and days with absences stay */
-body.solo.hide-watched #list .day .row:has(.watch.done) { display: none; }
+body.solo.hide-watched #list .day .row:has(.watch.done:not([data-select])) { display: none; }
 /* an absence on a day without episodes changes nothing in the plan: such days go too (U: recurring absences kept
    almost every empty day visible); today always stays */
 body.hide-empty-days #list .day.empty:not(.is-today):not(.picked-day) { display: none; }
@@ -1350,6 +1360,18 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
 .score-troddl { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 4px; color: var(--accent); font-size: var(--fs-md); font-weight: 600; text-decoration: none; }
 .score-troddl img { border-radius: 50%; }
 .score-troddl:hover { text-decoration: underline; }
+/* Confirmed tracker saves: a temporary, accessible state instead of a permanent score on completed rows. */
+#scoreMsg[data-state="pending"] { display: flex; align-items: center; gap: var(--sp-2); color: var(--text); }
+#scoreMsg[data-state="pending"]::before, #list button[data-score-media][aria-busy="true"]::before {
+  content: ""; display: inline-block; flex: none; width: 13px; height: 13px; box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, var(--muted) 35%, transparent); border-top-color: var(--accent);
+  border-radius: 50%; animation: saving-turn .8s linear infinite;
+}
+#list button[data-score-media][aria-busy="true"] { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+#scoreMsg[data-state="error"] { color: var(--text); border-left: 2px solid var(--accent); padding-inline-start: var(--sp-2); }
+@media (prefers-reduced-motion: reduce) {
+  #scoreMsg[data-state="pending"]::before, #list button[data-score-media][aria-busy="true"]::before { animation: none; }
+}
 
 /* an absence the bot entered from someone's Schichtplan (reason "Schichtplan") */
 .aw-shift small { display: block; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .03em; opacity: .75; }
@@ -1478,7 +1500,7 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 body:not(.text-only) #list > .watch-timeline:has(> .timeline-entry:not(.hidden-by-search)) {
   background: linear-gradient(var(--rail-color), var(--rail-color)) calc(var(--rail-width) - 12px) 0 / 2px 100% no-repeat;
 }
-body:not(.text-only) #list > .watch-timeline:has(> .timeline-entry:not(.hidden-by-search)) > :is(.row, .shared, .now-line, .delay-note, .alone-plan) {
+body:not(.text-only) #list > .watch-timeline:has(> .timeline-entry:not(.hidden-by-search)) > :is(.row, .shared, .now-line, .delay-note, .alone-plan, .paused-section) {
   margin-inline-start: var(--rail-width);
 }
 #list > .watch-timeline > .timeline-entry {
@@ -1531,17 +1553,21 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 #list > .watch-timeline .timeline-entry .parallel-release { margin-inline-start: 6px; white-space: nowrap; }
 #list > .watch-timeline > .parallel-slot.timeline-entry {
   display: grid;
-  gap: 6px;
-  padding: 6px;
+  gap: 1px;
+  padding: var(--sp-1);
   border-color: var(--rail-color);
-  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+  background: color-mix(in srgb, var(--accent) 18%, var(--line));
 }
 #list > .watch-timeline > .parallel-slot.timeline-entry > .row {
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-xs);
   background: var(--card);
 }
-#list > .watch-timeline > .parallel-slot.timeline-entry > .row.aired {
+#list > .watch-timeline > .parallel-slot.timeline-entry > .row:is(:hover, :focus-within) {
+  border-color: var(--accent);
+}
+#list > .watch-timeline > .parallel-slot.timeline-entry > .row:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))) {
   background: color-mix(in srgb, var(--card) 60%, var(--bg));
 }
 @media (min-width: 900px) {
@@ -1855,3 +1881,85 @@ body.guest .away-note { pointer-events: none; }
   @keyframes cover-in { from { opacity: 0; } }
   #list .row > img.loaded { animation: cover-in var(--t-open); }
 }
+
+/* A3: visual watch status is independent of the actual time used by tick() and the Jetzt line. */
+.overdue-watch-status { display: none; }
+body.watch-aware-dimming .row.aired:not(.pause):has(.watch:not(.done, .ghost, .queued, .save-failed)) .overdue-watch-status { display: inline; color: var(--late); font-weight: 600; }
+
+/* A2/A4/A5/A6: the time rail stays unchanged; only the cards and their presentation are refined. */
+.paused-section { margin: var(--sp-2) 0; }
+.paused-section > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: fit-content;
+  min-height: 32px;
+  padding: 0 var(--sp-2);
+  margin-bottom: var(--sp-1);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--r-sm);
+}
+.paused-section > summary::-webkit-details-marker { display: none; }
+.paused-section > summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+.paused-section[open] > summary::before { transform: rotate(45deg); }
+.paused-section > summary:is(:hover, :focus-visible) { color: var(--text); background: var(--today); }
+.paused-section .pause-count { font-weight: 400; }
+@media (pointer: coarse) { .paused-section > summary { min-height: 40px; } }
+.original-watch-time {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  line-height: 1.2;
+}
+.parallel-heading:has(.original-watch-time) > b { color: var(--text); }
+@media (min-width: 900px) {
+  #list > .watch-timeline > .row.timeline-entry:not(.trailer-watch-row) > .links > .cr {
+    width: 138px;
+    max-width: 100%;
+  }
+}
+
+/* B3: explicit empty targets appear only for the current drag. */
+.drop-empty-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  margin-block: var(--sp-1);
+  border: 1px dashed var(--line);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  background: var(--bg);
+}
+.drop-empty-slot:hover { color: var(--text); border-color: var(--accent); background: var(--today); }
+body:not(.text-only) #list > .watch-timeline > .drop-empty-slot { margin-inline-start: var(--rail-width); }
+
+/* Recurring-rule exceptions: a hollow, struck-through person dot, not an absence. */
+.away-dots i.exception, .away-legend i.away-legend-exception {
+  background: linear-gradient(135deg, transparent 40%, var(--person, var(--muted)) 40% 60%, transparent 60%);
+  border: 1px solid var(--person, var(--muted));
+  box-sizing: border-box;
+}
+.away-exception-detail .away-what { font-style: italic; }
+
+/* Show both resulting and original Plan time when they differ, also on narrow screens. */
+.drop-ghost.has-projection { flex-wrap: wrap; }
+.drop-ghost.has-projection .drop-ghost-time { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+
+/* Only visible while selecting a consecutive range in Edit. */
+.row.multi-slot-picked, .parallel-slot.multi-slot-picked { outline: 2px solid var(--accent); outline-offset: -2px; }

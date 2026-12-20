@@ -807,6 +807,16 @@ function saveMovesChecked(next, changeDelays, reasons, absentNext, start) {
   );
 }
 let movesWritten = null;
+// who saved with the GitHub key: the people signed in here (AniList/MAL in "Wer ist wer", Discord), else the
+// active list account, so the commit history of moves.json names them like the editor saves (" (Name)")
+function movesAuthor() {
+  let who = [];
+  try {
+    who = typeof Identity !== 'undefined' ? Identity.myPeople() : [];
+  } catch {}
+  if (!who.length && auth?.name) who = [auth.name];
+  return who.length ? ' (' + who.join(', ').slice(0, 40) + ')' : '';
+}
 async function saveMovesNow(next, changeDelays, reasons, absentNext, start) {
   if (!movesKey) return saveMovesAsEditor(next, changeDelays || reasons || absentNext, start);
   const headers = { Authorization: `Bearer ${movesKey}`, Accept: 'application/vnd.github+json' };
@@ -861,7 +871,9 @@ async function saveMovesNow(next, changeDelays, reasons, absentNext, start) {
       method: 'PUT',
       headers,
       body: JSON.stringify({
-        message: reasons ? 'Verspätungsgründe' : absentNext ? 'Abwesend' : changeDelays ? 'Verspätung' : 'Move shows',
+        message:
+          (reasons ? 'Verspätungsgründe' : absentNext ? 'Abwesend' : changeDelays ? 'Verspätung' : 'Move shows') +
+          movesAuthor(),
         content,
         branch: 'main',
         ...(meta?.sha && { sha: meta.sha })

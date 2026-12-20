@@ -1373,6 +1373,26 @@
     ]
    },
    {
+    "title": "Everyday Host (Sequel)",
+    "alt": "Everyday HOST CLUB (Sequel)",
+    "start": "2027-01-13",
+    "weekday": "mi",
+    "time": "16:26",
+    "e": [
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Default",
+     "Default",
+     "Default"
+    ]
+   },
+   {
     "title": "SAKAMOTO DAYS Season 2",
     "start": "2027-01-18",
     "weekday": "mo",
@@ -1389,23 +1409,6 @@
      "Default",
      "Default",
      "Ja",
-     "Default"
-    ]
-   },
-   {
-    "title": "Everyday Host (Sequel)",
-    "alt": "Everyday HOST CLUB (Sequel)",
-    "e": [
-     "Nein",
-     "Default",
-     "Default",
-     "Default",
-     "Nein",
-     "Nein",
-     "Nein",
-     "Default",
-     "Default",
-     "Default",
      "Default"
     ]
    },

@@ -23,6 +23,7 @@ function personalWatching() {
 async function loadMe() {
   if (!auth) return;
   const loadedFor = auth;
+  const readVersion = scoreVersion;
   if (auth.provider === 'mal') {
     const account = auth;
     const me = await MAL.profile(account);
@@ -37,11 +38,15 @@ async function loadMe() {
     if (auth !== account) return;
     for (const e of entries) {
       myProgress.set(e.media.id, e.progress);
-      knownEntries.set(e.media.id, { progress: e.progress, status: e.status, score: e.score });
+      knownEntries.set(e.media.id, {
+        progress: e.progress,
+        status: e.status,
+        score: readScore(e.media.id, e.score, readVersion)
+      });
     }
     watchingShows = entries.filter(e => ['CURRENT', 'REPEATING'].includes(e.status)).map(e => e.media);
     rememberPersonalWatching(account, entries);
-    await loadToScore();
+    await loadToScore(undefined, readVersion);
     return;
   }
   if (auth.name && auth.avatar === undefined) {
@@ -65,7 +70,7 @@ async function loadMe() {
   if (auth !== loadedFor) return;
   for (const { progress, status, score, media } of ownEntries) {
     myProgress.set(media.id, progress);
-    knownEntries.set(media.id, { progress, status, score });
+    knownEntries.set(media.id, { progress, status, score: readScore(media.id, score, readVersion) });
   }
   watchingShows = ownEntries.map(e => e.media);
   rememberPersonalWatching(loadedFor, ownEntries);
@@ -88,7 +93,7 @@ async function loadMe() {
       saveAccounts();
     } catch {}
   }
-  await loadToScore(completed);
+  await loadToScore(completed, readVersion);
 }
 const OTHER_ENTRIES_QUERY = `query ($user: String) { MediaListCollection(userName: $user, type: ANIME, status_in: [DROPPED, COMPLETED]) {
   lists { entries { progress status score completedAt { year month day }
@@ -105,7 +110,7 @@ function setScoreNav() {
     ? `${count} beendete ${count === 1 ? 'Serie' : 'Serien'} noch nicht bewertet`
     : 'Beendete Serien bewerten';
 }
-async function loadToScore(prefetched) {
+async function loadToScore(prefetched, readVersion = scoreVersion) {
   if (!auth?.name) return;
   const loadedFor = auth;
   try {
@@ -113,10 +118,14 @@ async function loadToScore(prefetched) {
       const { entries } = await MAL.list(auth);
       if (auth !== loadedFor) return;
       for (const e of entries.filter(e => e.status === 'COMPLETED'))
-        knownEntries.set(e.media.id, { progress: e.progress, status: e.status, score: e.score });
+        knownEntries.set(e.media.id, {
+          progress: e.progress,
+          status: e.status,
+          score: readScore(e.media.id, e.score, readVersion)
+        });
       const since = Date.now() - TO_SCORE_DAYS * 86400000;
       toScore = entries
-        .filter(e => e.status === 'COMPLETED' && !e.score && e.completedAt?.year)
+        .filter(e => e.status === 'COMPLETED' && !readScore(e.media.id, e.score, readVersion) && e.completedAt?.year)
         .map(e => ({
           media: e.media,
           completed: new Date(e.completedAt.year, e.completedAt.month - 1, e.completedAt.day)
@@ -135,12 +144,12 @@ async function loadToScore(prefetched) {
     if (auth !== loadedFor) return;
     for (const { progress, status, score, media } of entries)
       if (!knownEntries.has(media.id) || knownEntries.get(media.id).status === 'COMPLETED')
-        knownEntries.set(media.id, { progress, status, score });
+        knownEntries.set(media.id, { progress, status, score: readScore(media.id, score, readVersion) });
     const since = Date.now() - TO_SCORE_DAYS * 86400000;
     toScore = entries
       .filter(
         e =>
-          !e.score &&
+          !readScore(e.media.id, e.score, readVersion) &&
           e.completedAt?.year &&
           new Date(e.completedAt.year, (e.completedAt.month || 1) - 1, e.completedAt.day || 1) >= since
       )
@@ -160,6 +169,18 @@ const SAVE_PROGRESS = `mutation ($mediaId: Int, $progress: Int, $status: MediaLi
   SaveMediaListEntry(mediaId: $mediaId, progress: $progress, status: $status, score: $score, completedAt: $completedAt) { id progress status score }
 }`;
 const knownEntries = new Map();
+// A list request started before a confirmed score write must not restore the old score.
+let scoreVersion = 0;
+const scoreWrites = new Map();
+function rememberScoreWrite(mediaId, score) {
+  scoreWrites.set(mediaId, { account: auth, score, version: ++scoreVersion, at: Date.now() });
+}
+function readScore(mediaId, score, readVersion) {
+  const write = scoreWrites.get(mediaId);
+  return write?.account === auth && (write.version > readVersion || Date.now() - write.at < 60000)
+    ? write.score
+    : score;
+}
 const notOnList = new Set();
 async function entryNow(mediaId) {
   return entryForAccount(auth, mediaId);
@@ -216,6 +237,7 @@ async function entryBefore(mediaId) {
 }
 const ON_WATCHING_LIST = ['CURRENT', 'REPEATING'];
 const pendingChanges = new Set();
+let scoreSaving = null;
 let bulkSaving = false;
 let bulkStopRequested = false;
 function beginBulkSave(total) {
@@ -233,7 +255,7 @@ function endBulkSave() {
 
 function syncSavingButtons() {
   for (const b of document.querySelectorAll('#list button[data-media]')) {
-    const saving = pendingChanges.has(Number(b.dataset.media));
+    const saving = pendingChanges.has(Number(b.dataset.media)) || scoreSaving?.mediaId === Number(b.dataset.media);
     b.disabled = saving || bulkSaving || accountLoading;
     if (saving || accountLoading || bulkSaving) {
       if (!b.hasAttribute('data-idle-title')) b.dataset.idleTitle = b.title;
@@ -254,15 +276,101 @@ function syncSavingButtons() {
       b.setAttribute('aria-label', b.title);
     }
   }
+  const bulkBlocked = accountLoading || bulkSaving || pendingChanges.size > 0;
   for (const id of ['markAll', 'markAllStart', 'cancelMark', 'noticeUndo']) {
     const button = $(id);
-    if (button) button.disabled = accountLoading || bulkSaving || pendingChanges.size > 0;
+    if (button) button.disabled = bulkBlocked || (id === 'markAll' && !selectedCatchupTargets().length);
   }
   $('syncTarget').disabled = bulkSaving || pendingChanges.size > 0;
   $('syncBoth').disabled = bulkSaving || pendingChanges.size > 0 || !$('syncTarget').value;
+  for (const b of document.querySelectorAll('#list button[data-score-media]')) {
+    const saving = scoreSaving?.mediaId === Number(b.dataset.scoreMedia);
+    b.disabled = !!scoreSaving || bulkSaving || accountLoading;
+    if (saving) b.setAttribute('aria-busy', 'true');
+    else b.removeAttribute('aria-busy');
+  }
+  if (scoreSaving?.resume && !pendingChanges.has(scoreSaving.mediaId)) {
+    const resume = scoreSaving.resume;
+    scoreSaving.resume = null;
+    resume();
+  }
 }
 // N44: the last 60 list updates from this browser (AniList and MyAnimeList), with successes and failures
 const SYNC_LOG = 'syncHistoryV1';
+// A confirmed AniList write is never repeated just because its MAL mirror failed.
+// Store only account identifiers and list snapshots, never access tokens.
+const MAL_SYNC_RECOVERY = 'malSyncRecoveryV1';
+const recoverableMalSyncs = () =>
+  stash.json(MAL_SYNC_RECOVERY, []).filter(q => q && Number.isSafeInteger(q.mediaId) && q.source && q.target);
+const malSyncKey = (source, target, mediaId) => JSON.stringify([accountKey(source), accountKey(target), mediaId]);
+const sameListEntry = (a, b) => ['onList', 'progress', 'status', 'score'].every(key => a?.[key] === b?.[key]);
+function keepMalRecovery(job) {
+  const jobs = [...recoverableMalSyncs().filter(q => q.key !== job.key), job];
+  stash.set(MAL_SYNC_RECOVERY, JSON.stringify(jobs.slice(-100)));
+}
+function clearMalRecovery(key, at = null) {
+  const rest = recoverableMalSyncs().filter(q => q.key !== key || (at !== null && q.at !== at));
+  if (rest.length) stash.set(MAL_SYNC_RECOVERY, JSON.stringify(rest));
+  else stash.drop(MAL_SYNC_RECOVERY);
+}
+function targetHasSync(entry, vars) {
+  const fields = ['progress', 'status', 'score'];
+  return entry.onList && fields.every(key => vars[key] === undefined || entry[key] === vars[key]);
+}
+async function recoverMalSync(job) {
+  const source = auth,
+    target = accounts.find(a => accountKey(a) === job.target);
+  if (!source || accountKey(source) !== job.source || !target || target.provider !== 'mal')
+    throw new Error('Bitte die zugehörigen Konten verbinden.');
+  if (pendingChanges.size || bulkSaving || undoing) throw new Error('Es wird gerade gespeichert.');
+  // While Undo is still available, the original retry can also extend that Undo step.
+  const matches = r => r.malRecoveryKey === job.key && r.malRecoveryAt === job.at && r.retrySync;
+  const step = undoSteps.find(s => s.records.some(matches));
+  const live = step?.records.find(matches);
+  pendingChanges.add(job.mediaId);
+  syncSavingButtons();
+  try {
+    if (live) {
+      await live.retrySync();
+      if (live.linked) step.records.push(...live.linked);
+    } else {
+      const current = await entryForAccount(source, job.mediaId);
+      if (!sameListEntry(current, { onList: true, ...job.after }))
+        throw new Error('Die AniList-Liste wurde inzwischen geändert. Kein Fortschritt überschrieben.');
+      const before = await entryForAccount(target, job.mediaId);
+      if (auth !== source || !recoverableMalSyncs().some(q => q.key === job.key && q.at === job.at))
+        throw new Error('Der offene Abgleich wurde inzwischen geändert.');
+      const vars = { ...job.vars };
+      if (vars.score !== undefined) vars.score = await convertSyncScore(vars.score, source, target);
+      if (vars.progress !== undefined && !vars.status && !ON_WATCHING_LIST.includes(before.status)) {
+        vars.status = 'CURRENT';
+      }
+      const forward = vars.progress !== undefined && vars.progress > job.beforeProgress;
+      const ahead = forward && before.progress > vars.progress;
+      if (!ahead && !targetHasSync(before, vars)) {
+        if (job.targetBefore && !sameListEntry(before, job.targetBefore))
+          throw new Error('Die MAL-Liste wurde inzwischen geändert. Kein Fortschritt überschrieben.');
+        keepMalRecovery({ ...job, targetBefore: before });
+        await saveForAccount(target, job.mediaId, vars, true);
+      }
+      invalidateAccount(target);
+      clearMalRecovery(job.key, job.at);
+    }
+    logSync({
+      mediaId: job.mediaId,
+      title: job.title,
+      account: job.target,
+      ok: true,
+      to: job.after.progress,
+      from: job.after.progress,
+      note: 'Offener MAL-Abgleich abgeschlossen.'
+    });
+  } finally {
+    pendingChanges.delete(job.mediaId);
+    syncSavingButtons();
+  }
+}
+
 const syncTitle = mediaId =>
   document
     .querySelector(`[data-media="${mediaId}"]`)
@@ -274,11 +382,11 @@ function logSync(entry) {
   list.unshift({ at: Date.now(), ...entry });
   stash.set(SYNC_LOG, JSON.stringify(list.slice(0, 60)));
 }
-async function change(mediaId, vars) {
+async function change(mediaId, vars, onPhase) {
   const title = syncTitle(mediaId),
     account = auth ? `${auth.provider === 'mal' ? 'MyAnimeList' : 'AniList'} ${auth.name}` : '';
   try {
-    const record = await changeNow(mediaId, vars);
+    const record = await changeNow(mediaId, vars, onPhase);
     logSync({
       mediaId,
       title,
@@ -304,12 +412,13 @@ async function change(mediaId, vars) {
         ok: false,
         error: error.message,
         to: vars.progress ?? null,
-        status: vars.status
+        status: vars.status,
+        ...(vars.score !== undefined && { score: vars.score })
       });
     throw error;
   }
 }
-async function changeNow(mediaId, vars) {
+async function changeNow(mediaId, vars, onPhase) {
   if (pendingChanges.has(mediaId)) throw new Error('Diese Serie wird noch gespeichert.');
   pendingChanges.add(mediaId);
   syncSavingButtons();
@@ -333,10 +442,15 @@ async function changeNow(mediaId, vars) {
     }
     const status =
       vars.status || (vars.progress !== undefined && !ON_WATCHING_LIST.includes(before.status) ? 'CURRENT' : undefined);
+    onPhase?.('saving');
     const saved =
       auth?.provider === 'mal'
         ? await MAL.save(auth, mediaId, { ...vars, status }, true)
-        : (await anilistAsMe(SAVE_PROGRESS, { mediaId, ...vars, status })).SaveMediaListEntry;
+        : (await anilistAsMe(SAVE_PROGRESS, { mediaId, ...vars, status }, sourceAccount, { onPhase }))
+            .SaveMediaListEntry;
+    if (vars.score !== undefined && (!Number.isFinite(saved?.score) || Math.abs(saved.score - vars.score) > 0.0001))
+      throw new Error('Die Bewertung wurde von der Liste nicht bestätigt.');
+    if (vars.score !== undefined) rememberScoreWrite(mediaId, saved.score);
     knownEntries.set(mediaId, { progress: saved.progress, status: saved.status, score: saved.score });
     savedHere.add(mediaId);
     notOnList.delete(mediaId);
@@ -350,19 +464,31 @@ async function changeNow(mediaId, vars) {
       account: sourceAccount
     };
     if (targetAccount) {
+      onPhase?.('sync');
       let attemptedBefore;
+      const recoverKey = targetAccount.provider === 'mal' ? malSyncKey(sourceAccount, targetAccount, mediaId) : null;
       const sync = async () => {
         const targetId = targetAccount.provider === 'mal' ? mediaId : await MAL.anilistId(mediaId);
         const targetBefore = await entryForAccount(targetAccount, targetId);
-        if (
-          attemptedBefore &&
-          ['onList', 'progress', 'status', 'score'].some(key => attemptedBefore[key] !== targetBefore[key])
-        )
-          throw new Error('Die Zielliste wurde inzwischen geändert.');
         const synced = { ...vars };
         if (vars.score !== undefined) synced.score = await convertSyncScore(vars.score, sourceAccount, targetAccount);
         if (vars.progress !== undefined && !vars.status && !ON_WATCHING_LIST.includes(targetBefore.status))
           synced.status = 'CURRENT';
+        if (attemptedBefore && !sameListEntry(attemptedBefore, targetBefore)) {
+          if (recoverKey && targetHasSync(targetBefore, synced)) {
+            record.syncMessage = 'Abgleich bereits gespeichert.';
+            record.linked = [
+              {
+                mediaId: targetId,
+                before: attemptedBefore,
+                after: { progress: targetBefore.progress, status: targetBefore.status, score: targetBefore.score },
+                account: targetAccount
+              }
+            ];
+            return;
+          }
+          throw new Error('Die Zielliste wurde inzwischen geändert.');
+        }
         if (
           vars.progress !== undefined &&
           vars.progress > (before.progress || 0) &&
@@ -386,13 +512,44 @@ async function changeNow(mediaId, vars) {
       };
       try {
         await sync();
+        if (recoverKey) {
+          const earlier = recoverableMalSyncs().find(q => q.key === recoverKey);
+          if (earlier && Object.keys(earlier.vars).every(key => vars[key] !== undefined)) {
+            clearMalRecovery(recoverKey, earlier.at);
+          }
+        }
       } catch (error) {
+        if (recoverKey) {
+          record.malRecoveryKey = recoverKey;
+          record.malRecoveryAt = Date.now();
+          keepMalRecovery({
+            key: recoverKey,
+            at: record.malRecoveryAt,
+            source: accountKey(sourceAccount),
+            target: accountKey(targetAccount),
+            mediaId,
+            title: syncTitle(mediaId),
+            after: record.after,
+            beforeProgress: before.progress || 0,
+            vars: { progress: vars.progress, status: vars.status, score: vars.score },
+            targetBefore: attemptedBefore
+          });
+        }
         record.syncMessage = `Abgleich unvollständig für ${targetAccount.name}: ${error.message}`;
         record.retrySync = async () => {
           const current = await entryForAccount(sourceAccount, mediaId);
           if (!current.onList || ['progress', 'status', 'score'].some(key => current[key] !== record.after[key]))
             throw new Error('Die ursprüngliche Liste wurde inzwischen geändert.');
-          await sync();
+          const matches = q => q.key === recoverKey && q.at === record.malRecoveryAt;
+          const job = recoverKey && recoverableMalSyncs().find(matches);
+          if (recoverKey && !job) throw new Error('Der offene Abgleich wurde inzwischen geändert.');
+          try {
+            await sync();
+          } catch (e) {
+            if (job && recoverableMalSyncs().some(matches)) keepMalRecovery({ ...job, targetBefore: attemptedBefore });
+            throw e;
+          }
+          if (recoverKey) clearMalRecovery(recoverKey, record.malRecoveryAt);
           delete record.retrySync;
         };
       }
@@ -410,7 +567,10 @@ if (listChannel)
   listChannel.onmessage = ({ data }) => {
     if (!auth || data?.account !== `${auth.provider}:${auth.name}`) return;
     if (data.progress != null) myProgress.set(data.mediaId, data.progress);
-    if (data.entry) knownEntries.set(data.mediaId, data.entry);
+    if (data.entry) {
+      knownEntries.set(data.mediaId, data.entry);
+      if (data.entry.score !== undefined) rememberScoreWrite(data.mediaId, data.entry.score);
+    }
     if (auth.provider === 'mal') MAL.invalidate(auth);
     if (data.statusChanged) planShowsCache.time = 0;
     clearTimeout(listChannelRedraw);
@@ -436,6 +596,7 @@ function listChanged(mediaId, progress, statusChanged) {
     try {
       if (entry && !statusChanged) {
         entry.progress = progress;
+        entry.score = knownEntries.get(mediaId)?.score ?? entry.score;
         localStorage.setItem(key, JSON.stringify(list));
       } else localStorage.removeItem(key);
     } catch {}
@@ -707,10 +868,13 @@ async function undo() {
           if (account === auth) {
             knownEntries.set(mediaId, { progress: before.progress, status: before.status, score: before.score });
             myProgress.set(mediaId, before.progress);
+            rememberScoreWrite(mediaId, before.score);
           }
         } else {
-          if (account.provider === 'mal') await MAL.remove(account, entryId);
-          else
+          if (account.provider === 'mal') {
+            if (entryId) await MAL.remove(account, entryId);
+            else await MAL.removeMedia(account, mediaId);
+          } else
             await anilist(
               'mutation ($id: Int) { DeleteMediaListEntry(id: $id) { deleted } }',
               { id: entryId },
@@ -718,6 +882,7 @@ async function undo() {
             );
           if (account === auth) {
             knownEntries.delete(mediaId);
+            scoreWrites.delete(mediaId);
             notOnList.add(mediaId);
             myProgress.delete(mediaId);
           }
@@ -825,6 +990,7 @@ function notice(text, withUndo = false) {
   $('noticeText').textContent = text;
   $('noticeUndo').hidden = !withUndo;
   $('noticeRetry').hidden = true;
+  $('noticeRetry').textContent = 'Abgleich wiederholen';
   $('noticeStop').hidden = !bulkSaving;
   $('noticeStop').disabled = bulkStopRequested;
   $('noticeStop').textContent = bulkStopRequested ? 'Wird gestoppt…' : 'Stoppen';
@@ -1108,8 +1274,13 @@ $('list').addEventListener('click', async e => {
           : `Fortschritt auf ${progress} gesetzt`;
     const undoStep = remember([record], `${title}: ${result}${ticksLeft()}`);
     if (record.after.status === 'COMPLETED' && record.before.status !== 'COMPLETED' && !record.after.score) {
+      // The confirmed completion is already known; avoid a competing completed-list fetch while rating.
+      if (!toScore.some(t => t.media.id === mediaId)) {
+        const media = watchingShows.find(m => m.id === mediaId) || { id: mediaId, title: { english: title } };
+        toScore.unshift({ media, completed: new Date() });
+      }
+      setScoreNav();
       openScore(mediaId, title);
-      loadToScore().then(() => load(true));
     }
     const row = b.closest('.row');
     if (row) {
@@ -1185,6 +1356,7 @@ const scoreButton = mediaId => {
 const planScoreBox = (mediaId, who) => {
   if (!mediaId || !auth?.name || !$('planScore').checked || !ownShow(mediaId, who)) return '';
   const score = knownEntries.get(mediaId)?.score;
+  if (score && knownEntries.get(mediaId)?.status === 'COMPLETED') return '';
   return `<button type="button" class="plan-score${score ? ' scored' : ''}" data-score-media="${mediaId}" title="${score ? 'Deine Bewertung, ändern' : 'Bewerten'} auf ${listService()}" aria-label="${score ? `Bewertung ${esc(String(showScore(score)))}, ändern` : 'Bewerten'}">${score ? esc(showScore(score)) : '☆'}</button>`;
 };
 $('planScore').checked = stash.get('planScore') === '1';
@@ -1204,6 +1376,10 @@ $('planScoreAsk').addEventListener('close', () => {
 });
 let scoring = null;
 function openScore(mediaId, title) {
+  if (scoreSaving) {
+    if (scoreSaving.mediaId === mediaId && !$('scoreDlg').open) $('scoreDlg').showModal();
+    return;
+  }
   scoring = { mediaId, title };
   showSettings(false);
   showMenu('accountMenu', 'accountButton', false);
@@ -1212,7 +1388,8 @@ function openScore(mediaId, title) {
   $('scoreName').textContent = title;
   $('scoreService').textContent = 'Bewertung';
   $('scoreService').title = `Abgeschlossen. Deine Bewertung auf ${listService()}`;
-  $('scoreMsg').textContent = '';
+  scoreStatus('');
+  $('scoreRetry').hidden = true;
   $('scoreTroddl').href = 'troddl.html#write=' + mediaId;
   $('scoreClear').hidden = !current;
   $('scoreSave').hidden = !['POINT_100', 'POINT_10_DECIMAL'].includes(format);
@@ -1260,7 +1437,9 @@ function drawRateList() {
     return;
   }
   const unscored = unscoredShows(),
-    watching = [...watchingShows].sort((a, b) => showName(a).localeCompare(showName(b)));
+    watching = watchingShows
+      .filter(m => knownEntries.get(m.id)?.status !== 'COMPLETED')
+      .sort((a, b) => showName(a).localeCompare(showName(b)));
   const row = m => `<li><span>${esc(showName(m))}</span>${scoreButton(m.id)}</li>`;
   $('list').innerHTML =
     `<section class="rate-view"><p class="muted">Deine Bewertung auf AniList oder MAL. Auf AniList zählt sie auch bei laufenden Serien an der Börse.</p>${
@@ -1269,6 +1448,7 @@ function drawRateList() {
         : '') + (watching.length ? `<h3>Am Schauen</h3><ul>${watching.map(row).join('')}</ul>` : '') ||
       `<p class="muted">Nichts zu bewerten: keine laufende Serie und keine beendete der letzten ${TO_SCORE_DAYS} Tage ohne Bewertung.</p>`
     }</section>`;
+  syncSavingButtons();
 }
 $('viewScore').onclick = () => switchView('score');
 // before the plan's own score buttons (registered below), which look for a plan row's title
@@ -1276,6 +1456,7 @@ $('list').addEventListener('click', e => {
   if (!e.target.closest('.rate-view')) return;
   e.stopImmediatePropagation();
   if (e.target.closest('[data-rate-all]')) {
+    if (scoreSaving) return;
     scoreQueue = { done: 0, left: unscoredShows() };
     nextScore();
     return;
@@ -1284,40 +1465,98 @@ $('list').addEventListener('click', e => {
   if (b) openScore(Number(b.dataset.scoreMedia), b.closest('li').firstElementChild.textContent);
 });
 $('scoreSkip').onclick = () => {
+  if (scoreSaving || !scoreQueue) return;
   scoreQueue.left.shift();
   scoreQueue.done++;
   nextScore();
 };
-$('scoreLater').onclick = () => {
+function scoreStatus(text, state = '') {
+  $('scoreMsg').textContent = text;
+  $('scoreMsg').dataset.state = state;
+}
+function lockScoreDialog(locked) {
+  for (const button of $('scoreInput').querySelectorAll('button, input')) button.disabled = locked;
+  for (const id of ['scoreSave', 'scoreClear', 'scoreSkip']) $(id).disabled = locked;
+  $('scoreRetry').hidden = true;
+  $('scoreLater').textContent = locked ? 'Im Hintergrund' : 'Später';
+}
+function dismissScore() {
   scoreQueue = null;
-};
-$('scoreDlg').addEventListener('cancel', () => {
-  scoreQueue = null;
-});
+  if (scoreSaving) {
+    notice(`${scoreSaving.title}: Bewertung wird im Hintergrund gespeichert …`);
+    clearTimeout(noticeTimer);
+  }
+}
+$('scoreLater').onclick = dismissScore;
+$('scoreDlg').addEventListener('cancel', dismissScore);
 async function saveScore(score) {
+  if (!scoring || !auth || scoreSaving || accountLoading || bulkSaving || undoing) return;
   const { mediaId, title } = scoring;
-  $('scoreMsg').textContent = 'Speichert…';
+  const attempt = { mediaId, title, account: auth };
+  scoreSaving = attempt;
+  lockScoreDialog(true);
+  const phase = state => {
+    const label = {
+      progress: 'Warte auf das Speichern des Folgenfortschritts …',
+      saving: `Bewertung wird auf ${listService()} gespeichert …`,
+      limit: 'AniList-Anfragelimit erreicht. Bewertung wartet …',
+      retry: 'AniList antwortet noch nicht. Neuer Versuch …',
+      sync: 'Bewertung gespeichert. Listenabgleich läuft …'
+    }[state];
+    scoreStatus(label, 'pending');
+  };
+  syncSavingButtons();
   try {
-    const record = await change(mediaId, { score });
+    if (pendingChanges.has(mediaId)) {
+      phase('progress');
+      await new Promise(resolve => {
+        attempt.resume = resolve;
+      });
+    }
+    if (auth !== attempt.account) throw new Error('Das Konto wurde gewechselt.');
+    phase('saving');
+    const record = await change(mediaId, { score }, phase);
+    scoreSaving = null;
+    lockScoreDialog(false);
     if (scoreQueue?.left[0]?.media.id === mediaId) {
       scoreQueue.left.shift();
       scoreQueue.done++;
     }
-    if (scoreQueue?.left.length) nextScore();
+    if (scoreQueue?.left.length && $('scoreDlg').open) nextScore();
     else {
       scoreQueue = null;
-      $('scoreDlg').close();
+      if ($('scoreDlg').open) $('scoreDlg').close();
     }
     toScore = toScore.filter(t => t.media.id !== mediaId || !score);
     setScoreNav();
     drawRateList();
     remember(
       [record],
-      score ? `${title}: mit ${showScore(record.after.score)} bewertet` : `${title}: Bewertung entfernt`
+      score ? `${title}: Bewertung ${showScore(record.after.score)} gespeichert` : `${title}: Bewertung entfernt`
     );
     load(true);
   } catch (e) {
-    $('scoreMsg').textContent = notSaved(e);
+    scoreSaving = null;
+    lockScoreDialog(false);
+    const message = 'Bewertung nicht bestätigt. ' + notSaved(e);
+    scoreStatus(message, 'error');
+    const retry = $('scoreRetry');
+    retry.hidden = false;
+    retry.onclick = () => saveScore(score);
+    if (!$('scoreDlg').open) {
+      notice(`${title}: ${message}`);
+      clearTimeout(noticeTimer);
+      const button = $('noticeRetry');
+      button.hidden = false;
+      button.textContent = 'Erneut versuchen';
+      button.onclick = () => {
+        if (auth !== attempt.account) return;
+        openScore(mediaId, title);
+        saveScore(score);
+      };
+    }
+  } finally {
+    syncSavingButtons();
   }
 }
 $('list').addEventListener('click', e => {
@@ -1359,7 +1598,9 @@ const dropButton = (mediaId, context = null) =>
   knownEntries.get(mediaId)?.status === 'DROPPED'
     ? '<span class="drop dropped" title="Auf AniList gedroppt">Gedroppt</span>'
     : knownEntries.get(mediaId)?.status === 'COMPLETED'
-      ? scoreButton(mediaId)
+      ? knownEntries.get(mediaId)?.score
+        ? '<div class="drop-space"></div>'
+        : scoreButton(mediaId)
       : `<button class="drop drop-icon" data-media="${mediaId}"${context ? ` data-plan-drop="${esc(JSON.stringify(context))}"` : ''} title="Auf ${listService()} droppen" aria-label="Droppen">${DROP_ICON}</button>`;
 $('list').addEventListener('click', async e => {
   const b = e.target.closest('.drop');
@@ -1426,18 +1667,56 @@ let catchupTargets = [];
 let catchupSeasonTargets = new Map();
 let selecting = false;
 let revealMarkBar = false;
-const skipped = new Set();
-const markAllLabel = () => `${catchupTargets.filter(t => !skipped.has(t.mediaId)).length} ✓`;
+// List progress is sequential. Selecting episode N includes all earlier open episodes of that show.
+const catchupSelected = new Map();
+const catchupBase = id => Number(catchupById.get(id)?.progress) || 0;
+function selectedCatchupTargets() {
+  return catchupTargets.flatMap(t => {
+    const progress = Math.min(t.progress, catchupSelected.get(t.mediaId) || 0);
+    return progress > catchupBase(t.mediaId) ? [{ ...t, progress }] : [];
+  });
+}
+function catchupAllSelected() {
+  return catchupTargets.every(t => (catchupSelected.get(t.mediaId) || 0) >= t.progress);
+}
+const markAllLabel = () => {
+  const count = selectedCatchupTargets().reduce((sum, t) => sum + t.progress - catchupBase(t.mediaId), 0);
+  return `${count} ${count === 1 ? 'Folge' : 'Folgen'} gesehen ✓`;
+};
+function refreshCatchupSelection() {
+  for (const button of $('list').querySelectorAll('[data-select][data-select-ep]')) {
+    const checked = (catchupSelected.get(Number(button.dataset.select)) || 0) >= Number(button.dataset.selectEp);
+    button.classList.toggle('done', checked);
+    button.setAttribute('aria-pressed', String(checked));
+  }
+  const all = $('selectAllCatchup');
+  if (all) all.textContent = catchupAllSelected() ? 'Keine auswählen' : 'Alle auswählen';
+  const b = $('markAll');
+  if (b) {
+    b.textContent = markAllLabel();
+    b.disabled = !selectedCatchupTargets().length || bulkSaving || !!pendingChanges.size;
+  }
+}
 $('list').addEventListener('click', e => {
-  const b = e.target.closest('[data-select]');
-  if (!b || !selecting) return;
+  if (!selecting) return;
+  if (e.target.closest('#selectAllCatchup')) {
+    if (catchupAllSelected()) {
+      catchupSelected.clear();
+    } else {
+      for (const t of catchupTargets) catchupSelected.set(t.mediaId, t.progress);
+    }
+    refreshCatchupSelection();
+    return;
+  }
+  const b = e.target.closest('[data-select][data-select-ep]');
+  if (!b) return;
   const id = Number(b.dataset.select);
-  skipped.has(id) ? skipped.delete(id) : skipped.add(id);
-  // A single show can have episodes split across different season groups.
-  for (const button of $('list').querySelectorAll('[data-select]'))
-    if (Number(button.dataset.select) === id) button.classList.toggle('done', !skipped.has(id));
-  const markAllBtn = $('markAll');
-  if (markAllBtn) markAllBtn.textContent = markAllLabel();
+  const ep = Number(b.dataset.selectEp);
+  const target = catchupTargets.find(t => t.mediaId === id);
+  if (!target || ep <= catchupBase(id) || ep > target.progress) return;
+  const selected = (catchupSelected.get(id) || 0) >= ep;
+  catchupSelected.set(id, selected ? ep - 1 : ep);
+  refreshCatchupSelection();
 });
 $('list').addEventListener('click', e => {
   if (!e.target.closest('#cancelMark')) return;
@@ -1448,14 +1727,15 @@ $('markAllStart').onclick = () => {
   if (!auth || $('markAllStart').disabled) return;
   selecting = true;
   revealMarkBar = true;
-  skipped.clear();
+  catchupSelected.clear();
   load(true);
 };
 $('list').addEventListener('click', async e => {
   const b = e.target.closest('#markAll');
   if (!b || !auth || b.disabled || bulkSaving || pendingChanges.size) return;
   b.disabled = true;
-  const targets = catchupTargets.filter(t => !skipped.has(t.mediaId));
+  const targets = selectedCatchupTargets();
+  if (!targets.length) return;
   beginBulkSave(targets.length);
   selecting = false;
   const records = [];

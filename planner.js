@@ -2,6 +2,7 @@ let planUnavailable = { Belly: [0] };
 let planStarts = { standard: '19:00', days: ['', '', '', '', '', '', ''] };
 let planBusy = null;
 let planMoves = 'rarely';
+let planMaxDelayDays = 3;
 let planFixed = [];
 let planBreaks = {};
 let planUntil = {};
@@ -12,6 +13,8 @@ planBusy = JSON.parse(localStorage.getItem('planBusy'));
 try {
   const savedMoves = localStorage.getItem('planMoves');
   if (MOVE_COST[savedMoves] !== undefined) planMoves = savedMoves;
+  const savedDelay = localStorage.getItem('planMaxDelayDays');
+  if (savedDelay !== null && /^[0-6]$/.test(savedDelay)) planMaxDelayDays = Number(savedDelay);
   planFixed = JSON.parse(localStorage.getItem('planFixed') || 'null') || [];
   planBreaks = JSON.parse(localStorage.getItem('planBreaks') || 'null') || {};
   planUntil = JSON.parse(localStorage.getItem('planUntil') || 'null') || {};
@@ -24,6 +27,7 @@ localStorage.setItem('planStarts', JSON.stringify(planStarts));
 localStorage.setItem('planBusy', JSON.stringify(planBusy || []));
 try {
   localStorage.setItem('planMoves', planMoves);
+  localStorage.setItem('planMaxDelayDays', String(planMaxDelayDays));
   localStorage.setItem('planFixed', JSON.stringify(planFixed));
   localStorage.setItem('planBreaks', JSON.stringify(planBreaks));
   localStorage.setItem('planUntil', JSON.stringify(planUntil));
@@ -178,6 +182,12 @@ return hm ? (hm[0] < NIGHT_UNTIL ? hm[0] + 24 : hm[0]) * 60 + hm[1] : null;
 const clock = min => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 const dayIndex = tag => WEEKDAYS.indexOf(norm(tag).slice(0, 2));
 const bits = mask => { let n = 0; for (; mask; mask &= mask - 1) n++; return n; };
+// Use the actual assigned viewers, including votes pointing to a parallel show,
+// so the collapsed table, proposal and sheet export all have the same main row.
+function mainFirst(slot, shows) {
+ const yes = i => shows[i].people.filter(p => /^ja$/i.test((shows[i].row?.votes?.[p] || '').trim())).length;
+ return slot.slice().sort((a,b) => shows[b].people.length - shows[a].people.length || yes(b) - yes(a));
+}
 // Test mode: made-up votes per show and person, only in this browser ("planTestVotes:<tab>"); the Sheet
 // is never written and the export is locked, so everything can be tried before real voting.
 let planTest = false;
@@ -200,7 +210,9 @@ entry.people.push(person);
 if (!entry.slot?.tag && slot.tag) entry.slot = slot;
 byShow.set(show, entry);
 }
-const entries = [...byShow.values()];
+// A show selected by just one person is a personal watch, not a group slot.
+const soloRows = new Set([...byShow.values()].filter(e => e.people.length === 1).map(e => e.show));
+const entries = [...byShow.values()].filter(e => e.people.length >= 2);
 const unknown = entries.map(e => e.show).filter(s => !mediaCache.has(showKey(s)));
 if (unknown.length) (await plannerMedia(unknown, await plannerAssets))
  .forEach((m, i) => { if (m) mediaCache.set(showKey(unknown[i]), m); });
@@ -208,7 +220,7 @@ const media = entries.map(e => mediaCache.get(showKey(e.show)));
 // everyone with a visible column, also those who haven't picked a show yet (their availability can be set ahead)
 const people = sheet.people.slice();
 const idle = new Set(people.filter(p => !entries.some(e => e.people.includes(p))));
-const shows = entries.map((e, i) => {
+const selected = entries.map((e, i) => {
 const m = media[i];
 let release = null;
 if (m?.releaseAt) {
@@ -216,6 +228,8 @@ const out = new Date(m.releaseAt * 1000);
 release = { day: (out.getDay() + 6) % 7, min: out.getHours() * 60 + out.getMinutes() };
 }
 const day = dayIndex(e.slot?.tag);
+const start = showStart(e.show, m);
+if (!release && m?.episodes === 1 && start) release = {day:(new Date(start).getDay()+6)%7,min:0,dateOnly:true};
 return {
 title: m?.title?.english || e.show.english || e.show.romaji || m?.title?.romaji,
 sheetTitle: e.show.romaji || e.show.english,
@@ -225,12 +239,17 @@ people: e.people,
 mask: e.people.reduce((mask, p) => mask | (1 << people.indexOf(p)), 0),
 release,
 releaseKnown: !!(release || m?.finished || m?.confirmed),
+episodes: Number.isInteger(m?.episodes) && m.episodes > 0 ? m.episodes : null,
+releaseAt: m?.releaseAt || null,
 short: m?.short || (!!m?.duration && m.duration <= 15),
 current: day >= 0 ? { day, min: minutesOf(e.slot.time), slot: Number(e.slot.slot) || null } : null,
-start: showStart(e.show, m),
+start,
 };
 });
-return { tab, people, idle, shows, sheet, real };
+// A confirmed single episode is a one-off event, not a weekly series.
+const specials = selected.filter(s => s.episodes === 1);
+const shows = selected.filter(s => s.episodes !== 1);
+return { tab, people, idle, shows, sheet, real, soloRows, specials };
 }
 // When a show starts (ms): the list's Startdatum, else AniList's start date, else its first episode's airing
 function showStart(row, m) {
@@ -246,15 +265,27 @@ let planWeek = '';
 let planCalendarDate = '';
 const mondayOf = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };
 const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function specialWeek(s) {
+ const at = s.releaseAt ? s.releaseAt * 1000 : s.start;
+ if (!at) return '';
+ const date = new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(at));
+ return isoOf(mondayOf(new Date(date + 'T12:00:00')));
+}
 function startWeeks(data) {
 const thisWeek = mondayOf(Date.now()).getTime();
-const weeks = [...new Set(data.shows.filter(s => s.start && mondayOf(s.start).getTime() > thisWeek).map(s => isoOf(mondayOf(s.start))))].sort();
-return weeks.map(w => { const end = new Date(w + 'T00:00'); end.setDate(end.getDate() + 7); return { week: w, count: data.shows.filter(s => !s.start || s.start < end.getTime()).length }; });
+const regular = data.shows.filter(s => s.start && mondayOf(s.start).getTime() > thisWeek).map(s => isoOf(mondayOf(s.start)));
+const specials = data.specials || [];
+// Include release weeks even when no regular series premieres that week.
+const weeks = [...new Set([...regular,...specials.map(specialWeek).filter(Boolean)])].sort();
+return weeks.map(w => { const end = new Date(w + 'T00:00'); end.setDate(end.getDate() + 7);
+ return {week:w,count:data.shows.filter(s => !s.start || s.start < end.getTime()).length + specials.filter(s=>specialWeek(s)===w).length}; });
 }
 function forWeek(data) {
 if (!planWeek) return data;
 const end = new Date(planWeek + 'T00:00'); end.setDate(end.getDate() + 7);
-return { ...data, allShows: data.shows, shows: data.shows.filter(s => !s.start || s.start < end.getTime()) };
+const allSpecials = data.specials || [], specials = allSpecials.filter(s=>specialWeek(s)===planWeek);
+return { ...data, allShows: data.shows, allSpecials, specials: allSpecials.filter(s=>specialWeek(s)!==planWeek),
+ shows: [...data.shows.filter(s => !s.start || s.start < end.getTime()), ...specials] };
 }
 function plannerPublishedMedia(show, seasonEntries) {
 const titles = [show.romaji, show.english];
@@ -274,6 +305,8 @@ const season = (livechartId && seasonEntries.find(entry => String(entry.livechar
  || exactSeason || (!match && uniquePartial(seasonEntries, seasonTitles));
 if (!match && !season) return null;
 const id = Number(match?.[0]) || null;
+const exactStatus = match && (titleScore(titles, statusTitles(match)) === 2 ||
+ (exactSeason?.livechartId && match[1].url?.endsWith('/anime/' + exactSeason.livechartId)));
 const entry = match?.[1];
 const now = Date.now() / 1000;
 const airingStatus = entry?.airingStatus?.status;
@@ -285,12 +318,14 @@ return {
  premiere: season?.precision >= 3 ? season.premiere : null, startDate: entry?.airingStatus?.startDate,
  title: { english: season?.english || show.english, romaji: season?.romaji || show.romaji },
  short: season?.short,
+ episodes: (exactStatus ? entry?.airingStatus?.episodes : null) ?? exactSeason?.episodes ?? null,
+ identityExact: !!(exactStatus || exactSeason),
 };
 }
 async function plannerMedia(shows, seasonEntries) {
-const fields = 'id idMal duration title { romaji english } nextAiringEpisode { airingAt episode } startDate { year month day }';
+const fields = 'id idMal episodes duration title { romaji english } nextAiringEpisode { airingAt episode } startDate { year month day }';
 const published = shows.map(show => plannerPublishedMedia(show, seasonEntries));
-const incomplete = published.flatMap((m, i) => m?.idMal && (m.releaseAt || m.finished) && m.short !== undefined ? [] : [i]);
+const incomplete = published.flatMap((m, i) => m?.idMal && (m.releaseAt || m.finished) && m.short !== undefined && Number.isInteger(m.episodes) && m.episodes > 0 ? [] : [i]);
 if (!incomplete.length) return published;
 const live = new Map();
 const jobs = [];
@@ -304,7 +339,17 @@ jobs.push(queryAniList(`query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $
   for (const i of incomplete) if (matches.has(published[i]?.id)) live.set(i, matches.get(published[i].id));
  }));
 }
-const missing = incomplete.filter(i => !published[i]?.id);
+// The seasonal catalog already knows the MAL ID for many upcoming shows.
+const malIds = [...new Set(incomplete.filter(i => !published[i]?.id).map(i => published[i]?.idMal).filter(Boolean))];
+for (let at = 0; at < malIds.length; at += 50) {
+ const batch = malIds.slice(at, at + 50);
+ jobs.push(queryAniList(`query ($ids: [Int]) { Page(perPage: 50) { media(idMal_in: $ids, type: ANIME) { ${fields} } } }`, {ids:batch})
+  .then(data => {
+   const matches = new Map((data?.Page?.media || []).map(media => [media.idMal, media]));
+   for (const i of incomplete) if (!published[i]?.id && matches.has(published[i]?.idMal)) live.set(i, matches.get(published[i].idMal));
+  }));
+}
+const missing = incomplete.filter(i => !published[i]?.id && !published[i]?.idMal);
 for (let at = 0; at < missing.length; at += 15) {
 const batch = missing.slice(at, at + 15);
 const query = `query (${batch.map(i => `$t${i}: String`).join(', ')}) {${batch.map(i =>
@@ -320,7 +365,9 @@ return published.map((saved, i) => {
  if (!media) return saved;
  const next = media.nextAiringEpisode;
  return {
-  ...saved, ...media, confirmed: true, idMal: media.idMal || saved?.idMal,
+  ...saved, ...media, confirmed: true, idMal: media.idMal || saved?.idMal, episodes: ((saved?.identityExact && (saved.id === media.id || (saved.idMal && saved.idMal === media.idMal))) ||
+   titleScore([shows[i].romaji, shows[i].english], [media.title?.romaji, media.title?.english]) === 2
+   ? media.episodes : null) ?? saved?.episodes ?? null,
   releaseAt: saved?.releaseAt || (!saved?.finished && next
    ? next.airingAt + (streamsDe?.release?.[media.id]?.offset || 0) : 0),
  };
@@ -425,7 +472,7 @@ try { planOpen = JSON.parse(localStorage.getItem('planOpen')) || planOpen; } cat
 const group = (id, title, count, body) => `<details class="plan-group" data-group="${id}"${planOpen[id] ? ' open' : ''}>
     <summary><span>${title}</span>${count ? `<span class="plan-count">${count}</span>` : ''}</summary><div class="plan-group-body">${body}</div></details>`;
 function planWeekChoice(data) {
-const full = data.allShows || data.shows, weeks = startWeeks({ shows: full });
+const full = data.allShows || data.shows, weeks = startWeeks({ shows: full, specials: data.allSpecials || data.specials });
 if (!weeks.length) return '';
 const label = w => `Woche ab ${germanDate(new Date(w.week + 'T00:00'))} (${w.count} Serien)`;
 return `<label class="plan-week">Plan für <select id="planWeek" class="pill"><option value="">alle Serien (${full.length})</option>${weeks.map(w => `<option value="${w.week}"${w.week === planWeek ? ' selected' : ''}>${esc(label(w))}</option>`).join('')}</select></label>`;
@@ -444,7 +491,7 @@ const grid = [EVERYONE, ...data.people].map(p => `
       <input class="avail-start avail-until" data-person="${esc(p)}" value="${esc(planUntil[p] || '')}" placeholder="–" inputmode="numeric" maxlength="5"
         aria-label="${p === EVERYONE ? 'Alle' : esc(p)}: letzte Folge vorbei bis" title="${p === EVERYONE ? 'Alle' : esc(p)}: letzte Folge vorbei bis (leer = egal)">`).join('');
 const offDays = Object.values(planUnavailable).reduce((n, days) => n + days.length, 0);
-const ruleCount = (planMoves !== 'rarely' ? 1 : 0) + Object.keys(planBreaks).length;
+const ruleCount = (planMoves !== 'rarely' ? 1 : 0) + (planMaxDelayDays !== 3 ? 1 : 0) + Object.keys(planBreaks).length;
 return `<div class="plan-setup-head">
       <label for="planTab">Guckplan</label>
       <select id="planTab" class="pill" aria-label="Guckplan">${tabOptions}</select>
@@ -475,6 +522,9 @@ return `<div class="plan-setup-head">
       <div class="plan-rule"><span>Serien auf einen anderen Tag als den Release legen</span>
       <div class="segmented plan-moves" role="group" aria-label="Andere Tage">${[['ok', 'Wenn es hilft'], ['rarely', 'Selten'], ['never', 'Nie']].map(([v, label]) =>
 `<button data-moves="${v}" aria-pressed="${planMoves === v}">${label}</button>`).join('')}</div></div>
+      <label class="plan-rule"><span>Maximale Verschiebung nach Release</span>
+      <select id="planMaxDelayDays" class="pill" aria-label="Maximale Verschiebung nach Release"${planMoves === 'never' ? ' disabled' : ''}>
+      ${Array.from({length:7},(_,d)=>`<option value="${d}"${d === (planMoves === 'never' ? 0 : planMaxDelayDays) ? ' selected' : ''}>${d} ${d === 1 ? 'Tag' : 'Tage'}</option>`).join('')}</select></label>
       <div class="plan-rule"><span>Pausen: Name antippen. ★ = möglichst keine Pausen, ☕ = Pausen gehen zuerst an sie</span>
       <div class="plan-break-prefs">${data.people.map(p => breakChip(p)).join('')}</div></div>`)}
     <div class="plan-test-toggle"><button id="planTestToggle" class="pill" aria-pressed="${planTest}" title="Mit ausgedachten Stimmen planen: nichts geht ins Sheet">Testmodus</button>${planTest ? '<span>Ausgedachte Stimmen</span>' : ''}</div>
@@ -549,7 +599,7 @@ const offDays = Object.values(planUnavailable).reduce((n, days) => n + days.leng
 count('avail', offDays ? `${offDays}× nicht da` : '');
 count('busy', planBusy.filter(e => e.note !== 'Abwesend (wiederkehrend)').length);
 count('fixed', planFixed.length);
-count('rules', (planMoves !== 'rarely' ? 1 : 0) + Object.keys(planBreaks).length);
+count('rules', (planMoves !== 'rarely' ? 1 : 0) + (planMaxDelayDays !== 3 ? 1 : 0) + Object.keys(planBreaks).length);
 };
 const changed = () => { saveSettings(); recount(); };
 $('planStandard').onchange = () => {
@@ -605,8 +655,15 @@ notice('Termine aus Seasonpläne übernommen');
 for (const b of document.querySelectorAll('[data-moves]'))
 b.onclick = () => {
 planMoves = b.dataset.moves;
+$('planMaxDelayDays').disabled = planMoves === 'never';
+$('planMaxDelayDays').value = String(planMoves === 'never' ? 0 : planMaxDelayDays);
 for (const o of document.querySelectorAll('[data-moves]')) o.setAttribute('aria-pressed', o === b);
 changed();
+};
+$('planMaxDelayDays').onchange = e => {
+ const value = Number(e.target.value);
+ if (Number.isInteger(value) && value >= 0 && value <= 6) planMaxDelayDays = value;
+ changed();
 };
 const NEXT_PREF = { normal: 'protect', protect: 'fine', fine: 'normal' };
 for (const b of document.querySelectorAll('[data-break-person]'))
@@ -839,6 +896,7 @@ const anchorId = keepDay === null ? null : 'planDay' + keepDay;
 const anchorTop = anchorId && $(anchorId)?.getBoundingClientRect().top;
 const ctx = planContext(data);
 const { shows, times } = ctx;
+plan = plan.map(day => day.map(slot => mainFirst(slot, shows)));
 const result = planCost(plan, ctx, true);
 const variants = loadVariants()[data.tab.gid] || [];
 const base = variants.find(v => v.id === compareWith) || null;
@@ -921,11 +979,12 @@ const showInfo = (i, d, mark) => {
 const s = shows[i];
 const notes = [];
 if (s.release) {
-notes.push(`Release ${PLAN_DAYS_SHORT[s.release.day]} ${clock(s.release.min)}`);
+notes.push(`Release ${PLAN_DAYS_SHORT[s.release.day]}${s.release.dateOnly ? '' : ' ' + clock(s.release.min)}`);
 const delay = d < 0 ? 0 : (d - s.release.day + 7) % 7;
 if (delay) notes.push(`<span class="plan-moved">+${delay} ${delay === 1 ? 'Tag' : 'Tage'}</span>`);
 } else notes.push(s.releaseKnown ? 'kein wöchentlicher Release' : 'Release-Zeit offen');
 if (s.short) notes.push('kurz');
+if (s.episodes) notes.push(s.episodes === 1 ? 'Special · 1 Folge' : s.episodes + ' Folgen');
 if (s.start && s.start > Date.now()) notes.push(`startet ${germanDate(new Date(s.start))}`);
 if (ctx.fixed[i]?.dayOnly) notes.push('nur Tag');
 else if (ctx.fixed[i]) notes.push('festgelegt');
@@ -1034,10 +1093,15 @@ const dayLinks = PLAN_DAYS.map((day,d) => !visibleDays[d] ? ''
  : `<button type="button" class="pill" data-plan-jump="${d}" aria-label="${day}">${PLAN_DAYS_SHORT[d]}</button>`).join('');
 const dayNavigation = dayLinks ? `<nav class="plan-day-nav" aria-label="Zu einem Wochentag springen">${dayLinks}</nav>` : '';
 const count = planView === 'now' ? was.size + now.unplaced.length : will.size;
-const overview = `<div class="plan-overview"><h2 id="planResultTitle" tabindex="-1">Wochenplan</h2><span>${count} ${count === 1 ? 'Serie' : 'Serien'}</span></div>`;
+const overview = `<div class="plan-overview"><h2 id="planResultTitle" tabindex="-1">Wochenplan</h2><span>${count} ${count === 1 ? 'Serie' : 'Serien'}${data.soloRows?.size ? ' · ' + data.soloRows.size + ' einzeln' : ''}</span></div>`;
+const specials = data.specials?.length ? `<details class="plan-changes" open><summary>Specials · nur in der Release-Woche <span class="plan-count">${data.specials.length}</span></summary><ul>${data.specials.map(s => {
+ const date = s.releaseAt ? new Date(s.releaseAt * 1000).toLocaleString('de-DE', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'})
+  : s.start ? new Date(s.start).toLocaleDateString('de-DE', {timeZone:'Europe/Berlin'}) : 'Termin offen';
+ return `<li><b>${esc(s.title)}</b> <span class="ep">1 Folge · ${esc(date)}</span> ${chips(s.people)}</li>`;
+ }).join('')}</ul></details>` : '';
 const tableMode = planView === 'table', tableScroll = document.querySelector('.plan-table-wrap')?.scrollTop;
 document.querySelector('main.planner')?.classList.toggle('plan-table-mode', tableMode);
-$('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + (tableMode ? '' : dayNavigation) + '</div>' + backupNote(data) + problems +
+$('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + (tableMode ? '' : dayNavigation) + '</div>' + backupNote(data) + specials + problems +
  (tableMode ? planTableShell(data) : breaks + calendarInfo + changeList + '</div></details>' + days + unplaced);
 if (tableMode) { drawPlanTable(data, plan, ctx, { was, changedSet, when }); if (tableScroll) document.querySelector('.plan-table-wrap').scrollTop = tableScroll; }
 if (onlyChanges && !days && !unplaced)
@@ -1142,9 +1206,13 @@ if ($('planUndo')) $('planUndo').onclick = () => {
 };
 planDrag = { data, plan };
 tapped = null; document.body.classList.remove('plan-dragging', 'plan-tapping');
-$('planSuggestSlots').onclick = () => openPlanSlotSuggestions(data, plan, ctx, result);
+const suggestWithCurrentRules = (index = null, opener = $('planSuggestSlots')) => {
+ const latest=planContext(data);
+ openPlanSlotSuggestions(data,plan,latest,planCost(plan,latest,true),index,opener);
+};
+$('planSuggestSlots').onclick = () => suggestWithCurrentRules();
 for (const button of $('planOut').querySelectorAll('[data-plan-fix]'))
- button.onclick = () => openPlanSlotSuggestions(data, plan, ctx, result, Number(button.dataset.planFix), button);
+ button.onclick = () => suggestWithCurrentRules(Number(button.dataset.planFix),button);
 const menu = $('planExportMenu'), toggle = open => { menu.hidden = !open; $('planExport').setAttribute('aria-expanded', open); };
 $('planExport').onclick = () => toggle(menu.hidden);
 menu.onclick = () => toggle(false);
@@ -1304,17 +1372,30 @@ function drawPlanTable(data, plan, ctx, changes = null) {
  };
 }
 // without dragging: pick a day, then a gap (own slot) or a show (side by side); clashes can't be picked
+function allowedPlannerMove(data,i,day) {
+ const ctx=planContext(data);
+ if(releaseDayAllowed(data.shows[i],day,ctx))return true;
+ notice(data.shows[i].episodes===1 && day<data.shows[i].release.day ? 'Special erst ab Release-Tag verfügbar.' : `Nicht möglich: maximal ${maxReleaseDelay(ctx)} Tage nach dem Release.`);
+ return false;
+}
 function openTableMove(data, plan, ctx, i, opener) {
  const dialog = $('planTableMove'), daySel = $('planTableMoveDay'), options = $('planTableMoveOptions');
  const from = plannerPositions(plan, ctx.times).get(i);
  $('planTableMoveTitle').textContent = `„${data.shows[i].title}“ verschieben`;
- daySel.replaceChildren(...PLAN_DAYS.map((d, n) => new Option(d, String(n))));
+ daySel.replaceChildren(...PLAN_DAYS.map((d,n)=>{
+  const option=new Option(d,String(n));
+  option.disabled=!releaseDayAllowed(data.shows[i],n,planContext(data));
+  return option;
+ }));
+
  daySel.value = String(from?.d ?? 0);
+ if(daySel.selectedOptions[0]?.disabled)daySel.value=Array.from(daySel.options).find(o=>!o.disabled)?.value??'';
  let moved = false;
  dialog.onclose = () => { if (!moved) opener?.focus({ preventScroll: true }); };
  const draw = () => {
   const d = Number(daySel.value), slots = plan[d];
   const apply = run => {
+   if(!allowedPlannerMove(data,i,d))return;
    const next = run();
    if (!next || next.error) { if (next?.error) notice(next.error); return; }
    moved = true; dialog.close();
@@ -1426,6 +1507,7 @@ function plannerSlotSuggestions(plan, ctx, index, baseline = planCost(plan,ctx,t
  const show=ctx.shows[index], before=plannerPositions(plan,ctx.times), current=before.get(index);
  const candidates=[], seen=new Set([JSON.stringify(plan)]);
  for(let day=0;day<7;day++){
+  if(!releaseDayAllowed(show,day,ctx))continue;
   const slots=plan[day];
   const targets=slots.filter(slot=>slot.length<MAX_SIDE_BY_SIDE).map(slot=>slot.find(other=>other!==index)).filter(other=>other!==undefined);
   const available=Math.min(ctx.times[day].length+1,slots.length+5);
@@ -1450,14 +1532,9 @@ function plannerSlotSuggestions(plan, ctx, index, baseline = planCost(plan,ctx,t
    if(breaksPin)continue;
    const releaseDay=show.release?.day;
    const wait=releaseDay==null ? day*1440+slot.at : (day-releaseDay+7)%7*1440+slot.at-show.release.min;
-   if(wait<0)continue;
+   if(wait<0 || (show.episodes===1 && show.release && day<show.release.day))continue;
    const result=planCost(next,ctx,true);
-   const prior=baseline.problems.slice();
-   const warnings=result.problems.filter(problem=>{
-    const match=prior.indexOf(problem);
-    if(match<0)return true;
-    prior.splice(match,1);return false;
-   });
+   const warnings=result.problems;
    const span=ctx.times[day][next[day].length-1]+SLOT_LENGTH-ctx.times[day][0];
    candidates.push({plan:next,slot,after,result,warnings,wait,span,parallel:next[day][slot.k].length>1});
   }
@@ -1481,35 +1558,67 @@ function openPlanSlotSuggestions(data, plan, ctx, baseline, selected = null, ope
  const review=$('planSlotReview'), apply=$('planSlotApply');
  const before=plannerPositions(plan,ctx.times);
  let applied = false;
- dialog.onclose = () => { if (!applied) opener?.focus({preventScroll:true}); };
+ dialog.onclose = () => { ++searchVersion; if (!applied) opener?.focus({preventScroll:true}); };
  const label=slot=>slot ? PLAN_DAYS_SHORT[slot.d]+' '+clock(slot.at) : 'ohne Slot';
+ let searchVersion=0;
  const draw=()=>{
+  const version=++searchVersion;
   options.replaceChildren();review.replaceChildren();apply.disabled=true;apply.onclick=null;
   const index=Number(picker.value), suggestions=plannerSlotSuggestions(plan,ctx,index,baseline);
-  if(!suggestions.length){review.textContent='Keine andere passende Zeit für diese Serie gefunden.';return;}
-  for(const suggestion of suggestions){
+  const appendSuggestion=suggestion=>{
    const button=document.createElement('button');button.type='button';button.className='pill';
    button.setAttribute('aria-pressed','false');
    const time=document.createElement('b'), hint=document.createElement('small');
    time.textContent=label(suggestion.slot)+(suggestion.parallel?' · parallel':'');
-   hint.textContent=suggestion.label+(suggestion.warnings.length?' · '+suggestion.warnings.length+' Konflikte':'');
+   const count=suggestion.warnings.length;
+   hint.textContent=suggestion.label+(count?' · '+count+(count===1?' Konflikt':' Konflikte'):' · Konfliktfrei');
    button.append(time,hint);options.append(button);
    button.onclick=()=>{
-    for(const choice of options.children)choice.setAttribute('aria-pressed',String(choice===button));
+    for(const choice of options.querySelectorAll('button[aria-pressed]'))choice.setAttribute('aria-pressed',String(choice===button));
     const changes=[index,...[...suggestion.after.keys()].filter(key=>key!==index&&label(before.get(key))!==label(suggestion.after.get(key)))];
     review.innerHTML='<ul>'+changes.map(key=>'<li><b>'+esc(ctx.shows[key].title)+'</b> · '+esc(label(before.get(key))+' → '+label(suggestion.after.get(key)))+'</li>').join('')+'</ul>'+
-     (suggestion.warnings.length?'<ul class="warning">'+suggestion.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'');
+     (count?'<ul class="warning">'+suggestion.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'');
     apply.disabled=false;
     apply.onclick=()=>{
      if(planDrag?.plan!==plan||!dialog.open)return;
      applied = true;
+     ++searchVersion;
      dialog.close();
      if(planView==='now')planView='suggestion';
      commitPlannerEdit(data,plan,suggestion.plan);
      (document.querySelector(`#planOut [data-show="${index}"]`) || $('planSuggestSlots'))?.focus();
     };
    };
-  }
+  };
+  if(!suggestions.length)review.textContent='Keine andere Zeit durch Verschieben einer einzelnen Serie gefunden.';
+  for(const suggestion of suggestions)appendSuggestion(suggestion);
+  if(suggestions.some(s=>!s.warnings.length))return;
+  // A single move might not be enough. Reuse the full optimizer with all existing rules.
+  const search=document.createElement('button');search.type='button';search.className='pill';
+  search.textContent='Konfliktfreien Gesamtplan suchen';
+  options.append(search);
+  search.onclick=async()=>{
+   search.disabled=true;
+   const active=()=>dialog.open&&searchVersion===version;
+   try {
+    const next=await findPlan(ctx,f=>{if(active())search.textContent='Gesamtplan wird gesucht · '+Math.round(f*100)+' %';},active);
+    if(!active()||!next)return;
+    const result=planCost(next,ctx,true),after=plannerPositions(next,ctx.times),slot=after.get(index);
+    if(slot && !result.problems.length && !ctx.fixed.some((pin,i)=>pin&&!pin.dayOnly&&after.get(i)&&(pin.day!==null&&after.get(i).d!==pin.day||pin.slot!==null&&after.get(i).k!==pin.slot))){
+     search.remove();
+     appendSuggestion({plan:next,slot,after,result,warnings:[],parallel:next[slot.d][slot.k].length>1,label:'Gesamtplan neu angeordnet'});
+     options.prepend(options.lastElementChild);
+    }else{
+     search.textContent='Erneut nach konfliktfreiem Plan suchen';
+     search.disabled=false;
+     if(!options.querySelector('[aria-pressed=true]'))review.textContent='Kein vollständig konfliktfreier Plan gefunden. Prüfe feste Slots, Release-Tage und Verfügbarkeiten.';
+    }
+   }catch{
+    if(!active())return;
+    search.textContent='Gesamtplan erneut suchen';search.disabled=false;
+    if(!options.querySelector('[aria-pressed=true]'))review.textContent='Die Suche konnte nicht abgeschlossen werden.';
+   }
+  };
  };
  picker.replaceChildren(...ctx.active.slice().sort((a,b)=>ctx.shows[a].title.localeCompare(ctx.shows[b].title,'de')).map(i=>new Option(ctx.shows[i].title,String(i))));
  if (selected !== null && ctx.active.includes(selected)) picker.value = String(selected);
@@ -1556,6 +1665,7 @@ function applyMove(i, target) {
 const { data, plan } = planDrag;
 const pair = target.dataset.show !== undefined;
 const d = Number(pair ? target.closest('.plan-row').dataset.day : target.dataset.day);
+if(!allowedPlannerMove(data,i,d))return;
 const next = movedPlan(plan, data.shows, i, d, Number(target.dataset.at), pair ? Number(target.dataset.show) : undefined);
 if (!next) return;
 if (next.error) { notice(next.error); return; }
@@ -1571,6 +1681,7 @@ if (e.target.closest?.('#planTable')) {
  dragged = null;
  if (t.both?.length) { notice(`${t.both.join(', ')} ${t.both.length === 1 ? 'guckt' : 'gucken'} beide: nicht parallel möglich`); return; }
  const { data, plan } = planDrag;
+ if(!allowedPlannerMove(data,i,t.d))return;
  const next = movedPlan(plan, data.shows, i, t.d, t.at ?? 0, t.pairWith);
  if (!next || next.error) { if (next?.error) notice(next.error); return; }
  commitPlannerEdit(data, plan, next, null);
@@ -1667,7 +1778,7 @@ const { dayOnly } = planContext(data);
 plan.forEach((slots, d) => {
 slots.forEach((slot, k) => {
 if (!slot.length) return;
-const [main, ...others] = slot.map(i => shows[i]).sort((a, b) => b.people.length - a.people.length);
+const [main, ...others] = mainFirst(slot, shows).map(i => shows[i]);
 const when = { tag: SHEET_DAYS[d], time: clock(planSlotTime(times[d], k)), slot: k + 1 };
 const votes = ownVotes(main);
 for (const o of others) for (const p of o.people) votes[p] = o.row.english || o.row.romaji;
@@ -1681,7 +1792,10 @@ placed.add(shows[i].row);
 }
 });
 for (const r of sheet.shows)
-if (!placed.has(r)) rows.push({ s: { row: r, mal: '' }, tag: r.tag, time: r.time, slot: '', votes: { ...r.votes }, hidden: r.hidden });
+if (!placed.has(r)) {
+  const outsideWeekly = data.soloRows?.has(r) || data.specials?.some(s => s.row === r);
+  rows.push({ s: { row: r, mal: '' }, tag: outsideWeekly ? '' : r.tag, time: outsideWeekly ? '' : r.time, slot: '', votes: { ...r.votes }, hidden: !!outsideWeekly || r.hidden });
+ }
 const title = data.tab.list ? `Guckplan ${data.tab.name}` : data.tab.name;
 return { title, columns, people, rows };
 }

@@ -1,0 +1,83 @@
+name: Refresh public continuation reports
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sugoi-reports.yml
+      - tools/public_sequel_reports.py
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/sugoi-reports.yml
+      - tools/public_sequel_reports.py
+      - tests/public_sequel_reports_test.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-continuation-reports-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test the feed parsers and registry merge (offline)
+        run: python3 -m unittest discover -s tests -p 'public_sequel_reports_test.py'
+
+      - name: Verify both public feeds without writing data
+        if: github.event_name == 'pull_request'
+        run: python3 tools/public_sequel_reports.py --dry-run
+
+  refresh:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+      - name: Read public RSS and Bluesky feeds
+        id: collect
+        continue-on-error: true
+        run: python3 tools/public_sequel_reports.py
+      - name: Save only the reports
+        id: save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- sequel-reports.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Refresh sourced continuation reports"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((attempt * 5))
+          done
+          exit 1
+      # GITHUB_TOKEN pushes alone do not trigger branch-based GitHub Pages builds.
+      - name: Request Pages publication
+        if: steps.save.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+      - name: Report partial source failure
+        if: steps.collect.outcome == 'failure'
+        run: |
+          echo "::error::At least one feed failed; any successfully imported reports have been retained."
+          exit 1

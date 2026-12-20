@@ -620,31 +620,42 @@ const statusMedia = (id, status) => ({
   coverImage: { medium: coverFor(id) },
   externalLinks: []
 });
-// A show weeks behind Japan still has episodes after the Japanese finale, which AniList has no dates for (its
-// numbers there are past the episode count): LiveChart's dates stand in, as Japanese times like AniList's.
-function lagTail(start) {
-  const end = +start + 7 * 86400000,
-    items = [];
+// Observed regional dates are authoritative for a delayed service, including
+// the episodes still pending after the Japanese finale. Their numbers are
+// already normalized by the refresh; subtract the lag only when rendering.
+function regionalAirings() {
+  const items = [];
   for (const [id, r] of Object.entries(streamsDe?.release || {})) {
     const status = streamsDe.status?.[id],
-      total = status?.airingStatus?.episodes,
-      seen = new Set();
-    if (!r.lag || !total || !status.titles?.length) continue;
-    for (const a of [...(status.airings || []), ...(status.next ? [status.next] : [])]) {
-      const at = a.at - (r.offset || 0);
+      total = status?.airingStatus?.episodes;
+    if (!r.lag || !status?.titles?.length) continue;
+    const seen = new Map([...(status.airings || []), ...(status.next ? [status.next] : [])].map(a => [a.episode, a]));
+    for (const a of seen.values()) {
       if (
-        a.episode <= total ||
-        a.episode > total + r.lag ||
-        seen.has(a.episode) ||
-        at * 1000 < start ||
-        at * 1000 >= end
+        !Number.isSafeInteger(a.episode) ||
+        a.episode <= r.lag ||
+        (total && a.episode > total + r.lag) ||
+        !Number.isFinite(a.at)
       )
         continue;
-      seen.add(a.episode);
-      items.push({ airingAt: at, episode: a.episode, media: statusMedia(id, status) });
+      items.push({ airingAt: a.at - (r.offset || 0), episode: a.episode, media: statusMedia(id, status) });
     }
   }
   return items;
+}
+function lagTail(start, observed = regionalAirings()) {
+  const end = +start + 7 * 86400000;
+  return observed.filter(a => a.airingAt * 1000 >= start && a.airingAt * 1000 < end);
+}
+function preferRegionalAirings(items, start) {
+  const observed = regionalAirings();
+  const key = a => a.media.id + ':' + a.episode;
+  const exact = new Set(observed.map(key));
+  const media = new Map(items.map(a => [key(a), a.media]));
+  return [
+    ...items.filter(a => !exact.has(key(a))),
+    ...lagTail(start, observed).map(a => ({ ...a, media: media.get(key(a)) || a.media }))
+  ];
 }
 async function liveChartWeek(start) {
   await streamsReady;
@@ -724,8 +735,13 @@ function planIds(start) {
   if (!tabs.length) {
     if (start < Date.now() - 28 * 86400000) return null;
   } else {
-    const covered = activeTabs(tabs, new Date());
-    if (!activeTabs(tabs, start).every(t => covered.includes(t))) return null;
+    // A newly discovered tab may not have been read by the last streams build yet.
+    const covered = Array.isArray(streamsDe.planTabGids)
+      ? streamsDe.planTabGids.map(String)
+      : tabs.length === 1
+        ? [String(tabs[0].gid)]
+        : [];
+    if (!activeTabs(tabs, start).every(t => covered.includes(String(t.gid)))) return null;
   }
   const ids = new Set(
     Object.keys(streamsDe.status)
@@ -957,9 +973,12 @@ const finishedBy = (facts, end) =>
 // A show that has stopped airing, also before AniList says FINISHED (that takes a few days): its last episode
 // (AniList's episode count) aired before the week, or nothing more is announced anywhere and its latest
 // episode was before the week (end of a cour, no date for more). Such a show is left out quietly, no warning.
-function endedBefore(facts, status, weekStart, next) {
+function endedBefore(facts, status, weekStart, next, lag = 0) {
   const aired = Math.max(0, ...(status?.airings || []).filter(a => a.at * 1000 < weekStart).map(a => a.episode));
-  if (facts?.episodes > 0 && aired >= facts.episodes) return true;
+  if (facts?.episodes > 0 && aired >= facts.episodes + lag) return true;
+  // Japan being finished (or not announcing more dates) says nothing about
+  // the remainder of an independently delayed regional release.
+  if (lag > 0) return false;
   const later = [...(status?.airings || []), ...(status?.next ? [status.next] : []), ...(next ? [next] : [])].some(
     a => a.at * 1000 >= weekStart
   );
@@ -1061,23 +1080,44 @@ async function lookUpNext() {
 // Fortsetzung angekündigt: for a show whose finale is in the shown week, whether AniList already knows a
 // sequel (TV, film, ONA) that hasn't finished yet. Looked up only for those shows, kept for three days.
 const sequelOf = new Map(),
-  pendingSequels = new Set();
+  pendingSequels = new Set(),
+  checkingSequels = new Set();
 const SEQUEL_KEEP_MS = 3 * 86400000;
+const NO_SEQUEL_KEEP_MS = 15 * 60000;
+// Sourced reports from sequel-reports.json are kept distinct from confirmed AniList relations.
+let reportedSequels = {};
+let sequelReportsRequest;
+function loadSequelReports() {
+  return (sequelReportsRequest ??= fetch('sequel-reports.json', { cache: 'no-cache' })
+    .then(r => (r.ok ? r.json() : {}))
+    .then(data => {
+      reportedSequels = data?.reports || {};
+    })
+    .catch(() => {}));
+}
+function reportedSequelTag(id) {
+  if (!sequelReportsRequest) loadSequelReports().then(() => safeLoad(true));
+  const report = reportedSequels[id];
+  return report
+    ? ` <a class="ep-tag sequel-tag" href="${safeUrl(report.url)}" target="_blank" rel="noopener" title="${esc(report.title)}">Fortsetzung gemeldet</a>`
+    : '';
+}
 function sequelTag(m, episodes) {
-  if (!(m?.episodes > 1) || Math.max(...episodes) !== m.episodes) return '';
-  if (!sequelOf.has(m.id)) {
-    let saved = null;
+  if (!isFinale(m, episodes)) return '';
+  let saved = sequelOf.get(m.id);
+  if (!saved) {
     try {
       saved = JSON.parse(localStorage.getItem('sequel:' + m.id));
     } catch {}
-    if (saved && Date.now() - saved.time < SEQUEL_KEEP_MS) sequelOf.set(m.id, saved.sequel);
-    else {
-      pendingSequels.add(m.id);
-      return '';
-    }
   }
-  const s = sequelOf.get(m.id);
-  if (!s) return '';
+  if (saved && Date.now() - saved.time < (saved.sequel ? SEQUEL_KEEP_MS : NO_SEQUEL_KEEP_MS)) {
+    sequelOf.set(m.id, saved);
+  } else {
+    if (!checkingSequels.has(m.id)) pendingSequels.add(m.id);
+    return reportedSequelTag(m.id);
+  }
+  const s = saved.sequel;
+  if (!s) return reportedSequelTag(m.id);
   const when = s.start?.year
     ? s.start.month
       ? new Date(s.start.year, s.start.month - 1).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
@@ -1088,6 +1128,7 @@ function sequelTag(m, episodes) {
 async function lookUpSequels() {
   const ids = [...pendingSequels];
   pendingSequels.clear();
+  ids.forEach(id => checkingSequels.add(id));
   let media = [];
   try {
     for (let i = 0; i < ids.length; i += 25)
@@ -1103,10 +1144,15 @@ async function lookUpSequels() {
         ).Page.media
       );
   } catch {
-    for (const id of ids) sequelOf.set(id, null);
+    // Don't persist failed network requests as "no sequel"; retry after a short cooldown.
+    for (const id of ids) {
+      sequelOf.set(id, { time: Date.now() - NO_SEQUEL_KEEP_MS + 60000, sequel: null });
+      checkingSequels.delete(id);
+    }
     return;
   }
   for (const id of ids) {
+    checkingSequels.delete(id);
     const edges = media.find(m => String(m.id) === String(id))?.relations?.edges || [];
     const next = edges
       .map(e =>
@@ -1126,8 +1172,9 @@ async function lookUpSequels() {
           start: next.startDate
         }
       : null;
-    sequelOf.set(id, sequel);
-    stash.set('sequel:' + id, JSON.stringify({ time: Date.now(), sequel }));
+    const saved = { time: Date.now(), sequel };
+    sequelOf.set(id, saved);
+    stash.set('sequel:' + id, JSON.stringify(saved));
   }
 }
 const rewatchMedia = new Map();
@@ -1276,7 +1323,7 @@ const ALTERNATIVE_LOOK = [
 ];
 function alternativeButton(l) {
   const [, icon, color] = ALTERNATIVE_LOOK.find(([match]) => match.test(l.label));
-  return `<a class="cr none" data-css="${serviceStyle(color)}" href="${safeUrl(l.url)}" target="_blank" rel="noopener" title="Alternative Quelle${l.label.endsWith('Suche') ? ': keine genaue Serienseite gefunden' : ''}">${icon ? `<img class="site-icon" src="services/${icon}" alt="" width="18" height="18">html` : ''}${l.label}</a>`;
+  return `<a class="cr none" data-css="${serviceStyle(color)}" href="${safeUrl(l.url)}" target="_blank" rel="noopener" title="Alternative Quelle${l.label.endsWith('Suche') ? ': keine genaue Serienseite gefunden' : ''}">${icon ? `<img class="site-icon" src="services/${icon}" alt="" width="18" height="18">` : ''}${l.label}</a>`;
 }
 const TEXT_LIFT = {
   '#e50914': '30%',
@@ -1371,17 +1418,29 @@ function searchOutsideSelection() {
   );
   return [...new Set(people.filter(person => !selected.includes(person)))];
 }
+// Pause folds are per day and survive re-rendering during this visit. Searching temporarily opens them.
+const collapsedPauseDays = new Set();
+$('list').addEventListener(
+  'toggle',
+  e => {
+    const fold = e.target;
+    if (!fold.matches?.('details.paused-section') || fold.dataset.searchOpened || !fold.isConnected) return;
+    if (fold.open) collapsedPauseDays.delete(fold.dataset.pauseDay);
+    else collapsedPauseDays.add(fold.dataset.pauseDay);
+  },
+  true
+);
 function applySearch() {
   const q = norm($('search').value);
   const items = [...document.querySelectorAll('#list [data-search]')];
   for (const el of items) el.classList.toggle('hidden-by-search', !!q && !matchesSearch(el.dataset.search));
   for (const day of document.querySelectorAll('#list .day'))
     day.classList.toggle('hidden-by-search', !!q && !day.querySelector('[data-search]:not(.hidden-by-search)'));
-  for (const box of document.querySelectorAll('#list .shared:not([data-search])'))
+  for (const box of document.querySelectorAll('#list .shared:not([data-search]), #list .paused-section'))
     box.classList.toggle('hidden-by-search', !!q && !box.querySelector('[data-search]:not(.hidden-by-search)'));
   if (q)
     for (const fold of document.querySelectorAll(
-      '#list details.not-listed:not([open]), #list details.catchup-overflow:not([open]), #list details.catchup-season:not([open])'
+      '#list details.not-listed:not([open]), #list details.catchup-overflow:not([open]), #list details.catchup-season:not([open]), #list details.paused-section:not([open])'
     ))
       if (fold.querySelector('[data-search]:not(.hidden-by-search)')) {
         fold.open = true;
@@ -1892,8 +1951,8 @@ function delayClock(date, clock) {
   at.setHours(hm[0] + (hm[0] < NIGHT_UNTIL ? 24 : 0), hm[1], 0, 0);
   return at.getTime();
 }
-// "Pause überspringen" per day, only used when an actual (non-manual) pause exists. Saved for everyone in moves.json
-// as { show: '@pauses', week, day } (off: a recap or break keeps its slot), switched by those who can edit the plan.
+// "Zeiten beibehalten" per day. Saved for everyone in moves.json as { show: '@pauses', week, day }.
+// With the setting on, neither automatic pauses nor manually skipped shows free their slots.
 const PAUSES_KEPT = '@pauses';
 function pauseShiftEnabled(date) {
   return !moves.some(m => m.show === PAUSES_KEPT && m.day === date);
@@ -1913,16 +1972,20 @@ function applyDelays(day, timeline = day) {
     slots.set(planned(r), [...(slots.get(planned(r)) || []), r]);
   // Automatic breaks may free a slot just like a manually skipped show. A skip with "Zeiten beibehalten" frees
   // nothing: its slot stays empty, but slots freed before it still move it and everything after it up.
-  const autoMovePauses = pauseShiftEnabled(isoDay(day.date));
-  const freed = [...slots]
-    .filter(([, rs]) => rs.every(r => r.pause && !r.slot?.keepTime) && rs.some(r => r.skipped || autoMovePauses))
-    .map(([at]) => at);
+  const shiftTimes = pauseShiftEnabled(isoDay(day.date));
+  const freed = shiftTimes
+    ? [...slots].filter(([, rs]) => rs.every(r => r.pause && !r.slot?.keepTime)).map(([at]) => at)
+    : [];
   // an anchored show (it waits for someone, see decide in render): slots freed before it move neither it nor later shows
   const anchors = [...slots].filter(([, rs]) => rs.some(r => r.anchor)).map(([at]) => at);
   // A double episode ("Doppelt") or an overlong one ("Lang", LiveChart) needs two slots: later shows move back.
   const twoEpisodes = r => (r.slot?.double || r.double) && r.episodes?.length > 1;
   const extraSlots = r => (!r.pause && !r.extra && (twoEpisodes(r) || r.long) ? 1 : 0);
-  const longs = [...slots].map(([at, rs]) => [at, Math.max(0, ...rs.map(extraSlots))]).filter(([, n]) => n);
+  // Fixed days retain their original start times even when a long or double episode is dragged to a new slot.
+  // Explicit delays still apply, but automatic padding (like automatic pause collapse) is disabled.
+  const longs = shiftTimes
+    ? [...slots].map(([at, rs]) => [at, Math.max(0, ...rs.map(extraSlots))]).filter(([, n]) => n)
+    : [];
   for (const r of day.rows) {
     if (r.slot?.alone) continue;
     const shared = timeline.rows.find(other => keyOf(other) === keyOf(r));
@@ -1959,6 +2022,13 @@ const LOADING_HTML =
 var enter = null;
 // whether the overview chip above the week is open (kept across redraws)
 var alertsOpen = false;
+// Informational only: a mismatch is a reason to double-check, not an automatic progress correction.
+function episodeNumberWarning(media) {
+  const count = MAL.episodeMismatch(media);
+  return count
+    ? ` <span class="catchup-tag" title="Unterschiedliche Folgenzahlen in AniList und MyAnimeList – Zuordnung prüfen">Folgenzahl: AniList ${count.anilist} · MAL ${count.mal}</span>`
+    : '';
+}
 function episodeTags(episodes, total, long = false, double = false) {
   const finale = total > 1 && Math.max(...episodes) === total;
   const premiere = total !== 1 && Math.min(...episodes) === 1;
@@ -1986,16 +2056,20 @@ function episodeTags(episodes, total, long = false, double = false) {
       : '';
   return label ? `<span class="ep-tag"${why ? ` title="${why}"` : ''}>${label}</span>` : '';
 }
-// Airing progress, not the signed-in viewer's watch progress. AniList may not
-// provide a final episode count; in that case do not invent a denominator.
+// Confirmed episode counts used only when the schedule providers have not supplied one yet.
+// Secret Saint: TVmaze lists 13 ordered episodes; episode 13 was released on 19 December 2026.
+const confirmedEpisodeCounts = { 187402: 13 };
+// Airing progress, not the signed-in viewer's watch progress. Never invent a denominator.
 function knownEpisodes(m) {
-  const direct = m?.episodes;
-  if (Number.isSafeInteger(direct) && direct > 0) return direct;
   const id = m?.id;
-  if (id == null) return null;
-  const fallback = (airingFacts.get(id) || airingFacts.get(String(id)) || streamsDe?.status?.[id]?.airingStatus)
-    ?.episodes;
-  return Number.isSafeInteger(fallback) && fallback > 0 ? fallback : null;
+  const facts = airingFacts.get(id) || airingFacts.get(String(id));
+  const live = streamsDe?.status?.[id]?.airingStatus?.episodes;
+  const counts = [m?.episodes, facts?.episodes, live, confirmedEpisodeCounts[id]];
+  return counts.find(n => Number.isSafeInteger(n) && n > 0) || null;
+}
+function isFinale(m, episodes) {
+  const total = knownEpisodes(m);
+  return total > 1 && episodes?.length > 0 && Math.max(...episodes) === total;
 }
 function episodeCountHint(episodes, total) {
   const current = Math.max(...episodes);
@@ -2271,7 +2345,7 @@ function render(
     if (value === undefined) known.set(m.id, (value = titleScore([s.romaji, s.english], mediaTitles(m))));
     return value;
   };
-  if (!fallback) items = [...items, ...lagTail(start)];
+  if (!fallback) items = preferRegionalAirings(items, start);
   const best = new Map();
   const showsOf = sheet =>
     sheet ? [...sheet.shows, ...[...chosen.get(sheet).keys()].filter(s => !sheet.shows.includes(s))] : [];
@@ -2356,7 +2430,8 @@ function render(
     const sameBroadcast = r => r.episode === it.episode && (!r.at || Math.abs(r.at - it.airingAt) < 2 * 86400);
     const recap = (status?.recaps || []).find(sameBroadcast);
     const broadcastBreak = (status?.broadcastBreaks || []).find(sameBroadcast);
-    const long = slot.long || (status?.long || []).some(r => (r.finale ? it.episode === m.episodes : sameBroadcast(r)));
+    const total = knownEpisodes(m);
+    const long = slot.long || (status?.long || []).some(r => (r.finale ? episode === total : sameBroadcast(r)));
     if (recap || broadcastBreak) {
       if (!day.rows.some(r => r.show === show))
         day.rows.push({
@@ -2533,11 +2608,17 @@ function render(
       [];
     if (droppedByMe(alId)) continue;
     let upcoming = status?.next;
-    if (finishedBy(airingFacts.get(alId) || status?.airingStatus, weekEnd)) continue;
+    const lag = lagOf(alId);
+    const regionalFacts = { ...(airingFacts.get(alId) || status?.airingStatus), episodes: knownEpisodes({ id: alId }) };
+    if (lag ? endedBefore(regionalFacts, status, +start, upcoming, lag) : finishedBy(regionalFacts, weekEnd)) continue;
     if (fallback) {
       const day = days.find(d => WEEKDAYS.indexOf(norm(slot.tag).slice(0, 2)) === (d.date.getDay() + 6) % 7);
       if (!day) {
         unknown.push({ show, why: 'Kein Guck-Tag im Guckplan eingetragen' });
+        continue;
+      }
+      if (lag && !upcoming) {
+        unknown.push({ show, why: 'Regionaler Folgentermin noch nicht bestätigt' });
         continue;
       }
       const note = (status?.notes || []).find(n => n.at * 1000 >= start.getTime() - 86400000 && n.at * 1000 < weekEnd);
@@ -2566,6 +2647,10 @@ function render(
       found.add(show);
       continue;
     }
+    if (lag && (!upcoming || upcoming.at * 1000 < days[0].date.getTime())) {
+      unknown.push({ show, why: 'Regionaler Folgentermin noch nicht bestätigt' });
+      continue;
+    }
     if (status && (!upcoming || upcoming.at * 1000 < days[0].date.getTime())) {
       // Already over: the episode count and the weekly dates put the last episode before this week (no need to ask AniList)
       const count = (airingFacts.get(alId) || status.airingStatus)?.episodes;
@@ -2587,8 +2672,8 @@ function render(
       }
       upcoming = fresh && { episode: fresh.episode, at: fresh.at + (streamsDe?.release?.[alId]?.offset || 0) };
     }
-    if (status && endedBefore(airingFacts.get(alId) || status.airingStatus, status, days[0].date.getTime(), upcoming))
-      continue;
+    const facts = { ...(airingFacts.get(alId) || status?.airingStatus), episodes: knownEpisodes({ id: alId }) };
+    if (status && endedBefore(facts, status, days[0].date.getTime(), upcoming, lag)) continue;
     if (status && !upcoming) {
       unknown.push({
         show,
@@ -2618,6 +2703,7 @@ function render(
       upcoming = back;
     }
     if (
+      !lag &&
       status &&
       upcoming &&
       weekEnd >= Date.now() &&
@@ -2779,10 +2865,9 @@ function render(
         forOthers = hidden || others.length;
       const fullDate = `${dayName(date)}, ${germanDate(date)}`;
       const heading = `<b>${esc(nearDayName(date) || dayName(date))}</b><span class="day-date">, ${esc(germanDate(date))}</span>`;
-      const hasAutoPause = rows.some(r => !r.slot?.alone && r.pause && !r.skipped && !r.slot?.keepTime);
-      const pauseOn = pauseShiftEnabled(isoDay(date));
-      const pauseShiftButton = hasAutoPause
-        ? `<button type="button" class="pill pause-shift" data-pause-shift="${isoDay(date)}"${canMove() ? '' : ' disabled'} title="${pauseOn ? 'Spätere Serien rücken gerade in den freien Slot vor. Klicken, damit alle ihre geplante Zeit behalten' : 'Alle behalten gerade ihre geplante Zeit. Klicken, damit spätere Serien in den freien Slot vorrücken'}${canMove() ? '' : ' · umstellen kann, wer den Plan bearbeiten darf'}">${pauseOn ? 'Zeiten beibehalten' : 'Pause überspringen'}</button>`
+      const keepTimes = !pauseShiftEnabled(isoDay(date));
+      const pauseShiftButton = editingAll()
+        ? `<button type="button" class="pill pause-shift" data-pause-shift="${isoDay(date)}" aria-pressed="${keepTimes}" title="${keepTimes ? 'Aktiv: Pausen und Skips lassen ihre Slots frei; beim Ziehen bleiben andere Zeiten erhalten' : 'Inaktiv: Pausen und Skips rücken spätere Serien vor; beim Ziehen dürfen Slots weiterrücken'}">Zeiten beibehalten</button>`
         : '';
       const checkSpace = auth ? '<div class="drop-space"></div><div class="watch-space"></div>' : '';
       const backLine = (when, note, news) =>
@@ -2810,6 +2895,7 @@ function render(
         note,
         news,
         watchAt,
+        plannedAt,
         skipped,
         missing,
         maybe,
@@ -2821,11 +2907,11 @@ function render(
         seen
       }) => `
       <div class="row pause${skipped ? ' skipped' : ''}" ${searchKey(show.english, show.romaji)}>
-        <div class="time">Pause</div>
+        <div class="time" title="Ursprüngliche Planzeit">Pause<small>${clockHM.format(new Date(plannedAt ?? watchAt))}</small></div>
         ${coverFor(alId) ? `<img src="${safeUrl(coverFor(alId))}" alt="" loading="lazy">` : '<span class="no-cover"></span>'}
         <div class="info">
           <div class="title">${alId ? `<a href="${safeUrl(`https://anilist.co/anime/${alId}`)}" target="_blank" rel="noopener" title="${esc(show.english || show.romaji)}">${esc(show.english || show.romaji)}</a>` : esc(show.english || show.romaji)}${skipped && missing?.length && awayDay ? `<button type="button" class="ep-tag away-why-tag" data-away-why aria-expanded="false" title="Warum setzt die Serie aus?">Abwesend</button>` : seen ? `<span class="ep-tag" title="Alle, die die Serie schauen, haben diese Folge auf AniList schon abgehakt">Schon gesehen</span>` : skipped || recap ? `<span class="ep-tag">${skipped ? 'Skip' : 'Recap'}</span>` : ''}</div>
-          <div class="ep">${skipped ? `<s>${clockHM.format(new Date(watchAt))}</s> · ${missing?.length ? (missing.every(p => maybe?.includes(p)) ? `${missing.map(esc).join(', ')} spontan da` : `${missing.map(esc).join(', ')} ${missing.length === 1 ? 'fehlt' : 'fehlen'}`) : seen ? `Folge ${episode} · alle haben sie schon gesehen` : `Folge ${episode}`}${slot.keepTime ? ' <span class="keep-time-note">Zeiten beibehalten</span>' : ''}` : recap ? 'Keine reguläre Folge' : backLine(when, note, news)}</div>${skipped && missing?.length && awayDay ? `<div class="away-why" hidden>${esc(awayWhy(awayDay, missing, who, watchAt))}</div>` : ''}
+          <div class="ep">${skipped ? `${missing?.length ? (missing.every(p => maybe?.includes(p)) ? `${missing.map(esc).join(', ')} spontan da` : `${missing.map(esc).join(', ')} ${missing.length === 1 ? 'fehlt' : 'fehlen'}`) : seen ? `Folge ${episode} · alle haben sie schon gesehen` : `Folge ${episode}`}${slot.keepTime ? ' <span class="keep-time-note">Zeiten beibehalten</span>' : ''}` : recap ? 'Keine reguläre Folge' : backLine(when, note, news)}</div>${skipped && missing?.length && awayDay ? `<div class="away-why" hidden>${esc(awayWhy(awayDay, missing, who, watchAt))}</div>` : ''}
         </div>
         <div class="links">${skipped && alId ? linkButtons(links || [], alId, who) : ''}</div>
         ${skipped && alId && episode > 0 && ownShow(alId, who) ? `${auth ? dropButton(alId, planDropContext(show, plans, accountPerson(), auth)) : ''}${watchButton(alId, episode)}` : checkSpace}${moveButton(show, slot)}
@@ -2863,6 +2949,9 @@ function render(
           esc(JSON.stringify({ from: hhmm(r.plannedAt), to: hhmm(r.watchAt), reasons })) +
           '" aria-label="Uhrzeitänderung erklären" title="Warum diese Uhrzeit?">' +
           content +
+          (choices.time !== 'release' && r.plannedAt !== r.watchAt
+            ? '<small class="original-watch-time">vorher ' + hhmm(r.plannedAt) + '</small>'
+            : '') +
           '</button>'
         );
       };
@@ -2903,7 +2992,7 @@ function render(
         sharedTime
       ) => `<div class="row" data-watch-time="${clockHM.format(new Date(watchAt))}" ${searchKey(show.english, show.romaji)}>
       ${sharedTime ? '' : `<div class="time" title="Unser Plan">${parseTime(slot.time) ? hm(new Date(watchAt)) : esc(slot.tag)}</div>`}
-      ${m.coverImage.medium ? `<img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">` : ''}
+      <img src="${m.coverImage?.medium ? safeUrl(m.coverImage.medium) : 'cover-fallback.svg'}" alt="" loading="lazy">
       <div class="info"><div class="title">${esc(show.english || show.romaji)}</div><div class="ep">Folge nicht bestätigt${whoChips(who)}</div></div>
       <div class="links">${linkButtons(links, m.id, who)}</div>${checkSpace}${moveButton(show, slot)}</div>`;
       const hm = d => clockHM.format(d);
@@ -2930,6 +3019,8 @@ function render(
         sharedTime = false
       ) => {
         const totalEpisodes = knownEpisodes(m);
+        // The shared schedule is generated in the morning. Recheck missing metadata on the current week.
+        if (!totalEpisodes && !extra && weekOffset === 0) nextFromAniList(String(m.id));
         const epLabel =
           episodes.length > 1 ? `Folgen ${Math.min(...episodes)}–${Math.max(...episodes)}` : `Folge ${episodes[0]}`;
         const epHint = episodeCountHint(episodes, totalEpisodes);
@@ -2937,10 +3028,10 @@ function render(
         return `
       <div class="row${extra ? ' catchup-planned' : ''}" ${artStyle(m)} data-watch-time="${hm(new Date(watchAt))}"${episodes.length > 1 || long ? ' data-len="2"' : ''} data-at="${when.getTime()}" data-fade-at="${Math.max(when.getTime(), watchAt)}" ${searchKey(...mediaTitles(m), show?.english, show?.romaji)}>
         ${sharedTime ? '' : `<div class="time" title="${extra ? 'Unser Plan (Nachholen)' : timeHint}">${extra ? hm(new Date(watchAt)) : timeCell(when, watchAt)}</div>`}
-        ${m.coverImage.medium ? `<img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">` : ''}
+        <img src="${m.coverImage?.medium ? safeUrl(m.coverImage.medium) : 'cover-fallback.svg'}" alt="" loading="lazy">
         <div class="info">
           <div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(cardTitle(show, m))}">${esc(cardTitle(show, m))}</a></div>
-          <div class="ep">${extra ? '<span class="catchup-tag">Nachholen</span> ' : ''}${epHint ? `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${epHint}" data-ep-peek="${epPeek}">${epLabel}</span>` : epLabel}${sharedTime && choices.time === 'both' ? ` <span class="parallel-release" title="Release">ab ${shortDayName(when)} ${hm(when)}</span>` : ''}${extra ? '' : behindTag(m, Math.min(...episodes))}${episodeTags(episodes, totalEpisodes, long, double && episodes.length > 1)}${extra ? '' : notOutTag(when, watchAt)}${extra ? '' : sequelTag(m, episodes)}${whoChips(who, away, maybe)}${!extra && show && auth?.name && $('soloLaterButtons')?.checked && ownShow(m.id, who) ? soloLaterButton(m, episodes, when, show.wo) : ''}</div>
+          <div class="ep">${extra ? '<span class="catchup-tag">Nachholen</span> ' : ''}${epHint ? `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${epHint}" data-ep-peek="${epPeek}">${epLabel}</span>` : epLabel}${sharedTime && choices.time === 'both' ? ` <span class="parallel-release" title="Release">ab ${shortDayName(when)} ${hm(when)}</span>` : ''}${extra ? '' : behindTag(m, Math.min(...episodes))}${episodeTags(episodes, totalEpisodes, long, double && episodes.length > 1)}${episodeNumberWarning(m)}${extra ? '' : notOutTag(when, watchAt)}${extra ? '' : sequelTag(m, episodes)}${whoChips(who, away, maybe)}${ownShow(m.id, who) && auth ? ' <span class="overdue-watch-status">· Noch offen</span>' : ''}${!extra && show && auth?.name && $('soloLaterButtons')?.checked && ownShow(m.id, who) ? soloLaterButton(m, episodes, when, show.wo) : ''}</div>
           ${extra ? '' : seasonProgress(episodes, totalEpisodes)}
         </div>
         <div class="links">${linkButtons(links, m.id, who)}${planScoreBox(m.id, who)}</div>
@@ -2948,12 +3039,12 @@ function render(
       </div>`;
       };
       const groups = [];
-      // Pauses retain their own original slot, even if another show moves into it.
-      // Never present a pause and an active episode as a parallel watch slot.
-      const displayRows = rows
-        .filter(r => !r.slot?.alone)
-        .sort((a, b) => a.watchAt - b.watchAt || Number(!!b.pause) - Number(!!a.pause));
-      for (const r of displayRows) {
+      // Keep pauses out of the active timeline, but retain them for reports and other day actions.
+      const displayRows = rows.filter(r => !r.slot?.alone).sort((a, b) => a.watchAt - b.watchAt);
+      const paused = displayRows
+        .filter(r => r.pause)
+        .sort((a, b) => (a.plannedAt ?? a.watchAt) - (b.plannedAt ?? b.watchAt));
+      for (const r of displayRows.filter(r => !r.pause)) {
         const previous = groups.at(-1)?.[0];
         if (
           !r.pause &&
@@ -2976,7 +3067,7 @@ function render(
       const twRow = tw
         ? `<a class="row trailer-watch-row${choices.time !== 'release' ? ' timeline-entry' : ''}" href="season-preview.html"${twAt ? ` data-watch-time="${tw.time}"` : ''} title="Trailer watch ${esc(tw.season)}: Ja, Nein oder Vielleicht in der Season Preview"><div class="time">${twAt ? tw.time : 'tba'}</div><img src="icon-192.png" alt="" loading="lazy"><div class="info"><div class="title">Trailer watch</div><div class="ep">Klicke hier für die Auswahl</div></div></a>`
         : '';
-      const busy = ordered.length + (tw ? 1 : 0);
+      const busy = ordered.length + paused.length + (tw ? 1 : 0);
       const twIndex = twAt ? ordered.findIndex(g => g[0].watchAt > twAt) : 0;
       let body = busy
         ? [
@@ -3033,6 +3124,11 @@ function render(
       ${!r.pause && id && episodes.length && ownShow(id, r.who) ? `${auth ? dropButton(id, planDropContext(r.show, plans, accountPerson(), auth)) : ''}${watchButton(id, Math.max(...episodes))}` : checkSpace}</div>`;
         };
         body += `<section class="alone-plan" aria-label="Allein ohne feste Uhrzeit"><h3>Allein <span>· ohne feste Uhrzeit</span></h3>${personalRows.map(personal).join('')}</section>`;
+      }
+      if (paused.length) {
+        const day = isoDay(date);
+        const open = !collapsedPauseDays.has(day);
+        body += `<details class="paused-section" data-pause-day="${day}"${open ? ' open' : ''}><summary>Pausen <span class="pause-count">(${paused.length})</span></summary>${paused.map(r => delayNote([r]) + row(r)).join('')}</details>`;
       }
       // today, with a connected list: one button ticks every episode of the day that isn't ticked yet
       // (only shows this account's person watches, or that are on its list: see ownShow)
@@ -3118,7 +3214,7 @@ function render(
                 .join(', ')
             )}</span></button>`
           : ''
-      }${pauseShiftButton}${(movesKey || delaysUrl) && ((isToday && ordered.length) || delays.some(x => x.day === isoDay(date))) ? `<button class="pill day-delay${delays.some(x => x.day === isoDay(date)) ? ' on' : ''}" data-day-delay title="Verspätung">Verspätung</button>` : ''}${watchedButton}${dayMenu(`${copyLinksButton}${reportButton}${awardsButton}${sheetButton}${movesKey && isoDay(date) >= isoDay(watchDate) ? '<button class="pill day-edit day-discord" data-day-discord title="Als Discord-Nachricht kopieren" aria-label="Discord"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.226-1.994a.076.076 0 0 0-.042-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.1.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg></button>' : ''}${!isToday && isoDay(date) > isoDay(watchDate) ? `<button class="pill day-absent-button${awayText(isoDay(date)).length ? ' on' : ''}" data-day-absent title="${awayText(isoDay(date)).length ? esc('Abwesend: ' + awayText(isoDay(date)).join(', ')) : 'Abwesend'}" aria-label="Abwesend">${AWAY_ICON}</button>` : ''}${canMove() && isoDay(date) >= isoDay(watchDate) ? '<button class="pill day-edit day-pencil" data-day-edit title="Tag als Liste bearbeiten" aria-label="Bearbeiten"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : ''}`)}</h2>${body}</section>`;
+      }${attendanceConfirmButton(isoDay(date))}${pauseShiftButton}${(movesKey || delaysUrl) && ((isToday && ordered.length) || delays.some(x => x.day === isoDay(date))) ? `<button class="pill day-delay${delays.some(x => x.day === isoDay(date)) ? ' on' : ''}" data-day-delay title="Verspätung">Verspätung</button>` : ''}${watchedButton}${dayMenu(`${copyLinksButton}${reportButton}${awardsButton}${sheetButton}${movesKey && isoDay(date) >= isoDay(watchDate) ? '<button class="pill day-edit day-discord" data-day-discord title="Als Discord-Nachricht kopieren" aria-label="Discord"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.226-1.994a.076.076 0 0 0-.042-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.1.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg></button>' : ''}${!isToday && isoDay(date) > isoDay(watchDate) ? `<button class="pill day-absent-button${awayText(isoDay(date)).length ? ' on' : ''}" data-day-absent title="${awayText(isoDay(date)).length ? esc('Abwesend: ' + awayText(isoDay(date)).join(', ')) : 'Abwesend'}" aria-label="Abwesend">${AWAY_ICON}</button>` : ''}${canMove() && isoDay(date) >= isoDay(watchDate) ? '<button class="pill day-edit day-pencil" data-day-edit title="Tag als Liste bearbeiten" aria-label="Bearbeiten"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : ''}`)}</h2>${body}</section>`;
     })
     .join('');
   // A day's less frequent actions (all ✓, Discord, edit, absences) sit behind one "⋯" instead of a row of icons
@@ -3172,11 +3268,7 @@ function render(
       staleNotice;
   // shows whose last episode is this week: the overview names them too
   const finales = days.flatMap(d =>
-    d.rows
-      .filter(
-        r => !r.pause && !r.extra && r.m?.episodes > 1 && r.episodes?.length && Math.max(...r.episodes) === r.m.episodes
-      )
-      .map(r => ({ r, date: d.date }))
+    d.rows.filter(r => !r.pause && !r.extra && isFinale(r.m, r.episodes)).map(r => ({ r, date: d.date }))
   );
   const lines = [
     ...finales.map(
@@ -3208,16 +3300,13 @@ function render(
   const alertsBody = !lines.length
     ? ''
     : `<div id="airingBody" class="alerts alerts-body"${alertsOpen ? '' : ' hidden'}>${lines.join('')}</div>`;
-  // U: in the last two weeks before a season starts, the Season Preview is on the plan itself (and not in Mehr)
-  const preview = previewCall();
-  $('miscMenu').querySelector('a[href="season-preview.html"]')?.toggleAttribute('hidden', !!preview);
   // U: the week arrows sit at both ends of the day strip, not in the controls row
   const stepPrev =
       '<button type="button" class="icon strip-step" data-week-step="-1" aria-label="Vorherige Woche" title="Vorherige Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="icons.svg#back"/></svg></button>',
     stepNext =
       '<button type="button" class="icon strip-step" data-week-step="1" aria-label="Nächste Woche" title="Nächste Woche"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="icons.svg#next"/></svg></button>';
   html =
-    `${staleNotice}<div class="weekline">${stepPrev}${strip}${stepNext}${alerts}${preview}${alertsBody}</div>${seasonEndLine()}` +
+    `${staleNotice}<div class="weekline">${stepPrev}${strip}${stepNext}${alerts}${alertsBody}</div>${seasonEndLine()}` +
     html;
   const lastWeek = new Date(start);
   lastWeek.setDate(lastWeek.getDate() - 7);

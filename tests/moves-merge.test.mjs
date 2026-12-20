@@ -74,3 +74,14 @@ test('back from a streaming service after the page was dropped: same week and th
     assert.equal(back.window.sessionStorage.getItem('streamReturn'), null, 'used once');
   } finally { back.close(); }
 });
+
+test('a save with the GitHub key names who is signed in, so the history of moves.json shows who moved', async () => {
+  const p = await openPage({ storage: { movesKey: 'k' }, movesFile: { moves: [] }, githubFile: { moves: [] } });
+  try {
+    await p.run(`saveMoves([${JSON.stringify(mine)}])`);
+    assert.equal(p.state.movesMessage, 'Move shows', 'nobody signed in: as before');
+    p.run(`Identity.myPeople = () => ['Marvin']`);
+    await p.run(`saveMoves([${JSON.stringify({ ...mine, time: '21:30' })}], null, null, null, null, true)`);
+    assert.equal(p.state.movesMessage, 'Move shows (Marvin)');
+  } finally { p.close(); }
+});

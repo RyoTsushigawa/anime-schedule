@@ -9,7 +9,7 @@
 // release offsets, which stay as the last run from home left them: next episodes, break news and
 // timetable notes, and seasons.json.
 import { seasonWindow } from './season-window.mjs';
-import { derivedLag } from './release-lag.mjs';
+import { reconcileRegionalLag, applyConfirmedReleaseLag, isDubOnly } from './release-lag.mjs';
 import { parseCsv, tabsFromHtml } from './sheet-backup.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -102,9 +102,9 @@ async function sheetMalIds(tabName) {
 }
 
 // Each show as [romaji, English], with .mal: its MyAnimeList id from the sheet's link, if any
-async function sheetTitles() {
+async function sheetTitles(tabs) {
   const shows = [];
-  for (const tab of await activeTabs()) {
+  for (const tab of tabs) {
     console.log(`Sheet tab: ${tab.name}`);
     const rows = parseCsv(await (await fetch(`${SHEET}/export?format=csv&gid=${tab.gid}`)).text());
     const mal = await sheetMalIds(tab.name);
@@ -114,7 +114,7 @@ async function sheetTitles() {
       const romaji = (r[header.indexOf('Anime Titel')] || '').trim();
       if (!romaji) break;
       const english = (r[header.indexOf('Eng Anime Titel')] || '').trim();
-      shows.push(Object.assign([romaji, english], { mal: mal.get(romaji) || mal.get(english) || '' }));
+      shows.push(Object.assign([romaji, english], { mal: mal.get(romaji) || mal.get(english) || '', planGid: String(tab.gid) }));
     }
   }
   return shows;
@@ -242,34 +242,43 @@ function preferredWo(streamList) {
 const OUR_SERVICES = /crunchyroll|netflix|prime video|amazon|youtube|disney/i;
 async function schedules(livechartId, services = []) {
   const all = parseSchedules(await livechart(`/anime/${livechartId}/schedules`));
-  // The original release: "Broadcast (Japan)", or "Streaming (Japan)" for web/foreign productions.
-  const japan = all.find(s => /^(broadcast|streaming)\b/i.test(s.title));
+  // Prefer an explicitly Japanese broadcast/stream over a regional service.
+  // Some pages only retain the regional schedule after Japan has finished.
+  const ours = all.filter(s => /^(streaming|simulcast)\b/i.test(s.title) &&
+    !/\bJapan\b/i.test(s.title) && !isDubOnly(s) && OUR_SERVICES.test(s.service) &&
+    services.some(n => norm(n) === norm(s.service)));
+  const japan = all.find(s => /^(broadcast|streaming)\b/i.test(s.title) && /\bJapan\b/i.test(s.title)) ||
+    all.find(s => /^broadcast$/i.test(s.title.trim()) && !ours.includes(s));
   if (!japan) {
-    // No original schedule: any upcoming one still means it isn't finished.
-    const first = all.sort((a, b) => a.time - b.time)[0];
-    return { release: null, next: first ? { episode: first.episode, at: first.time } : null };
+    const first = [...ours].sort((a, b) => a.time - b.time)[0] || all.sort((a, b) => a.time - b.time)[0];
+    const next = first ? { episode: first.episode, at: first.time } : null;
+    return { release: null, next, local: first && ours.includes(first) ? {...next, service: first.service} : null };
   }
-  const release = pickRelease(all, japan, services);
-  return { release, next: { episode: japan.episode, at: japan.time + (release?.offset || 0) } };
+  const picked = pickRelease(all, japan, services);
+  const {local, ...release} = picked || {};
+  const alternative = [...ours].sort((a, b) => a.time - b.time)[0];
+  const regional = local && services.some(n => norm(n) === norm(local.service)) ? local :
+    alternative ? {episode: alternative.episode, at: alternative.time, service: alternative.service} : null;
+  return { release: picked ? release : null, next: { episode: japan.episode, at: japan.time + (release.offset || 0) }, local: regional };
 }
 
 function pickRelease(schedules, japan, services = []) {
   // Both count down to their own next episode; line them up on the same episode (weekly).
   const offsetOf = s => s.time - japan.time - (s.episode - japan.episode) * 7 * 86400;
-  const ours = schedules.filter(s => /simulcast/i.test(s.title) && OUR_SERVICES.test(s.service))
+  const ours = schedules.filter(s => /simulcast/i.test(s.title) && !isDubOnly(s) && OUR_SERVICES.test(s.service))
     // Up to a day early (pre-streaming) or three days late; anything else means the episode
     // numbers don't line up, and the Japanese time is the better guess.
     .map(s => ({ ...s, offset: offsetOf(s) })).filter(s => s.offset > -86400 && s.offset < 3 * 86400)
     .sort((a, b) => a.offset - b.offset);
   const pick = ours.find(s => /subbed/i.test(s.title) && s.readable) || ours.find(s => /subbed/i.test(s.title)) || ours[0];
-  if (pick) return { offset: pick.offset, service: pick.service };
+  if (pick) return { offset: pick.offset, service: pick.service, local: {episode: pick.episode, at: pick.time, service: pick.service} };
   // No simulcast: a later release on a German service of this show, up to 12 weeks behind.
-  const later = schedules.filter(s => /^streaming\b/i.test(s.title) && OUR_SERVICES.test(s.service)
+  const later = schedules.filter(s => s !== japan && !/\bJapan\b/i.test(s.title) && /^streaming\b/i.test(s.title) && !isDubOnly(s) && OUR_SERVICES.test(s.service)
       && services.some(n => norm(n) === norm(s.service)))
     .map(s => { const all = offsetOf(s), lag = Math.floor((all + 86400) / (7 * 86400)); return { ...s, lag, offset: all - lag * 7 * 86400 }; })
     .filter(s => s.lag >= 0 && s.lag <= 12 && s.offset < 3 * 86400)
     .sort((a, b) => a.lag - b.lag || a.offset - b.offset)[0];
-  return later ? { offset: later.offset, service: later.service, ...(later.lag && { lag: later.lag }) } : null;
+  return later ? { offset: later.offset, service: later.service, ...(later.lag && { lag: later.lag }), local: {episode: later.episode, at: later.time, service: later.service} } : null;
 }
 
 // Recent (6 weeks) LiveChart headlines about a break or delay, newest first; the page shows the
@@ -354,7 +363,8 @@ if (!noFallback) try {
 }
 if (fallbackOnly) process.exit(0);
 
-const titles = await sheetTitles();
+const planTabs = await activeTabs();
+const titles = await sheetTitles(planTabs);
 console.log(`Guckplan: ${titles.length} shows`);
 
 // When the titles don't line up ("Part 2" vs "2nd Cour"), ask AniList which show is meant and
@@ -406,8 +416,9 @@ const byAnilist = {};
 const release = {};
 // Per show, for marking breaks on the page: its sheet titles, next episode and break news.
 const status = {};
-const liveChartNext = {}, aniListNext = {};
+const regionalNext = {}, reportedRelease = {}, aniListNext = {};
 const unmatched = [];
+const incompletePlanGids = new Set();
 // At the end of the log, one per line: these shows are missing from the page until fixed
 // (a typo in the sheet, or a show LiveChart lists under another season).
 const reportUnmatched = () => unmatched.length && console.log(
@@ -426,14 +437,14 @@ for (const t of titles) {
     if (known) card = cards.find(c => c.anilist === known) || card;
   }
   if (!card?.anilist) card = await cardByAnilist(t);
-  if (!card?.anilist) { unmatched.push(t.filter(Boolean).join(' / ') + (t.mal ? ` (MAL ${t.mal})` : ' (no MAL link in the sheet)')); continue; }
+  if (!card?.anilist) { incompletePlanGids.add(t.planGid); unmatched.push(t.filter(Boolean).join(' / ') + (t.mal ? ` (MAL ${t.mal})` : ' (no MAL link in the sheet)')); continue; }
   if (status[card.anilist]) continue;
   // Streams and offsets depend on the region: only from home (Germany)
   byAnilist[card.anilist] = statusOnly ? [] : await streams(card.id);
-  const { release: offset, next } = await schedules(card.id, (statusOnly ? previous?.byAnilist?.[card.anilist] || [] : byAnilist[card.anilist]).map(s => s.name));
+  const { release: offset, next, local } = await schedules(card.id, (statusOnly ? previous?.byAnilist?.[card.anilist] || [] : byAnilist[card.anilist]).map(s => s.name));
   if (offset && !statusOnly) release[card.anilist] = offset;
-  // A lag LiveChart shows itself (a Japanese schedule next to the later one) needs nothing more
-  liveChartNext[card.anilist] = next && !offset?.lag && { ...next };
+  regionalNext[card.anilist] = local;
+  reportedRelease[card.anilist] = offset;
   // From outside Germany the next episode keeps the offset found from home (not a foreign service's)
   if (statusOnly && next) next.at += (previous?.release?.[card.anilist]?.offset || 0) - (offset?.offset || 0);
   const news = await breakNews(card.id);
@@ -504,21 +515,39 @@ for (let i = 0; i < statusIds.length; i += 50) {
   } catch { console.log('Airing status lookup unavailable; kept previously confirmed status.'); }
 }
 
-// LiveChart numbering a later release on its own (release-lag.mjs): the lag comes from comparing it with
-// AniList, and after the Japanese finale (no AniList date any more) the last one found stays. The next
-// episode then counts in Japanese numbers like any lagged show's, at LiveChart's time.
+// Keep the last genuine Japanese finale as an anchor, even when AniList no
+// longer offers a next airing. The saved schedule is optional on PC refreshes.
+const japanFinals = {}, japaneseAirings = {};
+try {
+  const saved = JSON.parse(await readFile(new URL('../airings.json', import.meta.url), 'utf8'));
+  for (const [id, airingAt, episode] of saved.airings || []) {
+    (japaneseAirings[id] ||= []).push({episode,airingAt});
+    if (episode !== status[id]?.airingStatus?.episodes) continue;
+    if (!japanFinals[id] || airingAt > japanFinals[id].airingAt)
+      japanFinals[id] = {episode, airingAt};
+  }
+} catch { /* No snapshot: confirmed regional lags still survive. */ }
+
 const lagged = {};
 for (const [id, s] of Object.entries(status)) {
-  const raw = liveChartNext[id], before = previous?.release?.[id];
-  const found = derivedLag(raw, aniListNext[id]) || (raw && !aniListNext[id] && before?.lag && before);
+  const confirmed = applyConfirmedReleaseLag(id, s, {
+    local: regionalNext[id], japanNext: aniListNext[id], japaneseAirings: japaneseAirings[id],
+    previousRelease: previous?.release?.[id], previousStatus: previous?.status?.[id]
+  });
+  if (confirmed) { lagged[id] = confirmed; continue; }
+  const found = reconcileRegionalLag({
+    status: s, previousStatus: previous?.status?.[id], previousRelease: previous?.release?.[id],
+    local: regionalNext[id], reported: reportedRelease[id], japanNext: aniListNext[id], japanFinal: japanFinals[id]
+  });
   if (!found) continue;
-  lagged[id] = { offset: found.offset, service: release[id]?.service || before?.service || 'YouTube', lag: found.lag };
-  s.next = { episode: raw.episode + found.lag, at: raw.at };
-  // Earlier dates were in LiveChart's numbers when the lag is new: keep only the converted one.
-  s.airings = before?.lag === found.lag ? [...s.airings.filter(a => a.episode !== s.next.episode && !(a.episode === raw.episode && Math.abs(a.at - raw.at) < 3 * 86400)), s.next] : [s.next];
-  console.log(`${s.titles[1] || s.titles[0]}: ${lagged[id].service} ${found.lag} weeks behind (LiveChart episode ${raw.episode} = AniList ${s.next.episode})`);
+  lagged[id] = found;
+  console.log(`${s.titles[1] || s.titles[0]}: ${found.service} ${found.lag} weeks behind${s.next ? ` · local episode ${s.next.episode - found.lag}` : ' · next regional date unknown'}`);
 }
 Object.assign(release, lagged);
+
+// Only advertise plan tabs whose rows all matched; otherwise the page must ask AniList broadly.
+const planTabGids = planTabs.map(t => String(t.gid)).filter(gid =>
+  !incompletePlanGids.has(gid) && titles.some(t => t.planGid === gid));
 
 // Status only: the streams and offsets (and their date) stay as they were
 if (statusOnly) {
@@ -527,7 +556,7 @@ if (statusOnly) {
     process.exit(1);
   }
   await writeFile(OUT, JSON.stringify({ generated: previous?.generated || null, byAnilist: previous?.byAnilist || {}, release: { ...previous?.release, ...lagged },
-    pcRefresh: previous?.pcRefresh, status, statusUpdated: new Date().toISOString() }, null, 1) + '\n');
+    pcRefresh: previous?.pcRefresh, status, planTabGids, statusUpdated: new Date().toISOString() }, null, 1) + '\n');
   console.log(`\nWrote the status of ${Object.keys(status).length} shows to streams-de.json (streams unchanged)`);
   reportUnmatched();
   process.exit(0);
@@ -562,6 +591,6 @@ const pcRefresh = {
     withService: providerChecked.filter(card => supportedWo.has(String(card.list.wo || '').trim())).length,
   },
 };
-await writeFile(OUT, JSON.stringify({ generated, pcRefresh, byAnilist, release, status }, null, 1) + '\n');
+await writeFile(OUT, JSON.stringify({ generated, pcRefresh, byAnilist, release, status, planTabGids }, null, 1) + '\n');
 console.log(`\nWrote ${Object.keys(byAnilist).length} shows to streams-de.json`);
 reportUnmatched();

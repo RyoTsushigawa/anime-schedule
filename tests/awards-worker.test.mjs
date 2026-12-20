@@ -135,10 +135,10 @@ test('Auflösen pays 20 Taler per category won with your 12 points into that sea
   const r = await call(env, '/awards/reveal', { season });
   // best: Frieren 24 vs Dandadan 22; villain: Omega and Zeta 12 each, Omega first by name
   assert.deepEqual(r.body.bonus, { Rei: 40, Belly: 20 });
-  const rei = JSON.parse(env.AWARDS.data.get('stock:' + season + ':Rei'));
+  const rei = JSON.parse(env.AWARDS.data.get('market:' + season + ':Rei'));
   assert.equal(rei.cash, 1040);
   assert.deepEqual(rei.payouts, [{ day: rei.payouts[0].day, kind: 'awards', hits: 2, amount: 40 }]);
-  assert.equal(env.AWARDS.data.has('stock:' + season + ':Mia'), false);
+  assert.equal(env.AWARDS.data.has('market:' + season + ':Mia'), false);
 });
 
 import {bindLedger} from './wallet-ledger-stub.mjs';
@@ -151,7 +151,7 @@ test('a failed payout commit leaves reveal retryable and no bonus is duplicated'
  assert.equal((await call(e,'/awards?season='+encodeURIComponent(season))).body.revealed,false);
  assert.deepEqual((await call(e,'/awards/reveal',{season})).body.bonus,{Belly:20,Rei:20});
  assert.equal((await call(e,'/awards/reveal',{season})).status,200);
- for(const person of ['Belly','Rei'])assert.equal(JSON.parse(ledger.records.get('stock:'+season+':'+person)).cash,1020);
+ for(const person of ['Belly','Rei'])assert.equal(JSON.parse(ledger.records.get('market:'+season+':'+person)).cash,1020);
 });
 
 test('yearly award show (Jahr 20XX) and custom award categories work end-to-end',async()=>{
@@ -189,8 +189,8 @@ test('yearly award show (Jahr 20XX) and custom award categories work end-to-end'
  const reveal=await call(env,'/awards/reveal',{season:yearly});
  assert.equal(reveal.status,200);
  assert.deepEqual(reveal.body.bonus,{Belly:60,Rei:40});
- const bellyWallet=JSON.parse(env.AWARDS.data.get('stock:Winter 2041:Belly'));
- const reiWallet=JSON.parse(env.AWARDS.data.get('stock:Winter 2041:Rei'));
+ const bellyWallet=JSON.parse(env.AWARDS.data.get('market:Winter 2041:Belly'));
+ const reiWallet=JSON.parse(env.AWARDS.data.get('market:Winter 2041:Rei'));
  assert.equal(bellyWallet.cash,1060);
  assert.equal(reiWallet.cash,1040);
  // Custom categories cannot be changed after Auflösen
@@ -211,8 +211,8 @@ test('Auflösen pays the Award-Dividende to holders of main prize winners and de
  globalThis.fetch=async (u,init)=>String(u).startsWith(url+'boerse-prices.json')?new Response(JSON.stringify(file)):real(u,init);
  try{
   const env={SITE_ORIGIN:origin,AWARDS:kv(),SITE_URL:url};
-  env.AWARDS.data.set('stock:'+season+':Rei',JSON.stringify({person:'Rei',cash:500,carriedFrom:0,holdings:{Frieren:10,Dandadan:3,Low:-4}}));
-  env.AWARDS.data.set('stock:'+season+':Mia',JSON.stringify({person:'Mia',cash:500,carriedFrom:0,holdings:{},
+  env.AWARDS.data.set('market:'+season+':Rei',JSON.stringify({person:'Rei',cash:500,carriedFrom:0,holdings:{Frieren:10,Dandadan:3,Low:-4}}));
+  env.AWARDS.data.set('market:'+season+':Mia',JSON.stringify({person:'Mia',cash:500,carriedFrom:0,holdings:{},
    closed:{buyback:[{title:'Frieren',qty:-2}],collectibles:[{title:'Dandadan',count:1}],moved:{}}}));
   env.AWARDS.data.set('club:jar:'+season,JSON.stringify({entries:{Rei:{favorite:1,surprise:2,disappointment:3,underdog:4},Belly:{favorite:2,surprise:2,disappointment:2,underdog:2}}}));
   await call(env,'/awards/ballot',{season,person:'Rei',picks:{best:['Frieren'],surprise:['Dandadan']}});
@@ -221,7 +221,7 @@ test('Auflösen pays the Award-Dividende to holders of main prize winners and de
   // Rei: 10 Frieren × 2 + 3 Dandadan × 1 (the short in Low pays nothing); Mia: 2 bought back × 2 + 1 collectible × 1
   assert.deepEqual(r.dividends,{Rei:23,Mia:5});
   assert.deepEqual(r.jarHits,{Rei:4,Belly:1});
-  const rei=JSON.parse(env.AWARDS.data.get('stock:'+season+':Rei'));
+  const rei=JSON.parse(env.AWARDS.data.get('market:'+season+':Rei'));
   assert.equal(rei.cash,500+40+23+60);
   const jar=JSON.parse(env.AWARDS.data.get('club:jar:'+season)).result;
   assert.deepEqual(jar,{favorite:1,surprise:2,disappointment:3,underdog:4,hits:{Rei:4,Belly:1},paid:15});

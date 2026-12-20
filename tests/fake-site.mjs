@@ -60,7 +60,7 @@ export function fakeSite(opts = {}) {
   const list = structuredClone(opts.list || {});
   const calls = [];
   const malList = structuredClone(opts.malList || {}), malCalls = [];
-  const malNode = id => ({ id:id+100, title:MEDIA[id].title.romaji, status:opts.malMediaStatus?.[id] || 'currently_airing', num_episodes:12,
+  const malNode = id => ({ id:id+100, title:MEDIA[id].title.romaji, status:opts.malMediaStatus?.[id] || 'currently_airing', num_episodes:opts.malNumEpisodes?.[id] ?? 12,
     start_date:'2026-10-01', main_picture:{medium:''} });
   const malStatus = e => ({ status:e.status || 'watching', num_episodes_watched:e.progress || 0, score:e.score || 0, is_rewatching:e.rewatching || false, finish_date:e.finish_date });
   const state = { offline: !!opts.offline };
@@ -142,6 +142,7 @@ export function fakeSite(opts = {}) {
     }
     // the morning's saved airing times (tools/airings.mjs): opts.airingsFile, none by default
     if (url.includes('airings.json')) return down('site') || (opts.airingsFile ? json(opts.airingsFile) : json({}, 404));
+    if (url.includes('sequel-reports.json')) return down('site') || json(JSON.parse(read('sequel-reports.json')));
     if (url.includes('streams-de.json')) return down('streams') || down('site') || json(opts.streams || STREAMS);
     // opts.profiles: a different "Wer ist wer" list (person → accounts) instead of the real wrapped-profiles.json
     if (url.includes('wrapped-profiles.json')) return json(opts.profiles || JSON.parse(read('wrapped-profiles.json')));
@@ -157,7 +158,7 @@ export function fakeSite(opts = {}) {
     if (url.includes('moves.json') && !url.includes('api.github.com')) return down('site') || (opts.movesFile ? json(opts.movesFile) : json({}, 404));
     // The moves file on GitHub: reading gives a sha, a PUT is kept (decoded) in state.movesSaved
     if (url.includes('api.github.com') && url.includes('moves.json')) {
-      if ((init.method || 'GET') === 'PUT') { state.movesSaved = JSON.parse(decodeURIComponent(escape(atob(JSON.parse(init.body).content)))); return json({}); }
+      if ((init.method || 'GET') === 'PUT') { state.movesMessage = JSON.parse(init.body).message; state.movesSaved = JSON.parse(decodeURIComponent(escape(atob(JSON.parse(init.body).content)))); return json({}); }
       const file = state.movesSaved || opts.githubFile || opts.movesFile || { moves: [] };
       return json({ sha: 'abc', content: btoa(unescape(encodeURIComponent(JSON.stringify(file)))) });
     }

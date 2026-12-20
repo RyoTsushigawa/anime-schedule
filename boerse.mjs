@@ -209,6 +209,8 @@ function drawBets() {
 }
 
 function payoutHtml(p) {
+  if (p.kind === 'game_compensation')
+    return `Nachzahlung Tagesrätsel (${esc(p.day || '')}) <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'awards')
     return `Awards-Bonus: ${p.hits} Treffer mit deinen 12 Punkten <b class="up">+${taler(p.amount)}</b>`;
   if (p.kind === 'quiz') return `Anime-Quiz: ${p.score} von 5 richtig <b class="up">+${taler(p.amount)}</b>`;

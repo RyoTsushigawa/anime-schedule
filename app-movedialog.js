@@ -190,6 +190,58 @@ function openMoveDialog(b, destination = null) {
 let movesUndo = null,
   delayUndo = null,
   lastMoveFocus = {};
+const scheduleUndoHistory = [];
+let scheduleUndoBusy = false;
+const scheduleUndoButton = document.createElement('button');
+scheduleUndoButton.id = 'scheduleUndoHistory';
+scheduleUndoButton.type = 'button';
+scheduleUndoButton.className = 'pill week-only';
+scheduleUndoButton.hidden = true;
+$('editScope').after(scheduleUndoButton);
+function syncScheduleUndo() {
+  if (!globalThis.document?.documentElement) return;
+  const count = scheduleUndoHistory.length;
+  scheduleUndoButton.hidden = $('editScope').hidden || view !== 'week' || !count;
+  scheduleUndoButton.disabled = scheduleUndoBusy || !count;
+  scheduleUndoButton.textContent = 'Rückgängig (' + count + ')';
+  scheduleUndoButton.title = count ? 'Letzte Änderung: ' + scheduleUndoHistory.at(-1).label : '';
+}
+new MutationObserver(syncScheduleUndo).observe($('editScope'), { attributes: true, attributeFilter: ['hidden'] });
+new MutationObserver(syncScheduleUndo).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+scheduleUndoButton.onclick = () => undoMove(scheduleUndoHistory.at(-1));
+function rememberScheduleEdit(before, next, label, focus = {}, after = null) {
+  const B = groupMoves(before),
+    N = groupMoves(next),
+    C = groupMoves(movesBase);
+  const oldRows = [],
+    writtenRows = [];
+  for (const key of new Set([...B.keys(), ...N.keys()])) {
+    if (sameRows(B.get(key), N.get(key))) continue;
+    oldRows.push(...(B.get(key) || []));
+    // The editor helper may attach author metadata. Use the confirmed rows for changed keys
+    // only when the requested placement and the confirmed placement agree.
+    const withoutAuthor = rows => (rows || []).map(({ by, ...row }) => row);
+    const confirmed = C.get(key);
+    writtenRows.push(
+      ...(sameRows(withoutAuthor(confirmed), withoutAuthor(N.get(key))) ? confirmed || [] : N.get(key) || [])
+    );
+  }
+  if (sameRows(oldRows, writtenRows)) {
+    $('noticeUndo').hidden = true;
+    return;
+  }
+  const undo = latest => {
+    const reversed = mergeMoves(writtenRows, oldRows, latest);
+    if (reversed.conflicts.length) throw new Error('Der Slot wurde inzwischen erneut geändert.');
+    return reversed.moves;
+  };
+  Object.assign(undo, { label, focus, after });
+  scheduleUndoHistory.push(undo);
+  if (scheduleUndoHistory.length > 20) scheduleUndoHistory.shift();
+  movesUndo = undo;
+  syncScheduleUndo();
+}
+syncScheduleUndo();
 function focusMoveControl({ key, tag }, origin) {
   if ((!key && !tag) || view !== 'week' || document.querySelector('dialog[open]')) return;
   const active = document.activeElement;
@@ -200,13 +252,17 @@ function focusMoveControl({ key, tag }, origin) {
   (button || $('editSchedule'))?.focus();
 }
 // others: the shows that move one slot on after it ({ title, fromTag, fromTime, to }), saved and undone together
-async function placeByDrag(b, to, others = []) {
-  const thisWeek = isoDay(weekStart(weekOffset)),
-    before = moves;
+function dragMoveCandidate(to, others, members) {
+  const thisWeek = isoDay(weekStart(weekOffset));
   const week = editScope === 'week' ? thisWeek : '';
   let next = moves;
-  const self = { title: b.dataset.moveTitle, fromTag: b.dataset.fromTag, fromTime: b.dataset.fromTime, to };
-  for (const { title, fromTag, fromTime, to: place } of [self, ...others]) {
+  const group = members.map(({ dataset: d }, i) => ({
+    title: d.moveTitle,
+    fromTag: d.fromTag,
+    fromTime: d.fromTime,
+    to: to.memberTimes ? { ...to, time: to.memberTimes[i] } : to
+  }));
+  for (const { title, fromTag, fromTime, to: place } of [...group, ...others]) {
     const key = norm(title);
     const home = place.tag === fromTag && place.time === clockOf(fromTime);
     const was = week ? next.find(m => m.show === key && m.week === thisWeek) : null;
@@ -223,36 +279,95 @@ async function placeByDrag(b, to, others = []) {
         ...(was?.long && { long: true })
       });
   }
-  try {
-    await saveMoves(next);
-  } catch (e) {
-    notice(notSaved(e, 'Nicht verschoben'));
-    return;
-  }
-  notice(
-    `${b.dataset.moveName}: ${slotLabel(to)}${to.parallel ? ' (daneben)' : ''}, ${week ? 'diese Woche' : 'ab jetzt'}.` +
-      (others.length
-        ? ` ${others.length === 1 ? '1 Serie rückt' : others.length + ' Serien rücken'} einen Slot weiter.`
-        : ''),
-    true
-  );
-  movesUndo = before;
-  lastMoveFocus = { key: norm(b.dataset.moveTitle) };
-  load(true);
+  return next;
 }
-// movesUndo: the whole list before, or a function that undoes only its own entries on the newest list
-async function undoMove() {
-  const before = movesUndo;
-  const origin = document.activeElement,
-    target = lastMoveFocus;
+// Reuse the save candidate and the real group scheduler for a read-only hover projection.
+function projectDragMove(to, others, members) {
+  if (!lastWeekRender || +lastWeekRender[1] !== +weekStart(weekOffset)) return null;
+  const previous = moves;
+  const describe = row => ({
+    tag: DAY_TAGS[(row.date.getDay() + 6) % 7],
+    time: Number.isFinite(row.watchAt) ? clockHM.format(new Date(row.watchAt)) : '',
+    paused: !!row.pause,
+    missing: row.missing || []
+  });
+  const entries = rows => new Map(slotEntries(rows).map(e => [e.key, describe(e.row)]));
+  const before = entries(editorGroupRows());
   try {
-    await saveMoves(typeof before === 'function' ? before(moves) : before, null, null, null, null, true);
+    moves = dragMoveCandidate(to, others, members);
+    const after = entries(editorRows(lastWeekRender));
+    const affected = new Map();
+    for (const [key, prior] of before) {
+      const current = after.get(key);
+      if (!current || prior.tag !== current.tag || prior.time !== current.time || prior.paused !== current.paused)
+        affected.set(key, current || null);
+    }
+    const dragged = members.map(b => ({
+      key: norm(b.dataset.moveTitle),
+      name: b.dataset.moveName || b.dataset.moveTitle,
+      result: after.get(norm(b.dataset.moveTitle)) || null
+    }));
+    return { affected, dragged, before };
+  } finally {
+    moves = previous;
+  }
+}
+async function placeByDrag(b, to, others = [], members = [b]) {
+  const before = moves;
+  const week = editScope === 'week' ? isoDay(weekStart(weekOffset)) : '';
+  const next = dragMoveCandidate(to, others, members);
+  const slotCount = new Set(to.memberTimes || [to.time]).size;
+  const groupName =
+    members.length > 1
+      ? members.length + ' Serien (' + (slotCount > 1 ? slotCount + ' Slots' : 'ganzer Slot') + ')'
+      : b.dataset.moveName;
+  const commit = async () => {
+    try {
+      await saveMoves(next);
+    } catch (e) {
+      notice(notSaved(e, 'Nicht verschoben'));
+      return;
+    }
+    notice(
+      `${groupName}: ${slotLabel(to)}${to.parallel ? ' (daneben)' : ''}, ${week ? 'diese Woche' : 'ab jetzt'}.` +
+        (to.swap
+          ? ' Slots getauscht.'
+          : others.length
+            ? ` ${others.length === 1 ? '1 Serie rückt' : others.length + ' Serien rücken'} einen Slot weiter.`
+            : ''),
+      true
+    );
+    lastMoveFocus = { key: norm(b.dataset.moveTitle) };
+    rememberScheduleEdit(
+      before,
+      next,
+      `${members.length > 1 ? members.length + ' Serien' : b.dataset.moveName}: ${slotLabel(to)}`,
+      lastMoveFocus
+    );
+    load(true);
+  };
+  return reviewEditorMoves(next, 'Verschieben durch Ziehen', null, null, true, commit);
+}
+// Notice undo and the edit-mode history use the same conflict-checked transaction.
+async function undoMove(entry = movesUndo) {
+  if (!entry || scheduleUndoBusy || !canMove()) return;
+  const origin = document.activeElement,
+    target = entry.focus || lastMoveFocus;
+  scheduleUndoBusy = true;
+  syncScheduleUndo();
+  try {
+    await saveMoves(typeof entry === 'function' ? entry(moves) : entry, null, null, null, null, true);
+    const index = scheduleUndoHistory.indexOf(entry);
+    if (index >= 0) scheduleUndoHistory.splice(index, 1);
     notice('Rückgängig gemacht.');
-    before.after?.();
+    entry.after?.();
     await load(true).catch(() => {});
     focusMoveControl(target, origin);
   } catch (e) {
     notice(`Nicht rückgängig gemacht: ${e.message}`);
+  } finally {
+    scheduleUndoBusy = false;
+    syncScheduleUndo();
   }
 }
 
@@ -355,14 +470,9 @@ async function storeMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoable
       clearEditorDraft(dlg);
       $(dlg).close();
     }
-    notice(`${done} Alle sehen es in etwa einer Minute.`, undoable);
-    if (undoable)
-      movesUndo = latest => {
-        const reversed = mergeMoves(next, before, latest);
-        if (reversed.conflicts.length) throw new Error('Der Slot wurde inzwischen erneut geändert.');
-        return reversed.moves;
-      };
+    notice(`${done} Alle sehen es in etwa einer Minute.`, true);
     lastMoveFocus = target;
+    rememberScheduleEdit(before, next, done, target);
     await load(true).catch(() => {});
     focusMoveControl(target, origin);
   } catch (e) {
@@ -1073,13 +1183,13 @@ function reviewedSlot(entry) {
   const clock = Number.isFinite(time) ? clockHM.format(new Date(time)) : entry.time;
   return [entry.tag, clock, entry.row.skipped ? 'übersprungen' : entry.paused ? 'Pause' : ''].filter(Boolean).join(' ');
 }
-function editorPreviewWarnings(before, projected, changed, assignments) {
+function editorPreviewWarnings(before, projected, changed, assignments, includePaused = false) {
   const warnings = new Set();
   const duration = r => (r.long || (r.double && r.episodes?.length > 1) ? 60 : 30);
   for (const key of changed) {
     const prior = before.get(key),
       entry = projected.get(key);
-    if (!prior || prior.paused) continue;
+    if (!prior || (prior.paused && !includePaused)) continue;
     const when = prior.row.when && +new Date(prior.row.when);
     const assignment = assignments.get(key);
     const day =
@@ -1120,8 +1230,8 @@ function editorPreviewWarnings(before, projected, changed, assignments) {
   return [...warnings];
 }
 let pendingEditorPreview = null;
-function reviewEditorMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoable = false) {
-  if ($(dlg).saveToken || $('editPreview').open) return;
+function reviewEditorMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoable = false, dragCommit = null) {
+  if ((dlg && $(dlg).saveToken) || $('editPreview').open) return;
   const existing = groupMoves(moves),
     proposed = groupMoves(next),
     assignments = new Map(),
@@ -1136,7 +1246,7 @@ function reviewEditorMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoabl
     if (!assignments.has(entry.show) || entry.week === week) assignments.set(entry.show, entry);
   }
   if (!changed.size) {
-    $(msg).textContent = 'Der Plan bleibt unverändert.';
+    if (msg) $(msg).textContent = 'Der Plan bleibt unverändert.';
     return;
   }
   const before = new Map(groupSlotEntries().map(entry => [entry.key, entry]));
@@ -1190,7 +1300,10 @@ function reviewEditorMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoabl
   ]
     .filter(Boolean)
     .join(' und ');
-  const warnings = editorPreviewWarnings(before, after, changed, assignments);
+  const warnings = editorPreviewWarnings(before, after, dragCommit ? effects : changed, assignments, !!dragCommit);
+  // Dragging stays one action unless the resulting schedule puts someone in an absence.
+  // Show the existing review dialog instead of silently saving that conflict.
+  if (dragCommit && !warnings.some(w => w.includes(' · Abwesend: '))) return dragCommit();
   $('editPreviewSummary').textContent = done;
   $('editPreviewScope').textContent = 'Gilt für: ' + scope;
   $('editPreviewChanges').innerHTML = rows.join('');
@@ -1198,7 +1311,16 @@ function reviewEditorMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoabl
   $('editPreviewWarnings').hidden = !warnings.length;
   $('editPreviewStatus').hidden = true;
   $('editPreviewSave').disabled = false;
-  pendingEditorPreview = { next, done, dlg, msg, undoable, revision: editorRevision(), opener: document.activeElement };
+  pendingEditorPreview = {
+    next,
+    done,
+    dlg,
+    msg,
+    undoable,
+    dragCommit,
+    revision: editorRevision(),
+    opener: document.activeElement
+  };
   $('editPreview').showModal();
 }
 $('editPreviewSave').onclick = () => {
@@ -1212,7 +1334,8 @@ $('editPreviewSave').onclick = () => {
   }
   pendingEditorPreview = null;
   $('editPreview').close();
-  storeMoves(edit.next, edit.done, edit.dlg, edit.msg, edit.undoable);
+  if (edit.dragCommit) edit.dragCommit();
+  else storeMoves(edit.next, edit.done, edit.dlg, edit.msg, edit.undoable);
 };
 $('editPreview').addEventListener('close', () => {
   if ($('editPreview').open) return;

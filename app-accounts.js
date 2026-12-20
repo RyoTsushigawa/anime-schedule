@@ -84,11 +84,16 @@ async function anilistList(user, fresh = false, publicOnly = false) {
     return fixTitles(saved.entries);
   }
   try {
+    const readVersion = scoreVersion;
+    const loadedFor = auth;
     const data = await anilist(LIST_QUERY, { user }, own ? auth.token : undefined);
     if (!Array.isArray(data?.MediaListCollection?.lists))
       throw new Error('AniList-Liste nicht verfügbar (möglicherweise privat oder blockiert).');
     const entries = data.MediaListCollection.lists.flatMap(l => l.entries || []);
-    if (own) stash.set(key, JSON.stringify({ time: Date.now(), entries }));
+    if (own && auth === loadedFor) {
+      for (const entry of entries) entry.score = readScore(entry.media.id, entry.score, readVersion);
+      stash.set(key, JSON.stringify({ time: Date.now(), entries }));
+    }
     setNote(key, null);
     listLoadedAt.set(user.toLowerCase(), Date.now());
     return entries;
@@ -155,10 +160,10 @@ $('refreshCatchup').onclick = async () => {
       '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#refresh"/></svg>';
   }
 };
-async function anilistAsMe(query, variables = {}, account = auth) {
+async function anilistAsMe(query, variables = {}, account = auth, options = {}) {
   if (!account || account.provider === 'mal') throw new Error('Dafür brauchst du ein AniList-Konto.');
   try {
-    return await anilist(query, variables, account.token);
+    return await anilist(query, variables, account.token, options);
   } catch (e) {
     if (e.status === 401 && auth === account) disconnect();
     throw e;
@@ -237,7 +242,7 @@ async function checkListConnection() {
   }
 }
 function disconnect() {
-  if (pendingChanges.size || bulkSaving || undoing) {
+  if (pendingChanges.size || scoreSaving || bulkSaving || undoing) {
     notice('Bitte warte, bis die aktuelle Listenänderung fertig ist.');
     return;
   }
@@ -246,7 +251,7 @@ function disconnect() {
   useAccount(accounts[0] || null);
 }
 function useAccount(account) {
-  if (pendingChanges.size || bulkSaving || undoing) {
+  if (pendingChanges.size || scoreSaving || bulkSaving || undoing) {
     notice('Bitte warte, bis die aktuelle Listenänderung fertig ist.');
     return;
   }
@@ -256,6 +261,8 @@ function useAccount(account) {
   $('catchupCount').textContent = '';
   catchupMinutes = 0;
   knownEntries.clear();
+  scoreWrites.clear();
+  savedHere.clear();
   notOnList.clear();
   toScore = [];
   watchingShows = [];
@@ -499,7 +506,7 @@ systemDark.addEventListener('change', () => setTheme(theme));
 for (const b of document.querySelectorAll('[data-theme-choice]')) b.onclick = () => setTheme(b.dataset.themeChoice);
 const choices = {
   time: 'release',
-  sort: 'oldest',
+  sort: 'group',
   accent: 'person',
   density: 'comfortable',
   textsize: 'normal',
@@ -507,7 +514,7 @@ const choices = {
 };
 const CHOICE_OK = {
   time: v => ['release', 'watch', 'both'].includes(v),
-  sort: v => ['oldest', 'behind', 'quick', 'next', 'az'].includes(v),
+  sort: v => ['group', 'oldest', 'behind', 'quick', 'next', 'az'].includes(v),
   accent: v => v === 'person' || /^#[0-9a-f]{6}$/i.test(v),
   density: v => ['comfortable', 'compact', 'text'].includes(v),
   textsize: v => ['normal', 'large', 'xl'].includes(v),
@@ -518,12 +525,25 @@ for (const name of Object.keys(choices))
     const v = localStorage.getItem(name);
     if (CHOICE_OK[name](v)) choices[name] = v;
   } catch {}
-function setChoice(name, value) {
+// The former global density is the fallback until a particular view gets its own choice.
+let defaultDensity = choices.density;
+const densityKeys = { week: 'densityWeek', catchup: 'densityCatchup', pace: 'densityPace', score: 'densityScore' };
+const densityNames = { week: 'Zeitplan', catchup: 'Catch-up', pace: 'Other', score: 'Bewerten' };
+function densityKey() {
+  return densityKeys[view] || densityKeys.week;
+}
+function applyViewDensity() {
+  const saved = stash.get(densityKey());
+  setChoice('density', CHOICE_OK.density(saved) ? saved : defaultDensity, false);
+  $('densityScope').textContent = 'Kartendichte · ' + (densityNames[view] || densityNames.week);
+  $('densityScope').nextElementSibling.setAttribute('aria-label', $('densityScope').textContent);
+}
+function setChoice(name, value, persist = true) {
   choices[name] = value;
   for (const b of document.querySelectorAll(`[data-set="${name}"]`))
     b.setAttribute('aria-pressed', b.dataset.value === value);
   if (name === 'sort') $('catchupSort').value = value;
-  stash.set(name, value);
+  if (persist) stash.set(name === 'density' ? densityKey() : name, value);
   if (name === 'accent') applyAccent();
   // N85 Lesbarkeit: text size and contrast, also read by tool-theme.js on the other pages
   if (name === 'textsize')
@@ -554,7 +574,8 @@ function applyAccent() {
   root.setProperty('--accent-text', accentText(r, g, b));
   root.setProperty('--today', `color-mix(in srgb, ${c} 14%, var(--bg))`);
 }
-for (const name of Object.keys(choices)) setChoice(name, choices[name]);
+for (const name of Object.keys(choices)) if (name !== 'density') setChoice(name, choices[name]);
+applyViewDensity();
 for (const b of document.querySelectorAll('[data-set]'))
   b.onclick = () => {
     setChoice(b.dataset.set, b.dataset.value);
@@ -569,6 +590,15 @@ $('catchupSort').onchange = () => {
 // Q14: a setting changed in another tab of the Plan applies here too, without reloading
 addEventListener('storage', e => {
   if (e.key === 'theme' && e.newValue) setTheme(e.newValue);
+  if (e.key === 'density') {
+    defaultDensity = CHOICE_OK.density(e.newValue) ? e.newValue : 'comfortable';
+    applyViewDensity();
+    return;
+  }
+  if (e.key === densityKey()) {
+    applyViewDensity();
+    return;
+  }
   if (!(e.key in choices) || !CHOICE_OK[e.key](e.newValue) || choices[e.key] === e.newValue) return;
   setChoice(e.key, e.newValue);
   if (e.key === 'time') redraw();
@@ -610,6 +640,10 @@ const EXPORTED_SETTINGS = [
   'time',
   'sort',
   'density',
+  'densityWeek',
+  'densityCatchup',
+  'densityPace',
+  'densityScore',
   'textsize',
   'contrast',
   'servicePriority',
@@ -622,6 +656,7 @@ const EXPORTED_SETTINGS = [
   'personalShows',
   'behind',
   'hideWatched',
+  'watchAwareDimming',
   'hideEmptyDays',
   'personInBar',
   'soloLaterButtons',
@@ -679,11 +714,16 @@ const DISPLAY_SETTINGS = [
   'time',
   'sort',
   'density',
+  'densityWeek',
+  'densityCatchup',
+  'densityPace',
+  'densityScore',
   'textsize',
   'contrast',
   'who',
   'behind',
   'hideWatched',
+  'watchAwareDimming',
   'hideEmptyDays',
   'personInBar',
   'soloLaterButtons',
@@ -722,7 +762,8 @@ function restoreSettings(data, storage = localStorage) {
       EXPORTED_SETTINGS.includes(k) &&
       typeof v === 'string' &&
       v.length < 4000 &&
-      (k !== 'planDropSync' || ['0', '1'].includes(v))
+      (k !== 'planDropSync' || ['0', '1'].includes(v)) &&
+      (!/^density(?:Week|Catchup|Pace|Score)?$/.test(k) || ['comfortable', 'compact', 'text'].includes(v))
   );
   if (!take.length) throw new Error('nichts zu übernehmen');
   const before = new Map(take.map(([k]) => [k, storage.getItem(k)]));
@@ -769,11 +810,18 @@ $('list').addEventListener('click', e => {
   const date = button.dataset.pauseShift;
   if (!canMove()) return;
   const off = m => m.show === PAUSES_KEPT && m.day === date;
-  saveMoves(
-    pauseShiftEnabled(date)
-      ? [...moves, { show: PAUSES_KEPT, week: isoDay(weekStart(weekOffset)), day: date }]
-      : moves.filter(m => !off(m))
-  ).catch(() => {});
+  const before = moves;
+  const keep = pauseShiftEnabled(date);
+  const next = keep
+    ? [...before, { show: PAUSES_KEPT, week: isoDay(weekStart(weekOffset)), day: date }]
+    : before.filter(m => !off(m));
+  saveMoves(next)
+    .then(() => {
+      const label = keep ? 'Zeiten beibehalten' : 'Zeiten rücken vor';
+      notice(label + '.', true);
+      rememberScheduleEdit(before, next, label);
+    })
+    .catch(e => notice(notSaved(e, 'Zeiten nicht geändert')));
 });
 let editScope = 'week';
 for (const b of document.querySelectorAll('[data-edit-scope]'))
@@ -821,6 +869,7 @@ $('editSchedule').onclick = () => {
 // U43 Gesehene ausblenden (own Solo view) and U53 Leere Tage ausblenden: body classes, the CSS hides the rows / days
 for (const [id, cls] of [
   ['hideWatched', 'hide-watched'],
+  ['watchAwareDimming', 'watch-aware-dimming'],
   ['hideEmptyDays', 'hide-empty-days'],
   ['dropAlways', 'drop-always']
 ]) {
