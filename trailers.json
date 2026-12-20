@@ -34,7 +34,22 @@
      "caption": true,
      "searched": "2026-12-11T10:00:18.230Z",
      "seconds": 78,
-     "subs": []
+     "subs": [
+      "en"
+     ],
+     "subtitleEvidence": {
+      "videoId": "gpmQFJ8Rvh8",
+      "checkedAt": "2026-12-20T15:44:04.641Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [
+       "en"
+      ],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Majutsu wo Kiwamete Tabi ni Deta Tensei Elf, Moteamashita Jumyou de Ikeru Densetsu to Naru",
@@ -48,7 +63,21 @@
      "caption": true,
      "searched": "2026-12-03T16:39:41.719Z",
      "seconds": 88,
-     "via": "anilist"
+     "via": "anilist",
+     "subs": [
+      "en"
+     ],
+     "subtitleEvidence": {
+      "videoId": "zRvOQb5Vic8",
+      "checkedAt": "2026-12-20T15:44:04.795Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
@@ -69,8 +98,18 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-20T15:01:17.171Z",
-     "seconds": 105
+     "searched": "2026-12-20T15:44:05.858Z",
+     "seconds": 105,
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "I7E0YLcYP2M",
+      "checkedAt": "2026-12-20T15:44:05.545Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Zombie no Afureta Sekai de Ore dake ga Osowarenai",
@@ -83,8 +122,18 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-12-20T15:01:17.856Z",
-     "seconds": 93
+     "searched": "2026-12-20T15:44:07.095Z",
+     "seconds": 93,
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "ky1EjKvGMrA",
+      "checkedAt": "2026-12-20T15:44:06.840Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Neko to Ryuu 2nd Season",
@@ -105,7 +154,21 @@
      "searched": "2026-11-20T19:45:46.935Z",
      "seconds": 106,
      "caption": true,
-     "via": "anilist"
+     "via": "anilist",
+     "subs": [
+      "en"
+     ],
+     "subtitleEvidence": {
+      "videoId": "Kgi2eMlP4LU",
+      "checkedAt": "2026-12-20T15:44:07.277Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
@@ -119,7 +182,21 @@
      "subsCheck": true,
      "caption": true,
      "searched": "2026-11-12T17:38:58.887Z",
-     "seconds": 74
+     "seconds": 74,
+     "subs": [
+      "en"
+     ],
+     "subtitleEvidence": {
+      "videoId": "dRYjeN1IDcA",
+      "checkedAt": "2026-12-20T15:44:07.590Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Himekishi-sama no Himo",
@@ -129,12 +206,27 @@
      "video": "yavypPvVcnw",
      "videoTitle": "TVアニメ『姫騎士様のヒモ』メインPV第1弾",
      "channel": "KADOKAWAanime",
-     "subs": [],
+     "subs": [
+      "en"
+     ],
      "subsCheck": true,
      "caption": true,
      "via": "anilist",
      "searched": "2026-11-11T18:55:14.790Z",
-     "seconds": 122
+     "seconds": 122,
+     "subtitleEvidence": {
+      "videoId": "yavypPvVcnw",
+      "checkedAt": "2026-12-20T15:44:07.747Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [
+       "en"
+      ],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Doukyo Shiteiru Kensei no Onna Shishou ga Kawaisugite Mainichi Shiawase desu",
@@ -146,9 +238,19 @@
      "channel": "Crunchyroll",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-16T14:47:40.861Z",
+     "searched": "2026-12-20T15:44:08.522Z",
      "seconds": 181,
-     "via": "anilist"
+     "via": "anilist",
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "eITY3ntN3rE",
+      "checkedAt": "2026-12-20T15:44:08.522Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Arafoo Kenja no Isekai Seikatsu Nikki",
@@ -165,18 +267,45 @@
      "seconds": 45,
      "subs": [
       "en"
-     ]
+     ],
+     "subtitleEvidence": {
+      "videoId": "SvvDYSy51RI",
+      "checkedAt": "2026-12-20T15:44:08.704Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made: Meiwaku wo Kakenai You ni Shite Kimashita ga, Tsuihou sareta node Suki ni Ikiru Koto ni Shimashita",
      "english": "Magical Buffs: The Support Caster is Stronger Than He Realized!",
      "anilist": null,
      "skip": null,
-     "video": "1wCIF-ypn5g",
-     "videoTitle": "Magical Buffs: The Support Caster is Stronger Than He Realized! | Official Trailer | Crunchyroll",
+     "video": "RDVanzshr9o",
+     "videoTitle": "Magical Buffs: The Support Caster is Stronger Than He Realized! | Official Teaser | Crunchyroll",
      "channel": "Crunchyroll",
-     "searched": "2026-11-11T13:38:05.879Z",
-     "seconds": 112
+     "seconds": 90,
+     "caption": true,
+     "subs": [
+      "en"
+     ],
+     "subtitleEvidence": {
+      "videoId": "RDVanzshr9o",
+      "checkedAt": "2026-12-20T15:44:09.480Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     },
+     "subsCheck": true,
+     "searched": "2026-12-20T15:44:09.480Z"
     },
     {
      "romaji": "Mairimashita! Iruma-kun: If Episode of Mafia",
@@ -196,12 +325,27 @@
      "video": "DX_XBDUo1P0",
      "videoTitle": "The Fledgling Demon Lord's Starter Shop - New Anime Official Trailer (With Eng Subtitles)",
      "channel": "MiracuStream",
-     "subs": [],
+     "subs": [
+      "en"
+     ],
      "officialCheck": true,
      "subsCheck": true,
      "caption": true,
      "searched": "2026-11-11T18:55:17.510Z",
-     "seconds": 67
+     "seconds": 67,
+     "subtitleEvidence": {
+      "videoId": "DX_XBDUo1P0",
+      "checkedAt": "2026-12-20T15:44:09.794Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": [
+       "en"
+      ]
+     }
     },
     {
      "romaji": "Shin Oishinbo",
@@ -215,7 +359,17 @@
      "caption": false,
      "via": "anilist",
      "subsCheck": true,
-     "searched": "2026-12-20T15:01:18.420Z"
+     "searched": "2026-12-20T15:44:10.608Z",
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "K7DZiGev_8I",
+      "checkedAt": "2026-12-20T15:44:10.608Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Mera × Death: Shinigami to Boku no Ijou na Koi",
@@ -228,9 +382,19 @@
      "skip": null,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-20T15:01:19.049Z",
+     "searched": "2026-12-20T15:44:11.348Z",
      "seconds": 60,
-     "via": "anilist"
+     "via": "anilist",
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "2RWXwvhXWNs",
+      "checkedAt": "2026-12-20T15:44:11.348Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Matsurika Kanriden",
@@ -240,12 +404,25 @@
      "video": "7ja8PqzctBg",
      "videoTitle": "TVアニメ『茉莉花官吏伝』メインPV第1弾｜OPテーマ：KANA-BOON「花噺」【2027年1月放送開始】",
      "channel": "KADOKAWAanime",
-     "subs": [],
+     "subs": [
+      "en"
+     ],
      "subsCheck": true,
      "caption": true,
      "via": "anilist",
      "searched": "2026-11-12T17:38:54.047Z",
-     "seconds": 107
+     "seconds": 107,
+     "subtitleEvidence": {
+      "videoId": "7ja8PqzctBg",
+      "checkedAt": "2026-12-20T15:44:11.532Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "MARRIAGETOXIN Season 2",
@@ -274,23 +451,42 @@
      "channel": "Asmik Ace Anime Channel",
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-20T15:01:19.698Z",
-     "via": "anilist"
+     "searched": "2026-12-20T15:44:12.513Z",
+     "via": "anilist",
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "r3LJQQ7y_w0",
+      "checkedAt": "2026-12-20T15:44:12.513Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Isekai Tensei Soudouki",
      "english": "Multi-mind Mayhem",
      "anilist": 209221,
      "skip": null,
-     "video": "G7ddo_2gKXE",
-     "videoTitle": "「異世界転生騒動記」PV第1弾 ｜ 2027年1月から放送開始！",
-     "channel": "アルファポリス公式",
+     "video": "JErqdAL_lgk",
+     "videoTitle": "Multi-mind Mayhem | Official Trailer | Crunchyroll",
+     "channel": "Crunchyroll",
      "subs": [],
      "subsCheck": true,
-     "caption": true,
+     "caption": false,
      "via": "anilist",
-     "searched": "2026-11-11T18:55:17.868Z",
-     "seconds": 75
+     "searched": "2026-12-20T15:44:13.289Z",
+     "seconds": 121,
+     "subtitleEvidence": {
+      "videoId": "JErqdAL_lgk",
+      "checkedAt": "2026-12-20T15:44:13.289Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Kekkaishi no Ichirinka",
@@ -300,12 +496,27 @@
      "video": "X6R__ZiTM2Y",
      "videoTitle": "【結界師の一輪華】メインPV｜OP主題歌 なにわ男子『一輪華』",
      "channel": "KADOKAWAanime",
-     "subs": [],
+     "subs": [
+      "en"
+     ],
      "subsCheck": true,
      "caption": true,
      "searched": "2026-11-24T11:53:08.184Z",
      "seconds": 87,
-     "via": "anilist"
+     "via": "anilist",
+     "subtitleEvidence": {
+      "videoId": "X6R__ZiTM2Y",
+      "checkedAt": "2026-12-20T15:44:13.460Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [
+       "en"
+      ],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Shishite Ikiru SSS-kyuu Hunter",
@@ -318,8 +529,20 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-12-20T15:01:20.268Z",
-     "seconds": 68
+     "searched": "2026-12-20T15:44:14.523Z",
+     "seconds": 68,
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "AcUK2UCwxrk",
+      "checkedAt": "2026-12-20T15:44:14.183Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [
+       "en"
+      ],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Sekiro: No Defeat (TV)",
@@ -329,9 +552,23 @@
      "video": "IanqpvZsp_s",
      "videoTitle": "Sekiro: No Defeat | Official Trailer 2 | Crunchyroll",
      "channel": "Crunchyroll",
-     "subs": [],
+     "subs": [
+      "en"
+     ],
      "searched": "2026-11-11T13:40:23.491Z",
-     "seconds": 110
+     "seconds": 110,
+     "caption": true,
+     "subtitleEvidence": {
+      "videoId": "IanqpvZsp_s",
+      "checkedAt": "2026-12-20T15:44:14.755Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Gacha wo Mawashite Nakama wo Fuyasu: Saikyou no Bishoujo Gundan wo Tsukuriagero",
@@ -341,9 +578,23 @@
      "video": "HJFvCv3h6ag",
      "videoTitle": "Gacha Girls Corps | Official Trailer | Crunchyroll",
      "channel": "Crunchyroll",
-     "subs": [],
+     "subs": [
+      "en"
+     ],
      "searched": "2026-11-11T13:38:07.482Z",
-     "seconds": 59
+     "seconds": 59,
+     "caption": true,
+     "subtitleEvidence": {
+      "videoId": "HJFvCv3h6ag",
+      "checkedAt": "2026-12-20T15:44:14.938Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Isshiki-san wa Koi wo Shiritai.",
@@ -353,12 +604,25 @@
      "video": "A86REZ-veV8",
      "videoTitle": "TVアニメ『一式さんは恋を知りたい。』本PV | OPテーマ：えなこ「剛よく恋を制す！？」【2027年1月放送開始】",
      "channel": "KADOKAWAanime",
-     "subs": [],
+     "subs": [
+      "en"
+     ],
      "subsCheck": true,
      "caption": true,
      "via": "anilist",
      "searched": "2026-11-11T18:55:14.618Z",
-     "seconds": 91
+     "seconds": 91,
+     "subtitleEvidence": {
+      "videoId": "A86REZ-veV8",
+      "checkedAt": "2026-12-20T15:44:15.103Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Tsugumi Project",
@@ -371,8 +635,18 @@
      "channel": "NBCUniversal Anime/Music",
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-20T15:01:20.897Z",
-     "via": "anilist"
+     "searched": "2026-12-20T15:44:15.962Z",
+     "via": "anilist",
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "4q9Li59FBcY",
+      "checkedAt": "2026-12-20T15:44:15.749Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "CHARISMA",
@@ -385,8 +659,20 @@
      "officialCheck": true,
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-11-11T18:55:12.443Z",
-     "seconds": 89
+     "searched": "2026-12-20T15:44:16.936Z",
+     "seconds": 89,
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "hgnPsDQnsrQ",
+      "checkedAt": "2026-12-20T15:44:16.691Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": [
+       "en"
+      ]
+     }
     },
     {
      "romaji": "Boukensha License wo Hakudatsu sareta Ossan dakedo, Manamusume ga Dekita node Nonbiri Jinsei wo Ouka suru",
@@ -396,11 +682,28 @@
      "video": "4ltv8Jm1j5U",
      "videoTitle": "I Lost My Adventurer's License, but It's Fine Because... - New Anime Trailer (With Eng Subtitles)",
      "channel": "MiracuStream",
-     "subs": [],
+     "subs": [
+      "en"
+     ],
      "officialCheck": true,
      "caption": true,
      "searched": "2026-11-12T17:38:52.768Z",
-     "seconds": 49
+     "seconds": 49,
+     "subtitleEvidence": {
+      "videoId": "4ltv8Jm1j5U",
+      "checkedAt": "2026-12-20T15:44:17.124Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [
+       "en"
+      ],
+      "forced": [],
+      "claimed": [
+       "en"
+      ]
+     }
     },
     {
      "romaji": "Isekai Douraku ni Akitara",
@@ -415,21 +718,50 @@
      "officialCheck": true,
      "subsCheck": true,
      "via": "anilist",
-     "searched": "2026-12-20T15:01:21.539Z"
+     "searched": "2026-12-20T15:44:18.054Z",
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "F4JA84cA5VY",
+      "checkedAt": "2026-12-20T15:44:18.054Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Jirai nan desu ka? Chihara-san",
      "english": "Are You a Landmine, Chihara-san?",
      "anilist": 204579,
      "skip": null,
-     "video": "7E3wnk_UAy0",
-     "videoTitle": "TVアニメ「地雷なんですか？地原さん』」Main PV | 2027.01.07 MBS/TBS系28局にて全国同時放送",
-     "channel": "「KING AMUSEMENT CREATIVE」公式チャンネル",
+     "video": "2DKtRUzvie0",
+     "videoTitle": "Are You a Jirai Girl, Chihara-san? | Main Trailer | Multi-Subs",
+     "channel": "LuckLyrics",
      "subsCheck": true,
-     "caption": false,
-     "searched": "2026-12-20T15:01:22.068Z",
+     "caption": true,
+     "searched": "2026-12-20T15:44:18.894Z",
      "seconds": 107,
-     "via": "anilist"
+     "via": "anilist",
+     "subs": [
+      "de",
+      "en"
+     ],
+     "subtitleEvidence": {
+      "videoId": "2DKtRUzvie0",
+      "checkedAt": "2026-12-20T15:44:18.894Z",
+      "status": "checked",
+      "tracks": [
+       "de",
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": [
+       "de",
+       "en"
+      ]
+     }
     },
     {
      "romaji": "Isekai Munchkin: HP1 no Mama de Saikyou Saisoku Dungeon Kouryaku",
@@ -443,7 +775,17 @@
      "caption": false,
      "via": "anilist",
      "subsCheck": true,
-     "searched": "2026-12-20T15:01:22.733Z"
+     "searched": "2026-12-20T15:44:19.932Z",
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "xQ6qdEHfIaQ",
+      "checkedAt": "2026-12-20T15:44:19.597Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Kininatteru Hito ga Otoko ja Nakatta",
@@ -453,8 +795,20 @@
      "video": "2KPFnP1othM",
      "videoTitle": "The Guy She Was Interested In Wasn't a Guy at All | Official Trailer | Crunchyroll",
      "channel": "Crunchyroll",
-     "searched": "2026-11-11T13:38:09.433Z",
-     "seconds": 74
+     "seconds": 74,
+     "caption": false,
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "2KPFnP1othM",
+      "checkedAt": "2026-12-20T15:44:20.747Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     },
+     "subsCheck": true,
+     "searched": "2026-12-20T15:44:20.856Z"
     },
     {
      "romaji": "BLESS",
@@ -469,8 +823,17 @@
      "via": "anilist",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-11T19:59:58.752Z",
-     "seconds": 105
+     "searched": "2026-12-20T15:45:22.318Z",
+     "seconds": 105,
+     "subtitleEvidence": {
+      "videoId": "ReaOTTRlJw0",
+      "checkedAt": "2026-12-20T15:45:22.151Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "BanG Dream! MyGO!!!!! // Ave Mujica",
@@ -495,7 +858,18 @@
      "seconds": 76,
      "subs": [
       "en"
-     ]
+     ],
+     "subtitleEvidence": {
+      "videoId": "YkAwZkeBAJg",
+      "checkedAt": "2026-12-20T15:45:22.568Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Historie",
@@ -504,13 +878,26 @@
      "skip": null,
      "video": "GM1Y206Unwg",
      "videoTitle": "TVアニメ『ヒストリエ』PV第1弾",
-     "channel": "MBS animation 公式チャンネル",
-     "subs": [],
+     "channel": "MBS Animation 公式チャンネル",
+     "subs": [
+      "en"
+     ],
      "subsCheck": true,
      "caption": true,
      "via": "anilist",
      "searched": "2026-11-12T17:38:54.213Z",
-     "seconds": 103
+     "seconds": 103,
+     "subtitleEvidence": {
+      "videoId": "GM1Y206Unwg",
+      "checkedAt": "2026-12-20T15:45:22.769Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "CARDFIGHT!! VANGUARD Veil Lift",
@@ -524,8 +911,18 @@
      "caption": false,
      "officialCheck": true,
      "subsCheck": true,
-     "searched": "2026-12-20T15:01:23.264Z",
-     "via": "anilist"
+     "searched": "2026-12-20T15:45:23.647Z",
+     "via": "anilist",
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "_P7UZTvGkN8",
+      "checkedAt": "2026-12-20T15:45:23.403Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Shin Samurai-den YAIBA 2nd Season",
@@ -546,8 +943,18 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-20T15:01:23.685Z",
-     "seconds": 94
+     "searched": "2026-12-20T15:45:24.570Z",
+     "seconds": 94,
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "CJSnuR0ZxyU",
+      "checkedAt": "2026-12-20T15:45:24.255Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "One-Punch Man Season 3 Cour 2",
@@ -581,7 +988,20 @@
       "en"
      ],
      "officialCheck": true,
-     "searched": "2026-12-12T02:38:46.450Z"
+     "searched": "2026-12-12T02:38:46.450Z",
+     "subtitleEvidence": {
+      "videoId": "RgfNNN3UKTo",
+      "checkedAt": "2026-12-20T15:45:24.867Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": [
+       "en"
+      ]
+     }
     },
     {
      "romaji": "Hirayasumi",
@@ -593,8 +1013,18 @@
      "channel": "Netflix Anime",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-07T07:46:26.447Z",
-     "seconds": 129
+     "searched": "2026-12-20T15:45:25.693Z",
+     "seconds": 129,
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "UcqvcRTlY8M",
+      "checkedAt": "2026-12-20T15:45:25.693Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "MASHLE Sanma Taisou Shinkakusha Saishu Shiken-hen",
@@ -624,22 +1054,43 @@
      "channel": "「KING AMUSEMENT CREATIVE」公式チャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-20T15:01:24.267Z",
+     "searched": "2026-12-20T15:45:26.378Z",
      "seconds": 102,
-     "via": "anilist"
+     "via": "anilist",
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "pLuS4_5FziQ",
+      "checkedAt": "2026-12-20T15:45:26.377Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "ARCANADEA",
      "english": "ARCANADEA",
      "anilist": 185697,
      "skip": null,
-     "video": "9aF_e6hclTw",
-     "videoTitle": "\"Arcanadea\" | OFFICIAL TRAILER // New PV | SUBBED",
-     "channel": "Anime Overview ",
+     "video": "7HofR1ZgeGM",
+     "videoTitle": "ARCANADEA | Official Trailer | Crunchyroll",
+     "channel": "Crunchyroll",
      "officialCheck": true,
      "caption": false,
-     "searched": "2026-11-12T17:38:56.535Z",
-     "seconds": 65
+     "seconds": 62,
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "7HofR1ZgeGM",
+      "checkedAt": "2026-12-20T15:45:27.272Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     },
+     "subsCheck": true,
+     "searched": "2026-12-20T15:45:27.272Z"
     },
     {
      "romaji": "Kizuguchi to Houtai",
@@ -656,7 +1107,18 @@
      "seconds": 121,
      "subs": [
       "en"
-     ]
+     ],
+     "subtitleEvidence": {
+      "videoId": "Qf08u1AVA8Y",
+      "checkedAt": "2026-12-20T15:45:27.514Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Game Sekai Tensei \"Dankatsu\": Gamer wa \"Dungeon Shuukatsu no Susume\" wo \"Hajime kara\" Play suru",
@@ -669,8 +1131,17 @@
      "subs": [],
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-20T15:01:24.916Z",
-     "seconds": 44
+     "searched": "2026-12-20T15:45:28.488Z",
+     "seconds": 44,
+     "subtitleEvidence": {
+      "videoId": "KXRkR5KP_WA",
+      "checkedAt": "2026-12-20T15:45:28.348Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Peropero Sparkles",
@@ -680,8 +1151,10 @@
      "video": null,
      "videoTitle": "",
      "channel": "",
-     "searched": "2026-12-20T15:01:25.366Z",
-     "caption": false
+     "searched": "2026-12-20T15:45:28.843Z",
+     "caption": false,
+     "subs": [],
+     "subtitleEvidence": null
     },
     {
      "romaji": "Kaketa Tsuki no Mercedes",
@@ -694,8 +1167,18 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-12-20T15:02:26.261Z",
-     "seconds": 91
+     "searched": "2026-12-20T15:45:29.701Z",
+     "seconds": 91,
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "TttLnY4rZ1E",
+      "checkedAt": "2026-12-20T15:45:29.456Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Shangri-La Frontier 3rd Season",
@@ -724,20 +1207,42 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-20T15:02:26.749Z",
-     "seconds": 105
+     "searched": "2026-12-20T15:45:30.775Z",
+     "seconds": 105,
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "5t73vYlujsg",
+      "checkedAt": "2026-12-20T15:45:30.478Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Love Live! Hasunosora Jogakuin School Idol Club",
      "english": "Love Live! Hasunosora Jogakuin School Idol Club",
      "anilist": 210157,
      "video": "66Wv8mUx4C0",
-     "videoTitle": "by hand",
-     "channel": "",
+     "videoTitle": "Love Live! Hasunosora Jyogakuin School Idol Club - New Anime Official Trailer (With Eng Subtitles)",
+     "channel": "MiracuStream",
      "skip": null,
      "caption": false,
      "fixed": true,
-     "seconds": 42
+     "seconds": 42,
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "66Wv8mUx4C0",
+      "checkedAt": "2026-12-20T15:45:30.962Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": [
+       "en"
+      ]
+     }
     },
     {
      "romaji": "Shin no Seijo de Aru Watashi wa Tsuihou saremashita. Dakara Kono Kuni wa Mou Owari desu",
@@ -749,9 +1254,19 @@
      "channel": "Crunchyroll",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-16T14:48:51.427Z",
+     "searched": "2026-12-20T15:45:31.753Z",
      "seconds": 78,
-     "via": "anilist"
+     "via": "anilist",
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "1GFt9mn-FuY",
+      "checkedAt": "2026-12-20T15:45:31.636Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Kaze wo Tsugu Mono",
@@ -761,11 +1276,26 @@
      "video": "MKOar69AefY",
      "videoTitle": "Inherit The Winds New Anime Official Trailer (With Eng Subtitles)",
      "channel": "MiracuStream",
-     "subs": [],
+     "subs": [
+      "en"
+     ],
      "officialCheck": true,
      "caption": true,
      "searched": "2026-11-12T17:38:58.136Z",
-     "seconds": 71
+     "seconds": 71,
+     "subtitleEvidence": {
+      "videoId": "MKOar69AefY",
+      "checkedAt": "2026-12-20T15:45:32.096Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": [
+       "en"
+      ]
+     }
     },
     {
      "romaji": "Futsutsuka na Akujo dewa Gozaimasu ga ~Suuguu Chouso Torikae Den~ Cour 2",
@@ -791,11 +1321,24 @@
      "video": "D9EYrJpxqNI",
      "videoTitle": "Anime 『GIANT OJOSAMA』 – Main Trailer",
      "channel": "DMM pictures",
-     "subs": [],
+     "subs": [
+      "en"
+     ],
      "subsCheck": true,
      "caption": true,
      "searched": "2026-12-03T16:40:48.981Z",
-     "seconds": 105
+     "seconds": 105,
+     "subtitleEvidence": {
+      "videoId": "D9EYrJpxqNI",
+      "checkedAt": "2026-12-20T15:45:32.254Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     },
     {
      "romaji": "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru Season2",
@@ -841,13 +1384,23 @@
      "caption": false,
      "officialCheck": true,
      "subsCheck": true,
-     "searched": "2026-12-20T15:02:27.296Z"
+     "searched": "2026-12-20T15:45:33.282Z",
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "O_Ox06aca1c",
+      "checkedAt": "2026-12-20T15:45:32.968Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
     }
    ],
    "playlist": "PLMKUhokF0XN8",
    "url": "https://www.youtube.com/playlist?list=PLMKUhokF0XN8",
-   "synced": "2026-12-20T15:02:27.544Z"
+   "synced": "2026-12-20T15:45:37.170Z"
   }
  },
- "updated": "2026-12-20T15:02:27.634Z"
+ "updated": "2026-12-20T15:45:37.170Z"
 }
