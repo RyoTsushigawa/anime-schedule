@@ -1271,7 +1271,46 @@ $('awayWeekNext').onclick = () => {
   awayCal.weekOffset = (awayCal.weekOffset || 0) + 1;
   drawAwayWeek();
 };
+// Confirm just one's own tentative attendance, including a one-day exception to a recurring absence.
+let attendanceConfirming = false;
+function attendanceConfirmButton(day) {
+  const me = ownPerson();
+  return !guest &&
+    me &&
+    delaySignedIn() &&
+    (movesKey || delaysUrl) &&
+    day >= isoDay(watchEvening()) &&
+    absencesForDay(day).some(x => x.maybe && x.people.includes(me))
+    ? `<button type="button" class="pill day-absent-button" data-confirm-attendance title="Eigene spontane Teilnahme für diesen Tag bestätigen"${attendanceConfirming ? ' disabled' : ''}>Bin da ✓</button>`
+    : '';
+}
+async function confirmAttendance(day) {
+  const me = ownPerson();
+  if (attendanceConfirming || !attendanceConfirmButton(day)) return;
+  const list = absencesForDay(day);
+  const next = list
+    .map(x => (x.maybe ? { ...x, people: x.people.filter(p => p !== me) } : x))
+    .filter(x => x.people.length);
+  attendanceConfirming = true;
+  for (const b of $('list').querySelectorAll('[data-confirm-attendance]')) b.disabled = true;
+  const button = $('list').querySelector(`[data-date="${day}"] [data-confirm-attendance]`);
+  if (button) button.textContent = 'Speichert…';
+  try {
+    await saveAway(splitAway(next, [day]), [day]);
+    notice(`${me}, ${shortDate(day)}: da.`);
+  } catch (e) {
+    notice(notSaved(e));
+  } finally {
+    attendanceConfirming = false;
+    if (lastWeekRender && view === 'week') render(...lastWeekRender, false, true);
+  }
+}
 $('list').addEventListener('click', e => {
+  const confirm = e.target.closest('[data-confirm-attendance]');
+  if (confirm) {
+    confirmAttendance(confirm.closest('.day').dataset.date);
+    return;
+  }
   const b = e.target.closest('[data-day-absent]');
   if (b) openAway(b.closest('.day').dataset.date);
 });

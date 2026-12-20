@@ -21,3 +21,35 @@ test('calendar distinguishes an exception from an actual recurring or one-off ab
     assert.equal(regular.querySelectorAll('.away-dots .exception').length, 0);
   } finally { p.close(); }
 });
+
+test('confirming spontaneous attendance removes only my tentative absence and keeps recurring rules', async () => {
+  const p = await openPage({
+    storage:{movesKey:'k',ownPerson:'MaRyo',soloPerson:'MaRyo',mode:'group'},
+    movesFile:{moves:[],absent:[
+      {day:'2026-10-28',people:['MaRyo','Belly'],maybe:true},
+      {day:'2026-10-28',people:['MaRyo'],from:'22:00'}
+    ],absentRules:[{id:'tentative',person:'MaRyo',weekdays:[2],start:'2026-10-28',maybe:true}]}
+  });
+  try {
+    const button = p.document.querySelector('[data-date="2026-10-28"] [data-confirm-attendance]');
+    assert.ok(button, 'own tentative attendance is actionable in the Plan');
+    await p.click(button, 600);
+    assert.ok(p.state.movesSaved);
+    const saved = p.state.movesSaved;
+    assert.ok(saved.absent.some(x => x.maybe && x.people.includes('Belly')));
+    assert.ok(!saved.absent.some(x => x.maybe && x.people.includes('MaRyo')));
+    assert.ok(saved.absent.some(x => x.from === '22:00' && x.people.includes('MaRyo')));
+    assert.ok(saved.absentRules.find(x => x.id === 'tentative').skip.includes('2026-10-28'));
+    assert.equal(p.document.querySelector('[data-date="2026-10-28"] [data-confirm-attendance]'), null);
+  } finally { p.close(); }
+});
+
+test('the Plan never offers attendance confirmation for another person', async () => {
+  const p = await openPage({
+    storage:{movesKey:'k',ownPerson:'MaRyo',soloPerson:'MaRyo',mode:'group'},
+    movesFile:{moves:[],absent:[{day:'2026-10-28',people:['Belly'],maybe:true}]}
+  });
+  try {
+    assert.equal(p.document.querySelector('[data-confirm-attendance]'), null);
+  } finally { p.close(); }
+});

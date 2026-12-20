@@ -632,10 +632,12 @@ async function loadCatchupContent(refresh = false) {
     canMove() && !selecting
       ? `<button class="plan-in" data-plan="${m.id}" title="Einplanen: diese Woche in den Plan" aria-label="Einplanen"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`
       : '';
-  const selector = m => `<button class="watch${skipped.has(m.id) ? '' : ' done'}" data-select="${m.id}"
-    title="Bei „Alle ✓“ mitnehmen">✓</button>`;
+  const selector = (m, ep) => {
+    const checked = (catchupSelected.get(m.id) || 0) >= ep;
+    return `<button class="watch${checked ? ' done' : ''}" data-select="${m.id}" data-select-ep="${ep}" aria-pressed="${checked}" aria-label="Bis Folge ${ep} auswählen" title="Bis Folge ${ep} auswählen (einschließlich früherer offener Folgen)">✓</button>`;
+  };
   const check = (m, ep, missing) =>
-    selecting ? selector(m) : local ? localWatchButton(m.id, ep) : watchButton(m.id, ep, missing);
+    selecting ? selector(m, ep) : local ? localWatchButton(m.id, ep) : watchButton(m.id, ep, missing);
   const single = singleEpisodes;
   const title = m =>
     `<div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(m.title.english || m.title.romaji)}">${esc(m.title.english || m.title.romaji)}</a>${mine ? pinButton(m, pinned.has(m.id)) : ''}</div>`;
@@ -687,14 +689,14 @@ async function loadCatchupContent(refresh = false) {
         <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
         <div class="info">${title(m)}<div class="ep"><span class="catchup-count">${eps.length} offen</span> ${seenText(progress, m, `Folgen ${first}–${out}`)}${nextHint(nextAt, out)}${deadlineHint(groupDue)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}</div>
         <div class="links">${linkButtons(links, m.id)}</div>
-        ${mine ? laterButton({ m, idleWeeks }) + (local ? '' : dropButton(m.id)) + (selecting ? selector(m) : '') : ''}${planIn(m)}
+        ${mine ? laterButton({ m, idleWeeks }) + (local ? '' : dropButton(m.id)) : ''}${planIn(m)}
       </div>${eps
         .map(
           ep => `
       <div class="row compact">
         <div class="time">Folge ${ep}</div>
         <div class="info"></div>
-        ${mine ? (selecting ? '<div class="watch-space"></div>' : check(m, ep, missing)) : ''}
+        ${mine ? check(m, ep, missing) : ''}
       </div>`
         )
         .join('')}</div>`;
@@ -727,8 +729,8 @@ async function loadCatchupContent(refresh = false) {
     const top =
       !mine || !rows.length || !selecting
         ? ''
-        : `<div class="catchup-bar"><button id="cancelMark" class="pill">Abbrechen</button><button id="markAll" class="pill sure" title="Als gesehen markieren">${markAllLabel()}</button></div>`;
-    const show = single ? perEpisode : grouped;
+        : `<div class="catchup-bar"><button id="cancelMark" class="pill">Abbrechen</button><button id="selectAllCatchup" class="pill">Alle auswählen</button><button id="markAll" class="pill sure" title="Als gesehen markieren"${selectedCatchupTargets().length ? '' : ' disabled'}>${markAllLabel()}</button></div>`;
+    const show = single || selecting ? perEpisode : grouped;
     const seasonGroups = catchupSeasonGroups(rows);
     if (choices.sort === 'group') {
       const firstDue = group => Math.min(Infinity, ...group.rows.map(r => r.groupDue || Infinity));
@@ -736,8 +738,8 @@ async function loadCatchupContent(refresh = false) {
     }
     catchupSeasonTargets = new Map(seasonGroups.map(g => [g.key, seasonWatchTargets(g.rows)]));
     const hideSeasonHeader = !showCatchupSeasonHeaders(seasonGroups);
-    // several seasons each carry their own button: no second, global one in the bar
-    $('markAllStart').hidden = !canBulk || !rows.length || selecting || (!hideSeasonHeader && seasonGroups.length > 1);
+    // Per-season shortcuts remain; episode selection can span seasons.
+    $('markAllStart').hidden = !canBulk || !rows.length || selecting;
     const seasonBulkButton = group =>
       seasonGroups.length > 1 && canBulk && !selecting && catchupSeasonTargets.get(group.key)?.length
         ? `<button type="button" class="pill catchup-season-mark" data-mark-season="${group.key}" title="Alle offenen Folgen dieser Season als gesehen markieren">Season gesehen ✓</button>`
@@ -873,6 +875,7 @@ async function loadCatchupContent(refresh = false) {
   restore();
   showListAge(local ? null : listLoadedAt.get(String(user || '').toLowerCase()), provider);
   resumeScroll();
+  if (selecting) refreshCatchupSelection();
   if (revealMarkBar) {
     revealMarkBar = false;
     window.scrollTo({ top: 0 });
