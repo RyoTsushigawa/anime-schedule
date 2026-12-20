@@ -620,31 +620,42 @@ const statusMedia = (id, status) => ({
   coverImage: { medium: coverFor(id) },
   externalLinks: []
 });
-// A show weeks behind Japan still has episodes after the Japanese finale, which AniList has no dates for (its
-// numbers there are past the episode count): LiveChart's dates stand in, as Japanese times like AniList's.
-function lagTail(start) {
-  const end = +start + 7 * 86400000,
-    items = [];
+// Observed regional dates are authoritative for a delayed service, including
+// the episodes still pending after the Japanese finale. Their numbers are
+// already normalized by the refresh; subtract the lag only when rendering.
+function regionalAirings() {
+  const items = [];
   for (const [id, r] of Object.entries(streamsDe?.release || {})) {
     const status = streamsDe.status?.[id],
-      total = status?.airingStatus?.episodes,
-      seen = new Set();
-    if (!r.lag || !total || !status.titles?.length) continue;
-    for (const a of [...(status.airings || []), ...(status.next ? [status.next] : [])]) {
-      const at = a.at - (r.offset || 0);
+      total = status?.airingStatus?.episodes;
+    if (!r.lag || !status?.titles?.length) continue;
+    const seen = new Map([...(status.airings || []), ...(status.next ? [status.next] : [])].map(a => [a.episode, a]));
+    for (const a of seen.values()) {
       if (
-        a.episode <= total ||
-        a.episode > total + r.lag ||
-        seen.has(a.episode) ||
-        at * 1000 < start ||
-        at * 1000 >= end
+        !Number.isSafeInteger(a.episode) ||
+        a.episode <= r.lag ||
+        (total && a.episode > total + r.lag) ||
+        !Number.isFinite(a.at)
       )
         continue;
-      seen.add(a.episode);
-      items.push({ airingAt: at, episode: a.episode, media: statusMedia(id, status) });
+      items.push({ airingAt: a.at - (r.offset || 0), episode: a.episode, media: statusMedia(id, status) });
     }
   }
   return items;
+}
+function lagTail(start, observed = regionalAirings()) {
+  const end = +start + 7 * 86400000;
+  return observed.filter(a => a.airingAt * 1000 >= start && a.airingAt * 1000 < end);
+}
+function preferRegionalAirings(items, start) {
+  const observed = regionalAirings();
+  const key = a => a.media.id + ':' + a.episode;
+  const exact = new Set(observed.map(key));
+  const media = new Map(items.map(a => [key(a), a.media]));
+  return [
+    ...items.filter(a => !exact.has(key(a))),
+    ...lagTail(start, observed).map(a => ({ ...a, media: media.get(key(a)) || a.media }))
+  ];
 }
 async function liveChartWeek(start) {
   await streamsReady;
@@ -957,9 +968,12 @@ const finishedBy = (facts, end) =>
 // A show that has stopped airing, also before AniList says FINISHED (that takes a few days): its last episode
 // (AniList's episode count) aired before the week, or nothing more is announced anywhere and its latest
 // episode was before the week (end of a cour, no date for more). Such a show is left out quietly, no warning.
-function endedBefore(facts, status, weekStart, next) {
+function endedBefore(facts, status, weekStart, next, lag = 0) {
   const aired = Math.max(0, ...(status?.airings || []).filter(a => a.at * 1000 < weekStart).map(a => a.episode));
-  if (facts?.episodes > 0 && aired >= facts.episodes) return true;
+  if (facts?.episodes > 0 && aired >= facts.episodes + lag) return true;
+  // Japan being finished (or not announcing more dates) says nothing about
+  // the remainder of an independently delayed regional release.
+  if (lag > 0) return false;
   const later = [...(status?.airings || []), ...(status?.next ? [status.next] : []), ...(next ? [next] : [])].some(
     a => a.at * 1000 >= weekStart
   );
@@ -2326,7 +2340,7 @@ function render(
     if (value === undefined) known.set(m.id, (value = titleScore([s.romaji, s.english], mediaTitles(m))));
     return value;
   };
-  if (!fallback) items = [...items, ...lagTail(start)];
+  if (!fallback) items = preferRegionalAirings(items, start);
   const best = new Map();
   const showsOf = sheet =>
     sheet ? [...sheet.shows, ...[...chosen.get(sheet).keys()].filter(s => !sheet.shows.includes(s))] : [];
@@ -2589,11 +2603,17 @@ function render(
       [];
     if (droppedByMe(alId)) continue;
     let upcoming = status?.next;
-    if (finishedBy(airingFacts.get(alId) || status?.airingStatus, weekEnd)) continue;
+    const lag = lagOf(alId);
+    const regionalFacts = { ...(airingFacts.get(alId) || status?.airingStatus), episodes: knownEpisodes({ id: alId }) };
+    if (lag ? endedBefore(regionalFacts, status, +start, upcoming, lag) : finishedBy(regionalFacts, weekEnd)) continue;
     if (fallback) {
       const day = days.find(d => WEEKDAYS.indexOf(norm(slot.tag).slice(0, 2)) === (d.date.getDay() + 6) % 7);
       if (!day) {
         unknown.push({ show, why: 'Kein Guck-Tag im Guckplan eingetragen' });
+        continue;
+      }
+      if (lag && !upcoming) {
+        unknown.push({ show, why: 'Regionaler Folgentermin noch nicht bestätigt' });
         continue;
       }
       const note = (status?.notes || []).find(n => n.at * 1000 >= start.getTime() - 86400000 && n.at * 1000 < weekEnd);
@@ -2622,6 +2642,10 @@ function render(
       found.add(show);
       continue;
     }
+    if (lag && (!upcoming || upcoming.at * 1000 < days[0].date.getTime())) {
+      unknown.push({ show, why: 'Regionaler Folgentermin noch nicht bestätigt' });
+      continue;
+    }
     if (status && (!upcoming || upcoming.at * 1000 < days[0].date.getTime())) {
       // Already over: the episode count and the weekly dates put the last episode before this week (no need to ask AniList)
       const count = (airingFacts.get(alId) || status.airingStatus)?.episodes;
@@ -2644,7 +2668,7 @@ function render(
       upcoming = fresh && { episode: fresh.episode, at: fresh.at + (streamsDe?.release?.[alId]?.offset || 0) };
     }
     const facts = { ...(airingFacts.get(alId) || status?.airingStatus), episodes: knownEpisodes({ id: alId }) };
-    if (status && endedBefore(facts, status, days[0].date.getTime(), upcoming)) continue;
+    if (status && endedBefore(facts, status, days[0].date.getTime(), upcoming, lag)) continue;
     if (status && !upcoming) {
       unknown.push({
         show,
@@ -2674,6 +2698,7 @@ function render(
       upcoming = back;
     }
     if (
+      !lag &&
       status &&
       upcoming &&
       weekEnd >= Date.now() &&
