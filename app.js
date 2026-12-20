@@ -626,12 +626,18 @@ const statusMedia = (id, status) => ({
 function regionalAirings() {
   const items = [];
   for (const [id, r] of Object.entries(streamsDe?.release || {})) {
-    const status = streamsDe.status?.[id], total = status?.airingStatus?.episodes;
+    const status = streamsDe.status?.[id],
+      total = status?.airingStatus?.episodes;
     if (!r.lag || !status?.titles?.length) continue;
-    const seen = new Map([...(status.airings || []), ...(status.next ? [status.next] : [])].map(a => [a.episode,a]));
+    const seen = new Map([...(status.airings || []), ...(status.next ? [status.next] : [])].map(a => [a.episode, a]));
     for (const a of seen.values()) {
-      if (!Number.isSafeInteger(a.episode) || a.episode <= r.lag ||
-          (total && a.episode > total + r.lag) || !Number.isFinite(a.at)) continue;
+      if (
+        !Number.isSafeInteger(a.episode) ||
+        a.episode <= r.lag ||
+        (total && a.episode > total + r.lag) ||
+        !Number.isFinite(a.at)
+      )
+        continue;
       items.push({ airingAt: a.at - (r.offset || 0), episode: a.episode, media: statusMedia(id, status) });
     }
   }
@@ -646,7 +652,10 @@ function preferRegionalAirings(items, start) {
   const key = a => a.media.id + ':' + a.episode;
   const exact = new Set(observed.map(key));
   const media = new Map(items.map(a => [key(a), a.media]));
-  return [...items.filter(a => !exact.has(key(a))), ...lagTail(start, observed).map(a => ({...a, media: media.get(key(a)) || a.media}))];
+  return [
+    ...items.filter(a => !exact.has(key(a))),
+    ...lagTail(start, observed).map(a => ({ ...a, media: media.get(key(a)) || a.media }))
+  ];
 }
 async function liveChartWeek(start) {
   await streamsReady;
@@ -2603,7 +2612,10 @@ function render(
         unknown.push({ show, why: 'Kein Guck-Tag im Guckplan eingetragen' });
         continue;
       }
-      if (lag && !upcoming) { unknown.push({ show, why: 'Regionaler Folgentermin noch nicht bestätigt' }); continue; }
+      if (lag && !upcoming) {
+        unknown.push({ show, why: 'Regionaler Folgentermin noch nicht bestätigt' });
+        continue;
+      }
       const note = (status?.notes || []).find(n => n.at * 1000 >= start.getTime() - 86400000 && n.at * 1000 < weekEnd);
       if (upcoming?.at * 1000 >= weekEnd && note) {
         const why = { note: note || null, news: status.news || [] };
