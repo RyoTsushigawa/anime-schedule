@@ -367,7 +367,7 @@ async function load(){
   $('jarSave').disabled=true;drawDraft();
  }finally{updating=false;}
 }
-async function setupPeople(prefetched){
+async function setupPeople(prefetched,reload=load){
  await Identity.ready;
  const [data,index]=prefetched||await Promise.all([
   (typeof Identity!=='undefined'&&Identity.profiles?Identity.profiles:fetch('wrapped-profiles.json').then(r=>r.json())).catch(()=>({})),
@@ -383,13 +383,13 @@ async function setupPeople(prefetched){
  // W8: nobody picked yet: a placeholder instead of an empty field
  if(!person&&!$('clubPerson').querySelector('option[value=""]'))$('clubPerson').add(new Option('Wählen …',''),0);
  $('clubPerson').value=person;
- renderIdentity();
+ renderIdentity(reload);
 }
-function renderIdentity(){
+function renderIdentity(reload=load){
  person=$('clubPerson').value;
- Identity.draw($('clubIdentity'),person,()=>load());
+ Identity.draw($('clubIdentity'),person,()=>reload());
 }
-async function start(){
+async function start(reload=load){
  const profilesReq=(async()=>{
   if(typeof Identity!=='undefined'&&Identity.profiles){
    const cached=await Identity.profiles;
@@ -412,15 +412,102 @@ async function start(){
  for(const key of keys.filter(key=>catalog[key]?.length))$('clubSeason').add(new Option(yearSeason(key),key));
  $('clubSeason').value=next||'';pickSeason($('clubSeason'));
  api=settings.previewVotesUrl||'';
- await setupPeople([profiles,backupIndex]);
- await load();
+ await setupPeople([profiles,backupIndex],reload);
+ await reload();
 }
+
+/* Draft overview: independent read-only path. It must not depend on other
+ * Season Club panels, their network requests, or their save handlers. */
+let draftOverviewRun=0;
+function showDraftOverview(){
+ $('jarPanel').hidden=true;$('betsPanel').hidden=true;$('draftPanel').hidden=false;
+ $('tabJar').setAttribute('aria-selected','false');
+ $('tabDraft').setAttribute('aria-selected','true');
+ $('tabBets').setAttribute('aria-selected','false');
+ $('tabDraft').parentElement.hidden=true;
+ const mast=document.querySelector('.club-mast');
+ mast.querySelector('h2').textContent='Anime-Draft';
+ mast.querySelector('p').textContent='Teams, Auslosungen und aktuelle AniList-Wertungen deiner Gruppe.';
+ $('draftPanel').setAttribute('aria-label','Anime Draft');
+ $('draftGrantBox').hidden=true;$('draftTake').hidden=true;
+ $('draftChoices').hidden=true;$('draftChoices').previousElementSibling.hidden=true;
+ $('draftSave').hidden=true;
+ $('draftSaveHint').textContent='Übersicht · Wunschlisten können hier angesehen werden.';
+ $('clubReload').onclick=()=>loadDraftOverview();
+ $('draftRetry').onclick=()=>loadDraftOverview();
+ $('clubSeason').onchange=()=>loadDraftOverview();
+ $('clubPerson').onchange=()=>{renderIdentity(loadDraftOverview);void loadDraftOverview();};
+}
+async function loadDraftOverview(){
+ const run=++draftOverviewRun,key=selectedSeason(),who=person;
+ if(!key)return;
+ showLoading($('clubStatus'),'cards','Lade Anime-Draft …');
+ $('draftRetry').hidden=true;
+ for(const id of ['draftJoined','draftRounds','draftStandings','draftList'])$(id).replaceChildren();
+ $('draftTimer').textContent='Lade Draft-Runden …';
+ draft=null;scoreCache.clear();catalogFor(key);
+ const title=id=>label(entries.find(e=>e.id===id));
+ try{
+  if(!api)throw Error('Der Season-Worker ist nicht konfiguriert.');
+  const url=new URL(api.replace(/\/$/,'')+'/club');
+  url.searchParams.set('kind','draft');url.searchParams.set('season',key);
+  if(who)url.searchParams.set('person',who);
+  const own=who?{'X-Person':who,...Identity.headers(who)}:{};
+  const data=await safeError(await fetch(url,{headers:memberHeaders(own),cache:'no-store'}));
+  if(run!==draftOverviewRun)return;
+  if(data.kind!=='draft'||data.season!==key)throw Error('Ungültige Draft-Antwort.');
+  draft=data;
+  // Never enable the combined club's mutation controls in this view.
+  drawDraftInfo();drawDraftStandings();
+  const ids=data.mine?.list||[];
+  for(const id of ids){const li=document.createElement('li');li.textContent=title(id);$('draftList').append(li);}
+  if(!ids.length){const li=document.createElement('li');li.className='club-list-empty';
+   li.textContent=data.meError?'Bitte bestätige deine Identität, um deine Wunschliste zu sehen.':'Keine gespeicherte Wunschliste sichtbar.';$('draftList').append(li);}
+  status('Draft-Übersicht geladen · '+yearSeason(key));
+  if(data.meError)$('draftSaveHint').textContent='Deine Wunschliste ist nicht sichtbar: '+data.meError;
+  else $('draftSaveHint').textContent='Übersicht · Wunschlisten können hier angesehen werden.';
+  const scores=new Map();
+  if(Date.now()>=seasonStart(key)){
+   const all=[...new Set(Object.values(data.teams||{}).flat())].filter(Number.isSafeInteger);
+   for(let i=0;i<all.length;i+=50){
+    try{
+     const result=await anilist('query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids,type:ANIME){ id averageScore } } }',{ids:all.slice(i,i+50)});
+     for(const e of result?.Page?.media||[])scores.set(e.id,Number(e.averageScore)||0);
+    }catch{}
+    if(run!==draftOverviewRun)return;
+   }
+   for(const [id,score] of scores)scoreCache.set(id,score);
+   drawDraftStandings();
+  }
+ }catch(error){
+  if(run!==draftOverviewRun)return;
+  $('draftTimer').textContent='Draft konnte nicht geladen werden.';
+  $('draftRetry').hidden=false;
+  status(error.status===401?'Bitte melde dich an, um den Draft zu sehen.':'Draft konnte nicht geladen werden: '+error.message);
+  if(error.status===401)Identity.askSignIn($('clubAccess'),()=>loadDraftOverview());
+ }
+}
+async function startDraftOverview(){
+ showDraftOverview();
+ try{
+  $('clubSeason').replaceChildren();$('clubPerson').replaceChildren();
+  await start(loadDraftOverview);
+ }catch(error){
+  status('Draft konnte nicht gestartet werden: '+error.message);
+  $('draftRetry').hidden=false;
+  $('draftRetry').onclick=()=>startDraftOverview();
+ }
+}
+
+if(location.hash==='#draft'){
+ void startDraftOverview();
+}else{
 $('tabJar').onclick=()=>toggleTab('jar');
-$('tabDraft').onclick=()=>toggleTab('draft');
+$('tabDraft').onclick=()=>{location.hash='#draft';location.reload();};
 // the Börse is asked only once the bets are opened (it is the busiest part of the helper)
 $('tabBets').onclick=async()=>{toggleTab('bets');if(!stocks&&api&&clubConnected){await loadBets();drawBets();}};
 $('betShow').onchange=()=>drawBets();
-if(location.hash==='#wetten')toggleTab('bets');else if(location.hash==='#draft')toggleTab('draft');
+if(location.hash==='#wetten')toggleTab('bets');
 $('clubPerson').onchange=()=>{renderIdentity();load();};
 $('clubSeason').onchange=()=>load();
 $('clubReload').onclick=()=>load();
@@ -442,3 +529,5 @@ $('draftSave').onclick=()=>{
  clearTimeout(draftTimer);saveDraft(false);
 };
 start().catch(e=>status(failText(e,'Season Club konnte nicht gestartet werden')));
+
+}
