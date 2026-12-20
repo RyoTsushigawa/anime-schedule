@@ -16,7 +16,7 @@ body.catchup .controls-left { flex: 1 1 auto; }
 #markAllStart { margin-left: auto; min-height: 30px; }
 /* W20: on phones "Alle gesehen" sits in the Serien/Folgen row instead of a row of its own */
 @media (max-width: 560px) { .list-controls { order: 1; } }
-.catchup-bar { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-2); margin-bottom: 12px; }
+.catchup-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--sp-2); margin-bottom: 12px; }
 #markAll.sure { border-color: var(--green); color: var(--green); font-weight: 600; }
 .watch-space { flex: none; width: 30px; }
 .hidden-by-search { display: none !important; }
@@ -179,7 +179,7 @@ body.pace .weeknav > .alerts-chip, body.score .weeknav, body.score .week-only, b
 #scoreInput input { flex: 0 1 110px; }
 .plan-in { flex: none; width: 30px; height: 30px; border-radius: var(--r-sm); color: var(--muted); padding: 0; display: inline-grid; place-items: center; }
 .plan-in:hover { color: var(--accent); }
-.catchup-tag { color: var(--accent); font-weight: 600; }
+.catchup-tag { color: color-mix(in srgb, var(--accent) 45%, var(--text)); font-weight: 600; }
 body.no-drop .drop, body.no-drop .drop-space, body.no-move .move, body.no-move .day-edit { display: none; }
 .day h2 .day-edit { order: 1; padding: 3px 10px; font-size: var(--fs-sm); }
 .day h2 .day-discord, .day h2 .day-pencil { display: inline-grid; place-items: center; padding: 3px 9px; }
@@ -1082,7 +1082,7 @@ body.text-only #list .row:not(.compact) { min-height: 0 !important; }
 :root[data-textsize] .top-actions { flex-wrap: wrap; row-gap: 6px; }
 
 /* U43 Gesehene ausblenden: only in your own Solo view; U53 Leere Tage ausblenden: today and days with absences stay */
-body.solo.hide-watched #list .day .row:has(.watch.done) { display: none; }
+body.solo.hide-watched #list .day .row:has(.watch.done:not([data-select])) { display: none; }
 /* an absence on a day without episodes changes nothing in the plan: such days go too (U: recurring absences kept
    almost every empty day visible); today always stays */
 body.hide-empty-days #list .day.empty:not(.is-today):not(.picked-day) { display: none; }

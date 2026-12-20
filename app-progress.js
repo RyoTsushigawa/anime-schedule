@@ -278,7 +278,7 @@ function syncSavingButtons() {
   }
   for (const id of ['markAll', 'markAllStart', 'cancelMark', 'noticeUndo']) {
     const button = $(id);
-    if (button) button.disabled = accountLoading || bulkSaving || pendingChanges.size > 0;
+    if (button) button.disabled = accountLoading || bulkSaving || pendingChanges.size > 0 || (id === 'markAll' && !selectedCatchupTargets().length);
   }
   $('syncTarget').disabled = bulkSaving || pendingChanges.size > 0;
   $('syncBoth').disabled = bulkSaving || pendingChanges.size > 0 || !$('syncTarget').value;
@@ -1548,18 +1548,47 @@ let catchupTargets = [];
 let catchupSeasonTargets = new Map();
 let selecting = false;
 let revealMarkBar = false;
-const skipped = new Set();
-const markAllLabel = () => `${catchupTargets.filter(t => !skipped.has(t.mediaId)).length} ✓`;
+// List progress is sequential. Selecting episode N includes all earlier open episodes of that show.
+const catchupSelected = new Map();
+const catchupBase = id => Number(catchupById.get(id)?.progress) || 0;
+const selectedCatchupTargets = () => catchupTargets.flatMap(t => {
+  const progress = Math.min(t.progress, catchupSelected.get(t.mediaId) || 0);
+  return progress > catchupBase(t.mediaId) ? [{ ...t, progress }] : [];
+});
+const markAllLabel = () => {
+  const count = selectedCatchupTargets().reduce((sum, t) => sum + t.progress - catchupBase(t.mediaId), 0);
+  return `${count} ${count === 1 ? 'Folge' : 'Folgen'} gesehen ✓`;
+};
+function refreshCatchupSelection() {
+  for (const button of $('list').querySelectorAll('[data-select][data-select-ep]')) {
+    const checked = (catchupSelected.get(Number(button.dataset.select)) || 0) >= Number(button.dataset.selectEp);
+    button.classList.toggle('done', checked);
+    button.setAttribute('aria-pressed', String(checked));
+  }
+  const all = $('selectAllCatchup');
+  if (all) all.textContent = catchupTargets.every(t => (catchupSelected.get(t.mediaId) || 0) >= t.progress) ? 'Keine auswählen' : 'Alle auswählen';
+  const b = $('markAll');
+  if (b) {
+    b.textContent = markAllLabel();
+    b.disabled = !selectedCatchupTargets().length || bulkSaving || !!pendingChanges.size;
+  }
+}
 $('list').addEventListener('click', e => {
-  const b = e.target.closest('[data-select]');
-  if (!b || !selecting) return;
-  const id = Number(b.dataset.select);
-  skipped.has(id) ? skipped.delete(id) : skipped.add(id);
-  // A single show can have episodes split across different season groups.
-  for (const button of $('list').querySelectorAll('[data-select]'))
-    if (Number(button.dataset.select) === id) button.classList.toggle('done', !skipped.has(id));
-  const markAllBtn = $('markAll');
-  if (markAllBtn) markAllBtn.textContent = markAllLabel();
+  if (!selecting) return;
+  if (e.target.closest('#selectAllCatchup')) {
+    if (catchupTargets.every(t => (catchupSelected.get(t.mediaId) || 0) >= t.progress)) catchupSelected.clear();
+    else for (const t of catchupTargets) catchupSelected.set(t.mediaId, t.progress);
+    refreshCatchupSelection();
+    return;
+  }
+  const b = e.target.closest('[data-select][data-select-ep]');
+  if (!b) return;
+  const id = Number(b.dataset.select), ep = Number(b.dataset.selectEp);
+  const target = catchupTargets.find(t => t.mediaId === id);
+  if (!target || ep <= catchupBase(id) || ep > target.progress) return;
+  const selected = (catchupSelected.get(id) || 0) >= ep;
+  catchupSelected.set(id, selected ? ep - 1 : ep);
+  refreshCatchupSelection();
 });
 $('list').addEventListener('click', e => {
   if (!e.target.closest('#cancelMark')) return;
@@ -1570,14 +1599,15 @@ $('markAllStart').onclick = () => {
   if (!auth || $('markAllStart').disabled) return;
   selecting = true;
   revealMarkBar = true;
-  skipped.clear();
+  catchupSelected.clear();
   load(true);
 };
 $('list').addEventListener('click', async e => {
   const b = e.target.closest('#markAll');
   if (!b || !auth || b.disabled || bulkSaving || pendingChanges.size) return;
   b.disabled = true;
-  const targets = catchupTargets.filter(t => !skipped.has(t.mediaId));
+  const targets = selectedCatchupTargets();
+  if (!targets.length) return;
   beginBulkSave(targets.length);
   selecting = false;
   const records = [];
