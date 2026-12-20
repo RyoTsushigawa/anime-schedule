@@ -684,8 +684,89 @@ class MovesConflict extends Error {
     this.remote = remote;
   }
 }
-function saveMoves(next, changeDelays = null, reasons = null, absentNext = null, start = null) {
+// Shows that ride another show's Guckplan slot: someone wrote their name in the host's row (like "Apothecary
+// Diaries" in Tougen's row) and they have no time of their own. Host key → [{ key, title }].
+function slotRiders(sheets) {
+  const riders = new Map();
+  for (const sheet of sheets)
+    for (const host of sheet.shows) {
+      if (host.hidden) continue;
+      for (const v of Object.values(host.votes || {})) {
+        if (!v || /^(ja|vielleicht|nein|default|allein)$|^wenn belly/i.test(v)) continue;
+        const named = resolveName(sheet, v);
+        if (!named || named === host || named.time) continue;
+        const list = riders.get(norm(host.romaji)) || [];
+        if (!list.some(r => r.key === norm(named.romaji))) list.push({ key: norm(named.romaji), title: named.romaji });
+        riders.set(norm(host.romaji), list);
+      }
+    }
+  return riders;
+}
+// A rider that sat in its host's slot moves (or goes back to the Guckplan) with it, per week and for "Immer",
+// unless the same save already changes the rider itself (Zusammen verschieben, a swap, an undo). Skips and
+// Doppelt/Lang stay per show: the rider's group is a different one.
+function withRiders(before, next, sheets) {
+  const plain = m => !m.extra && m.show[0] !== '@';
+  const entry = (list, key, week) => list.find(m => plain(m) && m.show === key && (m.week || '') === week);
+  const place = m => (m ? canonJson([m.tag || '', m.time || '', !!m.skip]) : null);
+  // where a show is in a week: its own week entry, else its "Immer" entry, else (null) the Guckplan slot
+  const at = (list, key, week) => place(entry(list, key, week) || (week ? entry(list, key, '') : null));
+  for (const [host, riders] of slotRiders(sheets)) {
+    const weeks = new Set([...before, ...next].filter(m => plain(m) && m.show === host).map(m => m.week || ''));
+    for (const week of weeks) {
+      const was = entry(before, host, week),
+        now = entry(next, host, week);
+      if (place(was) === place(now) || was?.skip || now?.skip) continue;
+      for (const { key, title } of riders) {
+        const own = list =>
+          canonJson(
+            list
+              .filter(m => plain(m) && m.show === key)
+              .map(canonJson)
+              .sort()
+          );
+        if (own(before) !== own(next) || at(before, key, week) !== at(before, host, week)) continue;
+        next = next.filter(m => !(plain(m) && m.show === key && (m.week || '') === week));
+        if (now) next = next.concat({ show: key, title, tag: now.tag, time: now.time, week });
+        // back on the Guckplan (or the host's "Immer") while the rider keeps an "Immer" of its own: say where
+        else if (week && at(next, key, week) !== at(next, host, week)) {
+          const base = entry(next, host, '');
+          const slot = base || sheets.flatMap(s => s.shows).find(s => norm(s.romaji) === host);
+          if (slot) next = next.concat({ show: key, title, tag: slot.tag, time: slot.time, week });
+        }
+      }
+    }
+  }
+  return next;
+}
+// "Immer" entries a save deletes or changes, as lines for the question before saving
+function changedAlways(before, next) {
+  const plain = m => !m.extra && m.show[0] !== '@' && !m.week;
+  const slot = m => (m.skip ? 'geskippt' : [m.tag, m.time].filter(Boolean).join(' ') || 'kein Tag');
+  return before.filter(plain).flatMap(m => {
+    const now = next.find(n => plain(n) && n.show === m.show);
+    if (now && slot(now) === slot(m)) return [];
+    return [`${m.title || m.show}: ${slot(m)} → ${now ? slot(now) : 'Guckplan-Slot'}`];
+  });
+}
+// confirmed: no question (an undo, or a retry of a save already asked about)
+function saveMoves(next, changeDelays = null, reasons = null, absentNext = null, start = null, confirmed = false) {
   next = next.filter(m => !m.week || Date.parse(m.week) > Date.now() - 14 * 86400000);
+  if (!changeDelays && lastWeekRender)
+    next = withRiders(moves, next, [...new Set(lastWeekRender[2].values())].filter(Boolean));
+  // an "Immer" entry is meant to last: deleting or overwriting one (also by a show that moves along) is asked first
+  const lost = changeDelays || start || confirmed ? [] : changedAlways(moves, next);
+  if (lost.length)
+    return askConfirm(
+      `${lost.length === 1 ? 'Dieser Immer-Eintrag ändert sich' : 'Diese Immer-Einträge ändern sich'}: ${lost.join(' · ')}. Trotzdem speichern?`,
+      'Speichern'
+    ).then(ok => {
+      if (!ok) throw new Error('Abgebrochen, nichts geändert.');
+      return saveMovesChecked(next, changeDelays, reasons, absentNext, start);
+    });
+  return saveMovesChecked(next, changeDelays, reasons, absentNext, start);
+}
+function saveMovesChecked(next, changeDelays, reasons, absentNext, start) {
   const before = { moves, absentDays, absentRules };
   if (!changeDelays) {
     moves = next;

@@ -356,7 +356,7 @@ async function undoMove(entry = movesUndo) {
   scheduleUndoBusy = true;
   syncScheduleUndo();
   try {
-    await saveMoves(typeof entry === 'function' ? entry(moves) : entry);
+    await saveMoves(typeof entry === 'function' ? entry(moves) : entry, null, null, null, null, true);
     const index = scheduleUndoHistory.indexOf(entry);
     if (index >= 0) scheduleUndoHistory.splice(index, 1);
     notice('Rückgängig gemacht.');

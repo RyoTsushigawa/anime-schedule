@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { openPage } from './harness.mjs';
 // U: a save writes only this browser's own changes. Someone else's change in the meantime stays; the same entry
 // changed by both is a conflict that is explained, never silently replaced. A small save status shows it all.
+// (true at the end: the question before changing an "Immer" entry is answered, see move-riders.test.mjs)
 
 const mine = { show: 'alpha', title: 'Alpha EN', tag: 'Do.', time: '21:00', week: '' };
 const theirs = { show: 'beta', title: 'Beta EN', tag: 'Fr.', time: '22:00', week: '' };
@@ -22,7 +23,7 @@ test('the same entry changed by someone else: explained, nothing overwritten, "M
   const before = { ...mine, tag: 'Mi.', time: '20:00' };
   const p = await openPage({ storage: { movesKey: 'k' }, movesFile: { moves: [before] }, githubFile: { moves: [{ ...before, tag: 'Fr.', time: '22:00' }] } });
   try {
-    const error = await p.run(`saveMoves(moves.map(m => m.show === 'alpha' ? { ...m, tag: 'Sa.', time: '19:00' } : m)).then(() => null, e => e.message)`);
+    const error = await p.run(`saveMoves(moves.map(m => m.show === 'alpha' ? { ...m, tag: 'Sa.', time: '19:00' } : m), null, null, null, null, true).then(() => null, e => e.message)`);
     assert.match(error, /„Alpha EN“ \(dauerhaft\) hat inzwischen jemand anders geändert: jetzt Fr 22:00, du wolltest Sa 19:00/);
     assert.equal(p.state.movesSaved, undefined, 'nothing written');
     assert.equal(p.run(`moves.find(m => m.show === 'alpha').tag`), 'Fr.', 'the page shows their version now');
@@ -42,7 +43,7 @@ test('both wanting the same is no conflict; a failed save offers "Nochmal versuc
     assert.deepEqual(p.state.movesSaved.moves.map(m => m.show), ['alpha']);
     // GitHub refuses the next write: the status keeps it with "Nochmal versuchen", which then saves it
     p.run(`globalThis.__realFetch = fetch; fetch = (u, i) => i?.method === 'PUT' && !globalThis.__putOk ? Promise.resolve({ ok: false, status: 500, json: async () => ({}) }) : __realFetch(u, i)`);
-    const error = await p.run(`saveMoves([${JSON.stringify({ ...mine, time: '21:30' })}]).then(() => null, e => e.message)`);
+    const error = await p.run(`saveMoves([${JSON.stringify({ ...mine, time: '21:30' })}], null, null, null, null, true).then(() => null, e => e.message)`);
     assert.match(error, /GitHub antwortet 500/);
     const box = p.$('saveState');
     assert.match(box.textContent, /Nicht gespeichert: GitHub antwortet 500/);
@@ -80,7 +81,7 @@ test('a save with the GitHub key names who is signed in, so the history of moves
     await p.run(`saveMoves([${JSON.stringify(mine)}])`);
     assert.equal(p.state.movesMessage, 'Move shows', 'nobody signed in: as before');
     p.run(`Identity.myPeople = () => ['Marvin']`);
-    await p.run(`saveMoves([${JSON.stringify({ ...mine, time: '21:30' })}])`);
+    await p.run(`saveMoves([${JSON.stringify({ ...mine, time: '21:30' })}], null, null, null, null, true)`);
     assert.equal(p.state.movesMessage, 'Move shows (Marvin)');
   } finally { p.close(); }
 });
