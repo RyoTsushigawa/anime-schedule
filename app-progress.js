@@ -297,6 +297,80 @@ function syncSavingButtons() {
 }
 // N44: the last 60 list updates from this browser (AniList and MyAnimeList), with successes and failures
 const SYNC_LOG = 'syncHistoryV1';
+// A confirmed AniList write is never repeated just because its MAL mirror failed.
+// Store only account identifiers and list snapshots, never access tokens.
+const MAL_SYNC_RECOVERY = 'malSyncRecoveryV1';
+const recoverableMalSyncs = () =>
+  stash.json(MAL_SYNC_RECOVERY, []).filter(q => q && Number.isSafeInteger(q.mediaId) && q.source && q.target);
+const malSyncKey = (source, target, mediaId) => JSON.stringify([accountKey(source), accountKey(target), mediaId]);
+const sameListEntry = (a, b) => ['onList', 'progress', 'status', 'score'].every(key => a?.[key] === b?.[key]);
+function keepMalRecovery(job) {
+  const jobs = [...recoverableMalSyncs().filter(q => q.key !== job.key), job];
+  stash.set(MAL_SYNC_RECOVERY, JSON.stringify(jobs.slice(-100)));
+}
+function clearMalRecovery(key, at = null) {
+  const rest = recoverableMalSyncs().filter(q => q.key !== key || (at !== null && q.at !== at));
+  if (rest.length) stash.set(MAL_SYNC_RECOVERY, JSON.stringify(rest));
+  else stash.drop(MAL_SYNC_RECOVERY);
+}
+function targetHasSync(entry, vars) {
+  const fields = ['progress', 'status', 'score'];
+  return entry.onList && fields.every(key => vars[key] === undefined || entry[key] === vars[key]);
+}
+async function recoverMalSync(job) {
+  const source = auth,
+    target = accounts.find(a => accountKey(a) === job.target);
+  if (!source || accountKey(source) !== job.source || !target || target.provider !== 'mal')
+    throw new Error('Bitte die zugehörigen Konten verbinden.');
+  if (pendingChanges.size || bulkSaving || undoing) throw new Error('Es wird gerade gespeichert.');
+  // While Undo is still available, the original retry can also extend that Undo step.
+  const matches = r => r.malRecoveryKey === job.key && r.malRecoveryAt === job.at && r.retrySync;
+  const step = undoSteps.find(s => s.records.some(matches));
+  const live = step?.records.find(matches);
+  pendingChanges.add(job.mediaId);
+  syncSavingButtons();
+  try {
+    if (live) {
+      await live.retrySync();
+      if (live.linked) step.records.push(...live.linked);
+    } else {
+      const current = await entryForAccount(source, job.mediaId);
+      if (!sameListEntry(current, { onList: true, ...job.after }))
+        throw new Error('Die AniList-Liste wurde inzwischen geändert. Kein Fortschritt überschrieben.');
+      const before = await entryForAccount(target, job.mediaId);
+      if (auth !== source || !recoverableMalSyncs().some(q => q.key === job.key && q.at === job.at))
+        throw new Error('Der offene Abgleich wurde inzwischen geändert.');
+      const vars = { ...job.vars };
+      if (vars.score !== undefined) vars.score = await convertSyncScore(vars.score, source, target);
+      if (vars.progress !== undefined && !vars.status && !ON_WATCHING_LIST.includes(before.status)) {
+        vars.status = 'CURRENT';
+      }
+      const forward = vars.progress !== undefined && vars.progress > job.beforeProgress;
+      const ahead = forward && before.progress > vars.progress;
+      if (!ahead && !targetHasSync(before, vars)) {
+        if (job.targetBefore && !sameListEntry(before, job.targetBefore))
+          throw new Error('Die MAL-Liste wurde inzwischen geändert. Kein Fortschritt überschrieben.');
+        keepMalRecovery({ ...job, targetBefore: before });
+        await saveForAccount(target, job.mediaId, vars, true);
+      }
+      invalidateAccount(target);
+      clearMalRecovery(job.key, job.at);
+    }
+    logSync({
+      mediaId: job.mediaId,
+      title: job.title,
+      account: job.target,
+      ok: true,
+      to: job.after.progress,
+      from: job.after.progress,
+      note: 'Offener MAL-Abgleich abgeschlossen.'
+    });
+  } finally {
+    pendingChanges.delete(job.mediaId);
+    syncSavingButtons();
+  }
+}
+
 const syncTitle = mediaId =>
   document
     .querySelector(`[data-media="${mediaId}"]`)
@@ -392,18 +466,29 @@ async function changeNow(mediaId, vars, onPhase) {
     if (targetAccount) {
       onPhase?.('sync');
       let attemptedBefore;
+      const recoverKey = targetAccount.provider === 'mal' ? malSyncKey(sourceAccount, targetAccount, mediaId) : null;
       const sync = async () => {
         const targetId = targetAccount.provider === 'mal' ? mediaId : await MAL.anilistId(mediaId);
         const targetBefore = await entryForAccount(targetAccount, targetId);
-        if (
-          attemptedBefore &&
-          ['onList', 'progress', 'status', 'score'].some(key => attemptedBefore[key] !== targetBefore[key])
-        )
-          throw new Error('Die Zielliste wurde inzwischen geändert.');
         const synced = { ...vars };
         if (vars.score !== undefined) synced.score = await convertSyncScore(vars.score, sourceAccount, targetAccount);
         if (vars.progress !== undefined && !vars.status && !ON_WATCHING_LIST.includes(targetBefore.status))
           synced.status = 'CURRENT';
+        if (attemptedBefore && !sameListEntry(attemptedBefore, targetBefore)) {
+          if (recoverKey && targetHasSync(targetBefore, synced)) {
+            record.syncMessage = 'Abgleich bereits gespeichert.';
+            record.linked = [
+              {
+                mediaId: targetId,
+                before: attemptedBefore,
+                after: { progress: targetBefore.progress, status: targetBefore.status, score: targetBefore.score },
+                account: targetAccount
+              }
+            ];
+            return;
+          }
+          throw new Error('Die Zielliste wurde inzwischen geändert.');
+        }
         if (
           vars.progress !== undefined &&
           vars.progress > (before.progress || 0) &&
@@ -427,13 +512,44 @@ async function changeNow(mediaId, vars, onPhase) {
       };
       try {
         await sync();
+        if (recoverKey) {
+          const earlier = recoverableMalSyncs().find(q => q.key === recoverKey);
+          if (earlier && Object.keys(earlier.vars).every(key => vars[key] !== undefined)) {
+            clearMalRecovery(recoverKey, earlier.at);
+          }
+        }
       } catch (error) {
+        if (recoverKey) {
+          record.malRecoveryKey = recoverKey;
+          record.malRecoveryAt = Date.now();
+          keepMalRecovery({
+            key: recoverKey,
+            at: record.malRecoveryAt,
+            source: accountKey(sourceAccount),
+            target: accountKey(targetAccount),
+            mediaId,
+            title: syncTitle(mediaId),
+            after: record.after,
+            beforeProgress: before.progress || 0,
+            vars: { progress: vars.progress, status: vars.status, score: vars.score },
+            targetBefore: attemptedBefore
+          });
+        }
         record.syncMessage = `Abgleich unvollständig für ${targetAccount.name}: ${error.message}`;
         record.retrySync = async () => {
           const current = await entryForAccount(sourceAccount, mediaId);
           if (!current.onList || ['progress', 'status', 'score'].some(key => current[key] !== record.after[key]))
             throw new Error('Die ursprüngliche Liste wurde inzwischen geändert.');
-          await sync();
+          const matches = q => q.key === recoverKey && q.at === record.malRecoveryAt;
+          const job = recoverKey && recoverableMalSyncs().find(matches);
+          if (recoverKey && !job) throw new Error('Der offene Abgleich wurde inzwischen geändert.');
+          try {
+            await sync();
+          } catch (e) {
+            if (job && recoverableMalSyncs().some(matches)) keepMalRecovery({ ...job, targetBefore: attemptedBefore });
+            throw e;
+          }
+          if (recoverKey) clearMalRecovery(recoverKey, record.malRecoveryAt);
           delete record.retrySync;
         };
       }
@@ -755,8 +871,10 @@ async function undo() {
             rememberScoreWrite(mediaId, before.score);
           }
         } else {
-          if (account.provider === 'mal') await MAL.remove(account, entryId);
-          else
+          if (account.provider === 'mal') {
+            if (entryId) await MAL.remove(account, entryId);
+            else await MAL.removeMedia(account, mediaId);
+          } else
             await anilist(
               'mutation ($id: Int) { DeleteMediaListEntry(id: $id) { deleted } }',
               { id: entryId },
