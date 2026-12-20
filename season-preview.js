@@ -11,6 +11,7 @@ let seasonTabs = [], seasonIndex = {seasons:{}}, animeIndex = {seasons:{}}, curr
 // the vote columns not hidden in the Sheet (null when the Sheets API can't say): all of them go in the overview
 let voterCols = [], shownPeople = null;
 let voteApi = '', member = null, memberError = '', saving = new Set();
+let voteAccessHeaders = null, accessChecking = false, accessRequest = 0;
 let carryoverNotice = '', seasonRequest = 0;
 const pendingVotes = new Map(); // show key → the choice being saved (shown right away)
 const checkedNewTitles = new Map();
@@ -404,11 +405,11 @@ function voteValue(show,person){
 function validChoices(person){
  return PV_OPTIONS.filter(option=>option!=='Okinawa 3'||['quecks','rei','terra'].includes(person.toLowerCase()));
 }
-function currentVoter(){return pv('previewPerson').value||member?.person||'';}
+function currentVoter(){return pv('previewPerson').value||'';}
 // the column this browser votes in, from its list login (Ryo and Marvin vote in MaRyo) or its PIN person; then
 // there is nothing to choose
-function signedColumn(){
- const who=[...(typeof Identity!=='undefined'?Identity.myPeople():[]),memberLogin()?.['X-Person']].filter(Boolean);
+function signedColumn(verifiedPerson=''){
+ const who=verifiedPerson?[verifiedPerson]:[...(typeof Identity!=='undefined'?Identity.myPeople():[]),memberLogin()?.['X-Person']].filter(Boolean);
  return people.find(c=>who.some(p=>c===p||(c==='MaRyo'&&(p==='Ryo'||p==='Marvin'))))||'';
 }
 // without one (an old group code, or open voting): the name chosen here before, else the person from the schedule's Solo view
@@ -419,39 +420,87 @@ function updateMemberUI(){
  const info=pv('previewVotingInfo'),selector=pv('previewPerson'),label=pv('previewPersonLabel');
  // signed in (or open voting, or an old group code)
  const unlocked=!!member;
- const fixed=unlocked?signedColumn():'';
+ const fixed=unlocked?signedColumn(member?.person):'';
  const previous=fixed||selector.value||selectedGroupPerson();
  // columns hidden in the Sheet are left out, as in the overview
- const available=fixed?[fixed]:unlocked?shownPeople||people:[];
+ const available=fixed?[fixed]:unlocked&&!member?.person?shownPeople||people:[];
  selector.replaceChildren(...available.map(p=>new Option(p,p)));
  if(available.includes(previous))selector.value=previous;
  else if(available.length)selector.value=available[0];
  label.hidden=selector.hidden=!available.length||!!fixed;
  const filter=pv('previewVoteFilter');
- filter.hidden=!unlocked;
+ filter.hidden=!available.length;
  if(!unlocked)pv('previewVoteFilter').value='all';
  else{let saved='';try{saved=localStorage.getItem('previewVoteFilter')||'';}catch{}if([...filter.options].some(o=>o.value===saved))filter.value=saved;}
  // without the voting service there is nothing to show: votes still go into the Google Sheet directly
  pv('previewMember').hidden=!voteApi;
- info.textContent='';
- if(memberError&&!unlocked)info.textContent=memberError;
+ info.replaceChildren();
+ if(unlocked&&!available.length)info.textContent=member?.person?'Für '+member.person+' fehlt in dieser Season eine Abstimmungsspalte.':'Für diese Season ist keine Abstimmungsspalte verfügbar.';
+ else if(accessChecking&&!unlocked)info.textContent='Abstimmungszugang wird geprüft…';
+ else if(memberError&&!unlocked){
+  info.append(document.createTextNode(memberError+' '));
+  const retry=document.createElement('button');retry.type='button';retry.className='pill';retry.textContent='Zugang erneut prüfen';
+  retry.onclick=()=>configureVoting();info.append(retry);
+  if(typeof Identity!=='undefined'){
+   const signIn=document.createElement('div');info.append(signIn);
+   Identity.askSignIn(signIn,()=>configureVoting(),true);
+  }
+ }
+}
+// Prefer an already linked account over an unrelated or expired first account in browser storage.
+// The service still verifies each candidate; no column is unlocked on local identity alone.
+function votingAccessCandidates(){
+ const known=typeof Identity!=='undefined'?Identity.myPeople():[];
+ const preferred=selectedGroupPerson();
+ const column=p=>p==='Ryo'||p==='Marvin'?'MaRyo':p;
+ const preferredPeople=known.filter(p=>column(p)===preferred||p===preferred);
+ const people=preferredPeople.length?preferredPeople:known;
+ const candidates=people.map(person=>({person,headers:Identity.headers(person)})).filter(c=>Object.keys(c.headers).length);
+ const discord=typeof discordLogin==='function'?discordLogin():null;
+ if(discord?.person&&(!preferredPeople.length||preferredPeople.includes(discord.person)))
+  candidates.push({person:discord.person,headers:{'X-Discord-Token':discord.token}});
+ // Never silently switch to another member's token while recovering a chosen, linked person.
+ if(!preferredPeople.length)candidates.push({person:'',headers:memberLogin()||{}});
+ const seen=new Set();
+ return candidates.flatMap(candidate=>{
+  const headers=memberHeaders(candidate.headers),key=JSON.stringify(headers);
+  if(seen.has(key))return [];
+  seen.add(key);return [{person:candidate.person,headers}];
+ });
 }
 async function checkAccess(){
- const response=await fetch(voteApi+'/access',{headers:memberHeaders(),cache:'no-store'});
- if(!response.ok)throw Error(response.status===401?'Zum Abstimmen auf der Hauptseite AniList oder MyAnimeList verbinden.':response.status===503?'Gruppenzugang noch nicht eingerichtet.':'Verbindung fehlgeschlagen (HTTP '+response.status+').');
- return true;
+ let firstError;
+ for(const candidate of votingAccessCandidates()){
+  const response=await fetch(voteApi+'/access',{headers:candidate.headers,cache:'no-store'});
+  if(response.ok)return candidate;
+  const data=await response.json().catch(()=>({}));
+  const error=new Error(data.error||(
+   response.status===401?'Zum Abstimmen auf der Hauptseite AniList oder MyAnimeList verbinden.':
+   response.status===503?'Gruppenzugang noch nicht eingerichtet.':'Verbindung fehlgeschlagen (HTTP '+response.status+').'
+  ));
+  if(response.status!==401&&response.status!==403)throw error;
+  firstError??=error;
+ }
+ throw firstError||new Error('Nicht angemeldet.');
 }
 async function configureVoting(){
+ const request=++accessRequest;
  const settings=await config();
+ if(request!==accessRequest)return;
  voteApi=typeof settings.previewVotesUrl==='string' && /^https:\/\//.test(settings.previewVotesUrl)?
   settings.previewVotesUrl.replace(/\/$/,''):'';
- member=null;memberError='';
- if(voteApi){
-  if(typeof Identity!=='undefined')await Identity.ready;
-  try{await checkAccess();member={account:'Gruppe'};}
-  catch(error){memberError=failText(error,'Abstimmen gerade nicht möglich');}
- }
+ member=null;memberError='';voteAccessHeaders=null;accessChecking=!!voteApi;
  updateMemberUI();
+ if(voteApi){
+  try{
+   if(typeof Identity!=='undefined')await Identity.ready;
+   const access=await checkAccess();
+   if(request!==accessRequest)return;
+   member={account:'Gruppe',person:access.person};voteAccessHeaders=access.headers;
+  }catch(error){if(request!==accessRequest)return;memberError=failText(error,'Abstimmen gerade nicht möglich');}
+ }
+ if(request!==accessRequest)return;
+ accessChecking=false;updateMemberUI();
  if(current)render();
 }
 function votingControls(show){
@@ -522,7 +571,7 @@ async function refreshSheet(silent=false){
 async function saveVote(show,choice){
  if(!member||!voteApi||saving.has(show.key))return;
  const person=currentVoter();
- if(!validChoices(person).includes(choice)&&choice!=='Default')return;
+ if(!person||(!validChoices(person).includes(choice)&&choice!=='Default'))return;
  const old=voteValue(show,person),gid=current.gid;
  if(old===choice)return;
  const feedbackKey=voteFeedbackKey(gid,show.key,person);
@@ -531,11 +580,11 @@ async function saveVote(show,choice){
  let conflict=false;
  try{
   const response=await fetch(voteApi+'/vote',{
-   method:'POST',headers:memberHeaders({'Content-Type':'application/json'}),
+   method:'POST',headers:{...voteAccessHeaders,'Content-Type':'application/json'},
    body:JSON.stringify({gid,title:show.title,person,choice,expected:old})
   });
   const data=await response.json().catch(()=>({}));
-  if(!response.ok){conflict=response.status===409;if(response.status===401){member=null;updateMemberUI();}throw new Error(data.error||('Speichern fehlgeschlagen (HTTP '+response.status+')'));}
+  if(!response.ok){conflict=response.status===409;if(response.status===401){member=null;voteAccessHeaders=null;memberError=data.error||'Nicht angemeldet. Bitte Zugang erneut prüfen.';updateMemberUI();}throw new Error(data.error||('Speichern fehlgeschlagen (HTTP '+response.status+')'));}
   if(current?.gid===gid){
    const existing=show.votes.find(v=>v.name===person);
    if(existing)existing.value=choice;else show.votes.push({name:person,value:choice});
@@ -620,7 +669,7 @@ pv('previewVoteFilter').addEventListener('change',()=>{
  try{localStorage.setItem('previewVoteFilter',pv('previewVoteFilter').value);}catch{}
  if(current)render();
 });
-pv('previewRefresh').addEventListener('click',()=>refreshSheet(false));
+pv('previewRefresh').addEventListener('click',()=>{refreshSheet(false);if(!member&&!accessChecking)configureVoting();});
 function render(){
  const q=clean(pv('previewSearch').value).toLocaleLowerCase();
  const voter=member?currentVoter():'';
@@ -775,7 +824,10 @@ pv('previewClear').addEventListener('click',()=>{
  if(current)render();
  pv('previewSearch').focus();
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSheet(true);});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshSheet(true);if(!member&&!accessChecking)configureVoting();}});
+addEventListener('storage',e=>{
+ if(e.key===null||['anilistAccounts','malAccounts','discordLogin','previewGroupCode'].includes(e.key)||e.key?.startsWith('personPin:'))configureVoting();
+});
 setInterval(()=>{if(!document.hidden)refreshSheet(true);},90000);
 start();
 
