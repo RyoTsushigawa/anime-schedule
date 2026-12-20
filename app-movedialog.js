@@ -287,9 +287,11 @@ async function placeByDrag(b, to, others = [], members = [b]) {
   }
   notice(
     `${members.length > 1 ? members.length + ' Serien (ganzer Slot)' : b.dataset.moveName}: ${slotLabel(to)}${to.parallel ? ' (daneben)' : ''}, ${week ? 'diese Woche' : 'ab jetzt'}.` +
-      (others.length
-        ? ` ${others.length === 1 ? '1 Serie rückt' : others.length + ' Serien rücken'} einen Slot weiter.`
-        : ''),
+      (to.swap
+        ? ' Slots getauscht.'
+        : others.length
+          ? ` ${others.length === 1 ? '1 Serie rückt' : others.length + ' Serien rücken'} einen Slot weiter.`
+          : ''),
     true
   );
   lastMoveFocus = { key: norm(b.dataset.moveTitle) };

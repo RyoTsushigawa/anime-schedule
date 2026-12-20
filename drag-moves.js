@@ -8,6 +8,30 @@
   let cardTouch = null,
     holdTimer = null;
   const hint = $('dragHint');
+  const scope = $('editScope');
+  const swapButton = document.createElement('button');
+  swapButton.type = 'button';
+  swapButton.id = 'dragSwap';
+  swapButton.className = 'pill week-only';
+  swapButton.textContent = '⇄ Tauschen';
+  swapButton.title = 'Zwei gleich lange Slots durch Ziehen tauschen';
+  swapButton.setAttribute('aria-pressed', 'false');
+  let swapMode = false;
+  scope?.after(swapButton);
+  function syncSwapMode() {
+    swapButton.hidden = !scope || scope.hidden || !allowed();
+    if (swapButton.hidden) {
+      swapMode = false;
+      swapButton.setAttribute('aria-pressed', 'false');
+    }
+  }
+  swapButton.onclick = () => {
+    swapMode = !swapMode;
+    swapButton.setAttribute('aria-pressed', String(swapMode));
+  };
+  if (scope) new MutationObserver(syncSwapMode).observe(scope, { attributes: true, attributeFilter: ['hidden'] });
+  const dragInstructions = () =>
+    swapMode ? 'Tauschen: auf einen gleich langen Slot ziehen' : 'Oben: davor · Mitte: parallel · Unten: danach';
   // live preview: a card where the show would land, so the shows after it visibly make room (with the time that
   // will be saved); beside a show when they'd share the slot. Removed on drop or cancel.
   const ghost = document.createElement('div');
@@ -25,22 +49,24 @@
     );
     if (key === ghostAt && ghost.isConnected) return;
     ghostAt = key;
-    const beside = to.mark === 'drop-slot';
+    const beside = to.mark === 'drop-slot' && !to.swap;
     ghost.classList.toggle('beside', beside);
     const name = source.dataset.moveName || source.dataset.moveTitle;
     const label = members.length > 1 ? members.length + ' Serien · ganzer Slot' : name;
-    const action = to.empty
-      ? 'Freier Planplatz'
-      : to.parallel
-        ? 'Parallel'
-        : to.mark === 'drop-before'
-          ? 'Davor'
-          : 'Danach';
+    const action = to.swap
+      ? 'Tauschen ↔ ' + to.swapTime
+      : to.empty
+        ? 'Freier Planplatz'
+        : to.parallel
+          ? 'Parallel'
+          : to.mark === 'drop-before'
+            ? 'Davor'
+            : 'Danach';
     ghost.innerHTML = `<span class="drop-ghost-time">${esc(to.time || 'frei')}${to.parallel ? ' · daneben' : ''}</span><b>${esc(label)}</b><span class="drop-ghost-action">${action}</span>`;
     // before/after a show of a shared slot: before/after the whole group; "daneben": inside it, after that show
     const anchor = to.row && !beside ? to.row.closest('.shared') || to.row : to.row;
     if (to.empty) to.empty.after(ghost);
-    else if (to.mark === 'drop-before') anchor.before(ghost);
+    else if (to.mark === 'drop-before' || to.swap) anchor.before(ghost);
     else if (anchor) anchor.after(ghost);
     else {
       const rows = activeRows(to.day),
@@ -59,6 +85,7 @@
       observer.disconnect();
       return;
     }
+    syncSwapMode();
     if (source && (!allowed() || members.some(b => !b.isConnected))) clean(true);
     for (const row of document.querySelectorAll('#list .row')) {
       const on = allowed() && !!row.querySelector('button.move:not([data-extra])');
@@ -130,8 +157,8 @@
     planDays = null;
     (group || source.closest('.row'))?.classList.add('move-dragging');
     document.body.classList.add('dnd-moving');
-    prepareEmptyTargets();
-    hint.textContent = 'Oben: davor · Mitte: parallel · Unten: danach';
+    if (!swapMode) prepareEmptyTargets();
+    hint.textContent = dragInstructions();
     hint.hidden = false;
     return true;
   }
@@ -216,14 +243,59 @@
       delete t.dataset.dropWas;
     }
     for (const { title, time } of to?.shift || []) {
-      const row = [...to.day.querySelectorAll('.row')].find(
+      const row = [...(to.swap ? $('list') : to.day).querySelectorAll('.row')].find(
         r => norm(r.querySelector('button.move:not([data-extra])')?.dataset.moveTitle || '') === norm(title)
       );
       const t = row?.querySelector('.time') || groupOf(row)?.querySelector('.parallel-heading b');
       if (!t || t.hasAttribute('data-drop-was')) continue;
       t.dataset.dropWas = t.innerHTML;
-      t.innerHTML = `<s>${esc(row.dataset.watchTime)}</s> ${esc(time)}`;
+      t.innerHTML = `<s>${esc(row.dataset.watchTime)}</s> ${esc(to.swap ? to.swapTag + ' ' + time : time)}`;
     }
+  }
+  // Swap complete planned slots, not the adjusted watch times. A partial hidden or parallel
+  // source is refused; all destination members are included. Equal lengths keep adjacent slots intact.
+  function swapDestination(day, row) {
+    if (!row) return null;
+    const originDay = source.closest('.day');
+    const sourceItems = planRows(originDay);
+    const origin = sourceItems.find(x => x.key === norm(source.dataset.moveTitle));
+    const key = norm(row.querySelector('button.move:not([data-extra])')?.dataset.moveTitle || '');
+    const destItems = planRows(day);
+    const destination = destItems.find(x => x.key === key);
+    if (!origin || !destination || origin.at === null || destination.at === null) return null;
+    const originSlot = sourceItems.filter(x => x.at === origin.at);
+    const destSlot = destItems.filter(x => x.at === destination.at);
+    const memberKeys = new Set(members.map(b => norm(b.dataset.moveTitle)));
+    if (originSlot.length !== members.length || originSlot.some(x => !memberKeys.has(x.key))) return null;
+    if (destSlot.some(x => memberKeys.has(x.key))) return null;
+    const length = Math.max(...originSlot.map(x => x.len));
+    if (length !== Math.max(...destSlot.map(x => x.len))) return null;
+    // Refuse existing overlaps with adjacent original slots as well.
+    const overlaps = (items, at) => items.some(x => x.at !== at && x.at < at + length && x.at + x.len > at);
+    if (overlaps(sourceItems, origin.at) || overlaps(destItems, destination.at)) return null;
+    const tag = day.dataset.moveDay,
+      swapTag = originDay.dataset.moveDay;
+    const swapTime = clock(origin.at),
+      time = clock(destination.at);
+    if (!swapTime || !time) return null;
+    return {
+      day,
+      row,
+      tag,
+      time,
+      swap: true,
+      swapTime,
+      swapTag,
+      parallel: false,
+      mark: 'drop-slot',
+      shift: destSlot.map(x => ({
+        title: x.title,
+        fromTag: x.from.tag || '',
+        fromTime: x.from.time || '',
+        time: swapTime,
+        tag: swapTag
+      }))
+    };
   }
   function destination(element, y) {
     const day = element?.closest?.('#list .day[data-move-day]');
@@ -235,6 +307,7 @@
     if (group && group === sourceGroup) return null;
     const row = element.closest('.row[data-watch-time]') || group?.querySelector('.row[data-watch-time]');
     if (sourceContains(row)) return null;
+    if (swapMode) return swapDestination(day, row);
     const items = otherShows(day);
     const lengthAt = at => Math.max(SLOT_MINUTES, ...items.filter(x => x.at === at).map(x => x.len));
     const empty = element.closest('.drop-empty-slot');
@@ -292,8 +365,10 @@
     placeGhost(target);
     markShift(target);
     hint.textContent = target
-      ? `${target.time} · ${target.empty ? 'Freier Planplatz' : target.parallel ? 'Parallel' : target.mark === 'drop-before' ? 'Davor' : 'Danach'}${target.keep ? ' · Zeiten bleiben' : target.shift?.length ? ' · ' + target.shift.length + ' Serien rücken weiter' : ''}`
-      : 'Oben: davor · Mitte: parallel · Unten: danach';
+      ? target.swap
+        ? `${target.tag} ${target.time} ↔ ${target.swapTag} ${target.swapTime} · Slots tauschen`
+        : `${target.time} · ${target.empty ? 'Freier Planplatz' : target.parallel ? 'Parallel' : target.mark === 'drop-before' ? 'Davor' : 'Danach'}${target.keep ? ' · Zeiten bleiben' : target.shift?.length ? ' · ' + target.shift.length + ' Serien rücken weiter' : ''}`
+      : dragInstructions();
   }
   function drop() {
     const button = source,
@@ -304,12 +379,12 @@
     if (valid && button && to)
       placeByDrag(
         button,
-        { tag: to.tag, time: to.time, parallel: to.parallel },
-        (to.shift || []).map(({ title, fromTag, fromTime, time }) => ({
+        { tag: to.tag, time: to.time, parallel: to.parallel, ...(to.swap && { swap: true }) },
+        (to.shift || []).map(({ title, fromTag, fromTime, time, tag }) => ({
           title,
           fromTag,
           fromTime,
-          to: { tag: to.tag, time }
+          to: { tag: tag || to.tag, time }
         })),
         group
       );
