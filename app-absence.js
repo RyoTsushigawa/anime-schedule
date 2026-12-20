@@ -671,6 +671,9 @@ function openAway(date) {
   askDialogSignIn($('awaySignIn'), () => ($('awayMsg').textContent = ''));
   $('awayDlg').showModal();
 }
+// A skipped rule occurrence is an exception, not an additional absence.
+const awayExceptions = iso => absentRules.filter(r => r.skip?.includes(iso) && ruleCovers(r, iso));
+const exceptionText = r => 'Ausnahme: ' + awayLabel(ruleKind(r)) + ' ausgesetzt';
 function drawAway() {
   setTimeout(refreshAffected);
   const today = isoDay(new Date());
@@ -701,6 +704,7 @@ function drawAway() {
   for (let n = startDay; n <= length; n++) {
     const iso = `${awayCal.month}-${String(n).padStart(2, '0')}`;
     const entries = absencesForDay(iso);
+    const exceptions = awayExceptions(iso);
     const dotFilter = p => (awayCal.who ? (p === awayCal.who ? ' match' : ' dim') : '');
     // each person keeps the same place in every day (the Guckplan's order), so a pattern reads like a column;
     // what a weekly rule gives is fainter than a one-off
@@ -711,6 +715,10 @@ function drawAway() {
           html: `<i data-css="${personStyle(p)}" title="${esc(p)} ${awayLabel(x)}${x.reason ? ` (${esc(x.reason)})` : ''}${x.rule ? ' (wiederkehrend)' : ''}" class="${x.maybe ? 'maybe' : x.from || x.until ? 'part' : ''}${x.rule ? ' rec' : ''}${dotFilter(p)}"></i>`
         }))
       ),
+      ...exceptions.map(r => ({
+        p: r.person,
+        html: `<i data-css="${personStyle(r.person)}" title="${esc(r.person + ' · ' + exceptionText(r))}" class="exception${dotFilter(r.person)}"></i>`
+      })),
       ...[...new Set(showAbsencesFor(iso).map(x => x.person))].map(p => ({
         p,
         html: `<i data-css="${personStyle(p)}" title="${esc(p)} nur bei einzelnen Folgen" class="part${dotFilter(p)}"></i>`
@@ -720,7 +728,7 @@ function drawAway() {
       .map(d => d.html)
       .join('');
     cells.push(
-      `<button type="button" class="away-day${iso === today ? ' today' : ''}${sel.has(iso) ? ' sel' : ''}${entries.length || hasShows(iso) ? ' has-entries' : ''}" data-away-day="${iso}"${iso < today ? ' disabled' : ''}${iso === today ? ' aria-current="date"' : ''} aria-pressed="${sel.has(iso)}" aria-label="${esc(shortDate(iso))}${entries.length ? ': ' + esc(awayText(iso).join(', ')) : ''}"><b>${n}</b><span class="away-dots">${dots}</span></button>`
+      `<button type="button" class="away-day${iso === today ? ' today' : ''}${sel.has(iso) ? ' sel' : ''}${entries.length || hasShows(iso) ? ' has-entries' : ''}${exceptions.length ? ' has-exception' : ''}" data-away-day="${iso}"${iso < today ? ' disabled' : ''}${iso === today ? ' aria-current="date"' : ''} aria-pressed="${sel.has(iso)}" aria-label="${esc(shortDate(iso))}${entries.length ? ': ' + esc(awayText(iso).join(', ')) : ''}${exceptions.length ? ' · ' + esc(exceptions.map(r => r.person + ' ' + exceptionText(r)).join(', ')) : ''}"><b>${n}</b><span class="away-dots">${dots}</span></button>`
     );
   }
   $('awayGrid').innerHTML = cells.join('');
@@ -759,6 +767,11 @@ function drawAwayDayDetails(days) {
         `<li><span class="away-who" data-css="${personStyle(p)}">${esc(p)}</span><span class="away-what">${esc(parts.join(' · '))}</span>${pen}<button type="button" class="pill away-day-clear" data-away-day-clear="${esc(JSON.stringify({ day: iso, person: p }))}" title="${tip}" aria-label="${esc(tip)}: ${esc(p)}">✕</button></li>`
       );
     }
+  }
+  for (const r of awayExceptions(iso)) {
+    rows.push(
+      `<li class="away-exception-detail"><span class="away-who" data-css="${personStyle(r.person)}">${esc(r.person)}</span><span class="away-what">${esc(exceptionText(r))}</span></li>`
+    );
   }
   const showPeople = [...new Set(showAbsencesFor(iso).map(x => x.person))];
   for (const p of showPeople) {

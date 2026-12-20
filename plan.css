@@ -1948,3 +1948,11 @@ body.watch-aware-dimming .row.aired:not(.pause):has(.watch:not(.done, .ghost, .q
 }
 .drop-empty-slot:hover { color: var(--text); border-color: var(--accent); background: var(--today); }
 body:not(.text-only) #list > .watch-timeline > .drop-empty-slot { margin-inline-start: var(--rail-width); }
+
+/* Recurring-rule exceptions: a hollow, struck-through person dot, not an absence. */
+.away-dots i.exception, .away-legend i.away-legend-exception {
+  background: linear-gradient(135deg, transparent 40%, var(--person, var(--muted)) 40% 60%, transparent 60%);
+  border: 1px solid var(--person, var(--muted));
+  box-sizing: border-box;
+}
+.away-exception-detail .away-what { font-style: italic; }
