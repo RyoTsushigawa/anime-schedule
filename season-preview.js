@@ -408,8 +408,8 @@ function validChoices(person){
 function currentVoter(){return pv('previewPerson').value||'';}
 // the column this browser votes in, from its list login (Ryo and Marvin vote in MaRyo) or its PIN person; then
 // there is nothing to choose
-function signedColumn(){
- const who=member?.person?[member.person]:[...(typeof Identity!=='undefined'?Identity.myPeople():[]),memberLogin()?.['X-Person']].filter(Boolean);
+function signedColumn(verifiedPerson=''){
+ const who=verifiedPerson?[verifiedPerson]:[...(typeof Identity!=='undefined'?Identity.myPeople():[]),memberLogin()?.['X-Person']].filter(Boolean);
  return people.find(c=>who.some(p=>c===p||(c==='MaRyo'&&(p==='Ryo'||p==='Marvin'))))||'';
 }
 // without one (an old group code, or open voting): the name chosen here before, else the person from the schedule's Solo view
@@ -420,7 +420,7 @@ function updateMemberUI(){
  const info=pv('previewVotingInfo'),selector=pv('previewPerson'),label=pv('previewPersonLabel');
  // signed in (or open voting, or an old group code)
  const unlocked=!!member;
- const fixed=unlocked?signedColumn():'';
+ const fixed=unlocked?signedColumn(member?.person):'';
  const previous=fixed||selector.value||selectedGroupPerson();
  // columns hidden in the Sheet are left out, as in the overview
  const available=fixed?[fixed]:unlocked&&!member?.person?shownPeople||people:[];
