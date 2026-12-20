@@ -18,6 +18,7 @@ function fixture(){
  const clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
  const esc=String,planHistory=[],planOutcome={};let planView='now', planDrag;
  function showPlan(data,plan){globalThis.applied=plan;}
+ const findPlan=async(ctx,progress,active)=>{progress(1);return active()?globalThis.foundPlan:null;};
  ${source.slice(source.indexOf('function planCost('),source.indexOf('function startPlan('))}
  ${source.slice(source.indexOf('const trimBreaks'),source.indexOf('let dragged = null'))}
  const work=[[ [2] ],[[0],[1]],[],[],[],[],[]];
@@ -63,5 +64,25 @@ test('a slot conflict opens suggestions with the affected show selected',()=>{
  try{
   w.run('openPlanSlotSuggestions({},work,ctx,planCost(work,ctx,true),1)');
   assert.equal(w.document.getElementById('planSlotShow').value,'1');
+ }finally{w.close();}
+});
+
+test('a single-move suggestion reports unresolved existing conflicts and a full search can resolve them',async()=>{
+ const w=fixture();
+ try{
+  w.run(`ctx.busy = Array.from({length:7},(_,d)=>Array(4).fill(d===0?0:1));
+   globalThis.foundPlan=[[[2],[0],[1]],[],[],[],[],[],[]];
+   openPlanSlotSuggestions({},work,ctx,planCost(work,ctx,true),0)`);
+  const doc=w.document;
+  const search=[...doc.querySelectorAll('#planSlotOptions button')].find(b=>/Gesamtplan suchen/.test(b.textContent));
+  assert.ok(search);
+  assert.ok([...doc.querySelectorAll('#planSlotOptions button[aria-pressed]')].every(b=>!b.textContent.includes('Konfliktfrei')));
+  await search.onclick();
+  const best=doc.querySelector('#planSlotOptions button');
+  assert.match(best.textContent,/Gesamtplan neu angeordnet.*Konfliktfrei/);
+  best.click();
+  assert.match(doc.getElementById('planSlotReview').textContent,/Alpha.*Beta/s);
+  doc.getElementById('planSlotApply').click();
+  assert.equal(w.run('planCost(globalThis.applied,ctx,true).problems.length'),0);
  }finally{w.close();}
 });
