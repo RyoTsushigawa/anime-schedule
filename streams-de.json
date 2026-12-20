@@ -547,9 +547,8 @@
    "service": "Crunchyroll"
   },
   "206814": {
-   "offset": -252900,
-   "service": "Crunchyroll",
-   "lag": 5
+   "offset": 6300,
+   "service": "Crunchyroll"
   },
   "207191": {
    "offset": 0,
@@ -625,9 +624,9 @@
    "service": "Crunchyroll"
   },
   "216895": {
+   "lag": 4,
    "offset": -62700,
-   "service": "YouTube",
-   "lag": 4
+   "service": "YouTube"
   }
  },
  "pcRefresh": {
@@ -2805,12 +2804,24 @@
    "url": "https://www.livechart.me/anime/13497",
    "next": {
     "episode": 12,
-    "at": 1798128000
+    "at": 1798387200
    },
    "airings": [
     {
+     "episode": 9,
+     "at": 1796572800
+    },
+    {
+     "episode": 10,
+     "at": 1797177600
+    },
+    {
+     "episode": 11,
+     "at": 1797782400
+    },
+    {
      "episode": 12,
-     "at": 1798128000
+     "at": 1798387200
     }
    ],
    "news": [],
@@ -4064,6 +4075,18 @@
     {
      "episode": 13,
      "at": 1798138800
+    },
+    {
+     "episode": 14,
+     "at": 1798743600
+    },
+    {
+     "episode": 15,
+     "at": 1799348400
+    },
+    {
+     "episode": 16,
+     "at": 1799953200
     }
    ],
    "news": [],

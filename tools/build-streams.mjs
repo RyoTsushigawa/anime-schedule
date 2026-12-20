@@ -515,10 +515,11 @@ for (let i = 0; i < statusIds.length; i += 50) {
 
 // Keep the last genuine Japanese finale as an anchor, even when AniList no
 // longer offers a next airing. The saved schedule is optional on PC refreshes.
-const japanFinals = {};
+const japanFinals = {}, japaneseAirings = {};
 try {
   const saved = JSON.parse(await readFile(new URL('../airings.json', import.meta.url), 'utf8'));
   for (const [id, airingAt, episode] of saved.airings || []) {
+    (japaneseAirings[id] ||= []).push({episode,airingAt});
     if (episode !== status[id]?.airingStatus?.episodes) continue;
     if (!japanFinals[id] || airingAt > japanFinals[id].airingAt)
       japanFinals[id] = {episode, airingAt};
@@ -527,7 +528,10 @@ try {
 
 const lagged = {};
 for (const [id, s] of Object.entries(status)) {
-  const confirmed = applyConfirmedReleaseLag(id, s);
+  const confirmed = applyConfirmedReleaseLag(id, s, {
+    local: regionalNext[id], japanNext: aniListNext[id], japaneseAirings: japaneseAirings[id],
+    previousRelease: previous?.release?.[id], previousStatus: previous?.status?.[id]
+  });
   if (confirmed) { lagged[id] = confirmed; continue; }
   const found = reconcileRegionalLag({
     status: s, previousStatus: previous?.status?.[id], previousRelease: previous?.release?.[id],

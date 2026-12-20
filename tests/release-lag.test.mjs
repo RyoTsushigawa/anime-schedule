@@ -80,3 +80,26 @@ test('new lag requires observed regional dates; explicit lag survives both refre
   assert.deepEqual(reconcileRegionalLag({status:direct,reported:explicit,local:{episode:8,at:1798138800,service:'Crunchyroll'},now:1798200000*1000}),explicit);
   assert.equal(direct.next.episode,10);
 });
+
+test('Welsh & Shedar published Thursday schedule extends to its regional finale on 14 January', () => {
+  const status = {airingStatus:{episodes:12}};
+  const release = applyConfirmedReleaseLag(216895,status,{now:Date.parse('2026-12-20T18:00:00Z')});
+  assert.equal(release.lag,4);
+  assert.equal(status.next.episode-release.lag,9);
+  assert.equal(status.airings.at(-1).episode-release.lag,12);
+  assert.equal(new Date(status.airings.at(-1).at*1000).toISOString(),'2027-01-14T19:00:00.000Z');
+  const later = {airingStatus:{episodes:12}};
+  applyConfirmedReleaseLag(216895,later,{previousStatus:status,previousRelease:release,now:Date.parse('2027-01-01T10:00:00Z')});
+  assert.equal(later.next.episode-release.lag,11);
+});
+
+test('Beerus sub simulcast cannot inherit the falsely inferred delayed dub numbering', () => {
+  const status = {airingStatus:{status:'RELEASING'}};
+  const release = applyConfirmedReleaseLag(206814,status,{previousRelease:{lag:5,offset:-252900,service:'Crunchyroll'},
+    previousStatus:{airings:[{episode:12,at:1798128000}]},
+    japaneseAirings:[{episode:11,airingAt:1797776100},{episode:12,airingAt:1798380900}],
+    now:Date.parse('2026-12-20T18:00:00Z')});
+  assert.equal(release.lag,undefined);
+  assert.equal(status.next.episode,12);
+  assert.deepEqual(status.airings,[{episode:11,at:1797782400},{episode:12,at:1798387200}]);
+});

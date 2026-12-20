@@ -23,7 +23,41 @@ const LULUTTO_LILLY = {
   offset: 0, service: 'YouTube',
 };
 
-export function applyConfirmedReleaseLag(id, status) {
+// The international release schedule from Ankama: episode 8 on 17 Dec,
+// new episodes each Thursday through the finale on 14 Jan. Keep the published
+// dates even after the Japanese schedule has ended; a newer regional
+// observation can correct its own date.
+// https://www.awn.com/news/welsh-shedar-brings-japanese-animation-ankamas-krosmoz
+const WELSH_SHEDAR = {id:'216895',lag:4,offset:-62700,service:'YouTube',episode8At:1797534000};
+// German Crunchyroll subtitles are a simulcast, not the later dubbed release.
+// https://www.anime2you.de/news/1056092/dragon-ball-super-beerus-simulcast/
+// https://www.crunchyroll.com/news/seasonal-lineup/2026/12/15/winter-2027-anime-crunchyroll
+const BEERUS = {id:'206814',offset:6300,service:'Crunchyroll'};
+
+export function applyConfirmedReleaseLag(id, status, {local, japanNext, japaneseAirings = [], previousRelease, previousStatus, now = Date.now()} = {}) {
+  if (!status) return null;
+  if (String(id) === WELSH_SHEDAR.id) {
+    const {lag,offset,service,episode8At} = WELSH_SHEDAR;
+    const announced = Array.from({length:5}, (_,i)=>({episode:8+i+lag,at:episode8At+i*WEEK}));
+    const prior = previousRelease?.lag === lag ? previousStatus?.airings || [] : [];
+    const latest = local?.service?.toLowerCase() === 'youtube' && local.episode >= 8 && local.episode <= 12
+      ? [{episode:local.episode+lag,at:local.at}] : [];
+    status.airings = [...new Map([...announced,...prior,...latest].map(a=>[a.episode,a])).values()]
+      .filter(a=>a.episode<=12+lag).sort((a,b)=>a.at-b.at);
+    status.next = status.airings.find(a=>a.at*1000>=now) || null;
+    return {lag,offset,service};
+  }
+  if (String(id) === BEERUS.id) {
+    const {offset,service} = BEERUS;
+    // Do not copy previously misnumbered dub observations. Use Japan's
+    // canonical episode IDs plus the confirmed subtitled release offset.
+    const known = [...japaneseAirings,...(japanNext?[japanNext]:[])].map(a=>({episode:a.episode,at:a.airingAt+offset}));
+    const prior = previousRelease && !previousRelease.lag ? previousStatus?.airings || [] : [];
+    status.airings = [...new Map([...prior,...known].filter(a=>Number.isSafeInteger(a.episode)&&Number.isFinite(a.at)).map(a=>[a.episode,a])).values()]
+      .filter(a=>a.at*1000>now-42*86400000).sort((a,b)=>a.at-b.at);
+    status.next = status.airings.find(a=>a.at*1000>=now) || null;
+    return {offset,service};
+  }
   const {id: confirmedId, lag, total, finalJapanAt, offset, service} = LULUTTO_LILLY;
   if (String(id) !== confirmedId || !status) return null;
   const normalized = airing => airing?.episode === total && airing.at > finalJapanAt + 3 * 86400
