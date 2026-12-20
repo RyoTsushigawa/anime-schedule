@@ -387,7 +387,7 @@
      "Nein",
      "Nein",
      "Nein",
-     "Vielleicht",
+     "Nein",
      "Nein",
      "Ja",
      "Nein"
@@ -400,7 +400,7 @@
      "no",
      "no",
      "no",
-     "maybe",
+     "no",
      "no",
      "yes",
      "no"
@@ -940,7 +940,7 @@
      "Ja",
      "Nein",
      "TANK CHAIR",
-     "TANK CHAIR",
+     "Nein",
      "Ja",
      "Nein",
      "Nein"
@@ -953,7 +953,7 @@
      "yes",
      "no",
      "elsewhere",
-     "elsewhere",
+     "no",
      "yes",
      "no",
      "no"
@@ -3590,7 +3590,7 @@
  },
  "history": {
   "recordedSince": "2026-11-12T07:46:31Z",
-  "versions": 5,
+  "versions": 6,
   "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-12); davor ist nur der letzte Stand bekannt."
  },
  "changes": [
@@ -3656,6 +3656,23 @@
      "title": "Jyu-Oh Mujin DANDIVINE",
      "person": "Quecks",
      "from": "Okinawa 3",
+     "to": "Nein"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-20T07:53:16Z",
+   "entries": [
+    {
+     "title": "#Zombie Sagashitemasu",
+     "person": "Quecks",
+     "from": "Vielleicht",
+     "to": "Nein"
+    },
+    {
+     "title": "Tensei Kizoku, Kantei Skill de Nariagaru 3rd Season",
+     "person": "Quecks",
+     "from": "TANK CHAIR",
      "to": "Nein"
     }
    ]
