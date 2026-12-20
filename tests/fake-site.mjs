@@ -158,7 +158,7 @@ export function fakeSite(opts = {}) {
     if (url.includes('moves.json') && !url.includes('api.github.com')) return down('site') || (opts.movesFile ? json(opts.movesFile) : json({}, 404));
     // The moves file on GitHub: reading gives a sha, a PUT is kept (decoded) in state.movesSaved
     if (url.includes('api.github.com') && url.includes('moves.json')) {
-      if ((init.method || 'GET') === 'PUT') { state.movesSaved = JSON.parse(decodeURIComponent(escape(atob(JSON.parse(init.body).content)))); return json({}); }
+      if ((init.method || 'GET') === 'PUT') { state.movesMessage = JSON.parse(init.body).message; state.movesSaved = JSON.parse(decodeURIComponent(escape(atob(JSON.parse(init.body).content)))); return json({}); }
       const file = state.movesSaved || opts.githubFile || opts.movesFile || { moves: [] };
       return json({ sha: 'abc', content: btoa(unescape(encodeURIComponent(JSON.stringify(file)))) });
     }
