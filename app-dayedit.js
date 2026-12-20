@@ -582,14 +582,16 @@ $('daySave').onclick = () => {
   async function unskip(key, name) {
     if (busy) return;
     const week = isoDay(weekStart(weekOffset));
-    const removed = moves.filter(m => m.show === key && m.week === week && m.skip);
+    const before = moves;
+    const removed = before.filter(m => m.show === key && m.week === week && m.skip);
     if (!removed.length) return;
     busy = true;
     sync();
     try {
-      await saveMoves(moves.filter(m => !removed.includes(m)));
+      const next = before.filter(m => !removed.includes(m));
+      await saveMoves(next);
       notice(`${name}: Skip aufgehoben, läuft diese Woche wieder.`, true);
-      movesUndo = current => current.filter(m => !(m.show === key && m.week === week && m.skip)).concat(removed);
+      rememberScheduleEdit(before, next, `${name}: Skip aufgehoben`, { key });
       await load(true);
     } catch (err) {
       error.textContent = `Nicht gespeichert: ${err.message}`;
@@ -621,7 +623,7 @@ $('daySave').onclick = () => {
       shows = [...selected.values()],
       keys = new Set(selected.keys());
     const keep = keepBox.checked;
-    const previous = moves.filter(m => keys.has(m.show) && m.week === week);
+    const before = moves;
     const next = candidate(keep, keys);
     busy = true;
     error.textContent = '';
@@ -636,24 +638,19 @@ $('daySave').onclick = () => {
         true
       );
       // U: one click undoes the whole selection (only these entries, on the newest list) and opens it again to fix
-      movesUndo = Object.assign(
-        current => current.filter(m => !(keys.has(m.show) && m.week === week)).concat(previous),
-        {
-          after: () => {
-            if (view !== 'week' || isoDay(weekStart(weekOffset)) !== week) return;
-            // the Skip buttons come with Edit, so the picks show again with Edit on
-            if ($('moveButtons') && !$('moveButtons').checked) {
-              $('moveButtons').checked = true;
-              $('moveButtons').dispatchEvent(new Event('change'));
-            }
-            selectedWeek = week;
-            selected = new Map(shows.map(s => [s.key, s]));
-            keepBox.checked = keep;
-            previewFor = '';
-            sync();
-          }
+      rememberScheduleEdit(before, next, `${shows.length} Serien geskippt`, {}, () => {
+        if (view !== 'week' || isoDay(weekStart(weekOffset)) !== week) return;
+        // the Skip buttons come with Edit, so the picks show again with Edit on
+        if ($('moveButtons') && !$('moveButtons').checked) {
+          $('moveButtons').checked = true;
+          $('moveButtons').dispatchEvent(new Event('change'));
         }
-      );
+        selectedWeek = week;
+        selected = new Map(shows.map(s => [s.key, s]));
+        keepBox.checked = keep;
+        previewFor = '';
+        sync();
+      });
       await load(true);
     } catch (e) {
       error.textContent = notSaved(e);

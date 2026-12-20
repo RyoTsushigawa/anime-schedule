@@ -190,6 +190,57 @@ function openMoveDialog(b, destination = null) {
 let movesUndo = null,
   delayUndo = null,
   lastMoveFocus = {};
+const scheduleUndoHistory = [];
+let scheduleUndoBusy = false;
+const scheduleUndoButton = document.createElement('button');
+scheduleUndoButton.id = 'scheduleUndoHistory';
+scheduleUndoButton.type = 'button';
+scheduleUndoButton.className = 'pill week-only';
+scheduleUndoButton.hidden = true;
+$('editScope').after(scheduleUndoButton);
+function syncScheduleUndo() {
+  const count = scheduleUndoHistory.length;
+  scheduleUndoButton.hidden = $('editScope').hidden || view !== 'week' || !count;
+  scheduleUndoButton.disabled = scheduleUndoBusy || !count;
+  scheduleUndoButton.textContent = 'Rückgängig (' + count + ')';
+  scheduleUndoButton.title = count ? 'Letzte Änderung: ' + scheduleUndoHistory.at(-1).label : '';
+}
+new MutationObserver(syncScheduleUndo).observe($('editScope'), { attributes: true, attributeFilter: ['hidden'] });
+new MutationObserver(syncScheduleUndo).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+scheduleUndoButton.onclick = () => undoMove(scheduleUndoHistory.at(-1));
+function rememberScheduleEdit(before, next, label, focus = {}, after = null) {
+  const B = groupMoves(before),
+    N = groupMoves(next),
+    C = groupMoves(movesBase);
+  const oldRows = [],
+    writtenRows = [];
+  for (const key of new Set([...B.keys(), ...N.keys()])) {
+    if (sameRows(B.get(key), N.get(key))) continue;
+    oldRows.push(...(B.get(key) || []));
+    // The editor helper may attach author metadata. Use the confirmed rows for changed keys
+    // only when the requested placement and the confirmed placement agree.
+    const withoutAuthor = rows => (rows || []).map(({ by, ...row }) => row);
+    const confirmed = C.get(key);
+    writtenRows.push(
+      ...(sameRows(withoutAuthor(confirmed), withoutAuthor(N.get(key))) ? confirmed || [] : N.get(key) || [])
+    );
+  }
+  if (sameRows(oldRows, writtenRows)) {
+    $('noticeUndo').hidden = true;
+    return;
+  }
+  const undo = latest => {
+    const reversed = mergeMoves(writtenRows, oldRows, latest);
+    if (reversed.conflicts.length) throw new Error('Der Slot wurde inzwischen erneut geändert.');
+    return reversed.moves;
+  };
+  Object.assign(undo, { label, focus, after });
+  scheduleUndoHistory.push(undo);
+  if (scheduleUndoHistory.length > 20) scheduleUndoHistory.shift();
+  movesUndo = undo;
+  syncScheduleUndo();
+}
+syncScheduleUndo();
 function focusMoveControl({ key, tag }, origin) {
   if ((!key && !tag) || view !== 'week' || document.querySelector('dialog[open]')) return;
   const active = document.activeElement;
@@ -241,23 +292,35 @@ async function placeByDrag(b, to, others = [], members = [b]) {
         : ''),
     true
   );
-  movesUndo = before;
   lastMoveFocus = { key: norm(b.dataset.moveTitle) };
+  rememberScheduleEdit(
+    before,
+    next,
+    `${members.length > 1 ? members.length + ' Serien' : b.dataset.moveName}: ${slotLabel(to)}`,
+    lastMoveFocus
+  );
   load(true);
 }
-// movesUndo: the whole list before, or a function that undoes only its own entries on the newest list
-async function undoMove() {
-  const before = movesUndo;
+// Notice undo and the edit-mode history use the same conflict-checked transaction.
+async function undoMove(entry = movesUndo) {
+  if (!entry || scheduleUndoBusy || !canMove()) return;
   const origin = document.activeElement,
-    target = lastMoveFocus;
+    target = entry.focus || lastMoveFocus;
+  scheduleUndoBusy = true;
+  syncScheduleUndo();
   try {
-    await saveMoves(typeof before === 'function' ? before(moves) : before);
+    await saveMoves(typeof entry === 'function' ? entry(moves) : entry);
+    const index = scheduleUndoHistory.indexOf(entry);
+    if (index >= 0) scheduleUndoHistory.splice(index, 1);
     notice('Rückgängig gemacht.');
-    before.after?.();
+    entry.after?.();
     await load(true).catch(() => {});
     focusMoveControl(target, origin);
   } catch (e) {
     notice(`Nicht rückgängig gemacht: ${e.message}`);
+  } finally {
+    scheduleUndoBusy = false;
+    syncScheduleUndo();
   }
 }
 
@@ -360,14 +423,9 @@ async function storeMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoable
       clearEditorDraft(dlg);
       $(dlg).close();
     }
-    notice(`${done} Alle sehen es in etwa einer Minute.`, undoable);
-    if (undoable)
-      movesUndo = latest => {
-        const reversed = mergeMoves(next, before, latest);
-        if (reversed.conflicts.length) throw new Error('Der Slot wurde inzwischen erneut geändert.');
-        return reversed.moves;
-      };
+    notice(`${done} Alle sehen es in etwa einer Minute.`, true);
     lastMoveFocus = target;
+    rememberScheduleEdit(before, next, done, target);
     await load(true).catch(() => {});
     focusMoveControl(target, origin);
   } catch (e) {
