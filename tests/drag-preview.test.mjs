@@ -21,7 +21,7 @@ function page(monday, hidden = [], kept = []) {
     parseTime: t => (t || '').match(/^(\d{1,2})[:.](\d{2})/)?.slice(1).map(Number),
     esc: s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`),
     pauseShiftEnabled: day => !kept.includes(day),
-    placeByDrag: (b, to, others = [], members = [b]) => saved.push(...members.map(x => [x.dataset.moveTitle, to]), ...others.map(o => [o.title, o.to])) });
+    placeByDrag: (b, to, others = [], members = [b]) => saved.push(...members.map((x, i) => [x.dataset.moveTitle, to.memberTimes ? {...to, time:to.memberTimes[i]} : to]), ...others.map(o => [o.title, o.to])) });
   // the group plan (render(..., true)): the shows on the page plus `hidden` ones a solo view leaves out
   const mins = t => { const [h, m] = t.split(':').map(Number); return (h < 6 ? h + 24 : h) * 60 + m; };
   const plan = [...w.document.querySelectorAll('.day')].map(d => ({ date: d.dataset.date, rows: [
@@ -395,5 +395,111 @@ test('drag projection previews an absence pause without saving or changing the c
     assert.ok(result.result.missing.includes('MaRyo'));
     assert.ok(result.unchanged);
     assert.equal(p.state.movesSaved, undefined);
+  } finally { p.close(); }
+});
+
+test('multi-slot selection preserves relative times and pushes the destination by the block length', () => {
+  const p = page(row('Alpha','19:30',2) + row('Beta','20:30') + row('Gamma','21:30'));
+  p.w.document.getElementById('dragMulti').click();
+  p.fire('click', p.byTitle('Alpha'));
+  p.fire('click', p.byTitle('Beta'));
+  assert.equal(p.w.document.querySelectorAll('.multi-slot-picked').length, 2);
+  // Drag from the second selected slot: the first remains the beginning of the block.
+  p.fire('dragstart', p.byTitle('Beta'));
+  const delta = p.byTitle('Delta');
+  p.fire('dragover', delta, yOf(p,delta,0.1));
+  assert.match(p.ghost().textContent, /2 Slots · 2 Serien/);
+  assert.match(p.ghost().querySelector('.drop-ghost-time').textContent, /21:00 \/ 22:00/);
+  p.fire('drop', p.ghost(), yOf(p,p.ghost(),0.5));
+  assert.deepEqual(p.saved.map(([t,to])=>[t,to.tag,to.time]), [
+    ['Alpha','Di','21:00'], ['Beta','Di','22:00'], ['Delta','Di','22:30']
+  ]);
+  assert.equal(p.w.document.querySelectorAll('.multi-slot-picked').length, 0);
+});
+
+test('multi-slot blocks cannot overlap fixed slots or omit a hidden parallel member', () => {
+  const p = page(undefined, [], ['Di']);
+  p.w.document.getElementById('dragMulti').click();
+  p.fire('click',p.byTitle('Alpha'));
+  p.fire('click',p.byTitle('Beta'));
+  p.fire('dragstart',p.byTitle('Alpha'));
+  const d = p.byTitle('Delta');
+  // Drop afterwards is permitted, but not on an occupied part of a fixed evening.
+  p.fire('dragover',d,yOf(p,d,0.9));
+  assert.match(p.ghost().textContent,/21:30 \/ 22:00/);
+  p.w.document.dispatchEvent(new p.w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  assert.deepEqual(p.saved,[]);
+  const fixed = page(undefined,[{day:'Di',title:'Hidden',time:'22:00'}],['Di']);
+  fixed.w.document.getElementById('dragMulti').click();
+  fixed.fire('click',fixed.byTitle('Alpha'));
+  fixed.fire('click',fixed.byTitle('Beta'));
+  fixed.fire('dragstart',fixed.byTitle('Alpha'));
+  const late = fixed.byTitle('Delta');
+  fixed.fire('dragover',late,yOf(fixed,late,0.9));
+  assert.equal(fixed.ghost(),null);
+  fixed.fire('drop',late,yOf(fixed,late,0.9));
+  assert.deepEqual(fixed.saved,[]);
+  const hidden = page(undefined,[{day:'Mo',title:'Hidden',time:'19:30'}]);
+  hidden.w.document.getElementById('dragMulti').click();
+  hidden.fire('click',hidden.byTitle('Alpha'));
+  assert.equal(hidden.w.document.querySelectorAll('.multi-slot-picked').length,0);
+  assert.match(hidden.w.document.getElementById('dragHint').textContent,/ausgeblendete Serien/);
+});
+
+test('a range containing parallel members moves them together and preserves the next slot offset', async () => {
+  const p = page(row('Alpha','19:30')+row('Beta','19:30')+row('Gamma','20:00'));
+  const group = p.w.document.createElement('div');
+  group.className='shared parallel-slot';
+  p.byTitle('Alpha').before(group);
+  group.append(p.byTitle('Alpha'),p.byTitle('Beta'));
+  await Promise.resolve();
+  p.w.document.getElementById('dragMulti').click();
+  p.fire('click',group.querySelector('.parallel-drag-handle'));
+  p.fire('click',p.byTitle('Gamma'));
+  p.fire('dragstart',p.byTitle('Gamma'));
+  const d=p.byTitle('Delta');
+  p.fire('dragover',d,yOf(p,d,0.9));
+  p.fire('drop',p.ghost(),yOf(p,p.ghost(),0.5));
+  assert.deepEqual(p.saved.map(([t,to])=>[t,to.tag,to.time]), [
+    ['Alpha','Di','21:30'],['Beta','Di','21:30'],['Gamma','Di','22:00']
+  ]);
+});
+
+test('multi-slot drag commits the whole range once and undo restores every slot', async () => {
+  const csv = [
+    'Anime Titel,Eng Anime Titel,Wo,Tag,Uhrzeit,MaRyo,Belly',
+    'Show Alpha,Alpha EN,C,Mi.,19:30,Ja,Ja',
+    'Show Beta,Beta EN,C,Mi.,20:00,Ja,Ja',
+    'Show Gamma,Gamma EN,C,Sa.,20:00,Ja,Ja'
+  ].join('\n');
+  const p = await openPage({
+    storage:{movesKey:'k',time:'watch'},
+    sheets:{tabs:[['Guckplan Herbst 2026',111]],csv:{111:csv}},
+    streams:{status:{},byAnilist:{},release:{}},
+    airings:[1,2,3].map(id=>({airingAt:sec(2026,9,28,10),episode:4,media:MEDIA[id]}))
+  });
+  try {
+    await p.click(p.$('editSchedule'));
+    p.run(script);
+    await p.click(p.$('dragMulti'));
+    const row=name=>p.document.querySelector(`[data-move-title="${name}"]`).closest('.row');
+    const fire=(type,el)=>{
+      const e=new p.window.Event(type,{bubbles:true,cancelable:true});
+      Object.assign(e,{clientY:20,dataTransfer:{setData(){}}});
+      el.dispatchEvent(e);
+    };
+    fire('click',row('Show Alpha'));
+    fire('click',row('Show Beta'));
+    fire('dragstart',row('Show Beta'));
+    fire('dragover',row('Show Gamma'));
+    assert.match(p.document.querySelector('.drop-ghost').textContent,/2 Slots/);
+    fire('drop',row('Show Gamma'));
+    await p.settle(500);
+    assert.deepEqual(p.state.movesSaved.moves.map(m=>[m.show,m.tag,m.time]).sort(), [
+      ['showalpha','Sa.','20:30'],['showbeta','Sa.','21:00']
+    ]);
+    assert.equal(p.$('scheduleUndoHistory').textContent,'Rückgängig (1)');
+    await p.click(p.$('noticeUndo'),300);
+    assert.deepEqual(p.state.movesSaved.moves,[]);
   } finally { p.close(); }
 });

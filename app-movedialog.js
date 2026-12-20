@@ -256,11 +256,11 @@ function dragMoveCandidate(to, others, members) {
   const thisWeek = isoDay(weekStart(weekOffset));
   const week = editScope === 'week' ? thisWeek : '';
   let next = moves;
-  const group = members.map(({ dataset: d }) => ({
+  const group = members.map(({ dataset: d }, i) => ({
     title: d.moveTitle,
     fromTag: d.fromTag,
     fromTime: d.fromTime,
-    to
+    to: to.memberTimes ? { ...to, time: to.memberTimes[i] } : to
   }));
   for (const { title, fromTag, fromTime, to: place } of [...group, ...others]) {
     const key = norm(title);
@@ -316,6 +316,11 @@ async function placeByDrag(b, to, others = [], members = [b]) {
   const before = moves;
   const week = editScope === 'week' ? isoDay(weekStart(weekOffset)) : '';
   const next = dragMoveCandidate(to, others, members);
+  const slotCount = new Set(to.memberTimes || [to.time]).size;
+  const groupName =
+    members.length > 1
+      ? members.length + ' Serien (' + (slotCount > 1 ? slotCount + ' Slots' : 'ganzer Slot') + ')'
+      : b.dataset.moveName;
   const commit = async () => {
     try {
       await saveMoves(next);
@@ -324,7 +329,7 @@ async function placeByDrag(b, to, others = [], members = [b]) {
       return;
     }
     notice(
-      `${members.length > 1 ? members.length + ' Serien (ganzer Slot)' : b.dataset.moveName}: ${slotLabel(to)}${to.parallel ? ' (daneben)' : ''}, ${week ? 'diese Woche' : 'ab jetzt'}.` +
+      `${groupName}: ${slotLabel(to)}${to.parallel ? ' (daneben)' : ''}, ${week ? 'diese Woche' : 'ab jetzt'}.` +
         (to.swap
           ? ' Slots getauscht.'
           : others.length
