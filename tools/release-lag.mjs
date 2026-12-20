@@ -11,3 +11,28 @@ export function derivedLag(liveChartNext, aniListNext) {
   const lag = aniListNext.episode + weeks - liveChartNext.episode, offset = liveChartNext.at - aniListNext.airingAt - weeks * WEEK;
   return lag >= 1 && lag <= 12 && Math.abs(offset) >= 3600 && Math.abs(offset) < 3 * 86400 ? { lag, offset } : null;
 }
+
+// Lulutto Lilly Part 2: the official multilingual YouTube playlist released
+// overall episode 23 (Part 2 episode 11) on 18 Dec 2026, while Japan aired the
+// Part 2 finale (12) on 20 Dec. LiveChart's remaining episode 12 is the local
+// finale, not a reschedule of the Japanese finale. Preserve that distinction
+// after AniList stops publishing a next-airing date and during later rebuilds.
+// https://www.youtube.com/watch?v=V5ZH-aK-ucA
+const LULUTTO_LILLY = {
+  id: '209032', lag: 1, total: 12, finalJapanAt: 1797773400,
+  offset: 0, service: 'YouTube',
+};
+
+export function applyConfirmedReleaseLag(id, status) {
+  const {id: confirmedId, lag, total, finalJapanAt, offset, service} = LULUTTO_LILLY;
+  if (String(id) !== confirmedId || !status) return null;
+  const normalized = airing => airing?.episode === total && airing.at > finalJapanAt + 3 * 86400
+    ? {...airing, episode: total + lag}
+    : airing;
+  const next = normalized(status.next);
+  const airings = [...(status.airings || []).map(normalized), ...(next ? [next] : []),
+    {episode: total, at: finalJapanAt}];
+  status.next = next ?? null;
+  status.airings = [...new Map(airings.map(a => [a.episode, a])).values()].sort((a, b) => a.at - b.at);
+  return {offset, service, lag};
+}

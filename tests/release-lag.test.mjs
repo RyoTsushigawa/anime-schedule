@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { derivedLag } from '../tools/release-lag.mjs';
+import { derivedLag, applyConfirmedReleaseLag } from '../tools/release-lag.mjs';
 
 // Welsh & Shedar, December 2026: LiveChart lists only the YouTube release (episode 8, Thursday 19:00 UTC),
 // AniList the Japanese one (episode 12, the finale, Friday 12:25 UTC).
@@ -21,4 +21,22 @@ test('same numbers, the same time or far apart: no lag', () => {
   assert.equal(derivedLag({ episode: 8, at: at + 4 * 86400 }, { episode: 12, airingAt: at }), null);
   assert.equal(derivedLag({ episode: 1, at }, { episode: 20, airingAt: at - 7200 }), null);
   assert.equal(derivedLag(null, { episode: 12, airingAt: at }), null);
+});
+
+test('Lulutto Lilly keeps the German finale one episode behind Japan across status refreshes', () => {
+  const japan = { episode: 12, at: 1797773400 };
+  const germany = { episode: 12, at: 1798243200 };
+  const status = { next: germany, airings: [{ episode: 11, at: 1797168600 }, germany] };
+  const release = applyConfirmedReleaseLag(209032, status);
+  assert.deepEqual(release, { offset: 0, service: 'YouTube', lag: 1 });
+  assert.equal(japan.episode - release.lag, 11);
+  assert.deepEqual(status.next, { episode: 13, at: germany.at });
+  assert.equal(status.next.episode - release.lag, 12);
+  assert.deepEqual(status.airings, [{ episode: 11, at: 1797168600 }, japan, status.next]);
+  assert.deepEqual(applyConfirmedReleaseLag(209032, status), release);
+  assert.equal(status.airings.length, 3); // already-normalized history is not shifted twice
+  status.next = null;
+  assert.deepEqual(applyConfirmedReleaseLag(209032, status), release);
+  assert.equal(status.airings.at(-1).episode, 13);
+  assert.equal(applyConfirmedReleaseLag(12345, status), null);
 });

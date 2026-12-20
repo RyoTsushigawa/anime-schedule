@@ -559,6 +559,11 @@
    "offset": 1800,
    "service": "Crunchyroll"
   },
+  "209032": {
+   "offset": 0,
+   "service": "YouTube",
+   "lag": 1
+  },
   "209219": {
    "offset": 0,
    "service": "Crunchyroll"
@@ -3109,7 +3114,7 @@
    ],
    "url": "https://www.livechart.me/anime/13544",
    "next": {
-    "episode": 12,
+    "episode": 13,
     "at": 1798243200
    },
    "airings": [
@@ -3135,6 +3140,10 @@
     },
     {
      "episode": 12,
+     "at": 1797773400
+    },
+    {
+     "episode": 13,
      "at": 1798243200
     }
    ],
