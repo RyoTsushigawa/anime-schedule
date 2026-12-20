@@ -136,3 +136,51 @@ test('adjusted watch times display the original time without changing the schedu
     assert.equal(card('Alpha').querySelector('.time').textContent, 'Pause20:00');
   } finally { p.close(); }
 });
+
+test('edit history restores consecutive saves one step at a time', async () => {
+  const p = await open({ storage: { movesKey: 'k' } });
+  try {
+    await p.click(p.$('editSchedule'));
+    await p.run(`placeByDrag(document.querySelector('[data-move-title="Show Alpha"]'), {tag:'Do.',time:'21:00'})`);
+    await p.settle(400);
+    await p.run(`placeByDrag(document.querySelector('[data-move-title="Show Alpha"]'), {tag:'Fr.',time:'22:00'})`);
+    await p.settle(400);
+    const saved = () => p.state.movesSaved.moves.map(m=>[m.show,m.tag,m.time]);
+    assert.deepEqual(saved(), [['showalpha','Fr.','22:00']]);
+    assert.equal(p.$('scheduleUndoHistory').textContent, 'Rückgängig (2)');
+    await p.click(p.$('scheduleUndoHistory'), 300);
+    assert.deepEqual(saved(), [['showalpha','Do.','21:00']]);
+    assert.equal(p.$('scheduleUndoHistory').textContent, 'Rückgängig (1)');
+    await p.click(p.$('scheduleUndoHistory'), 300);
+    assert.deepEqual(saved(), []);
+    assert.equal(p.$('scheduleUndoHistory').hidden, true);
+  } finally { p.close(); }
+});
+
+test('undo history keeps unrelated changes and refuses a changed slot', async () => {
+  const p = await open({ storage: { movesKey: 'k' } });
+  try {
+    await p.click(p.$('editSchedule'));
+    await p.run(`placeByDrag(document.querySelector('[data-move-title="Show Alpha"]'), {tag:'Do.',time:'21:00'})`);
+    await p.settle(400);
+    assert.equal(p.run(`scheduleUndoHistory.at(-1)([...moves,{show:'other',tag:'Mi.',time:'23:00'}]).some(m=>m.show==='other')`), true);
+    assert.throws(() => p.run(`scheduleUndoHistory.at(-1)(moves.map(m=>({...m,time:'23:00'})))`), /inzwischen erneut geändert/);
+    assert.equal(p.$('scheduleUndoHistory').textContent, 'Rückgängig (1)');
+  } finally { p.close(); }
+});
+
+test('day keep-times toggle participates in edit undo history', async () => {
+  const p = await open({
+    storage: { movesKey: 'k' },
+    movesFile: { moves: [], absentShows: [{ day: '2026-10-28', person: 'MaRyo', show: 'showalpha', title: 'Show Alpha' }] }
+  });
+  try {
+    await p.click(p.$('editSchedule'));
+    await p.click(p.document.querySelector('[data-pause-shift="2026-10-28"]'), 300);
+    assert.deepEqual(evening(p), ['20:30 Beta', '21:00 Gamma', 'skip Alpha']);
+    assert.equal(p.$('scheduleUndoHistory').textContent, 'Rückgängig (1)');
+    await p.click(p.$('scheduleUndoHistory'), 300);
+    assert.deepEqual(evening(p), ['20:00 Beta', '20:30 Gamma', 'skip Alpha']);
+    assert.equal(p.$('scheduleUndoHistory').hidden, true);
+  } finally { p.close(); }
+});

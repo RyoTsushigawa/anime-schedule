@@ -810,11 +810,18 @@ $('list').addEventListener('click', e => {
   const date = button.dataset.pauseShift;
   if (!canMove()) return;
   const off = m => m.show === PAUSES_KEPT && m.day === date;
-  saveMoves(
-    pauseShiftEnabled(date)
-      ? [...moves, { show: PAUSES_KEPT, week: isoDay(weekStart(weekOffset)), day: date }]
-      : moves.filter(m => !off(m))
-  ).catch(e => notice(notSaved(e, 'Zeiten nicht geändert')));
+  const before = moves;
+  const keep = pauseShiftEnabled(date);
+  const next = keep
+    ? [...before, { show: PAUSES_KEPT, week: isoDay(weekStart(weekOffset)), day: date }]
+    : before.filter(m => !off(m));
+  saveMoves(next)
+    .then(() => {
+      const label = keep ? 'Zeiten beibehalten' : 'Zeiten rücken vor';
+      notice(label + '.', true);
+      rememberScheduleEdit(before, next, label);
+    })
+    .catch(e => notice(notSaved(e, 'Zeiten nicht geändert')));
 });
 let editScope = 'week';
 for (const b of document.querySelectorAll('[data-edit-scope]'))
