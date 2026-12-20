@@ -2003,6 +2003,13 @@ const LOADING_HTML =
 var enter = null;
 // whether the overview chip above the week is open (kept across redraws)
 var alertsOpen = false;
+// Informational only: a mismatch is a reason to double-check, not an automatic progress correction.
+function episodeNumberWarning(media) {
+  const count = MAL.episodeMismatch(media);
+  return count
+    ? ` <span class="catchup-tag" title="Unterschiedliche Folgenzahlen in AniList und MyAnimeList – Zuordnung prüfen">Folgenzahl: AniList ${count.anilist} · MAL ${count.mal}</span>`
+    : '';
+}
 function episodeTags(episodes, total, long = false, double = false) {
   const finale = total > 1 && Math.max(...episodes) === total;
   const premiere = total !== 1 && Math.min(...episodes) === 1;
@@ -2994,7 +3001,7 @@ function render(
         <img src="${m.coverImage?.medium ? safeUrl(m.coverImage.medium) : 'cover-fallback.svg'}" alt="" loading="lazy">
         <div class="info">
           <div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(cardTitle(show, m))}">${esc(cardTitle(show, m))}</a></div>
-          <div class="ep">${extra ? '<span class="catchup-tag">Nachholen</span> ' : ''}${epHint ? `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${epHint}" data-ep-peek="${epPeek}">${epLabel}</span>` : epLabel}${sharedTime && choices.time === 'both' ? ` <span class="parallel-release" title="Release">ab ${shortDayName(when)} ${hm(when)}</span>` : ''}${extra ? '' : behindTag(m, Math.min(...episodes))}${episodeTags(episodes, totalEpisodes, long, double && episodes.length > 1)}${extra ? '' : notOutTag(when, watchAt)}${extra ? '' : sequelTag(m, episodes)}${whoChips(who, away, maybe)}${ownShow(m.id, who) && auth ? ' <span class="overdue-watch-status">· Noch offen</span>' : ''}${!extra && show && auth?.name && $('soloLaterButtons')?.checked && ownShow(m.id, who) ? soloLaterButton(m, episodes, when, show.wo) : ''}</div>
+          <div class="ep">${extra ? '<span class="catchup-tag">Nachholen</span> ' : ''}${epHint ? `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${epHint}" data-ep-peek="${epPeek}">${epLabel}</span>` : epLabel}${sharedTime && choices.time === 'both' ? ` <span class="parallel-release" title="Release">ab ${shortDayName(when)} ${hm(when)}</span>` : ''}${extra ? '' : behindTag(m, Math.min(...episodes))}${episodeTags(episodes, totalEpisodes, long, double && episodes.length > 1)}${episodeNumberWarning(m)}${extra ? '' : notOutTag(when, watchAt)}${extra ? '' : sequelTag(m, episodes)}${whoChips(who, away, maybe)}${ownShow(m.id, who) && auth ? ' <span class="overdue-watch-status">· Noch offen</span>' : ''}${!extra && show && auth?.name && $('soloLaterButtons')?.checked && ownShow(m.id, who) ? soloLaterButton(m, episodes, when, show.wo) : ''}</div>
           ${extra ? '' : seasonProgress(episodes, totalEpisodes)}
         </div>
         <div class="links">${linkButtons(links, m.id, who)}${planScoreBox(m.id, who)}</div>

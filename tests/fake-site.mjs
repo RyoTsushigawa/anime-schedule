@@ -60,7 +60,7 @@ export function fakeSite(opts = {}) {
   const list = structuredClone(opts.list || {});
   const calls = [];
   const malList = structuredClone(opts.malList || {}), malCalls = [];
-  const malNode = id => ({ id:id+100, title:MEDIA[id].title.romaji, status:opts.malMediaStatus?.[id] || 'currently_airing', num_episodes:12,
+  const malNode = id => ({ id:id+100, title:MEDIA[id].title.romaji, status:opts.malMediaStatus?.[id] || 'currently_airing', num_episodes:opts.malNumEpisodes?.[id] ?? 12,
     start_date:'2026-10-01', main_picture:{medium:''} });
   const malStatus = e => ({ status:e.status || 'watching', num_episodes_watched:e.progress || 0, score:e.score || 0, is_rewatching:e.rewatching || false, finish_date:e.finish_date });
   const state = { offline: !!opts.offline };

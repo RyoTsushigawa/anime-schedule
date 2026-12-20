@@ -10,6 +10,7 @@ const MAL = (() => {
   const reverse = Object.fromEntries(Object.entries(statuses).map(([a, b]) => [b, a]));
   const metadata = new Map(),
     details = new Map(),
+    episodeCounts = new Map(),
     flights = new Map();
   let rowsCache = new Map(),
     saveQueued = false;
@@ -105,8 +106,17 @@ const MAL = (() => {
     value && /^\d{4}-\d{2}-\d{2}/.test(value)
       ? { year: +value.slice(0, 4), month: +value.slice(5, 7), day: +value.slice(8, 10) }
       : null;
+  // Both sources must report a positive total. Unknown/zero is not a numbering discrepancy.
+  function episodeMismatch(media) {
+    const mal = Number(media?.malEpisodeCount ?? episodeCounts.get(media?.idMal));
+    const anilist = Number(media?.anilistEpisodeCount ?? media?.episodes);
+    if (!Number.isInteger(mal) || mal <= 0 || !Number.isInteger(anilist) || anilist <= 0 || mal === anilist)
+      return null;
+    return { anilist, mal };
+  }
   function mediaFor(node) {
     const known = metadata.get(node.id) || {};
+    episodeCounts.set(node.id, node.num_episodes);
     return {
       ...known,
       id: known.id || -node.id,
@@ -124,6 +134,8 @@ const MAL = (() => {
           node.status
         ] || known.status,
       episodes: node.num_episodes || known.episodes || null,
+      malEpisodeCount: node.num_episodes || 0,
+      anilistEpisodeCount: known.episodes || 0,
       startDate: dateParts(node.start_date) || known.startDate,
       endDate: dateParts(node.end_date) || known.endDate,
       siteUrl: `https://myanimelist.net/anime/${node.id}`,
@@ -224,6 +236,7 @@ const MAL = (() => {
     const malId = await resolve(id);
     const node = await request(account, '/anime/' + malId);
     details.set(malId, node);
+    episodeCounts.set(malId, node.num_episodes);
     return normalizedEntry(node.my_list_status);
   }
   function invalidate(account) {
@@ -264,6 +277,7 @@ const MAL = (() => {
   const removeMedia = async (account, id) => remove(account, await resolve(id));
   return {
     rememberMedia,
+    episodeMismatch,
     seed,
     exchange,
     profile,
