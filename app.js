@@ -735,8 +735,13 @@ function planIds(start) {
   if (!tabs.length) {
     if (start < Date.now() - 28 * 86400000) return null;
   } else {
-    const covered = activeTabs(tabs, new Date());
-    if (!activeTabs(tabs, start).every(t => covered.includes(t))) return null;
+    // A newly discovered tab may not have been read by the last streams build yet.
+    const covered = Array.isArray(streamsDe.planTabGids)
+      ? streamsDe.planTabGids.map(String)
+      : tabs.length === 1
+        ? [String(tabs[0].gid)]
+        : [];
+    if (!activeTabs(tabs, start).every(t => covered.includes(String(t.gid)))) return null;
   }
   const ids = new Set(
     Object.keys(streamsDe.status)

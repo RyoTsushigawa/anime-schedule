@@ -102,9 +102,9 @@ async function sheetMalIds(tabName) {
 }
 
 // Each show as [romaji, English], with .mal: its MyAnimeList id from the sheet's link, if any
-async function sheetTitles() {
+async function sheetTitles(tabs) {
   const shows = [];
-  for (const tab of await activeTabs()) {
+  for (const tab of tabs) {
     console.log(`Sheet tab: ${tab.name}`);
     const rows = parseCsv(await (await fetch(`${SHEET}/export?format=csv&gid=${tab.gid}`)).text());
     const mal = await sheetMalIds(tab.name);
@@ -114,7 +114,7 @@ async function sheetTitles() {
       const romaji = (r[header.indexOf('Anime Titel')] || '').trim();
       if (!romaji) break;
       const english = (r[header.indexOf('Eng Anime Titel')] || '').trim();
-      shows.push(Object.assign([romaji, english], { mal: mal.get(romaji) || mal.get(english) || '' }));
+      shows.push(Object.assign([romaji, english], { mal: mal.get(romaji) || mal.get(english) || '', planGid: String(tab.gid) }));
     }
   }
   return shows;
@@ -363,7 +363,8 @@ if (!noFallback) try {
 }
 if (fallbackOnly) process.exit(0);
 
-const titles = await sheetTitles();
+const planTabs = await activeTabs();
+const titles = await sheetTitles(planTabs);
 console.log(`Guckplan: ${titles.length} shows`);
 
 // When the titles don't line up ("Part 2" vs "2nd Cour"), ask AniList which show is meant and
@@ -417,6 +418,7 @@ const release = {};
 const status = {};
 const regionalNext = {}, reportedRelease = {}, aniListNext = {};
 const unmatched = [];
+const incompletePlanGids = new Set();
 // At the end of the log, one per line: these shows are missing from the page until fixed
 // (a typo in the sheet, or a show LiveChart lists under another season).
 const reportUnmatched = () => unmatched.length && console.log(
@@ -435,7 +437,7 @@ for (const t of titles) {
     if (known) card = cards.find(c => c.anilist === known) || card;
   }
   if (!card?.anilist) card = await cardByAnilist(t);
-  if (!card?.anilist) { unmatched.push(t.filter(Boolean).join(' / ') + (t.mal ? ` (MAL ${t.mal})` : ' (no MAL link in the sheet)')); continue; }
+  if (!card?.anilist) { incompletePlanGids.add(t.planGid); unmatched.push(t.filter(Boolean).join(' / ') + (t.mal ? ` (MAL ${t.mal})` : ' (no MAL link in the sheet)')); continue; }
   if (status[card.anilist]) continue;
   // Streams and offsets depend on the region: only from home (Germany)
   byAnilist[card.anilist] = statusOnly ? [] : await streams(card.id);
@@ -543,6 +545,10 @@ for (const [id, s] of Object.entries(status)) {
 }
 Object.assign(release, lagged);
 
+// Only advertise plan tabs whose rows all matched; otherwise the page must ask AniList broadly.
+const planTabGids = planTabs.map(t => String(t.gid)).filter(gid =>
+  !incompletePlanGids.has(gid) && titles.some(t => t.planGid === gid));
+
 // Status only: the streams and offsets (and their date) stay as they were
 if (statusOnly) {
   if (Object.keys(status).length < Object.keys(previous?.status || {}).length / 2) {
@@ -550,7 +556,7 @@ if (statusOnly) {
     process.exit(1);
   }
   await writeFile(OUT, JSON.stringify({ generated: previous?.generated || null, byAnilist: previous?.byAnilist || {}, release: { ...previous?.release, ...lagged },
-    pcRefresh: previous?.pcRefresh, status, statusUpdated: new Date().toISOString() }, null, 1) + '\n');
+    pcRefresh: previous?.pcRefresh, status, planTabGids, statusUpdated: new Date().toISOString() }, null, 1) + '\n');
   console.log(`\nWrote the status of ${Object.keys(status).length} shows to streams-de.json (streams unchanged)`);
   reportUnmatched();
   process.exit(0);
@@ -585,6 +591,6 @@ const pcRefresh = {
     withService: providerChecked.filter(card => supportedWo.has(String(card.list.wo || '').trim())).length,
   },
 };
-await writeFile(OUT, JSON.stringify({ generated, pcRefresh, byAnilist, release, status }, null, 1) + '\n');
+await writeFile(OUT, JSON.stringify({ generated, pcRefresh, byAnilist, release, status, planTabGids }, null, 1) + '\n');
 console.log(`\nWrote ${Object.keys(byAnilist).length} shows to streams-de.json`);
 reportUnmatched();
