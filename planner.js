@@ -216,7 +216,7 @@ const media = entries.map(e => mediaCache.get(showKey(e.show)));
 // everyone with a visible column, also those who haven't picked a show yet (their availability can be set ahead)
 const people = sheet.people.slice();
 const idle = new Set(people.filter(p => !entries.some(e => e.people.includes(p))));
-const shows = entries.map((e, i) => {
+const selected = entries.map((e, i) => {
 const m = media[i];
 let release = null;
 if (m?.releaseAt) {
@@ -233,12 +233,17 @@ people: e.people,
 mask: e.people.reduce((mask, p) => mask | (1 << people.indexOf(p)), 0),
 release,
 releaseKnown: !!(release || m?.finished || m?.confirmed),
+episodes: Number.isInteger(m?.episodes) && m.episodes > 0 ? m.episodes : null,
+releaseAt: m?.releaseAt || null,
 short: m?.short || (!!m?.duration && m.duration <= 15),
 current: day >= 0 ? { day, min: minutesOf(e.slot.time), slot: Number(e.slot.slot) || null } : null,
 start: showStart(e.show, m),
 };
 });
-return { tab, people, idle, shows, sheet, real, soloRows };
+// A confirmed single episode is a one-off event, not a weekly series.
+const specials = selected.filter(s => s.episodes === 1);
+const shows = selected.filter(s => s.episodes !== 1);
+return { tab, people, idle, shows, sheet, real, soloRows, specials };
 }
 // When a show starts (ms): the list's Startdatum, else AniList's start date, else its first episode's airing
 function showStart(row, m) {
@@ -282,6 +287,8 @@ const season = (livechartId && seasonEntries.find(entry => String(entry.livechar
  || exactSeason || (!match && uniquePartial(seasonEntries, seasonTitles));
 if (!match && !season) return null;
 const id = Number(match?.[0]) || null;
+const exactStatus = match && (titleScore(titles, statusTitles(match)) === 2 ||
+ (exactSeason?.livechartId && match[1].url?.endsWith('/anime/' + exactSeason.livechartId)));
 const entry = match?.[1];
 const now = Date.now() / 1000;
 const airingStatus = entry?.airingStatus?.status;
@@ -293,12 +300,14 @@ return {
  premiere: season?.precision >= 3 ? season.premiere : null, startDate: entry?.airingStatus?.startDate,
  title: { english: season?.english || show.english, romaji: season?.romaji || show.romaji },
  short: season?.short,
+ episodes: (exactStatus ? entry?.airingStatus?.episodes : null) ?? exactSeason?.episodes ?? null,
+ identityExact: !!(exactStatus || exactSeason),
 };
 }
 async function plannerMedia(shows, seasonEntries) {
-const fields = 'id idMal duration title { romaji english } nextAiringEpisode { airingAt episode } startDate { year month day }';
+const fields = 'id idMal episodes duration title { romaji english } nextAiringEpisode { airingAt episode } startDate { year month day }';
 const published = shows.map(show => plannerPublishedMedia(show, seasonEntries));
-const incomplete = published.flatMap((m, i) => m?.idMal && (m.releaseAt || m.finished) && m.short !== undefined ? [] : [i]);
+const incomplete = published.flatMap((m, i) => m?.idMal && (m.releaseAt || m.finished) && m.short !== undefined && Number.isInteger(m.episodes) && m.episodes > 0 ? [] : [i]);
 if (!incomplete.length) return published;
 const live = new Map();
 const jobs = [];
@@ -312,7 +321,17 @@ jobs.push(queryAniList(`query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $
   for (const i of incomplete) if (matches.has(published[i]?.id)) live.set(i, matches.get(published[i].id));
  }));
 }
-const missing = incomplete.filter(i => !published[i]?.id);
+// The seasonal catalog already knows the MAL ID for many upcoming shows.
+const malIds = [...new Set(incomplete.filter(i => !published[i]?.id).map(i => published[i]?.idMal).filter(Boolean))];
+for (let at = 0; at < malIds.length; at += 50) {
+ const batch = malIds.slice(at, at + 50);
+ jobs.push(queryAniList(`query ($ids: [Int]) { Page(perPage: 50) { media(idMal_in: $ids, type: ANIME) { ${fields} } } }`, {ids:batch})
+  .then(data => {
+   const matches = new Map((data?.Page?.media || []).map(media => [media.idMal, media]));
+   for (const i of incomplete) if (!published[i]?.id && matches.has(published[i]?.idMal)) live.set(i, matches.get(published[i].idMal));
+  }));
+}
+const missing = incomplete.filter(i => !published[i]?.id && !published[i]?.idMal);
 for (let at = 0; at < missing.length; at += 15) {
 const batch = missing.slice(at, at + 15);
 const query = `query (${batch.map(i => `$t${i}: String`).join(', ')}) {${batch.map(i =>
@@ -328,7 +347,9 @@ return published.map((saved, i) => {
  if (!media) return saved;
  const next = media.nextAiringEpisode;
  return {
-  ...saved, ...media, confirmed: true, idMal: media.idMal || saved?.idMal,
+  ...saved, ...media, confirmed: true, idMal: media.idMal || saved?.idMal, episodes: ((saved?.identityExact && (saved.id === media.id || (saved.idMal && saved.idMal === media.idMal))) ||
+   titleScore([shows[i].romaji, shows[i].english], [media.title?.romaji, media.title?.english]) === 2
+   ? media.episodes : null) ?? saved?.episodes ?? null,
   releaseAt: saved?.releaseAt || (!saved?.finished && next
    ? next.airingAt + (streamsDe?.release?.[media.id]?.offset || 0) : 0),
  };
@@ -935,6 +956,7 @@ const delay = d < 0 ? 0 : (d - s.release.day + 7) % 7;
 if (delay) notes.push(`<span class="plan-moved">+${delay} ${delay === 1 ? 'Tag' : 'Tage'}</span>`);
 } else notes.push(s.releaseKnown ? 'kein wöchentlicher Release' : 'Release-Zeit offen');
 if (s.short) notes.push('kurz');
+if (s.episodes > 1) notes.push(s.episodes + ' Folgen');
 if (s.start && s.start > Date.now()) notes.push(`startet ${germanDate(new Date(s.start))}`);
 if (ctx.fixed[i]?.dayOnly) notes.push('nur Tag');
 else if (ctx.fixed[i]) notes.push('festgelegt');
@@ -1044,9 +1066,14 @@ const dayLinks = PLAN_DAYS.map((day,d) => !visibleDays[d] ? ''
 const dayNavigation = dayLinks ? `<nav class="plan-day-nav" aria-label="Zu einem Wochentag springen">${dayLinks}</nav>` : '';
 const count = planView === 'now' ? was.size + now.unplaced.length : will.size;
 const overview = `<div class="plan-overview"><h2 id="planResultTitle" tabindex="-1">Wochenplan</h2><span>${count} ${count === 1 ? 'Serie' : 'Serien'}${data.soloRows?.size ? ' · ' + data.soloRows.size + ' einzeln' : ''}</span></div>`;
+const specials = data.specials?.length ? `<details class="plan-changes" open><summary>Einmalige Specials <span class="plan-count">${data.specials.length}</span></summary><ul>${data.specials.map(s => {
+ const date = s.releaseAt ? new Date(s.releaseAt * 1000).toLocaleString('de-DE', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'})
+  : s.start ? new Date(s.start).toLocaleDateString('de-DE', {timeZone:'Europe/Berlin'}) : 'Termin offen';
+ return `<li><b>${esc(s.title)}</b> <span class="ep">1 Folge · ${esc(date)}</span> ${chips(s.people)}</li>`;
+ }).join('')}</ul></details>` : '';
 const tableMode = planView === 'table', tableScroll = document.querySelector('.plan-table-wrap')?.scrollTop;
 document.querySelector('main.planner')?.classList.toggle('plan-table-mode', tableMode);
-$('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + (tableMode ? '' : dayNavigation) + '</div>' + backupNote(data) + problems +
+$('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + (tableMode ? '' : dayNavigation) + '</div>' + backupNote(data) + specials + problems +
  (tableMode ? planTableShell(data) : breaks + calendarInfo + changeList + '</div></details>' + days + unplaced);
 if (tableMode) { drawPlanTable(data, plan, ctx, { was, changedSet, when }); if (tableScroll) document.querySelector('.plan-table-wrap').scrollTop = tableScroll; }
 if (onlyChanges && !days && !unplaced)
@@ -1691,8 +1718,8 @@ placed.add(shows[i].row);
 });
 for (const r of sheet.shows)
 if (!placed.has(r)) {
-  const solo = data.soloRows?.has(r);
-  rows.push({ s: { row: r, mal: '' }, tag: solo ? '' : r.tag, time: solo ? '' : r.time, slot: '', votes: { ...r.votes }, hidden: !!solo || r.hidden });
+  const outsideWeekly = data.soloRows?.has(r) || data.specials?.some(s => s.row === r);
+  rows.push({ s: { row: r, mal: '' }, tag: outsideWeekly ? '' : r.tag, time: outsideWeekly ? '' : r.time, slot: '', votes: { ...r.votes }, hidden: !!outsideWeekly || r.hidden });
  }
 const title = data.tab.list ? `Guckplan ${data.tab.name}` : data.tab.name;
 return { title, columns, people, rows };

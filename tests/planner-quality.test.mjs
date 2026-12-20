@@ -17,8 +17,8 @@ function publishedMetadata(anilist, setTimer = setTimeout) {
   streamsDe:{
    release:{10:{offset:3600}},
    status:{
-    10:{url:'https://www.livechart.me/anime/42',next:{at:next}},
-    11:{url:'https://www.livechart.me/anime/43',next:{at:next},airingStatus:{status:'FINISHED'}},
+    10:{url:'https://www.livechart.me/anime/42',next:{at:next},airingStatus:{episodes:12}},
+    11:{url:'https://www.livechart.me/anime/43',next:{at:next},airingStatus:{status:'FINISHED',episodes:12}},
    },
   },
  };
@@ -31,6 +31,7 @@ test('planner uses published release times without waiting for AniList or adding
  const metadata = await lookup([airing, finished], [airing, finished]);
  assert.equal(metadata[0].releaseAt, next);
  assert.equal(metadata[0].idMal, 500);
+ assert.equal(metadata[0].episodes, 12);
  assert.equal(metadata[1].releaseAt, 0);
  assert.equal(metadata[1].finished, true);
 });
@@ -43,6 +44,33 @@ test('unresponsive AniList lookups leave enough published data to open the plann
  const result = await lookup([airing, {romaji:'Unknown'}], [airing]);
  assert.equal(result[0].releaseAt, next);
  assert.equal(result[1], null);
+});
+
+test('planner reads the exact upcoming anime by MAL ID to detect a single episode', async () => {
+ const show = {romaji:'Special',english:'Special'};
+ const upcoming = {...show,mal:'https://myanimelist.net/anime/61968',premiere:2000000000,precision:4,short:false};
+ const result = runInNewContext(section('plannerPublishedMedia','seasonplanRows')+'\nplannerMedia', {
+  setTimeout,clearTimeout,Date:{now:()=>1999990000000},streamsDe:{},
+  titleScore:(a,b)=>a.some(t=>t&&b.includes(t))?2:0,
+  anilist:async (query,variables)=>{
+   assert.match(query,/idMal_in/);
+   assert.match(query,/episodes/);
+   assert.deepEqual(JSON.parse(JSON.stringify(variables.ids)),[61968]);
+   return {Page:{media:[{id:195448,idMal:61968,episodes:1,title:{romaji:'Special'}}]}};
+  },
+ });
+ const [media] = await result([show],[upcoming]);
+ assert.equal(media.episodes,1);
+ assert.equal(media.releaseAt,upcoming.premiere);
+});
+
+test('a fuzzy search result with one episode cannot remove a different title from the weekly plan', async () => {
+ const lookup = runInNewContext(section('plannerPublishedMedia','seasonplanRows')+'\nplannerMedia', {
+  setTimeout,clearTimeout,streamsDe:{},titleScore:()=>1,
+  anilist:async()=>({s0:{media:[{id:99,episodes:1,title:{romaji:'Different Special'}}]}}),
+ });
+ const [media] = await lookup([{romaji:'Weekly Show'}],[]);
+ assert.equal(media.episodes,null);
 });
 
 test('planner seed preserves release-day availability and the exact slot for pinned shows', () => {

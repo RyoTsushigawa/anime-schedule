@@ -14,7 +14,8 @@ const small = makeRow('Small', ['A','B']);
 const large = makeRow('Large', ['C','D','E']);
 const solo = makeRow('Solo', ['F']);
 const hidden = makeRow('Other', [], {hidden:true});
-const rows = [small,large,solo,hidden];
+const special = makeRow('Special', ['A','B','C']);
+const rows = [small,large,solo,hidden,special];
 const sheet = {people, shows:rows};
 const json = x => JSON.parse(JSON.stringify(x));
 
@@ -23,8 +24,8 @@ test('plannerData excludes single-person shows before scheduling, without deleti
   sheetCache:new Map(), mediaCache:new Map(), planTest:false, loadPlan:async()=>sheet, rememberColors:()=>{},
   showKey:s=>s.romaji, plannerAssets:Promise.resolve({}),
   plannerMedia:async shows=>{
-   assert.deepEqual(json(shows.map(s=>s.romaji)),['Small','Large']);
-   return [];
+   assert.deepEqual(json(shows.map(s=>s.romaji)),['Small','Special','Large']);
+   return [{episodes:12},{episodes:1},{episodes:null}];
   },
   picks:(s,p)=>new Map(s.shows.filter(r=>r.votes[p]==='Ja').map(r=>[r,{tag:r.tag,time:r.time,slot:r.slot}])),
   dayIndex:()=>4, minutesOf:()=>1200, showStart:()=>null,
@@ -33,6 +34,9 @@ test('plannerData excludes single-person shows before scheduling, without deleti
  assert.deepEqual(json(data.shows.map(s=>s.sheetTitle)),['Small','Large']);
  assert.deepEqual(json(data.shows.map(s=>s.people.length)),[2,3]);
  assert.ok(data.soloRows.has(solo));
+ assert.equal(data.specials.length,1);
+ assert.equal(data.specials[0].row,special);
+ assert.equal(data.shows[1].episodes,null);
  assert.equal(data.sheet.shows[2].votes.F,'Ja');
  assert.equal(data.sheet.shows[2].time,'20:00');
 });
@@ -43,7 +47,7 @@ test('export gives the larger group the visible main row and keeps solo votes in
   planContext:()=>({dayOnly:Array.from({length:7},()=>[])}), planSlotTime:()=>1200, clock:()=> '20:00', resolveName:()=>null,
  });
  const shows = [small,large].map(row=>({row,people:people.filter(p=>row.votes[p]==='Ja')}));
- const built = build({sheet,shows,tab:{name:'Winter 2027',list:true},soloRows:new Set([solo])},[[],[],[],[],[[0,1]],[],[]],[]);
+ const built = build({sheet,shows,tab:{name:'Winter 2027',list:true},soloRows:new Set([solo]),specials:[{row:special}]},[[],[],[],[],[[0,1]],[],[]],[]);
  assert.equal(built.rows[0].s.row,large);
  assert.equal(built.rows[0].hidden,false);
  assert.equal(built.rows[0].votes.A,'Small');
@@ -55,6 +59,10 @@ test('export gives the larger group the visible main row and keeps solo votes in
  assert.equal(individual.time,'');
  assert.equal(individual.slot,'');
  assert.equal(individual.votes.F,'Ja');
+ const oneOff = built.rows.find(r=>r.s.row===special);
+ assert.equal(oneOff.hidden,true);
+ assert.equal(oneOff.time,'');
+ assert.equal(oneOff.votes.A,'Ja');
 });
 
 test('collapsed table consistently shows the most-selected anime first, regardless of inserted or dragged order', () => {
@@ -69,7 +77,7 @@ test('collapsed table consistently shows the most-selected anime first, regardle
    const tabSeason=t=>String(t?.name||'').replace('Guckplan ','');
    ${(core+planner).replace(/\nloadPlanner\(\);\s*$/,'')}
    const sheet=${JSON.stringify(sheet)};
-   const fixture={tab:{gid:'test', name:'Guckplan Winter 2027'},people:sheet.people,sheet,soloRows:new Set([sheet.shows[2]]),shows:sheet.shows.slice(0,2).map(row=>({row,title:row.romaji,sheetTitle:row.romaji,people:sheet.people.filter(p=>row.votes[p]==='Ja'),mask:sheet.people.reduce((m,p,i)=>row.votes[p]==='Ja'?m|(1<<i):m,0)}))};
+   const fixture={tab:{gid:'test', name:'Guckplan Winter 2027'},people:sheet.people,sheet,soloRows:new Set([sheet.shows[2]]),specials:[{row:sheet.shows[4],title:'Special',people:['A','B','C'],episodes:1,releaseAt:1798718400}],shows:sheet.shows.slice(0,2).map(row=>({row,title:row.romaji,sheetTitle:row.romaji,people:sheet.people.filter(p=>row.votes[p]==='Ja'),mask:sheet.people.reduce((m,p,i)=>row.votes[p]==='Ja'?m|(1<<i):m,0)}))};
    tabs=[fixture.tab];planBusy=[];planView='table';
    $('planSetup').innerHTML=plannerSetup(fixture);
    globalThis.draw=slot=>showPlan(fixture,[[],[],[],[],[slot],[],[]]);
@@ -78,7 +86,8 @@ test('collapsed table consistently shows the most-selected anime first, regardle
   const mainRow = () => table().querySelector('tbody tr.pt-pair:not(.pt-pair-more)');
   assert.match(mainRow().textContent,/Large/);
   assert.equal(table().querySelector('tr.pt-pair-more').hidden,true);
-  assert.doesNotMatch(table().querySelector('tbody').textContent,/Solo/);
+  assert.doesNotMatch(table().querySelector('tbody').textContent,/Solo|Special/);
+  assert.match(window.document.getElementById('planOut').textContent,/Einmalige Specials.*Special.*1 Folge/s);
   window.draw([1,0]);
   assert.match(mainRow().textContent,/Large/);
   table().querySelector('[data-pt-open]').click();
