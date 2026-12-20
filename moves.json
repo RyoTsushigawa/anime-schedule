@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19T15:33:27.549Z",
+ "updated": "2026-12-20T08:50:12.681Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -253,56 +253,32 @@
    "week": "2026-12-14"
   }
  ],
- "delays": [
-  {
-   "id": "j1dodz9q",
-   "day": "2026-12-18",
-   "show": "hotarunoyomeiri",
-   "title": "Firefly Wedding",
-   "minutes": 15,
-   "reason": "Geänderte Wagenreihung",
-   "at": "20:30"
-  }
- ],
  "absent": [
   {
-   "day": "2026-12-18",
-   "people": [
-    "Blue"
-   ]
-  },
-  {
-   "day": "2026-12-18",
-   "people": [
-    "Ceddl"
-   ]
-  },
-  {
    "day": "2026-12-19",
+   "maybe": true,
+   "reason": "Weihnachtsfeier",
    "people": [
     "Rei"
-   ],
-   "maybe": true,
-   "reason": "Weihnachtsfeier"
-  },
-  {
-   "day": "2026-12-19",
-   "people": [
-    "Marius"
-   ],
-   "maybe": true
-  },
-  {
-   "day": "2026-12-19",
-   "people": [
-    "Belly",
-    "Blue"
    ]
   },
   {
-   "day": "2026-12-20",
+   "day": "2026-12-19",
+   "maybe": true,
    "people": [
-    "Ceddl"
+    "Marius"
+   ]
+  },
+  {
+   "day": "2026-12-19",
+   "people": [
+    "Belly"
+   ]
+  },
+  {
+   "day": "2026-12-19",
+   "people": [
+    "Blue"
    ]
   },
   {
