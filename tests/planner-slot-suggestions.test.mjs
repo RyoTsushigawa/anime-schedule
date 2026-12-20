@@ -86,3 +86,12 @@ test('a single-move suggestion reports unresolved existing conflicts and a full 
   assert.equal(w.run('planCost(globalThis.applied,ctx,true).problems.length'),0);
  }finally{w.close();}
 });
+
+test('suitable times never offer a day outside the configured release delay',()=>{
+ const w=fixture();
+ try{
+  const result=JSON.parse(w.run('ctx.maxDelayDays=1;JSON.stringify(plannerSlotSuggestions(work,ctx,0))'));
+  assert.ok(result.length);
+  assert.ok(result.every(s=>s.slot.d<=1));
+ }finally{w.close();}
+});

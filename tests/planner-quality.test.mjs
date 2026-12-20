@@ -190,11 +190,21 @@ test('planner starts with one schedule column and keeps rules, comparison, and s
     {title:'Companion',sheetTitle:'Companion',people:['Rei'],mask:2,current:{day:1,min:1140,slot:1}}
    ]};
    tabs=[fixture.tab];planBusy=[];
-   $('planSetup').innerHTML=plannerSetup(fixture);
+   $('planSetup').innerHTML=plannerSetup(fixture);bindPlannerSetup(fixture);
    showPlan(fixture,[[[1]],[[0,2]],[],[],[],[],[]]);`);
   const doc = window.document;
   const element = id => doc.getElementById(id);
   assert.equal(doc.querySelector('.plan-settings').open, false);
+  assert.equal(element('planMaxDelayDays').value,'3');
+  element('planMaxDelayDays').value='2';
+  element('planMaxDelayDays').dispatchEvent(new window.Event('change'));
+  assert.equal(window.localStorage.getItem('planMaxDelayDays'),'2');
+  doc.querySelector('[data-moves="never"]').click();
+  assert.equal(element('planMaxDelayDays').value,'0');
+  assert.equal(element('planMaxDelayDays').disabled,true);
+  doc.querySelector('[data-moves="rarely"]').click();
+  assert.equal(element('planMaxDelayDays').value,'2');
+  assert.equal(element('planMaxDelayDays').disabled,false);
   assert.equal(element('planChanges').open, false);
   assert.match(element('planPersonBreaks').textContent, /Belly.*Keine Pause/s);
   assert.equal(doc.querySelector('.plan-compare'), null);
