@@ -9,7 +9,7 @@
 // release offsets, which stay as the last run from home left them: next episodes, break news and
 // timetable notes, and seasons.json.
 import { seasonWindow } from './season-window.mjs';
-import { derivedLag } from './release-lag.mjs';
+import { derivedLag, applyConfirmedReleaseLag } from './release-lag.mjs';
 import { parseCsv, tabsFromHtml } from './sheet-backup.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -509,6 +509,8 @@ for (let i = 0; i < statusIds.length; i += 50) {
 // episode then counts in Japanese numbers like any lagged show's, at LiveChart's time.
 const lagged = {};
 for (const [id, s] of Object.entries(status)) {
+  const confirmed = applyConfirmedReleaseLag(id, s);
+  if (confirmed) { lagged[id] = confirmed; continue; }
   const raw = liveChartNext[id], before = previous?.release?.[id];
   const found = derivedLag(raw, aniListNext[id]) || (raw && !aniListNext[id] && before?.lag && before);
   if (!found) continue;
