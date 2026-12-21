@@ -254,6 +254,72 @@ function updateAwardsCopy() {
     (open ? ` · ${open} offen` : '') +
     (bad.length ? ` · ${bad.length} ungültig` : '');
 }
+// E5: the whole ballot at a glance, only from this browser's draft (nobody else sees it before "Auflösen"):
+// one small card per category, its three places one under the other, open ones marked; a click on a card jumps there
+function drawBallotPreview() {
+  const box = $('awardsPreviewList');
+  box.replaceChildren();
+  let open = 0;
+  for (const [group, list] of allGroups()) {
+    const cards = document.createElement('div');
+    cards.className = 'awards-preview-cards';
+    for (const [id, name, kind] of list) {
+      if (noChoice(kind)) continue;
+      const picks = ballot[id] || [];
+      const filled = picks.filter(Boolean).length;
+      const state = skipped.has(id) ? 'skipped' : !filled ? 'open' : filled < 3 ? 'partial' : 'done';
+      if (state === 'open') open++;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'awards-preview-card';
+      card.dataset.jump = id;
+      card.dataset.state = state;
+      const head = document.createElement('span');
+      head.className = 'awards-preview-head';
+      const title = document.createElement('b');
+      title.textContent = name;
+      const note = document.createElement('small');
+      note.textContent = { skipped: 'ausgelassen', open: 'offen', partial: `${3 - filled} offen`, done: '' }[state];
+      head.append(title, note);
+      card.append(head);
+      if (state !== 'skipped' && state !== 'open') {
+        const places = document.createElement('ol');
+        POINTS.forEach((points, i) => {
+          if (!picks[i]) return; // free places only show up as "N offen" in the head, so the card stays small
+          const li = document.createElement('li');
+          const p = document.createElement('i');
+          p.textContent = points;
+          const v = document.createElement('span');
+          v.textContent = picks[i];
+          li.append(p, v);
+          places.append(li);
+        });
+        card.append(places);
+      }
+      cards.append(card);
+    }
+    if (!cards.children.length) continue;
+    const h = document.createElement('h3');
+    h.textContent = group;
+    box.append(h, cards);
+  }
+  $('awardsPreviewNote').textContent =
+    (open ? `${open} ${open === 1 ? 'Kategorie' : 'Kategorien'} noch offen. ` : 'Alle Kategorien ausgefüllt. ') +
+    'Nur in diesem Browser, bis zum Auflösen sieht ihn niemand. Antippen springt zur Kategorie.';
+}
+$('awardsPreview').onclick = () => {
+  drawBallotPreview();
+  $('awardsPreviewDlg').showModal();
+};
+$('awardsPreviewList').onclick = e => {
+  const id = e.target.closest('[data-jump]')?.dataset.jump;
+  const target = id && ballotElement.querySelector(`[data-category="${id}"]`);
+  if (!target) return;
+  $('awardsPreviewDlg').close();
+  target.closest('details').open = true;
+  target.querySelector('.awards-place :is(input, select)')?.focus();
+  target.scrollIntoView({ block: 'center' });
+};
 function saveDraft() {
   try {
     localStorage.setItem(ballotKey(), JSON.stringify({ ...ballot, ...(skipped.size && { _skipped: [...skipped] }) }));
@@ -1158,7 +1224,7 @@ function drawShared() {
     results = $('awardsResults');
   box.hidden = !voteApi;
   results.hidden = !revealed();
-  ballotElement.hidden = $('awardsIntro').hidden = $('awardsProgress').hidden = revealed();
+  ballotElement.hidden = $('awardsIntro').hidden = $('awardsProgress').hidden = $('awardsPreview').hidden = revealed();
   if (revealed() && $('awardsNoted')) $('awardsNoted').hidden = true;
   if ($('awardsIdentity')) $('awardsIdentity').hidden = revealed() || !voteApi;
   personSelect.closest('label').hidden = revealed();

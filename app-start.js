@@ -149,8 +149,8 @@ $('updateReload').onclick = () => {
 };
 // When the newest feature went live: set it with each new feature (the Patch-Notes show the time since)
 const LAST_FEATURE = {
-  at: '2026-12-21T12:00:00Z',
-  name: 'Abwesend-Vorschau, Änderungen am Tag & Museums-Zeitmaschine mit Datum'
+  at: '2026-12-21T16:30:00Z',
+  name: 'Mein Stimmzettel, Vorher-Staffeln & neue Stimmen im Watch-Planer'
 };
 const PATCH_NOTES = [
   {
