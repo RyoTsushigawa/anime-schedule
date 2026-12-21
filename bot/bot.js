@@ -4,7 +4,7 @@
 // from Discord with /customcommand and /autoreact. Edits to commands.json made by hand
 // are picked up automatically too.
 import './env.js'; // must stay first: loads .env before the other files read their settings
-import { watch } from 'node:fs';
+import { watch, writeFileSync } from 'node:fs';
 import {
 	Client,
 	GatewayIntentBits,
@@ -34,6 +34,7 @@ import {
 	reserveNames
 } from './store.js';
 import features from './features/index.js';
+import { readPackageVersion } from './features/settings.js';
 import { jsonStore } from './data.js';
 import { postedMessages } from './features/posted.js';
 import { replyBriefly, replyLong, removeLater } from './reply.js';
@@ -582,8 +583,19 @@ async function postCustomCommand(channel, name, reactions) {
 
 // One shared clock for everything that runs on time (schedule, status): it wakes up
 // right after the start of every minute and runs each feature's everyMinute in turn.
+// G14: proof of life for auto-update.sh: this version is logged in to Discord and its clock runs (written each
+// minute; the update's health check reads it instead of only asking pm2 whether the process exists)
+function writeAlive() {
+	try {
+		writeFileSync(
+			new URL('.alive', import.meta.url),
+			JSON.stringify({ version: readPackageVersion(), at: new Date().toISOString(), ready: client.isReady(), ping: client.ws.ping })
+		);
+	} catch {}
+}
 function startClock() {
 	const tick = async () => {
+		writeAlive();
 		for (const f of features) {
 			if (!f.everyMinute) continue;
 			try {

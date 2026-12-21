@@ -264,6 +264,27 @@ export function formatMonth(year, month, absentFor) {
 	return `**${MONTH.format(first)}**\n\`\`\`\n${grid}\n\`\`\`\n${list.length ? list.join('\n') : 'Niemand ist eingetragen.'}`;
 }
 
+// G7: weekly absences from Discord ("Wiederkehrend" on the site). "Mo, Mi", "Mo-Fr", "montags und freitags"
+const DAY_PREFIX = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
+export function parseWeekdays(text) {
+	const out = new Set();
+	for (const part of String(text || '')
+		.toLowerCase()
+		.replace(/\bund\b/g, ' ')
+		.replace(/\s*(?:-|–|\bbis\b)\s*/g, '-')
+		.split(/[\s,;/+&]+/)
+		.filter(Boolean)) {
+		const [a, b] = part.split('-').map(x => DAY_PREFIX.indexOf(x.trim().slice(0, 2)));
+		if (a < 0 || (b !== undefined && b < 0)) return null;
+		if (b === undefined) out.add(a);
+		else for (let d = a; ; d = (d + 1) % 7) if ((out.add(d), d === b)) break;
+	}
+	return out.size ? [...out].sort() : null;
+}
+const ruleText = r =>
+	`${r.person}: ${r.weekdays.map(d => SHORT_DAYS[d]).join(', ')} (${condition(r)})${r.end ? ` bis ${r.end.slice(8)}.${r.end.slice(5, 7)}.` : ''}`;
+const newRuleId = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+
 const handlers = {
 	async kalender(interaction) {
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -323,6 +344,69 @@ const handlers = {
 			);
 		} catch (e) {
 			await interaction.editReply({ content: `Not removed: ${e.message}`, allowedMentions: { parse: [] } });
+		}
+	},
+	async wiederkehrend(interaction) {
+		const today = todayKey();
+		const weekdays = parseWeekdays(interaction.options.getString('tage'));
+		if (!weekdays) return interaction.reply(ephemeral('Die Tage konnte ich nicht lesen. Zum Beispiel `Mo, Mi` oder `Mo-Fr`.'));
+		const start = parseDay(interaction.options.getString('ab') ?? 'heute', today);
+		const endInput = interaction.options.getString('bis');
+		const end = endInput ? parseDay(endInput, today) : null;
+		if (!start || (endInput && !end))
+			return interaction.reply(ephemeral('Das Datum konnte ich nicht lesen. Zum Beispiel `heute` oder `24.10.`'));
+		if (end && end < start) return interaction.reply(ephemeral('Das Ende liegt vor dem Start.'));
+		const maybe = interaction.options.getBoolean('spontan') ?? false;
+		const fromInput = interaction.options.getString('from_time'),
+			untilInput = interaction.options.getString('until_time');
+		if ((maybe && (fromInput || untilInput)) || (fromInput && untilInput))
+			return interaction.reply(ephemeral('Entweder `from_time`, `until_time` oder `spontan`, nicht mehrere.'));
+		const from = fromInput && parseTime(fromInput),
+			until = untilInput && parseTime(untilInput);
+		if ((fromInput && !from) || (untilInput && !until))
+			return interaction.reply(ephemeral('Die Uhrzeit konnte ich nicht lesen. Zum Beispiel `21:00`.'));
+		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+		const { person, error } = await readPerson(interaction);
+		if (!person) return interaction.editReply({ content: error, allowedMentions: { parse: [] } });
+		const rule = {
+			id: newRuleId(),
+			person,
+			weekdays,
+			start,
+			...(end && { end }),
+			...(from && { from }),
+			...(until && { until }),
+			...(maybe && { maybe: true })
+		};
+		try {
+			await save(
+				[],
+				entries => entries,
+				rules => [...rules, rule]
+			);
+			await editReplyBriefly(interaction, `🔁 ${ruleText(rule)}${start > today ? `, ab ${label(start)}` : ''}.`);
+		} catch (e) {
+			await interaction.editReply({ content: `Nicht gespeichert: ${e.message}`, allowedMentions: { parse: [] } });
+		}
+	},
+	async 'wiederkehrend-ende'(interaction) {
+		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+		await loadDelays(true);
+		const today = todayKey();
+		const rule = allAbsentRules().find(r => r.id === interaction.options.getString('regel'));
+		if (!rule) return interaction.editReply({ content: 'Diese Wiederholung gibt es nicht mehr.', allowedMentions: { parse: [] } });
+		// not started yet: gone; else it ends yesterday, so today's evening is free again
+		const yesterday = addDays(today, -1);
+		try {
+			await save(
+				[],
+				entries => entries,
+				rules =>
+					rule.start > yesterday ? rules.filter(r => r.id !== rule.id) : rules.map(r => (r.id === rule.id ? { ...r, end: yesterday } : r))
+			);
+			await editReplyBriefly(interaction, `↩️ Beendet: ${ruleText(rule)}.`);
+		} catch (e) {
+			await interaction.editReply({ content: `Nicht gespeichert: ${e.message}`, allowedMentions: { parse: [] } });
 		}
 	},
 	async list(interaction) {
@@ -411,6 +495,26 @@ export default [
 				},
 				{ name: 'list', description: 'Who is away when', type: Opt.Subcommand },
 				{
+					name: 'wiederkehrend',
+					description: 'Jede Woche an diesen Tagen weg (wie „Wiederkehrend“ auf der Seite)',
+					type: Opt.Subcommand,
+					options: [
+						{ name: 'tage', description: 'Wochentage, z. B. Mo, Mi oder Mo-Fr', type: Opt.String, required: true, max_length: 40 },
+						personOption,
+						{ name: 'ab', description: 'Erster Tag (Standard: heute)', type: Opt.String, max_length: 12, autocomplete: true },
+						{ name: 'bis', description: 'Letzter Tag (leer = bis auf Weiteres)', type: Opt.String, max_length: 12 },
+						{ name: 'from_time', description: 'Nur ab dieser Uhrzeit weg, z. B. 21:00', type: Opt.String, max_length: 10 },
+						{ name: 'until_time', description: 'Erst ab dieser Uhrzeit da, z. B. 20:00', type: Opt.String, max_length: 10 },
+						{ name: 'spontan', description: 'Spontan da (vielleicht)', type: Opt.Boolean }
+					]
+				},
+				{
+					name: 'wiederkehrend-ende',
+					description: 'Eine wöchentliche Abwesenheit ab heute beenden',
+					type: Opt.Subcommand,
+					options: [{ name: 'regel', description: 'Welche', type: Opt.String, required: true, autocomplete: true, max_length: 20 }]
+				},
+				{
 					name: 'kalender',
 					description: 'Monatsübersicht: wer wann weg ist (nur für dich)',
 					type: Opt.Subcommand,
@@ -422,6 +526,18 @@ export default [
 		execute: (interaction, context) => handlers[interaction.options.getSubcommand()](interaction, context),
 		async autocomplete(interaction) {
 			const focused = interaction.options.getFocused(true);
+			if (focused.name === 'regel') {
+				await loadDelays();
+				const typed = String(focused.value ?? '').toLowerCase();
+				const today = todayKey();
+				return interaction.respond(
+					allAbsentRules()
+						.filter(r => (!r.end || r.end >= today) && /^[a-z0-9]{4,12}$/.test(r.id || ''))
+						.map(r => ({ name: ruleText(r).slice(0, 100), value: r.id }))
+						.filter(o => o.name.toLowerCase().includes(typed))
+						.slice(0, 25)
+				);
+			}
 			if (focused.name !== 'person') return interaction.respond(nextDays(todayKey(), String(focused.value ?? '')));
 			const typed = String(focused.value ?? '').toLowerCase();
 			const names = (await knownPeople()).filter(n => n.toLowerCase().includes(typed));

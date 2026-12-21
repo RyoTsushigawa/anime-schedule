@@ -37,13 +37,13 @@ Diese Liste hält die Entscheidungen zum A–H-Backlog vom Dezember fest. Sie er
 - [ ] **F2** Historisch gemeinsam ausgewählte Anime zweier Mitglieder anzeigen.
 - [ ] **F3** Chronologische Sammlung der historischen Awards-Sieger; vorhandene Ruhmeshalle/Museum nutzen.
 - [x] **G2** Identische Berechnung für `/heute`, `/woche`, Wochentagsbefehle und Bot-Status; bestehende gemeinsame Logik nutzen. (#641)
-- [ ] **G7** Wiederkehrende Abwesenheiten in Discord anlegen und verwalten.
-- [ ] **G8** Editor-only `/verschieben` mit Vorschau und expliziter Bestätigung.
-- [ ] **G9** Privater Befehl `/planänderungen` mit aktueller Historie.
-- [ ] **G11** `/hilfe` nach Kategorien strukturieren und Nutzungsbeispiele ergänzen.
+- [x] **G7** Wiederkehrende Abwesenheiten in Discord anlegen und verwalten. (Bot v8.17)
+- [x] **G8** Editor-only `/verschieben` mit Vorschau und expliziter Bestätigung. (Bot v8.17)
+- [x] **G9** Privater Befehl `/planänderungen` mit aktueller Historie. (Bot v8.17)
+- [x] **G11** `/hilfe` nach Kategorien strukturieren und Nutzungsbeispiele ergänzen. (Bot v8.17)
 - [x] **G12** Diagnosebefehl zum Abgleich des heutigen Website- und Discord-Plans. (#641)
-- [ ] **G13** `/settings check` um Integrationsdiagnosen und verständliche Reparaturhinweise ergänzen.
-- [ ] **G14** Nach automatischem Bot-Update tatsächliche Antwortfähigkeit prüfen, nicht bloß Prozessstatus.
+- [x] **G13** `/settings check` um Integrationsdiagnosen und verständliche Reparaturhinweise ergänzen. (Bot v8.17)
+- [x] **G14** Nach automatischem Bot-Update tatsächliche Antwortfähigkeit prüfen, nicht bloß Prozessstatus. (Bot v8.17)
 - [x] **H1** Website, Bot und Discord-Zeitplan nach Timing-Änderungen automatisiert abgleichen. (#641)
 - [x] **H2** Veraltete/gecachte Daten klar von aktuellen Daten unterscheiden. (#641)
 - [x] **H3** Alte Website-Version automatisch aktualisieren, sofern keine ungespeicherten Änderungen verloren gehen. (#641)
