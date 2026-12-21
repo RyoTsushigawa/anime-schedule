@@ -87,4 +87,4 @@
 .museum-series small{display:block;color:var(--muted);font-size:var(--fs-xs)}
 .museum-series-more{margin-top:10px}.museum-series-more summary{cursor:pointer;color:var(--accent);font-size:var(--fs-sm)}.museum-series-more ol{margin-top:8px}
 .museum-awards strong small{font-weight:400;color:var(--muted);font-size:var(--fs-xs)}
-@media(max-width:560px){.museum-years{gap:var(--sp-1)}}
+@media(max-width:560px){.museum-years{gap:var(--sp-1)}.museum-series span{display:block}}
