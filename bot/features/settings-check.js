@@ -4,7 +4,10 @@ import { PermissionFlagsBits as Perm, ChannelType, MessageFlags } from 'discord.
 import { replyLong } from '../reply.js';
 import { selfRoleProblem } from '../roles.js';
 import { scheduleSyncHealth } from './site-delays.js';
-import { dailySyncHealth } from './site-daily.js';
+import { dailySyncHealth, dailyPost } from './site-daily.js';
+import { syncTrouble } from './week-commands.js';
+import { checkToday } from './plan-check.js';
+import { todayKey } from './status.js';
 import { metadataSyncHealth } from './status-sync.js';
 import { knownPeople, linkedPeople } from './absent.js';
 
@@ -163,6 +166,32 @@ export function integrationSummary(configs, context, env = process.env) {
 	].join('\n');
 }
 
+// G13: what is wrong with the site integrations right now, each with what to do about it
+const failure = (what, error) =>
+	/\b(403|429)\b/.test(String(error))
+		? `${what}: GitHub-Limit erreicht (60 Abfragen pro Stunde ohne Anmeldung). Geht von selbst weiter; mit \`SIGNAL_CHANNEL\` fragt der Bot seltener.`
+		: `${what}: ${error}. Prüfe die Internetverbindung des Bot-PCs; die Seite selbst zeigt unter Mehr › Wartung, ob GitHub erreichbar ist.`;
+export function repairHints({ schedule, daily, post, today, clock, weekTrouble, plan }, at = Date.now()) {
+	const hints = [];
+	const stale = h => h.lastSuccess && at - h.lastSuccess > 45 * 60000;
+	if (schedule.lastError) hints.push(failure('Verschiebungen und Abwesenheiten', schedule.lastError));
+	else if (stale(schedule))
+		hints.push('Verschiebungen und Abwesenheiten: seit über 45 Minuten nicht neu gelesen. Neustart des Bots hilft meist.');
+	if (daily.lastError) hints.push(failure('Daily Post', daily.lastError));
+	if (clock >= '09:15' && post?.date !== today)
+		hints.push(
+			`Daily Post: die Seite hat für heute keinen (${post?.date ? `nur vom ${post.date}` : 'nicht lesbar'}). Auf der Seite unter Mehr › Wartung „Daily Post“ neu starten.`
+		);
+	if (weekTrouble)
+		hints.push(
+			`Tagesbefehle: Abgleich klappt seit ${weekTrouble.since.slice(11, 16)} nicht (${weekTrouble.error}). \`/tagesbefehle jetzt\` versucht es sofort.`
+		);
+	const wrong = plan?.results?.filter(r => r.ok === false) || [];
+	if (wrong.length)
+		hints.push(`Plan heute: ${wrong.map(r => r.label).join(', ')} weicht von der Seite ab. \`/abgleich\` zeigt die Unterschiede.`);
+	return hints;
+}
+
 // who the bot still asks "Wer bist du?" (no Discord ID saved; matching by display name may still work)
 export async function namesLine() {
 	const people = await knownPeople(),
@@ -190,12 +219,25 @@ export default {
 		try {
 			const issues = [...errors, ...(await checkSettings(interaction.guild, configs, context))];
 			const summary = integrationSummary(configs, context) + '\n' + (await namesLine());
+			const today = todayKey();
+			const hints = repairHints({
+				schedule: scheduleSyncHealth(),
+				daily: dailySyncHealth(),
+				post: dailyPost(),
+				today,
+				clock: new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Berlin' }).format(
+					new Date()
+				),
+				weekTrouble: syncTrouble(),
+				plan: await checkToday().catch(() => null)
+			});
 			await replyLong(
 				interaction,
 				'**Settings check**\n' +
 					summary +
 					'\n\n' +
 					(issues.length ? issues.join('\n') : '✅ No problems found in the configured channels, roles and permissions.') +
+					(hints.length ? '\n\n**Seite und Abgleich**\n' + hints.map(h => `⚠️ ${h}`).join('\n') : '') +
 					'\n\nThis checks saved settings; it does not send test posts or change anything.'
 			);
 		} catch {

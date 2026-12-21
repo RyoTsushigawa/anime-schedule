@@ -30,7 +30,7 @@
 //   BOT_KEY         a long random password (16+ characters, 32+ is better) the Discord bot signs its /delay requests
 //                    with; the key itself never travels (optional)
 // Raised with every change; the weekly delay check compares it with this file to spot an old copy on Cloudflare
-const HELPER_VERSION = '27';
+const HELPER_VERSION = '28';
 const REPO = 'RyoTsushigawa/anime-schedule';
 const ORIGIN = 'https://ryotsushigawa.github.io';
 const DAY = 86400000;
@@ -419,6 +419,32 @@ export default {
         saved.push(name);
       }
       return reply(200, { saved });
+    }
+    // G8: one move from the bot's /verschieben, put on top of the file as it is now (nobody else's change is lost):
+    // { botMove: { show, week, clearWeek?, entry? }, by }: the show's entries for week (and clearWeek, for an
+    // "Immer" move that also ends this week's one) go, then entry (if any, the new place) is added
+    if (op?.botMove !== undefined) {
+      if (!fromBot) return reply(403, { error: 'nur vom Bot' });
+      const m = op.botMove, weekOk = w => w === undefined || w === '' || ISO.test(w);
+      if (!m || typeof m.show !== 'string' || !m.show || m.show.length > 200 || !weekOk(m.week) || !weekOk(m.clearWeek)) return reply(400, { error: 'ungültige Verschiebung' });
+      if (m.entry !== undefined && (typeof checkedMoves([m.entry]) === 'string' || m.entry.show !== m.show || (m.entry.week || '') !== (m.week || ''))) return reply(400, { error: 'ungültige Verschiebung' });
+      const by = clean(op.by, 40) || 'Discord';
+      const api = `https://api.github.com/repos/${REPO}/contents/moves.json`;
+      const headers = { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'anime-schedule-delays' };
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const current = await fetch(`${api}?ref=main&_=${Date.now()}-${attempt}`, { headers, cache: 'no-store' });
+        if (!current.ok) return reply(502, { error: `GitHub antwortet ${current.status}` });
+        const meta = await current.json();
+        const file = JSON.parse(fromBase64(meta.content));
+        const week = m.week || '', kept = (Array.isArray(file.moves) ? file.moves : []).filter(x => !(x && x.show === m.show && ((x.week || '') === week || (m.clearWeek && x.week === m.clearWeek))));
+        const next = { ...file, updated: new Date().toISOString(), moves: m.entry ? [...kept, { ...m.entry, by }] : kept };
+        const put = await fetch(api, { method: 'PUT', headers, body: JSON.stringify({
+          message: 'Move shows (' + by + ')', content: toBase64(JSON.stringify(next, null, 1) + '\n'), branch: 'main', sha: meta.sha }) });
+        if (put.ok) return reply(200, next);
+        if (put.status !== 409 && put.status !== 422) return reply(502, { error: `GitHub antwortet ${put.status}` });
+        await new Promise(resolve => setTimeout(resolve, 150 * (attempt + 1)));
+      }
+      return reply(409, { error: 'gerade gleichzeitig gespeichert, bitte nochmal versuchen' });
     }
     // N61: moves from a trusted member, with their editor code
     if (op?.editor !== undefined) {

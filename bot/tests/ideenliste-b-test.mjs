@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ApplicationCommandOptionType as Opt, ApplicationCommandType } from 'discord.js';
 import { formatWeek } from '../features/week.js';
-import { formatMonth } from '../features/absent.js';
+import { formatMonth, parseWeekdays } from '../features/absent.js';
 import { formatHelp } from '../features/index.js';
 import { morningProblems } from '../features/watchdog.js';
 
@@ -36,7 +36,7 @@ test('/abwesend kalender: grid starts on the right weekday and lists the days', 
 	);
 });
 
-test('/hilfe: commands, subcommands and apps, sorted', () => {
+test('/hilfe: commands, subcommands and apps, grouped with examples', () => {
 	const text = formatHelp([
 		{ name: 'woche', description: 'Plan', type: ApplicationCommandType.ChatInput, options: [] },
 		{
@@ -45,9 +45,13 @@ test('/hilfe: commands, subcommands and apps, sorted', () => {
 			type: ApplicationCommandType.ChatInput,
 			options: [{ name: 'add', description: 'Weg', type: Opt.Subcommand }]
 		},
-		{ name: 'Abwesend eintragen', type: ApplicationCommandType.Message }
+		{ name: 'Abwesend eintragen', type: ApplicationCommandType.Message },
+		{ name: 'gif', description: 'Eigener', type: ApplicationCommandType.ChatInput }
 	]);
-	assert.equal(text, '**Befehle**\n**Abwesend eintragen** (Rechtsklick › Apps)\n`/abwesend add` Weg\n`/woche` Plan');
+	assert.equal(
+		text,
+		'**Plan**\n`/woche` Plan\n\n**Abwesend und Verspätung**\n**Abwesend eintragen** (Rechtsklick › Apps)\n`/abwesend add` Weg\n  z. B. `/abwesend add day:morgen from_time:21:00`\n\n**Eigene Befehle**\n`/gif` Eigener'
+	);
 });
 
 test('morning check: quiet when all is well, names what is wrong', () => {
@@ -56,4 +60,13 @@ test('morning check: quiet when all is well, names what is wrong', () => {
 	assert.equal(p.length, 2);
 	assert.match(p[0], /vom 2026-12-17/);
 	assert.match(p[1], /HTTP 500/);
+});
+
+test('G7: weekdays for /abwesend wiederkehrend', () => {
+	assert.deepEqual(parseWeekdays('Mo, Mi'), [0, 2]);
+	assert.deepEqual(parseWeekdays('Mo-Fr'), [0, 1, 2, 3, 4]);
+	assert.deepEqual(parseWeekdays('montags und freitags'), [0, 4]);
+	assert.deepEqual(parseWeekdays('Sa bis Mo'), [0, 5, 6]);
+	assert.equal(parseWeekdays('irgendwann'), null);
+	assert.equal(parseWeekdays(''), null);
 });

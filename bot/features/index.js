@@ -30,15 +30,52 @@ import weekCommands from './week-commands.js';
 import copyPost from './copy-post.js';
 import week from './week.js';
 import planCheck from './plan-check.js';
+import planHistory from './plan-history.js';
+import move from './move.js';
 import { ApplicationCommandType, ApplicationCommandOptionType as Opt, MessageFlags } from 'discord.js';
 import { replyLong } from '../reply.js';
 
-// B14 /hilfe: every command of this server (the built-in ones and your own) with its one-line description, only for you
+// B14 /hilfe: every command of this server (the built-in ones and your own) with its one-line description, only for you.
+// G11: grouped by what it is for, with an example for the ones people use most
+const HELP_GROUPS = [
+	[
+		'Plan',
+		[
+			'heute',
+			'woche',
+			'abgleich',
+			'planänderungen',
+			'verschieben',
+			'anime',
+			'tagesbefehle',
+			'montag',
+			'dienstag',
+			'mittwoch',
+			'donnerstag',
+			'freitag',
+			'samstag',
+			'sonntag'
+		]
+	],
+	['Abwesend und Verspätung', ['abwesend', 'delay', 'Abwesend eintragen', 'Als Schichtplan merken', 'Name zuordnen']],
+	['Server', ['info', 'server', 'post', 'schedule', 'rolebuttons', 'tickets', 'ticket', 'wheel', 'tools', 'Als Befehl übernehmen']],
+	['Einstellungen', ['settings', 'status', 'hilfe']]
+];
+const HELP_EXAMPLES = {
+	heute: '/heute',
+	woche: '/woche',
+	'abwesend add': '/abwesend add day:morgen from_time:21:00',
+	'abwesend wiederkehrend': '/abwesend wiederkehrend tage:Mo, Mi from_time:21:00',
+	'delay add': '/delay add minutes:15 reason:Essen',
+	anime: '/anime titel:Frieren'
+};
 export function formatHelp(commands) {
-	const lines = [];
+	const groups = new Map([...HELP_GROUPS.map(([g]) => [g, []]), ['Eigene Befehle', []]]);
+	const groupOf = name => HELP_GROUPS.find(([, names]) => names.includes(name))?.[0] || 'Eigene Befehle';
 	for (const c of commands) {
+		const list = groups.get(groupOf(c.name));
 		if (c.type === ApplicationCommandType.User || c.type === ApplicationCommandType.Message) {
-			lines.push(`**${c.name}** (Rechtsklick › Apps)`);
+			list.push(`**${c.name}** (Rechtsklick › Apps)`);
 			continue;
 		}
 		const subs = (c.options ?? []).flatMap(o =>
@@ -48,10 +85,17 @@ export function formatHelp(commands) {
 					? [[o.name, o.description]]
 					: []
 		);
-		if (subs.length) lines.push(...subs.map(([name, d]) => `\`/${c.name} ${name}\` ${d}`));
-		else lines.push(`\`/${c.name}\` ${c.description}`);
+		const line = (name, d) => {
+			const key = name ? `${c.name} ${name}` : c.name;
+			return `\`/${key}\` ${d}${HELP_EXAMPLES[key] && HELP_EXAMPLES[key] !== '/' + key ? `\n  z. B. \`${HELP_EXAMPLES[key]}\`` : ''}`;
+		};
+		if (subs.length) list.push(...subs.map(([name, d]) => line(name, d)));
+		else list.push(line('', c.description));
 	}
-	return ['**Befehle**', ...lines.sort((a, b) => a.localeCompare(b, 'de'))].join('\n');
+	return [...groups]
+		.filter(([, lines]) => lines.length)
+		.map(([g, lines]) => [`**${g}**`, ...lines.sort((a, b) => a.localeCompare(b, 'de'))].join('\n'))
+		.join('\n\n');
 }
 
 const help = {
@@ -83,5 +127,7 @@ export default [
 	...copyPost,
 	...week,
 	...planCheck,
+	...planHistory,
+	...move,
 	help
 ];

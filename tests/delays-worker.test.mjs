@@ -132,3 +132,31 @@ test('the bot\'s backup German run: saved only when the PC\'s data is over a wee
   const res = await worker.fetch(new Request('https://helper.test/', { method: 'POST', body: JSON.stringify({ germanData: {} }), headers: { Origin: 'https://ryotsushigawa.github.io' } }), env, {});
   assert.equal(res.status, 403);
 });
+
+test('G8: one move from the bot goes on top of the current file, with who; not from the page', async t => {
+  const KEY2 = 'k'.repeat(32), { createHmac } = await import('node:crypto');
+  const file = { moves: [{ show: 'other', title: 'Other', tag: 'Mo.', time: '20:00', week: '' },
+    { show: 'kaiju', title: 'Kaiju', tag: 'Fr.', time: '21:00', week: '' }, { show: 'kaiju', title: 'Kaiju', tag: 'Sa.', time: '19:00', week: '2026-12-21' }] };
+  const puts = [];
+  t.mock.method(globalThis, 'fetch', async (url, o) => {
+    if (o?.method === 'PUT') { puts.push(JSON.parse(o.body)); return { ok: true, status: 200 }; }
+    return { ok: true, json: async () => ({ sha: 's', content: Buffer.from(JSON.stringify(file)).toString('base64') }) };
+  });
+  const signed = op => {
+    const body = JSON.stringify(op), time = String(Date.now());
+    return new Request('https://helper.test/', { method: 'POST', body,
+      headers: { 'X-Bot-Time': time, 'X-Bot-Signature': createHmac('sha256', KEY2).update(`${time}.${body}`).digest('hex') } });
+  };
+  const env = { GITHUB_TOKEN: 'x', BOT_KEY: KEY2 };
+  // "Immer": the old always-move and this week's one both go
+  const res = await worker.fetch(signed({ by: 'Belly', botMove: { show: 'kaiju', week: '', clearWeek: '2026-12-21',
+    entry: { show: 'kaiju', title: 'Kaiju', tag: 'Do.', time: '20:30', week: '' } } }), env, {});
+  assert.equal(res.status, 200);
+  assert.equal(puts[0].message, 'Move shows (Belly)');
+  const saved = JSON.parse(Buffer.from(puts[0].content, 'base64').toString());
+  assert.deepEqual(saved.moves.map(m => [m.show, m.tag, m.week, m.by]), [['other', 'Mo.', '', undefined], ['kaiju', 'Do.', '', 'Belly']]);
+  // an entry for another show is refused; so is the page
+  assert.equal((await worker.fetch(signed({ botMove: { show: 'kaiju', week: '', entry: { show: 'x', week: '' } } }), env, {})).status, 400);
+  const page = await worker.fetch(new Request('https://helper.test/', { method: 'POST', body: JSON.stringify({ botMove: { show: 'kaiju' } }), headers: { Origin: 'https://ryotsushigawa.github.io' } }), env, {});
+  assert.equal(page.status, 403);
+});

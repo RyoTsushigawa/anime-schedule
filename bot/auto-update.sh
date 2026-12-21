@@ -9,7 +9,7 @@
 # bot-update.json names the version and the zip's SHA-256; the zip is only installed if it matches.
 #
 # How: the normal update.sh (keeps the running version in previous-version/, never touches .env or
-# the data), then a health check. If the bot isn't running steadily a minute later, rollback.sh puts
+# the data), then a health check. If the bot isn't running steadily a minute later or hasn't logged in to Discord (.alive), rollback.sh puts
 # the previous version back and that version is never tried again (.auto-update-skip).
 #
 # Pause automatic updates: touch .no-auto-update   (delete the file to resume)
@@ -85,7 +85,19 @@ main() {
 		echo "$wanted" >> .auto-update-skip
 		exit 1
 	fi
-	say "Updated to $wanted. The bot is running."
+	# G14: and it really answers: the new version wrote .alive (logged in to Discord, its clock running) in the last
+	# two minutes; a slow Discord login gets one more minute
+	alive() { node -e '
+		try { const a = JSON.parse(require("fs").readFileSync(".alive", "utf8"));
+			process.exit(a.version === process.argv[1] && a.ready && Date.now() - Date.parse(a.at) < 120000 ? 0 : 1);
+		} catch { process.exit(1); }' "$wanted"; }
+	alive || { sleep 60; alive; } || {
+		say "Version $wanted runs, but is not logged in to Discord (no fresh .alive). Going back to $installed."
+		bash rollback.sh >> "$log" 2>&1 || say 'rollback.sh failed too: please look at the bot by hand.'
+		echo "$wanted" >> .auto-update-skip
+		exit 1
+	}
+	say "Updated to $wanted. The bot is running and logged in to Discord."
 	exit 0
 }
 main "$@"
