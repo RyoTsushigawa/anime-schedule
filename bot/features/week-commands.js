@@ -35,6 +35,7 @@ let checked = 0,
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 // D4: the failing sync (since when, why) while the weekday commands are on, for the watchdog's notice
 export const syncTrouble = () => (state.enabled && state.errorSince ? { since: state.errorSince, error: state.lastError } : null);
+export const weekCommandsOn = () => !!state.enabled;
 export const weekdayOf = iso => WEEKDAYS[(new Date(iso + 'T12:00:00Z').getUTCDay() + 6) % 7];
 
 // The plan from the site on top, your own text (below the first line that is only "---") kept underneath.

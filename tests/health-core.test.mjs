@@ -69,7 +69,7 @@ test('helpers and the summary line', () => {
 
 test('every job in the list exists and can be started by hand', async () => {
   const { readFileSync } = await import('node:fs');
-  for (const job of HealthCore.JOBS) {
+  for (const job of HealthCore.JOBS.filter(j => !j.rerunOnly)) {
     const yml = readFileSync(new URL('../.github/workflows/' + job.file, import.meta.url), 'utf8');
     assert.match(yml, /workflow_dispatch/, job.file);
     // runs on its own: GitHub's timer or the Cloudflare helper's signal; a deploy (every: 0) on a change on main
@@ -217,4 +217,15 @@ test('V64 restore rehearsal: none yet is fine, a fresh good one is fine, a faile
  assert.equal(HealthCore.ledgerCheckState({ at: '2026-10-05T21:30:00Z', day: '2026-10-04', ok: true, records: 120, differ: [] }, now).level, 'warn');
  const bad = HealthCore.ledgerCheckState({ at: '2026-12-07T21:30:00Z', day: '2026-12-06', ok: false, records: 120, differ: ['board:1'] }, now);
  assert.deepEqual([bad.level, /board:1/.test(bad.text)], ['warn', true]);
+});
+
+test('H4: the Pages run and the Daily Post are watched; Pages can only be run again, never started anew', () => {
+  const pages = HealthCore.JOBS.find(j => j.name === 'Website veröffentlichen');
+  assert.ok(HealthCore.JOBS.some(j => j.file === 'discord-daily.yml') && HealthCore.JOBS.some(j => j.file === 'bot-release.yml'));
+  assert.equal(HealthCore.jobState(pages, [run(300, 'success')], NOW).level, 'ok', 'no change for days: not overdue');
+  assert.deepEqual(HealthCore.jobState(pages, [run(1, 'failure'), run(5, 'success')], NOW).restart, { kind: 'rerun', run: 10 });
+  const twice = HealthCore.jobState(pages, [run(1, 'failure', { run_attempt: 2 }), run(5, 'success')], NOW);
+  assert.equal(twice.level, 'error');
+  assert.equal(twice.restart, null);
+  assert.match(twice.fix, /nächste Änderung auf main/);
 });

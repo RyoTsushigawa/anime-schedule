@@ -29,6 +29,7 @@ import settings from './settings.js';
 import weekCommands from './week-commands.js';
 import copyPost from './copy-post.js';
 import week from './week.js';
+import planCheck from './plan-check.js';
 import { ApplicationCommandType, ApplicationCommandOptionType as Opt, MessageFlags } from 'discord.js';
 import { replyLong } from '../reply.js';
 
@@ -81,5 +82,6 @@ export default [
 	...weekCommands,
 	...copyPost,
 	...week,
+	...planCheck,
 	help
 ];
