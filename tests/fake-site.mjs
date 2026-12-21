@@ -155,6 +155,12 @@ export function fakeSite(opts = {}) {
       return json({ sha: 'fix1', content: btoa(unescape(encodeURIComponent(JSON.stringify(state.linkFixesSaved || opts.linkFixes || { fixes: [] })))) });
     }
     if (url.includes('link-fixes.json')) return down('site') || json(opts.linkFixes || { fixes: [] });
+    // B10: opts.movesHistory = { commits: GitHub's commit list for moves.json, versions: { sha: file } }
+    if (url.includes('api.github.com') && url.includes('/commits?path=moves.json')) return json(opts.movesHistory?.commits || []);
+    if (opts.movesHistory && url.includes('api.github.com') && url.includes('moves.json?ref=')) {
+      const file = opts.movesHistory?.versions?.[url.split('ref=')[1]];
+      return file ? json(file) : json({}, 404);
+    }
     if (url.includes('moves.json') && !url.includes('api.github.com')) return down('site') || (opts.movesFile ? json(opts.movesFile) : json({}, 404));
     // The moves file on GitHub: reading gives a sha, a PUT is kept (decoded) in state.movesSaved
     if (url.includes('api.github.com') && url.includes('moves.json')) {

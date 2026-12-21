@@ -24,11 +24,11 @@ Diese Liste hält die Entscheidungen zum A–H-Backlog vom Dezember fest. Sie er
 ## Freigegeben, noch zu vervollständigen
 
 - [ ] **A7** Gemeinsame visuelle Standards für Menüs, Dialoge, Ladezustände und Buttons; bestehende Design-Prinzipien beibehalten. Großteils schon erledigt (#592, #596, #600, #602): nur noch Lücken prüfen, keine neue Runde.
-- [ ] **B1** Mehrere aufeinanderfolgende komplette Slots gemeinsam auswählen und verschieben, relative Abstände erhalten. Ein paralleler Slot zählt als eine Einheit.
-- [ ] **B10** Kompakter Änderungsverlauf pro Tag mit Autor und Zeit. Bestehende Historie und #607 (gemergt, Person im Commit) nutzen; keine doppelte Historie.
-- [ ] **C1** Bestehende Abwesenheitsvorschau ausbauen: konkrete ausfallende Folgen und den resultierenden Abend vor dem Speichern zeigen, inklusive „Zeiten beibehalten“.
-- [ ] **C6** Watch-Planer: Gründe für ungeeignete Alternativen verständlich erklären (Release, Teilnehmerkonflikte, Überschneidungen, Verschiebelimit). #633/#634 sind die Basis.
-- [ ] **C8** Vorgeschlagene Pläne nach Konflikten je Person vergleichen. #633 deckt die Suche nach konfliktfreien Alternativen teilweise ab; eine explizite Gegenüberstellung prüfen.
+- [x] **B1** Mehrere aufeinanderfolgende komplette Slots gemeinsam auswählen und verschieben, relative Abstände erhalten. Ein paralleler Slot zählt als eine Einheit. (gab es schon: „Mehrere Slots“ im Bearbeiten, #640)
+- [x] **B10** Kompakter Änderungsverlauf pro Tag mit Autor und Zeit. Bestehende Historie und #607 (gemergt, Person im Commit) nutzen; keine doppelte Historie. (Tagesmenü „Änderungen an diesem Tag“)
+- [x] **C1** Bestehende Abwesenheitsvorschau ausbauen: konkrete ausfallende Folgen und den resultierenden Abend vor dem Speichern zeigen, inklusive „Zeiten beibehalten“.
+- [x] **C6** Watch-Planer: Gründe für ungeeignete Alternativen verständlich erklären (Release, Teilnehmerkonflikte, Überschneidungen, Verschiebelimit). #633/#634 sind die Basis. (#644)
+- [x] **C8** Vorgeschlagene Pläne nach Konflikten je Person vergleichen. #633 deckt die Suche nach konfliktfreien Alternativen teilweise ab; eine explizite Gegenüberstellung prüfen. (#644)
 - [ ] **E3** Fortsetzungen zuverlässiger erkennen und zeigen, welche vorherigen Staffeln benötigt werden. News aus #615/#616 als Hinweise von offiziellen Bestätigungen trennen.
 - [ ] **E4** Bestehenden Watch-Planer verbessern: aus bestätigten Season-Preview-Votes einen überprüfbaren Guckplan-Vorschlag erzeugen. Votes ändern sich auch später, besonders während des Trailerwatchs. Vor Übernahme Vorschau, keine stillen Überschreibungen; Regeln aus #632–634 beachten.
 - [ ] **E5** Private Awards-Stimmzettel-Vorschau mit noch unvollständigen Kategorien.

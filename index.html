@@ -373,6 +373,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <div id="awayReasons" class="away-reasons" role="group" aria-label="Grund antippen"></div>
 <label id="awayWeeklyBox" class="away-weekly" hidden><span id="awayWeeklyText">Jede Woche</span><input id="awayWeekly" type="checkbox" role="switch"></label>
 <div id="awayAffected" class="away-affected" role="status"></div>
+<div id="awayPreview" class="away-previews" role="status" hidden></div>
 <div class="dlg-row"><button type="button" id="awaySave" class="pill primary">Speichern</button></div>
 </div>
 <!-- the whole list stays out of sight: a chosen day lists its own (awayDayDetails), the Woche tab gives the overview -->
@@ -528,6 +529,14 @@ Dateien der Seite ändern darf: einen Fine-grained Token für <b>anime-schedule<
 <p id="healthIntro" class="muted sync-intro"></p>
 <div id="healthList" class="health-list"></div>
 <div class="dlg-row dlg-foot"><button value="cancel" class="pill primary">OK</button></div>
+</form>
+</dialog>
+<dialog id="historyDlg" class="dlg notes-dlg history-dlg" aria-labelledby="historyTitle">
+<form method="dialog">
+<b id="historyTitle">Änderungen an diesem Tag</b>
+<ul id="historyList" class="data-list history-list"></ul>
+<p id="historyMsg" class="muted" role="status"></p>
+<div class="dlg-row dlg-foot"><a class="pill" href="https://github.com/RyoTsushigawa/anime-schedule/commits/main/moves.json" target="_blank" rel="noopener">Alle in GitHub</a><button value="cancel" class="pill primary">OK</button></div>
 </form>
 </dialog>
 <dialog id="syncDlg" class="dlg notes-dlg" aria-labelledby="syncTitle">
