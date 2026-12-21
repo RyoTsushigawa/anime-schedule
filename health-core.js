@@ -18,6 +18,12 @@ const HealthCore = (() => {
       what: 'Pausen, ihre Gründe und nächste Folgen am Nachmittag',
       every: 24
     },
+    {
+      file: 'discord-daily.yml',
+      name: 'Daily Post',
+      what: 'der Zeitplan-Post am Morgen und nach jeder Planänderung',
+      every: 24
+    },
     { file: 'boerse-prices.yml', name: 'Börsenkurse', what: 'die täglichen Kurse der Anime-Börse', every: 24 },
     { file: 'trailers.yml', name: 'Trailer-Listen', what: 'die YouTube-Playlists der Season', every: 96 },
     { file: 'scout-data.yml', name: 'Gegner-Scout', what: 'die Spielberichte am Wochenende abends', every: 168 },
@@ -28,6 +34,15 @@ const HealthCore = (() => {
       what: 'Speicher- und MyAnimeList-Helfer auf Cloudflare nach einer Änderung',
       every: 0
     },
+    // H4: GitHub's own Pages run (it has no file, so its id); it can only be run again, not started anew
+    {
+      file: '393313079',
+      name: 'Website veröffentlichen',
+      what: 'die Seite auf GitHub Pages nach jeder Änderung auf main',
+      every: 0,
+      rerunOnly: true
+    },
+    { file: 'bot-release.yml', name: 'Bot veröffentlichen', what: 'die neue Bot-Version zum Selbst-Update', every: 0 },
     {
       file: 'season-votes-deploy.yml',
       name: 'Abstimmungs-Helfer veröffentlichen',
@@ -80,9 +95,15 @@ const HealthCore = (() => {
         ? null
         : failedSince.length && (last.run_attempt || 1) < 2 && FAILED.includes(last.conclusion)
           ? { kind: 'rerun', run: last.id }
-          : { kind: 'dispatch', file: job.file };
+          : job.rerunOnly
+            ? null
+            : { kind: 'dispatch', file: job.file };
     const fix =
-      level === 'ok' ? '' : '„Nochmal starten“ in Mehr › Wartung; hilft das nicht, steht der Grund im Protokoll.';
+      level === 'ok'
+        ? ''
+        : restart
+          ? '„Nochmal starten“ in Mehr › Wartung; hilft das nicht, steht der Grund im Protokoll.'
+          : 'Die nächste Änderung auf main (spätestens der nächtliche Cache-Lauf) startet es neu; der Grund steht im Protokoll.';
     return {
       id: 'job:' + job.file,
       group: 'jobs',

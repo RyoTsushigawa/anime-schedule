@@ -224,3 +224,9 @@ The name buttons now list every visible column of the current Guckplan (from the
 
 When the bot can't tell a person from their Discord name, it shows the group's names as buttons ("Wer bist du?" / "Wer ist …?" / "Wessen Schichtplan ist das?"). The name picked there is now remembered for that Discord account (`people-ids.json` next to the bot), so "Heute raus", "Abwesend eintragen", "Als Schichtplan merken" and `/abwesend` without `person` know it from then on. To set or correct it for anyone straight away: right-click the member › **Apps › Name zuordnen** and pick their name (for people with Manage Server). The bot keeps the Discord user ID, so renaming on Discord changes nothing. The IDs stay on the bot's host, not in this (public) repository.
 
+
+## v8.16: /abgleich, plan check, /woche like /heute
+
+- `/abgleich` (only for you): today's plan on the site next to the Daily Post in Discord, the bot's status and `/heute`, and today's weekday command (when `/tagesbefehle` keeps it in step), with each difference named ("fehlt 20:00 …", "anders: 20:30 …").
+- The same check runs every 10 minutes from 09:15. When a difference lasts 30 minutes, the restart notice channel hears it once ("Plan-Abgleich").
+- `/woche` shows today the way `/heute` and the status do (today's delays included); the other days as before.

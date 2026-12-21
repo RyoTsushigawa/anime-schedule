@@ -5,16 +5,22 @@ import { replyLong } from '../reply.js';
 import { knownPeople } from './absent.js';
 import { loadDelays } from './site-delays.js';
 import { absentEntriesFor } from './today.js';
+import { loadDailyPost } from './site-daily.js';
+import { liveTodaysShows, todayKey } from './status.js';
 
 const FILE = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/week-post.json?ref=main';
 const DAY = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-export function formatWeek(days, absentFor, person = '') {
+// G2: today's lines come from where /heute and the status take them (`today`: { key, lines }), delays included
+export function formatWeek(days, absentFor, person = '', today = null) {
 	const lines = [person ? `📅 **Woche · ${person}**` : '📅 **Woche**'];
 	for (const key of Object.keys(days).sort()) {
-		const shows = String(days[key])
-			.split('\n')
-			.filter(line => /^\d{1,2}:\d\d /.test(line));
+		const shows =
+			today?.key === key
+				? today.lines
+				: String(days[key])
+						.split('\n')
+						.filter(line => /^\d{1,2}:\d\d /.test(line));
 		const away = absentFor(key).filter(e => !person || e.person.toLowerCase() === person.toLowerCase());
 		lines.push('', `**${DAY.format(new Date(key + 'T12:00:00Z'))}**${shows.length ? '' : ' · nichts geplant'}`, ...shows);
 		if (away.length) lines.push(`-# Abwesend: ${away.map(e => e.text).join(', ')}`);
@@ -46,8 +52,10 @@ export default [
 			} catch (e) {
 				return interaction.editReply(`Der Wochenplan ist gerade nicht lesbar (${e.message}).`);
 			}
-			await loadDelays();
-			await replyLong(interaction, formatWeek(days, absentEntriesFor, person));
+			await Promise.all([loadDelays(), loadDailyPost()]);
+			const live = liveTodaysShows();
+			const today = live.source === 'daily-post' ? { key: todayKey(), lines: live.shows.map(s => `${s.time} ${s.name}`) } : null;
+			await replyLong(interaction, formatWeek(days, absentEntriesFor, person, today));
 		},
 		async autocomplete(interaction) {
 			const typed = String(interaction.options.getFocused() ?? '').toLowerCase();
