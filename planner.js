@@ -1506,8 +1506,16 @@ function plannerSlotSuggestions(plan, ctx, index, baseline = planCost(plan,ctx,t
  if(!ctx.active.includes(index))return [];
  const show=ctx.shows[index], before=plannerPositions(plan,ctx.times), current=before.get(index);
  const candidates=[], seen=new Set([JSON.stringify(plan)]);
+ // C6: every slot left out, with why (the first reason per day and time)
+ const rejected=new Map(), reject=(d,at,why)=>{const key=d*1440+(at??-1);if(!rejected.has(key))rejected.set(key,{d,at,why});};
  for(let day=0;day<7;day++){
-  if(!releaseDayAllowed(show,day,ctx))continue;
+  if(!releaseDayAllowed(show,day,ctx)){
+   const delay=(day-show.release.day+7)%7;
+   reject(day,null,show.episodes===1&&day<show.release.day?'Special erst am '+PLAN_DAYS_SHORT[show.release.day]+' verfügbar'
+    :ctx.keepReleaseDay?'nur am Release-Tag ('+PLAN_DAYS_SHORT[show.release.day]+') · „Nie verschieben“'
+    :delay+' Tage nach Release · maximal '+maxReleaseDelay(ctx)+' erlaubt');
+   continue;
+  }
   const slots=plan[day];
   const targets=slots.filter(slot=>slot.length<MAX_SIDE_BY_SIDE).map(slot=>slot.find(other=>other!==index)).filter(other=>other!==undefined);
   const available=Math.min(ctx.times[day].length+1,slots.length+5);
@@ -1524,15 +1532,21 @@ function plannerSlotSuggestions(plan, ctx, index, baseline = planCost(plan,ctx,t
     const oldGroup=plan[current.d][current.k],newGroup=next[slot.d][slot.k];
     if(oldGroup.length===newGroup.length&&oldGroup.every(entry=>newGroup.includes(entry)))continue;
    }
-   const breaksPin=ctx.fixed.some((pin,i)=>{
+   const pinned=ctx.fixed.findIndex((pin,i)=>{
     if(!pin||pin.dayOnly)return false;
     const fits=position=>position&&(pin.day===null||position.d===pin.day)&&(pin.slot===null||position.k===pin.slot);
     return (i===index||fits(before.get(i)))&&!fits(after.get(i));
    });
-   if(breaksPin)continue;
+   if(pinned>=0){
+    reject(day,slot.at,pinned===index?'passt nicht zur festen Vorgabe dieser Serie':'würde '+ctx.shows[pinned].title+' aus dem festen Slot schieben');
+    continue;
+   }
    const releaseDay=show.release?.day;
    const wait=releaseDay==null ? day*1440+slot.at : (day-releaseDay+7)%7*1440+slot.at-show.release.min;
-   if(wait<0 || (show.episodes===1 && show.release && day<show.release.day))continue;
+   if(wait<0 || (show.episodes===1 && show.release && day<show.release.day)){
+    reject(day,slot.at,'vor dem Release ('+PLAN_DAYS_SHORT[releaseDay]+' '+clock(show.release.min)+')');
+    continue;
+   }
    const result=planCost(next,ctx,true);
    const warnings=result.problems;
    const span=ctx.times[day][next[day].length-1]+SLOT_LENGTH-ctx.times[day][0];
@@ -1550,7 +1564,30 @@ function plannerSlotSuggestions(plan, ctx, index, baseline = planCost(plan,ctx,t
   const best=available.sort((a,b)=>byConflict(a,b)||compare(a,b)||a.result.cost-b.result.cost)[0];
   if(best)chosen.push({...best,label});
  }
+ // offered slots aren't "left out"; one with conflicts names the first that is new against the plan as it is
+ const offered=new Set(chosen.map(c=>c.slot.d*1440+c.slot.at));
+ const known=new Set(baseline.problems||[]);
+ for(const c of candidates){
+  if(!c.warnings.length||offered.has(c.slot.d*1440+c.slot.at))continue;
+  const own=c.result.conflicts.find(x=>x.show===index);
+  reject(c.slot.d,c.slot.at,own?own.reason:c.warnings.find(w=>!known.has(w))||c.warnings[0]);
+ }
+ for(const key of offered)rejected.delete(key);
+ chosen.rejected=[...rejected.values()].sort((a,b)=>a.d-b.d||(a.at??-1)-(b.at??-1));
  return chosen;
+}
+// C8: how many of a plan's conflicts concern each person. A clash names its people ("Belly kann 20:00 nicht",
+// "MaRyo, Rei schauen …"); any other conflict of a show (release, fixed slot, delay) counts for all who watch it.
+function conflictsByPerson(result,ctx){
+ const counts=ctx.people.map(()=>0);
+ for(const c of result.conflicts||[]){
+  const named=/^(.+?) (?:kann|können|schaut|schauen) /.exec(c.reason||'');
+  const names=named?named[1].split(', '):null;
+  ctx.people.forEach((p,b)=>{
+   if(names?names.includes(p):c.show!=null&&ctx.shows[c.show].mask&(1<<b))counts[b]++;
+  });
+ }
+ return ctx.people.map((p,b)=>({person:p,count:counts[b]}));
 }
 
 function openPlanSlotSuggestions(data, plan, ctx, baseline, selected = null, opener = $('planSuggestSlots')) {
@@ -1572,7 +1609,16 @@ function openPlanSlotSuggestions(data, plan, ctx, baseline, selected = null, ope
    time.textContent=label(suggestion.slot)+(suggestion.parallel?' · parallel':'');
    const count=suggestion.warnings.length;
    hint.textContent=suggestion.label+(count?' · '+count+(count===1?' Konflikt':' Konflikte'):' · Konfliktfrei');
-   button.append(time,hint);options.append(button);
+   button.append(time,hint);
+   if(ctx.people.length>1){
+    const who=document.createElement('span');who.className='plan-slot-who';
+    for(const {person,count:n} of conflictsByPerson(suggestion.result,ctx)){
+     const chip=document.createElement('span');chip.textContent=person+' '+n;if(n)chip.className='bad';who.append(chip);
+    }
+    who.setAttribute('aria-label','Konflikte je Person: '+[...who.children].map(c=>c.textContent).join(', '));
+    button.append(who);
+   }
+   options.append(button);
    button.onclick=()=>{
     for(const choice of options.querySelectorAll('button[aria-pressed]'))choice.setAttribute('aria-pressed',String(choice===button));
     const changes=[index,...[...suggestion.after.keys()].filter(key=>key!==index&&label(before.get(key))!==label(suggestion.after.get(key)))];
@@ -1590,6 +1636,13 @@ function openPlanSlotSuggestions(data, plan, ctx, baseline, selected = null, ope
     };
    };
   };
+  const why=$('planSlotWhy'),left=suggestions.rejected||[];
+  why.hidden=!left.length;
+  why.querySelector('summary').textContent='Warum nicht andere Zeiten? ('+left.length+')';
+  why.querySelector('ul').replaceChildren(...left.map(r=>{
+   const li=document.createElement('li'),when=document.createElement('b'),what=document.createElement('span');
+   when.textContent=PLAN_DAYS_SHORT[r.d]+(r.at==null?'':' '+clock(r.at));what.textContent=r.why;li.append(when,what);return li;
+  }));
   if(!suggestions.length)review.textContent='Keine andere Zeit durch Verschieben einer einzelnen Serie gefunden.';
   for(const suggestion of suggestions)appendSuggestion(suggestion);
   if(suggestions.some(s=>!s.warnings.length))return;
