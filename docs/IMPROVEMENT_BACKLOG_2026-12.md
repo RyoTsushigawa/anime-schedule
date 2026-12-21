@@ -53,7 +53,7 @@ Diese Liste hält die Entscheidungen zum A–H-Backlog vom Dezember fest. Sie er
 
 ## Entscheidungen für spätere Arbeit
 
-**Vielleicht (erst nach Freigabe):** C5 alternative Abende vorschlagen; E6 Tier-Listen zweier Mitglieder nebeneinander.
+**Vielleicht (erst nach Freigabe):** E6 Tier-Listen zweier Mitglieder nebeneinander. C5 alternative Abende: am 21.12. freigegeben und umgesetzt, als Schalter „Andere Abende vorschlagen“ in der Abwesend-Vorschau (standardmäßig aus, bei Finale an).
 
 **Nicht umsetzen:** A1 (nicht nötig), B7–B9, C3, C7, D2, D4, D7, D8, E1, E2, E8, F4–F7, G1, G3–G6, G10, F8 (Pinnwand-Notizen bearbeiten, von Ryo schon am 17.12. abgelehnt).
 
