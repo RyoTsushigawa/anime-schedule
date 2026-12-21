@@ -1099,7 +1099,7 @@ function reportedSequelTag(id) {
   if (!sequelReportsRequest) loadSequelReports().then(() => safeLoad(true));
   const report = reportedSequels[id];
   return report
-    ? ` <a class="ep-tag sequel-tag" href="${safeUrl(report.url)}" target="_blank" rel="noopener" title="${esc(report.title)}">Fortsetzung gemeldet</a>`
+    ? ` <a class="ep-tag sequel-tag" href="${safeUrl(report.url)}" target="_blank" rel="noopener" title="${esc(`${report.title} · Quelle: ${report.source}`)}">Fortsetzung gemeldet (inoffiziell)</a>`
     : '';
 }
 function sequelTag(m, episodes) {
@@ -1123,7 +1123,7 @@ function sequelTag(m, episodes) {
       ? new Date(s.start.year, s.start.month - 1).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
       : String(s.start.year)
     : 'noch ohne Termin';
-  return ` <a class="ep-tag sequel-tag" href="${safeUrl(`https://anilist.co/anime/${s.id}`)}" target="_blank" rel="noopener" title="${esc(`${s.title} · ${when}`)}">${s.format === 'MOVIE' ? 'Film angekündigt' : 'Fortsetzung angekündigt'}</a>`;
+  return ` <a class="ep-tag sequel-tag" href="${safeUrl(`https://anilist.co/anime/${s.id}`)}" target="_blank" rel="noopener" title="${esc(`${s.title} · ${when}`)}">${s.format === 'MOVIE' ? 'Film offiziell angekündigt' : 'Fortsetzung offiziell angekündigt'}</a>`;
 }
 async function lookUpSequels() {
   const ids = [...pendingSequels];

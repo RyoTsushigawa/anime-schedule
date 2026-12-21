@@ -1,6 +1,6 @@
 # Continuation reports (Plan)
 
-The Plan reads `sequel-reports.json`. These reports are unconfirmed and appear as **Fortsetzung gemeldet** with the public source link on finale cards. Confirmed AniList sequel relations take priority.
+The Plan reads `sequel-reports.json`. These reports are unconfirmed and appear as **Fortsetzung gemeldet (inoffiziell)** with the public source link on finale cards. Confirmed AniList sequel relations take priority.
 
 The scheduled job **Refresh public continuation reports** checks two free sources every six hours and can also be run manually:
 - [IntoxiAnime's public RSS feed](https://www.intoxianime.com/feed/), including Portuguese continuation rumors and reports.
