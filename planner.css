@@ -7,6 +7,7 @@ main.planner { max-width: 1180px; display: grid; grid-template-columns: 328px mi
 .plan-setup:empty { display: none; }
 .plan-setup-head, .plan-setup .plan-week { display: grid; grid-template-columns: 59px minmax(0, 1fr); gap: var(--sp-2); align-items: center; margin: 0; font-size: var(--fs-sm); color: var(--muted); }
 .plan-setup-head select, .plan-setup .plan-week select { min-width: 0; width: 100%; padding: 7px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--text); }
+.plan-setup .plan-carry-note { margin: 0 0 0 calc(59px + var(--sp-2)); font-size: var(--fs-xs); color: var(--muted); }
 #planRun { justify-content: center; }
 .plan-settings-body { padding: 0 2px; }
 .plan-group.plan-settings > summary { padding-bottom: 2px; text-transform: none; letter-spacing: 0; font-size: var(--fs-md); }
@@ -42,6 +43,7 @@ main.planner { max-width: 1180px; display: grid; grid-template-columns: 328px mi
 .plan-setup .busy-row:last-child { border-bottom: 0; padding-bottom: 0; }
 .plan-setup .busy-row .pill { min-width: 0; width: 100%; padding: 4px 8px; font-size: var(--fs-sm); background: var(--bg); }
 .plan-setup .busy-row .busy-note { grid-column: 1 / -1; }
+.plan-setup .busy-row .busy-ended { grid-column: 1 / -1; color: var(--muted); }
 .plan-setup .fixed-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px; }
 .plan-setup .fixed-row .fixed-show { grid-column: 1 / 3; }
 .plan-setup .fixed-row .busy-remove { grid-column: 3; grid-row: 1; }
@@ -100,6 +102,7 @@ main.planner { max-width: 1180px; display: grid; grid-template-columns: 328px mi
 .plan-out .plan-row .title { font-size: var(--fs-base); }
 .plan-out .plan-row .ep { font-size: var(--fs-xs); }
 .plan-was { color: var(--accent); }
+.plan-carry { display: inline-block; padding: 0 7px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--text); font-weight: 600; }
 .plan-out .day { margin: 0; padding: 8px 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--ui-radius); }
 .plan-out .day h2 { position: static; padding: 4px 0 7px; margin: 0; background: transparent; }
 .plan-out .day h2::after { content: none; }
