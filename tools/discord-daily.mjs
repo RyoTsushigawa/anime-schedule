@@ -20,7 +20,7 @@
 // waits for 09:00. GitHub's own timer was too unreliable (hours late, or not at all).
 import { chromium } from 'playwright';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { trailerWatchLine } from './discord-extras.mjs';
+import { trailerWatchLine, anlegionLines, ANLEGION_FEED } from './discord-extras.mjs';
 
 const SITE = process.env.SITE_URL || 'https://ryotsushigawa.github.io/anime-schedule/';
 const TZ = 'Europe/Berlin';
@@ -214,6 +214,12 @@ try {
   const extras = [];
   // Trailer watch: only on its day (the user asked for this line)
   try { extras.push(trailerWatchLine(JSON.parse(readFileSync('trailer-watch.json', 'utf8')), Date.now(), SITE)); } catch (e) { console.log('Trailer watch line skipped: ' + e.message); }
+  // Anlegion: the morning after a new episode on YouTube (the user asked for this line, 21 Dec)
+  try {
+    const res = await fetch(ANLEGION_FEED, { signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error('YouTube answered ' + res.status);
+    extras.push(anlegionLines(await res.text()));
+  } catch (e) { console.log('Anlegion line skipped: ' + e.message); }
   const extra = extras.filter(Boolean).join('\n');
   // Discord takes 2000 characters; the schedule always comes first
   if (extra && message.length + extra.length < 1900) message += '\n\n' + extra;
