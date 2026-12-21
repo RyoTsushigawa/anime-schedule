@@ -2622,6 +2622,7 @@ function render(
         continue;
       }
       const note = (status?.notes || []).find(n => n.at * 1000 >= start.getTime() - 86400000 && n.at * 1000 < weekEnd);
+      if (upcoming?.at * 1000 >= weekEnd && upcoming.episode - lag <= 1) continue;
       if (upcoming?.at * 1000 >= weekEnd && note) {
         const why = { note: note || null, news: status.news || [] };
         const when = new Date(upcoming.at * 1000);
@@ -2724,6 +2725,9 @@ function render(
       if (fresh) upcoming = { episode: fresh.episode, at: fresh.at + (streamsDe?.release?.[alId]?.offset || 0) };
     }
     const next = upcoming && new Date(upcoming.at * 1000);
+    // a show that only starts after this week (its first episode comes later, e.g. the next season's plan in the
+    // week it begins) has no break here: no pause row, and no freed slot that would pull later shows forward
+    if (next && next >= weekEnd && upcoming.episode - lagOf(alId) <= 1) continue;
     if (next && next >= weekEnd) {
       const note = (status.notes || []).find(
         n => n.at * 1000 >= days[0].date.getTime() - 86400000 && n.at * 1000 < weekEnd
@@ -2751,6 +2755,7 @@ function render(
       });
       found.add(show);
     } else if (media?.nextAiringEpisode && new Date(media.nextAiringEpisode.airingAt * 1000) >= weekEnd) {
+      if (media.nextAiringEpisode.episode - lagOf(media.id) <= 1) continue;
       const when = new Date((media.nextAiringEpisode.airingAt + (streamsDe?.release?.[media.id]?.offset || 0)) * 1000);
       const why = { note: null, news: [] };
       day.rows.push({
