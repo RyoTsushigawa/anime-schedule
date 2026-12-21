@@ -1576,7 +1576,7 @@ async function stocksBet(body,env,now,request){
  if(type==='daily')fail(410,'Tages-Wetten gibt es nicht mehr.');
  if(type!=='score')fail(400,'Unbekannte Wettart.');
  if(!Number.isInteger(stake)||stake<BET_MIN)fail(400,'Mindesteinsatz sind '+BET_MIN+' Taler.');
- const today=berlinDay(now),window=stockWindow(season,now),bw=betWindow(season,now),store=awardsStore(env),key='stock:'+season+':'+person;
+ const today=berlinDay(now),window=stockWindow(season,now),bw=betWindow(season,now),store=awardsStore(env),key='market:'+season+':'+person;
  const priced=await stockPrices(env,season).catch(()=>({days:[],shows:{}}));
  let {account:a}=catchUp(await openAccount(env,key,await store.get(key),person),priced,window,today,bw);
  a=settled(a,today);
@@ -2798,6 +2798,35 @@ async function migrateMarketWallets(storage){
  });
 }
 
+// v1 left season bets in the old "stock:" records: their stakes were already paid from the moved cash, but nothing
+// settled or showed them any more, and new bets opened a second 1000-Taler wallet. Put them back into the market
+// account once. A record without a v1 backup was opened after v1 from the 1000 start money, so only its
+// difference counts; a bet the market cash can't cover is refunded (void) instead.
+async function mergeBetsIntoMarket(storage){
+ const marker='market-migration:bets-v2';
+ if(await storage.get(marker))return;
+ await storage.transaction(async txn=>{
+  if(await txn.get(marker))return;
+  const read=raw=>JSON.parse((typeof raw==='object'&&raw?.__kv===1?raw.value:raw)||'null');
+  for(const [key,raw] of await txn.list({prefix:'stock:'})){
+   const suffix=key.slice('stock:'.length),old=read(raw);
+   if(!old?.person)continue;
+   const phantom=await txn.get('market-legacy:'+suffix)===undefined;
+   const market=read(await txn.get('market:'+suffix))||newAccount(old.person);
+   let cash=cents((market.cash??STOCK_CASH)+(old.cash??STOCK_CASH)-(phantom?STOCK_CASH:0));
+   const bets=[...(old.bets||[])];
+   for(let i=bets.length-1;i>=0&&cash<0;i--)if(bets[i].status==='open'){
+    cash=cents(cash+bets[i].stake);bets[i]={...bets[i],status:'void',payout:bets[i].stake,settledDay:'2026-12-21'};
+   }
+   const payouts=[...(market.payouts||[]),...(old.payouts||[]).filter(p=>TRADE_PAYOUTS.has(p.kind))].sort((x,y)=>String(x.day).localeCompare(String(y.day))).slice(-60);
+   await txn.put('market-legacy:'+suffix+':bets',raw);
+   await txn.put('market:'+suffix,JSON.stringify({...market,cash,payouts,bets:[...(market.bets||[]),...bets].slice(-60)}));
+   await txn.delete([key]);
+  }
+  await txn.put(marker,'1');
+ });
+}
+
 // One-time make-good for the daily-game outage on 18 and 19 December 2026.
 // Snapshot of the group's fall-2026 Guckplan roster (including its two hidden columns).
 const DAILY_REPAIR_DAYS=['2026-12-18','2026-12-19'];
@@ -2917,6 +2946,7 @@ export class WalletLedger {
   // Never block recovery/export tools if a record cannot be migrated.
   try{if(!path.startsWith('/ledger/')&&path!=='/internal/restore-check'){
    await migrateMarketWallets(storage);
+   await mergeBetsIntoMarket(storage);
    if(this.env.DAILY_GAME_REPAIR==='2026-12-18/19'){
     const now=Number(this.env.TEST_NOW)||Date.now();
     await makeGoodDailyGames(storage,now);

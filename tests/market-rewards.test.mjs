@@ -57,7 +57,7 @@ test('migration preserves existing stock holdings, cash and reward history exact
  assert.equal(account.cash,455);
  assert.deepEqual(account.holdings,old.holdings);
  assert.deepEqual(account.pending,old.pending);
- assert.equal(JSON.parse(ledger.records.get(legacyKey)).cash,0);
+ assert.equal(ledger.records.has(legacyKey),false,'nothing left in the old record');
  assert.equal(ledger.records.get('market-legacy:'+season+':'+person),JSON.stringify(old));
  assert.equal((await claim()).status,409);
  assert.equal((await request(e,'/stocks/earn/quiz',{person,day,score:5})).status,409);
@@ -86,7 +86,7 @@ test('the 18/19 December one-time catch-up pays every roster member up to 320 st
  assert.deepEqual(wallet.payouts.filter(p=>p.kind==='game_compensation').map(p=>p.amount),[135,148]);
  for(const name of ['Ryo','Marvin','Marius','Belly','Maria','Terra','Blue','Quecks','Ceddl','Matthias','Sophie'])
   assert.equal(JSON.parse(ledger.records.get('market:'+autumn+':'+name)).cash,1320,name);
- assert.equal(JSON.parse(ledger.records.get('stock:'+winter+':Rei')).cash,0);
+ assert.equal(ledger.records.has('stock:'+winter+':Rei'),false);
  assert.equal(JSON.parse(ledger.records.get('market:'+winter+':Rei')).cash,1000);
  assert.equal((await requestToday()).status,409);
  assert.equal(JSON.parse(ledger.records.get(key)).cash,1320,'no duplicate catch-up');
