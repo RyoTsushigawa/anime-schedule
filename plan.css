@@ -1067,6 +1067,22 @@ body.text-only #list .row:not(.compact) { min-height: 0 !important; }
 .repair-list a { color: var(--text); overflow-wrap: anywhere; }
 .editor-box { display: grid; gap: var(--sp-2); margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .editor-box .muted { overflow-wrap: anywhere; }
+/* Bearbeitungsrechte: one row per person with a small switch on the right (Visual language: menu rows and switches) */
+#keyDlg form { display: grid; gap: var(--sp-2); }
+.rights-box { display: grid; gap: var(--sp-2); }
+.rights-box .muted:empty { display: none; }
+.rights-list { display: grid; margin: 2px -8px; }
+.rights-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 7px 8px; border-radius: var(--r-sm); font-size: var(--fs-md); cursor: pointer; }
+.rights-row:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.rights-row:has(input:disabled) { cursor: default; background: none; }
+.rights-row > span { display: grid; gap: 1px; }
+.rights-row small { color: var(--muted); font-size: var(--fs-xs); }
+.rights-row input { appearance: none; flex: none; width: 30px; height: 18px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: var(--r-pill); background: radial-gradient(circle at 9px 50%, var(--muted) 6px, transparent 6.5px), var(--line); cursor: pointer; }
+.rights-row input:checked { background: radial-gradient(circle at 21px 50%, var(--accent-text) 6px, transparent 6.5px), var(--accent); }
+.rights-row input:disabled { opacity: .55; cursor: default; }
+@media (pointer: coarse) { .rights-row { min-height: 40px; } }
+.rights-self { display: flex; gap: 10px; align-items: baseline; padding: 10px 12px; border-radius: var(--ui-radius); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.rights-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); transform: translateY(-1px); }
 .delivery-alert { margin-left: auto; padding-left: 8px; color: #e5b45c; font-size: var(--fs-sm); }
 .repair-list small.ok { color: #6cc28a; }
 .repair-list small.warn { color: #e5b45c; }

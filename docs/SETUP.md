@@ -104,7 +104,8 @@ The same helper starts the daily Discord post (see "Täglich auf Discord").
    (code and cron triggers) whenever it changes on `main`, with the repository secrets `CLOUDFLARE_API_TOKEN` and
    `CLOUDFLARE_ACCOUNT_ID` (the same as the votes helper's).
 2. On GitHub make a fine-grained token (Settings → Developer settings → Fine-grained tokens):
-   only the repository `anime-schedule`, permission **Contents: Read and write**.
+   only the repository `anime-schedule`, permissions **Contents: Read and write** and **Actions: Read and write**
+   (the second for the owner's Discord-delivery retry and the Wartung restarts, which run through this helper since v30).
 3. In the Worker: **Settings → Variables and Secrets → Add**, type **Secret**, name `GITHUB_TOKEN`,
    the token as value.
 4. Put the Worker's address (e.g. `https://schedule-delays.<name>.workers.dev/`) into
@@ -179,7 +180,7 @@ helper can't start the run at all, it warns in its `DISCORD_TEST_WEBHOOK` channe
 from "Verspätungen für alle" starts this run (the run then waits for 09:00):
 
 4. GitHub: the helper's token (Settings → Developer settings → Fine-grained tokens) already has
-   **Contents: Read and write**; that is all it needs.
+   **Contents: Read and write**; that is all the daily start needs (Actions is for the owner's restarts, see above).
 5. Cloudflare: the cron triggers `50 6,7 * * *` and `30 15 * * *` are in `workers/schedule-delays/wrangler.toml`; a deploy
    sets them (one added in the dashboard is gone after the next deploy). Cloudflare counts in UTC: one of the first two
    is 08:50 in Germany, summer or winter; the other starts a rehearsal, a run that only writes the message into its log.

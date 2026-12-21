@@ -41,13 +41,13 @@ test('both wanting the same is no conflict; a failed save offers "Nochmal versuc
   try {
     await p.run(`saveMoves([${JSON.stringify(mine)}])`);
     assert.deepEqual(p.state.movesSaved.moves.map(m => m.show), ['alpha']);
-    // GitHub refuses the next write: the status keeps it with "Nochmal versuchen", which then saves it
-    p.run(`globalThis.__realFetch = fetch; fetch = (u, i) => i?.method === 'PUT' && !globalThis.__putOk ? Promise.resolve({ ok: false, status: 500, json: async () => ({}) }) : __realFetch(u, i)`);
+    // the helper refuses the next write: the status keeps it with "Nochmal versuchen", which then saves it
+    p.fail.add('helper');
     const error = await p.run(`saveMoves([${JSON.stringify({ ...mine, time: '21:30' })}], null, null, null, null, true).then(() => null, e => e.message)`);
-    assert.match(error, /GitHub antwortet 500/);
+    assert.match(error, /Speicher-Dienst antwortet 502/);
     const box = p.$('saveState');
-    assert.match(box.textContent, /Nicht gespeichert: GitHub antwortet 500/);
-    p.run('globalThis.__putOk = true');
+    assert.match(box.textContent, /Nicht gespeichert: Speicher-Dienst antwortet 502/);
+    p.fail.delete('helper');
     await p.click([...box.querySelectorAll('button')].find(b => b.textContent === 'Nochmal versuchen'));
     await p.settle();
     assert.equal(p.state.movesSaved.moves[0].time, '21:30');
@@ -73,15 +73,4 @@ test('back from a streaming service after the page was dropped: same week and th
     assert.ok(back.$('list').querySelector('.row.stream-return'), 'the show is highlighted');
     assert.equal(back.window.sessionStorage.getItem('streamReturn'), null, 'used once');
   } finally { back.close(); }
-});
-
-test('a save with the GitHub key names who is signed in, so the history of moves.json shows who moved', async () => {
-  const p = await openPage({ storage: { movesKey: 'k' }, movesFile: { moves: [] }, githubFile: { moves: [] } });
-  try {
-    await p.run(`saveMoves([${JSON.stringify(mine)}])`);
-    assert.equal(p.state.movesMessage, 'Move shows', 'nobody signed in: as before');
-    p.run(`Identity.myPeople = () => ['Marvin']`);
-    await p.run(`saveMoves([${JSON.stringify({ ...mine, time: '21:30' })}], null, null, null, null, true)`);
-    assert.equal(p.state.movesMessage, 'Move shows (Marvin)');
-  } finally { p.close(); }
 });

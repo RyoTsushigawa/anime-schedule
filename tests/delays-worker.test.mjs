@@ -46,9 +46,9 @@ test('the Discord line says only how many minutes, no show or time', () => {
   assert.equal(line(null, false, { day: '2020-01-01', title: 'Heavy Knight' }).replace(/ \(.*?\)/, ''), '✅ Verspätung aufgehoben.');
 });
 
-test('a Verspätung from the page needs a sign-in the votes helper confirms, or a valid editor code', async t => {
+test('a Verspätung from the page needs a sign-in the votes helper confirms', async t => {
   const origin = 'https://ryotsushigawa.github.io', checks = [];
-  const file = { moves: [], editors: [{ name: 'Edi', hash: await (async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join(''))('a-valid-editor-code-123') }] };
+  const file = { moves: [] };
   let puts = 0;
   t.mock.method(globalThis, 'fetch', async (url, o = {}) => {
     if (o.method === 'PUT') { puts++; return new Response('{}', { status: 200 }); }
@@ -65,30 +65,54 @@ test('a Verspätung from the page needs a sign-in the votes helper confirms, or 
   assert.equal(puts, 0);
   assert.equal((await post({ 'X-Person': 'Ryo', 'X-Person-Pin': '1234' }, { remove: 'x1', by: 'Ryo' })).status, 200);
   assert.deepEqual(checks.at(-1), { url: 'https://votes.internal/identity/check', person: 'Ryo', pin: '1234' });
-  assert.equal((await post({ 'X-Editor-Code': 'not-a-valid-editor-code' })).status, 403);
-  assert.equal((await post({ 'X-Editor-Code': 'a-valid-editor-code-123' })).status, 200);
-  assert.equal(puts, 2);
+  // an old editor link's header opens nothing any more
+  assert.equal((await post({ 'X-Editor-Code': 'a-valid-editor-code-123' })).status, 401);
+  assert.equal(puts, 1);
   const pre = await worker.fetch(new Request('https://delays.test/', { method: 'OPTIONS', headers: { Origin: origin } }), env);
-  assert.match(pre.headers.get('Access-Control-Allow-Headers'), /X-Person-Pin.*|X-Editor-Code/);
+  assert.doesNotMatch(pre.headers.get('Access-Control-Allow-Headers'), /X-Editor-Code/);
 });
 
-test('an absence from the page needs a sign-in too; editor moves keep who last changed them', async t => {
-  const origin = 'https://ryotsushigawa.github.io', code = 'another-valid-editor-code-1', tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)))].map(b => b.toString(16).padStart(2, '0')).join('');
-  const file = { moves: [{ show: 'Old', tag: 'Mo.', time: '20:00', by: 'Ryo' }], editors: [{ name: 'Edi', hash }] };
+test('Bearbeitungsrechte: moves need an account sign-in of the owner or an editor; only the owner changes editors and reasons', async t => {
+  const origin = 'https://ryotsushigawa.github.io', tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  let file = { moves: [{ show: 'Old', tag: 'Mo.', time: '20:00', by: 'Ryo' }], editors: [{ name: 'Alt', hash: 'h' }, { person: 'Marius', at: '2026-12-14T10:00:00.000Z' }] };
   let put = null;
+  const logins = [];
   t.mock.method(globalThis, 'fetch', async (url, o = {}) => {
-    if (o.method === 'PUT') { put = JSON.parse(Buffer.from(JSON.parse(o.body).content, 'base64').toString()); return new Response('{}', { status: 200 }); }
+    if (o.method === 'PUT') { put = file = JSON.parse(Buffer.from(JSON.parse(o.body).content, 'base64').toString()); return new Response('{}', { status: 200 }); }
     return new Response(JSON.stringify({ sha: 's', content: Buffer.from(JSON.stringify(file)).toString('base64') }), { status: 200 });
   });
-  const env = { GITHUB_TOKEN: 'x', VOTES: { fetch: async () => new Response('{"error":"Nicht angemeldet"}', { status: 401 }) } };
-  const post = (headers, body) => worker.fetch(new Request('https://delays.test/', { method: 'POST',
-    headers: { Origin: origin, 'CF-Connecting-IP': String(Math.random()), ...headers }, body: JSON.stringify(body) }), env, { waitUntil() {} });
-  assert.equal((await post({}, { absent: [{ day: tomorrow, people: ['Belly'] }], days: [tomorrow] })).status, 401);
-  assert.equal(put, null);
+  // Discord token "d-<Name>" signs in as <Name>; a PIN never reaches the votes helper for this
+  const env = { GITHUB_TOKEN: 'x', VOTES: { fetch: async (url, o) => {
+    const body = JSON.parse(o.body), token = o.headers['X-Discord-Token'];
+    logins.push({ login: body.login, pin: o.headers['X-Person-Pin'] });
+    return token ? new Response(JSON.stringify({ ok: true, person: token.slice(2) })) : new Response('{"error":"Nicht angemeldet"}', { status: 401 });
+  } } };
+  const post = (who, body, extra = {}) => worker.fetch(new Request('https://delays.test/', { method: 'POST',
+    headers: { Origin: origin, 'CF-Connecting-IP': String(Math.random()), ...(who && { 'X-Discord-Token': 'd-' + who }), ...extra }, body: JSON.stringify(body) }), env, { waitUntil() {} });
   const moved = [{ show: 'Old', tag: 'Mo.', time: '20:00', by: 'Fake' }, { show: 'New', tag: 'Di.', time: '21:00', by: 'Fake' }];
-  assert.equal((await post({}, { editor: code, moves: moved })).status, 200);
-  assert.deepEqual(put.moves.map(m => m.by), ['Ryo', 'Edi']);
+  assert.equal((await post(null, { absent: [{ day: tomorrow, people: ['Belly'] }], days: [tomorrow] })).status, 401);
+  assert.equal((await post(null, { moves: moved }, { 'X-Person': 'Marius', 'X-Person-Pin': '1234' })).status, 401);
+  assert.equal(logins.length, 0);
+  assert.equal((await post(null, { editor: 'old-code-123456789012345', moves: moved })).status, 401);
+  assert.equal((await post('Belly', { moves: moved })).status, 403);
+  assert.equal(put, null);
+  assert.equal((await post('Marius', { moves: moved })).status, 200);
+  assert.deepEqual(put.moves.map(m => m.by), ['Ryo', 'Marius']);
+  // the old hash entry goes, Marius stays
+  assert.deepEqual(put.editors, [{ person: 'Marius', at: '2026-12-14T10:00:00.000Z' }]);
+  assert.equal((await post('Marius', { editors: ['Marius', 'Belly'] })).status, 403);
+  assert.equal((await post('Marius', { reasons: ['Kaffee'] })).status, 403);
+  assert.equal((await post('Ryo', { editors: ['Belly', 'Ryo'] })).status, 400);
+  assert.equal((await post('Ryo', { editors: ['Belly'] })).status, 200);
+  assert.deepEqual(put.editors.map(e => e.person), ['Belly']);
+  // taken away: Marius can't save any more
+  assert.equal((await post('Marius', { moves: [] })).status, 403);
+  assert.equal((await post('Ryo', { reasons: ['Kaffee', 'https://x.de'] })).status, 400);
+  assert.equal((await post('Ryo', { reasons: ['Kaffee', 'Tee'] })).status, 200);
+  assert.deepEqual(put.reasons, ['Kaffee', 'Tee']);
+  assert.equal((await post('Ryo', { editors: [] })).status, 200);
+  assert.equal(put.editors, undefined);
+  assert.ok(logins.every(l => l.login === true && !l.pin));
 });
 
 test('the bot\'s backup German run: saved only when the PC\'s data is over a week old', async t => {
@@ -159,4 +183,37 @@ test('G8: one move from the bot goes on top of the current file, with who; not f
   assert.equal((await worker.fetch(signed({ botMove: { show: 'kaiju', week: '', entry: { show: 'x', week: '' } } }), env, {})).status, 400);
   const page = await worker.fetch(new Request('https://helper.test/', { method: 'POST', body: JSON.stringify({ botMove: { show: 'kaiju' } }), headers: { Origin: 'https://ryotsushigawa.github.io' } }), env, {});
   assert.equal(page.status, 403);
+});
+
+test('the owner\'s GitHub calls through the helper: only listed paths, on main, owner or (history) editors', async t => {
+  const origin = 'https://ryotsushigawa.github.io';
+  const file = { moves: [], editors: [{ person: 'Marius', at: '2026-12-14T10:00:00.000Z' }] };
+  const sent = [];
+  t.mock.method(globalThis, 'fetch', async (url, o = {}) => {
+    if (String(url).includes('contents/moves.json?ref=main')) return new Response(JSON.stringify({ sha: 's', content: Buffer.from(JSON.stringify(file)).toString('base64') }));
+    sent.push({ url: String(url).replace('https://api.github.com/repos/RyoTsushigawa/anime-schedule/', ''), method: o.method, body: o.body && JSON.parse(o.body), auth: o.headers.Authorization });
+    return new Response(o.method === 'POST' ? null : '{"ok":1}', { status: o.method === 'POST' ? 204 : 200 });
+  });
+  const env = { GITHUB_TOKEN: 'server-key', VOTES: { fetch: async (url, o) => {
+    const token = o.headers['X-Discord-Token'];
+    return token ? new Response(JSON.stringify({ ok: true, person: token.slice(2) })) : new Response('{"error":"Nicht angemeldet"}', { status: 401 });
+  } } };
+  const gh = (who, call) => worker.fetch(new Request('https://delays.test/', { method: 'POST',
+    headers: { Origin: origin, 'CF-Connecting-IP': String(Math.random()), ...(who && { 'X-Discord-Token': 'd-' + who }) }, body: JSON.stringify({ gh: call }) }), env, { waitUntil() {} });
+  const put = { method: 'PUT', path: 'contents/nicknames.json', body: { message: 'Spitznamen', content: 'e30K', sha: 'a'.repeat(40), branch: 'other' } };
+  assert.equal((await gh(null, put)).status, 401);
+  assert.equal((await gh('Marius', put)).status, 403);
+  assert.equal((await gh('Ryo', put)).status, 200);
+  assert.deepEqual(sent.at(-1), { url: 'contents/nicknames.json', method: 'PUT', auth: 'Bearer server-key', body: { message: 'Spitznamen', content: 'e30K', branch: 'main', sha: 'a'.repeat(40) } });
+  for (const bad of [{ method: 'PUT', path: 'contents/moves.json', body: put.body }, { method: 'PUT', path: 'contents/../x', body: put.body }, { method: 'DELETE', path: 'contents/nicknames.json' },
+    { method: 'GET', path: 'contents/config.json?ref=main' }, { method: 'POST', path: 'dispatches', body: { event_type: 'deploy' } }, { method: 'POST', path: 'actions/runs/1/cancel' }])
+    assert.equal((await gh('Ryo', bad)).status, 400, JSON.stringify(bad));
+  assert.equal((await gh('Ryo', { method: 'POST', path: 'actions/workflows/morning.yml/dispatches', body: { ref: 'evil' } })).status, 200);
+  assert.deepEqual(sent.at(-1).body, { ref: 'main' });
+  assert.equal((await gh('Ryo', { method: 'POST', path: 'dispatches', body: { event_type: 'discord-daily' } })).status, 200);
+  // the day's history: editors too, someone without the right not
+  const history = { method: 'GET', path: 'commits?path=moves.json&per_page=100&since=2026-12-01T00:00:00.000Z&until=2026-12-15T00:00:00.000Z' };
+  assert.equal((await gh('Marius', history)).status, 200);
+  assert.equal((await gh('Belly', history)).status, 403);
+  assert.equal((await gh('Marius', { method: 'GET', path: 'actions/workflows/morning.yml/runs?branch=main' })).status, 403);
 });

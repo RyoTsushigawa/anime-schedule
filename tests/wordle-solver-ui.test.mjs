@@ -10,18 +10,22 @@ test('owner UI cycles colors, submits clues, clears stale results and can remove
     }),
     w = dom.window;
   let submitted;
-  w.localStorage.setItem('movesKey', 'fake');
   w.confirm = () => true;
   w.fetch = async (url, init) => {
     if (url === 'config.json')
       return Response.json({ previewVotesUrl: 'https://anime-season-preview-votes.shigeruhagano.workers.dev' });
     if (url.endsWith('/access')) return Response.json({ ok: true });
     submitted = JSON.parse(init.body);
+    assert.equal(init.headers['X-AniList-Token'], 'ryo-token');
     return Response.json({ total: 1, candidates: [{ word: 'APPLE', title: 'Apple anime' }] });
   };
+  // common.js and identity.js: Ryo is signed in with an account, its token goes along
   Object.assign(w, {
     $: id => w.document.getElementById(id),
-    VOTES_URL: 'https://anime-season-preview-votes.shigeruhagano.workers.dev'
+    VOTES_URL: 'https://anime-season-preview-votes.shigeruhagano.workers.dev',
+    Identity: { ready: Promise.resolve() },
+    ownerHere: () => true,
+    memberHeaders: (own = {}) => ({ 'X-AniList-Token': 'ryo-token', ...own })
   });
   w.eval(readFileSync(new URL('../wordle-solver.mjs', import.meta.url), 'utf8'));
   await tick();
@@ -46,7 +50,7 @@ test('owner UI cycles colors, submits clues, clears stale results and can remove
   assert.equal(w.document.querySelectorAll('.solver-row').length, 1);
   dom.window.close();
 });
-test('without an editor key the solver never exposes its controls or sends a request', async () => {
+test('signed out (or not Ryo) the solver never exposes its controls or sends a request', async () => {
   const dom = new JSDOM(readFileSync(new URL('../wordle-solver.html', import.meta.url), 'utf8'), {
       url: 'https://example.test',
       runScripts: 'outside-only'
@@ -57,7 +61,10 @@ test('without an editor key the solver never exposes its controls or sends a req
   };
   Object.assign(w, {
     $: id => w.document.getElementById(id),
-    VOTES_URL: 'https://anime-season-preview-votes.shigeruhagano.workers.dev'
+    VOTES_URL: 'https://anime-season-preview-votes.shigeruhagano.workers.dev',
+    Identity: { ready: Promise.resolve() },
+    ownerHere: () => false,
+    memberHeaders: (own = {}) => own
   });
   w.eval(readFileSync(new URL('../wordle-solver.mjs', import.meta.url), 'utf8'));
   await tick();

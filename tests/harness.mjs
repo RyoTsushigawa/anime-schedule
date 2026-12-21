@@ -28,6 +28,12 @@ export async function openPage(opts = {}) {
   if (!window.TextEncoder) window.TextEncoder = TextEncoder;
   // the first-visit welcome only where a test asks for it (opts.welcome)
   if (!opts.welcome) window.localStorage.setItem('welcomeSeen', '1');
+  // the Plan's owner (before v30 a GitHub key "movesKey" in storage): signed in with Discord as Ryo, saving through
+  // the delays helper (fake-site keeps a saved Plan in state.movesSaved, as GitHub did)
+  if (opts.storage?.movesKey && !opts.notOwner) {
+    opts = { ...opts, ownerHelper: true, config: { delaysUrl: 'https://delays.test/', ...opts.config } };
+    window.localStorage.setItem('discordLogin', JSON.stringify({ token: 'discord-ryo', person: opts.owner || 'Ryo', expires: 4e12 }));
+  }
   for (const [k, v] of Object.entries(opts.storage || {})) window.localStorage.setItem(k, v);
   for (const [k, v] of Object.entries(opts.session || {})) window.sessionStorage.setItem(k, v);
   const site = fakeSite(opts);

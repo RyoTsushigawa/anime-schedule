@@ -951,7 +951,7 @@ document.addEventListener('keydown', event => {
       setRange('today');
       load();
     };
-  else if (key === 'v' && (movesKey || delaysUrl))
+  else if (key === 'v' && delaysUrl)
     action = async () => {
       const todayButton = () => document.querySelector('#list .day.is-today [data-day-delay]');
       if (!todayButton()) {
@@ -1058,7 +1058,7 @@ $('list').addEventListener('click', e => {
 });
 
 // U: Wartung — the checks (Plan-Check, Seriendaten, Datenstand, Folgennummern, Discord-Zustellung, Link-Meldungen,
-// Bearbeitungszugang) in one dialog instead of the plan or the Mehr menu; choosing one closes it
+// Bearbeitungsrechte) in one dialog instead of the plan or the Mehr menu; choosing one closes it
 $('maintenanceButton').onclick = () => $('maintenanceDlg').showModal();
 $('maintenanceDlg').addEventListener('click', e => {
   if (e.target.closest('.maintenance-list button')) $('maintenanceDlg').close();

@@ -156,8 +156,8 @@ function askDialogSignIn(box, then, err = null) {
     );
   return true;
 }
-// the delays helper checks a sign-in or an editor code; the owner's key saves absences directly (a delay through the helper still asks)
-const delaySignedIn = () => !!memberLogin() || !!editorName || !!movesKey;
+// the delays helper checks the sign-in
+const delaySignedIn = () => !!memberLogin();
 function signedInDelay() {
   $('delaySave').disabled = !delayDay?.rows.length;
   fillDelay();
@@ -172,7 +172,7 @@ function fillDelay() {
   fillReasons();
   $('delayReason').value = reasonPool().includes(current?.reason) ? current.reason : randomReason();
   $('delayRemove').hidden = !current || !delaySignedIn();
-  $('delayList').hidden = !movesKey;
+  $('delayList').hidden = !isPlanOwner();
 }
 for (const id of ['delayReason', 'delayCustom'])
   $(id).addEventListener('keydown', e => {
@@ -238,11 +238,11 @@ $('reasonsSave').onclick = async () => {
     $('reasonsSave').disabled = false;
   }
 };
-// who saves a Verspätung or absence: the helper has the votes helper check this sign-in (or the editor code)
+// who saves a Verspätung or absence: the helper has the votes helper check this sign-in
 const delaySigner = () => {
   const login = memberLogin() || {};
   const by = login['X-Person'] || (typeof Identity !== 'undefined' && Identity.myPeople()[0]) || discordLogin()?.person;
-  return { headers: { ...memberHeaders(), ...(editorName && editorCode && { 'X-Editor-Code': editorCode }) }, by };
+  return { headers: memberHeaders(), by };
 };
 async function postDelay(op) {
   const signer = delaySigner();
@@ -293,10 +293,6 @@ async function postDelay(op) {
 async function changeDelays(day, show, add, oldShow = show) {
   const mine = x => x.day === day && (x.show === show || x.show === oldShow);
   const old = delays.filter(mine);
-  if (movesKey && !delaysUrl) {
-    await saveMoves(moves, d => d.filter(x => !mine(x)).concat(add || []));
-    return;
-  }
   if (!delaysUrl) throw new Error('Speichern für alle ist noch nicht eingerichtet');
   if (add) await postDelay({ add });
   for (const x of old) await postDelay({ remove: x.id });
@@ -1080,7 +1076,6 @@ function drawRepeat() {
 // time; rules go along with the first part (only when they changed), and its answer must have them.
 async function saveAway(next, days) {
   next = { ...next, base: { days: absentDays, rules: absentRules.map(canonRule) } };
-  if (movesKey) return saveMoves(moves, d => d, null, next);
   if (!delaysUrl) throw new Error('Speichern für alle ist noch nicht eingerichtet');
   // single episodes: the helper keeps them from v22 on (older ones drop the list, which is said so here)
   if (next.shows) {
@@ -1403,7 +1398,7 @@ function attendanceConfirmButton(day) {
   return !guest &&
     me &&
     delaySignedIn() &&
-    (movesKey || delaysUrl) &&
+    delaysUrl &&
     day >= isoDay(watchEvening()) &&
     absencesForDay(day).some(x => x.maybe && x.people.includes(me))
     ? `<button type="button" class="pill day-absent-button" data-confirm-attendance title="Eigene spontane Teilnahme für diesen Tag bestätigen"${attendanceConfirming ? ' disabled' : ''}>Bin da ✓</button>`

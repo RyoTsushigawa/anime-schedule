@@ -763,9 +763,9 @@ function render(){
  const lengths=shows.map(s=>trailerFor(s)?.seconds||0).filter(Boolean),total=lengths.reduce((a,b)=>a+b,0);
  playlist.querySelector('span').innerHTML='<span class="preview-yt">YouTube </span>Playlist'+(total?' · '+Math.max(1,Math.round(total/60))+' Min.':''); // phones: "Playlist · 56 Min."
  playlist.title=total?(lengths.length<trailers?'Länge von '+lengths.length+' der '+trailers+' Trailer: ':'Alle Trailer zusammen: ')+trailerLength(total):'';
- let ghKey='';try{ghKey=localStorage.getItem('movesKey')||'';}catch{}
- pv('previewTrailerRefresh').hidden=playlist.hidden||!ghKey;
- drawWatch(ghKey);
+ const owner=ownerHere();
+ pv('previewTrailerRefresh').hidden=playlist.hidden||!owner;
+ drawWatch(owner);
  const rows=overviewHtml(shows,shownPeople)+servicesHtml(shows),overview=rows&&'<ul class="preview-overview-list">'+rows+'</ul>';pv('previewOverview').hidden=!overview;pv('previewOverviewTable').innerHTML=overview;
  drawStarts();
  const inWeek=s=>!startFilter||(startFilter==='none'?!s.start:!!s.start&&weekKey(s.start)===startFilter);
@@ -901,17 +901,19 @@ addEventListener('storage',e=>{
 setInterval(()=>{if(!document.hidden)refreshSheet(true);},90000);
 start();
 
-// Trailer watch (trailer-watch.json): everyone sees the day and time (or "Uhrzeit tba"); with the site's
-// GitHub key the pill opens a form that writes the file (the Plan, the bell and the daily post read it)
+// Trailer watch (trailer-watch.json): everyone sees the day and time (or "Uhrzeit tba"); for the site's
+// owner (signed in) the pill opens a form that writes the file (the Plan, the bell and the daily post read it)
 let trailerWatch=null;
 fetch('trailer-watch.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(v=>{trailerWatch=v;if(current)render();}).catch(()=>{});
-function drawWatch(ghKey){
+// the owner's tools show once identity.js knows who is signed in (it loads after this script)
+addEventListener('DOMContentLoaded',()=>Identity.ready.then(()=>{if(current&&ownerHere())render();}));
+function drawWatch(owner){
  const button=pv('previewWatch'),tw=trailerWatch,set=NotifyCore.watchValid(tw)&&tw.season===current?.name;
- button.hidden=!set&&!ghKey;
+ button.hidden=!set&&!owner;
  button.querySelector('span').textContent=set?'Trailer watch · '+NotifyCore.watchWhen(tw):'Trailer watch festlegen';
- button.toggleAttribute('data-readonly',!ghKey);
- button.title=ghKey?'Tag und Uhrzeit des Trailer watch festlegen':'Trailer watch '+(current?.name||'');
- if(!ghKey)pv('previewWatchForm').hidden=true;
+ button.toggleAttribute('data-readonly',!owner);
+ button.title=owner?'Tag und Uhrzeit des Trailer watch festlegen':'Trailer watch '+(current?.name||'');
+ if(!owner)pv('previewWatchForm').hidden=true;
 }
 pv('previewWatch').addEventListener('click',()=>{
  if(pv('previewWatch').hasAttribute('data-readonly'))return;
@@ -920,17 +922,15 @@ pv('previewWatch').addEventListener('click',()=>{
  if(!form.hidden){pv('previewWatchDay').value=tw?.season===current?.name?tw.day||'':'';pv('previewWatchTime').value=tw?.season===current?.name?tw.time||'':'';pv('previewWatchDay').focus();}
 });
 async function saveWatch(value){
- let key='';try{key=localStorage.getItem('movesKey')||'';}catch{}
- if(!key)return;
+ if(!ownerHere())return;
  const api='https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/trailer-watch.json';
- const headers={Authorization:'Bearer '+key,Accept:'application/vnd.github+json'};
  const text=JSON.stringify(value||{})+'\n',content=btoa(String.fromCharCode(...new TextEncoder().encode(text)));
  const form=pv('previewWatchForm');form.querySelectorAll('button').forEach(b=>b.disabled=true);
  try{
-  const old=await fetch(api+'?ref=main&_='+Date.now(),{headers,cache:'no-store'});
+  const old=await githubCall(api+'?ref=main&_='+Date.now());
   const sha=old.ok?(await old.json()).sha:undefined;
-  const res=await fetch(api,{method:'PUT',headers,body:JSON.stringify({message:value?'Trailer watch '+value.season+': '+value.day+' '+(value.time||'tba'):'Trailer watch removed',branch:'main',content,...(sha&&{sha})})});
-  if(!res.ok)throw new Error('GitHub '+res.status);
+  const res=await githubCall(api,{method:'PUT',body:JSON.stringify({message:value?'Trailer watch '+value.season+': '+value.day+' '+(value.time||'tba'):'Trailer watch removed',branch:'main',content,...(sha&&{sha})})});
+  if(!res.ok)throw new Error(githubRefused(res.status));
   trailerWatch=value;form.hidden=true;render();
   state(value?'Trailer watch gespeichert. Plan, Glocke und Tagespost haben es in ein paar Minuten.':'Trailer watch entfernt.');
  }catch(error){state(failText(error,'Trailer watch konnte nicht gespeichert werden'));}
@@ -943,19 +943,18 @@ pv('previewWatchForm').addEventListener('submit',event=>{
 });
 pv('previewWatchClear').addEventListener('click',()=>saveWatch(null));
 
-// "Trailer neu suchen" (only with the site's GitHub key): writing .github/trailer-refresh.txt starts the
-// trailer workflow with refresh (the key may change files, not start workflows directly)
+// "Trailer neu suchen" (only for the owner, through the delays helper): writing .github/trailer-refresh.txt starts the
+// trailer workflow with refresh
 pv('previewTrailerRefresh').addEventListener('click',async()=>{
- const button=pv('previewTrailerRefresh');let key='';try{key=localStorage.getItem('movesKey')||'';}catch{}
- if(!key)return;
+ const button=pv('previewTrailerRefresh');
+ if(!ownerHere())return;
  const api='https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/.github/trailer-refresh.txt';
- const headers={Authorization:'Bearer '+key,Accept:'application/vnd.github+json'};
  button.disabled=true;
  try{
-  const old=await fetch(api+'?ref=main&_='+Date.now(),{headers,cache:'no-store'});
+  const old=await githubCall(api+'?ref=main&_='+Date.now());
   const sha=old.ok?(await old.json()).sha:undefined;
-  const res=await fetch(api,{method:'PUT',headers,body:JSON.stringify({message:'Search trailers again',branch:'main',content:btoa(new Date().toISOString()+'\n'),...(sha&&{sha})})});
-  if(!res.ok)throw new Error('GitHub '+res.status);
+  const res=await githubCall(api,{method:'PUT',body:JSON.stringify({message:'Search trailers again',branch:'main',content:btoa(new Date().toISOString()+'\n'),...(sha&&{sha})})});
+  if(!res.ok)throw new Error(githubRefused(res.status));
   state('Trailer werden neu gesucht. Die Playlist ist in ein paar Minuten aktuell.');
  }catch(error){state(failText(error,'Trailer-Suche konnte nicht gestartet werden'));button.disabled=false;}
 });

@@ -15,7 +15,7 @@ pull request. Recovery after an outage: [docs/OUTAGE_RECOVERY.md](docs/OUTAGE_RE
 |---|---|---|
 | GitHub (this repository, branch `main`) | The site (GitHub Pages) and its data: `moves.json`, `nicknames.json`, `streams-de.json`, `seasons.json`, `fallback-links.json`, `tabs.json`, `config.json` | The copy here is the current one for code and tools. Changes go in through pull requests. |
 | GitHub Actions | The daily Discord post (`discord-daily.yml`), the LiveChart status (`daily-status.yml`), the Morgenlauf (`morning.yml`, Sheet backup), the Wartung check (`health-check.yml`), the helper and bot releases | GitHub's own timer runs late or skips: the daily jobs are started by the delays helper; `signal-fallback.yml` is the backup timer. |
-| Cloudflare Worker `schedule-delays` (**v28**) | Delays, absences, editor moves, the bot's signed requests (incl. the backup German data, `germanData`, and single moves from `/verschieben`, `botMove`); starts the daily post at 08:50 German time and the LiveChart status at 15:30 UTC | Code in `workers/schedule-delays/`, deployed by `schedule-delays-deploy.yml` on `main`; secrets stay on Cloudflare. |
+| Cloudflare Worker `schedule-delays` (**v30**) | Delays, absences, Plan changes of the owner and the editors (Bearbeitungsrechte), the owner's GitHub calls (`gh`: nicknames, link fixes, Trailer watch, Advent review, Discord delivery, Wartung restarts, the day's history), the bot's signed requests (incl. the backup German data, `germanData`, and single moves from `/verschieben`, `botMove`); starts the daily post at 08:50 German time and the LiveChart status at 15:30 UTC | Code in `workers/schedule-delays/`, deployed by `schedule-delays-deploy.yml` on `main`; secrets stay on Cloudflare. |
 | Cloudflare Workers `season-votes` and `anime-schedule-mal` (v2) | Votes, Pinnwand, sign-in (`/identity`); the MyAnimeList login | Code in `workers/season-votes/` (`season-votes-deploy.yml`) and `workers/mal-helper/` (deployed with the delays helper by `schedule-delays-deploy.yml`). Free plan: no polling. The votes helper's ledger (Durable Object: wallets, drafts, ballots, Pinnwand, PINs) is copied each Sunday night into KV `ledger-backup:<day>` (newest 4 kept); the owner gets the live copy with `GET /ledger/export` and header `X-Owner-Key` (the site's GitHub key). `POST /ledger/restore` with `{"day":"2026-12-20"}` and the same header puts a copy back (everything the ledger holds is replaced; the state before goes to `ledger-backup:before-restore`, so `{"day":"before-restore"}` undoes it). The copies hold PIN hashes: never into the repo. On the first Monday of each month the timer rehearses a restore: the newest copy goes into a second, empty ledger (`restore-test`), is read back, compared and emptied again; the result is in `/health` (`ledgerCheck`) and Wartung › Zustand ("Sicherung (Probe)"). |
 | The owner's PC (Windows) | The weekly German stream run: task **Anime Schedule - German streams**, daily at 05:00, runs `tools/weekly-run.mjs` (does the work once the data is 6 days old, or from mid-month when most of the next season's services were read 6 days ago) | All its tools are in this repository and update themselves on the PC before each run. Only the key files (`github-token.txt`, `alert-webhook.txt`, the YouTube files) live only there. See "Weekly refresh". |
 | Discord bot (`bot/`, **v8.17**, Node 22) | `/delay`, `/abwesend` (also weekly), `/woche`, `/abgleich`, `/verschieben` (Manage Messages, with preview), `/planänderungen`, `/hilfe`, status, weekday commands, the 09:10 morning check (Daily Post out, votes helper healthy), the plan check every 10 minutes (site, Daily Post, status and weekday command agree), a notice when the weekday commands stop syncing, a daily copy of its data files (`backups/`), and (opt-in, `GERMAN_BACKUP=on`) the backup German run | Runs on a friend's server in Germany (pm2) and updates itself from the `bot-latest` release (`bot/auto-update.sh`; an update counts only once the new version is logged in to Discord, `bot/.alive`). Setup and VLAN rules: `bot/README.md`. |
@@ -66,8 +66,8 @@ Signed out, every own show has a faint ✓ that opens Person und Konten. Cards, 
 move dialog show AniList's title; moves and the Discord text keep the Guckplan's name. **Verspätung** needs a
 sign-in (AniList/MAL, Discord or name and PIN, as for the Pinnwand) or editing rights, and so does **Abwesend**
 (for anyone, not only oneself); a refused sign-in shows the sign-in again in the dialog. Guests don't see either.
-The delays helper (**v26**) checks it too: it asks the votes helper (`/identity/check`, over the `VOTES` service binding) or checks the editor code
-against `moves.json`; the bot's signed requests need neither. A guest's Catch-up and Other ask for a name or an account
+The delays helper (**v30**) checks it too: it asks the votes helper (`/identity/check`, over the `VOTES` service binding);
+the bot's signed requests need none. A guest's Catch-up and Other ask for a name or an account
 instead of showing the first person's list. Editors see their access under Person und Konten. Editor moves carry `by` (set by the helper, never the page),
 shown on the move button. After a save the page says "Jetzt bei allen sichtbar" once its 30 s `moves.json` follow
 sees it. Esc in the Verspätung dialog asks once before dropping a change; a guest sees the welcome again on their
@@ -77,9 +77,8 @@ Single open episodes use one compact card; several stay grouped chronologically 
 Paused shows keep a smaller card in their slot. MAL avatars come from the connected profile, with an
 initial if unavailable.
 
-**Moving shows** (with the GitHub key in this browser, or an editor link): **Edit** in the top row turns on moving.
-Edit is off after every reload and, while on, shows every show of the group (also in Solo). Opening an editor link
-says in a notice whether it is valid; editors don't see the owner's GitHub key form.
+**Moving shows** (Ryo, or someone with Bearbeitungsrechte, signed in): **Edit** in the top row turns on moving.
+Edit is off after every reload and, while on, shows every show of the group (also in Solo).
 Drag a card onto the middle of another show to share its slot, or onto its top or bottom edge to go
 before or after; it saves at once for everyone, and **Rückgängig** in the notice undoes it. **Diese Woche** or
 **Dauerhaft** sets how long a move lasts. On phones, hold the card 300 ms first; normal swipes still scroll.
@@ -108,12 +107,16 @@ before rules (12 single weeks) still show and become a rule when edited. Everyon
 GitHub key through the Cloudflare helper (v9 or later; "Spontan da" needs v17; recurring rules need **v19**, older
 helpers refuse them and the site says so). The bot's `/abwesend` only knows single days: it can't end a rule.
 
-**Bearbeiter-Zugang (N61):** the owner (with the GitHub key) creates a personal link per trusted member under
-Bearbeitungszugang › Bearbeiter. The link (`#editor=…`) stores a random code in that browser; `moves.json`
-`editors` keeps only its SHA-256 with the name. With it, the member can move, skip and plan catch-up (the
-`moves` list only), saved through the Cloudflare helper (**v20** or later), which checks the code first.
-"Entfernen" stops a link at once. Keys, the editor list, nicknames, link reports and Discord delivery stay
-owner-only.
+**Bearbeitungsrechte (21 Dec 2026, helper v30):** no GitHub key in any browser. Ryo (`PLAN_OWNER` in common.js,
+`OWNER` in the delays helper, `BOARD_OWNER` in the votes helper) and the people he switches on under Mehr › Wartung ›
+Bearbeitungsrechte (`moves.json` `editors`: `{ person, at }`) edit the Plan: move, skip, plan catch-up and rewrite days.
+They sign in as everywhere else with Discord, AniList or MyAnimeList; a PIN never counts here (the votes helper's
+`/identity/check` with `login: true`). The delays helper checks that sign-in on every save, against the file as it is
+then, so switching someone off works at once; it writes `by` and the commit name itself. Only Ryo changes the editors,
+the delay reasons and uses his tools (nicknames, link reports, Discord delivery, Wartung restarts, Trailer watch and
+search, Advent review): they go through the helper's `gh` call (`githubCall` in common.js), which allows only a fixed
+list of GitHub paths, always on `main`. The private Wordle solver and PIN resets ask the votes helper the same way.
+The old editor links (`#editor=…`) and a stored `movesKey` are dropped from the browser.
 
 **Verspätung:** the clock on today's heading adds a delay from one show on; it and every later show move,
 and delays add up. **Edit** on the delay line changes or removes it. Everyone can add one (see
