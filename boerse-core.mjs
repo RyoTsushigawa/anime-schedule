@@ -1,6 +1,8 @@
 // @ts-check
 // Anime-Börse: the rules, without the page, shared by the page, the daily price job (tools/boerse-prices.mjs)
 // and the tests. Trading runs the whole season; prices move once a day from AniList and the group's ratings.
+// CARRY: at most this much cash goes along into the next season; the rest stays as the Tresor
+export const CARRY = 1000;
 export const CASH = 1000,
   PRICE = 100,
   FEE = 1,

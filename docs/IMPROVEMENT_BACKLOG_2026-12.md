@@ -23,9 +23,9 @@ Diese Liste hält die Entscheidungen zum A–H-Backlog vom Dezember fest. Sie er
 
 ## Freigegeben, noch zu vervollständigen
 
-- [ ] **A7** Gemeinsame visuelle Standards für Menüs, Dialoge, Ladezustände und Buttons; bestehende Design-Prinzipien beibehalten.
+- [ ] **A7** Gemeinsame visuelle Standards für Menüs, Dialoge, Ladezustände und Buttons; bestehende Design-Prinzipien beibehalten. Großteils schon erledigt (#592, #596, #600, #602): nur noch Lücken prüfen, keine neue Runde.
 - [ ] **B1** Mehrere aufeinanderfolgende komplette Slots gemeinsam auswählen und verschieben, relative Abstände erhalten. Ein paralleler Slot zählt als eine Einheit.
-- [ ] **B10** Kompakter Änderungsverlauf pro Tag mit Autor und Zeit. Bestehende Historie und offenen PR #607 prüfen; keine doppelte Historie.
+- [ ] **B10** Kompakter Änderungsverlauf pro Tag mit Autor und Zeit. Bestehende Historie und #607 (gemergt, Person im Commit) nutzen; keine doppelte Historie.
 - [ ] **C1** Bestehende Abwesenheitsvorschau ausbauen: konkrete ausfallende Folgen und den resultierenden Abend vor dem Speichern zeigen, inklusive „Zeiten beibehalten“.
 - [ ] **C6** Watch-Planer: Gründe für ungeeignete Alternativen verständlich erklären (Release, Teilnehmerkonflikte, Überschneidungen, Verschiebelimit). #633/#634 sind die Basis.
 - [ ] **C8** Vorgeschlagene Pläne nach Konflikten je Person vergleichen. #633 deckt die Suche nach konfliktfreien Alternativen teilweise ab; eine explizite Gegenüberstellung prüfen.
@@ -53,13 +53,13 @@ Diese Liste hält die Entscheidungen zum A–H-Backlog vom Dezember fest. Sie er
 
 ## Entscheidungen für spätere Arbeit
 
-**Vielleicht (erst nach Freigabe):** C5 alternative Abende vorschlagen; E6 Tier-Listen zweier Mitglieder nebeneinander; F8 eigene Pinnwand-Notizen bearbeiten und mit Anime verknüpfen.
+**Vielleicht (erst nach Freigabe):** C5 alternative Abende vorschlagen; E6 Tier-Listen zweier Mitglieder nebeneinander.
 
-**Nicht umsetzen:** A1 (nicht nötig), B7–B9, C3, C7, D2, D4, D7, D8, E1, E2, E8, F4–F7, G1, G3–G6, G10.
+**Nicht umsetzen:** A1 (nicht nötig), B7–B9, C3, C7, D2, D4, D7, D8, E1, E2, E8, F4–F7, G1, G3–G6, G10, F8 (Pinnwand-Notizen bearbeiten, von Ryo schon am 17.12. abgelehnt).
 
 ## Weitere festgelegte Anforderungen und erledigte Korrekturen
 
-- #613: „Zeiten beibehalten“ jederzeit im Edit-Modus umschaltbar, gilt für Skip und Drag. Standard: bei nur einem verbleibenden Zuschauer wird die Show pausiert und die Folge-Slots rücken auf; mit Schalter bleibt die ursprüngliche Zeit frei. Pausen unten mit ursprünglicher Zeit; parallele Gruppen zusammen verschiebbar. Offenen #606 auf Überschneidung prüfen.
+- #613: „Zeiten beibehalten“ jederzeit im Edit-Modus umschaltbar, gilt für Skip und Drag. Standard: bei nur einem verbleibenden Zuschauer wird die Show pausiert und die Folge-Slots rücken auf; mit Schalter bleibt die ursprüngliche Zeit frei. Pausen unten mit ursprünglicher Zeit; parallele Gruppen zusammen verschiebbar. #606 (gemergt) beachten: Parallel-Show zieht mit, Nachfrage vor Immer-Änderungen.
 - #614: Bewertungs-Speicherindikator, kein dauerhaft angezeigter Score neben dem Button.
 - #615–616: Finale sowie Fortsetzungsberichte, kostenlose öffentliche Quellen Manga Mogura (Bluesky) und IntoxiAnime (RSS). Gerücht / offizielles Announcement unterscheiden.
 - #630: Season-Preview-Abstimmungen für Quecks repariert.

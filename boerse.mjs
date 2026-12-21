@@ -4,6 +4,7 @@
 // Accounts, trades and bets: the votes helper (workers/season-votes, /stocks). Rules: boerse-core.mjs.
 import {
   CASH,
+  CARRY,
   FEE,
   PRICE,
   OPEN_HOUR,
@@ -280,6 +281,13 @@ function draw() {
   const moved = Object.entries(a.carriedShares || {});
   $('stockCarryNote').textContent = a.carried
     ? `Start dieser Season: 1.000 Taler neu + ${taler(a.carriedCash ?? a.carried)} Übertrag aus ${a.carriedFrom}${moved.length ? ` + weiterlaufende Aktien: ${moved.map(([t, c]) => `${c}× ${t}`).join(', ')}` : ''}.`
+    : '';
+  // last two weeks of trading: what will go along into the next season and what stays as the Tresor
+  const ending = !!state?.account && win?.open && Date.now() >= win.to - 14 * 86400000;
+  const money = Math.max(0, (a.cash ?? CASH) + pendingSum(a));
+  $('stockCarryNext').hidden = !ending;
+  $('stockCarryNext').textContent = ending
+    ? `Handelsende am ${day(win.to - 1)}: bis zu ${taler(CARRY)} Bargeld gehen mit in die nächste Season, der Rest kommt in den Tresor. Stand jetzt: ${taler(Math.min(CARRY, money))} mit, ${taler(Math.max(0, money - CARRY))} Tresor (Aktien, die nicht weiterlaufen, werden vorher noch zurückgekauft).`
     : '';
   // the depot's value from the close before the first trade on; shown once there are two days to compare
   const firstTrade = (a.trades || []).map(t => t.day).sort()[0];

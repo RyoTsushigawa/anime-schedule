@@ -273,7 +273,7 @@ test('the ranking goes by trading profit: Taler from games, votes and the Club d
  assert.equal(board.some(r=>'bets' in r),false,'no open bets, no count');
 });
 
-test('multi-season: +1000 a season, a 2-cour moves along, Sammlerstücke stay, the rest bought back at −10 %, 500 carried, Tresor',async()=>{
+test('multi-season: +1000 a season, a 2-cour moves along, Sammlerstücke stay, the rest bought back at −10 %, up to 1000 carried, Tresor',async()=>{
  const {url,file}=site({Frieren:{closes:[100]},Witch:{closes:[120]}});
  file.seasons['Herbst 2026']={days:['2026-12-31'],shows:{Witch:{closes:[120]},Zombie:{closes:[100]},Ramparts:{closes:[90]},Blue:{closes:[50]}}};
  const store=kv();
@@ -288,22 +288,22 @@ test('multi-season: +1000 a season, a 2-cour moves along, Sammlerstücke stay, t
  assert.equal((await get(env(url,'2026-12-20T12:00:00Z',store),'Rei')).body.account.cash,1000);
  // still nothing carried in the extra week Herbst trades after New Year
  assert.equal((await get(env(url,'2027-01-05T12:00:00Z',store),'Rei')).body.account.cash,1000);
- // after 8 January: 1000 fresh + at most 500 cash, and the Witch shares, which keep trading
+ // after 8 January: 1000 fresh + at most 1000 cash (here all 560), and the Witch shares, which keep trading
  const e=env(url,'2027-01-09T12:00:00Z',store);
  const winter=(await get(e,'Rei')).body;
- assert.equal(winter.account.cash,1500);
+ assert.equal(winter.account.cash,1560);
  assert.deepEqual(winter.account.holdings,{Witch:5});
- assert.equal(winter.account.carried,500+600,'the season starts from the carried cash and the shares that moved');
+ assert.equal(winter.account.carried,560+600,'the season starts from the carried cash and the shares that moved');
  const old=JSON.parse(store.data.get('market:Herbst 2026:Rei'));
  assert.equal(old.cash,560);
  assert.deepEqual(old.closed.buyback.map(b=>[b.title,b.qty,b.price]),[['Zombie',2,110],['Blue',-4,45]]);
  assert.deepEqual(old.closed.collectibles,[{title:'Ramparts',count:3,price:90}]);
- // the season's profit starts from 1000 + carry; Mia moved along too, without anything to carry beyond 500
+ // the season's profit starts from 1000 + carry; Mia moved along too, with all her 1000 cash
  assert.deepEqual(winter.ranking.map(r=>[r.person,r.profit]).sort(),[['Mia',0],['Rei',0]]);
- assert.equal((await get(e,'Rei')).body.account.cash,1500,'opening again changes nothing');
- // all seasons: profits, the Tresor (560 cash + 270 kept − 500 carried) and the Sammlerstücke
+ assert.equal((await get(e,'Rei')).body.account.cash,1560,'opening again changes nothing');
+ // all seasons: profits, the Tresor (560 cash + 270 kept − 560 carried) and the Sammlerstücke
  const rei=winter.allTime.find(r=>r.person==='Rei');
- assert.deepEqual([rei.profit,rei.seasons,rei.tresor],[430,2,330]);
+ assert.deepEqual([rei.profit,rei.seasons,rei.tresor],[430,2,270]);
  assert.deepEqual(rei.collectibles,[{title:'Ramparts',count:3,price:90,season:'Herbst 2026'}]);
 });
 
