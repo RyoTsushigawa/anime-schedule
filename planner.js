@@ -197,8 +197,8 @@ const testVotes = tab => { try { return JSON.parse(localStorage.getItem(testKey(
 const saveTestVotes = (tab, votes) => { try { localStorage.setItem(testKey(tab), JSON.stringify(votes)); } catch {} };
 const showKey = show => show.romaji || show.english;
 const sheetCache = new Map(), mediaCache = new Map();
-// E4: votes in the season list ("Winter 2027") that changed since its Guckplan was made (the Guckplan's columns
-// still hold the votes of that day), e.g. during the Trailer Watch. Only standard answers count; a cell that names
+// E4: before the season, votes in the season list ("Winter 2027") that changed since its Guckplan was made (the
+// Guckplan's columns still hold the votes of that day), e.g. during the Trailer Watch. Only standard answers count; a cell that names
 // a parallel show is the planner's own pointer, not a vote.
 const VOTE_WORDS = { ja: 'Ja', vielleicht: 'Vielleicht', nein: 'Nein', '': '', default: '' };
 function voteChanges(guck, list) {
@@ -219,7 +219,8 @@ let useListVotes = false; // E4: plan this Guckplan with the list's newer votes 
 async function plannerData(tab, withList = false) {
 if (!sheetCache.has(tab.gid)) { const loaded = await loadPlan(tab); rememberColors([loaded]); sheetCache.set(tab.gid, loaded); }
 const real = sheetCache.get(tab.gid);
-const listTab = withList && !tab.list ? tabs.find(t => t.list && tabSeason(t) === tabSeason(tab)) : null;
+// only until the season starts: after that votes change in the Guckplan itself and the Plan follows them at once
+const listTab = withList && !tab.list && tab.start && Date.now() < tab.start ? tabs.find(t => t.list && tabSeason(t) === tabSeason(tab)) : null;
 if (listTab && !sheetCache.has(listTab.gid)) sheetCache.set(listTab.gid, await loadPlan(listTab).catch(() => null));
 const listChanges = listTab && sheetCache.get(listTab.gid) ? voteChanges(real, sheetCache.get(listTab.gid)) : [];
 const override = planTest ? testVotes(tab) : {};
