@@ -1,14 +1,14 @@
 # Season Chronicle · Bericht
 
-Stand 20. Dez. 2026 · automatisch erzeugt aus `chronicle.json` und `chronicle/` (tools/chronicle-report.mjs). Geplant, nicht bestätigt gesehen.
+Stand 21. Dez. 2026 · automatisch erzeugt aus `chronicle.json` und `chronicle/` (tools/chronicle-report.mjs). Geplant, nicht bestätigt gesehen.
 
-**27 Seasons** (Frühling 2020 bis Winter 2027) · **26 mit Plan**: 12 Guckpläne, 9 nur Season-Liste mit Stimmen, 5 Wochenraster · 9 ohne Zeiten · 30 Tabs bewusst ausgelassen.
+**27 Seasons** (Frühling 2020 bis Winter 2027) · **27 mit Plan**: 13 Guckpläne, 9 nur Season-Liste mit Stimmen, 5 Wochenraster · 9 ohne Zeiten · 30 Tabs bewusst ausgelassen.
 
 ## Seasons
 
 | Season | Plan aus | Anime | Gedroppt | Personen | Archiv | Hinweis |
 |---|---|---:|---:|---|---|---|
-| Winter 2027 | – | – |  | – | laufend, 0 Änderungen | noch kein Guckplan (nur die Season-Liste) |
+| Winter 2027 | Guckplan: Guckplan Winter 2027 | 62 | 7 | 9 (+2 inaktiv) | laufend, 0 Änderungen |  |
 | Herbst 2026 | Guckplan: Guckplan Herbst 2026 | 65 | 21 | 9 (+2 inaktiv) | laufend, 5 Änderungen |  |
 | Sommer 2026 | Guckplan: Guckplan Summer 2026 | 69 | 18 | 9 (+1 inaktiv) | abgeschlossen (nur letzter Stand) |  |
 | Frühling 2026 | Guckplan: Guckplan Spring 2026 | 61 | 10 | 9 (+1 inaktiv) | abgeschlossen (nur letzter Stand) |  |
@@ -61,7 +61,7 @@ Bleiben wie geschrieben erhalten, zählen aber weder als Zusage noch als Absage.
 - „Rei?“ ×3 (Herbst 2021, Frühling 2022)
 - „???????“ ×3 (Frühling 2022)
 - „Kinnikuman“ ×3 (Sommer 2024)
-- und 246 weitere, je selten
+- und 248 weitere, je selten
 
 ## Archiv
 
