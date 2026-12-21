@@ -1169,3 +1169,134 @@ const setMoveScope = scope => {
 $('moveWeek').onclick = () => setMoveScope('week');
 $('moveAlways').onclick = () => setMoveScope('always');
 $('moveUntil').onclick = () => setMoveScope('until');
+
+// B10: what changed for one day, read on demand from moves.json's own history (every save is one commit; since #607
+// the commit message ends with " (Person)"). Only for key holders: an unsigned visitor has 60 GitHub calls an hour.
+const MOVES_COMMITS = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/commits?path=moves.json&per_page=100';
+const HISTORY_DAYS = 14;
+const movesVersions = new Map();
+function movesAt(sha, headers) {
+  if (!movesVersions.has(sha))
+    movesVersions.set(
+      sha,
+      fetch(MOVES_API + '?ref=' + sha, { headers: { ...headers, Accept: 'application/vnd.github.raw+json' } })
+        .then(r => (r.ok ? r.json() : Promise.reject(new Error('GitHub ' + r.status))))
+        .catch(e => {
+          movesVersions.delete(sha);
+          throw e;
+        })
+    );
+  return movesVersions.get(sha);
+}
+// the entries of one moves.json version that concern a day: id -> [kind, entry]
+// keys: the shows whose Guckplan slot is on that weekday (a move away from the day counts too)
+function dayHistoryEntries(file, iso, tag, week, keys) {
+  const out = new Map();
+  for (const m of file?.moves || [])
+    if (m.show === PAUSES_KEPT ? m.day === iso : (!m.week || m.week === week) && (m.tag === tag || keys.has(m.show)))
+      out.set('m' + m.show + '|' + (m.week || '') + '|' + (m.day || ''), ['move', m]);
+  for (const d of file?.delays || []) if (d.day === iso) out.set('d' + d.id, ['delay', d]);
+  for (const a of file?.absent || []) if (a.day === iso) out.set('a' + JSON.stringify(a), ['absent', a]);
+  for (const r of goodRules(file?.absentRules)) if (ruleCovers(r, iso)) out.set('r' + r.id, ['rule', r]);
+  for (const s of goodShowAbsences(file?.absentShows))
+    if (s.day === iso) out.set('s' + s.person + '|' + s.show, ['show', s]);
+  return out;
+}
+// one line per change: [what, detail]
+function historyLine([kind, x], removed, tag) {
+  const title = shortShow(x.title || x.show);
+  if (kind === 'move' && x.show === PAUSES_KEPT) return [removed ? 'Zeiten beibehalten aus' : 'Zeiten beibehalten', ''];
+  if (kind === 'move') {
+    const scope = x.week ? 'nur diese Woche' : 'dauerhaft';
+    if (removed) return [`${title} wieder nach Guckplan`, scope];
+    if (x.skip) return [`${title} übersprungen`, scope];
+    const where = [x.tag && x.tag !== tag ? x.tag : '', x.time].filter(Boolean).join(' ');
+    return [
+      `${title}${where ? ' auf ' + where : ''}${x.double ? ' doppelt' : x.long ? ' lang' : ''}`,
+      [scope, x.keepTime ? 'Zeit bleibt' : ''].filter(Boolean).join(' · ')
+    ];
+  }
+  if (kind === 'delay')
+    return removed
+      ? ['Verspätung entfernt', '']
+      : [`Verspätung +${x.minutes} Min.${x.at ? ' ab ' + x.at : ''}`, x.reason ? 'Grund: ' + x.reason : ''];
+  if (kind === 'absent')
+    return [
+      `${removed ? 'Abwesenheit entfernt' : 'Abwesend'}: ${(x.people || []).join(', ')}`,
+      removed ? '' : awayCond(x)
+    ];
+  if (kind === 'rule')
+    return [
+      `${removed ? 'Wöchentlich abwesend beendet' : 'Wöchentlich abwesend'}: ${x.person}`,
+      removed ? '' : awayCond(x)
+    ];
+  return [`${x.person} ${removed ? 'doch bei' : 'nicht bei'} ${title}`, ''];
+}
+// commits: newest first, each { sha, parent, at, who }; versions: sha -> file
+function dayHistory(commits, versions, iso, keys) {
+  const date = new Date(iso + 'T12:00:00');
+  const tag = DAY_TAGS[(date.getDay() + 6) % 7];
+  const week = isoDay(new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7)));
+  const lines = [];
+  for (const c of commits) {
+    if (!versions.has(c.parent)) continue;
+    const after = dayHistoryEntries(versions.get(c.sha), iso, tag, week, keys),
+      before = dayHistoryEntries(versions.get(c.parent), iso, tag, week, keys);
+    for (const [id, entry] of after)
+      if (JSON.stringify(entry) !== JSON.stringify(before.get(id)))
+        lines.push({ ...c, line: historyLine(entry, false, tag) });
+    for (const [id, entry] of before) if (!after.has(id)) lines.push({ ...c, line: historyLine(entry, true, tag) });
+  }
+  return lines;
+}
+async function openDayHistory(iso) {
+  const list = $('historyList'),
+    msg = $('historyMsg');
+  const date = new Date(iso + 'T12:00:00');
+  $('historyTitle').textContent = `Änderungen am ${dayName(date)}, ${germanDate(date)}`;
+  list.replaceChildren();
+  msg.textContent = 'Lädt …';
+  $('historyDlg').showModal();
+  const headers = { Authorization: `Bearer ${movesKey}`, Accept: 'application/vnd.github+json' };
+  const tag = DAY_TAGS[(date.getDay() + 6) % 7];
+  const keys = new Set();
+  if (lastWeekRender)
+    for (const d of render(...lastWeekRender, true))
+      for (const r of d.rows || [])
+        if (r.show && (r.slot?.from || r.slot)?.tag === tag) keys.add(norm(r.show.romaji || r.show.english || ''));
+  try {
+    const since = new Date(date.getTime() - HISTORY_DAYS * 864e5).toISOString(),
+      until = new Date(date.getTime() + 864e5).toISOString();
+    const res = await fetch(`${MOVES_COMMITS}&since=${since}&until=${until}`, { headers });
+    if (!res.ok) throw new Error('GitHub ' + res.status);
+    const commits = (await res.json()).map(c => ({
+      sha: c.sha,
+      parent: c.parents?.[0]?.sha,
+      at: new Date(c.commit.committer?.date || c.commit.author?.date),
+      who: /\(([^()]+)\)\s*$/.exec(c.commit.message.split('\n')[0])?.[1] || ''
+    }));
+    const shas = [...new Set(commits.flatMap(c => [c.sha, c.parent]).filter(Boolean))];
+    const versions = new Map();
+    for (let i = 0; i < shas.length; i += 8)
+      await Promise.all(shas.slice(i, i + 8).map(async sha => versions.set(sha, await movesAt(sha, headers))));
+    const lines = dayHistory(commits, versions, iso, keys);
+    const recent = at => Date.now() - at < 6 * 864e5;
+    list.replaceChildren(
+      ...lines.map(({ at, who, line: [what, detail] }) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<time datetime="${at.toISOString()}">${recent(at) ? shortDayName(at) + '.' : germanDate(at)} ${clockHM.format(at)}</time><b>${esc(who || '?')}</b><span>${esc(what)}${detail ? ` <small>· ${esc(detail)}</small>` : ''}</span>`;
+        return li;
+      })
+    );
+    msg.textContent = lines.length
+      ? `Aus dem Speicherverlauf, bis ${HISTORY_DAYS} Tage vor dem Tag.` +
+        (commits.length >= 100 ? ' Nur die letzten 100 Speicherungen.' : '')
+      : `Keine Änderungen für diesen Tag in den ${HISTORY_DAYS} Tagen davor.`;
+  } catch (e) {
+    msg.textContent = notSaved(e, 'Verlauf nicht geladen');
+  }
+}
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('[data-day-history]');
+  if (b) openDayHistory(b.closest('.day').dataset.date);
+});

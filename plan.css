@@ -1024,6 +1024,13 @@ body.text-only #list .row:not(.compact) { min-height: 0 !important; }
 .data-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
 .data-list li { display: grid; gap: 2px; font-size: var(--fs-md); }
 .data-list span { color: var(--muted); }
+.history-dlg { width: min(620px, calc(100vw - 32px)); }
+.history-list { gap: 6px; }
+.history-list li { grid-template-columns: 7.5em 6em 1fr; column-gap: var(--sp-2); align-items: baseline; }
+.history-list li > span { color: var(--text); }
+.history-list time, .history-list small { color: var(--muted); }
+.history-list b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 560px) { .history-list li { grid-template-columns: auto 1fr; } .history-list li > span { grid-column: 1 / -1; } }
 
 /* U25: pin a show to the top of Catch-up */
 .pin-show { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); vertical-align: -4px; cursor: pointer; opacity: .55; }
