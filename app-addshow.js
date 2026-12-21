@@ -8,34 +8,81 @@ let addShowPick = null,
 const addedId = title => -1 - ([...title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 1e9);
 // Episode n of a show of its own airs at start + (n - 1) weeks, at its time on the device clock (German times,
 // like the Plan's); an upload the morning run saw on YouTube (airings.json "uploads") counts instead.
-function addedAirings(start, uploads = sharedUploads) {
+function addedTimes(s, uploads = sharedUploads) {
+  if (s.anilist || !/^\d{4}-\d{2}-\d{2}$/.test(s.start || '')) return [];
+  const [y, mo, d] = s.start.split('-').map(Number),
+    [h, mi] = String(s.time || '00:00')
+      .split(':')
+      .map(Number);
+  const seen = new Map((uploads?.[s.title] || []).map(([ep, at]) => [ep, at * 1000]));
+  return Array.from({ length: s.episodes || 0 }, (_, i) => seen.get(i + 1) ?? +new Date(y, mo - 1, d + i * 7, h, mi));
+}
+function addedMedia(s, times = addedTimes(s), now = Date.now()) {
+  const next = times.findIndex(at => at > now),
+    [y, mo, d] = s.start.split('-').map(Number);
+  return {
+    id: addedId(s.title),
+    isAdult: false,
+    episodes: s.episodes,
+    status: next < 0 ? 'FINISHED' : 'RELEASING',
+    startDate: { year: y, month: mo, day: d },
+    nextAiringEpisode: next < 0 ? null : { episode: next + 1, airingAt: Math.floor(times[next] / 1000) },
+    title: { romaji: s.title, english: s.english || s.title },
+    synonyms: [],
+    siteUrl: s.link || '',
+    coverImage: { medium: '' },
+    externalLinks: s.link ? [{ site: /youtu/i.test(s.link) ? 'YouTube' : 'Link', url: s.link }] : []
+  };
+}
+function addedAirings(start) {
   const from = +start,
     to = from + 7 * 86400000,
     items = [];
   for (const s of addedShows) {
-    if (s.anilist || !/^\d{4}-\d{2}-\d{2}$/.test(s.start || '')) continue;
-    const [y, mo, d] = s.start.split('-').map(Number),
-      [h, mi] = String(s.time || '00:00')
-        .split(':')
-        .map(Number);
-    const seen = new Map((uploads?.[s.title] || []).map(([ep, at]) => [ep, at * 1000]));
-    const media = {
-      id: addedId(s.title),
-      isAdult: false,
-      episodes: s.episodes,
-      title: { romaji: s.title, english: s.english || s.title },
-      synonyms: [],
-      siteUrl: s.link || '',
-      coverImage: { medium: '' },
-      externalLinks: s.link ? [{ site: /youtu/i.test(s.link) ? 'YouTube' : 'Link', url: s.link }] : []
-    };
-    for (let ep = 1; ep <= s.episodes; ep++) {
-      const at = seen.get(ep) ?? +new Date(y, mo - 1, d + (ep - 1) * 7, h, mi);
-      if (at >= from && at < to) items.push({ airingAt: Math.floor(at / 1000), episode: ep, media });
-    }
+    const times = addedTimes(s);
+    if (!times.length) continue;
+    const media = addedMedia(s, times);
+    times.forEach((at, i) => {
+      if (at >= from && at < to) items.push({ airingAt: Math.floor(at / 1000), episode: i + 1, media });
+    });
   }
   return items;
 }
+// Seen episodes of a show of its own: no list has it, so this browser keeps them, per person
+const addedProgressKey = person => 'addedProgress:v1:' + person;
+function addedProgress(person, id) {
+  const n = Number(stash.json(addedProgressKey(person), {})?.[id]);
+  return Number.isSafeInteger(n) && n > 0 ? n : 0;
+}
+const addedWatchButton = (id, episode, person = ownPerson()) =>
+  `<button type="button" class="watch${addedProgress(person, id) >= episode ? ' done' : ''}" data-added-watch="${id}" data-added-episode="${episode}" title="Bis Folge ${episode} gesehen (in diesem Browser)" aria-label="Bis Folge ${episode} gesehen">✓</button>`;
+// Catch-up: the shows of its own this person watches in the Guckplan, like the plan's shows missing from a list
+function addedEntries(plan, person) {
+  if (!plan?.shows || !person) return [];
+  const mine = [...picks(plan, person).keys(), ...plan.shows.filter(show => watchesAlone(show, person))];
+  return addedShows
+    .filter(
+      s => !s.anilist && s.start && mine.some(show => titleMatches([show.romaji, show.english], [s.title, s.english]))
+    )
+    .map(s => {
+      const media = addedMedia(s);
+      return { media, progress: addedProgress(person, media.id), missing: false };
+    });
+}
+$('list').addEventListener('click', e => {
+  const button = e.target.closest('[data-added-watch]');
+  if (!button) return;
+  e.stopImmediatePropagation();
+  const person = isLocalList() && listView() ? localListPerson() : ownPerson(),
+    id = button.dataset.addedWatch,
+    episode = Number(button.dataset.addedEpisode);
+  if (!person) return notice('Erst oben deinen Namen wählen.');
+  const saved = stash.json(addedProgressKey(person), {}) || {};
+  // a second click on the last ticked episode takes it back
+  saved[id] = saved[id] === episode ? episode - 1 : episode;
+  stash.set(addedProgressKey(person), JSON.stringify(saved));
+  load(true);
+});
 let sharedUploads = null;
 sharedAirings().then(f => {
   if (!f?.uploads || !addedShows.some(s => f.uploads[s.title])) return;

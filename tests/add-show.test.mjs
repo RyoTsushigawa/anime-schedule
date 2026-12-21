@@ -18,14 +18,15 @@ test('the button is there only with Bearbeitungszugang', async () => {
   try { assert.equal(p.$('addShowButton').hidden, false); } finally { p.close(); }
 });
 
-test('a show of its own is in the week: episode 2 a week after the first, with its YouTube link and no check mark', async () => {
+test('a show of its own is in the week: episode 2 a week after the first, with its YouTube link and a check mark kept in this browser', async () => {
   const p = await openPage({ sheets, movesFile: { moves: [], addedShows: [own] } });
   try {
     const row = [...p.$('list').querySelectorAll('.row')].find(r => /Anlegion/.test(r.textContent));
     assert.ok(row, 'Anlegion in the plan');
     assert.match(row.textContent, /Folge 2/);
     assert.match(row.textContent, /YouTube/);
-    assert.equal(row.querySelector('.watch, [data-watch]'), null);
+    assert.equal(row.querySelector('[data-media]'), null, 'nothing sent to a list');
+    assert.equal(row.querySelector('[data-added-watch]')?.dataset.addedEpisode, '2');
   } finally { p.close(); }
 });
 
@@ -48,5 +49,21 @@ test('the dialog sends the row and the schedule to the helper, with the editor c
     assert.equal(post.addShow.gid, '111');
     assert.deepEqual(post.addShow.added, { title: 'Neue Webserie', link: 'https://www.youtube.com/playlist?list=PL1', start: '2026-10-31', time: '19:30', episodes: 6 });
     assert.equal(p.$('addShowDlg').open, false);
+  } finally { p.close(); }
+});
+
+test('Catch-up: open episodes of a show of its own, ticked off in this browser', async () => {
+  const storage = { anilistAccounts: JSON.stringify([{ name: 'Tester', token: 'x' }]), anilistActive: 'Tester', anilistUser: 'Tester' };
+  const p = await openPage({ sheets, storage, movesFile: { moves: [], addedShows: [{ ...own, start: '2026-10-16' }] } });
+  try {
+    await p.click(p.$('viewCatchup'), 300);
+    const row = () => [...p.$('list').querySelectorAll('.row')].find(r => /Anlegion/.test(r.textContent));
+    assert.ok(row(), 'Anlegion in Catch-up');
+    assert.match(row().textContent, /2 offen/);
+    const tick = row().querySelector('[data-added-watch]');
+    assert.equal(tick.dataset.addedEpisode, '2');
+    await p.click(tick, 300);
+    assert.equal(row(), undefined, 'caught up');
+    assert.ok(Object.values(JSON.parse(p.window.localStorage.getItem('addedProgress:v1:' + p.window.eval('ownPerson()')))).includes(2));
   } finally { p.close(); }
 });

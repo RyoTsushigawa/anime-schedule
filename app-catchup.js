@@ -575,6 +575,8 @@ async function loadCatchupContent(refresh = false) {
     planShows = [];
   }
   const ownRemote = !friend && !local && auth?.name?.toLowerCase() === user.toLowerCase();
+  // shows of their own ("Anime hinzufügen" without AniList): seen episodes are kept in this browser only
+  if (local || ownRemote) planShows = [...planShows, ...addedEntries(plan, local ? person : ownPerson())];
   const { rows, ownPace, soloQueue } = catchupRows(
     entries,
     planShows,
@@ -637,7 +639,13 @@ async function loadCatchupContent(refresh = false) {
     return `<button class="watch${checked ? ' done' : ''}" data-select="${m.id}" data-select-ep="${ep}" aria-pressed="${checked}" aria-label="Bis Folge ${ep} auswählen" title="Bis Folge ${ep} auswählen (einschließlich früherer offener Folgen)">✓</button>`;
   };
   const check = (m, ep, missing) =>
-    selecting ? selector(m, ep) : local ? localWatchButton(m.id, ep) : watchButton(m.id, ep, missing);
+    selecting
+      ? selector(m, ep)
+      : m.id < 0
+        ? addedWatchButton(m.id, ep, local ? localListPerson() : ownPerson())
+        : local
+          ? localWatchButton(m.id, ep)
+          : watchButton(m.id, ep, missing);
   const single = singleEpisodes;
   const title = m =>
     `<div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(m.title.english || m.title.romaji)}">${esc(m.title.english || m.title.romaji)}</a>${mine ? pinButton(m, pinned.has(m.id)) : ''}</div>`;
@@ -669,7 +677,7 @@ async function loadCatchupContent(refresh = false) {
         <div class="ep"><span class="catchup-count">${out - first + 1} offen</span> ${seenText(progress, m)}${nextHint(nextAt, out)}${deadlineHint(groupDue)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}
       </div>
       <div class="links">${linkButtons(links, m.id)}</div>
-      ${mine ? laterButton({ m, idleWeeks }) + (local ? '' : dropButton(m.id)) + (selecting || (out <= first && local) || (!auth && !local) ? check(m, out, missing) : stepper(m, first, out, missing)) : ''}${planIn(m)}
+      ${mine ? laterButton({ m, idleWeeks }) + (local || m.id < 0 ? '' : dropButton(m.id)) + (selecting || (out <= first && local) || (!auth && !local) ? check(m, out, missing) : stepper(m, first, out, missing)) : ''}${planIn(m)}
     </div>`;
   // Several open episodes: − / + choose how many to mark (Catch-up starts with all, Non-seasonal with one);
   // only the ✓ saves
@@ -689,7 +697,7 @@ async function loadCatchupContent(refresh = false) {
         <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
         <div class="info">${title(m)}<div class="ep"><span class="catchup-count">${eps.length} offen</span> ${seenText(progress, m, `Folgen ${first}–${out}`)}${nextHint(nextAt, out)}${deadlineHint(groupDue)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}</div>
         <div class="links">${linkButtons(links, m.id)}</div>
-        ${mine ? laterButton({ m, idleWeeks }) + (local ? '' : dropButton(m.id)) : ''}${planIn(m)}
+        ${mine ? laterButton({ m, idleWeeks }) + (local || m.id < 0 ? '' : dropButton(m.id)) : ''}${planIn(m)}
       </div>${eps
         .map(
           ep => `
@@ -709,7 +717,7 @@ async function loadCatchupContent(refresh = false) {
         <div class="ep">${seenText(progress, m, `${progress} von ${m.episodes || out} gesehen`)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}
       </div>
       <div class="links">${linkButtons(links, m.id)}</div>
-      ${mine ? (local ? '' : dropButton(m.id)) + (selecting ? '<div class="watch-space"></div>' : (out > first || !local) && (auth || local) ? stepper(m, first, out, false, 1) : check(m, first, false)) : ''}
+      ${mine ? (local || m.id < 0 ? '' : dropButton(m.id)) + (selecting ? '<div class="watch-space"></div>' : (out > first || !local) && (auth || local) ? stepper(m, first, out, false, 1) : check(m, first, false)) : ''}
     </div>`;
   if (!canBulk || shown === 'pace') selecting = false;
   const restore = preserveListPosition();
