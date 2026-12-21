@@ -996,6 +996,13 @@ body.catchup #list .catchup-overflow > :last-child { margin-bottom: 9px; }
 .season-match { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 5px 0; font-size: var(--fs-md); border-top: 1px solid var(--line); }
 .season-match:first-of-type { border-top: 0; }
 .season-match > span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.starting-soon > summary { list-style: none; cursor: pointer; }
+.starting-soon > summary::-webkit-details-marker { display: none; }
+.starting-soon h3 { display: flex; align-items: center; gap: 10px; margin: 0; }
+.starting-soon[open] h3 { margin-bottom: 6px; }
+.starting-soon .fold { width: 6px; height: 6px; margin-top: -3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform var(--t-fast); }
+.starting-soon[open] .fold { margin-top: -5px; transform: rotate(45deg); }
+@media (hover: hover) { .starting-soon > summary:hover h3 { color: var(--text); } }
 .soon-day { margin: 0; padding: 5px 0; border-top: 1px solid var(--line); font-size: var(--fs-md); }
 .soon-day:first-of-type { border-top: 0; }
 .soon-day summary { cursor: pointer; color: var(--muted); font-variant-numeric: tabular-nums; }
