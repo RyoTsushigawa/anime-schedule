@@ -2006,7 +2006,7 @@ body:not(.text-only) #list > .watch-timeline > .drop-empty-slot { margin-inline-
 .add-show-hit span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .add-show-form { display: flex; flex-direction: column; gap: var(--sp-3); }
 .add-show-form label { display: flex; flex-direction: column; gap: var(--sp-1); color: var(--muted); font-size: var(--fs-sm); flex: 1; min-width: 0; }
-.add-show-form label[hidden] { display: none; }
+.add-show-form label[hidden], .add-show-row[hidden] { display: none; }
 .add-show-row { display: flex; gap: var(--sp-3); }
 .add-show-form .segmented { margin-top: var(--sp-1); }
 .add-show-dlg .link-button { border: 0; padding: 0; background: none; color: var(--accent); text-decoration: underline; font: inherit; cursor: pointer; }

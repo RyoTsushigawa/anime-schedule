@@ -576,7 +576,16 @@ async function loadCatchupContent(refresh = false) {
   }
   const ownRemote = !friend && !local && auth?.name?.toLowerCase() === user.toLowerCase();
   // shows of their own ("Anime hinzufügen" without AniList): seen episodes are kept in this browser only
-  if (local || ownRemote) planShows = [...planShows, ...addedEntries(plan, local ? person : ownPerson())];
+  if (local || ownRemote) {
+    const added = addedEntries(plan, local ? person : ownPerson());
+    for (const a of added) {
+      const listed = entries.find(e => e.media.id === a.media.id);
+      if (listed) Object.assign(a, { progress: listed.progress, missing: false });
+    }
+    const ids = new Set(added.map(a => a.media.id));
+    entries = entries.filter(e => !ids.has(e.media.id));
+    planShows = [...planShows.filter(e => !ids.has(e.media.id)), ...added];
+  }
   const { rows, ownPace, soloQueue } = catchupRows(
     entries,
     planShows,

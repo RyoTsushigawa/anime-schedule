@@ -28,6 +28,9 @@ test('the shows the Plan keeps: an AniList id, or a schedule of its own', () => 
   assert.deepEqual(checkedAddedShow({ title: 'A', anilist: 5, link: 'x' }), { title: 'A', anilist: 5 });
   assert.deepEqual(checkedAddedShow({ title: 'B', link: 'https://www.youtube.com/@x', start: '2027-01-09', time: '18:00', episodes: 6 }),
     { title: 'B', link: 'https://www.youtube.com/@x', start: '2027-01-09', time: '18:00', episodes: 6 });
+  assert.deepEqual(checkedAddedShow({ title: 'D', anilistId: 9, malId: 8, start: '2027-01-09', time: '18:00', episodes: 6 }),
+    { title: 'D', anilistId: 9, malId: 8, start: '2027-01-09', time: '18:00', episodes: 6 });
+  assert.equal(checkedAddedShow({ title: 'D', anilistId: 'x', start: '2027-01-09', time: '18:00', episodes: 6 }), null);
   for (const bad of [{ title: '', anilist: 1 }, { title: 'C', link: 'javascript:alert(1)', start: '2027-01-09', time: '18:00', episodes: 6 },
     { title: 'C', start: '9.1.2027', time: '18:00', episodes: 6 }, { title: 'C', start: '2027-01-09', time: '18:00', episodes: 0 }])
     assert.equal(checkedAddedShow(bad), null);

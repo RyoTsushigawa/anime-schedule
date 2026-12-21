@@ -352,7 +352,10 @@ export function checkedAddedShow(a) {
   if (link && !/^https:\/\/[^\s"'<>]+$/.test(link)) return null;
   if (!ISO.test(a.start || '') || !/^([01]\d|2[0-3]):[0-5]\d$/.test(a.time || '')) return null;
   if (!Number.isInteger(a.episodes) || a.episodes < 1 || a.episodes > 60) return null;
-  return { title, ...(english && { english }), ...(link && { link }), start: a.start, time: a.time, episodes: a.episodes };
+  const page = k => (a[k] === undefined ? 0 : Number.isSafeInteger(a[k]) && a[k] > 0 ? a[k] : -1);
+  const anilistId = page('anilistId'), malId = page('malId');
+  if (anilistId < 0 || malId < 0) return null;
+  return { title, ...(english && { english }), ...(link && { link }), ...(anilistId && { anilistId }), ...(malId && { malId }), start: a.start, time: a.time, episodes: a.episodes };
 }
 // the owner's GitHub key: may it change the repository? (the votes helper checks it the same way)
 async function ownerKeyOk(key) {

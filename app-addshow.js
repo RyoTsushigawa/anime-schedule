@@ -21,7 +21,9 @@ function addedMedia(s, times = addedTimes(s), now = Date.now()) {
   const next = times.findIndex(at => at > now),
     [y, mo, d] = s.start.split('-').map(Number);
   return {
-    id: addedId(s.title),
+    // with an AniList page (anilistId) it is that show: ✓ goes to the list as usual, otherwise only this browser
+    id: s.anilistId || addedId(s.title),
+    ...(s.malId && { idMal: s.malId }),
     isAdult: false,
     episodes: s.episodes,
     status: next < 0 ? 'FINISHED' : 'RELEASING',
@@ -29,8 +31,12 @@ function addedMedia(s, times = addedTimes(s), now = Date.now()) {
     nextAiringEpisode: next < 0 ? null : { episode: next + 1, airingAt: Math.floor(times[next] / 1000) },
     title: { romaji: s.title, english: s.english || s.title },
     synonyms: [],
-    siteUrl: s.link || '',
-    coverImage: { medium: '' },
+    siteUrl: s.anilistId
+      ? `https://anilist.co/anime/${s.anilistId}`
+      : s.malId
+        ? `https://myanimelist.net/anime/${s.malId}`
+        : s.link || '',
+    coverImage: { medium: coverFor(s.anilistId) },
     externalLinks: s.link ? [{ site: /youtu/i.test(s.link) ? 'YouTube' : 'Link', url: s.link }] : []
   };
 }
@@ -66,7 +72,10 @@ function addedEntries(plan, person) {
     )
     .map(s => {
       const media = addedMedia(s);
-      return { media, progress: addedProgress(person, media.id), missing: false };
+      // a show with an AniList page: progress from the list (loadCatchupContent puts the list's in)
+      return media.id > 0
+        ? { media, progress: myProgress.get(media.id) || 0, missing: !knownEntries.has(media.id) }
+        : { media, progress: addedProgress(person, media.id), missing: false };
     });
 }
 $('list').addEventListener('click', e => {
@@ -128,6 +137,7 @@ function addShowFill(m) {
   $('addShowName').readOnly = !!m;
   $('addShowLinkBox').hidden = !!m;
   $('addShowEpisodesBox').hidden = !!m;
+  $('addShowPages').hidden = !!m;
   $('addShowStart').value = addShowDay(start);
   $('addShowTime').value = first ? addShowHM(first) : '20:00';
   $('addShowWo').value = m ? 'C' : 'Y';
@@ -183,11 +193,16 @@ $('addShowSave').onclick = async () => {
     start = $('addShowStart').value,
     time = $('addShowTime').value,
     link = $('addShowLink').value.trim(),
+    anilistId = Number(/anilist\.co\/anime\/(\d+)/.exec($('addShowAniList').value)?.[1]) || 0,
+    malId = Number(/myanimelist\.net\/anime\/(\d+)/.exec($('addShowMal').value)?.[1]) || 0,
     episodes = Number($('addShowEpisodes').value);
   if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(time))
     return say('Titel, erste Folge und Uhrzeit fehlen noch.');
   if (!addShowPick && !(episodes >= 1 && episodes <= 60)) return say('Folgen: eine Zahl von 1 bis 60.');
   if (link && !/^https:\/\//.test(link)) return say('Der Link muss mit https:// anfangen.');
+  if ($('addShowAniList').value.trim() && !anilistId)
+    return say('AniList-Link: so wie https://anilist.co/anime/12345.');
+  if ($('addShowMal').value.trim() && !malId) return say('MAL-Link: so wie https://myanimelist.net/anime/12345.');
   const [y, mo, d] = start.split('-').map(Number),
     date = new Date(y, mo - 1, d);
   const tab = tabFor(tabs, +date);
@@ -208,7 +223,15 @@ $('addShowSave').onclick = async () => {
       ...(person && { vote: { person, value: addShowVote } }),
       added: addShowPick
         ? { title, ...(english && { english }), anilist: addShowPick.id }
-        : { title, ...(link && { link }), start, time, episodes }
+        : {
+            title,
+            ...(link && { link }),
+            ...(anilistId && { anilistId }),
+            ...(malId && { malId }),
+            start,
+            time,
+            episodes
+          }
     },
     ...(!movesKey && { editor: editorCode })
   };
