@@ -659,6 +659,7 @@ function openAway(date) {
   awayCal.extra = [];
   awayCal.otherTime = false;
   awayPreviewKeep.clear();
+  awayAlt = null;
   $('awayReason').value = '';
   // U: nobody is chosen at the start: who is away is picked by hand every time
   awayCal.me = null;
@@ -1183,6 +1184,30 @@ function awayCandidate(days) {
   const next = splitAway(withAway(days.flatMap(absencesForDay), days, on, awayCal.mode, time, off), days);
   return { ...next, shows: absentShows };
 }
+// C5: other evenings of the same week for an episode the absence cancels, where everyone who watches it is there:
+// after the evening's last slot, once the episode is out, not later than 23:00. Off by default (usually whoever
+// is missing catches up), on by itself for a finale; a click opens the usual move dialog for this week.
+let awayAlt = null; // null: automatic
+const ALT_LATEST = 23 * 60;
+function awayAlternatives(r, iso, days) {
+  const key = norm(r.show?.romaji || r.show?.english || ''),
+    released = r.when ? +new Date(r.when) : 0,
+    today = isoDay(new Date()),
+    out = [];
+  for (const day of days) {
+    const d = isoDay(day.date);
+    const playing = day.rows.filter(x => !x.pause && x.watchAt != null);
+    if (d === iso || d < today || !playing.length) continue;
+    const at = Math.max(...playing.map(x => +x.watchAt)) + SLOT_MINUTES * 60000,
+      t = new Date(at),
+      minute = t.getHours() * 60 + t.getMinutes();
+    if (at < released || at < Date.now() || isoDay(t) !== d || minute > ALT_LATEST) continue;
+    if ((r.who || []).some(p => awayAt(d, p, minute, key))) continue;
+    out.push({ key, tag: DAY_TAGS[(t.getDay() + 6) % 7], time: clockHM.format(t) });
+    if (out.length === 2) break;
+  }
+  return out;
+}
 function drawAwayPreview() {
   const box = $('awayPreview');
   box.replaceChildren();
@@ -1221,6 +1246,9 @@ function drawAwayPreview() {
     const ep = r.episodes?.[0] ?? r.episode;
     return cardTitle(r.show, r.m) + (ep != null ? ' · Folge ' + ep : '');
   };
+  let anyGone = false,
+    anyFinale = false;
+  const altCells = [];
   for (const iso of shown.slice(0, 3)) {
     const was = before.find(d => isoDay(d.date) === iso),
       now = after.find(d => isoDay(d.date) === iso);
@@ -1252,15 +1280,27 @@ function drawAwayPreview() {
       });
     }
     lines.sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+    for (const r of gone) {
+      const old = was.rows.find(x => !x.pause && key(x) === key(r));
+      const finale = !!old?.m && isFinale(old.m, old.episodes || [r.episode]);
+      if (finale) anyFinale = true;
+      anyGone = true;
+      const line = lines.find(l => l.gone && l.names[0] === title(r));
+      if (line) line.alt = awayAlternatives(r, iso, after);
+    }
     list.innerHTML = lines.length
       ? lines
           .map(
             l =>
-              `<li class="${l.gone ? 'gone' : l.moved ? 'moved' : ''}"><time>${l.at == null ? '' : hm(l.at)}</time><span>${esc(l.names.join(' / '))}</span><small>${l.gone ? esc(l.gone) : l.moved ? 'statt ' + hm(l.moved) : ''}</small></li>`
+              `<li class="${l.gone ? 'gone' : l.moved ? 'moved' : ''}"><time>${l.at == null ? '' : hm(l.at)}</time><span>${esc(l.names.join(' / '))}</span><small>${l.gone ? esc(l.gone) : l.moved ? 'statt ' + hm(l.moved) : ''}</small></li>` +
+              (l.alt ? '<li class="alt" data-alt-slot hidden></li>' : '')
           )
           .join('')
       : '<li><span>Nichts geplant.</span></li>';
     section.append(list);
+    list
+      .querySelectorAll('[data-alt-slot]')
+      .forEach((cell, i) => altCells.push([cell, lines.filter(l => l.alt)[i].alt]));
     if (!gone.length && !lines.some(l => l.moved))
       section.append(
         Object.assign(document.createElement('small'), { textContent: 'An diesem Abend ändert sich nichts.' })
@@ -1269,10 +1309,47 @@ function drawAwayPreview() {
   }
   if (shown.length > 3)
     box.append(Object.assign(document.createElement('small'), { textContent: `+${shown.length - 3} weitere Tage` }));
+  if (anyGone) {
+    const on = awayAlt ?? anyFinale,
+      movable = canMove();
+    for (const [cell, alt] of altCells) {
+      cell.hidden = !on;
+      cell.innerHTML = `<time></time><span>${
+        alt.length
+          ? 'Ausweichen, alle da: ' +
+            alt
+              .map(a =>
+                movable
+                  ? `<button type="button" class="pill" data-away-alt="${esc(a.key)}" data-tag="${esc(a.tag)}" data-time="${esc(a.time)}">${esc(a.tag.slice(0, 2))} ${esc(a.time)}</button>`
+                  : `${esc(a.tag.slice(0, 2))} ${esc(a.time)}`
+              )
+              .join(movable ? '' : ' · ')
+          : 'Diese Woche kein anderer Abend, an dem alle da sind.'
+      }</span>`;
+    }
+    const toggle = document.createElement('label');
+    toggle.className = 'away-weekly away-alt-toggle';
+    toggle.title = 'Nur Vorschläge; wer fehlt, holt sonst wie gewohnt nach';
+    toggle.innerHTML = `Andere Abende vorschlagen <input type="checkbox" role="switch" data-away-alt-toggle${on ? ' checked' : ''}>`;
+    box.lastElementChild?.classList.contains('away-preview') ? box.lastElementChild.append(toggle) : box.append(toggle);
+  }
   box.hidden = !box.children.length;
   return !box.hidden;
 }
+$('awayPreview').addEventListener('click', e => {
+  const b = e.target.closest('[data-away-alt]');
+  if (!b) return;
+  const card = [...$('list').querySelectorAll('.move[data-move-title]')].find(
+    x => norm(x.dataset.moveTitle) === b.dataset.awayAlt
+  );
+  if (card) openMoveDialog(card, { tag: b.dataset.tag, time: b.dataset.time });
+});
 $('awayPreview').addEventListener('change', e => {
+  if (e.target.matches('[data-away-alt-toggle]')) {
+    awayAlt = e.target.checked;
+    drawAwayPreview();
+    return;
+  }
   const day = e.target.closest('[data-preview-keep]')?.dataset.previewKeep;
   if (!day) return;
   if (!awayPreviewKeep.delete(day)) awayPreviewKeep.add(day);

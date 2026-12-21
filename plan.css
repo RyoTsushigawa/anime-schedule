@@ -1459,6 +1459,12 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 .away-shows .pill { gap: 6px; font-size: var(--fs-sm); max-width: 100%; }
 .away-shows .pill b { font-variant-numeric: tabular-nums; }
 .away-shows .pill[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card)); color: var(--text); }
+/* C5: other evenings for a cancelled episode, behind a switch */
+.away-preview li.alt { grid-template-columns: 44px 1fr; margin: -1px 0 2px; }
+.away-preview li.alt[hidden] { display: none; }
+.away-preview li.alt span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); }
+.away-preview li.alt .pill { min-height: 26px; padding: 0 10px; font-size: var(--fs-sm); }
+.away-preview .away-alt-toggle { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: var(--fs-sm); border-top: 1px solid var(--line); padding-top: 6px; }
 .away-previews { display: grid; gap: 8px; margin: 8px 0 0; }
 .away-previews[hidden] { display: none; }
 .away-previews > small, .away-preview > small { color: var(--muted); font-size: var(--fs-sm); }
