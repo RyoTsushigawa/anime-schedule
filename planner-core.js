@@ -5,7 +5,7 @@ const PLAN_DAYS_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const SHEET_DAYS = ['Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.', 'So.'];
 const SLOT_LENGTH = 30;
 const MAX_SLOTS = 24;
-const PLAN_COST = { hard: 10000000, gap: 250, gapSquared: 40, weekGap: 30, delay: 12, keep: 2, slot: 4, late: 10 };
+const PLAN_COST = { hard: 10000000, gap: 250, gapSquared: 40, weekGap: 30, delay: 12, keep: 2, stay: 30, away: 100, slot: 4, late: 10 };
 const MOVE_COST = { ok: 0, rarely: 100, never: PLAN_COST.hard };
 const BREAK_WEIGHT = { protect: 3, normal: 1, fine: 0.2 };
 const BREAK_LABEL = { protect: '★', normal: '', fine: '☕' };
@@ -17,9 +17,10 @@ const everyone = data.people.reduce((mask, p, b) => mask | (1 << b), 0);
 const maskOf = person => person === EVERYONE ? everyone : data.people.includes(person) ? 1 << data.people.indexOf(person) : 0;
 const standard = minutesOf(planStarts.standard) ?? 19 * 60;
 const starts = PLAN_DAYS.map((day, d) => minutesOf(planStarts.days[d]) ?? standard);
-const manual = (planBusy || []).filter(e => !data.calendarBusy || e.note !== 'Abwesend (wiederkehrend)');
-const busy = [...manual, ...(data.calendarBusy || [])].map(e => ({ mask: maskOf(e.person), all: e.person === EVERYONE, day: Number(e.day), from: minutesOf(e.from), to: minutesOf(e.to) }))
-.filter(e => e.mask);
+const manual = (planBusy || []).filter(e => (!data.calendarBusy || e.note !== 'Abwesend (wiederkehrend)') && !(data.busyFrom && endedBusy(e.note, data.busyFrom)));
+const busy = [...manual, ...(data.calendarBusy || [])].map(e => ({ mask: maskOf(e.person), all: e.person === EVERYONE, away: e.person !== EVERYONE && /^Abwesend/.test(e.note || '') && !/wiederkehrend/.test(e.note), day: Number(e.day), from: minutesOf(e.from), to: minutesOf(e.to) }))
+// one-off absences only matter for a chosen week; the season's standing plan is not built on them
+.filter(e => e.mask && !(e.away && typeof planWeek === 'string' && !planWeek));
 const overlaps = (e, at) => e.from === null || e.to === null || (at < e.to && at + SLOT_LENGTH > e.from);
 const times = starts.map((start, d) => {
 const list = [];
@@ -30,11 +31,14 @@ return list;
 const busyMask = times.map((list, d) => list.map(at => {
 let mask = 0;
 for (const [person, days] of Object.entries(planUnavailable)) if (days.includes(d)) mask |= maskOf(person);
-for (const e of busy) if (e.day === d && overlaps(e, at)) mask |= e.mask;
+for (const e of busy) if (!e.away && e.day === d && overlaps(e, at)) mask |= e.mask;
 for (const [person, until] of Object.entries(planUntil))
 if (minutesOf(until) !== null && at + SLOT_LENGTH > minutesOf(until)) mask |= maskOf(person);
 return mask;
 }));
+// someone away just this week does not block the evening: the others watch, they catch up (a cost per show missed);
+// recurring absences stay hard limits
+const awayMask = times.map((list, d) => list.map(at => busy.reduce((mask, e) => e.away && e.day === d && overlaps(e, at) ? mask | e.mask : mask, 0)));
 const fixed = data.shows.map(s => {
 const f = planFixed.find(f => f.show === s.sheetTitle);
 if (!f) return s.current && s.current.min === null && !s.current.slot ? { day: s.current.day, slot: null, dayOnly: true } : null;
@@ -52,7 +56,25 @@ const dayOnly = PLAN_DAYS.map((day,d)=>data.shows.map((s,i)=>i).filter(i=>{
  return (releaseDayAllowed(s,f.day,limits) ? f.day : s.release.day)===d;
 }));
 const breakWeight = data.people.map(p => BREAK_WEIGHT[planBreaks[p]] ?? 1);
-return { shows: data.shows, people: data.people, times, busy: busyMask, fixed, active, dayOnly, breakWeight, moveCost: MOVE_COST[planMoves], keepReleaseDay:planMoves==='never', maxDelayDays };
+return { shows: data.shows, people: data.people, times, busy: busyMask, away: awayMask, fixed, active, dayOnly, breakWeight, moveCost: MOVE_COST[planMoves], keepReleaseDay:planMoves==='never', maxDelayDays };
+}
+// V1: "Seasonpläne" still lists last season's shows as appointments; one whose last known episode aired before
+// the planned week no longer blocks anyone. Returns that last airing (ms) or 0. Words of 4+ letters, the first of
+// the note and at least half of them in one title of streams-de.json.
+const endedBusyCache = new Map();
+function endedBusy(note, from) {
+ const key = from + '|' + note;
+ if (endedBusyCache.has(key)) return endedBusyCache.get(key);
+ const words = t => String(t || '').toLowerCase().split(/[^a-z0-9äöüß]+/).filter(w => w.length >= 4);
+ const own = words(note);
+ let last = 0;
+ if (own.length) for (const status of Object.values(typeof streamsDe === 'object' && streamsDe?.status || {})) {
+  const at = [...(status.airings || []), ...(status.next ? [status.next] : [])].map(a => a.at * 1000).filter(Number.isFinite);
+  if (!at.length || Math.max(...at) >= from) continue;
+  if ((status.titles || []).some(t => { const w = words(t); return w.includes(own[0]) && own.filter(x => w.includes(x)).length * 2 >= own.length; })) { last = Math.max(...at); break; }
+ }
+ endedBusyCache.set(key, last);
+ return last;
 }
 function planCost(plan, ctx, details = false) {
 const { shows, times, people, busy, fixed, moveCost, breakWeight, keepReleaseDay } = ctx;
@@ -84,7 +106,7 @@ if(slots[k].length>MAX_SIDE_BY_SIDE)cost+=PLAN_COST.hard;
 for (const i of slots[k]) {
 const s = shows[i];
 const overlap=inSlot&s.mask;
-if(overlap){
+if(overlap&&!shortPair(slots[k],shows)){
  cost+=PLAN_COST.hard;
  if(details){
   const names=people.filter((p,b)=>overlap&(1<<b));
@@ -94,6 +116,7 @@ if(overlap){
 }
 inSlot|=s.mask;
 const clash = s.mask & busy[d][Math.min(k, MAX_SLOTS - 1)];
+for (let miss = s.mask & (ctx.away?.[d][Math.min(k, MAX_SLOTS - 1)] || 0) & ~clash; miss; miss &= miss - 1) cost += PLAN_COST.away;
 if (clash) {
 cost += PLAN_COST.hard;
 if (details) {
@@ -125,6 +148,10 @@ if (delay) {
 }
 }
 if (s.current && s.current.day !== d) cost += PLAN_COST.keep;
+else if (s.current?.min != null && s.current.min !== start) cost += PLAN_COST.keep;
+// V5: once there is a suggestion, a new run keeps each show on its day and slot unless that buys a real gain
+const was = ctx.previous?.get(i);
+if (was && (was.d !== d || was.k !== k)) cost += PLAN_COST.stay;
 const f = fixed[i];
 if (f && f.day !== null && f.day !== d) {
 cost += PLAN_COST.hard;
@@ -162,6 +189,9 @@ for (const [d, list] of (ctx.dayOnly || []).entries()) for (const i of list) {
 for (let p = 0; p < people.length; p++) cost += PLAN_COST.weekGap * weeklyWait[p] ** 2 * breakWeight[p];
 return details ? { cost, breakMinutes, moved, personBreaks, problems, conflicts } : cost;
 }
+// V2: two short shows (up to 15 minutes) share one slot, one after the other, even with the same viewers
+function shortPair(slot, shows) { return slot.length === 2 && !!shows[slot[0]].short && !!shows[slot[1]].short; }
+function joins(slot, i, shows) { return slot.length < MAX_SIDE_BY_SIDE && (!slot.some(j => shows[j].mask & shows[i].mask) || shortPair([...slot, i], shows)); }
 function planSlotTime(dayTimes, slot) {
  const last = dayTimes.length - 1;
  return dayTimes[Math.min(slot, last)] + SLOT_LENGTH * Math.max(0, slot - last);
@@ -220,8 +250,8 @@ for (let k = 0; k < next[d].length; k++)
 if (next[d][k].includes(i)) return [d, k];
 };
 const slotMask = slot => slot.reduce((mask, i) => mask | shows[i].mask, 0);
-const apart = slot => slot.reduce((sum, i) => sum + bits(shows[i].mask), 0) === bits(slotMask(slot));
-const fits = (slot, i) => slot.length < MAX_SIDE_BY_SIDE && !(slotMask(slot) & shows[i].mask);
+const apart = slot => shortPair(slot, shows) || slot.reduce((sum, i) => sum + bits(shows[i].mask), 0) === bits(slotMask(slot));
+const fits = (slot, i) => joins(slot, i, shows);
 const r = Math.random();
 if (r < 0.6) {
 const i = pickShow();
@@ -263,7 +293,7 @@ return next;
 async function polishPlan(plan, ctx, isCurrent = () => true) {
 const { shows, active } = ctx;
 const copy = p => p.map(day => day.map(slot => slot.slice()));
-const fits = (slot, i) => slot.length < MAX_SIDE_BY_SIDE && !slot.some(j => shows[j].mask & shows[i].mask);
+const fits = (slot, i) => joins(slot, i, shows);
 let best = copy(plan), bestCost = planCost(best, ctx), improved = true;
 for (let round = 0; improved && round < 20; round++) {
  improved = false;
@@ -335,11 +365,12 @@ const c = planCost(polished, ctx);
 if (c < bestCost) { best = polished; bestCost = c; }
 }
 best = best ?? startPlan(ctx, false);
-const fromNow = seedFromNow(ctx);
-if (fromNow) {
- const polished = await polishPlan(fromNow, ctx, isCurrent);
+for (const seed of [seedFromNow(ctx), ctx.previousPlan]) {
+ if (!seed || !ctx.active.every(i => seed.some(day => day.some(slot => slot.includes(i))))) continue;
+ const polished = await polishPlan(seed, ctx, isCurrent);
  if (polished === null) return null;
- if (planCost(polished, ctx) < bestCost) best = polished;
+ const c = planCost(polished, ctx);
+ if (c < bestCost) { best = polished; bestCost = c; }
 }
 onProgress(1);
 return best;
