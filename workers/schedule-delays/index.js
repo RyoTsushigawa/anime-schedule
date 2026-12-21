@@ -30,7 +30,7 @@
 //   BOT_KEY         a long random password (16+ characters, 32+ is better) the Discord bot signs its /delay requests
 //                    with; the key itself never travels (optional)
 // Raised with every change; the weekly delay check compares it with this file to spot an old copy on Cloudflare
-const HELPER_VERSION = '28';
+const HELPER_VERSION = '29';
 const REPO = 'RyoTsushigawa/anime-schedule';
 const ORIGIN = 'https://ryotsushigawa.github.io';
 const DAY = 86400000;
@@ -51,6 +51,27 @@ const MAX_BODY = 65536;
 // The bot's backup German run sends streams-de.json and seasons.json (together about 200 KB)
 const MAX_BOT_BODY = 1500000;
 // The backup run only replaces the PC's German data when that is older than this (the PC runs weekly)
+// Limit bytes as they arrive, including chunked requests without Content-Length.
+async function boundedText(request, limit) {
+  const size = request.headers.get('Content-Length');
+  if (size !== null && Number(size) > limit) return null;
+  if (!request.body) return '';
+  const reader = request.body.getReader(), decoder = new TextDecoder();
+  let bytes = 0, text = '';
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return text + decoder.decode();
+      bytes += value.byteLength;
+      if (bytes > limit) {
+        await reader.cancel();
+        return null;
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally { reader.releaseLock(); }
+}
+
 const GERMAN_FRESH = 7 * DAY;
 // The default reasons. Keep it the same as DELAY_REASONS in app.js (a test checks).
 const REASONS = ['Verzögerungen im Betriebsablauf', 'Verspätung eines vorausfahrenden Zuschauers',
@@ -373,11 +394,14 @@ export default {
     const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'X-Helper-Version': HELPER_VERSION, 'Content-Type': 'application/json; charset=utf-8' } });
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (request.method !== 'POST') return reply(405, { error: 'nur POST' });
+    // Only a request with plausible bot headers needs the larger German-data limit.
+    const botHeaders = /^\d{13}$/.test(request.headers.get('X-Bot-Time') || '') && /^[0-9a-f]{64}$/.test(request.headers.get('X-Bot-Signature') || '');
+    if (!botHeaders && request.headers.get('Origin') !== ORIGIN) return reply(403, { error: 'nur von der Seite aus' });
     let text;
-    try { text = await request.text(); } catch { return reply(400, { error: 'kein JSON' }); }
-    if (text.length > MAX_BOT_BODY) return reply(413, { error: 'zu groß' });
+    try { text = await boundedText(request, botHeaders ? MAX_BOT_BODY : MAX_BODY); } catch { return reply(400, { error: 'kein JSON' }); }
+    if (text === null) return reply(413, { error: 'zu groß' });
     const fromBot = await signedByBot(request, text, env.BOT_KEY);
-    if (!fromBot && text.length > MAX_BODY) return reply(413, { error: 'zu groß' });
+    if (!fromBot && new TextEncoder().encode(text).byteLength > MAX_BODY) return reply(413, { error: 'zu groß' });
     if (!fromBot && request.headers.get('Origin') !== ORIGIN) return reply(403, { error: 'nur von der Seite aus' });
     if (!fromBot && tooMany(request.headers.get('CF-Connecting-IP'))) return reply(429, { error: 'zu viele Änderungen, bitte später nochmal' });
     let op;

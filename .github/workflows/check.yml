@@ -51,7 +51,7 @@ jobs:
         run: node tools/design-lint.mjs
       - name: Install the headless browser
         run: |
-          npm install --no-save --no-package-lock playwright@1.49.1
+          npm install --no-save --no-package-lock playwright@1.66.0
           npx playwright install --with-deps chromium
       - name: Check the site
         run: node tools/check-site.mjs
