@@ -29,7 +29,7 @@
 <div id="awardsIdentity" class="identity-box" role="status"></div>
 <p id="awardsIntro">Vergib pro Kategorie 12, 10 und 8 Punkte, wie beim Eurovision Song Contest. Zur Wahl stehen nur passende Shows aus dem Guckplan; leere Plätze sind erlaubt.</p>
 <p id="awardsProgress" class="awards-progress"></p>
-<button id="awardsNextOpen" type="button" class="pill" hidden>Nächste offene Kategorie</button>
+<button id="awardsPreview" type="button" class="pill" aria-haspopup="dialog">Mein Stimmzettel</button><button id="awardsNextOpen" type="button" class="pill" hidden>Nächste offene Kategorie</button>
 <button id="awardsNextBad" type="button" class="pill" hidden>Zum ungültigen Eintrag</button>
 <p id="awardsStatus" class="status-box" role="status" data-loading="cards">Lade Guckplan…</p>
 <details id="awardsListen" class="awards-listen" hidden><summary>♫ Openings &amp; Endings anhören</summary>
@@ -73,6 +73,14 @@
 <textarea id="awardsText" readonly rows="8"></textarea>
 </div>
 </main>
+<dialog id="awardsPreviewDlg" class="dlg awards-preview-dlg" aria-labelledby="awardsPreviewTitle">
+<form method="dialog">
+<h2 id="awardsPreviewTitle">Mein Stimmzettel</h2>
+<p id="awardsPreviewNote" class="awards-hint"></p>
+<div id="awardsPreviewList"></div>
+<div class="dlg-row dlg-foot"><button class="pill primary" value="cancel">Schließen</button></div>
+</form>
+</dialog>
 <script src="common.js"></script>
 <script src="identity.js"></script>
 <script src="awards-core.js"></script>

@@ -130,3 +130,19 @@
 .awards-noted { border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); padding: 12px 14px; margin: 12px 0; display: grid; gap: 6px; }
 .awards-noted ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
 .awards-noted li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: var(--fs-md); }
+/* E5: Mein Stimmzettel */
+.awards-preview-dlg { width: min(860px, 94vw); }
+.awards-preview-dlg h3 { margin: 16px 0 8px; font-size: var(--fs-sm); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.awards-preview-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); align-items: start; gap: var(--sp-2); }
+.awards-preview-card { display: grid; align-content: start; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.awards-preview-card:hover { border-color: var(--accent); }
+.awards-preview-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); }
+.awards-preview-head b { font-size: var(--fs-md); }
+.awards-preview-head small { flex: none; color: var(--muted); font-size: var(--fs-sm); }
+.awards-preview-card[data-state="open"] { border-style: dashed; }
+.awards-preview-card[data-state="open"] small, .awards-preview-card[data-state="partial"] small { color: var(--accent); font-weight: 600; }
+.awards-preview-card ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.awards-preview-card li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 6px; align-items: baseline; font-size: var(--fs-sm); }
+.awards-preview-card li i { font-style: normal; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.awards-preview-card li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.awards-preview-card li.free span { color: var(--muted); }
