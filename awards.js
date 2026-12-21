@@ -279,18 +279,18 @@ function drawBallotPreview() {
       const title = document.createElement('b');
       title.textContent = name;
       const note = document.createElement('small');
-      note.textContent = { skipped: 'ausgelassen', open: 'offen', partial: `${3 - filled} frei`, done: '' }[state];
+      note.textContent = { skipped: 'ausgelassen', open: 'offen', partial: `${3 - filled} offen`, done: '' }[state];
       head.append(title, note);
       card.append(head);
       if (state !== 'skipped' && state !== 'open') {
         const places = document.createElement('ol');
         POINTS.forEach((points, i) => {
+          if (!picks[i]) return; // free places only show up as "N offen" in the head, so the card stays small
           const li = document.createElement('li');
           const p = document.createElement('i');
           p.textContent = points;
           const v = document.createElement('span');
-          v.textContent = picks[i] || 'frei';
-          if (!picks[i]) li.className = 'free';
+          v.textContent = picks[i];
           li.append(p, v);
           places.append(li);
         });

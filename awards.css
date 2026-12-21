@@ -145,4 +145,3 @@
 .awards-preview-card li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 6px; align-items: baseline; font-size: var(--fs-sm); }
 .awards-preview-card li i { font-style: normal; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
 .awards-preview-card li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.awards-preview-card li.free span { color: var(--muted); }
