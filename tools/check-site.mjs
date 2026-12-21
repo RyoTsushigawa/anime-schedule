@@ -36,6 +36,9 @@ for (const file of readdirSync('.').filter(f => f.endsWith('.css'))) {
 if (!failures.length) ok('all scripts parse, stylesheets are balanced');
 
 const browser = await chromium.launch();
+// the owner's view (edit mode, Wartung): signed in as Ryo with a made-up Discord login; the helpers refuse it, and
+// every change is blocked below anyway
+const OWNER = { discordLogin: JSON.stringify({ token: 'check-only', person: 'Ryo', expires: 4e12 }) };
 async function open(viewport, init = {}) {
   const ctx = await browser.newContext({ viewport, timezoneId: 'Europe/Berlin', locale: 'de-DE', colorScheme: 'dark', serviceWorkers: 'block', bypassCSP: false });
   await ctx.addInitScript(values => { for (const [k, v] of Object.entries(values)) localStorage.setItem(k, v); }, { notesSeen: '9999', ...init });
@@ -59,7 +62,7 @@ const click = async (page, selector, wait = 600) => { try { await page.click(sel
 
 // 2. desktop: the week loads, the views and dialogs open, the Discord text builds
 {
-  const { ctx, page, errors, loaded } = await open({ width: 1440, height: 900 }, { movesKey: 'check', who: '1', mode: 'group' });
+  const { ctx, page, errors, loaded } = await open({ width: 1440, height: 900 }, { ...OWNER, who: '1', mode: 'group' });
   if (!loaded) fail('the schedule did not load within two minutes (a page error, or a data source is down: run the check again)');
   else {
     ok('the week loads');
@@ -98,7 +101,7 @@ const click = async (page, selector, wait = 600) => { try { await page.click(sel
 
 // 3. phone: nothing may run off the side (a warning only: phones are not the priority)
 {
-  const { ctx, page, errors, loaded } = await open({ width: 390, height: 844 }, { movesKey: 'check', who: '1' });
+  const { ctx, page, errors, loaded } = await open({ width: 390, height: 844 }, { ...OWNER, who: '1' });
   if (loaded) {
     const wide = async label => {
       const over = await page.evaluate(() => { const d = document.documentElement; return d.scrollWidth - d.clientWidth; });

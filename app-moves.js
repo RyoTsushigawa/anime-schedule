@@ -392,42 +392,32 @@ config().then(c => {
     refreshEditor();
   }
 });
-let movesKey = '';
-movesKey = stash.get('movesKey') || '';
-// N61 Bearbeiter-Zugang: a trusted member moves shows with their own code instead of the owner's GitHub key.
-// The owner creates the codes (a link "#editor=…"); moves.json "editors" keeps only each code's SHA-256, and
-// the delays helper (v20+) checks it before it saves. Keys, editors and everything else stay owner-only.
-let editorCode = '',
-  editorName = '',
-  editorList = [];
-editorCode = stash.get('editorCode') || '';
-// a just-opened editor link says once whether it works (the address loses it at once)
-let editorLinkNew = false;
-if (location.hash.startsWith('#editor=')) {
-  editorLinkNew = true;
-  editorCode = decodeURIComponent(location.hash.slice(8)).trim();
-  stash.set('editorCode', editorCode);
-  history.replaceState(null, '', location.pathname + location.search);
-}
-const canMove = () => !!movesKey || (!!editorName && !!delaysUrl);
-const sha256Hex = async text =>
-  [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))]
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
+// before v30 the owner kept a GitHub key here: it goes (nothing reads it any more)
+stash.drop('movesKey');
+// Bearbeitungsrechte: the owner (PLAN_OWNER) and the people in moves.json "editors" ({ person, at }) edit the Plan,
+// signed in with Discord, AniList or MyAnimeList (never a PIN). The delays helper (v30+) checks that sign-in on every
+// save, so nothing here is more than a hint; no GitHub key or editor link is needed for the Plan (PLAN_OWNER: common.js).
+let editorList = [],
+  planPerson = '';
+// an old editor link (before v30) means nothing any more: drop it from the address and the browser
+if (location.hash.startsWith('#editor=')) history.replaceState(null, '', location.pathname + location.search);
+stash.drop('editorCode');
+const editorPeople = () => editorList.filter(e => typeof e?.person === 'string');
+const canMove = () => !!planPerson && !!delaysUrl;
+const isPlanOwner = () => planPerson === PLAN_OWNER;
 async function refreshEditor() {
   const before = canMove();
-  let name = '';
+  let person = '';
   try {
-    if (editorCode && !movesKey) {
-      const hash = await sha256Hex(editorCode);
-      name = editorList.find(e => e?.hash === hash)?.name || '';
-    }
+    await Identity.ready;
+    person = Identity.myPeople().find(p => p === PLAN_OWNER || editorPeople().some(e => e.person === p)) || '';
   } catch {}
-  editorName = name;
+  planPerson = person;
   $('moveToggle').hidden = !canMove();
-  $('movesSetup').hidden = !movesKey && !editorCode;
   $('editorAccess').hidden = !canMove();
-  $('editorAccessButton').textContent = movesKey ? 'Eigentümer-Schlüssel aktiv' : 'Aktiv als ' + editorName;
+  $('movesSetup').hidden = !isPlanOwner();
+  for (const id of ['repairButton', 'deliveryButton', 'adventReviewLink']) $(id).hidden = !isPlanOwner();
+  $('editorAccessButton').textContent = isPlanOwner() ? 'Bearbeitungsrechte verwalten' : 'Aktiv als ' + planPerson;
   syncMoveEditor();
   if (before !== canMove() && lastWeekRender && view === 'week') render(...lastWeekRender, false, true);
 }
@@ -455,15 +445,6 @@ async function loadMoves() {
     );
   }
   applyMovesSnapshot(site);
-  if (editorLinkNew && site && !movesKey) {
-    editorLinkNew = false;
-    await refreshEditor();
-    notice(
-      editorName
-        ? `Bearbeiter-Zugang aktiv: du darfst als ${editorName} den Plan bearbeiten. Dafür oben „Edit“ einschalten.`
-        : 'Dieser Bearbeiter-Link gilt nicht (mehr). Frag nach einem neuen.'
-    );
-  }
 }
 // A save is on GitHub at once, on the site (moves.json, what everyone loads) a minute or two later: the 30 s
 // follow (followMoves) says when the site has it
@@ -806,112 +787,17 @@ function saveMovesChecked(next, changeDelays, reasons, absentNext, start) {
     }
   );
 }
-let movesWritten = null;
-// who saved with the GitHub key: the people signed in here (AniList/MAL in "Wer ist wer", Discord), else the
-// active list account, so the commit history of moves.json names them like the editor saves (" (Name)")
-function movesAuthor() {
-  let who = [];
-  try {
-    who = typeof Identity !== 'undefined' ? Identity.myPeople() : [];
-  } catch {}
-  if (!who.length && auth?.name) who = [auth.name];
-  return who.length ? ' (' + who.join(', ').slice(0, 40) + ')' : '';
+// Plan changes (and the owner's delay reasons) go through the delays helper, which checks the sign-in
+function saveMovesNow(next, changeDelays, reasons, absentNext, start) {
+  return saveMovesAsEditor(next, reasons, start, !reasons && (changeDelays || absentNext));
 }
-async function saveMovesNow(next, changeDelays, reasons, absentNext, start) {
-  if (!movesKey) return saveMovesAsEditor(next, changeDelays || reasons || absentNext, start);
-  const headers = { Authorization: `Bearer ${movesKey}`, Accept: 'application/vnd.github+json' };
-  for (let attempt = 0; attempt < 4; attempt++) {
-    if (attempt) await new Promise(r => setTimeout(r, 800 * attempt));
-    const current = await fetch(MOVES_API + '?ref=main&_=' + Date.now(), { headers, cache: 'no-store' });
-    if (absentNext && !current.ok)
-      throw new Error('Der aktuelle Kalender konnte nicht geladen werden. Bitte nochmal versuchen.');
-    let meta = current.ok ? await current.json() : null;
-    let remote = {};
-    try {
-      if (meta?.content) remote = JSON.parse(decodeURIComponent(escape(atob(meta.content.replace(/\s/g, '')))));
-    } catch (e) {
-      if (absentNext)
-        throw new Error('Der gespeicherte Kalender konnte nicht gelesen werden. Es wurde nichts überschrieben.');
-    }
-    if (absentNext && !meta?.sha) throw new Error('Der aktuelle Kalender fehlt. Es wurde nichts überschrieben.');
-    if (meta?.sha && movesWritten && meta.sha === movesWritten.replaced) {
-      remote = movesWritten.file;
-      meta = { sha: movesWritten.sha };
-    }
-    const base = baseFor(start);
-    const merged = changeDelays ? null : mergeMoves(base, next, remote.moves || [], start.force);
-    if (merged?.conflicts.length) throw new MovesConflict(merged.conflicts, remote);
-    let nextDelays = remote.delays || [];
-    if (changeDelays) nextDelays = changeDelays(nextDelays);
-    nextDelays = nextDelays.filter(d => Date.parse(d.day) > Date.now() - 2 * 86400000);
-    const remoteReasons = goodReasons(remote.reasons);
-    const mergedAway = absentNext ? mergeAwayState(remote, absentNext) : null;
-    const nextAbsent = (mergedAway?.days || (Array.isArray(remote.absent) ? remote.absent : [])).filter(
-      x => Date.parse(x.day) > Date.now() - 2 * 86400000 && x.people?.length
-    );
-    // rules that ended more than two days ago go, like single days
-    const nextRules = goodRules(mergedAway ? mergedAway.rules : remote.absentRules).filter(
-      r => !r.end || Date.parse(r.end) > Date.now() - 2 * 86400000
-    );
-    const nextShows = (absentNext?.shows || [])
-      .reduce(applyShowAbsences, goodShowAbsences(remote.absentShows))
-      .filter(x => Date.parse(x.day) > Date.now() - 2 * 86400000);
-    const file = {
-      updated: new Date().toISOString(),
-      moves: changeDelays ? remote.moves || next : merged.moves,
-      ...(nextDelays.length && { delays: nextDelays }),
-      ...(nextAbsent.length && { absent: nextAbsent }),
-      ...(nextRules.length && { absentRules: nextRules }),
-      ...(nextShows.length && { absentShows: nextShows }),
-      ...(Array.isArray(remote.editors) && remote.editors.length && { editors: remote.editors }),
-      reasons: reasons || (remoteReasons.length ? remoteReasons : DELAY_REASONS)
-    };
-    const content = btoa(unescape(encodeURIComponent(JSON.stringify(file, null, 1) + '\n')));
-    const res = await fetch(MOVES_API, {
-      method: 'PUT',
-      headers,
-      body: JSON.stringify({
-        message:
-          (reasons ? 'Verspätungsgründe' : absentNext ? 'Abwesend' : changeDelays ? 'Verspätung' : 'Move shows') +
-          movesAuthor(),
-        content,
-        branch: 'main',
-        ...(meta?.sha && { sha: meta.sha })
-      })
-    });
-    if (res.ok) {
-      const sha = (await res.json().catch(() => null))?.content?.sha;
-      movesWritten = sha && meta?.sha ? { replaced: meta.sha, sha, file } : null;
-      noteWrite(changeDelays ? groupMoves(remote.moves || []) : base, file.moves);
-      const later = movesPending > 1;
-      if (!later) {
-        moves = file.moves;
-        absentDays = nextAbsent;
-        absentRules = nextRules;
-        absentShows = nextShows;
-      }
-      delays = nextDelays;
-      reasonList = file.reasons;
-      movesSeen = movesStamp();
-      keepOwnSave(file);
-      return;
-    }
-    if (res.status !== 409 && res.status !== 422)
-      throw new Error(
-        res.status === 401 || res.status === 403
-          ? 'der GitHub-Schlüssel darf hier nicht schreiben'
-          : `GitHub antwortet ${res.status}`
-      );
-  }
-  throw new Error('gerade gleichzeitig gespeichert, bitte nochmal versuchen');
-}
-// N61: an editor's moves go through the delays helper, which checks the code
-async function saveMovesAsEditor(next, other, start) {
-  if (other || !editorName || !delaysUrl) throw new Error('kein Bearbeitungszugang');
+async function saveMovesAsEditor(next, reasons, start, other) {
+  if (other || !canMove() || (reasons && !isPlanOwner())) throw new Error('keine Bearbeitungsrechte');
   // the newest saved list (public), so only this editor's own changes go out; without it, as before
   const base = baseFor(start);
   let send = next;
   try {
+    if (reasons) throw null;
     const current = await fetch(MOVES_API + '?ref=main&_=' + Date.now(), {
       headers: { Accept: 'application/vnd.github+json' },
       cache: 'no-store'
@@ -927,22 +813,24 @@ async function saveMovesAsEditor(next, other, start) {
   }
   const res = await fetch(delaysUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ editor: editorCode, moves: send })
+    headers: memberHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(reasons ? { reasons } : { moves: send })
   });
   const file = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 403 && /Bearbeiter/.test(file.error || '')) {
-      editorName = '';
+    if (res.status === 403 && /Bearbeitungsrechte/.test(file.error || '')) {
+      editorList = editorList.filter(e => e?.person !== planPerson);
       refreshEditor();
     }
-    const old = Number(res.headers?.get?.('X-Helper-Version')) < 20;
+    const old = Number(res.headers?.get?.('X-Helper-Version')) < 30;
     throw new Error(
       old
-        ? 'der Speicher-Dienst kann noch keine Bearbeiter (Version 20 nötig)'
+        ? 'der Speicher-Dienst ist veraltet, Ryo muss ihn aktualisieren (v30)'
         : file.error || `Speicher-Dienst antwortet ${res.status}`
     );
   }
+  if (reasons) reasonList = goodReasons(file.reasons);
+  editorList = Array.isArray(file.editors) ? file.editors : [];
   if (movesPending <= 1) {
     moves = file.moves || [];
     absentDays = Array.isArray(file.absent) ? file.absent : [];
@@ -983,164 +871,76 @@ async function followMoves() {
   if (fresh?.length) notice(fresh.map(d => `Verspätung: +${d.minutes} Min. ab ${d.title || d.show}`).join(' · '));
 }
 setInterval(followMoves, 30000);
-$('movesSetup').hidden = !movesKey && !editorCode;
 $('moveToggle').hidden = !canMove();
 syncMoveEditor();
 function openKeyDialog() {
-  $('keyInput').value = '';
-  $('keyMsg').textContent = movesKey ? 'In diesem Browser ist ein Schlüssel gespeichert.' : '';
+  $('editorMsg').textContent = '';
   drawEditorBoxes();
   $('keyDlg').showModal();
 }
 $('movesSetup').onclick = $('editorAccessButton').onclick = openKeyDialog;
-// N61: the owner's list of editors (name, date); an editor sees their own access
-function drawEditorBoxes() {
-  $('editorAdmin').hidden = !movesKey;
-  $('editorSelf').hidden = !!movesKey || !editorCode;
-  // an editor needs no GitHub key: the owner's key form would only suggest otherwise
-  $('keyOwner').hidden = !movesKey && !!editorCode;
-  $('editorSelfText').textContent = editorName
-    ? `Du darfst als ${editorName} Serien verschieben.` +
-      (delaysUrl ? '' : ' Der Speicher-Dienst ist gerade nicht erreichbar.')
-    : 'Dieser Bearbeiter-Link gilt nicht (mehr). Frag nach einem neuen.';
-  $('editorList').innerHTML = editorList.length
-    ? editorList
-        .map(
-          e =>
-            `<li><b>${esc(e.name)}</b><span>seit ${esc(germanDate(new Date(e.at)))} <button type="button" class="pill" data-editor-remove="${esc(e.hash)}">Entfernen</button></span></li>`
-        )
-        .join('')
-    : '<li class="muted">Noch niemand.</li>';
+// everyone in "Wer ist wer" (MaRyo's column is two people), the owner first
+async function rightsPeople() {
+  let names = [];
+  try {
+    names = Object.keys(await Identity.profiles).flatMap(n => (n === 'MaRyo' ? ['Marvin', 'Ryo'] : [n]));
+  } catch {}
+  for (const e of editorPeople()) names.push(e.person);
+  return [PLAN_OWNER, ...[...new Set(names)].filter(n => n !== PLAN_OWNER).sort((x, y) => x.localeCompare(y, 'de'))];
 }
-// the owner changes the editors in moves.json directly (GitHub key); nothing else in the file changes
-async function saveEditors(change) {
-  const headers = { Authorization: `Bearer ${movesKey}`, Accept: 'application/vnd.github+json' };
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const current = await fetch(MOVES_API + '?ref=main&_=' + Date.now(), { headers, cache: 'no-store' });
-    const meta = current.ok ? await current.json() : null;
-    let file = { moves: [] };
-    try {
-      if (meta?.content) file = JSON.parse(decodeURIComponent(escape(atob(meta.content.replace(/\s/g, '')))));
-    } catch {}
-    const editors = change(Array.isArray(file.editors) ? file.editors : []);
-    const next = { ...file, updated: new Date().toISOString(), editors };
-    if (!editors.length) delete next.editors;
-    const content = btoa(unescape(encodeURIComponent(JSON.stringify(next, null, 1) + '\n')));
-    const res = await fetch(MOVES_API, {
-      method: 'PUT',
-      headers,
-      body: JSON.stringify({ message: 'Bearbeiter', content, branch: 'main', ...(meta?.sha && { sha: meta.sha }) })
-    });
-    if (res.ok) {
-      editorList = editors;
-      movesWritten = null;
-      stash.set('movesOwn', JSON.stringify(next));
-      return;
-    }
-    if (res.status !== 409 && res.status !== 422)
-      throw new Error(
-        res.status === 401 || res.status === 403
-          ? 'der GitHub-Schlüssel darf hier nicht schreiben'
-          : `GitHub antwortet ${res.status}`
-      );
-  }
-  throw new Error('gerade gleichzeitig gespeichert, bitte nochmal versuchen');
+// the owner switches each person's right; an editor sees their own; anyone else how to get it
+async function drawEditorBoxes() {
+  const owner = isPlanOwner();
+  $('editorAdmin').hidden = !owner;
+  $('editorSelf').hidden = owner || !planPerson;
+  const since = editorPeople().find(e => e.person === planPerson)?.at;
+  $('editorSelfText').textContent =
+    `Du darfst als ${planPerson} den Plan bearbeiten.` +
+    (since ? ` ${PLAN_OWNER} hat es am ${germanDate(new Date(since))} freigeschaltet.` : '') +
+    (delaysUrl ? '' : ' Der Speicher-Dienst ist gerade nicht erreichbar.');
+  if (!owner) return;
+  const people = await rightsPeople();
+  $('editorList').innerHTML = people
+    .map(name => {
+      const e = editorPeople().find(x => x.person === name),
+        self = name === PLAN_OWNER;
+      const sub = self ? 'Du · darf alles' : e ? `darf seit ${germanDate(new Date(e.at))}` : '';
+      return `<label class="rights-row"><span><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><input type="checkbox" role="switch" data-editor="${esc(name)}"${self || e ? ' checked' : ''}${self ? ' disabled' : ''} aria-label="${esc(name)} darf bearbeiten"></label>`;
+    })
+    .join('');
 }
-$('editorAdd').onclick = async () => {
-  const name = $('editorNameInput').value.trim().replace(/[<>]/g, '').slice(0, 40);
-  if (!name) {
-    $('editorMsg').textContent = 'Erst einen Namen eintragen.';
-    return;
-  }
-  const bytes = crypto.getRandomValues(new Uint8Array(24));
-  const code = btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-  const hash = await sha256Hex(code);
-  $('editorAdd').disabled = true;
+// the owner's new list of editors, through the delays helper (it checks the owner's sign-in)
+$('editorList').addEventListener('change', async e => {
+  const box = e.target.closest('[data-editor]');
+  if (!box) return;
+  const name = box.dataset.editor;
+  const next = editorPeople()
+    .map(x => x.person)
+    .filter(p => p !== name)
+    .concat(box.checked ? [name] : []);
+  box.disabled = true;
   $('editorMsg').textContent = 'Wird gespeichert …';
   try {
-    await saveEditors(list => list.filter(e => e.name !== name).concat({ name, hash, at: new Date().toISOString() }));
-    const link = location.origin + location.pathname + '#editor=' + encodeURIComponent(code);
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(link);
-      copied = true;
-    } catch {}
-    $('editorMsg').textContent =
-      (copied
-        ? 'Link kopiert, nur diese eine Person schicken (z. B. per Discord-DM): '
-        : 'Diesen Link nur dieser einen Person schicken (z. B. per Discord-DM): ') + link;
-    $('editorNameInput').value = '';
-    drawEditorBoxes();
-  } catch (e) {
-    $('editorMsg').textContent = notSaved(e);
-  } finally {
-    $('editorAdd').disabled = false;
-  }
-};
-$('editorList').addEventListener('click', async e => {
-  const b = e.target.closest('[data-editor-remove]');
-  if (!b) return;
-  b.disabled = true;
-  try {
-    await saveEditors(list => list.filter(x => x.hash !== b.dataset.editorRemove));
-    $('editorMsg').textContent = 'Entfernt; der Link gilt nicht mehr.';
-    drawEditorBoxes();
+    const res = await fetch(delaysUrl, {
+      method: 'POST',
+      headers: memberHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ editors: next })
+    });
+    const file = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(file.error || `Speicher-Dienst antwortet ${res.status}`);
+    editorList = Array.isArray(file.editors) ? file.editors : [];
+    $('editorMsg').textContent = box.checked ? `${name} darf jetzt bearbeiten.` : `${name} darf nicht mehr bearbeiten.`;
   } catch (err) {
-    $('editorMsg').textContent = 'Nicht entfernt: ' + err.message;
-    b.disabled = false;
+    box.checked = !box.checked;
+    $('editorMsg').textContent = notSaved(err);
   }
-});
-$('editorLeave').onclick = () => {
-  editorCode = '';
-  editorName = '';
-  stash.drop('editorCode');
-  refreshEditor();
+  box.disabled = false;
   drawEditorBoxes();
-  $('keyMsg').textContent = 'Bearbeiter-Zugang aus diesem Browser entfernt.';
-};
+});
 if (location.hash === '#moves') {
   history.replaceState(null, '', location.pathname + location.search);
   openKeyDialog();
 }
-$('keySave').onclick = async () => {
-  const key = $('keyInput').value.trim();
-  if (!key) return;
-  $('keyMsg').textContent = 'Wird geprüft…';
-  try {
-    const res = await fetch('https://api.github.com/repos/RyoTsushigawa/anime-schedule', {
-      headers: { Authorization: `Bearer ${key}` }
-    });
-    const repo = res.ok ? await res.json() : null;
-    if (!repo?.permissions?.push)
-      throw new Error(res.ok ? 'dieser Schlüssel kann die Seite nicht ändern' : `GitHub antwortet ${res.status}`);
-    movesKey = key;
-    stash.set('movesKey', key);
-    $('movesSetup').hidden =
-      $('moveToggle').hidden =
-      $('repairButton').hidden =
-      $('deliveryButton').hidden =
-      $('adventReviewLink').hidden =
-        false;
-    syncMoveEditor();
-    drawEditorBoxes();
-    $('keyMsg').textContent = 'Gespeichert.';
-    load(true);
-  } catch (e) {
-    $('keyMsg').textContent = `Nicht gespeichert: ${e.message}`;
-  }
-};
-$('keyRemove').onclick = () => {
-  movesKey = '';
-  $('repairButton').hidden = $('deliveryButton').hidden = $('adventReviewLink').hidden = true;
-  refreshEditor();
-  drawEditorBoxes();
-  stash.drop('movesKey');
-  $('keyMsg').textContent = 'Aus diesem Browser entfernt.';
-  load(true);
-};
 let moving = null,
   moveScope = 'week';
 const syncMoveDialog = () => {
@@ -1171,15 +971,15 @@ $('moveAlways').onclick = () => setMoveScope('always');
 $('moveUntil').onclick = () => setMoveScope('until');
 
 // B10: what changed for one day, read on demand from moves.json's own history (every save is one commit; since #607
-// the commit message ends with " (Person)"). Only for key holders: an unsigned visitor has 60 GitHub calls an hour.
+// the commit message ends with " (Person)"). For who may edit, through the delays helper (its GitHub key, not 60 calls an hour).
 const MOVES_COMMITS = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/commits?path=moves.json&per_page=100';
 const HISTORY_DAYS = 14;
 const movesVersions = new Map();
-function movesAt(sha, headers) {
+function movesAt(sha) {
   if (!movesVersions.has(sha))
     movesVersions.set(
       sha,
-      fetch(MOVES_API + '?ref=' + sha, { headers: { ...headers, Accept: 'application/vnd.github.raw+json' } })
+      githubCall(MOVES_API + '?ref=' + sha, { headers: { Accept: 'application/vnd.github.raw+json' } })
         .then(r => (r.ok ? r.json() : Promise.reject(new Error('GitHub ' + r.status))))
         .catch(e => {
           movesVersions.delete(sha);
@@ -1257,7 +1057,6 @@ async function openDayHistory(iso) {
   list.replaceChildren();
   msg.textContent = 'Lädt …';
   $('historyDlg').showModal();
-  const headers = { Authorization: `Bearer ${movesKey}`, Accept: 'application/vnd.github+json' };
   const tag = DAY_TAGS[(date.getDay() + 6) % 7];
   const keys = new Set();
   if (lastWeekRender)
@@ -1267,7 +1066,7 @@ async function openDayHistory(iso) {
   try {
     const since = new Date(date.getTime() - HISTORY_DAYS * 864e5).toISOString(),
       until = new Date(date.getTime() + 864e5).toISOString();
-    const res = await fetch(`${MOVES_COMMITS}&since=${since}&until=${until}`, { headers });
+    const res = await githubCall(`${MOVES_COMMITS}&since=${since}&until=${until}`);
     if (!res.ok) throw new Error('GitHub ' + res.status);
     const commits = (await res.json()).map(c => ({
       sha: c.sha,
@@ -1278,7 +1077,7 @@ async function openDayHistory(iso) {
     const shas = [...new Set(commits.flatMap(c => [c.sha, c.parent]).filter(Boolean))];
     const versions = new Map();
     for (let i = 0; i < shas.length; i += 8)
-      await Promise.all(shas.slice(i, i + 8).map(async sha => versions.set(sha, await movesAt(sha, headers))));
+      await Promise.all(shas.slice(i, i + 8).map(async sha => versions.set(sha, await movesAt(sha))));
     const lines = dayHistory(commits, versions, iso, keys);
     const recent = at => Date.now() - at < 6 * 864e5;
     list.replaceChildren(

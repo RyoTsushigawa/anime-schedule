@@ -50,7 +50,6 @@
       return new Set();
     }
   };
-  const editor = () => !!(get('movesKey') || get('editorCode'));
   function ownerLogin() {
     for (const [key, provider] of [
       ['anilistAccounts', 'anilist'],
@@ -105,7 +104,7 @@
     editing = null,
     message = '';
 
-  const visible = () => [...personal, ...N.curated(prefs, announcements, editor() || !!owner)];
+  const visible = () => [...personal, ...N.curated(prefs, announcements, !!owner)];
   const day = d =>
     d ? new Date(d + 'T12:00:00Z').toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) : '';
   function mark() {
@@ -355,7 +354,7 @@
     } catch {}
     const today = N.berlinDay(Date.now()),
       week = N.berlinDay(Date.now() - 6 * 86400000);
-    const a = N.curated(prefs, announcements, editor() || !!owner).find(
+    const a = N.curated(prefs, announcements, !!owner).find(
       x =>
         !gone.has(x.id) &&
         (!x.from || x.from <= today) &&

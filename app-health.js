@@ -13,20 +13,17 @@ let siteHealth = (() => {
   }
 })();
 let siteHealthBusy = null;
-const siteHealthHeaders = () => ({
-  Accept: 'application/vnd.github+json',
-  ...(movesKey && { Authorization: `Bearer ${movesKey}` })
-});
+// the owner asks GitHub through the delays helper (its key, 5,000 calls an hour); a visitor directly (60 an hour)
+const siteGithub = (url, init = {}) =>
+  ownerHere()
+    ? githubCall(url, init)
+    : fetch(url, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
 const siteHealthTimeout = (promise, ms = 10000) =>
   Promise.race([promise, new Promise((_, no) => setTimeout(() => no(new Error('Zeitüberschreitung')), ms))]);
 async function siteJobRuns(file) {
   const res = await siteHealthTimeout(
-    fetch(
-      `${REPO_API}/actions/workflows/${file}/runs?branch=main&per_page=8&exclude_pull_requests=true&_=${Date.now()}`,
-      {
-        headers: siteHealthHeaders(),
-        cache: 'no-store'
-      }
+    siteGithub(
+      `${REPO_API}/actions/workflows/${file}/runs?branch=main&per_page=8&exclude_pull_requests=true&_=${Date.now()}`
     )
   );
   if (!res.ok)
@@ -189,7 +186,10 @@ async function checkSiteHealth() {
       ),
       Promise.all(HealthCore.HELPERS.map(siteHelperResult)),
       getJson(`chronicle/${HealthCore.nextSeasonKey(now)}.json?_=${Math.floor(now / 600000)}`, { cache: 'no-cache' }),
-      getJson(`${REPO_API}/releases/tags/bot-latest`, { headers: siteHealthHeaders(), cache: 'no-store' }),
+      getJson(`${REPO_API}/releases/tags/bot-latest`, {
+        headers: { Accept: 'application/vnd.github+json' },
+        cache: 'no-store'
+      }),
       getJson(`trailer-watch.json?_=${Math.floor(now / 600000)}`, { cache: 'no-cache' })
     ]);
     const byFile = new Map(files);
@@ -253,7 +253,9 @@ function updateMaintenanceAlert() {
   $('miscButton').closest('.misc-tools')?.classList.toggle('alerts-cleared', cleared);
   $('miscButton').classList.toggle(
     'has-alert',
-    !cleared && !!movesKey && (items.some(i => i.level === 'error' || (i.level === 'warn' && i.restart)) || !!delivery)
+    !cleared &&
+      !!ownerHere() &&
+      (items.some(i => i.level === 'error' || (i.level === 'warn' && i.restart)) || !!delivery)
   );
   if (typeof syncMiscNotifications === 'function') syncMiscNotifications();
 }
@@ -277,10 +279,10 @@ function siteHealthRow(i) {
       ? `<button type="button" class="pill" data-health-test="${esc(i.id)}">${i.group === 'jobs' || i.group === 'data' ? 'Nochmal prüfen' : 'Verbindung testen'}</button>`
       : '',
     i.reload ? html`<button type="button" class="pill" data-health-reload="${i.id}">Neu laden</button>` : '',
-    i.restart && movesKey
+    i.restart && ownerHere()
       ? html`<button type="button" class="pill primary" data-health-restart="${i.id}">Nochmal starten</button>`
       : '',
-    i.takeover && movesKey
+    i.takeover && ownerHere()
       ? html`<button type="button" class="pill primary" data-health-takeover="${i.id}">Jetzt übernehmen</button>`
       : '',
     i.url && i.level !== 'ok' ? `<a href="${safeUrl(i.url)}" target="_blank" rel="noopener">Protokoll</a>` : ''
@@ -291,8 +293,8 @@ function siteHealthRow(i) {
     `<li class="health-item is-${i.level}"><span class="health-icon" aria-hidden="true">${icon}</span><span class="health-text"><b>${esc(i.name)}</b>` +
     `<span>${esc(i.text)}</span>${i.level !== 'ok' && (i.why || i.what) ? `<small>${esc(i.why || 'Betrifft: ' + i.what)}</small>` : ''}` +
     `${i.level !== 'ok' && i.fix ? `<small>So behebst du es: ${esc(i.fix)}</small>` : ''}` +
-    `${i.restart && !movesKey && i.level !== 'ok' ? '<small>Neu starten kann, wer den Bearbeitungszugang hat.</small>' : ''}` +
-    `${i.takeover && !movesKey ? '<small>Sofort übernehmen kann, wer den Bearbeitungszugang hat.</small>' : ''}</span>` +
+    `${i.restart && !ownerHere() && i.level !== 'ok' ? '<small>Neu starten kann nur Ryo.</small>' : ''}` +
+    `${i.takeover && !ownerHere() ? '<small>Sofort übernehmen kann nur Ryo.</small>' : ''}</span>` +
     (actions ? `<span class="health-actions">${actions}</span>` : '') +
     '</li>'
   );
@@ -346,7 +348,7 @@ async function recheckSiteHealth(note = '') {
 // one restart, like the daily post's retry: look again first, so two people can't start it twice
 async function restartSiteJob(id, button) {
   const job = HealthCore.JOBS.find(j => 'job:' + j.file === id);
-  if (!job || !movesKey) return;
+  if (!job || !ownerHere()) return;
   button.disabled = true;
   try {
     const runs = await siteJobRuns(job.file);
@@ -360,13 +362,9 @@ async function restartSiteJob(id, button) {
     }
     const res =
       state.restart.kind === 'rerun'
-        ? await fetch(`${REPO_API}/actions/runs/${state.restart.run}/rerun`, {
+        ? await githubCall(`${REPO_API}/actions/runs/${state.restart.run}/rerun`, { method: 'POST' })
+        : await githubCall(`${REPO_API}/actions/workflows/${job.file}/dispatches`, {
             method: 'POST',
-            headers: siteHealthHeaders()
-          })
-        : await fetch(`${REPO_API}/actions/workflows/${job.file}/dispatches`, {
-            method: 'POST',
-            headers: { ...siteHealthHeaders(), 'Content-Type': 'application/json' },
             body: JSON.stringify({ ref: 'main' })
           });
     if (!res.ok) throw new Error(actionsError(res.status));
@@ -377,7 +375,7 @@ async function restartSiteJob(id, button) {
 }
 async function takeOverPlan(button) {
   const job = HealthCore.JOBS.find(j => j.file === 'morning.yml');
-  if (!job || !movesKey) return;
+  if (!job || !ownerHere()) return;
   button.disabled = true;
   try {
     const runs = await siteJobRuns(job.file);
@@ -390,9 +388,8 @@ async function takeOverPlan(button) {
       await recheckSiteHealth('Der Morgenlauf läuft schon oder wurde eben gestartet; danach „Neu prüfen“.');
       return;
     }
-    const res = await fetch(`${REPO_API}/actions/workflows/${job.file}/dispatches`, {
+    const res = await githubCall(`${REPO_API}/actions/workflows/${job.file}/dispatches`, {
       method: 'POST',
-      headers: { ...siteHealthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ ref: 'main' })
     });
     if (!res.ok) throw new Error(actionsError(res.status));
@@ -486,11 +483,11 @@ $('maintenanceButton').addEventListener('click', () => {
   // older than 10 minutes: look again while the dialog is open
   if (!siteHealth || Date.now() - siteHealth.at > 10 * 60000) recheckSiteHealth();
 });
-// the quiet background check: only for editors (movesKey), so normal visitors don't fire 11 unauthenticated
+// the quiet background check: only for the owner (ownerHere()), so normal visitors don't fire 11 unauthenticated
 // GitHub API requests per session; anyone opening Wartung › Zustand still checks on demand above.
 updateMaintenanceAlert();
 setTimeout(() => {
-  if (movesKey && (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)) checkSiteHealth().catch(() => {});
+  if (ownerHere() && (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)) checkSiteHealth().catch(() => {});
 }, 15000);
 // (and the marker follows what this browser ran into while loading)
 setInterval(() => {
@@ -498,7 +495,7 @@ setInterval(() => {
 }, 60000);
 setInterval(() => {
   if (
-    movesKey &&
+    ownerHere() &&
     document.visibilityState === 'visible' &&
     (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)
   )

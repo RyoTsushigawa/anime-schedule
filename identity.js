@@ -226,12 +226,8 @@ const Identity = (() => {
         : `${person} hat kein zugeordnetes Listen-Konto: mit einer PIN bestätigen. Beim ersten Mal legst du sie fest; vergessen? Ryo kann sie zurücksetzen.`
     );
     box.append(hint, input, save, discordButton());
-    // the owner (the browser with the site's GitHub key) resets a forgotten PIN
-    let key = '';
-    try {
-      key = localStorage.getItem('movesKey') || '';
-    } catch {}
-    if (key) {
+    // the owner (signed in with an account here; the votes helper checks it) resets a forgotten PIN
+    if (myPeople().includes('Ryo')) {
       const reset = Object.assign(document.createElement('button'), {
         type: 'button',
         className: 'pill',
@@ -249,7 +245,7 @@ const Identity = (() => {
           const api = (await config()).previewVotesUrl.replace(/\/$/, '');
           const res = await fetch(api + '/identity/pin-reset', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Owner-Key': key },
+            headers: memberHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({ person })
           });
           hint.textContent = res.ok

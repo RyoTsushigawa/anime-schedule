@@ -961,9 +961,8 @@ function drawRepairQueue() {
 }
 async function saveLinkFix(report) {
   const api = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/link-fixes.json';
-  const headers = { Authorization: `Bearer ${movesKey}`, Accept: 'application/vnd.github+json' };
   for (let attempt = 0; attempt < 3; attempt++) {
-    const current = await fetch(api + '?ref=main&_=' + Date.now(), { headers, cache: 'no-store' });
+    const current = await githubCall(api + '?ref=main&_=' + Date.now());
     const meta = current.ok ? await current.json() : null;
     let file = { fixes: [] };
     try {
@@ -984,9 +983,8 @@ async function saveLinkFix(report) {
     const content = btoa(
       unescape(encodeURIComponent(JSON.stringify({ updated: new Date().toISOString(), fixes }, null, 1) + '\n'))
     );
-    const res = await fetch(api, {
+    const res = await githubCall(api, {
       method: 'PUT',
-      headers,
       body: JSON.stringify({
         message: 'Link-Korrektur: ' + report.title,
         content,
@@ -998,7 +996,7 @@ async function saveLinkFix(report) {
       linkFixes = fixes;
       return;
     }
-    if (res.status !== 409 && res.status !== 422) throw new Error('GitHub antwortet ' + res.status);
+    if (res.status !== 409 && res.status !== 422) throw new Error(githubRefused(res.status));
   }
   throw new Error('GitHub: die Datei wurde gleichzeitig geändert, bitte nochmal versuchen');
 }
@@ -1068,5 +1066,3 @@ $('repairButton').onclick = () => {
   loadRepairQueue();
 };
 $('repairReload').onclick = loadRepairQueue;
-$('repairButton').hidden = !movesKey;
-$('adventReviewLink').hidden = !movesKey;

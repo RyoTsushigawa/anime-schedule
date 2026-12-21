@@ -43,8 +43,9 @@ test('PIN: set the first time, then needed; 5 wrong tries lock it; the owner res
  for(let i=0;i<5;i++)assert.equal((await ballot('Sophie',{'X-Person-Pin':'wrong-'+i},env)).status,403);
  assert.equal((await ballot('Sophie',{'X-Person-Pin':'sophie-1'},env)).status,429,'locked');
  assert.equal((await call(env,'/identity?person=Sophie')).body.pinSet,true);
- assert.equal((await call(env,'/identity/pin-reset',{person:'Sophie'},{'X-Owner-Key':'nope'})).status,403);
- assert.equal((await call(env,'/identity/pin-reset',{person:'Sophie'},{'X-Owner-Key':'owner-key'})).status,200);
+ assert.equal((await call(env,'/identity/pin-reset',{person:'Sophie'},{'X-Owner-Key':'owner-key'})).status,401,'the GitHub key opens nothing here any more');
+ assert.equal((await call(env,'/identity/pin-reset',{person:'Sophie'},{'X-AniList-Token':'tok-MilkyWay95'})).status,403);
+ assert.equal((await call(env,'/identity/pin-reset',{person:'Sophie'},{'X-AniList-Token':'tok-RyoTsushigawa'})).status,200);
  assert.equal((await call(env,'/identity?person=Sophie')).body.pinSet,false);
  assert.equal((await ballot('Sophie',{'X-Person-Pin':'new-pin'},env)).status,200,'a new PIN after the reset');
  assert.deepEqual((await call(env,'/identity?person=Ryo')).body,{person:'Ryo',anilist:['ryotsushigawa'],mal:[],pinSet:false});
@@ -172,4 +173,13 @@ test('the PC run reports with the site key; /health hands the last report on', a
  // a key with an end date: GitHub's date goes with the report, for Wartung
  await call(env,'/pc-run',{status:'done'},{'X-Owner-Key':'owner-key-ends'});
  assert.equal((await call(env,'/health')).body.pcRun.keyEnds,'2026-12-25T00:00:00.000Z');
+});
+
+test('identity check for the Plan-Bearbeitung (login:true): the account names the person, a PIN never counts', async()=>{
+ const env={SITE_ORIGIN:origin,AWARDS:kv()};
+ let r=await call(env,'/identity/check',{login:true},{'X-AniList-Token':'tok-RyoTsushigawa'});
+ assert.deepEqual([r.status,r.body.person],[200,'Ryo']);
+ assert.equal((await ballot('Sophie',{'X-Person-Pin':'sophie-1'},env)).status,200);
+ r=await call(env,'/identity/check',{login:true},{'X-Person':'Sophie','X-Person-Pin':'sophie-1'});
+ assert.equal(r.status,401);
 });

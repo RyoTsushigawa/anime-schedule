@@ -8,15 +8,13 @@ const run = (id, title, created, conclusion, extra = {}) => ({ id, display_title
 const encode = o => btoa(JSON.stringify(o));
 
 async function owner(runs, post) {
-  const p = await openPage({ storage: { movesKey: 'k' } });
-  const calls = [], fetch0 = p.window.fetch;
-  p.window.fetch = async (url, options = {}) => {
-    url = String(url);
-    if (url.includes('/actions/workflows/discord-daily.yml/runs')) return { ok: true, status: 200, json: async () => ({ workflow_runs: runs }) };
-    if (url.includes('/contents/daily-post.json')) return { ok: true, status: 200, json: async () => ({ content: encode(post || {}) }) };
-    if (url.includes('/rerun') || url.endsWith('/dispatches')) { calls.push({ url, body: options.body && JSON.parse(options.body) }); return { ok: true, status: 201, json: async () => ({}) }; }
-    return fetch0(url, options);
-  };
+  const calls = [];
+  // the owner's GitHub calls go through the delays helper (fake-site's ghReply sees each one)
+  const p = await openPage({ storage: { movesKey: 'k' }, ghReply: gh => {
+    if (gh.path.includes('actions/workflows/discord-daily.yml/runs')) return { workflow_runs: runs };
+    if (gh.path.includes('contents/daily-post.json')) return { content: encode(post || {}) };
+    if (gh.path.endsWith('/rerun') || gh.path.endsWith('dispatches')) { calls.push({ url: 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/' + gh.path, body: gh.body }); return {}; }
+  } });
   await p.click(p.$('deliveryButton'), 300);
   return { p, calls };
 }

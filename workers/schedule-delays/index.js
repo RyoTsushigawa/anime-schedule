@@ -5,9 +5,9 @@
 // short reason (v21: typed freely, one line up to 60 characters, no links; escaped in Discord, no pings);
 // weekly absences as rules in "absentRules": a name, weekdays, a start, an optional end and exceptions;
 // v22: absences for single episodes in "absentShows": [{ day, person, show, title }], one person and day at a time).
-// v20 (N61 Bearbeiter-Zugang): a trusted member can also move and skip shows ("moves" in moves.json) with
-// their editor code. The owner creates the codes on the site; moves.json keeps only their SHA-256 in
-// "editors" ({ name, hash, at }). The helper never changes "editors" and never accepts other fields with a code.
+// v30 (Bearbeitungsrechte): moving and skipping shows ("moves" in moves.json) needs a sign-in with Discord, AniList or
+// MyAnimeList (never a PIN), checked by the votes helper: the owner (OWNER) or a person in moves.json "editors"
+// ({ person, at }). Only the owner changes "editors" and the delay reasons. No GitHub key or editor link in a browser.
 // The reason must be one from moves.json "reasons" (edited on the site with the GitHub key; the bot
 // picks its random reason there too): nothing typed, so no names or jokes about real people. Without a
 // list there, REASONS (the same as DELAY_REASONS in app.js) counts and is written in.
@@ -30,12 +30,14 @@
 //   BOT_KEY         a long random password (16+ characters, 32+ is better) the Discord bot signs its /delay requests
 //                    with; the key itself never travels (optional)
 // Raised with every change; the weekly delay check compares it with this file to spot an old copy on Cloudflare
-const HELPER_VERSION = '29';
+const HELPER_VERSION = '30';
 const REPO = 'RyoTsushigawa/anime-schedule';
 const ORIGIN = 'https://ryotsushigawa.github.io';
 const DAY = 86400000;
 // Discord user pinged when the daily post could not be started
 const OWNER_ID = '255387990136848385';
+// the person who gives out the Bearbeitungsrechte (the votes helper's BOARD_OWNER)
+const OWNER = 'Ryo';
 
 const fromBase64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
 function toBase64(text) {
@@ -330,9 +332,6 @@ async function startDailyPost(env, cron = '') {
   }
 }
 
-// N61: an editor code is checked against the hashes in moves.json "editors"; the moves list itself is
-// checked for shape and size only (the same entries the site writes with the GitHub key)
-const sha256 = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
 // A Verspätung from the page needs a sign-in: the votes helper checks it (AniList/MAL/Discord token or name + PIN)
 const SIGN_IN_HEADERS = ['X-Group-Code', 'X-AniList-Token', 'X-MAL-Token', 'X-Discord-Token', 'X-Person', 'X-Person-Pin'];
 async function signedIn(request, env, person) {
@@ -360,10 +359,57 @@ function stampMoves(list, old, name) {
     return kept ? { ...rest, by: kept } : rest;
   });
 }
-async function editorFor(file, code) {
-  if (typeof code !== 'string' || code.length < 20 || code.length > 100) return null;
-  const hash = await sha256(code);
-  return (Array.isArray(file.editors) ? file.editors : []).find(e => e && e.hash === hash) || null;
+// Who is signed in (Discord, AniList or MyAnimeList; a PIN never counts here): { person } or { status, error }
+async function loginPerson(request, env) {
+  if (!env.VOTES) return { status: 503, error: 'Anmeldeprüfung ist nicht eingerichtet' };
+  const headers = { 'Content-Type': 'application/json', Origin: ORIGIN };
+  for (const h of SIGN_IN_HEADERS) if (h !== 'X-Person' && h !== 'X-Person-Pin' && request.headers.get(h)) headers[h] = request.headers.get(h);
+  if (!headers['X-AniList-Token'] && !headers['X-MAL-Token'] && !headers['X-Discord-Token'])
+    return { status: 401, error: 'Bitte mit Discord, AniList oder MyAnimeList anmelden' };
+  try {
+    const res = await env.VOTES.fetch('https://votes.internal/identity/check', { method: 'POST', headers, body: JSON.stringify({ login: true }) });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok && typeof body.person === 'string' && body.person) return { person: body.person };
+    return { status: res.status >= 500 ? 502 : res.status === 400 ? 401 : res.status, error: body.error || 'Anmeldung nicht bestätigt' };
+  } catch {
+    return { status: 502, error: 'Anmeldeprüfung antwortet nicht' };
+  }
+}
+const editorsOf = file => (Array.isArray(file.editors) ? file.editors : []).filter(e => e && typeof e.person === 'string');
+const mayEdit = (file, person) => person === OWNER || editorsOf(file).some(e => e.person === person);
+// the owner's new list of names: who stays keeps their date
+function checkedEditors(list, old) {
+  if (!Array.isArray(list) || list.length > 40) return 'ungültige Bearbeiter';
+  const names = [...new Set(list.map(n => clean(n, 40)))];
+  if (names.some(n => !n || n === OWNER)) return 'ungültiger Name';
+  const at = new Map(old.map(e => [e.person, e.at]));
+  return names.map(person => ({ person, at: at.get(person) || new Date().toISOString() }));
+}
+// The GitHub calls the site's own tools make (before v30 with a key in the owner's browser), each with who may make
+// it: { method, path, body?, raw? } -> { who: 'owner' | 'editor', body? } or null. Only these paths, always on main.
+const OWNER_FILES = /^contents\/(nicknames\.json|link-fixes\.json|trailer-watch\.json|\.github\/trailer-refresh\.txt|advent-review\.json)$/;
+const NOCACHE = '(&_=[\\w.-]{1,40})?';
+function githubRule(gh) {
+  if (!gh || typeof gh !== 'object' || typeof gh.path !== 'string' || gh.path.length > 300) return null;
+  const { method, path, body } = gh;
+  const read = file => method === 'GET' && new RegExp(`^${file}\\?ref=main${NOCACHE}$`).test(path);
+  if (read('contents/(nicknames\\.json|link-fixes\\.json|trailer-watch\\.json|\\.github/trailer-refresh\\.txt|advent-review\\.json|daily-post\\.json)')) return { who: 'owner' };
+  if (method === 'PUT' && OWNER_FILES.test(path) && body && typeof body === 'object' && typeof body.content === 'string' && body.content.length < 60000)
+    return { who: 'owner', body: { message: clean(body.message, 120) || 'Werkzeug', content: body.content, branch: 'main', ...(typeof body.sha === 'string' && /^[0-9a-f]{40}$/.test(body.sha) && { sha: body.sha }) } };
+  if (method === 'GET' && /^actions\/workflows\/[\w-]{1,60}\.yml\/runs\?[\w=&.-]{0,160}$/.test(path)) return { who: 'owner' };
+  if (method === 'POST' && /^actions\/runs\/\d{1,20}\/rerun$/.test(path)) return { who: 'owner', body: {} };
+  if (method === 'POST' && /^actions\/workflows\/[\w-]{1,60}\.yml\/dispatches$/.test(path)) return { who: 'owner', body: { ref: 'main' } };
+  if (method === 'POST' && path === 'dispatches' && body?.event_type === 'discord-daily') return { who: 'owner', body: { event_type: 'discord-daily', client_payload: { retry: true } } };
+  // the day's change history (B10): moves.json's commits and its older versions
+  if (method === 'GET' && /^commits\?path=moves\.json&per_page=100&since=[\w:.-]{1,30}&until=[\w:.-]{1,30}$/.test(path)) return { who: 'editor' };
+  if (method === 'GET' && /^contents\/moves\.json\?ref=[0-9a-f]{40}$/.test(path)) return { who: 'editor' };
+  return null;
+}
+function checkedReasons(list) {
+  if (!Array.isArray(list) || !list.length || list.length > 300) return 'ungültige Gründe';
+  const out = [...new Set(list.map(r => clean(r, 80)).filter(Boolean))];
+  if (out.length !== list.length || out.some(r => LINK.test(r))) return 'ungültiger Grund';
+  return out;
 }
 // The backup German run's two files, as build-streams.mjs writes them; null when one doesn't look like that
 function checkedGermanData(data, now = Date.now()) {
@@ -390,7 +436,7 @@ export default {
     ctx.waitUntil(startDailyPost(env, event.cron));
   },
   async fetch(request, env, ctx) {
-    const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': ['Content-Type', 'X-Editor-Code', ...SIGN_IN_HEADERS].join(', ') };
+    const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': ['Content-Type', ...SIGN_IN_HEADERS].join(', ') };
     const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'X-Helper-Version': HELPER_VERSION, 'Content-Type': 'application/json; charset=utf-8' } });
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (request.method !== 'POST') return reply(405, { error: 'nur POST' });
@@ -403,9 +449,29 @@ export default {
     const fromBot = await signedByBot(request, text, env.BOT_KEY);
     if (!fromBot && new TextEncoder().encode(text).byteLength > MAX_BODY) return reply(413, { error: 'zu groß' });
     if (!fromBot && request.headers.get('Origin') !== ORIGIN) return reply(403, { error: 'nur von der Seite aus' });
-    if (!fromBot && tooMany(request.headers.get('CF-Connecting-IP'))) return reply(429, { error: 'zu viele Änderungen, bitte später nochmal' });
     let op;
     try { op = JSON.parse(text); } catch { return reply(400, { error: 'kein JSON' }); }
+    // reading through the helper (the day's history, Wartung) is no change: only changes count against the brake
+    const reading = op?.gh?.method === 'GET';
+    if (!fromBot && !reading && tooMany(request.headers.get('CF-Connecting-IP'))) return reply(429, { error: 'zu viele Änderungen, bitte später nochmal' });
+    if (op?.gh !== undefined) {
+      if (fromBot) return reply(403, { error: 'nicht vom Bot' });
+      const rule = githubRule(op.gh);
+      if (!rule) return reply(400, { error: 'diese GitHub-Anfrage ist nicht vorgesehen' });
+      const who = await loginPerson(request, env);
+      if (!who.person) return reply(who.status, { error: who.error });
+      const headers = { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: op.gh.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'User-Agent': 'anime-schedule-delays' };
+      if (who.person !== OWNER) {
+        if (rule.who === 'owner') return reply(403, { error: 'Das darf nur ' + OWNER });
+        const current = await fetch(`https://api.github.com/repos/${REPO}/contents/moves.json?ref=main&_=${Date.now()}`, { headers: { ...headers, Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+        if (!current.ok) return reply(502, { error: `GitHub antwortet ${current.status}` });
+        if (!mayEdit(JSON.parse(fromBase64((await current.json()).content)), who.person)) return reply(403, { error: 'Keine Bearbeitungsrechte für ' + who.person });
+      }
+      const res = await fetch(`https://api.github.com/repos/${REPO}/${op.gh.path}`, { method: op.gh.method, headers: { ...headers, ...(rule.body && { 'Content-Type': 'application/json' }) },
+        cache: 'no-store', ...(rule.body && { body: JSON.stringify(rule.body) }) });
+      const answer = await res.text();
+      return new Response(answer || '{}', { status: res.status === 204 ? 200 : res.status, headers: { ...cors, 'X-Helper-Version': HELPER_VERSION, 'Content-Type': 'application/json; charset=utf-8' } });
+    }
     // the bot's "who is who on Discord" (people-ids.json on its host), for the site's Discord login: passed on to the
     // votes helper over the service binding VOTES, signed with DISCORD_LINK_KEY (both deploys derive it)
     if (op?.discordPeople !== undefined) {
@@ -470,10 +536,17 @@ export default {
       }
       return reply(409, { error: 'gerade gleichzeitig gespeichert, bitte nochmal versuchen' });
     }
-    // N61: moves from a trusted member, with their editor code
-    if (op?.editor !== undefined) {
-      const list = checkedMoves(op.moves);
+    // Bearbeitungsrechte: moves from the owner or an editor, the editors list and the delay reasons from the owner;
+    // each checked against the file as it is now (a right taken away a second ago counts)
+    if (op?.moves !== undefined || op?.editors !== undefined || op?.reasons !== undefined) {
+      if (fromBot) return reply(403, { error: 'nicht vom Bot' });
+      const list = op.moves !== undefined ? checkedMoves(op.moves) : null;
       if (typeof list === 'string') return reply(400, { error: list });
+      const reasons = op.reasons !== undefined ? checkedReasons(op.reasons) : null;
+      if (typeof reasons === 'string') return reply(400, { error: reasons });
+      const who = await loginPerson(request, env);
+      if (!who.person) return reply(who.status, { error: who.error });
+      if ((op.editors !== undefined || reasons) && who.person !== OWNER) return reply(403, { error: 'Das darf nur ' + OWNER });
       const api = `https://api.github.com/repos/${REPO}/contents/moves.json`;
       const headers = { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'anime-schedule-delays' };
       for (let attempt = 0; attempt < 5; attempt++) {
@@ -481,11 +554,14 @@ export default {
         if (!current.ok) return reply(502, { error: `GitHub antwortet ${current.status}` });
         const meta = await current.json();
         const file = JSON.parse(fromBase64(meta.content));
-        const editor = await editorFor(file, op.editor);
-        if (!editor) return reply(403, { error: 'Bearbeiter-Code ungültig oder zurückgezogen' });
-        const next = { ...file, updated: new Date().toISOString(), moves: stampMoves(list, file.moves, editor.name) };
+        if (!mayEdit(file, who.person)) return reply(403, { error: 'Keine Bearbeitungsrechte für ' + who.person });
+        const editors = op.editors !== undefined ? checkedEditors(op.editors, editorsOf(file)) : editorsOf(file);
+        if (typeof editors === 'string') return reply(400, { error: editors });
+        const next = { ...file, updated: new Date().toISOString(), ...(list && { moves: stampMoves(list, file.moves, who.person) }), ...(reasons && { reasons }), editors };
+        if (!editors.length) delete next.editors;
+        const what = reasons ? 'Verspätungsgründe' : op.editors !== undefined ? 'Bearbeiter' : 'Move shows';
         const put = await fetch(api, { method: 'PUT', headers, body: JSON.stringify({
-          message: 'Move shows (' + String(editor.name || 'Bearbeiter').slice(0, 40) + ')', content: toBase64(JSON.stringify(next, null, 1) + '\n'), branch: 'main', sha: meta.sha }) });
+          message: what + ' (' + who.person + ')', content: toBase64(JSON.stringify(next, null, 1) + '\n'), branch: 'main', sha: meta.sha }) });
         if (put.ok) return reply(200, next);
         if (put.status !== 409 && put.status !== 422) return reply(502, { error: `GitHub antwortet ${put.status}` });
         await new Promise(resolve => setTimeout(resolve, 150 * (attempt + 1)));
@@ -499,10 +575,9 @@ export default {
     const add = !away && !showsAway && op?.add ? checked(op.add) : null;
     if (typeof add === 'string') return reply(400, { error: add });
     if (!away && !showsAway && !add && typeof op?.remove !== 'string') return reply(400, { error: 'nichts zu tun' });
-    // Verspätung or Abwesend from the page: an editor code (checked against moves.json below) or a sign-in. A signed-in
-    // person may enter absences for others too (not everyone in the group does it themselves)
-    const editorCode = !fromBot ? String(request.headers.get('X-Editor-Code') || '') : '';
-    if (!fromBot && !editorCode) {
+    // Verspätung or Abwesend from the page needs a sign-in. A signed-in person may enter absences for others too
+    // (not everyone in the group does it themselves)
+    if (!fromBot) {
       const refused = await signedIn(request, env, op.by);
       if (refused) return reply(refused.status, { error: refused.error });
     }
@@ -515,7 +590,6 @@ export default {
       if (!current.ok && current.status !== 404) return reply(502, { error: `GitHub antwortet ${current.status}` });
       const meta = current.ok ? await current.json() : null;
       const file = meta ? JSON.parse(fromBase64(meta.content)) : { moves: [] };
-      if (editorCode && !(await editorFor(file, editorCode))) return reply(403, { error: 'Bearbeiter-Code ungültig oder zurückgezogen' });
       if (showsAway) {
         const list = (Array.isArray(file.absentShows) ? file.absentShows : [])
           .filter(x => x && Date.parse(x.day) > Date.now() - 2 * DAY && !(x.day === showsAway.day && x.person === showsAway.person))
