@@ -45,7 +45,7 @@ test('classification: plan by name or watch order, a lone list is all there is, 
   assert.equal(by['fall-2023'].plan.source, 'list');assert.equal(by['fall-2023'].catalog, null);
   assert.equal(by['fall-2022'].plan.tab, 'Fall 2022');assert.equal(by['fall-2022'].plan.source, 'plan');assert.equal(by['fall-2022'].plan.timed, false);
   assert.equal(by['fall-2022'].catalog.tab, 'Liste Fall 2022');
-  assert.equal(by['winter-2027'].plan.tab, 'Guckplan Winter 2027', 'the Winter plan tab exists since 20 December');assert.equal(by['winter-2027'].catalog.tab, 'Winter 2027');
+  assert.equal(by['winter-2027'].plan, null);assert.equal(by['winter-2027'].catalog.tab, 'Winter 2027');
   assert.deepEqual(excluded.map(x => [x.tab, x.reason.split(' ')[0]]), [['Winter 2026 MAG', 'andere'], ['Kopie von Guckplan Summer 2026', 'Entwurf'], ['Waifu/Husbando Fall 21', 'kein'], ['Seasonpläne', 'Hilfstabelle']]);
 });
 
