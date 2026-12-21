@@ -36,3 +36,22 @@ test('manual votes remain authoritative and recommendations are opt-in',()=>{
  assert.match(source,/e\.relationType==='PREQUEL'/);
  assert.doesNotMatch(source,/saveVote\(show,choice\);\s*\/\/\s*automatic/i);
 });
+
+// E3: "Vorher:" line with the whole prequel chain and seen marks
+const chainStart=source.indexOf('function prequelChain(');
+const chainEnd=source.indexOf('const isSequel=',chainStart);
+const chainEnv=new Function('prequelInfo','prequelsOf','prequelChains','seenStatuses',
+ 'const safeText=s=>String(s);'+source.slice(chainStart,chainEnd)+'\nreturn {prequelChain,prequelLine};');
+test('the prequel chain lists every earlier season once, oldest first, without specials',()=>{
+ const info=new Map([[1,{title:'Show',format:'TV',year:2020}],[2,{title:'Show Film',format:'MOVIE',year:2022}],
+  [3,{title:'Show 2',format:'TV',year:2023}],[4,{title:'Recap',format:'SPECIAL',year:2023}]]);
+ const of=new Map([[3,[2,4]],[2,[1]],[4,[1]],[1,[]]]);
+ const chains=new Map(),seen=new Map([[1,'COMPLETED'],[3,'CURRENT']]);
+ const {prequelChain,prequelLine}=chainEnv(info,of,chains,seen);
+ assert.deepEqual(prequelChain([3]),[1,2,3]);
+ chains.set('s',[1,2,3]);
+ const line=prequelLine({key:'s'});
+ assert.match(line,/^<p class="preview-before">Vorher: /);
+ assert.match(line,/class="seen"[^>]*>Show ✓<\/a> · <a[^>]*>Show Film \(Film\)<\/a> · <a[^>]*>Show 2<\/a>/);
+ assert.equal(prequelLine({key:'none'}),'');
+});
