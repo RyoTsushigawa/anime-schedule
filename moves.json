@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21T09:44:18.202Z",
+ "updated": "2026-12-21T09:44:23.429Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -191,6 +191,13 @@
    "title": "HOTEL INHUMANS Season 2",
    "tag": "So.",
    "time": "21:30",
+   "week": "2026-12-21"
+  },
+  {
+   "show": "yozakurasanchinodaisakusenseason2part2",
+   "title": "Yozakura-san Chi no Daisakusen 2nd Season Part 2",
+   "tag": "So.",
+   "time": "22:00",
    "week": "2026-12-21"
   }
  ],
