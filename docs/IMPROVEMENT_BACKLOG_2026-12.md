@@ -31,7 +31,7 @@ Diese Liste hält die Entscheidungen zum A–H-Backlog vom Dezember fest. Sie er
 - [x] **C8** Vorgeschlagene Pläne nach Konflikten je Person vergleichen. #633 deckt die Suche nach konfliktfreien Alternativen teilweise ab; eine explizite Gegenüberstellung prüfen. (#644)
 - [x] **E3** Fortsetzungen zuverlässiger erkennen und zeigen, welche vorherigen Staffeln benötigt werden. News aus #615/#616 als Hinweise von offiziellen Bestätigungen trennen.
 - [ ] **E4** Bestehenden Watch-Planer verbessern: aus bestätigten Season-Preview-Votes einen überprüfbaren Guckplan-Vorschlag erzeugen. Votes ändern sich auch später, besonders während des Trailerwatchs. Vor Übernahme Vorschau, keine stillen Überschreibungen; Regeln aus #632–634 beachten.
-- [ ] **E5** Private Awards-Stimmzettel-Vorschau mit noch unvollständigen Kategorien.
+- [x] **E5** Private Awards-Stimmzettel-Vorschau mit noch unvollständigen Kategorien.
 - [x] **E7** Bestehende Tier-Liste-Vergleichsansicht als Discord-taugliches Bild exportieren (keine zusätzliche Vergleichsansicht ohne Freigabe E6). Gab es schon: „Für Discord kopieren“ als Bild; Vergleich bleibt E6.
 - [x] **F1** Zeitmaschine im Museum um wählbares historisches Datum erweitern. (Datumsfeld; alte Pläne mit Start „4.10“ werden jetzt gelesen)
 - [x] **F2** Historisch gemeinsam ausgewählte Anime zweier Mitglieder anzeigen. („gemeinsam mit“ im Museum)
