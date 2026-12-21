@@ -71,3 +71,20 @@
 .museum-time-list div{display:grid;gap:2px;min-width:0}
 .museum-time-list strong{font-size:var(--fs-md)}.museum-time-list small{color:var(--muted);font-size:var(--fs-sm)}
 .museum-time .club-foot{margin:10px 0 0}.museum-time .club-foot a{color:var(--accent)}
+.museum-story{margin:0 0 25px;padding:20px;border:1px solid var(--line);border-radius:var(--ui-dialog-radius);background:var(--card)}
+.museum-story h2{margin:6px 0 16px;font-size:var(--fs-xl);letter-spacing:-.02em}
+.museum-story h3{margin:22px 0 10px;font-size:var(--fs-lg)}
+.museum-years{list-style:none;margin:0;padding:0;display:flex;align-items:end;gap:var(--sp-3);height:170px}
+.museum-years li{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:var(--sp-1)}
+.museum-year-bar{width:min(100%,44px);border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--accent) 70%,var(--card))}
+.museum-years li:hover .museum-year-bar{background:var(--accent)}
+.museum-year-n{font-size:var(--fs-sm);font-weight:700;font-variant-numeric:tabular-nums}
+.museum-year{font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums}
+.museum-series{margin:0;padding-left:24px;display:grid;gap:8px}
+.museum-series li{font-size:var(--fs-sm);line-height:1.4}
+.museum-series li::marker{color:var(--muted)}
+.museum-series strong{margin-right:8px}.museum-series span{color:var(--accent);font-size:var(--fs-xs);font-weight:700;white-space:nowrap}
+.museum-series small{display:block;color:var(--muted);font-size:var(--fs-xs)}
+.museum-series-more{margin-top:10px}.museum-series-more summary{cursor:pointer;color:var(--accent);font-size:var(--fs-sm)}.museum-series-more ol{margin-top:8px}
+.museum-awards strong small{font-weight:400;color:var(--muted);font-size:var(--fs-xs)}
+@media(max-width:560px){.museum-years{gap:var(--sp-1)}.museum-series span{display:block}}
