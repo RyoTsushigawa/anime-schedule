@@ -95,3 +95,23 @@ test('suitable times never offer a day outside the configured release delay',()=
   assert.ok(result.every(s=>s.slot.d<=1));
  }finally{w.close();}
 });
+test('C6: slots left out say why; C8: each option counts its conflicts per person',()=>{
+ const w=fixture();
+ try {
+  const left=JSON.parse(w.run('JSON.stringify(plannerSlotSuggestions(work,ctx,0).rejected)'));
+  const say=d=>left.filter(r=>r.d===d).map(r=>(r.at==null?'':clock(r.at)+' ')+r.why);
+  const clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+  // Monday: Gamma keeps its fixed first slot, MaRyo can't at 19:30
+  assert.deepEqual(say(0),['19:00 würde Gamma aus dem festen Slot schieben','19:30 MaRyo kann 19:30 nicht']);
+  // after Thursday Alpha is more than three days late: the whole day, once
+  assert.deepEqual(say(4),['4 Tage nach Release · maximal 3 erlaubt']);
+  const by=JSON.parse(w.run(`JSON.stringify(conflictsByPerson({conflicts:[
+   {show:0,reason:'MaRyo kann 19:00 nicht'},{show:2,reason:'Release erst um 19:30'},{show:1,reason:'MaRyo, Belly schauen in diesem Slot schon eine Serie'}]},ctx))`));
+  assert.deepEqual(by,[{person:'MaRyo',count:2},{person:'Belly',count:2}]);
+  w.run('openPlanSlotSuggestions({},work,ctx,planCost(work,ctx,true))');
+  const doc=w.document;
+  assert.equal(doc.getElementById('planSlotWhy').hidden,false);
+  assert.match(doc.querySelector('#planSlotWhy summary').textContent,/Warum nicht andere Zeiten\? \(\d+\)/);
+  assert.equal(doc.querySelectorAll('#planSlotOptions .plan-slot-who').length,3);
+ } finally{w.close();}
+});
