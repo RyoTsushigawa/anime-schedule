@@ -662,6 +662,7 @@ function openAway(date) {
   awayCal.allOnce = false;
   awayCal.extra = [];
   awayCal.otherTime = false;
+  awayPreviewKeep.clear();
   $('awayReason').value = '';
   // U: nobody is chosen at the start: who is away is picked by hand every time
   awayCal.me = null;
@@ -897,7 +898,10 @@ function drawAwayShows(iso) {
   if (box.hidden) return;
   // only the shows the chosen people watch (all, while nobody is chosen); ticks survive a redraw
   const chosen = [...$('awayPeople').querySelectorAll('[data-away][aria-pressed="true"]')].map(b => b.dataset.away);
-  const shows = dayShows(iso).filter(s => !chosen.length || s.who.some(p => chosen.includes(p)));
+  // in the evening's order, with their time in front, like the episodes of "Früher weg"
+  const shows = dayShows(iso)
+    .filter(s => !chosen.length || s.who.some(p => chosen.includes(p)))
+    .sort((a, b) => (clockMinutes(a.time) ?? 9999) - (clockMinutes(b.time) ?? 9999));
   const ticked = new Set(
     [...box.querySelectorAll('[data-away-show][aria-pressed="true"]')].map(b => b.dataset.awayShow)
   );
@@ -916,10 +920,11 @@ function drawAwayShows(iso) {
   box.innerHTML =
     `<div class="segmented soft away-shows-kind" role="group" aria-label="Art"><button type="button" data-shows-kind="not" aria-pressed="${!only}">Nicht dabei bei</button><button type="button" data-shows-kind="only" aria-pressed="${only}">Nur dabei bei</button></div>` +
     (shows.length
-      ? shows
+      ? `<p>${only ? 'Bei welchen Folgen dabei?' : 'Bei welchen Folgen nicht dabei?'}</p>` +
+        shows
           .map(
             s =>
-              `<button type="button" class="pill" data-away-show="${esc(s.show)}" data-title="${esc(s.title)}" title="${esc(s.title)}" aria-pressed="${pressed.has(s.show)}">${esc(shortShow(s.title))}</button>`
+              `<button type="button" class="pill" data-away-show="${esc(s.show)}" data-title="${esc(s.title)}" title="${esc(s.title)}" aria-pressed="${pressed.has(s.show)}">${s.time ? `<b>${esc(s.time)}</b> ` : ''}${esc(shortShow(s.title))}</button>`
           )
           .join('')
       : `<span class="muted">${chosen.length ? 'An diesem Tag schauen sie keine Folge.' : 'Die Folgen eines Tages lassen sich wählen, wenn seine Woche im Zeitplan offen ist.'}</span>`);
@@ -1161,19 +1166,138 @@ function cancelledShows(people, days, mode = 'day', time = '') {
 function drawAffected(box, list) {
   box.textContent = list.length ? 'Fällt aus: ' + list.join(' · ') : '';
 }
+// C1: the evening this absence leaves, before saving: the week on screen drawn again with it, for the chosen days
+// in that week. Cancelled shows say who is left, shows that move up their old time; the switch shows the evening
+// with "Zeiten beibehalten" (only a preview, the day's setting stays). Other weeks keep the short "Fällt aus" line.
+// the days whose "Zeiten beibehalten" the preview shows the other way round
+const awayPreviewKeep = new Set();
+function awayCandidate(days) {
+  const chips = [...$('awayPeople').querySelectorAll('[data-away]')];
+  const on = chips.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.away);
+  if (awayCal.mode === 'shows') {
+    if (!on.length) return null;
+    const shows = dayShows(days[0]);
+    const changes = showAwayChanges(days[0], on, shows, tickedAwayShows());
+    return { days: absentDays, rules: absentRules, shows: changes.reduce(applyShowAbsences, absentShows) };
+  }
+  const time = awayCal.mode === 'maybe' ? true : awayCal.mode === 'day' ? null : clockOf($('awayClock').value);
+  if (awayCal.mode !== 'day' && !time) return null;
+  const off = chips
+    .filter(b => b.getAttribute('aria-pressed') === 'false' && b.dataset.awayOriginal === 'true')
+    .map(b => b.dataset.away);
+  const next = splitAway(withAway(days.flatMap(absencesForDay), days, on, awayCal.mode, time, off), days);
+  return { ...next, shows: absentShows };
+}
+function drawAwayPreview() {
+  const box = $('awayPreview');
+  box.replaceChildren();
+  box.hidden = true;
+  if (!lastWeekRender || awayCal.mode === 'maybe') return false;
+  const weekDays = new Set(Array.from({ length: 7 }, (_, i) => addDay(isoDay(lastWeekRender[1]), i)));
+  const days = selectedDays();
+  const shown = days.filter(d => weekDays.has(d));
+  if (!shown.length || shown.length !== days.length) return false;
+  const next = awayCandidate(days);
+  if (!next) return false;
+  const saved = { absentDays, absentRules, absentShows, moves };
+  const keepToggled = shown.filter(d => awayPreviewKeep.has(d));
+  let before, after;
+  try {
+    before = render(...lastWeekRender, true);
+    absentDays = next.days;
+    absentRules = next.rules;
+    absentShows = next.shows;
+    moves = moves
+      .filter(m => !(m.show === PAUSES_KEPT && keepToggled.includes(m.day)))
+      .concat(
+        keepToggled
+          .filter(d => pauseShiftEnabled(d))
+          .map(day => ({ show: PAUSES_KEPT, week: isoDay(lastWeekRender[1]), day }))
+      );
+    after = render(...lastWeekRender, true);
+  } catch {
+    return false;
+  } finally {
+    ({ absentDays, absentRules, absentShows, moves } = saved);
+  }
+  const key = r => norm(r.show?.romaji || r.show?.english || '');
+  const hm = ms => clockHM.format(new Date(ms));
+  const title = r => {
+    const ep = r.episodes?.[0] ?? r.episode;
+    return cardTitle(r.show, r.m) + (ep != null ? ' · Folge ' + ep : '');
+  };
+  for (const iso of shown.slice(0, 3)) {
+    const was = before.find(d => isoDay(d.date) === iso),
+      now = after.find(d => isoDay(d.date) === iso);
+    if (!was || !now) continue;
+    const gone = now.rows.filter(
+      r => r.pause && r.awayDay === iso && !was.rows.some(x => x.pause && key(x) === key(r))
+    );
+    const keep = awayPreviewKeep.has(iso) === pauseShiftEnabled(iso);
+    const section = document.createElement('div');
+    section.className = 'away-preview';
+    section.innerHTML = `<div class="away-preview-head"><b>${esc(dayName(dayOf(iso)))} danach</b>${`<label class="away-weekly" title="Nur Vorschau: wie der Abend mit beibehaltenen Zeiten aussähe">Zeiten beibehalten <input type="checkbox" role="switch" data-preview-keep="${iso}"${keep ? ' checked' : ''}></label>`}</div>`;
+    const list = document.createElement('ol');
+    const playing = now.rows.filter(r => !r.pause && r.watchAt != null).sort((a, b) => a.watchAt - b.watchAt);
+    const lines = [];
+    for (const r of playing) {
+      const old = was.rows.find(x => !x.pause && key(x) === key(r));
+      const same = lines.at(-1);
+      const moved = old && old.watchAt !== r.watchAt ? old.watchAt : null;
+      // a parallel slot is one line, as in the Discord text
+      if (same && !same.gone && same.at === r.watchAt && same.moved === moved) same.names.push(title(r));
+      else lines.push({ at: r.watchAt, names: [title(r)], moved });
+    }
+    for (const r of gone) {
+      const left = (r.who || []).filter(p => !(r.missing || []).includes(p));
+      lines.push({
+        at: r.decidedAt ?? r.watchAt,
+        names: [title(r)],
+        gone: left.length ? `fällt aus · nur ${left.join(', ')} übrig` : 'fällt aus · keiner mehr da'
+      });
+    }
+    lines.sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+    list.innerHTML = lines.length
+      ? lines
+          .map(
+            l =>
+              `<li class="${l.gone ? 'gone' : l.moved ? 'moved' : ''}"><time>${l.at == null ? '' : hm(l.at)}</time><span>${esc(l.names.join(' / '))}</span><small>${l.gone ? esc(l.gone) : l.moved ? 'statt ' + hm(l.moved) : ''}</small></li>`
+          )
+          .join('')
+      : '<li><span>Nichts geplant.</span></li>';
+    section.append(list);
+    if (!gone.length && !lines.some(l => l.moved))
+      section.append(
+        Object.assign(document.createElement('small'), { textContent: 'An diesem Abend ändert sich nichts.' })
+      );
+    box.append(section);
+  }
+  if (shown.length > 3)
+    box.append(Object.assign(document.createElement('small'), { textContent: `+${shown.length - 3} weitere Tage` }));
+  box.hidden = !box.children.length;
+  return !box.hidden;
+}
+$('awayPreview').addEventListener('change', e => {
+  const day = e.target.closest('[data-preview-keep]')?.dataset.previewKeep;
+  if (!day) return;
+  if (!awayPreviewKeep.delete(day)) awayPreviewKeep.add(day);
+  drawAwayPreview();
+});
 function refreshAffected() {
   try {
     const on = [...$('awayPeople').querySelectorAll('[data-away][aria-pressed="true"]')].map(b => b.dataset.away);
     const clock = awayCal.mode === 'from' || awayCal.mode === 'until' ? $('awayClock').value : '';
-    drawAffected(
-      $('awayAffected'),
-      cancelledShows(
-        on,
-        selectedDays().map(d => ({ tag: DAY_TAGS[weekdayOf(d)], away: absentOn(d).filter(p => !on.includes(p)) })),
-        awayCal.mode,
-        clock
-      )
-    );
+    if (on.length && drawAwayPreview()) $('awayAffected').textContent = '';
+    else
+      drawAffected(
+        $('awayAffected'),
+        cancelledShows(
+          on,
+          selectedDays().map(d => ({ tag: DAY_TAGS[weekdayOf(d)], away: absentOn(d).filter(p => !on.includes(p)) })),
+          awayCal.mode,
+          clock
+        )
+      );
     const repClock = awayRep.mode === 'from' || awayRep.mode === 'until' ? $('repClock').value : '';
     drawAffected(
       $('repAffected'),
@@ -1186,6 +1310,7 @@ function refreshAffected() {
     );
   } catch {
     $('awayAffected').textContent = $('repAffected').textContent = '';
+    $('awayPreview').hidden = true;
   }
 }
 $('awayDlg').addEventListener('click', () => setTimeout(refreshAffected));
@@ -1526,6 +1651,21 @@ $('awayPeople').addEventListener('click', e => {
     if (awayCal.mode === 'shows') drawAwayShows(selectedDays()[0]);
   }
 });
+const tickedAwayShows = () =>
+  [...$('awayShows').querySelectorAll('[data-away-show][aria-pressed="true"]')].map(b => ({
+    show: b.dataset.awayShow,
+    title: b.dataset.title
+  }));
+// "Nur Folgen": per person the shows missed that day; with "Nur dabei bei" their other shows (as in the plan now)
+function showAwayChanges(day, who, shows, ticked) {
+  const only = awayCal.showsOnly === true;
+  const missed = person =>
+    [
+      ...shows.filter(s => s.who.includes(person) && ticked.some(t => t.show === s.show) !== only),
+      ...showAbsencesFor(day).filter(entry => entry.person === person && !shows.some(s => s.show === entry.show))
+    ].map(({ show, title }) => ({ show, title }));
+  return who.map(person => ({ day, person, shows: missed(person) }));
+}
 $('awaySave').onclick = () => {
   const days = selectedDays();
   if (!days.length) {
@@ -1544,17 +1684,7 @@ $('awaySave').onclick = () => {
         'Für diesen Tag sind keine Folgen geladen. Bitte zuerst seine Woche im Zeitplan öffnen.';
       return;
     }
-    const ticked = [...$('awayShows').querySelectorAll('[data-away-show][aria-pressed="true"]')].map(b => ({
-      show: b.dataset.awayShow,
-      title: b.dataset.title
-    }));
-    // "Nur dabei bei": each person misses their other shows that day (as they are in the plan now)
-    const only = awayCal.showsOnly === true;
-    const missed = person =>
-      [
-        ...shows.filter(s => s.who.includes(person) && ticked.some(t => t.show === s.show) !== only),
-        ...showAbsencesFor(days[0]).filter(entry => entry.person === person && !shows.some(s => s.show === entry.show))
-      ].map(({ show, title }) => ({ show, title }));
+    const ticked = tickedAwayShows();
     if (awayCal.showsOnly && !ticked.length) {
       $('awayMsg').textContent = 'Bei welchen Folgen sind sie dabei? Mindestens eine antippen.';
       return;
@@ -1568,7 +1698,7 @@ $('awaySave').onclick = () => {
       {
         days: absentDays,
         rules: absentRules.map(canonRule),
-        shows: who.map(person => ({ day: days[0], person, shows: missed(person) }))
+        shows: showAwayChanges(days[0], who, shows, ticked)
       },
       [],
       label

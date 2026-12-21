@@ -30,10 +30,11 @@ test('U62: the forms name only the shows the absence really cancels (fewer than 
 });
 
 test('U62: in the calendar, people already away that day count too; "ab" only cancels shows from that time on', async () => {
-  const p = await open({ absent: [{ day: '2026-10-29', people: ['MaRyo'] }] });
+  const p = await open({ absent: [{ day: '2026-11-05', people: ['MaRyo'] }] });
   try {
-    // Thursday 29 Oct: MaRyo is already away; Belly too would leave nobody for Gamma (Thu 21:00)
-    await p.click(p.$('awayGrid').querySelector('[data-away-day="2026-10-29"]'));
+    // Thursday 5 Nov (a week not on screen, so the short line instead of C1's evening): MaRyo is already away; Belly too would leave nobody for Gamma (Thu 21:00)
+    await p.click(p.$('awayNext'));
+    await p.click(p.$('awayGrid').querySelector('[data-away-day="2026-11-05"]'));
     for (const b of p.$('awayPeople').querySelectorAll('[aria-pressed="true"]')) b.click();
     await p.click(p.$('awayPeople').querySelector('[data-away="Belly"]'));
     await tick();
