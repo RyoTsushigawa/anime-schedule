@@ -23,7 +23,7 @@ Diese Liste hält die Entscheidungen zum A–H-Backlog vom Dezember fest. Sie er
 
 ## Freigegeben, noch zu vervollständigen
 
-- [ ] **A7** Gemeinsame visuelle Standards für Menüs, Dialoge, Ladezustände und Buttons; bestehende Design-Prinzipien beibehalten. Großteils schon erledigt (#592, #596, #600, #602): nur noch Lücken prüfen, keine neue Runde.
+- [x] **A7** Gemeinsame visuelle Standards für Menüs, Dialoge, Ladezustände und Buttons; bestehende Design-Prinzipien beibehalten. Großteils schon erledigt (#592, #596, #600, #602): nur noch Lücken prüfen, keine neue Runde. Geprüft 21.12.: Ladeplatzhalter, Dialoge und Buttons folgen den Regeln; eigene Dialoge nur bei Advent (verspielt), Wrapped und lokalem Export, bewusst so gelassen.
 - [x] **B1** Mehrere aufeinanderfolgende komplette Slots gemeinsam auswählen und verschieben, relative Abstände erhalten. Ein paralleler Slot zählt als eine Einheit. (gab es schon: „Mehrere Slots“ im Bearbeiten, #640)
 - [x] **B10** Kompakter Änderungsverlauf pro Tag mit Autor und Zeit. Bestehende Historie und #607 (gemergt, Person im Commit) nutzen; keine doppelte Historie. (Tagesmenü „Änderungen an diesem Tag“)
 - [x] **C1** Bestehende Abwesenheitsvorschau ausbauen: konkrete ausfallende Folgen und den resultierenden Abend vor dem Speichern zeigen, inklusive „Zeiten beibehalten“.
@@ -32,10 +32,10 @@ Diese Liste hält die Entscheidungen zum A–H-Backlog vom Dezember fest. Sie er
 - [ ] **E3** Fortsetzungen zuverlässiger erkennen und zeigen, welche vorherigen Staffeln benötigt werden. News aus #615/#616 als Hinweise von offiziellen Bestätigungen trennen.
 - [ ] **E4** Bestehenden Watch-Planer verbessern: aus bestätigten Season-Preview-Votes einen überprüfbaren Guckplan-Vorschlag erzeugen. Votes ändern sich auch später, besonders während des Trailerwatchs. Vor Übernahme Vorschau, keine stillen Überschreibungen; Regeln aus #632–634 beachten.
 - [ ] **E5** Private Awards-Stimmzettel-Vorschau mit noch unvollständigen Kategorien.
-- [ ] **E7** Bestehende Tier-Liste-Vergleichsansicht als Discord-taugliches Bild exportieren (keine zusätzliche Vergleichsansicht ohne Freigabe E6).
-- [ ] **F1** Zeitmaschine im Museum um wählbares historisches Datum erweitern.
-- [ ] **F2** Historisch gemeinsam ausgewählte Anime zweier Mitglieder anzeigen.
-- [ ] **F3** Chronologische Sammlung der historischen Awards-Sieger; vorhandene Ruhmeshalle/Museum nutzen.
+- [x] **E7** Bestehende Tier-Liste-Vergleichsansicht als Discord-taugliches Bild exportieren (keine zusätzliche Vergleichsansicht ohne Freigabe E6). Gab es schon: „Für Discord kopieren“ als Bild; Vergleich bleibt E6.
+- [x] **F1** Zeitmaschine im Museum um wählbares historisches Datum erweitern. (Datumsfeld; alte Pläne mit Start „4.10“ werden jetzt gelesen)
+- [x] **F2** Historisch gemeinsam ausgewählte Anime zweier Mitglieder anzeigen. („gemeinsam mit“ im Museum)
+- [x] **F3** Chronologische Sammlung der historischen Awards-Sieger; vorhandene Ruhmeshalle/Museum nutzen. (Ruhmeshalle chronologisch, Jahres-Awards bei ihrem Jahr)
 - [x] **G2** Identische Berechnung für `/heute`, `/woche`, Wochentagsbefehle und Bot-Status; bestehende gemeinsame Logik nutzen. (#641)
 - [x] **G7** Wiederkehrende Abwesenheiten in Discord anlegen und verwalten. (Bot v8.17)
 - [x] **G8** Editor-only `/verschieben` mit Vorschau und expliziter Bestätigung. (Bot v8.17)

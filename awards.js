@@ -1572,17 +1572,25 @@ let hallTabs = [],
   hallLoaded = false;
 async function drawHall() {
   const body = $('awardsHallBody');
-  const seasons = [];
   let failed = 0;
-  for (const tab of hallTabs) {
-    const season = tabSeason(tab);
-    try {
-      const s = await awardsCall('/awards?season=' + encodeURIComponent(season));
-      if (s.revealed) seasons.push({ season, ballots: s.ballots || [], custom: s.customCategories || [] });
-    } catch {
-      failed++;
-    }
-  }
+  // F3: newest first, a year's awards right after the next year's first season (they are voted in January)
+  const when = tab => (tab.yearTabs ? new Date(+tab.name.slice(-4) + 1, 0, 1).getTime() - 1 : tab.start || 0);
+  const seasons = (
+    await Promise.all(
+      [...hallTabs]
+        .sort((a, b) => when(b) - when(a))
+        .map(async tab => {
+          const season = tabSeason(tab);
+          try {
+            const s = await awardsCall('/awards?season=' + encodeURIComponent(season));
+            return s.revealed ? [{ season, ballots: s.ballots || [], custom: s.customCategories || [] }] : [];
+          } catch {
+            failed++;
+            return [];
+          }
+        })
+    )
+  ).flat();
   body.replaceChildren();
   if (!seasons.length) {
     const p = document.createElement('p');

@@ -62,6 +62,8 @@
 .museum-time h2{margin:6px 0 12px;font-size:var(--fs-xl);letter-spacing:-.02em}
 .museum-time-years{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:12px}
 .museum-time-years .pill[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.museum-time-date{display:inline-flex;align-items:center;gap:var(--sp-2);margin-left:auto;color:var(--muted);font-size:var(--fs-sm)}
+.museum-time-date input{min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--bg);color:var(--text);font:inherit;font-size:var(--fs-md)}
 .museum-time-list{list-style:none;margin:0;padding:0}
 .museum-time-list li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:var(--sp-3);padding:8px 0;border-bottom:1px solid var(--line)}
 .museum-time-list li:last-child{border-bottom:0}

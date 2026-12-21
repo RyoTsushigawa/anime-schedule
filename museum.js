@@ -7,7 +7,7 @@ const sheetId='1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
 const norm=t=>String(t||'').toLocaleLowerCase('de').normalize('NFKD').replace(/[^a-z0-9]+/g,'');
 const validCover=u=>/^https:\/\/s4\.anilist\.co\//.test(u||'')?u:'';
 const stripSeason=s=>String(s||'').replace(/^(?:Guckplan|Aniplan|Wochenplan|Liste)\s+/i,'');
-let archive=[],regulars=[],covers=new Map(),selected=null,allLoaded=false,perspective='';
+let archive=[],regulars=[],covers=new Map(),selected=null,allLoaded=false,perspective='',partner='';
 function museumStatus(text){$('museumStatus').textContent=text;}
 const WEEKDAY={mo:'Mo.',di:'Di.',mi:'Mi.',do:'Do.',fr:'Fr.',sa:'Sa.',so:'So.'};
 // The Museum shows each finished season's plan from the Season Chronicle (chronicle.json): only the group's own
@@ -48,7 +48,8 @@ function exhibit(no,title,number,description,source){
 }
 // Match exact recorded labels only; never expand shared columns into individual attendance.
 function perspectiveShows(tab,person){
- return (tab.shows||[]).filter(show=>!person||show.people.includes(person));
+ // F2: with a second person, only what both had in the plan
+ return (tab.shows||[]).filter(show=>!person||show.people.includes(person)&&(!partner||show.people.includes(partner)));
 }
 function perspectiveLabels(tabs){
  return [...new Set(tabs.flatMap(tab=>tab.shows.flatMap(show=>show.people)))].filter(name=>typeof name==='string'&&name.trim()&&!/[:：]/.test(name)).sort((a,b)=>a.localeCompare(b,'de'));
@@ -58,6 +59,7 @@ function setupPerspective(){
  const offered=new Set(regulars);
  for(const name of perspectiveLabels(archive).filter(name=>offered.has(name))){const option=document.createElement('option');option.value=name;option.textContent=name;select.append(option);}
  select.disabled=false;
+ $('museumWith').replaceChildren(new Option('niemand',''),...[...select.options].slice(1).map(o=>new Option(o.value,o.value)));
 }
 function getShows(tab,person=perspective){
  const unique=new Set();
@@ -73,6 +75,13 @@ function museumStats(){
   const plans=archive.filter(tab=>getShows(tab).length).sort((a,b)=>a.start-b.start);
   if(!plans.length)return;
   const first=plans[0];
+  if(partner){
+   const total=new Set(plans.flatMap(tab=>getShows(tab).map(x=>norm(x.title)))).size;
+   exhibit(1,'Gemeinsam ausgewählt',total+' Anime',perspective+' und '+partner+' hatten diese Anime beide im Plan, in '+plans.length+' Seasons. Geplant, kein Beleg fürs Gesehene.',plans.at(-1));
+   const fullest=[...plans].sort((a,b)=>getShows(b).length-getShows(a).length)[0];
+   exhibit(2,'Die gemeinsamste Season',stripSeason(fullest.title),getShows(fullest).length+' Anime hatten beide im Plan.',fullest);
+   return;
+  }
   exhibit(1,'Die früheste erhaltene Auswahl',stripSeason(first.title),getShows(first).length+' Anime mit dem Eintrag '+perspective+' in diesem lesbaren Plan. Keine Aussage über frühere oder tatsächlich gesehene Anime.',first);
   const fullest=[...plans].sort((a,b)=>getShows(b).length-getShows(a).length)[0];
   exhibit(2,'Ein besonders volles Programm',stripSeason(fullest.title),getShows(fullest).length+' unterschiedliche Anime mit diesem Eintrag im Originalplan.',fullest);
@@ -111,7 +120,7 @@ function renderSeasons(){
   // W35: a soft tint per season of the year (Frühling, Sommer, Herbst, Winter)
   button.dataset.season=((stripSeason(tab.title).match(/Frühling|Sommer|Herbst|Winter/)||[''])[0]).toLowerCase();
   const title=document.createElement('strong');title.textContent=stripSeason(tab.title);
-  const meta=document.createElement('span');meta.textContent=shows.length+' Anime · '+(perspective?'Auswahl im Plan':new Set(tab.shows.flatMap(s=>s.people)).size+' Einträge');
+  const meta=document.createElement('span');meta.textContent=shows.length+' Anime · '+(perspective?(partner?'gemeinsam im Plan':'Auswahl im Plan'):new Set(tab.shows.flatMap(s=>s.people)).size+' Einträge');
   button.append(title,meta);
   button.onclick=()=>{selected=tab.gid;renderSeasons();renderDetails(tab);$('museumDetails').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'nearest'});};
   $('museumSeasons').append(button);
@@ -121,29 +130,55 @@ function renderSeasons(){
 // Zeitmaschine: the same weekday in this calendar week 1, 2, 3 … years ago (52 weeks back each, so the weekday stays),
 // from that season's plan. Planned, not proof of a watched episode; shows that only started later that season are left out.
 const DAY_KEYS=['so','mo','di','mi','do','fr','sa'];
-let timeYears=1;
-function timeMachineDay(yearsBack,now=new Date()){
- const date=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()-364*yearsBack));
+let timeYears=1,timeDate='';
+// a show's first episode as YYYY-MM-DD: newer plans write it so, older ones "4.10" (day.month, in the season's year
+// or, for a month before the season, the next one); anything else ("TBA", "Juli") counts as from the season's start
+function startIso(start,tab){
+ if(/^\d{4}-\d{2}-\d{2}$/.test(start))return start;
+ const m=/^(\d{1,2})\.(\d{1,2})\.?$/.exec(start||'');if(!m)return '';
+ const begin=new Date(tab.start),year=begin.getUTCFullYear()+(+m[2]<begin.getUTCMonth()+1-2?1:0);
+ return year+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+}
+// F1: any day from the archive (timeDate, YYYY-MM-DD) instead of "this day n years ago"
+function timeMachineAt(date){
  const iso=date.toISOString().slice(0,10);
  const tab=[...archive].reverse().find(t=>t.start<=date.getTime());
  if(!tab||date.getTime()-tab.start>92*864e5)return null;
  const key=DAY_KEYS[date.getUTCDay()],seen=new Set(),named=tab.shows.some(x=>x.people.length);
- const shows=getShows(tab).filter(x=>x.weekday===key&&(!named||x.people.length)&&!(x.start&&x.start>iso)&&!seen.has(norm(x.title))&&seen.add(norm(x.title)))
+ const shows=getShows(tab).filter(x=>x.weekday===key&&(!named||x.people.length)&&!(startIso(x.start,tab)>iso)&&!seen.has(norm(x.title))&&seen.add(norm(x.title)))
   .sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
  return shows.length?{date,tab,shows}:null;
+}
+function timeMachineDay(yearsBack,now=new Date()){
+ return timeMachineAt(new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()-364*yearsBack)));
 }
 function renderTimeMachine(){
  const box=$('museumTime');box.replaceChildren();
  const years=[1,2,3,4,5,6].filter(n=>timeMachineDay(n));
- box.hidden=!years.length;if(!years.length)return;
- if(!years.includes(timeYears))timeYears=years[0];
- const day=timeMachineDay(timeYears);
+ box.hidden=!years.length&&!timeDate;if(box.hidden)return;
+ if(!timeDate&&!years.includes(timeYears))timeYears=years[0];
+ const day=timeDate?timeMachineAt(new Date(timeDate+'T00:00:00Z')):timeMachineDay(timeYears);
  const eyebrow=document.createElement('span');eyebrow.className='club-eyebrow';eyebrow.textContent='ZEITMASCHINE';
- const h=document.createElement('h2');h.textContent='Ein '+day.date.toLocaleDateString('de-DE',{weekday:'long',timeZone:'UTC'})+' im '+day.date.toLocaleDateString('de-DE',{month:'long',timeZone:'UTC'});
+ const h=document.createElement('h2');
+ const shown=day?.date||new Date(timeDate+'T00:00:00Z');
+ h.textContent='Ein '+shown.toLocaleDateString('de-DE',{weekday:'long',timeZone:'UTC'})+' im '+shown.toLocaleDateString('de-DE',{month:'long',...(timeDate&&{year:'numeric'}),timeZone:'UTC'});
  const picks=document.createElement('div');picks.className='museum-time-years';picks.setAttribute('role','group');picks.setAttribute('aria-label','Jahre zurück');
  for(const n of years){
   const b=document.createElement('button');b.type='button';b.className='pill';b.textContent=String(timeMachineDay(n).date.getUTCFullYear());
-  b.setAttribute('aria-pressed',String(n===timeYears));b.onclick=()=>{timeYears=n;renderTimeMachine();};picks.append(b);
+  b.setAttribute('aria-pressed',String(!timeDate&&n===timeYears));b.onclick=()=>{timeYears=n;timeDate='';renderTimeMachine();};picks.append(b);
+ }
+ const pick=document.createElement('label');pick.className='museum-time-date';pick.textContent='Datum ';
+ const input=document.createElement('input');input.type='date';input.value=timeDate;
+ const oldest=Math.min(...archive.map(t=>t.start));
+ if(Number.isFinite(oldest))input.min=new Date(oldest).toISOString().slice(0,10);
+ input.max=new Date(Date.now()-864e5).toISOString().slice(0,10);
+ input.onchange=()=>{timeDate=input.validity.valid?input.value:'';renderTimeMachine();$('museumTime').querySelector('input[type=date]')?.focus();};
+ pick.append(input);picks.append(pick);
+ box.append(eyebrow,h,picks);
+ if(!day){
+  const none=document.createElement('p');none.className='club-foot';
+  none.textContent='An diesem Tag stand nichts im archivierten Guckplan.';
+  box.append(none);return;
  }
  const list=document.createElement('ol');list.className='museum-time-list';
  for(const show of day.shows){
@@ -156,7 +191,7 @@ function renderTimeMachine(){
  }
  const foot=document.createElement('p');foot.className='club-foot';
  foot.append(day.date.toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+' laut '+stripSeason(day.tab.title)+'. Geplant, kein Beleg fürs Gesehene. ',link(day.tab.legacy?'Historischer Plan ↗':'Original-Guckplan ↗',linkTo(day.tab)));
- box.append(eyebrow,h,picks,list,foot);
+ box.append(list,foot);
 }
 // "Wie sich der Plan entwickelt hat": the season's changes from its archive file (chronicle/<season>.json, built
 // nightly from the sheet backup's history). Only seasons whose running time was recorded have any.
@@ -281,10 +316,15 @@ $('museumRandom').onclick=()=>{
  const buttons=[...$('museumSeasons').querySelectorAll('.museum-season[aria-pressed="false"]')];
  buttons[Math.floor(Math.random()*buttons.length)]?.click();
 };
-$('museumPerson').onchange=()=>{
+$('museumPerson').onchange=$('museumWith').onchange=()=>{
  perspective=$('museumPerson').value;
+ const withSelect=$('museumWith');
+ withSelect.disabled=!perspective;
+ for(const o of withSelect.options)o.hidden=!!o.value&&o.value===perspective;
+ if(!perspective||withSelect.value===perspective)withSelect.value='';
+ partner=withSelect.value;
  selected=null;$('museumDetails').hidden=true;$('museumDetails').replaceChildren();
- $('museumPerspectiveNote').textContent=perspective?'Mein Museum · exakter historischer Planeintrag. Gemeinsame Namen bleiben gemeinsame Einträge.':'Die Original-Guckpläne bleiben unverändert.';
+ $('museumPerspectiveNote').textContent=partner?'Was '+perspective+' und '+partner+' beide im Plan hatten · exakter historischer Planeintrag.':perspective?'Mein Museum · exakter historischer Planeintrag. Gemeinsame Namen bleiben gemeinsame Einträge.':'Die Original-Guckpläne bleiben unverändert.';
  renderTimeMachine();museumStats();renderSeasons();
 };
 Promise.all([loadArchive(),loadCovers()]).catch(e=>museumStatus('Museum nicht vollständig verfügbar: '+e.message));

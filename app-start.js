@@ -149,8 +149,8 @@ $('updateReload').onclick = () => {
 };
 // When the newest feature went live: set it with each new feature (the Patch-Notes show the time since)
 const LAST_FEATURE = {
-  at: '2026-12-21T20:00:00Z',
-  name: 'Abwesend-Vorschau & Änderungen an diesem Tag'
+  at: '2026-12-21T12:00:00Z',
+  name: 'Abwesend-Vorschau, Änderungen am Tag & Museums-Zeitmaschine mit Datum'
 };
 const PATCH_NOTES = [
   {
