@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-20T17:25:43.905Z",
+ "updated": "2026-12-21T09:35:43.046Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -56,101 +56,6 @@
    "tag": "So.",
    "time": "18:45",
    "week": ""
-  },
-  {
-   "show": "sekaisaikyounomajohajimemashita",
-   "title": "The World's Strongest Witch",
-   "tag": "",
-   "time": "",
-   "week": "2026-12-07",
-   "skip": true,
-   "keepTime": true
-  },
-  {
-   "show": "extra:211778",
-   "title": "The World's Strongest Witch",
-   "extra": true,
-   "media": {
-    "id": 211778,
-    "title": {
-     "romaji": "Sekai Saikyou no Majo, Hajimemashita",
-     "english": "The World's Strongest Witch"
-    },
-    "coverImage": {
-     "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx211778-0MXK5HqVFBYH.jpg"
-    },
-    "siteUrl": "https://anilist.co/anime/211778",
-    "episodes": null,
-    "duration": 24,
-    "externalLinks": [
-     {
-      "site": "Official Site",
-      "url": "https://sekamajo-anime.com/"
-     },
-     {
-      "site": "Twitter",
-      "url": "https://x.com/sekamajo_anime"
-     },
-     {
-      "site": "Crunchyroll",
-      "url": "https://www.crunchyroll.com/series/GT00384009/the-worlds-strongest-witch"
-     },
-     {
-      "site": "Bilibili TV",
-      "url": "https://www.bilibili.tv/en/media/2432827"
-     },
-     {
-      "site": "YouTube",
-      "url": "https://www.youtube.com/playlist?list=PLLJ_VmZxSJuY"
-     }
-    ]
-   },
-   "first": 10,
-   "last": 10,
-   "out": 10,
-   "day": "2026-12-10",
-   "time": "21:00",
-   "week": "2026-12-07"
-  },
-  {
-   "show": "magicknightrayearth2026",
-   "title": "Magic Knight Rayearth (2026)",
-   "tag": "Mi.",
-   "time": "21:30",
-   "week": "2026-12-07"
-  },
-  {
-   "show": "sorawaakaikawanohotori",
-   "title": "Sora wa Akai Kawa no Hotori",
-   "tag": "Mi.",
-   "time": "22:00",
-   "week": "2026-12-07"
-  },
-  {
-   "show": "@pauses",
-   "week": "2026-12-07",
-   "day": "2026-12-11"
-  },
-  {
-   "show": "kusuriyanohitorigotoseason3",
-   "title": "Kusuriya no Hitorigoto 3rd Season",
-   "tag": "Fr.",
-   "time": "19:30",
-   "week": "2026-12-07"
-  },
-  {
-   "show": "sasakitopiichanseason2",
-   "title": "Sasaki to Pii-chan Season 2",
-   "tag": "Fr.",
-   "time": "20:00",
-   "week": "2026-12-07"
-  },
-  {
-   "show": "tsuihousaretatenseijuukishiwagamechishikidemusousuru",
-   "title": "Tsuihou sareta Tensei Juukishi wa Game Chishiki de Musou suru",
-   "tag": "Fr.",
-   "time": "20:30",
-   "week": "2026-12-07"
   },
   {
    "show": "hotarunoyomeiri",
@@ -251,36 +156,17 @@
    "tag": "Sa.",
    "time": "22:00",
    "week": "2026-12-14"
+  },
+  {
+   "show": "hyoukennomajutsushigasekaiwosuberuii",
+   "title": "The Iceblade Sorcerer Shall Rule the World II",
+   "tag": "Sa.",
+   "time": "22:00",
+   "week": "2026-12-21",
+   "double": true
   }
  ],
  "absent": [
-  {
-   "day": "2026-12-19",
-   "maybe": true,
-   "reason": "Weihnachtsfeier",
-   "people": [
-    "Rei"
-   ]
-  },
-  {
-   "day": "2026-12-19",
-   "maybe": true,
-   "people": [
-    "Marius"
-   ]
-  },
-  {
-   "day": "2026-12-19",
-   "people": [
-    "Belly"
-   ]
-  },
-  {
-   "day": "2026-12-19",
-   "people": [
-    "Blue"
-   ]
-  },
   {
    "day": "2026-12-20",
    "people": [
