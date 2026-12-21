@@ -4,6 +4,12 @@ let message = today.message;
   const extras = [];
   // Trailer watch: only on its day (the user asked for this line)
   try { extras.push(trailerWatchLine(JSON.parse(readFileSync('trailer-watch.json', 'utf8')), Date.now(), SITE)); } catch (e) { console.log('Trailer watch line skipped: ' + e.message); }
+  // Anlegion: the morning after a new episode on YouTube (the user asked for this line, 21 Dec)
+  try {
+    const res = await fetch(ANLEGION_FEED, { signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error('YouTube answered ' + res.status);
+    extras.push(anlegionLines(await res.text()));
+  } catch (e) { console.log('Anlegion line skipped: ' + e.message); }
   const extra = extras.filter(Boolean).join('\n');
   // Discord takes 2000 characters; the schedule always comes first
   if (extra && message.length + extra.length < 1900) message += '\n\n' + extra;
