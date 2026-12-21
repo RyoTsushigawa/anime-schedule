@@ -143,12 +143,30 @@ function indexEntry(show){
  const key=seasonKey(current).replace(/^herbst-/,'fall-').replace(/^frühling-/,'spring-').replace(/^sommer-/,'summer-');
  const normTitle=title=>clean(title).toLocaleLowerCase().normalize('NFKC');
  const title=normTitle(show.title),english=normTitle(show.english);
- return (animeIndex.seasons?.[key]||[]).find(e=>normTitle(e.romaji)===title || (english && normTitle(e.english)===english));
+ const entries=[...(animeIndex.seasons?.[key]||[]),...(animeIndex.extras?.[key]||[])];
+ const exact=entries.find(e=>normTitle(e.romaji)===title || (english && normTitle(e.english)===english));
+ if(exact)return exact;
+ // The Sheet often spells it a little differently from LiveChart ("Veil Lift"/"VeilLift", "Dankatsu"/"Dan-katsu",
+ // "(Sequel)"/"Season2"): same letters, else one title starting with the other (8+ letters) when only one entry does
+ const mine=[show.title,show.english].map(listTitle).filter(Boolean);
+ const theirs=e=>[e.romaji,e.english].map(listTitle).filter(Boolean);
+ const same=entries.find(e=>theirs(e).some(t=>mine.includes(t)));
+ if(same)return same;
+ // a Part or Season the Sheet names must be in LiveChart's title too: never Part 2 to Part 1's page
+ const named=m=>m.match(/(?:part|season)\d+$/)?.[0]||'';
+ const starts=entries.filter(e=>theirs(e).some(t=>mine.some(m=>Math.min(m.length,t.length)>=8&&(m.startsWith(t)||t.startsWith(m))&&t.includes(named(m)))));
+ return starts.length===1?starts[0]:undefined;
 }
+// a title without case, marks, spacing and the Sheet's "(Sequel)"/"(TV)"; "2nd Season" = "Season 2"
+function listTitle(title){
+ return withoutBracketSuffix(title).normalize('NFKD').toLowerCase().replace(/\b(\d+)(?:st|nd|rd|th) season\b/g,'season $1').replace(/\b(\d+)(?:st|nd|rd|th) cour\b|\bcour (\d+)\b/g,(_,a,b)=>'part '+(a||b)).replace(/[^a-z0-9]/g,'');
+}
+function withoutBracketSuffix(title){return clean(title).replace(/\s*\((?:sequel|tv|ona|ova|movie|\d{4})\)\s*$/i,'');}
 function malLink(show){
  const direct=indexEntry(show)?.mal;
  if(typeof direct==='string' && /^https:\/\/myanimelist\.net\/anime\/\d+(?:\/[^?#]*)?$/.test(direct))return {url:direct,label:'MyAnimeList'};
- return {url:'https://myanimelist.net/anime.php?q='+encodeURIComponent(show.english||show.title)+'&cat=anime',label:'Auf MyAnimeList suchen'};
+ // MAL's search knows the romaji title best; "(Sequel)" would make it find nothing
+ return {url:'https://myanimelist.net/anime.php?q='+encodeURIComponent(withoutBracketSuffix(show.title||show.english))+'&cat=anime',label:'Auf MyAnimeList suchen'};
 }
 function carryoverStatus(show){
  // false: checked against the previous season's list and new; null: not checked
