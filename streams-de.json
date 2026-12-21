@@ -696,7 +696,7 @@
      "day": 30
     },
     "episodes": 13,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "159042": {
@@ -706,8 +706,8 @@
    ],
    "url": "https://www.livechart.me/anime/11748",
    "next": {
-    "episode": 10,
-    "at": 1798045200
+    "episode": 12,
+    "at": 1798038000
    },
    "airings": [
     {
@@ -723,12 +723,12 @@
      "at": 1796830200
     },
     {
-     "episode": 12,
-     "at": 1797435000
-    },
-    {
      "episode": 9,
      "at": 1797440400
+    },
+    {
+     "episode": 12,
+     "at": 1798038000
     },
     {
      "episode": 10,
@@ -749,7 +749,7 @@
      "day": 16
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "160803": {
@@ -806,7 +806,39 @@
      "day": null
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "169579": {
+   "titles": [
+    "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru Season2",
+    "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat Season2"
+   ],
+   "url": "https://www.livechart.me/anime/12346",
+   "next": {
+    "episode": 1,
+    "at": 1799847000
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799847000
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 13
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "169581": {
@@ -859,7 +891,7 @@
      "day": 20
     },
     "episodes": 13,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "172192": {
@@ -916,7 +948,7 @@
      "day": 24
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "176314": {
@@ -978,7 +1010,39 @@
      "day": 23
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "177704": {
+   "titles": [
+    "MASHLE Sanma Taisou Shinkakusha Saishu Shiken-hen",
+    "MASHLE: MAGIC AND MUSCLES The Tri-Magicathlon Divine Visionary Final Exam Arc"
+   ],
+   "url": "https://www.livechart.me/anime/12680",
+   "next": {
+    "episode": 1,
+    "at": 1799506800
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799506800
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 10
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "178083": {
@@ -1035,7 +1099,7 @@
      "day": 26
     },
     "episodes": 13,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "178868": {
@@ -1097,7 +1161,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "179876": {
@@ -1154,7 +1218,7 @@
      "day": null
     },
     "episodes": 11,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "180136": {
@@ -1211,7 +1275,7 @@
      "day": 25
     },
     "episodes": 26,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "180894": {
@@ -1264,7 +1328,135 @@
      "day": 19
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "181951": {
+   "titles": [
+    "Ookami to Koushinryou MERCHANT MEETS THE WISE WOLF 2nd Season",
+    "Spice and Wolf: MERCHANT MEETS THE WISE WOLF Season 2"
+   ],
+   "url": "https://www.livechart.me/anime/12848",
+   "next": {
+    "episode": 1,
+    "at": 1799852400
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799852400
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 14
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "183960": {
+   "titles": [
+    "Isekai Munchkin: HP1 no Mama de Saikyou Saisoku Dungeon Kouryaku",
+    "Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP!"
+   ],
+   "url": "https://www.livechart.me/anime/12907",
+   "next": {
+    "episode": 1,
+    "at": 1799335800
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799335800
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 8
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "185697": {
+   "titles": [
+    "ARCANADEA",
+    "ARCANADEA"
+   ],
+   "url": "https://www.livechart.me/anime/12982",
+   "next": {
+    "episode": 1,
+    "at": 1799512200
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799512200
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 10
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "185699": {
+   "titles": [
+    "Ramen Akaneko Season 2",
+    "Ramen Akaneko Season 2"
+   ],
+   "url": "https://www.livechart.me/anime/12986",
+   "next": {
+    "episode": 1,
+    "at": 1799569800
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799569800
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 10
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "185756": {
@@ -1313,7 +1505,7 @@
      "day": 13
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "186541": {
@@ -1370,7 +1562,39 @@
      "day": 27
     },
     "episodes": 13,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "186741": {
+   "titles": [
+    "Himekishi-sama no Himo",
+    "The Kept Man of the Princess Knight"
+   ],
+   "url": "https://www.livechart.me/anime/13042",
+   "next": {
+    "episode": 1,
+    "at": 1798986600
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1798986600
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 3
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "186742": {
@@ -1423,7 +1647,72 @@
      "day": 25
     },
     "episodes": 11,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "186822": {
+   "titles": [
+    "Kininatteru Hito ga Otoko ja Nakatta",
+    "The Guy She Was Interested In Wasn't a Guy At All"
+   ],
+   "url": "https://www.livechart.me/anime/13047",
+   "next": {
+    "episode": 1,
+    "at": 1799416800
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799416800
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 8
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "episodes": 12,
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "187303": {
+   "titles": [
+    "Giant Ojou-sama",
+    "GIANT OJOSAMA"
+   ],
+   "url": "https://www.livechart.me/anime/13066",
+   "next": {
+    "episode": 1,
+    "at": 1799685000
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799685000
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 12
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "187316": {
@@ -1485,7 +1774,7 @@
      "day": null
     },
     "episodes": 23,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "187402": {
@@ -1495,8 +1784,8 @@
    ],
    "url": "https://www.livechart.me/anime/13073",
    "next": {
-    "episode": 6,
-    "at": 1798293600
+    "episode": 13,
+    "at": 1798290000
    },
    "airings": [
     {
@@ -1520,12 +1809,12 @@
      "at": 1797080400
     },
     {
-     "episode": 13,
-     "at": 1797685200
-    },
-    {
      "episode": 5,
      "at": 1797688800
+    },
+    {
+     "episode": 13,
+     "at": 1798290000
     },
     {
      "episode": 6,
@@ -1546,7 +1835,7 @@
      "day": 19
     },
     "episodes": 13,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "187990": {
@@ -1598,7 +1887,103 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "188546": {
+   "titles": [
+    "Ore to Yu nii!",
+    "Ore to Yu nii!"
+   ],
+   "url": "https://www.livechart.me/anime/13107",
+   "next": {
+    "episode": 1,
+    "at": 1799586000
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799586000
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 10
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "188892": {
+   "titles": [
+    "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
+    "Medaka Kuroiwa is Impervious to My Charms Season 2"
+   ],
+   "url": "https://www.livechart.me/anime/13113",
+   "next": {
+    "episode": 1,
+    "at": 1799161200
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799161200
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 6
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "189121": {
+   "titles": [
+    "BanG Dream! MyGO!!!!! // Ave Mujica",
+    "BanG Dream! MyGO!!!!! // Ave Mujica"
+   ],
+   "url": "https://www.livechart.me/anime/13117",
+   "next": {
+    "episode": 1,
+    "at": 1799421300
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799421300
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 9
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "189123": {
@@ -1655,7 +2040,39 @@
      "day": 27
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "189323": {
+   "titles": [
+    "Shangri-La Frontier 3rd Season",
+    "Shangri-La Frontier Season 3"
+   ],
+   "url": "https://www.livechart.me/anime/13126",
+   "next": {
+    "episode": 1,
+    "at": 1799568000
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799568000
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 10
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "191656": {
@@ -1708,7 +2125,7 @@
      "day": 27
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "191788": {
@@ -1761,7 +2178,72 @@
      "day": 20
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "194030": {
+   "titles": [
+    "Gacha wo Mawashite Nakama wo Fuyasu: Saikyou no Bishoujo Gundan wo Tsukuriagero",
+    "Gacha Girls Corps"
+   ],
+   "url": "https://www.livechart.me/anime/13175",
+   "next": {
+    "episode": 1,
+    "at": 1799324700
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799324700
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 7
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "195448": {
+   "titles": [
+    "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
+    "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre"
+   ],
+   "url": "https://www.livechart.me/anime/13221",
+   "next": {
+    "episode": 1,
+    "at": 1798718400
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1798718400
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2026,
+     "month": 12,
+     "day": 31
+    },
+    "endDate": {
+     "year": 2026,
+     "month": 12,
+     "day": 31
+    },
+    "episodes": 1,
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "195516": {
@@ -1814,7 +2296,7 @@
      "day": 18
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "195571": {
@@ -1870,7 +2352,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "195604": {
@@ -1881,7 +2363,7 @@
    "url": "https://www.livechart.me/anime/13232",
    "next": {
     "episode": 13,
-    "at": 1798297200
+    "at": 1798298400
    },
    "airings": [
     {
@@ -1910,7 +2392,7 @@
     },
     {
      "episode": 13,
-     "at": 1798297200
+     "at": 1798298400
     }
    ],
    "news": [],
@@ -1927,7 +2409,141 @@
      "day": 26
     },
     "episodes": 13,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "196333": {
+   "titles": [
+    "Hirayasumi",
+    "Hirayasumi"
+   ],
+   "url": "https://www.livechart.me/anime/13252",
+   "next": {
+    "episode": 1,
+    "at": 1799505900
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799505900
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 9
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "197095": {
+   "titles": [
+    "Kaketa Tsuki no Mercedes",
+    "Mercedes and the Waning Moon"
+   ],
+   "url": "https://www.livechart.me/anime/13268",
+   "next": {
+    "episode": 1,
+    "at": 1799566200
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799566200
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 10
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "197619": {
+   "titles": [
+    "Kekkaishi no Ichirinka",
+    "Bride of the Barrier Master"
+   ],
+   "url": "https://www.livechart.me/anime/13285",
+   "next": {
+    "episode": 1,
+    "at": 1799244000
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799244000
+    }
+   ],
+   "news": [],
+   "long": [
+    {
+     "episode": 1
+    }
+   ],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 6
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "197620": {
+   "titles": [
+    "Sekiro: No Defeat (TV)",
+    "Sekiro: No Defeat (TV)"
+   ],
+   "url": "https://www.livechart.me/anime/13819",
+   "next": {
+    "episode": 1,
+    "at": 1799251200
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799251200
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": null
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "episodes": 8,
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "198727": {
@@ -1984,7 +2600,40 @@
      "day": 22
     },
     "episodes": 11,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "198728": {
+   "titles": [
+    "Kaze wo Tsugu Mono",
+    "Inherit the Winds"
+   ],
+   "url": "https://www.livechart.me/anime/13318",
+   "next": {
+    "episode": 1,
+    "at": 1799591400
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799591400
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 10
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "episodes": 13,
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "199007": {
@@ -2041,7 +2690,39 @@
      "day": 26
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "199337": {
+   "titles": [
+    "Shin Samurai-den YAIBA 2nd Season",
+    "YAIBA: Samurai Legend Season 2"
+   ],
+   "url": "https://www.livechart.me/anime/13340",
+   "next": {
+    "episode": 1,
+    "at": 1799483400
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799483400
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 9
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "199426": {
@@ -2052,7 +2733,7 @@
    "url": "https://www.livechart.me/anime/13344",
    "next": {
     "episode": 13,
-    "at": 1798384500
+    "at": 1798388100
    },
    "airings": [
     {
@@ -2081,7 +2762,7 @@
     },
     {
      "episode": 13,
-     "at": 1798384500
+     "at": 1798388100
     }
    ],
    "news": [],
@@ -2098,7 +2779,39 @@
      "day": null
     },
     "episodes": 13,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
+   }
+  },
+  "199590": {
+   "titles": [
+    "Matsurika Kanriden",
+    "Tales of Matsurika: The Girl Who Never Forgets"
+   ],
+   "url": "https://www.livechart.me/anime/13348",
+   "next": {
+    "episode": 1,
+    "at": 1799155800
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799155800
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 5
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "199594": {
@@ -2155,7 +2868,7 @@
      "day": 25
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "200294": {
@@ -2212,7 +2925,7 @@
      "day": 22
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.521Z"
    }
   },
   "200455": {
@@ -2253,19 +2966,19 @@
    ],
    "news": [],
    "airingStatus": {
-    "status": "RELEASING",
+    "status": "FINISHED",
     "startDate": {
      "year": 2026,
      "month": 10,
      "day": 4
     },
     "endDate": {
-     "year": null,
-     "month": null,
-     "day": null
+     "year": 2026,
+     "month": 12,
+     "day": 20
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "202079": {
@@ -2306,19 +3019,19 @@
    ],
    "news": [],
    "airingStatus": {
-    "status": "RELEASING",
+    "status": "FINISHED",
     "startDate": {
      "year": 2026,
      "month": 10,
      "day": 4
     },
     "endDate": {
-     "year": null,
-     "month": null,
-     "day": null
+     "year": 2026,
+     "month": 12,
+     "day": 20
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "202250": {
@@ -2368,7 +3081,135 @@
      "day": 20
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "202503": {
+   "titles": [
+    "Majutsu wo Kiwamete Tabi ni Deta Tensei Elf, Moteamashita Jumyou de Ikeru Densetsu to Naru",
+    "The Reincarnated Elf Left on a Journey to Master His Magic and With His Extra Lifespan Became a Living Legend"
+   ],
+   "url": "https://www.livechart.me/anime/13396",
+   "next": {
+    "episode": 1,
+    "at": 1798642800
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1798642800
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2026,
+     "month": 12,
+     "day": 31
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "202564": {
+   "titles": [
+    "Kakunaru Ue wa",
+    "Now That We Draw"
+   ],
+   "url": "https://www.livechart.me/anime/13399",
+   "next": {
+    "episode": 1,
+    "at": 1799422200
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799422200
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 9
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "203116": {
+   "titles": [
+    "CHARISMA",
+    "CHARISMA"
+   ],
+   "url": "https://www.livechart.me/anime/13409",
+   "next": {
+    "episode": 1,
+    "at": 1799333760
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799333760
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 7
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "203141": {
+   "titles": [
+    "Everyday Host (Sequel)",
+    "Everyday HOST CLUB (Sequel)"
+   ],
+   "url": "https://www.livechart.me/anime/13410",
+   "next": {
+    "episode": 1,
+    "at": 1799853960
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799853960
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 14
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "203473": {
@@ -2425,7 +3266,7 @@
      "day": null
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "203490": {
@@ -2475,7 +3316,7 @@
      "day": 19
     },
     "episodes": 24,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "204011": {
@@ -2523,7 +3364,39 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "204363": {
+   "titles": [
+    "SAKAMOTO DAYS Season 2",
+    "SAKAMOTO DAYS Season 2"
+   ],
+   "url": "https://www.livechart.me/anime/13441",
+   "next": {
+    "episode": 1,
+    "at": 1800284400
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1800284400
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 19
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "204389": {
@@ -2572,7 +3445,39 @@
      "day": 12
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "204579": {
+   "titles": [
+    "Jirai nan desu ka? Chihara-san",
+    "Are You a Landmine, Chihara-san?"
+   ],
+   "url": "https://www.livechart.me/anime/13451",
+   "next": {
+    "episode": 1,
+    "at": 1799335560
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799335560
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 8
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "204650": {
@@ -2630,7 +3535,95 @@
      "day": 18
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "204747": {
+   "titles": [
+    "One-Punch Man Season 3 Cour 2",
+    "One-Punch Man Season 3 Part 2"
+   ],
+   "url": "https://www.livechart.me/anime/13463",
+   "next": {
+    "episode": 1,
+    "at": 1799503200
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799503200
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 9
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "205130": {
+   "titles": [
+    "Historie",
+    "Historié"
+   ],
+   "url": "https://www.livechart.me/anime/13466",
+   "next": null,
+   "airings": [],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 9
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "205430": {
+   "titles": [
+    "Boukensha License wo Hakudatsu sareta Ossan dakedo, Manamusume ga Dekita node Nonbiri Jinsei wo Ouka suru",
+    "I Lost My Adventurer's License, but It's Fine Because I Have an Adorable Daughter Now"
+   ],
+   "url": "https://www.livechart.me/anime/13470",
+   "next": {
+    "episode": 1,
+    "at": 1799334000
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799334000
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 8
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "205896": {
@@ -2686,7 +3679,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "205909": {
@@ -2743,7 +3736,7 @@
      "day": 25
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "206401": {
@@ -2793,7 +3786,39 @@
      "day": 17
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "206798": {
+   "titles": [
+    "Doukyo Shiteiru Kensei no Onna Shishou ga Kawaisugite Mainichi Shiawase desu",
+    "My Sword Saint Master Is Too Cute to Live With!"
+   ],
+   "url": "https://www.livechart.me/anime/13488",
+   "next": {
+    "episode": 1,
+    "at": 1798992300
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1798992300
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 4
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "206814": {
@@ -2837,7 +3862,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "206949": {
@@ -2894,7 +3919,7 @@
      "day": null
     },
     "episodes": 25,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "207191": {
@@ -2951,7 +3976,72 @@
      "day": 21
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "207251": {
+   "titles": [
+    "Mairimashita! Iruma-kun: If Episode of Mafia",
+    "Welcome to Demon School! Iruma-kun: IruMafia Edition"
+   ],
+   "url": "https://www.livechart.me/anime/13512",
+   "next": {
+    "episode": 1,
+    "at": 1799071200
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799071200
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 4
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "episodes": 12,
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "207328": {
+   "titles": [
+    "Yuukyuu no Gusha Asley no, Kenja no Susume",
+    "The Eternal Fool's Words of Wisdom: A Pawsitively Fantastic Adventure"
+   ],
+   "url": "https://www.livechart.me/anime/13513",
+   "next": {
+    "episode": 1,
+    "at": 1798981200
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1798981200
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 9
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "207329": {
@@ -3008,7 +4098,39 @@
      "day": 23
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "207782": {
+   "titles": [
+    "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
+    "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me"
+   ],
+   "url": "https://www.livechart.me/anime/13522",
+   "next": {
+    "episode": 1,
+    "at": 1798810200
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1798810200
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 1
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "207809": {
@@ -3058,7 +4180,7 @@
      "day": 16
     },
     "episodes": 24,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "208025": {
@@ -3068,14 +4190,10 @@
    ],
    "url": "https://www.livechart.me/anime/13526",
    "next": {
-    "episode": 12,
-    "at": 1797783600
+    "episode": 1,
+    "at": 1798650000
    },
    "airings": [
-    {
-     "episode": 6,
-     "at": 1794154800
-    },
     {
      "episode": 7,
      "at": 1794759600
@@ -3099,11 +4217,15 @@
     {
      "episode": 12,
      "at": 1797783600
+    },
+    {
+     "episode": 1,
+     "at": 1798650000
     }
    ],
    "news": [],
    "airingStatus": {
-    "status": "RELEASING",
+    "status": "FINISHED",
     "startDate": {
      "year": 2026,
      "month": 10,
@@ -3115,7 +4237,39 @@
      "day": 21
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "208766": {
+   "titles": [
+    "BLESS",
+    "BLESS"
+   ],
+   "url": "https://www.livechart.me/anime/13541",
+   "next": {
+    "episode": 1,
+    "at": 1799418600
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799418600
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 8
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "209032": {
@@ -3177,7 +4331,7 @@
      "day": 20
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "209219": {
@@ -3230,7 +4384,71 @@
      "day": 21
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "209221": {
+   "titles": [
+    "Isekai Tensei Soudouki",
+    "Multi-mind Mayhem"
+   ],
+   "url": "https://www.livechart.me/anime/13551",
+   "next": {
+    "episode": 1,
+    "at": 1799240400
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799240400
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 6
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "209224": {
+   "titles": [
+    "Game Sekai Tensei \"Dankatsu\": Gamer wa \"Dungeon Shuukatsu no Susume\" wo \"Hajime kara\" Play suru",
+    "Reincarnation in the Game World Dankatsu: Game Addict Plays \"Encouragement for Job Hunting in Dungeons\" from a \"New Game\""
+   ],
+   "url": "https://www.livechart.me/anime/13547",
+   "next": {
+    "episode": 1,
+    "at": 1799515800
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799515800
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 10
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "209463": {
@@ -3240,14 +4458,10 @@
    ],
    "url": "https://www.livechart.me/anime/13557",
    "next": {
-    "episode": 12,
-    "at": 1797786000
+    "episode": 13,
+    "at": 1798992000
    },
    "airings": [
-    {
-     "episode": 6,
-     "at": 1794153600
-    },
     {
      "episode": 7,
      "at": 1794758400
@@ -3271,9 +4485,19 @@
     {
      "episode": 12,
      "at": 1797786000
+    },
+    {
+     "episode": 13,
+     "at": 1798992000
     }
    ],
    "news": [],
+   "notes": [
+    {
+     "at": 1798383600,
+     "text": "There will be no episode today."
+    }
+   ],
    "airingStatus": {
     "status": "RELEASING",
     "startDate": {
@@ -3286,7 +4510,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "209499": {
@@ -3336,7 +4560,7 @@
      "day": 20
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "209502": {
@@ -3393,7 +4617,7 @@
      "day": 22
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.128Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "209562": {
@@ -3443,7 +4667,39 @@
      "day": 19
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.164Z"
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "209661": {
+   "titles": [
+    "Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made: Meiwaku wo Kakenai You ni Shite Kimashita ga, Tsuihou sareta node Suki ni Ikiru Koto ni Shimashita",
+    "Magical Buffs: The Support Caster is Stronger Than He Realized!"
+   ],
+   "url": "https://www.livechart.me/anime/13561",
+   "next": {
+    "episode": 1,
+    "at": 1799067600
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799067600
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 4
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "209709": {
@@ -3499,7 +4755,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-20T15:42:00.164Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "209872": {
@@ -3549,7 +4805,136 @@
      "day": 20
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.164Z"
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "209980": {
+   "titles": [
+    "Isekai de Cheat Skill wo Te ni Shita Ore wa, Genjitsu Sekai wo mo Musou Suru ~Level Up wa Jinsei wo Kaeta~ 2nd Season",
+    "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too Season 2"
+   ],
+   "url": "https://www.livechart.me/anime/13582",
+   "next": {
+    "episode": 1,
+    "at": 1799681400
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799681400
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 13
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "210157": {
+   "titles": [
+    "Love Live! Hasunosora Jogakuin School Idol Club",
+    "Love Live! Hasunosora Jogakuin School Idol Club"
+   ],
+   "url": "https://www.livechart.me/anime/13590",
+   "next": {
+    "episode": 1,
+    "at": 1799587800
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799587800
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 10
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "episodes": 7,
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "211070": {
+   "titles": [
+    "Pen to Wappa to Jijitsukon",
+    "A Pen, Handcuffs, and a Common-Law Marriage"
+   ],
+   "url": "https://www.livechart.me/anime/13605",
+   "next": {
+    "episode": 1,
+    "at": 1799510400
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799510400
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 10
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "211258": {
+   "titles": [
+    "Arafoo Kenja no Isekai Seikatsu Nikki",
+    "The Diary of a Middle-Aged Sage's Carefree Life in Another World"
+   ],
+   "url": "https://www.livechart.me/anime/13609",
+   "next": {
+    "episode": 1,
+    "at": 1799065800
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799065800
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 4
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "211778": {
@@ -3605,7 +4990,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-20T15:42:00.164Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "212503": {
@@ -3662,7 +5047,7 @@
      "day": null
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.164Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "212799": {
@@ -3715,7 +5100,7 @@
      "day": null
     },
     "episodes": 20,
-    "checked": "2026-12-20T15:42:00.164Z"
+    "checked": "2026-12-21T08:12:46.564Z"
    }
   },
   "212888": {
@@ -3761,7 +5146,39 @@
      "day": 13
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.164Z"
+    "checked": "2026-12-21T08:12:46.564Z"
+   }
+  },
+  "213052": {
+   "titles": [
+    "Dengeki Daisy",
+    "Dengeki Daisy"
+   ],
+   "url": "https://www.livechart.me/anime/13662",
+   "next": {
+    "episode": 1,
+    "at": 1799505000
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799505000
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 9
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.606Z"
    }
   },
   "213068": {
@@ -3818,7 +5235,103 @@
      "day": 29
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.164Z"
+    "checked": "2026-12-21T08:12:46.606Z"
+   }
+  },
+  "213360": {
+   "titles": [
+    "Akane-banashi Season 2",
+    "Akane-banashi Season 2"
+   ],
+   "url": "https://www.livechart.me/anime/13675",
+   "next": {
+    "episode": 1,
+    "at": 1799505000
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799505000
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 9
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.606Z"
+   }
+  },
+  "213497": {
+   "titles": [
+    "Sudachi no Maoujou",
+    "The Fledgling Demon Lord's Starter Shop"
+   ],
+   "url": "https://www.livechart.me/anime/13686",
+   "next": {
+    "episode": 1,
+    "at": 1799073000
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799073000
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 4
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.606Z"
+   }
+  },
+  "213498": {
+   "titles": [
+    "Nabe ni Dangan wo Ukenagara",
+    "Getting Shots on a Frying Pan"
+   ],
+   "url": "https://www.livechart.me/anime/13687",
+   "next": {
+    "episode": 1,
+    "at": 1799166540
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799166540
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 6
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.606Z"
    }
   },
   "213657": {
@@ -3875,7 +5388,7 @@
      "day": 27
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.164Z"
+    "checked": "2026-12-21T08:12:46.606Z"
    }
   },
   "213658": {
@@ -3931,7 +5444,39 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-20T15:42:00.164Z"
+    "checked": "2026-12-21T08:12:46.606Z"
+   }
+  },
+  "213752": {
+   "titles": [
+    "MARRIAGETOXIN Season 2",
+    "MARRIAGETOXIN Season 2"
+   ],
+   "url": "https://www.livechart.me/anime/13707",
+   "next": {
+    "episode": 1,
+    "at": 1799157600
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799157600
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 5
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.606Z"
    }
   },
   "213805": {
@@ -3988,7 +5533,135 @@
      "day": 24
     },
     "episodes": 13,
-    "checked": "2026-12-20T15:42:00.164Z"
+    "checked": "2026-12-21T08:12:46.606Z"
+   }
+  },
+  "213877": {
+   "titles": [
+    "MURCIÉLAGO",
+    "MURCIÉLAGO"
+   ],
+   "url": "https://www.livechart.me/anime/13723",
+   "next": {
+    "episode": 1,
+    "at": 1799501400
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799501400
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 9
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.606Z"
+   }
+  },
+  "214049": {
+   "titles": [
+    "Kizuguchi to Houtai",
+    "Wound & Bandage"
+   ],
+   "url": "https://www.livechart.me/anime/13266",
+   "next": {
+    "episode": 1,
+    "at": 1799514000
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799514000
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 10
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.606Z"
+   }
+  },
+  "214461": {
+   "titles": [
+    "Shin no Seijo de Aru Watashi wa Tsuihou saremashita. Dakara Kono Kuni wa Mou Owari desu",
+    "Because I, the True Saint, was Banished, that Country is Done For!"
+   ],
+   "url": "https://www.livechart.me/anime/13742",
+   "next": {
+    "episode": 1,
+    "at": 1799589600
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799589600
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 10
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.606Z"
+   }
+  },
+  "214969": {
+   "titles": [
+    "Akazukin, Tabi no Tochuu de Shitai to Deau.",
+    "Red Riding Hood: A Detective Story"
+   ],
+   "url": "https://www.livechart.me/anime/13765",
+   "next": {
+    "episode": 1,
+    "at": 1798984800
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1798984800
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 11
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.606Z"
    }
   },
   "216557": {
@@ -4054,7 +5727,39 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-20T15:42:00.164Z"
+    "checked": "2026-12-21T08:12:46.606Z"
+   }
+  },
+  "216624": {
+   "titles": [
+    "Shishite Ikiru SSS-kyuu Hunter",
+    "SSS-Class Revival Hunter"
+   ],
+   "url": "https://www.livechart.me/anime/13796",
+   "next": {
+    "episode": 1,
+    "at": 1799250300
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799250300
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 7
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.606Z"
    }
   },
   "216895": {
@@ -4108,9 +5813,198 @@
      "day": null
     },
     "episodes": 12,
-    "checked": "2026-12-20T15:42:00.164Z"
+    "checked": "2026-12-21T08:12:46.606Z"
+   }
+  },
+  "217008": {
+   "titles": [
+    "Shin Oishinbo",
+    "Shin Oishinbo"
+   ],
+   "url": "https://www.livechart.me/anime/13808",
+   "next": {
+    "episode": 1,
+    "at": 1799082000
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799082000
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 5
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.606Z"
+   }
+  },
+  "217011": {
+   "titles": [
+    "Neko to Ryuu 2nd Season",
+    "The Cat and the Dragon Season 2"
+   ],
+   "url": "https://www.livechart.me/anime/13810",
+   "next": {
+    "episode": 1,
+    "at": 1798893000
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1798893000
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 9
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.606Z"
+   }
+  },
+  "217070": {
+   "titles": [
+    "Futsutsuka na Akujo dewa Gozaimasu ga ~Suuguu Chouso Torikae Den~ Cour 2",
+    "Though I Am an Inept Villainess Cour 2"
+   ],
+   "url": "https://www.livechart.me/anime/13811",
+   "next": {
+    "episode": 1,
+    "at": 1799592300
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799592300
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 10
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.606Z"
+   }
+  },
+  "217433": {
+   "titles": [
+    "Mera × Death: Shinigami to Boku no Ijou na Koi",
+    "Mera × Death: The Strange Love Between Me and the Reaper"
+   ],
+   "url": "https://www.livechart.me/anime/13829",
+   "next": {
+    "episode": 1,
+    "at": 1799154000
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799154000
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 5
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.606Z"
+   }
+  },
+  "219548": {
+   "titles": [
+    "Spirit Circle",
+    "Spirit Circle"
+   ],
+   "url": "https://www.livechart.me/anime/13888",
+   "next": null,
+   "airings": [],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2026,
+     "month": 12,
+     "day": 27
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "episodes": 18,
+    "checked": "2026-12-21T08:12:46.606Z"
+   }
+  },
+  "219866": {
+   "titles": [
+    "Isekai Douraku ni Akitara",
+    "Living It Up in Another World Until I Get Bored"
+   ],
+   "url": "https://www.livechart.me/anime/13900",
+   "next": {
+    "episode": 1,
+    "at": 1799334000
+   },
+   "airings": [
+    {
+     "episode": 1,
+     "at": 1799334000
+    }
+   ],
+   "news": [],
+   "airingStatus": {
+    "status": "NOT_YET_RELEASED",
+    "startDate": {
+     "year": 2027,
+     "month": 1,
+     "day": 8
+    },
+    "endDate": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "checked": "2026-12-21T08:12:46.606Z"
    }
   }
  },
- "statusUpdated": "2026-12-20T15:42:00.164Z"
+ "planTabGids": [
+  "488548700",
+  "1573034330"
+ ],
+ "statusUpdated": "2026-12-21T08:12:46.609Z"
 }
