@@ -212,8 +212,7 @@ test('a season reset clears old and new wallets and requires the reset key',asyn
  assert.equal((await trade('Mia')).body.account.cash,899);
 });
 
-// The market's spendable balance is now independent. Check the stock-only contract rather than
-// the previous assumption that the stock endpoint exposes and spends a shared account.
+// After the migrations an old stock: record is never read or changed by market operations.
 test('daily reward credits, stock purchases and settled sale proceeds stay in the market wallet',async()=>{
  const {url}=site({Frieren:{closes:[100]}});
  const e=env(url),ledger=bindLedger(e),person='Rei';
@@ -451,4 +450,18 @@ test('bets left in the old stock records move back into the market account once'
  assert.equal(bet.body.account.cash,750);
  assert.equal(ledger.records.has('stock:'+season+':Rei'),false);
  assert.equal(JSON.parse(ledger.records.get('market:'+season+':Rei')).bets.length,2);
+});
+
+test('won and refunded bets that v1 dropped from the history come back once, without paying again',async()=>{
+ const {url}=site({Frieren:{closes:[100]}});
+ const e=env(url,'2026-12-21T15:00:00Z'),ledger=bindLedger(e);
+ for(const m of ['v1','bets-v2'])ledger.records.set('market-migration:'+m,'1');
+ const won={day:'2026-11-02',kind:'bet',betType:'early',amount:95,stake:50,title:'Frieren'},quiz={day:'2026-12-01',kind:'quiz',amount:25};
+ ledger.records.set('market-legacy:'+season+':Rei',JSON.stringify({person:'Rei',cash:700,payouts:[won,quiz]}));
+ ledger.records.set('market:'+season+':Rei',JSON.stringify({person:'Rei',cash:700,pending:[],holdings:{},trades:[],payouts:[quiz]}));
+ const a=(await get(e,'Rei')).body.account;
+ assert.equal(a.cash,700);
+ assert.deepEqual(a.payouts,[won,quiz]);
+ await get(e,'Rei');
+ assert.deepEqual(JSON.parse(ledger.records.get('market:'+season+':Rei')).payouts,[won,quiz]);
 });

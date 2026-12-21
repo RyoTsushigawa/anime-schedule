@@ -2827,6 +2827,30 @@ async function mergeBetsIntoMarket(storage){
  });
 }
 
+// v1 also dropped won and refunded bets from each account's history (cash was unaffected). Put them back once
+// from the untouched v1 backups.
+async function restoreBetHistory(storage){
+ const marker='market-migration:bet-history-v3';
+ if(await storage.get(marker))return;
+ await storage.transaction(async txn=>{
+  if(await txn.get(marker))return;
+  const read=raw=>JSON.parse((typeof raw==='object'&&raw?.__kv===1?raw.value:raw)||'null');
+  const same=(x,y)=>x.kind===y.kind&&x.day===y.day&&x.amount===y.amount&&x.title===y.title;
+  for(const [key,raw] of await txn.list({prefix:'market-legacy:'})){
+   const suffix=key.slice('market-legacy:'.length);
+   if(suffix.split(':').length!==2)continue;
+   const lost=(read(raw)?.payouts||[]).filter(p=>p.kind==='bet'||p.kind==='bet_refund');
+   const market=lost.length&&read(await txn.get('market:'+suffix));
+   if(!market)continue;
+   const add=lost.filter(p=>!(market.payouts||[]).some(q=>same(p,q)));
+   if(!add.length)continue;
+   const payouts=[...(market.payouts||[]),...add].sort((x,y)=>String(x.day).localeCompare(String(y.day))).slice(-60);
+   await txn.put('market:'+suffix,JSON.stringify({...market,payouts}));
+  }
+  await txn.put(marker,'1');
+ });
+}
+
 // One-time make-good for the daily-game outage on 18 and 19 December 2026.
 // Snapshot of the group's fall-2026 Guckplan roster (including its two hidden columns).
 const DAILY_REPAIR_DAYS=['2026-12-18','2026-12-19'];
@@ -2947,6 +2971,7 @@ export class WalletLedger {
   try{if(!path.startsWith('/ledger/')&&path!=='/internal/restore-check'){
    await migrateMarketWallets(storage);
    await mergeBetsIntoMarket(storage);
+   await restoreBetHistory(storage);
    if(this.env.DAILY_GAME_REPAIR==='2026-12-18/19'){
     const now=Number(this.env.TEST_NOW)||Date.now();
     await makeGoodDailyGames(storage,now);
