@@ -21,7 +21,7 @@ const json = x => JSON.parse(JSON.stringify(x));
 
 test('plannerData excludes single-person shows before scheduling, without deleting their votes', async () => {
  const lookup = runInNewContext(section('async function plannerData(', '// When a show starts')+'\nplannerData', {
-  sheetCache:new Map(), mediaCache:new Map(), planTest:false, loadPlan:async()=>sheet, rememberColors:()=>{},
+  sheetCache:new Map(), mediaCache:new Map(), planTest:false, useListVotes:false, loadPlan:async()=>sheet, rememberColors:()=>{},
   showKey:s=>s.romaji, plannerAssets:Promise.resolve({}),
   plannerMedia:async shows=>{
    assert.deepEqual(json(shows.map(s=>s.romaji)),['Small','Special','Large']);
