@@ -89,3 +89,23 @@ test('F1: any archived date; older plans write the start as "4.10" (in January: 
  assert.deepEqual(timeMachineAt(new Date('2023-11-15T00:00:00Z')).shows.map(s=>s.title),['Old style']);
  assert.equal(timeMachineAt(new Date('2023-11-16T00:00:00Z')),null);
 });
+
+// N3: Reihen by title, English and Japanese titles linked
+{
+ const s=source.indexOf('// N3: one Reihe'),e=source.indexOf('const yearSpan=',s);
+ const run=archive=>new Function('archive','const norm=t=>String(t||"").toLocaleLowerCase("de").normalize("NFKD").replace(/[^a-z0-9]+/g,"");const label=x=>x.english||x.title;const getShows=t=>t.shows;'+source.slice(s,e)+'return {seriesKey,franchises};')(archive);
+ const tab=(y,m,shows)=>({title:'Guckplan '+y+'.'+m,start:Date.UTC(y,m,1),shows});
+ test('Reihen: seasons of one series over the years, not one show across New Year',()=>{
+  const {seriesKey,franchises}=run([
+   tab(2023,9,[{title:"Sousou no Frieren",english:"Frieren: Beyond Journey's End"},{title:'Gnosia'}]),
+   tab(2024,0,[{title:'Gnosia'}]),
+   tab(2026,0,[{title:'Sousou no Frieren 2nd Season',english:'Frieren S2'}]),
+  ]);
+  assert.equal(seriesKey('My Hero Academia Season 7'),seriesKey('My Hero Academia FINAL SEASON'));
+  assert.equal(seriesKey('Mission: Yozakura Family Season 2'),seriesKey('Mission: Yozakura Family'));
+  const all=franchises();
+  assert.equal(all.length,1);
+  assert.equal(all[0].seasons.length,2);
+  assert.deepEqual([...all[0].years],[2023,2026]);
+ });
+}

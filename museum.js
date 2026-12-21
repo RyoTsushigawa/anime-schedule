@@ -68,6 +68,81 @@ function getShows(tab,person=perspective){
   if(!key||unique.has(key))return false;unique.add(key);return true;
  });
 }
+// N3: one Reihe for the seasons of a series ("Frieren S2" and "Frieren: Beyond Journey's End"). The Chronicle has no
+// AniList ids, so by title: the part before ":" or " - " when it is long enough, without the season marker.
+const SEASON_MARK=/\b(\d+(st|nd|rd|th)\s+season|season\s*\d+|s\d+|part\s*\d+|cour\s*\d+|(the\s+)?final\s+season|ii|iii|iv|vi?|movie|ova)\b.*$/i;
+const seriesName=t=>String(t||'').replace(/\(.*?\)/g,' ').replace(SEASON_MARK,'').replace(/\s+\d+\s*$/,'').replace(/[\s:：-]+$/,'').trim();
+function seriesKey(t){
+ const cut=String(t||'').replace(/\(.*?\)/g,' ').split(/\s*[:：]\s+|\s+[-–]\s+/)[0];
+ return norm(seriesName(norm(cut).length>=5?cut:t));
+}
+const sameSeries=(show,key)=>seriesKey(label(show))===key||seriesKey(show.title)===key;
+const yearOf=tab=>new Date(tab.start).getUTCFullYear();
+// Reihen that came back over at least two calendar years (not just one show running across New Year), most
+// seasons first. The English and the Japanese title each give a key; shows sharing either are one Reihe.
+function franchises(){
+ const owner=new Map(),groups=[];
+ for(const tab of [...archive].sort((a,b)=>a.start-b.start))for(const show of getShows(tab)){
+  const keys=[...new Set([seriesKey(label(show)),seriesKey(show.title)])].filter(k=>k.length>=3);if(!keys.length)continue;
+  const found=[...new Set(keys.map(k=>owner.get(k)).filter(Boolean))];
+  const g=found[0]||{titles:new Map(),names:new Map(),seasons:[],keys:new Set()};if(!found.length)groups.push(g);
+  for(const other of found.slice(1)){ // a show links two Reihen: merge them
+   for(const [k,v] of other.titles)g.titles.set(k,v);for(const [k,v] of other.names)g.names.set(k,(g.names.get(k)||0)+v);for(const t of other.seasons)if(!g.seasons.includes(t))g.seasons.push(t);
+   for(const k of other.keys){g.keys.add(k);owner.set(k,g);}groups.splice(groups.indexOf(other),1);
+  }
+  for(const k of keys){g.keys.add(k);owner.set(k,g);}
+  g.titles.set(norm(label(show)),label(show));{const n=seriesName(label(show));if(n)g.names.set(n,(g.names.get(n)||0)+1);}
+  if(!g.seasons.includes(tab))g.seasons.push(tab);
+ }
+ return groups.map(g=>({...g,seasons:g.seasons.sort((a,b)=>a.start-b.start)}))
+  .map(g=>({...g,years:new Set(g.seasons.map(yearOf))}))
+  .filter(g=>g.years.size>1&&g.seasons.at(-1).start-g.seasons[0].start>200*864e5)
+  // the name most of its entries share ("My Hero Academia", not one plan's "My Hero")
+  .map(g=>({...g,name:[...g.names].sort((a,b)=>b[1]-a[1]||a[0].length-b[0].length)[0]?.[0]||[...g.titles.values()][0]}))
+  .sort((a,b)=>b.seasons.length-a.seasons.length||b.years.size-a.years.size||a.name.localeCompare(b.name,'de'));
+}
+const yearSpan=g=>{const y=[...g.years].sort();return y[0]+' bis '+y.at(-1);};
+// N1 + N3: how many different Anime each year's plans held, and the Reihen that came back over the years
+function renderStory(){
+ const box=$('museumStory');box.replaceChildren();
+ const perYear=new Map();
+ for(const tab of archive)for(const show of getShows(tab)){const y=yearOf(tab);if(!perYear.has(y))perYear.set(y,new Set());perYear.get(y).add(norm(show.title));}
+ const years=[...perYear].sort((a,b)=>a[0]-b[0]);
+ box.hidden=years.length<2;if(box.hidden)return;
+ const eyebrow=document.createElement('span');eyebrow.className='club-eyebrow';eyebrow.textContent='EURE ANIME-GESCHICHTE';
+ const h=document.createElement('h2');h.textContent=partner?'Gemeinsam im Plan, Jahr für Jahr':'Anime im Plan, Jahr für Jahr';
+ const max=Math.max(...years.map(([,s])=>s.size));
+ const chart=document.createElement('ol');chart.className='museum-years';chart.setAttribute('aria-label','Verschiedene Anime im Plan pro Jahr');
+ for(const [year,set] of years){
+  const li=document.createElement('li');li.title=set.size+' verschiedene Anime in den Guckplänen von '+year;
+  const n=document.createElement('span');n.className='museum-year-n';n.textContent=set.size;
+  const bar=document.createElement('span');bar.className='museum-year-bar';bar.dataset.css='height:'+Math.max(4,Math.round(set.size/max*120))+'px';bar.setAttribute('aria-hidden','true');
+  const y=document.createElement('span');y.className='museum-year';y.textContent=year;
+  li.append(n,bar,y);chart.append(li);
+ }
+ const first=archive.reduce((a,b)=>a.start<b.start?a:b);
+ const chartFoot=document.createElement('p');chartFoot.className='club-foot';chartFoot.textContent='Verschiedene Anime in den Guckplänen eines Jahres, ab '+stripSeason(first.title)+'. Geplant, kein Beleg fürs Gesehene.';
+ box.append(eyebrow,h,chart,chartFoot);
+ const series=franchises();if(!series.length)return;
+ const sh=document.createElement('h3');sh.textContent='Reihen, die euch begleitet haben';
+ const row=g=>{
+  const li=document.createElement('li');
+  const name=document.createElement('strong');name.textContent=g.name;
+  const meta=document.createElement('span');meta.textContent=g.seasons.length+' Seasons · '+yearSpan(g);
+  const titles=document.createElement('small');titles.textContent=g.seasons.map(t=>stripSeason(t.title)).join(', ');
+  li.append(name,meta,titles);return li;
+ };
+ const list=document.createElement('ol');list.className='museum-series';list.append(...series.slice(0,8).map(row));
+ box.append(sh,list);
+ if(series.length>8){
+  const more=document.createElement('details');more.className='museum-series-more';
+  const summary=document.createElement('summary');summary.textContent='Alle '+series.length+' Reihen';
+  const rest=document.createElement('ol');rest.className='museum-series';rest.start=9;rest.append(...series.slice(8).map(row));
+  more.append(summary,rest);box.append(more);
+ }
+ const foot=document.createElement('p');foot.className='club-foot';foot.textContent='Seasons einer Serie über mindestens zwei Jahre, nach dem Titel zusammengefasst.';
+ box.append(foot);
+}
 function museumStats(){
  $('museumExhibits').replaceChildren();
  if(!archive.length)return;
@@ -89,20 +164,15 @@ function museumStats(){
  }
  const timeline=[...archive].sort((a,b)=>a.start-b.start);
  const earliest=timeline[0],mostShows=[...archive].sort((a,b)=>getShows(b).length-getShows(a).length)[0];
- const repeat=new Map();
- for(const tab of archive)for(const show of getShows(tab)){
-  const key=norm(show.title),prev=repeat.get(key)||{title:label(show),seasons:new Set(),source:tab};
-  prev.seasons.add(tab.title);repeat.set(key,prev);
- }
- const recurrent=[...repeat.values()].sort((a,b)=>b.seasons.size-a.seasons.size||a.title.localeCompare(b.title,'de'))[0];
+ const recurrent=franchises()[0];
  const groupSize=[...archive].map(tab=>({
   tab,top:Math.max(0,...tab.shows.map(show=>show.people.length))
  })).sort((a,b)=>b.top-a.top)[0];
  $('museumExhibits').replaceChildren();
  exhibit(1,'Das älteste erhaltene Programm',stripSeason(earliest.title),
   getShows(earliest).length+' Anime stehen im ältesten derzeit lesbaren archivierten Season-Plan.',earliest);
- if(recurrent)exhibit(2,'Der Wiederholungsgast',recurrent.title,
-  'Dieser Titel kommt in '+recurrent.seasons.size+' verschiedenen Guckplan-Seasons vor (Titelgleichheit, keine Serien-Franchise-Zusammenfassung).',recurrent.source);
+ if(recurrent)exhibit(2,'Der Wiederholungsgast',recurrent.name,
+  'Diese Reihe stand in '+recurrent.seasons.length+' Guckplan-Seasons, von '+yearSpan(recurrent)+'.',recurrent.seasons.at(-1));
  exhibit(3,'Die vollste Ausstellung',stripSeason(mostShows.title),
   getShows(mostShows).length+' unterschiedliche Anime sind in diesem Season-Plan aufgeführt.',mostShows);
  if(groupSize?.top)exhibit(4,'Alle unter einem Dach',groupSize.top+' eingeplant',
@@ -259,7 +329,13 @@ async function drawAwards(tab,box){
  if(!rows.length||selected!==tab.gid)return;
  const h=document.createElement('h4');h.textContent='Awards dieser Season';
  const list=document.createElement('ol');
- for(const [name,winner] of rows){const li=document.createElement('li');const k=document.createElement('span');k.textContent=name;const v=document.createElement('strong');v.textContent=winner;li.append(k,v);list.append(li);}
+ for(const [name,winner] of rows){
+  const li=document.createElement('li');const k=document.createElement('span');k.textContent=name;const v=document.createElement('strong');v.textContent=winner;
+  // N5: the winner's Reihe came back in a later Guckplan
+  const key=seriesKey(winner),next=key.length>=3&&[...archive].sort((a,b)=>a.start-b.start).find(t=>t.start>tab.start&&t.shows.some(x=>sameSeries(x,key)&&norm(label(x))!==norm(winner)&&norm(x.title)!==norm(winner)));
+  if(next){const s=document.createElement('small');s.textContent='Fortsetzung im Plan: '+stripSeason(next.title);v.append(document.createElement('br'),s);}
+  li.append(k,v);list.append(li);
+ }
  box.append(h,list,link('Alle Kategorien auf der Awards-Seite ↗','awards.html?season='+encodeURIComponent(season)));
  box.hidden=false;
 }
@@ -295,7 +371,7 @@ async function loadArchive(){
  archive=fromChronicle(chronicle,currentSeason);regulars=currentPeople(chronicle);allLoaded=true;
  if(!archive.length)throw Error('Keine abgeschlossenen Guckplan-Seasons in der Chronik.');
  museumStatus(archive.length+' Guckplan-Seasons · '+archive.reduce((n,t)=>n+getShows(t).length,0)+' archivierte Anime-Einträge · aus der Season-Chronik.');
- setupPerspective();renderTimeMachine();museumStats();renderSeasons();
+ setupPerspective();renderTimeMachine();museumStats();renderStory();renderSeasons();
 }
 async function loadCovers(){
  try{
@@ -325,7 +401,7 @@ $('museumPerson').onchange=$('museumWith').onchange=()=>{
  partner=withSelect.value;
  selected=null;$('museumDetails').hidden=true;$('museumDetails').replaceChildren();
  $('museumPerspectiveNote').textContent=partner?'Was '+perspective+' und '+partner+' beide im Plan hatten · exakter historischer Planeintrag.':perspective?'Mein Museum · exakter historischer Planeintrag. Gemeinsame Namen bleiben gemeinsame Einträge.':'Die Original-Guckpläne bleiben unverändert.';
- renderTimeMachine();museumStats();renderSeasons();
+ renderTimeMachine();museumStats();renderStory();renderSeasons();
 };
 Promise.all([loadArchive(),loadCovers()]).catch(e=>museumStatus('Museum nicht vollständig verfügbar: '+e.message));
 }
