@@ -197,12 +197,15 @@ async function drawStartingSoon(start) {
     .filter(s => s.date >= from && s.date <= to)
     .sort((a, b) => a.date.localeCompare(b.date) || b.yes.length - a.yes.length);
   if (!soon.length || view !== 'week' || document.getElementById('startingSoon')) return;
-  const box = document.createElement('section');
+  // the whole box folds too (folded at first, the choice kept per season), so it doesn't crowd the top of the week
+  const box = document.createElement('details');
   box.id = 'startingSoon';
+  box.open = stash.get('soonOpen:' + data.name) === '1';
+  box.addEventListener('toggle', () => stash.set('soonOpen:' + data.name, box.open ? '1' : '0'));
   box.className = 'season-matches starting-soon';
   // a new season can bring 60 premieres: one line per day, each opened on its own (folded at first), most Ja first
   const days = [...new Set(soon.map(s => s.date))];
-  box.innerHTML = `<h3>Startet bald · ${esc(data.name)} · ${soon.length} ${soon.length === 1 ? 'Serie' : 'Serien'}</h3>${days
+  box.innerHTML = `<summary><h3>Startet bald · ${esc(data.name)} · ${soon.length} ${soon.length === 1 ? 'Serie' : 'Serien'}<i class="fold" aria-hidden="true"></i></h3></summary>${days
     .map(d => {
       const list = soon.filter(s => s.date === d);
       return `<details class="soon-day"><summary><span class="soon-date">${esc(shortDayDate(new Date(d + 'T12:00:00')))}</span> · ${list.length} ${list.length === 1 ? 'Serie' : 'Serien'}</summary><div class="soon-pieces">${list

@@ -14,6 +14,8 @@ test('the week shows next season premieres with Ja votes, nothing else', async (
     await p.click(p.$('viewWeek'), 400);
     const box = p.$('startingSoon');
     assert.ok(box, 'shown');
+    assert.equal(box.tagName, 'DETAILS');
+    assert.ok(!box.open, 'the box is folded at first');
     assert.match(box.querySelector('h3').textContent, /Winter 2027 · 2 Serien/);
     const days = [...box.querySelectorAll('details.soon-day')];
     assert.equal(days.length, 2);
