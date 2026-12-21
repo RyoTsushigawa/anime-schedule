@@ -176,6 +176,8 @@ function ownPerson() {
 // Saved moves and the Discord text keep the Guckplan's name.
 const cardTitle = (show, m) => m?.title?.english || m?.title?.romaji || show?.english || show?.romaji || '';
 const ownShow = (id, who) => {
+  // a show of its own ("Anime hinzufügen" without AniList) is on no list: no check mark, drop or score
+  if (!(Number(id) > 0)) return false;
   if (!who?.length || myProgress.has(Number(id)) || knownEntries.has(Number(id))) return true;
   const person = accountPerson();
   return person ? who.includes(person) : mode === 'solo' && who.includes(soloPerson);
@@ -749,6 +751,7 @@ function planIds(start) {
       .map(Number)
   );
   for (const id of personalWatching()) ids.add(id);
+  for (const s of addedShows) if (s.anilist > 0) ids.add(s.anilist);
   for (const m of rewatchMedia.values()) if (m?.id && m.status !== 'FINISHED') ids.add(m.id);
   return ids.size ? [...ids].sort((a, b) => a - b) : null;
 }
@@ -2346,6 +2349,7 @@ function render(
     return value;
   };
   if (!fallback) items = preferRegionalAirings(items, start);
+  items = [...items, ...addedAirings(start)];
   const best = new Map();
   const showsOf = sheet =>
     sheet ? [...sheet.shows, ...[...chosen.get(sheet).keys()].filter(s => !sheet.shows.includes(s))] : [];

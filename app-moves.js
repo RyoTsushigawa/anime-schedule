@@ -392,6 +392,8 @@ config().then(c => {
     refreshEditor();
   }
 });
+// moves.json "addedShows" (app-addshow.js: "Anime hinzufügen")
+let addedShows = [];
 let movesKey = '';
 movesKey = stash.get('movesKey') || '';
 // N61 Bearbeiter-Zugang: a trusted member moves shows with their own code instead of the owner's GitHub key.
@@ -427,6 +429,7 @@ async function refreshEditor() {
   $('moveToggle').hidden = !canMove();
   $('movesSetup').hidden = !movesKey && !editorCode;
   $('editorAccess').hidden = !canMove();
+  $('addShowButton').hidden = !canMove();
   $('editorAccessButton').textContent = movesKey ? 'Eigentümer-Schlüssel aktiv' : 'Aktiv als ' + editorName;
   syncMoveEditor();
   if (before !== canMove() && lastWeekRender && view === 'week') render(...lastWeekRender, false, true);
@@ -487,6 +490,9 @@ function applyMovesSnapshot(site) {
   absentDays = Array.isArray(newest?.absent) ? newest.absent : [];
   absentRules = goodRules(newest?.absentRules);
   absentShows = goodShowAbsences(newest?.absentShows);
+  addedShows = (Array.isArray(newest?.addedShows) ? newest.addedShows : []).filter(
+    s => typeof s?.title === 'string' && s.title
+  );
   reasonList = goodReasons(newest?.reasons);
   editorList = Array.isArray((site || newest)?.editors) ? (site || newest).editors : [];
   refreshEditor();
@@ -864,6 +870,7 @@ async function saveMovesNow(next, changeDelays, reasons, absentNext, start) {
       ...(nextRules.length && { absentRules: nextRules }),
       ...(nextShows.length && { absentShows: nextShows }),
       ...(Array.isArray(remote.editors) && remote.editors.length && { editors: remote.editors }),
+      ...(Array.isArray(remote.addedShows) && remote.addedShows.length && { addedShows: remote.addedShows }),
       reasons: reasons || (remoteReasons.length ? remoteReasons : DELAY_REASONS)
     };
     const content = btoa(unescape(encodeURIComponent(JSON.stringify(file, null, 1) + '\n')));

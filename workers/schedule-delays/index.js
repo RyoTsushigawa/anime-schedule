@@ -8,6 +8,9 @@
 // v20 (N61 Bearbeiter-Zugang): a trusted member can also move and skip shows ("moves" in moves.json) with
 // their editor code. The owner creates the codes on the site; moves.json keeps only their SHA-256 in
 // "editors" ({ name, hash, at }). The helper never changes "editors" and never accepts other fields with a code.
+// v29 "Anime hinzufügen": with an editor code or the owner's GitHub key, a new show goes into a Guckplan tab (the
+// votes helper writes the row, over the service binding VOTES) and into moves.json "addedShows", which the Plan
+// reads for the show's airings (an AniList id, or a weekly schedule of its own for shows AniList doesn't have).
 // The reason must be one from moves.json "reasons" (edited on the site with the GitHub key; the bot
 // picks its random reason there too): nothing typed, so no names or jokes about real people. Without a
 // list there, REASONS (the same as DELAY_REASONS in app.js) counts and is written in.
@@ -30,7 +33,7 @@
 //   BOT_KEY         a long random password (16+ characters, 32+ is better) the Discord bot signs its /delay requests
 //                    with; the key itself never travels (optional)
 // Raised with every change; the weekly delay check compares it with this file to spot an old copy on Cloudflare
-const HELPER_VERSION = '28';
+const HELPER_VERSION = '29';
 const REPO = 'RyoTsushigawa/anime-schedule';
 const ORIGIN = 'https://ryotsushigawa.github.io';
 const DAY = 86400000;
@@ -339,6 +342,24 @@ function stampMoves(list, old, name) {
     return kept ? { ...rest, by: kept } : rest;
   });
 }
+// v29: the show "Anime hinzufügen" keeps in moves.json "addedShows"; null when something doesn't fit
+export function checkedAddedShow(a) {
+  if (!a || typeof a !== 'object' || Array.isArray(a)) return null;
+  const title = clean(a.title, 200), english = clean(a.english, 200);
+  if (!title) return null;
+  if (a.anilist !== undefined) return Number.isSafeInteger(a.anilist) && a.anilist > 0 ? { title, ...(english && { english }), anilist: a.anilist } : null;
+  const link = clean(a.link, 300);
+  if (link && !/^https:\/\/[^\s"'<>]+$/.test(link)) return null;
+  if (!ISO.test(a.start || '') || !/^([01]\d|2[0-3]):[0-5]\d$/.test(a.time || '')) return null;
+  if (!Number.isInteger(a.episodes) || a.episodes < 1 || a.episodes > 60) return null;
+  return { title, ...(english && { english }), ...(link && { link }), start: a.start, time: a.time, episodes: a.episodes };
+}
+// the owner's GitHub key: may it change the repository? (the votes helper checks it the same way)
+async function ownerKeyOk(key) {
+  if (!key || key.length > 300) return false;
+  const res = await fetch(`https://api.github.com/repos/${REPO}`, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/vnd.github+json', 'User-Agent': 'anime-schedule-delays' } }).catch(() => null);
+  return !!res?.ok && !!(await res.json().catch(() => ({})))?.permissions?.push;
+}
 async function editorFor(file, code) {
   if (typeof code !== 'string' || code.length < 20 || code.length > 100) return null;
   const hash = await sha256(code);
@@ -369,7 +390,7 @@ export default {
     ctx.waitUntil(startDailyPost(env, event.cron));
   },
   async fetch(request, env, ctx) {
-    const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': ['Content-Type', 'X-Editor-Code', ...SIGN_IN_HEADERS].join(', ') };
+    const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': ['Content-Type', 'X-Editor-Code', 'X-Owner-Key', ...SIGN_IN_HEADERS].join(', ') };
     const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'X-Helper-Version': HELPER_VERSION, 'Content-Type': 'application/json; charset=utf-8' } });
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (request.method !== 'POST') return reply(405, { error: 'nur POST' });
@@ -445,6 +466,49 @@ export default {
         await new Promise(resolve => setTimeout(resolve, 150 * (attempt + 1)));
       }
       return reply(409, { error: 'gerade gleichzeitig gespeichert, bitte nochmal versuchen' });
+    }
+    // v29 "Anime hinzufügen": { addShow: { gid, row, vote?, added }, editor? } (or the header X-Owner-Key)
+    if (op?.addShow !== undefined) {
+      const add = op.addShow, added = checkedAddedShow(add?.added);
+      if (!add || typeof add !== 'object' || !added || !/^\d{1,12}$/.test(String(add.gid || ''))) return reply(400, { error: 'ungültige Serie' });
+      if (!env.VOTES || !env.DISCORD_LINK_KEY) return reply(503, { error: 'Weitergabe an den Abstimmungs-Helper ist nicht eingerichtet' });
+      const api = `https://api.github.com/repos/${REPO}/contents/moves.json`;
+      const headers = { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'anime-schedule-delays' };
+      const read = async attempt => {
+        const current = await fetch(`${api}?ref=main&_=${Date.now()}-${attempt}`, { headers, cache: 'no-store' });
+        if (!current.ok) return null;
+        const meta = await current.json();
+        return { meta, file: JSON.parse(fromBase64(meta.content)) };
+      };
+      const first = await read(0);
+      if (!first) return reply(502, { error: 'GitHub antwortet nicht' });
+      let by = '';
+      if (op.editor !== undefined) by = (await editorFor(first.file, op.editor))?.name || '';
+      else if (await ownerKeyOk(String(request.headers.get('X-Owner-Key') || ''))) by = 'Ryo';
+      if (!by) return reply(403, { error: 'Nur mit Bearbeitungszugang' });
+      const body = JSON.stringify({ gid: String(add.gid), row: add.row, ...(add.vote && { vote: add.vote }) }), time = String(Date.now());
+      let res;
+      try {
+        res = await env.VOTES.fetch('https://votes.internal/plan/add', { method: 'POST', body,
+          headers: { 'Content-Type': 'application/json', 'X-Link-Time': time, 'X-Link-Signature': await hmacHex(env.DISCORD_LINK_KEY, `${time}.${body}`) } });
+      } catch {
+        return reply(502, { error: 'Abstimmungs-Helper antwortet nicht' });
+      }
+      const sheet = await res.json().catch(() => ({}));
+      if (!res.ok) return reply(res.status, sheet);
+      const entry = { ...added, by: String(by).slice(0, 40), at: new Date().toISOString() };
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const now = attempt ? await read(attempt) : first;
+        if (!now) return reply(502, { error: 'GitHub antwortet nicht', sheet });
+        const list = (Array.isArray(now.file.addedShows) ? now.file.addedShows : []).filter(x => x?.title !== entry.title);
+        const next = { ...now.file, updated: new Date().toISOString(), addedShows: [...list, entry].slice(-100) };
+        const put = await fetch(api, { method: 'PUT', headers, body: JSON.stringify({
+          message: 'Add show (' + entry.by + ')', content: toBase64(JSON.stringify(next, null, 1) + '\n'), branch: 'main', sha: now.meta.sha }) });
+        if (put.ok) return reply(200, { ...next, sheet });
+        if (put.status !== 409 && put.status !== 422) return reply(502, { error: `GitHub antwortet ${put.status}`, sheet });
+        await new Promise(resolve => setTimeout(resolve, 150 * (attempt + 1)));
+      }
+      return reply(409, { error: 'gerade gleichzeitig gespeichert, die Zeile steht aber im Sheet', sheet });
     }
     // N61: moves from a trusted member, with their editor code
     if (op?.editor !== undefined) {

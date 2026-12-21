@@ -43,7 +43,44 @@ export async function main() {
     if (!result.pageInfo.hasNextPage) break;
     await new Promise(r => setTimeout(r, 2500));
   }
-  writeFileSync(path('airings.json'), JSON.stringify(pack(items, ids, span)) + '\n');
+  const file = pack(items, ids, span);
+  const uploads = await youtubeUploads().catch(e => (console.log('YouTube uploads:', e.message), {}));
+  if (Object.keys(uploads).length) file.uploads = uploads;
+  writeFileSync(path('airings.json'), JSON.stringify(file) + '\n');
   console.log(`${items.length} airings of ${ids.length} shows saved.`);
+}
+// "Anime hinzufügen" shows with a YouTube link (moves.json "addedShows"): the episodes the channel's or playlist's
+// feed has, as uploads { title: [[episode, unix seconds]] }; the Plan uses them instead of its weekly estimate
+const NOT_EPISODE = /trailer|teaser|titelsong|opening|making[- ]of|behind|interview|shorts?\b/i;
+const looseText = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, ' ').trim();
+export function feedUploads(feed, title) {
+  const name = looseText(title), word = name.split(' ').sort((a, b) => b.length - a.length)[0] || '';
+  const out = new Map();
+  for (const [, entry] of String(feed || '').matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
+    const video = looseText((/<title>([^<]*)<\/title>/.exec(entry)?.[1] || '').replace(/&amp;/g, '&'));
+    const at = Date.parse(/<published>([^<]+)<\/published>/.exec(entry)?.[1]);
+    const ep = Number(/(?:folge|episode|ep|teil)\s*(\d+)/.exec(video)?.[1]);
+    if (!Number.isFinite(at) || !ep || NOT_EPISODE.test(video) || !(video.includes(name) || (word.length >= 6 && video.includes(word)))) continue;
+    if (!out.has(ep) || out.get(ep) > at) out.set(ep, at);
+  }
+  return [...out].sort((a, b) => a[0] - b[0]).map(([ep, at]) => [ep, Math.floor(at / 1000)]);
+}
+export function feedUrl(link, page = '') {
+  const playlist = /[?&]list=([\w-]+)/.exec(link)?.[1];
+  if (playlist) return 'https://www.youtube.com/feeds/videos.xml?playlist_id=' + playlist;
+  const channel = /\/channel\/(UC[\w-]{22})/.exec(link)?.[1] || /"(?:externalId|channelId)":"(UC[\w-]{22})"/.exec(page)?.[1];
+  return channel ? 'https://www.youtube.com/feeds/videos.xml?channel_id=' + channel : null;
+}
+async function youtubeUploads() {
+  const shows = (JSON.parse(readFileSync(path('moves.json'), 'utf8')).addedShows || []).filter(s => !s.anilist && /^https:\/\/(www\.|m\.)?youtube\.com\//.test(s.link || ''));
+  const get = url => fetch(url, { signal: AbortSignal.timeout(20000) }).then(r => (r.ok ? r.text() : ''));
+  const out = {};
+  for (const s of shows) {
+    // an @name or /c/ address: the channel's id is in its page
+    const url = feedUrl(s.link) || feedUrl(s.link, await get(s.link));
+    const found = url ? feedUploads(await get(url), s.title) : [];
+    if (found.length) out[s.title] = found;
+  }
+  return out;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
