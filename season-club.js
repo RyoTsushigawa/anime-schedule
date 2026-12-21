@@ -19,6 +19,22 @@ function catalogFor(key){
  entries=club.entries;
  for(const id of club.sequels)excludedSequels.add(id);
 }
+// the votes helper's club data (jar, draft) and the tabs; lost in 1855f0d, which broke the whole page
+function groupHeaders(body=false){
+ return memberHeaders({...(body&&{'Content-Type':'application/json'}),...(person&&Identity.headers(person))});
+}
+async function request(kind,body){
+ const season=yearSeason(selectedSeason());
+ const url=api+'/club';
+ const res=await fetch(body?url:url+'?kind='+encodeURIComponent(kind)+'&season='+encodeURIComponent(season)+(person&&Identity.canAct(person)?'&person='+encodeURIComponent(person):''),
+  body?{method:'POST',headers:groupHeaders(true),body:JSON.stringify({...body,kind,season,person})}:{headers:groupHeaders(),cache:'no-store',signal:AbortSignal.timeout(15000)});
+ return safeError(res);
+}
+function toggleTab(which){
+ for(const [tab,panel,name] of [['tabJar','jarPanel','jar'],['tabDraft','draftPanel','draft'],['tabBets','betsPanel','bets']]){
+  $(panel).hidden=which!==name;$(tab).setAttribute('aria-selected',String(which===name));
+ }
+}
 function drawJar(){
  const key=selectedSeason(),locked=Date.now()>=seasonStart(key),revealed=Date.now()>=seasonEnd(key);
  $('jarTimer').textContent=countdown(key,'jar');

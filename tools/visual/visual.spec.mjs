@@ -81,8 +81,13 @@ for(const view of ['week.html','settings.html','catchup.html','delay.html','boer
 for(const view of ['boerse.html','season-club.html','games.html','profil.html',...TOOL_PAGES])test('fits the width: '+view,async({page})=>{
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  await page.addInitScript(()=>{try{localStorage.setItem('previewGroupCode','visual');}catch{}});
+ const broken=[];page.on('pageerror',e=>broken.push(e.message));
  await page.goto('/'+view);await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(400);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ // a script that names something its page never loads (museum.js before common.js, a helper lost in a refactor):
+ // the pages catch it and show the message, so it is looked for in the text as well
+ const shown=await page.evaluate(()=>document.body.innerText.match(/[^\n]*\b(?:is not defined|is not a function)\b[^\n]*/g)||[]);
+ expect([...broken,...shown]).toEqual([]);
  await page.screenshot({path:test.info().outputPath(view.replace('.html','.png')),fullPage:true});
 });
 
