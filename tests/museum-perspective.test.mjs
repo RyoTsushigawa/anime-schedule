@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../museum.js',import.meta.url),'utf8');
 const start=source.indexOf('function perspectiveShows('),end=source.indexOf('function museumStats()',start);
-const {perspectiveShows,perspectiveLabels,getShows}=new Function('const norm=s=>s.toLowerCase(); let perspective="";'+source.slice(start,end)+'return {perspectiveShows,perspectiveLabels,getShows};')();
+const {perspectiveShows,perspectiveLabels,getShows,setPartner}=new Function('const norm=s=>s.toLowerCase(); let perspective="",partner="";'+source.slice(start,end)+'return {perspectiveShows,perspectiveLabels,getShows,setPartner:p=>{partner=p;}};')();
 const tab={shows:[{title:'Together',people:['MaRyo']},{title:'Together',people:['Ryo']},{title:'Separate',people:['Marvin']},{title:'Unknown',people:[]},{title:'Other',people:['Ja: 9']}]};
 test('personal perspective retains exact original shared and historical labels',()=>{
  assert.deepEqual(perspectiveShows(tab,'MaRyo'),[tab.shows[0]]);
@@ -71,4 +71,21 @@ test('Zeitmaschine: the same weekday 52 weeks back, from that season, shows with
  assert.equal(day.date.toISOString().slice(0,10),'2025-12-17');
  assert.deepEqual(day.shows.map(s=>s.title),['Early','Late']);
  assert.equal(timeMachineDay(2,new Date(2026,11,16)),null);
+});
+test('F2: with a second person only the shows both had in the plan stay',()=>{
+ const two={shows:[{title:'Both',people:['Belly','Rei']},{title:'Belly only',people:['Belly']},{title:'Rei only',people:['Rei']}]};
+ setPartner('Rei');
+ try{assert.deepEqual(perspectiveShows(two,'Belly'),[two.shows[0]]);}finally{setPartner('');}
+ assert.equal(perspectiveShows(two,'Belly').length,2);
+});
+test('F1: any archived date; older plans write the start as "4.10" (in January: the next year)',()=>{
+ const zs=source.indexOf('const DAY_KEYS='),ze=source.indexOf('function renderTimeMachine',zs);
+ const tab={start:Date.UTC(2023,9,1),shows:[
+  {title:'Old style',weekday:'mi',time:'20:00',start:'4.10',people:['A']},
+  {title:'Not yet',weekday:'mi',time:'21:00',start:'20.11',people:['A']},
+  {title:'January',weekday:'mi',time:'22:00',start:'10.1.',people:['A']}]};
+ const {timeMachineAt,startIso}=new Function('archive','const norm=s=>s.toLowerCase(); let perspective="",partner="";'+source.slice(source.indexOf('function perspectiveShows('),source.indexOf('function museumStats()'))+source.slice(zs,ze)+'return {timeMachineAt,startIso};')([tab]);
+ assert.equal(startIso('10.1.',tab),'2024-01-10');
+ assert.deepEqual(timeMachineAt(new Date('2023-11-15T00:00:00Z')).shows.map(s=>s.title),['Old style']);
+ assert.equal(timeMachineAt(new Date('2023-11-16T00:00:00Z')),null);
 });
