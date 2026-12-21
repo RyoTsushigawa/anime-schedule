@@ -159,12 +159,13 @@ import {bindLedger} from './wallet-ledger-stub.mjs';
 test('both halves of MaRyo get the vote reward once after a failed commit',async()=>{
  const e=env(),ledger=bindLedger(e);
  ledger.records.set('market-migration:v1','1');
+ ledger.records.set('market-migration:bets-v2','1');
  await withSheet({A:'Default'},async()=>{
   ledger.failNext=true;
   const saved=await vote(e,'A','Ja','MaRyo');
   assert.equal(saved.status,200);
   assert.equal(saved.body.earned,undefined);
-  assert.equal(ledger.records.size,1,'only the market migration marker');
+  assert.equal(ledger.records.size,2,'only the market migration markers');
   const claim=()=>call(e,'/vote/earn',{gid:'17',person:'MaRyo'},false);
   assert.equal((await claim()).body.earned,6);
   assert.equal((await claim()).body.earned,0);

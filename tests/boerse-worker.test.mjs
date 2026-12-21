@@ -220,6 +220,7 @@ test('daily reward credits, stock purchases and settled sale proceeds stay in th
  const legacyKey='stock:'+season+':'+person,marketKey='market:'+season+':'+person;
  const legacy=JSON.stringify({person,cash:5000,holdings:{},pending:[],trades:[]});
  ledger.records.set('market-migration:v1','1');
+ ledger.records.set('market-migration:bets-v2','1');
  ledger.records.set(legacyKey,legacy);
  ledger.records.set(marketKey,JSON.stringify({person,cash:80,pending:[],holdings:{},trades:[],carriedFrom:null}));
  const claim=await call(e,'/stocks/earn/quiz',{person,day:'2027-01-04',score:5});
@@ -244,6 +245,7 @@ test('season rollover only imports stock-market assets and cash',async()=>{
  const prior='Herbst 2026',legacyKey='stock:'+prior+':'+person;
  const legacy=JSON.stringify({person,cash:9000,holdings:{Frieren:100},pending:[],trades:[]});
  ledger.records.set('market-migration:v1','1');
+ ledger.records.set('market-migration:bets-v2','1');
  ledger.records.set(legacyKey,legacy);
  ledger.records.set('market:'+prior+':'+person,JSON.stringify({person,cash:200,holdings:{},pending:[],trades:[],
   closed:{day:'2027-01-08',buyback:[],collectibles:[],moved:{},movedValue:0}}));
@@ -327,4 +329,126 @@ test('the Gesamtwertung only for who asks for it (it reads every account of ever
  await call(e,'/stocks/trade',{season,person:'Rei',title:'Frieren',qty:1});
  assert.equal((await call(e,'/stocks?season='+encodeURIComponent(season))).body.allTime,undefined);
  assert.equal((await call(e,'/stocks?all=1&season='+encodeURIComponent(season))).body.allTime[0].person,'Rei');
+});
+
+test('season bets (Season Club): one tip each in the first week, the 3-week bet settles mid-season, the end bet at season end',async()=>{
+ const {url,file}=site({});
+ file.seasons[season]={days:[],shows:{}};
+ const store=kv();
+ const bet=(e,phase,stake,leg)=>call(e,'/stocks/bet',{season,person:'Rei',type:'score',phase,stake,legs:[leg]});
+ // 1 Dec 2026: before Winter 2027 starts, both bets are open
+ const pre=env(url,'2026-12-01T15:00:00Z',store);
+ // the small bet: the score after 3 weeks, at most 50 Taler
+ assert.equal((await bet(pre,'early',60,{title:'Frieren',kind:'over',target:75,mediaId:11})).status,400);
+ const earlyBet=await bet(pre,'early',50,{title:'Frieren',kind:'over',target:75,mediaId:11});
+ assert.equal(earlyBet.status,200);
+ assert.equal(earlyBet.body.bet.odds,1.9);
+ assert.equal(earlyBet.body.account.cash,950);
+ // the big bet: the end score, up to 200 Taler
+ const endBet=await bet(pre,'end',200,{title:'Dandadan',kind:'over',target:80,mediaId:22});
+ assert.equal(endBet.status,200);
+ assert.equal(endBet.body.bet.odds,2.6);
+ const refundBet=await bet(pre,'end',50,{title:'Unscored Show',kind:'under',target:70});
+ assert.equal(refundBet.body.account.cash,700);
+ // one tip per bet, no trend bets, one bet per show and kind, stake limits
+ assert.equal((await call(pre,'/stocks/bet',{season,person:'Rei',type:'score',phase:'end',stake:50,legs:[{title:'Frieren',kind:'over',target:70},{title:'Bleach',kind:'over',target:70}]})).status,400);
+ assert.equal((await bet(pre,'end',50,{title:'Frieren',kind:'trend',pick:'up'})).status,400);
+ assert.equal((await bet(pre,'end',50,{title:'dandadan',kind:'under',target:75})).status,409,'already an end bet on this show');
+ assert.equal((await bet(pre,'end',50,{title:'Frieren',kind:'over',target:70,mediaId:11})).status,200,'an end bet next to the 3-week bet');
+ assert.equal((await bet(pre,'end',5,{title:'Frieren',kind:'over',target:70})).status,400);
+ assert.equal((await bet(pre,'end',250,{title:'Frieren',kind:'over',target:70})).status,400);
+ // at most 3 shows per season (Frieren, Dandadan, Unscored Show): no fourth
+ assert.equal((await bet(pre,'early',20,{title:'Bleach',kind:'over',target:70})).status,409,'a fourth show');
+ assert.equal((await bet(pre,'early',20,{title:'Dandadan',kind:'over',target:70,mediaId:22})).status,200,'more bets on one of the three');
+ // no more daily bets; both bets close after the first week of the season
+ assert.equal((await call(pre,'/stocks/bet',{season,person:'Rei',type:'daily',title:'Frieren',pick:'up',stake:50})).status,410);
+ assert.equal((await bet(env(url,'2027-01-06T12:00:00Z',store),'early',20,{title:'Unscored Show',kind:'over',target:70})).status,200,'still open in week 1');
+ assert.equal((await bet(env(url,'2027-01-10T12:00:00Z',store),'early',20,{title:'Frieren',kind:'under',target:60})).status,409,'closed after week 1');
+ // open stakes count toward the ranking value; the ranking says how many season bets are open (not on what)
+ assert.equal((await get(env(url,'2027-01-10T12:00:00Z',store),'Rei')).body.ranking.find(r=>r.person==='Rei').bets,6);
+ assert.equal((await get(env(url,'2027-01-10T12:00:00Z',store),'Rei')).body.ranking.find(r=>r.person==='Rei').value,1000);
+ // after 3 weeks the score freezes at 76: the 3-week bet settles at once, the end bets stay open
+ file.seasons[season]={days:['2027-01-22'],shows:{
+  Frieren:{id:11,closes:[108],earlyScore:76,startScore:76,score:76},
+  Dandadan:{id:22,closes:[104],earlyScore:78,startScore:78,score:78},
+  Bleach:{id:44,closes:[100],earlyScore:72,startScore:72,score:72},
+  'Unscored Show':{id:33,closes:[100],score:null},
+ }};
+ const afterFreeze=(await get(env(url,'2027-01-23T12:00:00Z',store),'Rei')).body.account;
+ assert.equal(afterFreeze.bets[0].status,'won');
+ assert.equal(afterFreeze.bets[0].payout,95);
+ assert.equal(afterFreeze.bets[1].status,'open');
+ // 3 weeks: Frieren 76 ≥ 75 (95), Dandadan 78 ≥ 70 (32), unscored refunded (20); season end: Dandadan 82 ≥ 80
+ // (200×2.6), unscored refunded (50), Frieren 79 ≥ 70 (50×1.6)
+ file.seasons[season]={days:['2027-01-22','2027-03-31'],shows:{
+  Frieren:{id:11,closes:[108,115],earlyScore:76,startScore:76,score:79},
+  Dandadan:{id:22,closes:[104,120],earlyScore:78,startScore:78,score:82},
+  Bleach:{id:44,closes:[100,90],earlyScore:72,startScore:72,score:69},
+  'Unscored Show':{id:33,closes:[100,100],score:null},
+ }};
+ const ended=(await get(env(url,'2027-04-09T12:00:00Z',store),'Rei')).body.account;
+ assert.deepEqual(ended.bets.map(b=>[b.legs[0].title,b.status,b.payout]),[['Frieren','won',95],['Dandadan','won',520],['Unscored Show','void',50],['Frieren','won',80],['Dandadan','won',32],['Unscored Show','void',20]]);
+ assert.equal(ended.cash,1000-50-200-50-50-20-20+95+520+50+80+32+20);
+ assert.equal((await get(env(url,'2027-04-10T12:00:00Z',store),'Rei')).body.account.cash,ended.cash,'reading again does not pay twice');
+});
+
+test('bets placed before the change (combos, trends, daily close bets) still settle as placed',async()=>{
+ const {url,file}=site({Frieren:{closes:[100]},Dandadan:{closes:[100]}});
+ file.seasons[season].days=['2027-01-04'];
+ const store=kv(),key='market:'+season+':Rei';
+ store.data.set(key,JSON.stringify({person:'Rei',cash:750,holdings:{},trades:[],bets:[
+  {id:'b_d1',type:'daily',placed:'2027-01-04',afterDay:'2027-01-04',title:'Frieren',pick:'up',refClose:100,stake:100,odds:1.9,potential:190,status:'open'},
+  {id:'b_k1',type:'score',phase:'end',placed:'2026-12-01',stake:150,odds:5.2,potential:780,status:'open',legs:[
+   {title:'Frieren',kind:'trend',pick:'up',mediaId:11,odds:2},{title:'Dandadan',kind:'over',target:80,mediaId:22,odds:2.6}]},
+ ]}));
+ file.seasons[season].days.push('2027-01-05');
+ file.seasons[season].shows.Frieren.closes.push(105);
+ file.seasons[season].shows.Dandadan.closes.push(95);
+ const daily=(await get(env(url,'2027-01-05T10:00:00Z',store),'Rei')).body.account;
+ assert.deepEqual(daily.bets.map(b=>b.status),['won','open']);
+ assert.equal(daily.cash,750+190);
+ file.seasons[season]={days:['2027-01-22','2027-03-31'],shows:{
+  Frieren:{id:11,closes:[108,115],earlyScore:76,startScore:76,score:79},
+  Dandadan:{id:22,closes:[104,120],earlyScore:78,startScore:78,score:82}}};
+ const ended=(await get(env(url,'2027-04-09T12:00:00Z',store),'Rei')).body.account;
+ assert.equal(ended.bets[1].status,'won');
+ assert.equal(ended.bets[1].payout,780);
+ assert.equal(ended.cash,750+190+780);
+});
+
+
+
+test('bets left in the old stock records move back into the market account once',async()=>{
+ const {url}=site({Frieren:{closes:[100]}});
+ const e=env(url,'2026-12-21T15:00:00Z'),ledger=bindLedger(e);
+ const open=(id,stake)=>({id,type:'score',phase:'end',placed:'2026-12-20',stake,odds:2,potential:stake*2,legs:[{title:'Frieren',kind:'over',target:70,odds:2}],status:'open'});
+ ledger.records.set('market-migration:v1','1');
+ // Rei: migrated by v1 (backup kept), cash 0, one bet already paid for
+ ledger.records.set('market-legacy:'+season+':Rei','{}');
+ ledger.records.set('stock:'+season+':Rei',JSON.stringify({person:'Rei',cash:0,pending:[],holdings:{},trades:[],carriedFrom:null,bets:[open('b_1',100)]}));
+ ledger.records.set('market:'+season+':Rei',JSON.stringify({person:'Rei',cash:800,pending:[],holdings:{},trades:[]}));
+ // Mia: bet after v1 from a new 1000-Taler record; the stake now comes from her market cash
+ ledger.records.set('stock:'+season+':Mia',JSON.stringify({person:'Mia',cash:850,pending:[],holdings:{},trades:[],bets:[open('b_2',150)]}));
+ ledger.records.set('market:'+season+':Mia',JSON.stringify({person:'Mia',cash:900,pending:[],holdings:{},trades:[]}));
+ // Ceddl: market cash can't cover the stake, so the bet is refunded
+ ledger.records.set('stock:'+season+':Ceddl',JSON.stringify({person:'Ceddl',cash:800,pending:[],holdings:{},trades:[],bets:[open('b_3',200)]}));
+ ledger.records.set('market:'+season+':Ceddl',JSON.stringify({person:'Ceddl',cash:50,pending:[],holdings:{},trades:[]}));
+ const rei=(await get(e,'Rei')).body;
+ assert.equal(rei.account.cash,800);
+ assert.deepEqual(rei.account.bets.map(b=>b.id),['b_1']);
+ assert.equal(rei.ranking.find(r=>r.person==='Rei').value,900,'the open stake counts again');
+ const mia=JSON.parse(ledger.records.get('market:'+season+':Mia'));
+ assert.equal(mia.cash,750);
+ assert.equal(mia.bets[0].status,'open');
+ const ceddl=JSON.parse(ledger.records.get('market:'+season+':Ceddl'));
+ assert.equal(ceddl.cash,50);
+ assert.equal(ceddl.bets[0].status,'void');
+ for(const p of ['Rei','Mia','Ceddl'])assert.equal(ledger.records.has('stock:'+season+':'+p),false);
+ assert.ok(ledger.records.has('market-legacy:'+season+':Mia:bets'));
+ // a new bet is paid from the market account, no second wallet
+ const bet=await call(e,'/stocks/bet',{season,person:'Rei',type:'score',phase:'early',stake:50,legs:[{title:'Frieren',kind:'over',target:75,mediaId:11}]});
+ assert.equal(bet.status,200,JSON.stringify(bet.body));
+ assert.equal(bet.body.account.cash,750);
+ assert.equal(ledger.records.has('stock:'+season+':Rei'),false);
+ assert.equal(JSON.parse(ledger.records.get('market:'+season+':Rei')).bets.length,2);
 });
