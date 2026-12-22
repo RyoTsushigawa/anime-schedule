@@ -14,7 +14,7 @@ test('Bewerten lists unrated finished shows and running ones, and walks the unra
     assert.equal(p.$('scoreCount').hidden, true);
     p.$('viewScore').click();
     assert.equal(p.$('viewScore').getAttribute('aria-pressed'), 'true', 'a view like Catch-up, not a window');
-    assert(p.document.body.classList.contains('score'));
+    assert(p.document.body.classList.contains('rating-view'));
     assert.match(p.$('list').textContent, /Nichts zu bewerten/);
 
     p.run(`toScore = [1, 2].map(id => ({ media: { id, title: { english: 'Show ' + id } }, completed: new Date() }));
@@ -45,7 +45,7 @@ test('Bewerten lists unrated finished shows and running ones, and walks the unra
     p.run("setView('week')");
     await new Promise(r => setTimeout(r, 0)); // the view switch's load settles before the page closes
     assert.equal(p.$('viewScore').getAttribute('aria-pressed'), 'false');
-    assert(!p.document.body.classList.contains('score'));
+    assert(!p.document.body.classList.contains('rating-view'));
   } finally { p.close(); }
 });
 
