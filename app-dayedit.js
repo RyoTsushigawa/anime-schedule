@@ -380,7 +380,7 @@ $('daySave').onclick = () => {
   bar.hidden = true;
   bar.setAttribute('aria-label', 'Bearbeiten');
   bar.innerHTML =
-    '<div class="edit-bar-head" hidden><b>Bearbeiten</b><span class="edit-bar-hint">Auf eine Serie ziehen: tauschen · an ihren Rand: davor oder danach · ganz rechts: daneben</span><button type="button" class="pill primary" data-edit-done>Fertig</button></div>' +
+    '<div class="edit-bar-head" hidden><b>Bearbeiten</b><span class="edit-bar-hint">Auf eine Serie ziehen: tauschen · an ihren Rand: davor oder danach · ganz rechts: daneben · „Wählen“: mehrere zusammen tauschen, skippen oder verschieben</span><button type="button" class="pill primary" data-edit-done>Fertig</button></div>' +
     '<div class="bulk-skip-options" hidden><span data-bulk-count role="status"></span><button type="button" class="pill primary" data-pick-swap hidden>Tauschen</button><button type="button" class="pill" data-bulk-save disabled>Skippen</button><button type="button" class="pill" data-pick-move hidden>Verschieben …</button><span class="pick-move" data-pick-move-form hidden><select class="pill" data-pick-tag aria-label="Tag"></select><input data-pick-time inputmode="numeric" maxlength="5" placeholder="19:30" aria-label="Uhrzeit des ersten Slots"><button type="button" class="pill primary" data-pick-move-ok>OK</button></span><label class="toggle"><input type="checkbox" data-bulk-keep>Beim Skippen: Zeiten beibehalten</label><button type="button" class="pill" data-bulk-cancel title="Auswahl aufheben" aria-label="Abbrechen">Abbrechen</button><span data-bulk-error role="alert"></span><ul class="bulk-skip-preview" data-bulk-preview aria-live="polite"></ul></div>';
   $('list').before(bar);
   const head = bar.querySelector('.edit-bar-head');
@@ -572,6 +572,7 @@ $('daySave').onclick = () => {
       }
       pick.disabled = busy;
       pick.setAttribute('aria-pressed', String(selected.has(key)));
+      pick.textContent = selected.has(key) ? 'Gewählt' : 'Wählen';
       row.classList.toggle('bulk-skip-selected', selected.has(key));
     }
     // A filtered-out or newly skipped entry must not be saved invisibly.
