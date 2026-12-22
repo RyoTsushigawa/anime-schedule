@@ -30,9 +30,10 @@
     firework: {
       name: 'Feuerwerk',
       on: ({ day }) => day === '1231' || day <= '0104',
-      seconds: i => 11 + (i % 4),
+      // only at the top and near the edges, so hardly any text has one behind it; about one at a time (Ryo, 22 Dec)
+      seconds: i => 18 + i * 2,
       // prettier-ignore
-      spots: [[8, 24], [91, 18], [60, 14], [94, 62], [6, 70], [38, 17], [82, 88]]
+      spots: [[6, 20], [94, 24], [8, 30], [92, 18]]
     },
     petal: { name: 'Kirschblüten', count: 14, on: ({ day }) => day >= '0401' && day <= '0414' },
     firefly: {

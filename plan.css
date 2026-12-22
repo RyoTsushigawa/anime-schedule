@@ -1939,8 +1939,8 @@ body.guest .away-note { pointer-events: none; }
 [data-fx="leaf"] { --shape: url(fx-leaf.svg); }
 .site-snow:not([data-fx="snow"]) i { top: -44px; border-radius: 0; box-shadow: none; opacity: .9; mask: var(--shape) center / contain no-repeat; }
 /* fireworks: <b> is the spark that climbs, ::before the rays, ::after the tips that keep glimmering */
-.site-snow[data-fx="firework"] i { --hot: light-dark(#f0b429, #fff1c9); --ray: light-dark(#d9860b, #ffc35c); --tip: light-dark(#d64f7c, #ff9db8); top: var(--y); width: 150px; height: 150px; margin: -75px; mask: none; opacity: 1; background: none; }
-.site-snow[data-fx="firework"] i:nth-child(3n) { --hot: light-dark(#a07be0, #efe6ff); --ray: light-dark(#7a5bd0, #b59cff); --tip: light-dark(#1c94a8, #8fe6f2); width: 116px; height: 116px; margin: -58px; }
+.site-snow[data-fx="firework"] i { --hot: light-dark(#f0b429, #fff1c9); --ray: light-dark(#d9860b, #ffc35c); --tip: light-dark(#d64f7c, #ff9db8); top: var(--y); width: 116px; height: 116px; margin: -58px; mask: none; opacity: .6; background: none; }
+.site-snow[data-fx="firework"] i:nth-child(3n) { --hot: light-dark(#a07be0, #efe6ff); --ray: light-dark(#7a5bd0, #b59cff); --tip: light-dark(#1c94a8, #8fe6f2); width: 90px; height: 90px; margin: -45px; }
 .site-snow[data-fx="firework"] i:nth-child(3n+1) { --hot: light-dark(#ee7f9c, #ffe6ec); --ray: light-dark(#d2456e, #ff86a3); --tip: light-dark(#d08a12, #ffd884); }
 .site-snow[data-fx="firework"] i::before, .site-snow[data-fx="firework"] i::after, .site-snow[data-fx="firework"] b { content: ''; position: absolute; inset: 0; opacity: 0; animation: var(--d) var(--w) ease-out infinite; }
 .site-snow[data-fx="firework"] i::before { background: radial-gradient(circle, var(--hot) 12%, var(--ray) 45%, var(--tip) 72%); mask: var(--shape) center / contain no-repeat; }
@@ -1948,7 +1948,7 @@ body.guest .away-note { pointer-events: none; }
 .site-snow[data-fx="firework"] b { inset: 50% auto auto 50%; width: 2px; height: 34px; margin-left: -1px; border-radius: 2px; background: linear-gradient(var(--hot), var(--ray) 30%, transparent); }
 .site-snow.paused[data-fx="firework"] i::before, .site-snow.paused[data-fx="firework"] i::after, .site-snow.paused[data-fx="firework"] b { animation-play-state: paused; }
 /* narrow screens have hardly any open background: smaller, so none sits across a button */
-@media (max-width: 560px) { .site-snow[data-fx="firework"] i:nth-child(n) { width: 72px; height: 72px; margin: -36px; opacity: .6; } }
+@media (max-width: 560px) { .site-snow[data-fx="firework"] i:nth-child(n) { width: 64px; height: 64px; margin: -32px; opacity: .45; } }
 .site-snow[data-fx="petal"] i { width: calc(9px + var(--s)); height: calc(9px + var(--s)); background: linear-gradient(light-dark(#fbc9da, #ffe3ec), light-dark(#ec86ab, #f497b8)); }
 .site-snow[data-fx="petal"] i:nth-child(4n+2) { width: 21px; height: 21px; background: url(fx-blossom.svg) center / contain no-repeat; mask: none; }
 .site-snow[data-fx="leaf"] i { width: calc(16px + var(--s) * 1.2); height: calc(16px + var(--s) * 1.2); background: linear-gradient(#e2762b, #b23a1c); }
@@ -1969,7 +1969,7 @@ body.guest .away-note { pointer-events: none; }
   .site-snow:not([data-fx="snow"]) i { top: var(--y); }
   .site-snow[data-fx="firework"] i::before, .site-snow[data-fx="firework"] i::after { opacity: .5; }
 }
-@keyframes fx-climb { 0% { opacity: 0; transform: translateY(170px); } 3% { opacity: .8; } 9% { opacity: .7; transform: none; } 10%, 100% { opacity: 0; transform: scaleY(.2); } }
+@keyframes fx-climb { 0% { opacity: 0; transform: translateY(90px); } 3% { opacity: .8; } 9% { opacity: .7; transform: none; } 10%, 100% { opacity: 0; transform: scaleY(.2); } }
 @keyframes fx-burst { 0%, 8.5% { opacity: 0; transform: scale(.06); } 11% { opacity: .95; } 20% { opacity: .8; transform: scale(.96); } 32%, 100% { opacity: 0; transform: translateY(7px); } }
 @keyframes fx-sparks { 0%, 9% { opacity: 0; transform: scale(.1); } 20% { opacity: .9; transform: scale(.98); } 26% { opacity: .45; } 31% { opacity: .9; } 36% { opacity: .4; } 44%, 100% { opacity: 0; transform: translateY(16px) scale(1.03); } }
 @keyframes fx-flutter{0%{transform:rotate(var(--r)) rotateX(0)}20%{transform:translate(46px,20vh) rotate(calc(var(--r) + 60deg)) rotateX(70deg)}40%{transform:translate(6px,41vh) rotate(calc(var(--r) + 30deg)) rotateX(0)}60%{transform:translate(58px,62vh) rotate(calc(var(--r) + 110deg)) rotateX(-70deg)}80%{transform:translate(20px,82vh) rotate(calc(var(--r) + 80deg)) rotateX(0)}to{transform:translate(60px,calc(100vh + 50px)) rotate(calc(var(--r) + 150deg)) rotateX(60deg)}}
