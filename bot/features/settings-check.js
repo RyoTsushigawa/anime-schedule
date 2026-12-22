@@ -41,7 +41,8 @@ export async function checkSettings(guild, configs, context, env = process.env) 
 		AttachFiles: 'Attach Files',
 		ManageChannels: 'Manage Channels',
 		ManageRoles: 'Manage Roles',
-		ManageMessages: 'Manage Messages'
+		ManageMessages: 'Manage Messages',
+		ModerateMembers: 'Timeout Members'
 	};
 	function permissions(label, permissions, names) {
 		const missing = names.filter(name => !permissions?.has(Perm[name]));
@@ -76,6 +77,9 @@ export async function checkSettings(guild, configs, context, env = process.env) 
 		if (r.id === guild.id || r.managed || me.roles.highest.comparePositionTo(r) <= 0)
 			add(`${label}: the bot cannot assign <@&${id}>. Choose an ordinary role below the bot's highest role.`);
 	}
+	permissions('Anti-spam', me.permissions, ['ModerateMembers', 'ManageMessages']);
+	if (!context.hasMessageContent)
+		add('Anti-spam: **Message Content Intent** is off, so only a flood of messages is noticed, not pings, repeated messages or links.');
 	const send = ['ViewChannel', 'SendMessages'];
 	const notices = configs.settings?.guilds?.[guild.id];
 	if (notices?.enabled !== false) channel(notices?.noticeChannelId, 'Restart notices — /settings restart-notice', send);
