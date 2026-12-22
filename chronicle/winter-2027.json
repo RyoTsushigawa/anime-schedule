@@ -2148,6 +2148,37 @@
      "maybe",
      "default"
     ]
+   },
+   {
+    "title": "ANLEGION",
+    "start": "Januar",
+    "platform": "Y",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "default",
+     "default",
+     "default",
+     "default",
+     "default",
+     "default",
+     "default",
+     "yes",
+     "default",
+     "default"
+    ]
    }
   ],
   "header": [
@@ -2928,6 +2959,25 @@
     ]
    },
    {
+    "title": "Aoharu Once More",
+    "start": "2027-01-07",
+    "weekday": "do",
+    "time": "18:00",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
     "title": "Kininatteru Hito ga Otoko ja Nakatta",
     "alt": "The Guy She Was Interested In Wasn't a Guy At All",
     "start": "2027-01-08",
@@ -3593,22 +3643,6 @@
      "Ja",
      "Default"
     ]
-   },
-   {
-    "title": "Aoharu Once More",
-    "e": [
-     "Nein",
-     "Nein",
-     "Nein",
-     "Default",
-     "Nein",
-     "Nein",
-     "Nein",
-     "Nein",
-     "Nein",
-     "Nein",
-     "Default"
-    ]
    }
   ],
   "header": [
@@ -3635,9 +3669,16 @@
   "timed": true
  },
  "history": {
-  "recordedSince": "2026-12-21T07:53:03Z",
-  "versions": 1,
+  "recordedSince": "2026-12-21T08:13:00Z",
+  "versions": 2,
   "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-12-21); davor ist nur der letzte Stand bekannt."
  },
- "changes": []
+ "changes": [
+  {
+   "at": "2026-12-22T07:57:46Z",
+   "added": [
+    "ANLEGION"
+   ]
+  }
+ ]
 }
