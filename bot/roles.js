@@ -1,7 +1,7 @@
 // Recheck saved self-role buttons: a role can gain moderator permissions after setup.
 import { PermissionFlagsBits as Perm } from 'discord.js';
 
-const DANGEROUS = [
+export const DANGEROUS = [
 	Perm.Administrator,
 	Perm.ManageGuild,
 	Perm.ManageRoles,

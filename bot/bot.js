@@ -34,7 +34,7 @@ import {
 	reserveNames
 } from './store.js';
 import features from './features/index.js';
-import { readPackageVersion } from './features/settings.js';
+import { antiSpamOn, readPackageVersion } from './features/settings.js';
 import { jsonStore } from './data.js';
 import { postedMessages } from './features/posted.js';
 import { replyBriefly, replyLong, removeLater } from './reply.js';
@@ -675,7 +675,7 @@ client.on('channelDelete', channel => {
 
 client.on('messageCreate', async message => {
 	if (!message.inGuild() || message.system || !allowedGuild(message.guildId)) return;
-	moderate(message).catch(e => console.error('Anti-spam failed:', e.message));
+	if (antiSpamOn(message.guildId)) moderate(message).catch(e => console.error('Anti-spam failed:', e.message));
 	if (!getAutoReactRules(message.channelId).length) return;
 
 	// Bot messages often put their text in embeds, so those count too.

@@ -36,7 +36,9 @@ open ports.
 | `/info user / role / server` | Information about members, roles, the server | Everyone |
 | `/tools clear / slowmode / echo` | Delete messages, set slowmode, send a message as the bot | Manage Messages |
 | `/settings restart-notice` | Channel where the bot reports restarts, updates (with version numbers) and rollbacks | Manage Server |
-| `/settings check` | Private report of bot version, sync health, integrations, which group names are not yet linked to a Discord account, channels, roles and permissions | Manage Server |
+| `/settings anti-spam` | Switches the anti-spam rules on or off (on by default) | Manage Server |
+| `/settings backup` | Private file with the bot's data and the server's channels, roles and permissions. For looking things up and rebuilding by hand; nothing is restored automatically | Manage Server |
+| `/settings check` | Private report of bot version, sync health, integrations, which group names are not yet linked to a Discord account, channels, roles and permissions, plus a look at the server's rights: what @everyone may do, bots with Administrator, open channels in private categories | Manage Server |
 
 Who can use which command can be changed in Discord under
 Server Settings → Integrations → the bot.
@@ -206,6 +208,10 @@ pm2 stop custom-commands      # stop
   runs and prints a warning at startup.
 - **Anti-spam:** fixed rules with timeouts (`features/moderation.js`, listed in the changelog under v8.19). The bot needs
   **Timeout Members** and **Manage Messages**; `/settings check` says when one is missing.
+- **Missing channels and roles:** from 09:10 on the bot checks once a day whether a channel or role its settings need is gone, and
+  tells the restart notice channel once.
+- **Daily copy:** `backups/<day>/` holds the data files and `server-<id>.json` (channels, categories, roles, permissions), seven days.
+- **New modules** (Ryo, 22 Dec 2026): optional, configurable in Discord, off by default where that makes sense.
 - **Status:** lines that start with a time (`19:30 Name`) are used. Times before 06:00 belong to the evening before.
   The last show of the evening runs 30 minutes per slot (two for "(x2)"), then the status says "Arbeitszeitbetrug" (also before the first show and on days without one; with `/status off` it stays empty).
 - **Delays:** the bot reads the schedule site's delays from GitHub (one small

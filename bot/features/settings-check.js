@@ -10,6 +10,7 @@ import { checkToday } from './plan-check.js';
 import { todayKey } from './status.js';
 import { metadataSyncHealth } from './status-sync.js';
 import { knownPeople, linkedPeople } from './absent.js';
+import { adminRoles, auditPermissions } from './server-safety.js';
 
 const syncSummary = ({ lastSuccess, lastError }) => {
 	if (!lastSuccess) return lastError ? `❌ ${lastError}` : '⏳ waiting';
@@ -26,9 +27,14 @@ const botVersion = () => {
 	}
 };
 
-export async function checkSettings(guild, configs, context, env = process.env) {
+// gone: collects the lines about channels and roles that no longer exist (missingNotice below)
+export async function checkSettings(guild, configs, context, env = process.env, gone = []) {
 	const issues = [];
 	const add = text => issues.push(`⚠️ ${text}`);
+	const addGone = text => {
+		add(text);
+		gone.push(text);
+	};
 	if (Number(process.versions.node.split('.')[0]) < 22)
 		add(`Node.js ${process.version} is older than 22: automatic updates wait until Node 22 is installed (README: What you need).`);
 	const [channels, roles, me] = await Promise.all([guild.channels.fetch(), guild.roles.fetch(), guild.members.fetchMe()]);
@@ -52,7 +58,7 @@ export async function checkSettings(guild, configs, context, env = process.env) 
 		if (!id) return;
 		const c = channels.get(id);
 		if (!c) {
-			add(`${label}: channel ${id} was deleted or is unavailable. Choose a new channel.`);
+			addGone(`${label}: channel ${id} was deleted or is unavailable. Choose a new channel.`);
 			return;
 		}
 		if (type !== undefined ? c.type !== type : !c.isTextBased() || c.isThread()) {
@@ -65,7 +71,7 @@ export async function checkSettings(guild, configs, context, env = process.env) 
 		if (!id) return;
 		const r = roles.get(id);
 		if (!r) {
-			add(`${label}: role ${id} was deleted. Choose a new role.`);
+			addGone(`${label}: role ${id} was deleted. Choose a new role.`);
 			return;
 		}
 		if (!assignable) return;
@@ -77,8 +83,9 @@ export async function checkSettings(guild, configs, context, env = process.env) 
 		if (r.id === guild.id || r.managed || me.roles.highest.comparePositionTo(r) <= 0)
 			add(`${label}: the bot cannot assign <@&${id}>. Choose an ordinary role below the bot's highest role.`);
 	}
-	permissions('Anti-spam', me.permissions, ['ModerateMembers', 'ManageMessages']);
-	if (!context.hasMessageContent)
+	const antiSpam = configs.settings?.guilds?.[guild.id]?.antiSpam !== false;
+	if (antiSpam) permissions('Anti-spam', me.permissions, ['ModerateMembers', 'ManageMessages']);
+	if (antiSpam && !context.hasMessageContent)
 		add('Anti-spam: **Message Content Intent** is off, so only a flood of messages is noticed, not pings, repeated messages or links.');
 	const send = ['ViewChannel', 'SendMessages'];
 	const notices = configs.settings?.guilds?.[guild.id];
@@ -145,7 +152,7 @@ export async function checkSettings(guild, configs, context, env = process.env) 
 	}
 	for (const plan of shiftPlans) {
 		if (plan.channelId && !channels.has(plan.channelId)) {
-			add(`Schichtplan (${plan.person}): channel ${plan.channelId} is no longer accessible.`);
+			addGone(`Schichtplan (${plan.person}): channel ${plan.channelId} is no longer accessible.`);
 		}
 	}
 
@@ -205,21 +212,54 @@ export async function namesLine() {
 	return `**Names:** ${people.length - open.length} of ${people.length} linked to a Discord ID${open.length ? ` · not yet: ${open.join(', ')} (right-click member › Apps › Name zuordnen)` : ' ✅'}`;
 }
 
+// The saved settings of the features that point to channels or roles
+function readConfigs() {
+	const configs = {},
+		errors = [];
+	for (const name of ['settings', 'schedule', 'rolebuttons', 'tickets', 'shifts']) {
+		try {
+			configs[name] = JSON.parse(readFileSync(new URL(`../${name}.json`, import.meta.url), 'utf8'));
+		} catch (error) {
+			if (error.code !== 'ENOENT') errors.push(`⚠️ Could not read ${name}.json. Ask the host to check this file.`);
+		}
+	}
+	return { configs, errors };
+}
+
+// Channels and roles the settings need but that are gone
+export async function goneFrom(guild, context) {
+	const gone = [];
+	await checkSettings(guild, readConfigs().configs, context, process.env, gone);
+	return [...new Set(gone)];
+}
+
+// Each of them is told once; it counts as new again after it was fixed in between
+export function missingNotice(gone, told = []) {
+	const fresh = gone.filter(text => !told.includes(text));
+	return fresh.length ? `⚠️ **Kanal oder Rolle fehlt**\n${fresh.map(t => `- ${t}`).join('\n')}` : null;
+}
+
+async function permissionReport(guild, configs) {
+	const [channels, roles] = await Promise.all([guild.channels.fetch(), guild.roles.fetch()]);
+	const found = auditPermissions(guild, channels, roles, [
+		{ id: configs.tickets?.guilds?.[guild.id]?.logChannelId, label: 'Ticket-Protokolle' },
+		{ id: process.env.SIGNAL_CHANNEL?.trim(), label: 'Bot-Signale' }
+	]);
+	const admins = adminRoles(roles);
+	return [
+		'**Rechte**',
+		...(found.length ? found.map(f => `⚠️ ${f}`) : ['✅ Keine auffälligen Rechte und keine offenen privaten Kanäle gefunden.']),
+		...(admins.length ? [`Administrator haben: ${admins.map(id => `<@&${id}>`).join(', ')}`] : [])
+	].join('\n');
+}
+
 export default {
 	data: { name: 'check', description: 'Check saved channels, roles, permissions and site integrations' },
 	async execute(interaction, context) {
 		if (!interaction.memberPermissions.has(Perm.ManageGuild))
 			return replyLong(interaction, 'You need Manage Server to check the bot settings.');
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-		const configs = {},
-			errors = [];
-		for (const name of ['settings', 'schedule', 'rolebuttons', 'tickets', 'shifts']) {
-			try {
-				configs[name] = JSON.parse(readFileSync(new URL(`../${name}.json`, import.meta.url), 'utf8'));
-			} catch (error) {
-				if (error.code !== 'ENOENT') errors.push(`⚠️ Could not read ${name}.json. Ask the host to check this file.`);
-			}
-		}
+		const { configs, errors } = readConfigs();
 		try {
 			const issues = [...errors, ...(await checkSettings(interaction.guild, configs, context))];
 			const summary = integrationSummary(configs, context) + '\n' + (await namesLine());
@@ -241,6 +281,8 @@ export default {
 					summary +
 					'\n\n' +
 					(issues.length ? issues.join('\n') : '✅ No problems found in the configured channels, roles and permissions.') +
+					'\n\n' +
+					(await permissionReport(interaction.guild, configs)) +
 					(hints.length ? '\n\n**Seite und Abgleich**\n' + hints.map(h => `⚠️ ${h}`).join('\n') : '') +
 					'\n\nThis checks saved settings; it does not send test posts or change anything.'
 			);

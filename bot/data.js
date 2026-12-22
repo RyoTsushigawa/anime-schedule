@@ -27,12 +27,25 @@ export function jsonStore(name, fallback) {
 
 // D1: once a day a copy of every data file in backups/<day>/; the newest seven days stay.
 const NOT_DATA = new Set(['package.json', 'package-lock.json']);
+const dataFiles = dir => readdirSync(dir).filter(f => f.endsWith('.json') && !NOT_DATA.has(f));
 export function backupData(day, dir = new URL('./', import.meta.url)) {
 	const root = new URL('backups/', dir);
 	if (existsSync(new URL(`${day}/`, root))) return false;
 	mkdirSync(new URL(`${day}/`, root), { recursive: true });
-	for (const name of readdirSync(dir).filter(f => f.endsWith('.json') && !NOT_DATA.has(f)))
-		copyFileSync(new URL(name, dir), new URL(`${day}/${name}`, root));
+	for (const name of dataFiles(dir)) copyFileSync(new URL(name, dir), new URL(`${day}/${name}`, root));
 	for (const old of readdirSync(root).sort().slice(0, -7)) rmSync(new URL(`${old}/`, root), { recursive: true, force: true });
 	return true;
+}
+
+// /settings backup: every data file in one object, { "<name>.json": its content }. A file that can't be read is
+// kept as text, so one broken file doesn't cost the whole backup.
+export function readData(dir = new URL('./', import.meta.url)) {
+	const parse = text => {
+		try {
+			return JSON.parse(text);
+		} catch {
+			return text;
+		}
+	};
+	return Object.fromEntries(dataFiles(dir).map(name => [name, parse(readFileSync(new URL(name, dir), 'utf8'))]));
 }

@@ -6,7 +6,8 @@ the pull requests; what runs where is in the [README](../README.md) hand-over.
 
 ## Way to version 1.0
 
-- **Feature freeze from 1 January 2027.** From then on only bug fixes, security, changes at AniList, LiveChart, Discord
+- **Feature freeze from 1 January 2027, for the website.** The Discord bot (Bocchi) is not part of it and keeps growing (Ryo, 22 Dec).
+  On the site, from then on only bug fixes, security, changes at AniList, LiveChart, Discord
   or another service, and problems from the group's everyday use.
 - **Version 1.0 on 15 January 2027**, if the change to Winter 2027 needed no work on the code.
 - New ideas during the freeze go under **Ideas** below and are looked at before the next season at the earliest.
@@ -30,6 +31,11 @@ the pull requests; what runs where is in the [README](../README.md) hand-over.
 ## Ideas (maybe, only after Ryo's go-ahead)
 
 - E6 Two members' tier lists side by side.
+- Next round for the bot, from Ryo's list of 22 December (his order): case history for moderation, configurable server logging,
+  join-to-create voice channels, temporary roles and bans, interactive settings panel, suggestions with voting, event and
+  availability planner. Every new module is optional, configurable in Discord and off by default where that makes sense.
+  Recommended against, not decided by Ryo: raid lockdown (Discord pauses invites and DMs itself), quarantine, alt-account flags,
+  statistics, roles by membership time, anniversaries.
 - N26 Anime Airing Changes Tracker (mostly covered by the plan's notices and Planänderungen).
 
 ## Rules for proposals
