@@ -2063,11 +2063,15 @@ body.watch-aware-dimming .row.aired:not(.pause):has(.watch:not(.done, .ghost, .q
 
 /* From 900 px the day stands left of its shows, on the page itself without a box, and stays in sight (Ryo, 22 Dec) */
 @media (min-width: 900px) {
-  #list > .watch-timeline[data-date]:not(.empty) { display: flow-root; padding-inline-start: 196px; }
-  body:not(.text-only) #list > .watch-timeline[data-date]:has(> .timeline-entry:not(.hidden-by-search)) { background-origin: content-box; }
-  #list > .watch-timeline[data-date]:not(.empty) > h2 { float: left; box-sizing: border-box; width: 180px; margin: 0 0 0 -196px; padding: 6px 0; border: 0; background: none; top: calc(var(--head, 0px) + var(--sp-2)); flex-wrap: wrap; gap: 8px 6px; }
+  #list > .watch-timeline[data-date]:not(.empty) { display: flow-root; padding-inline-start: 220px; }
+  #list > .watch-timeline[data-date]:not(.empty) + .watch-timeline[data-date] { margin-top: 32px; padding-top: 32px; border-top: 2px solid var(--strong); }
+  #list > .watch-timeline[data-date].empty + .watch-timeline[data-date]:not(.empty) { margin-top: var(--sp-5); }
+  body:not(.text-only) #list > .watch-timeline[data-date]:has(> .timeline-entry:not(.hidden-by-search)) { background-origin: content-box; background-clip: content-box; }
+  #list > .watch-timeline[data-date]:not(.empty) > h2 { float: left; box-sizing: border-box; width: 212px; margin: 0 0 0 -220px; padding: 4px 0; border: 0; background: none; top: calc(var(--head, 0px) + var(--sp-2)); flex-wrap: wrap; gap: 8px 6px; }
   #list > .watch-timeline[data-date]:not(.empty) > h2::after { content: none; }
   #list > .watch-timeline[data-date]:not(.empty) > h2 > :is(span:first-child, .away-note, .day-none) { flex: 1 0 100%; margin: 0; text-align: start; white-space: normal; }
+  #list > .watch-timeline[data-date]:not(.empty) > h2 :is(b, .day-date) { font-size: var(--fs-xl); }
+  #list > .watch-timeline[data-date]:not(.empty) > h2 .day-date { color: var(--text); font-weight: 500; }
   #list > .watch-timeline[data-date]:not(.empty) > h2 .away-one { display: block; color: var(--text); }
   #list > .watch-timeline[data-date]:not(.empty) > h2 .sep { display: none; }
   #list > .watch-timeline[data-date]:not(.empty) > h2 .day-menu { inset-inline: 0 auto; }
