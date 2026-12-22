@@ -950,8 +950,7 @@ onAniListPause = until => {
   if (!pendingChanges.size && !bulkSaving && !undoing) return;
   clearAniListPause();
   pauseUntil = until;
-  const show = () => {
-    // a newer message ends the countdown in notice(); an older one, hidden or not, must not keep it away
+  const show = first => {
     if (pauseUntil !== until) return;
     const s = Math.ceil((until - Date.now()) / 1000);
     if (s <= 0 || (!pendingChanges.size && !bulkSaving && !undoing)) {
@@ -965,10 +964,14 @@ onAniListPause = until => {
       }
       return;
     }
-    const waiting = pendingChanges.size > 1 ? ` · ${pendingChanges.size} ✓ warten` : '';
-    notice(`AniList-Pause: ✓ geht wieder in ${s} s${waiting}`);
+    const waiting = !scoreSaving && pendingChanges.size > 1 ? ` · ${pendingChanges.size} ✓ warten` : '';
+    const text = `AniList-Pause: ${scoreSaving ? 'Bewertung geht weiter' : '✓ geht wieder'} in ${s} s${waiting}`;
+    // the rating dialog covers the message bar, so it counts down itself
+    if (scoreSaving && $('scoreDlg').open) scoreStatus(text, 'pending');
+    // a message that came during the pause is read first; an older one makes room for the countdown
+    if (first || $('notice').hidden || $('noticeText').textContent.startsWith('AniList-Pause:')) notice(text);
   };
-  show();
+  show(true);
   if (pauseUntil === until) pauseTimer = setInterval(show, 250);
 };
 let requestsPerTick = 2;
@@ -978,8 +981,6 @@ function ticksLeft() {
   return n > 5 ? '' : n > 0 ? ` · noch ${n} bis zur Pause` : ' · der nächste ✓ wartet kurz auf AniList';
 }
 function notice(text, withUndo = false) {
-  // A subsequent save result or error cancels any active pause message.
-  if (!String(text).startsWith('AniList-Pause:') && pauseTimer) clearAniListPause();
   movesUndo = null;
   delayUndo = null;
   $('noticeText').textContent = text;
@@ -1261,7 +1262,6 @@ $('list').addEventListener('click', async e => {
     const record = await change(mediaId, { progress, status: b.dataset.add ? 'CURRENT' : undefined });
     failedTicks.delete(key);
     if (aniLimit.count > sent) requestsPerTick = aniLimit.count - sent;
-    clearInterval(pauseTimer);
     const first = (record.before.progress || 0) + 1;
     const result =
       progress > first
@@ -1514,7 +1514,8 @@ function lockScoreDialog(locked) {
 }
 function dismissScore() {
   scoreQueue = null;
-  if (scoreSaving) {
+  // during a pause the countdown is already in the message bar
+  if (scoreSaving && !pauseTimer) {
     notice(`${scoreSaving.title}: Bewertung wird im Hintergrund gespeichert …`);
     clearTimeout(noticeTimer);
   }
