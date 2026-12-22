@@ -1,18 +1,20 @@
 // /settings restart-notice
 // The restart notice posts in a chosen channel whenever the bot starts, saying whether it was
 // updated, restarted normally, or came back after an unexpected stop.
-import { ApplicationCommandOptionType as Opt, PermissionFlagsBits as Perm, ChannelType, MessageFlags } from 'discord.js';
+import { ApplicationCommandOptionType as Opt, PermissionFlagsBits as Perm, ChannelType, MessageFlags, AttachmentBuilder } from 'discord.js';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, rmSync } from 'node:fs';
-import { backupData, jsonStore } from '../data.js';
-import { replyBriefly } from '../reply.js';
+import { backupData, jsonStore, readData } from '../data.js';
+import { replyBriefly, replyLong } from '../reply.js';
 import { group } from './group.js';
-import settingsCheck from './settings-check.js';
+import settingsCheck, { goneFrom, missingNotice } from './settings-check.js';
+import { saveStructure, serverStructure } from './server-safety.js';
 import { SIGNAL_MARK } from './self-update.js';
 import { morningCheck } from './watchdog.js';
 import { now } from './status.js';
 
-// guilds: { "<guildId>": { noticeChannelId, enabled } } – the channel is kept while notices are off
+// guilds: { "<guildId>": { noticeChannelId, enabled, antiSpam, gone } } – the channel is kept while notices are off;
+// antiSpam: false = switched off; gone: missing channels and roles already told
 // running: true while the bot runs; still true at startup means it didn't shut down cleanly.
 // version: fingerprint of the code, to notice updates. pkgVersion: package.json semver string.
 const store = jsonStore('settings', { guilds: {}, running: false, version: null, pkgVersion: null });
@@ -125,7 +127,68 @@ const restartNotice = {
 	}
 };
 
-const settingsCommand = group({ name: 'settings', description: 'Settings', permission: Perm.ManageGuild }, [restartNotice, settingsCheck]);
+export const antiSpamOn = guildId => guilds[guildId]?.antiSpam !== false;
+
+const antiSpam = {
+	data: {
+		name: 'anti-spam',
+		description: 'Anti-spam on or off',
+		options: [{ name: 'on', description: 'On/off', type: Opt.Boolean }]
+	},
+	async execute(interaction) {
+		const on = interaction.options.getBoolean('on');
+		const status = () => `Anti-spam is ${antiSpamOn(interaction.guildId) ? 'on' : 'off'}.`;
+		if (on === null) return interaction.reply(ephemeral(status()));
+		(guilds[interaction.guildId] ??= {}).antiSpam = on;
+		store.save();
+		await replyBriefly(interaction, status());
+	}
+};
+
+const backup = {
+	data: { name: 'backup', description: "Backup file: the bot's data and this server's channels, roles and permissions" },
+	async execute(interaction, { client }) {
+		// The file holds everyone's saved data, so this is checked even if the command's access was changed in Discord
+		if (!interaction.memberPermissions.has(Perm.ManageGuild)) return replyLong(interaction, 'You need Manage Server to make a backup.');
+		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+		const at = new Date().toISOString();
+		// The data files hold every server's settings: with more than one server only the structure is handed out
+		const data = client.guilds.cache.size === 1 ? readData() : undefined;
+		const content = { bot: readPackageVersion(), at, server: await serverStructure(interaction.guild), data };
+		await interaction.editReply({
+			content: `Backup of ${data ? "the bot's data and " : ''}this server's channels, roles and permissions. Keep the file private; it holds no chat messages and no bot token.`,
+			files: [new AttachmentBuilder(Buffer.from(JSON.stringify(content, null, 2)), { name: `bocchi-backup-${at.slice(0, 10)}.json` })]
+		});
+	}
+};
+
+// Once a day: tells a server's notice channel which channels or roles its settings need but no longer exist
+async function tellMissing(context) {
+	for (const [guildId, settings] of Object.entries(guilds)) {
+		const guild = context.client.guilds.cache.get(guildId);
+		if (!guild || settings.enabled === false || !settings.noticeChannelId) continue;
+		try {
+			const gone = await goneFrom(guild, context);
+			const notice = missingNotice(gone, settings.gone);
+			if (notice) {
+				const channel = await context.client.channels.fetch(settings.noticeChannelId);
+				await channel.send({ content: notice.slice(0, 2000), allowedMentions: { parse: [] } });
+			}
+			settings.gone = gone;
+			store.save();
+		} catch (e) {
+			console.error('Check for missing channels failed:', e.message);
+		}
+	}
+}
+let missingChecked = null;
+
+const settingsCommand = group({ name: 'settings', description: 'Settings', permission: Perm.ManageGuild }, [
+	restartNotice,
+	antiSpam,
+	settingsCheck,
+	backup
+]);
 
 export default [
 	{
@@ -160,12 +223,19 @@ export default [
 		},
 
 		// B17: the morning check (Daily Post out, votes helper healthy) writes here only when something is wrong;
-		// D1: the daily copy of the data files
-		everyMinute: ({ client }) => {
+		// D1: the daily copy of the data files, with each server's channels, roles and permissions; from 09:10 on,
+		// once a day (and after a restart), whether a channel or role the settings need is gone
+		async everyMinute(context) {
+			const { client } = context;
+			const { key, minutes } = now();
 			try {
-				backupData(now().key);
+				if (backupData(key)) for (const guild of client.guilds.cache.values()) await saveStructure(guild, key);
 			} catch (e) {
 				console.error('Data backup failed:', e.message);
+			}
+			if (minutes >= 9 * 60 + 10 && missingChecked !== key) {
+				missingChecked = key;
+				await tellMissing(context);
 			}
 			return morningCheck(client, noticeChannelIds(client));
 		},

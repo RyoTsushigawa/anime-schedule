@@ -225,6 +225,14 @@ The name buttons now list every visible column of the current Guckplan (from the
 When the bot can't tell a person from their Discord name, it shows the group's names as buttons ("Wer bist du?" / "Wer ist …?" / "Wessen Schichtplan ist das?"). The name picked there is now remembered for that Discord account (`people-ids.json` next to the bot), so "Heute raus", "Abwesend eintragen", "Als Schichtplan merken" and `/abwesend` without `person` know it from then on. To set or correct it for anyone straight away: right-click the member › **Apps › Name zuordnen** and pick their name (for people with Manage Server). The bot keeps the Discord user ID, so renaming on Discord changes nothing. The IDs stay on the bot's host, not in this (public) repository.
 
 
+## v8.20: rights check, server backup, anti-spam switch
+
+- `/settings check` has a part "Rechte": strong rights of @everyone (server-wide or in one channel), bot roles with Administrator, channels everyone sees inside a private category, and a ticket log or signal channel everyone sees. The ordinary roles with Administrator are listed as information.
+- Once a day (from 09:10) the bot checks whether a channel or role its settings need is gone, and tells the restart notice channel once.
+- The daily copy in `backups/<day>/` also holds the server's channels, categories, roles and permissions (`server-<id>.json`).
+- `/settings backup` (Manage Server): that structure and the bot's data as one private file. Nothing is restored automatically.
+- `/settings anti-spam on:False` switches the anti-spam rules off; they stay on by default.
+
 ## v8.19: anti-spam
 
 Fixed rules for messages of people (not bots), in every channel the bot can read. The bot says in the channel what it did and why.
