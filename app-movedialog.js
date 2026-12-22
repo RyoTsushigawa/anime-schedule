@@ -309,12 +309,30 @@ function projectDragMove(to, others, members) {
     moves = previous;
   }
 }
+// AA5: the shows just moved get a frame for a moment, so they are found again at their new place. The plan is drawn
+// anew while that runs, so render asks for the keys (movedShows) and the time counts from the first drawing.
+let movedShows = null;
+function markMoved(keys) {
+  movedShows = { keys: new Set(keys.filter(Boolean)), timer: 0 };
+}
+function showMoved() {
+  if (!movedShows) return;
+  const mine = movedShows;
+  for (const button of $('list').querySelectorAll('.row > .move[data-move-title]'))
+    button.closest('.row').classList.toggle('just-moved', mine.keys.has(norm(button.dataset.moveTitle)));
+  mine.timer ||= setTimeout(() => {
+    if (movedShows === mine) movedShows = null;
+    for (const row of globalThis.document?.querySelectorAll('.just-moved') || []) row.classList.remove('just-moved');
+  }, 2200);
+}
 // Saving an edit that needs no dialog (a drag, Tauschen in the Edit bar): one save, a notice and Rückgängig.
 async function saveEditorMoves(next, done, label, focus = {}, failed = 'Nicht gespeichert') {
   const before = moves;
+  markMoved(focus.keys || [focus.key]); // the plan shows the new places at once, before the answer
   try {
     await saveMoves(next);
   } catch (e) {
+    movedShows = null;
     notice(notSaved(e, failed));
     return false;
   }
@@ -324,7 +342,7 @@ async function saveEditorMoves(next, done, label, focus = {}, failed = 'Nicht ge
   load(true);
   return true;
 }
-async function placeByDrag(b, to, others = [], members = [b]) {
+async function placeByDrag(b, to, others = [], members = [b], keepPicks = false) {
   const week = editScope === 'week' ? isoDay(weekStart(weekOffset)) : '';
   const next = dragMoveCandidate(to, others, members);
   const slotCount = new Set(to.memberTimes || [to.time]).size;
@@ -342,9 +360,9 @@ async function placeByDrag(b, to, others = [], members = [b]) {
             ? ` ${others.length === 1 ? '1 Serie rückt' : others.length + ' Serien rücken'} einen Slot weiter.`
             : ''),
       `${members.length > 1 ? members.length + ' Serien' : b.dataset.moveName}: ${slotLabel(to)}`,
-      { key: norm(b.dataset.moveTitle) },
+      { key: norm(b.dataset.moveTitle), keys: members.map(x => norm(x.dataset.moveTitle)) },
       'Nicht verschoben'
-    ).then(ok => ok && members.length > 1 && globalThis.clearEditSelection?.());
+    ).then(ok => ok && !keepPicks && members.length > 1 && globalThis.clearEditSelection?.());
   return reviewEditorMoves(next, 'Verschieben durch Ziehen', null, null, true, commit);
 }
 // Notice undo and the edit-mode history use the same conflict-checked transaction.
@@ -472,6 +490,7 @@ async function storeMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoable
     notice(`${done} Alle sehen es in etwa einer Minute.`, true);
     lastMoveFocus = target;
     rememberScheduleEdit(before, next, done, target);
+    if (target.key && !next.some(m => m.show === target.key && m.skip)) markMoved([target.key]);
     await load(true).catch(() => {});
     focusMoveControl(target, origin);
   } catch (e) {

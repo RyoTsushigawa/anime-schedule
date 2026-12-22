@@ -66,6 +66,17 @@
     const values = [...new Set(to.projection.dragged.map(x => actualLabel(x.result, to.tag)))];
     return values.join(' / ');
   }
+  const bothText = people =>
+    people.length
+      ? `<small>⚠ ${esc(people.length > 3 ? people.slice(0, 2).join(', ') + ' und ' + (people.length - 2) + ' weitere' : people.join(', '))} ${people.length > 1 ? 'schauen' : 'schaut'} beide</small>`
+      : '';
+  // who would have two shows at once when the dragged ones go beside those in that slot
+  function watchBoth(to) {
+    const keys = new Set(members.map(b => norm(b.dataset.moveTitle)));
+    const mine = planRows(source.closest('.day')).filter(x => keys.has(x.key));
+    const there = otherShows(to.day).filter(x => clock(x.at) === to.time);
+    return [...new Set(mine.flatMap(x => x.who))].filter(p => there.some(x => x.who.includes(p)));
+  }
   function placeGhost(to) {
     if (!to) {
       ghost.remove();
@@ -109,7 +120,7 @@
       planned = plannedSource(to);
     ghost.classList.toggle('has-projection', (!!actual && actual !== planned) || blockSlots > 1);
     const display = actual && actual !== planned ? actual + ' · Plan ' + planned : planned || 'frei';
-    ghost.innerHTML = `<span class="drop-ghost-time">${esc(display)}</span><b>${esc(label)}</b><span class="drop-ghost-action">${action}</span>`;
+    ghost.innerHTML = `<span class="drop-ghost-time">${esc(display)}</span><b>${esc(label)}</b><span class="drop-ghost-action">${action}${bothText(to.parallel ? watchBoth(to) : [])}</span>`;
     if (onCard) {
       to.row.append(ghost);
       return;
@@ -238,6 +249,7 @@
       .filter(r => r.show && !r.extra && !r.pause && !r.skipped && Number.isFinite(r.watchAt))
       .map(r => ({
         key: norm(r.show.romaji || r.show.english),
+        who: (r.who || []).filter(p => !(r.missing || []).includes(p)),
         title: r.show.romaji || r.show.english,
         from: r.slot?.from || r.slot || {},
         at: minutes({ dataset: { watchTime: clockHM.format(new Date(r.plannedAt ?? r.watchAt)) } }),
@@ -443,26 +455,40 @@
     const actual = target && projectedSource(target);
     if (actual && actual !== plannedSource(target)) hint.textContent += ' · Tatsächlich: ' + actual;
   }
-  function drop() {
+  function drop(keepPicks = false) {
     const button = source,
       to = target,
       group = members;
     const valid = allowed() && weekOffset === dragWeek && group.every(b => b.isConnected) && to?.day.isConnected;
     const payload = valid && to ? dragPayload(to) : null;
     clean(true);
-    if (valid && button && payload) placeByDrag(button, ...payload, group);
+    if (valid && button && payload) return placeByDrag(button, ...payload, group, keepPicks);
   }
   // "Verschieben …" in the Edit bar: the picks to a day and time, as if dropped there (the first pick starts there,
   // the others keep their distance; later shows move on unless the day keeps its times). Returns why not, or ''.
   globalThis.placePicks = (tag, time) => {
+    const placed = place(tag, time);
+    return typeof placed === 'string' ? placed : '';
+  };
+  // −30 / +30 in the Edit bar: the picks (all of one day) that much earlier or later. Resolves once saved, with the
+  // reason when it was not possible.
+  globalThis.shiftPicks = async by => {
+    const placed = place(null, null, by);
+    if (typeof placed === 'string') return placed;
+    await placed?.saved;
+    return '';
+  };
+  function place(tag, time, by = 0) {
     const keys = picked().map(p => p.key);
     const first = [...$('list').querySelectorAll('button.move:not([data-extra])')].find(b =>
       keys.includes(norm(b.dataset.moveTitle))
     );
-    const day = [...$('list').querySelectorAll('.day[data-move-day]')].find(d => d.dataset.moveDay === tag);
+    const day = by
+      ? first?.closest('.day[data-move-day]')
+      : [...$('list').querySelectorAll('.day[data-move-day]')].find(d => d.dataset.moveDay === tag);
     if (!first || !day) return 'Dieser Tag ist gerade nicht zu sehen.';
     if (!begin(first)) return hint.textContent || 'Nicht verschoben.';
-    const at = minutes({ dataset: { watchTime: time } }),
+    const at = by ? plannedMinute(day, first.closest('.row')) + by : minutes({ dataset: { watchTime: time } }),
       keep = !pauseShiftEnabled(day.dataset.date),
       items = otherShows(day),
       length = sourceLength();
@@ -479,7 +505,7 @@
       : {
           day,
           row: null,
-          tag,
+          tag: day.dataset.moveDay,
           time: clock(at),
           parallel: false,
           mark: 'drop-before',
@@ -492,9 +518,8 @@
       clean();
       return problem || 'Diese Uhrzeit passt nicht.';
     }
-    drop();
-    return '';
-  };
+    return { saved: drop(!!by) };
+  }
   $('list').addEventListener('dragstart', event => {
     const button = cardSource(event.target);
     if (!button || !begin(button)) {

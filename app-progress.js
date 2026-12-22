@@ -1415,6 +1415,39 @@ function openScore(mediaId, title) {
       `Bewertung · ${scoreQueue.done + 1} von ${scoreQueue.done + scoreQueue.left.length}`;
   $('scoreDlg').showModal();
   $('scoreValue')?.focus();
+  showEarlierScore(scoring);
+}
+// AB6: a sequel shows the own score of the season before it, in the line that is there anyway (nothing under the
+// pointer moves when AniList answers). A hint only: without an answer the line stays as it is.
+const earlierScores = new Map();
+async function showEarlierScore(now) {
+  const account = auth;
+  if (!account || account.provider === 'mal') return;
+  const key = account.name + ':' + now.mediaId;
+  try {
+    if (!earlierScores.has(key)) {
+      const { Media } = await anilistAsMe(
+        'query ($id: Int) { Media(id: $id) { relations { edges { relationType(version: 2) node { id type title { romaji english } mediaListEntry { score } } } } } }',
+        { id: now.mediaId },
+        account,
+        { retries: 0, timeout: 8000 }
+      );
+      earlierScores.set(
+        key,
+        (Media?.relations?.edges || []).find(
+          e => e.relationType === 'PREQUEL' && e.node?.type === 'ANIME' && e.node.mediaListEntry?.score
+        )?.node || null
+      );
+    }
+  } catch {
+    return;
+  }
+  const before = earlierScores.get(key);
+  if (!before || scoring !== now || auth !== account || !$('scoreDlg').open) return;
+  const note = document.createElement('span');
+  note.textContent = ' · Vorgänger: ' + showScore(before.mediaListEntry.score);
+  note.title = `Deine Bewertung für ${showName(before)}`;
+  $('scoreService').append(note);
 }
 let scoreQueue = null;
 function nextScore() {

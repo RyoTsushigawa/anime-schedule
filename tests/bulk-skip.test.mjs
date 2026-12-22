@@ -198,6 +198,9 @@ test('the preview shows when the evening ends and what moves up, parallel slots 
     };
     p.edit();
     p.all('.bulk-skip-pick')[0].click();
+    assert.equal(p.q('[data-bulk-preview]').hidden, true, 'nothing about skipping before Skippen …');
+    p.q('[data-pick-skip]').click();
+    assert.equal(p.q('[data-bulk-preview]').hidden, false);
     assert.match(
       p.q('[data-bulk-preview]').textContent,
       /endet weiter um 21:30.*20:00 bleibt belegt \(Beta parallel\)/
@@ -222,6 +225,46 @@ test('skipping is part of Edit: no Skip buttons until Edit is on, the bar only o
     b.checked = false;
     b.dispatchEvent(new p.w.Event('change'));
     assert.equal(p.all('.bulk-skip-pick').length, 0, 'Edit off: the Skip buttons go');
+  } finally {
+    p.dom.window.close();
+  }
+});
+
+test('Shift-click picks every show from the last clicked one to this one', () => {
+  const p = page();
+  try {
+    p.edit();
+    const picks = () => p.all('.bulk-skip-pick').map(b => b.getAttribute('aria-pressed') === 'true');
+    const shift = i =>
+      p.all('.bulk-skip-pick')[i].dispatchEvent(new p.w.MouseEvent('click', { bubbles: true, shiftKey: true }));
+    shift(2);
+    assert.deepEqual(picks(), [false, false, true], 'without a first pick it is a plain click');
+    shift(0);
+    assert.deepEqual(picks(), [true, true, true]);
+    p.q('[data-bulk-cancel]').click();
+    shift(1);
+    assert.deepEqual(picks(), [false, true, false], 'a cleared selection starts anew');
+  } finally {
+    p.dom.window.close();
+  }
+});
+test('−30 and +30 move the picks and keep them picked; a reason shows in the bar', async () => {
+  const p = page();
+  try {
+    const by = [];
+    p.w.shiftPicks = async n => (by.push(n), n < 0 ? 'Diese Uhrzeit passt nicht.' : '');
+    p.edit();
+    assert.equal(p.q('[data-pick-shift]').hidden, true);
+    p.all('.bulk-skip-pick')[0].click();
+    p.all('.bulk-skip-pick')[1].click();
+    assert.equal(p.q('[data-pick-shift]').hidden, false);
+    p.q('[data-shift="30"]').click();
+    await new Promise(r => setTimeout(r, 0));
+    assert.equal(p.all('.bulk-skip-pick[aria-pressed="true"]').length, 2);
+    p.q('[data-shift="-30"]').click();
+    await new Promise(r => setTimeout(r, 0));
+    assert.deepEqual(by, [30, -30]);
+    assert.match(p.q('[data-bulk-error]').textContent, /passt nicht/);
   } finally {
     p.dom.window.close();
   }

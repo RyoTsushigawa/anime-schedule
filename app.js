@@ -3398,6 +3398,7 @@ function render(
       }
     }
   }
+  showMoved();
   playEnter();
 }
 const LIST_QUERY = `query ($user: String) {
