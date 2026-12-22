@@ -951,13 +951,8 @@ onAniListPause = until => {
   clearAniListPause();
   pauseUntil = until;
   const show = () => {
-    // A newer progress/error message must never be overwritten by a stale countdown.
+    // a newer message ends the countdown in notice(); an older one, hidden or not, must not keep it away
     if (pauseUntil !== until) return;
-    const text = $('noticeText').textContent;
-    if (text && !text.startsWith('AniList-Pause:') && !text.startsWith('Speichert ')) {
-      clearAniListPause();
-      return;
-    }
     const s = Math.ceil((until - Date.now()) / 1000);
     if (s <= 0 || (!pendingChanges.size && !bulkSaving && !undoing)) {
       clearAniListPause();
