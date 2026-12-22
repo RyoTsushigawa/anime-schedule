@@ -33,7 +33,7 @@
 //   BOT_KEY         a long random password (16+ characters, 32+ is better) the Discord bot signs its /delay requests
 //                    with; the key itself never travels (optional)
 // Raised with every change; the weekly delay check compares it with this file to spot an old copy on Cloudflare
-const HELPER_VERSION = '31';
+const HELPER_VERSION = '32';
 const REPO = 'RyoTsushigawa/anime-schedule';
 const ORIGIN = 'https://ryotsushigawa.github.io';
 const DAY = 86400000;
@@ -418,6 +418,8 @@ function githubRule(gh) {
   if (method === 'POST' && /^actions\/runs\/\d{1,20}\/rerun$/.test(path)) return { who: 'owner', body: {} };
   if (method === 'POST' && /^actions\/workflows\/[\w-]{1,60}\.yml\/dispatches$/.test(path)) return { who: 'owner', body: { ref: 'main' } };
   if (method === 'POST' && path === 'dispatches' && body?.event_type === 'discord-daily') return { who: 'owner', body: { event_type: 'discord-daily', client_payload: { retry: true } } };
+  // v32: the newest moves.json, when the page's own public read is used up (60 an hour), so a save never undoes another
+  if (read('contents/moves\\.json')) return { who: 'editor' };
   // the day's change history (B10): moves.json's commits and its older versions
   if (method === 'GET' && /^commits\?path=moves\.json&per_page=100&since=[\w:.-]{1,30}&until=[\w:.-]{1,30}$/.test(path)) return { who: 'editor' };
   if (method === 'GET' && /^contents\/moves\.json\?ref=[0-9a-f]{40}$/.test(path)) return { who: 'editor' };

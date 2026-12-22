@@ -1169,8 +1169,8 @@ $('list').addEventListener('click', e => {
   if (watch) watch.hidden = count === 0;
   if (remove && count > 0) remove.remove();
   if (watch && count > 0) {
-    watch.dataset.ep = first + count - 1;
-    watch.title = `Bis Folge ${first + count - 1} gesehen (${listService()})`;
+    watch.dataset[watch.dataset.addedWatch ? 'addedEpisode' : 'ep'] = first + count - 1;
+    watch.title = `Bis Folge ${first + count - 1} gesehen (${watch.dataset.addedWatch ? 'in diesem Browser' : listService()})`;
     watch.setAttribute('aria-label', watch.title);
   }
 });

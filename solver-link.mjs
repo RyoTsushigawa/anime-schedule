@@ -12,7 +12,7 @@ if (link && typeof Identity !== 'undefined') {
       const api = new URL(String(config.previewVotesUrl || VOTES_URL));
       if (api.origin === VOTES_URL && api.pathname === '/') {
         const response = await fetch(api.origin + '/wordle-solver/access', {
-          headers: memberHeaders(),
+          headers: headersAs(PLAN_OWNER),
           cache: 'no-store',
           signal: AbortSignal.timeout(10000)
         });

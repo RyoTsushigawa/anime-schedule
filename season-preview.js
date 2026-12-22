@@ -815,7 +815,7 @@ async function collectVoteTaler(){
  const person=currentVoter(),gid=current?.gid,key='voteTaler:'+gid+':'+person;
  if(!member||!voteApi||!person||!gid||stash.get(key))return;
  try{
-  const res=await fetch(voteApi+'/vote/earn',{method:'POST',headers:memberHeaders({'Content-Type':'application/json'}),body:JSON.stringify({gid,person})});
+  const res=await fetch(voteApi+'/vote/earn',{method:'POST',headers:{...voteAccessHeaders,'Content-Type':'application/json'},body:JSON.stringify({gid,person})});
   const data=await res.json().catch(()=>({}));
   if(!res.ok)return;
   stash.set(key,'1');

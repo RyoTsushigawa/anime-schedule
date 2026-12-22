@@ -475,7 +475,7 @@ function applyMovesSnapshot(site) {
     s => typeof s?.title === 'string' && s.title
   );
   reasonList = goodReasons(newest?.reasons);
-  editorList = Array.isArray((site || newest)?.editors) ? (site || newest).editors : [];
+  editorList = Array.isArray(newest?.editors) ? newest.editors : [];
   refreshEditor();
 }
 function moveFor(show, monday) {
@@ -799,27 +799,25 @@ function saveMovesNow(next, changeDelays, reasons, absentNext, start) {
 }
 async function saveMovesAsEditor(next, reasons, start, other) {
   if (other || !canMove() || (reasons && !isPlanOwner())) throw new Error('keine Bearbeitungsrechte');
-  // the newest saved list (public), so only this editor's own changes go out; without it, as before
+  // the newest saved list, so only this editor's own changes go out: public (60 reads an hour), else through the
+  // helper; without it nothing is sent, the own list alone would undo what others saved meanwhile
   const base = baseFor(start);
   let send = next;
-  try {
-    if (reasons) throw null;
-    const current = await fetch(MOVES_API + '?ref=main&_=' + Date.now(), {
-      headers: { Accept: 'application/vnd.github+json' },
-      cache: 'no-store'
-    });
-    if (current.ok) {
-      const remote = JSON.parse(decodeURIComponent(escape(atob((await current.json()).content.replace(/\s/g, '')))));
-      const merged = mergeMoves(base, next, remote.moves || [], start.force);
-      if (merged.conflicts.length) throw new MovesConflict(merged.conflicts, remote);
-      send = merged.moves;
-    }
-  } catch (e) {
-    if (e instanceof MovesConflict) throw e;
+  if (!reasons) {
+    const url = MOVES_API + '?ref=main&_=' + Date.now();
+    let current = await fetch(url, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' }).catch(
+      () => null
+    );
+    if (!current?.ok) current = await githubCall(url, {}, planPerson);
+    if (!current.ok) throw new Error(githubRefused(current.status, 'der neueste Stand ist gerade nicht lesbar'));
+    const remote = JSON.parse(decodeURIComponent(escape(atob((await current.json()).content.replace(/\s/g, '')))));
+    const merged = mergeMoves(base, next, remote.moves || [], start.force);
+    if (merged.conflicts.length) throw new MovesConflict(merged.conflicts, remote);
+    send = merged.moves;
   }
   const res = await fetch(delaysUrl, {
     method: 'POST',
-    headers: memberHeaders({ 'Content-Type': 'application/json' }),
+    headers: headersAs(planPerson, { 'Content-Type': 'application/json' }),
     body: JSON.stringify(reasons ? { reasons } : { moves: send })
   });
   const file = await res.json().catch(() => ({}));
@@ -924,23 +922,24 @@ $('editorList').addEventListener('change', async e => {
     .map(x => x.person)
     .filter(p => p !== name)
     .concat(box.checked ? [name] : []);
-  box.disabled = true;
+  // one at a time: each save sends the whole list
+  for (const b of $('editorList').querySelectorAll('[data-editor]')) b.disabled = true;
   $('editorMsg').textContent = 'Wird gespeichert …';
   try {
     const res = await fetch(delaysUrl, {
       method: 'POST',
-      headers: memberHeaders({ 'Content-Type': 'application/json' }),
+      headers: headersAs(PLAN_OWNER, { 'Content-Type': 'application/json' }),
       body: JSON.stringify({ editors: next })
     });
     const file = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(file.error || `Speicher-Dienst antwortet ${res.status}`);
     editorList = Array.isArray(file.editors) ? file.editors : [];
+    if (Array.isArray(file.moves)) keepOwnSave(file);
     $('editorMsg').textContent = box.checked ? `${name} darf jetzt bearbeiten.` : `${name} darf nicht mehr bearbeiten.`;
   } catch (err) {
     box.checked = !box.checked;
     $('editorMsg').textContent = notSaved(err);
   }
-  box.disabled = false;
   drawEditorBoxes();
 });
 if (location.hash === '#moves') {
@@ -985,7 +984,7 @@ function movesAt(sha) {
   if (!movesVersions.has(sha))
     movesVersions.set(
       sha,
-      githubCall(MOVES_API + '?ref=' + sha, { headers: { Accept: 'application/vnd.github.raw+json' } })
+      githubCall(MOVES_API + '?ref=' + sha, { headers: { Accept: 'application/vnd.github.raw+json' } }, planPerson)
         .then(r => (r.ok ? r.json() : Promise.reject(new Error('GitHub ' + r.status))))
         .catch(e => {
           movesVersions.delete(sha);
@@ -1072,7 +1071,7 @@ async function openDayHistory(iso) {
   try {
     const since = new Date(date.getTime() - HISTORY_DAYS * 864e5).toISOString(),
       until = new Date(date.getTime() + 864e5).toISOString();
-    const res = await githubCall(`${MOVES_COMMITS}&since=${since}&until=${until}`);
+    const res = await githubCall(`${MOVES_COMMITS}&since=${since}&until=${until}`, {}, planPerson);
     if (!res.ok) throw new Error('GitHub ' + res.status);
     const commits = (await res.json()).map(c => ({
       sha: c.sha,

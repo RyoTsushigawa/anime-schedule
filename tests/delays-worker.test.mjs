@@ -215,5 +215,9 @@ test('the owner\'s GitHub calls through the helper: only listed paths, on main, 
   const history = { method: 'GET', path: 'commits?path=moves.json&per_page=100&since=2026-12-01T00:00:00.000Z&until=2026-12-15T00:00:00.000Z' };
   assert.equal((await gh('Marius', history)).status, 200);
   assert.equal((await gh('Belly', history)).status, 403);
+  // v32: the newest moves.json before a save, for who may edit
+  const newest = { method: 'GET', path: 'contents/moves.json?ref=main&_=1766385000000' };
+  assert.equal((await gh('Marius', newest)).status, 200);
+  assert.equal((await gh('Belly', newest)).status, 403);
   assert.equal((await gh('Marius', { method: 'GET', path: 'actions/workflows/morning.yml/runs?branch=main' })).status, 403);
 });

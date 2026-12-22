@@ -583,13 +583,13 @@ const ownerHere = () => {
     return false;
   }
 };
-async function githubCall(url, init = {}) {
+async function githubCall(url, init = {}, who = PLAN_OWNER) {
   const { delaysUrl } = await config();
   if (!delaysUrl) throw new Error('der Speicher-Dienst ist nicht eingerichtet');
   const accept = new Headers(init.headers || {}).get('Accept') || '';
   return fetch(delaysUrl, {
     method: 'POST',
-    headers: memberHeaders({ 'Content-Type': 'application/json' }),
+    headers: headersAs(who, { 'Content-Type': 'application/json' }),
     cache: 'no-store',
     body: JSON.stringify({
       gh: {
@@ -1035,12 +1035,16 @@ const discordLogin = () => {
   }
 };
 const memberLogin = () => {
+  // an account nobody in "Wer ist wer" has goes along only when there is no other sign-in here
+  let unlisted = null;
   for (const key of ['anilistAccounts', 'malAccounts'])
     try {
-      const a = (JSON.parse(localStorage.getItem(key)) || []).find(
-        a => a?.token && a?.name && (!a.expires || a.expires > Date.now())
-      );
-      if (a) return { [a.provider === 'mal' ? 'X-MAL-Token' : 'X-AniList-Token']: a.token };
+      for (const a of JSON.parse(localStorage.getItem(key)) || []) {
+        if (!a?.token || !a.name || (a.expires && a.expires <= Date.now())) continue;
+        const login = { [a.provider === 'mal' ? 'X-MAL-Token' : 'X-AniList-Token']: a.token };
+        if (typeof Identity === 'undefined' || !Identity.unknown?.(a)) return login;
+        unlisted ||= login;
+      }
     } catch {}
   const discord = discordLogin();
   if (discord) return { 'X-Discord-Token': discord.token };
@@ -1048,13 +1052,16 @@ const memberLogin = () => {
     const key = Object.keys(localStorage).find(k => k.startsWith('personPin:') && localStorage.getItem(k));
     if (key) return { 'X-Person': key.slice(10), 'X-Person-Pin': localStorage.getItem(key) };
   } catch {}
-  return null;
+  return unlisted;
 };
 const memberHeaders = (own = {}) => {
   const code = savedGroupCode(),
     signed = ['X-AniList-Token', 'X-MAL-Token', 'X-Discord-Token', 'X-Person-Pin'].some(h => own[h]);
   return { ...(code && { 'X-Group-Code': code }), ...(!signed && memberLogin()), ...own };
 };
+// the same as one person: with several logins in this browser the first one may be someone else's
+const headersAs = (person, own = {}) =>
+  memberHeaders({ ...own, ...(typeof Identity !== 'undefined' && person && Identity.headers(person)) });
 // signed in, or (still) holding the group code: the helper will answer
 const isMember = () => !!(savedGroupCode() || memberLogin());
 // "19:30" in the browser's locale; one formatter for all (toLocaleTimeString builds a new one on every call)

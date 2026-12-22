@@ -20,7 +20,7 @@ async function request(path, body) {
   const response = await fetch(api + path, {
     method: body ? 'POST' : 'GET',
     cache: 'no-store',
-    headers: memberHeaders(body ? { 'Content-Type': 'application/json' } : {}),
+    headers: headersAs(PLAN_OWNER, body ? { 'Content-Type': 'application/json' } : {}),
     ...(body ? { body: JSON.stringify(body) } : {}),
     signal: AbortSignal.timeout(20000)
   });

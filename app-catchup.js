@@ -694,9 +694,9 @@ async function loadCatchupContent(refresh = false) {
   // only the ✓ saves
   // On your own connected list − goes down to 0: then the ✓ becomes ✕ and takes the show off the list.
   const removable = !local;
-  const stepper = (m, first, out, missing, count = out - first + 1) =>
-    `<span class="ep-stepper" data-first="${first}" data-out="${out}"${removable ? ' data-removable="1"' : ''}>` +
-    `<button type="button" data-step="-1" aria-label="Eine Folge weniger" title="Eine Folge weniger"${count <= (removable ? 0 : 1) ? ' disabled' : ''}>−</button>` +
+  const stepper = (m, first, out, missing, count = out - first + 1, canGo = removable && m.id > 0) =>
+    `<span class="ep-stepper" data-first="${first}" data-out="${out}"${canGo ? ' data-removable="1"' : ''}>` +
+    `<button type="button" data-step="-1" aria-label="Eine Folge weniger" title="Eine Folge weniger"${count <= (canGo ? 0 : 1) ? ' disabled' : ''}>−</button>` +
     `<span class="ep-count" title="So viele Folgen markiert ✓ als gesehen">${count}</span>` +
     `<button type="button" data-step="1" aria-label="Eine Folge mehr" title="Eine Folge mehr"${count >= out - first + 1 ? ' disabled' : ''}>+</button></span>${check(m, first + count - 1, missing)}`;
   const perEpisode = ({ m, first, out, nextAt, missing, links, progress, idleWeeks, soloLater, groupDue }) => {
@@ -923,9 +923,10 @@ async function missingPlanShows(plan, entries, localMode = false) {
   const ids = new Set();
   const selected = new Set([...picks(plan, person).keys(), ...plan.shows.filter(show => watchesAlone(show, person))]);
   for (const show of selected) {
-    const id = Object.entries(streamsDe?.status || {}).find(([, s]) =>
-      titleMatches([show.romaji, show.english], s.titles)
-    )?.[0];
+    const id =
+      Object.entries(streamsDe?.status || {}).find(([, s]) =>
+        titleMatches([show.romaji, show.english], s.titles)
+      )?.[0] ?? addedShows.find(s => s.anilist && titleMatches([show.romaji, show.english], [s.title]))?.anilist;
     if (id && !listed.has(Number(id))) ids.add(Number(id));
   }
   if (!ids.size) return [];
