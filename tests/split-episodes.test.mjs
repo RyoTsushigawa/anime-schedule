@@ -82,3 +82,14 @@ test('the dialog: 3 + 4 by default, saved with week and episodes, refuses the sa
   await p.click(p.$('splitRemove'), 600);
   assert.equal(p.run(`moves.filter(isBlock).length`), 0);
 });
+
+test('Discord message: the real number of episodes, for the whole release and for each part', async t => {
+  const message = (p, day) => p.run(`discordMessage(discordDay('${day}'))`);
+  const whole = await open();
+  t.after(() => whole.close());
+  assert.match(message(whole, '2026-10-28'), /Beta EN \(x7\)/);
+  const parts = await open([block(1, 3, '2026-10-29'), block(4, 7, '2026-10-30')]);
+  t.after(() => parts.close());
+  assert.match(message(parts, '2026-10-29'), /Beta EN \(x3\)/);
+  assert.match(message(parts, '2026-10-30'), /Beta EN \(x4\)/);
+});

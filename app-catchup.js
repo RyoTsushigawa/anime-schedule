@@ -688,7 +688,7 @@ async function loadCatchupContent(refresh = false) {
   const finaleTag = (m, ep) => (isFinale(m, [ep]) ? '<span class="ep-tag">Finale</span>' : '');
   const soloTag = active => (active ? ' <span class="catchup-tag">Allein nachholen</span>' : '');
   const grouped = ({ m, first, out, nextAt, missing, links, progress, idleWeeks, soloLater, groupDue }) => `
-    <div class="row catchup-single" ${artStyle(m)} ${searchKey(...mediaTitles(m))}>
+    <div class="row catchup-single" ${artStyle(m)} ${searchKey(m.id, ...mediaTitles(m))}>
       <div class="time"><span class="time-day">Folge</span> ${first}</div>
       <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
       <div class="info">${title(m)}
@@ -710,7 +710,7 @@ async function loadCatchupContent(refresh = false) {
     const eps = Array.from({ length: out - first + 1 }, (_, i) => first + i);
     if (eps.length === 1)
       return grouped({ m, first, out, nextAt, missing, links, progress, idleWeeks, soloLater, groupDue });
-    return `<div class="shared catchup-show" ${searchKey(...mediaTitles(m))}>
+    return `<div class="shared catchup-show" ${searchKey(m.id, ...mediaTitles(m))}>
       <div class="row show-head" ${artStyle(m)}>
         <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
         <div class="info">${title(m)}<div class="ep"><span class="catchup-count">${eps.length} offen</span> ${seenText(progress, m, `Folgen ${first}–${out}`)}${finaleTag(m, out)}${nextHint(nextAt, out)}${deadlineHint(groupDue)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}</div>
@@ -728,7 +728,7 @@ async function loadCatchupContent(refresh = false) {
         .join('')}</div>`;
   };
   const paced = ({ m, first, out, progress, links }) => `
-    <div class="row" ${artStyle(m)} ${searchKey(...mediaTitles(m))}>
+    <div class="row" ${artStyle(m)} ${searchKey(m.id, ...mediaTitles(m))}>
       <div class="time"><span class="time-day">Folge</span> ${first}</div>
       <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
       <div class="info">${title(m)}
@@ -844,7 +844,7 @@ async function loadCatchupContent(refresh = false) {
             .map(
               ({ media: m, episode, at, wo }) =>
                 '<div class="row" ' +
-                searchKey(...mediaTitles(m)) +
+                searchKey(m.id, ...mediaTitles(m)) +
                 '><div class="info">' +
                 title(m) +
                 '<div class="ep">Folge ' +

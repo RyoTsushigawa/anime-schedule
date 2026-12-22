@@ -39,14 +39,16 @@ test('the Plan: a line for editors with "Einplanen", not for shows in the Guckpl
   };
   const viewer = await open({});
   t.after(() => viewer.close());
-  assert.equal(viewer.$('lateShows'), null);
+  assert.equal(viewer.document.querySelector('[data-late-add]'), null);
   const p = await open({ movesKey: 'fixture-only' });
   t.after(() => p.close());
-  assert.match(p.$('lateShows').textContent, /Late Show/);
-  assert.doesNotMatch(p.$('lateShows').textContent, /Alpha|Short|Known|Old/);
+  // in the week's overview, not as a line of its own above the plan
+  assert.match(p.$('airingWarnings').textContent, /^1 neu/);
+  assert.match(p.$('airingBody').textContent, /Neu in dieser Season: Late Show/);
+  assert.doesNotMatch(p.$('airingBody').textContent, /Neu in dieser Season: (Show Alpha|Late Short|Known|Old)/);
   await p.click(p.document.querySelector('[data-late-add]'));
   assert.equal(p.$('addShowDlg').open, true);
   assert.equal(p.$('addShowQuery').value, 'Late Show');
-  await p.click(p.document.querySelector('[data-late-skip]'));
-  assert.equal(p.$('lateShows'), null);
+  await p.click(p.document.querySelector('[data-late-skip]'), 500);
+  assert.equal(p.document.querySelector('[data-late-add]'), null);
 });
