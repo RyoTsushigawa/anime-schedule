@@ -11,7 +11,7 @@ const appSrc = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 // isBlock, blocksOf and rowSlots as the page has them
 const slotSrc = appSrc.slice(appSrc.indexOf('const isBlock ='), appSrc.indexOf('// Informational only: a mismatch'));
 const row = (title, time, len) => `<div class="row" data-watch-time="${time}"${len ? ` data-len="${len}"` : ''}><div class="time">${time}</div><span>${title}</span><button class="move" data-move-title="${title}"></button></div>`;
-function page(monday, hidden = [], kept = []) {
+function page(monday, hidden = [], kept = [], who = {}) {
   const dom = new JSDOM(`<!doctype html><body><div id="editScope"></div><div id="dragHint" hidden></div><div id="list">
     <section class="day" data-date="Mo" data-move-day="Mo"><h2>Montag</h2>${monday || row('Alpha', '19:30') + row('Beta', '20:00') + row('Gamma', '20:30')}</section>
     <section class="day" data-date="Di" data-move-day="Di"><h2>Dienstag</h2>${row('Delta', '21:00')}</section></div></body>`, { runScripts: 'outside-only', pretendToBeVisual: true });
@@ -32,7 +32,7 @@ function page(monday, hidden = [], kept = []) {
   const plan = [...w.document.querySelectorAll('.day')].map(d => ({ date: d.dataset.date, rows: [
     ...[...d.querySelectorAll('.row[data-watch-time]')].map(r => ({ title: r.querySelector('span').textContent, time: r.dataset.watchTime, len: r.dataset.len })),
     ...hidden.filter(x => x.day === d.dataset.date)
-  ].map(x => ({ show: { romaji: x.title }, slot: { tag: d.dataset.date, time: x.time }, watchAt: mins(x.time), episodes: x.len ? [1, 2] : [1] })) }));
+  ].map(x => ({ show: { romaji: x.title }, who: who[x.title], slot: { tag: d.dataset.date, time: x.time }, watchAt: mins(x.time), episodes: x.len ? [1, 2] : [1] })) }));
   Object.assign(w, { lastWeekRender: [], render: () => plan, isoDay: d => d, norm: t => String(t).toLowerCase(),
     clockHM: { format: d => `${String(Math.floor(d.getTime() / 60) % 24).padStart(2, '0')}:${String(d.getTime() % 60).padStart(2, '0')}` } });
   w.eval(slotSrc + script);
@@ -497,4 +497,24 @@ test('multi-slot drag commits the whole range once and undo restores every slot'
     await p.click(p.$('noticeUndo'),300);
     assert.deepEqual(p.state.movesSaved.moves,[]);
   } finally { p.close(); }
+});
+
+test('"daneben" names who would have both shows at once, and says nothing when nobody does', () => {
+  const p = page(undefined, [], [], { Delta: ['Terra', 'Rei'], Beta: ['Rei', 'Blue'], Gamma: ['Blue'] });
+  p.fire('dragstart', p.byTitle('Delta'));
+  const beta = p.byTitle('Beta'), gamma = p.byTitle('Gamma');
+  p.fire('dragover', beta, yOf(p, beta, 0.5), 270);
+  assert.match(p.ghost().textContent, /Daneben⚠ Rei schaut beide/);
+  p.fire('dragover', gamma, yOf(p, gamma, 0.5), 270);
+  assert.doesNotMatch(p.ghost().textContent, /beide/);
+});
+test('−30 / +30: the picks move together from where they are planned, the shows after them make room', async () => {
+  const p = page();
+  p.pick('Alpha', 'Beta');
+  assert.equal(await p.w.shiftPicks(30), '');
+  assert.deepEqual(p.saved.map(([t, to]) => [t, to.time]), [['Alpha', '20:00'], ['Beta', '20:30'], ['Gamma', '21:00']]);
+  const q = page();
+  q.pick('Gamma');
+  await q.w.shiftPicks(-30);
+  assert.deepEqual(q.saved.map(([t, to]) => [t, to.time]), [['Gamma', '20:00'], ['Beta', '20:30']]);
 });

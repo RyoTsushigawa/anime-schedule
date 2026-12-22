@@ -110,3 +110,20 @@ test('confirmed ratings update the list cache and survive older completed-list r
     assert.equal(p.run('unscoredShows().some(t => t.media.id === 1)'), false);
   } finally { p.close(); }
 });
+
+test('a sequel shows the own score of the season before it; other relations and unscored ones show nothing', async () => {
+  const p = await openPage(account);
+  try {
+    p.run(`window.edges = [
+        { relationType: 'SEQUEL', node: { id: 3, type: 'ANIME', title: { english: 'Part 3' }, mediaListEntry: { score: 5 } } },
+        { relationType: 'PREQUEL', node: { id: 1, type: 'ANIME', title: { english: 'Part 1' }, mediaListEntry: { score: 8 } } }
+      ]; anilistAsMe = async () => ({ Media: { relations: { edges: window.edges } } }); openScore(2, 'Part 2')`);
+    await new Promise(r => setTimeout(r, 0));
+    assert.equal(p.$('scoreService').textContent, 'Bewertung · Vorgänger: 8');
+    assert.match(p.$('scoreService').querySelector('span').title, /Part 1/);
+    p.$('scoreDlg').close();
+    p.run("window.edges = [window.edges[0]]; openScore(4, 'Other')");
+    await new Promise(r => setTimeout(r, 0));
+    assert.equal(p.$('scoreService').textContent, 'Bewertung');
+  } finally { p.close(); }
+});
