@@ -57,7 +57,7 @@ function page(allowed = true) {
     slotSrc +
       mergeSrc.slice(mergeSrc.indexOf('const moveGroup ='), mergeSrc.indexOf('// the base a save started from')) +
       undoSrc.slice(
-        undoSrc.indexOf('function rememberScheduleEdit('),
+        undoSrc.indexOf('function reverseEdit('),
         undoSrc.indexOf('syncScheduleUndo();\nfunction focusMoveControl')
       ) +
       '\n// The Edit bar:' +

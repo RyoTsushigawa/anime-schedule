@@ -206,7 +206,8 @@ function syncScheduleUndo() {
 new MutationObserver(syncScheduleUndo).observe(editScopeBox, { attributes: true, attributeFilter: ['hidden'] });
 new MutationObserver(syncScheduleUndo).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 scheduleUndoButton.onclick = () => undoMove(scheduleUndoHistory.at(-1));
-function rememberScheduleEdit(before, next, label, focus = {}, after = null) {
+// turns an edit back on the newest list, only where nobody changed it since; null when it changed nothing
+function reverseEdit(before, next) {
   const B = groupMoves(before),
     N = groupMoves(next),
     C = groupMoves(movesBase);
@@ -223,15 +224,19 @@ function rememberScheduleEdit(before, next, label, focus = {}, after = null) {
       ...(sameRows(withoutAuthor(confirmed), withoutAuthor(N.get(key))) ? confirmed || [] : N.get(key) || [])
     );
   }
-  if (sameRows(oldRows, writtenRows)) {
-    $('noticeUndo').hidden = true;
-    return;
-  }
-  const undo = latest => {
+  if (sameRows(oldRows, writtenRows)) return null;
+  return latest => {
     const reversed = mergeMoves(writtenRows, oldRows, latest);
     if (reversed.conflicts.length) throw new Error('Der Slot wurde inzwischen erneut geändert.');
     return reversed.moves;
   };
+}
+function rememberScheduleEdit(before, next, label, focus = {}, after = null) {
+  const undo = reverseEdit(before, next);
+  if (!undo) {
+    $('noticeUndo').hidden = true;
+    return;
+  }
   Object.assign(undo, { label, focus, after });
   scheduleUndoHistory.push(undo);
   if (scheduleUndoHistory.length > 20) scheduleUndoHistory.shift();
@@ -363,9 +368,18 @@ async function placeByDrag(b, to, others = [], members = [b], keepPicks = false)
       { key: norm(b.dataset.moveTitle), keys: members.map(x => norm(x.dataset.moveTitle)) },
       'Nicht verschoben'
     ).then(ok => ok && !keepPicks && members.length > 1 && globalThis.clearEditSelection?.());
-  return reviewEditorMoves(next, 'Verschieben durch Ziehen', null, null, true, commit);
+  return reviewEditorMoves(
+    next,
+    to.review ? `${groupName} parallel legen` : 'Verschieben durch Ziehen',
+    null,
+    null,
+    true,
+    commit,
+    to.review
+  );
 }
-// Notice undo and the edit-mode history use the same conflict-checked transaction.
+// Notice undo and the edit-mode history use the same conflict-checked transaction. The notice after an undo offers
+// Wiederholen: the undo turned back in the same way, after which the edit is in the history again.
 async function undoMove(entry = movesUndo) {
   if (!entry || scheduleUndoBusy || !canMove()) return;
   const origin = document.activeElement,
@@ -373,15 +387,27 @@ async function undoMove(entry = movesUndo) {
   scheduleUndoBusy = true;
   syncScheduleUndo();
   try {
-    await saveMoves(typeof entry === 'function' ? entry(moves) : entry, null, null, null, null, true);
+    const before = moves,
+      next = typeof entry === 'function' ? entry(moves) : entry;
+    await saveMoves(next, null, null, null, null, true);
     const index = scheduleUndoHistory.indexOf(entry);
     if (index >= 0) scheduleUndoHistory.splice(index, 1);
-    notice('Rückgängig gemacht.');
-    entry.after?.();
+    if (entry.redo) {
+      notice('Wiederholt.', true);
+      rememberScheduleEdit(before, next, entry.label, entry.focus, entry.after);
+    } else {
+      const redo = reverseEdit(before, next);
+      notice('Rückgängig gemacht.', !!redo);
+      if (redo) {
+        movesUndo = Object.assign(redo, { redo: true, label: entry.label, focus: entry.focus, after: entry.after });
+        $('noticeUndo').textContent = 'Wiederholen';
+      }
+      entry.after?.();
+    }
     await load(true).catch(() => {});
     focusMoveControl(target, origin);
   } catch (e) {
-    notice(`Nicht rückgängig gemacht: ${e.message}`);
+    notice(`Nicht ${entry.redo ? 'wiederholt' : 'rückgängig gemacht'}: ${e.message}`);
   } finally {
     scheduleUndoBusy = false;
     syncScheduleUndo();
@@ -619,6 +645,64 @@ function replaceWeeklySlots(list, assignments, week) {
         return { ...prior, show: entry.key, title: prior?.title || entry.name, tag: to.tag, time: to.time, week };
       })
     );
+}
+// "Lücke schließen": the slots of one evening that can move up to the show before them, as [entry, { tag, time }].
+// Never before their release or into the past; what waits for someone or keeps its time (Skip) stays where it is.
+function gapSteps(entries, date) {
+  if (date < isoDay(watchEvening()) || !pauseShiftEnabled(date)) return [];
+  const slots = new Map(),
+    slot = SLOT_MINUTES * 60000;
+  for (const entry of entries) {
+    const { row, paused } = entry;
+    if (isoDay(row.date) !== date || (paused && !row.slot?.keepTime)) continue;
+    const at = row.watchAt - (row.delay || 0) * 60000;
+    slots.set(at, [...(slots.get(at) || []), entry]);
+  }
+  const out = [];
+  let end = null;
+  for (const [at, group] of [...slots].sort((a, b) => a[0] - b[0])) {
+    const fixed = end === null || group.some(x => x.paused || x.row.anchor);
+    const from = Math.max(end, Date.now(), ...group.map(x => (x.row.when ? +new Date(x.row.when) : 0)));
+    const up = fixed ? 0 : Math.max(0, Math.floor((at - from) / slot)) * slot;
+    if (up)
+      for (const entry of group)
+        out.push([
+          entry,
+          { tag: entry.tag, time: clockHM.format(new Date((entry.row.plannedAt ?? entry.row.watchAt) - up)) }
+        ]);
+    const length = Math.max(...group.map(({ row }) => Math.max(rowSlots(row), row.episodes?.length > 1 ? 2 : 1)));
+    end = Math.max(end ?? 0, at - up + length * slot);
+  }
+  return out;
+}
+const hasGap = date => gapSteps(groupSlotEntries(), date).length > 0;
+function closeGap(date) {
+  if (!canMove() || !hasGap(date)) return;
+  const saved = moves,
+    week = isoDay(weekStart(weekOffset)),
+    moved = new Map();
+  let next = moves;
+  try {
+    // a pause between the slots frees its own only once nothing is planned there: look again until nothing moves
+    for (let round = 0; round < 12; round++) {
+      const steps = gapSteps(slotEntries(editorRows(lastWeekRender)), date);
+      if (!steps.length) break;
+      for (const [entry] of steps) moved.set(entry.key, entry.name);
+      moves = next = replaceWeeklySlots(next, steps, week);
+    }
+  } finally {
+    moves = saved;
+  }
+  const day = shortDayName(new Date(date + 'T12:00:00')),
+    label = `${day}: Lücke geschlossen`;
+  return reviewEditorMoves(next, `${day}: Lücke schließen`, null, null, true, () =>
+    saveEditorMoves(
+      next,
+      `${label}, ${moved.size === 1 ? '1 Serie rückt' : moved.size + ' Serien rücken'} vor (diese Woche).`,
+      label,
+      { keys: [...moved.keys()] }
+    )
+  );
 }
 function swapMoves(list, a, b, scope, weeks) {
   const usual = entry =>
@@ -1158,7 +1242,16 @@ function editorPreviewWarnings(before, projected, changed, assignments, includeP
   return [...warnings];
 }
 let pendingEditorPreview = null;
-function reviewEditorMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoable = false, dragCommit = null) {
+// overlaps: also ask when someone would have two shows at once (a drag shows that while dragging, a button can't)
+function reviewEditorMoves(
+  next,
+  done,
+  dlg = 'moveDlg',
+  msg = 'moveMsg',
+  undoable = false,
+  dragCommit = null,
+  overlaps = false
+) {
   if ((dlg && $(dlg).saveToken) || $('editPreview').open) return;
   const existing = groupMoves(moves),
     proposed = groupMoves(next),
@@ -1231,7 +1324,11 @@ function reviewEditorMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoabl
   const warnings = editorPreviewWarnings(before, after, dragCommit ? effects : changed, assignments, !!dragCommit);
   // Dragging stays one action unless the resulting schedule puts someone in an absence.
   // Show the existing review dialog instead of silently saving that conflict.
-  if (dragCommit && !warnings.some(w => w.includes(' · Abwesend: '))) return dragCommit();
+  if (
+    dragCommit &&
+    !warnings.some(w => w.includes(' · Abwesend: ') || (overlaps && w.includes(' überschneiden sich ')))
+  )
+    return dragCommit();
   $('editPreviewSummary').textContent = done;
   $('editPreviewScope').textContent = 'Gilt für: ' + scope;
   $('editPreviewChanges').innerHTML = rows.join('');

@@ -34,6 +34,7 @@
         time: to.time,
         parallel: to.parallel,
         ...(to.swap && { swap: true }),
+        ...(to.review && { review: true }),
         ...(blockSlots > 1 && { memberTimes: memberTimes(to) })
       },
       (to.shift || []).map(({ title, fromTag, fromTime, time, tag }) => ({
@@ -466,8 +467,9 @@
   }
   // "Verschieben …" in the Edit bar: the picks to a day and time, as if dropped there (the first pick starts there,
   // the others keep their distance; later shows move on unless the day keeps its times). Returns why not, or ''.
-  globalThis.placePicks = (tag, time) => {
-    const placed = place(tag, time);
+  // beside: into the slot that starts then, parallel to what is there
+  globalThis.placePicks = (tag, time, beside = false) => {
+    const placed = place(tag, time, 0, beside);
     return typeof placed === 'string' ? placed : '';
   };
   // −30 / +30 in the Edit bar: the picks (all of one day) that much earlier or later. Resolves once saved, with the
@@ -478,7 +480,7 @@
     await placed?.saved;
     return '';
   };
-  function place(tag, time, by = 0) {
+  function place(tag, time, by = 0, beside = false) {
     const keys = picked().map(p => p.key);
     const first = [...$('list').querySelectorAll('button.move:not([data-extra])')].find(b =>
       keys.includes(norm(b.dataset.moveTitle))
@@ -497,7 +499,7 @@
         ? 'Diese Uhrzeit passt nicht.'
         : items.some(x => x.at < at && x.at + x.len > at)
           ? 'Dort läuft schon eine lange Folge.'
-          : keep && items.some(x => x.at < at + length && x.at + x.len > at)
+          : keep && !beside && items.some(x => x.at < at + length && x.at + x.len > at)
             ? 'Dort ist kein Platz, und der Tag behält seine Zeiten.'
             : '';
     target = problem
@@ -507,10 +509,11 @@
           row: null,
           tag: day.dataset.moveDay,
           time: clock(at),
-          parallel: false,
+          parallel: beside,
+          review: beside,
           mark: 'drop-before',
           keep,
-          shift: keep ? [] : pushed(day, at, length)
+          shift: keep || beside ? [] : pushed(day, at, length)
         };
     if (target && blockSlots > 1 && (memberTimes(target).some(t => !t) || target.shift.some(x => !x.time)))
       target = null;

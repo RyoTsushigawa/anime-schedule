@@ -86,7 +86,9 @@ before or after; it saves at once for everyone, and **Rückgängig** in the noti
 episode comes along) or **Lang** (an overlong episode); both take two slots, so later shows move back
 30 minutes, and both only apply to the current week. Its **Vorschau** shows the change before it is saved.
 Under Edit each upcoming episode has **Wählen** (Shift-click picks everything in between); the picks are swapped,
-moved (−30/+30 or „Verschieben …“) or skipped („Skippen …“) together. The pencil on a
+moved (−30/+30 or „Verschieben …“) or skipped („Skippen …“) together; two of them can go **Parallel** or, in one slot,
+**Nacheinander**. **Lücke schließen** on a day heading moves the later shows up for this week, never before their
+release. After Rückgängig the notice offers **Wiederholen**. The pencil on a
 day heading rewrites the day as a list, and the Discord icon turns the day into the message for the server.
 
 **Long episodes** are also found by themselves: LiveChart's card note ("Double-length premiere", or a note
