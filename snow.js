@@ -1,6 +1,6 @@
 'use strict';
 // Light December snow (Berlin time) on the Plan and the Adventskalender, and on the Plan four more effects of two
-// weeks each (Ryo, 22 Dec 2026): one at a time, with the same switch. Their looks: plan.css, "seasonal effects".
+// weeks at most (Ryo, 22 Dec 2026): one at a time, with the same switch. Their looks: plan.css, "seasonal effects".
 // Only decorative: no requests, no canvas, clicks go through. Switched off with the button on the Adventskalender
 // (remembered in this browser). With "reduce motion" in the system settings the flakes stay still instead of falling.
 (() => {
@@ -29,7 +29,7 @@
     snow: { name: 'Schnee', count: 30, on: december },
     firework: {
       name: 'Feuerwerk',
-      on: ({ day }) => day === '1231' || day <= '0113',
+      on: ({ day }) => day === '1231' || day <= '0104',
       seconds: i => 11 + (i % 4),
       // prettier-ignore
       spots: [[8, 24], [91, 18], [60, 14], [94, 62], [6, 70], [38, 17], [82, 88]]
@@ -65,6 +65,7 @@
         d = snow ? 11 + (i % 7) * 2 : seconds(i),
         wait = snow ? i * 2.3 : ((i * 0.618) % 1) * d;
       flake.style.cssText = `--x:${x}%;--y:${y}vh;--d:${d}s;--w:${(-wait).toFixed(1)}s;--s:${3 + (i % 4) * 1.5}px;--o:${(0.4 + (i % 5) * 0.1).toFixed(1)};--r:${(i * 67) % 360}deg`;
+      if (kind === 'firework') flake.append(document.createElement('b'));
       layer.append(flake);
     }
     document.body.prepend(layer);

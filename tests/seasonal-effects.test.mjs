@@ -33,8 +33,8 @@ test('each seasonal effect shows on its Berlin dates only, one at a time', () =>
     ['2026-11-30T23:00:00Z', 'snow'],
     ['2026-12-30T22:59:00Z', 'snow'],
     ['2026-12-30T23:00:00Z', 'firework'],
-    ['2027-01-13T22:59:00Z', 'firework'],
-    ['2027-01-13T23:00:00Z', ''],
+    ['2027-01-04T22:59:00Z', 'firework'],
+    ['2027-01-04T23:00:00Z', ''],
     ['2027-03-31T21:59:00Z', ''],
     ['2027-04-14T12:00:00Z', 'petal'],
     ['2027-04-15T12:00:00Z', ''],
@@ -54,6 +54,6 @@ test('the shapes exist and are saved for offline use', () => {
   const css = readFileSync(new URL('plan.css', root), 'utf8'),
     sw = readFileSync(new URL('sw.js', root), 'utf8'),
     files = [...css.matchAll(/url\((fx-[\w-]+\.svg)\)/g)].map(m => m[1]);
-  assert.equal(files.length, 4);
+  assert.equal(files.length, 5);
   for (const f of files) assert.ok(existsSync(new URL(f, root)) && sw.includes(`'${f}'`), f);
 });
