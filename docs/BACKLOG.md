@@ -15,8 +15,9 @@ the pull requests; what runs where is in the [README](../README.md) hand-over.
 
 - **Account recovery** (only Ryo can do it): store the GitHub recovery codes safely, set up a second sign-in for Cloudflare.
   Details in [OUTAGE_RECOVERY.md](OUTAGE_RECOVERY.md).
-- **Before each season change:** enter the evening times in the new Guckplan tab and run the rehearsal
-  (README, "Season change").
+- **Before each season change:** run the rehearsal (README, "Season change"). Missing evening times are normal then: the services
+  often don't announce them, and the first episodes are a free-for-all (Ryo, 22 Dec).
+- **Visual polish for 1.0** (Ryo, 22 Dec): the clear faults are fixed; matters of taste go to Ryo as mockups first.
 
 ## Known limits, left as they are
 
@@ -114,8 +115,8 @@ episodes, AH1–AH8 for Catch-up and Other, AI1/AI2 strength of the cover backgr
 
 **GPT list for 1.0 (BA–BD):** BA1 the bot host's stream run as an equal second way (it stays for emergencies), BA2 more plan
 comparison, BA4 more bot alarms, BA5 testing the bot's backups, BB1 more MAL parity, BB3 keeping unsaved ratings after a crash, BC1 one
-shared calculation, BC2/BC3 larger clean-up or splitting of code, BC7 more restore tests, BC8 cache number, BD2 merging settings, BD5
-another visual pass.
+shared calculation, BC2/BC3 larger clean-up or splitting of code, BC7 more restore tests, BC8 cache number, BD2 merging settings.
+(BD5, another visual pass, is wanted after all: Ryo, 22 Dec.)
 
 ## Built
 

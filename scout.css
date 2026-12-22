@@ -58,6 +58,7 @@ main.scout-page { max-width: 1180px; display: grid; gap: var(--sp-3); }
 .scout-own[open] > summary { border-color: var(--accent); color: var(--accent); }
 .scout-own-body { position: absolute; z-index: var(--z-menu); right: 0; top: calc(100% + 6px); width: min(320px, calc(100vw - 32px)); padding: 12px; display: flex; flex-wrap: wrap; gap: var(--sp-2); background: var(--card); border: 1px solid var(--line); border-radius: var(--ui-radius); box-shadow: var(--shadow-menu); }
 .scout-lines li { max-width: 78ch; }
+.scout-more { margin: 10px 0 0; }
 .scout-more > summary { cursor: pointer; font-size: var(--fs-md); color: var(--muted); }
 .scout-more[open] > summary { margin-bottom: 8px; }
 body.scout-over main { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: var(--ui-radius); }

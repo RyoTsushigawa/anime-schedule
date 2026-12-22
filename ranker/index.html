@@ -151,7 +151,7 @@ header.top p{margin:0;font-size:12px}
 .round{width:38px;height:38px;border-radius:50%;padding:0;display:inline-grid;place-items:center;font-size:1.05rem}
 .tab{border-radius:999px;padding:6px 14px;font-size:.9rem;background:transparent}
 .tab::before,.tab[aria-expanded="true"]::before{content:none}
-.start{display:grid;gap:10px;margin-top:14px;padding:20px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.start{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:14px;padding:20px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .start h3{font-weight:600;font-size:1.1rem}
 .start p{margin:0;font-size:.9rem}
 .startrow{display:flex;gap:8px;flex-wrap:wrap}
@@ -160,6 +160,11 @@ header.top p{margin:0;font-size:12px}
 details.more{margin-top:12px}
 details.more > summary,details.howto > summary{cursor:pointer;color:var(--muted);font-size:.9rem;width:max-content}
 details.howto[open] > summary{margin-bottom:8px}
+/* the page's own + and − instead of the browser's triangle */
+:is(details.more,details.howto,.rank-help) > summary{list-style:none}
+:is(details.more,details.howto,.rank-help) > summary::-webkit-details-marker{display:none}
+:is(details.more,details.howto,.rank-help) > summary::after{content:' +'}
+:is(details.more,details.howto,.rank-help)[open] > summary::after{content:' −'}
 .minor{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
 .minor .btn{background:transparent;border-color:transparent;color:var(--muted);padding:5px 10px;font-size:.88rem}
 .minor .btn:hover:not(:disabled){border-color:var(--line);color:var(--ink)}
@@ -167,7 +172,7 @@ details.settings{border-top:0;padding-top:0;justify-self:center;width:100%;displ
 details.settings > summary{list-style:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:.88rem}
 details.settings > summary::-webkit-details-marker{display:none}
 details.settings[open] > summary{background:var(--sunk);color:var(--ink)}
-.setgrid{display:grid;gap:12px;margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);width:100%}
+.setgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);width:100%}
 .start .setgrid{background:var(--surface);margin-top:2px}
 .setrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
 .setrow > .lbl{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);min-width:6em}

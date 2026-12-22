@@ -78,6 +78,9 @@ main.planner { max-width: 1180px; display: grid; grid-template-columns: 328px mi
 .plan-review h3 { margin: 0; font-size: var(--fs-md); }
 .plan-changes ul { list-style: none; margin: 0; padding: 0; gap: 2px; columns: 2; column-gap: var(--sp-5); display: block; }
 .plan-changes li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: var(--sp-2); align-items: baseline; padding: 4px 0; font-size: var(--fs-md); break-inside: avoid; border-bottom: 1px dashed var(--line); }
+/* the names on a line of their own, or they squeeze the title away */
+.plan-specials li { grid-template-columns: minmax(0, 1fr) auto; }
+.plan-specials li > :nth-child(n+3) { grid-column: 1 / -1; }
 .plan-changes li b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plan-from { color: var(--muted); font-variant-numeric: tabular-nums; }
 .plan-arrow { color: var(--muted); }
@@ -164,6 +167,7 @@ main.planner { max-width: 1180px; display: grid; grid-template-columns: 328px mi
 .plan-pause-label { color: var(--muted); font-size: var(--fs-md); font-weight: 600; }
 .plan-pause .round { width: 26px; height: 26px; min-height: 0; padding: 0; color: var(--muted); }
 @media (hover: none) { .plan-add-pause { opacity: 1; } }
+#planListVotes { margin-top: 10px; }
 details.plan-changes { margin: 0; color: var(--text); font-size: inherit; }
 .plan-changes summary { display: flex; align-items: center; cursor: pointer; list-style: none; }
 .plan-changes summary::-webkit-details-marker { display: none; }

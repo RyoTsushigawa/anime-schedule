@@ -44,8 +44,8 @@ pull request. Recovery after an outage: [docs/OUTAGE_RECOVERY.md](docs/OUTAGE_RE
 The Plan switches by itself on the season's first day (1 January, April, July, October): the new Guckplan tab counts from
 then on, and running shows of the old plan stay until they end. In the last days before it:
 
-1. Evening times are in the new Guckplan tab (Watch-Planer). A row that still has the broadcast time is planned, posted and shown
-   by the bot at that time.
+1. Enter the evening times you know in the new Guckplan tab (Watch-Planer). They are never complete: the services often don't
+   announce them, and the first episodes are a free-for-all. A row that still has the broadcast time is shown at that time.
 2. `node tools/season-rehearsal.mjs` (after `npm ci --prefix tests`) plays the change week and the two after it with the saved data
    and names what looks wrong: early times, shows twice in a week, running shows that are missing. `tests/season-change-rehearsal.test.mjs`
    checks the same change with a small made-up plan on every pull request.

@@ -1,8 +1,3 @@
-.awards-page {
-  width: min(100% - 2rem, 1000px);
-  margin: 2rem auto;
-}
-
 /* W7: same picker row as Börse, Season Club, Tier-Liste, Troddl and Wrapped */
 .awards-toolbar label { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
 .awards-toolbar {
@@ -60,7 +55,7 @@
 
 /* 22 categories, 12 / 10 / 8 points each */
 .awards-ballot { display: grid; gap: .75rem; margin-bottom: 1rem; }
-.awards-block { border: 1px solid var(--line); border-radius: var(--ui-radius); padding: .4rem .9rem .9rem; background: var(--card); }
+.awards-block { margin: 0; border: 1px solid var(--line); border-radius: var(--ui-radius); padding: .4rem .9rem .9rem; background: var(--card); }
 .awards-block > summary { cursor: pointer; font-weight: 650; padding: .5rem 0; }
 .awards-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .9rem; }
 .awards-cat { border: 0; margin: 0; padding: 0; display: grid; gap: .35rem; min-width: 0; }
@@ -69,8 +64,8 @@
 #awardsIntro { margin: .2rem 0 .6rem; color: var(--muted); font-size: var(--fs-md); line-height: 1.5; }
 .awards-page .awards-place { display: flex; align-items: center; gap: .4rem; }
 .awards-place :is(input, select) { flex: 1; min-width: 0; font-size: var(--fs-md); }
-.awards-place :is(input, select).bad { border-color: #e5737a; box-shadow: 0 0 0 1px #e5737a; }
-.awards-bad { color: #e5737a; font-size: var(--fs-sm); margin: -.2rem 0 0 2.4rem; }
+.awards-place :is(input, select).bad { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+.awards-bad { color: var(--bad); font-size: var(--fs-sm); margin: -.2rem 0 0 2.4rem; }
 .awards-points { flex: none; width: 2rem; text-align: center; font-weight: 700; font-size: var(--fs-sm); color: var(--accent); font-variant-numeric: tabular-nums; }
 /* O3: an empty place already says "12 Punkte an …": the number beside it shows once a show is picked */
 .awards-place:has(> select option:checked[value=""]) > .awards-points { display: none; }
@@ -145,3 +140,4 @@
 .awards-preview-card li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 6px; align-items: baseline; font-size: var(--fs-sm); }
 .awards-preview-card li i { font-style: normal; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
 .awards-preview-card li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.awards-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 12px 0 16px; }

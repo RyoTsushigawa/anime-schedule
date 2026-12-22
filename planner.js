@@ -1166,7 +1166,7 @@ const dayLinks = PLAN_DAYS.map((day,d) => !visibleDays[d] ? ''
 const dayNavigation = dayLinks ? `<nav class="plan-day-nav" aria-label="Zu einem Wochentag springen">${dayLinks}</nav>` : '';
 const count = planView === 'now' ? was.size + now.unplaced.length : will.size;
 const overview = `<div class="plan-overview"><h2 id="planResultTitle" tabindex="-1">Wochenplan</h2><span>${count} ${count === 1 ? 'Serie' : 'Serien'}${data.soloRows?.size ? ' · ' + data.soloRows.size + ' einzeln' : ''}</span></div>`;
-const specials = data.specials?.length ? `<details class="plan-changes" open><summary>Specials · nur in der Release-Woche <span class="plan-count">${data.specials.length}</span></summary><ul>${data.specials.map(s => {
+const specials = data.specials?.length ? `<details class="plan-changes plan-specials" open><summary><span>Specials · nur in der Release-Woche <span class="plan-count">${data.specials.length}</span></span></summary><ul>${data.specials.map(s => {
  const date = s.releaseAt ? new Date(s.releaseAt * 1000).toLocaleString('de-DE', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'})
   : s.start ? new Date(s.start).toLocaleDateString('de-DE', {timeZone:'Europe/Berlin'}) : 'Termin offen';
  return `<li><b>${esc(s.title)}</b> <span class="ep">1 Folge · ${esc(date)}</span> ${chips(s.people)}</li>`;

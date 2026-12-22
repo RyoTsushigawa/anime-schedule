@@ -36,7 +36,7 @@
 .pf-rank{position:absolute;top:-12px;right:-14px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:900 21px/1 Georgia,serif;color:#10131a;
  background:radial-gradient(circle at 35% 30%,#fff,var(--pc));box-shadow:var(--shadow-card);border:2px solid var(--gold)}
 .pf-tarot figcaption{display:grid;gap:var(--sp-1);font-size:var(--fs-sm);line-height:1.4;color:var(--text);max-width:250px}
-.pf-tarot figcaption b{font:700 12px/1.2 Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:color-mix(in srgb,var(--gold) 75%,var(--pc))}
+.pf-tarot figcaption b{font:700 12px/1.2 Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:color-mix(in srgb,var(--gold) 75%,var(--pc));color:light-dark(var(--gold-dark),color-mix(in srgb,var(--gold) 75%,var(--pc)))}
 .pf-tarot figcaption small{color:var(--muted);font-size:var(--fs-xs)}
 .pf-credit{font-size:10px;color:var(--muted);text-decoration:none;opacity:.8}.pf-credit:hover{text-decoration:underline}
 /* below: the season, full width */
@@ -60,7 +60,7 @@
 .pf-stats{margin:0;display:grid;justify-items:center;gap:var(--sp-3);text-align:center}
 .pf-stats figcaption{display:grid;gap:6px;font-size:var(--fs-xs);color:var(--muted)}
 .pf-stats figcaption{max-width:260px}
-.pf-stats figcaption b{font:700 12px/1.2 Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:color-mix(in srgb,var(--gold) 75%,var(--pc))}
+.pf-stats figcaption b{font:700 12px/1.2 Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:color-mix(in srgb,var(--gold) 75%,var(--pc));color:light-dark(var(--gold-dark),color-mix(in srgb,var(--gold) 75%,var(--pc)))}
 .pf-wheel{width:250px;height:250px;border-radius:50%;padding:6px;box-sizing:border-box;background:linear-gradient(150deg,#e9cf86,#a8823a 45%,#f3dc9a 60%,#8c6a2a);box-shadow:var(--shadow-menu)}
 .pf-wheel svg{width:100%;height:100%;display:block}
 .pf-wheel .sky1{stop-color:color-mix(in srgb,var(--pc) 40%,#141826)}.pf-wheel .sky2{stop-color:#0d1018}
@@ -180,6 +180,7 @@
 .sh-buy:disabled{opacity:.45;cursor:not-allowed}
 .sh-wear.on{border-color:#7cc58a;background:color-mix(in srgb,#7cc58a 16%,var(--card))}
 .sh-title{display:grid;gap:6px;width:100%}.sh-title input{flex:1;min-width:0;font:inherit;font-size:var(--fs-sm);color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px}
+@media (max-width:560px){.sh-top>div{flex-basis:calc(100% - 68px)}.sh-top .pill{margin-left:68px}}
 .sh-foot{font-size:var(--fs-sm);color:var(--muted);margin:20px 0 0}
 @media (max-width:899px){.sh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sh-top{flex-wrap:wrap}}
 /* "Wie du guckst": up to three small tags under the title */

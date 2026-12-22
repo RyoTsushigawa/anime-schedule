@@ -7,21 +7,21 @@
   --t-fast: .15s ease; --t-open: .2s ease-out;
   --z-sticky: 10; --z-menu: 20; --z-header: 40; --z-overlay: 50; --z-toast: 60; --z-top: 1000;
 --disney: #01147c; --svc-ink: 70%; --lift-on: 0; --bg: #f6f6f8; --card: #ffffff; --text: #1b1b1f; --muted: #6b6b75; --line: #e3e3e8;
---accent: #f47521; --accent-text: #111111; --today: #fff4ec; --green: #1f9d55;
+--accent: #f47521; --accent-text: #111111; --today: #fff4ec; --green: #1f9d55; --good: #17803f; --bad: #c63c45;
 --raise: 0 1px 3px rgba(30, 30, 60, .07); --art-strength: .13;
 color-scheme: light; --late: #f08c00; --ui-radius: 12px; --ui-dialog-radius: 16px; --r-xs: 5px; --r-sm: 8px; --r-pill: 99px; --ui-gap: var(--sp-2);
 }
 @media (prefers-color-scheme: dark) {
 :root:not([data-theme="light"]) {
 --disney: #ececf1; --svc-ink: 100%; --lift-on: 1; --bg: #121216; --card: #1c1c22; --text: #ececf1; --muted: #9a9aa5; --line: #2c2c34;
---accent: #f47521; --accent-text: #111111; --today: #2a1f18; --green: #2fb36a;
+--accent: #f47521; --accent-text: #111111; --today: #2a1f18; --green: #2fb36a; --good: #4fbf7f; --bad: #e5737a;
 --raise: none; --art-strength: .2;
 color-scheme: dark;
 }
 }
 :root[data-theme="dark"] {
 --disney: #ececf1; --svc-ink: 100%; --lift-on: 1; --bg: #121216; --card: #1c1c22; --text: #ececf1; --muted: #9a9aa5; --line: #2c2c34;
---accent: #f47521; --accent-text: #111111; --today: #2a1f18; --green: #2fb36a;
+--accent: #f47521; --accent-text: #111111; --today: #2a1f18; --green: #2fb36a; --good: #4fbf7f; --bad: #e5737a;
 --raise: none; --art-strength: .2;
 color-scheme: dark;
 }
@@ -458,6 +458,8 @@ header .brand h1 + div { color: var(--muted); font-size: var(--fs-sm); }
  .tool-links a span { display: none; }
  header .bar:first-child:has(> .tool-links) { flex-wrap: nowrap; }
 }
+/* phones: the whale alone says "Zum Plan" (the name stays for screen readers), so the title and its links share one row */
+@media (max-width: 420px) { .tool-back:has(img) { gap: 4px; padding: 4px 9px 4px 6px; font-size: 0; } }
 /* the page title is never cut: links next to it move to a line of their own when both do not fit (Museum on a phone) */
 header .bar:first-child:has(> .tool-links) { flex-wrap: wrap; }
 header .bar:has(> .tool-links) > .brand { flex: 1 0 auto; }
@@ -576,6 +578,8 @@ html { scrollbar-gutter: stable; }
 /* Keep narrow day headings together instead of wrapping an isolated action. */
 @media (max-width: 420px) {
  .day h2::after { display: none; }
+ /* "Heute" already says the date (the strip above shows it), so its buttons keep one line with ⋯ */
+ .day h2[aria-current="date"] .day-date { display: none; }
  .day h2 > span:first-child { margin-inline-end: auto; }
 }
 
@@ -617,7 +621,7 @@ button.header-nav-link { font-family: inherit; cursor: pointer; }
 /* Awards and Börse: who you are (identity.js) */
 .identity-box { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: -.3rem 0 1rem; font-size: var(--fs-md); color: var(--muted); }
 .identity-box:empty { display: none; }
-.identity-box.ok { color: #4fbf7f; }
+.identity-box.ok { color: var(--good); }
 .identity-box.need a { color: var(--text); }
 .identity-box input { width: 9rem; }
 /* signed out (identity.js askSignIn): the sentence on its own line, then Discord, name, PIN, Anmelden */
@@ -812,10 +816,10 @@ button.icon > svg, .round > svg { display: block; }
 .ann-bar .pill { white-space: nowrap; }
 @media (max-width: 560px) { .ann-bar > div { flex-wrap: wrap; } .ann-bar .ann-kind { order: -2; } .ann-bar-text { flex-basis: 100%; order: -1; } }
 /* tool pages: the Plan's chevron instead of the browser's triangle on folding sections */
-:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades) > summary { list-style: none; display: flex; align-items: center; gap: var(--sp-2); }
-:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades) > summary::-webkit-details-marker { display: none; }
-:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades) > summary::after { content: ''; flex: none; width: 6px; height: 6px; margin-top: -3px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); transition: transform var(--t-fast); }
-:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades)[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
+:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades, .club-round, .preview-overview, .scout-more, .advent-group-answers, .duel-review, .syn-end details) > summary { list-style: none; display: flex; align-items: center; gap: var(--sp-2); }
+:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades, .club-round, .preview-overview, .scout-more, .advent-group-answers, .duel-review, .syn-end details) > summary::-webkit-details-marker { display: none; }
+:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades, .club-round, .preview-overview, .scout-more, .advent-group-answers, .duel-review, .syn-end details) > summary::after { content: ''; flex: none; width: 6px; height: 6px; margin-top: -3px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); transition: transform var(--t-fast); }
+:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades, .club-round, .preview-overview, .scout-more, .advent-group-answers, .duel-review, .syn-end details)[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
 .ask-dlg .ask-text { margin: 0 0 4px; white-space: pre-line; line-height: 1.45; }
 .ask-dlg textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: var(--fs-md); }
 /* Q38: the "?" list of a tool page's keys (tool-theme.js) */
