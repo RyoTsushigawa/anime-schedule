@@ -75,10 +75,9 @@
 <section id="stockBetBox" class="boerse-bets" hidden>
 <div class="boerse-bets-head"><h2>Season-Wetten</h2><span id="stockBetBadge" class="boerse-hint"></span><a class="pill" href="season-club.html#wetten">Zum Season Club →</a></div>
 <p id="stockBetNote" class="boerse-hint"></p>
-<div id="stockMyBetsBox" class="boerse-my-bets" hidden>
-<h3>Deine Wetten</h3>
+<details id="stockMyBetsBox" class="boerse-my-bets" open hidden><summary><h3>Deine Wetten</h3><span id="stockMyBetsCount" class="boerse-hint"></span></summary>
 <ol id="stockMyBets"></ol>
-</div>
+</details>
 </section>
 <div id="stockListHead" class="boerse-list-head"><h2>Kurse</h2><input id="stockSearch" class="pill boerse-search" type="search" placeholder="Serie suchen" aria-label="Serie suchen" autocomplete="off"><select id="stockSort" class="pill" aria-label="Kurse sortieren"><option value="">Meine zuerst</option><option value="price">Kurs</option><option value="change">Tagesänderung</option><option value="name">Name</option></select><button type="button" id="stockMine" class="pill" aria-pressed="false" title="Nur Serien zeigen, die du hältst oder mit offener Order">Nur meine</button><button type="button" id="stockSellAll" class="pill" hidden title="Verkauft alle deine Aktien zum heutigen Schlusskurs, außer Sammlerstücken">Alles verkaufen</button><label class="boerse-qty">Stück <input id="stockQty" class="pill" type="number" min="1" max="50" value="1" inputmode="numeric"><button type="button" id="stockMax" class="pill" aria-pressed="false" title="Kaufen nimmt so viele, wie dein Bargeld samt Gebühr erlaubt (höchstens 50); Verkaufen alles, was du hältst">Max</button></label></div>
 <div id="stockList" class="boerse-list"></div>
