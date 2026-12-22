@@ -33,7 +33,7 @@
 //   BOT_KEY         a long random password (16+ characters, 32+ is better) the Discord bot signs its /delay requests
 //                    with; the key itself never travels (optional)
 // Raised with every change; the weekly delay check compares it with this file to spot an old copy on Cloudflare
-const HELPER_VERSION = '32';
+const HELPER_VERSION = '33';
 const REPO = 'RyoTsushigawa/anime-schedule';
 const ORIGIN = 'https://ryotsushigawa.github.io';
 const DAY = 86400000;
@@ -243,7 +243,7 @@ function checkedRules(list) {
 // (the daily post is edited and lists them)
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 function ruleLines(before, after, today) {
-  const kind = r => r.maybe ? 'spontan da' : r.from ? `ab ${r.from}` : r.until ? `bis ${r.until}` : '';
+  const kind = r => r.maybe ? 'spontan da' : r.from ? `weg ab ${r.from}` : r.until ? `da ab ${r.until}` : '';
   const what = r => `jeden ${r.weekdays.map(w => WD[w]).join(', ')}${kind(r) ? ` (${kind(r)})` : ''}${r.start > today ? ` · ab ${shortDay(r.start)}` : ''} · ${r.end ? `bis ${shortDay(r.end)}` : 'bis auf Weiteres'}`;
   const core = r => JSON.stringify([r.person, r.weekdays, r.start, r.end, r.from, r.until, r.maybe]);
   const old = new Map((before || []).map(r => [r.id, r])), now = new Map(after.map(r => [r.id, r]));
@@ -261,7 +261,7 @@ function ruleLines(before, after, today) {
   for (const r of before || []) if (!now.has(r.id)) add('↩️ Wiederholung beendet', `jeden ${r.weekdays.map(w => WD[w]).join(', ')}`, r.person);
   return [...lines].map(([key, people]) => { const [word, rest] = key.split('|'); return `${word}: ${[...new Set(people)].map(p => `**${escapeText(p)}**`).join(', ')} · ${rest}`; }).join('\n');
 }
-// What changed, as lines for Discord: "🙋 Abwesend: Sophie · Di 10.11.–Do 12.11. (ab 21:00)"
+// What changed, as lines for Discord: "🙋 Abwesend: Sophie · Di 10.11.–Do 12.11. (weg ab 21:00)"
 const shortDay = d => new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'));
 function dayRanges(days) {
   const runs = [];
@@ -272,7 +272,7 @@ function dayRanges(days) {
   return runs.map(([a, b]) => a === b ? shortDay(a) : `${shortDay(a)}–${shortDay(b)}`).join(', ');
 }
 function absentLines(before, after) {
-  const keys = list => new Set(list.flatMap(x => x.people.map(p => [p, [x.maybe ? 'spontan da' : x.from ? `ab ${x.from}` : x.until ? `bis ${x.until}` : '', (x.reason || '').replace(/\|/g, '/')].filter(Boolean).join(', '), x.day].join('|'))));
+  const keys = list => new Set(list.flatMap(x => x.people.map(p => [p, [x.maybe ? 'spontan da' : x.from ? `weg ab ${x.from}` : x.until ? `da ab ${x.until}` : '', (x.reason || '').replace(/\|/g, '/')].filter(Boolean).join(', '), x.day].join('|'))));
   const was = keys(before), now = keys(after);
   const lines = (from, other, word) => {
     const groups = new Map();

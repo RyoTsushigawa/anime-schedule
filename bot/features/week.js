@@ -54,7 +54,7 @@ export default [
 			}
 			await Promise.all([loadDelays(), loadDailyPost()]);
 			const live = liveTodaysShows();
-			const today = live.source === 'daily-post' ? { key: todayKey(), lines: live.shows.map(s => `${s.time} ${s.name}`) } : null;
+			const today = live.source === 'daily-post' ? { key: todayKey(), lines: live.shows.map(s => `${s.time} ${s.label ?? s.name}`) } : null;
 			await replyLong(interaction, formatWeek(days, absentEntriesFor, person, today));
 		},
 		async autocomplete(interaction) {

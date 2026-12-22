@@ -4,6 +4,7 @@
 // such limit, and never change, so they are kept.
 import { ApplicationCommandOptionType as Opt, MessageFlags } from 'discord.js';
 import { replyLong } from '../reply.js';
+import { awayLabel as kind } from './today.js';
 
 const REPO = 'RyoTsushigawa/anime-schedule';
 const COMMITS = `https://api.github.com/repos/${REPO}/commits?path=moves.json&per_page=`;
@@ -14,7 +15,6 @@ const dayLabel = iso => {
 	const d = new Date(iso + 'T12:00:00Z');
 	return `${SHORT_DAYS[(d.getUTCDay() + 6) % 7]} ${iso.slice(8)}.${iso.slice(5, 7)}.`;
 };
-const kind = x => (x.maybe ? 'spontan da' : x.from ? `weg ab ${x.from}` : x.until ? `da ab ${x.until}` : 'ganztägig');
 
 // every entry of one moves.json version: id -> [type, entry]
 function entries(file) {

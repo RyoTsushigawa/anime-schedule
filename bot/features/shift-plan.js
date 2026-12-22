@@ -140,7 +140,7 @@ export function formatTrackedPlans(guildId, hasMessageContent) {
 		const upcoming = Object.entries(p.applied || {})
 			.filter(([d]) => d >= today)
 			.sort()
-			.map(([d, until]) => `${label(d)} bis ${until}`);
+			.map(([d, until]) => `${label(d)} da ab ${until}`);
 		const link = guildId ? `[Nachricht](https://discord.com/channels/${guildId}/${p.channelId}/${p.messageId})` : `<#${p.channelId}>`;
 		const checked = p.checked ? ` · geprüft: ${p.checked === today ? 'heute' : label(p.checked)}` : '';
 		return `• **${p.person}** (${link}${checked})\n  ${upcoming.length ? `Eingetragen: ${upcoming.join(', ')}` : 'Gerade keine späten Tage eingetragen.'}`;
@@ -160,7 +160,7 @@ export function formatTrackedPlans(guildId, hasMessageContent) {
 }
 
 const summary = (person, entered, readable) => {
-	const list = Object.entries(entered).map(([d, until]) => `${label(d)} bis ${until}`);
+	const list = Object.entries(entered).map(([d, until]) => `${label(d)} da ab ${until}`);
 	return (
 		`📅 Schichtplan von **${person}** gemerkt.\n` +
 		(list.length ? `Abwesend eingetragen: ${list.join(', ')}.` : 'Gerade keine späten Tage (ab 19 Uhr) zum Eintragen.') +

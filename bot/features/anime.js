@@ -3,7 +3,7 @@
 import { ApplicationCommandOptionType as Opt, MessageFlags, escapeMarkdown } from 'discord.js';
 import { loadStatusMetadata, metadata } from './status-sync.js';
 
-const norm = v =>
+export const norm = v =>
 	String(v || '')
 		.replace(/<a?:\w+:\d+>|:\w{2,32}:/g, '')
 		.normalize('NFKD')

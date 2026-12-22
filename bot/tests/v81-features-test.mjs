@@ -71,7 +71,7 @@ test('absentTextFor honors rule.skip and formats spontan da + reason', () => {
 		]
 	});
 	const text = absentTextFor('2026-11-30', null);
-	assert.equal(text, 'Terra (spontan da, Training), Belly (bis 21:00), Rei (spontan da)');
+	assert.equal(text, 'Terra (spontan da, Training), Belly (da ab 21:00), Rei (spontan da)');
 });
 
 test('/abwesend add auto-detects caller, supports spontan + grund, and remove skips recurring rule day', async () => {

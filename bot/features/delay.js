@@ -9,7 +9,7 @@
 import { createHmac } from 'node:crypto';
 import { ApplicationCommandOptionType as Opt, ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 import { editReplyBriefly } from '../reply.js';
-import { todaysShows, todayKey, rememberDelayReason } from './status.js';
+import { evening, todaysShows, rememberDelayReason } from './status.js';
 import { allDelaysOn, loadDelays, randomReason, setFile } from './site-delays.js';
 import { germanRunTick } from './german-run.js';
 
@@ -82,7 +82,7 @@ const handlers = {
 	async add(interaction) {
 		const time = interaction.options.getString('from').trim().slice(0, 5);
 		const minutes = interaction.options.getInteger('minutes');
-		const show = todaysShows().find(s => s.time === time);
+		const show = todaysShows(evening()).find(s => s.time === time);
 		if (!CLOCK.test(time) || !show) return interaction.reply(ephemeral("That isn't one of today's shows. Pick one from the list."));
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 		await loadDelays();
@@ -101,7 +101,7 @@ const handlers = {
 				rememberedNote = savedReason.added ? '\n-# 💾 Grund für den Zufalls-Pool gemerkt.' : '\n-# 💾 Grund war schon im Zufalls-Pool.';
 			}
 		}
-		const entry = newDelay(todayKey(), show, minutes, reason);
+		const entry = newDelay(evening().key, show, minutes, reason);
 		try {
 			setFile(await send({ add: entry }));
 			// no "ab 20:30": it read like the new start time
@@ -118,7 +118,7 @@ const handlers = {
 		const id = interaction.options.getString('delay');
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 		const delay =
-			allDelaysOn(todayKey()).find(d => d.id === id) ?? (await loadDelays(true), allDelaysOn(todayKey()).find(d => d.id === id));
+			allDelaysOn(evening().key).find(d => d.id === id) ?? (await loadDelays(true), allDelaysOn(evening().key).find(d => d.id === id));
 		if (!delay)
 			return interaction.editReply({
 				content: "That delay isn't there (anymore). Pick one from the list.",
@@ -134,7 +134,7 @@ const handlers = {
 	async list(interaction) {
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 		await loadDelays(true);
-		const list = allDelaysOn(todayKey());
+		const list = allDelaysOn(evening().key);
 		if (!list.length)
 			return interaction.editReply({ content: 'Heute sind keine Verspätungen eingetragen.', allowedMentions: { parse: [] } });
 		const total = list.reduce((sum, d) => sum + (d.minutes || 0), 0);
@@ -212,7 +212,7 @@ export default [
 		async autocomplete(interaction) {
 			const typed = String(interaction.options.getFocused() ?? '').toLowerCase();
 			if (interaction.options.getSubcommand() === 'add') {
-				const shows = todaysShows().filter(s => `${s.displayTime ?? s.time} ${s.time} ${s.name}`.toLowerCase().includes(typed));
+				const shows = todaysShows(evening()).filter(s => `${s.displayTime ?? s.time} ${s.time} ${s.name}`.toLowerCase().includes(typed));
 				return interaction.respond(
 					shows.slice(0, 25).map(s => ({
 						name: `${s.displayTime ?? s.time} ${s.name}`.slice(0, 100),
@@ -221,7 +221,7 @@ export default [
 				);
 			}
 			await loadDelays();
-			const delays = allDelaysOn(todayKey()).filter(d => label(d).toLowerCase().includes(typed));
+			const delays = allDelaysOn(evening().key).filter(d => label(d).toLowerCase().includes(typed));
 			return interaction.respond(delays.slice(0, 25).map(d => ({ name: label(d), value: d.id })));
 		}
 	}

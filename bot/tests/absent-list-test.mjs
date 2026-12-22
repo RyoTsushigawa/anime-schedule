@@ -31,6 +31,6 @@ test('list: single days and the recurring ones, ended rules left out', async () 
 		}
 	});
 	assert.match(shown, /\*\*Abwesend\*\*\n\*\*.+:\*\* Rei \(ganztägig\)/);
-	assert.match(shown, /\*\*Wiederkehrend\*\*\n\*\*Marius:\*\* Mo, Mi · bis 21:00 · bis 13\.09\.99/);
+	assert.match(shown, /\*\*Wiederkehrend\*\*\n\*\*Marius:\*\* Mo, Mi · da ab 21:00 · bis 13\.09\.99/);
 	assert.doesNotMatch(shown, /Old/);
 });

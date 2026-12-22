@@ -32,6 +32,7 @@ import week from './week.js';
 import planCheck from './plan-check.js';
 import planHistory from './plan-history.js';
 import move from './move.js';
+import spruch from './spruch.js';
 import { ApplicationCommandType, ApplicationCommandOptionType as Opt, MessageFlags } from 'discord.js';
 import { replyLong } from '../reply.js';
 
@@ -58,7 +59,10 @@ const HELP_GROUPS = [
 		]
 	],
 	['Abwesend und Verspätung', ['abwesend', 'delay', 'Abwesend eintragen', 'Als Schichtplan merken', 'Name zuordnen']],
-	['Server', ['info', 'server', 'post', 'schedule', 'rolebuttons', 'tickets', 'ticket', 'wheel', 'tools', 'Als Befehl übernehmen']],
+	[
+		'Server',
+		['info', 'server', 'post', 'schedule', 'rolebuttons', 'tickets', 'ticket', 'wheel', 'spruch', 'tools', 'Als Befehl übernehmen']
+	],
 	['Einstellungen', ['settings', 'status', 'hilfe']]
 ];
 const HELP_EXAMPLES = {
