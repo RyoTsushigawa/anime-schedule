@@ -1249,7 +1249,7 @@ body.drop-always .drop:not(.dropped), body.drop-always .row .drop { opacity: 1; 
 header .brand-title h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bulk-skip-preview { flex-basis: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: var(--fs-sm); color: var(--muted); }
 .bulk-skip-preview:empty { display: none; }
-.row > .bulk-skip-pick { grid-column: 1 / -1; justify-self: end; flex: none; width: 34px; height: 34px; padding: 0; border-radius: var(--r-pill); }
+.row > .bulk-skip-pick { grid-column: 1 / -1; justify-self: end; flex: none; height: 34px; padding: 0 12px; border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 600; }
 .row > .bulk-unskip { grid-column: 1 / -1; justify-self: end; flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: var(--r-pill); }
 .row > .bulk-skip-pick[aria-pressed="true"] { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
 .row.bulk-skip-selected { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -1356,7 +1356,7 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
  .day h2 :is(.day-absent-button:not(.day-watched), .day-discord, .day-edit, .day-more-btn) { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: var(--r-pill); }
  .row:has(> .bulk-skip-pick, > .bulk-unskip) > :is(.drop, .drop-space) { display: none; }
  .row > :is(.bulk-skip-pick, .bulk-unskip) { grid-area: 2 / 3; align-self: center; justify-self: end; }
- .row > .bulk-skip-pick { width: 40px; height: 40px; }
+ .row > .bulk-skip-pick { height: 40px; }
  .row > .bulk-unskip { width: 40px; height: 40px; }
  .bulk-skip-options { gap: var(--sp-2); padding: 8px 10px; }
  .bulk-skip-options [data-bulk-count] { flex: 1 1 100%; }
@@ -1866,9 +1866,9 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 /* the ✓ without a connected list: faint until pointed at, opens Person und Konten */
 #list .watch.ghost { opacity: .35; }
 #list .watch.ghost:is(:hover, :focus-visible) { opacity: 1; }
-/* the one selection of Edit: a round pick (Tauschen, Skippen, Verschieben in the Edit bar) */
-.row > .bulk-skip-pick { display: inline-grid; place-items: center; }
-.row > .bulk-skip-pick::before { content: ''; display: grid; place-items: center; width: 18px; height: 18px; box-sizing: border-box; border: 2px solid currentColor; border-radius: var(--r-pill); font-size: 11px; font-weight: 700; line-height: 1; }
+/* the one selection of Edit: a labelled pick, „Wählen“ / „Gewählt“ (Tauschen, Skippen, Verschieben in the Edit bar) */
+.row > .bulk-skip-pick { display: inline-grid; grid-auto-flow: column; place-items: center; gap: 6px; }
+.row > .bulk-skip-pick::before { content: ''; display: grid; place-items: center; width: 14px; height: 14px; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: var(--r-pill); font-size: 9px; font-weight: 700; line-height: 1; }
 .row > .bulk-skip-pick[aria-pressed="true"]::before { content: '✓'; border-color: var(--accent-text); }
 /* the tab row keeps its place when a view hides the week controls (Catch-up, Other, Bewerten): as tall as with them */
 header .bar.controls { min-height: 40px; }
