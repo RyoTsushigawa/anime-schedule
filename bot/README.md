@@ -201,9 +201,11 @@ pm2 stop custom-commands      # stop
   `previous-version/` (only one copy, replaced on the next update).
 - **No port forwarding needed.** The bot only makes outgoing connections (port 443): to
   Discord, GitHub (the schedule's delays) and, for `/delay`, the schedule's helper.
-- **Message Content Intent:** auto-react word filters and full ticket transcripts need
+- **Message Content Intent:** auto-react word filters, anti-spam and full ticket transcripts need
   it switched on in the Discord Developer Portal (Bot page). Without it the bot still
   runs and prints a warning at startup.
+- **Anti-spam:** fixed rules with timeouts (`features/moderation.js`, listed in the changelog under v8.19). The bot needs
+  **Timeout Members** and **Manage Messages**; `/settings check` says when one is missing.
 - **Status:** lines that start with a time (`19:30 Name`) are used. Times before 06:00 belong to the evening before.
   The last show of the evening runs 30 minutes per slot (two for "(x2)"), then the status says "Arbeitszeitbetrug" (also before the first show and on days without one; with `/status off` it stays empty).
 - **Delays:** the bot reads the schedule site's delays from GitHub (one small

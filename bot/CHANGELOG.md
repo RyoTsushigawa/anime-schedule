@@ -225,6 +225,16 @@ The name buttons now list every visible column of the current Guckplan (from the
 When the bot can't tell a person from their Discord name, it shows the group's names as buttons ("Wer bist du?" / "Wer ist …?" / "Wessen Schichtplan ist das?"). The name picked there is now remembered for that Discord account (`people-ids.json` next to the bot), so "Heute raus", "Abwesend eintragen", "Als Schichtplan merken" and `/abwesend` without `person` know it from then on. To set or correct it for anyone straight away: right-click the member › **Apps › Name zuordnen** and pick their name (for people with Manage Server). The bot keeps the Discord user ID, so renaming on Discord changes nothing. The IDs stay on the bot's host, not in this (public) repository.
 
 
+## v8.19: anti-spam
+
+Fixed rules for messages of people (not bots), in every channel the bot can read. The bot says in the channel what it did and why.
+
+- The same person pinged 3 times or more in one message: 5 minutes timeout.
+- The same message 5 times within 30 seconds, or 8 messages within 8 seconds: 5 minutes timeout.
+- The same text or picture in 3 channels within a minute (hacked accounts): 60 minutes timeout, the copies are deleted.
+- A link whose text shows a different address than it opens: the message is deleted.
+- Needs **Timeout Members**, **Manage Messages** and the Message Content Intent; `/settings check` names what is missing. Discord doesn't allow timeouts for the server owner, admins or roles above the bot's.
+
 ## v8.18: the status keeps going after midnight
 
 - A time before 06:00 belongs to the evening before, as on the site: Sunday's 00:30 comes after Sunday's 23:30, also for delays and "Heute raus". After midnight the status goes on with that evening's plan until its last show is over, then it names the new day's.

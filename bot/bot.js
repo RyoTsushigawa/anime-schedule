@@ -38,6 +38,7 @@ import { readPackageVersion } from './features/settings.js';
 import { jsonStore } from './data.js';
 import { postedMessages } from './features/posted.js';
 import { replyBriefly, replyLong, removeLater } from './reply.js';
+import { moderate } from './features/moderation.js';
 import { selfRoleProblem, roleChangeError } from './roles.js';
 
 reserveNames(features.map(f => f.data.name));
@@ -520,7 +521,7 @@ for (let attempt = 1; ; attempt++) {
 const hasMessageContent = ((appFlags ?? 0) & MESSAGE_CONTENT_FLAGS) !== 0;
 if (appFlags !== null && !hasMessageContent)
 	console.warn(
-		'Message Content Intent is off: auto-react word filters will not match. Turn it on in the Developer Portal (Bot page) to use them.'
+		'Message Content Intent is off: auto-react word filters and most anti-spam rules will not work. Turn it on in the Developer Portal (Bot page) to use them.'
 	);
 
 // GuildExpressions keeps the server emoji list up to date when emojis are added or renamed.
@@ -674,6 +675,7 @@ client.on('channelDelete', channel => {
 
 client.on('messageCreate', async message => {
 	if (!message.inGuild() || message.system || !allowedGuild(message.guildId)) return;
+	moderate(message).catch(e => console.error('Anti-spam failed:', e.message));
 	if (!getAutoReactRules(message.channelId).length) return;
 
 	// Bot messages often put their text in embeds, so those count too.
