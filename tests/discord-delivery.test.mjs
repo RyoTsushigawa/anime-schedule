@@ -43,12 +43,13 @@ test('no retry once the run was retried or the post went out anyway; "Jetzt send
   let { p } = await owner([run(3, 'Tagespost', `${today}T07:50:00Z`, 'failure', { run_attempt: 2 })], { date: '2026-10-27', id: '1' });
   try { assert.equal(p.$('deliveryList').querySelectorAll('[data-delivery-retry]').length, 0); assert.equal(p.$('deliverySend').hidden, true); } finally { p.close(); }
   ({ p } = await owner([run(3, 'Tagespost', `${today}T07:50:00Z`, 'failure')], { date: today, id: '5' }));
-  try { assert.equal(p.$('deliveryList').querySelectorAll('[data-delivery-retry]').length, 0); assert.match(p.$('deliveryToday').textContent, /ist raus/); } finally { p.close(); }
+  try { assert.equal(p.$('deliveryList').querySelectorAll('[data-delivery-retry]').length, 0); assert.match(p.$('deliveryToday').textContent, /ist raus/); assert.equal(p.$('deliveryButton').parentElement.id, 'maintenanceRare'); } finally { p.close(); }
   let calls;
   ({ p, calls } = await owner([run(2, 'Tagespost', '2026-10-27T07:50:00Z', 'success')], { date: '2026-10-27', id: '1' }));
   try {
     assert.equal(p.$('deliverySend').hidden, false);
     assert.equal(p.$('deliveryAlert').textContent, '⚠');
+    assert.equal(p.$('deliveryButton').parentElement.id, 'maintenanceMain', 'up in Wartung while a post is missing');
     await p.click(p.$('deliverySend'), 300);
     assert.deepEqual(calls, [{ url: 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/dispatches', body: { event_type: 'discord-daily', client_payload: { retry: true } } }]);
   } finally { p.close(); }

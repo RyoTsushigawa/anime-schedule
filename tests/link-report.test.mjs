@@ -27,3 +27,20 @@ test('the report dialog sends one report with the chosen link and the suggestion
     assert.match(p.$('linkReportStatus').textContent, /Gemeldet/);
   } finally { p.close(); }
 });
+
+test('Wartung: Link-Meldungen come up from "Selten gebraucht" while a report is open', async () => {
+  let reports = [{ id: 'a', title: 'Witch', service: 'Crunchyroll', url: 'https://www.crunchyroll.com/x', suggestion: '' }];
+  const p = await openPage({ storage: { movesKey: 'k' }, config: { previewVotesUrl: 'https://votes.test' },
+    votes: (url, init, json) => json(url.includes('/reports') ? { reports } : {}) });
+  try {
+    const row = p.$('repairButton');
+    assert.equal(row.parentElement.id, 'maintenanceRare');
+    await p.click(p.$('maintenanceButton'), 300);
+    assert.equal(row.parentElement.id, 'maintenanceMain');
+    assert.match(row.textContent, /1 Meldung offen/);
+    reports = [];
+    await p.click(p.$('maintenanceButton'), 300);
+    assert.equal(row.parentElement.id, 'maintenanceRare');
+    assert.match(row.textContent, /Gemeldete Links prüfen/);
+  } finally { p.close(); }
+});

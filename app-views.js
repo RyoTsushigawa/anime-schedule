@@ -1058,7 +1058,8 @@ $('list').addEventListener('click', e => {
 });
 
 // U: Wartung — the checks (Plan-Check, Seriendaten, Datenstand, Folgennummern, Discord-Zustellung, Link-Meldungen,
-// Bearbeitungsrechte) in one dialog instead of the plan or the Mehr menu; choosing one closes it
+// Bearbeitungsrechte) in one dialog instead of the plan or the Mehr menu; choosing one closes it.
+// Only Plan-Check and Bearbeitungsrechte are always in sight, the rest is under "Selten gebraucht" (app-health.js)
 $('maintenanceButton').onclick = () => $('maintenanceDlg').showModal();
 $('maintenanceDlg').addEventListener('click', e => {
   if (e.target.closest('.maintenance-list button')) $('maintenanceDlg').close();

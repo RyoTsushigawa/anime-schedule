@@ -48,6 +48,8 @@ test('Every existing setting and help action remains available once, with existi
  const maintenance=html.match(/<dialog id="maintenanceDlg"[\s\S]*?<\/dialog>/)?.[0]||'';
  // (Datenstand is part of Wartung › Zustand now)
  for(const id of ['planReadinessButton','seriesDataButton','healthStatus','episodeCrosswalkButton','deliveryButton','repairButton','movesSetup']) assert.match(maintenance,new RegExp('id="'+id+'"'),id);
+ const main=maintenance.match(/<div id="maintenanceMain"[\s\S]*?<\/div>/)[0];
+ assert.deepEqual([...main.matchAll(/<button[^>]* id="([^"]+)"/g)].map(m=>m[1]),['planReadinessButton','movesSetup'],'the rest is under "Selten gebraucht"');
  for(const id of ['accountCheckButton','settingsNicknames','movesSetup','deliveryAlert']){
   const count=[...html.matchAll(new RegExp('id="'+id+'"','g'))].length;
   assert.equal(count,1,id+' must still exist exactly once');
