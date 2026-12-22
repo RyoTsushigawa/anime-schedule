@@ -102,6 +102,69 @@ function franchises(){
   .sort((a,b)=>b.seasons.length-a.seasons.length||b.years.size-a.years.size||a.name.localeCompare(b.name,'de'));
 }
 const yearSpan=g=>{const y=[...g.years].sort();return y[0]+' bis '+y.at(-1);};
+const make=(tag,cls,text='')=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=text;return e;};
+// S8 + V7: what became of each season. "Gedroppt" is reliably marked in the plans from Herbst 2024 on.
+const DROPS_SINCE=Date.UTC(2024,9,1);
+const FEW_YES=2;
+function outcomes(){
+ const seasons=archive.filter(t=>t.source==='plan'&&t.start>=DROPS_SINCE).map(tab=>{
+  const shows=getShows(tab);return {tab,planned:shows.length,dropped:shows.filter(s=>s.dropped).length};
+ }).filter(s=>s.planned).sort((a,b)=>b.tab.start-a.tab.start);
+ const all=seasons.flatMap(s=>getShows(s.tab));
+ const share=list=>({planned:list.length,dropped:list.filter(s=>s.dropped).length});
+ return {seasons,few:share(all.filter(s=>s.people.length<=FEW_YES)),many:share(all.filter(s=>s.people.length>FEW_YES))};
+}
+// V2 + V3: today's members through the seasons, and what each first had in the plan: the earliest premiere of their
+// first season (not a leftover from the season before). MaRyo includes Marvin's and Ryo's own columns.
+function groupTimeline(){
+ const tabs=archive.filter(t=>t.shows.some(s=>s.people.length)).sort((a,b)=>a.start-b.start);
+ const parts=new Set(Object.entries(FORMER).filter(([p])=>regulars.includes(p)).flatMap(([,old])=>old));
+ const people=regulars.filter(p=>!parts.has(p)).map(person=>{
+  const names=[person,...(FORMER[person]||[])];
+  const cells=tabs.map(tab=>({tab,shows:getShows(tab,'').filter(s=>s.people.some(p=>names.includes(p)))}));
+  const begin=cells.find(c=>c.shows.length);if(!begin)return null;
+  const from=new Date(begin.tab.start-14*864e5).toISOString().slice(0,10);
+  const dated=begin.shows.map(s=>({title:label(s),at:startIso(s.start,begin.tab)})).filter(s=>s.at>=from).sort((a,b)=>a.at.localeCompare(b.at));
+  return {person,cells:cells.map(c=>({tab:c.tab,count:c.shows.length})),since:begin.tab,first:dated.filter(s=>s.at===dated[0].at).map(s=>s.title)};
+ }).filter(Boolean).sort((a,b)=>a.since.start-b.since.start||a.person.localeCompare(b.person,'de'));
+ return {tabs,people};
+}
+function renderOutcomes(box){
+ const {seasons,few,many}=outcomes();if(!seasons.length)return;
+ const list=make('ol','museum-outcome'),max=Math.max(...seasons.map(s=>s.planned));
+ for(const {tab,planned,dropped} of seasons){
+  const li=make('li'),bar=make('span','museum-outcome-bar'),kept=make('i','kept'),gone=make('i','gone');
+  bar.setAttribute('aria-hidden','true');bar.dataset.css='width:'+Math.round(planned/max*100)+'%';
+  kept.dataset.css='flex-grow:'+(planned-dropped);gone.dataset.css='flex-grow:'+dropped;
+  bar.append(kept,gone);
+  const track=make('span','museum-outcome-track');track.append(bar);
+  li.append(make('strong','',stripSeason(tab.title)),track,make('span','museum-outcome-n',planned+' geplant, '+dropped+' gedroppt'));
+  list.append(li);
+ }
+ box.append(make('h3','','Was aus der Season wurde'),list);
+ const percent=x=>Math.round(x.dropped/x.planned*100)+' %';
+ if(!perspective&&few.planned&&many.planned)box.append(make('p','museum-fact','Mit höchstens '+FEW_YES+' Zusagen wurden '+few.dropped+' von '+few.planned+' Anime gedroppt ('+percent(few)+'), ab '+(FEW_YES+1)+' Zusagen '+many.dropped+' von '+many.planned+' ('+percent(many)+').'));
+ box.append(make('p','club-foot','Ab Herbst 2024, vorher sind Drops im Plan nicht verlässlich markiert.'+(perspective?'':' Zusagen wie sie zuletzt im Plan standen: Wer beim Droppen auf Nein geht, zählt nicht mehr mit.')));
+}
+function renderGroup(box){
+ if(perspective)return;
+ const {tabs,people}=groupTimeline();if(!people.length)return;
+ const max=Math.max(...people.flatMap(p=>p.cells.map(c=>c.count))),list=make('ol','museum-group');
+ for(const {person,cells,since,first} of people){
+  const li=make('li'),strip=make('span','museum-group-strip'),active=cells.filter(c=>c.count).length;
+  strip.setAttribute('role','img');strip.setAttribute('aria-label',person+' in '+active+' von '+tabs.length+' Seasons im Plan');
+  for(const {tab,count} of cells){
+   const cell=make('i',count?'on':'');cell.title=stripSeason(tab.title)+': '+(count?count+' Anime':'nicht im Plan');
+   if(count)cell.dataset.css='opacity:'+(0.35+0.65*count/max).toFixed(2);
+   strip.append(cell);
+  }
+  li.append(make('strong','',person),strip,make('small','','Seit '+stripSeason(since.title)+(first.length?' · als Erstes: '+first.slice(0,2).join(' und ')+(first.length>2?' und '+(first.length-2)+' weitere':''):'')));
+  list.append(li);
+ }
+ const axis=make('p','museum-group-axis');axis.append(make('span','',stripSeason(tabs[0].title)),make('span','',stripSeason(tabs.at(-1).title)));
+ box.append(make('h3','','Die Gruppe im Lauf der Zeit'),list,axis,
+  make('p','club-foot','Ein Kästchen je Season, kräftiger bei mehr Anime. Nur wer heute im Plan steht; vor '+stripSeason(tabs[0].title)+' stehen keine Namen in den Plänen.'));
+}
 // N1 + N3: how many different Anime each year's plans held, and the Reihen that came back over the years
 function renderStory(){
  const box=$('museumStory');box.replaceChildren();
@@ -123,6 +186,7 @@ function renderStory(){
  const first=archive.reduce((a,b)=>a.start<b.start?a:b);
  const chartFoot=document.createElement('p');chartFoot.className='club-foot';chartFoot.textContent='Verschiedene Anime in den Guckplänen eines Jahres, ab '+stripSeason(first.title)+'. Geplant, kein Beleg fürs Gesehene.';
  box.append(eyebrow,h,chart,chartFoot);
+ renderOutcomes(box);renderGroup(box);
  const series=franchises();if(!series.length)return;
  const sh=document.createElement('h3');sh.textContent='Reihen, die euch begleitet haben';
  const row=g=>{

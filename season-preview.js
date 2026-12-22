@@ -278,7 +278,7 @@ function externalUrl(input){
 const PREQUEL_NODE='relations { edges { relationType node { id format title { romaji english } startDate { year } } } }';
 const SEQUEL_GRAPH_QUERY = `query ($ids:[Int]) { Page(page:1,perPage:50) { media(idMal_in:$ids,type:ANIME) { idMal ${PREQUEL_NODE} } } }`;
 const PREQUEL_QUERY = `query ($ids:[Int]) { Page(page:1,perPage:50) { media(id_in:$ids,type:ANIME) { id ${PREQUEL_NODE} } } }`;
-const SEQUEL_LIST_QUERY = `query ($user:String) { MediaListCollection(userName:$user,type:ANIME) { lists { entries { status media { id } } } } }`;
+const SEQUEL_LIST_QUERY = `query ($user:String) { MediaListCollection(userName:$user,type:ANIME) { lists { entries { status score(format:POINT_100) media { id } } } } }`;
 // Only explicit AniList PREQUEL relations. These are non-persisted suggestions;
 // saved votes from Google Sheets always take priority.
 const sequelGraphs=new Map();
@@ -347,8 +347,9 @@ function prequelLine(s){
  if(!chain)return '';
  const shown=chain.slice(-5),more=chain.length-shown.length;
  const seenMark=id=>['COMPLETED','REPEATING'].includes(seenStatuses.get(id));
+ const score=id=>(seenStatuses.scores?.get(id)||[]).map(n=>(n/10).toLocaleString('de-DE')).join(' / ');
  const items=shown.map(id=>{const x=prequelInfo.get(id),label=x.title+(x.format==='MOVIE'?' (Film)':x.format==='OVA'?' (OVA)':'');
-  return '<a href="https://anilist.co/anime/'+id+'" target="_blank" rel="noopener"'+(seenMark(id)?' class="seen" title="Auf deiner AniList abgeschlossen"':'')+'>'+safeText(label)+(seenMark(id)?' ✓':'')+'</a>';});
+  return '<a href="https://anilist.co/anime/'+id+'" target="_blank" rel="noopener"'+(seenMark(id)?' class="seen" title="Auf deiner AniList abgeschlossen'+(score(id)?', deine Note: '+score(id)+' von 10':'')+'"':'')+'>'+safeText(label)+(seenMark(id)?' ✓'+(score(id)?' <b>'+score(id)+'</b>':''):'')+'</a>';});
  return '<p class="preview-before">Vorher: '+(more?more+' frühere · ':'')+items.join(' · ')+'</p>';
 }
 const isSequel=s=>detailsFor(s)?.sequelStatus==='sequel'||prequelChains.has(s.key);
@@ -374,9 +375,12 @@ async function sequelStatuses(person){
    return data.MediaListCollection.lists.flatMap(list=>list.entries||[]);
  }));
  const statuses=new Map();
+ // U8: this person's own scores (0 = none), for the "Vorher" line; two accounts can give two
+ statuses.scores=new Map();
  for(const entry of records.flat()){
    const id=entry.media?.id,status=entry.status;
    if(!Number.isSafeInteger(id)||!status)continue;
+   if(entry.score>0)statuses.scores.set(id,[...new Set([...(statuses.scores.get(id)||[]),entry.score])]);
    const old=statuses.get(id);
    statuses.set(id,old&&old!==status?'CONFLICT':old||status);
  }
