@@ -494,6 +494,8 @@ async function withRefreshFeedback(refresh, action) {
   }
 }
 async function load(refresh = false) {
+  // data can arrive before the last script (app-views.js) on a slow line; its own first load() draws then
+  if (typeof listView !== 'function') return;
   return withRefreshFeedback(refresh, () => loadContent(refresh));
 }
 async function loadCatchup(refresh = false) {
