@@ -24,8 +24,9 @@ test('owner UI cycles colors, submits clues, clears stale results and can remove
     $: id => w.document.getElementById(id),
     VOTES_URL: 'https://anime-season-preview-votes.shigeruhagano.workers.dev',
     Identity: { ready: Promise.resolve() },
+    PLAN_OWNER: 'Ryo',
     ownerHere: () => true,
-    memberHeaders: (own = {}) => ({ 'X-AniList-Token': 'ryo-token', ...own })
+    headersAs: (person, own = {}) => ({ 'X-AniList-Token': 'ryo-token', ...own })
   });
   w.eval(readFileSync(new URL('../wordle-solver.mjs', import.meta.url), 'utf8'));
   await tick();
@@ -63,8 +64,9 @@ test('signed out (or not Ryo) the solver never exposes its controls or sends a r
     $: id => w.document.getElementById(id),
     VOTES_URL: 'https://anime-season-preview-votes.shigeruhagano.workers.dev',
     Identity: { ready: Promise.resolve() },
+    PLAN_OWNER: 'Ryo',
     ownerHere: () => false,
-    memberHeaders: (own = {}) => own
+    headersAs: (person, own = {}) => own
   });
   w.eval(readFileSync(new URL('../wordle-solver.mjs', import.meta.url), 'utf8'));
   await tick();

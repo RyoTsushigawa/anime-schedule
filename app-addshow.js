@@ -94,9 +94,9 @@ $('list').addEventListener('click', e => {
 });
 let sharedUploads = null;
 sharedAirings().then(f => {
-  if (!f?.uploads || !addedShows.some(s => f.uploads[s.title])) return;
-  sharedUploads = f.uploads;
-  safeLoad(true);
+  if (!f?.uploads) return;
+  sharedUploads = f.uploads; // kept even when moves.json (addedShows) comes later
+  if (addedShows.some(s => f.uploads[s.title])) safeLoad(true);
 });
 
 const ADD_SEARCH = `query ($s: String) { Page(perPage: 6) { media(search: $s, type: ANIME, isAdult: false, sort: SEARCH_MATCH) {
@@ -118,6 +118,7 @@ function addShowOpen() {
   $('addShowIntro').textContent =
     `Kommt als neue Zeile in den ${tab?.name || 'Guckplan'}. Abstimmen geht danach wie immer.`;
   $('addShowQuery').value = '';
+  for (const id of ['addShowLink', 'addShowAniList', 'addShowMal', 'addShowEpisodes']) $(id).value = $(id).defaultValue;
   $('addShowResults').innerHTML = '';
   $('addShowVoteLabel').textContent = `Deine Stimme (${ownPerson() || 'du'})`;
   addShowStep(false);
@@ -192,17 +193,18 @@ $('addShowSave').onclick = async () => {
   const title = $('addShowName').value.trim(),
     start = $('addShowStart').value,
     time = $('addShowTime').value,
-    link = $('addShowLink').value.trim(),
-    anilistId = Number(/anilist\.co\/anime\/(\d+)/.exec($('addShowAniList').value)?.[1]) || 0,
-    malId = Number(/myanimelist\.net\/anime\/(\d+)/.exec($('addShowMal').value)?.[1]) || 0,
+    // a show picked from AniList hides these fields: what was typed there before doesn't count
+    byHand = id => (addShowPick ? '' : $(id).value.trim()),
+    link = byHand('addShowLink'),
+    anilistId = Number(/anilist\.co\/anime\/(\d+)/.exec(byHand('addShowAniList'))?.[1]) || 0,
+    malId = Number(/myanimelist\.net\/anime\/(\d+)/.exec(byHand('addShowMal'))?.[1]) || 0,
     episodes = Number($('addShowEpisodes').value);
   if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(time))
     return say('Titel, erste Folge und Uhrzeit fehlen noch.');
   if (!addShowPick && !(episodes >= 1 && episodes <= 60)) return say('Folgen: eine Zahl von 1 bis 60.');
   if (link && !/^https:\/\//.test(link)) return say('Der Link muss mit https:// anfangen.');
-  if ($('addShowAniList').value.trim() && !anilistId)
-    return say('AniList-Link: so wie https://anilist.co/anime/12345.');
-  if ($('addShowMal').value.trim() && !malId) return say('MAL-Link: so wie https://myanimelist.net/anime/12345.');
+  if (byHand('addShowAniList') && !anilistId) return say('AniList-Link: so wie https://anilist.co/anime/12345.');
+  if (byHand('addShowMal') && !malId) return say('MAL-Link: so wie https://myanimelist.net/anime/12345.');
   const [y, mo, d] = start.split('-').map(Number),
     date = new Date(y, mo - 1, d);
   const tab = tabFor(tabs, +date);
@@ -239,7 +241,7 @@ $('addShowSave').onclick = async () => {
   try {
     const res = await fetch(delaysUrl, {
       method: 'POST',
-      headers: memberHeaders({ 'Content-Type': 'application/json' }),
+      headers: headersAs(planPerson, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(body)
     });
     const file = await res.json().catch(() => ({}));
@@ -250,6 +252,7 @@ $('addShowSave').onclick = async () => {
     }
     keepOwnSave(file);
     applyMovesSnapshot(file);
+    invalidatePlanCache(String(tab.gid));
     sheets.clear();
     $('addShowDlg').close();
     notice(`„${title}“ steht jetzt im ${tab.name}.`);

@@ -97,3 +97,60 @@ test('the dialog takes AniList and MAL links for a show entered by hand', async 
     assert.equal(added.malId, 456);
   } finally { p.close(); }
 });
+
+test('a second show starts with empty fields, and what was typed by hand does not go along with a picked one', async () => {
+  const p = await openPage({ sheets, config: { delaysUrl: 'https://delays.test' }, movesFile: { moves: [], editors }, storage: belly,
+    delaysReply: op => ({ updated: new Date().toISOString(), moves: [], editors, addedShows: [op.addShow.added] }) });
+  try {
+    await p.click(p.$('addShowButton'));
+    await p.click(p.$('addShowManual'));
+    p.$('addShowMal').value = 'kein Link';
+    p.$('addShowLink').value = 'http://alt';
+    p.run(`addShowFill({ id: 99, title: { romaji: 'Neu', english: 'New' }, startDate: { year: 2026, month: 10, day: 31 } })`);
+    await p.click(p.$('addShowSave'), 300);
+    assert.deepEqual(p.state.delayPosts?.at(-1)?.addShow.added, { title: 'Neu', english: 'New', anilist: 99 }, p.$('addShowStatus').textContent);
+    await p.click(p.$('addShowButton'));
+    assert.deepEqual(['addShowLink', 'addShowAniList', 'addShowMal', 'addShowEpisodes'].map(id => p.$(id).value), ['', '', '', '12']);
+  } finally { p.close(); }
+});
+
+test('the new row shows right after saving: the saved copy of the tab is read again', async () => {
+  const live = { ...sheets, csv: { 111: csv.split('\n').slice(0, 2).join('\n') } };
+  const p = await openPage({ sheets: live, config: { delaysUrl: 'https://delays.test' }, movesFile: { moves: [], editors }, storage: belly,
+    delaysReply: op => { live.csv[111] = csv; return { updated: new Date().toISOString(), moves: [], editors, addedShows: [op.addShow.added] }; } });
+  try {
+    assert.equal(p.rows().some(r => /Anlegion/.test(r)), false);
+    // as with a Sheets key: the saved copy has the name colours, so the next load would use it
+    assert.ok(p.run(`tabs.filter(t => String(t.gid) === '111').map(t => { const e = cacheRead(planCacheKey(t)); if (e) cacheWrite(planCacheKey(t), { ...e, hasColors: true, hasCatalog: true }); return !!e; })[0]`));
+    await p.click(p.$('addShowButton'));
+    await p.click(p.$('addShowManual'));
+    p.$('addShowName').value = own.title;
+    p.$('addShowStart').value = '2026-10-23';
+    p.$('addShowTime').value = '18:00';
+    p.$('addShowEpisodes').value = '6';
+    await p.click(p.$('addShowSave'), 600);
+    assert.ok(p.rows().some(r => /Anlegion/.test(r)), p.rows().join(' | '));
+  } finally { p.close(); }
+});
+
+test('Catch-up: − / + of a show of its own changes what ✓ saves, and never offers to take it off a list', async () => {
+  const storage = { anilistAccounts: JSON.stringify([{ name: 'Tester', token: 'x' }]), anilistActive: 'Tester', anilistUser: 'Tester' };
+  const p = await openPage({ sheets, storage, movesFile: { moves: [], addedShows: [{ ...own, start: '2026-10-16' }] } });
+  try {
+    await p.click(p.$('viewCatchup'), 300);
+    const row = [...p.$('list').querySelectorAll('.row')].find(r => /Anlegion/.test(r.textContent));
+    const minus = row.querySelector('[data-step="-1"]');
+    await p.click(minus);
+    assert.equal(minus.disabled, true, 'at least one episode');
+    assert.equal(row.querySelector('.remove-entry'), null);
+    await p.click(row.querySelector('[data-added-watch]'), 300);
+    assert.deepEqual(Object.values(JSON.parse(p.window.localStorage.getItem('addedProgress:v1:' + p.run('ownPerson()')))), [1]);
+  } finally { p.close(); }
+});
+
+test('upload times from airings.json count even when it is there before moves.json', async () => {
+  const p = await openPage({ sheets, movesFile: { moves: [] }, airingsFile: { generated: 4e12, airings: [], uploads: { [own.title]: [[1, 1792785600]] } } });
+  try {
+    assert.equal(p.run(`addedTimes(${JSON.stringify(own)})[0]`), 1792785600000);
+  } finally { p.close(); }
+});

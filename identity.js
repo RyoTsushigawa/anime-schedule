@@ -139,8 +139,10 @@ const Identity = (() => {
     const discord = discordLogin();
     if (discord?.person === person) return { 'X-Discord-Token': discord.token };
     const pin = !accountsOf(person).length && pinOf(person);
-    return pin ? { 'X-Person-Pin': pin } : {};
+    return pin ? { 'X-Person': person, 'X-Person-Pin': pin } : {}; // the helper checks a PIN only with its name
   }
+  // an account missing in "Wer ist wer": the helper refuses it (before the profiles are there, nobody is)
+  const unknown = a => byAccount.size > 0 && !byAccount.has(keyOf(a));
   const canAct = person =>
     !!(loginFor(person) || discordLogin()?.person === person || (!accountsOf(person).length && pinOf(person)));
   // the line under the person choice: confirmed, connect AniList, or the PIN field
@@ -245,7 +247,7 @@ const Identity = (() => {
           const api = (await config()).previewVotesUrl.replace(/\/$/, '');
           const res = await fetch(api + '/identity/pin-reset', {
             method: 'POST',
-            headers: memberHeaders({ 'Content-Type': 'application/json' }),
+            headers: headersAs(PLAN_OWNER, { 'Content-Type': 'application/json' }),
             body: JSON.stringify({ person })
           });
           hint.textContent = res.ok
@@ -327,5 +329,17 @@ const Identity = (() => {
     form.append(text, discordButton(), name, pin, save);
     box.append(form);
   }
-  return { ready, profiles, headers, canAct, myPeople, draw, accountsOf, askSignIn, discordSignIn, discordSignOut };
+  return {
+    ready,
+    profiles,
+    headers,
+    unknown,
+    canAct,
+    myPeople,
+    draw,
+    accountsOf,
+    askSignIn,
+    discordSignIn,
+    discordSignOut
+  };
 })();
