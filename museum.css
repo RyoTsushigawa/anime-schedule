@@ -4,18 +4,18 @@
 .museum-hero{padding:38px 31px;border-radius:var(--ui-dialog-radius);background:radial-gradient(circle at 92% 0,color-mix(in srgb,#e6b55d 23%,transparent),transparent 60%),linear-gradient(135deg,var(--card),color-mix(in srgb,var(--accent) 8%,var(--card)));border:1px solid var(--line)}
 .museum-hero h2{font-size:clamp(28px,4vw,46px);max-width:750px;letter-spacing:-.04em;line-height:1.08;margin:10px 0 15px}
 .museum-hero p{max-width:660px;font-size:var(--fs-base);line-height:1.7;color:var(--muted)}
-.museum-ticket{display:inline-block;padding:9px 13px;border:2px dashed var(--accent);border-radius:var(--r-sm);rotate:-2deg;font-size:10px;font-weight:900;letter-spacing:.12em;color:var(--accent);margin:12px 0 4px}
+.museum-ticket{display:inline-block;padding:9px 13px;border:2px dashed var(--accent);border-radius:var(--r-sm);rotate:-2deg;font-size:10px;font-weight:900;letter-spacing:.12em;color: var(--hot);margin:12px 0 4px}
 .museum-exhibits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);margin:25px 0}
 .museum-exhibit{border:1px solid var(--line);border-radius:var(--ui-dialog-radius);padding:20px;min-width:0;background:var(--card);position:relative;overflow:hidden}
 .museum-exhibit:nth-child(4n+1){background:linear-gradient(145deg,color-mix(in srgb,#f2b968 13%,var(--card)),var(--card))}
 .museum-exhibit:nth-child(4n+2){background:linear-gradient(145deg,color-mix(in srgb,#ab9bfa 13%,var(--card)),var(--card))}
 .museum-exhibit:nth-child(4n+3){background:linear-gradient(145deg,color-mix(in srgb,#80daca 13%,var(--card)),var(--card))}
 .museum-exhibit:nth-child(4n+4){background:linear-gradient(145deg,color-mix(in srgb,#ef96be 13%,var(--card)),var(--card))}
-.museum-exhibit .museum-number{font-size:10px;letter-spacing:.14em;font-weight:850;color:var(--accent)}
+.museum-exhibit .museum-number{font-size:10px;letter-spacing:.14em;font-weight:850;color: var(--hot)}
 .museum-exhibit h3{margin:9px 0;font-size:var(--fs-xl);line-height:1.2}
 .museum-exhibit .museum-big{display:block;font-weight:900;font-size:36px;letter-spacing:-.04em;margin:8px 0}
 .museum-exhibit p{font-size:var(--fs-sm);color:var(--muted);line-height:1.6;margin:8px 0 0}
-.museum-exhibit a{font-size:var(--fs-sm);color:var(--accent)}
+.museum-exhibit a{font-size:var(--fs-sm);color: var(--hot)}
 .museum-section-head{display:flex;justify-content:space-between;align-items:end;gap:var(--sp-4);margin-bottom:16px}
 .museum-section-head h2{margin:6px 0 0;font-size:23px;letter-spacing:-.03em}
 .museum-random{margin-left:auto;align-self:end}
@@ -37,7 +37,7 @@
 .museum-show-info{display:grid;gap:var(--sp-1);min-width:0}
 .museum-show-info strong{font-size:var(--fs-sm);line-height:1.3}
 .museum-show-info small{color:var(--muted);font-size:var(--fs-xs);line-height:1.4}
-.museum-show-info a{font-size:10px;color:var(--accent)}
+.museum-show-info a{font-size:10px;color: var(--hot)}
 @media(max-width:560px){.museum-exhibits{grid-template-columns:1fr}.museum-hero{padding:25px 19px}.museum-section-head{align-items:start;flex-direction:column}.museum-search input{width:min(300px,80vw)}}
 
 .museum-perspective{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-3);margin:20px 0 8px;padding:13px 16px;border:1px solid var(--line);border-radius:var(--ui-radius);background:var(--card)}
@@ -57,11 +57,11 @@
 .museum-awards h4{margin:2px 0 8px;font-size:var(--fs-md)}
 .museum-awards ol{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
 .museum-awards li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;font-size:var(--fs-sm)}
-.museum-awards li span{color:var(--muted)}.museum-awards a{font-size:var(--fs-sm);color:var(--accent)}
+.museum-awards li span{color:var(--muted)}.museum-awards a{font-size:var(--fs-sm);color: var(--hot)}
 .museum-time{margin:20px 0 0;padding:20px;border:1px solid var(--line);border-radius:var(--ui-dialog-radius);background:var(--card)}
 .museum-time h2{margin:6px 0 12px;font-size:var(--fs-xl);letter-spacing:-.02em}
 .museum-time-years{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:12px}
-.museum-time-years .pill[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.museum-time-years .pill[aria-pressed=true]{border-color:var(--accent);color: var(--hot)}
 .museum-time-date{display:inline-flex;align-items:center;gap:var(--sp-2);margin-left:auto;color:var(--muted);font-size:var(--fs-sm)}
 .museum-time-date input{min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--bg);color:var(--text);font:inherit;font-size:var(--fs-md)}
 .museum-time-list{list-style:none;margin:0;padding:0}
@@ -70,7 +70,7 @@
 .museum-time-list time{color:var(--muted);font-variant-numeric:tabular-nums}
 .museum-time-list div{display:grid;gap:2px;min-width:0}
 .museum-time-list strong{font-size:var(--fs-md)}.museum-time-list small{color:var(--muted);font-size:var(--fs-sm)}
-.museum-time .club-foot{margin:10px 0 0}.museum-time .club-foot a{color:var(--accent)}
+.museum-time .club-foot{margin:10px 0 0}.museum-time .club-foot a{color: var(--hot)}
 .museum-story{margin:0 0 25px;padding:20px;border:1px solid var(--line);border-radius:var(--ui-dialog-radius);background:var(--card)}
 .museum-story h2{margin:6px 0 16px;font-size:var(--fs-xl);letter-spacing:-.02em}
 .museum-story h3{margin:22px 0 10px;font-size:var(--fs-lg)}
@@ -83,9 +83,9 @@
 .museum-series{margin:0;padding-left:24px;display:grid;gap:8px}
 .museum-series li{font-size:var(--fs-sm);line-height:1.4}
 .museum-series li::marker{color:var(--muted)}
-.museum-series strong{margin-right:8px}.museum-series span{color:var(--accent);font-size:var(--fs-xs);font-weight:700;white-space:nowrap}
+.museum-series strong{margin-right:8px}.museum-series span{color: var(--hot);font-size:var(--fs-xs);font-weight:700;white-space:nowrap}
 .museum-series small{display:block;color:var(--muted);font-size:var(--fs-xs)}
-.museum-series-more{margin-top:10px}.museum-series-more summary{cursor:pointer;color:var(--accent);font-size:var(--fs-sm)}.museum-series-more ol{margin-top:8px}
+.museum-series-more{margin-top:10px}.museum-series-more summary{cursor:pointer;color: var(--hot);font-size:var(--fs-sm)}.museum-series-more ol{margin-top:8px}
 .museum-awards strong small{font-weight:400;color:var(--muted);font-size:var(--fs-xs)}
 @media(max-width:560px){.museum-years{gap:var(--sp-1)}.museum-series span{display:block}}
 .museum-outcome{list-style:none;margin:0;padding:0;display:grid;gap:8px}

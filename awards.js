@@ -150,7 +150,7 @@ async function resultsPicture(rows, heading) {
   x.fillRect(0, 0, c.width, c.height);
   x.textBaseline = 'top';
   x.fillStyle = '#e8e8ec';
-  x.font = '700 24px system-ui, sans-serif';
+  x.font = '700 24px Barlow, system-ui, sans-serif';
   x.fillText(heading, PAD, 20, c.width - PAD * 2);
   const covers = await Promise.all(rows.map(r => loadCover(r.cover)));
   // at most `max` lines of text in `width`, the last one cut with …
@@ -188,13 +188,13 @@ async function resultsPicture(rows, heading) {
       x.restore();
     }
     x.fillStyle = '#9a9ca6';
-    x.font = '600 12px system-ui, sans-serif';
+    x.font = '600 12px Barlow, system-ui, sans-serif';
     x.fillText(wrap(r.label.toUpperCase(), tw, 1)[0], tx, cy + 12);
     x.fillStyle = '#f2f2f5';
-    x.font = '700 15px system-ui, sans-serif';
+    x.font = '700 15px Barlow, system-ui, sans-serif';
     wrap(r.winner, tw, 3).forEach((l, j) => x.fillText(l, tx, cy + 32 + j * 19));
     x.fillStyle = '#e2b93b';
-    x.font = '700 12px system-ui, sans-serif';
+    x.font = '700 12px Barlow, system-ui, sans-serif';
     x.fillText(r.points + ' Punkte', tx, cy + CH - 22);
   });
   return new Promise(done => c.toBlob(done, 'image/png'));

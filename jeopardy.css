@@ -37,7 +37,7 @@
 
 /* Play board: tall tiles, big numbers in the accent colour */
 .jeo-play-board .jeo-cat { background: color-mix(in srgb, var(--accent) 14%, var(--card)); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); min-height: 76px; font-size: clamp(13px, 1.4vw, 18px); }
-.jeo-play-board .jeo-tile { min-height: clamp(48px, calc((100vh - 330px) / var(--rows, 5)), 120px); font-size: clamp(22px, 3.2vw, 44px); font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; transition: transform var(--t-fast), border-color var(--t-fast); }
+.jeo-play-board .jeo-tile { min-height: clamp(48px, calc((100vh - 330px) / var(--rows, 5)), 120px); font-size: clamp(22px, 3.2vw, 44px); font-weight: 800; color: var(--hot); font-variant-numeric: tabular-nums; transition: transform var(--t-fast), border-color var(--t-fast); }
 .jeo-play-board .jeo-tile:hover:not(.used), .jeo-play-board .jeo-tile:focus-visible { border-color: var(--accent); transform: translateY(-2px); }
 .jeo-play-board .jeo-tile.used { color: transparent; background: color-mix(in srgb, var(--card) 40%, var(--bg)); border-style: dashed; }
 .jeo-play-board .jeo-tile.used:hover { color: var(--muted); font-size: var(--fs-md); font-weight: 500; }
@@ -70,13 +70,13 @@
 /* The clue, full screen */
 .jeo-clue { position: fixed; inset: 0; z-index: var(--z-overlay); display: flex; flex-direction: column; gap: var(--sp-4); padding: max(18px, env(safe-area-inset-top)) 22px max(18px, env(safe-area-inset-bottom)); background: var(--bg); overflow: auto; }
 .jeo-clue-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); font-weight: 700; font-size: var(--fs-lg); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-.jeo-clue-head b { color: var(--accent); }
+.jeo-clue-head b { color: var(--hot); }
 .jeo-clue-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-4); text-align: center; }
 .jeo-clue-text { font-size: clamp(22px, 3.6vw, 48px); font-weight: 700; line-height: 1.25; max-width: 30ch; white-space: pre-line; overflow-wrap: anywhere; }
 .jeo-clue-text.long { font-size: clamp(18px, 2.4vw, 32px); max-width: 48ch; }
 .jeo-clue-img { max-width: min(100%, 900px); max-height: 46vh; object-fit: contain; border-radius: var(--ui-radius); }
 .jeo-answer { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 18px; border-top: 1px solid var(--line); width: min(100%, 900px); }
-.jeo-answer-text { color: var(--accent); }
+.jeo-answer-text { color: var(--hot); }
 .jeo-answer .jeo-clue-img { max-height: 34vh; }
 .jeo-clue-foot { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); }
 .jeo-award { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
@@ -86,7 +86,7 @@
 .jeo-award-p button.no:hover, .jeo-award-p button.no.on { border-color: #c0504d; background: color-mix(in srgb, #c0504d 22%, var(--card)); }
 .jeo-award-p small { color: var(--muted); font-weight: 500; margin-right: 2px; }
 .jeo-wager { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 18px; text-align: center; }
-.jeo-wager h3 { margin: 0; font-size: clamp(30px, 6vw, 72px); color: var(--accent); letter-spacing: .02em; }
+.jeo-wager h3 { margin: 0; font-size: clamp(30px, 6vw, 72px); color: var(--hot); letter-spacing: .02em; }
 .jeo-wager-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; font-size: var(--fs-base); }
 .jeo-wager select, .jeo-wager input { font: inherit; min-height: 34px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--card); color: var(--text); }
 .jeo-wager input { width: 120px; }
@@ -106,12 +106,12 @@
 .jeo-col-tools button, .jeo-row-tools button { width: 26px; height: 24px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--bg); color: var(--muted); cursor: pointer; font-size: var(--fs-sm); }
 .jeo-col-tools button:hover, .jeo-row-tools button:hover { color: var(--text); }
 .jeo-row-head { display: grid; align-content: center; gap: var(--sp-1); }
-.jeo-row-head input { width: 100%; font: inherit; font-weight: 700; text-align: center; color: var(--accent); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); padding: 4px 2px; }
+.jeo-row-head input { width: 100%; font: inherit; font-weight: 700; text-align: center; color: var(--hot); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); padding: 4px 2px; }
 .jeo-row-tools { display: flex; justify-content: center; }
 .jeo-edit-board .jeo-tile { min-height: 84px; padding: 8px 10px; text-align: left; display: grid; align-content: start; gap: var(--sp-1); font-size: var(--fs-sm); line-height: 1.35; overflow: hidden; }
 .jeo-edit-board .jeo-tile:hover, .jeo-edit-board .jeo-tile:focus-visible { border-color: var(--accent); }
 .jeo-edit-board .jeo-tile .q { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.jeo-edit-board .jeo-tile .a { color: var(--accent); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jeo-edit-board .jeo-tile .a { color: var(--hot); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jeo-edit-board .jeo-tile .tags { display: flex; gap: var(--sp-1); flex-wrap: wrap; }
 .jeo-edit-board .jeo-tile .tags span { font-size: var(--fs-xs); font-weight: 600; padding: 0 6px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .jeo-edit-board .jeo-tile.empty { color: var(--muted); border-style: dashed; place-content: center; text-align: center; }
@@ -129,7 +129,7 @@
 .jeo-dlg-row input[type=number] { width: 110px; }
 .jeo-dlg-nav { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 .jeo-end-list { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; font-size: var(--fs-lg); }
-.jeo-end-list li:first-child { font-weight: 700; color: var(--accent); }
+.jeo-end-list li:first-child { font-weight: 700; color: var(--hot); }
 .jeo-end-list span { font-variant-numeric: tabular-nums; float: right; margin-left: 20px; }
 
 @media (max-width: 560px) {

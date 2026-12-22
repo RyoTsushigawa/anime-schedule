@@ -571,7 +571,7 @@ function applyAccent() {
     if (known) localStorage.setItem('accentNow', known);
     else last = hex(localStorage.getItem('accentNow'));
   } catch {}
-  const c = known || last || '#f47521';
+  const c = known || last || '#a99ae0';
   const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
   root.setProperty('--accent', c);
   root.setProperty('--accent-text', accentText(r, g, b));

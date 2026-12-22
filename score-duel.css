@@ -27,7 +27,7 @@
 @media(max-width:560px){.duel-title{flex-direction:column;align-items:flex-start;gap:10px}.duel-layout{margin-top:18px}.duel-title h2{font-size:var(--fs-xl)}.duel-play,.duel-result{padding:14px}.duel-pair{gap:var(--sp-2)}.duel-pick{padding:8px}.duel-pick span{font-size:var(--fs-md)}}
 
 .duel-review{margin:0;width:100%;border-top:1px solid var(--line);padding-top:12px}
-.duel-review summary{cursor:pointer;color:var(--accent);font-weight:650;padding:8px 2px}
+.duel-review summary{cursor:pointer;color: var(--hot);font-weight:650;padding:8px 2px}
 .duel-review-list{display:grid;gap:12px;margin-top:12px}
 .duel-review-pair{padding:12px;border:1px solid var(--line);border-radius:var(--ui-radius);background:var(--card)}
 .duel-review-pair> b{display:block;margin-bottom:8px;color:var(--muted);font-size:var(--fs-sm)}

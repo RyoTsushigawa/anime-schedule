@@ -6,7 +6,7 @@
 .advent-hero :is(h2, .advent-intro) {width:fit-content;max-width:100%;background:var(--bg);}
 .advent-eyebrow {font-size:var(--fs-xs);font-weight:700;letter-spacing:.15em;color:var(--advent-gold);text-transform:uppercase;}
 .advent-hero h2 {font-size:clamp(28px,4vw,46px);line-height:1.08;letter-spacing:-.04em;margin:16px 0;max-width:850px;white-space:normal;overflow:visible;}
-.advent-hero em {font-style:normal;color:var(--accent);}
+.advent-hero em {font-style:normal;color: var(--hot);}
 .advent-intro {max-width:610px;color:var(--muted);line-height:1.65;font-size:var(--fs-lg);}
 .advent-spark {position:absolute;right:5%;top:35px;font-size:86px;color:var(--advent-gold);opacity:.4;pointer-events:none;}
 .advent-actions {display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;margin-top:24px;}
@@ -23,8 +23,8 @@
 .advent-door[aria-disabled="true"] {cursor:default;}
 .advent-door[aria-disabled="true"] .door-number {color:var(--muted);}
 .advent-door.is-today {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);}
-.advent-door.is-today .door-note {color:var(--accent);font-weight:700;}
-.advent-door.is-open::after {content:'✓';color:var(--accent);opacity:1;font-size:var(--fs-lg);}
+.advent-door.is-today .door-note {color: var(--hot);font-weight:700;}
+.advent-door.is-open::after {content:'✓';color: var(--hot);opacity:1;font-size:var(--fs-lg);}
 .advent-door:last-child {background:linear-gradient(145deg,color-mix(in srgb,var(--advent-gold) 18%,var(--card)),var(--card));}
 .advent-door:not([aria-disabled="true"]):hover {transform:translateY(-3px);border-color:var(--accent);}
 .advent-page button:focus-visible,.advent-page a:focus-visible {outline:3px solid var(--accent);outline-offset:3px;}

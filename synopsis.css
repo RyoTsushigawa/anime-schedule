@@ -5,7 +5,7 @@
 .syn-end img { width: 120px; height: auto; border-radius: var(--ui-radius); border: 1px solid var(--line); }
 .syn-end > div { display: grid; gap: 10px; justify-items: start; min-width: 0; }
 .syn-answer { margin: 0; font-size: var(--fs-lg); }
-.syn-answer a { color: var(--accent); }
+.syn-answer a { color: var(--hot); }
 .syn-full { margin: 6px 0 0; font-size: var(--fs-md); line-height: 1.55; color: var(--muted); }
 .syn-end details { margin: 10px 0 0; }
 .syn-end details summary { cursor: pointer; font-size: var(--fs-md); color: var(--muted); }

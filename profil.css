@@ -23,10 +23,10 @@
 .pf-tape{position:absolute;width:62px;height:18px;background:color-mix(in srgb,#ffe08a 55%,transparent);top:-8px;left:44px;transform:rotate(4deg);border-radius:2px;box-shadow:var(--shadow-card)}
 .pf-seal{position:absolute;right:-30px;bottom:-40px;width:88px;height:99px;transform:rotate(-8deg);filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
 .pf h2{margin:6px 0 0;font-size:38px;line-height:1;font-weight:900;letter-spacing:-.04em;color:var(--pc);text-shadow:3px 3px 0 color-mix(in srgb,var(--pc) 25%,transparent)}
-.pf-title{position:relative;font:800 11px/1 system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#10131a;background:var(--pc);padding:7px 18px;margin:0 14px}
+.pf-title{position:relative;font:800 11px/1 Barlow,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#10131a;background:var(--pc);padding:7px 18px;margin:0 14px}
 .pf-title::before,.pf-title::after{content:"";position:absolute;top:0;border:12.5px solid var(--pc)}
 .pf-title::before{left:-14px;border-left-color:transparent}.pf-title::after{right:-14px;border-right-color:transparent}
-.pf-line{position:relative;margin:6px 0 0;padding:10px 14px;border-radius:var(--ui-dialog-radius);background:var(--text);color:var(--bg);font:600 13px/1.35 system-ui,sans-serif;transform:rotate(-1.5deg)}
+.pf-line{position:relative;margin:6px 0 0;padding:10px 14px;border-radius:var(--ui-dialog-radius);background:var(--text);color:var(--bg);font:600 13px/1.35 Barlow,system-ui,sans-serif;transform:rotate(-1.5deg)}
 .pf-line::before{content:"";position:absolute;top:-8px;left:30px;border:8px solid transparent;border-bottom-color:var(--text);border-top:0}
 .pf-line-x{position:absolute;top:-9px;right:-9px;width:22px;height:22px;padding:0;font-size:10px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:pointer;display:grid;place-items:center}
 /* the tarot card: gold frame, the deck's art, the rank */
@@ -69,7 +69,7 @@
 .pf-wheel .ring{fill:none;stroke:rgba(243,220,154,.16);stroke-width:.8}.pf-wheel .edge{fill:none;stroke:rgba(243,220,154,.55);stroke-width:1.2}
 .pf-wheel line:not(.tick){stroke:rgba(243,220,154,.25);stroke-width:.8}
 .pf-wheel .shape{fill:var(--pc);fill-opacity:.55;stroke:color-mix(in srgb,var(--pc) 50%,white);stroke-width:1.6;filter:drop-shadow(0 0 6px var(--pc))}
-.pf-wheel .name{font:800 8.5px system-ui,sans-serif;letter-spacing:1px;fill:var(--gold);text-anchor:middle;dominant-baseline:middle}
+.pf-wheel .name{font:800 8.5px Barlow,system-ui,sans-serif;letter-spacing:1px;fill:var(--gold);text-anchor:middle;dominant-baseline:middle}
 .pf-wheel .badge{fill:#0d1018;stroke:var(--gold);stroke-width:1}.pf-wheel .badge.s{fill:var(--pc)}
 .pf-wheel .grade{font:900 12px Georgia,serif;fill:var(--gold);text-anchor:middle;dominant-baseline:middle}.pf-wheel .grade.s{fill:#10131a}
 .pf-wheel g{cursor:help}
@@ -174,8 +174,8 @@
 .sh-frame.frame-neon{padding:2px;background:#8fe3cf;box-shadow:0 0 14px #8fe3cf}
 .sh-frame.frame-sakura{background:repeating-linear-gradient(45deg,#f2a7d8 0 6px,#ffd1e3 6px 12px)}
 .sh-frame.frame-midnight{background:radial-gradient(circle,#fff6 1px,transparent 1.6px) 0 0/10px 10px,linear-gradient(160deg,#2a3b7a,#0b1028)}
-.sh-banner{font:800 11px system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#10131a;background:var(--accent);padding:7px 14px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sh-glow{font:900 30px system-ui,sans-serif;letter-spacing:-.03em;background:linear-gradient(90deg,#ffe08a,#f2a7d8,#8fe3cf,#5aa9e6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sh-banner{font:800 11px Barlow,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#10131a;background:var(--accent);padding:7px 14px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-glow{font:900 30px Barlow,system-ui,sans-serif;letter-spacing:-.03em;background:linear-gradient(90deg,#ffe08a,#f2a7d8,#8fe3cf,#5aa9e6);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sh-buy{gap:6px;border-color:#f3dc9a;background:color-mix(in srgb,#f0c44c 14%,var(--card))}
 .sh-buy:disabled{opacity:.45;cursor:not-allowed}
 .sh-wear.on{border-color:#7cc58a;background:color-mix(in srgb,#7cc58a 16%,var(--card))}
@@ -185,7 +185,7 @@
 @media (max-width:899px){.sh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sh-top{flex-wrap:wrap}}
 /* "Wie du guckst": up to three small tags under the title */
 .pf-types{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-1);margin-top:12px}
-.pf-types span{font:600 11.5px/1 system-ui,sans-serif;padding:5px 9px;border-radius:var(--r-pill);border:1px solid color-mix(in srgb,var(--pc) 55%,transparent);color:var(--text);background:color-mix(in srgb,var(--pc) 14%,transparent);display:inline-flex;align-items:center;justify-content:center}
+.pf-types span{font:600 11.5px/1 Barlow,system-ui,sans-serif;padding:5px 9px;border-radius:var(--r-pill);border:1px solid color-mix(in srgb,var(--pc) 55%,transparent);color:var(--text);background:color-mix(in srgb,var(--pc) 14%,transparent);display:inline-flex;align-items:center;justify-content:center}
 .pf-match{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:var(--ui-radius);background:color-mix(in srgb,var(--pc) 6%,var(--card));box-sizing:border-box}
 .pf-match h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0 0 6px;font-size:var(--fs-md)}.pf-match h3 small{font-weight:500;color:var(--muted);font-size:var(--fs-xs)}
 .pf-match-big{margin:0 0 8px;color:var(--muted);font-size:var(--fs-sm)}.pf-match-big b{font-size:26px;color:var(--text);margin-right:6px}

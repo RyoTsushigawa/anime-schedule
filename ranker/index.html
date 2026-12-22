@@ -12,19 +12,23 @@
 <link rel="icon" type="image/png" href="../icon-72.png">
 <style>
 /* Layout: game stage (show vs. benchmark) on top, benchmark ladder + results below, export last. */
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(../fonts/barlow-400.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(../fonts/barlow-500.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(../fonts/barlow-600.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(../fonts/barlow-700.woff2) format("woff2")}
 :root{
-  --bg:#f6f6f8; --surface:#ffffff; --sunk:#ececf0; --ink:#1b1b1f; --muted:#6b6b75; --line:#e3e3e8;
-  --hi:#1f9d55; --hi-ink:#ffffff; --lo:#e5484d; --lo-ink:#ffffff; --focus:var(--accent); --accent:#f47521; --accent-text:#ffffff;
-  --display:system-ui,-apple-system,"Segoe UI",sans-serif;
-  --body:system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bg:#f6f6f8; --surface:#ffffff; --sunk:#ececf0; --ink:#1b1b1f; --muted:#5f5f69; --line:#e3e3e8;
+  --hi:#1f9d55; --hi-ink:#ffffff; --lo:#e5484d; --lo-ink:#ffffff; --focus:var(--accent); --accent:#a99ae0; --accent-text:#111111;
+  --display:Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;
   --chip-l:40%;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#121216; --surface:#1c1c22; --sunk:#26262e; --ink:#ececf1; --muted:#9a9aa5; --line:#2c2c34;
+  --bg:#121316; --surface:#1b1c21; --sunk:#25272d; --ink:#eeeff2; --muted:#a2a4ae; --line:#2c2e35;
   --hi:#1f9d55; --hi-ink:#ffffff; --lo:#e5484d; --lo-ink:#ffffff; --chip-l:38%; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#121216; --surface:#1c1c22; --sunk:#26262e; --ink:#ececf1; --muted:#9a9aa5; --line:#2c2c34;
+  --bg:#121316; --surface:#1b1c21; --sunk:#25272d; --ink:#eeeff2; --muted:#a2a4ae; --line:#2c2e35;
   --hi:#1f9d55; --hi-ink:#ffffff; --lo:#e5484d; --lo-ink:#ffffff; --chip-l:38%; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.4}

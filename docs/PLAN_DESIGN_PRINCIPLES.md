@@ -7,7 +7,7 @@ _Last updated: 16 December 2026. For future contributors and assistants (includi
 
 - All core work happens **directly in the Plan**: today's schedule, checking off episodes (AniList/MAL), absences, delays and schedule edits.
 - **Desktop first**, with a usable mobile layout. The Plan's compact arrangement and predictable control positions are important.
-- **Do not start another holistic Plan redesign.** Improve what is already there.
+- **Do not start another holistic Plan redesign.** Improve what is already there. The list look below ("Sendeplan", Ryo's own design) is the agreed one since 22 December 2026.
 
 ## The Hub was removed (9 December 2026)
 
@@ -28,18 +28,18 @@ Its one shared feature, the **Pinnwand**, moved into the Plan (below). Widget id
 One language on the Plan and every tool page. Keep to it when adding or changing UI.
 
 **Colour and type**
-- Colours come from the variables in `style.css` (`--bg`, `--card`, `--text`, `--muted`, `--line`, `--accent`, `--accent-text`), never a fixed hex for page chrome. Text for good and bad news (won, confirmed, a falling price) uses `--good` and `--bad`, which are dark enough in light mode; `--green` is for filled marks. Tool pages take the member's accent with `<script src="tool-theme.js" data-accent>`.
+- Colours come from the variables in `style.css` (`--bg`, `--card`, `--text`, `--muted`, `--line`, `--accent`, `--accent-text`), never a fixed hex for page chrome. Text for good and bad news (won, confirmed, a falling price) uses `--good` and `--bad`, which are dark enough in light mode; `--green` is for filled marks. Text in the accent uses `--hot` (the accent, darkened in light mode); `--accent` itself is for fills and borders. Without a member the accent is lilac, `#a99ae0`. Tool pages take the member's accent with `<script src="tool-theme.js" data-accent>`.
 - Every page loads `style.css` and works in dark, light and high-contrast mode, Wrapped included.
 - Ticks and options (checkboxes, radio buttons) use the accent (`style.css`), never the browser's blue.
 - Fixed colours only where they are the content: tier colours, the Profile's collector card, Wrapped's story cards, game boards.
-- One font, the system UI font. Display fonts (Georgia, handwriting, monospace) only on the Profile's collector card.
+- One font: Barlow, served from `fonts/` (400 to 700; Barlow Condensed 600 only for the Plan's times). Display fonts (Georgia, handwriting, monospace) only on the Profile's collector card.
 - Symbols are line icons (inline SVG, as in Mehr) or text glyphs that belong to the UI (✓ ✕ ⚠ ★ ♡ ✦). No colour emoji as icons in headings, tabs, cards or labels; they are fine where they are the content (🟩🟥 results copied to Discord, Troddl reactions, rating smileys, Jeopardy medals).
 
 **Shapes and sizes**
 - Corner radii: 8 px (small controls, menu rows, inputs), 12 px (`--ui-radius`: cards, boxes, notices), 16 px (`--ui-dialog-radius`: dialogs, large panels, menus), 99 px for pills and round buttons. Under 7 px only for tiny details (bars, ticks). No other values. Wrapped's story cards are the one exception.
 - Radii as variables (style.css, 18 Dec): `--r-xs` 5 px (keys, small covers, badges), `--r-sm` 8 px, `--ui-radius` 12 px, `--ui-dialog-radius` 16 px, `--r-pill` 99 px. Dialog backdrops are `rgba(0, 0, 0, .55)` (Advent keeps its blur).
 - Content widths in three steps: 740, 1032 or 1180 px.
-- Steps in `style.css` (18 December 2026): text `--fs-xs` 11 to `--fs-xl` 19 px (11, 12, 13, 14, 16, 19), gaps `--sp-1` 4 to `--sp-6` 32 px (4, 8, 12, 16, 24, 32; 2, 6, 10 and 14 px stay as half steps), shadows `--shadow-card`, `--shadow-menu`, `--shadow-dialog`, motion `--t-fast` (hover) and `--t-open` (opening). New CSS uses them; display sizes above 20 px and tiny 9 to 10 px badges stay literal.
+- Steps in `style.css` (18 December 2026): text `--fs-xs` 12 to `--fs-xl` 20 px (12, 13, 14, 15, 17, 20; the Plan's times `--fs-time` 26), gaps `--sp-1` 4 to `--sp-6` 32 px (4, 8, 12, 16, 24, 32; 2, 6, 10 and 14 px stay as half steps), shadows `--shadow-card`, `--shadow-menu`, `--shadow-dialog`, motion `--t-fast` (hover) and `--t-open` (opening). New CSS uses them; display sizes above 20 px and tiny 9 to 10 px badges stay literal.
 - Breakpoints: 360, 420, 560 and 899/900 px (`min-width: 561px` pairs with 560). Only the header's fit for the page name keeps its own widths (340, 361, 470).
 - Dates in running text as "Do., 31. Dez." or "31. Dez." (`germanDate`, common.js); "31.12." only in compact tables and share texts.
 - With a mouse, a `title` shows as the page's own hint (`.tip`, common.js); keep writing `title` for icon buttons.
@@ -92,6 +92,13 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 - AniList requests go through `anilist()` (common.js), which keeps to the rate limit and waits after a 429; no page fetches graphql.anilist.co on its own (the games' `game-data.mjs` excepted, which has its own retry).
 - Season pickers (Awards, Börse, Season Club, Wrapped, Tier-Liste) call `pickSeason(select)` (common.js): the season last chosen on any of them comes back for 12 hours; a `?season=` link wins.
 
+**The Plan as a list (Ryo, 22 December 2026)**
+- Shows are flat rows between thin lines, no cards. Today is a lighter band over the full width. From 900 px on the day heading stands left of its rows. No large date type, and the next show is not larger than the others.
+- The cover glows behind the title and fades out to the right (setting "Cover im Hintergrund").
+- People are coloured text, never chips. Streaming buttons are neutral; only the next show's button is filled with the accent.
+- "Jetzt" is a plain thin line. A wave there was tried and rejected.
+- A pause shows "z z z"; the week ends with the tail fin ("Abgetaucht bis Montag."). Whales appear only in the logo and as that fin. Ryo's drawings may be cropped, never redrawn.
+
 **Plan details**
 - The "Jetzt" line also says when the next slot starts ("nächste in 25 Min.", from an hour on "um 21:30"); the browser tab and the installed app's badge show tonight's open episodes and the next show.
 - The day strip marks a past day or today that still has an episode to tick with a small accent dot. On phones the pause chip sits in the Heute/Woche row, not in a row of its own.
@@ -103,13 +110,13 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 2. **Coordination stays immediately accessible:** Absences, delays and editing are easy to reach at all times from the Plan.
 3. **Stable UI:** Header, mode toggles, time controls and episode actions don't jump around between Solo/Gruppe/Edit or other views.
    Editing (Ryo, 22 Dec 2026): one Bearbeiten bar (Diese Woche/Dauerhaft, Rückgängig, Fertig), nothing moves while dragging (the preview lies over the plan), fixed drop zones (on a show: tauschen, its right quarter: daneben, its top or bottom edge: davor/danach), one selection ("Wählen" on each show, Shift-click for a range: Tauschen, for two also Parallel or (in one slot) Nacheinander, −30/+30, Verschieben, Skippen or drag them together; what belongs to Verschieben or Skippen shows only after its button) and one ⋯ menu per show. Several episodes released at once take one slot each; „Folgen aufteilen“ in that menu spreads them over evenings, shown as normal shows with „Teil 1 von 2“, not as Nachholen. „Lücke schließen“ stands on a day heading only while editing this week and only when there is a gap; Wiederholen only in the notice after Rückgängig, not in the bar. Don't bring back mode toggles or a second selection.
-4. **Visual restraint:** Dark/neutral surfaces, low saturation, compact cards, readable hierarchy, subtle borders. **Each member has their own accent**; use theme/accent variables rather than a hardcoded colour. Snow is the only seasonal decoration, **light and December only**.
+4. **Visual restraint:** Dark/neutral surfaces, low saturation, compact rows, readable hierarchy, subtle borders. **Each member has their own accent**; use theme/accent variables rather than a hardcoded colour. Snow is the only seasonal decoration, **light and December only**.
 5. **Desktop-prioritized responsive design:** Full usability on mobile, but desktop is the first optimization target.
 6. **Reliability is UX:** Correct data, graceful loading/errors, clear tracker-sync feedback. Never claim success before the service confirms it.
    Catch-up and Other: the streaming buttons stand in one column (Ryo, 22 Dec 2026). Whatever follows them keeps its place in every row (`dropSlot`, `.stepper-space`); anything only some rows have goes into the text line, like „Später“. The cover behind the cards is a setting (Darstellung › Cover im Hintergrund, on by default), the same for Release and Guckplan.
 7. **No UI for UI's sake:** No sidebars, giant controls, repeated shortcuts, dashboards, ornate gradients, luminous borders, extra information panels or streaming-service aesthetics.
 
-The user's 23 Nov 2026 Plan screenshot is the reference: a compact two-row header (logo, search, tool icons, Abwesend, settings; second row Zeitplan/Catch-up/Bewerten, Solo/Gruppe/Edit, date controls), weekday strip, compact day headings with absences, and stacked episode rows (time, small cover, title/episode, stream pill, check button).
+The arrangement follows the user's 23 Nov 2026 Plan screenshot: a compact two-row header (logo, search, tool icons, Abwesend, settings; second row Zeitplan/Catch-up/Bewerten, Solo/Gruppe/Edit, date controls), weekday strip, compact day headings with absences, and stacked episode rows (time, small cover, title/episode, stream pill, check button).
 
 **Presentation preference:** For material visual changes, show a faithful **focused before/after mockup using the actual current UI** first. Do not use a fabricated full-app redesign as the baseline.
 

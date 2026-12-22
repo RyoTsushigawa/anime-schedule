@@ -362,7 +362,7 @@ async function tierPicture(rows, heading) {
   const c = document.createElement('canvas'), x = c.getContext('2d');
   c.width = W; c.height = TOP + heights.reduce((a, b) => a + b, 0) + (rows.length - 1) * 4 + PAD;
   x.fillStyle = '#16171b'; x.fillRect(0, 0, c.width, c.height);
-  x.fillStyle = '#e8e8ec'; x.font = '700 22px system-ui, sans-serif'; x.textBaseline = 'middle';
+  x.fillStyle = '#e8e8ec'; x.font = '700 22px Barlow, system-ui, sans-serif'; x.textBaseline = 'middle';
   x.fillText(heading, PAD, TOP / 2);
   const images = new Map(await Promise.all(rows.flatMap(r => r.keys).map(async k => [k, await tierCover(covers.get(k))])));
   let y = TOP;
@@ -370,7 +370,7 @@ async function tierPicture(rows, heading) {
     const h = heights[i];
     x.fillStyle = '#22242a'; x.fillRect(PAD, y, W - PAD * 2, h);
     x.fillStyle = r.color; x.fillRect(PAD, y, LABEL, h);
-    x.fillStyle = '#101114'; x.textAlign = 'center'; x.font = `800 ${r.name.length > 3 ? 18 : 34}px system-ui, sans-serif`;
+    x.fillStyle = '#101114'; x.textAlign = 'center'; x.font = `800 ${r.name.length > 3 ? 18 : 34}px Barlow, system-ui, sans-serif`;
     x.fillText(r.name.length > 9 ? r.name.slice(0, 8) + '…' : r.name, PAD + LABEL / 2, y + h / 2, LABEL - 10);
     x.textAlign = 'left';
     r.keys.forEach((k, n) => {
@@ -378,7 +378,7 @@ async function tierPicture(rows, heading) {
       if (img) x.drawImage(img, tx, ty, TILE_W, TILE_H);
       else {
         x.fillStyle = '#33363e'; x.fillRect(tx, ty, TILE_W, TILE_H);
-        x.fillStyle = '#e8e8ec'; x.font = '600 11px system-ui, sans-serif';
+        x.fillStyle = '#e8e8ec'; x.font = '600 11px Barlow, system-ui, sans-serif';
         const words = r.titles[n].split(' '), lines = [];
         for (const w of words) { const last = lines.at(-1); if (last && x.measureText(last + ' ' + w).width < TILE_W - 8) lines[lines.length - 1] = last + ' ' + w; else lines.push(w); }
         lines.slice(0, 6).forEach((l, j) => x.fillText(l, tx + 4, ty + 12 + j * 14, TILE_W - 8));

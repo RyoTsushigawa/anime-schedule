@@ -69,7 +69,7 @@
 .troddl-meter span { display: block; height: 100%; width: 0; background: var(--accent); transition: width var(--t-fast); }
 .troddl-meter.done span { background: var(--good); }
 .troddl-why { margin-inline-end: auto; align-self: center; }
-.troddl-link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.troddl-link { padding: 0; border: 0; background: none; color: var(--hot); font: inherit; text-decoration: underline; cursor: pointer; }
 @media (max-width: 560px) {
  .troddl-recent { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 74px; overflow-x: auto; overflow-y: hidden; max-height: none; padding-bottom: 4px; }
  .troddl-prompts .pill { min-height: 30px; padding: 2px 10px; }
@@ -88,7 +88,7 @@
 .troddl-react-btn:disabled { cursor: default; opacity: .6; }
 /* critic profiles: the pen name opens all their reviews */
 .troddl-critic { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
-.troddl-critic:hover, .troddl-critic:focus-visible { color: var(--accent); text-decoration: underline; }
+.troddl-critic:hover, .troddl-critic:focus-visible { color: var(--hot); text-decoration: underline; }
 #troddlCriticBody h2 { margin: 0 0 .5rem; font-size: var(--fs-xl); }
 .troddl-critic-stats { display: flex; align-items: center; gap: .7rem; margin: 0 0 .8rem; }
 .troddl-critic-stats small { color: var(--muted); font-size: var(--fs-sm); }

@@ -66,7 +66,7 @@
 .awards-place :is(input, select) { flex: 1; min-width: 0; font-size: var(--fs-md); }
 .awards-place :is(input, select).bad { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
 .awards-bad { color: var(--bad); font-size: var(--fs-sm); margin: -.2rem 0 0 2.4rem; }
-.awards-points { flex: none; width: 2rem; text-align: center; font-weight: 700; font-size: var(--fs-sm); color: var(--accent); font-variant-numeric: tabular-nums; }
+.awards-points { flex: none; width: 2rem; text-align: center; font-weight: 700; font-size: var(--fs-sm); color: var(--hot); font-variant-numeric: tabular-nums; }
 /* O3: an empty place already says "12 Punkte an …": the number beside it shows once a show is picked */
 .awards-place:has(> select option:checked[value=""]) > .awards-points { display: none; }
 .awards-x { color: var(--muted); }
@@ -135,7 +135,7 @@
 .awards-preview-head b { font-size: var(--fs-md); }
 .awards-preview-head small { flex: none; color: var(--muted); font-size: var(--fs-sm); }
 .awards-preview-card[data-state="open"] { border-style: dashed; }
-.awards-preview-card[data-state="open"] small, .awards-preview-card[data-state="partial"] small { color: var(--accent); font-weight: 600; }
+.awards-preview-card[data-state="open"] small, .awards-preview-card[data-state="partial"] small { color: var(--hot); font-weight: 600; }
 .awards-preview-card ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
 .awards-preview-card li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 6px; align-items: baseline; font-size: var(--fs-sm); }
 .awards-preview-card li i { font-style: normal; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }

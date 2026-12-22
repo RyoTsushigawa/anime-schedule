@@ -85,7 +85,7 @@ main.planner { max-width: 1180px; display: grid; grid-template-columns: 328px mi
 .plan-from { color: var(--muted); font-variant-numeric: tabular-nums; }
 .plan-arrow { color: var(--muted); }
 .plan-to { font-weight: 600; font-variant-numeric: tabular-nums; }
-.plan-changes li.other-day .plan-to { color: var(--accent); }
+.plan-changes li.other-day .plan-to { color: var(--hot); }
 
 .plan-toolbar { margin: 0; justify-content: space-between; align-items: center; flex-wrap: wrap; }
 .plan-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -104,7 +104,7 @@ main.planner { max-width: 1180px; display: grid; grid-template-columns: 328px mi
 .plan-out .plan-row.changed { border-inline-start: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); }
 .plan-out .plan-row .title { font-size: var(--fs-base); }
 .plan-out .plan-row .ep { font-size: var(--fs-xs); }
-.plan-was { color: var(--accent); }
+.plan-was { color: var(--hot); }
 .plan-carry { display: inline-block; padding: 0 7px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--text); font-weight: 600; }
 .plan-out .day { margin: 0; padding: 8px 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--ui-radius); }
 .plan-out .day h2 { position: static; padding: 4px 0 7px; margin: 0; background: transparent; }
@@ -158,10 +158,10 @@ main.planner { max-width: 1180px; display: grid; grid-template-columns: 328px mi
 .plan-setup .avail-name.idle { opacity: .55; }
 .plan-shift { display: inline-flex; gap: var(--sp-1); margin-left: 8px; vertical-align: middle; }
 .plan-shift .round { width: 22px; height: 22px; min-height: 0; padding: 0; font-size: var(--fs-base); line-height: 1; color: var(--muted); }
-.plan-shift .round:hover { color: var(--accent); border-color: var(--accent); }
+.plan-shift .round:hover { color: var(--hot); border-color: var(--accent); }
 .plan-add-pause { flex: none; align-self: center; padding: 3px 9px; border: 1px dashed var(--line); border-radius: var(--r-pill); background: none; color: var(--muted); font: inherit; font-size: var(--fs-xs); cursor: pointer; opacity: 0; transition: opacity var(--t-fast); }
 .plan-row:hover .plan-add-pause, .plan-add-pause:focus-visible { opacity: 1; }
-.plan-add-pause:hover { color: var(--accent); border-color: var(--accent); }
+.plan-add-pause:hover { color: var(--hot); border-color: var(--accent); }
 .plan-row.plan-pause { background: transparent; border-style: dashed; padding-block: 4px; }
 .plan-pause .plan-slot { justify-content: space-between; }
 .plan-pause-label { color: var(--muted); font-size: var(--fs-md); font-weight: 600; }
@@ -177,7 +177,7 @@ details.plan-changes { margin: 0; color: var(--text); font-size: inherit; }
 .plan-changes[open] summary { margin-bottom: 6px; }
 
 /* Kompakt: one line per slot, all of a day's shows at a glance */
-#planDense[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+#planDense[aria-pressed="true"] { border-color: var(--accent); color: var(--hot); }
 .plan-out.dense .day h2 { padding-block: 4px; margin-bottom: 4px; }
 .plan-out.dense .plan-side { margin-bottom: 3px; }
 .plan-out.dense .plan-row { min-height: 0; padding: 3px 8px; margin-bottom: 3px; gap: var(--sp-2); border-radius: var(--r-sm); }
@@ -231,7 +231,7 @@ details.plan-test { margin: 0; color: var(--text); font-size: inherit; backgroun
 /* Varianten: saved suggestions; one can stand in for the Guckplan in the comparison */
 .plan-variants .plan-count { margin-left: 2px; }
 .plan-variant-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 2px; }
-.plan-variant-row > button[aria-pressed="true"] b { color: var(--accent); }
+.plan-variant-row > button[aria-pressed="true"] b { color: var(--hot); }
 .plan-export-menu .plan-variant-act { width: auto; padding: 6px 9px; font-size: var(--fs-sm); color: var(--muted); }
 .plan-export-menu .plan-variant-act:hover { color: var(--text); }
 
@@ -258,7 +258,7 @@ details.plan-test { margin: 0; color: var(--text); font-size: inherit; backgroun
 .plan-slot-warnings li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
 .plan-slot-warnings .pill { padding: 3px 8px; font-size: var(--fs-xs); }
 .plan-slot [data-show] { scroll-margin-top: 90px; }
-#planOnlyChanges[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+#planOnlyChanges[aria-pressed="true"] { border-color: var(--accent); color: var(--hot); }
 .plan-season-links { padding: 6px 10px; }
 .plan-season-links summary { cursor: pointer; font-size: var(--fs-md); }
 .plan-season-links a { display: block; padding: 4px 10px; }
@@ -343,7 +343,7 @@ main.planner.plan-table-mode .plan-setup { display: none; }
 .plan-table tr.pt-clash > th { outline: 1px solid #e06666; outline-offset: -1px; }
 .plan-table td.pt-clash-cell { box-shadow: inset 0 0 0 2px #e06666; background: color-mix(in srgb, #e06666 30%, var(--card)); color: color-mix(in srgb, #e06666 45%, var(--text)); }
 .plan-table th[data-drop-label] > div { -webkit-line-clamp: 1; }
-.plan-table th[data-drop-label]::after { content: attr(data-drop-label); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); font-size: var(--fs-xs); font-weight: 600; }
+.plan-table th[data-drop-label]::after { content: attr(data-drop-label); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hot); font-size: var(--fs-xs); font-weight: 600; }
 .plan-table tr.pt-clash th[data-drop-label]::after { color: color-mix(in srgb, #e06666 45%, var(--text)); }
 .plan-table .pt-grip-btn { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 22px; padding: 0; background: none; border: 0; border-radius: 4px; color: var(--muted); font: inherit; cursor: grab; }
 .plan-table .pt-grip-btn:hover, .plan-table .pt-grip-btn:focus-visible { color: var(--text); background: var(--bg); }
