@@ -1984,8 +1984,8 @@ function applyDelays(day, timeline = day) {
   // an anchored show (it waits for someone, see decide in render): slots freed before it move neither it nor later shows
   const anchors = [...slots].filter(([, rs]) => rs.some(r => r.anchor)).map(([at]) => at);
   // A double episode ("Doppelt") or an overlong one ("Lang", LiveChart) needs two slots: later shows move back.
-  const twoEpisodes = r => (r.slot?.double || r.double) && r.episodes?.length > 1;
-  const extraSlots = r => (!r.pause && !r.extra && (twoEpisodes(r) || r.long) ? 1 : 0);
+  // A batch of episodes needs one slot each.
+  const extraSlots = r => (!r.pause && (!r.extra || isBlock(r.extra)) ? rowSlots(r) - 1 : 0);
   // Fixed days retain their original start times even when a long or double episode is dragged to a new slot.
   // Explicit delays still apply, but automatic padding (like automatic pause collapse) is disabled.
   const longs = shiftTimes
@@ -2027,6 +2027,17 @@ const LOADING_HTML =
 var enter = null;
 // whether the overview chip above the week is open (kept across redraws)
 var alertsOpen = false;
+// Several episodes released at once can be split into blocks on different evenings (app-split.js). Each block is a
+// planned entry in moves.json like a catch-up, told apart by its key: "extra:<AniList id>:<first episode>".
+const isBlock = x => !!x?.extra && /^extra:\d+:\d+$/.test(x.show || '');
+// (out: only those of the release that ends with this episode)
+const blocksOf = (id, out) =>
+  moves
+    .filter(x => isBlock(x) && Number(x.media?.id) === Number(id) && (!out || x.out === out))
+    .sort((a, b) => a.first - b.first);
+// how many slots a row takes: one per episode of a batch or block, two for a long episode
+const rowSlots = r =>
+  Math.max(r.long ? 2 : 1, r.slot?.double || r.double || isBlock(r.extra) ? r.episodes?.length || 1 : 1);
 // Informational only: a mismatch is a reason to double-check, not an automatic progress correction.
 function episodeNumberWarning(media) {
   const count = MAL.episodeMismatch(media);
@@ -2037,6 +2048,8 @@ function episodeNumberWarning(media) {
 function episodeTags(episodes, total, long = false, double = false) {
   const finale = total > 1 && Math.max(...episodes) === total;
   const premiere = total !== 1 && Math.min(...episodes) === 1;
+  const batch = double && episodes.length > 2;
+  if (batch) double = false;
   const label = finale
     ? long
       ? 'Extended Finale'
@@ -2053,12 +2066,16 @@ function episodeTags(episodes, total, long = false, double = false) {
         ? 'Lang'
         : double
           ? 'Doppelfolge'
-          : '';
-  const why = long
-    ? 'Lange Folge: braucht zwei Slots'
-    : double
-      ? 'Zwei Folgen in einer Ausstrahlung: braucht zwei Slots'
-      : '';
+          : batch
+            ? `${episodes.length} Folgen`
+            : '';
+  const why = batch
+    ? `${episodes.length} Folgen auf einmal erschienen: braucht ${episodes.length} Slots`
+    : long
+      ? 'Lange Folge: braucht zwei Slots'
+      : double
+        ? 'Zwei Folgen in einer Ausstrahlung: braucht zwei Slots'
+        : '';
   return label ? `<span class="ep-tag"${why ? ` title="${why}"` : ''}>${label}</span>` : '';
 }
 // Confirmed episode counts used only when the schedule providers have not supplied one yet.
@@ -2408,6 +2425,8 @@ function render(
     else if (slot.thisWeek) day = null;
     if (!day) continue;
     found.add(show);
+    // watched in a block on another evening (Folgen aufteilen)
+    if (blocksOf(m.id).some(x => x.first <= episode && episode <= x.last)) continue;
     if (droppedByMe(m.id)) {
       if (!(day.counted ??= new Set()).has(show)) {
         day.counted.add(show);
@@ -2481,6 +2500,14 @@ function render(
       [...whoBySheet.values()]
         .flatMap(w => [...w])
         .find(([show]) => titleMatches([show.romaji, show.english], mediaTitles(m)))?.[1] || [];
+    const block = isBlock(x);
+    if (block) {
+      // the show has its place this week: no pause row for it as well
+      for (const picked of chosen.values())
+        for (const show of picked.keys())
+          if (titleMatches([show.romaji, show.english], mediaTitles(m))) found.add(show);
+      if (droppedByMe(m.id)) continue;
+    }
     if (!day || (who.length ? !who.some(p => people.includes(p)) : mode === 'solo')) continue;
     const name = m.title.english || m.title.romaji || x.title;
     const episodes = Array.from({ length: Math.max(1, x.last - x.first + 1) }, (_, i) => x.first + i);
@@ -2492,7 +2519,9 @@ function render(
       episodes,
       who,
       slot: { tag: DAY_TAGS[(day.date.getDay() + 6) % 7], time: x.time || '' },
-      show: { romaji: `${m.title.romaji || name} · Nachholen`, english: `${name} · Nachholen` }
+      show: block
+        ? { romaji: m.title.romaji || name, english: name }
+        : { romaji: `${m.title.romaji || name} · Nachholen`, english: `${name} · Nachholen` }
     });
   }
   const heads = p => (p === 'MaRyo' ? 2 : 1);
@@ -2502,7 +2531,7 @@ function render(
       absentDays.length ||
       absentRules.length ||
       groupSeen.size ||
-      moves.some(m => m.skip || m.double || m.long) ||
+      moves.some(m => m.skip || m.double || m.long || isBlock(m)) ||
       Object.values(streamsDe?.status || {}).some(s => s.long?.length))
       ? render(items, start, plans, true)
       : null;
@@ -3036,17 +3065,27 @@ function render(
           episodes.length > 1 ? `Folgen ${Math.min(...episodes)}–${Math.max(...episodes)}` : `Folge ${episodes[0]}`;
         const epHint = episodeCountHint(episodes, totalEpisodes);
         const epPeek = episodePeekLabel(episodes, totalEpisodes);
+        const block = isBlock(extra),
+          blocks = block ? blocksOf(m.id, extra.out) : [];
+        const extraTag = block
+          ? blocks.length > 1
+            ? `<span class="ep-tag" title="Die Folgen sind auf ${blocks.length} Abende aufgeteilt">Teil ${blocks.indexOf(extra) + 1} von ${blocks.length}</span>`
+            : ''
+          : extra
+            ? '<span class="catchup-tag">Nachholen</span> '
+            : '';
+        const slots = Math.max(rowSlots({ slot, episodes, extra, long, double }), episodes.length > 1 ? 2 : 1);
         return `
-      <div class="row${extra ? ' catchup-planned' : ''}" ${artStyle(m)} data-watch-time="${hm(new Date(watchAt))}"${episodes.length > 1 || long ? ' data-len="2"' : ''} data-at="${when.getTime()}" data-fade-at="${Math.max(when.getTime(), watchAt)}" ${searchKey(...mediaTitles(m), show?.english, show?.romaji)}>
-        ${sharedTime ? '' : `<div class="time" title="${extra ? 'Unser Plan (Nachholen)' : timeHint}">${extra ? hm(new Date(watchAt)) : timeCell(when, watchAt)}</div>`}
+      <div class="row${extra && !block ? ' catchup-planned' : ''}" ${artStyle(m)} data-watch-time="${hm(new Date(watchAt))}"${slots > 1 ? ` data-len="${slots}"` : ''} data-at="${when.getTime()}" data-fade-at="${Math.max(when.getTime(), watchAt)}" ${searchKey(...mediaTitles(m), show?.english, show?.romaji)}>
+        ${sharedTime ? '' : `<div class="time" title="${block ? 'Unser Plan' : extra ? 'Unser Plan (Nachholen)' : timeHint}">${extra ? hm(new Date(watchAt)) : timeCell(when, watchAt)}</div>`}
         <img src="${m.coverImage?.medium ? safeUrl(m.coverImage.medium) : 'cover-fallback.svg'}" alt="" loading="lazy">
         <div class="info">
           <div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(cardTitle(show, m))}">${esc(cardTitle(show, m))}</a></div>
-          <div class="ep">${extra ? '<span class="catchup-tag">Nachholen</span> ' : ''}${epHint ? `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${epHint}" data-ep-peek="${epPeek}">${epLabel}</span>` : epLabel}${sharedTime && choices.time === 'both' ? ` <span class="parallel-release" title="Release">ab ${shortDayName(when)} ${hm(when)}</span>` : ''}${extra ? '' : behindTag(m, Math.min(...episodes))}${episodeTags(episodes, totalEpisodes, long, double && episodes.length > 1)}${episodeNumberWarning(m)}${extra ? '' : notOutTag(when, watchAt)}${extra ? '' : sequelTag(m, episodes)}${whoChips(who, away, maybe)}${ownShow(m.id, who) && auth ? ' <span class="overdue-watch-status">· Noch offen</span>' : ''}${!extra && show && auth?.name && $('soloLaterButtons')?.checked && ownShow(m.id, who) ? soloLaterButton(m, episodes, when, show.wo) : ''}</div>
-          ${extra ? '' : seasonProgress(episodes, totalEpisodes)}
+          <div class="ep">${block ? '' : extraTag}${epHint ? `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${epHint}" data-ep-peek="${epPeek}">${epLabel}</span>` : epLabel}${block ? extraTag : ''}${sharedTime && choices.time === 'both' ? ` <span class="parallel-release" title="Release">ab ${shortDayName(when)} ${hm(when)}</span>` : ''}${extra ? '' : behindTag(m, Math.min(...episodes))}${episodeTags(episodes, totalEpisodes, long, double && episodes.length > 1)}${episodeNumberWarning(m)}${extra ? '' : notOutTag(when, watchAt)}${extra ? '' : sequelTag(m, episodes)}${whoChips(who, away, maybe)}${ownShow(m.id, who) && auth ? ' <span class="overdue-watch-status">· Noch offen</span>' : ''}${!extra && show && auth?.name && $('soloLaterButtons')?.checked && ownShow(m.id, who) ? soloLaterButton(m, episodes, when, show.wo) : ''}</div>
+          ${extra && !block ? '' : seasonProgress(episodes, totalEpisodes)}
         </div>
         <div class="links">${linkButtons(links, m.id, who)}${planScoreBox(m.id, who)}</div>
-        ${m.id < 0 && who?.includes(ownPerson()) ? addedWatchButton(m.id, Math.max(...episodes)) : ownShow(m.id, who) ? `${auth ? dropButton(m.id, extra ? null : planDropContext(show, plans, accountPerson(), auth)) : ''}${watchButton(m.id, Math.max(...episodes))}` : checkSpace}${extra ? (canMove() ? `<button class="move" data-extra="${esc(extra.show)}" title="Nachholen: Tag, Uhrzeit oder Folgen ändern, oder entfernen" aria-label="Nachholen ändern">${MOVE_ICON}</button>` : '') : moveButton(show, slot)}
+        ${m.id < 0 && who?.includes(ownPerson()) ? addedWatchButton(m.id, Math.max(...episodes)) : ownShow(m.id, who) ? `${auth ? dropButton(m.id, extra ? null : planDropContext(show, plans, accountPerson(), auth)) : ''}${watchButton(m.id, Math.max(...episodes))}` : checkSpace}${extra ? (canMove() ? `<button class="move" data-extra="${esc(extra.show)}" ${block ? 'title="Aufteilung ändern: Folgen, Tage und Uhrzeiten" aria-label="Aufteilung ändern"' : 'title="Nachholen: Tag, Uhrzeit oder Folgen ändern, oder entfernen" aria-label="Nachholen ändern"'}>${MOVE_ICON}</button>` : '') : moveButton(show, slot)}
       </div>`;
       };
       const groups = [];
@@ -3283,7 +3322,9 @@ function render(
       staleNotice;
   // shows whose last episode is this week: the overview names them too
   const finales = days.flatMap(d =>
-    d.rows.filter(r => !r.pause && !r.extra && isFinale(r.m, r.episodes)).map(r => ({ r, date: d.date }))
+    d.rows
+      .filter(r => !r.pause && (!r.extra || isBlock(r.extra)) && isFinale(r.m, r.episodes))
+      .map(r => ({ r, date: d.date }))
   );
   const lines = [
     ...finales.map(

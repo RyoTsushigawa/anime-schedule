@@ -7,6 +7,9 @@ import { openPage, MEDIA, sec } from './harness.mjs';
 // a show it takes that slot and the shows after it move up one slot each until a free slot; on a show they swap; on its
 // right quarter it goes beside it. The preview lies over the plan, nothing moves while dragging; Escape removes it.
 const script = readFileSync(new URL('../drag-moves.js', import.meta.url), 'utf8');
+const appSrc = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+// isBlock, blocksOf and rowSlots as the page has them
+const slotSrc = appSrc.slice(appSrc.indexOf('const isBlock ='), appSrc.indexOf('// Informational only: a mismatch'));
 const row = (title, time, len) => `<div class="row" data-watch-time="${time}"${len ? ` data-len="${len}"` : ''}><div class="time">${time}</div><span>${title}</span><button class="move" data-move-title="${title}"></button></div>`;
 function page(monday, hidden = [], kept = []) {
   const dom = new JSDOM(`<!doctype html><body><div id="editScope"></div><div id="dragHint" hidden></div><div id="list">
@@ -32,7 +35,7 @@ function page(monday, hidden = [], kept = []) {
   ].map(x => ({ show: { romaji: x.title }, slot: { tag: d.dataset.date, time: x.time }, watchAt: mins(x.time), episodes: x.len ? [1, 2] : [1] })) }));
   Object.assign(w, { lastWeekRender: [], render: () => plan, isoDay: d => d, norm: t => String(t).toLowerCase(),
     clockHM: { format: d => `${String(Math.floor(d.getTime() / 60) % 24).padStart(2, '0')}:${String(d.getTime() % 60).padStart(2, '0')}` } });
-  w.eval(script);
+  w.eval(slotSrc + script);
   const fire = (type, el, y, x = 30) => { const e = new w.Event(type, { bubbles: true, cancelable: true }); Object.assign(e, { clientY: y, clientX: x, dataTransfer: { setData() {} } }); el.dispatchEvent(e); };
   const byTitle = t => [...w.document.querySelectorAll('.row')].find(r => r.textContent.includes(t));
   const ghost = () => w.document.querySelector('.drop-ghost');

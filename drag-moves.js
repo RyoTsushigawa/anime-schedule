@@ -241,7 +241,7 @@
         title: r.show.romaji || r.show.english,
         from: r.slot?.from || r.slot || {},
         at: minutes({ dataset: { watchTime: clockHM.format(new Date(r.plannedAt ?? r.watchAt)) } }),
-        len: (r.episodes?.length > 1 || r.long ? 2 : 1) * SLOT_MINUTES
+        len: Math.max(rowSlots(r), r.episodes?.length > 1 ? 2 : 1) * SLOT_MINUTES
       }));
   }
   function plannedMinute(day, row) {

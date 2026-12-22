@@ -732,10 +732,10 @@ header.away ~ main .friend-summary { top: 0; }
 #list .watch.save-failed { border-style: dashed; }
 
 /* Shared editor rhythm and quiet background-refresh status. */
-:is(#moveDlg, #planDlg, #delayDlg, #dayDlg, #scoreDlg) { box-sizing: border-box; padding: 20px; max-height: calc(100dvh - 24px); overflow-y: auto; }
-:is(#moveDlg, #planDlg, #delayDlg, #dayDlg, #scoreDlg) form { gap: var(--sp-3); }
-.dlg :is(#moveMsg, #planMsg, #delayMsg, #dayMsg, #scoreMsg) { line-height: 1.45; overflow-wrap: anywhere; }
-.dlg :is(#moveMsg, #planMsg, #delayMsg, #dayMsg, #scoreMsg):empty { display: none; }
+:is(#moveDlg, #planDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) { box-sizing: border-box; padding: 20px; max-height: calc(100dvh - 24px); overflow-y: auto; }
+:is(#moveDlg, #planDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) form { gap: var(--sp-3); }
+.dlg :is(#moveMsg, #planMsg, #splitMsg, #delayMsg, #dayMsg, #scoreMsg) { line-height: 1.45; overflow-wrap: anywhere; }
+.dlg :is(#moveMsg, #planMsg, #splitMsg, #delayMsg, #dayMsg, #scoreMsg):empty { display: none; }
 #refreshFeedback { position: fixed; z-index: calc(var(--z-toast) + 5); right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: inline-flex; align-items: center; gap: var(--sp-2); padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--card); color: var(--muted); font-size: var(--fs-sm); pointer-events: none; box-shadow: 0 4px 14px color-mix(in srgb, var(--bg) 55%, transparent); }
 #refreshFeedback[hidden] { display: none; }
 .sync-spinner { flex: none; display: inline-block; width: 11px; height: 11px; border: 1.8px solid color-mix(in srgb, var(--muted) 35%, transparent); border-top-color: var(--accent); border-radius: 50%; animation: saving-turn .8s linear infinite; }
@@ -744,10 +744,10 @@ body:has(#notice:not([hidden])) #refreshFeedback { bottom: calc(86px + env(safe-
 .status .empty-action { display: block; margin: 12px auto 0; }
 .status .status-actions { display: flex; gap: var(--sp-2); justify-content: center; margin-top: 12px; }
 @media (max-width: 560px) {
- :is(#moveDlg, #planDlg, #delayDlg, #dayDlg, #scoreDlg) { padding: 16px; }}
+ :is(#moveDlg, #planDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) { padding: 16px; }}
 
 /* Visual audit: consistent controls without changing the service-button alignment. */
-:is(#moveDlg, #planDlg, #delayDlg, #dayDlg, #scoreDlg) .dlg-row > .pill {
+:is(#moveDlg, #planDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) .dlg-row > .pill {
  min-height: 36px; display: inline-flex; align-items: center; justify-content: center; line-height: 1.25;
 }
 #delayDlg #delayMinutes { align-items: stretch; }
@@ -758,7 +758,7 @@ body:has(#notice:not([hidden])) #refreshFeedback { bottom: calc(86px + env(safe-
  min-width: 34px; min-height: 30px; line-height: 1; border-radius: var(--r-pill);
 }
 @media (max-width: 560px) {
- :is(#moveDlg, #planDlg, #delayDlg, #dayDlg, #scoreDlg) .dlg-row > .pill,
+ :is(#moveDlg, #planDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) .dlg-row > .pill,
  #delayDlg #delayMinutes button { min-height: 44px; }
  #delayDlg #delayDice { flex-basis: 44px; }
  .day h2 :is(.day-delay, .day-absent-button, .pause-shift, .day-discord, .day-edit) { min-width: 44px; min-height: 44px; }}
@@ -1457,6 +1457,20 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 .move-menu-row[aria-pressed="true"]::after { content: '✓'; color: var(--accent); font-weight: 700; }
 .move-menu-toggle { padding: 2px 10px 6px; font-size: var(--fs-sm); }
 .move-menu-toggle[hidden] { display: none; }
+
+/* Folgen aufteilen: one line per evening */
+#splitDlg { width: min(460px, calc(100vw - 24px)); }
+.split-blocks { display: grid; gap: var(--sp-2); }
+.split-block { flex-wrap: nowrap; }
+.split-block > * { min-width: 0; }
+.split-block > select { flex: 1 1 0; }
+.split-block > input { flex: 0 1 88px; width: 88px; }
+.split-block > .pill { flex: none; }
+@media (max-width: 560px) {
+  .split-block { display: grid; grid-template-columns: minmax(0, 1fr) 96px; padding-bottom: var(--sp-2); }
+  .split-block > [data-part="day"] { grid-row: 2; }
+  .split-block > input { grid-area: 2 / 2; width: auto; }
+}
 #moveReset { border-top: 1px solid var(--line); border-radius: 0 0 var(--r-sm) var(--r-sm); }
 .away-shows { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
 .away-shows[hidden] { display: none; }

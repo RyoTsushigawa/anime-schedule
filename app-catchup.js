@@ -48,6 +48,13 @@ function catchupWeekTiming(plan) {
         }
     } catch {}
   }
+  // episodes in blocks (Folgen aufteilen) wait for their own evening, also one the weeks above don't show
+  for (const x of moves.filter(isBlock)) {
+    const at = delayClock(new Date(x.day + 'T12:00:00'), x.time || '23:30') / 1000;
+    for (let ep = x.first; ep <= x.last; ep++)
+      for (const map of [timing.watch, timing.group])
+        if (!map.has(x.media.id + ':' + ep)) map.set(x.media.id + ':' + ep, at);
+  }
   return timing;
 }
 // A deadline is a real upcoming group slot, not the next episode's release date.
