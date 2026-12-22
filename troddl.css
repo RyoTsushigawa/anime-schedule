@@ -11,8 +11,8 @@
 .troddl-toolbar #troddlWrite { margin-inline-end: auto; }
 .troddl-hint { color: var(--muted); font-size: var(--fs-sm); margin: .3rem 0; }
 .troddl-hint.ok { color: var(--good); }
-.troddl-list { display: grid; gap: 0; border-top: 1px solid var(--line); }
-.troddl-show { margin: 0; overflow: hidden; border-bottom: 1px solid var(--line); }
+.troddl-list { display: grid; gap: .5rem; }
+.troddl-show { margin: 0; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); overflow: hidden; }
 .troddl-show > summary { list-style: none; display: flex; align-items: center; gap: .8rem; padding: .55rem .8rem .55rem .55rem; cursor: pointer; }
 .troddl-show > summary::-webkit-details-marker { display: none; }
 .troddl-show > summary img, .troddl-nocover { width: 42px; height: 58px; object-fit: cover; border-radius: var(--r-sm); flex: none; background: var(--line); }
@@ -78,7 +78,7 @@
 }
 .troddl-step, #troddlSearchBox, #troddlRecentBox { min-width: 0; }
 @media (max-width: 560px) { .troddl-dlg .troddl-prompts .pill { min-height: 30px !important; } .troddl-prompts { gap: .3rem; } .troddl-prompts > .troddl-hint { display: none; } }
-.troddl-todo { margin: 0 0 1rem; border-top: 1px solid var(--line); padding: .7rem 0; }
+.troddl-todo { margin: 0 0 1rem; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
 .troddl-todo h2 { margin: 0; font-size: var(--fs-base); }
 .troddl-todo .troddl-recent { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 78px; overflow-x: auto; max-height: none; padding-bottom: 4px; margin-top: .4rem; }
 .troddl-react { display: flex; gap: .35rem; }

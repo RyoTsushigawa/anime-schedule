@@ -10,7 +10,7 @@ main.scout-page { max-width: 1180px; display: grid; gap: var(--sp-3); }
 .scout-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 650; }
 .scout-msg { margin: 0; min-height: 1em; font-size: var(--fs-md); color: var(--muted); }
 .scout-msg:empty { display: none; }
-.scout-card { display: grid; gap: 10px; min-width: 0; border-top: 1px solid var(--line); padding: 16px 0; }
+.scout-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--ui-radius); padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
 .scout-card h2 { margin: 0; font-size: var(--fs-lg); }
 .scout-card h3 { margin: 6px 0 0; font-size: var(--fs-base); }
 .scout-note { margin: 0; font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; }
@@ -81,7 +81,7 @@ main.scout-page, #scoutApp, #scoutBody, .scout-card { grid-template-columns: min
   position: sticky;
   left: 0;
   z-index: 1;
-  background: var(--bg);
+  background: var(--card);
   min-width: 115px;
   max-width: 180px;
 }

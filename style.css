@@ -1,37 +1,36 @@
-/* Barlow (Jeremy Tribby, SIL Open Font License), Latin letters only; the times in its condensed cut */
+/* Barlow (Jeremy Tribby, SIL Open Font License), Latin letters only */
 @font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(fonts/barlow-400.woff2) format("woff2"); }
 @font-face { font-family: Barlow; font-weight: 500; font-display: swap; src: url(fonts/barlow-500.woff2) format("woff2"); }
 @font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(fonts/barlow-600.woff2) format("woff2"); }
 @font-face { font-family: Barlow; font-weight: 700; font-display: swap; src: url(fonts/barlow-700.woff2) format("woff2"); }
-@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(fonts/barlow-condensed-600.woff2) format("woff2"); }
 :root {
   /* C6: stacking layers; in-between values are written as a layer plus a step */
   /* H1-H3, H5: type, shadow, spacing and motion steps; sizes between them are snapped to the nearest */
-  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px; --fs-base: 15px; --fs-lg: 17px; --fs-xl: 20px; --fs-time: 26px;
+  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px; --fs-base: 15px; --fs-lg: 17px; --fs-xl: 20px;
   --shadow-card: 0 2px 6px rgba(0,0,0,.25); --shadow-menu: 0 8px 24px rgba(0,0,0,.3); --shadow-dialog: 0 16px 48px rgba(0,0,0,.4);
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
   --t-fast: .15s ease; --t-open: .2s ease-out;
   --z-sticky: 10; --z-menu: 20; --z-header: 40; --z-overlay: 50; --z-toast: 60; --z-top: 1000;
 --disney: #01147c; --svc-ink: 70%; --lift-on: 0; --bg: #f6f6f8; --card: #ffffff; --text: #1b1b1f; --muted: #5f5f69; --line: #e3e3e8;
---band: #eceaf1; --strong: #c9c9d2; --soft: #ffffff; --soft-line: var(--line); --hot: color-mix(in srgb, var(--accent) 55%, #000); --name: .4; --art-tone: brightness(1.15) contrast(.6);
+--band: #eceaf1; --strong: #c9c9d2; --hot: color-mix(in srgb, var(--accent) 55%, #000);
 --accent: #a99ae0; --accent-text: #111111; --today: #f0edfb; --green: #1f9d55; --good: #17803f; --bad: #c63c45;
---raise: 0 1px 3px rgba(30, 30, 60, .07); --art-strength: .36;
+--raise: 0 1px 3px rgba(30, 30, 60, .07); --art-strength: .13;
 color-scheme: light; --late: #f08c00; --ui-radius: 12px; --ui-dialog-radius: 16px; --r-xs: 5px; --r-sm: 8px; --r-pill: 99px; --ui-gap: var(--sp-2);
 }
 @media (prefers-color-scheme: dark) {
 :root:not([data-theme="light"]) {
 --disney: #ececf1; --svc-ink: 100%; --lift-on: 1; --bg: #121316; --card: #1b1c21; --text: #eeeff2; --muted: #a2a4ae; --line: #2c2e35;
---band: #1b1c21; --strong: #484b55; --soft: #25272d; --soft-line: transparent; --hot: var(--accent); --name: .84; --art-tone: brightness(.62) saturate(1.3);
+--band: #1b1c21; --strong: #484b55; --hot: var(--accent);
 --accent: #a99ae0; --accent-text: #111111; --today: #25222f; --green: #2fb36a; --good: #4fbf7f; --bad: #e5737a;
---raise: none; --art-strength: .36;
+--raise: none; --art-strength: .2;
 color-scheme: dark;
 }
 }
 :root[data-theme="dark"] {
 --disney: #ececf1; --svc-ink: 100%; --lift-on: 1; --bg: #121316; --card: #1b1c21; --text: #eeeff2; --muted: #a2a4ae; --line: #2c2e35;
---band: #1b1c21; --strong: #484b55; --soft: #25272d; --soft-line: transparent; --hot: var(--accent); --name: .84; --art-tone: brightness(.62) saturate(1.3);
+--band: #1b1c21; --strong: #484b55; --hot: var(--accent);
 --accent: #a99ae0; --accent-text: #111111; --today: #25222f; --green: #2fb36a; --good: #4fbf7f; --bad: #e5737a;
---raise: none; --art-strength: .36;
+--raise: none; --art-strength: .2;
 color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -93,16 +92,14 @@ display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; background: var(--card)
 .menu .segmented button { flex: 1; min-height: 30px; padding: 4px 6px; font-size: var(--fs-sm); }
 .pills > button { justify-content: center; }
 .time small { display: block; color: var(--muted); font-size: var(--fs-xs); font-weight: 500; }
-.who { display: inline-flex; flex-wrap: wrap; gap: 0 12px; margin-left: 8px; }
-/* over the cover's glow the grey line needs more contrast than on the plain page */
-.row[style*="--art"] .ep { color: color-mix(in srgb, var(--muted) 55%, var(--text)); }
+.who { margin-left: 4px; }
 .who-link { color: inherit; text-decoration: none; }
 .who-link:hover, .who-link:focus-visible { text-decoration: underline; }
-/* names as text: the person's hue at one fixed lightness, so a dark blue reads as well as a light yellow on every cover */
-.who span { color: oklch(from var(--person, var(--accent)) var(--name) min(c, .13) h); font-weight: 600; }
-:root[data-contrast="high"] .who span { color: var(--text); }
-.who span.away { color: var(--muted); text-decoration: line-through; }
-.who span.away.maybe { text-decoration: underline dashed; text-underline-offset: 3px; }
+.who span { --tint: var(--person, var(--accent)); display: inline-block; margin-left: 3px; padding: 0 6px; border-radius: var(--r-pill);
+font-size: var(--fs-xs); font-weight: 500; line-height: 16px; color: var(--text);
+background: color-mix(in srgb, var(--tint) 26%, transparent); border: 1px solid transparent; }
+.who span.away { background: transparent; border-color: var(--line); color: var(--muted); text-decoration: line-through; opacity: .75; }
+.who span.away.maybe { text-decoration: none; border-style: dashed; }
 #soloPerson[style*="--person"] { border-color: var(--person); }
 .chip[style*="--person"]::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%;
 background: var(--person); vertical-align: 1px; }
@@ -170,10 +167,10 @@ header.away ~ main .day h2 { top: 0; }
 .day.is-today h2::after { background: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .row { position: relative; isolation: isolate; overflow: hidden; display: flex; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: var(--ui-radius); padding: 8px 12px 8px 8px; margin-bottom: 8px;
 box-shadow: var(--raise); transition: border-color var(--t-fast); }
-.row[style*="--art"]::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--art) center / cover no-repeat; opacity: var(--art-strength); filter: var(--art-tone);
--webkit-mask-image: linear-gradient(90deg, #000, transparent 68%); mask-image: linear-gradient(90deg, #000, transparent 68%); transition: opacity var(--t-fast); }
-.row:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done)))::before { opacity: calc(var(--art-strength) * .55) !important; }
-@media (hover: hover) { .row:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); } .row[style*="--art"]:hover::before { opacity: calc(var(--art-strength) * 1.2); } }
+.row[style*="--art"]::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--art) center / cover no-repeat; opacity: var(--art-strength);
+-webkit-mask-image: linear-gradient(90deg, #000 4%, transparent 52%); mask-image: linear-gradient(90deg, #000 4%, transparent 52%); transition: opacity var(--t-fast); }
+.row:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done)))::before { opacity: calc(var(--art-strength) * .35) !important; }
+@media (hover: hover) { .row:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); } .row[style*="--art"]:hover::before { opacity: calc(var(--art-strength) * 1.4); } }
 .row:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))), .row.pause { background: transparent; box-shadow: none; }
 .day.is-today {
 padding-inline-start: 12px;
@@ -201,9 +198,9 @@ background: linear-gradient(var(--line), var(--line)) left 4px top / 1px 100% no
 .ep .behind:hover { text-decoration: underline; text-underline-offset: 2px; }
 .ep .behind::before { content: "·"; margin-right: 6px; color: var(--muted); font-weight: 400; }
 .links { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 45%; }
-.watch { flex: none; width: 40px; height: 40px; padding: 0; border-radius: var(--r-pill); color: var(--muted); border-color: var(--strong); background: none; font-size: var(--fs-lg); font-weight: 700; line-height: 1; }
-@media (hover: hover) { .watch:hover { color: var(--text); } }
-.watch.done { background: var(--accent); border-color: transparent; color: var(--accent-text); }
+.watch { flex: none; width: 30px; height: 30px; padding: 0; border-radius: var(--r-sm); color: var(--green); border-color: color-mix(in srgb, var(--green) 55%, transparent); background: color-mix(in srgb, var(--green) 10%, transparent); font-size: var(--fs-lg); font-weight: 700; line-height: 1; }
+.watch:hover { border-color: var(--green); background: color-mix(in srgb, var(--green) 15%, var(--card)); }
+.watch.done { background: var(--green); color: #fff; }
 .drop { flex: none; min-width: 52px; height: 30px; padding: 0 8px; border-radius: var(--r-sm); color: var(--muted); font-size: var(--fs-sm); background: transparent; border-color: transparent; }
 @media (hover: hover) { .drop:hover { border-color: var(--line); color: var(--text); } }
 .score { flex: none; min-width: 52px; height: 30px; padding: 0 8px; border-radius: var(--r-sm); color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
@@ -345,7 +342,8 @@ details ul { margin: 6px 0 0; padding-left: 20px; }
 .row:not(.compact):has(> img) > .time, .row:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))):not(.compact):has(> img) > .time { line-height: 1.15; text-align: center; border-radius: 6px; }
 .row:not(.compact):has(> img) > .time .time-day, .row:not(.compact):has(> img) > .time small { font-size: var(--fs-xs); }
 .row.compact img { width: 36px; height: 50px; }
-.who { display: flex; margin: 4px 0 0; }
+.who { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: 4px 0 0; }
+.who span { margin: 0; }
 .row .who:not(.open) > span:nth-child(n+3) { display: none; }
 .row { gap: 10px; }
 .time { font-size: var(--fs-base); }
@@ -686,6 +684,86 @@ header .header-ann { width: 34px; min-width: 34px; height: 34px; min-height: 34p
 /* a tick waiting for AniList / MyAnimeList (sent on its own later), and ↩ right after a tick */
 .watch.queued { color: var(--muted); border-style: dashed; border-color: var(--muted); background: transparent; font-size: var(--fs-md); }
 
+
+/* Visual refresh: clearer hierarchy without moving any controls or changing density.
+   The current day reads as a distinct section; active shows feel like cards. */
+#list .day.is-today:not(.empty, .watch-timeline) {
+  border-radius: var(--ui-dialog-radius);
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg));
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 75%, transparent);
+  padding: 0 10px 6px 14px;
+  margin-inline: -10px;
+}
+#list .day.is-today:not(.empty, .watch-timeline) > h2 {
+  background: transparent;
+  border-radius: var(--ui-radius);
+}
+#list .day.is-today:not(.watch-timeline) h2 > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--accent) 18%, var(--card));
+  color: var(--text);
+}
+#list .day:not(.is-today) h2 > span:first-child { font-weight: 650; }
+#list .day .row:not(:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))), .pause) {
+  border-color: color-mix(in srgb, var(--line) 88%, var(--accent));
+  box-shadow: 0 2px 8px rgb(0 0 0 / .055);
+}
+@media (hover: hover) {
+  #list .day .row:not(:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))), .pause):hover {
+    border-color: color-mix(in srgb, var(--accent) 65%, var(--line));
+    box-shadow: 0 4px 14px rgb(0 0 0 / .1);
+  }
+}
+#list .day .row:not(:is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done))), .pause) > img {
+  box-shadow: 0 3px 12px rgb(0 0 0 / .24);
+}
+@media (max-width: 560px) {
+  #list .day.is-today:not(.empty, .watch-timeline) {
+    margin-inline: -6px;
+    padding-inline: 10px 6px;
+    border-radius: var(--ui-radius);
+  }
+  #list .day.is-today:not(.watch-timeline) h2 > span:first-child { min-height: 30px; padding: 4px 9px; }
+}
+/* Anime cards: stronger visual reading order while retaining the existing geometry.
+   Time first, artwork and title second, episode details quietly underneath. */
+#list .day .row:not(.pause) .title {
+  font-weight: 730;
+  letter-spacing: -.018em;
+  line-height: 1.24;
+}
+#list .day .row:not(.pause, :is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done)))) .time {
+  color: color-mix(in srgb, var(--accent) 72%, var(--text));
+  font-weight: 750;
+  letter-spacing: -.015em;
+}
+#list .day .row .ep {
+  margin-top: 5px;
+  line-height: 1.5;
+  font-size: var(--fs-sm);
+}
+#list .day .row:not(.pause) > img {
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+}
+#list .day .row:not(.pause, :is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done)))) {
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 45%, transparent),
+              0 2px 8px rgb(0 0 0 / .055);
+}
+@media (hover: hover) {
+  #list .day .row:not(.pause, :is(.aired:where(body:not(.watch-aware-dimming) *), :where(body.watch-aware-dimming *):where([data-fade-at]:has(.watch.done)))):hover {
+    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 85%, transparent),
+                0 4px 14px rgb(0 0 0 / .1);
+  }
+}
+/* Dense and narrow layouts keep their existing text sizes and card dimensions. */
+body.dense #list .day .row .ep { margin-top: 2px; }
+@media (max-width: 560px) {
+  #list .day .row .ep { margin-top: 3px; font-size: var(--fs-sm); }
+}
 
 /* Page changes within the site (Plan, Museum, Season Club …) fade into each other instead of flashing;
    browsers without cross-page view transitions simply switch as before */

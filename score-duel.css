@@ -29,7 +29,7 @@
 .duel-review{margin:0;width:100%;border-top:1px solid var(--line);padding-top:12px}
 .duel-review summary{cursor:pointer;color: var(--hot);font-weight:650;padding:8px 2px}
 .duel-review-list{display:grid;gap:12px;margin-top:12px}
-.duel-review-pair{ border-bottom: 1px solid var(--line); padding: 12px 0; }
+.duel-review-pair{padding:12px;border:1px solid var(--line);border-radius:var(--ui-radius);background:var(--card)}
 .duel-review-pair> b{display:block;margin-bottom:8px;color:var(--muted);font-size:var(--fs-sm)}
 .duel-review-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .duel-review-choice{min-width:0;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:3px 9px;padding:8px;border:1px solid var(--line);border-radius:var(--r-sm)}

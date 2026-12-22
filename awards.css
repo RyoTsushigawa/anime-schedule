@@ -34,7 +34,7 @@
 .awards-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .awards-results h2 { margin: .5rem 0 1rem; font-size: 1.2rem; }
 .awards-result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
-.awards-result { border-top: 1px solid var(--line); padding: .8rem 0; }
+.awards-result { padding: .8rem .9rem; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
 .awards-result h3 { margin: 0 0 .5rem; font-size: var(--fs-sm); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .awards-result ol { margin: 0; padding: 0; list-style: none; display: grid; gap: .3rem; }
 .awards-result li { display: flex; justify-content: space-between; gap: .5rem; font-size: var(--fs-md); color: var(--muted); }
@@ -55,7 +55,7 @@
 
 /* 22 categories, 12 / 10 / 8 points each */
 .awards-ballot { display: grid; gap: .75rem; margin-bottom: 1rem; }
-.awards-block { margin: 0; border-top: 1px solid var(--line); padding: .4rem 0 .9rem; }
+.awards-block { margin: 0; border: 1px solid var(--line); border-radius: var(--ui-radius); padding: .4rem .9rem .9rem; background: var(--card); }
 .awards-block > summary { cursor: pointer; font-weight: 650; padding: .5rem 0; }
 .awards-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .9rem; }
 .awards-cat { border: 0; margin: 0; padding: 0; display: grid; gap: .35rem; min-width: 0; }
@@ -103,7 +103,7 @@
 .awards-cat.skipped .awards-place { opacity: .4; }
 .awards-chip.closed { color: var(--text); border-color: var(--line); }
 /* listening before voting: the season's openings / endings as a playlist (AnimeThemes) */
-.awards-listen { margin: 0 0 1rem; border-top: 1px solid var(--line); padding: .6rem 0; }
+.awards-listen { margin: 0 0 1rem; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
 .awards-listen[hidden] { display: none; }
 .awards-listen > summary { cursor: pointer; font-weight: 650; }
 .awards-listen-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .7rem 0 .5rem; }
