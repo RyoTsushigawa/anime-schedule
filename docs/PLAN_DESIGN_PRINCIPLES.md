@@ -27,6 +27,11 @@ Its one shared feature, the **Pinnwand**, moved into the Plan (below). Widget id
 
 One language on the Plan and every tool page. Keep to it when adding or changing UI.
 
+**Consistency first (Ryo, 22 December 2026)**
+- The look that is online stays. It is refined in small steps: same places, same colours, same font, and the same thing looks the same on every page. A flat list, names as text, the day beside its shows and another font were built (PR #683) and turned down; don't propose them again.
+- A visual change never drops a function, and whatever does change is said out loud.
+- Every `<select>` gets the site's chevron (`chevron.svg`) from `style.css`, and file fields a pill button. Don't style either per page.
+
 **Colour and type**
 - Colours come from the variables in `style.css` (`--bg`, `--card`, `--text`, `--muted`, `--line`, `--accent`, `--accent-text`), never a fixed hex for page chrome. Text for good and bad news (won, confirmed, a falling price) uses `--good` and `--bad`, which are dark enough in light mode; `--green` is for filled marks. Tool pages take the member's accent with `<script src="tool-theme.js" data-accent>`.
 - Every page loads `style.css` and works in dark, light and high-contrast mode, Wrapped included.
