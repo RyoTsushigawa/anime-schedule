@@ -37,8 +37,9 @@ the pull requests; what runs where is in the [README](../README.md) hand-over.
 - Every proposal needs a concrete benefit. Improve what exists before adding something, and check `main`, open pull requests
   and this list first.
 - What is under **No** stays no. Don't propose it again, also not under another name or number.
-- Patterns behind the Neins: keep the bot lean, no keyboard extras, don't extend Taler, shop and Pinnwand, no
+- Patterns behind the Neins: no keyboard extras, don't extend Taler, shop and Pinnwand, no
   announcements, no new views, no setup work for the members, keep the playful character, nothing new in the Plan's header.
+- Bot features are fine when they improve the evenings (since 21 Dec the bot updates itself).
 - No change to the Daily Post without Ryo's explicit yes ([AGENTS.md](../AGENTS.md)). New information commands of the bot
   answer privately.
 
