@@ -61,7 +61,7 @@ for (const page of pages) {
 }
 
 // 2. no keys
-const KEY_NAMES = /(^|\/)(\.env(\..*)?|[^/]*token[^/]*\.txt|[^/]*secret[^/]*|youtube-client\.json|alert-webhook\.txt|delays-url\.txt|[^/]*\.pem|[^/]*\.key|id_rsa[^/]*)$/i;
+const KEY_NAMES = /(^|\/)(\.env(\..*)?|[^/]*token[^/]*\.txt|[^/]*secret[^/]*(?<!\.m?js)|youtube-client\.json|alert-webhook\.txt|delays-url\.txt|[^/]*\.pem|[^/]*\.key|id_rsa[^/]*)$/i;
 const KEY_TEXT = [
   [/\bgh[pousr]_[A-Za-z0-9]{30,}/, 'ein GitHub-Token'],
   [/github_pat_[A-Za-z0-9_]{40,}/, 'ein GitHub-Token'],

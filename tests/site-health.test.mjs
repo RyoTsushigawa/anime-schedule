@@ -18,17 +18,19 @@ function repo(extra = {}) {
   return dir;
 }
 test('a site that matches the repo: all fine', async () => {
-  const run = await checkAsync(repo({ '.env.example': 'TOKEN=paste-your-bot-token-here' }), { 'index.html': page(RULE), 'sw.js': "const CACHE = 'schedule-v10';" });
+  const run = await checkAsync(repo({ '.env.example': 'TOKEN=paste-your-bot-token-here', 'tools/secret-scan.mjs': 'export {};' }), { 'index.html': page(RULE), 'sw.js': "const CACHE = 'schedule-v10';" });
   assert.equal(run.code, 0, run.out);
   assert.match(run.out, /Alles in Ordnung/);
 });
 test('a changed security rule, a key in the repo and an older sw.js are reported', async () => {
-  const dir = repo({ 'notes.js': 'const t = "ghp_' + 'a'.repeat(36) + '";', 'tools/github-token.txt': 'x' });
+  const dir = repo({ 'notes.js': 'const t = "ghp_' + 'a'.repeat(36) + '";', 'tools/github-token.txt': 'x', 'secret.json': '{}', 'my-secret.mjs': 'const t = "ghp_' + 'b'.repeat(36) + '";' });
   const run = await checkAsync(dir, { 'index.html': page("default-src 'self'; script-src 'self' https://evil.test"), 'sw.js': "const CACHE = 'schedule-v9';" });
   assert.equal(run.code, 1);
   assert.match(run.out, /index\.html: die Sicherheitsregel live ist eine andere/);
   assert.match(run.out, /notes\.js: enthält ein GitHub-Token/);
   assert.match(run.out, /tools\/github-token\.txt: sieht nach einer Schlüssel-Datei aus/);
+  assert.match(run.out, /secret\.json: sieht nach einer Schlüssel-Datei aus/);
+  assert.match(run.out, /my-secret\.mjs: enthält ein GitHub-Token/);
   assert.match(run.out, /live v9, im Repo v10/);
 });
 test('a page that loads outside scripts is reported even when live matches', async () => {
