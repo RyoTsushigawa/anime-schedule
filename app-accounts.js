@@ -74,6 +74,7 @@ async function anilistList(user, fresh = false, publicOnly = false) {
   if (
     !fresh &&
     own &&
+    !saved?.outdated &&
     Array.isArray(saved?.entries) &&
     Number.isFinite(saved.time) &&
     Date.now() - saved.time >= 0 &&
@@ -91,7 +92,12 @@ async function anilistList(user, fresh = false, publicOnly = false) {
       throw new Error('AniList-Liste nicht verfügbar (möglicherweise privat oder blockiert).');
     const entries = data.MediaListCollection.lists.flatMap(l => l.entries || []);
     if (own && auth === loadedFor) {
-      for (const entry of entries) entry.score = readScore(entry.media.id, entry.score, readVersion);
+      for (const entry of entries) {
+        const { id } = entry.media,
+          known = knownEntries.get(id);
+        entry.score = readScore(id, entry.score, readVersion);
+        if (known && freshWrite(id, readVersion)) entry.progress = known.progress;
+      }
       stash.set(key, JSON.stringify({ time: Date.now(), entries }));
     }
     setNote(key, null);
@@ -262,6 +268,8 @@ function useAccount(account) {
   catchupMinutes = 0;
   knownEntries.clear();
   scoreWrites.clear();
+  entryWrites.clear();
+  if (!account) stash.drop(OWN_ENTRIES);
   savedHere.clear();
   notOnList.clear();
   toScore = [];
