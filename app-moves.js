@@ -737,6 +737,34 @@ function changedAlways(before, next) {
     return [`${m.title || m.show}: ${slot(m)} → ${now ? slot(now) : 'Guckplan-Slot'}`];
   });
 }
+// "Immer" entries of last season's shows that are over: not in this or the next plan, finished on AniList and without
+// an episode for four weeks. They go with the next save, as week entries do after 14 days. Anything unclear stays.
+async function withoutEndedAlways(list) {
+  try {
+    const tab = tabFor(tabs, watchEvening()),
+      before = tabs[tabs.indexOf(tab) + 1];
+    if (!before || !list.some(m => !m.week && !m.extra)) return list;
+    await streamsReady;
+    const [old, ...plans] = await Promise.all([before, ...tabs.slice(0, tabs.indexOf(tab) + 1)].map(sheetFor));
+    const titles = s => [s.romaji, s.english];
+    const since = Date.now() / 1000 - 28 * 86400;
+    const over = show => {
+      const status = Object.values(streamsDe?.status || {}).find(x => titleMatches(titles(show), x.titles || []));
+      return (
+        status?.airingStatus?.status === 'FINISHED' &&
+        ![...(status.airings || []), ...(status.next ? [status.next] : [])].some(a => a.at >= since)
+      );
+    };
+    const ended = new Set(
+      old.shows
+        .filter(s => !plans.some(plan => plan.shows.some(n => titleMatches(titles(n), titles(s)))) && over(s))
+        .map(s => norm(s.romaji || s.english))
+    );
+    return list.filter(m => m.week || m.extra || !ended.has(m.show));
+  } catch {
+    return list;
+  }
+}
 // confirmed: no question (an undo, or a retry of a save already asked about)
 function saveMoves(next, changeDelays = null, reasons = null, absentNext = null, start = null, confirmed = false) {
   next = next.filter(m => !m.week || Date.parse(m.week) > Date.now() - 14 * 86400000);
@@ -814,7 +842,7 @@ async function saveMovesAsEditor(next, reasons, start, other) {
     const remote = JSON.parse(decodeURIComponent(escape(atob((await current.json()).content.replace(/\s/g, '')))));
     const merged = mergeMoves(base, next, remote.moves || [], start.force);
     if (merged.conflicts.length) throw new MovesConflict(merged.conflicts, remote);
-    send = merged.moves;
+    send = await withoutEndedAlways(merged.moves);
   }
   const res = await fetch(delaysUrl, {
     method: 'POST',

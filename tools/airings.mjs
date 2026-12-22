@@ -33,6 +33,14 @@ export function pack(items, ids, { from, to }, now = Date.now()) {
   return { about: 'Airing times of the Guckplan shows from AniList (tools/airings.mjs); the Plan reads them before asking AniList', generated: now, from, to, ids,
     media, airings: items.map(item => [item.media.id, item.airingAt, item.episode]) };
 }
+// AniList sometimes answers without an error but (nearly) empty: the run stops and the last file stays, as in
+// build-streams.mjs. The Plan uses it for 36 hours, then asks AniList itself. After three days a smaller answer counts:
+// then the list really is shorter.
+export function checkComplete(count, last, now = Date.now()) {
+  const before = now - last?.generated < 3 * DAY * 1000 ? last.airings?.length : 0;
+  if (!count || count < before / 2) throw new Error(`AniList: only ${count} airings (last time ${before}); kept the old airings.json`);
+}
+const readAirings = () => { try { return JSON.parse(readFileSync(path('airings.json'), 'utf8')); } catch { return null; } };
 export async function main() {
   const ids = Object.keys(JSON.parse(readFileSync(path('streams-de.json'), 'utf8')).status || {}).filter(id => /^\d+$/.test(id)).map(Number).sort((a, b) => a - b);
   if (!ids.length) throw new Error('streams-de.json has no shows');
@@ -43,6 +51,7 @@ export async function main() {
     if (!result.pageInfo.hasNextPage) break;
     await new Promise(r => setTimeout(r, 2500));
   }
+  checkComplete(items.length, readAirings());
   const file = pack(items, ids, span);
   const uploads = await youtubeUploads().catch(e => (console.log('YouTube uploads:', e.message), {}));
   if (Object.keys(uploads).length) file.uploads = uploads;
