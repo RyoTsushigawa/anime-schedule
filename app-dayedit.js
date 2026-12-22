@@ -426,10 +426,9 @@ $('daySave').onclick = () => {
   let previewFor = '';
   const clock = at => clockHM.format(new Date(at));
   const rowKey = r => norm(r.show?.romaji || r.show?.english || '');
-  const slotsOf = r => (((r.slot?.double || r.double) && r.episodes?.length > 1) || r.long ? 2 : 1);
   const endOf = day => {
     const rows = day.rows.filter(r => !r.pause && r.watchAt != null);
-    return rows.length ? Math.max(...rows.map(r => r.watchAt + slotsOf(r) * SLOT_MINUTES * 60000)) : null;
+    return rows.length ? Math.max(...rows.map(r => r.watchAt + rowSlots(r) * SLOT_MINUTES * 60000)) : null;
   };
   function drawPreview() {
     const keep = keepBox.checked,

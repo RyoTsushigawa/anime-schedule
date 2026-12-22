@@ -32,6 +32,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <script defer src="app-catchup.js"></script>
 <script defer src="app-moves.js"></script>
 <script defer src="app-movedialog.js"></script>
+<script defer src="app-split.js"></script>
 <script defer src="app-discord.js"></script>
 <script defer src="app-absence.js"></script>
 <script defer src="app-dayedit.js"></script>
@@ -247,6 +248,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <div class="move-menu-rows">
 <button type="button" id="moveDouble" class="move-menu-row" aria-pressed="false" title="Diese Woche zwei Folgen (die vorige kommt dazu)">Doppelt<small>2 Folgen diese Woche</small></button>
 <button type="button" id="moveLong" class="move-menu-row" aria-pressed="false" title="Diese Woche eine lange Folge: sie braucht zwei Slots, die späteren rücken 30 Min. nach">Lang<small>2 Slots</small></button>
+<button type="button" id="moveSplit" class="move-menu-row" title="Mehrere Folgen auf einmal erschienen: auf verschiedene Abende verteilen" hidden>Folgen aufteilen<small>auf mehrere Abende</small></button>
 <button type="button" id="moveSkip" class="move-menu-row" title="Diese Woche nicht schauen; sie bleibt durchgestrichen an ihrem Platz, die späteren Slots rücken 30 Min. vor">Skippen<small>diese Woche</small></button>
 <label class="toggle move-menu-toggle" id="keepSkipOption" title="Beim Skip behalten die übrigen Serien ihre bisherigen Uhrzeiten."><input type="checkbox" id="keepSkipTime">Beim Skippen: Zeiten beibehalten</label>
 <button type="button" id="moveReset" class="move-menu-row" title="Zurück in den Guckplan-Slot">Zurück in den Guckplan-Slot</button>
@@ -269,6 +271,20 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <div class="dlg-row">
 <button type="button" id="planSave" class="pill primary">Einplanen</button>
 <button type="button" id="planRemove" class="pill" hidden>Entfernen</button>
+<button value="cancel" class="pill">Abbrechen</button>
+</div>
+</form>
+</dialog>
+<dialog id="splitDlg" class="dlg" aria-labelledby="splitName">
+<form method="dialog">
+<b id="splitName"></b>
+<div class="muted" id="splitFrom"></div>
+<div id="splitBlocks" class="split-blocks"></div>
+<div class="dlg-row"><button type="button" id="splitAdd" class="pill">+ Abend</button></div>
+<div class="muted" id="splitMsg" role="status"></div>
+<div class="dlg-row dlg-foot">
+<button type="button" id="splitSave" class="pill primary">Speichern</button>
+<button type="button" id="splitRemove" class="pill" title="Alle Folgen wieder am Tag der Veröffentlichung" hidden>Zurücksetzen</button>
 <button value="cancel" class="pill">Abbrechen</button>
 </div>
 </form>
@@ -689,7 +705,7 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <section id="helpMoves" tabindex="-1"><h3>Plan bearbeiten</h3><p>Verschieben, Skippen und Nachholen brauchen <b>Bearbeitungsrechte</b>: Ryo schaltet sie unter <b>Mehr › Wartung › Bearbeitungsrechte</b> für dich frei. Du meldest dich wie gewohnt mit Discord, AniList oder MyAnimeList an (eine PIN reicht dafür nicht); unter <b>Person und Konten</b> siehst du, ob du darfst. Abwesend und Verspätung kann jede angemeldete Person eintragen, auch für andere. <b>Edit</b> oben schaltet das Bearbeiten ein; es ist nach jedem Neuladen wieder aus und zeigt, solange es an ist, alle Serien der Gruppe, auch in Solo. Unter der Wochenleiste steht dann die <b>Bearbeiten-Leiste</b>: <b>Diese Woche</b> oder <b>Dauerhaft</b> (ab jetzt jede Woche), <b>Rückgängig</b> und <b>Fertig</b>. Ziehe eine Serie an ihren neuen Platz; der Plan bleibt dabei stehen. Auf die Mitte einer anderen Serie: die beiden <b>tauschen</b>. Ganz rechts auf eine Serie: sie läuft <b>daneben</b>. An den oberen oder unteren Rand: sie kommt <b>davor</b> oder <b>danach</b>, die Serien dahinter rücken je einen Slot weiter, bis eine Lücke kommt. Am Handy hältst du die Karte erst kurz gedrückt. Mit dem Kreis an einer Serie wählst du sie aus: bei zwei gewählten <b>Tauschen</b>, bei mehreren <b>Skippen</b> oder <b>Verschieben</b>; ziehst du eine gewählte Serie, ziehen die anderen dieses Tages mit. Das Speichern gilt sofort für alle; <b>Rückgängig</b> nimmt es zurück. Wer eine Verschiebung zuletzt geändert hat, zeigt das ⋯ beim Darüberfahren. Das ⋯ an der Serie öffnet ihr Menü: Tag und Uhrzeit von Hand (<b>Vorschau</b> zeigt es vor dem Speichern), <b>Doppelt</b> (die vorige Folge kommt dazu), <b>Lang</b> (zwei Slots), <b>Skippen</b> und <b>Zurück in den Guckplan-Slot</b>. <b>Bearbeiten</b> im ⋯ eines Tages schreibt den ganzen Tag als Liste (<b>Alle Zeiten − / + 30 min</b> verschiebt alles um einen Slot).</p></section>
 <section id="helpIcons" tabindex="-1"><h3>Symbole am Tag</h3><p>Rechts an jedem Tag steht, was man täglich braucht: <b>Verspätung</b>, <b>Alle gesehen</b> und bei einer Pause <b>Zeiten behalten</b> (alle bleiben auf ihrer geplanten Uhrzeit) oder <b>Pause überspringen</b> (spätere Serien rücken vor). Hinter <b>⋯</b> liegen <b>Links kopieren</b> und <b>Link melden</b>, mit Bearbeitungsrechten auch <b>Bearbeiten</b>. Skippen: unter <b>Edit</b> hat jede kommende Folge einen Kreis zum Auswählen; eine oder mehrere wählen, gespeichert wird erst mit <b>Skippen</b> in der Bearbeiten-Leiste. Eine geskippte Folge holt <b>↺</b> zurück. Was sich am Plan geändert hat, steht unter <b>Mehr › Planänderungen</b>, alle Prüfungen (Plan-Check, Seriendaten, Datenstand …) unter <b>Mehr › Wartung</b>.</p></section>
 <section id="helpAway" tabindex="-1"><h3>Abwesenheiten</h3><p>Über <b>Abwesend</b> trägt jeder ein, wann er fehlt: ein Tag, ein Zeitraum oder wöchentlich, auf Wunsch erst <b>ab</b> oder nur <b>bis</b> zu einer Uhrzeit. Bleibt bei einer Serie höchstens eine Person übrig, setzt sie an dem Tag aus und die späteren rücken vor. Läuft sie trotzdem, ist der Name der fehlenden Person durchgestrichen.</p></section>
-<section id="helpPauses" tabindex="-1"><h3>Pausen und lange Folgen</h3><p><b>Pause</b> heißt: diese Woche keine Folge, <b>Recap</b>: nur eine Zusammenfassung. Der Pfeil am Tag bestimmt, ob die späteren Serien in den freien Slot vorrücken. Eine <b>lange</b> oder <b>doppelte</b> Folge braucht zwei Slots, die späteren rücken 30 Min. nach; ihre Uhrzeit ist dann farbig. <b>Schon gesehen</b>: Haben alle, die eine Serie schauen, die Folge vorher auf AniList abgehakt, wird sie übersprungen.</p></section>
+<section id="helpPauses" tabindex="-1"><h3>Pausen und lange Folgen</h3><p><b>Pause</b> heißt: diese Woche keine Folge, <b>Recap</b>: nur eine Zusammenfassung. Der Pfeil am Tag bestimmt, ob die späteren Serien in den freien Slot vorrücken. Eine <b>lange</b> oder <b>doppelte</b> Folge braucht zwei Slots, die späteren rücken 30 Min. nach; ihre Uhrzeit ist dann farbig. Erscheinen mehrere Folgen auf einmal, hält der Plan für jede einen Slot frei; mit <b>Edit</b> verteilt <b>Folgen aufteilen</b> hinter <b>⋯</b> an der Serie sie auf mehrere Abende. <b>Schon gesehen</b>: Haben alle, die eine Serie schauen, die Folge vorher auf AniList abgehakt, wird sie übersprungen.</p></section>
 <section id="helpKeys" tabindex="-1"><h3>Tastenkürzel</h3>
 <dl class="keyboard-guide">
 <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Vorherige / nächste Woche, oder Tag, wenn nur ein Tag angezeigt wird</dd></div>

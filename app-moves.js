@@ -650,6 +650,7 @@ function describeMove(rows) {
   const r = rows.find(x => !x.extra) || rows[0];
   if (!r) return 'wieder in ihrem normalen Slot';
   if (r.skip) return 'geskippt' + (r.keepTime ? ' (Zeiten beibehalten)' : '');
+  if (isBlock(r)) return 'auf Abende aufgeteilt';
   if (r.extra) return 'als Nachholen eingetragen';
   return [r.tag && String(r.tag).slice(0, 2), r.time].filter(Boolean).join(' ') || 'verschoben';
 }

@@ -5,6 +5,9 @@ import { JSDOM } from 'jsdom';
 const src = fs.readFileSync(new URL('../app-dayedit.js', import.meta.url), 'utf8').split('// The Edit bar:')[1];
 const mergeSrc = fs.readFileSync(new URL('../app-moves.js', import.meta.url), 'utf8');
 const undoSrc = fs.readFileSync(new URL('../app-movedialog.js', import.meta.url), 'utf8');
+const appSrc = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+// isBlock, blocksOf and rowSlots as the page has them
+const slotSrc = appSrc.slice(appSrc.indexOf('const isBlock ='), appSrc.indexOf('// Informational only: a mismatch'));
 function page(allowed = true) {
   const dom = new JSDOM(
     '<body><input type="checkbox" id="moveButtons"><main id="list"><section class="day" data-date="2099-01-01">' +
@@ -51,7 +54,8 @@ function page(allowed = true) {
   w.scheduleUndoHistory = [];
   w.syncScheduleUndo = () => {};
   w.eval(
-    mergeSrc.slice(mergeSrc.indexOf('const moveGroup ='), mergeSrc.indexOf('// the base a save started from')) +
+    slotSrc +
+      mergeSrc.slice(mergeSrc.indexOf('const moveGroup ='), mergeSrc.indexOf('// the base a save started from')) +
       undoSrc.slice(
         undoSrc.indexOf('function rememberScheduleEdit('),
         undoSrc.indexOf('syncScheduleUndo();\nfunction focusMoveControl')

@@ -100,7 +100,7 @@ $('list').addEventListener('click', e => {
   if (!b || document.body.dataset.suppressMoveClick) return;
   if (b.dataset.extra) {
     const x = moves.find(m => m.extra && m.show === b.dataset.extra && m.week === isoDay(weekStart(weekOffset)));
-    if (x) openPlan(x);
+    if (x) isBlock(x) ? openSplit(x) : openPlan(x);
     return;
   }
   openMoveDialog(b);
@@ -157,6 +157,7 @@ function openMoveDialog(b, destination = null) {
     .map(x => ({ key: norm(x.dataset.moveTitle), name: x.dataset.moveName }));
   $('moveDouble').setAttribute('aria-pressed', String(!!thisWeek?.double));
   $('moveLong').setAttribute('aria-pressed', String(!!thisWeek?.long));
+  $('moveSplit').hidden = !batchRow(moving.key);
   syncMoveDialog();
   $('moveUntilWeek').replaceChildren();
   if (destination) {
@@ -1093,7 +1094,7 @@ function reviewedSlot(entry) {
 }
 function editorPreviewWarnings(before, projected, changed, assignments, includePaused = false) {
   const warnings = new Set();
-  const duration = r => (r.long || (r.double && r.episodes?.length > 1) ? 60 : 30);
+  const duration = r => rowSlots(r) * SLOT_MINUTES;
   for (const key of changed) {
     const prior = before.get(key),
       entry = projected.get(key);
