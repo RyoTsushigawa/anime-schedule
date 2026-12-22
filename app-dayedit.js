@@ -371,16 +371,23 @@ $('daySave').onclick = () => {
   );
 };
 
-// Quick multi-skip: select schedule entries without opening the day editor.
+// The Edit bar: one place for the scope (Diese Woche / Dauerhaft), Rückgängig and Fertig, and the one selection
+// of Edit: pick shows to swap, skip or move them together (dragging a picked show takes the others along).
 // Keep the selected week fixed and clear selection when navigation changes it.
 (() => {
   const bar = document.createElement('section');
   bar.className = 'bulk-skip-bar week-only';
   bar.hidden = true;
-  bar.setAttribute('aria-label', 'Mehrere Folgen skippen');
+  bar.setAttribute('aria-label', 'Bearbeiten');
   bar.innerHTML =
-    '<div class="bulk-skip-options" hidden><span data-bulk-count role="status"></span><label class="toggle"><input type="checkbox" data-bulk-keep>Auswahl: Zeiten beibehalten</label><button type="button" class="pill primary" data-bulk-save disabled>Auswahl skippen</button><button type="button" class="pill" data-bulk-cancel title="Auswahl aufheben" aria-label="Abbrechen">Abbrechen</button><span data-bulk-error role="alert"></span><ul class="bulk-skip-preview" data-bulk-preview aria-live="polite"></ul></div>';
+    '<div class="edit-bar-head" hidden><b>Bearbeiten</b><span class="edit-bar-hint">Auf eine Serie ziehen: tauschen · an ihren Rand: davor oder danach · ganz rechts: daneben</span><button type="button" class="pill primary" data-edit-done>Fertig</button></div>' +
+    '<div class="bulk-skip-options" hidden><span data-bulk-count role="status"></span><button type="button" class="pill primary" data-pick-swap hidden>Tauschen</button><button type="button" class="pill" data-bulk-save disabled>Skippen</button><button type="button" class="pill" data-pick-move hidden>Verschieben …</button><span class="pick-move" data-pick-move-form hidden><select class="pill" data-pick-tag aria-label="Tag"></select><input data-pick-time inputmode="numeric" maxlength="5" placeholder="19:30" aria-label="Uhrzeit des ersten Slots"><button type="button" class="pill primary" data-pick-move-ok>OK</button></span><label class="toggle"><input type="checkbox" data-bulk-keep>Beim Skippen: Zeiten beibehalten</label><button type="button" class="pill" data-bulk-cancel title="Auswahl aufheben" aria-label="Abbrechen">Abbrechen</button><span data-bulk-error role="alert"></span><ul class="bulk-skip-preview" data-bulk-preview aria-live="polite"></ul></div>';
   $('list').before(bar);
+  const head = bar.querySelector('.edit-bar-head');
+  // the scope and Rückgängig from the top bar, so editing has its controls in one place
+  if ($('editScope')) head.querySelector('.edit-bar-hint').before($('editScope'));
+  if ($('scheduleUndoHistory')) head.querySelector('[data-edit-done]').before($('scheduleUndoHistory'));
+  head.querySelector('[data-edit-done]').onclick = () => $('editSchedule')?.click();
   const options = bar.querySelector('.bulk-skip-options');
   const save = bar.querySelector('[data-bulk-save]'),
     count = bar.querySelector('[data-bulk-count]'),
@@ -500,9 +507,10 @@ $('daySave').onclick = () => {
     }
     const line = allowed && $('list').querySelector('.weekline');
     if (line) {
-      if (options.parentElement !== line) line.append(options);
-    } else if (options.parentElement !== bar) bar.append(options);
+      if (options.parentElement !== line) line.append(head, options);
+    } else if (options.parentElement !== bar) bar.append(head, options);
     bar.hidden = !allowed || !bar.contains(options);
+    head.hidden = !active;
     options.hidden = !active || (!selected.size && !error.textContent);
     const available = new Set();
     const today = isoDay(watchEvening());
@@ -551,9 +559,8 @@ $('daySave').onclick = () => {
         pick = document.createElement('button');
         pick.type = 'button';
         pick.className = 'bulk-skip-pick';
-        pick.textContent = 'Skip';
-        pick.setAttribute('aria-label', 'Zum Skip auswählen: ' + move.dataset.moveName);
-        pick.title = 'Auswählen; gespeichert wird erst mit „Auswahl skippen“';
+        pick.setAttribute('aria-label', 'Auswählen: ' + move.dataset.moveName);
+        pick.title = 'Auswählen: zum Tauschen, Skippen oder zusammen Verschieben';
         pick.onclick = e => {
           e.stopPropagation();
           if (busy) return;
@@ -569,8 +576,15 @@ $('daySave').onclick = () => {
     }
     // A filtered-out or newly skipped entry must not be saved invisibly.
     if (!busy) for (const key of selected.keys()) if (!available.has(key)) selected.delete(key);
-    count.textContent = `${selected.size} ausgewählt · nur diese Woche · für die Gruppe`;
+    count.textContent = `${selected.size} ${selected.size === 1 ? 'Serie' : 'Serien'} gewählt`;
     save.disabled = busy || !selected.size;
+    const slots = pickedSlots();
+    swap.hidden = slots?.length !== 2;
+    swap.disabled = busy;
+    swap.title = swap.hidden ? '' : slots.map(slot => slot.map(e => e.name).join(' + ')).join(' ↔ ');
+    moveButton.hidden = !selected.size;
+    moveButton.disabled = busy;
+    if (!selected.size) moveForm.hidden = true;
     if (!busy) drawPreview();
   }
   $('moveButtons')?.addEventListener('change', () => {
@@ -600,7 +614,75 @@ $('daySave').onclick = () => {
       sync();
     }
   }
-  bar.querySelector('[data-bulk-cancel]').onclick = () => {
+  const swap = bar.querySelector('[data-pick-swap]'),
+    moveButton = bar.querySelector('[data-pick-move]'),
+    moveForm = bar.querySelector('[data-pick-move-form]');
+  // the picks as the group plan has them, by slot (day and time); null when one is not in it
+  function pickedSlots() {
+    if (!selected.size) return [];
+    const entries = groupSlotEntries();
+    const picks = [...selected.keys()].map(key => entries.find(entry => entry.key === key && !entry.paused));
+    if (picks.some(entry => !entry)) return null;
+    const slots = new Map();
+    for (const entry of picks) {
+      const id = entry.tag + ' ' + entry.time;
+      slots.set(id, [...(slots.get(id) || []), entry]);
+    }
+    return [...slots.values()];
+  }
+  const clearPicks = () => {
+    selected.clear();
+    error.textContent = '';
+    previewFor = '';
+    sync();
+  };
+  globalThis.editSelection = () => (active ? [...selected.values()] : []);
+  globalThis.clearEditSelection = clearPicks;
+  swap.onclick = () => {
+    const slots = pickedSlots();
+    if (busy || slots?.length !== 2) return;
+    const [a, b] = slots,
+      week = isoDay(weekStart(weekOffset));
+    let next;
+    // two shows: their slots swap (with Dauerhaft their usual slots); whole slots: this week
+    if (a.length === 1 && b.length === 1) next = swapMoves(moves, a[0], b[0], editScope, [week]);
+    else if (editScope === 'always') {
+      error.textContent = 'Mehrere Serien auf einmal tauschen geht nur für diese Woche.';
+      sync();
+      return;
+    } else next = replaceWeeklySlots(moves, [...a.map(entry => [entry, b[0]]), ...b.map(entry => [entry, a[0]])], week);
+    const names = slot => slot.map(entry => entry.name).join(' + ');
+    const done = `${names(a)} und ${names(b)} getauscht${editScope === 'always' ? ' (ab jetzt)' : ' (diese Woche)'}.`;
+    reviewEditorMoves(next, done, null, null, true, () =>
+      saveEditorMoves(next, done, `${names(a)} ↔ ${names(b)}`, { key: a[0].key }).then(ok => ok && clearPicks())
+    );
+  };
+  moveButton.onclick = () => {
+    if (busy || !selected.size) return;
+    const [key] = selected.keys();
+    const button = [...$('list').querySelectorAll('button.move[data-move-title]')].find(
+      b => norm(b.dataset.moveTitle) === key
+    );
+    // one show: its own menu with day and time; several: where the first one starts, the others keep their distance
+    if (selected.size === 1) return button && openMoveDialog(button);
+    const tags = options.querySelector('[data-pick-tag]');
+    if (!tags.options.length) tags.replaceChildren(...DAY_TAGS.map(tag => new Option(tag.replace('.', ''), tag)));
+    tags.value = button?.dataset.tag || DAY_TAGS[0];
+    options.querySelector('[data-pick-time]').value = '';
+    moveForm.hidden = false;
+    options.querySelector('[data-pick-time]').focus();
+  };
+  options.querySelector('[data-pick-move-ok]').onclick = () => {
+    const time = normalizeMoveTime(options.querySelector('[data-pick-time]').value);
+    const problem =
+      !time || typeof globalThis.placePicks !== 'function'
+        ? 'Bitte eine Uhrzeit wie 1930 oder 19:30 eingeben.'
+        : globalThis.placePicks(options.querySelector('[data-pick-tag]').value, time);
+    error.textContent = problem || '';
+    if (!problem) moveForm.hidden = true;
+    sync();
+  };
+  options.querySelector('[data-bulk-cancel]').onclick = () => {
     if (!busy) {
       selected.clear();
       error.textContent = '';
@@ -628,7 +710,7 @@ $('daySave').onclick = () => {
     busy = true;
     error.textContent = '';
     sync();
-    for (const el of bar.querySelectorAll('input, button')) el.disabled = true;
+    for (const el of options.querySelectorAll('input, button')) el.disabled = true;
     try {
       await saveMoves(next);
       active = false;
@@ -656,7 +738,7 @@ $('daySave').onclick = () => {
       error.textContent = notSaved(e);
     } finally {
       busy = false;
-      for (const el of bar.querySelectorAll('input, button')) el.disabled = false;
+      for (const el of options.querySelectorAll('input, button')) el.disabled = false;
       sync();
     }
   };

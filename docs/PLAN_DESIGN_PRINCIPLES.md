@@ -100,6 +100,7 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 1. **Today first:** A visitor immediately sees which shows are on today and can mark episodes viewed with as few interactions as possible, updating their tracker.
 2. **Coordination stays immediately accessible:** Absences, delays and editing are easy to reach at all times from the Plan.
 3. **Stable UI:** Header, mode toggles, time controls and episode actions don't jump around between Solo/Gruppe/Edit or other views.
+   Editing (Ryo, 22 Dec 2026): one Bearbeiten bar (Diese Woche/Dauerhaft, Rückgängig, Fertig), nothing moves while dragging (the preview lies over the plan), fixed drop zones (on a show: tauschen, its right quarter: daneben, its top or bottom edge: davor/danach), one selection (the circle on each show: Tauschen, Skippen, Verschieben or drag them together) and one ⋯ menu per show. Don't bring back mode toggles or a second selection.
 4. **Visual restraint:** Dark/neutral surfaces, low saturation, compact cards, readable hierarchy, subtle borders. **Each member has their own accent**; use theme/accent variables rather than a hardcoded colour. Snow is the only seasonal decoration, **light and December only**.
 5. **Desktop-prioritized responsive design:** Full usability on mobile, but desktop is the first optimization target.
 6. **Reliability is UX:** Correct data, graceful loading/errors, clear tracker-sync feedback. Never claim success before the service confirms it.

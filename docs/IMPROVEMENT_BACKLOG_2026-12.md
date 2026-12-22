@@ -24,7 +24,7 @@ Diese Liste hält die Entscheidungen zum A–H-Backlog vom Dezember fest. Sie er
 ## Freigegeben, noch zu vervollständigen
 
 - [x] **A7** Gemeinsame visuelle Standards für Menüs, Dialoge, Ladezustände und Buttons; bestehende Design-Prinzipien beibehalten. Großteils schon erledigt (#592, #596, #600, #602): nur noch Lücken prüfen, keine neue Runde. Geprüft 21.12.: Ladeplatzhalter, Dialoge und Buttons folgen den Regeln; eigene Dialoge nur bei Advent (verspielt), Wrapped und lokalem Export, bewusst so gelassen.
-- [x] **B1** Mehrere aufeinanderfolgende komplette Slots gemeinsam auswählen und verschieben, relative Abstände erhalten. Ein paralleler Slot zählt als eine Einheit. (gab es schon: „Mehrere Slots“ im Bearbeiten, #640)
+- [x] **B1** Mehrere aufeinanderfolgende komplette Slots gemeinsam auswählen und verschieben, relative Abstände erhalten. Ein paralleler Slot zählt als eine Einheit. (gab es schon: „Mehrere Slots“ im Bearbeiten, #640; seit dem neuen Bearbeiten am 22.12. über die Auswahl-Kreise)
 - [x] **B10** Kompakter Änderungsverlauf pro Tag mit Autor und Zeit. Bestehende Historie und #607 (gemergt, Person im Commit) nutzen; keine doppelte Historie. (Tagesmenü „Änderungen an diesem Tag“)
 - [x] **C1** Bestehende Abwesenheitsvorschau ausbauen: konkrete ausfallende Folgen und den resultierenden Abend vor dem Speichern zeigen, inklusive „Zeiten beibehalten“.
 - [x] **C6** Watch-Planer: Gründe für ungeeignete Alternativen verständlich erklären (Release, Teilnehmerkonflikte, Überschneidungen, Verschiebelimit). #633/#634 sind die Basis. (#644)

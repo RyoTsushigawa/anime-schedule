@@ -969,7 +969,6 @@ const setMoveScope = scope => {
         return new Option(`bis ${germanDate(sunday)} (${n + 1} Wochen)`, String(n));
       })
     );
-  if (moving?.schedule) refreshWholeSlotActions();
 };
 $('moveWeek').onclick = () => setMoveScope('week');
 $('moveAlways').onclick = () => setMoveScope('always');

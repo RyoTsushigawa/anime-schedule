@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { JSDOM } from 'jsdom';
-const src = fs.readFileSync(new URL('../app-dayedit.js', import.meta.url), 'utf8').split('// Quick multi-skip:')[1];
+const src = fs.readFileSync(new URL('../app-dayedit.js', import.meta.url), 'utf8').split('// The Edit bar:')[1];
 const mergeSrc = fs.readFileSync(new URL('../app-moves.js', import.meta.url), 'utf8');
 const undoSrc = fs.readFileSync(new URL('../app-movedialog.js', import.meta.url), 'utf8');
 function page(allowed = true) {
@@ -44,7 +44,8 @@ function page(allowed = true) {
     movesUndo: null,
     SLOT_MINUTES: 30,
     shortDayName: d => 'Mi',
-    render: () => []
+    render: () => [],
+    groupSlotEntries: () => []
   });
   w.movesBase = w.moves;
   w.scheduleUndoHistory = [];
@@ -55,7 +56,7 @@ function page(allowed = true) {
         undoSrc.indexOf('function rememberScheduleEdit('),
         undoSrc.indexOf('syncScheduleUndo();\nfunction focusMoveControl')
       ) +
-      '\n// Quick multi-skip:' +
+      '\n// The Edit bar:' +
       src
   );
   const edit = () => {
