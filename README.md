@@ -9,14 +9,14 @@ Several chats and assistants work on this project. This section says what runs w
 one of those (a new job, helper version, bot version, a tool moving between the PC and GitHub) updates it in the same
 pull request. Recovery after an outage: [docs/OUTAGE_RECOVERY.md](docs/OUTAGE_RECOVERY.md).
 
-**What runs where** (checked 15 Dec 2026)
+**What runs where** (checked 22 Dec 2026)
 
 | Where | What | Notes |
 |---|---|---|
 | GitHub (this repository, branch `main`) | The site (GitHub Pages) and its data: `moves.json`, `nicknames.json`, `streams-de.json`, `seasons.json`, `fallback-links.json`, `tabs.json`, `config.json` | The copy here is the current one for code and tools. Changes go in through pull requests. |
 | GitHub Actions | The daily Discord post (`discord-daily.yml`), the LiveChart status (`daily-status.yml`), the Morgenlauf (`morning.yml`, Sheet backup), the Wartung check (`health-check.yml`), the helper and bot releases | GitHub's own timer runs late or skips: the daily jobs are started by the delays helper; `signal-fallback.yml` is the backup timer. |
 | Cloudflare Worker `schedule-delays` (**v32**) | Delays, absences, Plan changes of the owner and the editors (Bearbeitungsrechte), "Anime hinzufügen" (`addShow`: the votes helper writes the Guckplan row over `VOTES` `/plan/add`, the show goes into moves.json `addedShows`), the owner's GitHub calls (`gh`: nicknames, link fixes, Trailer watch, Advent review, Discord delivery, Wartung restarts, the day's history, the newest moves.json before a save), the bot's signed requests (incl. the backup German data, `germanData`, and single moves from `/verschieben`, `botMove`); starts the daily post at 08:50 German time and the LiveChart status at 15:30 UTC | Code in `workers/schedule-delays/`, deployed by `schedule-delays-deploy.yml` on `main`; secrets stay on Cloudflare. |
-| Cloudflare Workers `season-votes` and `anime-schedule-mal` (v2) | Votes, Pinnwand, sign-in (`/identity`); the MyAnimeList login | Code in `workers/season-votes/` (`season-votes-deploy.yml`) and `workers/mal-helper/` (deployed with the delays helper by `schedule-delays-deploy.yml`). Free plan: no polling. The votes helper's ledger (Durable Object: wallets, drafts, ballots, Pinnwand, PINs) is copied each Sunday night into KV `ledger-backup:<day>` (newest 4 kept); the owner gets the live copy with `GET /ledger/export` and header `X-Owner-Key` (the site's GitHub key). `POST /ledger/restore` with `{"day":"2026-12-20"}` and the same header puts a copy back (everything the ledger holds is replaced; the state before goes to `ledger-backup:before-restore`, so `{"day":"before-restore"}` undoes it). The copies hold PIN hashes: never into the repo. On the first Monday of each month the timer rehearses a restore: the newest copy goes into a second, empty ledger (`restore-test`), is read back, compared and emptied again; the result is in `/health` (`ledgerCheck`) and Wartung › Zustand ("Sicherung (Probe)"). |
+| Cloudflare Workers `season-votes` and `anime-schedule-mal` (v3) | Votes, Pinnwand, sign-in (`/identity`); the MyAnimeList login | Code in `workers/season-votes/` (`season-votes-deploy.yml`) and `workers/mal-helper/` (deployed with the delays helper by `schedule-delays-deploy.yml`). Free plan: no polling. The votes helper's ledger (Durable Object: wallets, drafts, ballots, Pinnwand, PINs) is copied each Sunday night into KV `ledger-backup:<day>` (newest 4 kept); the owner gets the live copy with `GET /ledger/export` and header `X-Owner-Key` (the site's GitHub key). `POST /ledger/restore` with `{"day":"2026-12-20"}` and the same header puts a copy back (everything the ledger holds is replaced; the state before goes to `ledger-backup:before-restore`, so `{"day":"before-restore"}` undoes it). The copies hold PIN hashes: never into the repo. On the first Monday of each month the timer rehearses a restore: the newest copy goes into a second, empty ledger (`restore-test`), is read back, compared and emptied again; the result is in `/health` (`ledgerCheck`) and Wartung › Zustand ("Sicherung (Probe)"). |
 | The owner's PC (Windows) | The weekly German stream run: task **Anime Schedule - German streams**, daily at 05:00, runs `tools/weekly-run.mjs` (does the work once the data is 6 days old, or from mid-month when most of the next season's services were read 6 days ago) | All its tools are in this repository and update themselves on the PC before each run. Only the key files (`github-token.txt`, `alert-webhook.txt`, the YouTube files) live only there. See "Weekly refresh". |
 | Discord bot (`bot/`, **v8.18**, Node 22) | `/delay`, `/abwesend` (also weekly), `/woche`, `/abgleich`, `/verschieben` (Manage Messages, with preview), `/planänderungen`, `/hilfe`, status, weekday commands, the 09:10 morning check (Daily Post out, votes helper healthy), the plan check every 10 minutes (site, Daily Post, status and weekday command agree), a notice when the weekday commands stop syncing, a daily copy of its data files (`backups/`), and (opt-in, `GERMAN_BACKUP=on`) the backup German run | Runs on a friend's server in Germany (pm2) and updates itself from the `bot-latest` release (`bot/auto-update.sh`; an update counts only once the new version is logged in to Discord, `bot/.alive`). Setup and VLAN rules: `bot/README.md`. |
 
@@ -39,11 +39,18 @@ pull request. Recovery after an outage: [docs/OUTAGE_RECOVERY.md](docs/OUTAGE_RE
   whose tests still read the source text.
 - The delays helper's `HELPER_VERSION` goes up with every change to it (the Wartung check compares it with the live one).
 
-**Still open**
+**Season change**
 
-- `tools/backup-run.mjs` (the German run on a small server in Germany, e.g. Oracle's free tier) is ready but not set up.
-- Known limits: a long finale is only recognised once AniList knows the episode count; a "double-length
-  premiere" is matched to episode 1 (a Part 2 that keeps counting needs **Lang** by hand).
+The Plan switches by itself on the season's first day (1 January, April, July, October): the new Guckplan tab counts from
+then on, and running shows of the old plan stay until they end. In the last days before it:
+
+1. Evening times are in the new Guckplan tab (Watch-Planer). A row that still has the broadcast time is planned, posted and shown
+   by the bot at that time.
+2. `node tools/season-rehearsal.mjs` (after `npm ci --prefix tests`) plays the change week and the two after it with the saved data
+   and names what looks wrong: early times, shows twice in a week, running shows that are missing. `tests/season-change-rehearsal.test.mjs`
+   checks the same change with a small made-up plan on every pull request.
+
+**Open points, ideas, known limits and everything rejected:** [docs/BACKLOG.md](docs/BACKLOG.md), the only list.
 
 History: the pull requests on GitHub (#1 onward) and `git log`.
 

@@ -164,12 +164,14 @@ The bot only makes outgoing HTTPS connections (port 443) and needs no open ports
 Discord and GitHub use changing addresses behind content delivery networks, so rules by IP address
 don't hold; use names, or simply allow 443 out and block the home network.
 
-## Website schedule sync (included in this update)
+## Website schedule sync
 
-The bot still uses `/montag` through `/sonntag` as its base timetable. It reads
-`moves.json` from GitHub every ten minutes for manual skips, moves and delays,
-and `streams-de.json` plus `nicknames.json` from the published website every
-ten minutes for confirmed breaks/recaps and title matching. The bot recalculates
+From 09:00 the bot takes the day's shows from the site's `daily-post.json`; before that, or when it
+can't be read, `/montag` through `/sonntag` are the base timetable. It reads
+`moves.json` from GitHub for manual skips, moves and delays,
+and `streams-de.json` plus `nicknames.json` from the published website
+for confirmed breaks/recaps and title matching: every ten minutes, or once an hour
+when the site's signal is set up (see "Signal from the site"). The bot recalculates
 its custom status every minute and immediately after a changed fetch. It needs
 only outgoing HTTPS access; the website does not contact the bot or need its token.
 
@@ -181,11 +183,7 @@ sync and can be removed with `/status reset`. Unrecognized show names continue
 to use the original weekday command, so spellings should match the website's
 English or romaji titles, or a nickname stored in `nicknames.json`.
 
-Install this zip directly over the existing bot with `bash update.sh <zipname>`.
-**You do not need to install v4 first:** this is the complete v4 package plus
-the status-sync improvements. Keep the existing `.env` and `data` directory.
-After restarting, use `/status show` to inspect the current status. To run the
-included sync checks locally, use `npm run test:sync`.
+`/status show` tells what the status is based on right now.
 
 ## Everyday commands
 
@@ -206,9 +204,9 @@ pm2 stop custom-commands      # stop
 - **Message Content Intent:** auto-react word filters and full ticket transcripts need
   it switched on in the Discord Developer Portal (Bot page). Without it the bot still
   runs and prints a warning at startup.
-- **Status:** the weekday commands' lines that start with a time (`19:30 Name`) are used.
-  The last show of the evening is assumed to run 30 minutes, then the status says "Arbeitszeitbetrug" (also before the first show and on days without one; with `/status off` it stays empty).
-- **Delays:** the bot reads the schedule site's delays from GitHub every ten minutes (one small
+- **Status:** lines that start with a time (`19:30 Name`) are used. Times before 06:00 belong to the evening before.
+  The last show of the evening runs 30 minutes per slot (two for "(x2)"), then the status says "Arbeitszeitbetrug" (also before the first show and on days without one; with `/status off` it stays empty).
+- **Delays:** the bot reads the schedule site's delays from GitHub (one small
   outgoing request, no login) and moves the status times by them. `/delay` saves through the
   site's helper; for that, add two lines to `.env` (the site's owner gives you the values):
   `DELAYS_URL=https://…workers.dev/` and `DELAYS_KEY=…`. Without them `/delay` only says it isn't
