@@ -15,7 +15,7 @@ test('an old copy, an open door or no login are errors', async () => {
   assert.equal(r.level, 'error');
   assert.match(r.text, /Anmeldung/); assert.match(r.text, /fremde Seiten/); assert.match(r.text, /Version 1 statt 2/);
 });
-test('no answer is only a warning', async () => {
+test('no answer: not checked, no alarm', async () => {
   const r = await malHelper(async () => { throw new TypeError('fetch failed'); }, local);
-  assert.equal(r.level, 'warn');
+  assert.equal(r.level, 'ok');
 });

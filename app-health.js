@@ -1,5 +1,6 @@
 // Wartung › Zustand: whether the data, the background jobs (GitHub Actions) and the Cloudflare helpers are fine,
 // judged by health-core.js. Everyone sees it; restarting a job needs the editor key (like Discord-Zustellung).
+// On top only what someone has to do, then what comes by itself; every single check is under "Alles ansehen".
 // The Plan checks quietly in the background at most every 3 hours; a problem shows as ⚠ next to Wartung in Mehr
 // (and, for editors who can fix it, as a dot on the Mehr button). No pop-ups. Only reads, except the restart.
 const SITE_HEALTH_KEY = 'health.v1',
@@ -272,9 +273,8 @@ const SITE_HEALTH_GROUPS = [
   ['jobs', 'Hintergrund-Jobs (GitHub)'],
   ['helpers', 'Helfer (Cloudflare)']
 ];
-function siteHealthRow(i) {
-  const icon = i.level === 'error' ? '✕' : i.level === 'warn' ? '⚠' : i.pending ? '○' : '✓';
-  const actions = [
+function healthActions(i) {
+  const list = [
     i.level !== 'ok' && (i.test || i.group === 'helpers' || i.group === 'jobs' || i.group === 'data')
       ? `<button type="button" class="pill" data-health-test="${esc(i.id)}">${i.group === 'jobs' || i.group === 'data' ? 'Nochmal prüfen' : 'Verbindung testen'}</button>`
       : '',
@@ -285,18 +285,29 @@ function siteHealthRow(i) {
     i.takeover && ownerHere()
       ? html`<button type="button" class="pill primary" data-health-takeover="${i.id}">Jetzt übernehmen</button>`
       : '',
-    i.url && i.level !== 'ok' ? `<a href="${safeUrl(i.url)}" target="_blank" rel="noopener">Protokoll</a>` : ''
+    i.url && (i.level !== 'ok' || i.wait)
+      ? `<a href="${safeUrl(i.url)}" target="_blank" rel="noopener">Protokoll</a>`
+      : ''
   ]
     .filter(Boolean)
     .join('');
+  return list ? `<span class="health-actions">${list}</span>` : '';
+}
+// what needs someone: what it is, what it means, the one step, its buttons
+const siteHealthTodo = i =>
+  `<li class="health-todo"><b>${esc(i.title || i.name + ': ' + i.text)}</b>` +
+  (i.why || i.what ? `<span>${esc(i.why || 'Betrifft: ' + i.what)}</span>` : '') +
+  (i.fix ? `<span>${esc(i.fix)}</span>` : '') +
+  (i.restart && !ownerHere() ? '<span>Neu starten kann nur Ryo.</span>' : '') +
+  (i.takeover && !ownerHere() ? '<span>Sofort übernehmen kann nur Ryo.</span>' : '') +
+  healthActions(i) +
+  '</li>';
+// one line of "Alles ansehen"; what needs someone has its buttons above already
+function siteHealthRow(i) {
+  const icon = i.level === 'error' ? '✕' : i.level === 'warn' ? '⚠' : i.pending ? '○' : '✓';
   return (
     `<li class="health-item is-${i.level}"><span class="health-icon" aria-hidden="true">${icon}</span><span class="health-text"><b>${esc(i.name)}</b>` +
-    `<span>${esc(i.text)}</span>${i.level !== 'ok' && (i.why || i.what) ? `<small>${esc(i.why || 'Betrifft: ' + i.what)}</small>` : ''}` +
-    `${i.level !== 'ok' && i.fix ? `<small>So behebst du es: ${esc(i.fix)}</small>` : ''}` +
-    `${i.restart && !ownerHere() && i.level !== 'ok' ? '<small>Neu starten kann nur Ryo.</small>' : ''}` +
-    `${i.takeover && !ownerHere() ? '<small>Sofort übernehmen kann nur Ryo.</small>' : ''}</span>` +
-    (actions ? `<span class="health-actions">${actions}</span>` : '') +
-    '</li>'
+    `<span>${esc(i.text)}</span></span>${i.level === 'ok' ? healthActions(i) : ''}</li>`
   );
 }
 function drawSiteHealth(note = '') {
@@ -311,28 +322,34 @@ function drawSiteHealth(note = '') {
       }).filter(Boolean)
     : [];
   const rest = items.filter(i => !steps.some(s => s.id === i.id));
-  const bad = rest.filter(i => i.level !== 'ok'),
-    good = rest.filter(i => i.level === 'ok');
+  const bad = items.filter(i => i.level !== 'ok'),
+    waits = items.filter(i => i.wait);
   const done = steps.filter(i => i.level === 'ok' && !i.pending).length;
   const overall = HealthCore.worst(items);
+  // "für dich" only for the owner: the others can't fix most of it
+  const summary = HealthCore.summary(items).replace('für dich', ownerHere() ? 'für dich' : 'offen');
+  const open = !!box.querySelector('.health-more')?.open;
   box.className = 'health-status is-' + overall;
   box.innerHTML =
-    `<div class="health-head"><b>${overall === 'ok' ? '✓' : '⚠'} ${esc(siteHealth ? HealthCore.summary(items) : 'Noch nicht geprüft')}</b>` +
+    `<div class="health-head"><b>${overall === 'ok' ? '✓' : '⚠'} ${esc(siteHealth ? summary : 'Noch nicht geprüft')}</b>` +
     `<small>${siteHealth ? 'geprüft ' + esc(HealthCore.ago(siteHealth.at)) : ''}</small><button type="button" class="pill" id="healthRecheck">Neu prüfen</button></div>` +
     (note ? html`<p class="health-note" role="status">${note}</p>` : '') +
+    (bad.length ? `<ul class="health-list">${bad.map(siteHealthTodo).join('')}</ul>` : '') +
+    waits
+      .map(
+        i => `<p class="health-wait"><span aria-hidden="true">○</span><span>Kommt von selbst: ${esc(i.wait)}</span></p>`
+      )
+      .join('') +
+    `<details class="health-more"${open ? ' open' : ''}><summary>Alles ansehen</summary>` +
     (steps.length
       ? `<h4 class="health-season">Season-Start ${esc(season.name)} <small>· ${done} von ${steps.length} erledigt · Start im ${season.month}</small></h4>` +
         `<ul class="health-list">${steps.map(siteHealthRow).join('')}</ul>`
       : '') +
-    (bad.length ? `<ul class="health-list">${bad.map(siteHealthRow).join('')}</ul>` : '') +
-    (good.length
-      ? `<details class="health-more"><summary>${good.length} ${good.length === 1 ? 'Punkt' : 'Punkte'} in Ordnung</summary>` +
-        SITE_HEALTH_GROUPS.map(([g, title]) => {
-          const list = good.filter(i => i.group === g);
-          return list.length ? `<h4>${title}</h4><ul class="health-list">${list.map(siteHealthRow).join('')}</ul>` : '';
-        }).join('') +
-        '</details>'
-      : '');
+    SITE_HEALTH_GROUPS.map(([g, title]) => {
+      const list = rest.filter(i => i.group === g);
+      return list.length ? `<h4>${title}</h4><ul class="health-list">${list.map(siteHealthRow).join('')}</ul>` : '';
+    }).join('') +
+    '</details>';
 }
 async function recheckSiteHealth(note = '') {
   $('healthStatus').classList.add('is-busy');
@@ -483,6 +500,11 @@ $('maintenanceButton').addEventListener('click', () => {
   // older than 10 minutes: look again while the dialog is open
   if (!siteHealth || Date.now() - siteHealth.at > 10 * 60000) recheckSiteHealth();
 });
+// the link in the logs channel's message (tools/health-check.mjs)
+if (location.hash === '#wartung') {
+  history.replaceState(null, '', location.pathname + location.search);
+  setTimeout(() => $('maintenanceButton').click());
+}
 // the quiet background check: only for the owner (ownerHere()), so normal visitors don't fire 11 unauthenticated
 // GitHub API requests per session; anyone opening Wartung › Zustand still checks on demand above.
 updateMaintenanceAlert();

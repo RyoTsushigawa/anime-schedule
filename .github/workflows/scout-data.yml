@@ -48,14 +48,3 @@ jobs:
             [ $attempt = 3 ] && exit 1
             sleep $((attempt * 10))
           done
-      - name: Say that the reports could not be fetched or saved
-        if: ${{ failure() }}
-        env:
-          WHAT: ${{ steps.fetch.outcome == 'failure' && 'Spielberichte von nuLiga konnten nicht geladen werden' || 'die Spielberichte konnten nicht gespeichert werden' }}
-          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          [ -n "$DISCORD_WEBHOOK_LOGS" ] || exit 0
-          curl -sS -o /dev/null -H 'Content-Type: application/json' \
-            -d "{\"content\":\"<@255387990136848385> 🟡 Gegner-Scout: $WHAT. Die Seite zeigt den letzten Stand. (<$RUN_URL>)\",\"allowed_mentions\":{\"users\":[\"255387990136848385\"]}}" \
-            "$DISCORD_WEBHOOK_LOGS"

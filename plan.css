@@ -1705,7 +1705,7 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
   }
 }
 
-/* Wartung › Zustand (app-health.js): problems first, with their fix; what is fine folded away */
+/* Wartung › Zustand (app-health.js): on top only what needs someone, then what comes by itself; every check folded away */
 .health-status { margin:4px 0 12px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--ui-radius); background:var(--bg); }
 .health-status.is-warn { border-color:color-mix(in srgb,#e0a000 45%,var(--line)); }
 .health-status.is-error { border-color:color-mix(in srgb,#e5484d 55%,var(--line)); }
@@ -1727,6 +1727,11 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 .health-actions { grid-column:2; display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin-top:4px; }
 .health-actions .pill { padding:3px 10px; font-size:var(--fs-sm); }
 .health-actions a { font-size:var(--fs-sm); }
+.health-todo { display:grid; gap:4px; font-size:var(--fs-sm); }
+.health-todo > b { font-size:var(--fs-md); }
+.health-todo > span:not(.health-actions) { color:var(--muted); }
+.health-todo .health-actions { grid-column:1; }
+.health-status .health-wait { display:flex; gap:var(--sp-2); margin:8px 0 0; font-size:var(--fs-sm); color:var(--muted); }
 .health-more { margin-top:8px; }
 .health-more summary { cursor:pointer; font-size:var(--fs-sm); color:var(--muted); }
 .health-more h4 { margin:10px 0 0; font-size:var(--fs-xs); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
@@ -1918,7 +1923,7 @@ body.guest .away-note { pointer-events: none; }
   body.catchup #list:has(.stream-more) .row:not(.compact):not(:has(> .watch, > .drop, > .score, > .move)):has(> .links > :only-child) > .links { grid-column: 2 / -1; grid-row: 2; justify-content: flex-start; align-self: end; }
 }
 /* Wartung: the last month before a season, its steps on top */
-.health-season { margin:10px 0 0; font-size:var(--fs-md); }
+.health-more .health-season { font-size:var(--fs-md); letter-spacing:0; text-transform:none; color:var(--text); }
 .health-season small { color:var(--muted); font-weight:400; font-size:var(--fs-sm); }
 /* Google down: the backup notice as one compact line, the full explanation in its tooltip */
 .notice .stale-chip { display: inline-block; max-width: 100%; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); font-size: var(--fs-sm); line-height: 22px; }
