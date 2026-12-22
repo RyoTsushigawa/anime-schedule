@@ -13,11 +13,11 @@ const LABELS = {
 	KickMembers: 'Mitglieder kicken',
 	ModerateMembers: 'Timeout',
 	ManageMessages: 'Nachrichten verwalten',
-	ManageWebhooks: 'Webhooks verwalten',
-	MentionEveryone: '@everyone erwähnen'
+	ManageWebhooks: 'Webhooks verwalten'
 };
 const label = flag => LABELS[Object.keys(Perm).find(name => Perm[name] === flag)];
-const powers = permissions => DANGEROUS.filter(flag => permissions.has(flag, false)).map(label);
+// What @everyone may do too much of; mentioning @everyone is fine in this group (Ryo, 22 Dec 2026)
+const powers = permissions => DANGEROUS.filter(flag => flag !== Perm.MentionEveryone && permissions.has(flag, false)).map(label);
 
 // hidden: [{ id, label }] = channels whose content is meant for the team only (ticket log, bot signals)
 export function auditPermissions(guild, channels, roles, hidden = []) {
@@ -25,8 +25,9 @@ export function auditPermissions(guild, channels, roles, hidden = []) {
 	const everyone = roles.get(guild.id);
 	const everyonePowers = powers(everyone.permissions);
 	if (everyonePowers.length) found.push(`@everyone darf auf dem ganzen Server: **${everyonePowers.join(', ')}**.`);
+	// Bocchi itself keeps Administrator (Ryo, 22 Dec 2026)
 	for (const role of roles.values())
-		if (role.managed && role.permissions.has(Perm.Administrator, false))
+		if (role.managed && role.tags?.botId !== guild.client.user.id && role.permissions.has(Perm.Administrator, false))
 			found.push(`<@&${role.id}> gehört zu einem Bot und hat **Administrator**. Meist reichen einzelne Rechte.`);
 
 	const visible = c => c.permissionsFor(everyone)?.has(Perm.ViewChannel);

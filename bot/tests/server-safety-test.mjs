@@ -33,10 +33,18 @@ const guildOf = (channels, roles) => ({
 });
 
 test('permission audit: a normal server gives no finding', () => {
-	const roles = byId([role('g', bits(Perm.ViewChannel)), role('admin', bits(Perm.Administrator)), role('mod', bits(Perm.ManageMessages))]);
-	const channels = byId([channel('team', { open: false }), channel('staff', { open: false, parentId: 'team' }), channel('chat')]);
+	const roles = byId([
+		role('g', bits(Perm.ViewChannel, Perm.MentionEveryone)),
+		role('admin', bits(Perm.Administrator)),
+		role('mod', bits(Perm.ManageMessages))
+	]);
+	const channels = byId([
+		channel('team', { open: false }),
+		channel('staff', { open: false, parentId: 'team' }),
+		channel('chat', { allow: bits(Perm.MentionEveryone) })
+	]);
 	assert.deepEqual(
-		auditPermissions({ id: 'g' }, channels, roles, [
+		auditPermissions({ id: 'g', client: { user: { id: 'me' } } }, channels, roles, [
 			{ id: 'staff', label: 'x' },
 			{ id: undefined, label: 'y' }
 		]),
@@ -46,14 +54,18 @@ test('permission audit: a normal server gives no finding', () => {
 });
 
 test('permission audit: @everyone, bot roles, open channels', () => {
-	const roles = byId([role('g', bits(Perm.ManageMessages)), role('bot', bits(Perm.Administrator), { managed: true })]);
+	const roles = byId([
+		role('g', bits(Perm.ManageMessages)),
+		role('bot', bits(Perm.Administrator), { managed: true, tags: { botId: 'other' } }),
+		role('bocchi', bits(Perm.Administrator), { managed: true, tags: { botId: 'me' } })
+	]);
 	const channels = byId([
 		channel('team', { open: false }),
 		channel('leak', { parentId: 'team' }),
 		channel('wild', { allow: bits(Perm.ManageWebhooks) }),
 		channel('log')
 	]);
-	const found = auditPermissions({ id: 'g' }, channels, roles, [{ id: 'log', label: 'Ticket-Protokolle' }]);
+	const found = auditPermissions({ id: 'g', client: { user: { id: 'me' } } }, channels, roles, [{ id: 'log', label: 'Ticket-Protokolle' }]);
 	assert.equal(found.length, 5);
 	assert.match(found[0], /@everyone.*Nachrichten verwalten/);
 	assert.match(found[1], /<@&bot>.*Administrator/);
