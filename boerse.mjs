@@ -157,6 +157,7 @@ function drawBets() {
 
   // My bets list
   $('stockMyBetsBox').hidden = !myBets.length;
+  $('stockMyBetsCount').textContent = myBets.length;
   $('stockMyBets').innerHTML = myBets
     .map(b => {
       const statusLabel =
@@ -871,6 +872,8 @@ $('stockSort').onchange = () => {
   stash.set('boerseSort', $('stockSort').value);
   draw();
 };
+$('stockMyBetsBox').open = stash.get('boerseBetsOpen') !== '0';
+$('stockMyBetsBox').ontoggle = () => stash.set('boerseBetsOpen', $('stockMyBetsBox').open ? '1' : '0');
 $('stockMine').onclick = () => {
   $('stockMine').setAttribute('aria-pressed', String($('stockMine').getAttribute('aria-pressed') !== 'true'));
   draw();
