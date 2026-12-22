@@ -9,7 +9,7 @@
 // /status on | off | edit | reset | show (admins). A day's plan can be changed for that one
 // date with /status edit; the weekday commands themselves stay as they are.
 import { ActivityType, ApplicationCommandOptionType as Opt, PermissionFlagsBits as Perm, MessageFlags } from 'discord.js';
-import { jsonStore } from '../data.js';
+import { NIGHT_UNTIL, jsonStore, planMinutes } from '../data.js';
 import { replyBriefly, replyLong } from '../reply.js';
 import {
 	delaysOn,
@@ -26,6 +26,7 @@ import {
 	dailyPost,
 	dailyShowsWithDelays,
 	dailyAnchorShows,
+	slotsIn,
 	loadDailyPost,
 	onDailyPostChange,
 	dailySyncHealth,
@@ -37,7 +38,7 @@ import { listenForUpdates } from './self-update.js';
 
 const TIMEZONE = process.env.TIMEZONE || 'Europe/Berlin';
 const WEEKDAYS = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
-const LAST_SHOW_MINUTES = 30; // the last show of the evening runs one regular slot
+const SLOT_MINUTES = 30; // the last show of the evening runs its slots: one, or more for "(x2)" and long episodes
 const MAX_LENGTH = 128; // Discord's limit for a status
 const IDLE = 'Arbeitszeitbetrug'; // the status when no show is coming up
 
@@ -75,14 +76,14 @@ export function cleanName(text) {
 		.trim();
 }
 
-// The shows in a day's text: [{ minutes, time: "19:30", name }], sorted by time.
+// The shows in a day's text: [{ minutes, time: "19:30", name, slots }], in the evening's order.
 export function showsIn(text) {
 	const shows = [];
 	for (const line of String(text ?? '').split('\n')) {
 		const m = line.match(/^\s*(\d{1,2})[:.](\d{2})\s+(.+)$/);
 		if (!m || +m[1] > 23 || +m[2] > 59) continue;
 		const name = cleanName(m[3]);
-		if (name) shows.push({ minutes: +m[1] * 60 + +m[2], time: `${m[1].padStart(2, '0')}:${m[2]}`, name });
+		if (name) shows.push({ minutes: planMinutes(+m[1], +m[2]), time: `${m[1].padStart(2, '0')}:${m[2]}`, name, slots: slotsIn(m[3]) });
 	}
 	return shows.sort((a, b) => a.minutes - b.minutes);
 }
@@ -99,15 +100,19 @@ export function delayed(shows, delays = []) {
 		.sort((a, b) => a.minutes - b.minutes);
 }
 
-// What the status should say. `override` (if not undefined) replaces the weekday command's text.
-export function statusText(commands, weekday, minutes, override, delays = []) {
-	const text = override !== undefined ? override : commands.find(c => c.name === WEEKDAYS[weekday])?.text;
-	const shows = delayed(showsIn(text), delays);
-	const next =
-		shows.find(s => s.minutes > minutes) ?? (shows.length && minutes < shows.at(-1).minutes + LAST_SHOW_MINUTES ? shows.at(-1) : null);
+// The next show to name at `minutes`: the one coming up, or the evening's last while it still runs.
+function nextShow(shows, minutes) {
+	const last = shows.at(-1);
+	const next = shows.find(s => s.minutes > minutes) ?? (last && minutes < last.minutes + SLOT_MINUTES * (last.slots || 1) ? last : null);
 	if (!next) return '';
 	const status = `${next.time} ${next.name}`;
 	return status.length > MAX_LENGTH ? status.slice(0, MAX_LENGTH - 1) + '…' : status;
+}
+
+// What the status should say. `override` (if not undefined) replaces the weekday command's text.
+export function statusText(commands, weekday, minutes, override, delays = []) {
+	const text = override !== undefined ? override : commands.find(c => c.name === WEEKDAYS[weekday])?.text;
+	return nextShow(delayed(showsIn(text), delays), minutes);
 }
 
 const nowFmt = new Intl.DateTimeFormat('en-US', {
@@ -148,6 +153,9 @@ const addDays = (key, n) => {
 	return d.toISOString().slice(0, 10);
 };
 
+// 00:40 on Monday as Sunday's evening sees it: Sunday's key, 1480 minutes
+const eveningBefore = n => ({ key: addDays(n.key, -1), weekday: (n.weekday + 6) % 7, minutes: n.minutes + 1440 });
+
 // "heute", "morgen", "24.10.", "24.10.2026" → "YYYY-MM-DD" (a date without a year is the next one to come).
 export function parseDay(input, todayKey) {
 	const text = String(input ?? 'heute')
@@ -181,9 +189,10 @@ function update() {
 	if (!context) return;
 	const n = now();
 	// Changes for days that are over aren't needed anymore.
+	const oldest = n.minutes < NIGHT_UNTIL ? eveningBefore(n).key : n.key;
 	let pruned = false;
 	for (const key of Object.keys(data.overrides))
-		if (key < n.key) {
+		if (key < oldest) {
 			delete data.overrides[key];
 			pruned = true;
 		}
@@ -219,12 +228,9 @@ export function liveTodaysShows(n = now()) {
 }
 
 function currentStatus(n) {
-	const { shows } = liveTodaysShows(n);
-	const next =
-		shows.find(s => s.minutes > n.minutes) ?? (shows.length && n.minutes < shows.at(-1).minutes + LAST_SHOW_MINUTES ? shows.at(-1) : null);
-	if (!next) return '';
-	const status = `${next.time} ${next.name}`;
-	return status.length > MAX_LENGTH ? status.slice(0, MAX_LENGTH - 1) + '…' : status;
+	// after midnight the evening before goes on until its last show is over
+	const night = n.minutes < NIGHT_UNTIL ? eveningBefore(n) : null;
+	return (night && nextShow(liveTodaysShows(night).shows, night.minutes)) || nextShow(liveTodaysShows(n).shows, n.minutes);
 }
 
 // Original planned clock times are needed when sending /delay to the website's

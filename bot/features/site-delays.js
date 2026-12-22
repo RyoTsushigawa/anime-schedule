@@ -6,6 +6,8 @@
 // A delay: { id, day: "YYYY-MM-DD", show, at: "20:00", title, minutes, reason }. From `at` on,
 // every show of that day comes `minutes` later; several delays add up. Older delays without `at`
 // are skipped.
+import { planMinutes } from '../data.js';
+
 const FILE = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/moves.json?ref=main';
 // every ten minutes; hourly when the site nudges the bot on every change (site-signal.js, SIGNAL_CHANNEL)
 let EVERY_MS = 10 * 60 * 1000;
@@ -122,10 +124,10 @@ export async function loadDelays(force = false) {
 
 const clock = text => {
 	const m = /^(\d{1,2}):(\d{2})$/.exec(String(text ?? ''));
-	return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null;
+	return m && +m[1] < 24 && +m[2] < 60 ? planMinutes(+m[1], +m[2]) : null;
 };
 
-// The day's delays with `start` in minutes after midnight, for the status.
+// The day's delays with `start` in minutes after the evening's midnight (planMinutes), for the status.
 export function delaysOn(key) {
 	return delays.filter(d => d.day === key && clock(d.at) !== null).map(d => ({ ...d, start: clock(d.at) }));
 }

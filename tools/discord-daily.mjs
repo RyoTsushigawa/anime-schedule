@@ -185,7 +185,9 @@ try {
     const shows = day.groups.map(g => ({
       time: fmt(g[0].watchAt - (g[0].delay || 0) * 60000),
       planned: fmt(g[0].plannedAt ?? g[0].watchAt),
-      name: [...new Set(g.map(r => nickOf(r)))].join(' / ')
+      name: [...new Set(g.map(r => nickOf(r)))].join(' / '),
+      // 30-minute slots, for the bot's status at the end of the evening; one is left out
+      ...(Math.max(...g.map(rowSlots)) > 1 && { slots: Math.max(...g.map(rowSlots)) })
     }));
     return { message: discordMessage(day), empty: !day.groups.length, shows };
   });
