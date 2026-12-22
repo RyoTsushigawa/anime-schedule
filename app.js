@@ -2927,7 +2927,7 @@ function render(
       const others = [...(othersDays.get(DAY_TAGS[(date.getDay() + 6) % 7]) || [])],
         forOthers = hidden || others.length;
       const fullDate = `${dayName(date)}, ${germanDate(date)}`;
-      const heading = `<b>${esc(nearDayName(date) || dayName(date))}</b><span class="day-date"><span class="sep">, </span>${esc(germanDate(date))}</span>`;
+      const heading = `<b>${esc(nearDayName(date) || dayName(date))}</b><span class="day-date"> (${esc(germanDate(date))})</span>`;
       const keepTimes = !pauseShiftEnabled(isoDay(date));
       const pauseShiftButton = editingAll()
         ? `<button type="button" class="pill pause-shift" data-pause-shift="${isoDay(date)}" aria-pressed="${keepTimes}" title="${keepTimes ? 'Aktiv: Pausen und Skips lassen ihre Slots frei; beim Ziehen bleiben andere Zeiten erhalten' : 'Inaktiv: Pausen und Skips rücken spätere Serien vor; beim Ziehen dürfen Slots weiterrücken'}">Zeiten beibehalten</button>`
@@ -3285,7 +3285,11 @@ function render(
         : '';
       return `<section class="day${choices.time === 'release' ? '' : ' watch-timeline'}${isToday ? ' is-today' : ''}${range === 'day' && isoDay(date) === pickedDay ? ' picked-day' : ''}${busy || personalRows.length ? '' : ' empty'}" data-date="${isoDay(date)}" data-move-day="${['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'][date.getDay()]}"><h2${isToday ? ' aria-current="date"' : ''}${nearDayName(date) ? ` title="${esc(fullDate)}"` : ''}><span>${heading}</span>${busy ? '' : `<span class="day-none">${personalRows.length ? '<span class="sep">· </span>ohne Gruppentermin' : forOthers ? `<span class="sep">· </span>${mode === 'solo' ? 'nichts für dich' : 'nichts für die Auswahl'} <button type="button" class="pill day-reveal" data-reveal-group="${esc(others.join(','))}" title="${hidden ? 'Hier liegt eine Serie, die du gedroppt hast. ' : ''}${others.length ? esc(others.join(', ')) + ' schauen an diesem Tag etwas. ' : ''}In der Gruppen-Ansicht zeigen">${mode === 'solo' ? 'Gruppe ansehen' : '+ ' + esc(others.length > 2 ? others.length + ' Personen' : others.join(', '))}</button>` : '<span class="sep">· </span>nichts geplant'}</span>`}${
         awayText(isoDay(date)).length
-          ? `<button type="button" class="away-note" data-day-absent title="${esc('Abwesend: ' + awayText(isoDay(date)).join(', '))} · Abwesenheiten bearbeiten"><span class="sep">· </span>Abwesend: <span class="away-full">${esc(awayText(isoDay(date)).join(', '))}</span><span class="away-names">${esc(
+          ? `<button type="button" class="away-note" data-day-absent title="${esc('Abwesend: ' + awayText(isoDay(date)).join(', '))} · Abwesenheiten bearbeiten"><span class="sep">· </span>Abwesend: <span class="away-full">${awayText(
+              isoDay(date)
+            )
+              .map(t => `<span class="away-one">${esc(t)}</span>`)
+              .join('<span class="sep">, </span>')}</span><span class="away-names">${esc(
               awayText(isoDay(date))
                 .map(t => t.replace(/\s*\(.*\)$/, ''))
                 .join(', ')

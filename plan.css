@@ -2061,14 +2061,14 @@ body.watch-aware-dimming .row.aired:not(.pause):has(.watch:not(.done, .ghost, .q
 /* A pause is asleep. */
 #list .row.pause::after { content: 'z z z'; margin-inline: auto 8px; font-style: italic; letter-spacing: .1em; color: var(--muted); font-size: var(--fs-md); }
 
-/* From 900 px the day's card stands left of its shows and stays in sight (Ryo, 22 Dec: more room for absences) */
+/* From 900 px the day stands left of its shows, on the page itself without a box, and stays in sight (Ryo, 22 Dec) */
 @media (min-width: 900px) {
   #list > .watch-timeline[data-date]:not(.empty) { display: flow-root; padding-inline-start: 196px; }
   body:not(.text-only) #list > .watch-timeline[data-date]:has(> .timeline-entry:not(.hidden-by-search)) { background-origin: content-box; }
-  #list > .watch-timeline[data-date]:not(.empty) > h2 { float: left; box-sizing: border-box; width: 180px; margin: 0 0 0 -196px; padding: 12px; top: calc(var(--head, 0px) + var(--sp-2)); flex-wrap: wrap; gap: 6px; }
+  #list > .watch-timeline[data-date]:not(.empty) > h2 { float: left; box-sizing: border-box; width: 180px; margin: 0 0 0 -196px; padding: 6px 0; border: 0; background: none; top: calc(var(--head, 0px) + var(--sp-2)); flex-wrap: wrap; gap: 8px 6px; }
   #list > .watch-timeline[data-date]:not(.empty) > h2::after { content: none; }
   #list > .watch-timeline[data-date]:not(.empty) > h2 > :is(span:first-child, .away-note, .day-none) { flex: 1 0 100%; margin: 0; text-align: start; white-space: normal; }
-  #list > .watch-timeline[data-date]:not(.empty) > h2 .day-date { display: block; font-size: var(--fs-md); }
+  #list > .watch-timeline[data-date]:not(.empty) > h2 .away-one { display: block; color: var(--text); }
   #list > .watch-timeline[data-date]:not(.empty) > h2 .sep { display: none; }
   #list > .watch-timeline[data-date]:not(.empty) > h2 .day-menu { inset-inline: 0 auto; }
   #list > .watch-timeline > .parallel-slot.timeline-entry { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }

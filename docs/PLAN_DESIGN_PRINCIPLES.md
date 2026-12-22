@@ -94,7 +94,7 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 
 **Look agreed on 22 December 2026 (Ryo)**
 - Shows stay cells: cards with a border, the timeline on the left, the cover's glow, members as coloured pills, streaming buttons in their service's colour, green ticks and the Staffelverlauf along the bottom edge. A flat list with thin lines and names as text was built and felt "clinical" and rigid to Ryo; don't propose it again. Neither the wave at "Jetzt".
-- From 900 px on the day's card (date, absences in full, its buttons) stands left of its shows and stays in sight while they scroll. Ryo likes the room this gives absences.
+- From 900 px on the day ("Heute (22. Dez.)", "Abwesend:" with one person per line, its buttons) stands left of its shows, on the page itself without a box, and stays in sight while they scroll. Ryo likes the room this gives absences.
 - New from Ryo's "Sendeplan" design: Barlow, the calmer colours with lilac, the flat header with underlined tabs, "z z z" at a pause and the tail fin at the end of the week ("Abgetaucht bis Montag."). Whales appear only in the logo and as that fin. Ryo's drawings may be cropped, never redrawn.
 - A new look never drops a function.
 - Every `<select>` gets the site's chevron (`chevron.svg`) from `style.css`, and file fields a pill button. Don't style either per page.
