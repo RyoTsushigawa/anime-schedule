@@ -104,6 +104,7 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 4. **Visual restraint:** Dark/neutral surfaces, low saturation, compact cards, readable hierarchy, subtle borders. **Each member has their own accent**; use theme/accent variables rather than a hardcoded colour. Snow is the only seasonal decoration, **light and December only**.
 5. **Desktop-prioritized responsive design:** Full usability on mobile, but desktop is the first optimization target.
 6. **Reliability is UX:** Correct data, graceful loading/errors, clear tracker-sync feedback. Never claim success before the service confirms it.
+   Catch-up and Other: the streaming buttons stand in one column (Ryo, 22 Dec 2026). Whatever follows them keeps its place in every row (`dropSlot`, `.stepper-space`); anything only some rows have goes into the text line, like „Später“. The cover behind the cards is a setting (Darstellung › Cover im Hintergrund, on by default), the same for Release and Guckplan.
 7. **No UI for UI's sake:** No sidebars, giant controls, repeated shortcuts, dashboards, ornate gradients, luminous borders, extra information panels or streaming-service aesthetics.
 
 The user's 23 Nov 2026 Plan screenshot is the reference: a compact two-row header (logo, search, tool icons, Abwesend, settings; second row Zeitplan/Catch-up/Bewerten, Solo/Gruppe/Edit, date controls), weekday strip, compact day headings with absences, and stacked episode rows (time, small cover, title/episode, stream pill, check button).

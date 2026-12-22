@@ -31,3 +31,16 @@ test('the watch-aware preference restores on reload', async () => {
     assert.equal(p.document.body.classList.contains('watch-aware-dimming'), true);
   } finally { p.close(); }
 });
+
+test('covers behind the cards are on, can be switched off and stay off', async () => {
+  const off = p => p.document.body.classList.contains('no-card-art');
+  let p = await openPage();
+  try {
+    assert.equal(off(p), false);
+    p.document.querySelector('[data-set="cardArt"][data-value="off"]').click();
+    assert.equal(off(p), true);
+    assert.equal(p.window.localStorage.getItem('cardArt'), 'off');
+  } finally { p.close(); }
+  p = await openPage({ storage: { cardArt: 'off' } });
+  try { assert.equal(off(p), true); } finally { p.close(); }
+});

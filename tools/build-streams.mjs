@@ -9,7 +9,7 @@
 // release offsets, which stay as the last run from home left them: next episodes, break news and
 // timetable notes, and seasons.json.
 import { seasonWindow, markLate } from './season-window.mjs';
-import { reconcileRegionalLag, applyConfirmedReleaseLag, isDubOnly } from './release-lag.mjs';
+import { reconcileRegionalLag, applyConfirmedReleaseLag, isDubOnly, keepAiredDates } from './release-lag.mjs';
 import { parseCsv, tabsFromHtml } from './sheet-backup.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -484,7 +484,7 @@ for (const t of titles) {
     if (mark && !long.some(r => mark.finale ? r.finale : r.episode === 1)) long.push(mark);
   }
   // Keep observed releases, not extrapolated weekly dates: delays and batches must stay exact.
-  // New observations replace the old date for that episode if LiveChart reschedules it.
+  // New observations replace the old date for that episode if LiveChart reschedules it (not once it is out: keepAiredDates).
   const old = previous?.status?.[card.anilist];
   const observed = new Map([...(old?.airings || []), ...(old?.next ? [old.next] : []), ...(next ? [next] : [])]
     .filter(a => Number.isInteger(a.episode) && a.at > Date.now() / 1000 - 42 * 86400)
@@ -531,6 +531,7 @@ try {
 
 const lagged = {};
 for (const [id, s] of Object.entries(status)) {
+  keepAiredDates(s, previous?.status?.[id], japaneseAirings[id]);
   const confirmed = applyConfirmedReleaseLag(id, s, {
     local: regionalNext[id], japanNext: aniListNext[id], japaneseAirings: japaneseAirings[id],
     previousRelease: previous?.release?.[id], previousStatus: previous?.status?.[id]
