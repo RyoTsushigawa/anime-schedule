@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {openPage} from './harness.mjs';
+import {openPage, sec, MEDIA} from './harness.mjs';
 const csv = ['Anime Titel,Eng Anime Titel,Wo,Tag,Uhrzeit,MaRyo,Belly',
   'Show Alpha,Alpha EN,C,Mi.,20:00,Allein,Ja',
   'Show Beta,Beta EN,C,Sa.,,Ja,Nein',
@@ -60,5 +60,13 @@ test('Allein rows keep the same columns: a muted dash where the time would be', 
   const row=p.document.querySelector('.alone-row');assert.ok(row);
   const time=row.querySelector(':scope > .time');assert.ok(time,'time column');assert.equal(time.textContent.trim(),'–');
   assert.equal(row.firstElementChild,time,'time comes first, like every other row');
+ }finally{p.close();}
+});
+test('a finale is marked on its row, also under Allein, and not listed again in the overview',async()=>{
+ const p=await openPage({sheets:{csv:{111:csv,222:csv}},storage:{mode:'solo',soloPerson:'MaRyo',range:'week'},airings:[{airingAt:sec(2026,9,28,14),episode:12,media:{...MEDIA[1],episodes:12}}]});
+ try{
+  await p.settle(600);
+  assert.match(p.document.querySelector('.alone-row').textContent,/Folge 12Finale/);
+  assert.doesNotMatch(p.$('airingWarnings')?.textContent||'',/Finale/);
  }finally{p.close();}
 });
