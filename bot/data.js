@@ -6,6 +6,11 @@ import { readFileSync, writeFileSync, existsSync, renameSync, readdirSync, mkdir
 export const SITE = 'https://ryotsushigawa.github.io/anime-schedule/';
 export const fetchSite = (file, ms = 8000, options = {}) => fetch(SITE + file, { signal: AbortSignal.timeout(ms), ...options });
 
+// Minutes after the evening's midnight. As on the site (NIGHT_UNTIL in common.js), a time before 06:00 is the night
+// after: Sunday's 00:30 is 1470, behind Sunday's 23:30.
+export const NIGHT_UNTIL = 6 * 60;
+export const planMinutes = (hour, minute) => (hour * 60 + minute < NIGHT_UNTIL ? 1440 : 0) + hour * 60 + minute;
+
 export function jsonStore(name, fallback) {
 	const file = new URL(`./${name}.json`, import.meta.url);
 	const data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : structuredClone(fallback);

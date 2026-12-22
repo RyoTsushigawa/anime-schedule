@@ -4,6 +4,7 @@
 // The answer is only for the one who clicked, with "↩ Rückgängig" and a quick today/tomorrow switch.
 // When the writer's Discord name doesn't match a name of the group, the group's names come as buttons.
 import { ApplicationCommandType, ButtonStyle, ComponentType, MessageFlags, PermissionFlagsBits } from 'discord.js';
+import { planMinutes } from '../data.js';
 import { knownPeople, markAway, markBack, personFor, rememberPerson, savedPerson, whoIs } from './absent.js';
 import { parseDay, todayKey, todaysShows } from './status.js';
 
@@ -177,8 +178,10 @@ async function dailyAway(interaction, day) {
 
 // "Später da" / "Früher weg" under the daily post: today's show times to pick from. The first show is left out
 // (from it on is the whole evening, that's "Heute raus"). → [{ label, tok }] with the time token for enter().
+// in the evening's order: 00:30 comes after 23:30
+const inEvening = time => planMinutes(...time.split(':').map(Number));
 export function timeChoices(shows, kind) {
-	const times = [...new Set(shows.map(s => s.time))].sort().slice(1, 26);
+	const times = [...new Set(shows.map(s => s.time))].sort((a, b) => inEvening(a) - inEvening(b)).slice(1, 26);
 	return times.map(t => ({
 		label: kind === 'later' ? `ab ${t} da` : `ab ${t} weg`,
 		tok: encodeTime(kind === 'early' ? t : null, kind === 'later' ? t : null, false)

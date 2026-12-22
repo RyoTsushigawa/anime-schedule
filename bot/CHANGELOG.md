@@ -225,6 +225,11 @@ The name buttons now list every visible column of the current Guckplan (from the
 When the bot can't tell a person from their Discord name, it shows the group's names as buttons ("Wer bist du?" / "Wer ist …?" / "Wessen Schichtplan ist das?"). The name picked there is now remembered for that Discord account (`people-ids.json` next to the bot), so "Heute raus", "Abwesend eintragen", "Als Schichtplan merken" and `/abwesend` without `person` know it from then on. To set or correct it for anyone straight away: right-click the member › **Apps › Name zuordnen** and pick their name (for people with Manage Server). The bot keeps the Discord user ID, so renaming on Discord changes nothing. The IDs stay on the bot's host, not in this (public) repository.
 
 
+## v8.18: the status keeps going after midnight
+
+- A time before 06:00 belongs to the evening before, as on the site: Sunday's 00:30 comes after Sunday's 23:30, also for delays and "Heute raus". After midnight the status goes on with that evening's plan until its last show is over, then it names the new day's.
+- The evening's last show stays for as long as it runs: "(x2)", several episodes and long episodes take more than 30 minutes (`slots` in `daily-post.json`; nothing changes in the Daily Post itself).
+
 ## v8.17: /verschieben, /planänderungen, weekly absences, grouped /hilfe
 
 - `/verschieben` (Manage Messages): one show to another day and time, this week or for good. A preview first (where it is now, what it replaces, who already has that time), saved only with **Speichern**, through the schedule's helper (v28, `botMove`), on top of the current moves.json.

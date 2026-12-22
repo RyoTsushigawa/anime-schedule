@@ -2,6 +2,8 @@
 // tools/discord-daily.mjs). Includes moved-in shows, skips, recaps and absence-caused pauses, so
 // the bot's live status and /heute match the site without manually updating /montag … /sonntag.
 // Before 09:00 (or if daily-post.json is unavailable), callers fall back to the weekday commands.
+import { planMinutes } from '../data.js';
+
 const FILE = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/daily-post.json?ref=main';
 let EVERY_MS = 10 * 60 * 1000;
 export const checkDailyEvery = ms => {
@@ -66,7 +68,7 @@ export async function loadDailyPost(force = false) {
 
 const clockMinutes = text => {
 	const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(text ?? '').trim());
-	return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null;
+	return m && +m[1] < 24 && +m[2] < 60 ? planMinutes(+m[1], +m[2]) : null;
 };
 const formatClock = minutes => `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
@@ -79,6 +81,9 @@ const cleanTitle = text =>
 		.replace(/\s+/g, ' ')
 		.replace(/^[\s/]+|[\s/,.:;-]+$/g, '')
 		.trim();
+
+// How many 30-minute slots a line takes: "(x2)" is two, no note is one.
+export const slotsIn = text => Math.max(1, ...[...String(text ?? '').matchAll(/\(x(\d{1,2})\)/g)].map(m => +m[1]));
 
 // Extracts structured sections from daily-post.json's text.
 export function parseDailyPost(post) {
@@ -120,7 +125,8 @@ export function parseDailyPost(post) {
 			const name = cleanTitle(m[3]);
 			if (!name) continue;
 			const time = `${m[1].padStart(2, '0')}:${m[2]}`;
-			shows.push({ minutes: +m[1] * 60 + +m[2], plannedMinutes: +m[1] * 60 + +m[2], time, planned: time, name });
+			const minutes = planMinutes(+m[1], +m[2]);
+			shows.push({ minutes, plannedMinutes: minutes, time, planned: time, name, slots: slotsIn(m[3]) });
 		}
 	}
 
@@ -150,7 +156,8 @@ export function dailyShowsWithDelays(post, dayKey, delays = []) {
 				plannedMinutes: plannedMin,
 				time: formatClock(minutes),
 				planned: formatClock(plannedMin),
-				name
+				name,
+				slots: Number.isInteger(s.slots) && s.slots > 0 ? s.slots : 1
 			});
 		}
 		return out.sort((a, b) => a.minutes - b.minutes);
