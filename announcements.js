@@ -32,6 +32,17 @@
       /[&<>"']/g,
       c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
     );
+  // Escaping an attribute is not enough: reject executable URL schemes, including cached announcements.
+  function announcementLink(value, label, className = '') {
+    if (typeof value !== 'string' || !value.trim()) return '';
+    try {
+      const url = new URL(value, location.href);
+      if (url.protocol !== 'https:' || url.username || url.password) return '';
+      return `<a${className ? ' class="' + esc(className) + '"' : ''} href="${esc(url.href)}">${esc(label)}</a>`;
+    } catch {
+      return '';
+    }
+  }
   const seen = () => {
     try {
       return new Set(JSON.parse(get('ann.seen') || '[]'));
@@ -39,7 +50,6 @@
       return new Set();
     }
   };
-  const editor = () => !!(get('movesKey') || get('editorCode'));
   function ownerLogin() {
     for (const [key, provider] of [
       ['anilistAccounts', 'anilist'],
@@ -94,7 +104,7 @@
     editing = null,
     message = '';
 
-  const visible = () => [...personal, ...N.curated(prefs, announcements, editor() || !!owner)];
+  const visible = () => [...personal, ...N.curated(prefs, announcements, !!owner)];
   const day = d =>
     d ? new Date(d + 'T12:00:00Z').toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) : '';
   function mark() {
@@ -344,7 +354,7 @@
     } catch {}
     const today = N.berlinDay(Date.now()),
       week = N.berlinDay(Date.now() - 6 * 86400000);
-    const a = N.curated(prefs, announcements, editor() || !!owner).find(
+    const a = N.curated(prefs, announcements, !!owner).find(
       x =>
         !gone.has(x.id) &&
         (!x.from || x.from <= today) &&
@@ -356,7 +366,7 @@
     const bar = document.createElement('div');
     bar.className = 'ann-bar';
     bar.setAttribute('role', 'status');
-    bar.innerHTML = `<div><small class="ann-kind">${a.from === today ? 'Ab heute' : a.kind === 'feature' ? 'Neues Feature' : 'Neu'}</small><span class="ann-bar-text"><b>${esc(a.title)}</b>${a.text ? `<span>${esc(a.text)}</span>` : ''}</span>${a.link ? `<a class="pill" href="${esc(a.link)}">Ansehen</a>` : ''}<button type="button" class="icon" aria-label="Ausblenden">✕</button></div>`;
+    bar.innerHTML = `<div><small class="ann-kind">${a.from === today ? 'Ab heute' : a.kind === 'feature' ? 'Neues Feature' : 'Neu'}</small><span class="ann-bar-text"><b>${esc(a.title)}</b>${a.text ? `<span>${esc(a.text)}</span>` : ''}</span>${announcementLink(a.link, 'Ansehen', 'pill')}<button type="button" class="icon" aria-label="Ausblenden">✕</button></div>`;
     const close = () => {
       put(BAR, JSON.stringify([...gone, a.id].slice(-100)));
       bar.remove();
@@ -402,7 +412,7 @@
         .map(
           a => `<article class="ann-item${old.has(a.id) ? '' : ' new'}">
         ${label(a) ? `<small class="ann-kind">${label(a)}</small>` : ''}<b>${esc(a.title)}</b>${a.text ? `<p>${esc(a.text)}</p>` : ''}
-        <div class="ann-meta">${a.audience === 'editors' ? '<span class="ann-tag">nur Guckplan-Bearbeiter</span>' : ''}${a.from || a.until ? `<span>${[a.from && 'ab ' + day(a.from), a.until && 'bis ' + day(a.until)].filter(Boolean).join(' · ')}</span>` : ''}${a.link ? `<a href="${esc(a.link)}">Öffnen →</a>` : ''}
+        <div class="ann-meta">${a.audience === 'editors' ? '<span class="ann-tag">nur Guckplan-Bearbeiter</span>' : ''}${a.from || a.until ? `<span>${[a.from && 'ab ' + day(a.from), a.until && 'bis ' + day(a.until)].filter(Boolean).join(' · ')}</span>` : ''}${announcementLink(a.link, 'Öffnen →')}
         ${owner && !a.cat ? `<span class="ann-own"><button type="button" data-edit="${esc(a.id)}" aria-label="Bearbeiten">✎</button><button type="button" data-del="${esc(a.id)}" aria-label="Löschen">✕</button></span>` : ''}</div></article>`
         )
         .join('') ||

@@ -1,4 +1,4 @@
-import {solverOwner,solveWordle} from './wordle-solver.mjs';
+import {solveWordle} from './wordle-solver.mjs';
 import {gameTaler} from '../../game-rewards.mjs';
 import {itemOf,cleanTitle,wearing} from '../../shop-core.mjs';
 import {cleanTypes} from '../../profil-core.mjs';
@@ -504,7 +504,7 @@ async function voteEarn(body,env){
 // "Wer ist wer" (wrapped-profiles.json on the site) proves it with their provider login; the helper
 // verifies the MAL session with /me or checks the AniList account). A person without one uses a PIN, set the
 // first time; only a salted SHA-256 is kept ("pin:<person>"), and 5 wrong tries lock it for 15 minutes. The owner
-// can reset a PIN with the site's GitHub key (X-Owner-Key, checked against GitHub). MaRyo's two accounts are
+// (signed in with an account) can reset a PIN. MaRyo's two accounts are
 // two people.
 const ACCOUNT_PERSON={ryotsushigawa:'Ryo',milkyway95:'Marvin'};
 const SHARED_COLUMN={MaRyo:['Marvin','Ryo']};
@@ -775,7 +775,7 @@ async function verifiedPerson(request,env,claimed){
  if(saved.fails||saved.lockedUntil)await store.put(key,JSON.stringify({salt:saved.salt,hash:saved.hash,at:saved.at}));
  return person;
 }
-// the owner (the site's GitHub key, checked with GitHub) resets a forgotten PIN
+// the PC's daily report (tools/weekly-run.mjs) comes with the site's GitHub key, checked with GitHub
 async function ownerKey(request){
  const key=str(request.headers.get('X-Owner-Key'));
  if(!key)fail(401,'Nur mit dem GitHub-Schlüssel der Seite.');
@@ -785,8 +785,15 @@ async function ownerKey(request){
  const ends=Date.parse(String(res.headers.get('github-authentication-token-expiration')||'').replace(' UTC','Z').replace(' ','T'));
  return Number.isFinite(ends)?new Date(ends).toISOString():'';
 }
+// the owner signed in with an account (Discord, AniList or MyAnimeList; never a PIN): the private Wordle solver, PIN resets
+async function ownerLogin(request,env){
+ const who=await loginPerson(request,env);
+ if(!who)fail(401,'Nur für '+BOARD_OWNER+': bitte mit Discord, AniList oder MyAnimeList anmelden.');
+ if(who!==BOARD_OWNER)fail(403,'Das darf nur '+BOARD_OWNER+'.');
+ return who;
+}
 async function pinReset(request,body,env){
- await ownerKey(request);
+ await ownerLogin(request,env);
  const person=str(body.person);
  if(!AWARD_NAME.test(person))fail(400,'Ungültiger Name.');
  await awardsStore(env).delete?.('pin:'+person);
@@ -2467,7 +2474,7 @@ const handler = {
   const path=new URL(request.url).pathname.replace(/\/$/,'');
   try{
    if((path==='/wordle-solver/access'&&request.method==='GET')||(path==='/wordle-solver/solve'&&request.method==='POST')){
-    await solverOwner(request);
+    await ownerLogin(request,env);
     if(request.method==='GET')return json({ok:true},200,cors);
     const raw=await request.text();if(raw.length>8192)fail(413,'Anfrage zu groß.');
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Eingabe.');}
@@ -2667,6 +2674,8 @@ const handler = {
     const body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     if(path==='/identity/pin-reset')return json(await pinReset(request,body,env),200,cors);
+    // login:true (the delays helper's Plan-Bearbeitung): who this account is, without a claim and never by PIN
+    if(body.login===true){const who=await loginPerson(request,env);if(!who)fail(401,'Bitte mit Discord, AniList oder MyAnimeList anmelden.');return json({ok:true,person:who},200,cors);}
     return json({ok:true,person:await verifiedPerson(request,env,body.person)},200,cors);
    }
    if(path==='/advent/answers'&&(request.method==='GET'||request.method==='POST')){

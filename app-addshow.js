@@ -1,5 +1,5 @@
-// Main page: "Anime hinzufügen" (Mehr › Plan), only with Bearbeitungszugang. The delays helper (v29) checks the
-// editor code or the owner's GitHub key, has the votes helper write the new row into the Guckplan tab of the show's
+// Main page: "Anime hinzufügen" (Mehr › Plan), only with Bearbeitungsrechte. The delays helper (v31) checks the
+// sign-in (the owner or a person in moves.json "editors"), has the votes helper write the new row into the Guckplan tab of the show's
 // start and keeps the show in moves.json "addedShows": an AniList show by its id (planIds asks AniList for it before
 // the next German run knows it), a show AniList doesn't have with a weekly schedule of its own (addedAirings).
 let addShowPick = null,
@@ -232,21 +232,20 @@ $('addShowSave').onclick = async () => {
             time,
             episodes
           }
-    },
-    ...(!movesKey && { editor: editorCode })
+    }
   };
   $('addShowSave').disabled = true;
   say('Wird eingetragen …');
   try {
     const res = await fetch(delaysUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(movesKey && { 'X-Owner-Key': movesKey }) },
+      headers: memberHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(body)
     });
     const file = await res.json().catch(() => ({}));
     if (!res.ok) {
-      if (Number(res.headers.get('X-Helper-Version')) < 29)
-        throw new Error('der Speicher-Dienst kann das noch nicht (Version 29 nötig)');
+      if (Number(res.headers.get('X-Helper-Version')) < 31)
+        throw new Error('der Speicher-Dienst kann das noch nicht (Version 31 nötig)');
       throw new Error(file.error || `Speicher-Dienst antwortet ${res.status}`);
     }
     keepOwnSave(file);

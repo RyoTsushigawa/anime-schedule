@@ -570,6 +570,44 @@ const config = () =>
     .then(r => (r.ok ? r.json() : {}))
     .catch(() => ({}))
     .then(c => ({ ...c, previewVotesUrl: c.previewVotesUrl || VOTES_URL })));
+// Bearbeitungsrechte (v30): the Plan's owner. Changes to the site's files and GitHub runs go through the delays helper,
+// which holds the GitHub key and checks the account sign-in (Discord, AniList or MyAnimeList) on every call: no key in
+// a browser. githubCall(url, init) takes the GitHub address and fetch options as before and answers like GitHub.
+const PLAN_OWNER = 'Ryo';
+const GITHUB_REPO_API = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/';
+// a hint for showing the owner's tools (the helper decides)
+const ownerHere = () => {
+  try {
+    return Identity.myPeople().includes(PLAN_OWNER);
+  } catch {
+    return false;
+  }
+};
+async function githubCall(url, init = {}) {
+  const { delaysUrl } = await config();
+  if (!delaysUrl) throw new Error('der Speicher-Dienst ist nicht eingerichtet');
+  const accept = new Headers(init.headers || {}).get('Accept') || '';
+  return fetch(delaysUrl, {
+    method: 'POST',
+    headers: memberHeaders({ 'Content-Type': 'application/json' }),
+    cache: 'no-store',
+    body: JSON.stringify({
+      gh: {
+        method: init.method || 'GET',
+        path: String(url).replace(GITHUB_REPO_API, ''),
+        ...(init.body && { body: JSON.parse(init.body) }),
+        ...(accept.includes('raw') && { raw: true })
+      }
+    })
+  });
+}
+// a refusal from the helper in the page's words
+const githubRefused = (status, fallback) =>
+  status === 401
+    ? 'bitte mit Discord, AniList oder MyAnimeList anmelden'
+    : status === 403
+      ? 'das darf nur ' + PLAN_OWNER
+      : fallback || 'GitHub antwortet ' + status;
 async function hiddenRows(tab) {
   const { sheetsKey } = await config();
   if (!sheetsKey) throw new Error('kein Sheets-API-Schlüssel');

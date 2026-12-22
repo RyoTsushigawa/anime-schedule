@@ -136,7 +136,8 @@ coreFlow('enter an absence',async page=>{
  await expect.poll(()=>site.state.delayPosts?.at(-1)?.absent?.find(x=>x.day==='2026-10-29')?.people).toEqual(['Belly']);
 });
 coreFlow('move a show for this week',async page=>{
- const site=await fakeServices(page,{storage:{movesKey:'k'},movesFile:{moves:[]}});
+ // the owner, signed in with Discord: the move goes through the delays helper
+ const site=await fakeServices(page,{storage:{discordLogin:JSON.stringify({token:'discord-ryo',person:'Ryo',expires:4e12})},ownerHelper:true,config:{delaysUrl:'https://schedule-delays.shigeruhagano.workers.dev/'},movesFile:{moves:[]}});
  await page.goto('/index.html');
  await page.locator('#editSchedule').click();
  await page.locator('#list button.move[data-move-name="Alpha EN"]').click();

@@ -2,7 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 // The owner's Advent review: verdicts go into advent-review.json in the repository, merged into the newest file
 let file = null, sha = 0, puts = [];
-globalThis.localStorage = { getItem: k => k === 'movesKey' ? 'k' : null };
+// common.js's githubCall and ownerHere: Ryo is signed in, the call goes to GitHub as before
+globalThis.Identity = { ready: Promise.resolve(), myPeople: () => ['Ryo'] };
+globalThis.ownerHere = () => Identity.myPeople().includes('Ryo');
+globalThis.githubRefused = status => 'GitHub antwortet ' + status;
+globalThis.githubCall = (url, init) => globalThis.fetch(url, init);
 globalThis.fetch = async (url, init = {}) => {
   if (init.method === 'PUT') {
     const body = JSON.parse(init.body);

@@ -275,12 +275,18 @@ function externalUrl(input){
 // Vote suggestions (#84): a sequel whose direct AniList prequel this person completed → "Ja", dropped → "Nein",
 // never started (not on the list, or only planned) → "Nein"; still watching or paused → no suggestion.
 // Only a suggestion: it's saved when clicked, and a vote already in the Sheet always wins.
-const SEQUEL_GRAPH_QUERY = `query ($ids:[Int]) { Page(page:1,perPage:50) { media(idMal_in:$ids,type:ANIME) { idMal relations { edges { relationType node { id } } } } } }`;
+const PREQUEL_NODE='relations { edges { relationType node { id format title { romaji english } startDate { year } } } }';
+const SEQUEL_GRAPH_QUERY = `query ($ids:[Int]) { Page(page:1,perPage:50) { media(idMal_in:$ids,type:ANIME) { idMal ${PREQUEL_NODE} } } }`;
+const PREQUEL_QUERY = `query ($ids:[Int]) { Page(page:1,perPage:50) { media(id_in:$ids,type:ANIME) { id ${PREQUEL_NODE} } } }`;
 const SEQUEL_LIST_QUERY = `query ($user:String) { MediaListCollection(userName:$user,type:ANIME) { lists { entries { status media { id } } } } }`;
 // Only explicit AniList PREQUEL relations. These are non-persisted suggestions;
 // saved votes from Google Sheets always take priority.
 const sequelGraphs=new Map();
-let sequelProfiles=null,sequelSuggestions=new Map(),sequelRequest=0;
+let sequelProfiles=null,sequelSuggestions=new Map(),sequelRequest=0,seenStatuses=new Map();
+// E3: every AniList prequel met so far (title, format, year) and, once looked up, its own prequels
+const prequelInfo=new Map(),prequelsOf=new Map();
+const prequelEdges=media=>(media.relations?.edges||[]).filter(e=>e.relationType==='PREQUEL'&&Number.isSafeInteger(e.node?.id))
+ .map(e=>{const n=e.node;if(!prequelInfo.has(n.id))prequelInfo.set(n.id,{title:clean(n.title?.english||n.title?.romaji),format:n.format,year:n.startDate?.year||0});return n.id;});
 function sequelSuggestion(prequels,statuses){
  const why={COMPLETED:['Ja','abgeschlossen'],DROPPED:['Nein','abgebrochen'],NEVER:['Nein','nie angefangen']};
  if(!prequels?.length)return null;
@@ -295,13 +301,57 @@ async function sequelGraph(tab,items){
   const graph=new Map();
   for(let i=0;i<ids.length;i+=40){
    const data=await anilist(SEQUEL_GRAPH_QUERY,{ids:ids.slice(i,i+40)});
-   for(const media of data.Page?.media||[])graph.set(media.idMal,
-    (media.relations?.edges||[]).filter(e=>e.relationType==='PREQUEL'&&Number.isSafeInteger(e.node?.id)).map(e=>e.node.id));
+   for(const media of data.Page?.media||[])graph.set(media.idMal,prequelEdges(media));
   }
   return graph;
  })().catch(error=>{sequelGraphs.delete(tab.gid);throw error;}));
  return sequelGraphs.get(tab.gid);
 }
+// E3: the whole prequel chain of each sequel ("Vorher: Staffel 1, Film, Staffel 2"), looked up round by round
+let prequelChains=new Map(),chainRequest=0;
+async function loadPrequelChains(){
+ const tab=current,request=++chainRequest;
+ if(!tab)return;
+ try{
+  const graph=await sequelGraph(tab,shows);
+  for(let round=0;round<6;round++){
+   const todo=[...prequelInfo.keys()].filter(id=>!prequelsOf.has(id));
+   if(!todo.length)break;
+   for(let i=0;i<todo.length;i+=50){
+    const data=await anilist(PREQUEL_QUERY,{ids:todo.slice(i,i+50)});
+    for(const media of data.Page?.media||[])prequelsOf.set(media.id,prequelEdges(media));
+    for(const id of todo.slice(i,i+50))if(!prequelsOf.has(id))prequelsOf.set(id,[]);
+   }
+  }
+  if(request!==chainRequest||current?.gid!==tab.gid)return;
+  const chains=new Map();
+  for(const show of shows){
+   const ids=catalogIds(tab,show);
+   if(ids.length!==1)continue;
+   const chain=prequelChain(graph.get(Number(ids[0])));
+   if(chain.length)chains.set(show.key,chain);
+  }
+  prequelChains=chains;
+  if(chains.size)render();
+ }catch(error){console.warn('Vorherige Staffeln nicht verfügbar:',error);}
+}
+// every ancestor once, oldest first; specials and music videos are walked through but not listed as needed
+function prequelChain(direct){
+ const seen=new Set(),todo=[...(direct||[])];
+ while(todo.length){const id=todo.shift();if(seen.has(id))continue;seen.add(id);todo.push(...(prequelsOf.get(id)||[]));}
+ return [...seen].filter(id=>!['SPECIAL','MUSIC'].includes(prequelInfo.get(id)?.format)&&prequelInfo.get(id)?.title)
+  .sort((a,b)=>(prequelInfo.get(a).year||9999)-(prequelInfo.get(b).year||9999)||a-b);
+}
+function prequelLine(s){
+ const chain=prequelChains.get(s.key);
+ if(!chain)return '';
+ const shown=chain.slice(-5),more=chain.length-shown.length;
+ const seenMark=id=>['COMPLETED','REPEATING'].includes(seenStatuses.get(id));
+ const items=shown.map(id=>{const x=prequelInfo.get(id),label=x.title+(x.format==='MOVIE'?' (Film)':x.format==='OVA'?' (OVA)':'');
+  return '<a href="https://anilist.co/anime/'+id+'" target="_blank" rel="noopener"'+(seenMark(id)?' class="seen" title="Auf deiner AniList abgeschlossen"':'')+'>'+safeText(label)+(seenMark(id)?' ✓':'')+'</a>';});
+ return '<p class="preview-before">Vorher: '+(more?more+' frühere · ':'')+items.join(' · ')+'</p>';
+}
+const isSequel=s=>detailsFor(s)?.sequelStatus==='sequel'||prequelChains.has(s.key);
 async function sequelStatuses(person){
  if(!sequelProfiles)sequelProfiles=(async()=>{
   if(typeof Identity!=='undefined'&&Identity.profiles){
@@ -334,7 +384,7 @@ async function sequelStatuses(person){
 }
 async function loadSequelSuggestions(){
  const tab=current,person=member?currentVoter():'',request=++sequelRequest;
- sequelSuggestions=new Map();
+ sequelSuggestions=new Map();seenStatuses=new Map();
  // Immediately remove any old AniList-derived voting hints while rechecking
  // profile visibility; never keep showing suggestions from a revoked list.
  if(tab)render();
@@ -349,7 +399,7 @@ async function loadSequelSuggestions(){
    const choice=sequelSuggestion(graph.get(Number(ids[0])),statuses);
    if(choice)hints.set(show.key,choice);
   }
-  sequelSuggestions=hints;
+  sequelSuggestions=hints;seenStatuses=statuses;
   render();
  }catch(error){console.warn('Sequel-Vorschläge nicht verfügbar:',error);}
 }
@@ -695,7 +745,7 @@ function render(){
  const data=seasonIndex.seasons?.[seasonKey(current)]||{}, trailers=shows.filter(x=>trailerFor(x)).length;
  pv('previewTitle').textContent=current?.name||'';
  // sequels get no trailer on purpose; the rest without one is what is really missing
- const sequels=shows.filter(s=>!trailerFor(s)&&(detailsFor(s)?.sequelStatus==='sequel')).length;
+ const sequels=shows.filter(s=>!trailerFor(s)&&isSequel(s)).length;
  // one line: counts, carry-overs, and a "?" with how the trailers are picked
  const missing=shows.length-trailers-sequels;
  pv('previewIntro').innerHTML='<span>'+[shows.length+' Serien',trailers+' Trailer',sequels+' Sequels',...(missing?['<span title="Neue Serien, für die noch kein passender Trailer gefunden wurde">'+missing+' fehlend</span>']:[]),...(carryoverNotice?[safeText(carryoverNotice)]:[])].join('&nbsp;· ')+'</span>'+ // one piece: a line ends with "·", never starts with it
@@ -713,9 +763,9 @@ function render(){
  const lengths=shows.map(s=>trailerFor(s)?.seconds||0).filter(Boolean),total=lengths.reduce((a,b)=>a+b,0);
  playlist.querySelector('span').innerHTML='<span class="preview-yt">YouTube </span>Playlist'+(total?' · '+Math.max(1,Math.round(total/60))+' Min.':''); // phones: "Playlist · 56 Min."
  playlist.title=total?(lengths.length<trailers?'Länge von '+lengths.length+' der '+trailers+' Trailer: ':'Alle Trailer zusammen: ')+trailerLength(total):'';
- let ghKey='';try{ghKey=localStorage.getItem('movesKey')||'';}catch{}
- pv('previewTrailerRefresh').hidden=playlist.hidden||!ghKey;
- drawWatch(ghKey);
+ const owner=ownerHere();
+ pv('previewTrailerRefresh').hidden=playlist.hidden||!owner;
+ drawWatch(owner);
  const rows=overviewHtml(shows,shownPeople)+servicesHtml(shows),overview=rows&&'<ul class="preview-overview-list">'+rows+'</ul>';pv('previewOverview').hidden=!overview;pv('previewOverviewTable').innerHTML=overview;
  drawStarts();
  const inWeek=s=>!startFilter||(startFilter==='none'?!s.start:!!s.start&&weekKey(s.start)===startFilter);
@@ -729,13 +779,13 @@ function render(){
  for(const s of shown){
   // compact card: number, title (romaji below), and why a show has no trailer
   const trailer=pickedTrailer(s),mal=malLink(s),article=document.createElement('article');article.className='preview-item'+(voter&&voteValue(s,voter)==='Default'?' open':'');
-  const sequel=detailsFor(s)?.sequelStatus==='sequel';
+  const sequel=isSequel(s);
   // the trailers are streamed as one playlist; a card only notes when a show has none
   // above the title, so the vote buttons line up on every card
   const start=s.start?'ab '+shortDate(s.start,{weekday:'short',day:'numeric',month:'short'}):'';
   const note=trailer&&!start?'':'<span class="preview-none">'+[trailer?'':(sequel?'Sequel':'Noch kein Trailer'),start].filter(Boolean).join(' · ')+'</span>';
   const cover=covers.get(s.key);
-  article.innerHTML=(cover?'<div class="preview-order has-cover"><img src="'+safeText(cover)+'" alt="" loading="lazy"><span>'+s.order+'</span></div>':'<div class="preview-order">'+s.order+'</div>')+'<div>'+note+'<h2><a class="preview-title-link" href="'+safeText(mal.url)+'" target="_blank" rel="noopener noreferrer" title="'+(mal.label==='MyAnimeList'?'MyAnimeList-Seite öffnen':'Auf MyAnimeList nach diesem Anime suchen')+'">'+safeText(s.english||s.title)+'</a></h2>'+(s.english&&s.english!==s.title?'<p class="preview-eng">'+safeText(s.title)+'</p>':'')+troddlChip(s)+voteSummary(s)+'</div><div class="preview-side">'+(draftButton(s,voter)||autoVote(s,voter))+votingControls(s)+'</div>';
+  article.innerHTML=(cover?'<div class="preview-order has-cover"><img src="'+safeText(cover)+'" alt="" loading="lazy"><span>'+s.order+'</span></div>':'<div class="preview-order">'+s.order+'</div>')+'<div>'+note+'<h2><a class="preview-title-link" href="'+safeText(mal.url)+'" target="_blank" rel="noopener noreferrer" title="'+(mal.label==='MyAnimeList'?'MyAnimeList-Seite öffnen':'Auf MyAnimeList nach diesem Anime suchen')+'">'+safeText(s.english||s.title)+'</a></h2>'+(s.english&&s.english!==s.title?'<p class="preview-eng">'+safeText(s.title)+'</p>':'')+prequelLine(s)+troddlChip(s)+voteSummary(s)+'</div><div class="preview-side">'+(draftButton(s,voter)||autoVote(s,voter))+votingControls(s)+'</div>';
   article.dataset.show=s.key;
   parent.append(article);
  }
@@ -789,6 +839,7 @@ async function selectSeason(gid){
   loadCovers(next,latest).then(()=>{if(current?.gid===gid)render();});
   loadSequelSuggestions();
   loadTroddlHints();
+  loadPrequelChains();
   loadSlotCheck();
   collectVoteTaler();
  }catch(e){
@@ -826,6 +877,7 @@ async function start(){
   await configureVoting();
   loadSequelSuggestions();
   loadTroddlHints();
+  loadPrequelChains();
   sel.addEventListener('change',()=>selectSeason(sel.value));
  }catch(e){retryState(failText(e,'Season-Listen sind gerade nicht verfügbar'),()=>location.reload());}
 }
@@ -849,17 +901,19 @@ addEventListener('storage',e=>{
 setInterval(()=>{if(!document.hidden)refreshSheet(true);},90000);
 start();
 
-// Trailer watch (trailer-watch.json): everyone sees the day and time (or "Uhrzeit tba"); with the site's
-// GitHub key the pill opens a form that writes the file (the Plan, the bell and the daily post read it)
+// Trailer watch (trailer-watch.json): everyone sees the day and time (or "Uhrzeit tba"); for the site's
+// owner (signed in) the pill opens a form that writes the file (the Plan, the bell and the daily post read it)
 let trailerWatch=null;
 fetch('trailer-watch.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(v=>{trailerWatch=v;if(current)render();}).catch(()=>{});
-function drawWatch(ghKey){
+// the owner's tools show once identity.js knows who is signed in (it loads after this script)
+addEventListener('DOMContentLoaded',()=>Identity.ready.then(()=>{if(current&&ownerHere())render();}));
+function drawWatch(owner){
  const button=pv('previewWatch'),tw=trailerWatch,set=NotifyCore.watchValid(tw)&&tw.season===current?.name;
- button.hidden=!set&&!ghKey;
+ button.hidden=!set&&!owner;
  button.querySelector('span').textContent=set?'Trailer watch · '+NotifyCore.watchWhen(tw):'Trailer watch festlegen';
- button.toggleAttribute('data-readonly',!ghKey);
- button.title=ghKey?'Tag und Uhrzeit des Trailer watch festlegen':'Trailer watch '+(current?.name||'');
- if(!ghKey)pv('previewWatchForm').hidden=true;
+ button.toggleAttribute('data-readonly',!owner);
+ button.title=owner?'Tag und Uhrzeit des Trailer watch festlegen':'Trailer watch '+(current?.name||'');
+ if(!owner)pv('previewWatchForm').hidden=true;
 }
 pv('previewWatch').addEventListener('click',()=>{
  if(pv('previewWatch').hasAttribute('data-readonly'))return;
@@ -868,17 +922,15 @@ pv('previewWatch').addEventListener('click',()=>{
  if(!form.hidden){pv('previewWatchDay').value=tw?.season===current?.name?tw.day||'':'';pv('previewWatchTime').value=tw?.season===current?.name?tw.time||'':'';pv('previewWatchDay').focus();}
 });
 async function saveWatch(value){
- let key='';try{key=localStorage.getItem('movesKey')||'';}catch{}
- if(!key)return;
+ if(!ownerHere())return;
  const api='https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/trailer-watch.json';
- const headers={Authorization:'Bearer '+key,Accept:'application/vnd.github+json'};
  const text=JSON.stringify(value||{})+'\n',content=btoa(String.fromCharCode(...new TextEncoder().encode(text)));
  const form=pv('previewWatchForm');form.querySelectorAll('button').forEach(b=>b.disabled=true);
  try{
-  const old=await fetch(api+'?ref=main&_='+Date.now(),{headers,cache:'no-store'});
+  const old=await githubCall(api+'?ref=main&_='+Date.now());
   const sha=old.ok?(await old.json()).sha:undefined;
-  const res=await fetch(api,{method:'PUT',headers,body:JSON.stringify({message:value?'Trailer watch '+value.season+': '+value.day+' '+(value.time||'tba'):'Trailer watch removed',branch:'main',content,...(sha&&{sha})})});
-  if(!res.ok)throw new Error('GitHub '+res.status);
+  const res=await githubCall(api,{method:'PUT',body:JSON.stringify({message:value?'Trailer watch '+value.season+': '+value.day+' '+(value.time||'tba'):'Trailer watch removed',branch:'main',content,...(sha&&{sha})})});
+  if(!res.ok)throw new Error(githubRefused(res.status));
   trailerWatch=value;form.hidden=true;render();
   state(value?'Trailer watch gespeichert. Plan, Glocke und Tagespost haben es in ein paar Minuten.':'Trailer watch entfernt.');
  }catch(error){state(failText(error,'Trailer watch konnte nicht gespeichert werden'));}
@@ -891,19 +943,18 @@ pv('previewWatchForm').addEventListener('submit',event=>{
 });
 pv('previewWatchClear').addEventListener('click',()=>saveWatch(null));
 
-// "Trailer neu suchen" (only with the site's GitHub key): writing .github/trailer-refresh.txt starts the
-// trailer workflow with refresh (the key may change files, not start workflows directly)
+// "Trailer neu suchen" (only for the owner, through the delays helper): writing .github/trailer-refresh.txt starts the
+// trailer workflow with refresh
 pv('previewTrailerRefresh').addEventListener('click',async()=>{
- const button=pv('previewTrailerRefresh');let key='';try{key=localStorage.getItem('movesKey')||'';}catch{}
- if(!key)return;
+ const button=pv('previewTrailerRefresh');
+ if(!ownerHere())return;
  const api='https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/.github/trailer-refresh.txt';
- const headers={Authorization:'Bearer '+key,Accept:'application/vnd.github+json'};
  button.disabled=true;
  try{
-  const old=await fetch(api+'?ref=main&_='+Date.now(),{headers,cache:'no-store'});
+  const old=await githubCall(api+'?ref=main&_='+Date.now());
   const sha=old.ok?(await old.json()).sha:undefined;
-  const res=await fetch(api,{method:'PUT',headers,body:JSON.stringify({message:'Search trailers again',branch:'main',content:btoa(new Date().toISOString()+'\n'),...(sha&&{sha})})});
-  if(!res.ok)throw new Error('GitHub '+res.status);
+  const res=await githubCall(api,{method:'PUT',body:JSON.stringify({message:'Search trailers again',branch:'main',content:btoa(new Date().toISOString()+'\n'),...(sha&&{sha})})});
+  if(!res.ok)throw new Error(githubRefused(res.status));
   state('Trailer werden neu gesucht. Die Playlist ist in ein paar Minuten aktuell.');
  }catch(error){state(failText(error,'Trailer-Suche konnte nicht gestartet werden'));button.disabled=false;}
 });

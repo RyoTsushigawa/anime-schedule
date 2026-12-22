@@ -65,26 +65,28 @@ test('votes helper: only a signed request writes, into a Guckplan tab only', asy
   assert.equal(writes[1].values[0][3], 'Der Schatten über Anlegion');
 });
 
-test('delays helper: needs an editor code or the owner\'s key, then saves the show in moves.json', async t => {
-  const code = 'a-valid-editor-code-for-adding';
-  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)))].map(b => b.toString(16).padStart(2, '0')).join('');
-  const file = { moves: [], editors: [{ name: 'Edi', hash }] };
+test('delays helper: needs a sign-in of the owner or an editor, then saves the show in moves.json', async t => {
+  const file = { moves: [], editors: [{ person: 'Edi', at: '2026-12-20' }] };
   let put = null, passed = null;
   t.mock.method(globalThis, 'fetch', async (url, o = {}) => {
-    if (String(url) === 'https://api.github.com/repos/RyoTsushigawa/anime-schedule') return response({ permissions: { push: o.headers.Authorization === 'Bearer owner-key' } });
     if (o.method === 'PUT') { put = JSON.parse(Buffer.from(JSON.parse(o.body).content, 'base64').toString()); return response({}); }
     return response({ sha: 's', content: Buffer.from(JSON.stringify(file)).toString('base64') });
   });
-  const env = { GITHUB_TOKEN: 'x', DISCORD_LINK_KEY: KEY, VOTES: { fetch: async (u, o) => { passed = JSON.parse(o.body); return response({ ok: true, row: 4 }); } } };
+  // the votes helper: who a token belongs to (/identity/check), and the Guckplan row (/plan/add)
+  const people = { 'tok-edi': 'Edi', 'tok-ryo': 'Ryo', 'tok-other': 'Belly' };
+  const env = { GITHUB_TOKEN: 'x', DISCORD_LINK_KEY: KEY, VOTES: { fetch: async (u, o) => {
+    if (String(u).endsWith('/identity/check')) { const person = people[o.headers['X-AniList-Token']]; return person ? response({ ok: true, person }) : new Response('{"error":"Nicht angemeldet"}', { status: 401 }); }
+    passed = JSON.parse(o.body); return response({ ok: true, row: 4 });
+  } } };
   const added = { title: 'Der Schatten über Anlegion', link: 'https://www.youtube.com/@sparkasse', start: '2027-01-09', time: '18:00', episodes: 6 };
-  const post = (op, headers = {}) => delays.fetch(new Request('https://delays.test/', { method: 'POST',
-    headers: { Origin: 'https://ryotsushigawa.github.io', 'CF-Connecting-IP': String(Math.random()), ...headers }, body: JSON.stringify(op) }), env, { waitUntil() {} });
-  assert.equal((await post({ addShow: { ...body, added }, editor: 'not-a-valid-editor-code-xyz' })).status, 403);
-  assert.equal((await post({ addShow: { ...body, added } }, { 'X-Owner-Key': 'someone-else' })).status, 403);
+  const post = (op, token) => delays.fetch(new Request('https://delays.test/', { method: 'POST',
+    headers: { Origin: 'https://ryotsushigawa.github.io', 'CF-Connecting-IP': String(Math.random()), ...(token && { 'X-AniList-Token': token }) }, body: JSON.stringify(op) }), env, { waitUntil() {} });
+  assert.equal((await post({ addShow: { ...body, added } })).status, 401);
+  assert.equal((await post({ addShow: { ...body, added } }, 'tok-other')).status, 403);
   assert.equal(passed, null);
-  assert.equal((await post({ addShow: { ...body, added }, editor: code })).status, 200);
+  assert.equal((await post({ addShow: { ...body, added } }, 'tok-edi')).status, 200);
   assert.deepEqual(passed, body);
   assert.deepEqual(put.addedShows.map(s => [s.title, s.episodes, s.by]), [['Der Schatten über Anlegion', 6, 'Edi']]);
-  assert.equal((await post({ addShow: { ...body, added: { title: 'X', anilist: 7 } } }, { 'X-Owner-Key': 'owner-key' })).status, 200);
+  assert.equal((await post({ addShow: { ...body, added: { title: 'X', anilist: 7 } } }, 'tok-ryo')).status, 200);
   assert.equal(put.addedShows.at(-1).by, 'Ryo');
 });

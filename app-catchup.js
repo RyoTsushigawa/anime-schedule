@@ -677,13 +677,15 @@ async function loadCatchupContent(refresh = false) {
           Math.max(0, Math.min(progress, m.episodes))
         )
       : '';
+  // J3: the finale is marked here as in the week (episodeTags in app.js)
+  const finaleTag = (m, ep) => (isFinale(m, [ep]) ? '<span class="ep-tag">Finale</span>' : '');
   const soloTag = active => (active ? ' <span class="catchup-tag">Allein nachholen</span>' : '');
   const grouped = ({ m, first, out, nextAt, missing, links, progress, idleWeeks, soloLater, groupDue }) => `
     <div class="row catchup-single" ${artStyle(m)} ${searchKey(...mediaTitles(m))}>
       <div class="time"><span class="time-day">Folge</span> ${first}</div>
       <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
       <div class="info">${title(m)}
-        <div class="ep"><span class="catchup-count">${out - first + 1} offen</span> ${seenText(progress, m)}${nextHint(nextAt, out)}${deadlineHint(groupDue)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}
+        <div class="ep"><span class="catchup-count">${out - first + 1} offen</span> ${seenText(progress, m)}${finaleTag(m, out)}${nextHint(nextAt, out)}${deadlineHint(groupDue)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}
       </div>
       <div class="links">${linkButtons(links, m.id)}</div>
       ${mine ? laterButton({ m, idleWeeks }) + (local || m.id < 0 ? '' : dropButton(m.id)) + (selecting || (out <= first && local) || (!auth && !local) ? check(m, out, missing) : stepper(m, first, out, missing)) : ''}${planIn(m)}
@@ -704,7 +706,7 @@ async function loadCatchupContent(refresh = false) {
     return `<div class="shared catchup-show" ${searchKey(...mediaTitles(m))}>
       <div class="row show-head" ${artStyle(m)}>
         <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
-        <div class="info">${title(m)}<div class="ep"><span class="catchup-count">${eps.length} offen</span> ${seenText(progress, m, `Folgen ${first}–${out}`)}${nextHint(nextAt, out)}${deadlineHint(groupDue)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}</div>
+        <div class="info">${title(m)}<div class="ep"><span class="catchup-count">${eps.length} offen</span> ${seenText(progress, m, `Folgen ${first}–${out}`)}${finaleTag(m, out)}${nextHint(nextAt, out)}${deadlineHint(groupDue)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}</div>
         <div class="links">${linkButtons(links, m.id)}</div>
         ${mine ? laterButton({ m, idleWeeks }) + (local || m.id < 0 ? '' : dropButton(m.id)) : ''}${planIn(m)}
       </div>${eps
@@ -712,7 +714,7 @@ async function loadCatchupContent(refresh = false) {
           ep => `
       <div class="row compact">
         <div class="time">Folge ${ep}</div>
-        <div class="info"></div>
+        <div class="info">${finaleTag(m, ep)}</div>
         ${mine ? check(m, ep, missing) : ''}
       </div>`
         )

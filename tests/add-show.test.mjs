@@ -1,20 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { openPage } from './harness.mjs';
-// "Anime hinzufügen" (app-addshow.js): only with Bearbeitungszugang; a show without AniList gets its own weekly airings
+// "Anime hinzufügen" (app-addshow.js): only with Bearbeitungsrechte; a show without AniList gets its own weekly airings
 
-const CODE = 'mia-code-0123456789abcdefghij';
-const editors = [{ name: 'Mia', hash: createHash('sha256').update(CODE).digest('hex'), at: '2026-10-20T10:00:00Z' }];
+// Belly signed in with AniList (BelmontGabriel in "Wer ist wer"), an editor
+const editors = [{ person: 'Belly', at: '2026-10-20T10:00:00Z' }];
+const belly = { anilistAccounts: JSON.stringify([{ name: 'BelmontGabriel', token: 'belly-token' }]) };
 const own = { title: 'Der Schatten über Anlegion', link: 'https://www.youtube.com/@sparkasse', start: '2026-10-23', time: '18:00', episodes: 6, by: 'Mia' };
 const csv = ['Anime Titel,Eng Anime Titel,Wo,Tag,Uhrzeit,MaRyo,Belly', 'Show Alpha,Alpha EN,C,Mi.,20:00,Ja,Ja',
   'Der Schatten über Anlegion,Der Schatten über Anlegion,Y,Fr.,18:00,Ja,Nein'].join('\n');
 const sheets = { tabs: [['Guckplan Herbst 2026', 111], ['Herbst 2026', 222]], csv: { 111: csv } };
 
-test('the button is there only with Bearbeitungszugang', async () => {
-  let p = await openPage({ config: { delaysUrl: 'https://delays.test' }, movesFile: { moves: [], editors } });
+test('the button is there only with Bearbeitungsrechte', async () => {
+  let p = await openPage({ config: { delaysUrl: 'https://delays.test' }, movesFile: { moves: [], editors: [] }, storage: belly });
   try { assert.equal(p.$('addShowButton').hidden, true); } finally { p.close(); }
-  p = await openPage({ config: { delaysUrl: 'https://delays.test' }, movesFile: { moves: [], editors }, storage: { editorCode: CODE } });
+  p = await openPage({ config: { delaysUrl: 'https://delays.test' }, movesFile: { moves: [], editors }, storage: belly });
   try { assert.equal(p.$('addShowButton').hidden, false); } finally { p.close(); }
 });
 
@@ -30,8 +30,8 @@ test('a show of its own is in the week: episode 2 a week after the first, with i
   } finally { p.close(); }
 });
 
-test('the dialog sends the row and the schedule to the helper, with the editor code', async () => {
-  const p = await openPage({ sheets, config: { delaysUrl: 'https://delays.test' }, movesFile: { moves: [], editors }, storage: { editorCode: CODE },
+test('the dialog sends the row and the schedule to the helper, signed in', async () => {
+  const p = await openPage({ sheets, config: { delaysUrl: 'https://delays.test' }, movesFile: { moves: [], editors }, storage: belly,
     delaysReply: op => ({ updated: new Date().toISOString(), moves: [], editors, addedShows: [op.addShow.added] }) });
   try {
     await p.click(p.$('addShowButton'));
@@ -44,7 +44,7 @@ test('the dialog sends the row and the schedule to the helper, with the editor c
     p.$('addShowEpisodes').value = '6';
     await p.click(p.$('addShowSave'), 300);
     const post = p.state.delayPosts?.at(-1);
-    assert.equal(post?.editor, CODE);
+    assert.equal(post?.editor, undefined, 'no code goes along');
     assert.deepEqual(post.addShow.row, { romaji: 'Neue Webserie', english: '', start: '31.10.2026', wo: 'Y', tag: 'Sa.', time: '19:30' });
     assert.equal(post.addShow.gid, '111');
     assert.deepEqual(post.addShow.added, { title: 'Neue Webserie', link: 'https://www.youtube.com/playlist?list=PL1', start: '2026-10-31', time: '19:30', episodes: 6 });
@@ -80,7 +80,7 @@ test('with an AniList page a show of its own ticks on the list as usual, and its
 });
 
 test('the dialog takes AniList and MAL links for a show entered by hand', async () => {
-  const p = await openPage({ sheets, config: { delaysUrl: 'https://delays.test' }, movesFile: { moves: [], editors }, storage: { editorCode: CODE },
+  const p = await openPage({ sheets, config: { delaysUrl: 'https://delays.test' }, movesFile: { moves: [], editors }, storage: belly,
     delaysReply: op => ({ updated: new Date().toISOString(), moves: [], editors, addedShows: [op.addShow.added] }) });
   try {
     await p.click(p.$('addShowButton'));

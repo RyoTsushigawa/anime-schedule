@@ -184,7 +184,53 @@ export function fakeSite(opts = {}) {
     if (opts.config?.delaysUrl && url === opts.config.delaysUrl) {
       if (opts.delaysDown) { state.delayTries = (state.delayTries || 0) + 1; throw new TypeError('Failed to fetch'); }
       const op = JSON.parse(init.body);
+      // v30: the owner's GitHub calls go through the helper; here they reach the fake GitHub below
+      if (op.gh) {
+        (state.ghCalls ||= []).push(op.gh);
+        if (opts.ghReply) { const r = opts.ghReply(op.gh); if (r) return r.__status ? json({ error: r.error }, r.__status) : json(r); }
+        return fetch('https://api.github.com/repos/RyoTsushigawa/anime-schedule/' + op.gh.path, { method: op.gh.method, ...(op.gh.body && { body: JSON.stringify(op.gh.body) }), headers: op.gh.raw ? { Accept: 'application/vnd.github.raw+json' } : {} });
+      }
       (state.delayPosts ||= []).push(op);
+      // v30: the Plan, the editors and the delay reasons, as the helper saves them into moves.json
+      if (!opts.movesReply && (op.moves || op.editors || op.reasons)) {
+        if (fail.has('helper')) return json({ error: 'Speicher-Dienst antwortet 502' }, 502);
+        const file = state.movesSaved || opts.githubFile || opts.movesFile || { moves: [] };
+        const editors = op.editors ? op.editors.map(person => ({ person, at: new Date(NOW).toISOString() })) : file.editors;
+        state.movesSaved = { ...file, updated: new Date(NOW).toISOString(), ...(op.moves && { moves: op.moves }), ...(op.reasons && { reasons: op.reasons }), ...(editors?.length ? { editors } : {}) };
+        if (!editors?.length) delete state.movesSaved.editors;
+        state.movesMessage = (op.reasons ? 'Verspätungsgründe' : op.editors ? 'Bearbeiter' : 'Move shows') + ' (Ryo)';
+        return json(state.movesSaved);
+      }
+      // the owner's page (harness opts.storage.movesKey): absences and delays land in moves.json like the helper writes them
+      if (opts.ownerHelper && !opts.delaysReply && !(op.moves || op.editors || op.reasons)) {
+        if (fail.has('helper')) return json({ error: 'Speicher-Dienst antwortet 502' }, 502);
+        const file = { moves: [], ...(state.movesSaved || opts.githubFile || opts.movesFile) };
+        const recent = x => x && Date.parse(x.day) > NOW - 2 * 86400000;
+        let next = { ...file, updated: new Date(NOW).toISOString() };
+        if (op.absentShows) {
+          const a = op.absentShows;
+          next.absentShows = (file.absentShows || []).filter(x => recent(x) && !(x.day === a.day && x.person === a.person))
+            .concat(a.shows.map(x => ({ day: a.day, person: a.person, show: x.show, title: x.title }))).sort((x, y) => x.day.localeCompare(y.day));
+          if (!next.absentShows.length) delete next.absentShows;
+          state.movesMessage = 'Abwesend (einzelne Folgen)';
+        } else if (op.absent !== undefined || op.rules !== undefined) {
+          const days = op.days || [];
+          next.absent = (file.absent || []).filter(x => recent(x) && !days.includes(x.day)).concat(op.absent || []).sort((x, y) => x.day.localeCompare(y.day));
+          next.absentRules = op.rules || (file.absentRules || []).filter(r => !r.end || Date.parse(r.end) > NOW - 2 * 86400000);
+          if (!next.absent.length) delete next.absent;
+          if (!next.absentRules.length) delete next.absentRules;
+          state.movesMessage = 'Abwesend';
+        } else {
+          let delays = (file.delays || []).filter(recent);
+          delays = op.add ? delays.filter(d => !(d.day === op.add.day && d.show === op.add.show)).concat(op.add) : delays.filter(d => d.id !== op.remove);
+          next.delays = delays;
+          if (!delays.length) delete next.delays;
+          state.movesMessage = op.add ? 'Verspätung' : 'Verspätung entfernt';
+        }
+        state.movesSaved = next;
+        return json(next);
+      }
+      if (opts.movesReply && (op.moves || op.editors || op.reasons)) { const r = opts.movesReply(op); return r?.__status ? json({ error: r.error }, r.__status) : json(r); }
       // opts.delaysReply(op): a different answer (e.g. the helper's file after saving absences)
       // (an answer with __status: that HTTP status, e.g. an older helper's 400)
       if (opts.delaysReply) { const r = opts.delaysReply(op); return r?.__status ? json({ error: r.error }, r.__status) : json(r); }

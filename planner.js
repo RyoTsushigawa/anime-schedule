@@ -197,11 +197,35 @@ const testVotes = tab => { try { return JSON.parse(localStorage.getItem(testKey(
 const saveTestVotes = (tab, votes) => { try { localStorage.setItem(testKey(tab), JSON.stringify(votes)); } catch {} };
 const showKey = show => show.romaji || show.english;
 const sheetCache = new Map(), mediaCache = new Map();
-async function plannerData(tab) {
+// E4: before the season, votes in the season list ("Winter 2027") that changed since its Guckplan was made (the
+// Guckplan's columns still hold the votes of that day), e.g. during the Trailer Watch. Only standard answers count; a cell that names
+// a parallel show is the planner's own pointer, not a vote.
+const VOTE_WORDS = { ja: 'Ja', vielleicht: 'Vielleicht', nein: 'Nein', '': '', default: '' };
+function voteChanges(guck, list) {
+const word = v => VOTE_WORDS[String(v || '').trim().toLowerCase()];
+const byTitle = new Map(list.shows.flatMap(r => [r.romaji, r.english].filter(Boolean).map(t => [norm(t), r])));
+const people = guck.people.filter(p => list.people.includes(p)), out = [];
+for (const row of guck.shows) {
+ const other = byTitle.get(norm(row.romaji)) || byTitle.get(norm(row.english));
+ if (!other) continue;
+ for (const person of people) {
+  const from = word(row.votes?.[person]), to = word(other.votes?.[person]);
+  if (from !== undefined && to !== undefined && from !== to) out.push({ row, title: row.english || row.romaji, person, from, to });
+ }
+}
+return out;
+}
+let useListVotes = false; // E4: plan this Guckplan with the list's newer votes (only in this browser until saved)
+async function plannerData(tab, withList = false) {
 if (!sheetCache.has(tab.gid)) { const loaded = await loadPlan(tab); rememberColors([loaded]); sheetCache.set(tab.gid, loaded); }
 const real = sheetCache.get(tab.gid);
+// only until the season starts: after that votes change in the Guckplan itself and the Plan follows them at once
+const listTab = withList && !tab.list && tab.start && Date.now() < tab.start ? tabs.find(t => t.list && tabSeason(t) === tabSeason(tab)) : null;
+if (listTab && !sheetCache.has(listTab.gid)) sheetCache.set(listTab.gid, await loadPlan(listTab).catch(() => null));
+const listChanges = listTab && sheetCache.get(listTab.gid) ? voteChanges(real, sheetCache.get(listTab.gid)) : [];
 const override = planTest ? testVotes(tab) : {};
-const sheet = planTest ? { ...real, shows: real.shows.map(s => override[showKey(s)] ? { ...s, votes: { ...s.votes, ...override[showKey(s)] } } : s) } : real;
+if (!planTest && useListVotes) for (const c of listChanges) override[showKey(c.row)] = { ...override[showKey(c.row)], [c.person]: c.to };
+const sheet = planTest || (useListVotes && listChanges.length) ? { ...real, shows: real.shows.map(s => override[showKey(s)] ? { ...s, votes: { ...s.votes, ...override[showKey(s)] } } : s) } : real;
 const byShow = new Map();
 for (const person of sheet.people)
 for (const [show, slot] of picks(sheet, person)) {
@@ -249,7 +273,7 @@ start,
 // A confirmed single episode is a one-off event, not a weekly series.
 const specials = selected.filter(s => s.episodes === 1);
 const shows = selected.filter(s => s.episodes !== 1);
-return { tab, people, idle, shows, sheet, real, soloRows, specials };
+return { tab, people, idle, shows, sheet, real, soloRows, specials, listTab, listChanges };
 }
 // When a show starts (ms): the list's Startdatum, else AniList's start date, else its first episode's airing
 function showStart(row, m) {
@@ -449,7 +473,7 @@ const appointmentRows = !planBusy ? seasonplanRows().catch(() => []) : null;
 const absenceSnapshot = loadPlannerAbsences();
 let data;
 try {
-data = await plannerData(tab);
+data = await plannerData(tab, true);
 } catch (e) {
 if(active()){
  setPlanActivity(false);
@@ -613,7 +637,7 @@ return planBusy.flatMap((e, i) => e.note === 'Abwesend (wiederkehrend)' ? [] : [
     </div>`]).join('');
 }
 function bindPlannerSetup(data) {
-$('planTab').onchange = () => { planTabGid = $('planTab').value; planOutcome = null; planWeek = ''; planCalendarDate = ''; loadPlanner(); };
+$('planTab').onchange = () => { planTabGid = $('planTab').value; planOutcome = null; useListVotes = false; planWeek = ''; planCalendarDate = ''; loadPlanner(); };
 if ($('planWeek')) $('planWeek').onchange = () => { planWeek = $('planWeek').value; planOutcome = null; planHistory = []; loadPlanner(); };
 for (const d of document.querySelectorAll('.plan-group'))
 d.ontoggle = () => { planOpen[d.dataset.group] = d.open; try { localStorage.setItem('planOpen', JSON.stringify(planOpen)); } catch {} };
@@ -1011,6 +1035,10 @@ const calendarInfo = data.calendarError ? '<p class="warning">Abwesenheiten konn
  : data.calendarBusy?.length ? `<details class="plan-changes"><summary><span>Abwesenheiten <span class="plan-count">${data.calendarBusy.length}</span></span></summary>
  <p class="ep">Woche ab ${esc(data.calendarWeek.split('-').reverse().join('.'))}</p>
  <div class="plan-calendar-items">${data.calendarBusy.map(e => `<div>${PLAN_DAYS_SHORT[e.day]} · ${esc(e.person)} · ${e.note.includes('wiederkehrend') ? 'wöchentlich' : 'einmalig'}${e.from && e.to==='05:59' ? ' · ab '+esc(e.from) : e.to ? ' · bis '+esc(e.to) : ' · ganztägig'}</div>`).join('')}</div></details>` : '';
+const listInfo = data.listChanges?.length ? `<details class="plan-changes plan-list-votes" open><summary><span>Stimmen seit dem Guckplan geändert <span class="plan-count">${data.listChanges.length}</span></span></summary>
+ <p class="ep">In der Liste „${esc(data.listTab.name)}“, z. B. beim Trailer Watch. ${useListVotes ? `Der Vorschlag nutzt schon die neuen Stimmen. Übernehmen: Mehr › „Neuen Guckplan-Tab aus Vorschlag erstellen“ legt „Guckplan ${esc(tabSeason(data.tab))} Vorschlag“ an, der bestehende Guckplan bleibt unverändert.` : 'Der Vorschlag nutzt noch die Stimmen aus dem Guckplan.'}</p>
+ <ul>${data.listChanges.map(c => `<li><b>${esc(c.title)}</b><span>${esc(c.person)}: ${esc(c.from || 'leer')} → ${esc(c.to || 'leer')}</span></li>`).join('')}</ul>
+ <button type="button" class="pill" id="planListVotes">${useListVotes ? 'Wieder mit den Guckplan-Stimmen planen' : 'Vorschlag mit den neuen Stimmen'}</button></details>` : '';
 const chips = people => `<span class="who">${people.map(p => `<span data-css="${personStyle(p)}">${esc(p)}</span>`).join('')}</span>`;
 const changesOpen = (() => { try { return localStorage.getItem('planChangesOpen') === 'true'; } catch { return false; } })();
 const changeList = `<details class="plan-changes" id="planChanges"${changesOpen ? ' open' : ''}><summary><span>Auswertung <span class="plan-count">${changes.length} ${changes.length === 1 ? 'Änderung' : 'Änderungen'}</span></span></summary><div class="plan-review">${stats}<h3>${base ? `Unterschied zu ${esc(base.name)}` : 'Was sich ändert'}</h3>${changes.length
@@ -1146,7 +1174,8 @@ const specials = data.specials?.length ? `<details class="plan-changes" open><su
 const tableMode = planView === 'table', tableScroll = document.querySelector('.plan-table-wrap')?.scrollTop;
 document.querySelector('main.planner')?.classList.toggle('plan-table-mode', tableMode);
 $('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + (tableMode ? '' : dayNavigation) + '</div>' + backupNote(data) + specials + problems +
- (tableMode ? planTableShell(data) : breaks + calendarInfo + changeList + '</div></details>' + days + unplaced);
+ listInfo + (tableMode ? planTableShell(data) : breaks + calendarInfo + changeList + '</div></details>' + days + unplaced);
+if ($('planListVotes')) $('planListVotes').onclick = () => { useListVotes = !useListVotes; planOutcome = null; planHistory = []; loadPlanner(); };
 if (tableMode) { drawPlanTable(data, plan, ctx, { was, changedSet, when }); if (tableScroll) document.querySelector('.plan-table-wrap').scrollTop = tableScroll; }
 if (onlyChanges && !days && !unplaced)
  $('planOut').insertAdjacentHTML('beforeend','<p class="status">Die beiden Pläne haben dieselben Slots.</p>');

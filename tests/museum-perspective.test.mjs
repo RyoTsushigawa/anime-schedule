@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../museum.js',import.meta.url),'utf8');
 const start=source.indexOf('function perspectiveShows('),end=source.indexOf('function museumStats()',start);
-const {perspectiveShows,perspectiveLabels,getShows}=new Function('const norm=s=>s.toLowerCase(); let perspective="";'+source.slice(start,end)+'return {perspectiveShows,perspectiveLabels,getShows};')();
+const {perspectiveShows,perspectiveLabels,getShows,setPartner}=new Function('const norm=s=>s.toLowerCase(); let perspective="",partner="";'+source.slice(start,end)+'return {perspectiveShows,perspectiveLabels,getShows,setPartner:p=>{partner=p;}};')();
 const tab={shows:[{title:'Together',people:['MaRyo']},{title:'Together',people:['Ryo']},{title:'Separate',people:['Marvin']},{title:'Unknown',people:[]},{title:'Other',people:['Ja: 9']}]};
 test('personal perspective retains exact original shared and historical labels',()=>{
  assert.deepEqual(perspectiveShows(tab,'MaRyo'),[tab.shows[0]]);
@@ -72,3 +72,40 @@ test('Zeitmaschine: the same weekday 52 weeks back, from that season, shows with
  assert.deepEqual(day.shows.map(s=>s.title),['Early','Late']);
  assert.equal(timeMachineDay(2,new Date(2026,11,16)),null);
 });
+test('F2: with a second person only the shows both had in the plan stay',()=>{
+ const two={shows:[{title:'Both',people:['Belly','Rei']},{title:'Belly only',people:['Belly']},{title:'Rei only',people:['Rei']}]};
+ setPartner('Rei');
+ try{assert.deepEqual(perspectiveShows(two,'Belly'),[two.shows[0]]);}finally{setPartner('');}
+ assert.equal(perspectiveShows(two,'Belly').length,2);
+});
+test('F1: any archived date; older plans write the start as "4.10" (in January: the next year)',()=>{
+ const zs=source.indexOf('const DAY_KEYS='),ze=source.indexOf('function renderTimeMachine',zs);
+ const tab={start:Date.UTC(2023,9,1),shows:[
+  {title:'Old style',weekday:'mi',time:'20:00',start:'4.10',people:['A']},
+  {title:'Not yet',weekday:'mi',time:'21:00',start:'20.11',people:['A']},
+  {title:'January',weekday:'mi',time:'22:00',start:'10.1.',people:['A']}]};
+ const {timeMachineAt,startIso}=new Function('archive','const norm=s=>s.toLowerCase(); let perspective="",partner="";'+source.slice(source.indexOf('function perspectiveShows('),source.indexOf('function museumStats()'))+source.slice(zs,ze)+'return {timeMachineAt,startIso};')([tab]);
+ assert.equal(startIso('10.1.',tab),'2024-01-10');
+ assert.deepEqual(timeMachineAt(new Date('2023-11-15T00:00:00Z')).shows.map(s=>s.title),['Old style']);
+ assert.equal(timeMachineAt(new Date('2023-11-16T00:00:00Z')),null);
+});
+
+// N3: Reihen by title, English and Japanese titles linked
+{
+ const s=source.indexOf('// N3: one Reihe'),e=source.indexOf('const yearSpan=',s);
+ const run=archive=>new Function('archive','const norm=t=>String(t||"").toLocaleLowerCase("de").normalize("NFKD").replace(/[^a-z0-9]+/g,"");const label=x=>x.english||x.title;const getShows=t=>t.shows;'+source.slice(s,e)+'return {seriesKey,franchises};')(archive);
+ const tab=(y,m,shows)=>({title:'Guckplan '+y+'.'+m,start:Date.UTC(y,m,1),shows});
+ test('Reihen: seasons of one series over the years, not one show across New Year',()=>{
+  const {seriesKey,franchises}=run([
+   tab(2023,9,[{title:"Sousou no Frieren",english:"Frieren: Beyond Journey's End"},{title:'Gnosia'}]),
+   tab(2024,0,[{title:'Gnosia'}]),
+   tab(2026,0,[{title:'Sousou no Frieren 2nd Season',english:'Frieren S2'}]),
+  ]);
+  assert.equal(seriesKey('My Hero Academia Season 7'),seriesKey('My Hero Academia FINAL SEASON'));
+  assert.equal(seriesKey('Mission: Yozakura Family Season 2'),seriesKey('Mission: Yozakura Family'));
+  const all=franchises();
+  assert.equal(all.length,1);
+  assert.equal(all[0].seasons.length,2);
+  assert.deepEqual([...all[0].years],[2023,2026]);
+ });
+}

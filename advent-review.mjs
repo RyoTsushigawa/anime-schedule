@@ -1,34 +1,22 @@
 // Advent preview for the owner (advent.html?preview=1): every door gets "✓ Passt" or "✎ Ändern …" with a note.
-// The verdicts are kept in the repository (advent-review.json, written with the GitHub key of this browser), so the
-// changes can be read and made there. Visitors never see any of this.
+// The verdicts are kept in the repository (advent-review.json, written through the delays helper with the owner's
+// sign-in, common.js githubCall), so the changes can be read and made there. Visitors never see any of this.
 const API = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/advent-review.json';
-const key = () => {
-  try {
-    return localStorage.getItem('movesKey') || '';
-  } catch {
-    return '';
-  }
-};
-const headers = () => ({ Authorization: 'Bearer ' + key(), Accept: 'application/vnd.github+json' });
 const decode = text => JSON.parse(decodeURIComponent(escape(atob(text.replace(/\s/g, '')))));
 const encode = data => btoa(unescape(encodeURIComponent(JSON.stringify(data, null, 1) + '\n')));
 export let review = { doors: {} };
-export const canReview = () => !!key();
+export const canReview = () => ownerHere();
 
 // the newest saved file and its sha (none yet: an empty review)
 async function load() {
-  const res = await fetch(API + '?ref=main&_=' + Date.now(), { headers: headers(), cache: 'no-store' });
+  const res = await githubCall(API + '?ref=main&_=' + Date.now());
   if (res.status === 404) return { data: { doors: {} }, sha: null };
-  if (!res.ok)
-    throw Error(
-      res.status === 401 || res.status === 403
-        ? 'der GitHub-Schlüssel darf hier nicht schreiben'
-        : 'GitHub antwortet ' + res.status
-    );
+  if (!res.ok) throw Error(githubRefused(res.status));
   const meta = await res.json();
   return { data: decode(meta.content), sha: meta.sha };
 }
 export async function loadReview() {
+  await Identity.ready.catch(() => {});
   if (!canReview()) return review;
   review = (await load()).data;
   review.doors ||= {};
@@ -41,9 +29,8 @@ export async function saveVerdict(n, verdict) {
     data.doors ||= {};
     if (verdict) data.doors[n] = { ...verdict, at: new Date().toISOString() };
     else delete data.doors[n];
-    const res = await fetch(API, {
+    const res = await githubCall(API, {
       method: 'PUT',
-      headers: headers(),
       body: JSON.stringify({
         message: `Adventskalender: Türchen ${n} ${verdict ? (verdict.status === 'ok' ? 'freigegeben' : 'Änderungswunsch') : 'zurückgesetzt'}`,
         content: encode(data),
@@ -55,7 +42,7 @@ export async function saveVerdict(n, verdict) {
       review = data;
       return review;
     }
-    if (res.status !== 409 && res.status !== 422) throw Error('GitHub antwortet ' + res.status);
+    if (res.status !== 409 && res.status !== 422) throw Error(githubRefused(res.status));
   }
   throw Error('gerade gleichzeitig gespeichert, bitte nochmal');
 }
@@ -75,7 +62,11 @@ export function mountReview(box, n, onChange) {
     box.append(el('h3', 'Freigabe'));
     if (!canReview()) {
       box.append(
-        el('p', 'Speichern geht nur in einem Browser mit Bearbeitungszugang (GitHub-Schlüssel).', 'advent-prompt-note')
+        el(
+          'p',
+          'Speichern geht nur, wenn Ryo hier angemeldet ist (Discord, AniList oder MyAnimeList).',
+          'advent-prompt-note'
+        )
       );
       return;
     }

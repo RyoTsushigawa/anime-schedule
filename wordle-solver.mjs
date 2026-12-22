@@ -10,13 +10,6 @@ const node = (tag, text) => {
   if (text) e.textContent = text;
   return e;
 };
-function key() {
-  try {
-    return localStorage.getItem('movesKey') || '';
-  } catch {
-    return '';
-  }
-}
 function lock(message) {
   $('solverApp').hidden = true;
   $('solverAccess').hidden = false;
@@ -27,7 +20,7 @@ async function request(path, body) {
   const response = await fetch(api + path, {
     method: body ? 'POST' : 'GET',
     cache: 'no-store',
-    headers: { 'X-Owner-Key': key(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: memberHeaders(body ? { 'Content-Type': 'application/json' } : {}),
     ...(body ? { body: JSON.stringify(body) } : {}),
     signal: AbortSignal.timeout(20000)
   });
@@ -41,8 +34,11 @@ async function request(path, body) {
 async function authenticate() {
   $('solverRetry').disabled = true;
   try {
-    if (!key()) {
-      lock('Nur für Ryo. Richte deinen Bearbeitungszugang auf der Hauptseite ein und prüfe dann erneut.');
+    await Identity.ready.catch(() => {});
+    if (!ownerHere()) {
+      lock(
+        'Nur für Ryo. Melde dich auf der Hauptseite mit Discord, AniList oder MyAnimeList an und prüfe dann erneut.'
+      );
       return;
     }
     $('solverAuthStatus').textContent = 'Dein Zugang wird geprüft …';
@@ -193,14 +189,14 @@ $('solverFind').onclick = async () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     $('solverResults').replaceChildren();
-  } else if (!key()) lock('Bitte deinen Bearbeitungszugang erneut einrichten.');
+  } else if (!ownerHere()) lock('Bitte auf der Hauptseite erneut anmelden.');
 });
 window.addEventListener('storage', e => {
-  if (e.key === 'movesKey') {
+  if (['anilistAccounts', 'malAccounts', 'discordLogin'].includes(e.key)) {
     version++;
     rows = [];
     $('solverRows').replaceChildren();
-    lock('Zugang geändert. Bitte erneut prüfen.');
+    lock('Anmeldung geändert. Bitte erneut prüfen.');
   }
 });
 authenticate();

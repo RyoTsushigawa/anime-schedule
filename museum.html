@@ -14,10 +14,11 @@
 <header><div class="bar"><a class="tool-back pill" href="./?view=week" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#back"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand"><h1>Das Anime Museum</h1></div><nav class="tool-links" aria-label="Weiter"><a href="season-club.html" aria-label="Season Club" title="Season Club"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="icons.svg#sparkle"/></svg><span>Season Club</span></a></nav></div></header>
 <main class="club-main">
  <div class="museum-hero"><span class="club-eyebrow">EIN ARCHIV VOLLER ERINNERUNGEN</span><h2>Willkommen im Anime Museum.</h2><p>Kein generischer Anime-Katalog. Das hier ist euer eigener Guckplan: frühere Seasons, wiederkehrende Serien und echte Geschichten aus euren Tabellen.</p><span class="museum-ticket">◈ EINTRITT FREI · ORIGINALDATEN</span></div>
- <div class="museum-perspective"><label for="museumPerson">Perspektive</label><select id="museumPerson" disabled><option value="">Unser Museum · alle Pläne</option></select><p id="museumPerspectiveNote">Die Original-Guckpläne bleiben unverändert.</p></div>
+ <div class="museum-perspective"><label for="museumPerson">Perspektive</label><select id="museumPerson" disabled><option value="">Unser Museum · alle Pläne</option></select><label for="museumWith">gemeinsam mit</label><select id="museumWith" disabled><option value="">niemand</option></select><p id="museumPerspectiveNote">Die Original-Guckpläne bleiben unverändert.</p></div>
  <p id="museumStatus" class="club-status" aria-live="polite" data-loading="tiles">Das Archiv wird geöffnet …</p>
  <section class="museum-time" id="museumTime" aria-label="Zeitmaschine" hidden></section>
  <section class="museum-exhibits" id="museumExhibits" aria-label="Dauerausstellung"></section>
+ <section class="museum-story" id="museumStory" aria-label="Eure Anime-Geschichte" hidden></section>
  <section class="museum-gallery"><div class="museum-section-head"><div><span class="club-eyebrow">DER SAAL DER SEASONS</span><h2>Durch die Jahre schlendern</h2></div><button type="button" id="museumRandom" class="pill museum-random" title="Eine zufällige alte Season aus dem Archiv öffnen">Zufälliges Exponat</button><label class="museum-search">Suche <input id="museumSearch" type="search" placeholder="Anime, Season oder Person" autocomplete="off"></label></div>
  <div class="museum-seasons" id="museumSeasons"></div>
  <div id="museumDetails" class="museum-details" hidden></div>

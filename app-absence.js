@@ -156,8 +156,8 @@ function askDialogSignIn(box, then, err = null) {
     );
   return true;
 }
-// the delays helper checks a sign-in or an editor code; the owner's key saves absences directly (a delay through the helper still asks)
-const delaySignedIn = () => !!memberLogin() || !!editorName || !!movesKey;
+// the delays helper checks the sign-in
+const delaySignedIn = () => !!memberLogin();
 function signedInDelay() {
   $('delaySave').disabled = !delayDay?.rows.length;
   fillDelay();
@@ -172,7 +172,7 @@ function fillDelay() {
   fillReasons();
   $('delayReason').value = reasonPool().includes(current?.reason) ? current.reason : randomReason();
   $('delayRemove').hidden = !current || !delaySignedIn();
-  $('delayList').hidden = !movesKey;
+  $('delayList').hidden = !isPlanOwner();
 }
 for (const id of ['delayReason', 'delayCustom'])
   $(id).addEventListener('keydown', e => {
@@ -238,11 +238,11 @@ $('reasonsSave').onclick = async () => {
     $('reasonsSave').disabled = false;
   }
 };
-// who saves a Verspätung or absence: the helper has the votes helper check this sign-in (or the editor code)
+// who saves a Verspätung or absence: the helper has the votes helper check this sign-in
 const delaySigner = () => {
   const login = memberLogin() || {};
   const by = login['X-Person'] || (typeof Identity !== 'undefined' && Identity.myPeople()[0]) || discordLogin()?.person;
-  return { headers: { ...memberHeaders(), ...(editorName && editorCode && { 'X-Editor-Code': editorCode }) }, by };
+  return { headers: memberHeaders(), by };
 };
 async function postDelay(op) {
   const signer = delaySigner();
@@ -293,10 +293,6 @@ async function postDelay(op) {
 async function changeDelays(day, show, add, oldShow = show) {
   const mine = x => x.day === day && (x.show === show || x.show === oldShow);
   const old = delays.filter(mine);
-  if (movesKey && !delaysUrl) {
-    await saveMoves(moves, d => d.filter(x => !mine(x)).concat(add || []));
-    return;
-  }
   if (!delaysUrl) throw new Error('Speichern für alle ist noch nicht eingerichtet');
   if (add) await postDelay({ add });
   for (const x of old) await postDelay({ remove: x.id });
@@ -663,6 +659,7 @@ function openAway(date) {
   awayCal.extra = [];
   awayCal.otherTime = false;
   awayPreviewKeep.clear();
+  awayAlt = null;
   $('awayReason').value = '';
   // U: nobody is chosen at the start: who is away is picked by hand every time
   awayCal.me = null;
@@ -1080,7 +1077,6 @@ function drawRepeat() {
 // time; rules go along with the first part (only when they changed), and its answer must have them.
 async function saveAway(next, days) {
   next = { ...next, base: { days: absentDays, rules: absentRules.map(canonRule) } };
-  if (movesKey) return saveMoves(moves, d => d, null, next);
   if (!delaysUrl) throw new Error('Speichern für alle ist noch nicht eingerichtet');
   // single episodes: the helper keeps them from v22 on (older ones drop the list, which is said so here)
   if (next.shows) {
@@ -1188,6 +1184,30 @@ function awayCandidate(days) {
   const next = splitAway(withAway(days.flatMap(absencesForDay), days, on, awayCal.mode, time, off), days);
   return { ...next, shows: absentShows };
 }
+// C5: other evenings of the same week for an episode the absence cancels, where everyone who watches it is there:
+// after the evening's last slot, once the episode is out, not later than 23:00. Off by default (usually whoever
+// is missing catches up), on by itself for a finale; a click opens the usual move dialog for this week.
+let awayAlt = null; // null: automatic
+const ALT_LATEST = 23 * 60;
+function awayAlternatives(r, iso, days) {
+  const key = norm(r.show?.romaji || r.show?.english || ''),
+    released = r.when ? +new Date(r.when) : 0,
+    today = isoDay(new Date()),
+    out = [];
+  for (const day of days) {
+    const d = isoDay(day.date);
+    const playing = day.rows.filter(x => !x.pause && x.watchAt != null);
+    if (d === iso || d < today || !playing.length) continue;
+    const at = Math.max(...playing.map(x => +x.watchAt)) + SLOT_MINUTES * 60000,
+      t = new Date(at),
+      minute = t.getHours() * 60 + t.getMinutes();
+    if (at < released || at < Date.now() || isoDay(t) !== d || minute > ALT_LATEST) continue;
+    if ((r.who || []).some(p => awayAt(d, p, minute, key))) continue;
+    out.push({ key, tag: DAY_TAGS[(t.getDay() + 6) % 7], time: clockHM.format(t) });
+    if (out.length === 2) break;
+  }
+  return out;
+}
 function drawAwayPreview() {
   const box = $('awayPreview');
   box.replaceChildren();
@@ -1226,6 +1246,9 @@ function drawAwayPreview() {
     const ep = r.episodes?.[0] ?? r.episode;
     return cardTitle(r.show, r.m) + (ep != null ? ' · Folge ' + ep : '');
   };
+  let anyGone = false,
+    anyFinale = false;
+  const altCells = [];
   for (const iso of shown.slice(0, 3)) {
     const was = before.find(d => isoDay(d.date) === iso),
       now = after.find(d => isoDay(d.date) === iso);
@@ -1257,15 +1280,27 @@ function drawAwayPreview() {
       });
     }
     lines.sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+    for (const r of gone) {
+      const old = was.rows.find(x => !x.pause && key(x) === key(r));
+      const finale = !!old?.m && isFinale(old.m, old.episodes || [r.episode]);
+      if (finale) anyFinale = true;
+      anyGone = true;
+      const line = lines.find(l => l.gone && l.names[0] === title(r));
+      if (line) line.alt = awayAlternatives(r, iso, after);
+    }
     list.innerHTML = lines.length
       ? lines
           .map(
             l =>
-              `<li class="${l.gone ? 'gone' : l.moved ? 'moved' : ''}"><time>${l.at == null ? '' : hm(l.at)}</time><span>${esc(l.names.join(' / '))}</span><small>${l.gone ? esc(l.gone) : l.moved ? 'statt ' + hm(l.moved) : ''}</small></li>`
+              `<li class="${l.gone ? 'gone' : l.moved ? 'moved' : ''}"><time>${l.at == null ? '' : hm(l.at)}</time><span>${esc(l.names.join(' / '))}</span><small>${l.gone ? esc(l.gone) : l.moved ? 'statt ' + hm(l.moved) : ''}</small></li>` +
+              (l.alt ? '<li class="alt" data-alt-slot hidden></li>' : '')
           )
           .join('')
       : '<li><span>Nichts geplant.</span></li>';
     section.append(list);
+    list
+      .querySelectorAll('[data-alt-slot]')
+      .forEach((cell, i) => altCells.push([cell, lines.filter(l => l.alt)[i].alt]));
     if (!gone.length && !lines.some(l => l.moved))
       section.append(
         Object.assign(document.createElement('small'), { textContent: 'An diesem Abend ändert sich nichts.' })
@@ -1274,10 +1309,47 @@ function drawAwayPreview() {
   }
   if (shown.length > 3)
     box.append(Object.assign(document.createElement('small'), { textContent: `+${shown.length - 3} weitere Tage` }));
+  if (anyGone) {
+    const on = awayAlt ?? anyFinale,
+      movable = canMove();
+    for (const [cell, alt] of altCells) {
+      cell.hidden = !on;
+      cell.innerHTML = `<time></time><span>${
+        alt.length
+          ? 'Ausweichen, alle da: ' +
+            alt
+              .map(a =>
+                movable
+                  ? `<button type="button" class="pill" data-away-alt="${esc(a.key)}" data-tag="${esc(a.tag)}" data-time="${esc(a.time)}">${esc(a.tag.slice(0, 2))} ${esc(a.time)}</button>`
+                  : `${esc(a.tag.slice(0, 2))} ${esc(a.time)}`
+              )
+              .join(movable ? '' : ' · ')
+          : 'Diese Woche kein anderer Abend, an dem alle da sind.'
+      }</span>`;
+    }
+    const toggle = document.createElement('label');
+    toggle.className = 'away-weekly away-alt-toggle';
+    toggle.title = 'Nur Vorschläge; wer fehlt, holt sonst wie gewohnt nach';
+    toggle.innerHTML = `Andere Abende vorschlagen <input type="checkbox" role="switch" data-away-alt-toggle${on ? ' checked' : ''}>`;
+    box.lastElementChild?.classList.contains('away-preview') ? box.lastElementChild.append(toggle) : box.append(toggle);
+  }
   box.hidden = !box.children.length;
   return !box.hidden;
 }
+$('awayPreview').addEventListener('click', e => {
+  const b = e.target.closest('[data-away-alt]');
+  if (!b) return;
+  const card = [...$('list').querySelectorAll('.move[data-move-title]')].find(
+    x => norm(x.dataset.moveTitle) === b.dataset.awayAlt
+  );
+  if (card) openMoveDialog(card, { tag: b.dataset.tag, time: b.dataset.time });
+});
 $('awayPreview').addEventListener('change', e => {
+  if (e.target.matches('[data-away-alt-toggle]')) {
+    awayAlt = e.target.checked;
+    drawAwayPreview();
+    return;
+  }
   const day = e.target.closest('[data-preview-keep]')?.dataset.previewKeep;
   if (!day) return;
   if (!awayPreviewKeep.delete(day)) awayPreviewKeep.add(day);
@@ -1403,7 +1475,7 @@ function attendanceConfirmButton(day) {
   return !guest &&
     me &&
     delaySignedIn() &&
-    (movesKey || delaysUrl) &&
+    delaysUrl &&
     day >= isoDay(watchEvening()) &&
     absencesForDay(day).some(x => x.maybe && x.people.includes(me))
     ? `<button type="button" class="pill day-absent-button" data-confirm-attendance title="Eigene spontane Teilnahme für diesen Tag bestätigen"${attendanceConfirming ? ' disabled' : ''}>Bin da ✓</button>`

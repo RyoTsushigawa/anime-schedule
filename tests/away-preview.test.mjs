@@ -20,7 +20,7 @@ async function open(mode, people) {
   for (const who of people) await p.click(p.$('awayPeople').querySelector(`[data-away="${who}"]`), 200);
   return p;
 }
-const lines = p => [...p.document.querySelectorAll('#awayPreview li')].map(li =>
+const lines = p => [...p.document.querySelectorAll('#awayPreview li:not([hidden])')].map(li =>
   [li.className, ...[...li.children].map(c => c.textContent.trim())].filter(Boolean).join(' | '));
 test('"Nur Folgen": time in front in the evening\'s order; the preview shows who is left and what moves up', async () => {
   const p = await open('shows', ['MaRyo', 'Rei']);

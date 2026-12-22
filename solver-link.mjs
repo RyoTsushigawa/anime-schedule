@@ -1,29 +1,23 @@
-// The link is only a convenience, not authorization. Do not expose it for
-// arbitrary editor keys: ask the same owner-only Worker endpoint as the solver.
+// The link is only a convenience, not authorization: shown when Ryo is signed in here and the owner-only
+// Worker endpoint of the solver confirms that sign-in.
 const link = document.getElementById('privateSolverLink');
-const key = (() => {
+if (link && typeof Identity !== 'undefined') {
   try {
-    return localStorage.getItem('movesKey') || '';
-  } catch {
-    return '';
-  }
-})();
-if (link && key) {
-  try {
-    const config = await fetch('config.json', { cache: 'no-cache' }).then(r => {
-      if (!r.ok) throw Error('Config unavailable');
-      return r.json();
-    });
-    const api = new URL(String(config.previewVotesUrl || VOTES_URL));
-    if (api.origin === VOTES_URL && api.pathname === '/') {
-      const response = await fetch(api.origin + '/wordle-solver/access', {
-        headers: { 'X-Owner-Key': key },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(10000)
+    await Identity.ready;
+    if (ownerHere()) {
+      const config = await fetch('config.json', { cache: 'no-cache' }).then(r => {
+        if (!r.ok) throw Error('Config unavailable');
+        return r.json();
       });
-      // Do not show any private link on network/auth failure or if the key
-      // changed while the check was running.
-      if (response.ok && localStorage.getItem('movesKey') === key) link.hidden = false;
+      const api = new URL(String(config.previewVotesUrl || VOTES_URL));
+      if (api.origin === VOTES_URL && api.pathname === '/') {
+        const response = await fetch(api.origin + '/wordle-solver/access', {
+          headers: memberHeaders(),
+          cache: 'no-store',
+          signal: AbortSignal.timeout(10000)
+        });
+        if (response.ok) link.hidden = false;
+      }
     }
   } catch {
     /* Keep hidden on any failure. */

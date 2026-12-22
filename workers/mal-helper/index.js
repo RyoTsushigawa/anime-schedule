@@ -5,7 +5,7 @@ const LIFE = 30 * 86400; // seconds a session lasts after its last renewal
 const RENEW_EVERY = 86400000;
 // Raised with every change; the daily Wartung check compares the live helper's X-Helper-Version with this file to spot an
 // old copy on Cloudflare
-const HELPER_VERSION = '2';
+const HELPER_VERSION = '3';
 // Each "+ MAL" stores a login state (a storage write; Cloudflare's free plan allows 1,000 a day). One
 // visitor gets 10 starts per 10 minutes, so nobody can use up the day's writes and block everyone's login.
 const recent = new Map();
@@ -21,6 +21,35 @@ const random = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), n =>
 const hash = async text => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))), n => n.toString(16).padStart(2, '0')).join('');
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 const redirect = (url, cookie) => new Response(null, { status: 302, headers: { Location: url, 'Cache-Control': 'no-store', ...(cookie ? { 'Set-Cookie': cookie } : {}) } });
+
+// Limit bytes as they arrive, including chunked requests without Content-Length.
+async function boundedText(request, limit) {
+  const size = request.headers.get('Content-Length');
+  if (size !== null && Number(size) > limit) return null;
+  if (!request.body) return '';
+  const reader = request.body.getReader(), decoder = new TextDecoder();
+  let bytes = 0, text = '';
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return text + decoder.decode();
+      bytes += value.byteLength;
+      if (bytes > limit) {
+        await reader.cancel();
+        return null;
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally { reader.releaseLock(); }
+}
+
+const MAX_JSON = 8192;
+async function readJson(request) {
+  const text = await boundedText(request, MAX_JSON);
+  if (text === null) throw Object.assign(new Error('Request too large.'), { bodyStatus: 413 });
+  try { return JSON.parse(text); }
+  catch { throw Object.assign(new Error('Invalid JSON.'), { bodyStatus: 400 }); }
+}
 
 async function token(env, params, callback) {
   const body = new URLSearchParams({ client_id: env.MAL_CLIENT_ID, client_secret: env.MAL_CLIENT_SECRET, ...params });
@@ -60,7 +89,7 @@ async function handle(request, env) {
     return redirect(APP + '#mal_login=' + exchange, '__Host-mal-state=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0');
   }
   if (path === '/auth/exchange' && request.method === 'POST') {
-    const { code } = await request.json();
+    const { code } = (await readJson(request)) || {};
     if (typeof code !== 'string' || !/^[a-f0-9]{64}$/.test(code)) return json({ error: 'Invalid login code.' }, 400);
     const key = 'exchange:' + await hash(code), session = await env.SESSIONS.get(key);
     if (!session) return json({ error: 'Login code expired. Connect again.' }, 401);
@@ -87,7 +116,7 @@ async function handle(request, env) {
     const id = path.split('/').at(-1);
     endpoint = '/anime/' + id + (method === 'GET' ? '?fields=my_list_status,status,num_episodes,start_date,end_date,alternative_titles' : '/my_list_status');
     if (method === 'PUT') {
-      const data = await request.json();
+      const data = await readJson(request);
       const fields = ['status', 'score', 'num_watched_episodes', 'is_rewatching'];
       if (!data || typeof data !== 'object' || Object.keys(data).some(k => !fields.includes(k))) return json({ error: 'Invalid list fields.' }, 400);
       if (data.status !== undefined && !['watching', 'completed', 'on_hold', 'dropped', 'plan_to_watch'].includes(data.status)) return json({ error: 'Invalid status.' }, 400);
@@ -127,7 +156,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     let response;
     try { response = await handle(request, env); }
-    catch { response = json({ error: 'MyAnimeList is unavailable, or login has expired. Please try connecting again.' }, 502); }
+    catch (error) { response = error.bodyStatus ? json({ error: error.message }, error.bodyStatus) : json({ error: 'MyAnimeList is unavailable, or login has expired. Please try connecting again.' }, 502); }
     const result = new Response(response.body, response);
     for (const [key, value] of Object.entries(headers)) result.headers.set(key, value);
     result.headers.set('X-Helper-Version', HELPER_VERSION);

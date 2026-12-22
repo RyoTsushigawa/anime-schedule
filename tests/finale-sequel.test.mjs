@@ -16,7 +16,7 @@ test('finale with an announced sequel: a link to it next to "Finale"', async () 
   await new Promise(r => setTimeout(r, 50));
   const tag = alpha(p).querySelector('.sequel-tag');
   assert.ok(tag, 'tag shown');
-  assert.equal(tag.textContent, 'Fortsetzung angekündigt');
+  assert.equal(tag.textContent, 'Fortsetzung offiziell angekündigt');
   assert.match(tag.getAttribute('href'), /anilist\.co\/anime\/91$/);
   assert.match(tag.title, /Alpha Season 2 · April 2027/);
   p.close();
@@ -44,7 +44,7 @@ test('fresh episode metadata supplies a finale and sequel when the morning airin
   try {
     await p.settle(100);
     assert.ok(alpha(p).textContent.includes('Finale'));
-    assert.equal(alpha(p).querySelector('.sequel-tag')?.textContent, 'Fortsetzung angekündigt');
+    assert.equal(alpha(p).querySelector('.sequel-tag')?.textContent, 'Fortsetzung offiziell angekündigt');
     assert.match(p.window.discordMessage(p.window.discordDay('2026-10-28')), /\(Finale\)/);
     assert.equal(p.run('knownEpisodes({ id: 187402, episodes: null })'), 13);
     assert.match(p.run('episodeTags([13], knownEpisodes({ id: 187402, episodes: null }))'), /Finale/);
@@ -64,7 +64,7 @@ test('a cached negative sequel result expires after fifteen minutes instead of t
     assert.equal(p.run('sequelTag({ id: 1, episodes: 4 }, [4])'), '');
     assert.equal(p.run('pendingSequels.has(1)'), true);
     await p.run('lookUpSequels()');
-    assert.match(p.run('sequelTag({ id: 1, episodes: 4 }, [4])'), /Fortsetzung angekündigt/);
+    assert.match(p.run('sequelTag({ id: 1, episodes: 4 }, [4])'), /Fortsetzung offiziell angekündigt/);
   } finally { p.close(); }
 });
 
@@ -74,10 +74,10 @@ test('Secret Saint has a sourced unconfirmed report until an official sequel rel
     await p.run('loadSequelReports()');
     assert.equal(p.run('sequelTag({ id: 187402, episodes: null }, [12])'), '');
     const report = p.run('sequelTag({ id: 187402, episodes: null }, [13])');
-    assert.match(report, /Fortsetzung gemeldet/);
+    assert.match(report, /Fortsetzung gemeldet \(inoffiziell\)/);
     assert.match(report, /2132520786275840123/);
     assert.match(report, /nicht offiziell bestätigt/);
     p.run("sequelOf.set(187402, { time: Date.now(), sequel: { id: 91, format: 'TV', title: 'Part 2', start: { year: 2027 } } })");
-    assert.match(p.run('sequelTag({ id: 187402, episodes: null }, [13])'), /Fortsetzung angekündigt/);
+    assert.match(p.run('sequelTag({ id: 187402, episodes: null }, [13])'), /Fortsetzung offiziell angekündigt/);
   } finally { p.close(); }
 });
