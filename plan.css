@@ -1266,6 +1266,8 @@ body:has(#notice:not([hidden])) #saveState { bottom: calc(86px + env(safe-area-i
 /* U: Wartung — the checks in one dialog, in the look of the Mehr menu */
 .maintenance-dlg { width: min(460px, calc(100vw - 32px)); }
 .maintenance-list { display: grid; gap: 2px; margin: 10px 0 4px; }
+.maintenance-rare { margin: 4px 0; }
+.maintenance-rare > summary { padding: 8px 10px; }
 .maintenance-list .misc-action, .maintenance-list a.misc-action { text-decoration: none; }
 .maintenance-list .misc-action { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 54px; padding: 8px 10px; border: 0; border-radius: var(--ui-radius); background: none; color: var(--text); font: inherit; font-size: var(--fs-md); text-align: left; cursor: pointer; }
 .maintenance-list .misc-action[hidden] { display: none; }

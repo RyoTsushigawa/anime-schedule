@@ -944,6 +944,7 @@ async function loadRepairQueue() {
   }
 }
 function drawRepairQueue() {
+  updateMaintenanceAlert();
   $('repairCount').textContent = repairReports.length ? `${repairReports.length} offen` : '';
   $('repairList').innerHTML = repairReports.length
     ? repairReports

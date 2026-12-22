@@ -243,8 +243,22 @@ function currentMaintenanceSig() {
   if (delivery) ids.push('delivery:warn');
   return ids.join('|');
 }
+// Discord-Zustellung and Link-Meldungen are under "Selten gebraucht" and come up while something is open there
+function placeMaintenanceTools() {
+  const reports = typeof repairReports !== 'undefined' ? repairReports.length : 0;
+  const place = (id, open) => {
+    const list = $(open ? 'maintenanceMain' : 'maintenanceRare');
+    if ($(id).parentElement !== list) list.append($(id));
+  };
+  place('deliveryButton', typeof deliveries !== 'undefined' && !!deliveries?.attention);
+  place('repairButton', reports > 0);
+  $('repairHint').textContent = reports
+    ? reports + (reports === 1 ? ' Meldung offen' : ' Meldungen offen')
+    : 'Gemeldete Links prüfen';
+}
 // the ⚠ next to Wartung (also for a missed Discord post), and a dot on Mehr for editors, who can fix it
 function updateMaintenanceAlert() {
+  placeMaintenanceTools();
   const items = [...(siteHealth?.items || []), ...siteSessionItems()];
   const problem = items.some(i => i.level !== 'ok');
   const delivery = typeof deliveries !== 'undefined' && deliveries?.attention && !$('deliveryButton').hidden;
@@ -497,6 +511,7 @@ $('maintenanceDlg').addEventListener('click', e => {
 });
 $('maintenanceButton').addEventListener('click', () => {
   drawSiteHealth();
+  if (ownerHere()) loadRepairQueue();
   // older than 10 minutes: look again while the dialog is open
   if (!siteHealth || Date.now() - siteHealth.at > 10 * 60000) recheckSiteHealth();
 });
