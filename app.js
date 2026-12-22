@@ -2927,7 +2927,7 @@ function render(
       const others = [...(othersDays.get(DAY_TAGS[(date.getDay() + 6) % 7]) || [])],
         forOthers = hidden || others.length;
       const fullDate = `${dayName(date)}, ${germanDate(date)}`;
-      const heading = `<b>${esc(nearDayName(date) || dayName(date))}</b><span class="day-date">, ${esc(germanDate(date))}</span>`;
+      const heading = `<b>${esc(nearDayName(date) || dayName(date))}</b><span class="day-date"><span class="sep">, </span>${esc(germanDate(date))}</span>`;
       const keepTimes = !pauseShiftEnabled(isoDay(date));
       const pauseShiftButton = editingAll()
         ? `<button type="button" class="pill pause-shift" data-pause-shift="${isoDay(date)}" aria-pressed="${keepTimes}" title="${keepTimes ? 'Aktiv: Pausen und Skips lassen ihre Slots frei; beim Ziehen bleiben andere Zeiten erhalten' : 'Inaktiv: Pausen und Skips rücken spätere Serien vor; beim Ziehen dürfen Slots weiterrücken'}">Zeiten beibehalten</button>`
