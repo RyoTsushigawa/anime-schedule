@@ -54,4 +54,8 @@ test('the prequel chain lists every earlier season once, oldest first, without s
  assert.match(line,/^<p class="preview-before">Vorher: /);
  assert.match(line,/class="seen"[^>]*>Show ✓<\/a> · <a[^>]*>Show Film \(Film\)<\/a> · <a[^>]*>Show 2<\/a>/);
  assert.equal(prequelLine({key:'none'}),'');
+ // U8: the person's own score behind the season they finished, none for one without a score
+ seen.scores=new Map([[1,[85]],[3,[70]]]);
+ assert.match(prequelLine({key:'s'}),/deine Note: 8,5 von 10">Show ✓ <b>8,5<\/b><\/a>/);
+ assert.doesNotMatch(prequelLine({key:'s'}),/>7</);
 });

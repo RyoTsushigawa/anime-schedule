@@ -109,3 +109,32 @@ test('F1: any archived date; older plans write the start as "4.10" (in January: 
   assert.deepEqual([...all[0].years],[2023,2026]);
  });
 }
+
+// S8/V7 and V2/V3: what became of a season, and today's members through the seasons
+const {outcomes,groupTimeline,fill}=new Function("const document={};const stripSeason=s=>s;const norm=t=>String(t||'').toLowerCase();"+
+ source.slice(source.indexOf("const FORMER="),source.indexOf('function currentPeople('))+
+ 'const label=show=>show.english||show.title;let archive=[],regulars=[],perspective="",partner="";'+
+ source.slice(source.indexOf('function perspectiveShows('),source.indexOf('function perspectiveLabels('))+
+ source.slice(source.indexOf('function getShows('),source.indexOf('// N3: one Reihe'))+
+ source.slice(source.indexOf('function startIso('),source.indexOf('// F1: any day'))+
+ source.slice(source.indexOf('const make='),source.indexOf('function renderOutcomes('))+
+ 'return {outcomes,groupTimeline,fill:(a,r)=>{archive=a;regulars=r;}};')();
+test('season outcome: planned and dropped per season from Herbst 2024 on, few against many Zusagen',()=>{
+ const s=(title,people,extra={})=>({title,people,start:'',...extra});
+ fill([
+  {title:'Sommer 2024',start:Date.UTC(2024,6,1),source:'plan',shows:[s('Old',['A'],{dropped:true})]},
+  {title:'Herbst 2024',start:Date.UTC(2024,9,1),source:'plan',shows:[s('X',['A'],{dropped:true}),s('Y',['A','B','C']),s('Z',['A','B'])]},
+ ],[]);
+ const {seasons,few,many}=outcomes();
+ assert.deepEqual(seasons.map(x=>[x.tab.title,x.planned,x.dropped]),[['Herbst 2024',3,1]]);
+ assert.deepEqual([few,many],[{planned:2,dropped:1},{planned:1,dropped:0}]);
+});
+test('group timeline: MaRyo joins the old columns, the first show is the earliest premiere, no leftovers or past names',()=>{
+ const s=(title,people,start)=>({title,people,start});
+ fill([
+  {title:'Herbst 2021',start:Date.UTC(2021,9,1),source:'plan',shows:[s('Late',['Ryo'],'9.10'),s('First',['Marvin'],'2.10'),s('Leftover',['Ryo'],'2021-07-01'),s('Theirs',['Past'],'1.10')]},
+  {title:'Winter 2022',start:Date.UTC(2022,0,1),source:'plan',shows:[s('One',['MaRyo','B'],'2022-01-05'),s('Two',['B'],'2022-01-05')]},
+ ],['MaRyo','Marvin','Ryo','B']);
+ const {people}=groupTimeline();
+ assert.deepEqual(people.map(p=>[p.person,p.since.title,p.first,p.cells.map(c=>c.count)]),[['MaRyo','Herbst 2021',['First'],[3,1]],['B','Winter 2022',['One','Two'],[0,2]]]);
+});
