@@ -2,7 +2,7 @@
 
 **Read [docs/PLAN_DESIGN_PRINCIPLES.md](docs/PLAN_DESIGN_PRINCIPLES.md) before changing the Plan UI.** It captures the product direction, user-approved visual rules and the Pinnwand.
 
-**Current improvement handover:** [docs/IMPROVEMENT_BACKLOG_2026-12.md](docs/IMPROVEMENT_BACKLOG_2026-12.md). Check its status and the linked PRs before starting a new backlog item.
+**One list for open points, ideas and every "No":** [docs/BACKLOG.md](docs/BACKLOG.md). Check it before proposing or starting anything. **Feature freeze from 1 January 2027:** only bug fixes, security, changes at outside services and everyday problems.
 
 ## Non-negotiable boundaries
 - **The original site URL / `index.html` is the Plan**. The Hub (`hub.html`) was removed on 9 December 2026; don't bring back a separate dashboard page.
