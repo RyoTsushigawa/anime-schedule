@@ -1,4 +1,4 @@
-.boerse-page { width: min(100% - 2rem, 740px); margin: 2rem auto; }
+.boerse-page { max-width: 740px; }
 .boerse-toolbar label { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
 .boerse-toolbar { display: grid; grid-template-columns: repeat(2, 13rem); /* O2 */ gap: 1rem; margin-bottom: .8rem; }
 .boerse-page label { display: grid; gap: .4rem; min-width: 0; }
@@ -11,8 +11,8 @@
 .boerse-wallet div { padding: .7rem .8rem; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); display: grid; gap: .2rem; }
 .boerse-wallet small { color: var(--muted); font-size: var(--fs-xs); }
 .boerse-wallet b { font-size: 1.25rem; }
-.boerse-page .up { color: #4fbf7f; }
-.boerse-page .down { color: #e5737a; }
+.boerse-page .up { color: var(--good); }
+.boerse-page .down { color: var(--bad); }
 .boerse-list { display: grid; gap: .35rem; }
 .boerse-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .8rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
 .boerse-row.owned { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
@@ -37,14 +37,14 @@
 .boerse-svg.spark { height: 28px; width: 90px; }
 .boerse-svg .line { fill: none; stroke: var(--muted); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .boerse-svg .area { fill: color-mix(in srgb, var(--muted) 12%, transparent); stroke: none; }
-.boerse-svg.up .line { stroke: #4fbf7f; } .boerse-svg.up .area { fill: rgba(79, 191, 127, .14); }
-.boerse-svg.down .line { stroke: #e5737a; } .boerse-svg.down .area { fill: rgba(229, 115, 122, .14); }
+.boerse-svg.up .line { stroke: var(--good); } .boerse-svg.up .area { fill: color-mix(in srgb, var(--good) 14%, transparent); }
+.boerse-svg.down .line { stroke: var(--bad); } .boerse-svg.down .area { fill: color-mix(in srgb, var(--bad) 14%, transparent); }
 .boerse-axis { display: flex; justify-content: space-between; gap: .5rem; padding: .3rem .2rem 0; color: var(--muted); font-size: var(--fs-xs); }
 .boerse-list-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; }
 .boerse-page .boerse-qty { display: flex; align-items: center; gap: .4rem; font-size: var(--fs-md); }
 .boerse-qty input { width: 4.5rem; }
 .boerse-row { grid-template-columns: minmax(0, 1fr) auto auto auto; }
-.boerse-row.short { border-color: color-mix(in srgb, #e5737a 55%, var(--line)); }
+.boerse-row.short { border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); }
 button.boerse-title { all: unset; cursor: pointer; display: grid; gap: .1rem; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-base); }
 button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: underline; }
 .boerse-spark { cursor: pointer; }
@@ -76,9 +76,9 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 /* the result of an order: a notice at the bottom edge of the screen */
 #stockMsg:not(:empty) { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: var(--z-overlay); box-sizing: border-box; width: max-content; max-width: min(560px, calc(100vw - 32px));
   margin: 0; padding: 10px 16px; border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line)); border-radius: var(--ui-radius); background: var(--card); color: var(--text); font-size: var(--fs-md); box-shadow: var(--shadow-menu); }
-#stockMsg.failed:not(:empty) { border-color: #e5737a; }
+#stockMsg.failed:not(:empty) { border-color: var(--bad); }
 /* a shorter list: search and "Alle … zeigen" */
-.boerse-list-head { flex-wrap: wrap; }
+.boerse-list-head { flex-wrap: wrap; margin-bottom: 10px; }
 .boerse-list-head h2 { margin-right: auto; }
 .boerse-search { width: 11rem; min-width: 0; }
 .boerse-more { display: block; margin: .6rem auto 0; }
@@ -114,7 +114,7 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 .boerse-my-bets h3 { margin: .2rem 0 0; font-size: var(--fs-base); }
 .boerse-my-bets ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; font-size: var(--fs-md); }
 .boerse-my-bets li { padding: .55rem .75rem; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); display: grid; gap: .2rem; }
-.boerse-my-bets li.won { border-color: color-mix(in srgb, #4fbf7f 55%, var(--line)); }
+.boerse-my-bets li.won { border-color: color-mix(in srgb, var(--good) 55%, var(--line)); }
 .boerse-my-bets li.lost { opacity: .78; }
 .boerse-bet-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .4rem; }
 .boerse-bet-legs { margin: 0; padding-left: 1rem; color: var(--muted); font-size: var(--fs-sm); display: grid; gap: .15rem; }

@@ -143,7 +143,7 @@ function drawDraftInfo(){
  const rounds=$('draftRounds');rounds.replaceChildren();
  for(const r of [...(d.rounds||[])].reverse()){
   const box=document.createElement('details');box.className='club-round';box.open=r.round===d.settled;
-  const head=document.createElement('summary');head.textContent='Runde '+r.round+' · ausgelost am '+berlinDate(r.lockedAt,{day:'numeric',month:'short'})+' · Reihenfolge: '+r.order.join(' → ');
+  const head=document.createElement('summary');head.textContent='Runde '+r.round+' · ausgelost am '+berlinDate(r.lockedAt,{day:'numeric',month:'short'})+(r.order.length?' · Reihenfolge: '+r.order.join(' → '):'');
   const list=document.createElement('ol');
   for(const pick of r.picks){const li=document.createElement('li');li.textContent=pick.person+': '+label(entries.find(e=>e.id===pick.id))+(pick.granted?' (nachgetragen)':pick.extra?' (nachgeholt)':'');
    // the owner can take a pick added by hand off again

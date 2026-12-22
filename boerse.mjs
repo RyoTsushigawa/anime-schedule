@@ -40,8 +40,11 @@ let priced = { days: [], shows: {} },
 const currentEntry = () => seasonEntries[$('stockSeason').selectedIndex] || null;
 const seasonName = () => $('stockSeason').selectedOptions[0]?.textContent || '';
 const day = v => germanDate(new Date(typeof v === 'string' ? v + 'T12:00:00' : v));
-const taler = n => (Math.round(n * 100) / 100).toLocaleString('de-DE', { maximumFractionDigits: 2 });
-const pct = n => (n > 0 ? '+' : '') + n.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %';
+// "|| 0" turns -0 into 0; a real minus sign like everywhere else on the page
+const number = (n, options) => (n || 0).toLocaleString('de-DE', options).replace('-', '−');
+const taler = n => number(Math.round(n * 100) / 100, { maximumFractionDigits: 2 });
+const kurs = n => number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pct = n => (n > 0 ? '+' : '') + number(Math.round(n * 10) / 10, { maximumFractionDigits: 1 }) + ' %';
 const cls = n => (n > 0 ? 'up' : n < 0 ? 'down' : '');
 const coverMediaId = cover => {
   const m = String(cover || '').match(/\/bx?(\d+)-/);
@@ -355,8 +358,8 @@ function draw() {
           return `<div class="boerse-row${have ? ' owned' : ''}${have < 0 ? ' short' : ''}" data-title="${esc(title)}">
         <button type="button" class="boerse-title" data-chart title="${esc(title)}"><span class="boerse-name">${esc(title)}</span>${meta || halt ? `<small>${meta}${halt ? (meta ? ' · ' : '') + '<b class="down">ausgesetzt</b>' : ''}</small>` : ''}</button>
         <span class="boerse-spark" data-chart>${chart(s.closes || [PRICE], { width: 90, height: 28, spark: true, change: Math.round(ch * 10) / 10 })}</span>
-        <span class="boerse-price">${taler(price)}<small class="${cls(ch)}">${pct(Math.round(ch * 10) / 10)}</small>${entryP != null ? `<small class="boerse-entry" title="Durchschnittlicher Einstiegskurs je Aktie, ohne Gebühren">Ø ${have < 0 ? 'Short' : 'Kauf'} ${taler(entryP)}</small><small class="boerse-position-change ${cls(gain)}" title="Wertentwicklung deiner Position, ohne Gebühren">${gain > 0 ? '+' : ''}${taler(gain)} Taler${gainPct == null ? '' : ` · ${pct(gainPct)}`}</small>` : ''}</span>
-        <span class="boerse-have">${have > 0 && state?.open ? `<button type="button" class="boerse-keep" data-keep aria-pressed="${collect.has(title)}" title="${collect.has(title) ? 'Sammlerstück: bleibt am Season-Ende als Andenken (Klick: wieder normal)' : 'Als Sammlerstück behalten: am Season-Ende nicht zurückgekauft, sondern auf deinem Profil'}">${collect.has(title) ? '♥' : '♡'}</button>` : ''}${have ? `<b title="${have < 0 ? 'Leerverkauf' : 'Deine Aktien'}">${have}</b>` : ''}${open ? `<button type="button" class="pill" data-trade="buy"${halt ? ' disabled' : ''}>Kaufen</button><button type="button" class="pill" data-trade="sell"${halt && have <= 0 ? ' disabled' : ''} title="${have > 0 ? 'Verkaufen' : 'Leerverkauf: auf fallenden Kurs setzen'}">Verkaufen</button>` : ''}${ordering ? `<button type="button" class="pill" data-trade="limit" title="Kaufen oder verkaufen, sobald ein Schlusskurs dein Limit erreicht">Limit</button>` : ''}</span>
+        <span class="boerse-price">${kurs(price)}<small class="${cls(ch)}">${pct(Math.round(ch * 10) / 10)}</small>${entryP != null ? `<small class="boerse-entry" title="Durchschnittlicher Einstiegskurs je Aktie, ohne Gebühren">Ø ${have < 0 ? 'Short' : 'Kauf'} ${kurs(entryP)}</small><small class="boerse-position-change ${cls(gain)}" title="Wertentwicklung deiner Position, ohne Gebühren">${gain > 0 ? '+' : ''}${taler(gain)} Taler${gainPct == null ? '' : ` · ${pct(gainPct)}`}</small>` : ''}</span>
+        <span class="boerse-have">${have > 0 && state?.open ? `<button type="button" class="boerse-keep" data-keep aria-pressed="${collect.has(title)}" title="${collect.has(title) ? 'Sammlerstück: bleibt am Season-Ende als Andenken (Klick: wieder normal)' : 'Als Sammlerstück behalten: am Season-Ende nicht zurückgekauft, sondern auf deinem Profil'}">${collect.has(title) ? '♥' : '♡'}</button>` : ''}${have ? `<b title="${have < 0 ? 'Leerverkauf' : 'Deine Aktien'}">${taler(have)}</b>` : ''}${open ? `<button type="button" class="pill" data-trade="buy"${halt ? ' disabled' : ''}>Kaufen</button><button type="button" class="pill" data-trade="sell"${halt && have <= 0 ? ' disabled' : ''} title="${have > 0 ? 'Verkaufen' : 'Leerverkauf: auf fallenden Kurs setzen'}">Verkaufen</button>` : ''}${ordering ? `<button type="button" class="pill" data-trade="limit" title="Kaufen oder verkaufen, sobald ein Schlusskurs dein Limit erreicht">Limit</button>` : ''}</span>
       </div>`;
         })
         .join('') ||
@@ -462,10 +465,10 @@ function openChart(title) {
   });
   const closes = s.closes || [PRICE];
   $('stockDlgFacts').innerHTML = [
-    ['Kurs', taler(closes[closes.length - 1])],
+    ['Kurs', kurs(closes[closes.length - 1])],
     ['Heute', pct(Math.round(change(title) * 10) / 10)],
     ['Seit Start', pct(Math.round((closes[closes.length - 1] / closes[0] - 1) * 1000) / 10)],
-    ['Hoch / Tief', `${taler(Math.max(...closes))} / ${taler(Math.min(...closes))}`],
+    ['Hoch / Tief', `${kurs(Math.max(...closes))} / ${kurs(Math.min(...closes))}`],
     [
       'AniList-Wertung',
       s.score
