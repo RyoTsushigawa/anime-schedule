@@ -22,6 +22,6 @@ test('a changed answer, an open guard or an old deploy: error, saying which', as
   assert.match(r.text, /fremde Seiten/);
   assert.match((await helperShapes(fine, "const HELPER_VERSION = '28';")).text, /Version 27 statt 28/);
 });
-test('no connection: only a warning', async () => {
-  assert.equal((await helperShapes(() => Promise.reject(new Error('x')), local)).level, 'warn');
+test('no connection: not checked, no alarm (the helper line says when they are down)', async () => {
+  assert.equal((await helperShapes(() => Promise.reject(new Error('x')), local)).level, 'ok');
 });

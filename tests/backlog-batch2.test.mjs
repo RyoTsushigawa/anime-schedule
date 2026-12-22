@@ -40,6 +40,7 @@ test('N39: Wartung › Zustand lists every source (was Datenstand), a failed Guc
     assert.match(first.textContent, /Google Sheets antwortet nicht/);
     assert.ok(first.querySelector('[data-health-test="session:sheet"]'), 'Verbindung testen');
     assert.ok(first.querySelector('[data-health-reload]'), 'Neu laden');
+    assert.equal(box.querySelector('.health-more').open, false, 'the single checks stay folded');
     const all = box.textContent;
     for (const name of ['Sendetermine (AniList)', 'Verschiebungen & Abwesenheiten', 'Pausen & Stream-Status', 'Season-Katalog', 'Trailer-Listen'])
       assert.ok(all.includes(name), name);

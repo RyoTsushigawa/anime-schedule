@@ -1,7 +1,8 @@
 // The website check, daily in the Wartung check (.github/workflows/health-check.yml), read-only. It replaces the PC's live-check:
 // on GitHub it always checks against the newest code, so there is no list of its own to keep up to date.
 //
-//   node tools/site-health.mjs     prints what needs a look; exit code 1 when something does
+//   node tools/site-health.mjs     prints what needs a look (also into site-problems.txt, for the Wartung check's one
+//                                  message, tools/health-check.mjs); exit code 1 when something does
 //
 // 1. Security rules: every live page has the same security rule (Content-Security-Policy) as the page in this
 //    checkout, and every page still loads scripts only from the site itself ("script-src 'self'").
@@ -10,7 +11,7 @@
 //    (GitHub tokens, Discord webhook addresses, private keys, Google refresh tokens).
 // 3. GitHub Pages is current: the live sw.js is the one in this checkout (its cache version changes with
 //    every change to the site). Pages takes a minute or two after a change, so a mismatch is checked again.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const SITE = process.env.SITE_URL || 'https://ryotsushigawa.github.io/anime-schedule/';
@@ -90,4 +91,5 @@ if (liveSw === localSw) ok(`GitHub Pages zeigt den neuesten Stand (${version(loc
 else problem(`GitHub Pages zeigt nicht den neuesten Stand (live ${version(liveSw)}, im Repo ${version(localSw)})`);
 
 console.log(problems.length ? `\n${problems.length} Ding(e) brauchen einen Blick.` : '\nAlles in Ordnung.');
+writeFileSync('site-problems.txt', problems.join('\n'));
 process.exit(problems.length ? 1 : 0);

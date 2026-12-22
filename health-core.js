@@ -1,6 +1,7 @@
 // Wartung: what the site depends on and when something counts as a problem. Shared by the Plan (the status in
 // Wartung and the ⚠ on Mehr, app-health.js) and the daily check on GitHub (tools/health-check.mjs), so both judge
-// the same way. Only reads: GitHub's run list, the site's own data files, the helpers' addresses.
+// the same way. A problem (warn, error) is only what needs a person; what the next run puts right by itself stays ok,
+// with `wait` saying what is coming. Only reads: GitHub's run list, the site's own data files, the helpers' addresses.
 const HealthCore = (() => {
   const H = 3600000;
   // the background jobs (.github/workflows), how often they should run (hours) and what they keep fresh;
@@ -22,7 +23,8 @@ const HealthCore = (() => {
       file: 'discord-daily.yml',
       name: 'Daily Post',
       what: 'der Zeitplan-Post am Morgen und nach jeder Planänderung',
-      every: 24
+      every: 24,
+      urgent: true // one failure already counts: today's post is missing
     },
     { file: 'boerse-prices.yml', name: 'Börsenkurse', what: 'die täglichen Kurse der Anime-Börse', every: 24 },
     { file: 'trailers.yml', name: 'Trailer-Listen', what: 'die YouTube-Playlists der Season', every: 96 },
@@ -71,6 +73,9 @@ const HealthCore = (() => {
     );
     const busy = runs.some(r => r.status !== 'completed');
     const last = done[0];
+    const overdue = !lastOk || now - okAt > overdueAfter(job);
+    // one failure of a scheduled job: its next turn tries again, so nobody has to do anything yet
+    const retries = job.every && !job.urgent && failedSince.length === 1 && !overdue;
     let level = 'ok',
       text = lastOk
         ? 'zuletzt gelaufen ' + ago(okAt, now)
@@ -78,20 +83,20 @@ const HealthCore = (() => {
           ? 'noch kein Lauf bekannt'
           : 'läuft bei der nächsten Änderung';
     if (failedSince.length) {
-      level = 'error';
+      level = retries ? 'ok' : 'error';
       text =
         'fehlgeschlagen ' +
         ago(Date.parse(failedSince[0].created_at), now) +
         (failedSince.length > 1 ? ' (' + failedSince.length + '× hintereinander)' : '') +
         (lastOk ? ' · zuletzt erfolgreich ' + ago(okAt, now) : '');
-    } else if (job.every && (!lastOk || now - okAt > overdueAfter(job))) {
+    } else if (job.every && overdue) {
       level = 'warn';
       text = lastOk ? 'überfällig · zuletzt erfolgreich ' + ago(okAt, now) : 'noch nie erfolgreich gelaufen';
     }
     if (busy) text += ' · läuft gerade';
     // one restart: the failed run once more (not already retried), or a fresh start when it is overdue
     const restart =
-      level === 'ok' || busy
+      (level === 'ok' && !retries) || busy
         ? null
         : failedSince.length && (last.run_attempt || 1) < 2 && FAILED.includes(last.conclusion)
           ? { kind: 'rerun', run: last.id }
@@ -113,9 +118,28 @@ const HealthCore = (() => {
       text,
       url: (failedSince[0] || last)?.html_url || '',
       restart,
-      fix
+      fix,
+      ...(retries && {
+        pending: true,
+        wait: job.name + ' hat einmal nicht geklappt, der nächste Lauf versucht es wieder.'
+      })
     };
   }
+  // the PC's German run does the work once the site's stream data is this old (tools/weekly-run.mjs), and is missed
+  // from PC_LATE_DAYS on
+  const PC_DUE_DAYS = 6,
+    PC_LATE_DAYS = 10;
+  const pcNext = (generated, now) => {
+    const due = Date.parse(generated || '') + PC_DUE_DAYS * 24 * H;
+    return !Number.isFinite(due) || due <= now
+      ? ''
+      : new Date(due).toLocaleDateString('de-DE', {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'numeric',
+          timeZone: 'Europe/Berlin'
+        });
+  };
   // the site's own data files: how old their stand is
   // fix: what to do about it, in Wartung and the warning message (only shown when something is wrong)
   const PC_FIX = 'Am PC im Repo-Ordner: node tools\\weekly-run.mjs --force, danach tools\\last-run.log lesen.';
@@ -129,6 +153,7 @@ const HealthCore = (() => {
       fallback: 'generated',
       warn: 36,
       error: 96,
+      wait: 'Pausen und Stream-Status holt der nächste Morgenlauf nach.',
       why: 'Pausen und ihre Gründe können fehlen oder veraltet sein.',
       fix: 'Kommt mit dem nächsten Morgenlauf von selbst; sonst dort „Nochmal starten“.'
     },
@@ -138,10 +163,11 @@ const HealthCore = (() => {
       file: 'streams-de.json',
       field: 'generated',
       details: 'pcRefresh',
-      warn: 8 * 24,
+      warn: PC_LATE_DAYS * 24,
       error: 15 * 24,
-      why: 'Der Deutschland-Lauf auf dem PC ist überfällig. Neue deutsche Stream-Links und Anbieter der nächsten Season können fehlen.',
-      fix: PC_FIX
+      title: days => 'PC-Lauf fehlt seit ' + days + ' Tagen',
+      why: 'Neue deutsche Stream-Links kommen gerade nicht an.',
+      fix: 'PC einschalten, der Rest läuft allein. War er an, steht der Grund in Wartung unter „Alles ansehen“ beim PC-Lauf.'
     },
     // also: the PC run's own count (streams-de.json pcRefresh), to tell lost data from not yet checked
     {
@@ -167,7 +193,7 @@ const HealthCore = (() => {
   // what dataState needs from a data file: the whole file, or only its stamp field (both callers use this, so they agree)
   const dataInput = (entry, json, also) =>
     entry.also
-      ? json && { ...json, pcRefresh: also?.pcRefresh }
+      ? json && { ...json, pcRefresh: also?.pcRefresh, pcGenerated: also?.generated }
       : entry.coverage || entry.details || entry.fallback
         ? json
         : json?.[entry.field];
@@ -216,7 +242,12 @@ const HealthCore = (() => {
       const noService = checked.length - withService,
         unchecked = shows.length - checked.length;
       const latest = Math.max(0, ...checked.map(s => Date.parse(s.woChecked || '')).filter(Number.isFinite));
-      const level = unchecked ? 'warn' : 'ok';
+      // the next PC run reads these too, and a missed run has its own warning (data:streams). Only when a run since the
+      // reading began left most of them out is something wrong with the run itself
+      const today = new Date(now),
+        since = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), weekly ? 15 : 1);
+      const level = unchecked * 2 > shows.length && Date.parse(stamp?.pcGenerated || '') >= since ? 'warn' : 'ok';
+      const pcDay = pcNext(stamp?.pcGenerated, now);
       // the PC run checked more than seasons.json still has: lost when saving, not waiting for the PC
       // compared in the PC's own 28-day window: an old check it skipped (weekly here) is stale, not lost (Dec 2026)
       const inPcWindow = s => {
@@ -249,7 +280,15 @@ const HealthCore = (() => {
         level,
         text,
         why: level === 'ok' ? '' : why,
-        fix: level === 'ok' ? '' : entry.fix
+        fix: level === 'ok' ? '' : entry.fix,
+        ...(unchecked &&
+          level === 'ok' && {
+            pending: true,
+            wait:
+              unchecked +
+              ' Anime der nächsten Season prüft der PC-Lauf' +
+              (pcDay ? ' ab ' + pcDay : ', sobald der PC an ist.')
+          })
       };
     }
     const file = stamp && typeof stamp === 'object' ? stamp : null;
@@ -273,7 +312,7 @@ const HealthCore = (() => {
         fix: entry.fix
       };
     const hours = (now - t) / H;
-    const level = hours > entry.error ? 'error' : hours > entry.warn ? 'warn' : 'ok';
+    const level = hours > entry.error ? 'error' : hours > entry.warn && !entry.wait ? 'warn' : 'ok';
     let text = 'Stand ' + ago(t, now);
     if (metadata) {
       const count = (value, total) => (Number.isFinite(value) && Number.isFinite(total) ? `${value}/${total}` : null);
@@ -296,8 +335,10 @@ const HealthCore = (() => {
       name: entry.name,
       level,
       text,
+      ...(level !== 'ok' && entry.title && { title: entry.title(Math.floor(hours / 24)) }),
       why: level === 'ok' ? '' : entry.why,
-      fix: level === 'ok' ? '' : entry.fix
+      fix: level === 'ok' ? '' : entry.fix,
+      ...(level === 'ok' && hours > entry.warn && { pending: true, wait: entry.wait })
     };
   }
   // the Cloudflare helpers: "health" answers with {ok:true}; "reach" only has to answer at all
@@ -427,7 +468,6 @@ const HealthCore = (() => {
   }
   // the PC's German run, as it reported to the votes helper (/health pcRun; tools/weekly-run.mjs): done, skipped or
   // stopped, and from when the next one does the work (the site's stream data 6 days old; from mid-month earlier)
-  const PC_DUE_DAYS = 6;
   function pcRunState(run, generated, now = Date.now()) {
     const base = {
       id: 'pc:run',
@@ -435,18 +475,13 @@ const HealthCore = (() => {
       name: 'PC-Lauf (Deutschland)',
       what: 'deutsche Stream-Links und Anbieter der nächsten Season'
     };
-    const due = Date.parse(generated || '') + PC_DUE_DAYS * 24 * H;
-    const next = !Number.isFinite(due)
+    const age = now - Date.parse(generated || ''),
+      day = pcNext(generated, now);
+    const next = !Number.isFinite(age)
       ? ''
-      : due <= now
-        ? 'nächster Lauf: fällig, sobald der PC an ist'
-        : 'nächster Lauf ab ' +
-          new Date(due).toLocaleDateString('de-DE', {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'numeric',
-            timeZone: 'Europe/Berlin'
-          });
+      : day
+        ? 'nächster Lauf ab ' + day
+        : 'nächster Lauf: fällig, sobald der PC an ist';
     const t = Date.parse(run?.at || '');
     if (!Number.isFinite(t))
       return { ...base, level: 'ok', text: ['noch kein Bericht vom PC', next].filter(Boolean).join(' · ') };
@@ -481,16 +516,19 @@ const HealthCore = (() => {
       };
     }
     if (run.status !== 'stopped') return { ...base, level: 'ok', text };
+    // a stopped run tries again at the PC's next start; once the links are really late, data:streams warns and points here
+    const late = age > PC_LATE_DAYS * 24 * H;
     return {
       ...base,
-      level: 'warn',
-      text,
-      why: 'Neue deutsche Stream-Links und Anbieter kommen erst mit einem Lauf, der durchläuft.',
-      fix: PC_FIX
+      level: 'ok',
+      pending: true,
+      text: late ? text + ' · ' + PC_FIX : text,
+      ...(!late && { wait: 'Der PC-Lauf wurde abgebrochen und versucht es beim nächsten Start wieder.' })
     };
   }
   // the bot release (bot-latest): the bot PC's auto-update fetches it every 15 minutes, and GitHub counts the
-  // zip's downloads (a new release starts at 0), so still 0 two hours after publishing means the auto-update is stuck
+  // zip's downloads (a new release starts at 0), so still 0 a day after publishing means the auto-update is stuck
+  // (a bot PC that is off for an evening is no problem)
   const BOT_RELEASE = 'https://github.com/RyoTsushigawa/anime-schedule/releases/tag/bot-latest';
   function botState(release, now = Date.now()) {
     const base = {
@@ -504,7 +542,7 @@ const HealthCore = (() => {
     const version = 'v' + zip.name.replace(/^bot-update-|\.zip$/g, ''),
       t = Date.parse(zip.updated_at || zip.created_at);
     if (zip.download_count > 0) return { ...base, level: 'ok', text: version + ' geholt' };
-    if (!(now - t > 2 * H))
+    if (!(now - t > 24 * H))
       return { ...base, level: 'ok', text: version + ' veröffentlicht ' + ago(t, now) + ', wird gleich geholt' };
     return {
       ...base,
@@ -548,11 +586,7 @@ const HealthCore = (() => {
   const worst = items => items.reduce((w, i) => (rank[i.level] > rank[w] ? i.level : w), 'ok');
   const summary = items => {
     const bad = items.filter(i => i.level !== 'ok');
-    return bad.length
-      ? bad.length === 1
-        ? '1 Sache braucht einen Blick'
-        : bad.length + ' Sachen brauchen einen Blick'
-      : 'Alles in Ordnung';
+    return bad.length ? (bad.length === 1 ? '1 Sache für dich' : bad.length + ' Sachen für dich') : 'Nichts zu tun';
   };
   return {
     JOBS,

@@ -1,7 +1,8 @@
 # The daily Wartung check (tools/health-check.mjs, the same judging as Wartung › Zustand on the site): background
 # jobs failed or overdue, data too old, a Cloudflare helper not answering. In the same run the website check
-# (tools/site-health.mjs): security rules, no keys in the repo, GitHub Pages current. Read-only. When something needs a look,
-# one short message goes to the logs channel (secret DISCORD_WEBHOOK_LOGS); nothing when all is fine. Never the
+# (tools/site-health.mjs): security rules, no keys in the repo, GitHub Pages current. Read-only. Only when Ryo has something
+# to do, one short message goes to the logs channel (secret DISCORD_WEBHOOK_LOGS); what the next run puts right by
+# itself is only in the run's summary and in Wartung. Never the
 # schedule channel or the daily post.
 name: Wartung check
 
@@ -50,6 +51,12 @@ jobs:
         if: steps.when.outputs.run == 'yes'
         with:
           node-version: 22
+      # first, so what it finds goes into the one message below
+      - name: Check the website
+        id: site
+        if: steps.when.outputs.run == 'yes'
+        continue-on-error: true
+        run: node tools/site-health.mjs
       - name: Check
         if: steps.when.outputs.run == 'yes'
         env:
@@ -57,33 +64,20 @@ jobs:
           # only to read yesterday's KV use (Cloudflare analytics)
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: node tools/health-check.mjs
-      - name: Check the website
-        id: site
-        if: steps.when.outputs.run == 'yes'
-        continue-on-error: true   # its own message below; the Wartung message still goes out
-        run: node tools/site-health.mjs
-      - name: Say when the website needs a look
-        if: steps.site.outcome == 'failure'
-        env:
-          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
+          SITE_CHECK: ${{ steps.site.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          [ -n "$DISCORD_WEBHOOK_LOGS" ] || exit 0
-          curl -sS -o /dev/null -H 'Content-Type: application/json' \
-            -d "{\"content\":\"<@255387990136848385> 🟡 Website-Check: etwas braucht einen Blick. Die Seite läuft weiter. (<$RUN_URL>)\",\"allowed_mentions\":{\"users\":[\"255387990136848385\"]}}" \
-            "$DISCORD_WEBHOOK_LOGS"
-      - name: Tell the logs channel when something needs a look
+        run: node tools/health-check.mjs
+      - name: Tell the logs channel what needs Ryo
         if: steps.when.outputs.run == 'yes'
         env:
           DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
         run: |
-          [ -s problems.txt ] || { echo "All fine: no message."; exit 0; }
+          [ -s problems.txt ] || { echo "Nothing to do: no message."; exit 0; }
           [ -n "$DISCORD_WEBHOOK_LOGS" ] || { echo "::warning::No DISCORD_WEBHOOK_LOGS secret: problems only in this run's summary."; exit 0; }
-          # the owner is mentioned only for errors (🔴), not for warnings
+          # always with a mention: a message only comes when there is something to do
           node -e '
-            const fs=require("fs");const text=fs.readFileSync("problems.txt","utf8").slice(0,1900);const error=fs.readFileSync("problems-level.txt","utf8")==="error";
+            const fs=require("fs");const text=fs.readFileSync("problems.txt","utf8").slice(0,1900);
             const owner="255387990136848385";
-            process.stdout.write(JSON.stringify({content:(error?"<@"+owner+"> ":"")+text,allowed_mentions:{users:error?[owner]:[]}}));' > message.json
+            process.stdout.write(JSON.stringify({content:"<@"+owner+"> "+text,allowed_mentions:{users:[owner]}}));' > message.json
           curl -sS --fail -o /dev/null -H 'Content-Type: application/json' -d @message.json "$DISCORD_WEBHOOK_LOGS" \
             || echo "::warning::The message could not be sent."

@@ -15,7 +15,7 @@ const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'anime-sc
 
 async function runs(file) {
   const res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${file}/runs?branch=main&per_page=8&exclude_pull_requests=true`, { headers, signal: AbortSignal.timeout(20000) });
-  if (!res.ok) throw new Error('GitHub antwortet ' + res.status);
+  if (!res.ok) throw Object.assign(new Error('GitHub antwortet ' + res.status), { busy: res.status === 429 || res.status >= 500 });
   return (await res.json()).workflow_runs || [];
 }
 // → [result, why]: "reach": any answer counts; "health": it must say ok
@@ -67,7 +67,7 @@ export async function malHelper(get = fetch, local = readFileSync(new URL('worke
       stranger.status !== 403 && 'lässt fremde Seiten zu (' + stranger.status + ')',
       want && live !== want && `läuft in Version ${live || '?'} statt ${want}`].filter(Boolean);
     return wrong.length ? { ...base, level: 'error', text: wrong.join(' · ') } : { ...base, level: 'ok', text: 'Anmeldung nötig, fremde Seiten abgewiesen, Version ' + want };
-  } catch (e) { return { ...base, level: 'warn', text: 'nicht geprüft: ' + (e?.name === 'TimeoutError' ? 'Zeitüberschreitung' : 'keine Verbindung') }; }
+  } catch (e) { return { ...base, level: 'ok', unchecked: true, text: 'nicht geprüft: ' + (e?.name === 'TimeoutError' ? 'Zeitüberschreitung' : 'keine Verbindung') }; }
 }
 // The helpers' answers, not only that they answer: the shape the site reads, the login and Origin guards, the
 // Speicher-Helfer's deployed version. Reads only (no KV writes); a few requests a day
@@ -89,14 +89,14 @@ export async function helperShapes(get = fetch, local = readFileSync(new URL('wo
       stranger.status !== 403 && 'lässt fremde Seiten zu (' + stranger.status + ')',
       want && store.version !== want && `Speicher-Helfer läuft in Version ${store.version || '?'} statt ${want}`].filter(Boolean);
     return wrong.length ? { ...base, level: 'error', text: wrong.join(' · ') } : { ...base, level: 'ok', text: 'Antworten wie erwartet, Anmeldung nötig, Speicher-Helfer Version ' + want };
-  } catch (e) { return { ...base, level: 'warn', text: 'nicht geprüft: ' + (e?.name === 'TimeoutError' ? 'Zeitüberschreitung' : 'keine Verbindung') }; }
+  } catch (e) { return { ...base, level: 'ok', unchecked: true, text: 'nicht geprüft: ' + (e?.name === 'TimeoutError' ? 'Zeitüberschreitung' : 'keine Verbindung') }; }
 }
 const json = file => { try { return JSON.parse(readFileSync(new URL(file, ROOT), 'utf8')); } catch { return null; } };
 
 export async function check() {
   const jobs = await Promise.all(HealthCore.JOBS.map(job => runs(job.file).then(r => HealthCore.jobState(job, r, now),
-    // here (unlike in a visitor's browser) not being able to look is worth saying
-    e => ({ group: 'jobs', name: job.name, level: 'warn', text: 'nicht geprüft: ' + e.message }))));
+    // GitHub busy for a moment: tomorrow's check looks again. Any other refusal (a renamed job, a missing right) stays
+    e => ({ group: 'jobs', name: job.name, level: e.busy === false ? 'warn' : 'ok', unchecked: true, text: 'nicht geprüft: ' + e.message }))));
   // the whole file where the check needs more than one stamp (the next season's providers, the PC run's details)
   const data = HealthCore.DATA.map(d => HealthCore.dataState(d, HealthCore.dataInput(d, json(d.file), d.also && json(d.also)), now));
   const helpers = await Promise.all(HealthCore.HELPERS.map(h => helper(h).then(([result, why]) => HealthCore.helperState(h, result, why))));
@@ -104,22 +104,32 @@ export async function check() {
   const release = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/bot-latest`, { headers, signal: AbortSignal.timeout(20000) }).then(r => r.ok ? r.json() : null).catch(() => null);
   return [...data, plan, HealthCore.pcRunState(pcRun, json('streams-de.json')?.generated, now), ...jobs, ...helpers, await malHelper(), await helperShapes(), await kvUsage(), HealthCore.ledgerCheckState(ledgerCheck, now), HealthCore.botState(release, now)];
 }
+// The website check that ran just before (tools/site-health.mjs) as one more item, so there is one message, not two.
+// failed: its step failed; found: what it wrote to site-problems.txt (empty when it broke before it could)
+export function siteItem(failed, found, url = '') {
+  const list = found.split('\n').filter(Boolean), base = { group: 'helpers', name: 'Website-Check' };
+  if (!failed) return { ...base, level: 'ok', text: 'Schutzregeln, Schlüssel und Stand in Ordnung' };
+  return { ...base, level: 'error', url, text: list.join(' · ') || 'konnte nicht laufen',
+    title: list.length === 1 ? 'Website-Check: ' + list[0] : list.length ? `Website-Check: ${list.length} Auffälligkeiten` : 'Website-Check konnte nicht laufen',
+    why: list.length > 1 ? list.join('\n') : '', fix: 'Das Protokoll nennt die Stelle; die Seite läuft weiter.' };
+}
+// Only what needs Ryo, each with one step; '' when there is nothing to do
 export function message(items) {
   const bad = items.filter(i => i.level !== 'ok');
   if (!bad.length) return '';
-  const icon = i => (i.level === 'error' ? '🔴' : '🟡');
-  return [`Wartung: ${HealthCore.summary(items)}.`,
-    ...bad.map(i => `${icon(i)} ${i.name}: ${i.text}${i.url ? ` (<${i.url}>)` : ''}${i.fix ? `\n   → ${i.fix}` : ''}`),
-    'Details und „Nochmal starten“: Mehr › Wartung auf der Seite.'].join('\n');
+  return [...(bad.length > 1 ? [HealthCore.summary(items) + ':'] : []),
+    ...bad.map(i => [`**${i.title || i.name + ': ' + i.text}**`, i.why, i.fix && '→ ' + i.fix, i.url && `[Protokoll](<${i.url}>)`].filter(Boolean).join('\n')),
+    `[Wartung öffnen](<${ORIGIN}/anime-schedule/#wartung>)`].join('\n');
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const items = await check();
+  const failed = process.env.SITE_CHECK === 'failure';
+  let found = '';
+  try { found = readFileSync('site-problems.txt', 'utf8'); } catch {}
+  const items = [...(await check()), siteItem(failed, found, process.env.RUN_URL)];
   const text = message(items);
   writeFileSync('problems.txt', text);
-  const error = items.some(i => i.level === 'error');
-  writeFileSync('problems-level.txt', text ? (error ? 'error' : 'warn') : '');
-  const lines = items.map(i => `${i.level === 'ok' ? '✓' : i.level === 'warn' ? '⚠' : '✕'} ${i.name} — ${i.text}`);
+  const lines = items.map(i => `${i.wait ? '○' : i.level === 'ok' ? '✓' : i.level === 'warn' ? '⚠' : '✕'} ${i.name} — ${i.text}`);
   console.log(lines.join('\n'));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Wartung\n\n' + lines.map(l => '- ' + l).join('\n') + '\n');
 }

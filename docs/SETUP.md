@@ -17,15 +17,14 @@ Each run, a skipped one too, reports how it went to the votes helper (`POST /pc-
 `tools/github-token.txt`, one KV write a day); Mehr › Wartung shows it as "PC-Lauf (Deutschland)" with the next due date, and warns 14 days before that key runs out (GitHub names the end date when the helper checks the key).
 It reads where the upcoming season's shows stream (the `wo` column of `seasons.json`) every 28 days, and in
 every weekly run from the 15th of a season's last month (mid December for winter, mid March, mid June, mid September),
-when Crunchyroll and the others announce their lineups. Wartung › Zustand warns when that weekly check is more than
-8 days old.
+when Crunchyroll and the others announce their lineups. Wartung › Zustand says which shows still wait
+for it, and warns when a run left most of them out.
 It runs on this PC rather than on GitHub because LiveChart shows the streams for the visitor's country (there is no
 region setting), and GitHub's servers are in the US.
 
 **When the PC is off for a while:** the Plan keeps working with the last German data; breaks, next episodes and the
 season catalogue still come from the daily GitHub runs. Only new German stream links and the next season's services
-wait, and Wartung shows them as overdue (stream links after 8 days, the next season's services after 8 days from the
-15th of a season's last month). Any computer in Germany with the tools below can do the run meanwhile.
+wait; Wartung warns once the stream links are 10 days old. Any computer in Germany with the tools below can do the run meanwhile.
 The Discord bot's host (also in Germany) is the backup for trips: with `GERMAN_BACKUP=on` in its `.env` the bot runs
 `build-streams.mjs` itself when the site's stream data is more than 8 days old, and sends the two files through the
 delays helper (`germanData`, signed with the bot's key), which saves them only while the PC's data is over a week old

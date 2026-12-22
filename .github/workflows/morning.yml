@@ -2,7 +2,7 @@
 # the same moment (13 December 2026: the Scout's push was lost). Here: the LiveChart status in its own copy in the
 # background (the long part), meanwhile Gegner-Scout, the Sheet copy with the Season Chronicle and the Anime-Börse
 # closes one after another, then one push. A part that fails doesn't stop the others; the run then ends as failed
-# (the Wartung check sees it) and says which part in the logs channel.
+# and names the part; the Wartung check tells the logs channel when it happens twice in a row.
 # The daily post (discord-daily.yml) stays apart: it posts and saves at 09:00 sharp.
 name: Morgenlauf
 
@@ -124,8 +124,6 @@ jobs:
       - name: Say which part failed
         if: ${{ always() && (steps.scout.outcome == 'failure' || steps.sheet.outcome == 'failure' || steps.boerse.outcome == 'failure' || steps.live.outcome == 'failure' || steps.airings.outcome == 'failure' || failure()) }}
         env:
-          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           FAILED: >-
             ${{ steps.sheet.outcome == 'failure' && 'Sicherung des Sheets,' || '' }}
             ${{ steps.scout.outcome == 'failure' && 'Spielberichte von nuLiga,' || '' }}
@@ -135,13 +133,8 @@ jobs:
             ${{ steps.save.outcome == 'failure' && 'Speichern,' || '' }}
         run: |
           parts=$(echo "$FAILED" | tr -s ' ' | sed 's/^ //; s/,\s*$//; s/,\([^ ]\)/, \1/g')
-          echo "::error::Morgenlauf: nicht geklappt: $parts"
           # a failed push saved nothing at all
           case "$parts" in *Speichern*) rest='Nichts davon ist gespeichert, die Seite zeigt den letzten Stand.' ;; *) rest='Der Rest ist gespeichert, die Seite zeigt dafür den letzten Stand.' ;; esac
-          if [ -n "$DISCORD_WEBHOOK_LOGS" ]; then
-            curl -sS -o /dev/null -H 'Content-Type: application/json' \
-              -d "{\"content\":\"<@255387990136848385> ⚠️ Morgenlauf: nicht geklappt: $parts. $rest (<$RUN_URL>)\",\"allowed_mentions\":{\"users\":[\"255387990136848385\"]}}" \
-              "$DISCORD_WEBHOOK_LOGS"
-          fi
-          # the run ends as failed, so the Wartung check sees it
+          echo "::error::Morgenlauf: nicht geklappt: $parts. $rest"
+          # the run ends as failed; the Wartung check says so when it happens twice in a row
           exit 1
