@@ -1224,6 +1224,7 @@ $('list').addEventListener('click', async e => {
   if (
     !b ||
     b.dataset.localWatch ||
+    b.dataset.addedWatch ||
     !auth ||
     b.disabled ||
     bulkSaving ||

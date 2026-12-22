@@ -626,11 +626,65 @@ const discordSessionSecret=env=>{
  if(!str(env.DISCORD_CLIENT_SECRET))fail(503,'Discord-Anmeldung ist noch nicht eingerichtet.');
  return 'discord-session-v1:'+env.DISCORD_CLIENT_SECRET;
 };
-// from schedule-delays, for the bot: {"ids":{"<discord id>":"<person>"}}; an older list than the saved one is ignored
-async function discordPeopleSave(request,text,env){
+// a request schedule-delays passed on (server to server): signed with DISCORD_LINK_KEY, at most five minutes old
+async function linkSigned(request,text,env,message){
  const key=str(env.DISCORD_LINK_KEY),time=str(request.headers.get('X-Link-Time')),signature=str(request.headers.get('X-Link-Signature'));
  if(key.length<16||!/^\d{13}$/.test(time)||Math.abs(Date.now()-Number(time))>300000||!/^[0-9a-f]{64}$/.test(signature)
-  ||!sameText(signature,await hmacHex(key,time+'.'+text)))fail(403,'Nicht vom Bot.');
+  ||!sameText(signature,await hmacHex(key,time+'.'+text)))fail(403,message);
+ return time;
+}
+// "Anime hinzufügen" on the Plan, passed on by schedule-delays once it has checked the editor code or the owner's key:
+// one new row at the end of the anime list of a Guckplan tab, everyone "Default" but the adder's own vote.
+// { gid, row: { romaji, english, start: "dd.mm.yyyy", wo, tag: "Sa.", time: "18:00" }, vote?: { person, value } }
+const ADD_DAY_TAGS=['Mo.','Di.','Mi.','Do.','Fr.','Sa.','So.'];
+const ADD_WO=new Set(['','C','N','AM','D+','Y','P']);
+const ADD_VOTES=new Set(['Ja','Vielleicht','Nein','Allein']);
+const addNorm=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[\p{P}\p{S}\s]+/gu,'');
+export function planAddRow(rows,body){
+ const r=body?.row||{};
+ const romaji=cleanSheetCell(r.romaji,200),english=cleanSheetCell(r.english,200)||romaji;
+ if(!romaji||/^[=+\-@]/.test(romaji)||/^[=+\-@]/.test(english))fail(400,'Ungültiger Titel.');
+ if(r.start&&!/^\d{2}\.\d{2}\.\d{4}$/.test(r.start))fail(400,'Ungültiges Startdatum.');
+ if(!ADD_DAY_TAGS.includes(r.tag))fail(400,'Ungültiger Tag.');
+ if(r.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time))fail(400,'Ungültige Uhrzeit.');
+ if(!ADD_WO.has(str(r.wo)))fail(400,'Ungültiges „Wo“.');
+ const table=locateSheetTable(rows);
+ const known=new Set();
+ for(let i=table.dataStart;i<table.dataEnd;i++)for(const k of ['anime titel','eng anime titel'])if(table.fixedCols[k]!==undefined)known.add(addNorm(rows[i]?.[table.fixedCols[k]]));
+ known.delete('');
+ if(known.has(addNorm(romaji))||known.has(addNorm(english)))fail(409,'„'+romaji+'“ steht schon im Guckplan.');
+ const vote=body.vote;
+ if(vote!==undefined&&(!vote||!ADD_VOTES.has(vote.value)||!table.personCols.some(p=>p.name===str(vote.person))))fail(400,'Ungültige Stimme.');
+ const width=Math.max(table.header.length,...table.personCols.map(p=>p.col+1));
+ const out=Array(width).fill('');
+ const put=(name,value)=>{if(table.fixedCols[name]!==undefined)out[table.fixedCols[name]]=value;};
+ put('anime titel',romaji);put('eng anime titel',english);put('startdatum',str(r.start));put('wo',str(r.wo));put('tag',r.tag);put('uhrzeit',str(r.time));
+ for(const p of table.personCols)out[p.col]=vote&&p.name===str(vote.person)?vote.value:'Default';
+ return {row:out,index:table.dataEnd,inherit:table.dataEnd>table.dataStart,romaji};
+}
+async function planAddSave(request,text,env){
+ await linkSigned(request,text,env,'Nur über den Plan-Helfer.');
+ let body;try{body=JSON.parse(text);}catch{fail(400,'Ungültige Anfrage.');}
+ if(!body||typeof body!=='object'||!/^\d{1,12}$/.test(str(body.gid)))fail(400,'Ungültige Anfrage.');
+ if(!env.SHEET_ID)fail(503,'Google Sheet ist noch nicht konfiguriert.');
+ const token=await googleToken(env),root=encodeURIComponent(env.SHEET_ID);
+ const metadata=await google(root+'?fields=sheets(properties(sheetId,title))',token);
+ const tab=(metadata.sheets||[]).map(s=>s.properties||{}).find(t=>String(t.sheetId)===str(body.gid));
+ if(!tab||!/^Guckplan\s+(winter|frühling|fruehling|frühjahr|spring|sommer|summer|herbst|fall)\s+20\d{2}$/i.test(str(tab.title)))fail(403,'Nur in einen Guckplan-Tab.');
+ const quoted="'"+tab.title.replace(/'/g,"''")+"'";
+ const content=await google(root+'/values/'+encodeURIComponent(quoted+'!A1:AZ2000'),token);
+ const {row,index,inherit,romaji}=planAddRow(content.values||[],body);
+ await google(root+':batchUpdate',token,{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({requests:[{insertDimension:{range:{sheetId:tab.sheetId,dimension:'ROWS',startIndex:index,endIndex:index+1},inheritFromBefore:inherit}}]})});
+ const range=quoted+'!A'+(index+1)+':'+columnName(row.length)+(index+1);
+ // RAW: a title is never read as a formula
+ const written=await google(root+'/values/'+encodeURIComponent(range)+'?valueInputOption=RAW',token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({range,majorDimension:'ROWS',values:[row]})});
+ if(!written.updatedCells)fail(502,'Google Sheets hat die neue Zeile nicht bestätigt.');
+ return {ok:true,tab:tab.title,row:index+1,title:romaji};
+}
+// from schedule-delays, for the bot: {"ids":{"<discord id>":"<person>"}}; an older list than the saved one is ignored
+async function discordPeopleSave(request,text,env){
+ const time=await linkSigned(request,text,env,'Nicht vom Bot.');
  let body;try{body=JSON.parse(text);}catch{fail(400,'Ungültige Eingabe.');}
  const ids=body?.ids;
  if(!ids||typeof ids!=='object'||Array.isArray(ids)||Object.keys(ids).length>200)fail(400,'Ungültige Zuordnung.');
@@ -2405,6 +2459,10 @@ const handler = {
   const at=new URL(request.url);
   if(request.method==='GET'&&at.pathname.replace(/\/$/,'')==='/tarot/image')return tarotImage(at.searchParams.get('p'),env);
   // the bot's Discord list, passed on by schedule-delays (server to server, no Origin; its signature is the check)
+  if(request.method==='POST'&&at.pathname.replace(/\/$/,'')==='/plan/add'){
+   try{const text=await request.text();if(text.length>4000)fail(413,'Anfrage zu groß.');return json(await planAddSave(request,text,env));}
+   catch(e){return json({error:e.status?e.message:'Fehler.'},e.status||500);}
+  }
   if(request.method==='POST'&&at.pathname.replace(/\/$/,'')==='/discord/people'){
    try{const text=await request.text();if(text.length>20000)fail(413,'Anfrage zu groß.');return json(await discordPeopleSave(request,text,env));}
    catch(e){return json({error:e.status?e.message:'Fehler.'},e.status||500);}

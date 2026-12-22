@@ -392,6 +392,8 @@ config().then(c => {
     refreshEditor();
   }
 });
+// moves.json "addedShows" (app-addshow.js: "Anime hinzufügen")
+let addedShows = [];
 // before v30 the owner kept a GitHub key here: it goes (nothing reads it any more)
 stash.drop('movesKey');
 // Bearbeitungsrechte: the owner (PLAN_OWNER) and the people in moves.json "editors" ({ person, at }) edit the Plan,
@@ -415,6 +417,7 @@ async function refreshEditor() {
   planPerson = person;
   $('moveToggle').hidden = !canMove();
   $('editorAccess').hidden = !canMove();
+  $('addShowButton').hidden = !canMove();
   $('movesSetup').hidden = !isPlanOwner();
   for (const id of ['repairButton', 'deliveryButton', 'adventReviewLink']) $(id).hidden = !isPlanOwner();
   $('editorAccessButton').textContent = isPlanOwner() ? 'Bearbeitungsrechte verwalten' : 'Aktiv als ' + planPerson;
@@ -468,6 +471,9 @@ function applyMovesSnapshot(site) {
   absentDays = Array.isArray(newest?.absent) ? newest.absent : [];
   absentRules = goodRules(newest?.absentRules);
   absentShows = goodShowAbsences(newest?.absentShows);
+  addedShows = (Array.isArray(newest?.addedShows) ? newest.addedShows : []).filter(
+    s => typeof s?.title === 'string' && s.title
+  );
   reasonList = goodReasons(newest?.reasons);
   editorList = Array.isArray((site || newest)?.editors) ? (site || newest).editors : [];
   refreshEditor();
