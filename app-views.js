@@ -447,7 +447,7 @@ function setView(next) {
   } catch {}
   document.body.classList.toggle('catchup', listView());
   document.body.classList.toggle('pace', view === 'pace');
-  document.body.classList.toggle('score', view === 'score');
+  document.body.classList.toggle('rating-view', view === 'score');
   $('viewWeek').setAttribute('aria-pressed', view === 'week');
   $('viewCatchup').setAttribute('aria-pressed', view === 'catchup');
   $('viewPace').setAttribute('aria-pressed', view === 'pace');

@@ -1465,8 +1465,10 @@ function nextScore() {
 const showName = m => m.title.english || m.title.romaji;
 function drawRateList() {
   if (view !== 'score') return;
+  const back = '<button type="button" class="pill" data-back-to-week>Zurück zum Zeitplan</button>';
   if (!auth?.name) {
     $('list').innerHTML =
+      back +
       '<div class="status">Bewerten geht mit deinem AniList- oder MyAnimeList-Konto.<div class="status-actions"><button type="button" class="pill" data-connect>Konto verbinden</button></div></div>';
     return;
   }
@@ -1476,7 +1478,7 @@ function drawRateList() {
       .sort((a, b) => showName(a).localeCompare(showName(b)));
   const row = m => `<li><span>${esc(showName(m))}</span>${scoreButton(m.id)}</li>`;
   $('list').innerHTML =
-    `<section class="rate-view"><p class="muted">Deine Bewertung auf AniList oder MAL. Auf AniList zählt sie auch bei laufenden Serien an der Börse.</p>${
+    `${back}<section class="rate-view"><p class="muted">Deine Bewertung auf AniList oder MAL. Auf AniList zählt sie auch bei laufenden Serien an der Börse.</p>${
       (unscored.length
         ? `<h3>Beendet, noch ohne Bewertung${unscored.length > 1 ? ' <button type="button" class="pill" data-rate-all>Nacheinander</button>' : ''}</h3><ul>${unscored.map(t => row(t.media)).join('')}</ul>`
         : '') + (watching.length ? `<h3>Am Schauen</h3><ul>${watching.map(row).join('')}</ul>` : '') ||
