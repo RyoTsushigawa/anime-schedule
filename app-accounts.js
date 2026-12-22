@@ -833,7 +833,7 @@ let dragMovesLoaded = false;
 function syncMoveEditor() {
   $('editSchedule').hidden = $('moveToggle').hidden;
   const on = $('moveButtons').checked;
-  $('editScope').hidden = $('editSchedule').hidden || !on;
+  editScopeBox.hidden = $('editSchedule').hidden || !on;
   $('editSchedule').textContent = 'Edit';
   $('editSchedule').setAttribute('aria-pressed', String(on));
   if (!$('editSchedule').hidden && on && !dragMovesLoaded && !document.querySelector('script[src="drag-moves.js"]')) {

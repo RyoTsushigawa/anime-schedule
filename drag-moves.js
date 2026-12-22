@@ -8,81 +8,17 @@
   let cardTouch = null,
     holdTimer = null;
   const hint = $('dragHint');
-  const scope = $('editScope');
-  const swapButton = document.createElement('button');
-  swapButton.type = 'button';
-  swapButton.id = 'dragSwap';
-  swapButton.className = 'pill week-only';
-  swapButton.textContent = '⇄ Tauschen';
-  swapButton.title = 'Zwei gleich lange Slots durch Ziehen tauschen';
-  swapButton.setAttribute('aria-pressed', 'false');
-  let swapMode = false;
-  let multiMode = false,
-    selection = null,
-    blockOffsets = [],
+  let blockOffsets = [],
     blockSpan = 0,
     blockSlots = 0;
-  scope?.after(swapButton);
-  const multiButton = document.createElement('button');
-  multiButton.type = 'button';
-  multiButton.id = 'dragMulti';
-  multiButton.className = 'pill week-only';
-  multiButton.textContent = 'Mehrere Slots';
-  multiButton.title = 'Ersten und letzten Slot anklicken, danach zusammen ziehen';
-  multiButton.setAttribute('aria-pressed', 'false');
-  swapButton.after(multiButton);
-  function clearSelection() {
-    selection = null;
-    document.querySelectorAll('.multi-slot-picked').forEach(el => el.classList.remove('multi-slot-picked'));
-  }
-  function showSelectionHint(message = '') {
-    if (!multiMode || source) return;
-    hint.textContent =
-      message ||
-      (selection
-        ? selection.slots +
-          ' Slots · ' +
-          selection.buttons.length +
-          ' Serien gewählt – zusammen ziehen oder letzten Slot ändern'
-        : 'Ersten und letzten Slot anklicken, danach zusammen ziehen');
-    hint.hidden = false;
-  }
-  function setMultiMode(on) {
-    multiMode = on;
-    multiButton.setAttribute('aria-pressed', String(on));
-    clearSelection();
-    if (on) {
-      swapMode = false;
-      swapButton.setAttribute('aria-pressed', 'false');
-      showSelectionHint();
-    } else if (!source) hint.hidden = true;
-  }
-  multiButton.onclick = () => setMultiMode(!multiMode);
-
-  function syncSwapMode() {
-    if (!globalThis.document?.documentElement) return;
-    swapButton.hidden = !scope || scope.hidden || !allowed();
-    multiButton.hidden = swapButton.hidden;
-    if (swapButton.hidden) {
-      if (multiMode) setMultiMode(false);
-      swapMode = false;
-      swapButton.setAttribute('aria-pressed', 'false');
-    }
-  }
-  swapButton.onclick = () => {
-    swapMode = !swapMode;
-    if (swapMode && multiMode) setMultiMode(false);
-    swapButton.setAttribute('aria-pressed', String(swapMode));
-  };
-  if (scope) new MutationObserver(syncSwapMode).observe(scope, { attributes: true, attributeFilter: ['hidden'] });
+  // the picks of the Edit bar (app-dayedit.js): dragging a picked show takes all picked shows of its day along
+  const picked = () => (typeof editSelection === 'function' ? editSelection() : []);
   const dragInstructions = () =>
     blockSlots > 1
-      ? 'Block vor/hinter einen Slot oder auf freien Platz ziehen'
-      : swapMode
-        ? 'Tauschen: auf einen gleich langen Slot ziehen'
-        : 'Oben: davor · Mitte: parallel · Unten: danach';
-  // live preview: a card where the show would land, so the shows after it visibly make room (with the time that
-  // will be saved); beside a show when they'd share the slot. Removed on drop or cancel.
+      ? 'Block vor oder hinter eine Serie ziehen'
+      : 'Auf eine Serie: tauschen · rechts daneben · an den Rand: davor oder danach';
+  // live preview, laid over the plan so nothing under the pointer moves while dragging: on the target card
+  // (tauschen, daneben) or as a line where the show would be put in (davor, danach). Removed on drop or cancel.
   const ghost = document.createElement('div');
   ghost.className = 'drop-ghost';
   ghost.setAttribute('aria-hidden', 'true');
@@ -140,13 +76,16 @@
       to.tag,
       to.mark,
       to.time,
+      to.refused || (to.swap ? 'swap' : to.parallel ? 'beside' : ''),
       projectedSource(to),
       to.row ? [...to.day.querySelectorAll('.row')].indexOf(to.row) : -1
     ].join('|');
     if (key === ghostAt && ghost.isConnected) return;
     ghostAt = key;
-    const beside = to.mark === 'drop-slot' && !to.swap;
-    ghost.classList.toggle('beside', beside);
+    const onCard = to.mark === 'drop-slot' && to.row;
+    ghost.classList.toggle('on-card', !!onCard);
+    ghost.classList.toggle('beside', !!onCard && !to.swap && !to.refused);
+    ghost.classList.toggle('refused', !!to.refused);
     const name = source.dataset.moveName || source.dataset.moveTitle;
     const label =
       blockSlots > 1
@@ -154,34 +93,40 @@
         : members.length > 1
           ? members.length + ' Serien · ganzer Slot'
           : name;
+    if (to.refused) {
+      ghost.innerHTML = `<b>Tauschen geht nicht</b><span class="drop-ghost-action">${esc(to.refused)}</span>`;
+      to.row.append(ghost);
+      return;
+    }
     const action = to.swap
-      ? 'Tauschen ↔ ' + to.swapTime
-      : to.empty
-        ? 'Freier Planplatz'
-        : to.parallel
-          ? 'Parallel'
-          : to.mark === 'drop-before'
-            ? 'Davor'
-            : 'Danach';
+      ? 'Tauschen ↔ ' + to.swapTag + ' ' + to.swapTime
+      : to.parallel
+        ? 'Daneben'
+        : to.mark === 'drop-before'
+          ? 'Davor einfügen'
+          : 'Danach einfügen';
     const actual = projectedSource(to),
       planned = plannedSource(to);
     ghost.classList.toggle('has-projection', (!!actual && actual !== planned) || blockSlots > 1);
     const display = actual && actual !== planned ? actual + ' · Plan ' + planned : planned || 'frei';
-    ghost.innerHTML = `<span class="drop-ghost-time">${esc(display)}${to.parallel ? ' · daneben' : ''}</span><b>${esc(label)}</b><span class="drop-ghost-action">${action}</span>`;
-    // before/after a show of a shared slot: before/after the whole group; "daneben": inside it, after that show
-    const anchor = to.row && !beside ? to.row.closest('.shared') || to.row : to.row;
-    if (to.empty) to.empty.after(ghost);
-    else if (to.mark === 'drop-before' || to.swap) anchor.before(ghost);
-    else if (anchor) anchor.after(ghost);
-    else {
-      const rows = activeRows(to.day),
-        last = rows.at(-1);
-      last ? (last.closest('.shared') || last).after(ghost) : to.day.querySelector('h2').after(ghost);
+    ghost.innerHTML = `<span class="drop-ghost-time">${esc(display)}</span><b>${esc(label)}</b><span class="drop-ghost-action">${action}</span>`;
+    if (onCard) {
+      to.row.append(ghost);
+      return;
     }
+    // a line at the edge it goes to: before/after a show of a shared slot means before/after the whole group
+    const rows = activeRows(to.day);
+    const anchor = (to.row || rows.at(-1))?.closest('.parallel-slot, .shared') || to.row || rows.at(-1);
+    const box = to.day.getBoundingClientRect();
+    const edge = anchor
+      ? to.mark === 'drop-before'
+        ? anchor.getBoundingClientRect().top - 4
+        : anchor.getBoundingClientRect().bottom + 4
+      : to.day.querySelector('h2').getBoundingClientRect().bottom + 4;
+    ghost.style.setProperty('--ghost-top', edge - box.top + 'px');
+    to.day.append(ghost);
   }
   const allowed = () => canMove() && view === 'week' && !document.body.classList.contains('no-move');
-  const memberButtons = group =>
-    [...group.querySelectorAll(':scope > .row')].map(row => row.querySelector('button.move:not([data-extra])'));
   const groupOf = el => el?.closest?.('.parallel-slot');
   const sourceContains = row => members.some(b => row?.contains(b));
   const activeRows = day => [...day.querySelectorAll('.row[data-watch-time]')].filter(r => !sourceContains(r));
@@ -190,34 +135,11 @@
       observer.disconnect();
       return;
     }
-    syncSwapMode();
     if (source && (!allowed() || members.some(b => !b.isConnected))) clean(true);
-    if (selection && (selection.week !== weekOffset || selection.buttons.some(b => !b.isConnected))) {
-      clearSelection();
-      showSelectionHint();
-    }
     for (const row of document.querySelectorAll('#list .row')) {
       const on = allowed() && !!row.querySelector('button.move:not([data-extra])');
       row.draggable = on;
       row.classList.toggle('move-card', on);
-    }
-    for (const group of document.querySelectorAll('#list .parallel-slot')) {
-      const buttons = memberButtons(group);
-      let handle = group.querySelector(':scope > .parallel-drag-handle');
-      if (!allowed() || buttons.length < 2 || buttons.some(b => !b || b.disabled)) {
-        handle?.remove();
-        continue;
-      }
-      if (!handle) {
-        handle = document.createElement('button');
-        handle.type = 'button';
-        handle.className = 'parallel-drag-handle';
-        handle.draggable = true;
-        handle.title = 'Ganzen Parallel-Slot ziehen oder klicken zum Verschieben';
-        group.prepend(handle);
-      }
-      const label = '⠿ Ganzen Slot ziehen · ' + buttons.length + ' Serien';
-      if (handle.textContent !== label) handle.textContent = label;
     }
   }
   const observer = new MutationObserver(prepareCards);
@@ -225,8 +147,6 @@
   observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   prepareCards();
   function cardSource(element) {
-    const handle = element?.closest?.('.parallel-drag-handle');
-    if (handle) return handle;
     if (element?.closest?.('button:not(.move), input, select, textarea, .links a')) return null;
     return element?.closest?.('#list .row')?.querySelector('button.move:not([data-extra])') || null;
   }
@@ -237,7 +157,6 @@
     unbindCardTouch();
     ghost.remove();
     ghostAt = '';
-    document.querySelectorAll('#list .drop-empty-slot').forEach(el => el.remove());
     markShift();
     document
       .querySelectorAll('.drop-day,.drop-slot,.drop-before,.drop-after,.move-dragging')
@@ -252,10 +171,6 @@
     blockOffsets = [];
     blockSpan = 0;
     blockSlots = 0;
-    if (multiMode) {
-      clearSelection();
-      showSelectionHint();
-    }
     if (suppress) {
       document.body.dataset.suppressMoveClick = '1';
       setTimeout(() => delete document.body.dataset.suppressMoveClick, 400);
@@ -263,27 +178,43 @@
   }
   function begin(control) {
     if (!allowed() || control.disabled || !control.isConnected) return false;
-    const group = control.matches('.parallel-drag-handle') ? groupOf(control) : null;
-    const picked = group ? memberButtons(group)[0] : control;
-    if (multiMode && (!selection || !selection.buttons.includes(picked))) {
-      showSelectionHint('Zuerst die gewünschten Slots anklicken.');
-      return false;
+    const day = control.closest('.day[data-move-day]');
+    const keys = picked().map(p => p.key);
+    blockSlots = 0;
+    blockOffsets = [];
+    blockSpan = 0;
+    let buttons = [control];
+    if (keys.length > 1 && keys.includes(norm(control.dataset.moveTitle))) {
+      // all picks move as one block, keeping their distances; only within one day
+      const inDay = [...(day?.querySelectorAll('button.move:not([data-extra])') || [])].filter(b =>
+        keys.includes(norm(b.dataset.moveTitle))
+      );
+      if (inDay.length !== keys.length) {
+        hint.textContent = 'Zusammen ziehen geht nur mit Serien eines Tages.';
+        hint.hidden = false;
+        return false;
+      }
+      planDays = null;
+      const items = planRows(day).filter(x => keys.includes(x.key));
+      if (items.length !== keys.length) return false;
+      items.sort((a, b) => a.at - b.at);
+      const first = items[0].at;
+      buttons = items.map(x => inDay.find(b => norm(b.dataset.moveTitle) === x.key));
+      blockSlots = new Set(items.map(x => x.at)).size;
+      blockOffsets = items.map(x => x.at - first);
+      blockSpan = Math.max(...items.map(x => x.at + x.len)) - first;
+      // a block within one slot (a parallel pair) moves like one slot
+      if (blockSlots === 1) blockOffsets = [];
     }
-    const buttons = multiMode ? selection.buttons : group ? memberButtons(group) : [control];
-    blockSlots = multiMode ? selection.slots : 0;
-    blockOffsets = multiMode ? selection.offsets : [];
-    blockSpan = multiMode ? selection.span : 0;
-    if (!buttons.length || buttons.some(b => !b || b.disabled)) return false;
+    if (buttons.some(b => !b || b.disabled)) return false;
     members = buttons;
     source = members[0];
-    sourceGroup = blockSlots > 1 ? null : group;
+    sourceGroup = members.length > 1 && blockSlots === 1 ? groupOf(source) : null;
     dragWeek = weekOffset;
     planDays = null;
     projections = new Map();
-    if (multiMode) for (const b of buttons) (groupOf(b) || b.closest('.row'))?.classList.add('move-dragging');
-    else (group || source.closest('.row'))?.classList.add('move-dragging');
+    for (const b of buttons) b.closest('.row')?.classList.add('move-dragging');
     document.body.classList.add('dnd-moving');
-    if (!swapMode) prepareEmptyTargets();
     hint.textContent = dragInstructions();
     hint.hidden = false;
     return true;
@@ -313,49 +244,6 @@
         len: (r.episodes?.length > 1 || r.long ? 2 : 1) * SLOT_MINUTES
       }));
   }
-  // A range is a contiguous range in the original group plan and preserves gaps/long-slot durations.
-  // Never move only the visible subset of a parallel slot when Solo or a search hides a member.
-  function pickRange(control) {
-    const row = control.closest('.row') || groupOf(control)?.querySelector('.row');
-    const day = row?.closest('.day[data-move-day]');
-    if (!day) return;
-    planDays = null;
-    const items = planRows(day);
-    const key = norm(row.querySelector('button.move:not([data-extra])')?.dataset.moveTitle || '');
-    const at = items.find(x => x.key === key)?.at;
-    if (at == null) return;
-    const extending = selection?.day === day.dataset.date && selection.week === weekOffset;
-    const anchor = extending ? selection.anchor : at;
-    if (extending && anchor === at) {
-      clearSelection();
-      showSelectionHint();
-      return;
-    }
-    const first = Math.min(anchor, at),
-      last = Math.max(anchor, at);
-    const wanted = items.filter(x => x.at >= first && x.at <= last).sort((a, b) => a.at - b.at);
-    const visible = new Map(
-      [...day.querySelectorAll('.row:not(.hidden-by-search) button.move:not([data-extra])')]
-        .filter(b => !b.disabled && !b.closest('.hidden-by-search, details:not([open])'))
-        .map(b => [norm(b.dataset.moveTitle), b])
-    );
-    if (!wanted.length || wanted.some(x => !visible.has(x.key))) {
-      showSelectionHint('Bitte die ganze Gruppe anzeigen: ein ausgewählter Slot enthält ausgeblendete Serien.');
-      return;
-    }
-    clearSelection();
-    selection = {
-      day: day.dataset.date,
-      week: weekOffset,
-      anchor,
-      slots: new Set(wanted.map(x => x.at)).size,
-      buttons: wanted.map(x => visible.get(x.key)),
-      offsets: wanted.map(x => x.at - first),
-      span: Math.max(...wanted.map(x => x.at + x.len)) - first
-    };
-    for (const b of selection.buttons) (groupOf(b) || b.closest('.row')).classList.add('multi-slot-picked');
-    showSelectionHint();
-  }
   function plannedMinute(day, row) {
     const key = norm(row?.querySelector('button.move:not([data-extra])')?.dataset.moveTitle || '');
     return planRows(day).find(x => x.key === key)?.at ?? minutes(row);
@@ -364,39 +252,6 @@
     const keys = new Set(members.map(b => norm(b.dataset.moveTitle)));
     return planRows(day).filter(x => !keys.has(x.key) && x.at !== null);
   };
-  // Offer only real gaps in the whole group's original plan, including shows hidden by Solo.
-  // The target length is the longest show in the dragged slot; a double episode never fits a half-hour gap.
-  function prepareEmptyTargets() {
-    for (const day of document.querySelectorAll('#list .day[data-move-day]:not(.hidden-by-search)')) {
-      const items = planRows(day).filter(x => x.at !== null);
-      const starts = [...new Set(items.map(x => x.at))].sort((a, b) => a - b);
-      let end = starts[0] ?? 19 * 60;
-      const length = sourceLength();
-      const candidates = [];
-      for (const start of starts) {
-        for (let at = end; at + length <= start; at += SLOT_MINUTES) candidates.push(at);
-        end = Math.max(end, start + Math.max(...items.filter(x => x.at === start).map(x => x.len)));
-      }
-      // One explicit end-of-evening target (or the default start on a free day).
-      candidates.push(end);
-      for (const at of candidates) {
-        if (!clock(at) || at + length > 30 * 60) continue;
-        const el = document.createElement('div');
-        el.className = 'drop-empty-slot';
-        el.dataset.emptyTime = clock(at);
-        el.setAttribute('aria-hidden', 'true');
-        el.textContent = clock(at) + ' · Freier Planplatz';
-        const rows = [...day.querySelectorAll('.row[data-watch-time]:not(.hidden-by-search)')];
-        const anchor = rows.find(row => plannedMinute(day, row) >= at);
-        if (anchor) (groupOf(anchor) || anchor).before(el);
-        else {
-          const last = rows.at(-1);
-          if (last) (groupOf(last) || last).after(el);
-          else day.querySelector('h2').after(el);
-        }
-      }
-    }
-  }
   // the shows from `at` on that would overlap move one after another until a free slot takes up the push
   function pushed(day, at, length) {
     const out = [],
@@ -446,8 +301,9 @@
       t.innerHTML = `<s>${esc(row.dataset.watchTime)}</s> ${esc(to.swap ? to.swapTag + ' ' + time : time)}`;
     }
   }
-  // Swap complete planned slots, not the adjusted watch times. A partial hidden or parallel
-  // source is refused; all destination members are included. Equal lengths keep adjacent slots intact.
+  // Swap planned slots, not the adjusted watch times: the dragged show (or the picked slot) with the show it is
+  // dropped on (a whole slot onto a whole slot). Unequal lengths would overlap the next slot, so they are refused,
+  // with the reason on the card instead of silently.
   function swapDestination(day, row) {
     if (!row) return null;
     const originDay = source.closest('.day');
@@ -457,16 +313,19 @@
     const destItems = planRows(day);
     const destination = destItems.find(x => x.key === key);
     if (!origin || !destination || origin.at === null || destination.at === null) return null;
-    const originSlot = sourceItems.filter(x => x.at === origin.at);
-    const destSlot = destItems.filter(x => x.at === destination.at);
+    if (originDay === day && origin.at === destination.at) return null;
     const memberKeys = new Set(members.map(b => norm(b.dataset.moveTitle)));
-    if (originSlot.length !== members.length || originSlot.some(x => !memberKeys.has(x.key))) return null;
+    const dragged = sourceItems.filter(x => memberKeys.has(x.key));
+    const destSlot = members.length > 1 ? destItems.filter(x => x.at === destination.at) : [destination];
     if (destSlot.some(x => memberKeys.has(x.key))) return null;
-    const length = Math.max(...originSlot.map(x => x.len));
-    if (length !== Math.max(...destSlot.map(x => x.len))) return null;
+    const refuse = refused => ({ day, row, mark: 'drop-slot', refused });
+    const length = Math.max(...dragged.map(x => x.len));
+    if (length !== Math.max(...destSlot.map(x => x.len)))
+      return refuse('Eine der beiden ist eine lange Folge (zwei Slots). Davor oder danach einfügen.');
     // Refuse existing overlaps with adjacent original slots as well.
     const overlaps = (items, at) => items.some(x => x.at !== at && x.at < at + length && x.at + x.len > at);
-    if (overlaps(sourceItems, origin.at) || overlaps(destItems, destination.at)) return null;
+    if (overlaps(sourceItems, origin.at) || overlaps(destItems, destination.at))
+      return refuse('Der Slot überschneidet sich mit einer langen Folge. Davor oder danach einfügen.');
     const tag = day.dataset.moveDay,
       swapTag = originDay.dataset.moveDay;
     const swapTime = clock(origin.at),
@@ -491,7 +350,7 @@
       }))
     };
   }
-  function destination(element, y) {
+  function destination(element, y, x) {
     const day = element?.closest?.('#list .day[data-move-day]');
     if (!day) return null;
     const tag = day.dataset.moveDay;
@@ -501,24 +360,20 @@
     if (group && group === sourceGroup) return null;
     const row = element.closest('.row[data-watch-time]') || group?.querySelector('.row[data-watch-time]');
     if (sourceContains(row)) return null;
-    if (swapMode) return swapDestination(day, row);
     const items = otherShows(day);
     const lengthAt = at => Math.max(SLOT_MINUTES, ...items.filter(x => x.at === at).map(x => x.len));
-    const empty = element.closest('.drop-empty-slot');
-    if (empty) {
-      const at = minutes({ dataset: { watchTime: empty.dataset.emptyTime } });
-      if (at === null || items.some(x => x.at < at + sourceLength() && x.at + x.len > at)) return null;
-      return { day, row: null, empty, tag, time: clock(at), parallel: false, mark: 'drop-empty', keep, shift: [] };
-    }
     const beside = (row, at) => ({ day, row, tag, time: clock(at), parallel: true, mark: 'drop-slot', keep });
     if (row) {
-      // The entire parallel slot is one target, not two independent vertical drop zones.
+      // Fixed zones (the plan doesn't move while dragging): the top and bottom edge of a card (of the whole parallel
+      // slot) put it in before or after, its middle swaps, its right quarter puts it beside.
       const box = (group || row).getBoundingClientRect();
       const f = box.height && y !== undefined ? (y - box.top) / box.height : 0.5;
+      const card = row.getBoundingClientRect();
+      const fx = card.width && x !== undefined ? (x - card.left) / card.width : 0;
       const here = plannedMinute(day, row);
       if (here === null) return null;
-      if (blockSlots <= 1 && f > 0.25 && f < 0.75) return beside(row, here);
-      const before = blockSlots > 1 ? f < 0.5 : f <= 0.25;
+      if (blockSlots <= 1 && f > 0.22 && f < 0.78) return fx >= 0.75 ? beside(row, here) : swapDestination(day, row);
+      const before = blockSlots > 1 ? f < 0.5 : f <= 0.22;
       let at = before ? here : here + Math.max(slots(row), lengthAt(here));
       if (keep && before) {
         // Use the preceding empty slot when it fits. Otherwise share the target instead of shifting it.
@@ -557,12 +412,14 @@
     const at = last === null ? 19 * 60 : last + lengthAt(last);
     return { day, row: null, tag, time: clock(at), parallel: false, mark: 'drop-day', keep };
   }
-  function hover(element, y) {
-    if (element?.closest?.('.drop-ghost')) return; // over the preview itself: where it is stays the target
+  function hover(element, y, x) {
+    if (element?.closest?.('.drop-ghost')) return; // the preview itself (a test event; pointers pass through it)
     document
       .querySelectorAll('.drop-day,.drop-slot,.drop-before,.drop-after')
       .forEach(el => el.classList.remove('drop-day', 'drop-slot', 'drop-before', 'drop-after'));
-    target = destination(element, y);
+    target = destination(element, y, x);
+    const refused = target?.refused ? target : null;
+    if (refused) target = null;
     if (
       target &&
       (!target.time ||
@@ -574,13 +431,15 @@
       target = null;
     if (target?.row) (groupOf(target.row) || target.row).classList.add(target.mark);
     previewProjection(target);
-    placeGhost(target);
+    placeGhost(target || refused);
     markShift(target);
-    hint.textContent = target
-      ? target.swap
-        ? `${target.tag} ${target.time} ↔ ${target.swapTag} ${target.swapTime} · Slots tauschen`
-        : `${target.time} · ${target.empty ? 'Freier Planplatz' : target.parallel ? 'Parallel' : target.mark === 'drop-before' ? 'Davor' : 'Danach'}${target.keep ? ' · Zeiten bleiben' : target.shift?.length ? ' · ' + target.shift.length + ' Serien rücken weiter' : ''}`
-      : dragInstructions();
+    hint.textContent = refused
+      ? 'Tauschen geht nicht: ' + refused.refused
+      : target
+        ? target.swap
+          ? `${target.tag} ${target.time} ↔ ${target.swapTag} ${target.swapTime} · Slots tauschen`
+          : `${target.time} · ${target.parallel ? 'Daneben' : target.mark === 'drop-before' ? 'Davor' : 'Danach'}${target.keep ? ' · Zeiten bleiben' : target.shift?.length ? ' · ' + target.shift.length + ' Serien rücken weiter' : ''}`
+        : dragInstructions();
     const actual = target && projectedSource(target);
     if (actual && actual !== plannedSource(target)) hint.textContent += ' · Tatsächlich: ' + actual;
   }
@@ -593,6 +452,49 @@
     clean(true);
     if (valid && button && payload) placeByDrag(button, ...payload, group);
   }
+  // "Verschieben …" in the Edit bar: the picks to a day and time, as if dropped there (the first pick starts there,
+  // the others keep their distance; later shows move on unless the day keeps its times). Returns why not, or ''.
+  globalThis.placePicks = (tag, time) => {
+    const keys = picked().map(p => p.key);
+    const first = [...$('list').querySelectorAll('button.move:not([data-extra])')].find(b =>
+      keys.includes(norm(b.dataset.moveTitle))
+    );
+    const day = [...$('list').querySelectorAll('.day[data-move-day]')].find(d => d.dataset.moveDay === tag);
+    if (!first || !day) return 'Dieser Tag ist gerade nicht zu sehen.';
+    if (!begin(first)) return hint.textContent || 'Nicht verschoben.';
+    const at = minutes({ dataset: { watchTime: time } }),
+      keep = !pauseShiftEnabled(day.dataset.date),
+      items = otherShows(day),
+      length = sourceLength();
+    const problem =
+      at === null || at + length > 30 * 60
+        ? 'Diese Uhrzeit passt nicht.'
+        : items.some(x => x.at < at && x.at + x.len > at)
+          ? 'Dort läuft schon eine lange Folge.'
+          : keep && items.some(x => x.at < at + length && x.at + x.len > at)
+            ? 'Dort ist kein Platz, und der Tag behält seine Zeiten.'
+            : '';
+    target = problem
+      ? null
+      : {
+          day,
+          row: null,
+          tag,
+          time: clock(at),
+          parallel: false,
+          mark: 'drop-before',
+          keep,
+          shift: keep ? [] : pushed(day, at, length)
+        };
+    if (target && blockSlots > 1 && (memberTimes(target).some(t => !t) || target.shift.some(x => !x.time)))
+      target = null;
+    if (!target) {
+      clean();
+      return problem || 'Diese Uhrzeit passt nicht.';
+    }
+    drop();
+    return '';
+  };
   $('list').addEventListener('dragstart', event => {
     const button = cardSource(event.target);
     if (!button || !begin(button)) {
@@ -604,7 +506,7 @@
   });
   $('list').addEventListener('dragover', event => {
     if (!source || !allowed()) return;
-    hover(event.target, event.clientY);
+    hover(event.target, event.clientY, event.clientX);
     if (target) {
       event.preventDefault();
       if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
@@ -613,7 +515,7 @@
   $('list').addEventListener('drop', event => {
     if (!source) return;
     event.preventDefault();
-    hover(event.target, event.clientY);
+    hover(event.target, event.clientY, event.clientX);
     drop();
   });
   document.addEventListener('dragend', () => {
@@ -621,7 +523,7 @@
   });
   $('list').addEventListener('pointerdown', event => {
     if (event.pointerType === 'mouse' || !allowed()) return;
-    const button = event.target.closest?.('button.parallel-drag-handle, button.move:not([data-extra])');
+    const button = event.target.closest?.('button.move:not([data-extra])');
     if (!button || button.disabled) return;
     touch = { button, x: event.clientX, y: event.clientY, id: event.pointerId, active: false };
     button.setPointerCapture?.(event.pointerId);
@@ -634,7 +536,7 @@
         touch.active = begin(touch.button);
       if (!touch?.active) return;
       event.preventDefault();
-      hover(document.elementFromPoint(event.clientX, event.clientY), event.clientY);
+      hover(document.elementFromPoint(event.clientX, event.clientY), event.clientY, event.clientX);
       if (event.clientY < 100) scrollBy(0, -16);
       else if (event.clientY > innerHeight - 80) scrollBy(0, 16);
     },
@@ -645,7 +547,7 @@
     const active = touch.active;
     if (active) {
       event.preventDefault();
-      hover(document.elementFromPoint(event.clientX, event.clientY), event.clientY);
+      hover(document.elementFromPoint(event.clientX, event.clientY), event.clientY, event.clientX);
       drop();
     } else touch = null;
   });
@@ -664,7 +566,7 @@
       return;
     }
     event.preventDefault();
-    hover(document.elementFromPoint(point.clientX, point.clientY), point.clientY);
+    hover(document.elementFromPoint(point.clientX, point.clientY), point.clientY, point.clientX);
     if (point.clientY < 100) scrollBy(0, -16);
     else if (point.clientY > innerHeight - 80) scrollBy(0, 16);
   };
@@ -675,7 +577,7 @@
     if (active) {
       event.preventDefault();
       const point = event.changedTouches[0];
-      if (point) hover(document.elementFromPoint(point.clientX, point.clientY), point.clientY);
+      if (point) hover(document.elementFromPoint(point.clientX, point.clientY), point.clientY, point.clientX);
       drop();
     } else {
       cardTouch = null;
@@ -713,7 +615,7 @@
   document.addEventListener(
     'click',
     event => {
-      const moveControl = event.target.closest?.('#list .row, #list .parallel-drag-handle');
+      const moveControl = event.target.closest?.('#list .row');
       if (document.body.dataset.suppressMoveClick && moveControl) {
         event.preventDefault();
         event.stopPropagation();
@@ -721,22 +623,6 @@
     },
     true
   );
-  $('list').addEventListener(
-    'click',
-    event => {
-      if (!multiMode || !allowed() || document.body.dataset.suppressMoveClick) return;
-      const control = cardSource(event.target);
-      if (!control) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      pickRange(control);
-    },
-    true
-  );
-  $('list').addEventListener('click', event => {
-    const handle = event.target.closest?.('.parallel-drag-handle');
-    if (handle && allowed()) memberButtons(groupOf(handle))[0]?.click();
-  });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && source) {
       event.preventDefault();

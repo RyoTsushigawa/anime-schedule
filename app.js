@@ -2,8 +2,10 @@
 // state, accounts and list sync settings, loading the week (AniList, LiveChart, covers), streaming links,
 // search, watch times and delays, and drawing the schedule (render).
 // icons used in more than one place
+// kept by reference: the Edit bar carries it inside the week line, which every render rebuilds
+const editScopeBox = $('editScope');
 const MOVE_ICON =
-  '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
 const AWAY_ICON =
   '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="10" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 21c0-3.9 3.1-7 7-7 1.4 0 2.7.4 3.8 1.1M16 17l5 5M21 17l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const returningVisitor = (() => {
@@ -926,7 +928,7 @@ const moveButton = (show, slot) =>
     ? ''
     : `<button class="move" data-move-title="${esc(show.romaji || show.english)}" data-move-name="${esc(show.english || show.romaji)}"
     data-tag="${esc(slot?.tag || '')}" data-time="${esc(slot?.time || '')}" data-moved="${slot?.from ? 1 : ''}" data-skip="${slot?.skip ? 1 : ''}" data-keep-time="${slot?.keepTime ? 1 : ''}"
-    data-from-tag="${esc((slot?.from || slot)?.tag || '')}" data-from-time="${esc((slot?.from || slot)?.time || '')}" draggable="true" title="${slot?.by ? `Zuletzt geändert von ${esc(slot.by)}. ` : ''}Auf einen Tag oder Slot ziehen, oder klicken, um ein Ziel einzugeben" aria-label="Verschieben">${MOVE_ICON}</button>`;
+    data-from-tag="${esc((slot?.from || slot)?.tag || '')}" data-from-time="${esc((slot?.from || slot)?.time || '')}" draggable="true" title="${slot?.by ? `Zuletzt geändert von ${esc(slot.by)}. ` : ''}Verschieben, Doppelt, Lang, Skippen (die Karte lässt sich auch ziehen)" aria-label="Bearbeiten: ${esc(show.english || show.romaji)}">${MOVE_ICON}</button>`;
 // LiveChart's note in a few words and in German: "Recap der Folgen 1–6", "3 Wochen keine Folge", the reason after
 // "due to" (common ones translated), otherwise the note itself
 const NOTE_REASONS = [

@@ -229,14 +229,19 @@ padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); ba
 .row.drop-slot, .parallel-slot.drop-slot { border-color: var(--accent); background: var(--today); outline: 2px solid var(--accent); outline-offset: -1px; }
 .drop-before { box-shadow: 0 -3px 0 var(--accent); }
 .drop-after { box-shadow: 0 3px 0 var(--accent); }
-.parallel-drag-handle { grid-column: 1 / -1; display: block; width: 100%; padding: 6px 12px; color: var(--muted); font: inherit; font-size: var(--fs-sm); text-align: center; background: var(--card); border: 1px dashed var(--line); border-radius: var(--r-sm); cursor: grab; touch-action: none; }
-.parallel-drag-handle:hover, .parallel-drag-handle:focus-visible { color: var(--text); border-color: var(--accent); background: var(--today); }
-.parallel-drag-handle:active { cursor: grabbing; }
-body.no-move .parallel-drag-handle { display: none; }
-.drop-ghost { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding: 10px 12px; border: 2px dashed var(--accent); border-radius: var(--ui-radius); background: color-mix(in srgb, var(--accent) 10%, var(--card)); color: var(--text); font-size: var(--fs-base); pointer-events: auto; animation: ghost-in .12s ease-out; }
-.drop-ghost.beside { margin-left: 28px; }
-.parallel-slot > .drop-ghost { grid-column: 1 / -1; margin: 0; }
-.drop-ghost-action { margin-inline-start: auto; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
+/* the drag preview lies over the plan (drag-moves.js), so nothing under the pointer moves: on the target card, or as
+   a line at the edge where the show goes in */
+#list .day[data-move-day], #list .day[data-move-day] .row { position: relative; }
+.drop-ghost { position: absolute; z-index: 6; display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; padding: 6px 12px; border-radius: var(--ui-radius); color: var(--text); font-size: var(--fs-md); pointer-events: none; animation: ghost-in .12s ease-out; }
+.drop-ghost:not(.on-card) { left: var(--rail-width, 0px); right: 0; top: var(--ghost-top); transform: translateY(-50%); min-height: 0; padding: 3px 12px; border: 0; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-text); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+.drop-ghost:not(.on-card) .drop-ghost-time { background: var(--card); color: var(--text); }
+.drop-ghost:not(.on-card) .drop-ghost-action { color: inherit; }
+.drop-ghost.on-card { inset: 4px; border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
+.drop-ghost.on-card.beside { left: 75%; border-style: dashed; background: var(--card); }
+.drop-ghost.on-card.beside :is(.drop-ghost-time, b) { display: none; }
+.drop-ghost.refused { border: 2px dashed var(--late); background: var(--card); flex-direction: column; gap: 2px; text-align: center; }
+.drop-ghost.refused .drop-ghost-action { margin: 0; white-space: normal; }
+.drop-ghost-action { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: nowrap; }
 .drop-ghost-time { padding: 1px 8px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-text); font-size: var(--fs-xs); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .drop-ghost b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .drop-ghost { animation: none; } }
@@ -679,7 +684,6 @@ header.away ~ main .friend-summary { top: 0; }
 #editScope, #settingsMenu .segmented, .move-actions { min-width: 0; }
 #settingsMenu .menu-item, #accountMenu .menu-item { text-align: left; }
 @media (max-width: 560px) {
-  #editScope button { padding-inline: 9px; font-size: var(--fs-xs); }
   #editSchedule { padding-inline: 11px; }
   #settingsMenu { max-height: min(78dvh, 680px); overflow-y: auto; overscroll-behavior: contain; }
 }
@@ -694,11 +698,6 @@ header.away ~ main .friend-summary { top: 0; }
 .away-entry-actions .pill { white-space: nowrap; }
 @media (max-width: 420px) {
   .away-nav { gap: var(--sp-1); }
-}
-@media (max-width: 560px) {
-  .top-actions:has(#editScope:not([hidden])) { flex-wrap: wrap; justify-content: flex-end; }
-  .top-actions #editScope { order: 9; flex: 1 1 100%; }
-  .top-actions #editScope button { flex: 1; }
 }
 
 @media (min-width: 561px) {
@@ -1232,16 +1231,25 @@ body.drop-always .drop:not(.dropped), body.drop-always .row .drop { opacity: 1; 
 .top-actions > .brand-help { position: static; flex: 0 0 28px; width: 28px; height: 28px; align-self: center; }
 .bulk-skip-bar { max-width: 1000px; margin: 12px auto 0; padding: 0 16px; }
 .bulk-skip-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
-.bulk-skip-options [data-bulk-count] { color: var(--muted); font-size: var(--fs-sm); flex: 1 1 230px; }
+.bulk-skip-options [data-bulk-count] { font-size: var(--fs-md); }
 .bulk-skip-options [data-bulk-error]:empty { display: none; }
 .bulk-skip-options [data-bulk-error] { flex-basis: 100%; color: var(--late); }
 .day h2 > :is(.day-absent-button, .day-watched) { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .weekline .day-more-btn { display: inline-grid; place-items: center; min-height: 30px; padding: 3px 12px; font-size: var(--fs-lg); line-height: 1; letter-spacing: 1px; }
-.weekline > .bulk-skip-options { flex-basis: 100%; order: 10; }
+.weekline > :is(.bulk-skip-options, .edit-bar-head) { flex-basis: 100%; order: 10; }
+.edit-bar-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
+.edit-bar-head[hidden] { display: none; }
+.edit-bar-hint { flex: 1 1 260px; color: var(--muted); font-size: var(--fs-sm); }
+.edit-bar-head #editScope button { white-space: nowrap; }
+.bulk-skip-options [data-bulk-count] { font-weight: 600; color: var(--text); }
+.bulk-skip-options .pick-move { display: inline-flex; align-items: center; gap: 6px; }
+.bulk-skip-options .pick-move[hidden] { display: none; }
+.bulk-skip-options .pick-move input { width: 72px; border-radius: var(--r-sm); }
+.bulk-skip-options [data-bulk-cancel] { margin-inline-start: auto; }
 header .brand-title h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bulk-skip-preview { flex-basis: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: var(--fs-sm); color: var(--muted); }
 .bulk-skip-preview:empty { display: none; }
-.row > .bulk-skip-pick { grid-column: 1 / -1; justify-self: end; flex: none; border-radius: var(--r-pill); padding: 5px 15px; }
+.row > .bulk-skip-pick { grid-column: 1 / -1; justify-self: end; flex: none; width: 34px; height: 34px; padding: 0; border-radius: var(--r-pill); }
 .row > .bulk-unskip { grid-column: 1 / -1; justify-self: end; flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: var(--r-pill); }
 .row > .bulk-skip-pick[aria-pressed="true"] { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
 .row.bulk-skip-selected { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -1285,7 +1293,7 @@ header .header-primary :is(.header-games, .misc-trigger), header .header-primary
 header .header-primary :is(.header-games span, .misc-trigger > span) { display: none; }
 /* even spacing: Abwesend, Spiele and Mehr keep the same gap as the other header buttons (at every width) */
 header .header-primary { gap: inherit; }
-.controls-left > .edit-schedule, .controls-left > .edit-scope { flex: none; }
+.controls-left > .edit-schedule { flex: none; }
 /* the person in the account menu: always there (also in Gruppe and Catch-up), full width */
 #personSlot #soloPerson { display: block !important; width: 100%; max-width: none; }
 #accountMenu .person-home { padding-bottom: 6px; }
@@ -1325,7 +1333,6 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
 /* U: the week arrows at the ends of the day strip; the controls row keeps date, Heute and Woche */
 .weeknav #prev, .weeknav #next { display: none; }
 .weekline > .strip-step { flex: none; align-self: center; }
-#editScope button { min-width: 34px; font-size: var(--fs-sm); padding-inline: 6px; }
 
 /* Troddl: the group's review score on hover of a show's name (troddl-hover.mjs) */
 .troddl-card { position: fixed; z-index: calc(var(--z-toast) + 10); width: min(300px, calc(100vw - 24px)); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); color: var(--text); box-shadow: var(--shadow-menu); font-size: var(--fs-sm); display: grid; gap: var(--sp-2); }
@@ -1349,13 +1356,12 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
  .day h2 :is(.day-absent-button:not(.day-watched), .day-discord, .day-edit, .day-more-btn) { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: var(--r-pill); }
  .row:has(> .bulk-skip-pick, > .bulk-unskip) > :is(.drop, .drop-space) { display: none; }
  .row > :is(.bulk-skip-pick, .bulk-unskip) { grid-area: 2 / 3; align-self: center; justify-self: end; }
- .row > .bulk-skip-pick { padding: 6px 12px; min-height: 36px; }
+ .row > .bulk-skip-pick { width: 40px; height: 40px; }
  .row > .bulk-unskip { width: 40px; height: 40px; }
  .bulk-skip-options { gap: var(--sp-2); padding: 8px 10px; }
  .bulk-skip-options [data-bulk-count] { flex: 1 1 100%; }
  .bulk-skip-options .toggle { font-size: var(--fs-sm); }
  .bulk-skip-options .pill { padding: 6px 12px; font-size: var(--fs-md); min-height: 36px; }
- .bulk-skip-options [data-bulk-save] { margin-inline-start: auto; }
  .bulk-skip-options [data-bulk-cancel] { width: 36px; min-width: 36px; padding: 0; font-size: 0; display: inline-grid; place-items: center; }
  .bulk-skip-options [data-bulk-cancel]::before { content: '✕'; font-size: var(--fs-base); }
  #settingsMenu { width: calc(100vw - 24px); }
@@ -1438,21 +1444,20 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 .move-time-stepper .pill { flex:0 0 auto; padding:6px 9px; min-height:36px; font-size:var(--fs-md); font-variant-numeric:tabular-nums; }
 #matchCount { display:flex; align-items:center; flex-wrap:wrap; gap:var(--sp-2); }
 #lookupMore { margin-left:auto; font-size:var(--fs-sm); }
-/* move dialog: "Tauschen mit" another show of the week */
-.move-swap { align-items: center; padding-top: 10px; border-top: 1px solid var(--line); }
-.move-swap[hidden] { display: none; }
-.move-swap label { color: var(--muted); font-size: var(--fs-md); white-space: nowrap; }
-.move-swap select { flex: 1; min-width: 0; }
-/* move dialog: Doppelt/Lang, Tauschen and Skip folded under "Mehr" */
-.move-more { margin: 0; border-top: 1px solid var(--line); padding-top: 8px; }
-.move-more > summary { display: flex; align-items: center; gap: 6px; width: max-content; padding: 4px 2px; color: var(--muted); font-size: var(--fs-md); cursor: pointer; list-style: none; }
-.move-more > summary::-webkit-details-marker { display: none; }
-.move-more > summary::after { content: ''; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform var(--t-fast); }
-.move-more[open] > summary::after { transform: rotate(225deg) translateY(-1px); }
-.move-more > summary:hover { color: var(--text); }
-.move-more > .dlg-row { margin-top: 10px; }
-.move-more .move-swap, .move-more .move-skip { border-top: 0; padding-top: 0; }
-@media (prefers-reduced-motion: reduce) { .move-more > summary::after { transition: none; } }
+/* the series menu (⋯ at a show, #moveDlg): Verschieben nach, then one row each for Doppelt, Lang, Skippen, Zurück */
+.move-menu.anchored { position: fixed; margin: 0; inset: auto; left: var(--menu-left); top: var(--menu-top); }
+.move-menu.anchored::backdrop { background: rgba(0, 0, 0, .18); }
+.move-menu-label { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
+.move-menu-rows { display: grid; gap: 2px; padding-top: 6px; border-top: 1px solid var(--line); }
+.move-menu-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 6px 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; font-size: var(--fs-md); font-weight: 500; text-align: left; cursor: pointer; }
+.move-menu-row[hidden] { display: none; }
+.move-menu-row:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.move-menu-row small { margin-inline-start: auto; color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
+.move-menu-row[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.move-menu-row[aria-pressed="true"]::after { content: '✓'; color: var(--accent); font-weight: 700; }
+.move-menu-toggle { padding: 2px 10px 6px; font-size: var(--fs-sm); }
+.move-menu-toggle[hidden] { display: none; }
+#moveReset { border-top: 1px solid var(--line); border-radius: 0 0 var(--r-sm) var(--r-sm); }
 .away-shows { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
 .away-shows[hidden] { display: none; }
 .away-shows p { flex: 1 1 100%; margin: 0; font-size: var(--fs-sm); color: var(--muted); }
@@ -1482,8 +1487,6 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 .away-preview li.moved :is(time, small) { color: var(--accent); }
 .away-shows-kind { flex-basis: 100%; width: max-content; margin-bottom: 2px; }
 
-.move-swap { flex-wrap: wrap; }
-.move-swap select { flex: 1 1 12rem; }
 
 /* Before and after, kept inside the editor until confirmed. */
 .edit-draft { display:flex; flex-wrap:wrap; gap:var(--sp-2); align-items:center; padding:8px; border:1px solid var(--line); border-radius:var(--ui-radius); font-size:var(--fs-md); }
@@ -1863,10 +1866,10 @@ body:not(.text-only) #list > .watch-timeline > .timeline-entry > :is(.time, .par
 /* the ✓ without a connected list: faint until pointed at, opens Person und Konten */
 #list .watch.ghost { opacity: .35; }
 #list .watch.ghost:is(:hover, :focus-visible) { opacity: 1; }
-/* Skip under Edit only selects (saved with „Auswahl skippen“): it looks like a checkbox, not a one-click action */
-.row > .bulk-skip-pick { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.row > .bulk-skip-pick::before { content: ''; display: grid; place-items: center; width: 12px; height: 12px; border: 1.5px solid currentColor; border-radius: 3px; font-size: 10px; line-height: 1; }
-.row > .bulk-skip-pick[aria-pressed="true"]::before { content: '✓'; }
+/* the one selection of Edit: a round pick (Tauschen, Skippen, Verschieben in the Edit bar) */
+.row > .bulk-skip-pick { display: inline-grid; place-items: center; }
+.row > .bulk-skip-pick::before { content: ''; display: grid; place-items: center; width: 18px; height: 18px; box-sizing: border-box; border: 2px solid currentColor; border-radius: var(--r-pill); font-size: 11px; font-weight: 700; line-height: 1; }
+.row > .bulk-skip-pick[aria-pressed="true"]::before { content: '✓'; border-color: var(--accent-text); }
 /* the tab row keeps its place when a view hides the week controls (Catch-up, Other, Bewerten): as tall as with them */
 header .bar.controls { min-height: 40px; }
 /* phone and tablet: the tab row has a line of its own, so a taller bar only moved it down in Other and Bewerten */
@@ -1987,22 +1990,6 @@ body.watch-aware-dimming .row.aired:not(.pause):has(.watch:not(.done, .ghost, .q
   }
 }
 
-/* B3: explicit empty targets appear only for the current drag. */
-.drop-empty-slot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 32px;
-  margin-block: var(--sp-1);
-  border: 1px dashed var(--line);
-  border-radius: var(--r-sm);
-  color: var(--muted);
-  font-size: var(--fs-sm);
-  background: var(--bg);
-}
-.drop-empty-slot:hover { color: var(--text); border-color: var(--accent); background: var(--today); }
-body:not(.text-only) #list > .watch-timeline > .drop-empty-slot { margin-inline-start: var(--rail-width); }
-
 /* Recurring-rule exceptions: a hollow, struck-through person dot, not an absence. */
 .away-dots i.exception, .away-legend i.away-legend-exception {
   background: linear-gradient(135deg, transparent 40%, var(--person, var(--muted)) 40% 60%, transparent 60%);
@@ -2015,8 +2002,6 @@ body:not(.text-only) #list > .watch-timeline > .drop-empty-slot { margin-inline-
 .drop-ghost.has-projection { flex-wrap: wrap; }
 .drop-ghost.has-projection .drop-ghost-time { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
 
-/* Only visible while selecting a consecutive range in Edit. */
-.row.multi-slot-picked, .parallel-slot.multi-slot-picked { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* Anime hinzufügen (app-addshow.js) */
 .add-show-dlg { width: min(460px, calc(100vw - 24px)); }
 .add-show-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }

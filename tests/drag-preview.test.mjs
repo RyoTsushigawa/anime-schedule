@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { openPage, MEDIA, sec } from './harness.mjs';
 // Dragging a show: a preview card shows where it would land, with the time that will be saved; before or after
-// a show it takes that slot and the shows after it move up one slot each until a free slot; "daneben" sits next to the show it would share the slot with; Escape removes it, nothing is saved.
+// a show it takes that slot and the shows after it move up one slot each until a free slot; on a show they swap; on its
+// right quarter it goes beside it. The preview lies over the plan, nothing moves while dragging; Escape removes it.
 const script = readFileSync(new URL('../drag-moves.js', import.meta.url), 'utf8');
 const row = (title, time, len) => `<div class="row" data-watch-time="${time}"${len ? ` data-len="${len}"` : ''}><div class="time">${time}</div><span>${title}</span><button class="move" data-move-title="${title}"></button></div>`;
 function page(monday, hidden = [], kept = []) {
@@ -14,10 +15,11 @@ function page(monday, hidden = [], kept = []) {
   const w = dom.window, saved = [];
   // every row is 40px high, stacked in document order (enough for the quarter rule of the drop target)
   w.HTMLElement.prototype.getBoundingClientRect = function () {
-    const all = [...w.document.querySelectorAll('.row, .drop-ghost, h2')], i = all.indexOf(this.matches('.parallel-slot') ? this.querySelector('.row') : this);
+    const all = [...w.document.querySelectorAll('.row, h2')], i = all.indexOf(this.matches('.parallel-slot') ? this.querySelector('.row') : this);
     return { top: i * 40, bottom: i * 40 + 40, height: 40, left: 0, width: 300 };
   };
-  Object.assign(w, { $: id => w.document.getElementById(id), canMove: () => true, view: 'week', weekOffset: 0, NIGHT_UNTIL: 6, SLOT_MINUTES: 30,
+  let picks = [];
+  Object.assign(w, { editSelection: () => picks.map(key => ({ key })), clearEditSelection: () => (picks = []), $: id => w.document.getElementById(id), canMove: () => true, view: 'week', weekOffset: 0, NIGHT_UNTIL: 6, SLOT_MINUTES: 30,
     parseTime: t => (t || '').match(/^(\d{1,2})[:.](\d{2})/)?.slice(1).map(Number),
     esc: s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`),
     pauseShiftEnabled: day => !kept.includes(day),
@@ -31,11 +33,11 @@ function page(monday, hidden = [], kept = []) {
   Object.assign(w, { lastWeekRender: [], render: () => plan, isoDay: d => d, norm: t => String(t).toLowerCase(),
     clockHM: { format: d => `${String(Math.floor(d.getTime() / 60) % 24).padStart(2, '0')}:${String(d.getTime() % 60).padStart(2, '0')}` } });
   w.eval(script);
-  const fire = (type, el, y) => { const e = new w.Event(type, { bubbles: true, cancelable: true }); Object.assign(e, { clientY: y, dataTransfer: { setData() {} } }); el.dispatchEvent(e); };
+  const fire = (type, el, y, x = 30) => { const e = new w.Event(type, { bubbles: true, cancelable: true }); Object.assign(e, { clientY: y, clientX: x, dataTransfer: { setData() {} } }); el.dispatchEvent(e); };
   const byTitle = t => [...w.document.querySelectorAll('.row')].find(r => r.textContent.includes(t));
   const ghost = () => w.document.querySelector('.drop-ghost');
   const order = day => [...w.document.querySelector(`[data-move-day="${day}"]`).children].filter(e => !e.matches('.drop-empty-slot')).map(e => e.matches('.drop-ghost') ? 'GHOST' : e.querySelector('span')?.textContent).slice(1);
-  return { w, fire, byTitle, ghost, order, saved };
+  return { w, fire, byTitle, ghost, order, saved, pick: (...titles) => (picks = titles.map(t => t.toLowerCase())) };
 }
 const yOf = (p, el, f) => el.getBoundingClientRect().top + 40 * f;
 
@@ -44,29 +46,34 @@ test('before a show: the preview opens space there, with the time that is saved'
   p.fire('dragstart', p.byTitle('Delta'));
   const beta = p.byTitle('Beta');
   p.fire('dragover', beta, yOf(p, beta, 0.1));
-  assert.deepEqual(p.order('Mo'), ['Alpha', 'GHOST', 'Beta', 'Gamma']);
+  // a line over the plan: the cards stay where they are
+  assert.deepEqual(p.order('Mo'), ['Alpha', 'Beta', 'Gamma', 'GHOST']);
+  assert.ok(!p.ghost().classList.contains('on-card'));
+  assert.match(p.ghost().textContent, /Davor einfügen/);
   // it takes Beta's slot; Beta and Gamma show their new time, the old one struck through
   assert.equal(p.ghost().querySelector('.drop-ghost-time').textContent, '20:00');
   assert.equal(p.byTitle('Beta').querySelector('.time').innerHTML, '<s>20:00</s> 20:30');
   assert.equal(p.byTitle('Gamma').querySelector('.time').innerHTML, '<s>20:30</s> 21:00');
   assert.equal(p.byTitle('Alpha').querySelector('.time').innerHTML, '19:30');
   // over the preview itself nothing moves
-  p.fire('dragover', p.ghost(), yOf(p, p.ghost(), 0.5));
-  assert.deepEqual(p.order('Mo'), ['Alpha', 'GHOST', 'Beta', 'Gamma']);
-  p.fire('drop', p.ghost(), yOf(p, p.ghost(), 0.5));
+  p.fire('dragover', p.ghost(), yOf(p, beta, 0.5));
+  assert.deepEqual(p.order('Mo'), ['Alpha', 'Beta', 'Gamma', 'GHOST']);
+  p.fire('drop', p.ghost(), yOf(p, beta, 0.5));
   assert.equal(p.ghost(), null);
   assert.equal(p.byTitle('Beta').querySelector('.time').innerHTML, '20:00', 'the preview times are gone again');
   assert.deepEqual(p.saved.map(([t, to]) => [t, to.tag, to.time]), [['Delta', 'Mo', '20:00'], ['Beta', 'Mo', '20:30'], ['Gamma', 'Mo', '21:00']]);
 });
-test('"daneben": the preview sits next to the show it would share the slot with', () => {
+test('"daneben": the right quarter of a show puts it beside, the preview on that card', () => {
   const p = page();
   p.fire('dragstart', p.byTitle('Delta'));
   const beta = p.byTitle('Beta');
-  p.fire('dragover', beta, yOf(p, beta, 0.5));
-  assert.deepEqual(p.order('Mo'), ['Alpha', 'Beta', 'GHOST', 'Gamma']);
+  p.fire('dragover', beta, yOf(p, beta, 0.5), 270);
+  assert.equal(p.ghost().parentElement, beta);
   assert.ok(p.ghost().classList.contains('beside'));
-  assert.equal(p.ghost().querySelector('.drop-ghost-time').textContent, '20:00 · daneben');
+  assert.match(p.ghost().textContent, /Daneben/);
   assert.ok(beta.classList.contains('drop-slot'));
+  p.fire('drop', beta, yOf(p, beta, 0.5), 270);
+  assert.deepEqual(p.saved.map(([t, to]) => [t, to.time, to.parallel]), [['Delta', '20:00', true]]);
 });
 test('on an empty part of a day: after its last show; Escape removes the preview and saves nothing', () => {
   const p = page();
@@ -85,7 +92,7 @@ test('within a day: the free slot it leaves takes up the push; a double episode 
   p.fire('dragstart', p.byTitle('Omega'));
   const beta = p.byTitle('Beta');
   p.fire('dragover', beta, yOf(p, beta, 0.1));
-  p.fire('drop', p.ghost(), yOf(p, p.ghost(), 0.5));
+  p.fire('drop', beta, yOf(p, beta, 0.1));
   assert.deepEqual(p.saved.map(([t, to]) => [t, to.time]), [['Omega', '20:00'], ['Beta', '20:30'], ['Gamma', '21:30']]);
 });
 test('after a show: the slot after it; nothing moves when that slot is free', () => {
@@ -93,7 +100,7 @@ test('after a show: the slot after it; nothing moves when that slot is free', ()
   p.fire('dragstart', p.byTitle('Delta'));
   const gamma = p.byTitle('Gamma');
   p.fire('dragover', gamma, yOf(p, gamma, 0.9));
-  p.fire('drop', p.ghost(), yOf(p, p.ghost(), 0.5));
+  p.fire('drop', gamma, yOf(p, gamma, 0.9));
   assert.deepEqual(p.saved.map(([t, to]) => [t, to.time]), [['Delta', '21:00']]);
 });
 test('shows a solo view hides move up too, so nothing ends up in the same slot', () => {
@@ -101,25 +108,24 @@ test('shows a solo view hides move up too, so nothing ends up in the same slot',
   p.fire('dragstart', p.byTitle('Delta'));
   const beta = p.byTitle('Beta');
   p.fire('dragover', beta, yOf(p, beta, 0.1));
-  p.fire('drop', p.ghost(), yOf(p, p.ghost(), 0.5));
+  p.fire('drop', beta, yOf(p, beta, 0.1));
   assert.deepEqual(p.saved.map(([t, to]) => [t, to.time]), [['Delta', '20:00'], ['Beta', '20:30'], ['Gamma', '21:00'], ['Hidden', '21:00']]);
 });
 
-test('a newly created parallel group gets a whole-slot handle and moves all its members together', async () => {
+test('a picked parallel slot moves all its members together', async () => {
   const p = page(row('Alpha', '19:30') + row('Beta', '19:30', 2) + row('Gamma', '21:00'));
   const group = p.w.document.createElement('div');
   group.className = 'shared parallel-slot';
   p.byTitle('Alpha').before(group);
   group.append(p.byTitle('Alpha'), p.byTitle('Beta'));
   await Promise.resolve();
-  const handle = group.querySelector('.parallel-drag-handle');
-  assert.ok(handle);
-  p.fire('dragstart', handle);
+  p.pick('Alpha', 'Beta');
+  p.fire('dragstart', p.byTitle('Beta'));
   const delta = p.byTitle('Delta');
   p.fire('dragover', delta, yOf(p, delta, 0.1));
   assert.match(p.ghost().textContent, /2 Serien/);
   assert.equal(delta.querySelector('.time').innerHTML, '<s>21:00</s> 22:00');
-  p.fire('drop', p.ghost(), yOf(p, p.ghost(), 0.5));
+  p.fire('drop', delta, yOf(p, delta, 0.1));
   assert.deepEqual(p.saved.map(([t, to]) => [t, to.tag, to.time]), [
     ['Alpha', 'Di', '21:00'], ['Beta', 'Di', '21:00'], ['Delta', 'Di', '22:00']
   ]);
@@ -130,10 +136,11 @@ test('with fixed times, an occupied insertion shares the slot without shifting a
   p.fire('dragstart', p.byTitle('Delta'));
   const beta = p.byTitle('Beta');
   p.fire('dragover', beta, yOf(p, beta, 0.1));
-  assert.equal(p.ghost().querySelector('.drop-ghost-time').textContent, '20:00 · daneben');
+  assert.equal(p.ghost().querySelector('.drop-ghost-time').textContent, '20:00');
+  assert.match(p.ghost().textContent, /Daneben/);
   assert.equal(beta.querySelector('.time').innerHTML, '20:00');
   assert.equal(p.byTitle('Gamma').querySelector('.time').innerHTML, '20:30');
-  p.fire('drop', p.ghost(), yOf(p, p.ghost(), 0.5));
+  p.fire('drop', beta, yOf(p, beta, 0.1));
   assert.deepEqual(p.saved.map(([t, to]) => [t, to.time, to.parallel]), [['Delta', '20:00', true]]);
 });
 
@@ -144,7 +151,7 @@ test('with fixed times, an empty slot before a show remains a valid drop target'
   p.fire('dragover', beta, yOf(p, beta, 0.1));
   assert.equal(p.ghost().querySelector('.drop-ghost-time').textContent, '20:00');
   assert.equal(beta.querySelector('.time').innerHTML, '20:30');
-  p.fire('drop', p.ghost(), yOf(p, p.ghost(), 0.5));
+  p.fire('drop', beta, yOf(p, beta, 0.1));
   assert.deepEqual(p.saved.map(([t, to]) => [t, to.time]), [['Delta', '20:00']]);
 });
 
@@ -153,7 +160,7 @@ test('dropping after the active plan accounts for a long last slot and ignores p
   p.fire('dragstart', p.byTitle('Delta'));
   const day = p.w.document.querySelector('[data-move-day="Mo"]');
   p.fire('dragover', day, 9999);
-  assert.deepEqual(p.order('Mo'), ['Alpha', 'GHOST', 'Pause']);
+  assert.deepEqual(p.order('Mo'), ['Alpha', 'Pause', 'GHOST']);
   assert.equal(p.ghost().querySelector('.drop-ghost-time').textContent, '21:00');
 });
 
@@ -226,80 +233,77 @@ test('each editing day has a persistent keep-times toggle; skipped rows show the
   } finally { p.close(); }
 });
 
-test('direct free-slot targets preserve a gap and disappear after a drop', () => {
+test('a free slot after a show is used by dropping on its lower edge, without pushing anything', () => {
   const p = page(row('Alpha', '19:30') + row('Beta', '21:00'));
   p.fire('dragstart', p.byTitle('Delta'));
-  const targets = [...p.w.document.querySelectorAll('[data-move-day="Mo"] .drop-empty-slot')];
-  assert.deepEqual(targets.map(e => e.dataset.emptyTime), ['20:00', '20:30', '21:30']);
-  const target = targets.find(e => e.dataset.emptyTime === '20:30');
-  p.fire('dragover', target, 0);
-  assert.match(p.ghost().textContent, /20:30.*Freier Planplatz/);
-  p.fire('drop', target, 0);
-  assert.deepEqual(p.saved.map(([title, to]) => [title, to.time]), [['Delta', '20:30']]);
-  assert.equal(p.w.document.querySelectorAll('.drop-empty-slot').length, 0);
+  const alpha = p.byTitle('Alpha');
+  p.fire('dragover', alpha, yOf(p, alpha, 0.9));
+  assert.match(p.ghost().textContent, /20:00.*Danach einfügen/);
+  p.fire('drop', alpha, yOf(p, alpha, 0.9));
+  assert.deepEqual(p.saved.map(([title, to]) => [title, to.time]), [['Delta', '20:00']]);
+  assert.equal(p.ghost(), null);
 });
-test('hidden group members and double episodes do not create fake free slots', () => {
+test('after a double episode the next free slot counts its whole length, also with hidden group members', () => {
   const p = page(row('Alpha', '19:30', 2) + row('Beta', '21:30'), [{ day: 'Mo', title: 'Hidden', time: '21:00' }]);
   p.fire('dragstart', p.byTitle('Delta'));
-  const times = [...p.w.document.querySelectorAll('[data-move-day="Mo"] .drop-empty-slot')].map(e => e.dataset.emptyTime);
-  assert.deepEqual(times, ['20:30', '22:00']);
-  p.w.document.dispatchEvent(new p.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-  assert.equal(p.w.document.querySelectorAll('.drop-empty-slot').length, 0);
+  const alpha = p.byTitle('Alpha');
+  p.fire('dragover', alpha, yOf(p, alpha, 0.9));
+  p.fire('drop', alpha, yOf(p, alpha, 0.9));
+  assert.deepEqual(p.saved.map(([title, to]) => [title, to.time]), [['Delta', '20:30']]);
 });
 
-test('swap mode exchanges two slots across days without pushing any other shows', () => {
+test('on the middle of a show the two swap, across days, without pushing any other shows', () => {
   const p = page();
-  p.w.document.getElementById('dragSwap').click();
   p.fire('dragstart', p.byTitle('Delta'));
   const beta = p.byTitle('Beta');
   p.fire('dragover', beta, yOf(p, beta, 0.5));
   assert.match(p.ghost().textContent, /Tauschen/);
   assert.match(beta.querySelector('.time').textContent, /Di 21:00/);
   assert.equal(p.byTitle('Gamma').querySelector('.time').textContent, '20:30');
-  p.fire('drop', p.ghost(), yOf(p, p.ghost(), 0.5));
+  p.fire('drop', beta, yOf(p, beta, 0.5));
   assert.deepEqual(p.saved.map(([t, to]) => [t, to.tag, to.time]), [['Delta', 'Mo', '20:00'], ['Beta', 'Di', '21:00']]);
 });
 
-test('swap mode includes all target parallel members even in solo view', () => {
+test('one show swaps with the one show it is dropped on, also when that one shares its slot', () => {
   const p = page(undefined, [{day:'Mo', title:'Hidden', time:'20:00'}]);
-  p.w.document.getElementById('dragSwap').click();
   p.fire('dragstart', p.byTitle('Delta'));
   const beta = p.byTitle('Beta');
   p.fire('dragover', beta, yOf(p, beta, 0.5));
-  p.fire('drop', p.ghost(), yOf(p, p.ghost(), 0.5));
-  assert.deepEqual(p.saved.map(([t, to]) => [t, to.tag, to.time]), [
-    ['Delta', 'Mo', '20:00'], ['Beta', 'Di', '21:00'], ['Hidden', 'Di', '21:00']
-  ]);
+  p.fire('drop', beta, yOf(p, beta, 0.5));
+  assert.deepEqual(p.saved.map(([t, to]) => [t, to.tag, to.time]), [['Delta', 'Mo', '20:00'], ['Beta', 'Di', '21:00']]);
 });
 
-test('swap mode refuses unequal length slots and partial source groups', () => {
-  for (const p of [
-    page(row('Alpha','19:30',2) + row('Beta','20:30')),
-    page(undefined, [{day:'Di', title:'Hidden', time:'21:00'}])
-  ]) {
-    p.w.document.getElementById('dragSwap').click();
-    p.fire('dragstart', p.byTitle('Delta'));
-    const alpha = p.byTitle('Alpha');
-    p.fire('dragover', alpha, yOf(p, alpha, 0.5));
-    assert.equal(p.ghost(), null);
-    p.fire('drop', alpha, yOf(p, alpha, 0.5));
-    assert.deepEqual(p.saved, []);
-  }
+test('a swap with a long episode is refused, and the card says why; one show of a slot swaps alone', () => {
+  const p = page(row('Alpha','19:30',2) + row('Beta','20:30'));
+  p.fire('dragstart', p.byTitle('Delta'));
+  const alpha = p.byTitle('Alpha');
+  p.fire('dragover', alpha, yOf(p, alpha, 0.5));
+  assert.ok(p.ghost().classList.contains('refused'));
+  assert.match(p.ghost().textContent, /Tauschen geht nicht.*lange Folge/);
+  assert.match(p.w.document.getElementById('dragHint').textContent, /Tauschen geht nicht/);
+  p.fire('drop', alpha, yOf(p, alpha, 0.5));
+  assert.deepEqual(p.saved, []);
+  const shared = page(undefined, [{day:'Di', title:'Hidden', time:'21:00'}]);
+  shared.fire('dragstart', shared.byTitle('Delta'));
+  const a = shared.byTitle('Alpha');
+  shared.fire('dragover', a, yOf(shared, a, 0.5));
+  shared.fire('drop', a, yOf(shared, a, 0.5));
+  assert.deepEqual(shared.saved.map(([t, to]) => [t, to.tag, to.time]), [['Delta', 'Mo', '19:30'], ['Alpha', 'Di', '21:00']]);
 });
 
-test('swap mode exchanges a complete parallel source group as one slot', async () => {
+test('a picked parallel slot swaps as one slot', async () => {
   const p = page(row('Alpha', '19:30') + row('Beta', '19:30') + row('Gamma', '20:00'));
   const group = p.w.document.createElement('div');
   group.className = 'shared parallel-slot';
   p.byTitle('Alpha').before(group);
   group.append(p.byTitle('Alpha'), p.byTitle('Beta'));
   await Promise.resolve();
-  p.w.document.getElementById('dragSwap').click();
-  p.fire('dragstart', group.querySelector('.parallel-drag-handle'));
+  p.pick('Alpha', 'Beta');
+  p.fire('dragstart', p.byTitle('Alpha'));
   const delta = p.byTitle('Delta');
   p.fire('dragover', delta, yOf(p, delta, 0.5));
   assert.match(p.ghost().textContent, /2 Serien.*Tauschen/);
-  p.fire('drop', p.ghost(), yOf(p, p.ghost(), 0.5));
+  p.fire('drop', delta, yOf(p, delta, 0.5));
   assert.deepEqual(p.saved.map(([t, to]) => [t, to.tag, to.time]), [
     ['Alpha','Di','21:00'], ['Beta','Di','21:00'], ['Delta','Mo','19:30']
   ]);
@@ -322,7 +326,6 @@ test('swap drag saves both destinations together and undo restores the original 
   try {
     await p.click(p.$('editSchedule'));
     p.run(script);
-    await p.click(p.$('dragSwap'));
     const fire = (type, row) => {
       const e = new p.window.Event(type, {bubbles:true,cancelable:true});
       Object.assign(e, {clientY:20, dataTransfer:{setData(){}}});
@@ -375,7 +378,7 @@ test('live drag projection uses planned destinations and shows actual times afte
     fire('drop', row('Show Beta'));
     await p.settle(500);
     assert.equal(p.state.movesSaved.moves.find(m=>m.show==='showalpha').time, '20:00');
-    assert.match(row('Show Alpha').closest('.parallel-slot').querySelector('.parallel-heading').textContent, /20:30/);
+    assert.match(row('Show Alpha').querySelector('.time').textContent, /20:30/);
   } finally { p.close(); }
 });
 
@@ -400,28 +403,22 @@ test('drag projection previews an absence pause without saving or changing the c
 
 test('multi-slot selection preserves relative times and pushes the destination by the block length', () => {
   const p = page(row('Alpha','19:30',2) + row('Beta','20:30') + row('Gamma','21:30'));
-  p.w.document.getElementById('dragMulti').click();
-  p.fire('click', p.byTitle('Alpha'));
-  p.fire('click', p.byTitle('Beta'));
-  assert.equal(p.w.document.querySelectorAll('.multi-slot-picked').length, 2);
+  p.pick('Alpha', 'Beta');
   // Drag from the second selected slot: the first remains the beginning of the block.
   p.fire('dragstart', p.byTitle('Beta'));
   const delta = p.byTitle('Delta');
   p.fire('dragover', delta, yOf(p,delta,0.1));
   assert.match(p.ghost().textContent, /2 Slots · 2 Serien/);
   assert.match(p.ghost().querySelector('.drop-ghost-time').textContent, /21:00 \/ 22:00/);
-  p.fire('drop', p.ghost(), yOf(p,p.ghost(),0.5));
+  p.fire('drop', delta, yOf(p,delta,0.1));
   assert.deepEqual(p.saved.map(([t,to])=>[t,to.tag,to.time]), [
     ['Alpha','Di','21:00'], ['Beta','Di','22:00'], ['Delta','Di','22:30']
   ]);
-  assert.equal(p.w.document.querySelectorAll('.multi-slot-picked').length, 0);
 });
 
-test('multi-slot blocks cannot overlap fixed slots or omit a hidden parallel member', () => {
+test('picked blocks cannot overlap fixed slots and only move within one day', () => {
   const p = page(undefined, [], ['Di']);
-  p.w.document.getElementById('dragMulti').click();
-  p.fire('click',p.byTitle('Alpha'));
-  p.fire('click',p.byTitle('Beta'));
+  p.pick('Alpha', 'Beta');
   p.fire('dragstart',p.byTitle('Alpha'));
   const d = p.byTitle('Delta');
   // Drop afterwards is permitted, but not on an occupied part of a fixed evening.
@@ -430,20 +427,18 @@ test('multi-slot blocks cannot overlap fixed slots or omit a hidden parallel mem
   p.w.document.dispatchEvent(new p.w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   assert.deepEqual(p.saved,[]);
   const fixed = page(undefined,[{day:'Di',title:'Hidden',time:'22:00'}],['Di']);
-  fixed.w.document.getElementById('dragMulti').click();
-  fixed.fire('click',fixed.byTitle('Alpha'));
-  fixed.fire('click',fixed.byTitle('Beta'));
+  fixed.pick('Alpha', 'Beta');
   fixed.fire('dragstart',fixed.byTitle('Alpha'));
   const late = fixed.byTitle('Delta');
   fixed.fire('dragover',late,yOf(fixed,late,0.9));
   assert.equal(fixed.ghost(),null);
   fixed.fire('drop',late,yOf(fixed,late,0.9));
   assert.deepEqual(fixed.saved,[]);
-  const hidden = page(undefined,[{day:'Mo',title:'Hidden',time:'19:30'}]);
-  hidden.w.document.getElementById('dragMulti').click();
-  hidden.fire('click',hidden.byTitle('Alpha'));
-  assert.equal(hidden.w.document.querySelectorAll('.multi-slot-picked').length,0);
-  assert.match(hidden.w.document.getElementById('dragHint').textContent,/ausgeblendete Serien/);
+  const days = page();
+  days.pick('Alpha', 'Delta');
+  days.fire('dragstart', days.byTitle('Alpha'));
+  assert.match(days.w.document.getElementById('dragHint').textContent, /nur mit Serien eines Tages/);
+  assert.equal(days.ghost(), null);
 });
 
 test('a range containing parallel members moves them together and preserves the next slot offset', async () => {
@@ -453,13 +448,11 @@ test('a range containing parallel members moves them together and preserves the 
   p.byTitle('Alpha').before(group);
   group.append(p.byTitle('Alpha'),p.byTitle('Beta'));
   await Promise.resolve();
-  p.w.document.getElementById('dragMulti').click();
-  p.fire('click',group.querySelector('.parallel-drag-handle'));
-  p.fire('click',p.byTitle('Gamma'));
+  p.pick('Alpha', 'Beta', 'Gamma');
   p.fire('dragstart',p.byTitle('Gamma'));
   const d=p.byTitle('Delta');
   p.fire('dragover',d,yOf(p,d,0.9));
-  p.fire('drop',p.ghost(),yOf(p,p.ghost(),0.5));
+  p.fire('drop',d,yOf(p,d,0.9));
   assert.deepEqual(p.saved.map(([t,to])=>[t,to.tag,to.time]), [
     ['Alpha','Di','21:30'],['Beta','Di','21:30'],['Gamma','Di','22:00']
   ]);
@@ -481,15 +474,14 @@ test('multi-slot drag commits the whole range once and undo restores every slot'
   try {
     await p.click(p.$('editSchedule'));
     p.run(script);
-    await p.click(p.$('dragMulti'));
     const row=name=>p.document.querySelector(`[data-move-title="${name}"]`).closest('.row');
     const fire=(type,el)=>{
       const e=new p.window.Event(type,{bubbles:true,cancelable:true});
       Object.assign(e,{clientY:20,dataTransfer:{setData(){}}});
       el.dispatchEvent(e);
     };
-    fire('click',row('Show Alpha'));
-    fire('click',row('Show Beta'));
+    await p.click(row('Show Alpha').querySelector('.bulk-skip-pick'));
+    await p.click(row('Show Beta').querySelector('.bulk-skip-pick'));
     fire('dragstart',row('Show Beta'));
     fire('dragover',row('Show Gamma'));
     assert.match(p.document.querySelector('.drop-ghost').textContent,/2 Slots/);
