@@ -2128,6 +2128,13 @@ function episodePeekLabel(episodes, total) {
     return '';
   return `${current} / ${total} · ${Math.round((current / total) * 100)} %`;
 }
+function seasonProgress(episodes, total) {
+  const hint = episodeCountHint(episodes, total);
+  if (!hint) return '';
+  const current = Math.max(...episodes);
+  const percent = Math.round((current / total) * 100);
+  return `<div class="season-progress" role="progressbar" aria-label="Staffelverlauf" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${current}" title="${hint}"><span data-css="width:${percent}%"></span></div>`;
+}
 const artStyle = m =>
   m?.coverImage?.medium ? `data-css="--art:url(&quot;${safeUrl(m.coverImage.medium)}&quot;)"` : '';
 const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3098,6 +3105,7 @@ function render(
         <div class="info">
           <div class="title"><a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(cardTitle(show, m))}">${esc(cardTitle(show, m))}</a></div>
           <div class="ep">${block ? '' : extraTag}${epHint ? `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${epHint}" data-ep-peek="${epPeek}">${epLabel}</span>` : epLabel}${block ? extraTag : ''}${sharedTime && choices.time === 'both' ? ` <span class="parallel-release" title="Release">ab ${shortDayName(when)} ${hm(when)}</span>` : ''}${extra ? '' : behindTag(m, Math.min(...episodes))}${episodeTags(episodes, totalEpisodes, long, double && episodes.length > 1)}${episodeNumberWarning(m)}${extra ? '' : notOutTag(when, watchAt)}${extra ? '' : sequelTag(m, episodes)}${whoChips(who, away, maybe)}${ownShow(m.id, who) && auth ? ' <span class="overdue-watch-status">· Noch offen</span>' : ''}${!extra && show && auth?.name && $('soloLaterButtons')?.checked && ownShow(m.id, who) ? soloLaterButton(m, episodes, when, show.wo) : ''}</div>
+          ${extra && !block ? '' : seasonProgress(episodes, totalEpisodes)}
         </div>
         <div class="links">${linkButtons(links, m.id, who)}${planScoreBox(m.id, who)}</div>
         ${m.id < 0 && who?.includes(ownPerson()) ? addedWatchButton(m.id, Math.max(...episodes)) : ownShow(m.id, who) ? `${auth ? dropButton(m.id, extra ? null : planDropContext(show, plans, accountPerson(), auth)) : ''}${watchButton(m.id, Math.max(...episodes))}` : checkSpace}${extra ? (canMove() ? `<button class="move" data-extra="${esc(extra.show)}" ${block ? 'title="Aufteilung ändern: Folgen, Tage und Uhrzeiten" aria-label="Aufteilung ändern"' : 'title="Nachholen: Tag, Uhrzeit oder Folgen ändern, oder entfernen" aria-label="Nachholen ändern"'}>${MOVE_ICON}</button>` : '') : moveButton(show, slot)}
@@ -3184,7 +3192,7 @@ function render(
           return `<div class="row alone-row" ${m ? artStyle(m) : ''} ${searchKey(m?.id || r.alId, title, r.show?.romaji)}>
       <div class="time alone-time" title="Ohne feste Uhrzeit">–</div>
       ${m?.coverImage?.medium ? `<img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">` : ''}
-      <div class="info"><div class="title">${m?.siteUrl ? `<a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title)}</div><div class="ep">${epHint ? `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${epHint}" data-ep-peek="${epPeek}">${label}</span>` : label}${totalEpisodes && isFinale(m, episodes) ? '<span class="ep-tag">Finale</span>' : ''}${r.pause && r.when ? ` · ${backLine(r.when, r.note, r.news || [])}` : ''}</div></div>
+      <div class="info"><div class="title">${m?.siteUrl ? `<a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title)}</div><div class="ep">${epHint ? `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${epHint}" data-ep-peek="${epPeek}">${label}</span>` : label}${totalEpisodes && isFinale(m, episodes) ? '<span class="ep-tag">Finale</span>' : ''}${r.pause && r.when ? ` · ${backLine(r.when, r.note, r.news || [])}` : ''}</div>${epHint ? seasonProgress(episodes, totalEpisodes) : ''}</div>
       <div class="links">${linkButtons(r.links || [], id, r.who)}${planScoreBox(id, r.who)}</div>
       ${!r.pause && id && episodes.length && ownShow(id, r.who) ? `${auth ? dropButton(id, planDropContext(r.show, plans, accountPerson(), auth)) : ''}${watchButton(id, Math.max(...episodes))}` : checkSpace}</div>`;
         };

@@ -39,12 +39,12 @@
 .preview-member button { white-space: normal; }
 
 /* Compact tools and results */
-.preview-toolbar { display: flex; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); margin-bottom: 10px; }
+.preview-toolbar { display: flex; flex-wrap: wrap; margin-bottom: 10px; }
 .preview-toolbar label { display: grid; gap: var(--sp-1); min-width: 0; color: var(--muted); font-size: var(--fs-xs); font-weight: 650; }
 .preview-toolbar input, .preview-toolbar select { width: 100%; }
 .preview-toolbar > button { order: 4; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 7px 13px; }
 .preview-toolbar > button svg { flex: none; }
-.preview-overview { margin: 0 0 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--ui-radius); }
+.preview-overview { border-top: 1px solid var(--line); padding: 10px 0; margin: 0; }
 .preview-overview summary { cursor: pointer; font-size: var(--fs-base); font-weight: 700; }
 .preview-overview summary span { font-weight: 400; color: var(--muted); }
 /* one line per person: name, Dabei, a bar of the answers (the counts on hover) */
@@ -63,8 +63,8 @@
 .preview-results button { min-height: 30px; padding: 4px 10px; font-size: var(--fs-sm); }
 
 /* Anime cards */
-.preview-list { display: grid; gap: var(--sp-2); }
-.preview-item { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; align-items: center; gap: var(--sp-3); padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); min-width: 0; }
+.preview-list { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.preview-item { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; align-items: center; gap: var(--sp-3); min-width: 0; border-bottom: 1px solid var(--line); padding: 12px 8px; }
 .preview-item:hover { border-color: color-mix(in srgb,var(--accent) 27%,var(--line)); }
 .preview-item > div:nth-child(2) { min-width: 0; }
 .preview-order { height: 36px; width: 36px; display: grid; place-items: center; background: var(--bg); border-radius: var(--r-sm); font-size: var(--fs-sm); font-weight: 750; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -98,7 +98,6 @@
  .preview-member { padding: 12px; gap: 10px; }
  .preview-member > #previewPersonLabel { width: 100%; justify-content: space-between; }
  .preview-member > #previewPersonLabel select { min-width: 0; flex: 1 1 auto; }
- .preview-toolbar { padding: 10px; }
  .preview-toolbar > button { order: 0; flex: 1 1 100%; }
  .preview-item { padding: 10px; grid-template-columns: 26px minmax(0,1fr); gap: var(--sp-2); }
  .preview-order { width: 26px; height: 28px; font-size: var(--fs-xs); }
@@ -128,7 +127,7 @@
 .preview-more-menu button { justify-content: flex-start; border-radius: var(--r-sm); }
 
 /* one slim toolbar: voting name + progress on the left, search, my-votes filter and refresh on the right */
-.preview-toolbar { align-items: center; gap: var(--sp-2); padding: 7px 8px; border-radius: var(--ui-radius); }
+.preview-toolbar { align-items: center; gap: var(--sp-2); }
 .preview-toolbar .preview-member { display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: 0; border: 0; background: none; flex: 0 1 auto; }
 .preview-toolbar .preview-member > #previewPersonLabel { font-size: var(--fs-md); font-weight: 600; color: var(--text); }
 .preview-toolbar input, .preview-toolbar select { min-height: 36px; padding: 4px 10px; font-size: var(--fs-md); }

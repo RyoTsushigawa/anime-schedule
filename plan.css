@@ -151,7 +151,7 @@ body.searching:has(#search:not(:placeholder-shown)) .daystrip { display: none; }
 .weekline > .alerts-body { order: 2; flex: 0 0 100%; margin: 2px 0 4px; padding: 0 2px; }
 .alerts-body[hidden] { display: none; }
 /* neutral buttons with the service's colour only in its sign; the next show's button is filled with the accent */
-.cr { --svc: var(--accent); flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); border: 1px solid var(--soft-line); background: var(--soft); color: var(--text); text-decoration: none; font-weight: 500; line-height: 1.2; border-radius: var(--r-sm); white-space: nowrap; }
+.cr { --svc: var(--accent); flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); border: 1px solid var(--soft-line); background: var(--soft); color: var(--text); text-decoration: none; font-weight: 500; line-height: 1.2; border-radius: var(--r-pill); white-space: nowrap; }
 .next-watch-slot:not(.shared) .cr:not(.other) { background: var(--accent); border-color: transparent; color: var(--accent-text); }
 .next-watch-slot:not(.shared) .cr:not(.other) .svc-icon { background: currentColor; }
 .row .cr .site-icon, .row.compact .cr .site-icon { display: block; flex: none; width: 18px; height: 18px; margin-left: -3px; border-radius: 4px; object-fit: contain; background: none; box-shadow: none; }
@@ -162,7 +162,7 @@ body.searching:has(#search:not(:placeholder-shown)) .daystrip { display: none; }
 body.pace .weeknav > .alerts-chip, body.rating-view .weeknav, body.rating-view .week-only, body.rating-view .catchup-only, body.rating-view #soloPerson, body.rating-view .picker { display: none; }
 .links > .plan-score { flex: none; min-width: 36px; height: 36px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: var(--r-sm); color: var(--muted); font-size: var(--fs-md); font-weight: 700; }
 .links > .plan-score.scored { color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
-.rate-view { margin: 0 0 13px; padding: 4px 15px 10px; white-space: normal; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
+.rate-view { white-space: normal; margin: 0 0 13px; padding: 4px 0 10px; }
 .rate-view > p { margin: 10px 0; font-size: var(--fs-md); }
 .rate-view h3 { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: 14px 0 6px; font-size: var(--fs-md); color: var(--muted); }
 .rate-view ul { margin: 0; padding: 0; list-style: none; }
@@ -703,23 +703,18 @@ body:has(#notice:not([hidden])) #refreshFeedback { bottom: calc(86px + env(safe-
 
 
 /* Catch-up backlog grouped by airing season. The newest season opens by default. */
-body.catchup #list > .catchup-season { margin: 0 0 13px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); overflow: clip; }
-body.catchup #list > .catchup-season > summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; cursor: pointer; list-style: none; padding: 12px 15px; background: color-mix(in srgb,var(--card) 75%,var(--bg)); }
+body.catchup #list > .catchup-season { border-top: 1px solid var(--line); margin: 0 0 var(--sp-5); }
+body.catchup #list > .catchup-season > summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; cursor: pointer; list-style: none; padding: 12px 0; }
 body.catchup #list > .catchup-season > summary::-webkit-details-marker { display: none; }
 body.catchup #list > .catchup-season > summary h2 { position: static; margin: 0; padding: 0; display: flex; gap: 10px; align-items: center; background: transparent; font-weight: 750; font-size: var(--fs-lg); color: var(--text); }
 body.catchup #list > .catchup-season > summary h2::after { display: none; }
 body.catchup #list > .catchup-season > summary .fold { width: 8px; height: 8px; display: inline-block; flex: none; border: solid currentColor; border-width: 0 1.8px 1.8px 0; transform: rotate(-45deg); transition: transform var(--t-fast); }
 body.catchup #list > .catchup-season[open] > summary .fold { transform: rotate(45deg); }
 body.catchup .catchup-season-count { display: flex; align-items: center; gap: 10px; font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
-body.catchup #list > .catchup-season > .row,
-body.catchup #list > .catchup-season > .shared { margin: 8px 10px; }
-body.catchup #list > .catchup-season > .not-listed { margin: 9px 10px; padding: 0 8px 4px; border-top: 1px solid var(--line); }
+body.catchup #list > .catchup-season > .not-listed { margin: 9px 0; padding: 0 0 4px; border-top: 1px solid var(--line); }
 body.catchup #list > .catchup-season > .not-listed > summary h2 { position: static; }
 @media (max-width: 560px) {
- body.catchup #list > .catchup-season > summary { padding: 12px; }
  body.catchup #list > .catchup-season > summary h2 { font-size: var(--fs-lg); }
- body.catchup #list > .catchup-season > .row,
- body.catchup #list > .catchup-season > .shared { margin: 7px; }
 }
 
 /* "Alle gesehen" sits next to the season's counter (while the season is open; only with several seasons).
@@ -827,9 +822,9 @@ body.catchup #list > .catchup-season:not([open]) .catchup-season-mark { display:
 #settingsMenu [data-mixed="true"] { border-style: dashed; }
 
 /* Season progress: visually a thin 2px line along the card's bottom edge, with an 8px hover target so the episode-count tooltip stays reachable */
-#list .row .season-progress { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 8px; margin: 0; display: flex; align-items: flex-end; border-radius: 0 0 12px 12px; background: transparent; z-index: 1; }
+#list .row .season-progress { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 8px; margin: 0; display: flex; align-items: flex-end; background: transparent; z-index: 1; }
 body.dense #list .row .season-progress { height: 5px; }
-#list .row .season-progress > span { height: 2px; border-radius: 0 2px 2px 0; background: color-mix(in srgb, var(--accent) 75%, transparent); transition: height var(--t-fast), background-color var(--t-fast); }
+#list .row .season-progress > span { height: 2px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--accent) 50%, transparent); transition: height var(--t-fast), background-color var(--t-fast); }
 #list .row > :is(.links, .watch, .drop, .move, .score, .ep-stepper, .plan-in, .later) { position: relative; z-index: 2; }
 .ep-num[title] { cursor: help; border-radius: 4px; }
 .ep-num[data-ep-peek]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -1478,12 +1473,12 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 /* "Allein · ohne feste Uhrzeit": a muted dash where the time would be, so cover and title line up with the rows above */
 .alone-row > .alone-time { color: var(--muted); font-weight: 500; text-align: center; }
 
-/* The Plan as a list (Ryo's "Sendeplan", 22 Dec 2026): thin lines instead of cards, today on a lighter band across the
-   window, the cover's colours fading out behind the title. Catch-up and Other use the same rows. */
+/* The Plan as a list (Ryo's "Sendeplan", 22 Dec 2026): thin lines instead of cards, today on a lighter rounded
+   panel, the cover's colours fading out behind the title. Catch-up and Other use the same rows. */
 #list > .day { margin: 0; padding-block: 20px; border-top: 1px solid var(--strong); }
 #list > .day.empty { padding-block: var(--sp-2); }
-/* the band reaches both window edges without widening the page or clipping a day's menu */
-#list > .day.is-today { background: none; border-top-color: transparent; border-image: conic-gradient(var(--band) 0 0) fill 0 / / 0 100vmax; }
+/* corners stay soft everywhere (Ryo): panel, covers, glow, buttons */
+#list > .day.is-today { margin: 0 -10px var(--sp-3); padding-inline: 10px; border-radius: var(--ui-dialog-radius); background: var(--band); border-top-color: transparent; }
 #list > .day.is-today + .day { border-top-color: transparent; }
 #list > .day > h2 { margin: 0; padding: 6px 0; color: var(--text); }
 #list > .day > h2::after { background: none; }
@@ -1494,11 +1489,11 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
 #list > .day > h2 .pill { background: transparent; }
 #list .day :is(.row, .shared) { margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 #list .day :is(.row, .shared) + :is(.row, .shared), #list .day .shared > .row + .row { border-top: 1px solid var(--line); }
-#list .day .row { padding: 0; overflow: visible; }
+#list .day .row { padding: 5px 0; overflow: visible; }
 #list .day .row:is(.selected-row, .drop-slot) { background: var(--today); }
-#list .day .row::before { border-radius: 0; }
+#list .day .row::before { inset-block: 5px; border-radius: var(--ui-radius); }
 body.no-card-art .row::before { content: none; }
-#list .day .row > img { border: 0; border-radius: 0; box-shadow: none; outline: 0; }
+#list .day .row > img { border: 0; border-radius: var(--ui-radius); box-shadow: none; outline: 0; }
 #list .day .row:not(.pause) .title { font-weight: 600; letter-spacing: 0; line-height: 1.3; }
 #list .day .row .ep { font-size: var(--fs-base); }
 #list .day .row .ep:has(> .who) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
@@ -1516,6 +1511,7 @@ body.no-card-art .row::before { content: none; }
 @media (min-width: 900px) {
   /* the day's name stands left of its shows and stays in sight while they scroll by */
   #list > .day[data-date]:not(.empty) { display: flow-root; padding-block: 26px; padding-inline-start: 212px; }
+  #list > .day.is-today[data-date]:not(.empty) { margin-inline: -16px; padding-inline: 228px 16px; }
   #list > .day[data-date]:not(.empty) > h2 { float: left; box-sizing: border-box; width: 184px; margin-inline-start: -212px; top: calc(var(--head, 0px) + var(--sp-2)); flex-wrap: wrap; gap: 4px 6px; }
   #list > .day[data-date]:not(.empty) > h2 > :is(span:first-child, .away-note, .day-none) { flex: 1 0 100%; text-align: start; white-space: normal; }
   #list > .day[data-date]:not(.empty) > h2 .day-date { display: block; font-size: var(--fs-base); }
@@ -1542,7 +1538,6 @@ body.no-card-art .row::before { content: none; }
   body:not(.text-only) #list > .watch-timeline > .timeline-entry > .time::before { content: none; }
   body:not(.text-only) #list > .watch-timeline > .parallel-slot.timeline-entry > .parallel-heading { top: 46px; }
   #list .day .time, #list .day .parallel-heading > b { font-size: var(--fs-xl); }
-  #list .day .row { padding-block: var(--sp-1); }
 }
 
 /* the end of the week: Ryo's own fin, cropped, never redrawn */
@@ -1554,19 +1549,18 @@ body.no-card-art .row::before { content: none; }
 
 /* the Plan's header, as flat as the list: the view as underlined tabs, the rest without frames */
 header .header-primary > :is(button, a), header .header-primary .header-nav-link, header .top-actions .round, .weekline .strip-step { border-color: transparent; background: transparent; }
-header .controls .segmented { padding: 0; border: 0; border-radius: var(--r-sm); background: var(--band); }
-header .controls .segmented button { border-radius: var(--r-sm); }
+header .controls .segmented { padding: 0; border: 0; background: var(--band); }
 header .controls .segmented.soft button[aria-pressed="true"] { background: var(--strong); color: var(--text); }
 header .controls-left > .segmented:not(.soft) { gap: var(--sp-3); background: none; }
 header .controls-left > .segmented:not(.soft) button { padding-inline: var(--sp-1); border-radius: 0; border-bottom: 3px solid transparent; background: none; box-shadow: none; color: var(--muted); font-size: var(--fs-lg); font-weight: 500; }
 header .controls-left > .segmented:not(.soft) button[aria-pressed="true"] { border-bottom-color: var(--accent); color: var(--text); font-weight: 600; }
 header .controls-left > .segmented:not(.soft) .count { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 header .weeknav { padding: 0; border: 0; background: none; }
-header .weeknav .pill, header .edit-schedule { border-color: transparent; border-radius: var(--r-sm); background: var(--band); }
+header .weeknav .pill, header .edit-schedule { border-color: transparent; background: var(--band); }
 header .weeknav .jump-today[aria-current="date"] { border-color: transparent; color: var(--text); }
 header .edit-schedule[aria-pressed="true"] { background: var(--accent); }
 #list .weekline .daystrip { padding: 0; border: 0; background: none; }
-#list .weekline .daystrip button { font-size: var(--fs-base); }
+#list .weekline .daystrip button { border-radius: var(--r-pill); font-size: var(--fs-base); }
 #list .weekline .daystrip .today { background: var(--accent); color: var(--accent-text); box-shadow: none; }
 #list .weekline .daystrip .today.open::before { background: currentColor; }
 #list .weekline .daystrip .picked:not(.today) { background: var(--strong); color: var(--text); }

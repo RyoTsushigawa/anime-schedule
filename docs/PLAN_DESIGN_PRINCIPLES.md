@@ -93,11 +93,17 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 - Season pickers (Awards, Börse, Season Club, Wrapped, Tier-Liste) call `pickSeason(select)` (common.js): the season last chosen on any of them comes back for 12 hours; a `?season=` link wins.
 
 **The Plan as a list (Ryo, 22 December 2026)**
-- Shows are flat rows between thin lines, no cards. Today is a lighter band over the full width. From 900 px on the day heading stands left of its rows. No large date type, and the next show is not larger than the others.
+- Shows are flat rows between thin lines, no cards. Today is a lighter panel. Corners stay soft: panel 16 px, covers and glow 12 px, buttons, ticks and switches as pills (Ryo, 22 Dec: square felt "rigid"). From 900 px on the day heading stands left of its rows. No large date type, and the next show is not larger than the others.
 - The cover glows behind the title and fades out to the right (setting "Cover im Hintergrund").
-- People are coloured text, never chips. Streaming buttons are neutral; only the next show's button is filled with the accent.
+- People are coloured text: their own hue at one fixed lightness (`--name`), so every name keeps at least 4.5:1 on any cover; `--art-tone` tames bright and dark covers for it. The thin accent line under a row is the Staffelverlauf and stays. A new look never drops a function (Ryo, 22 Dec). Streaming buttons are neutral; only the next show's button is filled with the accent.
 - "Jetzt" is a plain thin line. A wave there was tried and rejected.
 - A pause shows "z z z"; the week ends with the tail fin ("Abgetaucht bis Montag."). Whales appear only in the logo and as that fin. Ryo's drawings may be cropped, never redrawn.
+
+**Tool pages in the same look (22 December 2026)**
+- Lists (Börse, Season Preview, Troddl, Tarot) are rows between thin lines, sections (Awards, Museum, Planer, Scout) start with one. No box around a list or a section. Boxes stay for tiles you tap (games, shop, seasons), dialogs, setup panels and game stages.
+- A state of a whole row (own shares, short, won) is a 3 px bar at its left edge.
+- Switching between parts of a page (Season Club) uses underlined tabs like the Plan's header; `.segmented` stays for modes.
+- Every `<select>` gets the site's chevron (`chevron.svg`) from `style.css`, and file fields a pill button. Don't style either per page.
 
 **Plan details**
 - The "Jetzt" line also says when the next slot starts ("nächste in 25 Min.", from an hour on "um 21:30"); the browser tab and the installed app's badge show tonight's open episodes and the next show.
