@@ -58,7 +58,8 @@ the pull requests; what runs where is in the [README](../README.md) hand-over.
 - #632–634: Hauptslot nach Zuschaueranzahl (bei Gleichstand mehr Ja-Stimmen); Solo-Shows im Gruppenplan ausblenden; bestätigte Einzelfolgen nur in tatsächlicher Release-Woche; konfliktfreie Lösungen bevorzugen, Konflikte ehrlich anzeigen; maximaler Release-Verzug konfigurierbar, Standard drei Tage.
 - #636–637: Regionale Folgenverzögerungen persistent berücksichtigen (Lulutto Lilly, Welsh & Shedar), Finale nach lokaler Veröffentlichung statt Japan.
 - Watch-Planer (21 Dec): "Vielleicht" counts as a yes; single absences are no hard obstacle, recurring ones are.
-- Bocchi keeps Administrator on the server (Ryo, 22 Dec). `/settings check` doesn't warn about it, and it isn't proposed as a change.
+- Bocchi keeps Administrator on the server, and @everyone may mention @everyone (Ryo, 22 Dec). `/settings check` doesn't warn about
+  either, and neither is proposed as a change.
 - Bot anti-spam (22 Dec, v8.19): 3 pings of the same person in one message are 5 minutes timeout; the other simple rules are in the bot's changelog.
 - The browser tab of the Plan is always just "Simulcast-Plan" (17 Dec).
 

@@ -13,11 +13,11 @@ const LABELS = {
 	KickMembers: 'Mitglieder kicken',
 	ModerateMembers: 'Timeout',
 	ManageMessages: 'Nachrichten verwalten',
-	ManageWebhooks: 'Webhooks verwalten',
-	MentionEveryone: '@everyone erwähnen'
+	ManageWebhooks: 'Webhooks verwalten'
 };
 const label = flag => LABELS[Object.keys(Perm).find(name => Perm[name] === flag)];
-const powers = permissions => DANGEROUS.filter(flag => permissions.has(flag, false)).map(label);
+// What @everyone may do too much of; mentioning @everyone is fine in this group (Ryo, 22 Dec 2026)
+const powers = permissions => DANGEROUS.filter(flag => flag !== Perm.MentionEveryone && permissions.has(flag, false)).map(label);
 
 // hidden: [{ id, label }] = channels whose content is meant for the team only (ticket log, bot signals)
 export function auditPermissions(guild, channels, roles, hidden = []) {

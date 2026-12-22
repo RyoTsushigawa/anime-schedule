@@ -33,8 +33,16 @@ const guildOf = (channels, roles) => ({
 });
 
 test('permission audit: a normal server gives no finding', () => {
-	const roles = byId([role('g', bits(Perm.ViewChannel)), role('admin', bits(Perm.Administrator)), role('mod', bits(Perm.ManageMessages))]);
-	const channels = byId([channel('team', { open: false }), channel('staff', { open: false, parentId: 'team' }), channel('chat')]);
+	const roles = byId([
+		role('g', bits(Perm.ViewChannel, Perm.MentionEveryone)),
+		role('admin', bits(Perm.Administrator)),
+		role('mod', bits(Perm.ManageMessages))
+	]);
+	const channels = byId([
+		channel('team', { open: false }),
+		channel('staff', { open: false, parentId: 'team' }),
+		channel('chat', { allow: bits(Perm.MentionEveryone) })
+	]);
 	assert.deepEqual(
 		auditPermissions({ id: 'g', client: { user: { id: 'me' } } }, channels, roles, [
 			{ id: 'staff', label: 'x' },
