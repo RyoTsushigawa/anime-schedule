@@ -510,7 +510,8 @@ const choices = {
   accent: 'person',
   density: 'comfortable',
   textsize: 'normal',
-  contrast: 'normal'
+  contrast: 'normal',
+  cardArt: 'on'
 };
 const CHOICE_OK = {
   time: v => ['release', 'watch', 'both'].includes(v),
@@ -518,7 +519,8 @@ const CHOICE_OK = {
   accent: v => v === 'person' || /^#[0-9a-f]{6}$/i.test(v),
   density: v => ['comfortable', 'compact', 'text'].includes(v),
   textsize: v => ['normal', 'large', 'xl'].includes(v),
-  contrast: v => ['normal', 'high'].includes(v)
+  contrast: v => ['normal', 'high'].includes(v),
+  cardArt: v => ['on', 'off'].includes(v)
 };
 for (const name of Object.keys(choices))
   try {
@@ -554,6 +556,7 @@ function setChoice(name, value, persist = true) {
     value === 'high'
       ? (document.documentElement.dataset.contrast = 'high')
       : delete document.documentElement.dataset.contrast;
+  if (name === 'cardArt') document.body.classList.toggle('no-card-art', value === 'off');
   if (name === 'density') {
     document.body.classList.toggle('dense', value === 'compact' || value === 'text');
     document.body.classList.toggle('text-only', value === 'text');
@@ -580,7 +583,7 @@ for (const b of document.querySelectorAll('[data-set]'))
   b.onclick = () => {
     setChoice(b.dataset.set, b.dataset.value);
     if (b.dataset.set === 'time') redraw();
-    else if (!['accent', 'density', 'textsize', 'contrast'].includes(b.dataset.set)) load(true);
+    else if (!['accent', 'density', 'textsize', 'contrast', 'cardArt'].includes(b.dataset.set)) load(true);
   };
 // Q3: the same choice right in the Catch-up bar
 $('catchupSort').onchange = () => {
@@ -646,6 +649,7 @@ const EXPORTED_SETTINGS = [
   'densityScore',
   'textsize',
   'contrast',
+  'cardArt',
   'servicePriority',
   'view',
   'mode',
@@ -720,6 +724,7 @@ const DISPLAY_SETTINGS = [
   'densityScore',
   'textsize',
   'contrast',
+  'cardArt',
   'who',
   'behind',
   'hideWatched',

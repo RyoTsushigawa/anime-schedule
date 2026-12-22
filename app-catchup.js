@@ -98,7 +98,7 @@ const pinButton = (m, pinned) =>
   `<button type="button" class="pin-show${pinned ? ' on' : ''}" data-pin="${m.id}" aria-pressed="${pinned}" title="${pinned ? 'Nicht mehr oben halten' : 'Oben anheften'}" aria-label="${pinned ? 'Lösen' : 'Anheften'}">${PIN_ICON}</button>`;
 const laterButton = r =>
   r.idleWeeks >= IDLE_WEEKS
-    ? `<button type="button" class="drop later" data-later="${r.m.id}" title="Zwei Wochen aus Catch-up ausblenden">Später</button>`
+    ? `<button type="button" class="inline-later" data-later="${r.m.id}" title="Zwei Wochen aus Catch-up ausblenden">Später</button>`
     : '';
 const watchesAlone = (show, person) =>
   Boolean(person && !show.hidden && /^allein$/i.test(show.votes?.[person]?.trim() || ''));
@@ -687,15 +687,18 @@ async function loadCatchupContent(refresh = false) {
   // J3: the finale is marked here as in the week (episodeTags in app.js)
   const finaleTag = (m, ep) => (isFinale(m, [ep]) ? '<span class="ep-tag">Finale</span>' : '');
   const soloTag = active => (active ? ' <span class="catchup-tag">Allein nachholen</span>' : '');
+  const idleHint = (m, idleWeeks) => idleTag({ idleWeeks }) + (mine ? ' ' + laterButton({ m, idleWeeks }) : '');
+  // every row has the same slots after its streaming buttons, so these line up (a show added by hand has no Droppen)
+  const dropSlot = m => (local ? '' : m.id < 0 ? '<div class="drop-space"></div>' : dropButton(m.id));
   const grouped = ({ m, first, out, nextAt, missing, links, progress, idleWeeks, soloLater, groupDue }) => `
     <div class="row catchup-single" ${artStyle(m)} ${searchKey(m.id, ...mediaTitles(m))}>
       <div class="time"><span class="time-day">Folge</span> ${first}</div>
       <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
       <div class="info">${title(m)}
-        <div class="ep"><span class="catchup-count">${out - first + 1} offen</span> ${seenText(progress, m)}${finaleTag(m, out)}${nextHint(nextAt, out)}${deadlineHint(groupDue)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}
+        <div class="ep"><span class="catchup-count">${out - first + 1} offen</span> ${seenText(progress, m)}${finaleTag(m, out)}${nextHint(nextAt, out)}${deadlineHint(groupDue)}${idleHint(m, idleWeeks)}${soloTag(soloLater)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}
       </div>
       <div class="links">${linkButtons(links, m.id)}</div>
-      ${mine ? laterButton({ m, idleWeeks }) + (local || m.id < 0 ? '' : dropButton(m.id)) + (selecting || (out <= first && local) || (!auth && !local) ? check(m, out, missing) : stepper(m, first, out, missing)) : ''}${planIn(m)}
+      ${mine ? dropSlot(m) + (selecting || (!auth && !local) ? check(m, out, missing) : stepper(m, first, out, missing)) : ''}${planIn(m)}
     </div>`;
   // Several open episodes: − / + choose how many to mark (Catch-up starts with all, Non-seasonal with one);
   // only the ✓ saves
@@ -713,9 +716,9 @@ async function loadCatchupContent(refresh = false) {
     return `<div class="shared catchup-show" ${searchKey(m.id, ...mediaTitles(m))}>
       <div class="row show-head" ${artStyle(m)}>
         <img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">
-        <div class="info">${title(m)}<div class="ep"><span class="catchup-count">${eps.length} offen</span> ${seenText(progress, m, `Folgen ${first}–${out}`)}${finaleTag(m, out)}${nextHint(nextAt, out)}${deadlineHint(groupDue)}${idleTag({ m, idleWeeks })}${soloTag(soloLater)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}</div>
+        <div class="info">${title(m)}<div class="ep"><span class="catchup-count">${eps.length} offen</span> ${seenText(progress, m, `Folgen ${first}–${out}`)}${finaleTag(m, out)}${nextHint(nextAt, out)}${deadlineHint(groupDue)}${idleHint(m, idleWeeks)}${soloTag(soloLater)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}</div>
         <div class="links">${linkButtons(links, m.id)}</div>
-        ${mine ? laterButton({ m, idleWeeks }) + (local || m.id < 0 ? '' : dropButton(m.id)) : ''}${planIn(m)}
+        ${mine ? dropSlot(m) + (selecting ? '' : '<div class="stepper-space"></div>') + '<div class="watch-space"></div>' : ''}${planIn(m)}
       </div>${eps
         .map(
           ep => `
@@ -735,7 +738,7 @@ async function loadCatchupContent(refresh = false) {
         <div class="ep">${seenText(progress, m, `${progress} von ${m.episodes || out} gesehen`)}${episodeNumberWarning(m)}</div>${progressBar(progress, m)}
       </div>
       <div class="links">${linkButtons(links, m.id)}</div>
-      ${mine ? (local || m.id < 0 ? '' : dropButton(m.id)) + (selecting ? '<div class="watch-space"></div>' : (out > first || !local) && (auth || local) ? stepper(m, first, out, false, 1) : check(m, first, false)) : ''}
+      ${mine ? dropSlot(m) + (selecting ? '<div class="watch-space"></div>' : auth || local ? stepper(m, first, out, false, 1) : check(m, first, false)) : ''}
     </div>`;
   if (!canBulk || shown === 'pace') selecting = false;
   const restore = preserveListPosition();

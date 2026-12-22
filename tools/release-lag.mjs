@@ -92,6 +92,18 @@ export function lagAfterFinal(local, final, total) {
     ? {lag, offset} : null;
 }
 
+// An episode that is out keeps its date. After the finale LiveChart counts on, to dubs or to the last episode once
+// more a week later, under the same episode numbers: no reschedule of the aired episode. (A date moved by hours is a
+// correction; "within a day": our release can still be hours away when LiveChart already counts on from Japan's.)
+export function keepAiredDates(status, previousStatus, japaneseAirings = [], now = Date.now()) {
+  const DAY = 86400, today = now / 1000;
+  const old = new Map((previousStatus?.airings || []).filter(a => a.at <= today + DAY &&
+    (status.airingStatus?.status === 'FINISHED' || japaneseAirings.some(j => j.episode >= a.episode && j.airingAt <= today)))
+    .map(a => [a.episode, a]));
+  status.airings = (status.airings || []).map(a => a.at - old.get(a.episode)?.at > DAY ? old.get(a.episode) : a)
+    .sort((a, b) => a.at - b.at);
+}
+
 // Once a regional delay is confirmed, preserve its numbering across empty
 // responses and after Japan's finale. Convert only a new, truly local
 // observation; previous observations are ALREADY in the plan's numbering.

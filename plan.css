@@ -819,7 +819,15 @@ body.catchup #list > .catchup-season:not([open]) .catchup-season-mark { display:
 .ep-stepper button { width: 26px; height: 28px; padding: 0; display: inline-grid; place-items: center; line-height: 1; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--fs-lg); cursor: pointer; border-radius: var(--r-pill); }
 .ep-stepper button:hover:not(:disabled) { color: var(--text); }
 .ep-stepper button:disabled { opacity: .35; cursor: default; }
-.ep-count { min-width: 16px; text-align: center; font-size: var(--fs-md); font-weight: 650; font-variant-numeric: tabular-nums; }
+.ep-count { min-width: 20px; text-align: center; font-size: var(--fs-md); font-weight: 650; font-variant-numeric: tabular-nums; }
+/* Catch-up and Other: the streaming buttons stand in one column. One width for all, opened "+N" services to the
+   left of the main one; .stepper-space keeps the counter's place in rows without one */
+.stepper-space { display: none; }
+@media (min-width: 561px) {
+  body.catchup #list .links > .cr, body.catchup #list .stream-alternatives > .cr { box-sizing: border-box; width: 160px; }
+  body.catchup #list .stream-alternatives > .cr { order: -1; }
+  .stepper-space { display: block; flex: none; width: 74px; }
+}
 /* episodes set to 0: ✕ instead of ✓ takes the show off the list */
 .remove-entry { flex: none; width: 30px; height: 30px; padding: 0; border-radius: var(--r-sm); border: 1px solid color-mix(in srgb, #e5484d 55%, var(--line)); background: color-mix(in srgb, #e5484d 12%, var(--card)); color: #e5484d; font: inherit; font-size: var(--fs-lg); font-weight: 700; cursor: pointer; }
 @media (hover: hover) { .remove-entry:hover:not(:disabled) { background: color-mix(in srgb, #e5484d 22%, var(--card)); } }
@@ -968,6 +976,9 @@ body.catchup #list .catchup-overflow[open] .fold { transform: rotate(225deg); }
 body.catchup #list .catchup-overflow > .row,
 body.catchup #list .catchup-overflow > .shared { margin: 9px 9px 0; }
 body.catchup #list .catchup-overflow > :last-child { margin-bottom: 9px; }
+/* opened: no frame, so its rows stand exactly under the ones above */
+body.catchup #list .catchup-overflow[open] { border-width: 1px 0; border-color: transparent; overflow: visible; }
+body.catchup #list .catchup-overflow[open] > :is(.row, .shared) { margin-inline: 0; }
 
 /* Phones */
 @media (max-width: 560px) {
@@ -989,7 +1000,7 @@ body.catchup #list .catchup-overflow > :last-child { margin-bottom: 9px; }
 
 /* Catch-up: a show not continued for three weeks (idea 113) */
 .idle-tag { margin-left: 6px; font-size: var(--fs-xs); color: color-mix(in srgb, #c9a227 85%, var(--text)); }
-.catchup-summary .inline-later { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.inline-later { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 
 /* Suche: matching shows of the season that aren't on this week */
 .season-matches { margin: 18px 0 8px; padding: 10px 14px; border: 1px dashed var(--line); border-radius: var(--ui-radius); }
@@ -1585,9 +1596,9 @@ body:not(.text-only) #list > .watch-timeline:has(> .timeline-entry:not(.hidden-b
   position: relative;
   overflow: visible;
 }
-#list > .watch-timeline :is(.timeline-entry.row, .timeline-entry > .row)::before {
-  content: none;
-}
+/* the cover behind a card (settings → Darstellung); a timeline card doesn't clip, so the picture rounds its own corners */
+body.no-card-art .row::before { content: none; }
+#list > .watch-timeline .row::before { border-radius: var(--ui-radius); }
 #list > .watch-timeline > .timeline-entry > :is(.time, .parallel-heading) {
   color: color-mix(in srgb, var(--accent) 72%, var(--text));
   font-weight: 700;

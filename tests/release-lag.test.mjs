@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { derivedLag, applyConfirmedReleaseLag, lagAfterFinal, reconcileRegionalLag, isDubOnly } from '../tools/release-lag.mjs';
+import { derivedLag, applyConfirmedReleaseLag, lagAfterFinal, reconcileRegionalLag, isDubOnly, keepAiredDates } from '../tools/release-lag.mjs';
 
 // Welsh & Shedar, December 2026: LiveChart lists only the YouTube release (episode 8, Thursday 19:00 UTC),
 // AniList the Japanese one (episode 12, the finale, Friday 12:25 UTC).
@@ -107,4 +107,22 @@ test('Beerus sub simulcast cannot inherit the falsely inferred delayed dub numbe
 test('a dubbed countdown is not evidence for the subtitled regional lag', () => {
   for (const title of ['Streaming (Dubbed)', 'Simulcast (Dub)', 'Streaming (German Dub)']) assert.equal(isDubOnly({title}),true);
   for (const title of ['Streaming (Subbed)', 'Streaming', 'Simulcast (Sub & Dub)']) assert.equal(isDubOnly({title}),false);
+});
+
+// Secret Saint, 20/21 Dec 2026: the finale was out on 19 Dec, then LiveChart counted down to "episode 13" on 26 Dec and
+// the finale left everyone's Catch-up.
+test('an aired episode keeps its date when LiveChart counts on after it', () => {
+  const at = day => Date.UTC(2026, 11, day, 13) / 1000, now = Date.UTC(2026, 11, 21, 8);
+  const run = (old, next, status, japan) => {
+    const s = { airingStatus: { status }, airings: [{ episode: 13, at: next }] };
+    keepAiredDates(s, { airings: [{ episode: 13, at: old }] }, japan, now);
+    return s.airings[0].at;
+  };
+  const aired = [{ episode: 13, airingAt: at(19) }];
+  assert.equal(run(at(19), at(26), 'FINISHED', []), at(19));
+  assert.equal(run(at(19), at(26), 'RELEASING', aired), at(19), 'AniList has it aired, its status is still behind');
+  assert.equal(run(at(21), at(28), 'RELEASING', aired), at(21), 'out in Japan, ours only hours away');
+  assert.equal(run(at(19), at(26), 'RELEASING', [{ episode: 13, airingAt: at(26) }]), at(26), 'really postponed');
+  assert.equal(run(at(26), at(28), 'RELEASING', []), at(28), 'still to come: rescheduled');
+  assert.equal(run(at(19), at(19) + 3600, 'FINISHED', aired), at(19) + 3600, 'corrected by an hour');
 });
