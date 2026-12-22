@@ -3192,7 +3192,7 @@ function render(
           return `<div class="row alone-row" ${m ? artStyle(m) : ''} ${searchKey(m?.id || r.alId, title, r.show?.romaji)}>
       <div class="time alone-time" title="Ohne feste Uhrzeit">–</div>
       ${m?.coverImage?.medium ? `<img src="${safeUrl(m.coverImage.medium)}" alt="" loading="lazy">` : ''}
-      <div class="info"><div class="title">${m?.siteUrl ? `<a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title)}</div><div class="ep">${epHint ? `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${epHint}" data-ep-peek="${epPeek}">${label}</span>` : label}${r.pause && r.when ? ` · ${backLine(r.when, r.note, r.news || [])}` : ''}</div>${epHint ? seasonProgress(episodes, totalEpisodes) : ''}</div>
+      <div class="info"><div class="title">${m?.siteUrl ? `<a href="${safeUrl(m.siteUrl)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title)}</div><div class="ep">${epHint ? `<span class="ep-num" role="button" tabindex="0" aria-expanded="false" title="${epHint}" data-ep-peek="${epPeek}">${label}</span>` : label}${totalEpisodes && isFinale(m, episodes) ? '<span class="ep-tag">Finale</span>' : ''}${r.pause && r.when ? ` · ${backLine(r.when, r.note, r.news || [])}` : ''}</div>${epHint ? seasonProgress(episodes, totalEpisodes) : ''}</div>
       <div class="links">${linkButtons(r.links || [], id, r.who)}${planScoreBox(id, r.who)}</div>
       ${!r.pause && id && episodes.length && ownShow(id, r.who) ? `${auth ? dropButton(id, planDropContext(r.show, plans, accountPerson(), auth)) : ''}${watchButton(id, Math.max(...episodes))}` : checkSpace}</div>`;
         };
@@ -3343,19 +3343,10 @@ function render(
       `<div class="notice"><span class="stale-chip" title="Google antwortet gerade nicht: das ist die Sicherung${copy.at ? ` von ${esc(savedAt(copy.at))} Uhr` : ''}. Verschiebungen sind aktuell, Änderungen im Sheet seit der Sicherung fehlen noch.">` +
       `Offline-Kopie${copy.at ? ` von ${esc(savedAt(copy.at))}` : ''} · Sheet-Änderungen seitdem fehlen <button type="button" class="pill retry">Nochmal versuchen</button></span></div>` +
       staleNotice;
-  // shows whose last episode is this week: the overview names them too
-  const finales = days.flatMap(d =>
-    d.rows
-      .filter(r => !r.pause && (!r.extra || isBlock(r.extra)) && isFinale(r.m, r.episodes))
-      .map(r => ({ r, date: d.date }))
-  );
+  // finales are marked on their rows; the overview lists only what the days do not show
   const late = lateLines(plans);
   const lines = [
     ...late,
-    ...finales.map(
-      ({ r, date }) =>
-        `<div><b>${esc(r.m.title.english || r.m.title.romaji)}</b> · Finale am ${shortDayDate(date)}</div>`
-    ),
     ...breaks.map(
       b =>
         `<div><b>${esc(b.show.english || b.show.romaji)}</b> · ${['Zurück am ' + shortDayDate(b.when), reasonHtml(b.note, b.news, '')].filter(Boolean).join(' · ')}</div>`
@@ -3377,7 +3368,7 @@ function render(
   }
   const alerts = !lines.length
     ? ''
-    : `<button type="button" id="airingWarnings" class="alerts-chip" aria-expanded="${alertsOpen}" aria-controls="airingBody"><span class="notice-count">${[late.length ? `${late.length} neu` : '', breaks.length ? `${breaks.length} ${breaks.length === 1 ? 'Pause' : 'Pausen'}` : '', finales.length ? `${finales.length} Finale` : '', unknown.length ? `${unknown.length} unbestätigt` : ''].filter(Boolean).join(' · ')}</span></button>`;
+    : `<button type="button" id="airingWarnings" class="alerts-chip" aria-expanded="${alertsOpen}" aria-controls="airingBody"><span class="notice-count">${[late.length ? `${late.length} neu` : '', breaks.length ? `${breaks.length} ${breaks.length === 1 ? 'Pause' : 'Pausen'}` : '', unknown.length ? `${unknown.length} unbestätigt` : ''].filter(Boolean).join(' · ')}</span></button>`;
   const alertsBody = !lines.length
     ? ''
     : `<div id="airingBody" class="alerts alerts-body"${alertsOpen ? '' : ' hidden'}>${lines.join('')}</div>`;
