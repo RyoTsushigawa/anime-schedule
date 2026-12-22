@@ -513,7 +513,7 @@
      "seconds": 107,
      "subtitleEvidence": {
       "videoId": "2DKtRUzvie0",
-      "checkedAt": "2026-12-20T15:44:18.894Z",
+      "checkedAt": "2026-12-22T16:59:21.165Z",
       "status": "checked",
       "tracks": [
        "de",
@@ -538,6 +538,23 @@
      "subtitleEvidence": {
       "videoId": "xQ6qdEHfIaQ",
       "checkedAt": "2026-12-20T15:44:19.597Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
+    },
+    "aoharu once more": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "O_Ox06aca1c",
+     "title": "PV | Aoharu Once More - official trailer",
+     "seconds": 42,
+     "subtitleEvidence": {
+      "videoId": "O_Ox06aca1c",
+      "checkedAt": "2026-12-20T15:45:32.968Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -920,23 +937,6 @@
     },
     "sakamoto days season 2": {
      "sequelStatus": "sequel"
-    },
-    "aoharu once more": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "O_Ox06aca1c",
-     "title": "PV | Aoharu Once More - official trailer",
-     "seconds": 42,
-     "subtitleEvidence": {
-      "videoId": "O_Ox06aca1c",
-      "checkedAt": "2026-12-20T15:45:32.968Z",
-      "status": "checked",
-      "tracks": [],
-      "automatic": [],
-      "forced": [],
-      "claimed": []
-     }
     }
    }
   }

@@ -740,7 +740,6 @@
      "channel": "LuckLyrics",
      "subsCheck": true,
      "caption": true,
-     "searched": "2026-12-20T15:44:18.894Z",
      "seconds": 107,
      "via": "anilist",
      "subs": [
@@ -749,7 +748,7 @@
      ],
      "subtitleEvidence": {
       "videoId": "2DKtRUzvie0",
-      "checkedAt": "2026-12-20T15:44:18.894Z",
+      "checkedAt": "2026-12-22T16:59:21.165Z",
       "status": "checked",
       "tracks": [
        "de",
@@ -761,7 +760,9 @@
        "de",
        "en"
       ]
-     }
+     },
+     "officialCheck": true,
+     "searched": "2026-12-22T16:59:21.166Z"
     },
     {
      "romaji": "Isekai Munchkin: HP1 no Mama de Saikyou Saisoku Dungeon Kouryaku",
@@ -780,6 +781,30 @@
      "subtitleEvidence": {
       "videoId": "xQ6qdEHfIaQ",
       "checkedAt": "2026-12-20T15:44:19.597Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
+    },
+    {
+     "romaji": "Aoharu Once More",
+     "english": "Aoharu Once More",
+     "anilist": 216404,
+     "skip": null,
+     "video": "O_Ox06aca1c",
+     "videoTitle": "PV | Aoharu Once More - official trailer",
+     "seconds": 42,
+     "channel": "TR anime",
+     "caption": false,
+     "officialCheck": true,
+     "subsCheck": true,
+     "searched": "2026-12-20T15:45:33.282Z",
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "O_Ox06aca1c",
+      "checkedAt": "2026-12-20T15:45:32.968Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -1371,36 +1396,12 @@
      "video": null,
      "skip": "sequel",
      "searched": "2026-11-11T13:38:12.129Z"
-    },
-    {
-     "romaji": "Aoharu Once More",
-     "english": "Aoharu Once More",
-     "anilist": 216404,
-     "skip": null,
-     "video": "O_Ox06aca1c",
-     "videoTitle": "PV | Aoharu Once More - official trailer",
-     "seconds": 42,
-     "channel": "TR anime",
-     "caption": false,
-     "officialCheck": true,
-     "subsCheck": true,
-     "searched": "2026-12-20T15:45:33.282Z",
-     "subs": [],
-     "subtitleEvidence": {
-      "videoId": "O_Ox06aca1c",
-      "checkedAt": "2026-12-20T15:45:32.968Z",
-      "status": "checked",
-      "tracks": [],
-      "automatic": [],
-      "forced": [],
-      "claimed": []
-     }
     }
    ],
    "playlist": "PLMKUhokF0XN8",
    "url": "https://www.youtube.com/playlist?list=PLMKUhokF0XN8",
-   "synced": "2026-12-20T15:45:37.170Z"
+   "synced": "2026-12-22T16:59:22.057Z"
   }
  },
- "updated": "2026-12-20T15:45:37.170Z"
+ "updated": "2026-12-22T16:59:22.057Z"
 }
