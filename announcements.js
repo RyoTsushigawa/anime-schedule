@@ -236,11 +236,12 @@
     const halted = Object.entries(prices?.seasons?.[s.cur]?.shows || {})
       .filter(([, x]) => x.halted === today)
       .map(([t]) => t);
-    // the Club's anime by AniList id, for the draft result
-    if (draft?.rounds?.length && on('draftResult')) {
+    // seasons.json: shows that joined the season late, and the Club's anime by AniList id for the draft result
+    let seasonLists = null;
+    if (on('gaps') || (draft?.rounds?.length && on('draftResult'))) {
       try {
-        const data = await (await fetch('seasons.json', { cache: 'no-cache' })).json();
-        for (const list of Object.values(data.seasons || {}))
+        seasonLists = await (await fetch('seasons.json', { cache: 'no-cache' })).json();
+        for (const list of Object.values(seasonLists.seasons || {}))
           for (const x of list) {
             const id = Number(String(x.cover || '').match(/\/bx?(\d+)-/)?.[1]);
             if (id) catalog.set(id, x.english || x.romaji);
@@ -259,6 +260,7 @@
       {
         person,
         gaps,
+        catalog: seasonLists,
         trailerWatch,
         draft,
         jar,

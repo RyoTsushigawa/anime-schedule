@@ -21,3 +21,24 @@ export function providersDue(catalog, days, now = new Date()) {
   const stale = shows.filter(s => !(now - Date.parse(s.woChecked || '') < days * 86400000)).length;
   return !shows.length || stale * 2 > shows.length;
 }
+// A show LiveChart lists only after its season has started gets the day it was first seen (`added`); the bell and the
+// Plan offer it for planning. `known`: every entry of the earlier copies of seasons.json; without one of this season
+// (its first read) nothing counts as new. The day stays once set.
+export function markLate(season, entries, known, now = new Date()) {
+  const [name, year] = season.split('-');
+  const started = now.getTime() >= Date.UTC(Number(year), NAMES.indexOf(name) * 3, 1);
+  const added = new Map(), seen = new Set();
+  let readBefore = false;
+  for (const [key, list] of known) {
+    if (key === season && list.length) readBefore = true;
+    for (const x of list) {
+      seen.add(String(x.livechartId));
+      if (key === season && x.added) added.set(String(x.livechartId), x.added);
+    }
+  }
+  for (const x of entries) {
+    const id = String(x.livechartId);
+    if (added.has(id)) x.added = added.get(id);
+    else if (started && readBefore && !seen.has(id)) x.added = now.toISOString().slice(0, 10);
+  }
+}

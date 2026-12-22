@@ -18,7 +18,7 @@ const NotifyCore = (() => {
     [
       'Guckplan',
       [
-        ['gaps', 'Lücken in meiner Spalte (ab Season-Start)'],
+        ['gaps', 'Lücken in meiner Spalte und Serien, die mitten in der Season dazukommen'],
         ['gapsEarly', 'Schon 3 Tage vor Season-Start erinnern']
       ]
     ],
@@ -151,6 +151,20 @@ const NotifyCore = (() => {
       link: './?view=week'
     };
   }
+  // Shows that joined the running season's list after it had started (seasons.json `added`), newest first; no shorts
+  const SEASON_KEYS = ['winter', 'spring', 'summer', 'fall'];
+  function lateShows(catalog, now = Date.now()) {
+    const [year, month] = berlinDay(now).split('-').map(Number);
+    return (catalog?.seasons?.[`${SEASON_KEYS[Math.floor((month - 1) / 3)]}-${year}`] || [])
+      .filter(x => x.added && !x.short)
+      .sort((a, b) => b.added.localeCompare(a.added));
+  }
+  const lateText = (x, now = Date.now()) =>
+    x.rough
+      ? 'Start: ' + x.rough
+      : x.premiere
+        ? (x.premiere * 1000 > now ? 'Startet ' : 'Gestartet ') + fmt(x.premiere * 1000)
+        : 'Start offen';
   // all personal notifications from what the page could load (missing data: just fewer notifications)
   function personal(prefs, d, now = Date.now()) {
     const out = [],
@@ -160,6 +174,15 @@ const NotifyCore = (() => {
     const recent = (day, days) => day && Date.parse(day + 'T12:00:00Z') >= now - days * DAY;
     add(gapItem(prefs, d.gaps || {}, now));
     add(watchItem(prefs, d.trailerWatch, now));
+    if (isOn(prefs, 'gaps'))
+      for (const x of lateShows(d.catalog, now).filter(x => recent(x.added, 14)))
+        out.push({
+          id: 'late:' + x.livechartId,
+          cat: 'event',
+          title: 'Neu in dieser Season: ' + (x.english || x.romaji),
+          text: 'Kam erst nach dem Season-Start dazu · ' + lateText(x, now),
+          link: './?view=week'
+        });
     // deadlines
     const draft = d.draft;
     if (draft?.open && draft.locks?.length) {
@@ -315,6 +338,8 @@ const NotifyCore = (() => {
     due,
     gaps,
     gapItem,
+    lateShows,
+    lateText,
     personal,
     curated,
     berlinDay,

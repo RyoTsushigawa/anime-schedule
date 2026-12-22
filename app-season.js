@@ -176,6 +176,47 @@ document.addEventListener('click', async e => {
     notice(failText(err, saved ? `${saved} eingetragen, dann ging es nicht weiter` : 'Nicht eingetragen'));
   }
 });
+// Shows that joined the running season after its start and aren't in its Guckplan (dropped ones count as decided):
+// one line each for those who can edit, until added or waved off in this browser
+let lateCatalog = null;
+async function drawLateShows() {
+  if (view !== 'week' || !canMove()) return;
+  lateCatalog ??= fetch('seasons.json', { cache: 'no-cache' })
+    .then(r => r.json())
+    .catch(() => (lateCatalog = null));
+  const catalog = await lateCatalog;
+  if (!catalog) return;
+  const plan = lastWeekRender?.[2]?.get(tabFor(tabs, watchEvening())?.gid);
+  $('lateShows')?.remove();
+  if (!plan || view !== 'week' || !canMove()) return;
+  const open = NotifyCore.lateShows(catalog).filter(
+    x =>
+      !stash.get('late:' + x.livechartId) &&
+      !plan.shows.some(s => titleMatches([s.romaji, s.english], [x.romaji, x.english].filter(Boolean)))
+  );
+  if (!open.length) return;
+  $('list').insertAdjacentHTML(
+    'afterbegin',
+    `<div class="notice" id="lateShows">${open
+      .map(
+        x =>
+          `<div>Neu in dieser Season: <b>${esc(x.english || x.romaji)}</b> · ${esc(NotifyCore.lateText(x))} <button type="button" class="pill" data-late-add="${esc(x.romaji || x.english)}">Einplanen</button><button type="button" class="pill" data-late-skip="${esc(x.livechartId)}">Nicht für uns</button></div>`
+      )
+      .join('')}</div>`
+  );
+}
+$('list').addEventListener('click', e => {
+  const button = e.target.closest('[data-late-add], [data-late-skip]');
+  if (!button) return;
+  if (button.dataset.lateSkip) {
+    stash.set('late:' + button.dataset.lateSkip, '1');
+    drawLateShows();
+    return;
+  }
+  addShowOpen();
+  $('addShowQuery').value = button.dataset.lateAdd;
+  $('addShowQuery').oninput();
+});
 async function drawStartingSoon(start) {
   document.getElementById('startingSoon')?.remove();
   if (view !== 'week') return;

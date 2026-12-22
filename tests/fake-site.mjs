@@ -148,6 +148,8 @@ export function fakeSite(opts = {}) {
     if (url.includes('wrapped-profiles.json')) return json(opts.profiles || JSON.parse(read('wrapped-profiles.json')));
     // opts.trailerWatch: the Season Preview's trailer-watch.json, none by default
     if (url.includes('trailer-watch.json')) return opts.trailerWatch ? json(opts.trailerWatch) : json({}, 404);
+    // opts.seasons: the season lists (seasons.json) of a test
+    if (opts.seasons && url.includes('seasons.json')) return json(opts.seasons);
     if (url.includes('fallback-links.json')) return down('site') || json({ byAnilist: {} });
     // N55: opts.linkFixes as the site's link-fixes.json; a PUT to GitHub is kept (decoded) in state.linkFixesSaved
     if (url.includes('api.github.com') && url.includes('link-fixes.json')) {

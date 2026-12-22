@@ -3375,6 +3375,7 @@ function render(
     document.querySelector('.weeknav').prepend($('airingWarnings'));
   drawStartingSoon(start);
   drawPlanOffer();
+  drawLateShows();
   tick();
   const times = [...document.querySelectorAll('.time')];
   document.body.style.setProperty('--time-width', Math.max(0, ...times.map(t => t.scrollWidth)) + 'px');

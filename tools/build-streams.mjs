@@ -8,7 +8,7 @@
 // --status-only (the daily GitHub run, outside Germany): everything except the German streams and
 // release offsets, which stay as the last run from home left them: next episodes, break news and
 // timetable notes, and seasons.json.
-import { seasonWindow } from './season-window.mjs';
+import { seasonWindow, markLate } from './season-window.mjs';
 import { reconcileRegionalLag, applyConfirmedReleaseLag, isDubOnly } from './release-lag.mjs';
 import { parseCsv, tabsFromHtml } from './sheet-backup.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -218,6 +218,7 @@ async function writeSeasons(bySeason) {
         }
       }
       lists[season] = cards.map(c => c.list);
+      markLate(season, lists[season], [...Object.entries(old), ...Object.entries(published)]);
     }
   }
   firstPremieres(lists);
