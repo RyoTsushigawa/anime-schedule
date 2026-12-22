@@ -86,7 +86,10 @@ function discordMessage({ date, groups, skipped = [] }) {
         g.map(
           r =>
             nickOf(r) +
-            ((r.slot?.double || r.double) && r.episodes?.length > 1 ? ' (x2)' : '') +
+            // Doppelt, several episodes at once, or one part of them (Folgen aufteilen)
+            ((r.slot?.double || r.double || isBlock(r.extra)) && r.episodes?.length > 1
+              ? ` (x${r.episodes.length})`
+              : '') +
             (finale(r) ? ' (Finale)' : '')
         )
       )
