@@ -181,7 +181,7 @@ test('"Später da" / "Früher weg": today\'s show times without the first, then 
 		saved.at(-1).absent.some(x => x.day === day && x.people.includes('Belly') && x.until === '20:30'),
 		'Belly away until 20:30'
 	);
-	assert.match(i.replies.at(-1).content, /Belly\*\* ist abwesend: heute, .* bis 20:30/);
+	assert.match(i.replies.at(-1).content, /Belly\*\* ist abwesend: heute, .* da ab 20:30/);
 	const stranger = {
 		...interaction(),
 		customId: `absmsg:at:${day}:f2100`,

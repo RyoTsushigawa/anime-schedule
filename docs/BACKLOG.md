@@ -26,7 +26,6 @@ the pull requests; what runs where is in the [README](../README.md) hand-over.
 - A "double-length premiere" is matched to episode 1; a Part 2 that keeps counting needs **Lang** by hand.
 - The emergency stream run on the bot host (`GERMAN_BACKUP`) does not read `airings.json`, so dates of running shows can
   jump. It is for emergencies only (Ryo, 22 Dec); the PC run is the normal way.
-- `/heute` and `/delay` change the day at midnight; only the bot's status stays with the evening until its last show ends.
 
 ## Ideas (maybe, only after Ryo's go-ahead)
 

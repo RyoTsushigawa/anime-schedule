@@ -73,10 +73,12 @@ const clockMinutes = text => {
 const formatClock = minutes => `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
 // Same cleanup as status.js: strips Discord mentions, custom emotes and bracketed notes like (Finale).
-const cleanTitle = text =>
+const cleanTitle = text => showLabel(String(text ?? '').replace(/\([^)]*\)|\[[^\]]*\]/g, ''));
+
+// The same with the notes kept, as the Daily Post shows them: "Dark Machine (Finale) / Iceblade Sorcerer (x2)"
+export const showLabel = text =>
 	String(text ?? '')
 		.replace(/<(@[!&]?|#)\d+>|<a?:\w+:\d+>/g, '')
-		.replace(/\([^)]*\)|\[[^\]]*\]/g, '')
 		.replace(/\s*\/\s*/g, ' / ')
 		.replace(/\s+/g, ' ')
 		.replace(/^[\s/]+|[\s/,.:;-]+$/g, '')
@@ -126,7 +128,7 @@ export function parseDailyPost(post) {
 			if (!name) continue;
 			const time = `${m[1].padStart(2, '0')}:${m[2]}`;
 			const minutes = planMinutes(+m[1], +m[2]);
-			shows.push({ minutes, plannedMinutes: minutes, time, planned: time, name, slots: slotsIn(m[3]) });
+			shows.push({ minutes, plannedMinutes: minutes, time, planned: time, name, label: showLabel(m[3]), slots: slotsIn(m[3]) });
 		}
 	}
 
@@ -142,6 +144,7 @@ export function parseDailyPost(post) {
 export function dailyShowsWithDelays(post, dayKey, delays = []) {
 	if (!post || post.date !== dayKey) return null;
 	if (Array.isArray(post.shows)) {
+		const labels = new Map(parseDailyPost(post).shows.map(s => [s.name, s.label])); // the notes are only in the text
 		const out = [];
 		for (const s of post.shows) {
 			const baseMin = clockMinutes(s?.time);
@@ -157,6 +160,7 @@ export function dailyShowsWithDelays(post, dayKey, delays = []) {
 				time: formatClock(minutes),
 				planned: formatClock(plannedMin),
 				name,
+				label: labels.get(name) ?? name,
 				slots: Number.isInteger(s.slots) && s.slots > 0 ? s.slots : 1
 			});
 		}

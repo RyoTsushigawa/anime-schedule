@@ -20,6 +20,7 @@ let moves = [];
 let reasons = []; // the reasons the group kept with "Merken" on the site
 let absent = []; // planned absences from the site's calendar (/abwesend)
 let absentRules = []; // recurring absences from the site ("Wiederkehrend"): { person, weekdays (0 = Monday), start, end?, from?, until? }
+let absentShows = []; // away for single episodes only ("Nur einzelne Folgen" on the site): { day, person, show, title }
 let checked = 0;
 let inFlight = null;
 let lastSuccess = 0;
@@ -53,6 +54,9 @@ export function setFile(file) {
 	absent = Array.isArray(file?.absent) ? file.absent.filter(x => x && typeof x.day === 'string' && Array.isArray(x.people)) : [];
 	absentRules = Array.isArray(file?.absentRules)
 		? file.absentRules.filter(r => r && typeof r.person === 'string' && Array.isArray(r.weekdays) && typeof r.start === 'string')
+		: [];
+	absentShows = Array.isArray(file?.absentShows)
+		? file.absentShows.filter(x => x && typeof x.day === 'string' && typeof x.person === 'string')
 		: [];
 	setDelays(file?.delays);
 	setMoves(file?.moves);
@@ -134,3 +138,4 @@ export function delaysOn(key) {
 export const allDelaysOn = key => delays.filter(d => d.day === key);
 export const allAbsent = () => absent;
 export const allAbsentRules = () => absentRules;
+export const allAbsentShows = () => absentShows;

@@ -2,7 +2,8 @@
 // (/montag on Mondays, /dienstag on Tuesdays, …): the lines that start with a time.
 // "19:30 Suikoden: The Anime (1ste Folge 1h) @Rolle" → "19:30 Suikoden: The Anime".
 // When no show is coming up (before the plan, after the last show, a day without one), the
-// status says "Arbeitszeitbetrug". With /status off it stays empty.
+// status says "Arbeitszeitbetrug" or, a different one each day, one of the group's own lines (/spruch).
+// With /status off it stays empty.
 // Delays from the schedule site (site-delays.js) move the times: "+20 from 20:00" turns
 // "20:00 Frieren" into "20:20 Frieren", and every later show too.
 //
@@ -27,6 +28,7 @@ import {
 	dailyShowsWithDelays,
 	dailyAnchorShows,
 	slotsIn,
+	showLabel,
 	loadDailyPost,
 	onDailyPostChange,
 	dailySyncHealth,
@@ -40,14 +42,22 @@ const TIMEZONE = process.env.TIMEZONE || 'Europe/Berlin';
 const WEEKDAYS = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
 const SLOT_MINUTES = 30; // the last show of the evening runs its slots: one, or more for "(x2)" and long episodes
 const MAX_LENGTH = 128; // Discord's limit for a status
-const IDLE = 'Arbeitszeitbetrug'; // the status when no show is coming up
+const IDLE = 'Arbeitszeitbetrug'; // the status when no show is coming up, in turn with the group's own lines (/spruch)
 
 // enabled: on/off. overrides: { "YYYY-MM-DD": "19:00 Frieren\n19:30 …" } – a changed plan for one date.
 // extraReasons: custom delay reasons remembered via /delay add merken:true.
-const store = jsonStore('status', { enabled: true, overrides: {}, extraReasons: [] });
+// idle: the group's own lines for when nothing is on, [{ text, by }] (/spruch, spruch.js).
+const store = jsonStore('status', { enabled: true, overrides: {}, extraReasons: [], idle: [] });
 const data = store.data;
 if (!Array.isArray(data.extraReasons)) data.extraReasons = [];
 setExtraReasons(data.extraReasons);
+if (!Array.isArray(data.idle)) data.idle = [];
+
+// One line per day, all of them in turn
+export const idleLine = key => {
+	const lines = [IDLE, ...data.idle.map(x => x.text)];
+	return lines[Math.floor(Date.parse(key) / 86400000) % lines.length];
+};
 
 export function rememberDelayReason(text) {
 	const cleaned = cleanDelayReason(text);
@@ -83,7 +93,14 @@ export function showsIn(text) {
 		const m = line.match(/^\s*(\d{1,2})[:.](\d{2})\s+(.+)$/);
 		if (!m || +m[1] > 23 || +m[2] > 59) continue;
 		const name = cleanName(m[3]);
-		if (name) shows.push({ minutes: planMinutes(+m[1], +m[2]), time: `${m[1].padStart(2, '0')}:${m[2]}`, name, slots: slotsIn(m[3]) });
+		if (name)
+			shows.push({
+				minutes: planMinutes(+m[1], +m[2]),
+				time: `${m[1].padStart(2, '0')}:${m[2]}`,
+				name,
+				label: showLabel(m[3]),
+				slots: slotsIn(m[3])
+			});
 	}
 	return shows.sort((a, b) => a.minutes - b.minutes);
 }
@@ -155,6 +172,8 @@ const addDays = (key, n) => {
 
 // 00:40 on Monday as Sunday's evening sees it: Sunday's key, 1480 minutes
 const eveningBefore = n => ({ key: addDays(n.key, -1), weekday: (n.weekday + 6) % 7, minutes: n.minutes + 1440 });
+// The evening that is on, as on the site: until 06:00 still the day before (for /heute and /delay)
+export const evening = (n = now()) => (n.minutes < NIGHT_UNTIL ? eveningBefore(n) : n);
 
 // "heute", "morgen", "24.10.", "24.10.2026" → "YYYY-MM-DD" (a date without a year is the next one to come).
 export function parseDay(input, todayKey) {
@@ -197,12 +216,12 @@ function update() {
 			pruned = true;
 		}
 	if (pruned) store.save();
-	const text = data.enabled ? currentStatus(n) || IDLE : '';
+	const text = data.enabled ? currentStatus(n) || idleLine(n.key) : '';
 	if (text === shown) return; // only talk to Discord when something changes
 	context.client.user.setPresence({ activities: text ? [{ type: ActivityType.Custom, name: 'Custom Status', state: text }] : [] });
 	shown = text;
 }
-const refresh = () => {
+export const refresh = () => {
 	try {
 		update();
 	} catch (e) {
@@ -229,15 +248,14 @@ export function liveTodaysShows(n = now()) {
 
 function currentStatus(n) {
 	// after midnight the evening before goes on until its last show is over
-	const night = n.minutes < NIGHT_UNTIL ? eveningBefore(n) : null;
-	return (night && nextShow(liveTodaysShows(night).shows, night.minutes)) || nextShow(liveTodaysShows(n).shows, n.minutes);
+	const night = evening(n);
+	return nextShow(liveTodaysShows(night).shows, night.minutes) || nextShow(liveTodaysShows(n).shows, n.minutes);
 }
 
 // Original planned clock times are needed when sending /delay to the website's
 // helper. Prefer today's daily-post.json anchors when present; otherwise fall back
 // to the weekday command with skipped shows hidden.
-export const todaysShows = () => {
-	const n = now();
+export const todaysShows = (n = now()) => {
 	if (!context) return [];
 	if (data.overrides[n.key] !== undefined) return showsIn(planFor(n.key));
 	const fromDaily = dailyAnchorShows(dailyPost(), n.key);
@@ -308,7 +326,7 @@ const handlers = {
 	},
 	async show(interaction) {
 		const n = now();
-		const current = data.enabled ? currentStatus(n) || IDLE : '';
+		const current = data.enabled ? currentStatus(n) || idleLine(n.key) : '';
 		const { source } = liveTodaysShows(n);
 		const sourceLabel =
 			{ override: 'manual /status edit', 'daily-post': 'daily-post.json', weekday: `/${WEEKDAYS[n.weekday]} (fallback)` }[source] || source;

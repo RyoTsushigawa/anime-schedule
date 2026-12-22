@@ -225,6 +225,14 @@ The name buttons now list every visible column of the current Guckplan (from the
 When the bot can't tell a person from their Discord name, it shows the group's names as buttons ("Wer bist du?" / "Wer ist …?" / "Wessen Schichtplan ist das?"). The name picked there is now remembered for that Discord account (`people-ids.json` next to the bot), so "Heute raus", "Abwesend eintragen", "Als Schichtplan merken" and `/abwesend` without `person` know it from then on. To set or correct it for anyone straight away: right-click the member › **Apps › Name zuordnen** and pick their name (for people with Manage Server). The bot keeps the Discord user ID, so renaming on Discord changes nothing. The IDs stay on the bot's host, not in this (public) repository.
 
 
+## v8.21: undo keeps the old absence, the site's words, /heute with streams, /spruch
+
+- **↩ Rückgängig** (and "Stattdessen morgen/heute") after "Heute raus", "Später da", "Früher weg" and "Abwesend eintragen" puts the day back to how it was: an earlier entry (also from the Schichtplan) and a weekly absence come back. Before, the undo deleted them too. When someone changed the day in between, nothing is touched. The steps are kept in `absent-undo.json` for two days, so an update in between doesn't lose them.
+- Absences read as on the site: "weg ab 20:00" and "da ab 21:00" instead of "ab 20:00" and "bis 21:00", also in the helper's messages (v33). `/heute`, `/woche` and `/abwesend kalender` name people who only miss single episodes ("teilweise").
+- `/heute` keeps "(Finale)" and "(x2)" (`/woche` too, for today) and links the German streams behind each show.
+- `/heute` and `/delay` stay with the evening until 06:00, as the status and the site do.
+- `/spruch neu / liste / löschen`: the group's own lines for the status when nothing is on, a different one each day. "Arbeitszeitbetrug" stays one of them, and the only one until someone adds more.
+
 ## v8.20: rights check, server backup, anti-spam switch
 
 - `/settings check` has a part "Rechte": strong rights of @everyone (server-wide or in one channel), bot roles with Administrator, channels everyone sees inside a private category, and a ticket log or signal channel everyone sees. The ordinary roles with Administrator are listed as information.

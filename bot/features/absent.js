@@ -10,7 +10,7 @@ import { parseDay, todayKey } from './status.js';
 import { parseTime } from './schedule.js';
 import { formatTrackedPlans } from './shift-plan.js';
 import { fetchSite, jsonStore } from '../data.js';
-import { absentEntriesFor } from './today.js';
+import { absentEntriesFor, awayLabel as condition } from './today.js';
 
 const MAX_DAYS = 92;
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
@@ -59,7 +59,6 @@ const label = key =>
 	);
 const SHORT_DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const weekdayOf = key => (new Date(key + 'T12:00:00Z').getUTCDay() + 6) % 7; // 0 = Monday
-const condition = x => (x.maybe ? 'spontan da' : x.from ? `ab ${x.from}` : x.until ? `bis ${x.until}` : 'ganztägig');
 const sameKind = (a, b) => (a.from ?? null) === (b.from ?? null) && (a.until ?? null) === (b.until ?? null) && !!a.maybe === !!b.maybe;
 const ruleCoversDate = (r, day) =>
 	Array.isArray(r.weekdays) && r.weekdays.includes(weekdayOf(day)) && day >= r.start && (!r.end || day <= r.end);
@@ -179,29 +178,46 @@ export async function save(days, change, rulesChange = null) {
 	setFile(await send({ absent: next, days, ...(rulesPayload && { rules: rulesPayload }) }));
 }
 
+// What one person has on a day: their dated entries, and which of their weekly rules are skipped that day
+const dayState = (person, day) => ({
+	entries: allAbsent()
+		.filter(x => x.day === day && x.people.includes(person))
+		.map(({ from, until, maybe, reason }) => ({
+			...(from && { from }),
+			...(until && { until }),
+			...(maybe && { maybe }),
+			...(reason && { reason })
+		})),
+	skipped: allAbsentRules()
+		.filter(r => r.person === person && ruleCoversDate(r, day) && r.skip?.includes(day))
+		.map(r => r.id)
+});
+function addEntry(entries, person, day, kind) {
+	const same = entries.find(x => x.day === day && sameKind(x, kind) && (x.reason ?? '') === (kind.reason ?? ''));
+	if (same) same.people.push(person);
+	else entries.push({ day, people: [person], ...kind });
+}
+
 // Enters someone as away on these days (whole day, from/until a time, or spontan da); the new entry replaces
-// whatever that person had on those days. Also used by "Abwesend eintragen" on a message (absent-message.js).
+// whatever that person had on those days. Returns the first day before and after, for undoAway. Also used by "Abwesend eintragen" on a message (absent-message.js).
 export async function markAway(person, days, from = null, until = null, { maybe = false, reason = '' } = {}) {
 	const targetKind = { from: from || null, until: until || null, maybe: !!maybe };
 	const cleanReason = reason || '';
 	const coveredDays = new Set();
+	let before;
 	await save(
 		days,
 		entries => {
+			before = dayState(person, days[0]); // save() has just read the newest file
 			for (const x of entries) x.people = x.people.filter(p => p !== person);
 			for (const day of days) {
 				if (coveredDays.has(day)) continue;
-				const same = entries.find(x => x.day === day && sameKind(x, targetKind) && (x.reason ?? '') === cleanReason);
-				if (same) same.people.push(person);
-				else
-					entries.push({
-						day,
-						people: [person],
-						...(from && { from }),
-						...(until && { until }),
-						...(maybe && { maybe: true }),
-						...(cleanReason && { reason: cleanReason })
-					});
+				addEntry(entries, person, day, {
+					...(from && { from }),
+					...(until && { until }),
+					...(maybe && { maybe: true }),
+					...(cleanReason && { reason: cleanReason })
+				});
 			}
 			return entries;
 		},
@@ -221,6 +237,31 @@ export async function markAway(person, days, from = null, until = null, { maybe 
 			return rules;
 		}
 	);
+	return { before, after: dayState(person, days[0]) };
+}
+
+// Puts a day back to how it was before markAway (`change`: what that returned). False, and nothing saved, when
+// someone has changed the day since.
+export async function undoAway(person, day, { before, after }) {
+	await loadDelays(true);
+	if (JSON.stringify(dayState(person, day)) !== JSON.stringify(after)) return false;
+	await save(
+		[day],
+		entries => {
+			for (const x of entries) x.people = x.people.filter(p => p !== person);
+			for (const kind of before.entries) addEntry(entries, person, day, kind);
+			return entries;
+		},
+		rules => {
+			for (const r of rules) {
+				if (r.person !== person || !ruleCoversDate(r, day)) continue;
+				const others = (r.skip || []).filter(d => d !== day);
+				r.skip = before.skipped.includes(r.id) ? [...others, day] : others;
+			}
+			return rules;
+		}
+	);
+	return true;
 }
 
 export async function markBack(person, days) {
@@ -317,7 +358,7 @@ const handlers = {
 			const reasonPart = reasonCheck.value ? ` (${reasonCheck.value})` : '';
 			const msg = maybe
 				? `🙋 ${person} spontan da: ${when}${reasonPart}.`
-				: `🙋 ${person} abwesend: ${when}${from ? ` ab ${from}` : until ? ` bis ${until}` : ''}${reasonPart}.`;
+				: `🙋 ${person} abwesend: ${when}${from || until ? `, ${condition({ from, until })}` : ''}${reasonPart}.`;
 			await editReplyBriefly(interaction, msg);
 		} catch (e) {
 			await interaction.editReply({ content: `Not saved: ${e.message}`, allowedMentions: { parse: [] } });

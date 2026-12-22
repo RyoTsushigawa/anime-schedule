@@ -18,12 +18,13 @@ open ports.
 | `/post` | Posts several custom commands at once, e.g. `montag dienstag`; the newest post of each follows later edits of the command | Everyone |
 | `/wheel spin / edit / list / editors` | A wheel that picks something at random with **🔄 Nochmal drehen** and **🗑️ Gewinner entfernen** buttons. One group wheel per server (admins and chosen editors edit it), plus a personal wheel for everyone | Everyone; editing the group wheel: admins and editors |
 | `/status on / off / edit / reset / show` | The bot's status shows today's next show, using today's `daily-post.json` (with weekday commands + site skips/recaps/delays as fallback before 09:00). A manual day edit takes priority | Manage Server |
+| `/spruch neu / liste / löschen` | The group's own lines for the status when nothing is on (a different one each day, next to "Arbeitszeitbetrug") | Everyone; deleting others' lines: Manage Server |
 | `/woche [person]` | This week's plan from the site's `week-post.json` (today as `/heute` shows it, delays included), one block per day with who is away; with a person only that person's absences. Only for you | Everyone |
 | `/abgleich` | Whether today's plan reads the same on the site, in the Daily Post, in the status and `/heute`, and in today's weekday command; each difference named. Only for you. The same check runs every 10 minutes and tells the restart notice channel once when a difference lasts 30 minutes | Everyone |
 | `/hilfe` | Every command of the server with its one-line description, grouped (Plan, Abwesend und Verspätung, Server, Einstellungen, Eigene Befehle), with examples for the common ones. Only for you | Everyone |
 | `/planänderungen [anzahl]` | The latest saves of moves.json (moves, delays, absences), what each changed and who. Only for you | Everyone |
 | `/verschieben serie tag zeit [umfang]` | Moves one show for this week or for good, like Edit on the site. Shows a preview (where it is now, what it replaces, who shares the new time) and saves only after **Speichern**. Shows without their own time and double or long slots stay on the site | Manage Messages |
-| `/heute [public]` | On-demand view of today's live schedule, active delays, absences and skipped shows (private by default) | Everyone |
+| `/heute [public]` | On-demand view of today's live schedule with the German streams, active delays, absences and skipped shows (private by default). Until 06:00 it is still the evening before | Everyone |
 | `/tagesbefehle an · aus · jetzt · status · ping` | `/montag` … `/sonntag` follow the site's plan by themselves (opt-in, off by default): the morning job writes `week-post.json`, the bot checks it every 10 minutes and replaces each existing weekday command's plan part. Your own text below a line `---` in a command stays. `aus zuruecksetzen:true` puts back the text from before the first sync. `ping kanal:#…` posts a short "@Montag bearbeitet" there when today's shows change (`ping` without a channel: off). | Manage Server |
 | `/anime <titel> [public]` | Quick lookup of German streaming links, group nickname and next episode time (`streams-de.json` + `nicknames.json`) | Everyone |
 | `/delay add / remove / list` | Today's delay (Verspätung) on the group's schedule site, with optional `merken:true` to save funny reasons and one-click Undo after adding. Needs `DELAYS_URL` and `DELAYS_KEY` | Everyone |
@@ -213,7 +214,7 @@ pm2 stop custom-commands      # stop
 - **Daily copy:** `backups/<day>/` holds the data files and `server-<id>.json` (channels, categories, roles, permissions), seven days.
 - **New modules** (Ryo, 22 Dec 2026): optional, configurable in Discord, off by default where that makes sense.
 - **Status:** lines that start with a time (`19:30 Name`) are used. Times before 06:00 belong to the evening before.
-  The last show of the evening runs 30 minutes per slot (two for "(x2)"), then the status says "Arbeitszeitbetrug" (also before the first show and on days without one; with `/status off` it stays empty).
+  The last show of the evening runs 30 minutes per slot (two for "(x2)"), then the status says "Arbeitszeitbetrug" or one of the lines from `/spruch` (also before the first show and on days without one; with `/status off` it stays empty).
 - **Delays:** the bot reads the schedule site's delays from GitHub (one small
   outgoing request, no login) and moves the status times by them. `/delay` saves through the
   site's helper; for that, add two lines to `.env` (the site's owner gives you the values):
@@ -261,6 +262,7 @@ Startup folder (Win + R → `shell:startup`).
 | `status.json` | Status on/off and changed day plans *(data, created on the first change)* |
 | `settings.json` | Restart notice channel and bot status *(data, created on first use)* |
 | `shifts.json` | Remembered Schichtplan messages and the absences entered from them *(data, created on first use)* |
+| `absent-undo.json` | What "↩ Rückgängig" on an absence puts back, for two days *(data, created on first use)* |
 | `previous-version/` | The version before the last update (created by `update.sh`) |
 
 Earlier versions and what each one changed: [CHANGELOG.md](CHANGELOG.md).
