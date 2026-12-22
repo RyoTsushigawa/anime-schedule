@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-22T15:48:28.412Z",
+ "updated": "2026-12-22T18:09:49.239Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -213,6 +213,126 @@
    "tag": "So.",
    "time": "20:30",
    "week": "2026-12-21"
+  },
+  {
+   "show": "extra:219548:1",
+   "title": "Spirit Circle",
+   "extra": true,
+   "media": {
+    "id": 219548,
+    "title": {
+     "romaji": "Spirit Circle",
+     "english": "Spirit Circle"
+    },
+    "coverImage": {
+     "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx219548-VaPHiy1b7U2X.jpg"
+    },
+    "siteUrl": "https://anilist.co/anime/219548",
+    "episodes": 18,
+    "duration": null,
+    "externalLinks": [
+     {
+      "site": "Twitter",
+      "url": "https://x.com/spiritcircle_pr"
+     },
+     {
+      "site": "Official Site",
+      "url": "https://www.spiritcircle.jp/"
+     },
+     {
+      "site": "Crunchyroll",
+      "url": "https://www.crunchyroll.com/series/GT00384011"
+     }
+    ]
+   },
+   "first": 1,
+   "last": 1,
+   "out": 7,
+   "from": "2026-12-27",
+   "day": "2026-12-27",
+   "time": "19:30",
+   "week": "2026-12-21",
+   "by": "Ryo"
+  },
+  {
+   "show": "extra:219548:2",
+   "title": "Spirit Circle",
+   "extra": true,
+   "media": {
+    "id": 219548,
+    "title": {
+     "romaji": "Spirit Circle",
+     "english": "Spirit Circle"
+    },
+    "coverImage": {
+     "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx219548-VaPHiy1b7U2X.jpg"
+    },
+    "siteUrl": "https://anilist.co/anime/219548",
+    "episodes": 18,
+    "duration": null,
+    "externalLinks": [
+     {
+      "site": "Twitter",
+      "url": "https://x.com/spiritcircle_pr"
+     },
+     {
+      "site": "Official Site",
+      "url": "https://www.spiritcircle.jp/"
+     },
+     {
+      "site": "Crunchyroll",
+      "url": "https://www.crunchyroll.com/series/GT00384011"
+     }
+    ]
+   },
+   "first": 2,
+   "last": 4,
+   "out": 7,
+   "from": "2026-12-27",
+   "day": "2026-12-29",
+   "time": "",
+   "week": "2026-12-28",
+   "by": "Ryo"
+  },
+  {
+   "show": "extra:219548:5",
+   "title": "Spirit Circle",
+   "extra": true,
+   "media": {
+    "id": 219548,
+    "title": {
+     "romaji": "Spirit Circle",
+     "english": "Spirit Circle"
+    },
+    "coverImage": {
+     "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx219548-VaPHiy1b7U2X.jpg"
+    },
+    "siteUrl": "https://anilist.co/anime/219548",
+    "episodes": 18,
+    "duration": null,
+    "externalLinks": [
+     {
+      "site": "Twitter",
+      "url": "https://x.com/spiritcircle_pr"
+     },
+     {
+      "site": "Official Site",
+      "url": "https://www.spiritcircle.jp/"
+     },
+     {
+      "site": "Crunchyroll",
+      "url": "https://www.crunchyroll.com/series/GT00384011"
+     }
+    ]
+   },
+   "first": 5,
+   "last": 7,
+   "out": 7,
+   "from": "2026-12-27",
+   "day": "2026-12-30",
+   "time": "",
+   "week": "2026-12-28",
+   "by": "Ryo"
   }
  ],
  "absent": [
