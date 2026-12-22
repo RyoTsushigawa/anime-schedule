@@ -989,6 +989,7 @@ function notice(text, withUndo = false) {
   delayUndo = null;
   $('noticeText').textContent = text;
   $('noticeUndo').hidden = !withUndo;
+  $('noticeUndo').textContent = 'Rückgängig';
   $('noticeRetry').hidden = true;
   $('noticeRetry').textContent = 'Abgleich wiederholen';
   $('noticeStop').hidden = !bulkSaving;

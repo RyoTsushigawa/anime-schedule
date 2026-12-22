@@ -482,7 +482,7 @@ header.away ~ main .friend-summary { top: 0; }
 .catchup-show .row.compact > .time { color: var(--text); }
 .day h2 .day-absent-button { order: 1; display: inline-grid; place-items: center; padding: 3px 9px; }
 .day h2 .day-absent-button.on { border-color: var(--accent); color: var(--accent); }
-.day h2 .pause-shift { order: 1; display: inline-grid; place-items: center; padding: 3px 9px; }
+.day h2 :is(.pause-shift, .close-gap) { order: 1; display: inline-grid; place-items: center; padding: 3px 9px; }
 .day h2 .pause-shift[aria-pressed="true"] { border-color: var(--accent); background: var(--today); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
 .day .row.pause .time small { display: block; color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 .day-absent { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -755,7 +755,7 @@ body:has(#notice:not([hidden])) #refreshFeedback { bottom: calc(86px + env(safe-
 #delayDlg #delayMinutes { align-items: stretch; }
 #delayDlg #delayMinutes button { min-height: 32px; display: inline-flex; align-items: center; justify-content: center; }
 #delayDlg #delayDice { flex: 0 0 36px; padding-inline: 0; }
-.day h2 :is(.day-delay, .day-absent-button, .pause-shift, .day-discord, .day-edit) {
+.day h2 :is(.day-delay, .day-absent-button, .pause-shift, .close-gap, .day-discord, .day-edit) {
  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
  min-width: 34px; min-height: 30px; line-height: 1; border-radius: var(--r-pill);
 }
@@ -763,7 +763,7 @@ body:has(#notice:not([hidden])) #refreshFeedback { bottom: calc(86px + env(safe-
  :is(#moveDlg, #planDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) .dlg-row > .pill,
  #delayDlg #delayMinutes button { min-height: 44px; }
  #delayDlg #delayDice { flex-basis: 44px; }
- .day h2 :is(.day-delay, .day-absent-button, .pause-shift, .day-discord, .day-edit) { min-width: 44px; min-height: 44px; }}
+ .day h2 :is(.day-delay, .day-absent-button, .pause-shift, .close-gap, .day-discord, .day-edit) { min-width: 44px; min-height: 44px; }}
 
 /* Wochenübersicht */
 .overview-dlg .away-head select { margin-left: auto; }
@@ -1253,6 +1253,7 @@ body.drop-always .drop:not(.dropped), body.drop-always .row .drop { opacity: 1; 
 .edit-bar-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
 .edit-bar-head[hidden] { display: none; }
 .edit-bar-hint { flex: 1 1 260px; color: var(--muted); font-size: var(--fs-sm); }
+.edit-bar-hint.past { color: var(--accent); }
 .edit-bar-head #editScope button { white-space: nowrap; }
 .bulk-skip-options [data-bulk-count] { font-weight: 600; color: var(--text); }
 .bulk-skip-options .pick-move { display: inline-flex; align-items: center; gap: 6px; }
@@ -1368,9 +1369,11 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
  .weekline { column-gap: 6px; }
  .weekline > .daystrip { flex: 1 1 calc(100% - 84px); }
  .weekline > .strip-step { width: 34px; min-width: 34px; height: 44px; padding: 0; display: inline-grid; place-items: center; }
+ /* on a line of its own, so the heading's other buttons stay where they are on every day */
+ .day h2 > .close-gap { order: 3; margin-inline-start: auto; }
  /* narrower text buttons (same 40px height), so Zeiten behalten, Verspätung and ⋯ share the heading line on a 390px phone */
- .day h2 > :is(.day-delay, .pause-shift, .day-watched) { min-height: 40px; padding: 0 8px; font-size: var(--fs-sm); }
- @media (max-width: 360px) { .day h2 { column-gap: var(--sp-1); } .day h2 > :is(.day-delay, .pause-shift, .day-watched) { padding: 0 6px; font-size: var(--fs-xs); }}
+ .day h2 > :is(.day-delay, .pause-shift, .close-gap, .day-watched) { min-height: 40px; padding: 0 8px; font-size: var(--fs-sm); }
+ @media (max-width: 360px) { .day h2 { column-gap: var(--sp-1); } .day h2 > :is(.day-delay, .pause-shift, .close-gap, .day-watched) { padding: 0 6px; font-size: var(--fs-xs); }}
  .day h2 :is(.day-absent-button:not(.day-watched), .day-discord, .day-edit, .day-more-btn) { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: var(--r-pill); }
  .row:has(> .bulk-skip-pick, > .bulk-unskip) > :is(.drop, .drop-space) { display: none; }
  .row > :is(.bulk-skip-pick, .bulk-unskip) { grid-area: 2 / 3; align-self: center; justify-self: end; }

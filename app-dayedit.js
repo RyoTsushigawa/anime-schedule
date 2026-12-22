@@ -381,12 +381,14 @@ $('daySave').onclick = () => {
   bar.setAttribute('aria-label', 'Bearbeiten');
   bar.innerHTML =
     '<div class="edit-bar-head" hidden><b>Bearbeiten</b><span class="edit-bar-hint">Auf eine Serie ziehen: tauschen · an ihren Rand: davor oder danach · ganz rechts: daneben · „Wählen“: mehrere zusammen tauschen, skippen oder verschieben</span><button type="button" class="pill primary" data-edit-done>Fertig</button></div>' +
-    '<div class="bulk-skip-options" hidden><span data-bulk-count role="status"></span><button type="button" class="pill primary" data-pick-swap hidden>Tauschen</button><span class="pick-shift" data-pick-shift role="group" aria-label="Auswahl verschieben" hidden><button type="button" class="pill" data-shift="-30" title="Auswahl 30 Minuten früher" aria-label="30 Minuten früher">−30</button><button type="button" class="pill" data-shift="30" title="Auswahl 30 Minuten später" aria-label="30 Minuten später">+30</button></span><button type="button" class="pill" data-pick-move aria-expanded="false" hidden>Verschieben …</button><span class="pick-move" data-pick-move-form hidden><select class="pill" data-pick-tag aria-label="Tag"></select><input data-pick-time inputmode="numeric" maxlength="5" placeholder="19:30" aria-label="Uhrzeit des ersten Slots"><button type="button" class="pill primary" data-pick-move-ok>OK</button></span><button type="button" class="pill" data-pick-skip aria-expanded="false">Skippen …</button><span class="pick-move" data-pick-skip-form hidden><label class="toggle"><input type="checkbox" data-bulk-keep>Zeiten beibehalten</label><button type="button" class="pill primary" data-bulk-save disabled>Skippen</button></span><button type="button" class="pill" data-bulk-cancel title="Auswahl aufheben" aria-label="Abbrechen">Abbrechen</button><span data-bulk-error role="alert"></span><ul class="bulk-skip-preview" data-bulk-preview aria-live="polite" hidden></ul></div>';
+    '<div class="bulk-skip-options" hidden><span data-bulk-count role="status"></span><button type="button" class="pill primary" data-pick-swap hidden>Tauschen</button><button type="button" class="pill" data-pick-pair hidden></button><span class="pick-shift" data-pick-shift role="group" aria-label="Auswahl verschieben" hidden><button type="button" class="pill" data-shift="-30" title="Auswahl 30 Minuten früher" aria-label="30 Minuten früher">−30</button><button type="button" class="pill" data-shift="30" title="Auswahl 30 Minuten später" aria-label="30 Minuten später">+30</button></span><button type="button" class="pill" data-pick-move aria-expanded="false" hidden>Verschieben …</button><span class="pick-move" data-pick-move-form hidden><select class="pill" data-pick-tag aria-label="Tag"></select><input data-pick-time inputmode="numeric" maxlength="5" placeholder="19:30" aria-label="Uhrzeit des ersten Slots"><button type="button" class="pill primary" data-pick-move-ok>OK</button></span><button type="button" class="pill" data-pick-skip aria-expanded="false">Skippen …</button><span class="pick-move" data-pick-skip-form hidden><label class="toggle"><input type="checkbox" data-bulk-keep>Zeiten beibehalten</label><button type="button" class="pill primary" data-bulk-save disabled>Skippen</button></span><button type="button" class="pill" data-bulk-cancel title="Auswahl aufheben" aria-label="Abbrechen">Abbrechen</button><span data-bulk-error role="alert"></span><ul class="bulk-skip-preview" data-bulk-preview aria-live="polite" hidden></ul></div>';
   $('list').before(bar);
   const head = bar.querySelector('.edit-bar-head');
   // the scope and Rückgängig from the top bar, so editing has its controls in one place
   if ($('editScope')) head.querySelector('.edit-bar-hint').before($('editScope'));
   if ($('scheduleUndoHistory')) head.querySelector('[data-edit-done]').before($('scheduleUndoHistory'));
+  const hint = head.querySelector('.edit-bar-hint'),
+    hintText = hint.textContent;
   head.querySelector('[data-edit-done]').onclick = () => $('editSchedule')?.click();
   const options = bar.querySelector('.bulk-skip-options');
   const save = bar.querySelector('[data-bulk-save]'),
@@ -515,6 +517,28 @@ $('daySave').onclick = () => {
     } else if (options.parentElement !== bar) bar.append(head, options);
     bar.hidden = !allowed || !bar.contains(options);
     head.hidden = !active;
+    // a past week can still be edited, but there is nothing to pick: say which week this is instead
+    const past = weekOffset < 0,
+      lastDay = past && new Date(weekStart(weekOffset));
+    if (past) lastDay.setDate(lastDay.getDate() + 6);
+    hint.classList.toggle('past', past);
+    hint.textContent = past
+      ? `Vergangene Woche, ${germanDate(weekStart(weekOffset))} bis ${germanDate(lastDay)}`
+      : hintText;
+    for (const day of $('list').querySelectorAll('.day[data-move-day]')) {
+      const old = day.querySelector('.close-gap'),
+        date = day.dataset.date;
+      if (!active || editScope !== 'week' || !hasGap(date)) old?.remove();
+      else if (!old) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'pill close-gap';
+        button.textContent = 'Lücke schließen';
+        button.title = 'Spätere Serien rücken diese Woche vor, aber nicht vor ihren Release';
+        button.onclick = () => closeGap(date);
+        day.querySelector('h2 .pause-shift')?.before(button);
+      }
+    }
     options.hidden = !active || (!selected.size && !error.textContent);
     const available = new Set();
     const today = isoDay(watchEvening());
@@ -592,6 +616,10 @@ $('daySave').onclick = () => {
     swap.hidden = slots?.length !== 2;
     swap.disabled = busy;
     swap.title = swap.hidden ? '' : slots.map(slot => slot.map(e => e.name).join(' + ')).join(' ↔ ');
+    pair.hidden = selected.size !== 2 || !slots?.length;
+    pair.disabled = busy;
+    pair.textContent = slots?.length === 1 ? 'Nacheinander' : 'Parallel';
+    pair.classList.toggle('primary', slots?.length === 1);
     moveButton.hidden = !selected.size;
     moveButton.disabled = busy;
     shift.hidden = !oneDay();
@@ -630,6 +658,7 @@ $('daySave').onclick = () => {
     }
   }
   const swap = bar.querySelector('[data-pick-swap]'),
+    pair = bar.querySelector('[data-pick-pair]'),
     moveButton = bar.querySelector('[data-pick-move]'),
     moveForm = bar.querySelector('[data-pick-move-form]');
   const shift = bar.querySelector('[data-pick-shift]');
@@ -728,6 +757,42 @@ $('daySave').onclick = () => {
         keys: [...a, ...b].map(x => x.key)
       }).then(ok => ok && clearPicks())
     );
+  };
+  // two picks: "Parallel" puts one beside the other, in the earlier slot unless the other one isn't out by then;
+  // "Nacheinander" (both in one slot) puts one behind the other, later shows move on. A show that rides the other's
+  // Guckplan slot goes last: it would come along if its host moved (withRiders)
+  pair.onclick = () => {
+    const slots = pickedSlots();
+    if (busy || selected.size !== 2 || !slots?.length) return;
+    const start = entry => entry.row.plannedAt ?? entry.row.watchAt,
+      out = entry => (entry.row.when ? +new Date(entry.row.when) : 0);
+    let mover, tag, time;
+    if (slots.length === 1) {
+      const [a, b] = slots[0];
+      const riders = slotRiders([...lastWeekRender[2].values()].filter(Boolean)).get(b.key) || [];
+      const [first, second] = riders.some(x => x.key === a.key) ? [b, a] : [a, b];
+      const rest = groupSlotEntries().filter(
+        x => !x.paused && x.key !== second.key && x.tag === first.tag && x.time === first.time
+      );
+      const length = Math.max(...rest.map(({ row }) => Math.max(rowSlots(row), row.episodes?.length > 1 ? 2 : 1)));
+      mover = second;
+      tag = first.tag;
+      time = clock(start(first) + length * SLOT_MINUTES * 60000);
+    } else {
+      const [early, late] = slots.flat().sort((a, b) => start(a) - start(b));
+      const target = out(late) <= early.row.watchAt ? early : late;
+      mover = target === early ? late : early;
+      ({ tag, time } = target);
+    }
+    // placePicks moves what is picked: only the one that changes its slot
+    const both = selected;
+    selected = new Map([[mover.key, both.get(mover.key)]]);
+    const problem = globalThis.placePicks?.(tag, time, slots.length === 2) ?? 'Noch nicht geladen, gleich nochmal.';
+    if (problem) selected = both;
+    else selected.clear();
+    error.textContent = problem;
+    openForm(null);
+    sync();
   };
   moveButton.onclick = () => {
     if (busy || !selected.size) return;
@@ -835,6 +900,7 @@ $('daySave').onclick = () => {
     )
       refresh();
   }).observe($('list'), { childList: true, subtree: true });
+  $('editScope')?.addEventListener('click', refresh);
   new MutationObserver(refresh).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   sync();
 })();
