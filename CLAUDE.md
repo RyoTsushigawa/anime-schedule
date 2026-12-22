@@ -6,7 +6,7 @@
 
 ## Non-negotiable boundaries
 - **The original site URL / `index.html` is the Plan**. The Hub (`hub.html`) was removed on 9 December 2026; don't bring back a separate dashboard page.
-- Preserve the compact, neutral, low-saturation, desktop-first Plan UI; accents are personalized, not universally purple. Only light December snow is an allowed seasonal flourish.
+- Preserve the compact, neutral, low-saturation, desktop-first Plan UI; accents are personalized, not universally purple. The only seasonal flourishes are the light effects in `snow.js`: snow in December and four others for two weeks at most, one at a time.
 - Important actions remain available in the Plan. Do not indiscriminately move features out of **Mehr** or add duplicate UI.
 - **Distinguish implemented functionality from proposals**. Shared group notes exist only as the Pinnwand in the Plan (`board.js`, votes helper `/board`).
 - **Keep the votes helper on the Cloudflare free plan** (Workers KV: 1,000 writes and 1,000 lists a day). No polling of the helper; anything a page asks again only on demand or after many minutes.
