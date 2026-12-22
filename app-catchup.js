@@ -981,9 +981,19 @@ async function missingPlanShows(plan, entries, localMode = false) {
   if (!current()) return [];
   if (account)
     for (const m of planShowsCache.media) {
-      if (m.mediaListEntry)
-        knownEntries.set(m.id, { progress: m.mediaListEntry.progress, status: m.mediaListEntry.status });
-      else notOnList.add(m.id);
+      if (m.mediaListEntry) {
+        // this answer is up to 10 minutes old: a tick saved since stays
+        if ((entryWrites.get(m.id)?.at || 0) <= planShowsCache.time)
+          setOwnEntry(
+            m.id,
+            {
+              progress: m.mediaListEntry.progress,
+              status: m.mediaListEntry.status,
+              score: knownEntries.get(m.id)?.score
+            },
+            scoreVersion
+          );
+      } else notOnList.add(m.id);
     }
   return planShowsCache.media
     .filter(m => !account || !['COMPLETED', 'DROPPED'].includes(m.mediaListEntry?.status))

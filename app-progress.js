@@ -49,6 +49,7 @@ async function loadMe() {
     await loadToScore(undefined, readVersion);
     return;
   }
+  seedOwnEntries();
   if (auth.name && auth.avatar === undefined) {
     auth.avatar = (await anilistAsMe('{ Viewer { avatar { medium } } }')).Viewer.avatar?.medium || '';
     if (auth !== loadedFor) return;
@@ -68,10 +69,12 @@ async function loadMe() {
   }
   const ownEntries = await anilistList(auth.name);
   if (auth !== loadedFor) return;
-  for (const { progress, status, score, media } of ownEntries) {
-    myProgress.set(media.id, progress);
-    knownEntries.set(media.id, { progress, status, score: readScore(media.id, score, readVersion) });
-  }
+  const loaded = new Set();
+  const take = ({ progress, status, score, media }) => {
+    loaded.add(media.id);
+    setOwnEntry(media.id, { progress, status, score: readScore(media.id, score, readVersion) }, readVersion);
+  };
+  ownEntries.forEach(take);
   watchingShows = ownEntries.map(e => e.media);
   rememberPersonalWatching(loadedFor, ownEntries);
   // dropped and completed in one request (the completed ones feed "Bewerten" below)
@@ -81,9 +84,10 @@ async function loadMe() {
       l => l.entries
     );
     if (auth !== loadedFor) return;
-    for (const { progress, status, media } of other)
-      if (status === 'DROPPED' && !knownEntries.has(media.id)) knownEntries.set(media.id, { progress, status });
+    // a finished show left the watching list above: without its progress here, a ticked finale looks open again
+    other.forEach(take);
     completed = other.filter(e => e.status === 'COMPLETED');
+    keepOwnEntries(loaded, completed, readVersion);
   } catch {}
   if (!auth.scoreFormat) {
     try {
@@ -144,7 +148,7 @@ async function loadToScore(prefetched, readVersion = scoreVersion) {
     if (auth !== loadedFor) return;
     for (const { progress, status, score, media } of entries)
       if (!knownEntries.has(media.id) || knownEntries.get(media.id).status === 'COMPLETED')
-        knownEntries.set(media.id, { progress, status, score: readScore(media.id, score, readVersion) });
+        setOwnEntry(media.id, { progress, status, score: readScore(media.id, score, readVersion) }, readVersion);
     const since = Date.now() - TO_SCORE_DAYS * 86400000;
     toScore = entries
       .filter(
@@ -182,6 +186,59 @@ function readScore(mediaId, score, readVersion) {
     : score;
 }
 const notOnList = new Set();
+// The own list as last seen, kept in this browser: ticks show at once after a reload, also while AniList pauses or
+// fails. A read that started before a save, or right after it, must not bring the old progress back.
+const OWN_ENTRIES = 'ownEntriesV1';
+const entryWrites = new Map();
+const savedEntries = () => {
+  const saved = stash.json(OWN_ENTRIES, null);
+  return auth?.name && saved?.account === accountKey(auth) ? saved.entries || {} : {};
+};
+const saveOwnEntries = entries => stash.set(OWN_ENTRIES, JSON.stringify({ account: accountKey(auth), entries }));
+const freshWrite = (mediaId, readVersion) => {
+  const write = entryWrites.get(mediaId);
+  return write?.account === auth && (write.version > readVersion || Date.now() - write.at < 60000);
+};
+function setOwnEntry(mediaId, entry, readVersion) {
+  if (freshWrite(mediaId, readVersion)) return;
+  knownEntries.set(mediaId, entry);
+  myProgress.set(mediaId, entry.progress || 0);
+}
+function rememberEntryWrite(mediaId) {
+  entryWrites.set(mediaId, { account: auth, version: ++scoreVersion, at: Date.now() });
+  if (auth.provider === 'mal') return; // keeps its own copy (mal.js)
+  const entries = savedEntries(),
+    entry = knownEntries.get(mediaId);
+  if (entry) entries[mediaId] = entry;
+  else delete entries[mediaId];
+  saveOwnEntries(entries);
+}
+function seedOwnEntries() {
+  for (const [id, entry] of Object.entries(savedEntries()))
+    if (!knownEntries.has(Number(id))) setOwnEntry(Number(id), entry, scoreVersion);
+}
+// after a complete read: what is on neither list any more goes, and the watching and lately finished shows are kept
+function keepOwnEntries(loaded, completed, readVersion) {
+  const saved = new Set(Object.keys(savedEntries()).map(Number));
+  for (const id of saved)
+    if (!loaded.has(id) && !freshWrite(id, readVersion)) {
+      knownEntries.delete(id);
+      myProgress.delete(id);
+    }
+  const since = Date.now() - TO_SCORE_DAYS * 86400000;
+  const late = new Set(
+    completed
+      .filter(({ completedAt: c }) => c?.year && new Date(c.year, (c.month || 1) - 1, c.day || 1) >= since)
+      .map(e => e.media.id)
+  );
+  saveOwnEntries(
+    Object.fromEntries(
+      [...knownEntries].filter(
+        ([id, e]) => ON_WATCHING_LIST.includes(e.status) || late.has(id) || saved.has(id) || freshWrite(id, readVersion)
+      )
+    )
+  );
+}
 async function entryNow(mediaId) {
   return entryForAccount(auth, mediaId);
 }
@@ -240,7 +297,8 @@ const pendingChanges = new Set();
 let scoreSaving = null;
 let bulkSaving = false;
 let bulkStopRequested = false;
-function beginBulkSave(total) {
+function beginBulkSave(total, targets = []) {
+  for (const t of targets) queueTick(t.mediaId, t.progress, myProgress.get(t.mediaId) || 0, t.add, true);
   bulkStopRequested = false;
   bulkSaving = true;
   syncSavingButtons();
@@ -249,6 +307,8 @@ function beginBulkSave(total) {
 function endBulkSave() {
   const cancelled = bulkStopRequested;
   bulkSaving = false;
+  // stopped or failed: the message says how many are open, so they don't follow on their own
+  if (auth) saveTickQueue(queuedTicks().filter(q => !(q.bulk && q.account === accountKey(auth))));
   syncSavingButtons();
   return cancelled;
 }
@@ -455,6 +515,8 @@ async function changeNow(mediaId, vars, onPhase) {
     savedHere.add(mediaId);
     notOnList.delete(mediaId);
     myProgress.set(mediaId, saved.progress);
+    if (auth === sourceAccount) rememberEntryWrite(mediaId);
+    if (vars.progress !== undefined) unqueueTick(sourceAccount, mediaId);
     listChanged(mediaId, saved.progress, !!status);
     const record = {
       mediaId,
@@ -569,6 +631,7 @@ if (listChannel)
     if (data.progress != null) myProgress.set(data.mediaId, data.progress);
     if (data.entry) {
       knownEntries.set(data.mediaId, data.entry);
+      rememberEntryWrite(data.mediaId);
       if (data.entry.score !== undefined) rememberScoreWrite(data.mediaId, data.entry.score);
     }
     if (auth.provider === 'mal') MAL.invalidate(auth);
@@ -597,8 +660,14 @@ function listChanged(mediaId, progress, statusChanged) {
       if (entry && !statusChanged) {
         entry.progress = progress;
         entry.score = knownEntries.get(mediaId)?.score ?? entry.score;
-        localStorage.setItem(key, JSON.stringify(list));
-      } else localStorage.removeItem(key);
+      } else if (list) {
+        // read again next time, but still there if AniList doesn't answer then
+        list.outdated = true;
+        const now = knownEntries.get(mediaId);
+        if (entry && now) Object.assign(entry, { progress, status: now.status, score: now.score ?? entry.score });
+        list.entries = list.entries.filter(x => x !== entry || ON_WATCHING_LIST.includes(now?.status));
+      }
+      if (list) localStorage.setItem(key, JSON.stringify(list));
     } catch {}
   } catch {}
   if (statusChanged) planShowsCache.time = 0;
@@ -869,6 +938,7 @@ async function undo() {
             knownEntries.set(mediaId, { progress: before.progress, status: before.status, score: before.score });
             myProgress.set(mediaId, before.progress);
             rememberScoreWrite(mediaId, before.score);
+            rememberEntryWrite(mediaId);
           }
         } else {
           if (account.provider === 'mal') {
@@ -885,6 +955,7 @@ async function undo() {
             scoreWrites.delete(mediaId);
             notOnList.add(mediaId);
             myProgress.delete(mediaId);
+            rememberEntryWrite(mediaId);
           }
         }
         invalidateAccount(account);
@@ -1012,7 +1083,8 @@ $('noticeStop').onclick = () => {
 const rowTitle = el => el.closest('.shared, .row')?.querySelector('.title')?.textContent.trim() || 'Serie';
 const failedTicks = new Map();
 const tickKey = (mediaId, episode) => JSON.stringify([accountKey(auth), mediaId, episode]);
-// Ticks AniList / MyAnimeList couldn't take right now (offline, busy, rate limit): kept in this browser and sent
+// Ticks are written down here before they are sent and leave once saved, so a reload during the AniList pause loses
+// none. Ticks AniList / MyAnimeList couldn't take right now (offline, busy, rate limit) stay and are sent
 // on their own once the list answers again (back online, every minute, on the next visit). Per account and show,
 // the newest wins; before sending, the list is read: changed elsewhere meanwhile → left alone, already there → done.
 const TICK_QUEUE = 'tickQueueV1';
@@ -1025,11 +1097,16 @@ const temporary = err =>
   !err?.status
     ? !/Anmeldung|ID|geändert|noch gespeichert/i.test(err?.message || '')
     : err.status === 429 || err.status >= 500;
-function queueTick(mediaId, progress, base, add) {
+const unqueueTick = (account, mediaId) => {
+  const list = queuedTicks(),
+    rest = list.filter(q => !(q.account === accountKey(account) && q.mediaId === mediaId));
+  if (rest.length < list.length) saveTickQueue(rest);
+};
+function queueTick(mediaId, progress, base, add, bulk = false) {
   const account = accountKey(auth);
   saveTickQueue([
     ...queuedTicks().filter(q => !(q.account === account && q.mediaId === mediaId)),
-    { account, mediaId, progress, base, add: !!add, at: Date.now() }
+    { account, mediaId, progress, base, add: !!add, at: Date.now(), ...(bulk && { bulk }) }
   ]);
   startTickRetries();
 }
@@ -1055,13 +1132,15 @@ async function flushTickQueue() {
   try {
     for (const q of mine) {
       if (auth !== account || bulkSaving || undoing) break;
+      if (pendingChanges.has(q.mediaId)) continue; // this tab is sending it right now
       try {
         const now = await entryForAccount(account, q.mediaId);
         // Account switches and a newer queue item can arrive during the remote read.
         if (auth !== account || bulkSaving || undoing) break;
         if (queuedTick(q.mediaId)?.at !== q.at || pendingChanges.has(q.mediaId)) continue;
         const at = now.onList ? now.progress || 0 : 0;
-        if (at >= q.progress && q.progress >= q.base) {
+        if (at === q.progress || (at >= q.progress && q.progress >= q.base)) {
+          setOwnEntry(q.mediaId, { progress: at, status: now.status, score: now.score }, scoreVersion);
           sent.push(q);
           continue;
         } // already there
@@ -1182,6 +1261,7 @@ async function removeFromList(mediaId) {
   }
   knownEntries.delete(mediaId);
   myProgress.delete(mediaId);
+  rememberEntryWrite(mediaId);
   notOnList.add(mediaId);
   invalidateAccount(auth);
 }
@@ -1257,6 +1337,8 @@ $('list').addEventListener('click', async e => {
   }
   b.disabled = true;
   const title = rowTitle(b);
+  const account = auth;
+  queueTick(mediaId, progress, current, b.dataset.add);
   try {
     const sent = aniLimit.count;
     const record = await change(mediaId, { progress, status: b.dataset.add ? 'CURRENT' : undefined });
@@ -1306,11 +1388,11 @@ $('list').addEventListener('click', async e => {
     }
   } catch (err) {
     if (temporary(err)) {
-      queueTick(mediaId, progress, current, b.dataset.add);
       notice(
         `${title}: ${listService()} ist gerade nicht erreichbar. Der Haken wird automatisch gesendet, sobald es wieder geht.`
       );
     } else {
+      unqueueTick(account, mediaId);
       failedTicks.set(key, { current, progress });
       b.title = 'Nicht gespeichert · Nochmal versuchen';
       notice(
@@ -1769,7 +1851,7 @@ $('list').addEventListener('click', async e => {
   b.disabled = true;
   const targets = selectedCatchupTargets();
   if (!targets.length) return;
-  beginBulkSave(targets.length);
+  beginBulkSave(targets.length, targets);
   selecting = false;
   const records = [];
   let stopped = '';
@@ -1809,7 +1891,7 @@ $('list').addEventListener('click', async e => {
   const targets = catchupSeasonTargets.get(season) || [];
   if (!targets.length) return;
   b.disabled = true;
-  beginBulkSave(targets.length);
+  beginBulkSave(targets.length, targets);
   const records = [];
   let stopped = '';
   for (const [i, { mediaId, progress, add }] of targets.entries()) {
@@ -1843,7 +1925,7 @@ $('list').addEventListener('click', async e => {
   b.disabled = true;
   const records = [],
     all = [...targets.values()];
-  beginBulkSave(all.length);
+  beginBulkSave(all.length, all);
   let stopped = '';
   for (const [i, { mediaId, progress, add }] of all.entries()) {
     if (bulkStopRequested) break;

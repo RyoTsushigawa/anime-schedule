@@ -763,6 +763,7 @@ $('healthList').addEventListener('click', async event => {
     const mediaId = Number(row.dataset.media);
     knownEntries.delete(mediaId);
     myProgress.delete(mediaId);
+    rememberEntryWrite(mediaId);
     notOnList.add(mediaId);
     invalidateAccount(auth);
     logSync({ mediaId, title, account: 'AniList ' + auth.name, ok: true, removed: true });
