@@ -2,7 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { yearBoard, coverCategory, boardChoices, boardYear, showsOf } from '../jeopardy-year.mjs';
-import { normalizeGame, fillState, newPlay, victory } from '../jeopardy-core.mjs';
+import {
+  normalizeGame,
+  fillState,
+  newPlay,
+  victory,
+  mark,
+  undo,
+  resultFor,
+  remaining,
+  secondRound,
+  startSecond
+} from '../jeopardy-core.mjs';
 import { QUIZ_FAKES, BOARD_FAKES } from '../fake-titles.mjs';
 import { questionsFor, norm } from '../trivia-core.mjs';
 import { samples } from '../game-sounds.mjs';
@@ -216,5 +227,48 @@ test('sounds: audible, never clipped, no click at the end', () => {
       peak = Math.max(...s.map(Math.abs));
     assert.ok(peak > 0.2 && peak <= 1, `${name} ${peak}`);
     assert.ok(Math.abs(s.at(-1)) < 0.05, name);
+  }
+});
+
+test('Jeopardy round 2: worth double, the scores go on, its fields start fresh', () => {
+  const board = (title, final) =>
+    normalizeGame({ title, final, categories: [{ name: title, clues: [{ value: 100, q: 'q', a: 'a' }] }] });
+  const one = board('Eins', { q: 'f1', a: 'a' }),
+    two = board('Zwei');
+  const play = mark(newPlay(one, ['A', 'B']), '0-0', 0, 1, 100);
+  play.used['0-0'] = true;
+  startSecond(play);
+  const game = secondRound(one, two);
+  assert.deepEqual([game.id, game.title, game.categories[0].name, game.final.q], [one.id, 'Eins', 'Zwei', 'f1']);
+  assert.equal(game.categories[0].clues[0].value, 200);
+  assert.equal(two.categories[0].clues[0].value, 100);
+  assert.equal(secondRound(one, board('Drei', { q: 'f3', a: 'a' })).final.q, 'f3');
+  assert.deepEqual([remaining(game, play), resultFor(play, '0-0', 0), play.players[0].score], [1, 0, 100]);
+  mark(play, '0-0', 0, -1, 200);
+  assert.equal(play.players[0].score, -100);
+  undo(play);
+  undo(play);
+  assert.equal(play.players[0].score, 0);
+});
+
+test('Jeopardy from the year with six rows, for a second round next to a board that has six', async () => {
+  const values = [100, 200, 300, 400, 500, 600];
+  for (const only of ['', 'fall-2026']) {
+    const board = yearBoard(chronicle, 2026, 'a', only, values);
+    const covers = await coverCategory(
+      board.covers,
+      async (_, vars) =>
+        Object.fromEntries(
+          Object.entries(vars).map(([k, t]) => [
+            'c' + k.slice(1),
+            { media: [{ title: { romaji: t }, coverImage: { extraLarge: 'https://s4.anilist.co/x.jpg' } }] }
+          ])
+        ),
+      async () => true,
+      values
+    );
+    const game = normalizeGame({ ...board, categories: [...board.categories, covers] });
+    assert.deepEqual([fillState(game).filled, game.categories.length], [36, 6]);
+    for (const c of game.categories) assert.deepEqual(c.clues.map(k => k.value), values);
   }
 });

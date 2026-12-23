@@ -13,6 +13,8 @@
 .jeo-status.error { color: #d26a6a; }
 .jeo-grow { flex: 1; }
 .jeo-check { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-md); cursor: pointer; }
+.jeo-second { flex-wrap: wrap; cursor: default; }
+.jeo-second select { max-width: 100%; }
 .jeo-check span { color: var(--muted); font-size: var(--fs-sm); }
 .jeo kbd { font: 600 11px/1 inherit; padding: 2px 5px; border: 1px solid var(--line); border-radius: var(--r-xs); background: var(--card); }
 
