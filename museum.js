@@ -187,7 +187,8 @@ function renderGraves(box){
  };
  for(const stone of stones){
   const b=make('button',stone.back?'risen':'');b.type='button';b.title=label(stone.show);
-  b.append(make('b','',label(stone.show)),make('small','',stone.back?'Auferstanden':stone.show.people.length+' Zusagen'));
+  const name=label(stone.show);
+  b.append(make('b','',graveList||name.length<=60?name:name.slice(0,57).trimEnd()+'…'),make('small','',stone.back?'Auferstanden':stone.show.people.length+' Zusagen'));
   // on a phone the details are below the last stone
   b.onclick=()=>{open(stone,b);detail.scrollIntoView({block:'nearest'});};yard.append(b);
  }

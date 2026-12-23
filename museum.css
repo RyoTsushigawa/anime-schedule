@@ -110,7 +110,7 @@
 .museum-yard button.risen{background:linear-gradient(100deg,#d9c79c,#ad9461);box-shadow:inset -6px 0 0 #967e4d,0 9px 0 -3px #15211a;transform:rotate(-4deg)}
 .museum-yard button:hover{filter:brightness(1.12)}
 .museum-yard button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:3px}
-.museum-yard b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;max-width:100%;overflow-wrap:anywhere;font-size:var(--fs-sm);line-height:1.25}
+.museum-yard b{max-width:100%;overflow-wrap:anywhere;font-size:var(--fs-sm);line-height:1.25}
 .museum-yard small{font-size:var(--fs-xs)}
 .museum-grave-list{display:grid}
 .museum-grave-list button{display:flex;justify-content:space-between;gap:var(--sp-3);min-height:44px;align-items:center;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--text);text-align:left;font-size:var(--fs-sm)}
