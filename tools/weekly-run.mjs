@@ -69,7 +69,7 @@ appendFileSync(LOG, `From GitHub: ${updated.join(', ') || 'nothing'}\n`);
 
 const out = openSync(LOG, 'a');
 let status = 0, failed = '';
-for (const script of ['build-streams.mjs', 'title-check.mjs', 'mal-check.mjs', 'key-check.mjs', 'publish.mjs']) {
+for (const script of ['build-streams.mjs', 'title-check.mjs', 'key-check.mjs', 'publish.mjs']) {
   // a retired check that was deleted from the PC is skipped, not a reason to stop before the upload
   if (!existsSync(here(script))) continue;
   status = spawnSync(process.execPath, [here(script)], { cwd: here('..'), stdio: ['ignore', out, out] }).status ?? 1;

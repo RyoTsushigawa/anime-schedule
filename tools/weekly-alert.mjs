@@ -11,9 +11,12 @@ const here = path => fileURLToPath(new URL(path, import.meta.url));
 const WEBHOOK = /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/\d+\/[\w-]+$/;
 const MAX_LINES = 8;
 
+// What the PC's old mal-check.mjs says about the Cloudflare helpers. They deploy themselves from GitHub now and the
+// Wartung check watches them every day; the PC compares with an outdated copy, so its lines mean nothing
+const RETIRED = /\bhelper\b|another website got|a stranger with a wrong key|to an empty request/i;
 // The lines of a run's log that need a look
 export function problemsIn(log) {
-  const lines = log.split(/\r?\n/);
+  const lines = log.split(/\r?\n/).filter(l => !RETIRED.test(l));
   const found = lines.filter(l => /^\s*problem:/.test(l)).map(l => l.replace(/^\s*problem:\s*/, ''));
   for (const l of lines) {
     const stopped = l.match(/\] Stopped \(exit (\d+)\)/);
@@ -27,24 +30,11 @@ export function problemsIn(log) {
 
 // Each problem in plain words: how urgent (🔴 today, 🟡 this week, ⚪ only so you know), what happened, and
 // what to do. Written for someone who never looks at code. Unknown lines fall through to the last rule.
-const PASTE = (file, worker) => `On this PC, open the file \`${file}\`, copy everything in it, then on cloudflare.com open the Worker **${worker}**, paste it over all the old text and press **Deploy**.`;
 const RULES = [
   [/looks like (a GitHub key|a Discord webhook address|a Discord bot token|a private key|the text of a key file)/, m => ['🔴', `A secret password (${m[1].replace(/^(a|the) /, '')}) may have ended up on the public website, where anyone can read it.`, 'Make a new one today and throw the old one away, because the old one is no longer secret. If you don\'t know how, ask someone who helped set it up.']],
   [/no longer accepts the publish key|can no longer change the site/, () => ['🔴', 'The PC can\'t put website updates online any more: its GitHub key stopped working.', 'Make a new key on github.com (the README, "Putting it online", step 2 explains each click) and put it into `tools/github-token.txt` instead of the old one.']],
   [/publish key .* runs out in (\d+) day\(s\), on ([\d-]+)/, m => ['🟡', `The key the PC uses to put the website online stops working in ${m[1]} days (on ${m[2]}).`, 'Before then, make a new key on github.com (README, "Putting it online", step 2) and put it into `tools/github-token.txt` instead of the old one.']],
-  [/MAL helper on Cloudflare is version/, () => ['🟡', 'The little helper on Cloudflare that does MyAnimeList logins is an old copy.', PASTE('anime-schedule/mal-helper/worker.mjs', 'anime-schedule-mal')]],
-  [/the helper on Cloudflare is version/, () => ['🟡', 'The little helper on Cloudflare that saves Verspätungen is an old copy.', PASTE('anime-schedule/tools/delays-worker.js', 'schedule-delays')]],
-  [/MAL helper did not answer|MAL helper does not answer/, () => ['⚪', 'The MyAnimeList login helper didn\'t answer this time.', 'Usually Cloudflare just had a hiccup. Only if this comes back next week, check on cloudflare.com that the Worker **anime-schedule-mal** still exists.']],
-  [/^the helper did not answer|^the helper does not answer/, () => ['⚪', 'The Verspätung helper didn\'t answer this time.', 'Usually Cloudflare just had a hiccup. Only if this comes back next week, check on cloudflare.com that the Worker **schedule-delays** still exists.']],
-  [/another website got|a stranger with a wrong key got|without a login the helper answered|answered \d+ to an empty request/, () => ['🔴', 'One of the helpers on Cloudflare let in someone it should have turned away.', 'Paste both helpers again (`anime-schedule/mal-helper/worker.mjs` into **anime-schedule-mal**, `anime-schedule/tools/delays-worker.js` into **schedule-delays**, each with **Deploy**). If the message comes back, ask for help.']],
-  [/GitHub Pages seems stuck|Pages seems stuck/, () => ['🟡', 'Your newest website changes are saved, but GitHub hasn\'t put them online yet.', 'Often it sorts itself out. If not: on github.com open the anime-schedule repository → **Actions** → the newest "pages build and deployment" → **Re-run all jobs**.']],
-  [/GitHub Pages did not answer/, () => ['⚪', 'The website itself didn\'t answer this time.', 'Usually GitHub just had a hiccup. Open the schedule in your browser; if it loads, all is fine.']],
-  [/delay\(s\) in moves\.json carry a link/, () => ['🟡', 'Someone wrote a link or a very long text into a Verspätung.', 'Open the schedule, find that Verspätung (Edit next to it) and remove it.']],
-  [/moves\.json could not be read/, () => ['🟡', 'The file with moved shows and Verspätungen couldn\'t be read.', 'Open the schedule: if moved shows and Verspätungen look right, it was a hiccup. If not, ask for help.']],
-  [/no security rules|scripts may come from|plugins \(object-src\)|base address \(base-uri\)|no referrer rule|loads scripts from|allows outside addresses/, () => ['🟡', 'One of the website\'s pages lost part of its safety settings. Visitors won\'t notice anything, but it should be fixed.', 'Ask for help and mention this message (the log says which page).']],
-  [/in the repo, but nothing here uploads it/, () => ['🟡', 'There\'s a file on the website that doesn\'t belong there (the log says which).', 'If you don\'t know that file, ask for help before deleting anything.']],
-  [/is not pinned to an exact version/, () => ['⚪', 'One of the daily GitHub jobs isn\'t locked to a fixed version.', 'Not urgent. Ask for help when it suits you.']],
-  [/stopped early/, () => ['🟡', 'The weekly update didn\'t finish, so the website may be missing the newest streaming links.', 'It tries again on Monday evening by itself. Only if this message comes twice in a row, ask for help.']],
+  [/stopped early/, () => ['🟡', 'The weekly update didn\'t finish, so the website may be missing the newest streaming links.', 'It tries again by itself the next day this PC is on. Only if this message comes twice in a row, ask for help.']],
   [/couldn't run|did not answer|didn't list the repo|GitHub answered \d+/, () => ['⚪', 'One of the checks couldn\'t reach the internet this time.', 'Nothing to do; it checks again next week.']],
   [/title\(s\) to look at/, m => ['⚪', 'A few show titles from AniList look oddly written.', 'Not urgent. Ask for help when it suits you; nothing is broken.']],
 ];

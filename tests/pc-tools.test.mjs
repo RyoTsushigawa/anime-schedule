@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findSecrets, scanFiles } from '../tools/secret-scan.mjs';
 import { parseExpiry, keyCheck } from '../tools/key-check.mjs';
+import { problemsIn, message } from '../tools/weekly-alert.mjs';
+import { keepProviders } from '../tools/season-window.mjs';
 // The PC run's helpers: the secret guard before every upload, and the publish key's end date
 
 test('secret guard: finds keys without printing them, skips pictures', () => {
@@ -23,4 +25,23 @@ test('key check: reads GitHub\'s end date and warns three weeks ahead', async ()
   assert.match((await keyCheck({ token: 't', fetcher: answer('2027-01-31 12:00:00 UTC'), log: quiet, now }))[0], /runs out in 11 day/);
   assert.deepEqual(await keyCheck({ token: 't', fetcher: answer('2027-06-01 12:00:00 UTC'), log: quiet, now }), []);
   assert.match((await keyCheck({ token: 't', fetcher: async () => ({ status: 401 }), log: quiet, now }))[0], /no longer accepts/);
+});
+
+test('weekly alert: the retired helper check on the PC says nothing any more, real problems still do', () => {
+  const old = ['  problem: the MAL helper on Cloudflare is version 3, this PC has 2', '  problem: the helper on Cloudflare is version 33',
+    '  problem: another website got 200 instead of 403', 'the MAL helper did not answer (timeout)'].join('\n');
+  assert.deepEqual(problemsIn(old + '\n[2026-12-23T15:53:00Z] Done'), []);
+  const found = problemsIn(old + '\r\n  problem: the publish key (tools/github-token.txt) runs out in 5 day(s), on 2026-12-28: x\r\n[x] Stopped (exit 1)');
+  assert.equal(found.length, 2);
+  assert.match(message(found), /stops working in 5 days[\s\S]*didn't finish/);
+  assert.doesNotMatch(message(found), /Cloudflare/);
+});
+
+test('publish: GitHub\'s newer seasons.json keeps the German services this PC read later', () => {
+  const remote = { generated: 'new', seasons: { 'winter-2027': [
+    { livechartId: '1', premiere: 5, wo: 'C', woChecked: '2026-12-17T15:00:00Z' }, { livechartId: '2' }, { livechartId: '3', wo: 'N', woChecked: '2026-12-23T16:00:00Z' }, { livechartId: '4' }] } };
+  const local = { generated: 'old', seasons: { 'winter-2027': [
+    { livechartId: 1, premiere: 1, wo: 'N', woChecked: '2026-12-23T15:40:00Z' }, { livechartId: '2', wo: '', woChecked: '2026-12-23T15:41:00Z' }, { livechartId: '3', wo: 'C', woChecked: '2026-12-17T15:00:00Z' }] } };
+  assert.deepEqual(keepProviders(remote, local), { generated: 'new', seasons: { 'winter-2027': [
+    { livechartId: '1', premiere: 5, wo: 'N', woChecked: '2026-12-23T15:40:00Z' }, { livechartId: '2', wo: '', woChecked: '2026-12-23T15:41:00Z' }, { livechartId: '3', wo: 'N', woChecked: '2026-12-23T16:00:00Z' }, { livechartId: '4' }] } });
 });

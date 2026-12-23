@@ -236,7 +236,7 @@ Rows marked **PC only** are not in this repository: they exist only in the owner
 | `tools/weekly-run.mjs` | The weekly German run on the PC (see "Weekly refresh"): takes the stream tools from GitHub, then builds, checks and publishes. Copied to the PC; updates itself from here |
 | `tools/publish.mjs` | Runs on the PC (needs `tools/github-token.txt`): takes the newer data from GitHub first, runs the secret guard, then uploads the changed data files (`--code`: the page too, after the tests) |
 | `tools/secret-scan.mjs` | The secret guard: stops a publish or a bot zip that contains a GitHub key, Discord webhook address or bot token |
-| `tools/mal-check.mjs` | **PC only, retired 13 Dec.** Its checks (the MyAnimeList helper answers, asks for a login, turns strangers away, runs the version in `workers/mal-helper/`) run daily in the Wartung check (`tools/health-check.mjs`) |
+| `tools/mal-check.mjs` | **PC only, retired 13 Dec.** (`tools/weekly-run.mjs` no longer starts it since 23 Dec; the file on the PC can go). Its checks (the MyAnimeList helper answers, asks for a login, turns strangers away, runs the version in `workers/mal-helper/`) run daily in the Wartung check (`tools/health-check.mjs`) |
 | `tools/title-check.mjs` | Weekly on the PC, read-only: lists Guckplan shows whose AniList title looks off, for `TITLE_FIXES` / `TITLE_KEEP` in `common.js` |
 | `tools/key-check.mjs` | Weekly on the PC, read-only: warns three weeks before the publish key (`tools/github-token.txt`) runs out |
 | `tools/weekly-alert.mjs` | **Runs on the PC.** End of the weekly run: anything that needs a look goes to the bot test channel through the webhook in `tools/alert-webhook.txt` (this PC only; `--test` sends one test line) |
