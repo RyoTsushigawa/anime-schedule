@@ -869,13 +869,22 @@ const dlgImages = {
       edit.categories[at[0]].bg = v;
       changed(true);
     }
+  ),
+  fakeImg: imageField(
+    document.querySelector('#clueDlg [data-img="fakeImg"]'),
+    () => at && edit.categories[at[0]].clues[at[1]].fakeImg,
+    v => {
+      edit.categories[at[0]].clues[at[1]].fakeImg = v;
+      changed(true);
+    }
   )
 };
 // paste a picture straight into the question/answer box
 for (const [id, slot] of [
   ['dlgQ', 'qImg'],
   ['dlgA', 'aImg'],
-  ['dlgHint', 'hintImg']
+  ['dlgHint', 'hintImg'],
+  ['dlgFake', 'fakeImg']
 ])
   $(id).addEventListener('paste', e => {
     const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
@@ -897,6 +906,8 @@ function openClueEditor(c, r) {
   dlgImages.aImg.draw();
   $('dlgBgFor').textContent = `Hintergrund für alle Felder von „${edit.categories[c].name || `Kategorie ${c + 1}`}“`;
   dlgImages.bg.draw();
+  $('dlgBig').checked = !!k.big;
+  drawFakeEdit(!!(k.fake || k.fakeImg));
   drawHintEdit(!!(k.hint || k.hintImg));
   const flat = c * rowCount(edit) + r,
     last = edit.categories.length * rowCount(edit) - 1;
@@ -941,6 +952,24 @@ $('dlgHint').oninput = () => {
 };
 $('dlgValue').onchange = () => {
   current().value = Math.max(0, Math.round(+$('dlgValue').value || 0));
+  changed(true);
+};
+$('dlgBig').onchange = () => {
+  current().big = $('dlgBig').checked;
+  changed(true);
+};
+function drawFakeEdit(on) {
+  $('dlgFakeBox').hidden = !on;
+  $('dlgFakeAdd').hidden = on;
+  $('dlgFake').value = current().fake || '';
+  dlgImages.fakeImg.draw();
+}
+$('dlgFakeAdd').onclick = () => {
+  drawFakeEdit(true);
+  $('dlgFake').focus();
+};
+$('dlgFake').oninput = () => {
+  current().fake = $('dlgFake').value;
   changed(true);
 };
 function drawPartsEdit(on) {
@@ -1280,7 +1309,8 @@ let host = null, // the connection while the buzzer is on
 const seen = new Set(); // joined names already put into the setup once
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const winner = () => (room?.phase === 'taken' && room.order[0]?.person) || '';
-const usesBuzzer = () => host && open?.kind === 'clue' && !open.dd && !open.clue.guess && open.phase !== 'wager';
+const usesBuzzer = () =>
+  host && open?.kind === 'clue' && !open.dd && !open.clue.guess && !['wager', 'fake'].includes(open.phase);
 function dropHost() {
   host?.close();
   host = room = null;
@@ -1519,11 +1549,13 @@ soundButton($('playSound'));
 $('playEnd').onclick = showEnd;
 $('playFinal').onclick = openFinal;
 
-// The clue screen. phase: 'wager' (Daily Double / Final), 'q' (question shown), 'a' (answer shown)
+// The clue screen. phase: 'wager' (Daily Double / Final), 'fake' (a fake-out before the question), 'q' (question shown), 'a' (answer shown)
 let open = null;
+const firstPhase = k => (k.fake || k.fakeImg ? 'fake' : 'q');
 function openClue(c, r) {
   const k = game.categories[c].clues[r],
-    key = clueKey(c, r);
+    key = clueKey(c, r),
+    scored = play.log.some(e => e.key === key);
   if (k.id && !play.used[key]) askedDone(k.id);
   play.used[key] = true;
   savePlay();
@@ -1534,7 +1566,7 @@ function openClue(c, r) {
     category: game.categories[c].name,
     bg: game.categories[c].bg,
     value: k.value,
-    phase: k.dd && !play.log.some(e => e.key === key) ? 'wager' : 'q',
+    phase: scored ? 'q' : k.dd ? 'wager' : firstPhase(k),
     dd: k.dd,
     player: null,
     wager: 0
@@ -1789,6 +1821,10 @@ function closeClue(silent) {
 }
 $('clueClose').onclick = () => closeClue();
 $('clueReveal').onclick = () => {
+  if (open?.phase === 'fake') {
+    open.phase = 'q';
+    return drawClue();
+  }
   if (open?.phase === 'q' && open.clue.guess) {
     const f = secretRound(),
       again = f.closed;
@@ -1836,7 +1872,9 @@ $('clueHintShow').onclick = () => {
 
 function drawClue() {
   const o = open,
-    k = o.clue;
+    fake = o.phase === 'fake',
+    k = fake ? { q: o.clue.fake || '', qImg: o.clue.fakeImg, a: '' } : o.clue,
+    bg = !k.big && o.bg;
   $('clueHead').replaceChildren(
     ...[
       o.kind === 'final' ? 'Final Jeopardy' : '',
@@ -1851,7 +1889,7 @@ function drawClue() {
   const wager = o.phase === 'wager';
   $('clueWager').hidden = !wager;
   $('clueBody').hidden = wager;
-  $('clueReveal').hidden = o.phase !== 'q';
+  $('clueReveal').hidden = o.phase !== 'q' && !fake; // the same words on the button: everyone can see it
   $('clueHintShow').hidden = !hintLeft();
   $('clueOwn').textContent = '';
   drawBuzz();
@@ -1864,9 +1902,10 @@ function drawClue() {
   const hintImg = o.hinted && k.hintImg,
     answerImg = o.phase === 'a' ? k.aImg || (!o.hinted && k.hintImg) || '' : '';
   // on a background of its own the picture stands to the left of the text, and the answer's takes its place
-  const swap = !!o.bg && answerImg;
-  $('clueBody').classList.toggle('jeo-on-bg', !!o.bg);
-  $('clueBody').style.backgroundImage = o.bg ? `url("${o.bg}")` : '';
+  const swap = (bg || k.big) && answerImg;
+  $('clueBody').classList.toggle('jeo-on-bg', !!bg);
+  $('clueBody').classList.toggle('jeo-big', !!k.big);
+  $('clueBody').style.backgroundImage = bg ? `url("${bg}")` : '';
   setImg($('clueQImg'), swap || hintImg || k.qImg);
   cropClue(swap || hintImg ? {} : k);
   $('clueHint').hidden = !o.hinted || !k.hint;
@@ -1919,7 +1958,7 @@ function drawWager() {
       const max = maxWager(play.players[+who.value].score, game);
       o.player = +who.value;
       o.wager = clampWager(bet.value, max);
-      o.phase = 'q';
+      o.phase = firstPhase(o.clue);
       drawClue();
     };
     bet.onkeydown = e => {
@@ -2244,9 +2283,13 @@ addEventListener('keydown', e => {
       closeClue();
       return;
     }
-    if ((e.key === ' ' || e.key === 'Enter') && open.phase === 'q' && !e.target.closest?.('button:not(#clueReveal)')) {
+    if (
+      (e.key === ' ' || e.key === 'Enter') &&
+      ['q', 'fake'].includes(open.phase) &&
+      !e.target.closest?.('button:not(#clueReveal)')
+    ) {
       e.preventDefault();
-      $('clueReveal').click();
+      if (!e.repeat) $('clueReveal').click(); // held down, it would run past a fake-out to the answer
       return;
     }
     if (e.key === ' ' && open.phase === 'a' && open.clue.guess && !e.target.closest?.('button')) {
