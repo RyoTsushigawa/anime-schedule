@@ -121,6 +121,11 @@ page asks the question of the card on screen, players pick, the host's page send
 names who picked and who was right, never what someone picked; the ranking goes to the host only. The points are kept
 for reloads; a host coming back after six hours starts from zero. Tests: `node --test tests/wrapped-bets.test.mjs`.
 
+## Jeopardy pictures by link
+
+`GET /jeopardy/image?url=` (members) fetches the picture behind a link and hands it on: only `image/*`, at most 20 MB,
+nothing is stored.
+
 ## Jeopardy "Fragen von euch"
 
 `GET /jeopardy/questions?person=` gives a member's own questions and how many each person has sent; `POST` with
