@@ -6,6 +6,8 @@
 // only a blurred part of qImg, 5 the hardest)
 // parts (only when set): the names to recognise, each worth its share of the points and only once
 // hint, hintImg (only when set): shown when nobody knows it, everyone may try again, for half the points
+// big (only when set): without the category's background, the picture as large as it gets
+// fake, fakeImg (only when set): a fake-out shown first, on the background like the other clues, before the real question
 // Every category has the same number of clues (a full board); the editor keeps it that way.
 
 export const DEFAULT_VALUES = [100, 200, 300, 400, 500];
@@ -54,6 +56,8 @@ export function normalizeGame(raw) {
         aImg: img(k.aImg),
         dd: !!k.dd,
         ...((k.hint || img(k.hintImg)) && { hint: str(k.hint), hintImg: img(k.hintImg) }),
+        ...((k.fake || img(k.fakeImg)) && { fake: str(k.fake), fakeImg: img(k.fakeImg) }),
+        ...(k.big && { big: true }),
         ...(partNames(k.parts).length > 1 && { parts: partNames(k.parts) }),
         ...(k.crop && { crop: Math.min(5, Math.max(1, num(k.crop, 1))) })
       };

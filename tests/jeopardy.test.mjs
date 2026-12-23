@@ -255,3 +255,10 @@ test('a category keeps its background picture, and only a real one', () => {
   assert.deepEqual(g.categories.map(c => c.bg), [bg, undefined]);
   assert.equal(withDoubles(g, []).categories[0].bg, bg);
 });
+
+test('a fake-out and the large picture are kept, and only when set', () => {
+  const g = normalizeGame({ categories: [{ name: 'A', clues: [{ fake: 'Who?', big: true }, {}] }] });
+  const [one, two] = g.categories[0].clues;
+  assert.deepEqual([one.fake, one.fakeImg, one.big], ['Who?', '', true]);
+  assert.ok(!('fake' in two) && !('big' in two));
+});
