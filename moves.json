@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23T09:39:43.533Z",
+ "updated": "2026-12-23T09:46:24.153Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -338,6 +338,14 @@
    "show": "@pauses",
    "week": "2026-12-21",
    "day": "2026-12-23",
+   "by": "Ryo"
+  },
+  {
+   "show": "sekaisaikyounomajohajimemashita",
+   "title": "Sekai Saikyou no Majo, Hajimemashita",
+   "tag": "Mi.",
+   "time": "21:00",
+   "week": "2026-12-21",
    "by": "Ryo"
   }
  ],
