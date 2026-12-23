@@ -17,11 +17,15 @@ const WrappedStats = (() => {
       if (!shows.has(r.key)) shows.set(r.key, { title: r.title, people: new Set() });
       shows.get(r.key).people.add(r.person);
       // Unknown times do not imply parallel viewing. Slot numbers can explicitly group them.
-      const slot = r.day + ':' + (r.time || (r.slot ? 'slot' + r.slot : r.key));
+      // A year holds several Guckpläne: the same evening in another season is another slot
+      const slot = (r.season || '') + r.day + ':' + (r.time || (r.slot ? 'slot' + r.slot : r.key));
       if (!slots.has(slot)) slots.set(slot, new Set());
       slots.get(slot).add(r.key);
       daySlots.get(r.day)?.add(slot);
     }
+    // per week: a year's plans follow each other, so their weeks are averaged, not added up
+    const seasons = new Set(visible.map(r => r.season)).size || 1;
+    const perWeek = n => Math.round((n / seasons) * 10) / 10;
     const showPeople = new Map();
     for (const r of records) {
       if (!showPeople.has(r.key)) showPeople.set(r.key, new Set());
@@ -55,18 +59,116 @@ const WrappedStats = (() => {
     return {
       shows: shows.size,
       slots: slots.size,
-      minutes: slots.size * 30,
-      days: days.map(d => [d, daySlots.get(d).size]),
-      busiest: top([...daySlots].map(([d, s]) => [d, s.size]))[0],
+      minutes: (slots.size * 30) / seasons,
+      days: days.map(d => [d, perWeek(daySlots.get(d).size)]),
+      busiest: top([...daySlots].map(([d, s]) => [d, perWeek(s.size)]))[0],
       parallel: [...slots.values()].filter(s => s.size > 1).length,
       partner: top(partners)[0] || null,
       popular: audience[0] || null,
+      audience,
       exclusive,
       night: lastTimes[0] || null,
       partners: partners.size,
+      ranking: top(partners),
       perPerson: top(perPerson),
       keys: [...shows.keys()]
     };
+  }
+  // genres of the planned shows: [genre, shows, share in percent]
+  function genres(keys, media) {
+    const known = keys.map(k => media.get(k)?.genres).filter(g => g?.length);
+    // AniList matched too few of the shows: no claim about the taste
+    if (known.length * 2 < keys.length) return [];
+    const count = new Map();
+    for (const list of known) for (const g of list) count.set(g, (count.get(g) || 0) + 1);
+    return top(count).map(([g, n]) => [g, n, Math.round((n / known.length) * 100)]);
+  }
+  const GENRE_TITLES = {
+    Action: 'Actionfan',
+    Adventure: 'Abenteuerlust',
+    Comedy: 'Lachmuskel',
+    Drama: 'Taschentuch-Vorrat',
+    Fantasy: 'Fernweh nach Isekai',
+    Mystery: 'Spürnase',
+    Romance: 'Romantikherz',
+    'Sci-Fi': 'Blick in die Zukunft',
+    'Slice of Life': 'Ruhepol',
+    Sports: 'Teamgeist',
+    Supernatural: 'Geisterstunde'
+  };
+  // One title per person, each given once: whoever stands out most from the others in something gets it.
+  // The reason is always that person's own number, so it also holds where a title went to the runner-up.
+  function titles(records, people, votes = {}, media = new Map()) {
+    const audience = new Map();
+    for (const r of records) audience.set(r.key, (audience.get(r.key) || new Set()).add(r.person));
+    const clock = m => `${Math.floor(m / 60) % 24}:${String(Math.round(m) % 60).padStart(2, '0')}`;
+    const facts = people.flatMap(person => {
+      const own = records.filter(r => r.person === person);
+      const keys = [...new Set(own.map(r => r.key))];
+      if (!keys.length) return [];
+      const starts = own.flatMap(r => {
+        const [h, m] = /^\d{1,2}:\d{1,2}$/.test(r.time || '') ? r.time.split(':').map(Number) : [];
+        return h === undefined ? [] : [(h < 6 ? h + 24 : h) * 60 + m];
+      });
+      const mean = list => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
+      return {
+        person,
+        shows: keys.length,
+        start: starts.length > 2 ? Math.round(mean(starts)) : null,
+        company: mean(keys.map(k => audience.get(k).size)),
+        alone: keys.filter(k => audience.get(k).size === 1).length,
+        weekend: Math.round((own.filter(r => ['Sa.', 'So.'].includes(r.day)).length / own.length) * 100),
+        votes: votes[person] || {},
+        genres: new Map(genres(keys, media).map(([g, , share]) => [g, share]))
+      };
+    });
+    const num = n => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+    const times = n => (n === 1 ? 'Einmal' : n + ' Mal');
+    const offers = [
+      ['Dauergast', f => f.shows, f => `${f.shows} Serien auf dem Plan`],
+      ['Goldwaage', f => -f.shows, f => `Nur ${f.shows} ${f.shows === 1 ? 'Serie' : 'Serien'}, dafür gut ausgesucht`],
+      ['Nachteule', f => f.start, f => `Startet im Schnitt um ${clock(f.start)} Uhr`],
+      ['Früher Vogel', f => f.start && -f.start, f => `Startet im Schnitt schon um ${clock(f.start)} Uhr`],
+      ['Rudeltier', f => f.company, f => `Im Schnitt ${num(f.company)} Pläne pro Serie`],
+      [
+        'Trüffelnase',
+        f => f.alone || null,
+        f => `${f.alone} ${f.alone === 1 ? 'Serie' : 'Serien'}, die sonst niemand hatte`
+      ],
+      ['Team Vielleicht', f => f.votes.maybe || null, f => `${times(f.votes.maybe)} „Vielleicht“ im Guckplan`],
+      ['Solo-Mission', f => f.votes.alone || null, f => `${times(f.votes.alone)} „Allein“ im Guckplan`],
+      ['Bellys Begleitung', f => f.votes.belly || null, f => `${times(f.votes.belly)} „Wenn Belly dabei ist“`],
+      ['Wochenendmensch', f => f.weekend, f => `${f.weekend} % am Samstag und Sonntag`],
+      ['Feierabendfan', f => -f.weekend, f => `${100 - f.weekend} % von Montag bis Freitag`],
+      ...genres([...audience.keys()], media)
+        .slice(0, 8)
+        .map(([g]) => [GENRE_TITLES[g] || g + '-Fan', f => f.genres.get(g) ?? null, f => `${f.genres.get(g)} % ${g}`])
+    ];
+    const bids = offers.flatMap(([title, value, reason]) => {
+      const held = facts.map(f => [f, value(f)]).filter(([, v]) => v !== null && Number.isFinite(v));
+      const mean = held.reduce((n, [, v]) => n + v, 0) / held.length;
+      const spread = Math.sqrt(held.reduce((n, [, v]) => n + (v - mean) ** 2, 0) / held.length);
+      return held.map(([f, v]) => ({
+        person: f.person,
+        title,
+        reason: reason(f),
+        lead: spread ? (v - mean) / spread : 0
+      }));
+    });
+    const given = new Map();
+    for (const b of bids.sort((a, b) => b.lead - a.lead || a.person.localeCompare(b.person, 'de')))
+      if (!given.has(b.person) && ![...given.values()].some(g => g.title === b.title)) given.set(b.person, b);
+    return [...given.values()];
+  }
+  // how much two plans overlap: shared shows out of all shows of the two, in percent
+  function overlap(records, people) {
+    const own = new Map(people.map(p => [p, new Set(records.filter(r => r.person === p).map(r => r.key))]));
+    return people.map(a =>
+      people.map(b => {
+        const both = [...own.get(a)].filter(k => own.get(b).has(k)).length;
+        return { both, share: Math.round((both / (own.get(a).size + own.get(b).size - both || 1)) * 100) };
+      })
+    );
   }
   function list(entries, start, end) {
     const from = date =>
@@ -143,5 +245,5 @@ const WrappedStats = (() => {
   const shared = name => key(name) === 'maryo';
   const peopleCount = people => people.reduce((n, p) => n + (shared(p) ? 2 : 1), 0);
   const listsAllowed = tab => Number.isFinite(tab?.start) && tab.start >= new Date(2027, 0, 1).getTime();
-  return { plan, list, key, days, shared, peopleCount, listsAllowed };
+  return { plan, list, genres, titles, overlap, key, days, shared, peopleCount, listsAllowed };
 })();

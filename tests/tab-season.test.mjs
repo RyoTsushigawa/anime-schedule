@@ -8,6 +8,7 @@ vm.runInContext(readFileSync(new URL('../common.js', import.meta.url), 'utf8') +
 test('English and German tab names give the German season', () => {
   const { tabSeason, SEASON_MONTH } = ctx.out;
   assert.equal(tabSeason({ name: 'Guckplan Summer 2026' }), 'Sommer 2026');
+  assert.equal(tabSeason({ name: 'Aniplan Winter 2026' }), 'Winter 2026');
   assert.equal(tabSeason({ name: 'Guckplan Spring 2026' }), 'Frühling 2026');
   assert.equal(tabSeason({ name: 'Guckplan Herbst 2026' }), 'Herbst 2026');
   assert.equal(tabSeason({ name: 'Guckplan Frühjahr 2025' }), 'Frühling 2025');

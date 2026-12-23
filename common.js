@@ -32,7 +32,7 @@ const SEASON_GERMAN = {
 };
 function tabSeason(tab) {
   const name = String(tab?.name || '')
-      .replace(/^Guckplan\s+/i, '')
+      .replace(/^(?:Guckplan|Aniplan)\s+/i, '')
       .trim(),
     m = name.match(/^(\S+)\s+(\d{4})\b/);
   return m && SEASON_GERMAN[m[1].toLowerCase()] ? SEASON_GERMAN[m[1].toLowerCase()] + ' ' + m[2] : name;

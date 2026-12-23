@@ -9,6 +9,7 @@ const WRAPPED_YEAR_WORDS = [['Eure Season.', 'Euer Jahr.'], ['Deine Season.', 'D
 const wrappedYearText = text => WRAPPED_YEAR_WORDS.reduce((t, [a, b]) => t.split(a).join(b), String(text ?? ''));
 let wrappedTabs = [], wrappedPlan = null, wrappedRecords = [], wrappedProfiles = {}, wrappedAccounts = [];
 let wrappedTabNote = '', wrappedPlanNote = '';
+let wrappedVotes = {};
 let wrappedCards = [], wrappedIndex = 0, wrappedGeneration = 0, wrappedLoadGeneration = 0;
 try { wrappedProfiles = JSON.parse(localStorage.getItem('wrappedProfiles') || '{}') || {}; } catch {}
 for (const storage of ['anilistAccounts','malAccounts']) {
@@ -22,6 +23,12 @@ const wrappedTitle = show => show.english || show.romaji;
 const wrappedHours = minutes => new Intl.NumberFormat('de-DE',{maximumFractionDigits:1}).format(minutes/60);
 const wrappedMetrics = items => `<div class="metrics">${items.map(([n,label])=>`<div class="metric"><b>${wrappedSafe(n)}</b><span>${wrappedSafe(label)}</span></div>`).join('')}</div>`;
 const wrappedRank = items => `<ol class="rank">${items.map(([label,n],i)=>`<li><small>${String(i+1).padStart(2,'0')}</small><span>${wrappedSafe(label)}</span><b>${wrappedSafe(n)}</b></li>`).join('')}</ol>`;
+// rows with a bar: [label, value text, 0 to 1, colour]
+const wrappedMeter = items => `<ol class="rank meter">${items.map(([label,n,part,color],i)=>`<li data-css="--w:${Math.round(part*100)}%${color?';--bar:'+color:''}"><small>${String(i+1).padStart(2,'0')}</small><span>${wrappedSafe(label)}</span><b>${wrappedSafe(n)}</b></li>`).join('')}</ol>`;
+// Hidden until "Auflösen" (or a click on the card): the lowest step opens first
+const wrappedSecret = (html,step,cls='') => `<span class="secret ${cls}" data-step="${step}"><span>${html}</span></span>`;
+const wrappedPerson = name => `<span class="wrap-person" data-css="${personStyle(name)}">${wrappedSafe(name)}</span>`;
+const wrappedCover = url => /^https:\/\/[a-z0-9]+\.anilist\.co\//.test(url||'')?wrappedSafe(url):'';
 const wrappedAccountKey = a => `${a.provider || 'anilist'}:${String(a.name).toLowerCase()}`;
 const wrappedQuery = `query ($user:String) { MediaListCollection(userName:$user,type:ANIME) {
   lists { entries { status progress score:score(format:POINT_100) completedAt { year month day }
@@ -56,9 +63,11 @@ async function wrappedReadTabs() {
     const all=new Map(data.sheets.map(s=>[s.properties.title,String(s.properties.sheetId)]));
     const tabs=[];
     for(const [name,gid] of all){
-      const m=name.match(/^Guckplan\s+(\S+)\s+(\d{4})/i),month=m&&SEASON_MONTH[m[1].toLowerCase()];
+      // Winter 2026 was still called "Aniplan"; without it the year 2026 would miss a season
+      const m=name.match(/^(?:Guckplan|Aniplan(?=\s+Winter\s+2026$))\s+(\S+)\s+(\d{4})/i),month=m&&SEASON_MONTH[m[1].toLowerCase()];
       if(month===undefined||month===null)continue;
-      tabs.push({name,gid,start:new Date(+m[2],month,1).getTime(),catalogGid:all.get(name.replace(/^Guckplan\s+/,''))});
+      const season=name.replace(/^(?:Guckplan|Aniplan)\s+/i,'');
+      tabs.push({name,gid,start:new Date(+m[2],month,1).getTime(),catalogGid:all.get(season)});
     }
     if(!tabs.length)throw new Error('keine Guckplan-Tabs');
     tabs.sort((a,b)=>b.start-a.start);try{localStorage.setItem(cacheKey,JSON.stringify(tabs));}catch{}return tabs;
@@ -82,10 +91,13 @@ async function wrappedReadPlan(tab) {
     const range=name=>'/values/'+encodeURIComponent("'"+name.replace(/'/g,"''")+"'!A1:AZ300");
     const [data,hidden,colors,catalog]=await Promise.all([
       wrappedSheetApi(range(tab.name)),hiddenRows(tab),headerColors(tab).catch(()=>({})),
-      tab.catalogGid?wrappedSheetApi(range(tab.name.replace(/^Guckplan\s+/,''))).catch(()=>null):null
+      tab.catalogGid?wrappedSheetApi(range(tab.name.replace(/^(?:Guckplan|Aniplan)\s+/i,''))).catch(()=>null):null
     ]);
     if(!Array.isArray(data.values))throw new Error('keine Tabellenwerte');
-    const plan=sheetFromRows(data.values,hidden);plan.colors=colors;
+    // Winter 2026 has rows with only the English title; the reader stops at an empty first title
+    const head=data.values.find(row=>row.some(c=>String(c).trim()==='Anime Titel'))||[],[jp,en]=['Anime Titel','Eng Anime Titel'].map(n=>head.findIndex(c=>String(c).trim()===n));
+    const rows=data.values.map(row=>jp>=0&&en>=0&&!String(row[jp]||'').trim()&&String(row[en]||'').trim()?row.map((c,i)=>i===jp?row[en]:c):row);
+    const plan=sheetFromRows(rows,hidden);plan.colors=colors;
     plan.catalog=catalog?.values?sheetFromRows(catalog.values).shows:[];
     return remember(plan);
   }catch{}
@@ -125,6 +137,33 @@ async function wrappedList(profile, fresh) {
     throw error;
   }
 }
+// Cover, genres, length and popularity of the planned shows: AniList's public season lists, nobody's own list.
+// Also the season before, for shows that ran on. Without AniList the cards simply go without pictures and genres.
+const WRAPPED_MEDIA_QUERY = `query ($season: MediaSeason, $year: Int, $page: Int) { Page(page: $page, perPage: 50) { pageInfo { hasNextPage }
+  media(season: $season, seasonYear: $year, type: ANIME, isAdult: false, sort: POPULARITY_DESC) { episodes duration genres popularity synonyms title { romaji english } coverImage { large extraLarge } } } }`;
+async function wrappedMedia(tab, records, fresh) {
+  const cacheKey='wrappedMedia:'+tab.gid, wanted=new Map(), found=new Map();
+  for(const r of records)if(!wanted.has(r.key))wanted.set(r.key,r.names);
+  const saved=stash.json(cacheKey,null);
+  if(!fresh&&saved&&Date.now()-saved.time<86400000&&saved.asked===wanted.size)return new Map(saved.media);
+  const starts=new Set((tab.parts||[tab]).flatMap(t=>[0,-3].map(n=>{const d=new Date(t.start);d.setMonth(d.getMonth()+n);return d.getTime();})));
+  const all=new Map();
+  try{
+    for(const start of starts)for(let page=1;page<=4;page++){
+      const d=new Date(start);
+      const data=(await anilist(WRAPPED_MEDIA_QUERY,{season:['WINTER','SPRING','SUMMER','FALL'][Math.floor(d.getMonth()/3)],year:d.getFullYear(),page},undefined,{retries:0,timeout:12000})).Page;
+      for(const m of data.media)for(const name of [m.title.romaji,m.title.english,...(m.synonyms||[])])
+        for(const k of [WrappedStats.key(name),looseTitle(name)])if(k&&!all.has(k))all.set(k,m);
+      if(!data.pageInfo?.hasNextPage)break;
+    }
+  }catch{if(saved)return new Map(saved.media);}
+  for(const [key,names] of wanted){
+    const m=names.flatMap(n=>[WrappedStats.key(n),looseTitle(n)]).map(k=>all.get(k)).find(Boolean);
+    if(m)found.set(key,{cover:m.coverImage?.large||'',big:m.coverImage?.extraLarge||m.coverImage?.large||'',genres:m.genres||[],episodes:m.episodes||0,duration:m.duration||0,popularity:m.popularity||0});
+  }
+  if(found.size)stash.set(cacheKey,JSON.stringify({time:Date.now(),asked:wanted.size,media:[...found]}));
+  return found;
+}
 // Complete recipes are assigned by profile so shared watch habits don't repeat the same dish.
 function wrappedFoodTaste(person, people) {
  const recipes=[
@@ -162,27 +201,73 @@ function wrappedFoodCards(season,name,person,people) {
   note:'Einfaches selbstgemachtes Rezept, kein offizielles Subway-Produkt.'
  }];
 }
-function wrappedShow(index) {
+const wrappedCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// whole numbers count up when their card opens
+function wrappedCount(card) {
+  if(wrappedCalm())return;
+  for(const el of card.querySelectorAll('.big,.metric b')){
+    const text=el.dataset.count||el.textContent;if(!/^\d{1,5}$/.test(text)||text==='0')continue;
+    el.dataset.count=text;
+    const begin=performance.now(),tick=now=>{
+      const part=Math.min(1,Math.max(0,now-begin)/750);
+      el.textContent=part<1&&!card.hidden?String(Math.round(text*(1-(1-part)**3))):text;
+      if(part<1&&!card.hidden)requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+}
+function wrappedConfetti(card) {
+  if(wrappedCalm())return;
+  const box=document.createElement('div');box.className='confetti';box.setAttribute('aria-hidden','true');
+  for(let i=0;i<40;i++){const bit=document.createElement('i');bit.style.cssText=`left:${Math.random()*100}%;--x:${Math.random()*160-80}px;--turn:${Math.random()*900-450}deg;--c:${['#d6ff79','#c8a6ff','#ffb78d','#94dce0','#f4a9d1','#ffc764'][i%6]};animation-delay:${Math.random()*.5}s`;box.append(bit);}
+  card.append(box);setTimeout(()=>box.remove(),3600);
+}
+const wrappedClosed = card => [...(card?.querySelectorAll('.secret:not(.open)')||[])];
+function wrappedControls() {
+  const closed=wrappedClosed($('stories').children[wrappedIndex]).length;
+  $('previous').disabled=wrappedIndex===0;
+  $('next').disabled=!closed&&wrappedIndex===wrappedCards.length-1;
+  $('next').textContent=closed?'Auflösen':'→';
+  $('next').setAttribute('aria-label',closed?'Nächste Antwort zeigen':'Nächste Karte');
+}
+// one step on: first the card's hidden answers, then the next card
+function wrappedNext() {
+  const card=$('stories').children[wrappedIndex],closed=wrappedClosed(card);
+  if(!closed.length)return wrappedShow(wrappedIndex+1);
+  const step=Math.min(...closed.map(el=>+el.dataset.step));
+  for(const el of closed)if(+el.dataset.step===step){el.classList.add('open');el.scrollIntoView?.({block:'nearest'});}
+  if(closed.every(el=>+el.dataset.step===step)&&wrappedCards[wrappedIndex].party)wrappedConfetti(card);
+  wrappedControls();
+}
+function wrappedShow(index,quiet=false) {
+  const before=wrappedIndex;
   wrappedIndex=Math.max(0,Math.min(wrappedCards.length-1,index));
   for(const [i,card] of [...$('stories').children].entries()) {
     card.hidden=i!==wrappedIndex;
-    card.classList.toggle('story-enter',i===wrappedIndex);
+    card.classList.toggle('story-enter',i===wrappedIndex&&!quiet);
   }
   for(const [i,dot] of [...$('dots').children].entries()) dot.setAttribute('aria-current',String(i===wrappedIndex));
-  $('previous').disabled=wrappedIndex===0;
-  $('next').disabled=wrappedIndex===wrappedCards.length-1;
+  wrappedControls();
+  const card=$('stories').children[wrappedIndex];
+  if(card&&!quiet){card.scrollTop=0;wrappedCount(card);if(wrappedIndex>before&&wrappedCards[wrappedIndex].finale)wrappedConfetti(card);}
   history.replaceState(history.state,'',location.pathname+location.search+'#karte-'+(wrappedIndex+1));
 }
 function wrappedDraw(cards) {
   if(wrappedTab($('season').value)?.parts)cards=cards.map(c=>({...c,kicker:wrappedYearText(c.kicker),title:wrappedYearText(c.title),html:wrappedYearText(c.html),note:wrappedYearText(c.note)}));
+  // a redraw (AniList, Börse and Awards arrive later) stays on the open card with what is already revealed
+  const openKicker=wrappedCards[wrappedIndex]?.kicker,opened=new Map([...$('stories').children].map((el,i)=>[wrappedCards[i]?.kicker,el.querySelectorAll('.secret.open').length]));
+  const first=!wrappedCards.length||$('stories').hidden;
   wrappedCards=cards;
-  $('stories').innerHTML=cards.map((c,i)=>`<article class="story" data-css="--card:${c.color};--ink:${c.ink||'#20201c'}" aria-label="${i+1} von ${cards.length}"><p class="kicker">${wrappedSafe(c.kicker)}</p><h2>${wrappedSafe(c.title)}</h2>${c.html}<p class="caption">${wrappedSafe(c.note||'')}</p></article>`).join('');
+  $('stories').innerHTML=cards.map((c,i)=>`<article class="story look-${c.look||'ring'}${c.cover?' has-cover':''}" data-css="--card:${c.color};--ink:${c.ink||'#20201c'}" aria-label="${i+1} von ${cards.length}">${c.wall?.length>5?`<div class="wall" aria-hidden="true">${c.wall.map(u=>`<img src="${u}" alt="" loading="lazy">`).join('')}</div>`:''}<p class="kicker">${wrappedSafe(c.kicker)}</p><h2>${wrappedSafe(c.title)}</h2>${c.cover?`<img class="story-cover" src="${c.cover}" alt="">`:''}${c.html}<p class="caption">${wrappedSafe(c.note||'')}</p></article>`).join('');
   $('dots').replaceChildren(...cards.map((c,i)=>{
     const b=document.createElement('button');b.className='dot';b.setAttribute('aria-label',`Karte ${i+1}: ${c.title}`);b.onclick=()=>wrappedShow(i);return b;
   }));
   $('stories').hidden=$('actions').hidden=false;
+  for(const [i,el] of [...$('stories').children].entries())
+    [...el.querySelectorAll('.secret')].sort((a,b)=>a.dataset.step-b.dataset.step).slice(0,opened.get(cards[i].kicker)||0).forEach(x=>x.classList.add('open'));
   // Q27: #karte-5 opens that card, so a link to it can be shared
-  wrappedShow(Number(location.hash.match(/^#karte-(\d+)$/)?.[1]||1)-1);
+  const linked=Number(location.hash.match(/^#karte-(\d+)$/)?.[1]||1)-1,same=cards.findIndex(c=>c.kicker===openKicker);
+  wrappedShow(first?linked:same<0?0:same,!first&&same>=0);
 }
 // Börse and Awards from the votes helper (only what everyone may see: the ranking, and the ballots after "Auflösen").
 // MaRyo is one plan for two people, who trade and vote each on their own.
@@ -209,7 +294,7 @@ function wrappedAwardWinners(ballots){
 // Troddl (the group's reviews) for one season: the best and worst rated shows (from two reviews), the most
 // generous and the strictest critic (pen names only, from two reviews) and the show the critics disagreed on most.
 function wrappedTroddl(reviews,season){
-  const mine=(reviews||[]).filter(r=>r.season===season&&Number.isFinite(r.score));
+  const mine=(reviews||[]).filter(r=>[].concat(season).includes(r.season)&&Number.isFinite(r.score));
   const avg=list=>list.reduce((a,b)=>a+b,0)/list.length;
   const shows=new Map(),pens=new Map();
   for(const r of mine){
@@ -222,24 +307,36 @@ function wrappedTroddl(reviews,season){
   const debate=[...rated].sort((a,b)=>b.gap-a.gap||a.title.localeCompare(b.title,'de'))[0];
   return {reviews:mine.length,rated,critics,debate:debate&&debate.gap>=15?debate:null};
 }
-async function wrappedGroupCards(season,person,shared){
-  const who=person?wrappedParticipants(person):null,cards=[];
-  const [stocks,awards,troddl]=await Promise.all([wrappedHelper('/stocks?season='+encodeURIComponent(season)).catch(()=>null),wrappedHelper('/awards?season='+encodeURIComponent(season)).catch(()=>null),
-    who?null:wrappedHelper('/troddl').catch(()=>null)]);
+// A year: the trading profits of its seasons added up, and every season's ballots with their own categories
+function wrappedYearStocks(list){
+  const sums=new Map();
+  for(const s of list)for(const r of s?.ranking||[])sums.set(r.person,(sums.get(r.person)||0)+(r.profit??r.value-1000));
+  return {over:list.every(s=>!s?.ranking?.length||s.over),ranking:[...sums].map(([person,profit])=>({person,profit})).sort((a,b)=>b.profit-a.profit||a.person.localeCompare(b.person,'de'))};
+}
+async function wrappedGroupCards(season,person,shared,seasons=[season]){
+  const who=person?wrappedParticipants(person):null,cards=[],year=seasons.length>1;
+  const ask=path=>Promise.all(seasons.map(s=>wrappedHelper(path+encodeURIComponent(s)).catch(()=>null)));
+  const [stockList,awardList,troddl]=await Promise.all([ask('/stocks?season='),ask('/awards?season='),who?null:wrappedHelper('/troddl').catch(()=>null)]);
+  const stocks=year?wrappedYearStocks(stockList):stockList[0];
+  const decided=awardList.map((a,i)=>[seasons[i],a]).filter(([,a])=>a?.revealed&&a.ballots?.length);
+  const awards=year?{revealed:decided.length>0,ballots:decided.flatMap(([s,a])=>a.ballots.map(b=>({person:b.person,picks:Object.fromEntries(Object.entries(b.picks||{}).map(([id,v])=>[s+':'+id,v]))})))}:awardList[0];
   const board=stocks?.ranking||[];
   if(board.length){
     const gain=v=>(v>=1000?'+':'−')+Math.abs(Math.round((v/1000-1)*1000)/10).toLocaleString('de-DE')+' %';
     // the ranking goes by trading profit (Taler from games don't count)
     const profitOf=r=>r.profit??r.value-1000,profitText=r=>(profitOf(r)<0?'−':'+')+Math.round(Math.abs(profitOf(r))).toLocaleString('de-DE')+' Taler';
     const mine=who?board.map((r,i)=>({...r,place:i+1})).filter(r=>who.includes(r.person)):[];
-    if(!who)cards.push({kicker:season+' · Anime-Börse',title:board[0].person+' hat am besten gehandelt.',color:'#94dce0',html:wrappedRank(board.slice(0,5).map(r=>[r.person,profitText(r)])),note:(stocks.over?'Endstand':'Stand heute')+' der Rangliste nach Depotwert. Gestartet sind alle mit 1.000 Taler Spielgeld.'});
+    if(!who)cards.push({kicker:season+' · Anime-Börse',title:board[0].person+' hat am besten gehandelt.',color:'#94dce0',html:wrappedRank(board.slice(0,5).map(r=>[r.person,profitText(r)])),note:(stocks.over?'Endstand':'Stand heute')+' der Rangliste nach Handelsgewinn'+(year?', alle Seasons des Jahres zusammen':'')+'. Gestartet sind alle mit 1.000 Taler Spielgeld.'});
     else if(mine.length)cards.push({kicker:season+' · Anime-Börse',title:mine.length>1?'Zwei Depots, ein Plan.':mine[0].place===1?'Platz 1 an der Börse.':'Platz '+mine[0].place+' von '+board.length+' an der Börse.',color:'#94dce0',
-      html:mine.length>1?wrappedRank(mine.map(r=>[r.person+' · Platz '+r.place,profitText(r)])):'<div class="big">'+profitText(mine[0])+'</div><p>Handelsgewinn, '+gain(1000+profitOf(mine[0]))+' auf die 1.000 Start-Taler (Taler aus Spielen zählen nicht).</p>',
+      html:mine.length>1?wrappedRank(mine.map(r=>[r.person+' · Platz '+r.place,profitText(r)])):'<div class="big">'+profitText(mine[0])+'</div><p>Handelsgewinn'+(year?' aus allen Seasons':', '+gain(1000+profitOf(mine[0]))+' auf die 1.000 Start-Taler')+' (Taler aus Spielen zählen nicht).</p>',
       note:(stocks.over?'Endstand':'Stand heute')+' der Anime-Börse. Spielgeld, echte Anime; gestartet sind alle mit 1.000 Taler.'});
   }
   if(awards?.revealed&&awards.ballots?.length){
     const won=wrappedAwardWinners(awards.ballots),best=won.get('best');
-    if(!who)cards.push({kicker:season+' · Seasonal Anime Awards',title:best?best.title:'Die Awards sind entschieden.',color:'#ffc764',
+    const champions=seasons.flatMap(s=>won.has(s+':best')?[[s,won.get(s+':best')]]:[]);
+    if(!who&&year)cards.push({kicker:season+' · Seasonal Anime Awards',title:champions.length===1?champions[0][1].title:'Eure Anime der Seasons.',color:'#ffc764',look:'rays',champions:champions.map(([,c])=>c.title),
+      html:wrappedRank(champions.map(([s,c])=>[c.title,s]))+wrappedMetrics([[won.size,'Kategorien entschieden'],[awards.ballots.length,'Stimmzettel']]),note:'Aus den aufgelösten Awards dieses Jahres: 12, 10 und 8 Punkte pro Kategorie, wie beim Eurovision Song Contest.'});
+    else if(!who)cards.push({kicker:season+' · Seasonal Anime Awards',title:best?best.title:'Die Awards sind entschieden.',color:'#ffc764',look:'rays',champions:best?[best.title]:[],
       html:(best?'<p>ist euer Anime der Season, mit '+best.points+' Punkten.</p>':'')+wrappedMetrics([[won.size,'Kategorien entschieden'],[awards.ballots.length,'Stimmzettel']]),note:'Aus den aufgelösten Awards: 12, 10 und 8 Punkte pro Kategorie, wie beim Eurovision Song Contest.'});
     else{
       const mine=awards.ballots.filter(b=>who.includes(b.person));
@@ -250,10 +347,10 @@ async function wrappedGroupCards(season,person,shared){
     }
   }
   // Troddl: only in the group view (a person's own reviews would give away whose pen name it is)
-  const t=wrappedTroddl(troddl?.reviews,season);
+  const t=wrappedTroddl(troddl?.reviews,seasons);
   if(t.rated.length){
     const top=t.rated[0],low=t.rated.at(-1);
-    cards.push({kicker:season+' · Troddl',title:top.title,color:'#ff9f1c',
+    cards.push({kicker:season+' · Troddl',title:top.title,color:'#ff9f1c',look:'dots',champions:[top.title],
       html:'<div class="big">'+top.rating+'</div><p>ist euer bestes Troddlrating der Season ('+top.count+' Reviews).</p>'+wrappedRank(t.rated.slice(0,3).map(s=>[s.title,'Troddl '+s.rating]))+(t.rated.length>3?'<p>Und ganz unten: '+wrappedSafe(low.title)+' mit '+low.rating+'.</p>':''),
       note:'Das Troddlrating ist der Schnitt eurer Reviews, ab zwei Reviews pro Serie. '+t.reviews+' Reviews in dieser Season.'});
   }
@@ -263,7 +360,7 @@ async function wrappedGroupCards(season,person,shared){
       html:wrappedRank([[soft.pen,'Schnitt '+soft.mean],[hard.pen,'Schnitt '+hard.mean]])+'<p>Am strengsten bewertete '+wrappedSafe(hard.pen)+'. Wer hinter den Namen steckt, bleibt euer Geheimnis.</p>',
       note:'Durchschnitt der eigenen Reviews in dieser Season, ab zwei Reviews pro Kritiker-Name.'});
   }
-  if(t.debate)cards.push({kicker:season+' · Troddl-Streitfall',title:t.debate.title,color:'#f4a9d1',
+  if(t.debate)cards.push({kicker:season+' · Troddl-Streitfall',title:t.debate.title,color:'#f4a9d1',champions:[t.debate.title],
     html:'<div class="big">'+t.debate.gap+'</div><p>Punkte lagen zwischen der besten und der schlechtesten Review. Hier wart ihr euch wirklich nicht einig.</p>',
     note:'Größter Abstand zwischen zwei Troddl-Wertungen derselben Serie in dieser Season.'});
   return cards;
@@ -275,7 +372,6 @@ async function wrappedRender(fresh=false) {
   const selected=person?[person]:wrappedPlan.people;
   const stats=WrappedStats.plan(wrappedRecords,wrappedPlan.people,person||null);
   const name=person||'Die ganze Gruppe';
-  const max=Math.max(1,...stats.days.map(d=>d[1]));
   const shared=!!person&&WrappedStats.shared(person);
   const plural=!person||shared;
   const yours=plural?'eurem':'deinem', you=plural?'ihr':'du';
@@ -285,46 +381,116 @@ async function wrappedRender(fresh=false) {
   const allowLists=WrappedStats.listsAllowed(tab);
   $('profileButton').hidden=!allowLists;
   $('introHeading').innerHTML=(tab.parts?(plural?'Euer Jahr.':'Dein Jahr.'):(plural?'Eure Season.':'Deine Season.'))+'<br><em>Eine Menge Anime.</em>';
-  $('introText').textContent=shared?'MaRyo: zwei Menschen, ein gemeinsamer Guckplan. Hier geht es um eure Auswahl zusammen.':person?'Ein kleiner Rückblick auf deine Auswahl — und die Leute, mit denen sie sich überschneidet.':'Ein kleiner Rückblick auf eure Pläne, gemeinsamen Serien und gut gefüllten Abende.';
+  $('introText').textContent=shared?'MaRyo: zwei Menschen, ein gemeinsamer Guckplan. Hier geht es um eure Auswahl zusammen.':person?'Ein kleiner Rückblick auf deine Auswahl und die Leute, mit denen sie sich überschneidet.':'Ein kleiner Rückblick auf eure Pläne, gemeinsamen Serien und gut gefüllten Abende.';
+  // people without a single show (a column still on "Default") are not part of the round
+  const active=wrappedPlan.people.filter(p=>stats.perPerson.some(([n,count])=>n===p&&count));
+  const names=pair=>pair.split(' + ');
+  const seasonName=tab.parts?String(new Date(tab.start).getFullYear()):season;
+  const colorOf=p=>/^#[0-9a-f]{6}$/i.test(personColor.get(p)||'')?personColor.get(p):'';
+  const coverOf=(media,key,size='big')=>wrappedCover(media.get(key)?.[size]);
+  // all shows one after another, as if someone had watched the whole plan
+  const daysInARow=media=>stats.keys.reduce((n,k)=>n+Math.min(media.get(k)?.episodes||12,26)*(media.get(k)?.duration||24),0)/1440;
+  const oneDigit=n=>n.toLocaleString('de-DE',{maximumFractionDigits:1});
+  const topShow=stats.popular&&stats.popular.count>1?stats.popular:null;
+  function planCards(media){
   const cards=[{
     kicker:season+' · '+name+(shared?' · euer gemeinsamer Plan':''),
     title:person?(shared?'Zwei Menschen. Ein Guckplan.':'Das war dein Anime-Programm.'):'Da kam einiges zusammen.',color:'#d6ff79',
-    html:'<div class="big">'+stats.shows+'</div><p>Serien standen auf '+yours+' Plan. '+(shared?'Eure gemeinsame Auswahl zählt dabei einmal — schließlich teilt ihr euch den Plan.':person?'Von den gemeinsamen Runden bis zu deinen eigenen kleinen Entdeckungen.':'Manche für die große Runde, andere nur für ein paar von euch.')+'</p>'+wrappedMetrics(person?[[wrappedHours(stats.minutes)+' h','geplant pro Woche'],[activeDays,'Tage mit Anime im Plan'],[shared?2:stats.slots,shared?'Menschen, ein Plan':'Slots pro Woche']]:[[wrappedHours(stats.minutes)+' h','geplant pro Woche'],[wrappedPlan.people.length,'Plan-Einträge'],[WrappedStats.peopleCount(wrappedPlan.people),'Menschen · MaRyo zählt zwei']]),
-    note:'Aus dem Guckplan, nicht aus gemessener Watchtime. Pro Slot sind 30 Minuten angesetzt; parallele Serien zählen zeitlich einmal.'
+    wall:stats.audience.map(s=>coverOf(media,s.key,'cover')).filter(Boolean).slice(0,20),
+    html:'<div class="big">'+stats.shows+'</div><p>Serien standen auf '+yours+' Plan. '+(shared?'Eure gemeinsame Auswahl zählt dabei einmal, schließlich teilt ihr euch den Plan.':person?'Von den gemeinsamen Runden bis zu deinen eigenen kleinen Entdeckungen.':'Manche für die große Runde, andere nur für ein paar von euch.')+'</p>'+wrappedMetrics([[wrappedHours(stats.minutes)+' h','geplant pro Woche'],person?[activeDays,'Tage mit Anime im Plan']:[WrappedStats.peopleCount(active),'Menschen · MaRyo zählt zwei'],['≈ '+oneDigit(daysInARow(media)),'Tage, alles am Stück']]),
+    note:'Aus dem Guckplan, nicht aus gemessener Watchtime. Pro Slot sind 30 Minuten angesetzt; parallele Serien zählen zeitlich einmal. „Am Stück“: Folgen mal Länge laut AniList, sonst 12 Folgen mit 24 Minuten.'
   }];
   if(tab.parts){
     // Jahres-Wrapped: shows per season, and the ones that stayed for more than one
     const mineRecords=wrappedRecords.filter(r=>selected.includes(r.person));
     const perSeason=tab.parts.map(t=>tabSeason(t)).reverse().map(n=>[n,new Set(mineRecords.filter(r=>r.season===n).map(r=>r.key)).size]);
     const seasonsOf=new Map();for(const r of mineRecords)seasonsOf.set(r.key,new Set([...(seasonsOf.get(r.key)||[]),r.season]));
-    const stayed=[...seasonsOf.values()].filter(x=>x.size>1).length;
-    cards.push({kicker:season+' · Season für Season',title:stayed?(stayed===1?'Eine Serie blieb über mehrere Seasons.':stayed+' Serien blieben über mehrere Seasons.'):'Jede Season ein neues Programm.',color:'#ffc764',
-      html:wrappedRank(perSeason.map(([n,c])=>[n,c+' Serien'])),note:'Aus den Guckplänen der Seasons dieses Jahres. Eine Serie, die in mehreren Guckplänen steht, zählt im Jahr einmal.'});
+    const stayed=[...seasonsOf.values()].filter(x=>x.size>1).length,most=Math.max(1,...perSeason.map(([,c])=>c));
+    cards.push({kicker:season+' · Season für Season',title:stayed?(stayed===1?'Eine Serie blieb über mehrere Seasons.':stayed+' Serien blieben über mehrere Seasons.'):'Jede Season ein neues Programm.',color:'#ffc764',look:'bars',
+      html:wrappedMeter(perSeason.map(([n,c])=>[n,c+' Serien',c/most])),note:'Aus den Guckplänen der Seasons dieses Jahres. Eine Serie, die in mehreren Guckplänen steht, zählt im Jahr einmal.'});
   }
-  if(stats.shows)cards.push({kicker:person?(shared?'Eure Woche':'Deine Woche'):'Eure Woche',title:'Am '+biggestDay+' war am meisten geplant.',color:'#c8a6ff',
-    html:'<p>'+stats.busiest[1]+' Slots, also ungefähr '+wrappedHours(stats.busiest[1]*30)+' Stunden Anime. '+(stats.busiest[1]>=5?'Da konnte man es sich ruhig etwas länger gemütlich machen.':'Ein guter Anlass, es sich zusammen gemütlich zu machen.')+'</p><div class="bars">'+stats.days.map(([d,n])=>'<div class="bar-item"><b>'+n+'</b><div class="bar-fill" data-css="--height:'+Math.round(n/max*100)+'px"></div>'+d+'</div>').join('')+'</div>',
-    note:'Geplante Slots pro Woche. Das sagt nichts darüber aus, wie viele Folgen tatsächlich geschaut wurden.'});
-  if(stats.partner)cards.push({kicker:person?(shared?'Oft an eurer Seite':'Oft an deiner Seite'):'Besonders viel gemeinsam',title:stats.partner[0],color:'#ffb78d',
-    html:'<div class="big">'+stats.partner[1]+'</div><p>gemeinsame Serien im Plan. '+(person?'Da gab es einige Gelegenheiten für ein „Schauen wir die zusammen?“':'Diese beiden Pläne lagen oft auf derselben Wellenlänge. Gute Voraussetzungen für gemeinsame Anime-Abende.')+'</p>',note:'Verglichen werden Serien in den Plänen, keine Anwesenheitslisten. MaRyo ist hier ein gemeinsamer Plan für zwei Menschen.'});
-  if(stats.popular&&(!person||stats.popular.count>1))cards.push({kicker:person?(shared?'Eure größte Runde':'Deine größte Runde'):'Hier kamen viele zusammen',title:stats.popular.title,color:'#94dce0',
-    html:'<div class="big">'+stats.popular.count+'</div><p>Plan-Einträge hatten diese Serie dabei. '+(person?'Eine von '+(shared?'euren':'deinen')+' Serien mit besonders viel Gesellschaft.':'Das war eine eurer großen gemeinsamen Runden.')+'</p>',note:'Gezählt werden Plan-Einträge. MaRyo ist ein Eintrag für zwei Menschen; Vielleicht und bedingte Zusagen sind eingeschlossen.'});
+  const max=Math.max(1,...stats.days.map(d=>d[1]));
+  if(stats.shows)cards.push({kicker:person?(shared?'Eure Woche':'Deine Woche'):'Eure Woche',title:'Am '+biggestDay+' war am meisten geplant.',color:'#c8a6ff',look:'bars',
+    html:'<p>'+(tab.parts?'Im Schnitt ':'')+oneDigit(stats.busiest[1])+' Slots, also ungefähr '+wrappedHours(stats.busiest[1]*30)+' Stunden Anime. '+(stats.busiest[1]>=5?'Da konnte man es sich ruhig etwas länger gemütlich machen.':'Ein guter Anlass, es sich zusammen gemütlich zu machen.')+'</p><div class="bars">'+stats.days.map(([d,n])=>'<div class="bar-item'+(d===stats.busiest[0]?' top':'')+'"><b>'+oneDigit(n)+'</b><div class="bar-fill" data-css="--height:'+Math.round(n/max*170)+'px"></div>'+d+'</div>').join('')+'</div>',
+    note:(tab.parts?'Geplante Slots pro Woche, Durchschnitt der Seasons.':'Geplante Slots pro Woche.')+' Das sagt nichts darüber aus, wie viele Folgen tatsächlich geschaut wurden.'});
+  const genres=WrappedStats.genres(stats.keys,media).slice(0,5);
+  if(genres.length>2)cards.push({kicker:person?(shared?'Euer Geschmack':'Dein Geschmack'):'Euer Geschmack',title:genres[0][0]+' ging immer.',color:'#ffb78d',look:'dots',
+    html:'<p>'+genres[0][2]+' % der Serien auf '+yours+' Plan hatten dieses Genre. Dicht dahinter: '+wrappedSafe(genres[1][0])+' und '+wrappedSafe(genres[2][0])+'.</p>'+wrappedMeter(genres.map(([g,n])=>[g,n+' Serien',n/genres[0][1]])),
+    note:'Genres laut AniList für die Serien im Plan. Eine Serie kann mehrere Genres haben.'});
+  if(topShow&&!person){
+    // the countdown: place 5 first, the most popular show last
+    const five=stats.audience.filter(s=>s.count>1).slice(0,5);
+    cards.push({kicker:'Hier kamen viele zusammen',title:'Welche Serie hatten die meisten auf dem Plan?',color:'#94dce0',look:'rays',party:true,
+      html:'<ol class="rank countdown">'+five.map((s,i)=>'<li><small>'+(i+1)+'</small>'+wrappedSecret((coverOf(media,s.key,'cover')?'<img src="'+coverOf(media,s.key,'cover')+'" alt="">':'')+wrappedSafe(s.title),five.length-i)+'<b>'+s.count+' Pläne</b></li>').join('')+'</ol>',
+      note:'Gezählt werden Plan-Einträge. MaRyo ist ein Eintrag für zwei Menschen; Vielleicht und bedingte Zusagen sind eingeschlossen. Bei Gleichstand nach Alphabet.'});
+  }
+  if(topShow&&person)cards.push({kicker:shared?'Eure größte Runde':'Deine größte Runde',title:topShow.title,color:'#94dce0',cover:coverOf(media,topShow.key),
+    html:'<div class="big">'+topShow.count+'</div><p>Plan-Einträge hatten diese Serie dabei. Eine von '+(shared?'euren':'deinen')+' Serien mit besonders viel Gesellschaft.</p>',note:'Gezählt werden Plan-Einträge. MaRyo ist ein Eintrag für zwei Menschen; Vielleicht und bedingte Zusagen sind eingeschlossen.'});
+  if(stats.partner&&person)cards.push({kicker:shared?'Oft an eurer Seite':'Oft an deiner Seite',title:stats.partner[0],color:'#ffb78d',
+    html:'<p>'+stats.partner[1]+' gemeinsame Serien im Plan. Da gab es einige Gelegenheiten für ein „Schauen wir die zusammen?“</p>'+wrappedMeter(stats.ranking.slice(0,5).map(([p,n])=>[p,n+' gemeinsam',n/stats.partner[1],colorOf(p)])),note:'Verglichen werden Serien in den Plänen, keine Anwesenheitslisten. MaRyo ist hier ein gemeinsamer Plan für zwei Menschen.'});
+  if(stats.partner&&!person){
+    cards.push({kicker:'Besonders viel gemeinsam',title:'Zwei Pläne, eine Wellenlänge. Wer ist es?',color:'#ffb78d',party:true,
+      html:'<div class="big">'+stats.partner[1]+'</div><p>gemeinsame Serien im Plan. Gute Voraussetzungen für gemeinsame Anime-Abende.</p><div class="duo">'+names(stats.partner[0]).map(wrappedPerson).map((p,i)=>wrappedSecret(p,i+1)).join('<i>+</i>')+'</div>',note:'Verglichen werden Serien in den Plänen, keine Anwesenheitslisten. MaRyo ist hier ein gemeinsamer Plan für zwei Menschen.'});
+    const grid=WrappedStats.overlap(wrappedRecords,active);
+    let far=null;grid.forEach((row,i)=>row.forEach((c,j)=>{if(j>i&&(!far||c.share<far.share))far={share:c.share,both:c.both,pair:[active[i],active[j]]};}));
+    if(active.length>2)cards.push({kicker:'Wer passt zu wem?',title:'Die Karte eurer Geschmäcker.',color:'#191a2e',ink:'#f4f1ff',look:'none',
+      html:'<div class="matrix-scroll"><table class="matrix"><tr><td></td>'+active.map(p=>'<th scope="col">'+wrappedSafe(p)+'</th>').join('')+'</tr>'+grid.map((row,i)=>'<tr><th scope="row">'+wrappedSafe(active[i])+'</th>'+row.map((c,j)=>i===j?'<td class="self"></td>':'<td data-css="--v:'+Math.max(.06,Math.min(1,c.share/60)).toFixed(2)+'" title="'+wrappedSafe(active[i]+' + '+active[j]+': '+c.both+' gemeinsame Serien')+'">'+c.share+'</td>').join('')+'</tr>').join('')+'</table></div><p>Am weitesten auseinander: '+wrappedSafe(far.pair.join(' und '))+' mit '+(far.both>1?far.both+' gemeinsamen Serien':(far.both?'einer':'keiner')+' gemeinsamen Serie')+'. Gegensätze ziehen sich an.</p>',
+      note:'Überschneidung zweier Pläne in Prozent: gemeinsame Serien geteilt durch alle Serien der beiden.'});
+  }
   if(!person&&stats.parallel)cards.push({kicker:'Alle haben etwas gefunden',title:'Zusammen da. Unterschiedliche Serien.',color:'#f4a9d1',html:'<div class="big">'+stats.parallel+'</div><p>Slots mit parallelen Serien. So war für verschiedene Geschmäcker Platz, ohne dass der Abend für alle länger werden musste.</p>',note:'Parallelität laut Guckplan. Ein Slot ohne Uhrzeit wird nur mit expliziter Slotnummer zusammengelegt.'});
-  if(stats.exclusive.length)cards.push({kicker:person?(shared?'Nur auf eurem Plan':'Nur auf deinem Plan'):'Die kleinen Eigenprogramme',title:person?'Ein bisschen was nur für '+(shared?'euch.':'dich.'):'Nicht alles muss die ganze Runde schauen.',color:'#f4a9d1',html:'<div class="big">'+stats.exclusive.length+'</div><p>Serien standen auf genau einem Gruppenplan. '+(person?'Auch schön, etwas ganz Eigenes dabei zu haben.':'Für persönliche Vorlieben war also ebenfalls Platz.')+'</p>'+wrappedRank(stats.exclusive.slice(0,3).map(s=>[s.title,'ein Plan'])),note:shared?'Diese Auswahl gehört eurem gemeinsamen MaRyo-Plan — das sind keine Einzelpicks nur einer Person.':'Verglichen wird nur diese Gruppe, nicht die allgemeine Beliebtheit der Serien.'});
-  if(stats.night)cards.push({kicker:stats.night.minutes>=1320?'Für die späte Runde':'Der letzte geplante Start',title:stats.night.minutes>=1320?'Eine ging noch.':'So klang der Abend aus.',color:'#c8a6ff',html:'<div class="big">'+stats.night.time.split(':').map(v=>v.padStart(2,'0')).join(':')+'</div><p>'+wrappedSafe(stats.night.title)+' war '+(stats.night.minutes>=1320?'für die späte Runde':'als spätester Start')+' eingetragen ('+wrappedSafe(stats.night.day)+'). '+(stats.night.minutes>=1320?'Wer noch wach war, hatte also noch etwas vor.':'Ein schöner Punkt, um den Abend ausklingen zu lassen.')+'</p>',note:'Späteste Startzeit im Plan. Serien ohne Uhrzeit zählen hier nicht; eine tatsächliche Schlafenszeit wird nicht erfasst.'});
+  if(stats.exclusive.length)cards.push({kicker:person?(shared?'Nur auf eurem Plan':'Nur auf deinem Plan'):'Die kleinen Eigenprogramme',title:person?'Ein bisschen was nur für '+(shared?'euch.':'dich.'):'Nicht alles muss die ganze Runde schauen.',color:'#f4a9d1',look:'dots',
+    html:'<div class="big">'+stats.exclusive.length+'</div><p>'+(stats.exclusive.length===1?'Serie stand':'Serien standen')+' auf genau einem Gruppenplan. '+(person?'Auch schön, etwas ganz Eigenes dabei zu haben.':'Für persönliche Vorlieben war also ebenfalls Platz.')+'</p>'+wrappedRank(stats.exclusive.slice(0,3).map(s=>[s.title,person?'nur '+(shared?'ihr':'du'):wrappedRecords.find(r=>r.key===s.key).person])),note:shared?'Diese Auswahl gehört eurem gemeinsamen MaRyo-Plan, das sind keine Einzelpicks nur einer Person.':'Verglichen wird nur diese Gruppe, nicht die allgemeine Beliebtheit der Serien.'});
+  // the least known show on AniList that at least two (for a person: they themselves) had in the plan
+  const hidden=stats.audience.filter(s=>(person||s.count>1)&&media.get(s.key)?.popularity).sort((a,b)=>media.get(a.key).popularity-media.get(b.key).popularity)[0];
+  if(hidden)cards.push({kicker:person?(shared?'Euer Geheimtipp':'Dein Geheimtipp'):'Euer Geheimtipp',title:hidden.title,color:'#d6ff79',cover:coverOf(media,hidden.key),
+    html:'<div class="big">'+media.get(hidden.key).popularity.toLocaleString('de-DE')+'</div><p>Menschen auf ganz AniList haben diese Serie in ihrer Liste. Bei euch stand sie auf '+(hidden.count===1?'einem Plan.':hidden.count+' Plänen.')+'</p>',note:'Die Serie aus dem Plan mit den wenigsten AniList-Einträgen'+(person?'.':', die mindestens zwei von euch hatten.')});
+  if(stats.night)cards.push({kicker:stats.night.minutes>=1320?'Für die späte Runde':'Der letzte geplante Start',title:stats.night.minutes>=1320?'Eine ging noch.':'So klang der Abend aus.',color:'#23214a',ink:'#f4f1ff',look:'moon',html:'<div class="big">'+stats.night.time.split(':').map(v=>v.padStart(2,'0')).join(':')+'</div><p>'+wrappedSafe(stats.night.title)+' war '+(stats.night.minutes>=1320?'für die späte Runde':'als spätester Start')+' eingetragen ('+wrappedSafe(stats.night.day+(tab.parts?', '+stats.night.season:''))+'). '+(stats.night.minutes>=1320?'Wer noch wach war, hatte also noch etwas vor.':'Ein schöner Punkt, um den Abend ausklingen zu lassen.')+'</p>',note:'Späteste Startzeit im Plan. Serien ohne Uhrzeit zählen hier nicht; eine tatsächliche Schlafenszeit wird nicht erfasst.'});
   if(person){const total=WrappedStats.plan(wrappedRecords,wrappedPlan.people).shows;cards.push({kicker:shared?'Eure eigene Mischung':'Deine eigene Mischung',title:shared?'Ein Plan nach eurem Geschmack.':'Ein Plan nach deinem Geschmack.',color:'#94dce0',html:wrappedMetrics([[stats.shows,shared?'Serien auf eurem Plan':'Serien auf deinem Plan'],[total,'Serien in der ganzen Gruppe'],[stats.partners,'andere Pläne mit Überschneidungen']])+'<p>'+ (shared?'Euer gemeinsamer Plan':'Deine Auswahl')+' muss keine Rangliste gewinnen. Hauptsache, es ist etwas dabei, auf das '+you+(plural?' Lust habt.':' Lust hast.')+'</p>',note:'Es geht um die Auswahl im Plan, nicht darum, wer mehr geschafft hat.'});}
-  else cards.push({kicker:'Für jeden etwas dabei',title:'Viele Pläne. Nicht alle gleich voll.',color:'#94dce0',html:wrappedRank(stats.perPerson.map(([n,count])=>[n,count+' Serien']))+'<p>Eine kleine Übersicht eurer Auswahl. MaRyo ist ein gemeinsamer Plan für zwei Menschen und wird einmal aufgeführt.</p>',note:'Serien pro Plan-Eintrag, keine persönliche Leistungsrangliste und keine tatsächlich gesehenen Folgen.'});
+  else {const full=stats.perPerson.filter(([,count])=>count);if(full.length)cards.push({kicker:'Für jeden etwas dabei',title:'Viele Pläne. Nicht alle gleich voll.',color:'#94dce0',look:'bars',html:wrappedMeter(full.map(([n,count])=>[n,count+' Serien',count/full[0][1],colorOf(n)])),note:'Serien pro Plan-Eintrag, MaRyo ist ein gemeinsamer Plan für zwei Menschen. Keine persönliche Leistungsrangliste und keine tatsächlich gesehenen Folgen.'});}
+  return cards;
+  }
+  // one title per person; in the group view the names stay hidden until someone has guessed
+  function titleCards(media){
+    const given=WrappedStats.titles(wrappedRecords,active,wrappedVotes,media);
+    if(given.length<2)return [];
+    const note='Jeder Titel wird einmal vergeben, an die Person, die im Vergleich zur Gruppe am meisten heraussticht. Alles aus dem Guckplan, mit einem Augenzwinkern.';
+    if(!person)return [{kicker:'Die Verleihung',title:'Jeder bekommt einen Titel. Wer ist wer?',color:'#ffc764',look:'rays',party:true,
+      html:'<ol class="rank titles">'+given.map((g,i)=>'<li><span><strong>'+wrappedSafe(g.title)+'</strong> <small>'+wrappedSafe(g.reason)+'</small></span><b>'+wrappedSecret(wrappedPerson(g.person),i+1)+'</b></li>').join('')+'</ol>',note}];
+    const mine=given.find(g=>g.person===person);
+    return mine?[{kicker:shared?'Euer Titel':'Dein Titel',title:mine.title,color:'#ffc764',look:'rays',html:'<p class="lead">'+wrappedSafe(mine.reason)+'.</p><p>Damit '+(shared?'stecht ihr':'stichst du')+' in der Gruppe am meisten heraus. Den Titel gibt es nur einmal.</p>',note}]:[];
+  }
+  function finaleCard(media){
+    const genre=WrappedStats.genres(stats.keys,media)[0];
+    const row=(label,text,value)=>'<li><span><small>'+label+'</small> '+wrappedSafe(text)+'</span><b>'+wrappedSafe(value)+'</b></li>';
+    return {kicker:season+' · zum Schluss',title:person?(shared?'Das war eure gemeinsame Season.':'Das war deine Season.'):'Das war '+seasonName+'.',color:'#d6ff79',finale:true,
+      wall:stats.audience.map(s=>coverOf(media,s.key,'cover')).filter(Boolean).slice(0,20),
+      html:'<ol class="rank recap">'+row('Auf dem Plan',stats.shows+' Serien','≈ '+oneDigit(daysInARow(media))+' Tage')+(topShow?row(person?(shared?'Eure größte Runde':'Deine größte Runde'):'Eure Nummer 1',topShow.title,topShow.count+' Pläne'):'')+(stats.partner?row(person?(shared?'Oft an eurer Seite':'Oft an deiner Seite'):'Eine Wellenlänge',stats.partner[0],stats.partner[1]+' gemeinsam'):'')+(genre?row('Lieblingsgenre',genre[0],genre[2]+' %'):'')+'</ol><p>'+(person?'Ob gemeinsame Serien oder die eigene Auswahl: Schön, dass '+(shared?'ihr':'du')+' dabei '+(shared?'seid.':'bist.'):WrappedStats.peopleCount(active)+' verschiedene Geschmäcker müssen nicht denselben Anime mögen, um einen schönen gemeinsamen Abend zu haben.')+'</p>',
+      note:allowLists?'Der Plan ist eine Momentaufnahme der Season.':'Für '+season+' bleibt es beim Guckplan, persönliche AniList- und MAL-Listen kommen erst ab Winter 2027 dazu. Der Plan ist eine Momentaufnahme der Season.'};
+  }
   const months=tab.parts?12:3;
   const seasonStart=tab.start || new Date().getTime(), endDate=new Date(seasonStart);endDate.setMonth(endDate.getMonth()+months);
+  let cards=planCards(new Map());
   wrappedDraw(cards);
-  $('status').textContent='Plan geladen · Listen-Statistiken werden gelesen…';
+  $('status').textContent='Plan geladen · Cover und '+(allowLists?'Listen-Statistiken':'Genres')+' werden gelesen…';
+  const media=await wrappedMedia(tab,wrappedRecords,fresh).catch(()=>new Map());
+  if(generation!==wrappedGeneration)return;
+  cards=planCards(media);
+  // the evening's end: Börse and Awards, the titles, something to eat, and the look back
+  const finish=async()=>{
+    const more=await wrappedGroupCards(season,person,shared,(tab.parts||[tab]).map(tabSeason).reverse()).catch(()=>[]);
+    const covers=new Map(wrappedRecords.map(r=>[WrappedStats.key(r.title),wrappedCover(media.get(r.key)?.big)]));
+    cards.push(...more.map(c=>({...c,cover:c.champions?.length===1?covers.get(WrappedStats.key(c.champions[0]))||'':''})));
+    cards.push(...titleCards(media));
+  };
   if(!allowLists){
-    cards.push({kicker:season+' · zum Schluss',title:person?(shared?'Das war eure gemeinsame Season.':'Das war deine Season.'):'So unterschiedlich. Trotzdem eine Runde.',color:'#d6ff79',html:'<p>'+(person?'Ob gemeinsame Serien oder die eigene Auswahl: Schön, dass '+(shared?'ihr':'du')+' dabei '+(shared?'seid.':'bist.'):'Zehn verschiedene Geschmäcker müssen nicht denselben Anime mögen, um einen schönen gemeinsamen Abend zu haben.').replace('Zehn verschiedene',WrappedStats.peopleCount(wrappedPlan.people)+' verschiedene')+'</p><p>Für '+wrappedSafe(season)+' bleiben wir bewusst beim Guckplan. Listen-Statistiken kommen erst ab Winter 2027 dazu.</p>',note:'Keine AniList- oder MAL-Daten für diesen Rückblick. Der Plan ist eine Momentaufnahme der Season.'});
-    cards.push(...await wrappedGroupCards(season,person,shared).catch(()=>[]));
+    wrappedDraw(cards);
+    await finish();
     if(generation!==wrappedGeneration)return;
     cards.push(...wrappedFoodCards(season,name,person,wrappedPlan.people));
-    const index=wrappedIndex;wrappedDraw(cards);wrappedShow(index);
-    $('status').textContent=wrappedTabNote||wrappedPlanNote?'Gespeicherter Guckplan · Neu laden versucht es erneut.':season+' · nur aus eurem Guckplan.';
-    $('sources').textContent=(wrappedTabNote+' '+wrappedPlanNote+' Dieser Rückblick basiert auf dem aktuellen Guckplan, einschließlich Vielleicht und bedingter Zusagen. MaRyo zählt als zwei Menschen mit einem gemeinsamen Plan. Keine Listen- oder Watch-Historie; keine temporären Wochenverschiebungen.').trim();
+    cards.push(finaleCard(media));
+    wrappedDraw(cards);
+    $('status').textContent=wrappedTabNote||wrappedPlanNote?'Gespeicherter Guckplan · Neu laden versucht es erneut.':season+' · aus eurem Guckplan.';
+    $('sources').textContent=(wrappedTabNote+' '+wrappedPlanNote+' Dieser Rückblick basiert auf dem aktuellen Guckplan, einschließlich Vielleicht und bedingter Zusagen. MaRyo zählt als zwei Menschen mit einem gemeinsamen Plan. Cover, Genres und Folgenzahlen von AniList. Keine persönlichen Listen, keine Watch-Historie, keine temporären Wochenverschiebungen.').trim();
     return;
   }
   let profiles=[...new Map(selected.flatMap(p=>Array.isArray(wrappedProfiles[p])?wrappedProfiles[p]:[]).filter(p=>p?.name).map(p=>[wrappedAccountKey(p),p])).values()];
@@ -376,11 +542,11 @@ async function wrappedRender(fresh=false) {
     }
     undated=summary.undated;
   } else cards.push({kicker:'Noch mehr Wrapped?',title:'Dein Plan kennt nur die halbe Story.',color:'#f4a9d1',html:'<p>Ordne unter <button class="inline-action" data-open-profiles>Profile</button> einer Person ihre AniList- oder MAL-Konten zu. Dann kommen Abschlüsse, Favoriten und Genres dazu.</p>',note:'Persönliche Plan-Statistiken funktionieren auch ohne Konto. Gruppen-Listenstatistiken sind nur so vollständig wie die zugeordneten Konten.'});
-  cards.push(...await wrappedGroupCards(season,person,shared).catch(()=>[]));
+  await finish();
   if(generation!==wrappedGeneration)return;
   cards.push(...wrappedFoodCards(season,name,person,wrappedPlan.people));
-  const index=wrappedIndex;
-  wrappedDraw(cards);wrappedShow(index);
+  cards.push(finaleCard(media));
+  wrappedDraw(cards);
   $('status').textContent=failures.length?`Teilweise Daten: ${failures.join(' · ')}`:(wrappedTabNote||wrappedPlanNote?'Gespeicherte Daten · Neu laden versucht es erneut.':'Dein Wrapped ist bereit.');
   const stale=results.filter(r=>r.stale);
   $('sources').textContent=`${wrappedTabNote} ${wrappedPlanNote} Guckplan-Snapshot: ${new Date().toLocaleDateString('de-DE')}. Season: ${season}. Plan-Daten sind keine Watch-Historie; temporäre Wochenverschiebungen sind nicht eingerechnet. ${person?'Persönliche Serienauswahl.':'Konten zählen einmal; ausdrücklich gekoppelte AniList/MAL-Listen werden nicht doppelt gezählt.'} ${undated?undated+' undatierte Abschlüsse aus der gesamten Liste wurden nicht dieser Season zugeordnet. ':''}${stale.length?'Gespeicherte Listen statt Live-Daten: '+stale.map(r=>r.profile.name+' ('+new Date(r.time).toLocaleDateString('de-DE')+')').join(', '):''}`;
@@ -395,9 +561,14 @@ async function wrappedLoad(fresh = false) {
     const parts=tab.parts||[tab];
     const plans=await Promise.all(parts.map(wrappedReadPlan)); if(loadGeneration!==wrappedLoadGeneration)return;
     wrappedPlan=plans.length===1?plans[0]:{people:[...new Set(plans.flatMap(p=>p.people))],shows:plans.flatMap(p=>p.shows),colors:Object.assign({},...plans.map(p=>p.colors||{})),catalog:[]};
-    wrappedRecords=[];
+    rememberColors(plans);
+    wrappedRecords=[];wrappedVotes={};
     plans.forEach((plan,i)=>{const seasonName=tabSeason(parts[i]);
-    for(const person of plan.people)for(const [show,slot] of picks(plan,person))wrappedRecords.push({season:seasonName,person,key:WrappedStats.key(show.romaji||show.english),title:wrappedTitle(show),day:WrappedStats.days?.find(d=>norm(d).slice(0,2)===norm(slot.tag).slice(0,2))||slot.tag,time:parseTime(slot.time)?.join(':')||'',slot:slot.slot});});
+    for(const show of plan.shows)if(!show.hidden)for(const person of plan.people){
+      const v=show.votes[person]||'',mine=wrappedVotes[person]||={maybe:0,alone:0,belly:0};
+      if(/^vielleicht$/i.test(v))mine.maybe++;else if(/^allein$/i.test(v))mine.alone++;else if(/^wenn belly/i.test(v))mine.belly++;
+    }
+    for(const person of plan.people)for(const [show,slot] of picks(plan,person))wrappedRecords.push({season:seasonName,person,key:WrappedStats.key(show.romaji||show.english),title:wrappedTitle(show),names:[show.romaji,show.english].filter(Boolean),day:WrappedStats.days?.find(d=>norm(d).slice(0,2)===norm(slot.tag).slice(0,2))||slot.tag,time:parseTime(slot.time)?.join(':')||'',slot:slot.slot});});
     $('person').replaceChildren(new Option('Die ganze Gruppe',''),...wrappedPlan.people.map(p=>new Option(p,p)));
     if(wrappedPlan.people.includes(previous))$('person').value=previous;
     $('profilePerson').replaceChildren(...wrappedPlan.people.map(p=>new Option(p,p)));
@@ -424,7 +595,14 @@ function wrappedOpenProfiles() {
 }
 $('profilePerson').onchange=wrappedFillProfiles;
 $('profileButton').onclick=wrappedOpenProfiles;
-$('stories').onclick=e=>{if(e.target.closest('[data-open-profiles]'))wrappedOpenProfiles();};
+$('stories').onclick=e=>{
+  if(e.target.closest('[data-open-profiles]'))return wrappedOpenProfiles();
+  if(!e.target.closest('a,button')&&!String(getSelection()||''))wrappedNext();
+};
+// "Vollbild" for watching it together; phones without it (iPhone) don't get the button
+$('fullscreen').hidden=!document.fullscreenEnabled;
+$('fullscreen').onclick=()=>(document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen()).catch(()=>{});
+document.addEventListener('fullscreenchange',()=>{$('stage').style.setProperty('--zoom',Math.min(1.7,Math.max(1,innerWidth/1420)).toFixed(2));$('fullscreen').textContent=document.fullscreenElement?'Vollbild beenden':'Vollbild';});
 $('saveProfiles').onclick=()=>{
   const names=$('profileNames').value.split(',').map(n=>n.trim()).filter(Boolean);
   if(names.some(n=>!/^[-\w]{1,50}$/.test(n))){$('profileMessage').textContent='Bitte gültige AniList-Namen eingeben.';return;}
@@ -438,10 +616,10 @@ $('season').onchange=()=>wrappedLoad();
 $('person').onchange=()=>wrappedRender();
 $('refresh').onclick=async()=>{if($('refresh').disabled)return;await wrappedInitialize(true);};
 $('previous').onclick=()=>wrappedShow(wrappedIndex-1);
-$('next').onclick=()=>wrappedShow(wrappedIndex+1);
+$('next').onclick=wrappedNext;
 document.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,select,textarea,dialog')||$('profiles').open)return;
-  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();wrappedShow(wrappedIndex+(e.key==='ArrowLeft'?-1:1));}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.key==='ArrowLeft'?wrappedShow(wrappedIndex-1):wrappedNext();}
 });
 // Local image generation contains no account tokens, usernames beyond those on the shown card,
 // or remote images. Nothing is sent or posted anywhere.
@@ -467,27 +645,41 @@ $('download').onclick=()=>{
   draw(data.kicker,80,140,920,22,false,2);
   let y=draw(data.title,80,240,920,62,true,4)+40;
   const number=card.querySelector('.big');
-  if(number){y+=135;draw(number.textContent,75,y,940,170,true,1);y+=75;}
+  if(number){y+=135;draw(number.dataset.count||number.textContent,75,y,940,170,true,1);y+=75;}
   for(const p of card.querySelectorAll('p:not(.kicker):not(.caption)'))y=draw(p.textContent,80,y,920,32,false,4)+28;
   const metrics=[...card.querySelectorAll('.metric')];
   if(metrics.length){
     const top=Math.max(800,y+30);
     metrics.forEach((metric,i)=>{
       const x=80+i*315;ctx.globalAlpha=.25;ctx.fillRect(x,top-25,275,2);ctx.globalAlpha=1;
-      draw(metric.querySelector('b').textContent,x,top+50,275,50,true,1);
+      draw(metric.querySelector('b').dataset.count||metric.querySelector('b').textContent,x,top+50,275,50,true,1);
       draw(metric.querySelector('span').textContent,x,top+95,275,23,false,3);
     });
   }
   const bars=[...card.querySelectorAll('.bar-item')];
   if(bars.length){
-    const values=bars.map(b=>Number(b.querySelector('b').textContent));const max=Math.max(1,...values);
-    bars.forEach((bar,i)=>{const x=80+i*133,h=values[i]/max*230;ctx.globalAlpha=.7;ctx.fillRect(x,940-h,100,h||3);ctx.globalAlpha=1;draw(values[i],x,910-h,100,25,true,1);draw(bar.childNodes[bar.childNodes.length-1].textContent,x,985,110,25,false,1);});
+    const values=bars.map(b=>Number(b.querySelector('b').textContent.replace(',','.')));const max=Math.max(1,...values);
+    bars.forEach((bar,i)=>{const x=80+i*133,h=values[i]/max*230;ctx.globalAlpha=.7;ctx.fillRect(x,940-h,100,h||3);ctx.globalAlpha=1;draw(bars[i].querySelector('b').textContent,x,910-h,100,25,true,1);draw(bar.childNodes[bar.childNodes.length-1].textContent,x,985,110,25,false,1);});
   }
-  for(const row of card.querySelectorAll('.rank li')){
-    y=Math.max(y,430);if(y>1020)break;
+  const duo=[...card.querySelectorAll('.duo .wrap-person')].map(p=>p.textContent);
+  if(duo.length)y=draw(duo.join(' + '),80,y+40,920,54,true,2)+20;
+  const grid=[...card.querySelectorAll('.matrix tr')].slice(1);
+  if(grid.length){
+    const size=Math.min(74,(1110-y)/(grid.length+1));
+    grid.forEach((row,i)=>{
+      const cells=[...row.querySelectorAll('td')];
+      draw(row.querySelector('th').textContent,80,y+(i+1)*size+size*.6,190,24,true,1);
+      draw(row.querySelector('th').textContent.slice(0,4),280+i*size,y+size*.6,size,20,true,1);
+      cells.forEach((cell,j)=>{ctx.globalAlpha=Number(cell.style.getPropertyValue('--v'))||.05;ctx.fillRect(280+j*size,y+(i+1)*size,size-5,size-5);ctx.globalAlpha=1;});
+    });
+  }
+  const rows=[...card.querySelectorAll('.rank li')],room=Math.min(115,Math.max(62,(1110-Math.max(y,430))/(rows.length||1)));
+  for(const row of rows){
+    y=Math.max(y,430);if(y>1110)break;
     ctx.globalAlpha=.25;ctx.fillRect(80,y-25,920,2);ctx.globalAlpha=1;
-    draw(row.querySelector('span').textContent,80,y+22,700,29,false,2);
-    draw(row.querySelector('b').textContent,820,y+22,180,28,true,1);y+=115;
+    const label=row.querySelector('span'),lead=label.firstElementChild?.matches('strong,small')?label.firstElementChild.textContent:'';
+    draw(lead?lead+': '+label.textContent.slice(lead.length).trim():label.textContent,80,y+18,680,room<90?25:29,false,room<90?1:2);
+    draw(row.querySelector('b').textContent,780,y+18,220,28,true,1);y+=room;
   }
   draw(data.note||'',80,1160,920,20,false,4);
   draw('Simulcast-Plan · '+$('season').selectedOptions[0].textContent,80,1290,920,22,false,1);
@@ -504,7 +696,7 @@ async function wrappedInitialize(fresh = false){
     const group=(label,list)=>{const g=document.createElement('optgroup');g.label=label;g.append(...list.map(t=>new Option(tabSeason(t),t.gid)));return g;};
     $('season').replaceChildren(group('Season',wrappedTabs),group('Ganzes Jahr',wrappedYears));
     const season = new URLSearchParams(location.search).get('season');
-    const linked = wrappedTabs.find(tab=>tabSeason(tab)===season);
+    const linked = [...wrappedTabs,...wrappedYears].find(tab=>tabSeason(tab)===season);
     $('season').value=wrappedTab(selectedTab)?selectedTab:(linked || tabFor(wrappedTabs,new Date())).gid;
     if(!selectedTab)pickSeason($('season'));
     await wrappedLoad(fresh);
