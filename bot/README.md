@@ -274,7 +274,7 @@ Earlier versions and what each one changed: [CHANGELOG.md](CHANGELOG.md).
 ## Signal from the site (optional)
 
 Without it, the bot reads the site's plan every ten minutes. With it, the site tells the bot when something
-changed (a move, a skip, a delay, an absence, a nickname, a new week plan for `/tagesbefehle`), the status
+changed (a move, a skip, a delay, an absence, a nickname, the new Daily Post, a new week plan for `/tagesbefehle`), the status
 line and the weekday commands follow within seconds, and the regular check only runs once an hour as a fallback.
 
 1. Discord: create a text channel, e.g. `#bot-signal`. Only the bot needs to see it (hide it from everyone

@@ -7,7 +7,7 @@ name: Bot signal
 on:
   push:
     branches: [main]
-    # (daily-post.json not: it changes with every plan edit, and the bot reads it itself every 10 minutes)
+    # (daily-post.json not: discord-daily.yml writes it and sends the signal itself)
     paths: [moves.json, nicknames.json, streams-de.json]
 
 permissions: {}

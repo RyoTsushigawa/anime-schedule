@@ -270,14 +270,14 @@ export default {
 			const today = todayKey();
 			const hints = repairHints({
 				schedule: scheduleSyncHealth(),
+				plan: await checkToday({ force: true }).catch(() => null), // read fresh like /abgleich, and before the lines below
 				daily: dailySyncHealth(),
 				post: dailyPost(),
 				today,
 				clock: new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Berlin' }).format(
 					new Date()
 				),
-				weekTrouble: syncTrouble(),
-				plan: await checkToday().catch(() => null)
+				weekTrouble: syncTrouble()
 			});
 			await replyLong(
 				interaction,

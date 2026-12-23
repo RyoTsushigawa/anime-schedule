@@ -80,7 +80,6 @@ jobs:
         run: |
           git add daily-post.json week-post.json 2>/dev/null || git add daily-post.json 2>/dev/null || exit 0
           git diff --cached --quiet && exit 0
-          week=$(git diff --cached --name-only -- week-post.json)
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
           git commit -qm "Today's Discord post"
@@ -90,10 +89,10 @@ jobs:
             [ $attempt = 3 ] && exit 1
             sleep $((attempt * 10))
           done
-          # the bot's weekday commands read week-post.json when told, instead of every 10 minutes
-          if [ -n "$week" ] && [ -n "$HOOK" ]; then
+          # the bot reads both files when told, else only hourly: its status and /heute need the new daily-post.json
+          if [ -n "$HOOK" ]; then
             curl -sS --fail --max-time 20 -o /dev/null -H 'Content-Type: application/json' \
-              -d "{\"content\":\"week ${GITHUB_SHA::7}\",\"allowed_mentions\":{\"parse\":[]}}" "$HOOK" \
+              -d "{\"content\":\"post ${GITHUB_SHA::7}\",\"allowed_mentions\":{\"parse\":[]}}" "$HOOK" \
               || echo "::warning::The bot signal could not be sent; the bot still checks hourly."
           fi
       # A run that broke (site not reachable, Discord refused) says so in the logs channel and pings the owner.
