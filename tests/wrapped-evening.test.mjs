@@ -66,6 +66,27 @@ test('the Urkunde is offered on one’s own title card only', async () => {
   assert.match(award.season, /Herbst 2026/);
   p.close();
 });
+test('with sound: a drum roll first, another click skips it, leaving the card stops it', async () => {
+  const p = await open('111');
+  const played = (p.window.played = []);
+  p.run("wrappedSounds={soundsOn:()=>true,playSound:n=>{window.played.push(n);return()=>window.played.push('stop')}}");
+  at(p, 'Hier kamen viele zusammen');
+  const opened = () => shown(p).querySelectorAll('.secret.open').length;
+  p.$('next').click();
+  assert.equal(opened(), 0);
+  p.$('next').click();
+  assert.equal(opened(), 1);
+  assert.deepEqual([...played], ['roll', 'stop', 'hit']);
+  p.$('next').click();
+  p.$('previous').click();
+  await new Promise(r => setTimeout(r, 900));
+  assert.deepEqual([...played].slice(3), ['roll', 'stop']);
+  at(p, 'Hier kamen viele zusammen');
+  p.$('next').click();
+  await new Promise(r => setTimeout(r, 900));
+  assert.equal(opened(), 2);
+  p.close();
+});
 test('titles: one each, none twice, nobody without a show', async () => {
   const p = await open('111');
   const given = JSON.parse(
