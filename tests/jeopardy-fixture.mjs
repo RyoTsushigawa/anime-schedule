@@ -64,7 +64,7 @@ export function pptx(slides) {
       }
       const click = s.link != null ? link(s.link) : '';
       const ph = s.title ? '<p:ph type="title"/>' : '';
-      const paras = String(s.text).split('\n').map(line => `<a:p><a:r><a:t>${esc(line)}</a:t></a:r></a:p>`).join('');
+      const paras = String(s.text).split('\n').map(line => `<a:p><a:r>${s.color ? `<a:rPr><a:solidFill><a:srgbClr val="${s.color}"/></a:solidFill></a:rPr>` : ''}<a:t>${esc(line)}</a:t></a:r></a:p>`).join('');
       return `<p:sp><p:nvSpPr><p:cNvPr id="${sid}" name="Text ${sid}">${click}</p:cNvPr><p:cNvSpPr/><p:nvPr>${ph}</p:nvPr></p:nvSpPr><p:spPr>${xfrm}</p:spPr><p:txBody><a:bodyPr/>${paras}</p:txBody></p:sp>`;
     });
     if (slide.table) {
