@@ -24,10 +24,13 @@ import {
   clampWager,
   remaining,
   standings,
+  victory,
   emptyClue,
   groupCategories,
   authorBonus
 } from './jeopardy-core.mjs';
+import { saveCertificate } from './certificate.mjs';
+import { playSound, soundButton } from './game-sounds.mjs';
 import { connectBuzzer, startBuzzer, stopBuzzer } from './jeopardy-buzzer.mjs';
 import { openAsk, askedBy, loadAsked, askedDone } from './jeopardy-questions.mjs';
 
@@ -1089,6 +1092,7 @@ function hostBuzzer(on) {
       box: $('setupBuzzWho'),
       state(next) {
         const first = !room;
+        if (open && !winner() && next.phase === 'taken') playSound('buzz');
         room = next;
         denied = '';
         // after a reload or a lost line no clue is open here: a round left open would run on
@@ -1306,6 +1310,7 @@ $('playFull').onclick = () => {
       .requestFullscreen?.()
       .catch(() => {});
 };
+soundButton($('playSound'));
 $('playEnd').onclick = showEnd;
 $('playFinal').onclick = openFinal;
 
@@ -1632,8 +1637,17 @@ function showEnd() {
   const list = standings(play);
   $('endList').replaceChildren(...list.map(p => h('li', {}, p.name, h('span', {}, p.score.toLocaleString('de-DE')))));
   $('endMsg').textContent = '';
+  $('endCertificate').hidden = !victory(game, play);
   $('endDlg').showModal();
+  playSound('applause');
 }
+$('endCertificate').onclick = async () => {
+  try {
+    await saveCertificate(victory(game, play));
+  } catch {
+    $('endMsg').textContent = 'Die Urkunde konnte nicht erstellt werden. Bitte nochmal versuchen.';
+  }
+};
 $('endCopy').onclick = async () => {
   const medals = ['🥇', '🥈', '🥉'];
   const text =

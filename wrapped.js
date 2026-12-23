@@ -351,13 +351,29 @@ function wrappedControls() {
 function wrappedNext() {
   const card=$('stories').children[wrappedIndex],closed=wrappedClosed(card);
   if(!closed.length)return wrappedShow(wrappedIndex+1);
+  // with sound a drum roll comes first; another click during it opens the answer at once
+  if(wrappedRoll)wrappedHush();
+  else if(wrappedSounds?.soundsOn()){
+    const stop=wrappedSounds.playSound('roll'),timer=setTimeout(()=>{wrappedRoll=null;wrappedReveal();},850);
+    wrappedRoll=()=>{clearTimeout(timer);stop();};
+    return;
+  }
+  wrappedReveal();
+}
+let wrappedSounds=null,wrappedRoll=null;
+import('./game-sounds.mjs').then(m=>{wrappedSounds=m;m.soundButton($('sound'));}).catch(()=>{});
+function wrappedHush() {wrappedRoll?.();wrappedRoll=null;}
+function wrappedReveal() {
+  const card=$('stories').children[wrappedIndex],closed=wrappedClosed(card);
+  if(!closed.length)return;
+  wrappedSounds?.playSound('hit');
   const step=Math.min(...closed.map(el=>+el.dataset.step));
   for(const el of closed)if(+el.dataset.step===step){el.classList.add('open');el.scrollIntoView?.({block:'nearest'});}
   if(closed.every(el=>+el.dataset.step===step)&&wrappedCards[wrappedIndex].party)wrappedConfetti(card);
   wrappedControls();
 }
 function wrappedShow(index,quiet=false) {
-  const before=wrappedIndex;
+  const before=wrappedIndex;if(!quiet)wrappedHush();
   wrappedIndex=Math.max(0,Math.min(wrappedCards.length-1,index));
   for(const [i,card] of [...$('stories').children].entries()) {
     card.hidden=i!==wrappedIndex;
@@ -366,7 +382,7 @@ function wrappedShow(index,quiet=false) {
   for(const [i,dot] of [...$('dots').children].entries()) dot.setAttribute('aria-current',String(i===wrappedIndex));
   wrappedControls();
   const card=$('stories').children[wrappedIndex];
-  if(card&&!quiet){card.scrollTop=0;wrappedCount(card);if(wrappedIndex>before&&wrappedCards[wrappedIndex].finale)wrappedConfetti(card);}
+  if(card&&!quiet){card.scrollTop=0;wrappedCount(card);if(wrappedIndex>before&&wrappedCards[wrappedIndex].finale){wrappedConfetti(card);wrappedSounds?.playSound('applause');}}
   history.replaceState(history.state,'',location.pathname+location.search+'#karte-'+(wrappedIndex+1));
 }
 function wrappedDraw(cards) {
@@ -811,8 +827,7 @@ $('download').onclick=()=>{
 };
 async function wrappedCertificate(award){
   try{
-    const blob=await (await import('./wrapped-certificate.mjs')).certificate(award);
-    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='urkunde-'+award.person.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    await (await import('./certificate.mjs')).saveCertificate(award);
   }catch{$('status').textContent='Die Urkunde konnte nicht erstellt werden. Bitte nochmal versuchen.';}
 }
 async function wrappedInitialize(fresh = false){

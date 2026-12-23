@@ -35,6 +35,7 @@ import planHistory from './plan-history.js';
 import move from './move.js';
 import spruch from './spruch.js';
 import cases from './cases.js';
+import quiz from './quiz.js';
 import { ApplicationCommandType, ApplicationCommandOptionType as Opt, MessageFlags } from 'discord.js';
 import { replyLong } from '../reply.js';
 
@@ -65,6 +66,7 @@ const HELP_GROUPS = [
 		'Server',
 		['info', 'server', 'post', 'schedule', 'rolebuttons', 'tickets', 'ticket', 'wheel', 'spruch', 'tools', 'Als Befehl übernehmen']
 	],
+	['Spaß', ['quiz']],
 	['Moderation', ['fallakte', 'befristet']],
 	['Einstellungen', ['settings', 'status', 'hilfe']]
 ];
@@ -137,6 +139,8 @@ export default [
 	...planCheck,
 	...planHistory,
 	...move,
+	...spruch,
 	...cases,
+	...quiz,
 	help
 ];

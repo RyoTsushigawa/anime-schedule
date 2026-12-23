@@ -109,6 +109,7 @@ The static calendar's ?preview=1 view opens all doors for editorial review witho
 `/buzzer` is a WebSocket into its own Durable Object (`buzzer.js`, class `BuzzerRoom`, one room, apart from the ledger).
 The first message carries the sign-in, checked by the ledger's `/identity/check`. The host frees the buzzer; after the
 first press the room waits 400 ms for slower connections and then ranks by the reaction each device measured itself.
+`{t:'watch'}` instead of a sign-in is for lamps in Home Assistant: it only gets `{t:'state',phase,round}`, no names.
 Sockets hibernate and the pages' pings are answered without waking the object. Tests: `node --test tests/buzzer.test.mjs`.
 
 ## Jeopardy "Fragen von euch"
