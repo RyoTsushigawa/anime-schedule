@@ -1,6 +1,6 @@
 // Jeopardy page: the library of boards (IndexedDB, this browser), the editor and the host's game screen.
 // Built for a game night in Discord: the host shares this tab, reads the clue, reveals the answer and
-// gives points. Nothing is sent anywhere; a board travels as an exported .json file.
+// gives points. No board is sent anywhere (it travels as an exported .json file); only the buzzer uses the helper.
 import {
   newGame,
   normalizeGame,
@@ -25,6 +25,7 @@ import {
   standings,
   emptyClue
 } from './jeopardy-core.mjs';
+import { connectBuzzer, startBuzzer, stopBuzzer } from './jeopardy-buzzer.mjs';
 
 const h = (tag, props = {}, ...children) => {
   const el = document.createElement(tag);
@@ -217,13 +218,20 @@ const fileName = title =>
   }.jeopardy.json`;
 
 // ---------------------------------------------------------------- routing: #edit=<id>, #play=<id>, otherwise the library
-const views = ['viewLibrary', 'viewEdit', 'viewPlay'];
+const views = ['viewLibrary', 'viewEdit', 'viewPlay', 'viewBuzz'];
 const show = id =>
   views.forEach(v => {
     $(v).hidden = v !== id;
   });
 async function route() {
   closeClue(true);
+  stopBuzzer();
+  dropHost();
+  if (location.hash === '#buzz') {
+    show('viewBuzz');
+    document.title = 'Buzzer · Jeopardy';
+    return startBuzzer();
+  }
   const [, mode, id] = location.hash.match(/^#(edit|play)=(.+)$/) || [];
   const game = id ? await getGame(decodeURIComponent(id)).catch(() => null) : null;
   if (mode === 'edit' && game) return openEditor(game);
@@ -927,6 +935,9 @@ function drawSetup(saved) {
   (names.length ? names : ['', '']).forEach(addPlayerRow);
   $('setupNegative').checked = saved ? saved.negative !== false : local.get('jeopardyNegative', true);
   $('setupResume').hidden = !saved?.players?.length;
+  $('setupBuzz').checked = !!(saved ? saved.buzzer : local.get('jeopardyBuzzer', false));
+  seen.clear();
+  hostBuzzer($('setupBuzz').checked);
   $('setupPlayers').querySelector('input')?.focus();
 }
 function addPlayerRow(name = '') {
@@ -972,6 +983,7 @@ $('setupBack').onclick = () => go();
 $('setupContinue').onclick = () => {
   play = local.get(playKey(game.id), null);
   play.inProgress = true;
+  play.buzzer = $('setupBuzz').checked;
   savePlay();
   startStage();
 };
@@ -981,6 +993,8 @@ $('setupStart').onclick = () => {
   local.set('jeopardyNegative', $('setupNegative').checked);
   play = newPlay(game, names);
   play.negative = $('setupNegative').checked;
+  play.buzzer = $('setupBuzz').checked;
+  local.set('jeopardyBuzzer', play.buzzer);
   play.inProgress = true;
   savePlay();
   startStage();
@@ -992,12 +1006,15 @@ function startStage() {
   $('playTitle').textContent = game.title;
   drawPlayBoard();
   drawScores();
+  hostBuzzer(!!play.buzzer);
   keepAwake();
 }
 // Q35: the screen stays on while a board is played (it goes off by itself when the tab is hidden)
 let wake = null;
 async function keepAwake() {
-  const on = !$('viewPlay').hidden && !$('playStage').hidden && document.visibilityState === 'visible';
+  const on =
+    (!$('viewBuzz').hidden || (!$('viewPlay').hidden && !$('playStage').hidden)) &&
+    document.visibilityState === 'visible';
   if (on && !wake && navigator.wakeLock) {
     wake = await navigator.wakeLock.request('screen').catch(() => null);
     if (wake)
@@ -1006,6 +1023,147 @@ async function keepAwake() {
       };
   } else if (!on && wake) wake.release().catch(() => {});
 }
+// ---------------------------------------------------------------- buzzer, the host's side (jeopardy-buzzer.mjs has the players')
+let host = null, // the connection while the buzzer is on
+  room = null, // the helper's last state
+  denied = '',
+  tried = []; // who already answered the open clue wrongly
+const seen = new Set(); // joined names already put into the setup once
+const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const winner = () => (room?.phase === 'taken' && room.order[0]?.person) || '';
+const usesBuzzer = () => host && open?.kind === 'clue' && !open.dd && open.phase !== 'wager';
+function dropHost() {
+  host?.close();
+  host = room = null;
+  denied = '';
+}
+function hostBuzzer(on) {
+  if (!on) dropHost();
+  else
+    host ||= connectBuzzer('host', {
+      box: $('setupBuzzWho'),
+      state(next) {
+        const first = !room;
+        room = next;
+        denied = '';
+        // after a reload or a lost line no clue is open here: a round left open would run on
+        if (first && !open && room.phase !== 'closed') lockBuzzer();
+        drawBuzz();
+      },
+      lost(why) {
+        room = null;
+        denied = why;
+        drawBuzz();
+      }
+    });
+  drawBuzz();
+}
+// shown at once; the helper's answer follows a moment later
+const setBuzzer = (phase, message) => {
+  if (room) room = { ...room, phase, order: [] };
+  host?.send(message);
+  drawBuzz();
+};
+const freeBuzzer = () => setBuzzer('open', { t: 'open', out: tried });
+const lockBuzzer = () => setBuzzer('closed', { t: 'close' });
+function drawBuzz() {
+  const people = room?.people || [];
+  const text = !room
+    ? denied || 'Buzzer verbindet …'
+    : people.length
+      ? `Buzzer: ${people.join(', ')}`
+      : 'Buzzer: noch niemand da';
+  $('setupBuzzInfo').hidden = !host;
+  $('setupBuzzText').textContent = text;
+  if (host && !$('playSetup').hidden)
+    for (const name of people) {
+      if (seen.has(name)) continue;
+      seen.add(name);
+      const rows = [...$('setupPlayers').querySelectorAll('input')];
+      if (rows.some(i => sameName(i.value, name))) continue;
+      const free = rows.find(i => !i.value.trim()) || (rows.length < 12 && addPlayerRow());
+      if (free) free.value = name;
+    }
+  if (!play || $('playStage').hidden) return;
+  $('playBuzz').hidden = !host;
+  const listed = n => play.players.some(p => sameName(p.name, n));
+  // someone came late; not offered when nobody matches, because then the rows are teams
+  const late = people.some(listed) && play.players.length < 12 ? people.filter(n => !listed(n)) : [];
+  $('playBuzz').replaceChildren(
+    h('span', { class: 'jeo-muted' }, text),
+    ...late.map(name =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'pill',
+          onclick: () => {
+            play.players.push({ name, score: 0 });
+            savePlay();
+            drawScores();
+            drawBuzz();
+          }
+        },
+        `${name} mitspielen lassen`
+      )
+    )
+  );
+  if (!open) return;
+  const on = usesBuzzer(),
+    phase = room?.phase,
+    first = winner(),
+    asking = open.phase === 'q';
+  $('clueBuzz').hidden = !on || (!asking && !first);
+  $('clueBuzzOpen').hidden = !asking;
+  $('clueReveal').classList.toggle('primary', !on);
+  if (on) {
+    const left = people.filter(n => !tried.includes(n));
+    $('clueBuzzText').replaceChildren(
+      ...(first
+        ? [
+            h('b', {}, first),
+            h(
+              'small',
+              {},
+              room.order
+                .slice(1)
+                .map(o => `${o.person} +${((o.ms - room.order[0].ms) / 1000).toFixed(2).replace('.', ',')} s`)
+                .join(' · ') || 'war zuerst dran'
+            )
+          ]
+        : [
+            h(
+              'small',
+              {},
+              !room
+                ? text
+                : phase === 'open'
+                  ? 'Buzzer ist frei …'
+                  : people.length && !left.length
+                    ? 'Alle hatten einen Versuch.'
+                    : 'Erst vorlesen, dann freigeben.'
+            )
+          ])
+    );
+    $('clueBuzzOpen').textContent =
+      phase === 'open' ? 'Buzzer sperren (B)' : first ? 'Nochmal freigeben (B)' : 'Buzzer freigeben (B)';
+    $('clueBuzzOpen').classList.toggle('primary', !first);
+    $('clueBuzzOpen').disabled = !room;
+    drawAward();
+  }
+}
+$('setupBuzz').onchange = () => hostBuzzer($('setupBuzz').checked);
+$('setupBuzzCopy').onclick = async () => {
+  const link = location.origin + location.pathname + '#buzz';
+  try {
+    await navigator.clipboard.writeText(link);
+    flashCopied($('setupBuzzCopy'));
+  } catch {
+    $('setupBuzzText').textContent = link;
+  }
+};
+$('clueBuzzOpen').onclick = () => (room?.phase === 'open' ? lockBuzzer() : freeBuzzer());
+
 document.addEventListener('visibilitychange', keepAwake);
 addEventListener('hashchange', () => setTimeout(keepAwake));
 function drawPlayBoard() {
@@ -1099,7 +1257,7 @@ $('playQuit').onclick = () => {
 $('playFull').onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else
-    $('playStage')
+    $('viewPlay') // not only the board: the clue lies over it
       .requestFullscreen?.()
       .catch(() => {});
 };
@@ -1132,6 +1290,8 @@ function openClue(c, r) {
       open.wager = Math.abs(e.delta);
     }
   }
+  tried = [];
+  lockBuzzer();
   $('clue').hidden = false;
   drawClue();
   drawPlayBoard();
@@ -1153,6 +1313,7 @@ function closeClue(silent) {
   if ($('clue').hidden) return;
   $('clue').hidden = true;
   open = null;
+  lockBuzzer();
   if (!silent) {
     drawPlayBoard();
     drawScores();
@@ -1163,6 +1324,7 @@ $('clueClose').onclick = () => closeClue();
 $('clueReveal').onclick = () => {
   if (open?.phase === 'q') {
     open.phase = 'a';
+    if (room?.phase === 'open') lockBuzzer();
     drawClue();
   }
 };
@@ -1179,6 +1341,7 @@ function drawClue() {
   $('clueWager').hidden = !wager;
   $('clueBody').hidden = wager;
   $('clueReveal').hidden = o.phase !== 'q';
+  drawBuzz();
   if (wager) return drawWager();
   $('clueQ').textContent = k.q;
   $('clueQ').classList.toggle('long', k.q.length > 160);
@@ -1303,12 +1466,19 @@ function drawAward() {
         mark(play, o.key, i, sign, amount, negative);
         if (o.kind === 'final') play.final.done = play.players.every((_, j) => resultFor(play, 'final', j) !== 0);
         savePlay();
+        // the one who buzzed was wrong: the others get their chance right away
+        const first = usesBuzzer() && o.phase === 'q' && winner();
+        if (first && sign < 0 && resultFor(play, o.key, i) < 0) {
+          tried.push(first);
+          if (room.people.some(n => !tried.includes(n))) freeBuzzer();
+          else lockBuzzer();
+        }
         drawAward();
         drawScores();
       };
       return h(
         'span',
-        { class: 'jeo-award-p' },
+        { class: `jeo-award-p${usesBuzzer() && sameName(p.name, winner()) ? ' first' : ''}` },
         p.name,
         h('small', {}, ` ${p.score}`),
         h(
@@ -1348,8 +1518,20 @@ addEventListener('keydown', e => {
     }
     if ((e.key === ' ' || e.key === 'Enter') && open.phase === 'q' && !e.target.closest?.('button:not(#clueReveal)')) {
       e.preventDefault();
-      open.phase = 'a';
-      drawClue();
+      $('clueReveal').click();
+      return;
+    }
+    if (
+      e.key.toLowerCase() === 'b' &&
+      !e.repeat &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      usesBuzzer() &&
+      open.phase === 'q'
+    ) {
+      e.preventDefault();
+      $('clueBuzzOpen').click();
       return;
     }
     const d = e.code?.match(/^(?:Digit|Numpad)([1-9])$/)?.[1];

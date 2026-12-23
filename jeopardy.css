@@ -45,8 +45,8 @@
 .jeo-play-board .jeo-tile.used:hover > span { display: none; }
 
 .jeo-stage { display: flex; flex-direction: column; gap: var(--sp-3); }
-.jeo-stage:fullscreen { background: var(--bg); padding: 18px; overflow: auto; }
-.jeo-stage:fullscreen .jeo-play-board .jeo-tile { min-height: clamp(48px, calc((100vh - 250px) / var(--rows, 5)), 160px); }
+#viewPlay:fullscreen { background: var(--bg); padding: 18px; overflow: auto; }
+#viewPlay:fullscreen .jeo-play-board .jeo-tile { min-height: clamp(48px, calc((100vh - 250px) / var(--rows, 5)), 160px); }
 .jeo-play-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .jeo-play-head b { font-size: var(--fs-xl); }
 .jeo-scores { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
@@ -91,6 +91,27 @@
 .jeo-wager select, .jeo-wager input { font: inherit; min-height: 34px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--card); color: var(--text); }
 .jeo-wager input { width: 120px; }
 .jeo-wager small { color: var(--muted); }
+
+/* Buzzer: the host's line and the players' own button (#buzz) */
+.jeo-buzz-info { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.jeo-buzz-info[hidden], .jeo-buzz[hidden] { display: none; }
+.jeo-buzz-info .identity-box { margin: 0; flex-basis: 100%; }
+#playBuzz { justify-content: center; }
+.jeo-buzz { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 18px; }
+#clueBuzzText { display: grid; text-align: center; }
+#clueBuzzText b { font-size: clamp(26px, 4vw, 52px); line-height: 1.15; color: var(--green); overflow-wrap: anywhere; }
+#clueBuzzText small { color: var(--muted); font-size: var(--fs-md); }
+.jeo-award-p.first { border-color: var(--green); background: color-mix(in srgb, var(--green) 22%, var(--card)); }
+.jeo-buzz-view { align-items: center; text-align: center; }
+.jeo-buzz-view .identity-box, .jeo-buzz-view .sign-in { margin: 0; justify-content: center; }
+.jeo-buzzer { display: grid; place-items: center; width: min(78vw, 52vh, 380px); aspect-ratio: 1; margin: var(--sp-3) 0; padding: 24px; border: 6px solid var(--line); border-radius: 50%; background: var(--card); color: var(--muted); font: inherit; font-size: clamp(24px, 7vw, 40px); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+/* lights up at once: a fade would cost reaction time */
+.jeo-buzzer, .jeo-buzzer:hover { transition: none; }
+.jeo-buzzer[data-state=free], .jeo-buzzer[data-state=sent] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
+.jeo-buzzer[data-state=sent] { transform: scale(.96); }
+.jeo-buzzer[data-state=won] { border-color: var(--green); background: color-mix(in srgb, var(--green) 38%, var(--card)); color: var(--text); }
+.jeo-buzzer[data-state=early] { border-color: #c0504d; color: #d26a6a; }
+.jeo-buzz-text { margin: 0; min-height: 1.5em; font-size: var(--fs-lg); font-weight: 600; }
 
 /* Editor */
 .jeo-edit-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
