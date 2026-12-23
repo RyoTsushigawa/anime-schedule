@@ -165,7 +165,7 @@ async function wrappedMedia(tab, records, fresh) {
   return found;
 }
 // Complete recipes are assigned by profile so shared watch habits don't repeat the same dish.
-function wrappedFoodTaste(person, people) {
+function wrappedFoodTaste(person, people, season) {
  const recipes=[
   ['Teriyaki-Hähnchen','Sesambrot','gegartes Hähnchen','Karotten und Frühlingszwiebeln','Teriyaki-Sauce'],
   ['Falafel-Tahini','Fladenbrot','Falafel','Gurke und Rotkohl','Zitronen-Tahini'],
@@ -178,7 +178,8 @@ function wrappedFoodTaste(person, people) {
   ['Shawarma-Kichererbse','Sesamfladenbrot','geröstete Kichererbsen','Tomaten und eingelegte Zwiebeln','Minz-Joghurt'],
   ['Chipotle-Rind','Maisbrötchen','gegartes Rindfleisch','Mais und rote Zwiebeln','Chipotle-Creme'],
   ['Curry-Ei','Dinkelbrötchen','gekochte Eier','Kresse und Gurke','Curry-Mayonnaise'],
-  ['Räucherlachs','Pumpernickel','Räucherlachs','Gurke und rote Zwiebeln','Meerrettich-Frischkäse']
+  ['Räucherlachs','Pumpernickel','Räucherlachs','Gurke und rote Zwiebeln','Meerrettich-Frischkäse'],
+  ['Ofengemüse-Feta','Focaccia','Feta','geröstete Zucchini, Auberginen und Paprika','Paprika-Aufstrich']
  ];
  // [title, 100 g of, vegetables, sauce]: the wrap is its own dish, not the sub rolled up
  const wraps=[
@@ -193,17 +194,19 @@ function wrappedFoodTaste(person, people) {
   ['Saté-Tempeh','gebratener Tempeh','Gurke, Karotten und Sojasprossen','Erdnuss-Sauce'],
   ['Frühstück','Rührei','Tomaten, Schnittlauch und Cheddar','Kräuter-Frischkäse'],
   ['Pastrami-Sauerkraut','Pastrami','Sauerkraut und Emmentaler','Russian Dressing'],
-  ['Ziegenkäse-Birne','Ziegenkäse','Birne, Rucola und Pinienkerne','Honig-Senf-Sauce']
+  ['Ziegenkäse-Birne','Ziegenkäse','Birne, Rucola und Pinienkerne','Honig-Senf-Sauce'],
+  ['Crunchy-Taco','gewürztes Hackfleisch','Eisbergsalat, Tomaten, Käse und zerbröselte Tortilla-Chips','Sauerrahm']
  ];
- const groupWrap=['Crunchy-Taco','gewürztes Hackfleisch','Eisbergsalat, Tomaten, Käse und zerbröselte Tortilla-Chips','Sauerrahm'];
- const group=['Ofengemüse-Feta','Focaccia','Feta','geröstete Zucchini, Auberginen und Paprika','Paprika-Aufstrich'];
  const roster=[...new Set([...people, person].filter(Boolean))].sort();
- const [title,bread,protein,vegetables,sauce]=person ? recipes[roster.indexOf(person)%recipes.length] : group;
- const [wrapTitle,wrapProtein,wrapVegetables,wrapSauce]=person ? wraps[roster.indexOf(person)%wraps.length] : groupWrap;
+ // everyone moves on by one dish per season (the year counts as a fifth), so nothing repeats for 13 of them
+ const [,name,year]=String(season).match(/(\S+)\s+(\d{4})/)||[], turn=(Number(year)||0)*5+Math.max(0,['Winter','Frühling','Sommer','Herbst','Jahr'].indexOf(name));
+ const seat=person?roster.indexOf(person):recipes.length-1;
+ const [title,bread,protein,vegetables,sauce]=recipes[(seat+turn)%recipes.length];
+ const [wrapTitle,wrapProtein,wrapVegetables,wrapSauce]=wraps[(seat+turn*5)%wraps.length];
  return {title,bread,protein,vegetables,sauce,wrap:{title:wrapTitle,protein:wrapProtein,vegetables:wrapVegetables,sauce:wrapSauce}};
 }
 function wrappedFoodCards(season,name,person,people) {
- const f=wrappedFoodTaste(person,people);
+ const f=wrappedFoodTaste(person,people,season);
  const fillings=f.protein+', '+f.vegetables;
  return [{
   kicker:season+' · Anime trifft Sandwich',title:f.title+' Sub',color:'#ffc764',
