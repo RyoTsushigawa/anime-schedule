@@ -13,7 +13,7 @@ const makeRow = (title, names, extra = {}) => ({romaji:title, english:title, tag
 const small = makeRow('Small', ['A','B']);
 const large = makeRow('Large', ['C','D','E']);
 const solo = makeRow('Solo', ['F']);
-const hidden = makeRow('Other', [], {hidden:true});
+const hidden = makeRow('Other', [], {hidden:true, hiddenInSheet:true});
 const special = makeRow('Special', ['A','B','C']);
 const rows = [small,large,solo,hidden,special];
 const sheet = {people, shows:rows};
@@ -41,10 +41,10 @@ test('plannerData excludes single-person shows before scheduling, without deleti
  assert.equal(data.sheet.shows[2].time,'20:00');
 });
 
-test('export gives the larger group the visible main row and keeps solo votes in an unscheduled hidden row', () => {
+test('export gives the larger group the main row, marks solo and one-off rows in Slot and hides only rows hidden by hand', () => {
  const build = runInNewContext(mainFirst+section('function guckplanRows(', 'async function downloadXlsx(')+'\nguckplanRows',{
   SHEET_DAYS:['Mo.','Di.','Mi.','Do.','Fr.','Sa.','So.'],
-  planContext:()=>({dayOnly:Array.from({length:7},()=>[])}), planSlotTime:()=>1200, clock:()=> '20:00', resolveName:()=>null, shortPair:()=>false,
+  planContext:()=>({dayOnly:Array.from({length:7},()=>[])}), planSlotTime:()=>1200, clock:()=> '20:00', resolveName:()=>null, shortPair:()=>false, OFF_PLAN:/^(solo|special)$/i,
  });
  const shows = [small,large].map(row=>({row,people:people.filter(p=>row.votes[p]==='Ja')}));
  const built = build({sheet,shows,tab:{name:'Winter 2027',list:true},soloRows:new Set([solo]),specials:[{row:special}]},[[],[],[],[],[[0,1]],[],[]],[]);
@@ -52,15 +52,17 @@ test('export gives the larger group the visible main row and keeps solo votes in
  assert.equal(built.rows[0].hidden,false);
  assert.equal(built.rows[0].votes.A,'Small');
  assert.equal(built.rows[1].s.row,small);
- assert.equal(built.rows[1].hidden,true);
+ assert.equal(built.rows[1].hidden,false);
  const individual = built.rows.find(r=>r.s.row===solo);
- assert.equal(individual.hidden,true);
+ assert.equal(individual.hidden,false);
  assert.equal(individual.tag,'');
  assert.equal(individual.time,'');
- assert.equal(individual.slot,'');
+ assert.equal(individual.slot,'Solo');
  assert.equal(individual.votes.F,'Ja');
  const oneOff = built.rows.find(r=>r.s.row===special);
- assert.equal(oneOff.hidden,true);
+ assert.equal(oneOff.hidden,false);
+ assert.equal(oneOff.slot,'Special');
+ assert.deepEqual(json(built.rows.filter(r=>r.hidden).map(r=>r.s.row.romaji)),['Other']);
  assert.equal(oneOff.time,'');
  assert.equal(oneOff.votes.A,'Ja');
 });

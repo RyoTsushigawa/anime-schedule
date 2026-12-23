@@ -634,6 +634,8 @@ async function sheetRows(gid) {
 async function loadSheet(gid, hidden = null) {
   return sheetFromRows(await sheetRows(gid), hidden);
 }
+// The planner's word in "Slot" for a visible row outside the weekly plan (one viewer, one-off); treated like a hidden row
+const OFF_PLAN = /^(solo|special)$/i;
 function sheetFromRows(rows, hidden = null) {
   const headerIndex = rows.findIndex(r => r.some(c => c.trim() === 'Anime Titel'));
   const header = rows[headerIndex]?.map(c => c.trim()) || [];
@@ -661,8 +663,9 @@ function sheetFromRows(rows, hidden = null) {
       start: (r[col('Startdatum')] || '').trim(),
       sort: (r[col('Sort')] || '').trim(),
       slot: (r[col('Slot')] || '').trim(),
-      hidden: !!hidden?.rows.has(i + 1)
+      hiddenInSheet: !!hidden?.rows.has(i + 1)
     };
+    show.hidden = show.hiddenInSheet || OFF_PLAN.test(show.slot);
     const twin = shows.findIndex(s => norm(s.romaji) === norm(romaji));
     if (twin < 0) shows.push(show);
     else if (shows[twin].hidden && !show.hidden) shows[twin] = show;

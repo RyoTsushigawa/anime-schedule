@@ -1916,7 +1916,7 @@ const [main, ...others] = mainFirst(slot, shows).map(i => shows[i]);
 const votes = ownVotes(main);
 for (const o of others) for (const p of o.people) votes[p] = o.row.english || o.row.romaji;
 rows.push({ s: main, ...when, votes, hidden: false });
-for (const o of others) rows.push({ s: o, ...when, votes: ownVotes(o), hidden: true });
+for (const o of others) rows.push({ s: o, ...when, votes: ownVotes(o), hidden: !!o.row.hiddenInSheet });
 for (const i of slot) placed.add(shows[i].row);
 });
 for (const i of dayOnly[d]) {
@@ -1926,8 +1926,9 @@ placed.add(shows[i].row);
 });
 for (const r of sheet.shows)
 if (!placed.has(r)) {
-  const outsideWeekly = data.soloRows?.has(r) || data.specials?.some(s => s.row === r);
-  rows.push({ s: { row: r, mal: '' }, tag: outsideWeekly ? '' : r.tag, time: outsideWeekly ? '' : r.time, slot: '', votes: { ...r.votes }, hidden: !!outsideWeekly || r.hidden });
+  // rows are only ever hidden by hand: a mark in "Slot" keeps these off the weekly plan instead
+  const mark = data.soloRows?.has(r) ? 'Solo' : data.specials?.some(s => s.row === r) ? 'Special' : OFF_PLAN.test(r.slot) ? r.slot : '';
+  rows.push({ s: { row: r, mal: '' }, tag: mark ? '' : r.tag, time: mark ? '' : r.time, slot: mark, votes: { ...r.votes }, hidden: !!r.hiddenInSheet });
  }
 const title = data.tab.list ? `Guckplan ${data.tab.name}` : data.tab.name;
 return { title, columns, people, rows };
