@@ -753,7 +753,7 @@ async function loadCatchupContent(refresh = false) {
     // in a section like Catch-up's: the episode in its own column, not over the cover
     $('list').innerHTML = ownPace.length
       ? `<section class="day catchup-season-plain" aria-label="Other">${ownPace.map(paced).join('')}</section>`
-      : '<div class="status">Keine älteren Serien offen auf der Watching-Liste.</div>';
+      : '<div class="status happy"><img src="icon-192.png" alt="">Keine älteren Serien offen auf der Watching-Liste.</div>';
   } else {
     const top =
       !mine || !rows.length || !selecting

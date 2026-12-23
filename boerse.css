@@ -129,7 +129,12 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 .boerse-board li .boerse-hint { grid-column: 1 / -1; margin: 0; }
 .boerse-keep { border: 0; background: none; color: var(--muted); font-size: var(--fs-lg); line-height: 1; cursor: pointer; padding: 0 2px; }
 .boerse-keep[aria-pressed="true"] { color: #e07a9a; }
-#stockSellAll { margin-left: auto; font-size: var(--fs-sm); }
+/* two tidy rows: finding (heading, search, order, "Nur meine"), then trading ("Stück", "Max", "Alles verkaufen" at the end) */
+.boerse-list-head { align-items: center; margin-top: 1.2rem; }
+.boerse-page .boerse-list-head h2 { margin: 0; }
+.boerse-list-head .boerse-search { flex: 1 1 13rem; }
+.boerse-list-head .boerse-qty { order: 1; }
+#stockSellAll { order: 2; margin-left: auto; }
 .boerse-why h3 { font-size: var(--fs-md); margin: .4rem 0 .4rem; }
 .boerse-why table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
 .boerse-why td { padding: .3rem .2rem; border-bottom: 1px solid var(--line); }
@@ -137,7 +142,9 @@ button.boerse-title:hover, button.boerse-title:focus-visible { text-decoration: 
 .boerse-why tr.sum td { border-bottom: 0; font-weight: 600; }
 .boerse-bets.compact { margin: .6rem 0; }
 .boerse-bets.compact .boerse-bets-head h2 { display: none; }
+.boerse-bets.compact .boerse-bets-head > .boerse-hint { flex: 1 1 0; min-width: 0; }
 .boerse-name { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 /* Q28/Q29: "Nur meine" and "Max" show when they are on */
 :is(#stockMine, #stockMax)[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card)); color: var(--text); }
 #stockSort { width: auto; flex: 0 1 11rem; min-width: 0; }
+@media (max-width: 560px) { #stockSort { flex: 1 1 11rem; } }

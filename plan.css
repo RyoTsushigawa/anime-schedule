@@ -171,6 +171,7 @@ body.pace .weeknav > .alerts-chip, body.rating-view .weeknav, body.rating-view .
 .links > .plan-score { flex: none; min-width: 36px; height: 36px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: var(--r-sm); color: var(--muted); font-size: var(--fs-md); font-weight: 700; }
 .links > .plan-score.scored { color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .rate-view { margin: 0 0 13px; padding: 4px 15px 10px; white-space: normal; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
+#list > [data-back-to-week] { margin-bottom: 10px; }
 .rate-view > p { margin: 10px 0; font-size: var(--fs-md); }
 .rate-view h3 { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: 14px 0 6px; font-size: var(--fs-md); color: var(--muted); }
 .rate-view ul { margin: 0; padding: 0; list-style: none; }
@@ -1413,6 +1414,9 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
  .day h2 .away-note { order: 10; flex-basis: 100%; white-space: normal; margin-top: -4px; }
  /* lines of their own (absences) or at the end of the date line: no "·" in front */
  .day h2 :is(.away-note, .day-none) > .sep { display: none; }
+ /* "nichts für dich" gets its own line, so ⋯ stays at the right end of the day's name on every day */
+ .day h2:has(> .day-none) > .day-more { margin-left: auto; }
+ .day h2 .day-none { order: 9; flex: 1 0 100%; margin-top: -4px; }
 }
 
 /* finished a show: the score dialog also offers a Troddl review (opens the writer with the show picked) */
@@ -1588,6 +1592,8 @@ body.solo.hide-watched #list .day.all-seen .day-all-seen { display: block; }
   background: color-mix(in srgb, var(--accent) 19%, var(--bg));
 }
 #list > .watch-timeline.is-today > h2 .day-date { color: color-mix(in srgb, var(--muted) 55%, var(--text)); }
+/* a day off keeps no box, but today's tint is the same rounded band as on a day with shows */
+#list > .watch-timeline.is-today.empty > h2 { padding: 8px 10px; border-radius: var(--ui-radius); }
 #list > .watch-timeline > h2::after { background: none; }
 #list .weekline .daystrip .today:not(.picked) { background: transparent; }
 #list .weekline .daystrip .picked { box-shadow: none; }
@@ -2072,6 +2078,7 @@ body.watch-aware-dimming .row.aired:not(.pause):has(.watch:not(.done, .ghost, .q
   font-variant-numeric: tabular-nums;
   text-decoration: none;
   line-height: 1.2;
+  white-space: nowrap;
 }
 .parallel-heading:has(.original-watch-time) > b { color: var(--text); }
 @media (min-width: 900px) {

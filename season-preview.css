@@ -131,7 +131,7 @@
 .preview-toolbar { align-items: center; gap: var(--sp-2); padding: 7px 8px; border-radius: var(--ui-radius); }
 .preview-toolbar .preview-member { display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: 0; border: 0; background: none; flex: 0 1 auto; }
 .preview-toolbar .preview-member > #previewPersonLabel { font-size: var(--fs-md); font-weight: 600; color: var(--text); }
-.preview-toolbar input, .preview-toolbar select { min-height: 36px; padding: 4px 10px; font-size: var(--fs-md); }
+.preview-toolbar input, .preview-toolbar select { min-height: 36px; padding: 4px 14px; border-radius: var(--r-pill); font-size: var(--fs-md); }
 .preview-toolbar select { width: auto; }
 .preview-toolbar .preview-member > #previewPersonLabel select { min-width: 130px; }
 .preview-toolbar .preview-search { flex: 1 1 180px; width: auto; margin-left: auto; max-width: 300px; }
