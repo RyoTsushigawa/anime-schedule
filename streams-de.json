@@ -1,5 +1,17 @@
 {
- "generated": "2026-12-17T15:25:42.793Z",
+ "generated": "2026-12-23T15:53:15.203Z",
+ "pcRefresh": {
+  "sheetShows": 128,
+  "matchedShows": 122,
+  "withGermanStream": 105,
+  "releaseTimings": 33,
+  "upcomingSeason": {
+   "key": "winter-2027",
+   "shows": 93,
+   "checked": 93,
+   "withService": 59
+  }
+ },
  "byAnilist": {
   "152677": [
    {
@@ -33,6 +45,12 @@
     "extra": "aniverse"
    }
   ],
+  "169579": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GMEHME55K"
+   }
+  ],
   "169581": [
    {
     "name": "Crunchyroll",
@@ -49,6 +67,12 @@
    {
     "name": "Crunchyroll",
     "url": "https://www.crunchyroll.com/series/G5PHNM935"
+   }
+  ],
+  "177704": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GDKHZEP8W"
    }
   ],
   "178083": [
@@ -81,6 +105,25 @@
     "url": "https://www.crunchyroll.com/series/GT00384007"
    }
   ],
+  "181951": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/G1XHJV08M"
+   }
+  ],
+  "183960": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00334356"
+   }
+  ],
+  "185697": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/videos/alphabetical"
+   }
+  ],
+  "185699": [],
   "185756": [
    {
     "name": "Crunchyroll",
@@ -93,12 +136,25 @@
     "url": "https://www.crunchyroll.com/series/GT00384006"
    }
   ],
+  "186741": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00385540"
+   }
+  ],
   "186742": [
    {
     "name": "Crunchyroll",
     "url": "https://www.crunchyroll.com/series/GT00383991"
    }
   ],
+  "186822": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/videos/alphabetical"
+   }
+  ],
+  "187303": [],
   "187316": [
    {
     "name": "Animation Digital Network",
@@ -117,10 +173,24 @@
     "url": "https://www.crunchyroll.com/series/GT00385703"
    }
   ],
+  "188546": [],
+  "188892": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/G4PH0WJJG"
+   }
+  ],
+  "189121": [],
   "189123": [
    {
     "name": "Netflix",
     "url": "https://www.netflix.com/title/81663323"
+   }
+  ],
+  "189323": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/G79H23Z8P"
    }
   ],
   "191656": [
@@ -140,6 +210,13 @@
     "url": "https://www.crunchyroll.com/series/G4PH0WX5J"
    }
   ],
+  "194030": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00355232"
+   }
+  ],
+  "195448": [],
   "195516": [
    {
     "name": "Crunchyroll",
@@ -158,10 +235,40 @@
     "url": "https://www.crunchyroll.com/series/GRE50KV36"
    }
   ],
+  "196333": [
+   {
+    "name": "Netflix",
+    "url": "https://www.netflix.com/title/83185830"
+   }
+  ],
+  "197095": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00392391"
+   }
+  ],
+  "197619": [
+   {
+    "name": "Netflix",
+    "url": "https://www.netflix.com/title/82036678"
+   }
+  ],
+  "197620": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00365595"
+   }
+  ],
   "198727": [
    {
     "name": "Crunchyroll",
     "url": "https://www.crunchyroll.com/series/GT00364783"
+   }
+  ],
+  "198728": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00393635"
    }
   ],
   "199007": [
@@ -170,10 +277,17 @@
     "url": "https://www.crunchyroll.com/series/GT00383996"
    }
   ],
+  "199337": [],
   "199426": [
    {
     "name": "Crunchyroll",
     "url": "https://www.crunchyroll.com/series/GXJHM3G08"
+   }
+  ],
+  "199590": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00392348"
    }
   ],
   "199594": [],
@@ -201,6 +315,20 @@
     "url": "https://www.crunchyroll.com/series/GT00385867"
    }
   ],
+  "202503": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00392352"
+   }
+  ],
+  "202564": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00378093"
+   }
+  ],
+  "203116": [],
+  "203141": [],
   "203473": [
    {
     "name": "Crunchyroll",
@@ -219,10 +347,22 @@
     "url": "https://www.crunchyroll.com/series/GT00371866"
    }
   ],
+  "204363": [
+   {
+    "name": "Netflix",
+    "url": "https://www.netflix.com/title/81663325"
+   }
+  ],
   "204389": [
    {
     "name": "Crunchyroll",
     "url": "https://www.crunchyroll.com/series/GT00361955"
+   }
+  ],
+  "204579": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/videos/alphabetical"
    }
   ],
   "204650": [
@@ -243,6 +383,19 @@
     "url": "https://www.netflix.com/title/81969861"
    }
   ],
+  "204747": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/G63K98PZ6"
+   }
+  ],
+  "205130": [],
+  "205430": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/videos/alphabetical"
+   }
+  ],
   "205896": [
    {
     "name": "Crunchyroll",
@@ -259,6 +412,12 @@
    {
     "name": "Crunchyroll",
     "url": "https://www.crunchyroll.com/series/GT00384001"
+   }
+  ],
+  "206798": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/videos/alphabetical"
    }
   ],
   "206814": [
@@ -287,10 +446,28 @@
     "url": "https://www.crunchyroll.com/series/GT00378072"
    }
   ],
+  "207251": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/videos/alphabetical"
+   }
+  ],
+  "207328": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00392393"
+   }
+  ],
   "207329": [
    {
     "name": "Crunchyroll",
     "url": "https://www.crunchyroll.com/series/GT00384016"
+   }
+  ],
+  "207782": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00392350"
    }
   ],
   "207809": [
@@ -300,6 +477,12 @@
    }
   ],
   "208025": [],
+  "208766": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00393632"
+   }
+  ],
   "209032": [
    {
     "name": "YouTube",
@@ -310,6 +493,18 @@
    {
     "name": "Crunchyroll",
     "url": "https://www.crunchyroll.com/series/GT00384010"
+   }
+  ],
+  "209221": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/videos/alphabetical"
+   }
+  ],
+  "209224": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00392344"
    }
   ],
   "209463": [
@@ -336,6 +531,12 @@
     "url": "https://www.crunchyroll.com/series/GT00365619"
    }
   ],
+  "209661": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/videos/alphabetical"
+   }
+  ],
   "209709": [
    {
     "name": "YouTube",
@@ -346,6 +547,20 @@
    {
     "name": "Netflix",
     "url": "https://www.netflix.com/title/81171925"
+   }
+  ],
+  "209980": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GEXH3W49E"
+   }
+  ],
+  "210157": [],
+  "211070": [],
+  "211258": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/videos/alphabetical"
    }
   ],
   "211778": [
@@ -372,12 +587,36 @@
     "url": "https://www.crunchyroll.com/series/GT00384004"
    }
   ],
+  "213052": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00392334"
+   }
+  ],
   "213068": [
    {
     "name": "Crunchyroll",
     "url": "https://www.crunchyroll.com/series/GT00385792"
    }
   ],
+  "213360": [
+   {
+    "name": "Netflix",
+    "url": "https://www.netflix.com/title/82701514"
+   },
+   {
+    "name": "Prime Video DE",
+    "url": "https://www.amazon.de/dp/B0GR5CY1RR",
+    "extra": "aniverse"
+   }
+  ],
+  "213497": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00392351"
+   }
+  ],
+  "213498": [],
   "213657": [
    {
     "name": "Disney+",
@@ -390,10 +629,35 @@
     "url": "https://www.crunchyroll.com/series/GYX0MZ58R"
    }
   ],
+  "213752": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00371857"
+   }
+  ],
   "213805": [
    {
     "name": "Netflix",
     "url": "https://www.netflix.com/title/82031882"
+   }
+  ],
+  "213877": [],
+  "214049": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00392353"
+   }
+  ],
+  "214461": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/videos/alphabetical"
+   }
+  ],
+  "214969": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00393053"
    }
   ],
   "216557": [
@@ -402,52 +666,68 @@
     "url": "https://www.crunchyroll.com/series/GT00383995"
    }
   ],
+  "216624": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00392347"
+   }
+  ],
   "216895": [
    {
     "name": "YouTube",
     "url": "https://www.youtube.com/playlist?list=PLQQZ_5MCShus"
    }
-  ]
+  ],
+  "217008": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/videos/alphabetical"
+   }
+  ],
+  "217011": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00378117"
+   }
+  ],
+  "217070": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00371881"
+   },
+   {
+    "name": "Disney+",
+    "url": "https://www.disneyplus.com/browse/entity-79a3e335-2acc-408e-a942-1b0bac47d952"
+   }
+  ],
+  "217433": [],
+  "219548": [
+   {
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/series/GT00384011"
+   }
+  ],
+  "219866": []
  },
  "release": {
   "152677": {
    "offset": 3600,
    "service": "Crunchyroll"
   },
-  "169581": {
-   "offset": 5400,
-   "service": "Crunchyroll"
-  },
   "172192": {
    "offset": 4800,
    "service": "Crunchyroll"
   },
-  "176314": {
-   "offset": 0,
-   "service": "Crunchyroll"
-  },
   "178083": {
-   "offset": 1620,
+   "offset": 1320,
    "service": "Disney+"
   },
   "178868": {
    "offset": 1800,
    "service": "Crunchyroll"
   },
-  "179876": {
-   "offset": 4800,
-   "service": "Crunchyroll"
-  },
   "180136": {
    "offset": 2040,
-   "service": "Crunchyroll"
-  },
-  "180894": {
-   "offset": 3600,
-   "service": "Crunchyroll"
-  },
-  "185756": {
-   "offset": 0,
    "service": "Crunchyroll"
   },
   "186541": {
@@ -462,10 +742,6 @@
    "offset": 0,
    "service": "Crunchyroll"
   },
-  "187402": {
-   "offset": 0,
-   "service": "Crunchyroll"
-  },
   "187990": {
    "offset": 1800,
    "service": "Crunchyroll"
@@ -474,69 +750,45 @@
    "offset": 1800,
    "service": "Netflix"
   },
-  "191788": {
-   "offset": 3600,
-   "service": "Crunchyroll"
-  },
-  "195516": {
-   "offset": 3600,
-   "service": "Crunchyroll"
-  },
   "195571": {
-   "offset": 7200,
+   "offset": 3600,
    "service": "Crunchyroll"
   },
   "195604": {
    "offset": 3600,
    "service": "Crunchyroll"
   },
-  "198727": {
-   "offset": 9000,
-   "service": "Crunchyroll"
+  "196333": {
+   "offset": 5400,
+   "service": "Netflix"
+  },
+  "197619": {
+   "offset": 0,
+   "service": "Netflix"
   },
   "199007": {
    "offset": 1800,
    "service": "Crunchyroll"
   },
+  "199337": {
+   "offset": 5400,
+   "service": "Disney+"
+  },
   "199426": {
    "offset": 1800,
-   "service": "Crunchyroll"
-  },
-  "200294": {
-   "offset": 2700,
-   "service": "Crunchyroll"
-  },
-  "200455": {
-   "offset": 0,
-   "service": "Crunchyroll"
-  },
-  "202079": {
-   "offset": 3600,
-   "service": "Crunchyroll"
-  },
-  "202250": {
-   "offset": 5400,
    "service": "Crunchyroll"
   },
   "203473": {
    "offset": 9000,
    "service": "Crunchyroll"
   },
-  "203490": {
-   "offset": 5400,
-   "service": "Crunchyroll"
-  },
   "204011": {
    "offset": 1800,
    "service": "Crunchyroll"
   },
-  "204389": {
+  "204363": {
    "offset": 0,
-   "service": "Crunchyroll"
-  },
-  "204650": {
-   "offset": 5400,
-   "service": "Crunchyroll"
+   "service": "Netflix"
   },
   "205896": {
    "offset": 0,
@@ -550,49 +802,13 @@
    "offset": 6300,
    "service": "Crunchyroll"
   },
-  "207191": {
-   "offset": 0,
-   "service": "Crunchyroll"
-  },
-  "207329": {
-   "offset": 1800,
-   "service": "Crunchyroll"
-  },
   "209032": {
    "offset": 0,
    "service": "YouTube",
    "lag": 1
   },
-  "209219": {
-   "offset": 0,
-   "service": "Crunchyroll"
-  },
   "209463": {
    "offset": 3600,
-   "service": "Crunchyroll"
-  },
-  "209499": {
-   "offset": 1800,
-   "service": "Prime Video"
-  },
-  "209502": {
-   "offset": 7200,
-   "service": "Crunchyroll"
-  },
-  "209562": {
-   "offset": 5400,
-   "service": "Crunchyroll"
-  },
-  "209709": {
-   "offset": 60,
-   "service": "YouTube"
-  },
-  "209872": {
-   "offset": 3000,
-   "service": "Netflix"
-  },
-  "211778": {
-   "offset": 0,
    "service": "Crunchyroll"
   },
   "212503": {
@@ -603,9 +819,9 @@
    "offset": 20100,
    "service": "Prime Video"
   },
-  "213068": {
-   "offset": 5400,
-   "service": "Crunchyroll"
+  "213360": {
+   "offset": 63000,
+   "service": "Netflix"
   },
   "213657": {
    "offset": 1800,
@@ -627,18 +843,6 @@
    "lag": 4,
    "offset": -62700,
    "service": "YouTube"
-  }
- },
- "pcRefresh": {
-  "sheetShows": 65,
-  "matchedShows": 63,
-  "withGermanStream": 61,
-  "releaseTimings": 53,
-  "upcomingSeason": {
-   "key": "winter-2027",
-   "shows": 90,
-   "checked": 90,
-   "withService": 56
   }
  },
  "status": {
@@ -696,7 +900,7 @@
      "day": 30
     },
     "episodes": 13,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "159042": {
@@ -710,6 +914,10 @@
     "at": 1798045200
    },
    "airings": [
+    {
+     "episode": 7,
+     "at": 1794411000
+    },
     {
      "episode": 8,
      "at": 1795015800
@@ -745,7 +953,7 @@
      "day": 16
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "160803": {
@@ -795,7 +1003,7 @@
      "day": 22
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "169579": {
@@ -827,7 +1035,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "169581": {
@@ -838,7 +1046,7 @@
    "url": "https://www.livechart.me/anime/12344",
    "next": {
     "episode": 13,
-    "at": 1798302600
+    "at": 1798297200
    },
    "airings": [
     {
@@ -880,7 +1088,7 @@
      "day": 20
     },
     "episodes": 13,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "172192": {
@@ -937,7 +1145,7 @@
      "day": 24
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "176314": {
@@ -995,7 +1203,7 @@
      "day": 23
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "177704": {
@@ -1027,7 +1235,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "178083": {
@@ -1038,7 +1246,7 @@
    "url": "https://www.livechart.me/anime/12704",
    "next": {
     "episode": 13,
-    "at": 1798218300
+    "at": 1798218000
    },
    "airings": [
     {
@@ -1067,7 +1275,7 @@
     },
     {
      "episode": 13,
-     "at": 1798218300
+     "at": 1798218000
     }
    ],
    "news": [],
@@ -1084,7 +1292,7 @@
      "day": 26
     },
     "episodes": 13,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "178868": {
@@ -1142,7 +1350,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "179876": {
@@ -1192,7 +1400,7 @@
      "day": 23
     },
     "episodes": 11,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "180136": {
@@ -1249,7 +1457,7 @@
      "day": 25
     },
     "episodes": 26,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "180894": {
@@ -1299,7 +1507,7 @@
      "day": 19
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "181951": {
@@ -1331,7 +1539,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "183960": {
@@ -1363,7 +1571,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "185697": {
@@ -1395,7 +1603,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "185699": {
@@ -1427,7 +1635,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "185756": {
@@ -1476,7 +1684,7 @@
      "day": 13
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "186541": {
@@ -1533,7 +1741,7 @@
      "day": 27
     },
     "episodes": 13,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "186741": {
@@ -1565,7 +1773,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "186742": {
@@ -1618,7 +1826,7 @@
      "day": 25
     },
     "episodes": 11,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "186822": {
@@ -1651,7 +1859,7 @@
      "day": null
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "187303": {
@@ -1683,7 +1891,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "187316": {
@@ -1751,7 +1959,7 @@
      "day": null
     },
     "episodes": 23,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "187402": {
@@ -1812,7 +2020,7 @@
      "day": 19
     },
     "episodes": 13,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "187990": {
@@ -1865,7 +2073,7 @@
      "day": 29
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "188546": {
@@ -1897,7 +2105,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "188892": {
@@ -1929,7 +2137,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "189121": {
@@ -1961,7 +2169,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "189123": {
@@ -2018,7 +2226,7 @@
      "day": 27
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "189323": {
@@ -2050,7 +2258,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "191656": {
@@ -2103,7 +2311,7 @@
      "day": 27
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "191788": {
@@ -2114,7 +2322,7 @@
    "url": "https://www.livechart.me/anime/13151",
    "next": {
     "episode": 10,
-    "at": 1798365600
+    "at": 1798362000
    },
    "airings": [
     {
@@ -2156,7 +2364,7 @@
      "day": 20
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "194030": {
@@ -2188,7 +2396,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "195448": {
@@ -2221,7 +2429,7 @@
      "day": 31
     },
     "episodes": 1,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "195516": {
@@ -2232,7 +2440,7 @@
    "url": "https://www.livechart.me/anime/13226",
    "next": {
     "episode": 10,
-    "at": 1798214400
+    "at": 1798210800
    },
    "airings": [
     {
@@ -2274,7 +2482,7 @@
      "day": 18
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "195571": {
@@ -2285,7 +2493,7 @@
    "url": "https://www.livechart.me/anime/13231",
    "next": {
     "episode": 12,
-    "at": 1798281000
+    "at": 1798277400
    },
    "airings": [
     {
@@ -2314,7 +2522,7 @@
     },
     {
      "episode": 12,
-     "at": 1798281000
+     "at": 1798277400
     }
    ],
    "news": [],
@@ -2330,7 +2538,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "195604": {
@@ -2387,7 +2595,7 @@
      "day": 26
     },
     "episodes": 13,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "196333": {
@@ -2398,12 +2606,12 @@
    "url": "https://www.livechart.me/anime/13252",
    "next": {
     "episode": 1,
-    "at": 1799505900
+    "at": 1799511300
    },
    "airings": [
     {
      "episode": 1,
-     "at": 1799505900
+     "at": 1799511300
     }
    ],
    "news": [],
@@ -2419,7 +2627,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "197095": {
@@ -2451,7 +2659,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "197619": {
@@ -2488,7 +2696,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "197620": {
@@ -2521,7 +2729,7 @@
      "day": null
     },
     "episodes": 8,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "198727": {
@@ -2532,7 +2740,7 @@
    "url": "https://www.livechart.me/anime/13317",
    "next": {
     "episode": 6,
-    "at": 1798570800
+    "at": 1798561800
    },
    "airings": [
     {
@@ -2574,7 +2782,7 @@
      "day": 22
     },
     "episodes": 11,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "198728": {
@@ -2607,7 +2815,7 @@
      "day": null
     },
     "episodes": 13,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "199007": {
@@ -2664,7 +2872,7 @@
      "day": 26
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "199337": {
@@ -2675,12 +2883,12 @@
    "url": "https://www.livechart.me/anime/13340",
    "next": {
     "episode": 1,
-    "at": 1799483400
+    "at": 1799488800
    },
    "airings": [
     {
      "episode": 1,
-     "at": 1799483400
+     "at": 1799488800
     }
    ],
    "news": [],
@@ -2696,7 +2904,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "199426": {
@@ -2753,7 +2961,7 @@
      "day": null
     },
     "episodes": 13,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "199590": {
@@ -2785,7 +2993,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "199594": {
@@ -2842,7 +3050,7 @@
      "day": 25
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "200294": {
@@ -2892,7 +3100,7 @@
      "day": 22
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.364Z"
+    "checked": "2026-12-23T15:53:14.903Z"
    }
   },
   "200455": {
@@ -2945,7 +3153,7 @@
      "day": 20
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "202079": {
@@ -2956,7 +3164,7 @@
    "url": "https://www.livechart.me/anime/13382",
    "next": {
     "episode": 10,
-    "at": 1798383600
+    "at": 1798380000
    },
    "airings": [
     {
@@ -2998,7 +3206,7 @@
      "day": 20
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "202250": {
@@ -3048,7 +3256,7 @@
      "day": 20
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "202503": {
@@ -3080,7 +3288,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "202564": {
@@ -3112,7 +3320,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "203116": {
@@ -3144,7 +3352,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "203141": {
@@ -3176,7 +3384,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "203473": {
@@ -3233,7 +3441,7 @@
      "day": null
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "203490": {
@@ -3283,7 +3491,7 @@
      "day": 19
     },
     "episodes": 24,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "204011": {
@@ -3332,7 +3540,7 @@
      "day": 28
     },
     "episodes": 10,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "204363": {
@@ -3364,7 +3572,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "204389": {
@@ -3413,7 +3621,7 @@
      "day": 12
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "204579": {
@@ -3445,7 +3653,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "204650": {
@@ -3456,7 +3664,7 @@
    "url": "https://www.livechart.me/anime/13454",
    "next": {
     "episode": 12,
-    "at": 1798219800
+    "at": 1798214400
    },
    "airings": [
     {
@@ -3503,7 +3711,7 @@
      "day": 18
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "204747": {
@@ -3535,7 +3743,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "205130": {
@@ -3559,7 +3767,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "205430": {
@@ -3591,7 +3799,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "205896": {
@@ -3647,7 +3855,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "205909": {
@@ -3704,7 +3912,7 @@
      "day": 25
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "206401": {
@@ -3754,7 +3962,7 @@
      "day": 17
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "206798": {
@@ -3786,7 +3994,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "206814": {
@@ -3830,7 +4038,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "206949": {
@@ -3893,7 +4101,7 @@
      "day": null
     },
     "episodes": 25,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "207191": {
@@ -3946,7 +4154,7 @@
      "day": 21
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "207251": {
@@ -3979,7 +4187,7 @@
      "day": 22
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "207328": {
@@ -4011,7 +4219,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "207329": {
@@ -4022,7 +4230,7 @@
    "url": "https://www.livechart.me/anime/13514",
    "next": {
     "episode": 11,
-    "at": 1798560000
+    "at": 1798558200
    },
    "airings": [
     {
@@ -4064,7 +4272,7 @@
      "day": 23
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "207782": {
@@ -4096,7 +4304,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "207809": {
@@ -4142,7 +4350,7 @@
      "day": 16
     },
     "episodes": 24,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "208025": {
@@ -4199,7 +4407,7 @@
      "day": 21
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "208766": {
@@ -4231,7 +4439,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "209032": {
@@ -4293,7 +4501,7 @@
      "day": 20
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "209219": {
@@ -4346,7 +4554,7 @@
      "day": 21
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "209221": {
@@ -4378,7 +4586,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "209224": {
@@ -4410,7 +4618,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "209463": {
@@ -4472,7 +4680,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "209499": {
@@ -4522,7 +4730,7 @@
      "day": 20
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "209502": {
@@ -4572,7 +4780,7 @@
      "day": 22
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "209562": {
@@ -4622,7 +4830,7 @@
      "day": 19
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "209661": {
@@ -4654,7 +4862,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "209709": {
@@ -4665,7 +4873,7 @@
    "url": "https://www.livechart.me/anime/13566",
    "next": {
     "episode": 13,
-    "at": 1798270200
+    "at": 1798270140
    },
    "airings": [
     {
@@ -4694,7 +4902,7 @@
     },
     {
      "episode": 13,
-     "at": 1798270200
+     "at": 1798270140
     }
    ],
    "news": [],
@@ -4710,7 +4918,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "209872": {
@@ -4760,7 +4968,7 @@
      "day": 20
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "209980": {
@@ -4792,7 +5000,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "210157": {
@@ -4825,7 +5033,7 @@
      "day": null
     },
     "episodes": 7,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "211070": {
@@ -4857,7 +5065,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "211258": {
@@ -4889,7 +5097,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "211778": {
@@ -4942,7 +5150,7 @@
      "day": 23
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "212503": {
@@ -4999,7 +5207,7 @@
      "day": null
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "212799": {
@@ -5052,7 +5260,7 @@
      "day": null
     },
     "episodes": 20,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "212888": {
@@ -5098,7 +5306,7 @@
      "day": 13
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.466Z"
+    "checked": "2026-12-23T15:53:15.051Z"
    }
   },
   "213052": {
@@ -5130,7 +5338,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "213068": {
@@ -5141,7 +5349,7 @@
    "url": "https://www.livechart.me/anime/13656",
    "next": {
     "episode": 12,
-    "at": 1798050600
+    "at": 1798045200
    },
    "airings": [
     {
@@ -5170,7 +5378,7 @@
     },
     {
      "episode": 12,
-     "at": 1798050600
+     "at": 1798045200
     }
    ],
    "news": [],
@@ -5187,7 +5395,7 @@
      "day": 29
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "213360": {
@@ -5198,12 +5406,12 @@
    "url": "https://www.livechart.me/anime/13675",
    "next": {
     "episode": 1,
-    "at": 1799505000
+    "at": 1799568000
    },
    "airings": [
     {
      "episode": 1,
-     "at": 1799505000
+     "at": 1799568000
     }
    ],
    "news": [],
@@ -5219,7 +5427,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "213497": {
@@ -5251,7 +5459,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "213498": {
@@ -5283,7 +5491,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "213657": {
@@ -5340,7 +5548,7 @@
      "day": 27
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "213658": {
@@ -5396,7 +5604,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "213752": {
@@ -5428,7 +5636,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "213805": {
@@ -5485,7 +5693,7 @@
      "day": 24
     },
     "episodes": 13,
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "213877": {
@@ -5517,7 +5725,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "214049": {
@@ -5549,7 +5757,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "214461": {
@@ -5581,7 +5789,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "214969": {
@@ -5613,7 +5821,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "216557": {
@@ -5679,7 +5887,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "216624": {
@@ -5711,7 +5919,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "216895": {
@@ -5765,7 +5973,7 @@
      "day": 18
     },
     "episodes": 12,
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "217008": {
@@ -5797,7 +6005,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "217011": {
@@ -5829,7 +6037,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "217070": {
@@ -5861,7 +6069,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "217433": {
@@ -5893,7 +6101,7 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "219548": {
@@ -5918,7 +6126,7 @@
      "day": null
     },
     "episodes": 18,
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   },
   "219866": {
@@ -5950,12 +6158,11 @@
      "month": null,
      "day": null
     },
-    "checked": "2026-12-23T15:51:43.556Z"
+    "checked": "2026-12-23T15:53:15.199Z"
    }
   }
  },
  "planTabGids": [
   "488548700"
- ],
- "statusUpdated": "2026-12-23T15:51:43.559Z"
+ ]
 }
