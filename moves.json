@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23T19:12:14.351Z",
+ "updated": "2026-12-23T21:50:44.319Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -394,6 +394,15 @@
    "time": "19.30",
    "week": "2026-12-21",
    "by": "Ryo"
+  },
+  {
+   "show": "mahoushoujoikuseikeikakurestart",
+   "title": "Magical Girl Raising Project: Restart",
+   "tag": "Do.",
+   "time": "19:00",
+   "week": "2026-12-21",
+   "skip": true,
+   "by": "Rei"
   }
  ],
  "absent": [
