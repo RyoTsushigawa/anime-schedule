@@ -140,3 +140,32 @@ test('Final Jeopardy: stakes and answers stay secret until the host closes it', 
   assert.deepEqual(host.last.final.answered, ['Terra'], 'whoever sent an estimation question has no estimate');
   assert.deepEqual([a.last.final.own, b.last.final.own], [true, false]);
 });
+
+test('time to answer: told after a press; in the final a late answer is refused', async t => {
+  const { join } = room();
+  const [host, a] = [await join('host', 'Ryo'), await join('player', 'Marvin')];
+  await host.say({ t: 'open', out: [], seconds: 7 });
+  assert.equal(a.last.seconds, undefined);
+  await a.say({ t: 'buzz', round: a.last.round, ms: 1 });
+  await later(450);
+  assert.deepEqual([a.last.phase, a.last.seconds], ['taken', 7]);
+
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const final = (step, key = 'k') => host.say({ t: 'final', key, step, q: 'Wer?', seconds: 30, players: [{ name: 'Marvin', max: 5 }] });
+  await final('wager');
+  assert.equal(a.last.final.left, undefined, 'no hurry with the stake');
+  await final('answer');
+  now += 10e3;
+  await a.say({ t: 'answer', text: 'eins' });
+  await final('answer');
+  assert.deepEqual([a.last.final.left, host.last.final.left], [20e3, 20e3], 'told again: the time goes on');
+  now += 21e3;
+  await a.say({ t: 'answer', text: 'zwei' });
+  now += 3e3;
+  await a.say({ t: 'answer', text: 'drei' });
+  assert.equal(a.last.final.mine.answer, 'zwei', 'a second late is the way here, more is too late');
+  await host.say({ t: 'close' });
+  await final('answer');
+  assert.equal(a.last.final.left, 30e3, 'closed by mistake: starts anew');
+});

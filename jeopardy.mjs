@@ -44,7 +44,16 @@ import {
 import { hashSeed } from './cover-core.mjs';
 import { saveCertificate } from './certificate.mjs';
 import { playSound, soundButton } from './game-sounds.mjs';
-import { connectBuzzer, signedIn, startBuzzer, stopBuzzer } from './jeopardy-buzzer.mjs';
+import {
+  ANSWER_SECONDS,
+  FINAL_SECONDS,
+  connectBuzzer,
+  countdown,
+  showTime,
+  signedIn,
+  startBuzzer,
+  stopBuzzer
+} from './jeopardy-buzzer.mjs';
 import { openAsk, askedBy, loadAsked, askedDone } from './jeopardy-questions.mjs';
 
 const h = (tag, props = {}, ...children) => {
@@ -1350,6 +1359,9 @@ async function keepAwake() {
 let host = null, // the connection while the buzzer is on
   room = null, // the helper's last state
   denied = '',
+  time = countdown(), // how long there is to answer
+  tick = 0,
+  rung = false,
   tried = []; // who already answered the open clue wrongly
 const seen = new Set(); // joined names already put into the setup once
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -1370,6 +1382,7 @@ function hostBuzzer(on) {
         const first = !room;
         if (open && !winner() && next.phase === 'taken') playSound('buzz');
         room = next;
+        time.hear(next);
         denied = '';
         // after a reload or a lost line no clue is open here: a round left open would run on
         if (first && !open && room.phase !== 'closed') lockBuzzer();
@@ -1390,7 +1403,13 @@ const setBuzzer = (phase, message) => {
   host?.send(message);
   drawBuzz();
 };
-const freeBuzzer = () => setBuzzer('open', { t: 'open', out: tried });
+const freeBuzzer = () =>
+  setBuzzer('open', {
+    t: 'open',
+    out: tried,
+    // several names to find take longer, there the host keeps the time
+    seconds: open.clue.parts ? 0 : ANSWER_SECONDS
+  });
 const lockBuzzer = () => setBuzzer('closed', { t: 'close' });
 function drawBuzz() {
   const people = room?.people || [];
@@ -1476,6 +1495,34 @@ function drawBuzz() {
     $('clueBuzzOpen').disabled = !room;
     drawAward();
   }
+}
+// The time to answer: after a press the host decides (the answer may have come in time), in the final it closes by itself
+function drawTime() {
+  clearTimeout(tick);
+  const isFinal = open?.kind === 'final',
+    person = open && usesBuzzer() && winner(),
+    runs =
+      open?.phase === 'q' &&
+      (isFinal
+        ? room?.phase === 'final' && !play.final.closed
+        : person &&
+          !resultFor(
+            play,
+            pointsKey(),
+            play.players.findIndex(p => sameName(p.name, person))
+          )),
+    left = runs ? time.left() : null;
+  showTime($('clueTime'), left);
+  if (left == null || left > 0) rung = false;
+  if (left == null) return;
+  if (left <= 0 && !rung) {
+    rung = true;
+    playSound('time');
+  }
+  if (left > 0) tick = setTimeout(drawTime, (left % 1000) + 10);
+  // a moment for what the phones hand in at the end
+  else if (isFinal && left > -1500) tick = setTimeout(drawTime, 1510 + left);
+  else if (isFinal && joined().length) $('clueReveal').click();
 }
 $('setupBuzz').onchange = () => hostBuzzer($('setupBuzz').checked);
 $('setupBuzzCopy').onclick = async () => {
@@ -1664,6 +1711,7 @@ const tellFinal = () =>
     key: secretRound().key,
     step: finalStep(),
     guess: !!open.clue.guess,
+    seconds: open.kind === 'final' ? FINAL_SECONDS : 0,
     category: open.category.slice(0, 200),
     q: open.phase === 'wager' ? '' : open.clue.q.slice(0, 1000),
     players: play.players.map(p =>
@@ -1832,6 +1880,7 @@ function drawSaid() {
   box.hidden = !f;
   $('clueReveal').textContent = open.clue.guess ? 'Auflösen (Leertaste)' : 'Antwort zeigen (Leertaste)';
   drawGuess();
+  drawTime();
   if (!f) return;
   const next = toReveal();
   if (f.entries && next) $('clueReveal').textContent = `Antwort von ${next.p.name} aufdecken (Leertaste)`;
@@ -2060,7 +2109,9 @@ function drawWager() {
         'p',
         { class: 'jeo-muted' },
         host
-          ? 'Wer auf der Buzzer-Seite ist, setzt dort heimlich selbst. Für alle anderen trägst du den Einsatz hier ein.'
+          ? 'Wer auf der Buzzer-Seite ist, setzt dort heimlich selbst. Für alle anderen trägst du den Einsatz hier ein. Mit der Frage laufen ' +
+              FINAL_SECONDS +
+              ' Sekunden für die Antwort.'
           : 'Alle schreiben ihren Einsatz heimlich auf (z. B. per Discord-DM an dich) und du trägst ihn hier ein.'
       ),
       ...inputs.map(x => x.row),
@@ -2211,6 +2262,7 @@ function drawNames() {
 
 function drawAward() {
   drawNames();
+  drawTime();
   const o = open,
     box = $('clueAward');
   if (o.phase !== 'a' && (o.kind === 'final' || o.clue.guess)) {

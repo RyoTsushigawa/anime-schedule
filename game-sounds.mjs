@@ -13,6 +13,11 @@ const SOUNDS = {
       0.28 *
       Math.min(1, t * 200, (0.55 - t) * 12)
   ],
+  // two falling tones: the time to answer is over
+  time: [
+    0.5,
+    () => t => Math.sin(2 * Math.PI * (t < 0.22 ? 440 : 330) * t) * 0.4 * Math.min(1, (t % 0.22) * 200, (0.5 - t) * 12)
+  ],
   // snare strokes that get louder
   roll: [
     0.85,
