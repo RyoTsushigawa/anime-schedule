@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { yearBoard, boardYear, showsOf } from '../jeopardy-year.mjs';
+import { yearBoard, boardChoices, boardYear, showsOf } from '../jeopardy-year.mjs';
 import { normalizeGame, fillState } from '../jeopardy-core.mjs';
 import { QUIZ_FAKES, BOARD_FAKES } from '../fake-titles.mjs';
 import { questionsFor, norm } from '../trivia-core.mjs';
@@ -29,7 +29,7 @@ const show = i => ({
 const season = (key, name) => ({
   key,
   name,
-  plan: { source: 'plan', people, who: people, hiddenPeople: [], shows: Array.from({ length: 24 }, (_, i) => show(i)) }
+  plan: { source: 'plan', people, who: people, hiddenPeople: [], shows: Array.from({ length: 48 }, (_, i) => show(i)) }
 });
 const chronicle = {
   seasons: [
@@ -62,6 +62,42 @@ test('Jeopardy from the year: a full board whose answers are in the plan, anothe
   }
   assert.notDeepEqual(yearBoard(chronicle, 2026, 'a'), yearBoard(chronicle, 2026, 'b'));
   assert.equal(yearBoard(chronicle, 2030, 'a'), null);
+});
+test('Jeopardy from one season: only its shows, with the weekday instead of the season', () => {
+  const only = 'fall-2026',
+    shows = showsOf(chronicle).filter(x => x.seasonKey === only);
+  for (const seed of ['a', 'b', 'c']) {
+    const game = normalizeGame(yearBoard(chronicle, 2025, seed, only));
+    assert.equal(game.title, 'Euer Herbst 2026');
+    assert.equal(fillState(game).filled, 25);
+    const [who, truth, salad, day, back] = game.categories.map(c => c.clues);
+    const find = q => shows.find(x => q.includes(`„${x.title}“`));
+    for (const k of who) for (const p of people) assert.equal(k.a.includes(p), find(k.q).people.includes(p));
+    for (const k of truth) assert.equal(k.a === 'Erfunden!', !find(k.q));
+    for (const k of salad) assert.ok(shows.some(x => x.title === k.a));
+    for (const k of day) assert.equal(k.a, find(k.q).day);
+    for (const k of back) assert.equal(k.a, '2025 (Herbst 2025)');
+    assert.match(game.final.q, /Herbst 2026/);
+  }
+  assert.equal(yearBoard(chronicle, 2026, 'a', 'winter-2027'), null);
+});
+test('the boards on offer: the year and the last four seasons', () => {
+  const labels = date => boardChoices(date).map(c => c.label);
+  assert.deepEqual(labels(new Date(2026, 11, 23)), [
+    'Euer Jahr 2026',
+    'Herbst 2026',
+    'Sommer 2026',
+    'Frühling 2026',
+    'Winter 2026'
+  ]);
+  assert.deepEqual(labels(new Date(2027, 0, 5)), [
+    'Euer Jahr 2026',
+    'Winter 2027',
+    'Herbst 2026',
+    'Sommer 2026',
+    'Frühling 2026'
+  ]);
+  assert.equal(boardChoices(new Date(2027, 0, 5))[1].value, 'winter-2027');
 });
 test('a show with an unclear entry is no "who" question; one that came back is no "when" question', () => {
   const c = structuredClone(chronicle);

@@ -270,6 +270,7 @@ Without AniList the cards appear without pictures, genres and the Geheimtipp.
 **Just for fun:** three real titles and an invented one (`WRAPPED_FAKES`), the longest title to read in one breath, the
 time converted into other things, the group as an anime's cast (`WRAPPED_ROLES`) and an oracle (`WRAPPED_ORACLE`).
 These and the recipes move on every season (`wrappedTurn`) and are the same on every device.
+**Urkunde speichern** on a person's own title card draws a certificate as a PNG (`wrapped-certificate.mjs`).
 Use **Karte speichern** to download the visible card as a PNG; nothing is posted.
 
 Shared Wrapped identities live in wrapped-profiles.json, using the owner-provided

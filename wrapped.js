@@ -576,9 +576,9 @@ async function wrappedRender(fresh=false) {
     if(given.length<2)return [];
     const note='Jeder Titel wird einmal vergeben, an die Person, die im Vergleich zur Gruppe am meisten heraussticht. Alles aus dem Guckplan, mit einem Augenzwinkern.';
     if(!person)return [{kicker:'Die Verleihung',title:'Jeder bekommt einen Titel. Wer ist wer?',color:'#ffc764',look:'rays',party:true,
-      html:'<ol class="rank titles">'+given.map((g,i)=>'<li><span><strong>'+wrappedSafe(g.title)+'</strong> <small>'+wrappedSafe(g.reason)+'</small></span><b>'+wrappedSecret(wrappedPerson(g.person),i+1)+'</b></li>').join('')+'</ol>',note}];
+      html:'<ol class="rank titles">'+given.map((g,i)=>'<li><span><strong>'+wrappedSafe(g.title)+'</strong> <small>'+wrappedSafe(g.reason)+'</small></span><b>'+wrappedSecret(wrappedPerson(g.person),i+1)+'</b></li>').join('')+'</ol>',note:note+' Eine Urkunde gibt es auf der eigenen Titelkarte: oben unter „Für wen?“ den Namen wählen.'}];
     const mine=given.find(g=>g.person===person);
-    return mine?[{kicker:shared?'Euer Titel':'Dein Titel',title:mine.title,color:'#ffc764',look:'rays',html:'<p class="lead">'+wrappedSafe(mine.reason)+'.</p><p>Damit '+(shared?'stecht ihr':'stichst du')+' in der Gruppe am meisten heraus. Den Titel gibt es nur einmal.</p>',note}]:[];
+    return mine?[{kicker:shared?'Euer Titel':'Dein Titel',title:mine.title,color:'#ffc764',look:'rays',html:'<p class="lead">'+wrappedSafe(mine.reason)+'.</p><p>Damit '+(shared?'stecht ihr':'stichst du')+' in der Gruppe am meisten heraus. Den Titel gibt es nur einmal.</p><button type="button" class="pill certificate" data-certificate>Urkunde speichern</button>',note,award:{...mine,season}}]:[];
   }
   function finaleCard(media){
     const genre=WrappedStats.genres(stats.keys,media)[0];
@@ -720,6 +720,7 @@ $('profilePerson').onchange=wrappedFillProfiles;
 $('profileButton').onclick=wrappedOpenProfiles;
 $('stories').onclick=e=>{
   if(e.target.closest('[data-open-profiles]'))return wrappedOpenProfiles();
+  if(e.target.closest('[data-certificate]'))return void wrappedCertificate(wrappedCards[wrappedIndex].award);
   if(!e.target.closest('a,button')&&!String(getSelection()||''))wrappedNext();
 };
 // "Vollbild" for watching it together; phones without it (iPhone) don't get the button
@@ -808,6 +809,12 @@ $('download').onclick=()=>{
   draw('Simulcast-Plan · '+$('season').selectedOptions[0].textContent,80,1290,920,22,false,1);
   canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='anime-wrapped.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');
 };
+async function wrappedCertificate(award){
+  try{
+    const blob=await (await import('./wrapped-certificate.mjs')).certificate(award);
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='urkunde-'+award.person.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch{$('status').textContent='Die Urkunde konnte nicht erstellt werden. Bitte nochmal versuchen.';}
+}
 async function wrappedInitialize(fresh = false){
   const selectedTab=$('season').value;
   $('refresh').disabled=true;

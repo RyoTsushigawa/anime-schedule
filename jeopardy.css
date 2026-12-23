@@ -4,6 +4,7 @@
 .jeo-intro h2, .jeo-setup h2 { margin: 0 0 5px; font-size: 22px; }
 .jeo-intro p, .jeo-muted { margin: 0; color: var(--muted); font-size: var(--fs-md); max-width: 70ch; }
 .jeo-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.jeo-year { display: inline-flex; gap: var(--sp-1); }
 .jeo .pill { min-height: 34px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .jeo .pill:disabled { opacity: .5; cursor: default; }
 .jeo label.pill { border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
