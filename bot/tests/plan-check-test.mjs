@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { comparePlans, differenceNotice, formatCheck, planLines, todaysSources } from '../features/plan-check.js';
+import { checkToday, comparePlans, differenceNotice, formatCheck, planLines, todaysSources } from '../features/plan-check.js';
+import { loadDailyPost, setDailyPost } from '../features/site-daily.js';
+import { loadDelays } from '../features/site-delays.js';
+import status, { now } from '../features/status.js';
+import { weekdayOf } from '../features/week-commands.js';
 import { formatWeek } from '../features/week.js';
 
 // G12 /abgleich, H1 watchdog: today's plan on the site against the Daily Post, the status and the weekday command
@@ -72,4 +76,21 @@ test('G2: /woche takes today from the same place as /heute, other days from the 
 	assert.match(text, /20:15 Chojo \/ Magician/);
 	assert.doesNotMatch(text, /20:00 Chojo/);
 	assert.match(text, /19:00 Witch/);
+});
+
+test('right after 09:00: read fresh, the status follows the new Daily Post; the last read alone would still differ', async t => {
+	const key = now().key;
+	const days = { [key]: 'Heute stehen an:\n\n19:00 Witch (Finale)' };
+	const fresh = { date: key, text: days[key], shows: [{ time: '19:00', planned: '19:00', name: 'Witch' }] };
+	t.mock.method(globalThis, 'fetch', async url => {
+		const body = String(url).includes('week-post') ? { days } : String(url).includes('daily-post') ? fresh : { moves: [], delays: [] };
+		return new Response(JSON.stringify(body));
+	});
+	const command = { name: weekdayOf(key), text: '20:00 Old show' };
+	status.find(f => f.init).init({ client: { on() {}, user: null }, customCommands: () => [command] });
+	await Promise.all([loadDailyPost(), loadDelays()]);
+	setDailyPost({ date: '2026-01-01', text: '' });
+	const live = check => check.results.find(r => r.label === 'Bot-Status und /heute').ok;
+	assert.equal(live(await checkToday()), false);
+	assert.equal(live(await checkToday({ force: true })), true);
 });
