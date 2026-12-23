@@ -22,6 +22,8 @@ import {
   undo,
   secondRound,
   startSecond,
+  randomDoubles,
+  withDoubles,
   resultFor,
   partsFound,
   partNames,
@@ -859,6 +861,14 @@ const dlgImages = {
       edit.categories[at[0]].clues[at[1]].aImg = v;
       changed(true);
     }
+  ),
+  bg: imageField(
+    document.querySelector('#clueDlg [data-img="bg"]'),
+    () => at && edit.categories[at[0]].bg,
+    v => {
+      edit.categories[at[0]].bg = v;
+      changed(true);
+    }
   )
 };
 // paste a picture straight into the question/answer box
@@ -885,6 +895,8 @@ function openClueEditor(c, r) {
   $('dlgDD').checked = k.dd;
   dlgImages.qImg.draw();
   dlgImages.aImg.draw();
+  $('dlgBgFor').textContent = `Hintergrund für alle Felder von „${edit.categories[c].name || `Kategorie ${c + 1}`}“`;
+  dlgImages.bg.draw();
   drawHintEdit(!!(k.hint || k.hintImg));
   const flat = c * rowCount(edit) + r,
     last = edit.categories.length * rowCount(edit) - 1;
@@ -1051,6 +1063,7 @@ function drawSetup(saved) {
   $('setupPlayers').replaceChildren();
   (names.length ? names : ['', '']).forEach(addPlayerRow);
   $('setupNegative').checked = saved ? saved.negative !== false : local.get('jeopardyNegative', true);
+  $('setupDoubles').value = saved ? saved.random || '' : local.get('jeopardyDoubles', '');
   $('setupResume').hidden = !saved?.players?.length;
   $('setupBuzz').checked = !!(saved ? saved.buzzer : local.get('jeopardyBuzzer', false));
   drawAsked();
@@ -1188,6 +1201,9 @@ $('setupStart').onclick = async () => {
     );
   }
   if (round2) play.second = round2;
+  play.random = $('setupDoubles').value;
+  local.set('jeopardyDoubles', play.random);
+  if (play.random) play.doubles = randomDoubles(game, +play.random);
   play.negative = $('setupNegative').checked;
   play.buzzer = $('setupBuzz').checked;
   local.set('jeopardyBuzzer', play.buzzer);
@@ -1209,7 +1225,8 @@ async function startStage() {
   $('playSetup').hidden = true;
   $('playStage').hidden = false;
   if (play.round === 2) game = secondRound(game, second);
-  else if (play.extra) game = { ...game, categories: [...game.categories, ...play.extra] };
+  if (play.doubles) game = withDoubles(game, play.doubles);
+  if (play.round !== 2 && play.extra) game = { ...game, categories: [...game.categories, ...play.extra] };
   drawTitle();
   drawPlayBoard();
   drawScores();
@@ -1232,6 +1249,10 @@ $('playNext').onclick = async () => {
   if (play.round === 2) return;
   startSecond(play);
   game = secondRound(game, second);
+  if (play.random) {
+    play.doubles = randomDoubles(game, +play.random);
+    game = withDoubles(game, play.doubles);
+  }
   savePlay();
   drawTitle();
   drawPlayBoard();
@@ -1511,6 +1532,7 @@ function openClue(c, r) {
     key,
     clue: k,
     category: game.categories[c].name,
+    bg: game.categories[c].bg,
     value: k.value,
     phase: k.dd && !play.log.some(e => e.key === key) ? 'wager' : 'q',
     dd: k.dd,
@@ -1839,16 +1861,21 @@ function drawClue() {
   $('clueQ').classList.toggle('long', k.q.length > 160);
   $('clueQ').classList.toggle('longest', k.q.length > 500);
   // the hint's picture takes the place of the question's
-  const hintImg = o.hinted && k.hintImg;
-  setImg($('clueQImg'), hintImg || k.qImg);
-  cropClue(hintImg ? {} : k);
+  const hintImg = o.hinted && k.hintImg,
+    answerImg = o.phase === 'a' ? k.aImg || (!o.hinted && k.hintImg) || '' : '';
+  // on a background of its own the picture stands to the left of the text, and the answer's takes its place
+  const swap = !!o.bg && answerImg;
+  $('clueBody').classList.toggle('jeo-on-bg', !!o.bg);
+  $('clueBody').style.backgroundImage = o.bg ? `url("${o.bg}")` : '';
+  setImg($('clueQImg'), swap || hintImg || k.qImg);
+  cropClue(swap || hintImg ? {} : k);
   $('clueHint').hidden = !o.hinted || !k.hint;
   $('clueHint').textContent = k.hint || '';
   $('clueAWrap').hidden = o.phase !== 'a';
   $('clueA').textContent = k.a;
   $('clueA').classList.toggle('long', k.a.length > 160);
   $('clueA').classList.toggle('longest', k.a.length > 500);
-  setImg($('clueAImg'), o.phase === 'a' ? k.aImg || (!o.hinted && k.hintImg) : '');
+  setImg($('clueAImg'), swap ? '' : answerImg);
   drawAward();
 }
 const setImg = (img, src) => {
@@ -2208,7 +2235,9 @@ function drawAward() {
 }
 
 addEventListener('keydown', e => {
-  if ($('viewPlay').hidden || $('playStage').hidden || typingIn(e) || $('endDlg').open) return;
+  // the stake of a Daily Double has the focus at once; Escape still leads back to the board as its button says
+  const back = e.key === 'Escape' && open?.dd && open.phase === 'wager';
+  if ($('viewPlay').hidden || $('playStage').hidden || (typingIn(e) && !back) || $('endDlg').open) return;
   if (open) {
     if (e.key === 'Escape') {
       e.preventDefault();

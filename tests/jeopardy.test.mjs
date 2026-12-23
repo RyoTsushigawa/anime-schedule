@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { parsePptx, unzip, valueOf } from '../jeopardy-pptx.mjs';
 import { newGame, normalizeGame, addCategory, removeCategory, moveCategory, addRow, removeRow, setRowValue, rowCount, fillState,
-  newPlay, award, mark, undo, partsFound, partOwner, markPart, resultFor, maxWager, clampWager, remaining, standings } from '../jeopardy-core.mjs';
+  newPlay, award, mark, undo, partsFound, partOwner, markPart, randomDoubles, withDoubles, resultFor, maxWager, clampWager, remaining, standings } from '../jeopardy-core.mjs';
 import { sampleDeck, tableDeck, pictureDeck, pptx, zip } from './jeopardy-fixture.mjs';
 
 const { DOMParser } = new JSDOM('').window;
@@ -236,4 +236,22 @@ test('points split by character: the rules slide says so, each one counts once',
   assert.deepEqual([partsFound(s, '0:0'), partOwner(s, '0:0', 0), partOwner(s, '0:0', 1), s.players[1].score], [2, 0, 1, -25]);
   markPart(s, '0:0', 0, 1, 50);
   assert.deepEqual([partOwner(s, '0:0', 0), s.players[0].score, partsFound(s, '0:0')], [null, 0, 1], 'ticked again: taken back, never counted twice');
+});
+
+test('Daily Doubles by chance: fair fields only, one per category while there are enough', () => {
+  const k = (more = {}) => ({ value: 100, q: 'q', a: 'a', dd: true, ...more });
+  const g = { categories: [{ clues: [k(), k(), k()] }, { clues: [k(), k({ q: '' }), k({ parts: ['A', 'B'] })] }, { clues: [k(), k(), k({ guess: true })] }] };
+  for (let i = 0; i < 50; i++) {
+    const two = randomDoubles(g, 2).sort();
+    assert.ok(/^0-[12]$/.test(two[0]) && two[1] === '2-1', two.join(' '));
+  }
+  assert.equal(randomDoubles(g, 9).length, 3, 'no more than there are');
+  assert.deepEqual(withDoubles(g, ['2-1']).categories.map(c => c.clues.map(x => x.dd)), [[false, false, false], [false, false, false], [false, true, false]]);
+});
+
+test('a category keeps its background picture, and only a real one', () => {
+  const bg = 'data:image/png;base64,AA';
+  const g = normalizeGame({ categories: [{ name: 'A', bg, clues: [{}] }, { name: 'B', bg: 'javascript:1', clues: [{}] }] });
+  assert.deepEqual(g.categories.map(c => c.bg), [bg, undefined]);
+  assert.equal(withDoubles(g, []).categories[0].bg, bg);
 });

@@ -43,6 +43,7 @@ export function normalizeGame(raw) {
   const rows = Math.min(10, Math.max(1, ...cats.map(c => (Array.isArray(c.clues) ? c.clues.length : 0))));
   const categories = cats.map((c, ci) => ({
     name: str(c.name),
+    ...(img(c.bg) && { bg: img(c.bg) }), // the picture behind every clue of this category
     clues: Array.from({ length: rows }, (_, r) => {
       const k = Array.isArray(c.clues) && c.clues[r] && typeof c.clues[r] === 'object' ? c.clues[r] : {};
       return {
@@ -183,6 +184,30 @@ export function startSecond(state) {
   for (const e of state.log) e.key = '1:' + e.key;
   return state;
 }
+
+// Daily Doubles by chance: never the cheapest row, an empty field, an estimate or names to tick (one person alone
+// answers a Daily Double), and one per category as long as there are enough
+export function randomDoubles(game, count, random = Math.random) {
+  const picked = [];
+  let open = game.categories
+    .flatMap((cat, c) => cat.clues.map((k, r) => ({ k, c, r })))
+    .filter(({ k, r }) => r > 0 && (k.q || k.qImg) && (k.a || k.aImg) && !k.parts && !k.guess);
+  while (picked.length < count && open.length) {
+    const fresh = open.filter(x => !picked.some(p => p.c === x.c)),
+      from = fresh.length ? fresh : open,
+      hit = from[Math.floor(random() * from.length)];
+    picked.push(hit);
+    open = open.filter(x => x !== hit);
+  }
+  return picked.map(({ c, r }) => clueKey(c, r));
+}
+export const withDoubles = (game, keys) => ({
+  ...game,
+  categories: game.categories.map((cat, c) => ({
+    ...cat,
+    clues: cat.clues.map((k, r) => ({ ...k, dd: keys.includes(clueKey(c, r)) }))
+  }))
+});
 
 // result: 1 right, -1 wrong (a wrong answer can cost 0 points and is still recorded), 0 a manual change
 export function award(state, key, player, delta, result = Math.sign(delta)) {
