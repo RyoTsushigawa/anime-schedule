@@ -4,6 +4,7 @@
 // game = { id, title, updated, categories: [{ name, clues: [clue] }], final: { category, q, a, qImg, aImg } | null }
 // clue = { value, q, a, qImg, aImg, dd, crop }   (qImg/aImg: data: or AniList URLs or '', dd: Daily Double, crop: 1 to 5 shows
 // only a blurred part of qImg, 5 the hardest)
+// hint, hintImg (only when set): shown when nobody knows it, everyone may try again, for half the points
 // Every category has the same number of clues (a full board); the editor keeps it that way.
 
 export const DEFAULT_VALUES = [100, 200, 300, 400, 500];
@@ -24,6 +25,9 @@ export function newGame(title = 'Neues Jeopardy', columns = 5, values = DEFAULT_
 }
 
 export const newId = () => `j${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+// "Vollständiges Bild – halbe Punkte": a step in between, not the answer
+export const isHint = text => /\bhalbe[rsn]?\s+(der\s+)?punkt|\bhalf\s+(the\s+)?points\b/i.test(text);
 
 const str = v => (typeof v === 'string' ? v : v == null ? '' : String(v));
 // pictures are part of the board; only the covers of the year's board come from AniList
@@ -47,6 +51,7 @@ export function normalizeGame(raw) {
         qImg: img(k.qImg),
         aImg: img(k.aImg),
         dd: !!k.dd,
+        ...((k.hint || img(k.hintImg)) && { hint: str(k.hint), hintImg: img(k.hintImg) }),
         ...(k.crop && { crop: Math.min(5, Math.max(1, num(k.crop, 1))) })
       };
     })
@@ -172,7 +177,7 @@ export const secondRound = (first, second) => ({
 });
 // the fields of round 2 have the same keys as those of round 1; undo still reaches back into round 1
 export function startSecond(state) {
-  Object.assign(state, { round: 2, used: {}, guesses: {}, extra: null });
+  Object.assign(state, { round: 2, used: {}, guesses: {}, hints: {}, extra: null });
   for (const e of state.log) e.key = '1:' + e.key;
   return state;
 }

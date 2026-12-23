@@ -176,3 +176,25 @@ test('an answer slide that repeats the question keeps only the answer', async ()
   assert.equal(c.a, '12 Frames');
   assert.equal(d.a, 'Wo sind wir?');
 });
+
+test('a slide in between ("halbe Punkte") is the hint; the answer is on the slide after it', async () => {
+  const tile = (value, link, x, y) => ({ text: String(value), link, x, y, w: 8, h: 3 });
+  const deck = pptx([
+    { shapes: [{ text: 'Geo Guesser', x: 1, y: 1, w: 8, h: 2 }, { text: 'Zwei', x: 11, y: 1, w: 8, h: 2 }, tile(100, 2, 1, 5), tile(200, 5, 1, 9), tile(100, 7, 11, 5), tile(200, 9, 11, 9)] },
+    { shapes: [{ text: 'Wo sind wir?' }, { pic: 'teil.png' }] },
+    { shapes: [{ text: 'Vollständiges Bild – halbe Punkte' }, { pic: 'ganz.png' }] },
+    { shapes: [{ text: 'Antwort: Beispielstadt' }, { pic: 'ganz.png' }] },
+    { shapes: [{ text: 'Und hier?' }] }, { shapes: [{ text: 'Halbe Punkte: im Norden' }] },
+    { shapes: [{ text: 'F3' }] }, { shapes: [{ text: 'A3' }] },
+    { shapes: [{ text: 'F4' }] }, { shapes: [{ text: 'A4' }] }
+  ]);
+  const { games } = await parsePptx(deck, { DOMParser });
+  const [[a, b], [c]] = games[0].categories.map(x => x.clues);
+  assert.deepEqual([a.q, a.hint, a.a], ['Wo sind wir?', 'Vollständiges Bild – halbe Punkte', 'Beispielstadt']);
+  assert.ok(a.qImg && a.hintImg);
+  assert.deepEqual([b.hint, b.a], ['Halbe Punkte: im Norden', ''], 'no slide for the answer: it stays empty, so the editor shows it');
+  assert.deepEqual([c.a, 'hint' in c], ['A3', false]);
+  const clue = k => normalizeGame({ categories: [{ clues: [k] }] }).categories[0].clues[0];
+  assert.equal(clue({ q: 'q', hint: 'h' }).hint, 'h');
+  assert.ok(!('hint' in clue({ q: 'q', a: 'halbe Punkte' })), 'a saved board is not changed by itself');
+});
