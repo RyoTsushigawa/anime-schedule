@@ -11,6 +11,7 @@ import {
   CLOSE_HOUR,
   BET_TRENDS,
   tradingWindow,
+  tradesHidden,
   betWindow,
   berlinDay,
   marketOpen,
@@ -744,7 +745,7 @@ async function loadSeason() {
         ...new Set(
           [
             ...plan.shows
-              .filter(s => !s.hidden)
+              .filter(s => !s.hidden || tradesHidden(seasonName()))
               .map(s => s.english || s.romaji)
               .filter(Boolean)
           ].filter(t => priced.shows[t] || !Object.keys(priced.shows).length)
