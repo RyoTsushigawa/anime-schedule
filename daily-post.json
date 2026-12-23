@@ -1,45 +1,29 @@
 {
- "date": "2026-12-22",
- "id": "1584842939048263780",
+ "date": "2026-12-23",
+ "id": "1585205326830116948",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454291672502373>\n\nHeute stehen an:\n\n19:00 Cold Sato-San is sweet to me (Finale)\n19:30 Moin, ich bin eine Hexe und mein Crush möchte eine Love Potion (Finale)\n20:00 Super Psychic Policeman Chojo (Finale) / Exiled Cheating Magician (Finale)\n20:30 Reborn as a G* * * * * (Finale)\n21:00 Magic Repo Man (Finale) / Chitose is in the Ramune Bottle (Finale)\n21:30 Nia Liston\n22:00 Dark Machine (Finale)\n\nPasst?\n\nAbwesend: Marius (da ab 20:00)",
+ "text": "<@&1093454347901349949>\n\nHeute stehen an:\n\n19:00 Returner's Magic (Finale)\n19:30 The World's Strongest Witch (Finale)\n20:00 Romelia War Chronicle (Finale)\n20:30 Super Timid Noble Girl (Finale) / Detective Is Already Dead\n\nPasst?\n\nAbwesend: Rei, Marius (da ab 21:00)\n\nFällt aus:\nMagic Knight Rayearth – Pause",
  "shows": [
   {
    "time": "19:00",
    "planned": "19:00",
-   "name": "Cold Sato-San is sweet to me"
+   "name": "Returner's Magic"
   },
   {
    "time": "19:30",
    "planned": "19:30",
-   "name": "Moin, ich bin eine Hexe und mein Crush möchte eine Love Potion"
+   "name": "The World's Strongest Witch"
   },
   {
    "time": "20:00",
    "planned": "20:00",
-   "name": "Super Psychic Policeman Chojo / Exiled Cheating Magician"
+   "name": "Romelia War Chronicle"
   },
   {
    "time": "20:30",
    "planned": "20:30",
-   "name": "Reborn as a G* * * * *"
-  },
-  {
-   "time": "21:00",
-   "planned": "21:00",
-   "name": "Magic Repo Man / Chitose is in the Ramune Bottle"
-  },
-  {
-   "time": "21:30",
-   "planned": "21:30",
-   "name": "Nia Liston"
-  },
-  {
-   "time": "22:00",
-   "planned": "22:00",
-   "name": "Dark Machine"
+   "name": "Super Timid Noble Girl / Detective Is Already Dead"
   }
- ],
- "edited": "2026-12-22T15:48:56.869Z"
+ ]
 }
