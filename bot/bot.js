@@ -531,6 +531,7 @@ const client = new Client({
 		GatewayIntentBits.Guilds,
 		GatewayIntentBits.GuildMessages,
 		GatewayIntentBits.GuildExpressions,
+		GatewayIntentBits.GuildModeration, // the audit log for /fallakte; not a privileged intent
 		...(hasMessageContent ? [GatewayIntentBits.MessageContent] : [])
 	],
 	partials: [Partials.Message],
@@ -671,6 +672,11 @@ client.on('messageUpdate', (oldMessage, newMessage) => {
 client.on('channelDelete', channel => {
 	if (!channel.guildId || !allowedGuild(channel.guildId)) return;
 	for (const f of features) f.onChannelDelete?.(channel, featureContext);
+});
+
+client.on('guildAuditLogEntryCreate', (entry, guild) => {
+	if (!allowedGuild(guild.id)) return;
+	for (const f of features) f.onAuditEntry?.(entry, guild);
 });
 
 client.on('messageCreate', async message => {

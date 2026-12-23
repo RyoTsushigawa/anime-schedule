@@ -30,8 +30,8 @@ the pull requests; what runs where is in the [README](../README.md) hand-over.
 ## Ideas (maybe, only after Ryo's go-ahead)
 
 - E6 Two members' tier lists side by side.
-- Next round for the bot, from Ryo's list of 22 December (his order): case history for moderation, configurable server logging,
-  join-to-create voice channels, temporary roles and bans, interactive settings panel, suggestions with voting, event and
+- Next round for the bot, from Ryo's list of 22 December (his order; case history and temporary roles and
+  bans were built on 23 December as v8.22): configurable server logging, join-to-create voice channels (not picked as the next step on 23 December), interactive settings panel, suggestions with voting, event and
   availability planner. Every new module is optional, configurable in Discord and off by default where that makes sense.
   Recommended against, not decided by Ryo: raid lockdown (Discord pauses invites and DMs itself), quarantine, alt-account flags,
   statistics, roles by membership time, anniversaries.

@@ -10,6 +10,7 @@
 //   everyMinute     (optional) runs right after the start of every minute (one shared clock)
 //   onShutdown      (optional) runs when the bot is stopped cleanly
 //   onMessageDelete / onChannelDelete (optional) cleanup hooks
+//   onAuditEntry    (optional) gets every new entry of a server's audit log
 // Handlers get (interaction, { client, checkEmojis, hasMessageContent, postCustomCommand, rememberPost, reloadCommands, customCommands, customMessage }).
 import info from './info.js';
 import utility from './utility.js';
@@ -33,6 +34,7 @@ import planCheck from './plan-check.js';
 import planHistory from './plan-history.js';
 import move from './move.js';
 import spruch from './spruch.js';
+import cases from './cases.js';
 import { ApplicationCommandType, ApplicationCommandOptionType as Opt, MessageFlags } from 'discord.js';
 import { replyLong } from '../reply.js';
 
@@ -63,6 +65,7 @@ const HELP_GROUPS = [
 		'Server',
 		['info', 'server', 'post', 'schedule', 'rolebuttons', 'tickets', 'ticket', 'wheel', 'spruch', 'tools', 'Als Befehl übernehmen']
 	],
+	['Moderation', ['fallakte', 'befristet']],
 	['Einstellungen', ['settings', 'status', 'hilfe']]
 ];
 const HELP_EXAMPLES = {
@@ -71,7 +74,8 @@ const HELP_EXAMPLES = {
 	'abwesend add': '/abwesend add day:morgen from_time:21:00',
 	'abwesend wiederkehrend': '/abwesend wiederkehrend tage:Mo, Mi from_time:21:00',
 	'delay add': '/delay add minutes:15 reason:Essen',
-	anime: '/anime titel:Frieren'
+	anime: '/anime titel:Frieren',
+	'befristet rolle': '/befristet rolle person:@Gast rolle:@Besuch dauer:7 Tage'
 };
 export function formatHelp(commands) {
 	const groups = new Map([...HELP_GROUPS.map(([g]) => [g, []]), ['Eigene Befehle', []]]);
@@ -133,5 +137,6 @@ export default [
 	...planCheck,
 	...planHistory,
 	...move,
+	...cases,
 	help
 ];

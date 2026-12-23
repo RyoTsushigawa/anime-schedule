@@ -41,7 +41,7 @@ export function syncNotice(trouble, warned, at = Date.now()) {
 	return `⚠️ **Tagesbefehle**\nDer Abgleich mit der Seite klappt seit über einer Stunde nicht: ${trouble.error}`;
 }
 
-async function tell(client, channelIds, content, what) {
+export async function tell(client, channelIds, content, what) {
 	for (const id of channelIds) {
 		const channel = await client.channels.fetch(id).catch(() => null);
 		await channel?.send({ content, allowedMentions: { parse: [] } }).catch(e => console.error(`${what} message failed:`, e.message));

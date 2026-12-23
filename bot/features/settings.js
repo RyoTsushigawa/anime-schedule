@@ -13,8 +13,8 @@ import { SIGNAL_MARK } from './self-update.js';
 import { morningCheck } from './watchdog.js';
 import { now } from './status.js';
 
-// guilds: { "<guildId>": { noticeChannelId, enabled, antiSpam, gone } } – the channel is kept while notices are off;
-// antiSpam: false = switched off; gone: missing channels and roles already told
+// guilds: { "<guildId>": { noticeChannelId, enabled, antiSpam, moderation, gone } } – the channel is kept while notices are off;
+// antiSpam: false = switched off; moderation: true = switched on (cases.js); gone: missing channels and roles already told
 // running: true while the bot runs; still true at startup means it didn't shut down cleanly.
 // version: fingerprint of the code, to notice updates. pkgVersion: package.json semver string.
 const store = jsonStore('settings', { guilds: {}, running: false, version: null, pkgVersion: null });
@@ -25,6 +25,9 @@ const noticeChannelIds = client =>
 	Object.entries(guilds)
 		.filter(([guildId, s]) => s.enabled !== false && s.noticeChannelId && client.guilds.cache.has(guildId))
 		.map(([, s]) => s.noticeChannelId);
+
+// The same for one server; undefined while its notices are off
+export const noticeChannelId = guildId => (guilds[guildId]?.enabled === false ? undefined : guilds[guildId]?.noticeChannelId);
 
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
@@ -145,6 +148,28 @@ const antiSpam = {
 	}
 };
 
+export const casesOn = guildId => guilds[guildId]?.moderation === true;
+
+const moderation = {
+	data: {
+		name: 'moderation',
+		description: 'Case history (/fallakte) and temporary roles and bans (/befristet) on or off',
+		options: [{ name: 'on', description: 'On/off', type: Opt.Boolean }]
+	},
+	async execute(interaction) {
+		const on = interaction.options.getBoolean('on');
+		const status = () =>
+			casesOn(interaction.guildId)
+				? 'Moderation is on: `/fallakte` notes warnings, timeouts, kicks and bans, `/befristet` gives roles and bans for a time.'
+				: 'Moderation is off. Nothing new is noted; temporary roles and bans that already run still end on time.';
+		if (on !== null) {
+			(guilds[interaction.guildId] ??= {}).moderation = on;
+			store.save();
+		}
+		await interaction.reply(ephemeral(status()));
+	}
+};
+
 const backup = {
 	data: { name: 'backup', description: "Backup file: the bot's data and this server's channels, roles and permissions" },
 	async execute(interaction, { client }) {
@@ -186,6 +211,7 @@ let missingChecked = null;
 const settingsCommand = group({ name: 'settings', description: 'Settings', permission: Perm.ManageGuild }, [
 	restartNotice,
 	antiSpam,
+	moderation,
 	settingsCheck,
 	backup
 ]);
