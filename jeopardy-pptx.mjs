@@ -203,6 +203,7 @@ async function readSlide(zip, parse, path) {
           id,
           kind: 'text',
           text,
+          color: attr(first(kid(el, 'txBody'), 'srgbClr'), 'val'),
           box: box(kid(el, 'spPr'), tf),
           link: linkOf(el),
           ph,
@@ -471,7 +472,10 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
     let ai = linkedFrom(qi);
     let question, answer, qPic, aPic;
     const anim = q.items.filter(it => it.animated && (it.kind === 'pic' || (it.text && !dropDD(it))));
-    if (ai < 0 && anim.length && q.items.some(it => !it.animated && it.text && !dropDD(it))) {
+    // Choices that come in on click and stand on the next slide again belong to the question
+    const same = (a, b) => a.text && norm(a.text) === norm(b.text);
+    const choices = slides[follows(qi + 1)]?.items.filter(o => anim.some(it => same(it, o))).length >= anim.length;
+    if (ai < 0 && anim.length && !choices && q.items.some(it => !it.animated && it.text && !dropDD(it))) {
       question = textOf(q.items, it => dropDD(it) || it.animated);
       answer = textOf(anim, dropDD);
       qPic = pics(q.items.filter(it => !it.animated));
@@ -483,6 +487,14 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
       qPic = pics(q.items);
       answer = a ? textOf(a.items, isLabel) : '';
       aPic = a ? pics(a.items, qPic) : []; // the question's picture repeated on the answer slide isn't shown twice
+      // The whole question again on the answer slide: only what is new counts, or the choice in another colour
+      const asked = q.items.filter(it => it.text && !dropDD(it)),
+        twin = o => asked.find(it => same(it, o));
+      if (a && asked.length && asked.every(it => a.items.some(o => same(it, o)))) {
+        const fresh = textOf(a.items, it => isLabel(it) || twin(it)),
+          marked = textOf(a.items, it => !twin(it) || twin(it).color === it.color);
+        if (fresh || marked || aPic.length) answer = fresh || marked;
+      }
     }
     // "Vollständiges Bild – halbe Punkte" is a step in between; the answer is on the slide after it
     let hint = '',

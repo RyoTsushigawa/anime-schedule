@@ -198,3 +198,20 @@ test('a slide in between ("halbe Punkte") is the hint; the answer is on the slid
   assert.equal(clue({ q: 'q', hint: 'h' }).hint, 'h');
   assert.ok(!('hint' in clue({ q: 'q', a: 'halbe Punkte' })), 'a saved board is not changed by itself');
 });
+
+test('choices that come in on click belong to the question; the answer slide marks the right one', async () => {
+  const tile = (value, link, x, y) => ({ text: String(value), link, x, y, w: 8, h: 3 });
+  const deck = pptx([
+    { shapes: [{ text: 'Eins', x: 1, y: 1, w: 8, h: 2 }, { text: 'Zwei', x: 11, y: 1, w: 8, h: 2 }, tile(100, 2, 1, 5), tile(200, 4, 1, 9), tile(100, 6, 11, 5), tile(200, 8, 11, 9)] },
+    { shapes: [{ text: 'Was ist erfunden?', y: 2 }, { text: 'A. eins', y: 6, animated: true }, { text: 'B. zwei', y: 9, animated: true }] },
+    { shapes: [{ text: 'Was ist erfunden?', y: 2 }, { text: 'A. eins', y: 6 }, { text: 'B. zwei', y: 9, color: 'FFFF00' }] },
+    { shapes: [{ text: 'Welche Farben?' }, { pic: 'a.png' }] }, { shapes: [{ text: 'Welche Farben?' }, { pic: 'b.png' }] },
+    { shapes: [{ text: 'F3' }] }, { shapes: [{ text: 'A3' }] },
+    { shapes: [{ text: 'F4' }] }, { shapes: [{ text: 'A4' }] }
+  ]);
+  const { games } = await parsePptx(deck, { DOMParser });
+  const [[a, b]] = games[0].categories.map(x => x.clues);
+  assert.deepEqual([a.q, a.a], ['Was ist erfunden?\nA. eins\nB. zwei', 'B. zwei']);
+  assert.equal(b.a, '', 'only the picture is new');
+  assert.ok(b.aImg);
+});

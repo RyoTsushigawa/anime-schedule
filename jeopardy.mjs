@@ -475,6 +475,7 @@ async function importPptx(file) {
     if (!result.games.length) throw new Error(result.notes[0] || 'Keine Fragen gefunden.');
     let first = null,
       broken = 0;
+    const still = new Set(); // fields whose animated GIF is too big to keep moving (imageData, slidePicture)
     for (const raw of result.games) {
       for (const cat of raw.categories)
         for (const clue of cat.clues)
@@ -486,6 +487,9 @@ async function importPptx(file) {
               const out = await slidePicture(m.parts);
               clue[k] = out.src;
               broken += out.broken;
+              const one = m.parts.length === 1 && !m.parts[0].crop;
+              if (m.parts.some(x => x.type === 'image/gif' && !(one && x.bytes.length < 3e6)))
+                still.add(`${cat.name} ${clue.value}`);
             }
           }
       if (raw.final)
@@ -504,6 +508,10 @@ async function importPptx(file) {
     }
     const notes = [...result.notes];
     if (broken) notes.push(`${broken} Bild(er) ließen sich nicht lesen.`);
+    if (still.size)
+      notes.push(
+        `GIFs stehen hier still: ${[...still].join(', ')}. Ein GIF unter 3 MB, im Feld einzeln eingefügt, bewegt sich.`
+      );
     local.set('jeopardyImportNote', {
       id: first.id,
       text: [
@@ -1802,6 +1810,7 @@ function drawClue() {
   if (wager) return drawWager();
   $('clueQ').textContent = k.q;
   $('clueQ').classList.toggle('long', k.q.length > 160);
+  $('clueQ').classList.toggle('longest', k.q.length > 500);
   // the hint's picture takes the place of the question's
   const hintImg = o.hinted && k.hintImg;
   setImg($('clueQImg'), hintImg || k.qImg);
@@ -1811,6 +1820,7 @@ function drawClue() {
   $('clueAWrap').hidden = o.phase !== 'a';
   $('clueA').textContent = k.a;
   $('clueA').classList.toggle('long', k.a.length > 160);
+  $('clueA').classList.toggle('longest', k.a.length > 500);
   setImg($('clueAImg'), o.phase === 'a' ? k.aImg || (!o.hinted && k.hintImg) : '');
   drawAward();
 }
