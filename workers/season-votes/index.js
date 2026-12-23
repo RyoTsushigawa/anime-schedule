@@ -2603,7 +2603,7 @@ const handler = {
     return json(path==='/board'?await boardPost(body,request,env,Number(env.TEST_NOW)||Date.now()):await boardDelete(body,request,env),200,cors);
    }
 
-   if(path==='/jeopardy/image'&&request.method==='GET'){await authorized(request,env);return json({ok:true},200,cors);}
+   if((path==='/jeopardy/image'||path==='/jeopardy/picture')&&request.method==='GET'){await authorized(request,env);return json({ok:true},200,cors);}
    if(path==='/jeopardy/questions/board'&&request.method==='GET'){
     await ownerLogin(request,env);
     return json({questions:await jeopardyQuestions(env)},200,cors);
@@ -2832,7 +2832,7 @@ const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/ima
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
  '/announcements','/notify-prefs','/board','/board/delete','/advent/answers',
  '/identity','/identity/check','/identity/pin-reset',
- '/jeopardy/questions','/jeopardy/questions/board','/jeopardy/questions/done','/jeopardy/image',
+ '/jeopardy/questions','/jeopardy/questions/board','/jeopardy/questions/done','/jeopardy/image','/jeopardy/picture',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
  '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/earn/duel','/stocks/reset','/stocks/gift',
  // they read login records (pin:, login:), which live only in the ledger
@@ -3283,6 +3283,18 @@ export default {
    if(request.headers.get('Upgrade')!=='websocket')return json({error:'Nur als WebSocket.'},426);
    const [room,name]=path==='/bets'?[env.BETS,'wrapped']:[env.BUZZER,'jeopardy'];
    return room.get(room.idFromName(name)).fetch(request);
+  }
+  // the pictures of a running Jeopardy game on the players' devices (buzzer.js): members hand them in, the random id is
+  // the key to look at one (an <img> sends no sign-in)
+  if(path==='/jeopardy/picture'&&(request.method==='GET'||request.method==='POST')){
+   const cors=originHeaders(request.headers.get('Origin')||'',env)||{};
+   if(request.method==='POST'){
+    if(!(Number(request.headers.get('Content-Length'))<=6e6))return json({error:'Das Bild ist zu groß.'},413,cors);
+    const member=await ledger(env).fetch(new Request(request.url,{headers:request.headers}));
+    if(!member.ok)return member;
+   }
+   const res=await env.BUZZER.get(env.BUZZER.idFromName('jeopardy')).fetch(request);
+   return new Response(res.body,{status:res.status,headers:{...Object.fromEntries(res.headers),...cors}});
   }
   // Versioned tarot images (?v=) can be served straight from Cloudflare's edge cache without waking the DO.
   const edgeCache=request.method==='GET'&&path==='/tarot/image'&&url.searchParams.has('v')&&typeof caches!=='undefined'&&caches?.default?caches.default:null;
