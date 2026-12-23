@@ -3,12 +3,12 @@
  "id": "1585205326830116948",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454347901349949>\n\nHeute stehen an:\n\n19:30 Magical Girl Raising Project: Restart · Nachholen\n20:00 Romelia War Chronicle (Finale)\n20:30 Even Though I'm a Super Timid Noble Girl, I Accepted the Bet From My Cunning Fiancé (Finale)\n21:00 The World's Strongest Witch (Finale)\n\nPasst?\n\nAbwesend: Rei, Quecks, Ceddl, Blue, Marius (da ab 21:00)\n\nFällt aus:\nA Returner's Magic Should Be Special Season 2 – Skip\nThe Detective Is Already Dead Season 2 – Skip\nMagic Knight Rayearth (2026) – Pause",
+ "text": "<@&1093454347901349949>\n\nHeute stehen an:\n\n19:30 Magical Girl Raising Project\n20:00 Romelia War Chronicle (Finale)\n20:30 Super Timid Noble Girl (Finale)\n21:00 The World's Strongest Witch (Finale)\n\nPasst?\n\nAbwesend: Rei, Quecks, Ceddl, Blue, Marius (da ab 21:00)\n\nFällt aus:\nReturner's Magic – Skip\nDetective Is Already Dead – Skip\nMagic Knight Rayearth – Pause",
  "shows": [
   {
    "time": "19:30",
    "planned": "19:30",
-   "name": "Magical Girl Raising Project: Restart · Nachholen"
+   "name": "Magical Girl Raising Project"
   },
   {
    "time": "20:00",
@@ -18,7 +18,7 @@
   {
    "time": "20:30",
    "planned": "20:30",
-   "name": "Even Though I'm a Super Timid Noble Girl, I Accepted the Bet From My Cunning Fiancé"
+   "name": "Super Timid Noble Girl"
   },
   {
    "time": "21:00",
@@ -26,5 +26,5 @@
    "name": "The World's Strongest Witch"
   }
  ],
- "edited": "2026-12-23T21:51:18.608Z"
+ "edited": "2026-12-23T21:51:49.111Z"
 }
