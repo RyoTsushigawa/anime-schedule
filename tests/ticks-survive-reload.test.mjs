@@ -70,3 +70,29 @@ test('a list read that started before a tick does not bring the old progress bac
     assert.equal(p.run('myProgress.get(1)'), 4);
   } finally { p.close(); }
 });
+
+test('a tick AniList saved without its answer arriving stays ticked, in Catch-up and after a reload', async () => {
+  let p = await openPage({ storage: auth, list: { 1: { status: 'CURRENT', progress: 3 } } });
+  const progress = () => p.run("anilistList('Tester').then(list => list.find(e => e.media.id === 1)?.progress)");
+  try {
+    p.run('queueTick(1, 4, 3)');
+    p.list[1] = { ...p.list[1], progress: 4 };
+    await p.run('flushTickQueue()');
+    await p.settle(300);
+    assert.equal(await progress(), 4);
+    p = await reload(p);
+    assert.equal(p.run('myProgress.get(1)'), 4);
+    assert.ok(tickOf(p, 1).classList.contains('done'));
+  } finally { p.close(); }
+});
+
+test('a tick still waiting does not bring a show back that was dropped meanwhile', async () => {
+  const p = await openPage({ storage: auth, list: { 1: { status: 'CURRENT', progress: 3 } } });
+  try {
+    p.run('queueTick(1, 4, 3)');
+    await p.run("change(1, { status: 'DROPPED' })");
+    await p.run('flushTickQueue()');
+    await p.settle(300);
+    assert.equal(p.list[1].status, 'DROPPED');
+  } finally { p.close(); }
+});

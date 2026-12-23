@@ -37,8 +37,9 @@
         ...(to.review && { review: true }),
         ...(blockSlots > 1 && { memberTimes: memberTimes(to) })
       },
-      (to.shift || []).map(({ title, fromTag, fromTime, time, tag }) => ({
+      (to.shift || []).map(({ title, block, fromTag, fromTime, time, tag }) => ({
         title,
+        block,
         fromTag,
         fromTime,
         to: { tag: tag || to.tag, time }
@@ -246,16 +247,20 @@
   let planDays = null;
   function planRows(day) {
     planDays ||= render(...lastWeekRender, true);
-    return (planDays.find(d => isoDay(d.date) === day.dataset.date)?.rows || [])
-      .filter(r => r.show && !r.extra && !r.pause && !r.skipped && Number.isFinite(r.watchAt))
-      .map(r => ({
-        key: norm(r.show.romaji || r.show.english),
-        who: (r.who || []).filter(p => !(r.missing || []).includes(p)),
-        title: r.show.romaji || r.show.english,
-        from: r.slot?.from || r.slot || {},
-        at: minutes({ dataset: { watchTime: clockHM.format(new Date(r.plannedAt ?? r.watchAt)) } }),
-        len: Math.max(rowSlots(r), r.episodes?.length > 1 ? 2 : 1) * SLOT_MINUTES
-      }));
+    return (
+      (planDays.find(d => isoDay(d.date) === day.dataset.date)?.rows || [])
+        // split episodes (Folgen aufteilen) take their slots like any show; a planned catch-up doesn't
+        .filter(r => r.show && (!r.extra || isBlock(r.extra)) && !r.pause && !r.skipped && Number.isFinite(r.watchAt))
+        .map(r => ({
+          key: r.extra?.show || norm(r.show.romaji || r.show.english),
+          block: r.extra?.show,
+          who: (r.who || []).filter(p => !(r.missing || []).includes(p)),
+          title: r.show.romaji || r.show.english,
+          from: r.slot?.from || r.slot || {},
+          at: minutes({ dataset: { watchTime: clockHM.format(new Date(r.plannedAt ?? r.watchAt)) } }),
+          len: Math.max(rowSlots(r), r.episodes?.length > 1 ? 2 : 1) * SLOT_MINUTES
+        }))
+    );
   }
   function plannedMinute(day, row) {
     const key = norm(row?.querySelector('button.move:not([data-extra])')?.dataset.moveTitle || '');
@@ -274,7 +279,13 @@
       if (time >= next) break;
       const group = items.filter(x => x.at === time);
       for (const x of group)
-        out.push({ title: x.title, fromTag: x.from.tag || '', fromTime: x.from.time || '', time: clock(next) });
+        out.push({
+          title: x.title,
+          block: x.block,
+          fromTag: x.from.tag || '',
+          fromTime: x.from.time || '',
+          time: clock(next)
+        });
       next += Math.max(SLOT_MINUTES, ...group.map(x => x.len));
     }
     return out;
