@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { ITEMS } from '../shop-core.mjs';
 import worker from '../workers/season-votes/index.js';
 import './votes-identity-stub.mjs';
 
@@ -63,4 +65,25 @@ test('everyone sees what is worn with the profiles; Ryo can remove a title', asy
   assert.equal((await call(e, '/shop', { person: 'Marvin', action: 'clear-title', target: 'Ryo' }, 'tok-MilkyWay95')).status, 403);
   assert.equal((await call(e, '/shop', { person: 'Ryo', action: 'clear-title', target: 'Ryo' })).status, 200);
   assert.equal((await call(e, '/profiles', null, '')).shop.Ryo.title, null);
+});
+test('backgrounds, stickers and name styles: one per kind, bought before worn; the old gradient still counts', async () => {
+  const e = environment(); wallets(e);
+  e.data.set('shop:Ryo', { value: JSON.stringify({ owned: ['gradient'], spent: 100, wish: { gradient: true } }) });
+  const cat = await call(e, '/shop', { person: 'Ryo', action: 'buy', item: 'sticker-cat' });
+  assert.deepEqual([cat.balance, cat.wearing.sticker, cat.wearing.name], [1350, 'sticker-cat', 'gradient']);
+  const manga = await call(e, '/shop', { person: 'Ryo', action: 'buy', item: 'name-manga' });
+  assert.equal(manga.wearing.name, 'name-manga', 'a new name style replaces the gradient');
+  assert.equal((await call(e, '/shop', { person: 'Ryo', action: 'wear', name: 'gradient' })).wearing.name, 'gradient');
+  assert.equal((await call(e, '/shop', { person: 'Ryo', action: 'wear', name: null })).wearing.name, null);
+  assert.equal((await call(e, '/shop', { person: 'Ryo', action: 'wear', bg: 'bg-stars' })).status, 403, 'not bought');
+  assert.equal((await call(e, '/shop', { person: 'Ryo', action: 'wear', bg: 'sticker-cat' })).status, 403, 'wrong kind');
+  assert.equal((await call(e, '/profiles', null, '')).shop.Ryo.sticker, 'sticker-cat');
+});
+test('every item has its look: a style for frames, names and backgrounds, a picture for stickers', () => {
+  const css = readFileSync(new URL('../profil.css', import.meta.url), 'utf8'), svg = readFileSync(new URL('../shop-stickers.svg', import.meta.url), 'utf8');
+  assert.equal(new Set(ITEMS.map(i => i.id)).size, ITEMS.length);
+  for (const { id, kind } of ITEMS) {
+    if (kind === 'sticker') assert.ok(svg.includes(`id="${id}"`), id);
+    else if (id !== 'title' && id !== 'gradient') assert.ok(css.includes('.' + id), id);
+  }
 });

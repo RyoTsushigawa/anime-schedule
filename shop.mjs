@@ -1,6 +1,6 @@
-// Taler-Shop (shop.html): frames, an own title and a name in a gradient for the profile card, paid from the shop
+// Taler-Shop (shop.html): frames, backgrounds, name styles, stickers and an own title for the profile card, paid from the shop
 // balance (everything earned by taking part, over all seasons; the Börse stays apart). Catalog: shop-core.mjs.
-import { ITEMS, TITLE_MAX } from './shop-core.mjs';
+import { ITEMS, TITLE_MAX, wornItem } from './shop-core.mjs';
 import { SHARED_COLUMNS, peopleOf } from './profil-core.mjs';
 
 const esc = s =>
@@ -22,14 +22,18 @@ const preview = item =>
     ? `<div class="sh-frame ${item.id}"><i></i></div>`
     : item.kind === 'title'
       ? `<span class="sh-banner">${esc(state.wearing.title || 'Dein Titel')}</span>`
-      : `<span class="sh-glow">${esc(person || 'Dein Name')}</span>`;
+      : item.kind === 'bg'
+        ? `<span class="sh-bg ${item.id}"></span>`
+        : item.kind === 'sticker'
+          ? `<svg class="pf-sticker" viewBox="0 0 64 64" aria-hidden="true"><use href="shop-stickers.svg#${item.id}"/></svg>`
+          : `<span class="sh-name ${item.id === 'gradient' ? 'pf-glow' : item.id}">${esc(person || 'Dein Name')}</span>`;
 
 function draw(message = '') {
   const own = id => state.owned.includes(id),
     w = state.wearing;
   const card = item => {
     const has = own(item.id),
-      worn = item.kind === 'frame' ? w.frame === item.id : item.kind === 'name' ? w.gradient : !!w.title;
+      worn = wornItem(w, item.kind) === item.id;
     let action;
     if (!has)
       action = `<button type="button" class="pill sh-buy" data-buy="${item.id}"${state.balance < item.price ? ' disabled' : ''}>${coin}${taler(item.price)}</button>`;
@@ -52,6 +56,8 @@ function draw(message = '') {
   $('shShop').innerHTML = `${top}
     ${message ? `<p class="sh-msg" role="status">${esc(message)}</p>` : ''}
     ${group('frame', 'Kartenrahmen', 'um deine Profilkarte; ohne Rahmen bleibt der Holo-Rand')}
+    ${group('bg', 'Kartenhintergrund', 'das Innere deiner Profilkarte')}
+    ${group('sticker', 'Sticker', 'klebt an deinem Foto')}
     ${group('title', 'Eigener Titel', 'statt eines Titels aus der Liste')}
     ${group('name', 'Name', 'für deinen Namen auf der Karte')}
     <p class="sh-foot">Gekauftes bleibt für immer. Die Preise können sich ändern; was du hast, behältst du.</p>`;
@@ -87,10 +93,7 @@ document.addEventListener('click', async e => {
   if (wear && !busy) {
     const item = ITEMS.find(i => i.id === wear.dataset.wear),
       on = wear.classList.contains('on');
-    act(
-      item.kind === 'frame' ? { action: 'wear', frame: on ? null : item.id } : { action: 'wear', gradient: !on },
-      on ? 'Abgelegt.' : 'Wird jetzt getragen.'
-    );
+    act({ action: 'wear', [item.kind]: on ? null : item.id }, on ? 'Abgelegt.' : 'Wird jetzt getragen.');
   }
 });
 document.addEventListener('submit', e => {
