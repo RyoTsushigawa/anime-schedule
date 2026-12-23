@@ -1,0 +1,30 @@
+# When someone other than the owner pushes (a friend with write access, also by merging a pull request), one message
+# in the logs channel says what they did (tools/push-notice.mjs, secret DISCORD_WEBHOOK_LOGS). The owner's own pushes,
+# Claude's (they run as the owner) and the automatic runs' send nothing; those runs end as "skipped" and cost nothing.
+# Nothing from the push is put into a command: the script reads it from the event file.
+name: Push notice
+
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+jobs:
+  tell:
+    if: github.actor != github.repository_owner && !endsWith(github.actor, '[bot]') && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # main's version of the script, whatever the pushed branch holds
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, pinned: a moved tag can't change what runs
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: tools
+      - name: Tell the logs channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
+        run: node tools/push-notice.mjs
