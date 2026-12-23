@@ -7,7 +7,11 @@ export const SHARED_COLUMNS = { MaRyo: ['Ryo', 'Marvin'] };
 // the four who started it all (before the Season Chronicle's first season with names)
 export const OG = ['Ryo', 'Marvin', 'Belly', 'Marius'];
 // the accounts in "Wer ist wer" that belong to one of the people sharing a column
-const ACCOUNT_PERSON = { 'anilist:ryotsushigawa': 'Ryo', 'anilist:milkyway95': 'Marvin', 'mal:ryotsushigawa': 'Ryo' };
+export const ACCOUNT_PERSON = {
+  'anilist:ryotsushigawa': 'Ryo',
+  'anilist:milkyway95': 'Marvin',
+  'mal:ryotsushigawa': 'Ryo'
+};
 
 // people from the Guckplan columns and "Wer ist wer", shared columns split into their people
 export function peopleOf(columns, profiles = {}) {

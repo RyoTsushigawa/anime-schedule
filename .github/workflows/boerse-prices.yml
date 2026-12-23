@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write   # boerse-prices.json, troddl-watched.json
+  contents: write   # boerse-prices.json, troddl-watched.json, quiz-scores.json
 
 concurrency:
   group: boerse-prices
@@ -35,9 +35,11 @@ jobs:
         run: node tools/boerse-prices.mjs
       - name: AniList IDs of the group's accounts (the votes helper reads them; AniList blocks Cloudflare)
         run: node tools/anilist-ids.mjs || echo "AniList IDs not updated"
+      - name: The group's scores for the Anime-Quiz (once a week)
+        run: node tools/quiz-scores.mjs || echo "::warning::Quiz scores not updated"
       - name: Save the prices
         run: |
-          git add boerse-prices.json anilist-ids.json troddl-watched.json
+          git add boerse-prices.json anilist-ids.json troddl-watched.json quiz-scores.json
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"

@@ -146,6 +146,56 @@ function renderOutcomes(box){
  if(!perspective&&few.planned&&many.planned)box.append(make('p','museum-fact','Mit höchstens '+FEW_YES+' Zusagen wurden '+few.dropped+' von '+few.planned+' Anime gedroppt ('+percent(few)+'), ab '+(FEW_YES+1)+' Zusagen '+many.dropped+' von '+many.planned+' ('+percent(many)+').'));
  box.append(make('p','club-foot','Ab Herbst 2024, vorher sind Drops im Plan nicht verlässlich markiert.'+(perspective?'':' Zusagen wie sie zuletzt im Plan standen: Wer beim Droppen auf Nein geht, zählt nicht mehr mit.')));
 }
+// The graveyard: dropped shows of the finished seasons at least two people still had in the plan. The line on a stone
+// comes from this list, one after another within a season, so nobody has to write one. A plan with the show again
+// later is a resurrection.
+const GRAVE_YES=2;
+const EPITAPHS=['Wir wollten nur noch das Opening hören.','Es lag nicht an dir. Doch, eigentlich schon.','Nur noch eine Folge, sagten wir. Es war gelogen.','Hier ruht, was mit einem Ja begann.','Im Manga wird es bestimmt noch besser.','Die Drei-Folgen-Regel kannte keine Gnade.','Der Slot ist längst neu vermietet.','Unvergessen. Wie hieß es noch mal?','Der Trailer war wirklich gut.','Wir hatten Hoffnung. Das war der Fehler.','Es starb, wie es lebte: im Hintergrund.','Ein Moment der Stille. Dann der nächste Isekai.','Zu gut für diese Welt. Oder andersherum.','Irgendwann schauen wir das zu Ende. Bestimmt.','Bitte keine Blumen, nur Untertitel.','Das Ending haben wir nie übersprungen. Wir kamen nie so weit.'];
+function graves(){
+ const tabs=archive.filter(t=>t.source==='plan'&&t.start>=DROPS_SINCE).sort((a,b)=>b.start-a.start);
+ return tabs.map(tab=>({tab,stones:getShows(tab).filter(s=>s.dropped&&s.people.length>=GRAVE_YES).map((show,i)=>{
+  const names=[norm(show.title),norm(label(show))];
+  const back=tabs.filter(t=>t.start>tab.start&&getShows(t).some(s=>!s.dropped&&s.people.length&&(names.includes(norm(s.title))||names.includes(norm(label(s)))))).at(-1);
+  return {show,back,text:EPITAPHS[(tab.start/864e5+i)%EPITAPHS.length]};
+ })})).filter(g=>g.stones.length);
+}
+let graveSeason='',graveList=false;
+function renderGraves(box){
+ const all=graves();if(!all.length)return;
+ const count=all.reduce((n,g)=>n+g.stones.length,0);
+ const {tab,stones}=all.find(g=>g.tab.key===graveSeason)||all[0];
+ const section=make('section','museum-graves');section.setAttribute('aria-label','Anime-Friedhof');
+ const redraw=(change,again)=>{change();const next=make('div');renderGraves(next);section.replaceWith(...next.children);$('museumStory').querySelector(again)?.focus();};
+ const head=make('div','museum-graves-head'),seasons=make('select'),view=make('div','segmented'),named=make('label','','Season ');
+ seasons.id='graveSeason';
+ for(const g of all)seasons.append(new Option(stripSeason(g.tab.title)+' ('+g.stones.length+')',g.tab.key,false,g.tab===tab));
+ seasons.onchange=()=>redraw(()=>{graveSeason=seasons.value;},'#graveSeason');
+ view.setAttribute('role','group');view.setAttribute('aria-label','Ansicht');
+ for(const [text,list] of [['Grabsteine',false],['Liste',true]]){
+  const b=make('button','',text);b.type='button';b.setAttribute('aria-pressed',String(graveList===list));
+  b.onclick=()=>redraw(()=>{graveList=list;},'.museum-graves .segmented [aria-pressed=true]');view.append(b);
+ }
+ named.append(seasons);head.append(named,view);
+ const yard=make('div',graveList?'museum-grave-list':'museum-yard'),detail=make('div','museum-grave');detail.setAttribute('aria-live','polite');
+ const open=(stone,button)=>{
+  for(const b of yard.children)b.setAttribute('aria-pressed',String(b===button));
+  const info=make('div'),url=covers.get(norm(label(stone.show)))||covers.get(norm(stone.show.title));
+  info.append(make('strong','',label(stone.show)),make('q','',stone.text),make('small','',stripSeason(tab.title)+': gedroppt, zuletzt zugesagt: '+stone.show.people.join(', ')));
+  if(stone.back)info.append(make('small','','Auferstanden: '+stripSeason(stone.back.title)+' wieder im Plan'));
+  detail.replaceChildren(info);
+  if(url){const img=make('img');img.src=url;img.alt='';detail.prepend(img);}
+ };
+ for(const stone of stones){
+  const b=make('button',stone.back?'risen':'');b.type='button';b.title=label(stone.show);
+  b.append(make('b','',label(stone.show)),make('small','',stone.back?'Auferstanden':stone.show.people.length+' Zusagen'));
+  // on a phone the details are below the last stone
+  b.onclick=()=>{open(stone,b);detail.scrollIntoView({block:'nearest'});};yard.append(b);
+ }
+ open(stones[0],yard.firstChild);
+ section.append(make('h3','','Der Anime-Friedhof'),make('p','museum-fact','Hier '+(count===1?'ruht 1 Anime, den':'ruhen '+count+' Anime, die')+' ihr gemeinsam begraben habt.'),head,yard,detail,
+  make('p','club-foot','Laut Guckplan gedroppt, mit mindestens zwei verbliebenen Zusagen, aus beendeten Seasons ab Herbst 2024. Geplant, kein Beleg fürs Gesehene.'));
+ box.append(section);
+}
 function renderGroup(box){
  if(perspective)return;
  const {tabs,people}=groupTimeline();if(!people.length)return;
@@ -186,7 +236,7 @@ function renderStory(){
  const first=archive.reduce((a,b)=>a.start<b.start?a:b);
  const chartFoot=document.createElement('p');chartFoot.className='club-foot';chartFoot.textContent='Verschiedene Anime in den Guckplänen eines Jahres, ab '+stripSeason(first.title)+'. Geplant, kein Beleg fürs Gesehene.';
  box.append(eyebrow,h,chart,chartFoot);
- renderOutcomes(box);renderGroup(box);
+ renderOutcomes(box);renderGraves(box);renderGroup(box);
  const series=franchises();if(!series.length)return;
  const sh=document.createElement('h3');sh.textContent='Reihen, die euch begleitet haben';
  const row=g=>{
@@ -448,6 +498,7 @@ async function loadCovers(){
    if(show.romaji)covers.set(norm(show.romaji),url);
   }
   if(selected){const tab=archive.find(t=>t.gid===selected);if(tab)renderDetails(tab);}
+  if(allLoaded)renderStory();
  }catch{}
 }
 $('museumSearch').oninput=renderSeasons;

@@ -103,3 +103,21 @@
 .museum-group small{grid-column:2;color:var(--muted);font-size:var(--fs-xs)}
 .museum-group-axis{display:flex;justify-content:space-between;margin:8px 0 0 calc(90px + var(--sp-3));color:var(--muted);font-size:var(--fs-xs)}
 @media(max-width:560px){.museum-outcome li{grid-template-columns:minmax(0,1fr) auto}.museum-outcome-track{grid-row:2;grid-column:1/-1}.museum-group li{grid-template-columns:70px minmax(0,1fr)}.museum-group-strip{gap:2px}.museum-group-axis{margin-left:calc(70px + var(--sp-3))}}
+.museum-graves-head{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:center;justify-content:space-between;margin:12px 0}
+.museum-graves-head label{color:var(--muted);font-size:var(--fs-sm)}
+.museum-yard{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:20px var(--sp-3);padding:28px var(--sp-4) 32px;border-radius:var(--ui-radius);background:linear-gradient(#232a40,#3a3350 60%,#26352c)}
+.museum-yard button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:140px;min-width:0;padding:20px 10px 12px;border:0;border-radius:var(--r-pill) var(--r-pill) var(--r-xs) var(--r-xs);background:linear-gradient(100deg,#a4a7b1,#7d808c);box-shadow:inset -6px 0 0 #6b6e7a,0 9px 0 -3px #15211a;color:#17181d;text-align:center}
+.museum-yard button.risen{background:linear-gradient(100deg,#d9c79c,#ad9461);box-shadow:inset -6px 0 0 #967e4d,0 9px 0 -3px #15211a;transform:rotate(-4deg)}
+.museum-yard button:hover{filter:brightness(1.12)}
+.museum-yard button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:3px}
+.museum-yard b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;max-width:100%;overflow-wrap:anywhere;font-size:var(--fs-sm);line-height:1.25}
+.museum-yard small{font-size:var(--fs-xs)}
+.museum-grave-list{display:grid}
+.museum-grave-list button{display:flex;justify-content:space-between;gap:var(--sp-3);min-height:44px;align-items:center;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--text);text-align:left;font-size:var(--fs-sm)}
+.museum-grave-list button[aria-pressed=true]{background:var(--today)}
+.museum-grave-list small{flex:none;color:var(--muted);font-size:var(--fs-xs)}
+.museum-grave{display:flex;gap:var(--sp-3);margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:var(--ui-radius);background:var(--bg)}
+.museum-grave img{width:46px;height:64px;flex:none;object-fit:cover;border-radius:var(--r-xs)}
+.museum-grave div{display:grid;gap:4px;min-width:0}
+.museum-grave q{font-style:italic;quotes:'„' '“'}
+.museum-grave small{color:var(--muted);font-size:var(--fs-sm)}

@@ -5,7 +5,7 @@ import { showNextGame } from './next-game.mjs';
 import { showVerdict } from './result-verdicts.mjs';
 import { berlinDay } from './cover-core.mjs';
 import { anilist } from './game-data.mjs';
-import { questionsFor, scoreOf, norm, QUESTIONS } from './trivia-core.mjs';
+import { questionsFor, scoreOf, isRight, norm, QUESTIONS } from './trivia-core.mjs';
 
 const day = berlinDay(),
   storeKey = 'animeQuizV1';
@@ -53,6 +53,15 @@ async function groupPlan() {
     return null;
   }
 }
+// the group's AniList scores (optional too: without them the round has other questions)
+async function groupScores() {
+  try {
+    const items = (await (await fetch('quiz-scores.json', { cache: 'no-cache' })).json()).items;
+    return Array.isArray(items) ? items : [];
+  } catch {
+    return [];
+  }
+}
 let people = [];
 const save = () => {
   if (practice) return;
@@ -77,6 +86,8 @@ function draw() {
   $('quizProgress').textContent = `Frage ${index + 1} von ${questions.length}`;
   $('quizScore').textContent = `${scoreOf(questions.slice(0, answers.length), answers)} richtig`;
   $('quizPrompt').textContent = q.prompt;
+  $('quizCover').hidden = !q.cover;
+  if (q.cover) $('quizCover').src = q.cover;
   $('quizChoices').replaceChildren(
     ...q.options.map(option => {
       const b = document.createElement('button');
@@ -86,7 +97,7 @@ function draw() {
       b.dataset.option = option;
       if (answered) {
         b.disabled = true;
-        if (option === q.answer) b.classList.add('right');
+        if (isRight(q, option)) b.classList.add('right');
         else if (option === answers[index]) b.classList.add('wrong');
       }
       return b;
@@ -94,7 +105,7 @@ function draw() {
   );
   $('quizExplain').hidden = !answered;
   $('quizExplain').textContent = answered
-    ? (answers[index] === q.answer ? 'Richtig! ' : 'Leider nicht. ') + q.explain
+    ? (isRight(q, answers[index]) ? 'Richtig! ' : 'Leider nicht. ') + q.explain
     : '';
   $('quizNext').hidden = !answered;
   $('quizNext').textContent = index + 1 < questions.length ? 'Weiter' : 'Zum Ergebnis';
@@ -113,9 +124,9 @@ function drawEnd() {
   $('quizReview').replaceChildren(
     ...questions.map((q, i) => {
       const li = document.createElement('li');
-      li.className = answers[i] === q.answer ? 'right' : 'wrong';
+      li.className = isRight(q, answers[i]) ? 'right' : 'wrong';
       const b = document.createElement('b');
-      b.textContent = q.answer;
+      b.textContent = [q.answer, ...(q.also || [])].join(' und ');
       li.append(q.prompt + ' ', b);
       return li;
     })
@@ -137,7 +148,7 @@ $('quizNext').onclick = () => {
   } else drawEnd();
 };
 function shareText() {
-  const marks = questions.map((q, i) => (answers[i] === q.answer ? '🟩' : '🟥')).join('');
+  const marks = questions.map((q, i) => (isRight(q, answers[i]) ? '🟩' : '🟥')).join('');
   const text = `Anime-Quiz ${practice ? 'Übung' : new Date(day + 'T12:00').toLocaleDateString('de-DE')} · ${scoreOf(questions, answers)}/${questions.length}\n${marks}\n${location.origin + location.pathname}`;
   return text;
 }
@@ -167,9 +178,9 @@ async function start() {
       .map(Number)
       .filter(n => Number.isInteger(n) && n > 0);
     if (ids.length < 4) throw new Error('zu wenige Serien im Guckplan');
-    const [media, plan] = await Promise.all([anilistMedia(ids), groupPlan()]);
+    const [media, plan, rated] = await Promise.all([anilistMedia(ids), groupPlan(), groupScores()]);
     people = (plan?.people || []).flatMap(p => (p === 'MaRyo' ? ['Marvin', 'Ryo'] : [p]));
-    questions = questionsFor(media, practice ? practiceSeed : day, plan);
+    questions = questionsFor(media, practice ? practiceSeed : day, plan, rated);
     if (questions.length < QUESTIONS) throw new Error('heute lassen sich nicht genug Fragen bilden');
     answers = [];
     if (!practice)

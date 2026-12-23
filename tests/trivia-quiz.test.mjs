@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { questionsFor, scoreOf, norm } from '../trivia-core.mjs';
+import { ratedByGroup } from '../tools/quiz-scores.mjs';
+import { questionsFor, scoreOf, isRight, norm } from '../trivia-core.mjs';
 // The daily Anime-Quiz: the same five questions for everyone on a day, never a wrong answer that is right.
 const media = [
   { id: 1, title: 'Frieren', genres: ['Adventure', 'Drama', 'Fantasy'], studios: ['Madhouse'], episodes: 28, characters: ['Frieren', 'Fern'] },
@@ -40,4 +41,30 @@ test('without the Guckplan there are no "who watches" questions; the score count
   assert.ok(qs.every(q => q.kind !== 'watcher'));
   assert.equal(scoreOf(qs, [qs[0].answer, 'x', qs[2].answer]), 2);
   assert.deepEqual(questionsFor(media.slice(0, 2), '2026-11-13', plan).length < 5, true);
+});
+
+const rated = (id, scores) => ({ id, title: 'Rated ' + id, cover: 'https://s4.anilist.co/x.jpg', scores });
+const askedOf = items => Array.from({ length: 40 }, (_, i) => questionsFor(media, `2027-01-${String(i % 28 + 1).padStart(2, '0')}${i > 27 ? 'b' : ''}`, plan, items)).flatMap(qs => {
+  assert.equal(qs.length, 5);
+  return qs.filter(q => q.kind === 'rated');
+});
+test('Wer hat das bewertet: whoever gave the score is right, both of two with the same one', () => {
+  const asked = askedOf([rated(101, { Aki: 60, Cleo: 60, Ben: 90, Dana: 30 })]);
+  assert.ok(asked.length > 5);
+  for (const q of asked) {
+    assert.deepEqual([...q.options].sort(), ['Aki', 'Ben', 'Cleo', 'Dana']);
+    const right = q.options.filter(o => isRight(q, o)).sort();
+    assert.deepEqual(right, q.prompt.includes('mit 6 von') ? ['Aki', 'Cleo'] : q.prompt.includes('mit 9 von') ? ['Ben'] : ['Dana']);
+    assert.equal(scoreOf([q], [right.at(-1)]), 1);
+  }
+  assert.ok(asked.some(q => q.also.length), 'the tie comes up');
+});
+test('Wer hat das bewertet: no question from three scores, from equal ones, or on a day before it existed', () => {
+  assert.equal(askedOf([rated(101, { Aki: 60, Ben: 70, Cleo: 80 }), rated(102, { Aki: 80, Ben: 80, Cleo: 80, Dana: 80 })]).length, 0);
+  assert.ok(questionsFor(media, '2026-12-23', plan, [rated(101, { Aki: 60, Ben: 70, Cleo: 80, Dana: 90 })]).every(q => q.kind !== 'rated'));
+});
+test('quiz scores: anime four people scored, unscored and adult ones left out', () => {
+  const entry = (id, score, extra) => ({ score, media: { id, title: { english: 'T' + id }, coverImage: { large: 'c' }, ...extra } });
+  const lists = ['A', 'B', 'C', 'D'].map((person, i) => ({ person, entries: [entry(1, 50 + i), entry(2, i ? 70 : 0), entry(3, 70, { isAdult: true })] }));
+  assert.deepEqual(ratedByGroup(lists), [{ id: 1, title: 'T1', cover: 'c', scores: { A: 50, B: 51, C: 52, D: 53 } }]);
 });
