@@ -3,6 +3,7 @@ import {gameTaler} from '../../game-rewards.mjs';
 import {itemOf,cleanTitle,wearing} from '../../shop-core.mjs';
 import {cleanTypes} from '../../profil-core.mjs';
 export {BuzzerRoom} from './buzzer.js';
+export {BetRoom} from './bets.js';
 import {CARRY,AWARD_BONUS,AWARD_BONUS_CAP,BET_MIN,BET_MAX,BET_EARLY_MAX,BET_SHOWS,BET_LIMIT,betWindow,betLegOdds,betComboOdds,evaluateBetLeg,betsLockedSum} from '../../boerse-core.mjs';
 // Cloudflare Worker for Season Preview voting.
 // No browser-supplied member mapping, sheet range or anime row is trusted.
@@ -3257,11 +3258,12 @@ export default {
  async fetch(request,env) {
   const url=new URL(request.url),path=url.pathname.replace(/\/$/,'');
   if(path.startsWith('/internal/'))return new Response(null,{status:404});
-  // the Jeopardy buzzer (buzzer.js): a WebSocket into its own Durable Object
-  if(path==='/buzzer'){
+  // the Jeopardy buzzer (buzzer.js) and Wrapped's bets (bets.js): a WebSocket into a Durable Object of their own
+  if(path==='/buzzer'||path==='/bets'){
    if(!originHeaders(request.headers.get('Origin')||'',env))return json({error:'Origin nicht zugelassen.'},403);
    if(request.headers.get('Upgrade')!=='websocket')return json({error:'Nur als WebSocket.'},426);
-   return env.BUZZER.get(env.BUZZER.idFromName('jeopardy')).fetch(request);
+   const [room,name]=path==='/bets'?[env.BETS,'wrapped']:[env.BUZZER,'jeopardy'];
+   return room.get(room.idFromName(name)).fetch(request);
   }
   // Versioned tarot images (?v=) can be served straight from Cloudflare's edge cache without waking the DO.
   const edgeCache=request.method==='GET'&&path==='/tarot/image'&&url.searchParams.has('v')&&typeof caches!=='undefined'&&caches?.default?caches.default:null;

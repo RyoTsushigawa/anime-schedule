@@ -112,6 +112,13 @@ first press the room waits 400 ms for slower connections and then ranks by the r
 `{t:'watch'}` instead of a sign-in is for lamps in Home Assistant: it only gets `{t:'state',phase,round}`, no names.
 Sockets hibernate and the pages' pings are answered without waking the object. Tests: `node --test tests/buzzer.test.mjs`.
 
+## Wrapped's Publikumswette
+
+`/bets` is the same kind of room as the buzzer (`bets.js`, class `BetRoom` on top of `BuzzerRoom`, one room). The host's
+page asks the question of the card on screen, players pick, the host's page sends the answer when it opens. The state
+names who picked and who was right, never what someone picked; the ranking goes to the host only. The points are kept
+for reloads; a host coming back after six hours starts from zero. Tests: `node --test tests/wrapped-bets.test.mjs`.
+
 ## Jeopardy "Fragen von euch"
 
 `GET /jeopardy/questions?person=` gives a member's own questions and how many each person has sent; `POST` with

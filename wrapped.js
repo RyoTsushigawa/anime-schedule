@@ -276,6 +276,7 @@ function wrappedLieCard(season,titles) {
  rows.splice(turn*3%4,0,[WRAPPED_FAKES[turn%WRAPPED_FAKES.length],4]);
  return [{kicker:'Drei Titel und eine Lüge',title:'Einen dieser Anime gibt es nicht. Welchen?',color:'#c8a6ff',look:'dots',party:true,
   html:'<ol class="rank lie">'+rows.map(([t,step],i)=>'<li><small>'+'ABCD'[i]+'</small><span>'+wrappedSafe(t)+'</span><b>'+wrappedSecret(step===4?'Erfunden!':'Echt',step)+'</b></li>').join('')+'</ol>',
+  bets:[{from:1,to:4,q:'Welchen dieser Anime gibt es nicht?',options:rows.map(([t])=>t),right:rows.find(([,step])=>step===4)[0]}],
   note:'Die drei echten standen wirklich auf eurem Plan. Der vierte ist frei erfunden, noch.'}];
 }
 function wrappedBreathCard(titles,person,shared) {
@@ -352,6 +353,7 @@ function wrappedNext() {
   const card=$('stories').children[wrappedIndex],closed=wrappedClosed(card);
   if(!closed.length)return wrappedShow(wrappedIndex+1);
   // with sound a drum roll comes first; another click during it opens the answer at once
+  if(!wrappedRoll)wrappedBet?.lock();
   if(wrappedRoll)wrappedHush();
   else if(wrappedSounds?.soundsOn()){
     const stop=wrappedSounds.playSound('roll'),timer=setTimeout(()=>{wrappedRoll=null;wrappedReveal();},850);
@@ -367,10 +369,60 @@ function wrappedReveal() {
   const card=$('stories').children[wrappedIndex],closed=wrappedClosed(card);
   if(!closed.length)return;
   wrappedSounds?.playSound('hit');
-  const step=Math.min(...closed.map(el=>+el.dataset.step));
+  const step=Math.min(...closed.map(el=>+el.dataset.step)),bet=wrappedBet&&wrappedOpenBet();
   for(const el of closed)if(+el.dataset.step===step){el.classList.add('open');el.scrollIntoView?.({block:'nearest'});}
-  if(closed.every(el=>+el.dataset.step===step)&&wrappedCards[wrappedIndex].party)wrappedConfetti(card);
+  const last=closed.every(el=>+el.dataset.step===step);
+  if(last&&wrappedCards[wrappedIndex].party)wrappedConfetti(card);
+  if(last&&wrappedCards[wrappedIndex].board)wrappedSounds?.playSound('applause');
+  if(bet?.to===step)wrappedBet.answer(bet);
   wrappedControls();
+  wrappedBet?.sync();
+}
+// ---- Publikumswette (wrapped-bets.mjs): a card's bets are {from,to,q,options,right}: tapped before step `from` opens,
+// decided when step `to` does. Drawn lots (cast, oracle) have none: nobody can know them.
+let wrappedBet=null; // the host's side while it is on
+function wrappedOpenBet() {
+  const card=wrappedCards[wrappedIndex],steps=wrappedClosed($('stories').children[wrappedIndex]).map(el=>+el.dataset.step);
+  if(!steps.length)return null;
+  const step=Math.min(...steps),bet=card.bets?.find(b=>b.to>=step);
+  return bet?{...bet,id:[$('season').value,card.kicker,bet.to].join('|'),open:step<=bet.from}:null;
+}
+// place 5 first; the wrong ones are other shows near that place that are not open yet and have another number of plans
+function wrappedCountdownBets(five,audience) {
+  return five.map((s,i)=>{
+    const others=audience.slice(0,12).filter(x=>x.count!==s.count&&!five.slice(i+1).includes(x))
+      .sort((a,b)=>Math.abs(audience.indexOf(a)-i)-Math.abs(audience.indexOf(b)-i)).slice(0,3);
+    return {from:five.length-i,to:five.length-i,q:'Welche Serie steht auf Platz '+(i+1)+'? Sie war auf '+s.count+' Plänen.',options:[s,...others].map(x=>x.title).sort((a,b)=>a.localeCompare(b,'de')),right:s.title};
+  }).filter(b=>b.options.length>1).reverse(); // in the order they open
+}
+function wrappedPairBets([right,most],records,people) {
+  const grid=WrappedStats.overlap(records,people),pairs=grid.flatMap((row,i)=>row.flatMap((c,j)=>j>i&&c.both<most?[[people[i]+' + '+people[j],c.both]]:[]));
+  const options=[right,...pairs.sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'de')).slice(0,3).map(([p])=>p)].sort((a,b)=>a.localeCompare(b,'de'));
+  return options.length>1?[{from:1,to:2,q:'Welche zwei Pläne haben am meisten gemeinsam?',options,right}]:[];
+}
+// the last card but one while the bet is on; equal points open together, the winner last
+function wrappedBoardCard(score) {
+  const places=[...new Set(score.map(s=>s.points))];
+  return {kicker:'Die Publikumswette',title:'Wer kennt die Gruppe am besten?',color:'#ffc764',look:'rays',party:true,board:true,
+    html:'<div class="bet-board">'+(score.length?'<ol class="rank">'+score.map(s=>'<li><small>'+(score.findIndex(x=>x.points===s.points)+1)+'</small><span>'+wrappedSecret(wrappedPerson(s.person),places.length-places.indexOf(s.points))+'</span><b>'+s.points+(s.points===1?' Punkt':' Punkte')+'</b></li>').join('')+'</ol>':'<p>Noch hat niemand getippt.</p>')+'</div>',
+    note:'Ein Punkt für jeden richtigen Tipp vor dem Auflösen. Besetzung und Orakel sind ausgelost und zählen nicht.'};
+}
+async function wrappedBetSwitch(on) {
+  try{sessionStorage.setItem('wrappedBet',on?'on':'');}catch{}
+  wrappedBet?.close();wrappedBet=null;
+  $('bets').setAttribute('aria-pressed',String(on));
+  if(on){
+    const {startHost}=await import('./wrapped-bets.mjs');
+    wrappedBet=startHost({box:$('betHost'),current:wrappedOpenBet,scored(){
+      // only this card: a redraw would cut off the confetti of the answer that just opened
+      const i=wrappedCards.findIndex(c=>c.board);if(i<0)return;
+      wrappedCards[i]=wrappedBoardCard(wrappedBet.score());
+      const board=document.createElement('div');board.innerHTML=wrappedCards[i].html;
+      $('stories').children[i].querySelector('.bet-board').replaceWith(board.firstElementChild);
+    }});
+  }
+  $('betHost').hidden=!on;
+  if(wrappedCards.length)wrappedDraw(wrappedCards);
 }
 function wrappedShow(index,quiet=false) {
   const before=wrappedIndex;if(!quiet)wrappedHush();
@@ -384,8 +436,11 @@ function wrappedShow(index,quiet=false) {
   const card=$('stories').children[wrappedIndex];
   if(card&&!quiet){card.scrollTop=0;wrappedCount(card);if(wrappedIndex>before&&wrappedCards[wrappedIndex].finale){wrappedConfetti(card);wrappedSounds?.playSound('applause');}}
   history.replaceState(history.state,'',location.pathname+location.search+'#karte-'+(wrappedIndex+1));
+  wrappedBet?.sync();
 }
 function wrappedDraw(cards) {
+  cards=cards.filter(c=>!c.board);
+  if(wrappedBet&&!$('person').value)cards.splice(cards.findIndex(c=>c.finale)<0?cards.length:cards.findIndex(c=>c.finale),0,wrappedBoardCard(wrappedBet.score()));
   if(wrappedTab($('season').value)?.parts)cards=cards.map(c=>({...c,kicker:wrappedYearText(c.kicker),title:wrappedYearText(c.title),html:wrappedYearText(c.html),note:wrappedYearText(c.note)}));
   // a redraw (AniList, Börse and Awards arrive later) stays on the open card with what is already revealed
   const openKicker=wrappedCards[wrappedIndex]?.kicker,opened=new Map([...$('stories').children].map((el,i)=>[wrappedCards[i]?.kicker,el.querySelectorAll('.secret.open').length]));
@@ -555,7 +610,7 @@ async function wrappedRender(fresh=false) {
     // the countdown: place 5 first, the most popular show last
     const five=stats.audience.filter(s=>s.count>1).slice(0,5);
     cards.push({kicker:'Hier kamen viele zusammen',title:'Welche Serie hatten die meisten auf dem Plan?',color:'#94dce0',look:'rays',party:true,
-      html:'<ol class="rank countdown">'+five.map((s,i)=>'<li><small>'+(i+1)+'</small>'+wrappedSecret((coverOf(media,s.key,'cover')?'<img src="'+coverOf(media,s.key,'cover')+'" alt="">':'')+wrappedSafe(s.title),five.length-i)+'<b>'+s.count+' Pläne</b></li>').join('')+'</ol>',
+      html:'<ol class="rank countdown">'+five.map((s,i)=>'<li><small>'+(i+1)+'</small>'+wrappedSecret((coverOf(media,s.key,'cover')?'<img src="'+coverOf(media,s.key,'cover')+'" alt="">':'')+wrappedSafe(s.title),five.length-i)+'<b>'+s.count+' Pläne</b></li>').join('')+'</ol>',bets:wrappedCountdownBets(five,stats.audience),
       note:'Gezählt werden Plan-Einträge. MaRyo ist ein Eintrag für zwei Menschen; Vielleicht und bedingte Zusagen sind eingeschlossen. Bei Gleichstand nach Alphabet.'});
   }
   if(!person)cards.push(...wrappedLieCard(season,stats.audience.map(s=>s.title)));
@@ -565,7 +620,7 @@ async function wrappedRender(fresh=false) {
     html:'<p>'+stats.partner[1]+' gemeinsame Serien im Plan. Da gab es einige Gelegenheiten für ein „Schauen wir die zusammen?“</p>'+wrappedMeter(stats.ranking.slice(0,5).map(([p,n])=>[p,n+' gemeinsam',n/stats.partner[1],colorOf(p)])),note:'Verglichen werden Serien in den Plänen, keine Anwesenheitslisten. MaRyo ist hier ein gemeinsamer Plan für zwei Menschen.'});
   if(stats.partner&&!person){
     cards.push({kicker:'Besonders viel gemeinsam',title:'Zwei Pläne, eine Wellenlänge. Wer ist es?',color:'#ffb78d',party:true,
-      html:'<div class="big">'+stats.partner[1]+'</div><p>gemeinsame Serien im Plan. Gute Voraussetzungen für gemeinsame Anime-Abende.</p><div class="duo">'+names(stats.partner[0]).map(wrappedPerson).map((p,i)=>wrappedSecret(p,i+1)).join('<i>+</i>')+'</div>',note:'Verglichen werden Serien in den Plänen, keine Anwesenheitslisten. MaRyo ist hier ein gemeinsamer Plan für zwei Menschen.'});
+      html:'<div class="big">'+stats.partner[1]+'</div><p>gemeinsame Serien im Plan. Gute Voraussetzungen für gemeinsame Anime-Abende.</p><div class="duo">'+names(stats.partner[0]).map(wrappedPerson).map((p,i)=>wrappedSecret(p,i+1)).join('<i>+</i>')+'</div>',bets:wrappedPairBets(stats.partner,wrappedRecords,active),note:'Verglichen werden Serien in den Plänen, keine Anwesenheitslisten. MaRyo ist hier ein gemeinsamer Plan für zwei Menschen.'});
     const grid=WrappedStats.overlap(wrappedRecords,active);
     let far=null;grid.forEach((row,i)=>row.forEach((c,j)=>{if(j>i&&(!far||c.share<far.share))far={share:c.share,both:c.both,pair:[active[i],active[j]]};}));
     if(active.length>2)cards.push({kicker:'Wer passt zu wem?',title:'Die Karte eurer Geschmäcker.',color:'#191a2e',ink:'#f4f1ff',look:'none',
@@ -592,7 +647,9 @@ async function wrappedRender(fresh=false) {
     if(given.length<2)return [];
     const note='Jeder Titel wird einmal vergeben, an die Person, die im Vergleich zur Gruppe am meisten heraussticht. Alles aus dem Guckplan, mit einem Augenzwinkern.';
     if(!person)return [{kicker:'Die Verleihung',title:'Jeder bekommt einen Titel. Wer ist wer?',color:'#ffc764',look:'rays',party:true,
-      html:'<ol class="rank titles">'+given.map((g,i)=>'<li><span><strong>'+wrappedSafe(g.title)+'</strong> <small>'+wrappedSafe(g.reason)+'</small></span><b>'+wrappedSecret(wrappedPerson(g.person),i+1)+'</b></li>').join('')+'</ol>',note:note+' Eine Urkunde gibt es auf der eigenen Titelkarte: oben unter „Für wen?“ den Namen wählen.'}];
+      html:'<ol class="rank titles">'+given.map((g,i)=>'<li><span><strong>'+wrappedSafe(g.title)+'</strong> <small>'+wrappedSafe(g.reason)+'</small></span><b>'+wrappedSecret(wrappedPerson(g.person),i+1)+'</b></li>').join('')+'</ol>',
+      // the last name is no guess any more
+      bets:given.slice(0,-1).map((g,i)=>({from:i+1,to:i+1,q:'Wer hat den Titel „'+g.title+'“? '+g.reason+'.',options:given.slice(i).map(x=>x.person).sort((a,b)=>a.localeCompare(b,'de')),right:g.person})),note:note+' Eine Urkunde gibt es auf der eigenen Titelkarte: oben unter „Für wen?“ den Namen wählen.'}];
     const mine=given.find(g=>g.person===person);
     return mine?[{kicker:shared?'Euer Titel':'Dein Titel',title:mine.title,color:'#ffc764',look:'rays',html:'<p class="lead">'+wrappedSafe(mine.reason)+'.</p><p>Damit '+(shared?'stecht ihr':'stichst du')+' in der Gruppe am meisten heraus. Den Titel gibt es nur einmal.</p><button type="button" class="pill certificate" data-certificate>Urkunde speichern</button>',note,award:{...mine,season}}]:[];
   }
@@ -848,4 +905,15 @@ async function wrappedInitialize(fresh = false){
   }catch(error){$('status').className='status-box';$('status').textContent='Wrapped konnte nicht geladen werden: '+error.message;}
   finally{$('refresh').disabled=false;}
 }
-wrappedInitialize();
+// #tippen: only the guessing, on a phone; nothing of the Wrapped is loaded there, so nothing gives an answer away
+addEventListener('hashchange',e=>{if([e.oldURL,e.newURL].some(u=>u.endsWith('#tippen')))location.reload();});
+$('bets').onclick=()=>{if(wrappedBet)wrappedBetSwitch(false);else $('betStart').showModal();};
+$('betLead').onclick=()=>wrappedBetSwitch(true);
+if(location.hash==='#tippen'){
+  document.body.classList.add('betting');
+  $('betPlayer').hidden=false;
+  import('./wrapped-bets.mjs').then(m=>m.startPlayer());
+}else{
+  wrappedInitialize();
+  try{if(sessionStorage.getItem('wrappedBet'))wrappedBetSwitch(true);}catch{}
+}
