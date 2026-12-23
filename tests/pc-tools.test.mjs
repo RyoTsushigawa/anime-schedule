@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { findSecrets, scanFiles } from '../tools/secret-scan.mjs';
 import { parseExpiry, keyCheck } from '../tools/key-check.mjs';
 import { problemsIn, message } from '../tools/weekly-alert.mjs';
@@ -44,4 +46,18 @@ test('publish: GitHub\'s newer seasons.json keeps the German services this PC re
     { livechartId: 1, premiere: 1, wo: 'N', woChecked: '2026-12-23T15:40:00Z' }, { livechartId: '2', wo: '', woChecked: '2026-12-23T15:41:00Z' }, { livechartId: '3', wo: 'C', woChecked: '2026-12-17T15:00:00Z' }] } };
   assert.deepEqual(keepProviders(remote, local), { generated: 'new', seasons: { 'winter-2027': [
     { livechartId: '1', premiere: 5, wo: 'N', woChecked: '2026-12-23T15:40:00Z' }, { livechartId: '2', wo: '', woChecked: '2026-12-23T15:41:00Z' }, { livechartId: '3', wo: 'N', woChecked: '2026-12-23T16:00:00Z' }, { livechartId: '4' }] } });
+});
+
+test('title check: runs with the page\'s own rules, and an odd title stays in the log', () => {
+  // the tool's two requests: common.js as it is in the repo, AniList with four shows (one kept, one clean, two odd)
+  const fake = `import { readFileSync } from 'node:fs';
+    const media = [[204011, 'KEPT TITLE'], [1, 'Clean Title'], [2, 'TANK CHAIR'], [3, 'ODDLY Written']].map(([id, english]) => ({ id, title: { english } }));
+    globalThis.fetch = async url => String(url).endsWith('/common.js') ? new Response(readFileSync('common.js'))
+      : Response.json({ data: { Page: { media: String(url).includes('anilist') && !globalThis.sent ? (globalThis.sent = true, media) : [] } } });`;
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const run = spawnSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(fake), 'tools/title-check.mjs'], { cwd: root, encoding: 'utf8' });
+  assert.match(run.stdout, /Title check: 4 shows/);
+  assert.match(run.stdout, /check: 3  ODDLY Written/);
+  assert.doesNotMatch(run.stdout, /KEPT|Clean|skipped/);
+  assert.deepEqual(problemsIn(run.stdout), []);
 });
