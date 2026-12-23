@@ -158,6 +158,9 @@
 .jeo-final p { white-space: pre-line; overflow-wrap: anywhere; margin: 0; }
 .jeo-final label { display: grid; gap: var(--sp-1); width: 100%; font-size: var(--fs-md); color: var(--muted); }
 .jeo-final input { width: 100%; min-height: 44px; font: inherit; font-size: var(--fs-xl); text-align: center; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--card); color: var(--text); }
+.jeo-time { margin: 0; font-size: var(--fs-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+.jeo-time.low { color: #d26a6a; }
+.jeo-time[hidden] { display: none; }
 .jeo-buzz-text { margin: 0; min-height: 1.5em; font-size: var(--fs-lg); font-weight: 600; }
 
 /* "Fragen von euch" (#fragen) */

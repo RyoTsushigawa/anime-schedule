@@ -112,6 +112,7 @@ first press the room waits 400 ms for slower connections and then ranks by the r
 `{t:'watch'}` instead of a sign-in is for lamps in Home Assistant: it only gets `{t:'state',phase,round}`, no names.
 Final Jeopardy: the host sends `{t:'final',step}` (`wager`, `answer`, `done`), players `{t:'bet'}` and `{t:'answer'}`. The host's
 screen is shared, so until `done` it only gets the names of who is ready; players only ever get their own entry.
+`seconds` limits the time to answer: after a press it is only shown (`open`), in the final late answers are refused.
 Sockets hibernate and the pages' pings are answered without waking the object. Tests: `node --test tests/buzzer.test.mjs`.
 
 ## Wrapped's Publikumswette

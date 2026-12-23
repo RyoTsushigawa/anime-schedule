@@ -3,6 +3,32 @@ import { numberOf } from './jeopardy-core.mjs';
 import { connectBuzzer } from './room-connection.mjs';
 export { connectBuzzer, signedIn } from './room-connection.mjs';
 
+// ---------------------------------------------------------------- time to answer, the same on the host's screen
+export const ANSWER_SECONDS = 7, // after a press; spoken, so the host decides whether it was in time
+  FINAL_SECONDS = 30; // from the moment the question is out; the helper takes nothing later
+// counts from when this device first heard of it, so clocks that differ don't matter
+export function countdown() {
+  let about = '',
+    ends = 0;
+  return {
+    hear({ phase, round, seconds, final }) {
+      const now = final ? final.key + final.step : phase === 'taken' ? 'buzz' + round : '',
+        ms = final ? final.left : seconds * 1000;
+      if (now === about) return;
+      about = now;
+      ends = now && ms >= 0 ? performance.now() + ms : 0;
+    },
+    // milliseconds left (below 0: over), null without a limit
+    left: () => (ends ? ends - performance.now() : null)
+  };
+}
+export function showTime(el, left) {
+  el.hidden = left == null;
+  if (left == null) return;
+  el.textContent = left > 0 ? `Noch ${Math.ceil(left / 1000)} s` : 'Zeit ist um';
+  el.classList.toggle('low', left <= 3000);
+}
+
 // ---------------------------------------------------------------- the player's button
 const EARLY_MS = 500; // pressed before it was free: this long nothing counts, so hammering doesn't win
 let line = null,
@@ -14,20 +40,23 @@ let line = null,
   lockedUntil = 0,
   pressed = false,
   final = null, // Final Jeopardy as last heard; stays on screen while the line is down, so nothing typed is lost
+  time = countdown(),
+  tick = 0,
   asked = ''; // the final's step the form was last built for
 
 function drawFinal() {
   $('finalForm').hidden = !final;
-  $('buzzer').hidden = $('buzzText').hidden = $('buzzHelp').hidden = !!final;
+  $('buzzer').hidden = $('buzzTime').hidden = $('buzzText').hidden = $('buzzHelp').hidden = !!final;
   if (!final) return;
   const { key, step, guess, own, category, q, max, mine } = final,
     betting = step === 'wager',
-    sent = betting ? mine.wager : mine.answer;
+    sent = betting ? mine.wager : mine.answer,
+    over = time.left() <= 0 && time.left() != null;
   $('finalHead').textContent = guess ? 'Schätzfrage' : 'Final Jeopardy';
   $('finalAsk').textContent = betting
     ? category || 'Die Kategorie sagt die Spielleitung.'
     : q || 'Die Frage siehst du im Stream.';
-  $('finalField').hidden = $('finalSend').hidden = step === 'done' || own || max == null || (betting && !max);
+  $('finalField').hidden = $('finalSend').hidden = step === 'done' || over || own || max == null || (betting && !max);
   if (asked !== key + step) {
     asked = key + step;
     $('finalInput').type = betting ? 'number' : 'text';
@@ -36,6 +65,7 @@ function drawFinal() {
     $('finalInput').value = sent ?? '';
     $('finalLabel').textContent = betting ? `Dein Einsatz (0 bis ${max})` : guess ? 'Deine Schätzung' : 'Deine Antwort';
   }
+  showTime($('finalTime'), step === 'answer' && !own && max != null ? time.left() : null);
   const stake = mine.wager == null ? '' : `Dein Einsatz: ${mine.wager}. `;
   $('finalNote').textContent =
     max == null
@@ -44,15 +74,17 @@ function drawFinal() {
         ? 'Das ist deine Frage, hier schätzt du nicht mit.'
         : step === 'done'
           ? `${stake}${mine.answer ? `Deine ${guess ? 'Schätzung' : 'Antwort'}: ${mine.answer}. ` : ''}Jetzt wird aufgedeckt.`
-          : betting && !max
-            ? 'Du hast keine Punkte zum Setzen. Mitraten darfst du trotzdem.'
-            : sent != null
-              ? betting
-                ? `${sent} gesetzt. Ändern geht, bis die Frage kommt.`
-                : `${stake}„${sent}“ ist abgegeben. Ändern geht, bis aufgedeckt wird.`
-              : betting
-                ? 'Nur du siehst deinen Einsatz.'
-                : `${stake}Nur du siehst ${guess ? 'deine Schätzung' : 'deine Antwort'}, bis aufgedeckt wird.`;
+          : over
+            ? `${stake}${mine.answer ? `Deine Antwort: ${mine.answer}.` : ''}`
+            : betting && !max
+              ? 'Du hast keine Punkte zum Setzen. Mitraten darfst du trotzdem.'
+              : sent != null
+                ? betting
+                  ? `${sent} gesetzt. Ändern geht, bis die Frage kommt.`
+                  : `${stake}„${sent}“ ist abgegeben. Ändern geht, bis aufgedeckt wird.`
+                : betting
+                  ? `Nur du siehst deinen Einsatz. Sobald die Frage kommt, hast du ${FINAL_SECONDS} Sekunden für die Antwort.`
+                  : `${stake}Nur du siehst ${guess ? 'deine Schätzung' : 'deine Antwort'}, bis aufgedeckt wird.`;
 }
 $('finalForm').onsubmit = e => {
   e.preventDefault();
@@ -66,9 +98,25 @@ $('finalForm').onsubmit = e => {
   $('finalNote').textContent = gone ? 'Wird abgegeben …' : 'Gerade keine Verbindung. Gleich nochmal abgeben.';
 };
 
+// the time is up: what is typed so far goes in by itself
+function handIn() {
+  const value = $('finalInput').value.trim();
+  if (final?.step === 'answer' && !final.own && final.max != null && value && value !== final.mine.answer)
+    line.send({ t: 'answer', text: value });
+}
 function draw() {
   if (room || why) final = (room?.host && room.phase === 'final' && room.final) || null;
   drawFinal();
+  const left = time.left();
+  clearTimeout(tick);
+  if (left > 0)
+    tick = setTimeout(
+      () => {
+        if (time.left() <= 0) handIn();
+        draw();
+      },
+      (left % 1000) + 10
+    );
   const first = room?.phase === 'taken' ? room.order[0] : null,
     mine = room?.phase === 'taken' && room.order.find(o => o.person === me);
   const [state, label, text] = !room
@@ -99,6 +147,7 @@ function draw() {
   $('buzzer').dataset.state = state;
   $('buzzer').textContent = label;
   $('buzzText').textContent = text;
+  showTime($('buzzTime'), state === 'won' && left > 0 ? left : null);
 }
 function press() {
   if (!room?.host || pressed) return;
@@ -126,6 +175,7 @@ export function startBuzzer() {
   why = asked = '';
   final = null;
   round = -1;
+  time = countdown();
   line = connectBuzzer('player', {
     box: $('buzzWho'),
     state(next, person) {
@@ -136,6 +186,7 @@ export function startBuzzer() {
       }
       if (next.phase !== 'open') pressed = false;
       room = next;
+      time.hear(next);
       me = person;
       draw();
     },
@@ -148,6 +199,7 @@ export function startBuzzer() {
   draw();
 }
 export function stopBuzzer() {
+  clearTimeout(tick);
   line?.close();
   line = null;
 }

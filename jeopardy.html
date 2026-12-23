@@ -108,6 +108,7 @@
       <div id="clueAWrap" class="jeo-answer" hidden><div id="clueA" class="jeo-clue-text jeo-answer-text"></div><img id="clueAImg" class="jeo-clue-img" alt="" hidden></div>
     </div>
     <div class="jeo-clue-foot">
+      <div id="clueTime" class="jeo-time" role="timer" hidden></div>
       <div id="clueBuzz" class="jeo-buzz" hidden><div id="clueBuzzText" role="status" aria-live="assertive"></div><button id="clueBuzzOpen" class="pill primary" type="button"></button></div>
       <button id="clueHintShow" class="pill" type="button" hidden>Tipp zeigen, danach halbe Punkte (T)</button>
       <button id="clueReveal" class="pill primary" type="button">Antwort zeigen (Leertaste)</button>
@@ -124,15 +125,17 @@
 <section id="viewBuzz" class="jeo-view jeo-buzz-view" hidden>
   <div id="buzzWho" class="identity-box"></div>
   <button id="buzzer" class="jeo-buzzer" type="button" data-state="wait">Verbinde …</button>
+  <p id="buzzTime" class="jeo-time" role="timer" hidden></p>
   <p id="buzzText" class="jeo-buzz-text" role="status" aria-live="assertive"></p>
   <form id="finalForm" class="jeo-final" hidden>
     <h2 id="finalHead"></h2>
     <p id="finalAsk" class="jeo-buzz-text"></p>
+    <p id="finalTime" class="jeo-time" role="timer" hidden></p>
     <label id="finalField"><span id="finalLabel"></span><input id="finalInput" autocomplete="off"></label>
     <button id="finalSend" class="pill primary">Abgeben</button>
     <p id="finalNote" class="jeo-muted" role="status"></p>
   </form>
-  <p id="buzzHelp" class="jeo-muted">Drücken, sobald der Knopf leuchtet: antippen, am PC auch Leertaste. Zu früh gedrückt sperrt ihn eine halbe Sekunde. Gemessen wird auf deinem Gerät, eine langsame Leitung kostet dich also nichts.</p>
+  <p id="buzzHelp" class="jeo-muted">Drücken, sobald der Knopf leuchtet: antippen, am PC auch Leertaste. Zu früh gedrückt sperrt ihn eine halbe Sekunde. Gemessen wird auf deinem Gerät, eine langsame Leitung kostet dich also nichts. Wer dran ist, hat 7 Sekunden zum Antworten.</p>
   <a class="pill" href="#">Zurück</a>
 </section>
 
