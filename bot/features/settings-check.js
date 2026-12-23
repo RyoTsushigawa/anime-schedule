@@ -48,7 +48,9 @@ export async function checkSettings(guild, configs, context, env = process.env, 
 		ManageChannels: 'Manage Channels',
 		ManageRoles: 'Manage Roles',
 		ManageMessages: 'Manage Messages',
-		ModerateMembers: 'Timeout Members'
+		ModerateMembers: 'Timeout Members',
+		BanMembers: 'Ban Members',
+		ViewAuditLog: 'View Audit Log'
 	};
 	function permissions(label, permissions, names) {
 		const missing = names.filter(name => !permissions?.has(Perm[name]));
@@ -87,6 +89,8 @@ export async function checkSettings(guild, configs, context, env = process.env, 
 	if (antiSpam) permissions('Anti-spam', me.permissions, ['ModerateMembers', 'ManageMessages']);
 	if (antiSpam && !context.hasMessageContent)
 		add('Anti-spam: **Message Content Intent** is off, so only a flood of messages is noticed, not pings, repeated messages or links.');
+	if (configs.settings?.guilds?.[guild.id]?.moderation)
+		permissions('Moderation (/fallakte, /befristet)', me.permissions, ['ViewAuditLog', 'BanMembers', 'ManageRoles']);
 	const send = ['ViewChannel', 'SendMessages'];
 	const notices = configs.settings?.guilds?.[guild.id];
 	if (notices?.enabled !== false) channel(notices?.noticeChannelId, 'Restart notices — /settings restart-notice', send);

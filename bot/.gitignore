@@ -1,5 +1,6 @@
 commands.json
 people-ids.json
 absent-undo.json
+cases.json
 backups/
 .alive

@@ -225,6 +225,17 @@ The name buttons now list every visible column of the current Guckplan (from the
 When the bot can't tell a person from their Discord name, it shows the group's names as buttons ("Wer bist du?" / "Wer ist …?" / "Wessen Schichtplan ist das?"). The name picked there is now remembered for that Discord account (`people-ids.json` next to the bot), so "Heute raus", "Abwesend eintragen", "Als Schichtplan merken" and `/abwesend` without `person` know it from then on. To set or correct it for anyone straight away: right-click the member › **Apps › Name zuordnen** and pick their name (for people with Manage Server). The bot keeps the Discord user ID, so renaming on Discord changes nothing. The IDs stay on the bot's host, not in this (public) repository.
 
 
+## v8.22: /fallakte and /befristet
+
+Off by default: `/settings moderation on:True` switches both on (Manage Server).
+
+- `/fallakte zeigen`: warnings, timeouts, kicks and bans of a person with reason, date and who did it. They come from the server's audit log as they happen, so also when someone uses Discord's own menus or the anti-spam acts. Nothing from before switching it on.
+- `/fallakte verwarnen` notes a warning; with `öffentlich:True` the person is told in the channel. `/fallakte löschen` removes an entry.
+- `/befristet rolle` and `/befristet bann` end by themselves, also after a restart or after switching the module off. `/befristet liste` shows what runs, `/befristet behalten` makes one permanent. A role or ban ended by hand takes its timer with it.
+- When ending one fails, Bocchi tells the restart notice channel once and tries again every 10 minutes.
+- The bot needs **View Audit Log**, **Ban Members** and **Manage Roles**; `/settings check` names what is missing.
+- `rollback.sh` keeps today's `cases.json`, `people-ids.json` and `absent-undo.json` too (the last two went back to their state before the update).
+
 ## v8.21.1: quieter rights check
 
 - `/settings check` no longer warns about the bot's own role with Administrator: it keeps it (Ryo, 22 December). Other bots with Administrator are still named.
