@@ -75,6 +75,7 @@
     <div id="setupBuzzInfo" class="jeo-buzz-info" hidden><div id="setupBuzzWho" class="identity-box"></div><span id="setupBuzzText" class="jeo-muted" role="status" aria-live="polite"></span><button id="setupBuzzCopy" class="pill" type="button">Link zum Mitspielen kopieren</button></div>
     <label id="setupAskRow" class="jeo-check" hidden><input id="setupAsk" type="checkbox"> Fragen von euch <span id="setupAskText"></span></label>
     <label class="jeo-check jeo-second">Zweite Runde <select id="setupSecond" class="pill"></select> <span>(zählt doppelt, das Finale kommt danach)</span></label>
+    <label class="jeo-check jeo-second">Daily Double <select id="setupDoubles" class="pill"><option value="">wie im Board</option><option value="1">1 zufällig</option><option value="2">2 zufällig</option><option value="3">3 zufällig</option></select> <span>(je Runde, auch du siehst vorher nicht, wo)</span></label>
     <p id="setupStatus" class="jeo-status error" role="alert" hidden></p>
     <div id="setupResume" class="jeo-resume" hidden><span>Es gibt einen angefangenen Spielstand.</span><button id="setupContinue" class="pill primary" type="button">Weiterspielen</button></div>
     <div class="jeo-actions"><button id="setupStart" class="pill primary" type="button">Los geht's</button><button id="setupBack" class="pill" type="button">Zurück</button></div>
@@ -167,6 +168,10 @@
     <div class="jeo-dlg-row">
       <label>Punkte <input id="dlgValue" type="number" step="50" min="0" inputmode="numeric"></label>
       <label class="jeo-check"><input id="dlgDD" type="checkbox"> Daily Double <span>(einer setzt, nur er antwortet)</span></label>
+    </div>
+    <div class="jeo-hint-edit">
+      <span id="dlgBgFor"></span>
+      <div class="jeo-img-field" data-img="bg"></div>
     </div>
     <div class="jeo-dlg-nav">
       <button id="dlgPrev" class="pill" type="button" value="prev">← Vorheriges</button>

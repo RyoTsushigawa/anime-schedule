@@ -88,6 +88,17 @@
 .jeo-answer { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 18px; border-top: 1px solid var(--line); width: min(100%, 900px); }
 .jeo-answer-text { color: var(--accent); }
 .jeo-answer .jeo-clue-img { max-height: 34vh; }
+/* a category with its own background: the picture on the left half, the texts on the right one, on a plate to stay readable */
+.jeo-on-bg { display: grid; grid-template: 1fr auto auto auto 1fr / 1fr 1fr; justify-items: center; padding: var(--sp-4); border-radius: var(--ui-radius); background: center / cover no-repeat; }
+.jeo-on-bg > * { grid-column: 2; }
+.jeo-on-bg > .jeo-clue-text { grid-row: 2; }
+.jeo-on-bg > .jeo-clue-hint { grid-row: 3; }
+.jeo-on-bg > .jeo-answer { grid-row: 4; }
+.jeo-on-bg .jeo-pic { display: block; grid-column: 1; grid-row: 1 / -1; align-self: center; }
+.jeo-on-bg .jeo-pic .jeo-clue-img { max-height: 60vh; }
+.jeo-on-bg > .jeo-clue-text, .jeo-on-bg > .jeo-clue-hint, .jeo-on-bg > .jeo-answer { box-sizing: border-box; padding: var(--sp-3) var(--sp-4); border: 0; border-radius: var(--ui-radius); background: color-mix(in srgb, var(--bg) 88%, transparent); }
+.jeo-on-bg > .jeo-clue-text:empty { display: none; }
+.jeo-on-bg > .jeo-answer { width: auto; }
 .jeo-clue-foot { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); }
 .jeo-guess { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--sp-2) var(--sp-4); }
 .jeo-guess[hidden] { display: none; }
