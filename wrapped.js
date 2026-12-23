@@ -165,36 +165,57 @@ async function wrappedMedia(tab, records, fresh) {
   return found;
 }
 // Complete recipes are assigned by profile so shared watch habits don't repeat the same dish.
-function wrappedFoodTaste(person, people) {
+function wrappedFoodTaste(person, people, season) {
+ // no fish in either list (prawns are fine): MaRyo don't eat it, and the group's dish is for them too
  const recipes=[
   ['Teriyaki-Hähnchen','Sesambrot','gegartes Hähnchen','Karotten und Frühlingszwiebeln','Teriyaki-Sauce'],
   ['Falafel-Tahini','Fladenbrot','Falafel','Gurke und Rotkohl','Zitronen-Tahini'],
   ['Caprese','Ciabatta','Mozzarella','Tomaten und Rucola','Basilikum-Pesto'],
   ['BBQ-Pulled-Pork','Brioche','gegartes Pulled Pork','Krautsalat und Gewürzgurken','rauchige BBQ-Sauce'],
   ['Pilz-Cheesesteak','Weizenbrot','gebratene Portobello-Pilze','Paprika, Zwiebeln und Provolone','Knoblauch-Aioli'],
-  ['Thunfisch-Dill','Roggenbrötchen','Thunfisch','Gurke, Sellerie und Dill','Zitronen-Mayonnaise'],
+  ['Hähnchen-Dill','Roggenbrötchen','gezupftes Hähnchen','Gurke, Sellerie und Dill','Zitronen-Mayonnaise'],
   ['Gochujang-Tofu','Vollkornbrot','gebratener Tofu','Karotten und eingelegter Rettich','Gochujang-Sauce'],
   ['Pute-Cranberry','Mehrkornbrot','Putenbrust-Aufschnitt','Babyspinat und Apfel','Cranberry-Senf'],
   ['Shawarma-Kichererbse','Sesamfladenbrot','geröstete Kichererbsen','Tomaten und eingelegte Zwiebeln','Minz-Joghurt'],
   ['Chipotle-Rind','Maisbrötchen','gegartes Rindfleisch','Mais und rote Zwiebeln','Chipotle-Creme'],
   ['Curry-Ei','Dinkelbrötchen','gekochte Eier','Kresse und Gurke','Curry-Mayonnaise'],
-  ['Räucherlachs','Pumpernickel','Räucherlachs','Gurke und rote Zwiebeln','Meerrettich-Frischkäse']
+  ['Roastbeef-Meerrettich','Pumpernickel','Roastbeef-Aufschnitt','Gewürzgurken und Radieschen','Meerrettich-Frischkäse'],
+  ['Ofengemüse-Feta','Focaccia','Feta','geröstete Zucchini, Auberginen und Paprika','Paprika-Aufstrich']
  ];
- const group=['Ofengemüse-Feta','Focaccia','Feta','geröstete Zucchini, Auberginen und Paprika','Paprika-Aufstrich'];
+ // [title, 100 g of, vegetables, sauce]: the wrap is its own dish, not the sub rolled up
+ const wraps=[
+  ['Bulgogi','gebratenes Rindfleisch in Sojasauce und Sesamöl','Kimchi ohne Fischsauce und Salatblätter','Sesam-Mayonnaise'],
+  ['Halloumi-Granatapfel','gebratener Halloumi','Blattsalat, Minze und Granatapfelkerne','Joghurt-Dressing'],
+  ['Chicken-Caesar','gebratenes Hähnchenfilet','Römersalat und gehobelter Parmesan','Caesar-Dressing ohne Sardellen'],
+  ['Schwarze-Bohnen','gekochte schwarze Bohnen','Avocado, Mais und Koriander','Limetten-Salsa'],
+  ['Garnelen-Mango','gebratene Garnelen','Mango, Eisbergsalat und Chili','Sweet-Chili-Sauce'],
+  ['Tandoori-Blumenkohl','gerösteter Tandoori-Blumenkohl','Spinat und rote Zwiebeln','Mango-Chutney'],
+  ['Crispy-Schnitzel','knuspriges Hähnchenschnitzel','Weißkohl und Frühlingszwiebeln','Tonkatsu-Sauce'],
+  ['Hummus-Rote-Bete','gekochte Rote Bete','Feldsalat und Walnüsse','Hummus'],
+  ['Saté-Tempeh','gebratener Tempeh','Gurke, Karotten und Sojasprossen','Erdnuss-Sauce'],
+  ['Frühstück','Rührei','Tomaten, Schnittlauch und Cheddar','Kräuter-Frischkäse'],
+  ['Pastrami-Sauerkraut','Pastrami','Sauerkraut und Emmentaler','Russian Dressing'],
+  ['Ziegenkäse-Birne','Ziegenkäse','Birne, Rucola und Pinienkerne','Honig-Senf-Sauce'],
+  ['Crunchy-Taco','gewürztes Hackfleisch','Eisbergsalat, Tomaten, Käse und zerbröselte Tortilla-Chips','Sauerrahm']
+ ];
  const roster=[...new Set([...people, person].filter(Boolean))].sort();
- const [title,bread,protein,vegetables,sauce]=person ? recipes[roster.indexOf(person)%recipes.length] : group;
- return {title,bread,protein,vegetables,sauce};
+ // everyone moves on by one dish per season (the year counts as a fifth), so nothing repeats for 13 of them
+ const [,name,year]=String(season).match(/(\S+)\s+(\d{4})/)||[], turn=(Number(year)||0)*5+Math.max(0,['Winter','Frühling','Sommer','Herbst','Jahr'].indexOf(name));
+ const seat=person?roster.indexOf(person):recipes.length-1;
+ const [title,bread,protein,vegetables,sauce]=recipes[(seat+turn)%recipes.length];
+ const [wrapTitle,wrapProtein,wrapVegetables,wrapSauce]=wraps[(seat+turn*5)%wraps.length];
+ return {title,bread,protein,vegetables,sauce,wrap:{title:wrapTitle,protein:wrapProtein,vegetables:wrapVegetables,sauce:wrapSauce}};
 }
 function wrappedFoodCards(season,name,person,people) {
- const f=wrappedFoodTaste(person,people);
+ const f=wrappedFoodTaste(person,people,season);
  const fillings=f.protein+', '+f.vegetables;
  return [{
   kicker:season+' · Anime trifft Sandwich',title:f.title+' Sub',color:'#ffc764',
   html:'<p><b>Brot:</b> '+wrappedSafe(f.bread)+'</p><p><b>Belag:</b> '+wrappedSafe(fillings)+'</p><p><b>Sauce:</b> '+wrappedSafe(f.sauce)+'</p>',
   note:'Spielerischer Subway-inspirierter Vorschlag für '+name+'. Keine offizielle Bestellung oder Garantie für ein erhältliches Menü.'
  },{
-  kicker:season+' · Anime Wrap für zu Hause',title:f.title+' Wrap',color:'#94dce0',
-  html:'<p><b>Zutaten für 1 Wrap:</b> 1 große Tortilla, ca. 100 g '+wrappedSafe(f.protein)+', '+wrappedSafe(f.vegetables)+', 1–2 EL '+wrappedSafe(f.sauce)+'.</p>'+
+  kicker:season+' · Anime Wrap für zu Hause',title:f.wrap.title+'-Wrap',color:'#94dce0',
+  html:'<p><b>Zutaten für 1 Wrap:</b> 1 große Tortilla, ca. 100 g '+wrappedSafe(f.wrap.protein)+', '+wrappedSafe(f.wrap.vegetables)+', 1–2 EL '+wrappedSafe(f.wrap.sauce)+'.</p>'+
    '<p><b>1.</b> Belag vorbereiten: Gemüse waschen und schneiden. Den Belag wie in der Zutatenliste angegeben vorbereiten.</p>'+
    '<p><b>2.</b> Tortilla kurz erwärmen, Sauce darauf verstreichen und Gemüse und Belag darauf verteilen.</p>'+
    '<p><b>3.</b> Seiten einklappen, fest einrollen und nach Wunsch kurz in einer Pfanne anrösten.</p>',
