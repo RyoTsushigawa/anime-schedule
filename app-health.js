@@ -1,8 +1,8 @@
 // Wartung › Zustand: whether the data, the background jobs (GitHub Actions) and the Cloudflare helpers are fine,
 // judged by health-core.js. Everyone sees it; restarting a job needs the editor key (like Discord-Zustellung).
 // On top only what someone has to do, then what comes by itself; every single check is under "Alles ansehen".
-// The Plan checks quietly in the background at most every 3 hours; a problem shows as ⚠ next to Wartung in Mehr
-// (and, for editors who can fix it, as a dot on the Mehr button). No pop-ups. Only reads, except the restart.
+// The Plan checks quietly in the background at most every 3 hours; a problem shows as a dot on the Mehr
+// button and next to Wartung in its menu. No pop-ups. Only reads, except the restart.
 const SITE_HEALTH_KEY = 'health.v1',
   SITE_HEALTH_EVERY = 3 * 3600000;
 let siteHealth = (() => {

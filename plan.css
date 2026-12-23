@@ -1196,10 +1196,12 @@ body.hide-empty-days #list .day.empty:not(.is-today):not(.picked-day) { display:
 /* the list tools in the account menu */
 #accountMenu .list-tools { border-top: 1px solid var(--line); margin-top: 4px; }
 #accountMenu .list-tools .menu-item { font-size: var(--fs-md); }
-/* "Mehr": a Discord post that failed shows as a dot on the button and a sign on its row */
+/* "Mehr": a problem shows as a dot on the button and on its row */
 .misc-tools:not(.alerts-cleared):has(.delivery-alert:not(:empty)) .misc-trigger { position: relative; }
 .misc-tools:not(.alerts-cleared):has(.delivery-alert:not(:empty)) .misc-trigger::after { content: ''; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #e5a23b; }
-.misc-text .delivery-alert { margin-left: 6px; padding: 0; }
+/* the same dot after the row's name (Wartung in Mehr, Discord-Zustellung in Wartung), so it says where to look */
+.misc-text b > .delivery-alert:not(:empty) { display: inline-block; width: 8px; height: 8px; margin: 0 0 0 8px; padding: 0; border-radius: 50%; background: #e5a23b; font-size: 0; vertical-align: middle; }
+.misc-tools.alerts-cleared .misc-text b > .delivery-alert { display: none; }
 #settingsMenu .settings-options .toggle, #settingsMenu .settings-options .toggle:has(input:checked) { font-weight: 400; color: var(--text); }
 #settingsMenu .settings-footer .menu-item { white-space: nowrap; }
 #settingsMenu .settings-footer kbd { display: none; }

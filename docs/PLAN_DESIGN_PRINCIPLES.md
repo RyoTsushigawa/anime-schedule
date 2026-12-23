@@ -80,6 +80,7 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 **Notices and menus**
 - A status that is not an error (e.g. the Plan running on the Sheet backup) is one compact line with a small coloured dot and its action button; the long explanation goes into the tooltip.
 - Menus are lists of rows (`.menu-item`, or in Mehr: icon, bold name, optional small line). An on/off setting inside such a list is a row with a small switch on the right, not a filled pill. Secondary entries at the end of a menu (Patch-Notes, Benachrichtigungen entfernen) are rows like the others.
+- A notification dot on a button is repeated after the name of the row it belongs to (Mehr, then Wartung, then the entry in Wartung).
 - A section divider appears once: no border on both sides of a gap, no empty status lines taking room (hide them with `:empty`).
 
 **Shared behaviour on tool pages**
