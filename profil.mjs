@@ -32,6 +32,7 @@ import {
   cleanTypes,
   tasteMatch
 } from './profil-core.mjs';
+import { wornItem } from './shop-core.mjs';
 
 const esc = s =>
   String(s ?? '').replace(
@@ -602,6 +603,7 @@ async function renderView(want, { push = false } = {}) {
   };
   const choice = choices?.profiles?.[person] || {},
     worn = choices?.shop?.[person] || {};
+  const [frame, nameStyle, bg, sticker] = ['frame', 'name', 'bg', 'sticker'].map(kind => wornItem(worn, kind));
   const title = worn.title
     ? { name: worn.title, hint: 'Eigener Titel aus dem Taler-Shop' }
     : titlesFor(metrics).find(t => t.id === choice.title && t.open) || autoTitle(metrics);
@@ -663,13 +665,13 @@ async function renderView(want, { push = false } = {}) {
   const sparks =
     '<span class="pf-spark" data-css="top:16px;left:18px">✦</span><span class="pf-spark" data-css="top:300px;left:50%;animation-delay:1s">✧</span><span class="pf-spark" data-css="bottom:20px;right:28px;animation-delay:2s">✦</span>';
   $('pfCard').innerHTML =
-    `<article class="pf${/^frame-[a-z]+$/.test(worn.frame || '') ? ' ' + worn.frame : ''}" data-css="--pc:${colour}"><div class="pf-in">${sparks}
+    `<article class="pf${frame ? ' ' + frame : ''}" data-css="--pc:${colour}"><div class="pf-in${bg ? ' ' + bg : ''}">${sparks}
     ${ownCard ? '<button type="button" class="pill pf-edit" id="pfEdit"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><use href="icons.svg#pen"/></svg>Bearbeiten</button>' : ''}
     <header class="pf-hero">
       <div class="pf-who">
         <div class="pf-no">SIMULCAST-CLUB · Nr. ${no}</div>
-        <div class="pf-photo">${ani?.avatar ? `<img src="${esc(ani.avatar)}" alt="" decoding="async">` : `<span>${esc(person[0])}</span>`}<i class="pf-tape" aria-hidden="true"></i>${OG.includes(person) ? SEAL : ''}</div>
-        <h2${worn.gradient ? ' class="pf-glow"' : ''}>${esc(person)}</h2>
+        <div class="pf-photo">${ani?.avatar ? `<img src="${esc(ani.avatar)}" alt="" decoding="async">` : `<span>${esc(person[0])}</span>`}<i class="pf-tape" aria-hidden="true"></i>${OG.includes(person) ? SEAL : ''}${sticker ? `<svg class="pf-sticker" viewBox="0 0 64 64" aria-hidden="true"><use href="shop-stickers.svg#${sticker}"/></svg>` : ''}</div>
+        <h2${nameStyle ? ` class="${nameStyle === 'gradient' ? 'pf-glow' : nameStyle}"` : ''}>${esc(person)}</h2>
         ${title ? `<div class="pf-title" title="${esc(title.hint ? 'Freigeschaltet: ' + title.hint : 'Titel')}">${esc(title.name)}</div>` : ''}
         ${choice.line ? `<p class="pf-line">„${esc(choice.line)}“${canClear ? '<button type="button" class="icon pf-line-x" aria-label="Satz entfernen" title="Satz entfernen">✕</button>' : ''}</p>` : ''}
         ${

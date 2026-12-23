@@ -1,6 +1,6 @@
 import {solveWordle} from './wordle-solver.mjs';
 import {gameTaler} from '../../game-rewards.mjs';
-import {itemOf,cleanTitle,wearing} from '../../shop-core.mjs';
+import {itemOf,cleanTitle,wearing,SLOTS} from '../../shop-core.mjs';
 import {cleanTypes} from '../../profil-core.mjs';
 export {BuzzerRoom} from './buzzer.js';
 export {BetRoom} from './bets.js';
@@ -2342,8 +2342,8 @@ async function tarotPost(body,request,env,now){
 }
 
 // Taler-Shop (shop.html): its own balance, apart from the Börse: everything earned by taking part, over all seasons
-// (each season wallet's "earned"), minus what was bought. "shop:Name" = { owned: [ids], spent, wish: { frame, title,
-// gradient } }; what is worn travels in its metadata, so one list read gives every card. Ryo (BOARD_OWNER) can remove
+// (each season wallet's "earned"), minus what was bought. "shop:Name" = { owned: [ids], spent, wish: { frame, name, bg,
+// sticker, title } }; what is worn travels in its metadata, so one list read gives every card. Ryo (BOARD_OWNER) can remove
 // a custom title that does not fit.
 async function shopEarned(env,person){
  const store=awardsStore(env),keys=[];let cursor;
@@ -2386,14 +2386,17 @@ async function shopPost(body,request,env){
   const earned=await shopEarned(env,person);
   if(earned-state.spent<item.price)fail(409,'Nicht genug Taler: '+Math.floor(earned-state.spent)+' von '+item.price+'.');
   const next={...state,owned:[...state.owned,item.id],spent:cents(state.spent+item.price),
-   wish:{...state.wish,...(item.kind==='frame'&&{frame:item.id}),...(item.kind==='name'&&{gradient:true})}};
+   wish:{...state.wish,...(SLOTS.includes(item.kind)&&{[item.kind]:item.id})}};
   await shopSave(env,person,next);
   return {ok:true,...await shopView(env,person)};
  }
  if(body.action==='wear'){
   const wish={...state.wish};
-  if('frame' in body){const f=body.frame===null?null:str(body.frame);if(f&&!state.owned.includes(f))fail(403,'Diesen Rahmen hast du nicht.');wish.frame=f;}
-  if('gradient' in body)wish.gradient=!!body.gradient;
+  for(const kind of SLOTS)if(kind in body){
+   const id=body[kind]===null?null:str(body[kind]);
+   if(id!==null&&(itemOf(id)?.kind!==kind||!state.owned.includes(id)))fail(403,'Das hast du nicht gekauft.');
+   wish[kind]=id;
+  }
   if('title' in body){
    if(!state.owned.includes('title'))fail(403,'Erst den eigenen Titel kaufen.');
    if(body.title===null||body.title==='')wish.title=null;

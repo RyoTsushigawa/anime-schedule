@@ -9,6 +9,7 @@ on:
       - 'config.json'
       # The Worker imports the shared reward rules from the repository root.
       - 'game-rewards.mjs'
+      - 'shop-core.mjs'
 permissions:
   contents: read
 concurrency:
