@@ -1385,7 +1385,7 @@
     "platform": "P",
     "e": [
      "Ja",
-     "Wenn Belly dabei ist",
+     "Nein",
      "Ja",
      "Default",
      "Wenn Belly dabei ist",
@@ -1398,7 +1398,7 @@
     ],
     "m": [
      "yes",
-     "yes",
+     "no",
      "yes",
      "default",
      "yes",
@@ -3590,7 +3590,7 @@
  },
  "history": {
   "recordedSince": "2026-11-12T07:46:31Z",
-  "versions": 6,
+  "versions": 7,
   "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-11-12); davor ist nur der letzte Stand bekannt."
  },
  "changes": [
@@ -3673,6 +3673,17 @@
      "title": "Tensei Kizoku, Kantei Skill de Nariagaru 3rd Season",
      "person": "Quecks",
      "from": "TANK CHAIR",
+     "to": "Nein"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-23T07:54:05Z",
+   "entries": [
+    {
+     "title": "Kyouran Reijou Nia Liston: Byoujaku Reijou ni Tensei shita Kamigoroshi no Bujin no Karei naru Musouroku",
+     "person": "Marius",
+     "from": "Wenn Belly dabei ist",
      "to": "Nein"
     }
    ]
