@@ -57,6 +57,12 @@ export function buildRounds(items, day, count = 5) {
     return { target, options: shuffle([target, ...decoys], hashSeed(day + ':options:' + index)) };
   });
 }
-export function scoreAnswers(rounds, answers) {
-  return rounds.reduce((total, round, i) => total + (answers[i] === round.target.id ? 100 : 0), 0);
+// "Etwas schärfer": how blurred the cover is and what a right answer is worth after 0, 1 and 2 of them
+export const BLUR = [16, 10, 6];
+export const WORTH = [100, 70, 40];
+export function scoreAnswers(rounds, answers, helps = []) {
+  return rounds.reduce(
+    (total, round, i) => total + (answers[i] === round.target.id ? (WORTH[helps[i] || 0] ?? WORTH[2]) : 0),
+    0
+  );
 }

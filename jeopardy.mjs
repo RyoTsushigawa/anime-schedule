@@ -350,6 +350,26 @@ $('libNew').onclick = async () => {
   }
   go('edit', game.id);
 };
+// a filled board from the group's own year; straight to the game, so the host hasn't seen the answers either
+$('libYear').onclick = async () => {
+  $('libYear').disabled = true;
+  libMessage('Euer Jahr wird zum Board …');
+  try {
+    const { yearBoard, boardYear } = await import('./jeopardy-year.mjs');
+    const res = await fetch('chronicle-lite.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const board = yearBoard(await res.json(), boardYear(), newId());
+    if (!board) throw new Error('In diesem Jahr stehen noch zu wenige Serien im Guckplan.');
+    const game = normalizeGame(board);
+    await putGame(game);
+    libMessage('');
+    go('play', game.id);
+  } catch (err) {
+    libMessage(`Das Board ließ sich nicht bauen: ${err.message}`, true);
+  } finally {
+    $('libYear').disabled = false;
+  }
+};
 $('libPptx').onchange = e => {
   const f = e.target.files[0];
   e.target.value = '';

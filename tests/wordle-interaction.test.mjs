@@ -15,9 +15,10 @@ import {
   pickEndlessEntry,
   ANIME_WORDS
 } from '../games-logic.mjs';
+import { showVerdict } from '../result-verdicts.mjs';
 
 const game = readFileSync(new URL('../games.js', import.meta.url), 'utf8').replace(
-  /^import .* from '\.\/(?:games-logic|game-rewards|next-game)\.mjs';\s*/gm,
+  /^import .* from '\.\/(?:games-logic|game-rewards|next-game|result-verdicts)\.mjs';\s*/gm,
   ''
 );
 const nextGameCode = readFileSync(new URL('../next-game.mjs', import.meta.url), 'utf8').replace(/^export /gm, '');
@@ -115,6 +116,7 @@ async function openGame({
     if (result.errors?.length) throw new Error(result.errors[0].message);
     return result.data;
   };
+  window.showVerdict = showVerdict;
   window.$ = id => window.document.getElementById(id);
   vm.runInContext(nextGameModule + game, ctx, { filename: 'games.js' });
   const ready = async () => {

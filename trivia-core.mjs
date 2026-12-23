@@ -3,8 +3,13 @@
 // (from AniList: genres, studio, characters, episodes) and about the group (who watches what).
 // A question is only asked when its wrong answers are known to be wrong.
 import { hashSeed, shuffle } from './cover-core.mjs';
+import { QUIZ_FAKES } from './fake-titles.mjs';
 
 export const QUESTIONS = 5;
+// The kinds about the group; a round has two of them. Both this and the invented title start on this day, so that a
+// round someone already played on the day of the change keeps its questions (practice rounds sort after any date).
+const GROUP = ['watcher', 'missing', 'crowd', 'both'],
+  NEW_KINDS_FROM = '2026-12-24';
 export const norm = s =>
   String(s || '')
     .normalize('NFKC')
@@ -32,7 +37,9 @@ export function questionsFor(media, day, plan = null) {
           }
         ]
       : [];
+  const more = day >= NEW_KINDS_FROM;
   const out = [];
+  const watchersOf = m => plan?.watchers.get(norm(m.title)) || plan?.watchers.get(norm(m.alt)) || [];
   for (const m of pool) {
     const others = pool.filter(x => x.id !== m.id);
     if (m.genres?.length) {
@@ -100,7 +107,7 @@ export function questionsFor(media, day, plan = null) {
         )
       );
     }
-    const watching = plan?.watchers.get(norm(m.title)) || plan?.watchers.get(norm(m.alt)) || [];
+    const watching = watchersOf(m);
     if (watching.length) {
       out.push(
         ...make(
@@ -116,6 +123,66 @@ export function questionsFor(media, day, plan = null) {
         )
       );
     }
+    if (more && plan && watching.length) {
+      const missing = plan.people.filter(p => !watching.includes(p));
+      if (missing.length)
+        out.push(
+          ...make(
+            'missing',
+            m,
+            `Wer von euch hat „${m.title}“ nicht auf dem Plan?`,
+            pick(missing, 'n' + m.id)[0],
+            pick(watching, 'nw' + m.id),
+            `${m.title} schauen: ${watching.join(', ')}.`
+          )
+        );
+      out.push(
+        ...make(
+          'crowd',
+          m,
+          'Welche dieser Serien steht bei den meisten von euch auf dem Plan?',
+          m.title,
+          pick(
+            others.filter(x => watchersOf(x).length && watchersOf(x).length < watching.length).map(x => x.title),
+            'mw' + m.id
+          ),
+          `${m.title} steht auf ${watching.length} Plänen.`
+        )
+      );
+      const [a, b] = pick(watching, 'b' + m.id);
+      if (b)
+        out.push(
+          ...make(
+            'both',
+            m,
+            `Welche Serie schauen ${a} und ${b} beide?`,
+            m.title,
+            pick(
+              others.filter(x => !(watchersOf(x).includes(a) && watchersOf(x).includes(b))).map(x => x.title),
+              'bw' + m.id
+            ),
+            `${m.title} schauen: ${watching.join(', ')}.`
+          )
+        );
+    }
+  }
+  // an invented title among real ones: long ones only, a short real title would stand out
+  if (more) {
+    const long = shuffle(
+      pool.filter(m => m.title.length >= 30),
+      seed('fw')
+    ).slice(0, 3);
+    if (long.length === 3)
+      out.push(
+        ...make(
+          'fake',
+          long[0],
+          'Welchen dieser Anime gibt es nicht?',
+          pick(QUIZ_FAKES, 'f')[0],
+          long.map(m => m.title),
+          'Den Titel haben wir erfunden. Die anderen drei gibt es wirklich.'
+        )
+      );
   }
   // five questions, about five different shows, with the kinds taking turns
   const byKind = new Map();
@@ -124,6 +191,15 @@ export function questionsFor(media, day, plan = null) {
   const kinds = shuffle([...byKind.keys()].sort(), seed('kinds')).sort(
     (a, b) => byKind.get(a).length - byKind.get(b).length
   );
+  if (more) {
+    // two kinds about the group and three others first; the rest only when those don't fill the round
+    const order = shuffle([...kinds].sort(), seed('turn')),
+      first = [
+        ...order.filter(k => GROUP.includes(k)).slice(0, 2),
+        ...order.filter(k => !GROUP.includes(k)).slice(0, 3)
+      ];
+    kinds.sort((a, b) => Number(first.includes(b)) - Number(first.includes(a)));
+  }
   const chosen = [],
     shows = new Set();
   for (let round = 0; chosen.length < QUESTIONS && round < 50; round++) {

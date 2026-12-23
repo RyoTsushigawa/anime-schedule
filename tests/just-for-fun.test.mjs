@@ -1,0 +1,143 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { yearBoard, boardYear, showsOf } from '../jeopardy-year.mjs';
+import { normalizeGame, fillState } from '../jeopardy-core.mjs';
+import { QUIZ_FAKES, BOARD_FAKES } from '../fake-titles.mjs';
+import { questionsFor, norm } from '../trivia-core.mjs';
+import { verdict } from '../result-verdicts.mjs';
+import { scoreAnswers } from '../cover-core.mjs';
+import { remark } from '../score-duel-core.mjs';
+
+// A year of invented plans: 4 seasons of 2026 with 16 shows, one season of 2025
+const people = ['MaRyo', 'Belly', 'Rei', 'Terra', 'Blue', 'Quecks'];
+let n = 0;
+const word = () => {
+  let x = ++n * 7919,
+    out = '';
+  for (let i = 0; i < 9; i++) {
+    out += 'bcdfghklmnprstvz'[x % 16] + 'aeiou'[x % 5];
+    x = Math.floor(x / 3) + 17 * i;
+  }
+  return out;
+};
+const show = i => ({
+  title: (i % 4 ? word() : word() + ' ' + word() + ' ' + word()) + i,
+  weekday: 'mo',
+  m: people.map((_, p) => (p < (i % 5) + 2 ? 'yes' : 'no'))
+});
+const season = (key, name) => ({
+  key,
+  name,
+  plan: { source: 'plan', people, who: people, hiddenPeople: [], shows: Array.from({ length: 24 }, (_, i) => show(i)) }
+});
+const chronicle = {
+  seasons: [
+    season('fall-2025', 'Herbst 2025'),
+    season('winter-2026', 'Winter 2026'),
+    season('spring-2026', 'Frühling 2026'),
+    season('summer-2026', 'Sommer 2026'),
+    season('fall-2026', 'Herbst 2026')
+  ]
+};
+
+test('Jeopardy from the year: a full board whose answers are in the plan, another one per seed', () => {
+  const shows = showsOf(chronicle);
+  for (const seed of ['a', 'b', 'c']) {
+    const game = normalizeGame(yearBoard(chronicle, 2026, seed));
+    assert.equal(game.title, 'Euer 2026');
+    const { total, filled } = fillState(game);
+    assert.equal(total, 25);
+    assert.equal(filled, 25);
+    assert.equal(game.categories.flatMap(c => c.clues).filter(k => k.dd).length, 2);
+    const [who, truth, salad, when, back] = game.categories.map(c => c.clues);
+    const find = q => shows.find(x => q.includes(`„${x.title}“`));
+    for (const k of who) for (const p of people) assert.equal(k.a.includes(p), find(k.q).people.includes(p));
+    for (const k of truth) assert.equal(k.a === 'Erfunden!', !find(k.q));
+    assert.equal(truth.filter(k => k.a === 'Erfunden!').length, 2);
+    for (const k of salad) assert.doesNotMatch(k.q, /[AEIOU]/);
+    for (const k of when) assert.equal(k.a, find(k.q).season);
+    for (const k of back) assert.equal(k.a, '2025 (Herbst 2025)');
+    assert.ok(game.final.a);
+  }
+  assert.notDeepEqual(yearBoard(chronicle, 2026, 'a'), yearBoard(chronicle, 2026, 'b'));
+  assert.equal(yearBoard(chronicle, 2030, 'a'), null);
+});
+test('a show with an unclear entry is no "who" question; one that came back is no "when" question', () => {
+  const c = structuredClone(chronicle);
+  for (const s of c.seasons) for (const x of s.plan.shows) x.m[5] = 'maybe';
+  assert.equal(yearBoard(c, 2026, 'a'), null);
+  const again = structuredClone(chronicle),
+    title = again.seasons[1].plan.shows[4].title;
+  again.seasons[2].plan.shows.push({ ...again.seasons[1].plan.shows[4], title: title + ' Season 2' });
+  for (let i = 0; i < 30; i++)
+    assert.ok(!yearBoard(again, 2026, 's' + i).categories[3].clues.some(k => k.q.includes(title)));
+});
+test('the year is the one that just ended until March', () => {
+  assert.equal(boardYear(new Date(2026, 11, 31)), 2026);
+  assert.equal(boardYear(new Date(2027, 0, 2)), 2026);
+  assert.equal(boardYear(new Date(2027, 3, 1)), 2027);
+});
+test('no invented title gives another place away', () => {
+  const wrapped = readFileSync(new URL('../wrapped.js', import.meta.url), 'utf8');
+  const all = [...QUIZ_FAKES, ...BOARD_FAKES];
+  assert.equal(new Set(all).size, all.length);
+  for (const t of all) assert.ok(!wrapped.includes(t));
+});
+
+const media = Array.from({ length: 12 }, (_, i) => ({
+  id: i + 1,
+  title: 'A Show With a Rather Long Title, Number ' + 'ABCDEFGHIJKL'[i],
+  genres: [['Action', 'Drama', 'Comedy', 'Sports'][i % 4]],
+  studios: ['Studio ' + (i % 5)],
+  episodes: 10 + (i % 6),
+  characters: ['Hero ' + i]
+}));
+const plan = { people, watchers: new Map(media.map((m, i) => [norm(m.title), people.slice(0, (i % 5) + 1)])) };
+test('quiz: two questions about the group, invented titles now and then, one right answer each', () => {
+  const kinds = new Set();
+  for (let d = 1; d <= 28; d++) {
+    const qs = questionsFor(media, `2027-02-${String(d).padStart(2, '0')}`, plan);
+    assert.equal(qs.length, 5);
+    assert.equal(new Set(qs.map(q => q.kind)).size, 5);
+    assert.equal(qs.filter(q => ['watcher', 'missing', 'crowd', 'both'].includes(q.kind)).length, 2);
+    for (const q of qs) {
+      kinds.add(q.kind);
+      assert.equal(new Set(q.options).size, 4);
+      const of = t => plan.watchers.get(norm(t)),
+        wrong = q.options.filter(o => o !== q.answer);
+      if (q.kind === 'fake')
+        assert.ok(QUIZ_FAKES.includes(q.answer) && wrong.every(t => media.some(m => m.title === t)));
+      if (q.kind === 'crowd') for (const o of wrong) assert.ok(of(o).length < of(q.answer).length);
+      if (q.kind === 'missing') {
+        const t = q.prompt.match(/„(.+)“/)[1];
+        assert.ok(!of(t).includes(q.answer) && wrong.every(p => of(t).includes(p)));
+      }
+      if (q.kind === 'both') {
+        const pair = q.prompt.match(/schauen (.+) und (.+) beide/).slice(1);
+        const both = t => pair.every(p => of(t).includes(p));
+        assert.ok(both(q.answer) && !wrong.some(both));
+      }
+    }
+  }
+  for (const k of ['watcher', 'missing', 'crowd', 'both', 'fake']) assert.ok(kinds.has(k), k);
+  // the day of the change keeps the questions people may have answered already
+  assert.ok(questionsFor(media, '2026-12-23', plan).every(q => !['missing', 'crowd', 'both', 'fake'].includes(q.kind)));
+});
+test('sharper covers are worth less, right answers stay right', () => {
+  const rounds = [1, 2, 3].map(id => ({ target: { id } }));
+  assert.equal(scoreAnswers(rounds, [1, 2, 3], [0, 1, 2]), 210);
+  assert.equal(scoreAnswers(rounds, [1, 9, 3], [0, 1, 2]), 140);
+});
+test('remarks and verdicts fit the result', () => {
+  const pair = (a, b) => [
+    { id: 1, score: a },
+    { id: 2, score: b }
+  ];
+  assert.match(remark(pair(70, 73), 2), /^Richtig! .*3 %/);
+  assert.match(remark(pair(70, 73), 1), /^Knapp daneben/);
+  assert.match(remark(pair(50, 85), 1), /35 %/);
+  assert.equal(verdict(0.6, 'x'), verdict(0.6, 'x'));
+  const tiers = [0, 0.2, 0.6, 0.8, 1].map(s => verdict(s, 'x'));
+  assert.equal(new Set(tiers).size, 5);
+});
