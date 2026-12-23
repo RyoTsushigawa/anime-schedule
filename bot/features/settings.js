@@ -13,8 +13,8 @@ import { SIGNAL_MARK } from './self-update.js';
 import { morningCheck } from './watchdog.js';
 import { now } from './status.js';
 
-// guilds: { "<guildId>": { noticeChannelId, enabled, antiSpam, moderation, gone } } – the channel is kept while notices are off;
-// antiSpam: false = switched off; moderation: true = switched on (cases.js); gone: missing channels and roles already told
+// guilds: { "<guildId>": { noticeChannelId, enabled, antiSpam, moderation, quiz, gone } } – the channel is kept while notices are off;
+// antiSpam: false = switched off; moderation: true = switched on (cases.js); quiz: true = switched on (quiz.js); gone: missing channels and roles already told
 // running: true while the bot runs; still true at startup means it didn't shut down cleanly.
 // version: fingerprint of the code, to notice updates. pkgVersion: package.json semver string.
 const store = jsonStore('settings', { guilds: {}, running: false, version: null, pkgVersion: null });
@@ -170,6 +170,24 @@ const moderation = {
 	}
 };
 
+export const quizOn = guildId => guilds[guildId]?.quiz === true;
+
+const quiz = {
+	data: {
+		name: 'quiz',
+		description: 'Quiz questions from the Guckplan (/quiz) on or off',
+		options: [{ name: 'on', description: 'On/off', type: Opt.Boolean }]
+	},
+	async execute(interaction) {
+		const on = interaction.options.getBoolean('on');
+		const status = () => `The quiz (\`/quiz\`) is ${quizOn(interaction.guildId) ? 'on' : 'off'}.`;
+		if (on === null) return interaction.reply(ephemeral(status()));
+		(guilds[interaction.guildId] ??= {}).quiz = on;
+		store.save();
+		await replyBriefly(interaction, status());
+	}
+};
+
 const backup = {
 	data: { name: 'backup', description: "Backup file: the bot's data and this server's channels, roles and permissions" },
 	async execute(interaction, { client }) {
@@ -212,6 +230,7 @@ const settingsCommand = group({ name: 'settings', description: 'Settings', permi
 	restartNotice,
 	antiSpam,
 	moderation,
+	quiz,
 	settingsCheck,
 	backup
 ]);
