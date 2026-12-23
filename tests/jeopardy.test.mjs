@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { parsePptx, unzip, valueOf } from '../jeopardy-pptx.mjs';
 import { newGame, normalizeGame, addCategory, removeCategory, moveCategory, addRow, removeRow, setRowValue, rowCount, fillState,
-  newPlay, award, mark, undo, partsFound, resultFor, maxWager, clampWager, remaining, standings } from '../jeopardy-core.mjs';
+  newPlay, award, mark, undo, partsFound, partOwner, markPart, resultFor, maxWager, clampWager, remaining, standings } from '../jeopardy-core.mjs';
 import { sampleDeck, tableDeck, pictureDeck, pptx, zip } from './jeopardy-fixture.mjs';
 
 const { DOMParser } = new JSDOM('').window;
@@ -221,16 +221,19 @@ test('points split by character: the rules slide says so, each one counts once',
   const deck = pptx([
     { shapes: [{ text: 'Fusion', x: 1, y: 1, w: 8, h: 2 }, { text: 'Zwei', x: 11, y: 1, w: 8, h: 2 }, tile(100, 3, 1, 5), tile(200, 5, 1, 9), tile(100, 7, 11, 5), tile(200, 9, 11, 9)] },
     { shapes: [{ text: 'Fusion - TUTORIAL' }, { text: 'Punkte sind Anteilig pro Charakter' }] },
-    { shapes: [{ pic: 'f1.png' }] }, { shapes: [{ text: 'A und B' }, { pic: 'a.png' }, { pic: 'b.png' }] },
+    { shapes: [{ pic: 'f1.png' }] }, { shapes: [{ text: 'A\n(Eins)', y: 2 }, { text: 'B', y: 5 }, { pic: 'a.png' }, { pic: 'b.png' }] },
     { shapes: [{ pic: 'f2.png' }] }, { shapes: [{ text: 'C' }, { pic: 'c.png' }] },
     { shapes: [{ text: 'F3' }] }, { shapes: [{ text: 'A3' }, { pic: 'd.png' }, { pic: 'e.png' }] },
     { shapes: [{ text: 'F4' }] }, { shapes: [{ text: 'A4' }] }
   ]);
   const { games } = await parsePptx(deck, { DOMParser });
-  assert.deepEqual(games[0].categories.map(c => c.clues.map(k => k.parts)), [[2, undefined], [undefined, undefined]]);
   const clean = parts => normalizeGame({ categories: [{ clues: [{ parts }] }] }).categories[0].clues[0].parts;
-  assert.deepEqual([clean(3), clean(99), clean(1), clean('x')], [3, 20, undefined, undefined]);
+  assert.deepEqual(games[0].categories.map(c => c.clues.map(k => clean(k.parts))), [[['A (Eins)', 'B'], undefined], [undefined, undefined]]);
+  assert.deepEqual([clean(2), clean(1), clean('x'), clean(['nur einer', ' '])], [['Charakter 1', 'Charakter 2'], undefined, undefined, undefined]);
+  assert.equal(clean(99).length, 20);
   const s = newPlay(newGame(), ['A', 'B']);
-  award(s, '0:0', 0, 50, 1); award(s, '0:0', 1, -50, -1); award(s, '0:0h', 1, 25, 1); award(s, '0:1', 1, 50, 1);
-  assert.deepEqual([partsFound(s, '0:0'), partsFound(s, '0:0', 0), partsFound(s, '0:0', 1)], [2, 1, 1]);
+  markPart(s, '0:0', 0, 0, 50); markPart(s, '0:0', 1, 1, 25, true); award(s, '0:0', 1, -50, -1);
+  assert.deepEqual([partsFound(s, '0:0'), partOwner(s, '0:0', 0), partOwner(s, '0:0', 1), s.players[1].score], [2, 0, 1, -25]);
+  markPart(s, '0:0', 0, 1, 50);
+  assert.deepEqual([partOwner(s, '0:0', 0), s.players[0].score, partsFound(s, '0:0')], [null, 0, 1], 'ticked again: taken back, never counted twice');
 });
