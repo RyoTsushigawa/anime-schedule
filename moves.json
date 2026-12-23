@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23T21:50:58.877Z",
+ "updated": "2026-12-23T21:51:16.220Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -161,9 +161,10 @@
    "show": "hyoukennomajutsushigasekaiwosuberuii",
    "title": "The Iceblade Sorcerer Shall Rule the World II",
    "tag": "Sa.",
-   "time": "22:00",
+   "time": "21:00",
    "week": "2026-12-21",
-   "double": true
+   "double": true,
+   "by": "Rei"
   },
   {
    "show": "aonohakoseason2",
@@ -417,6 +418,30 @@
    "title": "Welsh & Shedar",
    "tag": "Fr.",
    "time": "21:00",
+   "week": "2026-12-21",
+   "by": "Rei"
+  },
+  {
+   "show": "marronnieroukokunoshichininnokishi",
+   "title": "The Seven Knights of the Marronnier Kingdom",
+   "tag": "Sa.",
+   "time": "20:00",
+   "week": "2026-12-21",
+   "by": "Rei"
+  },
+  {
+   "show": "seitokainimoanawaaru",
+   "title": "Even the Student Council Has Its Holes!",
+   "tag": "Sa.",
+   "time": "20:30",
+   "week": "2026-12-21",
+   "by": "Rei"
+  },
+  {
+   "show": "vertexforce",
+   "title": "VERTEX FORCE",
+   "tag": "Sa.",
+   "time": "20:00",
    "week": "2026-12-21",
    "by": "Rei"
   }
