@@ -110,3 +110,10 @@ The static calendar's ?preview=1 view opens all doors for editorial review witho
 The first message carries the sign-in, checked by the ledger's `/identity/check`. The host frees the buzzer; after the
 first press the room waits 400 ms for slower connections and then ranks by the reaction each device measured itself.
 Sockets hibernate and the pages' pings are answered without waking the object. Tests: `node --test tests/buzzer.test.mjs`.
+
+## Jeopardy "Fragen von euch"
+
+`GET /jeopardy/questions?person=` gives a member's own questions and how many each person has sent; `POST` with
+`{ person, questions: [{ q, a }] }` replaces their own (at most two). `GET /jeopardy/questions/board` (all of them) and
+`POST /jeopardy/questions/done` `{ id }` (opened in a game, so used up) are for the owner's sign-in only.
+Ledger records `jeoq:<person>`. Tests: `node --test tests/jeopardy-questions.test.mjs`.

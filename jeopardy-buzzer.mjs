@@ -1,7 +1,7 @@
 // The Jeopardy buzzer in the browser: the connection to the helper (workers/season-votes/buzzer.js), used by the host's
 // game (jeopardy.mjs) and by the players' big button (#buzz).
 
-const signedIn = () => {
+export const signedIn = () => {
   const mine = Identity.myPeople();
   // several logins in one browser: the person chosen on the Plan
   return ownPersonIn(mine) || mine[0] || memberLogin()?.['X-Person'] || '';
@@ -115,7 +115,7 @@ function draw() {
     : !room.host
       ? ['wait', 'Gleich geht’s los', 'Die Spielleitung ist noch nicht da.']
       : room.phase === 'open' && room.out.includes(me)
-        ? ['wait', 'Gesperrt', 'Du hattest schon einen Versuch.']
+        ? ['wait', 'Gesperrt', 'Bei dieser Frage bist du raus.']
         : room.phase === 'open'
           ? pressed
             ? ['sent', 'Gedrückt', '']

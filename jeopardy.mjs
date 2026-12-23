@@ -24,9 +24,12 @@ import {
   clampWager,
   remaining,
   standings,
-  emptyClue
+  emptyClue,
+  groupCategories,
+  authorBonus
 } from './jeopardy-core.mjs';
 import { connectBuzzer, startBuzzer, stopBuzzer } from './jeopardy-buzzer.mjs';
+import { openAsk, askedBy, loadAsked, askedDone } from './jeopardy-questions.mjs';
 
 const h = (tag, props = {}, ...children) => {
   const el = document.createElement(tag);
@@ -219,7 +222,7 @@ const fileName = title =>
   }.jeopardy.json`;
 
 // ---------------------------------------------------------------- routing: #edit=<id>, #play=<id>, otherwise the library
-const views = ['viewLibrary', 'viewEdit', 'viewPlay', 'viewBuzz'];
+const views = ['viewLibrary', 'viewEdit', 'viewPlay', 'viewBuzz', 'viewAsk'];
 const show = id =>
   views.forEach(v => {
     $(v).hidden = v !== id;
@@ -232,6 +235,11 @@ async function route() {
     show('viewBuzz');
     document.title = 'Buzzer · Jeopardy';
     return startBuzzer();
+  }
+  if (location.hash === '#fragen') {
+    show('viewAsk');
+    document.title = 'Fragen einreichen · Jeopardy';
+    return openAsk();
   }
   const [, mode, id] = location.hash.match(/^#(edit|play)=(.+)$/) || [];
   const game = id ? await getGame(decodeURIComponent(id)).catch(() => null) : null;
@@ -937,9 +945,19 @@ function drawSetup(saved) {
   $('setupNegative').checked = saved ? saved.negative !== false : local.get('jeopardyNegative', true);
   $('setupResume').hidden = !saved?.players?.length;
   $('setupBuzz').checked = !!(saved ? saved.buzzer : local.get('jeopardyBuzzer', false));
+  drawAsked();
   seen.clear();
   hostBuzzer($('setupBuzz').checked);
   $('setupPlayers').querySelector('input')?.focus();
+}
+// "Fragen von euch": only the owner hosts them (the helper checks it), and only who sent some is shown here
+async function drawAsked() {
+  $('setupAsk').checked = false;
+  $('setupAskRow').hidden = $('setupStatus').hidden = true;
+  const counts = Object.entries(await askedBy().catch(() => ({})));
+  $('setupAskRow').hidden = !counts.length || game.categories.length >= 12;
+  $('setupAskText').textContent =
+    `(${counts.map(([name, n]) => `${name} ${n}`).join(', ')}; erst am Spieleabend anhaken, geöffnete Fragen sind verbraucht)`;
 }
 function addPlayerRow(name = '') {
   const n = $('setupPlayers').children.length + 1;
@@ -988,11 +1006,36 @@ $('setupContinue').onclick = () => {
   savePlay();
   startStage();
 };
-$('setupStart').onclick = () => {
+$('setupStart').onclick = async () => {
+  let extra = null;
+  if ($('setupAsk').checked) {
+    $('setupStart').disabled = true;
+    try {
+      const values = game.categories[0].clues.map(k => k.value);
+      extra = groupCategories(await loadAsked(), values, 12 - game.categories.length);
+    } catch (e) {
+      $('setupStatus').hidden = false;
+      $('setupStatus').textContent =
+        failText(e, 'Eure Fragen ließen sich nicht laden') + ' Ohne Haken geht es ohne sie los.';
+      return;
+    } finally {
+      $('setupStart').disabled = false;
+    }
+    if ($('playSetup').hidden || $('viewPlay').hidden) return; // left in the meantime
+  }
   const names = [...$('setupPlayers').querySelectorAll('input')].map((i, n) => i.value.trim() || `Spieler ${n + 1}`);
   local.set('jeopardyNames', names);
   local.set('jeopardyNegative', $('setupNegative').checked);
   play = newPlay(game, names);
+  if (extra) {
+    play.extra = extra;
+    // fields left over in the last column are not part of the game
+    extra.forEach((cat, c) =>
+      cat.clues.forEach((k, r) => {
+        if (!k.q) play.used[clueKey(game.categories.length + c, r)] = true;
+      })
+    );
+  }
   play.negative = $('setupNegative').checked;
   play.buzzer = $('setupBuzz').checked;
   local.set('jeopardyBuzzer', play.buzzer);
@@ -1004,6 +1047,7 @@ $('setupStart').onclick = () => {
 function startStage() {
   $('playSetup').hidden = true;
   $('playStage').hidden = false;
+  if (play.extra) game = { ...game, categories: [...game.categories, ...play.extra] };
   $('playTitle').textContent = game.title;
   drawPlayBoard();
   drawScores();
@@ -1270,6 +1314,7 @@ let open = null;
 function openClue(c, r) {
   const k = game.categories[c].clues[r],
     key = clueKey(c, r);
+  if (k.id && !play.used[key]) askedDone(k.id);
   play.used[key] = true;
   savePlay();
   open = {
@@ -1291,7 +1336,7 @@ function openClue(c, r) {
       open.wager = Math.abs(e.delta);
     }
   }
-  tried = [];
+  tried = k.by ? [k.by] : []; // whoever sent the question knows the answer
   lockBuzzer();
   $('clue').hidden = false;
   drawClue();
@@ -1334,14 +1379,18 @@ function drawClue() {
   const o = open,
     k = o.clue;
   $('clueHead').replaceChildren(
-    o.kind === 'final' ? 'Final Jeopardy' : '',
-    o.category && (o.kind === 'final' ? ` · ${o.category}` : o.category),
-    o.kind === 'clue' && h('b', {}, ` · ${o.dd ? `Daily Double${o.wager ? ` (${o.wager})` : ''}` : o.value}`)
+    ...[
+      o.kind === 'final' ? 'Final Jeopardy' : '',
+      o.category && (o.kind === 'final' ? ` · ${o.category}` : o.category),
+      o.kind === 'clue' && h('b', {}, ` · ${o.dd ? `Daily Double${o.wager ? ` (${o.wager})` : ''}` : o.value}`),
+      k.by && authorShown() && ` · Frage von ${k.by}`
+    ].filter(Boolean)
   );
   const wager = o.phase === 'wager';
   $('clueWager').hidden = !wager;
   $('clueBody').hidden = wager;
   $('clueReveal').hidden = o.phase !== 'q';
+  $('clueOwn').textContent = '';
   drawBuzz();
   if (wager) return drawWager();
   $('clueQ').textContent = k.q;
@@ -1449,6 +1498,8 @@ function drawWager() {
   }
 }
 
+// who sent a question stays secret until it is answered: it would tell who knows the answer
+const authorShown = () => open.phase === 'a' || play.players.some((_, i) => resultFor(play, open.key, i) > 0);
 function drawAward() {
   const o = open,
     box = $('clueAward');
@@ -1463,8 +1514,21 @@ function drawAward() {
         state = resultFor(play, o.key, i);
       const amount = o.kind === 'final' ? play.final.wagers[i] || 0 : o.dd ? o.wager : o.value;
       const negative = play.negative || o.dd || o.kind === 'final';
+      const own = !!o.clue.by && sameName(p.name, o.clue.by);
       const set = sign => {
+        // possible without the buzzer; the button itself can't be off, that would give it away
+        if (own) {
+          $('clueOwn').textContent = `Das ist ${p.name}s eigene Frage, sie zählt für ${p.name} nicht.`;
+          return;
+        }
         mark(play, o.key, i, sign, amount, negative);
+        if (o.clue.by)
+          authorBonus(
+            play,
+            o.key,
+            play.players.findIndex(q => sameName(q.name, o.clue.by)),
+            Math.round(amount / 2)
+          );
         if (o.kind === 'final') play.final.done = play.players.every((_, j) => resultFor(play, 'final', j) !== 0);
         savePlay();
         // the one who buzzed was wrong: the others get their chance right away
@@ -1474,19 +1538,21 @@ function drawAward() {
           if (room.people.some(n => !tried.includes(n))) freeBuzzer();
           else lockBuzzer();
         }
-        drawAward();
+        if (o.clue.by) drawClue();
+        else drawAward();
         drawScores();
       };
       return h(
         'span',
         { class: `jeo-award-p${usesBuzzer() && sameName(p.name, winner()) ? ' first' : ''}` },
         p.name,
-        h('small', {}, ` ${p.score}`),
+        h('small', {}, own && authorShown() ? ` ${p.score} · eigene Frage` : ` ${p.score}`),
         h(
           'button',
           {
             type: 'button',
             class: `ok${state > 0 ? ' on' : ''}`,
+            disabled: own && authorShown(),
             'aria-label': `${p.name} richtig (+${amount})`,
             title: `Richtig: +${amount}`,
             onclick: () => set(1)
@@ -1498,6 +1564,7 @@ function drawAward() {
           {
             type: 'button',
             class: `no${state < 0 ? ' on' : ''}`,
+            disabled: own && authorShown(),
             'aria-label': `${p.name} falsch`,
             title: negative ? `Falsch: −${amount}` : 'Falsch (kostet nichts)',
             onclick: () => set(-1)
@@ -1554,7 +1621,7 @@ addEventListener('keydown', e => {
     $('playFull').click();
   } else if ((e.key === '+' || e.key === '-') && play?.players?.length) {
     e.preventDefault();
-    award(play, 'manual', play.log.at(-1)?.player ?? 0, e.key === '+' ? 100 : -100, 0);
+    award(play, 'manual', play.log.findLast(e => !e.bonus)?.player ?? 0, e.key === '+' ? 100 : -100, 0);
     savePlay();
     drawScores();
     drawPlayBoard();

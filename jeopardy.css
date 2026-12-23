@@ -83,6 +83,7 @@
 .jeo-award { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
 .jeo-award-p { display: flex; align-items: center; gap: var(--sp-1); padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--card); font-size: var(--fs-md); font-weight: 600; }
 .jeo-award-p button { width: 34px; height: 30px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.jeo-award-p button:disabled { opacity: .35; cursor: default; pointer-events: none; }
 .jeo-award-p button.ok:hover, .jeo-award-p button.ok.on { border-color: var(--green); background: color-mix(in srgb, var(--green) 22%, var(--card)); }
 .jeo-award-p button.no:hover, .jeo-award-p button.no.on { border-color: #c0504d; background: color-mix(in srgb, #c0504d 22%, var(--card)); }
 .jeo-award-p small { color: var(--muted); font-weight: 500; margin-right: 2px; }
@@ -102,6 +103,7 @@
 #clueBuzzText { display: grid; text-align: center; }
 #clueBuzzText b { font-size: clamp(26px, 4vw, 52px); line-height: 1.15; color: var(--green); overflow-wrap: anywhere; }
 #clueBuzzText small { color: var(--muted); font-size: var(--fs-md); }
+#clueOwn:empty { display: none; }
 .jeo-award-p.first { border-color: var(--green); background: color-mix(in srgb, var(--green) 22%, var(--card)); }
 .jeo-buzz-view { align-items: center; text-align: center; }
 .jeo-buzz-view .identity-box, .jeo-buzz-view .sign-in { margin: 0; justify-content: center; }
@@ -113,6 +115,18 @@
 .jeo-buzzer[data-state=won] { border-color: var(--green); background: color-mix(in srgb, var(--green) 38%, var(--card)); color: var(--text); }
 .jeo-buzzer[data-state=early] { border-color: #c0504d; color: #d26a6a; }
 .jeo-buzz-text { margin: 0; min-height: 1.5em; font-size: var(--fs-lg); font-weight: 600; }
+
+/* "Fragen von euch" (#fragen) */
+.jeo-ask { max-width: 640px; width: 100%; margin: 0 auto; }
+.jeo-ask .identity-box { margin: 0; }
+.jeo-ask .jeo-intro p + p { margin-top: 10px; }
+#setupAskRow { white-space: nowrap; }
+#setupAskText { white-space: normal; }
+.jeo-ask-form { display: grid; gap: var(--sp-4); }
+.jeo-ask-form[hidden], .jeo-check[hidden] { display: none; }
+.jeo-ask fieldset { display: grid; gap: 10px; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
+.jeo-ask legend { padding: 0 6px; font-weight: 700; }
+.jeo-ask fieldset label { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
 
 /* Editor */
 .jeo-edit-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
