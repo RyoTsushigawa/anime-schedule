@@ -2,7 +2,8 @@
 // Jeopardy: the game model, the host's scoreboard and its undo. No DOM here (tests run it in Node).
 //
 // game = { id, title, updated, categories: [{ name, clues: [clue] }], final: { category, q, a, qImg, aImg } | null }
-// clue = { value, q, a, qImg, aImg, dd }   (qImg/aImg: data: URLs or '', dd: Daily Double)
+// clue = { value, q, a, qImg, aImg, dd, crop }   (qImg/aImg: data: or AniList URLs or '', dd: Daily Double, crop: 1 to 5 shows
+// only a blurred part of qImg, 5 the hardest)
 // Every category has the same number of clues (a full board); the editor keeps it that way.
 
 export const DEFAULT_VALUES = [100, 200, 300, 400, 500];
@@ -25,7 +26,9 @@ export function newGame(title = 'Neues Jeopardy', columns = 5, values = DEFAULT_
 export const newId = () => `j${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 const str = v => (typeof v === 'string' ? v : v == null ? '' : String(v));
-const img = v => (typeof v === 'string' && /^data:image\/[\w.+-]+;base64,/.test(v) ? v : '');
+// pictures are part of the board; only the covers of the year's board come from AniList
+const img = v =>
+  typeof v === 'string' && /^(data:image\/[\w.+-]+;base64,|https:\/\/[a-z0-9]+\.anilist\.co\/)/.test(v) ? v : '';
 const num = (v, fallback) => (Number.isFinite(Number(v)) && String(v).trim() !== '' ? Math.round(Number(v)) : fallback);
 
 // Anything read back (storage, an imported file) goes through here: missing fields filled, rows evened out.
@@ -43,7 +46,8 @@ export function normalizeGame(raw) {
         a: str(k.a),
         qImg: img(k.qImg),
         aImg: img(k.aImg),
-        dd: !!k.dd
+        dd: !!k.dd,
+        ...(k.crop && { crop: Math.min(5, Math.max(1, num(k.crop, 1))) })
       };
     })
   }));
@@ -110,7 +114,8 @@ export function fillState(game) {
 
 // "Fragen von euch": the group's own questions as extra categories for one game (kept with the game state, never in the
 // board, so the host doesn't come across them in the editor). Equally many from
-// everyone; which ones and what they are worth is drawn. The rest stays with the helper.
+// everyone, all worth the same (Ryo, 23 Dec); which ones is drawn. The rest stays with the helper.
+const ASKED_VALUE = 300;
 export function groupCategories(questions, values, maxCols, random = Math.random) {
   const people = [...new Set(questions.map(x => x.by))],
     mine = by =>
@@ -128,9 +133,9 @@ export function groupCategories(questions, values, maxCols, random = Math.random
   for (let i = 0; i < list.length; i += values.length)
     cats.push({
       name: 'Fragen von euch' + (i ? ` ${cats.length + 1}` : ''),
-      clues: values.map((value, r) => {
-        const { id, by, q, a } = list[i + r] || {};
-        return { ...emptyClue(value), ...(q && { id, by, q, a }) };
+      clues: values.map((_, r) => {
+        const { id, by, q, a, guess } = list[i + r] || {};
+        return { ...emptyClue(ASKED_VALUE), ...(q && { id, by, q, a, ...(guess && { guess }) }) };
       })
     });
   return cats;
@@ -192,14 +197,43 @@ export function undo(state) {
 
 // "Fragen von euch": whoever sent the question can't answer it, but gets this once somebody has it right, so a question
 // is worth sending when the others can solve it. Call after every change to the clue; it also takes the bonus back.
-export function authorBonus(state, key, author, amount) {
-  const solved = state.log.some(e => e.key === key && !e.bonus && e.result > 0),
-    i = state.log.findIndex(e => e.key === key && e.bonus);
+export function authorBonus(
+  state,
+  key,
+  author,
+  amount,
+  solved = state.log.some(e => e.key === key && !e.bonus && e.result > 0)
+) {
+  const i = state.log.findIndex(e => e.key === key && e.bonus);
   if (!state.players[author] || solved === i >= 0) return state;
   if (solved) state.log.push({ key, player: author, delta: amount, result: 0, bonus: true });
   else state.log.splice(i, 1);
   state.players[author].score += solved ? amount : -amount;
   return state;
+}
+
+// Estimation questions. "1.200", "1200" and "3,5" are numbers, anything else is null.
+export function numberOf(text) {
+  const t = String(text ?? '').trim();
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) return Number(t.replace(/\./g, '').replace(',', '.'));
+  return /^-?\d+([.,]\d+)?$/.test(t) ? Number(t.replace(',', '.')) : null;
+}
+// guesses: [{ i, text }]. → { list: closest first, with off; winners: the i of everyone closest; close: whether the
+// author's half points are suggested: someone within 15 %, for years (whole numbers from 1900 to 2100) within 2 years }
+export function judgeGuesses(answer, guesses) {
+  const right = numberOf(answer),
+    year = Number.isInteger(right) && right >= 1900 && right <= 2100;
+  const list = guesses
+    .filter(g => numberOf(g.text) != null)
+    .map(g => ({ ...g, off: Math.abs(numberOf(g.text) - right) }))
+    .sort((a, b) => a.off - b.off);
+  const best = list[0]?.off;
+  return {
+    list,
+    year,
+    winners: list.filter(g => g.off === best).map(g => g.i),
+    close: list.length > 0 && best <= (year ? 2 : Math.abs(right) * 0.15) + 1e-9
+  };
 }
 
 // What a player already got for this clue (so ✓ and ✗ can't be pressed twice for the same person)

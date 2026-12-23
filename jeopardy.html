@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://anime-season-preview-votes.shigeruhagano.workers.dev wss://anime-season-preview-votes.shigeruhagano.workers.dev https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://*.anilist.co; connect-src 'self' https://graphql.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev wss://anime-season-preview-votes.shigeruhagano.workers.dev https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="game-guard.js"></script><script src="tool-theme.js" data-accent></script>
 <title>Jeopardy · Simulcast-Plan</title>
@@ -100,12 +100,14 @@
     <div id="clueWager" class="jeo-wager" hidden></div>
     <div id="clueBody" class="jeo-clue-body">
       <div id="clueQ" class="jeo-clue-text"></div>
-      <img id="clueQImg" class="jeo-clue-img" alt="" hidden>
+      <div id="clueQPic" class="jeo-pic"><img id="clueQImg" class="jeo-clue-img" alt="" hidden></div>
       <div id="clueAWrap" class="jeo-answer" hidden><div id="clueA" class="jeo-clue-text jeo-answer-text"></div><img id="clueAImg" class="jeo-clue-img" alt="" hidden></div>
     </div>
     <div class="jeo-clue-foot">
       <div id="clueBuzz" class="jeo-buzz" hidden><div id="clueBuzzText" role="status" aria-live="assertive"></div><button id="clueBuzzOpen" class="pill primary" type="button"></button></div>
       <button id="clueReveal" class="pill primary" type="button">Antwort zeigen (Leertaste)</button>
+      <div id="clueSaid" class="jeo-said" role="status" hidden></div>
+      <div id="clueGuess" class="jeo-guess" hidden></div>
       <div id="clueAward" class="jeo-award"></div>
       <p id="clueOwn" class="jeo-muted" role="status"></p>
     </div>
@@ -117,13 +119,20 @@
   <div id="buzzWho" class="identity-box"></div>
   <button id="buzzer" class="jeo-buzzer" type="button" data-state="wait">Verbinde …</button>
   <p id="buzzText" class="jeo-buzz-text" role="status" aria-live="assertive"></p>
-  <p class="jeo-muted">Drücken, sobald der Knopf leuchtet: antippen, am PC auch Leertaste. Zu früh gedrückt sperrt ihn eine halbe Sekunde. Gemessen wird auf deinem Gerät, eine langsame Leitung kostet dich also nichts.</p>
+  <form id="finalForm" class="jeo-final" hidden>
+    <h2 id="finalHead"></h2>
+    <p id="finalAsk" class="jeo-buzz-text"></p>
+    <label id="finalField"><span id="finalLabel"></span><input id="finalInput" autocomplete="off"></label>
+    <button id="finalSend" class="pill primary">Abgeben</button>
+    <p id="finalNote" class="jeo-muted" role="status"></p>
+  </form>
+  <p id="buzzHelp" class="jeo-muted">Drücken, sobald der Knopf leuchtet: antippen, am PC auch Leertaste. Zu früh gedrückt sperrt ihn eine halbe Sekunde. Gemessen wird auf deinem Gerät, eine langsame Leitung kostet dich also nichts.</p>
   <a class="pill" href="#">Zurück</a>
 </section>
 
 <!-- "Fragen von euch": everyone's own secret questions (#fragen) -->
 <section id="viewAsk" class="jeo-view jeo-ask" hidden>
-  <div class="jeo-intro"><h2>Fragen von euch</h2><p>Reich bis zu zwei eigene Jeopardy-Fragen ein. Am Spieleabend werden sie zu einer eigenen Kategorie. Bis dahin sieht sie außer dir niemand auf der Seite, auch Ryo nicht.</p><p>Bei deiner eigenen Frage ist dein Buzzer gesperrt. Löst sie jemand anderes, bekommst du die halben Punkte, löst sie niemand, gibt es nichts. Von wem sie war, steht erst nach der Antwort da. Ins Spiel kommen von allen gleich viele Fragen.</p></div>
+  <div class="jeo-intro"><h2>Fragen von euch</h2><p>Reich bis zu zwei eigene Jeopardy-Fragen ein. Am Spieleabend werden sie zu einer eigenen Kategorie. Bis dahin sieht sie außer dir niemand auf der Seite, auch Ryo nicht.</p><p>Bei deiner eigenen Frage ist dein Buzzer gesperrt. Löst sie jemand anderes, bekommst du die halben Punkte, löst sie niemand, gibt es nichts. Von wem sie war, steht erst nach der Antwort da. Ins Spiel kommen von allen gleich viele Fragen, und jede zählt 300 Punkte.</p><p>Ist die Antwort eine Zahl, auf die man nur schätzen kann, setz den Haken bei „Schätzfrage“. Dann tippen alle anderen heimlich eine Schätzung, und wer am nächsten dran ist, bekommt die Punkte. Deine halben Punkte gibt es nur, wenn jemand nah genug dran war (Vorschlag: höchstens 15 % daneben, bei Jahreszahlen 2 Jahre). Das letzte Wort hat die Spielleitung.</p></div>
   <div id="askWho" class="identity-box"></div>
   <form id="askForm" class="jeo-ask-form" hidden>
     <div id="askList" class="jeo-ask-form"></div>

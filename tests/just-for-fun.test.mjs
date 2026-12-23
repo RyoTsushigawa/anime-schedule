@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { yearBoard, boardChoices, boardYear, showsOf } from '../jeopardy-year.mjs';
+import { yearBoard, coverCategory, boardChoices, boardYear, showsOf } from '../jeopardy-year.mjs';
 import { normalizeGame, fillState, newPlay, victory } from '../jeopardy-core.mjs';
 import { QUIZ_FAKES, BOARD_FAKES } from '../fake-titles.mjs';
 import { questionsFor, norm } from '../trivia-core.mjs';
@@ -63,6 +63,25 @@ test('Jeopardy from the year: a full board whose answers are in the plan, anothe
   }
   assert.notDeepEqual(yearBoard(chronicle, 2026, 'a'), yearBoard(chronicle, 2026, 'b'));
   assert.equal(yearBoard(chronicle, 2030, 'a'), null);
+});
+test('Jeopardy from the year: covers only of the shows themselves, else no such category', async () => {
+  const { covers } = yearBoard(chronicle, 2026, 'a');
+  const cover = i => `https://s4.anilist.co/${i}.jpg`;
+  const ask = wrong => async (query, vars) =>
+    Object.fromEntries(
+      covers.map((x, i) => [
+        'c' + i,
+        { media: [{ title: { romaji: 'Something else' }, coverImage: { extraLarge: cover('no') } }, { title: { romaji: vars['s' + i] + (i < wrong ? ' 2' : '!') }, coverImage: { extraLarge: cover(i) } }] }
+      ])
+    );
+  const loads = async () => true;
+  const { name, clues } = normalizeGame({ categories: [await coverCategory(covers, ask(5), loads)] }).categories[0];
+  assert.equal(name, 'Cover-Ausschnitt');
+  assert.deepEqual(clues.map(k => k.crop), [1, 2, 3, 4, 5]);
+  for (const k of clues) assert.equal(k.qImg, cover(covers.findIndex(x => x.title === k.a)));
+  assert.equal(await coverCategory(covers, ask(6), loads), null);
+  assert.equal(await coverCategory(covers, ask(0), async () => false), null);
+  assert.equal(normalizeGame({ categories: [{ clues: [{ qImg: 'https://example.com/x.jpg' }] }] }).categories[0].clues[0].qImg, '');
 });
 test('Jeopardy from one season: only its shows, with the weekday instead of the season', () => {
   const only = 'fall-2026',

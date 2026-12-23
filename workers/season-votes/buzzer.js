@@ -1,8 +1,12 @@
 // The buzzer of a Jeopardy evening (jeopardy.html): the host frees it, everyone presses on their own device.
 // One room as its own Durable Object, apart from the ledger. WebSockets with hibernation, so nobody polls and an
 // open page costs nothing while nothing happens.
-// Messages in:  hello {role:'host'|'player',person,headers}, watch, host: open {out:[names]} / close, player: buzz {round,ms}
-// Messages out: state {phase,round,order,out,age,host,people}, denied {error}
+// Messages in:  hello {role:'host'|'player',person,headers}, watch, player: buzz {round,ms} / bet {wager} / answer {text},
+//               host: open {out:[names]} / close / final {key,step:'wager'|'answer'|'done',category,q,players:[{name,max,own}],guess}
+// Messages out: state {phase,round,order,out,age,host,people,final}, denied {error}
+// guess: the same for one estimation question of "Fragen von euch": no stake, starts at 'answer', own: whoever sent it.
+// Final Jeopardy: stakes and answers stay here. Players only ever get their own; the host shares their screen, so they
+// get just the names of who is ready, and the content once the final is closed (step 'done').
 // watch: Home Assistant's lamps, without a sign-in; they only get state {phase,round}, never a name.
 // shortcut: one room for the whole group, the newest host takes over; rooms by code if two games ever run at once.
 const WINDOW_MS=400;   // after the first press: how long slower connections may still hand in an earlier one
@@ -13,6 +17,22 @@ const EMPTY={phase:'closed',round:0,order:[],out:[],at:0};
 // The reaction as measured on the player's own device (the way there and back doesn't count), kept believable:
 // never longer than what passed here, never shorter by more than a slow connection explains.
 export const reaction=(ms,elapsed)=>Math.round(Math.min(elapsed,Math.max(Number.isFinite(ms)?ms:elapsed,elapsed-PING_MAX_MS,0)));
+
+const text=(v,max)=>typeof v==='string'?v.trim().slice(0,max):'';
+const sameName=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+const STEPS=['wager','answer','done'];
+// the same key again (the host reopened it, or reloaded): what was handed in stays
+const finalFrom=(m,old)=>({key:text(m.key,40),step:STEPS.includes(m.step)?m.step:'wager',guess:!!m.guess,category:text(m.category,200),q:text(m.q,1000),
+ players:(Array.isArray(m.players)?m.players:[]).slice(0,30).map(p=>({name:text(p?.name,60),max:Math.max(0,Math.round(Number(p?.max))||0),own:!!p?.own})),
+ entries:old?.key===text(m.key,40)?old.entries:{}});
+function finalFor(final,who){
+ const {key,step,guess,category,q,players,entries}=final,me=players.find(p=>sameName(p.name,who.person));
+ if(who.role==='host'){
+  const ready=field=>Object.keys(entries).filter(p=>entries[p][field]!=null);
+  return {key,step,bet:ready('wager'),answered:ready('answer'),...(step==='done'&&{entries})};
+ }
+ return {key,step,guess,own:!!me?.own,category,q:step==='wager'?'':q,max:me?.max??null,mine:entries[who.person]||{}};
+}
 
 export class BuzzerRoom {
  constructor(state,env){
@@ -28,25 +48,35 @@ export class BuzzerRoom {
  sockets(except){return this.state.getWebSockets().filter(ws=>ws!==except&&ws.readyState===1).map(ws=>({ws,who:ws.deserializeAttachment()})).filter(s=>s.who);}
  send(except){
   const all=this.sockets(except),{phase,round,order,out,at}=this.room;
-  const text=JSON.stringify({t:'state',phase,round,order:phase==='taken'?order:[],out,age:phase==='open'?Date.now()-at:0,
-   host:all.some(s=>s.who.role==='host'),people:[...new Set(all.filter(s=>s.who.role==='player').map(s=>s.who.person))]});
-  const light=JSON.stringify({t:'state',phase,round});
-  for(const {ws,who} of all)try{ws.send(who.role==='light'?light:text);}catch{}
+  const state={t:'state',phase,round,order:phase==='taken'?order:[],out,age:phase==='open'?Date.now()-at:0,
+   host:all.some(s=>s.who.role==='host'),people:[...new Set(all.filter(s=>s.who.role==='player').map(s=>s.who.person))]};
+  for(const {ws,who} of all)try{
+   ws.send(JSON.stringify(who.role==='light'?this.light():phase==='final'?{...state,final:finalFor(this.room.final,who)}:state));
+  }catch{}
  }
+ // the final is nothing the lamps know
+ light(){const {phase,round}=this.room;return {t:'state',phase:phase==='final'?'closed':phase,round};}
  async set(room){
   this.room=room;
   this.send();
   await this.state.storage.put('room',room);
  }
- async webSocketMessage(ws,text){
-  let m;try{m=text.length<=6000&&JSON.parse(text);}catch{}
+ async webSocketMessage(ws,raw){
+  let m;try{m=raw.length<=6000&&JSON.parse(raw);}catch{}
   if(!m||typeof m!=='object')return ws.close(1008,'Ungültige Nachricht');
   if(m.t==='hello')return this.hello(ws,m);
-  if(m.t==='watch'){ws.serializeAttachment({role:'light'});return ws.send(JSON.stringify({t:'state',phase:this.room.phase,round:this.room.round}));}
+  if(m.t==='watch'){ws.serializeAttachment({role:'light'});return ws.send(JSON.stringify(this.light()));}
   const who=ws.deserializeAttachment(),room=this.room;
   if(who?.role==='host'){
-   if(m.t==='open')return this.set({phase:'open',round:room.round+1,order:[],out:Array.isArray(m.out)?m.out.filter(n=>typeof n==='string').slice(0,30):[],at:Date.now()});
-   if(m.t==='close')return this.set({...EMPTY,round:room.round});
+   if(m.t==='open')return this.set({phase:'open',round:room.round+1,order:[],out:Array.isArray(m.out)?m.out.filter(n=>typeof n==='string').slice(0,30):[],at:Date.now(),final:room.final});
+   if(m.t==='close')return this.set({...EMPTY,round:room.round,final:room.final});
+   if(m.t==='final'&&text(m.key,40))return this.set({...EMPTY,phase:'final',round:room.round,final:finalFrom(m,room.final)});
+  }
+  if(who?.role==='player'&&room.phase==='final'){
+   const {step,players,entries}=room.final,me=players.find(p=>sameName(p.name,who.person)),max=me?.max;
+   const entry=max==null||me.own?null:m.t==='bet'&&step==='wager'?{wager:Math.min(max,Math.max(0,Math.round(Number(m.wager))||0))}
+    :m.t==='answer'&&step==='answer'?{answer:text(m.text,200)}:null;
+   if(entry)return this.set({...room,final:{...room.final,entries:{...entries,[who.person]:{...entries[who.person],...entry}}}});
   }
   if(who?.role==='player'&&m.t==='buzz'&&room.phase==='open'&&m.round===room.round&&!room.out.includes(who.person)&&!room.order.some(o=>o.person===who.person)){
    room.order.push({person:who.person,ms:reaction(m.ms,Date.now()-room.at)});

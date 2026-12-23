@@ -1,5 +1,6 @@
 // Jeopardy "Fragen von euch": the page where everyone writes their own secret questions (#fragen), and what the
 // host's game loads from the votes helper (/jeopardy/questions).
+import { numberOf } from './jeopardy-core.mjs';
 import { signedIn } from './jeopardy-buzzer.mjs';
 
 async function call(path, body, signedOut, who = signedIn()) {
@@ -38,6 +39,15 @@ function field(name, maxLength, rows, value) {
   label.append(name, box);
   return label;
 }
+function guessBox(checked) {
+  const label = Object.assign(document.createElement('label'), { className: 'jeo-check' });
+  label.append(
+    Object.assign(document.createElement('input'), { type: 'checkbox', checked }),
+    ' Schätzfrage ',
+    Object.assign(document.createElement('span'), { textContent: '(die Antwort ist nur eine Zahl)' })
+  );
+  return label;
+}
 export async function openAsk() {
   $('askForm').hidden = true;
   $('askCounts').textContent = '';
@@ -54,7 +64,8 @@ export async function openAsk() {
         set.append(
           Object.assign(document.createElement('legend'), { textContent: `Frage ${i + 1}` }),
           field('Frage', 300, 3, mine[i]?.q || ''),
-          field('Antwort', 200, 2, mine[i]?.a || '')
+          field('Antwort', 200, 2, mine[i]?.a || ''),
+          guessBox(!!mine[i]?.guess)
         );
         return set;
       })
@@ -70,10 +81,14 @@ export async function openAsk() {
 $('askForm').onsubmit = async e => {
   e.preventDefault();
   const questions = [...$('askList').children]
-    .map(set => [...set.querySelectorAll('textarea')].map(t => t.value.trim()))
-    .filter(([q, a]) => q || a)
-    .map(([q, a]) => ({ q, a }));
+    .map(set => {
+      const [q, a] = [...set.querySelectorAll('textarea')].map(t => t.value.trim());
+      return { q, a, ...(set.querySelector('input').checked && { guess: true }) };
+    })
+    .filter(x => x.q || x.a);
   if (questions.some(x => !x.q || !x.a)) return status('Zu jeder Frage gehört eine Antwort.', true);
+  if (questions.some(x => x.guess && numberOf(x.a) == null))
+    return status('Bei einer Schätzfrage gehört in die Antwort nur eine Zahl, z. B. 24 oder 1.200.', true);
   $('askSave').disabled = true;
   status('Speichert …');
   try {

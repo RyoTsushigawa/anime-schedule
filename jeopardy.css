@@ -76,10 +76,23 @@
 .jeo-clue-text { font-size: clamp(22px, 3.6vw, 48px); font-weight: 700; line-height: 1.25; max-width: 30ch; white-space: pre-line; overflow-wrap: anywhere; }
 .jeo-clue-text.long { font-size: clamp(18px, 2.4vw, 32px); max-width: 48ch; }
 .jeo-clue-img { max-width: min(100%, 900px); max-height: 46vh; object-fit: contain; border-radius: var(--ui-radius); }
+/* a cover to be recognised (cropClue in jeopardy.mjs sets part, size and blur) */
+.jeo-pic { display: contents; }
+.jeo-crop { display: block; width: min(100%, 460px); aspect-ratio: 4 / 3; max-height: 46vh; overflow: hidden; border: 1px solid var(--line); border-radius: var(--ui-radius); }
+.jeo-crop .jeo-clue-img { display: block; width: 100%; height: 100%; max-height: none; object-fit: cover; border-radius: 0; }
+.jeo-crop .jeo-clue-img[hidden] { display: none; }
 .jeo-answer { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 18px; border-top: 1px solid var(--line); width: min(100%, 900px); }
 .jeo-answer-text { color: var(--accent); }
 .jeo-answer .jeo-clue-img { max-height: 34vh; }
 .jeo-clue-foot { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); }
+.jeo-guess { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--sp-2) var(--sp-4); }
+.jeo-guess[hidden] { display: none; }
+.jeo-guess label { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-md); }
+.jeo-guess input { width: 110px; min-height: 34px; font: inherit; text-align: center; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--card); color: var(--text); }
+.jeo-guess small { color: var(--muted); }
+.jeo-said { display: grid; gap: var(--sp-1); text-align: center; font-size: var(--fs-xl); overflow-wrap: anywhere; }
+.jeo-said[hidden] { display: none; }
+.jeo-said small { color: var(--muted); font-size: var(--fs-md); }
 .jeo-award { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
 .jeo-award-p { display: flex; align-items: center; gap: var(--sp-1); padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--card); font-size: var(--fs-md); font-weight: 600; }
 .jeo-award-p button { width: 34px; height: 30px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
@@ -114,6 +127,13 @@
 .jeo-buzzer[data-state=sent] { transform: scale(.96); }
 .jeo-buzzer[data-state=won] { border-color: var(--green); background: color-mix(in srgb, var(--green) 38%, var(--card)); color: var(--text); }
 .jeo-buzzer[data-state=early] { border-color: #c0504d; color: #d26a6a; }
+.jeo-buzzer[hidden] { display: none; }
+.jeo-final { display: grid; justify-items: center; gap: var(--sp-3); width: min(100%, 420px); }
+.jeo-final[hidden], .jeo-final label[hidden], .jeo-final button[hidden] { display: none; }
+.jeo-final h2 { margin: 0; color: var(--accent); }
+.jeo-final p { white-space: pre-line; overflow-wrap: anywhere; margin: 0; }
+.jeo-final label { display: grid; gap: var(--sp-1); width: 100%; font-size: var(--fs-md); color: var(--muted); }
+.jeo-final input { width: 100%; min-height: 44px; font: inherit; font-size: var(--fs-xl); text-align: center; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--card); color: var(--text); }
 .jeo-buzz-text { margin: 0; min-height: 1.5em; font-size: var(--fs-lg); font-weight: 600; }
 
 /* "Fragen von euch" (#fragen) */
@@ -126,7 +146,7 @@
 .jeo-ask-form[hidden], .jeo-check[hidden] { display: none; }
 .jeo-ask fieldset { display: grid; gap: 10px; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
 .jeo-ask legend { padding: 0 6px; font-weight: 700; }
-.jeo-ask fieldset label { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
+.jeo-ask fieldset label:not(.jeo-check) { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
 
 /* Editor */
 .jeo-edit-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
