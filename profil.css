@@ -157,7 +157,7 @@
 .pf.frame-midnight{padding:5px;animation:none;background:radial-gradient(circle,#fff6 1px,transparent 1.6px) 0 0/18px 18px,linear-gradient(160deg,#2a3b7a,#0b1028)}
 .pf h2.pf-glow{background:linear-gradient(90deg,#ffe08a,#f2a7d8,#8fe3cf,#5aa9e6);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
 /* the shop page (shop.html) */
-.sh-main{max-width:1032px}
+.sh-main{max-width:1032px}.sh-main .club-status:empty{display:none}
 .sh-coin{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font:900 10px/1 Georgia,serif;color:#5a3a02;background:radial-gradient(circle at 35% 30%,#fff6cf,#f0c44c 45%,#9c6a0e)}
 .sh-coin.big{width:52px;height:52px;font-size:22px;box-shadow:0 6px 14px rgba(0,0,0,.4),inset 0 0 0 3px rgba(255,255,255,.35);flex:none}
 .sh-top{display:flex;align-items:center;gap:var(--sp-4);padding:18px 22px;border-radius:var(--ui-dialog-radius);border:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 18%,var(--card)),var(--card))}
@@ -165,7 +165,7 @@
 .sh-msg{margin:12px 0 0;font-size:var(--fs-md);color:var(--text)}
 .sh-h{margin:22px 0 10px;font-size:var(--fs-lg)}.sh-h small{font-size:var(--fs-sm);font-weight:500;color:var(--muted);margin-left:6px}
 .sh-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.sh-item{min-width:0;border:1px solid var(--line);border-radius:var(--ui-dialog-radius);background:var(--card);padding:14px;display:grid;gap:var(--sp-2);justify-items:center;text-align:center;align-content:start}
+.sh-item{min-width:0;border:1px solid var(--line);border-radius:var(--ui-dialog-radius);background:var(--card);padding:14px;display:grid;gap:var(--sp-2);justify-items:center;text-align:center;grid-template-rows:auto auto 1fr auto}
 .sh-item.owned{border-color:color-mix(in srgb,#7cc58a 55%,var(--line))}
 .sh-item b{font-size:var(--fs-base)}.sh-item small{font-size:var(--fs-xs);color:var(--muted);line-height:1.35}
 .sh-prev{width:100%;height:110px;border-radius:var(--ui-radius);background:var(--bg);display:grid;place-items:center;overflow:hidden}
