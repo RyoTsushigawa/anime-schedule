@@ -14,7 +14,7 @@ const MAX_LINES = 8;
 // What the PC's old mal-check.mjs says about the Cloudflare helpers. They deploy themselves from GitHub now and the
 // Wartung check watches them every day; the PC compares with an outdated copy, so its lines mean nothing
 const RETIRED = /\bhelper\b|another website got|a stranger with a wrong key|to an empty request/i;
-// The lines of a run's log that need a look
+// The lines of a run's log that need a look (odd titles from title-check.mjs stay in the log: nothing is broken)
 export function problemsIn(log) {
   const lines = log.split(/\r?\n/).filter(l => !RETIRED.test(l));
   const found = lines.filter(l => /^\s*problem:/.test(l)).map(l => l.replace(/^\s*problem:\s*/, ''));
@@ -23,8 +23,6 @@ export function problemsIn(log) {
     if (stopped) found.push(`the weekly run stopped early (exit ${stopped[1]}); the upload may not have happened`);
     if (/couldn't run|did not answer|didn't list the repo/.test(l) && !/^\s*problem:/.test(l)) found.push(l.trim());
   }
-  const titles = lines.filter(l => /^\s*check:/.test(l)).length;
-  if (titles) found.push(`${titles} title(s) to look at (title check)`);
   return found;
 }
 
@@ -36,7 +34,6 @@ const RULES = [
   [/publish key .* runs out in (\d+) day\(s\), on ([\d-]+)/, m => ['🟡', `The key the PC uses to put the website online stops working in ${m[1]} days (on ${m[2]}).`, 'Before then, make a new key on github.com (README, "Putting it online", step 2) and put it into `tools/github-token.txt` instead of the old one.']],
   [/stopped early/, () => ['🟡', 'The weekly update didn\'t finish, so the website may be missing the newest streaming links.', 'It tries again by itself the next day this PC is on. Only if this message comes twice in a row, ask for help.']],
   [/couldn't run|did not answer|didn't list the repo|GitHub answered \d+/, () => ['⚪', 'One of the checks couldn\'t reach the internet this time.', 'Nothing to do; it checks again next week.']],
-  [/title\(s\) to look at/, m => ['⚪', 'A few show titles from AniList look oddly written.', 'Not urgent. Ask for help when it suits you; nothing is broken.']],
 ];
 const ORDER = { '🔴': 0, '🟡': 1, '⚪': 2 };
 export function explain(problem) {
