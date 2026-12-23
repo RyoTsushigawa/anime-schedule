@@ -1,3 +1,5 @@
+.game-verdict { margin: 0; color: var(--muted); font-size: var(--fs-md); text-align: center; }
+.syn-end .game-verdict { text-align: left; }
 .game-reward { margin-top: 12px; }
 .game-reward > div, .game-reward .sign-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--sp-2); }
 .game-reward .identity-box { flex-basis: 100%; margin: 0; }

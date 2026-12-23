@@ -4,6 +4,7 @@ import { berlinDay } from './cover-core.mjs';
 import { anilist, blockedTitle } from './game-data.mjs';
 import { showGameReward } from './game-rewards.mjs';
 import { showNextGame } from './next-game.mjs';
+import { showVerdict } from './result-verdicts.mjs';
 import { dailyPuzzle, cleanDescription, giveaways, blackOut, BLACK, synopsisStats } from './synopsis-core.mjs';
 
 const today = berlinDay(),
@@ -53,6 +54,7 @@ function draw() {
   if (finished) {
     $('synAnswer').innerHTML =
       `${solved() ? (tries.length === 1 ? 'Richtig, beim ersten Versuch!' : 'Richtig, beim zweiten Versuch.') : 'Leider nicht.'} Gesucht war <a href="${esc(target.siteUrl)}" target="_blank" rel="noopener">${esc(titles.get(target.id))}</a>.`;
+    showVerdict($('synAnswer'), solved() ? (tries.length === 1 ? 1 : 0.6) : 0, day + ':synopsis');
     $('synFull').textContent = cleanDescription(target.description);
     if (target.coverImage?.large) {
       $('synCover').src = target.coverImage.large;

@@ -1,11 +1,13 @@
-import { MAL_IDS, berlinDay, buildRounds, scoreAnswers } from './cover-core.mjs';
+import { MAL_IDS, BLUR, WORTH, berlinDay, buildRounds, scoreAnswers } from './cover-core.mjs';
 import { anilist, BLOCKED, blockedTitle } from './game-data.mjs';
 import { showGameReward } from './game-rewards.mjs';
 import { showNextGame } from './next-game.mjs';
+import { showVerdict } from './result-verdicts.mjs';
 
 const storeKey = 'animeCoverQuizV2'; // V2: the shows come from the Guckplan
 let rounds = [],
   answers = [],
+  helps = [], // per cover: how often it was made sharper
   position = 0,
   revealed = false;
 const day = berlinDay();
@@ -18,18 +20,28 @@ function message(text) {
 }
 function persist() {
   if (practice) return;
-  // score and total too, for the overview on the Spiele page
+  // score, right answers and total too, for the overview on the Spiele page
   try {
     localStorage.setItem(
       storeKey,
-      JSON.stringify({ day, answers, score: scoreAnswers(rounds, answers), total: rounds.length })
+      JSON.stringify({
+        day,
+        answers,
+        helps,
+        score: scoreAnswers(rounds, answers, helps),
+        right: correct(),
+        total: rounds.length
+      })
     );
   } catch {}
 }
+const correct = () => answers.filter((id, i) => id === rounds[i]?.target.id).length;
 function loadAnswers() {
   try {
     const saved = JSON.parse(localStorage.getItem(storeKey) || 'null');
-    return saved?.day === day && Array.isArray(saved.answers) ? saved.answers.slice(0, rounds.length) : [];
+    if (saved?.day !== day || !Array.isArray(saved.answers)) return [];
+    helps = Array.isArray(saved.helps) ? saved.helps.map(n => (n === 1 || n === 2 ? n : 0)) : [];
+    return saved.answers.slice(0, rounds.length);
   } catch {
     return [];
   }
@@ -81,6 +93,7 @@ async function start() {
     );
     rounds = buildRounds(available.filter(Boolean), practice ? practiceSeed : day);
     if (rounds.length < 5) throw new Error('Zu wenige Anime-Cover erreichbar.');
+    helps = [];
     answers = practice ? [] : loadAnswers();
     position = Math.min(answers.length, rounds.length - 1);
     revealed = answers.length > position;
@@ -105,11 +118,14 @@ function render() {
   if (answers.length >= rounds.length && !revealed) return finish();
   const round = rounds[position];
   $('coverProgress').textContent = 'Cover ' + (position + 1) + ' von ' + rounds.length;
-  $('coverScore').textContent = scoreAnswers(rounds, answers) + ' Punkte';
+  $('coverScore').textContent = scoreAnswers(rounds, answers, helps) + ' Punkte';
   $('coverArt').src = round.target.image;
   $('coverArt').alt = revealed ? 'Anime-Cover: ' + round.target.name : 'Verpixeltes Anime-Cover zum Erraten';
   $('coverArt').classList.toggle('revealed', revealed);
-  $('coverArt').style.filter = revealed ? 'none' : 'blur(16px)';
+  const help = helps[position] || 0;
+  $('coverArt').style.filter = revealed ? 'none' : `blur(${BLUR[help]}px)`;
+  $('coverSharper').hidden = revealed || help >= WORTH.length - 1;
+  $('coverSharper').textContent = `Etwas schärfer (noch ${WORTH[help + 1]} Punkte)`;
   $('coverReveal').hidden = !revealed;
   if (revealed) {
     const season =
@@ -135,7 +151,7 @@ function render() {
   $('coverNext').hidden = !revealed;
   if (revealed) {
     const won = answers[position] === round.target.id;
-    message(won ? (practice ? 'Richtig!' : 'Richtig! +100 Punkte') : 'Auflösung: siehe oben.');
+    message(won ? (practice ? 'Richtig!' : `Richtig! +${WORTH[help]} Punkte`) : 'Auflösung: siehe oben.');
     $('coverNext').textContent = position === rounds.length - 1 ? 'Ergebnis ansehen' : 'Nächstes Cover';
   } else message('Welcher Anime ist das?');
 }
@@ -143,6 +159,12 @@ function choose(id) {
   if (revealed || !rounds[position]) return;
   answers[position] = id;
   revealed = true;
+  persist();
+  render();
+}
+function sharper() {
+  if (revealed || (helps[position] || 0) >= WORTH.length - 1) return;
+  helps = rounds.map((_, i) => (helps[i] || 0) + (i === position ? 1 : 0));
   persist();
   render();
 }
@@ -158,11 +180,12 @@ function finish() {
   $('coverResult').hidden = false;
   $('coverResultTitle').textContent = practice ? 'Übungsrunde geschafft' : 'Geschafft!';
   $('coverAgain').hidden = !practice;
-  const correct = answers.filter((id, i) => id === rounds[i]?.target.id).length;
-  $('coverFinal').textContent = correct + ' / ' + rounds.length + ' richtig';
-  $('coverFinalScore').textContent = scoreAnswers(rounds, answers) + ' Punkte';
+  const right = correct();
+  $('coverFinal').textContent = right + ' / ' + rounds.length + ' richtig';
+  $('coverFinalScore').textContent = scoreAnswers(rounds, answers, helps) + ' Punkte';
+  showVerdict($('coverFinalScore'), right / rounds.length, (practice ? practiceSeed : day) + ':cover');
   if (practice) $('coverReward').hidden = true;
-  else showGameReward($('coverReward'), 'cover', { day, score: correct });
+  else showGameReward($('coverReward'), 'cover', { day, score: right });
   showNextGame($('coverNextGame'), practice ? '' : shareText(), 'cover');
   message(practice ? 'Übung beendet. Tageswertung und Taler bleiben unverändert.' : 'Morgen gibt es fünf neue Cover.');
 }
@@ -171,11 +194,11 @@ function shareText() {
     'Cover-Rätsel · ' +
     (practice ? 'Übung' : day) +
     '\n' +
-    scoreAnswers(rounds, answers) +
+    scoreAnswers(rounds, answers, helps) +
     ' / ' +
     rounds.length * 100 +
     ' Punkte\n' +
-    answers.map((id, i) => (id === rounds[i]?.target.id ? '🟩' : '⬛')).join('') +
+    answers.map((id, i) => (id !== rounds[i]?.target.id ? '⬛' : helps[i] ? '🟨' : '🟩')).join('') +
     '\n' +
     location.origin +
     location.pathname
@@ -208,6 +231,7 @@ $('coverAgain').addEventListener('click', () => {
 });
 $('coverRetry').addEventListener('click', start);
 $('coverNext').addEventListener('click', next);
+$('coverSharper').addEventListener('click', sharper);
 $('coverShare').addEventListener('click', share);
 document.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest('input,textarea,select')) return;

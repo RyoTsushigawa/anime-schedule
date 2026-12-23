@@ -47,6 +47,18 @@ export function buildPairs(items, day, count = ROUNDS) {
 // picks: per round the id chosen
 export const isRight = (pair, id) =>
   (pair.find(x => x.id === id)?.score ?? -1) === Math.max(pair[0].score, pair[1].score);
+// a word on how close it was: ahead by a hair, or far off
+export function remark(pair, id) {
+  const gap = Math.abs(pair[0].score - pair[1].score),
+    right = isRight(pair, id);
+  if (gap <= 4)
+    return right
+      ? `Richtig! Bei nur ${gap} % Unterschied, stark.`
+      : `Knapp daneben, nur ${gap} % Unterschied. Tut weh.`;
+  if (gap >= 20)
+    return right ? 'Richtig! Das war aber auch eindeutig.' : `Daneben, und zwar um ${gap} %. Mutiger Geschmack.`;
+  return right ? `Richtig! ${gap} % Unterschied.` : `Leider nicht, ${gap} % daneben.`;
+}
 export const shareText = (pairs, picks, day) =>
   `Score-Duell ${day.split('-').reverse().join('.')}: ${pairs.filter((p, i) => isRight(p, picks[i])).length}/${pairs.length}\n` +
   pairs.map((p, i) => (isRight(p, picks[i]) ? '🟩' : '🟥')).join('');

@@ -3,6 +3,7 @@
 import {englishTitleWords,titleEntries,approvedDailyEntries,scoreGuess,hardHintError,hashWord,pickEntry,pickFreshEntry,pickEndlessEntry,ANIME_WORDS} from './games-logic.mjs';
 import { rewardStatus, showGameReward } from './game-rewards.mjs';
 import { nextGame, showNextGame } from './next-game.mjs';
+import { showVerdict } from './result-verdicts.mjs';
 
 const TRIES = 6;
 const ROWS = ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
@@ -198,7 +199,7 @@ function drawToday() {
   const continueAction = next
     ? `<a class="games-continue pill primary" href="${next.href}">${next.resume ? 'Weiter' : 'Jetzt spielen'}: ${next.label}${next.detail ? ` · ${next.detail}` : ''} →</a>`
     : '<span class="games-done" role="status">Alle fünf Tagesrunden gespielt ✓</span>';
-  const coverReward = cover?.day===today && cover.answers?.length===5 ? rewardStatus('cover',{day:today,score:cover.score/100}) : '';
+  const coverReward = cover?.day===today && cover.answers?.length===5 ? rewardStatus('cover',{day:today,score:cover.right??cover.score/100}) : '';
   const synReward = syn?.day===today && syn.done && syn.solved ? rewardStatus('synopsis',{day:today,solved:true,tries:syn.tries?.length}) : '';
   const quizReward = quiz?.day===today && quiz.done ? rewardStatus('quiz',{day:today,score:quiz.score}) : '';
   const duelReward = duelDone ? rewardStatus('duel',{day:today,score:duelRight}) : '';
@@ -427,6 +428,7 @@ function finish(fresh){
   const bold=document.createElement('b');bold.textContent=puzzle.word;answer.append(bold);
   answer.append(document.createTextNode(' aus '));
   const title=document.createElement('i');title.textContent=puzzle.title;answer.append(title,document.createTextNode('.'));
+  showVerdict(answer,state.won?[1,.9,.8,.6,.5,.3][state.guesses.length-1]:0,puzzle.id);
   $('gameStats').innerHTML=[['Gespielt',stats.played],
     ['Gewonnen',stats.played?Math.round(stats.won/stats.played*100)+' %':'–'],
     ['Serie',stats.streak],['Beste',stats.best]]

@@ -2,6 +2,7 @@
 // who watches what from the Guckplan sheet). One answer per question; the result stays in this browser.
 import { showGameReward } from './game-rewards.mjs';
 import { showNextGame } from './next-game.mjs';
+import { showVerdict } from './result-verdicts.mjs';
 import { berlinDay } from './cover-core.mjs';
 import { anilist } from './game-data.mjs';
 import { questionsFor, scoreOf, norm, QUESTIONS } from './trivia-core.mjs';
@@ -108,6 +109,7 @@ function drawEnd() {
     `${score} von ${questions.length} richtig` +
     (score === questions.length ? ' · perfekt!' : '') +
     (practice ? ' · Übung' : '');
+  showVerdict($('quizResult'), score / questions.length, (practice ? practiceSeed : day) + ':quiz');
   $('quizReview').replaceChildren(
     ...questions.map((q, i) => {
       const li = document.createElement('li');
