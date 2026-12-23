@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { slim, SLIMMED } from './slim.mjs';
 import { writeTabList } from './tab-list.mjs';
 import { scanFiles } from './secret-scan.mjs';
+import { keepProviders } from './season-window.mjs';
 
 const REPO = 'RyoTsushigawa/anime-schedule';
 const BRANCH = 'main';
@@ -57,7 +58,7 @@ if (withCode && !process.argv.includes('--skip-tests')) {
 await writeTabList();
 FILES.push('tabs.json');
 
-// config.json: the Sheets key, and the address of the delay helper (tools/delays-worker.js) once
+// config.json: the Sheets key, and the address of the delay helper (workers/schedule-delays/) once
 // it runs, from tools/delays-url.txt, and the Discord feedback channel (⚙ → Feedback) from
 // tools/feedback-url.txt. All are public by nature.
 {
@@ -130,10 +131,10 @@ const time = s => Date.parse(s || 0) || 0;
     await writeFile(here('../streams-de.json'), JSON.stringify(local, null, 1) + '\n');
     console.log('streams-de.json: kept the newer show status from GitHub');
   }
-  const seasons = await remoteJson('seasons.json');
-  if (seasons && time(seasons.generated) > time(JSON.parse(await readFile(here('../seasons.json'), 'utf8')).generated)) {
-    await writeFile(here('../seasons.json'), JSON.stringify(seasons) + '\n');
-    console.log('seasons.json: kept the newer copy from GitHub');
+  const seasons = await remoteJson('seasons.json'), mySeasons = JSON.parse(await readFile(here('../seasons.json'), 'utf8'));
+  if (seasons && time(seasons.generated) > time(mySeasons.generated)) {
+    await writeFile(here('../seasons.json'), JSON.stringify(keepProviders(seasons, mySeasons)) + '\n');
+    console.log('seasons.json: kept the newer copy from GitHub, with the German services read here');
   }
   const fallback = await remoteJson('fallback-links.json');
   if (fallback && time(fallback.generated) > time(JSON.parse(await readFile(here('../fallback-links.json'), 'utf8')).generated)) {

@@ -42,3 +42,13 @@ export function markLate(season, entries, known, now = new Date()) {
     else if (started && readBefore && !seen.has(id)) x.added = now.toISOString().slice(0, 10);
   }
 }
+// The PC takes GitHub's seasons.json when that is newer (tools/publish.mjs), but only the PC reads where shows stream in
+// Germany: what it read later than GitHub's copy knows goes into that copy (23 Dec 2026: a whole run's checks were lost)
+export function keepProviders(remote, local) {
+  const read = new Map(Object.values(local?.seasons || {}).flat().map(x => [String(x.livechartId), x]));
+  for (const x of Object.values(remote.seasons || {}).flat()) {
+    const mine = read.get(String(x.livechartId));
+    if (Date.parse(mine?.woChecked || 0) > Date.parse(x.woChecked || 0)) { x.wo = mine.wo; x.woChecked = mine.woChecked; }
+  }
+  return remote;
+}
