@@ -89,3 +89,22 @@
   .rank li b { font-size: var(--fs-md); }
 }
 @media (prefers-reduced-motion: reduce) { .story-enter .bar-fill, .story-enter .meter li::after { animation: none; } .secret > span { transition: none; } }
+/* Publikumswette: the host's line under the card, and the players' own view (#tippen) */
+.bet-host { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); margin-top: 18px; font-size: var(--fs-lg); }
+.bet-host[hidden], .bet-last[hidden], .bet-player[hidden] { display: none; }
+.bet-host p { margin: 0; }
+.bet-host .identity-box { margin: 0; }
+.bet-host .bet-last { font-weight: 700; }
+.bet-buttons { display: flex; gap: var(--sp-2); margin-left: auto; }
+.bet-buttons .quiet { min-height: 36px; padding: 4px 14px; font-size: var(--fs-md); }
+#bets[aria-pressed=true] { border-color: var(--accent); }
+#betStart a.quiet, .bet-back { display: inline-flex; align-items: center; text-decoration: none; }
+.betting main > :not(#betPlayer), .betting #profileButton, .betting > footer { display: none; }
+.bet-player { max-width: 560px; margin: 0 auto; }
+.bet-player .bet-last { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
+.bet-player .bet-last.right { border-color: var(--green); }
+.bet-q { margin: 0 0 var(--sp-4); font-size: var(--fs-xl); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.bet-options { display: grid; gap: var(--sp-2); }
+.bet-option { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); color: var(--text); font-weight: 600; line-height: 1.35; text-align: center; overflow-wrap: anywhere; }
+.bet-option[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
+.bet-option:disabled { cursor: default; }

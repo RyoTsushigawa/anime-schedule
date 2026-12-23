@@ -25,6 +25,11 @@ class_name = "WalletLedger"
 name = "BUZZER"
 class_name = "BuzzerRoom"
 
+# the Publikumswette of a Wrapped evening (bets.js)
+[[durable_objects.bindings]]
+name = "BETS"
+class_name = "BetRoom"
+
 [[migrations]]
 tag = "wallet-v1"
 new_sqlite_classes = ["WalletLedger"]
@@ -32,3 +37,7 @@ new_sqlite_classes = ["WalletLedger"]
 [[migrations]]
 tag = "buzzer-v1"
 new_sqlite_classes = ["BuzzerRoom"]
+
+[[migrations]]
+tag = "bets-v1"
+new_sqlite_classes = ["BetRoom"]
