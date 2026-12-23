@@ -44,7 +44,7 @@ import {
 import { hashSeed } from './cover-core.mjs';
 import { saveCertificate } from './certificate.mjs';
 import { playSound, soundButton } from './game-sounds.mjs';
-import { connectBuzzer, startBuzzer, stopBuzzer } from './jeopardy-buzzer.mjs';
+import { connectBuzzer, signedIn, startBuzzer, stopBuzzer } from './jeopardy-buzzer.mjs';
 import { openAsk, askedBy, loadAsked, askedDone } from './jeopardy-questions.mjs';
 
 const h = (tag, props = {}, ...children) => {
@@ -125,6 +125,27 @@ async function imageData(blob) {
   canvas.getContext('2d').drawImage(pic.source, 0, 0, canvas.width, canvas.height);
   pic.close();
   return canvasData(canvas);
+}
+// A picture by its address: a data: link is the picture itself, everything else the votes helper fetches (other
+// sites don't let this page read theirs)
+async function linkedImage(text) {
+  let url;
+  try {
+    url = new URL(text.trim());
+    if (/(^|\.)google\./.test(url.hostname) && url.searchParams.get('imgurl'))
+      url = new URL(url.searchParams.get('imgurl'));
+  } catch {}
+  const inline = /^data:(image\/[\w.+-]+);base64,(.+)$/s.exec(url?.href || '');
+  if (inline) return new Blob([Uint8Array.from(atob(inline[2]), c => c.charCodeAt(0))], { type: inline[1] });
+  if (!/^https?:$/.test(url?.protocol)) throw new Error('Das ist kein Link zu einem Bild.');
+  await Identity.ready;
+  const api = (await config()).previewVotesUrl.replace(/\/$/, '');
+  const res = await fetch(`${api}/jeopardy/image?url=${encodeURIComponent(url.href)}`, {
+    headers: headersAs(signedIn()),
+    signal: AbortSignal.timeout(30000)
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Fehler ' + res.status);
+  return res.blob();
 }
 async function canvasData(canvas) {
   const out = await new Promise(r => canvas.toBlob(r, 'image/webp', 0.85));
@@ -783,15 +804,22 @@ function drawEditBoard() {
   board.replaceChildren(...cells);
 }
 
-// One image slot: preview, choose, paste, remove
+// One image slot: preview, choose, paste (a picture or a link to one), remove
 function imageField(el, get, set) {
   const input = h('input', { type: 'file', accept: 'image/*', hidden: true });
-  const status = h('span', {});
+  const link = h('input', {
+    type: 'text',
+    placeholder: 'Bild oder Link einfügen (Strg+V)',
+    'aria-label': 'Bild oder Link einfügen'
+  });
+  const status = h('span', { role: 'status' });
   const draw = () => {
-    const src = get();
+    const src = get() || '';
+    link.value = status.textContent = '';
     el.replaceChildren(
       src ? h('img', { src, alt: '' }) : h('span', {}, 'Kein Bild'),
       h('label', { class: 'pill' }, src ? 'Anderes Bild' : 'Bild hinzufügen', input),
+      link,
       src &&
         h(
           'button',
@@ -808,15 +836,32 @@ function imageField(el, get, set) {
       status
     );
   };
-  const take = async blob => {
+  const take = async from => {
+    const spot = at,
+      board = edit;
     status.textContent = 'Lädt …';
     try {
-      set(await imageData(blob));
-      status.textContent = '';
+      const src = await imageData(await from);
+      if (edit !== board) return;
+      const now = at; // a link takes a moment: the picture belongs to the field it was added to
+      at = spot;
+      set(src);
+      at = now;
       draw();
     } catch (e) {
-      status.textContent = e.message;
+      if (at === spot) status.textContent = e.name === 'TimeoutError' ? 'Der Link antwortet nicht.' : e.message;
     }
+  };
+  const takeLink = () => {
+    const text = link.value;
+    link.value = '';
+    if (text.trim()) take(linkedImage(text));
+  };
+  link.onchange = takeLink;
+  link.onkeydown = e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault(); // Enter would close the dialog
+    takeLink();
   };
   input.onchange = () => {
     const f = input.files[0];
@@ -825,10 +870,10 @@ function imageField(el, get, set) {
   };
   el.onpaste = e => {
     const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
-    if (f) {
-      e.preventDefault();
-      take(f);
-    }
+    const text = e.clipboardData?.getData('text');
+    if (!f && !text) return;
+    e.preventDefault();
+    take(f || linkedImage(text));
   };
   el.tabIndex = -1;
   draw();

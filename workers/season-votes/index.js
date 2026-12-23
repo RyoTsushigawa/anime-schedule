@@ -2489,6 +2489,23 @@ async function scoutNuLiga(request,env,cors){
  return new Response(body,{status:200,headers:{...cors,'Cache-Control':'no-store',
   'Content-Type':expectPdf?'application/pdf':'text/html; charset=utf-8'}});
 }
+// A picture behind a link for a Jeopardy board (the page itself may not read other sites). Nothing is kept here.
+// The sign-in was checked in the ledger; the fetch stays outside, where a slow site holds nobody up.
+const IMAGE_MAX_BYTES=20e6;
+async function jeopardyImage(request,cors){
+ try{
+  let url;try{url=new URL(new URL(request.url).searchParams.get('url'));}catch{}
+  if(!/^https?:$/.test(url?.protocol)||url.username||url.password)fail(400,'Das ist kein Link zu einem Bild.');
+  let res;
+  try{res=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'User-Agent':'Mozilla/5.0 (compatible; board-pictures)',Accept:'image/*'}});}
+  catch{fail(502,'Der Link antwortet nicht.');}
+  if(!res.ok)fail(502,'Die Seite gibt das Bild nicht her (Fehler '+res.status+'). Kopier das Bild selbst und füge es ein.');
+  const type=(res.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
+  if(!/^image\/[\w.+-]+$/.test(type))fail(415,'Hinter dem Link steckt kein Bild. Rechtsklick auf das Bild, dann „Bildadresse kopieren“.');
+  if(Number(res.headers.get('Content-Length'))>IMAGE_MAX_BYTES)fail(413,'Das Bild ist zu groß (höchstens 20 MB).');
+  return new Response(res.body,{headers:{...cors,'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"}});
+ }catch(error){return json({error:error?.status?error.message:'Das Bild konnte nicht geladen werden.'},error?.status||500,cors);}
+}
 const handler = {
  async fetch(request,env){
   // a tarot picture: loaded by an <img>, which sends no Origin; public, cached by its version (?v=)
@@ -2586,6 +2603,7 @@ const handler = {
     return json(path==='/board'?await boardPost(body,request,env,Number(env.TEST_NOW)||Date.now()):await boardDelete(body,request,env),200,cors);
    }
 
+   if(path==='/jeopardy/image'&&request.method==='GET'){await authorized(request,env);return json({ok:true},200,cors);}
    if(path==='/jeopardy/questions/board'&&request.method==='GET'){
     await ownerLogin(request,env);
     return json({questions:await jeopardyQuestions(env)},200,cors);
@@ -2814,7 +2832,7 @@ const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/ima
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
  '/announcements','/notify-prefs','/board','/board/delete','/advent/answers',
  '/identity','/identity/check','/identity/pin-reset',
- '/jeopardy/questions','/jeopardy/questions/board','/jeopardy/questions/done',
+ '/jeopardy/questions','/jeopardy/questions/board','/jeopardy/questions/done','/jeopardy/image',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
  '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/earn/duel','/stocks/reset','/stocks/gift',
  // they read login records (pin:, login:), which live only in the ledger
@@ -3275,6 +3293,7 @@ export default {
   const response=env.WALLET_LEDGER && request.method!=='OPTIONS' && ledgerPaths.has(path)
    ? await ledger(env).fetch(request)
    : await handler.fetch(request,{...env,AWARDS:memoKV(env.AWARDS)});
+  if(path==='/jeopardy/image'&&request.method==='GET'&&response.ok)return jeopardyImage(request,originHeaders(request.headers.get('Origin')||'',env));
   if(edgeCache&&response.ok){
    await edgeCache.put(request,response.clone()).catch(()=>{});
   }
