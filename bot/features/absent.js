@@ -44,6 +44,7 @@ export async function knownPeople() {
 			n => typeof n === 'string' && n
 		);
 		if (found.length) people = found;
+		else peopleAt = Date.now() - 3600_000 + 60_000; // site not reachable: again in a minute, not in an hour
 	}
 	return [...new Set([...people, ...allAbsent().flatMap(x => x.people)])].sort((a, b) => a.localeCompare(b));
 }

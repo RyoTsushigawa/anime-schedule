@@ -12,20 +12,35 @@ async function firstTabs() {
       stash.set('tabs', JSON.stringify(list));
   } catch {}
 }
-const streamsReady = fetch('streams-de.json')
-  .then(r => r.json())
-  .then(
-    json => {
-      streamsDe = json;
-    },
-    e => {
-      console.warn('streams-de.json not loaded:', e);
-      setNote(
-        'streams',
-        `${unreachable('Die Seite')}: die Stream-Daten wurden nicht geladen, daher kommen die Links von AniList, und Pausen und Rewatches fehlen.`
-      );
-    }
+let streamsAt = 0;
+async function loadStreams() {
+  streamsAt = Date.now();
+  const res = await fetch('streams-de.json', { cache: 'no-cache' });
+  streamsDe = await res.json();
+}
+const streamsReady = loadStreams().catch(e => {
+  console.warn('streams-de.json not loaded:', e);
+  setNote(
+    'streams',
+    `${unreachable('Die Seite')}: die Stream-Daten wurden nicht geladen, daher kommen die Links von AniList, und Pausen und Rewatches fehlen.`
   );
+});
+// The jobs write breaks and airing times twice a day: a tab that stays open reads them again (a new evening, back
+// after a while, "Aktualisieren", every 30 minutes). Without an answer the last ones stay.
+async function refreshSiteData() {
+  sharedAiringsFile = null;
+  try {
+    await loadStreams();
+    setNote('streams', null);
+  } catch {}
+}
+async function followSiteData() {
+  if (Date.now() - streamsAt < 30 * 60000 || !canFollowMoves()) return;
+  const before = JSON.stringify(streamsDe);
+  await refreshSiteData();
+  if (JSON.stringify(streamsDe) !== before && canFollowMoves()) render(...lastWeekRender, false, true);
+}
+setInterval(followSiteData, 60000);
 const tabsReady = firstTabs()
   .then(() =>
     savedOrFresh('tabs', guckplanTabs, list => {

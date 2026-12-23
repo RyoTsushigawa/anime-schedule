@@ -5,10 +5,10 @@ import { replyLong } from '../reply.js';
 import { knownPeople } from './absent.js';
 import { loadDelays } from './site-delays.js';
 import { absentEntriesFor } from './today.js';
+import { loadWeekDays } from './plan-check.js';
 import { loadDailyPost } from './site-daily.js';
 import { liveTodaysShows, todayKey } from './status.js';
 
-const FILE = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/week-post.json?ref=main';
 const DAY = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 // G2: today's lines come from where /heute and the status take them (`today`: { key, lines }), delays included
@@ -42,13 +42,7 @@ export default [
 			const person = interaction.options.getString('person')?.trim() || '';
 			let days;
 			try {
-				const res = await fetch(FILE, {
-					headers: { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'custom-commands-bot' },
-					signal: AbortSignal.timeout(10000)
-				});
-				if (!res.ok) throw Error(`GitHub HTTP ${res.status}`);
-				days = (await res.json())?.days;
-				if (!days || typeof days !== 'object') throw Error('keine Tage');
+				days = await loadWeekDays(true);
 			} catch (e) {
 				return interaction.editReply(`Der Wochenplan ist gerade nicht lesbar (${e.message}).`);
 			}
