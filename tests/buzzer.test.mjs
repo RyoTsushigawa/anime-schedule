@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import worker from '../workers/season-votes/index.js';
+import { BuzzerRoom, reaction } from '../workers/season-votes/buzzer.js';
+
+globalThis.WebSocketRequestResponsePair ??= class {};
+const later = ms => new Promise(r => setTimeout(r, ms));
+const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+
+function room() {
+  const sockets = [], saved = new Map();
+  const state = {
+    setWebSocketAutoResponse() {}, getWebSockets: () => sockets, waitUntil: p => p,
+    blockConcurrencyWhile: fn => fn(),
+    storage: { get: async k => saved.get(k), put: async (k, v) => { saved.set(k, structuredClone(v)); } }
+  };
+  // the ledger's sign-in check: the PIN "good" is right
+  const env = { WALLET_LEDGER: { idFromName: n => n, get: () => ({ fetch: async r =>
+    r.headers.get('X-Person-Pin') === 'good' ? Response.json({ ok: true, person: (await r.json()).person }) : Response.json({ error: 'Falsche PIN.' }, { status: 403 }) }) } };
+  const buzzer = new BuzzerRoom(state, env);
+  const join = async (role, person, pin = 'good') => {
+    let who = null;
+    const ws = { readyState: 1, got: [], send(t) { this.got.push(JSON.parse(t)); }, close(code) { this.readyState = 3; this.code = code; },
+      serializeAttachment(v) { who = structuredClone(v); }, deserializeAttachment: () => who, get last() { return this.got.at(-1); } };
+    sockets.push(ws);
+    ws.say = m => buzzer.webSocketMessage(ws, JSON.stringify(m));
+    await ws.say({ t: 'hello', role, person, headers: { 'X-Person-Pin': pin } });
+    return ws;
+  };
+  return { buzzer, join };
+}
+
+test('the fastest reaction wins, not the first message; a wrong answer leaves the others', async () => {
+  const { join } = room();
+  const [host, a, b] = [await join('host', 'Ryo'), await join('player', 'Marvin'), await join('player', 'Terra')];
+  assert.deepEqual(host.last.people, ['Marvin', 'Terra']);
+  await a.say({ t: 'buzz', round: 0, ms: 1 });
+  await a.say({ t: 'open' });
+  assert.equal(a.last.phase, 'closed', 'neither an early press nor a player frees it');
+  await host.say({ t: 'open', out: [] });
+  const { round } = a.last;
+  await later(120);
+  await a.say({ t: 'buzz', round, ms: 100 });
+  await a.say({ t: 'buzz', round, ms: 1 });
+  await later(60);
+  await b.say({ t: 'buzz', round, ms: 40 });
+  assert.deepEqual(host.last.order, [], 'nothing is told before it is decided');
+  await later(450);
+  assert.equal(host.last.phase, 'taken');
+  assert.deepEqual(host.last.order.map(o => o.person), ['Terra', 'Marvin']);
+  await host.say({ t: 'open', out: ['Terra'] });
+  await b.say({ t: 'buzz', round: b.last.round, ms: 5 });
+  await a.say({ t: 'buzz', round, ms: 5 });
+  await later(450);
+  assert.equal(host.last.phase, 'open', 'out, or a press from the round before: ignored');
+  await a.say({ t: 'buzz', round: a.last.round, ms: 5 });
+  await host.say({ t: 'close' });
+  await later(450);
+  assert.equal(host.last.phase, 'closed', 'closed in the meantime: the press is gone');
+});
+
+test('a claimed reaction stays believable', () => {
+  assert.equal(reaction(300, 420), 300);
+  assert.equal(reaction(900, 420), 420);
+  assert.equal(reaction(-50, 420), 0);
+  assert.equal(reaction(0, 3000), 2000);
+  assert.equal(reaction(undefined, 420), 420);
+  assert.equal(reaction('x', 420), 420);
+});
+
+test('only members get in; a new host replaces the old one', async () => {
+  const { buzzer, join } = room();
+  const stranger = await join('player', 'Terra', 'bad');
+  assert.deepEqual([stranger.last.t, stranger.last.error, stranger.code], ['denied', 'Falsche PIN.', 4003]);
+  const first = await join('host', 'Ryo'), second = await join('host', 'Marvin');
+  assert.equal(first.code, 4001);
+  assert.equal(second.last.host, true);
+  const broken = await join('player', 'Lea');
+  await buzzer.webSocketMessage(broken, 'no json');
+  assert.equal(broken.code, 1008);
+});
+
+test('the helper takes the buzzer only from the site and as a WebSocket; the page may open it', async () => {
+  const env = { BUZZER: { idFromName: n => n, get: () => ({ fetch: () => new Response('in') }) } };
+  const call = headers => worker.fetch(new Request('https://votes.test/buzzer', { headers }), env).then(r => r.status);
+  assert.equal(await call({ Origin: 'https://elsewhere.test' }), 403);
+  assert.equal(await call({ Origin: 'https://ryotsushigawa.github.io' }), 426);
+  const [, host] = read('common.js').match(/VOTES_URL = 'https:\/\/([^']+)'/);
+  assert.ok(read('jeopardy.html').match(/connect-src[^;]*/)[0].includes(`wss://${host}`));
+});

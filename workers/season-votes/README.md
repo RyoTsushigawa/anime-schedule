@@ -103,3 +103,10 @@ The static calendar's ?preview=1 view opens all doors for editorial review witho
   again, so taking someone out of the bot's list ends their login. MaRyo's two accounts: Ryo's Discord ID, the other one is Marvin.
 - Secrets: `DISCORD_CLIENT_SECRET` (GitHub secret of the same name); the redirect address
   `https://ryotsushigawa.github.io/anime-schedule/` must be set in the Discord application.
+
+## Jeopardy buzzer
+
+`/buzzer` is a WebSocket into its own Durable Object (`buzzer.js`, class `BuzzerRoom`, one room, apart from the ledger).
+The first message carries the sign-in, checked by the ledger's `/identity/check`. The host frees the buzzer; after the
+first press the room waits 400 ms for slower connections and then ranks by the reaction each device measured itself.
+Sockets hibernate and the pages' pings are answered without waking the object. Tests: `node --test tests/buzzer.test.mjs`.

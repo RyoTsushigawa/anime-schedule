@@ -20,6 +20,15 @@ DAILY_GAME_REPAIR = "2026-12-18/19"
 name = "WALLET_LEDGER"
 class_name = "WalletLedger"
 
+# the buzzer of a Jeopardy evening (buzzer.js)
+[[durable_objects.bindings]]
+name = "BUZZER"
+class_name = "BuzzerRoom"
+
 [[migrations]]
 tag = "wallet-v1"
 new_sqlite_classes = ["WalletLedger"]
+
+[[migrations]]
+tag = "buzzer-v1"
+new_sqlite_classes = ["BuzzerRoom"]
