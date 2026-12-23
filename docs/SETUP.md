@@ -271,6 +271,9 @@ Without AniList the cards appear without pictures, genres and the Geheimtipp.
 time converted into other things, the group as an anime's cast (`WRAPPED_ROLES`) and an oracle (`WRAPPED_ORACLE`).
 These and the recipes move on every season (`wrappedTurn`) and are the same on every device.
 **Urkunde speichern** on a person's own title card draws a certificate as a PNG (`certificate.mjs`).
+**Publikumswette:** one person leads (**Publikumswette** → **Ich leite**), everyone else opens `wrapped.html#tippen` on their
+own device and taps a guess before each **Auflösen**; the last card but one shows who knows the group best. Only the
+group's cards that can be known have bets (`bets` in `wrapped.js`), not the drawn lots (cast, oracle).
 **Sounds:** a drum roll before each answer (another click skips it) and applause on the last card, computed in
 `game-sounds.mjs`; **Ton an/aus** next to the cards switches them off, for Jeopardy as well.
 Use **Karte speichern** to download the visible card as a PNG; nothing is posted.
