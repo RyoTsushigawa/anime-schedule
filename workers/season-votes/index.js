@@ -2217,6 +2217,39 @@ async function boardDelete(body,request,env){
  return {ok:true};
 }
 
+// Jeopardy "Fragen von euch" (jeopardy.html#fragen): up to two secret questions per person, one record each
+// ("jeoq:Name"). Everyone reads only their own and who has sent some; all of them go only to the owner's running game.
+// A question opened there is used up; one nobody opened stays for the next evening.
+const JEOQ_MAX=2;
+async function jeopardyQuestions(env){
+ const store=awardsStore(env),{keys}=await store.list({prefix:'jeoq:'});
+ return (await Promise.all(keys.map(async({name})=>JSON.parse(await store.get(name)||'[]').map(x=>({...x,by:name.slice(5)}))))).flat();
+}
+async function jeopardyMine(url,env,request){
+ const person=await verifiedPerson(request,env,url.searchParams.get('person')),counts={},mine=[];
+ for(const {by,q,a} of await jeopardyQuestions(env)){counts[by]=(counts[by]||0)+1;if(by===person)mine.push({q,a});}
+ return {person,mine,counts};
+}
+async function jeopardySave(body,request,env){
+ const person=await verifiedPerson(request,env,body.person);
+ if(!Array.isArray(body.questions)||body.questions.length>JEOQ_MAX)fail(400,'Höchstens '+JEOQ_MAX+' Fragen.');
+ const list=body.questions.map(x=>({id:crypto.randomUUID(),q:str(x?.q),a:str(x?.a)}));
+ if(list.some(x=>!x.q||!x.a))fail(400,'Zu jeder Frage gehört eine Antwort.');
+ if(list.some(x=>x.q.length>300||x.a.length>200))fail(400,'Zu lang: höchstens 300 Zeichen für die Frage, 200 für die Antwort.');
+ const store=awardsStore(env);
+ if(list.length)await store.put('jeoq:'+person,JSON.stringify(list));
+ else await store.delete('jeoq:'+person);
+ return {ok:true,saved:list.length};
+}
+async function jeopardyDone(body,env){
+ const store=awardsStore(env),id=str(body.id),found=(await jeopardyQuestions(env)).find(x=>x.id===id);
+ if(!found)return {ok:true};
+ const left=JSON.parse(await store.get('jeoq:'+found.by)).filter(x=>x.id!==id);
+ if(left.length)await store.put('jeoq:'+found.by,JSON.stringify(left));
+ else await store.delete('jeoq:'+found.by);
+ return {ok:true};
+}
+
 // Profile (profil.html): what a person picks for their own card: a title (one of the site's list, by id), one line
 // about themselves, a favourite of the season (a show title) and a colour from the palette. One storage record per
 // person ("profile:Name"), the choice in its metadata, so one list read gives all cards and two people saving at
@@ -2551,6 +2584,22 @@ const handler = {
     return json(path==='/board'?await boardPost(body,request,env,Number(env.TEST_NOW)||Date.now()):await boardDelete(body,request,env),200,cors);
    }
 
+   if(path==='/jeopardy/questions/board'&&request.method==='GET'){
+    await ownerLogin(request,env);
+    return json({questions:await jeopardyQuestions(env)},200,cors);
+   }
+   if(path==='/jeopardy/questions'&&request.method==='GET'){
+    await authorized(request,env);
+    return json(await jeopardyMine(new URL(request.url),env,request),200,cors);
+   }
+   if(request.method==='POST'&&(path==='/jeopardy/questions'||path==='/jeopardy/questions/done')){
+    const raw=await request.text();if(raw.length>8192)fail(413,'Anfrage zu groß.');
+    if(path==='/jeopardy/questions/done')await ownerLogin(request,env);else await authorized(request,env);
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(path==='/jeopardy/questions'?await jeopardySave(body,request,env):await jeopardyDone(body,env),200,cors);
+   }
+
    if(request.method==='GET'&&path==='/profiles'){
     await authorized(request,env);
     const [list,shop]=await Promise.all([profiles(env),shopWorn(env)]);
@@ -2763,6 +2812,7 @@ const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/ima
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
  '/announcements','/notify-prefs','/board','/board/delete','/advent/answers',
  '/identity','/identity/check','/identity/pin-reset',
+ '/jeopardy/questions','/jeopardy/questions/board','/jeopardy/questions/done',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
  '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/earn/duel','/stocks/reset','/stocks/gift',
  // they read login records (pin:, login:), which live only in the ledger
@@ -2838,7 +2888,7 @@ async function ledgerBackup(storage,kv,now){
  for(const name of old)await kv.delete(name);
  return day;
 }
-const ledgerRecord = key => key==='announcements'||key==='gifts'||key==='gifts-paid'||/^(stock|market|market-legacy|market-migration|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|tarot):/.test(key);
+const ledgerRecord = key => key==='announcements'||key==='gifts'||key==='gifts-paid'||/^(stock|market|market-legacy|market-migration|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|tarot|jeoq):/.test(key);
 
 // Move the existing stock portfolio to its own ledger namespace exactly once. Keep an unmodified backup
 // of each old mixed record, so the migration can be checked without discarding history.

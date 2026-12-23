@@ -111,3 +111,10 @@ The first message carries the sign-in, checked by the ledger's `/identity/check`
 first press the room waits 400 ms for slower connections and then ranks by the reaction each device measured itself.
 `{t:'watch'}` instead of a sign-in is for lamps in Home Assistant: it only gets `{t:'state',phase,round}`, no names.
 Sockets hibernate and the pages' pings are answered without waking the object. Tests: `node --test tests/buzzer.test.mjs`.
+
+## Jeopardy "Fragen von euch"
+
+`GET /jeopardy/questions?person=` gives a member's own questions and how many each person has sent; `POST` with
+`{ person, questions: [{ q, a }] }` replaces their own (at most two). `GET /jeopardy/questions/board` (all of them) and
+`POST /jeopardy/questions/done` `{ id }` (opened in a game, so used up) are for the owner's sign-in only.
+Ledger records `jeoq:<person>`. Tests: `node --test tests/jeopardy-questions.test.mjs`.

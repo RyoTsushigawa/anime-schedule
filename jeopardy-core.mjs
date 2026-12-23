@@ -108,6 +108,42 @@ export function fillState(game) {
   return { total, filled };
 }
 
+// "Fragen von euch": the group's own questions as extra categories for one game (kept with the game state, never in the
+// board, so the host doesn't come across them in the editor). Equally many from
+// everyone; which ones and what they are worth is drawn. The rest stays with the helper.
+export function groupCategories(questions, values, maxCols, random = Math.random) {
+  const people = [...new Set(questions.map(x => x.by))],
+    mine = by =>
+      shuffle(
+        questions.filter(x => x.by === by),
+        random
+      ),
+    room = maxCols * values.length;
+  const each = Math.min(Math.floor(room / people.length) || 1, ...people.map(by => mine(by).length));
+  const list = shuffle(
+    people.flatMap(by => mine(by).slice(0, each)),
+    random
+  ).slice(0, room);
+  const cats = [];
+  for (let i = 0; i < list.length; i += values.length)
+    cats.push({
+      name: 'Fragen von euch' + (i ? ` ${cats.length + 1}` : ''),
+      clues: values.map((value, r) => {
+        const { id, by, q, a } = list[i + r] || {};
+        return { ...emptyClue(value), ...(q && { id, by, q, a }) };
+      })
+    });
+  return cats;
+}
+function shuffle(list, random) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 // ---- Playing: the host's view. state = { gameId, players: [{ name, score }], used: { key: true }, log: [entry], final: {...} }
 // entry = { key, player, delta }: one change to one score, so undo is exact.
 
@@ -135,7 +171,7 @@ export function mark(state, key, player, sign, amount, negative = true) {
   const before = resultFor(state, key, player);
   for (let i = state.log.length - 1; i >= 0; i--) {
     const e = state.log[i];
-    if (e.key === key && e.player === player) {
+    if (e.key === key && e.player === player && !e.bonus) {
       state.players[player].score -= e.delta;
       state.log.splice(i, 1);
     }
@@ -145,14 +181,30 @@ export function mark(state, key, player, sign, amount, negative = true) {
 }
 
 export function undo(state) {
-  const last = state.log.pop();
-  if (last && state.players[last.player]) state.players[last.player].score -= last.delta;
-  return last || null;
+  const i = state.log.findLastIndex(e => !e.bonus);
+  if (i < 0) return null;
+  const [last] = state.log.splice(i, 1);
+  if (state.players[last.player]) state.players[last.player].score -= last.delta;
+  const bonus = state.log.find(e => e.bonus && e.key === last.key);
+  if (bonus) authorBonus(state, last.key, bonus.player, bonus.delta);
+  return last;
+}
+
+// "Fragen von euch": whoever sent the question can't answer it, but gets this once somebody has it right, so a question
+// is worth sending when the others can solve it. Call after every change to the clue; it also takes the bonus back.
+export function authorBonus(state, key, author, amount) {
+  const solved = state.log.some(e => e.key === key && !e.bonus && e.result > 0),
+    i = state.log.findIndex(e => e.key === key && e.bonus);
+  if (!state.players[author] || solved === i >= 0) return state;
+  if (solved) state.log.push({ key, player: author, delta: amount, result: 0, bonus: true });
+  else state.log.splice(i, 1);
+  state.players[author].score += solved ? amount : -amount;
+  return state;
 }
 
 // What a player already got for this clue (so ✓ and ✗ can't be pressed twice for the same person)
 export function resultFor(state, key, player) {
-  const mine = state.log.filter(e => e.key === key && e.player === player);
+  const mine = state.log.filter(e => e.key === key && e.player === player && !e.bonus);
   return mine.length ? (mine[mine.length - 1].result ?? Math.sign(mine[mine.length - 1].delta)) : 0;
 }
 

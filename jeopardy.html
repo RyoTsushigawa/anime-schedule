@@ -29,6 +29,7 @@
     <button id="libNew" class="pill primary" type="button">Neues Board</button>
     <span class="jeo-year"><select id="libYearOf" class="pill" aria-label="Board über welche Zeit"></select><button id="libYear" class="pill" type="button" title="Ein fertiges Board aus eurem Guckplan, jedes Mal mit anderen Fragen">Als Board spielen</button></span>
     <a class="pill" href="#buzz" title="Dein eigener Buzzer, wenn jemand anderes moderiert">Mitspielen (Buzzer)</a>
+    <a class="pill" href="#fragen" title="Heimlich eigene Fragen für den nächsten Spieleabend">Fragen einreichen</a>
     <label class="pill jeo-file">PowerPoint einlesen<input id="libPptx" type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden></label>
     <label class="pill jeo-file">Board-Datei öffnen<input id="libJson" type="file" accept=".json,application/json" hidden></label>
   </div>
@@ -72,6 +73,8 @@
     <label class="jeo-check"><input id="setupNegative" type="checkbox" checked> Falsche Antwort kostet die Punkte</label>
     <label class="jeo-check"><input id="setupBuzz" type="checkbox"> Buzzer <span>(alle drücken auf ihrem eigenen Handy oder PC)</span></label>
     <div id="setupBuzzInfo" class="jeo-buzz-info" hidden><div id="setupBuzzWho" class="identity-box"></div><span id="setupBuzzText" class="jeo-muted" role="status" aria-live="polite"></span><button id="setupBuzzCopy" class="pill" type="button">Link zum Mitspielen kopieren</button></div>
+    <label id="setupAskRow" class="jeo-check" hidden><input id="setupAsk" type="checkbox"> Fragen von euch <span id="setupAskText"></span></label>
+    <p id="setupStatus" class="jeo-status error" role="alert" hidden></p>
     <div id="setupResume" class="jeo-resume" hidden><span>Es gibt einen angefangenen Spielstand.</span><button id="setupContinue" class="pill primary" type="button">Weiterspielen</button></div>
     <div class="jeo-actions"><button id="setupStart" class="pill primary" type="button">Los geht's</button><button id="setupBack" class="pill" type="button">Zurück</button></div>
   </div>
@@ -104,6 +107,7 @@
       <div id="clueBuzz" class="jeo-buzz" hidden><div id="clueBuzzText" role="status" aria-live="assertive"></div><button id="clueBuzzOpen" class="pill primary" type="button"></button></div>
       <button id="clueReveal" class="pill primary" type="button">Antwort zeigen (Leertaste)</button>
       <div id="clueAward" class="jeo-award"></div>
+      <p id="clueOwn" class="jeo-muted" role="status"></p>
     </div>
   </div>
 </section>
@@ -115,6 +119,18 @@
   <p id="buzzText" class="jeo-buzz-text" role="status" aria-live="assertive"></p>
   <p class="jeo-muted">Drücken, sobald der Knopf leuchtet: antippen, am PC auch Leertaste. Zu früh gedrückt sperrt ihn eine halbe Sekunde. Gemessen wird auf deinem Gerät, eine langsame Leitung kostet dich also nichts.</p>
   <a class="pill" href="#">Zurück</a>
+</section>
+
+<!-- "Fragen von euch": everyone's own secret questions (#fragen) -->
+<section id="viewAsk" class="jeo-view jeo-ask" hidden>
+  <div class="jeo-intro"><h2>Fragen von euch</h2><p>Reich bis zu zwei eigene Jeopardy-Fragen ein. Am Spieleabend werden sie zu einer eigenen Kategorie. Bis dahin sieht sie außer dir niemand auf der Seite, auch Ryo nicht.</p><p>Bei deiner eigenen Frage ist dein Buzzer gesperrt. Löst sie jemand anderes, bekommst du die halben Punkte, löst sie niemand, gibt es nichts. Von wem sie war, steht erst nach der Antwort da. Ins Spiel kommen von allen gleich viele Fragen.</p></div>
+  <div id="askWho" class="identity-box"></div>
+  <form id="askForm" class="jeo-ask-form" hidden>
+    <div id="askList" class="jeo-ask-form"></div>
+    <div class="jeo-actions"><button id="askSave" class="pill primary">Speichern</button><a class="pill" href="#">Zurück</a></div>
+  </form>
+  <p id="askStatus" class="jeo-status" role="status" aria-live="polite"></p>
+  <p id="askCounts" class="jeo-muted"></p>
 </section>
 
 <!-- Editing one clue -->
