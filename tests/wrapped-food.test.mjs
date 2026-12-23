@@ -16,13 +16,16 @@ test('personal and group cards use distinct full recipes',()=>{
  for(const field of ['title','bread','protein','sauce']){
   assert.equal(new Set(variants.map(({taste})=>taste[field])).size,variants.length,field);
  }
+ // the wrap is a dish of its own: nobody's wrap is anybody's sub
+ for(const field of ['title','protein','vegetables','sauce'])
+  assert.equal(new Set(variants.flatMap(({taste})=>[taste[field],taste.wrap[field]])).size,variants.length*2,field);
  for(const [i,{taste,cards}] of variants.entries()){
   assert.deepEqual(taste,load(['',...people][i],[...people].reverse()).taste);
   assert.match(cards[0].title,/ Sub$/);
-  assert.match(cards[1].title,/ Wrap$/);
-  for(const card of cards){
-   assert.ok(card.html.includes(taste.protein));
-   assert.ok(card.html.includes(taste.sauce));
+  assert.match(cards[1].title,/-Wrap$/);
+  for(const [card,dish] of [[cards[0],taste],[cards[1],taste.wrap]]){
+   assert.ok(card.html.includes(dish.protein));
+   assert.ok(card.html.includes(dish.sauce));
   }
  }
 });

@@ -180,10 +180,27 @@ function wrappedFoodTaste(person, people) {
   ['Curry-Ei','Dinkelbrötchen','gekochte Eier','Kresse und Gurke','Curry-Mayonnaise'],
   ['Räucherlachs','Pumpernickel','Räucherlachs','Gurke und rote Zwiebeln','Meerrettich-Frischkäse']
  ];
+ // [title, 100 g of, vegetables, sauce]: the wrap is its own dish, not the sub rolled up
+ const wraps=[
+  ['Bulgogi','gebratenes Rindfleisch in Sojasauce und Sesamöl','Kimchi und Salatblätter','Sesam-Mayonnaise'],
+  ['Halloumi-Granatapfel','gebratener Halloumi','Blattsalat, Minze und Granatapfelkerne','Joghurt-Dressing'],
+  ['Chicken-Caesar','gebratenes Hähnchenfilet','Römersalat und gehobelter Parmesan','Caesar-Dressing'],
+  ['Schwarze-Bohnen','gekochte schwarze Bohnen','Avocado, Mais und Koriander','Limetten-Salsa'],
+  ['Garnelen-Mango','gebratene Garnelen','Mango, Eisbergsalat und Chili','Sweet-Chili-Sauce'],
+  ['Tandoori-Blumenkohl','gerösteter Tandoori-Blumenkohl','Spinat und rote Zwiebeln','Mango-Chutney'],
+  ['Crispy-Schnitzel','knuspriges Hähnchenschnitzel','Weißkohl und Frühlingszwiebeln','Tonkatsu-Sauce'],
+  ['Hummus-Rote-Bete','gekochte Rote Bete','Feldsalat und Walnüsse','Hummus'],
+  ['Saté-Tempeh','gebratener Tempeh','Gurke, Karotten und Sojasprossen','Erdnuss-Sauce'],
+  ['Frühstück','Rührei','Tomaten, Schnittlauch und Cheddar','Kräuter-Frischkäse'],
+  ['Pastrami-Sauerkraut','Pastrami','Sauerkraut und Emmentaler','Russian Dressing'],
+  ['Ziegenkäse-Birne','Ziegenkäse','Birne, Rucola und Pinienkerne','Honig-Senf-Sauce']
+ ];
+ const groupWrap=['Crunchy-Taco','gewürztes Hackfleisch','Eisbergsalat, Tomaten, Käse und zerbröselte Tortilla-Chips','Sauerrahm'];
  const group=['Ofengemüse-Feta','Focaccia','Feta','geröstete Zucchini, Auberginen und Paprika','Paprika-Aufstrich'];
  const roster=[...new Set([...people, person].filter(Boolean))].sort();
  const [title,bread,protein,vegetables,sauce]=person ? recipes[roster.indexOf(person)%recipes.length] : group;
- return {title,bread,protein,vegetables,sauce};
+ const [wrapTitle,wrapProtein,wrapVegetables,wrapSauce]=person ? wraps[roster.indexOf(person)%wraps.length] : groupWrap;
+ return {title,bread,protein,vegetables,sauce,wrap:{title:wrapTitle,protein:wrapProtein,vegetables:wrapVegetables,sauce:wrapSauce}};
 }
 function wrappedFoodCards(season,name,person,people) {
  const f=wrappedFoodTaste(person,people);
@@ -193,8 +210,8 @@ function wrappedFoodCards(season,name,person,people) {
   html:'<p><b>Brot:</b> '+wrappedSafe(f.bread)+'</p><p><b>Belag:</b> '+wrappedSafe(fillings)+'</p><p><b>Sauce:</b> '+wrappedSafe(f.sauce)+'</p>',
   note:'Spielerischer Subway-inspirierter Vorschlag für '+name+'. Keine offizielle Bestellung oder Garantie für ein erhältliches Menü.'
  },{
-  kicker:season+' · Anime Wrap für zu Hause',title:f.title+' Wrap',color:'#94dce0',
-  html:'<p><b>Zutaten für 1 Wrap:</b> 1 große Tortilla, ca. 100 g '+wrappedSafe(f.protein)+', '+wrappedSafe(f.vegetables)+', 1–2 EL '+wrappedSafe(f.sauce)+'.</p>'+
+  kicker:season+' · Anime Wrap für zu Hause',title:f.wrap.title+'-Wrap',color:'#94dce0',
+  html:'<p><b>Zutaten für 1 Wrap:</b> 1 große Tortilla, ca. 100 g '+wrappedSafe(f.wrap.protein)+', '+wrappedSafe(f.wrap.vegetables)+', 1–2 EL '+wrappedSafe(f.wrap.sauce)+'.</p>'+
    '<p><b>1.</b> Belag vorbereiten: Gemüse waschen und schneiden. Den Belag wie in der Zutatenliste angegeben vorbereiten.</p>'+
    '<p><b>2.</b> Tortilla kurz erwärmen, Sauce darauf verstreichen und Gemüse und Belag darauf verteilen.</p>'+
    '<p><b>3.</b> Seiten einklappen, fest einrollen und nach Wunsch kurz in einer Pfanne anrösten.</p>',
