@@ -38,6 +38,9 @@ test('another dish every season and for the year, for the group and for a person
   assert.equal(new Set(tastes.map(t=>t.wrap.title)).size,seasons.length);
  }
 });
+test('no fish or seafood in any recipe',()=>{
+ assert.doesNotMatch(source.slice(start,end),/thunfisch|lachs|garnele|hering|makrele|krabbe|forelle/i);
+});
 test('both list paths add the recipe cards',()=>{
  assert.equal(source.split('cards.push(...wrappedFoodCards(season,name,person,wrappedPlan.people))').length,3);
 });

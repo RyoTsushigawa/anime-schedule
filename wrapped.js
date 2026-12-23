@@ -166,28 +166,29 @@ async function wrappedMedia(tab, records, fresh) {
 }
 // Complete recipes are assigned by profile so shared watch habits don't repeat the same dish.
 function wrappedFoodTaste(person, people, season) {
+ // no fish or seafood in either list: MaRyo don't eat it, and the group's dish is for them too
  const recipes=[
   ['Teriyaki-Hähnchen','Sesambrot','gegartes Hähnchen','Karotten und Frühlingszwiebeln','Teriyaki-Sauce'],
   ['Falafel-Tahini','Fladenbrot','Falafel','Gurke und Rotkohl','Zitronen-Tahini'],
   ['Caprese','Ciabatta','Mozzarella','Tomaten und Rucola','Basilikum-Pesto'],
   ['BBQ-Pulled-Pork','Brioche','gegartes Pulled Pork','Krautsalat und Gewürzgurken','rauchige BBQ-Sauce'],
   ['Pilz-Cheesesteak','Weizenbrot','gebratene Portobello-Pilze','Paprika, Zwiebeln und Provolone','Knoblauch-Aioli'],
-  ['Thunfisch-Dill','Roggenbrötchen','Thunfisch','Gurke, Sellerie und Dill','Zitronen-Mayonnaise'],
+  ['Hähnchen-Dill','Roggenbrötchen','gezupftes Hähnchen','Gurke, Sellerie und Dill','Zitronen-Mayonnaise'],
   ['Gochujang-Tofu','Vollkornbrot','gebratener Tofu','Karotten und eingelegter Rettich','Gochujang-Sauce'],
   ['Pute-Cranberry','Mehrkornbrot','Putenbrust-Aufschnitt','Babyspinat und Apfel','Cranberry-Senf'],
   ['Shawarma-Kichererbse','Sesamfladenbrot','geröstete Kichererbsen','Tomaten und eingelegte Zwiebeln','Minz-Joghurt'],
   ['Chipotle-Rind','Maisbrötchen','gegartes Rindfleisch','Mais und rote Zwiebeln','Chipotle-Creme'],
   ['Curry-Ei','Dinkelbrötchen','gekochte Eier','Kresse und Gurke','Curry-Mayonnaise'],
-  ['Räucherlachs','Pumpernickel','Räucherlachs','Gurke und rote Zwiebeln','Meerrettich-Frischkäse'],
+  ['Roastbeef-Meerrettich','Pumpernickel','Roastbeef-Aufschnitt','Gewürzgurken und Radieschen','Meerrettich-Frischkäse'],
   ['Ofengemüse-Feta','Focaccia','Feta','geröstete Zucchini, Auberginen und Paprika','Paprika-Aufstrich']
  ];
  // [title, 100 g of, vegetables, sauce]: the wrap is its own dish, not the sub rolled up
  const wraps=[
-  ['Bulgogi','gebratenes Rindfleisch in Sojasauce und Sesamöl','Kimchi und Salatblätter','Sesam-Mayonnaise'],
+  ['Bulgogi','gebratenes Rindfleisch in Sojasauce und Sesamöl','Kimchi ohne Fischsauce und Salatblätter','Sesam-Mayonnaise'],
   ['Halloumi-Granatapfel','gebratener Halloumi','Blattsalat, Minze und Granatapfelkerne','Joghurt-Dressing'],
-  ['Chicken-Caesar','gebratenes Hähnchenfilet','Römersalat und gehobelter Parmesan','Caesar-Dressing'],
+  ['Chicken-Caesar','gebratenes Hähnchenfilet','Römersalat und gehobelter Parmesan','Caesar-Dressing ohne Sardellen'],
   ['Schwarze-Bohnen','gekochte schwarze Bohnen','Avocado, Mais und Koriander','Limetten-Salsa'],
-  ['Garnelen-Mango','gebratene Garnelen','Mango, Eisbergsalat und Chili','Sweet-Chili-Sauce'],
+  ['Puten-Mango','gebratene Putenstreifen','Mango, Eisbergsalat und Chili','Sweet-Chili-Sauce'],
   ['Tandoori-Blumenkohl','gerösteter Tandoori-Blumenkohl','Spinat und rote Zwiebeln','Mango-Chutney'],
   ['Crispy-Schnitzel','knuspriges Hähnchenschnitzel','Weißkohl und Frühlingszwiebeln','Tonkatsu-Sauce'],
   ['Hummus-Rote-Bete','gekochte Rote Bete','Feldsalat und Walnüsse','Hummus'],
