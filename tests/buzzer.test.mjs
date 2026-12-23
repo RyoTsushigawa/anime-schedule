@@ -13,7 +13,8 @@ function room() {
   const state = {
     setWebSocketAutoResponse() {}, getWebSockets: () => sockets, waitUntil: p => p,
     blockConcurrencyWhile: fn => fn(),
-    storage: { get: async k => saved.get(k), put: async (k, v) => { saved.set(k, structuredClone(v)); } }
+    storage: { get: async k => saved.get(k), put: async (k, v) => { saved.set(k, structuredClone(v)); },
+      list: async ({ prefix }) => new Map([...saved].filter(([k]) => k.startsWith(prefix))), delete: async keys => { for (const k of keys) saved.delete(k); } }
   };
   // the ledger's sign-in check: the PIN "good" is right
   const env = { WALLET_LEDGER: { idFromName: n => n, get: () => ({ fetch: async r =>
@@ -28,7 +29,7 @@ function room() {
     await ws.say(role === 'light' ? { t: 'watch' } : { t: 'hello', role, person, headers: { 'X-Person-Pin': pin } });
     return ws;
   };
-  return { buzzer, join };
+  return { buzzer, join, saved };
 }
 
 test('the fastest reaction wins, not the first message; a wrong answer leaves the others', async () => {
@@ -168,4 +169,41 @@ test('time to answer: told after a press; in the final a late answer is refused'
   await host.say({ t: 'close' });
   await final('answer');
   assert.equal(a.last.final.left, 30e3, 'closed by mistake: starts anew');
+});
+
+test("the host's screen goes to the players, also to one who joins later, never to the lamps", async () => {
+  const { join } = room();
+  const [host, a, light] = [await join('host', 'Ryo'), await join('player', 'Marvin'), await join('light')];
+  const view = { title: 'T', clue: { q: 'x'.repeat(9000) } };
+  await a.say({ t: 'view', view: { title: 'falsch' } });
+  await host.say({ t: 'view', view });
+  assert.deepEqual(a.last, { t: 'view', view });
+  assert.deepEqual((await join('player', 'Terra')).last, { t: 'view', view });
+  assert.ok([...host.got, ...light.got].every(m => m.t === 'state'));
+  await a.say({ t: 'answer', text: 'x'.repeat(9000) });
+  assert.equal(a.code, 1008, 'only the host may send that much');
+});
+
+test('pictures of the game: handed in by members, looked at by address, gone after the evening', async t => {
+  const { buzzer, saved } = room();
+  const ledger = { fetch: async r => Response.json({}, { status: r.headers.get('X-Person-Pin') === 'good' ? 200 : 401 }) };
+  const env = { WALLET_LEDGER: { idFromName: n => n, get: () => ledger }, BUZZER: { idFromName: n => n, get: () => buzzer } };
+  const call = (method, query, body, headers) => worker.fetch(new Request('https://votes.test/jeopardy/picture' + query, { method, headers, body }), env);
+  const bytes = crypto.getRandomValues(new Uint8Array(65536)), big = new Blob(Array(40).fill(bytes)); // more than one storage value
+  const send = (pin, type = 'image/gif', body = big) => call('POST', '', body,
+    { Origin: 'https://ryotsushigawa.github.io', 'X-Person-Pin': pin, 'Content-Type': type, 'Content-Length': String(body.size) });
+  assert.equal((await send('bad')).status, 401);
+  assert.equal((await send('good', 'text/html')).status, 400);
+  assert.equal((await send('good', 'image/png', new Blob([new Uint8Array(7e6)]))).status, 413);
+  const res = await send('good'), { id } = await res.json();
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://ryotsushigawa.github.io');
+  const back = await call('GET', '?id=' + id);
+  assert.equal(back.headers.get('Content-Type'), 'image/gif');
+  assert.deepEqual(Buffer.from(await back.arrayBuffer()), Buffer.from(await big.arrayBuffer()));
+  assert.equal((await call('GET', '?id=x')).status, 404);
+  const later = Date.now() + 13 * 3600e3;
+  t.mock.method(Date, 'now', () => later);
+  await send('good', 'image/png', new Blob(['neu']));
+  assert.equal((await call('GET', '?id=' + id)).status, 404);
+  assert.equal(saved.size, 2, 'its parts are gone too');
 });

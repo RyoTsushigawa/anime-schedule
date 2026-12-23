@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://*.anilist.co; connect-src 'self' https://graphql.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev wss://anime-season-preview-votes.shigeruhagano.workers.dev https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://*.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev; connect-src 'self' https://graphql.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev wss://anime-season-preview-votes.shigeruhagano.workers.dev https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="game-guard.js"></script><script src="tool-theme.js" data-accent></script>
 <title>Jeopardy · Simulcast-Plan</title>
@@ -24,7 +24,7 @@
 <main class="jeo page-wide">
 <!-- Library: every board saved in this browser -->
 <section id="viewLibrary" class="jeo-view" hidden>
-  <div class="jeo-intro"><div><h2>Eure Spielshow</h2><p>Boards bauen oder eine PowerPoint einlesen, dann am Spieleabend den Bildschirm in Discord teilen und moderieren. Die Boards bleiben in diesem Browser; zum Weitergeben als Datei exportieren.</p></div></div>
+  <div class="jeo-intro"><div><h2>Eure Spielshow</h2><p>Boards bauen oder eine PowerPoint einlesen, dann am Spieleabend moderieren: Mit dem Buzzer sehen alle Brett, Fragen und Punkte auf ihrem eigenen Gerät, ohne teilst du den Bildschirm in Discord. Die Boards bleiben in diesem Browser; zum Weitergeben als Datei exportieren.</p></div></div>
   <div class="jeo-actions">
     <button id="libNew" class="pill primary" type="button">Neues Board</button>
     <span class="jeo-year"><select id="libYearOf" class="pill" aria-label="Board über welche Zeit"></select><button id="libYear" class="pill" type="button" title="Ein fertiges Board aus eurem Guckplan, jedes Mal mit anderen Fragen">Als Board spielen</button></span>
@@ -71,7 +71,7 @@
     <div id="setupPlayers" class="jeo-setup-players"></div>
     <div class="jeo-actions"><button id="setupAdd" class="pill" type="button">+ Spieler</button></div>
     <label class="jeo-check"><input id="setupNegative" type="checkbox" checked> Falsche Antwort kostet die Punkte</label>
-    <label class="jeo-check"><input id="setupBuzz" type="checkbox"> Buzzer <span>(alle drücken auf ihrem eigenen Handy oder PC)</span></label>
+    <label class="jeo-check"><input id="setupBuzz" type="checkbox"> Buzzer <span>(alle spielen auf ihrem eigenen Handy oder PC mit und sehen dort auch das Brett)</span></label>
     <div id="setupBuzzInfo" class="jeo-buzz-info" hidden><div id="setupBuzzWho" class="identity-box"></div><span id="setupBuzzText" class="jeo-muted" role="status" aria-live="polite"></span><button id="setupBuzzCopy" class="pill" type="button">Link zum Mitspielen kopieren</button></div>
     <label id="setupAskRow" class="jeo-check" hidden><input id="setupAsk" type="checkbox"> Fragen von euch <span id="setupAskText"></span></label>
     <label class="jeo-check jeo-second">Zweite Runde <select id="setupSecond" class="pill"></select> <span>(zählt doppelt, das Finale kommt danach)</span></label>
@@ -102,10 +102,10 @@
     <div class="jeo-clue-head"><span id="clueHead"></span><button id="clueClose" class="pill" type="button">Zum Brett (Esc)</button></div>
     <div id="clueWager" class="jeo-wager" hidden></div>
     <div id="clueBody" class="jeo-clue-body">
-      <div id="clueQ" class="jeo-clue-text"></div>
-      <div id="clueQPic" class="jeo-pic"><img id="clueQImg" class="jeo-clue-img" alt="" hidden></div>
-      <div id="clueHint" class="jeo-clue-hint" hidden></div>
-      <div id="clueAWrap" class="jeo-answer" hidden><div id="clueA" class="jeo-clue-text jeo-answer-text"></div><img id="clueAImg" class="jeo-clue-img" alt="" hidden></div>
+      <div class="jeo-clue-text"></div>
+      <div class="jeo-pic"><img class="jeo-clue-img" alt="" hidden></div>
+      <div class="jeo-clue-hint" hidden></div>
+      <div class="jeo-answer" hidden><div class="jeo-clue-text jeo-answer-text"></div><img class="jeo-clue-img" alt="" hidden></div>
     </div>
     <div class="jeo-clue-foot">
       <div id="clueTime" class="jeo-time" role="timer" hidden></div>
@@ -124,6 +124,22 @@
 <!-- A player's own buzzer (#buzz) -->
 <section id="viewBuzz" class="jeo-view jeo-buzz-view" hidden>
   <div id="buzzWho" class="identity-box"></div>
+  <div id="mirror" class="jeo-mirror" hidden>
+    <b id="mirrorTitle"></b>
+    <div id="mirrorWrap" class="jeo-board-wrap"><div id="mirrorBoard" class="jeo-board jeo-play-board"></div></div>
+    <div id="mirrorClue" class="jeo-mirror-clue" aria-live="polite" hidden>
+      <div class="jeo-clue-head"><span id="mirrorHead"></span></div>
+      <div id="mirrorBody" class="jeo-clue-body">
+        <div class="jeo-clue-text"></div>
+        <div class="jeo-pic"><img class="jeo-clue-img" alt="" hidden></div>
+        <div class="jeo-clue-hint" hidden></div>
+        <div class="jeo-answer" hidden><div class="jeo-clue-text jeo-answer-text"></div><img class="jeo-clue-img" alt="" hidden></div>
+      </div>
+      <div id="mirrorSaid" class="jeo-said"></div>
+    </div>
+    <div id="mirrorScores" class="jeo-scores"></div>
+  </div>
+  <div class="jeo-dock">
   <button id="buzzer" class="jeo-buzzer" type="button" data-state="wait">Verbinde …</button>
   <p id="buzzTime" class="jeo-time" role="timer" hidden></p>
   <p id="buzzText" class="jeo-buzz-text" role="status" aria-live="assertive"></p>
@@ -135,6 +151,7 @@
     <button id="finalSend" class="pill primary">Abgeben</button>
     <p id="finalNote" class="jeo-muted" role="status"></p>
   </form>
+  </div>
   <p id="buzzHelp" class="jeo-muted">Drücken, sobald der Knopf leuchtet: antippen, am PC auch Leertaste. Zu früh gedrückt sperrt ihn eine halbe Sekunde. Gemessen wird auf deinem Gerät, eine langsame Leitung kostet dich also nichts. Wer dran ist, hat 7 Sekunden zum Antworten.</p>
   <a class="pill" href="#">Zurück</a>
 </section>

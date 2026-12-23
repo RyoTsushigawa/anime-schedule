@@ -2,8 +2,11 @@
 // One room as its own Durable Object, apart from the ledger. WebSockets with hibernation, so nobody polls and an
 // open page costs nothing while nothing happens.
 // Messages in:  hello {role:'host'|'player',person,headers}, watch, player: buzz {round,ms} / bet {wager} / answer {text},
+//               host: view {view} (what the players' devices show; replaces the last one),
 //               host: open {out:[names],seconds} / close / final {key,step:'wager'|'answer'|'done',category,q,players:[{name,max,own}],guess,seconds}
-// Messages out: state {phase,round,order,out,age,host,people,final}, denied {error}
+// Messages out: state {phase,round,order,out,age,host,people,final}, denied {error}, view {view} (players only)
+// Pictures of the view come over HTTP (/jeopardy/picture): the host's page hands them in, the address is a random id that
+// nobody has before the view names it. They are gone after PICTURE_MS.
 // seconds: how long there is to answer. After a press it is only shown (the answer is spoken, the host decides); in the
 // final it counts here, from the moment the question is out, and late answers are not taken.
 // guess: the same for one estimation question of "Fragen von euch": no stake, starts at 'answer', own: whoever sent it.
@@ -12,6 +15,7 @@
 // watch: Home Assistant's lamps, without a sign-in; they only get state {phase,round}, never a name.
 // shortcut: one room for the whole group, the newest host takes over; rooms by code if two games ever run at once.
 const WINDOW_MS=400;   // after the first press: how long slower connections may still hand in an earlier one
+const PICTURE_MS=12*3600000,PICTURE_MAX=6e6,CHUNK=1.5e6; // one storage value holds 2 MB
 const LATE_MS=3000;    // what a page sends at the last moment may still be on its way
 const PING_MAX_MS=1000; // a press may claim at most this much time as its way here and back
 const LOGIN_HEADERS=['X-Group-Code','X-AniList-Token','X-MAL-Token','X-Discord-Token','X-Person','X-Person-Pin'];
@@ -43,14 +47,33 @@ function finalFor(final,who){
 
 export class BuzzerRoom {
  constructor(state,env){
-  this.state=state;this.env=env;this.room=EMPTY;
+  this.state=state;this.env=env;this.room=EMPTY;this.view=null;
   state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping','pong'));
-  state.blockConcurrencyWhile(async()=>{this.room=await state.storage.get('room')||EMPTY;});
+  state.blockConcurrencyWhile(async()=>{this.room=await state.storage.get('room')||EMPTY;this.view=await state.storage.get('view')||null;});
  }
- fetch(){
+ fetch(request){
+  if(new URL(request.url).pathname.startsWith('/jeopardy/picture'))return this.picture(request);
   const [client,server]=Object.values(new WebSocketPair());
   this.state.acceptWebSocket(server);
   return new Response(null,{status:101,webSocket:client});
+ }
+ // the worker checked who sends one in
+ async picture(request){
+  const {storage}=this.state;
+  if(request.method==='POST'){
+   const type=request.headers.get('Content-Type')||'',bytes=await request.arrayBuffer(),now=Date.now();
+   if(!/^image\/[\w.+-]+$/.test(type)||!bytes.byteLength||bytes.byteLength>PICTURE_MAX)return Response.json({error:'Kein passendes Bild.'},{status:400});
+   for(const [key,{at,parts}] of await storage.list({prefix:'picture:'}))if(now-at>PICTURE_MS)
+    await storage.delete([key,...Array.from({length:parts},(_,i)=>key.replace(':','-part:')+':'+i)]);
+   const id=crypto.randomUUID(),parts=Math.ceil(bytes.byteLength/CHUNK);
+   for(let i=0;i<parts;i++)await storage.put(`picture-part:${id}:${i}`,bytes.slice(i*CHUNK,(i+1)*CHUNK));
+   await storage.put('picture:'+id,{type,parts,at:now});
+   return Response.json({id});
+  }
+  const id=new URL(request.url).searchParams.get('id'),found=await storage.get('picture:'+id);
+  if(!found)return new Response(null,{status:404});
+  const parts=await Promise.all(Array.from({length:found.parts},(_,i)=>storage.get(`picture-part:${id}:${i}`)));
+  return new Response(new Blob(parts),{headers:{'Content-Type':found.type,'Cache-Control':'private, max-age=43200, immutable','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"}});
  }
  sockets(except){return this.state.getWebSockets().filter(ws=>ws!==except&&ws.readyState===1).map(ws=>({ws,who:ws.deserializeAttachment()})).filter(s=>s.who);}
  send(except){
@@ -63,18 +86,25 @@ export class BuzzerRoom {
  }
  // the final is nothing the lamps know
  light(){const {phase,round}=this.room;return {t:'state',phase:phase==='final'?'closed':phase,round};}
+ showView(ws){try{ws.send(JSON.stringify({t:'view',view:this.view}));}catch{}}
  async set(room){
   this.room=room;
   this.send();
   await this.state.storage.put('room',room);
  }
  async webSocketMessage(ws,raw){
-  let m;try{m=raw.length<=6000&&JSON.parse(raw);}catch{}
+  let m;try{m=raw.length<=60000&&JSON.parse(raw);}catch{}
   if(!m||typeof m!=='object')return ws.close(1008,'Ungültige Nachricht');
   if(m.t==='hello')return this.hello(ws,m);
   if(m.t==='watch'){ws.serializeAttachment({role:'light'});return ws.send(JSON.stringify(this.light()));}
   const who=ws.deserializeAttachment(),room=this.room;
+  if(raw.length>6000&&!(who?.role==='host'&&m.t==='view'))return ws.close(1008,'Ungültige Nachricht');
   if(who?.role==='host'){
+   if(m.t==='view'){
+    this.view=m.view&&typeof m.view==='object'?m.view:null;
+    for(const s of this.sockets())if(s.who.role==='player')this.showView(s.ws);
+    return this.state.storage.put('view',this.view);
+   }
    if(m.t==='open')return this.set({phase:'open',round:room.round+1,order:[],out:Array.isArray(m.out)?m.out.filter(n=>typeof n==='string').slice(0,30):[],at:Date.now(),seconds:seconds(m.seconds),final:room.final});
    if(m.t==='close')return this.set({...EMPTY,round:room.round,final:room.final});
    if(m.t==='final'&&text(m.key,40))return this.set({...EMPTY,phase:'final',round:room.round,final:finalFrom(m,room.final,room.phase==='final')});
@@ -112,6 +142,7 @@ export class BuzzerRoom {
   }catch(e){console.log('buzzer sign-in:',e?.message);return ws.close(1011,'Anmeldung gerade nicht prüfbar');}
   if(error){ws.send(JSON.stringify({t:'denied',error}));return ws.close(4003,'Nicht angemeldet');}
   this.send();
+  if(this.view&&m.role!=='host')this.showView(ws);
  }
  webSocketClose(ws){this.send(ws);}
  webSocketError(ws){this.send(ws);}

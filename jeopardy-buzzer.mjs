@@ -1,5 +1,6 @@
 // The Jeopardy buzzer in the browser: the players' big button (#buzz). The connection is room-connection.mjs.
 import { numberOf } from './jeopardy-core.mjs';
+import { drawMirror } from './jeopardy-view.mjs';
 import { connectBuzzer } from './room-connection.mjs';
 export { connectBuzzer, signedIn } from './room-connection.mjs';
 
@@ -33,6 +34,7 @@ export function showTime(el, left) {
 const EARLY_MS = 500; // pressed before it was free: this long nothing counts, so hammering doesn't win
 let line = null,
   room = null,
+  view = null, // the host's screen as last heard
   me = '',
   why = '',
   round = -1,
@@ -52,6 +54,7 @@ function drawFinal() {
     betting = step === 'wager',
     sent = betting ? mine.wager : mine.answer,
     over = time.left() <= 0 && time.left() != null;
+  $('finalAsk').hidden = !!view?.clue; // stands above already
   $('finalHead').textContent = guess ? 'Schätzfrage' : 'Final Jeopardy';
   $('finalAsk').textContent = betting
     ? category || 'Die Kategorie sagt die Spielleitung.'
@@ -107,6 +110,7 @@ function handIn() {
 function draw() {
   if (room || why) final = (room?.host && room.phase === 'final' && room.final) || null;
   drawFinal();
+  drawMirror(room ? room.host && view : why ? null : view);
   const left = time.left();
   clearTimeout(tick);
   if (left > 0)
@@ -171,7 +175,7 @@ addEventListener('keydown', e => {
 });
 
 export function startBuzzer() {
-  room = null;
+  room = view = null;
   why = asked = '';
   final = null;
   round = -1;
@@ -179,6 +183,10 @@ export function startBuzzer() {
   line = connectBuzzer('player', {
     box: $('buzzWho'),
     state(next, person) {
+      if (next.t === 'view') {
+        view = next.view;
+        return draw();
+      }
       if (next.phase === 'open' && next.round !== round) {
         round = next.round;
         freeSince = performance.now() - next.age;

@@ -1,6 +1,7 @@
 // Jeopardy page: the library of boards (IndexedDB, this browser), the editor and the host's game screen.
 // Built for a game night in Discord: the host shares this tab, reads the clue, reveals the answer and
-// gives points. No board is sent anywhere (it travels as an exported .json file); only the buzzer uses the helper.
+// gives points. No board is sent anywhere (it travels as an exported .json file); with the buzzer on, the players' devices get what the
+// host's screen shows (jeopardy-view.mjs).
 import { boardChoices, boardYear, coverCategory, yearBoard } from './jeopardy-year.mjs';
 import {
   DEFAULT_VALUES,
@@ -41,7 +42,7 @@ import {
   judgeGuesses,
   isHint
 } from './jeopardy-core.mjs';
-import { hashSeed } from './cover-core.mjs';
+import { cropPicture, paintClue } from './jeopardy-view.mjs';
 import { saveCertificate } from './certificate.mjs';
 import { playSound, soundButton } from './game-sounds.mjs';
 import {
@@ -148,7 +149,7 @@ async function linkedImage(text) {
   if (inline) return new Blob([Uint8Array.from(atob(inline[2]), c => c.charCodeAt(0))], { type: inline[1] });
   if (!/^https?:$/.test(url?.protocol)) throw new Error('Das ist kein Link zu einem Bild.');
   await Identity.ready;
-  const api = (await config()).previewVotesUrl.replace(/\/$/, '');
+  const api = await helperUrl();
   const res = await fetch(`${api}/jeopardy/image?url=${encodeURIComponent(url.href)}`, {
     headers: headersAs(signedIn()),
     signal: AbortSignal.timeout(30000)
@@ -1386,6 +1387,8 @@ function hostBuzzer(on) {
         denied = '';
         // after a reload or a lost line no clue is open here: a round left open would run on
         if (first && !open && room.phase !== 'closed') lockBuzzer();
+        if (first) shown = ''; // whatever the helper still has may be from another game
+        showPlayers();
         drawBuzz();
         if (open && secretRound()) heardFinal();
       },
@@ -1496,6 +1499,78 @@ function drawBuzz() {
     drawAward();
   }
 }
+// ---------------------------------------------------------------- the same screen on the players' devices (#buzz)
+let shown = '', // the last one sent
+  showTimer = 0;
+const pictures = new Map(); // picture -> its address at the helper ('' while on its way there)
+const helperUrl = async () => (await config()).previewVotesUrl.replace(/\/$/, '');
+function pictureUrl(src, crop = 0) {
+  if (!src) return '';
+  const key = crop + src;
+  if (!pictures.has(key)) {
+    pictures.set(key, '');
+    (async () => {
+      const whole = await linkedImage(src),
+        blob = crop ? await cropPicture(whole, src, crop) : whole,
+        api = await helperUrl();
+      const res = await fetch(api + '/jeopardy/picture', {
+        method: 'POST',
+        headers: headersAs(signedIn(), { 'Content-Type': blob.type }),
+        body: blob
+      });
+      if (!res.ok) throw new Error('Fehler ' + res.status);
+      pictures.set(key, `${api}/jeopardy/picture?id=${(await res.json()).id}`);
+      showPlayers();
+    })().catch(() => {
+      pictures.delete(key); // tried again with the next thing that changes
+      if (open) $('clueOwn').textContent = 'Ein Bild kam bei den anderen nicht an. Teile dafür kurz dein Fenster.';
+    });
+  }
+  return pictures.get(key);
+}
+function playersView() {
+  if (!play || $('viewPlay').hidden || $('playStage').hidden) return null;
+  let clue = null;
+  if (open) {
+    const { qImg, crop, hintImg, aImg, fakeImg } = open.clue;
+    // on their way already, so they are there at once when shown; until then nobody else has their address
+    [fakeImg, hintImg, aImg, open.bg].forEach(src => pictureUrl(src));
+    pictureUrl(qImg, crop);
+    const v =
+      open.phase === 'wager' ? { q: open.dd ? 'Daily Double!' : open.category, answer: false, a: '' } : clueView();
+    const found = open.phase !== 'wager' ? foundNames() : [];
+    clue = {
+      ...v,
+      img: pictureUrl(v.img, v.crop),
+      crop: 0,
+      aImg: pictureUrl(v.aImg),
+      bg: pictureUrl(v.bg),
+      head: $('clueHead').textContent,
+      said: [
+        ...($('clueSaid').hidden ? [] : [...$('clueSaid').children].map(line => line.textContent)),
+        ...(found.length ? [`Erkannt: ${found.join(', ')}`] : [])
+      ]
+    };
+  }
+  return {
+    title: $('playTitle').textContent,
+    cats: game.categories.map(cat => cat.name),
+    tiles: game.categories.map((cat, c) => cat.clues.map((k, r) => (play.used[clueKey(c, r)] ? null : k.value))),
+    scores: play.players.map(({ name, score }) => ({ name, score })),
+    clue
+  };
+}
+// after everything is drawn, and only when something changed
+function showPlayers() {
+  clearTimeout(showTimer);
+  if (!host) return;
+  showTimer = setTimeout(() => {
+    const view = playersView(),
+      text = JSON.stringify(view);
+    if (text !== shown && host?.send({ t: 'view', view })) shown = text;
+  }, 30);
+}
+
 // The time to answer: after a press the host decides (the answer may have come in time), in the final it closes by itself
 function drawTime() {
   clearTimeout(tick);
@@ -1563,6 +1638,7 @@ function drawPlayBoard() {
       );
     });
   board.replaceChildren(...cells);
+  showPlayers();
   const left = remaining(game, play);
   $('playLeft').textContent = left ? `${left} Felder offen` : 'Brett leer';
   // the final comes after the last round
@@ -1575,6 +1651,7 @@ function drawPlayBoard() {
   $('playUndo').disabled = !play.log.length;
 }
 function drawScores() {
+  showPlayers();
   const lead = Math.max(...play.players.map(p => p.score));
   $('playScores').replaceChildren(
     ...play.players.map((p, i) => {
@@ -1881,6 +1958,7 @@ function drawSaid() {
   $('clueReveal').textContent = open.clue.guess ? 'Auflösen (Leertaste)' : 'Antwort zeigen (Leertaste)';
   drawGuess();
   drawTime();
+  showPlayers();
   if (!f) return;
   const next = toReveal();
   if (f.entries && next) $('clueReveal').textContent = `Antwort von ${next.p.name} aufdecken (Leertaste)`;
@@ -1964,11 +2042,37 @@ $('clueHintShow').onclick = () => {
   drawClue();
 };
 
+// a fake-out stands in for the clue until the real question comes
+const shownClue = () =>
+  open.phase === 'fake' ? { q: open.clue.fake || '', qImg: open.clue.fakeImg, a: '' } : open.clue;
+// what the clue shows right now, and nothing that is still to come (the players' devices get the same)
+function clueView() {
+  const o = open,
+    k = shownClue(),
+    answer = o.phase === 'a',
+    bg = (!k.big && o.bg) || '',
+    // the hint's picture takes the place of the question's
+    hintImg = o.hinted && k.hintImg,
+    answerImg = answer ? k.aImg || (!o.hinted && k.hintImg) || '' : '',
+    // on a background of its own the picture stands to the left of the text, and the answer's takes its place
+    swap = (bg || k.big) && answerImg;
+  return {
+    q: k.q,
+    img: swap || hintImg || k.qImg || '',
+    crop: swap || hintImg ? 0 : k.crop || 0,
+    hint: (o.hinted && k.hint) || '',
+    answer,
+    a: answer ? k.a : '',
+    aImg: swap ? '' : answerImg,
+    bg,
+    big: !!k.big
+  };
+}
+
 function drawClue() {
   const o = open,
     fake = o.phase === 'fake',
-    k = fake ? { q: o.clue.fake || '', qImg: o.clue.fakeImg, a: '' } : o.clue,
-    bg = !k.big && o.bg;
+    k = shownClue();
   $('clueHead').replaceChildren(
     ...[
       o.kind === 'final' ? 'Final Jeopardy' : '',
@@ -1989,47 +2093,9 @@ function drawClue() {
   drawBuzz();
   drawSaid();
   if (wager) return drawWager();
-  $('clueQ').textContent = k.q;
-  $('clueQ').classList.toggle('long', k.q.length > 160);
-  $('clueQ').classList.toggle('longest', k.q.length > 500);
-  // the hint's picture takes the place of the question's
-  const hintImg = o.hinted && k.hintImg,
-    answerImg = o.phase === 'a' ? k.aImg || (!o.hinted && k.hintImg) || '' : '';
-  // on a background of its own the picture stands to the left of the text, and the answer's takes its place
-  const swap = (bg || k.big) && answerImg;
-  $('clueBody').classList.toggle('jeo-on-bg', !!bg);
-  $('clueBody').classList.toggle('jeo-big', !!k.big);
-  $('clueBody').style.backgroundImage = bg ? `url("${bg}")` : '';
-  setImg($('clueQImg'), swap || hintImg || k.qImg);
-  cropClue(swap || hintImg ? {} : k);
-  $('clueHint').hidden = !o.hinted || !k.hint;
-  $('clueHint').textContent = k.hint || '';
-  $('clueAWrap').hidden = o.phase !== 'a';
-  $('clueA').textContent = k.a;
-  $('clueA').classList.toggle('long', k.a.length > 160);
-  $('clueA').classList.toggle('longest', k.a.length > 500);
-  setImg($('clueAImg'), swap ? '' : answerImg);
+  paintClue($('clueBody'), clueView());
   drawAward();
 }
-const setImg = (img, src) => {
-  img.hidden = !src;
-  if (src) img.src = src;
-  else img.removeAttribute('src');
-};
-// a part of a cover: the more it is worth, the smaller and more blurred; always the same part of the same picture
-function cropClue({ qImg, crop }) {
-  $('clueQPic').classList.toggle('jeo-crop', !!crop);
-  const at = hashSeed(qImg || ''),
-    x = 30 + (at % 40),
-    y = 25 + ((at >> 8) % 35);
-  Object.assign($('clueQImg').style, {
-    objectPosition: crop ? `50% ${y}%` : '',
-    transformOrigin: crop ? `${x}% 50%` : '',
-    transform: crop ? `scale(${1.2 + crop * 0.3})` : '',
-    filter: crop ? `blur(${3 + crop * 0.4}px)` : ''
-  });
-}
-
 function drawWager() {
   const box = $('clueWager'),
     o = open;
@@ -2229,7 +2295,13 @@ function nameButtons() {
     )
   ];
 }
+const foundNames = () =>
+  (open?.clue.parts || [])
+    .map((name, i) => [name, partOwner(play, open.key, i)])
+    .filter(([, owner]) => owner != null)
+    .map(([name, owner]) => `${name} (${play.players[owner].name})`);
 function drawNames() {
+  showPlayers();
   const parts = open?.phase !== 'wager' && open?.clue.parts,
     inline = open?.phase === 'a';
   if (namesOpen())
@@ -2244,10 +2316,7 @@ function drawNames() {
     );
   $('clueNames').hidden = !parts;
   if (!parts) return $('clueNames').replaceChildren();
-  const found = parts
-    .map((name, i) => [name, partOwner(play, open.key, i)])
-    .filter(([, owner]) => owner != null)
-    .map(([name, owner]) => `${name} (${play.players[owner].name})`);
+  const found = foundNames();
   $('clueNames').replaceChildren(
     ...(inline
       ? nameButtons().slice(1)

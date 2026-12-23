@@ -113,6 +113,10 @@ first press the room waits 400 ms for slower connections and then ranks by the r
 Final Jeopardy: the host sends `{t:'final',step}` (`wager`, `answer`, `done`), players `{t:'bet'}` and `{t:'answer'}`. The host's
 screen is shared, so until `done` it only gets the names of who is ready; players only ever get their own entry.
 `seconds` limits the time to answer: after a press it is only shown (`open`), in the final late answers are refused.
+The host's page also sends `{t:'view',view}`, what its screen shows right now (at most 60,000 characters); the room hands it
+to the players, also to late ones. Its pictures: `POST /jeopardy/picture` (members, `image/*`, at most 6 MB) gives a random
+id, `GET /jeopardy/picture?id=` the picture. They lie in the room's own storage and are deleted after 12 hours, when the
+next one comes in.
 Sockets hibernate and the pages' pings are answered without waking the object. Tests: `node --test tests/buzzer.test.mjs`.
 
 ## Wrapped's Publikumswette
