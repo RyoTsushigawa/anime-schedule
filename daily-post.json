@@ -3,7 +3,7 @@
  "id": "1585205326830116948",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454347901349949>\n\nHeute stehen an:\n\n19:30 Magical Girl Raising Project\n20:00 Romelia War Chronicle (Finale)\n20:30 Super Timid Noble Girl (Finale) / Detective Is Already Dead\n21:00 The World's Strongest Witch (Finale)\n\nPasst?\n\nAbwesend: Rei, Quecks, Ceddl, Marius (da ab 21:00)\n\nFällt aus:\nReturner's Magic – Skip\nMagic Knight Rayearth – Pause",
+ "text": "<@&1093454347901349949>\n\nHeute stehen an:\n\n19:30 Magical Girl Raising Project\n20:00 Romelia War Chronicle (Finale)\n20:30 Super Timid Noble Girl (Finale)\n21:00 The World's Strongest Witch (Finale)\n\nPasst?\n\nAbwesend: Rei, Quecks, Ceddl, Blue, Marius (da ab 21:00)\n\nFällt aus:\nReturner's Magic – Skip\nDetective Is Already Dead – Skip\nMagic Knight Rayearth – Pause",
  "shows": [
   {
    "time": "19:30",
@@ -18,7 +18,7 @@
   {
    "time": "20:30",
    "planned": "20:30",
-   "name": "Super Timid Noble Girl / Detective Is Already Dead"
+   "name": "Super Timid Noble Girl"
   },
   {
    "time": "21:00",
@@ -26,5 +26,5 @@
    "name": "The World's Strongest Witch"
   }
  ],
- "edited": "2026-12-23T10:57:14.564Z"
+ "edited": "2026-12-23T16:41:23.273Z"
 }
