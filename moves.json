@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23T10:07:59.389Z",
+ "updated": "2026-12-23T10:56:48.026Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -345,6 +345,53 @@
    "title": "Sekai Saikyou no Majo, Hajimemashita",
    "tag": "Mi.",
    "time": "21:00",
+   "week": "2026-12-21",
+   "by": "Ryo"
+  },
+  {
+   "show": "extra:160803",
+   "title": "Magical Girl Raising Project: Restart",
+   "extra": true,
+   "media": {
+    "id": 160803,
+    "title": {
+     "romaji": "Mahou Shoujo Ikusei Keikaku: restart",
+     "english": "Magical Girl Raising Project: Restart"
+    },
+    "coverImage": {
+     "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx160803-Rcr3IvhE7q9c.png"
+    },
+    "siteUrl": "https://anilist.co/anime/160803",
+    "episodes": 12,
+    "duration": 24,
+    "externalLinks": [
+     {
+      "site": "Official Site",
+      "url": "https://mahoiku.com/anime/restart"
+     },
+     {
+      "site": "YouTube",
+      "url": "https://www.youtube.com/@mahoiku2official"
+     },
+     {
+      "site": "Twitter",
+      "url": "https://x.com/MGRP_PrjRestart"
+     },
+     {
+      "site": "OceanVeil",
+      "url": "https://oceanveil.net/anime_titles/544"
+     },
+     {
+      "site": "YouTube",
+      "url": "https://www.youtube.com/playlist?list=PLTPDFXU5mBC8"
+     }
+    ]
+   },
+   "first": 10,
+   "last": 10,
+   "out": 11,
+   "day": "2026-12-23",
+   "time": "19.30",
    "week": "2026-12-21",
    "by": "Ryo"
   }
