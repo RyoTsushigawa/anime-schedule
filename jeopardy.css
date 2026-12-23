@@ -83,6 +83,7 @@
 .jeo-crop { display: block; width: min(100%, 460px); aspect-ratio: 4 / 3; max-height: 46vh; overflow: hidden; border: 1px solid var(--line); border-radius: var(--ui-radius); }
 .jeo-crop .jeo-clue-img { display: block; width: 100%; height: 100%; max-height: none; object-fit: cover; border-radius: 0; }
 .jeo-crop .jeo-clue-img[hidden] { display: none; }
+.jeo-clue-hint { font-size: var(--fs-xl); font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
 .jeo-answer { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 18px; border-top: 1px solid var(--line); width: min(100%, 900px); }
 .jeo-answer-text { color: var(--accent); }
 .jeo-answer .jeo-clue-img { max-height: 34vh; }
@@ -178,6 +179,9 @@
 .jeo-fields, .jeo-dlg-form { display: grid; gap: 10px; }
 .jeo-fields label, .jeo-dlg-form > label, .jeo-dlg-row > label:not(.jeo-check) { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
 .jeo textarea, .jeo-fields input[type=text], .jeo-dlg input[type=number] { font: inherit; font-size: var(--fs-base); color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 10px; resize: vertical; }
+.jeo-hint-edit { display: grid; gap: var(--sp-2); }
+.jeo-hint-edit[hidden], .jeo-dlg-form > .pill[hidden] { display: none; }
+.jeo-hint-edit label { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
 .jeo-img-field { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--muted); }
 .jeo-img-field img { max-height: 90px; max-width: 160px; border-radius: var(--r-sm); border: 1px solid var(--line); }
 .jeo-img-field .pill { min-height: 28px; font-size: var(--fs-sm); }

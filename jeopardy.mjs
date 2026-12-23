@@ -32,7 +32,8 @@ import {
   groupCategories,
   authorBonus,
   numberOf,
-  judgeGuesses
+  judgeGuesses,
+  isHint
 } from './jeopardy-core.mjs';
 import { hashSeed } from './cover-core.mjs';
 import { saveCertificate } from './certificate.mjs';
@@ -477,7 +478,8 @@ async function importPptx(file) {
     for (const raw of result.games) {
       for (const cat of raw.categories)
         for (const clue of cat.clues)
-          for (const k of ['qImg', 'aImg']) {
+          for (const k of ['qImg', 'aImg', 'hintImg']) {
+            if (!(k in clue)) continue;
             const m = clue[k];
             clue[k] = '';
             if (m?.parts) {
@@ -830,6 +832,14 @@ const dlgImages = {
       changed(true);
     }
   ),
+  hintImg: imageField(
+    document.querySelector('#clueDlg [data-img="hintImg"]'),
+    () => at && edit.categories[at[0]].clues[at[1]].hintImg,
+    v => {
+      edit.categories[at[0]].clues[at[1]].hintImg = v;
+      changed(true);
+    }
+  ),
   aImg: imageField(
     document.querySelector('#clueDlg [data-img="aImg"]'),
     () => at && edit.categories[at[0]].clues[at[1]].aImg,
@@ -842,7 +852,8 @@ const dlgImages = {
 // paste a picture straight into the question/answer box
 for (const [id, slot] of [
   ['dlgQ', 'qImg'],
-  ['dlgA', 'aImg']
+  ['dlgA', 'aImg'],
+  ['dlgHint', 'hintImg']
 ])
   $(id).addEventListener('paste', e => {
     const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
@@ -861,6 +872,7 @@ function openClueEditor(c, r) {
   $('dlgDD').checked = k.dd;
   dlgImages.qImg.draw();
   dlgImages.aImg.draw();
+  drawHintEdit(!!(k.hint || k.hintImg));
   const flat = c * rowCount(edit) + r,
     last = edit.categories.length * rowCount(edit) - 1;
   $('dlgPrev').disabled = flat === 0;
@@ -875,6 +887,31 @@ $('dlgQ').oninput = () => {
 };
 $('dlgA').oninput = () => {
   current().a = $('dlgA').value;
+  changed(true);
+};
+// the step in between, only there when wanted; a deck read in earlier may have it in the place of the answer
+function drawHintEdit(on) {
+  const k = current();
+  $('dlgHintBox').hidden = !on;
+  $('dlgHintAdd').hidden = on;
+  $('dlgHintAdd').textContent = isHint(k.a) ? 'Das ist ein Tipp, nicht die Antwort' : '+ Tipp für halbe Punkte';
+  $('dlgHint').value = k.hint || '';
+  dlgImages.hintImg.draw();
+}
+$('dlgHintAdd').onclick = () => {
+  const k = current(),
+    moved = isHint(k.a);
+  if (moved) {
+    Object.assign(k, { hint: k.a, hintImg: k.aImg, a: '', aImg: '' });
+    $('dlgA').value = '';
+    dlgImages.aImg.draw();
+    changed(true);
+  }
+  drawHintEdit(true);
+  $(moved ? 'dlgA' : 'dlgHint').focus();
+};
+$('dlgHint').oninput = () => {
+  current().hint = $('dlgHint').value;
   changed(true);
 };
 $('dlgValue').onchange = () => {
@@ -1457,6 +1494,8 @@ function openClue(c, r) {
       open.wager = Math.abs(e.delta);
     }
   }
+  // the hint was already shown: still half the points
+  if (play.hints?.[key]) Object.assign(open, play.hints[key], { hinted: true, phase: 'q' });
   tried = k.by ? [k.by] : []; // whoever sent the question knows the answer
   lockBuzzer();
   $('clue').hidden = false;
@@ -1725,6 +1764,20 @@ $('clueReveal').onclick = () => {
   }
 };
 
+// what the open clue is worth now, and where its points are noted: after the hint everyone gets a second try
+const worth = () => Math.round((open.dd ? open.wager : open.value) / (open.hinted ? 2 : 1));
+const pointsKey = () => open.key + (open.hinted ? 'h' : '');
+const hintLeft = () => open?.phase === 'q' && !open.hinted && !!(open.clue.hint || open.clue.hintImg);
+$('clueHintShow').onclick = () => {
+  if (!hintLeft()) return;
+  open.hinted = true;
+  (play.hints ||= {})[open.key] = { player: open.player, wager: open.wager };
+  savePlay();
+  tried = open.clue.by ? [open.clue.by] : [];
+  lockBuzzer(); // freed again once everyone sees it, like after the question
+  drawClue();
+};
+
 function drawClue() {
   const o = open,
     k = o.clue;
@@ -1732,7 +1785,8 @@ function drawClue() {
     ...[
       o.kind === 'final' ? 'Final Jeopardy' : '',
       o.category && (o.kind === 'final' ? ` · ${o.category}` : o.category),
-      o.kind === 'clue' && h('b', {}, ` · ${o.dd ? `Daily Double${o.wager ? ` (${o.wager})` : ''}` : o.value}`),
+      o.kind === 'clue' && h('b', {}, ` · ${o.dd ? `Daily Double${o.wager ? ` (${o.wager})` : ''}` : worth()}`),
+      o.hinted && ' · halbe Punkte',
       k.guess && ' · Schätzfrage',
       k.by && authorShown() && ` · Frage von ${k.by}`
     ].filter(Boolean)
@@ -1741,18 +1795,23 @@ function drawClue() {
   $('clueWager').hidden = !wager;
   $('clueBody').hidden = wager;
   $('clueReveal').hidden = o.phase !== 'q';
+  $('clueHintShow').hidden = !hintLeft();
   $('clueOwn').textContent = '';
   drawBuzz();
   drawSaid();
   if (wager) return drawWager();
   $('clueQ').textContent = k.q;
   $('clueQ').classList.toggle('long', k.q.length > 160);
-  setImg($('clueQImg'), k.qImg);
-  cropClue(k);
+  // the hint's picture takes the place of the question's
+  const hintImg = o.hinted && k.hintImg;
+  setImg($('clueQImg'), hintImg || k.qImg);
+  cropClue(hintImg ? {} : k);
+  $('clueHint').hidden = !o.hinted || !k.hint;
+  $('clueHint').textContent = k.hint || '';
   $('clueAWrap').hidden = o.phase !== 'a';
   $('clueA').textContent = k.a;
   $('clueA').classList.toggle('long', k.a.length > 160);
-  setImg($('clueAImg'), o.phase === 'a' ? k.aImg : '');
+  setImg($('clueAImg'), o.phase === 'a' ? k.aImg || (!o.hinted && k.hintImg) : '');
   drawAward();
 }
 const setImg = (img, src) => {
@@ -1893,8 +1952,8 @@ function drawAward() {
   box.replaceChildren(
     ...who.map(i => {
       const p = play.players[i],
-        state = resultFor(play, o.key, i);
-      const amount = o.kind === 'final' ? play.final.wagers[i] || 0 : o.dd ? o.wager : o.value;
+        state = resultFor(play, pointsKey(), i);
+      const amount = o.kind === 'final' ? play.final.wagers[i] || 0 : worth();
       const negative = o.clue.guess ? false : play.negative || o.dd || o.kind === 'final';
       const own = !!o.clue.by && sameName(p.name, o.clue.by);
       // a stake from someone's own device is told once their answer is judged
@@ -1905,7 +1964,7 @@ function drawAward() {
           $('clueOwn').textContent = `Das ist ${p.name}s eigene Frage, sie zählt für ${p.name} nicht.`;
           return;
         }
-        mark(play, o.key, i, sign, amount, negative);
+        mark(play, pointsKey(), i, sign, amount, negative);
         if (o.clue.by && !o.clue.guess)
           authorBonus(
             play,
@@ -1917,7 +1976,7 @@ function drawAward() {
         savePlay();
         // the one who buzzed was wrong: the others get their chance right away
         const first = usesBuzzer() && o.phase === 'q' && winner();
-        if (first && sign < 0 && resultFor(play, o.key, i) < 0) {
+        if (first && sign < 0 && resultFor(play, pointsKey(), i) < 0) {
           tried.push(first);
           if (room.people.some(n => !tried.includes(n))) freeBuzzer();
           else lockBuzzer();
@@ -1982,6 +2041,11 @@ addEventListener('keydown', e => {
     if (e.key === ' ' && open.phase === 'a' && open.clue.guess && !e.target.closest?.('button')) {
       e.preventDefault();
       if (!e.repeat && secretRound().decided == null) $('clueGuess').querySelector('.primary').click();
+      return;
+    }
+    if (e.key.toLowerCase() === 't' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && hintLeft()) {
+      e.preventDefault();
+      $('clueHintShow').click();
       return;
     }
     if (

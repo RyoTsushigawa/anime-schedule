@@ -6,6 +6,8 @@
 //
 // parsePptx(bytes, { DOMParser }) → { games: [game-like objects with images as { bytes, type }], slides, notes: [text] }
 
+import { isHint } from './jeopardy-core.mjs';
+
 // ---- zip (stored or deflate), using the platform's DecompressionStream
 export async function unzip(bytes) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -454,14 +456,19 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
     }
     const dropDD = it => echo(it) || /^daily\s*double!?$/i.test(norm(it.text));
     // The answer: a linked slide, a "next" link, text appearing on click, or simply the following slide
-    const linked = q.items.find(
-      it =>
-        it.link &&
-        (it.link.slide
-          ? index.has(it.link.slide) && !boardIdx.has(index.get(it.link.slide)) && index.get(it.link.slide) !== qi
-          : it.link.action === 'nextslide')
-    );
-    let ai = linked ? (linked.link.slide ? index.get(linked.link.slide) : qi + 1) : -1;
+    const linkedFrom = i => {
+      const it = slides[i].items.find(
+        it =>
+          it.link &&
+          (it.link.slide
+            ? index.has(it.link.slide) && !boardIdx.has(index.get(it.link.slide)) && index.get(it.link.slide) !== i
+            : it.link.action === 'nextslide')
+      );
+      return it ? (it.link.slide ? index.get(it.link.slide) : i + 1) : -1;
+    };
+    const follows = i => (slides[i] && !boardIdx.has(i) && !targets.has(i) ? i : -1);
+    const isLabel = it => dropDD(it) || /^(antwort|answer|l(ö|oe)sung|solution):?$/i.test(norm(it.text));
+    let ai = linkedFrom(qi);
     let question, answer, qPic, aPic;
     const anim = q.items.filter(it => it.animated && (it.kind === 'pic' || (it.text && !dropDD(it))));
     if (ai < 0 && anim.length && q.items.some(it => !it.animated && it.text && !dropDD(it))) {
@@ -470,14 +477,25 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
       qPic = pics(q.items.filter(it => !it.animated));
       aPic = pics(anim);
     } else {
-      if (ai < 0 && slides[qi + 1] && !boardIdx.has(qi + 1) && !targets.has(qi + 1)) ai = qi + 1;
+      if (ai < 0) ai = follows(qi + 1);
       const a = slides[ai];
       question = textOf(q.items, dropDD);
       qPic = pics(q.items);
-      answer = a
-        ? textOf(a.items, it => dropDD(it) || /^(antwort|answer|l(ö|oe)sung|solution):?$/i.test(norm(it.text)))
-        : '';
+      answer = a ? textOf(a.items, isLabel) : '';
       aPic = a ? pics(a.items, qPic) : []; // the question's picture repeated on the answer slide isn't shown twice
+    }
+    // "Vollständiges Bild – halbe Punkte" is a step in between; the answer is on the slide after it
+    let hint = '',
+      hPic = null;
+    if (isHint(answer)) {
+      const from = ai < 0 ? qi : ai,
+        back = linkedFrom(from),
+        si = back >= 0 && back !== qi && !targets.has(back) ? back : follows(from + 1),
+        a = slides[si];
+      hint = answer;
+      hPic = aPic;
+      answer = a ? textOf(a.items, isLabel) : '';
+      aPic = a ? pics(a.items, qPic) : [];
     }
     answer = answer.replace(/^(antwort|answer|l(ö|oe)sung|solution)\s*:\s*/i, '');
     // A heading like "Picasso - $100" or "WHOS THAT KIRITO? - $100" in front of the text: the board says that already
@@ -487,6 +505,7 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
     );
     question = question.replace(heading, '');
     answer = answer.replace(heading, '');
+    hint = hint.replace(heading, '');
     // The answer slide repeating the question above the answer ("What's his name" / "Bond Forger"): keep only the answer
     if (question) {
       const words = question
@@ -497,7 +516,15 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
       const repeat = answer.match(new RegExp(`^\\s*${words}(?![\\p{L}\\d])[\\s:–—-]*`, 'iu'));
       if (repeat && answer.slice(repeat[0].length).trim()) answer = answer.slice(repeat[0].length).trim();
     }
-    return { value, q: question, a: answer, dd, qImg: await image(qPic), aImg: await image(aPic) };
+    return {
+      value,
+      q: question,
+      a: answer,
+      dd,
+      qImg: await image(qPic),
+      aImg: await image(aPic),
+      ...(hint && { hint, hintImg: await image(hPic) })
+    };
   }
 
   // Final Jeopardy: a slide that says so, its question there or on the next slide, the answer after that

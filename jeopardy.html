@@ -103,10 +103,12 @@
     <div id="clueBody" class="jeo-clue-body">
       <div id="clueQ" class="jeo-clue-text"></div>
       <div id="clueQPic" class="jeo-pic"><img id="clueQImg" class="jeo-clue-img" alt="" hidden></div>
+      <div id="clueHint" class="jeo-clue-hint" hidden></div>
       <div id="clueAWrap" class="jeo-answer" hidden><div id="clueA" class="jeo-clue-text jeo-answer-text"></div><img id="clueAImg" class="jeo-clue-img" alt="" hidden></div>
     </div>
     <div class="jeo-clue-foot">
       <div id="clueBuzz" class="jeo-buzz" hidden><div id="clueBuzzText" role="status" aria-live="assertive"></div><button id="clueBuzzOpen" class="pill primary" type="button"></button></div>
+      <button id="clueHintShow" class="pill" type="button" hidden>Tipp zeigen, danach halbe Punkte (T)</button>
       <button id="clueReveal" class="pill primary" type="button">Antwort zeigen (Leertaste)</button>
       <div id="clueSaid" class="jeo-said" role="status" hidden></div>
       <div id="clueGuess" class="jeo-guess" hidden></div>
@@ -150,6 +152,11 @@
     <h3 id="clueDlgHead"></h3>
     <label>Frage <textarea id="dlgQ" rows="4" placeholder="Was wird vorgelesen?"></textarea></label>
     <div class="jeo-img-field" data-img="qImg"></div>
+    <button id="dlgHintAdd" class="pill" type="button"></button>
+    <div id="dlgHintBox" class="jeo-hint-edit">
+      <label>Tipp <textarea id="dlgHint" rows="2" placeholder="Zeigst du, wenn es niemand weiß. Danach dürfen alle nochmal, für halbe Punkte."></textarea></label>
+      <div class="jeo-img-field" data-img="hintImg"></div>
+    </div>
     <label>Antwort <textarea id="dlgA" rows="2" placeholder="Was ist die richtige Antwort?"></textarea></label>
     <div class="jeo-img-field" data-img="aImg"></div>
     <div class="jeo-dlg-row">
@@ -175,7 +182,7 @@
   </form>
 </dialog>
 </main>
-<template id="toolKeys"><div><dt><kbd>Leertaste</kbd> <kbd>Enter</kbd></dt><dd>Antwort zeigen</dd></div><div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Richtig für Team 1 bis 9</dd></div><div><dt><kbd>⇧</kbd> + <kbd>1</kbd>–<kbd>9</kbd></dt><dd>Falsch für Team 1 bis 9</dd></div><div><dt><kbd>B</kbd></dt><dd>Buzzer freigeben oder sperren (offenes Feld)</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Feld schließen</dd></div><div><dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>100 Punkte mehr oder weniger für das zuletzt gewertete Team</dd></div><div><dt><kbd>F</kbd></dt><dd>Vollbild</dd></div><div><dt><kbd>?</kbd></dt><dd>Diese Liste</dd></div></template>
+<template id="toolKeys"><div><dt><kbd>Leertaste</kbd> <kbd>Enter</kbd></dt><dd>Antwort zeigen</dd></div><div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Richtig für Team 1 bis 9</dd></div><div><dt><kbd>⇧</kbd> + <kbd>1</kbd>–<kbd>9</kbd></dt><dd>Falsch für Team 1 bis 9</dd></div><div><dt><kbd>B</kbd></dt><dd>Buzzer freigeben oder sperren (offenes Feld)</dd></div><div><dt><kbd>T</kbd></dt><dd>Tipp zeigen, danach halbe Punkte (offenes Feld)</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Feld schließen</dd></div><div><dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>100 Punkte mehr oder weniger für das zuletzt gewertete Team</dd></div><div><dt><kbd>F</kbd></dt><dd>Vollbild</dd></div><div><dt><kbd>?</kbd></dt><dd>Diese Liste</dd></div></template>
 <script type="module" src="jeopardy.mjs"></script>
 </body>
 </html>
