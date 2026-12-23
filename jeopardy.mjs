@@ -3,6 +3,7 @@
 // gives points. No board is sent anywhere (it travels as an exported .json file); only the buzzer uses the helper.
 import { boardChoices, boardYear, coverCategory, yearBoard } from './jeopardy-year.mjs';
 import {
+  DEFAULT_VALUES,
   newGame,
   normalizeGame,
   newId,
@@ -19,6 +20,8 @@ import {
   award,
   mark,
   undo,
+  secondRound,
+  startSecond,
   resultFor,
   maxWager,
   clampWager,
@@ -375,35 +378,46 @@ $('libNew').onclick = async () => {
 };
 // a filled board from the group's own year or one season; straight to the game, so the host hasn't seen the answers either
 $('libYearOf').replaceChildren(...boardChoices().map(c => new Option(c.label, c.value)));
+// values: those of the first board when this is round 2, so it gets as many rows; five when the plan has too little for more
+async function buildYear(value, say, values = DEFAULT_VALUES) {
+  say('Das Board wird gebaut …');
+  const res = await fetch('chronicle-lite.json', { cache: 'no-cache' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const chronicle = await res.json(),
+    seed = newId();
+  let board = values.length > DEFAULT_VALUES.length && yearBoard(chronicle, boardYear(), seed, value, values);
+  if (!board) board = yearBoard(chronicle, boardYear(), seed, value, (values = DEFAULT_VALUES));
+  if (!board) throw new Error('Dafür stehen noch zu wenige Serien im Guckplan.');
+  say('Die Cover werden geladen …');
+  const loads = src =>
+    Object.assign(new Image(), { src })
+      .decode()
+      .then(
+        () => true,
+        () => false
+      );
+  const covers = await coverCategory(
+    board.covers,
+    (q, v) => anilist(q, v, undefined, { retries: 1 }),
+    loads,
+    values
+  ).catch(() => null);
+  if (covers) board.categories.push(covers);
+  const game = normalizeGame(board);
+  await putGame(game);
+  say('');
+  return { game, covers: !!covers };
+}
 $('libYear').onclick = async () => {
   $('libYear').disabled = true;
-  libMessage('Das Board wird gebaut …');
   try {
-    const res = await fetch('chronicle-lite.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const board = yearBoard(await res.json(), boardYear(), newId(), $('libYearOf').value);
-    if (!board) throw new Error('Dafür stehen noch zu wenige Serien im Guckplan.');
-    libMessage('Die Cover werden geladen …');
-    const loads = src =>
-      Object.assign(new Image(), { src })
-        .decode()
-        .then(
-          () => true,
-          () => false
-        );
-    const covers = await coverCategory(board.covers, (q, v) => anilist(q, v, undefined, { retries: 1 }), loads).catch(
-      () => null
-    );
-    if (covers) board.categories.push(covers);
-    const game = normalizeGame(board);
-    await putGame(game);
+    const { game, covers } = await buildYear($('libYearOf').value, libMessage);
     if (!covers) {
       await openLibrary();
       return libMessage(
         `„${game.title}“ steht in der Liste, aber ohne Cover: AniList antwortet gerade nicht. Spiel es so, oder bau es später nochmal.`
       );
     }
-    libMessage('');
     go('play', game.id);
   } catch (err) {
     libMessage(`Das Board ließ sich nicht bauen: ${err.message}`, true);
@@ -946,7 +960,8 @@ for (const [id, k] of [
 
 // ---------------------------------------------------------------- play
 let game = null,
-  play = null;
+  play = null,
+  second = null; // the board of round 2, if one was chosen
 const savePlay = () => local.set(playKey(game.id), play);
 
 function openPlay(g) {
@@ -971,9 +986,29 @@ function drawSetup(saved) {
   $('setupResume').hidden = !saved?.players?.length;
   $('setupBuzz').checked = !!(saved ? saved.buzzer : local.get('jeopardyBuzzer', false));
   drawAsked();
+  drawSecond();
   seen.clear();
   hostBuzzer($('setupBuzz').checked);
   $('setupPlayers').querySelector('input')?.focus();
+}
+// round 2: another board of this browser, or a new one from the Guckplan
+async function drawSecond(chosen = '') {
+  const own = game.id,
+    boards = (await listGames().catch(() => [])).filter(g => g.id !== own);
+  if (game.id !== own) return;
+  const group = (label, options) => (options.length ? h('optgroup', { label }, options) : '');
+  $('setupSecond').replaceChildren(
+    new Option('keine', ''),
+    group(
+      'Deine Boards',
+      boards.map(g => new Option(g.title, g.id))
+    ),
+    group(
+      'Neu aus eurem Guckplan',
+      boardChoices().map(c => new Option(c.label, 'year:' + c.value))
+    )
+  );
+  $('setupSecond').value = chosen;
 }
 // "Fragen von euch": only the owner hosts them (the helper checks it), and only who sent some is shown here
 async function drawAsked() {
@@ -1031,18 +1066,41 @@ $('setupContinue').onclick = () => {
   savePlay();
   startStage();
 };
+const setupMessage = text => {
+  $('setupStatus').hidden = !text;
+  $('setupStatus').textContent = text;
+};
 $('setupStart').onclick = async () => {
-  let extra = null;
+  let extra = null,
+    round2 = $('setupSecond').value;
+  if (round2.startsWith('year:')) {
+    $('setupStart').disabled = true;
+    try {
+      const built = await buildYear(
+        round2.slice(5),
+        setupMessage,
+        game.categories[0].clues.map(k => k.value)
+      );
+      round2 = built.game.id;
+      await drawSecond(round2);
+      if (!built.covers)
+        return setupMessage(
+          `„${built.game.title}“ ist als zweite Runde gewählt, aber ohne Cover: AniList antwortet gerade nicht. Mit „Los geht's“ spielst du es so.`
+        );
+    } catch (e) {
+      return setupMessage(`Das Board für Runde 2 ließ sich nicht bauen: ${e.message}`);
+    } finally {
+      $('setupStart').disabled = false;
+    }
+    if ($('playSetup').hidden || $('viewPlay').hidden) return; // left in the meantime
+  }
   if ($('setupAsk').checked) {
     $('setupStart').disabled = true;
     try {
       const values = game.categories[0].clues.map(k => k.value);
       extra = groupCategories(await loadAsked(), values, 12 - game.categories.length);
     } catch (e) {
-      $('setupStatus').hidden = false;
-      $('setupStatus').textContent =
-        failText(e, 'Eure Fragen ließen sich nicht laden') + ' Ohne Haken geht es ohne sie los.';
-      return;
+      return setupMessage(failText(e, 'Eure Fragen ließen sich nicht laden') + ' Ohne Haken geht es ohne sie los.');
     } finally {
       $('setupStart').disabled = false;
     }
@@ -1061,6 +1119,7 @@ $('setupStart').onclick = async () => {
       })
     );
   }
+  if (round2) play.second = round2;
   play.negative = $('setupNegative').checked;
   play.buzzer = $('setupBuzz').checked;
   local.set('jeopardyBuzzer', play.buzzer);
@@ -1069,16 +1128,47 @@ $('setupStart').onclick = async () => {
   startStage();
 };
 
-function startStage() {
+async function startStage() {
+  const now = play;
+  second = play.second ? await getGame(play.second).catch(() => null) : null;
+  if (play !== now || $('viewPlay').hidden) return; // left in the meantime
+  if (play.round === 2 && !second) {
+    play.inProgress = false;
+    savePlay();
+    drawSetup(play);
+    return setupMessage('Das Board der zweiten Runde ist auf diesem Gerät nicht mehr da.');
+  }
   $('playSetup').hidden = true;
   $('playStage').hidden = false;
-  if (play.extra) game = { ...game, categories: [...game.categories, ...play.extra] };
-  $('playTitle').textContent = game.title;
+  if (play.round === 2) game = secondRound(game, second);
+  else if (play.extra) game = { ...game, categories: [...game.categories, ...play.extra] };
+  drawTitle();
   drawPlayBoard();
   drawScores();
   hostBuzzer(!!play.buzzer);
   keepAwake();
 }
+const drawTitle = () => {
+  $('playTitle').textContent = game.title + (second ? ` · Runde ${play.round || 1}` : '');
+};
+$('playNext').onclick = async () => {
+  const left = remaining(game, play);
+  if (
+    left &&
+    !(await askConfirm(
+      `In Runde 1 ${left === 1 ? 'ist noch ein Feld' : `sind noch ${left} Felder`} offen. Danach kommt ihr nicht mehr zurück.`,
+      'Runde 2 starten'
+    ))
+  )
+    return;
+  if (play.round === 2) return;
+  startSecond(play);
+  game = secondRound(game, second);
+  savePlay();
+  drawTitle();
+  drawPlayBoard();
+  drawScores();
+};
 // Q35: the screen stays on while a board is played (it goes off by itself when the tab is hidden)
 let wake = null;
 async function keepAwake() {
@@ -1264,9 +1354,13 @@ function drawPlayBoard() {
   board.replaceChildren(...cells);
   const left = remaining(game, play);
   $('playLeft').textContent = left ? `${left} Felder offen` : 'Brett leer';
-  $('playFinal').hidden = !game.final;
+  // the final comes after the last round
+  const more = !!second && play.round !== 2;
+  $('playNext').hidden = !more;
+  $('playNext').classList.toggle('primary', !left);
+  $('playFinal').hidden = !game.final || more;
   $('playFinal').classList.toggle('primary', !left && !play.final?.done);
-  $('playEnd').classList.toggle('primary', !left && (!game.final || !!play.final?.done));
+  $('playEnd').classList.toggle('primary', !left && !more && (!game.final || !!play.final?.done));
   $('playUndo').disabled = !play.log.length;
 }
 function drawScores() {

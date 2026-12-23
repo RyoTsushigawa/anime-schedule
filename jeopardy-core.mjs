@@ -163,6 +163,20 @@ export function newPlay(game, names) {
   };
 }
 
+// Round 2: another board, everything worth double, the scores go on. The final comes after it: the second board's own,
+// otherwise the first one's.
+export const secondRound = (first, second) => ({
+  ...first,
+  categories: second.categories.map(cat => ({ ...cat, clues: cat.clues.map(k => ({ ...k, value: k.value * 2 })) })),
+  final: second.final || first.final
+});
+// the fields of round 2 have the same keys as those of round 1; undo still reaches back into round 1
+export function startSecond(state) {
+  Object.assign(state, { round: 2, used: {}, guesses: {}, extra: null });
+  for (const e of state.log) e.key = '1:' + e.key;
+  return state;
+}
+
 // result: 1 right, -1 wrong (a wrong answer can cost 0 points and is still recorded), 0 a manual change
 export function award(state, key, player, delta, result = Math.sign(delta)) {
   if (!state.players[player] || !Number.isFinite(delta) || (!delta && !result)) return state;

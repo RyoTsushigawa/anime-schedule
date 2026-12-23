@@ -77,8 +77,10 @@ const list = names =>
 const consonants = t => t.toUpperCase().replace(/[AEIOUÄÖÜ]/g, '');
 
 // → a game for normalizeGame(), or null when there is too little. seed: another board each time;
-// only: a season's key ('fall-2026') for a board about that season instead of the whole year
-export function yearBoard(chronicle, year, seed, only = '') {
+// only: a season's key ('fall-2026') for a board about that season instead of the whole year;
+// values: one per row, five or more
+export function yearBoard(chronicle, year, seed, only = '', values = DEFAULT_VALUES) {
+  const rows = values.length;
   if (only) year = Number(only.split('-')[1]);
   const all = showsOf(chronicle),
     mix = (items, name) => shuffle(items, hashSeed(seed + ':' + name));
@@ -107,11 +109,11 @@ export function yearBoard(chronicle, year, seed, only = '') {
   // the best known last to be guessed: more people had it, so it is worth less
   const known = items => [...items].sort((a, b) => b.people.length - a.people.length);
 
-  const whoCount = [2, 2, 3, 3, 4];
+  const whoCount = [2, 2, 3, 3, ...Array(rows - 4).fill(4)];
   const who = only
     ? take(
         inYear.filter(x => x.clear && x.people.length >= 2 && x.people.length <= 5),
-        5,
+        rows,
         'who'
       ).sort((a, b) => a.people.length - b.people.length)
     : whoCount.map(
@@ -126,30 +128,30 @@ export function yearBoard(chronicle, year, seed, only = '') {
   const salad = known(
     take(
       popular.filter(x => /^[\x20-\x7e]{8,38}$/.test(x.title) && consonants(x.title).length >= 5),
-      5,
+      rows,
       'salad'
     )
   );
   const when = known(
     take(
       popular.filter(x => (only ? x.day : oneSeason(x))),
-      5,
+      rows,
       'when'
     )
   );
   const back = known(
     take(
       all.filter(x => x.year < year && x.people.length >= 4 && oneYear(x)),
-      5,
+      rows,
       'back'
     )
   );
   const real = take(
     inYear.filter(x => x.people.length && x.title.length >= 38 && x.title.length <= 110),
-    3,
+    rows - 2,
     'real'
   );
-  if ([who.filter(Boolean), salad, when, back].some(x => x.length < 5) || real.length < 3) return null;
+  if ([who.filter(Boolean), salad, when, back].some(x => x.length < rows) || real.length < rows - 2) return null;
   const fakes = mix(BOARD_FAKES, 'fake').slice(0, 2);
   const truth = mix(
     [
@@ -188,8 +190,12 @@ export function yearBoard(chronicle, year, seed, only = '') {
     ]
   ];
   // for coverCategory(): twice as many as fit, AniList won't know every one
-  const covers = take(popular, 10, 'covers').map(x => ({ title: x.title, names: x.names, people: x.people.length }));
-  const doubles = [0, 1].map(i => `${mix([0, 1, 2, 3, 4], 'dd')[i]}-${2 + (hashSeed(seed + ':row' + i) % 3)}`);
+  const covers = take(popular, rows * 2, 'covers').map(x => ({
+    title: x.title,
+    names: x.names,
+    people: x.people.length
+  }));
+  const doubles = [0, 1].map(i => `${mix([0, 1, 2, 3, 4], 'dd')[i]}-${2 + (hashSeed(seed + ':row' + i) % (rows - 2))}`);
   // the final: the most planned shows of the season itself, or of one a year earlier; everyone tied with third place counts too
   const past = only ? inYear : all.filter(x => x.year === year - 1),
     season = mix([...new Set(past.map(x => x.season))], 'final')[0];
@@ -200,7 +206,7 @@ export function yearBoard(chronicle, year, seed, only = '') {
     covers,
     categories: names.map(([name, clues], c) => ({
       name,
-      clues: clues.map((k, r) => ({ value: DEFAULT_VALUES[r], ...k, dd: doubles.includes(`${c}-${r}`) }))
+      clues: clues.map((k, r) => ({ value: values[r], ...k, dd: doubles.includes(`${c}-${r}`) }))
     })),
     final: third
       ? {
@@ -216,8 +222,8 @@ export function yearBoard(chronicle, year, seed, only = '') {
 }
 
 // The board's sixth category: a blurred part of the cover, the whole one as the answer. ask: anilist() of common.js.
-// null when fewer than five covers can be had; the board works without it.
-export async function coverCategory(covers, ask, loads) {
+// null when there are fewer covers than rows; the board works without it.
+export async function coverCategory(covers, ask, loads, values = DEFAULT_VALUES) {
   const vars = Object.fromEntries(covers.map((x, i) => ['s' + i, x.names[0]]));
   const data = await ask(
     `query (${covers.map((_, i) => `$s${i}: String`).join(', ')}) { ${covers
@@ -239,19 +245,19 @@ export async function coverCategory(covers, ask, loads) {
       return image && (await loads(image)) ? { ...x, image } : null;
     })
   );
-  const five = found.filter(Boolean).slice(0, 5);
-  if (five.length < 5) return null;
+  const picked = found.filter(Boolean).slice(0, values.length);
+  if (picked.length < values.length) return null;
   return {
     name: 'Cover-Ausschnitt',
-    clues: five
+    clues: picked
       .sort((a, b) => b.people - a.people)
       .map((x, r) => ({
-        value: DEFAULT_VALUES[r],
+        value: values[r],
         q: 'Zu welcher Serie gehört dieses Cover?',
         a: x.title,
         qImg: x.image,
         aImg: x.image,
-        crop: r + 1
+        crop: Math.min(5, r + 1)
       }))
   };
 }
