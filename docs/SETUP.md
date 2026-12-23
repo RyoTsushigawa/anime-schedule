@@ -267,6 +267,9 @@ Each person gets one title (`WrappedStats.titles`): whoever stands out most from
 their own number as the reason. A year averages its weeks over the seasons, adds up the Börse's trading
 profits and shows each season's Awards winner. Winter 2026 is read from its tab "Aniplan Winter 2026".
 Without AniList the cards appear without pictures, genres and the Geheimtipp.
+**Just for fun:** three real titles and an invented one (`WRAPPED_FAKES`), the longest title to read in one breath, the
+time converted into other things, the group as an anime's cast (`WRAPPED_ROLES`) and an oracle (`WRAPPED_ORACLE`).
+These and the recipes move on every season (`wrappedTurn`) and are the same on every device.
 Use **Karte speichern** to download the visible card as a PNG; nothing is posted.
 
 Shared Wrapped identities live in wrapped-profiles.json, using the owner-provided

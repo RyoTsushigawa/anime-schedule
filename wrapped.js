@@ -199,8 +199,8 @@ function wrappedFoodTaste(person, people, season) {
   ['Crunchy-Taco','gewürztes Hackfleisch','Eisbergsalat, Tomaten, Käse und zerbröselte Tortilla-Chips','Sauerrahm']
  ];
  const roster=[...new Set([...people, person].filter(Boolean))].sort();
- // everyone moves on by one dish per season (the year counts as a fifth), so nothing repeats for 13 of them
- const [,name,year]=String(season).match(/(\S+)\s+(\d{4})/)||[], turn=(Number(year)||0)*5+Math.max(0,['Winter','Frühling','Sommer','Herbst','Jahr'].indexOf(name));
+ // everyone moves on by one dish per season, so nothing repeats for 13 of them
+ const turn=wrappedTurn(season);
  const seat=person?roster.indexOf(person):recipes.length-1;
  const [title,bread,protein,vegetables,sauce]=recipes[(seat+turn)%recipes.length];
  const [wrapTitle,wrapProtein,wrapVegetables,wrapSauce]=wraps[(seat+turn*5)%wraps.length];
@@ -221,6 +221,102 @@ function wrappedFoodCards(season,name,person,people) {
    '<p><b>3.</b> Seiten einklappen, fest einrollen und nach Wunsch kurz in einer Pfanne anrösten.</p>',
   note:'Einfaches selbstgemachtes Rezept, kein offizielles Subway-Produkt.'
  }];
+}
+// counts on by one per season (the year is a fifth one), so recipes and jokes change but stay the same on every device
+function wrappedTurn(season) {
+ const [,name,year]=String(season).match(/(\S+)\s+(\d{4})/)||[];
+ return (Number(year)||0)*5+Math.max(0,['Winter','Frühling','Sommer','Herbst','Jahr'].indexOf(name));
+}
+// Just for fun, for the evening together. Invented things say so in their note.
+const WRAPPED_FAKES=[
+ 'I Was Reincarnated as the Skip Intro Button, but Nobody Ever Presses Me',
+ 'My Childhood Friend Is the Final Boss, So I Do Her Tax Returns',
+ 'Banished from the Hero Party for Snoring, I Now Run a Mattress Shop for Dragons',
+ 'The Demon Lord Moved In Next Door and Keeps Borrowing My Rice Cooker',
+ 'Level 999 Librarian: Even the Overdue Books Fear Me',
+ 'I Only Wanted to Buy Milk, but the Convenience Store Was a Dungeon',
+ 'The Retired Sage Would Rather Water His Tomatoes Than Save the World Again'
+];
+const WRAPPED_ROLES=[
+ ['Hauptrolle am Fenster','Letzte Reihe, Fensterplatz, Schicksal inklusive'],
+ ['Ewige Rivalität','Taucht immer dann auf, wenn die Musik wechselt'],
+ ['Weiser Mentor','Hat für alles einen Rat und überlebt Folge 3 nicht'],
+ ['Geheimer Endboss','War die ganze Zeit nett. Verdächtig nett'],
+ ['Tsundere','Schaut das nicht wegen euch. Nur damit das klar ist'],
+ ['Anwalt der Strandfolge','Fordert sie in jeder Serie, auch im Mecha-Anime'],
+ ['Maskottchen','Klein, laut und das meistverkaufte Merchandise'],
+ ['Erzählstimme','Erklärt jede Attacke, während sie passiert'],
+ ['Truck-kun','Schickt alle anderen in eine andere Welt'],
+ ['Neu in der Klasse','Kommt in Folge 4 dazu und hat eine geheime Kraft'],
+ ['Schülerrat','Hat mehr Macht als die Regierung'],
+ ['Rückblende','Traurige Musik, Kirschblüten, drei Folgen lang'],
+ ['Nebenrolle mit Fanclub','Zwei Sätze Text, Platz 1 der Beliebtheitsumfrage']
+];
+const WRAPPED_FUSION=['Die Fusion','Zwei Menschen, ein Guckplan. Die Verwandlung dauert eine halbe Folge'];
+const WRAPPED_ORACLE=[
+ 'sagt „nur noch eine Folge“. Es werden vier.',
+ 'schläft vor dem Ending ein und bestreitet alles.',
+ 'verteidigt die schlechteste Serie im Plan mit vollem Einsatz.',
+ 'kennt den Manga und verrät alles durch auffälliges Schweigen.',
+ 'droppt eine Serie und schaut heimlich weiter.',
+ 'singt ein Opening mit und trifft kein einziges Wort.',
+ 'weint. Bei einer Comedy.',
+ 'trägt „Vielleicht“ ein und meint „Nein“.',
+ 'empfiehlt etwas mit den Worten „ab Folge 12 wird es gut“.',
+ 'holt nur kurz Snacks und verpasst den Plot-Twist.',
+ 'erkennt eine Synchronstimme nach zwei Sekunden.',
+ 'hält eine Nebenrolle für die Hauptrolle. Bis zum Finale.',
+ 'pausiert, um eine Theorie zu erklären. Sie ist falsch.'
+];
+// three real titles and an invented one of the same kind; the invented one opens last
+function wrappedLieCard(season,titles) {
+ const turn=wrappedTurn(season),real=[...new Set(titles)].filter(t=>t.length>=45&&t.length<=110).sort((a,b)=>b.length-a.length||a.localeCompare(b)).slice(0,9);
+ if(real.length<3)return [];
+ const rows=[0,1,2].map(i=>[real[(turn+i*Math.floor(real.length/3))%real.length],i+1]);
+ rows.splice(turn*3%4,0,[WRAPPED_FAKES[turn%WRAPPED_FAKES.length],4]);
+ return [{kicker:'Drei Titel und eine Lüge',title:'Einen dieser Anime gibt es nicht. Welchen?',color:'#c8a6ff',look:'dots',party:true,
+  html:'<ol class="rank lie">'+rows.map(([t,step],i)=>'<li><small>'+'ABCD'[i]+'</small><span>'+wrappedSafe(t)+'</span><b>'+wrappedSecret(step===4?'Erfunden!':'Echt',step)+'</b></li>').join('')+'</ol>',
+  note:'Die drei echten standen wirklich auf eurem Plan. Der vierte ist frei erfunden, noch.'}];
+}
+function wrappedBreathCard(titles,person,shared) {
+ const longest=[...titles].sort((a,b)=>b.length-a.length)[0];
+ if(!longest||longest.length<60)return [];
+ return [{kicker:'Einmal tief Luft holen',title:person?'Der längste Titel auf '+(shared?'eurem':'deinem')+' Plan.':'Wer liest das in einem Atemzug vor?',color:'#ffb78d',look:'rays',
+  html:'<div class="big">'+longest.length+'</div><p>Zeichen hat der längste Titel:</p><p class="lead">'+wrappedSafe(longest)+'</p>',
+  note:'Regeln: laut, fehlerfrei, ohne Luft zu holen. Wer lacht, ist raus.'}];
+}
+// what else the time of all shows in a row is good for
+function wrappedTimeCard(minutes,episodes,person,shared) {
+ if(!minutes)return [];
+ const n=x=>x.toLocaleString('de-DE',{maximumFractionDigits:x<10?1:0});
+ return [{kicker:'Zeit, gut angelegt',title:'Was in der Zeit sonst noch ginge.',color:'#94dce0',
+  html:'<p>'+n(minutes/60)+' Stunden dauert '+(person?(shared?'euer':'dein'):'euer')+' ganzer Plan am Stück. Oder:</p>'+wrappedRank([['Erdumrundungen mit der ISS',n(minutes/93)],['Flüge von Frankfurt nach Tokio',n(minutes/840)],['Mal „Der Herr der Ringe“, alle drei Teile, Langfassung',n(minutes/682)],['selbst gerollte Wraps',n(minutes/5)]])+
+   '<p>Allein die Openings: '+n(episodes*1.5/60)+' Stunden, falls niemand überspringt.</p>',
+  note:'Folgen mal Länge laut AniList, sonst 12 Folgen mit 24 Minuten. ISS 93 Minuten, Flug 14 Stunden, Langfassung 11,4 Stunden, Wrap 5 Minuten, Opening 90 Sekunden.'}];
+}
+function wrappedCastCard(season,people,shows,person) {
+ const turn=wrappedTurn(season),sorted=[...people].sort(),solo=sorted.filter(p=>!WrappedStats.shared(p));
+ const role=p=>WrappedStats.shared(p)?WRAPPED_FUSION:WRAPPED_ROLES[(solo.indexOf(p)*5+turn*4)%WRAPPED_ROLES.length];
+ // in the order of the roles: by name it would give the answers away
+ const cast=[...sorted].sort((a,b)=>WRAPPED_ROLES.indexOf(role(a))-WRAPPED_ROLES.indexOf(role(b)));
+ const note='Frei erfunden und ausgelost. Beschwerden bitte an das Produktionskomitee.';
+ if(person){const [title,text]=role(person);return sorted.includes(person)?[{kicker:'Wenn diese Gruppe ein Anime wäre',title,color:'#f4a9d1',look:'rays',html:'<p class="lead">'+wrappedSafe(text)+'.</p>',note}]:[];}
+ if(sorted.length<2)return [];
+ return [{kicker:'Wenn ihr ein Anime wärt',title:'„Wir wollten nur eine Folge schauen und hatten plötzlich '+shows+' Serien auf dem Plan“',color:'#f4a9d1',look:'rays',party:true,
+  html:'<p>Die Besetzung. Wer spielt wen?</p><ol class="rank titles">'+cast.map((p,i)=>{const [title,text]=role(p);return '<li><span><strong>'+wrappedSafe(title)+'</strong> <small>'+wrappedSafe(text)+'</small></span><b>'+wrappedSecret(wrappedPerson(p),i+1)+'</b></li>';}).join('')+'</ol>',note}];
+}
+function wrappedOracleCard(season,people,person) {
+ const turn=wrappedTurn(season),[,name,year]=String(season).match(/(\S+)\s+(\d{4})/)||[],sorted=[...people].sort();
+ if(!year||!sorted.length)return [];
+ const order=['Winter','Frühling','Sommer','Herbst'],at=order.indexOf(name);
+ const next=at<0||at===3?(at<0?'':'Winter ')+(Number(year)+1):order[at+1]+' '+year;
+ // everyone's line moves on by 3 per season; the group sees five people, others each time
+ const line=p=>WRAPPED_ORACLE[(sorted.indexOf(p)+turn*3)%WRAPPED_ORACLE.length];
+ const seen=person?sorted.filter(p=>p===person):sorted.map((_,i)=>sorted[(i+turn)%sorted.length]).slice(0,5);
+ if(!seen.length)return [];
+ return [{kicker:'Das Orakel spricht',title:'Die Vorhersage für '+next+'.',color:'#23214a',ink:'#f4f1ff',look:'moon',party:!person,
+  html:person?'<p class="lead">'+wrappedSafe(person+' '+line(person))+'</p>':'<ol class="rank oracle">'+seen.map((p,i)=>'<li><span>'+wrappedSecret(wrappedSafe(line(p)),i+1)+'</span><b>'+wrappedPerson(p)+'</b></li>').join('')+'</ol>',
+  note:'Trefferquote bisher: unbekannt. Beim nächsten Wrapped wird abgerechnet.'}];
 }
 const wrappedCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // whole numbers count up when their card opens
@@ -410,7 +506,8 @@ async function wrappedRender(fresh=false) {
   const colorOf=p=>/^#[0-9a-f]{6}$/i.test(personColor.get(p)||'')?personColor.get(p):'';
   const coverOf=(media,key,size='big')=>wrappedCover(media.get(key)?.[size]);
   // all shows one after another, as if someone had watched the whole plan
-  const daysInARow=media=>stats.keys.reduce((n,k)=>n+Math.min(media.get(k)?.episodes||12,26)*(media.get(k)?.duration||24),0)/1440;
+  const episodesOf=(media,k)=>Math.min(media.get(k)?.episodes||12,26);
+  const daysInARow=media=>stats.keys.reduce((n,k)=>n+episodesOf(media,k)*(media.get(k)?.duration||24),0)/1440;
   const oneDigit=n=>n.toLocaleString('de-DE',{maximumFractionDigits:1});
   const topShow=stats.popular&&stats.popular.count>1?stats.popular:null;
   function planCards(media){
@@ -445,6 +542,7 @@ async function wrappedRender(fresh=false) {
       html:'<ol class="rank countdown">'+five.map((s,i)=>'<li><small>'+(i+1)+'</small>'+wrappedSecret((coverOf(media,s.key,'cover')?'<img src="'+coverOf(media,s.key,'cover')+'" alt="">':'')+wrappedSafe(s.title),five.length-i)+'<b>'+s.count+' Pläne</b></li>').join('')+'</ol>',
       note:'Gezählt werden Plan-Einträge. MaRyo ist ein Eintrag für zwei Menschen; Vielleicht und bedingte Zusagen sind eingeschlossen. Bei Gleichstand nach Alphabet.'});
   }
+  if(!person)cards.push(...wrappedLieCard(season,stats.audience.map(s=>s.title)));
   if(topShow&&person)cards.push({kicker:shared?'Eure größte Runde':'Deine größte Runde',title:topShow.title,color:'#94dce0',cover:coverOf(media,topShow.key),
     html:'<div class="big">'+topShow.count+'</div><p>Plan-Einträge hatten diese Serie dabei. Eine von '+(shared?'euren':'deinen')+' Serien mit besonders viel Gesellschaft.</p>',note:'Gezählt werden Plan-Einträge. MaRyo ist ein Eintrag für zwei Menschen; Vielleicht und bedingte Zusagen sind eingeschlossen.'});
   if(stats.partner&&person)cards.push({kicker:shared?'Oft an eurer Seite':'Oft an deiner Seite',title:stats.partner[0],color:'#ffb78d',
@@ -465,6 +563,8 @@ async function wrappedRender(fresh=false) {
   const hidden=stats.audience.filter(s=>(person||s.count>1)&&media.get(s.key)?.popularity).sort((a,b)=>media.get(a.key).popularity-media.get(b.key).popularity)[0];
   if(hidden)cards.push({kicker:person?(shared?'Euer Geheimtipp':'Dein Geheimtipp'):'Euer Geheimtipp',title:hidden.title,color:'#d6ff79',cover:coverOf(media,hidden.key),
     html:'<div class="big">'+media.get(hidden.key).popularity.toLocaleString('de-DE')+'</div><p>Menschen auf ganz AniList haben diese Serie in ihrer Liste. Bei euch stand sie auf '+(hidden.count===1?'einem Plan.':hidden.count+' Plänen.')+'</p>',note:'Die Serie aus dem Plan mit den wenigsten AniList-Einträgen'+(person?'.':', die mindestens zwei von euch hatten.')});
+  cards.push(...wrappedBreathCard(stats.audience.map(s=>s.title),person,shared));
+  cards.push(...wrappedTimeCard(daysInARow(media)*1440,stats.keys.reduce((n,k)=>n+episodesOf(media,k),0),person,shared));
   if(stats.night)cards.push({kicker:stats.night.minutes>=1320?'Für die späte Runde':'Der letzte geplante Start',title:stats.night.minutes>=1320?'Eine ging noch.':'So klang der Abend aus.',color:'#23214a',ink:'#f4f1ff',look:'moon',html:'<div class="big">'+stats.night.time.split(':').map(v=>v.padStart(2,'0')).join(':')+'</div><p>'+wrappedSafe(stats.night.title)+' war '+(stats.night.minutes>=1320?'für die späte Runde':'als spätester Start')+' eingetragen ('+wrappedSafe(stats.night.day+(tab.parts?', '+stats.night.season:''))+'). '+(stats.night.minutes>=1320?'Wer noch wach war, hatte also noch etwas vor.':'Ein schöner Punkt, um den Abend ausklingen zu lassen.')+'</p>',note:'Späteste Startzeit im Plan. Serien ohne Uhrzeit zählen hier nicht; eine tatsächliche Schlafenszeit wird nicht erfasst.'});
   if(person){const total=WrappedStats.plan(wrappedRecords,wrappedPlan.people).shows;cards.push({kicker:shared?'Eure eigene Mischung':'Deine eigene Mischung',title:shared?'Ein Plan nach eurem Geschmack.':'Ein Plan nach deinem Geschmack.',color:'#94dce0',html:wrappedMetrics([[stats.shows,shared?'Serien auf eurem Plan':'Serien auf deinem Plan'],[total,'Serien in der ganzen Gruppe'],[stats.partners,'andere Pläne mit Überschneidungen']])+'<p>'+ (shared?'Euer gemeinsamer Plan':'Deine Auswahl')+' muss keine Rangliste gewinnen. Hauptsache, es ist etwas dabei, auf das '+you+(plural?' Lust habt.':' Lust hast.')+'</p>',note:'Es geht um die Auswahl im Plan, nicht darum, wer mehr geschafft hat.'});}
   else {const full=stats.perPerson.filter(([,count])=>count);if(full.length)cards.push({kicker:'Für jeden etwas dabei',title:'Viele Pläne. Nicht alle gleich voll.',color:'#94dce0',look:'bars',html:wrappedMeter(full.map(([n,count])=>[n,count+' Serien',count/full[0][1],colorOf(n)])),note:'Serien pro Plan-Eintrag, MaRyo ist ein gemeinsamer Plan für zwei Menschen. Keine persönliche Leistungsrangliste und keine tatsächlich gesehenen Folgen.'});}
@@ -501,13 +601,14 @@ async function wrappedRender(fresh=false) {
     const more=await wrappedGroupCards(season,person,shared,(tab.parts||[tab]).map(tabSeason).reverse()).catch(()=>[]);
     const covers=new Map(wrappedRecords.map(r=>[WrappedStats.key(r.title),wrappedCover(media.get(r.key)?.big)]));
     cards.push(...more.map(c=>({...c,cover:c.champions?.length===1?covers.get(WrappedStats.key(c.champions[0]))||'':''})));
-    cards.push(...titleCards(media));
+    cards.push(...titleCards(media),...wrappedCastCard(season,active,stats.shows,person));
   };
   if(!allowLists){
     wrappedDraw(cards);
     await finish();
     if(generation!==wrappedGeneration)return;
     cards.push(...wrappedFoodCards(season,name,person,wrappedPlan.people));
+    cards.push(...wrappedOracleCard(season,active,person));
     cards.push(finaleCard(media));
     wrappedDraw(cards);
     $('status').textContent=wrappedTabNote||wrappedPlanNote?'Gespeicherter Guckplan · Neu laden versucht es erneut.':season+' · aus eurem Guckplan.';
@@ -566,6 +667,7 @@ async function wrappedRender(fresh=false) {
   await finish();
   if(generation!==wrappedGeneration)return;
   cards.push(...wrappedFoodCards(season,name,person,wrappedPlan.people));
+  cards.push(...wrappedOracleCard(season,active,person));
   cards.push(finaleCard(media));
   wrappedDraw(cards);
   $('status').textContent=failures.length?`Teilweise Daten: ${failures.join(' · ')}`:(wrappedTabNote||wrappedPlanNote?'Gespeicherte Daten · Neu laden versucht es erneut.':'Dein Wrapped ist bereit.');
