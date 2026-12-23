@@ -122,6 +122,13 @@
 #clueBuzzText small { color: var(--muted); font-size: var(--fs-md); }
 #clueOwn:empty { display: none; }
 .jeo-award-p.first { border-color: var(--green); background: color-mix(in srgb, var(--green) 22%, var(--card)); }
+/* names to tick (#clueNames, and the host's own window) */
+.jeo-names { display: grid; justify-items: center; gap: var(--sp-3); text-align: center; }
+.jeo-names[hidden] { display: none; }
+.jeo-names > div { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
+.jeo-names .pill.on { border-color: var(--green); background: color-mix(in srgb, var(--green) 22%, var(--card)); }
+.jeo-names .pill small { margin-left: var(--sp-1); color: var(--muted); }
+.jeo-names-window { padding: var(--sp-4); }
 .jeo-buzz-view { align-items: center; text-align: center; }
 .jeo-buzz-view .identity-box, .jeo-buzz-view .sign-in { margin: 0; justify-content: center; }
 .jeo-buzzer { display: grid; place-items: center; width: min(78vw, 52vh, 380px); aspect-ratio: 1; margin: var(--sp-3) 0; padding: 24px; border: 6px solid var(--line); border-radius: 50%; background: var(--card); color: var(--muted); font: inherit; font-size: clamp(24px, 7vw, 40px); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }

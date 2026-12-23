@@ -24,6 +24,9 @@ import {
   startSecond,
   resultFor,
   partsFound,
+  partNames,
+  partOwner,
+  markPart,
   maxWager,
   clampWager,
   remaining,
@@ -878,7 +881,7 @@ function openClueEditor(c, r) {
   $('dlgQ').value = k.q;
   $('dlgA').value = k.a;
   $('dlgValue').value = k.value;
-  $('dlgParts').value = k.parts || '';
+  drawPartsEdit(!!k.parts);
   $('dlgDD').checked = k.dd;
   dlgImages.qImg.draw();
   dlgImages.aImg.draw();
@@ -928,11 +931,22 @@ $('dlgValue').onchange = () => {
   current().value = Math.max(0, Math.round(+$('dlgValue').value || 0));
   changed(true);
 };
-$('dlgParts').onchange = () => {
-  const n = Math.min(20, Math.round(+$('dlgParts').value || 0));
-  if (n >= 2) current().parts = n;
+function drawPartsEdit(on) {
+  $('dlgPartsBox').hidden = !on;
+  $('dlgPartsAdd').hidden = on;
+  $('dlgParts').value = (current().parts || []).join('\n');
+}
+$('dlgPartsAdd').onclick = () => {
+  drawPartsEdit(true);
+  // the answer usually has the names already; a "(series)" on a line of its own belongs to the name above
+  $('dlgParts').value = current().a.replace(/\n\s*(?=\()/g, ' ');
+  $('dlgParts').oninput();
+  $('dlgParts').focus();
+};
+$('dlgParts').oninput = () => {
+  const names = partNames($('dlgParts').value.split('\n'));
+  if (names.length > 1) current().parts = names;
   else delete current().parts;
-  $('dlgParts').value = current().parts || '';
   changed(true);
 };
 $('dlgDD').onchange = () => {
@@ -1742,6 +1756,8 @@ function closeClue(silent) {
   if ($('clue').hidden) return;
   $('clue').hidden = true;
   open = null;
+  namesFor = null;
+  drawNames();
   lockBuzzer();
   if (!silent) {
     drawPlayBoard();
@@ -1783,7 +1799,7 @@ $('clueReveal').onclick = () => {
 
 // what the open clue is worth now, and where its points are noted: after the hint everyone gets a second try
 const worth = () => Math.round((open.dd ? open.wager : open.value) / (open.hinted ? 2 : 1));
-const share = () => Math.round(worth() / open.clue.parts);
+const share = () => Math.round(worth() / open.clue.parts.length);
 const pointsKey = () => open.key + (open.hinted ? 'h' : '');
 const hintLeft = () => open?.phase === 'q' && !open.hinted && !!(open.clue.hint || open.clue.hintImg);
 $('clueHintShow').onclick = () => {
@@ -1805,7 +1821,7 @@ function drawClue() {
       o.category && (o.kind === 'final' ? ` · ${o.category}` : o.category),
       o.kind === 'clue' && h('b', {}, ` · ${o.dd ? `Daily Double${o.wager ? ` (${o.wager})` : ''}` : worth()}`),
       o.hinted && ' · halbe Punkte',
-      k.parts && o.phase !== 'wager' && ` · ${partsFound(play, o.key)} von ${k.parts} erkannt, je ${share()}`,
+      k.parts && o.phase !== 'wager' && ` · ${partsFound(play, o.key)} von ${k.parts.length} erkannt, je ${share()}`,
       k.guess && ' · Schätzfrage',
       k.by && authorShown() && ` · Frage von ${k.by}`
     ].filter(Boolean)
@@ -1962,7 +1978,128 @@ const authorShown = () =>
   open.clue.guess
     ? secretRound().decided != null
     : open.phase === 'a' || play.players.some((_, i) => resultFor(play, open.key, i) > 0);
+// The names to tick. Until the answer is shown they are only in the host's own window, so a shared screen gives
+// nothing away; the big screen shows the ones already found.
+let namesWindow = null,
+  namesFor = null; // who gets the next name: whoever buzzed, or picked by hand
+const namesOpen = () => !!namesWindow && !namesWindow.closed;
+function openNames() {
+  namesWindow = window.open('', 'jeopardyNamen', 'popup,width=440,height=560');
+  if (!namesWindow)
+    return ($('clueOwn').textContent =
+      'Der Browser hat das Fenster blockiert. Bitte Pop-ups für diese Seite erlauben.');
+  const doc = namesWindow.document;
+  doc.title = 'Namensliste';
+  doc.documentElement.lang = 'de';
+  for (const a of document.documentElement.attributes) doc.documentElement.setAttribute(a.name, a.value);
+  doc.documentElement.style.cssText = document.documentElement.style.cssText;
+  doc.head.replaceChildren(
+    ...[...document.querySelectorAll('link[rel=stylesheet]')].map(l => h('link', { rel: 'stylesheet', href: l.href }))
+  );
+  doc.body.className = 'jeo-names-window';
+  // the keys of the game (B, T, space bar) work from here too
+  doc.onkeydown = e => {
+    if (e.target.closest?.('button') && (e.key === ' ' || e.key === 'Enter')) return;
+    e.preventDefault();
+    const { key, code, shiftKey, repeat } = e;
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code, shiftKey, repeat, bubbles: true }));
+  };
+  drawNames();
+}
+addEventListener('pagehide', () => namesWindow?.close());
+function nameButtons() {
+  const o = open,
+    first = play.players.findIndex(p => sameName(p.name, winner()));
+  const who = o.dd ? o.player : usesBuzzer() && first >= 0 ? first : namesFor;
+  return [
+    h('b', {}, $('clueHead').textContent),
+    h(
+      'div',
+      {},
+      play.players.map((p, i) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            class: `pill${i === who ? ' primary' : ''}`,
+            'aria-pressed': String(i === who),
+            disabled: i !== who && (o.dd || (usesBuzzer() && first >= 0)),
+            onclick: () => {
+              namesFor = i;
+              drawNames();
+            }
+          },
+          p.name
+        )
+      )
+    ),
+    h(
+      'small',
+      { class: 'jeo-muted' },
+      who == null ? 'Erst antippen, wer es erkannt hat.' : `Namen abhaken für ${play.players[who].name}:`
+    ),
+    h(
+      'div',
+      {},
+      o.clue.parts.map((name, part) => {
+        const owner = partOwner(play, o.key, part);
+        return h(
+          'button',
+          {
+            type: 'button',
+            class: `pill${owner != null ? ' on' : ''}`,
+            'aria-pressed': String(owner != null),
+            title: owner != null ? 'Haken zurücknehmen' : false,
+            disabled: owner == null && who == null,
+            onclick: () => {
+              markPart(play, o.key, part, who, share(), o.hinted);
+              tried = []; // the next name is open to everyone again
+              if (room?.phase === 'open' && partsFound(play, o.key) >= o.clue.parts.length) lockBuzzer();
+              savePlay();
+              drawClue();
+              drawScores();
+            }
+          },
+          name,
+          owner != null && h('small', {}, `✓ ${play.players[owner].name}`)
+        );
+      })
+    )
+  ];
+}
+function drawNames() {
+  const parts = open?.phase !== 'wager' && open?.clue.parts,
+    inline = open?.phase === 'a';
+  if (namesOpen())
+    namesWindow.document.body.replaceChildren(
+      h(
+        'div',
+        { class: 'jeo-names' },
+        ...(parts
+          ? nameButtons()
+          : [h('p', { class: 'jeo-muted' }, 'Hier stehen die Namen, sobald ein Feld mit Namensliste offen ist.')])
+      )
+    );
+  $('clueNames').hidden = !parts;
+  if (!parts) return $('clueNames').replaceChildren();
+  const found = parts
+    .map((name, i) => [name, partOwner(play, open.key, i)])
+    .filter(([, owner]) => owner != null)
+    .map(([name, owner]) => `${name} (${play.players[owner].name})`);
+  $('clueNames').replaceChildren(
+    ...(inline
+      ? nameButtons().slice(1)
+      : [
+          found.length ? h('small', {}, `Erkannt: ${found.join(', ')}`) : '',
+          namesOpen()
+            ? ''
+            : h('button', { type: 'button', class: 'pill', onclick: openNames }, 'Namensliste nur für dich öffnen (N)')
+        ])
+  );
+}
+
 function drawAward() {
+  drawNames();
   const o = open,
     box = $('clueAward');
   if (o.phase !== 'a' && (o.kind === 'final' || o.clue.guess)) {
@@ -1970,8 +2107,7 @@ function drawAward() {
     return;
   }
   const who = o.kind === 'clue' && o.dd && o.player != null ? [o.player] : play.players.map((_, i) => i);
-  const parts = o.clue.parts,
-    allFound = !!parts && partsFound(play, o.key) >= parts;
+  const parts = o.clue.parts; // the right ones are ticked by name (drawNames), only wrong ones here
   const last = parts && play.log.findLast(e => !e.bonus);
   box.replaceChildren(
     ...who.map(i => {
@@ -1990,9 +2126,8 @@ function drawAward() {
           return;
         }
         if (parts) {
-          award(play, pointsKey(), i, sign > 0 ? amount : negative ? -amount : 0, sign);
-          tried = []; // the next character is open to everyone again, only a wrong name sits out one try
-          if (room?.phase === 'open' && partsFound(play, o.key) >= parts) lockBuzzer();
+          award(play, pointsKey(), i, negative ? -amount : 0, sign);
+          tried = []; // a wrong name only sits out one try
         } else mark(play, pointsKey(), i, sign, amount, negative);
         if (o.clue.by && !o.clue.guess)
           authorBonus(
@@ -2025,18 +2160,19 @@ function drawAward() {
             ? ` ${p.score} · eigene Frage`
             : ` ${p.score}${found ? ` · ${found} erkannt` : ''}${o.kind === 'final' && state && entryOf(p) ? ` · ${amount} gesetzt` : ''}`
         ),
-        h(
-          'button',
-          {
-            type: 'button',
-            class: `ok${state > 0 ? ' on' : ''}`,
-            disabled: (own && authorShown()) || allFound,
-            'aria-label': `${p.name} richtig${secret ? '' : ` (+${amount})`}`,
-            title: secret ? 'Richtig' : `Richtig: +${amount}`,
-            onclick: () => set(1)
-          },
-          '✓'
-        ),
+        !parts &&
+          h(
+            'button',
+            {
+              type: 'button',
+              class: `ok${state > 0 ? ' on' : ''}`,
+              disabled: own && authorShown(),
+              'aria-label': `${p.name} richtig${secret ? '' : ` (+${amount})`}`,
+              title: secret ? 'Richtig' : `Richtig: +${amount}`,
+              onclick: () => set(1)
+            },
+            '✓'
+          ),
         h(
           'button',
           {
@@ -2092,6 +2228,11 @@ addEventListener('keydown', e => {
     if (e.key.toLowerCase() === 't' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && hintLeft()) {
       e.preventDefault();
       $('clueHintShow').click();
+      return;
+    }
+    if (e.key.toLowerCase() === 'n' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && open.clue.parts) {
+      e.preventDefault();
+      if (open.phase === 'q') openNames();
       return;
     }
     if (

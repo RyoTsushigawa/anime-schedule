@@ -112,6 +112,7 @@
       <button id="clueReveal" class="pill primary" type="button">Antwort zeigen (Leertaste)</button>
       <div id="clueSaid" class="jeo-said" role="status" hidden></div>
       <div id="clueGuess" class="jeo-guess" hidden></div>
+      <div id="clueNames" class="jeo-names" hidden></div>
       <div id="clueAward" class="jeo-award"></div>
       <p id="clueOwn" class="jeo-muted" role="status"></p>
     </div>
@@ -159,9 +160,12 @@
     </div>
     <label>Antwort <textarea id="dlgA" rows="2" placeholder="Was ist die richtige Antwort?"></textarea></label>
     <div class="jeo-img-field" data-img="aImg"></div>
+    <button id="dlgPartsAdd" class="pill" type="button">+ Namen zum Abhaken, Punkte anteilig</button>
+    <div id="dlgPartsBox" class="jeo-hint-edit">
+      <label>Namen zum Abhaken, einer pro Zeile <textarea id="dlgParts" rows="4" placeholder="Jeder Name zählt seinen Anteil der Punkte, und nur einmal."></textarea></label>
+    </div>
     <div class="jeo-dlg-row">
       <label>Punkte <input id="dlgValue" type="number" step="50" min="0" inputmode="numeric"></label>
-      <label title="Mehrere Gesuchte, zum Beispiel Charaktere: jeder zählt seinen Anteil der Punkte, und nur einmal">Aufteilen auf <input id="dlgParts" type="number" min="1" max="20" inputmode="numeric" placeholder="1"></label>
       <label class="jeo-check"><input id="dlgDD" type="checkbox"> Daily Double <span>(einer setzt, nur er antwortet)</span></label>
     </div>
     <div class="jeo-dlg-nav">
@@ -183,7 +187,7 @@
   </form>
 </dialog>
 </main>
-<template id="toolKeys"><div><dt><kbd>Leertaste</kbd> <kbd>Enter</kbd></dt><dd>Antwort zeigen</dd></div><div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Richtig für Team 1 bis 9</dd></div><div><dt><kbd>⇧</kbd> + <kbd>1</kbd>–<kbd>9</kbd></dt><dd>Falsch für Team 1 bis 9</dd></div><div><dt><kbd>B</kbd></dt><dd>Buzzer freigeben oder sperren (offenes Feld)</dd></div><div><dt><kbd>T</kbd></dt><dd>Tipp zeigen, danach halbe Punkte (offenes Feld)</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Feld schließen</dd></div><div><dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>100 Punkte mehr oder weniger für das zuletzt gewertete Team</dd></div><div><dt><kbd>F</kbd></dt><dd>Vollbild</dd></div><div><dt><kbd>?</kbd></dt><dd>Diese Liste</dd></div></template>
+<template id="toolKeys"><div><dt><kbd>Leertaste</kbd> <kbd>Enter</kbd></dt><dd>Antwort zeigen</dd></div><div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Richtig für Team 1 bis 9</dd></div><div><dt><kbd>⇧</kbd> + <kbd>1</kbd>–<kbd>9</kbd></dt><dd>Falsch für Team 1 bis 9</dd></div><div><dt><kbd>B</kbd></dt><dd>Buzzer freigeben oder sperren (offenes Feld)</dd></div><div><dt><kbd>T</kbd></dt><dd>Tipp zeigen, danach halbe Punkte (offenes Feld)</dd></div><div><dt><kbd>N</kbd></dt><dd>Namensliste nur für die Spielleitung öffnen (Feld mit Namen zum Abhaken)</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Feld schließen</dd></div><div><dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>100 Punkte mehr oder weniger für das zuletzt gewertete Team</dd></div><div><dt><kbd>F</kbd></dt><dd>Vollbild</dd></div><div><dt><kbd>?</kbd></dt><dd>Diese Liste</dd></div></template>
 <script type="module" src="jeopardy.mjs"></script>
 </body>
 </html>

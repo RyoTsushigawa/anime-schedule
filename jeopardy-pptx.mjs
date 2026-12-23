@@ -422,8 +422,8 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
           continue;
         }
         const clue = await clueFrom(index.get(tile.link.slide), valueOf(tile.text), name),
-          parts = clue.aImg?.parts.length;
-        clues.push({ ...clue, ...(shared && parts > 1 && { parts }) });
+          { names, ...rest } = clue;
+        clues.push({ ...rest, ...(shared && { parts: names.length > 1 ? names : clue.aImg?.parts.length }) });
       }
       categories.push({ name, clues });
     }
@@ -503,6 +503,7 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
         if (fresh || marked || aPic.length) answer = fresh || marked;
       }
     }
+    let last = ai >= 0 ? slides[ai] : null;
     // "Vollständiges Bild – halbe Punkte" is a step in between; the answer is on the slide after it
     let hint = '',
       hPic = null;
@@ -511,6 +512,7 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
         back = linkedFrom(from),
         si = back >= 0 && back !== qi && !targets.has(back) ? back : follows(from + 1),
         a = slides[si];
+      last = a;
       hint = answer;
       hPic = aPic;
       answer = a ? textOf(a.items, isLabel) : '';
@@ -535,7 +537,14 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
       const repeat = answer.match(new RegExp(`^\\s*${words}(?![\\p{L}\\d])[\\s:–—-]*`, 'iu'));
       if (repeat && answer.slice(repeat[0].length).trim()) answer = answer.slice(repeat[0].length).trim();
     }
+    // One text box per name on the answer slide, or an empty line between them
+    const names = (last?.items || [])
+      .filter(it => it.kind === 'text' && it.text && !isLabel(it))
+      .sort((x, y) => (x.box && y.box ? x.box.y - y.box.y || x.box.x - y.box.x : 0))
+      .flatMap(it => it.text.split(/\n{2,}/).map(t => t.replace(/\n/g, ' ').trim()))
+      .filter(Boolean);
     return {
+      names,
       value,
       q: question,
       a: answer,

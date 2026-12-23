@@ -4,7 +4,7 @@
 // game = { id, title, updated, categories: [{ name, clues: [clue] }], final: { category, q, a, qImg, aImg } | null }
 // clue = { value, q, a, qImg, aImg, dd, crop }   (qImg/aImg: data: or AniList URLs or '', dd: Daily Double, crop: 1 to 5 shows
 // only a blurred part of qImg, 5 the hardest)
-// parts (only when set): so many characters to recognise, each worth its share of the points and only once
+// parts (only when set): the names to recognise, each worth its share of the points and only once
 // hint, hintImg (only when set): shown when nobody knows it, everyone may try again, for half the points
 // Every category has the same number of clues (a full board); the editor keeps it that way.
 
@@ -53,7 +53,7 @@ export function normalizeGame(raw) {
         aImg: img(k.aImg),
         dd: !!k.dd,
         ...((k.hint || img(k.hintImg)) && { hint: str(k.hint), hintImg: img(k.hintImg) }),
-        ...(k.parts >= 2 && { parts: Math.min(20, Math.round(k.parts)) || 2 }),
+        ...(partNames(k.parts).length > 1 && { parts: partNames(k.parts) }),
         ...(k.crop && { crop: Math.min(5, Math.max(1, num(k.crop, 1))) })
       };
     })
@@ -192,6 +192,30 @@ export function award(state, key, player, delta, result = Math.sign(delta)) {
   return state;
 }
 
+// A list of names; a bare number (boards from 23.12.2026) becomes that many without a name
+export const partNames = parts =>
+  (Array.isArray(parts)
+    ? parts
+    : Array.from({ length: +parts > 1 ? Math.min(20, +parts) : 0 }, (_, i) => `Charakter ${i + 1}`)
+  )
+    .map(p => String(p ?? '').trim())
+    .filter(Boolean)
+    .slice(0, 20);
+// Ticks a name for somebody, or takes the tick back when it has one: a name never counts twice
+const partAt = (state, key, part) =>
+  state.log.findIndex(e => (e.key === key || e.key === key + 'h') && e.part === part && e.result > 0);
+export const partOwner = (state, key, part) => state.log[partAt(state, key, part)]?.player ?? null;
+export function markPart(state, key, part, player, amount, hinted = false) {
+  const i = partAt(state, key, part);
+  if (i >= 0) {
+    const [e] = state.log.splice(i, 1);
+    if (state.players[e.player]) state.players[e.player].score -= e.delta;
+  } else if (state.players[player]) {
+    award(state, key + (hinted ? 'h' : ''), player, amount, 1);
+    state.log[state.log.length - 1].part = part;
+  }
+  return state;
+}
 // A clue with parts: how many are found so far, by one person or by everyone (before and after the hint)
 export const partsFound = (state, key, player) =>
   state.log.filter(
