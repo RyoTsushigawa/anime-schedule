@@ -16,9 +16,16 @@ const DAY = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', 
 export const planLines = text => showsIn(text).map(s => `${s.time} ${s.name}`);
 const ownPart = text => String(text ?? '').split(new RegExp(`^${DIVIDER}[ \\t]*$`, 'm'))[0];
 
-// The site's texts for the week ({ "YYYY-MM-DD": text }), from the published site (no GitHub request limit)
-export async function loadWeekDays() {
-	const res = await fetchSite('week-post.json', 10000, { cache: 'no-store' });
+const FILE = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/week-post.json?ref=main';
+// The site's texts for the week ({ "YYYY-MM-DD": text }), from the published site (no GitHub request limit). fresh:
+// from GitHub like daily-post.json, since right after a change the published copy is minutes behind it
+export async function loadWeekDays(fresh = false) {
+	const res = fresh
+		? await fetch(FILE, {
+				headers: { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'custom-commands-bot' },
+				signal: AbortSignal.timeout(10000)
+			})
+		: await fetchSite('week-post.json', 10000, { cache: 'no-store' });
 	if (!res.ok) throw Error(`HTTP ${res.status}`);
 	const days = (await res.json())?.days;
 	if (!days || typeof days !== 'object') throw Error('keine Tage');
@@ -90,7 +97,7 @@ export function formatCheck(key, site, results) {
 export async function checkToday({ force = false } = {}) {
 	let days;
 	try {
-		days = await loadWeekDays();
+		days = await loadWeekDays(force);
 	} catch (e) {
 		return { error: `Der Plan der Seite ist gerade nicht lesbar (${e.message}).` };
 	}

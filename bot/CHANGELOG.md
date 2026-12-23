@@ -225,10 +225,15 @@ The name buttons now list every visible column of the current Guckplan (from the
 When the bot can't tell a person from their Discord name, it shows the group's names as buttons ("Wer bist du?" / "Wer ist …?" / "Wessen Schichtplan ist das?"). The name picked there is now remembered for that Discord account (`people-ids.json` next to the bot), so "Heute raus", "Abwesend eintragen", "Als Schichtplan merken" and `/abwesend` without `person` know it from then on. To set or correct it for anyone straight away: right-click the member › **Apps › Name zuordnen** and pick their name (for people with Manage Server). The bot keeps the Discord user ID, so renaming on Discord changes nothing. The IDs stay on the bot's host, not in this (public) repository.
 
 
+## v8.22.2: two more checks on old data
+
+- `/abgleich` and `/settings check` read the site's plan from GitHub like the Daily Post. Right after a change the published copy is still the old one, so they could name a difference that wasn't there.
+- When the site can't be reached while the bot reads the group's names, it asks again after a minute instead of an hour.
+
 ## v8.22.1: /settings check reads today's plan fresh
 
 - `/settings check` could say the status and `/heute` differ from the site while `/abgleich` said all is fine: it compared the plan last read (up to an hour old). It now reads the plan again first, as `/abgleich` does.
-- The site's 09:00 job now always signals the bot after the Daily Post, so the status and `/heute` follow it within seconds. Before, it did so only when the week's texts had changed too; otherwise they showed the weekday command for up to an hour.
+- The site's 09:00 job now always signals the bot after the Daily Post, so the status and `/heute` follow it within seconds. Before, it did so only when the week's texts had changed too; otherwise they showed the weekday command until the 09:10 check.
 
 ## v8.22: /fallakte and /befristet
 

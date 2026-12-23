@@ -571,6 +571,7 @@ async function forceRefreshSchedule(which = 'all') {
         forgetWeek(w);
         stash.drop('week:' + w.getTime());
       }
+      await refreshSiteData();
     }
     return await safeLoad(true);
   } finally {
@@ -1936,6 +1937,7 @@ async function freshen(fetchAgain = false) {
     sheets.clear();
     if (auth && typeof loadMe === 'function') await loadMe().catch(() => {});
   }
+  await refreshSiteData();
   return safeLoad(true);
 }
 document.addEventListener('visibilitychange', () => {
