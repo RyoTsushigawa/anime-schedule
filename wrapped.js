@@ -166,7 +166,7 @@ async function wrappedMedia(tab, records, fresh) {
 }
 // Complete recipes are assigned by profile so shared watch habits don't repeat the same dish.
 function wrappedFoodTaste(person, people, season) {
- // no fish or seafood in either list: MaRyo don't eat it, and the group's dish is for them too
+ // no fish in either list (prawns are fine): MaRyo don't eat it, and the group's dish is for them too
  const recipes=[
   ['Teriyaki-Hähnchen','Sesambrot','gegartes Hähnchen','Karotten und Frühlingszwiebeln','Teriyaki-Sauce'],
   ['Falafel-Tahini','Fladenbrot','Falafel','Gurke und Rotkohl','Zitronen-Tahini'],
@@ -188,7 +188,7 @@ function wrappedFoodTaste(person, people, season) {
   ['Halloumi-Granatapfel','gebratener Halloumi','Blattsalat, Minze und Granatapfelkerne','Joghurt-Dressing'],
   ['Chicken-Caesar','gebratenes Hähnchenfilet','Römersalat und gehobelter Parmesan','Caesar-Dressing ohne Sardellen'],
   ['Schwarze-Bohnen','gekochte schwarze Bohnen','Avocado, Mais und Koriander','Limetten-Salsa'],
-  ['Puten-Mango','gebratene Putenstreifen','Mango, Eisbergsalat und Chili','Sweet-Chili-Sauce'],
+  ['Garnelen-Mango','gebratene Garnelen','Mango, Eisbergsalat und Chili','Sweet-Chili-Sauce'],
   ['Tandoori-Blumenkohl','gerösteter Tandoori-Blumenkohl','Spinat und rote Zwiebeln','Mango-Chutney'],
   ['Crispy-Schnitzel','knuspriges Hähnchenschnitzel','Weißkohl und Frühlingszwiebeln','Tonkatsu-Sauce'],
   ['Hummus-Rote-Bete','gekochte Rote Bete','Feldsalat und Walnüsse','Hummus'],
