@@ -25,7 +25,7 @@ function room() {
       serializeAttachment(v) { who = structuredClone(v); }, deserializeAttachment: () => who, get last() { return this.got.at(-1); } };
     sockets.push(ws);
     ws.say = m => buzzer.webSocketMessage(ws, JSON.stringify(m));
-    await ws.say({ t: 'hello', role, person, headers: { 'X-Person-Pin': pin } });
+    await ws.say(role === 'light' ? { t: 'watch' } : { t: 'hello', role, person, headers: { 'X-Person-Pin': pin } });
     return ws;
   };
   return { buzzer, join };
@@ -79,6 +79,22 @@ test('only members get in; a new host replaces the old one', async () => {
   const broken = await join('player', 'Lea');
   await buzzer.webSocketMessage(broken, 'no json');
   assert.equal(broken.code, 1008);
+});
+
+test('lamps see that someone pressed, never who, and can do nothing', async () => {
+  const { join } = room();
+  const [host, a, light] = [await join('host', 'Ryo'), await join('player', 'Marvin'), await join('light')];
+  assert.deepEqual(light.last, { t: 'state', phase: 'closed', round: 0 });
+  await light.say({ t: 'open' });
+  assert.equal(host.last.phase, 'closed');
+  await host.say({ t: 'open', out: [] });
+  await light.say({ t: 'buzz', round: 1, ms: 1 });
+  await a.say({ t: 'buzz', round: 1, ms: 5 });
+  await later(450);
+  assert.deepEqual(host.last.order.map(o => o.person), ['Marvin']);
+  assert.deepEqual(host.last.people, ['Marvin']);
+  assert.deepEqual(light.last, { t: 'state', phase: 'taken', round: 1 });
+  assert.ok(light.got.every(m => Object.keys(m).join() === 't,phase,round'));
 });
 
 test('the helper takes the buzzer only from the site and as a WebSocket; the page may open it', async () => {

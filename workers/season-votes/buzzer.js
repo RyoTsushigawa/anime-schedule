@@ -1,8 +1,9 @@
 // The buzzer of a Jeopardy evening (jeopardy.html): the host frees it, everyone presses on their own device.
 // One room as its own Durable Object, apart from the ledger. WebSockets with hibernation, so nobody polls and an
 // open page costs nothing while nothing happens.
-// Messages in:  hello {role:'host'|'player',person,headers}, host: open {out:[names]} / close, player: buzz {round,ms}
+// Messages in:  hello {role:'host'|'player',person,headers}, watch, host: open {out:[names]} / close, player: buzz {round,ms}
 // Messages out: state {phase,round,order,out,age,host,people}, denied {error}
+// watch: Home Assistant's lamps, without a sign-in; they only get state {phase,round}, never a name.
 // shortcut: one room for the whole group, the newest host takes over; rooms by code if two games ever run at once.
 const WINDOW_MS=400;   // after the first press: how long slower connections may still hand in an earlier one
 const PING_MAX_MS=1000; // a press may claim at most this much time as its way here and back
@@ -29,7 +30,8 @@ export class BuzzerRoom {
   const all=this.sockets(except),{phase,round,order,out,at}=this.room;
   const text=JSON.stringify({t:'state',phase,round,order:phase==='taken'?order:[],out,age:phase==='open'?Date.now()-at:0,
    host:all.some(s=>s.who.role==='host'),people:[...new Set(all.filter(s=>s.who.role==='player').map(s=>s.who.person))]});
-  for(const {ws} of all)try{ws.send(text);}catch{}
+  const light=JSON.stringify({t:'state',phase,round});
+  for(const {ws,who} of all)try{ws.send(who.role==='light'?light:text);}catch{}
  }
  async set(room){
   this.room=room;
@@ -40,6 +42,7 @@ export class BuzzerRoom {
   let m;try{m=text.length<=6000&&JSON.parse(text);}catch{}
   if(!m||typeof m!=='object')return ws.close(1008,'Ungültige Nachricht');
   if(m.t==='hello')return this.hello(ws,m);
+  if(m.t==='watch'){ws.serializeAttachment({role:'light'});return ws.send(JSON.stringify({t:'state',phase:this.room.phase,round:this.room.round}));}
   const who=ws.deserializeAttachment(),room=this.room;
   if(who?.role==='host'){
    if(m.t==='open')return this.set({phase:'open',round:room.round+1,order:[],out:Array.isArray(m.out)?m.out.filter(n=>typeof n==='string').slice(0,30):[],at:Date.now()});
