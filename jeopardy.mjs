@@ -23,6 +23,7 @@ import {
   secondRound,
   startSecond,
   resultFor,
+  partsFound,
   maxWager,
   clampWager,
   remaining,
@@ -877,6 +878,7 @@ function openClueEditor(c, r) {
   $('dlgQ').value = k.q;
   $('dlgA').value = k.a;
   $('dlgValue').value = k.value;
+  $('dlgParts').value = k.parts || '';
   $('dlgDD').checked = k.dd;
   dlgImages.qImg.draw();
   dlgImages.aImg.draw();
@@ -924,6 +926,13 @@ $('dlgHint').oninput = () => {
 };
 $('dlgValue').onchange = () => {
   current().value = Math.max(0, Math.round(+$('dlgValue').value || 0));
+  changed(true);
+};
+$('dlgParts').onchange = () => {
+  const n = Math.min(20, Math.round(+$('dlgParts').value || 0));
+  if (n >= 2) current().parts = n;
+  else delete current().parts;
+  $('dlgParts').value = current().parts || '';
   changed(true);
 };
 $('dlgDD').onchange = () => {
@@ -1774,6 +1783,7 @@ $('clueReveal').onclick = () => {
 
 // what the open clue is worth now, and where its points are noted: after the hint everyone gets a second try
 const worth = () => Math.round((open.dd ? open.wager : open.value) / (open.hinted ? 2 : 1));
+const share = () => Math.round(worth() / open.clue.parts);
 const pointsKey = () => open.key + (open.hinted ? 'h' : '');
 const hintLeft = () => open?.phase === 'q' && !open.hinted && !!(open.clue.hint || open.clue.hintImg);
 $('clueHintShow').onclick = () => {
@@ -1795,6 +1805,7 @@ function drawClue() {
       o.category && (o.kind === 'final' ? ` · ${o.category}` : o.category),
       o.kind === 'clue' && h('b', {}, ` · ${o.dd ? `Daily Double${o.wager ? ` (${o.wager})` : ''}` : worth()}`),
       o.hinted && ' · halbe Punkte',
+      k.parts && o.phase !== 'wager' && ` · ${partsFound(play, o.key)} von ${k.parts} erkannt, je ${share()}`,
       k.guess && ' · Schätzfrage',
       k.by && authorShown() && ` · Frage von ${k.by}`
     ].filter(Boolean)
@@ -1959,11 +1970,15 @@ function drawAward() {
     return;
   }
   const who = o.kind === 'clue' && o.dd && o.player != null ? [o.player] : play.players.map((_, i) => i);
+  const parts = o.clue.parts,
+    allFound = !!parts && partsFound(play, o.key) >= parts;
+  const last = parts && play.log.findLast(e => !e.bonus);
   box.replaceChildren(
     ...who.map(i => {
       const p = play.players[i],
-        state = resultFor(play, pointsKey(), i);
-      const amount = o.kind === 'final' ? play.final.wagers[i] || 0 : worth();
+        state = parts ? 0 : resultFor(play, pointsKey(), i),
+        found = parts ? partsFound(play, o.key, i) : 0;
+      const amount = o.kind === 'final' ? play.final.wagers[i] || 0 : parts ? share() : worth();
       const negative = o.clue.guess ? false : play.negative || o.dd || o.kind === 'final';
       const own = !!o.clue.by && sameName(p.name, o.clue.by);
       // a stake from someone's own device is told once their answer is judged
@@ -1974,7 +1989,11 @@ function drawAward() {
           $('clueOwn').textContent = `Das ist ${p.name}s eigene Frage, sie zählt für ${p.name} nicht.`;
           return;
         }
-        mark(play, pointsKey(), i, sign, amount, negative);
+        if (parts) {
+          award(play, pointsKey(), i, sign > 0 ? amount : negative ? -amount : 0, sign);
+          tried = []; // the next character is open to everyone again, only a wrong name sits out one try
+          if (room?.phase === 'open' && partsFound(play, o.key) >= parts) lockBuzzer();
+        } else mark(play, pointsKey(), i, sign, amount, negative);
         if (o.clue.by && !o.clue.guess)
           authorBonus(
             play,
@@ -1991,7 +2010,7 @@ function drawAward() {
           if (room.people.some(n => !tried.includes(n))) freeBuzzer();
           else lockBuzzer();
         }
-        if (o.clue.by) drawClue();
+        if (o.clue.by || parts) drawClue();
         else drawAward();
         drawScores();
       };
@@ -2004,14 +2023,14 @@ function drawAward() {
           {},
           own && authorShown()
             ? ` ${p.score} · eigene Frage`
-            : ` ${p.score}${o.kind === 'final' && state && entryOf(p) ? ` · ${amount} gesetzt` : ''}`
+            : ` ${p.score}${found ? ` · ${found} erkannt` : ''}${o.kind === 'final' && state && entryOf(p) ? ` · ${amount} gesetzt` : ''}`
         ),
         h(
           'button',
           {
             type: 'button',
             class: `ok${state > 0 ? ' on' : ''}`,
-            disabled: own && authorShown(),
+            disabled: (own && authorShown()) || allFound,
             'aria-label': `${p.name} richtig${secret ? '' : ` (+${amount})`}`,
             title: secret ? 'Richtig' : `Richtig: +${amount}`,
             onclick: () => set(1)
@@ -2031,7 +2050,24 @@ function drawAward() {
           '✗'
         )
       );
-    })
+    }),
+    // several marks on one clue: the last one can be taken back here
+    last?.key === pointsKey()
+      ? h(
+          'button',
+          {
+            type: 'button',
+            class: 'pill',
+            onclick: () => {
+              undo(play);
+              savePlay();
+              drawClue();
+              drawScores();
+            }
+          },
+          'Letzte Wertung zurück'
+        )
+      : ''
   );
 }
 
@@ -2078,7 +2114,7 @@ addEventListener('keydown', e => {
       const target = open.kind === 'clue' && open.dd ? btns[0] : btns[i];
       if (target && (!(open.kind === 'clue' && open.dd) || i === open.player)) {
         e.preventDefault();
-        target.querySelector(e.shiftKey ? '.no' : '.ok').click();
+        target.querySelector(e.shiftKey ? '.no' : '.ok')?.click();
       }
     }
     return;

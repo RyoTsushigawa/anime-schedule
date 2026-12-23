@@ -410,13 +410,20 @@ export async function parsePptx(bytes, { DOMParser: DP = globalThis.DOMParser } 
     for (const [ci, col] of cols.entries()) {
       const name = headers[ci]?.text.replace(/\n+/g, ' ') || `Kategorie ${ci + 1}`,
         clues = [];
+      // A slide with the category's rules: "Punkte sind anteilig pro Charakter", one picture each on the answer slide
+      const shared = slides.some((s, i) => {
+        const text = norm(textOf(s.items, () => false));
+        return !boardIdx.has(i) && !targets.has(i) && /\banteilig/.test(text) && text.includes(norm(name));
+      });
       for (let r = 0; r < rows; r++) {
         const tile = col[r];
         if (!tile) {
           clues.push({ value: (r + 1) * 100, q: '', a: '', dd: false });
           continue;
         }
-        clues.push(await clueFrom(index.get(tile.link.slide), valueOf(tile.text), name));
+        const clue = await clueFrom(index.get(tile.link.slide), valueOf(tile.text), name),
+          parts = clue.aImg?.parts.length;
+        clues.push({ ...clue, ...(shared && parts > 1 && { parts }) });
       }
       categories.push({ name, clues });
     }

@@ -4,6 +4,7 @@
 // game = { id, title, updated, categories: [{ name, clues: [clue] }], final: { category, q, a, qImg, aImg } | null }
 // clue = { value, q, a, qImg, aImg, dd, crop }   (qImg/aImg: data: or AniList URLs or '', dd: Daily Double, crop: 1 to 5 shows
 // only a blurred part of qImg, 5 the hardest)
+// parts (only when set): so many characters to recognise, each worth its share of the points and only once
 // hint, hintImg (only when set): shown when nobody knows it, everyone may try again, for half the points
 // Every category has the same number of clues (a full board); the editor keeps it that way.
 
@@ -52,6 +53,7 @@ export function normalizeGame(raw) {
         aImg: img(k.aImg),
         dd: !!k.dd,
         ...((k.hint || img(k.hintImg)) && { hint: str(k.hint), hintImg: img(k.hintImg) }),
+        ...(k.parts >= 2 && { parts: Math.min(20, Math.round(k.parts)) || 2 }),
         ...(k.crop && { crop: Math.min(5, Math.max(1, num(k.crop, 1))) })
       };
     })
@@ -189,6 +191,12 @@ export function award(state, key, player, delta, result = Math.sign(delta)) {
   state.log.push({ key, player, delta, result });
   return state;
 }
+
+// A clue with parts: how many are found so far, by one person or by everyone (before and after the hint)
+export const partsFound = (state, key, player) =>
+  state.log.filter(
+    e => (e.key === key || e.key === key + 'h') && e.result > 0 && !e.bonus && (player == null || e.player === player)
+  ).length;
 
 // Right / wrong for one person on one clue, as a toggle: the same again takes it back, the other one switches.
 export function mark(state, key, player, sign, amount, negative = true) {
