@@ -70,3 +70,14 @@ test('a finale is marked on its row, also under Allein, and not listed again in 
   assert.doesNotMatch(p.$('airingWarnings')?.textContent||'',/Finale/);
  }finally{p.close();}
 });
+test('rows the planner leaves visible: Solo and Special stay off the plan, a parallel show counts once',async()=>{
+ const p=await open();try{
+  const out=JSON.parse(p.run(`(()=>{const sheet=sheetFromRows([['Slot','Anime Titel','Eng Anime Titel','Tag','Uhrzeit','MaRyo','Belly'],
+   ['1','Main','Main','Mi.','20:00','Ja','Second'],['1','Second','Second','Mi.','20:00','Nein','Ja'],
+   ['Solo','Alone','Alone','','','Ja','Nein'],['Special','Once','Once','','','Ja','Ja']],{rows:new Set([3]),cols:new Set()});
+   return JSON.stringify({picks:sheet.people.map(n=>[...picks(sheet,n)].map(([s,x])=>s.romaji+' '+x.time)),inSheet:sheet.shows.map(s=>s.hiddenInSheet)});})()`));
+  assert.deepEqual(out,{picks:[['Main 20:00'],['Second 20:00']],inSheet:[false,true,false,false]});
+  const visible=JSON.parse(p.run(`JSON.stringify([...picks(sheetFromRows([['Slot','Anime Titel','Eng Anime Titel','Tag','Uhrzeit','Belly'],['1','Main','Main','Mi.','20:00','Second'],['1','Second','Second','Mi.','20:00','Ja']]),'Belly')].map(([s,x])=>s.romaji+' '+x.time))`));
+  assert.deepEqual(visible,['Second 20:00']);
+ }finally{p.close();}
+});
