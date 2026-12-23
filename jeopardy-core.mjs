@@ -170,3 +170,16 @@ export const remaining = (game, state) =>
 export function standings(state) {
   return state.players.map((p, i) => ({ ...p, index: i })).sort((a, b) => b.score - a.score);
 }
+// what the winner's certificate says (certificate.mjs); null while nobody has points
+export function victory(game, state) {
+  const list = standings(state),
+    best = list[0]?.score;
+  if (!(best > 0)) return null;
+  const first = list.filter(p => p.score === best).map(p => p.name);
+  return {
+    season: `Jeopardy: ${game.title}`,
+    title: first.length > 1 ? 'Geteilter Jeopardy-Sieg' : 'Jeopardy-Champion',
+    person: first.join(' und '),
+    reason: `Mit ${best.toLocaleString('de-DE')} Punkten auf Platz 1${list.length > 1 ? ` von ${list.length}` : ''}`
+  };
+}

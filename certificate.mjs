@@ -1,5 +1,5 @@
 // @ts-check
-// The Urkunde for a title from Wrapped's Verleihung: drawn in this browser as a PNG, nothing is sent anywhere.
+// The Urkunde for a title from Wrapped's Verleihung or a won Jeopardy: drawn in this browser, nothing is sent anywhere.
 const W = 1600,
   H = 1130,
   INK = '#2b2440',
@@ -7,7 +7,7 @@ const W = 1600,
   SERIF = 'Georgia, "Times New Roman", serif';
 
 /** @param {{ title: string, person: string, reason: string, season: string }} award */
-export async function certificate({ title, person, reason, season }) {
+async function certificate({ title, person, reason, season }) {
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -67,4 +67,12 @@ export async function certificate({ title, person, reason, season }) {
     line(below, 1012, 26, INK, '', x, 380);
   }
   return new Promise(done => canvas.toBlob(done, 'image/png'));
+}
+
+// downloads it as a PNG; throws when it can't be drawn
+export async function saveCertificate(award) {
+  const url = URL.createObjectURL(/** @type {Blob} */ (await certificate(award)));
+  const name = award.person.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-');
+  Object.assign(document.createElement('a'), { href: url, download: `urkunde-${name}.png` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

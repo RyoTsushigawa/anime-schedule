@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { yearBoard, boardChoices, boardYear, showsOf } from '../jeopardy-year.mjs';
-import { normalizeGame, fillState } from '../jeopardy-core.mjs';
+import { normalizeGame, fillState, newPlay, victory } from '../jeopardy-core.mjs';
 import { QUIZ_FAKES, BOARD_FAKES } from '../fake-titles.mjs';
 import { questionsFor, norm } from '../trivia-core.mjs';
+import { samples } from '../game-sounds.mjs';
 import { verdict } from '../result-verdicts.mjs';
 import { scoreAnswers } from '../cover-core.mjs';
 import { remark } from '../score-duel-core.mjs';
@@ -176,4 +177,25 @@ test('remarks and verdicts fit the result', () => {
   assert.equal(verdict(0.6, 'x'), verdict(0.6, 'x'));
   const tiers = [0, 0.2, 0.6, 0.8, 1].map(s => verdict(s, 'x'));
   assert.equal(new Set(tiers).size, 5);
+});
+
+test('the winner on the Jeopardy certificate', () => {
+  const game = { title: 'Euer 2026', categories: [] },
+    play = newPlay(game, ['Rei', 'Belly', 'Terra']);
+  assert.equal(victory(game, play), null);
+  play.players[1].score = 1800;
+  play.players[0].score = 400;
+  const won = victory(game, play);
+  assert.equal(won.person, 'Belly');
+  assert.equal(won.reason, 'Mit 1.800 Punkten auf Platz 1 von 3');
+  play.players[0].score = 1800;
+  assert.equal(victory(game, play).person, 'Rei und Belly');
+});
+test('sounds: audible, never clipped, no click at the end', () => {
+  for (const name of ['buzz', 'roll', 'hit', 'applause']) {
+    const s = samples(name, 8000),
+      peak = Math.max(...s.map(Math.abs));
+    assert.ok(peak > 0.2 && peak <= 1, `${name} ${peak}`);
+    assert.ok(Math.abs(s.at(-1)) < 0.05, name);
+  }
 });
