@@ -1,5 +1,5 @@
 // Anime-Börse: one closing price per show and day, for every season whose trading is open
-// (boerse-prices.json). Shows from the Guckplan (the Sheet backup in backup/sheet/, hidden rows left out);
+// (boerse-prices.json). Shows from the Guckplan (the Sheet backup in backup/sheet/, up to Herbst 2026 without hidden rows);
 // AniList's community score, members and trending; the group's own ratings and drops from every AniList
 // account in wrapped-profiles.json. The close is set after the market closes (midnight German time); a run earlier
 // in the day only fills in yesterday if the evening run was missed, so prices never change during trading
@@ -9,7 +9,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseCsv } from './sheet-backup.mjs';
-import { PRICE, tradingWindow, earlyFreezeDay, berlinDay, prevDay, nextDay, groupScore, fairValue, closeParts, halted, dividendRate, isSunday } from '../boerse-core.mjs';
+import { PRICE, tradingWindow, tradesHidden, earlyFreezeDay, berlinDay, prevDay, nextDay, groupScore, fairValue, closeParts, halted, dividendRate, isSunday } from '../boerse-core.mjs';
 
 const root = new URL('../', import.meta.url);
 const path = file => fileURLToPath(new URL(file, root));
@@ -42,6 +42,8 @@ export async function anilist(query, variables) {
   }
   throw new Error('AniList: zu viele Anfragen');
 }
+// AniList returns at most 50 entries a page: ask for longer lists in several calls
+export const inFifties = list => Array.from({ length: Math.ceil(list.length / 50) }, (_, i) => list.slice(i * 50, i * 50 + 50));
 async function anilistIds(shows) {
   const ids = new Map();
   const streams = JSON.parse(await readFile(path('streams-de.json'), 'utf8'));
@@ -54,8 +56,8 @@ async function anilistIds(shows) {
     const mal = new Map();
     for (const list of Object.values(catalog.seasons || {})) for (const s of list || []) if (s.mal) for (const t of [s.romaji, s.english]) if (t) mal.set(norm(t), Number(s.mal));
     const wanted = new Map(missing.map(s => [mal.get(norm(s.romaji)) || mal.get(norm(s.english)), s.title]).filter(([m]) => m));
-    if (wanted.size) {
-      const data = await anilist('query ($mal: [Int]) { Page(perPage: 50) { media(idMal_in: $mal, type: ANIME) { id idMal } } }', { mal: [...wanted.keys()] });
+    for (const mal of inFifties([...wanted.keys()])) {
+      const data = await anilist('query ($mal: [Int]) { Page(perPage: 50) { media(idMal_in: $mal, type: ANIME) { id idMal } } }', { mal });
       for (const m of data.Page.media) ids.set(wanted.get(m.idMal), m.id);
     }
   }
@@ -178,16 +180,16 @@ async function main() {
   const watched = {};
   for (const tab of tabs) {
     const closed = file.seasons[tab.season]?.days?.includes(today);
-    const shows = seasonShows(await readFile(path('backup/sheet/' + tab.file), 'utf8'), tab.hiddenRows);
+    const shows = seasonShows(await readFile(path('backup/sheet/' + tab.file), 'utf8'), tradesHidden(tab.season) ? [] : tab.hiddenRows);
     const ids = await anilistIds(shows);
     const byId = new Map([...ids].map(([t, id]) => [id, t]));
     const media = new Map(), ratings = new Map();
-    if (byId.size) {
-      const data = await anilist('query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id averageScore popularity trending } } }', { ids: [...byId.keys()] });
+    for (const some of inFifties([...byId.keys()])) {
+      const data = await anilist('query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id averageScore popularity trending } } }', { ids: some });
       for (const m of data.Page.media) media.set(byId.get(m.id), m);
       for (const user of accounts) {
         try {
-          const d = await anilist('query ($user: String, $ids: [Int]) { Page(perPage: 50) { mediaList(userName: $user, mediaId_in: $ids, type: ANIME) { mediaId status progress score(format: POINT_100) media { episodes } } } }', { user, ids: [...byId.keys()] });
+          const d = await anilist('query ($user: String, $ids: [Int]) { Page(perPage: 50) { mediaList(userName: $user, mediaId_in: $ids, type: ANIME) { mediaId status progress score(format: POINT_100) media { episodes } } } }', { user, ids: some });
           for (const e of d.Page.mediaList) { const t = byId.get(e.mediaId); ratings.set(t, [...(ratings.get(t) || []), { user, status: e.status, progress: e.progress, score: e.score, episodes: e.media?.episodes }]); }
         } catch (e) { console.log(`${user}: ${e.message}`); }
       }

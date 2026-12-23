@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CASH, marketOpen, tradingWindow, dropValue, fairValue, nextClose, closeParts, noise, halted, trade, settle, accountValue, ranking, demandEffect, betsLockedSum, betWindow, earlyFreezeDay, betLegOdds, betComboOdds, evaluateBetLeg } from '../boerse-core.mjs';
-import { seasonShows, updateSeason, closingDay } from '../tools/boerse-prices.mjs';
+import { CASH, marketOpen, tradingWindow, tradesHidden, dropValue, fairValue, nextClose, closeParts, noise, halted, trade, settle, accountValue, ranking, demandEffect, betsLockedSum, betWindow, earlyFreezeDay, betLegOdds, betComboOdds, evaluateBetLeg } from '../boerse-core.mjs';
+import { seasonShows, updateSeason, closingDay, inFifties } from '../tools/boerse-prices.mjs';
 // Anime-Börse: the daily market (prices from AniList and the group), trading rules like Wall Street
 
 test('trading runs from 14 days before the season starts until a week after the next season starts', () => {
@@ -12,6 +12,12 @@ test('trading runs from 14 days before the season starts until a week after the 
   assert.equal(tradingWindow('Winter 2027', at('2027-04-08T12:00:00Z')).open, false);
   assert.equal(tradingWindow('Herbst 2026', at('2026-11-13T12:00:00Z')).open, true);
   assert.equal(tradingWindow('Guckplan Herbst 2026'), null);
+});
+
+test('hidden Guckplan rows are traded from Winter 2027 on; AniList is asked for 50 shows at a time', () => {
+  assert.deepEqual(['Herbst 2026', 'Winter 2027', 'Frühling 2027', 'Unsinn'].map(tradesHidden), [false, true, true, false]);
+  assert.deepEqual(inFifties(Array.from({ length: 63 }, (_, i) => i)).map(l => l.length), [50, 13]);
+  assert.deepEqual(inFifties([]), []);
 });
 
 test('drops cost value, the earlier the more; never more than the given score', () => {
