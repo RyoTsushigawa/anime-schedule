@@ -1,7 +1,7 @@
 // Jeopardy page: the library of boards (IndexedDB, this browser), the editor and the host's game screen.
 // Built for a game night in Discord: the host shares this tab, reads the clue, reveals the answer and
 // gives points. No board is sent anywhere (it travels as an exported .json file); only the buzzer uses the helper.
-import { boardChoices, boardYear, yearBoard } from './jeopardy-year.mjs';
+import { boardChoices, boardYear, coverCategory, yearBoard } from './jeopardy-year.mjs';
 import {
   newGame,
   normalizeGame,
@@ -27,8 +27,11 @@ import {
   victory,
   emptyClue,
   groupCategories,
-  authorBonus
+  authorBonus,
+  numberOf,
+  judgeGuesses
 } from './jeopardy-core.mjs';
+import { hashSeed } from './cover-core.mjs';
 import { saveCertificate } from './certificate.mjs';
 import { playSound, soundButton } from './game-sounds.mjs';
 import { connectBuzzer, startBuzzer, stopBuzzer } from './jeopardy-buzzer.mjs';
@@ -380,8 +383,26 @@ $('libYear').onclick = async () => {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const board = yearBoard(await res.json(), boardYear(), newId(), $('libYearOf').value);
     if (!board) throw new Error('Dafür stehen noch zu wenige Serien im Guckplan.');
+    libMessage('Die Cover werden geladen …');
+    const loads = src =>
+      Object.assign(new Image(), { src })
+        .decode()
+        .then(
+          () => true,
+          () => false
+        );
+    const covers = await coverCategory(board.covers, (q, v) => anilist(q, v, undefined, { retries: 1 }), loads).catch(
+      () => null
+    );
+    if (covers) board.categories.push(covers);
     const game = normalizeGame(board);
     await putGame(game);
+    if (!covers) {
+      await openLibrary();
+      return libMessage(
+        `„${game.title}“ steht in der Liste, aber ohne Cover: AniList antwortet gerade nicht. Spiel es so, oder bau es später nochmal.`
+      );
+    }
     libMessage('');
     go('play', game.id);
   } catch (err) {
@@ -791,6 +812,7 @@ const dlgImages = {
     () => at && edit.categories[at[0]].clues[at[1]].qImg,
     v => {
       edit.categories[at[0]].clues[at[1]].qImg = v;
+      delete edit.categories[at[0]].clues[at[1]].crop; // one's own picture is shown whole
       changed(true);
     }
   ),
@@ -1079,7 +1101,7 @@ let host = null, // the connection while the buzzer is on
 const seen = new Set(); // joined names already put into the setup once
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const winner = () => (room?.phase === 'taken' && room.order[0]?.person) || '';
-const usesBuzzer = () => host && open?.kind === 'clue' && !open.dd && open.phase !== 'wager';
+const usesBuzzer = () => host && open?.kind === 'clue' && !open.dd && !open.clue.guess && open.phase !== 'wager';
 function dropHost() {
   host?.close();
   host = room = null;
@@ -1098,6 +1120,7 @@ function hostBuzzer(on) {
         // after a reload or a lost line no clue is open here: a round left open would run on
         if (first && !open && room.phase !== 'closed') lockBuzzer();
         drawBuzz();
+        if (open && secretRound()) heardFinal();
       },
       lost(why) {
         room = null;
@@ -1135,7 +1158,6 @@ function drawBuzz() {
     }
   if (!play || $('playStage').hidden) return;
   $('playBuzz').hidden = !host;
-  const listed = n => play.players.some(p => sameName(p.name, n));
   // someone came late; not offered when nobody matches, because then the rows are teams
   const late = people.some(listed) && play.players.length < 12 ? people.filter(n => !listed(n)) : [];
   $('playBuzz').replaceChildren(
@@ -1345,20 +1367,226 @@ function openClue(c, r) {
   lockBuzzer();
   $('clue').hidden = false;
   drawClue();
+  if (k.guess) tellFinal();
   drawPlayBoard();
 }
 function openFinal() {
   if (!game.final) return;
+  $('playFinal').blur(); // the space bar belongs to the final now
   play.final ||= { wagers: {}, done: false };
+  play.final.key ||= newId();
   open = {
     kind: 'final',
     key: 'final',
     clue: game.final,
     category: game.final.category,
-    phase: play.final.done ? 'a' : 'wager'
+    // with stakes from the phones there is no way back: they have seen the question
+    phase: play.final.done ? 'a' : play.final.asked && host ? 'q' : 'wager'
   };
   $('clue').hidden = false;
   drawClue();
+  tellFinal();
+}
+// With the buzzer on, everyone enters stake and answer on their own device. The helper keeps them until the final is
+// closed: this screen is shared, so it only learns who is ready. An estimation question works the same, without a stake.
+const secretRound = () =>
+  open.kind === 'final'
+    ? play.final
+    : open.clue.guess && ((play.guesses ||= {})[open.key] ||= { key: newId(), typed: {} });
+const finalStep = () =>
+  open.phase === 'wager' ? 'wager' : open.phase === 'q' && !secretRound().closed ? 'answer' : 'done';
+const tellFinal = () =>
+  host?.send({
+    t: 'final',
+    key: secretRound().key,
+    step: finalStep(),
+    guess: !!open.clue.guess,
+    category: open.category.slice(0, 200),
+    q: open.phase === 'wager' ? '' : open.clue.q.slice(0, 1000),
+    players: play.players.map(p =>
+      open.clue.guess
+        ? { name: p.name, max: 0, own: sameName(p.name, open.clue.by) }
+        : { name: p.name, max: maxWager(p.score, game, true) }
+    )
+  });
+const onPhone = field => (room?.phase === 'final' && room.final?.[field]) || [];
+const listed = name => play.players.some(p => sameName(p.name, name));
+const joined = () => (host && room?.people.filter(listed)) || [];
+function heardFinal() {
+  const f = secretRound();
+  // reloaded, or the line was down: the helper hears again where this game is
+  if (room.phase !== 'final' || room.final.key !== f.key || room.final.step !== finalStep()) return tellFinal();
+  if (room.final.entries && !f.entries) {
+    f.entries = room.final.entries;
+    if (open.clue.guess) return judgeGuess(true);
+    play.players.forEach((p, i) => {
+      const bet = entryOf(p)?.wager;
+      if (bet != null && !resultFor(play, 'final', i))
+        play.final.wagers[i] = clampWager(bet, maxWager(p.score, game, true));
+    });
+    savePlay();
+  }
+  if (open.phase === 'wager') open.drawRows?.();
+  else drawSaid();
+}
+const entryIn = (f, p) => Object.entries(f?.entries || {}).find(([name]) => sameName(name, p.name))?.[1];
+const entryOf = p => entryIn(play.final, p);
+// everyone's estimate, from their own device or typed in here; the author's own never counts
+const guesses = () => {
+  const f = secretRound();
+  return play.players
+    .map((p, i) => ({ i, text: entryIn(f, p)?.answer || f.typed[i] || '' }))
+    .filter(g => !sameName(play.players[g.i].name, open.clue.by));
+};
+// whoever is closest gets the points; again only when estimates came in late, so corrections by hand stay
+function judgeGuess(again = false) {
+  const f = secretRound(),
+    { winners } = judgeGuesses(open.clue.a, guesses());
+  open.phase = 'a';
+  if (!f.judged || again)
+    play.players.forEach((_, i) => {
+      const has = resultFor(play, open.key, i),
+        gets = winners.includes(i) ? 1 : 0;
+      if (has !== gets) mark(play, open.key, i, has || 1, open.value, false);
+    });
+  f.judged = true;
+  savePlay();
+  drawClue();
+  drawScores();
+}
+// the half points for whoever sent it: the host decides, the rule only suggests
+function decideGuess(yes) {
+  secretRound().decided = yes;
+  authorBonus(
+    play,
+    open.key,
+    play.players.findIndex(p => sameName(p.name, open.clue.by)),
+    Math.round(open.value / 2),
+    yes
+  );
+  savePlay();
+  drawClue();
+  drawScores();
+}
+function drawGuess() {
+  const box = $('clueGuess'),
+    f = secretRound(),
+    k = open.clue;
+  box.hidden = !k.guess || (open.phase === 'q' && f.closed);
+  if (box.hidden) return;
+  if (open.phase === 'a') {
+    const { list, year, close } = judgeGuesses(k.a, guesses()),
+      chosen = f.decided ?? close,
+      right = numberOf(k.a);
+    $('clueSaid').hidden = false;
+    $('clueSaid').replaceChildren(
+      ...list.map(g =>
+        h(
+          'div',
+          {},
+          h('small', {}, `${play.players[g.i].name}: `),
+          h('b', {}, g.text),
+          h('small', {}, ` · ${offText(g.off, right, year)}`)
+        )
+      )
+    );
+    const pick = (yes, text) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: `pill${chosen === yes ? ' primary' : ''}`,
+          'aria-pressed': f.decided === yes,
+          onclick: () => decideGuess(yes)
+        },
+        text
+      );
+    box.replaceChildren(
+      h('span', {}, 'Halbe Punkte für die Person, die gefragt hat?'),
+      pick(true, `Ja, +${Math.round(open.value / 2)}`),
+      pick(false, 'Nein'),
+      h(
+        'small',
+        {},
+        f.decided == null
+          ? `Vorschlag: ${close ? 'ja' : 'nein'} (Leertaste). Danach steht da, von wem die Frage war.`
+          : ''
+      )
+    );
+    return;
+  }
+  // built once per question: someone else handing in must not empty what the host is typing
+  if (box.dataset.key !== f.key || !box.querySelector('input')) {
+    box.dataset.key = f.key;
+    box.replaceChildren(
+      ...play.players.map((p, i) => {
+        const input = h('input', { inputmode: 'decimal', maxlength: 20, 'aria-label': `Schätzung von ${p.name}` });
+        input.value = f.typed[i] || '';
+        input.oninput = () => {
+          f.typed[i] = input.value.trim();
+          savePlay();
+          drawGuess();
+        };
+        return h('label', {}, h('b', {}, p.name), input, h('small', {}));
+      })
+    );
+  }
+  const ready = onPhone('answered'),
+    here = joined(),
+    has = (names, p) => names.some(n => sameName(n, p.name));
+  const waiting = play.players.some(p => !sameName(p.name, k.by) && has(here, p) && !has(ready, p));
+  play.players.forEach((p, i) => {
+    const [input, state] = box.children[i].querySelectorAll('input, small');
+    // whoever sent it can't hand in; shown as last, so the screen doesn't tell who it is
+    const done = has(ready, p) || (sameName(p.name, k.by) && has(here, p) && !waiting);
+    input.hidden = done;
+    state.textContent = done
+      ? 'abgegeben'
+      : f.typed[i] && numberOf(f.typed[i]) == null
+        ? 'nur eine Zahl'
+        : has(here, p)
+          ? 'schätzt noch'
+          : '';
+  });
+}
+const offText = (off, right, year) =>
+  !off
+    ? 'genau richtig'
+    : year
+      ? `${off} ${off === 1 ? 'Jahr' : 'Jahre'} daneben`
+      : right
+        ? `${((off / Math.abs(right)) * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 })} % daneben`
+        : 'daneben';
+// the one with the fewest points first, like on TV
+const toReveal = () =>
+  play.players
+    .map((p, i) => ({ p, i }))
+    .filter(({ p, i }) => entryOf(p) && !play.final.shown?.includes(i))
+    .sort((a, b) => a.p.score - b.p.score)[0];
+function drawSaid() {
+  const box = $('clueSaid'),
+    f = open.kind === 'final' && open.phase !== 'wager' && play.final;
+  box.hidden = !f;
+  $('clueReveal').textContent = open.clue.guess ? 'Auflösen (Leertaste)' : 'Antwort zeigen (Leertaste)';
+  drawGuess();
+  if (!f) return;
+  const next = toReveal();
+  if (f.entries && next) $('clueReveal').textContent = `Antwort von ${next.p.name} aufdecken (Leertaste)`;
+  else if (f.entries) $('clueReveal').textContent = 'Lösung zeigen (Leertaste)';
+  else if (!f.closed && joined().length) $('clueReveal').textContent = 'Abgabe beenden (Leertaste)';
+  const there = onPhone('answered').filter(listed),
+    missing = joined().filter(n => !there.includes(n));
+  box.replaceChildren(
+    ...(f.entries
+      ? (f.shown || []).map(i => {
+          const p = play.players[i];
+          return h('div', {}, h('small', {}, `${p.name}: `), h('b', {}, entryOf(p).answer || 'keine Antwort'));
+        })
+      : [
+          there.length && h('small', {}, `Abgegeben: ${there.join(', ')}`),
+          missing.length && h('small', {}, `Schreibt noch: ${missing.join(', ')}`)
+        ].filter(Boolean))
+  );
 }
 function closeClue(silent) {
   if ($('clue').hidden) return;
@@ -1373,8 +1601,31 @@ function closeClue(silent) {
 }
 $('clueClose').onclick = () => closeClue();
 $('clueReveal').onclick = () => {
+  if (open?.phase === 'q' && open.clue.guess) {
+    const f = secretRound(),
+      again = f.closed;
+    f.closed = true;
+    savePlay();
+    tellFinal();
+    drawGuess();
+    // with a line the estimates come back in a moment (heardFinal)
+    if (!room || f.entries || (again && f.judged)) judgeGuess();
+    return;
+  }
   if (open?.phase === 'q') {
+    const next = open.kind === 'final' && toReveal();
+    if (open.kind === 'final' && play.final.closed && !play.final.entries && room) return; // on their way here
+    if (next || (open.kind === 'final' && !play.final.closed && joined().length)) {
+      if (next) (play.final.shown ||= []).push(next.i);
+      else {
+        play.final.closed = true;
+        tellFinal();
+      }
+      savePlay();
+      return drawSaid();
+    }
     open.phase = 'a';
+    if (open.kind === 'final') tellFinal();
     if (room?.phase === 'open') lockBuzzer();
     drawClue();
   }
@@ -1388,6 +1639,7 @@ function drawClue() {
       o.kind === 'final' ? 'Final Jeopardy' : '',
       o.category && (o.kind === 'final' ? ` · ${o.category}` : o.category),
       o.kind === 'clue' && h('b', {}, ` · ${o.dd ? `Daily Double${o.wager ? ` (${o.wager})` : ''}` : o.value}`),
+      k.guess && ' · Schätzfrage',
       k.by && authorShown() && ` · Frage von ${k.by}`
     ].filter(Boolean)
   );
@@ -1397,10 +1649,12 @@ function drawClue() {
   $('clueReveal').hidden = o.phase !== 'q';
   $('clueOwn').textContent = '';
   drawBuzz();
+  drawSaid();
   if (wager) return drawWager();
   $('clueQ').textContent = k.q;
   $('clueQ').classList.toggle('long', k.q.length > 160);
   setImg($('clueQImg'), k.qImg);
+  cropClue(k);
   $('clueAWrap').hidden = o.phase !== 'a';
   $('clueA').textContent = k.a;
   $('clueA').classList.toggle('long', k.a.length > 160);
@@ -1412,6 +1666,19 @@ const setImg = (img, src) => {
   if (src) img.src = src;
   else img.removeAttribute('src');
 };
+// a part of a cover: the more it is worth, the smaller and more blurred; always the same part of the same picture
+function cropClue({ qImg, crop }) {
+  $('clueQPic').classList.toggle('jeo-crop', !!crop);
+  const at = hashSeed(qImg || ''),
+    x = 30 + (at % 40),
+    y = 25 + ((at >> 8) % 35);
+  Object.assign($('clueQImg').style, {
+    objectPosition: crop ? `50% ${y}%` : '',
+    transformOrigin: crop ? `${x}% 50%` : '',
+    transform: crop ? `scale(${1.2 + crop * 0.3})` : '',
+    filter: crop ? `blur(${3 + crop * 0.4}px)` : ''
+  });
+}
 
 function drawWager() {
   const box = $('clueWager'),
@@ -1463,26 +1730,37 @@ function drawWager() {
         'aria-label': `Einsatz von ${p.name}`,
         value: play.final.wagers[i] ?? ''
       });
+      const state = h('small', {});
       return {
         i,
         max,
         input,
-        row: h(
-          'label',
-          { class: 'jeo-wager-row' },
-          h('b', {}, p.name),
-          input,
-          h('small', {}, max ? `0 bis ${max}` : 'keine Punkte zum Setzen')
-        )
+        state,
+        name: p.name,
+        row: h('label', { class: 'jeo-wager-row' }, h('b', {}, p.name), input, state)
       };
     });
+    o.drawRows = () => {
+      for (const { name, max, input, state } of inputs) {
+        const has = names => names.some(n => sameName(n, name));
+        input.hidden = has(onPhone('bet'));
+        state.textContent = !max
+          ? 'keine Punkte zum Setzen'
+          : input.hidden
+            ? 'hat gesetzt'
+            : `0 bis ${max}${has(joined()) ? ', setzt noch am eigenen Gerät' : ''}`;
+      }
+    };
+    o.drawRows();
     box.replaceChildren(
       h('h3', {}, 'Final Jeopardy'),
       game.final.category && h('p', { class: 'jeo-clue-text' }, game.final.category),
       h(
         'p',
         { class: 'jeo-muted' },
-        'Alle schreiben ihren Einsatz heimlich auf (z. B. per Discord-DM an dich) und du trägst ihn hier ein.'
+        host
+          ? 'Wer auf der Buzzer-Seite ist, setzt dort heimlich selbst. Für alle anderen trägst du den Einsatz hier ein.'
+          : 'Alle schreiben ihren Einsatz heimlich auf (z. B. per Discord-DM an dich) und du trägst ihn hier ein.'
       ),
       ...inputs.map(x => x.row),
       h(
@@ -1492,9 +1770,11 @@ function drawWager() {
           class: 'pill primary',
           onclick: () => {
             for (const x of inputs) play.final.wagers[x.i] = clampWager(x.input.value, x.max);
+            play.final.asked = true;
             savePlay();
             open.phase = 'q';
             drawClue();
+            tellFinal();
           }
         },
         'Frage zeigen'
@@ -1504,11 +1784,14 @@ function drawWager() {
 }
 
 // who sent a question stays secret until it is answered: it would tell who knows the answer
-const authorShown = () => open.phase === 'a' || play.players.some((_, i) => resultFor(play, open.key, i) > 0);
+const authorShown = () =>
+  open.clue.guess
+    ? secretRound().decided != null
+    : open.phase === 'a' || play.players.some((_, i) => resultFor(play, open.key, i) > 0);
 function drawAward() {
   const o = open,
     box = $('clueAward');
-  if (o.phase !== 'a' && o.kind === 'final') {
+  if (o.phase !== 'a' && (o.kind === 'final' || o.clue.guess)) {
     box.replaceChildren();
     return;
   }
@@ -1518,8 +1801,10 @@ function drawAward() {
       const p = play.players[i],
         state = resultFor(play, o.key, i);
       const amount = o.kind === 'final' ? play.final.wagers[i] || 0 : o.dd ? o.wager : o.value;
-      const negative = play.negative || o.dd || o.kind === 'final';
+      const negative = o.clue.guess ? false : play.negative || o.dd || o.kind === 'final';
       const own = !!o.clue.by && sameName(p.name, o.clue.by);
+      // a stake from someone's own device is told once their answer is judged
+      const secret = o.kind === 'final' && !state && entryOf(p)?.wager != null;
       const set = sign => {
         // possible without the buzzer; the button itself can't be off, that would give it away
         if (own) {
@@ -1527,7 +1812,7 @@ function drawAward() {
           return;
         }
         mark(play, o.key, i, sign, amount, negative);
-        if (o.clue.by)
+        if (o.clue.by && !o.clue.guess)
           authorBonus(
             play,
             o.key,
@@ -1551,15 +1836,21 @@ function drawAward() {
         'span',
         { class: `jeo-award-p${usesBuzzer() && sameName(p.name, winner()) ? ' first' : ''}` },
         p.name,
-        h('small', {}, own && authorShown() ? ` ${p.score} · eigene Frage` : ` ${p.score}`),
+        h(
+          'small',
+          {},
+          own && authorShown()
+            ? ` ${p.score} · eigene Frage`
+            : ` ${p.score}${o.kind === 'final' && state && entryOf(p) ? ` · ${amount} gesetzt` : ''}`
+        ),
         h(
           'button',
           {
             type: 'button',
             class: `ok${state > 0 ? ' on' : ''}`,
             disabled: own && authorShown(),
-            'aria-label': `${p.name} richtig (+${amount})`,
-            title: `Richtig: +${amount}`,
+            'aria-label': `${p.name} richtig${secret ? '' : ` (+${amount})`}`,
+            title: secret ? 'Richtig' : `Richtig: +${amount}`,
             onclick: () => set(1)
           },
           '✓'
@@ -1571,7 +1862,7 @@ function drawAward() {
             class: `no${state < 0 ? ' on' : ''}`,
             disabled: own && authorShown(),
             'aria-label': `${p.name} falsch`,
-            title: negative ? `Falsch: −${amount}` : 'Falsch (kostet nichts)',
+            title: secret ? 'Falsch' : negative ? `Falsch: −${amount}` : 'Falsch (kostet nichts)',
             onclick: () => set(-1)
           },
           '✗'
@@ -1592,6 +1883,11 @@ addEventListener('keydown', e => {
     if ((e.key === ' ' || e.key === 'Enter') && open.phase === 'q' && !e.target.closest?.('button:not(#clueReveal)')) {
       e.preventDefault();
       $('clueReveal').click();
+      return;
+    }
+    if (e.key === ' ' && open.phase === 'a' && open.clue.guess && !e.target.closest?.('button')) {
+      e.preventDefault();
+      if (!e.repeat && secretRound().decided == null) $('clueGuess').querySelector('.primary').click();
       return;
     }
     if (

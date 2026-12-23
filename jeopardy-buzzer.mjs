@@ -1,4 +1,5 @@
 // The Jeopardy buzzer in the browser: the players' big button (#buzz). The connection is room-connection.mjs.
+import { numberOf } from './jeopardy-core.mjs';
 import { connectBuzzer } from './room-connection.mjs';
 export { connectBuzzer, signedIn } from './room-connection.mjs';
 
@@ -11,9 +12,63 @@ let line = null,
   round = -1,
   freeSince = 0,
   lockedUntil = 0,
-  pressed = false;
+  pressed = false,
+  final = null, // Final Jeopardy as last heard; stays on screen while the line is down, so nothing typed is lost
+  asked = ''; // the final's step the form was last built for
+
+function drawFinal() {
+  $('finalForm').hidden = !final;
+  $('buzzer').hidden = $('buzzText').hidden = $('buzzHelp').hidden = !!final;
+  if (!final) return;
+  const { key, step, guess, own, category, q, max, mine } = final,
+    betting = step === 'wager',
+    sent = betting ? mine.wager : mine.answer;
+  $('finalHead').textContent = guess ? 'Schätzfrage' : 'Final Jeopardy';
+  $('finalAsk').textContent = betting
+    ? category || 'Die Kategorie sagt die Spielleitung.'
+    : q || 'Die Frage siehst du im Stream.';
+  $('finalField').hidden = $('finalSend').hidden = step === 'done' || own || max == null || (betting && !max);
+  if (asked !== key + step) {
+    asked = key + step;
+    $('finalInput').type = betting ? 'number' : 'text';
+    if (betting) Object.assign($('finalInput'), { min: 0, max, step: 1, inputMode: 'numeric' });
+    else Object.assign($('finalInput'), { maxLength: 200, inputMode: guess ? 'decimal' : 'text' });
+    $('finalInput').value = sent ?? '';
+    $('finalLabel').textContent = betting ? `Dein Einsatz (0 bis ${max})` : guess ? 'Deine Schätzung' : 'Deine Antwort';
+  }
+  const stake = mine.wager == null ? '' : `Dein Einsatz: ${mine.wager}. `;
+  $('finalNote').textContent =
+    max == null
+      ? 'Du stehst nicht in der Punkteliste. Sag der Spielleitung kurz Bescheid.'
+      : own
+        ? 'Das ist deine Frage, hier schätzt du nicht mit.'
+        : step === 'done'
+          ? `${stake}${mine.answer ? `Deine ${guess ? 'Schätzung' : 'Antwort'}: ${mine.answer}. ` : ''}Jetzt wird aufgedeckt.`
+          : betting && !max
+            ? 'Du hast keine Punkte zum Setzen. Mitraten darfst du trotzdem.'
+            : sent != null
+              ? betting
+                ? `${sent} gesetzt. Ändern geht, bis die Frage kommt.`
+                : `${stake}„${sent}“ ist abgegeben. Ändern geht, bis aufgedeckt wird.`
+              : betting
+                ? 'Nur du siehst deinen Einsatz.'
+                : `${stake}Nur du siehst ${guess ? 'deine Schätzung' : 'deine Antwort'}, bis aufgedeckt wird.`;
+}
+$('finalForm').onsubmit = e => {
+  e.preventDefault();
+  const value = $('finalInput').value.trim();
+  if (!value) return $('finalInput').focus();
+  if (final.guess && numberOf(value) == null) {
+    $('finalNote').textContent = 'Bitte nur eine Zahl, z. B. 24 oder 1.200.';
+    return;
+  }
+  const gone = line.send(final.step === 'wager' ? { t: 'bet', wager: Number(value) } : { t: 'answer', text: value });
+  $('finalNote').textContent = gone ? 'Wird abgegeben …' : 'Gerade keine Verbindung. Gleich nochmal abgeben.';
+};
 
 function draw() {
+  if (room || why) final = (room?.host && room.phase === 'final' && room.final) || null;
+  drawFinal();
   const first = room?.phase === 'taken' ? room.order[0] : null,
     mine = room?.phase === 'taken' && room.order.find(o => o.person === me);
   const [state, label, text] = !room
@@ -68,7 +123,8 @@ addEventListener('keydown', e => {
 
 export function startBuzzer() {
   room = null;
-  why = '';
+  why = asked = '';
+  final = null;
   round = -1;
   line = connectBuzzer('player', {
     box: $('buzzWho'),

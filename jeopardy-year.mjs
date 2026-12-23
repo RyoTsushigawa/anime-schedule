@@ -58,6 +58,7 @@ export function showsOf(chronicle) {
       const hidden = i => (plan.hiddenPeople || []).includes(plan.people?.[i]);
       out.push({
         title,
+        names: [...new Set([x.alt, x.title].filter(Boolean).map(String))],
         key: series(title),
         season: s.name,
         seasonKey: s.key,
@@ -186,6 +187,8 @@ export function yearBoard(chronicle, year, seed, only = '') {
       back.map(x => ({ q: `In welchem Jahr stand „${x.title}“ auf eurem Plan?`, a: `${x.year} (${x.season})` }))
     ]
   ];
+  // for coverCategory(): twice as many as fit, AniList won't know every one
+  const covers = take(popular, 10, 'covers').map(x => ({ title: x.title, names: x.names, people: x.people.length }));
   const doubles = [0, 1].map(i => `${mix([0, 1, 2, 3, 4], 'dd')[i]}-${2 + (hashSeed(seed + ':row' + i) % 3)}`);
   // the final: the most planned shows of the season itself, or of one a year earlier; everyone tied with third place counts too
   const past = only ? inYear : all.filter(x => x.year === year - 1),
@@ -194,6 +197,7 @@ export function yearBoard(chronicle, year, seed, only = '') {
     third = ranked[2]?.people.length;
   return {
     title: `Euer ${only ? season : year}`,
+    covers,
     categories: names.map(([name, clues], c) => ({
       name,
       clues: clues.map((k, r) => ({ value: DEFAULT_VALUES[r], ...k, dd: doubles.includes(`${c}-${r}`) }))
@@ -208,5 +212,46 @@ export function yearBoard(chronicle, year, seed, only = '') {
             .join('\n')
         }
       : null
+  };
+}
+
+// The board's sixth category: a blurred part of the cover, the whole one as the answer. ask: anilist() of common.js.
+// null when fewer than five covers can be had; the board works without it.
+export async function coverCategory(covers, ask, loads) {
+  const vars = Object.fromEntries(covers.map((x, i) => ['s' + i, x.names[0]]));
+  const data = await ask(
+    `query (${covers.map((_, i) => `$s${i}: String`).join(', ')}) { ${covers
+      .map(
+        (_, i) =>
+          `c${i}: Page(perPage: 5) { media(search: $s${i}, type: ANIME) { title { romaji english } synonyms coverImage { extraLarge } } }`
+      )
+      .join(' ')} }`,
+    vars
+  );
+  const found = await Promise.all(
+    covers.map(async (x, i) => {
+      const names = x.names.map(plain);
+      // only the show itself, never a similar one: a wrong cover would make the answer wrong
+      const hit = data[`c${i}`]?.media?.find(m =>
+        [m.title.romaji, m.title.english, ...(m.synonyms || [])].some(t => t && names.includes(plain(t)))
+      );
+      const image = hit?.coverImage?.extraLarge || '';
+      return image && (await loads(image)) ? { ...x, image } : null;
+    })
+  );
+  const five = found.filter(Boolean).slice(0, 5);
+  if (five.length < 5) return null;
+  return {
+    name: 'Cover-Ausschnitt',
+    clues: five
+      .sort((a, b) => b.people - a.people)
+      .map((x, r) => ({
+        value: DEFAULT_VALUES[r],
+        q: 'Zu welcher Serie gehört dieses Cover?',
+        a: x.title,
+        qImg: x.image,
+        aImg: x.image,
+        crop: r + 1
+      }))
   };
 }

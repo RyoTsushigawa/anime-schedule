@@ -110,6 +110,8 @@ The static calendar's ?preview=1 view opens all doors for editorial review witho
 The first message carries the sign-in, checked by the ledger's `/identity/check`. The host frees the buzzer; after the
 first press the room waits 400 ms for slower connections and then ranks by the reaction each device measured itself.
 `{t:'watch'}` instead of a sign-in is for lamps in Home Assistant: it only gets `{t:'state',phase,round}`, no names.
+Final Jeopardy: the host sends `{t:'final',step}` (`wager`, `answer`, `done`), players `{t:'bet'}` and `{t:'answer'}`. The host's
+screen is shared, so until `done` it only gets the names of who is ready; players only ever get their own entry.
 Sockets hibernate and the pages' pings are answered without waking the object. Tests: `node --test tests/buzzer.test.mjs`.
 
 ## Wrapped's Publikumswette
@@ -122,6 +124,6 @@ for reloads; a host coming back after six hours starts from zero. Tests: `node -
 ## Jeopardy "Fragen von euch"
 
 `GET /jeopardy/questions?person=` gives a member's own questions and how many each person has sent; `POST` with
-`{ person, questions: [{ q, a }] }` replaces their own (at most two). `GET /jeopardy/questions/board` (all of them) and
+`{ person, questions: [{ q, a, guess? }] }` (`guess: true`: an estimation question, `a` is a number) replaces their own (at most two). `GET /jeopardy/questions/board` (all of them) and
 `POST /jeopardy/questions/done` `{ id }` (opened in a game, so used up) are for the owner's sign-in only.
 Ledger records `jeoq:<person>`. Tests: `node --test tests/jeopardy-questions.test.mjs`.

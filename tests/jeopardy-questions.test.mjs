@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import worker from '../workers/season-votes/index.js';
 import './votes-identity-stub.mjs';
 import { bindLedger } from './wallet-ledger-stub.mjs';
-import { groupCategories, authorBonus, newPlay, mark, undo, resultFor } from '../jeopardy-core.mjs';
+import { groupCategories, authorBonus, newPlay, mark, undo, resultFor, numberOf, judgeGuesses } from '../jeopardy-core.mjs';
 
 const origin = 'https://ryotsushigawa.github.io';
 function helper() {
@@ -54,7 +54,7 @@ test('they become categories: equally many from everyone', () => {
   const by = cats => cats.flatMap(c => c.clues.map(k => k.by || '-')).sort().join('');
   const one = groupCategories(list, [100, 200, 300], 1);
   assert.equal(by(one), 'ABC', 'room for one each');
-  assert.deepEqual(one[0].clues.map(k => k.value), [100, 200, 300]);
+  assert.deepEqual(one[0].clues.map(k => k.value), [300, 300, 300], 'all worth the same');
   const two = groupCategories(list, [100, 200, 300, 400], 5);
   assert.equal(by(two), '--AABBCC');
   assert.deepEqual(two.map(c => c.name), ['Fragen von euch', 'Fragen von euch 2']);
@@ -74,4 +74,26 @@ test('the author gets half once somebody else has it right, and only then', () =
   put(2, 1); assert.deepEqual(points(), [150, 300, 0]);
   put(1, 1); assert.deepEqual(points(), [0, 0, 0]);
   mark(s, 'k', 1, 1, 300); authorBonus(s, 'k', -1, 150); assert.deepEqual(points(), [0, 300, 0], 'the author is not playing');
+});
+
+test('estimation questions: only with a number; older questions stay as they are', async () => {
+  const { records, call } = helper();
+  records.set('jeoq:Matthias', JSON.stringify([{ id: 'old', q: 'Wo?', a: 'Hier' }]));
+  const save = (a, guess) => call('', { person: 'Marvin', questions: [{ q: 'Wie viele?', a, guess }] }, MARVIN);
+  assert.equal((await save('viele', true)).status, 400);
+  assert.equal((await save('1.200', true)).saved, 1);
+  assert.deepEqual((await call('?person=Marvin', null, MARVIN)).mine, [{ q: 'Wie viele?', a: '1.200', guess: true }]);
+  const { questions } = await call('/board', null, RYO);
+  assert.deepEqual(questions.map(x => [x.by, x.guess]).sort(), [['Marvin', true], ['Matthias', undefined]]);
+  assert.deepEqual(groupCategories(questions, [100, 200], 1)[0].clues.map(k => !!k.guess).sort(), [false, true]);
+});
+
+test('the closest estimate wins; the author is suggested from 15 % or 2 years on', () => {
+  assert.deepEqual(['1.200', '1200', '3,5', '1.5', '-2', '12 Folgen', ''].map(numberOf), [1200, 1200, 3.5, 1.5, -2, null, null]);
+  const judge = (a, ...texts) => { const r = judgeGuesses(a, texts.map((text, i) => ({ i, text }))); return [r.winners, r.close]; };
+  assert.deepEqual(judge('100', '120', '85', 'x', '115'), [[1, 3], true], 'a tie: everyone closest');
+  assert.deepEqual(judge('100', '84', '900'), [[0], false]);
+  assert.deepEqual(judge('2010', '2012', '1990'), [[0], true]);
+  assert.deepEqual(judge('2010', '2007'), [[0], false], 'years: 2, not 15 %');
+  assert.deepEqual(judge('100', ''), [[], false]);
 });

@@ -105,3 +105,38 @@ test('the helper takes the buzzer only from the site and as a WebSocket; the pag
   const [, host] = read('common.js').match(/VOTES_URL = 'https:\/\/([^']+)'/);
   assert.ok(read('jeopardy.html').match(/connect-src[^;]*/)[0].includes(`wss://${host}`));
 });
+
+test('Final Jeopardy: stakes and answers stay secret until the host closes it', async () => {
+  const { join } = room();
+  const [host, a, b, light] = [await join('host', 'Ryo'), await join('player', 'Marvin'), await join('player', 'Terra'), await join('light')];
+  const final = step => host.say({ t: 'final', key: 'k1', step, category: 'Magie', q: step === 'wager' ? '' : 'Wer?', players: [{ name: 'marvin ', max: 500 }] });
+  await a.say({ t: 'final', key: 'x', step: 'done' });
+  assert.equal(host.last.phase, 'closed', 'only the host starts it');
+  await final('wager');
+  assert.deepEqual([a.last.final.max, a.last.final.category, a.last.final.q, b.last.final.max], [500, 'Magie', '', null]);
+  assert.equal(light.last.phase, 'closed');
+  await a.say({ t: 'answer', text: 'zu früh' });
+  await b.say({ t: 'bet', wager: 5 });
+  await a.say({ t: 'bet', wager: 9999 });
+  assert.deepEqual(host.last.final, { key: 'k1', step: 'wager', bet: ['Marvin'], answered: [] });
+  assert.deepEqual([a.last.final.mine, b.last.final.mine], [{ wager: 500 }, {}]);
+  await final('answer');
+  await a.say({ t: 'bet', wager: 0 });
+  await a.say({ t: 'answer', text: 'Fern' });
+  assert.equal(a.last.final.q, 'Wer?');
+  assert.doesNotMatch(JSON.stringify([host.got, b.got, light.got]), /Fern|"wager":\d/);
+  await host.say({ t: 'close' });
+  await final('answer');
+  assert.deepEqual(host.last.final.answered, ['Marvin'], 'the clue closed and opened again: nothing is lost');
+  await final('done');
+  await a.say({ t: 'answer', text: 'Stark' });
+  assert.deepEqual(host.last.final.entries, { Marvin: { wager: 500, answer: 'Fern' } });
+  assert.doesNotMatch(JSON.stringify(b.got), /Fern/);
+  await host.say({ t: 'final', key: 'k2', step: 'wager', players: [] });
+  assert.deepEqual(host.last.final.bet, [], 'another game starts empty');
+  await host.say({ t: 'final', key: 'g1', step: 'answer', guess: true, q: 'Wie viele?', players: [{ name: 'Marvin', own: true }, { name: 'Terra' }] });
+  await a.say({ t: 'answer', text: '24' });
+  await b.say({ t: 'answer', text: '20' });
+  assert.deepEqual(host.last.final.answered, ['Terra'], 'whoever sent an estimation question has no estimate');
+  assert.deepEqual([a.last.final.own, b.last.final.own], [true, false]);
+});

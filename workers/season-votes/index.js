@@ -2228,14 +2228,15 @@ async function jeopardyQuestions(env){
 }
 async function jeopardyMine(url,env,request){
  const person=await verifiedPerson(request,env,url.searchParams.get('person')),counts={},mine=[];
- for(const {by,q,a} of await jeopardyQuestions(env)){counts[by]=(counts[by]||0)+1;if(by===person)mine.push({q,a});}
+ for(const {by,q,a,guess} of await jeopardyQuestions(env)){counts[by]=(counts[by]||0)+1;if(by===person)mine.push({q,a,...(guess&&{guess})});}
  return {person,mine,counts};
 }
 async function jeopardySave(body,request,env){
  const person=await verifiedPerson(request,env,body.person);
  if(!Array.isArray(body.questions)||body.questions.length>JEOQ_MAX)fail(400,'Höchstens '+JEOQ_MAX+' Fragen.');
- const list=body.questions.map(x=>({id:crypto.randomUUID(),q:str(x?.q),a:str(x?.a)}));
+ const list=body.questions.map(x=>({id:crypto.randomUUID(),q:str(x?.q),a:str(x?.a),...(x?.guess===true&&{guess:true})}));
  if(list.some(x=>!x.q||!x.a))fail(400,'Zu jeder Frage gehört eine Antwort.');
+ if(list.some(x=>x.guess&&!/^-?[\d.,]*\d$/.test(x.a)))fail(400,'Die Antwort einer Schätzfrage ist nur eine Zahl.');
  if(list.some(x=>x.q.length>300||x.a.length>200))fail(400,'Zu lang: höchstens 300 Zeichen für die Frage, 200 für die Antwort.');
  const store=awardsStore(env);
  if(list.length)await store.put('jeoq:'+person,JSON.stringify(list));
