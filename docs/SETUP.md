@@ -235,7 +235,8 @@ minutes changes the button. Legal services and torrent preferences take priority
 
 ## Anime Wrapped
 
-Herbst 2026 uses only Guckplan data: no AniList/MAL list reads, even with linked
+Herbst 2026 and the year 2026 use only Guckplan data and AniList's public season lists (covers,
+genres, episode counts, popularity): no AniList/MAL list reads of a person, even with linked
 profiles or when refreshing. List statistics and profile linking start with Winter
 2027. Group and individual stories differ; MaRyo is two people sharing one plan.
 The shared plan is never doubled when counting shows or slots.
@@ -259,6 +260,13 @@ watchtime during the season. Missing data is not treated as zero across the grou
 List snapshots are cached for an hour, refreshable with ↻; stale fallback is labelled.
 Extra cards show niche picks, latest planned slots, plan-size comparisons, season
 ratings, completion-date peaks and group rating disagreements. Delays are excluded.
+**Watching it together (December 2026):** the group's cards for the most popular shows, the closest pair and
+the titles hide their answers; →, a click on the card or **Auflösen** opens one at a time. **Vollbild** fills
+the screen with the card (for a Discord stream). `wrapped.html?season=Jahr 2026` opens a whole year.
+Each person gets one title (`WrappedStats.titles`): whoever stands out most from the group in something, with
+their own number as the reason. A year averages its weeks over the seasons, adds up the Börse's trading
+profits and shows each season's Awards winner. Winter 2026 is read from its tab "Aniplan Winter 2026".
+Without AniList the cards appear without pictures, genres and the Geheimtipp.
 Use **Karte speichern** to download the visible card as a PNG; nothing is posted.
 
 Shared Wrapped identities live in wrapped-profiles.json, using the owner-provided
