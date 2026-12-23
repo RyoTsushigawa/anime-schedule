@@ -8,8 +8,10 @@ import { QUIZ_FAKES } from './fake-titles.mjs';
 export const QUESTIONS = 5;
 // The kinds about the group; a round has two of them. Both this and the invented title start on this day, so that a
 // round someone already played on the day of the change keeps its questions (practice rounds sort after any date).
-const GROUP = ['watcher', 'missing', 'crowd', 'both'],
+const GROUP = ['watcher', 'missing', 'crowd', 'both', 'rated'],
   NEW_KINDS_FROM = '2026-12-24';
+// "Wer hat das bewertet?" needs this many scores from the group
+export const RATED_BY = 4;
 export const norm = s =>
   String(s || '')
     .normalize('NFKC')
@@ -18,9 +20,28 @@ export const norm = s =>
     .trim();
 const sorted = list => [...new Set(list.filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'de'));
 
+const points = n => (n / 10).toLocaleString('de-DE');
+// four people and one score: whoever gave it is right, also when two did (also). null when three or all of them did.
+function ratedQuestion(m, options) {
+  const same = p => options.filter(x => m.scores[x] === m.scores[p]);
+  const answer = options.length === RATED_BY && options.find(p => same(p).length <= 2);
+  if (!answer) return null;
+  return {
+    kind: 'rated',
+    show: m.id,
+    cover: m.cover,
+    prompt: `Wer hat „${m.title}“ mit ${points(m.scores[answer])} von 10 bewertet?`,
+    answer,
+    also: same(answer).filter(p => p !== answer),
+    options,
+    explain: options.map(p => `${p} ${points(m.scores[p])}`).join(' · ')
+  };
+}
+
 // media: [{ id, title, alt?, genres, studios, episodes, characters: [names] }]
 // plan: { people: [...], watchers: Map(norm(title) → [people]) } or null
-export function questionsFor(media, day, plan = null) {
+// rated: quiz-scores.json, [{ id, title, cover, scores: { person: 1–100 } }]
+export function questionsFor(media, day, plan = null, rated = []) {
   const pool = [...media].filter(m => m && m.title).sort((a, b) => a.id - b.id);
   const seed = key => hashSeed(day + ':trivia:' + key);
   const pick = (list, key) => shuffle(sorted(list), seed(key));
@@ -184,6 +205,16 @@ export function questionsFor(media, day, plan = null) {
         )
       );
   }
+  // one anime the group scored: the lowest number of the day wins, so a new score elsewhere doesn't change the question
+  if (more) {
+    const byDay = [...rated].sort((a, b) => seed('r' + a.id) - seed('r' + b.id) || a.id - b.id);
+    for (const m of byDay) {
+      const q = ratedQuestion(m, pick(Object.keys(m.scores), 'rw' + m.id).slice(0, RATED_BY));
+      if (!q) continue;
+      out.push(q);
+      break;
+    }
+  }
   // five questions, about five different shows, with the kinds taking turns
   const byKind = new Map();
   for (const q of shuffle(out, seed('order'))) byKind.set(q.kind, [...(byKind.get(q.kind) || []), q]);
@@ -222,4 +253,6 @@ export function questionsFor(media, day, plan = null) {
   return chosen;
 }
 
-export const scoreOf = (questions, answers) => questions.filter((q, i) => answers[i] === q.answer).length;
+// also: a second right answer (two people with the same score)
+export const isRight = (q, answer) => answer === q.answer || !!q.also?.includes(answer);
+export const scoreOf = (questions, answers) => questions.filter((q, i) => isRight(q, answers[i])).length;

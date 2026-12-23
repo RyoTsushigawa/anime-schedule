@@ -30,7 +30,7 @@ export function seasonShows(csv, hiddenRows = []) {
   }).filter((s, i, all) => all.findIndex(x => x.title === s.title) === i);
 }
 
-async function anilist(query, variables) {
+export async function anilist(query, variables) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const res = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query, variables }) });
     if (res.status === 429) { await new Promise(r => setTimeout(r, (Number(res.headers.get('Retry-After')) || 30) * 1000)); continue; }
