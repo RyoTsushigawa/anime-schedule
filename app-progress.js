@@ -516,7 +516,8 @@ async function changeNow(mediaId, vars, onPhase) {
     notOnList.delete(mediaId);
     myProgress.set(mediaId, saved.progress);
     if (auth === sourceAccount) rememberEntryWrite(mediaId);
-    if (vars.progress !== undefined) unqueueTick(sourceAccount, mediaId);
+    // a tick still waiting when its show is dropped would bring it back to "Schaue ich"
+    if (vars.progress !== undefined || vars.status === 'DROPPED') unqueueTick(sourceAccount, mediaId);
     listChanged(mediaId, saved.progress, !!status);
     const record = {
       mediaId,
@@ -1141,6 +1142,7 @@ async function flushTickQueue() {
         const at = now.onList ? now.progress || 0 : 0;
         if (at === q.progress || (at >= q.progress && q.progress >= q.base)) {
           setOwnEntry(q.mediaId, { progress: at, status: now.status, score: now.score }, scoreVersion);
+          listChanged(q.mediaId, at, true); // the saved list still has the old progress
           sent.push(q);
           continue;
         } // already there

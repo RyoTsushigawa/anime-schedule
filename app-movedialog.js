@@ -264,7 +264,12 @@ function dragMoveCandidate(to, others, members) {
     fromTime: d.fromTime,
     to: to.memberTimes ? { ...to, time: to.memberTimes[i] } : to
   }));
-  for (const { title, fromTag, fromTime, to: place } of [...group, ...others]) {
+  for (const { title, block, fromTag, fromTime, to: place } of [...group, ...others]) {
+    // one evening of split episodes (Folgen aufteilen) that moves on: it keeps its day and only gets the new time
+    if (block) {
+      next = next.map(m => (m.show === block && m.week === thisWeek ? { ...m, time: place.time } : m));
+      continue;
+    }
     const key = norm(title);
     const home = place.tag === fromTag && place.time === clockOf(fromTime);
     const was = week ? next.find(m => m.show === key && m.week === thisWeek) : null;

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { openPage, MEDIA, sec } from './harness.mjs';
 // "Folgen aufteilen": episodes released at once, spread over several evenings (22 Dec 2026)
 const id = 2;
@@ -92,4 +93,19 @@ test('Discord message: the real number of episodes, for the whole release and fo
   t.after(() => parts.close());
   assert.match(message(parts, '2026-10-29'), /Beta EN \(x3\)/);
   assert.match(message(parts, '2026-10-30'), /Beta EN \(x4\)/);
+});
+
+test('a show moved into a block\'s slot pushes the block on instead of lying over it', async t => {
+  const p = await open([block(1, 3, '2026-10-28', { time: '20:00' }), block(4, 7, '2026-10-30')]);
+  t.after(() => p.close());
+  await p.click(p.$('editSchedule'), 200);
+  p.run(readFileSync(new URL('../drag-moves.js', import.meta.url), 'utf8')); // the page loads it with Edit
+  const gamma = row(p, '2026-10-28', 'Gamma EN');
+  await p.click(gamma.querySelector('.bulk-skip-pick'));
+  assert.equal(p.run("placePicks('Mi.', '20:00')"), '');
+  await p.settle(400);
+  const list = (p.state.movesSaved?.moves || p.state.movesSaved).map(m => [m.show, m.day || m.tag, m.time]);
+  assert.deepEqual(list.find(([show]) => show === `extra:${id}:1`), [`extra:${id}:1`, '2026-10-28', '20:30']);
+  assert.deepEqual(list.find(([show]) => show === `extra:${id}:4`), [`extra:${id}:4`, '2026-10-30', '']);
+  assert.deepEqual(list.find(([show]) => show === 'showgamma'), ['showgamma', 'Mi.', '20:00']);
 });
