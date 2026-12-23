@@ -1,6 +1,7 @@
 // Jeopardy page: the library of boards (IndexedDB, this browser), the editor and the host's game screen.
 // Built for a game night in Discord: the host shares this tab, reads the clue, reveals the answer and
 // gives points. Nothing is sent anywhere; a board travels as an exported .json file.
+import { boardChoices, boardYear, yearBoard } from './jeopardy-year.mjs';
 import {
   newGame,
   normalizeGame,
@@ -350,16 +351,16 @@ $('libNew').onclick = async () => {
   }
   go('edit', game.id);
 };
-// a filled board from the group's own year; straight to the game, so the host hasn't seen the answers either
+// a filled board from the group's own year or one season; straight to the game, so the host hasn't seen the answers either
+$('libYearOf').replaceChildren(...boardChoices().map(c => new Option(c.label, c.value)));
 $('libYear').onclick = async () => {
   $('libYear').disabled = true;
-  libMessage('Euer Jahr wird zum Board …');
+  libMessage('Das Board wird gebaut …');
   try {
-    const { yearBoard, boardYear } = await import('./jeopardy-year.mjs');
     const res = await fetch('chronicle-lite.json', { cache: 'no-cache' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const board = yearBoard(await res.json(), boardYear(), newId());
-    if (!board) throw new Error('In diesem Jahr stehen noch zu wenige Serien im Guckplan.');
+    const board = yearBoard(await res.json(), boardYear(), newId(), $('libYearOf').value);
+    if (!board) throw new Error('Dafür stehen noch zu wenige Serien im Guckplan.');
     const game = normalizeGame(board);
     await putGame(game);
     libMessage('');

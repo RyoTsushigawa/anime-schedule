@@ -51,6 +51,21 @@ test('hidden answers open one by one, the last place first, then comes the next 
   assert.notEqual(shown(p), card);
   p.close();
 });
+test('the Urkunde is offered on one’s own title card only', async () => {
+  const p = await open('111');
+  at(p, 'Die Verleihung');
+  assert.equal(shown(p).querySelector('[data-certificate]'), null);
+  p.$('person').value = 'Rei';
+  p.$('person').dispatchEvent(new p.window.Event('change'));
+  await settle();
+  at(p, 'Dein Titel');
+  assert.ok(shown(p).querySelector('[data-certificate]'));
+  const award = JSON.parse(p.run('JSON.stringify(wrappedCards[wrappedIndex].award)'));
+  assert.equal(award.person, 'Rei');
+  assert.equal(award.title, shown(p).querySelector('h2').textContent);
+  assert.match(award.season, /Herbst 2026/);
+  p.close();
+});
 test('titles: one each, none twice, nobody without a show', async () => {
   const p = await open('111');
   const given = JSON.parse(

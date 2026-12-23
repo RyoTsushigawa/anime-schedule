@@ -1,5 +1,5 @@
 // @ts-check
-// A ready Jeopardy board from the group's own year: the Guckpläne in chronicle-lite.json, nothing else. Only questions
+// A ready Jeopardy board from the group's own year or season: the Guckpläne in chronicle-lite.json, nothing else. Only questions
 // with one clear answer: unclear entries ("Vielleicht", other shows, notes) leave a show out where people are the answer.
 import { DEFAULT_VALUES } from './jeopardy-core.mjs';
 import { hashSeed, shuffle } from './cover-core.mjs';
@@ -17,6 +17,35 @@ const series = t => plain(String(t).replace(/^the\s+/i, '')).slice(0, 7);
 // the year the board is about: until March still the one that just ended
 export const boardYear = (now = new Date()) => now.getFullYear() - (now.getMonth() < 3 ? 1 : 0);
 
+// the boards to choose from: the year, then the last four seasons, the running one first
+const SEASONS = [
+  ['winter', 'Winter'],
+  ['spring', 'Frühling'],
+  ['summer', 'Sommer'],
+  ['fall', 'Herbst']
+];
+export function boardChoices(now = new Date()) {
+  const running = now.getFullYear() * 4 + Math.floor(now.getMonth() / 3);
+  return [
+    { value: '', label: `Euer Jahr ${boardYear(now)}` },
+    ...[0, 1, 2, 3].map(back => {
+      const [key, name] = SEASONS[(running - back) % 4],
+        year = Math.floor((running - back) / 4);
+      return { value: `${key}-${year}`, label: `${name} ${year}` };
+    })
+  ];
+}
+
+const DAYS = {
+  mo: 'Montag',
+  di: 'Dienstag',
+  mi: 'Mittwoch',
+  do: 'Donnerstag',
+  fr: 'Freitag',
+  sa: 'Samstag',
+  so: 'Sonntag'
+};
+
 export function showsOf(chronicle) {
   const out = [];
   for (const s of chronicle?.seasons || []) {
@@ -31,6 +60,8 @@ export function showsOf(chronicle) {
         title,
         key: series(title),
         season: s.name,
+        seasonKey: s.key,
+        day: DAYS[x.weekday] || '',
         year: Number(s.key.split('-')[1]),
         people: who.filter((_, i) => YES.includes(x.m[i]) && !hidden(i)),
         clear: x.m.every((m, i) => (hidden(i) ? !YES.includes(m) : YES.includes(m) || NO.includes(m)))
@@ -44,11 +75,13 @@ const list = names =>
   names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' und ' + names[names.length - 1];
 const consonants = t => t.toUpperCase().replace(/[AEIOUÄÖÜ]/g, '');
 
-// → a game for normalizeGame(), or null when the year has too little. seed: another board each time
-export function yearBoard(chronicle, year, seed) {
+// → a game for normalizeGame(), or null when there is too little. seed: another board each time;
+// only: a season's key ('fall-2026') for a board about that season instead of the whole year
+export function yearBoard(chronicle, year, seed, only = '') {
+  if (only) year = Number(only.split('-')[1]);
   const all = showsOf(chronicle),
     mix = (items, name) => shuffle(items, hashSeed(seed + ':' + name));
-  const inYear = all.filter(x => x.year === year);
+  const inYear = all.filter(x => (only ? x.seasonKey === only : x.year === year));
   // a series that ran in one season of the year only, and one that ran in one year only
   // (every season counts here, the old grids and lists too, with both names a show was written under)
   const seasons = new Map(),
@@ -74,14 +107,20 @@ export function yearBoard(chronicle, year, seed) {
   const known = items => [...items].sort((a, b) => b.people.length - a.people.length);
 
   const whoCount = [2, 2, 3, 3, 4];
-  const who = whoCount.map(
-    (n, i) =>
-      take(
-        inYear.filter(x => x.clear && x.people.length === n && oneSeason(x)),
-        1,
-        'who' + i
-      )[0]
-  );
+  const who = only
+    ? take(
+        inYear.filter(x => x.clear && x.people.length >= 2 && x.people.length <= 5),
+        5,
+        'who'
+      ).sort((a, b) => a.people.length - b.people.length)
+    : whoCount.map(
+        (n, i) =>
+          take(
+            inYear.filter(x => x.clear && x.people.length === n && oneSeason(x)),
+            1,
+            'who' + i
+          )[0]
+      );
   const popular = inYear.filter(x => x.people.length >= 3);
   const salad = known(
     take(
@@ -90,7 +129,13 @@ export function yearBoard(chronicle, year, seed) {
       'salad'
     )
   );
-  const when = known(take(popular.filter(oneSeason), 5, 'when'));
+  const when = known(
+    take(
+      popular.filter(x => (only ? x.day : oneSeason(x))),
+      5,
+      'when'
+    )
+  );
   const back = known(
     take(
       all.filter(x => x.year < year && x.people.length >= 4 && oneYear(x)),
@@ -117,7 +162,7 @@ export function yearBoard(chronicle, year, seed) {
     [
       'Wer war dabei?',
       who.map(x => ({
-        q: `„${x.title}“ stand auf genau ${{ 2: 'zwei', 3: 'drei', 4: 'vier' }[x.people.length]} Plänen. Auf welchen?`,
+        q: `„${x.title}“ stand auf genau ${{ 2: 'zwei', 3: 'drei', 4: 'vier', 5: 'fünf' }[x.people.length]} Plänen. Auf welchen?`,
         a: `${list(x.people)} (${x.season})`
       }))
     ],
@@ -127,30 +172,35 @@ export function yearBoard(chronicle, year, seed) {
       // from 400 on without the gaps as well
       salad.map((x, i) => ({ q: i < 3 ? consonants(x.title) : consonants(x.title).replace(/\s+/g, ''), a: x.title }))
     ],
-    [
-      'Welche Season?',
-      when.map(x => ({ q: `In welcher Season ${year} stand „${x.title}“ auf eurem Plan?`, a: x.season }))
-    ],
+    only
+      ? [
+          'Welcher Tag?',
+          when.map(x => ({ q: `An welchem Wochentag stand „${x.title}“ im ${x.season} auf eurem Plan?`, a: x.day }))
+        ]
+      : [
+          'Welche Season?',
+          when.map(x => ({ q: `In welcher Season ${year} stand „${x.title}“ auf eurem Plan?`, a: x.season }))
+        ],
     [
       'Weißt du noch?',
       back.map(x => ({ q: `In welchem Jahr stand „${x.title}“ auf eurem Plan?`, a: `${x.year} (${x.season})` }))
     ]
   ];
   const doubles = [0, 1].map(i => `${mix([0, 1, 2, 3, 4], 'dd')[i]}-${2 + (hashSeed(seed + ':row' + i) % 3)}`);
-  // the final: the most planned shows of a season a year earlier; everyone tied with third place counts too
-  const past = all.filter(x => x.year === year - 1),
+  // the final: the most planned shows of the season itself, or of one a year earlier; everyone tied with third place counts too
+  const past = only ? inYear : all.filter(x => x.year === year - 1),
     season = mix([...new Set(past.map(x => x.season))], 'final')[0];
   const ranked = known(past.filter(x => x.season === season)),
     third = ranked[2]?.people.length;
   return {
-    title: `Euer ${year}`,
+    title: `Euer ${only ? season : year}`,
     categories: names.map(([name, clues], c) => ({
       name,
       clues: clues.map((k, r) => ({ value: DEFAULT_VALUES[r], ...k, dd: doubles.includes(`${c}-${r}`) }))
     })),
     final: third
       ? {
-          category: `Zurück in den ${season}`,
+          category: only ? 'Eure Lieblinge' : `Zurück in den ${season}`,
           q: `Nennt eine Serie, die im ${season} zu euren meistgeplanten gehörte (Top 3).`,
           a: ranked
             .filter(x => x.people.length >= third)
