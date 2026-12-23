@@ -602,7 +602,7 @@ $('stories').onclick=e=>{
 // "Vollbild" for watching it together; phones without it (iPhone) don't get the button
 $('fullscreen').hidden=!document.fullscreenEnabled;
 $('fullscreen').onclick=()=>(document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen()).catch(()=>{});
-document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'Vollbild beenden':'Vollbild';});
+document.addEventListener('fullscreenchange',()=>{$('stage').style.setProperty('--zoom',Math.min(1.7,Math.max(1,innerWidth/1420)).toFixed(2));$('fullscreen').textContent=document.fullscreenElement?'Vollbild beenden':'Vollbild';});
 $('saveProfiles').onclick=()=>{
   const names=$('profileNames').value.split(',').map(n=>n.trim()).filter(Boolean);
   if(names.some(n=>!/^[-\w]{1,50}$/.test(n))){$('profileMessage').textContent='Bitte gültige AniList-Namen eingeben.';return;}
