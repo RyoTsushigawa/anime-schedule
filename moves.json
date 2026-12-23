@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-22T18:09:49.239Z",
+ "updated": "2026-12-23T08:10:40.803Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -337,13 +337,6 @@
  ],
  "absent": [
   {
-   "day": "2026-12-21",
-   "until": "23:00",
-   "people": [
-    "Rei"
-   ]
-  },
-  {
    "day": "2026-12-22",
    "people": [
     "Marius"
@@ -353,7 +346,8 @@
   {
    "day": "2026-12-23",
    "people": [
-    "Rei"
+    "Rei",
+    "Quecks"
    ]
   },
   {
