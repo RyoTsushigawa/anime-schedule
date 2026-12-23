@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23T21:50:44.319Z",
+ "updated": "2026-12-23T21:50:58.877Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -402,6 +402,22 @@
    "time": "19:00",
    "week": "2026-12-21",
    "skip": true,
+   "by": "Rei"
+  },
+  {
+   "show": "hotarunoyomeiri",
+   "title": "Firefly Wedding",
+   "tag": "Fr.",
+   "time": "20:30",
+   "week": "2026-12-21",
+   "by": "Rei"
+  },
+  {
+   "show": "aokidenshouwelshshedar",
+   "title": "Welsh & Shedar",
+   "tag": "Fr.",
+   "time": "21:00",
+   "week": "2026-12-21",
    "by": "Rei"
   }
  ],
