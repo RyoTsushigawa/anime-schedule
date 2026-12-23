@@ -225,6 +225,14 @@ The name buttons now list every visible column of the current Guckplan (from the
 When the bot can't tell a person from their Discord name, it shows the group's names as buttons ("Wer bist du?" / "Wer ist …?" / "Wessen Schichtplan ist das?"). The name picked there is now remembered for that Discord account (`people-ids.json` next to the bot), so "Heute raus", "Abwesend eintragen", "Als Schichtplan merken" and `/abwesend` without `person` know it from then on. To set or correct it for anyone straight away: right-click the member › **Apps › Name zuordnen** and pick their name (for people with Manage Server). The bot keeps the Discord user ID, so renaming on Discord changes nothing. The IDs stay on the bot's host, not in this (public) repository.
 
 
+## v8.23: /quiz, and /spruch really there
+
+Off by default: `/settings quiz on:True` switches it on (Manage Server).
+
+- `/quiz` posts one question about the group's Guckplan (the running season and the four before): who had a show, who didn't, which show two people share, which one most people had, which weekday. Everyone guesses with four buttons and can change the guess; after 30 seconds the message shows the answer and who was right. One question per channel at a time; no points are kept.
+- Only shows with a clear answer from everyone are used, as on the Jeopardy board. Hidden people and seasons that haven't started stay out.
+- `/spruch` was missing from the bot's command list, so Discord never showed it. It does now.
+
 ## v8.22.2: two more checks on old data
 
 - `/abgleich` and `/settings check` read the site's plan from GitHub like the Daily Post. Right after a change the published copy is still the old one, so they could name a difference that wasn't there.
