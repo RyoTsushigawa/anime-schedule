@@ -2086,7 +2086,9 @@ function judgeFunny() {
       for (const p of play.players)
         if (by.some(n => sameName(n, p.name))) (play.votes ||= {})[p.name] = (play.votes[p.name] || 0) + votes;
     play.players.forEach((p, i) => {
-      if (won?.by.some(n => sameName(n, p.name))) mark(play, open.key, i, 1, open.value, false);
+      // the same joke from several people: they share the points
+      if (won?.by.some(n => sameName(n, p.name)))
+        mark(play, open.key, i, 1, Math.round(open.value / won.by.length), false);
     });
     authorBonus(
       play,
