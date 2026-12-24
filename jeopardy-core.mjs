@@ -167,6 +167,7 @@ function shuffle(list, random) {
 // ---- Playing: the host's view. state = { gameId, players: [{ name, score }], used: { key: true }, log: [entry], final: {...} }
 // entry = { key, player, delta }: one change to one score, so undo is exact.
 
+export const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 export function newPlay(game, names) {
   return {
     gameId: game.id,
@@ -188,6 +189,7 @@ export const secondRound = (first, second) => ({
 // the fields of round 2 have the same keys as those of round 1; undo still reaches back into round 1
 export function startSecond(state) {
   Object.assign(state, { round: 2, used: {}, guesses: {}, hints: {}, extra: null });
+  if (state.sabotage?.key) state.sabotage = null; // used up in round 1
   for (const e of state.log) e.key = '1:' + e.key;
   return state;
 }
@@ -345,6 +347,82 @@ export const remaining = (game, state) =>
 
 export function standings(state) {
   return state.players.map((p, i) => ({ ...p, index: i })).sort((a, b) => b.score - a.score);
+}
+// Buzzer-Sabotage: whoever is last may once a game lock someone else out of one question. Nobody while all are level,
+// and not with two players: the other one would have the question alone.
+export function saboteurs(state) {
+  const scores = state.players.map(p => p.score),
+    last = Math.min(...scores);
+  if (scores.length < 3 || last === Math.max(...scores)) return [];
+  return state.players.filter(p => p.score === last && !state.sabotaged?.includes(p.name)).map(p => p.name);
+}
+// The credits: small titles from what happened, [{ title, who, text }]. Three or more level: nobody stands out.
+// state.buzzes { round: [{ name, ms }] } (the first two), estimates { key: { name, text, answer, off } }, votes { name: n }
+export function credits(state) {
+  const out = [],
+    points = n => n.toLocaleString('de-DE'),
+    most = (title, list, text) => {
+      const best = Math.max(...list.map(x => x.n)),
+        first = list.filter(x => x.n === best);
+      if (best > 0 && first.length < 3)
+        out.push({ title, who: first.map(x => x.name).join(' und '), text: text(first[0], first.length > 1) });
+    },
+    count = has => state.players.map((p, i) => ({ name: p.name, n: has(p, i) }));
+  const buzzes = Object.values(state.buzzes || {}),
+    presses = buzzes.map(([first]) => ({ ...first, n: 1 / (first.ms + 1) }));
+  if (presses.length)
+    most(
+      'Schnellster Finger',
+      presses.sort((a, b) => a.ms - b.ms).slice(0, 1),
+      x => `nach ${points(x.ms / 1000)} s gedrückt`
+    );
+  most(
+    'Ewig Platz zwei',
+    count(p => buzzes.filter(([, second]) => second?.name === p.name).length),
+    x => `${x.n}-mal knapp zu spät gedrückt`
+  );
+  const marks = state.log.filter(e => !e.bonus && !/^(1:)?manual$/.test(e.key));
+  const marked = sign => count((_, i) => marks.filter(e => e.player === i && Math.sign(e.result) === sign).length);
+  most('Wandelndes Lexikon', marked(1), x => `${x.n}-mal richtig`);
+  most('Mut zur Lücke', marked(-1), x => `${x.n}-mal daneben`);
+  const runs = state.players.map(({ name }, i) => {
+    let now = 0,
+      peak = 0,
+      low = 0,
+      drop = { n: 0 };
+    for (const e of state.log)
+      if (e.player === i) {
+        now += e.delta;
+        peak = Math.max(peak, now);
+        low = Math.min(low, now);
+        if (peak - now > drop.n) drop = { n: peak - now, from: peak, to: now };
+      }
+    return { name, drop: { name, ...drop }, climb: { name, n: low < 0 ? now - low : 0, from: low, to: now } };
+  });
+  const span = (x, several) => (several ? `${points(x.n)} Punkte` : `von ${points(x.from)} auf ${points(x.to)}`);
+  most(
+    'Größter Absturz',
+    runs.map(r => r.drop),
+    span
+  );
+  most(
+    'Comeback des Abends',
+    runs.map(r => r.climb),
+    span
+  );
+  const estimates = Object.values(state.estimates || {});
+  if (estimates.length)
+    most(
+      'Am meisten daneben geschätzt',
+      estimates.map(e => ({ ...e, n: e.off })),
+      (x, several) => (several ? '' : `${x.text} statt ${x.answer}`)
+    );
+  most(
+    'Lustigste Antworten',
+    count(p => state.votes?.[p.name] || 0),
+    x => `${x.n} ${x.n === 1 ? 'Stimme' : 'Stimmen'}`
+  );
+  return out;
 }
 // what the winner's certificate says (certificate.mjs); null while nobody has points
 export function victory(game, state) {

@@ -2243,6 +2243,17 @@ async function jeopardySave(body,request,env){
  else await store.delete('jeoq:'+person);
  return {ok:true,saved:list.length};
 }
+// The Wanderpokal: every Jeopardy the owner gave it for, oldest first; the last one holds it. The same game again
+// replaces its entry, without names it is taken back (one record, "jeopardy-cups").
+const jeopardyCups=async env=>JSON.parse(await awardsStore(env).get('jeopardy-cups')||'[]');
+async function jeopardyCup(body,env,now){
+ const id=str(body.id),names=Array.isArray(body.names)?body.names.map(str):[],points=Math.round(Number(body.points))||0;
+ if(!/^[\w-]{1,60}$/.test(id)||names.length>12||names.some(n=>!n||n.length>60))fail(400,'Ungültige Anfrage.');
+ const list=await jeopardyCups(env),old=list.find(x=>x.id===id),rest=list.filter(x=>x.id!==id);
+ const cups=names.length?[...rest,{id,at:old?.at||new Date(now).toISOString(),names,points,title:str(body.title).slice(0,120)}].sort((a,b)=>a.at.localeCompare(b.at)).slice(-100):rest;
+ await awardsStore(env).put('jeopardy-cups',JSON.stringify(cups));
+ return {ok:true,cups};
+}
 async function jeopardyDone(body,env){
  const store=awardsStore(env),id=str(body.id),found=(await jeopardyQuestions(env)).find(x=>x.id===id);
  if(!found)return {ok:true};
@@ -2705,18 +2716,19 @@ const handler = {
     await authorized(request,env);
     return json(await jeopardyMine(new URL(request.url),env,request),200,cors);
    }
-   if(request.method==='POST'&&(path==='/jeopardy/questions'||path==='/jeopardy/questions/done')){
+   if(request.method==='POST'&&(path==='/jeopardy/questions'||path==='/jeopardy/questions/done'||path==='/jeopardy/cup')){
     const raw=await request.text();if(raw.length>8192)fail(413,'Anfrage zu groß.');
-    if(path==='/jeopardy/questions/done')await ownerLogin(request,env);else await authorized(request,env);
+    if(path!=='/jeopardy/questions')await ownerLogin(request,env);else await authorized(request,env);
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    if(path==='/jeopardy/cup')return json(await jeopardyCup(body,env,Number(env.TEST_NOW)||Date.now()),200,cors);
     return json(path==='/jeopardy/questions'?await jeopardySave(body,request,env):await jeopardyDone(body,env),200,cors);
    }
 
    if(request.method==='GET'&&path==='/profiles'){
     await authorized(request,env);
-    const [list,shop]=await Promise.all([profiles(env),shopWorn(env)]);
-    return json({profiles:list,shop,owner:BOARD_OWNER},200,cors);
+    const [list,shop,cups]=await Promise.all([profiles(env),shopWorn(env),jeopardyCups(env)]);
+    return json({profiles:list,shop,cups,owner:BOARD_OWNER},200,cors);
    }
    if(request.method==='POST'&&path==='/profile'){
     const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
@@ -2949,7 +2961,7 @@ const ledgerPaths = new Set(['/shop','/shop/bocchi','/shop/epitaphs','/shop/soun
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
  '/announcements','/notify-prefs','/board','/board/delete','/advent/answers',
  '/identity','/identity/check','/identity/pin-reset',
- '/jeopardy/questions','/jeopardy/questions/board','/jeopardy/questions/done','/jeopardy/image','/jeopardy/picture',
+ '/jeopardy/questions','/jeopardy/questions/board','/jeopardy/questions/done','/jeopardy/cup','/jeopardy/image','/jeopardy/picture',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
  '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/earn/duel','/stocks/reset','/stocks/gift',
  // they read login records (pin:, login:), which live only in the ledger
@@ -3025,7 +3037,7 @@ async function ledgerBackup(storage,kv,now){
  for(const name of old)await kv.delete(name);
  return day;
 }
-const ledgerRecord = key => key==='announcements'||key==='gifts'||key==='gifts-paid'||key==='bocchi'||key==='epitaphs'||/^(stock|market|market-legacy|market-migration|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|buzzsound|tarot|jeoq):/.test(key);
+const ledgerRecord = key => key==='announcements'||key==='jeopardy-cups'||key==='gifts'||key==='gifts-paid'||key==='bocchi'||key==='epitaphs'||/^(stock|market|market-legacy|market-migration|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|buzzsound|tarot|jeoq):/.test(key);
 
 // Move the existing stock portfolio to its own ledger namespace exactly once. Keep an unmodified backup
 // of each old mixed record, so the migration can be checked without discarding history.

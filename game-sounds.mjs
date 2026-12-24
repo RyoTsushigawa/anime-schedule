@@ -74,6 +74,14 @@ const stored = () => {
 let on = stored() !== 'off';
 export const soundsOn = () => on && !!window.AudioContext;
 
+// before the first touch of the page a sound would only wait and come far too late: wake with the touch, ask before playing
+export function wakeSounds() {
+  if (!soundsOn()) return;
+  ctx ||= new AudioContext();
+  ctx.resume().catch(() => {});
+}
+export const soundsReady = () => soundsOn() && ctx?.state === 'running';
+
 // a sound from a file (someone's own buzzer sound) under a name of its own
 export async function addSound(name, wav) {
   buffers.set(name, await new OfflineAudioContext(1, 1, 22050).decodeAudioData(wav));
@@ -100,7 +108,8 @@ export function playSound(name, always = false) {
   return () => source.stop();
 }
 
-// the on/off button of a page
+// the on/off buttons of a page
+const redraws = [];
 export function soundButton(button) {
   const draw = () => {
     button.textContent = on ? 'Ton an' : 'Ton aus';
@@ -113,7 +122,8 @@ export function soundButton(button) {
     try {
       localStorage.setItem(KEY, on ? 'on' : 'off');
     } catch {}
-    draw();
+    for (const redraw of redraws) redraw();
   });
+  redraws.push(draw);
   draw();
 }

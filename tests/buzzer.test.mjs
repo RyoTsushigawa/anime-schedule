@@ -213,7 +213,9 @@ test('only the host hears who leaves the page', async () => {
   const [host, a, b] = [await join('host', 'Ryo'), await join('player', 'Marvin'), await join('player', 'Terra')];
   await a.say({ t: 'away', away: true });
   assert.deepEqual(host.last, { t: 'away', person: 'Marvin', away: true });
-  assert.ok(b.got.every(m => m.t === 'state'));
+  await b.say({ t: 'sabotage', target: 'Marvin' });
+  assert.deepEqual(host.last, { t: 'sabotage', person: 'Terra', target: 'Marvin' });
+  assert.ok([...a.got, ...b.got].every(m => m.t === 'state'));
 });
 
 test('the funniest answer: voted for without names, never for your own', async () => {

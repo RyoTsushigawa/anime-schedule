@@ -5,17 +5,25 @@ import { signedIn } from './jeopardy-buzzer.mjs';
 
 async function call(path, body, signedOut, who = signedIn()) {
   const api = (await config()).previewVotesUrl.replace(/\/$/, '');
-  return helperCall(api, '/jeopardy/questions' + path, body, headersAs(who), signedOut);
+  return helperCall(
+    api,
+    path.startsWith('/jeopardy/') ? path : '/jeopardy/questions' + path,
+    body,
+    headersAs(who),
+    signedOut
+  );
 }
 
 // ---------------------------------------------------------------- the host (only the owner)
-const isOwner = async () => {
+export const isOwner = async () => {
   await Identity.ready;
   return ownerHere();
 };
 // who sent how many, never what: { Marvin: 2 }
 export const askedBy = async () =>
   (await isOwner()) ? (await call('?person=' + PLAN_OWNER, null, null, PLAN_OWNER)).counts : {};
+// the Wanderpokal goes to this game's winners; without names it is taken back
+export const giveCup = cup => call('/jeopardy/cup', cup, null, PLAN_OWNER);
 export const loadAsked = async () => (await call('/board', null, null, PLAN_OWNER)).questions;
 // opened, so used up; if this fails the question only comes back another evening
 export const askedDone = id => call('/done', { id }, null, PLAN_OWNER).catch(() => {});

@@ -156,6 +156,8 @@
 .jeo-final[hidden], .jeo-final label[hidden], .jeo-final button[hidden] { display: none; }
 .jeo-final h2 { margin: 0; color: var(--accent); }
 .jeo-final p { white-space: pre-line; overflow-wrap: anywhere; margin: 0; }
+.jeo-sabotage { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--sp-2); font-size: var(--fs-md); }
+.jeo-sabotage[hidden] { display: none; }
 .jeo-votes { display: grid; gap: var(--sp-2); width: 100%; max-height: 45vh; overflow: auto; }
 .jeo-votes[hidden] { display: none; }
 .jeo-votes .pill { min-height: 44px; border-radius: var(--r-sm); white-space: normal; overflow-wrap: anywhere; }
@@ -262,6 +264,13 @@
 .jeo-dlg-nav { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 .jeo-end-list { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; font-size: var(--fs-lg); }
 .jeo-end-list li:first-child { font-weight: 700; color: var(--accent); }
+.jeo-credits { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px var(--sp-4); font-size: var(--fs-md); }
+.jeo-credits:empty { display: none; }
+.jeo-credits dt { color: var(--muted); }
+.jeo-credits dd { margin: 0; }
+.jeo-credits small { color: var(--muted); }
+.jeo-cup { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font-size: var(--fs-md); }
+.jeo-cup[hidden] { display: none; }
 .jeo-end-list span { font-variant-numeric: tabular-nums; float: right; margin-left: 20px; }
 
 @media (max-width: 560px) {

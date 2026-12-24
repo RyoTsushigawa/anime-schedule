@@ -133,6 +133,7 @@ Abend-MVP, Zeitkapsel, Pausenfüller, "One Day …", Finale Celebration, Secret 
 
 **Ideas for the year's evening (23 December):** picked: Final Jeopardy on everyone's own device, cover pictures in the year's board, the
 audience bet in the Wrapped. Rejected: a quiz round with Bocchi (`/quiz` with ten questions in a row).
+24 December, picked: the Wanderpokal, the credits after a Jeopardy, Buzzer-Sabotage, Bocchi's tally. Not picked: live emotes over the board.
 
 **More uses for Taler (24 December):** picked and built: own buzzer sound, giving shop items as a gift, renting Bocchi's status for a
 day, epitaphs in the Anime-Friedhof. Not picked: jokers for Jeopardy, giving someone a title, a Discord colour.

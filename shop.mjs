@@ -239,7 +239,7 @@ function openSound() {
       'Dein Buzzer-Ton',
       `<label>Tondatei<input type="file" name="file" accept="audio/*,video/mp4"></label>
     <label class="sh-from" hidden>Ab Sekunde<input type="range" name="from" min="0" step="0.1" value="0"><output>0,0</output></label>
-    <p class="muted">Gespielt werden höchstens ${SOUND_SECONDS} Sekunden ab der gewählten Stelle, für alle im Stream. Die Lautstärke wird angeglichen.</p>
+    <p class="muted">Gespielt werden höchstens ${SOUND_SECONDS} Sekunden ab der gewählten Stelle, für alle im Spiel. Die Lautstärke wird angeglichen.</p>
     <div class="dlg-row"><button type="button" class="pill" data-play>Anhören</button>${state.sound ? '<button type="button" class="pill" data-usual>Wieder der normale Ton</button>' : ''}</div>`,
       'Speichern',
       async form => {

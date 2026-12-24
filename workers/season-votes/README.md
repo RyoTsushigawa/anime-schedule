@@ -138,6 +138,8 @@ nothing is stored.
 `GET /jeopardy/questions?person=` gives a member's own questions and how many each person has sent; `POST` with
 `{ person, questions: [{ q, a, guess?, funny? }] }` (`guess: true`: an estimation question, `a` is a number; `funny: true`: the funniest answer wins, `a` may be empty) replaces their own (at most two). `GET /jeopardy/questions/board` (all of them) and
 `POST /jeopardy/questions/done` `{ id }` (opened in a game, so used up) are for the owner's sign-in only.
+`POST /jeopardy/cup` `{ id, names, points, title }` (owner) gives the Wanderpokal for a game, without names it is taken back; `/profiles` returns
+all of them as `cups`, the last one holds it (record `jeopardy-cups`).
 Ledger records `jeoq:<person>`. Tests: `node --test tests/jeopardy-questions.test.mjs`.
 
 ## Taler-Shop
