@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ITEMS } from '../shop-core.mjs';
+import { EPITAPH, ITEMS } from '../shop-core.mjs';
+import { SOUND_SECONDS, base64, wavOf } from '../shop-sound.mjs';
 import worker from '../workers/season-votes/index.js';
 import './votes-identity-stub.mjs';
 
@@ -84,6 +85,85 @@ test('every item has its look: a style for frames, names and backgrounds, a pict
   assert.equal(new Set(ITEMS.map(i => i.id)).size, ITEMS.length);
   for (const { id, kind } of ITEMS) {
     if (kind === 'sticker') assert.ok(svg.includes(`id="${id}"`), id);
-    else if (id !== 'title' && id !== 'gradient') assert.ok(css.includes('.' + id), id);
+    else if (!['title', 'gradient', 'buzzer'].includes(id)) assert.ok(css.includes('.' + id), id);
   }
+});
+
+const spent = (e, name) => JSON.parse(e.data.get('shop:' + name)?.value || '{}').spent || 0;
+test('a gift: the giver pays, the other person owns it with the message, only they read it', async () => {
+  const e = environment(); wallets(e);
+  const gift = { person: 'Ryo', action: 'gift', item: 'sticker-cat', to: 'Marvin', text: 'Frohe  Weihnachten' };
+  const r = await call(e, '/shop', gift);
+  assert.deepEqual([r.status, r.balance, r.owned], [200, 1450, []]);
+  assert.equal((await call(e, '/shop', gift)).status, 409, 'Marvin has it now');
+  assert.equal((await call(e, '/shop', { ...gift, to: 'Ryo' })).status, 400, 'not to yourself');
+  assert.equal((await call(e, '/shop', { ...gift, to: 'Nobody' })).status, 400);
+  assert.equal((await call(e, '/shop', { ...gift, to: 'Terra', item: 'name-gold' })).status, 409, 'too expensive');
+  assert.equal(spent(e, 'Ryo'), 150, 'what failed cost nothing');
+  const mine = await call(e, '/shop?person=Marvin&own=1', null, 'tok-MilkyWay95');
+  assert.deepEqual([mine.owned, mine.spent, mine.wearing.sticker], [['sticker-cat'], 0, null], 'owned, not put on');
+  assert.deepEqual(mine.gifts, [{ item: 'sticker-cat', from: 'Ryo', text: 'Frohe Weihnachten', at: '2026-11-26T12:00:00.000Z' }]);
+  assert.equal((await call(e, '/shop?person=Marvin&own=1')).gifts, undefined, 'Ryo cannot read it');
+  assert.equal((await call(e, '/notify-prefs?person=Marvin', null, 'tok-MilkyWay95')).gifts.length, 1, 'for the bell');
+  await call(e, '/shop', { person: 'Marvin', action: 'wear', sticker: 'sticker-cat' }, 'tok-MilkyWay95');
+  assert.equal((await call(e, '/shop?person=Marvin&own=1', null, 'tok-MilkyWay95')).gifts.length, 1, 'wearing keeps the gifts');
+});
+test("the bot's status: one saying a day, from tomorrow on, Ryo can take it out and the Taler come back", async () => {
+  const e = environment(); wallets(e);
+  const rent = { person: 'Ryo', action: 'rent', day: '2026-11-27', text: 'Heute wird nicht geskippt' };
+  for (const bad of [{ day: '2026-11-26' }, { day: '2026-12-11' }, { day: 'x' }, { text: 'x'.repeat(61) }, { text: '@everyone' }, { text: 'www.x' }, { text: '' }])
+    assert.equal((await call(e, '/shop', { ...rent, ...bad })).status, 400, JSON.stringify(bad));
+  assert.equal((await call(e, '/shop', { ...rent, person: 'Marvin' }, 'tok-MilkyWay95')).status, 409, 'not enough Taler');
+  assert.equal((await call(e, '/shop', rent)).balance, 1300);
+  assert.equal((await call(e, '/shop', { ...rent, text: 'Zweiter' })).status, 409, 'the day is taken');
+  // the bot asks with the site's Origin only
+  const bot = await worker.fetch(new Request('https://votes.test/shop/bocchi', { headers: { Origin: origin } }), e);
+  assert.deepEqual(await bot.json(), { days: [{ day: '2026-11-27', text: 'Heute wird nicht geskippt' }] });
+  assert.equal((await call(e, '/shop', { person: 'Marvin', action: 'rent-clear', day: '2026-11-27' }, 'tok-MilkyWay95')).status, 403);
+  const cleared = await call(e, '/shop', { person: 'Ryo', action: 'rent-clear', day: '2026-11-27' });
+  assert.deepEqual([cleared.balance, cleared.rented], [1600, []]);
+  await call(e, '/shop', rent);
+  e.TEST_NOW = String(Date.parse('2026-11-28T12:00:00Z'));
+  assert.deepEqual((await call(e, '/shop?person=Ryo')).rented, [], 'gone once it is over');
+});
+test('an epitaph: one per grave, it stays; Ryo can remove it', async () => {
+  const e = environment(); wallets(e);
+  const speech = { person: 'Ryo', action: 'epitaph', grave: 'Herbst 2025|Some Show', text: 'Ruhe sanft' };
+  assert.equal((await call(e, '/shop', { ...speech, grave: 'Some Show' })).status, 400);
+  assert.equal((await call(e, '/shop', { ...speech, text: 'x'.repeat(121) })).status, 400);
+  assert.equal((await call(e, '/shop', speech)).status, 200);
+  assert.equal((await call(e, '/shop', { ...speech, text: 'Nochmal' })).status, 409);
+  assert.equal(spent(e, 'Ryo'), 200);
+  assert.deepEqual((await call(e, '/shop/epitaphs', null, '')).epitaphs, { 'Herbst 2025|Some Show': { person: 'Ryo', text: 'Ruhe sanft' } });
+  assert.equal((await call(e, '/shop', { ...speech, action: 'epitaph-clear' })).status, 200);
+  assert.equal(spent(e, 'Ryo'), 0);
+});
+test('an own buzzer sound: bought first, only a small WAV, everyone can hear it', async () => {
+  const e = environment(); wallets(e);
+  const wav = base64(wavOf(Float32Array.from({ length: 22050 * SOUND_SECONDS }, (_, i) => Math.sin(i / 9) * 0.02)));
+  const send = (body, token) => call(e, '/shop/sound', { person: 'Ryo', ...body }, token);
+  assert.equal((await send({ wav })).status, 403, 'not bought');
+  await call(e, '/shop', { person: 'Ryo', action: 'buy', item: 'buzzer' });
+  for (const bad of ['', 'AAAA', '%%%', base64(new Uint8Array(1000))]) assert.equal((await send({ wav: bad })).status, 400);
+  assert.equal((await send({ wav }, 'tok-MilkyWay95')).status, 403, 'only your own');
+  assert.ok((await send({ wav })).sound);
+  const get = () => worker.fetch(new Request('https://votes.test/shop/sound?person=Ryo', { headers: { Origin: origin, 'X-Group-Code': code } }), e);
+  const heard = await get();
+  assert.equal(heard.headers.get('Content-Type'), 'audio/wav');
+  assert.equal(base64(new Uint8Array(await heard.arrayBuffer())), wav);
+  assert.equal((await send({ wav: null })).sound, '');
+  assert.equal((await get()).status, 404);
+});
+test('a sound is brought to one loudness, never clips and ends silent', () => {
+  const pcm = level => new Int16Array(wavOf(Float32Array.from({ length: 22050 }, (_, i) => Math.sin(i / 9) * level)).buffer, 44);
+  const loud = list => Math.max(...list.map(Math.abs));
+  assert.ok(Math.abs(loud(pcm(0.02)) - loud(pcm(0.9))) < 50);
+  assert.ok(loud(wavPeak()) <= 32767);
+  assert.ok(Math.abs(pcm(0.5).at(-1)) < 50);
+  assert.throws(() => wavOf(new Float32Array(100)), /nichts zu hören/);
+  function wavPeak() { const s = new Float32Array(22050); s[500] = 1; return new Int16Array(wavOf(s).buffer, 44); }
+});
+test('the Museum names the same price and length for an epitaph as the shop', () => {
+  const src = readFileSync(new URL('../museum.js', import.meta.url), 'utf8');
+  assert.ok(src.includes(`EPITAPH_PRICE=${EPITAPH.price},EPITAPH_MAX=${EPITAPH.max};`));
 });

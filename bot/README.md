@@ -17,7 +17,8 @@ open ports.
 | `/ticket close / add / remove` | Used inside a ticket | Ticket owner / staff |
 | `/post` | Posts several custom commands at once, e.g. `montag dienstag`; the newest post of each follows later edits of the command | Everyone |
 | `/wheel spin / edit / list / editors` | A wheel that picks something at random with **🔄 Nochmal drehen** and **🗑️ Gewinner entfernen** buttons. One group wheel per server (admins and chosen editors edit it), plus a personal wheel for everyone | Everyone; editing the group wheel: admins and editors |
-| `/status on / off / edit / reset / show` | The bot's status shows today's next show, using today's `daily-post.json` (with weekday commands + site skips/recaps/delays as fallback before 09:00). A manual day edit takes priority | Manage Server |
+| `/status on / off / rent / edit / reset / show` | The bot's status shows today's next show, using today's `daily-post.json` (with weekday commands + site skips/recaps/delays as fallback before 09:00). A manual day edit takes priority | Manage Server |
+| `/status rent` | Shows or hides the sayings rented for a day in the site's Taler-Shop (shown by default) | Manage Server |
 | `/spruch neu / liste / löschen` | The group's own lines for the status when nothing is on (a different one each day, next to "Arbeitszeitbetrug") | Everyone; deleting others' lines: Manage Server |
 | `/woche [person]` | This week's plan from the site's `week-post.json` (today as `/heute` shows it, delays included), one block per day with who is away; with a person only that person's absences. Only for you | Everyone |
 | `/abgleich` | Whether today's plan reads the same on the site, in the Daily Post, in the status and `/heute`, and in today's weekday command; each difference named. Only for you. The same check runs every 10 minutes and tells the restart notice channel once when a difference lasts 30 minutes | Everyone |
@@ -41,6 +42,9 @@ open ports.
 | `/settings moderation` | Switches `/fallakte` and `/befristet` on or off (off by default) | Manage Server |
 | `/settings quiz` | Switches `/quiz` on or off (off by default) | Manage Server |
 | `/quiz` | One question about the group's Guckplan (this season and the four before) with four buttons; everyone guesses, the answer comes after 30 seconds. One question per channel at a time | Everyone |
+| `/settings strichliste` | Switches `/strich` on or off (off by default) | Manage Server |
+| `/strich` | One stroke on the group's shared tally for whatever is typed (`was:Kumiko sagt GEH`; known entries are suggested). **↩ Rückgängig** takes it back (whoever made it, or Manage Server); an entry without strokes disappears | Everyone |
+| `/strichliste` | All entries with their number of strokes this year, or in `jahr`. Only for you | Everyone |
 | `/fallakte zeigen / verwarnen / löschen` | Case history per person: warnings noted here, plus timeouts, kicks and bans from the server's audit log (from anyone, also the anti-spam) from the moment it is switched on. Only for you; `verwarnen öffentlich:True` tells the person in the channel | Timeout Members |
 | `/befristet rolle / bann / liste / behalten` | Roles and bans that end by themselves after 1 minute to 365 days (`30m`, `2h`, `7 Tage`, `2 Wochen`), checked every minute. Taken away by hand, the timer goes too; `behalten` makes one permanent. Only roles and people below your own highest role | Manage Roles; `bann`: also Ban Members |
 | `/settings backup` | Private file with the bot's data and the server's channels, roles and permissions. For looking things up and rebuilding by hand; nothing is restored automatically | Manage Server |
@@ -269,6 +273,7 @@ Startup folder (Win + R → `shell:startup`).
 | `shifts.json` | Remembered Schichtplan messages and the absences entered from them *(data, created on first use)* |
 | `absent-undo.json` | What "↩ Rückgängig" on an absence puts back, for two days *(data, created on first use)* |
 | `cases.json` | The case history and what `/befristet` still has to end *(data, created on first use)* |
+| `strichliste.json` | The strokes of the shared tally, with who and which day *(data, created on first use)* |
 | `previous-version/` | The version before the last update (created by `update.sh`) |
 
 Earlier versions and what each one changed: [CHANGELOG.md](CHANGELOG.md).

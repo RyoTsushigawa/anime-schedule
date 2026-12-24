@@ -1,6 +1,6 @@
 import {solveWordle} from './wordle-solver.mjs';
 import {gameTaler} from '../../game-rewards.mjs';
-import {itemOf,cleanTitle,wearing,SLOTS} from '../../shop-core.mjs';
+import {itemOf,cleanLine,cleanTitle,cleanSaying,rentDays,wearing,SLOTS,RENT,EPITAPH,GIFT_MESSAGE_MAX} from '../../shop-core.mjs';
 import {cleanTypes} from '../../profil-core.mjs';
 export {BuzzerRoom} from './buzzer.js';
 export {BetRoom} from './bets.js';
@@ -824,7 +824,7 @@ async function identityInfo(url,env){
 // Benachrichtigungen (the bell): what each person wants, the same on all their devices. Only known switches;
 // a missing one keeps its default (notify-core.js NOTIFY_DEFAULTS).
 const NOTIFY_KEYS=new Set(['news','feature','gaps','gapsEarly','dl.draft','dl.jar','dl.bets','dl.awards','dl.preview','dl.boerse',
- 'draftResult','boerse.orders','boerse.halted','boerse.bets','boerse.season','board','awards']);
+ 'draftResult','boerse.orders','boerse.halted','boerse.bets','boerse.season','board','awards','trailer','gift']);
 const NOTIFY_TIMING=new Set(['before','day','both']);
 function cleanNotifyPrefs(value){
  if(!value||typeof value!=='object'||Array.isArray(value))fail(400,'Ungültige Einstellungen.');
@@ -2354,8 +2354,10 @@ async function tarotPost(body,request,env,now){
 
 // Taler-Shop (shop.html): its own balance, apart from the Börse: everything earned by taking part, over all seasons
 // (each season wallet's "earned"), minus what was bought. "shop:Name" = { owned: [ids], spent, wish: { frame, name, bg,
-// sticker, title } }; what is worn travels in its metadata, so one list read gives every card. Ryo (BOARD_OWNER) can remove
-// a custom title that does not fit.
+// sticker, title }, gifts: [{ item, from, text, at }], sound }; what is worn travels in its metadata, so one list read gives
+// every card. Ryo (BOARD_OWNER) can remove a custom title that does not fit, and a rented day or an epitaph (the Taler go
+// back). "buzzsound:Name" = the WAV of an own buzzer sound, "bocchi" = [{ day, person, text }], "epitaphs" = { "Season|Title":
+// { person, text } }.
 async function shopEarned(env,person){
  const store=awardsStore(env),keys=[];let cursor;
  do{
@@ -2370,11 +2372,47 @@ async function shopEarned(env,person){
 async function shopState(env,person){
  const saved=JSON.parse(await awardsStore(env).get('shop:'+person)||'null')||{};
  const owned=Array.isArray(saved.owned)?saved.owned.filter(id=>itemOf(id)):[];
- return {owned,spent:Number(saved.spent)||0,wish:saved.wish||{}};
+ return {owned,spent:Number(saved.spent)||0,wish:saved.wish||{},gifts:saved.gifts||[],sound:saved.sound||''};
 }
 async function shopView(env,person){
- const [earned,state]=await Promise.all([shopEarned(env,person),shopState(env,person)]);
- return {person,earned,spent:state.spent,balance:cents(earned-state.spent),owned:state.owned,wearing:wearing(state.owned,state.wish)};
+ const [earned,state,rented]=await Promise.all([shopEarned(env,person),shopState(env,person),shopRented(env)]);
+ return {person,earned,spent:state.spent,balance:cents(earned-state.spent),owned:state.owned,wearing:wearing(state.owned,state.wish),
+  sound:state.sound,rented};
+}
+// everyone who can sign in, so who a gift can go to
+async function shopPeople(env){
+ return [...new Set([...(await accountPeople(env)).values(),...await pinPeople(env)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
+}
+// the rented days of the bot's status from today on
+async function shopRented(env){
+ const today=berlinDay(Number(env.TEST_NOW)||Date.now());
+ return JSON.parse(await awardsStore(env).get('bocchi')||'[]').filter(r=>r.day>=today);
+}
+const shopEpitaphs=async env=>JSON.parse(await awardsStore(env).get('epitaphs')||'{}');
+// the state after paying, or 409
+async function shopPaid(env,person,state,price){
+ const left=await shopEarned(env,person)-state.spent;
+ if(left<price)fail(409,'Nicht genug Taler: '+Math.floor(left)+' von '+price+'.');
+ return {...state,spent:cents(state.spent+price)};
+}
+async function shopRefund(env,person,price){
+ const state=await shopState(env,person);
+ await shopSave(env,person,{...state,spent:Math.max(0,cents(state.spent-price))});
+}
+// the own buzzer sound: the page sends a mono WAV of at most 3 seconds (shop-sound.mjs), wav null goes back to the usual one
+const SOUND_MAX_BYTES=140000;
+async function shopSoundPost(body,request,env){
+ const person=await verifiedPerson(request,env,body.person),state=await shopState(env,person),store=awardsStore(env);
+ if(!state.owned.includes('buzzer'))fail(403,'Erst den eigenen Buzzer-Ton kaufen.');
+ if(body.wav===null)await store.delete('buzzsound:'+person);
+ else{
+  let bytes;try{bytes=Uint8Array.from(atob(str(body.wav)),c=>c.charCodeAt(0));}catch{fail(400,'Ungültiger Ton.');}
+  const mark=at=>String.fromCharCode(...bytes.subarray(at,at+4));
+  if(bytes.length<100||bytes.length>SOUND_MAX_BYTES||mark(0)!=='RIFF'||mark(8)!=='WAVE')fail(400,'Ungültiger Ton.');
+  await store.put('buzzsound:'+person,bytes);
+ }
+ await shopSave(env,person,{...state,sound:body.wav===null?'':new Date(Number(env.TEST_NOW)||Date.now()).toISOString()});
+ return {ok:true,...await shopView(env,person)};
 }
 async function shopSave(env,person,state){
  await awardsStore(env).put('shop:'+person,JSON.stringify(state),{metadata:wearing(state.owned,state.wish)});
@@ -2394,9 +2432,7 @@ async function shopPost(body,request,env){
   const item=itemOf(str(body.item));
   if(!item)fail(400,'Das gibt es im Shop nicht.');
   if(state.owned.includes(item.id))fail(409,'Schon gekauft.');
-  const earned=await shopEarned(env,person);
-  if(earned-state.spent<item.price)fail(409,'Nicht genug Taler: '+Math.floor(earned-state.spent)+' von '+item.price+'.');
-  const next={...state,owned:[...state.owned,item.id],spent:cents(state.spent+item.price),
+  const next={...await shopPaid(env,person,state,item.price),owned:[...state.owned,item.id],
    wish:{...state.wish,...(SLOTS.includes(item.kind)&&{[item.kind]:item.id})}};
   await shopSave(env,person,next);
   return {ok:true,...await shopView(env,person)};
@@ -2415,6 +2451,59 @@ async function shopPost(body,request,env){
   }
   await shopSave(env,person,{...state,wish});
   return {ok:true,...await shopView(env,person)};
+ }
+ const now=Number(env.TEST_NOW)||Date.now(),store=awardsStore(env);
+ // a gift: the giver pays, the other person owns it and puts it on themselves
+ if(body.action==='gift'){
+  const item=itemOf(str(body.item)),to=str(body.to),text=str(body.text)?cleanLine(body.text,GIFT_MESSAGE_MAX):'';
+  if(!item)fail(400,'Das gibt es im Shop nicht.');
+  if(text===null)fail(400,'Nachricht: höchstens '+GIFT_MESSAGE_MAX+' Zeichen, ohne < und >.');
+  if(to===person)fail(400,'Für dich selbst geht das über „Kaufen“.');
+  if(!(await shopPeople(env)).includes(to))fail(400,'Diese Person gibt es hier nicht.');
+  const other=await shopState(env,to);
+  if(other.owned.includes(item.id))fail(409,to+' hat das schon.');
+  await shopSave(env,person,await shopPaid(env,person,state,item.price));
+  await shopSave(env,to,{...other,owned:[...other.owned,item.id],
+   gifts:[{item:item.id,from:person,text,at:new Date(now).toISOString()},...other.gifts].slice(0,20)});
+  return {ok:true,...await shopView(env,person)};
+ }
+ // one day of the bot's status
+ if(body.action==='rent'){
+  const day=str(body.day),text=cleanSaying(body.text),rented=await shopRented(env);
+  if(!rentDays(berlinDay(now)).includes(day))fail(400,'Bitte einen Tag von morgen bis in '+RENT.days+' Tagen wählen.');
+  if(!text)fail(400,'Spruch: höchstens '+RENT.max+' Zeichen, ohne Links und @everyone.');
+  if(rented.some(r=>r.day===day))fail(409,'Der Tag ist schon vergeben.');
+  await shopSave(env,person,await shopPaid(env,person,state,RENT.price));
+  await store.put('bocchi',JSON.stringify([...rented,{day,person,text}].sort((a,b)=>a.day.localeCompare(b.day))));
+  return {ok:true,...await shopView(env,person)};
+ }
+ // the words on a grave: the first ones stay
+ // shortcut: any season and title is taken, the helper doesn't know the graves; check the Chronicle if someone misuses it
+ if(body.action==='epitaph'){
+  const grave=cleanLine(body.grave,300),text=cleanLine(body.text,EPITAPH.max),all=await shopEpitaphs(env);
+  if(!grave?.includes('|'))fail(400,'Welches Grab?');
+  if(!text)fail(400,'Grabrede: höchstens '+EPITAPH.max+' Zeichen, ohne < und >.');
+  if(Object.hasOwn(all,grave))fail(409,all[grave].person+' hat hier schon gesprochen.');
+  await shopSave(env,person,await shopPaid(env,person,state,EPITAPH.price));
+  const epitaphs={...all,[grave]:{person,text}};
+  await store.put('epitaphs',JSON.stringify(epitaphs));
+  return {ok:true,epitaphs};
+ }
+ if(body.action==='rent-clear'||body.action==='epitaph-clear'){
+  if(person!==BOARD_OWNER)fail(403,'Das kann nur '+BOARD_OWNER+' entfernen.');
+  if(body.action==='rent-clear'){
+   const rented=await shopRented(env),gone=rented.find(r=>r.day===str(body.day));
+   if(!gone)fail(404,'Der Tag ist nicht vergeben.');
+   await store.put('bocchi',JSON.stringify(rented.filter(r=>r!==gone)));
+   await shopRefund(env,gone.person,RENT.price);
+   return {ok:true,...await shopView(env,person)};
+  }
+  const epitaphs=await shopEpitaphs(env),grave=str(body.grave);
+  if(!Object.hasOwn(epitaphs,grave))fail(404,'Hier hat noch niemand gesprochen.');
+  const {person:speaker}=epitaphs[grave];delete epitaphs[grave];
+  await store.put('epitaphs',JSON.stringify(epitaphs));
+  await shopRefund(env,speaker,EPITAPH.price);
+  return {ok:true,epitaphs};
  }
  fail(400,'Unbekannte Aktion.');
 }
@@ -2577,7 +2666,8 @@ const handler = {
     await authorized(request,env);
     const person=await verifiedPerson(request,env,new URL(request.url).searchParams.get('person'));
     let prefs=null;try{prefs=JSON.parse(await awardsStore(env).get('notify:'+person)||'null');}catch{}
-    return json({person,prefs},200,cors);
+    // the bell asks this first on every visit: gifts from the Taler-Shop come along
+    return json({person,prefs,gifts:(await shopState(env,person)).gifts.slice(0,5)},200,cors);
    }
    if(request.method==='POST'&&path==='/notify-prefs'){
     const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
@@ -2662,9 +2752,33 @@ const handler = {
 
    if(request.method==='GET'&&path==='/shop'){
     await authorized(request,env);
+    const asked=new URL(request.url).searchParams,person=str(asked.get('person'));
+    if(!AWARD_NAME.test(person))fail(400,'Ungültiger Name.');
+    // the messages on gifts are for that person only; own=1 says that their own sign-in is in this request
+    const own=asked.get('own')==='1'&&await verifiedPerson(request,env,person).then(()=>true,()=>false);
+    return json({...await shopView(env,person),owner:BOARD_OWNER,people:await shopPeople(env).catch(()=>[]),
+     ...(own&&{gifts:(await shopState(env,person)).gifts})},200,cors);
+   }
+   // the bot reads the rented days (no sign-in: they are its public status)
+   if(request.method==='GET'&&path==='/shop/bocchi')return json({days:(await shopRented(env)).map(({day,text})=>({day,text}))},200,cors);
+   if(request.method==='GET'&&path==='/shop/epitaphs'){
+    await authorized(request,env);
+    return json({epitaphs:await shopEpitaphs(env)},200,cors);
+   }
+   if(request.method==='GET'&&path==='/shop/sound'){
+    await authorized(request,env);
     const person=str(new URL(request.url).searchParams.get('person'));
     if(!AWARD_NAME.test(person))fail(400,'Ungültiger Name.');
-    return json({...await shopView(env,person),owner:BOARD_OWNER},200,cors);
+    const wav=await awardsStore(env).get('buzzsound:'+person,{type:'arrayBuffer'});
+    if(!wav)fail(404,'Kein eigener Ton.');
+    return new Response(wav,{headers:{...cors,'Content-Type':'audio/wav','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+   }
+   if(request.method==='POST'&&path==='/shop/sound'){
+    const raw=await request.text();if(raw.length>200000)fail(413,'Der Ton ist zu groß.');
+    await authorized(request,env);
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(await shopSoundPost(body,request,env),200,cors);
    }
    if(request.method==='POST'&&path==='/shop'){
     const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
@@ -2841,7 +2955,7 @@ const handler = {
 };
 
 // Keep all persistent group state in one ordered, strongly consistent SQLite Durable Object.
-const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/image','/scout/nuliga',
+const ledgerPaths = new Set(['/shop','/shop/bocchi','/shop/epitaphs','/shop/sound','/profiles','/profile','/tarot','/tarot/image','/scout/nuliga',
  '/club','/vote','/vote/earn','/planner/create-tab','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
  '/awards/custom','/awards/custom/remove',
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
@@ -2862,7 +2976,7 @@ async function ledgerSnapshot(storage,now){
  const records=Object.fromEntries(await storage.list());
  let text=JSON.stringify({at:new Date(now).toISOString(),records},replacer);
  if(text.length>24e6){
-  for(const key of Object.keys(records))if(key.startsWith('tarot:'))delete records[key];
+  for(const key of Object.keys(records))if(/^(tarot|buzzsound):/.test(key))delete records[key];
   text=JSON.stringify({at:new Date(now).toISOString(),images:'weggelassen',records},replacer);
  }
  return text;
@@ -2923,7 +3037,7 @@ async function ledgerBackup(storage,kv,now){
  for(const name of old)await kv.delete(name);
  return day;
 }
-const ledgerRecord = key => key==='announcements'||key==='jeopardy-cups'||key==='gifts'||key==='gifts-paid'||/^(stock|market|market-legacy|market-migration|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|tarot|jeoq):/.test(key);
+const ledgerRecord = key => key==='announcements'||key==='jeopardy-cups'||key==='gifts'||key==='gifts-paid'||key==='bocchi'||key==='epitaphs'||/^(stock|market|market-legacy|market-migration|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|buzzsound|tarot|jeoq):/.test(key);
 
 // Move the existing stock portfolio to its own ledger namespace exactly once. Keep an unmodified backup
 // of each old mixed record, so the migration can be checked without discarding history.

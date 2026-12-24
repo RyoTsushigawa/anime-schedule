@@ -51,6 +51,8 @@ import { saveCertificate } from './certificate.mjs';
 import { playSound, soundButton } from './game-sounds.mjs';
 import {
   ANSWER_SECONDS,
+  buzzOf,
+  loadBuzzes,
   FINAL_SECONDS,
   FUNNY_SECONDS,
   connectBuzzer,
@@ -1387,7 +1389,8 @@ function hostBuzzer(on) {
         if (next.t === 'away') return noteAway(next.person, next.away);
         if (next.t === 'sabotage') return sabotage(next.person, next.target);
         const first = !room;
-        if (open && !winner() && next.phase === 'taken') playSound('buzz');
+        loadBuzzes(next.people);
+        if (open && !winner() && next.phase === 'taken') playSound(buzzOf(next.order[0]?.person));
         room = next;
         noteBuzz();
         time.hear(next);

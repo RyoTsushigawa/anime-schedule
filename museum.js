@@ -159,12 +159,41 @@ function graves(){
   return {show,back,text:EPITAPHS[(tab.start/864e5+i)%EPITAPHS.length]};
  })})).filter(g=>g.stones.length);
 }
-let graveSeason='',graveList=false;
+let graveSeason='',graveList=false,graveOpen='';
+// Grabreden (Taler-Shop): someone's own words instead of the line from the list, { "Season|Title": { person, text } }
+const EPITAPH_PRICE=200,EPITAPH_MAX=120; // as EPITAPH in shop-core.mjs, which the votes helper checks
+let epitaphs=null;
+const graveKey=(tab,show)=>stripSeason(tab.title)+'|'+show.title;
+function refreshGraves(){
+ const old=$('museumStory').querySelector('.museum-graves');if(!old)return;
+ const next=make('div');renderGraves(next);old.replaceWith(...next.children);
+}
+async function loadEpitaphs(){
+ const api=isMember()&&await votesApi();if(!api)return;
+ await Identity.ready;
+ epitaphs=(await helperCall(api,'/shop/epitaphs')).epitaphs;refreshGraves();
+}
+async function epitaphCall(person,body){
+ epitaphs=(await helperCall(await votesApi(),'/shop',{person,...body},Identity.headers(person))).epitaphs;refreshGraves();
+}
+function openEpitaph(person,name,key){
+ const dlg=make('dialog','dlg'),form=make('form'),field=make('label','museum-epitaph','Deine Worte'),text=make('textarea'),error=make('p','museum-epitaph-error'),row=make('div','dlg-row dlg-foot'),save=make('button','pill primary','Für '+EPITAPH_PRICE+' Taler halten'),cancel=make('button','pill','Abbrechen');
+ dlg.setAttribute('aria-label','Grabrede');text.maxLength=EPITAPH_MAX;text.rows=3;text.required=true;
+ error.setAttribute('role','alert');error.hidden=true;cancel.type='button';cancel.value='cancel';cancel.onclick=()=>dlg.close();
+ field.append(text);row.append(save,cancel);
+ form.append(make('h2','','Grabrede für '+name),field,make('p','muted','Steht mit deinem Namen für alle auf dem Grab. Jedes Grab bekommt nur eine Rede, und sie bleibt.'),error,row);
+ form.onsubmit=async e=>{
+  e.preventDefault();if(save.disabled)return;save.disabled=true;error.hidden=true;
+  try{await epitaphCall(person,{action:'epitaph',grave:key,text:text.value});dlg.close();}
+  catch(e){error.textContent=e.message;error.hidden=false;save.disabled=false;}
+ };
+ dlg.append(form);dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();
+}
 function renderGraves(box){
  const all=graves();if(!all.length)return;
  const count=all.reduce((n,g)=>n+g.stones.length,0);
  const {tab,stones}=all.find(g=>g.tab.key===graveSeason)||all[0];
- const section=make('section','museum-graves');section.setAttribute('aria-label','Anime-Friedhof');
+ const section=make('section','museum-graves');section.id='friedhof';section.setAttribute('aria-label','Anime-Friedhof');
  const redraw=(change,again)=>{change();const next=make('div');renderGraves(next);section.replaceWith(...next.children);$('museumStory').querySelector(again)?.focus();};
  const head=make('div','museum-graves-head'),seasons=make('select'),view=make('div','segmented'),named=make('label','','Season ');
  seasons.id='graveSeason';
@@ -178,21 +207,26 @@ function renderGraves(box){
  named.append(seasons);head.append(named,view);
  const yard=make('div',graveList?'museum-grave-list':'museum-yard'),detail=make('div','museum-grave');detail.setAttribute('aria-live','polite');
  const open=(stone,button)=>{
+  const key=graveOpen=graveKey(tab,stone.show),speech=epitaphs?.[key];
   for(const b of yard.children)b.setAttribute('aria-pressed',String(b===button));
   const info=make('div'),url=covers.get(norm(label(stone.show)))||covers.get(norm(stone.show.title));
-  info.append(make('strong','',label(stone.show)),make('q','',stone.text),make('small','',stripSeason(tab.title)+': gedroppt, zuletzt zugesagt: '+stone.show.people.join(', ')));
+  info.append(make('strong','',label(stone.show)),make('q','',speech?.text||stone.text),...(speech?[make('small','','Grabrede von '+speech.person)]:[]),make('small','',stripSeason(tab.title)+': gedroppt, zuletzt zugesagt: '+stone.show.people.join(', ')));
   if(stone.back)info.append(make('small','','Auferstanden: '+stripSeason(stone.back.title)+' wieder im Plan'));
+  const mine=epitaphs?Identity.myPeople():[],person=ownPersonIn(mine)||mine[0]||(epitaphs&&memberLogin()?.['X-Person']);
+  if(person&&!speech){const b=make('button','pill','Grabrede halten ('+EPITAPH_PRICE+' Taler)');b.type='button';b.onclick=()=>openEpitaph(person,label(stone.show),key);info.append(b);}
+  if(speech&&ownerHere()){const b=make('button','pill','Grabrede entfernen');b.type='button';b.onclick=async()=>{
+   if(await askConfirm('Die Grabrede von '+speech.person+' entfernen? Die Taler gehen zurück.','Entfernen'))epitaphCall(PLAN_OWNER,{action:'epitaph-clear',grave:key}).catch(e=>askConfirm('Nicht entfernt: '+e.message,'OK',false));};info.append(b);}
   detail.replaceChildren(info);
   if(url){const img=make('img');img.src=url;img.alt='';detail.prepend(img);}
  };
  for(const stone of stones){
   const b=make('button',stone.back?'risen':'');b.type='button';b.title=label(stone.show);
   const name=label(stone.show);
-  b.append(make('b','',graveList||name.length<=60?name:name.slice(0,57).trimEnd()+'…'),make('small','',stone.back?'Auferstanden':stone.show.people.length+' Zusagen'));
+  b.append(make('b','',graveList||name.length<=60?name:name.slice(0,57).trimEnd()+'…'),make('small','',(stone.back?'Auferstanden':stone.show.people.length+' Zusagen')+(epitaphs?.[graveKey(tab,stone.show)]?' · Grabrede':'')));
   // on a phone the details are below the last stone
   b.onclick=()=>{open(stone,b);detail.scrollIntoView({block:'nearest'});};yard.append(b);
  }
- open(stones[0],yard.firstChild);
+ const at=Math.max(0,stones.findIndex(s=>graveKey(tab,s.show)===graveOpen));open(stones[at],yard.children[at]);
  section.append(make('h3','','Der Anime-Friedhof'),make('p','museum-fact','Hier '+(count===1?'ruht 1 Anime, den':'ruhen '+count+' Anime, die')+' ihr gemeinsam begraben habt.'),head,yard,detail,
   make('p','club-foot','Laut Guckplan gedroppt, mit mindestens zwei verbliebenen Zusagen, aus beendeten Seasons ab Herbst 2024. Geplant, kein Beleg fürs Gesehene.'));
  box.append(section);
@@ -542,5 +576,8 @@ $('museumPerson').onchange=$('museumWith').onchange=()=>{
  $('museumPerspectiveNote').textContent=partner?'Was '+perspective+' und '+partner+' beide im Plan hatten · exakter historischer Planeintrag.':perspective?'Mein Museum · exakter historischer Planeintrag. Gemeinsame Namen bleiben gemeinsame Einträge.':'Die Original-Guckpläne bleiben unverändert.';
  renderTimeMachine();museumStats();renderStory();renderSeasons();
 };
-Promise.all([loadArchive(),loadCovers(),loadCups()]).catch(e=>museumStatus('Museum nicht vollständig verfügbar: '+e.message));
+Promise.all([loadArchive(),loadCovers(),loadCups()]).then(()=>{
+ loadEpitaphs().catch(()=>{}); // without them the graves keep the lines from the list
+ if(location.hash==='#friedhof')$('museumStory').querySelector('#friedhof')?.scrollIntoView();
+}).catch(e=>museumStatus('Museum nicht vollständig verfügbar: '+e.message));
 }

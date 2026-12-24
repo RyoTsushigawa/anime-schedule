@@ -4,7 +4,7 @@
 // what this browser hasn't opened yet. Reminders that should come back (gaps in the Guckplan, deadlines) get a
 // new id each day they are due.
 const NotifyCore = (() => {
-  const DEFAULTS = { on: { news: true, feature: true, gaps: true, trailer: true }, timing: {} };
+  const DEFAULTS = { on: { news: true, feature: true, gaps: true, trailer: true, gift: true }, timing: {} };
   // what can be switched on, in the order of the settings
   const GROUPS = [
     [
@@ -12,7 +12,8 @@ const NotifyCore = (() => {
       [
         ['news', 'Ankündigungen'],
         ['feature', 'Neue Features'],
-        ['trailer', 'Trailer watch: am Tag davor und am Tag']
+        ['trailer', 'Trailer watch: am Tag davor und am Tag'],
+        ['gift', 'Geschenke aus dem Taler-Shop']
       ]
     ],
     [
@@ -182,6 +183,15 @@ const NotifyCore = (() => {
           title: 'Neu in dieser Season: ' + (x.english || x.romaji),
           text: 'Kam erst nach dem Season-Start dazu · ' + lateText(x, now),
           link: './?view=week'
+        });
+    if (isOn(prefs, 'gift'))
+      for (const g of (d.gifts || []).filter(g => recent(g.at.slice(0, 10), 14)))
+        out.push({
+          id: 'gift:' + g.at,
+          cat: 'event',
+          title: 'Geschenk von ' + g.from,
+          text: g.text ? '„' + g.text + '“' : 'Schau im Taler-Shop nach.',
+          link: 'shop.html'
         });
     // deadlines
     const draft = d.draft;

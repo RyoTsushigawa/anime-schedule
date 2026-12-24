@@ -141,3 +141,16 @@ nothing is stored.
 `POST /jeopardy/cup` `{ id, names, points, title }` (owner) gives the Wanderpokal for a game, without names it is taken back; `/profiles` returns
 all of them as `cups`, the last one holds it (record `jeopardy-cups`).
 Ledger records `jeoq:<person>`. Tests: `node --test tests/jeopardy-questions.test.mjs`.
+
+## Taler-Shop
+
+`/shop` (balance, buying, wearing, and the actions `gift`, `rent`, `epitaph`) and, beside it:
+
+- `/shop/sound`: someone's own buzzer sound, a WAV of at most 3 seconds that their browser cut and shrank (`shop-sound.mjs`). The
+  Jeopardy host's page fetches it for everyone who joined.
+- `/shop/bocchi`: the rented days of the bot's status. No sign-in, only the site's Origin: the bot reads it once an hour
+  (`bot/features/rent.js`).
+- `/shop/epitaphs`: people's own words on graves in the Museum.
+
+The messages on gifts go only to the person who got them (`/shop?own=1` and `/notify-prefs`, for the bell). Ryo can take out a rented
+day or an epitaph (`rent-clear`, `epitaph-clear`); the Taler go back. Everything lives in the ledger, nothing in KV.
