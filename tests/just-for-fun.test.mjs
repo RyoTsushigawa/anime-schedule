@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { yearBoard, coverCategory, boardChoices, boardYear, showsOf } from '../jeopardy-year.mjs';
+import { yearBoard, coverCategory, boardChoices, boardYear, showsOf, readJokes } from '../jeopardy-year.mjs';
 import {
   normalizeGame,
   fillState,
@@ -21,7 +21,7 @@ import { verdict } from '../result-verdicts.mjs';
 import { scoreAnswers } from '../cover-core.mjs';
 import { remark } from '../score-duel-core.mjs';
 
-// A year of invented plans: 4 seasons of 2026 with 16 shows, one season of 2025
+// A year of invented plans: 4 seasons of 2026 with 48 shows each, one season of 2025
 const people = ['MaRyo', 'Belly', 'Rei', 'Terra', 'Blue', 'Quecks'];
 let n = 0;
 const word = () => {
@@ -34,7 +34,7 @@ const word = () => {
   return out;
 };
 const show = i => ({
-  title: (i % 4 ? word() : word() + ' ' + word() + ' ' + word()) + i,
+  title: `${word()} ${word()} ${word()}`,
   weekday: 'mo',
   m: people.map((_, p) => (p < (i % 5) + 2 ? 'yes' : 'no'))
 });
@@ -52,31 +52,125 @@ const chronicle = {
     season('fall-2026', 'Herbst 2026')
   ]
 };
+// four written categories a season, about shows of that season; scores with one person far below or above the others
+const pack = list => Buffer.from(JSON.stringify(list)).toString('base64');
+const jokes = {
+  seasons: Object.fromEntries(
+    chronicle.seasons.slice(1).map(s => [
+      s.key,
+      pack(
+        [0, 1, 2, 3].map(c => ({
+          name: `${s.key} ${c}`,
+          clues: s.plan.shows.slice(c * 6, c * 6 + 6).map(x => [x.title, 'Ein Witz: ä 🍞'])
+        }))
+      )
+    ])
+  )
+};
+const rated = Array.from({ length: 40 }, (_, i) => ({
+  title: `${word()} ${word()}`,
+  scores: Object.fromEntries(people.map((p, k) => [p, k === i % 6 ? (i % 12 < 6 ? 30 : 95) : 60 + k]))
+}));
+const more = { jokes, rated };
+const SILLY = /^(So war das nicht|Der Film, den keiner wollte|Werbepause|Wrong Answers Only)$/;
 
-test('Jeopardy from the year: a full board whose answers are in the plan, another one per seed', () => {
-  const shows = showsOf(chronicle);
+test('Jeopardy from the year: a full board, three written categories of three seasons, another one per seed', () => {
   for (const seed of ['a', 'b', 'c']) {
-    const game = normalizeGame(yearBoard(chronicle, 2026, seed));
+    const game = normalizeGame(yearBoard(chronicle, 2026, seed, '', undefined, more));
     assert.equal(game.title, 'Euer 2026');
-    const { total, filled } = fillState(game);
-    assert.equal(total, 25);
-    assert.equal(filled, 25);
-    assert.equal(game.categories.flatMap(c => c.clues).filter(k => k.dd).length, 2);
-    const [who, truth, salad, when, back] = game.categories.map(c => c.clues);
-    const find = q => shows.find(x => q.includes(`„${x.title}“`));
-    for (const k of who) for (const p of people) assert.equal(k.a.includes(p), find(k.q).people.includes(p));
-    for (const k of truth) assert.equal(k.a === 'Erfunden!', !find(k.q));
-    assert.equal(truth.filter(k => k.a === 'Erfunden!').length, 2);
-    for (const k of salad) assert.doesNotMatch(k.q, /[AEIOU]/);
-    for (const k of when) assert.equal(k.a, find(k.q).season);
-    for (const k of back) assert.equal(k.a, '2025 (Herbst 2025)');
-    assert.ok(game.final.a);
+    assert.deepEqual(fillState(game), { total: 25, filled: 25 });
+    const written = game.categories.filter(c => /-2026 \d$/.test(c.name));
+    assert.equal(new Set(written.map(c => c.name.split(' ')[0])).size, 3);
+    assert.equal(written[0].clues[0].q, 'Ein Witz: ä 🍞');
+    // the round everyone writes in stays one after normalizeGame, and is never a Daily Double
+    const silly = game.categories.filter(c => SILLY.test(c.name));
+    assert.equal(silly.length, 1);
+    assert.ok(silly[0].clues.every(k => k.funny && !k.dd));
+    const doubles = game.categories.flatMap(c => c.clues).filter(k => k.dd);
+    assert.equal(doubles.length, 2);
+    assert.ok(doubles.every(k => !k.parts));
+    assert.match(game.final.a, /^[\d.]+\n/);
   }
-  assert.notDeepEqual(yearBoard(chronicle, 2026, 'a'), yearBoard(chronicle, 2026, 'b'));
-  assert.equal(yearBoard(chronicle, 2030, 'a'), null);
+  const board = seed => yearBoard(chronicle, 2026, seed, '', undefined, more);
+  assert.notDeepEqual(board('a'), board('b'));
+  assert.equal(yearBoard(chronicle, 2030, 'a', '', undefined, more), null);
+});
+test('Jeopardy from one season: its own mix, and still a full board without anything written', () => {
+  const extra = {
+    'winter-2026': 'Titel-Unfall',
+    'spring-2026': 'Alles mit Spargel',
+    'summer-2026': 'Fanclub mit einem Mitglied',
+    'fall-2026': 'Unter Anklage'
+  };
+  const silly = new Set();
+  for (const [only, name] of Object.entries(extra)) {
+    const game = normalizeGame(yearBoard(chronicle, 2025, 'a', only, undefined, more)),
+      names = game.categories.map(c => c.name);
+    assert.equal(names.filter(x => x.startsWith(only)).length, 3);
+    assert.ok(names.includes(name));
+    silly.add(names.find(x => SILLY.test(x)));
+  }
+  assert.equal(silly.size, 4);
+  for (const only of Object.keys(extra)) for (const seed of ['a', 'b', 'c']) {
+    const game = normalizeGame(yearBoard(chronicle, 2026, seed, only, undefined, { rated }));
+    assert.equal(fillState(game).filled, 25);
+  }
+  assert.equal(yearBoard(chronicle, 2026, 'a', 'winter-2027', undefined, more), null);
+});
+test('Jeopardy from the plan: one right answer for the categories made from data', () => {
+  const titles = new Set(showsOf(chronicle).map(x => x.title));
+  for (const seed of 'abcdefgh') {
+    const { categories } = yearBoard(chronicle, 2026, seed, '', undefined, { rated });
+    for (const { name, clues } of categories) {
+      if (name === 'Titel-Unfall')
+        for (const k of clues) {
+          assert.equal(new Set(k.parts).size, 2);
+          const [a, b] = k.parts;
+          assert.ok(titles.has(a) && titles.has(b));
+          assert.ok(k.q.includes(`„${a.split(' ')[0]} `) && k.q.endsWith(` ${b.split(' ')[2]}“`));
+        }
+      if (name.startsWith('Alles mit')) for (const k of clues) assert.ok(titles.has(k.a) && !k.q.includes(k.a));
+      if (name === 'Unter Anklage' || name === 'Fanclub mit einem Mitglied') {
+        const who = clues.map(k => k.a.split('\n')[0]);
+        assert.ok(who.every(p => who.filter(x => x === p).length <= 2));
+        for (const [i, k] of clues.entries()) {
+          const { scores } = rated.find(m => k.q.includes(`„${m.title}“`)),
+            far = (name === 'Unter Anklage' ? Math.min : Math.max)(...Object.values(scores));
+          assert.equal(scores[who[i]], far);
+        }
+      }
+    }
+  }
+});
+test('round 2 from the plan brings no show and no written category of round 1 again', () => {
+  for (const seed of 'abcdef') {
+    const before = normalizeGame(yearBoard(chronicle, 2026, seed, '', undefined, more)),
+      second = yearBoard(chronicle, 2026, seed + '2', 'fall-2026', undefined, { ...more, before });
+    const text = JSON.stringify(before.categories);
+    for (const c of second.categories) {
+      assert.ok(!before.categories.some(x => x.name === c.name && /-2026/.test(x.name)));
+      for (const k of c.clues) for (const x of k.parts || [k.a.split('\n')[0]]) if (x.includes(' ') && !k.funny && !/^Echt/.test(x)) assert.ok(!text.includes(x));
+    }
+  }
+});
+test('the written categories: six clues each, about shows of that season, each show once', () => {
+  const read = file => JSON.parse(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
+  const shows = showsOf(read('chronicle-lite.json')),
+    names = [];
+  for (const [key, text] of Object.entries(read('jeopardy-jokes.json').seasons)) {
+    const list = readJokes(text),
+      titles = list.flatMap(c => c.clues.map(([title]) => title));
+    names.push(...list.map(c => c.name));
+    assert.ok(list.length >= 3 && list.every(c => c.clues.length >= 6 && c.clues.every(([, q]) => q)), key);
+    assert.equal(new Set(titles).size, titles.length);
+    // a show renamed in the sheet later is no reason to fail: most of them, so a wrong season or list is noticed
+    const known = titles.filter(t => shows.some(x => x.seasonKey === key && x.title === t));
+    assert.ok(known.length > titles.length * 0.7, key);
+  }
+  assert.equal(new Set(names).size, names.length);
 });
 test('Jeopardy from the year: covers only of the shows themselves, else no such category', async () => {
-  const { covers } = yearBoard(chronicle, 2026, 'a');
+  const { covers } = yearBoard(chronicle, 2026, 'a', '', undefined, more);
   const cover = i => `https://s4.anilist.co/${i}.jpg`;
   const ask = wrong => async (query, vars) =>
     Object.fromEntries(
@@ -93,24 +187,6 @@ test('Jeopardy from the year: covers only of the shows themselves, else no such 
   assert.equal(await coverCategory(covers, ask(6), loads), null);
   assert.equal(await coverCategory(covers, ask(0), async () => false), null);
   assert.equal(normalizeGame({ categories: [{ clues: [{ qImg: 'https://example.com/x.jpg' }] }] }).categories[0].clues[0].qImg, '');
-});
-test('Jeopardy from one season: only its shows, with the weekday instead of the season', () => {
-  const only = 'fall-2026',
-    shows = showsOf(chronicle).filter(x => x.seasonKey === only);
-  for (const seed of ['a', 'b', 'c']) {
-    const game = normalizeGame(yearBoard(chronicle, 2025, seed, only));
-    assert.equal(game.title, 'Euer Herbst 2026');
-    assert.equal(fillState(game).filled, 25);
-    const [who, truth, salad, day, back] = game.categories.map(c => c.clues);
-    const find = q => shows.find(x => q.includes(`„${x.title}“`));
-    for (const k of who) for (const p of people) assert.equal(k.a.includes(p), find(k.q).people.includes(p));
-    for (const k of truth) assert.equal(k.a === 'Erfunden!', !find(k.q));
-    for (const k of salad) assert.ok(shows.some(x => x.title === k.a));
-    for (const k of day) assert.equal(k.a, find(k.q).day);
-    for (const k of back) assert.equal(k.a, '2025 (Herbst 2025)');
-    assert.match(game.final.q, /Herbst 2026/);
-  }
-  assert.equal(yearBoard(chronicle, 2026, 'a', 'winter-2027'), null);
 });
 test('the boards on offer: the year and the last four seasons', () => {
   const labels = date => boardChoices(date).map(c => c.label);
@@ -129,16 +205,6 @@ test('the boards on offer: the year and the last four seasons', () => {
     'Frühling 2026'
   ]);
   assert.equal(boardChoices(new Date(2027, 0, 5))[1].value, 'winter-2027');
-});
-test('a show with an unclear entry is no "who" question; one that came back is no "when" question', () => {
-  const c = structuredClone(chronicle);
-  for (const s of c.seasons) for (const x of s.plan.shows) x.m[5] = 'maybe';
-  assert.equal(yearBoard(c, 2026, 'a'), null);
-  const again = structuredClone(chronicle),
-    title = again.seasons[1].plan.shows[4].title;
-  again.seasons[2].plan.shows.push({ ...again.seasons[1].plan.shows[4], title: title + ' Season 2' });
-  for (let i = 0; i < 30; i++)
-    assert.ok(!yearBoard(again, 2026, 's' + i).categories[3].clues.some(k => k.q.includes(title)));
 });
 test('the year is the one that just ended until March', () => {
   assert.equal(boardYear(new Date(2026, 11, 31)), 2026);
@@ -254,7 +320,7 @@ test('Jeopardy round 2: worth double, the scores go on, its fields start fresh',
 test('Jeopardy from the year with six rows, for a second round next to a board that has six', async () => {
   const values = [100, 200, 300, 400, 500, 600];
   for (const only of ['', 'fall-2026']) {
-    const board = yearBoard(chronicle, 2026, 'a', only, values);
+    const board = yearBoard(chronicle, 2026, 'a', only, values, more);
     const covers = await coverCategory(
       board.covers,
       async (_, vars) =>
