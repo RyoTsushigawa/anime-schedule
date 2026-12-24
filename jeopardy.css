@@ -174,17 +174,34 @@
 .jeo-mirrored .jeo-buzzer { width: min(40vw, 20vh, 200px); margin: 0; padding: 10px; font-size: clamp(16px, 4.4vw, 24px); }
 .jeo-mirror .jeo-clue-img, .jeo-mirror .jeo-answer .jeo-clue-img { max-height: 30vh; }
 #mirrorSaid { font-size: var(--fs-lg); }
+#buzzFull { display: none; }
 @media (min-width: 900px) {
-  /* the button beside the screen, so both fit */
-  .jeo-mirrored:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 260px; align-items: start; gap: var(--sp-3) var(--sp-4); }
-  .jeo-mirrored > :not(.jeo-mirror, .jeo-dock) { grid-column: 1 / -1; justify-self: center; }
-  .jeo-mirrored .jeo-dock { top: 72px; bottom: auto; align-self: start; padding-top: 12vh; }
-  .jeo-mirrored .jeo-buzzer { width: 200px; }
-  .jeo-mirror-clue { min-height: calc(100vh - 300px); grid-template-rows: auto 1fr; }
-  .jeo-mirror .jeo-tile { min-height: clamp(36px, calc((100vh - 400px) / var(--rows, 5)), 120px); }
-  .jeo-mirror .jeo-clue-img { max-height: 46vh; }
-  .jeo-mirror .jeo-big .jeo-pic .jeo-clue-img { max-height: 54vh; }
-  .jeo-mirror .jeo-clue-body:has(> .jeo-answer:not([hidden])) .jeo-clue-img { max-height: 28vh; }
+  /* a running game fills the browser window, for the host and for the players; the pictures and tiles grow with it */
+  body:has(#viewPlay:not([hidden]) .jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { overflow: hidden; }
+  .jeo-stage:not([hidden]), .jeo-mirrored:not([hidden]) { position: fixed; inset: 0; z-index: var(--z-overlay); padding: var(--sp-4) 22px; background: var(--bg); overflow: auto; }
+  .jeo-stage .jeo-board-wrap, .jeo-mirrored .jeo-board-wrap { flex: 1; min-height: 0; }
+  .jeo-stage .jeo-play-board, .jeo-mirrored .jeo-play-board { min-height: 100%; grid-template-rows: auto repeat(var(--rows, 5), minmax(32px, 1fr)); }
+  .jeo-play-board .jeo-cat { font-size: clamp(14px, 1.4vw, 24px); }
+  .jeo-stage .jeo-tile, .jeo-mirrored .jeo-tile { min-height: 0; padding: 0; font-size: min(3.6vw, 6vh); line-height: 1.1; }
+  /* players: the screen on the left, points and the button in a column beside it */
+  .jeo-mirrored:not([hidden]) { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) clamp(260px, 20vw, 360px); align-items: stretch; gap: var(--sp-3) 22px; }
+  .jeo-mirrored .jeo-mirror { display: contents; }
+  .jeo-mirrored #buzzWho:empty, .jeo-mirrored #buzzHelp { display: none; }
+  #mirrorTitle { align-self: center; justify-self: start; font-size: var(--fs-xl); }
+  .jeo-mirrored .jeo-board-wrap { grid-area: 2 / 1 / -1; }
+  .jeo-mirror-clue { grid-area: 1 / 1 / -1; min-height: 0; grid-template-rows: auto 1fr auto; overflow: auto; }
+  .jeo-mirrored > .jeo-actions { grid-area: 1 / 2; justify-content: end; }
+  #buzzFull { display: inline-flex; }
+  #mirrorScores { grid-area: 2 / 2; flex-direction: column; flex-wrap: nowrap; justify-content: start; gap: var(--sp-1); overflow: auto; }
+  #mirrorScores .jeo-score { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: 4px 14px; text-align: left; }
+  #mirrorScores .pts { font-size: var(--fs-xl); }
+  #mirrorScores .name { min-width: 0; overflow-wrap: anywhere; }
+  .jeo-mirrored .jeo-dock { grid-area: 3 / 2; position: static; }
+  .jeo-mirrored .jeo-buzzer { width: min(100%, 34vh); font-size: clamp(20px, 2vw, 34px); }
+  .jeo-mirror-clue .jeo-clue-text:not(.long, .longest) { font-size: clamp(28px, 3.6vw, 68px); }
+  .jeo-mirror .jeo-clue-img { max-width: 100%; max-height: 64vh; }
+  .jeo-mirror .jeo-big .jeo-pic .jeo-clue-img { max-height: 76vh; }
+  .jeo-mirror .jeo-clue-body:has(> .jeo-answer:not([hidden])) .jeo-clue-img { max-height: 34vh; }
 }
 
 /* "Fragen von euch" (#fragen) */
