@@ -299,7 +299,7 @@ body:has(.jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { over
 @media (max-width: 560px) {
   .jeo-podiums:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
   .jeo-podiums:has(> :nth-child(5):last-child) .body { padding: 4px 2px 6px; }
-  .jeo-podiums:has(> :nth-child(5):last-child) .pts { font-size: 20px; }
+  .jeo-podiums:has(> :nth-child(5):last-child) .pts { font-size: var(--fs-xl); }
 }
 
 /* the host's controls: a quiet word at the edge, a column when opened; on a phone they stay below */
@@ -420,7 +420,7 @@ body:has(.jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { over
 
   .jeo-stage .jeo-play-board, .jeo-mirrored .jeo-play-board { display: grid; }
   .jeo-play-board { grid-template: calc(3.9 * var(--u)) repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--cols), minmax(0, 1fr)); gap: calc(.375 * var(--u)); align-content: stretch; }
-  .jeo-play-board .jeo-cat { overflow: hidden; grid-area: 1 / calc(var(--c) + 1); justify-content: center; gap: calc(.55 * var(--u)); padding: 0 calc(.5 * var(--u)); border-radius: 6px; background: #333d66; font-size: max(10px, calc(1.31 * var(--u))); text-align: center; }
+  .jeo-play-board .jeo-cat { overflow: hidden; hyphens: auto; grid-area: 1 / calc(var(--c) + 1); justify-content: center; gap: calc(.55 * var(--u)); padding: 0 calc(.5 * var(--u)); border-radius: 6px; background: #333d66; font-size: max(10px, calc(1.31 * var(--u))); text-align: center; }
   .jeo-cat span { min-width: 0; }
   .jeo-play-board .jeo-tile { grid-area: calc(var(--r) + 2) / calc(var(--c) + 1); min-height: 0; font-size: calc(2.5 * var(--u)); }
   .jeo-play-board .used { font-size: max(10px, calc(1.1 * var(--u))); }
@@ -454,7 +454,7 @@ body:has(.jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { over
   /* the whole cover beside its title */
   .jeo-whole:not(.jeo-on-bg) { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; justify-items: center; align-items: center; gap: var(--u) calc(4 * var(--u)); }
   .jeo-whole:not(.jeo-on-bg) > .jeo-clue-text { grid-column: 1 / -1; }
-  .jeo-whole:not(.jeo-on-bg, .jeo-explained) .jeo-pic .jeo-clue-img { max-height: calc(var(--h) - 28 * var(--u)); }
+  .jeo-whole:not(.jeo-on-bg, .jeo-explained) .jeo-pic .jeo-clue-img { max-height: calc((var(--h) - 28 * var(--u)) * var(--fit, 1)); }
   .jeo-time { gap: calc(1.5 * var(--u)); }
   .jeo-time .lamps { gap: calc(.55 * var(--u)); }
   .jeo-time i { width: calc(.7 * var(--u)); height: calc(2.25 * var(--u)); }

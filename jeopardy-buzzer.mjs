@@ -254,7 +254,7 @@ function draw() {
     : !room.host
       ? ['wait', 'Gleich geht’s los', 'Die Spielleitung ist noch nicht da.']
       : view?.end
-        ? ['wait', 'Ergebnis', '']
+        ? ['wait', 'Punkte', '']
         : room.phase === 'open' && room.out.includes(me)
           ? outNow
             ? [
