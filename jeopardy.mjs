@@ -2652,6 +2652,7 @@ function clueView() {
     aImg: swap ? '' : answerImg,
     bg,
     ask: answer ? '' : k.ask || '',
+    why: (answer && k.why) || [],
     big: !!k.big
   };
 }

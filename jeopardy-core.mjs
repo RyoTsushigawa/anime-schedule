@@ -46,6 +46,7 @@ export function normalizeGame(raw) {
   const rows = Math.min(10, Math.max(1, ...cats.map(c => (Array.isArray(c.clues) ? c.clues.length : 0))));
   const categories = cats.map((c, ci) => ({
     name: str(c.name),
+    ...(c.how && { how: str(c.how) }), // one sentence: how this category is played
     ...(img(c.bg) && { bg: img(c.bg) }), // the picture behind every clue of this category
     clues: Array.from({ length: rows }, (_, r) => {
       const k = Array.isArray(c.clues) && c.clues[r] && typeof c.clues[r] === 'object' ? c.clues[r] : {};
@@ -62,6 +63,10 @@ export function normalizeGame(raw) {
         ...(k.funny && { funny: true }),
         ...(k.steps && { steps: true }),
         ...(k.ask && { ask: str(k.ask) }),
+        // for the answer: [words of the question, why they fit]
+        ...(Array.isArray(k.why) && {
+          why: k.why.filter(Array.isArray).map(([words, text]) => [str(words), str(text)])
+        }),
         ...(k.guess && numberOf(k.a) != null && { guess: true }),
         ...(partNames(k.parts).length > 1 && { parts: partNames(k.parts) }),
         ...(k.crop && { crop: Math.min(5, Math.max(1, num(k.crop, 1))) })
