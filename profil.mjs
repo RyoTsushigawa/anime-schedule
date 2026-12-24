@@ -602,7 +602,9 @@ async function renderView(want, { push = false } = {}) {
       .map(([id]) => id)
   };
   const choice = choices?.profiles?.[person] || {},
-    worn = choices?.shop?.[person] || {};
+    worn = choices?.shop?.[person] || {},
+    // the Jeopardy cup stays with the last winner until the next game (jeopardy.html)
+    cup = (choices?.cups || []).at(-1);
   const [frame, nameStyle, bg, sticker] = ['frame', 'name', 'bg', 'sticker'].map(kind => wornItem(worn, kind));
   const title = worn.title
     ? { name: worn.title, hint: 'Eigener Titel aus dem Taler-Shop' }
@@ -670,7 +672,7 @@ async function renderView(want, { push = false } = {}) {
     <header class="pf-hero">
       <div class="pf-who">
         <div class="pf-no">SIMULCAST-CLUB · Nr. ${no}</div>
-        <div class="pf-photo">${ani?.avatar ? `<img src="${esc(ani.avatar)}" alt="" decoding="async">` : `<span>${esc(person[0])}</span>`}<i class="pf-tape" aria-hidden="true"></i>${OG.includes(person) ? SEAL : ''}${sticker ? `<svg class="pf-sticker" viewBox="0 0 64 64" aria-hidden="true"><use href="shop-stickers.svg#${sticker}"/></svg>` : ''}</div>
+        <div class="pf-photo">${ani?.avatar ? `<img src="${esc(ani.avatar)}" alt="" decoding="async">` : `<span>${esc(person[0])}</span>`}<i class="pf-tape" aria-hidden="true"></i>${OG.includes(person) ? SEAL : ''}${cup?.names.some(n => norm(n) === norm(person)) ? `<img class="pf-cup" src="pokal.svg" alt="Wanderpokal" title="${esc(`Wanderpokal: Jeopardy-Sieg am ${new Date(cup.at).toLocaleDateString('de-DE')}`)}">` : ''}${sticker ? `<svg class="pf-sticker" viewBox="0 0 64 64" aria-hidden="true"><use href="shop-stickers.svg#${sticker}"/></svg>` : ''}</div>
         <h2${nameStyle ? ` class="${nameStyle === 'gradient' ? 'pf-glow' : nameStyle}"` : ''}>${esc(person)}</h2>
         ${title ? `<div class="pf-title" title="${esc(title.hint ? 'Freigeschaltet: ' + title.hint : 'Titel')}">${esc(title.name)}</div>` : ''}
         ${choice.line ? `<p class="pf-line">„${esc(choice.line)}“${canClear ? '<button type="button" class="icon pf-line-x" aria-label="Satz entfernen" title="Satz entfernen">✕</button>' : ''}</p>` : ''}

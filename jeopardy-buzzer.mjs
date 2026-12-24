@@ -1,5 +1,5 @@
 // The Jeopardy buzzer in the browser: the players' big button (#buzz). The connection is room-connection.mjs.
-import { numberOf } from './jeopardy-core.mjs';
+import { numberOf, sameName } from './jeopardy-core.mjs';
 import { drawMirror } from './jeopardy-view.mjs';
 import { connectBuzzer } from './room-connection.mjs';
 export { connectBuzzer, signedIn } from './room-connection.mjs';
@@ -144,9 +144,48 @@ function handIn() {
   if (final?.step === 'answer' && !final.own && final.max != null && value && value !== final.mine.answer)
     line.send({ t: 'answer', text: value });
 }
+// whoever is last picks someone here, between two questions; the host's page checks it
+let picking = false;
+function drawSabotage() {
+  const { note, by = [], targets = [] } = (room?.host && view?.sabotage) || {},
+    may = by.some(n => sameName(n, me)) && targets.some(n => !sameName(n, me)),
+    button = (text, onclick, extra = '') =>
+      Object.assign(document.createElement('button'), {
+        type: 'button',
+        className: 'pill' + extra,
+        textContent: text,
+        onclick
+      });
+  if (!may) picking = false;
+  const pick = on => () => {
+    picking = on;
+    drawSabotage();
+  };
+  $('sabotage').hidden = !note && !may;
+  $('sabotage').replaceChildren(
+    ...(note ? [note] : []),
+    ...(!may
+      ? []
+      : !picking
+        ? [button('Buzzer-Sabotage', pick(true))]
+        : [
+            'Wen sperrst du für die nächste Buzzer-Frage?',
+            ...targets
+              .filter(n => !sameName(n, me))
+              .map(target =>
+                button(target, () => {
+                  line.send({ t: 'sabotage', target });
+                  pick(false)();
+                })
+              ),
+            button('Abbrechen', pick(false))
+          ])
+  );
+}
 function draw() {
   if (room || why) final = (room?.host && room.phase === 'final' && room.final) || null;
   drawFinal();
+  drawSabotage();
   drawMirror(room ? room.host && view : why ? null : view);
   const left = time.left();
   clearTimeout(tick);

@@ -197,6 +197,29 @@ function renderGraves(box){
   make('p','club-foot','Laut Guckplan gedroppt, mit mindestens zwei verbliebenen Zusagen, aus beendeten Seasons ab Herbst 2024. Geplant, kein Beleg fürs Gesehene.'));
  box.append(section);
 }
+// The Jeopardy cup's holders (given on jeopardy.html, kept by the votes helper), newest first
+let cups=[];
+function renderCups(box){
+ if(perspective||!cups.length)return;
+ const list=make('ol','museum-series'),day=c=>new Date(c.at).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
+ list.reversed=true;
+ for(const cup of [...cups].reverse()){
+  const li=make('li');
+  li.append(make('strong','',cup.names.join(' und ')),make('span','',Number(cup.points).toLocaleString('de-DE')+' Punkte'),make('small','',[day(cup),cup.title].filter(Boolean).join(' · ')));
+  list.append(li);
+ }
+ const head=make('div','museum-cup'),img=make('img');img.src='pokal.svg';img.alt='';
+ head.append(img,make('p','museum-fact','Der Wanderpokal steht gerade bei '+cups.at(-1).names.join(' und ')+', bis ihn beim nächsten Jeopardy jemand abnimmt.'));
+ box.append(make('h3','','Der Jeopardy-Wanderpokal'),head,list);
+}
+async function loadCups(){
+ try{
+  const api=await votesApi();if(!api)return;
+  const res=await fetch(api+'/profiles',{cache:'no-store',headers:memberHeaders(),signal:AbortSignal.timeout(15000)});
+  if(res.ok)cups=(await res.json()).cups||[];
+  if(cups.length&&allLoaded)renderStory();
+ }catch{}
+}
 function renderGroup(box){
  if(perspective)return;
  const {tabs,people}=groupTimeline();if(!people.length)return;
@@ -237,7 +260,7 @@ function renderStory(){
  const first=archive.reduce((a,b)=>a.start<b.start?a:b);
  const chartFoot=document.createElement('p');chartFoot.className='club-foot';chartFoot.textContent='Verschiedene Anime in den Guckplänen eines Jahres, ab '+stripSeason(first.title)+'. Geplant, kein Beleg fürs Gesehene.';
  box.append(eyebrow,h,chart,chartFoot);
- renderOutcomes(box);renderGraves(box);renderGroup(box);
+ renderOutcomes(box);renderGraves(box);renderCups(box);renderGroup(box);
  const series=franchises();if(!series.length)return;
  const sh=document.createElement('h3');sh.textContent='Reihen, die euch begleitet haben';
  const row=g=>{
@@ -519,5 +542,5 @@ $('museumPerson').onchange=$('museumWith').onchange=()=>{
  $('museumPerspectiveNote').textContent=partner?'Was '+perspective+' und '+partner+' beide im Plan hatten · exakter historischer Planeintrag.':perspective?'Mein Museum · exakter historischer Planeintrag. Gemeinsame Namen bleiben gemeinsame Einträge.':'Die Original-Guckpläne bleiben unverändert.';
  renderTimeMachine();museumStats();renderStory();renderSeasons();
 };
-Promise.all([loadArchive(),loadCovers()]).catch(e=>museumStatus('Museum nicht vollständig verfügbar: '+e.message));
+Promise.all([loadArchive(),loadCovers(),loadCups()]).catch(e=>museumStatus('Museum nicht vollständig verfügbar: '+e.message));
 }

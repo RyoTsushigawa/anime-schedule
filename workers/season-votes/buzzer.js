@@ -1,10 +1,10 @@
 // The buzzer of a Jeopardy evening (jeopardy.html): the host frees it, everyone presses on their own device.
 // One room as its own Durable Object, apart from the ledger. WebSockets with hibernation, so nobody polls and an
 // open page costs nothing while nothing happens.
-// Messages in:  hello {role:'host'|'player',person,headers}, watch, player: away {away} (left the page or is back; only told to the host) / buzz {round,ms} / bet {wager} / answer {text} / vote {pick},
+// Messages in:  hello {role:'host'|'player',person,headers}, watch, player: away {away} (left the page or is back; only told to the host) / sabotage {target} (told to the host, who decides) / buzz {round,ms} / bet {wager} / answer {text} / vote {pick},
 //               host: view {view} (what the players' devices show; replaces the last one),
 //               host: open {out:[names],seconds} / close / final {key,step:'wager'|'answer'|'vote'|'done',category,q,players:[{name,max,own}],guess,funny,a,seconds}
-// Messages out: state {phase,round,order,out,age,host,people,final}, denied {error}, view {view} (players only), away {person,away} (host only)
+// Messages out: state {phase,round,order,out,age,host,people,final}, denied {error}, view {view} (players only), away {person,away} / sabotage {person,target} (host only)
 // Pictures of the view come over HTTP (/jeopardy/picture): the host's page hands them in, the address is a random id that
 // nobody has before the view names it. They are gone after PICTURE_MS.
 // seconds: how long there is to answer. After a press it is only shown (the answer is spoken, the host decides); in the
@@ -127,8 +127,8 @@ export class BuzzerRoom {
    if(m.t==='close')return this.set({...EMPTY,round:room.round,final:room.final});
    if(m.t==='final'&&text(m.key,40))return this.set({...EMPTY,phase:'final',round:room.round,final:finalFrom(m,room.final,room.phase==='final')});
   }
-  if(who?.role==='player'&&m.t==='away'){
-   for(const s of this.sockets())if(s.who.role==='host')try{s.ws.send(JSON.stringify({t:'away',person:who.person,away:!!m.away}));}catch{}
+  if(who?.role==='player'&&(m.t==='away'||m.t==='sabotage')){
+   for(const s of this.sockets())if(s.who.role==='host')try{s.ws.send(JSON.stringify({t:m.t,person:who.person,...(m.t==='away'?{away:!!m.away}:{target:text(m.target,60)})}));}catch{}
    return;
   }
   if(who?.role==='player'&&room.phase==='final'){

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import worker from '../workers/season-votes/index.js';
 import './votes-identity-stub.mjs';
 import { bindLedger } from './wallet-ledger-stub.mjs';
-import { groupCategories, authorBonus, newPlay, mark, undo, resultFor, numberOf, judgeGuesses, judgeVotes } from '../jeopardy-core.mjs';
+import { groupCategories, authorBonus, newPlay, mark, undo, resultFor, numberOf, judgeGuesses, judgeVotes, award, saboteurs, credits, startSecond } from '../jeopardy-core.mjs';
 
 const origin = 'https://ryotsushigawa.github.io';
 function helper() {
@@ -15,7 +15,7 @@ function helper() {
       headers: { Origin: origin, ...who }, ...(body && { body: JSON.stringify(body) }) }), env);
     return { status: res.status, ...(await res.json()) };
   };
-  return { records, call };
+  return { records, call, env };
 }
 const RYO = { 'X-AniList-Token': 'tok-RyoTsushigawa' }, MARVIN = { 'X-AniList-Token': 'tok-MilkyWay95' }, PIN = { 'X-Person': 'Matthias', 'X-Person-Pin': '1234' };
 
@@ -111,4 +111,45 @@ test('the funniest answer wins: may come without an answer; ties and the author\
   assert.deepEqual(judge(1, 1), [[0, 1], false]);
   assert.deepEqual(judge(0), [[0], false], 'nobody voted');
   assert.deepEqual(judge(), [[], false]);
+});
+
+test('the cup: only the owner gives it, the same game once, and it can be taken back', async () => {
+  const { env } = helper();
+  const send = async (path, body, who) => (await worker.fetch(new Request('https://votes.test' + path, { method: body ? 'POST' : 'GET', headers: { Origin: origin, ...who }, ...(body && { body: JSON.stringify(body) }) }), env)).json();
+  const give = (id, names, who = RYO) => send('/jeopardy/cup', { id, names, points: 900, title: 'Jahr' }, who);
+  assert.ok((await give('a', ['Marvin'], MARVIN)).error);
+  assert.ok((await give('a', [''])).error);
+  await give('a', ['Marvin']); await give('b', ['Terra', 'Rei']); await give('b', ['Terra']);
+  const names = async () => (await send('/profiles', null, MARVIN)).cups.map(c => c.names.join());
+  assert.deepEqual(await names(), ['Marvin', 'Terra']);
+  await give('b', []);
+  assert.deepEqual(await names(), ['Marvin']);
+});
+
+test('sabotage: whoever is last, once, from three players on', () => {
+  const s = newPlay({ id: 'g' }, ['A', 'B', 'C']);
+  assert.deepEqual(saboteurs(s), [], 'all level');
+  award(s, 'k', 0, 300);
+  assert.deepEqual(saboteurs(s), ['B', 'C']);
+  s.sabotaged = ['B'];
+  assert.deepEqual(saboteurs(s), ['C']);
+  s.sabotage = { key: '0-0' }; startSecond(s);
+  assert.equal(s.sabotage, null, 'the same field of round 2 is another question');
+  const two = newPlay({ id: 'g' }, ['A', 'B']); award(two, 'k', 0, 300);
+  assert.deepEqual(saboteurs(two), []);
+});
+
+test('credits: titles from what happened, none without a reason', () => {
+  const s = newPlay({ id: 'g' }, ['A', 'B', 'C']);
+  assert.deepEqual(credits(s), []);
+  award(s, 'x', 0, 1000); award(s, 'y', 0, -700); award(s, 'x', 1, -200); award(s, 'z', 1, 600); award(s, 'manual', 2, 100, 0);
+  s.buzzes = { 1: [{ name: 'A', ms: 900 }, { name: 'C', ms: 950 }], 2: [{ name: 'B', ms: 310 }] };
+  s.estimates = { k: { name: 'C', text: '900', answer: '100', off: 8 }, l: { name: 'A', text: '5', answer: '4', off: 0.25 } };
+  s.votes = { B: 2 };
+  const got = Object.fromEntries(credits(s).map(c => [c.title, `${c.who}: ${c.text}`]));
+  assert.deepEqual(got, {
+    'Schnellster Finger': 'B: nach 0,31 s gedrückt', 'Ewig Platz zwei': 'C: 1-mal knapp zu spät gedrückt',
+    'Wandelndes Lexikon': 'A und B: 1-mal richtig', 'Mut zur Lücke': 'A und B: 1-mal daneben',
+    'Größter Absturz': 'A: von 1.000 auf 300', 'Comeback des Abends': 'B: von -200 auf 400',
+    'Am meisten daneben geschätzt': 'C: 900 statt 100', 'Lustigste Antworten': 'B: 2 Stimmen' });
 });

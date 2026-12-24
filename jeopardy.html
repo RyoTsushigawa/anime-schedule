@@ -141,6 +141,7 @@
     <div id="mirrorScores" class="jeo-scores"></div>
   </div>
   <div class="jeo-dock">
+  <div id="sabotage" class="jeo-sabotage" hidden></div>
   <button id="buzzer" class="jeo-buzzer" type="button" data-state="wait">Verbinde …</button>
   <p id="buzzTime" class="jeo-time" role="timer" hidden></p>
   <p id="buzzText" class="jeo-buzz-text" role="status" aria-live="assertive"></p>
@@ -154,7 +155,7 @@
     <p id="finalNote" class="jeo-muted" role="status"></p>
   </form>
   </div>
-  <p id="buzzHelp" class="jeo-muted">Drücken, sobald der Knopf leuchtet: antippen, am PC auch Leertaste. Zu früh gedrückt sperrt ihn eine halbe Sekunde. Gemessen wird auf deinem Gerät, eine langsame Leitung kostet dich also nichts. Wer dran ist, hat 7 Sekunden zum Antworten. Verlässt du die Seite, während eine Frage offen ist, sieht das die Spielleitung.</p>
+  <p id="buzzHelp" class="jeo-muted">Drücken, sobald der Knopf leuchtet: antippen, am PC auch Leertaste. Zu früh gedrückt sperrt ihn eine halbe Sekunde. Gemessen wird auf deinem Gerät, eine langsame Leitung kostet dich also nichts. Wer dran ist, hat 7 Sekunden zum Antworten. Verlässt du die Seite, während eine Frage offen ist, sieht das die Spielleitung. Liegst du ganz hinten, darfst du einmal pro Spiel jemandem den Buzzer für eine Frage sperren (ab drei Leuten).</p>
   <div class="jeo-actions"><button id="buzzFull" class="pill" type="button">Vollbild</button><a class="pill" href="#">Zurück</a></div>
 </section>
 
@@ -215,6 +216,8 @@
   <form method="dialog" class="jeo-dlg-form">
     <h3 id="endHead">Ergebnis</h3>
     <ol id="endList" class="jeo-end-list"></ol>
+    <dl id="endCredits" class="jeo-credits"></dl>
+    <div id="endCupRow" class="jeo-cup" hidden><img src="pokal.svg" alt="" width="32" height="36"><span id="endCupText"></span><button id="endCup" class="pill" type="button"></button></div>
     <p id="endMsg" class="jeo-status" role="status" aria-live="polite"></p>
     <div class="jeo-dlg-nav"><button id="endCopy" class="pill" type="button">Für Discord kopieren</button><button id="endCertificate" class="pill" type="button">Siegerurkunde speichern</button><span class="jeo-grow"></span><button class="pill primary" value="close">Schließen</button></div>
   </form>

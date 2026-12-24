@@ -41,6 +41,9 @@ import {
   numberOf,
   judgeGuesses,
   judgeVotes,
+  sameName,
+  saboteurs,
+  credits,
   isHint
 } from './jeopardy-core.mjs';
 import { cropPicture, paintClue } from './jeopardy-view.mjs';
@@ -57,7 +60,7 @@ import {
   startBuzzer,
   stopBuzzer
 } from './jeopardy-buzzer.mjs';
-import { openAsk, askedBy, loadAsked, askedDone } from './jeopardy-questions.mjs';
+import { isOwner, giveCup, openAsk, askedBy, loadAsked, askedDone } from './jeopardy-questions.mjs';
 
 const h = (tag, props = {}, ...children) => {
   const el = document.createElement(tag);
@@ -1367,7 +1370,6 @@ let host = null, // the connection while the buzzer is on
   rung = false,
   tried = []; // who already answered the open clue wrongly
 const seen = new Set(); // joined names already put into the setup once
-const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const winner = () => (room?.phase === 'taken' && room.order[0]?.person) || '';
 const usesBuzzer = () =>
   host && open?.kind === 'clue' && !open.dd && !secretRound() && !['wager', 'fake'].includes(open.phase);
@@ -1383,9 +1385,11 @@ function hostBuzzer(on) {
       box: $('setupBuzzWho'),
       state(next) {
         if (next.t === 'away') return noteAway(next.person, next.away);
+        if (next.t === 'sabotage') return sabotage(next.person, next.target);
         const first = !room;
         if (open && !winner() && next.phase === 'taken') playSound('buzz');
         room = next;
+        noteBuzz();
         time.hear(next);
         denied = '';
         // after a reload or a lost line no clue is open here: a round left open would run on
@@ -1403,6 +1407,36 @@ function hostBuzzer(on) {
     });
   drawBuzz();
 }
+// for the credits: who pressed first and second
+function noteBuzz() {
+  if (!open || !winner() || play.buzzes?.[room.round]) return;
+  (play.buzzes ||= {})[room.round] = room.order
+    .slice(0, 2)
+    .map(({ person, ms }) => ({ name: play.players.find(p => sameName(p.name, person))?.name || person, ms }));
+  savePlay();
+}
+// Buzzer-Sabotage: counts for the next question with the buzzer, not for a Daily Double, an estimate or the like.
+// play.sabotage: { by, target, key: the question it hit }
+const planned = () => (play?.sabotage && !play.sabotage.key ? play.sabotage : null);
+const mayBlock = () => (planned() || open ? [] : saboteurs(play).filter(n => joined().some(j => sameName(j, n))));
+function sabotage(by, target) {
+  if (!play || $('playStage').hidden) return;
+  const name = mayBlock().find(n => sameName(n, by)),
+    hit = joined().find(n => sameName(n, target));
+  if (!name || !hit || sameName(name, hit)) return;
+  play.sabotage = { by: name, target: hit };
+  (play.sabotaged ||= []).push(name);
+  savePlay();
+  playSound('hit');
+  drawBuzz();
+  showPlayers();
+}
+const sabotageNote = () => {
+  const s = planned();
+  return s ? `${s.by} sperrt ${s.target} für die nächste Buzzer-Frage.` : '';
+};
+// who can't press at all on this question: whoever sent it, and whom a sabotage hit
+const barred = () => [open.clue.by, play.sabotage?.key === open.key && play.sabotage.target].filter(Boolean);
 // shown at once; the helper's answer follows a moment later
 const setBuzzer = (phase, message) => {
   if (room) room = { ...room, phase, order: [] };
@@ -1456,7 +1490,27 @@ function drawBuzz() {
         },
         `${name} mitspielen lassen`
       )
-    )
+    ),
+    ...(planned()
+      ? [
+          h('span', {}, sabotageNote()),
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'pill',
+              onclick: () => {
+                play.sabotaged = play.sabotaged.filter(n => n !== play.sabotage.by);
+                play.sabotage = null;
+                savePlay();
+                drawBuzz();
+                showPlayers();
+              }
+            },
+            'Sabotage zurücknehmen'
+          )
+        ]
+      : [])
   );
   if (!open) return;
   const on = usesBuzzer(),
@@ -1558,7 +1612,17 @@ function playersView() {
       ]
     };
   }
+  // the result and the credits, while they are open here
+  if ($('endDlg').open)
+    clue = {
+      q: endHead(),
+      answer: false,
+      a: '',
+      head: 'Ergebnis',
+      said: credits(play).map(c => `${c.title}: ${c.who}${c.text && ` (${c.text})`}`)
+    };
   return {
+    sabotage: clue ? null : { note: sabotageNote(), by: mayBlock(), targets: joined() },
     title: $('playTitle').textContent,
     cats: game.categories.map(cat => cat.name),
     tiles: game.categories.map((cat, c) => cat.clues.map((k, r) => (play.used[clueKey(c, r)] ? null : k.value))),
@@ -1789,7 +1853,12 @@ function openClue(c, r) {
   }
   // the hint was already shown: still half the points
   if (play.hints?.[key]) Object.assign(open, play.hints[key], { hinted: true, phase: 'q' });
-  tried = k.by ? [k.by] : []; // whoever sent the question knows the answer
+  // a planned sabotage hits the first question with the buzzer
+  if (planned() && host && !k.dd && !secretRound()) {
+    play.sabotage.key = key;
+    savePlay();
+  }
+  tried = barred(); // whoever sent the question knows the answer
   lockBuzzer();
   $('clue').hidden = false;
   drawClue();
@@ -1885,7 +1954,16 @@ const guesses = () => {
 // whoever is closest gets the points; again only when estimates came in late, so corrections by hand stay
 function judgeGuess(again = false) {
   const f = secretRound(),
-    { winners } = judgeGuesses(open.clue.a, guesses());
+    { list, winners } = judgeGuesses(open.clue.a, guesses()),
+    worst = list.at(-1),
+    right = Math.abs(numberOf(open.clue.a));
+  if (worst)
+    (play.estimates ||= {})[f.key] = {
+      name: play.players[worst.i].name,
+      text: worst.text,
+      answer: open.clue.a,
+      off: worst.off / (right || 1)
+    };
   open.phase = 'a';
   if (!f.judged || again)
     play.players.forEach((_, i) => {
@@ -2001,6 +2079,9 @@ function judgeFunny() {
   f.winner ??= tied[0] ?? -1;
   if (!f.judged) {
     const won = f.result[f.winner];
+    for (const { by, votes } of f.result)
+      for (const p of play.players)
+        if (by.some(n => sameName(n, p.name))) (play.votes ||= {})[p.name] = (play.votes[p.name] || 0) + votes;
     play.players.forEach((p, i) => {
       if (won?.by.some(n => sameName(n, p.name))) mark(play, open.key, i, 1, open.value, false);
     });
@@ -2194,7 +2275,7 @@ $('clueHintShow').onclick = () => {
   open.hinted = true;
   (play.hints ||= {})[open.key] = { player: open.player, wager: open.wager };
   savePlay();
-  tried = open.clue.by ? [open.clue.by] : [];
+  tried = barred();
   lockBuzzer(); // freed again once everyone sees it, like after the question
   drawClue();
 };
@@ -2236,6 +2317,7 @@ function drawClue() {
       o.category && (o.kind === 'final' ? ` · ${o.category}` : o.category),
       o.kind === 'clue' && h('b', {}, ` · ${o.dd ? `Daily Double${o.wager ? ` (${o.wager})` : ''}` : worth()}`),
       o.hinted && ' · halbe Punkte',
+      o.kind === 'clue' && play.sabotage?.key === o.key && ` · ${play.sabotage.by} sperrt ${play.sabotage.target}`,
       k.parts && o.phase !== 'wager' && ` · ${partsFound(play, o.key)} von ${k.parts.length} erkannt, je ${share()}`,
       k.guess && ' · Schätzfrage',
       k.funny && ' · Lustigste Antwort gewinnt',
@@ -2440,7 +2522,7 @@ function nameButtons() {
             disabled: owner == null && who == null,
             onclick: () => {
               markPart(play, o.key, part, who, share(), o.hinted);
-              tried = []; // the next name is open to everyone again
+              tried = barred(); // the next name is open to everyone again
               if (room?.phase === 'open' && partsFound(play, o.key) >= o.clue.parts.length) lockBuzzer();
               savePlay();
               drawClue();
@@ -2518,7 +2600,7 @@ function drawAward() {
         }
         if (parts) {
           award(play, pointsKey(), i, negative ? -amount : 0, sign);
-          tried = []; // a wrong name only sits out one try
+          tried = barred(); // a wrong name only sits out one try
         } else mark(play, pointsKey(), i, sign, amount, negative);
         if (o.clue.by && !o.clue.guess && !o.clue.funny)
           authorBonus(
@@ -2671,12 +2753,61 @@ addEventListener('keydown', e => {
   }
 });
 
+const endHead = () => {
+  const won = victory(game, play),
+    over = game.final ? play.final?.done : !remaining(game, play),
+    shared = won?.title.startsWith('Geteilter');
+  if (!won) return 'Zwischenstand';
+  return over
+    ? `${won.person} ${shared ? 'gewinnen' : 'gewinnt'}!`
+    : `${won.person} ${shared ? 'liegen' : 'liegt'} vorn`;
+};
+// The Wanderpokal is never given by itself: a trial run must not move it. play.cup: the id it was given under
+async function drawCup() {
+  const won = victory(game, play),
+    given = !!play.cup;
+  $('endCupRow').hidden = true;
+  if ((!won && !given) || !(await isOwner())) return;
+  $('endCupText').textContent = given
+    ? 'Der Wanderpokal ist für dieses Spiel vergeben.'
+    : 'Wanderpokal, nicht bei Proberunden:';
+  $('endCup').textContent = given ? 'Zurücknehmen' : `An ${won.person} überreichen`;
+  $('endCupRow').hidden = false;
+}
+$('endCup').onclick = async () => {
+  const list = standings(play),
+    cup = play.cup || newId();
+  $('endCup').disabled = true;
+  try {
+    await giveCup({
+      id: cup,
+      names: play.cup ? [] : list.filter(p => p.score === list[0].score).map(p => p.name),
+      points: list[0].score,
+      title: game.title
+    });
+    play.cup = play.cup ? '' : cup;
+    savePlay();
+    $('endMsg').textContent = play.cup ? 'Überreicht. Zu sehen auf der Profilkarte und im Museum.' : 'Zurückgenommen.';
+    if (play.cup) playSound('applause');
+  } catch (e) {
+    $('endMsg').textContent = failText(e, 'Der Pokal wurde nicht gespeichert');
+  } finally {
+    $('endCup').disabled = false;
+  }
+  drawCup();
+};
+$('endDlg').addEventListener('close', showPlayers);
 function showEnd() {
   const list = standings(play);
   $('endList').replaceChildren(...list.map(p => h('li', {}, p.name, h('span', {}, p.score.toLocaleString('de-DE')))));
   $('endMsg').textContent = '';
   $('endCertificate').hidden = !victory(game, play);
+  $('endCredits').replaceChildren(
+    ...credits(play).flatMap(c => [h('dt', {}, c.title), h('dd', {}, c.who, c.text && h('small', {}, ` · ${c.text}`))])
+  );
+  drawCup();
   $('endDlg').showModal();
+  showPlayers();
   playSound('applause');
 }
 $('endCertificate').onclick = async () => {
@@ -2692,6 +2823,7 @@ $('endCopy').onclick = async () => {
     `**Jeopardy: ${game.title}**\n` +
     standings(play)
       .map((p, i) => `${medals[i] || `${i + 1}.`} ${p.name}: ${p.score.toLocaleString('de-DE')}`)
+      .concat(credits(play).map(c => `-# ${c.title}: ${c.who}${c.text && ` (${c.text})`}`))
       .join('\n');
   try {
     await navigator.clipboard.writeText(text);
