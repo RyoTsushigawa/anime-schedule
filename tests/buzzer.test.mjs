@@ -207,3 +207,11 @@ test('pictures of the game: handed in by members, looked at by address, gone aft
   assert.equal((await call('GET', '?id=' + id)).status, 404);
   assert.equal(saved.size, 2, 'its parts are gone too');
 });
+
+test('only the host hears who leaves the page', async () => {
+  const { join } = room();
+  const [host, a, b] = [await join('host', 'Ryo'), await join('player', 'Marvin'), await join('player', 'Terra')];
+  await a.say({ t: 'away', away: true });
+  assert.deepEqual(host.last, { t: 'away', person: 'Marvin', away: true });
+  assert.ok(b.got.every(m => m.t === 'state'));
+});

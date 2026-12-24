@@ -6,7 +6,7 @@ export { connectBuzzer, signedIn } from './room-connection.mjs';
 
 // ---------------------------------------------------------------- time to answer, the same on the host's screen
 export const ANSWER_SECONDS = 7, // after a press; spoken, so the host decides whether it was in time
-  FINAL_SECONDS = 30; // from the moment the question is out; the helper takes nothing later
+  FINAL_SECONDS = 30; // the final and estimation questions, from the moment the question is out; the helper takes nothing later
 // counts from when this device first heard of it, so clocks that differ don't matter
 export function countdown() {
   let about = '',
@@ -78,7 +78,7 @@ function drawFinal() {
         : step === 'done'
           ? `${stake}${mine.answer ? `Deine ${guess ? 'Schätzung' : 'Antwort'}: ${mine.answer}. ` : ''}Jetzt wird aufgedeckt.`
           : over
-            ? `${stake}${mine.answer ? `Deine Antwort: ${mine.answer}.` : ''}`
+            ? `${stake}${mine.answer ? `Deine ${guess ? 'Schätzung' : 'Antwort'}: ${mine.answer}.` : ''}`
             : betting && !max
               ? 'Du hast keine Punkte zum Setzen. Mitraten darfst du trotzdem.'
               : sent != null
@@ -104,6 +104,7 @@ $('finalForm').onsubmit = e => {
 // the time is up: what is typed so far goes in by itself
 function handIn() {
   const value = $('finalInput').value.trim();
+  if (final?.guess && numberOf(value) == null) return;
   if (final?.step === 'answer' && !final.own && final.max != null && value && value !== final.mine.answer)
     line.send({ t: 'answer', text: value });
 }
@@ -178,6 +179,10 @@ addEventListener('keydown', e => {
   if (!e.repeat) press();
 });
 
+// the host sees who leaves the page while a question is open
+const tellAway = () => line?.send({ t: 'away', away: document.hidden });
+document.addEventListener('visibilitychange', tellAway);
+
 export function startBuzzer() {
   room = view = null;
   why = asked = '';
@@ -197,6 +202,7 @@ export function startBuzzer() {
         pressed = false;
       }
       if (next.phase !== 'open') pressed = false;
+      if (!room) tellAway(); // also after a lost line
       room = next;
       time.hear(next);
       me = person;

@@ -133,7 +133,7 @@
 #clueBuzzText { display: grid; text-align: center; }
 #clueBuzzText b { font-size: clamp(26px, 4vw, 52px); line-height: 1.15; color: var(--green); overflow-wrap: anywhere; }
 #clueBuzzText small { color: var(--muted); font-size: var(--fs-md); }
-#clueOwn:empty { display: none; }
+#clueOwn:empty, #clueAway:empty { display: none; }
 .jeo-award-p.first { border-color: var(--green); background: color-mix(in srgb, var(--green) 22%, var(--card)); }
 /* names to tick (#clueNames, and the host's own window) */
 .jeo-names { display: grid; justify-items: center; gap: var(--sp-3); text-align: center; }
