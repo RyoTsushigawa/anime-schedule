@@ -203,7 +203,18 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
   assert.equal(byId('awardsShowBoard').querySelectorAll('li').length, 3);
   assert.ok(byId('awardsShowBoard').querySelector('li.winner'));
   assert.equal(byId('awardsShowNext').textContent, 'Fertig');
+  // both tied shows have two 12s and one 10: the name decides, and the show says so
+  assert.match(byId('awardsShowLine').textContent, /Gleichstand mit 34 Punkten: Beta EN gewinnt nach dem Alphabet/);
   assert.ok(calls.includes('POST /awards/reveal'));
+  // a tie goes to more 12s in the show too, as in the results
+  ballots.clear();
+  ballots.set('Marvin', { person: 'Marvin', picks: { best: ['Gamma EN', 'Beta EN', 'The Alpha'] } });
+  ballots.set('Ryo', { person: 'Ryo', picks: { best: ['Gamma EN', 'Delta', 'The Alpha'] } });
+  ballots.set('Mia', { person: 'Mia', picks: { best: ['Beta EN', 'Delta', 'The Alpha'] } });
+  await window.eval('loadShared()'); await tick();
+  byId('awardsShowAll').click();
+  assert.equal(byId('awardsShowBoard').querySelector('li.winner').textContent, 'Gamma EN24');
+  assert.match(byId('awardsShowLine').textContent, /Gleichstand mit 24 Punkten: Gamma EN gewinnt mit mehr 12ern \(2 zu 0\)\./);
 });
 
 test('N84 Ruhmeshalle: only revealed seasons, their winners, and who picked winners most', async t => {
@@ -512,11 +523,11 @@ test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until the
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
-    const guckplanTabs = async () => ['Winter', 'Frühling', 'Sommer', 'Herbst'].map((s, i) => ({ gid: String(i + 1), name: 'Guckplan ' + s + ' 2026' }));
-    const tabFor = tabs => tabs[3];
+    const guckplanTabs = async () => ['Frühling', 'Sommer', 'Herbst'].map((s, i) => ({ gid: String(i + 1), name: 'Guckplan ' + s + ' 2026' }));
+    const tabFor = tabs => tabs[2];
     const pickSeason = () => {};
-    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
-    const loadPlan = async tab => ({ people: ['Rei'], shows: [{ romaji: 'Show ' + tab.gid, english: 'Show ' + tab.gid + ' EN' }] });
+    const tabSeason = t => String(t?.name || '').replace(/^(Guck|Ani)plan /, '');
+    const loadPlan = async tab => { if (tab.name.includes(window.failing || '-')) throw Error('offline'); return { people: ['Rei'], shows: [{ romaji: tab.name, english: tab.name + ' EN' }] }; };
     const memberHeaders = (own = {}) => own;
     ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
     ${read('awards-core.js')}
@@ -529,11 +540,17 @@ test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until the
   season.value = 'year:2026'; season.dispatchEvent(new window.Event('change')); await tick();
   assert.equal(document.querySelector('h1').textContent, 'Jahres-Anime-Awards');
   assert.match(byId('awardsGroup').textContent, /Abstimmen bis So\., 31\. Jan\./);
-  assert.deepEqual([...byId('awardsList-show').options].map(o => o.value).sort(), ['Show 1 EN', 'Show 2 EN', 'Show 3 EN', 'Show 4 EN'], 'every season of the year');
+  assert.deepEqual([...byId('awardsList-show').options].map(o => o.value).sort(), ['Aniplan Winter 2026 EN', 'Guckplan Frühling 2026 EN', 'Guckplan Herbst 2026 EN', 'Guckplan Sommer 2026 EN'], 'every season of the year, Winter 2026 too (its tab is still called Aniplan)');
+  assert.doesNotMatch(byId('awardsStatus').textContent, /Nicht geladen/);
   const best = byId('awardsBallot').querySelector('[data-category="best"] .awards-place :is(input, select)');
-  best.value = 'Show 2 EN'; best.dispatchEvent(new window.Event('change'));
+  best.value = 'Guckplan Frühling 2026 EN'; best.dispatchEvent(new window.Event('change'));
   assert.equal(byId('awardsSubmit').disabled, false);
   byId('awardsSubmit').click(); await tick();
   assert.equal(sent.season, 'Jahr 2026');
-  assert.deepEqual(sent.picks, { best: ['Show 2 EN'] });
+  assert.deepEqual(sent.picks, { best: ['Guckplan Frühling 2026 EN'] });
+  // a season that does not load is named, the others still count
+  window.failing = 'Sommer';
+  season.dispatchEvent(new window.Event('change')); await tick();
+  assert.match(byId('awardsStatus').textContent, /Nicht geladen: Sommer 2026\./);
+  assert.equal(byId('awardsList-show').options.length, 3);
 });

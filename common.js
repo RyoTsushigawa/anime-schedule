@@ -649,13 +649,14 @@ function sheetFromRows(rows, hidden = null) {
   const shows = [];
   for (const [i, r] of rows.entries()) {
     if (i <= headerIndex) continue;
-    const romaji = (r[col('Anime Titel')] || '').trim();
+    const english = (r[col('Eng Anime Titel')] || '').trim();
+    const romaji = (r[col('Anime Titel')] || '').trim() || english; // Winter 2026 has rows with only the English title
     if (!romaji) break;
     const votes = {};
     for (const { name: p } of columns) votes[p] = (r[header.indexOf(p)] || '').trim().replace(/,$/, '');
     const show = {
       romaji,
-      english: (r[col('Eng Anime Titel')] || '').trim(),
+      english,
       wo: (r[col('Wo')] || '').trim().toUpperCase(),
       tag: (r[col('Tag')] || '').trim(),
       time: (r[col('Uhrzeit')] || '').trim(),
