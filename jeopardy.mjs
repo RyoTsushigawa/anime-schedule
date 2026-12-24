@@ -1,7 +1,7 @@
 // Jeopardy page: the library of boards (IndexedDB, this browser), the editor and the host's game screen.
 // Built for a game night in Discord: the host shares this tab, reads the clue, reveals the answer and
-// gives points. No board is sent anywhere (it travels as an exported .json file); with the buzzer on, the players' devices get what the
-// host's screen shows (jeopardy-view.mjs).
+// gives points. Signed in, one's own boards and running games are saved online and shared between one's devices
+// (jeopardy-sync.mjs); with the buzzer on, the players' devices get what the host's screen shows (jeopardy-view.mjs).
 import { boardChoices, boardYear, coverCategory, yearBoard } from './jeopardy-year.mjs';
 import {
   DEFAULT_VALUES,
@@ -62,6 +62,7 @@ import {
   startBuzzer,
   stopBuzzer
 } from './jeopardy-buzzer.mjs';
+import { boardSync } from './jeopardy-sync.mjs';
 import { isOwner, giveCup, openAsk, askedBy, loadAsked, askedDone } from './jeopardy-questions.mjs';
 
 const h = (tag, props = {}, ...children) => {
@@ -103,8 +104,12 @@ const getGame = async id => {
   const g = await tx('readonly', s => s.get(id));
   return g ? normalizeGame(g) : null;
 };
-const putGame = game => tx('readwrite', s => s.put(game));
+const storeGame = game => tx('readwrite', s => s.put(game));
 const deleteGame = id => tx('readwrite', s => s.delete(id));
+async function putGame(game) {
+  await storeGame(game);
+  sync.changed(game.id);
+}
 
 const local = {
   get(key, fallback) {
@@ -123,6 +128,168 @@ const local = {
   }
 };
 const playKey = id => `jeopardyPlay:${id}`;
+
+// ---------------------------------------------------------------- online: backup, and the same boards on every own device
+async function boardsCall(path, init = {}) {
+  const res = await fetch((await helperUrl()) + '/jeopardy/boards' + path, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(60000),
+    ...init,
+    headers: headersAs(signedIn(), init.headers)
+  });
+  if (!res.ok)
+    throw Object.assign(new Error((await res.json().catch(() => ({}))).error || 'Fehler ' + res.status), {
+      status: res.status
+    });
+  return res;
+}
+const sync = boardSync({
+  store: {
+    getGame,
+    putGame: storeGame,
+    deleteGame,
+    ids: async () => (await listGames()).map(g => g.id),
+    getPlay: id => local.get(playKey(id), null),
+    setPlay: (id, value) => (value ? local.set(playKey(id), value) : local.drop(playKey(id))),
+    meta: () => local.get('jeopardySync', {}),
+    setMeta: all => local.set('jeopardySync', all)
+  },
+  call: async (query, body) => {
+    const json = body && {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    };
+    return (await boardsCall(query, json || {})).json();
+  },
+  sendPicture: (hash, body) =>
+    boardsCall('/picture?hash=' + hash, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body
+    }),
+  loadPicture: async hash => new Uint8Array(await (await boardsCall('/picture?hash=' + hash)).arrayBuffer()),
+  who: () => signedIn(),
+  told(id, problem) {
+    const text = !problem
+      ? ''
+      : problem === 'conflict'
+        ? 'Auf einem anderen Gerät ging es mit diesem Board weiter. Dein Stand hier bleibt: In der Liste stehen danach beide.'
+        : passing(problem)
+          ? 'Die Online-Sicherung antwortet gerade nicht. In diesem Browser ist alles gespeichert, der Rest folgt beim nächsten Mal.'
+          : failText(problem, 'Nur in diesem Browser gespeichert');
+    for (const [view, box, now] of [
+      ['viewEdit', 'editSync', edit],
+      ['viewPlay', 'playSync', game]
+    ])
+      if (!$(view).hidden && now?.id === id) {
+        $(box).textContent = text;
+        $(box).hidden = !text;
+      }
+  }
+});
+let look = {}, // the running comparison with what lies online; look.off stops it
+  lookedAt = 0;
+async function compare() {
+  look.off = true;
+  const mine = (look = {}),
+    notes = [];
+  $('libSyncWho').replaceChildren();
+  $('libSyncWho').className = '';
+  $('libBackups').hidden = true;
+  await Identity.ready;
+  if (mine.off) return;
+  if (!signedIn()) {
+    $('libSync').textContent = 'Ohne Anmeldung liegen die Boards nur in diesem Browser.';
+    return Identity.askSignIn($('libSyncWho'), compare, true);
+  }
+  $('libSync').textContent = 'Wird mit deinen anderen Geräten abgeglichen …';
+  try {
+    await sync.settle(mine, (text, passing) => {
+      if (!passing) notes.push(text);
+      else if (!mine.off) $('libSync').textContent = text;
+    });
+    lookedAt = Date.now();
+    if (!mine.off)
+      $('libSync').textContent = sync.online().some(b => !b.deleted)
+        ? `Online gesichert, nur für dich sichtbar. Letzter Abgleich ${clockHM.format(lookedAt)}.`
+        : 'Online liegt noch kein Board von dir. Hast du auf einem anderen Gerät eins, öffne diese Seite dort einmal angemeldet.';
+  } catch (e) {
+    if (!mine.off) $('libSync').textContent = failText(e, 'Nicht alles online gesichert');
+  }
+  if (mine.off) return;
+  $('libBackups').hidden = !sync.online().some(b => b.versions.length);
+  if (notes.length) libMessage(notes.join('\n'));
+  await drawLibrary();
+}
+// the newest state of a board before it opens; without an answer in time the one of this browser is used
+async function newest(id) {
+  await Identity.ready;
+  if (!signedIn()) return '';
+  const mine = (look = {}),
+    notes = [];
+  const done = sync.settle(mine, (text, passing) => passing || notes.push(text), id).catch(() => {});
+  await Promise.race([done, new Promise(r => setTimeout(r, 4000))]);
+  mine.off = true;
+  return notes.join('\n');
+}
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'hidden') return sync.flush();
+  if (Date.now() - lookedAt < 60000 || !signedIn()) return;
+  if (!$('viewLibrary').hidden) return compare();
+  const now = !$('viewEdit').hidden ? edit : !$('viewPlay').hidden && !open ? game : null;
+  if (!now) return;
+  lookedAt = Date.now();
+  // went on elsewhere while this page lay in the background: show that state (what only this device has stays, settle)
+  if ((await sync.behind(now.id).catch(() => false)) && !open && !document.querySelector('dialog[open]')) route();
+});
+const dateTime = at => new Date(at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+$('libBackups').onclick = () => {
+  $('backupMsg').textContent = '';
+  $('backupList').replaceChildren(
+    ...sync
+      .online()
+      .filter(b => b.versions.length)
+      .sort((a, b) => b.updated - a.updated)
+      .map(b => {
+        const versions = h(
+          'select',
+          { class: 'pill', 'aria-label': `Stand von „${b.title}“` },
+          b.versions.map(v => new Option(dateTime(v.updated), v.rev))
+        );
+        const restore = async e => {
+          e.target.disabled = true;
+          $('backupMsg').textContent = 'Wird geholt …';
+          const { updated } = b.versions.find(v => v.rev === +versions.value);
+          try {
+            const back = await sync.restore(
+              b.id,
+              versions.value,
+              b.deleted ? b.title : `${b.title} (Stand vom ${dateTime(updated)})`
+            );
+            sync.changed(back.id);
+            $('backupMsg').textContent = `„${back.title}“ steht jetzt in der Liste.`;
+            drawLibrary();
+          } catch (err) {
+            $('backupMsg').textContent = failText(err, 'Nicht wiederhergestellt');
+          }
+          e.target.disabled = false;
+        };
+        return h(
+          'li',
+          {},
+          h('b', {}, b.title, b.deleted ? h('small', {}, ' gelöscht') : ''),
+          h(
+            'div',
+            { class: 'jeo-actions' },
+            versions,
+            h('button', { class: 'pill', type: 'button', onclick: restore }, 'Wiederherstellen')
+          )
+        );
+      })
+  );
+  $('backupDlg').showModal();
+};
 
 // ---------------------------------------------------------------- images: scaled down so a board with pictures stays small
 async function imageData(blob) {
@@ -281,7 +448,13 @@ const show = id =>
   views.forEach(v => {
     $(v).hidden = v !== id;
   });
+let routes = 0;
 async function route() {
+  const turn = ++routes;
+  look.off = true;
+  if (saveTimer) await saveEdit();
+  sync.flush();
+  if (turn !== routes) return;
   closeClue(true);
   stopBuzzer();
   dropHost();
@@ -296,9 +469,23 @@ async function route() {
     return openAsk();
   }
   const [, mode, id] = location.hash.match(/^#(edit|play)=(.+)$/) || [];
+  let note = '';
+  if (id) {
+    libMessage('Neuester Stand wird geholt …');
+    note = await newest(decodeURIComponent(id));
+    if (turn !== routes) return;
+    libMessage(note);
+  }
   const game = id ? await getGame(decodeURIComponent(id)).catch(() => null) : null;
-  if (mode === 'edit' && game) return openEditor(game);
-  if (mode === 'play' && game) return openPlay(game);
+  if (game) {
+    sync.open(game.id);
+    if (mode === 'edit') openEditor(game);
+    else openPlay(game);
+    const box = $(mode === 'edit' ? 'editSync' : 'playSync');
+    box.textContent = note;
+    box.hidden = !note;
+    return;
+  }
   if (id && !game) history.replaceState(null, '', location.pathname);
   return openLibrary();
 }
@@ -315,6 +502,10 @@ const libMessage = (text, error = false) => {
 async function openLibrary() {
   show('viewLibrary');
   document.title = 'Jeopardy · Simulcast-Plan';
+  await drawLibrary();
+  compare();
+}
+async function drawLibrary() {
   let games;
   try {
     games = await listGames();
@@ -393,11 +584,14 @@ async function openLibrary() {
               onclick: async () => {
                 if (
                   !(await askConfirm(
-                    `„${g.title}“ löschen? Das kann nicht rückgängig gemacht werden (außer du hast es exportiert).`,
+                    sync.online().some(b => b.id === g.id && !b.deleted)
+                      ? `„${g.title}“ löschen? Es verschwindet auch auf deinen anderen Geräten und bleibt 30 Tage unter „Sicherungen“.`
+                      : `„${g.title}“ löschen? Das kann nicht rückgängig gemacht werden (außer du hast es exportiert).`,
                     'Löschen'
                   ))
                 )
                   return;
+                sync.removed(g.id);
                 await deleteGame(g.id);
                 local.drop(playKey(g.id));
                 libMessage(`„${g.title}“ gelöscht.`);
@@ -520,7 +714,7 @@ async function importJson(file) {
 }
 
 async function importPptx(file) {
-  libMessage(`„${file.name}“ wird gelesen … (${(file.size / 1e6).toFixed(1)} MB, bleibt auf diesem Gerät)`);
+  libMessage(`„${file.name}“ wird gelesen … (${(file.size / 1e6).toFixed(1)} MB)`);
   try {
     const { parsePptx } = await import('./jeopardy-pptx.mjs');
     const result = await parsePptx(await file.arrayBuffer());
@@ -607,18 +801,21 @@ let edit = null,
 const saved = text => {
   $('editSaved').textContent = text;
 };
+async function saveEdit() {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  try {
+    await putGame(edit);
+    saved('Gespeichert');
+  } catch {
+    saved('Nicht gespeichert! Speicher voll? Bilder verkleinern oder exportieren.');
+  }
+}
 function changed(redraw = false) {
   edit.updated = Date.now();
   saved('Speichert …');
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    try {
-      await putGame(edit);
-      saved('Gespeichert');
-    } catch {
-      saved('Nicht gespeichert! Speicher voll? Bilder verkleinern oder exportieren.');
-    }
-  }, 400);
+  saveTimer = setTimeout(saveEdit, 400);
   if (redraw) drawEditBoard();
   editHint();
 }
@@ -658,8 +855,7 @@ $('editBack').onclick = () => {
   go();
 };
 $('editPlay').onclick = async () => {
-  clearTimeout(saveTimer);
-  await putGame(edit);
+  await saveEdit();
   local.drop('jeopardyImportNote');
   go('play', edit.id);
 };
@@ -1141,7 +1337,11 @@ for (const [id, k] of [
 let game = null,
   play = null,
   second = null; // the board of round 2, if one was chosen
-const savePlay = () => local.set(playKey(game.id), play);
+function savePlay() {
+  play.at = Date.now();
+  local.set(playKey(game.id), play);
+  sync.changed(game.id);
+}
 
 function openPlay(g) {
   game = g;

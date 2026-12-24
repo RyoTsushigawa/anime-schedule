@@ -81,3 +81,11 @@ test('rows the planner leaves visible: Solo and Special stay off the plan, a par
   assert.deepEqual(visible,['Second 20:00']);
  }finally{p.close();}
 });
+
+test('a row with only the English title does not end the plan (Winter 2026)',async()=>{
+ const p=await open();try{
+  const titles=JSON.parse(p.run(`JSON.stringify(sheetFromRows([['Anime Titel','Eng Anime Titel','Tag','Uhrzeit','Belly'],
+   ['A','A EN','Mi.','20:00','Ja'],['','B EN','Do.','20:00','Ja'],['C','','Fr.','20:00','Ja'],['','','','',''],['Notiz','','','','']]).shows.map(s=>s.romaji))`));
+  assert.deepEqual(titles,['A','B EN','C']);
+ }finally{p.close();}
+});

@@ -1,0 +1,28 @@
+.tally-page { max-width: 740px; }
+.tally-form { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.tally-form input { flex: 1; min-width: 0; }
+.tally-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 13rem)); gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.tally-toolbar label { display: grid; gap: var(--sp-1); color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
+.tally-toolbar label[hidden] { display: none; }
+.tally-toolbar select { width: 100%; }
+/* after the list and held at the bottom edge: a message never moves the rows under the finger */
+#tallyStatus { position: sticky; bottom: var(--sp-3); margin: var(--sp-3) 0 0; }
+#tallyStatus:not(:has(> .sk)) { background: var(--card); box-shadow: var(--shadow-menu); }
+#tallyStatus:empty { display: none; }
+#tallyStatus .pill { margin-left: var(--sp-2); }
+.tally-list { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.tally-item { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) auto; align-items: center; gap: var(--sp-1) var(--sp-3); padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
+.tally-count { font-size: var(--fs-xl); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.tally-text { display: grid; gap: var(--sp-1); min-width: 0; }
+.tally-text b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
+.tally-text small { color: var(--muted); font-size: var(--fs-sm); }
+.tally-marks { display: flex; flex-wrap: wrap; gap: 4px 8px; color: var(--accent); }
+.tally-marks svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.tally-actions { display: grid; gap: var(--sp-1); }
+.tally-actions [data-op="remove"] { border-color: transparent; background: none; color: var(--muted); }
+.tally-none { color: var(--muted); font-size: var(--fs-md); }
+@media (max-width: 560px) {
+ .tally-toolbar { grid-template-columns: 1fr 1fr; }
+ .tally-item { grid-template-columns: 2.4rem minmax(0, 1fr) auto; }
+ .tally-actions .pill { min-height: 44px; }
+}
