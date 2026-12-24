@@ -60,6 +60,7 @@ export function normalizeGame(raw) {
         ...((k.fake || img(k.fakeImg)) && { fake: str(k.fake), fakeImg: img(k.fakeImg) }),
         ...(k.big && { big: true }),
         ...(k.funny && { funny: true }),
+        ...(k.steps && { steps: true }),
         ...(k.guess && numberOf(k.a) != null && { guess: true }),
         ...(partNames(k.parts).length > 1 && { parts: partNames(k.parts) }),
         ...(k.crop && { crop: Math.min(5, Math.max(1, num(k.crop, 1))) })

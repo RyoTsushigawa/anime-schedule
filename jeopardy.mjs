@@ -2505,7 +2505,11 @@ function drawSaid() {
   const box = $('clueSaid'),
     f = open.kind === 'final' && open.phase !== 'wager' && play.final;
   box.hidden = !f;
-  $('clueReveal').textContent = open.clue.guess ? 'Auflösen (Leertaste)' : 'Antwort zeigen (Leertaste)';
+  $('clueReveal').textContent = open.clue.guess
+    ? 'Auflösen (Leertaste)'
+    : linesLeft()
+      ? 'Nächste Zeile zeigen (Leertaste)'
+      : 'Antwort zeigen (Leertaste)';
   drawGuess();
   drawTime();
   showPlayers();
@@ -2582,6 +2586,10 @@ $('clueReveal').onclick = () => {
       savePlay();
       return drawSaid();
     }
+    if (linesLeft()) {
+      open.lines = (open.lines || 1) + 1;
+      return drawClue();
+    }
     open.phase = 'a';
     if (open.kind === 'final') tellFinal();
     if (room?.phase === 'open') lockBuzzer();
@@ -2606,7 +2614,23 @@ $('clueHintShow').onclick = () => {
 
 // a fake-out stands in for the clue until the real question comes
 const shownClue = () =>
-  open.phase === 'fake' ? { q: open.clue.fake || '', qImg: open.clue.fakeImg, a: '' } : open.clue;
+  open.phase === 'fake'
+    ? { q: open.clue.fake || '', qImg: open.clue.fakeImg, a: '' }
+    : linesLeft()
+      ? {
+          ...open.clue,
+          q: open.clue.q
+            .split('\n')
+            .slice(0, open.lines || 1)
+            .join('\n')
+        }
+      : open.clue;
+// a question that appears line by line, until all are there or someone has it right
+const linesLeft = () =>
+  open.phase === 'q' &&
+  open.clue.steps &&
+  (open.lines || 1) < open.clue.q.split('\n').length &&
+  !play.players.some((_, i) => resultFor(play, pointsKey(), i) > 0);
 // what the clue shows right now, and nothing that is still to come (the players' devices get the same)
 function clueView() {
   const o = open,
