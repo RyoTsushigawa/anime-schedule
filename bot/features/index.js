@@ -36,6 +36,7 @@ import move from './move.js';
 import spruch from './spruch.js';
 import cases from './cases.js';
 import quiz from './quiz.js';
+import strichliste from './strichliste.js';
 import { ApplicationCommandType, ApplicationCommandOptionType as Opt, MessageFlags } from 'discord.js';
 import { replyLong } from '../reply.js';
 
@@ -66,7 +67,7 @@ const HELP_GROUPS = [
 		'Server',
 		['info', 'server', 'post', 'schedule', 'rolebuttons', 'tickets', 'ticket', 'wheel', 'spruch', 'tools', 'Als Befehl übernehmen']
 	],
-	['Spaß', ['quiz']],
+	['Spaß', ['quiz', 'strich', 'strichliste']],
 	['Moderation', ['fallakte', 'befristet']],
 	['Einstellungen', ['settings', 'status', 'hilfe']]
 ];
@@ -77,6 +78,7 @@ const HELP_EXAMPLES = {
 	'abwesend wiederkehrend': '/abwesend wiederkehrend tage:Mo, Mi from_time:21:00',
 	'delay add': '/delay add minutes:15 reason:Essen',
 	anime: '/anime titel:Frieren',
+	strich: '/strich was:Kumiko sagt GEH',
 	'befristet rolle': '/befristet rolle person:@Gast rolle:@Besuch dauer:7 Tage'
 };
 export function formatHelp(commands) {
@@ -142,5 +144,6 @@ export default [
 	...spruch,
 	...cases,
 	...quiz,
+	...strichliste,
 	help
 ];
