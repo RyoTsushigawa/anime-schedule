@@ -202,7 +202,6 @@
     "start": "2026-12-31",
     "weekday": "do",
     "time": "13:00",
-    "dropped": true,
     "e": [
      "Ja",
      "Ja",
@@ -513,7 +512,6 @@
     "weekday": "mo",
     "time": "15:00",
     "platform": "C",
-    "dropped": true,
     "e": [
      "Nein",
      "Nein",
@@ -616,7 +614,6 @@
     "weekday": "di",
     "time": "16:00",
     "platform": "C",
-    "dropped": true,
     "e": [
      "Nein",
      "Nein",
@@ -1576,7 +1573,6 @@
     "weekday": "sa",
     "time": "15:00",
     "platform": "C",
-    "dropped": true,
     "e": [
      "Nein",
      "Nein",
@@ -1584,7 +1580,7 @@
      "Default",
      "Nein",
      "Nein",
-     "Allein",
+     "Ja",
      "Nein",
      "Nein",
      "Nein",
@@ -1597,7 +1593,7 @@
      "default",
      "no",
      "no",
-     "alone",
+     "yes",
      "no",
      "no",
      "no",
@@ -1610,7 +1606,6 @@
     "weekday": "sa",
     "time": "17:30",
     "platform": "C",
-    "dropped": true,
     "e": [
      "Nein",
      "Nein",
@@ -1849,7 +1844,6 @@
     "start": "2027-01-10",
     "weekday": "so",
     "time": "14:00",
-    "dropped": true,
     "e": [
      "Nein",
      "Nein",
@@ -2361,6 +2355,27 @@
     ]
    },
    {
+    "title": "Sudachi no Maoujou",
+    "alt": "The Fledgling Demon Lord's Starter Shop",
+    "start": "2026-12-31",
+    "weekday": "do",
+    "time": "15:30",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Default",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Default"
+    ]
+   },
+   {
     "title": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
     "alt": "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me",
     "start": "2027-01-01",
@@ -2397,6 +2412,26 @@
      "Nein",
      "Wenn Belly dabei ist",
      "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Shin Oishinbo",
+    "start": "2027-01-01",
+    "weekday": "fr",
+    "time": "18:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Vielleicht",
      "Nein",
      "Default"
     ]
@@ -2570,47 +2605,6 @@
     ]
    },
    {
-    "title": "Sudachi no Maoujou",
-    "alt": "The Fledgling Demon Lord's Starter Shop",
-    "start": "2027-01-04",
-    "weekday": "mo",
-    "time": "15:30",
-    "platform": "C",
-    "e": [
-     "Vielleicht",
-     "Vielleicht",
-     "Vielleicht",
-     "Default",
-     "Vielleicht",
-     "Vielleicht",
-     "Nein",
-     "Vielleicht",
-     "Vielleicht",
-     "Vielleicht",
-     "Default"
-    ]
-   },
-   {
-    "title": "Shin Oishinbo",
-    "start": "2027-01-04",
-    "weekday": "mo",
-    "time": "18:00",
-    "platform": "C",
-    "e": [
-     "Nein",
-     "Nein",
-     "Nein",
-     "Default",
-     "Nein",
-     "Vielleicht",
-     "Ja",
-     "Ja",
-     "Vielleicht",
-     "Nein",
-     "Default"
-    ]
-   },
-   {
     "title": "Mera × Death: Shinigami to Boku no Ijou na Koi",
     "alt": "Mera × Death: The Strange Love Between Me and the Reaper",
     "start": "2027-01-05",
@@ -2734,6 +2728,26 @@
     ]
    },
    {
+    "title": "Sekiro: No Defeat (TV)",
+    "start": "2027-01-06",
+    "weekday": "mi",
+    "time": "14:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
     "title": "Kekkaishi no Ichirinka",
     "alt": "Bride of the Barrier Master",
     "start": "2027-01-06",
@@ -2772,26 +2786,6 @@
      "Nein",
      "Nein",
      "Nein",
-     "Default"
-    ]
-   },
-   {
-    "title": "Sekiro: No Defeat (TV)",
-    "start": "2027-01-06",
-    "weekday": "mi",
-    "time": "17:00",
-    "platform": "C",
-    "e": [
-     "Ja",
-     "Ja",
-     "Nein",
-     "Default",
-     "Vielleicht",
-     "Ja",
-     "Ja",
-     "Ja",
-     "Nein",
-     "Ja",
      "Default"
     ]
    },
@@ -3670,7 +3664,7 @@
  },
  "history": {
   "recordedSince": "2026-12-21T08:13:00Z",
-  "versions": 2,
+  "versions": 3,
   "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-12-21); davor ist nur der letzte Stand bekannt."
  },
  "changes": [
@@ -3678,6 +3672,25 @@
    "at": "2026-12-22T08:13:02Z",
    "added": [
     "ANLEGION"
+   ]
+  },
+  {
+   "at": "2026-12-24T07:54:04Z",
+   "returned": [
+    "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
+    "Mairimashita! Iruma-kun: If Episode of Mafia",
+    "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
+    "One-Punch Man Season 3 Cour 2",
+    "ARCANADEA",
+    "Ore to Yu nii!"
+   ],
+   "entries": [
+    {
+     "title": "One-Punch Man Season 3 Cour 2",
+     "person": "Blue",
+     "from": "Allein",
+     "to": "Ja"
+    }
    ]
   }
  ]

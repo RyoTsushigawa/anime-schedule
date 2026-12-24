@@ -1,6 +1,6 @@
 # Season Chronicle · Bericht
 
-Stand 23. Dez. 2026 · automatisch erzeugt aus `chronicle.json` und `chronicle/` (tools/chronicle-report.mjs). Geplant, nicht bestätigt gesehen.
+Stand 24. Dez. 2026 · automatisch erzeugt aus `chronicle.json` und `chronicle/` (tools/chronicle-report.mjs). Geplant, nicht bestätigt gesehen.
 
 **27 Seasons** (Frühling 2020 bis Winter 2027) · **27 mit Plan**: 13 Guckpläne, 9 nur Season-Liste mit Stimmen, 5 Wochenraster · 9 ohne Zeiten · 30 Tabs bewusst ausgelassen.
 
@@ -8,7 +8,7 @@ Stand 23. Dez. 2026 · automatisch erzeugt aus `chronicle.json` und `chronicle/`
 
 | Season | Plan aus | Anime | Gedroppt | Personen | Archiv | Hinweis |
 |---|---|---:|---:|---|---|---|
-| Winter 2027 | Guckplan: Guckplan Winter 2027 | 63 | 7 | 9 (+2 inaktiv) | laufend, 1 Änderungen |  |
+| Winter 2027 | Guckplan: Guckplan Winter 2027 | 63 | 1 | 9 (+2 inaktiv) | laufend, 2 Änderungen |  |
 | Herbst 2026 | Guckplan: Guckplan Herbst 2026 | 65 | 21 | 9 (+2 inaktiv) | laufend, 6 Änderungen |  |
 | Sommer 2026 | Guckplan: Guckplan Summer 2026 | 69 | 18 | 9 (+1 inaktiv) | abgeschlossen (nur letzter Stand) |  |
 | Frühling 2026 | Guckplan: Guckplan Spring 2026 | 61 | 10 | 9 (+1 inaktiv) | abgeschlossen (nur letzter Stand) |  |
