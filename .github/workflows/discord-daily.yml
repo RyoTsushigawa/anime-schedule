@@ -1,122 +1,20 @@
-# Every day at 09:00 German time: today's schedule goes to the Discord channel, the same text the
-# Discord button on a day heading gives (tools/discord-daily.mjs). Needs the repository secret
-# DISCORD_WEBHOOK_SCHEDULE (Discord: channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL).
+# One-off on this branch only, never merged: the buttons missing under the post of 24 December.
 name: Daily Discord schedule
-# The run's name says what it was, for the delivery list on the site (N63 Discord-Zustellung)
-run-name: ${{ github.event_name == 'push' && 'Aktualisierung' || (inputs.dry_run || inputs.test_edit || inputs.test_warning || github.event.client_payload.dry_run) && 'Probe' || github.event.client_payload.retry && 'Tagespost (erneut)' || 'Tagespost' }}
-
+run-name: Knöpfe nachreichen (einmalig)
 on:
-  # GitHub's own timer starts runs hours late or not at all, so the Cloudflare helper starts this
-  # every day at 08:50 German time (its cron trigger, see docs/SETUP.md "Täglich auf Discord"); the script waits for 09:00.
-  # At any other time the helper's timer sends "dry_run": the message only goes to this run's log (a rehearsal).
-  # The rehearsal comes as its own event, discord-daily-rehearsal, which only this workflow listens to, so the
-  # other morning jobs aren't started just to skip (7 empty runs a day). It still carries dry_run.
-  repository_dispatch:
-    types: [discord-daily, discord-daily-rehearsal]
-  # A change to the plan after the post is out (a delay, an absence, a move, a nickname): today's post is
-  # edited so it stays right. No new message, no ping. Before the post it does nothing.
-  push:
-    branches: [main]
-    paths: [moves.json, nicknames.json]
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: 'Only show the message in the log, post nothing'
-        type: boolean
-        default: true
-      update_only:
-        description: 'Only edit the existing daily post; never create a new message'
-        type: boolean
-        default: false
-      test_edit:
-        description: 'Only test editing and pinning: a test line in the bot test channel, edited once, pinned and unpinned'
-        type: boolean
-        default: false
-      test_warning:
-        description: 'Only send the failure warning once, as a test (bot test channel, with ping)'
-        type: boolean
-        default: false
-
-permissions:
-  contents: write   # daily-post.json: remembers today's post so a later change can edit it
-
-concurrency:
-  group: discord-daily
-  cancel-in-progress: false
-
+permissions: {}
 jobs:
-  post:
-    # Fixed runner image avoids unexpected apt changes on ubuntu-latest.
+  buttons:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, pinned: a moved tag can't change what runs
-        with:
-          ref: main   # the newest plan, also when this run waited behind another one
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0, pinned
-        with:
-          node-version: 22
-      - name: Install the headless browser
-        if: ${{ !inputs.test_warning }}
-        run: |
-          npm install --no-save --no-package-lock playwright@1.49.1
-          # GitHub's Ubuntu image already ships the common Chromium libraries.
-          # Avoid apt mirror/DNS failures from --with-deps during each daily post.
-          for i in 1 2 3; do npx playwright install chromium && exit 0; echo "Browser download failed ($i/3), retrying"; sleep 30; done
-          exit 1
-      - name: Post today's schedule
-        if: ${{ !inputs.test_warning }}
+      - name: Send the buttons, silent
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_SCHEDULE }}
-          WAIT_FOR_NINE: ${{ github.event_name == 'repository_dispatch' }}
-          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
-          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}   # optional: pins the post (see tools/discord-daily.mjs)
-          GITHUB_TOKEN: ${{ github.token }}   # reads whether the bot host fetched the current bot release ("Heute raus" button)
-        run: node tools/discord-daily.mjs ${{ (inputs.dry_run || github.event.client_payload.dry_run) && !inputs.test_edit && '--dry-run' || '' }} ${{ (github.event_name == 'push' || inputs.update_only) && '--update' || '' }} ${{ inputs.test_edit && '--test-edit' || '' }}
-      - name: Remember today's post
-        if: ${{ !inputs.test_warning && !inputs.test_edit }}
-        env:
-          HOOK: ${{ secrets.DISCORD_WEBHOOK_BOT_SIGNAL }}   # the bot's signal channel (bot-signal.yml)
+          TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
         run: |
-          git add daily-post.json week-post.json 2>/dev/null || git add daily-post.json 2>/dev/null || exit 0
-          git diff --cached --quiet && exit 0
-          git config user.name "github-actions[bot]"
-          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git commit -qm "Today's Discord post"
-          # another job may push at the same moment: on top again, up to three times
-          for attempt in 1 2 3; do
-            git pull --rebase --autostash origin main && git push && break
-            [ $attempt = 3 ] && exit 1
-            sleep $((attempt * 10))
-          done
-          # the bot reads both files when told, else only hourly: its status and /heute need the new daily-post.json
-          if [ -n "$HOOK" ]; then
-            curl -sS --fail --max-time 20 -o /dev/null -H 'Content-Type: application/json' \
-              -d "{\"content\":\"post ${GITHUB_SHA::7}\",\"allowed_mentions\":{\"parse\":[]}}" "$HOOK" \
-              || echo "::warning::The bot signal could not be sent; the bot still checks hourly."
-          fi
-      # A run that broke (site not reachable, Discord refused) says so in the logs channel and pings the owner.
-      # Needs the repository secret DISCORD_WEBHOOK_LOGS (the logs channel's webhook); without it nothing is sent.
-      - name: Say that the post failed
-        if: ${{ failure() && !(inputs.dry_run || github.event.client_payload.dry_run) }}
-        env:
-          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          [ -n "$DISCORD_WEBHOOK_LOGS" ] || { echo "No DISCORD_WEBHOOK_LOGS secret; no warning sent."; exit 0; }
-          curl -sS -o /dev/null -H 'Content-Type: application/json' \
-            -d "{\"content\":\"<@255387990136848385> ⚠️ Der Tagespost konnte heute nicht ${{ github.event_name == 'push' && 'aktualisiert' || 'erstellt' }} werden. (<$RUN_URL>)\",\"allowed_mentions\":{\"users\":[\"255387990136848385\"]}}" \
-            "$DISCORD_WEBHOOK_LOGS"
-      # "Run workflow" with test_warning ticked: shows that the warning reaches the logs channel. Posts no schedule.
-      - name: Send the warning as a test
-        if: ${{ inputs.test_warning }}
-        env:
-          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
-        run: |
-          [ -n "$DISCORD_WEBHOOK_LOGS" ] || { echo "The secret DISCORD_WEBHOOK_LOGS is missing or empty."; exit 1; }
-          status=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
-            -d '{"content":"<@255387990136848385> 🧪 Test: so sieht die Warnung aus, wenn der Tagespost fehlschlägt. Es ist nichts passiert.","allowed_mentions":{"users":["255387990136848385"]}}' \
-            "$DISCORD_WEBHOOK_LOGS")
-          echo "Discord answered $status"
-          [ "$status" = "204" ] || [ "$status" = "200" ]
-
+          [ "$(TZ=Europe/Berlin date +%F)" = 2026-12-24 ] || { echo "Wrong day"; exit 1; }
+          curl -sS --fail-with-body --max-time 20 -H "Authorization: Bot $TOKEN" -H 'Content-Type: application/json' \
+            -H 'User-Agent: DiscordBot (https://github.com/RyoTsushigawa/anime-schedule, 1)' \
+            -d '{"content":"Die Knöpfe für heute:","flags":4096,"allowed_mentions":{"parse":[]},"components":[{"type":1,"components":[{"type":2,"style":2,"label":"Heute raus","custom_id":"absmsg:daily:2026-12-24"},{"type":2,"style":2,"label":"Später da","custom_id":"absmsg:later:2026-12-24"},{"type":2,"style":2,"label":"Früher weg","custom_id":"absmsg:early:2026-12-24"}]}]}' \
+            https://discord.com/api/v10/channels/832543672242405386/messages | jq '{id, content, buttons: [.components[].components[].label]}'
