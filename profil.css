@@ -201,6 +201,10 @@
 .sh-wear.on{border-color:#7cc58a;background:color-mix(in srgb,#7cc58a 16%,var(--card))}
 .sh-title{display:grid;gap:6px;width:100%}.sh-title input{flex:1;min-width:0;font:inherit;font-size:var(--fs-sm);color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px}
 @media (max-width:560px){.sh-top>div{flex-basis:calc(100% - 68px)}.sh-top .pill{margin-left:68px}}
+.sh-icon{width:52px;height:52px;fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.sh-gifts{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:var(--fs-md)}.sh-gifts li{overflow-wrap:anywhere}.sh-gifts small{color:var(--muted);font-size:var(--fs-sm)}
+.sh-dlg label{display:grid;gap:4px;font-size:var(--fs-sm);color:var(--muted)}.sh-dlg label[hidden]{display:none}.sh-dlg .sh-from{grid-template-columns:auto minmax(0,1fr) 40px;align-items:center;gap:10px}.sh-dlg output{font-variant-numeric:tabular-nums;text-align:right}
+.sh-dlg input[type=range]{padding:0;accent-color:var(--accent)}.sh-dlg .sh-error{margin:0;color:var(--late)}
 .sh-foot{font-size:var(--fs-sm);color:var(--muted);margin:20px 0 0}
 @media (max-width:899px){.sh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sh-top{flex-wrap:wrap}}
 /* "Wie du guckst": up to three small tags under the title */

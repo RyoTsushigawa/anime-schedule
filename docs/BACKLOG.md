@@ -44,7 +44,7 @@ the pull requests; what runs where is in the [README](../README.md) hand-over.
   and this list first.
 - What is under **No** stays no. Don't propose it again, also not under another name or number.
 - Patterns behind the Neins: no keyboard extras, don't extend Taler and Pinnwand (the shop may grow since
-  23 December: 15 new items, picked by Ryo), no
+  23 December: 15 new items, then uses for Taler, picked by Ryo), no
   announcements, no new views, no setup work for the members, keep the playful character, nothing new in the Plan's header.
 - Bot features are fine when they improve the evenings (since 21 Dec the bot updates itself).
 - No change to the Daily Post without Ryo's explicit yes ([AGENTS.md](../AGENTS.md)). New information commands of the bot
@@ -133,6 +133,9 @@ Abend-MVP, Zeitkapsel, Pausenfüller, "One Day …", Finale Celebration, Secret 
 
 **Ideas for the year's evening (23 December):** picked: Final Jeopardy on everyone's own device, cover pictures in the year's board, the
 audience bet in the Wrapped. Rejected: a quiz round with Bocchi (`/quiz` with ten questions in a row).
+
+**More uses for Taler (24 December):** picked and built: own buzzer sound, giving shop items as a gift, renting Bocchi's status for a
+day, epitaphs in the Anime-Friedhof. Not picked: jokers for Jeopardy, giving someone a title, a Discord colour.
 
 ## Built
 

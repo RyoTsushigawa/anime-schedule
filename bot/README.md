@@ -17,7 +17,8 @@ open ports.
 | `/ticket close / add / remove` | Used inside a ticket | Ticket owner / staff |
 | `/post` | Posts several custom commands at once, e.g. `montag dienstag`; the newest post of each follows later edits of the command | Everyone |
 | `/wheel spin / edit / list / editors` | A wheel that picks something at random with **🔄 Nochmal drehen** and **🗑️ Gewinner entfernen** buttons. One group wheel per server (admins and chosen editors edit it), plus a personal wheel for everyone | Everyone; editing the group wheel: admins and editors |
-| `/status on / off / edit / reset / show` | The bot's status shows today's next show, using today's `daily-post.json` (with weekday commands + site skips/recaps/delays as fallback before 09:00). A manual day edit takes priority | Manage Server |
+| `/status on / off / rent / edit / reset / show` | The bot's status shows today's next show, using today's `daily-post.json` (with weekday commands + site skips/recaps/delays as fallback before 09:00). A manual day edit takes priority | Manage Server |
+| `/status rent` | Shows or hides the sayings rented for a day in the site's Taler-Shop (shown by default) | Manage Server |
 | `/spruch neu / liste / löschen` | The group's own lines for the status when nothing is on (a different one each day, next to "Arbeitszeitbetrug") | Everyone; deleting others' lines: Manage Server |
 | `/woche [person]` | This week's plan from the site's `week-post.json` (today as `/heute` shows it, delays included), one block per day with who is away; with a person only that person's absences. Only for you | Everyone |
 | `/abgleich` | Whether today's plan reads the same on the site, in the Daily Post, in the status and `/heute`, and in today's weekday command; each difference named. Only for you. The same check runs every 10 minutes and tells the restart notice channel once when a difference lasts 30 minutes | Everyone |

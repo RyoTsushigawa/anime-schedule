@@ -1,7 +1,10 @@
 // Taler-Shop (shop.html): frames, backgrounds, name styles, stickers and an own title for the profile card, paid from the shop
 // balance (everything earned by taking part, over all seasons; the Börse stays apart). Catalog: shop-core.mjs.
-import { ITEMS, TITLE_MAX, wornItem } from './shop-core.mjs';
+// "Zum Benutzen": an own buzzer sound for Jeopardy, gifts, a day of the bot's status; the epitaphs are bought in the Museum.
+import { ITEMS, TITLE_MAX, RENT, EPITAPH, GIFT_MESSAGE_MAX, itemOf, rentDays, wornItem } from './shop-core.mjs';
 import { SHARED_COLUMNS, peopleOf } from './profil-core.mjs';
+import { SOUND_SECONDS, base64, cutSound, readSound } from './shop-sound.mjs';
+import { addSound, playSound } from './game-sounds.mjs';
 
 const esc = s =>
   String(s ?? '').replace(
@@ -14,9 +17,7 @@ let api = '',
   person = '',
   state = null;
 
-async function request(path, body) {
-  return helperCall(api, path, body && { person, ...body }, body ? Identity.headers(person) : {});
-}
+const request = (path, body) => helperCall(api, path, { person, ...body }, Identity.headers(person));
 const preview = item =>
   item.kind === 'frame'
     ? `<div class="sh-frame ${item.id}"><i></i></div>`
@@ -27,6 +28,61 @@ const preview = item =>
         : item.kind === 'sticker'
           ? `<svg class="pf-sticker" viewBox="0 0 64 64" aria-hidden="true"><use href="shop-stickers.svg#${item.id}"/></svg>`
           : `<span class="sh-name ${item.id === 'gradient' ? 'pf-glow' : item.id}">${esc(person || 'Dein Name')}</span>`;
+
+// line icons for what is used instead of worn
+const ICONS = {
+  sound: 'M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11',
+  gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-5-7-4-5-1 1 1 3 1 5 1zM12 7c2-5 7-4 5-1-1 1-3 1-5 1z',
+  rent: 'M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5',
+  epitaph: 'M6 20V10a6 6 0 0 1 12 0v10M3.5 20h17M12 8v6M10 10h4'
+};
+const dayName = day =>
+  new Date(day + 'T12:00:00Z').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
+const tool = (icon, name, text, action) =>
+  `<li class="sh-item"><div class="sh-prev"><svg class="sh-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[icon]}"/></svg></div><b>${name}</b><small>${text}</small>${action}</li>`;
+function tools(own) {
+  const buzzer = itemOf('buzzer'),
+    can = price => (state.balance < price ? ' disabled' : ''),
+    price = n => `${coin}${taler(n)}`;
+  return `<h2 class="sh-h">Zum Benutzen <small>nicht für die Karte, sondern für euch alle</small></h2><ul class="sh-grid">${[
+    tool(
+      'sound',
+      buzzer.name,
+      own('buzzer') && !state.sound ? 'Gehört dir. Noch ist der normale Ton eingestellt.' : esc(buzzer.text),
+      own('buzzer')
+        ? `<button type="button" class="pill" data-tool="sound">${state.sound ? 'Ton ändern' : 'Ton aussuchen'}</button>`
+        : `<button type="button" class="pill sh-buy" data-buy="buzzer"${can(buzzer.price)}>${price(buzzer.price)}</button>`
+    ),
+    tool(
+      'gift',
+      'Verschenken',
+      'Ein Artikel für jemand anderen, mit Nachricht',
+      `<button type="button" class="pill" data-tool="gift"${can(Math.min(...ITEMS.map(i => i.price)))}>Aussuchen</button>`
+    ),
+    tool(
+      'rent',
+      'Bocchi mieten',
+      'Einen Tag lang steht dein Spruch in Bocchis Status',
+      `<button type="button" class="pill sh-buy" data-tool="rent"${state.guest ? ' disabled' : ''}>${price(RENT.price)}</button>`
+    ),
+    tool(
+      'epitaph',
+      'Grabrede',
+      `Dein Nachruf auf einem Grab im Anime-Friedhof (${EPITAPH.price} Taler)`,
+      '<a class="pill" href="museum.html#friedhof">Zum Friedhof</a>'
+    )
+  ].join('')}</ul>`;
+}
+const gifts = () =>
+  state.gifts?.length
+    ? `<h2 class="sh-h">Geschenke an dich</h2><ul class="sh-gifts">${state.gifts
+        .slice(0, 5)
+        .map(
+          g =>
+            `<li><b>${esc(itemOf(g.item)?.name || 'Ein Artikel')}</b> von ${esc(g.from)}${g.text ? `: „${esc(g.text)}“` : ''} <small>${esc(dayName(g.at.slice(0, 10)))}</small></li>`
+        )
+        .join('')}</ul>`
+    : '';
 
 function draw(message = '') {
   const own = id => state.owned.includes(id),
@@ -55,6 +111,8 @@ function draw(message = '') {
       <a class="pill" href="profil.html?p=${encodeURIComponent(person)}">Zum Profil</a></div>`;
   $('shShop').innerHTML = `${top}
     ${message ? `<p class="sh-msg" role="status">${esc(message)}</p>` : ''}
+    ${gifts()}
+    ${tools(own)}
     ${group('frame', 'Kartenrahmen', 'um deine Profilkarte; ohne Rahmen bleibt der Holo-Rand')}
     ${group('bg', 'Kartenhintergrund', 'das Innere deiner Profilkarte')}
     ${group('sticker', 'Sticker', 'klebt an deinem Foto')}
@@ -63,14 +121,187 @@ function draw(message = '') {
     <p class="sh-foot">Gekauftes bleibt für immer. Die Preise können sich ändern; was du hast, behältst du.</p>`;
 }
 
+// a dialog with a form; submit(form) does the work and returns the line shown afterwards, its error stays in the dialog
+function openDialog(title, body, ok, submit) {
+  const dlg = document.createElement('dialog');
+  dlg.className = 'dlg sh-dlg';
+  dlg.setAttribute('aria-label', title);
+  dlg.innerHTML = `<form><h2>${title}</h2>${body}<p class="sh-error" role="alert" hidden></p>
+    <div class="dlg-row dlg-foot"><button type="submit" class="pill primary">${ok}</button><button type="button" value="cancel" class="pill">Abbrechen</button></div></form>`;
+  const form = dlg.querySelector('form'),
+    save = dlg.querySelector('[type=submit]'),
+    error = dlg.querySelector('.sh-error');
+  dlg.fail = e => {
+    error.hidden = !e;
+    error.textContent = e?.message || '';
+  };
+  dlg.run = async work => {
+    if (save.disabled) return;
+    save.disabled = true;
+    dlg.fail(null);
+    try {
+      const done = await work();
+      dlg.close();
+      draw(done);
+    } catch (e) {
+      dlg.fail(e);
+    } finally {
+      save.disabled = false;
+    }
+  };
+  form.onsubmit = e => {
+    e.preventDefault();
+    dlg.run(() => submit(form));
+  };
+  dlg.querySelector('[value=cancel]').onclick = () => dlg.close();
+  dlg.onclose = () => dlg.remove();
+  document.body.append(dlg);
+  dlg.showModal();
+  return dlg;
+}
+const post = async (body, path = '/shop') => (state = { ...state, ...(await request(path, body)) });
+
+function openGift() {
+  const kinds = {
+    buzzer: 'Buzzer',
+    frame: 'Rahmen',
+    bg: 'Hintergrund',
+    sticker: 'Sticker',
+    title: 'Titel',
+    name: 'Name'
+  };
+  openDialog(
+    'Verschenken',
+    `<label>Für wen<select name="to" required><option value="">Bitte wählen</option>${(state.people || [])
+      .filter(p => p !== person)
+      .map(p => `<option>${esc(p)}</option>`)
+      .join('')}</select></label>
+    <label>Was<select name="item">${Object.entries(kinds)
+      .map(
+        ([kind, head]) =>
+          `<optgroup label="${head}">${ITEMS.filter(i => i.kind === kind)
+            .map(
+              i =>
+                `<option value="${i.id}"${state.balance < i.price ? ' disabled' : ''}>${esc(i.name)} (${taler(i.price)})</option>`
+            )
+            .join('')}</optgroup>`
+      )
+      .join('')}</select></label>
+    <label>Nachricht<input name="text" maxlength="${GIFT_MESSAGE_MAX}" placeholder="z. B. Frohe Weihnachten" autocomplete="off"></label>
+    <p class="muted">Du zahlst den Preis. Das Geschenk mit deiner Nachricht steht dann im Taler-Shop der Person und in ihrer Glocke.</p>`,
+    'Kaufen und verschenken',
+    async form => {
+      const to = form.to.value,
+        item = form.item.value;
+      await post({ action: 'gift', to, item, text: form.text.value });
+      return `${itemOf(item).name} an ${to} verschenkt.`;
+    }
+  ).querySelector('select[name=item] option:not([disabled])').selected = true;
+}
+function openRent() {
+  const taken = state.rented || [],
+    free = rentDays(berlinIso()).filter(d => !taken.some(r => r.day === d));
+  const dlg = openDialog(
+    'Bocchi mieten',
+    `<label>Tag<select name="day">${free.map(d => `<option value="${d}">${dayName(d)}</option>`).join('')}</select></label>
+    <label>Dein Spruch<input name="text" maxlength="${RENT.max}" required autocomplete="off"></label>
+    <p class="muted">Der Spruch steht den ganzen Tag vorn in Bocchis Status, dahinter wie immer der nächste Anime.</p>
+    ${
+      taken.length
+        ? `<ul class="sh-gifts">${taken
+            .map(
+              r =>
+                `<li><b>${dayName(r.day)}</b> ${esc(r.person)}: „${esc(r.text)}“${person === state.owner ? ` <button type="button" class="pill" data-day="${r.day}">Entfernen</button>` : ''}</li>`
+            )
+            .join('')}</ul>`
+        : ''
+    }`,
+    `Für ${RENT.price} Taler mieten`,
+    async form => {
+      const day = form.day.value;
+      await post({ action: 'rent', day, text: form.text.value });
+      return `Am ${dayName(day)} gehört Bocchis Status dir.`;
+    }
+  );
+  // the owner takes a saying out again
+  dlg.addEventListener('click', e => {
+    const day = e.target.closest('[data-day]')?.dataset.day;
+    if (day)
+      dlg.run(async () => {
+        await post({ action: 'rent-clear', day });
+        return `${dayName(day)} ist wieder frei, die Taler sind zurück.`;
+      });
+  });
+}
+function openSound() {
+  let sound = null;
+  const dlg = openDialog(
+      'Dein Buzzer-Ton',
+      `<label>Tondatei<input type="file" name="file" accept="audio/*,video/mp4"></label>
+    <label class="sh-from" hidden>Ab Sekunde<input type="range" name="from" min="0" step="0.1" value="0"><output>0,0</output></label>
+    <p class="muted">Gespielt werden höchstens ${SOUND_SECONDS} Sekunden ab der gewählten Stelle, für alle im Stream. Die Lautstärke wird angeglichen.</p>
+    <div class="dlg-row"><button type="button" class="pill" data-play>Anhören</button>${state.sound ? '<button type="button" class="pill" data-usual>Wieder der normale Ton</button>' : ''}</div>`,
+      'Speichern',
+      async form => {
+        if (!sound) throw new Error('Erst eine Datei wählen.');
+        await post({ wav: base64(await cutSound(sound, Number(form.from.value))) }, '/shop/sound');
+        return 'Dein Ton ist gespeichert.';
+      }
+    ),
+    form = dlg.querySelector('form');
+  form.file.onchange = async () => {
+    dlg.fail(null);
+    sound = null;
+    try {
+      if (form.file.files[0]) sound = await readSound(form.file.files[0]);
+    } catch (e) {
+      dlg.fail(e);
+    }
+    form.from.value = 0;
+    form.from.max = sound ? Math.max(0, sound.duration - 0.5).toFixed(1) : 0;
+    dlg.querySelector('.sh-from').hidden = !sound;
+    form.from.oninput();
+  };
+  form.from.oninput = () =>
+    (dlg.querySelector('output').textContent = Number(form.from.value).toFixed(1).replace('.', ','));
+  let stop = () => {};
+  dlg.querySelector('[data-play]').onclick = async () => {
+    stop();
+    dlg.fail(null);
+    try {
+      if (sound) await addSound('own', (await cutSound(sound, Number(form.from.value))).buffer);
+      else if (state.sound) {
+        const res = await fetch(api + '/shop/sound?person=' + encodeURIComponent(person), {
+          headers: headersAs(person)
+        });
+        if (!res.ok) throw new Error('Der gespeicherte Ton lädt gerade nicht.');
+        await addSound('own', await res.arrayBuffer());
+      } else throw new Error('Erst eine Datei wählen.');
+      stop = playSound('own', true);
+    } catch (e) {
+      dlg.fail(e);
+    }
+  };
+  dlg.addEventListener('close', () => stop());
+  const usual = dlg.querySelector('[data-usual]');
+  if (usual)
+    usual.onclick = () =>
+      dlg.run(async () => {
+        await post({ wav: null }, '/shop/sound');
+        return 'Beim Buzzern kommt wieder der normale Ton.';
+      });
+}
+
 let busy = false;
+// false after asking for the sign-in
+function mayAct() {
+  if (Identity.canAct(person)) return true;
+  Identity.draw($('shWho'), person, () => start());
+  draw('Erst oben bestätigen, dass du ' + person + ' bist.');
+  return false;
+}
 async function act(body, done) {
-  if (busy) return;
-  if (!Identity.canAct(person)) {
-    Identity.draw($('shWho'), person, () => start());
-    draw('Erst oben bestätigen, dass du ' + person + ' bist.');
-    return;
-  }
+  if (busy || !mayAct()) return;
   busy = true;
   for (const b of $('shShop').querySelectorAll('button')) b.disabled = true;
   try {
@@ -84,11 +315,16 @@ async function act(body, done) {
 }
 document.addEventListener('click', async e => {
   const buy = e.target.closest('[data-buy]'),
-    wear = e.target.closest('[data-wear]');
+    wear = e.target.closest('[data-wear]'),
+    use = e.target.closest('[data-tool]')?.dataset.tool;
+  if (use && !busy && mayAct()) ({ gift: openGift, rent: openRent, sound: openSound })[use]();
   if (buy && !busy) {
     const item = ITEMS.find(i => i.id === buy.dataset.buy);
     if (await askConfirm(`${item.name} für ${taler(item.price)} Taler kaufen?`, 'Kaufen'))
-      act({ action: 'buy', item: item.id }, `${item.name} gekauft.`);
+      act(
+        { action: 'buy', item: item.id },
+        `${item.name} gekauft.${item.id === 'buzzer' ? ' Jetzt noch einen Ton aussuchen.' : ''}`
+      );
   }
   if (wear && !busy) {
     const item = ITEMS.find(i => i.id === wear.dataset.wear),
@@ -139,7 +375,14 @@ async function start() {
   }
   const back = document.querySelector('header .tool-back');
   if (back) back.href = 'profil.html?p=' + encodeURIComponent(person);
-  state = await request('/shop?person=' + encodeURIComponent(person));
+  // signed in as this person, the messages on their gifts come along
+  const mine = Identity.canAct(person);
+  state = await helperCall(
+    api,
+    `/shop?person=${encodeURIComponent(person)}${mine ? '&own=1' : ''}`,
+    null,
+    mine ? Identity.headers(person) : {}
+  );
   if (!Identity.canAct(person)) Identity.draw($('shWho'), person, () => start());
   $('shStatus').textContent = '';
   draw();

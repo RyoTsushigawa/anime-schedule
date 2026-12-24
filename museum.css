@@ -121,3 +121,6 @@
 .museum-grave div{display:grid;gap:4px;min-width:0}
 .museum-grave q{font-style:italic;quotes:'„' '“'}
 .museum-grave small{color:var(--muted);font-size:var(--fs-sm)}
+.museum-grave .pill{justify-self:start;margin-top:6px}
+#friedhof{scroll-margin-top:72px}.museum-epitaph textarea{font:inherit;font-size:var(--fs-base)}
+.museum-epitaph{display:grid;gap:4px;font-size:var(--fs-sm);color:var(--muted)}.dlg .museum-epitaph-error{margin:0;color:var(--late)}

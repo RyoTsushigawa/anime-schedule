@@ -50,3 +50,11 @@ test('results only when switched on: draft pick, settled bets, others\' Pinnwand
   assert.deepEqual(all.map(x => x.title), ['Draft Runde 1 ist ausgelost', 'Season-Wette gewonnen', 'Pinnwand: Rei']);
   assert.equal(all[0].text, 'Dein Pick: Witch.');
 });
+
+test('a gift from the Taler-Shop shows for two weeks, unless switched off', () => {
+  const gifts = [{ item: 'buzzer', from: 'Marvin', text: 'Frohe Weihnachten', at: '2026-12-24T10:00:00.000Z' }], d = { person: 'Ryo', gifts };
+  const seen = (prefs, day) => N.personal(N.merge(prefs), d, Date.parse(day)).map(x => [x.title, x.text]);
+  assert.deepEqual(seen(null, '2026-12-25T10:00:00Z'), [['Geschenk von Marvin', '„Frohe Weihnachten“']]);
+  assert.deepEqual(seen(null, '2027-01-10T10:00:00Z'), []);
+  assert.deepEqual(seen({ on: { gift: false } }, '2026-12-25T10:00:00Z'), []);
+});

@@ -44,7 +44,7 @@ import {
 } from './jeopardy-core.mjs';
 import { cropPicture, paintClue } from './jeopardy-view.mjs';
 import { saveCertificate } from './certificate.mjs';
-import { playSound, soundButton } from './game-sounds.mjs';
+import { addSound, hasSound, playSound, soundButton } from './game-sounds.mjs';
 import {
   ANSWER_SECONDS,
   FINAL_SECONDS,
@@ -1369,6 +1369,21 @@ const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const winner = () => (room?.phase === 'taken' && room.order[0]?.person) || '';
 const usesBuzzer = () =>
   host && open?.kind === 'clue' && !open.dd && !open.clue.guess && !['wager', 'fake'].includes(open.phase);
+// the own buzzer sounds of who joined (Taler-Shop), fetched ahead so they play at once
+const buzzesAsked = new Set();
+async function loadBuzzes(people = []) {
+  const api = (await config()).previewVotesUrl.replace(/\/$/, '');
+  for (const person of people) {
+    if (buzzesAsked.has(person)) continue;
+    buzzesAsked.add(person);
+    try {
+      const res = await fetch(api + '/shop/sound?person=' + encodeURIComponent(person), {
+        headers: headersAs(signedIn())
+      });
+      if (res.ok) await addSound('buzz:' + person, await res.arrayBuffer());
+    } catch {} // then the usual sound
+  }
+}
 function dropHost() {
   host?.close();
   host = room = null;
@@ -1382,7 +1397,11 @@ function hostBuzzer(on) {
       state(next) {
         if (next.t === 'away') return noteAway(next.person, next.away);
         const first = !room;
-        if (open && !winner() && next.phase === 'taken') playSound('buzz');
+        loadBuzzes(next.people);
+        if (open && !winner() && next.phase === 'taken') {
+          const own = 'buzz:' + next.order[0]?.person;
+          playSound(hasSound(own) ? own : 'buzz');
+        }
         room = next;
         time.hear(next);
         denied = '';
