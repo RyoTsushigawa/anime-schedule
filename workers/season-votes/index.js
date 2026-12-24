@@ -2263,6 +2263,89 @@ async function jeopardyDone(body,env){
  return {ok:true};
 }
 
+// Strichliste (strichliste.html and the bot's /strich): the group counts any nonsense together. One record:
+// [{name, off, strokes: [{id, by, day, u}]}]; by = person or Discord name, u = the Discord ID of someone without a
+// linked person (never sent out). Everyone adds entries and strokes; off = taken off by BOARD_OWNER, only he brings it back.
+// Refusals are 409: the bot reads a 403 as "wrong key".
+// shortcut: all in one record (2 MB, about 20,000 strokes); split it by year when it gets near that
+const TALLY_MAX=200;
+const tallyName=raw=>{
+ const name=str(raw).replace(/[<>]/g,'').replace(/\s+/g,' ').trim();
+ if(!name||name.length>80||/https?:|www\.|discord\.gg|\]\(|@(everyone|here)/i.test(name))fail(400,'Höchstens 80 Zeichen, ohne Links und ohne @everyone/@here.');
+ return name;
+};
+const tallyLoad=async env=>JSON.parse(await awardsStore(env).get('strichliste')||'[]');
+const tallyPublic=items=>({items:items.filter(x=>!x.off).map(x=>({name:x.name,strokes:x.strokes.map(({id,by,day})=>({id,by,day}))})),owner:BOARD_OWNER});
+// who: {person, user, name, admin}; person is confirmed by a login, or by the bot's signed Discord ID
+async function tallyDo(op,body,who,env,now){
+ const items=await tallyLoad(env),find=name=>items.find(x=>x.name.toLowerCase()===name.toLowerCase());
+ const owner=who.person===BOARD_OWNER;
+ let done;
+ if(op==='add'){
+  const name=tallyName(body.was),id=str(body.id)||crypto.randomUUID();
+  if(!/^[\w-]{1,40}$/.test(id))fail(400,'Ungültiger Strich.');
+  let item=find(name);
+  if(item?.off&&!owner)fail(409,'Das hat '+BOARD_OWNER+' von der Strichliste genommen.');
+  if(!item){
+   if(items.filter(x=>!x.off).length>=TALLY_MAX)fail(409,'Mehr als '+TALLY_MAX+' verschiedene Sachen passen nicht auf die Liste.');
+   items.push(item={name,strokes:[]});
+  }
+  delete item.off;
+  if(!item.strokes.some(s=>s.id===id))item.strokes.push({id,by:who.person||who.name,day:berlinDay(now),...(!who.person&&{u:who.user})});
+  done={name:item.name,id};
+ }else if(op==='undo'){
+  const id=str(body.id),item=items.find(x=>x.strokes.some(s=>s.id===id));
+  if(!item)fail(409,'Dieser Strich ist schon weg.');
+  const s=item.strokes.find(x=>x.id===id);
+  if(!owner&&!who.admin&&!(s.u?s.u===who.user:who.person&&s.by===who.person))fail(409,'Zurücknehmen kann ihn nur, wer ihn gemacht hat, oder ein Admin.');
+  item.strokes=item.strokes.filter(x=>x!==s);
+  // an entry without strokes leaves the list, which is also how a typo goes away
+  if(!item.strokes.length&&!item.off)items.splice(items.indexOf(item),1);
+  done={name:item.name};
+ }else if(op==='remove'){
+  if(!owner)fail(409,'Einen ganzen Eintrag löschen kann nur '+BOARD_OWNER+'.');
+  const item=find(str(body.was));
+  if(!item||item.off)fail(409,'Das steht nicht auf der Liste.');
+  item.off=true;
+  done={name:item.name};
+ }else fail(400,'Ungültige Anfrage.');
+ await awardsStore(env).put('strichliste',JSON.stringify(items));
+ return {ok:true,...done,...tallyPublic(items)};
+}
+// what the bot counted by itself before the list moved here (8.24 to 8.26); sent again, nothing counts twice
+async function tallyImport(list,env){
+ if(!Array.isArray(list)||list.length>1000)fail(400,'Ungültige Strichliste.');
+ const items=await tallyLoad(env),{ids}=await discordPeople(env),known=new Set(items.flatMap(x=>x.strokes.map(s=>s.id)));
+ for(const raw of list){
+  const name=tallyName(raw?.name),strokes=Array.isArray(raw.strokes)?raw.strokes:[];
+  let item=items.find(x=>x.name.toLowerCase()===name.toLowerCase());
+  if(!item)items.push(item={name,...(raw.off===true&&{off:true}),strokes:[]});
+  for(const s of strokes){
+   const id=str(s?.id),user=str(s?.by),day=str(s?.day);
+   if(!/^\d{5,25}$/.test(id)||!/^\d{5,25}$/.test(user)||!ANN_DAY.test(day))fail(400,'Ungültiger Strich.');
+   if(known.has(id))continue;
+   known.add(id);
+   const person=tallyPerson(ids,user);
+   item.strokes.push({id,by:person||'Discord',day,...(!person&&{u:user})});
+  }
+ }
+ await awardsStore(env).put('strichliste',JSON.stringify(items));
+ return {ok:true,...tallyPublic(items)};
+}
+const tallyPerson=(ids,user)=>user===DISCORD_RYO?'Ryo':discordPersonOf(ids[user],user);
+// from schedule-delays, for the bot: {op, was, id, list, by: {user, name, admin}}
+async function tallyBot(request,text,env,now){
+ await linkSigned(request,text,env,'Nicht vom Bot.');
+ let body;try{body=JSON.parse(text);}catch{fail(400,'Ungültige Eingabe.');}
+ if(!body||typeof body!=='object')fail(400,'Ungültige Eingabe.');
+ if(body.op==='list')return tallyPublic(await tallyLoad(env));
+ if(body.op==='import')return tallyImport(body.list,env);
+ const user=str(body.by?.user);
+ if(!/^\d{5,25}$/.test(user))fail(400,'Ungültige Eingabe.');
+ const person=tallyPerson((await discordPeople(env)).ids,user);
+ return tallyDo(body.op,body,{person,user,name:str(body.by.name).replace(/[<>]/g,'').slice(0,40)||'Discord',admin:body.by.admin===true},env,now);
+}
+
 // Profile (profil.html): what a person picks for their own card: a title (one of the site's list, by id), one line
 // about themselves, a favourite of the season (a show title) and a colour from the palette. One storage record per
 // person ("profile:Name"), the choice in its metadata, so one list read gives all cards and two people saving at
@@ -2623,6 +2706,10 @@ const handler = {
    try{const text=await request.text();if(text.length>20000)fail(413,'Anfrage zu groß.');return json(await discordPeopleSave(request,text,env));}
    catch(e){return json({error:e.status?e.message:'Fehler.'},e.status||500);}
   }
+  if(request.method==='POST'&&at.pathname.replace(/\/$/,'')==='/strichliste/bot'){
+   try{const text=await request.text();if(text.length>1e6)fail(413,'Anfrage zu groß.');return json(await tallyBot(request,text,env,Number(env.TEST_NOW)||Date.now()));}
+   catch(e){return json({error:e.status?e.message:'Fehler.'},e.status||500);}
+  }
   const origin=request.headers.get('Origin')||'';
   const cors=originHeaders(origin,env);
   if(!cors)return json({error:'Origin nicht zugelassen.'},403);
@@ -2705,6 +2792,19 @@ const handler = {
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     return json(path==='/board'?await boardPost(body,request,env,Number(env.TEST_NOW)||Date.now()):await boardDelete(body,request,env),200,cors);
+   }
+
+   if(request.method==='GET'&&path==='/strichliste'){
+    await authorized(request,env);
+    return json(tallyPublic(await tallyLoad(env)),200,cors);
+   }
+   if(request.method==='POST'&&path==='/strichliste'){
+    const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    const person=await verifiedPerson(request,env,body.person);
+    return json(await tallyDo(str(body.op),{was:body.was,...(body.op==='undo'&&{id:body.id})},{person},env,Number(env.TEST_NOW)||Date.now()),200,cors);
    }
 
    if((path==='/jeopardy/image'||path==='/jeopardy/picture')&&request.method==='GET'){await authorized(request,env);return json({ok:true},200,cors);}
@@ -2959,7 +3059,7 @@ const ledgerPaths = new Set(['/shop','/shop/bocchi','/shop/epitaphs','/shop/soun
  '/club','/vote','/vote/earn','/planner/create-tab','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
  '/awards/custom','/awards/custom/remove',
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
- '/announcements','/notify-prefs','/board','/board/delete','/advent/answers',
+ '/announcements','/notify-prefs','/board','/board/delete','/strichliste','/strichliste/bot','/advent/answers',
  '/identity','/identity/check','/identity/pin-reset',
  '/jeopardy/questions','/jeopardy/questions/board','/jeopardy/questions/done','/jeopardy/cup','/jeopardy/image','/jeopardy/picture',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
@@ -3037,7 +3137,7 @@ async function ledgerBackup(storage,kv,now){
  for(const name of old)await kv.delete(name);
  return day;
 }
-const ledgerRecord = key => key==='announcements'||key==='jeopardy-cups'||key==='gifts'||key==='gifts-paid'||key==='bocchi'||key==='epitaphs'||/^(stock|market|market-legacy|market-migration|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|buzzsound|tarot|jeoq):/.test(key);
+const ledgerRecord = key => key==='announcements'||key==='jeopardy-cups'||key==='gifts'||key==='gifts-paid'||key==='bocchi'||key==='epitaphs'||key==='strichliste'||/^(stock|market|market-legacy|market-migration|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|buzzsound|tarot|jeoq):/.test(key);
 
 // Move the existing stock portfolio to its own ledger namespace exactly once. Keep an unmodified backup
 // of each old mixed record, so the migration can be checked without discarding history.
