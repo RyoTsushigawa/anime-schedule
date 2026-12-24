@@ -225,6 +225,13 @@ The name buttons now list every visible column of the current Guckplan (from the
 When the bot can't tell a person from their Discord name, it shows the group's names as buttons ("Wer bist du?" / "Wer ist …?" / "Wessen Schichtplan ist das?"). The name picked there is now remembered for that Discord account (`people-ids.json` next to the bot), so "Heute raus", "Abwesend eintragen", "Als Schichtplan merken" and `/abwesend` without `person` know it from then on. To set or correct it for anyone straight away: right-click the member › **Apps › Name zuordnen** and pick their name (for people with Manage Server). The bot keeps the Discord user ID, so renaming on Discord changes nothing. The IDs stay on the bot's host, not in this (public) repository.
 
 
+## v8.24: /strich and /strichliste
+
+Off by default: `/settings strichliste on:True` switches it on (Manage Server).
+
+- `/strich was:Kumiko sagt GEH` puts one stroke on the group's shared tally and shows the count for this year in the channel. Anything new is simply added; known entries are suggested while typing. **↩ Rückgängig** takes that stroke back.
+- `/strichliste` lists everything with this year's numbers, only for you; `jahr:2026` shows an earlier year.
+
 ## v8.23: /quiz, and /spruch really there
 
 Off by default: `/settings quiz on:True` switches it on (Manage Server).
