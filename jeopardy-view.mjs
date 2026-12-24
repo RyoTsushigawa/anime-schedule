@@ -433,7 +433,11 @@ export function paintClue(
     // kept as it is while nothing changes, or it would come in again with every point given
     reasons.dataset.now = now;
     reasons.replaceChildren(
-      ...why.flatMap(([words, because]) => [make('dt', '', `„${words}“`), make('dd', '', because)])
+      ...why.map(([words, because]) => {
+        const reason = make('p');
+        reason.append(words ? make('b', '', `„${words}“`) : '', make('span', '', because));
+        return reason;
+      })
     );
   }
   if (zoomOut && !still())
@@ -453,7 +457,17 @@ export function paintClue(
 function fit(body) {
   let size = 1;
   const small = () => body.style.setProperty('--fit', size);
-  for (small(); size > 0.5 && body.scrollHeight > body.clientHeight + 1; small()) size -= 0.05;
+  // beside a picture on a background only the texts count: the picture may stand out, it is cut off
+  const beside = body.matches('.jeo-on-bg') && getComputedStyle(body.children[2]).position === 'absolute';
+  const tooTall = () => {
+    if (!beside) return body.scrollHeight > body.clientHeight + 1;
+    const { top, bottom } = body.getBoundingClientRect();
+    return [...body.children].some((el, i) => {
+      const box = el.getBoundingClientRect();
+      return i !== 2 && box.height && (box.bottom > bottom + 1 || box.top < top - 1);
+    });
+  };
+  for (small(); size > 0.5 && tooTall(); small()) size -= 0.05;
 }
 const refit = () => document.querySelectorAll('.jeo-clue-body').forEach(body => body.clientHeight && fit(body));
 addEventListener('resize', refit);

@@ -34,6 +34,19 @@ export const newId = () => `j${Date.now().toString(36)}${Math.random().toString(
 export const isHint = text => /\bhalbe[rsn]?\s+(der\s+)?punkt|\bhalf\s+(the\s+)?points\b/i.test(text);
 
 const str = v => (typeof v === 'string' ? v : v == null ? '' : String(v));
+// for the answer: [words of the question (or none), why they fit], empty ones left out; quotation marks come with the view
+export function whyOf(item) {
+  const why = (Array.isArray(item?.why) ? item.why : [])
+    .filter(Array.isArray)
+    .map(([words, text]) => [
+      str(words)
+        .trim()
+        .replace(/^[„“"»](.*)[“”"«]$/s, '$1'),
+      str(text).trim()
+    ])
+    .filter(([words, text]) => words || text);
+  return why.length ? { why } : {};
+}
 // pictures are part of the board; only the covers of the year's board come from AniList
 const img = v =>
   typeof v === 'string' && /^(data:image\/[\w.+-]+;base64,|https:\/\/[a-z0-9]+\.anilist\.co\/)/.test(v) ? v : '';
@@ -63,10 +76,7 @@ export function normalizeGame(raw) {
         ...(k.funny && { funny: true }),
         ...(k.steps && { steps: true }),
         ...(k.ask && { ask: str(k.ask) }),
-        // for the answer: [words of the question, why they fit]
-        ...(Array.isArray(k.why) && {
-          why: k.why.filter(Array.isArray).map(([words, text]) => [str(words), str(text)])
-        }),
+        ...whyOf(k),
         ...(k.guess && numberOf(k.a) != null && { guess: true }),
         ...(partNames(k.parts).length > 1 && { parts: partNames(k.parts) }),
         ...(k.crop && { crop: Math.min(5, Math.max(1, num(k.crop, 1))) })
@@ -81,7 +91,7 @@ export function normalizeGame(raw) {
     categories,
     final:
       f && (f.q || f.a || f.category || f.qImg)
-        ? { category: str(f.category), q: str(f.q), a: str(f.a), qImg: img(f.qImg), aImg: img(f.aImg) }
+        ? { category: str(f.category), q: str(f.q), a: str(f.a), qImg: img(f.qImg), aImg: img(f.aImg), ...whyOf(f) }
         : null
   };
 }
