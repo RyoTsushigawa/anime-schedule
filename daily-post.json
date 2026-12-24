@@ -3,12 +3,13 @@
  "id": "1585567714011914313",
  "channel": "832543672242405386",
  "via": "webhook",
- "text": "<@&1093454380063260714>\n\nHeute stehen an:\n\n19:30 Ramparts of Ice (Finale)\n\nPasst?\n\nAbwesend: Rei (weg ab 20:00), Belly, MaRyo\n\nFällt aus:\nMagical Girl Raising Project – Skip",
+ "text": "<@&1093454380063260714>\n\nHeute stehen an:\n\n19:30 Ramparts of Ice (Finale)\n\nPasst?\n\nAbwesend: Rei (weg ab 20:00), Belly, MaRyo, Marius\n\nFällt aus:\nMagical Girl Raising Project – Skip",
  "shows": [
   {
    "time": "19:30",
    "planned": "20:00",
    "name": "Ramparts of Ice"
   }
- ]
+ ],
+ "edited": "2026-12-24T15:52:29.578Z"
 }
