@@ -36,19 +36,45 @@ export const ITEMS = [
   { id: 'sticker-onigiri', kind: 'sticker', name: 'Onigiri', price: 150, text: 'Kein Jelly-Donut' },
   { id: 'sticker-cat', kind: 'sticker', name: 'Schwarze Katze', price: 150, text: 'Sagt nichts, urteilt aber' },
   { id: 'sticker-ramen', kind: 'sticker', name: 'Ramen', price: 150, text: 'Für lange Abende' },
-  { id: 'sticker-truck', kind: 'sticker', name: 'Isekai-Truck', price: 300, text: 'Nächster Halt: andere Welt' }
+  { id: 'sticker-truck', kind: 'sticker', name: 'Isekai-Truck', price: 300, text: 'Nächster Halt: andere Welt' },
+  // not worn: Jeopardy plays the owner's short sound file when they buzz first (shop-sound.mjs)
+  {
+    id: 'buzzer',
+    kind: 'buzzer',
+    name: 'Eigener Buzzer-Ton',
+    price: 500,
+    text: 'Buzzerst du bei Jeopardy zuerst, hören alle deinen Ton'
+  }
 ];
+// paid each time: a day of the bot's status, and the words on a grave in the Museum's Anime-Friedhof
+export const RENT = { price: 300, max: 60, days: 14 };
+export const EPITAPH = { price: 200, max: 120 };
+export const GIFT_MESSAGE_MAX = 80;
 // one item of each of these kinds is worn at a time, saved under the kind's name; the own title is a text of its own
 export const SLOTS = ['frame', 'name', 'bg', 'sticker'];
 export const TITLE_MAX = 24;
 export const itemOf = id => ITEMS.find(i => i.id === id) || null;
-// a custom title: one line, no markup, at most TITLE_MAX characters (null when not allowed)
-export function cleanTitle(text) {
+// one line, no markup, at most max characters (null when not allowed)
+export function cleanLine(text, max) {
   const t = String(text ?? '')
     .replace(/\s+/g, ' ')
     .trim();
-  return t && [...t].length <= TITLE_MAX && !/[<>]/.test(t) ? t : null;
+  return t && [...t].length <= max && !/[<>]/.test(t) ? t : null;
 }
+export const cleanTitle = text => cleanLine(text, TITLE_MAX);
+// a saying for the bot's status: also no links and no @everyone, as with /spruch
+export function cleanSaying(text) {
+  const t = cleanLine(text, RENT.max);
+  return t &&
+    !/https?:|www\.|discord\.gg|\]\(|[a-z0-9-]+\.(com|net|org|de|gg|io|ly|me|xyz|ru|co)\b|@(everyone|here)/i.test(t)
+    ? t
+    : null;
+}
+// the days that can be rented, as "YYYY-MM-DD": from tomorrow on (the bot reads them once an hour)
+export const rentDays = today =>
+  Array.from({ length: RENT.days }, (_, i) =>
+    new Date(Date.parse(today + 'T12:00:00Z') + (i + 1) * 86400000).toISOString().slice(0, 10)
+  );
 // the worn item of a kind. Before there were more name styles, the gradient was saved as { gradient: true }
 export function wornItem(worn, kind) {
   const id = kind === 'name' && worn?.name === undefined && worn?.gradient ? 'gradient' : worn?.[kind];

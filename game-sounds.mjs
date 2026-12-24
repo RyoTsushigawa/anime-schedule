@@ -74,9 +74,15 @@ const stored = () => {
 let on = stored() !== 'off';
 export const soundsOn = () => on && !!window.AudioContext;
 
-// → a function that stops it early
-export function playSound(name) {
-  if (!soundsOn()) return () => {};
+// a sound from a file (someone's own buzzer sound) under a name of its own
+export async function addSound(name, wav) {
+  buffers.set(name, await new OfflineAudioContext(1, 1, 22050).decodeAudioData(wav));
+}
+export const hasSound = name => buffers.has(name);
+
+// → a function that stops it early. always: also when the games' sounds are off (someone asked to hear this one)
+export function playSound(name, always = false) {
+  if (!always && !soundsOn()) return () => {};
   ctx ||= new AudioContext();
   ctx.resume().catch(() => {}); // suspended until the page was clicked once
   if (!buffers.has(name)) {

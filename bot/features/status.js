@@ -4,10 +4,11 @@
 // When no show is coming up (before the plan, after the last show, a day without one), the
 // status says "Arbeitszeitbetrug" or, a different one each day, one of the group's own lines (/spruch).
 // With /status off it stays empty.
+// A day rented in the Taler-Shop (rent.js) puts someone's saying in front of the show; /status rent switches that off.
 // Delays from the schedule site (site-delays.js) move the times: "+20 from 20:00" turns
 // "20:00 Frieren" into "20:20 Frieren", and every later show too.
 //
-// /status on | off | edit | reset | show (admins). A day's plan can be changed for that one
+// /status on | off | rent | edit | reset | show (admins). A day's plan can be changed for that one
 // date with /status edit; the weekday commands themselves stay as they are.
 import { ActivityType, ApplicationCommandOptionType as Opt, PermissionFlagsBits as Perm, MessageFlags } from 'discord.js';
 import { NIGHT_UNTIL, jsonStore, planMinutes } from '../data.js';
@@ -37,6 +38,7 @@ import {
 import { syncedShows, metadata, loadStatusMetadata, onStatusMetadataChange, metadataSyncHealth } from './status-sync.js';
 import { signalListener } from './site-signal.js';
 import { listenForUpdates } from './self-update.js';
+import { loadRent, rentLine } from './rent.js';
 
 const TIMEZONE = process.env.TIMEZONE || 'Europe/Berlin';
 const WEEKDAYS = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
@@ -45,6 +47,7 @@ const MAX_LENGTH = 128; // Discord's limit for a status
 const IDLE = 'Arbeitszeitbetrug'; // the status when no show is coming up, in turn with the group's own lines (/spruch)
 
 // enabled: on/off. overrides: { "YYYY-MM-DD": "19:00 Frieren\n19:30 …" } – a changed plan for one date.
+// rent: false hides the sayings rented in the Taler-Shop (shown by default: people paid Taler for them).
 // extraReasons: custom delay reasons remembered via /delay add merken:true.
 // idle: the group's own lines for when nothing is on, [{ text, by }] (/spruch, spruch.js).
 const store = jsonStore('status', { enabled: true, overrides: {}, extraReasons: [], idle: [] });
@@ -216,7 +219,7 @@ function update() {
 			pruned = true;
 		}
 	if (pruned) store.save();
-	const text = data.enabled ? currentStatus(n) || idleLine(n.key) : '';
+	const text = data.enabled ? statusLine(n) : '';
 	if (text === shown) return; // only talk to Discord when something changes
 	context.client.user.setPresence({ activities: text ? [{ type: ActivityType.Custom, name: 'Custom Status', state: text }] : [] });
 	shown = text;
@@ -244,6 +247,12 @@ export function liveTodaysShows(n = now()) {
 		source: 'weekday',
 		shows: syncedShows(showsIn(planFor(n.key)), n.key, allMoves(), todayDelays, metadata())
 	};
+}
+
+// the rented saying first, then the show; the group's own lines when there is neither
+function statusLine(n) {
+	const line = [data.rent === false ? '' : rentLine(n.key), currentStatus(n)].filter(Boolean).join(' · ') || idleLine(n.key);
+	return line.length > MAX_LENGTH ? line.slice(0, MAX_LENGTH - 1) + '…' : line;
 }
 
 function currentStatus(n) {
@@ -289,6 +298,19 @@ const handlers = {
 		refresh();
 		await replyBriefly(interaction, 'The status is off.');
 	},
+	async rent(interaction) {
+		const on = interaction.options.getBoolean('on');
+		if (on !== null) {
+			data.rent = on;
+			store.save();
+			refresh();
+		}
+		const text =
+			data.rent === false
+				? "Rented sayings are off. Days can still be rented in the Taler-Shop, they just don't show."
+				: 'Rented sayings from the Taler-Shop are on.';
+		await (on === null ? interaction.reply(ephemeral(text)) : replyBriefly(interaction, text));
+	},
 	async edit(interaction) {
 		const key = parseDay(interaction.options.getString('date'), now().key);
 		if (!key) return interaction.reply(ephemeral("I couldn't read that date. Try `heute`, `morgen` or `24.10.`"));
@@ -326,7 +348,7 @@ const handlers = {
 	},
 	async show(interaction) {
 		const n = now();
-		const current = data.enabled ? currentStatus(n) || idleLine(n.key) : '';
+		const current = data.enabled ? statusLine(n) : '';
 		const { source } = liveTodaysShows(n);
 		const sourceLabel =
 			{ override: 'manual /status edit', 'daily-post': 'daily-post.json', weekday: `/${WEEKDAYS[n.weekday]} (fallback)` }[source] || source;
@@ -364,6 +386,12 @@ export default [
 			options: [
 				{ name: 'on', description: 'Turn it on', type: Opt.Subcommand },
 				{ name: 'off', description: 'Turn it off', type: Opt.Subcommand },
+				{
+					name: 'rent',
+					description: 'Sayings rented in the Taler-Shop on or off (on by default)',
+					type: Opt.Subcommand,
+					options: [{ name: 'on', description: 'On/off', type: Opt.Boolean }]
+				},
 				{ name: 'edit', description: "Change one day's plan", type: Opt.Subcommand, options: [dateOption] },
 				{ name: 'reset', description: 'Back to the normal plan', type: Opt.Subcommand, options: [dateOption] },
 				{ name: 'show', description: 'Current status and changed days', type: Opt.Subcommand }
@@ -413,6 +441,7 @@ export default [
 			loadDelays(true);
 			loadDailyPost(true);
 			loadStatusMetadata(true);
+			loadRent(refresh);
 			// SIGNAL_CHANNEL: the site says when something changed, so the regular check can be rare
 			const channelId = process.env.SIGNAL_CHANNEL?.trim();
 			if (channelId) {
@@ -447,6 +476,7 @@ export default [
 			loadDelays();
 			loadDailyPost();
 			loadStatusMetadata();
+			loadRent(refresh);
 		}
 	}
 ];

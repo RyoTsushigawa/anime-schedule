@@ -139,3 +139,16 @@ nothing is stored.
 `{ person, questions: [{ q, a, guess?, funny? }] }` (`guess: true`: an estimation question, `a` is a number; `funny: true`: the funniest answer wins, `a` may be empty) replaces their own (at most two). `GET /jeopardy/questions/board` (all of them) and
 `POST /jeopardy/questions/done` `{ id }` (opened in a game, so used up) are for the owner's sign-in only.
 Ledger records `jeoq:<person>`. Tests: `node --test tests/jeopardy-questions.test.mjs`.
+
+## Taler-Shop
+
+`/shop` (balance, buying, wearing, and the actions `gift`, `rent`, `epitaph`) and, beside it:
+
+- `/shop/sound`: someone's own buzzer sound, a WAV of at most 3 seconds that their browser cut and shrank (`shop-sound.mjs`). The
+  Jeopardy host's page fetches it for everyone who joined.
+- `/shop/bocchi`: the rented days of the bot's status. No sign-in, only the site's Origin: the bot reads it once an hour
+  (`bot/features/rent.js`).
+- `/shop/epitaphs`: people's own words on graves in the Museum.
+
+The messages on gifts go only to the person who got them (`/shop?own=1` and `/notify-prefs`, for the bell). Ryo can take out a rented
+day or an epitaph (`rent-clear`, `epitaph-clear`); the Taler go back. Everything lives in the ledger, nothing in KV.
