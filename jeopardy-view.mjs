@@ -2,6 +2,245 @@
 // the copy itself. It only ever gets what the host's screen shows at that moment, so no solution arrives early.
 import { hashSeed } from './cover-core.mjs';
 
+const make = (tag, className = '', textContent = '') =>
+    Object.assign(document.createElement(tag), { className, textContent }),
+  number = n => n.toLocaleString('de-DE'),
+  still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------------------------------------------------------------- the studio (jeopardy-studio.css)
+// one colour per player or team, by their place in the list
+export const COLORS = [
+  '#86b8d8',
+  '#86c5a8',
+  '#b5a6dc',
+  '#dc9cb6',
+  '#d9b98a',
+  '#8fd0d0',
+  '#c3cf86',
+  '#e2a48c',
+  '#9fb0ee',
+  '#d3a0d8',
+  '#a9c7a0',
+  '#c9c2b4'
+];
+export const colorOf = i => COLORS[i % COLORS.length];
+
+// a small drawing per category, by its name
+const ICONS = [
+  [/such|google/i, 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13M15.5 15.5 21 21'],
+  [/zeugnis|stellen|versicherung|zettel|beilage/i, 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'],
+  [/postillon|zeitung|anzeigen|nachricht/i, 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7'],
+  [/kirito|schwert|kampf/i, 'M20 4 9 15M20 4h-4L7 13l4 4 9-9zM5 13l6 6M8 16l-4 4'],
+  [
+    /lustig|wrong|falsch|witz/i,
+    'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M8 13.5c1 2 2.3 3 4 3s3-1 4-3zM9 9.500h.01M15 9.500h.01'
+  ],
+  [/cover|zoom|ausschnitt/i, 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M12 9.500a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5'],
+  [/foto|bild|screenshot|szene/i, 'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3 3 0 1 0 0 6a3 3 0 0 0 0-6'],
+  [
+    /sprecher|stimme|opening|ending|musik|song/i,
+    'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3'
+  ],
+  [
+    /tinder|kompliziert|sommer|liebe/i,
+    'M12 20C6 16 3 12.5 3 9a4.5 4.5 0 0 1 9-1.500A4.5 4.5 0 0 1 21 9c0 3.5-3 7-9 11z'
+  ],
+  [/stern|rezension/i, 'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z'],
+  [/urlaub|gr(ü|ue)(ß|ss)e|brief|post/i, 'M3 6h18v12H3zM3 7l9 7 9-7'],
+  [/polizei|gericht|akte/i, 'M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6zM9 12l2 2 4-4'],
+  [/chat|mama|eltern|frage|emoji/i, 'M4 5h16v11h-9l-5 4v-4H4zM8 10.500h.01M12 10.500h.01M16 10.500h.01'],
+  [/synopsis|buch|manga|geschichte/i, 'M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2c2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14'],
+  [
+    /\bort|\bwo\b|where|reise|karte/i,
+    'M12 21c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11M12 8a2 2 0 1 0 0 4a2 2 0 0 0 0-4'
+  ],
+  [/fusion/i, 'M9 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12M15 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12'],
+  [/zeichn|gemalt|kunst/i, 'M20 4 10 14M8 13c-3 0-3 3-5 6c4 1 8 0 8-3a3 3 0 0 0-3-3'],
+  [/./, 'M12 4v16M4 12h16M6.5 6.500l11 11M17.5 6.500l-11 11']
+];
+export const iconOf = name => (ICONS.find(([word]) => word.test(name)) || ICONS.at(-1))[1];
+const SVG = 'http://www.w3.org/2000/svg';
+function icon(name) {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.appendChild(document.createElementNS(SVG, 'path')).setAttribute('d', iconOf(name));
+  return svg;
+}
+// cats: names; tiles: per category [{ value, used, won: places of who had it right }]; onpick(c, r): the host's fields
+export function drawBoard(board, cats, tiles, names, onpick) {
+  const rows = Math.max(0, ...tiles.map(t => t.length)),
+    top = Math.max(0, ...tiles.flat().map(t => t.value || 0)),
+    put = (el, c, r) => {
+      el.style.setProperty('--c', c);
+      el.style.setProperty('--r', r);
+      return el;
+    };
+  board.style.setProperty('--cols', cats.length);
+  board.style.setProperty('--rows', rows);
+  const cells = cats.map((name, c) => {
+    const cell = put(make('div', 'jeo-cat'), c, 0);
+    cell.append(icon(name), make('span', '', name));
+    return cell;
+  });
+  for (let r = 0; r < rows; r++)
+    tiles.forEach((list, c) => {
+      const t = list[r];
+      if (!t) return;
+      const who = (t.won || []).map(i => names[i]).join(', '),
+        cell = put(
+          make(onpick ? 'button' : 'div', `jeo-tile${t.used ? ' used' : t.value === top && top >= 1000 ? ' top' : ''}`),
+          c,
+          r
+        );
+      cell.append(make('span', '', !t.used ? number(t.value) : who ? `✓ ${who}` : 'niemand'));
+      cell.dataset.at = `${c}-${r}`;
+      if (who) {
+        cell.classList.add('won');
+        cell.style.setProperty('--p', colorOf(t.won[0]));
+      }
+      if (onpick) {
+        cell.type = 'button';
+        cell.setAttribute(
+          'aria-label',
+          `${cats[c]} für ${t.value}${t.used ? `, gespielt, ${who ? `richtig: ${who}` : 'niemand'}, nochmal ansehen` : ''}`
+        );
+        cell.onclick = () => onpick(c, r);
+      }
+      cells.push(cell);
+    });
+  board.replaceChildren(...cells);
+}
+export const tileAt = (board, at) => board.querySelector(`[data-at="${at}"]`);
+export function drawBulbs(box, lit, all) {
+  while (box.children.length > all) box.lastChild.remove();
+  while (box.children.length < all) box.append(make('i'));
+  [...box.children].forEach((bulb, i) => bulb.classList.toggle('lit', i < lit));
+  box.setAttribute('aria-label', `${lit} von ${all} Feldern gespielt`);
+}
+// points run up or down to what they are now
+function countTo(el, score) {
+  const from = el.score ?? score;
+  if (el.aim === score) return;
+  el.aim = score;
+  const start = performance.now(),
+    write = n => {
+      el.score = n;
+      el.textContent = number(n);
+      el.classList.toggle('neg', n < 0);
+    };
+  if (from === score || still()) return write(score);
+  const step = now => {
+    if (el.aim !== score) return; // on the way somewhere else by now
+    const part = Math.min(1, (now - start) / 900);
+    write(part === 1 ? score : Math.round((from + (score - from) * part) / 10) * 10);
+    if (part < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+// The players' podiums. list: [{ name, members, score, sub, state }], state: 'on' (lit), 'turn' (picks), 'off' (dark), ''.
+// Kept while the players stay the same, so light and points can change gently. build(el, i): what the host has on top.
+export function drawPodiums(box, list, build) {
+  const who = JSON.stringify(list.map(p => [p.name, p.members]));
+  if (box.dataset.who !== who) {
+    box.dataset.who = who;
+    box.classList.toggle('many', list.length > 5);
+    box.classList.toggle(
+      'teams',
+      list.some(p => p.members)
+    );
+    box.replaceChildren(
+      ...list.map((p, i) => {
+        const el = make('div', 'jeo-podium'),
+          body = make('div', 'body');
+        el.style.setProperty('--p', colorOf(i));
+        body.append(make('div', 'name', p.name), make('div', 'sub'), make('div', 'total'));
+        el.append(body);
+        const pts = make(build ? 'button' : 'span', 'pts');
+        el.querySelector('.total').append(pts);
+        build?.(el, i);
+        return el;
+      })
+    );
+  }
+  list.forEach((p, i) => {
+    const el = box.children[i];
+    for (const state of ['on', 'turn', 'off']) el.classList.toggle(state, p.state === state);
+    el.querySelector('.sub').textContent = p.sub || p.members?.join(', ') || '';
+    countTo(el.querySelector('.pts') || {}, p.score);
+  });
+}
+// Which light the studio is in. scene: board, question, free, buzz, solution, none, double, final, end
+export function light(stage, { scene = 'board', who, gold }) {
+  stage.dataset.scene = scene;
+  stage.classList.toggle('gold', !!gold);
+  stage.style.setProperty('--who', who == null ? '#e39a63' : colorOf(who));
+}
+// a field grows into its question
+export function growFrom(clue, tile) {
+  if (!tile || still()) return;
+  const from = tile.getBoundingClientRect(),
+    to = clue.getBoundingClientRect();
+  if (!from.width || !to.width) return;
+  clue.animate(
+    [
+      {
+        transformOrigin: '0 0',
+        transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width}, ${from.height / to.height})`,
+        backgroundColor: '#e39a63'
+      },
+      { transformOrigin: '0 0', transform: 'none' }
+    ],
+    { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)' }
+  );
+}
+export function drawTurn(el, who) {
+  el.replaceChildren(...(who ? [make('b', '', who.name), ' wählt'] : []));
+  if (who) el.style.setProperty('--p', colorOf(who.i));
+}
+// the award ceremony. end: { head, list: [{ name, score, i }] best first, credits: [{ title, who, text }] }
+export function drawEnd(box, { head, list, credits }) {
+  const steps = make('div', 'jeo-steps'),
+    roll = make('dl', 'jeo-credits'),
+    line = (title, who, text, i) => {
+      const dd = make('dd'),
+        name = make('b', '', who);
+      if (i != null) name.style.setProperty('color', colorOf(i));
+      dd.append(name, text ? ` ${text}` : '');
+      roll.append(make('dt', '', title), dd);
+    },
+    place = p => 1 + list.filter(x => x.score > p.score).length;
+  list.slice(0, 3).forEach(p => {
+    const step = make('div', `jeo-step place-${place(p)}`);
+    step.style.setProperty('--p', colorOf(p.i));
+    step.append(make('b', 'n', place(p)), make('span', 'name', p.name), make('span', 'pts', number(p.score)));
+    steps.append(step);
+  });
+  for (const p of list.slice(3)) line(`${place(p)}. Platz`, p.name, number(p.score), p.i);
+  for (const c of credits) line(c.title, c.who, c.text);
+  const title = make('h2', '', head),
+    cup = Object.assign(make('img', 'jeo-end-cup'), { src: 'pokal.svg', alt: '' }),
+    confetti = make('div', 'jeo-confetti'),
+    main = make('div', 'jeo-end-main');
+  title.id = box.id === 'endStage' ? 'endHead' : '';
+  confetti.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 46; i++) {
+    const bit = confetti.appendChild(make('i'));
+    bit.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 66}%;background:${['#e2bf72', '#e39a63', ...COLORS.slice(0, 4)][i % 6]};opacity:${0.4 + Math.random() * 0.5};--turn:${[0, 0, 40, -35][i % 4]}deg;animation-delay:${Math.random() * 0.8}s`;
+  }
+  main.append(title, cup, steps);
+  if (!roll.children.length) box.replaceChildren(confetti, main);
+  else {
+    const card = make('div', 'jeo-credit-card');
+    card.append(make('h3', '', 'Abspann'), roll);
+    box.replaceChildren(confetti, main, card);
+  }
+}
+// left the category, right what it is worth, in between what is special about it
+export function paintHead(el, { cat, worth, notes = [] }) {
+  el.replaceChildren(make('span', 'cat', cat), make('small', '', notes.join(' · ')), make('b', '', worth));
+}
+
 // a part of a cover: the more it is worth, the smaller and more blurred; always the same part of the same picture
 function cropOf(src, crop) {
   const at = hashSeed(src);
@@ -45,9 +284,7 @@ function setText(el, text) {
 const SEARCH = /^(\d\d:\d\d) (.+)$/;
 function drawSearches(el, found) {
   el.classList.remove('long', 'longest');
-  const make = (tag, className, textContent = '') =>
-      Object.assign(document.createElement(tag), { className, textContent }),
-    list = document.createElement('ol'),
+  const list = document.createElement('ol'),
     dots = make('div', 'jeo-search-dots');
   dots.append(...Array.from({ length: 4 }, () => document.createElement('i')));
   for (const [, time, what] of found) {
@@ -89,38 +326,59 @@ export function paintClue(body, { ask, q, img, crop, hint, answer, a, aImg, bg, 
   solution.hidden = !answer;
   setText(aText, a);
   setImg(aPic, aImg);
+  fit(body);
 }
+// long questions get smaller until they are on the screen without scrolling
+function fit(body) {
+  let size = 1;
+  const small = () => body.style.setProperty('--fit', size);
+  for (small(); size > 0.5 && body.scrollHeight > body.clientHeight + 1; small()) size -= 0.05;
+}
+const refit = () => document.querySelectorAll('.jeo-clue-body').forEach(body => body.clientHeight && fit(body));
+addEventListener('resize', refit);
+document.addEventListener('load', e => e.target.closest?.('.jeo-clue-body') && refit(), true); // a picture came in
 
-const add = (parent, className, text) =>
-  parent.appendChild(Object.assign(document.createElement('div'), { className, textContent: text }));
-// view: { title, cats, tiles (per category the values, null: played), scores, clue }, null: no game
-export function drawMirror(view) {
+// view: { title, cats, tiles (per category the values, null: played), won (per category who had it right), scores, turn,
+// scene, who, gold, clue, end }, null: no game. A helper may still hold one of an older page: what it lacks stays empty.
+export function drawMirror(view, me = '') {
+  const stage = $('viewBuzz'),
+    clue = view?.end ? null : view?.clue,
+    fresh = clue && $('mirrorClue').hidden;
   $('mirror').hidden = !view;
-  $('viewBuzz').classList.toggle('jeo-mirrored', !!view);
+  stage.classList.toggle('jeo-mirrored', !!view);
+  stage.classList.toggle('asking', !!(clue || view?.end));
   if (!view) return;
-  const { title, cats, tiles, scores, clue } = view,
-    board = $('mirrorBoard'),
-    rows = Math.max(0, ...tiles.map(t => t.length));
+  const { title, cats, tiles, won = [], values = [], scores, turn, bulbs = [0, 0], end } = view;
   $('mirrorTitle').textContent = title;
-  $('mirrorTitle').hidden = $('mirrorWrap').hidden = !!clue;
-  board.style.setProperty('--cols', cats.length);
-  board.style.setProperty('--rows', rows);
-  board.replaceChildren();
-  for (const name of cats) add(board, 'jeo-cat', name);
-  for (let r = 0; r < rows; r++)
-    for (const tile of tiles) add(board, `jeo-tile${tile[r] == null ? ' used' : ''}`, tile[r] ?? '');
-  $('mirrorScores').replaceChildren();
-  const lead = Math.max(...scores.map(s => s.score));
-  for (const { name, score, members } of scores) {
-    const box = add($('mirrorScores'), `jeo-score${score === lead && score > 0 ? ' lead' : ''}`, '');
-    add(box, 'name', name);
-    if (members) add(box, 'members', members.join(', '));
-    add(box, `pts${score < 0 ? ' neg' : ''}`, score.toLocaleString('de-DE'));
-  }
+  light(stage, view);
+  drawTurn($('mirrorTurn'), clue || end || turn == null ? null : { name: scores[turn]?.name, i: turn });
+  drawBulbs($('mirrorBulbs'), ...bulbs);
+  drawBoard(
+    $('mirrorBoard'),
+    cats,
+    tiles.map((t, c) =>
+      t.map((value, r) => ({ value: value ?? values[c]?.[r], used: value == null, won: won[c]?.[r] }))
+    ),
+    scores.map(s => s.name)
+  );
+  drawPodiums(
+    $('mirrorScores'),
+    scores.map(s => ({ ...s, name: me && !s.members && s.name === me ? `${s.name} (du)` : s.name }))
+  );
+  $('mirrorEnd').hidden = !end;
+  if (!end) $('mirrorEnd').replaceChildren();
+  else if (JSON.stringify(end) !== $('mirrorEnd').dataset.now) drawEnd($('mirrorEnd'), end);
+  $('mirrorEnd').dataset.now = end ? JSON.stringify(end) : '';
   $('mirrorClue').hidden = !clue;
   if (!clue) return;
-  $('mirrorHead').textContent = clue.head;
+  paintHead($('mirrorHead'), clue.cat == null ? { cat: clue.head, worth: '' } : clue);
   paintClue($('mirrorBody'), clue);
-  $('mirrorSaid').replaceChildren();
-  for (const line of clue.said) add($('mirrorSaid'), '', line);
+  $('mirrorSaid').replaceChildren(...clue.said.map(line => make('div', '', line)));
+  drawBuzzed($('mirrorBuzzed'), clue.buzzed);
+  if (fresh && clue.at) growFrom($('mirrorClue'), tileAt($('mirrorBoard'), clue.at));
+}
+// who pressed first, large on the slanted band
+export function drawBuzzed(el, { name = '', text = '' } = {}) {
+  if (el.textContent === name + text) return; // read out once
+  el.replaceChildren(...(name ? [make('b', '', name), make('small', '', text)] : []));
 }

@@ -1,6 +1,6 @@
 // The Jeopardy buzzer in the browser: the players' big button (#buzz). The connection is room-connection.mjs.
 import { isOf, numberOf, sameName } from './jeopardy-core.mjs';
-import { drawMirror } from './jeopardy-view.mjs';
+import { colorOf, drawMirror } from './jeopardy-view.mjs';
 import { connectBuzzer, signedIn } from './room-connection.mjs';
 import { addSound, hasSound, playSound, soundButton, soundsReady, wakeSounds } from './game-sounds.mjs';
 export { connectBuzzer, signedIn } from './room-connection.mjs';
@@ -12,23 +12,36 @@ export const FUNNY_SECONDS = 45, // "Lustigste Antwort gewinnt": to write one
 // counts from when this device first heard of it, so clocks that differ don't matter
 export function countdown() {
   let about = '',
-    ends = 0;
+    ends = 0,
+    all = 0;
   return {
     hear({ phase, round, seconds, final }) {
       const now = final ? final.key + final.step : phase === 'taken' ? 'buzz' + round : '',
         ms = final ? final.left : seconds * 1000;
       if (now === about) return;
       about = now;
+      all = Math.ceil(ms / 1000);
       ends = now && ms >= 0 ? performance.now() + ms : 0;
     },
     // milliseconds left (below 0: over), null without a limit
-    left: () => (ends ? ends - performance.now() : null)
+    left: () => (ends ? ends - performance.now() : null),
+    seconds: () => all
   };
 }
-export function showTime(el, left) {
+// a row of lamps that go out one by one, and the seconds
+export function showTime(el, left, all = 0) {
   el.hidden = left == null;
   if (left == null) return;
-  el.textContent = left > 0 ? `Noch ${Math.ceil(left / 1000)} s` : 'Zeit ist um';
+  const now = Math.max(0, Math.ceil(left / 1000)),
+    lamps = document.createElement('span');
+  lamps.className = 'lamps';
+  for (let i = 0; i < all; i++) lamps.append(document.createElement('i'));
+  [...lamps.children].forEach((lamp, i) => lamp.classList.toggle('lit', i < now));
+  el.replaceChildren(
+    lamps,
+    Object.assign(document.createElement('b'), { textContent: left > 0 ? now : 'Zeit ist um' })
+  );
+  el.setAttribute('aria-label', left > 0 ? `Noch ${now} s` : 'Zeit ist um');
   el.classList.toggle('low', left <= 3000);
 }
 
@@ -96,7 +109,7 @@ function drawFinal() {
           ? 'Eure Antwort'
           : 'Deine Antwort';
   }
-  showTime($('finalTime'), step === 'answer' && !own && max != null ? time.left() : null);
+  showTime($('finalTime'), step === 'answer' && !own && max != null ? time.left() : null, time.seconds());
   const stake = mine.wager == null ? '' : `${team ? 'Euer' : 'Dein'} Einsatz: ${mine.wager}. `;
   const together = team && !over && step !== 'done' ? ` Für ${team} zählt, was zuletzt abgegeben wurde.` : '';
   $('finalNote').textContent =
@@ -215,7 +228,12 @@ function draw() {
   if (room || why) final = (room?.host && room.phase === 'final' && room.final) || null;
   drawFinal();
   drawSabotage();
-  drawMirror(room ? room.host && view : why ? null : view);
+  drawMirror(room ? room.host && view : why ? null : view, me);
+  const place = view?.scores?.findIndex(p => isOf(p, me)) ?? -1;
+  $('viewBuzz').style.setProperty('--me', place < 0 ? 'var(--accent)' : colorOf(place));
+  // had a try and was wrong, alone or with the team
+  const guessed = view?.clue?.guessed || [],
+    outNow = guessed.some(n => sameName(n, me));
   const left = time.left();
   clearTimeout(tick);
   if (left > 0)
@@ -233,13 +251,19 @@ function draw() {
     : !room.host
       ? ['wait', 'Gleich geht’s los', 'Die Spielleitung ist noch nicht da.']
       : room.phase === 'open' && room.out.includes(me)
-        ? ['wait', 'Gesperrt', 'Bei dieser Frage bist du raus.']
+        ? outNow
+          ? [
+              'wait',
+              'Schon geraten',
+              view.scores[place]?.members ? 'Euer Team setzt diese Frage aus.' : 'Du setzt diese Frage aus.'
+            ]
+          : ['wait', 'Gesperrt', 'Bei dieser Frage bist du raus.']
         : room.phase === 'open'
           ? pressed
             ? ['sent', 'Gedrückt', '']
             : performance.now() < lockedUntil
               ? ['early', 'Zu früh', '']
-              : ['free', 'Buzzer!', '']
+              : ['free', 'Buzzer!', guessed.length ? 'Die Frage ist wieder frei.' : 'Antippen oder Leertaste']
           : first?.person === me
             ? ['won', 'Du bist dran!', `Nach ${(first.ms / 1000).toFixed(2).replace('.', ',')} s`]
             : first
@@ -252,11 +276,12 @@ function draw() {
                 ]
               : performance.now() < lockedUntil
                 ? ['early', 'Zu früh', '']
-                : ['wait', 'Warten …', 'Sobald die Frage vorgelesen ist, leuchtet der Knopf.'];
+                : ['wait', 'Warten', 'Sobald die Frage vorgelesen ist, leuchtet der Knopf.'];
   $('buzzer').dataset.state = state;
   $('buzzer').textContent = label;
   $('buzzText').textContent = text;
-  showTime($('buzzTime'), state === 'won' && left > 0 ? left : null);
+  showTime($('buzzTime'), state === 'won' && left > 0 ? left : null, time.seconds());
+  showTime($('mirrorTime'), first && view?.scene === 'buzz' ? left : null, time.seconds());
 }
 function press() {
   if (!room?.host || pressed) return;

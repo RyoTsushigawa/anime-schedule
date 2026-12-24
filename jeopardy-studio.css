@@ -1,0 +1,357 @@
+/* The running Jeopardy game as a game show studio: for the host, on the players' devices (#buzz) and at the award
+   ceremony. Always dark. One light runs through everything (--light): orange the board, white a free buzzer, the
+   player's own colour once they pressed, gold a Daily Double, the most valuable field and the end, dark the final.
+   Sizes go by --u, one hundredth of a 16:9 stage, so it looks the same on every screen. */
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url(barlow-condensed-700.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-style: italic; font-display: swap; src: url(barlow-condensed-800-italic.woff2) format('woff2'); }
+.jeo-stage, .jeo-mirrored, .jeo-end-dlg {
+  --u: 9.5px; --light: #e39a63; --tint: 0; --dim: 0; --floor: .12; --lamps: .6;
+  --bg: #12172c; --card: #1c2340; --text: #f3f5fc; --muted: #b8c2e6; --line: #4a5583; --accent: #e39a63; --accent-text: #1a0d02; --green: #86c5a8;
+  --narrow: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  color-scheme: dark; color: var(--text); background: #060817;
+}
+[data-scene=question] { --light: #6d7bad; --dim: .12; --floor: .06; --lamps: .3; }
+[data-scene=free] { --light: #dfe5f5; --tint: .03; --floor: .2; --lamps: .75; }
+[data-scene=buzz] { --light: var(--who); --tint: .03; --dim: .62; --lamps: .85; }
+[data-scene=solution] { --light: var(--who); --tint: .1; --dim: .1; --floor: .34; --lamps: .85; }
+[data-scene=none] { --light: #a9b5e0; --tint: .05; --dim: .1; --floor: .2; --lamps: .5; }
+[data-scene=double] { --light: #d9b05e; --tint: .05; --dim: .22; --floor: .2; --lamps: .85; }
+[data-scene=final] { --light: #6d7bad; --dim: .6; --floor: .05; --lamps: .12; }
+[data-scene=end] { --light: #d9b05e; --floor: .22; --lamps: .85; }
+
+/* it fills the window at every size, also on a phone */
+html:has(.jeo-stage:not([hidden])), html:has(.jeo-mirrored:not([hidden])) { scrollbar-gutter: auto; }
+body:has(.jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { overflow: hidden; }
+.jeo-stage:not([hidden]), .jeo-mirrored:not([hidden]) { position: fixed; inset: 0; z-index: var(--z-overlay); overflow: auto; }
+
+/* the roof terrace, and the light on it */
+.jeo-set { position: fixed; inset: 0; overflow: hidden; pointer-events: none; background: url(jeopardy-studio.svg) 50% 100% / cover no-repeat; }
+.jeo-set::before, .jeo-set::after, .jeo-set u { content: ''; position: absolute; inset: 0; transition: opacity .4s; }
+.jeo-set::before { background: #080b18; opacity: var(--dim); }
+.jeo-set::after { background: var(--light); opacity: var(--tint); }
+.jeo-set u { background: #d08a1e; mix-blend-mode: color; opacity: 0; }
+.gold .jeo-set u { animation: jeo-gold 2.2s ease-out; }
+.jeo-set b { position: absolute; left: 0; right: 0; bottom: 0; height: 29%; background: radial-gradient(ellipse 50% 65% at 50% 24%, var(--light), transparent 76%); opacity: var(--floor); transition: opacity .3s; }
+.jeo-set i { display: none; }
+
+.jeo-play-head { position: relative; text-shadow: 0 1px 6px #060817; display: flex; align-items: center; gap: 12px; }
+.jeo-play-head b { font: italic 800 calc(2.1 * var(--u))/1 var(--narrow); overflow-wrap: anywhere; }
+.jeo-logo { flex: none; width: calc(2.1 * var(--u)); fill: none; stroke: #e39a63; stroke-width: 7; stroke-linecap: round; }
+.jeo-turn { margin-left: auto; font-weight: 700; font-size: max(14px, calc(1.2 * var(--u))); white-space: nowrap; }
+.jeo-turn b { font: inherit; color: var(--p); }
+
+/* the video wall: bulbs, the board, and over it the question */
+.jeo-wall { position: relative; display: flex; flex-direction: column; padding: calc(.85 * var(--u)); border: 3px solid var(--light); border-radius: var(--ui-radius); background: #12172cf5; box-shadow: 0 0 26px color-mix(in srgb, var(--light) 25%, transparent); transition: border-color .2s, box-shadow .2s; }
+[data-scene=final] .jeo-wall { border-color: #3d4874; box-shadow: none; }
+.jeo-bulbs { display: flex; justify-content: space-between; flex: none; padding: 0 6px 10px; }
+.jeo-bulbs i { width: min(7px, 1.5%); aspect-ratio: 1; border-radius: 50%; background: #2b3354; }
+.jeo-bulbs .lit { background: #e2bf72; animation: jeo-bulb .9s ease-out; }
+.jeo-screen { position: relative; flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.jeo-screen > * { grid-area: 1 / 1; min-width: 0; min-height: 0; }
+
+/* the board; on a phone it is turned: a line per category with its fields below */
+.jeo-play-board { grid-template-columns: repeat(var(--rows), minmax(0, 1fr)); gap: 4px; min-width: 0; align-content: start; }
+.jeo-play-board .jeo-cat { grid-area: calc(var(--c) * 2 + 1) / 1 / auto / -1; display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 0; padding: 4px 0 0; border: 0; background: none; color: #f3f5fc; font: 700 18px/1.1 var(--narrow); text-align: left; letter-spacing: 0; }
+.jeo-cat svg { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: #e2bf72; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.jeo-play-board .jeo-tile { grid-area: calc(var(--c) * 2 + 2) / calc(var(--r) + 1); display: grid; place-items: center; min-width: 0; min-height: 38px; padding: 0 2px; border: 1px solid #38426c; border-radius: 6px; background: #242c4e; color: #efb07f; font: italic 800 22px/1 var(--narrow); }
+.jeo-tile > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jeo-play-board .top { border-color: #8f7a4a; background: #2d2a2c; color: #e2bf72; }
+.jeo-play-board .used { border-color: #232a47; background: #0f1425; color: #97a2d6; font: 600 max(11px, calc(1.1 * var(--u)))/1.2 system-ui, sans-serif; }
+.jeo-play-board .won { border-color: color-mix(in srgb, var(--p) 26%, #151b33); background: color-mix(in srgb, var(--p) 13%, #151b33); color: var(--p); }
+.jeo-play-board button.jeo-tile:hover:not(.used), .jeo-play-board button.jeo-tile:focus-visible:not(.used) { border-color: #e39a63; background: #e39a63; color: #1a0d02; }
+.jeo-play-board button.used:hover { border-color: var(--line); }
+
+/* the question */
+.jeo-clue { position: relative; display: flex; flex-direction: column; background: #12172c; }
+.jeo-clue-head { flex: none; display: flex; align-items: baseline; gap: 6px 14px; padding: 0 8px 6px; text-align: left; }
+.jeo-clue-head .cat { font: 700 max(18px, calc(1.75 * var(--u)))/1.1 var(--narrow); text-transform: uppercase; color: #d5dbef; }
+.jeo-clue-head small { flex: 1; color: var(--muted); font-size: max(12px, calc(1 * var(--u))); font-weight: 600; }
+.jeo-clue-head b { font: italic 800 max(22px, calc(2.25 * var(--u)))/1 var(--narrow); color: #efb07f; }
+.jeo-clue-body { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: calc(1.2 * var(--u)); padding: 8px; overflow: auto; text-align: center; transition: opacity .3s; }
+[data-scene=buzz] .jeo-clue-body { opacity: .72; }
+.jeo-clue-text { font-size: calc(2.9 * var(--u) * var(--fit, 1)); font-weight: 700; line-height: 1.22; max-width: 32ch; white-space: pre-line; overflow-wrap: anywhere; }
+.jeo-clue-text.long { font-size: calc(2 * var(--u) * var(--fit, 1)); max-width: 52ch; }
+.jeo-clue-text.longest { font-size: calc(1.45 * var(--u) * var(--fit, 1)); max-width: 80ch; } /* a list of choices next to its answer */
+.jeo-clue-ask { font-size: calc(1.5 * var(--u) * var(--fit, 1)); font-weight: 600; color: #efb07f; }
+.jeo-clue-hint { font-size: calc(1.6 * var(--u) * var(--fit, 1)); font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+.jeo-clue-img { max-width: 100%; max-height: 34vh; object-fit: contain; border-radius: var(--ui-radius); }
+.jeo-pic { display: contents; }
+.jeo-answer { display: flex; flex-direction: column; align-items: center; gap: calc(.9 * var(--u)); min-height: 0; animation: jeo-up .3s ease-out; }
+.jeo-answer-text { font: italic 800 calc(4 * var(--u) * var(--fit, 1))/1.05 var(--narrow); color: var(--light); }
+.jeo-answer-text.long { font-size: calc(2.6 * var(--u) * var(--fit, 1)); }
+.jeo-answer-text.longest { font-size: calc(1.7 * var(--u) * var(--fit, 1)); }
+.jeo-clue-body:has(> .jeo-answer:not([hidden])) > .jeo-clue-text:not(.jeo-searches) { font-size: calc(1.5 * var(--u) * var(--fit, 1)); font-weight: 500; color: #d5dbef; max-width: 80ch; }
+/* a part of a cover to be recognised (cropOf in jeopardy-view.mjs sets part, size and blur) */
+.jeo-crop { display: block; flex: none; width: min(100%, calc(30 * var(--u))); aspect-ratio: 4 / 3; max-height: 40vh; overflow: hidden; border: 1px solid var(--line); border-radius: var(--ui-radius); }
+.jeo-crop .jeo-clue-img { display: block; width: 100%; height: 100%; max-height: none; object-fit: cover; border-radius: 0; }
+/* a picture to search: as large as the wall leaves room for */
+.jeo-big .jeo-pic .jeo-clue-img { flex: 1 1 0; min-height: 0; width: 100%; max-height: none; }
+/* a category with its own background (16:9, a burst of light left of the middle): the picture stands in the burst, the
+   texts beside it on plates; on a phone below it */
+.jeo-on-bg { justify-content: flex-start; padding: 0; border-radius: var(--ui-radius); background: 50% 0 / 100% auto no-repeat; }
+.jeo-on-bg .jeo-pic { order: -1; position: relative; display: block; flex: none; width: 100%; aspect-ratio: 16 / 9; }
+.jeo-on-bg .jeo-pic .jeo-clue-img { position: absolute; left: 25.2%; top: 45.1%; width: 47.7%; height: 62%; max-height: none; transform: translate(-50%, -50%); border-radius: 0; }
+.jeo-on-bg > :is(.jeo-clue-text, .jeo-clue-hint, .jeo-answer) { padding: 10px 18px; border-radius: var(--ui-radius); background: #12172ce6; }
+.jeo-on-bg > .jeo-clue-text:empty { display: none; }
+
+/* a search history: its own window, as wide as it will get, so it only grows downwards */
+.jeo-clue-text.jeo-searches { display: grid; grid-template-columns: auto minmax(0, 1fr); width: min(100%, calc(54 * var(--u))); max-width: none; text-align: left; font-size: calc(1.55 * var(--u) * var(--fit, 1)); font-weight: 500; border: 1px solid #38426c; border-radius: var(--ui-radius); background: #1c2340; }
+.jeo-search-dots { display: flex; align-items: center; gap: .3em; padding: 0 0 0 1em; }
+.jeo-search-dots i { width: .5em; height: .5em; border-radius: 50%; background: #6b93d6; }
+.jeo-search-dots i:nth-child(2) { background: #cf6f66; }
+.jeo-search-dots i:nth-child(3) { background: #d3b25c; }
+.jeo-search-dots i:nth-child(4) { background: #6fa77c; }
+.jeo-search-field { display: flex; align-items: center; gap: .7em; margin: .7em 1em; padding: .4em .9em; border: 1px solid #38426c; border-radius: var(--r-pill); background: #12172c; color: var(--muted); font-size: calc(.8 * 1em); }
+.jeo-search-day { grid-column: 1 / -1; padding: .5em 1.25em 0; border-top: 1px solid #38426c; color: var(--muted); font-size: calc(.8 * 1em); font-weight: 600; }
+.jeo-searches ol { grid-column: 1 / -1; margin: 0; padding: .2em 0 .4em; list-style: none; }
+.jeo-searches li { display: grid; grid-template-columns: auto 1em minmax(0, 1fr); align-items: baseline; gap: .8em; padding: .4em 1em; }
+.jeo-searches li:last-child:not(:first-child) { background: #2a3257; animation: jeo-up .35s ease-out; }
+.jeo-searches li::before, .jeo-search-field::before { content: ""; flex: none; width: .9em; height: .9em; background: var(--muted); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='7'/%3E%3Cpath d='m16 16 5.5 5.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.jeo-searches li::before { order: 1; align-self: start; margin-top: .2em; }
+.jeo-searches li span { order: 2; }
+.jeo-searches time { font-size: calc(.8 * 1em); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* below the question: what was handed in, names, the time */
+.jeo-clue-foot { flex: none; display: flex; flex-direction: column; align-items: center; gap: calc(.7 * var(--u)); padding: 4px 8px; }
+.jeo-clue-foot p:empty, .jeo-said:empty { display: none; }
+.jeo-said { display: grid; gap: var(--sp-1); text-align: center; font-size: max(14px, calc(1.35 * var(--u))); overflow-wrap: anywhere; }
+.jeo-said small { color: var(--muted); font-size: calc(.8 * 1em); }
+.jeo-guess { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--sp-2) var(--sp-4); }
+.jeo-guess label { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-base); }
+.jeo-guess input { width: 110px; min-height: 36px; font: inherit; text-align: center; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--card); color: var(--text); }
+.jeo-guess small { color: var(--muted); }
+.jeo-time { display: flex; align-items: center; gap: 16px; margin: 0; color: #e2bf72; }
+.jeo-time .lamps { display: flex; gap: 5px; }
+.jeo-time i { width: 7px; height: 26px; border-radius: 4px; transform: skewX(-13deg); background: color-mix(in srgb, currentColor 22%, transparent); }
+.jeo-time i.lit { background: currentColor; }
+.jeo-time b { min-width: 1.1em; font: italic 800 max(30px, calc(3 * var(--u)))/1 var(--narrow); text-align: right; }
+.jeo-time .lamps:has(i:nth-child(20)) { gap: 3px; }
+.jeo-time .lamps:has(i:nth-child(20)) i { width: 4px; }
+/* whoever pressed first, on a slanted band across the wall */
+.jeo-buzzed { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 26px; }
+.jeo-buzzed b { font: italic 800 max(32px, calc(4.25 * var(--u)))/1 var(--narrow); overflow-wrap: anywhere; }
+.jeo-buzzed small { font-size: max(13px, calc(1.3 * var(--u))); font-weight: 600; }
+[data-scene=buzz] .jeo-banner { position: relative; align-self: stretch; margin: 0 -14px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: calc(6.25 * var(--u)); padding: 4px calc(3.5 * var(--u)); color: #071022; animation: jeo-band .28s cubic-bezier(.2, .9, .3, 1); }
+[data-scene=buzz] .jeo-banner::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-8deg); background: var(--light); }
+[data-scene=buzz] .jeo-banner .jeo-time { color: inherit; }
+[data-scene=buzz] .jeo-banner .jeo-time b { font-size: max(32px, calc(4 * var(--u))); }
+
+/* stakes */
+.jeo-wager { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: calc(1.2 * var(--u)); overflow: auto; text-align: center; animation: jeo-up .35s ease-out; }
+.jeo-wager h3 { margin: 0; font: italic 800 calc(6.5 * var(--u))/1 var(--narrow); color: #e2bf72; }
+[data-scene=final] .jeo-wager h3 { font-size: calc(4 * var(--u)); }
+.jeo-wager p { margin: 0; }
+.jeo-stakes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(30 * var(--u))), 1fr)); gap: 8px 24px; width: 100%; }
+.jeo-stage .jeo-muted { font-size: max(13px, calc(1.05 * var(--u))); }
+.jeo-wager-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 16px; font-size: max(15px, calc(1.2 * var(--u))); font-weight: 600; }
+.jeo-wager select, .jeo-wager input { min-height: 40px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--line); background-color: var(--card); color: var(--text); font: inherit; }
+.jeo-wager input { width: 130px; text-align: center; }
+.jeo-wager .round { width: 44px; height: 44px; color: var(--text); font-size: var(--fs-xl); }
+.jeo-wager .round ~ input, .jeo-wager .round + input { width: 2.6em; height: auto; border: 0; background: none; font: italic 800 calc(4.6 * var(--u))/1.1 var(--narrow); appearance: textfield; }
+.jeo-wager .round + input::-webkit-inner-spin-button { appearance: none; }
+.jeo-wager small { color: var(--muted); }
+
+/* the podiums */
+.jeo-podiums { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; }
+.jeo-podium { --face: linear-gradient(#333d69, #232a52); --ink: #fff; --lamp: var(--p); position: relative; min-width: 0; border-top: 5px solid var(--lamp); border-radius: 4px; color: var(--ink); text-align: center; }
+.jeo-podium .body { height: 100%; padding: 4px 6px 6px; background: var(--face); transition: background-color .4s; }
+.jeo-podium.turn { --face: color-mix(in srgb, var(--p) 42%, #151b33); }
+.jeo-podium.on { --face: var(--p); --ink: #071022; }
+.jeo-podium.off { --face: #171c36; --ink: #8d97bd; --lamp: #3d4874; }
+.jeo-podium .name { font-size: max(13px, calc(1.25 * var(--u))); font-weight: 700; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jeo-podium .sub { min-height: 1.25em; font-size: max(11px, calc(.94 * var(--u))); font-weight: 500; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
+.jeo-podium .total { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
+.jeo-podium .pts { padding: 0; border: 0; background: none; color: inherit; font: italic 800 max(24px, calc(3.3 * var(--u)))/1.04 var(--narrow); font-variant-numeric: tabular-nums; }
+.jeo-podium input { width: 100%; font: 700 var(--fs-xl)/1.3 inherit; text-align: center; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--card); color: var(--text); }
+.jeo-award { display: none; gap: 6px; }
+.jeo-award button { display: inline-grid; place-items: center; width: 36px; height: 34px; padding: 0; border: 2px solid #12172c; border-radius: var(--r-pill); font-size: var(--fs-lg); font-weight: 700; }
+.jeo-award .ok { background: #12172c; color: #fff; }
+.jeo-award .no { border-color: currentColor; background: transparent; color: inherit; }
+.jeo-award .ok.on { border-color: #fff; }
+.jeo-award .no.on { border-color: #c0504d; background: #c0504d; color: #fff; }
+.jeo-award button:disabled { opacity: .35; }
+:is(.judging, .jeo-regie-open) .jeo-award:not(:empty), :is([data-scene=buzz], [data-scene=double]) .on .jeo-award:not(:empty) { display: flex; }
+
+/* the host's controls: a quiet word at the edge, a column when opened; on a phone they stay below */
+.jeo-regie { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.jeo-regie-panel { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.jeo-regie .pill { justify-content: center; min-height: 38px; text-align: center; }
+.jeo-regie-toggle { display: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: #aeb8d6; font-weight: 600; }
+.jeo-regie-toggle.note { color: #efb07f; }
+.jeo-regie-toggle.note::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: currentColor; }
+.jeo-regie p { margin: 0; text-align: center; font-size: var(--fs-sm); }
+.jeo-regie p:empty { display: none; }
+.jeo-regie .jeo-keys { display: none; }
+.asking .jeo-regie-panel > [id^=play]:not(#playBuzz), .jeo-stage:not(.asking) .jeo-regie-panel > [id^=clue] { display: none; }
+#playBuzz { justify-content: center; font-size: var(--fs-sm); text-align: center; }
+#playSync { position: relative; text-align: center; }
+
+/* phone: one below the other */
+.jeo-stage:not([hidden]), .jeo-mirrored:not([hidden]) { display: block; padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)); }
+.jeo-frame, .jeo-mirror, .jeo-mirrored .jeo-dock { position: relative; max-width: 640px; margin: 0 auto; }
+.jeo-frame, .jeo-mirror { display: grid; gap: 12px; }
+.jeo-stage .jeo-regie { margin-top: 14px; }
+.jeo-mirror-clue { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.jeo-mirror-clue, .jeo-mirror .jeo-tile { pointer-events: none; }
+.jeo-mirrored .jeo-dock { margin-top: 12px; }
+.jeo-mirrored > :is(p, div:not(.jeo-mirror, .jeo-dock)) { position: relative; max-width: 640px; margin: 14px auto 0; justify-content: center; }
+.jeo-mirrored #buzzWho:empty { display: none; }
+
+/* a question needs the room of the board, and the button gets it while there is nothing to press */
+.asking .jeo-play-board { display: none; }
+.jeo-mirrored[data-scene=board] .jeo-buzzer { width: min(40vw, 20vh); font-size: min(4.4vw, 2.3vh); }
+
+/* the players' big button */
+.jeo-dock { display: grid; justify-items: center; gap: var(--sp-3); width: 100%; }
+.jeo-dock > :is(p, form, .jeo-sabotage) { background: #12172cd9; border-radius: var(--ui-radius); }
+.jeo-dock > p { padding: 6px 16px; }
+.jeo-dock > form { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+.jeo-dock .jeo-time { width: 100%; }
+.jeo-dock .lamps { flex: 1; min-width: 0; }
+.jeo-dock .jeo-time .lamps i { flex: 1; width: auto; }
+.jeo-buzzer { --face: radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--me) 45%, #2a3350), color-mix(in srgb, var(--me) 28%, #1a2140) 60%, color-mix(in srgb, var(--me) 16%, #10152b)); position: relative; display: grid; place-items: center; width: min(62vw, 34vh, 300px); aspect-ratio: 1; padding: 0 30px; border: 0; border-radius: 50%; background: radial-gradient(circle, #3d4874 0 60%, #1a2150 61% 69%, #0d1230 70%); color: #eef1ff; font: italic 800 max(20px, min(9vw, 4.6vh))/.98 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; overflow-wrap: anywhere; cursor: pointer; isolation: isolate; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.jeo-buzzer::before { content: ''; position: absolute; inset: 10%; z-index: -1; border-radius: 50%; background: var(--face); box-shadow: inset 0 -10px 18px #0003, inset 0 6px 10px #ffffff40; }
+/* lights up at once: a fade would cost reaction time */
+.jeo-buzzer, .jeo-buzzer::before { transition: none; }
+.jeo-buzzer:is([data-state=free], [data-state=sent], [data-state=won]) { --face: radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--me) 75%, #fff), var(--me) 50%, color-mix(in srgb, var(--me) 78%, #000)); color: #071022; }
+.jeo-buzzer:is([data-state=free], [data-state=won]) { box-shadow: 0 0 40px 2px color-mix(in srgb, var(--me) 45%, transparent); }
+.jeo-buzzer[data-state=sent] { transform: scale(.96); }
+.jeo-buzzer[data-state=early] { --face: #7d3436; }
+.jeo-buzz-text:empty { display: none; }
+
+/* the award ceremony; the dialog fills the window, on the players' devices it is on the wall */
+.jeo-end-dlg { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 12px 14px; border: 0; overflow: auto; }
+.jeo-end-dlg::backdrop { background: #060817; }
+.jeo-end { --e: var(--u); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(1.5 * var(--e)); align-content: center; outline: 0; }
+.jeo-screen > .jeo-end { background: #12172c; overflow: auto; }
+.jeo-end-main { min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.jeo-end h2 { margin: 0; font: italic 800 calc(5.4 * var(--e))/1 var(--narrow); color: #e2bf72; overflow-wrap: anywhere; animation: jeo-up .4s ease-out; }
+.jeo-end-cup { width: calc(9 * var(--e)); margin: calc(1.4 * var(--e)) 0 calc(.9 * var(--e)); }
+.jeo-steps { display: flex; align-items: flex-end; justify-content: center; gap: calc(.7 * var(--e)); width: 100%; }
+.jeo-step { display: grid; align-content: start; flex: 0 1 calc(14 * var(--e)); min-width: 0; min-height: calc(9.5 * var(--e)); padding: calc(.7 * var(--e)) 6px; border-top: 6px solid var(--p); border-radius: 4px; background: linear-gradient(#333d69, #232a52); animation: jeo-up .5s ease-out; }
+.jeo-step:nth-child(1) { order: 2; }
+.jeo-step:nth-child(2) { order: 1; }
+.jeo-step:nth-child(3) { order: 3; }
+.jeo-step.place-1 { min-height: calc(17.5 * var(--e)); }
+.jeo-step.place-2 { min-height: calc(12.3 * var(--e)); }
+.jeo-step .n { font: italic 800 calc(3.2 * var(--e))/1 var(--narrow); color: var(--p); }
+.jeo-step .name { font-size: max(13px, calc(1.35 * var(--e))); font-weight: 700; overflow-wrap: anywhere; }
+.jeo-step .pts { font: italic 800 calc(2.9 * var(--e))/1.05 var(--narrow); }
+.jeo-end-main, .jeo-credit-card { position: relative; z-index: 1; }
+.jeo-credit-card { padding: calc(1.4 * var(--e)) calc(1.7 * var(--e)); border: 1px solid #3d4874; border-radius: var(--ui-radius); background: #12172cf5; }
+.jeo-credit-card h3 { margin: 0 0 8px; font: italic 800 calc(2 * var(--e))/1 var(--narrow); }
+.jeo-credits { margin: 0; font-size: max(13px, calc(1.1 * var(--e))); }
+.jeo-credits dt { padding-top: 8px; border-top: 1px solid #3d4874; color: #c3cbf5; font-size: calc(.88 * 1em); }
+.jeo-credits dd { margin: 0 0 8px; }
+.jeo-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.jeo-end-dlg .jeo-confetti { position: fixed; }
+.jeo-confetti i { position: absolute; width: 10px; height: 34px; border-radius: 3px; transform: skewX(-13deg) rotate(var(--turn)); animation: jeo-fall 1.6s ease-out backwards; }
+.jeo-cup { display: grid; gap: 6px; justify-items: center; font-size: var(--fs-sm); text-align: center; }
+.jeo-regie .jeo-status:not(:empty) { max-width: 320px; padding: 8px 12px; border-radius: var(--ui-radius); background: #12172cf2; color: var(--text); }
+
+@media (min-width: 900px), (min-width: 561px) and (orientation: landscape) {
+  .jeo-stage, .jeo-mirrored, .jeo-end-dlg { --u: min(1vw, 1.7778vh); --h: calc(56.25 * var(--u)); }
+  .jeo-stage:not([hidden]), .jeo-mirrored:not([hidden]), .jeo-end-dlg { padding: 0; overflow: hidden; }
+  .jeo-set i { position: absolute; bottom: 21.8%; display: block; width: .56%; border-radius: 5px; transform: skewX(-13deg); background: var(--light); box-shadow: 0 0 16px color-mix(in srgb, var(--light) 40%, transparent); opacity: var(--lamps); transition: background .25s, opacity .25s; }
+  .jeo-set i:nth-of-type(1) { left: 3%; height: 21%; }
+  .jeo-set i:nth-of-type(2) { left: 5.25%; height: 27.8%; }
+  .jeo-set i:nth-of-type(3) { left: 7.5%; height: 34.4%; }
+  .jeo-set i:nth-of-type(4) { right: 7.5%; height: 34.4%; }
+  .jeo-set i:nth-of-type(5) { right: 5.25%; height: 27.8%; }
+  .jeo-set i:nth-of-type(6) { right: 3%; height: 21%; }
+  .jeo-mirrored .jeo-set i:nth-of-type(n + 4), .jeo-mirrored .jeo-set i:nth-of-type(-n + 3) { display: none; }
+
+  .jeo-frame, .jeo-mirror { position: absolute; inset: 0; display: block; width: min(100vw, calc(100 * var(--u))); max-width: none; height: var(--h); margin: auto; }
+  .jeo-play-head { position: absolute; top: calc(1 * var(--u)); left: 2.5%; right: 2.5%; height: calc(3.25 * var(--u)); gap: calc(1 * var(--u)); }
+  .jeo-wall { position: absolute; top: calc(4.9 * var(--u)); left: calc(50% - 36.875 * var(--u)); width: calc(73.75 * var(--u)); height: calc(var(--h) - 18.5 * var(--u)); }
+  .jeo-podiums { position: absolute; top: calc(var(--h) - 12.4 * var(--u)); left: calc(50% - 36.875 * var(--u)); width: calc(73.75 * var(--u)); height: calc(8.8 * var(--u)); display: flex; justify-content: center; gap: calc(1.25 * var(--u)); }
+  .jeo-podiums.many { gap: calc(.6 * var(--u)); }
+  .jeo-stage .jeo-podiums.many { left: 1.5%; width: 97%; }
+  .jeo-podium { flex: 0 1 calc(14.4 * var(--u)); border-top-width: calc(.38 * var(--u)); transition: flex-basis .25s; }
+  .teams .jeo-podium { flex-basis: calc(18 * var(--u)); }
+  .jeo-podium .body { display: flex; flex-direction: column; justify-content: center; margin: 3px 5px 0; height: calc(100% - 3px); clip-path: polygon(0 0, 100% 0, 95% 100%, 5% 100%); }
+  .many .jeo-podium .pts { font-size: max(16px, calc(2.3 * var(--u))); }
+  .many .jeo-award button { width: max(24px, calc(2.2 * var(--u))); height: max(20px, calc(1.9 * var(--u))); }
+  .jeo-podium .name { font-size: max(10px, calc(1.25 * var(--u))); }
+  .jeo-podium .sub { font-size: max(9px, calc(.94 * var(--u))); }
+  .jeo-podium .pts { font-size: calc(3.3 * var(--u)); }
+  .jeo-podium .total { gap: 0 calc(.6 * var(--u)); }
+  .jeo-award { gap: calc(.35 * var(--u)); }
+  .jeo-award button { width: calc(2.8 * var(--u)); height: calc(2.5 * var(--u)); font-size: max(11px, calc(1.1 * var(--u))); }
+  .jeo-podium .sub:empty { display: none; }
+  .jeo-podiums:not(.many) .total { flex-wrap: nowrap; }
+  .judging .jeo-podiums:not(.many) .jeo-podium, .jeo-regie-open .asking .jeo-podiums:not(.many) .jeo-podium, [data-scene=double] .jeo-podium.on { flex-basis: calc(17 * var(--u)); }
+  [data-scene=buzz] .jeo-podium.on { flex-basis: calc(18 * var(--u)); }
+  /* the spot from above */
+  [data-scene=buzz] .jeo-podium.on::before { content: ''; position: absolute; left: 50%; bottom: calc(-.6 * var(--u)); z-index: 2; width: calc(26 * var(--u)); height: var(--h); margin-left: calc(-13 * var(--u)); clip-path: polygon(48% 0, 52% 0, 100% 97%, 80% 100%, 20% 100%, 0 97%); background: linear-gradient(#fff8e633, #fff8e61f); filter: blur(5px); pointer-events: none; animation: jeo-spot .35s ease-out; }
+
+  .jeo-stage .jeo-play-board, .jeo-mirrored .jeo-play-board { display: grid; }
+  .jeo-play-board { grid-template: calc(3.9 * var(--u)) repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--cols), minmax(0, 1fr)); gap: calc(.375 * var(--u)); align-content: stretch; }
+  .jeo-play-board .jeo-cat { grid-area: 1 / calc(var(--c) + 1); justify-content: center; gap: calc(.55 * var(--u)); padding: 0 calc(.5 * var(--u)); border-radius: 6px; background: #333d66; font-size: max(10px, calc(1.31 * var(--u))); text-align: center; }
+  .jeo-cat span { min-width: 0; }
+  .jeo-play-board .jeo-tile { grid-area: calc(var(--r) + 2) / calc(var(--c) + 1); min-height: 0; font-size: calc(2.5 * var(--u)); }
+  .jeo-play-board .used { font-size: max(10px, calc(1.1 * var(--u))); }
+  .jeo-clue-img { max-height: calc(var(--h) - 34 * var(--u)); }
+  .jeo-clue-body:has(> .jeo-answer:not([hidden])) .jeo-clue-img { max-height: calc(var(--h) - 41 * var(--u)); }
+  .jeo-crop { max-height: calc(var(--h) - 32 * var(--u)); width: auto; height: calc(var(--h) - 32 * var(--u)); }
+  .jeo-crop .jeo-clue-img, .jeo-clue-body.jeo-big .jeo-pic .jeo-clue-img { max-height: none; }
+  /* with a picture for the answer: side by side */
+  .jeo-answer:has(> .jeo-clue-img:not([hidden])) { flex-direction: row-reverse; gap: calc(3 * var(--u)); }
+  .jeo-time { gap: calc(1.5 * var(--u)); }
+  .jeo-time .lamps { gap: calc(.55 * var(--u)); }
+  .jeo-time i { width: calc(.7 * var(--u)); height: calc(2.25 * var(--u)); }
+  .jeo-time .lamps:has(i:nth-child(20)) { gap: calc(.35 * var(--u)); }
+  .jeo-time .lamps:has(i:nth-child(20)) i { width: calc(.5 * var(--u)); }
+
+  [data-scene=buzz] .jeo-banner { position: absolute; left: calc(-.6 * var(--u)); right: calc(-.6 * var(--u)); bottom: 1%; margin: 0; }
+
+  .jeo-on-bg { position: relative; display: grid; grid-template: 1fr auto auto auto 1fr / 1fr 1fr; justify-items: center; background-position: 50% 50%; overflow: hidden; }
+  .jeo-on-bg > * { grid-column: 2; margin: 0 16px; }
+  .jeo-on-bg > .jeo-clue-ask { grid-row: 1; align-self: end; }
+  .jeo-on-bg > .jeo-clue-text { grid-row: 2; }
+  .jeo-on-bg > .jeo-clue-hint { grid-row: 3; }
+  .jeo-on-bg > .jeo-answer { grid-row: 4; }
+  .jeo-on-bg .jeo-pic { grid-area: 1 / 1 / -1 / -1; position: absolute; left: 0; top: 50%; margin: 0; transform: translateY(-50%); }
+  .jeo-clue-body.jeo-on-bg .jeo-pic .jeo-clue-img { max-height: none; }
+
+  .jeo-regie { position: absolute; right: calc(1 * var(--u)); bottom: calc(.6 * var(--u)); z-index: 3; align-items: flex-end; }
+  .jeo-stage .jeo-regie { margin: 0; }
+  .jeo-regie-panel { display: none; flex-direction: column; align-items: stretch; flex-wrap: nowrap; width: max(168px, calc(10.5 * var(--u))); max-height: calc(100vh - 70px); padding: 8px; overflow: auto; border: 1px solid #3d4874; border-radius: var(--ui-dialog-radius); background: #12172cf2; }
+  .jeo-regie-toggle, .jeo-regie .jeo-keys { display: block; }
+  :is(.jeo-regie-open, .empty) .jeo-regie-panel { display: flex; animation: jeo-up .2s ease-out; }
+  .jeo-regie .pill { white-space: normal; line-height: 1.2; }
+  #playSync { position: absolute; left: 2.5%; bottom: calc(1.4 * var(--u)); }
+
+  /* players: the wall on the left, the button beside it */
+  .jeo-mirrored .jeo-wall { left: calc(2.5 * var(--u)); width: calc(70 * var(--u)); }
+  .jeo-mirrored .jeo-podiums { left: calc(2.5 * var(--u)); width: calc(70 * var(--u)); }
+  .jeo-mirrored .jeo-turn { margin-right: calc(26 * var(--u)); }
+  .jeo-mirrored .jeo-dock { position: absolute; left: calc(50% + 24 * var(--u)); top: calc(50% + 24.5 * var(--u)); width: calc(24.5 * var(--u)); max-height: calc(48 * var(--u)); margin: 0; overflow: auto; transform: translateY(-100%); padding: calc(1 * var(--u)) 0 0; }
+  .jeo-podium .sub { white-space: nowrap; }
+  .jeo-mirrored[data-scene] .jeo-buzzer { width: calc(18 * var(--u)); margin: calc(1.5 * var(--u)) 0; font-size: calc(3.1 * var(--u)); }
+  .jeo-mirrored > #buzzHelp { display: none; }
+  .jeo-mirrored > div.jeo-actions.jeo-actions.jeo-actions { position: absolute; top: 0; right: calc(1.5 * var(--u)); margin: calc(1 * var(--u)) 0 0; flex-wrap: nowrap; }
+
+  .jeo-end-dlg .jeo-end { height: 100%; grid-template-columns: calc(66 * var(--u)) calc(25 * var(--u)); justify-content: center; align-items: center; }
+  .jeo-end-dlg .jeo-end:not(:has(.jeo-credit-card)) { grid-template-columns: 1fr; }
+  .jeo-end-dlg .jeo-end-main { padding-bottom: 0; }
+  .jeo-screen > .jeo-end { --e: calc(.68 * var(--u)); grid-template-columns: 1.7fr 1fr; align-items: center; }
+  .jeo-screen > .jeo-end:not(:has(.jeo-credit-card)) { grid-template-columns: 1fr; }
+}
+/* 4:3 and squarer: the host's stage uses the width, the players' wall gets taller */
+@media (min-width: 900px) and (max-aspect-ratio: 3/2) {
+  .jeo-stage, .jeo-end-dlg { --u: min(1.25vw, 1.7778vh); }
+  .jeo-stage { --h: min(100vh, calc(68 * var(--u))); }
+  .jeo-end-dlg { --u: 1vw; }
+  .jeo-mirrored { --h: min(100vh, calc(72 * var(--u))); }
+}
+@media (min-width: 561px) { .jeo-buzzer { font-size: min(40px, 4.6vh); } }
+@media (min-width: 900px) { .jeo-buzz-view #buzzFull { display: inline-flex; } }
+
+@keyframes jeo-gold { 0%, 55% { opacity: .62; } 100% { opacity: 0; } }
+@keyframes jeo-bulb { 40% { transform: scale(2.6); background: #fff; } }
+@keyframes jeo-spot { from { opacity: 0; } }
+@keyframes jeo-up { from { opacity: 0; transform: scale(.9); } }
+@keyframes jeo-band { from { transform: translateX(-110%); } }
+@keyframes jeo-fall { from { transform: translateY(-70vh) rotate(200deg); } }
+@media (prefers-reduced-motion: reduce) { :is(.jeo-stage, .jeo-mirrored, .jeo-end-dlg) :is(*, ::before, ::after) { animation: none !important; transition: none !important; } }

@@ -274,6 +274,16 @@ export const partsFound = (state, key, player) =>
     e => (e.key === key || e.key === key + 'h') && e.result > 0 && !e.bonus && (player == null || e.player === player)
   ).length;
 
+// Who had a field right (places in the list of players), before or after its hint
+export const solvers = (state, key) => [
+  ...new Set(
+    state.log.filter(e => (e.key === key || e.key === key + 'h') && e.result > 0 && !e.bonus).map(e => e.player)
+  )
+];
+// Whose turn it is to pick a field: the last one who was right; null before that
+export const chooser = state =>
+  state.log.findLast(e => e.result > 0 && !e.bonus && !/^(1:)?(manual|final)$/.test(e.key))?.player ?? null;
+
 // Right / wrong for one person on one clue, as a toggle: the same again takes it back, the other one switches.
 export function mark(state, key, player, sign, amount, negative = true) {
   const before = resultFor(state, key, player);
