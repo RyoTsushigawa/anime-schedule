@@ -85,6 +85,8 @@ const LOOKS = [
   [/gutefrage/i, 'forum', 'bubbles'],
   [/emoji/i, 'emoji', 'bubbles'],
   [/foto|cover|bild|kirito/i, '', 'zoom'],
+  [/wunschzettel/i, 'letter', 'sheet'],
+  [/funk/i, 'note', 'voice'],
   [/./, 'note', '']
 ];
 const lookOf = name => LOOKS.find(([word]) => word.test(name)) || LOOKS.at(-1);

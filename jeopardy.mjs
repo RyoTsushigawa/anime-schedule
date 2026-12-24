@@ -2,7 +2,7 @@
 // Built for a game night in Discord: the host shares this tab, reads the clue, reveals the answer and
 // gives points. Signed in, one's own boards and running games are saved online and shared between one's devices
 // (jeopardy-sync.mjs); with the buzzer on, the players' devices get what the host's screen shows (jeopardy-view.mjs).
-import { boardChoices, boardYear, coverCategory, YEAR_VALUES, yearBoard } from './jeopardy-year.mjs';
+import { boardChoices, boardYear, coverCategory, readJokes, YEAR_VALUES, yearBoard } from './jeopardy-year.mjs';
 import { photo } from './jeopardy-photos.mjs';
 import {
   DEFAULT_VALUES,
@@ -639,7 +639,12 @@ $('libNew').onclick = async () => {
   go('edit', game.id);
 };
 // a filled board from the group's own year or one season; straight to the game, so the host hasn't seen the answers either
-$('libYearOf').replaceChildren(...boardChoices().map(c => new Option(c.label, c.value)));
+// with the boards that come finished (jeopardy-jokes.json, boards), only for reading aloud: no pictures
+const READY = [['weihnachtsfahrt', 'Weihnachtsfahrt zu zweit']];
+$('libYearOf').replaceChildren(
+  ...boardChoices().map(c => new Option(c.label, c.value)),
+  ...READY.map(([value, label]) => new Option(label, value))
+);
 // values: those of the first board when this is round 2, so it gets as many rows; five when the plan has too little for more
 // before: the first board, whose shows and categories don't come again
 async function buildYear(value, say, values = YEAR_VALUES, before = null) {
@@ -683,7 +688,15 @@ async function buildYear(value, say, values = YEAR_VALUES, before = null) {
 $('libYear').onclick = async () => {
   $('libYear').disabled = true;
   try {
-    const { game, covers } = await buildYear($('libYearOf').value, libMessage);
+    const value = $('libYearOf').value;
+    if (READY.some(([key]) => key === value)) {
+      const res = await fetch('jeopardy-jokes.json', { cache: 'no-cache' });
+      if (!res.ok) throw new Error('Keine Verbindung.');
+      const ready = normalizeGame(readJokes((await res.json()).boards[value]));
+      await putGame(ready);
+      return go('play', ready.id);
+    }
+    const { game, covers } = await buildYear(value, libMessage);
     if (!covers) {
       await openLibrary();
       return libMessage(
