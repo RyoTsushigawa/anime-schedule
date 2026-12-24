@@ -78,6 +78,21 @@
 .jeo-clue-text { font-size: clamp(22px, 3.6vw, 48px); font-weight: 700; line-height: 1.25; max-width: 30ch; white-space: pre-line; overflow-wrap: anywhere; }
 .jeo-clue-text.long { font-size: clamp(18px, 2.4vw, 32px); max-width: 48ch; }
 .jeo-clue-text.longest { font-size: clamp(16px, 1.6vw, 22px); max-width: 80ch; } /* a list of choices next to its answer */
+/* a search history: its own window, as wide as it will get, so it only grows downwards */
+.jeo-clue-text.jeo-searches { box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); width: min(100%, 860px); max-width: none; text-align: left; font-size: clamp(16px, 2vw, 28px); font-weight: 500; border: 1px solid var(--line); border-radius: var(--ui-dialog-radius); background: var(--card); }
+.jeo-search-dots { display: flex; align-items: center; gap: .3em; padding: 0 0 0 1em; }
+.jeo-search-dots i { width: .5em; height: .5em; border-radius: 50%; background: #6b93d6; }
+.jeo-search-dots i:nth-child(2) { background: #cf6f66; }
+.jeo-search-dots i:nth-child(3) { background: #d3b25c; }
+.jeo-search-dots i:nth-child(4) { background: #6fa77c; }
+.jeo-search-field { display: flex; align-items: center; gap: .7em; margin: .7em 1em; padding: .4em .9em; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--bg); color: var(--muted); font-size: clamp(13px, 1.6vw, 22px); }
+.jeo-search-day { grid-column: 1 / -1; padding: .5em 1.25em 0; border-top: 1px solid var(--line); color: var(--muted); font-size: clamp(13px, 1.6vw, 22px); font-weight: 600; }
+.jeo-searches ol { grid-column: 1 / -1; margin: 0; padding: .2em 0 .4em; list-style: none; }
+.jeo-searches li { display: grid; grid-template-columns: auto 1em minmax(0, 1fr); align-items: baseline; gap: .8em; padding: .4em 1em; }
+.jeo-searches li::before, .jeo-search-field::before { content: ""; flex: none; width: .9em; height: .9em; background: var(--muted); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='7'/%3E%3Cpath d='m16 16 5.5 5.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.jeo-searches li::before { order: 1; align-self: start; margin-top: .2em; }
+.jeo-searches li span { order: 2; }
+.jeo-searches time { font-size: clamp(13px, 1.6vw, 22px); color: var(--muted); font-variant-numeric: tabular-nums; }
 .jeo-clue-img { max-width: min(100%, 900px); max-height: 46vh; object-fit: contain; border-radius: var(--ui-radius); }
 /* a cover to be recognised (cropClue in jeopardy.mjs sets part, size and blur) */
 .jeo-pic { display: contents; }
