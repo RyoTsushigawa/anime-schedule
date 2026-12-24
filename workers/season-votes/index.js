@@ -4,6 +4,7 @@ import {itemOf,cleanLine,cleanTitle,cleanSaying,rentDays,wearing,SLOTS,RENT,EPIT
 import {cleanTypes} from '../../profil-core.mjs';
 export {BuzzerRoom} from './buzzer.js';
 export {BetRoom} from './bets.js';
+export {BoardBox} from './boards.js';
 import {CARRY,AWARD_BONUS,AWARD_BONUS_CAP,BET_MIN,BET_MAX,BET_EARLY_MAX,BET_SHOWS,BET_LIMIT,betWindow,betLegOdds,betComboOdds,evaluateBetLeg,betsLockedSum} from '../../boerse-core.mjs';
 // Cloudflare Worker for Season Preview voting.
 // No browser-supplied member mapping, sheet range or anime row is trusted.
@@ -3524,6 +3525,20 @@ export default {
    }
    const res=await env.BUZZER.get(env.BUZZER.idFromName('jeopardy')).fetch(request);
    return new Response(res.body,{status:res.status,headers:{...Object.fromEntries(res.headers),...cors}});
+  }
+  // Jeopardy boards online (boards.js): only with an account sign-in (never a PIN or the group code), each person their own
+  if(/^\/jeopardy\/boards(\/picture)?$/.test(path)&&(request.method==='GET'||request.method==='POST')){
+   const cors=originHeaders(request.headers.get('Origin')||'',env);
+   if(!cors)return json({error:'Origin nicht zugelassen.'},403);
+   if(request.method==='POST'&&!(Number(request.headers.get('Content-Length'))<=11e6))return json({error:'Zu groß für die Online-Sicherung.'},413,cors);
+   const headers=new Headers(request.headers);
+   headers.set('Content-Type','application/json');
+   headers.delete('Content-Length');
+   const login=await ledger(env).fetch(new Request('https://votes.internal/identity/check',{method:'POST',headers,body:'{"login":true}'}));
+   if(!login.ok)return login;
+   const {person}=await login.json();
+   const res=await env.BOARDS.get(env.BOARDS.idFromName(person)).fetch(request);
+   return new Response(res.body,{status:res.status,headers:{...Object.fromEntries(res.headers),'Cache-Control':'no-store',...cors}});
   }
   // Versioned tarot images (?v=) can be served straight from Cloudflare's edge cache without waking the DO.
   const edgeCache=request.method==='GET'&&path==='/tarot/image'&&url.searchParams.has('v')&&typeof caches!=='undefined'&&caches?.default?caches.default:null;

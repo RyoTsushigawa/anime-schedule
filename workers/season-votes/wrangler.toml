@@ -30,6 +30,11 @@ class_name = "BuzzerRoom"
 name = "BETS"
 class_name = "BetRoom"
 
+# everyone's own Jeopardy boards (boards.js)
+[[durable_objects.bindings]]
+name = "BOARDS"
+class_name = "BoardBox"
+
 [[migrations]]
 tag = "wallet-v1"
 new_sqlite_classes = ["WalletLedger"]
@@ -41,3 +46,7 @@ new_sqlite_classes = ["BuzzerRoom"]
 [[migrations]]
 tag = "bets-v1"
 new_sqlite_classes = ["BetRoom"]
+
+[[migrations]]
+tag = "boards-v1"
+new_sqlite_classes = ["BoardBox"]
