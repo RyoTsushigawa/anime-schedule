@@ -68,49 +68,130 @@ export function showsOf(chronicle) {
 const points = n => (n / 10).toLocaleString('de-DE');
 const words = t => t.split(/\s+/);
 
-// What each quarter does on its own, on top of its written categories: a round of "Lustigste Antwort gewinnt", the word that
-// sneaks into titles, and which of the categories made from data (yearBoard) comes with it
+// "Medalist" → "M·······": the title's letters, for the clue worth half the points
+const letters = t =>
+  words(base(t))
+    .slice(0, 9)
+    .map(w => w.replace(/[\p{L}\p{N}]/gu, (x, i) => (i ? '·' : x)))
+    .join('  ');
+
+// The fields of a ready board: the last one is meant to hurt
+export const YEAR_VALUES = [...DEFAULT_VALUES, 1000];
+
+// What each quarter does on its own, on top of its written categories. silly: a round of "Lustigste Antwort gewinnt", every
+// field another task, the last one for the dearest field; mixed: the category made from data; word: what sneaks into titles;
+// photos: the pictures (coverCategory), [kind (jeopardy-photos.mjs), question] from the easiest to the hardest
 const QUARTERS = {
   winter: {
-    silly: ['So war das nicht', t => `Fasst „${t}“ in einem Satz zusammen. So falsch wie möglich.`],
+    silly: [
+      'Knapp daneben',
+      'Fasst „{t}“ in einem Satz zusammen. So falsch wie möglich.',
+      'Was wünscht sich die Hauptfigur aus „{t}“ zu Weihnachten, und was bekommt sie stattdessen?',
+      'Ein Nachbar beschwert sich schriftlich über die Figuren aus „{t}“. Was steht im Brief?',
+      '„{t}“ wird ein Brettspiel. Welche Regel führt garantiert zum Streit?',
+      'Mit welcher Ausrede sagt jemand aus „{t}“ das große Finale ab?',
+      'Welche Lebensweisheit aus „{t}“ steht im Glückskeks?',
+      'Fasst „{t}“ in genau fünf Wörtern zusammen, die alle mit demselben Buchstaben anfangen.'
+    ],
+    mixed: 'Schrottwichteln',
     word: 'Glühwein',
-    extra: 'crash'
+    photos: [
+      'Fotos der Weihnachtsfeier',
+      ['polaroid', 'Von der Weihnachtsfeier. Der Chef hat fotografiert.'],
+      ['pass', 'Bewerbung als Weihnachtsmann. „Bart nicht erkennbar.“'],
+      ['radar', 'Zu schnell mit dem Firmenschlitten.'],
+      ['call', 'Wollte sich nur kurz zuschalten.'],
+      ['sketch', 'Hat das ganze Buffet allein leergegessen.'],
+      ['xray', 'Christbaumkugel verschluckt. Der Arzt sagt: „Hübsch.“']
+    ]
   },
   spring: {
     silly: [
-      'Der Film, den keiner wollte',
-      t => `„${t}“ bekommt einen Kinofilm, den niemand bestellt hat. Wie heißt er?`
+      'Das hat keiner bestellt',
+      '„{t}“ bekommt einen Kinofilm, den niemand bestellt hat. Wie heißt er?',
+      'Eure Oma hat fünf Minuten „{t}“ gesehen. Was erzählt sie beim Kaffee?',
+      'Für welche Ordnungswidrigkeit bekommt jemand aus „{t}“ einen Bußgeldbescheid?',
+      'Es gibt eine Selbsthilfegruppe zu „{t}“. Wie stellt sich das erste Mitglied vor?',
+      'Das Opening von „{t}“ wird ein Schlager. Wie geht die erste Zeile?',
+      'Was steht auf dem Autoaufkleber der Hauptfigur aus „{t}“?',
+      '„{t}“ als Haiku: fünf, sieben, fünf Silben. Ein Dönerspieß muss vorkommen.'
     ],
+    mixed: 'Kuddelmuddel',
     word: 'Spargel',
-    extra: 'swap'
+    photos: [
+      'Fotos vom Amt',
+      ['pass', 'Neuer Personalausweis, neuer Versuch. Das Amt sagt nein.'],
+      ['polaroid', 'Das Gesicht muss laut Amt „überwiegend sichtbar“ sein.'],
+      ['call', 'Termin aus Personalmangel online.'],
+      ['radar', 'Ausrede: „Ich war spät dran für die Handlung.“'],
+      ['sketch', 'Hat im Wartezimmer alle Nummern gezogen.'],
+      ['xray', 'Das Amt verlangt jetzt auch ein Bild „von innen“.']
+    ]
   },
   summer: {
-    silly: ['Werbepause', t => `„${t}“ macht jetzt Werbung. Wofür, und mit welchem Spruch?`],
+    silly: [
+      'Sommerloch',
+      '„{t}“ macht jetzt Werbung. Wofür, und mit welchem Spruch?',
+      'Die Hauptfigur aus „{t}“ schreibt eine Postkarte aus dem Urlaub. Was steht drauf?',
+      'Die Figuren aus „{t}“ kommen ins Freibad. Was ruft der Bademeister?',
+      '„{t}“ wird eine Eissorte. Wie heißt sie, und wonach schmeckt sie?',
+      '„{t}“ wird wegen einer einzigen Szene abgesetzt. Was ist passiert?',
+      'Welche Frage zu „{t}“ kommt in der Abiturprüfung dran?',
+      'Vier Zeilen über „{t}“, und jede reimt sich auf „Sonnenbrand“.'
+    ],
+    mixed: 'Wundertüte',
     word: 'Bratwurst',
-    extra: 'fan'
+    photos: [
+      'Urlaubsfotos',
+      ['polaroid', '„Machen Sie bitte ein Foto von uns?“ Er hat eins gemacht.'],
+      ['radar', 'Erinnerung an die Anreise. Kam per Post.'],
+      ['pass', 'Am Flughafen aussortiert. Der Beamte hat lange gelacht.'],
+      ['call', 'Das Hotel wirbt mit „WLAN fast überall“.'],
+      ['sketch', 'Reserviert um fünf Uhr früh alle Liegen.'],
+      ['xray', 'Vom Klippenspringen. Es war das Nichtschwimmerbecken.']
+    ]
   },
   fall: {
-    silly: ['Wrong Answers Only', t => `Worum ging es in „${t}“ wirklich?`],
+    silly: [
+      'Wrong Answers Only',
+      'Worum ging es in „{t}“ wirklich?',
+      'Die Hauptfigur aus „{t}“ bekommt ihr Arbeitszeugnis. Was steht drin?',
+      '„{t}“ läuft jetzt im Vorabendprogramm vom ZDF. Wie heißt die Serie dort?',
+      'Jemand aus „{t}“ ruft beim Kundendienst an. Mit welchem Problem?',
+      'Die Figuren aus „{t}“ sitzen in der Bahn. Welche Durchsage kommt?',
+      '„{t}“ wird ein Gericht im Dönerladen. Wie heißt es, und was ist drin?',
+      'Erklärt „{t}“ in einem Satz, in dem kein einziges E vorkommt.'
+    ],
+    mixed: 'Süßes oder Saures',
     word: 'Kürbis',
-    extra: 'accused'
+    photos: [
+      'Beweisfotos',
+      ['radar', 'Zu schnell mit dem Einkaufswagen.'],
+      ['polaroid', 'Vom Tatort. Der Daumen ist inzwischen verhaftet.'],
+      ['pass', 'Nicht einmal der Fälscher wollte ihn zurück.'],
+      ['call', 'Zeugenaussage. Mehr kam leider nicht an.'],
+      ['sketch', 'Der Zeuge zeichnet sonst nur Pferde.'],
+      ['xray', 'Hat laut Zeugen „alle Süßigkeiten auf einmal“ gegessen.']
+    ]
   }
 };
 
-// jeopardy-jokes.json: { seasons: { 'fall-2026': base64 of [{ name, clues: [[title, question]] }] } }, the cheapest clue first.
+// jeopardy-jokes.json: { seasons: { 'fall-2026': base64 of [{ name, clues: [[title, question, { fake }]] }] } }, the cheapest clue first,
+// the dearest last; fake: a fake-out shown before the question.
 // Not a secret, only so nobody who wants to play reads the answers in passing (tools/jeopardy-jokes.mjs)
 export const readJokes = text =>
   JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(text), c => c.charCodeAt(0))));
 
 // → a game for normalizeGame(), or null when there is too little. seed: another board each time;
 // only: a season's key ('fall-2026') for a board about that season instead of the whole year;
-// values: one per row, five or more; jokes: jeopardy-jokes.json; rated: the items of quiz-scores.json;
+// values: one per row, five or more, the last one the dearest; jokes: jeopardy-jokes.json; rated: the items of quiz-scores.json;
 // before: the board of round 1, whose shows and categories don't come again
 export function yearBoard(
   chronicle,
   year,
   seed,
   only = '',
-  values = DEFAULT_VALUES,
+  values = YEAR_VALUES,
   { jokes = null, rated = [], before = null } = {}
 ) {
   const rows = values.length;
@@ -136,12 +217,43 @@ export function yearBoard(
       }
     return out;
   };
-  // the best known first: more people had it, so it is worth less
-  const known = items => [...items].sort((a, b) => b.people.length - a.people.length);
+  // per shows for each row, the first row from the best known ones (most people had them), the last from the least known
+  // on the year's board every season gets its turn, turn: which one is first
+  const seasons = only ? [] : mix([...new Set(inYear.map(x => x.seasonKey))], 'seasons');
+  const ladder = (per, name, fits, pool, more, turn = 0) => {
+    const open = [],
+      add = list => {
+        for (const x of mix(list, name))
+          if (fresh(x.title) && fits(x) && !open.some(y => y.key === x.key)) open.push(x);
+      };
+    add(pool);
+    if (open.length < rows * per) add(more);
+    if (open.length < rows * per) return [];
+    open.sort((a, b) => b.people.length - a.people.length);
+    return values.map((_, r) => {
+      const from = Math.floor((r * open.length) / rows),
+        tier = open.slice(from, Math.floor(((r + 1) * open.length) / rows));
+      const now = seasons.length ? seasons[(r + turn) % seasons.length] : '',
+        left = list => list.filter(x => !used.has(x.key)),
+        ofNow = list => left(list).filter(x => !now || x.seasonKey === now),
+        near = [
+          ...ofNow(mix(tier, name + r)),
+          ...(r < rows / 2 ? ofNow(open) : ofNow(open).reverse()),
+          ...left(tier),
+          ...left(open)
+        ];
+      const picked = [...new Set(near)].slice(0, per);
+      for (const x of picked) used.add(x.key);
+      return picked;
+    });
+  };
+  const season = only ? inYear[0].season : String(year),
+    when = only ? `im ${season}` : `im Jahr ${season}`,
+    planned = inYear.filter((x, i) => x.people.length && inYear.findIndex(y => y.title === x.title) === i);
   const popular = inYear.filter(x => x.people.length >= 3),
     others = all.filter(x => x.people.length >= 4);
 
-  // the written categories: three of the season, or of three different seasons of the year
+  // the written categories: three of the season, or one of each season of the year
   const written = mix(
     Object.entries(jokes?.seasons || {})
       .filter(([key]) => (only ? key === only : key.endsWith(`-${year}`)))
@@ -150,121 +262,194 @@ export function yearBoard(
   ).sort((a, b) => a.turn - b.turn);
   const cats = [];
   for (const { name, clues } of written) {
-    if (cats.length === 3) break;
-    const open = clues.filter(([title]) => fresh(title)).slice(0, rows);
-    if (open.length < rows || old.includes(name)) continue;
+    if (cats.length === (only ? 3 : 4)) break;
+    const left = clues.filter(([title]) => fresh(title));
+    if (left.length < rows || old.includes(name)) continue;
+    // from the easiest to the hardest, whatever is over falls out in between
+    const open = values.map((_, r) => left[Math.ceil((r * (left.length - 1)) / (rows - 1))]);
     for (const [title] of open) used.add(series(title));
-    cats.push([name, open.map(([a, q]) => ({ q, a }))]);
-  }
-  // for coverCategory(): twice as many as fit, AniList won't know every one
-  const covers = take(rows * 2, 'covers', () => true, popular, others).map(x => ({
-    title: x.title,
-    names: x.names,
-    people: x.people.length
-  }));
-
-  // someone alone with their score, 1.5 points or more below (sign -1) or above (1) the others' average, 1 from the next
-  const alone = (sign, name, ask) => {
-    const count = {},
-      here = new Set(inYear.map(x => x.key));
-    const cases = rated.flatMap(m => {
-      const list = Object.entries(m.scores).sort((a, b) => sign * (b[1] - a[1])),
-        [[who, score], ...rest] = list,
-        mean = rest.reduce((sum, [, n]) => sum + n, 0) / rest.length,
-        gap = sign * (score - mean);
-      // nobody else near it, or the question has two answers
-      return rest.length >= 3 && gap >= 15 && sign * (score - rest[0][1]) >= 10
-        ? [{ title: m.title, who, score, rest, mean, gap }]
-        : [];
-    });
-    return take(
-      rows,
+    cats.push([
       name,
-      x => (count[x.who] || 0) < 2 && (count[x.who] = (count[x.who] || 0) + 1),
-      cases.filter(x => here.has(series(x.title))),
-      cases
-    )
-      .sort((a, b) => b.gap - a.gap)
-      .map(x => ({
-        q: ask(x.title, points(x.score), points(Math.round(x.mean))),
-        a: `${x.who}\n${x.rest.map(([p, n]) => `${p} ${points(n)}`).join(' · ')}`
-      }));
-  };
+      open.map(([a, q, more], r) => ({
+        q,
+        a,
+        ...(r > 1 && { hint: letters(a) }),
+        ...(more?.fake && { fake: more.fake })
+      }))
+    ]);
+  }
+  // for coverCategory(): twice as many as fit, AniList won't know every one; one of each row first
+  const pairs = ladder(2, 'covers', () => true, popular, others, 2);
+  const covers = [0, 1]
+    .flatMap(i => pairs.map(p => p[i]))
+    .map(x => ({
+      title: x.title,
+      names: x.names,
+      people: x.people.length
+    }));
+
   const make = {
-    silly: () =>
-      take(rows, 'silly', () => true, popular, others).map(x => ({
-        q: quarter.silly[1](x.title),
+    silly: () => {
+      const tasks = [...mix(quarter.silly.slice(1, -1), 'tasks').slice(0, rows - 1), quarter.silly.at(-1)];
+      return ladder(1, 'silly', () => true, popular, others).map(([x], r) => ({
+        q: tasks[r % tasks.length].replace('{t}', () => x.title),
         a: 'Das habt ihr entschieden.',
         funny: true
-      })),
-    // the first half of one title and the second half of another
-    crash: () => {
-      const half = x => Math.ceil(words(base(x.title)).length / 2),
-        fits = x => words(base(x.title)).length >= 2 && base(x.title).length <= 60;
-      const picked = known(take(rows * 2, 'crash', fits, popular, others));
-      return picked.length < rows * 2
-        ? []
-        : values.map((_, r) => {
-            const [a, b] = [picked[r * 2], picked[r * 2 + 1]];
-            const title = [...words(base(a.title)).slice(0, half(a)), ...words(base(b.title)).slice(-half(b))].join(
-              ' '
-            );
-            return {
-              q: `Zwei Serien sind zusammengestoßen. Welche?\n„${title}“`,
-              a: `${a.title}\n${b.title}`,
-              parts: [a.title, b.title]
-            };
-          });
+      }));
     },
-    // the longest word of a title replaced, two of them when it is worth more
+    // the beginning of one title and the end of another, less of both when it is worth more
+    crash: () =>
+      ladder(2, 'crash', x => words(base(x.title)).length >= 2 && base(x.title).length <= 60, popular, others).map(
+        ([a, b], r) => {
+          const part = (x, cut) => {
+            const list = words(base(x.title));
+            let n = Math.max(1, Math.round(list.length * (0.75 - Math.min(r, 4) * 0.1)));
+            // "The" or "of a" alone says nothing
+            while (n < list.length && plain(cut(list, n).join('')).length < 5) n++;
+            return cut(list, n);
+          };
+          const title = [...part(a, (l, n) => l.slice(0, n)), ...part(b, (l, n) => l.slice(-n))].join(' ');
+          return {
+            q: `Zwei Serien sind zusammengestoßen. Welche?\n„${title}“`,
+            a: `${a.title}\n${b.title}`,
+            parts: [a.title, b.title]
+          };
+        }
+      ),
+    // the longest word of a title replaced, two or three of them when it is worth more
     swap: () =>
-      known(
-        take(rows, 'swap', x => words(base(x.title)).length >= 3 && base(x.title).length <= 80, popular, others)
-      ).map((x, r) => {
-        const list = words(base(x.title)),
-          gone = [...list.keys()]
-            .sort((a, b) => list[b].length - list[a].length)
-            .slice(0, r > 1 && list.length > 4 ? 2 : 1);
-        return {
-          q: `Wie heißt die Serie richtig?\n„${list.map((w, i) => (gone.includes(i) ? w.replace(/[\p{L}\p{N}'’-]+/u, quarter.word) : w)).join(' ')}“`,
-          a: x.title
-        };
-      }),
-    accused: () =>
-      alone(
-        -1,
-        'accused',
-        (t, n, mean) =>
-          `Angeklagt wegen schlechten Geschmacks: Wer gab „${t}“ nur ${n} von 10?\nDer Rest gibt im Schnitt ${mean}.`
+      ladder(1, 'swap', x => words(base(x.title)).length >= 3 && base(x.title).length <= 80, popular, others).map(
+        ([x], r) => {
+          const list = words(base(x.title)),
+            gone = [...list.keys()]
+              .sort((a, b) => list[b].length - list[a].length)
+              .slice(0, Math.min(1 + Math.floor(r / 2), Math.floor(list.length / 2)));
+          return {
+            q: `Wie heißt die Serie richtig?\n„${list.map((w, i) => (gone.includes(i) ? w.replace(/[\p{L}\p{N}'’-]+/u, quarter.word) : w)).join(' ')}“`,
+            a: x.title
+          };
+        }
       ),
-    fan: () =>
-      alone(
-        1,
+    // someone alone with their score, 1.5 points or more above the others' average and 1 above the next
+    fan: () => {
+      const count = {},
+        here = new Set(inYear.map(x => x.key));
+      const cases = rated.flatMap(m => {
+        const list = Object.entries(m.scores).sort((a, b) => b[1] - a[1]),
+          [[who, score], ...rest] = list,
+          mean = rest.reduce((sum, [, n]) => sum + n, 0) / rest.length,
+          gap = score - mean;
+        // nobody else near it, or the question has two answers
+        return rest.length >= 3 && gap >= 15 && score - rest[0][1] >= 10
+          ? [{ title: m.title, who, score, rest, mean, gap }]
+          : [];
+      });
+      return take(
+        rows,
         'fan',
-        (t, n, mean) => `Der Rest gibt „${t}“ im Schnitt ${mean} von 10. Wer sitzt mit ${n} ganz allein im Fanclub?`
-      ),
+        x => (count[x.who] || 0) < 2 && (count[x.who] = (count[x.who] || 0) + 1),
+        cases.filter(x => here.has(series(x.title))),
+        cases
+      )
+        .sort((a, b) => b.gap - a.gap)
+        .map((x, r) => {
+          // the suspects: two, three, four, then everyone who scored it, at last no names at all
+          const others = mix(
+              x.rest.map(([p]) => p),
+              'fan' + x.title
+            ),
+            list = r > 3 ? [] : mix([x.who, ...(r < 3 ? others.slice(0, r + 1) : others)], 'fan' + r);
+          return {
+            q:
+              `Der Rest gibt „${x.title}“ im Schnitt ${points(Math.round(x.mean))} von 10. Wer sitzt mit ${points(x.score)} ganz allein im Fanclub?` +
+              (list.length ? `\n${list.join(' · ')}` : ''),
+            a: `${x.who}\n${x.rest.map(([p, n]) => `${p} ${points(n)}`).join(' · ')}`
+          };
+        });
+    },
+    // one invented title among real ones: two to choose from at first, one more with each row
     fake: () => {
-      const real = take(rows - 2, 'real', x => x.title.length >= 38 && x.title.length <= 110, inYear, all);
-      return mix(
+      const real = mix(
+          inYear.filter(x => x.title.length >= 30 && x.title.length <= 80),
+          'real'
+        ),
+        fakes = mix(BOARD_FAKES, 'fake');
+      return real.length < rows + 1 || fakes.length < rows
+        ? []
+        : values.map((_, r) => ({
+            q: `Welcher Titel ist erfunden?\n${mix(
+              [fakes[r], ...Array.from({ length: r + 1 }, (_, i) => real[((r * (r + 1)) / 2 + i) % real.length].title)],
+              'truth' + r
+            )
+              .map(t => `„${t}“`)
+              .join('\n')}`,
+            a: fakes[r]
+          }));
+    },
+    // something counted from the plan: whoever is closest gets the points
+    guess: () =>
+      mix(
         [
-          ...real.map(x => ({ q: `„${x.title}“`, a: `Echt. Lief bei euch im ${x.season}.` })),
-          ...mix(BOARD_FAKES, 'fake')
-            .slice(0, 2)
-            .map(t => ({ q: `„${t}“`, a: 'Erfunden!' }))
+          [`Wie viele Serien standen ${when} auf eurem Plan?`, planned.length],
+          [
+            `Wie viele Zusagen habt ihr alle zusammen ${when} in den Plan eingetragen?`,
+            planned.reduce((n, x) => n + x.people.length, 0)
+          ],
+          [
+            `Wie oft steht das Wort „the“ in den Titeln, die ${when} auf eurem Plan standen?`,
+            planned.reduce((n, x) => n + words(x.title).filter(w => plain(w) === 'the').length, 0)
+          ]
         ],
-        'truth'
-      );
+        'guess'
+      ).map(([q, n]) => ({ q, a: String(n), guess: true })),
+    // three titles and only one short word of each, found in no other title
+    three: () => {
+      const all = inYear.map(x => words(x.title).map(plain));
+      const word = x =>
+        words(base(x.title))
+          .filter(w => plain(w).length > 3 && all.filter(list => list.includes(plain(w))).length === 1)
+          .sort((a, b) => a.length - b.length)[0];
+      const picked = take(3, 'three', x => words(base(x.title)).length > 1 && word(x), popular, others);
+      return picked.length < 3
+        ? []
+        : [
+            {
+              q: `Drei Serien, von jeder ist nur ein Wort übrig. Welche drei?\n„${picked.map(word).join(' … ')}“`,
+              a: picked.map(x => x.title).join('\n'),
+              parts: picked.map(x => x.title)
+            }
+          ];
+    },
+    // every field another puzzle: one of each from above, as hard as its row
+    mixed: () => {
+      const clues = [];
+      const add = (kind, r) => {
+        const before = new Set(used),
+          made = make[kind](),
+          clue = made[Math.min(r, made.length - 1)];
+        // only the shows of this one field are gone
+        for (const key of [...used])
+          if (!before.has(key) && !(clue && all.some(x => x.key === key && `${clue.q}\n${clue.a}`.includes(x.title))))
+            used.delete(key);
+        if (clue) clues.push(clue);
+      };
+      add('fake', 0);
+      for (const kind of mix(['swap', 'guess', 'fan', 'crash'], 'mixed'))
+        if (clues.length < rows - 1) add(kind, clues.length);
+      add('three', rows - 1);
+      return clues;
     }
   };
   const names = {
     silly: quarter.silly[0],
+    mixed: quarter.mixed,
     crash: 'Titel-Unfall',
     swap: `Alles mit ${quarter.word}`,
-    accused: 'Unter Anklage',
     fan: 'Fanclub mit einem Mitglied',
     fake: 'Echt oder erfunden?'
   };
-  const kinds = ['silly', ...new Set([...(only ? [quarter.extra] : []), ...mix(Object.keys(make).slice(1), 'kinds')])];
+  // the whole categories made from data only stand in where something is missing
+  const kinds = ['silly', 'mixed', ...mix(['crash', 'swap', 'fan', 'fake'], 'kinds')];
   // what round 1 had already comes last
   for (const kind of kinds.sort((a, b) => Number(old.includes(names[a])) - Number(old.includes(names[b])))) {
     if (cats.length === 5) break;
@@ -273,14 +458,14 @@ export function yearBoard(
   }
   if (cats.length < 5) return null;
 
-  // one person alone answers a Daily Double: no vote, no names to share
+  // one person alone answers a Daily Double: no vote, no estimate, no names to share
   const doubles = mix(
-    cats.flatMap(([, clues], c) => (clues[0].funny || clues[0].parts ? [] : [c])),
+    cats.flatMap(([, clues], c) => {
+      const open = [...clues.keys()].filter(r => r > 1 && !clues[r].funny && !clues[r].parts && !clues[r].guess);
+      return open.length ? [`${c}-${mix(open, 'row' + c)[0]}`] : [];
+    }),
     'dd'
-  )
-    .slice(0, 2)
-    .map((c, i) => `${c}-${2 + (hashSeed(seed + ':row' + i) % (rows - 2))}`);
-  const season = only ? inYear[0].season : String(year);
+  ).slice(0, 2);
   return {
     title: `Euer ${season}`,
     covers,
@@ -292,7 +477,8 @@ export function yearBoard(
         dd: doubles.includes(`${cats.findIndex(c => c[0] === name)}-${r}`)
       }))
     })),
-    final: silliestFinal(inYear, only ? `im ${season}` : `im Jahr ${season}`, hashSeed(seed + ':final'))
+    photos: quarter.photos,
+    final: silliestFinal(inYear, when, hashSeed(seed + ':final'))
   };
 }
 
@@ -322,9 +508,10 @@ function silliestFinal(shows, when, pick) {
   };
 }
 
-// The board's sixth category: a blurred part of the cover, the whole one as the answer. ask: anilist() of common.js.
-// null when there are fewer covers than rows; the board works without it.
-export async function coverCategory(covers, ask, loads, values = DEFAULT_VALUES) {
+// The board's sixth category: a cover on six different, equally useless photos (jeopardy-photos.mjs), the whole one as the
+// answer. ask: anilist() of common.js; photos: the board's; draw(kind, cover, row): the photo as a data: link, '' when it
+// can't be drawn: then a blurred part of the cover. null when there are fewer covers than rows; the board works without it.
+export async function coverCategory(covers, ask, loads, values = YEAR_VALUES, photos = QUARTERS.fall.photos, draw) {
   const vars = Object.fromEntries(covers.map((x, i) => ['s' + i, x.names[0]]));
   const data = await ask(
     `query (${covers.map((_, i) => `$s${i}: String`).join(', ')}) { ${covers
@@ -346,19 +533,33 @@ export async function coverCategory(covers, ask, loads, values = DEFAULT_VALUES)
       return image && (await loads(image)) ? { ...x, image } : null;
     })
   );
-  const picked = found.filter(Boolean).slice(0, values.length);
-  if (picked.length < values.length) return null;
-  return {
-    name: 'Cover-Ausschnitt',
-    clues: picked
-      .sort((a, b) => b.people - a.people)
-      .map((x, r) => ({
+  // the second one of a row stands in for its first, so the seasons stay even
+  const rows = values.length,
+    first = values.map((_, r) => found[r] || found[r + rows]),
+    rest = found.filter(x => x && !first.includes(x)),
+    picked = first
+      .map(x => x || rest.shift())
+      .filter(Boolean)
+      .sort((a, b) => b.people - a.people),
+    bait = rest[0]; // one cover more than needed: the fake-out
+  if (picked.length < rows) return null;
+  const [name, ...kinds] = photos;
+  const clues = await Promise.all(
+    picked.map(async (x, r) => {
+      const [kind, text] = kinds[r === rows - 1 ? kinds.length - 1 : r % kinds.length],
+        photo = (await draw?.(kind, x.image, r)) || '';
+      return {
         value: values[r],
-        q: 'Zu welcher Serie gehört dieses Cover?',
+        q: `${text}\nAus welcher Serie ist das?`,
         a: x.title,
-        qImg: x.image,
+        qImg: photo || x.image,
         aImg: x.image,
-        crop: Math.min(5, r + 1)
-      }))
-  };
+        ...(!photo && { crop: Math.min(5, r + 1) }),
+        ...(r > 1 && { hint: letters(x.title) }),
+        ...(r === 3 && bait && { fake: 'Aus welcher Serie ist das?', fakeImg: bait.image })
+      };
+    })
+  );
+  if (clues[3]?.fake) clues[3].q = 'Das war nur die Deko. ' + clues[3].q;
+  return { name, clues };
 }
