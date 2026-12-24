@@ -167,6 +167,10 @@ $('buzzer').addEventListener('pointerdown', e => e.button === 0 && press());
 // a click without a pointer: a screen reader or another aid
 $('buzzer').addEventListener('click', e => e.detail === 0 && press());
 $('buzzer').addEventListener('contextmenu', e => e.preventDefault());
+$('buzzFull').onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.().catch(() => {});
+};
 addEventListener('keydown', e => {
   if (!line || (e.key !== ' ' && e.key !== 'Enter') || typingIn(e) || e.target.closest?.('a, button:not(#buzzer)'))
     return;
