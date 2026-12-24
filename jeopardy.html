@@ -22,9 +22,9 @@
 </div></header>
 
 <main class="jeo page-wide">
-<!-- Library: every board saved in this browser -->
+<!-- Library: every board of this browser, signed in also those of one's other devices -->
 <section id="viewLibrary" class="jeo-view" hidden>
-  <div class="jeo-intro"><div><h2>Eure Spielshow</h2><p>Boards bauen oder eine PowerPoint einlesen, dann am Spieleabend moderieren: Mit dem Buzzer sehen alle Brett, Fragen und Punkte auf ihrem eigenen Gerät, ohne teilst du den Bildschirm in Discord. Die Boards bleiben in diesem Browser; zum Weitergeben als Datei exportieren.</p></div></div>
+  <div class="jeo-intro"><div><h2>Eure Spielshow</h2><p>Boards bauen oder eine PowerPoint einlesen, dann am Spieleabend moderieren: Mit dem Buzzer sehen alle Brett, Fragen und Punkte auf ihrem eigenen Gerät, ohne teilst du den Bildschirm in Discord. Angemeldet werden deine Boards online gesichert und zwischen deinen Geräten abgeglichen, nur für dich sichtbar; zum Weitergeben als Datei exportieren.</p></div></div>
   <div class="jeo-actions">
     <button id="libNew" class="pill primary" type="button">Neues Board</button>
     <span class="jeo-year"><select id="libYearOf" class="pill" aria-label="Board über welche Zeit"></select><button id="libYear" class="pill" type="button" title="Ein fertiges Board aus eurem Guckplan, jedes Mal mit anderen Fragen">Als Board spielen</button></span>
@@ -35,6 +35,8 @@
   </div>
   <p id="libStatus" class="jeo-status" role="status" aria-live="polite"></p>
   <ul id="libList" class="jeo-list"></ul>
+  <div class="jeo-actions"><span id="libSync" class="jeo-muted" role="status"></span><button id="libBackups" class="pill" type="button" title="Ältere Stände und gelöschte Boards" hidden>Sicherungen</button></div>
+  <div id="libSyncWho"></div>
   <div id="libDrop" class="jeo-drop">Oder eine .pptx- bzw. Board-Datei hierher ziehen</div>
 </section>
 
@@ -47,6 +49,7 @@
     <button id="editExport" class="pill" type="button">Exportieren</button>
     <button id="editPlay" class="pill primary" type="button">Spielen</button>
   </div>
+  <p id="editSync" class="jeo-status error" role="status" hidden></p>
   <p id="editHint" class="jeo-hint"></p>
   <div class="jeo-board-wrap"><div id="editBoard" class="jeo-board jeo-edit-board"></div></div>
   <div class="jeo-actions"><button id="editAddCat" class="pill" type="button">+ Kategorie</button><button id="editAddRow" class="pill" type="button">+ Zeile</button></div>
@@ -95,6 +98,7 @@
     <div class="jeo-board-wrap"><div id="playBoard" class="jeo-board jeo-play-board"></div></div>
     <div id="playScores" class="jeo-scores"></div>
     <div id="playBuzz" class="jeo-buzz-info" hidden></div>
+    <p id="playSync" class="jeo-muted" role="status" hidden></p>
     <p class="jeo-keys">Tasten: <kbd>Leertaste</kbd> Antwort zeigen · <kbd>1</kbd>–<kbd>9</kbd> richtig für Spieler 1–9 · <kbd>⇧</kbd>+Zahl falsch · <kbd>Esc</kbd> zurück zum Brett</p>
   </div>
   <!-- One clue, full screen -->
@@ -170,6 +174,17 @@
   <p id="askStatus" class="jeo-status" role="status" aria-live="polite"></p>
   <p id="askCounts" class="jeo-muted"></p>
 </section>
+
+<!-- Earlier versions and deleted boards, from the helper -->
+<dialog id="backupDlg" class="dlg jeo-dlg" aria-labelledby="backupHead">
+  <form method="dialog" class="jeo-dlg-form">
+    <h3 id="backupHead">Sicherungen</h3>
+    <p class="jeo-muted">Ein älterer Stand kommt als eigenes Board in die Liste, dein jetziges bleibt. Gelöschte Boards stehen hier 30 Tage.</p>
+    <ul id="backupList" class="jeo-list"></ul>
+    <p id="backupMsg" class="jeo-status" role="status" aria-live="polite"></p>
+    <div class="jeo-dlg-nav"><span class="jeo-grow"></span><button class="pill primary" value="close">Schließen</button></div>
+  </form>
+</dialog>
 
 <!-- Editing one clue -->
 <dialog id="clueDlg" class="dlg jeo-dlg" aria-labelledby="clueDlgHead">
