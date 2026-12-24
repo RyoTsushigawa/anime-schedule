@@ -133,6 +133,16 @@ for reloads; a host coming back after six hours starts from zero. Tests: `node -
 `GET /jeopardy/image?url=` (members) fetches the picture behind a link and hands it on: only `image/*`, at most 20 MB,
 nothing is stored.
 
+## Jeopardy boards online
+
+`/jeopardy/boards` keeps each person's own boards and running games (`boards.js`, class `BoardBox`, one Durable Object per
+person, apart from the ledger and not in its backup). Only an account sign-in counts (Discord, AniList, MyAnimeList; no PIN,
+no group code), and it alone decides whose boards they are. `GET` lists them, `?id=` gives a board (`&rev=` an earlier
+version, `&play` the running game), `POST` saves `{ id, base, title, updated, text }`, a game `{ id, base, at, play }` or a deletion
+`{ id, base, remove: true }`. `base` is the revision the device knows; an outdated one gets 409. Pictures lie once each under their
+SHA-256 (`/jeopardy/boards/picture?hash=`); a board that names unknown ones gets `{ missing }`. Limits: 10 MB a picture,
+400 MB a person (the free plan has 5 GB in all). Tests: `node --test tests/jeopardy-sync.test.mjs`.
+
 ## Jeopardy "Fragen von euch"
 
 `GET /jeopardy/questions?person=` gives a member's own questions and how many each person has sent; `POST` with

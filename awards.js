@@ -769,7 +769,7 @@ const anilistSeason = name => {
 // everything AniList lists for the season(s), all formats (movies, ONAs, specials): eligible even when not in the Guckplan
 // shortcut: popularity >= 1000 drops kids' shows and minis (about 85 of 120 entries stay), lower it if something is missing
 async function loadShowInfo(request, tabs) {
-  const key = 'awardsInfo7:' + seasonSelect.value;
+  const key = 'awardsInfo8:' + seasonSelect.value;
   let kept = null;
   try {
     kept = JSON.parse(localStorage.getItem(key) || 'null');
@@ -1300,15 +1300,26 @@ function syncShowPick() {
   const order = revealOrder();
   $('awardsShowPick').replaceChildren(...order.map(([, label], i) => new Option(label, i)));
 }
+// what decided a tie for first place
+function tieText([[first, points], [second]], steps) {
+  const count = (title, p) => steps.filter(s => s.pick === title && s.points === p).length;
+  const by = [12, 10].find(p => count(first, p) !== count(second, p));
+  return (
+    `Gleichstand mit ${points} Punkten: ${first} gewinnt ` +
+    (by
+      ? `mit mehr ${by}ern (${count(first, by)} zu ${count(second, by)}).`
+      : 'nach dem Alphabet, auch 12er und 10er sind gleich.')
+  );
+}
 function drawShow() {
   const order = revealOrder();
   if (show.cat >= order.length) show.cat = 0;
   const [id, label] = order[show.cat];
   const steps = showSteps(id),
     done = steps.slice(0, show.step);
-  const score = new Map();
-  for (const s of done) score.set(s.pick, (score.get(s.pick) || 0) + s.points);
-  const board = [...score].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de'));
+  // the points given so far, ranked as in the results (ties: more 12s, then more 10s)
+  const given = done.map(s => ({ picks: { [id]: POINTS.map(p => (p === s.points ? s.pick : '')) } }));
+  const board = awardsResults(given, [[id, label]])[0].ranked;
   const last = done[done.length - 1];
   $('awardsShowCat').textContent = `${show.cat + 1} / ${order.length} · ${label}`;
   $('awardsShowPick').value = String(show.cat);
@@ -1320,6 +1331,8 @@ function drawShow() {
         ? `${last.person}: „… und unsere 12 Punkte gehen an … ${last.pick}!“`
         : `${last.person}: ${last.points} Punkte an ${last.pick}`;
   const finished = show.step >= steps.length;
+  if (finished && board.length > 1 && board[0][1] === board[1][1])
+    $('awardsShowLine').append(document.createElement('br'), tieText(board, steps));
   const list = $('awardsShowBoard');
   list.replaceChildren(
     ...board.map(([title, points], i) => {
@@ -1496,13 +1509,15 @@ async function loadAwardsSeason(tab) {
   showLoading(awardsStatus, 'cards', tab?.yearTabs ? 'Lade Guckpläne des Jahres …' : 'Lade Guckplan …');
   try {
     let shows = [],
-      rawPeople = [];
+      rawPeople = [],
+      missing = '';
     if (tab?.yearTabs?.length) {
-      const loaded = (
-        await Promise.allSettled(tab.yearTabs.map(t => loadPlan(t, false, { skipCatalog: true, skipColors: true })))
-      )
-        .filter(r => r.status === 'fulfilled')
-        .map(r => r.value);
+      const results = await Promise.allSettled(
+        tab.yearTabs.map(t => loadPlan(t, false, { skipCatalog: true, skipColors: true }))
+      );
+      const loaded = results.filter(r => r.status === 'fulfilled').map(r => r.value);
+      const failed = tab.yearTabs.filter((t, i) => results[i].status === 'rejected').map(tabSeason);
+      if (failed.length) missing = `Nicht geladen: ${failed.join(', ')}. Serien daraus können fehlen, bitte neu laden.`;
       if (!loaded.length) throw new Error('Kein Guckplan geladen');
       shows = loaded.flatMap(p => p.shows || []);
       rawPeople = [...new Set(loaded.flatMap(p => p.people || []))];
@@ -1535,7 +1550,7 @@ async function loadAwardsSeason(tab) {
       return;
     }
     personSelect.disabled = false;
-    awardsStatus.textContent = '';
+    awardsStatus.textContent = missing;
     if (ID) await ID.ready;
     drawIdentity();
     renderBallot();
@@ -1552,8 +1567,12 @@ async function loadAwardsSeason(tab) {
         })
         .catch(() => {
           if (request === seasonRequest)
-            awardsStatus.textContent =
-              'AniList ist gerade nicht erreichbar: Titel außerhalb des Guckplans und Figuren fehlen.';
+            awardsStatus.textContent = [
+              missing,
+              'AniList ist gerade nicht erreichbar: Titel außerhalb des Guckplans und Figuren fehlen.'
+            ]
+              .filter(Boolean)
+              .join(' ');
         }),
       loadCeddl(),
       loadMyScores(),
@@ -1705,9 +1724,11 @@ async function drawHall() {
     body.prepend(p);
   }
 }
+// Winter 2026 was still called "Aniplan", so guckplanTabs leaves it out; the year's Awards need it
+const ANIPLAN_WINTER = { name: 'Aniplan Winter 2026', gid: '1513121825', start: new Date(2026, 0, 1).getTime() };
 function buildAwardsOptions(tabs, requestedSeason) {
   const byYear = new Map();
-  for (const tab of tabs) {
+  for (const tab of [...tabs, ANIPLAN_WINTER]) {
     const m = tab.name.match(/\b(20\d{2})\b/);
     if (m) (byYear.get(m[1]) || (byYear.set(m[1], []), byYear.get(m[1]))).push(tab);
   }
