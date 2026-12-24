@@ -293,7 +293,11 @@ test('the studio: who had a field right, and the last one who was right picks th
 
 test('written categories: the text of a question comes apart into the lines of its document, and nothing of it gets lost', async () => {
   // the module only looks for its page's elements when it draws
-  Object.assign(globalThis, { document: { addEventListener() {}, getElementById: () => null }, addEventListener() {} });
+  Object.assign(globalThis, {
+    document: { addEventListener() {}, getElementById: () => null, querySelectorAll: () => [] },
+    addEventListener() {},
+    ResizeObserver: class {}
+  });
   const { docParts, docLook } = await import('../jeopardy-view.mjs');
   assert.deepEqual(['Aus dem Gruppenchat', 'Bemerkungen im Zeugnis', 'Stellenanzeigen', 'Der Postillon', 'Etwas Neues'].map(docLook), ['chat', 'form', 'ad', 'news', 'note']);
   assert.deepEqual(docParts('Zwei lesen vor:\nER (leise): Hallo: du.\nSIE: Ja.', 'script'), { lead: 'Zwei lesen vor:', stars: '',

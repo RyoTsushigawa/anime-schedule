@@ -183,7 +183,7 @@ export function drawBoard(board, cats, tiles, names, onpick) {
           c,
           r
         );
-      cell.append(make('span', '', !t.used ? number(t.value) : who ? `✓ ${who}` : 'niemand'));
+      cell.append(make('span', '', !t.used ? number(t.value) : who ? `✓ ${who}` : t.value ? 'niemand' : ''));
       cell.dataset.at = `${c}-${r}`;
       if (who) {
         cell.classList.add('won');
@@ -467,10 +467,16 @@ function fit(body) {
       return i !== 2 && box.height && (box.bottom > bottom + 1 || box.top < top - 1);
     });
   };
+  // measured as it stands when everything has come in: texts and pictures still growing would count too small or too large
+  const moving = body.getAnimations({ subtree: true }).map(a => [a, a.currentTime]);
+  for (const [a] of moving) a.currentTime = a.effect.getComputedTiming().endTime;
   for (small(); size > 0.5 && tooTall(); small()) size -= 0.05;
+  for (const [a, time] of moving) a.currentTime = time;
 }
 const refit = () => document.querySelectorAll('.jeo-clue-body').forEach(body => body.clientHeight && fit(body));
-addEventListener('resize', refit);
+// another window size, or the names and answers below it took some of its room
+const room = new ResizeObserver(refit);
+document.querySelectorAll('.jeo-clue-body').forEach(body => room.observe(body));
 document.addEventListener('load', e => e.target.closest?.('.jeo-clue-body') && refit(), true); // a picture came in
 
 // view: { title, cats, tiles (per category the values, null: played), won (per category who had it right), scores, turn,

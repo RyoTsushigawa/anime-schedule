@@ -85,8 +85,6 @@ body:has(.jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { over
 /* a part of a cover to be recognised (cropOf in jeopardy-view.mjs sets part, size and blur) */
 .jeo-crop { display: block; flex: none; width: min(100%, calc(30 * var(--u))); aspect-ratio: 4 / 3; max-height: 40vh; overflow: hidden; border: 1px solid var(--line); border-radius: var(--ui-radius); }
 .jeo-crop .jeo-clue-img { display: block; width: 100%; height: 100%; max-height: none; object-fit: cover; border-radius: 0; }
-/* a picture to search: as large as the wall leaves room for */
-.jeo-big .jeo-pic .jeo-clue-img { flex: 1 1 0; min-height: 0; width: 100%; max-height: none; }
 /* a category with its own background (16:9, a burst of light left of the middle): the picture stands in the burst, the
    texts beside it on plates; on a phone below it */
 .jeo-on-bg { justify-content: flex-start; padding: 0; border-radius: var(--ui-radius); background: 50% 0 / 100% auto no-repeat; }
@@ -297,6 +295,13 @@ body:has(.jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { over
 .jeo-award button:disabled { opacity: .35; }
 :is(.judging, .jeo-regie-open) .jeo-award:not(:empty), :is([data-scene=buzz], [data-scene=double]) .on .jeo-award:not(:empty) { display: flex; }
 
+/* five fit in one line on a phone too, so the buzzer stays on the screen */
+@media (max-width: 560px) {
+  .jeo-podiums:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+  .jeo-podiums:has(> :nth-child(5):last-child) .body { padding: 4px 2px 6px; }
+  .jeo-podiums:has(> :nth-child(5):last-child) .pts { font-size: var(--fs-xl); }
+}
+
 /* the host's controls: a quiet word at the edge, a column when opened; on a phone they stay below */
 .jeo-regie { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .jeo-regie-panel { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
@@ -347,13 +352,13 @@ body:has(.jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { over
 /* the award ceremony; the dialog fills the window, on the players' devices it is on the wall */
 .jeo-end-dlg { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 12px 14px; border: 0; overflow: auto; }
 .jeo-end-dlg::backdrop { background: #060817; }
-.jeo-end { --e: var(--u); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(1.5 * var(--e)); align-content: center; outline: 0; }
+.jeo-end { --e: var(--u); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(1.5 * var(--e)); align-content: safe center; outline: 0; }
 .jeo-screen > .jeo-end { background: #12172c; overflow: auto; }
 .jeo-end-main { min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .jeo-end h2 { margin: 0; font: italic 800 calc(5.4 * var(--e))/1 var(--narrow); color: #e2bf72; overflow-wrap: anywhere; animation: jeo-up .4s ease-out; }
 .jeo-end-cup { width: calc(9 * var(--e)); margin: calc(1.4 * var(--e)) 0 calc(.9 * var(--e)); }
 .jeo-steps { display: flex; align-items: flex-end; justify-content: center; gap: calc(.7 * var(--e)); width: 100%; }
-.jeo-step { display: grid; align-content: start; flex: 0 1 calc(14 * var(--e)); min-width: 0; min-height: calc(9.5 * var(--e)); padding: calc(.7 * var(--e)) 6px; border-top: 6px solid var(--p); border-radius: 4px; background: linear-gradient(#333d69, #232a52); animation: jeo-up .5s ease-out; }
+.jeo-step { display: grid; align-content: start; flex: 0 1 max(96px, calc(14 * var(--e))); min-width: 0; min-height: calc(9.5 * var(--e)); padding: calc(.7 * var(--e)) 6px; border-top: 6px solid var(--p); border-radius: 4px; background: linear-gradient(#333d69, #232a52); animation: jeo-up .5s ease-out; }
 .jeo-step:nth-child(1) { order: 2; }
 .jeo-step:nth-child(2) { order: 1; }
 .jeo-step:nth-child(3) { order: 3; }
@@ -407,19 +412,23 @@ body:has(.jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { over
   .jeo-podiums:not(.many) .total { flex-wrap: nowrap; }
   .judging .jeo-podiums:not(.many) .jeo-podium, .jeo-regie-open .asking .jeo-podiums:not(.many) .jeo-podium, [data-scene=double] .jeo-podium.on { flex-basis: calc(17 * var(--u)); }
   [data-scene=buzz] .jeo-podium.on { flex-basis: calc(18 * var(--u)); }
+  /* five of them, four digits and both buttons */
+  :is(.judging, .jeo-regie-open .asking) .jeo-podiums:not(.many) :nth-child(5) .pts, :is(.judging, .jeo-regie-open .asking) .jeo-podiums:not(.many) .jeo-podium:has(~ :nth-child(5)) .pts { font-size: calc(2.4 * var(--u)); }
+  [data-scene=double] .jeo-podium.on { flex-shrink: 0; }
   /* the spot from above */
   [data-scene=buzz] .jeo-podium.on::before { content: ''; position: absolute; left: 50%; bottom: calc(-.6 * var(--u)); z-index: 2; width: calc(26 * var(--u)); height: var(--h); margin-left: calc(-13 * var(--u)); clip-path: polygon(48% 0, 52% 0, 100% 97%, 80% 100%, 20% 100%, 0 97%); background: linear-gradient(#fff8e633, #fff8e61f); filter: blur(5px); pointer-events: none; animation: jeo-spot .35s ease-out; }
 
   .jeo-stage .jeo-play-board, .jeo-mirrored .jeo-play-board { display: grid; }
   .jeo-play-board { grid-template: calc(3.9 * var(--u)) repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--cols), minmax(0, 1fr)); gap: calc(.375 * var(--u)); align-content: stretch; }
-  .jeo-play-board .jeo-cat { overflow: hidden; grid-area: 1 / calc(var(--c) + 1); justify-content: center; gap: calc(.55 * var(--u)); padding: 0 calc(.5 * var(--u)); border-radius: 6px; background: #333d66; font-size: max(10px, calc(1.31 * var(--u))); text-align: center; }
+  .jeo-play-board .jeo-cat { overflow: hidden; hyphens: auto; grid-area: 1 / calc(var(--c) + 1); justify-content: center; gap: calc(.55 * var(--u)); padding: 0 calc(.5 * var(--u)); border-radius: 6px; background: #333d66; font-size: max(10px, calc(1.31 * var(--u))); text-align: center; }
   .jeo-cat span { min-width: 0; }
   .jeo-play-board .jeo-tile { grid-area: calc(var(--r) + 2) / calc(var(--c) + 1); min-height: 0; font-size: calc(2.5 * var(--u)); }
   .jeo-play-board .used { font-size: max(10px, calc(1.1 * var(--u))); }
-  .jeo-clue-img { max-height: calc(var(--h) - 34 * var(--u)); }
-  .jeo-clue-body:has(> .jeo-answer:not([hidden])) .jeo-clue-img { max-height: calc(var(--h) - 41 * var(--u)); }
+  .jeo-clue-img { max-height: calc((var(--h) - 34 * var(--u)) * var(--fit, 1)); }
+  .jeo-clue-body:has(> .jeo-answer:not([hidden])) .jeo-clue-img { max-height: calc((var(--h) - 41 * var(--u)) * var(--fit, 1)); }
   .jeo-crop { max-height: calc(var(--h) - 32 * var(--u)); width: auto; height: calc(var(--h) - 32 * var(--u)); }
   .jeo-crop .jeo-clue-img, .jeo-clue-body.jeo-big:not(.jeo-explained) .jeo-pic .jeo-clue-img { max-height: none; }
+  .jeo-big .jeo-pic .jeo-clue-img { flex: 1 1 0; min-height: 0; width: 100%; }
   /* with a picture for the answer: side by side */
   :not(.jeo-explained) > .jeo-answer:has(> .jeo-clue-img:not([hidden])) { display: grid; grid-template-columns: auto auto; gap: calc(.6 * var(--u)) calc(3 * var(--u)); }
   :not(.jeo-explained) > .jeo-answer > .jeo-clue-img { grid-area: 1 / 1 / span 2; }
@@ -445,7 +454,7 @@ body:has(.jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { over
   /* the whole cover beside its title */
   .jeo-whole:not(.jeo-on-bg) { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; justify-items: center; align-items: center; gap: var(--u) calc(4 * var(--u)); }
   .jeo-whole:not(.jeo-on-bg) > .jeo-clue-text { grid-column: 1 / -1; }
-  .jeo-whole:not(.jeo-on-bg, .jeo-explained) .jeo-pic .jeo-clue-img { max-height: calc(var(--h) - 28 * var(--u)); }
+  .jeo-whole:not(.jeo-on-bg, .jeo-explained) .jeo-pic .jeo-clue-img { max-height: calc((var(--h) - 28 * var(--u)) * var(--fit, 1)); }
   .jeo-time { gap: calc(1.5 * var(--u)); }
   .jeo-time .lamps { gap: calc(.55 * var(--u)); }
   .jeo-time i { width: calc(.7 * var(--u)); height: calc(2.25 * var(--u)); }
@@ -487,7 +496,9 @@ body:has(.jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { over
   .jeo-end-dlg .jeo-end { height: 100%; grid-template-columns: calc(66 * var(--u)) calc(25 * var(--u)); justify-content: center; align-items: center; }
   .jeo-end-dlg .jeo-end:not(:has(.jeo-credit-card)) { grid-template-columns: 1fr; }
   .jeo-end-dlg .jeo-end-main { padding-bottom: 0; }
-  .jeo-screen > .jeo-end { --e: calc(.68 * var(--u)); grid-template-columns: 1.7fr 1fr; align-items: center; }
+  .jeo-screen > .jeo-end { --e: calc(.68 * var(--u)); grid-template-columns: 1.7fr 1fr; align-items: safe center; }
+  .jeo-screen .jeo-credits dt { padding-top: 4px; }
+  .jeo-screen .jeo-credits dd { margin-bottom: 4px; }
   .jeo-screen > .jeo-end:not(:has(.jeo-credit-card)) { grid-template-columns: 1fr; }
 }
 /* 4:3 and squarer: the host's stage uses the width, the players' wall gets taller */

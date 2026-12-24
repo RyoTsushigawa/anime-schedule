@@ -1718,9 +1718,7 @@ function introduce() {
   drawIntroNow();
 }
 // fields are used up from the start where "Fragen von euch" has fewer questions than the board has rows
-const alreadyPlayed = () =>
-  play.log.some(e => !/^1:/.test(e.key)) ||
-  bulbs()[0] > (play.extra || []).reduce((n, cat) => n + cat.clues.filter(k => !k.q).length, 0);
+const alreadyPlayed = () => play.log.some(e => !/^1:/.test(e.key)) || bulbs()[0] > 0;
 function drawIntroNow() {
   $('playIntro').hidden = intro == null;
   if (intro != null)
@@ -2062,10 +2060,10 @@ function playersView() {
     title: $('playTitle').textContent,
     cats: game.categories.map(cat => cat.name),
     tiles: game.categories.map((cat, c) => cat.clues.map((k, r) => (play.used[clueKey(c, r)] ? null : k.value))),
-    values: game.categories.map(cat => cat.clues.map(k => k.value)),
+    values: game.categories.map((cat, c) => cat.clues.map((k, r) => (leftOver(k, c, r) ? 0 : k.value))),
     won: game.categories.map((cat, c) => cat.clues.map((_, r) => wonAt(clueKey(c, r)))),
     ...scene(),
-    turn: chooser(play),
+    turn: picking(),
     bulbs: bulbs(),
     intro: intro == null ? null : introView(),
     scores: podiums(),
@@ -2082,6 +2080,8 @@ const rightNow = () =>
       ? [i]
       : []
   );
+// whose turn it is to pick; nobody once the board is empty
+const picking = () => (remaining(game, play) ? chooser(play) : null);
 const topValue = () => Math.max(0, ...game.categories.flatMap(cat => cat.clues.map(k => k.value)));
 function scene() {
   if ($('endDlg').open) return { scene: 'end' };
@@ -2096,9 +2096,11 @@ function scene() {
   if (first >= 0 && !resultFor(play, pointsKey(), first)) return { scene: 'buzz', who: first, gold };
   return { scene: usesBuzzer() && room?.phase === 'open' ? 'free' : 'question', gold };
 }
+// a field without a question at the end of "Fragen von euch"
+const leftOver = (k, c, r) => !k.q && !k.qImg && !k.a && !k.aImg && !!play.used[clueKey(c, r)];
 const bulbs = () => {
   const left = remaining(game, play),
-    all = game.categories.reduce((n, cat) => n + cat.clues.length, 0);
+    all = game.categories.reduce((n, cat, c) => n + cat.clues.filter((k, r) => !leftOver(k, c, r)).length, 0);
   return [all - left - (open?.kind === 'clue' && !['solution', 'none'].includes(scene().scene) ? 1 : 0), all];
 };
 // who had their try, not who can't take part at all: that would tell whose question it is
@@ -2122,7 +2124,7 @@ function podiums() {
   const { scene: now, who } = scene(),
     right = open && open.phase !== 'wager' ? rightNow() : [],
     out = guessed(),
-    turn = chooser(play);
+    turn = picking();
   return play.players.map((p, i) => {
     const entry = open && play.log.findLast(e => e.key === pointsKey() && e.player === i && !e.bonus),
       ready = field => onPhone(field).some(n => sameName(n, p.name)),
@@ -2132,7 +2134,8 @@ function podiums() {
     if (now === 'board' && i === turn) [state, sub] = ['turn', 'wählt'];
     else if (open?.kind === 'final') {
       if (entry) [state, sub] = [entry.result > 0 ? 'on' : 'off', `${Math.abs(entry.delta)} gesetzt`];
-      else if (open.phase === 'wager') sub = ready('bet') ? 'hat gesetzt' : there ? 'setzt noch' : '';
+      else if (open.phase === 'wager')
+        sub = ready('bet') ? 'hat gesetzt' : there && maxWager(p.score, game, true) ? 'setzt noch' : '';
       else if (!play.final.entries && open.phase === 'q') {
         sub = ready('answered') ? 'abgegeben' : there ? 'schreibt noch' : '';
         if (ready('answered')) state = 'turn';
@@ -2153,7 +2156,7 @@ function drawStudio() {
   if (!play || $('playStage').hidden) return;
   const now = scene(),
     stage = $('playStage'),
-    turn = chooser(play);
+    turn = picking();
   light(stage, now);
   stage.classList.toggle('asking', !!open);
   stage.classList.toggle('covered', !!open || intro != null);
@@ -2258,7 +2261,11 @@ function drawPlayBoard() {
     $('playBoard'),
     game.categories.map(cat => cat.name),
     game.categories.map((cat, c) =>
-      cat.clues.map((k, r) => ({ value: k.value, used: !!play.used[clueKey(c, r)], won: wonAt(clueKey(c, r)) }))
+      cat.clues.map((k, r) => ({
+        value: leftOver(k, c, r) ? 0 : k.value,
+        used: !!play.used[clueKey(c, r)],
+        won: wonAt(clueKey(c, r))
+      }))
     ),
     play.players.map(p => p.name),
     openClue
@@ -2392,11 +2399,17 @@ function openClue(c, r) {
     savePlay();
   }
   tried = barred(); // whoever sent the question knows the answer
+  // opened again after a reload: a wrong answer still counts as the one try
+  if (!k.parts)
+    tried.push(...everyone(play).flatMap(({ name, i }) => (resultFor(play, pointsKey(), i) < 0 ? [name] : [])));
   lockBuzzer();
   $('clue').hidden = false;
   drawClue();
   growFrom($('clue'), tileAt($('playBoard'), key));
-  if (secretRound()) tellFinal();
+  if (secretRound()) {
+    savePlay(); // its key: after a reload the helper still has what was handed in
+    tellFinal();
+  }
   drawPlayBoard();
 }
 function openFinal() {
@@ -2404,6 +2417,7 @@ function openFinal() {
   $('playFinal').blur(); // the space bar belongs to the final now
   play.final ||= { wagers: {}, done: false };
   play.final.key ||= newId();
+  savePlay(); // after a reload the helper still has the stakes
   open = {
     kind: 'final',
     key: 'final',
@@ -2757,6 +2771,9 @@ function closeClue(silent) {
   $('clue').hidden = true;
   open = null;
   namesFor = null;
+  $('playScores')
+    .querySelectorAll('.jeo-award')
+    .forEach(slot => slot.replaceChildren()); // they belong to the question
   drawNames();
   lockBuzzer();
   if (!silent) {
@@ -3416,11 +3433,13 @@ $('endCertificate').onclick = async () => {
   }
 };
 $('endCopy').onclick = async () => {
-  const medals = ['🥇', '🥈', '🥉'];
+  const medals = ['🥇', '🥈', '🥉'],
+    list = standings(play),
+    place = p => list.findIndex(x => x.score === p.score); // the same points, the same place
   const text =
     `**Jeopardy: ${game.title}**\n` +
-    standings(play)
-      .map((p, i) => `${medals[i] || `${i + 1}.`} ${withMembers(p)}: ${p.score.toLocaleString('de-DE')}`)
+    list
+      .map(p => `${medals[place(p)] || `${place(p) + 1}.`} ${withMembers(p)}: ${p.score.toLocaleString('de-DE')}`)
       .concat(credits(play).map(c => `-# ${c.title}: ${c.who}${c.text && ` (${c.text})`}`))
       .join('\n');
   try {
