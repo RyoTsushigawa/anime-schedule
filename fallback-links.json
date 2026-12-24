@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-23T16:12:46.332Z",
+ "generated": "2026-12-24T07:51:48.996Z",
  "byAnilist": {
   "235": {
    "title": "Meitantei Conan",
@@ -287,7 +287,7 @@
    "malId": 62311
   },
   "197620": {
-   "title": "Sekiro: No Defeat (TV)",
+   "title": "Sekiro: No Defeat",
    "malId": 65066
   },
   "198727": {
@@ -723,6 +723,10 @@
   "214969": {
    "title": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
    "malId": 64782
+  },
+  "214973": {
+   "title": "Pui Pui Molcar Special",
+   "malId": null
   },
   "215695": {
    "title": "Komadori Mofmof Parade",
