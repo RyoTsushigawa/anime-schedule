@@ -215,3 +215,27 @@ test('only the host hears who leaves the page', async () => {
   assert.deepEqual(host.last, { t: 'away', person: 'Marvin', away: true });
   assert.ok(b.got.every(m => m.t === 'state'));
 });
+
+test('the funniest answer: voted for without names, never for your own', async () => {
+  const { join } = room();
+  const [host, a, b, c, d] = [await join('host', 'Ryo'), ...await Promise.all(['Marvin', 'Terra', 'Lea', 'Kim'].map(n => join('player', n)))];
+  const tell = step => host.say({ t: 'final', key: 'f1', step, funny: true, q: 'Wer?', a: step === 'answer' ? '' : 'Son Goku',
+    players: ['Marvin', 'Terra', 'Lea', 'Kim'].map(name => ({ name, own: name === 'Kim' })) });
+  await tell('answer');
+  await a.say({ t: 'answer', text: 'Ein Brot' }); await b.say({ t: 'answer', text: 'ein brot!' }); await c.say({ t: 'answer', text: 'son goku' });
+  await d.say({ t: 'answer', text: 'Meins' });
+  assert.ok(!JSON.stringify([host.got, b.got.map(m => m.final?.choices)]).includes('Brot'), 'nothing before the vote');
+  await tell('vote');
+  assert.deepEqual(host.last.final.choices, ['Ein Brot'], 'same joke once, right answer and the author\'s out');
+  assert.deepEqual([a, b, c].map(p => p.last.final.yours), [0, 0, -1]);
+  await a.say({ t: 'vote', pick: 0 }); await d.say({ t: 'vote', pick: 0 }); await c.say({ t: 'vote', pick: 7 });
+  assert.deepEqual(host.last.final.voted, [], 'not for your own, not the author, not what is not there');
+  await c.say({ t: 'vote', pick: 0 });
+  assert.deepEqual(host.last.final.voted, ['Lea']);
+  assert.ok(![host, a, b, c, d].some(p => JSON.stringify(p.got).includes('"by"')) && !JSON.stringify([a.got, d.got]).includes('Goku'));
+  await tell('vote');
+  assert.deepEqual(host.last.final.voted, ['Lea'], 'told again: the votes stay');
+  await tell('done');
+  assert.deepEqual(host.last.final.choices, [{ text: 'Ein Brot', by: ['Marvin', 'Terra'], votes: 1 }]);
+  assert.equal(a.last.final.choices, undefined);
+});

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import worker from '../workers/season-votes/index.js';
 import './votes-identity-stub.mjs';
 import { bindLedger } from './wallet-ledger-stub.mjs';
-import { groupCategories, authorBonus, newPlay, mark, undo, resultFor, numberOf, judgeGuesses } from '../jeopardy-core.mjs';
+import { groupCategories, authorBonus, newPlay, mark, undo, resultFor, numberOf, judgeGuesses, judgeVotes } from '../jeopardy-core.mjs';
 
 const origin = 'https://ryotsushigawa.github.io';
 function helper() {
@@ -96,4 +96,19 @@ test('the closest estimate wins; the author is suggested from 15 % or 2 years on
   assert.deepEqual(judge('2010', '2012', '1990'), [[0], true]);
   assert.deepEqual(judge('2010', '2007'), [[0], false], 'years: 2, not 15 %');
   assert.deepEqual(judge('100', ''), [[], false]);
+});
+
+test('the funniest answer wins: may come without an answer; ties and the author\'s half', async () => {
+  const { call } = helper();
+  const save = x => call('', { person: 'Marvin', questions: [{ q: 'Wer?', a: '', ...x }] }, MARVIN);
+  assert.equal((await save({})).status, 400);
+  assert.equal((await save({ funny: true })).saved, 1);
+  assert.deepEqual((await call('?person=Marvin', null, MARVIN)).mine, [{ q: 'Wer?', a: '', funny: true }]);
+  assert.equal(groupCategories((await call('/board', null, RYO)).questions, [100], 1)[0].clues[0].funny, true);
+  const judge = (...votes) => { const { tied, half } = judgeVotes(votes); return [tied, tied.length === 1 && half(tied[0])]; };
+  assert.deepEqual(judge(1, 2, 1), [[1], true]);
+  assert.deepEqual(judge(2, 1, 1, 1), [[0], false]);
+  assert.deepEqual(judge(1, 1), [[0, 1], false]);
+  assert.deepEqual(judge(0), [[0], false], 'nobody voted');
+  assert.deepEqual(judge(), [[], false]);
 });

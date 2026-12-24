@@ -1,15 +1,17 @@
 // The buzzer of a Jeopardy evening (jeopardy.html): the host frees it, everyone presses on their own device.
 // One room as its own Durable Object, apart from the ledger. WebSockets with hibernation, so nobody polls and an
 // open page costs nothing while nothing happens.
-// Messages in:  hello {role:'host'|'player',person,headers}, watch, player: away {away} (left the page or is back; only told to the host) / buzz {round,ms} / bet {wager} / answer {text},
+// Messages in:  hello {role:'host'|'player',person,headers}, watch, player: away {away} (left the page or is back; only told to the host) / buzz {round,ms} / bet {wager} / answer {text} / vote {pick},
 //               host: view {view} (what the players' devices show; replaces the last one),
-//               host: open {out:[names],seconds} / close / final {key,step:'wager'|'answer'|'done',category,q,players:[{name,max,own}],guess,seconds}
+//               host: open {out:[names],seconds} / close / final {key,step:'wager'|'answer'|'vote'|'done',category,q,players:[{name,max,own}],guess,funny,a,seconds}
 // Messages out: state {phase,round,order,out,age,host,people,final}, denied {error}, view {view} (players only), away {person,away} (host only)
 // Pictures of the view come over HTTP (/jeopardy/picture): the host's page hands them in, the address is a random id that
 // nobody has before the view names it. They are gone after PICTURE_MS.
 // seconds: how long there is to answer. After a press it is only shown (the answer is spoken, the host decides); in the
 // final it counts here, from the moment the question is out, and late answers are not taken.
 // guess: the same for one estimation question of "Fragen von euch": no stake, starts at 'answer', own: whoever sent it.
+// funny: "Lustigste Antwort gewinnt" of "Fragen von euch": 'answer', then 'vote': the answers mixed and without names, the
+// same joke twice is one, the right answer (a) is out. Who wrote what and the votes come with 'done', to the host only.
 // Final Jeopardy: stakes and answers stay here. Players only ever get their own; the host shares their screen, so they
 // get just the names of who is ready, and the content once the final is closed (step 'done').
 // watch: Home Assistant's lamps, without a sign-in; they only get state {phase,round}, never a name.
@@ -28,21 +30,37 @@ export const reaction=(ms,elapsed)=>Math.round(Math.min(elapsed,Math.max(Number.
 const text=(v,max)=>typeof v==='string'?v.trim().slice(0,max):'';
 const seconds=v=>Math.min(600,Math.max(0,Math.round(Number(v))||0));
 const sameName=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
-const STEPS=['wager','answer','done'];
+const STEPS=['wager','answer','vote','done'];
+const plain=t=>t.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')||t;
+function choicesOf(entries,right){
+ const found=new Map();
+ for(const [person,{answer}] of Object.entries(entries))if(answer&&plain(answer)!==plain(right)){
+  const same=found.get(plain(answer));
+  if(same)same.by.push(person);else found.set(plain(answer),{text:answer,by:[person]});
+ }
+ return [...found.values()].map(c=>[Math.random(),c]).sort((a,b)=>a[0]-b[0]).map(([,c])=>c);
+}
 // the same key again (the host reopened it, or reloaded): what was handed in stays
-const finalFrom=(m,old,running)=>({key:text(m.key,40),step:STEPS.includes(m.step)?m.step:'wager',guess:!!m.guess,category:text(m.category,200),q:text(m.q,1000),
+function finalFrom(m,old,running){
+ const final=finalBase(m,old,running);
+ if(final.funny&&['vote','done'].includes(final.step))final.choices=old?.key===final.key&&old.choices||choicesOf(final.entries,text(m.a,200));
+ return final;
+}
+const finalBase=(m,old,running)=>({key:text(m.key,40),step:STEPS.includes(m.step)?m.step:'wager',guess:!!m.guess,funny:!!m.funny,category:text(m.category,200),q:text(m.q,1000),
  players:(Array.isArray(m.players)?m.players:[]).slice(0,30).map(p=>({name:text(p?.name,60),max:Math.max(0,Math.round(Number(p?.max))||0),own:!!p?.own})),
  entries:old?.key===text(m.key,40)?old.entries:{},
  // told again while it runs: the time goes on; closed in between: it starts anew
  ends:m.step!=='answer'||!seconds(m.seconds)?0:running&&old.key===text(m.key,40)&&old.ends||Date.now()+seconds(m.seconds)*1000});
 function finalFor(final,who){
- const {key,step,guess,category,q,players,entries,ends}=final,me=players.find(p=>sameName(p.name,who.person));
+ const {key,step,guess,funny,category,q,players,entries,ends,choices}=final,me=players.find(p=>sameName(p.name,who.person));
  const time=ends?{left:Math.max(0,ends-Date.now())}:{};
  if(who.role==='host'){
   const ready=field=>Object.keys(entries).filter(p=>entries[p][field]!=null);
-  return {key,step,bet:ready('wager'),answered:ready('answer'),...time,...(step==='done'&&{entries})};
+  return {key,step,bet:ready('wager'),answered:ready('answer'),...time,...(step==='done'&&{entries}),
+   ...(step==='vote'&&{voted:ready('vote'),choices:choices?.map(c=>c.text)}),
+   ...(step==='done'&&choices&&{choices:choices.map((c,i)=>({...c,votes:Object.values(entries).filter(e=>e.vote===i).length}))})};
  }
- return {key,step,guess,own:!!me?.own,category,q:step==='wager'?'':q,max:me?.max??null,mine:entries[who.person]||{},...time};
+ return {key,step,guess,funny,...(step==='vote'&&choices&&{choices:choices.map(c=>c.text),yours:choices.findIndex(c=>c.by.includes(who.person))}),own:!!me?.own,category,q:step==='wager'?'':q,max:me?.max??null,mine:entries[who.person]||{},...time};
 }
 
 export class BuzzerRoom {
@@ -114,9 +132,10 @@ export class BuzzerRoom {
    return;
   }
   if(who?.role==='player'&&room.phase==='final'){
-   const {step,players,entries,ends}=room.final,me=players.find(p=>sameName(p.name,who.person)),max=me?.max;
+   const {step,players,entries,ends,choices}=room.final,me=players.find(p=>sameName(p.name,who.person)),max=me?.max;
    const entry=max==null||me.own?null:m.t==='bet'&&step==='wager'?{wager:Math.min(max,Math.max(0,Math.round(Number(m.wager))||0))}
-    :m.t==='answer'&&step==='answer'&&(!ends||Date.now()<ends+LATE_MS)?{answer:text(m.text,200)}:null;
+    :m.t==='answer'&&step==='answer'&&(!ends||Date.now()<ends+LATE_MS)?{answer:text(m.text,200)}
+    :m.t==='vote'&&step==='vote'&&choices?.[m.pick]&&!choices[m.pick].by.includes(who.person)?{vote:m.pick}:null;
    if(entry)return this.set({...room,final:{...room.final,entries:{...entries,[who.person]:{...entries[who.person],...entry}}}});
   }
   if(who?.role==='player'&&m.t==='buzz'&&room.phase==='open'&&m.round===room.round&&!room.out.includes(who.person)&&!room.order.some(o=>o.person===who.person)){

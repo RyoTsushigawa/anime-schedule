@@ -113,6 +113,8 @@ first press the room waits 400 ms for slower connections and then ranks by the r
 Final Jeopardy: the host sends `{t:'final',step}` (`wager`, `answer`, `done`), players `{t:'bet'}` and `{t:'answer'}`. The host's
 screen is shared, so until `done` it only gets the names of who is ready; players only ever get their own entry.
 `seconds` limits the time to answer: after a press it is only shown (`open`), in the final late answers are refused.
+"Lustigste Antwort gewinnt" (`funny`) has the step `vote` in between: everyone gets the answers mixed and without names and sends
+`{t:'vote',pick}`, never for their own; who wrote what and the votes go to the host with `done`.
 The host's page also sends `{t:'view',view}`, what its screen shows right now (at most 60,000 characters); the room hands it
 to the players, also to late ones. Its pictures: `POST /jeopardy/picture` (members, `image/*`, at most 6 MB) gives a random
 id, `GET /jeopardy/picture?id=` the picture. They lie in the room's own storage and are deleted after 12 hours, when the
@@ -134,6 +136,6 @@ nothing is stored.
 ## Jeopardy "Fragen von euch"
 
 `GET /jeopardy/questions?person=` gives a member's own questions and how many each person has sent; `POST` with
-`{ person, questions: [{ q, a, guess? }] }` (`guess: true`: an estimation question, `a` is a number) replaces their own (at most two). `GET /jeopardy/questions/board` (all of them) and
+`{ person, questions: [{ q, a, guess?, funny? }] }` (`guess: true`: an estimation question, `a` is a number; `funny: true`: the funniest answer wins, `a` may be empty) replaces their own (at most two). `GET /jeopardy/questions/board` (all of them) and
 `POST /jeopardy/questions/done` `{ id }` (opened in a game, so used up) are for the owner's sign-in only.
 Ledger records `jeoq:<person>`. Tests: `node --test tests/jeopardy-questions.test.mjs`.
