@@ -111,9 +111,10 @@ export function drawMirror(view) {
     for (const tile of tiles) add(board, `jeo-tile${tile[r] == null ? ' used' : ''}`, tile[r] ?? '');
   $('mirrorScores').replaceChildren();
   const lead = Math.max(...scores.map(s => s.score));
-  for (const { name, score } of scores) {
+  for (const { name, score, members } of scores) {
     const box = add($('mirrorScores'), `jeo-score${score === lead && score > 0 ? ' lead' : ''}`, '');
     add(box, 'name', name);
+    if (members) add(box, 'members', members.join(', '));
     add(box, `pts${score < 0 ? ' neg' : ''}`, score.toLocaleString('de-DE'));
   }
   $('mirrorClue').hidden = !clue;

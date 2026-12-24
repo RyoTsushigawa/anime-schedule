@@ -241,3 +241,30 @@ test('the funniest answer: voted for without names, never for your own', async (
   assert.deepEqual(host.last.final.choices, [{ text: 'Ein Brot', by: ['Marvin', 'Terra'], votes: 1 }]);
   assert.equal(a.last.final.choices, undefined);
 });
+
+test('teams: one stake and one answer in the final; no vote for the own team', async () => {
+  const { join } = room();
+  const [host, a, b, c] = [await join('host', 'Ryo'), await join('player', 'Marvin'), await join('player', 'Terra'), await join('player', 'Lea')];
+  const team = (shared, max) => [['Marvin', 'Rot'], ['Terra', 'Rot'], ['Lea', 'Blau']].map(([name, team]) => ({ name, team, shared, max }));
+  const final = step => host.say({ t: 'final', key: 'f', step, players: team(true, 500) });
+  await final('wager');
+  await a.say({ t: 'bet', wager: 300 });
+  assert.deepEqual([b.last.final.mine.wager, b.last.final.team, c.last.final.mine.wager], [300, 'Rot', undefined]);
+  await b.say({ t: 'bet', wager: 400 });
+  await final('answer');
+  await b.say({ t: 'answer', text: 'Bocchi' });
+  assert.deepEqual([host.last.final.bet, host.last.final.answered, a.last.final.mine], [['Rot'], ['Rot'], { wager: 400, answer: 'Bocchi' }]);
+  await final('done');
+  assert.deepEqual(host.last.final.entries, { Rot: { wager: 400, answer: 'Bocchi' } });
+
+  const funny = step => host.say({ t: 'final', key: 'w', step, funny: true, a: step === 'answer' ? '' : 'x', players: team(false, 0) });
+  await funny('answer');
+  await a.say({ t: 'answer', text: 'Brot' }); await c.say({ t: 'answer', text: 'Kaese' });
+  await funny('vote');
+  const { choices, off } = b.last.final;
+  assert.deepEqual(off, [choices.indexOf('Brot')]);
+  await b.say({ t: 'vote', pick: choices.indexOf('Brot') });
+  assert.deepEqual(host.last.final.voted, []);
+  await b.say({ t: 'vote', pick: choices.indexOf('Kaese') });
+  assert.deepEqual(host.last.final.voted, ['Terra']);
+});

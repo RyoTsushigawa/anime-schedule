@@ -73,6 +73,11 @@
     <p class="jeo-muted">Spieler oder Teams eintragen. Du moderierst: Feld anklicken, Frage vorlesen, Antwort zeigen, Punkte vergeben.</p>
     <div id="setupPlayers" class="jeo-setup-players"></div>
     <div class="jeo-actions"><button id="setupAdd" class="pill" type="button">+ Spieler</button></div>
+    <label class="jeo-check"><input id="setupTeams" type="checkbox"> Teams <span>(die Punkte gehen ans Team, alle behalten ihren eigenen Buzzer)</span></label>
+    <div id="setupTeamBox" class="jeo-setup-teams" hidden>
+      <div id="setupTeamNames" class="jeo-setup-players"></div>
+      <div class="jeo-actions"><button id="setupTeamAdd" class="pill" type="button">+ Team</button><button id="setupTeamDraw" class="pill" type="button">Teams auslosen</button></div>
+    </div>
     <label class="jeo-check"><input id="setupNegative" type="checkbox" checked> Falsche Antwort kostet die Punkte</label>
     <label class="jeo-check"><input id="setupBuzz" type="checkbox"> Buzzer <span>(alle spielen auf ihrem eigenen Handy oder PC mit und sehen dort auch das Brett)</span></label>
     <div id="setupBuzzInfo" class="jeo-buzz-info" hidden><div id="setupBuzzWho" class="identity-box"></div><span id="setupBuzzText" class="jeo-muted" role="status" aria-live="polite"></span><button id="setupBuzzCopy" class="pill" type="button">Link zum Mitspielen kopieren</button></div>

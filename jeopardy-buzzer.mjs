@@ -1,5 +1,5 @@
 // The Jeopardy buzzer in the browser: the players' big button (#buzz). The connection is room-connection.mjs.
-import { numberOf, sameName } from './jeopardy-core.mjs';
+import { isOf, numberOf, sameName } from './jeopardy-core.mjs';
 import { drawMirror } from './jeopardy-view.mjs';
 import { connectBuzzer, signedIn } from './room-connection.mjs';
 import { addSound, hasSound, playSound, soundButton, soundsReady, wakeSounds } from './game-sounds.mjs';
@@ -69,7 +69,7 @@ function drawFinal() {
   $('finalForm').hidden = !final;
   $('buzzer').hidden = $('buzzTime').hidden = $('buzzText').hidden = $('buzzHelp').hidden = !!final;
   if (!final) return;
-  const { key, step, guess, funny, own, category, q, max, mine, choices, yours } = final,
+  const { key, step, guess, funny, own, category, q, max, mine, choices, off = [final.yours], team } = final,
     voting = step === 'vote',
     betting = step === 'wager',
     sent = betting ? mine.wager : mine.answer,
@@ -81,22 +81,31 @@ function drawFinal() {
     : q || 'Die Frage siehst du im Stream.';
   $('finalField').hidden = $('finalSend').hidden =
     voting || step === 'done' || over || own || max == null || (betting && !max);
-  drawVotes(voting ? choices : [], i => own || max == null || i === yours, mine.vote);
+  drawVotes(voting ? choices : [], i => own || max == null || off.includes(i), mine.vote);
   if (asked !== key + step) {
     asked = key + step;
     $('finalInput').type = betting ? 'number' : 'text';
     if (betting) Object.assign($('finalInput'), { min: 0, max, step: 1, inputMode: 'numeric' });
     else Object.assign($('finalInput'), { maxLength: 200, inputMode: guess ? 'decimal' : 'text' });
     $('finalInput').value = sent ?? '';
-    $('finalLabel').textContent = betting ? `Dein Einsatz (0 bis ${max})` : guess ? 'Deine Schätzung' : 'Deine Antwort';
+    $('finalLabel').textContent = betting
+      ? `${team ? 'Euer' : 'Dein'} Einsatz (0 bis ${max})`
+      : guess
+        ? 'Deine Schätzung'
+        : team
+          ? 'Eure Antwort'
+          : 'Deine Antwort';
   }
   showTime($('finalTime'), step === 'answer' && !own && max != null ? time.left() : null);
-  const stake = mine.wager == null ? '' : `Dein Einsatz: ${mine.wager}. `;
+  const stake = mine.wager == null ? '' : `${team ? 'Euer' : 'Dein'} Einsatz: ${mine.wager}. `;
+  const together = team && !over && step !== 'done' ? ` Für ${team} zählt, was zuletzt abgegeben wurde.` : '';
   $('finalNote').textContent =
-    max == null
+    (max == null
       ? 'Du stehst nicht in der Punkteliste. Sag der Spielleitung kurz Bescheid.'
       : own
-        ? `Das ist deine Frage, hier ${funny ? 'schreibst und stimmst' : 'schätzt'} du nicht mit.`
+        ? view?.scores?.some(p => p.members && isOf(p, me)) && !funny
+          ? 'Diese Frage kommt aus deinem Team, hier schätzt ihr nicht mit.'
+          : `Das ist deine Frage, hier ${funny ? 'schreibst und stimmst' : 'schätzt'} du nicht mit.`
         : voting
           ? voteNote(final)
           : step === 'done'
@@ -111,7 +120,8 @@ function drawFinal() {
                     : `${stake}„${sent}“ ist abgegeben. Ändern geht, bis aufgedeckt wird.`
                   : betting
                     ? `Nur du siehst deinen Einsatz. Sobald die Frage kommt, hast du ${FINAL_SECONDS} Sekunden für die Antwort.`
-                    : `${stake}Nur du siehst ${guess ? 'deine Schätzung' : 'deine Antwort'}, bis aufgedeckt wird.`;
+                    : `${stake}Nur du siehst ${guess ? 'deine Schätzung' : 'deine Antwort'}, bis aufgedeckt wird.`) +
+    together;
 }
 // the funniest answer: everyone's, mixed and without names
 function drawVotes(choices, off, picked) {
@@ -133,7 +143,7 @@ function drawVotes(choices, off, picked) {
     })
   );
 }
-const voteNote = ({ choices, yours, mine }) =>
+const voteNote = ({ choices, yours, mine, off = [] }) =>
   !choices.length
     ? 'Es gibt keine Antwort zum Abstimmen.'
     : `${mine.answer && yours < 0 ? 'Deine Antwort war die richtige und ist deshalb raus. ' : ''}${
@@ -141,7 +151,7 @@ const voteNote = ({ choices, yours, mine }) =>
           ? 'Deine Stimme zählt. Ändern geht, bis aufgelöst wird.'
           : choices.length === 1 && yours === 0
             ? 'Außer dir hat niemand etwas geschrieben.'
-            : 'Tipp auf die lustigste Antwort. Für deine eigene kannst du nicht stimmen.'
+            : `Tipp auf die lustigste Antwort. Für ${off.length > 1 ? 'die aus deinem Team' : 'deine eigene'} kannst du nicht stimmen.`
       }`;
 $('finalForm').onsubmit = e => {
   e.preventDefault();
@@ -159,6 +169,7 @@ $('finalForm').onsubmit = e => {
 function handIn() {
   const value = $('finalInput').value.trim();
   if (final?.guess && numberOf(value) == null) return;
+  if (final?.team && final.mine.answer != null) return; // what the team handed in stays
   if (final?.step === 'answer' && !final.own && final.max != null && value && value !== final.mine.answer)
     line.send({ t: 'answer', text: value });
 }
@@ -166,7 +177,9 @@ function handIn() {
 let picking = false;
 function drawSabotage() {
   const { note, by = [], targets = [] } = (room?.host && view?.sabotage) || {},
-    may = by.some(n => sameName(n, me)) && targets.some(n => !sameName(n, me)),
+    // in teams nobody of the own one
+    others = targets.filter(n => !sameName(n, me) && !view.scores.some(p => isOf(p, me) && isOf(p, n))),
+    may = by.some(n => sameName(n, me)) && others.length > 0,
     button = (text, onclick, extra = '') =>
       Object.assign(document.createElement('button'), {
         type: 'button',
@@ -188,14 +201,12 @@ function drawSabotage() {
         ? [button('Buzzer-Sabotage', pick(true))]
         : [
             'Wen sperrst du für die nächste Buzzer-Frage?',
-            ...targets
-              .filter(n => !sameName(n, me))
-              .map(target =>
-                button(target, () => {
-                  line.send({ t: 'sabotage', target });
-                  pick(false)();
-                })
-              ),
+            ...others.map(target =>
+              button(target, () => {
+                line.send({ t: 'sabotage', target });
+                pick(false)();
+              })
+            ),
             button('Abbrechen', pick(false))
           ])
   );

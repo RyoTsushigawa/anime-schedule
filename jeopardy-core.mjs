@@ -174,10 +174,17 @@ function shuffle(list, random) {
 
 // b: also the author of a question, which only "Fragen von euch" have
 export const sameName = (a, b = '') => a.trim().toLowerCase() === b.trim().toLowerCase();
+// Teams: a player with members. The points are the team's, everyone keeps their own buzzer. Playing alone: the player
+// is the one person.
+export const peopleOf = p => p.members || [p.name];
+export const isOf = (p, name) => peopleOf(p).some(n => sameName(n, name));
+export const everyone = state => state.players.flatMap((p, i) => peopleOf(p).map(name => ({ name, i })));
+export const withMembers = p => (p.members ? `${p.name} (${p.members.join(', ')})` : p.name);
+// names: of the players, or teams as { name, members }
 export function newPlay(game, names) {
   return {
     gameId: game.id,
-    players: names.map(name => ({ name, score: 0 })),
+    players: names.map(p => ({ ...(typeof p === 'string' ? { name: p } : p), score: 0 })),
     used: {},
     log: [],
     negative: true,
@@ -355,12 +362,15 @@ export function standings(state) {
   return state.players.map((p, i) => ({ ...p, index: i })).sort((a, b) => b.score - a.score);
 }
 // Buzzer-Sabotage: whoever is last may once a game lock someone else out of one question. Nobody while all are level,
-// and not with two players: the other one would have the question alone.
+// and not when only one other person is there: the question would be nobody's. A team locks out one person of another.
 export function saboteurs(state) {
   const scores = state.players.map(p => p.score),
     last = Math.min(...scores);
-  if (scores.length < 3 || last === Math.max(...scores)) return [];
-  return state.players.filter(p => p.score === last && !state.sabotaged?.includes(p.name)).map(p => p.name);
+  if (last === Math.max(...scores)) return [];
+  const all = everyone(state).length;
+  return state.players
+    .filter(p => p.score === last && all - peopleOf(p).length > 1 && !state.sabotaged?.includes(p.name))
+    .map(p => p.name);
 }
 // The credits: small titles from what happened, [{ title, who, text }]. Three or more level: nobody stands out.
 // state.buzzes { round: [{ name, ms }] } (the first two), estimates { key: { name, text, answer, off } }, votes { name: n }
@@ -373,7 +383,8 @@ export function credits(state) {
       if (best > 0 && first.length < 3)
         out.push({ title, who: first.map(x => x.name).join(' und '), text: text(first[0], first.length > 1) });
     },
-    count = has => state.players.map((p, i) => ({ name: p.name, n: has(p, i) }));
+    count = (has, list = state.players) => list.map((p, i) => ({ name: p.name, n: has(p, i) })),
+    people = everyone(state); // who pressed or was funny is a person, also in a team
   const buzzes = Object.values(state.buzzes || {}),
     presses = buzzes.map(([first]) => ({ ...first, n: 1 / (first.ms + 1) }));
   if (presses.length)
@@ -384,7 +395,7 @@ export function credits(state) {
     );
   most(
     'Ewig Platz zwei',
-    count(p => buzzes.filter(([, second]) => second?.name === p.name).length),
+    count(p => buzzes.filter(([, second]) => second?.name === p.name).length, people),
     x => `${x.n}-mal knapp zu spät gedrückt`
   );
   const marks = state.log.filter(e => !e.bonus && !/^(1:)?manual$/.test(e.key));
@@ -425,7 +436,7 @@ export function credits(state) {
     );
   most(
     'Lustigste Antworten',
-    count(p => state.votes?.[p.name] || 0),
+    count(p => state.votes?.[p.name] || 0, people),
     x => `${x.n} ${x.n === 1 ? 'Stimme' : 'Stimmen'}`
   );
   return out;
@@ -435,7 +446,7 @@ export function victory(game, state) {
   const list = standings(state),
     best = list[0]?.score;
   if (!(best > 0)) return null;
-  const first = list.filter(p => p.score === best).map(p => p.name);
+  const first = list.filter(p => p.score === best).map(withMembers);
   return {
     season: `Jeopardy: ${game.title}`,
     title: first.length > 1 ? 'Geteilter Jeopardy-Sieg' : 'Jeopardy-Champion',
