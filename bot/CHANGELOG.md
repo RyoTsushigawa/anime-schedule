@@ -225,10 +225,9 @@ The name buttons now list every visible column of the current Guckplan (from the
 When the bot can't tell a person from their Discord name, it shows the group's names as buttons ("Wer bist du?" / "Wer ist …?" / "Wessen Schichtplan ist das?"). The name picked there is now remembered for that Discord account (`people-ids.json` next to the bot), so "Heute raus", "Abwesend eintragen", "Als Schichtplan merken" and `/abwesend` without `person` know it from then on. To set or correct it for anyone straight away: right-click the member › **Apps › Name zuordnen** and pick their name (for people with Manage Server). The bot keeps the Discord user ID, so renaming on Discord changes nothing. The IDs stay on the bot's host, not in this (public) repository.
 
 
-## v8.26: only Ryo decides what the tally counts
+## v8.26: Ryo has the last word on the tally
 
-- `/strich` only takes what is on the list; new things no longer appear by themselves.
-- `/strichliste neu` and `/strichliste löschen` change the list and work only for Ryo (by Discord ID). A removed entry comes back with its strokes when it is added again.
+- `/strichliste löschen` takes a whole entry off the list and works only for Ryo (by Discord ID). Nobody else can add it again; when Ryo makes a stroke for it, it comes back with its old strokes. Everyone still adds new entries with `/strich`.
 - The numbers moved to `/strichliste zeigen`.
 
 ## v8.25: rented status
