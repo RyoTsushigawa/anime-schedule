@@ -297,15 +297,17 @@ export function yearBoard(
   const voices = mix(VOICES, 'voices');
   const cats = Array.from({ length: 16 }, (_, i) => pick('written' + i))
     .reduce((best, x) => (sorts(x) > sorts(best) ? x : best))
-    .map(({ name, open, steps }) => {
+    .map(({ name, open, steps, key }) => {
       for (const [title] of open) used.add(series(title));
       let turn = 0;
+      const from = inYear.find(x => x.seasonKey === key).season;
       return [
         name,
         open.map(([a, q, more], r) => ({
           q: q.replace(/\{r\}/g, () => voices[turn++ % voices.length]),
           a,
           ...(steps && { steps }),
+          ask: `Gesucht: ein Anime aus eurem ${from}`,
           ...(r > 1 && { hint: letters(a) }),
           ...(more?.fake && { fake: more.fake })
         }))
@@ -583,13 +585,13 @@ export async function coverCategory(covers, ask, loads, values = YEAR_VALUES, ph
         photo = (await draw?.(kind, x.image, r)) || '';
       return {
         value: values[r],
-        q: `${text}\nAus welcher Serie ist das?`,
+        q: `${text}\nAus welchem Anime ist das?`,
         a: x.title,
         qImg: photo || x.image,
         aImg: x.image,
         ...(!photo && { crop: Math.min(5, r + 1) }),
         ...(r > 1 && { hint: letters(x.title) }),
-        ...(r === 3 && bait && { fake: 'Aus welcher Serie ist das?', fakeImg: bait.image })
+        ...(r === 3 && bait && { fake: 'Aus welchem Anime ist das?', fakeImg: bait.image })
       };
     })
   );

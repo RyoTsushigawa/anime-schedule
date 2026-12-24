@@ -214,6 +214,8 @@ test('the written categories: seven clues each, the last one for 1000, about sho
   const spring = ['a', 'b', 'c', 'd', 'e', 'f'].flatMap(x => normalizeGame(yearBoard(chronicle, 2026, x, 'spring-2026', undefined, { jokes })).categories),
     winter = ['a', 'b', 'c', 'd', 'e', 'f'].flatMap(x => yearBoard(chronicle, 2026, x, 'winter-2026', undefined, { jokes }).categories);
   assert.ok(spring.filter(c => c.name === 'Google-Suchverlauf').every(c => c.clues.every(k => k.steps && k.q.split('\n').length > 3)));
+  // every written clue says what is looked for
+  assert.ok(winter.filter(c => kinds[c.name]).every(c => c.clues.every(k => k.ask === 'Gesucht: ein Anime aus eurem Winter 2026')));
   assert.ok(winter.every(c => c.clues.every(k => !k.q.includes('{r}'))));
 });
 test('Jeopardy from the year: covers only of the shows themselves, else no such category', async () => {

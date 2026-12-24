@@ -2615,7 +2615,7 @@ $('clueHintShow').onclick = () => {
 // a fake-out stands in for the clue until the real question comes
 const shownClue = () =>
   open.phase === 'fake'
-    ? { q: open.clue.fake || '', qImg: open.clue.fakeImg, a: '' }
+    ? { q: open.clue.fake || '', qImg: open.clue.fakeImg, a: '', ask: open.clue.ask }
     : linesLeft()
       ? {
           ...open.clue,
@@ -2651,6 +2651,7 @@ function clueView() {
     a: answer ? k.a : '',
     aImg: swap ? '' : answerImg,
     bg,
+    ask: answer ? '' : k.ask || '',
     big: !!k.big
   };
 }

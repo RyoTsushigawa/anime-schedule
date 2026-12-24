@@ -103,6 +103,7 @@
 .jeo-crop { display: block; width: min(100%, 460px); aspect-ratio: 4 / 3; max-height: 46vh; overflow: hidden; border: 1px solid var(--line); border-radius: var(--ui-radius); }
 .jeo-crop .jeo-clue-img { display: block; width: 100%; height: 100%; max-height: none; object-fit: cover; border-radius: 0; }
 .jeo-crop .jeo-clue-img[hidden] { display: none; }
+.jeo-clue-ask { font-size: var(--fs-xl); font-weight: 600; color: var(--accent); }
 .jeo-clue-hint { font-size: var(--fs-xl); font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
 .jeo-answer { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 18px; border-top: 1px solid var(--line); width: min(100%, 900px); }
 .jeo-answer-text { color: var(--accent); }
