@@ -230,6 +230,13 @@ When the bot can't tell a person from their Discord name, it shows the group's n
 - A day of the bot's status can be rented in the Taler-Shop on the site. On that day the saying stands first in the status, the next show follows as usual ("Heute wird nicht geskippt · 19:30 Frieren"). The bot reads the rented days once an hour.
 - On by default, because people pay Taler for it: `/status rent on:False` hides the sayings (Manage Server). Ryo can also take a single one out in the Taler-Shop.
 
+## v8.24: /strich and /strichliste
+
+Off by default: `/settings strichliste on:True` switches it on (Manage Server).
+
+- `/strich was:Kumiko sagt GEH` puts one stroke on the group's shared tally and shows the count for this year in the channel. Anything new is simply added; known entries are suggested while typing. **↩ Rückgängig** takes that stroke back.
+- `/strichliste` lists everything with this year's numbers, only for you; `jahr:2026` shows an earlier year.
+
 ## v8.23: /quiz, and /spruch really there
 
 Off by default: `/settings quiz on:True` switches it on (Manage Server).

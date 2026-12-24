@@ -42,6 +42,9 @@ open ports.
 | `/settings moderation` | Switches `/fallakte` and `/befristet` on or off (off by default) | Manage Server |
 | `/settings quiz` | Switches `/quiz` on or off (off by default) | Manage Server |
 | `/quiz` | One question about the group's Guckplan (this season and the four before) with four buttons; everyone guesses, the answer comes after 30 seconds. One question per channel at a time | Everyone |
+| `/settings strichliste` | Switches `/strich` on or off (off by default) | Manage Server |
+| `/strich` | One stroke on the group's shared tally for whatever is typed (`was:Kumiko sagt GEH`; known entries are suggested). **↩ Rückgängig** takes it back (whoever made it, or Manage Server); an entry without strokes disappears | Everyone |
+| `/strichliste` | All entries with their number of strokes this year, or in `jahr`. Only for you | Everyone |
 | `/fallakte zeigen / verwarnen / löschen` | Case history per person: warnings noted here, plus timeouts, kicks and bans from the server's audit log (from anyone, also the anti-spam) from the moment it is switched on. Only for you; `verwarnen öffentlich:True` tells the person in the channel | Timeout Members |
 | `/befristet rolle / bann / liste / behalten` | Roles and bans that end by themselves after 1 minute to 365 days (`30m`, `2h`, `7 Tage`, `2 Wochen`), checked every minute. Taken away by hand, the timer goes too; `behalten` makes one permanent. Only roles and people below your own highest role | Manage Roles; `bann`: also Ban Members |
 | `/settings backup` | Private file with the bot's data and the server's channels, roles and permissions. For looking things up and rebuilding by hand; nothing is restored automatically | Manage Server |
@@ -270,6 +273,7 @@ Startup folder (Win + R → `shell:startup`).
 | `shifts.json` | Remembered Schichtplan messages and the absences entered from them *(data, created on first use)* |
 | `absent-undo.json` | What "↩ Rückgängig" on an absence puts back, for two days *(data, created on first use)* |
 | `cases.json` | The case history and what `/befristet` still has to end *(data, created on first use)* |
+| `strichliste.json` | The strokes of the shared tally, with who and which day *(data, created on first use)* |
 | `previous-version/` | The version before the last update (created by `update.sh`) |
 
 Earlier versions and what each one changed: [CHANGELOG.md](CHANGELOG.md).
