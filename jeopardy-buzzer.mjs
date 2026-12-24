@@ -5,7 +5,8 @@ import { connectBuzzer } from './room-connection.mjs';
 export { connectBuzzer, signedIn } from './room-connection.mjs';
 
 // ---------------------------------------------------------------- time to answer, the same on the host's screen
-export const ANSWER_SECONDS = 7, // after a press; spoken, so the host decides whether it was in time
+export const FUNNY_SECONDS = 45, // "Lustigste Antwort gewinnt": to write one
+  ANSWER_SECONDS = 7, // after a press; spoken, so the host decides whether it was in time
   FINAL_SECONDS = 30; // the final and estimation questions, from the moment the question is out; the helper takes nothing later
 // counts from when this device first heard of it, so clocks that differ don't matter
 export function countdown() {
@@ -50,16 +51,19 @@ function drawFinal() {
   $('finalForm').hidden = !final;
   $('buzzer').hidden = $('buzzTime').hidden = $('buzzText').hidden = $('buzzHelp').hidden = !!final;
   if (!final) return;
-  const { key, step, guess, own, category, q, max, mine } = final,
+  const { key, step, guess, funny, own, category, q, max, mine, choices, yours } = final,
+    voting = step === 'vote',
     betting = step === 'wager',
     sent = betting ? mine.wager : mine.answer,
     over = time.left() <= 0 && time.left() != null;
   $('finalAsk').hidden = !!view?.clue; // stands above already
-  $('finalHead').textContent = guess ? 'Schätzfrage' : 'Final Jeopardy';
+  $('finalHead').textContent = guess ? 'Schätzfrage' : funny ? 'Lustigste Antwort gewinnt' : 'Final Jeopardy';
   $('finalAsk').textContent = betting
     ? category || 'Die Kategorie sagt die Spielleitung.'
     : q || 'Die Frage siehst du im Stream.';
-  $('finalField').hidden = $('finalSend').hidden = step === 'done' || over || own || max == null || (betting && !max);
+  $('finalField').hidden = $('finalSend').hidden =
+    voting || step === 'done' || over || own || max == null || (betting && !max);
+  drawVotes(voting ? choices : [], i => own || max == null || i === yours, mine.vote);
   if (asked !== key + step) {
     asked = key + step;
     $('finalInput').type = betting ? 'number' : 'text';
@@ -74,21 +78,53 @@ function drawFinal() {
     max == null
       ? 'Du stehst nicht in der Punkteliste. Sag der Spielleitung kurz Bescheid.'
       : own
-        ? 'Das ist deine Frage, hier schätzt du nicht mit.'
-        : step === 'done'
-          ? `${stake}${mine.answer ? `Deine ${guess ? 'Schätzung' : 'Antwort'}: ${mine.answer}. ` : ''}Jetzt wird aufgedeckt.`
-          : over
-            ? `${stake}${mine.answer ? `Deine ${guess ? 'Schätzung' : 'Antwort'}: ${mine.answer}.` : ''}`
-            : betting && !max
-              ? 'Du hast keine Punkte zum Setzen. Mitraten darfst du trotzdem.'
-              : sent != null
-                ? betting
-                  ? `${sent} gesetzt. Ändern geht, bis die Frage kommt.`
-                  : `${stake}„${sent}“ ist abgegeben. Ändern geht, bis aufgedeckt wird.`
-                : betting
-                  ? `Nur du siehst deinen Einsatz. Sobald die Frage kommt, hast du ${FINAL_SECONDS} Sekunden für die Antwort.`
-                  : `${stake}Nur du siehst ${guess ? 'deine Schätzung' : 'deine Antwort'}, bis aufgedeckt wird.`;
+        ? `Das ist deine Frage, hier ${funny ? 'schreibst und stimmst' : 'schätzt'} du nicht mit.`
+        : voting
+          ? voteNote(final)
+          : step === 'done'
+            ? `${stake}${mine.answer ? `Deine ${guess ? 'Schätzung' : 'Antwort'}: ${mine.answer}. ` : ''}Jetzt wird aufgedeckt.`
+            : over
+              ? `${stake}${mine.answer ? `Deine ${guess ? 'Schätzung' : 'Antwort'}: ${mine.answer}.` : ''}`
+              : betting && !max
+                ? 'Du hast keine Punkte zum Setzen. Mitraten darfst du trotzdem.'
+                : sent != null
+                  ? betting
+                    ? `${sent} gesetzt. Ändern geht, bis die Frage kommt.`
+                    : `${stake}„${sent}“ ist abgegeben. Ändern geht, bis aufgedeckt wird.`
+                  : betting
+                    ? `Nur du siehst deinen Einsatz. Sobald die Frage kommt, hast du ${FINAL_SECONDS} Sekunden für die Antwort.`
+                    : `${stake}Nur du siehst ${guess ? 'deine Schätzung' : 'deine Antwort'}, bis aufgedeckt wird.`;
 }
+// the funniest answer: everyone's, mixed and without names
+function drawVotes(choices, off, picked) {
+  $('finalVotes').hidden = !choices.length;
+  $('finalVotes').replaceChildren(
+    ...choices.map((text, i) => {
+      const button = Object.assign(document.createElement('button'), {
+        type: 'button',
+        className: `pill${i === picked ? ' primary' : ''}`,
+        textContent: text,
+        disabled: off(i),
+        onclick: () => {
+          if (!line.send({ t: 'vote', pick: i }))
+            $('finalNote').textContent = 'Gerade keine Verbindung. Gleich nochmal abstimmen.';
+        }
+      });
+      button.setAttribute('aria-pressed', String(i === picked));
+      return button;
+    })
+  );
+}
+const voteNote = ({ choices, yours, mine }) =>
+  !choices.length
+    ? 'Es gibt keine Antwort zum Abstimmen.'
+    : `${mine.answer && yours < 0 ? 'Deine Antwort war die richtige und ist deshalb raus. ' : ''}${
+        mine.vote != null
+          ? 'Deine Stimme zählt. Ändern geht, bis aufgelöst wird.'
+          : choices.length === 1 && yours === 0
+            ? 'Außer dir hat niemand etwas geschrieben.'
+            : 'Tipp auf die lustigste Antwort. Für deine eigene kannst du nicht stimmen.'
+      }`;
 $('finalForm').onsubmit = e => {
   e.preventDefault();
   const value = $('finalInput').value.trim();

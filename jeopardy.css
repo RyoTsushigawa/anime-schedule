@@ -156,6 +156,9 @@
 .jeo-final[hidden], .jeo-final label[hidden], .jeo-final button[hidden] { display: none; }
 .jeo-final h2 { margin: 0; color: var(--accent); }
 .jeo-final p { white-space: pre-line; overflow-wrap: anywhere; margin: 0; }
+.jeo-votes { display: grid; gap: var(--sp-2); width: 100%; max-height: 45vh; overflow: auto; }
+.jeo-votes[hidden] { display: none; }
+.jeo-votes .pill { min-height: 44px; border-radius: var(--r-sm); white-space: normal; overflow-wrap: anywhere; }
 .jeo-final label { display: grid; gap: var(--sp-1); width: 100%; font-size: var(--fs-md); color: var(--muted); }
 .jeo-final input { width: 100%; min-height: 44px; font: inherit; font-size: var(--fs-xl); text-align: center; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--card); color: var(--text); }
 .jeo-time { margin: 0; font-size: var(--fs-xl); font-weight: 700; font-variant-numeric: tabular-nums; }

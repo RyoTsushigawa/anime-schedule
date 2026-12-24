@@ -146,8 +146,11 @@ export function groupCategories(questions, values, maxCols, random = Math.random
     cats.push({
       name: 'Fragen von euch' + (i ? ` ${cats.length + 1}` : ''),
       clues: values.map((_, r) => {
-        const { id, by, q, a, guess } = list[i + r] || {};
-        return { ...emptyClue(ASKED_VALUE), ...(q && { id, by, q, a, ...(guess && { guess }) }) };
+        const { id, by, q, a, guess, funny } = list[i + r] || {};
+        return {
+          ...emptyClue(ASKED_VALUE),
+          ...(q && { id, by, q, a, ...(guess && { guess }), ...(funny && { funny }) })
+        };
       })
     });
   return cats;
@@ -195,7 +198,7 @@ export function randomDoubles(game, count, random = Math.random) {
   const picked = [];
   let open = game.categories
     .flatMap((cat, c) => cat.clues.map((k, r) => ({ k, c, r })))
-    .filter(({ k, r }) => r > 0 && (k.q || k.qImg) && (k.a || k.aImg) && !k.parts && !k.guess);
+    .filter(({ k, r }) => r > 0 && (k.q || k.qImg) && (k.a || k.aImg) && !k.parts && !k.guess && !k.funny);
   while (picked.length < count && open.length) {
     const fresh = open.filter(x => !picked.some(p => p.c === x.c)),
       from = fresh.length ? fresh : open,
@@ -297,6 +300,13 @@ export function numberOf(text) {
   const t = String(text ?? '').trim();
   if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) return Number(t.replace(/\./g, '').replace(',', '.'));
   return /^-?\d+([.,]\d+)?$/.test(t) ? Number(t.replace(',', '.')) : null;
+}
+// "Lustigste Antwort gewinnt": the votes per answer → { tied: every index with the most (one: the winner), half(i):
+// whether the author of the question gets the half points: that answer has at least half of all votes }
+export function judgeVotes(votes) {
+  const top = Math.max(...votes),
+    total = votes.reduce((sum, n) => sum + n, 0);
+  return { tied: votes.flatMap((n, i) => (n === top ? [i] : [])), half: i => votes[i] > 0 && votes[i] * 2 >= total };
 }
 // guesses: [{ i, text }]. → { list: closest first, with off; winners: the i of everyone closest; close: whether the
 // author's half points are suggested: someone within 15 %, for years (whole numbers from 1900 to 2100) within 2 years }
