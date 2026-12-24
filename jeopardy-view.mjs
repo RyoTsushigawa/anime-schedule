@@ -67,6 +67,96 @@ function icon(name) {
   svg.appendChild(document.createElementNS(SVG, 'path')).setAttribute('d', iconOf(name));
   return svg;
 }
+// ---------------------------------------------------------------- written categories look like what they are
+// [name of the category, its look (jeopardy-studio.css), its small animation when it is introduced]
+const LOOKS = [
+  [/such|google/i, 'search', 'lines'],
+  [/rezension/i, 'review', 'stars'],
+  [/anzeigen/i, 'ad', 'sheet'],
+  [/zeugnis|polizei|versicherung|beilage/i, 'form', 'sheet'],
+  [/postillon|zeitung/i, 'news', 'sheet'],
+  [/sommer|eltern/i, 'letter', 'sheet'],
+  [/urlaub/i, 'postcard', 'cards'],
+  [/tinder/i, 'profile', 'cards'],
+  [/kompliziert/i, 'note', 'cards'],
+  [/sprecher/i, 'script', 'voice'],
+  [/chat/i, 'chat', 'bubbles'],
+  [/mama/i, 'bubble', 'bubbles'],
+  [/gutefrage/i, 'forum', 'bubbles'],
+  [/emoji/i, 'emoji', 'bubbles'],
+  [/foto|cover|bild|kirito/i, '', 'zoom'],
+  [/wunschzettel/i, 'letter', 'sheet'],
+  [/funk/i, 'note', 'voice'],
+  [/./, 'note', '']
+];
+const lookOf = name => LOOKS.find(([word]) => word.test(name)) || LOOKS.at(-1);
+export const docLook = name => lookOf(name)[1];
+// "Name (how to say it): what", a line of a chat or a script
+const SPOKEN = /^([^:„"]{1,28}?)(?: \(([^)]+)\))?: (.+)$/;
+// the text of a question as its own small document; a first line that leads up to it stands above
+export function docParts(q, look) {
+  const all = q.split('\n').filter(Boolean),
+    lead = all.length > 1 && (/:$/.test(all[0]) || look === 'emoji') ? all.shift() : '',
+    talks = look === 'chat' || look === 'script' || look === 'forum',
+    stars = look === 'review' ? /^[★☆]+/.exec(all[0] || '')?.[0] || '' : '';
+  if (stars) all[0] = all[0].slice(stars.length).trim();
+  const lines = all.map(line => {
+    const [, who, how = '', text] = (talks && SPOKEN.exec(line)) || [];
+    return who ? { who, how, text } : { text: line };
+  });
+  return { lead, stars, lines };
+}
+function drawDoc(el, q, look, name) {
+  const { lead, stars, lines } = docParts(q, look),
+    paper = make('div', `jeo-doc look-${look}`),
+    text = make('div', 'text'),
+    names = [...new Set(lines.map(l => l.who).filter(Boolean))];
+  for (const { who, how, text: said } of lines) {
+    const row = make('p', who && names.indexOf(who) % 2 ? 'other' : '');
+    if (who) {
+      row.append(make('b', '', who), how ? make('i', '', how) : '', make('span', '', said));
+      row.style.setProperty('--p', colorOf(names.indexOf(who)));
+    } else row.textContent = said;
+    text.append(row);
+  }
+  if (!['emoji', 'chat', 'script'].includes(look)) paper.append(make('div', 'head', name));
+  if (stars) paper.append(make('div', 'stars', stars));
+  paper.append(text);
+  el.replaceChildren(...(lead ? [make('div', 'lead', lead)] : []), paper);
+}
+// introducing a category: { i, n, name, how }; onnext, onskip: the host's buttons
+export function drawIntro(box, { i, n, name, how }, onnext, onskip) {
+  const art = make('div', `jeo-art ${lookOf(name)[2]}`);
+  art.setAttribute('aria-hidden', 'true');
+  art.append(...Array.from({ length: 9 }, () => make('i')), icon(name));
+  const dots = make('div', 'jeo-dots');
+  for (let d = 0; d < n; d++) dots.append(make('i', d === i ? 'lit' : ''));
+  dots.setAttribute('role', 'img');
+  dots.setAttribute('aria-label', `Kategorie ${i + 1} von ${n}`);
+  box.style.setProperty('--p', colorOf(i));
+  box.replaceChildren(art, make('h2', '', name), make('p', '', how || ''), dots);
+  if (!onnext) return;
+  const row = make('div', 'jeo-show-next');
+  for (const [label, does] of [
+    ['Weiter (Leertaste)', onnext],
+    ['Überspringen (Esc)', onskip]
+  ])
+    row.append(Object.assign(make('button', 'pill', label), { type: 'button', onclick: does }));
+  box.append(row);
+}
+// above the answer: who had it, and for how much. list: [{ name, i, got }]
+export function drawSolved(body, list = []) {
+  body.querySelector('.jeo-solved-by').replaceChildren(
+    ...(list.length
+      ? list.map(({ name, i, got }) => {
+          const el = make('span', '', `${name} hat’s `);
+          el.style.setProperty('--p', colorOf(i));
+          el.append(make('b', '', `+${number(got)}`));
+          return el;
+        })
+      : ['Die Lösung'])
+  );
+}
 // cats: names; tiles: per category [{ value, used, won: places of who had it right }]; onpick(c, r): the host's fields
 export function drawBoard(board, cats, tiles, names, onpick) {
   const rows = Math.max(0, ...tiles.map(t => t.length)),
@@ -298,18 +388,28 @@ function drawSearches(el, found) {
     list
   );
 }
-// view: { ask (what is looked for), q, img, crop, hint, answer (shown), a, aImg, bg, big }
-export function paintClue(body, { ask, q, img, crop, hint, answer, a, aImg, bg, big }) {
-  const [wanted, text, pic, tip, solution] = body.children,
-    [aText, aPic] = solution.children,
+// view: { ask (what is looked for), q, img, crop, whole (the cover behind the crop), hint, answer (shown), a, aImg, bg, big,
+// cat and look (docLook) of a written one, why: [[words, why they fit]], solved (drawSolved) }
+export function paintClue(
+  body,
+  { ask, q, img, crop, whole, hint, answer, a, aImg, bg, big, cat, look, why = [], solved }
+) {
+  const [wanted, text, pic, tip, solution, reasons] = body.children,
+    [, aText, aPic] = solution.children,
     main = pic.firstElementChild;
   body.classList.toggle('jeo-on-bg', !!bg);
   body.classList.toggle('jeo-big', !!big);
+  body.classList.toggle('jeo-solved', !!answer);
+  body.classList.toggle('jeo-explained', why.length > 0);
+  const zoomOut = whole && !body.classList.contains('jeo-whole');
+  body.classList.toggle('jeo-whole', !!whole);
   body.style.backgroundImage = bg ? `url("${bg}")` : '';
   const searches = q.split('\n').map(line => SEARCH.exec(line));
   setText(text, q);
   text.classList.toggle('jeo-searches', searches.every(Boolean));
   if (searches.every(Boolean)) drawSearches(text, searches);
+  else if (look && q) drawDoc(text, q, look, cat);
+  text.classList.toggle('jeo-written', !!look && !!q && !searches.every(Boolean));
   wanted.hidden = !ask;
   wanted.textContent = ask || '';
   setImg(main, img);
@@ -326,6 +426,27 @@ export function paintClue(body, { ask, q, img, crop, hint, answer, a, aImg, bg, 
   solution.hidden = !answer;
   setText(aText, a);
   setImg(aPic, aImg);
+  drawSolved(body, solved);
+  reasons.hidden = !why.length;
+  const now = JSON.stringify(why);
+  if (reasons.dataset.now !== now) {
+    // kept as it is while nothing changes, or it would come in again with every point given
+    reasons.dataset.now = now;
+    reasons.replaceChildren(
+      ...why.flatMap(([words, because]) => [make('dt', '', `„${words}“`), make('dd', '', because)])
+    );
+  }
+  if (zoomOut && !still())
+    main.animate(
+      [
+        { filter: 'blur(14px)', transform: 'scale(1.6)' },
+        { filter: 'none', transform: 'none' }
+      ],
+      {
+        duration: 1100,
+        easing: 'cubic-bezier(.3,.7,.2,1)'
+      }
+    );
   fit(body);
 }
 // long questions get smaller until they are on the screen without scrolling
@@ -346,12 +467,12 @@ export function drawMirror(view, me = '') {
     fresh = clue && $('mirrorClue').hidden;
   $('mirror').hidden = !view;
   stage.classList.toggle('jeo-mirrored', !!view);
-  stage.classList.toggle('asking', !!(clue || view?.end));
+  stage.classList.toggle('covered', !!(clue || view?.end || view?.intro));
   if (!view) return;
-  const { title, cats, tiles, won = [], values = [], scores, turn, bulbs = [0, 0], end } = view;
+  const { title, cats, tiles, won = [], values = [], scores, turn, bulbs = [0, 0], end, intro } = view;
   $('mirrorTitle').textContent = title;
   light(stage, view);
-  drawTurn($('mirrorTurn'), clue || end || turn == null ? null : { name: scores[turn]?.name, i: turn });
+  drawTurn($('mirrorTurn'), clue || end || intro || turn == null ? null : { name: scores[turn]?.name, i: turn });
   drawBulbs($('mirrorBulbs'), ...bulbs);
   drawBoard(
     $('mirrorBoard'),
@@ -365,6 +486,10 @@ export function drawMirror(view, me = '') {
     $('mirrorScores'),
     scores.map(s => ({ ...s, name: me && !s.members && s.name === me ? `${s.name} (du)` : s.name }))
   );
+  $('mirrorIntro').hidden = !intro;
+  const step = intro ? JSON.stringify(intro) : '';
+  if (intro && step !== $('mirrorIntro').dataset.now) drawIntro($('mirrorIntro'), intro);
+  $('mirrorIntro').dataset.now = step;
   $('mirrorEnd').hidden = !end;
   if (!end) $('mirrorEnd').replaceChildren();
   else if (JSON.stringify(end) !== $('mirrorEnd').dataset.now) drawEnd($('mirrorEnd'), end);
