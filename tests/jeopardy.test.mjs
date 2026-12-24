@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { parsePptx, unzip, valueOf } from '../jeopardy-pptx.mjs';
 import { newGame, normalizeGame, addCategory, removeCategory, moveCategory, addRow, removeRow, setRowValue, rowCount, fillState,
-  newPlay, award, mark, undo, partsFound, partOwner, markPart, randomDoubles, withDoubles, resultFor, maxWager, clampWager, remaining, standings } from '../jeopardy-core.mjs';
+  newPlay, award, mark, undo, partsFound, partOwner, markPart, randomDoubles, withDoubles, resultFor, maxWager, clampWager, remaining, standings, everyone, isOf, saboteurs, credits, victory } from '../jeopardy-core.mjs';
 import { sampleDeck, tableDeck, pictureDeck, pptx, zip } from './jeopardy-fixture.mjs';
 
 const { DOMParser } = new JSDOM('').window;
@@ -261,4 +261,18 @@ test('a fake-out and the large picture are kept, and only when set', () => {
   const [one, two] = g.categories[0].clues;
   assert.deepEqual([one.fake, one.fakeImg, one.big], ['Who?', '', true]);
   assert.ok(!('fake' in two) && !('big' in two));
+});
+
+test('teams: the points are the team\'s, sabotage and small titles go by person, the names stand on the certificate', () => {
+  const s = newPlay({ id: 'g', categories: [] }, [{ name: 'Rot', members: ['Marvin', 'Terra'] }, { name: 'Blau', members: ['Belly'] }]);
+  assert.deepEqual(everyone(s), [{ name: 'Marvin', i: 0 }, { name: 'Terra', i: 0 }, { name: 'Belly', i: 1 }]);
+  assert.ok(isOf(s.players[0], 'terra') && !isOf(s.players[0], 'Rot') && !isOf(s.players[0], undefined));
+  mark(s, '0-0', 0, 1, 300);
+  assert.deepEqual(saboteurs(s), ['Blau']);
+  mark(s, '0-1', 1, 1, 500);
+  assert.deepEqual(saboteurs(s), [], 'nobody would be left in the other team');
+  s.votes = { Terra: 2 };
+  assert.deepEqual(credits(s).find(c => c.title === 'Lustigste Antworten').who, 'Terra');
+  assert.equal(victory({ title: 'T' }, s).person, 'Blau (Belly)');
+  assert.deepEqual(newPlay({ id: 'g' }, ['A']).players, [{ name: 'A', score: 0 }]);
 });

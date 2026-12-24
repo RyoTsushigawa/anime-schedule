@@ -114,7 +114,7 @@ Final Jeopardy: the host sends `{t:'final',step}` (`wager`, `answer`, `done`), p
 screen is shared, so until `done` it only gets the names of who is ready; players only ever get their own entry.
 `seconds` limits the time to answer: after a press it is only shown (`open`), in the final late answers are refused.
 "Lustigste Antwort gewinnt" (`funny`) has the step `vote` in between: everyone gets the answers mixed and without names and sends
-`{t:'vote',pick}`, never for their own; who wrote what and the votes go to the host with `done`.
+`{t:'vote',pick}`, never for their own or their team's (`players[].team`); with `shared` a team has one stake and one answer; who wrote what and the votes go to the host with `done`.
 The host's page also sends `{t:'view',view}`, what its screen shows right now (at most 60,000 characters); the room hands it
 to the players, also to late ones. Its pictures: `POST /jeopardy/picture` (members, `image/*`, at most 6 MB) gives a random
 id, `GET /jeopardy/picture?id=` the picture. They lie in the room's own storage and are deleted after 12 hours, when the

@@ -47,10 +47,14 @@ function finalFrom(m,old,running){
  return final;
 }
 const finalBase=(m,old,running)=>({key:text(m.key,40),step:STEPS.includes(m.step)?m.step:'wager',guess:!!m.guess,funny:!!m.funny,category:text(m.category,200),q:text(m.q,1000),
- players:(Array.isArray(m.players)?m.players:[]).slice(0,30).map(p=>({name:text(p?.name,60),max:Math.max(0,Math.round(Number(p?.max))||0),own:!!p?.own})),
+ players:(Array.isArray(m.players)?m.players:[]).slice(0,30).map(p=>({name:text(p?.name,60),max:Math.max(0,Math.round(Number(p?.max))||0),own:!!p?.own,team:text(p?.team,60),shared:!!p?.shared})),
  entries:old?.key===text(m.key,40)?old.entries:{},
  // told again while it runs: the time goes on; closed in between: it starts anew
  ends:m.step!=='answer'||!seconds(m.seconds)?0:running&&old.key===text(m.key,40)&&old.ends||Date.now()+seconds(m.seconds)*1000});
+// Teams: in the final (shared) a team hands in one stake and one answer, whoever of it writes last; a vote never goes to
+// an answer of the own team
+const entryKey=(me,person)=>me?.shared&&me.team||person;
+const ownChoice=(players,me,person,choice)=>choice.by.some(n=>n===person||me?.team&&players.find(p=>sameName(p.name,n))?.team===me.team);
 function finalFor(final,who){
  const {key,step,guess,funny,category,q,players,entries,ends,choices}=final,me=players.find(p=>sameName(p.name,who.person));
  const time=ends?{left:Math.max(0,ends-Date.now())}:{};
@@ -60,7 +64,7 @@ function finalFor(final,who){
    ...(step==='vote'&&{voted:ready('vote'),choices:choices?.map(c=>c.text)}),
    ...(step==='done'&&choices&&{choices:choices.map((c,i)=>({...c,votes:Object.values(entries).filter(e=>e.vote===i).length}))})};
  }
- return {key,step,guess,funny,...(step==='vote'&&choices&&{choices:choices.map(c=>c.text),yours:choices.findIndex(c=>c.by.includes(who.person))}),own:!!me?.own,category,q:step==='wager'?'':q,max:me?.max??null,mine:entries[who.person]||{},...time};
+ return {key,step,guess,funny,...(step==='vote'&&choices&&{choices:choices.map(c=>c.text),yours:choices.findIndex(c=>c.by.includes(who.person)),off:choices.flatMap((c,i)=>ownChoice(players,me,who.person,c)?[i]:[])}),own:!!me?.own,category,q:step==='wager'?'':q,max:me?.max??null,...(me?.shared&&{team:me.team}),mine:entries[entryKey(me,who.person)]||{},...time};
 }
 
 export class BuzzerRoom {
@@ -132,11 +136,11 @@ export class BuzzerRoom {
    return;
   }
   if(who?.role==='player'&&room.phase==='final'){
-   const {step,players,entries,ends,choices}=room.final,me=players.find(p=>sameName(p.name,who.person)),max=me?.max;
+   const {step,players,entries,ends,choices}=room.final,me=players.find(p=>sameName(p.name,who.person)),max=me?.max,key=entryKey(me,who.person);
    const entry=max==null||me.own?null:m.t==='bet'&&step==='wager'?{wager:Math.min(max,Math.max(0,Math.round(Number(m.wager))||0))}
     :m.t==='answer'&&step==='answer'&&(!ends||Date.now()<ends+LATE_MS)?{answer:text(m.text,200)}
-    :m.t==='vote'&&step==='vote'&&choices?.[m.pick]&&!choices[m.pick].by.includes(who.person)?{vote:m.pick}:null;
-   if(entry)return this.set({...room,final:{...room.final,entries:{...entries,[who.person]:{...entries[who.person],...entry}}}});
+    :m.t==='vote'&&step==='vote'&&choices?.[m.pick]&&!ownChoice(players,me,who.person,choices[m.pick])?{vote:m.pick}:null;
+   if(entry)return this.set({...room,final:{...room.final,entries:{...entries,[key]:{...entries[key],...entry}}}});
   }
   if(who?.role==='player'&&m.t==='buzz'&&room.phase==='open'&&m.round===room.round&&!room.out.includes(who.person)&&!room.order.some(o=>o.person===who.person)){
    room.order.push({person:who.person,ms:reaction(m.ms,Date.now()-room.at)});

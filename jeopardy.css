@@ -55,6 +55,7 @@
 .jeo-scores { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .jeo-score { min-width: 130px; padding: 10px 16px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); text-align: center; display: grid; gap: 2px; }
 .jeo-score .name { font-size: var(--fs-md); color: var(--muted); font-weight: 600; }
+.jeo-score .members { max-width: 220px; color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .jeo-score .name small { font-weight: 500; opacity: .7; }
 .jeo-score .pts { font: inherit; font-size: 26px; font-weight: 800; color: var(--text); background: none; border: 0; padding: 0; cursor: pointer; font-variant-numeric: tabular-nums; }
 .jeo-score .pts.neg { color: #d26a6a; }
@@ -67,6 +68,9 @@
 .jeo-setup-players { display: grid; gap: var(--sp-2); }
 .jeo-setup-players div { display: flex; gap: var(--sp-2); }
 .jeo-setup-players input { flex: 1; min-height: 34px; font: inherit; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+.jeo-setup-players select { max-width: 45%; }
+.jeo-setup-teams { display: grid; gap: var(--sp-2); }
+.jeo-setup-teams[hidden] { display: none; }
 .jeo-setup-players button { width: 34px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--bg); color: var(--muted); cursor: pointer; }
 .jeo-resume { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--ui-radius); background: var(--today); font-size: var(--fs-md); }
 
