@@ -42,7 +42,7 @@ test('the Anime Cover Quiz plays through five rounds without overflow',async({pa
 // Buttons: their content always in the middle (CLAUDE.md). Icon-only buttons are measured against their edge,
 // text buttons against their padding box; text may sit up to 1.5 px off vertically (the font's own ascent/descent).
 // V53/V54: every tool page too, with the site's own data files (outside hosts are cut off, so they show their offline state)
-const TOOL_PAGES=['awards.html','tierlist.html','troddl.html','shop.html','museum.html','jeopardy.html','scout.html','tarot.html','trivia.html','synopsis.html','score-duel.html','cover-game.html','season-preview.html','planner.html','wrapped.html','advent.html','wordle-solver.html'];
+const TOOL_PAGES=['awards.html','tierlist.html','troddl.html','strichliste.html','shop.html','museum.html','jeopardy.html','scout.html','tarot.html','trivia.html','synopsis.html','score-duel.html','cover-game.html','season-preview.html','planner.html','wrapped.html','advent.html','wordle-solver.html'];
 for(const view of ['week.html','settings.html','catchup.html','boerse.html','season-club.html','games.html','profil.html',...TOOL_PAGES])test('buttons are centred: '+view,async({page})=>{
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  await page.addInitScript(()=>{try{localStorage.setItem('previewGroupCode','visual');}catch{}});
