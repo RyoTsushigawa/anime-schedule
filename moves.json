@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23T21:51:16.220Z",
+ "updated": "2026-12-24T15:52:03.423Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -448,13 +448,6 @@
  ],
  "absent": [
   {
-   "day": "2026-12-22",
-   "people": [
-    "Marius"
-   ],
-   "until": "20:00"
-  },
-  {
    "day": "2026-12-23",
    "people": [
     "Rei",
@@ -474,7 +467,8 @@
    "day": "2026-12-24",
    "people": [
     "Belly",
-    "MaRyo"
+    "MaRyo",
+    "Marius"
    ]
   },
   {
