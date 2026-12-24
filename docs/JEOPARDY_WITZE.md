@@ -28,7 +28,7 @@ Eine KI mit Zugriff auf das Repository, zum Beispiel ChatGPT mit Codex, kann all
 - Der Maßstab ist das **Arbeitszeugnis**: eine steife, amtliche Form trifft auf eine völlig verrückte Serie. Der Witz entsteht, weil die Form ernst bleibt. Genauso gut: Beipackzettel, Polizeibericht, Kleinanzeige, Elternabend.
 - Keine Fakten abfragen (Studio, Jahr, Folgenzahl). Das macht keinen Spaß.
 - Nie dieselbe Aufgabe sechsmal mit einer anderen Serie. Jede Frage braucht ihre eigene Idee.
-- **Zum Vorlesen mit verteilten Rollen** („Die Synchronsprecher sind krank“) kam nicht gut an und ist wieder draußen.
+- **Es muss klar sein, was gesucht ist.** Die Seite schreibt „Gesucht: ein Anime aus eurem Winter 2026“ von selbst dazu. In jedem Text, auch im schwersten, steckt mindestens eine Einzelheit, die nur auf diese eine Serie passt.
 - Niemanden aus der Gruppe bloßstellen. „Unter Anklage“ wurde deshalb gestrichen.
 - Zwei Kategorien sind Tradition und wechseln sich ab, jede zweimal im Jahr und immer mit neuen Fragen: **Ein-Stern-Rezensionen** im Winter und im Sommer, **Arbeitszeugnis** im Frühling und im Herbst. Mindestens drei weitere Kategorien sind neu, damit jede Season anders bleibt.
 - Kategorien mit derselben Art von Witz bekommen dieselbe Art (`kind`), zum Beispiel `amt` für Arbeitszeugnis, Polizeibericht und Versicherungsfall. Ein Season-Board nimmt möglichst nur eine davon. Es braucht also mindestens drei verschiedene Arten je Season.
@@ -83,6 +83,8 @@ Regeln:
 - Je Kategorie sieben Fragen, von leicht nach schwer. Die erste ist für alle lösbar, die die Serie kennen. Die
   letzte zählt 1000 Punkte und ist richtig schwer: eine Nebenfigur oder eine einzelne Szene, ohne eindeutiges Stichwort.
 - Jede Frage hat ihre eigene Idee und ein bis vier Sätze. Nie dieselbe Aufgabe mit einer anderen Serie.
+- In jeder Frage steckt mindestens eine Einzelheit, die nur auf diese eine Serie passt. Auch andere Serien der Liste
+  dürfen nicht als Lösung taugen.
 - Keine Titel, Figurennamen oder Teile davon in der Frage. Keine reinen Faktenfragen.
 - Jede Serie nur einmal, wenn es genug Serien gibt. Nur Serien aus der Liste, die Titel genau so geschrieben.
 - Prüf jede Einzelheit im Internet nach. Was du nicht belegen kannst, lass weg. Keine Spoiler zum Ende der Serie.
@@ -97,8 +99,10 @@ Die Serien der Season:
 [HIER DIE TITEL EINTRAGEN]
 ```
 
-Die Namen, die es schon gibt: Ein-Stern-Rezensionen, Kleinanzeigen, Liebes Dr.-Sommer-Team, Emoji-Kino, Tinder-Profile, Elternabend, Packungsbeilage, Mama erklärt Anime, Urlaubsgrüße, Stellenanzeigen, Es ist kompliziert, Aus dem Gruppenchat, Polizeibericht, Arbeitszeugnis, Versicherungsfall, gutefrage.net, Google-Suchverlauf, Der Postillon, Bemerkungen im Zeugnis, Die Synchronsprecher sind krank. Neue Namen hier ergänzen.
+Die Namen, die es schon gibt: Ein-Stern-Rezensionen, Kleinanzeigen, Liebes Dr.-Sommer-Team, Emoji-Kino, Tinder-Profile, Elternabend, Packungsbeilage, Mama erklärt Anime, Urlaubsgrüße, Stellenanzeigen, Es ist kompliziert, Aus dem Gruppenchat, Polizeibericht, Arbeitszeugnis, Versicherungsfall, gutefrage.net, Google-Suchverlauf, Der Postillon, Die Synchronsprecher sind krank, Bemerkungen im Zeugnis. Neue Namen hier ergänzen.
 
-## Der Suchverlauf
+## Besondere Kategorien
 
 **Google-Suchverlauf:** Mit `"steps": true` neben `kind` erscheint die Frage Zeile für Zeile. Die erste Suche ist völlig absurd, die letzte macht die Serie ziemlich eindeutig. Buzzern darf man jederzeit, Abzug gibt es keinen. Beginnt jede Zeile mit einer Uhrzeit (`07:02 notizbuch kaufen`), sieht die Frage aus wie ein echter Suchverlauf.
+
+**Die Synchronsprecher sind krank:** Auf dem Bildschirm steht ein Dialog für zwei. Wo `({r})` hinter einer Rolle steht, setzt die Seite für jedes Board eine zufällige Regieanweisung ein. Zwei Leute lesen sie laut vor, die Spielleitung gibt den Buzzer erst danach frei. Raten dürfen alle, auch die beiden. Am besten lesen die, die das Feld gewählt haben und die gerade hinten liegen.

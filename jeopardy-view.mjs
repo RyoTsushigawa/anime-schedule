@@ -61,9 +61,9 @@ function drawSearches(el, found) {
     list
   );
 }
-// view: { q, img, crop, hint, answer (shown), a, aImg, bg, big }
-export function paintClue(body, { q, img, crop, hint, answer, a, aImg, bg, big }) {
-  const [text, pic, tip, solution] = body.children,
+// view: { ask (what is looked for), q, img, crop, hint, answer (shown), a, aImg, bg, big }
+export function paintClue(body, { ask, q, img, crop, hint, answer, a, aImg, bg, big }) {
+  const [wanted, text, pic, tip, solution] = body.children,
     [aText, aPic] = solution.children,
     main = pic.firstElementChild;
   body.classList.toggle('jeo-on-bg', !!bg);
@@ -73,6 +73,8 @@ export function paintClue(body, { q, img, crop, hint, answer, a, aImg, bg, big }
   setText(text, q);
   text.classList.toggle('jeo-searches', searches.every(Boolean));
   if (searches.every(Boolean)) drawSearches(text, searches);
+  wanted.hidden = !ask;
+  wanted.textContent = ask || '';
   setImg(main, img);
   const part = crop && cropOf(img, crop);
   pic.classList.toggle('jeo-crop', !!part);
