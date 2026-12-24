@@ -172,3 +172,78 @@ test('the ranking opens from the last place up, equal points together', async ()
   assert.equal(p.run('wrappedCards.findIndex(c=>c.board)'), -1);
   p.close();
 });
+const drawn = p => p.$('stories').children[p.run('wrappedIndex')];
+test('a season opens nothing in another one, and a reload while the bet is on goes on where it was', async () => {
+  const two = {
+    tabs: [
+      ['Guckplan Herbst 2026', 111],
+      ['Guckplan Sommer 2026', 222]
+    ],
+    csv: { 111: sheets.csv[111], 222: sheets.csv[111] }
+  };
+  const p = await openPage({ wrapped: true, sheets: two });
+  const settle = () => new Promise(r => setTimeout(r, 150));
+  const season = async gid => {
+    p.$('season').value = gid;
+    p.$('season').dispatchEvent(new p.window.Event('change'));
+    await settle();
+  };
+  await settle();
+  await season('111');
+  p.run("wrappedShow(wrappedCards.findIndex(c=>c.kicker==='Hier kamen viele zusammen'))");
+  const open = () => drawn(p).querySelectorAll('.secret.open').length;
+  p.$('next').click();
+  assert.equal(open(), 1);
+  await season('222');
+  assert.equal(p.run('wrappedCards[wrappedIndex].kicker'), 'Hier kamen viele zusammen');
+  assert.equal(open(), 0, 'the same card of another season stays hidden');
+  // the bet is on: what a reload leaves behind
+  p.run("sessionStorage.setItem('wrappedBet','on');wrappedBet={sync(){},lock(){},answer(){},score:()=>[]}");
+  p.$('next').click();
+  p.$('next').click();
+  p.run("wrappedPlace={key:'',card:'',open:{}};wrappedCards=[];wrappedIndex=0;$('stories').replaceChildren()");
+  p.run('wrappedLoad()');
+  assert.equal(p.run('wrappedReady'), false);
+  await settle();
+  assert.equal(p.run('wrappedReady'), true);
+  assert.equal(p.run('wrappedCards[wrappedIndex].kicker'), 'Hier kamen viele zusammen');
+  assert.equal(open(), 2);
+  p.close();
+});
+test('the host page: an answer opened without a line is sent again, nothing is asked while cards load', async () => {
+  const sent = [];
+  let state,
+    line = false,
+    now;
+  const node = () => ({ append() {}, replaceChildren() {}, setAttribute() {} });
+  const source = read('wrapped-bets.mjs')
+    .replace(/^import .*$/m, '')
+    .replace(/^export /gm, '');
+  const startHost = new Function('connect', 'document', 'location', source + ';return startHost;')(
+    (role, on) => ((state = on.state), { send: m => (line && sent.push(m), line), close() {} }),
+    { createElement: node },
+    { origin: '', pathname: '' }
+  );
+  const host = startHost({ box: node(), current: () => now, scored() {}, restart() {} });
+  const bet = id => ({ id, q: 'Wer?', options: ['Rei', 'Blue'], right: 'Blue', open: true });
+  const room = (phase, id) => ({ phase, id, q: 'Wer?', options: ['Rei', 'Blue'], people: [], picked: [], score: [], done: [] });
+  line = true;
+  now = undefined;
+  state(room('ask', 'a'));
+  assert.deepEqual(sent, [], 'loading: the running question stays');
+  line = false;
+  host.answer(bet('a'));
+  now = bet('b');
+  host.sync();
+  line = true;
+  state(room('locked', 'a'));
+  assert.deepEqual(
+    sent.map(m => [m.t, m.id, m.right]),
+    [
+      ['answer', 'a', 1],
+      ['ask', 'b', undefined]
+    ]
+  );
+  state(room('ask', 'b'));
+  assert.equal(sent.length, 2, 'the room has it: sent once');
+});

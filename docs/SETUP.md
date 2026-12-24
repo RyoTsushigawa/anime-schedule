@@ -274,6 +274,8 @@ These and the recipes move on every season (`wrappedTurn`) and are the same on e
 **Publikumswette:** one person leads (**Publikumswette** → **Ich leite**), everyone else opens `wrapped.html#tippen` on their
 own device and taps a guess before each **Auflösen**; the last card but one shows who knows the group best. Only the
 group's cards that can be known have bets (`bets` in `wrapped.js`), not the drawn lots (cast, oracle).
+A reload or a lost line costs nothing: the card, the opened answers and the points stay for six hours. After a rehearsal
+**Punkte auf null** starts again from the first card with every answer hidden.
 **Sounds:** a drum roll before each answer (another click skips it) and applause on the last card, computed in
 `game-sounds.mjs`; **Ton an/aus** next to the cards switches them off, for Jeopardy as well.
 Use **Karte speichern** to download the visible card as a PNG; nothing is posted.

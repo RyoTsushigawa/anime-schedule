@@ -144,7 +144,7 @@ async function wrappedMedia(tab, records, fresh) {
   const saved=stash.json(cacheKey,null);
   if(!fresh&&saved&&Date.now()-saved.time<86400000&&saved.asked===wanted.size)return new Map(saved.media);
   const starts=new Set((tab.parts||[tab]).flatMap(t=>[0,-3].map(n=>{const d=new Date(t.start);d.setMonth(d.getMonth()+n);return d.getTime();})));
-  const all=new Map();
+  const all=new Map();let whole=true;
   try{
     for(const start of starts)for(let page=1;page<=4;page++){
       const d=new Date(start);
@@ -153,12 +153,12 @@ async function wrappedMedia(tab, records, fresh) {
         for(const k of [WrappedStats.key(name),looseTitle(name)])if(k&&!all.has(k))all.set(k,m);
       if(!data.pageInfo?.hasNextPage)break;
     }
-  }catch{if(saved)return new Map(saved.media);}
+  }catch{if(saved)return new Map(saved.media);whole=false;}
   for(const [key,names] of wanted){
     const m=names.flatMap(n=>[WrappedStats.key(n),looseTitle(n)]).map(k=>all.get(k)).find(Boolean);
     if(m)found.set(key,{cover:m.coverImage?.large||'',big:m.coverImage?.extraLarge||m.coverImage?.large||'',genres:m.genres||[],episodes:m.episodes||0,duration:m.duration||0,popularity:m.popularity||0});
   }
-  if(found.size)stash.set(cacheKey,JSON.stringify({time:Date.now(),asked:wanted.size,media:[...found]}));
+  if(whole&&found.size)stash.set(cacheKey,JSON.stringify({time:Date.now(),asked:wanted.size,media:[...found]}));
   return found;
 }
 // Complete recipes are assigned by profile so shared watch habits don't repeat the same dish.
@@ -337,6 +337,27 @@ function wrappedConfetti(card) {
   for(let i=0;i<40;i++){const bit=document.createElement('i');bit.style.cssText=`left:${Math.random()*100}%;--x:${Math.random()*160-80}px;--turn:${Math.random()*900-450}deg;--c:${['#d6ff79','#c8a6ff','#ffb78d','#94dce0','#f4a9d1','#ffc764'][i%6]};animation-delay:${Math.random()*.5}s`;box.append(bit);}
   card.append(box);setTimeout(()=>box.remove(),3600);
 }
+// What is open already and the card on screen, for one season and person. While the Publikumswette is on, a reload
+// goes on from here (for as long as the room keeps its points: EVENING_MS in bets.js).
+let wrappedPlace={key:'',card:'',open:{}},wrappedReady=false; // ready: all cards are there
+// the card a link (#karte-5) or a reload wants to open, until all cards are there or someone moves on
+let wrappedGoal=null;
+function wrappedKeepPlace() {
+  const kicker=wrappedCards[wrappedIndex]?.kicker;if(!kicker)return;
+  wrappedPlace.card=kicker;wrappedPlace.at=Date.now();
+  wrappedPlace.open[kicker]=$('stories').children[wrappedIndex].querySelectorAll('.secret.open').length;
+  if(wrappedBet&&wrappedReady)try{sessionStorage.setItem('wrappedPlace',JSON.stringify(wrappedPlace));}catch{}
+}
+function wrappedFindPlace() {
+  const key=$('season').value+'|'+$('person').value;
+  if(wrappedPlace.key===key)return;
+  wrappedPlace={key,card:'',open:{}};
+  try{
+    const saved=sessionStorage.getItem('wrappedBet')&&JSON.parse(sessionStorage.getItem('wrappedPlace'));
+    if(saved?.key===key&&Date.now()-saved.at<6*3600000){wrappedPlace=saved;wrappedGoal={card:saved.card};}
+  }catch{}
+}
+const wrappedReopen = (el,kicker) => [...el.querySelectorAll('.secret')].sort((a,b)=>a.dataset.step-b.dataset.step).slice(0,wrappedPlace.open[kicker]||0).forEach(x=>x.classList.add('open'));
 const wrappedClosed = card => [...(card?.querySelectorAll('.secret:not(.open)')||[])];
 function wrappedControls() {
   const closed=wrappedClosed($('stories').children[wrappedIndex]).length;
@@ -372,6 +393,7 @@ function wrappedReveal() {
   if(last&&wrappedCards[wrappedIndex].party)wrappedConfetti(card);
   if(last&&wrappedCards[wrappedIndex].board)wrappedSounds?.playSound('applause');
   if(bet?.to===step)wrappedBet.answer(bet);
+  wrappedKeepPlace();
   wrappedControls();
   wrappedBet?.sync();
 }
@@ -401,7 +423,7 @@ function wrappedPairBets([right,most],records,people) {
 function wrappedBoardCard(score) {
   const places=[...new Set(score.map(s=>s.points))];
   return {kicker:'Die Publikumswette',title:'Wer kennt die Gruppe am besten?',color:'#ffc764',look:'rays',party:true,board:true,
-    html:'<div class="bet-board">'+(score.length?'<ol class="rank">'+score.map(s=>'<li><small>'+(score.findIndex(x=>x.points===s.points)+1)+'</small><span>'+wrappedSecret(wrappedPerson(s.person),places.length-places.indexOf(s.points))+'</span><b>'+s.points+(s.points===1?' Punkt':' Punkte')+'</b></li>').join('')+'</ol>':'<p>Noch hat niemand getippt.</p>')+'</div>',
+    html:'<div class="bet-board">'+(score.length?'<ol class="rank'+(score.length>6?' titles':'')+'">'+score.map(s=>'<li><small>'+(score.findIndex(x=>x.points===s.points)+1)+'</small><span>'+wrappedSecret(wrappedPerson(s.person),places.length-places.indexOf(s.points))+'</span><b>'+s.points+(s.points===1?' Punkt':' Punkte')+'</b></li>').join('')+'</ol>':'<p>Noch hat niemand getippt.</p>')+'</div>',
     note:'Ein Punkt für jeden richtigen Tipp vor dem Auflösen. Besetzung und Orakel sind ausgelost und zählen nicht.'};
 }
 async function wrappedBetSwitch(on) {
@@ -410,12 +432,14 @@ async function wrappedBetSwitch(on) {
   $('bets').setAttribute('aria-pressed',String(on));
   if(on){
     const {startHost}=await import('./wrapped-bets.mjs');
-    wrappedBet=startHost({box:$('betHost'),current:wrappedOpenBet,scored(){
+    wrappedBet=startHost({box:$('betHost'),current:()=>wrappedReady?wrappedOpenBet():undefined,restart(){wrappedPlace.open={};wrappedGoal={index:0};wrappedDraw(wrappedCards);},scored(){
       // only this card: a redraw would cut off the confetti of the answer that just opened
       const i=wrappedCards.findIndex(c=>c.board);if(i<0)return;
       wrappedCards[i]=wrappedBoardCard(wrappedBet.score());
       const board=document.createElement('div');board.innerHTML=wrappedCards[i].html;
+      wrappedReopen(board,wrappedCards[i].kicker);
       $('stories').children[i].querySelector('.bet-board').replaceWith(board.firstElementChild);
+      wrappedControls();
     }});
   }
   $('betHost').hidden=!on;
@@ -423,7 +447,7 @@ async function wrappedBetSwitch(on) {
 }
 function wrappedShow(index,quiet=false) {
   const before=wrappedIndex;if(!quiet)wrappedHush();
-  wrappedIndex=Math.max(0,Math.min(wrappedCards.length-1,index));
+  wrappedIndex=Math.max(0,Math.min(wrappedCards.length-1,index));wrappedGoal=null;
   for(const [i,card] of [...$('stories').children].entries()) {
     card.hidden=i!==wrappedIndex;
     card.classList.toggle('story-enter',i===wrappedIndex&&!quiet);
@@ -433,6 +457,7 @@ function wrappedShow(index,quiet=false) {
   const card=$('stories').children[wrappedIndex];
   if(card&&!quiet){card.scrollTop=0;wrappedCount(card);if(wrappedIndex>before&&wrappedCards[wrappedIndex].finale){wrappedConfetti(card);wrappedSounds?.playSound('applause');}}
   history.replaceState(history.state,'',location.pathname+location.search+'#karte-'+(wrappedIndex+1));
+  wrappedKeepPlace();
   wrappedBet?.sync();
 }
 function wrappedDraw(cards) {
@@ -440,7 +465,8 @@ function wrappedDraw(cards) {
   if(wrappedBet&&!$('person').value)cards.splice(cards.findIndex(c=>c.finale)<0?cards.length:cards.findIndex(c=>c.finale),0,wrappedBoardCard(wrappedBet.score()));
   if(wrappedTab($('season').value)?.parts)cards=cards.map(c=>({...c,kicker:wrappedYearText(c.kicker),title:wrappedYearText(c.title),html:wrappedYearText(c.html),note:wrappedYearText(c.note)}));
   // a redraw (AniList, Börse and Awards arrive later) stays on the open card with what is already revealed
-  const openKicker=wrappedCards[wrappedIndex]?.kicker,opened=new Map([...$('stories').children].map((el,i)=>[wrappedCards[i]?.kicker,el.querySelectorAll('.secret.open').length]));
+  const openKicker=wrappedCards[wrappedIndex]?.kicker;
+  wrappedFindPlace();
   const first=!wrappedCards.length||$('stories').hidden;
   wrappedCards=cards;
   $('stories').innerHTML=cards.map((c,i)=>`<article class="story look-${c.look||'ring'}${c.cover?' has-cover':''}" data-css="--card:${c.color};--ink:${c.ink||'#20201c'}" aria-label="${i+1} von ${cards.length}">${c.wall?.length>5?`<div class="wall" aria-hidden="true">${c.wall.map(u=>`<img src="${u}" alt="" loading="lazy">`).join('')}</div>`:''}<p class="kicker">${wrappedSafe(c.kicker)}</p><h2>${wrappedSafe(c.title)}</h2>${c.cover?`<img class="story-cover" src="${c.cover}" alt="">`:''}${c.html}<p class="caption">${wrappedSafe(c.note||'')}</p></article>`).join('');
@@ -448,11 +474,12 @@ function wrappedDraw(cards) {
     const b=document.createElement('button');b.className='dot';b.setAttribute('aria-label',`Karte ${i+1}: ${c.title}`);b.onclick=()=>wrappedShow(i);return b;
   }));
   $('stories').hidden=$('actions').hidden=false;
-  for(const [i,el] of [...$('stories').children].entries())
-    [...el.querySelectorAll('.secret')].sort((a,b)=>a.dataset.step-b.dataset.step).slice(0,opened.get(cards[i].kicker)||0).forEach(x=>x.classList.add('open'));
+  for(const [i,el] of [...$('stories').children].entries())wrappedReopen(el,cards[i].kicker);
   // Q27: #karte-5 opens that card, so a link to it can be shared
-  const linked=Number(location.hash.match(/^#karte-(\d+)$/)?.[1]||1)-1,same=cards.findIndex(c=>c.kicker===openKicker);
-  wrappedShow(first?linked:same<0?0:same,!first&&same>=0);
+  const goal=wrappedGoal,same=cards.findIndex(c=>c.kicker===openKicker),wanted=goal?.card?cards.findIndex(c=>c.kicker===goal.card):goal?.index??-1;
+  const index=wanted>=0?wanted:Math.max(same,0);
+  wrappedShow(index,!first&&index===same);
+  if(!wrappedReady)wrappedGoal=goal;
 }
 // Börse and Awards from the votes helper (only what everyone may see: the ranking, and the ballots after "Auflösen").
 // MaRyo is one plan for two people, who trade and vote each on their own.
@@ -552,6 +579,7 @@ async function wrappedGroupCards(season,person,shared,seasons=[season]){
 }
 async function wrappedRender(fresh=false) {
   if(!wrappedPlan)return;
+  wrappedReady=false;
   const generation=++wrappedGeneration, person=$('person').value, tab=wrappedTab($('season').value);
   const season=tabSeason(tab);
   const selected=person?[person]:wrappedPlan.people;
@@ -680,6 +708,7 @@ async function wrappedRender(fresh=false) {
     cards.push(...wrappedFoodCards(season,name,person,wrappedPlan.people));
     cards.push(...wrappedOracleCard(season,active,person));
     cards.push(finaleCard(media));
+    wrappedReady=true;
     wrappedDraw(cards);
     $('status').textContent=wrappedTabNote||wrappedPlanNote?'Gespeicherter Guckplan · Neu laden versucht es erneut.':season+' · aus eurem Guckplan.';
     $('sources').textContent=(wrappedTabNote+' '+wrappedPlanNote+' Dieser Rückblick basiert auf dem aktuellen Guckplan, einschließlich Vielleicht und bedingter Zusagen. MaRyo zählt als zwei Menschen mit einem gemeinsamen Plan. Cover, Genres und Folgenzahlen von AniList. Keine persönlichen Listen, keine Watch-Historie, keine temporären Wochenverschiebungen.').trim();
@@ -739,13 +768,14 @@ async function wrappedRender(fresh=false) {
   cards.push(...wrappedFoodCards(season,name,person,wrappedPlan.people));
   cards.push(...wrappedOracleCard(season,active,person));
   cards.push(finaleCard(media));
+  wrappedReady=true;
   wrappedDraw(cards);
   $('status').textContent=failures.length?`Teilweise Daten: ${failures.join(' · ')}`:(wrappedTabNote||wrappedPlanNote?'Gespeicherte Daten · Neu laden versucht es erneut.':'Dein Wrapped ist bereit.');
   const stale=results.filter(r=>r.stale);
   $('sources').textContent=`${wrappedTabNote} ${wrappedPlanNote} Guckplan-Snapshot: ${new Date().toLocaleDateString('de-DE')}. Season: ${season}. Plan-Daten sind keine Watch-Historie; temporäre Wochenverschiebungen sind nicht eingerechnet. ${person?'Persönliche Serienauswahl.':'Konten zählen einmal; ausdrücklich gekoppelte AniList/MAL-Listen werden nicht doppelt gezählt.'} ${undated?undated+' undatierte Abschlüsse aus der gesamten Liste wurden nicht dieser Season zugeordnet. ':''}${stale.length?'Gespeicherte Listen statt Live-Daten: '+stale.map(r=>r.profile.name+' ('+new Date(r.time).toLocaleDateString('de-DE')+')').join(', '):''}`;
 }
 async function wrappedLoad(fresh = false) {
-  const loadGeneration=++wrappedLoadGeneration; ++wrappedGeneration;
+  const loadGeneration=++wrappedLoadGeneration; ++wrappedGeneration;wrappedReady=false;
   const previous=$('person').value;
   $('status').className='wrap-note';$('status').textContent='Guckplan wird geladen…';$('refresh').disabled=true;
   try {
@@ -806,7 +836,12 @@ $('saveProfiles').onclick=()=>{
   try{localStorage.setItem('wrappedProfiles',JSON.stringify(wrappedProfiles));}catch{$('profileMessage').textContent='Browser-Speicher nicht verfügbar.';return;}
   $('profiles').close();wrappedRender();
 };
-$('season').onchange=()=>wrappedLoad();
+$('season').onchange=()=>{
+  // a link's ?season= follows, or a reload would go back to the season of the link
+  const url=new URL(location.href);
+  if(url.searchParams.has('season')){url.searchParams.set('season',$('season').selectedOptions[0].textContent);history.replaceState(history.state,'',url);}
+  wrappedLoad();
+};
 $('person').onchange=()=>wrappedRender();
 $('refresh').onclick=async()=>{if($('refresh').disabled)return;await wrappedInitialize(true);};
 $('previous').onclick=()=>wrappedShow(wrappedIndex-1);
@@ -905,12 +940,14 @@ async function wrappedInitialize(fresh = false){
 // #tippen: only the guessing, on a phone; nothing of the Wrapped is loaded there, so nothing gives an answer away
 addEventListener('hashchange',e=>{if([e.oldURL,e.newURL].some(u=>u.endsWith('#tippen')))location.reload();});
 $('bets').onclick=()=>{if(wrappedBet)wrappedBetSwitch(false);else $('betStart').showModal();};
-$('betLead').onclick=()=>wrappedBetSwitch(true);
+// answers someone looked at before are hidden again, or nobody could guess them
+$('betLead').onclick=()=>{wrappedPlace.open={};wrappedBetSwitch(true);};
 if(location.hash==='#tippen'){
   document.body.classList.add('betting');
   $('betPlayer').hidden=false;
   import('./wrapped-bets.mjs').then(m=>m.startPlayer());
 }else{
+  if(/^#karte-\d+$/.test(location.hash))wrappedGoal={index:+location.hash.slice(7)-1};
   wrappedInitialize();
   try{if(sessionStorage.getItem('wrappedBet'))wrappedBetSwitch(true);}catch{}
 }
