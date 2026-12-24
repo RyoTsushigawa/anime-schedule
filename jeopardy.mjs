@@ -51,7 +51,8 @@ import {
   sameName,
   saboteurs,
   credits,
-  isHint
+  isHint,
+  whyOf
 } from './jeopardy-core.mjs';
 import {
   cropPicture,
@@ -1183,6 +1184,55 @@ const dlgImages = {
     }
   )
 };
+// the explained answer: up to four rows, the words of the question and why they fit; an emptied row is gone
+const MOST_WHY = 4;
+function whyField(box, item, done) {
+  const note = h('span', { class: 'jeo-muted' }, 'Kommen nach der Antwort nacheinander, der wichtigste zuletzt.'),
+    rows = h('div', { class: 'jeo-why-rows' }),
+    add = h('button', { class: 'pill', type: 'button' });
+  const count = () => {
+    const n = rows.children.length;
+    note.hidden = !n;
+    add.hidden = n >= MOST_WHY;
+    add.textContent = n ? '+ Noch ein Hinweis' : '+ Hinweise für die Auflösung erklären';
+  };
+  const save = () => {
+    const why = whyOf({ why: [...rows.children].map(row => [...row.querySelectorAll('textarea')].map(t => t.value)) });
+    delete item().why;
+    Object.assign(item(), why);
+    done();
+  };
+  const addRow = ([words, because] = ['', '']) => {
+    const field = (label, value, hint) =>
+      h('label', {}, label, h('textarea', { rows: 1, placeholder: hint, oninput: save }, value));
+    rows.append(
+      h(
+        'div',
+        {},
+        field('Stelle aus der Frage', words, 'Kann leer bleiben'),
+        field('Erklärung', because, 'Warum passt das zur Antwort?')
+      )
+    );
+    count();
+  };
+  add.onclick = () => {
+    addRow();
+    rows.lastChild.querySelector('textarea').focus();
+  };
+  box.append(note, rows, add);
+  return {
+    draw() {
+      rows.replaceChildren();
+      (item()?.why || []).forEach(addRow);
+      count();
+    }
+  };
+}
+const dlgWhy = whyField(
+  $('dlgWhy'),
+  () => current(),
+  () => changed(true)
+);
 // paste a picture straight into the question/answer box
 for (const [id, slot] of [
   ['dlgQ', 'qImg'],
@@ -1204,6 +1254,7 @@ function openClueEditor(c, r) {
   $('dlgQ').value = k.q;
   $('dlgA').value = k.a;
   $('dlgValue').value = k.value;
+  dlgWhy.draw();
   drawPartsEdit(!!k.parts);
   $('dlgDD').checked = k.dd;
   dlgImages.qImg.draw();
@@ -1339,6 +1390,11 @@ const finalImages = {
     }
   )
 };
+const finalWhy = whyField(
+  $('finalWhy'),
+  () => edit?.final,
+  () => changed()
+);
 let finalDraft = null; // what was typed before Final Jeopardy was switched off, back when switched on again
 function drawFinalEdit() {
   $('finalOn').checked = !!edit.final;
@@ -1349,6 +1405,7 @@ function drawFinalEdit() {
   $('finalA').value = f.a;
   finalImages.qImg.draw();
   finalImages.aImg.draw();
+  finalWhy.draw();
 }
 $('finalOn').onchange = () => {
   if ($('finalOn').checked) edit.final = finalDraft || { category: '', q: '', a: '', qImg: '', aImg: '' };
@@ -2319,6 +2376,7 @@ function openClue(c, r) {
     clue: k,
     category: game.categories[c].name,
     bg: game.categories[c].bg,
+    how: game.categories[c].how,
     value: k.value,
     phase: scored ? 'q' : k.dd ? 'wager' : firstPhase(k),
     dd: k.dd,
@@ -2835,8 +2893,8 @@ function clueView() {
     why: (answer && k.why) || [],
     whole,
     cat: o.category,
-    // only the written questions of the ready boards come with explanations; one's own keep their plain text
-    look: o.clue.why ? docLook(o.category) : '',
+    // only the ready boards say how a category is played; one's own keep their plain text
+    look: o.how && o.clue.why ? docLook(o.category) : '',
     solved: solvedNow(),
     big: !!k.big
   };

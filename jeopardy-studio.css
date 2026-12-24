@@ -90,7 +90,7 @@ body:has(.jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { over
 .jeo-on-bg { justify-content: flex-start; padding: 0; border-radius: var(--ui-radius); background: 50% 0 / 100% auto no-repeat; }
 .jeo-on-bg .jeo-pic { order: -1; position: relative; display: block; flex: none; width: 100%; aspect-ratio: 16 / 9; }
 .jeo-on-bg .jeo-pic .jeo-clue-img { position: absolute; left: 25.2%; top: 45.1%; width: 47.7%; height: 62%; max-height: none; transform: translate(-50%, -50%); border-radius: 0; }
-.jeo-on-bg > :is(.jeo-clue-text, .jeo-clue-hint, .jeo-answer) { padding: 10px 18px; border-radius: var(--ui-radius); background: #12172ce6; }
+.jeo-on-bg > :is(.jeo-clue-text, .jeo-clue-hint, .jeo-answer, .jeo-why) { padding: 10px 18px; border-radius: var(--ui-radius); background: #12172ce6; }
 .jeo-on-bg > .jeo-clue-text:empty { display: none; }
 
 /* a search history: its own window, as wide as it will get, so it only grows downwards */
@@ -157,13 +157,15 @@ body:has(.jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { over
 .jeo-solved-by span { color: var(--p); }
 .jeo-solved-by b { font: italic 800 1em/1.1 var(--narrow); color: #e2bf72; }
 .jeo-why { display: grid; gap: 0; margin: 0; text-align: left; font-size: calc(1.5 * var(--u) * var(--fit, 1)); line-height: 1.35; }
-.jeo-why dt { font-weight: 700; animation: jeo-in .4s ease-out backwards; }
-.jeo-why dd { margin: .1em 0 1em; color: var(--muted); animation: jeo-in .4s ease-out backwards; }
-.jeo-why dd:last-child { margin-bottom: 0; }
-.jeo-why dt:nth-of-type(1), .jeo-why dd:nth-of-type(1) { animation-delay: .5s; }
-.jeo-why dt:nth-of-type(2), .jeo-why dd:nth-of-type(2) { animation-delay: 1.3s; }
-.jeo-why dt:nth-of-type(3), .jeo-why dd:nth-of-type(3) { animation-delay: 2.1s; }
-.jeo-why dt:last-of-type { color: #e2bf72; }
+.jeo-why p { margin: 0 0 1em; animation: jeo-in .4s ease-out .5s backwards; }
+.jeo-why p:nth-child(2) { animation-delay: 1.3s; }
+.jeo-why p:nth-child(3) { animation-delay: 2.1s; }
+.jeo-why p:nth-child(4) { animation-delay: 2.9s; }
+.jeo-why p:last-child { margin-bottom: 0; }
+.jeo-why :is(b, span) { display: block; overflow-wrap: anywhere; }
+.jeo-why b + span { margin-top: .1em; color: var(--muted); }
+.jeo-why p:last-child > :first-child { color: #e2bf72; }
+.jeo-explained.jeo-big .jeo-pic .jeo-clue-img { flex: none; width: auto; max-height: 34vh; }
 .jeo-explained > :is(.jeo-clue-text, .jeo-clue-hint) { display: none; }
 
 /* introducing a category: a small scene of its own, its name, one sentence */
@@ -425,13 +427,13 @@ body:has(.jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { over
   .jeo-clue-img { max-height: calc((var(--h) - 34 * var(--u)) * var(--fit, 1)); }
   .jeo-clue-body:has(> .jeo-answer:not([hidden])) .jeo-clue-img { max-height: calc((var(--h) - 41 * var(--u)) * var(--fit, 1)); }
   .jeo-crop { max-height: calc(var(--h) - 32 * var(--u)); width: auto; height: calc(var(--h) - 32 * var(--u)); }
-  .jeo-crop .jeo-clue-img, .jeo-clue-body.jeo-big .jeo-pic .jeo-clue-img { max-height: none; }
+  .jeo-crop .jeo-clue-img, .jeo-clue-body.jeo-big:not(.jeo-explained) .jeo-pic .jeo-clue-img { max-height: none; }
   .jeo-big .jeo-pic .jeo-clue-img { flex: 1 1 0; min-height: 0; width: 100%; }
   /* with a picture for the answer: side by side */
-  .jeo-answer:has(> .jeo-clue-img:not([hidden])) { display: grid; grid-template-columns: auto auto; gap: calc(.6 * var(--u)) calc(3 * var(--u)); }
-  .jeo-answer > .jeo-clue-img { grid-area: 1 / 1 / span 2; }
-  .jeo-answer:has(> .jeo-clue-img:not([hidden])) > .jeo-solved-by { align-self: end; }
-  .jeo-answer:has(> .jeo-clue-img:not([hidden])) > .jeo-answer-text { align-self: start; }
+  :not(.jeo-explained) > .jeo-answer:has(> .jeo-clue-img:not([hidden])) { display: grid; grid-template-columns: auto auto; gap: calc(.6 * var(--u)) calc(3 * var(--u)); }
+  :not(.jeo-explained) > .jeo-answer > .jeo-clue-img { grid-area: 1 / 1 / span 2; }
+  :not(.jeo-explained) > .jeo-answer:has(> .jeo-clue-img:not([hidden])) > .jeo-solved-by { align-self: end; }
+  :not(.jeo-explained) > .jeo-answer:has(> .jeo-clue-img:not([hidden])) > .jeo-answer-text { align-self: start; }
   .jeo-doc { --side: 1.5em; --roles: 7.5em; }
   .look-chat b { display: inline; margin-right: .7em; }
   .look-script i { grid-area: 2 / 1; overflow-wrap: anywhere; }
@@ -440,6 +442,13 @@ body:has(.jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { over
   /* explained: who and what on the left, why on the right */
   .jeo-explained { display: grid; grid-template-columns: 1fr 1.15fr; align-content: safe center; align-items: center; gap: calc(3 * var(--u)); padding: 0 calc(2.5 * var(--u)); }
   .jeo-explained .jeo-answer { flex-direction: column; align-items: flex-start; text-align: left; }
+  /* its picture above the answer, the answer's own one before the question's */
+  .jeo-explained .jeo-answer > .jeo-clue-img { order: -1; align-self: flex-start; }
+  .jeo-explained:not(.jeo-on-bg) .jeo-clue-img.jeo-clue-img { max-height: calc((var(--h) - 34 * var(--u)) * var(--fit, 1)); }
+  .jeo-explained:not(.jeo-on-bg):has(> .jeo-pic > .jeo-clue-img:not([hidden])) { row-gap: var(--u); }
+  .jeo-explained:not(.jeo-on-bg):has(> .jeo-pic > .jeo-clue-img:not([hidden])) > .jeo-why { grid-area: 1 / 2 / span 2; }
+  .jeo-explained:not(.jeo-on-bg) > .jeo-pic > .jeo-clue-img { align-self: end; justify-self: start; }
+  .jeo-explained:has(> .jeo-answer > .jeo-clue-img:not([hidden])) > .jeo-pic { display: none; }
   .jeo-explained .jeo-solved-by { justify-content: flex-start; }
   .jeo-explained .jeo-why { padding-left: calc(2.5 * var(--u)); border-left: 2px solid #38426c; }
   /* the whole cover beside its title */
@@ -460,6 +469,9 @@ body:has(.jeo-stage:not([hidden])), body:has(.jeo-mirrored:not([hidden])) { over
   .jeo-on-bg > .jeo-clue-text { grid-row: 2; }
   .jeo-on-bg > .jeo-clue-hint { grid-row: 3; }
   .jeo-on-bg > .jeo-answer { grid-row: 4; }
+  .jeo-on-bg.jeo-explained { row-gap: 10px; padding: 0; }
+  .jeo-on-bg.jeo-explained > .jeo-answer { grid-row: 2; align-items: center; text-align: center; }
+  .jeo-on-bg > .jeo-why { grid-row: 3; border-left: 0; }
   .jeo-on-bg .jeo-pic { grid-area: 1 / 1 / -1 / -1; position: absolute; left: 0; top: 50%; margin: 0; transform: translateY(-50%); }
   .jeo-clue-body.jeo-on-bg .jeo-pic .jeo-clue-img { max-height: none; }
 
