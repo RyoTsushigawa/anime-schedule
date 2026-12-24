@@ -143,7 +143,7 @@ async function start() {
       .join('<span class="syn-black" role="img" aria-label="geschwärzt"></span>');
     const past = history()[day];
     if (prior?.day === day && prior.tries) tries = prior.tries.slice();
-    else if (Array.isArray(past?.picked)) tries = past.picked.map(Number).slice(0, TRIES);
+    else if (day !== today && Array.isArray(past?.picked)) tries = past.picked.map(Number).slice(0, TRIES);
     $('synPlay').hidden = false;
     message('');
     draw();

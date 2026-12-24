@@ -57,12 +57,14 @@ function scoped(key) {
   const personal = ['synopsisHistoryV1', 'dailyShares'].includes(key) || /^titleGameStats:v2:.*:daily$/.test(key);
   return person && personal ? 'player:' + encodeURIComponent(person) + ':' + key : key;
 }
+// Statistics and archive from before the daily games knew who is playing: go on from there, not from zero.
+const carried = key => key === 'synopsisHistoryV1' || key.startsWith('titleGameStats:');
 
 export function gameRead(key, fallback = null) {
   const slot = byKey.get(key);
   if (person && !slot && /^(titleGame:v2:[^:]+:daily:|scoreDuel:)/.test(key)) return fallback;
-  if (person && !verified) return read(unconfirmed(key), fallback);
-  if (!person || !slot) return read(scoped(key), fallback);
+  if (person && slot && !verified) return read(unconfirmed(key), fallback);
+  if (!person || !slot) return read(scoped(key)) ?? (carried(key) ? read(key, fallback) : fallback);
   return records.get(slot)?.value ?? fallback;
 }
 
@@ -82,7 +84,7 @@ export function gameWrite(key, value) {
     retry.hidden = false;
     return false;
   }
-  if (person && !verified) return write(unconfirmed(key), value);
+  if (person && slot && !verified) return write(unconfirmed(key), value);
   if (!person || !slot) return write(scoped(key), value);
   if (berlinDay() !== day || !validProgress(slot, day, value)) {
     message('Spielstand nicht übernommen. Bitte neu laden.');

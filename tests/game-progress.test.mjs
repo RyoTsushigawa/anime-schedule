@@ -93,3 +93,26 @@ test('browser integration: guest import is optional, two devices resume, two peo
   assert.equal((await browser('Bea',first)).gameRead(keys.normal),null);
   assert.deepEqual((await send('Bea',{day})).games,{});
 });
+
+test('signing in keeps earlier statistics; an outage hides neither settings nor endless rounds', async t => {
+  const names=['document','window','localStorage','Identity','memberLogin','votesApi'];
+  const originals=names.map(k=>Object.getOwnPropertyDescriptor(globalThis,k));
+  t.after(()=>names.forEach((k,i)=>originals[i]?Object.defineProperty(globalThis,k,originals[i]):delete globalThis[k]));
+  const element=()=>({setAttribute(){},append(){},prepend(){},hidden:false});
+  const stats='titleGameStats:v2:normal:daily', endless='titleGame:v2:normal:endless:index';
+  const local=new Map([[stats,'{"played":12}'],['synopsisHistoryV1','{"2026-12-01":{}}'],['dailyShares','{"day":"x"}'],[endless,'4']]);
+  globalThis.document={createElement:element,querySelector:element};
+  globalThis.window={addEventListener(){}};
+  globalThis.localStorage={getItem:k=>local.get(k),setItem:(k,v)=>local.set(k,v)};
+  globalThis.memberLogin=()=>null;
+  globalThis.votesApi=async()=>{throw Error('offline');};
+  globalThis.Identity={ready:Promise.resolve(),myPeople:()=>['Ada'],canAct:()=>true,headers:()=>({})};
+  const game=await import('../game-account.mjs?browser=stats');
+  assert.equal(game.gameRead(stats).played,12);
+  assert.ok(game.gameRead('synopsisHistoryV1')['2026-12-01']);
+  assert.equal(game.gameRead('dailyShares'),null);
+  assert.equal(game.gameRead(endless),4);
+  game.gameWrite(stats,{played:13});
+  assert.equal(game.gameRead(stats).played,13);
+  assert.equal(local.get(stats),'{"played":12}');
+});

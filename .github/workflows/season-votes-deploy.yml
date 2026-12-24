@@ -7,8 +7,9 @@ on:
       - 'workers/season-votes/**'
       - '.github/workflows/season-votes-deploy.yml'
       - 'config.json'
-      # The Worker imports the shared reward rules from the repository root.
+      # The Worker imports these shared rules from the repository root.
       - 'game-rewards.mjs'
+      - 'game-progress.mjs'
       - 'shop-core.mjs'
 permissions:
   contents: read
