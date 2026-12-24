@@ -183,7 +183,7 @@ export function drawBoard(board, cats, tiles, names, onpick) {
           c,
           r
         );
-      cell.append(make('span', '', !t.used ? number(t.value) : who ? `✓ ${who}` : 'niemand'));
+      cell.append(make('span', '', !t.used ? number(t.value) : who ? `✓ ${who}` : t.value ? 'niemand' : ''));
       cell.dataset.at = `${c}-${r}`;
       if (who) {
         cell.classList.add('won');
@@ -456,7 +456,9 @@ function fit(body) {
   for (small(); size > 0.5 && body.scrollHeight > body.clientHeight + 1; small()) size -= 0.05;
 }
 const refit = () => document.querySelectorAll('.jeo-clue-body').forEach(body => body.clientHeight && fit(body));
-addEventListener('resize', refit);
+// another window size, or the names and answers below it took some of its room
+const room = new ResizeObserver(refit);
+document.querySelectorAll('.jeo-clue-body').forEach(body => room.observe(body));
 document.addEventListener('load', e => e.target.closest?.('.jeo-clue-body') && refit(), true); // a picture came in
 
 // view: { title, cats, tiles (per category the values, null: played), won (per category who had it right), scores, turn,

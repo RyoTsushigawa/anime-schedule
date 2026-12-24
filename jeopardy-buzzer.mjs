@@ -246,41 +246,54 @@ function draw() {
     );
   const first = room?.phase === 'taken' ? room.order[0] : null,
     mine = room?.phase === 'taken' && room.order.find(o => o.person === me);
+  const double = view?.scene === 'double' && view.clue,
+    alone = double && double.worth !== '' && view.scores[view.who], // until there is a stake, who plays it may still change
+    over = first && ['solution', 'none'].includes(view?.scene);
   const [state, label, text] = !room
     ? ['wait', why ? 'Nicht verbunden' : 'Verbinde …', why]
     : !room.host
       ? ['wait', 'Gleich geht’s los', 'Die Spielleitung ist noch nicht da.']
-      : room.phase === 'open' && room.out.includes(me)
-        ? outNow
-          ? [
-              'wait',
-              'Schon geraten',
-              view.scores[place]?.members ? 'Euer Team setzt diese Frage aus.' : 'Du setzt diese Frage aus.'
-            ]
-          : ['wait', 'Gesperrt', 'Bei dieser Frage bist du raus.']
-        : room.phase === 'open'
-          ? pressed
-            ? ['sent', 'Gedrückt', '']
-            : performance.now() < lockedUntil
-              ? ['early', 'Zu früh', '']
-              : ['free', 'Buzzer!', guessed.length ? 'Die Frage ist wieder frei.' : 'Antippen oder Leertaste']
-          : first?.person === me
-            ? ['won', 'Du bist dran!', `Nach ${(first.ms / 1000).toFixed(2).replace('.', ',')} s`]
-            : first
-              ? [
-                  'lost',
-                  first.person,
-                  mine
-                    ? `war ${((mine.ms - first.ms) / 1000).toFixed(2).replace('.', ',')} s schneller als du`
-                    : 'war zuerst dran'
-                ]
+      : view?.end
+        ? ['wait', 'Ergebnis', '']
+        : room.phase === 'open' && room.out.includes(me)
+          ? outNow
+            ? [
+                'wait',
+                'Schon geraten',
+                view.scores[place]?.members ? 'Euer Team setzt diese Frage aus.' : 'Du setzt diese Frage aus.'
+              ]
+            : ['wait', 'Gesperrt', 'Bei dieser Frage bist du raus.']
+          : room.phase === 'open'
+            ? pressed
+              ? ['sent', 'Gedrückt', '']
               : performance.now() < lockedUntil
                 ? ['early', 'Zu früh', '']
-                : ['wait', 'Warten', 'Sobald die Frage vorgelesen ist, leuchtet der Knopf.'];
+                : ['free', 'Buzzer!', guessed.length ? 'Die Frage ist wieder frei.' : 'Antippen oder Leertaste']
+            : over && first.person === me
+              ? view.scores[place]?.state === 'on'
+                ? ['won', 'Richtig!', '']
+                : ['wait', 'Aufgelöst', '']
+              : first?.person === me
+                ? ['won', 'Du bist dran!', `Nach ${(first.ms / 1000).toFixed(2).replace('.', ',')} s`]
+                : first
+                  ? [
+                      'lost',
+                      first.person,
+                      mine
+                        ? `war ${((mine.ms - first.ms) / 1000).toFixed(2).replace('.', ',')} s schneller als du`
+                        : 'war zuerst dran'
+                    ]
+                  : performance.now() < lockedUntil
+                    ? ['early', 'Zu früh', '']
+                    : double
+                      ? alone && isOf(alone, me)
+                        ? ['won', 'Du bist dran!', alone.members ? 'Nur euer Team antwortet.' : 'Nur du antwortest.']
+                        : ['wait', 'Daily Double', alone ? `Nur ${alone.name} antwortet.` : 'Erst wird gesetzt.']
+                      : ['wait', 'Warten', 'Sobald die Frage vorgelesen ist, leuchtet der Knopf.'];
   $('buzzer').dataset.state = state;
   $('buzzer').textContent = label;
   $('buzzText').textContent = text;
-  showTime($('buzzTime'), state === 'won' && left > 0 ? left : null, time.seconds());
+  showTime($('buzzTime'), state === 'won' && !over && left > 0 ? left : null, time.seconds());
   showTime($('mirrorTime'), first && view?.scene === 'buzz' ? left : null, time.seconds());
 }
 function press() {
