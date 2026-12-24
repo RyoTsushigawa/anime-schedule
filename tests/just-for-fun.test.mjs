@@ -216,6 +216,12 @@ test('the written categories: seven clues each, the last one for 1000, about sho
       }
   }
   assert.equal(new Set(texts).size, texts.length);
+  // the finished boards: only for reading aloud, one right answer each
+  for (const text of Object.values(jokes.boards)) {
+    const clues = normalizeGame(readJokes(text)).categories.flatMap(c => c.clues);
+    assert.ok(clues.length === 36 && clues.every(k => k.q && k.a && k.ask && !k.funny && !k.qImg && !k.aImg));
+    assert.equal(new Set(clues.map(k => k.a)).size, clues.length);
+  }
   // a line-by-line question and the readers' voices reach the board
   const spring = ['a', 'b', 'c', 'd', 'e', 'f'].flatMap(x => normalizeGame(yearBoard(chronicle, 2026, x, 'spring-2026', undefined, { jokes })).categories),
     winter = ['a', 'b', 'c', 'd', 'e', 'f'].flatMap(x => yearBoard(chronicle, 2026, x, 'winter-2026', undefined, { jokes }).categories);

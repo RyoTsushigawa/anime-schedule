@@ -210,6 +210,7 @@ const HOW = {
 // clue first, the dearest last; kind: a board takes different ones; steps: the question appears line by line; how: the category in one
 // sentence; why: for the answer, [words of the question, why they fit], the decisive one last; fake: a
 // fake-out shown before the question; {r} in a question: a voice for the reader.
+// boards: { name: base64 of a finished board }, offered as they are (READY in jeopardy.mjs).
 // Not a secret, only so nobody who wants to play reads the answers in passing (tools/jeopardy-jokes.mjs)
 export const readJokes = text =>
   JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(text), c => c.charCodeAt(0))));
