@@ -29,6 +29,7 @@ Eine KI mit Zugriff auf das Repository, zum Beispiel ChatGPT mit Codex, kann all
 - Keine Fakten abfragen (Studio, Jahr, Folgenzahl). Das macht keinen Spaß.
 - Nie dieselbe Aufgabe sechsmal mit einer anderen Serie. Jede Frage braucht ihre eigene Idee.
 - **Es muss klar sein, was gesucht ist.** Die Seite schreibt „Gesucht: ein Anime aus eurem Winter 2026“ von selbst dazu. In jedem Text, auch im schwersten, steckt mindestens eine Einzelheit, die nur auf diese eine Serie passt.
+- **Jeder Witz wird aufgelöst.** Zu jeder Frage gehören zwei oder drei kurze Erklärungen, damit auch die lachen können, die den Anime nicht gesehen haben. Dazu ein Satz je Kategorie, der das Spielprinzip erklärt.
 - Niemanden aus der Gruppe bloßstellen. „Unter Anklage“ wurde deshalb gestrichen.
 - Zwei Kategorien sind Tradition und wechseln sich ab, jede zweimal im Jahr und immer mit neuen Fragen: **Ein-Stern-Rezensionen** im Winter und im Sommer, **Arbeitszeugnis** im Frühling und im Herbst. Mindestens drei weitere Kategorien sind neu, damit jede Season anders bleibt.
 - Kategorien mit derselben Art von Witz bekommen dieselbe Art (`kind`), zum Beispiel `amt` für Arbeitszeugnis, Polizeibericht und Versicherungsfall. Ein Season-Board nimmt möglichst nur eine davon. Es braucht also mindestens drei verschiedene Arten je Season.
@@ -48,16 +49,17 @@ Den Tipp für halbe Punkte (Anfangsbuchstaben) baut die Seite selbst dazu.
 
 ## Das Format
 
-Eine Liste mit mindestens vier Kategorien, jede mit einem Namen, einer Art (`kind`) und mindestens sieben Fragen: `[Titel, Frage]`. Der Titel steht genau so da wie im Guckplan. Eine Serie darf in zwei Kategorien vorkommen, dann aber mit einem anderen Witz. Das Board fragt sie trotzdem nur einmal. Ein Fake-out ist ein dritter Eintrag: erst erscheint der falsche Text, dann die echte Frage. Einer oder zwei je Season reichen.
+Eine Liste mit mindestens vier Kategorien, jede mit einem Namen, einer Art (`kind`), einem Satz zum Spielprinzip (`how`) und mindestens sieben Fragen: `[Titel, Frage, { "why": … }]`. Der Titel steht genau so da wie im Guckplan. Eine Serie darf in zwei Kategorien vorkommen, dann aber mit einem anderen Witz. Das Board fragt sie trotzdem nur einmal. `why` erscheint erst mit der Antwort: Paare aus einem Zitat und einem Satz, warum es passt. Das Zitat steht Zeichen für Zeichen so in der Frage, die entscheidende Einzelheit kommt zuletzt. Ein Fake-out steht daneben als `fake`: erst erscheint der falsche Text, dann die echte Frage. Einer oder zwei je Season reichen.
 
 ```json
 [
   {
     "name": "Arbeitszeugnis",
     "kind": "amt",
+    "how": "Ein höfliches Zeugnis für jemanden aus einem Anime. Aus welchem?",
     "clues": [
-      ["Death Note", "„Er führte seine Listen stets sorgfältig. Die Zahl der Kunden ging in dieser Zeit stark zurück.“"],
-      ["Naruto", "Verwechslung, das war der Praktikant. Hier das richtige:\n„Er teilte sich die Arbeit gern auf, meist auf über hundert Personen.“", { "fake": "„Er war stets pünktlich und ruhig.“" }]
+      ["Death Note", "„Er führte seine Listen stets sorgfältig. Die Zahl der Kunden ging in dieser Zeit stark zurück.“", { "why": [["seine Listen", "Wer im Notizbuch steht, stirbt."], ["Die Zahl der Kunden ging", "Die Kunden waren seine Opfer."]] }],
+      ["Naruto", "Verwechslung, das war der Praktikant. Hier das richtige:\n„Er teilte sich die Arbeit gern auf, meist auf über hundert Personen.“", { "why": [["auf über hundert Personen", "Naruto kämpft mit Schattendoppelgängern."]], "fake": "„Er war stets pünktlich und ruhig.“" }]
     ]
   }
 ]
@@ -89,11 +91,15 @@ Regeln:
 - Jede Serie nur einmal, wenn es genug Serien gibt. Nur Serien aus der Liste, die Titel genau so geschrieben.
 - Prüf jede Einzelheit im Internet nach. Was du nicht belegen kannst, lass weg. Keine Spoiler zum Ende der Serie.
 - Keine Witze über Suizid, sexuelle Gewalt oder echte Personen aus der Gruppe.
-- In ein oder zwei Fragen ein Fake-out: ein dritter Eintrag {"fake": "falscher Text"}, der zuerst erscheint. Die echte
+- „how“ ist ein kurzer Satz, der das Spielprinzip der Kategorie erklärt.
+- „why“ löst den Witz auf, für alle, die den Anime nicht kennen: zwei oder drei Paare [Zitat, Erklärung]. Das Zitat
+  steht wortwörtlich so in der Frage, die Erklärung ist ein kurzer Satz. Die entscheidende Einzelheit kommt zuletzt.
+- In ein oder zwei Fragen ein Fake-out: zusätzlich "fake": "falscher Text", der zuerst erscheint. Die echte
   Frage beginnt dann mit einem Satz wie „Verwechslung, hier das richtige:“.
 
 Gib nur JSON aus, in dieser Form:
-[{"name": "Kategorie", "kind": "amt", "clues": [["Titel", "Frage"], ["Titel", "Frage", {"fake": "falscher Text"}]]}]
+[{"name": "Kategorie", "kind": "amt", "how": "Ein Satz", "clues": [["Titel", "Frage", {"why": [["Zitat", "Erklärung"]]}],
+["Titel", "Frage", {"why": [["Zitat", "Erklärung"]], "fake": "falscher Text"}]]}]
 
 Die Serien der Season:
 [HIER DIE TITEL EINTRAGEN]

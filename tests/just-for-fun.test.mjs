@@ -191,6 +191,12 @@ test('the written categories: seven clues each, the last one for 1000, about sho
     assert.ok(list.length >= 3 && list.every(c => c.kind && c.clues.length >= 7 && c.clues.every(([, q]) => q)), key);
     // a category that comes back has new clues; a show may stand in two categories, a board takes only one of them
     assert.equal(new Set(list.map(c => c.name)).size, list.length, key);
+    // the category in one sentence, and for the answer why each clue fits: words of the question itself, no title
+    for (const c of list) {
+      assert.ok(c.how, `${key} ${c.name}`);
+      for (const [, q, more] of c.clues)
+        assert.ok(more?.why?.length && more.why.every(([words, text]) => q.includes(words) && text), `${key} ${c.name}`);
+    }
     texts.push(...list.flatMap(c => c.clues.map(([, q]) => q)));
     for (const c of list) {
       assert.equal((kinds[c.name] ||= c.kind), c.kind, c.name);
@@ -214,6 +220,7 @@ test('the written categories: seven clues each, the last one for 1000, about sho
   const spring = ['a', 'b', 'c', 'd', 'e', 'f'].flatMap(x => normalizeGame(yearBoard(chronicle, 2026, x, 'spring-2026', undefined, { jokes })).categories),
     winter = ['a', 'b', 'c', 'd', 'e', 'f'].flatMap(x => yearBoard(chronicle, 2026, x, 'winter-2026', undefined, { jokes }).categories);
   assert.ok(spring.filter(c => c.name === 'Google-Suchverlauf').every(c => c.clues.every(k => k.steps && k.q.split('\n').length > 3)));
+  assert.ok(spring.every(c => c.how && (!kinds[c.name] || c.clues.every(k => k.why.length))));
   // every written clue says what is looked for
   assert.ok(winter.filter(c => kinds[c.name]).every(c => c.clues.every(k => k.ask === 'Gesucht: ein Anime aus eurem Winter 2026')));
   assert.ok(winter.every(c => c.clues.every(k => !k.q.includes('{r}'))));

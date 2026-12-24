@@ -195,8 +195,20 @@ const QUARTERS = {
   }
 };
 
-// jeopardy-jokes.json: { seasons: { 'fall-2026': base64 of [{ name, kind, steps, clues: [[title, question, { fake }]] }] } }, the cheapest
-// clue first, the dearest last; kind: a board takes different ones; steps: the question appears line by line; fake: a
+// How the categories made from data are played, in one sentence
+const HOW = {
+  silly: 'Alle schreiben die lustigste Antwort, dann stimmt ihr ab.',
+  mixed: 'Jedes Feld ist ein anderes Rätsel aus eurem Guckplan.',
+  crash: 'Zwei Titel sind zusammengestoßen. Nennt beide.',
+  swap: 'In den Titel hat sich ein falsches Wort geschlichen. Wie heißt er richtig?',
+  fan: 'Eine Person liebt den Anime, der Rest nicht. Wer ist es?',
+  fake: 'Ein Titel ist erfunden. Findet ihn.',
+  photos: 'Auf jedem Foto steckt ein Cover. Von welchem Anime?'
+};
+
+// jeopardy-jokes.json: { seasons: { 'fall-2026': base64 of [{ name, kind, how, steps, clues: [[title, question, { why, fake }]] }] } }, the cheapest
+// clue first, the dearest last; kind: a board takes different ones; steps: the question appears line by line; how: the category in one
+// sentence; why: for the answer, [words of the question, why they fit], the decisive one last; fake: a
 // fake-out shown before the question; {r} in a question: a voice for the reader.
 // Not a secret, only so nobody who wants to play reads the answers in passing (tools/jeopardy-jokes.mjs)
 export const readJokes = text =>
@@ -297,7 +309,7 @@ export function yearBoard(
   const voices = mix(VOICES, 'voices');
   const cats = Array.from({ length: 16 }, (_, i) => pick('written' + i))
     .reduce((best, x) => (sorts(x) > sorts(best) ? x : best))
-    .map(({ name, open, steps, key }) => {
+    .map(({ name, open, steps, key, how }) => {
       for (const [title] of open) used.add(series(title));
       let turn = 0;
       const from = inYear.find(x => x.seasonKey === key).season;
@@ -309,8 +321,10 @@ export function yearBoard(
           ...(steps && { steps }),
           ask: `Gesucht: ein Anime aus eurem ${from}`,
           ...(r > 1 && { hint: letters(a) }),
+          ...(more?.why && { why: more.why }),
           ...(more?.fake && { fake: more.fake })
-        }))
+        })),
+        how
       ];
     });
   // for coverCategory(): twice as many as fit, AniList won't know every one; one of each row first
@@ -489,7 +503,7 @@ export function yearBoard(
   for (const kind of kinds.sort((a, b) => Number(old.includes(names[a])) - Number(old.includes(names[b])))) {
     if (cats.length === 5) break;
     const clues = make[kind]();
-    if (clues.length === rows) cats.push([names[kind], clues]);
+    if (clues.length === rows) cats.push([names[kind], clues, HOW[kind]]);
   }
   if (cats.length < 5) return null;
 
@@ -504,8 +518,9 @@ export function yearBoard(
   return {
     title: `Euer ${season}`,
     covers,
-    categories: mix(cats, 'order').map(([name, clues]) => ({
+    categories: mix(cats, 'order').map(([name, clues, how]) => ({
       name,
+      how,
       clues: clues.map((k, r) => ({
         value: values[r],
         ...k,
@@ -596,5 +611,5 @@ export async function coverCategory(covers, ask, loads, values = YEAR_VALUES, ph
     })
   );
   if (clues[3]?.fake) clues[3].q = 'Das war nur die Deko. ' + clues[3].q;
-  return { name, clues };
+  return { name, how: HOW.photos, clues };
 }
