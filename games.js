@@ -1,3 +1,4 @@
+import { gameRead, gameWrite } from './game-account.mjs';
 // Titel-Rätsel: English words from Guckplan titles, or public group AniLists
 // in Hard mode. Daily puzzles are independent of endlessly replayable rounds.
 import {englishTitleWords,titleEntries,approvedDailyEntries,scoreGuess,hardHintError,hashWord,pickEntry,pickFreshEntry,pickEndlessEntry,ANIME_WORDS} from './games-logic.mjs';
@@ -10,8 +11,8 @@ const ROWS = ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
 const SHEET_ID = '1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
 const berlinDay = () => new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin'}).format(new Date());
 const dayNumber = (day,start) => Math.round((Date.parse(day+'T12:00:00Z')-Date.parse(start+'T12:00:00Z'))/86400000);
-const load = (key,fallback) => {try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
-const save = (key,value) => {try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
+const load = gameRead;
+const save = gameWrite;
 async function json(url,options) {
   const res=await fetch(url,options);
   if(!res.ok) throw new Error('HTTP '+res.status);
@@ -169,7 +170,7 @@ function playerSeed(){
   return seed;
 }
 
-// Spiele-Übersicht (idea 139): today's state of the three daily games, from what each keeps in this browser
+// Spiele-Übersicht (idea 139): daily progress for the selected player
 function drawToday() {
   const today = berlinDay();
   const daily = level => load('titleGame:v2:' + level + ':daily:' + level + ':daily:' + today, null);
@@ -260,7 +261,7 @@ async function start() {
     // started puzzle, otherwise its saved guesses may become impossible.
     if(saved?.id===id && typeof saved.word==='string'){
       const old=source.find(e=>e.word===saved.word);
-      if(old)entry=old;
+      if(old || saved.title)entry={...old, word:saved.word, title:saved.title || old.title};
     }
     if(turn!==generation)return;
     allowed=sourceWordSet(source);
@@ -272,6 +273,7 @@ async function start() {
       mode,level};
     state=saved?.id===id && saved?.word===entry.word ? saved
       :{id,word:entry.word,guesses:[],done:false,won:false};
+    if(mode==='daily') state.title=entry.title;
     state.hints = Math.max(0,Math.min(maxHints(level),Number(state.hints)||0));
     $('gameNumber').textContent=(level==='hard'?'Schwer · ':level==='extreme'?'Extrem · ':'')+
       (mode==='daily'?'Titel-Rätsel #':'Endlos #')+puzzle.number;

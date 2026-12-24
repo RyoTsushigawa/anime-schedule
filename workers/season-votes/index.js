@@ -1,3 +1,4 @@
+import {dailyProgress} from '../../game-progress.mjs';
 import {solveWordle} from './wordle-solver.mjs';
 import {gameTaler} from '../../game-rewards.mjs';
 import {itemOf,cleanLine,cleanTitle,cleanSaying,rentDays,wearing,SLOTS,RENT,EPITAPH,GIFT_MESSAGE_MAX} from '../../shop-core.mjs';
@@ -2957,6 +2958,19 @@ const handler = {
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     return json(path==='/awards/ballot'?await awardsBallot(body,env,request):await awardsReveal(body,env),200,cors);
    }
+   if(request.method==='POST'&&path==='/daily-progress'){
+    if(Number(request.headers.get('Content-Length'))>49152)fail(413,'Spielstand zu groß.');
+    const raw=await request.text();
+    if(new TextEncoder().encode(raw).length>49152)fail(413,'Spielstand zu groß.');
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    const store=awardsStore(env);
+    // Reading progress must never register a new PIN, even with a valid group code.
+    if(request.headers.has('X-Person-Pin')&&!await store.get('pin:'+str(body.person)))fail(401,'Bitte zuerst anmelden.');
+    const person=await verifiedPerson(request,env,body.person);
+    const result=await dailyProgress(store,person,berlinDay(Number(env.TEST_NOW)||Date.now()),body);
+    return json(result,result.status||200,cors);
+   }
    if(request.method==='GET'&&path==='/identity'){
     await authorized(request,env);
     return json(await identityInfo(new URL(request.url),env),200,cors);
@@ -3060,7 +3074,7 @@ const ledgerPaths = new Set(['/shop','/shop/bocchi','/shop/epitaphs','/shop/soun
  '/awards/custom','/awards/custom/remove',
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
  '/announcements','/notify-prefs','/board','/board/delete','/strichliste','/strichliste/bot','/advent/answers',
- '/identity','/identity/check','/identity/pin-reset',
+ '/daily-progress','/identity','/identity/check','/identity/pin-reset',
  '/jeopardy/questions','/jeopardy/questions/board','/jeopardy/questions/done','/jeopardy/cup','/jeopardy/image','/jeopardy/picture',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
  '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/earn/duel','/stocks/reset','/stocks/gift',
@@ -3137,7 +3151,7 @@ async function ledgerBackup(storage,kv,now){
  for(const name of old)await kv.delete(name);
  return day;
 }
-const ledgerRecord = key => key==='announcements'||key==='jeopardy-cups'||key==='gifts'||key==='gifts-paid'||key==='bocchi'||key==='epitaphs'||key==='strichliste'||/^(stock|market|market-legacy|market-migration|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|buzzsound|tarot|jeoq):/.test(key);
+const ledgerRecord = key => key.startsWith('daily-progress:')||key==='announcements'||key==='jeopardy-cups'||key==='gifts'||key==='gifts-paid'||key==='bocchi'||key==='epitaphs'||key==='strichliste'||/^(stock|market|market-legacy|market-migration|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|buzzsound|tarot|jeoq):/.test(key);
 
 // Move the existing stock portfolio to its own ledger namespace exactly once. Keep an unmodified backup
 // of each old mixed record, so the migration can be checked without discarding history.

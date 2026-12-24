@@ -1,3 +1,4 @@
+import { gameRead, gameWrite } from './game-account.mjs';
 import { MAL_IDS, BLUR, WORTH, berlinDay, buildRounds, scoreAnswers } from './cover-core.mjs';
 import { anilist, BLOCKED, blockedTitle } from './game-data.mjs';
 import { showGameReward } from './game-rewards.mjs';
@@ -22,23 +23,21 @@ function persist() {
   if (practice) return;
   // score, right answers and total too, for the overview on the Spiele page
   try {
-    localStorage.setItem(
-      storeKey,
-      JSON.stringify({
-        day,
-        answers,
-        helps,
-        score: scoreAnswers(rounds, answers, helps),
-        right: correct(),
-        total: rounds.length
-      })
-    );
+    gameWrite(storeKey, {
+      day,
+      rounds,
+      answers,
+      helps,
+      score: scoreAnswers(rounds, answers, helps),
+      right: correct(),
+      total: rounds.length
+    });
   } catch {}
 }
 const correct = () => answers.filter((id, i) => id === rounds[i]?.target.id).length;
 function loadAnswers() {
   try {
-    const saved = JSON.parse(localStorage.getItem(storeKey) || 'null');
+    const saved = gameRead(storeKey);
     if (saved?.day !== day || !Array.isArray(saved.answers)) return [];
     helps = Array.isArray(saved.helps) ? saved.helps.map(n => (n === 1 || n === 2 ? n : 0)) : [];
     return saved.answers.slice(0, rounds.length);
@@ -65,33 +64,38 @@ async function start() {
   $('coverMode').setAttribute('aria-pressed', String(practice));
   message('Cover werden geladen …');
   try {
-    // the shows from your Guckplan (streams-de.json: AniList IDs); the fixed list if there are too few
-    const ask = async (filter, ids, page) =>
-      (
-        await anilist(
-          `query ($ids: [Int], $page: Int) { Page(page: $page, perPage: 50) { pageInfo { hasNextPage } media(${filter}: $ids, type: ANIME) { idMal title { english romaji } season seasonYear coverImage { large extraLarge } } } }`,
-          { ids, page }
+    const prior = practice ? null : gameRead(storeKey);
+    if (prior?.day === day && prior.rounds) {
+      rounds = prior.rounds;
+    } else {
+      // the shows from your Guckplan (streams-de.json: AniList IDs); the fixed list if there are too few
+      const ask = async (filter, ids, page) =>
+        (
+          await anilist(
+            `query ($ids: [Int], $page: Int) { Page(page: $page, perPage: 50) { pageInfo { hasNextPage } media(${filter}: $ids, type: ANIME) { idMal title { english romaji } season seasonYear coverImage { large extraLarge } } } }`,
+            { ids, page }
+          )
+        ).Page || {};
+      let catalog = [];
+      try {
+        const streams = await (await fetch('streams-de.json', { cache: 'no-cache' })).json();
+        const ids = Object.keys(streams.status || {})
+          .map(Number)
+          .filter(Boolean);
+        for (let page = 1; ids.length && page <= 3; page++) {
+          const part = await ask('id_in', ids, page);
+          catalog.push(...(part.media || []));
+          if (!part.pageInfo?.hasNextPage) break;
+        }
+      } catch {}
+      if (catalog.filter(m => m.idMal).length < 8) catalog = (await ask('idMal_in', MAL_IDS, 1)).media || [];
+      const available = await Promise.all(
+        catalog.map(async item =>
+          (await imageReady(item.coverImage?.extraLarge || item.coverImage?.large)) ? item : null
         )
-      ).Page || {};
-    let catalog = [];
-    try {
-      const streams = await (await fetch('streams-de.json', { cache: 'no-cache' })).json();
-      const ids = Object.keys(streams.status || {})
-        .map(Number)
-        .filter(Boolean);
-      for (let page = 1; ids.length && page <= 3; page++) {
-        const part = await ask('id_in', ids, page);
-        catalog.push(...(part.media || []));
-        if (!part.pageInfo?.hasNextPage) break;
-      }
-    } catch {}
-    if (catalog.filter(m => m.idMal).length < 8) catalog = (await ask('idMal_in', MAL_IDS, 1)).media || [];
-    const available = await Promise.all(
-      catalog.map(async item =>
-        (await imageReady(item.coverImage?.extraLarge || item.coverImage?.large)) ? item : null
-      )
-    );
-    rounds = buildRounds(available.filter(Boolean), practice ? practiceSeed : day);
+      );
+      rounds = buildRounds(available.filter(Boolean), practice ? practiceSeed : day);
+    }
     if (rounds.length < 5) throw new Error('Zu wenige Anime-Cover erreichbar.');
     helps = [];
     answers = practice ? [] : loadAnswers();

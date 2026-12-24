@@ -1,12 +1,7 @@
-// The next of today's five puzzles that is not finished yet, read from what each game keeps in this browser.
+import { gameRead, gameWrite } from './game-account.mjs';
+// The next of today's five puzzles that is not finished yet, for the selected player.
 // Shared by the Spiele overview and the end screen of every game ("Zum nächsten Rätsel").
-const read = key => {
-  try {
-    return JSON.parse(localStorage.getItem(key));
-  } catch {
-    return null;
-  }
-};
+const read = gameRead;
 const berlinDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date());
 
 export function nextGame() {
@@ -73,7 +68,7 @@ export function showNextGame(link, share = '', game = '') {
       day = berlinDay();
     const texts = saved?.day === day ? saved.texts || {} : {};
     try {
-      localStorage.setItem(SHARES, JSON.stringify({ day, texts: { ...texts, [game]: share } }));
+      gameWrite(SHARES, { day, texts: { ...texts, [game]: share } });
     } catch {}
   }
   const draw = () => {

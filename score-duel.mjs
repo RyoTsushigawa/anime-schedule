@@ -1,3 +1,4 @@
+import { gameRead, gameWrite } from './game-account.mjs';
 import { anilist, BLOCKED, blockedTitle } from './game-data.mjs';
 import { berlinDay, buildPairs, dayPages, isRight, remark, shareText } from './score-duel-core.mjs';
 import { showGameReward } from './game-rewards.mjs';
@@ -19,7 +20,7 @@ const message = text => {
 // The day's pairs are kept with the picks: AniList's popularity order shifts a little during the day.
 const load = () => {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    const s = gameRead(KEY);
     return Array.isArray(s?.pairs) && Array.isArray(s.picks) ? s : null;
   } catch {
     return null;
@@ -27,7 +28,7 @@ const load = () => {
 };
 const persist = () => {
   if (practice) return;
-  stash.set(KEY, JSON.stringify({ pairs, picks }));
+  gameWrite(KEY, { pairs, picks });
 };
 const right = () => pairs.filter((p, i) => isRight(p, picks[i])).length;
 

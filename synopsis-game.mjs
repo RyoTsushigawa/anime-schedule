@@ -1,5 +1,6 @@
+import { gameRead, gameWrite } from './game-account.mjs';
 // Inhalts-Rätsel: every day the description of one of your shows (from the Guckplan, via streams-de.json),
-// names and title words blacked out; four choices, two tries. Result kept in this browser for the day.
+// names and title words blacked out; four choices, two tries. The daily run follows the signed-in player.
 import { berlinDay } from './cover-core.mjs';
 import { anilist, blockedTitle } from './game-data.mjs';
 import { showGameReward } from './game-rewards.mjs';
@@ -17,7 +18,7 @@ let day = today,
 // U21/U23: every day's result, for the archive of earlier puzzles and the statistics
 const history = () => {
   try {
-    return JSON.parse(localStorage.getItem(historyKey) || '{}') || {};
+    return gameRead(historyKey, {}) || {};
   } catch {
     return {};
   }
@@ -79,11 +80,8 @@ function guess(id) {
   tries.push(id);
   // solved / done too, for the overview on the Spiele page
   try {
-    if (day === today) localStorage.setItem(storeKey, JSON.stringify({ day, tries, solved: solved(), done: done() }));
-    localStorage.setItem(
-      historyKey,
-      JSON.stringify({ ...history(), [day]: { tries: tries.length, picked: tries, solved: solved(), done: done() } })
-    );
+    if (day === today) gameWrite(storeKey, { day, puzzle, tries, solved: solved(), done: done() });
+    gameWrite(historyKey, { ...history(), [day]: { tries: tries.length, picked: tries, solved: solved(), done: done() } });
   } catch {}
   drawArchive();
   message(id === target.id ? '' : done() ? '' : 'Nicht ganz. Noch ein Versuch.');
@@ -116,9 +114,10 @@ async function start() {
     );
     const ids = streamIds;
     // the day's show; one without a usable description on AniList yet (a brand-new show) is skipped for the next
+    const prior = day === today ? gameRead(storeKey) : null;
     let text = '';
     for (let attempt = 0; attempt < 6 && text.length < 60; attempt++) {
-      puzzle = dailyPuzzle(ids, day, attempt);
+      puzzle = (prior?.day === day && prior.puzzle) || dailyPuzzle(ids, day, attempt);
       if (!puzzle) break;
       const one = await anilist(
         `query ($id: Int) { Media(id: $id, type: ANIME) { id siteUrl description(asHtml: false) title { english romaji } synonyms
@@ -127,6 +126,7 @@ async function start() {
       );
       target = one.Media;
       text = cleanDescription(target?.description);
+      if (prior?.day === day && prior.puzzle) break;
     }
     if (!puzzle) throw new Error('zu wenige Serien im Guckplan');
     if (text.length < 60) throw new Error('keine Inhaltsangabe für heute');
@@ -139,10 +139,11 @@ async function start() {
       .split(BLACK)
       .join('<span class="syn-black" role="img" aria-label="geschwärzt"></span>');
     const past = history()[day];
-    if (Array.isArray(past?.picked)) tries = past.picked.map(Number).slice(0, TRIES);
+    if (prior?.day === day && prior.tries) tries = prior.tries.slice();
+    else if (Array.isArray(past?.picked)) tries = past.picked.map(Number).slice(0, TRIES);
     else
       try {
-        const saved = JSON.parse(localStorage.getItem(storeKey) || 'null');
+        const saved = gameRead(storeKey);
         if (saved?.day === day && Array.isArray(saved.tries)) tries = saved.tries.map(Number).slice(0, TRIES);
       } catch {}
     $('synPlay').hidden = false;
