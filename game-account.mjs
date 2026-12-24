@@ -3,16 +3,30 @@ import { berlinDay } from './cover-core.mjs';
 
 const day = berlinDay();
 const slots = Object.entries(dailyKeys(day));
-const byKey = new Map(slots.map(([slot,key]) => [key,slot]));
+const byKey = new Map(slots.map(([slot, key]) => [key, slot]));
 const read = (key, fallback = null) => {
-  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
 };
 const write = (key, value) => {
-  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
 };
 const tabKey = 'dailyPlayer';
-let verified = false, saving;
-let person = '', api = '', busy = false, conflict = false, ready = false;
+let verified = false;
+let saving;
+let person = '';
+let api = '';
+let busy = false;
+let conflict = false;
+let ready = false;
 const records = new Map();
 const pending = new Set();
 const browser = typeof document !== 'undefined' && typeof window !== 'undefined';
@@ -23,7 +37,9 @@ if (browser) {
   banner.append(note);
   document.querySelector('main')?.prepend(banner);
 }
-const message = text => { note.textContent = (person ? person + ' · ' : '') + text; };
+const message = text => {
+  note.textContent = (person ? person + ' · ' : '') + text;
+};
 const action = (label, fn) => {
   const b = document.createElement('button');
   b.type = 'button';
@@ -37,8 +53,10 @@ const retry = browser && action('Neu laden', () => location.reload());
 if (browser) retry.hidden = true;
 const cacheKey = slot => 'dailyCache:v1:' + encodeURIComponent(person) + ':' + slot;
 const unconfirmed = key => 'unconfirmed:' + encodeURIComponent(person) + ':' + key;
-const scoped = key => person && (['synopsisHistoryV1','dailyShares'].includes(key) ||
-  /^titleGameStats:v2:.*:daily$/.test(key)) ? 'player:' + encodeURIComponent(person) + ':' + key : key;
+function scoped(key) {
+  const personal = ['synopsisHistoryV1', 'dailyShares'].includes(key) || /^titleGameStats:v2:.*:daily$/.test(key);
+  return person && personal ? 'player:' + encodeURIComponent(person) + ':' + key : key;
+}
 
 export function gameRead(key, fallback = null) {
   const slot = byKey.get(key);
@@ -83,9 +101,12 @@ async function request(change = {}) {
   if (!Identity.canAct(person) || !Object.keys(headers).length) throw new Error('Anmeldung abgelaufen');
   const body = JSON.stringify({ person, day, ...change });
   const reply = await fetch(api + '/daily-progress', {
-    method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(10000),
+    method: 'POST',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10000),
     keepalive: new Blob([body]).size < 48000,
-    headers: memberHeaders({ ...headers, 'Content-Type': 'application/json' }), body
+    headers: memberHeaders({ ...headers, 'Content-Type': 'application/json' }),
+    body
   });
   const result = await reply.json();
   if (reply.status === 409) conflict = true;
@@ -95,8 +116,9 @@ async function request(change = {}) {
 
 function failed() {
   retry.hidden = false;
-  message(!verified ? 'Konto nicht bestätigt. Neue Runden bleiben lokal.' : conflict ? 'Abweichender Kontostand oder neuer Tag. Neu laden, um den Kontostand zu öffnen.' :
-    'Konto nicht erreichbar. Speichern im Konto ausstehend.');
+  if (!verified) message('Konto nicht bestätigt. Neue Runden bleiben lokal.');
+  else if (conflict) message('Abweichender Spielstand oder neuer Tag. Bitte neu laden.');
+  else message('Konto nicht erreichbar. Speichern im Konto ausstehend.');
 }
 
 async function flush() {
@@ -116,25 +138,38 @@ async function flush() {
     }
     message('Tagesrätsel im Konto gespeichert');
     retry.hidden = true;
-  } catch { failed(); }
-  finally { busy = false; }
+  } catch {
+    failed();
+  } finally {
+    busy = false;
+  }
 }
 
 // An unowned browser save is never silently attributed to the next login.
 function offerImport() {
-  const labels = { normal: 'Titel (einfach)', hard: 'Titel (schwer)', extreme: 'Titel (extrem)', quiz: 'Anime-Quiz', cover: 'Cover', synopsis: 'Inhalt', duel: 'Score-Duell' };
-  const legacy = slots.map(([slot,key]) => [slot,key,
-    validProgress(slot,day,read(unconfirmed(key))) ? unconfirmed(key) : key
-  ]).filter(([slot,,source]) => !records.has(slot) && validProgress(slot,day,read(source)));
+  const labels = {
+    normal: 'Titel (einfach)',
+    hard: 'Titel (schwer)',
+    extreme: 'Titel (extrem)',
+    quiz: 'Anime-Quiz',
+    cover: 'Cover',
+    synopsis: 'Inhalt',
+    duel: 'Score-Duell'
+  };
+  const legacy = [];
+  for (const [slot, key] of slots) {
+    const source = validProgress(slot, day, read(unconfirmed(key))) ? unconfirmed(key) : key;
+    if (!records.has(slot) && validProgress(slot, day, read(source))) legacy.push([slot, key, source]);
+  }
   if (!legacy.length) return;
   const button = action('Lokale Runden übernehmen', async () => {
     const items = legacy.filter(([slot]) => !records.has(slot));
-    if (!items.length || !confirm('Diese heutigen Browser-Runden gehören dir? Nur fehlende Runden für ' + person +
-      ' übernehmen: ' + items.map(([s]) => labels[s]).join(', ') + '.')) return;
+    const names = items.map(([s]) => labels[s]).join(', ');
+    if (!items.length || !confirm('Diese lokalen Tagesrunden für ' + person + ' übernehmen? ' + names)) return;
     button.disabled = true;
-    for (const [slot,key,source] of items) {
+    for (const [slot, key, source] of items) {
       const value = read(source);
-      if (validProgress(slot,day,value)) gameWrite(key,value);
+      if (validProgress(slot, day, value)) gameWrite(key, value);
     }
     await saving;
     if (!pending.size) location.reload();
@@ -147,15 +182,23 @@ async function connect() {
   const people = Identity.myPeople();
   const pin = memberLogin()?.['X-Person'];
   if (pin && !people.includes(pin) && Identity.canAct(pin)) people.push(pin);
-  if (!people.length) { message('Tagesrätsel nur in diesem Browser · Anmeldung über den Guckplan'); return; }
+  if (!people.length) return message('Tagesrätsel nur in diesem Browser · Anmeldung über den Guckplan');
   if (people.length === 1) person = people[0];
   else {
-    try { person = people.find(p => sessionStorage.getItem(tabKey) === p) || ''; } catch {}
-    message(person ? 'Tagesrätsel' : 'Für den Kontoabgleich Person auswählen');
-    for (const name of people) action(name, () => {
-      try { sessionStorage.setItem(tabKey,name); location.reload(); } catch { message('Auswahl nicht speicherbar'); }
-    });
-    if (!person) { message('Lokaler Modus · Für den Abgleich Person auswählen'); return; }
+    try {
+      person = people.find(p => sessionStorage.getItem(tabKey) === p) || '';
+    } catch {}
+    for (const name of people) {
+      action(name, () => {
+        try {
+          sessionStorage.setItem(tabKey, name);
+          location.reload();
+        } catch {
+          message('Auswahl nicht speicherbar');
+        }
+      });
+    }
+    if (!person) return message('Lokaler Modus · Für den Abgleich Person auswählen');
   }
   message('Lädt Tagesrätsel …');
   api = await votesApi();
@@ -165,19 +208,20 @@ async function connect() {
   // Only expose cached account data after server verification (including PIN users).
   for (const [slot] of slots) {
     const saved = read(cacheKey(slot));
-    if (saved?.day !== day || !validProgress(slot,day,saved.value)) continue;
-    records.set(slot, {revision:saved.revision, value:saved.value});
+    if (saved?.day !== day || !validProgress(slot, day, saved.value)) continue;
+    records.set(slot, { revision: saved.revision, value: saved.value });
     if (saved.dirty) pending.add(slot);
   }
   let changed = false;
   for (const [slot] of slots) {
-    const remote = games[slot], local = records.get(slot);
+    const remote = games[slot];
+    const local = records.get(slot);
     if (!remote) continue;
-    if (!validProgress(slot,day,remote.value)) throw new Error('Ungültige Runde');
+    if (!validProgress(slot, day, remote.value)) throw new Error('Ungültige Runde');
     if (local && pending.has(slot) && local.revision === remote.revision) continue;
     if (pending.has(slot) && JSON.stringify(local.value) !== JSON.stringify(remote.value)) {
       // Preserve the divergent device copy without sending it over the newer account version.
-      write(cacheKey(slot) + ':conflict', {day, ...local});
+      write(cacheKey(slot) + ':conflict', { day, ...local });
       changed = true;
     }
     pending.delete(slot);
@@ -185,10 +229,12 @@ async function connect() {
     cache(slot);
   }
   ready = true;
-  message(changed ? 'Neuerer Kontostand geladen. Abweichende lokale Runde separat gesichert.' : 'Tagesrätsel abgeglichen');
+  message(changed ? 'Spielstand vom Konto übernommen. Lokale Runde weicht ab.' : 'Tagesrätsel abgeglichen');
   offerImport();
   if (pending.size && !busy) saving = flush();
-  window.addEventListener('online', () => { if (pending.size && !busy) saving = flush(); });
+  window.addEventListener('online', () => {
+    if (pending.size && !busy) saving = flush();
+  });
 }
 
 if (browser) {
@@ -199,6 +245,8 @@ if (browser) {
     }
     if (!e.key || /^(anilistAccounts|malAccounts|discordLogin|personPin:)/.test(e.key)) location.reload();
   });
-  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  window.addEventListener('pageshow', e => {
+    if (e.persisted) location.reload();
+  });
   await connect().catch(failed);
 }

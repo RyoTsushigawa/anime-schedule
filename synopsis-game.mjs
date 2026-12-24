@@ -81,7 +81,10 @@ function guess(id) {
   // solved / done too, for the overview on the Spiele page
   try {
     if (day === today) gameWrite(storeKey, { day, puzzle, tries, solved: solved(), done: done() });
-    gameWrite(historyKey, { ...history(), [day]: { tries: tries.length, picked: tries, solved: solved(), done: done() } });
+    gameWrite(historyKey, {
+      ...history(),
+      [day]: { tries: tries.length, picked: tries, solved: solved(), done: done() }
+    });
   } catch {}
   drawArchive();
   message(id === target.id ? '' : done() ? '' : 'Nicht ganz. Noch ein Versuch.');
@@ -141,11 +144,6 @@ async function start() {
     const past = history()[day];
     if (prior?.day === day && prior.tries) tries = prior.tries.slice();
     else if (Array.isArray(past?.picked)) tries = past.picked.map(Number).slice(0, TRIES);
-    else
-      try {
-        const saved = gameRead(storeKey);
-        if (saved?.day === day && Array.isArray(saved.tries)) tries = saved.tries.map(Number).slice(0, TRIES);
-      } catch {}
     $('synPlay').hidden = false;
     message('');
     draw();
