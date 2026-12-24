@@ -155,6 +155,7 @@ export function groupCategories(questions, values, maxCols, random = Math.random
   for (let i = 0; i < list.length; i += values.length)
     cats.push({
       name: 'Fragen von euch' + (i ? ` ${cats.length + 1}` : ''),
+      how: 'Eure eigenen Fragen. Wer eine gestellt hat, setzt bei ihr aus.',
       clues: values.map((_, r) => {
         const { id, by, q, a, guess, funny } = list[i + r] || {};
         return {

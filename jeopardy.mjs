@@ -59,6 +59,9 @@ import {
   drawBulbs,
   drawBuzzed,
   drawEnd,
+  drawIntro,
+  drawSolved,
+  docLook,
   drawPodiums,
   drawTurn,
   growFrom,
@@ -1629,11 +1632,48 @@ async function startStage() {
   if (play.round === 2) game = secondRound(game, second);
   if (play.doubles) game = withDoubles(game, play.doubles);
   if (play.round !== 2 && play.extra) game = { ...game, categories: [...game.categories, ...play.extra] };
+  introduce();
   drawTitle();
   drawPlayBoard();
   drawScores();
   hostBuzzer(!!play.buzzer);
   keepAwake();
+}
+// The categories of a round one by one, once, before its first field. intro: which one is on, null: none
+let intro = null;
+function introduce() {
+  const round = play.round || 1,
+    fresh = play.introduced !== round && !alreadyPlayed();
+  intro = fresh ? 0 : null;
+  drawIntroNow();
+}
+// fields are used up from the start where "Fragen von euch" has fewer questions than the board has rows
+const alreadyPlayed = () =>
+  play.log.some(e => !/^1:/.test(e.key)) ||
+  bulbs()[0] > (play.extra || []).reduce((n, cat) => n + cat.clues.filter(k => !k.q).length, 0);
+function drawIntroNow() {
+  $('playIntro').hidden = intro == null;
+  if (intro != null)
+    drawIntro(
+      $('playIntro'),
+      introView(),
+      () => nextIntro(1),
+      () => nextIntro(Infinity)
+    );
+}
+const introView = () => {
+  const { name, how } = game.categories[intro];
+  return { i: intro, n: game.categories.length, name, how };
+};
+function nextIntro(by) {
+  intro = Math.max(0, intro + by);
+  if (intro >= game.categories.length) {
+    intro = null;
+    play.introduced = play.round || 1;
+    savePlay();
+  }
+  drawIntroNow();
+  showPlayers();
 }
 const drawTitle = () => {
   $('playTitle').textContent = game.title + (second ? ` · Runde ${play.round || 1}` : '');
@@ -1655,6 +1695,7 @@ $('playNext').onclick = async () => {
     play.doubles = randomDoubles(game, +play.random);
     game = withDoubles(game, play.doubles);
   }
+  introduce();
   savePlay();
   drawTitle();
   drawPlayBoard();
@@ -1956,6 +1997,7 @@ function playersView() {
     ...scene(),
     turn: chooser(play),
     bulbs: bulbs(),
+    intro: intro == null ? null : introView(),
     scores: podiums(),
     clue,
     end
@@ -1973,7 +2015,7 @@ const rightNow = () =>
 const topValue = () => Math.max(0, ...game.categories.flatMap(cat => cat.clues.map(k => k.value)));
 function scene() {
   if ($('endDlg').open) return { scene: 'end' };
-  if (!open) return { scene: 'board' };
+  if (!open) return intro == null ? { scene: 'board' } : { scene: 'intro', who: intro };
   if (open.kind === 'final') return { scene: 'final' };
   const right = rightNow(),
     first = usesBuzzer() ? playerOf(winner()) : -1,
@@ -2000,6 +2042,12 @@ function buzzed() {
     text: `${team.members ? `für ${team.name}, ` : ''}nach ${(first.ms / 1000).toFixed(2).replace('.', ',')} s`
   };
 }
+const gotNow = i =>
+  play.log
+    .filter(e => (e.key === open.key || e.key === open.key + 'h') && e.player === i && !e.bonus && e.result > 0)
+    .reduce((n, e) => n + e.delta, 0);
+const solvedNow = () =>
+  open.phase === 'a' ? rightNow().map(i => ({ name: play.players[i].name, i, got: gotNow(i) })) : [];
 function podiums() {
   const { scene: now, who } = scene(),
     right = open && open.phase !== 'wager' ? rightNow() : [],
@@ -2022,10 +2070,7 @@ function podiums() {
     } else if (open && open.phase !== 'wager') {
       if (isOwn(p) && authorShown()) sub = 'eigene Frage';
       if (right.includes(i)) {
-        const got = play.log
-          .filter(e => (e.key === open.key || e.key === open.key + 'h') && e.player === i && !e.bonus && e.result > 0)
-          .reduce((n, e) => n + e.delta, 0);
-        [state, sub] = ['on', `richtig, +${got.toLocaleString('de-DE')}`];
+        [state, sub] = ['on', `richtig, +${gotNow(i).toLocaleString('de-DE')}`];
       } else if (now === 'buzz' || now === 'double') state = i === who ? 'on' : 'off';
       else if (entry?.result < 0) state = 'off';
       if (out.some(n => isOf(p, n)) && !right.includes(i)) [state, sub] = ['off', 'schon geraten'];
@@ -2041,6 +2086,7 @@ function drawStudio() {
     turn = chooser(play);
   light(stage, now);
   stage.classList.toggle('asking', !!open);
+  stage.classList.toggle('covered', !!open || intro != null);
   // ✓ and ✗ of everyone; with the buzzer only of the one who pressed, until the host opens the Regie
   stage.classList.toggle(
     'judging',
@@ -2048,11 +2094,13 @@ function drawStudio() {
   );
   // nothing left to pick: the next step is in the Regie
   stage.classList.toggle('empty', !open && !remaining(game, play));
-  $('playBoard').inert = !!open;
-  drawTurn($('playTurn'), open || turn == null ? null : { name: play.players[turn].name, i: turn });
+  $('playBoard').inert = !!open || intro != null;
+  drawTurn($('playTurn'), open || intro != null || turn == null ? null : { name: play.players[turn].name, i: turn });
   drawBulbs($('playBulbs'), ...bulbs());
   drawPodiums($('playScores'), podiums(), hostPodium);
-  if (open) drawBuzzed($('clueBuzzText'), buzzed());
+  if (!open) return;
+  drawBuzzed($('clueBuzzText'), buzzed());
+  drawSolved($('clueBody'), solvedNow());
 }
 // after everything is drawn, and only when something changed
 function showPlayers() {
@@ -2741,7 +2789,9 @@ function clueView() {
     hintImg = o.hinted && k.hintImg,
     answerImg = answer ? k.aImg || (!o.hinted && k.hintImg) || '' : '',
     // on a background of its own the picture stands to the left of the text, and the answer's takes its place
-    swap = (bg || k.big) && answerImg;
+    // a part of a cover opens up to the whole one
+    whole = answer && k.crop > 0,
+    swap = whole ? answerImg || k.qImg : (bg || k.big) && answerImg;
   return {
     q: k.q,
     img: swap || hintImg || k.qImg || '',
@@ -2753,6 +2803,11 @@ function clueView() {
     bg,
     ask: answer ? '' : k.ask || '',
     why: (answer && k.why) || [],
+    whole,
+    cat: o.category,
+    // only the written questions of the ready boards come with explanations; one's own keep their plain text
+    look: o.clue.why ? docLook(o.category) : '',
+    solved: solvedNow(),
     big: !!k.big
   };
 }
@@ -3145,6 +3200,13 @@ addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'r' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault();
     toggles[0].click();
+    return;
+  }
+  if (intro != null) {
+    const by = { ' ': 1, Enter: 1, ArrowRight: 1, ArrowLeft: -1, Escape: Infinity }[e.key];
+    if (!by || (e.target.closest?.('button') && [' ', 'Enter'].includes(e.key))) return;
+    e.preventDefault();
+    if (!e.repeat) nextIntro(by);
     return;
   }
   if (open) {

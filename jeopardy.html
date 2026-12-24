@@ -97,6 +97,8 @@
         <div id="playBulbs" class="jeo-bulbs" role="img"></div>
         <div class="jeo-screen">
           <div id="playBoard" class="jeo-board jeo-play-board"></div>
+          <!-- The categories one by one, before the first field of a round -->
+          <div id="playIntro" class="jeo-show" hidden></div>
           <!-- One clue, over the board -->
           <div id="clue" class="jeo-clue" hidden role="region" aria-labelledby="clueHead">
             <div id="clueHead" class="jeo-clue-head"></div>
@@ -106,7 +108,8 @@
               <div class="jeo-clue-text"></div>
               <div class="jeo-pic"><img class="jeo-clue-img" alt="" hidden></div>
               <div class="jeo-clue-hint" hidden></div>
-              <div class="jeo-answer" hidden><div class="jeo-clue-text jeo-answer-text"></div><img class="jeo-clue-img" alt="" hidden></div>
+              <div class="jeo-answer" hidden><div class="jeo-solved-by"></div><div class="jeo-clue-text jeo-answer-text"></div><img class="jeo-clue-img" alt="" hidden></div>
+              <dl class="jeo-why" hidden></dl>
             </div>
             <div class="jeo-clue-foot">
               <div id="clueSaid" class="jeo-said" role="status" hidden></div>
@@ -163,13 +166,15 @@
             <div class="jeo-clue-text"></div>
             <div class="jeo-pic"><img class="jeo-clue-img" alt="" hidden></div>
             <div class="jeo-clue-hint" hidden></div>
-            <div class="jeo-answer" hidden><div class="jeo-clue-text jeo-answer-text"></div><img class="jeo-clue-img" alt="" hidden></div>
+            <div class="jeo-answer" hidden><div class="jeo-solved-by"></div><div class="jeo-clue-text jeo-answer-text"></div><img class="jeo-clue-img" alt="" hidden></div>
+              <dl class="jeo-why" hidden></dl>
           </div>
           <div class="jeo-clue-foot">
             <div id="mirrorSaid" class="jeo-said"></div>
             <div class="jeo-banner"><div id="mirrorBuzzed" class="jeo-buzzed"></div><div id="mirrorTime" class="jeo-time" aria-hidden="true" hidden></div></div>
           </div>
         </div>
+        <div id="mirrorIntro" class="jeo-show" aria-live="polite" hidden></div>
         <div id="mirrorEnd" class="jeo-end" hidden></div>
       </div>
     </div>
@@ -273,7 +278,7 @@
   </form>
 </dialog>
 </main>
-<template id="toolKeys"><div><dt><kbd>Leertaste</kbd> <kbd>Enter</kbd></dt><dd>Antwort zeigen</dd></div><div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Richtig für Team 1 bis 9</dd></div><div><dt><kbd>⇧</kbd> + <kbd>1</kbd>–<kbd>9</kbd></dt><dd>Falsch für Team 1 bis 9</dd></div><div><dt><kbd>B</kbd></dt><dd>Buzzer freigeben oder sperren (offenes Feld)</dd></div><div><dt><kbd>T</kbd></dt><dd>Tipp zeigen, danach halbe Punkte (offenes Feld)</dd></div><div><dt><kbd>N</kbd></dt><dd>Namensliste nur für die Spielleitung öffnen (Feld mit Namen zum Abhaken)</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Feld schließen</dd></div><div><dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>100 Punkte mehr oder weniger für das zuletzt gewertete Team</dd></div><div><dt><kbd>R</kbd></dt><dd>Regie auf- oder zuklappen</dd></div><div><dt><kbd>F</kbd></dt><dd>Vollbild</dd></div><div><dt><kbd>?</kbd></dt><dd>Diese Liste</dd></div></template>
+<template id="toolKeys"><div><dt><kbd>Leertaste</kbd> <kbd>Enter</kbd></dt><dd>Antwort zeigen</dd></div><div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Richtig für Team 1 bis 9</dd></div><div><dt><kbd>⇧</kbd> + <kbd>1</kbd>–<kbd>9</kbd></dt><dd>Falsch für Team 1 bis 9</dd></div><div><dt><kbd>B</kbd></dt><dd>Buzzer freigeben oder sperren (offenes Feld)</dd></div><div><dt><kbd>T</kbd></dt><dd>Tipp zeigen, danach halbe Punkte (offenes Feld)</dd></div><div><dt><kbd>N</kbd></dt><dd>Namensliste nur für die Spielleitung öffnen (Feld mit Namen zum Abhaken)</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Feld schließen, Vorstellung der Kategorien überspringen</dd></div><div><dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>100 Punkte mehr oder weniger für das zuletzt gewertete Team</dd></div><div><dt><kbd>R</kbd></dt><dd>Regie auf- oder zuklappen</dd></div><div><dt><kbd>F</kbd></dt><dd>Vollbild</dd></div><div><dt><kbd>?</kbd></dt><dd>Diese Liste</dd></div></template>
 <script type="module" src="jeopardy.mjs"></script>
 </body>
 </html>

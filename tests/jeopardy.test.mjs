@@ -290,3 +290,15 @@ test('the studio: who had a field right, and the last one who was right picks th
   mark(s, 'final', 0, 1, 100);
   assert.equal(chooser(s), 2);
 });
+
+test('written categories: the text of a question comes apart into the lines of its document, and nothing of it gets lost', async () => {
+  // the module only looks for its page's elements when it draws
+  Object.assign(globalThis, { document: { addEventListener() {}, getElementById: () => null }, addEventListener() {} });
+  const { docParts, docLook } = await import('../jeopardy-view.mjs');
+  assert.deepEqual(['Aus dem Gruppenchat', 'Bemerkungen im Zeugnis', 'Stellenanzeigen', 'Der Postillon', 'Etwas Neues'].map(docLook), ['chat', 'form', 'ad', 'news', 'note']);
+  assert.deepEqual(docParts('Zwei lesen vor:\nER (leise): Hallo: du.\nSIE: Ja.', 'script'), { lead: 'Zwei lesen vor:', stars: '',
+    lines: [{ who: 'ER', how: 'leise', text: 'Hallo: du.' }, { who: 'SIE', how: '', text: 'Ja.' }] });
+  assert.deepEqual(docParts('★☆☆☆☆ „Naja.“', 'review'), { lead: '', stars: '★☆☆☆☆', lines: [{ text: '„Naja.“' }] });
+  assert.deepEqual(docParts('„Hilfe: was tun?“\nHilfreichste Antwort: „Nichts.“', 'forum').lines, [{ text: '„Hilfe: was tun?“' }, { who: 'Hilfreichste Antwort', how: '', text: '„Nichts.“' }]);
+  assert.deepEqual(docParts('Betreff: Ausflug', 'letter').lines, [{ text: 'Betreff: Ausflug' }], 'only chats, scripts and forums have speakers');
+});
