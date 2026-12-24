@@ -94,10 +94,7 @@ async function wrappedReadPlan(tab) {
       tab.catalogGid?wrappedSheetApi(range(tab.name.replace(/^(?:Guckplan|Aniplan)\s+/i,''))).catch(()=>null):null
     ]);
     if(!Array.isArray(data.values))throw new Error('keine Tabellenwerte');
-    // Winter 2026 has rows with only the English title; the reader stops at an empty first title
-    const head=data.values.find(row=>row.some(c=>String(c).trim()==='Anime Titel'))||[],[jp,en]=['Anime Titel','Eng Anime Titel'].map(n=>head.findIndex(c=>String(c).trim()===n));
-    const rows=data.values.map(row=>jp>=0&&en>=0&&!String(row[jp]||'').trim()&&String(row[en]||'').trim()?row.map((c,i)=>i===jp?row[en]:c):row);
-    const plan=sheetFromRows(rows,hidden);plan.colors=colors;
+    const plan=sheetFromRows(data.values,hidden);plan.colors=colors;
     plan.catalog=catalog?.values?sheetFromRows(catalog.values).shows:[];
     return remember(plan);
   }catch{}
