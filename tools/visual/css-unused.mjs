@@ -15,6 +15,7 @@ const pages = [
   'awards.html',
   'tierlist.html',
   'troddl.html',
+  'strichliste.html',
   'shop.html',
   'museum.html',
   'jeopardy.html',

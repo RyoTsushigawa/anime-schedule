@@ -1,32 +1,48 @@
 // v8.24 /strich and /strichliste: the group counts any nonsense together ("Kumiko sagt GEH"), one stroke per command.
 // Everyone adds entries, Ryo has the last word and can take one off (Ryo, 24 Dec 2026).
 // Off until /settings strichliste on:True; the list can still be read after switching it off.
+// v8.27: the list lives with the votes helper, shared with the site's strichliste.html, reached through the schedule's
+// helper like /delay (DELAYS_URL and DELAYS_KEY). The rules are checked there (workers/season-votes, tallyDo).
 import { ApplicationCommandOptionType as Opt, PermissionFlagsBits as Perm, MessageFlags, escapeMarkdown } from 'discord.js';
-import { jsonStore } from '../data.js';
-import { replyLong } from '../reply.js';
+import { SITE, jsonStore } from '../data.js';
+import { editReplyBriefly, replyLong } from '../reply.js';
+import { send } from './delay.js';
 import { strichlisteOn } from './settings.js';
-import { cleanDelayReason } from './site-delays.js';
 import { todayKey } from './status.js';
 
-const MAX = 200;
-// Ryo's Discord ID, the same as OWNER_ID in workers/schedule-delays: the bot's own name list only knows "MaRyo" (two people)
-const RYO = '255387990136848385';
-// { "<guildId>": [{ name, off, strokes: [{ id, by, day: "YYYY-MM-DD" }] }] }; id = the interaction that made it, for the undo button;
-// off: true = taken off by Ryo, only he brings it back
-const store = jsonStore('strichliste', {});
-const itemsOf = guildId => store.data[guildId] ?? [];
-const listed = guildId => itemsOf(guildId).filter(x => !x.off);
-const find = (items, name) => items.find(x => x.name.toLowerCase() === name.toLowerCase());
+// What was counted here before v8.27: { "<guildId>": [{ name, off, strokes: [{ id, by, day }] }], sent }. Handed over
+// once (sent: true) and kept as it is; the helper counts no stroke twice
+const old = jsonStore('strichliste', {});
+
+let items = []; // the list as last seen, for the suggestions while typing
+let itemsAt = 0;
+async function tally(op, interaction) {
+	const by = interaction && {
+		user: interaction.user.id,
+		name: interaction.member?.displayName ?? interaction.user.username,
+		admin: interaction.memberPermissions.has(Perm.ManageGuild)
+	};
+	const answer = await send({ tally: { ...op, by } });
+	items = answer.items;
+	itemsAt = Date.now();
+	return answer;
+}
 
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+const reason = e => `⚠️ ${e.message.replace("the schedule's helper says: ", '')}`;
 const countIn = (item, year) => item.strokes.filter(s => s.day.startsWith(`${year}-`)).length;
 const strokes = n => `${n} ${n === 1 ? 'Strich' : 'Striche'}`;
 const thisYear = () => todayKey().slice(0, 4);
 
 function autocomplete(interaction) {
+	// Discord waits three seconds at most: the list as last seen, and a newer one for the next letter
+	if (Date.now() - itemsAt > 5 * 60_000) {
+		itemsAt = Date.now();
+		tally({ op: 'list' }).catch(() => {});
+	}
 	const typed = String(interaction.options.getFocused() ?? '').toLowerCase();
 	return interaction.respond(
-		listed(interaction.guildId)
+		items
 			.filter(x => x.name.toLowerCase().includes(typed))
 			.sort((a, b) => b.strokes.length - a.strokes.length)
 			.slice(0, 25)
@@ -36,31 +52,40 @@ function autocomplete(interaction) {
 
 const listHandlers = {
 	async zeigen(interaction) {
+		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 		const year = interaction.options.getInteger('jahr') ?? thisYear();
-		const rows = listed(interaction.guildId)
+		await tally({ op: 'list' });
+		const rows = items
 			.map(x => [x.name, countIn(x, year)])
 			.filter(([, n]) => n)
 			.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de'));
 		await replyLong(
 			interaction,
-			rows.length
-				? [`✏️ **Strichliste ${year}**`, ...rows.map(([name, n]) => `**${n}** · ${escapeMarkdown(name)}`)].join('\n')
-				: `Für ${year} steht nichts auf der Strichliste. Den ersten Strich macht \`/strich\`.`
+			[
+				...(rows.length
+					? [`✏️ **Strichliste ${year}**`, ...rows.map(([name, n]) => `**${n}** · ${escapeMarkdown(name)}`)]
+					: [`Für ${year} steht nichts auf der Strichliste. Den ersten Strich macht \`/strich\`.`]),
+				`-# Auch auf der Seite: <${SITE}strichliste.html>`
+			].join('\n')
 		);
 	},
-	löschen(interaction) {
-		if (interaction.user.id !== RYO) return interaction.reply(ephemeral('Einen ganzen Eintrag löschen kann nur Ryo.'));
-		const item = find(listed(interaction.guildId), interaction.options.getString('was').trim());
-		if (!item) return interaction.reply(ephemeral('Das steht nicht auf der Liste.'));
-		item.off = true;
-		store.save();
-		return interaction.reply(
-			ephemeral(
-				`🗑️ Wird nicht mehr gezählt: **${escapeMarkdown(item.name)}**\n-# Machst du selbst wieder einen Strich dafür, kommt es samt den alten Strichen zurück.`
-			)
+	async löschen(interaction) {
+		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+		const { name } = await tally({ op: 'remove', was: interaction.options.getString('was') }, interaction);
+		await replyLong(
+			interaction,
+			`🗑️ Wird nicht mehr gezählt: **${escapeMarkdown(name)}**\n-# Machst du selbst wieder einen Strich dafür, kommt es samt den alten Strichen zurück.`
 		);
 	}
 };
+
+async function handOver() {
+	const list = Object.values(old.data).filter(Array.isArray).flat();
+	if (old.data.sent || !list.length) return;
+	await tally({ op: 'import', list });
+	old.data.sent = true;
+	old.save();
+}
 
 export default [
 	{
@@ -80,49 +105,42 @@ export default [
 		},
 		buttonPrefix: 'strich:',
 		async execute(interaction) {
-			const { guildId, user, id } = interaction;
-			if (!strichlisteOn(guildId))
+			if (!strichlisteOn(interaction.guildId))
 				return interaction.reply(
 					ephemeral('Die Strichliste ist aus. Jemand mit „Server verwalten“ schaltet sie mit `/settings strichliste on:True` ein.')
 				);
-			const name = cleanDelayReason(interaction.options.getString('was'));
-			if (!name) return interaction.reply(ephemeral('Höchstens 80 Zeichen, ohne Links und ohne @everyone/@here.'));
-			const items = (store.data[guildId] ??= []);
-			let item = find(items, name);
-			if (item?.off && user.id !== RYO) return interaction.reply(ephemeral('Das hat Ryo von der Strichliste genommen.'));
-			if (!item) {
-				if (listed(guildId).length >= MAX)
-					return interaction.reply(ephemeral(`Mehr als ${MAX} verschiedene Sachen passen nicht auf die Liste.`));
-				items.push((item = { name, strokes: [] }));
+			await interaction.deferReply();
+			try {
+				const { name } = await tally({ op: 'add', was: interaction.options.getString('was'), id: interaction.id }, interaction);
+				const n = countIn(
+					items.find(x => x.name === name),
+					thisYear()
+				);
+				await interaction.editReply({
+					content: `✏️ **${escapeMarkdown(name)}** · ${strokes(n)} in diesem Jahr`,
+					components: [{ type: 1, components: [{ type: 2, style: 2, label: '↩ Rückgängig', custom_id: `strich:${interaction.id}` }] }],
+					allowedMentions: { parse: [] }
+				});
+			} catch (e) {
+				await editReplyBriefly(interaction, reason(e), 10);
 			}
-			delete item.off;
-			item.strokes.push({ id, by: user.id, day: todayKey() });
-			store.save();
-			await interaction.reply({
-				content: `✏️ **${escapeMarkdown(item.name)}** · ${strokes(countIn(item, thisYear()))} in diesem Jahr`,
-				components: [{ type: 1, components: [{ type: 2, style: 2, label: '↩ Rückgängig', custom_id: `strich:${id}` }] }],
-				allowedMentions: { parse: [] }
-			});
 		},
-		// Takes this one stroke back; an entry without strokes leaves the list, which is also how a typo goes away
 		async button(interaction) {
-			const id = interaction.customId.split(':')[1];
-			const items = itemsOf(interaction.guildId);
-			const item = items.find(x => x.strokes.some(s => s.id === id));
-			if (!item) return interaction.reply(ephemeral('Dieser Strich ist schon weg.'));
-			const stroke = item.strokes.find(s => s.id === id);
-			if (stroke.by !== interaction.user.id && !interaction.memberPermissions.has(Perm.ManageGuild))
-				return interaction.reply(ephemeral('Zurücknehmen kann ihn nur, wer ihn gemacht hat, oder ein Admin.'));
-			item.strokes.splice(item.strokes.indexOf(stroke), 1);
-			if (!item.strokes.length && !item.off) items.splice(items.indexOf(item), 1);
-			store.save();
-			await interaction.update({
-				content: `✏️ ~~${escapeMarkdown(item.name)}~~ · Strich zurückgenommen`,
-				components: [],
-				allowedMentions: { parse: [] }
-			});
+			await interaction.deferUpdate();
+			try {
+				const { name } = await tally({ op: 'undo', id: interaction.customId.split(':')[1] }, interaction);
+				await interaction.editReply({
+					content: `✏️ ~~${escapeMarkdown(name)}~~ · Strich zurückgenommen`,
+					components: [],
+					allowedMentions: { parse: [] }
+				});
+			} catch (e) {
+				await interaction.followUp(ephemeral(reason(e)));
+			}
 		},
-		autocomplete
+		autocomplete,
+		// until it worked once: the helper may be updated a little later than the bot
+		everyMinute: () => handOver().catch(e => console.warn('Strichliste not handed over yet:', e.message))
 	},
 	{
 		data: {
@@ -145,7 +163,13 @@ export default [
 				}
 			]
 		},
-		execute: interaction => listHandlers[interaction.options.getSubcommand()](interaction),
+		async execute(interaction) {
+			try {
+				await listHandlers[interaction.options.getSubcommand()](interaction);
+			} catch (e) {
+				await replyLong(interaction, reason(e));
+			}
+		},
 		autocomplete
 	}
 ];

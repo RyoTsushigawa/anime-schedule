@@ -33,7 +33,7 @@
 //   BOT_KEY         a long random password (16+ characters, 32+ is better) the Discord bot signs its /delay requests
 //                    with; the key itself never travels (optional)
 // Raised with every change; the weekly delay check compares it with this file to spot an old copy on Cloudflare
-const HELPER_VERSION = '33';
+const HELPER_VERSION = '34';
 const REPO = 'RyoTsushigawa/anime-schedule';
 const ORIGIN = 'https://ryotsushigawa.github.io';
 const DAY = 86400000;
@@ -494,12 +494,13 @@ export default {
     }
     // the bot's "who is who on Discord" (people-ids.json on its host), for the site's Discord login: passed on to the
     // votes helper over the service binding VOTES, signed with DISCORD_LINK_KEY (both deploys derive it)
-    if (op?.discordPeople !== undefined) {
+    // the same way for its Strichliste (/strich, v34): { tally: { op, … } }, see tallyBot in workers/season-votes
+    if (op?.discordPeople !== undefined || op?.tally !== undefined) {
       if (!fromBot) return reply(403, { error: 'nur vom Bot' });
       if (!env.VOTES || !env.DISCORD_LINK_KEY) return reply(503, { error: 'Weitergabe an den Abstimmungs-Helper ist nicht eingerichtet' });
-      const body = JSON.stringify({ ids: op.discordPeople }), time = String(Date.now());
+      const [path, body] = op.tally !== undefined ? ['strichliste/bot', JSON.stringify(op.tally)] : ['discord/people', JSON.stringify({ ids: op.discordPeople })], time = String(Date.now());
       try {
-        const res = await env.VOTES.fetch('https://votes.internal/discord/people', { method: 'POST', body,
+        const res = await env.VOTES.fetch('https://votes.internal/' + path, { method: 'POST', body,
           headers: { 'Content-Type': 'application/json', 'X-Link-Time': time, 'X-Link-Signature': await hmacHex(env.DISCORD_LINK_KEY, `${time}.${body}`) } });
         return reply(res.status, await res.json().catch(() => ({})));
       } catch {
