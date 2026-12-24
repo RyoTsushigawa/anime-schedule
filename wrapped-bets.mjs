@@ -10,9 +10,11 @@ const el = (tag, props = {}, ...children) => {
 const list = names => (names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' und ' + names.at(-1));
 const were = (names, one, many) => `${list(names)} ${names.length === 1 ? one : many}`;
 
-// current(): the open bet of the card on screen {id,q,options,right,open} or null; scored(): the points changed
-export function startHost({ box, current, scored }) {
+// current(): the open bet of the card on screen {id,q,options,right,open}, null, or undefined while the cards still load;
+// scored(): the points changed; restart(): the evening begins again
+export function startHost({ box, current, scored, restart }) {
   let room = null,
+    opened = null, // the answer that opened last, until the room has it: a lost line must not cost a point
     denied = '',
     points = '[]';
   const who = el('div', { className: 'identity-box' }),
@@ -32,8 +34,14 @@ export function startHost({ box, current, scored }) {
     }
   };
   again.onclick = async () => {
-    if (await askConfirm('Alle Punkte der Publikumswette auf null setzen?', 'Auf null setzen'))
-      line.send({ t: 'reset' });
+    if (
+      (await askConfirm(
+        'Alle Punkte auf null setzen? Es geht dann von vorne los: erste Karte, alle Antworten wieder verdeckt.',
+        'Auf null setzen'
+      )) &&
+      line.send({ t: 'reset' })
+    )
+      restart();
   };
 
   function draw() {
@@ -46,22 +54,26 @@ export function startHost({ box, current, scored }) {
         : 'Niemand lag richtig.';
     text.textContent = !room
       ? denied || 'Publikumswette verbindet …'
-      : !people.length
-        ? 'Noch tippt niemand mit. Schick den anderen den Link.'
-        : phase === 'ask'
-          ? missing.length
-            ? `Jetzt tippen! Es ${missing.length === 1 ? 'fehlt' : 'fehlen'} noch ${list(missing)}.`
-            : 'Alle haben getippt.'
-          : phase === 'locked'
-            ? 'Tipps sind drin.'
-            : `Dabei: ${list(people)}`;
+      : current() === undefined
+        ? 'Einen Moment, die Karten laden noch.'
+        : !people.length
+          ? 'Noch tippt niemand mit. Schick den anderen den Link.'
+          : phase === 'ask'
+            ? missing.length
+              ? `Jetzt tippen! Es ${missing.length === 1 ? 'fehlt' : 'fehlen'} noch ${list(missing)}.`
+              : 'Alle haben getippt.'
+            : phase === 'locked'
+              ? 'Tipps sind drin.'
+              : `Dabei: ${list(people)}`;
     again.hidden = !room?.score.length;
   }
   // tells the room which question is open on this screen; the room ignores one it already has
   function sync() {
+    draw();
     if (!room) return;
     const bet = current(),
       idle = room.phase === 'idle';
+    if (bet === undefined) return;
     if (!bet || !bet.options.includes(bet.right) || room.done.includes(bet.id) || (!bet.open && room.id !== bet.id)) {
       if (!idle) line.send({ t: 'idle' });
     } else if (
@@ -76,12 +88,13 @@ export function startHost({ box, current, scored }) {
     state(next) {
       room = next;
       denied = '';
-      draw();
       const now = JSON.stringify(room.score);
       if (now !== points) {
         points = now;
         scored();
       }
+      if (opened && room.phase !== 'idle' && room.id === opened.id) line.send(opened);
+      else opened = null;
       sync();
     },
     lost(why) {
@@ -95,7 +108,11 @@ export function startHost({ box, current, scored }) {
     sync,
     score: () => JSON.parse(points),
     lock: () => line.send({ t: 'lock' }),
-    answer: bet => line.send({ t: 'answer', id: bet.id, right: bet.options.indexOf(bet.right) }),
+    answer(bet) {
+      const message = { t: 'answer', id: bet.id, right: bet.options.indexOf(bet.right) };
+      opened ??= message;
+      line.send(message);
+    },
     close() {
       line.send({ t: 'idle' });
       line.close();
@@ -124,7 +141,7 @@ export function startPlayer() {
     if (last) {
       const right = last.right.includes(me);
       $('betLast').textContent =
-        `Aufgelöst: ${last.answer}. ` +
+        `Aufgelöst: ${last.answer.replace(/[^.!?…]$/, '$&.')} ` +
         (right ? 'Du lagst richtig!' : last.guessed.includes(me) ? 'Du lagst daneben.' : 'Du hast nicht getippt.');
       $('betLast').classList.toggle('right', right);
     }
