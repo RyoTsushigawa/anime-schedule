@@ -18,10 +18,12 @@ import {
 import { showVerdict } from '../result-verdicts.mjs';
 
 const game = readFileSync(new URL('../games.js', import.meta.url), 'utf8').replace(
-  /^import .* from '\.\/(?:games-logic|game-rewards|next-game|result-verdicts)\.mjs';\s*/gm,
+  /^import .* from '\.\/(?:game-account|games-logic|game-rewards|next-game|result-verdicts)\.mjs';\s*/gm,
   ''
 );
-const nextGameCode = readFileSync(new URL('../next-game.mjs', import.meta.url), 'utf8').replace(/^export /gm, '');
+const nextGameCode = readFileSync(new URL('../next-game.mjs', import.meta.url), 'utf8')
+  .replace(/^import .* from '\.\/game-account\.mjs';\s*/gm, '')
+  .replace(/^export /gm, '');
 const nextGameModule = `var {nextGame,showNextGame}=(()=>{${nextGameCode}\nreturn {nextGame,showNextGame};})();`;
 const html = readFileSync(new URL('../games.html', import.meta.url), 'utf8');
 const daily = JSON.parse(readFileSync(new URL('../games-words.json', import.meta.url), 'utf8'));
@@ -57,6 +59,9 @@ async function openGame({
   window.localStorage.setItem('titleGameMode', JSON.stringify(mode));
   window.localStorage.setItem('titleGameDifficulty', JSON.stringify(difficulty));
   Object.assign(window, {
+    // This VM has its own guest storage. Login and device changes run in game-progress.test.mjs.
+    gameRead: (key, fallback = null) => JSON.parse(window.localStorage.getItem(key)) ?? fallback,
+    gameWrite: (key, value) => window.localStorage.setItem(key, JSON.stringify(value)),
     ANIME_WORDS,
     englishTitleWords,
     titleEntries,

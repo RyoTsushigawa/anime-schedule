@@ -1,5 +1,6 @@
+import { gameRead, gameWrite } from './game-account.mjs';
 // Anime-Quiz: five questions a day about the shows in your Guckplan (AniList ids from streams-de.json,
-// who watches what from the Guckplan sheet). One answer per question; the result stays in this browser.
+// who watches what from the Guckplan sheet). One answer per question; the daily run follows the signed-in player.
 import { showGameReward } from './game-rewards.mjs';
 import { showNextGame } from './next-game.mjs';
 import { showVerdict } from './result-verdicts.mjs';
@@ -66,16 +67,14 @@ let people = [];
 const save = () => {
   if (practice) return;
   try {
-    localStorage.setItem(
-      storeKey,
-      JSON.stringify({
-        day,
-        answers,
-        total: questions.length,
-        score: scoreOf(questions, answers),
-        done: answers.length >= questions.length
-      })
-    );
+    gameWrite(storeKey, {
+      day,
+      questions,
+      answers,
+      total: questions.length,
+      score: scoreOf(questions, answers),
+      done: answers.length >= questions.length
+    });
   } catch {}
 };
 function draw() {
@@ -173,19 +172,24 @@ async function start() {
   $('quizMode').setAttribute('aria-pressed', String(practice));
   showLoading($('quizStatus'), 'quiz');
   try {
-    const streams = await (await fetch('streams-de.json', { cache: 'no-cache' })).json();
-    const ids = Object.keys(streams.status || {})
-      .map(Number)
-      .filter(n => Number.isInteger(n) && n > 0);
-    if (ids.length < 4) throw new Error('zu wenige Serien im Guckplan');
-    const [media, plan, rated] = await Promise.all([anilistMedia(ids), groupPlan(), groupScores()]);
-    people = (plan?.people || []).flatMap(p => (p === 'MaRyo' ? ['Marvin', 'Ryo'] : [p]));
-    questions = questionsFor(media, practice ? practiceSeed : day, plan, rated);
+    const prior = practice ? null : gameRead(storeKey);
+    if (prior?.day === day && prior.questions) {
+      questions = prior.questions;
+    } else {
+      const streams = await (await fetch('streams-de.json', { cache: 'no-cache' })).json();
+      const ids = Object.keys(streams.status || {})
+        .map(Number)
+        .filter(n => Number.isInteger(n) && n > 0);
+      if (ids.length < 4) throw new Error('zu wenige Serien im Guckplan');
+      const [media, plan, rated] = await Promise.all([anilistMedia(ids), groupPlan(), groupScores()]);
+      people = (plan?.people || []).flatMap(p => (p === 'MaRyo' ? ['Marvin', 'Ryo'] : [p]));
+      questions = questionsFor(media, practice ? practiceSeed : day, plan, rated);
+    }
     if (questions.length < QUESTIONS) throw new Error('heute lassen sich nicht genug Fragen bilden');
     answers = [];
     if (!practice)
       try {
-        const saved = JSON.parse(localStorage.getItem(storeKey) || 'null');
+        const saved = gameRead(storeKey);
         if (saved?.day === day && Array.isArray(saved.answers)) {
           answers = saved.answers.slice(0, questions.length);
         }
