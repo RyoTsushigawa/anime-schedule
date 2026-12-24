@@ -1380,6 +1380,7 @@ function hostBuzzer(on) {
     host ||= connectBuzzer('host', {
       box: $('setupBuzzWho'),
       state(next) {
+        if (next.t === 'away') return noteAway(next.person, next.away);
         const first = !room;
         if (open && !winner() && next.phase === 'taken') playSound('buzz');
         room = next;
@@ -1571,15 +1572,41 @@ function showPlayers() {
   }, 30);
 }
 
-// The time to answer: after a press the host decides (the answer may have come in time), in the final it closes by itself
+// Who left the page while the question was open, and for how long. Only a hint: it may have been a message.
+const gone = new Map(); // person -> since when, whether a clue is open or not
+const awayFrom = since =>
+  Math.max(0, (open.answeredAt ?? performance.now()) - Math.max(since, open.askedAt ?? Infinity));
+function noteAway(person, away) {
+  const since = gone.get(person);
+  if (away) gone.set(person, since ?? performance.now());
+  else if (since != null) {
+    gone.delete(person);
+    if (open) (open.left ||= {})[person] = (open.left[person] || 0) + awayFrom(since);
+  }
+  drawAway();
+}
+function drawAway() {
+  if (!open) return;
+  if (open.phase === 'q') open.askedAt ??= performance.now();
+  if (open.phase === 'a') open.answeredAt ??= performance.now();
+  const names = [...new Set([...Object.keys(open.left || {}), ...gone.keys()])].filter(listed),
+    lines = names.flatMap(name => {
+      const now = gone.has(name) && open.phase === 'q',
+        ms = (open.left?.[name] || 0) + (gone.has(name) ? awayFrom(gone.get(name)) : 0);
+      return now ? `${name} (gerade weg)` : ms > 0 ? `${name} (${Math.max(1, Math.round(ms / 1000))} s)` : [];
+    });
+  $('clueAway').textContent = lines.length ? `Seite verlassen: ${lines.join(', ')}` : '';
+}
+// The time to answer: after a press the host decides (the answer may have come in time), in the final and with an
+// estimation question it closes by itself
 function drawTime() {
   clearTimeout(tick);
-  const isFinal = open?.kind === 'final',
+  const isFinal = open?.kind === 'final' || !!open?.clue.guess,
     person = open && usesBuzzer() && winner(),
     runs =
       open?.phase === 'q' &&
       (isFinal
-        ? room?.phase === 'final' && !play.final.closed
+        ? room?.phase === 'final' && !secretRound().closed
         : person &&
           !resultFor(
             play,
@@ -1597,7 +1624,14 @@ function drawTime() {
   if (left > 0) tick = setTimeout(drawTime, (left % 1000) + 10);
   // a moment for what the phones hand in at the end
   else if (isFinal && left > -1500) tick = setTimeout(drawTime, 1510 + left);
-  else if (isFinal && joined().length) $('clueReveal').click();
+  // an estimate typed in here by the host may take longer: then the host closes it
+  else if (
+    isFinal &&
+    joined().length &&
+    (open.kind === 'final' ||
+      play.players.every(p => sameName(p.name, open.clue.by) || joined().some(n => sameName(n, p.name))))
+  )
+    $('clueReveal').click();
 }
 $('setupBuzz').onchange = () => hostBuzzer($('setupBuzz').checked);
 $('setupBuzzCopy').onclick = async () => {
@@ -1788,7 +1822,7 @@ const tellFinal = () =>
     key: secretRound().key,
     step: finalStep(),
     guess: !!open.clue.guess,
-    seconds: open.kind === 'final' ? FINAL_SECONDS : 0,
+    seconds: FINAL_SECONDS,
     category: open.category.slice(0, 200),
     q: open.phase === 'wager' ? '' : open.clue.q.slice(0, 1000),
     players: play.players.map(p =>
@@ -2090,6 +2124,7 @@ function drawClue() {
   $('clueReveal').hidden = o.phase !== 'q' && !fake; // the same words on the button: everyone can see it
   $('clueHintShow').hidden = !hintLeft();
   $('clueOwn').textContent = '';
+  drawAway();
   drawBuzz();
   drawSaid();
   if (wager) return drawWager();
