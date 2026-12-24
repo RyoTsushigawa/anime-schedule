@@ -2,7 +2,8 @@
 // Built for a game night in Discord: the host shares this tab, reads the clue, reveals the answer and
 // gives points. Signed in, one's own boards and running games are saved online and shared between one's devices
 // (jeopardy-sync.mjs); with the buzzer on, the players' devices get what the host's screen shows (jeopardy-view.mjs).
-import { boardChoices, boardYear, coverCategory, yearBoard } from './jeopardy-year.mjs';
+import { boardChoices, boardYear, coverCategory, YEAR_VALUES, yearBoard } from './jeopardy-year.mjs';
+import { photo } from './jeopardy-photos.mjs';
 import {
   DEFAULT_VALUES,
   newGame,
@@ -619,7 +620,7 @@ $('libNew').onclick = async () => {
 $('libYearOf').replaceChildren(...boardChoices().map(c => new Option(c.label, c.value)));
 // values: those of the first board when this is round 2, so it gets as many rows; five when the plan has too little for more
 // before: the first board, whose shows and categories don't come again
-async function buildYear(value, say, values = DEFAULT_VALUES, before = null) {
+async function buildYear(value, say, values = YEAR_VALUES, before = null) {
   say('Das Board wird gebaut …');
   const res = await fetch('chronicle-lite.json', { cache: 'no-cache' });
   if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -647,7 +648,9 @@ async function buildYear(value, say, values = DEFAULT_VALUES, before = null) {
     board.covers,
     (q, v) => anilist(q, v, undefined, { retries: 1 }),
     loads,
-    values
+    values,
+    board.photos,
+    photo
   ).catch(() => null);
   if (covers) board.categories.push(covers);
   const game = normalizeGame(board);
@@ -2224,6 +2227,8 @@ function drawGuess() {
         )
       )
     );
+    // a ready board's estimate: nobody asked it
+    if (!k.by) return void (box.hidden = true);
     const pick = (yes, text) =>
       h(
         'button',
@@ -2913,7 +2918,7 @@ addEventListener('keydown', e => {
       if (!e.repeat) $('clueReveal').click(); // held down, it would run past a fake-out to the answer
       return;
     }
-    if (e.key === ' ' && open.phase === 'a' && open.clue.guess && !e.target.closest?.('button')) {
+    if (e.key === ' ' && open.phase === 'a' && open.clue.guess && open.clue.by && !e.target.closest?.('button')) {
       e.preventDefault();
       if (!e.repeat && secretRound().decided == null) $('clueGuess').querySelector('.primary').click();
       return;
