@@ -25,9 +25,12 @@ let next = 1;
 const stroke = (user, was) => strich.execute({ ...base, id: String(next++), user: { id: user }, options: { getString: () => was } });
 const undo = (user, id, memberPermissions = base.memberPermissions) =>
 	strich.button({ ...base, customId: `strich:${id}`, user: { id: user }, memberPermissions });
-const show = jahr => liste.execute({ ...base, options: { getInteger: () => jahr } });
+const remove = (user, was) =>
+	liste.execute({ ...base, user: { id: user, username: 'Ryo' }, options: { getSubcommand: () => 'löschen', getString: () => was } });
+const show = jahr => liste.execute({ ...base, options: { getSubcommand: () => 'zeigen', getInteger: () => jahr } });
+const RYO = '255387990136848385';
 
-test('off by default, counts per year, undo', async t => {
+test('off by default, everyone adds, only Ryo removes an entry, counts per year, undo', async t => {
 	t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: new Date('2026-12-24T12:00:00Z') });
 	await stroke('u1', 'Kumiko sagt GEH');
 	assert.match(last(), /settings strichliste/);
@@ -54,6 +57,28 @@ test('off by default, counts per year, undo', async t => {
 	await undo('u1', 3);
 	assert.match(last(), /schon weg/);
 
+	const suggest = async () => {
+		let options;
+		await strich.autocomplete({ ...base, options: { getFocused: () => '' }, respond: async o => void (options = o) });
+		return options;
+	};
+	assert.deepEqual(await suggest(), [{ name: 'Kumiko sagt GEH', value: 'Kumiko sagt GEH' }]);
+
+	// someone else who calls himself Ryo can't remove an entry; once Ryo did, only he brings it back
+	await remove('u2', 'Kumiko sagt GEH');
+	assert.match(last(), /kann nur Ryo/);
+	await remove(RYO, 'kumiko sagt geh');
+	assert.match(last(), /nicht mehr gezählt/);
+	assert.deepEqual(await suggest(), []);
+	await show(null);
+	assert.match(last(), /steht nichts/);
+	await stroke('u1', 'Kumiko sagt GEH');
+	assert.match(last(), /Ryo von der Strichliste genommen/);
+	next = 50;
+	await stroke(RYO, 'Kumiko sagt GEH');
+	assert.match(last(), /3 Striche/);
+	await undo(RYO, 50);
+
 	// 23:30 UTC on New Year's Eve is already 2027 in Germany
 	t.mock.timers.setTime(Date.parse('2026-12-31T23:30:00Z'));
 	await stroke('u1', 'Kumiko sagt GEH');
@@ -64,8 +89,4 @@ test('off by default, counts per year, undo', async t => {
 	assert.equal(last(), '✏️ **Strichliste 2026**\n**2** · Kumiko sagt GEH');
 	await show(2028);
 	assert.match(last(), /steht nichts/);
-
-	let options;
-	await strich.autocomplete({ ...base, options: { getFocused: () => 'geh' }, respond: async o => void (options = o) });
-	assert.deepEqual(options, [{ name: 'Kumiko sagt GEH', value: 'Kumiko sagt GEH' }]);
 });
