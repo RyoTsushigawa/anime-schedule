@@ -7,6 +7,7 @@
 // parts (only when set): the names to recognise, each worth its share of the points and only once
 // hint, hintImg (only when set): shown when nobody knows it, everyone may try again, for half the points
 // big (only when set): without the category's background, the picture as large as it gets
+// funny (only when set): "Lustigste Antwort gewinnt", everyone writes one and all vote
 // fake, fakeImg (only when set): a fake-out shown first, on the background like the other clues, before the real question
 // Every category has the same number of clues (a full board); the editor keeps it that way.
 
@@ -58,6 +59,7 @@ export function normalizeGame(raw) {
         ...((k.hint || img(k.hintImg)) && { hint: str(k.hint), hintImg: img(k.hintImg) }),
         ...((k.fake || img(k.fakeImg)) && { fake: str(k.fake), fakeImg: img(k.fakeImg) }),
         ...(k.big && { big: true }),
+        ...(k.funny && { funny: true }),
         ...(partNames(k.parts).length > 1 && { parts: partNames(k.parts) }),
         ...(k.crop && { crop: Math.min(5, Math.max(1, num(k.crop, 1))) })
       };
@@ -167,7 +169,8 @@ function shuffle(list, random) {
 // ---- Playing: the host's view. state = { gameId, players: [{ name, score }], used: { key: true }, log: [entry], final: {...} }
 // entry = { key, player, delta }: one change to one score, so undo is exact.
 
-export const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+// b: also the author of a question, which only "Fragen von euch" have
+export const sameName = (a, b = '') => a.trim().toLowerCase() === b.trim().toLowerCase();
 export function newPlay(game, names) {
   return {
     gameId: game.id,

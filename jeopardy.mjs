@@ -424,14 +424,22 @@ $('libNew').onclick = async () => {
 // a filled board from the group's own year or one season; straight to the game, so the host hasn't seen the answers either
 $('libYearOf').replaceChildren(...boardChoices().map(c => new Option(c.label, c.value)));
 // values: those of the first board when this is round 2, so it gets as many rows; five when the plan has too little for more
-async function buildYear(value, say, values = DEFAULT_VALUES) {
+// before: the first board, whose shows and categories don't come again
+async function buildYear(value, say, values = DEFAULT_VALUES, before = null) {
   say('Das Board wird gebaut …');
   const res = await fetch('chronicle-lite.json', { cache: 'no-cache' });
   if (!res.ok) throw new Error('HTTP ' + res.status);
+  // without one of these there are other categories instead
+  const extra = file =>
+    fetch(file, { cache: 'no-cache' })
+      .then(r => (r.ok ? r.json() : null))
+      .catch(() => null);
   const chronicle = await res.json(),
+    [jokes, scores] = await Promise.all(['jeopardy-jokes.json', 'quiz-scores.json'].map(extra)),
+    more = { jokes, rated: scores?.items, before },
     seed = newId();
-  let board = values.length > DEFAULT_VALUES.length && yearBoard(chronicle, boardYear(), seed, value, values);
-  if (!board) board = yearBoard(chronicle, boardYear(), seed, value, (values = DEFAULT_VALUES));
+  let board = values.length > DEFAULT_VALUES.length && yearBoard(chronicle, boardYear(), seed, value, values, more);
+  if (!board) board = yearBoard(chronicle, boardYear(), seed, value, (values = DEFAULT_VALUES), more);
   if (!board) throw new Error('Dafür stehen noch zu wenige Serien im Guckplan.');
   say('Die Cover werden geladen …');
   const loads = src =>
@@ -1251,7 +1259,8 @@ $('setupStart').onclick = async () => {
       const built = await buildYear(
         round2.slice(5),
         setupMessage,
-        game.categories[0].clues.map(k => k.value)
+        game.categories[0].clues.map(k => k.value),
+        game
       );
       round2 = built.game.id;
       await drawSecond(round2);
