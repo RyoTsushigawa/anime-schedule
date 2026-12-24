@@ -179,21 +179,42 @@ test('round 2 from the plan brings no show and no written category of round 1 ag
     }
   }
 });
-test('the written categories: seven clues each, the last one for 1000, about shows of that season, each show once', () => {
+test('the written categories: seven clues each, the last one for 1000, about shows of that season', () => {
   const read = file => JSON.parse(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
-  const shows = showsOf(read('chronicle-lite.json')),
-    names = [];
-  for (const [key, text] of Object.entries(read('jeopardy-jokes.json').seasons)) {
-    const list = readJokes(text),
-      titles = list.flatMap(c => c.clues.map(([title]) => title));
-    names.push(...list.map(c => c.name));
-    assert.ok(list.length >= 3 && list.every(c => c.clues.length >= 7 && c.clues.every(([, q]) => q)), key);
-    assert.equal(new Set(titles).size, titles.length);
-    // a show renamed in the sheet later is no reason to fail: most of them, so a wrong season or list is noticed
-    const known = titles.filter(t => shows.some(x => x.seasonKey === key && x.title === t));
-    assert.ok(known.length > titles.length * 0.7, key);
+  const chronicle = read('chronicle-lite.json'),
+    shows = showsOf(chronicle),
+    jokes = read('jeopardy-jokes.json'),
+    texts = [],
+    kinds = {};
+  for (const [key, text] of Object.entries(jokes.seasons)) {
+    const list = readJokes(text);
+    assert.ok(list.length >= 3 && list.every(c => c.kind && c.clues.length >= 7 && c.clues.every(([, q]) => q)), key);
+    // a category that comes back has new clues; a show may stand in two categories, a board takes only one of them
+    assert.equal(new Set(list.map(c => c.name)).size, list.length, key);
+    texts.push(...list.flatMap(c => c.clues.map(([, q]) => q)));
+    for (const c of list) {
+      assert.equal((kinds[c.name] ||= c.kind), c.kind, c.name);
+      const titles = c.clues.map(([title]) => title);
+      assert.equal(new Set(titles).size, titles.length, c.name);
+      // a show renamed in the sheet later is no reason to fail: most of them, so a wrong season or list is noticed
+      const known = titles.filter(t => shows.some(x => x.seasonKey === key && x.title === t));
+      assert.ok(known.length > titles.length * 0.6, `${key} ${c.name}`);
+    }
+    // never two of the same kind next to each other, as long as the season has enough kinds
+    const year = Number(key.split('-')[1]);
+    if (new Set(list.map(c => c.kind)).size > 2)
+      for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
+        const names = yearBoard(chronicle, year, seed, key, undefined, { jokes }).categories.map(c => c.name);
+        const own = names.filter(x => list.some(c => c.name === x)).map(x => kinds[x]);
+        assert.deepEqual([own.length, new Set(own).size], [3, 3], `${key} ${names}`);
+      }
   }
-  assert.equal(new Set(names).size, names.length);
+  assert.equal(new Set(texts).size, texts.length);
+  // a line-by-line question and the readers' voices reach the board
+  const spring = ['a', 'b', 'c', 'd', 'e', 'f'].flatMap(x => normalizeGame(yearBoard(chronicle, 2026, x, 'spring-2026', undefined, { jokes })).categories),
+    winter = ['a', 'b', 'c', 'd', 'e', 'f'].flatMap(x => yearBoard(chronicle, 2026, x, 'winter-2026', undefined, { jokes }).categories);
+  assert.ok(spring.filter(c => c.name === 'Google-Suchverlauf').every(c => c.clues.every(k => k.steps && k.q.split('\n').length > 3)));
+  assert.ok(winter.every(c => c.clues.every(k => !k.q.includes('{r}'))));
 });
 test('Jeopardy from the year: covers only of the shows themselves, else no such category', async () => {
   const { covers } = yearBoard(chronicle, 2026, 'a', '', undefined, more);

@@ -41,6 +41,26 @@ function setText(el, text) {
   el.classList.toggle('long', text.length > 160);
   el.classList.toggle('longest', text.length > 500);
 }
+// lines like "10:15 wie lange leben menschen" are someone's search history and look like one
+const SEARCH = /^(\d\d:\d\d) (.+)$/;
+function drawSearches(el, found) {
+  el.classList.remove('long', 'longest');
+  const make = (tag, className, textContent = '') =>
+      Object.assign(document.createElement(tag), { className, textContent }),
+    list = document.createElement('ol'),
+    dots = make('div', 'jeo-search-dots');
+  dots.append(...Array.from({ length: 4 }, () => document.createElement('i')));
+  for (const [, time, what] of found) {
+    const row = list.appendChild(document.createElement('li'));
+    row.append(make('time', '', time), make('span', '', what));
+  }
+  el.replaceChildren(
+    dots,
+    make('div', 'jeo-search-field', 'Suchverlauf durchsuchen'),
+    make('div', 'jeo-search-day', 'Heute'),
+    list
+  );
+}
 // view: { q, img, crop, hint, answer (shown), a, aImg, bg, big }
 export function paintClue(body, { q, img, crop, hint, answer, a, aImg, bg, big }) {
   const [text, pic, tip, solution] = body.children,
@@ -49,7 +69,10 @@ export function paintClue(body, { q, img, crop, hint, answer, a, aImg, bg, big }
   body.classList.toggle('jeo-on-bg', !!bg);
   body.classList.toggle('jeo-big', !!big);
   body.style.backgroundImage = bg ? `url("${bg}")` : '';
+  const searches = q.split('\n').map(line => SEARCH.exec(line));
   setText(text, q);
+  text.classList.toggle('jeo-searches', searches.every(Boolean));
+  if (searches.every(Boolean)) drawSearches(text, searches);
   setImg(main, img);
   const part = crop && cropOf(img, crop);
   pic.classList.toggle('jeo-crop', !!part);

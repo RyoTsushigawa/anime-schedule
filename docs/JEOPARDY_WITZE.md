@@ -1,6 +1,6 @@
 # Neue Jeopardy-Kategorien schreiben
 
-Für jede Season gibt es vier geschriebene Kategorien, das Board nimmt davon drei. Sie stehen in `jeopardy-jokes.json`, verpackt, damit niemand beim Durchblättern die Antworten liest. Ohne neue Texte läuft alles weiter: das Board füllt sich dann mit Rätseln aus dem Guckplan.
+Für jede Season gibt es vier bis sechs geschriebene Kategorien, das Board nimmt davon drei, möglichst unterschiedliche. Sie stehen in `jeopardy-jokes.json`, verpackt, damit niemand beim Durchblättern die Antworten liest. Ohne neue Texte läuft alles weiter: das Board füllt sich dann mit Rätseln aus dem Guckplan.
 
 **Wer mitspielen will, schreibt nicht selbst und lässt sich nichts zeigen.** Am besten macht es jemand, der am Abend nicht mitspielt, oder eine KI (Claude, ChatGPT oder eine andere) mit der Vorlage unten.
 
@@ -29,7 +29,8 @@ Eine KI mit Zugriff auf das Repository, zum Beispiel ChatGPT mit Codex, kann all
 - Keine Fakten abfragen (Studio, Jahr, Folgenzahl). Das macht keinen Spaß.
 - Nie dieselbe Aufgabe sechsmal mit einer anderen Serie. Jede Frage braucht ihre eigene Idee.
 - Niemanden aus der Gruppe bloßstellen. „Unter Anklage“ wurde deshalb gestrichen.
-- Jede Season bekommt vier neue Kategorienamen. Der Test meldet doppelte.
+- Zwei Kategorien sind Tradition und wechseln sich ab, jede zweimal im Jahr und immer mit neuen Fragen: **Ein-Stern-Rezensionen** im Winter und im Sommer, **Arbeitszeugnis** im Frühling und im Herbst. Mindestens drei weitere Kategorien sind neu, damit jede Season anders bleibt.
+- Kategorien mit derselben Art von Witz bekommen dieselbe Art (`kind`), zum Beispiel `amt` für Arbeitszeugnis, Polizeibericht und Versicherungsfall. Ein Season-Board nimmt möglichst nur eine davon. Es braucht also mindestens drei verschiedene Arten je Season.
 
 ## Schwierigkeit
 
@@ -46,12 +47,13 @@ Den Tipp für halbe Punkte (Anfangsbuchstaben) baut die Seite selbst dazu.
 
 ## Das Format
 
-Eine Liste mit vier Kategorien, jede mit mindestens sieben Fragen: `[Titel, Frage]`. Der Titel steht genau so da wie im Guckplan, jede Serie nur einmal je Season. Ein Fake-out ist ein dritter Eintrag: erst erscheint der falsche Text, dann die echte Frage. Einer oder zwei je Season reichen.
+Eine Liste mit mindestens vier Kategorien, jede mit einem Namen, einer Art (`kind`) und mindestens sieben Fragen: `[Titel, Frage]`. Der Titel steht genau so da wie im Guckplan. Eine Serie darf in zwei Kategorien vorkommen, dann aber mit einem anderen Witz. Das Board fragt sie trotzdem nur einmal. Ein Fake-out ist ein dritter Eintrag: erst erscheint der falsche Text, dann die echte Frage. Einer oder zwei je Season reichen.
 
 ```json
 [
   {
     "name": "Arbeitszeugnis",
+    "kind": "amt",
     "clues": [
       ["Death Note", "„Er führte seine Listen stets sorgfältig. Die Zahl der Kunden ging in dieser Zeit stark zurück.“"],
       ["Naruto", "Verwechslung, das war der Praktikant. Hier das richtige:\n„Er teilte sich die Arbeit gern auf, meist auf über hundert Personen.“", { "fake": "„Er war stets pünktlich und ruhig.“" }]
@@ -73,22 +75,31 @@ ernst, obwohl der Inhalt verrückt ist. Beispiel aus einem Arbeitszeugnis (Death
 stets sorgfältig. Die Zahl der Kunden ging in dieser Zeit stark zurück.“
 
 Regeln:
-- Vier neue Kategorienamen. Diese gibt es schon: [HIER DIE NAMEN EINTRAGEN]
+- Vier Kategorien: eine Tradition (Winter und Sommer „Ein-Stern-Rezensionen“, kind: netz; Frühling und Herbst
+  „Arbeitszeugnis“, kind: amt) und drei neue mit anderer Art von Witz. Diese Namen gibt es
+  schon: [HIER DIE NAMEN EINTRAGEN]
+- „kind“ ist ein Wort für die Art, zum Beispiel amt, anzeige, brief, dialog, liste, zeitung. Jede Kategorie eine andere.
 - Je Kategorie sieben Fragen, von leicht nach schwer. Die erste ist für alle lösbar, die die Serie kennen. Die
   letzte zählt 1000 Punkte und ist richtig schwer: eine Nebenfigur oder eine einzelne Szene, ohne eindeutiges Stichwort.
 - Jede Frage hat ihre eigene Idee und ein bis vier Sätze. Nie dieselbe Aufgabe mit einer anderen Serie.
 - Keine Titel, Figurennamen oder Teile davon in der Frage. Keine reinen Faktenfragen.
-- Jede Serie nur einmal. Nur Serien aus der Liste, die Titel genau so geschrieben.
+- Jede Serie nur einmal, wenn es genug Serien gibt. Nur Serien aus der Liste, die Titel genau so geschrieben.
 - Prüf jede Einzelheit im Internet nach. Was du nicht belegen kannst, lass weg. Keine Spoiler zum Ende der Serie.
 - Keine Witze über Suizid, sexuelle Gewalt oder echte Personen aus der Gruppe.
 - In ein oder zwei Fragen ein Fake-out: ein dritter Eintrag {"fake": "falscher Text"}, der zuerst erscheint. Die echte
   Frage beginnt dann mit einem Satz wie „Verwechslung, hier das richtige:“.
 
 Gib nur JSON aus, in dieser Form:
-[{"name": "Kategorie", "clues": [["Titel", "Frage"], ["Titel", "Frage", {"fake": "falscher Text"}]]}]
+[{"name": "Kategorie", "kind": "amt", "clues": [["Titel", "Frage"], ["Titel", "Frage", {"fake": "falscher Text"}]]}]
 
 Die Serien der Season:
 [HIER DIE TITEL EINTRAGEN]
 ```
 
-Die Namen, die es schon gibt: Ein-Stern-Rezensionen, Kleinanzeigen, Liebes Dr.-Sommer-Team, Emoji-Kino, Tinder-Profile, Elternabend, Packungsbeilage, Mama erklärt Anime, Urlaubsgrüße, Stellenanzeigen, Es ist kompliziert, Aus dem Gruppenchat, Polizeibericht, Arbeitszeugnis, Versicherungsfall, gutefrage.net. Neue Namen hier ergänzen.
+Die Namen, die es schon gibt: Ein-Stern-Rezensionen, Kleinanzeigen, Liebes Dr.-Sommer-Team, Emoji-Kino, Tinder-Profile, Elternabend, Packungsbeilage, Mama erklärt Anime, Urlaubsgrüße, Stellenanzeigen, Es ist kompliziert, Aus dem Gruppenchat, Polizeibericht, Arbeitszeugnis, Versicherungsfall, gutefrage.net, Google-Suchverlauf, Der Postillon, Die Synchronsprecher sind krank. Neue Namen hier ergänzen.
+
+## Besondere Kategorien
+
+**Google-Suchverlauf:** Mit `"steps": true` neben `kind` erscheint die Frage Zeile für Zeile. Die erste Suche ist völlig absurd, die letzte macht die Serie ziemlich eindeutig. Buzzern darf man jederzeit, Abzug gibt es keinen. Beginnt jede Zeile mit einer Uhrzeit (`07:02 notizbuch kaufen`), sieht die Frage aus wie ein echter Suchverlauf.
+
+**Die Synchronsprecher sind krank:** Auf dem Bildschirm steht ein Dialog für zwei. Wo `({r})` hinter einer Rolle steht, setzt die Seite für jedes Board eine zufällige Regieanweisung ein. Zwei Leute lesen sie laut vor, die Spielleitung gibt den Buzzer erst danach frei. Raten dürfen alle, auch die beiden. Am besten lesen die, die das Feld gewählt haben und die gerade hinten liegen.

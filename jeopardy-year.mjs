@@ -67,6 +67,25 @@ export function showsOf(chronicle) {
 
 const points = n => (n / 10).toLocaleString('de-DE');
 const words = t => t.split(/\s+/);
+// how the two readers of "Die Synchronsprecher sind krank" have to sound: {r} in a clue, drawn anew for each board
+const VOICES = [
+  'wie ein Fußballkommentator',
+  'wie ein enttäuschter Vater',
+  'beleidigter Kundenservice',
+  'müder Nachrichtensprecher',
+  'wie ein Navi',
+  'wie eine Märchentante',
+  'Popstar mit 40 Fieber',
+  'wie auf dem Fischmarkt',
+  'Pfarrer bei der Predigt',
+  'Pilot bei Turbulenzen',
+  'Teenager, gerade geweckt',
+  'geflüstert, als schliefe ein Baby',
+  'Wahrsagerin vom Jahrmarkt',
+  'Verkäufer im Teleshopping',
+  'Detektiv im Regen',
+  'Roboter, der Gefühle übt'
+];
 
 // "Medalist" → "M·······": the title's letters, for the clue worth half the points
 const letters = t =>
@@ -176,8 +195,9 @@ const QUARTERS = {
   }
 };
 
-// jeopardy-jokes.json: { seasons: { 'fall-2026': base64 of [{ name, clues: [[title, question, { fake }]] }] } }, the cheapest clue first,
-// the dearest last; fake: a fake-out shown before the question.
+// jeopardy-jokes.json: { seasons: { 'fall-2026': base64 of [{ name, kind, steps, clues: [[title, question, { fake }]] }] } }, the cheapest
+// clue first, the dearest last; kind: a board takes different ones; steps: the question appears line by line; fake: a
+// fake-out shown before the question; {r} in a question: a voice for the reader.
 // Not a secret, only so nobody who wants to play reads the answers in passing (tools/jeopardy-jokes.mjs)
 export const readJokes = text =>
   JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(text), c => c.charCodeAt(0))));
@@ -253,31 +273,44 @@ export function yearBoard(
   const popular = inYear.filter(x => x.people.length >= 3),
     others = all.filter(x => x.people.length >= 4);
 
-  // the written categories: three of the season, or one of each season of the year
-  const written = mix(
-    Object.entries(jokes?.seasons || {})
-      .filter(([key]) => (only ? key === only : key.endsWith(`-${year}`)))
-      .flatMap(([key, text]) => mix(readJokes(text), key).map((c, i) => ({ ...c, turn: only ? 0 : i }))),
-    'written'
-  ).sort((a, b) => a.turn - b.turn);
-  const cats = [];
-  for (const { name, clues } of written) {
-    if (cats.length === (only ? 3 : 4)) break;
-    const left = clues.filter(([title]) => fresh(title));
-    if (left.length < rows || old.includes(name)) continue;
-    // from the easiest to the hardest, whatever is over falls out in between
-    const open = values.map((_, r) => left[Math.ceil((r * (left.length - 1)) / (rows - 1))]);
-    for (const [title] of open) used.add(series(title));
-    cats.push([
-      name,
-      open.map(([a, q, more], r) => ({
-        q,
-        a,
-        ...(r > 1 && { hint: letters(a) }),
-        ...(more?.fake && { fake: more.fake })
-      }))
-    ]);
-  }
+  // the written categories: three of the season, or one of each season of the year. Of a few mixes the one with the most
+  // different kinds: a police report next to an insurance claim is the same joke twice
+  const written = Object.entries(jokes?.seasons || {})
+    .filter(([key]) => (only ? key === only : key.endsWith(`-${year}`)))
+    .flatMap(([key, text]) => readJokes(text).map(c => ({ ...c, key })));
+  const pick = name => {
+    const picked = [],
+      gone = new Set();
+    for (const c of mix(written, name)) {
+      if (picked.length === (only ? 3 : 4)) break;
+      if (old.includes(c.name) || picked.some(x => x.name === c.name || (!only && x.key === c.key))) continue;
+      const left = c.clues.filter(([title]) => fresh(title) && !gone.has(series(title)));
+      if (left.length < rows) continue;
+      // from the easiest to the hardest, whatever is over falls out in between
+      const open = values.map((_, r) => left[Math.ceil((r * (left.length - 1)) / (rows - 1))]);
+      for (const [title] of open) gone.add(series(title));
+      picked.push({ ...c, open });
+    }
+    return picked;
+  };
+  const sorts = list => list.length * 10 + new Set(list.map(c => c.kind || c.name)).size;
+  const voices = mix(VOICES, 'voices');
+  const cats = Array.from({ length: 16 }, (_, i) => pick('written' + i))
+    .reduce((best, x) => (sorts(x) > sorts(best) ? x : best))
+    .map(({ name, open, steps }) => {
+      for (const [title] of open) used.add(series(title));
+      let turn = 0;
+      return [
+        name,
+        open.map(([a, q, more], r) => ({
+          q: q.replace(/\{r\}/g, () => voices[turn++ % voices.length]),
+          a,
+          ...(steps && { steps }),
+          ...(r > 1 && { hint: letters(a) }),
+          ...(more?.fake && { fake: more.fake })
+        }))
+      ];
+    });
   // for coverCategory(): twice as many as fit, AniList won't know every one; one of each row first
   const pairs = ladder(2, 'covers', () => true, popular, others, 2);
   const covers = [0, 1]
