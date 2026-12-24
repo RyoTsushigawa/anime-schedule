@@ -39,12 +39,21 @@ function field(name, maxLength, rows, value) {
   label.append(name, box);
   return label;
 }
-function guessBox(checked) {
+// an ordinary question, or one of these two
+function kindBox(name, checked, title, hint) {
   const label = Object.assign(document.createElement('label'), { className: 'jeo-check' });
   label.append(
-    Object.assign(document.createElement('input'), { type: 'checkbox', checked }),
-    ' Schätzfrage ',
-    Object.assign(document.createElement('span'), { textContent: '(die Antwort ist nur eine Zahl)' })
+    Object.assign(document.createElement('input'), {
+      type: 'checkbox',
+      name,
+      checked,
+      onchange: e => {
+        if (e.target.checked)
+          for (const other of label.parentElement.querySelectorAll('input')) other.checked = other === e.target;
+      }
+    }),
+    ` ${title} `,
+    Object.assign(document.createElement('span'), { textContent: `(${hint})` })
   );
   return label;
 }
@@ -65,7 +74,8 @@ export async function openAsk() {
           Object.assign(document.createElement('legend'), { textContent: `Frage ${i + 1}` }),
           field('Frage', 300, 3, mine[i]?.q || ''),
           field('Antwort', 200, 2, mine[i]?.a || ''),
-          guessBox(!!mine[i]?.guess)
+          kindBox('guess', !!mine[i]?.guess, 'Schätzfrage', 'die Antwort ist nur eine Zahl'),
+          kindBox('funny', !!mine[i]?.funny, 'Lustigste Antwort gewinnt', 'die Antwort darf leer bleiben')
         );
         return set;
       })
@@ -83,10 +93,10 @@ $('askForm').onsubmit = async e => {
   const questions = [...$('askList').children]
     .map(set => {
       const [q, a] = [...set.querySelectorAll('textarea')].map(t => t.value.trim());
-      return { q, a, ...(set.querySelector('input').checked && { guess: true }) };
+      return { q, a, ...Object.fromEntries([...set.querySelectorAll('input:checked')].map(box => [box.name, true])) };
     })
     .filter(x => x.q || x.a);
-  if (questions.some(x => !x.q || !x.a)) return status('Zu jeder Frage gehört eine Antwort.', true);
+  if (questions.some(x => !x.q || (!x.a && !x.funny))) return status('Zu jeder Frage gehört eine Antwort.', true);
   if (questions.some(x => x.guess && numberOf(x.a) == null))
     return status('Bei einer Schätzfrage gehört in die Antwort nur eine Zahl, z. B. 24 oder 1.200.', true);
   $('askSave').disabled = true;

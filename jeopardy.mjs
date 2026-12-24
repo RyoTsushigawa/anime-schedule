@@ -40,6 +40,7 @@ import {
   authorBonus,
   numberOf,
   judgeGuesses,
+  judgeVotes,
   isHint
 } from './jeopardy-core.mjs';
 import { cropPicture, paintClue } from './jeopardy-view.mjs';
@@ -48,6 +49,7 @@ import { addSound, hasSound, playSound, soundButton } from './game-sounds.mjs';
 import {
   ANSWER_SECONDS,
   FINAL_SECONDS,
+  FUNNY_SECONDS,
   connectBuzzer,
   countdown,
   showTime,
@@ -1368,7 +1370,7 @@ const seen = new Set(); // joined names already put into the setup once
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const winner = () => (room?.phase === 'taken' && room.order[0]?.person) || '';
 const usesBuzzer = () =>
-  host && open?.kind === 'clue' && !open.dd && !open.clue.guess && !['wager', 'fake'].includes(open.phase);
+  host && open?.kind === 'clue' && !open.dd && !secretRound() && !['wager', 'fake'].includes(open.phase);
 // the own buzzer sounds of who joined (Taler-Shop), fetched ahead so they play at once
 const buzzesAsked = new Set();
 async function loadBuzzes(people = []) {
@@ -1567,7 +1569,10 @@ function playersView() {
       bg: pictureUrl(v.bg),
       head: $('clueHead').textContent,
       said: [
-        ...($('clueSaid').hidden ? [] : [...$('clueSaid').children].map(line => line.textContent)),
+        // the answers to vote for stand on everyone's own buttons
+        ...($('clueSaid').hidden || (open.clue.funny && finalStep() === 'vote')
+          ? []
+          : [...$('clueSaid').children].map(line => line.textContent)),
         ...(found.length ? [`Erkannt: ${found.join(', ')}`] : [])
       ]
     };
@@ -1620,12 +1625,12 @@ function drawAway() {
 // estimation question it closes by itself
 function drawTime() {
   clearTimeout(tick);
-  const isFinal = open?.kind === 'final' || !!open?.clue.guess,
+  const isFinal = !!open && !!secretRound(),
     person = open && usesBuzzer() && winner(),
     runs =
       open?.phase === 'q' &&
       (isFinal
-        ? room?.phase === 'final' && !secretRound().closed
+        ? room?.phase === 'final' && finalStep() === 'answer'
         : person &&
           !resultFor(
             play,
@@ -1647,7 +1652,7 @@ function drawTime() {
   else if (
     isFinal &&
     joined().length &&
-    (open.kind === 'final' ||
+    (!open.clue.guess ||
       play.players.every(p => sameName(p.name, open.clue.by) || joined().some(n => sameName(n, p.name))))
   )
     $('clueReveal').click();
@@ -1807,7 +1812,7 @@ function openClue(c, r) {
   lockBuzzer();
   $('clue').hidden = false;
   drawClue();
-  if (k.guess) tellFinal();
+  if (secretRound()) tellFinal();
   drawPlayBoard();
 }
 function openFinal() {
@@ -1828,24 +1833,35 @@ function openFinal() {
   tellFinal();
 }
 // With the buzzer on, everyone enters stake and answer on their own device. The helper keeps them until the final is
-// closed: this screen is shared, so it only learns who is ready. An estimation question works the same, without a stake.
+// closed: this screen is shared, so it only learns who is ready. An estimation question works the same, without a stake,
+// and so does "Lustigste Antwort gewinnt", with a vote in between; without the buzzer the host marks its winner by hand.
 const secretRound = () =>
   open.kind === 'final'
     ? play.final
-    : open.clue.guess && ((play.guesses ||= {})[open.key] ||= { key: newId(), typed: {} });
+    : (open.clue.guess || (open.clue.funny && host)) &&
+      ((play.guesses ||= {})[open.key] ||= { key: newId(), typed: {} });
 const finalStep = () =>
-  open.phase === 'wager' ? 'wager' : open.phase === 'q' && !secretRound().closed ? 'answer' : 'done';
+  open.phase === 'wager'
+    ? 'wager'
+    : open.phase !== 'q' || secretRound().closed
+      ? 'done'
+      : secretRound().voting
+        ? 'vote'
+        : 'answer';
 const tellFinal = () =>
   host?.send({
     t: 'final',
     key: secretRound().key,
     step: finalStep(),
     guess: !!open.clue.guess,
-    seconds: FINAL_SECONDS,
+    funny: !!open.clue.funny,
+    // not before the answers are in: the helper takes it out of them
+    a: open.clue.funny && finalStep() !== 'answer' ? open.clue.a : '',
+    seconds: open.clue.funny ? FUNNY_SECONDS : FINAL_SECONDS,
     category: open.category.slice(0, 200),
     q: open.phase === 'wager' ? '' : open.clue.q.slice(0, 1000),
     players: play.players.map(p =>
-      open.clue.guess
+      open.kind === 'clue'
         ? { name: p.name, max: 0, own: sameName(p.name, open.clue.by) }
         : { name: p.name, max: maxWager(p.score, game, true) }
     )
@@ -1857,6 +1873,12 @@ function heardFinal() {
   const f = secretRound();
   // reloaded, or the line was down: the helper hears again where this game is
   if (room.phase !== 'final' || room.final.key !== f.key || room.final.step !== finalStep()) return tellFinal();
+  if (open.clue.funny) {
+    if (finalStep() === 'vote') f.choices = room.final.choices;
+    else if (finalStep() === 'done') f.result ??= room.final.choices;
+    savePlay();
+    return f.result && !f.judged ? judgeFunny() : drawSaid();
+  }
   if (room.final.entries && !f.entries) {
     f.entries = room.final.entries;
     if (open.clue.guess) return judgeGuess(true);
@@ -1990,6 +2012,95 @@ function drawGuess() {
           : '';
   });
 }
+// the answer with the most votes gets the points; a tie is the host's, before any name is shown
+function judgeFunny() {
+  const f = secretRound(),
+    { tied, half } = judgeVotes(f.result.map(c => c.votes));
+  if (tied.length > 1 && f.winner == null) return drawSaid();
+  f.winner ??= tied[0] ?? -1;
+  if (!f.judged) {
+    const won = f.result[f.winner];
+    play.players.forEach((p, i) => {
+      if (won?.by.some(n => sameName(n, p.name))) mark(play, open.key, i, 1, open.value, false);
+    });
+    authorBonus(
+      play,
+      open.key,
+      play.players.findIndex(p => sameName(p.name, open.clue.by)),
+      Math.round(open.value / 2),
+      half(f.winner)
+    );
+    f.judged = true;
+  }
+  open.phase = 'a';
+  savePlay();
+  drawClue();
+  drawScores();
+}
+function drawFunny() {
+  const f = secretRound(),
+    step = finalStep(),
+    small = text => h('small', {}, text),
+    // only how many: names of who is missing would tell whose question it is
+    count = (field, word) => {
+      const all = joined().filter(n => !sameName(n, open.clue.by));
+      return small(`${onPhone(field).filter(n => all.includes(n)).length} von ${all.length} haben ${word}`);
+    },
+    tied = step === 'done' && f.result && f.winner == null ? judgeVotes(f.result.map(c => c.votes)).tied : [],
+    tie = tied.length > 1;
+  $('clueReveal').hidden = open.phase !== 'q' || tie;
+  $('clueReveal').textContent =
+    step === 'answer'
+      ? joined().length
+        ? 'Abgabe beenden, dann abstimmen (Leertaste)'
+        : 'Antwort zeigen (Leertaste)'
+      : step === 'vote'
+        ? 'Abstimmung beenden (Leertaste)'
+        : 'Ergebnis zeigen (Leertaste)';
+  $('clueSaid').hidden = false;
+  $('clueSaid').replaceChildren(
+    ...(step === 'answer'
+      ? [count('answered', 'abgegeben')]
+      : step === 'vote'
+        ? [
+            ...(f.choices || []).map(text => h('b', {}, `„${text}“`)),
+            f.choices && !f.choices.length
+              ? small('Es gibt keine Antwort zum Abstimmen.')
+              : count('voted', 'abgestimmt')
+          ]
+        : (f.result || [])
+            .map((c, i) => ({ ...c, i }))
+            .sort((a, b) => (b.i === f.winner) - (a.i === f.winner) || b.votes - a.votes)
+            .map(c =>
+              h(
+                'div',
+                {},
+                f.judged && small(`${c.by.join(' und ')}: `),
+                h('b', {}, `„${c.text}“`),
+                small(` · ${c.votes} ${c.votes === 1 ? 'Stimme' : 'Stimmen'}${c.i === f.winner ? ', gewinnt' : ''}`)
+              )
+            ))
+  );
+  $('clueGuess').hidden = !tie;
+  if (tie)
+    $('clueGuess').replaceChildren(
+      h('span', {}, 'Gleichstand! Die Spielleitung entscheidet:'),
+      ...tied.map(i =>
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'pill',
+            onclick: () => {
+              f.winner = i;
+              judgeFunny();
+            }
+          },
+          f.result[i].text
+        )
+      )
+    );
+}
 const offText = (off, right, year) =>
   !off
     ? 'genau richtig'
@@ -2012,6 +2123,7 @@ function drawSaid() {
   drawGuess();
   drawTime();
   showPlayers();
+  if (open.clue.funny && secretRound()) return drawFunny();
   if (!f) return;
   const next = toReveal();
   if (f.entries && next) $('clueReveal').textContent = `Antwort von ${next.p.name} aufdecken (Leertaste)`;
@@ -2049,6 +2161,17 @@ $('clueReveal').onclick = () => {
   if (open?.phase === 'fake') {
     open.phase = 'q';
     return drawClue();
+  }
+  if (open?.phase === 'q' && open.clue.funny && secretRound()) {
+    const f = secretRound();
+    if (f.result) return judgeFunny();
+    if (!room || (f.voting && !f.choices)) return; // on their way here
+    // nobody on the page: straight to the answer, the points by hand
+    if (f.voting || !joined().length) f.closed = true;
+    f.voting = true;
+    savePlay();
+    tellFinal();
+    return drawSaid();
   }
   if (open?.phase === 'q' && open.clue.guess) {
     const f = secretRound(),
@@ -2134,6 +2257,7 @@ function drawClue() {
       o.hinted && ' · halbe Punkte',
       k.parts && o.phase !== 'wager' && ` · ${partsFound(play, o.key)} von ${k.parts.length} erkannt, je ${share()}`,
       k.guess && ' · Schätzfrage',
+      k.funny && ' · Lustigste Antwort gewinnt',
       k.by && authorShown() && ` · Frage von ${k.by}`
     ].filter(Boolean)
   );
@@ -2388,7 +2512,7 @@ function drawAward() {
   drawTime();
   const o = open,
     box = $('clueAward');
-  if (o.phase !== 'a' && (o.kind === 'final' || o.clue.guess)) {
+  if (o.phase !== 'a' && secretRound()) {
     box.replaceChildren();
     return;
   }
@@ -2401,7 +2525,7 @@ function drawAward() {
         state = parts ? 0 : resultFor(play, pointsKey(), i),
         found = parts ? partsFound(play, o.key, i) : 0;
       const amount = o.kind === 'final' ? play.final.wagers[i] || 0 : parts ? share() : worth();
-      const negative = o.clue.guess ? false : play.negative || o.dd || o.kind === 'final';
+      const negative = o.clue.guess || o.clue.funny ? false : play.negative || o.dd || o.kind === 'final';
       const own = !!o.clue.by && sameName(p.name, o.clue.by);
       // a stake from someone's own device is told once their answer is judged
       const secret = o.kind === 'final' && !state && entryOf(p)?.wager != null;
@@ -2415,7 +2539,7 @@ function drawAward() {
           award(play, pointsKey(), i, negative ? -amount : 0, sign);
           tried = []; // a wrong name only sits out one try
         } else mark(play, pointsKey(), i, sign, amount, negative);
-        if (o.clue.by && !o.clue.guess)
+        if (o.clue.by && !o.clue.guess && !o.clue.funny)
           authorBonus(
             play,
             o.key,
