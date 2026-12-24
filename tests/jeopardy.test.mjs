@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { parsePptx, unzip, valueOf } from '../jeopardy-pptx.mjs';
 import { newGame, normalizeGame, addCategory, removeCategory, moveCategory, addRow, removeRow, setRowValue, rowCount, fillState,
-  newPlay, award, mark, undo, partsFound, partOwner, markPart, randomDoubles, withDoubles, resultFor, maxWager, clampWager, remaining, standings, everyone, isOf, saboteurs, credits, victory } from '../jeopardy-core.mjs';
+  newPlay, award, mark, undo, partsFound, partOwner, markPart, randomDoubles, withDoubles, resultFor, maxWager, clampWager, remaining, standings, everyone, isOf, saboteurs, credits, victory, solvers, chooser, authorBonus } from '../jeopardy-core.mjs';
 import { sampleDeck, tableDeck, pictureDeck, pptx, zip } from './jeopardy-fixture.mjs';
 
 const { DOMParser } = new JSDOM('').window;
@@ -275,4 +275,18 @@ test('teams: the points are the team\'s, sabotage and small titles go by person,
   assert.deepEqual(credits(s).find(c => c.title === 'Lustigste Antworten').who, 'Terra');
   assert.equal(victory({ title: 'T' }, s).person, 'Blau (Belly)');
   assert.deepEqual(newPlay({ id: 'g' }, ['A']).players, [{ name: 'A', score: 0 }]);
+});
+
+test('the studio: who had a field right, and the last one who was right picks the next', () => {
+  const s = newPlay({ id: 'g', categories: [] }, ['A', 'B', 'C']);
+  assert.equal(chooser(s), null);
+  mark(s, '0-0', 1, 1, 100);
+  mark(s, '0-1', 0, -1, 200);
+  assert.deepEqual([solvers(s, '0-0'), solvers(s, '0-1'), chooser(s)], [[1], [], 1], 'a wrong answer changes nothing');
+  mark(s, '0-1h', 2, 1, 100);
+  authorBonus(s, '0-1', 0, 100, true);
+  assert.deepEqual([solvers(s, '0-1'), chooser(s)], [[2], 2], 'also after the hint; the half points for the question do not count');
+  award(s, 'manual', 0, 100, 1);
+  mark(s, 'final', 0, 1, 100);
+  assert.equal(chooser(s), 2);
 });
