@@ -67,25 +67,6 @@ export function showsOf(chronicle) {
 
 const points = n => (n / 10).toLocaleString('de-DE');
 const words = t => t.split(/\s+/);
-// how the two readers of "Die Synchronsprecher sind krank" have to sound: {r} in a clue, drawn anew for each board
-const VOICES = [
-  'wie ein Fußballkommentator',
-  'wie ein enttäuschter Vater',
-  'beleidigter Kundenservice',
-  'müder Nachrichtensprecher',
-  'wie ein Navi',
-  'wie eine Märchentante',
-  'Popstar mit 40 Fieber',
-  'wie auf dem Fischmarkt',
-  'Pfarrer bei der Predigt',
-  'Pilot bei Turbulenzen',
-  'Teenager, gerade geweckt',
-  'geflüstert, als schliefe ein Baby',
-  'Wahrsagerin vom Jahrmarkt',
-  'Verkäufer im Teleshopping',
-  'Detektiv im Regen',
-  'Roboter, der Gefühle übt'
-];
 
 // "Medalist" → "M·······": the title's letters, for the clue worth half the points
 const letters = t =>
@@ -197,7 +178,7 @@ const QUARTERS = {
 
 // jeopardy-jokes.json: { seasons: { 'fall-2026': base64 of [{ name, kind, steps, clues: [[title, question, { fake }]] }] } }, the cheapest
 // clue first, the dearest last; kind: a board takes different ones; steps: the question appears line by line; fake: a
-// fake-out shown before the question; {r} in a question: a voice for the reader.
+// fake-out shown before the question.
 // Not a secret, only so nobody who wants to play reads the answers in passing (tools/jeopardy-jokes.mjs)
 export const readJokes = text =>
   JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(text), c => c.charCodeAt(0))));
@@ -294,16 +275,14 @@ export function yearBoard(
     return picked;
   };
   const sorts = list => list.length * 10 + new Set(list.map(c => c.kind || c.name)).size;
-  const voices = mix(VOICES, 'voices');
   const cats = Array.from({ length: 16 }, (_, i) => pick('written' + i))
     .reduce((best, x) => (sorts(x) > sorts(best) ? x : best))
     .map(({ name, open, steps }) => {
       for (const [title] of open) used.add(series(title));
-      let turn = 0;
       return [
         name,
         open.map(([a, q, more], r) => ({
-          q: q.replace(/\{r\}/g, () => voices[turn++ % voices.length]),
+          q,
           a,
           ...(steps && { steps }),
           ...(r > 1 && { hint: letters(a) }),
