@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { parsePptx, unzip, valueOf } from '../jeopardy-pptx.mjs';
 import { newGame, normalizeGame, addCategory, removeCategory, moveCategory, addRow, removeRow, setRowValue, rowCount, fillState,
-  newPlay, award, mark, undo, partsFound, partOwner, markPart, randomDoubles, withDoubles, resultFor, maxWager, clampWager, remaining, standings, everyone, isOf, saboteurs, credits, victory, solvers, chooser, authorBonus } from '../jeopardy-core.mjs';
+  newPlay, award, mark, undo, partsFound, partOwner, markPart, randomDoubles, withDoubles, resultFor, maxWager, clampWager, remaining, standings, everyone, isOf, saboteurs, credits, victory, solvers, whyOf, chooser, authorBonus } from '../jeopardy-core.mjs';
 import { sampleDeck, tableDeck, pictureDeck, pptx, zip } from './jeopardy-fixture.mjs';
 
 const { DOMParser } = new JSDOM('').window;
@@ -301,4 +301,12 @@ test('written categories: the text of a question comes apart into the lines of i
   assert.deepEqual(docParts('★☆☆☆☆ „Naja.“', 'review'), { lead: '', stars: '★☆☆☆☆', lines: [{ text: '„Naja.“' }] });
   assert.deepEqual(docParts('„Hilfe: was tun?“\nHilfreichste Antwort: „Nichts.“', 'forum').lines, [{ text: '„Hilfe: was tun?“' }, { who: 'Hilfreichste Antwort', how: '', text: '„Nichts.“' }]);
   assert.deepEqual(docParts('Betreff: Ausflug', 'letter').lines, [{ text: 'Betreff: Ausflug' }], 'only chats, scripts and forums have speakers');
+});
+
+test('explanations for the answer: also in boards of one\'s own and in the final, empty rows left out, quotation marks only once', () => {
+  assert.deepEqual(whyOf({ why: [['„mit Hut“', ' Der Hut. '], ['', ''], ['', 'Ohne Stelle.'], ['sagt „ja“', ''], 'x'] }),
+    { why: [['mit Hut', 'Der Hut.'], ['', 'Ohne Stelle.'], ['sagt „ja“', '']] });
+  assert.deepEqual([whyOf({ why: [['', ' ']] }), whyOf({ why: 'x' }), whyOf(null)], [{}, {}, {}]);
+  const g = normalizeGame({ categories: [{ name: 'A', clues: [{ q: 'Q', a: 'A', why: [['Q', 'weil']] }, { q: 'P', a: 'B', why: [] }] }], final: { q: 'F', why: [['F', 'darum']] } });
+  assert.deepEqual([g.categories[0].clues.map(k => k.why), g.final.why], [[[['Q', 'weil']], undefined], [['F', 'darum']]]);
 });

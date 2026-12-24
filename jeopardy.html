@@ -63,6 +63,7 @@
       <div class="jeo-img-field" data-img="finalQImg"></div>
       <label>Antwort <textarea id="finalA" rows="2"></textarea></label>
       <div class="jeo-img-field" data-img="finalAImg"></div>
+      <div id="finalWhy" class="jeo-hint-edit"></div>
     </div>
   </section>
 </section>
@@ -109,7 +110,7 @@
               <div class="jeo-pic"><img class="jeo-clue-img" alt="" hidden></div>
               <div class="jeo-clue-hint" hidden></div>
               <div class="jeo-answer" hidden><div class="jeo-solved-by"></div><div class="jeo-clue-text jeo-answer-text"></div><img class="jeo-clue-img" alt="" hidden></div>
-              <dl class="jeo-why" hidden></dl>
+              <div class="jeo-why" hidden></div>
             </div>
             <div class="jeo-clue-foot">
               <div id="clueSaid" class="jeo-said" role="status" hidden></div>
@@ -167,7 +168,7 @@
             <div class="jeo-pic"><img class="jeo-clue-img" alt="" hidden></div>
             <div class="jeo-clue-hint" hidden></div>
             <div class="jeo-answer" hidden><div class="jeo-solved-by"></div><div class="jeo-clue-text jeo-answer-text"></div><img class="jeo-clue-img" alt="" hidden></div>
-              <dl class="jeo-why" hidden></dl>
+              <div class="jeo-why" hidden></div>
           </div>
           <div class="jeo-clue-foot">
             <div id="mirrorSaid" class="jeo-said"></div>
@@ -235,6 +236,7 @@
     </div>
     <label>Antwort <textarea id="dlgA" rows="2" placeholder="Was ist die richtige Antwort?"></textarea></label>
     <div class="jeo-img-field" data-img="aImg"></div>
+    <div id="dlgWhy" class="jeo-hint-edit"></div>
     <button id="dlgPartsAdd" class="pill" type="button">+ Namen zum Abhaken, Punkte anteilig</button>
     <div id="dlgPartsBox" class="jeo-hint-edit">
       <label>Namen zum Abhaken, einer pro Zeile <textarea id="dlgParts" rows="4" placeholder="Jeder Name zählt seinen Anteil der Punkte, und nur einmal."></textarea></label>
