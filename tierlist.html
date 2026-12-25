@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self';
-img-src 'self' https://*.anilist.co; connect-src 'self' https://graphql.anilist.co https://docs.google.com
+img-src 'self' https://*.anilist.co https://cdn.myanimelist.net https://u.livechart.me; connect-src 'self' https://graphql.anilist.co https://docs.google.com
 https://*.googleusercontent.com https://sheets.googleapis.com https://anime-season-preview-votes.shigeruhagano.workers.dev https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin"><script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent data-refresh></script>
 <title>Tier-Liste · Simulcast-Plan</title>
@@ -41,7 +41,7 @@ https://*.googleusercontent.com https://sheets.googleapis.com https://anime-seas
 <button type="button" id="tierCopy" class="pill tier-primary">Für Discord kopieren</button>
 <button type="button" id="tierReset" class="pill" title="Alle Serien zurück nach „Noch offen“">Zurücksetzen</button>
 </div>
-<p class="tier-help">Cover in eine Reihe ziehen. Ohne Ziehen: Cover antippen, dann die Reihe antippen.<span id="tierAniStatus" role="status" aria-live="polite"></span></p>
+<p class="tier-help">Cover in eine Reihe ziehen. Ohne Ziehen: Cover antippen, dann die Reihe antippen.<span id="tierPlanStatus" role="status"></span><span id="tierAniStatus" role="status" aria-live="polite"></span></p>
 <div id="tiers" class="tiers"><div class="status">Lade…</div></div>
 </main>
 <div id="notice" role="status" hidden><span id="noticeText"></span></div>

@@ -66,15 +66,55 @@ test('shown covers are plain images; the Discord picture loads its own CORS copy
   assert.match(js, /img\.crossOrigin = 'anonymous'[\s\S]{0,400}'cors'/);
 });
 
+// the cover helpers with common.js' own title matching
+const common=readFileSync(new URL('../common.js',import.meta.url),'utf8');
+const cut=(text,from,to)=>text.slice(text.indexOf(from),text.indexOf(to,text.indexOf(from)));
+const matching=cut(common,'const normalized = new Map();','const RETRY_WAITS');
+const helpers=cut(js,'const keyOf =','const titleOf')+cut(js,'function seasonInfo(','function seasonalAniMedia(')+cut(js,'const watchedShow =','function mergeSeasonalShows(');
+const coverCode=cut(js,'const COVERS_KEEP_MS','function shownShows(');
+const setup=({streams=null,catalog={},anilist,kept=null})=>{
+  const covers=new Map(),saved={};
+  const run=new Function('streams','covers','anilist','fetch','load','save','draw','tabSeason',
+    'let dragged=null;'+matching+helpers+coverCode+'\nreturn {loadCovers};')(
+    streams,covers,anilist||(async()=>{throw Error('down');}),async()=>({ok:true,json:async()=>catalog}),()=>kept,(k,v)=>{saved[k]=v;},()=>{},t=>t.name);
+  return {...run,covers,saved};
+};
+const HERBST={name:'Herbst 2026',gid:'1'},WINTER={name:'Winter 2026',gid:'2'};
+
 test('covers for more than 50 known shows: AniList is asked in pages of 50, so none is left without a cover', async () => {
-  const start = js.indexOf('async function loadCovers('), end = js.indexOf('function shownShows(');
-  const shows = Array.from({ length: 60 }, (_, i) => ({ romaji: 'Show ' + i }));
+  const shows = Array.from({ length: 60 }, (_, i) => ({ romaji: `Show number ${i} x` })), asked = [];
   const streams = { status: Object.fromEntries(shows.map((s, i) => [String(1000 + i), { titles: [s.romaji] }])) };
-  const covers = new Map(), asked = [];
-  const anilist = async (query, { ids }) => { asked.push(ids.length); return { Page: { media: ids.slice(0, 50).map(id => ({ id, coverImage: { medium: 'c' + id } })) } }; };
-  const loadCovers = Function('streams', 'covers', 'anilist', 'keyOf', 'titleMatches', js.slice(start, end) + '\nreturn loadCovers;')(
-    streams, covers, anilist, s => s.romaji, (names, titles) => titles.includes(names[0]));
-  await loadCovers(shows);
+  const { loadCovers, covers } = setup({ streams, anilist: async (query, { ids }) => {
+    asked.push(ids.length); return { Page: { media: ids.slice(0, 50).map(id => ({ id, coverImage: { medium: 'c' + id } })) } }; } });
+  await loadCovers([{ tab: HERBST, shows }]);
   assert.deepEqual(asked, [50, 10]);
   assert.equal(shows.filter(s => covers.get(s.romaji)).length, 60);
+});
+
+test('AniList down: covers come from seasons.json and from what this browser kept', async () => {
+  const catalog = { seasons: { 'fall-2026': [{ romaji: 'Alpha Quest', english: '', cover: 'https://x/a' }, { romaji: 'Long Title Two: The Subtitle', cover: 'https://x/b' }] } };
+  const kept = { time: Date.now(), covers: { Gamma: 'https://x/g' } };
+  const all = [{ romaji: 'Alpha Quest' }, { romaji: 'Long Title Two' }, { romaji: 'Gamma' }];
+  const ok = setup({ catalog, kept });
+  await ok.loadCovers([{ tab: HERBST, shows: all }]); // nothing open: AniList isn't asked, so nothing fails
+  assert.deepEqual([...ok.covers.values()], ['https://x/a', 'https://x/b', 'https://x/g']);
+  const partly = setup({ catalog });
+  await assert.rejects(partly.loadCovers([{ tab: HERBST, shows: all }]));
+  assert.equal(partly.covers.get('Alpha Quest'), 'https://x/a');
+  // a title that only starts the same is another season of the show
+  const other = setup({ catalog });
+  await assert.rejects(other.loadCovers([{ tab: WINTER, shows: [{ romaji: 'Long Title Two' }] }]));
+  assert.equal(other.covers.has('Long Title Two'), false);
+});
+
+test('a past season: its public list first, only the rest by title, and the found covers are kept', async () => {
+  const shows = Array.from({ length: 8 }, (_, i) => ({ romaji: `Old show ${i} x` })), asked = [];
+  const { loadCovers, covers, saved } = setup({ anilist: async (query, v) => {
+    asked.push(v.season ? [v.season, v.year, v.page].join() : Object.values(v).join());
+    return v.season ? { Page: { pageInfo: { hasNextPage: false }, media: shows.slice(0, 7).map(s => ({ title: { romaji: s.romaji }, coverImage: { medium: 'https://x/' + s.romaji } })) } }
+      : { s0: { media: [{ coverImage: { medium: 'https://x/search' } }] } }; } });
+  await loadCovers([{ tab: WINTER, shows }]);
+  assert.deepEqual(asked, ['WINTER,2026,1', 'Old show 7 x']);
+  assert.equal(covers.get('Old show 7 x'), 'https://x/search');
+  assert.equal(Object.keys(saved.tierCovers.covers).length, 8);
 });
