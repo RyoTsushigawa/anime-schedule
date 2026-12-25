@@ -16,7 +16,7 @@ This note records what is confirmed today and what still needs setup. It does no
 
 The README's hand-over section lists the current versions and what runs where; check the deployed service before using a version number for a restore.
 
-A failed Pages publish (for example during a GitHub incident) is tried once more after ten minutes by `pages-retry.yml`; after that the next push to main, at the latest the nightly cache bump, publishes again. The site keeps showing the last good version meanwhile.
+A failed Pages publish (for example during a GitHub incident) is published again by the next push to main; if none comes, the nightly `cache-version.yml` repeats the failed run and tells the logs channel when it fails again. The site keeps showing the last good version meanwhile.
 
 ## During an outage
 

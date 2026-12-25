@@ -1,5 +1,7 @@
 # Raises the CACHE name in sw.js once nightly when site files changed since the last bump,
 # or on demand via Run workflow. Avoids pushing a second bot commit after every single merge to main.
+# The nightly run also repeats a failed Pages publish. A workflow of its own can't: GitHub's own Pages run never
+# starts a workflow_run (pages-retry.yml waited for one from 13 to 25 December 2026 and never ran).
 name: Cache version
 
 on:
@@ -9,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: write # repeat a failed Pages run
 
 concurrency:
   group: cache-version
@@ -17,7 +20,7 @@ concurrency:
 jobs:
   bump:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, pinned: a moved tag can't change what runs
         with:
@@ -50,3 +53,35 @@ jobs:
           done
           echo "::error::Could not update cache version after four attempts."
           exit 1
+      - name: Repeat a failed Pages publish
+        id: pages
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="repos/${{ github.repository }}"
+          sha=$(gh api "$api/commits/main" --jq .sha)
+          # raised above: that push publishes again by itself
+          if [ "$sha" != "${{ github.sha }}" ]; then echo "main has moved on; its own Pages run publishes it."; exit 0; fi
+          run=$(gh api "$api/actions/runs?head_sha=$sha&per_page=100" --jq '[.workflow_runs[] | select(.path == "dynamic/pages/pages-build-deployment")][0] | select(.conclusion == "failure") | "\(.id) \(.run_attempt)"')
+          if [ -z "$run" ]; then echo "The last publish did not fail."; exit 0; fi
+          read -r id tried <<< "$run"
+          gh api -X POST "$api/actions/runs/$id/rerun-failed-jobs"
+          for _ in $(seq 1 32); do
+            sleep 15
+            # the old attempt still reads "failure" until the new one has started
+            state=$(gh api "$api/actions/runs/$id" --jq "if .run_attempt > $tried then .status + \" \" + (.conclusion // \"\") else \"waiting \" end")
+            [ "${state%% *}" = completed ] && break
+          done
+          echo "Rerun of $id: $state"
+          if [ "$state" != "completed success" ]; then echo "failed=$id" >> "$GITHUB_OUTPUT"; fi
+      - name: Tell the logs channel when it failed again
+        if: steps.pages.outputs.failed != ''
+        env:
+          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ steps.pages.outputs.failed }}
+        run: |
+          [ -n "$DISCORD_WEBHOOK_LOGS" ] || exit 0
+          curl -sS -o /dev/null -H 'Content-Type: application/json' \
+            -d "{\"content\":\"GitHub Pages: Veröffentlichen ist zweimal fehlgeschlagen. Die Seite zeigt weiter den letzten Stand; der nächste Push versucht es neu. (<$RUN_URL>)\"}" \
+            "$DISCORD_WEBHOOK_LOGS"

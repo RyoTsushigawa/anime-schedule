@@ -25,7 +25,7 @@ pull request. Recovery after an outage: [docs/OUTAGE_RECOVERY.md](docs/OUTAGE_RE
 - `tools/publish.mjs` uploads only data and takes GitHub's newer copy first. `--code` uploads the PC's page files over
   GitHub's: don't use it, the PC's page files are an old archive.
 - What is on GitHub is the page without comments (`tools/slim.mjs`); all work since 9 Nov is done on that.
-- The `CACHE` name in `sw.js` raises itself after page files change on `main` (`cache-version.yml`).
+- The `CACHE` name in `sw.js` raises itself after page files change on `main` (`cache-version.yml`); its nightly run also repeats a failed Pages publish.
 - Every pull request is checked (`check.yml`, `visual`). A red check means: don't merge.
 - A cloud chat's sandbox may not reach the site's data (Google Sheet, AniList, github.io, the helpers); some checks can
   only run on GitHub.
