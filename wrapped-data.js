@@ -84,17 +84,24 @@ const WrappedStats = (() => {
     return top(count).map(([g, n]) => [g, n, Math.round((n / known.length) * 100)]);
   }
   const GENRE_TITLES = {
-    Action: 'Actionfan',
-    Adventure: 'Abenteuerlust',
-    Comedy: 'Lachmuskel',
-    Drama: 'Taschentuch-Vorrat',
+    Action: 'Explosionen zum Frühstück',
+    Adventure: 'Rucksack immer gepackt',
+    Comedy: 'Muskelkater vom Lachen',
+    Drama: 'Taschentücher im Großpack',
+    Ecchi: 'Nur wegen der Handlung',
     Fantasy: 'Fernweh nach Isekai',
-    Mystery: 'Spürnase',
-    Romance: 'Romantikherz',
-    'Sci-Fi': 'Blick in die Zukunft',
-    'Slice of Life': 'Ruhepol',
-    Sports: 'Teamgeist',
-    Supernatural: 'Geisterstunde'
+    Horror: 'Schläft mit Licht an',
+    'Mahou Shoujo': 'Wartet auf die Verwandlung',
+    Mecha: 'Steigt in den Roboter',
+    Music: 'Überspringt nie ein Opening',
+    Mystery: 'Wusste es seit Folge 2',
+    Psychological: 'Traut hier niemandem',
+    Romance: 'Wartet auf den ersten Kuss',
+    'Sci-Fi': 'Heimweh nach der Zukunft',
+    'Slice of Life': 'Tee, Decke, kein Plot',
+    Sports: 'Training bis zum Sonnenuntergang',
+    Supernatural: 'In einer WG mit Geistern',
+    Thriller: 'Lebt von Cliffhangern'
   };
   // One title per person, each given once: whoever stands out most from the others in something gets it.
   // The reason is always that person's own number, so it also holds where a title went to the runner-up.
@@ -125,24 +132,32 @@ const WrappedStats = (() => {
     const num = n => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
     const times = n => (n === 1 ? 'Einmal' : n + ' Mal');
     const offers = [
-      ['Dauergast', f => f.shows, f => `${f.shows} Serien auf dem Plan`],
-      ['Goldwaage', f => -f.shows, f => `Nur ${f.shows} ${f.shows === 1 ? 'Serie' : 'Serien'}, dafür gut ausgesucht`],
-      ['Nachteule', f => f.start, f => `Startet im Schnitt um ${clock(f.start)} Uhr`],
-      ['Früher Vogel', f => f.start && -f.start, f => `Startet im Schnitt schon um ${clock(f.start)} Uhr`],
-      ['Rudeltier', f => f.company, f => `Im Schnitt ${num(f.company)} Pläne pro Serie`],
+      ['Ein Leben reicht nicht', f => f.shows, f => `${f.shows} Serien auf dem Plan`],
       [
-        'Trüffelnase',
+        'Kleine Karte, drei Sterne',
+        f => -f.shows,
+        f => `Nur ${f.shows} ${f.shows === 1 ? 'Serie' : 'Serien'}, dafür gut ausgesucht`
+      ],
+      ['Mitternacht ist Vorabend', f => f.start, f => `Startet im Schnitt um ${clock(f.start)} Uhr`],
+      ['Opening vor dem Abendbrot', f => f.start && -f.start, f => `Startet im Schnitt schon um ${clock(f.start)} Uhr`],
+      ['Nie ohne mein Rudel', f => f.company, f => `Im Schnitt ${num(f.company)} Pläne pro Serie`],
+      [
+        'Schatzsuche abseits der Wege',
         f => f.alone || null,
         f => `${f.alone} ${f.alone === 1 ? 'Serie' : 'Serien'}, die sonst niemand hatte`
       ],
-      ['Team Vielleicht', f => f.votes.maybe || null, f => `${times(f.votes.maybe)} „Vielleicht“ im Guckplan`],
-      ['Solo-Mission', f => f.votes.alone || null, f => `${times(f.votes.alone)} „Allein“ im Guckplan`],
-      ['Bellys Begleitung', f => f.votes.belly || null, f => `${times(f.votes.belly)} „Wenn Belly dabei ist“`],
-      ['Wochenendmensch', f => f.weekend, f => `${f.weekend} % am Samstag und Sonntag`],
-      ['Feierabendfan', f => -f.weekend, f => `${100 - f.weekend} % von Montag bis Freitag`],
+      ['Schrödingers Zusage', f => f.votes.maybe || null, f => `${times(f.votes.maybe)} „Vielleicht“ im Guckplan`],
+      ['Allein in den Dungeon', f => f.votes.alone || null, f => `${times(f.votes.alone)} „Allein“ im Guckplan`],
+      ['Bellys treuer Sidekick', f => f.votes.belly || null, f => `${times(f.votes.belly)} „Wenn Belly dabei ist“`],
+      ['Speedrun durchs Wochenende', f => f.weekend, f => `${f.weekend} % am Samstag und Sonntag`],
+      ['Feierabend beginnt mit dem Opening', f => -f.weekend, f => `${100 - f.weekend} % von Montag bis Freitag`],
       ...genres([...audience.keys()], media)
         .slice(0, 8)
-        .map(([g]) => [GENRE_TITLES[g] || g + '-Fan', f => f.genres.get(g) ?? null, f => `${f.genres.get(g)} % ${g}`])
+        .map(([g]) => [
+          GENRE_TITLES[g] || 'Im Bann von ' + g,
+          f => f.genres.get(g) ?? null,
+          f => `${f.genres.get(g)} % ${g}`
+        ])
     ];
     const bids = offers.flatMap(([title, value, reason]) => {
       const held = facts.map(f => [f, value(f)]).filter(([, v]) => v !== null && Number.isFinite(v));
