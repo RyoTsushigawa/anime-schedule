@@ -3,7 +3,7 @@
 // the site's Cloudflare helper like /delay (DELAYS_URL and DELAYS_KEY); the helper posts each change
 // in the channel. Everyone can use it, for anyone, like delays.
 import { ApplicationCommandOptionType as Opt, MessageFlags } from 'discord.js';
-import { editReplyBriefly, replyLong } from '../reply.js';
+import { replyLong } from '../reply.js';
 import { send } from './delay.js';
 import { allAbsent, allAbsentRules, loadDelays, setFile } from './site-delays.js';
 import { parseDay, todayKey } from './status.js';
@@ -179,6 +179,24 @@ export async function save(days, change, rulesChange = null) {
 	setFile(await send({ absent: next, days, ...(rulesPayload && { rules: rulesPayload }) }));
 }
 
+// What the ↩ Rückgängig buttons need, by the id in the button: absences (the button is answered in absent-message.js)
+// and /verschieben (move.js). Kept on disk, so an update in between doesn't lose it. Two days are enough: Discord
+// shows these private answers only until the app restarts.
+export const undos = jsonStore('absent-undo', {});
+export function keepUndo(entry) {
+	for (const [id, u] of Object.entries(undos.data)) if (Date.now() - u.at > 2 * 86400000) delete undos.data[id];
+	const id = Math.random().toString(36).slice(2, 10);
+	undos.data[id] = { ...entry, at: Date.now() };
+	undos.save();
+	return id;
+}
+export const undoButton = customId => [{ type: 1, components: [{ type: 2, style: 2, label: '↩ Rückgängig', custom_id: customId }] }];
+const withUndo = (content, entry) => ({
+	content,
+	components: undoButton(`absmsg:undo:${keepUndo(entry)}`),
+	allowedMentions: { parse: [] }
+});
+
 // What one person has on a day: their dated entries, and which of their weekly rules are skipped that day
 const dayState = (person, day) => ({
 	entries: allAbsent()
@@ -200,7 +218,7 @@ function addEntry(entries, person, day, kind) {
 }
 
 // Enters someone as away on these days (whole day, from/until a time, or spontan da); the new entry replaces
-// whatever that person had on those days. Returns the first day before and after, for undoAway. Also used by "Abwesend eintragen" on a message (absent-message.js).
+// whatever that person had on those days. Returns each day before and after, for undoAway. Also used by "Abwesend eintragen" on a message (absent-message.js).
 export async function markAway(person, days, from = null, until = null, { maybe = false, reason = '' } = {}) {
 	const targetKind = { from: from || null, until: until || null, maybe: !!maybe };
 	const cleanReason = reason || '';
@@ -209,7 +227,7 @@ export async function markAway(person, days, from = null, until = null, { maybe 
 	await save(
 		days,
 		entries => {
-			before = dayState(person, days[0]); // save() has just read the newest file
+			before = days.map(day => dayState(person, day)); // save() has just read the newest file
 			for (const x of entries) x.people = x.people.filter(p => p !== person);
 			for (const day of days) {
 				if (coveredDays.has(day)) continue;
@@ -238,26 +256,30 @@ export async function markAway(person, days, from = null, until = null, { maybe 
 			return rules;
 		}
 	);
-	return { before, after: dayState(person, days[0]) };
+	return { before, after: days.map(day => dayState(person, day)) };
 }
 
-// Puts a day back to how it was before markAway (`change`: what that returned). False, and nothing saved, when
-// someone has changed the day since.
-export async function undoAway(person, day, { before, after }) {
+// Puts the days back to how they were before markAway or markBack (`change`: what that returned). False, and nothing
+// saved, when someone has changed one of them since.
+export async function undoAway(person, days, change) {
+	const before = [change.before].flat(); // one day without a list: buttons from before 8.29
 	await loadDelays(true);
-	if (JSON.stringify(dayState(person, day)) !== JSON.stringify(after)) return false;
+	if (JSON.stringify(days.map(day => dayState(person, day))) !== JSON.stringify([change.after].flat())) return false;
 	await save(
-		[day],
+		days,
 		entries => {
 			for (const x of entries) x.people = x.people.filter(p => p !== person);
-			for (const kind of before.entries) addEntry(entries, person, day, kind);
+			days.forEach((day, i) => before[i].entries.forEach(kind => addEntry(entries, person, day, kind)));
 			return entries;
 		},
 		rules => {
 			for (const r of rules) {
-				if (r.person !== person || !ruleCoversDate(r, day)) continue;
-				const others = (r.skip || []).filter(d => d !== day);
-				r.skip = before.skipped.includes(r.id) ? [...others, day] : others;
+				if (r.person !== person) continue;
+				days.forEach((day, i) => {
+					if (!ruleCoversDate(r, day)) return;
+					const others = (r.skip || []).filter(d => d !== day);
+					r.skip = before[i].skipped.includes(r.id) ? [...others, day] : others;
+				});
 			}
 			return rules;
 		}
@@ -265,10 +287,27 @@ export async function undoAway(person, day, { before, after }) {
 	return true;
 }
 
+// The same for one weekly rule: `before` and `after` are the rule, or null where there is none
+export async function undoRule(id, { before, after }) {
+	await loadDelays(true);
+	if (JSON.stringify(ruleById(id)) !== JSON.stringify(after)) return false;
+	await save(
+		[],
+		entries => entries,
+		rules => (after ? rules.flatMap(r => (r.id !== id ? [r] : before ? [before] : [])) : [...rules, before])
+	);
+	return true;
+}
+const ruleById = id => allAbsentRules().find(r => r.id === id) ?? null;
+
 export async function markBack(person, days) {
+	let before;
 	await save(
 		days,
-		entries => entries.map(x => ({ ...x, people: x.people.filter(p => p !== person) })),
+		entries => {
+			before = days.map(day => dayState(person, day));
+			return entries.map(x => ({ ...x, people: x.people.filter(p => p !== person) }));
+		},
 		rules => {
 			for (const r of rules) {
 				if (r.person !== person) continue;
@@ -279,6 +318,7 @@ export async function markBack(person, days) {
 			return rules;
 		}
 	);
+	return { before, after: days.map(day => dayState(person, day)) };
 }
 
 // B21: a month at a glance: a calendar with * on the days someone is away, then who on which day
@@ -354,13 +394,13 @@ const handlers = {
 		const { person, error } = await readPerson(interaction);
 		if (!person) return interaction.editReply({ content: error, allowedMentions: { parse: [] } });
 		try {
-			await markAway(person, days, from, until, { maybe, reason: reasonCheck.value });
+			const change = await markAway(person, days, from, until, { maybe, reason: reasonCheck.value });
 			const when = days.length > 1 ? `${label(days[0])} – ${label(days.at(-1))}` : label(days[0]);
 			const reasonPart = reasonCheck.value ? ` (${reasonCheck.value})` : '';
 			const msg = maybe
 				? `🙋 ${person} spontan da: ${when}${reasonPart}.`
 				: `🙋 ${person} abwesend: ${when}${from || until ? `, ${condition({ from, until })}` : ''}${reasonPart}.`;
-			await editReplyBriefly(interaction, msg);
+			await interaction.editReply(withUndo(msg, { person, days, change }));
 		} catch (e) {
 			await interaction.editReply({ content: `Not saved: ${e.message}`, allowedMentions: { parse: [] } });
 		}
@@ -377,13 +417,12 @@ const handlers = {
 		if (!hasSingle && !hasRule)
 			return interaction.editReply({ content: `${person} isn't entered as away then.`, allowedMentions: { parse: [] } });
 		try {
-			await markBack(person, days);
-			await editReplyBriefly(
-				interaction,
+			const change = await markBack(person, days);
+			const msg =
 				hasRule && !hasSingle
 					? `↩️ ${person} ist wieder da (Ausnahme für wiederkehrende Abwesenheit eingetragen).`
-					: `↩️ ${person} ist wieder da.`
-			);
+					: `↩️ ${person} ist wieder da.`;
+			await interaction.editReply(withUndo(msg, { person, days, change }));
 		} catch (e) {
 			await interaction.editReply({ content: `Not removed: ${e.message}`, allowedMentions: { parse: [] } });
 		}
@@ -426,7 +465,12 @@ const handlers = {
 				entries => entries,
 				rules => [...rules, rule]
 			);
-			await editReplyBriefly(interaction, `🔁 ${ruleText(rule)}${start > today ? `, ab ${label(start)}` : ''}.`);
+			await interaction.editReply(
+				withUndo(`🔁 ${ruleText(rule)}${start > today ? `, ab ${label(start)}` : ''}.`, {
+					rule: rule.id,
+					change: { before: null, after: ruleById(rule.id) }
+				})
+			);
 		} catch (e) {
 			await interaction.editReply({ content: `Nicht gespeichert: ${e.message}`, allowedMentions: { parse: [] } });
 		}
@@ -446,7 +490,9 @@ const handlers = {
 				rules =>
 					rule.start > yesterday ? rules.filter(r => r.id !== rule.id) : rules.map(r => (r.id === rule.id ? { ...r, end: yesterday } : r))
 			);
-			await editReplyBriefly(interaction, `↩️ Beendet: ${ruleText(rule)}.`);
+			await interaction.editReply(
+				withUndo(`↩️ Beendet: ${ruleText(rule)}.`, { rule: rule.id, change: { before: rule, after: ruleById(rule.id) } })
+			);
 		} catch (e) {
 			await interaction.editReply({ content: `Nicht gespeichert: ${e.message}`, allowedMentions: { parse: [] } });
 		}

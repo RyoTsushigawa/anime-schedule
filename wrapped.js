@@ -939,6 +939,7 @@ async function wrappedInitialize(fresh = false){
     $('season').value=wrappedTab(selectedTab)?selectedTab:(linked || tabFor(wrappedTabs,new Date())).gid;
     if(!selectedTab)pickSeason($('season'));
     await wrappedLoad(fresh);
+    if(isSeasonFinalWeek())markSeasonDone('wrapped'); // the Plan's banner has done its job
   }catch(error){$('status').className='status-box';$('status').textContent='Wrapped konnte nicht geladen werden: '+error.message;}
   finally{$('refresh').disabled=false;}
 }
