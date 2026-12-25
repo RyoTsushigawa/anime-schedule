@@ -14,7 +14,7 @@ import {
 import { fetchSite } from '../data.js';
 import { send } from './delay.js';
 import { allMoves, loadDelays, setFile } from './site-delays.js';
-import { knownPeople, seasonKeys, whoIs } from './absent.js';
+import { keepUndo, knownPeople, seasonKeys, undoButton, undos, whoIs } from './absent.js';
 import { loadWeekDays, planLines } from './plan-check.js';
 import { parseTime } from './schedule.js';
 import { todayKey } from './status.js';
@@ -88,6 +88,15 @@ export function moveFor(show, moves, week, tag, time, scope) {
 		...((!home || always || was?.double || was?.long) && { entry: { show: show.key, title: show.title, tag, time, week, ...keep } })
 	};
 }
+// What the helper needs to put a show back to `before`, its own entries for this week and for good (the only two a move
+// touches). null: more than one entry in the same place, which the helper can't write back.
+export const ownMoves = (moves, show, week) => moves.filter(m => m.show === show && (!m.week || m.week === week));
+export function undoSteps(before, show, week, scope) {
+	const at = w => before.filter(m => (m.week || '') === w);
+	if (at(week).length > 1 || at('').length > 1) return null;
+	const step = w => ({ show, week: w, ...(at(w).length && { entry: { ...at(w)[0], week: w } }) });
+	return scope === 'always' ? [step(''), ...(at(week).length ? [step(week)] : [])] : [step(week)];
+}
 export function previewText(show, place, tag, time, scope, week, sameTime) {
 	const lines = [
 		`**${show.alt || show.title}**: ${place.tag} ${place.time} (${place.how}) → **${tag} ${time}**, ${scope === 'always' ? 'ab jetzt immer' : `nur diese Woche (ab Mo ${short(week)})`}.`
@@ -99,6 +108,30 @@ export function previewText(show, place, tag, time, scope, week, sameTime) {
 }
 
 const pending = new Map(); // id -> { user, op, by, text, at }
+
+async function undoMove(interaction, id) {
+	await interaction.deferUpdate();
+	const u = undos.data[id];
+	const say = (content, components = []) => interaction.editReply({ content, components, allowedMentions: { parse: [] } });
+	if (!u) return say('Das lässt sich hier nicht mehr zurücknehmen. Zum Ändern `/verschieben` nehmen.');
+	await loadDelays(true);
+	if (JSON.stringify(ownMoves(allMoves(), u.show, u.week)) !== JSON.stringify(u.after))
+		return say('Die Serie wurde inzwischen noch einmal verschoben, darum ist alles geblieben, wie es ist.');
+	try {
+		// one by one, each noted: when the second fails, the button goes on from there
+		while (u.steps.length) {
+			setFile(await send({ botMove: u.steps[0], by: u.by }));
+			u.steps.shift();
+			u.after = ownMoves(allMoves(), u.show, u.week);
+			undos.save();
+		}
+	} catch (e) {
+		return say(`Noch nicht zurückgenommen: ${e.message}`, undoButton(`${PREFIX}undo:${id}`));
+	}
+	delete undos.data[id];
+	undos.save();
+	return say('↩️ Zurückgenommen. Die Serie steht wieder da, wo sie vorher war.');
+}
 
 async function execute(interaction) {
 	const scope = interaction.options.getString('umfang') ?? 'week';
@@ -123,7 +156,7 @@ async function execute(interaction) {
 	const id = Math.random().toString(36).slice(2, 10);
 	for (const [k, p] of pending) if (Date.now() - p.at > 15 * 60000) pending.delete(k);
 	const text = previewText(show, place, tag, time, scope, week, sameTime);
-	pending.set(id, { user: interaction.user.id, op: moveFor(show, moves, week, tag, time, scope), by, text, at: Date.now() });
+	pending.set(id, { user: interaction.user.id, week, scope, op: moveFor(show, moves, week, tag, time, scope), by, text, at: Date.now() });
 	await interaction.editReply({
 		content: text + '\nSpeichern?',
 		components: [
@@ -161,6 +194,7 @@ export default [
 		execute,
 		async button(interaction) {
 			const [, action, id] = interaction.customId.split(':');
+			if (action === 'undo') return undoMove(interaction, id);
 			const p = pending.get(id);
 			if (!p || p.user !== interaction.user.id)
 				return interaction.reply({
@@ -171,8 +205,16 @@ export default [
 			await interaction.deferUpdate();
 			if (action !== 'save') return interaction.editReply({ content: 'Nichts verschoben.', components: [] });
 			try {
+				await loadDelays(true);
+				const { show } = p.op;
+				const steps = undoSteps(ownMoves(allMoves(), show, p.week), show, p.week, p.scope);
 				setFile(await send({ botMove: p.op, by: p.by }));
-				await interaction.editReply({ content: `✅ Gespeichert.\n${p.text}`, components: [], allowedMentions: { parse: [] } });
+				const undo = steps && keepUndo({ show, week: p.week, steps, by: p.by, after: ownMoves(allMoves(), show, p.week) });
+				await interaction.editReply({
+					content: `✅ Gespeichert.\n${p.text}`,
+					components: undo ? undoButton(`${PREFIX}undo:${undo}`) : [],
+					allowedMentions: { parse: [] }
+				});
 			} catch (e) {
 				await interaction.editReply({ content: `Nicht gespeichert: ${e.message}`, components: [], allowedMentions: { parse: [] } });
 			}

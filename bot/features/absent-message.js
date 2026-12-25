@@ -4,8 +4,8 @@
 // The answer is only for the one who clicked, with "↩ Rückgängig" and a quick today/tomorrow switch.
 // When the writer's Discord name doesn't match a name of the group, the group's names come as buttons.
 import { ApplicationCommandType, ButtonStyle, ComponentType, MessageFlags, PermissionFlagsBits } from 'discord.js';
-import { jsonStore, planMinutes } from '../data.js';
-import { knownPeople, markAway, undoAway, personFor, rememberPerson, savedPerson, whoIs } from './absent.js';
+import { planMinutes } from '../data.js';
+import { keepUndo, knownPeople, markAway, undoAway, undoRule, undos, personFor, rememberPerson, savedPerson, whoIs } from './absent.js';
 import { parseDay, todayKey, todaysShows } from './status.js';
 import { absentEntriesFor, awayLabel } from './today.js';
 
@@ -130,17 +130,6 @@ const formatWhen = (day, today, from, until) => {
 	const timePart = from || until ? `, ${awayLabel({ from, until })}` : '';
 	return `${dayPart}${timePart}`;
 };
-
-// What "↩ Rückgängig" and "Stattdessen …" need, by the id in the button; kept on disk, so an update in between
-// doesn't lose it. Two days are enough: Discord shows these private answers only until the app restarts.
-const undos = jsonStore('absent-undo', {});
-function keepUndo(entry) {
-	for (const [id, u] of Object.entries(undos.data)) if (Date.now() - u.at > 2 * 86400000) delete undos.data[id];
-	const id = Math.random().toString(36).slice(2, 10);
-	undos.data[id] = { ...entry, at: Date.now() };
-	undos.save();
-	return id;
-}
 
 async function enter(person, day, from = null, until = null, today = todayKey(), maybe = false) {
 	const change = await markAway(person, [day], from, until, { maybe });
@@ -296,21 +285,29 @@ export default [
 				if (action === 'undo' || action === 'move') {
 					const [, , id, newDay] = parts;
 					const u = undos.data[id];
-					if (!u || !(await undoAway(u.person, u.day, u.change)))
+					const days = u?.days ?? [u?.day]; // days: from /abwesend, which can enter several at once
+					if (!u || !(await (u.rule ? undoRule(u.rule, u.change) : undoAway(u.person, days, u.change))))
 						return await interaction.editReply({
 							...quiet,
-							content: `${u ? 'Der Tag wurde inzwischen geändert' : 'Das lässt sich hier nicht mehr zurücknehmen'}, darum ist alles geblieben, wie es ist. Zum Ändern /abwesend nehmen.`,
+							content: `${u ? 'Das wurde inzwischen geändert' : 'Das lässt sich hier nicht mehr zurücknehmen'}, darum ist alles geblieben, wie es ist. Zum Ändern /abwesend nehmen.`,
 							components: []
 						});
 					delete undos.data[id];
 					undos.save();
 					if (action === 'move') return await interaction.editReply(await enter(u.person, newDay, u.from, u.until, todayKey(), u.maybe));
-					const still = absentEntriesFor(u.day).find(e => e.person === u.person);
+					if (u.rule || days.length > 1)
+						return await interaction.editReply({
+							...quiet,
+							content: '↩️ Zurückgenommen. Es gilt wieder, was vorher eingetragen war.',
+							components: []
+						});
+					const [day] = days;
+					const still = absentEntriesFor(day).find(e => e.person === u.person);
 					return await interaction.editReply({
 						...quiet,
 						content: still
-							? `↩️ Zurückgenommen. Für ${label(u.day)} gilt wieder: ${still.text}.`
-							: `↩️ ${u.person} ist doch da (${label(u.day)}).`,
+							? `↩️ Zurückgenommen. Für ${label(day)} gilt wieder: ${still.text}.`
+							: `↩️ ${u.person} ist doch da (${label(day)}).`,
 						components: []
 					});
 				}

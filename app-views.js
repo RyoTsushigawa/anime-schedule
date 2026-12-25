@@ -1017,7 +1017,8 @@ $('syncBoth').onchange = () => {
   );
 };
 const updateWrappedBanner = () => {
-  $('seasonWrapped').hidden = !isSeasonFinalWeek();
+  // gone once this browser has opened the Wrapped in that week (wrapped.js notes it)
+  $('seasonWrapped').hidden = !isSeasonFinalWeek() || stash.get('wrappedDone') === seasonQuarter();
   // S7: in the season's last 3 days, what this browser has not done yet before the season ends (Awards, Jar)
   const now = new Date(),
     after3 = seasonQuarter(new Date(now.getTime() + 3 * 86400000)) !== seasonQuarter(now),
