@@ -261,7 +261,7 @@ const WRAPPED_ORACLE=[
  'singt ein Opening mit und trifft kein einziges Wort.',
  'weint. Bei einer Comedy.',
  'trägt „Vielleicht“ ein und meint „Nein“.',
- 'empfiehlt etwas mit den Worten „ab dem Finale wird es richtig gut“.',
+ 'sagt „gib der Serie drei Folgen“ und droppt sie selbst nach zwei.',
  'holt nur kurz Snacks und verpasst den Plot-Twist.',
  'erkennt eine Synchronstimme nach zwei Sekunden.',
  'hält eine Nebenrolle für die Hauptrolle. Bis zum Finale.',
