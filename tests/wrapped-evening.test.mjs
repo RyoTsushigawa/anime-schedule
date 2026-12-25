@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { openPage } from './harness.mjs';
 // Wrapped for watching together: hidden answers, titles, and a year's numbers
 const csv = rows => ['Anime Titel,Eng Anime Titel,Wo,Tag,Uhrzeit,MaRyo,Belly,Rei,Maria', ...rows].join('\n');
@@ -153,4 +154,14 @@ test('just for fun: one invented title among real ones, everyone in the cast onc
   assert.equal(oracle('Jahr 2026', '').html.match(/wrap-person/g).length, people.length, 'nobody is left out');
   assert.match(oracle('Jahr 2026', 'Rei').html, /Rei /);
   p.close();
+});
+test('every scene a card names is drawn and has its colours', async () => {
+  const [js, css] = await Promise.all(['wrapped.js', 'wrapped.css'].map(f => readFile(new URL('../' + f, import.meta.url), 'utf8')));
+  const scenes = new Set([...js.matchAll(/scene:'(\w+)'/g)].map(m => m[1]));
+  assert.ok(scenes.size > 20);
+  assert.equal(js.match(/kicker:(?!wrappedYearText)/g).length, js.match(/scene:'/g).length);
+  for (const scene of scenes) {
+    assert.match(await readFile(new URL(`../wrapped-scenes/${scene}.svg`, import.meta.url), 'utf8'), /^<svg /);
+    assert.match(css, new RegExp(`\\.scene-${scene} \\{[^}]*--card: .*--ink: `));
+  }
 });
