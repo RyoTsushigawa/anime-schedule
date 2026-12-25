@@ -6,8 +6,8 @@ import { openPage } from './harness.mjs';
 const csv = rows => ['Anime Titel,Eng Anime Titel,Wo,Tag,Uhrzeit,MaRyo,Belly,Rei,Maria', ...rows].join('\n');
 const sheets = {
   tabs: [
-    ['Guckplan Herbst 2026', 111],
-    ['Guckplan Sommer 2026', 112]
+    ['Guckplan Herbst 2025', 111],
+    ['Guckplan Sommer 2025', 112]
   ],
   csv: {
     111: csv([
@@ -64,7 +64,7 @@ test('the Urkunde is offered on one’s own title card only', async () => {
   const award = JSON.parse(p.run('JSON.stringify(wrappedCards[wrappedIndex].award)'));
   assert.equal(award.person, 'Rei');
   assert.equal(award.title, shown(p).querySelector('h2').textContent);
-  assert.match(award.season, /Herbst 2026/);
+  assert.match(award.season, /Herbst 2025/);
   p.close();
 });
 test('with sound: a drum roll first, another click skips it, leaving the card stops it', async () => {
@@ -99,12 +99,12 @@ test('titles: one each, none twice, nobody without a show', async () => {
   p.close();
 });
 test('a year: weeks are averaged over its seasons, the look back comes last', async () => {
-  const p = await open('year:2026');
+  const p = await open('year:2025');
   const stats = JSON.parse(p.run('JSON.stringify(WrappedStats.plan(wrappedRecords,wrappedPlan.people))'));
   assert.equal(stats.shows, 5);
   assert.deepEqual(stats.busiest, ['Mi.', 2], 'two slots in each season, not four');
   assert.equal(stats.minutes, 75, 'five slots of 30 minutes over two seasons');
-  assert.equal([...p.$('stories').children].at(-1).querySelector('h2').textContent, 'Das war 2026.');
+  assert.equal([...p.$('stories').children].at(-1).querySelector('h2').textContent, 'Das war 2025.');
   p.close();
 });
 test('a year adds up trading profits', async () => {
