@@ -42,6 +42,8 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
+    const allPlanTabs = async tabs => tabs;
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
@@ -142,6 +144,8 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
+    const allPlanTabs = async tabs => tabs;
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
@@ -241,6 +245,8 @@ test('N84 Ruhmeshalle: only revealed seasons, their winners, and who picked winn
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '3', name: 'Guckplan Winter 2027' }, { gid: '2', name: 'Guckplan Herbst 2026' }];
+    const allPlanTabs = async tabs => tabs;
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
@@ -291,6 +297,8 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
+    const allPlanTabs = async tabs => tabs;
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
@@ -367,6 +375,8 @@ test('signed out: the page says how to sign in; name and PIN are remembered, the
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
+    const allPlanTabs = async tabs => tabs;
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
@@ -417,6 +427,8 @@ test('U59 Auslassen and U54 deadline: skipped categories are sent apart; a close
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
+    const allPlanTabs = async tabs => tabs;
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
@@ -468,6 +480,8 @@ test('a 2-cour show counts in both seasons, like a split one: only Überraschung
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
+    const allPlanTabs = async tabs => tabs;
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
@@ -524,6 +538,8 @@ test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until the
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => ['Frühling', 'Sommer', 'Herbst'].map((s, i) => ({ gid: String(i + 1), name: 'Guckplan ' + s + ' 2026' }));
+    const allPlanTabs = async tabs => [...tabs, { gid: '4', name: 'Aniplan Winter 2026' }];
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[2];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace(/^(Guck|Ani)plan /, '');

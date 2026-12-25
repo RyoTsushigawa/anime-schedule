@@ -237,6 +237,17 @@ async function sheetCsvOrBackup(gid) {
     return res.text();
   }
 }
+function planTabsOf(all) {
+  const tabs = [];
+  for (const [name, gid] of all) {
+    const m = name.match(/^Guckplan\s+(\S+)\s+(\d{4})/i);
+    const month = m && SEASON_MONTH[m[1].toLowerCase()];
+    if (month === undefined || month === null) continue;
+    const catalogGid = all.get(name.replace(/^Guckplan\s+/i, ''));
+    tabs.push({ name, gid, start: new Date(Number(m[2]), month, 1).getTime(), ...(catalogGid && { catalogGid }) });
+  }
+  return tabs;
+}
 async function guckplanTabs(options = {}) {
   const cacheKey = 'guckplanTabs:v1:' + SHEET_ID;
   if (!options.fresh && !sheetIndexCache) {
@@ -252,17 +263,36 @@ async function guckplanTabs(options = {}) {
   }
   if (options.fresh) sheetIndexCache = null;
   const { all, fromBackup } = await sheetTabs();
-  const tabs = [];
-  for (const [name, gid] of all) {
-    const m = name.match(/^Guckplan\s+(\S+)\s+(\d{4})/i);
-    const month = m && SEASON_MONTH[m[1].toLowerCase()];
-    if (month === undefined || month === null) continue;
-    const catalogGid = all.get(name.replace(/^Guckplan\s+/i, ''));
-    tabs.push({ name, gid, start: new Date(Number(m[2]), month, 1).getTime(), ...(catalogGid && { catalogGid }) });
-  }
+  const tabs = planTabsOf(all);
   tabs.sort((a, b) => b.start - a.start);
   if (tabs.length && !fromBackup) cacheWrite(cacheKey, { at: Date.now(), tabs });
   return tabs;
+}
+// Winter 2026 was still called "Aniplan", so guckplanTabs leaves it out; a whole year needs it
+const ANIPLAN_WINTER = { name: 'Aniplan Winter 2026', gid: '1513121825', start: new Date(2026, 0, 1).getTime() };
+// For a whole year: guckplanTabs plus the seasons whose tab someone hid in the Sheet. Google's tab list leaves
+// hidden tabs out, the morning's copy knows them; their content loads like any other tab's.
+async function allPlanTabs(tabs) {
+  const index = await sheetBackup().catch(() => null);
+  const saved = planTabsOf(new Map((index?.tabs || []).map(t => [t.name.trim(), String(t.gid)])));
+  const known = new Set(tabs.map(t => String(t.gid)));
+  return [...tabs, ...[...saved, ANIPLAN_WINTER].filter(t => !known.has(t.gid))].sort((a, b) => b.start - a.start);
+}
+// season picker options: the tabs, then "Jahr 2026" with its seasons in yearTabs (everyTab from allPlanTabs)
+function withYears(tabs, everyTab, requestedSeason) {
+  const byYear = new Map();
+  for (const tab of everyTab) {
+    const m = tab.name.match(/\b(20\d{2})\b/);
+    if (m) (byYear.get(m[1]) || (byYear.set(m[1], []), byYear.get(m[1]))).push(tab);
+  }
+  const out = [...tabs];
+  const years = [...byYear.entries()].sort((a, b) => Number(b[0]) - Number(a[0]));
+  for (const [year, list] of years) {
+    if (list.length >= 2 || requestedSeason === 'Jahr ' + year) {
+      out.push({ gid: 'year:' + year, name: 'Jahr ' + year, yearTabs: list });
+    }
+  }
+  return out;
 }
 // the copy of the Sheet the morning job saves (tools/sheet-backup.mjs): hidden rows 1-based, columns 1-based
 let sheetBackupIndex = null;
