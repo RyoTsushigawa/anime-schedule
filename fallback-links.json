@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-24T15:30:52.693Z",
+ "generated": "2026-12-25T07:51:48.338Z",
  "byAnilist": {
   "235": {
    "title": "Meitantei Conan",
@@ -37,6 +37,11 @@
   "21552": {
    "title": "Bonobono (TV 2016)",
    "malId": 32353
+  },
+  "140842": {
+   "title": "Chiikawa",
+   "malId": 50250,
+   "subsplease": "https://subsplease.org/shows/chiikawa"
   },
   "142274": {
    "title": "Ninjala",
