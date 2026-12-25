@@ -150,7 +150,7 @@ test('just for fun: one invented title among real ones, everyone in the cast onc
   assert.equal(oracle('Herbst 2026', '').title, 'Die Vorhersage für Winter 2027.');
   assert.equal(oracle('Sommer 2026', '').title, 'Die Vorhersage für Herbst 2026.');
   assert.equal(oracle('Jahr 2026', '').title, 'Die Vorhersage für 2027.');
-  assert.equal(oracle('Jahr 2026', '').html.match(/wrap-person/g).length, 5);
+  assert.equal(oracle('Jahr 2026', '').html.match(/wrap-person/g).length, people.length, 'nobody is left out');
   assert.match(oracle('Jahr 2026', 'Rei').html, /Rei /);
   p.close();
 });
