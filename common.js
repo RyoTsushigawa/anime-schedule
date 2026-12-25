@@ -215,14 +215,22 @@ function invalidatePlanCache(gid = null) {
 async function sheetTabs() {
   try {
     const html = await sheetIndex();
+    // Google writes umlauts in there as \u00fc ("Guckplan Fr\u00fchling 2027")
     const all = new Map(
-      [...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)].map(([, name, gid]) => [name.trim(), gid])
+      [...html.matchAll(/\{name: "((?:[^"\\]|\\.)*)", pageUrl: "[^"]*gid=(\d+)/g)].map(([, name, gid]) => [
+        JSON.parse(`"${name}"`).trim(),
+        gid
+      ])
     );
     return { all, fromBackup: false };
   } catch (e) {
     const index = await sheetBackup().catch(() => null);
     if (!index?.tabs?.length) throw e;
-    return { all: new Map(index.tabs.map(t => [t.name.trim(), String(t.gid)])), fromBackup: true };
+    // like Google's list: without the hidden tabs
+    return {
+      all: new Map(index.tabs.filter(t => !t.hidden).map(t => [t.name.trim(), String(t.gid)])),
+      fromBackup: true
+    };
   }
 }
 // one tab as CSV, from the morning's copy when Google does not answer
@@ -237,17 +245,28 @@ async function sheetCsvOrBackup(gid) {
     return res.text();
   }
 }
-function planTabsOf(all) {
+// every: the tabs to look for the season lists in, when it knows more than all
+function planTabsOf(all, every = all) {
   const tabs = [];
   for (const [name, gid] of all) {
     const m = name.match(/^Guckplan\s+(\S+)\s+(\d{4})/i);
     const month = m && SEASON_MONTH[m[1].toLowerCase()];
     if (month === undefined || month === null) continue;
-    const catalogGid = all.get(name.replace(/^Guckplan\s+/i, ''));
+    const list = name.replace(/^Guckplan\s+/i, ''),
+      catalogGid = all.get(list) || every.get(list);
     tabs.push({ name, gid, start: new Date(Number(m[2]), month, 1).getTime(), ...(catalogGid && { catalogGid }) });
   }
   return tabs;
 }
+// all tabs in the morning's copy, the hidden ones too; null when it can't be read
+const savedTabs = () =>
+  sheetBackup().then(
+    index => new Map((index?.tabs || []).map(t => [t.name.trim(), String(t.gid)])),
+    () => null
+  );
+// Google's tab list leaves out tabs someone hid in the Sheet, usually once a season is over. From autumn 2026 on
+// they stay on the pages (votes, results and late finales need them); one that hasn't started yet stays out.
+const KEEP_HIDDEN_FROM = new Date(2026, 9, 1).getTime();
 async function guckplanTabs(options = {}) {
   const cacheKey = 'guckplanTabs:v1:' + SHEET_ID;
   if (!options.fresh && !sheetIndexCache) {
@@ -263,9 +282,12 @@ async function guckplanTabs(options = {}) {
   }
   if (options.fresh) sheetIndexCache = null;
   const { all, fromBackup } = await sheetTabs();
-  const tabs = planTabsOf(all);
+  const saved = await savedTabs();
+  const tabs = planTabsOf(all, saved || all);
+  for (const t of planTabsOf(saved || new Map()))
+    if (t.start >= KEEP_HIDDEN_FROM && t.start <= Date.now() && !tabs.some(o => o.start === t.start)) tabs.push(t);
   tabs.sort((a, b) => b.start - a.start);
-  if (tabs.length && !fromBackup) cacheWrite(cacheKey, { at: Date.now(), tabs });
+  if (tabs.length && !fromBackup && saved) cacheWrite(cacheKey, { at: Date.now(), tabs });
   return tabs;
 }
 // Winter 2026 was still called "Aniplan", so guckplanTabs leaves it out; a whole year needs it
@@ -273,8 +295,7 @@ const ANIPLAN_WINTER = { name: 'Aniplan Winter 2026', gid: '1513121825', start: 
 // For a whole year: guckplanTabs plus the seasons whose tab someone hid in the Sheet. Google's tab list leaves
 // hidden tabs out, the morning's copy knows them; their content loads like any other tab's.
 async function allPlanTabs(tabs) {
-  const index = await sheetBackup().catch(() => null);
-  const saved = planTabsOf(new Map((index?.tabs || []).map(t => [t.name.trim(), String(t.gid)])));
+  const saved = planTabsOf((await savedTabs()) || new Map());
   const known = new Set(tabs.map(t => String(t.gid)));
   return [...tabs, ...[...saved, ANIPLAN_WINTER].filter(t => !known.has(t.gid))].sort((a, b) => b.start - a.start);
 }
@@ -368,6 +389,19 @@ function pickSeason(select, now = Date.now()) {
       );
     } catch {}
   });
+}
+// Covers from the site's own season lists (a weekly job), for when AniList doesn't answer: [{ id, names, cover }],
+// the cover as AniList's "medium" picture
+async function savedCovers() {
+  const lists = await fetch('seasons.json')
+    .then(r => (r.ok ? r.json() : {}))
+    .catch(() => ({}));
+  return Object.values(lists.seasons || {})
+    .flat()
+    .flatMap(e => {
+      const id = e.cover?.match(/^https:\/\/s4\.anilist\.co\/.*\/small\/[a-z]*(\d+)/)?.[1];
+      return id ? [{ id, names: [e.romaji, e.english].filter(Boolean), cover: e.cover }] : [];
+    });
 }
 function tabFor(tabs, date) {
   return tabs.find(t => t.start <= date) || tabs[tabs.length - 1] || FALLBACK_TAB;

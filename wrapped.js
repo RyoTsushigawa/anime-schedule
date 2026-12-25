@@ -8,7 +8,7 @@ const WRAPPED_YEAR_WORDS = [['Eure Season.', 'Euer Jahr.'], ['Deine Season.', 'D
   ['dieser Season', 'diesem Jahr'], ['diese Season', 'dieses Jahr'], ['der gewählten Season', 'dem gewählten Jahr'], ['Momentaufnahme der Season', 'Momentaufnahme des Jahres']];
 const wrappedYearText = text => WRAPPED_YEAR_WORDS.reduce((t, [a, b]) => t.split(a).join(b), String(text ?? ''));
 let wrappedTabs = [], wrappedPlan = null, wrappedRecords = [], wrappedProfiles = {}, wrappedAccounts = [];
-let wrappedTabNote = '', wrappedPlanNote = '';
+let wrappedTabNote = '', wrappedPlanNote = '', wrappedMediaNote = '';
 let wrappedVotes = {};
 let wrappedCards = [], wrappedIndex = 0, wrappedGeneration = 0, wrappedLoadGeneration = 0;
 try { wrappedProfiles = JSON.parse(localStorage.getItem('wrappedProfiles') || '{}') || {}; } catch {}
@@ -138,13 +138,14 @@ async function wrappedList(profile, fresh) {
   }
 }
 // Cover, genres, length and popularity of the planned shows: AniList's public season lists, nobody's own list.
-// Also the season before, for shows that ran on. Without AniList the cards simply go without pictures and genres.
+// Also the season before, for shows that ran on. Without AniList the pictures come from the
+// site's season lists and the genres are missing; the status line says so.
 const WRAPPED_MEDIA_QUERY = `query ($season: MediaSeason, $year: Int, $page: Int) { Page(page: $page, perPage: 50) { pageInfo { hasNextPage }
   media(season: $season, seasonYear: $year, type: ANIME, isAdult: false, sort: POPULARITY_DESC) { episodes duration genres popularity synonyms title { romaji english } coverImage { large extraLarge } } } }`;
 async function wrappedMedia(tab, records, fresh) {
   const cacheKey='wrappedMedia:'+tab.gid, wanted=new Map(), found=new Map();
   for(const r of records)if(!wanted.has(r.key))wanted.set(r.key,r.names);
-  const saved=stash.json(cacheKey,null);
+  const saved=stash.json(cacheKey,null);wrappedMediaNote='';
   if(!fresh&&saved&&Date.now()-saved.time<86400000&&saved.asked===wanted.size)return new Map(saved.media);
   const starts=new Set((tab.parts||[tab]).flatMap(t=>[0,-3].map(n=>{const d=new Date(t.start);d.setMonth(d.getMonth()+n);return d.getTime();})));
   const all=new Map();let whole=true;
@@ -160,6 +161,14 @@ async function wrappedMedia(tab, records, fresh) {
   for(const [key,names] of wanted){
     const m=names.flatMap(n=>[WrappedStats.key(n),looseTitle(n)]).map(k=>all.get(k)).find(Boolean);
     if(m)found.set(key,{cover:m.coverImage?.large||'',big:m.coverImage?.extraLarge||m.coverImage?.large||'',genres:m.genres||[],episodes:m.episodes||0,duration:m.duration||0,popularity:m.popularity||0});
+  }
+  if(!whole){
+    wrappedMediaNote=' AniList antwortet gerade nicht: Genres und einige Cover fehlen.';
+    const spare=new Map((await savedCovers()).flatMap(c=>c.names.map(n=>[looseTitle(n),c.cover])));
+    for(const [key,names] of wanted){
+      const url=!found.has(key)&&names.map(n=>spare.get(looseTitle(n))).find(Boolean);
+      if(url)found.set(key,{cover:url.replace('/small/','/medium/'),big:url.replace('/small/','/large/'),genres:[],episodes:0,duration:0,popularity:0});
+    }
   }
   if(whole&&found.size)stash.set(cacheKey,JSON.stringify({time:Date.now(),asked:wanted.size,media:[...found]}));
   return found;
@@ -715,6 +724,7 @@ async function wrappedRender(fresh=false) {
     wrappedReady=true;
     wrappedDraw(cards);
     $('status').textContent=wrappedTabNote||wrappedPlanNote?'Gespeicherter Guckplan · Neu laden versucht es erneut.':season+' · aus eurem Guckplan.';
+    $('status').textContent+=wrappedMediaNote;
     $('sources').textContent=(wrappedTabNote+' '+wrappedPlanNote+' Dieser Rückblick basiert auf dem aktuellen Guckplan, einschließlich Vielleicht und bedingter Zusagen. MaRyo zählt als zwei Menschen mit einem gemeinsamen Plan. Cover, Genres und Folgenzahlen von AniList. Keine persönlichen Listen, keine Watch-Historie, keine temporären Wochenverschiebungen.').trim();
     return;
   }
@@ -775,6 +785,7 @@ async function wrappedRender(fresh=false) {
   wrappedReady=true;
   wrappedDraw(cards);
   $('status').textContent=failures.length?`Teilweise Daten: ${failures.join(' · ')}`:(wrappedTabNote||wrappedPlanNote?'Gespeicherte Daten · Neu laden versucht es erneut.':'Dein Wrapped ist bereit.');
+  $('status').textContent+=wrappedMediaNote;
   const stale=results.filter(r=>r.stale);
   $('sources').textContent=`${wrappedTabNote} ${wrappedPlanNote} Guckplan-Snapshot: ${new Date().toLocaleDateString('de-DE')}. Season: ${season}. Plan-Daten sind keine Watch-Historie; temporäre Wochenverschiebungen sind nicht eingerechnet. ${person?'Persönliche Serienauswahl.':'Konten zählen einmal; ausdrücklich gekoppelte AniList/MAL-Listen werden nicht doppelt gezählt.'} ${undated?undated+' undatierte Abschlüsse aus der gesamten Liste wurden nicht dieser Season zugeordnet. ':''}${stale.length?'Gespeicherte Listen statt Live-Daten: '+stale.map(r=>r.profile.name+' ('+new Date(r.time).toLocaleDateString('de-DE')+')').join(', '):''}`;
 }

@@ -1034,7 +1034,10 @@ async function lookUpCovers() {
         )
       ).Page.media)
         rememberCover(m);
-  } catch {}
+  } catch {
+    for (const { id, cover } of await savedCovers())
+      if (ids.includes(id) && !covers.get(id)) rememberCover({ id, coverImage: { medium: cover } });
+  }
 }
 function nextFromAniList(id) {
   if (!aniNext.has(id)) {

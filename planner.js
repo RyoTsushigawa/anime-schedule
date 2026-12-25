@@ -160,7 +160,7 @@ function setButtonBusy(ids, busy) {
 async function seasonListTabs() {
 const { all } = await sheetTabs();
 return [...all]
-.map(([name, gid]) => ({ name: JSON.parse(`"${name.replace(/"/g, '\\"')}"`).trim(), gid }))
+.map(([name, gid]) => ({ name, gid }))
 .map(t => ({ ...t, season: t.name.match(/^(Winter|Frühling|Sommer|Herbst)\s+(\d{4})$/i) }))
 .filter(t => t.season)
 .map(({ name, gid, season }) => ({ name, gid, list: true, start: new Date(Number(season[2]), SEASON_MONTH[season[1].toLowerCase()], 1).getTime() }))

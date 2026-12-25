@@ -120,11 +120,9 @@ function resultsText() {
 }
 
 // the result as a picture for Discord: one card per category with the winner, its show's cover and the points
-const winnerCover = w =>
-  showInfo.get(w)?.cover ||
-  showInfo.get(w.match(/\(([^()]+)\)$/)?.[1])?.cover ||
-  showInfo.get(w.split(' – ')[0])?.cover ||
-  '';
+let spareCovers = new Map(); // by title, from the site's season lists while AniList doesn't answer
+const coverOf = t => showInfo.get(t)?.cover || spareCovers.get(norm(t));
+const winnerCover = w => coverOf(w) || coverOf(w.match(/\(([^()]+)\)$/)?.[1]) || coverOf(w.split(' – ')[0]) || '';
 const loadCover = src =>
   new Promise(done => {
     if (!src) return done(null);
@@ -1565,7 +1563,7 @@ async function loadAwardsSeason(tab) {
           extraTitles = new Set([...extra.values()].sort((a, b) => a.localeCompare(b, 'de')));
           for (const t of extraTitles) nominees.set(norm(t), t);
         })
-        .catch(() => {
+        .catch(async () => {
           if (request === seasonRequest)
             awardsStatus.textContent = [
               missing,
@@ -1573,6 +1571,7 @@ async function loadAwardsSeason(tab) {
             ]
               .filter(Boolean)
               .join(' ');
+          spareCovers = new Map((await savedCovers()).flatMap(c => c.names.map(n => [norm(n), c.cover])));
         }),
       loadCeddl(),
       loadMyScores(),

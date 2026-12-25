@@ -194,6 +194,7 @@ async function load() {
 }
 
 // "Noch zu bewerten": what you finished on AniList lately (four months) and haven't reviewed, only for you
+const NO_LIST = 'AniList antwortet gerade nicht, darum fehlt deine Liste hier. Bitte später neu laden.';
 let todo = { who: '', shows: [] };
 async function drawTodo() {
   const box = $('troddlTodo'),
@@ -221,12 +222,12 @@ async function drawTodo() {
           .map(e => showFrom(e.media))
       };
     } catch {
-      todo = { who, shows: [] };
+      todo = { who, shows: [], failed: true };
     }
   }
   if (person() !== who) return;
   const open = todo.shows.filter(s => !data.reviews.some(r => r.mine && r.mediaId === s.mediaId)).slice(0, 8);
-  box.hidden = !open.length;
+  box.hidden = !open.length && !todo.failed;
   $('troddlTodoList').replaceChildren(
     ...open.map(s => {
       const b = tile(s, 'troddl-tile');
@@ -234,6 +235,7 @@ async function drawTodo() {
       return b;
     })
   );
+  if (todo.failed) $('troddlTodoList').textContent = NO_LIST;
 }
 
 // writing, in three steps: which anime (your recent list or a search), how good, and the text.
@@ -404,6 +406,9 @@ async function loadRecent() {
       recent = { who, shows: (d?.Page?.mediaList || []).map(e => showFrom(e.media)) };
     } catch {
       recent = { who: '', shows: [] };
+      if (person() !== who || editing) return;
+      $('troddlRecent').textContent = NO_LIST;
+      $('troddlRecentBox').hidden = false;
     }
   }
   if (person() !== who || !recent.shows.length || editing) return;

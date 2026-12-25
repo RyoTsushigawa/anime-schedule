@@ -10,7 +10,9 @@ const here = path => fileURLToPath(new URL(path, import.meta.url));
 
 export async function writeTabList() {
   try {
-    const ctx = vm.createContext({ console, AbortSignal, fetch, URL, URLSearchParams, setTimeout, navigator: { onLine: true },
+    const ctx = vm.createContext({ console, AbortSignal, URL,
+      // the page's own files (backup/sheet) from this folder
+      fetch: async (url, options) => /^https:/.test(url) ? fetch(url, options) : new Response(readFileSync(here('../' + url))), URLSearchParams, setTimeout, navigator: { onLine: true },
       location: { href: 'https://example.invalid/', search: '', hash: '' }, localStorage: { getItem: () => null, setItem() {} },
       document: { querySelector: () => null, documentElement: { dataset: {} } } });
     vm.runInContext(readFileSync(here('../common.js'), 'utf8') + '\n;globalThis.readTabs = guckplanTabs;', ctx);
