@@ -9,7 +9,7 @@
   "main": "bot.js",
   "scripts": {
     "start": "node bot.js",
-    "test": "node --test tests/*.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.mjs",
     "test:sync": "node --test tests/status-sync-test.mjs"
   },
   "dependencies": {
