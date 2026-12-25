@@ -498,23 +498,18 @@ $('tierCopy').onclick = async () => {
   const heading = `Tier-Liste ${season} · ${$('tierPerson').value}`;
   notice('Bild wird erstellt …');
   const picture = tierPicture(rows, heading);
-  const fileName = heading.replace(/[^\p{L}\p{N}\s.-]+/gu, '').trim().replace(/\s+/g, '-') + '.png';
-  const download = blob => {
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: fileName });
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  };
   if (navigator.canShare && matchMedia('(pointer: coarse)').matches) try {
-    const files = [new File([await picture], fileName, { type: 'image/png' })];
+    const files = [new File([await picture], pictureFile(heading), { type: 'image/png' })];
     if (navigator.canShare({ files })) { await navigator.share({ files }); $('notice').hidden = true; return; }
   } catch (e) { if (e?.name === 'AbortError') { $('notice').hidden = true; return; } }
   try {
-    await copyPicture(picture);
+    if (await copyPicture(picture, heading) === 'shown') { $('notice').hidden = true; return; }
     const blob = await picture;
-    notice('Bild kopiert, in Discord mit Strg+V einfügen. Kommt dort nichts an: herunterladen und hochladen.', () => download(blob));
+    notice('Bild kopiert, in Discord mit Strg+V einfügen. Kommt dort nichts an: herunterladen und hochladen.', () => savePicture(blob, heading));
   } catch {
     const blob = await picture.catch(() => null);
     if (!blob) { notice('Das Bild ließ sich nicht erstellen.'); return; }
-    download(blob);
+    savePicture(blob, heading);
     notice('Kopieren als Bild ging hier nicht: das Bild wurde heruntergeladen, in Discord einfach hochladen.');
   }
 };

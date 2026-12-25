@@ -1435,11 +1435,49 @@ async function shareOrCopy(text) {
   await navigator.clipboard.writeText(text);
   return 'copied';
 }
-// Puts a picture (a promise of a PNG blob) on the clipboard. Safari only allows it within the tap, so it gets the
-// promise; everything else gets the finished picture (with a promise, Opera reported success but the clipboard stayed empty).
-async function copyPicture(picture) {
+const pictureFile = heading =>
+  heading
+    .replace(/[^\p{L}\p{N}\s.-]+/gu, '')
+    .trim()
+    .replace(/\s+/g, '-') + '.png';
+function savePicture(blob, heading) {
+  const a = Object.assign(document.createElement('a'), {
+    href: URL.createObjectURL(blob),
+    download: pictureFile(heading)
+  });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+// Puts a picture (a promise of a PNG blob) on the clipboard: 'copied'. Safari only allows it within the tap, so it
+// gets the promise; everything else gets the finished picture. Opera reports success but its clipboard stays empty
+// (25 December 2026, with either): there the picture is shown to copy with a right click, 'shown'.
+async function copyPicture(picture, heading) {
+  if (/\bOPR\//.test(navigator.userAgent)) {
+    showPicture(await picture, heading);
+    return 'shown';
+  }
   const png = /^Apple/.test(navigator.vendor) ? picture : await picture;
   await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+  return 'copied';
+}
+function showPicture(blob, heading) {
+  const src = URL.createObjectURL(blob);
+  const dlg = document.createElement('dialog');
+  dlg.className = 'dlg picture-dlg';
+  dlg.setAttribute('aria-labelledby', 'pictureTitle');
+  dlg.innerHTML = `<h2 id="pictureTitle">Bild für Discord</h2>
+    <p>Rechtsklick auf das Bild, „Bild kopieren“, dann in Discord mit Strg+V einfügen.</p>
+    <img src="${esc(src)}" alt="${esc(heading)}">
+    <div class="dlg-row dlg-foot"><button type="button" class="pill primary">Herunterladen</button><button type="button" class="pill" value="cancel">Schließen</button></div>`;
+  const [save, close] = dlg.querySelectorAll('button');
+  save.onclick = () => savePicture(blob, heading);
+  close.onclick = () => dlg.close();
+  dlg.onclose = () => {
+    URL.revokeObjectURL(src);
+    dlg.remove();
+  };
+  document.body.append(dlg);
+  dlg.showModal();
 }
 if (typeof document !== 'undefined' && typeof HTMLDialogElement === 'function') {
   // S6: the back gesture (or button) closes the open dialog instead of leaving the page. Opening one adds a
