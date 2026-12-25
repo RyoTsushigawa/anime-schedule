@@ -76,11 +76,12 @@ async function pin(channel, id) {
     return note ? 'pinned, pin notice removed' : 'pinned (no pin notice found)';
   } catch (e) { return 'not pinned: ' + e.message; }
 }
-// "Heute raus" (and "Später da", "Früher weg") under the post: only a message the bot itself sent can carry a button the bot answers
+// "Heute raus" (and "Später da", "Früher weg", "Spontan da") under the post: only a message the bot itself sent can carry a button the bot answers
 // (bot/features/absent-message.js, custom_id absmsg:daily:<day>). The bot posts into the webhook's channel;
 // without its token, or when Discord refuses, the webhook posts as before (without the button).
 // "Später da" / "Früher weg" answer with today's show times to pick from (absmsg:later / absmsg:early).
-const awayButton = day => [{ type: 1, components: [['Heute raus', 'daily'], ['Später da', 'later'], ['Früher weg', 'early']]
+// "Spontan da" (absmsg:maybe, bot 8.28): not planned with, but might turn up.
+const awayButton = day => [{ type: 1, components: [['Heute raus', 'daily'], ['Später da', 'later'], ['Früher weg', 'early'], ['Spontan da', 'maybe']]
   .map(([label, action]) => ({ type: 2, style: 2, label, custom_id: `absmsg:${action}:${day}` })) }];
 async function botSend(method, path, body) {
   const res = await fetch(API + path, { method, headers: { Authorization: `Bot ${botToken}`, 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/RyoTsushigawa/anime-schedule, 1)' }, body: JSON.stringify(body) });

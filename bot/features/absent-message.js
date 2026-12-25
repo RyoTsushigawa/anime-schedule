@@ -156,7 +156,7 @@ async function enter(person, day, from = null, until = null, today = todayKey(),
 	};
 }
 
-async function dailyAway(interaction, day) {
+async function dailyAway(interaction, day, maybe = false) {
 	const today = todayKey();
 	await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 	if (day !== today)
@@ -175,11 +175,13 @@ async function dailyAway(interaction, day) {
 				});
 			return interaction.editReply({
 				...quiet,
-				content: 'Wer bist du? Für heute als abwesend eintragen:',
-				components: buttons(people.slice(0, 25).map(p => button(`${PREFIX}who:${interaction.user.id}:${day}::${p}`, p)))
+				content: `Wer bist du? Für heute als ${maybe ? 'spontan da' : 'abwesend'} eintragen:`,
+				components: buttons(
+					people.slice(0, 25).map(p => button(`${PREFIX}who:${interaction.user.id}:${day}:${encodeTime(null, null, maybe)}:${p}`, p))
+				)
 			});
 		}
-		await interaction.editReply(await enter(person, day, null, null, today));
+		await interaction.editReply(await enter(person, day, null, null, today, maybe));
 	} catch (e) {
 		await interaction.editReply({ ...quiet, content: `Nicht gespeichert: ${e.message}` });
 	}
@@ -252,8 +254,9 @@ export default [
 		async button(interaction) {
 			const parts = interaction.customId.split(':');
 			const action = parts[1];
-			// "Heute raus" under the daily post: enters whoever clicks, answered only for them (the post stays as it is)
+			// "Heute raus" / "Spontan da" under the daily post: enters whoever clicks, answered only for them (the post stays as it is)
 			if (action === 'daily') return dailyAway(interaction, parts[2]);
+			if (action === 'maybe') return dailyAway(interaction, parts[2], true);
 			if (action === 'later' || action === 'early') return dailyTimes(interaction, action, parts[2]);
 			await interaction.deferUpdate();
 			try {
