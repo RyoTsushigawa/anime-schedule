@@ -36,7 +36,7 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 - Colours come from the variables in `style.css` (`--bg`, `--card`, `--text`, `--muted`, `--line`, `--accent`, `--accent-text`), never a fixed hex for page chrome. Text for good and bad news (won, confirmed, a falling price) uses `--good` and `--bad`, which are dark enough in light mode; `--green` is for filled marks. Tool pages take the member's accent with `<script src="tool-theme.js" data-accent>`.
 - Every page loads `style.css` and works in dark, light and high-contrast mode, Wrapped included.
 - Ticks and options (checkboxes, radio buttons) use the accent (`style.css`), never the browser's blue.
-- Fixed colours only where they are the content: tier colours, the Profile's collector card, Wrapped's story cards, game boards.
+- Fixed colours only where they are the content: tier colours, the Profile's collector card, Wrapped's story cards (a drawn scene each, `wrapped-scenes/`), game boards.
 - One font, the system UI font. Display fonts (Georgia, handwriting, monospace) only on the Profile's collector card.
 - Symbols are line icons (inline SVG, as in Mehr) or text glyphs that belong to the UI (✓ ✕ ⚠ ★ ♡ ✦). No colour emoji as icons in headings, tabs, cards or labels; they are fine where they are the content (🟩🟥 results copied to Discord, Troddl reactions, rating smileys, Jeopardy medals).
 
