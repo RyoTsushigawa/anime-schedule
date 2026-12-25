@@ -49,7 +49,7 @@ open ports.
 | `/fallakte zeigen / verwarnen / löschen` | Case history per person: warnings noted here, plus timeouts, kicks and bans from the server's audit log (from anyone, also the anti-spam) from the moment it is switched on. Only for you; `verwarnen öffentlich:True` tells the person in the channel | Timeout Members |
 | `/befristet rolle / bann / liste / behalten` | Roles and bans that end by themselves after 1 minute to 365 days (`30m`, `2h`, `7 Tage`, `2 Wochen`), checked every minute. Taken away by hand, the timer goes too; `behalten` makes one permanent. Only roles and people below your own highest role | Manage Roles; `bann`: also Ban Members |
 | `/settings backup` | Private file with the bot's data and the server's channels, roles and permissions. For looking things up and rebuilding by hand; nothing is restored automatically | Manage Server |
-| `/settings check` | Private report of bot version, sync health, integrations, which group names are not yet linked to a Discord account, channels, roles and permissions, plus a look at the server's rights: what @everyone may do, bots with Administrator, open channels in private categories | Manage Server |
+| `/settings check` | Private report of bot version, sync health, integrations, which group names are not yet linked to a Discord account, channels, roles and permissions, plus a look at the server's rights: what @everyone may do, bots with Administrator, open channels in private categories. Menus below it hide notices that are meant to be that way, or show them again | Manage Server |
 
 Who can use which command can be changed in Discord under
 Server Settings → Integrations → the bot.

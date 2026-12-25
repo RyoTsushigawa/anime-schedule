@@ -748,7 +748,7 @@ client.on('interactionCreate', async interaction => {
 				? [features.find(f => f.data.name === interaction.commandName && f.autocomplete), 'autocomplete']
 				: interaction.isModalSubmit()
 					? [features.find(f => f.modalPrefix && interaction.customId.startsWith(f.modalPrefix)), 'modal']
-					: interaction.isButton()
+					: interaction.isButton() || interaction.isStringSelectMenu()
 						? [features.find(f => f.buttonPrefix && interaction.customId.startsWith(f.buttonPrefix)), 'button']
 						: [];
 	if (feature) {

@@ -1,7 +1,8 @@
 // Read-only checks of this server's saved configuration and site integrations. Never exposes .env secrets.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { PermissionFlagsBits as Perm, ChannelType, MessageFlags } from 'discord.js';
-import { replyLong } from '../reply.js';
+import { PermissionFlagsBits as Perm, ChannelType, ComponentType, MessageFlags } from 'discord.js';
+import { replyLong, splitReply } from '../reply.js';
 import { selfRoleProblem } from '../roles.js';
 import { scheduleSyncHealth } from './site-delays.js';
 import { dailySyncHealth, dailyPost } from './site-daily.js';
@@ -243,18 +244,60 @@ export function missingNotice(gone, told = []) {
 	return fresh.length ? `⚠️ **Kanal oder Rolle fehlt**\n${fresh.map(t => `- ${t}`).join('\n')}` : null;
 }
 
-async function permissionReport(guild, configs) {
+async function permissionFindings(guild, configs) {
 	const [channels, roles] = await Promise.all([guild.channels.fetch(), guild.roles.fetch()]);
 	const found = auditPermissions(guild, channels, roles, [
 		{ id: configs.tickets?.guilds?.[guild.id]?.logChannelId, label: 'Ticket-Protokolle' },
 		{ id: process.env.SIGNAL_CHANNEL?.trim(), label: 'Bot-Signale' }
 	]);
-	const admins = adminRoles(roles);
+	return { found: found.map(f => `⚠️ ${f}`), admins: adminRoles(roles) };
+}
+
+// v8.30: notices that are meant to be that way can be hidden, per server. Saved is a hash of the text (a menu value has
+// at most 100 characters), so a notice whose content changes shows up again.
+export const noticeKey = text => createHash('sha1').update(text).digest('hex').slice(0, 16);
+
+export function noticeLines(found, hidden, none) {
+	const shown = found.filter(text => !hidden.includes(noticeKey(text)));
+	const count = found.length - shown.length;
 	return [
-		'**Rechte**',
-		...(found.length ? found.map(f => `⚠️ ${f}`) : ['✅ Keine auffälligen Rechte und keine offenen privaten Kanäle gefunden.']),
-		...(admins.length ? [`Administrator haben: ${admins.map(id => `<@&${id}>`).join(', ')}`] : [])
+		...(found.length ? shown : [none]),
+		...(count ? [`${count} ${count === 1 ? 'gewollter Hinweis' : 'gewollte Hinweise'} ausgeblendet.`] : [])
 	].join('\n');
+}
+
+// Menus don't render mentions, so channels and roles are named. Discord allows 25 entries; the next ones follow once these are hidden.
+export function hideMenus(guild, found, hidden) {
+	const plain = text =>
+		text
+			.replace(/^⚠️ /, '')
+			.replace(/<#(\d+)>/g, (m, id) => `#${guild.channels.cache.get(id)?.name ?? id}`)
+			.replace(/<@&(\d+)>/g, (m, id) => `@${guild.roles.cache.get(id)?.name ?? id}`)
+			.replace(/\*\*|`/g, '');
+	const menu = (custom_id, placeholder, texts) => {
+		const options = texts.slice(0, 25).map(text => {
+			const [label, description] = splitReply(plain(text), 100);
+			return { value: noticeKey(text), label, description };
+		});
+		const select = { type: ComponentType.StringSelect, custom_id, placeholder, min_values: 1, max_values: options.length, options };
+		return options.length ? [{ type: ComponentType.ActionRow, components: [select] }] : [];
+	};
+	const isHidden = text => hidden.includes(noticeKey(text));
+	return [
+		...menu(
+			'check:hide',
+			'Gewollte Hinweise ausblenden',
+			found.filter(text => !isHidden(text))
+		),
+		...menu('check:show', 'Wieder einblenden', found.filter(isHidden))
+	];
+}
+
+// The menus as they are now, after a choice in them was saved
+export async function currentMenus(guild, context, hidden) {
+	const { configs } = readConfigs();
+	const found = [...(await checkSettings(guild, configs, context)), ...(await permissionFindings(guild, configs)).found];
+	return hideMenus(guild, found, hidden);
 }
 
 export default {
@@ -265,7 +308,9 @@ export default {
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 		const { configs, errors } = readConfigs();
 		try {
-			const issues = [...errors, ...(await checkSettings(interaction.guild, configs, context))];
+			const issues = await checkSettings(interaction.guild, configs, context);
+			const { found, admins } = await permissionFindings(interaction.guild, configs);
+			const hidden = configs.settings?.guilds?.[interaction.guildId]?.hidden ?? [];
 			const summary = integrationSummary(configs, context) + '\n' + (await namesLine());
 			const today = todayKey();
 			const hints = repairHints({
@@ -284,12 +329,17 @@ export default {
 				'**Settings check**\n' +
 					summary +
 					'\n\n' +
-					(issues.length ? issues.join('\n') : '✅ No problems found in the configured channels, roles and permissions.') +
-					'\n\n' +
-					(await permissionReport(interaction.guild, configs)) +
+					errors.map(e => e + '\n').join('') +
+					noticeLines(issues, hidden, '✅ No problems found in the configured channels, roles and permissions.') +
+					'\n\n**Rechte**\n' +
+					noticeLines(found, hidden, '✅ Keine auffälligen Rechte und keine offenen privaten Kanäle gefunden.') +
+					(admins.length ? `\nAdministrator haben: ${admins.map(id => `<@&${id}>`).join(', ')}` : '') +
 					(hints.length ? '\n\n**Seite und Abgleich**\n' + hints.map(h => `⚠️ ${h}`).join('\n') : '') +
 					'\n\nThis checks saved settings; it does not send test posts or change anything.'
 			);
+			const components = hideMenus(interaction.guild, [...issues, ...found], hidden);
+			if (components.length)
+				await interaction.followUp({ content: 'Ist etwas davon bei euch so gewollt?', components, flags: MessageFlags.Ephemeral });
 		} catch {
 			await replyLong(
 				interaction,
