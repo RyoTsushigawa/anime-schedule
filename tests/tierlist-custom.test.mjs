@@ -54,7 +54,7 @@ test('tier editor is compact; the Discord picture uses custom tier labels, and r
   assert.match(html,/id="tierEditorRows"/);
   assert.match(js,/\$\('tierCopy'\)\.onclick/);
   assert.match(js,/name: t\.name, color: TIER_COLORS\[i\]/);
-  assert.match(js,/new ClipboardItem\(\{ 'image\/png': picture \}\)/);
+  assert.match(js,/await copyPicture\(picture\)/);
   assert.match(js,/localStorage\.removeItem\(storeKey\(\)\)/);
   assert.doesNotMatch(js,/localStorage\.removeItem\(layoutKey\(\)\)/);
   assert.match(js,/tiers\.length\s*<=\s*1/);
@@ -65,10 +65,10 @@ test('the Discord picture: phones share it, a copied one can still be downloaded
     const seen = { shared: 0, copied: 0, downloads: [] }, els = {};
     const $ = id => els[id] ||= { value: 'Rei', selectedOptions: [{ textContent: 'Herbst 2026' }], hidden: false };
     const code = js.slice(js.indexOf('let noticeTimer'), js.indexOf('const keyOf')) + js.slice(js.indexOf("$('tierCopy').onclick"), js.indexOf('let resetArmed'));
-    new Function('$', 'navigator', 'matchMedia', 'ClipboardItem', 'URL', 'document', 'setTimeout', 'clearTimeout',
+    new Function('$', 'navigator', 'matchMedia', 'copyPicture', 'URL', 'document', 'setTimeout', 'clearTimeout',
       'state', 'tiers', 'TIER_COLORS', 'allTierShows', 'keyOf', 'titleOf', 'tierPicture', code)(
-      $, { canShare: () => true, share: async () => { seen.shared++; if (share) throw Object.assign(Error(share), { name: share }); }, clipboard: { write: async () => { seen.copied++; } } },
-      () => ({ matches: phone }), class {}, { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
+      $, { canShare: () => true, share: async () => { seen.shared++; if (share) throw Object.assign(Error(share), { name: share }); } },
+      () => ({ matches: phone }), async () => { seen.copied++; }, { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
       { createElement: () => ({ click() { seen.downloads.push(this.download); } }) }, () => 0, () => {},
       { S: ['a'] }, [{ id: 'S', name: 'S' }], ['#fff'], () => ['a'], k => k, k => k, async () => new Blob(['x']));
     await $('tierCopy').onclick();
@@ -82,6 +82,16 @@ test('the Discord picture: phones share it, a copied one can still be downloaded
   assert.deepEqual([phone.shared, phone.copied, phone.$('notice').hidden], [1, 0, true]);
   assert.equal((await run({ phone: true, share: 'AbortError' })).copied, 0, 'closing the share sheet copies nothing');
   assert.equal((await run({ phone: true, share: 'NotAllowedError' })).copied, 1, 'sharing refused: copied as before');
+});
+
+test('copying a picture: Safari gets the promise within the tap, everything else the finished picture', async () => {
+  const code = common.match(/async function copyPicture[\s\S]*?\n}\n/)[0];
+  for (const [vendor, isPromise] of [['Apple Computer, Inc.', true], ['Google Inc.', false], ['', false]]) {
+    let given;
+    const nav = { vendor, clipboard: { write: async ([item]) => { given = item.png; } } };
+    await new Function('navigator', 'ClipboardItem', code + 'return copyPicture;')(nav, class { constructor(d) { this.png = d['image/png']; } })(Promise.resolve('png'));
+    assert.equal(given instanceof Promise, isPromise, vendor);
+  }
 });
 
 test('shown covers are plain images; the Discord picture loads its own CORS copy', () => {

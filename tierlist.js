@@ -508,8 +508,7 @@ $('tierCopy').onclick = async () => {
     if (navigator.canShare({ files })) { await navigator.share({ files }); $('notice').hidden = true; return; }
   } catch (e) { if (e?.name === 'AbortError') { $('notice').hidden = true; return; } }
   try {
-    // the promise goes into the ClipboardItem right away: Safari only allows the write within the tap
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })]);
+    await copyPicture(picture);
     const blob = await picture;
     notice('Bild kopiert, in Discord mit Strg+V einfügen. Kommt dort nichts an: herunterladen und hochladen.', () => download(blob));
   } catch {

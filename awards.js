@@ -1613,14 +1613,9 @@ copyButton.onclick = async () => {
     if (rows.length) {
       awardsStatus.textContent = 'Bild wird erstellt …';
       try {
-        await navigator.clipboard.write([
-          new ClipboardItem({
-            'image/png': resultsPicture(
-              rows,
-              (isYearly() ? 'Jahres-Awards · ' : 'Seasonal Anime Awards · ') + seasonName()
-            )
-          })
-        ]);
+        await copyPicture(
+          resultsPicture(rows, (isYearly() ? 'Jahres-Awards · ' : 'Seasonal Anime Awards · ') + seasonName())
+        );
         awardsStatus.textContent = 'Ergebnis als Bild kopiert. Einfach in Discord einfügen (Strg+V).';
         return;
       } catch {

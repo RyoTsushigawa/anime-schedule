@@ -1435,6 +1435,12 @@ async function shareOrCopy(text) {
   await navigator.clipboard.writeText(text);
   return 'copied';
 }
+// Puts a picture (a promise of a PNG blob) on the clipboard. Safari only allows it within the tap, so it gets the
+// promise; everything else gets the finished picture (with a promise, Opera reported success but the clipboard stayed empty).
+async function copyPicture(picture) {
+  const png = /^Apple/.test(navigator.vendor) ? picture : await picture;
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+}
 if (typeof document !== 'undefined' && typeof HTMLDialogElement === 'function') {
   // S6: the back gesture (or button) closes the open dialog instead of leaving the page. Opening one adds a
   // history entry; closing it any other way takes that entry back out, so back works as before afterwards.
