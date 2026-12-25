@@ -273,7 +273,7 @@ function wrappedLieCard(season,titles) {
  if(real.length<3)return [];
  const rows=[0,1,2].map(i=>[real[(turn+i*Math.floor(real.length/3))%real.length],i+1]);
  rows.splice(turn*3%4,0,[WRAPPED_FAKES[turn%WRAPPED_FAKES.length],4]);
- return [{kicker:'Drei Titel und eine Lüge',title:'Einen dieser Anime gibt es nicht. Welchen?',scene:'steckbrief',party:true,
+ return [{kicker:'Drei Titel und eine Lüge',title:'Einen dieser Anime gibt es nicht. Welchen?',scene:'lupe',party:true,
   html:'<ol class="rank lie">'+rows.map(([t,step],i)=>'<li><small>'+'ABCD'[i]+'</small><span>'+wrappedSafe(t)+'</span><b>'+wrappedSecret(step===4?'Erfunden!':'Echt',step)+'</b></li>').join('')+'</ol>',
   bets:[{from:1,to:4,q:'Welchen dieser Anime gibt es nicht?',options:rows.map(([t])=>t),right:rows.find(([,step])=>step===4)[0]}],
   note:'Die drei echten standen wirklich auf eurem Plan. Der vierte ist frei erfunden, noch.'}];
@@ -638,12 +638,12 @@ async function wrappedRender(fresh=false) {
   if(topShow&&!person){
     // the countdown: place 5 first, the most popular show last
     const five=stats.audience.filter(s=>s.count>1).slice(0,5);
-    cards.push({kicker:'Hier kamen viele zusammen',title:'Welche Serie hatten die meisten auf dem Plan?',scene:'matsuri',party:true,
+    cards.push({kicker:'Hier kamen viele zusammen',title:'Welche Serie hatten die meisten auf dem Plan?',scene:'konzert',party:true,
       html:'<ol class="rank countdown">'+five.map((s,i)=>'<li><small>'+(i+1)+'</small>'+wrappedSecret((coverOf(media,s.key,'cover')?'<img src="'+coverOf(media,s.key,'cover')+'" alt="">':'')+wrappedSafe(s.title),five.length-i)+'<b>'+s.count+' Pläne</b></li>').join('')+'</ol>',bets:wrappedCountdownBets(five,stats.audience),
       note:'Gezählt werden Plan-Einträge. MaRyo ist ein Eintrag für zwei Menschen; Vielleicht und bedingte Zusagen sind eingeschlossen. Bei Gleichstand nach Alphabet.'});
   }
   if(!person)cards.push(...wrappedLieCard(season,stats.audience.map(s=>s.title)));
-  if(topShow&&person)cards.push({kicker:shared?'Eure größte Runde':'Deine größte Runde',title:topShow.title,scene:'matsuri',cover:coverOf(media,topShow.key),
+  if(topShow&&person)cards.push({kicker:shared?'Eure größte Runde':'Deine größte Runde',title:topShow.title,scene:'konzert',cover:coverOf(media,topShow.key),
     html:'<div class="big">'+topShow.count+'</div><p>Plan-Einträge hatten diese Serie dabei. Eine von '+(shared?'euren':'deinen')+' Serien mit besonders viel Gesellschaft.</p>',note:'Gezählt werden Plan-Einträge. MaRyo ist ein Eintrag für zwei Menschen; Vielleicht und bedingte Zusagen sind eingeschlossen.'});
   if(stats.partner&&person)cards.push({kicker:shared?'Oft an eurer Seite':'Oft an deiner Seite',title:stats.partner[0],scene:'sakura',
     html:'<p>'+stats.partner[1]+' gemeinsame Serien im Plan. Da gab es einige Gelegenheiten für ein „Schauen wir die zusammen?“</p>'+wrappedMeter(stats.ranking.slice(0,5).map(([p,n])=>[{person:p},n+' gemeinsam',n/stats.partner[1],colorOf(p)])),note:'Verglichen werden Serien in den Plänen, keine Anwesenheitslisten. MaRyo ist hier ein gemeinsamer Plan für zwei Menschen.'});
@@ -861,7 +861,7 @@ $('download').onclick=()=>{
   const ctx=canvas.getContext('2d');
   // the scene, toned down behind the text
   const look=getComputedStyle(card),scene=card.querySelector('.scene');
-  if(scene.complete&&scene.naturalWidth)ctx.drawImage(scene,(1080-2400)*.78,0,2400,1350);
+  if(scene.complete&&scene.naturalWidth)ctx.drawImage(scene,1080-2400,0,2400,1350);
   ctx.globalAlpha=.7;ctx.fillStyle=look.getPropertyValue('--card');ctx.fillRect(0,0,1080,1350);ctx.globalAlpha=1;ctx.fillStyle=look.color;
   const draw=(value,x,y,width,size,bold=false,maxLines=4)=>{
     ctx.font=(bold?'700':'400')+' '+size+'px sans-serif';
@@ -879,7 +879,7 @@ $('download').onclick=()=>{
   draw(data.kicker,80,140,920,22,false,2);
   let y=draw(data.title,80,240,920,62,true,4)+40;
   const number=card.querySelector('.big');
-  if(number){y+=135;draw(number.dataset.count||number.textContent,75,y,940,170,true,1);y+=75;}
+  if(number){y+=135;ctx.fillStyle=look.getPropertyValue('--pop');draw(number.dataset.count||number.textContent,75,y,940,170,true,1);ctx.fillStyle=look.color;y+=75;}
   for(const p of card.querySelectorAll('p:not(.kicker):not(.caption)'))y=draw(p.textContent,80,y,920,32,false,4)+28;
   const metrics=[...card.querySelectorAll('.metric')];
   if(metrics.length){
