@@ -114,9 +114,9 @@
 }
 @media (prefers-reduced-motion: reduce) { .story-enter > .scene, .story-enter .story-cover { animation: none; } .story-enter .bar-fill, .story-enter .meter li::after { animation: none; } .secret > span { transition: none; } }
 /* A scene per card, drawn in wrapped-scenes/: a calm ground in the card's colour and one large motif at the bottom right.
-   The text keeps the rest for itself. */
+   The text keeps the rest for itself. The scene is out of focus; its scale keeps the soft edges outside the card. */
 .story { padding-bottom: clamp(130px, 19vw, 210px); background: var(--card); }
-.story > .scene { position: absolute; inset: auto 0 0; z-index: -3; width: 100%; height: auto; object-fit: cover; object-position: 100% 100%; }
+.story > .scene { position: absolute; inset: auto 0 0; z-index: -3; width: 100%; height: auto; object-fit: cover; object-position: 100% 100%; filter: blur(6px); scale: 1.05; }
 .story:is(.scene-picknick, .scene-urkunde, .scene-kalender, .scene-zeitung, .scene-tafel, .scene-manga, .scene-gala) > .scene { height: 100%; }
 /* beside a tall motif the text keeps to the left; over a row of things it ends above it */
 @media (min-width: 561px) {
@@ -189,6 +189,7 @@
   .story { padding-bottom: 196px; }
   /* a long, narrow card would blow the drawing up: it stands at the bottom, on a ground of the same colour */
   .story:not(.scene-picknick, .scene-urkunde, .scene-kalender, .scene-zeitung, .scene-gala) > .scene { height: 320px; }
+  .story > .scene { filter: blur(4px); }
   .story.scene-jahreszeiten > .scene { height: 220px; object-position: 50% 100%; }
   :is(.scene-urkunde, .scene-kalender, .scene-zeitung, .scene-picknick)::after { inset: 10px; }
   :is(.scene-kalender, .scene-picknick, .scene-tafel, .scene-urkunde:has(.titles)) { padding-bottom: 40px; }
