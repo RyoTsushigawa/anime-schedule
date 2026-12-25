@@ -51,6 +51,28 @@
     "monogatari series: off & monster season - wazamonogatari: karen ogre": {
      "sequelStatus": "sequel"
     },
+    "sudachi no maoujou": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "DX_XBDUo1P0",
+     "title": "The Fledgling Demon Lord's Starter Shop - New Anime Official Trailer (With Eng Subtitles)",
+     "seconds": 67,
+     "subtitleEvidence": {
+      "videoId": "DX_XBDUo1P0",
+      "checkedAt": "2026-12-20T15:44:09.794Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": [
+       "en"
+      ]
+     },
+     "subtitles": "en"
+    },
     "odebu akujo ni tensei shitara, nazeka last boss oujisama ni shuuchaku sareteimasu": {
      "auto": true,
      "type": "full_trailer",
@@ -78,6 +100,23 @@
      "subtitleEvidence": {
       "videoId": "ky1EjKvGMrA",
       "checkedAt": "2026-12-20T15:44:06.840Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
+    },
+    "shin oishinbo": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "K7DZiGev_8I",
+     "title": "TVアニメ『新 美味しんぼ』メインPV | 美味しんぼ",
+     "seconds": 104,
+     "subtitleEvidence": {
+      "videoId": "K7DZiGev_8I",
+      "checkedAt": "2026-12-20T15:44:10.608Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -210,45 +249,6 @@
     "mairimashita! iruma-kun: if episode of mafia": {
      "sequelStatus": "sequel"
     },
-    "sudachi no maoujou": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "DX_XBDUo1P0",
-     "title": "The Fledgling Demon Lord's Starter Shop - New Anime Official Trailer (With Eng Subtitles)",
-     "seconds": 67,
-     "subtitleEvidence": {
-      "videoId": "DX_XBDUo1P0",
-      "checkedAt": "2026-12-20T15:44:09.794Z",
-      "status": "checked",
-      "tracks": [
-       "en"
-      ],
-      "automatic": [],
-      "forced": [],
-      "claimed": [
-       "en"
-      ]
-     },
-     "subtitles": "en"
-    },
-    "shin oishinbo": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "K7DZiGev_8I",
-     "title": "TVアニメ『新 美味しんぼ』メインPV | 美味しんぼ",
-     "seconds": 104,
-     "subtitleEvidence": {
-      "videoId": "K7DZiGev_8I",
-      "checkedAt": "2026-12-20T15:44:10.608Z",
-      "status": "checked",
-      "tracks": [],
-      "automatic": [],
-      "forced": [],
-      "claimed": []
-     }
-    },
     "mera × death: shinigami to boku no ijou na koi": {
      "auto": true,
      "type": "full_trailer",
@@ -326,6 +326,26 @@
       "claimed": []
      }
     },
+    "sekiro: no defeat (tv)": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "IanqpvZsp_s",
+     "title": "Sekiro: No Defeat | Official Trailer 2 | Crunchyroll",
+     "seconds": 110,
+     "subtitleEvidence": {
+      "videoId": "IanqpvZsp_s",
+      "checkedAt": "2026-12-20T15:44:14.755Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     },
+     "subtitles": "en"
+    },
     "kekkaishi no ichirinka": {
      "auto": true,
      "type": "full_trailer",
@@ -366,26 +386,6 @@
       "forced": [],
       "claimed": []
      }
-    },
-    "sekiro: no defeat (tv)": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "IanqpvZsp_s",
-     "title": "Sekiro: No Defeat | Official Trailer 2 | Crunchyroll",
-     "seconds": 110,
-     "subtitleEvidence": {
-      "videoId": "IanqpvZsp_s",
-      "checkedAt": "2026-12-20T15:44:14.755Z",
-      "status": "checked",
-      "tracks": [
-       "en"
-      ],
-      "automatic": [],
-      "forced": [],
-      "claimed": []
-     },
-     "subtitles": "en"
     },
     "gacha wo mawashite nakama wo fuyasu: saikyou no bishoujo gundan wo tsukuriagero": {
      "auto": true,

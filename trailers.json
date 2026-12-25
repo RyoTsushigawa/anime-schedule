@@ -88,6 +88,36 @@
      "searched": "2026-11-11T13:39:20.639Z"
     },
     {
+     "romaji": "Sudachi no Maoujou",
+     "english": "The Fledgling Demon Lord's Starter Shop",
+     "anilist": 213497,
+     "skip": null,
+     "video": "DX_XBDUo1P0",
+     "videoTitle": "The Fledgling Demon Lord's Starter Shop - New Anime Official Trailer (With Eng Subtitles)",
+     "channel": "MiracuStream",
+     "subs": [
+      "en"
+     ],
+     "officialCheck": true,
+     "subsCheck": true,
+     "caption": true,
+     "searched": "2026-11-11T18:55:17.510Z",
+     "seconds": 67,
+     "subtitleEvidence": {
+      "videoId": "DX_XBDUo1P0",
+      "checkedAt": "2026-12-20T15:44:09.794Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": [
+       "en"
+      ]
+     }
+    },
+    {
      "romaji": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
      "english": "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me",
      "anilist": null,
@@ -128,6 +158,30 @@
      "subtitleEvidence": {
       "videoId": "ky1EjKvGMrA",
       "checkedAt": "2026-12-20T15:44:06.840Z",
+      "status": "checked",
+      "tracks": [],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
+    },
+    {
+     "romaji": "Shin Oishinbo",
+     "english": "Shin Oishinbo",
+     "anilist": 217008,
+     "skip": null,
+     "video": "K7DZiGev_8I",
+     "videoTitle": "TVアニメ『新 美味しんぼ』メインPV | 美味しんぼ",
+     "seconds": 104,
+     "channel": "美味しんぼ 公式チャンネル【デジタルリマスター版】",
+     "caption": false,
+     "via": "anilist",
+     "subsCheck": true,
+     "searched": "2026-12-20T15:44:10.608Z",
+     "subs": [],
+     "subtitleEvidence": {
+      "videoId": "K7DZiGev_8I",
+      "checkedAt": "2026-12-20T15:44:10.608Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -318,60 +372,6 @@
      "searched": "2026-11-11T13:38:06.418Z"
     },
     {
-     "romaji": "Sudachi no Maoujou",
-     "english": "The Fledgling Demon Lord's Starter Shop",
-     "anilist": 213497,
-     "skip": null,
-     "video": "DX_XBDUo1P0",
-     "videoTitle": "The Fledgling Demon Lord's Starter Shop - New Anime Official Trailer (With Eng Subtitles)",
-     "channel": "MiracuStream",
-     "subs": [
-      "en"
-     ],
-     "officialCheck": true,
-     "subsCheck": true,
-     "caption": true,
-     "searched": "2026-11-11T18:55:17.510Z",
-     "seconds": 67,
-     "subtitleEvidence": {
-      "videoId": "DX_XBDUo1P0",
-      "checkedAt": "2026-12-20T15:44:09.794Z",
-      "status": "checked",
-      "tracks": [
-       "en"
-      ],
-      "automatic": [],
-      "forced": [],
-      "claimed": [
-       "en"
-      ]
-     }
-    },
-    {
-     "romaji": "Shin Oishinbo",
-     "english": "Shin Oishinbo",
-     "anilist": 217008,
-     "skip": null,
-     "video": "K7DZiGev_8I",
-     "videoTitle": "TVアニメ『新 美味しんぼ』メインPV | 美味しんぼ",
-     "seconds": 104,
-     "channel": "美味しんぼ 公式チャンネル【デジタルリマスター版】",
-     "caption": false,
-     "via": "anilist",
-     "subsCheck": true,
-     "searched": "2026-12-20T15:44:10.608Z",
-     "subs": [],
-     "subtitleEvidence": {
-      "videoId": "K7DZiGev_8I",
-      "checkedAt": "2026-12-20T15:44:10.608Z",
-      "status": "checked",
-      "tracks": [],
-      "automatic": [],
-      "forced": [],
-      "claimed": []
-     }
-    },
-    {
      "romaji": "Mera × Death: Shinigami to Boku no Ijou na Koi",
      "english": "Mera × Death: The Strange Love Between Me and the Reaper",
      "anilist": 217433,
@@ -489,6 +489,32 @@
      }
     },
     {
+     "romaji": "Sekiro: No Defeat (TV)",
+     "english": "Sekiro: No Defeat (TV)",
+     "anilist": null,
+     "skip": null,
+     "video": "IanqpvZsp_s",
+     "videoTitle": "Sekiro: No Defeat | Official Trailer 2 | Crunchyroll",
+     "channel": "Crunchyroll",
+     "subs": [
+      "en"
+     ],
+     "searched": "2026-11-11T13:40:23.491Z",
+     "seconds": 110,
+     "caption": true,
+     "subtitleEvidence": {
+      "videoId": "IanqpvZsp_s",
+      "checkedAt": "2026-12-20T15:44:14.755Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [],
+      "forced": [],
+      "claimed": []
+     }
+    },
+    {
      "romaji": "Kekkaishi no Ichirinka",
      "english": "Bride of the Barrier Master",
      "anilist": 197619,
@@ -540,32 +566,6 @@
       "automatic": [
        "en"
       ],
-      "forced": [],
-      "claimed": []
-     }
-    },
-    {
-     "romaji": "Sekiro: No Defeat (TV)",
-     "english": "Sekiro: No Defeat (TV)",
-     "anilist": null,
-     "skip": null,
-     "video": "IanqpvZsp_s",
-     "videoTitle": "Sekiro: No Defeat | Official Trailer 2 | Crunchyroll",
-     "channel": "Crunchyroll",
-     "subs": [
-      "en"
-     ],
-     "searched": "2026-11-11T13:40:23.491Z",
-     "seconds": 110,
-     "caption": true,
-     "subtitleEvidence": {
-      "videoId": "IanqpvZsp_s",
-      "checkedAt": "2026-12-20T15:44:14.755Z",
-      "status": "checked",
-      "tracks": [
-       "en"
-      ],
-      "automatic": [],
       "forced": [],
       "claimed": []
      }
@@ -1400,8 +1400,8 @@
    ],
    "playlist": "PLMKUhokF0XN8",
    "url": "https://www.youtube.com/playlist?list=PLMKUhokF0XN8",
-   "synced": "2026-12-22T16:59:22.057Z"
+   "synced": "2026-12-25T16:42:17.317Z"
   }
  },
- "updated": "2026-12-22T16:59:22.057Z"
+ "updated": "2026-12-25T16:42:17.317Z"
 }
