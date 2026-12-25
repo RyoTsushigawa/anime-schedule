@@ -69,11 +69,18 @@ function seasons() {
 // plus the ones next to it, for shows running on from the last plan or premiering early.
 async function activeTabs() {
   const html = await (await fetch(SHEET + '/htmlview')).text();
-  const tabs = [];
-  for (const { name, gid } of tabsFromHtml(html)) {
+  // a tab someone hid once its season was over: Google's list leaves it out, the morning's copy knows it (rule: common.js)
+  let saved = [];
+  try { saved = JSON.parse(await readFile(new URL('../backup/sheet/index.json', import.meta.url), 'utf8')).tabs; } catch {}
+  const listed = tabsFromHtml(html), tabs = [], keepFrom = new Date(2026, 9, 1);
+  const hidden = saved.filter(t => !listed.some(l => l.gid === t.gid)).map(t => ({ ...t, gone: true }));
+  for (const { name, gid, gone } of [...listed, ...hidden]) {
     const m = name.match(/^Guckplan\s+(\S+)\s+(\d{4})/i);
     const month = m && SEASON_MONTH[m[1].toLowerCase()];
-    if (month !== undefined && month !== null) tabs.push({ name, gid, start: new Date(Number(m[2]), month, 1) });
+    if (month === undefined || month === null) continue;
+    const start = new Date(Number(m[2]), month, 1);
+    if (gone && (start < keepFrom || start > Date.now() || tabs.some(t => +t.start === +start))) continue;
+    tabs.push({ name, gid, start });
   }
   tabs.sort((a, b) => b.start - a.start);
   const tab = tabs.find(t => t.start <= Date.now()) || tabs.at(-1) || FALLBACK_TAB;

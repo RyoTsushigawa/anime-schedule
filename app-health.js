@@ -149,8 +149,7 @@ async function sheetPlanTab(seasonName) {
     season
   ];
   const wanted = new RegExp(`^(guckplan|aniplan)\\s+(${words})\\s+${year}$`, 'i');
-  const html = await sheetIndex();
-  return [...html.matchAll(/\{name: "([^"]+)", pageUrl: /g)].map(m => m[1].trim()).find(n => wanted.test(n)) || '';
+  return [...(await sheetTabs()).all.keys()].find(n => wanted.test(n)) || '';
 }
 async function checkSiteHealth() {
   if (siteHealthBusy) return siteHealthBusy;

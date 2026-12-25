@@ -21,13 +21,10 @@ function seasonEndLine(now = new Date()) {
 }
 async function loadStartingSoon() {
   const name = nextSeasonName();
-  const html = await sheetIndex();
-  const gid = [...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)].find(
-    ([, n]) => n.trim() === name
-  )?.[2];
+  const gid = (await sheetTabs()).all.get(name);
   if (!gid) return { name, shows: [] };
   const [csv, catalog] = await Promise.all([
-    fetch(`${SHEET}/export?format=csv&gid=${gid}`).then(r => r.text()),
+    sheetCsvOrBackup(gid),
     fetch('seasons.json', { cache: 'no-cache' })
       .then(r => r.json())
       .catch(() => ({}))

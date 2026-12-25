@@ -93,6 +93,7 @@ function verifiedTrailer(entry) {
 let covers=new Map();
 // A blank URL does not count as successfully cached: retries must be allowed.
 const hasCover=(key)=>typeof covers.get(key)==='string' && /^https:\/\//.test(covers.get(key));
+// true: covers are missing because AniList didn't answer
 async function loadCovers(tab,list){
  const cacheKey='previewCovers:'+tab.gid;
  covers=new Map(); // Never reuse a different season's covers while loading.
@@ -103,7 +104,8 @@ async function loadCovers(tab,list){
  }catch{}
  for(const s of list){const url=indexEntry(s)?.cover;if(/^https:\/\//.test(url||''))covers.set(s.key,url);}
  const want=list.filter(s=>!hasCover(s.key));
- if(!want.length)return;
+ if(!want.length)return false;
+ let failed=false;
  const malId=s=>malLink(s).url.match(/myanimelist\.net\/anime\/(\d+)/)?.[1];
  const byMal=want.filter(malId),byTitle=want.filter(s=>!malId(s));
  // A MAL entry can be missing in AniList; fall back to the English title
@@ -118,7 +120,7 @@ async function loadCovers(tab,list){
     if(url)covers.set(show.key,url);
     else byTitle.push(show);
    }
-  }catch{byTitle.push(...part);}
+  }catch{failed=true;byTitle.push(...part);}
  }
  // A failed batch must not prevent later batches from succeeding.
  for(let i=0;i<byTitle.length;i+=10){
@@ -134,9 +136,10 @@ async function loadCovers(tab,list){
     const url=data['s'+j]?.media?.[0]?.coverImage?.medium;
     if(url)covers.set(show.key,url);
    }
-  }catch{} // A later visit can retry only the missing covers.
+  }catch{failed=true;} // A later visit can retry only the missing covers.
  }
  try{localStorage.setItem(cacheKey,JSON.stringify({time:Date.now(),covers:[...covers].filter(([,url])=>/^https:\/\//.test(url))}));}catch{}
+ return failed&&list.some(s=>!hasCover(s.key));
 }
 // the show's LiveChart entry in seasons.json (MyAnimeList link, cover picture)
 function indexEntry(show){
@@ -840,7 +843,11 @@ async function selectSeason(gid){
   state('');
   updateMemberUI();
   render();
-  loadCovers(next,latest).then(()=>{if(current?.gid===gid)render();});
+  loadCovers(next,latest).then(missing=>{
+   if(current?.gid!==gid)return;
+   render();
+   if(missing&&pv('previewStatus').hidden)state('Einige Cover fehlen, weil AniList gerade nicht antwortet.');
+  });
   loadSequelSuggestions();
   loadTroddlHints();
   loadPrequelChains();

@@ -93,7 +93,7 @@ async function loadScores(){
   try{
    const data=(await anilist(query,{ids:missing.slice(i,i+50)}))?.Page?.media||[];
    for(const e of data)scoreCache.set(e.id,Number(e.averageScore)||0);
-  }catch{}
+  }catch{status('AniList antwortet gerade nicht, darum fehlen Scores im Draft. Später neu laden.');}
  }
  drawDraftStandings();
 }

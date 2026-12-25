@@ -137,10 +137,8 @@ async function aniList(name, season, year) {
 async function aniStats(names) {
   const key = 'profil.anistats.v2',
     list = [...new Set(names)].sort();
-  try {
-    const c = JSON.parse(localStorage.getItem(key));
-    if (c && Date.now() - c.at < 12 * 3600000 && list.every(n => n in c.stats)) return c.stats;
-  } catch {}
+  const c = stash.json(key, null);
+  if (c && Date.now() - c.at < 12 * 3600000 && list.every(n => n in c.stats)) return c.stats;
   if (!list.length) return {};
   const query =
     'query{' +
@@ -151,8 +149,14 @@ async function aniStats(names) {
       )
       .join(' ') +
     '}';
-  const data = (await anilist(query)) || {},
-    stats = {};
+  let data;
+  try {
+    data = (await anilist(query)) || {};
+  } catch (e) {
+    if (c) return c.stats; // without AniList the older numbers
+    throw e;
+  }
+  const stats = {};
   list.forEach((n, i) => {
     const a = data['u' + i]?.statistics?.anime;
     stats[n] = a
@@ -624,7 +628,9 @@ async function renderView(want, { push = false } = {}) {
   const progress = ani
     ? `<b>${esc(moodOf(behind))}</b><div class="pf-bar" aria-hidden="true"><i data-css="width:${Math.max(6, 100 - Math.min(behind, 25) * 4)}%"></i></div>
       <small>${behind} ${behind === 1 ? 'Folge' : 'Folgen'} offen · ${ani.watching} Anime am Schauen (AniList)</small>`
-    : `<b>Fortschritt</b><small>${mal ? 'MyAnimeList-Listen sind nicht öffentlich lesbar.' : 'Kein AniList-Konto verknüpft.'} Hier erscheint der Rückstand, sobald AniList verbunden ist.</small>`;
+    : anilistName
+      ? '<b>Fortschritt</b><small>AniList antwortet gerade nicht. Rückstand, Favorit und Bild fehlen deshalb, bitte später neu laden.</small>'
+      : `<b>Fortschritt</b><small>${mal ? 'MyAnimeList-Listen sind nicht öffentlich lesbar.' : 'Kein AniList-Konto verknüpft.'} Hier erscheint der Rückstand, sobald AniList verbunden ist.</small>`;
   const tiles = [
     [
       'Börse',
