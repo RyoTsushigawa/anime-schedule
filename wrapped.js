@@ -861,7 +861,7 @@ $('download').onclick=()=>{
   const ctx=canvas.getContext('2d');
   // the scene, toned down behind the text
   const look=getComputedStyle(card),scene=card.querySelector('.scene');
-  if(scene.complete&&scene.naturalWidth)ctx.drawImage(scene,1080-2400,0,2400,1350);
+  ctx.filter='blur(16px)';if(scene.complete&&scene.naturalWidth)ctx.drawImage(scene,1120-2480,-5,2480,1395);ctx.filter='none';
   ctx.globalAlpha=.7;ctx.fillStyle=look.getPropertyValue('--card');ctx.fillRect(0,0,1080,1350);ctx.globalAlpha=1;ctx.fillStyle=look.color;
   const draw=(value,x,y,width,size,bold=false,maxLines=4)=>{
     ctx.font=(bold?'700':'400')+' '+size+'px sans-serif';
