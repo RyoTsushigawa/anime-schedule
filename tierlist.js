@@ -1,4 +1,4 @@
-// Tier-Liste: sort a season's shows from the Guckplan into S–D. Personal and kept in this browser
+// Tier-Liste: sort the shows of a season, or of a whole year, from the Guckplan into S–D. Personal and kept in this browser
 // (localStorage "tierlist:<tab>:<person>"); "Für Discord kopieren" shares it as a picture.
 'use strict';
 const DEFAULT_TIERS = ['S','A','B','C','D'].map(id => ({ id, name:id }));
@@ -68,6 +68,7 @@ function seasonInfo(tab) {
   return {season:labels[match[1].toLowerCase()],year:Number(match[2])};
 }
 function seasonalAniMedia(entries, tab) {
+  if(tab?.yearTabs)return tab.yearTabs.flatMap(part=>seasonalAniMedia(entries,part));
   const info=seasonInfo(tab);
   if(!info)return [];
   const ids=new Set();
@@ -202,11 +203,13 @@ async function start() {
     guckplanTabs().catch(() => []),
   ]);
   if (streamData) streams = streamData;
-  tabs = tabList.length ? tabList : [FALLBACK_TAB];
+  const seasons = tabList.length ? tabList : [FALLBACK_TAB];
   const now = Date.now();
   const season = new URLSearchParams(location.search).get('season');
-  const current = tabs.find(tab=>tabSeason(tab)===season) || tabFor(tabs, now);
-  $('tierSeason').innerHTML = tabs.map(t => `<option value="${esc(t.gid)}"${t === current ? ' selected' : ''}>${esc(tabSeason(t))}</option>`).join('');
+  tabs = withYears(seasons, await allPlanTabs(seasons), season);
+  const current = tabs.find(tab=>tabSeason(tab)===season) || tabFor(seasons, now);
+  const group = (label, list) => list.length ? `<optgroup label="${label}">${list.map(t => `<option value="${esc(t.gid)}"${t === current ? ' selected' : ''}>${esc(tabSeason(t))}</option>`).join('')}</optgroup>` : '';
+  $('tierSeason').innerHTML = group('Season', tabs.filter(t => !t.yearTabs)) + group('Ganzes Jahr', tabs.filter(t => t.yearTabs));
   pickSeason($('tierSeason'));
   $('tierSeason').onchange = loadSeason;
   $('tierPerson').onchange = () => { try { localStorage.setItem('tierPerson', $('tierPerson').value); } catch {} picked=null;loadTiers();loadPersonAni(); };
@@ -221,19 +224,30 @@ async function loadSeason() {
   $('tierAniStatus').textContent='';
   $('tierPlanStatus').textContent='';
   $('tiers').innerHTML = `<div class="status">Lese ${esc(tab.name)}…</div>`;
+  // oldest season first; one that can't be read is named, the others stay usable
+  const parts = (tab.yearTabs ? [...tab.yearTabs].sort((a, b) => a.start - b.start) : [tab]).map(t => ({ tab: t }));
   let plan;
-  try { plan = await loadPlan(tab, false, { skipCatalog: true }); }
-  catch (e) { $('tiers').innerHTML = `<div class="status">Der Guckplan konnte nicht gelesen werden (${esc(e.message)}).</div>`; return; }
-  if (request !== seasonRequest) return; // another season was picked meanwhile
+  try {
+    const results = await Promise.allSettled(parts.map(p => loadPlan(p.tab, false, { skipCatalog: true, skipColors: !!tab.yearTabs })));
+    if (request !== seasonRequest) return;
+    if (results.every(r => r.status === 'rejected')) throw results[0].reason;
+    results.forEach((r, i) => { parts[i].plan = r.value; });
+    plan = tab.yearTabs ? yearPlan(parts.filter(p => p.plan).map(p => p.plan)) : parts[0].plan;
+  } catch (e) { $('tiers').innerHTML = `<div class="status">Der Guckplan konnte nicht gelesen werden (${esc(e.message)}).</div>`; return; }
   sheet = plan;
-  rememberColors([sheet]);
+  if (!tab.yearTabs) rememberColors([sheet]);
+  const status = [], unread = parts.filter(p => !p.plan).map(p => tabSeason(p.tab));
+  const showStatus = () => { $('tierPlanStatus').textContent = status.map(s => ' · ' + s).join(''); };
+  if (unread.length) { status.push('Nicht geladen: ' + unread.join(', ')); showStatus(); }
   const wanted = $('tierPerson').value || (() => { try { return localStorage.getItem('tierPerson') || localStorage.getItem('soloPerson'); } catch { return ''; } })() || DEFAULT_PERSON;
   $('tierPerson').innerHTML = sheet.people.map(p => `<option${p === wanted ? ' selected' : ''}>${esc(p)}</option>`).join('');
   picked=null;
   loadTiers();
   draw();
-  loadCovers([{ tab, shows: sheet.shows.filter(watchedShow) }]).catch(() => {
-    if (request === seasonRequest && shownShows().some(s => !covers.get(keyOf(s)))) $('tierPlanStatus').textContent = ' · Einige Cover fehlen, weil AniList gerade nicht antwortet';
+  const read = parts.filter(p => p.plan);
+  loadCovers(read.map((p, i) => ({ tab: p.tab, shows: (sheet.parts?.[i] || sheet).shows.filter(watchedShow) }))).catch(() => {
+    if (request !== seasonRequest || !shownShows().some(s => !covers.get(keyOf(s)))) return;
+    status.push('Einige Cover fehlen, weil AniList gerade nicht antwortet'); showStatus();
   });
   loadPersonAni();
 }
@@ -310,12 +324,33 @@ async function loadCovers(parts) {
     }
   }
 }
+// A whole year as one plan: every show once, under the key of its first season. The seasons stay in `parts`,
+// because someone's picks belong to the season's own table.
+function yearPlan(plans) {
+  const first = new Map(), shows = [];
+  const parts = plans.map(plan => ({ ...plan, shows: plan.shows.map(show => {
+    const names = showNames(show).map(norm).filter(Boolean);
+    const twin = names.map(n => first.get(n)).find(Boolean);
+    const copy = { ...show, rankKey: keyOf(twin || show) };
+    if (!twin && watchedShow(copy)) { shows.push(copy); for (const n of names) if (!first.has(n)) first.set(n, copy); }
+    return copy;
+  }) }));
+  return { people: [...new Set([...plans].reverse().flatMap(p => p.people))], shows, parts };
+}
+function ownKeys(person) {
+  const keys = new Set(aniOwnKeys);
+  for (const plan of sheet.parts || [sheet]) {
+    for (const show of picks(plan, person).keys()) keys.add(keyOf(show));
+    // picks() is the group plan; your own Allein shows and hidden rows you watch belong on your list too
+    for (const show of plan.shows) if (/^(ja|allein|vielleicht)$/i.test(String(show.votes?.[person] || '').trim())) keys.add(keyOf(show));
+  }
+  return keys;
+}
 function shownShows() {
   const visible = allTierShows();
   if (!$('tierOwn').checked) return visible;
-  const person = $('tierPerson').value, own = picks(sheet, person);
-  // picks() is the group plan; your own Allein shows and hidden rows you watch belong on your list too
-  return visible.filter(s => own.has(s) || /^(ja|allein|vielleicht)$/i.test(String(s.votes?.[person] || '').trim()) || aniOwnKeys.has(keyOf(s)));
+  const own = ownKeys($('tierPerson').value);
+  return visible.filter(s => own.has(keyOf(s)));
 }
 function draw() {
   if (!sheet) return;
@@ -333,7 +368,7 @@ function draw() {
     <div class="tier-label" title="${esc(label)}">${esc(label)}</div>
     <div class="tier-items" data-tier="${esc(id)}">${state[id].filter(key=>byKey.has(key)).map(tile).join('') || (id===POOL?'<span class="tier-empty">Alles eingeordnet.</span>':'')}</div></section>`;
   $('tiers').innerHTML = shows.length ? tiers.map((t,i)=>row(t.id,t.name,TIER_COLORS[i])).join('')+row(POOL,'Noch offen','var(--muted)')
-    : `<div class="status">${esc($('tierPerson').value)} hat in dieser Season noch keine Serie gewählt.</div>`;
+    : `<div class="status">${esc($('tierPerson').value)} hat in ${sheet.parts ? 'diesem Jahr' : 'dieser Season'} noch keine Serie gewählt.</div>`;
 }
 function place(key, tier, beforeKey) {
   for (const t of Object.keys(state)) state[t] = state[t].filter(k => k !== key);

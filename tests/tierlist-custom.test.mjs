@@ -66,7 +66,7 @@ test('shown covers are plain images; the Discord picture loads its own CORS copy
   assert.match(js, /img\.crossOrigin = 'anonymous'[\s\S]{0,400}'cors'/);
 });
 
-// the cover helpers with common.js' own title matching
+// the cover and year helpers with common.js' own title matching
 const common=readFileSync(new URL('../common.js',import.meta.url),'utf8');
 const cut=(text,from,to)=>text.slice(text.indexOf(from),text.indexOf(to,text.indexOf(from)));
 const matching=cut(common,'const normalized = new Map();','const RETRY_WAITS');
@@ -74,9 +74,10 @@ const helpers=cut(js,'const keyOf =','const titleOf')+cut(js,'function seasonInf
 const coverCode=cut(js,'const COVERS_KEEP_MS','function shownShows(');
 const setup=({streams=null,catalog={},anilist,kept=null})=>{
   const covers=new Map(),saved={};
-  const run=new Function('streams','covers','anilist','fetch','load','save','draw','tabSeason',
-    'let dragged=null;'+matching+helpers+coverCode+'\nreturn {loadCovers};')(
-    streams,covers,anilist||(async()=>{throw Error('down');}),async()=>({ok:true,json:async()=>catalog}),()=>kept,(k,v)=>{saved[k]=v;},()=>{},t=>t.name);
+  const picks=(plan,person)=>new Map(plan.shows.filter(s=>!s.hidden&&/^ja$/i.test(s.votes?.[person]||'')).map(s=>[s,{}]));
+  const run=new Function('streams','covers','anilist','fetch','load','save','draw','tabSeason','picks',
+    'let dragged=null,sheet=null;const aniOwnKeys=new Set();'+matching+helpers+coverCode+'\nreturn {loadCovers,yearPlan,ownKeys:(plan,person)=>{sheet=plan;return ownKeys(person);}};')(
+    streams,covers,anilist||(async()=>{throw Error('down');}),async()=>({ok:true,json:async()=>catalog}),()=>kept,(k,v)=>{saved[k]=v;},()=>{},t=>t.name,picks);
   return {...run,covers,saved};
 };
 const HERBST={name:'Herbst 2026',gid:'1'},WINTER={name:'Winter 2026',gid:'2'};
@@ -117,4 +118,16 @@ test('a past season: its public list first, only the rest by title, and the foun
   assert.deepEqual(asked, ['WINTER,2026,1', 'Old show 7 x']);
   assert.equal(covers.get('Old show 7 x'), 'https://x/search');
   assert.equal(Object.keys(saved.tierCovers.covers).length, 8);
+});
+
+test('whole year: a show in two seasons is one tile, and picks count from either season', () => {
+  const { yearPlan, ownKeys } = setup({});
+  const winter = { people: ['Rei', 'Sophie'], shows: [{ romaji: 'Two Cour', english: 'Two Cour EN', votes: { Rei: 'Nein' } }, { romaji: 'Hidden', hidden: true, votes: { Rei: 'Nein' } }] };
+  const spring = { people: ['Rei', 'Terra'], shows: [{ romaji: 'two cour!', english: '', votes: { Rei: 'Ja' } }, { romaji: 'Solo', hidden: true, votes: { Terra: 'Allein' } }] };
+  const year = yearPlan([winter, spring]);
+  assert.deepEqual(year.shows.map(s => s.rankKey), ['Two Cour', 'Solo']);
+  assert.deepEqual(year.people, ['Rei', 'Terra', 'Sophie']);
+  assert.deepEqual([...ownKeys(year, 'Rei')], ['Two Cour']);
+  assert.deepEqual([...ownKeys(year, 'Terra')], ['Solo']);
+  assert.equal(winter.shows[0].rankKey, undefined, 'the cached plans stay untouched');
 });
