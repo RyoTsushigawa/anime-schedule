@@ -82,6 +82,7 @@ function BROWSER_GLOBALS() {
     'Notification',
     'HTMLElement',
     'HTMLDialogElement',
+    'ClipboardItem',
     'HTMLInputElement',
     'HTMLSelectElement',
     'Element',
