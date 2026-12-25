@@ -1613,10 +1613,11 @@ copyButton.onclick = async () => {
     if (rows.length) {
       awardsStatus.textContent = 'Bild wird erstellt …';
       try {
-        await copyPicture(
-          resultsPicture(rows, (isYearly() ? 'Jahres-Awards · ' : 'Seasonal Anime Awards · ') + seasonName())
-        );
-        awardsStatus.textContent = 'Ergebnis als Bild kopiert. Einfach in Discord einfügen (Strg+V).';
+        const heading = (isYearly() ? 'Jahres-Awards · ' : 'Seasonal Anime Awards · ') + seasonName();
+        awardsStatus.textContent =
+          (await copyPicture(resultsPicture(rows, heading), heading)) === 'shown'
+            ? ''
+            : 'Ergebnis als Bild kopiert. Einfach in Discord einfügen (Strg+V).';
         return;
       } catch {
         awardsStatus.textContent = '';
