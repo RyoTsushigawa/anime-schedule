@@ -61,7 +61,7 @@ test('profile selection, pagination, filter and export include AniList results w
   assert.match(source,/wrapped-profiles\.json/);
   assert.match(source,/MediaListCollection\(userName:\$user,type:ANIME/);
   assert.match(source,/hasNextChunk/);
-  assert.match(source,/aniOwnKeys\.has\(keyOf\(s\)\)/);
+  assert.match(source,/new Set\(aniOwnKeys\)/);
   assert.match(source,/const byKey = new Map\(allTierShows\(\)\.map/);
   assert.match(source,/if\(request!==aniRequest \|\| \$\('tierPerson'\)\.value!==person/);
   assert.doesNotMatch(html,/id="tierAniButton"/);
