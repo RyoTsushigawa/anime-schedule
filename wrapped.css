@@ -20,10 +20,9 @@
 .wall ~ .metrics, .wall ~ .rank { max-width: 60%; }
 .bar-item.top .bar-fill { opacity: 1; }
 .story-enter .bar-fill { animation: grow .7s cubic-bezier(.2, .8, .2, 1) backwards; transform-origin: bottom; }
-.meter li { position: relative; border: 0; padding: 9px 0 15px; }
-.meter li::before, .meter li::after { content: ''; position: absolute; left: 0; bottom: 4px; height: 7px; border-radius: var(--r-pill); }
-.meter li::before { width: 100%; background: var(--rule); }
-.meter li::after { width: var(--w); background: var(--bar, currentColor); }
+.meter li { position: relative; }
+.meter li::before, .meter li::after { content: ''; position: absolute; left: 14px; bottom: 9px; width: calc(100% - 28px); height: 10px; border-radius: var(--r-pill); background: var(--rule); }
+.meter li::after { width: calc((100% - 28px) * var(--part)); background: var(--bar, currentColor); }
 .story-enter .meter li::after { animation: fill .8s cubic-bezier(.2, .8, .2, 1) backwards; }
 .lead { font-size: clamp(20px, 3vw, 28px); font-weight: 600; }
 .wrap-person { display: inline-block; padding: 3px 13px; border-radius: var(--r-pill); background: var(--person, #20201c); color: var(--person-text, #fff); font-weight: 700; }
@@ -69,12 +68,46 @@
 #stage:fullscreen .story { height: 100%; overflow: auto; padding: 5vh 6vw; align-content: safe center; zoom: var(--zoom, 1); }
 #stage:fullscreen .story:has(.wall) { overflow: hidden; }
 #stage:fullscreen .caption, #stage:fullscreen #download { display: none; }
+/* Christmas 2026: more depth, rows as soft tiles, something to look at beside the text */
+.story { --tile: color-mix(in srgb, #fff 30%, transparent); background: radial-gradient(120% 90% at 0 0, #ffffff59, transparent 55%), linear-gradient(160deg, transparent 50%, #0000001a), var(--card, #d6ff79); }
+.look-moon, .look-none { --tile: #ffffff14; background: radial-gradient(90% 90% at 100% 0, #8f7bff40, transparent 60%), var(--card); }
+/* closed answers of one width, or a short name gives itself away */
+.rank:not(.countdown) .secret:not(.open):has(.wrap-person) { min-width: 6.5em; }
+.duo .secret:not(.open) { min-width: min(260px, 40%); }
+.story h2, .lead { text-wrap: balance; }
+.story p { font-size: var(--fs-lg); text-wrap: pretty; }
+.story .lead { font-size: clamp(20px, 3vw, 28px); line-height: 1.4; }
+.story .caption { font-size: var(--fs-md); opacity: .7; }
+.big { letter-spacing: -.045em; }
+.rank li, .metric { border: 0; border-radius: var(--ui-radius); background: var(--tile); }
+.rank li { padding: 10px 14px; margin-top: 6px; align-items: center; }
+.metric { padding: 12px 14px; }
+.rank .wrap-person { padding: 2px 11px; }
+.meter li { padding: 9px 14px 24px; }
+.bar-fill { border-radius: var(--ui-radius) var(--ui-radius) 4px 4px; }
+.story > .art { aspect-ratio: 1; box-shadow: none; filter: drop-shadow(0 14px 18px #0003); transform: none; }
+.story > .fan { box-shadow: none; }
+.fan img { position: absolute; inset: 0; width: 82%; height: 82%; margin: auto; object-fit: cover; border-radius: var(--ui-radius); box-shadow: 0 12px 28px #0005; }
+.fan img:nth-child(1) { z-index: 1; }
+.fan img:nth-child(2) { transform: translateX(-17%) rotate(-10deg); }
+.fan img:nth-child(3) { transform: translateX(17%) rotate(9deg); }
+.story-enter .story-cover { animation: arrive .5s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+#stage:fullscreen .story > .story-cover { top: 50%; translate: 0 -50%; right: 6vw; width: 27%; }
+#stage:fullscreen .lead { font-size: var(--fs-xl); }
+#stage:fullscreen .matrix td { height: 32px; }
+#stage:fullscreen .story.has-cover { padding-right: calc(27% + 9vw); }
+@keyframes arrive { from { opacity: 0; scale: .85; } }
 @keyframes grow { from { transform: scaleY(0); } }
 @keyframes fill { from { width: 0; } }
 @keyframes confetti { to { transform: translate(var(--x), 1100px) rotate(var(--turn)); } }
 @media (max-width: 560px) {
   .story.has-cover { padding-right: 26px; }
   .story > .story-cover { position: relative; float: right; right: 0; top: 0; width: 104px; margin: 0 0 12px 14px; border-radius: var(--r-sm); }
+  .has-cover .rank, .has-cover .duo { clear: both; }
+  .metric { padding: 10px; }
+  .story .metric b { font-size: var(--fs-xl); white-space: nowrap; }
+  .rank li { padding-inline: 10px; }
+  .meter li { padding-inline: 14px; }
   .has-cover .big { font-size: clamp(44px, 15vw, 64px); }
   .story > .wall { width: 74%; height: 330px; top: -40px; right: -50px; grid-template-columns: repeat(3, 1fr); opacity: .5; mask-image: linear-gradient(200deg, #000 25%, transparent 72%); }
   .wall ~ *, .wall ~ .metrics, .wall ~ .rank { max-width: none; }
@@ -89,7 +122,7 @@
   .matrix td { height: 26px; border-radius: var(--r-xs); }
   .rank li b { font-size: var(--fs-md); }
 }
-@media (prefers-reduced-motion: reduce) { .story-enter .bar-fill, .story-enter .meter li::after { animation: none; } .secret > span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .story-enter .story-cover { animation: none; } .story-enter .bar-fill, .story-enter .meter li::after { animation: none; } .secret > span { transition: none; } }
 /* Publikumswette: the host's line under the card, and the players' own view (#tippen) */
 .bet-host { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); margin-top: 18px; font-size: var(--fs-lg); }
 .bet-host[hidden], .bet-last[hidden], .bet-player[hidden] { display: none; }
