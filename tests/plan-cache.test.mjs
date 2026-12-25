@@ -41,7 +41,7 @@ function loadCommon(fetchImpl) {
   };
   vm.createContext(ctx);
   vm.runInContext(
-    `${commonSource}\nthis.__exports = { planCacheMs, tabsCacheMs, cachedPlanInfo, invalidatePlanCache, guckplanTabs, loadPlan, quietCheckPlan, headerColors, seasonStartOf, tabFor };`,
+    `${commonSource}\nthis.__exports = { planCacheMs, tabsCacheMs, cachedPlanInfo, invalidatePlanCache, guckplanTabs, allPlanTabs, loadPlan, quietCheckPlan, headerColors, seasonStartOf, tabFor };`,
     ctx
   );
   return { ...ctx.__exports, localStorage, sessionStorage };
@@ -166,6 +166,22 @@ test('guckplanTabs caches tab list in localStorage and bypasses on fresh:true', 
   // Calling with fresh:true refetches
   await guckplanTabs({ fresh: true });
   assert.equal(fetches, 2);
+});
+
+test('allPlanTabs adds the seasons whose tab is hidden in the Sheet, and Winter 2026', async () => {
+  const visible = [{ name: 'Guckplan Herbst 2026', gid: '488548700', start: new Date(2026, 9, 1).getTime() }];
+  const saved = [
+    { name: 'Guckplan Spring 2026', gid: '1397095018', hidden: true },
+    { name: 'Guckplan Summer 2026', gid: '1308590072', hidden: true },
+    { name: 'Guckplan Herbst 2026', gid: '488548700', hidden: false },
+    { name: 'Kopie von Guckplan Summer 2026', gid: '1835786202', hidden: true },
+  ];
+  const names = async fetchImpl => [...(await loadCommon(fetchImpl).allPlanTabs(visible))].map(t => t.name);
+  assert.deepEqual(await names(async () => ({ ok: true, json: async () => ({ tabs: saved }) })), [
+    'Guckplan Herbst 2026', 'Guckplan Summer 2026', 'Guckplan Spring 2026', 'Aniplan Winter 2026',
+  ]);
+  // without the morning's copy: what Google lists, and Winter 2026
+  assert.deepEqual(await names(async () => { throw new Error('offline'); }), ['Guckplan Herbst 2026', 'Aniplan Winter 2026']);
 });
 
 test('weekCacheMs stretches past weeks to 7d, mid/late season weeks to 3h, and keeps early season at 30m', () => {

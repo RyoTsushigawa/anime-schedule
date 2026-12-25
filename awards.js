@@ -769,7 +769,7 @@ const anilistSeason = name => {
 // everything AniList lists for the season(s), all formats (movies, ONAs, specials): eligible even when not in the Guckplan
 // shortcut: popularity >= 1000 drops kids' shows and minis (about 85 of 120 entries stay), lower it if something is missing
 async function loadShowInfo(request, tabs) {
-  const key = 'awardsInfo8:' + seasonSelect.value;
+  const key = 'awardsInfo9:' + seasonSelect.value;
   let kept = null;
   try {
     kept = JSON.parse(localStorage.getItem(key) || 'null');
@@ -1724,23 +1724,6 @@ async function drawHall() {
     body.prepend(p);
   }
 }
-// Winter 2026 was still called "Aniplan", so guckplanTabs leaves it out; the year's Awards need it
-const ANIPLAN_WINTER = { name: 'Aniplan Winter 2026', gid: '1513121825', start: new Date(2026, 0, 1).getTime() };
-function buildAwardsOptions(tabs, requestedSeason) {
-  const byYear = new Map();
-  for (const tab of [...tabs, ANIPLAN_WINTER]) {
-    const m = tab.name.match(/\b(20\d{2})\b/);
-    if (m) (byYear.get(m[1]) || (byYear.set(m[1], []), byYear.get(m[1]))).push(tab);
-  }
-  const out = [...tabs];
-  const years = [...byYear.entries()].sort((a, b) => Number(b[0]) - Number(a[0]));
-  for (const [year, list] of years) {
-    if (list.length >= 2 || requestedSeason === 'Jahr ' + year) {
-      out.push({ gid: 'year:' + year, name: 'Jahr ' + year, yearTabs: list });
-    }
-  }
-  return out;
-}
 async function startAwards() {
   if (typeof config === 'function') {
     const settings = await config().catch(() => ({}));
@@ -1755,7 +1738,7 @@ async function startAwards() {
   }
   if (!tabs.length) tabs = [FALLBACK_TAB];
   const season = new URLSearchParams(location.search).get('season');
-  const options = buildAwardsOptions(tabs, season);
+  const options = withYears(tabs, await allPlanTabs(tabs), season);
   const current = options.find(tab => tabSeason(tab) === season) || tabFor(tabs, Date.now()) || options[0];
   seasonSelect.replaceChildren(...options.map(tab => new Option(tabSeason(tab), tab.gid)));
   seasonSelect.value = current.gid;
