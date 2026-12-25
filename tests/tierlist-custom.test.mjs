@@ -60,6 +60,30 @@ test('tier editor is compact; the Discord picture uses custom tier labels, and r
   assert.match(js,/tiers\.length\s*<=\s*1/);
 });
 
+test('the Discord picture: phones share it, a copied one can still be downloaded', async () => {
+  const run = async ({ phone, share }) => {
+    const seen = { shared: 0, copied: 0, downloads: [] }, els = {};
+    const $ = id => els[id] ||= { value: 'Rei', selectedOptions: [{ textContent: 'Herbst 2026' }], hidden: false };
+    const code = js.slice(js.indexOf('let noticeTimer'), js.indexOf('const keyOf')) + js.slice(js.indexOf("$('tierCopy').onclick"), js.indexOf('let resetArmed'));
+    new Function('$', 'navigator', 'matchMedia', 'ClipboardItem', 'URL', 'document', 'setTimeout', 'clearTimeout',
+      'state', 'tiers', 'TIER_COLORS', 'allTierShows', 'keyOf', 'titleOf', 'tierPicture', code)(
+      $, { canShare: () => true, share: async () => { seen.shared++; if (share) throw Object.assign(Error(share), { name: share }); }, clipboard: { write: async () => { seen.copied++; } } },
+      () => ({ matches: phone }), class {}, { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
+      { createElement: () => ({ click() { seen.downloads.push(this.download); } }) }, () => 0, () => {},
+      { S: ['a'] }, [{ id: 'S', name: 'S' }], ['#fff'], () => ['a'], k => k, k => k, async () => new Blob(['x']));
+    await $('tierCopy').onclick();
+    return { ...seen, $ };
+  };
+  const pc = await run({ phone: false });
+  assert.deepEqual([pc.shared, pc.copied, pc.$('noticeSave').hidden], [0, 1, false]);
+  pc.$('noticeSave').onclick();
+  assert.deepEqual(pc.downloads, ['Tier-Liste-Herbst-2026-Rei.png']);
+  const phone = await run({ phone: true });
+  assert.deepEqual([phone.shared, phone.copied, phone.$('notice').hidden], [1, 0, true]);
+  assert.equal((await run({ phone: true, share: 'AbortError' })).copied, 0, 'closing the share sheet copies nothing');
+  assert.equal((await run({ phone: true, share: 'NotAllowedError' })).copied, 1, 'sharing refused: copied as before');
+});
+
 test('shown covers are plain images; the Discord picture loads its own CORS copy', () => {
   // a crossorigin <img> breaks when the browser already holds the cover without CORS headers (e.g. from the Plan)
   assert.doesNotMatch(js, /<img src="\$\{esc\(cover\)\}"[^>]*crossorigin/);
