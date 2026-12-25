@@ -3,7 +3,7 @@
  "id": "1585930102389342300",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454416016842833>\n\nHeute stehen an:\n\n19:00 Certain Dark Side's Item (Finale)\n19:30 Sasaki & Peeps (Finale)\n20:00 Exciled Heavy Goat Hands (Finale)\n20:30 Firefly Wedding (Finale)\n21:00 Welsh & Shedar\n\nPasst?",
+ "text": "<@&1093454416016842833>\n\nHeute stehen an:\n\n19:00 Certain Dark Side's Item (Finale)\n19:30 Sasaki & Peeps (Finale)\n20:00 Exciled Heavy Goat Hands (Finale)\n20:30 Firefly Wedding (Finale)\n21:00 Welsh & Shedar\n\nPasst?\n\nAbwesend: Ceddl",
  "shows": [
   {
    "time": "19:00",
@@ -30,5 +30,6 @@
    "planned": "21:00",
    "name": "Welsh & Shedar"
   }
- ]
+ ],
+ "edited": "2026-12-25T09:47:44.710Z"
 }
