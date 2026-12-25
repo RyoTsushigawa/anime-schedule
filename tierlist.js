@@ -13,11 +13,13 @@ let profileMappings = null;
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 let noticeTimer = null;
-function notice(text) {
+function notice(text, onSave) {
   $('noticeText').textContent = text;
+  $('noticeSave').hidden = !onSave;
+  $('noticeSave').onclick = onSave || null;
   $('notice').hidden = false;
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 3000);
+  noticeTimer = setTimeout(() => { $('notice').hidden = true; }, onSave ? 20000 : 3000);
 }
 const keyOf = show => show.rankKey || show.romaji || show.english;
 const titleOf = show => show.english || show.romaji;
@@ -442,7 +444,8 @@ $('tiers').addEventListener('error', e => { if (e.target.tagName === 'IMG' && !e
 addEventListener('keydown', e => { if (e.key === 'Escape' && picked) { picked = null; draw(); } });
 
 // "Für Discord kopieren": the ranked rows as a picture (covers, tier colours) on the clipboard, ready to paste;
-// where the browser can't put images there, the picture is downloaded instead
+// phones open the share sheet instead, as shareOrCopy does for text. The copied picture can also be
+// downloaded, and is downloaded by itself where the browser can't copy images
 const tierCover = src => new Promise(done => {
   if (!src) return done(null);
   const img = new Image(); img.crossOrigin = 'anonymous';
@@ -494,16 +497,25 @@ $('tierCopy').onclick = async () => {
   if (!rows.length) { notice('Noch nichts eingeordnet.'); return; }
   const heading = `Tier-Liste ${season} · ${$('tierPerson').value}`;
   notice('Bild wird erstellt …');
-  // the promise goes into the ClipboardItem right away: Safari only allows the write within the tap
   const picture = tierPicture(rows, heading);
-  try {
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })]);
-    notice('Bild kopiert. Einfach in Discord einfügen (Strg+V).');
-  } catch {
-    const blob = await picture;
-    if (!blob) { notice('Das Bild ließ sich nicht erstellen.'); return; }
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: heading.replace(/[^\w\s.-]+/g, '').trim().replace(/\s+/g, '-') + '.png' });
+  const fileName = heading.replace(/[^\p{L}\p{N}\s.-]+/gu, '').trim().replace(/\s+/g, '-') + '.png';
+  const download = blob => {
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: fileName });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  if (navigator.canShare && matchMedia('(pointer: coarse)').matches) try {
+    const files = [new File([await picture], fileName, { type: 'image/png' })];
+    if (navigator.canShare({ files })) { await navigator.share({ files }); $('notice').hidden = true; return; }
+  } catch (e) { if (e?.name === 'AbortError') { $('notice').hidden = true; return; } }
+  try {
+    // the promise goes into the ClipboardItem right away: Safari only allows the write within the tap
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })]);
+    const blob = await picture;
+    notice('Bild kopiert, in Discord mit Strg+V einfügen. Kommt dort nichts an: herunterladen und hochladen.', () => download(blob));
+  } catch {
+    const blob = await picture.catch(() => null);
+    if (!blob) { notice('Das Bild ließ sich nicht erstellen.'); return; }
+    download(blob);
     notice('Kopieren als Bild ging hier nicht: das Bild wurde heruntergeladen, in Discord einfach hochladen.');
   }
 };
