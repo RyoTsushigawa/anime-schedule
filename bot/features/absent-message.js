@@ -176,7 +176,9 @@ async function dailyAway(interaction, day, maybe = false) {
 			return interaction.editReply({
 				...quiet,
 				content: `Wer bist du? Für heute als ${maybe ? 'spontan da' : 'abwesend'} eintragen:`,
-				components: buttons(people.slice(0, 25).map(p => button(`${PREFIX}who:${interaction.user.id}:${day}:${encodeTime(null, null, maybe)}:${p}`, p)))
+				components: buttons(
+					people.slice(0, 25).map(p => button(`${PREFIX}who:${interaction.user.id}:${day}:${encodeTime(null, null, maybe)}:${p}`, p))
+				)
 			});
 		}
 		await interaction.editReply(await enter(person, day, null, null, today, maybe));

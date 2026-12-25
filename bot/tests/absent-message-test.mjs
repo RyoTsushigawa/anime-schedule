@@ -139,7 +139,11 @@ test('"Spontan da" under the daily post: replaces today\'s absence; an unknown c
 	const belly = { user: { username: 'bellyboy', globalName: 'Belly' }, member: { displayName: 'Belly' } };
 	await click('daily', belly);
 	assert.match((await click('maybe', belly)).content, /Belly\*\* ist spontan da: heute/);
-	assert.deepEqual(mine().map(x => !!x.maybe), [true], 'only spontan da is left');
+	assert.deepEqual(
+		mine().map(x => !!x.maybe),
+		[true],
+		'only spontan da is left'
+	);
 	const asked = await click('maybe', { user: { id: '9', username: 'x' }, member: { displayName: 'Nobody' } });
 	assert.match(asked.content, /als spontan da eintragen/);
 	assert.ok(asked.components.flatMap(r => r.components).every(b => b.custom_id.startsWith(`absmsg:who:9:${day}:m:`)));
