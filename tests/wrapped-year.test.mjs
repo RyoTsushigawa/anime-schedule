@@ -17,7 +17,7 @@ test('the picker offers whole years next to the seasons', async () => {
   const p = await openPage({ wrapped: true, sheets });
   await settle();
   const groups = [...p.$('season').querySelectorAll('optgroup')].map(g => [g.label, [...g.children].map(o => o.textContent)]);
-  assert.deepEqual(groups, [['Season', ['Frühling 2027', 'Winter 2027', 'Herbst 2026']], ['Ganzes Jahr', ['Jahr 2027', 'Jahr 2026']]]);
+  assert.deepEqual(groups, [['Season', ['Frühling 2027', 'Winter 2027', 'Herbst 2026', 'Winter 2026']], ['Ganzes Jahr', ['Jahr 2027', 'Jahr 2026']]]);
   p.close();
 });
 test('Jahr 2027: shows of both seasons once, per-season card, year wording', async () => {

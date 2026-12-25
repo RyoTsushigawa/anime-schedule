@@ -75,7 +75,8 @@ async function wrappedReadTabs() {
     tabs.sort((a,b)=>b.start-a.start);try{localStorage.setItem(cacheKey,JSON.stringify(tabs));}catch{}return tabs;
   }catch{}
   try {
-    const tabs=await guckplanTabs();if(!tabs.length)throw new Error('keine Guckplan-Tabs');
+    const listed=await guckplanTabs();if(!listed.length)throw new Error('keine Guckplan-Tabs');
+    const tabs=await allPlanTabs(listed); // hidden tabs too, like the API above
     try{localStorage.setItem(cacheKey,JSON.stringify(tabs));}catch{}return tabs;
   }catch(error){
     let cached=null;
