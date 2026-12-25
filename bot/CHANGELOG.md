@@ -225,6 +225,10 @@ The name buttons now list every visible column of the current Guckplan (from the
 When the bot can't tell a person from their Discord name, it shows the group's names as buttons ("Wer bist du?" / "Wer ist …?" / "Wessen Schichtplan ist das?"). The name picked there is now remembered for that Discord account (`people-ids.json` next to the bot), so "Heute raus", "Abwesend eintragen", "Als Schichtplan merken" and `/abwesend` without `person` know it from then on. To set or correct it for anyone straight away: right-click the member › **Apps › Name zuordnen** and pick their name (for people with Manage Server). The bot keeps the Discord user ID, so renaming on Discord changes nothing. The IDs stay on the bot's host, not in this (public) repository.
 
 
+## v8.28: Spontan da under the Daily Post
+
+The daily 09:00 post gets a fourth button, **Spontan da**: one click enters you as `spontan da` for today (not planned with, but might turn up), also in place of an absence you had for today. Private answer with **↩ Rückgängig**, like the other three.
+
 ## v8.27: one tally for Discord and the site
 
 - `/strich` and `/strichliste` use the same list as the new page `strichliste.html`: a stroke made on either side counts on both. The votes helper keeps it (through the schedule's helper, `DELAYS_URL` and `DELAYS_KEY`).

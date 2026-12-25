@@ -128,6 +128,22 @@ test('"Heute raus" under the daily post: whoever clicks is away today, answered 
 	assert.equal(saved.length, before, "nothing saved from yesterday's post");
 	assert.match(old.replies[0].content, /Tagesplan ist von/);
 });
+test('"Spontan da" under the daily post: replaces today\'s absence; an unknown clicker keeps "spontan da" through the name buttons', async () => {
+	const day = todayKey();
+	const mine = () => file.absent.filter(x => x.day === day && x.people.includes('Belly'));
+	const click = async (action, who) => {
+		const i = { ...interaction(), customId: `absmsg:${action}:${day}`, ...who };
+		await feature.button(i);
+		return i.replies.at(-1);
+	};
+	const belly = { user: { username: 'bellyboy', globalName: 'Belly' }, member: { displayName: 'Belly' } };
+	await click('daily', belly);
+	assert.match((await click('maybe', belly)).content, /Belly\*\* ist spontan da: heute/);
+	assert.deepEqual(mine().map(x => !!x.maybe), [true], 'only spontan da is left');
+	const asked = await click('maybe', { user: { id: '9', username: 'x' }, member: { displayName: 'Nobody' } });
+	assert.match(asked.content, /als spontan da eintragen/);
+	assert.ok(asked.components.flatMap(r => r.components).every(b => b.custom_id.startsWith(`absmsg:who:9:${day}:m:`)));
+});
 test('right-click a member › Name zuordnen: the picked name is bound to their Discord ID', async () => {
 	const whois = (await import('../features/absent-message.js')).default.find(f => f.data.name === 'Name zuordnen');
 	assert.equal(whois.data.type, 2);
