@@ -308,12 +308,12 @@ function wrappedOracleCard(season,people,person) {
  if(!year||!sorted.length)return [];
  const order=['Winter','Frühling','Sommer','Herbst'],at=order.indexOf(name);
  const next=at<0||at===3?(at<0?'':'Winter ')+(Number(year)+1):order[at+1]+' '+year;
- // everyone's line moves on by 3 per season; the group sees five people, others each time
+ // everyone's line moves on by 3 per season; who comes first changes too
  const line=p=>WRAPPED_ORACLE[(sorted.indexOf(p)+turn*3)%WRAPPED_ORACLE.length];
- const seen=person?sorted.filter(p=>p===person):sorted.map((_,i)=>sorted[(i+turn)%sorted.length]).slice(0,5);
+ const seen=person?sorted.filter(p=>p===person):sorted.map((_,i)=>sorted[(i+turn)%sorted.length]);
  if(!seen.length)return [];
  return [{kicker:'Das Orakel spricht',title:'Die Vorhersage für '+next+'.',color:'#23214a',ink:'#f4f1ff',look:'moon',party:!person,
-  html:person?'<p class="lead">'+wrappedSafe(person+' '+line(person))+'</p>':'<ol class="rank oracle">'+seen.map((p,i)=>'<li><span>'+wrappedSecret(wrappedSafe(line(p)),i+1)+'</span><b>'+wrappedPerson(p)+'</b></li>').join('')+'</ol>',
+  html:person?'<p class="lead">'+wrappedSafe(person+' '+line(person))+'</p>':'<ol class="rank oracle'+(seen.length>6?' titles':'')+'">'+seen.map((p,i)=>'<li><span>'+wrappedSecret(wrappedSafe(line(p)),i+1)+'</span><b>'+wrappedPerson(p)+'</b></li>').join('')+'</ol>',
   note:'Trefferquote bisher: unbekannt. Beim nächsten Wrapped wird abgerechnet.'}];
 }
 const wrappedCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
