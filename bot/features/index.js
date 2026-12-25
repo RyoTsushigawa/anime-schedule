@@ -5,7 +5,7 @@
 //   modalPrefix     (optional) custom_id prefix of pop-ups this command opens
 //   modal           (optional) handles those pop-ups
 //   buttonPrefix    (optional) custom_id prefix of buttons it posts
-//   button          (optional) handles those buttons
+//   button          (optional) handles those buttons (and select menus with that prefix)
 //   init            (optional) runs once when the bot is ready
 //   everyMinute     (optional) runs right after the start of every minute (one shared clock)
 //   onShutdown      (optional) runs when the bot is stopped cleanly

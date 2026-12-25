@@ -7,14 +7,15 @@ import { readFileSync, readdirSync, rmSync } from 'node:fs';
 import { backupData, jsonStore, readData } from '../data.js';
 import { replyBriefly, replyLong } from '../reply.js';
 import { group } from './group.js';
-import settingsCheck, { goneFrom, missingNotice } from './settings-check.js';
+import settingsCheck, { currentMenus, goneFrom, missingNotice } from './settings-check.js';
 import { saveStructure, serverStructure } from './server-safety.js';
 import { SIGNAL_MARK } from './self-update.js';
 import { morningCheck } from './watchdog.js';
 import { now } from './status.js';
 
-// guilds: { "<guildId>": { noticeChannelId, enabled, antiSpam, moderation, quiz, strichliste, gone } } – the channel is kept while notices are off;
-// antiSpam: false = switched off; moderation: true = switched on (cases.js); quiz: true = switched on (quiz.js); strichliste: true = switched on (strichliste.js); gone: missing channels and roles already told
+// guilds: { "<guildId>": { noticeChannelId, enabled, antiSpam, moderation, quiz, strichliste, gone, hidden } } – the channel is kept while notices are off;
+// antiSpam: false = switched off; moderation: true = switched on (cases.js); quiz: true = switched on (quiz.js); strichliste: true = switched on (strichliste.js); gone: missing channels and roles already told;
+// hidden: notices of /settings check that are meant to be that way (noticeKey)
 // running: true while the bot runs; still true at startup means it didn't shut down cleanly.
 // version: fingerprint of the code, to notice updates. pkgVersion: package.json semver string.
 const store = jsonStore('settings', { guilds: {}, running: false, version: null, pkgVersion: null });
@@ -257,6 +258,23 @@ const settingsCommand = group({ name: 'settings', description: 'Settings', permi
 export default [
 	{
 		...settingsCommand,
+
+		// The menus under /settings check: hide notices or show them again
+		buttonPrefix: 'check:',
+		async button(interaction, context) {
+			if (!interaction.memberPermissions.has(Perm.ManageGuild))
+				return interaction.reply(ephemeral('You need Manage Server to check the bot settings.'));
+			await interaction.deferUpdate();
+			const settings = (guilds[interaction.guildId] ??= {});
+			const others = (settings.hidden ?? []).filter(key => !interaction.values.includes(key));
+			const hide = interaction.customId === 'check:hide';
+			settings.hidden = hide ? [...others, ...interaction.values] : others;
+			store.save();
+			await interaction.editReply({
+				content: `Gespeichert: ${interaction.values.length} ${hide ? 'ausgeblendet' : 'wieder eingeblendet'}. Gilt ab dem nächsten \`/settings check\`.`,
+				components: await currentMenus(interaction.guild, context, settings.hidden)
+			});
+		},
 
 		// Posts the restart notice once the bot is ready.
 		async init({ client }) {

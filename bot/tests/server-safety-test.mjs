@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { PermissionFlagsBits as Perm, PermissionsBitField } from 'discord.js';
 import { adminRoles, auditPermissions, saveStructure } from '../features/server-safety.js';
-import { checkSettings, missingNotice } from '../features/settings-check.js';
+import { checkSettings, hideMenus, missingNotice, noticeKey, noticeLines } from '../features/settings-check.js';
 import { readData } from '../data.js';
 
 const bits = (...flags) => new PermissionsBitField(flags);
@@ -112,4 +112,22 @@ test('backup: the structure lands next to the data copy, broken data files stay 
 	writeFileSync(join(dir, 'wheels.json'), '{broken');
 	writeFileSync(join(dir, 'package.json'), '{}');
 	assert.deepEqual(readData(url), { 'commands.json': [1], 'wheels.json': '{broken' });
+});
+
+test('hidden notices: left out and counted, back in the other menu, and new again when they change', () => {
+	const id = '123456789012345678';
+	const guild = { channels: { cache: new Map([[id, { name: 'chat' }]]) }, roles: { cache: new Map() } };
+	const wanted = `⚠️ <#${id}>: @everyone darf dort **Webhooks verwalten**. ${'x'.repeat(120)}`;
+	const found = [wanted, '⚠️ Tickets: no log channel is configured.'];
+	const hidden = [noticeKey(wanted)];
+	assert.equal(noticeLines(found, hidden, 'ok'), `${found[1]}\n1 gewollter Hinweis ausgeblendet.`);
+	assert.equal(noticeLines([], hidden, 'ok'), 'ok');
+	assert.equal(noticeLines([wanted + '!'], hidden, 'ok'), wanted + '!');
+
+	const [hide, show] = hideMenus(guild, found, hidden).map(row => row.components[0]);
+	assert.deepEqual([hide.custom_id, hide.options.map(o => o.value)], ['check:hide', [noticeKey(found[1])]]);
+	assert.deepEqual([show.custom_id, show.options.map(o => o.value)], ['check:show', hidden]);
+	assert.match(show.options[0].label, /^#chat: @everyone darf dort Webhooks verwalten\./);
+	assert.ok(show.options[0].label.length <= 100 && show.options[0].description.length <= 100);
+	assert.deepEqual(hideMenus(guild, [], hidden), []);
 });
