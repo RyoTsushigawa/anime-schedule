@@ -862,7 +862,10 @@ function renderBallot() {
     ballotElement.append(block);
   }
   drawSongs();
-  if (listening) ballotElement.querySelector('.awards-songs')?.closest('.awards-cats').append(listenBox);
+  if (listening) {
+    ballotElement.querySelector('.awards-songs')?.closest('.awards-cats').append(listenBox);
+    showTrack(); // moving the list scrolled it to the top
+  }
   updateAwardsCopy();
   // Q24: groups already done start folded; the one with the next open category stays open
   const blocks = [...ballotElement.querySelectorAll('.awards-block')];
@@ -1192,15 +1195,14 @@ function drawListen() {
   box.hidden = !themes.size;
   for (const b of box.querySelectorAll('[data-listen]'))
     b.setAttribute('aria-pressed', String(b.dataset.listen === listenType));
-  const list = $('awardsTracks'),
-    audio = $('awardsAudio');
+  const list = $('awardsTracks');
   list.replaceChildren(
     ...tracks.map((t, i) => {
       const li = document.createElement('li'),
         b = document.createElement('button');
       b.type = 'button';
       b.dataset.track = i;
-      b.className = audio.dataset.src === t.audio ? 'playing' : '';
+      b.dataset.src = t.audio;
       const name = document.createElement('b');
       name.textContent = `${t.title} · ${t.slug}`;
       const song = document.createElement('small');
@@ -1217,22 +1219,107 @@ function drawListen() {
         textContent: 'Für diese Season sind noch keine Songs bekannt.'
       })
     );
-  const play = i => {
-    const t = tracks[i];
-    if (!t) return;
-    audio.src = audio.dataset.src = t.audio;
-    audio.dataset.index = i;
-    try {
-      audio.play()?.catch?.(() => {});
-    } catch {}
-    drawListen();
-  };
   list.onclick = e => {
     const b = e.target.closest('[data-track]');
-    if (b) play(Number(b.dataset.track));
+    if (b) playTrack(tracks, Number(b.dataset.track));
   };
-  audio.onended = () => play(Number(audio.dataset.index) + 1);
+  listed = tracks;
+  drawPlayer();
 }
+// The player: what runs keeps its own list, so looking at the endings doesn't change what follows an opening
+const audio = $('awardsAudio');
+let listed = []; // the songs on show
+let playing = null; // { queue, at }
+let songFailed = false;
+const minutes = s =>
+  Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00';
+function startSong() {
+  try {
+    audio.play()?.catch?.(() => {});
+  } catch {}
+}
+function playTrack(queue, at) {
+  if (!queue[at]) return;
+  playing = { queue, at };
+  songFailed = false;
+  audio.src = queue[at].audio;
+  startSong();
+  drawPlayer();
+  showTrack();
+}
+function showTrack() {
+  const list = $('awardsTracks'),
+    row = list.querySelector('.playing');
+  if (row) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top - 40;
+}
+function skipBack() {
+  if (!playing) return;
+  // like any player: first to the start of the song, then to the one before
+  if (audio.currentTime > 3 || !playing.at) {
+    audio.currentTime = 0;
+    return;
+  }
+  playTrack(playing.queue, playing.at - 1);
+}
+const skipNext = () => playing && playTrack(playing.queue, playing.at + 1);
+function stopSong() {
+  if (!playing) return;
+  audio.pause();
+  playing = null;
+  drawPlayer();
+}
+function drawPlayer() {
+  const song = playing?.queue[playing.at],
+    button = act => $('awardsPlayer').querySelector(`[data-player="${act}"]`),
+    runs = !!song && !audio.paused,
+    play = button('play');
+  for (const b of $('awardsTracks').querySelectorAll('[data-track]')) {
+    b.classList.toggle('playing', b.dataset.src === song?.audio);
+    b.setAttribute('aria-current', String(b.dataset.src === song?.audio));
+  }
+  play.disabled = !song && !listed.length;
+  play.title = runs ? 'Pause' : 'Abspielen';
+  play.setAttribute('aria-label', play.title);
+  play.querySelector('use').setAttribute('href', 'icons.svg#' + (runs ? 'pause' : 'play'));
+  button('back').disabled = !song;
+  button('next').disabled = !song || playing.at >= playing.queue.length - 1;
+  const now = $('awardsNow'),
+    text = !song
+      ? 'Noch kein Song gewählt'
+      : songFailed
+        ? 'Dieser Song lässt sich nicht abspielen.'
+        : `${song.title} · ${song.slug} „${song.song}“${song.artists ? ' – ' + song.artists : ''}`;
+  if (now.textContent !== text) now.textContent = now.title = text; // read aloud only when it changes
+  drawTime();
+}
+function drawTime() {
+  const seek = $('awardsSeek'),
+    length = playing && Number.isFinite(audio.duration) ? audio.duration : 0;
+  seek.disabled = !length;
+  seek.max = Math.floor(length);
+  seek.value = playing ? Math.floor(audio.currentTime) : 0;
+  seek.setAttribute('aria-valuetext', `${minutes(audio.currentTime)} von ${minutes(length)}`);
+  $('awardsTime').textContent = minutes(playing ? audio.currentTime : 0);
+  $('awardsLength').textContent = minutes(length);
+}
+for (const type of ['play', 'pause']) audio.addEventListener(type, drawPlayer);
+for (const type of ['timeupdate', 'durationchange']) audio.addEventListener(type, drawTime);
+audio.addEventListener('ended', skipNext);
+audio.addEventListener('error', () => {
+  songFailed = true;
+  drawPlayer();
+});
+$('awardsPlayer').addEventListener('click', e => {
+  const act = e.target.closest('[data-player]')?.dataset.player;
+  if (act === 'back') skipBack();
+  if (act === 'next') skipNext();
+  if (act !== 'play') return;
+  if (!playing || songFailed) playTrack(playing?.queue || listed, playing?.at || 0);
+  else if (audio.paused) startSong();
+  else audio.pause();
+});
+$('awardsSeek').oninput = e => (audio.currentTime = Number(e.target.value));
+$('awardsVolume').oninput = e => (audio.volume = Number(e.target.value));
 // The playlist belongs to Bestes Opening / Ending: a button there brings the player to them. It lives above the ballot
 // otherwise, and goes back there before the ballot is drawn anew (moved, not rebuilt: a song plays on).
 const listenBox = $('awardsListen');
@@ -1795,6 +1882,7 @@ async function loadAwardsSeason(tab) {
   const wanted = personSelect.value;
   personSelect.disabled = true;
   parkListen();
+  stopSong();
   ballotElement.replaceChildren();
   copyButton.disabled = true;
   $('awardsManual').hidden = true;

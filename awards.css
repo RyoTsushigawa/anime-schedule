@@ -111,7 +111,18 @@
 .awards-listen > summary { cursor: pointer; font-weight: 650; }
 .awards-listen-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .7rem 0 .5rem; }
 .awards-listen-head [aria-pressed="true"] { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
-.awards-listen audio { flex: 1 1 260px; min-width: 0; height: 36px; }
+.awards-player { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--sp-1) var(--sp-3); margin: 0 0 .5rem; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
+.awards-player-buttons { display: flex; gap: var(--sp-1); }
+.awards-player-buttons [data-player="play"] { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+.awards-now { min-width: 0; margin: 0; color: var(--text); font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.awards-page .awards-volume { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); }
+.awards-volume input { width: 90px; }
+.awards-player input { padding: 0; accent-color: var(--accent); }
+.awards-seek { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.awards-seek input { flex: 1; min-width: 0; }
+/* touch screens: the device's own volume keys (iPhones ignore a page's volume) */
+@media (pointer: coarse) { .awards-page .awards-volume { display: none; } }
+@media (max-width: 560px) { .awards-player { grid-template-columns: 1fr; } .awards-player-buttons { justify-content: center; } .awards-now { text-align: center; white-space: normal; } }
 .awards-tracks { list-style: none; margin: 0 0 .4rem; padding: 0; display: grid; gap: 2px; max-height: 16rem; overflow-y: auto; }
 .awards-tracks button { display: grid; width: 100%; padding: .35rem .55rem; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .awards-tracks button:hover, .awards-tracks button:focus-visible { background: var(--today); }
