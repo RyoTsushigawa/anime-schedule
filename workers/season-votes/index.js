@@ -840,7 +840,7 @@ function cleanNotifyPrefs(value){
 // before the points system is one title: it counts as 12 points). Before "Auflösen" only the names of who voted
 // are given out; "meta:<season>" = { revealed: true, revealedAt } then shows everything and closes voting.
 // "ceddl:<season>" = [{ id, name, anime, by, at }]: the Ceddl of the Year candidates, collected over the season.
-const AWARD_CATEGORIES=['best','new','sequel','surprise','finale','worst','action','comedy','romance','drama','fantasy','sliceoflife',
+const AWARD_CATEGORIES=['best','new','sequel','surprise','disappointment','underdog','finale','worst','action','comedy','romance','drama','fantasy','sliceoflife',
  'protagonist','supporting','villain','couple','waifu','husbando','group','animation','soundtrack','voicecast','design','fight','opening','ending','ceddl'];
 const AWARD_PLACES=3,CUSTOM_AWARD_MAX=15,CUSTOM_AWARD_KINDS=['show','char','free'];
 const STOCK_SEASON=/^(Winter|Frühling|Sommer|Herbst) 20\d{2}$/;
@@ -1065,8 +1065,8 @@ async function awardsReveal(body,env){
 // Also at Auflösen, for a Börse season: (1) Award-Dividende: Taler per share for everyone holding a main prize
 // winner at the season's close (the shares bought back, kept as collectibles or moved on), long positions only;
 // (2) the Season Club's Prediction Jar is decided: Liebling = Anime der Season, Überraschung = Größte Überraschung,
-// Enttäuschung = your lowest group rating, Geheimtipp = your best-rated show of the less popular half on AniList
-// (both from boerse-prices.json, at least 2 ratings); each hit pays JAR_HIT. Prices unreachable: the Jar waits.
+// Enttäuschung = Größte Enttäuschung, Geheimtipp = Bester Geheimtipp. Nobody voted in one of the last two: your lowest
+// group rating, or your best-rated show of the less popular half on AniList (boerse-prices.json, at least 2 ratings); each hit pays JAR_HIT. Prices unreachable: the Jar waits.
 const AWARD_DIVIDEND={best:2,new:1,sequel:1,surprise:1,finale:1},AWARD_DIVIDEND_CAP=200,JAR_HIT=15;
 function heldAtClose(a){
  if(!a.closed)return {...(a.holdings||{})};
@@ -1081,7 +1081,9 @@ function jarAnswers(priced,won){
  const members=shows.map(([,x])=>x.members).filter(n=>n>0).sort((a,b)=>a-b),median=members[Math.floor(members.length/2)]??Infinity;
  const lowest=[...rated].sort((a,b)=>a[1].group-b[1].group||a[0].localeCompare(b[0],'de'))[0];
  const hidden=rated.filter(([,x])=>x.members>0&&x.members<median).sort((a,b)=>b[1].group-a[1].group||a[0].localeCompare(b[0],'de'))[0];
- return {favorite:idOf(won.get('best')),surprise:idOf(won.get('surprise')),disappointment:lowest?Number(lowest[1].id)||null:null,underdog:hidden?Number(hidden[1].id)||null:null};
+ return {favorite:idOf(won.get('best')),surprise:idOf(won.get('surprise')),
+  disappointment:won.has('disappointment')?idOf(won.get('disappointment')):Number(lowest?.[1].id)||null,
+  underdog:won.has('underdog')?idOf(won.get('underdog')):Number(hidden?.[1].id)||null};
 }
 async function awardExtras(env,season,walletSeason,won,day){
  const store=awardsStore(env),pay={};

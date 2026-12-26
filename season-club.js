@@ -65,7 +65,7 @@ function drawJar(){
   }
   if(!list.children.length){const empty=document.createElement('p');empty.textContent='Keine eingereichten Vorhersagen.';list.append(empty);}
   const how=document.createElement('p');how.className='club-foot';
-  how.textContent=jar?.result?'Entschieden beim Auflösen der Awards: Liebling = Anime der Season, Überraschung = Größte Überraschung, Enttäuschung = eure schwächste Wertung, Geheimtipp = eure beste Wertung unter den weniger bekannten Anime. Jeder Treffer bringt '+jar.result.paid+' Taler.'
+  how.textContent=jar?.result?'Entschieden beim Auflösen der Awards: Liebling = Anime der Season, Überraschung = Größte Überraschung, Enttäuschung = Größte Enttäuschung, Geheimtipp = Bester Geheimtipp. Hat dort niemand abgestimmt, zählen eure Wertungen. Jeder Treffer bringt '+jar.result.paid+' Taler.'
    :'Wer richtig lag, entscheidet sich beim Auflösen der Awards dieser Season.';
   $('jarResults').append(list,how);
   return;

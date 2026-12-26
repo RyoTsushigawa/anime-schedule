@@ -47,7 +47,7 @@ The same Worker keeps the ballots for `awards.html` in a Cloudflare KV namespace
 which the deploy workflow creates on its first run. `GET /awards?season=Herbst 2026` gives only the names of who has
 voted until someone presses **Auflösen** (`POST /awards/reveal`); after that it gives all ballots and
 `POST /awards/ballot` is refused for that season. A ballot gives up to three picks per category in order
-(12, 10 and 8 points, Eurovision style), for 27 categories; a single title from older ballots counts as 12.
+(12, 10 and 8 points, Eurovision style), for 29 categories; a single title from older ballots counts as 12.
 
 A vote for a show's title in Bestes Opening / Ending counts for its song when the show has only one: the page sends those
 songs with `/awards/reveal` (`songs: { opening: { title: 'OP1 „Song“' } }`), the needed ones stay in `meta:<season>` and

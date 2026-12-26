@@ -14,6 +14,8 @@ const AWARD_GROUPS = [
       ['new', 'Beste neue Serie', 'new'],
       ['sequel', 'Beste Fortsetzung', 'sequel'],
       ['surprise', 'Größte Überraschung', 'start'],
+      ['disappointment', 'Größte Enttäuschung'],
+      ['underdog', 'Bester Geheimtipp'],
       ['finale', 'Bestes Finale', 'end'],
       ['worst', 'Schlechtester Anime der Season']
     ]

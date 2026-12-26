@@ -225,6 +225,12 @@ test('Auflösen pays the Award-Dividende to holders of main prize winners and de
   assert.equal(rei.cash,500+40+23+60);
   const jar=JSON.parse(env.AWARDS.data.get('club:jar:'+season)).result;
   assert.deepEqual(jar,{favorite:1,surprise:2,disappointment:3,underdog:4,hits:{Rei:4,Belly:1},paid:15});
+  // votes in Größte Enttäuschung and Bester Geheimtipp decide instead of the ratings
+  const voted={SITE_ORIGIN:origin,AWARDS:kv(),SITE_URL:url};
+  voted.AWARDS.data.set('club:jar:'+season,JSON.stringify({entries:{Rei:{favorite:1,surprise:2,disappointment:3,underdog:4}}}));
+  await call(voted,'/awards/ballot',{season,person:'Rei',picks:{disappointment:['Dandadan'],underdog:['Gem']}});
+  await call(voted,'/awards/reveal',{season});
+  assert.deepEqual(JSON.parse(voted.AWARDS.data.get('club:jar:'+season)).result,{favorite:null,surprise:null,disappointment:2,underdog:4,hits:{Rei:1},paid:15});
   // a second Auflösen pays nothing again
   assert.deepEqual((await call(env,'/awards/reveal',{season})).body,{ok:true,season,revealed:true});
  }finally{globalThis.fetch=real;}

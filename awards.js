@@ -1,5 +1,5 @@
 'use strict';
-// Seasonal Anime Awards: 27 categories like the Crunchyroll Anime Awards, Eurovision points (12, 10, 8 for
+// Seasonal Anime Awards: 29 categories like the Crunchyroll Anime Awards, Eurovision points (12, 10, 8 for
 // three places per category), a Ceddl of the Year from candidates collected over the season. With the votes helper
 // (config.json previewVotesUrl, workers/season-votes) the ballots are shared and stay secret until someone
 // presses "Auflösen"; then everyone sees the winners and voting closes. Without it, the ballot stays in this
