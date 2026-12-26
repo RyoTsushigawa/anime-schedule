@@ -107,7 +107,7 @@
 .awards-listen[hidden] { display: none; }
 /* brought to Bestes Opening / Ending: the whole row under them */
 .awards-cats > .awards-listen { grid-column: 1 / -1; margin: 0; background: var(--bg); }
-.awards-listen-here { justify-self: start; }
+.awards-songs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .awards-listen > summary { cursor: pointer; font-weight: 650; }
 .awards-listen-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .7rem 0 .5rem; }
 .awards-listen-head [aria-pressed="true"] { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }

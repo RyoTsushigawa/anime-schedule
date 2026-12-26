@@ -31,6 +31,7 @@ let ceddl = []; // Ceddl of the Year candidates: [{ id, name, anime, by }]
 let seasonCeddl = []; // Yearly Awards: the candidates of the year's seasons, with their season as `from`
 let myScores = new Map(); // title → this person's own Troddl score (0–100), when they're confirmed: a hint while voting
 let themes = new Map(); // title → [{ type: 'OP' | 'ED', slug, song, artists, audio }] from AnimeThemes, when reachable
+let themesState = 'loading'; // or 'ready' / 'failed': Bestes Opening / Ending always say where the songs are
 
 function ballotKey() {
   return 'seasonal-awards:' + JSON.stringify([SHEET_ID, seasonSelect.value, personSelect.value]);
@@ -728,9 +729,12 @@ function renderBallot() {
         grid.append(box);
         continue;
       }
-      const songs = kind?.startsWith('theme:') && kind.slice(6);
-      if (songs && [...themes.values()].some(l => l.some(t => t.type === songs && t.audio)))
-        box.append(listenButton(songs));
+      if (kind?.startsWith('theme:')) {
+        const songs = document.createElement('div');
+        songs.className = 'awards-songs';
+        songs.dataset.songs = kind.slice(6);
+        box.append(songs);
+      }
       POINTS.forEach((points, place) => {
         const row = document.createElement('label');
         row.className = 'awards-place';
@@ -856,7 +860,8 @@ function renderBallot() {
     block.append(grid);
     ballotElement.append(block);
   }
-  if (listening) ballotElement.querySelector('.awards-listen-here')?.closest('.awards-cats').append(listenBox);
+  drawSongs();
+  if (listening) ballotElement.querySelector('.awards-songs')?.closest('.awards-cats').append(listenBox);
   updateAwardsCopy();
   // Q24: groups already done start folded; the one with the next open category stays open
   const blocks = [...ballotElement.querySelectorAll('.awards-block')];
@@ -1048,33 +1053,52 @@ async function freshShowInfo(key, tabs) {
   return { info, extra, failed };
 }
 
-// Openings and endings from AnimeThemes.moe (by AniList id, one show per request), kept a day per season in this
-// browser. A theme's first version without NSFW marking gives the song to listen to.
+// Openings and endings from AnimeThemes.moe (by AniList id), kept a day per season in this browser. A theme's first
+// version without NSFW marking gives the song to listen to.
 function themesFrom(anime) {
-  return (anime?.animethemes || [])
+  return (anime?.themes || [])
     .filter(t => t.type === 'OP' || t.type === 'ED')
     .map(t => {
-      const entries = t.animethemeentries || [],
+      const entries = t.entries || [],
         entry = entries.find(e => !e.nsfw) || entries[0];
-      const video = entry?.videos?.[0];
       return {
         type: t.type,
         seq: t.sequence || 0,
         slug: t.slug || t.type + (t.sequence || ''),
-        song: t.song?.title || 'ohne Titel',
-        artists: (t.song?.artists || [])
-          .map(a => a.name)
+        song: t.song?.title?.romaji || 'ohne Titel',
+        artists: (t.song?.staff || [])
+          .map(s => s.artist?.name?.main)
           .filter(Boolean)
           .join(', '),
-        audio: video?.audio?.link || ''
+        audio: entry?.videos?.nodes?.find(v => v.audio?.link)?.audio.link || ''
       };
     })
     .sort((a, b) => a.type.localeCompare(b.type) || a.seq - b.seq)
     .map(({ seq, ...t }) => t);
 }
+// AnimeThemes switched its old JSON:API off (503, autumn 2026). Its GraphQL API runs at two addresses with slightly
+// different names; the first is the documented one, the aliases make both answers look the same.
+const THEME_SOURCES = [
+  ['https://rs.animethemes.moe/graphql', 'filterAnimeByExternalSite', 'themes', 'entries', 'staff'],
+  ['https://graphql.animethemes.moe/', 'findAnimeByExternalSite', 'animethemes', 'animethemeentries', 'performances']
+];
+async function askThemes([url, find, themeField, entryField, staffField], ids) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({
+      query: `query ($ids: [Int!]) { anime: ${find}(site: ANILIST, id: $ids) { resources { nodes { site externalId } } themes: ${themeField} { type sequence slug song { title { romaji } staff: ${staffField} { artist { name { main } } } } entries: ${entryField} { nsfw videos { nodes { audio { link } } } } } } }`,
+      variables: { ids }
+    })
+  });
+  if (!res.ok) throw new Error('AnimeThemes HTTP ' + res.status);
+  const { data, errors } = await res.json();
+  if (!data?.anime) throw new Error('AnimeThemes: ' + (errors?.[0]?.message || 'keine Antwort'));
+  return data.anime;
+}
 async function loadThemes() {
-  const key = 'awardsThemes2:' + seasonSelect.value;
-  localStorage.removeItem('awardsThemes1:' + seasonSelect.value);
+  const key = 'awardsThemes3:' + seasonSelect.value;
   try {
     const kept = JSON.parse(localStorage.getItem(key) || 'null');
     if (kept && Date.now() - kept.at < 864e5) return new Map(kept.themes);
@@ -1084,53 +1108,53 @@ async function loadThemes() {
   for (const [title, i] of showInfo) if (i.id && !extraTitles.has(title) && !wanted.has(i.id)) wanted.set(i.id, title);
   const found = new Map(),
     ids = [...wanted.keys()];
-  let whole = true;
-  const ask = async list => {
-    const query = new URLSearchParams({
-      'filter[has]': 'resources',
-      'filter[site]': 'AniList',
-      'filter[external_id]': list.join(','),
-      include: 'animethemes.song.artists,animethemes.animethemeentries.videos.audio,resources'
-    });
-    const res = await fetch('https://api.animethemes.moe/anime?' + query, { headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error('AnimeThemes HTTP ' + res.status);
-    return (await res.json()).anime || [];
-  };
-  const keep = (id, anime) => {
-    const list = themesFrom(anime);
-    if (wanted.has(id) && list.length) found.set(wanted.get(id), list);
-  };
-  // 15 shows per request (its page size); which show is which says the AniList id among its resources
-  const batch = async list => {
-    try {
-      for (const anime of await ask(list))
-        for (const r of anime.resources || []) if (r.site === 'AniList') keep(Number(r.external_id), anime);
-    } catch {
+  let sources = THEME_SOURCES,
+    whole = true;
+  // AnimeThemes takes up to 100 ids at once and 90 requests a minute
+  for (let i = 0; i < ids.length; i += 50) {
+    let list = null,
+      problem;
+    for (const source of sources) {
+      try {
+        list = await askThemes(source, ids.slice(i, i + 50));
+        sources = [source]; // the one that answers is asked for the rest too
+        break;
+      } catch (e) {
+        problem = e;
+      }
+    }
+    if (!list) {
+      if (!found.size) throw problem;
       whole = false;
+      break;
     }
-  };
-  const lists = Array.from({ length: Math.ceil(ids.length / 15) }, (_, i) => ids.slice(i * 15, i * 15 + 15));
-  if (lists.length) await batch(lists[0]);
-  if (found.size) for (let i = 1; i < lists.length; i += 4) await Promise.all(lists.slice(i, i + 4).map(batch));
-  // nothing recognised that way: one show per request, below AnimeThemes' 90 a minute
-  else
-    for (let i = 0; i < ids.length; i += 5) {
-      if (i >= 60) await new Promise(r => setTimeout(r, 4000));
-      await Promise.all(
-        ids.slice(i, i + 5).map(async id => {
-          try {
-            keep(id, (await ask([id]))[0]);
-          } catch {
-            whole = false;
-          }
-        })
-      );
+    for (const anime of list) {
+      const themesOfShow = themesFrom(anime);
+      for (const r of anime.resources?.nodes || [])
+        if (r.site === 'ANILIST' && wanted.has(r.externalId) && themesOfShow.length)
+          found.set(wanted.get(r.externalId), themesOfShow);
     }
+  }
   if (found.size && whole)
     try {
       localStorage.setItem(key, JSON.stringify({ at: Date.now(), themes: [...found] }));
     } catch {}
   return found;
+}
+async function fetchSongs(request) {
+  themesState = 'loading';
+  drawSongs();
+  let found = null;
+  try {
+    found = await loadThemes();
+  } catch {}
+  if (request !== seasonRequest) return;
+  themesState = found ? 'ready' : 'failed';
+  if (found) themes = found;
+  if (!infoReady) return; // drawn with the rest
+  drawListen();
+  if (!revealed() && found?.size) renderBallot();
+  else drawSongs();
 }
 
 // Your own Troddl reviews as a hint in the dropdowns ("Blue Box (du: 88)"): only for yourself, once confirmed
@@ -1221,6 +1245,30 @@ function listenButton(type) {
     listenBox.scrollIntoView?.({ block: 'nearest' });
   };
   return b;
+}
+// what Bestes Opening / Ending show above their places: the button, or why there is none
+function drawSongs() {
+  for (const box of ballotElement.querySelectorAll('.awards-songs')) {
+    const type = box.dataset.songs;
+    if ([...themes.values()].some(l => l.some(t => t.type === type && t.audio))) {
+      box.replaceChildren(listenButton(type));
+      continue;
+    }
+    const text = {
+      loading: 'Songs werden geladen …',
+      failed: 'Die Songs konnten nicht geladen werden.',
+      ready: 'Noch keine Songs zum Anhören bekannt.'
+    }[themesState];
+    box.replaceChildren(Object.assign(document.createElement('p'), { className: 'awards-hint', textContent: text }));
+    if (themesState !== 'failed') continue;
+    const again = Object.assign(document.createElement('button'), {
+      type: 'button',
+      className: 'pill',
+      textContent: 'Nochmal versuchen'
+    });
+    again.onclick = () => fetchSongs(seasonRequest);
+    box.append(again);
+  }
 }
 $('awardsListen').addEventListener('click', e => {
   const b = e.target.closest('[data-listen]');
@@ -1750,6 +1798,7 @@ async function loadAwardsSeason(tab) {
   ceddl = [];
   seasonCeddl = [];
   themes = new Map();
+  themesState = 'loading';
   syncShowPick();
   const h1 = document.querySelector('header h1');
   if (h1) h1.textContent = tab?.yearTabs ? 'Jahres-Anime-Awards' : 'Seasonal Anime Awards';
@@ -1836,23 +1885,11 @@ async function loadAwardsSeason(tab) {
             .join(' ');
         spareCovers = new Map((await savedCovers()).flatMap(c => c.names.map(n => [norm(n), c.cover])));
       });
-    let drawn = false;
-    const songs = info
-      .catch(() => {})
-      .then(() => (request === seasonRequest ? loadThemes() : new Map()))
-      .then(found => {
-        if (request !== seasonRequest) return;
-        themes = found;
-        if (!drawn) return;
-        drawListen();
-        if (!revealed() && found.size) renderBallot();
-      })
-      .catch(() => {});
+    const songs = info.catch(() => {}).then(() => request === seasonRequest && fetchSongs(request));
     // the songs come after the shows; when they take long, the ballot doesn't wait for them
     const songsOrTime = info.catch(() => {}).then(() => Promise.race([songs, new Promise(r => setTimeout(r, 8000))]));
     Promise.allSettled([info, loadCeddl(request, tab?.yearTabs), loadMyScores(), songsOrTime]).then(() => {
       if (request !== seasonRequest) return;
-      drawn = true;
       infoReady = true;
       if (awardsStatus.textContent === loading) awardsStatus.textContent = missing;
       drawCeddl();
