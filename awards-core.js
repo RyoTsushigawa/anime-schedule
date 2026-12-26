@@ -206,3 +206,142 @@ function matchTitle(names, entries) {
     }
   return best;
 }
+
+// What AniList and AnimeThemes know: asked by the Morgenlauf for the whole group (tools/awards-data.mjs → awards/*.json)
+// and by the page itself where such a file is missing; both bring their own anilist().
+// Everything AniList lists for a season, all formats (movies, ONAs, specials): eligible even when not in the Guckplan
+// shortcut: popularity >= 1000 drops kids' shows and minis (about 85 of 120 entries stay), lower it if something is missing
+const INFO_FIELDS =
+  'id format startDate { year month } title { romaji english } episodes coverImage { medium } genres relations { edges { relationType } } characters(sort: [ROLE, RELEVANCE], perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } gender } } }';
+// kept short, a year has thousands of characters: [name, role]; the gender only when known
+const slimChars = edges =>
+  (edges || []).filter(e => e.node?.name?.full).map(e => [e.node.name.full, e.role, e.node.gender || undefined]);
+const slimMedia = m => ({
+  id: m.id,
+  names: [m.title?.english, m.title?.romaji].filter(Boolean),
+  genres: m.genres || [],
+  prequel: (m.relations?.edges || []).some(e => e.relationType === 'PREQUEL'),
+  episodes: m.episodes,
+  start: m.startDate,
+  cover: m.coverImage?.medium || '',
+  film: m.format === 'MOVIE',
+  chars: slimChars(m.characters?.edges),
+  next: m.characters?.pageInfo?.hasNextPage ? 2 : 0 // the page of characters still to ask for
+});
+const infoPage = async (query, variables) => (await anilist(query, variables, null, { timeout: 30000 }))?.Page || {};
+async function askPart(s) {
+  if (s.ids) {
+    const list = [];
+    for (let i = 0; i < s.ids.length; i += 50)
+      list.push(
+        ...((
+          await infoPage(
+            `query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { ${INFO_FIELDS} } } }`,
+            { ids: s.ids.slice(i, i + 50) }
+          )
+        ).media || [])
+      );
+    return list.map(slimMedia);
+  }
+  const list = [];
+  for (let page = 1; page <= 4; page++) {
+    const p = await infoPage(
+      `query (${s.from ? '$from: FuzzyDateInt, $to: FuzzyDateInt' : '$season: MediaSeason, $year: Int'}, $page: Int) { Page(page: $page, perPage: 50) { pageInfo { hasNextPage } media(${s.from ? 'format: MOVIE, startDate_greater: $from, startDate_lesser: $to' : 'season: $season, seasonYear: $year'}, type: ANIME, isAdult: false, popularity_greater: 999, sort: POPULARITY_DESC) { ${INFO_FIELDS} } } }`,
+      { ...s, page }
+    );
+    list.push(...(p.media || []));
+    if (!p.pageInfo?.hasNextPage) break;
+  }
+  return list.map(slimMedia);
+}
+// shows with more than 25 characters: the next pages (up to 100 per show), 20 shows per request
+async function askChars(shows) {
+  for (let todo; (todo = shows.filter(m => m.next).slice(0, 20)).length; ) {
+    const data = await anilist(
+      `query { ${todo.map(m => `m${m.id}: Media(id: ${m.id}) { characters(sort: [ROLE, RELEVANCE], page: ${m.next}, perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } gender } } } }`).join(' ')} }`
+    );
+    for (const m of todo) {
+      const c = data?.['m' + m.id]?.characters;
+      m.chars.push(...slimChars(c?.edges));
+      m.next = c?.pageInfo?.hasNextPage && m.next < 4 ? m.next + 1 : 0;
+    }
+  }
+}
+
+// Openings and endings from AnimeThemes.moe (by AniList id). A theme's first
+// version without NSFW marking gives the song to listen to.
+function themesFrom(anime) {
+  return (anime?.themes || [])
+    .filter(t => t.type === 'OP' || t.type === 'ED')
+    .map(t => {
+      const entries = t.entries || [],
+        entry = entries.find(e => !e.nsfw) || entries[0];
+      return {
+        type: t.type,
+        seq: t.sequence || 0,
+        slug: t.slug || t.type + (t.sequence || ''),
+        song: t.song?.title?.romaji || 'ohne Titel',
+        artists: (t.song?.staff || [])
+          .map(s => s.artist?.name?.main)
+          .filter(Boolean)
+          .join(', '),
+        audio: entry?.videos?.nodes?.find(v => v.audio?.link)?.audio.link || ''
+      };
+    })
+    .sort((a, b) => a.type.localeCompare(b.type) || a.seq - b.seq)
+    .map(({ seq, ...t }) => t);
+}
+// AnimeThemes switched its old JSON:API off (503, autumn 2026). Its GraphQL API runs at two addresses with slightly
+// different names; the first is the documented one, the aliases make both answers look the same.
+const THEME_SOURCES = [
+  {
+    url: 'https://rs.animethemes.moe/graphql',
+    find: 'filterAnimeByExternalSite',
+    names: ['themes', 'entries', 'staff'],
+    year: (fields, year, after) => [
+      `query ($year: Int, $after: String) { list: animeConnection(filter: { year: $year }, pagination: { first: 100, after: $after }) { pageInfo { hasNextPage endCursor } nodes { ${fields} } } }`,
+      { year, after }
+    ],
+    next: list => list.pageInfo.hasNextPage && list.pageInfo.endCursor
+  },
+  {
+    url: 'https://graphql.animethemes.moe/',
+    find: 'findAnimeByExternalSite',
+    names: ['animethemes', 'animethemeentries', 'performances'],
+    year: (fields, year, page) => [
+      `query ($year: Int, $page: Int) { list: animePagination(year: $year, first: 100, page: $page) { paginatorInfo { hasMorePages currentPage } nodes: data { ${fields} } } }`,
+      { year, page: page || 1 }
+    ],
+    next: list => list.paginatorInfo.hasMorePages && list.paginatorInfo.currentPage + 1
+  }
+];
+const themeFields = ([themeField, entryField, staffField]) =>
+  `title { romaji english } synonyms { text } resources { nodes { site externalId } } themes: ${themeField} { type sequence slug song { title { romaji } staff: ${staffField} { artist { name { main } } } } entries: ${entryField} { nsfw videos { nodes { audio { link } } } } }`;
+async function askThemes({ url }, query, variables) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(10000),
+    body: JSON.stringify({ query, variables })
+  });
+  if (!res.ok) throw new Error('AnimeThemes HTTP ' + res.status);
+  const { data, errors } = await res.json();
+  if (!data?.list) throw new Error('AnimeThemes: ' + (errors?.[0]?.message || 'keine Antwort'));
+  return data.list;
+}
+const themesById = (source, ids) =>
+  askThemes(
+    source,
+    `query ($ids: [Int!]) { list: ${source.find}(site: ANILIST, id: $ids) { ${themeFields(source.names)} } }`,
+    { ids }
+  );
+async function themesOfYear(source, year) {
+  const all = [];
+  let at = null;
+  do {
+    const list = await askThemes(source, ...source.year(themeFields(source.names), year, at));
+    all.push(...list.nodes);
+    at = source.next(list);
+  } while (at);
+  return all;
+}
