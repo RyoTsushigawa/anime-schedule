@@ -1733,7 +1733,7 @@ async function startAwards() {
   }
   if (!tabs.length) tabs = [FALLBACK_TAB];
   const season = new URLSearchParams(location.search).get('season');
-  const options = withYears(tabs, await allPlanTabs(tabs), season);
+  const options = withYears(tabs, season);
   const current = options.find(tab => tabSeason(tab) === season) || tabFor(tabs, Date.now()) || options[0];
   seasonSelect.replaceChildren(...options.map(tab => new Option(tabSeason(tab), tab.gid)));
   seasonSelect.value = current.gid;

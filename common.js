@@ -188,7 +188,7 @@ function invalidatePlanCache(gid = null) {
     quietCheckInFlight.clear();
     sheetIndexCache = null;
     try {
-      localStorage.removeItem('guckplanTabs:v1:' + SHEET_ID);
+      localStorage.removeItem('guckplanTabs:v2:' + SHEET_ID);
     } catch {}
     try {
       sessionStorage.removeItem('guckplanTabs:' + SHEET_ID);
@@ -249,10 +249,11 @@ async function sheetCsvOrBackup(gid) {
 function planTabsOf(all, every = all) {
   const tabs = [];
   for (const [name, gid] of all) {
-    const m = name.match(/^Guckplan\s+(\S+)\s+(\d{4})/i);
+    // Winter 2026 was still called "Aniplan"
+    const m = name.match(/^(?:Guckplan|Aniplan(?=\s+Winter\s+2026$))\s+(\S+)\s+(\d{4})/i);
     const month = m && SEASON_MONTH[m[1].toLowerCase()];
     if (month === undefined || month === null) continue;
-    const list = name.replace(/^Guckplan\s+/i, ''),
+    const list = name.replace(/^(?:Guckplan|Aniplan)\s+/i, ''),
       catalogGid = all.get(list) || every.get(list);
     tabs.push({ name, gid, start: new Date(Number(m[2]), month, 1).getTime(), ...(catalogGid && { catalogGid }) });
   }
@@ -264,11 +265,11 @@ const savedTabs = () =>
     index => new Map((index?.tabs || []).map(t => [t.name.trim(), String(t.gid)])),
     () => null
   );
-// Google's tab list leaves out tabs someone hid in the Sheet, usually once a season is over. From autumn 2026 on
-// they stay on the pages (votes, results and late finales need them); one that hasn't started yet stays out.
-const KEEP_HIDDEN_FROM = new Date(2026, 9, 1).getTime();
+// Every season's Guckplan. Google's tab list leaves out tabs someone hid in the Sheet, usually once a season is over;
+// the morning's copy knows them and their content loads like any other tab's, so no old season has to stay visible.
+// A hidden one that hasn't started yet stays out.
 async function guckplanTabs(options = {}) {
-  const cacheKey = 'guckplanTabs:v1:' + SHEET_ID;
+  const cacheKey = 'guckplanTabs:v2:' + SHEET_ID;
   if (!options.fresh && !sheetIndexCache) {
     const saved = cacheRead(cacheKey);
     if (
@@ -285,24 +286,15 @@ async function guckplanTabs(options = {}) {
   const saved = await savedTabs();
   const tabs = planTabsOf(all, saved || all);
   for (const t of planTabsOf(saved || new Map()))
-    if (t.start >= KEEP_HIDDEN_FROM && t.start <= Date.now() && !tabs.some(o => o.start === t.start)) tabs.push(t);
+    if (t.start <= Date.now() && !tabs.some(o => o.start === t.start)) tabs.push(t);
   tabs.sort((a, b) => b.start - a.start);
   if (tabs.length && !fromBackup && saved) cacheWrite(cacheKey, { at: Date.now(), tabs });
   return tabs;
 }
-// Winter 2026 was still called "Aniplan", so guckplanTabs leaves it out; a whole year needs it
-const ANIPLAN_WINTER = { name: 'Aniplan Winter 2026', gid: '1513121825', start: new Date(2026, 0, 1).getTime() };
-// For a whole year: guckplanTabs plus the seasons whose tab someone hid in the Sheet. Google's tab list leaves
-// hidden tabs out, the morning's copy knows them; their content loads like any other tab's.
-async function allPlanTabs(tabs) {
-  const saved = planTabsOf((await savedTabs()) || new Map());
-  const known = new Set(tabs.map(t => String(t.gid)));
-  return [...tabs, ...[...saved, ANIPLAN_WINTER].filter(t => !known.has(t.gid))].sort((a, b) => b.start - a.start);
-}
-// season picker options: the tabs, then "Jahr 2026" with its seasons in yearTabs (everyTab from allPlanTabs)
-function withYears(tabs, everyTab, requestedSeason) {
+// season picker options: the tabs, then "Jahr 2026" with its seasons in yearTabs
+function withYears(tabs, requestedSeason) {
   const byYear = new Map();
-  for (const tab of everyTab) {
+  for (const tab of tabs) {
     const m = tab.name.match(/\b(20\d{2})\b/);
     if (m) (byYear.get(m[1]) || (byYear.set(m[1], []), byYear.get(m[1]))).push(tab);
   }
@@ -409,7 +401,9 @@ function tabFor(tabs, date) {
 function activeTabs(tabs, date) {
   const tab = tabFor(tabs, date);
   const i = tabs.indexOf(tab);
-  return i < 0 ? [tab] : [tab, tabs[i - 1], tabs[i + 1]].filter(Boolean);
+  // the season before counts for shows running on, until about two months after its end
+  const before = tabs[i + 1]?.start < date - 150 * 86400000 ? null : tabs[i + 1];
+  return i < 0 ? [tab] : [tab, tabs[i - 1], before].filter(Boolean);
 }
 async function cachedCatalog(tab, options = {}) {
   if (!tab?.catalogGid) return null;

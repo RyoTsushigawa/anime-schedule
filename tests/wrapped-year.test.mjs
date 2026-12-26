@@ -4,7 +4,7 @@ import { openPage } from './harness.mjs';
 // Idea 68, Jahres-Wrapped: "Jahr 2027" in the season picker combines that year's Guckpläne.
 const csv = rows => ['Anime Titel,Eng Anime Titel,Wo,Tag,Uhrzeit,MaRyo,Belly', ...rows].join('\n');
 const sheets = {
-  tabs: [['Guckplan Winter 2027', 301], ['Guckplan Frühling 2027', 302], ['Guckplan Herbst 2026', 111]],
+  tabs: [['Guckplan Winter 2027', 301], ['Guckplan Frühling 2027', 302], ['Guckplan Herbst 2026', 111], ['Aniplan Winter 2026', 303]],
   csv: {
     301: csv(['Show Alpha,Alpha EN,C,Mi.,20:00,Ja,Ja', 'Show Beta,Beta EN,C,Do.,20:00,Ja,Nein']),
     302: csv(['Show Alpha,Alpha EN,C,Mi.,20:00,Ja,Ja', 'Show Gamma,Gamma EN,C,Fr.,21:00,Nein,Ja']),
