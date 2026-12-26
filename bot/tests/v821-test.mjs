@@ -62,7 +62,7 @@ async function click(customId, name = 'Rei') {
 		editReply: reply,
 		reply
 	});
-	return { text: last.content, buttons: (last.components || []).flatMap(r => r.components) };
+	return { text: last.content, buttons: (last.components || []).flatMap(r => r.components).filter(b => /:(undo|move):/.test(b.custom_id)) };
 }
 const reset = () => setFile((file = structuredClone(start)));
 

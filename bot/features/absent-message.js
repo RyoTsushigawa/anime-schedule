@@ -8,6 +8,7 @@ import { planMinutes } from '../data.js';
 import { keepUndo, knownPeople, markAway, undoAway, undoRule, undos, personFor, rememberPerson, savedPerson, whoIs } from './absent.js';
 import { parseDay, todayKey, todaysShows } from './status.js';
 import { absentEntriesFor, awayLabel } from './today.js';
+import { answerMoveUp, askMoveUp, dropKept } from './free-slot.js';
 
 export { personFor };
 
@@ -136,13 +137,14 @@ async function enter(person, day, from = null, until = null, today = todayKey(),
 	const id = keepUndo({ person, day, from, until, maybe, change });
 	const altDay = day === today ? addDays(today, 1) : today;
 	const altLabel = day === today ? '📅 Stattdessen morgen' : '📅 Stattdessen heute';
-	return {
+	const answer = {
 		...quiet,
 		content: maybe
 			? `🙋 **${person}** ist spontan da: ${formatWhen(day, today, null, null)}.`
 			: `🙋 **${person}** ist abwesend: ${formatWhen(day, today, from, until)}.`,
 		components: buttons([button(`${PREFIX}undo:${id}`, '↩ Rückgängig'), button(`${PREFIX}move:${id}:${altDay}`, altLabel)])
 	};
+	return askMoveUp(answer, id, person, [day]);
 }
 
 async function dailyAway(interaction, day, maybe = false) {
@@ -282,6 +284,7 @@ export default [
 					const person = rest.join(':');
 					return await interaction.editReply(await enter(person, day, from, until, todayKey(), maybe));
 				}
+				if (action === 'up' || action === 'keep') return await answerMoveUp(interaction, parts[2], action === 'keep');
 				if (action === 'undo' || action === 'move') {
 					const [, , id, newDay] = parts;
 					const u = undos.data[id];
@@ -294,6 +297,7 @@ export default [
 						});
 					delete undos.data[id];
 					undos.save();
+					await dropKept(u, interaction);
 					if (action === 'move') return await interaction.editReply(await enter(u.person, newDay, u.from, u.until, todayKey(), u.maybe));
 					if (u.rule || days.length > 1)
 						return await interaction.editReply({

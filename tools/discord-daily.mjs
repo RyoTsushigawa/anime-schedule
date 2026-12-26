@@ -194,11 +194,19 @@ try {
     }
     return out;
   }).catch(e => { console.log('Week texts skipped: ' + e.message); return null; });
+  // who watches what when this week, away or not: the bot's question after an absence (bot/features/free-slot.js)
+  const weekSlots = await page.evaluate(() => {
+    const fmt = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    return Object.fromEntries(render(...lastWeekRender, true).map(day => [isoDay(day.date), day.rows
+      .filter(r => r.who && (r.episodes || r.missing) && r.watchAt != null && !r.slot?.alone && (!r.pause || r.missing))
+      .map(r => ({ planned: fmt(r.plannedAt ?? r.watchAt), at: fmt(r.decidedAt ?? r.watchAt), show: norm(r.show?.romaji || r.show?.english || ''), name: nickOf(r), who: r.who }))]));
+  }).catch(e => { console.log('Week slots skipped: ' + e.message); return null; });
   const saveWeek = () => {
     if (!weekTexts || !Object.keys(weekTexts).length) return;
-    let before = null; try { before = JSON.parse(readFileSync(WEEK_FILE, 'utf8')).days; } catch {}
-    if (JSON.stringify(before) === JSON.stringify(weekTexts)) return;
-    writeFileSync(WEEK_FILE, JSON.stringify({ updated: new Date().toISOString(), days: weekTexts }, null, 1) + '\n');
+    const next = { days: weekTexts, ...(weekSlots && { slots: weekSlots }) };
+    let before = null; try { const { updated, ...rest } = JSON.parse(readFileSync(WEEK_FILE, 'utf8')); before = rest; } catch {}
+    if (JSON.stringify(before) === JSON.stringify(next)) return;
+    writeFileSync(WEEK_FILE, JSON.stringify({ updated: new Date().toISOString(), ...next }, null, 1) + '\n');
     console.log('Week texts saved for the bot.');
   };
   let message = today.message;

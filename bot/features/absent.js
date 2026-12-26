@@ -11,6 +11,7 @@ import { parseTime } from './schedule.js';
 import { formatTrackedPlans } from './shift-plan.js';
 import { fetchSite, jsonStore } from '../data.js';
 import { absentEntriesFor, awayLabel as condition } from './today.js';
+import { askMoveUp } from './free-slot.js';
 
 const MAX_DAYS = 92;
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
@@ -63,7 +64,7 @@ const weekdayOf = key => (new Date(key + 'T12:00:00Z').getUTCDay() + 6) % 7; // 
 const sameKind = (a, b) => (a.from ?? null) === (b.from ?? null) && (a.until ?? null) === (b.until ?? null) && !!a.maybe === !!b.maybe;
 const ruleCoversDate = (r, day) =>
 	Array.isArray(r.weekdays) && r.weekdays.includes(weekdayOf(day)) && day >= r.start && (!r.end || day <= r.end);
-const ruleActiveOn = (r, day) => ruleCoversDate(r, day) && !(r.skip || []).includes(day);
+export const ruleActiveOn = (r, day) => ruleCoversDate(r, day) && !(r.skip || []).includes(day);
 const LINKISH = /https?:|www\.|discord\.gg|\]\(|[a-z0-9-]+\.(com|net|org|de|gg|io|ly|me|xyz|ru|co)\b|@(everyone|here)/i;
 
 // The group's name for a Discord member: the same name (nickname, display or user name), else one inside
@@ -191,9 +192,9 @@ export function keepUndo(entry) {
 	return id;
 }
 export const undoButton = customId => [{ type: 1, components: [{ type: 2, style: 2, label: '↩ Rückgängig', custom_id: customId }] }];
-const withUndo = (content, entry) => ({
+const withUndo = (content, entry, id = keepUndo(entry)) => ({
 	content,
-	components: undoButton(`absmsg:undo:${keepUndo(entry)}`),
+	components: undoButton(`absmsg:undo:${id}`),
 	allowedMentions: { parse: [] }
 });
 
@@ -400,7 +401,8 @@ const handlers = {
 			const msg = maybe
 				? `🙋 ${person} spontan da: ${when}${reasonPart}.`
 				: `🙋 ${person} abwesend: ${when}${from || until ? `, ${condition({ from, until })}` : ''}${reasonPart}.`;
-			await interaction.editReply(withUndo(msg, { person, days, change }));
+			const id = keepUndo({ person, days, change });
+			await interaction.editReply(await askMoveUp(withUndo(msg, null, id), id, person, days));
 		} catch (e) {
 			await interaction.editReply({ content: `Not saved: ${e.message}`, allowedMentions: { parse: [] } });
 		}

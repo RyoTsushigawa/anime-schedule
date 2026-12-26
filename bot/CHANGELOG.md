@@ -225,6 +225,13 @@ The name buttons now list every visible column of the current Guckplan (from the
 When the bot can't tell a person from their Discord name, it shows the group's names as buttons ("Wer bist du?" / "Wer ist …?" / "Wessen Schichtplan ist das?"). The name picked there is now remembered for that Discord account (`people-ids.json` next to the bot), so "Heute raus", "Abwesend eintragen", "Als Schichtplan merken" and `/abwesend` without `person` know it from then on. To set or correct it for anyone straight away: right-click the member › **Apps › Name zuordnen** and pick their name (for people with Manage Server). The bot keeps the Discord user ID, so renaming on Discord changes nothing. The IDs stay on the bot's host, not in this (public) repository.
 
 
+## v8.31: move up or keep the times after an absence
+
+- When an absence makes a slot drop out, the private answer asks at once: **Aufrücken** or **Zeiten beibehalten**, naming what drops out. It comes after `/abwesend add`, the buttons under the Daily Post and "Abwesend eintragen". Without an answer the later shows move up, as before.
+- **Zeiten beibehalten** is the same switch as on that day in the Plan and counts for everyone (helper v35, `botPauses`). Whoever enters the absence may answer. **↩ Rückgängig** takes both back.
+- For this week the bot knows which slots drop out (`slots` in `week-post.json`, written by the Daily Post job) and asks only then, and only when something comes after the slot. For later days it asks "falls dadurch ein Slot wegfällt".
+- Not asked: weekly absences (`/abwesend wiederkehrend`), the Schichtplan, and days whose times are kept already. The Daily Post's wording is unchanged.
+
 ## v8.30: /settings check, hide what is meant to be that way
 
 - Under the report of `/settings check` a menu hides notices about settings, channels, roles and rights that are right for this server; a second menu shows them again. Saved per server, for everyone who may use the command. The report says how many are hidden.
