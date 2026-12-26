@@ -137,3 +137,64 @@ function seededOrder(names, seed) {
     .sort((a, b) => a[0] - b[0])
     .map(([, n]) => n);
 }
+
+// Which AniList entry is a Guckplan show? The Sheet writes titles its own way ("Kaiyu" for "Kaiyuu", a cut-off end), so
+// after the exact title the closest spelling counts, but only with the same numbers in it (season 2 is not season 3).
+const titleNumbers = t =>
+  (
+    String(t)
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/\biii\b/g, '3')
+      .replace(/\bii\b/g, '2')
+      .replace(/\biv\b/g, '4')
+      .match(/\d+/g) || []
+  )
+    .map(Number)
+    .filter(n => n > 1 && !(n > 1990 && n < 2100))
+    .sort((a, b) => a - b)
+    .join();
+function likeness(a, b) {
+  const pairs = s => Array.from({ length: Math.max(0, s.length - 1) }, (_, i) => s.slice(i, i + 2));
+  const left = pairs(a),
+    rest = pairs(b),
+    size = left.length + rest.length;
+  let same = 0;
+  for (const p of left) {
+    const i = rest.indexOf(p);
+    if (i >= 0) {
+      same++;
+      rest.splice(i, 1);
+    }
+  }
+  return size ? (2 * same) / size : 0;
+}
+// names: the show's titles; entries: [{ names, … }]; the matching entry or null
+function matchTitle(names, entries) {
+  const mine = names.filter(Boolean).map(t => ({ key: norm(t), numbers: titleNumbers(t) }));
+  const exact = entries.find(e => e.names.some(n => mine.some(m => m.key && m.key === norm(n))));
+  if (exact) return exact;
+  let best = null,
+    top = 0.8;
+  for (const e of entries)
+    for (const n of e.names) {
+      const key = norm(n),
+        numbers = titleNumbers(n);
+      for (const m of mine) {
+        if (m.numbers !== numbers || Math.min(m.key.length, key.length) < 8) continue;
+        // too different in length to get over the best so far: no need to compare
+        if (
+          (2 * Math.min(m.key.length, key.length)) / (m.key.length + key.length) <= top &&
+          !m.key.startsWith(key) &&
+          !key.startsWith(m.key)
+        )
+          continue;
+        const score = m.key.startsWith(key) || key.startsWith(m.key) ? 0.9 : likeness(m.key, key);
+        if (score > top) {
+          top = score;
+          best = e;
+        }
+      }
+    }
+  return best;
+}
