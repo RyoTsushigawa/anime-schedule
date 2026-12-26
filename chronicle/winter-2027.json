@@ -2605,6 +2605,27 @@
     ]
    },
    {
+    "title": "Boukensha License wo Hakudatsu sareta Ossan dakedo, Manamusume ga Dekita node Nonbiri Jinsei wo Ouka suru",
+    "alt": "I Lost My Adventurer's License, but It's Fine Because I Have an Adorable Daughter Now",
+    "start": "2027-01-04",
+    "weekday": "mo",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
     "title": "Mera × Death: Shinigami to Boku no Ijou na Koi",
     "alt": "Mera × Death: The Strange Love Between Me and the Reaper",
     "start": "2027-01-05",
@@ -2865,27 +2886,6 @@
      "Vielleicht",
      "Ja",
      "Ja",
-     "Nein",
-     "Default"
-    ]
-   },
-   {
-    "title": "Boukensha License wo Hakudatsu sareta Ossan dakedo, Manamusume ga Dekita node Nonbiri Jinsei wo Ouka suru",
-    "alt": "I Lost My Adventurer's License, but It's Fine Because I Have an Adorable Daughter Now",
-    "start": "2027-01-07",
-    "weekday": "do",
-    "time": "16:00",
-    "platform": "C",
-    "e": [
-     "Nein",
-     "Nein",
-     "Ja",
-     "Default",
-     "Wenn Belly dabei ist",
-     "Nein",
-     "Nein",
-     "Nein",
-     "Wenn Belly dabei ist",
      "Nein",
      "Default"
     ]
