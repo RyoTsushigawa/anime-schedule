@@ -48,6 +48,11 @@ which the deploy workflow creates on its first run. `GET /awards?season=Herbst 2
 voted until someone presses **Auflösen** (`POST /awards/reveal`); after that it gives all ballots and
 `POST /awards/ballot` is refused for that season. A ballot gives up to three picks per category in order
 (12, 10 and 8 points, Eurovision style), for 23 categories; a single title from older ballots counts as 12.
+
+A vote for a show's title in Bestes Opening / Ending counts for its song when the show has only one: the page sends those
+songs with `/awards/reveal` (`songs: { opening: { title: 'OP1 „Song“' } }`), the needed ones stay in `meta:<season>` and
+are filled in when the ballots are read. The stored ballots stay as they were cast.
+
 **Ceddl of the Year** candidates are collected over the season: `GET /awards/ceddl?season=…`,
 `POST /awards/ceddl` `{ season, name, anime, by? }`, `POST /awards/ceddl/remove` `{ season, id }` (closed after
 Auflösen, at most 60). The optional group code applies here too. Tests:

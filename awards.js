@@ -55,8 +55,11 @@ const charFits = (c, kind) => {
   const want = kind.split(':')[1];
   return !want || c.role === want || (want === 'Female' && c.gender !== 'Male');
 };
-const themeLabel = (t, title) => `${title} – ${t.slug} „${t.song}“`;
+const songName = t => `${t.slug} „${t.song}“`;
+const themeLabel = (t, title) => `${title} – ${songName(t)}`;
 const themesOf = (title, type) => (themes.get(title) || []).filter(t => t.type === type);
+// a vote for the show's title belongs to its song when there is only one
+const onlySong = (title, type) => (themesOf(title, type).length === 1 ? themesOf(title, type)[0] : null);
 // A 2-cour (or longer) show counts in both its seasons, like a show split into two seasons does; only
 // Größte Überraschung and Beste neue Serie stay where it starts, Bestes Finale where it ends. The Yearly Awards do the
 // same with whole years.
@@ -113,7 +116,14 @@ const valid = (kind, value) => {
   // characters without AniList: free text is allowed, the voters agree on the spelling themselves
   if (kind?.startsWith('char') && !showInfo.size) return true;
   // picked before the songs were known: the show's title still counts
-  if (kind?.startsWith('theme:') && [...nominees.values()].includes(value)) return true;
+  if (kind?.startsWith('theme:')) {
+    const type = kind.slice(6);
+    // and a song picked earlier counts while its show's songs aren't loaded
+    if (
+      [...nominees.values()].some(t => value === t || (!themesOf(t, type).length && value.startsWith(`${t} – ${type}`)))
+    )
+      return true;
+  }
   return optionsFor(kind).includes(value);
 };
 
@@ -439,7 +449,12 @@ function choiceField(kind, empty, value) {
   }
   // a saved pick that is no longer on the list stays visible (marked by the check), so nothing vanishes silently
   if (value && ![...select.options].some(o => o.value === value))
-    select.append(new Option(value + ' (nicht mehr in der Auswahl)', value));
+    select.append(
+      new Option(
+        value + (kind?.startsWith('theme:') && valid(kind, value) ? ' (Song offen)' : ' (nicht mehr in der Auswahl)'),
+        value
+      )
+    );
   select.value = value;
   return select;
 }
@@ -671,10 +686,15 @@ function renderBallot() {
   } catch {}
   ballot = {};
   skipped = new Set((Array.isArray(saved?._skipped) ? saved._skipped : []).filter(id => cats.some(([c]) => c === id)));
-  for (const [id] of cats) {
+  for (const [id, , kind] of cats) {
     const list = picksOf(saved?.[id])
       .slice(0, 3)
       .map(v => (nominees.has(v) ? nominees.get(v) : v));
+    if (kind?.startsWith('theme:'))
+      list.forEach((v, i) => {
+        const song = onlySong(v, kind.slice(6));
+        if (song && !list.includes(themeLabel(song, v))) list[i] = themeLabel(song, v);
+      });
     if (list.some(Boolean)) ballot[id] = list;
   }
   drawLists();
@@ -844,6 +864,28 @@ function renderBallot() {
         if (thumb) row.append(thumb);
         const note = Object.assign(document.createElement('small'), { className: 'awards-bad', hidden: true });
         box.append(row, note);
+        // the show was picked before its songs were known, and it has several: which one is meant?
+        if (kind?.startsWith('theme:') && themesOf(current, kind.slice(6)).length > 1) {
+          const which = Object.assign(document.createElement('div'), { className: 'awards-which' });
+          which.append(
+            Object.assign(document.createElement('p'), {
+              className: 'awards-hint',
+              textContent: `Welcher Song von „${current}“ ist gemeint? Danach die Stimme neu abgeben.`
+            }),
+            ...themesOf(current, kind.slice(6)).map(t => {
+              const b = Object.assign(document.createElement('button'), { type: 'button', className: 'pill' });
+              b.textContent = songName(t);
+              b.onclick = () => {
+                inputs[0].value = themeLabel(t, current);
+                inputs[0].dispatchEvent(new Event('change'));
+                inputs[0].focus();
+              };
+              return b;
+            })
+          );
+          inputs[0].addEventListener('change', () => which.remove());
+          box.append(which);
+        }
         // without AniList nothing outside the Guckplan can be checked: not marked then
         if (infoReady && showInfo.size) mark(problem(current));
       });
@@ -1290,6 +1332,7 @@ function drawPlayer() {
         ? 'Dieser Song lässt sich nicht abspielen.'
         : `${song.title} · ${song.slug} „${song.song}“${song.artists ? ' – ' + song.artists : ''}`;
   if (now.textContent !== text) now.textContent = now.title = text; // read aloud only when it changes
+  drawShowSong();
   drawTime();
 }
 function drawTime() {
@@ -1737,11 +1780,40 @@ function drawShow() {
       return li;
     })
   );
+  drawShowSong();
   const more = nextCategory(show.cat) !== null;
   $('awardsShowNext').textContent = finished ? (more ? 'Nächste Kategorie ▸' : 'Fertig') : 'Nächste Wertung ▸';
   $('awardsShowNext').disabled = finished && !more;
   $('awardsShowAll').disabled = finished;
 }
+// Bestes Opening / Ending: the winner's song, only once the winner stands (the button must not give it away)
+function showSong() {
+  const kind = show && revealed() && revealOrder()[show.cat]?.[2];
+  if (!kind?.startsWith('theme:')) return null;
+  const [id, label] = revealOrder()[show.cat],
+    type = kind.slice(6);
+  if (show.step < showSteps(id).length) return null;
+  const winner = winnersOf(awardsResults(shared.ballots, [[id, label]])[0])[0];
+  for (const t of nominees.values())
+    for (const x of themesOf(t, type))
+      if (x.audio && (winner === t || winner === themeLabel(x, t))) return { ...x, title: t };
+  return null;
+}
+function playShowSong() {
+  const song = showSong();
+  if (song) playTrack([song], 0);
+}
+function drawShowSong() {
+  const song = showSong(),
+    runs = playing?.queue[playing.at].audio === song?.audio && !audio.paused;
+  $('awardsShowSong').hidden = !song;
+  $('awardsShowSong').textContent = song ? `${runs ? 'Pause' : '♫ Siegersong anhören'} · ${songName(song)}` : '';
+}
+$('awardsShowSong').onclick = () => {
+  if (playing?.queue[playing.at].audio !== showSong()?.audio || songFailed) playShowSong();
+  else if (audio.paused) startSong();
+  else audio.pause();
+};
 // the next category somebody voted in (empty ones are skipped in the show)
 function nextCategory(from) {
   const order = revealOrder();
@@ -1817,8 +1889,11 @@ function drawResults() {
 $('awardsShowNext').onclick = () => {
   const order = revealOrder();
   const steps = showSteps(order[show.cat][0]);
-  if (show.step < steps.length) show.step++;
-  else if (nextCategory(show.cat) !== null) {
+  if (show.step < steps.length) {
+    show.step++;
+    if (show.step === steps.length) playShowSong();
+  } else if (nextCategory(show.cat) !== null) {
+    stopSong();
     show.cat = nextCategory(show.cat);
     show.step = 0;
   }
@@ -1826,9 +1901,11 @@ $('awardsShowNext').onclick = () => {
 };
 $('awardsShowAll').onclick = () => {
   show.step = showSteps(revealOrder()[show.cat][0]).length;
+  playShowSong();
   drawShow();
 };
 $('awardsShowPick').onchange = () => {
+  stopSong();
   show.cat = Number($('awardsShowPick').value);
   show.step = 0;
   drawShow();
@@ -1859,17 +1936,30 @@ async function submitBallot() {
 }
 async function revealAwards() {
   const missing = people.filter(p => !(shared?.voters || []).includes(p));
+  // votes for a show's title count for its song when it has only one (the helper fills them in)
+  const songs = {};
+  for (const [id, , kind] of allCategories())
+    if (kind?.startsWith('theme:'))
+      songs[id] = Object.fromEntries(
+        [...nominees.values()].flatMap(t => {
+          const song = onlySong(t, kind.slice(6));
+          return song ? [[t, songName(song)]] : [];
+        })
+      );
   if (
     !(await askConfirm(
       'Jetzt auflösen? Alle sehen dann die Gewinner, und niemand kann mehr abstimmen.' +
-        (missing.length ? '\n\nNoch nicht abgestimmt: ' + missing.join(', ') : ''),
+        (missing.length ? '\n\nNoch nicht abgestimmt: ' + missing.join(', ') : '') +
+        (themesState === 'ready' && infoReady
+          ? ''
+          : '\n\nDie Songs sind noch nicht geladen: Stimmen nur für den Serientitel zählen dann getrennt vom Song.'),
       'Auflösen'
     ))
   )
     return;
   awardsStatus.textContent = 'Wird aufgelöst…';
   try {
-    await awardsCall('/awards/reveal', { season: seasonName() });
+    await awardsCall('/awards/reveal', { season: seasonName(), songs });
     awardsStatus.textContent = '';
     await loadShared();
   } catch (e) {
