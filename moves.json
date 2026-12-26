@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-25T16:51:53.514Z",
+ "updated": "2026-12-26T10:03:21.396Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -450,6 +450,45 @@
    "time": "20:00",
    "week": "2026-12-21",
    "by": "Rei"
+  },
+  {
+   "show": "extra:186742",
+   "title": "A Certain Dark Item",
+   "extra": true,
+   "media": {
+    "id": 186742,
+    "title": {
+     "romaji": "Toaru Anbu no ITEM",
+     "english": "A Certain Dark Item"
+    },
+    "coverImage": {
+     "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx186742-v7yfbefc8fuO.png"
+    },
+    "siteUrl": "https://anilist.co/anime/186742",
+    "episodes": 11,
+    "duration": 23,
+    "externalLinks": [
+     {
+      "site": "Twitter",
+      "url": "https://x.com/toaru_project"
+     },
+     {
+      "site": "Official Site",
+      "url": "https://toaru-project.com/item/"
+     },
+     {
+      "site": "Crunchyroll",
+      "url": "https://www.crunchyroll.com/series/GT00383991/a-certain-dark-item"
+     }
+    ]
+   },
+   "first": 11,
+   "last": 11,
+   "out": 11,
+   "day": "2026-12-26",
+   "time": "20.00",
+   "week": "2026-12-21",
+   "by": "Ryo"
   }
  ],
  "absent": [
