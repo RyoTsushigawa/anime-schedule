@@ -69,7 +69,7 @@ async function click(customId) {
 	});
 	return last.content;
 }
-const button = r => r.components[0].components[0].custom_id;
+const button = r => r.components.flatMap(row => row.components).find(b => b.custom_id.includes(':undo:')).custom_id;
 // the entries without the order of the people and days, which may differ
 const plain = f => ({
 	absent: f.absent.flatMap(({ people, ...x }) => people.map(p => JSON.stringify([p, x.day, x.from, x.until, x.reason]))).sort(),

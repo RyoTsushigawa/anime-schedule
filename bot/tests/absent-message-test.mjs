@@ -13,6 +13,7 @@ globalThis.fetch = async (url, options = {}) => {
 		return u.includes(seasonKeys()[0])
 			? { ok: false, status: 404 }
 			: reply({ plan: { people: ['MaRyo', 'Matthias', 'Sophie'], hiddenPeople: ['Sophie'] } });
+	if (u.endsWith('week-post.json')) return { ok: false, status: 404 };
 	if (u.startsWith('https://api.github.com/')) return reply(file);
 	if (u === 'https://helper.test/') {
 		const op = JSON.parse(options.body);
@@ -66,7 +67,7 @@ test("right-click on Terra's message: Terra away today, private answer with Rüc
 	const day = todayKey();
 	assert.deepEqual(saved.at(-1), { absent: [{ day, people: ['Terra'] }], days: [day] });
 	assert.match(i.replies[0].content, /Terra\*\* ist abwesend: heute/);
-	const undo = i.replies[0].components[0].components[0];
+	const undo = i.replies[0].components.flatMap(r => r.components).find(b => b.custom_id.startsWith('absmsg:undo:'));
 	assert.equal(undo.label, '↩ Rückgängig');
 	const u = interaction();
 	u.customId = undo.custom_id;
@@ -92,7 +93,7 @@ test("unknown writer: the group's names to pick from, then saved for that person
 	// the pick is remembered for that Discord account: next time no buttons, straight to Rei
 	const again = interaction({ author, member: { displayName: 'Newbie' } });
 	await feature.execute(again);
-	assert.equal(again.replies[0].components?.length ?? 0, 1);
+	assert.ok(!again.replies[0].components.flatMap(r => r.components).some(b => b.custom_id.startsWith('absmsg:who:')));
 	assert.match(again.replies[0].content, /Rei\*\* ist abwesend/);
 });
 test('it is a message command (right-click › Apps), without description or options', () => {

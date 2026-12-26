@@ -11,6 +11,7 @@
 // v31 "Anime hinzufügen": from the owner or an editor, a new show goes into a Guckplan tab (the votes helper writes
 // the row, over the service binding VOTES) and into moves.json "addedShows", which the Plan reads for the show's
 // airings (an AniList id, or a weekly schedule of its own for shows AniList doesn't have).
+// v35: the bot's "Zeiten beibehalten" after an absence (`botPauses`), the same entry as the switch on a day in the Plan.
 // The reason must be one from moves.json "reasons" (edited on the site with the GitHub key; the bot
 // picks its random reason there too): nothing typed, so no names or jokes about real people. Without a
 // list there, REASONS (the same as DELAY_REASONS in app.js) counts and is written in.
@@ -33,7 +34,7 @@
 //   BOT_KEY         a long random password (16+ characters, 32+ is better) the Discord bot signs its /delay requests
 //                    with; the key itself never travels (optional)
 // Raised with every change; the weekly delay check compares it with this file to spot an old copy on Cloudflare
-const HELPER_VERSION = '34';
+const HELPER_VERSION = '35';
 const REPO = 'RyoTsushigawa/anime-schedule';
 const ORIGIN = 'https://ryotsushigawa.github.io';
 const DAY = 86400000;
@@ -534,9 +535,12 @@ export default {
     // G8: one move from the bot's /verschieben, put on top of the file as it is now (nobody else's change is lost):
     // { botMove: { show, week, clearWeek?, entry? }, by }: the show's entries for week (and clearWeek, for an
     // "Immer" move that also ends this week's one) go, then entry (if any, the new place) is added
-    if (op?.botMove !== undefined) {
+    // v35: { botPauses: { days, keep }, by }: "Zeiten beibehalten" on or off for these days
+    if (op?.botMove !== undefined || op?.botPauses !== undefined) {
       if (!fromBot) return reply(403, { error: 'nur vom Bot' });
-      const m = op.botMove, weekOk = w => w === undefined || w === '' || ISO.test(w);
+      const p = op.botPauses;
+      if (p !== undefined && (!Array.isArray(p?.days) || !p.days.length || p.days.length > 31 || !p.days.every(d => typeof d === 'string' && ISO.test(d) && Number.isFinite(Date.parse(d))) || typeof p.keep !== 'boolean')) return reply(400, { error: 'ungültige Tage' });
+      const m = p ? { show: '@pauses' } : op.botMove, weekOk = w => w === undefined || w === '' || ISO.test(w);
       if (!m || typeof m.show !== 'string' || !m.show || m.show.length > 200 || !weekOk(m.week) || !weekOk(m.clearWeek)) return reply(400, { error: 'ungültige Verschiebung' });
       if (m.entry !== undefined && (typeof checkedMoves([m.entry]) === 'string' || m.entry.show !== m.show || (m.entry.week || '') !== (m.week || ''))) return reply(400, { error: 'ungültige Verschiebung' });
       const by = clean(op.by, 40) || 'Discord';
@@ -547,8 +551,10 @@ export default {
         if (!current.ok) return reply(502, { error: `GitHub antwortet ${current.status}` });
         const meta = await current.json();
         const file = JSON.parse(fromBase64(meta.content));
-        const week = m.week || '', kept = (Array.isArray(file.moves) ? file.moves : []).filter(x => !(x && x.show === m.show && ((x.week || '') === week || (m.clearWeek && x.week === m.clearWeek))));
-        const next = { ...file, updated: new Date().toISOString(), moves: m.entry ? [...kept, { ...m.entry, by }] : kept };
+        const list = Array.isArray(file.moves) ? file.moves : [];
+        const monday = d => new Date(Date.parse(d) - ((new Date(d).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10);
+        const week = m.week || '', kept = list.filter(x => p ? !(x?.show === '@pauses' && p.days.includes(x.day)) : !(x && x.show === m.show && ((x.week || '') === week || (m.clearWeek && x.week === m.clearWeek))));
+        const next = { ...file, updated: new Date().toISOString(), moves: p?.keep ? [...kept, ...[...new Set(p.days)].map(day => ({ show: '@pauses', week: monday(day), day, by }))] : m.entry ? [...kept, { ...m.entry, by }] : kept };
         const put = await fetch(api, { method: 'PUT', headers, body: JSON.stringify({
           message: 'Move shows (' + by + ')', content: toBase64(JSON.stringify(next, null, 1) + '\n'), branch: 'main', sha: meta.sha }) });
         if (put.ok) return reply(200, next);

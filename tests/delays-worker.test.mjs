@@ -185,6 +185,27 @@ test('G8: one move from the bot goes on top of the current file, with who; not f
   assert.equal(page.status, 403);
 });
 
+test('v35: "Zeiten beibehalten" from the bot, per day: other days and moves stay, bad days are refused', async t => {
+  const KEY2 = 'k'.repeat(32), { createHmac } = await import('node:crypto');
+  let file = { moves: [{ show: 'kaiju', tag: 'Fr.', time: '21:00', week: '' }, { show: '@pauses', week: '2026-12-21', day: '2026-12-23', by: 'Ryo' }] };
+  t.mock.method(globalThis, 'fetch', async (url, o) => {
+    if (o?.method === 'PUT') { file = JSON.parse(Buffer.from(JSON.parse(o.body).content, 'base64').toString()); return { ok: true, status: 200 }; }
+    return { ok: true, json: async () => ({ sha: 's', content: Buffer.from(JSON.stringify(file)).toString('base64') }) };
+  });
+  const call = async (botPauses, headers) => {
+    const body = JSON.stringify({ botPauses, by: 'Belly' }), time = String(Date.now());
+    const signature = createHmac('sha256', KEY2).update(`${time}.${body}`).digest('hex');
+    return (await worker.fetch(new Request('https://helper.test/', { method: 'POST', body, headers: headers || { 'X-Bot-Time': time, 'X-Bot-Signature': signature } }), { GITHUB_TOKEN: 'x', BOT_KEY: KEY2 }, {})).status;
+  };
+  const before = structuredClone(file.moves);
+  assert.equal(await call({ days: ['2026-12-27', '2026-12-28'], keep: true }), 200);
+  assert.deepEqual(file.moves, [...before, { show: '@pauses', week: '2026-12-21', day: '2026-12-27', by: 'Belly' }, { show: '@pauses', week: '2026-12-28', day: '2026-12-28', by: 'Belly' }]);
+  assert.equal(await call({ days: ['2026-12-27', '2026-12-28'], keep: false }), 200);
+  assert.deepEqual(file.moves, before);
+  for (const bad of [{ days: [], keep: true }, { days: ['heute'], keep: true }, { days: ['2026-13-45'], keep: true }, { days: ['2026-12-27'] }, null]) assert.equal(await call(bad), 400, JSON.stringify(bad));
+  assert.equal(await call({ days: ['2026-12-27'], keep: true }, { Origin: 'https://ryotsushigawa.github.io' }), 403);
+});
+
 test('the owner\'s GitHub calls through the helper: only listed paths, on main, owner or (history) editors', async t => {
   const origin = 'https://ryotsushigawa.github.io';
   const file = { moves: [], editors: [{ person: 'Marius', at: '2026-12-14T10:00:00.000Z' }] };
