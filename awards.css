@@ -132,6 +132,9 @@
 .awards-tracks button.playing { box-shadow: inset 3px 0 0 var(--accent); background: var(--today); }
 .awards-tracks b { font-size: var(--fs-md); }
 .awards-tracks small { color: var(--muted); font-size: var(--fs-sm); }
+.awards-silent { margin: 0 0 .4rem; }
+.awards-silent details { margin: 0; }
+.awards-silent summary { cursor: pointer; }
 .awards-thumb { width: 24px; height: 34px; object-fit: cover; border-radius: 4px; flex: none; }
 .awards-thumb[hidden] { display: none; }
 /* phones: "Auslassen" big enough for a thumb (the whole label toggles it) */

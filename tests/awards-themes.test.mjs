@@ -21,10 +21,17 @@ async function page(t, down = [], aniList = null, more = [], before = () => {}) 
     if (u.host === 'graphql.anilist.co') return reply({ data: { Page: { media: [] } } });
     if (u.host.endsWith('animethemes.moe')) {
       const { query, variables } = JSON.parse(options.body);
-      asked.push(u.host + ' ' + query.match(/anime: (\w+)/)[1] + ' ' + [...variables.ids].sort());
+      asked.push(u.host + ' ' + query.match(/list: (\w+)/)[1] + ' ' + (variables.ids ? [...variables.ids].sort() : [variables.year, variables.after ?? variables.page ?? ''].join(' ').trim()));
       if (window.down.includes(u.host)) return { ok: false, status: 503, json: async () => ({}) };
       if (window.down.includes('error ' + u.host)) return reply({ data: null, errors: [{ message: 'Unknown field' }] });
-      return reply({ data: { anime: [{ resources: { nodes: [{ site: 'MAL', externalId: 102 }, { site: 'ANILIST', externalId: 101 }] }, themes: [
+      if (!variables.ids) {
+        if (window.down.includes('year')) return { ok: false, status: 503, json: async () => ({}) };
+        const last = variables.after === 'next' || variables.page === 2;
+        const nodes = last ? [{ title: { romaji: '[Oshi no Ko] 3rd Season', english: null }, synonyms: [{ text: 'Oshi no Ko Season 3' }], resources: { nodes: [] },
+          themes: [theme('OP', 1, 'Test', 'Singer O', 'https://a.animethemes.moe/OshiNoKoS3-OP1.ogg')] }] : [{ title: { romaji: 'Oshi no Ko', english: null }, synonyms: [], resources: { nodes: [] }, themes: [theme('OP', 1, 'Falsch', 'X', 'https://a.animethemes.moe/no.ogg')] }];
+        return reply({ data: { list: { nodes, pageInfo: { hasNextPage: !last, endCursor: 'next' }, paginatorInfo: { hasMorePages: !last, currentPage: variables.page } } } });
+      }
+      return reply({ data: { list: [{ resources: { nodes: [{ site: 'MAL', externalId: 102 }, { site: 'ANILIST', externalId: 101 }] }, themes: [
         theme('ED', 1, 'Ending Song', 'Singer B', 'https://a.animethemes.moe/Alpha-ED1.ogg'),
         theme('OP', 1, 'Opening Song', 'Singer A', 'https://a.animethemes.moe/Alpha-OP1.ogg')] }, ...more] } });
     }
@@ -48,7 +55,7 @@ async function page(t, down = [], aniList = null, more = [], before = () => {}) 
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
-    const loadPlan = async () => ({ people: ['Mia'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }] });
+    const loadPlan = async () => ({ people: ['Mia'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }, ...(window.shows || [])] });
     ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
     ${read('awards-core.js')}
     ${read('awards.js')}
@@ -194,4 +201,32 @@ test("the show plays the winner's song once the winner stands, not before", asyn
   assert.equal(doc.getElementById('awardsNow').textContent, 'Noch kein Song gewählt');
   doc.getElementById('awardsShowAll').click();
   assert.equal(song.hidden, true, 'Anime der Season has no song');
+});
+const oshi = w => { w.shows = [{ romaji: 'Oshi no Ko Season 3', english: 'Oshi no Ko S3' }, { romaji: 'Stummfilm', english: 'Silent Show' }]; };
+test('shows of earlier seasons get their songs from the year list, without AniList; the rest is named', async t => {
+  for (const down of [[], ['rs.animethemes.moe']]) {
+    const { doc, asked, window } = await page(t, down, new Promise(() => {}), [], w => {
+      oshi(w);
+      w.localStorage.setItem('awardsThemes3:2', JSON.stringify({ at: Date.now(), themes: [['The Alpha', []]] }));
+    });
+    assert.equal(asked.filter(a => /2026/.test(a) && !(down.length && a.startsWith('rs.'))).length, 2, 'both pages');
+    const texts = [...doc.querySelectorAll('#awardsTracks b')].map(b => b.textContent);
+    assert.deepEqual(texts, ['Oshi no Ko S3 · OP1', 'The Alpha · OP1']);
+    assert.match(doc.getElementById('awardsTracks').textContent, /Singer O/);
+    assert.match(doc.getElementById('awardsSilent').textContent, /^2 Serien ohne Opening zum Anhören/);
+    assert.match(doc.getElementById('awardsSilent').textContent, /Beta EN · Silent Show$/);
+    assert.equal(window.localStorage.getItem('awardsThemes3:2'), null, 'the incomplete list from before is gone');
+    assert.equal(window.localStorage.getItem('awardsThemes4:2'), null, 'not kept before AniList answered');
+  }
+});
+test('the year list fails: what is there plays, the gap is named and can be tried again', async t => {
+  const { window, doc } = await page(t, ['year'], null, [], oshi);
+  const silent = () => doc.getElementById('awardsSilent').textContent;
+  assert.equal(doc.querySelectorAll('#awardsTracks [data-track]').length, 1);
+  assert.match(silent(), /konnten nicht geladen werden/);
+  window.down = [];
+  doc.querySelector('#awardsSilent button').click();
+  for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
+  assert.equal(doc.querySelectorAll('#awardsTracks [data-track]').length, 2);
+  assert.doesNotMatch(silent(), /konnten nicht/);
 });
