@@ -27,7 +27,7 @@
 <label>Du bist <select id="awardsPerson" class="pill" disabled></select></label>
 </div>
 <div id="awardsIdentity" class="identity-box" role="status"></div>
-<p id="awardsIntro">Vergib pro Kategorie 12, 10 und 8 Punkte, wie beim Eurovision Song Contest. Zur Wahl stehen nur passende Shows aus dem Guckplan; leere Plätze sind erlaubt.</p>
+<p id="awardsIntro">Vergib pro Kategorie 12, 10 und 8 Punkte, wie beim Eurovision Song Contest. Zur Wahl stehen nur passende Serien aus dem Guckplan und weitere der Season, auch Filme; leere Plätze sind erlaubt.</p>
 <p id="awardsProgress" class="awards-progress"></p>
 <div class="awards-actions"><button id="awardsPreview" type="button" class="pill" aria-haspopup="dialog">Mein Stimmzettel</button><button id="awardsNextOpen" type="button" class="pill" hidden>Nächste offene Kategorie</button>
 <button id="awardsNextBad" type="button" class="pill" hidden>Zum ungültigen Eintrag</button></div>
@@ -80,6 +80,10 @@
 <div id="awardsPreviewList"></div>
 <div class="dlg-row dlg-foot"><button class="pill primary" value="cancel">Schließen</button></div>
 </form>
+</dialog>
+<dialog id="awardsPickDlg" class="awards-pick-dlg">
+<input id="awardsPickSearch" class="pill" type="search" placeholder="Name eintippen …" autocomplete="off" spellcheck="false" role="combobox" aria-label="Name eintippen" aria-expanded="true" aria-controls="awardsPickList" aria-autocomplete="list">
+<ul id="awardsPickList" role="listbox" aria-label="Auswahl"></ul>
 </dialog>
 <script src="common.js"></script>
 <script src="identity.js"></script>

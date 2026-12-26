@@ -5,7 +5,8 @@ import vm from 'node:vm';
 // K3: the Awards rules without the page (awards-core.js)
 const core = vm.runInNewContext(
   readFileSync(new URL('../awards-core.js', import.meta.url), 'utf8') +
-    '\n;({ AWARD_GROUPS, POINTS, voters, picksOf, yearlySeason, awardCategories, revealOrderOf, awardsResults, winnersOf, deadlineText, seededOrder })'
+    '\n;({ AWARD_GROUPS, POINTS, voters, picksOf, yearlySeason, awardCategories, revealOrderOf, awardsResults, winnersOf, deadlineText, seededOrder, matchTitle })',
+  { norm: s => String(s || '').toLowerCase().replace(/\b(\d+)(st|nd|rd|th) season\b/g, 'season $1').replace(/[^a-z0-9]/g, '') }
 );
 
 test('points 12/10/8; a tie goes to more 12s, then more 10s, then the name', () => {
@@ -61,4 +62,21 @@ test('deadline text: open shows the last day, closed says since when', () => {
     core.deadlineText({ closesAt: '2026-12-21T23:00:00Z', closed: true }),
     /^Abstimmung geschlossen seit Di\., 22\. Dez\./
   );
+});
+
+test('a Guckplan show finds its AniList entry despite another spelling, never another season', () => {
+  const entries = [
+    { id: 1, names: ['JUJUTSU KAISEN: Shimetsu Kaiyuu - Zenpen'] },
+    { id: 2, names: ['Hell Mode: Yarikomizuki no Gamer'] },
+    { id: 3, names: ['Hell Mode: Yarikomizuki no Gamer 2nd Season'] },
+    { id: 4, names: ['Liar Game'] }
+  ];
+  const id = (...names) => core.matchTitle(names, entries)?.id ?? null;
+  assert.equal(id('JUJUTSU KAISEN Shimetsu Kaiyu Zenpen'), 1);
+  assert.equal(id('Hell'), null, 'too short to be sure');
+  assert.equal(id('Hell Mode: Yarikomizuki no Gamer wa Hai Settei'), 2);
+  assert.equal(id('Hell Mode: Yarikomizuki no Gamer Season 2'), 3);
+  assert.equal(id('Hell Mode: Yarikomizuki no Gamer Season 3'), null);
+  assert.equal(id('Something Else Entirely', 'LIAR GAME'), 4);
+  assert.equal(id(undefined, ''), null);
 });
