@@ -130,6 +130,15 @@ const valid = (kind, value) => {
   return optionsFor(kind).includes(value);
 };
 
+// a pick can only break a rule when its show's data is here: without it the vote stands as it is
+const checkable = (kind, value) => {
+  if (!infoWhole) return false;
+  const shows = [...showInfo.keys()];
+  if (kind === 'couple' || kind?.startsWith('char'))
+    return value.split(' × ').every(p => shows.some(t => p.endsWith(` (${t})`)));
+  return shows.some(t => (kind?.startsWith('theme:') ? value.startsWith(t) : value === t));
+};
+
 function ballotSummary() {
   return allCategories().flatMap(([id, label]) => {
     if (skipped.has(id)) return [label + ': ausgelassen'];
@@ -454,7 +463,12 @@ function choiceField(kind, empty, value) {
   if (value && ![...select.options].some(o => o.value === value))
     select.append(
       new Option(
-        value + (kind?.startsWith('theme:') && valid(kind, value) ? ' (Song offen)' : ' (nicht mehr in der Auswahl)'),
+        value +
+          (kind?.startsWith('theme:') && valid(kind, value)
+            ? ' (Song offen)'
+            : checkable(kind, value)
+              ? ' (nicht mehr in der Auswahl)'
+              : ''),
         value
       )
     );
@@ -815,7 +829,7 @@ function renderBallot() {
         const problem = value =>
           value.length > 1000
             ? 'Zu lang (höchstens 1000 Zeichen)'
-            : !valid(kind, value)
+            : checkable(kind, value) && !valid(kind, value)
               ? 'Nicht in der Auswahl'
               : value && (ballot[id] || []).some((v, i) => i !== place && v === value)
                 ? 'Schon auf einem anderen Platz'
@@ -904,8 +918,7 @@ function renderBallot() {
           inputs[0].addEventListener('change', () => which.remove());
           box.append(which);
         }
-        // without AniList's whole answer a pick may only be missing here: not marked then
-        if (infoReady && infoWhole) mark(problem(current));
+        if (infoReady) mark(problem(current));
       });
       // W11: 10 and 8 points show up once the 12 are given (or when they already hold a pick)
       const followFirst = () => {

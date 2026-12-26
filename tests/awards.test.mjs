@@ -601,6 +601,7 @@ test('yearly awards keep the rules: genre and new/sequel by title, shows without
     const loadPlan = async tab => ({ people: ['Ryo'], shows: titles[tab.gid].map(romaji => ({ romaji })) });
     ${read('awards-core.js')}
     ${read('awards.js')}
+    window.draftKey = () => ballotKey();
     window.forget = () => { infoParts.clear(); localStorage.clear(); };
   `);
   const tick = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r)); };
@@ -640,6 +641,13 @@ test('yearly awards keep the rules: genre and new/sequel by title, shows without
   assert.match(document.getElementById('awardsStatus').textContent, /nicht alles geliefert/);
   assert.ok(!choices('action').includes('Sommerliebe Anime') && choices('action').includes('*Kaiyu no Hajimari'));
   assert.ok(!choices('best').includes('*Kinofilm'), 'the film is not there yet');
+  // picks from shows that didn't load stay as they are: not red, not in the way of "Stimme abgeben"
+  const draftKey = window.draftKey();
+  const bad = () => [...document.querySelectorAll('.awards-place.bad')].map(r => r.closest('fieldset').dataset.category);
+  window.localStorage.setItem(draftKey, JSON.stringify({ best: ['Kinofilm'], protagonist: ['Held 7 (Kinofilm)'], couple: ['Held 1 (Kaiyu no Hajimari) × Held 7 (Kinofilm)'] }));
+  await open();
+  assert.deepEqual(bad(), []);
+  assert.equal(pick('protagonist').value, 'Held 7 (Kinofilm)');
   // the next try asks only for what is missing, and further characters that failed once come later
   window.answer.SUMMER2026[0].characters.pageInfo = { hasNextPage: true };
   window.forget(); window.failSeason = 'FALL'; window.failChars = true;
@@ -652,6 +660,10 @@ test('yearly awards keep the rules: genre and new/sequel by title, shows without
   window.failChars = false;
   await window.retry(); await tick();
   assert.equal(document.getElementById('awardsStatus').textContent, '');
+  // everything is here now: only what really breaks a rule is red
+  window.localStorage.setItem(draftKey, JSON.stringify({ best: ['Kinofilm'], sequel: ['Kinofilm'], protagonist: ['Held 7 (Kinofilm)'] }));
+  await open();
+  assert.deepEqual(bad(), ['sequel']);
   pick('villain').closest('.awards-pick').click();
   search.value = 'yuji'; search.dispatchEvent(new window.Event('input'));
   assert.deepEqual([...document.querySelectorAll('#awardsPickList [data-index]')].map(r => r.textContent), ['Yuuji m2'], 'long vowels are found either way');
