@@ -904,6 +904,31 @@ async function awardsState(env,season){
  ballots.sort((a,b)=>a.person.localeCompare(b.person,'de'));
  return {meta,ballots,customCategories};
 }
+// Votes from before the songs were known name only the show. The page sends at Auflösen, for each show with exactly
+// one opening / ending, that song ("OP1 „Song“"); the ones the ballots need stay in meta.songs and are filled in
+// whenever the ballots are read (the stored ballots stay as they were cast). It can only ever be a song of the same show.
+const SONG_PICKS={opening:'OP',ending:'ED'};
+const pickList=v=>Array.isArray(v)?v:v?[v]:[];
+function neededSongs(ballots,sent){
+ const songs={};
+ for(const [id,type] of Object.entries(SONG_PICKS))for(const b of ballots)for(const title of pickList(b.picks[id])){
+  const song=title&&sent?.[id]&&Object.hasOwn(sent[id],title)?str(sent[id][title]):'';
+  if(song.startsWith(type)&&song.length<=500)(songs[id]??={})[title]=title+' – '+song;
+ }
+ return songs;
+}
+function withSongs(ballots,songs){
+ if(!songs)return ballots;
+ return ballots.map(b=>{
+  const picks={...b.picks};
+  for(const [id,names] of Object.entries(songs)){
+   const list=pickList(picks[id]);
+   // the song itself on another place of the same ballot: it can't get points twice
+   if(list.length)picks[id]=list.map(t=>Object.hasOwn(names,t)&&!list.includes(names[t])?names[t]:t);
+  }
+  return {...b,picks};
+ });
+}
 async function awardsGet(url,env){
  const season=awardSeason(url.searchParams.get('season'));
  const {meta,ballots,customCategories}=await awardsState(env,season);
@@ -912,7 +937,7 @@ async function awardsGet(url,env){
  const closesAt=awardClosesAt(season);
  return {season,revealed,...(revealed&&{revealedAt:meta.revealedAt}),voters:ballots.map(b=>b.person),closesAt,closed:Date.now()>=Date.parse(closesAt),
   ...(customCategories.length&&{customCategories}),
-  ...(revealed&&{ballots:ballots.map(b=>({person:b.person,picks:b.picks,...(b.skipped?.length&&{skipped:b.skipped})}))})};
+  ...(revealed&&{ballots:withSongs(ballots,meta.songs).map(b=>({person:b.person,picks:b.picks,...(b.skipped?.length&&{skipped:b.skipped})}))})};
 }
 const awardTitle=v=>{const t=str(v);if(t.length>TITLE_MAX||/[<>]/.test(t))fail(400,'Ungültiger Anime-Titel.');return t;};
 async function awardsBallot(body,env,request){
@@ -1019,10 +1044,11 @@ function creditWallet(account, payout) {
 }
 async function awardsReveal(body,env){
  const season=awardSeason(body.season),now=Number(env.TEST_NOW)||Date.now();
- const {meta,ballots,customCategories}=await awardsState(env,season);
+ const {meta,ballots:cast,customCategories}=await awardsState(env,season);
  if(meta.revealed)return {ok:true,season,revealed:true};
- if(!ballots.length)fail(409,'Noch hat niemand abgestimmt.');
- await awardsStore(env).put('meta:'+season,JSON.stringify({revealed:true,revealedAt:new Date(now).toISOString()}));
+ if(!cast.length)fail(409,'Noch hat niemand abgestimmt.');
+ const songs=neededSongs(cast,body.songs),ballots=withSongs(cast,songs);
+ await awardsStore(env).put('meta:'+season,JSON.stringify({revealed:true,revealedAt:new Date(now).toISOString(),...(Object.keys(songs).length&&{songs})}));
  const won=awardWinners(ballots,customCategories.map(c=>c.id)),day=berlinDay(now),bonus={};
  const walletSeason=STOCK_SEASON.test(season)?season:earnSeason(now);
  if(walletSeason)for(const b of ballots){
@@ -2952,8 +2978,8 @@ const handler = {
     return json(await customAwardChange(body,env,request,path==='/awards/custom/remove'),200,cors);
    }
    if(request.method==='POST'&&(path==='/awards/ballot'||path==='/awards/reveal')){
-    // a full ballot: standard + custom categories × 3 places
-    if(Number(request.headers.get('Content-Length')||0)>49152)fail(413,'Anfrage zu groß.');
+    // a full ballot: standard + custom categories × 3 places; Auflösen brings a whole year's songs
+    if(Number(request.headers.get('Content-Length')||0)>(path==='/awards/reveal'?262144:49152))fail(413,'Anfrage zu groß.');
     await authorized(request,env);
     const body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');

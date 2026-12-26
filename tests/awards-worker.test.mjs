@@ -229,3 +229,19 @@ test('Auflösen pays the Award-Dividende to holders of main prize winners and de
   assert.deepEqual((await call(env,'/awards/reveal',{season})).body,{ok:true,season,revealed:true});
  }finally{globalThis.fetch=real;}
 });
+
+test("Auflösen: a vote for a show's title counts for its only song; the stored ballots stay as cast",async()=>{
+ const env={SITE_ORIGIN:origin,AWARDS:kv()},alpha='Alpha – OP1 „A“',beta='Beta – OP1 „B“';
+ await call(env,'/awards/ballot',{season,person:'Rei',picks:{opening:['Alpha','Beta']}});
+ await call(env,'/awards/ballot',{season,person:'Belly',picks:{opening:[alpha,'Alpha','Gamma'],best:'Alpha'}});
+ await call(env,'/awards/ballot',{season,person:'Mia',picks:{opening:[beta]}});
+ const songs={opening:{Alpha:'OP1 „A“',Beta:'OP1 „B“',Gamma:'ED1 „falsch“',Unused:'OP1 „X“'},best:{Alpha:'OP1 „A“'}};
+ const {body}=await call(env,'/awards/reveal',{season,songs});
+ // Alpha's song 24, Beta's 22: Belly's second Alpha stays a title, one ballot can't give a song points twice
+ assert.deepEqual(body.bonus,{Belly:40,Rei:20});
+ const state=(await call(env,'/awards?season='+encodeURIComponent(season))).body;
+ assert.deepEqual(Object.fromEntries(state.ballots.map(b=>[b.person,b.picks])),{
+  Belly:{opening:[alpha,'Alpha','Gamma'],best:['Alpha']},Mia:{opening:[beta]},Rei:{opening:[alpha,beta]}});
+ assert.deepEqual(JSON.parse(env.AWARDS.data.get('ballot:'+season+':Rei')).picks,{opening:['Alpha','Beta']});
+ assert.deepEqual(JSON.parse(env.AWARDS.data.get('meta:'+season)).songs,{opening:{Alpha:alpha,Beta:beta}});
+});
