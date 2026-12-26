@@ -17,6 +17,7 @@ const pages = [
   'troddl.html',
   'strichliste.html',
   'shop.html',
+  'manga.html',
   'museum.html',
   'jeopardy.html',
   'scout.html',

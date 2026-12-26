@@ -273,6 +273,33 @@ const MAL = (() => {
     await request(account, '/anime/' + malId, { method: 'DELETE' });
     invalidate(account);
   }
+  // Manga (manga.js): MAL id → how far it is read
+  const mangaEntry = s => ({
+    progress: s?.num_chapters_read || 0,
+    status: s?.is_rereading
+      ? 'REPEATING'
+      : { reading: 'CURRENT', plan_to_read: 'PLANNING' }[s?.status] || statuses[s?.status] || 'PLANNING'
+  });
+  async function mangaList(account) {
+    const entries = new Map();
+    for (let offset = 0; ; offset += 1000) {
+      const data = await request(account, '/mangalist?offset=' + offset);
+      if (!Array.isArray(data.data)) throw new Error('MyAnimeList hat eine unvollständige Liste geliefert.');
+      for (const row of data.data) entries.set(row.node.id, mangaEntry(row.list_status));
+      if (!data.paging?.next) return entries;
+    }
+  }
+  const saveManga = async (account, malId, { progress, status }) =>
+    mangaEntry(
+      await request(account, '/manga/' + malId, {
+        method: 'PUT',
+        body: JSON.stringify({
+          num_chapters_read: progress,
+          status: status === 'COMPLETED' ? 'completed' : 'reading',
+          is_rereading: status === 'REPEATING'
+        })
+      })
+    );
   // by the site's media id (AniList's, or −MAL id for shows AniList doesn't know)
   const removeMedia = async (account, id) => remove(account, await resolve(id));
   return {
@@ -287,6 +314,8 @@ const MAL = (() => {
     save,
     remove,
     removeMedia,
+    mangaList,
+    saveManga,
     invalidate,
     anilistId,
     connect: () => {

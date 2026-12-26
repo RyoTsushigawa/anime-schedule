@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.anilist.co; connect-src 'self' https://graphql.anilist.co https://anime-schedule-mal.shigeruhagano.workers.dev https://anime-season-preview-votes.shigeruhagano.workers.dev https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Manga · Simulcast-Plan</title>
+<meta name="description" content="Manga, Manhwa und Manhua finden, merken und beim Anbieter lesen."><meta property="og:type" content="website"><meta property="og:site_name" content="Simulcast-Plan"><meta property="og:title" content="Manga"><meta property="og:description" content="Manga, Manhwa und Manhua finden, merken und beim Anbieter lesen."><meta property="og:image" content="https://ryotsushigawa.github.io/anime-schedule/icon-512.png">
+<link rel="icon" type="image/png" href="icon-72.png">
+<script src="frame-guard.js"></script><script defer src="return-links.js"></script>
+<script src="tool-theme.js" data-accent></script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="manga.css">
+<script defer src="common.js"></script>
+<script defer src="mal.js"></script>
+<script defer src="manga.js"></script>
+<script defer src="identity.js"></script>
+<script defer src="notify-core.js"></script>
+<script defer src="announcements.js"></script>
+</head>
+<body>
+<header><div class="bar">
+<a class="tool-back pill" href="./" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#back"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand">
+<h1>Manga</h1>
+</div>
+</div></header>
+<main class="manga-page">
+<div class="manga-top">
+<div class="segmented" role="group" aria-label="Ansicht"><button type="button" id="mangaAll" aria-pressed="true">Entdecken</button><button type="button" id="mangaSaved" aria-pressed="false">Merkliste</button><button type="button" id="mangaMine" aria-pressed="false" hidden>Meine Liste</button></div>
+<input id="mangaSearch" class="pill" type="search" placeholder="Titel suchen" aria-label="Titel suchen" maxlength="100" autocomplete="off">
+</div>
+<div class="filters manga-filters">
+<label>Herkunft <select id="mangaCountry"><option value="">Alle</option><option value="JP">Manga (Japan)</option><option value="KR">Manhwa (Korea)</option><option value="CN">Manhua (China)</option></select></label>
+<label>Genre <select id="mangaGenre"><option value="">Alle</option></select></label>
+<label>Status <select id="mangaStatus"><option value="">Alle</option><option value="RELEASING">Laufend</option><option value="FINISHED">Abgeschlossen</option></select></label>
+<label>Sortierung <select id="mangaSort"><option value="POPULARITY_DESC">Beliebteste</option><option value="CHAPTERS_DESC">Meiste Kapitel</option><option value="TITLE_ROMAJI">Titel A bis Z</option><option value="TITLE_ROMAJI_DESC">Titel Z bis A</option></select></label>
+</div>
+<p id="mangaAccount" class="manga-account"></p>
+<ul id="mangaList" class="manga-list" aria-label="Titel"></ul>
+<p id="mangaState" class="status-box" role="status" data-loading="tiles">Lade Titel …</p>
+<button type="button" id="mangaMore" class="pill" hidden>Mehr anzeigen</button>
+</main>
+</body>
+</html>

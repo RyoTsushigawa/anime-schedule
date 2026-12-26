@@ -5,7 +5,7 @@ const LIFE = 30 * 86400; // seconds a session lasts after its last renewal
 const RENEW_EVERY = 86400000;
 // Raised with every change; the daily Wartung check compares the live helper's X-Helper-Version with this file to spot an
 // old copy on Cloudflare
-const HELPER_VERSION = '3';
+const HELPER_VERSION = '4';
 // Each "+ MAL" stores a login state (a storage write; Cloudflare's free plan allows 1,000 a day). One
 // visitor gets 10 starts per 10 minutes, so nobody can use up the day's writes and block everyone's login.
 const recent = new Map();
@@ -112,6 +112,20 @@ async function handle(request, env) {
     if (!Number.isInteger(offset) || offset < 0 || offset > 100000) return json({ error: 'Invalid list offset.' }, 400);
     endpoint = '/users/@me/animelist?' + new URLSearchParams({ limit: '1000', offset: String(offset), nsfw: 'true',
       fields: 'list_status,num_episodes,status,start_date,end_date,alternative_titles,broadcast,mean' });
+  } else if (path === '/mangalist' && method === 'GET') {
+    const offset = Number(url.searchParams.get('offset') || 0);
+    if (!Number.isInteger(offset) || offset < 0 || offset > 100000) return json({ error: 'Invalid list offset.' }, 400);
+    endpoint = '/users/@me/mangalist?' + new URLSearchParams({ limit: '1000', offset: String(offset), nsfw: 'true', fields: 'list_status' });
+  } else if (/^\/manga\/[1-9]\d*$/.test(path) && method === 'PUT') {
+    // Manga (manga.html): only how far someone has read, no score and no delete
+    const data = await readJson(request);
+    if (!data || typeof data !== 'object' || Object.keys(data).sort().join() !== 'is_rereading,num_chapters_read,status') return json({ error: 'Invalid list fields.' }, 400);
+    if (!['reading', 'completed'].includes(data.status)) return json({ error: 'Invalid status.' }, 400);
+    if (!Number.isInteger(data.num_chapters_read) || data.num_chapters_read < 0 || data.num_chapters_read > 100000) return json({ error: 'Invalid chapter count.' }, 400);
+    if (typeof data.is_rereading !== 'boolean') return json({ error: 'Invalid reread value.' }, 400);
+    endpoint = '/manga/' + path.split('/').at(-1) + '/my_list_status';
+    body = new URLSearchParams(Object.entries(data).map(([key, value]) => [key, String(value)]));
+    method = 'PATCH';
   } else if (/^\/anime\/[1-9]\d*$/.test(path) && ['GET', 'PUT', 'DELETE'].includes(method)) {
     const id = path.split('/').at(-1);
     endpoint = '/anime/' + id + (method === 'GET' ? '?fields=my_list_status,status,num_episodes,start_date,end_date,alternative_titles' : '/my_list_status');
