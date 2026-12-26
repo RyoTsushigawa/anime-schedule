@@ -46,7 +46,7 @@ test('bad input, empty seasons and a missing store are refused',async()=>{
  for(const body of [
   {season:'Guckplan Herbst 2026',person:'Rei',picks:{best:'X'}},
   {season,person:'<b>Rei</b>',picks:{best:'X'}},
-  {season,person:'Rei',picks:{worst:'X'}},
+  {season,person:'Rei',picks:{unknown:'X'}},
   {season,person:'Rei',picks:{best:''}},
   {season,person:'Rei',picks:{best:'x'.repeat(1001)}},
   {season,person:'Rei',picks:['X']},
@@ -114,7 +114,7 @@ test('U59: skipped categories are kept apart from picks and shown after Auflöse
  assert.equal((await call(env,'/awards/ballot',{season,person:'Rei',picks:{best:'Frieren'},skipped:['villain','ceddl']})).status,200);
  assert.equal((await call(env,'/awards/ballot',{season,person:'Belly',picks:{},skipped:['best']})).status,200,'a ballot of only skips counts');
  assert.equal((await call(env,'/awards/ballot',{season,person:'Rei',picks:{best:'Frieren'},skipped:['best']})).status,400,'skipped and picked at once');
- assert.equal((await call(env,'/awards/ballot',{season,person:'Rei',picks:{},skipped:['worst']})).status,400);
+ assert.equal((await call(env,'/awards/ballot',{season,person:'Rei',picks:{},skipped:['unknown']})).status,400);
  assert.equal((await call(env,'/awards/ballot',{season,person:'Rei',picks:{}})).status,400);
  await call(env,'/awards/reveal',{season});
  const {ballots}=(await call(env,'/awards?season='+encodeURIComponent(season))).body;
@@ -216,15 +216,21 @@ test('Auflösen pays the Award-Dividende to holders of main prize winners and de
    closed:{buyback:[{title:'Frieren',qty:-2}],collectibles:[{title:'Dandadan',count:1}],moved:{}}}));
   env.AWARDS.data.set('club:jar:'+season,JSON.stringify({entries:{Rei:{favorite:1,surprise:2,disappointment:3,underdog:4},Belly:{favorite:2,surprise:2,disappointment:2,underdog:2}}}));
   await call(env,'/awards/ballot',{season,person:'Rei',picks:{best:['Frieren'],surprise:['Dandadan']}});
-  await call(env,'/awards/ballot',{season,person:'Belly',picks:{best:['Frieren']}});
+  await call(env,'/awards/ballot',{season,person:'Belly',picks:{best:['Frieren'],worst:['Frieren']}});
   const r=(await call(env,'/awards/reveal',{season})).body;
-  // Rei: 10 Frieren × 2 + 3 Dandadan × 1 (the short in Low pays nothing); Mia: 2 bought back × 2 + 1 collectible × 1
+  // Rei: 10 Frieren × 2 + 3 Dandadan × 1 (the short in Low pays nothing, nor does being the worst anime); Mia: 2 bought back × 2 + 1 collectible × 1
   assert.deepEqual(r.dividends,{Rei:23,Mia:5});
   assert.deepEqual(r.jarHits,{Rei:4,Belly:1});
   const rei=JSON.parse(env.AWARDS.data.get('market:'+season+':Rei'));
   assert.equal(rei.cash,500+40+23+60);
   const jar=JSON.parse(env.AWARDS.data.get('club:jar:'+season)).result;
   assert.deepEqual(jar,{favorite:1,surprise:2,disappointment:3,underdog:4,hits:{Rei:4,Belly:1},paid:15});
+  // votes in Größte Enttäuschung and Bester Geheimtipp decide instead of the ratings
+  const voted={SITE_ORIGIN:origin,AWARDS:kv(),SITE_URL:url};
+  voted.AWARDS.data.set('club:jar:'+season,JSON.stringify({entries:{Rei:{favorite:1,surprise:2,disappointment:3,underdog:4}}}));
+  await call(voted,'/awards/ballot',{season,person:'Rei',picks:{disappointment:['Dandadan'],underdog:['Gem']}});
+  await call(voted,'/awards/reveal',{season});
+  assert.deepEqual(JSON.parse(voted.AWARDS.data.get('club:jar:'+season)).result,{favorite:null,surprise:null,disappointment:2,underdog:4,hits:{Rei:1},paid:15});
   // a second Auflösen pays nothing again
   assert.deepEqual((await call(env,'/awards/reveal',{season})).body,{ok:true,season,revealed:true});
  }finally{globalThis.fetch=real;}

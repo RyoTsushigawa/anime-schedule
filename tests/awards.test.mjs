@@ -61,9 +61,10 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     field.value = value;
     field.dispatchEvent(new window.Event('change'));
   };
-  // 23 categories in groups, three places each; the choices are the visible shows
-  assert.equal(byId('awardsBallot').querySelectorAll('fieldset').length, 23);
+  // 29 categories in groups, three places each; the choices are the visible shows
+  assert.equal(byId('awardsBallot').querySelectorAll('fieldset').length, 29);
   assert.equal(byId('awardsBallot').querySelectorAll('[data-category="best"] .awards-points').length, 3);
+  assert.equal(byId('awardsBallot').querySelector('[data-category="group"] .awards-hint').textContent, 'Alle Figuren eines Anime zusammen');
   assert.deepEqual([...byId('awardsList-show').options].map(o => o.value), ['Beta EN', 'Solo EN', 'The Alpha'], 'hidden rows someone watched (Allein) count, all-Nein ones not');
   change(place('best'), 'The Alpha');
   // a dropdown of the eligible shows only; a show already on another place is not taken
@@ -72,7 +73,7 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
   assert.ok(place('best', 1).classList.contains('bad'));
   change(place('best', 1), 'Beta EN');
   assert.ok(!place('best', 1).classList.contains('bad'));
-  assert.match(byId('awardsProgress').textContent, /1 von 23/);
+  assert.match(byId('awardsProgress').textContent, /1 von 29/);
   change(byId('awardsPerson'), 'Mia');
   assert.equal(place('best').value, '');
   change(byId('awardsPerson'), 'Ryo');
@@ -500,6 +501,7 @@ test('a 2-cour show counts in both seasons, like a split one: only Überraschung
   const chars = window.testHook(['Show'], [['Show', { stage: '', genres: [], chars: [
     { name: 'Hero', role: 'MAIN', gender: 'Male' }, { name: 'Heroine', role: 'MAIN', gender: 'Female' }, { name: 'Unknown', role: 'SUPPORTING' }] }]]);
   assert.deepEqual([...chars('char:Female')], ['Heroine (Show)', 'Unknown (Show)'], 'Best Waifu: everyone but AniList\'s "Male"');
+  assert.deepEqual([...chars('char:Male')], ['Hero (Show)', 'Unknown (Show)'], 'Best Husbando: everyone but AniList\'s "Female"');
   assert.deepEqual([...chars('char:MAIN')], ['Hero (Show)', 'Heroine (Show)']);
   assert.equal(chars('char').length, 3, 'Bester Bösewicht: every character');
 });
