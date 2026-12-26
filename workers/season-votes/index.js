@@ -857,8 +857,8 @@ function stockSeason(value){
  return season;
 }
 function awardClosesAt(season){
- if(season.startsWith('Jahr '))return new Date(berlinMonthStart(Number(season.slice(5))+1,1)).toISOString();
- return stockWindow(season).to;
+ // a year closes with its Herbst: January 7 is the last day
+ return stockWindow(season.replace('Jahr','Herbst')).to;
 }
 // Workers KV free plan: few list operations a day. A list of a prefix is kept 2 minutes in this isolate (the
 // ledger's Durable Object handles most reads, so nearly all of them share it); a write or delete through it
@@ -933,7 +933,7 @@ async function awardsGet(url,env){
  const season=awardSeason(url.searchParams.get('season'));
  const {meta,ballots,customCategories}=await awardsState(env,season);
  const revealed=meta.revealed===true;
- // U54: voting closes by itself a week after the next season starts, with the Börse (or Feb 1 for yearly awards); the reveal stays a button
+ // U54: voting closes by itself a week after the next season starts, with the Börse; the reveal stays a button
  const closesAt=awardClosesAt(season);
  return {season,revealed,...(revealed&&{revealedAt:meta.revealedAt}),voters:ballots.map(b=>b.person),closesAt,closed:Date.now()>=Date.parse(closesAt),
   ...(customCategories.length&&{customCategories}),

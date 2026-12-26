@@ -155,9 +155,9 @@ test('a failed payout commit leaves reveal retryable and no bonus is duplicated'
 });
 
 test('yearly award show (Jahr 20XX) and custom award categories work end-to-end',async()=>{
- const yearly='Jahr 2040',env={SITE_ORIGIN:origin,AWARDS:kv(),TEST_NOW:String(Date.parse('2041-01-15T12:00:00Z'))};
+ const yearly='Jahr 2040',env={SITE_ORIGIN:origin,AWARDS:kv(),TEST_NOW:String(Date.parse('2041-01-05T12:00:00Z'))};
  const initial=(await call(env,'/awards?season='+encodeURIComponent(yearly))).body;
- assert.equal(initial.closesAt,'2041-01-31T23:00:00.000Z');
+ assert.equal(initial.closesAt,'2041-01-07T23:00:00.000Z');
  assert.equal(initial.closed,false);
  // Add custom show, char, and free-text categories (max 1 per person)
  const c1=await call(env,'/awards/custom',{season:yearly,person:'Rei',name:'Bester Plot-Twist',kind:'show'});
