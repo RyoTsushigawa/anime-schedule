@@ -14,7 +14,8 @@ const AWARD_GROUPS = [
       ['new', 'Beste neue Serie', 'new'],
       ['sequel', 'Beste Fortsetzung', 'sequel'],
       ['surprise', 'Größte Überraschung', 'start'],
-      ['finale', 'Bestes Finale', 'end']
+      ['finale', 'Bestes Finale', 'end'],
+      ['worst', 'Schlechtester Anime der Season']
     ]
   ],
   [
@@ -35,7 +36,9 @@ const AWARD_GROUPS = [
       ['supporting', 'Beste Nebenfigur', 'char:SUPPORTING'],
       ['villain', 'Bester Bösewicht', 'char'],
       ['couple', 'Bestes Paar', 'couple'],
-      ['waifu', 'Best Waifu', 'char:Female']
+      ['waifu', 'Best Waifu', 'char:Female'],
+      ['husbando', 'Best Husbando', 'char:Male'],
+      ['group', 'Beste Gruppe'] // picked by its anime, so equal votes add up
     ]
   ],
   [
@@ -43,6 +46,7 @@ const AWARD_GROUPS = [
     [
       ['animation', 'Beste Animation'],
       ['soundtrack', 'Bester Soundtrack'],
+      ['voicecast', 'Best Voice Cast'],
       ['design', 'Bestes Charakterdesign'],
       ['fight', 'Beste Kampfszene'],
       ['opening', 'Bestes Opening', 'theme:OP'],
@@ -51,6 +55,11 @@ const AWARD_GROUPS = [
   ],
   ['Ceddl of the Year', [['ceddl', 'Ceddl of the Year', 'ceddl']]]
 ];
+// two casts of a show, told apart on the ballot
+const CATEGORY_HINTS = {
+  group: 'Alle Figuren eines Anime zusammen',
+  voicecast: 'Alle Stimmen eines Anime zusammen'
+};
 // Eurovision style: three places per category
 const POINTS = [12, 10, 8];
 const CUSTOM_KIND_LABEL = { show: 'Anime', char: 'Figur', free: 'Freitext' };
@@ -62,11 +71,11 @@ const voters = names => names.flatMap(name => BALLOT_PEOPLE[name] || [name]);
 const yearlySeason = name => /^Jahr 20\d{2}$/.test(name);
 const picksOf = value => (Array.isArray(value) ? value : value ? [value] : []).map(v => String(v || ''));
 
-// The category groups of a season: the fixed ones, "Anime des Jahres" in a year, then the group's own
+// The category groups of a season: the fixed ones, "… des Jahres" instead of "… der Season" in a year, then the group's own
 function awardCategories(custom, yearly) {
   const base = AWARD_GROUPS.map(([group, list]) => [
     group,
-    list.map(([id, label, kind]) => [id, id === 'best' && yearly ? 'Anime des Jahres' : label, kind])
+    list.map(([id, label, kind]) => [id, yearly ? label.replace('der Season', 'des Jahres') : label, kind])
   ]);
   if (custom?.length)
     base.push([
@@ -77,12 +86,9 @@ function awardCategories(custom, yearly) {
 }
 
 // the show after "Auflösen": the big ones last
+const LAST = ['worst', 'ceddl', 'best'];
 function revealOrderOf(cats) {
-  return [
-    ...cats.filter(([id]) => id !== 'best' && id !== 'ceddl'),
-    ...cats.filter(([id]) => id === 'ceddl'),
-    ...cats.filter(([id]) => id === 'best')
-  ];
+  return [...cats.filter(([id]) => !LAST.includes(id)), ...LAST.flatMap(last => cats.filter(([id]) => id === last))];
 }
 
 // Points per category: 12 / 10 / 8 by place; ties go to more 12s, then more 10s (as at the Eurovision)

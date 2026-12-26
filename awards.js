@@ -1,5 +1,5 @@
 'use strict';
-// Seasonal Anime Awards: 23 categories like the Crunchyroll Anime Awards, Eurovision points (12, 10, 8 for
+// Seasonal Anime Awards: 27 categories like the Crunchyroll Anime Awards, Eurovision points (12, 10, 8 for
 // three places per category), a Ceddl of the Year from candidates collected over the season. With the votes helper
 // (config.json previewVotesUrl, workers/season-votes) the ballots are shared and stay secret until someone
 // presses "Auflösen"; then everyone sees the winners and voting closes. Without it, the ballot stays in this
@@ -51,10 +51,12 @@ const revealOrder = () => revealOrderOf(allCategories());
 
 // what a category offers
 const charLabel = (c, title) => `${c.name} (${title})`;
-// char:MAIN / char:SUPPORTING by AniList role, char:Female by gender (only AniList's "Male" is left out, no gender stays in)
+// char:MAIN / char:SUPPORTING by AniList role, char:Female / char:Male by gender (only AniList's opposite is left out, no gender stays in)
 const charFits = (c, kind) => {
   const want = kind.split(':')[1];
-  return !want || c.role === want || (want === 'Female' && c.gender !== 'Male');
+  return (
+    !want || c.role === want || (want === 'Female' && c.gender !== 'Male') || (want === 'Male' && c.gender !== 'Female')
+  );
 };
 const songName = t => `${t.slug} „${t.song}“`;
 const themeLabel = (t, title) => `${title} – ${songName(t)}`;
@@ -740,10 +742,13 @@ function renderBallot() {
         markSkipped();
         saveDraft();
       };
-      if (noChoice(kind)) {
+      const hint = noChoice(kind)
+        ? 'Diese Season passt laut AniList keine Serie: einfach leer lassen.'
+        : CATEGORY_HINTS[id];
+      if (hint) {
         const p = document.createElement('p');
         p.className = 'awards-hint';
-        p.textContent = 'Diese Season passt laut AniList keine Serie: einfach leer lassen.';
+        p.textContent = hint;
         box.append(p);
       }
       if (noChoice(kind) && !ballot[id]) {

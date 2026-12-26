@@ -38,14 +38,16 @@ test('categories: the year renames the main award, own categories come last', ()
   const flat = groups => groups.flatMap(([, list]) => list);
   assert.equal(flat(core.awardCategories([], true)).find(([id]) => id === 'best')[1], 'Anime des Jahres');
   assert.equal(flat(core.awardCategories([], false)).find(([id]) => id === 'best')[1], 'Anime der Season');
+  assert.equal(flat(core.awardCategories([], true)).find(([id]) => id === 'worst')[1], 'Schlechtester Anime des Jahres');
+  assert.equal(flat(core.awardCategories([], false)).find(([id]) => id === 'worst')[1], 'Schlechtester Anime der Season');
   const own = core.awardCategories([{ id: 'x', label: 'Bester Hund', kind: 'show' }], false).at(-1);
   assert.equal(own[0], 'Eigene Kategorien');
   assert.deepEqual(JSON.parse(JSON.stringify(own[1])), [['x', 'Bester Hund', null]]);
 });
 
 test('reveal order: the big ones last; seeded order stays the same for the same seed', () => {
-  const order = [...core.revealOrderOf([['best'], ['ceddl'], ['a'], ['b']]).map(([id]) => id)];
-  assert.deepEqual(order, ['a', 'b', 'ceddl', 'best']);
+  const order = [...core.revealOrderOf([['best'], ['worst'], ['ceddl'], ['a'], ['b']]).map(([id]) => id)];
+  assert.deepEqual(order, ['a', 'b', 'worst', 'ceddl', 'best']);
   const names = ['Rei', 'Blue', 'Marvin', 'Ryo'];
   assert.deepEqual(
     [...core.seededOrder(names, 'Herbst 2026')],
@@ -79,4 +81,10 @@ test('a Guckplan show finds its AniList entry despite another spelling, never an
   assert.equal(id('Hell Mode: Yarikomizuki no Gamer Season 3'), null);
   assert.equal(id('Something Else Entirely', 'LIAR GAME'), 4);
   assert.equal(id(undefined, ''), null);
+});
+
+test('the votes helper takes exactly the categories the page offers', () => {
+  const list = readFileSync(new URL('../workers/season-votes/index.js', import.meta.url), 'utf8').match(/const AWARD_CATEGORIES=\[([^\]]*)\]/)[1];
+  const helper = [...list.matchAll(/'(\w+)'/g)].map(m => m[1]);
+  assert.deepEqual([...core.AWARD_GROUPS.flatMap(([, l]) => l.map(([id]) => id))].sort(), helper.sort());
 });
