@@ -705,10 +705,35 @@ pickDlg.onclose = () => {
   select?.focus();
 };
 
+// A character typed while the lists weren't here ("Gilgamesh (Fate/Strage Fake)"): the one on the list it can only mean,
+// so equal votes count together; typed as it is when there is none or more than one
+const charWords = t =>
+  plainText(t)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+const fromList = value => [...showInfo.keys()].some(t => value.endsWith(` (${t})`));
+function listedChar(typed, kind) {
+  if (!typed || !infoWhole || fromList(typed)) return typed;
+  const [, name, show = ''] = typed.match(/^(.*?)\s*(?:\((.*)\))?\s*$/),
+    words = charWords(name);
+  if (!words.length) return typed;
+  let hits = [...nominees.values()].flatMap(title =>
+    (showInfo.get(title)?.chars || [])
+      .filter(c => charFits(c, kind))
+      .map(c => ({ title, label: charLabel(c, title), has: charWords(c.name) }))
+      .filter(c => words.every(w => c.has.includes(w)))
+  );
+  const alike = c => Math.max(...[c.title, ...(sheetNames.get(c.title) || [])].map(t => likeness(norm(show), norm(t))));
+  if (show) hits = hits.filter(c => alike(c) > 0.6);
+  const whole = hits.filter(c => c.has.length === words.length);
+  if (whole.length) hits = whole;
+  return hits.length === 1 ? hits[0].label : typed;
+}
 function renderBallot() {
   if (pickDlg.open) pickDlg.close(); // its field is about to be replaced
   drawNoted();
-  const cats = allCategories();
+  const cats = allCategories(),
+    typed = new Map(); // category + place → what was typed before the list was here
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(ballotKey()));
@@ -723,6 +748,20 @@ function renderBallot() {
       list.forEach((v, i) => {
         const song = onlySong(v, kind.slice(6));
         if (song && !list.includes(themeLabel(song, v))) list[i] = themeLabel(song, v);
+      });
+    if (kind?.startsWith('char') || kind === 'couple')
+      list.forEach((v, i) => {
+        const now =
+          kind === 'couple'
+            ? v
+                .split(' × ')
+                .map(p => listedChar(p, 'char'))
+                .sort((a, b) => a.localeCompare(b, 'de'))
+                .join(' × ')
+            : listedChar(v, kind);
+        if (now === v || list.includes(now)) return;
+        list[i] = now;
+        typed.set(id + i, v);
       });
     if (list.some(Boolean)) ballot[id] = list;
   }
@@ -770,7 +809,11 @@ function renderBallot() {
       };
       const hint = noChoice(kind)
         ? 'Diese Season passt laut AniList keine Serie: einfach leer lassen.'
-        : CATEGORY_HINTS[id];
+        : (kind?.startsWith('char') || kind === 'couple') && !showInfo.size
+          ? infoReady
+            ? 'Die Figuren sind gerade nicht erreichbar, die Seite versucht es gleich nochmal. Getippte Namen ordnet sie später der Liste zu.'
+            : 'Die Figuren laden noch. Danach gibt es hier eine Liste.'
+          : CATEGORY_HINTS[id];
       if (hint) {
         const p = document.createElement('p');
         p.className = 'awards-hint';
@@ -896,6 +939,21 @@ function renderBallot() {
         if (thumb) row.append(thumb);
         const note = Object.assign(document.createElement('small'), { className: 'awards-bad', hidden: true });
         box.append(row, note);
+        const wasTyped = typed.get(id + place),
+          loose =
+            infoWhole &&
+            current &&
+            (kind?.startsWith('char') || kind === 'couple') &&
+            current.split(' × ').some(p => !fromList(p));
+        if (wasTyped || loose)
+          box.append(
+            Object.assign(document.createElement('p'), {
+              className: 'awards-hint',
+              textContent: wasTyped
+                ? `Getippt war „${wasTyped}“, jetzt aus der Liste. Danach die Stimme neu abgeben.`
+                : 'Von Hand getippt: bitte aus der Liste wählen, sonst zählt es getrennt von den anderen.'
+            })
+          );
         // the show was picked before its songs were known, and it has several: which one is meant?
         if (kind?.startsWith('theme:') && themesOf(current, kind.slice(6)).length > 1) {
           const which = Object.assign(document.createElement('div'), { className: 'awards-which' });
@@ -982,10 +1040,6 @@ const anilistSeason = name => {
   );
   return m && { season: ANILIST_SEASON[m[1].toLowerCase()], year: Number(m[2]) };
 };
-// everything AniList lists for the season(s), all formats (movies, ONAs, specials): eligible even when not in the Guckplan
-// shortcut: popularity >= 1000 drops kids' shows and minis (about 85 of 120 entries stay), lower it if something is missing
-const INFO_FIELDS =
-  'id format startDate { year month } title { romaji english } episodes coverImage { medium } genres relations { edges { relationType } } characters(sort: [ROLE, RELEVANCE], perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } gender } } }';
 const infoParts = new Map(); // cache key → { at, list }: each season's answer on its own, a day long, also in this browser
 const partKey = name => 'awardsAni1:' + name;
 function keptPart(key) {
@@ -1004,46 +1058,40 @@ function keepPart(key, part) {
     localStorage.removeItem(key); // full: no older copy of it either
   }
 }
-// kept short, a year has thousands of characters: [name, role]; the gender only when known
-const slimChars = edges =>
-  (edges || []).filter(e => e.node?.name?.full).map(e => [e.node.name.full, e.role, e.node.gender || undefined]);
-const slimMedia = m => ({
-  id: m.id,
-  names: [m.title?.english, m.title?.romaji].filter(Boolean),
-  genres: m.genres || [],
-  prequel: (m.relations?.edges || []).some(e => e.relationType === 'PREQUEL'),
-  episodes: m.episodes,
-  start: m.startDate,
-  cover: m.coverImage?.medium || '',
-  film: m.format === 'MOVIE',
-  chars: slimChars(m.characters?.edges),
-  next: m.characters?.pageInfo?.hasNextPage ? 2 : 0 // the page of characters still to ask for
-});
-const infoPage = async (query, variables) => (await anilist(query, variables, null, { timeout: 30000 }))?.Page || {};
-async function askPart(s) {
-  if (s.ids) {
-    const list = [];
-    for (let i = 0; i < s.ids.length; i += 50)
-      list.push(
-        ...((
-          await infoPage(
-            `query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { ${INFO_FIELDS} } } }`,
-            { ids: s.ids.slice(i, i + 50) }
-          )
-        ).media || [])
-      );
-    return list.map(slimMedia);
-  }
-  const list = [];
-  for (let page = 1; page <= 4; page++) {
-    const p = await infoPage(
-      `query (${s.from ? '$from: FuzzyDateInt, $to: FuzzyDateInt' : '$season: MediaSeason, $year: Int'}, $page: Int) { Page(page: $page, perPage: 50) { pageInfo { hasNextPage } media(${s.from ? 'format: MOVIE, startDate_greater: $from, startDate_lesser: $to' : 'season: $season, seasonYear: $year'}, type: ANIME, isAdult: false, popularity_greater: 999, sort: POPULARITY_DESC) { ${INFO_FIELDS} } } }`,
-      { ...s, page }
-    );
-    list.push(...(p.media || []));
-    if (!p.pageInfo?.hasNextPage) break;
-  }
-  return list.map(slimMedia);
+// the parts of a season or year: its seasons, the year's films (AniList leaves the season of some of them empty) and,
+// only to recognise shows, the season before the year and the Guckplan's shows outside AniList's lists
+function infoSeasons(tabs) {
+  const seasons = tabs.map(t => anilistSeason(t.name)).filter(Boolean);
+  if (!seasons.length) return [];
+  const { year, season } = seasons[0],
+    first = { WINTER: 1, SPRING: 4, SUMMER: 7, FALL: 10 }[season];
+  return [
+    ...seasons.map(s => ({ name: s.season + s.year, ask: s })),
+    {
+      name: 'films' + year,
+      ask: { from: year * 10000 + 100, to: year * 10000 + 1232 },
+      keep: m => isYearly() || (m.start?.month >= first && m.start.month < first + 3)
+    },
+    ...(isYearly() ? [{ name: 'FALL' + (year - 1), ask: { season: 'FALL', year: year - 1 }, plan: 'earlier' }] : []),
+    { name: 'more', plan: 'more' }
+  ];
+}
+// the Morgenlauf's files (awards/*.json) for all of it: nobody has to ask AniList then. False: some are missing
+async function partFiles(tabs) {
+  const there = await Promise.all(
+    infoSeasons(tabs).map(async ({ name }) => {
+      const key = partKey(name);
+      if (keptPart(key)?.file) return true;
+      const list = await fetch(`awards/${name}.json`, { cache: 'no-cache' })
+        .then(res => (res.ok ? res.json() : null))
+        .catch(() => null);
+      if (!Array.isArray(list)) return false;
+      infoParts.set(key, { at: Date.now(), list, file: true });
+      localStorage.removeItem(key);
+      return true;
+    })
+  );
+  return there.length > 0 && there.every(Boolean);
 }
 // draw: gets what is there before the shows' further characters are asked for, which takes longest
 async function loadShowInfo(tabs, draw) {
@@ -1053,29 +1101,17 @@ async function loadShowInfo(tabs, draw) {
     plan = planTitles(),
     names = sheetNames;
   const { streams, wanted } = await seasonIds();
-  const seasons = tabs
-    .map(t => anilistSeason(t.name))
-    .filter(Boolean)
-    .map(s => ({ name: s.season + s.year, ask: s }));
-  if (seasons.length) {
-    // films by their release date: AniList leaves the season of some of them empty
-    const { year: y, season } = seasons[0].ask,
-      first = yearly ? 1 : { WINTER: 1, SPRING: 4, SUMMER: 7, FALL: 10 }[season],
-      day = (month, d) => (y * 100 + month) * 100 + d,
-      from = day(first, 0),
-      to = day(yearly ? 12 : first + 2, 32);
-    seasons.push({ name: `films${from}-${to}`, ask: { from, to } });
-    if (yearly) seasons.push({ name: 'FALL' + (y - 1), ask: { season: 'FALL', year: y - 1 }, earlier: true });
-  }
+  await partFiles(tabs);
   const media = new Map(), // AniList id → entry
     parts = [],
-    earlier = new Set(); // ids from the season before the year: only to recognise shows that ran on into Winter
+    earlier = new Set(), // ids from the season before the year: only to recognise shows that ran on into Winter
+    more = new Set(); // ids outside AniList's lists for the season(s), also only for the Guckplan's shows
   let problem = null;
-  const add = async (name, ask, before) => {
+  const add = async ({ name, ask, keep, plan }) => {
     const key = partKey(name);
     let part = keptPart(key);
     // AniList stopped answering: go on with what is there instead of dropping every rule
-    if ((!part || Date.now() - part.at >= 864e5) && !problem)
+    if ((!part || Date.now() - part.at >= 864e5) && ask && !problem)
       try {
         part = { at: Date.now(), list: await askPart(ask) };
         keepPart(key, part);
@@ -1085,16 +1121,16 @@ async function loadShowInfo(tabs, draw) {
     if (!part) return;
     parts.push([key, part]);
     for (const m of part.list) {
-      if (media.has(m.id)) continue;
+      if (media.has(m.id) || (keep && !keep(m))) continue;
       media.set(m.id, m);
-      if (before) earlier.add(m.id);
+      if (plan) (plan === 'more' ? more : earlier).add(m.id);
     }
   };
-  for (const s of seasons) await add(s.name, s.ask, s.earlier);
+  for (const s of infoSeasons(tabs)) await add(s);
   // Guckplan shows the season list lacks (carried over from an earlier season)
-  const listed = new Set([...media.keys()].filter(id => !earlier.has(id))),
-    rest = problem ? [] : [...wanted.keys()].filter(id => !listed.has(id) && !earlier.has(id));
-  if (rest.length) await add('ids' + rest.join(), { ids: rest });
+  const listed = new Set([...media.keys()].filter(id => !earlier.has(id) && !more.has(id))),
+    rest = problem ? [] : [...wanted.keys()].filter(id => !media.has(id));
+  if (rest.length) await add({ name: 'ids' + rest.join(), ask: { ids: rest }, plan: 'more' });
   if (!media.size && problem) throw problem;
 
   // a year: began before it, or its weekly episodes run on into the next one
@@ -1118,7 +1154,7 @@ async function loadShowInfo(tabs, draw) {
     const info = new Map(),
       extra = new Map();
     for (const m of entries) {
-      const titles = planned.get(m.id) || (earlier.has(m.id) ? [] : m.names.slice(0, 1)),
+      const titles = planned.get(m.id) || (listed.has(m.id) ? m.names.slice(0, 1) : []),
         title = titles[0];
       if (!title || info.has(title)) continue;
       if (!planned.has(m.id)) extra.set(norm(title), title);
@@ -1133,7 +1169,8 @@ async function loadShowInfo(tabs, draw) {
         // starts here and goes on (20+ episodes) / carried over from an earlier season (ends here)
         stage: yearly ? yearStage(m) : !listed.has(m.id) ? 'end' : m.episodes >= 20 ? 'start' : '',
         id: m.id,
-        film: m.film
+        film: m.film,
+        songs: m.songs // from the Morgenlauf's file
       };
       for (const t of titles) info.set(t, entry);
     }
@@ -1142,102 +1179,16 @@ async function loadShowInfo(tabs, draw) {
   const first = result();
   if (problem || first.whole) return first;
   draw(first);
-  // shows with more than 25 characters: the next pages (up to 100 per show), 20 shows per request
+  // the shows' further characters
   try {
-    for (let todo; (todo = [...shown].filter(m => m.next).slice(0, 20)).length; ) {
-      const data = await anilist(
-        `query { ${todo.map(m => `m${m.id}: Media(id: ${m.id}) { characters(sort: [ROLE, RELEVANCE], page: ${m.next}, perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } gender } } } }`).join(' ')} }`
-      );
-      for (const m of todo) {
-        const c = data?.['m' + m.id]?.characters;
-        m.chars.push(...slimChars(c?.edges));
-        m.next = c?.pageInfo?.hasNextPage && m.next < 4 ? m.next + 1 : 0;
-      }
-    }
+    await askChars([...shown]);
   } catch (e) {
     problem = e; // what is still to come stays noted in `next`
   }
-  for (const [key, part] of parts) keepPart(key, part);
+  for (const [key, part] of parts) if (!part.file) keepPart(key, part);
   return result();
 }
 
-// Openings and endings from AnimeThemes.moe (by AniList id), kept a day per season in this browser. A theme's first
-// version without NSFW marking gives the song to listen to.
-function themesFrom(anime) {
-  return (anime?.themes || [])
-    .filter(t => t.type === 'OP' || t.type === 'ED')
-    .map(t => {
-      const entries = t.entries || [],
-        entry = entries.find(e => !e.nsfw) || entries[0];
-      return {
-        type: t.type,
-        seq: t.sequence || 0,
-        slug: t.slug || t.type + (t.sequence || ''),
-        song: t.song?.title?.romaji || 'ohne Titel',
-        artists: (t.song?.staff || [])
-          .map(s => s.artist?.name?.main)
-          .filter(Boolean)
-          .join(', '),
-        audio: entry?.videos?.nodes?.find(v => v.audio?.link)?.audio.link || ''
-      };
-    })
-    .sort((a, b) => a.type.localeCompare(b.type) || a.seq - b.seq)
-    .map(({ seq, ...t }) => t);
-}
-// AnimeThemes switched its old JSON:API off (503, autumn 2026). Its GraphQL API runs at two addresses with slightly
-// different names; the first is the documented one, the aliases make both answers look the same.
-const THEME_SOURCES = [
-  {
-    url: 'https://rs.animethemes.moe/graphql',
-    find: 'filterAnimeByExternalSite',
-    names: ['themes', 'entries', 'staff'],
-    year: (fields, year, after) => [
-      `query ($year: Int, $after: String) { list: animeConnection(filter: { year: $year }, pagination: { first: 100, after: $after }) { pageInfo { hasNextPage endCursor } nodes { ${fields} } } }`,
-      { year, after }
-    ],
-    next: list => list.pageInfo.hasNextPage && list.pageInfo.endCursor
-  },
-  {
-    url: 'https://graphql.animethemes.moe/',
-    find: 'findAnimeByExternalSite',
-    names: ['animethemes', 'animethemeentries', 'performances'],
-    year: (fields, year, page) => [
-      `query ($year: Int, $page: Int) { list: animePagination(year: $year, first: 100, page: $page) { paginatorInfo { hasMorePages currentPage } nodes: data { ${fields} } } }`,
-      { year, page: page || 1 }
-    ],
-    next: list => list.paginatorInfo.hasMorePages && list.paginatorInfo.currentPage + 1
-  }
-];
-const themeFields = ([themeField, entryField, staffField]) =>
-  `title { romaji english } synonyms { text } resources { nodes { site externalId } } themes: ${themeField} { type sequence slug song { title { romaji } staff: ${staffField} { artist { name { main } } } } entries: ${entryField} { nsfw videos { nodes { audio { link } } } } }`;
-async function askThemes({ url }, query, variables) {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    signal: AbortSignal.timeout(10000),
-    body: JSON.stringify({ query, variables })
-  });
-  if (!res.ok) throw new Error('AnimeThemes HTTP ' + res.status);
-  const { data, errors } = await res.json();
-  if (!data?.list) throw new Error('AnimeThemes: ' + (errors?.[0]?.message || 'keine Antwort'));
-  return data.list;
-}
-const themesById = (source, ids) =>
-  askThemes(
-    source,
-    `query ($ids: [Int!]) { list: ${source.find}(site: ANILIST, id: $ids) { ${themeFields(source.names)} } }`,
-    { ids }
-  );
-async function themesOfYear(source, year) {
-  const all = [];
-  let at = null;
-  do {
-    const list = await askThemes(source, ...source.year(themeFields(source.names), year, at));
-    all.push(...list.nodes);
-    at = source.next(list);
-  } while (at);
-  return all;
-}
 const planTitles = () => [...new Set(nominees.values())].filter(t => !extraTitles.has(t));
 // The songs of the Guckplan's shows: by AniList id where the site knows it (the current season) and by title from
 // AnimeThemes' list of the year for the others, so no earlier season waits for AniList. Its ids only add the rest.
@@ -1248,7 +1199,7 @@ async function loadThemes() {
     year = Number(seasonName().slice(-4)),
     titles = planTitles(),
     names = sheetNames,
-    known = [...showInfo].filter(([title, i]) => i.id && !extraTitles.has(title)),
+    known = [...showInfo].filter(([title, i]) => i.id && (!extraTitles.has(title) || (i.film && i.songs))),
     complete = infoWhole;
   const key = 'awardsThemes4:' + seasonSelect.value;
   // incomplete lists from 26 December 2026, when a failed AniList answer was kept for a day
@@ -1258,7 +1209,12 @@ async function loadThemes() {
     if (kept && Date.now() - kept.at < 864e5) return { found: new Map(kept.themes), whole: true };
   } catch {}
   const { wanted } = await seasonIds();
-  for (const [title, i] of known) if (!wanted.has(i.id)) wanted.set(i.id, title);
+  for (const [title, i] of known) {
+    if (!wanted.has(i.id)) wanted.set(i.id, title);
+    if (!i.songs) continue;
+    asked.add(i.id);
+    if (i.songs.length) found.set(title, i.songs);
+  }
   let sources = THEME_SOURCES,
     problem = null;
   const fromEither = async ask => {
@@ -1274,7 +1230,8 @@ async function loadThemes() {
     return null;
   };
   const siteIds = new Set(wanted.values());
-  const byYear = titles.some(t => !siteIds.has(t));
+  // with the Morgenlauf's songs only shows AniList doesn't know are left: not worth asking for the whole year
+  const byYear = !known.some(([, i]) => i.songs) && titles.some(t => !siteIds.has(t));
   if (byYear && !asked.has(year)) {
     const list = await fromEither(source => themesOfYear(source, year));
     if (list) {
@@ -2244,9 +2201,9 @@ async function loadAwardsSeason(tab) {
     const info = askInfo().catch(async () => {
       spareCovers = new Map((await savedCovers()).flatMap(c => c.names.map(n => [norm(n), c.cover])));
     });
-    const songs = Promise.allSettled([info, fetchSongs(request, true)]).then(
-      () => request === seasonRequest && fetchSongs(request)
-    );
+    // without the Morgenlauf's files the songs don't wait for AniList
+    const early = partFiles(tab?.yearTabs || [tab]).then(all => all || fetchSongs(request, true));
+    const songs = Promise.allSettled([info, early]).then(() => request === seasonRequest && fetchSongs(request));
     // the songs come after the shows; when they take long, the ballot doesn't wait for them
     const songsOrTime = info.catch(() => {}).then(() => Promise.race([songs, new Promise(r => setTimeout(r, 8000))]));
     Promise.allSettled([info, loadCeddl(request, tab?.yearTabs), loadMyScores(), songsOrTime]).then(() => {

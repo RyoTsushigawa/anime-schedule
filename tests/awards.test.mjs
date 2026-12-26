@@ -617,8 +617,7 @@ test('yearly awards keep the rules: genre and new/sequel by title, shows without
   assert.ok(choices('best').includes('Vorjahr Laeufer') && !choices('best').includes('*Nur im Vorjahr'), 'the season before only helps to recognise a show');
   assert.ok(choices('finale').includes('Vorjahr Laeufer') && !choices('finale').includes('*Dauerlaeufer'), 'Bestes Finale: what ends this year');
   assert.deepEqual([...pick('best').querySelectorAll('optgroup')].map(g => g.label), ['Filme', 'Weitere aus dem Jahr']);
-  assert.deepEqual([...window.asked[0]], [20260701, 20260932].map((d, i) => (i ? d : d - 1)), 'a season asks for its own films');
-  assert.deepEqual([...window.asked[1]], [20260100, 20261232]);
+  assert.deepEqual(window.asked.map(a => [...a]), [[20260100, 20261232]], 'the films of the whole year once, for a season too');
   assert.deepEqual(choices('sequel'), ['*Unbekannt', 'Kaiyu no Hajimari', 'Verschollen Season 2']);
 
   // typing on the field opens its list with the search; Enter takes the first hit
@@ -634,6 +633,14 @@ test('yearly awards keep the rules: genre and new/sequel by title, shows without
   pick('protagonist').closest('.awards-pick').click();
   search.value = 'kaiyu'; search.dispatchEvent(new window.Event('input'));
   assert.deepEqual([...document.querySelectorAll('#awardsPickList [data-index]')].map(r => r.textContent), ['Held 1']);
+
+  // typed while the lists weren't here: matched where it can only mean one, named where it can't
+  window.localStorage.setItem(window.draftKey(), JSON.stringify({ protagonist: ['9 Held (Serie Extr)', 'Held'], couple: ['Held 1 × Held 9 (Serie Extra)'] }));
+  await open();
+  assert.equal(pick('protagonist').value, 'Held 9 (Serie Extra)');
+  assert.deepEqual([...document.querySelectorAll('[data-category="protagonist"] .awards-hint')].map(p => p.textContent.slice(0, 12)), ['Getippt war ', 'Von Hand get']);
+  assert.deepEqual([...document.querySelectorAll('[data-category="couple"] .awards-place select')].slice(0, 2).map(s => s.value), ['Held 1 (Kaiyu no Hajimari)', 'Held 9 (Serie Extra)']);
+  assert.equal(document.querySelectorAll('.awards-place.bad').length, 0);
 
   // AniList stops answering halfway: the rules of the seasons already there stay, and the page says so
   window.forget(); window.failSeason = 'WINTER';

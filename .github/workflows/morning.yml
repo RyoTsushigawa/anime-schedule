@@ -112,6 +112,15 @@ jobs:
           git add airings.json
           git diff --cached --quiet || git commit -qm "Airing times"
 
+      - id: awards
+        name: The Awards' shows, characters and songs (instead of every voter asking AniList)
+        continue-on-error: true
+        run: |
+          node tools/awards-data.mjs || failed=1   # a part that came whole is saved, the others keep their last file
+          git add awards
+          git diff --cached --quiet || git commit -qm "Awards data"
+          [ -z "$failed" ]
+
       - id: save
         name: Save everything (one push)
         run: |
@@ -124,7 +133,7 @@ jobs:
           done
 
       - name: Say which part failed
-        if: ${{ always() && (steps.scout.outcome == 'failure' || steps.sheet.outcome == 'failure' || steps.boerse.outcome == 'failure' || steps.live.outcome == 'failure' || steps.airings.outcome == 'failure' || failure()) }}
+        if: ${{ always() && (steps.scout.outcome == 'failure' || steps.sheet.outcome == 'failure' || steps.boerse.outcome == 'failure' || steps.live.outcome == 'failure' || steps.airings.outcome == 'failure' || steps.awards.outcome == 'failure' || failure()) }}
         env:
           FAILED: >-
             ${{ steps.sheet.outcome == 'failure' && 'Sicherung des Sheets,' || '' }}
@@ -132,6 +141,7 @@ jobs:
             ${{ steps.boerse.outcome == 'failure' && 'Börsenkurse,' || '' }}
             ${{ steps.live.outcome == 'failure' && 'LiveChart-Status,' || '' }}
             ${{ steps.airings.outcome == 'failure' && 'Sendezeiten,' || '' }}
+            ${{ steps.awards.outcome == 'failure' && 'Awards-Daten,' || '' }}
             ${{ steps.save.outcome == 'failure' && 'Speichern,' || '' }}
         run: |
           parts=$(echo "$FAILED" | tr -s ' ' | sed 's/^ //; s/,\s*$//; s/,\([^ ]\)/, \1/g')

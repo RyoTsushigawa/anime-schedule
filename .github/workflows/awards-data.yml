@@ -1,0 +1,36 @@
+# The Awards' shows, characters and songs (awards/*.json) by hand, e.g. when something new should be there before the
+# next morning. Every day they come with the Morgenlauf (morning.yml).
+name: Awards-Daten
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: morning
+  cancel-in-progress: false
+
+jobs:
+  awards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, pinned: a moved tag can't change what runs
+        with:
+          ref: main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0, pinned
+        with:
+          node-version: 22
+      - id: data
+        continue-on-error: true
+        run: node tools/awards-data.mjs
+      - name: Save (what came whole, even when a part failed)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add awards
+          git diff --cached --quiet || { git commit -qm "Awards data" && git pull --rebase origin main && git push; }
+      - if: steps.data.outcome == 'failure'
+        run: exit 1
