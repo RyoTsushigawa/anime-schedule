@@ -25,14 +25,15 @@ const drawIdentity = () => {
 };
 let shared = null; // the helper's answer for this season: { revealed, voters, ballots?, customCategories? } or { error }
 let customCategories = []; // [{ id, label, kind: 'show' | 'char' | 'free', by }]
+let infoWhole = false; // AniList answered for every season
 let infoReady = false; // AniList's answer (or its failure) is in: only then is a pick checked against the choices
 let showInfo = new Map(); // title → { genres, sequel, chars: [{ name, role }], cover } from AniList, when reachable
 let ceddl = []; // Ceddl of the Year candidates: [{ id, name, anime, by }]
 let seasonCeddl = []; // Yearly Awards: the candidates of the year's seasons, with their season as `from`
 let myScores = new Map(); // title → this person's own Troddl score (0–100), when they're confirmed: a hint while voting
 let themes = new Map(); // title → [{ type: 'OP' | 'ED', slug, song, artists, audio }] from AnimeThemes, when reachable
-let themesAsked = new Set(); // AniList ids AnimeThemes has answered for this season
-let themesState = 'loading'; // or 'ready' / 'failed': Bestes Opening / Ending always say where the songs are
+let themesAsked = new Set(); // AniList ids (and the year) AnimeThemes has answered for this season
+let themesState = 'loading'; // or 'ready' / 'partial' / 'failed': Bestes Opening / Ending always say where the songs are
 
 function ballotKey() {
   return 'seasonal-awards:' + JSON.stringify([SHEET_ID, seasonSelect.value, personSelect.value]);
@@ -1125,84 +1126,145 @@ function themesFrom(anime) {
 // AnimeThemes switched its old JSON:API off (503, autumn 2026). Its GraphQL API runs at two addresses with slightly
 // different names; the first is the documented one, the aliases make both answers look the same.
 const THEME_SOURCES = [
-  ['https://rs.animethemes.moe/graphql', 'filterAnimeByExternalSite', 'themes', 'entries', 'staff'],
-  ['https://graphql.animethemes.moe/', 'findAnimeByExternalSite', 'animethemes', 'animethemeentries', 'performances']
+  {
+    url: 'https://rs.animethemes.moe/graphql',
+    find: 'filterAnimeByExternalSite',
+    names: ['themes', 'entries', 'staff'],
+    year: (fields, year, after) => [
+      `query ($year: Int, $after: String) { list: animeConnection(filter: { year: $year }, pagination: { first: 100, after: $after }) { pageInfo { hasNextPage endCursor } nodes { ${fields} } } }`,
+      { year, after }
+    ],
+    next: list => list.pageInfo.hasNextPage && list.pageInfo.endCursor
+  },
+  {
+    url: 'https://graphql.animethemes.moe/',
+    find: 'findAnimeByExternalSite',
+    names: ['animethemes', 'animethemeentries', 'performances'],
+    year: (fields, year, page) => [
+      `query ($year: Int, $page: Int) { list: animePagination(year: $year, first: 100, page: $page) { paginatorInfo { hasMorePages currentPage } nodes: data { ${fields} } } }`,
+      { year, page: page || 1 }
+    ],
+    next: list => list.paginatorInfo.hasMorePages && list.paginatorInfo.currentPage + 1
+  }
 ];
-async function askThemes([url, find, themeField, entryField, staffField], ids) {
+const themeFields = ([themeField, entryField, staffField]) =>
+  `title { romaji english } synonyms { text } resources { nodes { site externalId } } themes: ${themeField} { type sequence slug song { title { romaji } staff: ${staffField} { artist { name { main } } } } entries: ${entryField} { nsfw videos { nodes { audio { link } } } } }`;
+async function askThemes({ url }, query, variables) {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     signal: AbortSignal.timeout(10000),
-    body: JSON.stringify({
-      query: `query ($ids: [Int!]) { anime: ${find}(site: ANILIST, id: $ids) { resources { nodes { site externalId } } themes: ${themeField} { type sequence slug song { title { romaji } staff: ${staffField} { artist { name { main } } } } entries: ${entryField} { nsfw videos { nodes { audio { link } } } } } } }`,
-      variables: { ids }
-    })
+    body: JSON.stringify({ query, variables })
   });
   if (!res.ok) throw new Error('AnimeThemes HTTP ' + res.status);
   const { data, errors } = await res.json();
-  if (!data?.anime) throw new Error('AnimeThemes: ' + (errors?.[0]?.message || 'keine Antwort'));
-  return data.anime;
+  if (!data?.list) throw new Error('AnimeThemes: ' + (errors?.[0]?.message || 'keine Antwort'));
+  return data.list;
 }
+const themesById = (source, ids) =>
+  askThemes(
+    source,
+    `query ($ids: [Int!]) { list: ${source.find}(site: ANILIST, id: $ids) { ${themeFields(source.names)} } }`,
+    { ids }
+  );
+async function themesOfYear(source, year) {
+  const all = [];
+  let at = null;
+  do {
+    const list = await askThemes(source, ...source.year(themeFields(source.names), year, at));
+    all.push(...list.nodes);
+    at = source.next(list);
+  } while (at);
+  return all;
+}
+const planTitles = () => [...new Set(nominees.values())].filter(t => !extraTitles.has(t));
+// The songs of the Guckplan's shows: by AniList id where the site knows it (the current season) and by title from
+// AnimeThemes' list of the year for the others, so no earlier season waits for AniList. Its ids only add the rest.
 async function loadThemes() {
   // as they are now: another season may be chosen meanwhile
   const asked = themesAsked,
     found = new Map(themes),
-    complete = showInfo.size > 0;
-  const key = 'awardsThemes3:' + seasonSelect.value;
+    year = Number(seasonName().slice(-4)),
+    titles = planTitles(),
+    names = sheetNames,
+    known = [...showInfo].filter(([title, i]) => i.id && !extraTitles.has(title)),
+    complete = infoWhole;
+  const key = 'awardsThemes4:' + seasonSelect.value;
+  // incomplete lists from 26 December 2026, when a failed AniList answer was kept for a day
+  localStorage.removeItem('awardsThemes3:' + seasonSelect.value);
   try {
     const kept = JSON.parse(localStorage.getItem(key) || 'null');
-    if (kept && Date.now() - kept.at < 864e5) return new Map(kept.themes);
+    if (kept && Date.now() - kept.at < 864e5) return { found: new Map(kept.themes), whole: true };
   } catch {}
-  // the current season's ids from the site, everything else as found at AniList (freshShowInfo)
   const { wanted } = await seasonIds();
-  for (const [title, i] of showInfo) if (i.id && !extraTitles.has(title) && !wanted.has(i.id)) wanted.set(i.id, title);
-  const ids = [...wanted.keys()].filter(id => !asked.has(id));
+  for (const [title, i] of known) if (!wanted.has(i.id)) wanted.set(i.id, title);
   let sources = THEME_SOURCES,
-    whole = true;
-  // AnimeThemes takes up to 100 ids at once and 90 requests a minute
-  for (let i = 0; i < ids.length; i += 50) {
-    let list = null,
-      problem;
+    problem = null;
+  const fromEither = async ask => {
     for (const source of sources) {
       try {
-        list = await askThemes(source, ids.slice(i, i + 50));
+        const list = await ask(source);
         sources = [source]; // the one that answers is asked for the rest too
-        break;
+        return list;
       } catch (e) {
         problem = e;
       }
     }
-    if (!list) {
-      if (!found.size) throw problem;
-      whole = false;
-      break;
-    }
-    for (const id of ids.slice(i, i + 50)) asked.add(id);
-    for (const anime of list) {
-      const themesOfShow = themesFrom(anime);
-      for (const r of anime.resources?.nodes || [])
-        if (r.site === 'ANILIST' && wanted.has(r.externalId) && themesOfShow.length)
-          found.set(wanted.get(r.externalId), themesOfShow);
+    return null;
+  };
+  const siteIds = new Set(wanted.values());
+  const byYear = titles.some(t => !siteIds.has(t));
+  if (byYear && !asked.has(year)) {
+    const list = await fromEither(source => themesOfYear(source, year));
+    if (list) {
+      asked.add(year);
+      const entries = list.map(anime => ({
+        anime,
+        names: [anime.title?.romaji, anime.title?.english, ...(anime.synonyms || []).map(x => x.text)].filter(Boolean)
+      }));
+      for (const title of titles) {
+        if (siteIds.has(title)) continue;
+        const songs = themesFrom(matchTitle(names.get(title) || [title], entries)?.anime);
+        if (songs.length) found.set(title, songs);
+      }
     }
   }
-  // without AniList's answer the shows of earlier seasons are still missing: not kept
+  const ids = [...wanted.keys()].filter(id => !asked.has(id));
+  // AnimeThemes takes up to 100 ids at once and 90 requests a minute
+  for (let i = 0; i < ids.length; i += 50) {
+    const part = ids.slice(i, i + 50),
+      list = await fromEither(source => themesById(source, part));
+    if (!list) break;
+    for (const id of part) asked.add(id);
+    for (const anime of list) {
+      const songs = themesFrom(anime);
+      for (const r of anime.resources?.nodes || [])
+        if (r.site === 'ANILIST' && wanted.has(r.externalId) && songs.length)
+          found.set(wanted.get(r.externalId), songs);
+    }
+  }
+  const whole = ids.every(id => asked.has(id)) && (!byYear || asked.has(year));
+  if (!whole && !found.size) throw problem;
+  // without AniList's whole answer a show may still be missing: not kept
   if (found.size && whole && complete)
     try {
       localStorage.setItem(key, JSON.stringify({ at: Date.now(), themes: [...found] }));
     } catch {}
-  return found;
+  return { found, whole };
 }
 // first: before AniList's answer, with the ids the site knows itself; the rest is asked for after it
 async function fetchSongs(request, first = false) {
   themesState = 'loading';
   drawSongs();
-  let found = null;
+  drawSilent();
+  let found = null,
+    whole = false;
   try {
-    found = await loadThemes();
+    ({ found, whole } = await loadThemes());
   } catch {}
   if (request !== seasonRequest) return;
   // nothing yet and AniList still busy: the other shows' ids are to come
-  themesState = !found ? 'failed' : found.size || !first ? 'ready' : 'loading';
+  themesState = !found ? 'failed' : !whole ? 'partial' : found.size || !first ? 'ready' : 'loading';
   const more = found?.size > themes.size;
   if (found) themes = found;
   drawListen();
@@ -1265,6 +1327,7 @@ function drawListen() {
     const b = e.target.closest('[data-track]');
     if (b) playTrack(tracks, Number(b.dataset.track));
   };
+  drawSilent();
   listed = tracks;
   drawPlayer();
 }
@@ -1384,6 +1447,41 @@ function listenButton(type) {
   };
   return b;
 }
+function songsAgain() {
+  const again = Object.assign(document.createElement('button'), {
+    type: 'button',
+    className: 'pill',
+    textContent: 'Nochmal versuchen'
+  });
+  again.onclick = () => fetchSongs(seasonRequest);
+  return again;
+}
+// the Guckplan's shows without a song in the list, so nobody takes the gap for a mistake
+function drawSilent() {
+  const box = $('awardsSilent'),
+    kind = listenType === 'OP' ? 'Opening' : 'Ending',
+    silent = planTitles().filter(t => !themesOf(t, listenType).some(x => x.audio)),
+    text = {
+      loading: 'Weitere Songs werden geladen …',
+      failed: 'Weitere Songs konnten nicht geladen werden.',
+      partial: 'Weitere Songs konnten nicht geladen werden.'
+    }[themesState];
+  box.replaceChildren();
+  if (text) box.append(Object.assign(document.createElement('p'), { className: 'awards-hint', textContent: text }));
+  if (themesState === 'failed' || themesState === 'partial') box.append(songsAgain());
+  if (themesState !== 'ready' || !silent.length) return;
+  const more = document.createElement('details');
+  more.append(
+    Object.assign(document.createElement('summary'), {
+      textContent: `${silent.length} ${silent.length === 1 ? 'Serie' : 'Serien'} ohne ${kind} zum Anhören`
+    }),
+    Object.assign(document.createElement('p'), {
+      className: 'awards-hint',
+      textContent: `AnimeThemes hat dafür (noch) kein ${kind} mit Ton oder führt die Serie unter einem anderen Titel: ${silent.join(' · ')}`
+    })
+  );
+  box.append(more);
+}
 // what Bestes Opening / Ending show above their places: the button, or why there is none
 function drawSongs() {
   for (const box of ballotElement.querySelectorAll('.awards-songs')) {
@@ -1395,17 +1493,11 @@ function drawSongs() {
     const text = {
       loading: 'Songs werden geladen …',
       failed: 'Die Songs konnten nicht geladen werden.',
+      partial: 'Die Songs konnten nicht alle geladen werden.',
       ready: 'Noch keine Songs zum Anhören bekannt.'
     }[themesState];
     box.replaceChildren(Object.assign(document.createElement('p'), { className: 'awards-hint', textContent: text }));
-    if (themesState !== 'failed') continue;
-    const again = Object.assign(document.createElement('button'), {
-      type: 'button',
-      className: 'pill',
-      textContent: 'Nochmal versuchen'
-    });
-    again.onclick = () => fetchSongs(seasonRequest);
-    box.append(again);
+    if (themesState === 'failed' || themesState === 'partial') box.append(songsAgain());
   }
 }
 $('awardsListen').addEventListener('click', e => {
@@ -1980,7 +2072,7 @@ async function loadAwardsSeason(tab) {
   extraTitles = new Set();
   customCategories = [];
   showInfo = new Map();
-  infoReady = false;
+  infoReady = infoWhole = false;
   ceddl = [];
   seasonCeddl = [];
   themes = new Map();
@@ -2058,6 +2150,7 @@ async function loadAwardsSeason(tab) {
           ]
             .filter(Boolean)
             .join(' ');
+        infoWhole = !failed?.length;
         showInfo = info;
         extraTitles = new Set([...extra.values()].sort((a, b) => a.localeCompare(b, 'de')));
         for (const t of extraTitles) nominees.set(norm(t), t);
