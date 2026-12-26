@@ -8,10 +8,11 @@ const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8'
 const theme = (type, sequence, title, artist, audio) => ({ type, sequence, slug: type + sequence,
   song: { title: { romaji: title }, staff: [{ artist: { name: { main: artist } } }] },
   entries: [{ nsfw: true, videos: { nodes: [{ audio: { link: 'https://a.animethemes.moe/nsfw.ogg' } }] } }, { nsfw: false, videos: { nodes: [{ audio: null }, { audio: { link: audio } }] } }] });
-async function page(t, down = []) {
+async function page(t, down = [], aniList = null) {
   const dom = new JSDOM(read('awards.html'), { url: 'https://schedule.example/awards.html', runScripts: 'outside-only' });
   const { window } = dom; t.after(() => window.close());
   const asked = [];
+  window.aniList = aniList; // a promise AniList's answer waits for
   window.down = down; // addresses that don't answer
   window.fetch = async (url, options = {}) => {
     const u = new URL(url, 'https://schedule.example/'), reply = data => ({ ok: true, status: 200, json: async () => data });
@@ -38,6 +39,7 @@ async function page(t, down = []) {
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({});
+    const anilist = async () => (await window.aniList, { Page: { media: [] } });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
@@ -107,4 +109,13 @@ test('the playlist opens right at Bestes Opening / Ending and goes back above th
   season.dispatchEvent(new doc.defaultView.Event('change'));
   assert.ok(doc.getElementById('awardsListen') && !ballot.contains(box));
   for (let i = 0; i < 40; i++) await new Promise(r => setImmediate(r)); // let the season finish loading
+});
+test('AniList takes long: the songs (or that they failed) show without waiting for it', async t => {
+  const never = new Promise(() => {});
+  const { doc, asked } = await page(t, [], never);
+  assert.equal(asked.length, 1);
+  assert.equal(doc.querySelectorAll('.awards-listen-here').length, 2);
+  assert.ok(doc.querySelector('[data-category="opening"] option[value*="Opening Song"]'));
+  const failed = await page(t, ['rs.animethemes.moe', 'graphql.animethemes.moe'], never);
+  assert.match(failed.doc.querySelector('[data-category="opening"] .awards-songs').textContent, /konnten nicht geladen werden/);
 });

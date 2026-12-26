@@ -31,6 +31,7 @@ let ceddl = []; // Ceddl of the Year candidates: [{ id, name, anime, by }]
 let seasonCeddl = []; // Yearly Awards: the candidates of the year's seasons, with their season as `from`
 let myScores = new Map(); // title → this person's own Troddl score (0–100), when they're confirmed: a hint while voting
 let themes = new Map(); // title → [{ type: 'OP' | 'ED', slug, song, artists, audio }] from AnimeThemes, when reachable
+let themesAsked = new Set(); // AniList ids AnimeThemes has answered for this season
 let themesState = 'loading'; // or 'ready' / 'failed': Bestes Opening / Ending always say where the songs are
 
 function ballotKey() {
@@ -1086,7 +1087,7 @@ async function askThemes([url, find, themeField, entryField, staffField], ids) {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(10000),
     body: JSON.stringify({
       query: `query ($ids: [Int!]) { anime: ${find}(site: ANILIST, id: $ids) { resources { nodes { site externalId } } themes: ${themeField} { type sequence slug song { title { romaji } staff: ${staffField} { artist { name { main } } } } entries: ${entryField} { nsfw videos { nodes { audio { link } } } } } } }`,
       variables: { ids }
@@ -1098,6 +1099,10 @@ async function askThemes([url, find, themeField, entryField, staffField], ids) {
   return data.anime;
 }
 async function loadThemes() {
+  // as they are now: another season may be chosen meanwhile
+  const asked = themesAsked,
+    found = new Map(themes),
+    complete = showInfo.size > 0;
   const key = 'awardsThemes3:' + seasonSelect.value;
   try {
     const kept = JSON.parse(localStorage.getItem(key) || 'null');
@@ -1106,8 +1111,7 @@ async function loadThemes() {
   // the current season's ids from the site, everything else as found at AniList (freshShowInfo)
   const { wanted } = await seasonIds();
   for (const [title, i] of showInfo) if (i.id && !extraTitles.has(title) && !wanted.has(i.id)) wanted.set(i.id, title);
-  const found = new Map(),
-    ids = [...wanted.keys()];
+  const ids = [...wanted.keys()].filter(id => !asked.has(id));
   let sources = THEME_SOURCES,
     whole = true;
   // AnimeThemes takes up to 100 ids at once and 90 requests a minute
@@ -1128,6 +1132,7 @@ async function loadThemes() {
       whole = false;
       break;
     }
+    for (const id of ids.slice(i, i + 50)) asked.add(id);
     for (const anime of list) {
       const themesOfShow = themesFrom(anime);
       for (const r of anime.resources?.nodes || [])
@@ -1135,13 +1140,15 @@ async function loadThemes() {
           found.set(wanted.get(r.externalId), themesOfShow);
     }
   }
-  if (found.size && whole)
+  // without AniList's answer the shows of earlier seasons are still missing: not kept
+  if (found.size && whole && complete)
     try {
       localStorage.setItem(key, JSON.stringify({ at: Date.now(), themes: [...found] }));
     } catch {}
   return found;
 }
-async function fetchSongs(request) {
+// first: before AniList's answer, with the ids the site knows itself; the rest is asked for after it
+async function fetchSongs(request, first = false) {
   themesState = 'loading';
   drawSongs();
   let found = null;
@@ -1149,11 +1156,12 @@ async function fetchSongs(request) {
     found = await loadThemes();
   } catch {}
   if (request !== seasonRequest) return;
-  themesState = found ? 'ready' : 'failed';
+  // nothing yet and AniList still busy: the other shows' ids are to come
+  themesState = !found ? 'failed' : found.size || !first ? 'ready' : 'loading';
+  const more = found?.size > themes.size;
   if (found) themes = found;
-  if (!infoReady) return; // drawn with the rest
   drawListen();
-  if (!revealed() && found?.size) renderBallot();
+  if (!revealed() && more) renderBallot();
   else drawSongs();
 }
 
@@ -1798,6 +1806,7 @@ async function loadAwardsSeason(tab) {
   ceddl = [];
   seasonCeddl = [];
   themes = new Map();
+  themesAsked = new Set();
   themesState = 'loading';
   syncShowPick();
   const h1 = document.querySelector('header h1');
@@ -1885,7 +1894,9 @@ async function loadAwardsSeason(tab) {
             .join(' ');
         spareCovers = new Map((await savedCovers()).flatMap(c => c.names.map(n => [norm(n), c.cover])));
       });
-    const songs = info.catch(() => {}).then(() => request === seasonRequest && fetchSongs(request));
+    const songs = Promise.allSettled([info, fetchSongs(request, true)]).then(
+      () => request === seasonRequest && fetchSongs(request)
+    );
     // the songs come after the shows; when they take long, the ballot doesn't wait for them
     const songsOrTime = info.catch(() => {}).then(() => Promise.race([songs, new Promise(r => setTimeout(r, 8000))]));
     Promise.allSettled([info, loadCeddl(request, tab?.yearTabs), loadMyScores(), songsOrTime]).then(() => {
