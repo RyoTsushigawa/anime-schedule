@@ -576,7 +576,7 @@ test('yearly awards keep the rules: genre and new/sequel by title, shows without
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   window.HTMLDialogElement.prototype.close = function () { this.open = false; this.onclose?.(); };
   window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ status: {} }) });
-  window.failSeason = '';
+  window.failSeason = ''; window.failChars = false; window.requests = 0;
   const show = (id, romaji, genres, prequel, more) => ({ id, startDate: { year: 2026, month: 1 }, episodes: 12, ...more, title: { romaji }, genres, relations: { edges: prequel ? [{ relationType: 'PREQUEL' }] : [] },
     characters: { edges: [{ role: 'MAIN', node: { name: { full: 'Held ' + id } } }] } });
   window.answer = { WINTER2026: [show(1, 'Kaiyuu no Hajimari', ['Action'], true), show(9, 'Serie Extra', ['Comedy'], false)], SUMMER2026: [show(2, 'Sommerliebe Anime', ['Romance'], false), show(5, 'Dauerlaeufer', ['Drama'], false, { startDate: { year: 2026, month: 10 }, episodes: 24 })],
@@ -586,12 +586,12 @@ test('yearly awards keep the rules: genre and new/sequel by title, shows without
   window.eval(`
     const $ = id => document.getElementById(id);
     const ownPersonIn = () => '';
-    const retrySoon = () => {};
+    const retrySoon = (box, load) => { window.retry = load; };
     const showLoading = () => {};
     const savedCovers = async () => [];
     const SHEET_ID = 'test-sheet';
     const norm = value => String(value).toLowerCase().replace(/[^a-z0-9]/g, '');
-    const anilist = async (q, v) => { if (v.season === failSeason) throw Error('weg'); if (v.from) { asked.push([v.from, v.to]); return { Page: { media: v.from < 20260900 ? [film] : [] } }; } return { Page: { pageInfo: {}, media: answer[v.season + v.year] || [] } }; };
+    const anilist = async (q, v) => { requests++; if (!v) { if (failChars) throw Error('429'); return Object.fromEntries([...q.matchAll(/(m\\d+): Media/g)].map(([, k]) => [k, { characters: { edges: [{ role: 'SUPPORTING', node: { name: { full: 'Yuuji ' + k } } }] } }])); } if (v.season === failSeason) throw Error('weg'); if (v.from) { asked.push([v.from, v.to]); return { Page: { media: v.from < 20260900 ? [film] : [] } }; } return { Page: { pageInfo: {}, media: answer[v.season + v.year] || [] } }; };
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Sommer 2026' }, { gid: '1', name: 'Guckplan Winter 2026' }];
     ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
@@ -601,6 +601,8 @@ test('yearly awards keep the rules: genre and new/sequel by title, shows without
     const loadPlan = async tab => ({ people: ['Ryo'], shows: titles[tab.gid].map(romaji => ({ romaji })) });
     ${read('awards-core.js')}
     ${read('awards.js')}
+    window.draftKey = () => ballotKey();
+    window.forget = () => { infoParts.clear(); localStorage.clear(); };
   `);
   const tick = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r)); };
   await tick();
@@ -634,8 +636,40 @@ test('yearly awards keep the rules: genre and new/sequel by title, shows without
   assert.deepEqual([...document.querySelectorAll('#awardsPickList [data-index]')].map(r => r.textContent), ['Held 1']);
 
   // AniList stops answering halfway: the rules of the seasons already there stay, and the page says so
-  window.localStorage.clear(); window.failSeason = 'WINTER';
+  window.forget(); window.failSeason = 'WINTER';
   await open();
   assert.match(document.getElementById('awardsStatus').textContent, /nicht alles geliefert/);
   assert.ok(!choices('action').includes('Sommerliebe Anime') && choices('action').includes('*Kaiyu no Hajimari'));
+  assert.ok(!choices('best').includes('*Kinofilm'), 'the film is not there yet');
+  // picks from shows that didn't load stay as they are: not red, not in the way of "Stimme abgeben"
+  const draftKey = window.draftKey();
+  const bad = () => [...document.querySelectorAll('.awards-place.bad')].map(r => r.closest('fieldset').dataset.category);
+  window.localStorage.setItem(draftKey, JSON.stringify({ best: ['Kinofilm'], protagonist: ['Held 7 (Kinofilm)'], couple: ['Held 1 (Kaiyu no Hajimari) × Held 7 (Kinofilm)'] }));
+  await open();
+  assert.deepEqual(bad(), []);
+  assert.equal(pick('protagonist').value, 'Held 7 (Kinofilm)');
+  // the next try asks only for what is missing, and further characters that failed once come later
+  window.answer.SUMMER2026[0].characters.pageInfo = { hasNextPage: true };
+  window.forget(); window.failSeason = 'FALL'; window.failChars = true;
+  await open();
+  window.failSeason = ''; window.requests = 0;
+  await window.retry(); await tick();
+  assert.equal(window.requests, 2, 'the season before and the characters, not the seasons and films already here');
+  assert.ok(choices('best').includes('*Kinofilm'));
+  assert.match(document.getElementById('awardsStatus').textContent, /nicht alles geliefert/);
+  window.failChars = false;
+  await window.retry(); await tick();
+  assert.equal(document.getElementById('awardsStatus').textContent, '');
+  // everything is here now: only what really breaks a rule is red
+  window.localStorage.setItem(draftKey, JSON.stringify({ best: ['Kinofilm'], sequel: ['Kinofilm'], protagonist: ['Held 7 (Kinofilm)'] }));
+  await open();
+  assert.deepEqual(bad(), ['sequel']);
+  pick('villain').closest('.awards-pick').click();
+  search.value = 'yuji'; search.dispatchEvent(new window.Event('input'));
+  assert.deepEqual([...document.querySelectorAll('#awardsPickList [data-index]')].map(r => r.textContent), ['Yuuji m2'], 'long vowels are found either way');
+  document.getElementById('awardsPickDlg').close();
+  // everything is kept: opening the year again asks nothing
+  window.requests = 0;
+  await open();
+  assert.equal(window.requests, 0);
 });
