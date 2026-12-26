@@ -26,5 +26,8 @@ test('a winter tab not yet read by the streams snapshot must not restrict AniLis
     assert.equal(ids(), null, 'new winter plan missing from snapshot');
     p.run("streamsDe.planTabGids.push('1573034330'); streamsDe.status[987654] = {titles:['Winter test']}");
     assert.ok(ids().includes(987654), 'covered winter IDs may now use the filtered query');
+    p.run("tabs.push({ name: 'Guckplan Summer 2026', gid: '1308590072', start: new Date(2026, 6, 1).getTime() })");
+    assert.ok(p.run("planIds(new Date('2026-12-28T00:00:00+01:00'))")?.includes(987654), 'the summer before is long over: neither shown nor asked for in December');
+    assert.equal(p.run("planIds(new Date('2026-10-05T00:00:00+02:00'))"), null, 'in early October its last episodes still count');
   } finally { p.close(); }
 });

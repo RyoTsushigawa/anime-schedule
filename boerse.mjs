@@ -12,6 +12,7 @@ import {
   BET_TRENDS,
   tradingWindow,
   tradesHidden,
+  seasonStart,
   betWindow,
   berlinDay,
   marketOpen,
@@ -934,7 +935,10 @@ $('stockSellAll').onclick = async () => {
       .catch(() => ({}))
   ]);
   const tabs = rawTabs.length ? rawTabs : [FALLBACK_TAB];
-  const entries = tabs.map(tab => ({ name: tabSeason(tab), tab, upcoming: false }));
+  // the Börse opened with Herbst 2026: older Guckpläne have no market
+  const entries = tabs
+    .map(tab => ({ name: tabSeason(tab), tab, upcoming: false }))
+    .filter(e => !(seasonStart(e.name) < seasonStart('Herbst 2026')));
   const haveNames = new Set(entries.map(e => e.name));
   const now = Date.now();
   // Upcoming seasons from seasons.json whose Season-Bet window is already open (e.g. Winter 2027)

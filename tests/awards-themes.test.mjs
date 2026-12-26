@@ -34,7 +34,6 @@ async function page(t) {
     const norm = value => value.toLowerCase();
     const config = async () => ({});
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
-    const allPlanTabs = async tabs => tabs;
     ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};

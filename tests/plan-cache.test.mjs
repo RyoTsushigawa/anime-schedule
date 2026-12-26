@@ -41,7 +41,7 @@ function loadCommon(fetchImpl) {
   };
   vm.createContext(ctx);
   vm.runInContext(
-    `${commonSource}\nthis.__exports = { planCacheMs, tabsCacheMs, cachedPlanInfo, invalidatePlanCache, guckplanTabs, allPlanTabs, savedCovers, loadPlan, quietCheckPlan, headerColors, seasonStartOf, tabFor };`,
+    `${commonSource}\nthis.__exports = { planCacheMs, tabsCacheMs, cachedPlanInfo, invalidatePlanCache, guckplanTabs, savedCovers, loadPlan, quietCheckPlan, headerColors, seasonStartOf, tabFor };`,
     ctx
   );
   return { ...ctx.__exports, localStorage, sessionStorage };
@@ -176,17 +176,17 @@ const januaryTabs = async (html, saved) => {
     : { ok: true, text: async () => html });
   const now = Date.now;
   Date.now = () => new Date(2027, 0, 5).getTime();
-  try { return { tabs: [...await guckplanTabs()], kept: !!localStorage.getItem('guckplanTabs:v1:1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ') }; }
+  try { return { tabs: [...await guckplanTabs()], kept: !!localStorage.getItem('guckplanTabs:v2:1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ') }; }
   finally { Date.now = now; }
 };
-test('guckplanTabs keeps an autumn tab hidden after its season, but no older, unstarted or replaced one', async () => {
+test('guckplanTabs keeps every season whose tab was hidden, Winter 2026 (Aniplan) too, but no unstarted, copied or replaced one', async () => {
   const html = '{name: "Guckplan Winter 2027", pageUrl: "https://example/gid=5"}';
   const saved = [
-    { name: 'Guckplan Summer 2026', gid: '1' }, { name: 'Guckplan Herbst 2026', gid: '2' }, { name: 'Herbst 2026', gid: '3' },
+    { name: 'Guckplan Summer 2026', gid: '1' }, { name: 'Aniplan Winter 2026', gid: '10' }, { name: 'Aniplan Summer 2025', gid: '11' }, { name: 'Kopie von Guckplan Summer 2026', gid: '12' }, { name: 'Guckplan Herbst 2026', gid: '2' }, { name: 'Herbst 2026', gid: '3' },
     { name: 'Winter 2027', gid: '4' }, { name: 'Guckplan Winter 2027 alt', gid: '6' }, { name: 'Guckplan Frühling 2027', gid: '7' },
   ];
   const { tabs, kept } = await januaryTabs(html, saved);
-  assert.deepEqual(tabs.map(t => [t.name, t.gid, t.catalogGid]), [['Guckplan Winter 2027', '5', '4'], ['Guckplan Herbst 2026', '2', '3']]);
+  assert.deepEqual(tabs.map(t => [t.name, t.gid, t.catalogGid]), [['Guckplan Winter 2027', '5', '4'], ['Guckplan Herbst 2026', '2', '3'], ['Guckplan Summer 2026', '1', undefined], ['Aniplan Winter 2026', '10', undefined]]);
   assert.ok(kept);
   const without = await januaryTabs(html, null);
   assert.deepEqual(without.tabs.map(t => t.gid), ['5']);
@@ -202,22 +202,6 @@ test('savedCovers reads AniList ids from the season lists', async () => {
   const list = [{ romaji: 'A', english: '', cover: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx123-x.jpg' }, { romaji: 'B', cover: 'https://u.livechart.me/anime/1/x.webp/small.jpg' }, { romaji: 'C' }];
   const { savedCovers } = loadCommon(async () => ({ ok: true, json: async () => ({ seasons: { 'fall-2026': list } }) }));
   assert.deepEqual(JSON.parse(JSON.stringify((await savedCovers()).map(c => [c.id, ...c.names]))), [['123', 'A']]);
-});
-
-test('allPlanTabs adds the seasons whose tab is hidden in the Sheet, and Winter 2026', async () => {
-  const visible = [{ name: 'Guckplan Herbst 2026', gid: '488548700', start: new Date(2026, 9, 1).getTime() }];
-  const saved = [
-    { name: 'Guckplan Spring 2026', gid: '1397095018', hidden: true },
-    { name: 'Guckplan Summer 2026', gid: '1308590072', hidden: true },
-    { name: 'Guckplan Herbst 2026', gid: '488548700', hidden: false },
-    { name: 'Kopie von Guckplan Summer 2026', gid: '1835786202', hidden: true },
-  ];
-  const names = async fetchImpl => [...(await loadCommon(fetchImpl).allPlanTabs(visible))].map(t => t.name);
-  assert.deepEqual(await names(async () => ({ ok: true, json: async () => ({ tabs: saved }) })), [
-    'Guckplan Herbst 2026', 'Guckplan Summer 2026', 'Guckplan Spring 2026', 'Aniplan Winter 2026',
-  ]);
-  // without the morning's copy: what Google lists, and Winter 2026
-  assert.deepEqual(await names(async () => { throw new Error('offline'); }), ['Guckplan Herbst 2026', 'Aniplan Winter 2026']);
 });
 
 test('weekCacheMs stretches past weeks to 7d, mid/late season weeks to 3h, and keeps early season at 30m', () => {
