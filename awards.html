@@ -33,7 +33,14 @@
 <button id="awardsNextBad" type="button" class="pill" hidden>Zum ungültigen Eintrag</button></div>
 <p id="awardsStatus" class="status-box" role="status" data-loading="cards">Lade Guckplan…</p>
 <details id="awardsListen" class="awards-listen" hidden><summary>♫ Openings &amp; Endings anhören</summary>
-<div class="awards-listen-head"><button type="button" class="pill" data-listen="OP" aria-pressed="true">Openings</button><button type="button" class="pill" data-listen="ED" aria-pressed="false">Endings</button><audio id="awardsAudio" controls preload="none"></audio></div>
+<div class="awards-listen-head"><button type="button" class="pill" data-listen="OP" aria-pressed="true">Openings</button><button type="button" class="pill" data-listen="ED" aria-pressed="false">Endings</button></div>
+<div id="awardsPlayer" class="awards-player" role="group" aria-label="Player">
+<div class="awards-player-buttons"><button type="button" class="round" data-player="back" aria-label="Voriger Song" title="Voriger Song"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="icons.svg#track-back"/></svg></button><button type="button" class="round" data-player="play" aria-label="Abspielen" title="Abspielen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="icons.svg#play"/></svg></button><button type="button" class="round" data-player="next" aria-label="Nächster Song" title="Nächster Song"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="icons.svg#track-next"/></svg></button></div>
+<p id="awardsNow" class="awards-now" role="status"></p>
+<label class="awards-volume" title="Lautstärke">Lautstärke <input id="awardsVolume" type="range" min="0" max="1" step="0.05" value="1"></label>
+<div class="awards-seek"><span id="awardsTime">0:00</span><input id="awardsSeek" type="range" min="0" max="0" step="1" value="0" aria-label="Stelle im Song"><span id="awardsLength">0:00</span></div>
+<audio id="awardsAudio" preload="none"></audio>
+</div>
 <ol id="awardsTracks" class="awards-tracks"></ol>
 <p class="awards-hint">Songs von AnimeThemes.moe · antippen zum Abspielen, danach läuft der nächste.</p>
 </details>

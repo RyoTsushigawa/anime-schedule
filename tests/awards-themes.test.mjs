@@ -8,7 +8,7 @@ const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8'
 const theme = (type, sequence, title, artist, audio) => ({ type, sequence, slug: type + sequence,
   song: { title: { romaji: title }, staff: [{ artist: { name: { main: artist } } }] },
   entries: [{ nsfw: true, videos: { nodes: [{ audio: { link: 'https://a.animethemes.moe/nsfw.ogg' } }] } }, { nsfw: false, videos: { nodes: [{ audio: null }, { audio: { link: audio } }] } }] });
-async function page(t, down = [], aniList = null) {
+async function page(t, down = [], aniList = null, more = []) {
   const dom = new JSDOM(read('awards.html'), { url: 'https://schedule.example/awards.html', runScripts: 'outside-only' });
   const { window } = dom; t.after(() => window.close());
   const asked = [];
@@ -25,7 +25,7 @@ async function page(t, down = [], aniList = null) {
       if (window.down.includes('error ' + u.host)) return reply({ data: null, errors: [{ message: 'Unknown field' }] });
       return reply({ data: { anime: [{ resources: { nodes: [{ site: 'MAL', externalId: 102 }, { site: 'ANILIST', externalId: 101 }] }, themes: [
         theme('ED', 1, 'Ending Song', 'Singer B', 'https://a.animethemes.moe/Alpha-ED1.ogg'),
-        theme('OP', 1, 'Opening Song', 'Singer A', 'https://a.animethemes.moe/Alpha-OP1.ogg')] }] } });
+        theme('OP', 1, 'Opening Song', 'Singer A', 'https://a.animethemes.moe/Alpha-OP1.ogg')] }, ...more] } });
     }
     return { ok: false, status: 404, json: async () => ({}) };
   };
@@ -118,4 +118,37 @@ test('AniList takes long: the songs (or that they failed) show without waiting f
   assert.ok(doc.querySelector('[data-category="opening"] option[value*="Opening Song"]'));
   const failed = await page(t, ['rs.animethemes.moe', 'graphql.animethemes.moe'], never);
   assert.match(failed.doc.querySelector('[data-category="opening"] .awards-songs').textContent, /konnten nicht geladen werden/);
+});
+test('the player: play, next, back, pause; looking at the endings keeps the openings running', async t => {
+  const beta = { resources: { nodes: [{ site: 'ANILIST', externalId: 102 }] }, themes: [theme('OP', 1, 'Second', 'Singer C', 'https://a.animethemes.moe/Beta-OP1.ogg')] };
+  const { window, doc } = await page(t, [], null, [beta]);
+  const audio = doc.getElementById('awardsAudio'), q = act => doc.querySelector(`[data-player="${act}"]`);
+  let paused = true;
+  Object.defineProperty(audio, 'paused', { get: () => paused });
+  audio.play = async () => { paused = false; audio.dispatchEvent(new window.Event('play')); };
+  audio.pause = () => { paused = true; audio.dispatchEvent(new window.Event('pause')); };
+  const now = () => doc.getElementById('awardsNow').textContent;
+  assert.equal(q('next').disabled, true);
+  q('play').click();
+  assert.match(now(), /Beta EN · OP1 „Second“ – Singer C/);
+  assert.equal(q('play').title, 'Pause');
+  doc.querySelector('[data-listen="ED"]').click();
+  q('next').click();
+  assert.match(now(), /The Alpha · OP1 „Opening Song“/);
+  assert.equal(q('next').disabled, true, 'the last one');
+  audio.currentTime = 10;
+  q('back').click();
+  assert.equal(audio.currentTime, 0);
+  assert.match(now(), /The Alpha/, 'first to the start of the song');
+  q('back').click();
+  assert.match(now(), /Beta EN/);
+  q('play').click();
+  assert.equal(q('play').title, 'Abspielen');
+  audio.dispatchEvent(new window.Event('ended'));
+  assert.match(now(), /The Alpha/, 'the next one follows');
+  audio.dispatchEvent(new window.Event('error'));
+  assert.match(now(), /nicht abspielen/);
+  doc.getElementById('awardsSeason').dispatchEvent(new window.Event('change'));
+  assert.equal(now(), 'Noch kein Song gewählt', 'another season stops it');
+  for (let i = 0; i < 40; i++) await new Promise(r => setImmediate(r));
 });
