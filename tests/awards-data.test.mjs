@@ -6,11 +6,16 @@ import { JSDOM } from 'jsdom';
 import { partsFor, checkPart, pack } from '../tools/awards-data.mjs';
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 
-test('the parts: the seasons so far, the films and the Herbst before; early in January the old year too', () => {
-  const names = day => partsFor(Date.parse(day)).map(p => p.name);
-  assert.deepEqual(names('2026-12-26'), ['FALL2025', 'WINTER2026', 'SPRING2026', 'SUMMER2026', 'FALL2026', 'films2026']);
-  assert.deepEqual(names('2027-01-07'), ['FALL2025', 'WINTER2026', 'SPRING2026', 'SUMMER2026', 'FALL2026', 'films2026', 'WINTER2027', 'films2027']);
-  assert.deepEqual(names('2027-02-01'), ['FALL2026', 'WINTER2027', 'films2027']);
+test('only in the last month of a season and the week after it, once a week; earlier seasons keep their file', () => {
+  const parts = (day, force) => partsFor(Date.parse(day), force)?.map(p => (p.fresh ? '*' : '') + p.name);
+  const year = ['FALL2025', 'WINTER2026', 'SPRING2026', 'SUMMER2026'];
+  assert.deepEqual(parts('2026-12-29'), [...year, '*FALL2026', '*films2026']);
+  assert.deepEqual(parts('2026-12-26'), [...year, 'FALL2026', 'films2026'], 'between two weekly runs only what is missing');
+  assert.deepEqual(parts('2026-12-26', true), [...year, '*FALL2026', '*films2026']);
+  assert.deepEqual(parts('2027-01-01'), [...year, '*FALL2026', '*films2026'], 'the old year until the vote ends');
+  assert.deepEqual(parts('2027-01-07T20:00Z'), [...year, 'FALL2026', 'films2026']);
+  for (const day of ['2027-01-08', '2027-02-28', '2026-11-30']) assert.equal(parts(day), undefined, day);
+  assert.deepEqual(parts('2027-03-01'), ['FALL2026', '*WINTER2027', '*films2027']);
 });
 test('half a list or none is not saved; the file keeps its order', () => {
   assert.throws(() => checkPart('FALL2026', [], null));
