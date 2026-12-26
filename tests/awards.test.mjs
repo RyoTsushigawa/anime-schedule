@@ -504,7 +504,7 @@ test('a 2-cour show counts in both seasons, like a split one: only Überraschung
   assert.equal(chars('char').length, 3, 'Bester Bösewicht: every character');
 });
 
-test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until the end of January and sends its own ballot', async t => {
+test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until January 7 and sends its own ballot', async t => {
   const dom = new JSDOM(read('awards.html'), { url: 'https://schedule.example/awards.html', runScripts: 'outside-only' });
   const { window } = dom;
   t.after(() => window.close());
@@ -515,7 +515,7 @@ test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until the
     const u = new URL(url, 'https://schedule.example/');
     const reply = data => ({ ok: true, status: 200, json: async () => data });
     if (u.host !== 'votes.test') return { ok: false, status: 404, json: async () => ({}) };
-    if (u.pathname === '/awards') return reply({ season: u.searchParams.get('season'), revealed: false, voters: [], closesAt: '2027-01-31T23:00:00.000Z', closed: false });
+    if (u.pathname === '/awards') return reply({ season: u.searchParams.get('season'), revealed: false, voters: [], closesAt: '2027-01-07T23:00:00.000Z', closed: false });
     if (u.pathname === '/awards/ceddl') return reply({ candidates: { 'Winter 2026': [{ id: 'w', name: 'Bär', anime: 'Alpha', by: 'Rei' }],
       'Herbst 2026': [{ id: 'h', name: 'bär', anime: 'Alpha', by: 'Ryo' }, { id: 'i', name: 'Koch' }], 'Jahr 2026': [{ id: 'j', name: 'Hund' }] }[u.searchParams.get('season')] || [] });
     if (u.pathname === '/awards/ballot') { sent = JSON.parse(options.body); return reply({ ok: true }); }
@@ -548,7 +548,7 @@ test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until the
   assert.ok([...season.options].some(o => o.textContent === 'Jahr 2026'), 'the year is offered');
   season.value = 'year:2026'; season.dispatchEvent(new window.Event('change')); await tick();
   assert.equal(document.querySelector('h1').textContent, 'Jahres-Anime-Awards');
-  assert.match(byId('awardsGroup').textContent, /Abstimmen bis So\., 31\. Jan\./);
+  assert.match(byId('awardsGroup').textContent, /Abstimmen bis Do\., 7\. Jan\./);
   assert.deepEqual([...byId('awardsList-show').options].map(o => o.value).sort(), ['Aniplan Winter 2026 EN', 'Guckplan Frühling 2026 EN', 'Guckplan Herbst 2026 EN', 'Guckplan Sommer 2026 EN'], 'every season of the year, Winter 2026 too (its tab is still called Aniplan)');
   assert.doesNotMatch(byId('awardsStatus').textContent, /Nicht geladen/);
   const best = byId('awardsBallot').querySelector('[data-category="best"] .awards-place :is(input, select)');
