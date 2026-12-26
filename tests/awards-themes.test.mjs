@@ -5,23 +5,26 @@ import { JSDOM } from 'jsdom';
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 // Bestes Opening / Ending: the songs from AnimeThemes (by AniList id) in the dropdown, grouped by show; a show
 // without known songs stays pickable by its title; the songs can be heard as a playlist first
-const theme = (type, sequence, title, artist, audio) => ({ type, sequence, slug: type + sequence, song: { title, artists: [{ name: artist }] },
-  animethemeentries: [{ version: 1, nsfw: false, videos: [{ link: audio.replace('a.', 'v.').replace('.ogg', '.webm'), audio: { link: audio } }] }] });
-async function page(t, noResources = false) {
+const theme = (type, sequence, title, artist, audio) => ({ type, sequence, slug: type + sequence,
+  song: { title: { romaji: title }, staff: [{ artist: { name: { main: artist } } }] },
+  entries: [{ nsfw: true, videos: { nodes: [{ audio: { link: 'https://a.animethemes.moe/nsfw.ogg' } }] } }, { nsfw: false, videos: { nodes: [{ audio: null }, { audio: { link: audio } }] } }] });
+async function page(t, down = []) {
   const dom = new JSDOM(read('awards.html'), { url: 'https://schedule.example/awards.html', runScripts: 'outside-only' });
   const { window } = dom; t.after(() => window.close());
   const asked = [];
-  window.noResources = noResources;
-  window.fetch = async (url) => {
+  window.down = down; // addresses that don't answer
+  window.fetch = async (url, options = {}) => {
     const u = new URL(url, 'https://schedule.example/'), reply = data => ({ ok: true, status: 200, json: async () => data });
     if (u.pathname.endsWith('streams-de.json')) return reply({ status: { 101: { titles: ['Alpha', 'The Alpha'] }, 102: { titles: ['Beta', 'Beta EN'] } } });
     if (u.host === 'graphql.anilist.co') return reply({ data: { Page: { media: [] } } });
-    if (u.host === 'api.animethemes.moe') {
-      asked.push(u.searchParams.get('filter[external_id]') + '|' + u.searchParams.get('filter[site]'));
-      const single = window.noResources && u.searchParams.get('filter[external_id]') !== '101';
-      return reply({ anime: !single ? [{ name: 'Alpha', ...(!window.noResources && { resources: [{ site: 'MyAnimeList', external_id: 102 }, { site: 'AniList', external_id: 101 }] }), animethemes: [
+    if (u.host.endsWith('animethemes.moe')) {
+      const { query, variables } = JSON.parse(options.body);
+      asked.push(u.host + ' ' + query.match(/anime: (\w+)/)[1] + ' ' + [...variables.ids].sort());
+      if (window.down.includes(u.host)) return { ok: false, status: 503, json: async () => ({}) };
+      if (window.down.includes('error ' + u.host)) return reply({ data: null, errors: [{ message: 'Unknown field' }] });
+      return reply({ data: { anime: [{ resources: { nodes: [{ site: 'MAL', externalId: 102 }, { site: 'ANILIST', externalId: 101 }] }, themes: [
         theme('ED', 1, 'Ending Song', 'Singer B', 'https://a.animethemes.moe/Alpha-ED1.ogg'),
-        theme('OP', 1, 'Opening Song', 'Singer A', 'https://a.animethemes.moe/Alpha-OP1.ogg')] }] : [] });
+        theme('OP', 1, 'Opening Song', 'Singer A', 'https://a.animethemes.moe/Alpha-OP1.ogg')] }] } });
     }
     return { ok: false, status: 404, json: async () => ({}) };
   };
@@ -50,7 +53,7 @@ async function page(t, noResources = false) {
 }
 test('openings in the dropdown by show, a show without songs by title, an earlier title pick stays valid', async t => {
   const { doc, asked } = await page(t);
-  assert.deepEqual(asked.sort(), ['102,101|AniList'], 'several shows per request');
+  assert.deepEqual(asked, ['rs.animethemes.moe filterAnimeByExternalSite 101,102'], 'all shows in one request');
   const select = doc.querySelector('[data-category="opening"] .awards-place select');
   const groups = [...select.querySelectorAll('optgroup')].map(g => [g.label, [...g.children].map(o => o.textContent)]);
   assert.deepEqual(groups, [['The Alpha', ['OP1 „Opening Song“ – Singer A']], ['Ohne Songdaten', ['Beta EN']]]);
@@ -75,10 +78,22 @@ test('the playlist: openings or endings, a tap plays it and the next one follows
   assert.ok(doc.querySelector('#awardsTracks button.playing'));
 });
 
-test('when a request for several shows cannot be told apart, each show is asked for on its own', async t => {
-  const { asked, doc } = await page(t, true);
-  assert.deepEqual(asked, ['102,101|AniList', '102|AniList', '101|AniList']);
-  assert.equal(doc.querySelectorAll('#awardsTracks [data-track]').length, 1);
+test('the documented address does not answer or no longer knows a field: the other one is asked', async t => {
+  for (const down of ['rs.animethemes.moe', 'error rs.animethemes.moe']) {
+    const { asked, doc } = await page(t, [down]);
+    assert.deepEqual(asked, ['rs.animethemes.moe filterAnimeByExternalSite 101,102', 'graphql.animethemes.moe findAnimeByExternalSite 101,102']);
+    assert.equal(doc.querySelectorAll('.awards-listen-here').length, 2);
+  }
+});
+test('no songs: Bestes Opening / Ending say so and offer another try', async t => {
+  const { window, doc } = await page(t, ['rs.animethemes.moe', 'graphql.animethemes.moe']);
+  const box = doc.querySelector('[data-category="opening"] .awards-songs');
+  assert.match(box.textContent, /konnten nicht geladen werden/);
+  window.down = [];
+  box.querySelector('button').click();
+  assert.match(box.textContent, /werden geladen/);
+  for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
+  assert.equal(doc.querySelector('[data-category="opening"] .awards-songs').textContent, '♫ Openings anhören');
 });
 test('the playlist opens right at Bestes Opening / Ending and goes back above the ballot', async t => {
   const { doc } = await page(t);
