@@ -289,6 +289,11 @@ const MAL = (() => {
       if (!data.paging?.next) return entries;
     }
   }
+  // one title as the list has it now; null when it isn't on it
+  const mangaOf = async (account, malId) => {
+    const status = (await request(account, '/manga/' + malId)).my_list_status;
+    return status ? mangaEntry(status) : null;
+  };
   const saveManga = async (account, malId, { progress, status }) =>
     mangaEntry(
       await request(account, '/manga/' + malId, {
@@ -315,6 +320,7 @@ const MAL = (() => {
     remove,
     removeMedia,
     mangaList,
+    mangaOf,
     saveManga,
     invalidate,
     anilistId,

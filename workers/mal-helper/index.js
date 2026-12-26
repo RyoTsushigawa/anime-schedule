@@ -116,6 +116,8 @@ async function handle(request, env) {
     const offset = Number(url.searchParams.get('offset') || 0);
     if (!Number.isInteger(offset) || offset < 0 || offset > 100000) return json({ error: 'Invalid list offset.' }, 400);
     endpoint = '/users/@me/mangalist?' + new URLSearchParams({ limit: '1000', offset: String(offset), nsfw: 'true', fields: 'list_status' });
+  } else if (/^\/manga\/[1-9]\d*$/.test(path) && method === 'GET') {
+    endpoint = path + '?fields=my_list_status';
   } else if (/^\/manga\/[1-9]\d*$/.test(path) && method === 'PUT') {
     // Manga (manga.html): only how far someone has read, no score and no delete
     const data = await readJson(request);

@@ -8,7 +8,7 @@ const title = (id, links = []) => ({
   id, title: { romaji: '<b>Titel ' + id + '</b>', english: null }, coverImage: { large: 'https://s4.anilist.co/' + id + '.jpg' },
   chapters: null, status: 'RELEASING', countryOfOrigin: 'KR', siteUrl: 'https://anilist.co/manga/' + id, externalLinks: links
 });
-async function open(answer, storage = {}, malAnswer = () => ({})) {
+async function open(answer, storage = {}, malAnswer = () => null) {
   const { window } = new JSDOM(read('manga.html').replace(/<script[^>]*><\/script>/g, ''), { runScripts: 'outside-only', url: 'https://example.test/' });
   for (const [k, v] of Object.entries(storage)) window.localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
   window.malCalls = [];
@@ -16,11 +16,11 @@ async function open(answer, storage = {}, malAnswer = () => ({})) {
   window.calls = [];
   window.answer = answer;
   window.eval(read('common.js') + '\nanilist = async (query, vars, token) => { calls.push({ query, vars, token }); return answer(vars, query); };\n' +
-    'const MAL = { mangaList: async a => mal("list", a), saveManga: async (a, id, e) => { malCalls.push([a.name, id, e]); return mal("save", a, id, e) || e; } };\n' + read('manga.js'));
+    'const MAL = { mangaList: async a => mal("list", a), mangaOf: async (a, id) => mal("one", a, id) || null, saveManga: async (a, id, e) => { malCalls.push([a.name, id, e]); return mal("save", a, id, e) || e; } };\n' + read('manga.js'));
   await wait();
   return { window, $: id => window.document.getElementById(id) };
 }
-const pageOf = (media, hasNextPage = false) => ({ Page: { pageInfo: { hasNextPage }, media }, GenreCollection: ['Action', 'Hentai'] });
+const pageOf = (media, hasNextPage = false) => ({ Page: { pageInfo: { hasNextPage }, media }, GenreCollection: ['Action', 'Hentai', 'Drama'], ExternalLinkSourceCollection: [{ id: 209, language: 'German' }, { id: 42, language: 'English' }] });
 
 test('titles are escaped, link to a German provider first, and later pages are added', async () => {
   const links = [
@@ -32,7 +32,7 @@ test('titles are escaped, link to a German provider first, and later pages are a
   const { window, $ } = await open(v => pageOf([title(v.page, v.page === 1 ? links : [])], v.page === 1));
   assert.equal($('mangaList').querySelector('b'), null);
   assert.equal($('mangaList').querySelector('.manga-actions a').getAttribute('href'), 'https://de.test');
-  assert.deepEqual([...$('mangaGenre').options].map(o => o.value), ['', 'Action']);
+  assert.deepEqual([...$('mangaGenre').options].map(o => o.value), ['', 'Action', 'Drama']);
   $('mangaMore').click();
   await wait();
   assert.equal($('mangaList').children.length, 2);
@@ -139,5 +139,75 @@ test('the MAL helper passes on only checked manga changes', async t => {
     assert.equal((await put(bad)).status, 400);
   assert.equal(sent.length, 0);
   assert.equal((await put(good)).status, 200);
+  assert.equal((await helper.fetch(new Request('https://mal.test/manga/50', { headers: { Origin: 'https://ryotsushigawa.github.io', Authorization: 'Bearer ' + 'a'.repeat(64) } }), env)).status, 200);
+  assert.equal(sent.pop()[0], 'https://api.myanimelist.net/v2/manga/50?fields=my_list_status');
   assert.deepEqual(sent, [['https://api.myanimelist.net/v2/manga/50/my_list_status', 'PATCH', 'status=reading&num_chapters_read=3&is_rereading=false']]);
+});
+
+test('the linked account keeps its entry when it is already further', async () => {
+  const media = () => [{ ...title(5), idMal: 50, mediaListEntry: { progress: 9, status: 'CURRENT' } }];
+  const run = async (theirs, value) => {
+    const { window, $ } = await open(answering(media), {
+      anilistAccounts: [ANI], malAccounts: [MALACC], listSyncPairs: { 'anilist:Ani': { target: 'mal:Mal', enabled: true } }
+    }, what => (what === 'one' ? theirs : null));
+    const input = $('mangaList').querySelector('[data-read]');
+    input.value = value;
+    input.dispatchEvent(new window.Event('change', { bubbles: true }));
+    await wait();
+    assert.equal(window.calls.at(-1).vars.progress, value, 'the own account is always saved');
+    return { sent: window.malCalls.length, note: $('mangaNote').textContent };
+  };
+  const ahead = await run({ progress: 120, status: 'COMPLETED' }, 10);
+  assert.equal(ahead.sent, 0);
+  assert.match(ahead.note, /MAL ist schon weiter \(Kapitel 120\)/);
+  assert.equal((await run({ progress: 120, status: 'CURRENT' }, 8)).sent, 0, 'nor does a correction pull it down');
+  assert.equal((await run({ progress: 10, status: 'COMPLETED' }, 10)).sent, 0);
+  assert.equal((await run({ progress: 9, status: 'CURRENT' }, 8)).sent, 1, 'a correction of an equal entry goes along');
+  assert.equal((await run({ progress: 3, status: 'PAUSED' }, 10)).sent, 1);
+});
+
+test('a title that ended after its last chapter was entered can still be completed', async () => {
+  const media = () => [{ ...title(5), chapters: 3, status: 'FINISHED', mediaListEntry: { progress: 3, status: 'CURRENT' } }];
+  const { window, $ } = await open(answering(media), { anilistAccounts: [ANI] });
+  const button = () => $('mangaList').querySelector('[data-next]');
+  assert.equal(button().textContent.trim(), 'Durchgelesen');
+  button().focus();
+  button().click();
+  await wait();
+  assert.deepEqual({ ...window.calls.at(-1).vars }, { id: 5, progress: 3, status: 'COMPLETED' });
+  assert.equal(button().disabled, true);
+  assert.equal(window.document.activeElement, $('mangaList').querySelector('[data-read]'), 'the keyboard stays at the title');
+});
+
+test('several genres and the language narrow the catalog; the button names a foreign provider', async () => {
+  const links = [
+    { site: 'DE', url: 'https://de.test', type: 'STREAMING', language: 'German' },
+    { site: 'EN', url: 'https://en.test', type: 'STREAMING', language: 'English' }
+  ];
+  const { window, $ } = await open(() => pageOf([title(1, links), title(2, [{ ...links[0], language: 'Korean' }])]));
+  const change = async (id, value) => { $(id).value = value; $(id).dispatchEvent(new window.Event('change')); await wait(); };
+  const labels = () => [...$('mangaList').querySelectorAll('[data-open]')].map(a => a.textContent.trim());
+  assert.deepEqual(labels(), ['Lesen', 'Lesen · Koreanisch']);
+  await change('mangaGenre', 'Action');
+  await change('mangaGenre', 'Drama');
+  assert.deepEqual([...window.calls.at(-1).vars.genres], ['Action', 'Drama']);
+  $('mangaGenres').querySelector('[data-genre="Action"]').click();
+  await wait();
+  assert.deepEqual([...window.calls.at(-1).vars.genres], ['Drama']);
+  await change('mangaLanguage', 'English');
+  assert.deepEqual([...window.calls.at(-1).vars.sites], [42]);
+  assert.equal(labels()[0], 'Lesen · Englisch');
+});
+
+test('the Verlauf lists opened titles, newest first', async () => {
+  const links = [{ site: 'DE', url: 'https://de.test', type: 'STREAMING', language: 'German' }];
+  const { window, $ } = await open(() => pageOf([title(1, links), title(2, links), title(3, links)]));
+  $('mangaList').addEventListener('click', e => e.preventDefault());
+  for (const id of [1, 3, 2, 3]) $('mangaList').querySelector(`[data-open="${id}"]`).click();
+  assert.equal(window.localStorage.getItem('mangaRecent'), '[3,2,1]');
+  $('mangaRecent').click();
+  await wait();
+  assert.deepEqual([...window.calls.at(-1).vars.ids], [3, 2, 1]);
+  assert.deepEqual([...$('mangaList').children].map(li => li.dataset.id), ['3', '2', '1']);
+  assert.equal($('mangaSort').disabled, true);
 });

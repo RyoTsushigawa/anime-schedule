@@ -1,9 +1,12 @@
 /* Manga (manga.html): the catalog and the saved titles */
 .manga-top { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; margin-bottom: var(--sp-4); }
 .manga-top input { flex: 1 1 14rem; min-width: 0; min-height: 36px; border: 1px solid var(--line); background: var(--card); }
-.manga-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 13rem)); gap: var(--sp-3); margin-bottom: var(--sp-5); }
+.manga-filters { display: grid; grid-template-columns: repeat(5, minmax(0, 13rem)); gap: var(--sp-3); margin-bottom: var(--sp-5); }
 .manga-filters label { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
 .manga-filters select { width: 100%; min-width: 0; }
+.manga-genres { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--sp-4); }
+.manga-genres:empty { display: none; }
+.manga-genres .pill { border: 1px solid var(--accent); }
 .manga-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--sp-3); }
 .manga-list li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: var(--sp-3); padding: var(--sp-2); border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); }
 .manga-list img { display: block; width: 76px; height: 108px; object-fit: cover; border-radius: var(--r-xs); background: var(--line); }
@@ -19,6 +22,8 @@
 #mangaMore { display: block; margin: var(--sp-4) auto; }
 @media (max-width: 560px) {
   .manga-filters { grid-template-columns: 1fr 1fr; }
+  .manga-filters label:last-child { grid-column: 1 / -1; }
+  .manga-genres .pill { min-height: 40px; }
   .manga-top .segmented { width: 100%; }
   .manga-top .segmented button { flex: 1; min-height: 40px; }
   .manga-top input { min-height: 44px; }
