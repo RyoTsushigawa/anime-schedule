@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-26T18:21:33.889Z",
+ "updated": "2026-12-27T08:00:00.626Z",
  "days": {
   "2026-12-21": "Am Montag steht nichts an. <:kek:1074622036648939550>",
   "2026-12-22": "Am Dienstag stehen an:\n\n19:00 Cold Sato-San is sweet to me (Finale)\n19:30 Moin, ich bin eine Hexe und mein Crush möchte eine Love Potion (Finale)\n20:00 Super Psychic Policeman Chojo (Finale) / Exiled Cheating Magician (Finale)\n20:30 Reborn as a G* * * * * (Finale)\n21:00 Magic Repo Man (Finale) / Chitose is in the Ramune Bottle (Finale)\n21:30 Nia Liston\n22:00 Dark Machine (Finale)\n\nPasst?",
@@ -8,5 +8,457 @@
   "2026-12-25": "Am Freitag stehen an:\n\n19:30 Sasaki & Peeps (Finale)\n20:00 Exciled Heavy Goat Hands (Finale)\n20:30 Firefly Wedding (Finale)\n21:00 Welsh & Shedar\n\nPasst?\n\nAbwesend: Ceddl, Marius, Blue, MaRyo\n\nFällt aus:\nCertain Dark Side's Item – Skip",
   "2026-12-26": "Am Samstag stehen an:\n\n19:00 #I'm Looking For a Zombie (Finale)\n19:30 Certain Dark Side's Item (Finale)\n20:00 Student Council (Finale)\n20:30 Iceblade Sorcerer (x2) (Finale)\n\nPasst?\n\nAbwesend: Blue (spontan da), Quecks, Marius (da ab 20:30)\n\nFällt aus:\nThe Vermilion Mask – Skip\nSeven Knights of Marronnier – Skip\nSgt. Frog – Pause",
   "2026-12-27": "Am Sonntag stehen an:\n\n19:00 Blue Box (Finale)\n19:30 Spirit Circle\n20:00 Full Clearing another World (Finale)\n20:30 Reborn as a Space Mercenary (Finale)\n21:00 Horror Collector (Finale)\n21:30 Lulutto Lilly (Finale) / Ace of Diamond (Finale)\n22:00 Hotel Inhumans (Finale)\n22:30 Yozakura Family (Finale)\n\nPasst?\n\nFällt aus:\nKanata kara – Pause"
+ },
+ "slots": {
+  "2026-12-21": [],
+  "2026-12-22": [
+   {
+    "planned": "19:00",
+    "at": "19:00",
+    "show": "shiotaiounosatousangaorenidakeamai",
+    "name": "Cold Sato-San is sweet to me",
+    "who": [
+     "MaRyo",
+     "Belly",
+     "Rei"
+    ]
+   },
+   {
+    "planned": "19:30",
+    "at": "19:30",
+    "show": "doumosukinahitonihoregusuriwoiraisaretamajodesu",
+    "name": "Moin, ich bin eine Hexe und mein Crush möchte eine Love Potion",
+    "who": [
+     "MaRyo",
+     "Marius",
+     "Belly",
+     "Rei",
+     "Terra"
+    ]
+   },
+   {
+    "planned": "20:00",
+    "at": "20:00",
+    "show": "choujunchoujousenpai",
+    "name": "Super Psychic Policeman Chojo",
+    "who": [
+     "MaRyo",
+     "Terra",
+     "Blue",
+     "Quecks"
+    ]
+   },
+   {
+    "planned": "20:00",
+    "at": "20:00",
+    "show": "tsuihousaretacheatfuyomajutsushiwakimamanasecondlifewooukasuruorewabukidakejanakuarayurumononikyoukapointwofuyodekirushiorenoishideitsudemokoukawokaijodekirukedonokottahitotachidaijoubu",
+    "name": "Exiled Cheating Magician",
+    "who": [
+     "Marius",
+     "Belly",
+     "Rei",
+     "Ceddl"
+    ]
+   },
+   {
+    "planned": "20:30",
+    "at": "20:30",
+    "show": "tenseigoblindakedoshitsumonaru",
+    "name": "Reborn as a G* * * * *",
+    "who": [
+     "MaRyo",
+     "Marius",
+     "Belly",
+     "Rei",
+     "Terra",
+     "Blue",
+     "Ceddl"
+    ]
+   },
+   {
+    "planned": "21:00",
+    "at": "21:00",
+    "show": "kashitamaryokuwarevobaraidekyouseichoushuuyouzumitopartytsuihousaretaorewakawaiisupportyouseitoisshonitoritatetamaryokuwounyoushitesaikyouwomezasu",
+    "name": "Magic Repo Man",
+    "who": [
+     "Belly",
+     "Rei",
+     "Ceddl"
+    ]
+   },
+   {
+    "planned": "21:00",
+    "at": "21:00",
+    "show": "chitosekunwaramunebinnonakapart2",
+    "name": "Chitose is in the Ramune Bottle",
+    "who": [
+     "MaRyo",
+     "Marius",
+     "Terra",
+     "Quecks"
+    ]
+   },
+   {
+    "planned": "21:30",
+    "at": "21:30",
+    "show": "kyouranreijounialistonbyoujakureijounitenseishitakamigoroshinobujinnokareinarumusouroku",
+    "name": "Nia Liston",
+    "who": [
+     "MaRyo",
+     "Belly",
+     "Rei",
+     "Terra",
+     "Quecks"
+    ]
+   },
+   {
+    "planned": "22:00",
+    "at": "22:00",
+    "show": "darkmachinetheanimation",
+    "name": "Dark Machine",
+    "who": [
+     "Marius",
+     "Rei",
+     "Terra",
+     "Quecks"
+    ]
+   }
+  ],
+  "2026-12-23": [
+   {
+    "planned": "19:00",
+    "at": "19:00",
+    "show": "kikanshanomahouwatokubetsudesuseason2",
+    "name": "Returner's Magic",
+    "who": [
+     "Belly",
+     "Quecks"
+    ]
+   },
+   {
+    "planned": "19:30",
+    "at": "19:30",
+    "show": "mahoushoujoikuseikeikakurestartnachholen",
+    "name": "Magical Girl Raising Project",
+    "who": [
+     "MaRyo",
+     "Rei",
+     "Terra"
+    ]
+   },
+   {
+    "planned": "20:00",
+    "at": "20:00",
+    "show": "romeliasenki",
+    "name": "Romelia War Chronicle",
+    "who": [
+     "MaRyo",
+     "Belly",
+     "Quecks"
+    ]
+   },
+   {
+    "planned": "20:30",
+    "at": "20:30",
+    "show": "yowakimaxreijonanoniratsuwankonyakushasamanokakeninotteshimatta",
+    "name": "Super Timid Noble Girl",
+    "who": [
+     "MaRyo",
+     "Belly",
+     "Ceddl"
+    ]
+   },
+   {
+    "planned": "20:30",
+    "at": "20:30",
+    "show": "tanteiwamoushindeiruseason2",
+    "name": "Detective Is Already Dead",
+    "who": [
+     "Terra",
+     "Blue",
+     "Quecks"
+    ]
+   },
+   {
+    "planned": "21:00",
+    "at": "21:00",
+    "show": "sekaisaikyounomajohajimemashita",
+    "name": "The World's Strongest Witch",
+    "who": [
+     "MaRyo",
+     "Belly",
+     "Quecks"
+    ]
+   }
+  ],
+  "2026-12-24": [
+   {
+    "planned": "20:00",
+    "at": "19:30",
+    "show": "koorinojouhekiseason2",
+    "name": "Ramparts of Ice",
+    "who": [
+     "MaRyo",
+     "Marius",
+     "Belly",
+     "Terra",
+     "Quecks"
+    ]
+   }
+  ],
+  "2026-12-25": [
+   {
+    "planned": "19:00",
+    "at": "19:00",
+    "show": "toaruanbunoitem",
+    "name": "Certain Dark Side's Item",
+    "who": [
+     "MaRyo",
+     "Belly",
+     "Blue",
+     "Ceddl"
+    ]
+   },
+   {
+    "planned": "19:30",
+    "at": "19:30",
+    "show": "sasakitopiichanseason2",
+    "name": "Sasaki & Peeps",
+    "who": [
+     "MaRyo",
+     "Marius",
+     "Belly",
+     "Rei",
+     "Terra",
+     "Blue",
+     "Quecks",
+     "Ceddl"
+    ]
+   },
+   {
+    "planned": "20:00",
+    "at": "20:00",
+    "show": "tsuihousaretatenseijuukishiwagamechishikidemusousuru",
+    "name": "Exciled Heavy Goat Hands",
+    "who": [
+     "MaRyo",
+     "Marius",
+     "Belly",
+     "Rei",
+     "Terra",
+     "Blue",
+     "Quecks"
+    ]
+   },
+   {
+    "planned": "20:30",
+    "at": "20:30",
+    "show": "hotarunoyomeiri",
+    "name": "Firefly Wedding",
+    "who": [
+     "MaRyo",
+     "Marius",
+     "Belly",
+     "Rei",
+     "Terra",
+     "Blue",
+     "Quecks"
+    ]
+   },
+   {
+    "planned": "21:00",
+    "at": "21:00",
+    "show": "aokidenshouwelshshedar",
+    "name": "Welsh & Shedar",
+    "who": [
+     "Marius",
+     "Belly",
+     "Rei",
+     "Quecks"
+    ]
+   }
+  ],
+  "2026-12-26": [
+   {
+    "planned": "19:00",
+    "at": "19:00",
+    "show": "zombiesagashitemasu",
+    "name": "#I'm Looking For a Zombie",
+    "who": [
+     "MaRyo",
+     "Belly",
+     "Matthias"
+    ]
+   },
+   {
+    "planned": "19:30",
+    "at": "19:30",
+    "show": "shuironokamen",
+    "name": "The Vermilion Mask",
+    "who": [
+     "Blue",
+     "Quecks"
+    ]
+   },
+   {
+    "planned": "20:00",
+    "at": "19:30",
+    "show": "toaruanbunoitemnachholen",
+    "name": "Certain Dark Side's Item",
+    "who": [
+     "MaRyo",
+     "Belly",
+     "Blue",
+     "Ceddl"
+    ]
+   },
+   {
+    "planned": "20:00",
+    "at": "19:30",
+    "show": "marronnieroukokunoshichininnokishi",
+    "name": "Seven Knights of Marronnier",
+    "who": [
+     "Marius",
+     "Rei",
+     "Quecks"
+    ]
+   },
+   {
+    "planned": "20:30",
+    "at": "20:00",
+    "show": "seitokainimoanawaaru",
+    "name": "Student Council",
+    "who": [
+     "MaRyo",
+     "Marius",
+     "Belly",
+     "Rei",
+     "Terra",
+     "Blue",
+     "Quecks",
+     "Ceddl",
+     "Matthias"
+    ]
+   },
+   {
+    "planned": "21:00",
+    "at": "20:30",
+    "show": "hyoukennomajutsushigasekaiwosuberuii",
+    "name": "Iceblade Sorcerer",
+    "who": [
+     "Marius",
+     "Belly",
+     "Rei"
+    ]
+   }
+  ],
+  "2026-12-27": [
+   {
+    "planned": "19:00",
+    "at": "19:00",
+    "show": "aonohakoseason2",
+    "name": "Blue Box",
+    "who": [
+     "MaRyo",
+     "Marius"
+    ]
+   },
+   {
+    "planned": "19:30",
+    "at": "19:30",
+    "show": "spiritcircle",
+    "name": "Spirit Circle",
+    "who": [
+     "MaRyo",
+     "Marius",
+     "Belly",
+     "Rei",
+     "Terra",
+     "Quecks",
+     "Matthias"
+    ]
+   },
+   {
+    "planned": "20:00",
+    "at": "20:00",
+    "show": "shinjazeronomegamisamatohajimeruisekaikouryaku",
+    "name": "Full Clearing another World",
+    "who": [
+     "MaRyo",
+     "Belly",
+     "Rei",
+     "Ceddl"
+    ]
+   },
+   {
+    "planned": "20:30",
+    "at": "20:30",
+    "show": "mezametarasaikyousoubitouchuusenmochidattanodeikkodatemezashiteyouheitoshitejiyuuniikitai",
+    "name": "Reborn as a Space Mercenary",
+    "who": [
+     "Marius",
+     "Rei",
+     "Terra",
+     "Quecks",
+     "Ceddl"
+    ]
+   },
+   {
+    "planned": "21:00",
+    "at": "21:00",
+    "show": "kyoufucollector",
+    "name": "Horror Collector",
+    "who": [
+     "Belly",
+     "Quecks"
+    ]
+   },
+   {
+    "planned": "21:30",
+    "at": "21:30",
+    "show": "mahounoshimailuluttolillypart2",
+    "name": "Lulutto Lilly",
+    "who": [
+     "Belly",
+     "Terra"
+    ]
+   },
+   {
+    "planned": "21:30",
+    "at": "21:30",
+    "show": "diamondnoaceactiisecondseasonpart2",
+    "name": "Ace of Diamond",
+    "who": [
+     "Rei",
+     "Blue",
+     "Quecks"
+    ]
+   },
+   {
+    "planned": "22:00",
+    "at": "22:00",
+    "show": "hotelinhumansseason2",
+    "name": "Hotel Inhumans",
+    "who": [
+     "Belly",
+     "Rei",
+     "Terra",
+     "Quecks"
+    ]
+   },
+   {
+    "planned": "22:30",
+    "at": "22:30",
+    "show": "yozakurasanchinodaisakusenseason2part2",
+    "name": "Yozakura Family",
+    "who": [
+     "Belly",
+     "Rei",
+     "Terra",
+     "Blue",
+     "Quecks"
+    ]
+   }
+  ]
  }
 }

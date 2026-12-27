@@ -1,31 +1,49 @@
 {
- "date": "2026-12-26",
- "id": "1586292489914941501",
+ "date": "2026-12-27",
+ "id": "1586654875947761736",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454437680427100>\n\nHeute stehen an:\n\n19:00 #I'm Looking For a Zombie (Finale)\n19:30 Certain Dark Side's Item (Finale)\n20:00 Student Council (Finale)\n20:30 Iceblade Sorcerer (x2) (Finale)\n\nPasst?\n\nAbwesend: Blue (spontan da), Quecks, Marius (da ab 20:30)\n\nFällt aus:\nThe Vermilion Mask – Skip\nSeven Knights of Marronnier – Skip\nSgt. Frog – Pause",
+ "text": "<@&1093454458316402788>\n\nHeute stehen an:\n\n19:00 Blue Box (Finale)\n19:30 Spirit Circle\n20:00 Full Clearing another World (Finale)\n20:30 Reborn as a Space Mercenary (Finale)\n21:00 Horror Collector (Finale)\n21:30 Lulutto Lilly (Finale) / Ace of Diamond (Finale)\n22:00 Hotel Inhumans (Finale)\n22:30 Yozakura Family (Finale)\n\nPasst?\n\nFällt aus:\nKanata kara – Pause",
  "shows": [
   {
    "time": "19:00",
    "planned": "19:00",
-   "name": "#I'm Looking For a Zombie"
+   "name": "Blue Box"
   },
   {
    "time": "19:30",
-   "planned": "20:00",
-   "name": "Certain Dark Side's Item"
+   "planned": "19:30",
+   "name": "Spirit Circle"
   },
   {
    "time": "20:00",
-   "planned": "20:30",
-   "name": "Student Council"
+   "planned": "20:00",
+   "name": "Full Clearing another World"
   },
   {
    "time": "20:30",
+   "planned": "20:30",
+   "name": "Reborn as a Space Mercenary"
+  },
+  {
+   "time": "21:00",
    "planned": "21:00",
-   "name": "Iceblade Sorcerer",
-   "slots": 2
+   "name": "Horror Collector"
+  },
+  {
+   "time": "21:30",
+   "planned": "21:30",
+   "name": "Lulutto Lilly / Ace of Diamond"
+  },
+  {
+   "time": "22:00",
+   "planned": "22:00",
+   "name": "Hotel Inhumans"
+  },
+  {
+   "time": "22:30",
+   "planned": "22:30",
+   "name": "Yozakura Family"
   }
- ],
- "edited": "2026-12-26T18:21:34.674Z"
+ ]
 }
