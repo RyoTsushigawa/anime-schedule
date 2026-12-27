@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-26T18:21:18.909Z",
+ "updated": "2026-12-27T17:22:48.390Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -493,15 +493,6 @@
  ],
  "absent": [
   {
-   "day": "2026-12-25",
-   "people": [
-    "Ceddl",
-    "Marius",
-    "Blue",
-    "MaRyo"
-   ]
-  },
-  {
    "day": "2026-12-26",
    "people": [
     "Blue"
@@ -520,6 +511,13 @@
     "Marius"
    ],
    "until": "20:30"
+  },
+  {
+   "day": "2026-12-27",
+   "people": [
+    "Quecks"
+   ],
+   "maybe": true
   },
   {
    "day": "2026-12-28",
