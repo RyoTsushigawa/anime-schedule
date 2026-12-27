@@ -6,11 +6,9 @@ the pull requests; what runs where is in the [README](../README.md) hand-over.
 
 ## Way to version 1.0
 
-- **Feature freeze from 1 January 2027, for the website.** The Discord bot (Bocchi) is not part of it and keeps growing (Ryo, 22 Dec).
-  On the site, from then on only bug fixes, security, changes at AniList, LiveChart, Discord
-  or another service, and problems from the group's everyday use.
-- **Version 1.0 on 15 January 2027**, if the change to Winter 2027 needed no work on the code.
-- New ideas during the freeze go under **Ideas** below and are looked at before the next season at the earliest.
+- **No feature freeze for now** (Ryo, 27 Dec, cancelling the freeze from 1 January 2027 planned on 22 Dec): new features stay
+  welcome on the site and in the bot until we are at a point where new features make no sense anymore. Version 1.0 comes then.
+- The rules for proposals below still apply.
 
 ## Open
 
