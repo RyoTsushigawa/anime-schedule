@@ -31,6 +31,11 @@ export function tradingWindow(season, now = Date.now()) {
     to = berlinMonthStart(Number(year), SEASON_MONTH[name] + 3) + 7 * 86400000;
   return { from, to, open: now >= from && now < to };
 }
+// the season the calendar is in (1 Jan, Apr, Jul, Oct, Berlin), though the next one is listed two weeks earlier
+export function inSeason(season, now = Date.now()) {
+  const win = tradingWindow(season, now);
+  return !!win && win.from + DAYS <= now && now < win.to - 7 * 86400000;
+}
 // from Winter 2027 on, shows whose Guckplan row is hidden are traded too (Herbst 2026 was nearly over by then)
 export const tradesHidden = season => (seasonStart(season) ?? 0) >= seasonStart('Winter 2027');
 // opening hours: 8:00 to 24:00 German time, every day; the day's close is set after midnight
