@@ -13,6 +13,7 @@ import {
   tradingWindow,
   tradesHidden,
   seasonStart,
+  inSeason,
   betWindow,
   berlinDay,
   marketOpen,
@@ -950,6 +951,8 @@ $('stockSellAll').onclick = async () => {
   seasonEntries = [...entries, ...upcoming];
   const names = seasonEntries.map(e => e.name);
   let pick = names.indexOf(new URLSearchParams(location.search).get('season'));
+  // the calendar season first, like the games' Taler: Winter only once it has started, though it is listed earlier
+  if (pick < 0) pick = names.findIndex(n => inSeason(n, now));
   if (pick < 0) pick = names.findIndex(n => tradingWindow(n, now)?.open);
   if (pick < 0) {
     const active = tabFor(tabs, now);

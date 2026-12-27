@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CASH, marketOpen, tradingWindow, tradesHidden, dropValue, fairValue, nextClose, closeParts, noise, halted, trade, settle, accountValue, ranking, demandEffect, betsLockedSum, betWindow, earlyFreezeDay, betLegOdds, betComboOdds, evaluateBetLeg } from '../boerse-core.mjs';
+import { CASH, marketOpen, tradingWindow, tradesHidden, inSeason, dropValue, fairValue, nextClose, closeParts, noise, halted, trade, settle, accountValue, ranking, demandEffect, betsLockedSum, betWindow, earlyFreezeDay, betLegOdds, betComboOdds, evaluateBetLeg } from '../boerse-core.mjs';
 import { seasonShows, updateSeason, closingDay, inFifties } from '../tools/boerse-prices.mjs';
 // Anime-Börse: the daily market (prices from AniList and the group), trading rules like Wall Street
 
@@ -226,4 +226,13 @@ test('a close splits into parts that add up to the change from the day before', 
   const sum = parts.toFair + parts.momentum + parts.drops + parts.demand + parts.noise;
   assert.ok(Math.abs(sum - (close - 90)) < 0.005);
   assert.ok(parts.toFair > 0 && parts.drops < 0 && parts.demand > 0);
+});
+
+test('the Börse opens on the calendar season: Herbst until New Year, then Winter', () => {
+  const at = s => Date.parse(s);
+  assert.equal(inSeason('Herbst 2026', at('2026-12-31T22:59:00Z')), true);
+  assert.equal(inSeason('Winter 2027', at('2026-12-31T22:59:00Z')), false); // listed, but not started
+  assert.equal(inSeason('Winter 2027', at('2026-12-31T23:00:00Z')), true); // midnight in Berlin
+  assert.equal(inSeason('Herbst 2026', at('2026-12-31T23:00:00Z')), false);
+  assert.equal(inSeason('Quatsch', at('2027-01-02T12:00:00Z')), false);
 });
