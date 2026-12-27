@@ -3,12 +3,12 @@
  "id": "1586654875947761736",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454458316402788>\n\nHeute stehen an:\n\n19:00 Blue Box (Finale)\n19:30 Spirit Circle\n20:00 Full Clearing another World (Finale)\n20:30 Reborn as a Space Mercenary (Finale)\n21:00 Lulutto Lilly (Finale) / Ace of Diamond (Finale)\n21:30 Hotel Inhumans (Finale)\n22:00 Yozakura Family (Finale)\n\nPasst?\n\nAbwesend: Quecks (spontan da), Terra (da ab 20:30)\n\nFällt aus:\nKanata kara – Pause\nHorror Collector – Skip",
+ "text": "<@&1093454458316402788>\n\nHeute stehen an:\n\n19:00 Blue Box Season 2 (Finale)\n19:30 Spirit Circle\n20:00 Full Clearing Another World under a Goddess with Zero Believers (Finale)\n20:30 Reborn as a Space Mercenary: I Woke Up Piloting the Strongest Starship! (Finale)\n21:00 Magical Sisters Lulutto Lilly Part 2 (Finale) / Ace of Diamond Act II Season 2 Part 2 (Finale)\n21:30 Hotel Inhumans Season 2 (Finale)\n22:00 Mission: Yozakura Family Season 2 Part 2 (Finale)\n\nPasst?\n\nAbwesend: Quecks (spontan da), Terra (da ab 20:30)\n\nFällt aus:\nKanata kara – Pause\nHorror Collector – Skip",
  "shows": [
   {
    "time": "19:00",
    "planned": "19:00",
-   "name": "Blue Box"
+   "name": "Blue Box Season 2"
   },
   {
    "time": "19:30",
@@ -18,28 +18,28 @@
   {
    "time": "20:00",
    "planned": "20:00",
-   "name": "Full Clearing another World"
+   "name": "Full Clearing Another World under a Goddess with Zero Believers"
   },
   {
    "time": "20:30",
    "planned": "20:30",
-   "name": "Reborn as a Space Mercenary"
+   "name": "Reborn as a Space Mercenary: I Woke Up Piloting the Strongest Starship!"
   },
   {
    "time": "21:00",
    "planned": "21:30",
-   "name": "Lulutto Lilly / Ace of Diamond"
+   "name": "Magical Sisters Lulutto Lilly Part 2 / Ace of Diamond Act II Season 2 Part 2"
   },
   {
    "time": "21:30",
    "planned": "22:00",
-   "name": "Hotel Inhumans"
+   "name": "Hotel Inhumans Season 2"
   },
   {
    "time": "22:00",
    "planned": "22:30",
-   "name": "Yozakura Family"
+   "name": "Mission: Yozakura Family Season 2 Part 2"
   }
  ],
- "edited": "2026-12-27T17:41:14.758Z"
+ "edited": "2026-12-27T18:36:16.064Z"
 }
