@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-27T07:51:46.659Z",
+ "generated": "2026-12-27T15:30:51.926Z",
  "byAnilist": {
   "235": {
    "title": "Meitantei Conan",
@@ -801,7 +801,8 @@
   },
   "219548": {
    "title": "Spirit Circle",
-   "malId": 65323
+   "malId": 65323,
+   "subsplease": "https://subsplease.org/shows/spirit-circle"
   },
   "219621": {
    "title": "Hagure Idol: Jigoku-hen",
