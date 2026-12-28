@@ -1,45 +1,8 @@
 {
- "date": "2026-12-27",
- "id": "1586654875947761736",
+ "date": "2026-12-28",
+ "id": "1587017263947583489",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454458316402788>\n\nHeute stehen an:\n\n19:00 Blue Box (Finale)\n19:30 Spirit Circle\n20:00 Full Clearing another World (Finale)\n20:30 Reborn as a Space Mercenary (Finale)\n21:00 Lulutto Lilly (Finale) / Ace of Diamond (Finale)\n21:30 Hotel Inhumans (Finale)\n22:00 Yozakura Family (Finale)\n\nPasst?\n\nAbwesend: Quecks (spontan da), Terra (da ab 20:30)\n\nFällt aus:\nKanata kara – Pause\nHorror Collector – Skip",
- "shows": [
-  {
-   "time": "19:00",
-   "planned": "19:00",
-   "name": "Blue Box"
-  },
-  {
-   "time": "19:30",
-   "planned": "19:30",
-   "name": "Spirit Circle"
-  },
-  {
-   "time": "20:00",
-   "planned": "20:00",
-   "name": "Full Clearing another World"
-  },
-  {
-   "time": "20:30",
-   "planned": "20:30",
-   "name": "Reborn as a Space Mercenary"
-  },
-  {
-   "time": "21:00",
-   "planned": "21:30",
-   "name": "Lulutto Lilly / Ace of Diamond"
-  },
-  {
-   "time": "21:30",
-   "planned": "22:00",
-   "name": "Hotel Inhumans"
-  },
-  {
-   "time": "22:00",
-   "planned": "22:30",
-   "name": "Yozakura Family"
-  }
- ],
- "edited": "2026-12-27T18:36:45.977Z"
+ "text": "Heute steht nichts an. <:kek:1074622036648939550>",
+ "shows": []
 }
