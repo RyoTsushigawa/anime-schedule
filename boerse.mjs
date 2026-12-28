@@ -266,6 +266,22 @@ function draw() {
       : hours
         ? `Börse geöffnet bis ${CLOSE_HOUR}:00${close}`
         : `Börse geschlossen · öffnet um ${OPEN_HOUR}:00${close}`;
+  // the week after a season change: the season before still trades until its buyback, one click away
+  const before =
+    inSeason(seasonName()) &&
+    seasonEntries.find(
+      e =>
+        e.name !== seasonName() &&
+        !inSeason(e.name) &&
+        tradingWindow(e.name)?.open &&
+        seasonStart(e.name) < seasonStart(seasonName())
+    );
+  if (before) {
+    const link = document.createElement('a');
+    link.href = '?season=' + encodeURIComponent(before.name);
+    link.textContent = `${before.name} läuft noch bis ${day(tradingWindow(before.name).to - 1)}`;
+    $('stockWindow').append(' · ', link);
+  }
   const a = state?.account || { cash: CASH, pending: [], holdings: {}, trades: [], bets: [] };
   const locked = betsLockedSum(a);
   const value = accountValue(a, prices);
