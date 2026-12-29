@@ -487,7 +487,7 @@ const HealthCore = (() => {
       return { ...base, level: 'ok', text: ['noch kein Bericht vom PC', next].filter(Boolean).join(' · ') };
     const what =
       run.status === 'done'
-        ? 'erledigt'
+        ? 'erledigt' + (run.note ? ' (' + run.note + ')' : '')
         : run.status === 'skipped'
           ? 'übersprungen' + (run.note ? ' (' + run.note + ')' : '')
           : 'abgebrochen' + (run.note ? ': ' + run.note : '');

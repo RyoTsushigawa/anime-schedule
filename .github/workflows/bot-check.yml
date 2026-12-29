@@ -1,0 +1,39 @@
+# Pull requests that change the Discord bot (bot/): its tests, formatting and undefined names. check.yml skips
+# bot-only changes, so before this a broken bot change only showed up in bot-release.yml, after the merge.
+# One short run per push; a PR that changes the site too also gets check.yml as usual.
+name: Check the bot
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['bot/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bot-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: bot
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, pinned: a moved tag can't change what runs
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0, pinned
+        with:
+          node-version: 22
+      - name: Bot tests
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm test
+      # C20: the bot's own formatting (tabs, bot/.prettierrc.json) and names nobody defines
+      - name: Bot formatting and undefined names
+        run: |
+          npx -y prettier@3.8.1 --check '*.js' 'features/*.js' 'tests/*.mjs'
+          npx -y eslint@10.17.0 --no-config-lookup -c eslint.config.mjs .
