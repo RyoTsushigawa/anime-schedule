@@ -30,7 +30,7 @@
     "alt": "The Cat and the Dragon Season 2",
     "start": "2027-01-02",
     "weekday": "sa",
-    "time": "13:30",
+    "time": "19:00",
     "slot": "1",
     "platform": "C",
     "e": [
@@ -273,7 +273,7 @@
     "title": "Akane-banashi Season 2",
     "start": "2027-01-09",
     "weekday": "sa",
-    "time": "15:30",
+    "time": "19:30",
     "slot": "2",
     "platform": "N",
     "e": [
@@ -1298,7 +1298,7 @@
     "alt": "Reincarnation in the Game World Dankatsu: Game Addict Plays \"Encouragement for Job Hunting in Dungeons\" from a \"New Game\"",
     "start": "2027-01-09",
     "weekday": "sa",
-    "time": "18:30",
+    "time": "20:00",
     "slot": "3",
     "platform": "C",
     "e": [
@@ -1329,46 +1329,11 @@
     ]
    },
    {
-    "title": "MASHLE Sanma Taisou Shinkakusha Saishu Shiken-hen",
-    "alt": "MASHLE: MAGIC AND MUSCLES The Tri-Magicathlon Divine Visionary Final Exam Arc",
-    "start": "2027-01-09",
-    "weekday": "sa",
-    "time": "16:00",
-    "slot": "4",
-    "platform": "C",
-    "e": [
-     "Ja",
-     "Ja",
-     "Ja",
-     "Default",
-     "Ja",
-     "Ja",
-     "Allein",
-     "Ja",
-     "Ja",
-     "Ja",
-     "Default"
-    ],
-    "m": [
-     "yes",
-     "yes",
-     "yes",
-     "default",
-     "yes",
-     "yes",
-     "alone",
-     "yes",
-     "yes",
-     "yes",
-     "default"
-    ]
-   },
-   {
     "title": "Hirayasumi",
     "start": "2027-01-09",
     "weekday": "sa",
-    "time": "15:45",
-    "slot": "5",
+    "time": "20:30",
+    "slot": "4",
     "platform": "N",
     "e": [
      "Ja",
@@ -1398,10 +1363,45 @@
     ]
    },
    {
+    "title": "MASHLE Sanma Taisou Shinkakusha Saishu Shiken-hen",
+    "alt": "MASHLE: MAGIC AND MUSCLES The Tri-Magicathlon Divine Visionary Final Exam Arc",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "21:00",
+    "slot": "5",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "alone",
+     "yes",
+     "yes",
+     "yes",
+     "default"
+    ]
+   },
+   {
     "title": "MURCIÉLAGO",
     "start": "2027-01-09",
     "weekday": "sa",
-    "time": "14:30",
+    "time": "21:30",
     "slot": "6",
     "e": [
      "Vielleicht",
@@ -1435,7 +1435,7 @@
     "alt": "A Pen, Handcuffs, and a Common-Law Marriage",
     "start": "2027-01-09",
     "weekday": "sa",
-    "time": "17:00",
+    "time": "22:00",
     "slot": "7",
     "e": [
      "Vielleicht",
@@ -1468,7 +1468,7 @@
     "title": "Dengeki Daisy",
     "start": "2027-01-09",
     "weekday": "sa",
-    "time": "15:30",
+    "time": "22:30",
     "slot": "8",
     "platform": "C",
     "e": [
@@ -1503,7 +1503,7 @@
     "alt": "The Seven Knights of the Marronnier Kingdom",
     "start": "2026-10-03",
     "weekday": "sa",
-    "time": "11:25",
+    "time": "23:00",
     "slot": "9",
     "platform": "AM",
     "e": [
@@ -1538,7 +1538,7 @@
     "alt": "YAIBA: Samurai Legend Season 2",
     "start": "2027-01-09",
     "weekday": "sa",
-    "time": "09:30",
+    "time": "23:30",
     "slot": "10",
     "e": [
      "Nein",
@@ -1637,7 +1637,7 @@
     "alt": "Wound & Bandage",
     "start": "2027-01-09",
     "weekday": "sa",
-    "time": "18:00",
+    "time": "00:00",
     "slot": "11",
     "platform": "C",
     "e": [
@@ -3657,7 +3657,7 @@
  },
  "history": {
   "recordedSince": "2026-12-21T08:13:00Z",
-  "versions": 4,
+  "versions": 5,
   "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-12-21); davor ist nur der letzte Stand bekannt."
  },
  "changes": [
@@ -3687,7 +3687,7 @@
    ]
   },
   {
-   "at": "2026-12-28T07:53:51Z",
+   "at": "2026-12-28T08:12:58Z",
    "returned": [
     "Everyday Host (Sequel)"
    ],
@@ -4180,6 +4180,154 @@
      "person": "Matthias",
      "from": "Vielleicht",
      "to": "Allein"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-29T07:58:34Z",
+   "moved": [
+    {
+     "title": "Neko to Ryuu 2nd Season",
+     "from": {
+      "weekday": "sa",
+      "time": "13:30",
+      "slot": "1"
+     },
+     "to": {
+      "weekday": "sa",
+      "time": "19:00",
+      "slot": "1"
+     }
+    },
+    {
+     "title": "Akane-banashi Season 2",
+     "from": {
+      "weekday": "sa",
+      "time": "15:30",
+      "slot": "2"
+     },
+     "to": {
+      "weekday": "sa",
+      "time": "19:30",
+      "slot": "2"
+     }
+    },
+    {
+     "title": "Game Sekai Tensei \"Dankatsu\": Gamer wa \"Dungeon Shuukatsu no Susume\" wo \"Hajime kara\" Play suru",
+     "from": {
+      "weekday": "sa",
+      "time": "18:30",
+      "slot": "3"
+     },
+     "to": {
+      "weekday": "sa",
+      "time": "20:00",
+      "slot": "3"
+     }
+    },
+    {
+     "title": "Hirayasumi",
+     "from": {
+      "weekday": "sa",
+      "time": "15:45",
+      "slot": "5"
+     },
+     "to": {
+      "weekday": "sa",
+      "time": "20:30",
+      "slot": "4"
+     }
+    },
+    {
+     "title": "MASHLE Sanma Taisou Shinkakusha Saishu Shiken-hen",
+     "from": {
+      "weekday": "sa",
+      "time": "16:00",
+      "slot": "4"
+     },
+     "to": {
+      "weekday": "sa",
+      "time": "21:00",
+      "slot": "5"
+     }
+    },
+    {
+     "title": "MURCIÉLAGO",
+     "from": {
+      "weekday": "sa",
+      "time": "14:30",
+      "slot": "6"
+     },
+     "to": {
+      "weekday": "sa",
+      "time": "21:30",
+      "slot": "6"
+     }
+    },
+    {
+     "title": "Pen to Wappa to Jijitsukon",
+     "from": {
+      "weekday": "sa",
+      "time": "17:00",
+      "slot": "7"
+     },
+     "to": {
+      "weekday": "sa",
+      "time": "22:00",
+      "slot": "7"
+     }
+    },
+    {
+     "title": "Dengeki Daisy",
+     "from": {
+      "weekday": "sa",
+      "time": "15:30",
+      "slot": "8"
+     },
+     "to": {
+      "weekday": "sa",
+      "time": "22:30",
+      "slot": "8"
+     }
+    },
+    {
+     "title": "Marronnier Oukoku no Shichinin no Kishi",
+     "from": {
+      "weekday": "sa",
+      "time": "11:25",
+      "slot": "9"
+     },
+     "to": {
+      "weekday": "sa",
+      "time": "23:00",
+      "slot": "9"
+     }
+    },
+    {
+     "title": "Shin Samurai-den YAIBA 2nd Season",
+     "from": {
+      "weekday": "sa",
+      "time": "09:30",
+      "slot": "10"
+     },
+     "to": {
+      "weekday": "sa",
+      "time": "23:30",
+      "slot": "10"
+     }
+    },
+    {
+     "title": "Kizuguchi to Houtai",
+     "from": {
+      "weekday": "sa",
+      "time": "18:00",
+      "slot": "11"
+     },
+     "to": {
+      "weekday": "sa",
+      "time": "00:00",
+      "slot": "11"
+     }
     }
    ]
   }

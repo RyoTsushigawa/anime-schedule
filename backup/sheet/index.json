@@ -282,7 +282,7 @@
   {
    "name": "Herbst 2026",
    "gid": "77921696",
-   "hidden": false,
+   "hidden": true,
    "file": "Herbst 2026.csv",
    "hiddenRows": [
     14
@@ -295,7 +295,7 @@
   {
    "name": "Guckplan Herbst 2026",
    "gid": "488548700",
-   "hidden": false,
+   "hidden": true,
    "file": "Guckplan Herbst 2026.csv",
    "hiddenRows": [
     7,
