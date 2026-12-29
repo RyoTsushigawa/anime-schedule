@@ -1,7 +1,7 @@
 import { gameRead, gameWrite } from './game-account.mjs';
 // Titel-Rätsel: English words from Guckplan titles, or public group AniLists
 // in Hard mode. Daily puzzles are independent of endlessly replayable rounds.
-import {englishTitleWords,titleEntries,approvedDailyEntries,scoreGuess,hardHintError,hashWord,pickEntry,pickFreshEntry,pickEndlessEntry,ANIME_WORDS} from './games-logic.mjs';
+import {englishTitleWords,titleEntries,approvedDailyEntries,scoreGuess,hardHintError,hashWord,pickEntry,pickFreshEntry,pickEndlessEntry,ANIME_WORDS,characterDay,wordleName,characterMonth} from './games-logic.mjs';
 import { rewardStatus, showGameReward } from './game-rewards.mjs';
 import { nextGame, showNextGame } from './next-game.mjs';
 import { showVerdict } from './result-verdicts.mjs';
@@ -154,6 +154,21 @@ async function hardEntries(round) {
   throw new Error('Keine öffentliche Gruppen-AniList mit passenden englischen Titeln erreichbar.'+
     (error?' ('+error.message+')':''));
 }
+// Main Character Wordle: the daily puzzle of every first of the month, in the same slots, rewards and stats
+let characterData=null;
+async function characterRound(level,day){
+  characterData ||= await json('games-characters.json');
+  const pool=characterData[level]||[];
+  return {pool,entry:pickEntry(pool,characterMonth(day),'figur:'+level),
+    names:[...['normal','hard','extreme'].flatMap(l=>characterData[l].map(e=>e.word)),...characterData.guesses.split(' ')]};
+}
+const levelOptions=[...$('gameDifficulty').options], levelLabels=levelOptions.map(o=>o.textContent), helpText=$('gameHelp').title;
+function describe(character){
+  const labels=character?['Einfach · Stars','Schwer · bekannte Figuren','Extrem · für Kenner']:levelLabels;
+  levelOptions.forEach((o,i)=>{o.textContent=labels[i];});
+  $('gameHelp').title=character?'Am Ersten jedes Monats: 6 Versuche. Gesucht wird der Vor- oder Nachname einer Anime-Hauptfigur. Raten darfst du mit Charakternamen und gängigen englischen Wörtern. '+
+    'Schwer und Extrem: nutze alle gelben/grünen Hinweise. Extrem: danach auch den richtigen Anime wählen.':helpText;
+}
 const currentKey = () => 'titleGame:v2:'+difficulty+':'+gameMode;
 const roundNumber = () => gameMode==='daily' ? 0 : Math.max(0,Number(load(currentKey()+':index',0))||0);
 const recentKey = () => currentKey()+':recent';
@@ -207,7 +222,7 @@ function drawToday() {
   // each card says in a few words what the game is, then today's state
   const card = (href, name, about, [state, text], extra = '') => `<a class="games-card ${state}" href="${href}"><b>${name}</b><em>${about}</em><span>${text}</span>${extra}</a>`;
   $('gamesToday').innerHTML = `<div class="games-today-head"><b>Heute</b><span>${played} von 5 gespielt</span>${continueAction}</div><div class="games-cards">`
-    + `<div class="games-card${wordleDone ? ' won' : ''}"><b>Titel-Rätsel</b><div class="wordle-today">${wordle}</div></div>`
+    + `<div class="games-card${wordleDone ? ' won' : ''}"><b>${wordleName(today)}</b>${characterDay(today) ? '<em>Heute gesucht: der Name einer Hauptfigur</em>' : ''}<div class="wordle-today">${wordle}</div></div>`
     + card('cover-game.html', 'Cover-Rätsel', 'Den Anime am Cover erkennen', c, coverReward ? `<small>${coverReward}</small>` : '') + card('synopsis.html', 'Inhalts-Rätsel', 'Den Anime an der Handlung erkennen', y, synReward ? `<small>${synReward}</small>` : '')
     + card('trivia.html', 'Anime-Quiz', 'Fünf Fragen zu eurem Guckplan', q, quizReward ? `<small>${quizReward}</small>` : '')
     + card('score-duel.html', 'Score-Duell', 'Welcher Anime ist besser bewertet?', d, duelReward ? `<small>${duelReward}</small>` : '') + '</div>';
@@ -219,25 +234,28 @@ if (typeof Identity !== 'undefined') Identity.ready.then(drawToday);
 async function start() {
   const turn=++generation;
   const mode=gameMode,level=difficulty,day=berlinDay(),round=roundNumber();
+  const character=mode==='daily'&&characterDay(day);
   puzzle=null;state=null;typing='';allowed=new Set();
+  describe(character);
   $('gameHardHints').hidden=true;
   $('gameRetry').hidden=true;
   $('gameEnd').hidden=true;$('board').innerHTML='';$('keyboard').innerHTML='';
-  $('gameNumber').textContent='Titel-Rätsel';
+  $('gameNumber').textContent=mode==='daily'?wordleName(day):'Titel-Rätsel';
   $('gameHint').textContent='Lädt …';message('');
   try {
-    const basic=await normalEntries();
+    const who=character?await characterRound(level,day):null;
+    const basic=who||await normalEntries();
     if(turn!==generation)return;
-    let entry,source=basic.pool;
+    let entry=who?.entry,source=basic.pool;
     const id=level+':'+mode+':'+(mode==='daily'?day:round);
     const saved=load(currentKey()+':'+id,null);
     let hard=null,offline='',extreme=null;
-    if(level==='extreme'){
+    if(!who&&level==='extreme'){
       extreme=await extremeEntries();
       if(turn!==generation)return;
       if(!extreme.length)throw new Error('Die Extrem-Liste ist noch nicht da.');
     }
-    if(level==='hard'){
+    if(!who&&level==='hard'){
       try{hard=await hardEntries(mode==='daily'?day:round);}
       catch(e){offline=e.message;}
       if(turn!==generation)return;
@@ -254,7 +272,7 @@ async function start() {
       // AniList can't be reached from this browser: a hard puzzle from the Guckplan instead of no game.
       entry=mode==='daily'?pickEntry(basic.pool,0,day+':hard-guckplan')
         :pickEndlessEntry(basic.pool,round,'hard:guckplan:'+playerSeed(),recentAnswers());
-    } else entry=mode==='daily'
+    } else if(!who) entry=mode==='daily'
       ?basic.daily[Math.max(0,dayNumber(day,dailyData.start))%basic.daily.length]
       :pickEndlessEntry(basic.pool,round,'normal:endless:'+playerSeed(),recentAnswers());
     // A new catalog release may reorder the answer pool. Never change a
@@ -268,15 +286,15 @@ async function start() {
     allowed.add(entry.word);
     const extra=await dictionaryWords(entry.word.length);
     if(turn!==generation)return;
-    for(const w of extra)allowed.add(w);
-    puzzle={...entry,id,day,number:mode==='daily'?Math.max(0,dayNumber(day,dailyData.start))+1:round+1,
+    for(const w of [...extra,...(who?.names||[])])allowed.add(w);
+    puzzle={...entry,id,day,character,number:who?characterMonth(day)+1:mode==='daily'?Math.max(0,dayNumber(day,dailyData.start))+1:round+1,
       mode,level};
     state=saved?.id===id && saved?.word===entry.word ? saved
       :{id,word:entry.word,guesses:[],done:false,won:false};
     if(mode==='daily') state.title=entry.title;
     state.hints = Math.max(0,Math.min(maxHints(level),Number(state.hints)||0));
     $('gameNumber').textContent=(level==='hard'?'Schwer · ':level==='extreme'?'Extrem · ':'')+
-      (mode==='daily'?'Titel-Rätsel #':'Endlos #')+puzzle.number;
+      (mode==='daily'?wordleName(day)+' #':'Endlos #')+puzzle.number;
     $('gameHint').textContent=puzzle.word.length+' Buchstaben';
     draw();
     refreshHardHints();
@@ -305,8 +323,9 @@ function hardHintText() {
     if(state.hints>=4)lines.push('Der Titel: „'+String(puzzle.title).replace(new RegExp('\\b'+puzzle.word+'\\b','gi'),'_'.repeat(len))+'“');
     return lines.join(' ');
   }
+  const blanked=puzzle.character && String(puzzle.title).replace(new RegExp('\\b'+puzzle.word+'\\b','gi'),'_'.repeat(puzzle.word.length));
   const owner = (puzzle.from || '').replace(/^AniList\s*·\s*/, '');
-  const label = /^Top 500/.test(puzzle.from || '') ? 'Aus den 500 beliebtesten Anime auf AniList.' : !/^AniList/.test(puzzle.from || '') ? 'Aus dem Guckplan.' : owner ? 'Aus der AniList von ' + owner + '.' : 'Aus einer Gruppen-AniList.';
+  const label = blanked ? 'Aus „' + blanked + '“.' : /^Top 500/.test(puzzle.from || '') ? 'Aus den 500 beliebtesten Anime auf AniList.' : !/^AniList/.test(puzzle.from || '') ? 'Aus dem Guckplan.' : owner ? 'Aus der AniList von ' + owner + '.' : 'Aus einer Gruppen-AniList.';
   if(state.hints===1)return label;
   const index=hashWord(puzzle.id+':hint')%puzzle.word.length;
   return label + ' Buchstabe ' + (index+1) + ' ist ' + puzzle.word[index] + '.';
@@ -366,7 +385,7 @@ function draw(){
 // the others are other titles from the list that don't contain the word, the same for everyone on the same puzzle)
 function titleChoices(){
   const word=puzzle.word, own=String(puzzle.title||'');
-  const titles=[...new Set((extremePool||[]).map(e=>e.title))].filter(t=>t&&t!==own&&!t.toUpperCase().split(/[^A-Z]+/).includes(word));
+  const titles=[...new Set((puzzle.character?characterData.extreme:extremePool||[]).map(e=>e.title))].filter(t=>t&&t!==own&&!t.toUpperCase().split(/[^A-Z]+/).includes(word));
   const others=titles.sort((a,b)=>hashWord(puzzle.id+':'+a)-hashWord(puzzle.id+':'+b)||a.localeCompare(b)).slice(0,3);
   return [own,...others].sort((a,b)=>hashWord(puzzle.id+':order:'+a)-hashWord(puzzle.id+':order:'+b)||a.localeCompare(b));
 }
@@ -391,7 +410,7 @@ function press(key){
   const len=puzzle.word.length;
   if(key==='Enter'){
     if(typing.length<len)return message('Das Wort hat '+len+' Buchstaben.');
-    if(!allowed.has(typing))return message('Nur echte englische Wörter sind erlaubt.');
+    if(!allowed.has(typing))return message(puzzle.character?'Kein bekannter Charaktername und kein englisches Wort.':'Nur echte englische Wörter sind erlaubt.');
     if(strict(puzzle.level)){
       const hint=hardHintError(typing,state.guesses,puzzle.word);
       if(hint)return message((puzzle.level==='extreme'?'Extrem: ':'Schwerer Modus: ')+hint);
@@ -426,7 +445,7 @@ function finish(fresh){
   }
   $('gameEnd').hidden=false;
   const answer=$('gameAnswer');answer.replaceChildren();
-  answer.append(document.createTextNode(state.won?'Richtig! Gesucht war ':state.gaveUp?'Aufgelöst. Gesucht war ':state.wordFound?'Das Wort stimmte, aber der Anime nicht. Gesucht war ':'Leider nicht. Gesucht war '));
+  answer.append(document.createTextNode(state.won?'Richtig! Gesucht war ':state.gaveUp?'Aufgelöst. Gesucht war ':state.wordFound?(puzzle.character?'Der Name':'Das Wort')+' stimmte, aber der Anime nicht. Gesucht war ':'Leider nicht. Gesucht war '));
   const bold=document.createElement('b');bold.textContent=puzzle.word;answer.append(bold);
   answer.append(document.createTextNode(' aus '));
   const title=document.createElement('i');title.textContent=puzzle.title;answer.append(title,document.createTextNode('.'));
@@ -435,7 +454,7 @@ function finish(fresh){
     ['Gewonnen',stats.played?Math.round(stats.won/stats.played*100)+' %':'–'],
     ['Serie',stats.streak],['Beste',stats.best]]
     .map(([label,value])=>'<span><b>'+value+'</b>'+label+'</span>').join('');
-  $('gameNext').textContent=puzzle.mode==='daily'?'Morgen gibt es ein neues Wort.':'Noch eine Runde?';
+  $('gameNext').textContent=puzzle.character?'Morgen gibt es wieder ein Titel-Rätsel.':puzzle.mode==='daily'?'Morgen gibt es ein neues Wort.':'Noch eine Runde?';
   $('gameNextRound').hidden=puzzle.mode!=='endless';
   if(puzzle.mode==='daily')showNextGame($('gameNextGame'),shareText(),'wordle-'+puzzle.level);else $('gameNextGame').hidden=true;
   showGameReward($('wordleReward'), 'wordle', {day:puzzle.day, mode:puzzle.mode, level:puzzle.level, won:state.won});
@@ -451,7 +470,7 @@ function shareText(){
     hit:'🟩',near:'🟨',miss:'⬛'
   })[mark]).join('')).join('\n');
   const label=puzzle.level==='hard'?'Schwer':puzzle.level==='extreme'?'Extrem':'Normal';
-  const text='Titel-Rätsel '+label+' '+(puzzle.mode==='endless'?'Endlos ':'#')+
+  const text=(puzzle.mode==='daily'?wordleName(puzzle.day):'Titel-Rätsel')+' '+label+' '+(puzzle.mode==='endless'?'Endlos ':'#')+
     puzzle.number+' · '+(state.won||state.wordFound?state.guesses.length:'X')+'/'+TRIES+
     (puzzle.level==='extreme'?' · Anime '+(state.won?'✓':state.wordFound?'✗':'–'):'')+'\n'+grid;
   return text;

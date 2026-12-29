@@ -164,8 +164,8 @@ $('updateReload').onclick = () => {
 };
 // When the newest feature went live: set it with each new feature (the Patch-Notes show the time since)
 const LAST_FEATURE = {
-  at: '2026-12-24T09:00:00Z',
-  name: 'Strichliste: zählt gemeinsam mit, hier und in Discord'
+  at: '2026-12-29T21:00:00Z',
+  name: 'Main Character Wordle: an jedem Monatsersten bei den Spielen'
 };
 const PATCH_NOTES = [
   {

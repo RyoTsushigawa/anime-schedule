@@ -42,6 +42,7 @@
 .games-today { width: 100%; display: grid; gap: var(--sp-2); }
 .games-today-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
 .games-continue { margin-left: auto; white-space: nowrap; text-decoration: none; }
+@media (max-width: 420px) { .games-continue { white-space: normal; } }
 .games-done { margin-left: auto; color: var(--muted); font-size: var(--fs-sm); }
 .games-today-head span { color: var(--muted); font-size: var(--fs-md); }
 .games-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }

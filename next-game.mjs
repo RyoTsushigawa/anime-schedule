@@ -1,4 +1,5 @@
 import { gameRead, gameWrite } from './game-account.mjs';
+import { wordleName } from './games-logic.mjs';
 // The next of today's five puzzles that is not finished yet, for the selected player.
 // Shared by the Spiele overview and the end screen of every game ("Zum nächsten Rätsel").
 const read = gameRead;
@@ -20,11 +21,11 @@ export function nextGame() {
     playing
       ? {
           href: `games.html?daily=${playing[0]}#board`,
-          label: 'Titel-Rätsel',
+          label: wordleName(today),
           resume: true,
           detail: `${playing[1].guesses.length}/6 Versuche`
         }
-      : !wordle.some(([, g]) => g?.done) && { href: 'games.html?daily=normal#board', label: 'Titel-Rätsel' },
+      : !wordle.some(([, g]) => g?.done) && { href: 'games.html?daily=normal#board', label: wordleName(today) },
     !(cover?.day === today && cover.answers?.length >= (Number(cover.total) || 5)) && {
       href: 'cover-game.html',
       label: 'Cover-Rätsel',
