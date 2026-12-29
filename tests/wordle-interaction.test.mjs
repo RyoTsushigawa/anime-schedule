@@ -13,7 +13,10 @@ import {
   pickEntry,
   pickFreshEntry,
   pickEndlessEntry,
-  ANIME_WORDS
+  ANIME_WORDS,
+  characterDay,
+  wordleName,
+  characterMonth
 } from '../games-logic.mjs';
 import { showVerdict } from '../result-verdicts.mjs';
 
@@ -22,11 +25,12 @@ const game = readFileSync(new URL('../games.js', import.meta.url), 'utf8').repla
   ''
 );
 const nextGameCode = readFileSync(new URL('../next-game.mjs', import.meta.url), 'utf8')
-  .replace(/^import .* from '\.\/game-account\.mjs';\s*/gm, '')
+  .replace(/^import .* from '\.\/(?:game-account|games-logic)\.mjs';\s*/gm, '')
   .replace(/^export /gm, '');
 const nextGameModule = `var {nextGame,showNextGame}=(()=>{${nextGameCode}\nreturn {nextGame,showNextGame};})();`;
 const html = readFileSync(new URL('../games.html', import.meta.url), 'utf8');
 const daily = JSON.parse(readFileSync(new URL('../games-words.json', import.meta.url), 'utf8'));
+const characters = JSON.parse(readFileSync(new URL('../games-characters.json', import.meta.url), 'utf8'));
 const guesses = JSON.parse(readFileSync(new URL('../games-guesses.json', import.meta.url), 'utf8'));
 
 test('the games overview reports each daily Wordle difficulty independently', async () => {
@@ -50,12 +54,17 @@ async function openGame({
   difficulty = 'normal',
   accounts = ['Belly'],
   anilistDown = false,
-  endless = null
+  endless = null,
+  day = '2026-12-15' // no first of the month: that day has its own puzzle
 } = {}) {
   const dom = new JSDOM(html, { url: 'https://example.test/games.html', runScripts: 'outside-only' });
   const { window } = dom,
     ctx = dom.getInternalVMContext(),
     requests = [];
+  vm.runInContext(
+    `Date = class extends Date { constructor(...a) { super(...(a.length ? a : ['${day}T12:00:00Z'])); } };`,
+    ctx
+  );
   window.localStorage.setItem('titleGameMode', JSON.stringify(mode));
   window.localStorage.setItem('titleGameDifficulty', JSON.stringify(difficulty));
   Object.assign(window, {
@@ -63,6 +72,9 @@ async function openGame({
     gameRead: (key, fallback = null) => JSON.parse(window.localStorage.getItem(key)) ?? fallback,
     gameWrite: (key, value) => window.localStorage.setItem(key, JSON.stringify(value)),
     ANIME_WORDS,
+    characterDay,
+    wordleName,
+    characterMonth,
     englishTitleWords,
     titleEntries,
     approvedDailyEntries,
@@ -79,6 +91,7 @@ async function openGame({
     requests.push({ url, options });
     let data;
     if (url === 'games-words.json') data = daily;
+    else if (url === 'games-characters.json') data = characters;
     else if (url === 'games-guesses.json') data = guesses;
     else if (url === 'games-endless.json' && endless) data = endless;
     else if (url === 'seasons.json')
@@ -534,6 +547,75 @@ test('the next-puzzle link follows what is finished today and redraws on return'
     page.window.dispatchEvent(new page.window.Event('focus'));
     assert.match(link.textContent, /Zur Übersicht/);
     assert.equal(link.getAttribute('href'), 'games.html');
+  } finally {
+    page.close();
+  }
+});
+
+test('character lists: valid, distinct names, and an Extrem title never gives its name away', () => {
+  const all = ['normal', 'hard', 'extreme'].flatMap(level => characters[level]);
+  for (const { word, title } of all) assert.ok(/^[A-Z]{5,8}$/.test(word) && title, word);
+  assert.equal(new Set(all.map(e => e.word)).size, all.length);
+  for (const name of characters.guesses.split(' ')) assert.match(name, /^[A-Z]{5,8}$/);
+  for (const { word, title } of characters.extreme) assert.ok(!title.toUpperCase().includes(word), word);
+});
+
+test('every first of the month asks for a main character, without AniList and with a new name each month', async () => {
+  const seen = new Set();
+  for (const difficulty of ['normal', 'hard', 'extreme'])
+    for (const day of ['2027-01-01', '2027-02-01', '2028-01-01']) {
+      const page = await openGame({ difficulty, day });
+      try {
+        const word = page.run('puzzle.word');
+        assert.ok(characters[difficulty].some(e => e.word === word));
+        seen.add(word);
+        const number = { '2027-01-01': 1, '2027-02-01': 2, '2028-01-01': 13 }[day];
+        const heading = page.window.document.getElementById('gameNumber').textContent;
+        assert.ok(heading.endsWith('Main Character Wordle #' + number), heading);
+        assert.match(page.window.document.getElementById('gamesToday').textContent, /Main Character Wordle/);
+        assert.ok(!page.requests.some(r => String(r.url).includes('anilist')));
+        assert.equal(page.run(`allowed.has(${JSON.stringify(word)})`), true);
+      } finally {
+        page.close();
+      }
+    }
+  assert.equal(seen.size, 9);
+});
+
+test('the day before and after, and endless rounds on the first, stay the Titel-Rätsel', async () => {
+  for (const [day, mode] of [
+    ['2027-01-31', 'daily'],
+    ['2027-02-02', 'daily'],
+    ['2027-02-01', 'endless']
+  ]) {
+    const page = await openGame({ day, mode });
+    try {
+      assert.equal(page.run('puzzle.character'), false);
+      assert.match(page.window.document.getElementById('gameDifficulty').textContent, /Guckplan/);
+      assert.ok(!page.requests.some(r => r.url === 'games-characters.json'));
+    } finally {
+      page.close();
+    }
+  }
+});
+
+test('Main Character Wordle: hints hide the name, Extrem asks for the anime, the result says so', async () => {
+  const hard = await openGame({ difficulty: 'hard', day: '2027-02-01' });
+  try {
+    hard.run("puzzle.title='The Melancholy of Haruhi Suzumiya'; puzzle.word='HARUHI'; state.hints=1");
+    assert.equal(hard.run('hardHintText()'), 'Aus „The Melancholy of ______ Suzumiya“.');
+  } finally {
+    hard.close();
+  }
+  const page = await openGame({ difficulty: 'extreme', day: '2027-02-01' });
+  try {
+    page.run("typing=puzzle.word; press('Enter')");
+    const choices = page.run("[...document.querySelectorAll('[data-title-pick]')].map(b=>b.dataset.titlePick)");
+    assert.equal(choices.length, 4);
+    assert.ok(choices.every(t => characters.extreme.some(e => e.title === t)));
+    page.run("[...document.querySelectorAll('[data-title-pick]')].find(b=>b.dataset.titlePick===puzzle.title).click()");
+    assert.equal(page.run('state.won'), true);
+    assert.match(page.run('shareText()'), /^Main Character Wordle Extrem #2 · 1\/6 · Anime ✓/);
   } finally {
     page.close();
   }

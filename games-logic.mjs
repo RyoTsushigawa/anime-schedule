@@ -42,6 +42,12 @@ WORLD WORLDS WRITER YOUNGER YOUTH ZOMBIE ZOMBIES`
     .split(/\s+/)
 );
 
+// Every first of the month the daily Titel-Rätsel asks for an anime's main character instead (games-characters.json)
+export const characterDay = day => day.endsWith('-01');
+export const wordleName = day => (characterDay(day) ? 'Main Character Wordle' : 'Titel-Rätsel');
+// 0 in January 2027, the first one
+export const characterMonth = day => (Number(day.slice(0, 4)) - 2027) * 12 + Number(day.slice(5, 7)) - 1;
+
 // Restrict both *answers* and *guesses* to English words really present as
 // complete tokens in a supplied English anime title. We never guess from romaji.
 export function englishTitleWords(title) {
