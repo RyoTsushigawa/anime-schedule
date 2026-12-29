@@ -1,8 +1,15 @@
 {
- "date": "2026-12-28",
- "id": "1587017263947583489",
+ "date": "2026-12-29",
+ "id": "1587379654644207667",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "Heute steht nichts an. <:kek:1074622036648939550>",
- "shows": []
+ "text": "<@&1093454291672502373>\n\nHeute stehen an:\n\n19:00 Spirit Circle (x3)\n\nPasst?\n\nFällt aus:\nNia Liston – Pause",
+ "shows": [
+  {
+   "time": "19:00",
+   "planned": "19:00",
+   "name": "Spirit Circle",
+   "slots": 3
+  }
+ ]
 }
