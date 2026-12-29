@@ -15,7 +15,7 @@
      "seconds": 78,
      "subtitleEvidence": {
       "videoId": "gpmQFJ8Rvh8",
-      "checkedAt": "2026-12-20T15:44:04.641Z",
+      "checkedAt": "2026-12-29T17:26:06.100Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -37,7 +37,7 @@
      "seconds": 88,
      "subtitleEvidence": {
       "videoId": "zRvOQb5Vic8",
-      "checkedAt": "2026-12-20T15:44:04.795Z",
+      "checkedAt": "2026-12-29T17:26:06.270Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -60,7 +60,7 @@
      "seconds": 67,
      "subtitleEvidence": {
       "videoId": "DX_XBDUo1P0",
-      "checkedAt": "2026-12-20T15:44:09.794Z",
+      "checkedAt": "2026-12-29T17:26:06.478Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -82,7 +82,7 @@
      "seconds": 105,
      "subtitleEvidence": {
       "videoId": "I7E0YLcYP2M",
-      "checkedAt": "2026-12-20T15:44:05.545Z",
+      "checkedAt": "2026-12-29T17:26:07.304Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -99,7 +99,7 @@
      "seconds": 93,
      "subtitleEvidence": {
       "videoId": "ky1EjKvGMrA",
-      "checkedAt": "2026-12-20T15:44:06.840Z",
+      "checkedAt": "2026-12-29T17:26:08.319Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -116,7 +116,7 @@
      "seconds": 104,
      "subtitleEvidence": {
       "videoId": "K7DZiGev_8I",
-      "checkedAt": "2026-12-20T15:44:10.608Z",
+      "checkedAt": "2026-12-29T17:26:09.244Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -136,7 +136,7 @@
      "seconds": 106,
      "subtitleEvidence": {
       "videoId": "Kgi2eMlP4LU",
-      "checkedAt": "2026-12-20T15:44:07.277Z",
+      "checkedAt": "2026-12-29T17:26:09.430Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -156,7 +156,7 @@
      "seconds": 74,
      "subtitleEvidence": {
       "videoId": "dRYjeN1IDcA",
-      "checkedAt": "2026-12-20T15:44:07.590Z",
+      "checkedAt": "2026-12-29T17:26:09.646Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -176,7 +176,7 @@
      "seconds": 122,
      "subtitleEvidence": {
       "videoId": "yavypPvVcnw",
-      "checkedAt": "2026-12-20T15:44:07.747Z",
+      "checkedAt": "2026-12-29T17:26:09.790Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -198,7 +198,7 @@
      "seconds": 181,
      "subtitleEvidence": {
       "videoId": "eITY3ntN3rE",
-      "checkedAt": "2026-12-20T15:44:08.522Z",
+      "checkedAt": "2026-12-29T17:26:10.744Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -215,7 +215,7 @@
      "seconds": 45,
      "subtitleEvidence": {
       "videoId": "SvvDYSy51RI",
-      "checkedAt": "2026-12-20T15:44:08.704Z",
+      "checkedAt": "2026-12-29T17:26:11.021Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -235,7 +235,7 @@
      "seconds": 90,
      "subtitleEvidence": {
       "videoId": "RDVanzshr9o",
-      "checkedAt": "2026-12-20T15:44:09.480Z",
+      "checkedAt": "2026-12-29T17:26:11.866Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -249,22 +249,49 @@
     "mairimashita! iruma-kun: if episode of mafia": {
      "sequelStatus": "sequel"
     },
+    "boukensha license wo hakudatsu sareta ossan dakedo, manamusume ga dekita node nonbiri jinsei wo ouka suru": {
+     "auto": true,
+     "type": "full_trailer",
+     "sequelStatus": "not_sequel",
+     "youtubeId": "4ltv8Jm1j5U",
+     "title": "I Lost My Adventurer's License, but It's Fine Because... - New Anime Trailer (With Eng Subtitles)",
+     "seconds": 49,
+     "subtitleEvidence": {
+      "videoId": "4ltv8Jm1j5U",
+      "checkedAt": "2026-12-29T17:26:12.083Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [
+       "en"
+      ],
+      "forced": [],
+      "claimed": [
+       "en"
+      ]
+     },
+     "subtitles": "en"
+    },
     "mera × death: shinigami to boku no ijou na koi": {
      "auto": true,
      "type": "full_trailer",
      "sequelStatus": "not_sequel",
-     "youtubeId": "2RWXwvhXWNs",
-     "title": "【PV第2弾】「メラ×デス 死神と僕の異常な恋」オープニング主題歌　Midnight Grand Orchestra feat.「••••••-」/「Zer0 Grav1ty」",
-     "seconds": 60,
+     "youtubeId": "3K2-lSn5D00",
+     "title": "[Official Trailer] Mera × Death: The Strange Love Between Me and the Reaper",
+     "seconds": 83,
      "subtitleEvidence": {
-      "videoId": "2RWXwvhXWNs",
-      "checkedAt": "2026-12-20T15:44:11.348Z",
+      "videoId": "3K2-lSn5D00",
+      "checkedAt": "2026-12-29T17:26:12.904Z",
       "status": "checked",
-      "tracks": [],
+      "tracks": [
+       "en"
+      ],
       "automatic": [],
       "forced": [],
       "claimed": []
-     }
+     },
+     "subtitles": "en"
     },
     "matsurika kanriden": {
      "auto": true,
@@ -275,7 +302,7 @@
      "seconds": 107,
      "subtitleEvidence": {
       "videoId": "7ja8PqzctBg",
-      "checkedAt": "2026-12-20T15:44:11.532Z",
+      "checkedAt": "2026-12-29T17:26:13.060Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -301,7 +328,7 @@
      "seconds": 105,
      "subtitleEvidence": {
       "videoId": "r3LJQQ7y_w0",
-      "checkedAt": "2026-12-20T15:44:12.513Z",
+      "checkedAt": "2026-12-29T17:26:14.049Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -318,7 +345,7 @@
      "seconds": 121,
      "subtitleEvidence": {
       "videoId": "JErqdAL_lgk",
-      "checkedAt": "2026-12-20T15:44:13.289Z",
+      "checkedAt": "2026-12-29T17:26:14.877Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -335,7 +362,7 @@
      "seconds": 110,
      "subtitleEvidence": {
       "videoId": "IanqpvZsp_s",
-      "checkedAt": "2026-12-20T15:44:14.755Z",
+      "checkedAt": "2026-12-29T17:26:15.063Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -355,7 +382,7 @@
      "seconds": 87,
      "subtitleEvidence": {
       "videoId": "X6R__ZiTM2Y",
-      "checkedAt": "2026-12-20T15:44:13.460Z",
+      "checkedAt": "2026-12-29T17:26:15.245Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -377,7 +404,7 @@
      "seconds": 68,
      "subtitleEvidence": {
       "videoId": "AcUK2UCwxrk",
-      "checkedAt": "2026-12-20T15:44:14.183Z",
+      "checkedAt": "2026-12-29T17:26:16.201Z",
       "status": "checked",
       "tracks": [],
       "automatic": [
@@ -396,7 +423,7 @@
      "seconds": 59,
      "subtitleEvidence": {
       "videoId": "HJFvCv3h6ag",
-      "checkedAt": "2026-12-20T15:44:14.938Z",
+      "checkedAt": "2026-12-29T17:26:16.629Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -416,7 +443,7 @@
      "seconds": 91,
      "subtitleEvidence": {
       "videoId": "A86REZ-veV8",
-      "checkedAt": "2026-12-20T15:44:15.103Z",
+      "checkedAt": "2026-12-29T17:26:16.773Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -436,7 +463,7 @@
      "seconds": 89,
      "subtitleEvidence": {
       "videoId": "4q9Li59FBcY",
-      "checkedAt": "2026-12-20T15:44:15.749Z",
+      "checkedAt": "2026-12-29T17:26:17.660Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -448,44 +475,18 @@
      "auto": true,
      "type": "full_trailer",
      "sequelStatus": "not_sequel",
-     "youtubeId": "hgnPsDQnsrQ",
-     "title": "Charisma - New Anime Official Trailer (With Eng Subtitles)",
-     "seconds": 89,
+     "youtubeId": "RXbEqZ3CzIQ",
+     "title": "【メインPV】TVアニメ『カリスマ』| 2027年1月7日毎週木曜よる11時56分放送開始！",
+     "seconds": 97,
      "subtitleEvidence": {
-      "videoId": "hgnPsDQnsrQ",
-      "checkedAt": "2026-12-20T15:44:16.691Z",
+      "videoId": "RXbEqZ3CzIQ",
+      "checkedAt": "2026-12-29T17:26:18.631Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
       "forced": [],
-      "claimed": [
-       "en"
-      ]
+      "claimed": []
      }
-    },
-    "boukensha license wo hakudatsu sareta ossan dakedo, manamusume ga dekita node nonbiri jinsei wo ouka suru": {
-     "auto": true,
-     "type": "full_trailer",
-     "sequelStatus": "not_sequel",
-     "youtubeId": "4ltv8Jm1j5U",
-     "title": "I Lost My Adventurer's License, but It's Fine Because... - New Anime Trailer (With Eng Subtitles)",
-     "seconds": 49,
-     "subtitleEvidence": {
-      "videoId": "4ltv8Jm1j5U",
-      "checkedAt": "2026-12-20T15:44:17.124Z",
-      "status": "checked",
-      "tracks": [
-       "en"
-      ],
-      "automatic": [
-       "en"
-      ],
-      "forced": [],
-      "claimed": [
-       "en"
-      ]
-     },
-     "subtitles": "en"
     },
     "isekai douraku ni akitara": {
      "auto": true,
@@ -496,7 +497,7 @@
      "seconds": 105,
      "subtitleEvidence": {
       "videoId": "F4JA84cA5VY",
-      "checkedAt": "2026-12-20T15:44:18.054Z",
+      "checkedAt": "2026-12-29T17:26:19.512Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -513,7 +514,7 @@
      "seconds": 107,
      "subtitleEvidence": {
       "videoId": "2DKtRUzvie0",
-      "checkedAt": "2026-12-22T16:59:21.165Z",
+      "checkedAt": "2026-12-29T17:26:19.709Z",
       "status": "checked",
       "tracks": [
        "de",
@@ -537,7 +538,7 @@
      "seconds": 109,
      "subtitleEvidence": {
       "videoId": "xQ6qdEHfIaQ",
-      "checkedAt": "2026-12-20T15:44:19.597Z",
+      "checkedAt": "2026-12-29T17:26:20.388Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -549,12 +550,12 @@
      "auto": true,
      "type": "full_trailer",
      "sequelStatus": "not_sequel",
-     "youtubeId": "O_Ox06aca1c",
-     "title": "PV | Aoharu Once More - official trailer",
-     "seconds": 42,
+     "youtubeId": "CFt-HcAYCvY",
+     "title": "TVアニメ『アオハル・ワンスモア』ティザーPV　第2弾",
+     "seconds": 40,
      "subtitleEvidence": {
-      "videoId": "O_Ox06aca1c",
-      "checkedAt": "2026-12-20T15:45:32.968Z",
+      "videoId": "CFt-HcAYCvY",
+      "checkedAt": "2026-12-29T17:26:21.541Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -571,7 +572,7 @@
      "seconds": 74,
      "subtitleEvidence": {
       "videoId": "2KPFnP1othM",
-      "checkedAt": "2026-12-20T15:44:20.747Z",
+      "checkedAt": "2026-12-29T17:26:22.456Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -588,7 +589,7 @@
      "seconds": 105,
      "subtitleEvidence": {
       "videoId": "ReaOTTRlJw0",
-      "checkedAt": "2026-12-20T15:45:22.151Z",
+      "checkedAt": "2026-12-29T17:27:23.902Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -608,7 +609,7 @@
      "seconds": 76,
      "subtitleEvidence": {
       "videoId": "YkAwZkeBAJg",
-      "checkedAt": "2026-12-20T15:45:22.568Z",
+      "checkedAt": "2026-12-29T17:27:24.235Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -628,7 +629,7 @@
      "seconds": 103,
      "subtitleEvidence": {
       "videoId": "GM1Y206Unwg",
-      "checkedAt": "2026-12-20T15:45:22.769Z",
+      "checkedAt": "2026-12-29T17:27:24.499Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -648,7 +649,7 @@
      "seconds": 76,
      "subtitleEvidence": {
       "videoId": "_P7UZTvGkN8",
-      "checkedAt": "2026-12-20T15:45:23.403Z",
+      "checkedAt": "2026-12-29T17:27:25.295Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -668,7 +669,7 @@
      "seconds": 94,
      "subtitleEvidence": {
       "videoId": "CJSnuR0ZxyU",
-      "checkedAt": "2026-12-20T15:45:24.255Z",
+      "checkedAt": "2026-12-29T17:27:26.131Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -691,7 +692,7 @@
      "seconds": 61,
      "subtitleEvidence": {
       "videoId": "RgfNNN3UKTo",
-      "checkedAt": "2026-12-20T15:45:24.867Z",
+      "checkedAt": "2026-12-29T17:27:26.564Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -713,7 +714,7 @@
      "seconds": 129,
      "subtitleEvidence": {
       "videoId": "UcqvcRTlY8M",
-      "checkedAt": "2026-12-20T15:45:25.693Z",
+      "checkedAt": "2026-12-29T17:27:27.242Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -736,7 +737,7 @@
      "seconds": 102,
      "subtitleEvidence": {
       "videoId": "pLuS4_5FziQ",
-      "checkedAt": "2026-12-20T15:45:26.377Z",
+      "checkedAt": "2026-12-29T17:27:27.998Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -753,7 +754,7 @@
      "seconds": 62,
      "subtitleEvidence": {
       "videoId": "7HofR1ZgeGM",
-      "checkedAt": "2026-12-20T15:45:27.272Z",
+      "checkedAt": "2026-12-29T17:27:28.742Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -770,7 +771,7 @@
      "seconds": 121,
      "subtitleEvidence": {
       "videoId": "Qf08u1AVA8Y",
-      "checkedAt": "2026-12-20T15:45:27.514Z",
+      "checkedAt": "2026-12-29T17:27:28.901Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -785,17 +786,19 @@
      "auto": true,
      "type": "full_trailer",
      "sequelStatus": "not_sequel",
-     "youtubeId": "KXRkR5KP_WA",
-     "title": "TVアニメ『ダン活』ティザーPV ｜ 2027年1月放送開始！",
-     "seconds": 44,
+     "youtubeId": "_OwiyFVqBHA",
+     "title": "Reincarnation in the Game World Dankatsu - English Subs Trailer",
+     "seconds": 109,
      "subtitleEvidence": {
-      "videoId": "KXRkR5KP_WA",
-      "checkedAt": "2026-12-20T15:45:28.348Z",
+      "videoId": "_OwiyFVqBHA",
+      "checkedAt": "2026-12-29T17:27:29.860Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
       "forced": [],
-      "claimed": []
+      "claimed": [
+       "en"
+      ]
      }
     },
     "peropero sparkles": {
@@ -806,18 +809,23 @@
      "auto": true,
      "type": "full_trailer",
      "sequelStatus": "not_sequel",
-     "youtubeId": "TttLnY4rZ1E",
-     "title": "TVアニメ「欠けた月のメルセデス」PV第３弾｜2027年1月10日放送開始",
+     "youtubeId": "9lMuP6hGsDo",
+     "title": "Mercedes and the Waning Moon - New Anime Official Trailer (With Eng Subtitles)",
      "seconds": 91,
      "subtitleEvidence": {
-      "videoId": "TttLnY4rZ1E",
-      "checkedAt": "2026-12-20T15:45:29.456Z",
+      "videoId": "9lMuP6hGsDo",
+      "checkedAt": "2026-12-29T17:27:31.336Z",
       "status": "checked",
-      "tracks": [],
-      "automatic": [],
+      "tracks": [
+       "en"
+      ],
+      "automatic": [
+       "en"
+      ],
       "forced": [],
       "claimed": []
-     }
+     },
+     "subtitles": "en"
     },
     "shangri-la frontier 3rd season": {
      "sequelStatus": "sequel"
@@ -834,7 +842,7 @@
      "seconds": 105,
      "subtitleEvidence": {
       "videoId": "5t73vYlujsg",
-      "checkedAt": "2026-12-20T15:45:30.478Z",
+      "checkedAt": "2026-12-29T17:27:32.122Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -851,7 +859,7 @@
      "seconds": 42,
      "subtitleEvidence": {
       "videoId": "66Wv8mUx4C0",
-      "checkedAt": "2026-12-20T15:45:30.962Z",
+      "checkedAt": "2026-12-29T17:27:32.605Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -870,7 +878,7 @@
      "seconds": 78,
      "subtitleEvidence": {
       "videoId": "1GFt9mn-FuY",
-      "checkedAt": "2026-12-20T15:45:31.636Z",
+      "checkedAt": "2026-12-29T17:27:33.292Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -887,7 +895,7 @@
      "seconds": 71,
      "subtitleEvidence": {
       "videoId": "MKOar69AefY",
-      "checkedAt": "2026-12-20T15:45:32.096Z",
+      "checkedAt": "2026-12-29T17:27:33.543Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -915,7 +923,7 @@
      "seconds": 105,
      "subtitleEvidence": {
       "videoId": "D9EYrJpxqNI",
-      "checkedAt": "2026-12-20T15:45:32.254Z",
+      "checkedAt": "2026-12-29T17:27:33.755Z",
       "status": "checked",
       "tracks": [
        "en"

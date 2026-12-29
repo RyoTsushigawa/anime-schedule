@@ -39,7 +39,7 @@
      ],
      "subtitleEvidence": {
       "videoId": "gpmQFJ8Rvh8",
-      "checkedAt": "2026-12-20T15:44:04.641Z",
+      "checkedAt": "2026-12-29T17:26:06.100Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -69,7 +69,7 @@
      ],
      "subtitleEvidence": {
       "videoId": "zRvOQb5Vic8",
-      "checkedAt": "2026-12-20T15:44:04.795Z",
+      "checkedAt": "2026-12-29T17:26:06.270Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -105,7 +105,7 @@
      "seconds": 67,
      "subtitleEvidence": {
       "videoId": "DX_XBDUo1P0",
-      "checkedAt": "2026-12-20T15:44:09.794Z",
+      "checkedAt": "2026-12-29T17:26:06.478Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -128,12 +128,12 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-20T15:44:05.858Z",
+     "searched": "2026-12-29T17:26:07.566Z",
      "seconds": 105,
      "subs": [],
      "subtitleEvidence": {
       "videoId": "I7E0YLcYP2M",
-      "checkedAt": "2026-12-20T15:44:05.545Z",
+      "checkedAt": "2026-12-29T17:26:07.304Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -152,12 +152,12 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-12-20T15:44:07.095Z",
+     "searched": "2026-12-29T17:26:08.477Z",
      "seconds": 93,
      "subs": [],
      "subtitleEvidence": {
       "videoId": "ky1EjKvGMrA",
-      "checkedAt": "2026-12-20T15:44:06.840Z",
+      "checkedAt": "2026-12-29T17:26:08.319Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -177,11 +177,11 @@
      "caption": false,
      "via": "anilist",
      "subsCheck": true,
-     "searched": "2026-12-20T15:44:10.608Z",
+     "searched": "2026-12-29T17:26:09.245Z",
      "subs": [],
      "subtitleEvidence": {
       "videoId": "K7DZiGev_8I",
-      "checkedAt": "2026-12-20T15:44:10.608Z",
+      "checkedAt": "2026-12-29T17:26:09.244Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -214,7 +214,7 @@
      ],
      "subtitleEvidence": {
       "videoId": "Kgi2eMlP4LU",
-      "checkedAt": "2026-12-20T15:44:07.277Z",
+      "checkedAt": "2026-12-29T17:26:09.430Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -242,7 +242,7 @@
      ],
      "subtitleEvidence": {
       "videoId": "dRYjeN1IDcA",
-      "checkedAt": "2026-12-20T15:44:07.590Z",
+      "checkedAt": "2026-12-29T17:26:09.646Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -270,7 +270,7 @@
      "seconds": 122,
      "subtitleEvidence": {
       "videoId": "yavypPvVcnw",
-      "checkedAt": "2026-12-20T15:44:07.747Z",
+      "checkedAt": "2026-12-29T17:26:09.790Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -292,13 +292,13 @@
      "channel": "Crunchyroll",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-20T15:44:08.522Z",
+     "searched": "2026-12-29T17:26:10.744Z",
      "seconds": 181,
      "via": "anilist",
      "subs": [],
      "subtitleEvidence": {
       "videoId": "eITY3ntN3rE",
-      "checkedAt": "2026-12-20T15:44:08.522Z",
+      "checkedAt": "2026-12-29T17:26:10.744Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -324,7 +324,7 @@
      ],
      "subtitleEvidence": {
       "videoId": "SvvDYSy51RI",
-      "checkedAt": "2026-12-20T15:44:08.704Z",
+      "checkedAt": "2026-12-29T17:26:11.021Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -349,7 +349,7 @@
      ],
      "subtitleEvidence": {
       "videoId": "RDVanzshr9o",
-      "checkedAt": "2026-12-20T15:44:09.480Z",
+      "checkedAt": "2026-12-29T17:26:11.866Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -359,7 +359,7 @@
       "claimed": []
      },
      "subsCheck": true,
-     "searched": "2026-12-20T15:44:09.480Z"
+     "searched": "2026-12-29T17:26:11.866Z"
     },
     {
      "romaji": "Mairimashita! Iruma-kun: If Episode of Mafia",
@@ -372,25 +372,60 @@
      "searched": "2026-11-11T13:38:06.418Z"
     },
     {
+     "romaji": "Boukensha License wo Hakudatsu sareta Ossan dakedo, Manamusume ga Dekita node Nonbiri Jinsei wo Ouka suru",
+     "english": "I Lost My Adventurer's License, but It's Fine Because I Have an Adorable Daughter Now",
+     "anilist": null,
+     "skip": null,
+     "video": "4ltv8Jm1j5U",
+     "videoTitle": "I Lost My Adventurer's License, but It's Fine Because... - New Anime Trailer (With Eng Subtitles)",
+     "channel": "MiracuStream",
+     "subs": [
+      "en"
+     ],
+     "officialCheck": true,
+     "caption": true,
+     "searched": "2026-11-12T17:38:52.768Z",
+     "seconds": 49,
+     "subtitleEvidence": {
+      "videoId": "4ltv8Jm1j5U",
+      "checkedAt": "2026-12-29T17:26:12.083Z",
+      "status": "checked",
+      "tracks": [
+       "en"
+      ],
+      "automatic": [
+       "en"
+      ],
+      "forced": [],
+      "claimed": [
+       "en"
+      ]
+     }
+    },
+    {
      "romaji": "Mera × Death: Shinigami to Boku no Ijou na Koi",
      "english": "Mera × Death: The Strange Love Between Me and the Reaper",
      "anilist": 217433,
-     "video": "2RWXwvhXWNs",
-     "videoTitle": "【PV第2弾】「メラ×デス 死神と僕の異常な恋」オープニング主題歌　Midnight Grand Orchestra feat.「••••••-」/「Zer0 Grav1ty」",
-     "channel": "【モンスト】ストライクワールド公式",
+     "video": "3K2-lSn5D00",
+     "videoTitle": "[Official Trailer] Mera × Death: The Strange Love Between Me and the Reaper",
+     "channel": "[English sub] Anime STRIKE WORLD Official Channel",
      "officialCheck": true,
      "skip": null,
-     "caption": false,
+     "caption": true,
      "subsCheck": true,
-     "searched": "2026-12-20T15:44:11.348Z",
-     "seconds": 60,
+     "searched": "2026-12-29T17:26:12.904Z",
+     "seconds": 83,
      "via": "anilist",
-     "subs": [],
+     "subs": [
+      "en"
+     ],
      "subtitleEvidence": {
-      "videoId": "2RWXwvhXWNs",
-      "checkedAt": "2026-12-20T15:44:11.348Z",
+      "videoId": "3K2-lSn5D00",
+      "checkedAt": "2026-12-29T17:26:12.904Z",
       "status": "checked",
-      "tracks": [],
+      "tracks": [
+       "en"
+      ],
       "automatic": [],
       "forced": [],
       "claimed": []
@@ -414,7 +449,7 @@
      "seconds": 107,
      "subtitleEvidence": {
       "videoId": "7ja8PqzctBg",
-      "checkedAt": "2026-12-20T15:44:11.532Z",
+      "checkedAt": "2026-12-29T17:26:13.060Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -451,12 +486,12 @@
      "channel": "Asmik Ace Anime Channel",
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-20T15:44:12.513Z",
+     "searched": "2026-12-29T17:26:14.049Z",
      "via": "anilist",
      "subs": [],
      "subtitleEvidence": {
       "videoId": "r3LJQQ7y_w0",
-      "checkedAt": "2026-12-20T15:44:12.513Z",
+      "checkedAt": "2026-12-29T17:26:14.049Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -476,11 +511,11 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-12-20T15:44:13.289Z",
+     "searched": "2026-12-29T17:26:14.877Z",
      "seconds": 121,
      "subtitleEvidence": {
       "videoId": "JErqdAL_lgk",
-      "checkedAt": "2026-12-20T15:44:13.289Z",
+      "checkedAt": "2026-12-29T17:26:14.877Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -504,7 +539,7 @@
      "caption": true,
      "subtitleEvidence": {
       "videoId": "IanqpvZsp_s",
-      "checkedAt": "2026-12-20T15:44:14.755Z",
+      "checkedAt": "2026-12-29T17:26:15.063Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -532,7 +567,7 @@
      "via": "anilist",
      "subtitleEvidence": {
       "videoId": "X6R__ZiTM2Y",
-      "checkedAt": "2026-12-20T15:44:13.460Z",
+      "checkedAt": "2026-12-29T17:26:15.245Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -555,12 +590,12 @@
      "subsCheck": true,
      "caption": false,
      "via": "anilist",
-     "searched": "2026-12-20T15:44:14.523Z",
+     "searched": "2026-12-29T17:26:16.452Z",
      "seconds": 68,
      "subs": [],
      "subtitleEvidence": {
       "videoId": "AcUK2UCwxrk",
-      "checkedAt": "2026-12-20T15:44:14.183Z",
+      "checkedAt": "2026-12-29T17:26:16.201Z",
       "status": "checked",
       "tracks": [],
       "automatic": [
@@ -586,7 +621,7 @@
      "caption": true,
      "subtitleEvidence": {
       "videoId": "HJFvCv3h6ag",
-      "checkedAt": "2026-12-20T15:44:14.938Z",
+      "checkedAt": "2026-12-29T17:26:16.629Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -614,7 +649,7 @@
      "seconds": 91,
      "subtitleEvidence": {
       "videoId": "A86REZ-veV8",
-      "checkedAt": "2026-12-20T15:44:15.103Z",
+      "checkedAt": "2026-12-29T17:26:16.773Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -635,12 +670,12 @@
      "channel": "NBCUniversal Anime/Music",
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-20T15:44:15.962Z",
+     "searched": "2026-12-29T17:26:17.803Z",
      "via": "anilist",
      "subs": [],
      "subtitleEvidence": {
       "videoId": "4q9Li59FBcY",
-      "checkedAt": "2026-12-20T15:44:15.749Z",
+      "checkedAt": "2026-12-29T17:26:17.660Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -653,56 +688,23 @@
      "english": "CHARISMA",
      "anilist": 203116,
      "skip": null,
-     "video": "hgnPsDQnsrQ",
-     "videoTitle": "Charisma - New Anime Official Trailer (With Eng Subtitles)",
-     "channel": "MiracuStream",
+     "video": "RXbEqZ3CzIQ",
+     "videoTitle": "【メインPV】TVアニメ『カリスマ』| 2027年1月7日毎週木曜よる11時56分放送開始！",
+     "channel": "カリスマ Official Channel",
      "officialCheck": true,
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-20T15:44:16.936Z",
-     "seconds": 89,
+     "searched": "2026-12-29T17:26:18.631Z",
+     "seconds": 97,
      "subs": [],
      "subtitleEvidence": {
-      "videoId": "hgnPsDQnsrQ",
-      "checkedAt": "2026-12-20T15:44:16.691Z",
+      "videoId": "RXbEqZ3CzIQ",
+      "checkedAt": "2026-12-29T17:26:18.631Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
       "forced": [],
-      "claimed": [
-       "en"
-      ]
-     }
-    },
-    {
-     "romaji": "Boukensha License wo Hakudatsu sareta Ossan dakedo, Manamusume ga Dekita node Nonbiri Jinsei wo Ouka suru",
-     "english": "I Lost My Adventurer's License, but It's Fine Because I Have an Adorable Daughter Now",
-     "anilist": null,
-     "skip": null,
-     "video": "4ltv8Jm1j5U",
-     "videoTitle": "I Lost My Adventurer's License, but It's Fine Because... - New Anime Trailer (With Eng Subtitles)",
-     "channel": "MiracuStream",
-     "subs": [
-      "en"
-     ],
-     "officialCheck": true,
-     "caption": true,
-     "searched": "2026-11-12T17:38:52.768Z",
-     "seconds": 49,
-     "subtitleEvidence": {
-      "videoId": "4ltv8Jm1j5U",
-      "checkedAt": "2026-12-20T15:44:17.124Z",
-      "status": "checked",
-      "tracks": [
-       "en"
-      ],
-      "automatic": [
-       "en"
-      ],
-      "forced": [],
-      "claimed": [
-       "en"
-      ]
+      "claimed": []
      }
     },
     {
@@ -718,11 +720,11 @@
      "officialCheck": true,
      "subsCheck": true,
      "via": "anilist",
-     "searched": "2026-12-20T15:44:18.054Z",
+     "searched": "2026-12-29T17:26:19.512Z",
      "subs": [],
      "subtitleEvidence": {
       "videoId": "F4JA84cA5VY",
-      "checkedAt": "2026-12-20T15:44:18.054Z",
+      "checkedAt": "2026-12-29T17:26:19.512Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -748,7 +750,7 @@
      ],
      "subtitleEvidence": {
       "videoId": "2DKtRUzvie0",
-      "checkedAt": "2026-12-22T16:59:21.165Z",
+      "checkedAt": "2026-12-29T17:26:19.709Z",
       "status": "checked",
       "tracks": [
        "de",
@@ -776,11 +778,11 @@
      "caption": false,
      "via": "anilist",
      "subsCheck": true,
-     "searched": "2026-12-20T15:44:19.932Z",
+     "searched": "2026-12-29T17:26:20.650Z",
      "subs": [],
      "subtitleEvidence": {
       "videoId": "xQ6qdEHfIaQ",
-      "checkedAt": "2026-12-20T15:44:19.597Z",
+      "checkedAt": "2026-12-29T17:26:20.388Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -793,18 +795,18 @@
      "english": "Aoharu Once More",
      "anilist": 216404,
      "skip": null,
-     "video": "O_Ox06aca1c",
-     "videoTitle": "PV | Aoharu Once More - official trailer",
-     "seconds": 42,
-     "channel": "TR anime",
+     "video": "CFt-HcAYCvY",
+     "videoTitle": "TVアニメ『アオハル・ワンスモア』ティザーPV　第2弾",
+     "seconds": 40,
+     "channel": "BALLOONプロジェクト",
      "caption": false,
      "officialCheck": true,
      "subsCheck": true,
-     "searched": "2026-12-20T15:45:33.282Z",
+     "searched": "2026-12-29T17:26:21.541Z",
      "subs": [],
      "subtitleEvidence": {
-      "videoId": "O_Ox06aca1c",
-      "checkedAt": "2026-12-20T15:45:32.968Z",
+      "videoId": "CFt-HcAYCvY",
+      "checkedAt": "2026-12-29T17:26:21.541Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -825,7 +827,7 @@
      "subs": [],
      "subtitleEvidence": {
       "videoId": "2KPFnP1othM",
-      "checkedAt": "2026-12-20T15:44:20.747Z",
+      "checkedAt": "2026-12-29T17:26:22.456Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -833,7 +835,7 @@
       "claimed": []
      },
      "subsCheck": true,
-     "searched": "2026-12-20T15:44:20.856Z"
+     "searched": "2026-12-29T17:26:22.597Z"
     },
     {
      "romaji": "BLESS",
@@ -848,11 +850,11 @@
      "via": "anilist",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-20T15:45:22.318Z",
+     "searched": "2026-12-29T17:27:24.050Z",
      "seconds": 105,
      "subtitleEvidence": {
       "videoId": "ReaOTTRlJw0",
-      "checkedAt": "2026-12-20T15:45:22.151Z",
+      "checkedAt": "2026-12-29T17:27:23.902Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -886,7 +888,7 @@
      ],
      "subtitleEvidence": {
       "videoId": "YkAwZkeBAJg",
-      "checkedAt": "2026-12-20T15:45:22.568Z",
+      "checkedAt": "2026-12-29T17:27:24.235Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -914,7 +916,7 @@
      "seconds": 103,
      "subtitleEvidence": {
       "videoId": "GM1Y206Unwg",
-      "checkedAt": "2026-12-20T15:45:22.769Z",
+      "checkedAt": "2026-12-29T17:27:24.499Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -936,12 +938,12 @@
      "caption": false,
      "officialCheck": true,
      "subsCheck": true,
-     "searched": "2026-12-20T15:45:23.647Z",
+     "searched": "2026-12-29T17:27:25.478Z",
      "via": "anilist",
      "subs": [],
      "subtitleEvidence": {
       "videoId": "_P7UZTvGkN8",
-      "checkedAt": "2026-12-20T15:45:23.403Z",
+      "checkedAt": "2026-12-29T17:27:25.295Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -968,12 +970,12 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-20T15:45:24.570Z",
+     "searched": "2026-12-29T17:27:26.270Z",
      "seconds": 94,
      "subs": [],
      "subtitleEvidence": {
       "videoId": "CJSnuR0ZxyU",
-      "checkedAt": "2026-12-20T15:45:24.255Z",
+      "checkedAt": "2026-12-29T17:27:26.131Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -1016,7 +1018,7 @@
      "searched": "2026-12-12T02:38:46.450Z",
      "subtitleEvidence": {
       "videoId": "RgfNNN3UKTo",
-      "checkedAt": "2026-12-20T15:45:24.867Z",
+      "checkedAt": "2026-12-29T17:27:26.564Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -1038,12 +1040,12 @@
      "channel": "Netflix Anime",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-20T15:45:25.693Z",
+     "searched": "2026-12-29T17:27:27.242Z",
      "seconds": 129,
      "subs": [],
      "subtitleEvidence": {
       "videoId": "UcqvcRTlY8M",
-      "checkedAt": "2026-12-20T15:45:25.693Z",
+      "checkedAt": "2026-12-29T17:27:27.242Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -1079,13 +1081,13 @@
      "channel": "「KING AMUSEMENT CREATIVE」公式チャンネル",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-20T15:45:26.378Z",
+     "searched": "2026-12-29T17:27:27.998Z",
      "seconds": 102,
      "via": "anilist",
      "subs": [],
      "subtitleEvidence": {
       "videoId": "pLuS4_5FziQ",
-      "checkedAt": "2026-12-20T15:45:26.377Z",
+      "checkedAt": "2026-12-29T17:27:27.998Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -1107,7 +1109,7 @@
      "subs": [],
      "subtitleEvidence": {
       "videoId": "7HofR1ZgeGM",
-      "checkedAt": "2026-12-20T15:45:27.272Z",
+      "checkedAt": "2026-12-29T17:27:28.742Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -1115,7 +1117,7 @@
       "claimed": []
      },
      "subsCheck": true,
-     "searched": "2026-12-20T15:45:27.272Z"
+     "searched": "2026-12-29T17:27:28.742Z"
     },
     {
      "romaji": "Kizuguchi to Houtai",
@@ -1135,7 +1137,7 @@
      ],
      "subtitleEvidence": {
       "videoId": "Qf08u1AVA8Y",
-      "checkedAt": "2026-12-20T15:45:27.514Z",
+      "checkedAt": "2026-12-29T17:27:28.901Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -1150,22 +1152,24 @@
      "english": "Reincarnation in the Game World Dankatsu: Game Addict Plays \"Encouragement for Job Hunting in Dungeons\" from a \"New Game\"",
      "anilist": 209224,
      "skip": null,
-     "video": "KXRkR5KP_WA",
-     "videoTitle": "TVアニメ『ダン活』ティザーPV ｜ 2027年1月放送開始！",
-     "channel": "ABC Animation Channel",
+     "video": "_OwiyFVqBHA",
+     "videoTitle": "Reincarnation in the Game World Dankatsu - English Subs Trailer",
+     "channel": "Manga Afternoon",
      "subs": [],
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-20T15:45:28.488Z",
-     "seconds": 44,
+     "searched": "2026-12-29T17:27:30.033Z",
+     "seconds": 109,
      "subtitleEvidence": {
-      "videoId": "KXRkR5KP_WA",
-      "checkedAt": "2026-12-20T15:45:28.348Z",
+      "videoId": "_OwiyFVqBHA",
+      "checkedAt": "2026-12-29T17:27:29.860Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
       "forced": [],
-      "claimed": []
+      "claimed": [
+       "en"
+      ]
      }
     },
     {
@@ -1176,7 +1180,7 @@
      "video": null,
      "videoTitle": "",
      "channel": "",
-     "searched": "2026-12-20T15:45:28.843Z",
+     "searched": "2026-12-29T17:27:30.384Z",
      "caption": false,
      "subs": [],
      "subtitleEvidence": null
@@ -1186,21 +1190,27 @@
      "english": "Mercedes and the Waning Moon",
      "anilist": 197095,
      "skip": null,
-     "video": "TttLnY4rZ1E",
-     "videoTitle": "TVアニメ「欠けた月のメルセデス」PV第３弾｜2027年1月10日放送開始",
-     "channel": "博報堂DY ミュージック&ピクチャーズ【Showgate】ch",
+     "video": "9lMuP6hGsDo",
+     "videoTitle": "Mercedes and the Waning Moon - New Anime Official Trailer (With Eng Subtitles)",
+     "channel": "MiracuStream",
      "subsCheck": true,
-     "caption": false,
+     "caption": true,
      "via": "anilist",
-     "searched": "2026-12-20T15:45:29.701Z",
+     "searched": "2026-12-29T17:27:31.476Z",
      "seconds": 91,
-     "subs": [],
+     "subs": [
+      "en"
+     ],
      "subtitleEvidence": {
-      "videoId": "TttLnY4rZ1E",
-      "checkedAt": "2026-12-20T15:45:29.456Z",
+      "videoId": "9lMuP6hGsDo",
+      "checkedAt": "2026-12-29T17:27:31.336Z",
       "status": "checked",
-      "tracks": [],
-      "automatic": [],
+      "tracks": [
+       "en"
+      ],
+      "automatic": [
+       "en"
+      ],
       "forced": [],
       "claimed": []
      }
@@ -1232,12 +1242,12 @@
      "officialCheck": true,
      "caption": false,
      "subsCheck": true,
-     "searched": "2026-12-20T15:45:30.775Z",
+     "searched": "2026-12-29T17:27:32.420Z",
      "seconds": 105,
      "subs": [],
      "subtitleEvidence": {
       "videoId": "5t73vYlujsg",
-      "checkedAt": "2026-12-20T15:45:30.478Z",
+      "checkedAt": "2026-12-29T17:27:32.122Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -1259,7 +1269,7 @@
      "subs": [],
      "subtitleEvidence": {
       "videoId": "66Wv8mUx4C0",
-      "checkedAt": "2026-12-20T15:45:30.962Z",
+      "checkedAt": "2026-12-29T17:27:32.605Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -1279,13 +1289,13 @@
      "channel": "Crunchyroll",
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-20T15:45:31.753Z",
+     "searched": "2026-12-29T17:27:33.390Z",
      "seconds": 78,
      "via": "anilist",
      "subs": [],
      "subtitleEvidence": {
       "videoId": "1GFt9mn-FuY",
-      "checkedAt": "2026-12-20T15:45:31.636Z",
+      "checkedAt": "2026-12-29T17:27:33.292Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
@@ -1310,7 +1320,7 @@
      "seconds": 71,
      "subtitleEvidence": {
       "videoId": "MKOar69AefY",
-      "checkedAt": "2026-12-20T15:45:32.096Z",
+      "checkedAt": "2026-12-29T17:27:33.543Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -1355,7 +1365,7 @@
      "seconds": 105,
      "subtitleEvidence": {
       "videoId": "D9EYrJpxqNI",
-      "checkedAt": "2026-12-20T15:45:32.254Z",
+      "checkedAt": "2026-12-29T17:27:33.755Z",
       "status": "checked",
       "tracks": [
        "en"
@@ -1400,8 +1410,8 @@
    ],
    "playlist": "PLMKUhokF0XN8",
    "url": "https://www.youtube.com/playlist?list=PLMKUhokF0XN8",
-   "synced": "2026-12-25T16:42:17.317Z"
+   "synced": "2026-12-29T17:27:38.916Z"
   }
  },
- "updated": "2026-12-25T16:42:17.317Z"
+ "updated": "2026-12-29T17:27:38.917Z"
 }
